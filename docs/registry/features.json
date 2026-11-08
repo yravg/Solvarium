@@ -9973,6 +9973,41 @@
    ],
    "help_topics_open": [],
    "basis": "descriptor + window; open from Drive, save XER / XML / MSP to Drive, activity table to a Sheet with a ticked read-back review; test:gds 16 checks (7fdf3365c)"
+  },
+  {
+   "id": "F189",
+   "kind": "window",
+   "title": "Contract",
+   "area": "control",
+   "code": [
+    "app/src/workspace/features/F189.js",
+    "app/src/workspace/windows/F189Window.jsx",
+    "app/src/workspace/windows/contract/",
+    "app/src/analysis/contract/",
+    "app/src/i18n/ws/contract.js"
+   ],
+   "tests": [
+    "test:contract-core",
+    "test:contract-data",
+    "test:contract-agreement",
+    "test:contract-exhibits",
+    "test:contract-exposure",
+    "test:contract-dev"
+   ],
+   "windowId": "F189",
+   "gaps": [
+    "60-day look-ahead not built (F133 holds it)",
+    "viewer read-only state, dark theme, keyboard focus and the Indonesian strings not viewed",
+    "EoT add untested on a project with an existing register",
+    "boards CT04, CT05, CT06, CT08 of the canvas not viewed"
+   ],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/requirements/contract-tab.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "main tab Contract over project.ext.F189 (CT01): Agreement, Milestones + LD, Exhibit A, Exhibit C, Exposure (live, per period, per scenario), Notices + EoT; Development folder projects carry a synthetic agreement (CT-08)"
   }
  ]
 }

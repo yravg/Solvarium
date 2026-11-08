@@ -12,6 +12,9 @@ import { inputsFor, saveSetup } from '../../../analysis/timecost/model.js';
 import { ldCapFrom, setLd, wholeKey } from '../../../analysis/timecost/costs.js';
 import { loadRegister } from '../../../analysis/forensics/eot.js';
 import { projectKey } from '../../../analysis/forensics/stores.js';
+import { ldSheetRows } from '../../../analysis/contract/sheet.js';
+import { csvText } from '../../../util/csv.js';
+import { downloadFile } from '../../../util/download.js';
 addStrings(S);
 
 const note = { font: '400 11px/15px var(--font-sans)', color: 'var(--muted)' };
@@ -151,6 +154,7 @@ export default function Milestones({ ctx }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <span style={note}>{k('intro')}</span>
         <span style={{ marginInlineStart: 'auto' }} />
+        <button type="button" className="btn sm" title={k('export_tip')} disabled={!rows.length} data-testid="ct-ms-export" onClick={() => downloadFile('contract-ld-sheet.csv', csvText(ldSheetRows(ctx.ct01, rows), { bom: true }), 'text/csv')}>{k('export')}</button>
         <button type="button" className="btn sm" disabled={readOnly} data-testid="ct-ms-add" onClick={() => setEdit('new')}>{k('add')}</button>
       </div>
       {fail && <div role="alert" style={{ ...note, color: 'var(--bad-ink)' }} data-testid="ct-ms-fail">{k('load_failed', { why: fail })}</div>}
