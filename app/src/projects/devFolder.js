@@ -1,0 +1,124 @@
+// Development shelf on Projects home (C2, docs/roadmap/skedy-principal-planner.md): the Skedy scenario runs and the road update cycle,
+// saved runs, and the periodic update of a real project. Logic only; the panels are DevFolder.jsx. Agent code loads on first run.
+import { OFFSHORE_SCENARIOS } from '../agent/samples/offshoreScenarios.js';
+import { latestCutoff, fmtDate, addDays } from './store.js';
+import { tr } from '../i18n/index.js';
+import { INDUSTRY_PACKS, detectIndustry } from '../agent/industry/index.js';
+
+export const RUN_KIND = 'skedy-run';
+const CODES = { 'reuse-total': 'DEV-TOTAL', 'reuse-topside': 'DEV-TOPSIDE', 'two-platforms': 'DEV-TWOPLAT' }; // project codes stay short (the store caps them)
+const ROAD = { key: 'road-cycle', code: 'DEV-ROAD', name: '1 km road: update cycle (5 versions)', kind: 'cycle', acts: 17 };
+const packName = (p) => p.label.split(' (')[0];
+// pack references have no planner turns: build, review and impact still run
+const packScenario = (p) => ({ id: 'pack-' + p.id, name: packName(p), answers: p.reference.answers, reference: p.reference.spec, planner: p.reference.planner, turns: p.reference.turns || [] });
+export const devItems = () => [
+  ...OFFSHORE_SCENARIOS.map(s => ({ key: s.id, name: s.name, kind: 'benchmark', code: CODES[s.id] || 'DEV-' + s.id.slice(0, 8).toUpperCase(), acts: (s.reference.activities || []).length, scenario: s })),
+  ...INDUSTRY_PACKS.map(p => ({ key: 'pack-' + p.id, name: packName(p), kind: 'pack', code: 'DEVP-' + p.id.replace(/-/g, '').slice(0, 6).toUpperCase(), acts: p.reference.spec.activities.length, scenario: packScenario(p), cadence: p.cadence })),
+  ROAD,
+];
+export const DEV_NOTE = 'skedy-dev:';
+/** A development project: seeded from a scenario, kept apart from My projects. */
+export const isDev = (p) => String(p.notes || '').startsWith(DEV_NOTE);
+const ago = (a) => String(a || '').slice(0, 10);
+
+/** Saved runs of every project the store lists: [{ ...record, p, cid }], newest first. */
+export function savedRuns(pv) {
+  const out = [];
+  try { for (const p of pv.rows) for (const c of p.cutoffs || []) for (const r of pv.store.loadRecords(c.id, RUN_KIND)) out.push({ ...r, p, cid: c.id }); } catch { /* no store: no runs */ }
+  return out.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+}
+
+/** Shelf rows: one per development project (seeded or not yet), with its latest saved run. */
+export function devRows(pv) {
+  const runs = savedRuns(pv);
+  return devItems().map(it => {
+    const p = pv.rows.find(x => x.notes === DEV_NOTE + it.key) || null, mine = p ? runs.filter(r => r.p.id === p.id) : [], last = mine[0];
+    return { key: it.key, name: it.name, code: p ? p.code : it.code, item: it, p, runs: mine, edited: last ? ago(last.at) : '',
+      details: [tr('ws.dv.kind_' + it.kind), tr('ws.dv.acts', { n: it.acts }), last ? tr('ws.dv.last', { score: last.score ?? '-', date: fmtDate(ago(last.at)) }) : tr('ws.dv.never')].join(' · ') };
+  });
+}
+
+const sleep = () => new Promise(r => setTimeout(r, 0)); // let the busy state paint before the synchronous run
+
+async function roadVersions() {
+  const { spiderToProject } = await import('../io/spider.js');
+  return Promise.all([1, 2, 3, 4, 5].map(async n => {
+    const res = await fetch(`/uploads/spider-demo/1km_road_${n}.json`);
+    if (!res.ok) throw new Error('1km_road_' + n + '.json: HTTP ' + res.status);
+    const { project } = spiderToProject(await res.text());
+    return { label: 'v' + n, project, startDate: project.startDate };
+  }));
+}
+
+/** Run an item in the browser → { kind: 'scenario', id, stages, score, pending } | { kind: 'cycle', id, periods }. */
+export async function runDev(item) {
+  await sleep();
+  if (item.kind === 'cycle') {
+    const { updateCycle } = await import('../agent/update/periodUpdate.js');
+    return { kind: 'cycle', id: item.key, periods: updateCycle(await roadVersions()) };
+  }
+  const { runScenario } = await import('../agent/workflow/scenarioRun.js');
+  return { kind: 'scenario', ...(await runScenario(item.scenario)) };
+}
+
+async function projectOf(item) {
+  if (item.kind === 'cycle') { const v = (await roadVersions()).pop(); return { project: v.project, startDate: v.startDate }; }
+  const [E, { scheduleApi }, { checkSpec }] = await Promise.all([import('../engine/engine.js'), import('../agent/scheduleApi.js'), import('../agent/scheduleBuilder.js')]);
+  const start = (item.scenario.answers && item.scenario.answers.start) || '2026-11-02';
+  return { project: checkSpec(scheduleApi({ E }), item.scenario.reference, item.scenario.answers, start).project, startDate: start };
+}
+
+/** The development project of this item: found by its note, else created (the road with its five versions, v1 the baseline). */
+export async function ensureDevProject(pv, item) {
+  const have = pv.rows.find(r => r.notes === DEV_NOTE + item.key);
+  if (have) return have;
+  const base = { name: item.name, code: item.code, notes: DEV_NOTE + item.key };
+  if (item.kind !== 'cycle') return pv.createDev({ ...(await projectOf(item)), ...base });
+  const vs = await roadVersions();
+  return pv.createDev({ project: vs[0].project, startDate: vs[0].startDate, ...base, versions: vs.slice(1).map(v => ({ project: v.project, startDate: v.startDate })) });
+}
+
+/** Create every missing development project, one at a time; onStep(done, total) after each. Safe to repeat. */
+export async function seedDev(pv, onStep) {
+  const todo = devItems().filter(it => !pv.rows.some(r => r.notes === DEV_NOTE + it.key));
+  let n = 0;
+  for (const it of todo) { await ensureDevProject(pv, it); if (onStep) onStep(++n, todo.length); }
+  return n;
+}
+
+/** Keep a run as a record on the project's current version. Stage turns keep what the table shows, not the engine edits. */
+export function saveDevRun(pv, p, item, result) {
+  const stages = (result.stages || []).map(s => ({ ...s, turns: (s.turns || []).map(({ got, ...t }) => ({ ...t, got: got ? { kind: got.kind, value: got.value, ids: got.ids } : null })) }));
+  const at = new Date().toISOString();
+  const rec = { id: item.key + '-' + at.replace(/\D/g, ''), scenario: item.key, at, score: result.score ?? null, stages, pending: result.pending || [],
+    ...(result.periods ? { periods: result.periods.map(({ label, dataDate, finish, critical, floatErosion, narrative }) => ({ label, dataDate, finish, critical, floatErosion, narrative })) } : {}) };
+  return pv.store.saveRecord(latestCutoff(p).id, RUN_KIND, rec);
+}
+
+export const CADENCES = ['weekly', 'monthly'];
+/** Cadence a pack recommends for a project of this name; monthly when no pack matches. */
+export const defaultCadence = (name) => { const p = INDUSTRY_PACKS.find(x => x.id === detectIndustry(name)); return p && CADENCES.includes(p.cadence) ? p.cadence : 'monthly'; };
+/** Next update due after the project's latest version, on the chosen cadence. */
+export async function nextDue(p, cadence) {
+  const last = latestCutoff(p);
+  if (!last) return null;
+  const { cadenceDates } = await import('../agent/update/periodUpdate.js');
+  return cadenceDates(last.cutoff_date, cadence, addDays(last.cutoff_date, 62))[0] || null;
+}
+
+/** Update the project's schedule story: first version = baseline, last two = previous and current. Reads versions only. */
+export async function runProjectUpdate(pv, p, cadence) {
+  const cuts = [...p.cutoffs].sort((a, b) => String(a.cutoff_date).localeCompare(String(b.cutoff_date)) || a.ver - b.ver);
+  if (cuts.length < 2) throw new Error(tr('ws.dv.uc_need'));
+  const revs = [];
+  for (const c of cuts) { const v = await pv.store.loadVersion(c.id); revs.push({ label: c.label, cutoff: c.cutoff_date, project: v.project, startDate: v.startDate || c.cutoff_date }); }
+  const [{ runUpdate }, { runPeriod, periodRecord, savePeriod }] = await Promise.all([import('../agent/update/periodUpdate.js'), import('../analysis/forensics/monthly.js')]);
+  const upd = runUpdate({ baseline: revs[0], previous: revs[revs.length - 2], current: revs[revs.length - 1] });
+  let saved = null;
+  try {
+    const run = runPeriod(revs); // the monthly record is the existing one; the update rides on it
+    savePeriod(pv.store, cuts[cuts.length - 1].id, { ...periodRecord(run), update: { cadence, at: new Date().toISOString(), narrative: upd.narrative, finish: upd.finish } });
+    saved = { ym: run.periods[run.at].ym };
+  } catch (e) { saved = { error: e.message }; }
+  return { ...upd, saved };
+}
