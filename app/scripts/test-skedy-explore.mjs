@@ -1,11 +1,14 @@
-// C5: Skedy explores what-if scenarios with solution clouds, time vs cost (src/agent/workflow/explore.js).
+// C5 + C6: Skedy explores what-if scenarios with solution clouds, time vs cost (src/agent/workflow/explore.js), at ALICE depth: every solution
+// gives each activity its own crew count (exploreDeep.js labour-gang pool) and a sequence; the scenario editor is a pure reducer (scenarioEditor.js).
 // Run: node scripts/test-skedy-explore.mjs   (npm run test:skedy-explore once wired)
 import * as E from '../src/engine/engine.js';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { checkSpec } from '../src/agent/scheduleBuilder.js';
 import { OFFSHORE_SCENARIOS } from '../src/agent/samples/offshoreScenarios.js';
 import { packById } from '../src/agent/industry/index.js';
-import { planWhatIfs, whatIfFromText, findSolutions, exploreScenarios, compareSolutions, solutionProject } from '../src/agent/workflow/explore.js';
+import { planWhatIfs, whatIfFromText, findSolutions, solutionStream, exploreScenarios, compareSolutions, solutionProject, solutionDetail, applyLevers } from '../src/agent/workflow/explore.js';
+import { LAB, crewDur, NOMINAL } from '../src/agent/workflow/exploreDeep.js';
+import { editorFor, editorReduce, leversOf, rowsOf, isBase } from '../src/agent/workflow/scenarioEditor.js';
 
 const schedule = scheduleApi({ E });
 let n = 0, fails = 0;
@@ -20,6 +23,8 @@ const table = (title, r) => {
   console.log(`\n${title}\n  ${'what-if'.padEnd(30)} n   days (calendar)   cost range                best (wd, cost)`);
   for (const s of [r.base, ...r.scenarios]) console.log(`  ${s.name.padEnd(30)} ${String(s.solutions.length).padEnd(3)} ${s.range.days.join('-').padEnd(17)} ${s.range.cost.map(c => Math.round(c / 1000) + 'k').join(' - ').padEnd(25)} ${s.best.finish} wd, ${Math.round(s.best.cost / 1000)}k`);
 };
+const spread = (sols) => { const d = sols.map(x => x.calendarDays), c = sols.map(x => x.cost); return Math.max((Math.max(...d) - Math.min(...d)) / Math.min(...d), (Math.max(...c) - Math.min(...c)) / Math.min(...c)); };
+const pct = (sols) => Math.round(spread(sols) * 100);
 
 // ---- determinism and replay
 const rt = offshore('reuse-total');
@@ -27,13 +32,16 @@ const lev = { caps: { [rt.resources.find(r => r.name === 'HLV').id]: 2 } };
 const a = findSolutions(rt, lev, { seed: 3, n: 12 }), b = findSolutions(rt, lev, { seed: 3, n: 12 });
 ok(JSON.stringify(a) === JSON.stringify(b), 'same seed, same cloud');
 ok(a.length === 12, `12 distinct solutions asked, ${a.length} found`);
+ok(findSolutions(rt, lev, { seed: 3 }).length === 24, 'the default is 24 solutions per scenario');
 ok(JSON.stringify(a) !== JSON.stringify(findSolutions(rt, lev, { seed: 4, n: 12 })), 'another seed, another cloud');
 let replayBad = 0;
-for (const s of a) {
+for (const s of findSolutions(rt, lev, { seed: 3, n: 24 })) {
   const q = solutionProject(rt, lev, s), res = E.airl(q, s.order);
   if (!res.ok || res.makespanWd !== s.finish || res.makespan !== s.calendarDays || !E.auditSchedule(q, res).ok) replayBad++;
 }
-ok(replayBad === 0, 'every solution order replays identically through airl and passes the schedule audit');
+ok(replayBad === 0, 'every one of 24 solution orders replays identically through airl and passes the schedule audit');
+const keys = findSolutions(rt, lev, { n: 24 }).map(s => s.calendarDays + '|' + s.cost);
+ok(new Set(keys).size === 24, '24 solutions, all distinct by (calendar days, cost)');
 
 // ---- one sentence -> levers
 const hlv = rt.resources.find(r => r.name === 'HLV').id;
@@ -56,30 +64,88 @@ ok(whatIfFromText(rt, 'HLV works overtime').levers === null, 'a 7-day calendar o
 
 // ---- the clouds
 const costsOk = (r) => [r.base, ...r.scenarios].every(s => s.solutions.every(x => x.cost > 0 && Number.isFinite(x.cost) && x.finish > 0));
+const same = (x, y) => JSON.stringify(x.solutions.map(s => [s.calendarDays, s.cost])) === JSON.stringify(y.solutions.map(s => [s.calendarDays, s.cost]));
 for (const id of ['reuse-total', 'reuse-topside', 'two-platforms']) {
-  const p = offshore(id), r = exploreScenarios(p, planWhatIfs(p), { n: 12, budget: 60 });
+  const p = offshore(id), r = exploreScenarios(p, planWhatIfs(p), { n: 24, budget: 60 });
   table(`${id} (${sc(id).name})`, r);
   ok(costsOk(r) && r.scenarios.every(s => s.solutions.length >= 5), `${id}: 5+ solutions per what-if, costs positive and finite`);
-  ok(r.scenarios.find(s => s.id === 'saturate').best.finish <= r.base.best.finish, `${id}: saturate is not later than the base`);
+  ok(r.base.solutions.length === 24 && spread(r.base.solutions) >= 0.1, `${id}: 24 distinct solutions, the base cloud spans ${pct(r.base.solutions)} % (at least 10 %)`);
+  ok(r.scenarios.length >= 3 && r.scenarios.every(s => !same(s, r.base)), `${id}: ${r.scenarios.length} what-ifs, none a copy of the base cloud`);
+  const sat = r.scenarios.find(s => s.id === 'saturate');
+  ok(!sat || sat.best.finish <= r.base.best.finish, `${id}: saturate (offered only when it binds) is not later than the base`);
 }
 // the two platforms queue for one HLV only through the planner's hard link (platform B lifts after A's topside set-down); that link stands in for
 // the vessel, so freeing it shows what a second HLV buys
 const two = sc('two-platforms'), freed = JSON.parse(JSON.stringify(two.reference));
 for (const x of freed.activities) if (x.id === 'O20B') x.preds = x.preds.filter(q => (q.id || q) !== 'I50A');
 const tp = build(freed, two.answers);
-const rf = exploreScenarios(tp, planWhatIfs(tp), { n: 10, budget: 60 });
+const rf = exploreScenarios(tp, planWhatIfs(tp), { n: 24, budget: 60 });
 table('two-platforms, vessel link freed (one HLV by resource only)', rf);
 const second = rf.scenarios.find(s => /hlv/i.test(s.name)), d = compareSolutions(rf.base.best, second.best);
 ok(second.best.finish < rf.base.best.finish, `second HLV finishes earlier than the base: ${d.days} wd, ${d.calendarDays} calendar days, cost ${d.cost > 0 ? '+' : ''}${d.cost}`);
 
 // ---- two industry packs
 for (const id of ['building', 'road']) {
-  const pk = packById(id), p = build(pk.reference.spec, pk.reference.answers), w = planWhatIfs(p, pk), r = exploreScenarios(p, w, { n: 12, budget: 60 });
+  const pk = packById(id), p = build(pk.reference.spec, pk.reference.answers), w = planWhatIfs(p, pk), r = exploreScenarios(p, w, { n: 24, budget: 60 });
   table(`pack ${id}`, r);
-  ok(w.length >= 2 && costsOk(r), `${id}: ${w.length} what-ifs (${w.map(x => x.name).join('; ')})`);
+  ok(r.base.solutions.length === 24 && spread(r.base.solutions) >= 0.1, `${id}: 24 distinct solutions, the base cloud spans ${pct(r.base.solutions)} % (at least 10 %)`);
+  ok(w.length >= 2 && costsOk(r) && r.scenarios.every(s => !same(s, r.base)), `${id}: ${w.length} what-ifs (${w.map(x => x.name).join('; ')}), none a copy of the base`);
 }
 ok(planWhatIfs(tower, building).some(w => w.id === 'overtime'), 'a 5-day building gets an overtime what-if');
 ok(!planWhatIfs(rt).some(w => w.id === 'overtime'), 'a 7-day marine calendar gets none');
+
+// ---- crew allocation (C6): the labour-gang pool
+ok(crewDur(10, NOMINAL) === 10 && crewDur(10, 1) === 20 && crewDur(10, 4) < 10 && crewDur(1, 4) === 1, 'crewDur: nominal keeps the duration, one crew doubles it, four shorten it, never below a day');
+const { project: pr0 } = applyLevers(tower, {});
+const gang = pr0.resources.find(r => r.id === LAB);
+ok(gang && gang.cap >= 4 && E.airl(pr0, E.makeOrder(pr0, 'LST')).makespanWd === E.airl(tower, E.makeOrder(tower, 'LST')).makespanWd, 'the nominal crew plan finishes exactly when the schedule itself does');
+const sols = findSolutions(tower, {}, { n: 24 });
+ok(new Set(sols.map(s => Object.values(s.crews || {}).join())).size > 8, 'solutions differ in their crew allocation, not only in their sequence');
+ok(sols.every(s => s.peak >= 1) && Math.max(...sols.map(s => s.peak)) > Math.min(...sols.map(s => s.peak)), 'peak crews is reported and varies');
+let streamed = 0; for (const s of solutionStream(tower, {}, {})) { if (s && ++streamed >= 5) break; }
+ok(streamed === 5, 'solutionStream yields solutions one at a time');
+const lim = findSolutions(tower, { workforceLimit: 3 }, { n: 12 });
+ok(lim.length === 12 && lim.every(s => s.peak <= 3), 'a workforce limit of 3 holds on every solution (peak ' + Math.max(...lim.map(s => s.peak)) + ')');
+const det = solutionDetail(tower, {}, sols[0], 12);
+ok(det.hist.length === 12 && Math.max(...det.hist) === det.peak && Number.isFinite(det.S[tower.activities[1].id]), 'solutionDetail: histogram peak equals the reported peak, starts per activity');
+const rated = findSolutions(tower, { resRate: { [LAB]: 3000 } }, { n: 6, seed: 1 }), plain = findSolutions(tower, {}, { n: 6, seed: 1 });
+ok(rated[0].cost > plain[0].cost && rated[0].calendarDays === plain[0].calendarDays, 'a higher crew rate raises the cost and leaves the days');
+ok(applyLevers(tower, { workforceLimit: 0 }).warnings.length === 1 && findSolutions(tower, { workforceLimit: 0 }, { n: 3 }).length >= 1, 'a workforce limit of 0 is refused with a warning, the plan still runs');
+
+// ---- the scenario editor reducer
+const ed0 = editorFor(tower, { name: 'x' });
+ok(isBase(tower, ed0) && Object.keys(leversOf(tower, ed0)).length === 0, 'a fresh editor is the base plan: no levers');
+const crane = tower.resources.find(r => r.name === 'Tower crane');
+let ed = editorReduce(tower, ed0, { type: 'avail', id: crane.id, value: 2 });
+ed = editorReduce(tower, ed, { type: 'rate', id: LAB, value: 120 });
+ed = editorReduce(tower, ed, { type: 'limit', value: 6 });
+ed = editorReduce(tower, ed, { type: 'saturate', value: true });
+ed = editorReduce(tower, ed, { type: 'overtime', value: '*' });
+const lv = leversOf(tower, ed);
+ok(lv.caps[crane.id] === 2 && lv.workforceLimit === 6 && lv.saturate && lv.overtime.factor === 5 / 6 && lv.resRate[LAB] === 960, 'avail, rate ($/crew/hr x 8), workforce limit, saturate, overtime become levers');
+const refused = [{ type: 'avail', id: crane.id, value: 0 }, { type: 'avail', id: crane.id, value: 2.5 }, { type: 'limit', value: 'x' }, { type: 'rate', id: LAB, value: -1 }];
+ok(refused.every(x => editorReduce(tower, ed, x).error), 'bad values are refused with a reason');
+ok(editorReduce(tower, ed, refused[0]).avail[crane.id] === 2, 'a refused value keeps the old state');
+ok(leversOf(tower, editorReduce(tower, ed, { type: 'avail', id: crane.id, value: crane.cap })).caps === undefined, 'putting a value back to the base drops that lever');
+ok(editorReduce(rt, editorFor(rt), { type: 'overtime', value: '*' }).error, 'overtime is refused on a 7-day calendar');
+const back = editorReduce(tower, ed, { type: 'reset' });
+ok(isBase(tower, back) && back.name === 'x', 'Reset goes back to the base and keeps the name');
+const rows = rowsOf(tower);
+ok(rows.labor[0].pool && rows.labor[0].rate > 0 && rows.equipment.some(r => r.id === crane.id && r.avail === 1 && r.rate > 0), 'rows: the labour pool first with a $/crew/hr, the tower crane under equipment with # available');
+const viaText = editorReduce(tower, editorFor(tower), { type: 'text', value: 'rate of labour crews 120' });
+ok(leversOf(tower, viaText).resRate[LAB] === 960 && viaText.name, 'a sentence fills the editor');
+ok(editorReduce(tower, editorFor(tower), { type: 'text', value: 'gibberish' }).error, 'a sentence that is no scenario sets an error');
+const sentences = [
+  [tower, 'workforce limit 40', (w) => w.levers.workforceLimit === 40],
+  [tower, 'Saturate', (w) => w.levers.saturate === true],
+  [tower, 'Overtime on Tower crane', (w) => w.levers.overtime && w.levers.overtime.res === crane.id],
+  [tower, 'Tower crane crews 1 to 3', (w) => w.levers.caps[crane.id] === 3],
+  [tower, 'rate of Tower crane 300', (w) => w.levers.resRate[crane.id] === 2400],
+  [tower, 'rate of crews to 95.5', (w) => w.levers.resRate[LAB] === 764],
+];
+for (const [p, text, check] of sentences) { const w = whatIfFromText(p, text); ok(w.levers && check(w), 'parses "' + text + '" -> ' + w.name); }
+ok(whatIfFromText(tower, 'workforce limit 0').levers === null, 'workforce limit 0 is refused');
+ok(whatIfFromText(tower, 'rate of the moon 300').levers === null, 'a rate for a resource that does not exist is refused');
 
 console.log(`\n${n - fails}/${n} passed`);
 if (fails) process.exit(1);
