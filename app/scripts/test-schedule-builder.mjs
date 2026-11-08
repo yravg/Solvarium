@@ -52,7 +52,7 @@ const sampleId = mockSpec({ describe: 'x', detail: 'activities' }, 'id');
 ok(sampleId.activities[1].name === 'Mobilisasi lapangan', 'sample activity names follow the language');
 
 console.log('detail levels (sample data)');
-const base = { describe: 'Warehouse', type: 'building', start: '2026-11-02', calendar: '5' };
+const base = { describe: 'Warehouse', type: 'storage', start: '2026-11-02', calendar: '5' };
 for (const d of DETAILS) {
   const r = await generate({ schedule: scheduleApi({ E }), answers: { ...base, detail: d }, lang: 'en', today: TODAY });
   const cols = columnsFor(d), extra = ['resources', 'materials', 'cost'];
