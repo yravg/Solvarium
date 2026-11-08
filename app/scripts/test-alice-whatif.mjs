@@ -29,6 +29,14 @@ const c = compare(base, two);
 ok(c.days === two.finish - base.finish && Math.abs(c.cost - (two.cost - base.cost)) < 1e-6, `deltas: ${c.days} days, cost ${c.cost}`);
 ok(whatIf(project, { caps: { nope: 3 } }).warnings.some(w => /nope/.test(w)), 'an unknown resource is warned, not silently dropped');
 ok(whatIf(project, { caps: { carpenters: 0 } }).warnings.some(w => /carpenters/.test(w)), 'a count below 1 is refused with a warning');
+const demand = (id) => project.activities.reduce((s, a) => s + ((a.req || {})[id] || 0), 0);
+const ids = project.resources.map(r => r.id), lock = ids[0], capOf = (p, id) => p.resources.find(r => r.id === id).cap;
+const held = whatIf(project, { saturate: true, locked: [lock] });
+ok(held.ok && capOf(held.project, lock) === capOf(project, lock), 'a locked resource keeps its cap');
+ok(ids.filter(id => id !== lock).every(id => capOf(held.project, id) === Math.max(capOf(project, id), demand(id))), 'the other resources rise to total demand');
+ok(whatIf(project, { saturate: true, locked: ['ghost'] }).warnings.some(w => /no resource ghost/.test(w)), 'a locked id that is not a resource warns');
+const all = whatIf(project, { saturate: true, locked: ids });
+ok(all.ok && all.finish === base.finish && ids.every(id => capOf(all.project, id) === capOf(project, id)), 'all locked equals the base finish (' + base.finish + ')');
 
 console.log(`\n${n - fails}/${n} passed`);
 if (fails) process.exit(1);

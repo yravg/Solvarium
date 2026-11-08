@@ -1,13 +1,14 @@
 // ALICE What If (G25) and the solution card (G12), docs/roadmap/alice-parity.md (Production rates video, Intelligent Sequencing p3).
 // A scenario sets LABOR / EQUIPMENT counts (caps by resource id), MATERIALS stock (reusable qty by name), RATES (production rate values by
 // name: the schedule is rebuilt from the recipes, so every duration formula that reads pr.<rate> moves), or Saturate all resources (each cap
-// = the sum of every activity's demand, so no operation ever waits for a crew). Scored with AIRL: finish in working days and cost = direct
+// = the sum of every activity's demand, except locked ids, which keep the cap they have). Scored with AIRL: finish in working days and cost = direct
 // (unit-days in use x rate) + engine.computeCosts total (time cost, idle, penalty), the same split as the cost report.
 import { airl, makeOrder, computeCosts } from '../../engine/engine.js';
 import { costReport } from './costReport.js';
 import { rebuild } from './recipeEdit.js';
 import { resolveStock } from './materials.js';
 import { slug } from './recipeMatrix.js';
+import { saturateCaps } from '../saturateLock.js';
 
 const r2 = (x) => Math.round(x * 100) / 100;
 
@@ -19,7 +20,7 @@ export function evaluate(project) {
   return { ok: true, finish: res.makespanWd, cost: r2(rep.total.direct + e.total), direct: r2(rep.total.direct), idle: r2(rep.total.idle), res };
 }
 
-/** levers: { caps: { resId: n }, materials: { name: qty }, rates: { name: value }, saturate } -> { ok, project, finish, cost, ..., warnings } */
+/** levers: { caps: { resId: n }, materials: { name: qty }, rates: { name: value }, saturate, locked: [resId] } -> { ok, project, finish, cost, ..., warnings } */
 export function whatIf(project, levers = {}) {
   const warnings = [];
   let p = project;
@@ -46,7 +47,7 @@ export function whatIf(project, levers = {}) {
     else if (!(Number.isInteger(+v) && +v >= 1)) warnings.push(`${id}: ${v} is not a whole count of 1 or more`);
     else caps[id] = +v;
   }
-  if (levers.saturate) for (const r of p.resources) caps[r.id] = Math.max(caps[r.id] ?? r.cap, p.activities.reduce((s, a) => s + ((a.req || {})[r.id] || 0), 0));
+  if (levers.saturate) { const sat = saturateCaps(p.resources, p.activities, levers.locked, caps); Object.assign(caps, sat.caps); warnings.push(...sat.warnings); }
   p = { ...p, resources: p.resources.map(r => (caps[r.id] != null ? { ...r, cap: caps[r.id] } : r)) };
   if ((p.alice && p.alice.materials || []).some(m => /^reusable$/i.test(m.type || ''))) { const s = resolveStock(p); if (s.ok) p = s.project; else warnings.push('material stock: ' + s.why); }
   return { ...evaluate(p), project: p, warnings };
