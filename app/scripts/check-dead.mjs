@@ -53,6 +53,9 @@ export const KEEP = {
   'src/agent/industry/turnaround.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
   'src/agent/industry/mining.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
   'src/agent/industry/pipeline.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
+  'src/analysis/contract/forms.js': 'CT-04 Contract tab data; the Contract tab screens wire it (CT-05+), scripts/test-contract-data.mjs holds it',
+  'src/analysis/contract/scheduleReq.js': 'CT-04 Contract tab Exhibit C defaults; the Contract tab screens wire it (CT-05+), scripts/test-contract-data.mjs holds it',
+  'src/analysis/contract/exhibitA.js': 'CT-04 Contract tab Exhibit A templates; the Contract tab screens wire it (CT-05+), scripts/test-contract-data.mjs holds it',
   'src/agent/industry/data-centre.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
 };
 // Dead exports kept on purpose ('<file>:<name>').

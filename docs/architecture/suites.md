@@ -87,7 +87,7 @@ Moved verbatim from CLAUDE.md "Commands" on 2026-10-16. The hot commands (test:e
 - `npm run test:signin-ticket` — GridCraft steps 6 + 7 (docs/plans/gridcraft-shared-signin.md): `server/signin-ticket.mjs` on real accounts and project access: off without secret / audience, a ticket only for a signed-in member who may open the project (demo, own, granted; others 404), 60 s expiry, single use (the jti row), audience, tamper (project, user, organisation, expiry, signature, secret, version, junk), access re-checked at redeem (a refused ticket stays burnt), workbook name / hash / size bound and validated, routes and the cookie. The client half (`logic/milestoneHandoff.js`: availability probe, ready-message trust, the flow) is in `test:gridcraft`. Must stay green.
 - Record a finished item in the What's new tour: `node scripts/whatsnew-add.mjs --release <id> --id L-14 --status new --title "..." --summary "..." --step "F19|f19-cpm-dir|Point at this.|{\"page\":\"cpm\"}" [--gap "..."]` (`--release-new "id|yyyy-mm-dd|Title"` starts a release, `--dry` prints only), then `node scripts/test-whatsnew.mjs`.
 - Every other suite must stay green too: `test:timeline`, `test:xer`,
-  `test:spider`, `test:xlsx`, `test:progress`, `test:projects`, `test:arcl`,
+  `test:spider`, `test:xlsx`, `test:contract-core` (Contract tab pure core: model, milestone view, LD exposure, notices), `test:progress`, `test:projects`, `test:arcl`,
   `test:shell` (predecessor parser, P6 dates, KPI next step), the API server suites `test:server`, `test:server-db`,
   `test:server-auth`, `-ai`, `-tenants`, `-backup`, `-account`, `-usage`, `-audit`, `test:roles`, `test:plan-api`,
   `test:remote-store` (SQLite; the same on PostgreSQL with `DATABASE_URL=postgres://... npm run test:server-pg`).
@@ -118,3 +118,4 @@ Moved verbatim from CLAUDE.md "Commands" on 2026-10-16. The hot commands (test:e
   sheet), MCP protocol versions, stdio, the browser console (`solv console`: token, Host, Origin, loopback), Streamable HTTP (401 / 403 / 405 / 413 / 429, quota, tenants), CLI = MCP = core on the golden
   calls, `bridge.contract.json`. With `YRA_MCP_CMD` set it replays against yraverageMilestone (schema hashes, `yra.chart.create` /
   `yra.chart.render`); without it prints "skipped (YRA_MCP_CMD unset)".
+- `test:contract-data` (CT-04): Contract tab data. Every library contract has a forms row with unconfirmed clauses listed in `verify`, Exhibit C defaults run as an excChecks pack for every form, Exhibit A (6-12 unique items) for each of the 12 industry packs, default form is a valid library id.
