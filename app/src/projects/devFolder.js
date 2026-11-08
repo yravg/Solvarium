@@ -4,6 +4,7 @@ import { OFFSHORE_SCENARIOS } from '../agent/samples/offshoreScenarios.js';
 import { latestCutoff, fmtDate, addDays } from './store.js';
 import { planWhatIfs, whatIfFromText, exploreScenarios } from '../agent/workflow/explore.js';
 import { tr } from '../i18n/index.js';
+import { withDevAgreement } from '../analysis/contract/devAgreement.js'; // CT-08: every development project carries a synthetic agreement
 import { INDUSTRY_PACKS, detectIndustry, packById } from '../agent/industry/index.js';
 
 export const RUN_KIND = 'skedy-run';
@@ -75,9 +76,10 @@ export async function ensureDevProject(pv, item) {
   const have = pv.rows.find(r => r.notes === DEV_NOTE + item.key);
   if (have) return have;
   const base = { name: item.name, code: item.code, notes: DEV_NOTE + item.key };
-  if (item.kind !== 'cycle') return pv.createDev({ ...(await projectOf(item)), ...base });
+  if (item.kind !== 'cycle') { const o = await projectOf(item); return pv.createDev({ ...o, project: withDevAgreement(o.project, item, o.startDate), ...base }); }
   const vs = await roadVersions();
-  return pv.createDev({ project: vs[0].project, startDate: vs[0].startDate, ...base, versions: vs.slice(1).map(v => ({ project: v.project, startDate: v.startDate })) });
+  const wa = v => withDevAgreement(v.project, item, vs[0].startDate); // one agreement over all five versions
+  return pv.createDev({ project: wa(vs[0]), startDate: vs[0].startDate, ...base, versions: vs.slice(1).map(v => ({ project: wa(v), startDate: v.startDate })) });
 }
 
 /** Create every missing development project, one at a time; onStep(done, total) after each. Safe to repeat. */

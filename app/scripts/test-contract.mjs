@@ -106,13 +106,13 @@ console.log('read-only guarantee');
   EOT.contractSelector(reg, 'E'); EOT.contractDates(reg); EOT.eotRows(reg); EOT.withNoticeDefault(reg); reg.milestones.forEach(EOT.ldDate);
   EOT.noticeDeadlines(reg, [], '2024-12-01');
   ok(JSON.stringify(reg) === before && mem.get('schedmate.forensics.eot.v1:ro') === stored, 'solve, level, DCMA audit, drag and every register reader leave the register unchanged');
-  // Only the register screen may write it: scan the source for other writers.
+  // Only the register screen and the Contract tab Notices section (CT-07, PRD S8) may write it: scan the source for other writers.
   const src = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
   const files = [];
   const walk = (d) => { for (const f of readdirSync(d)) { const q = join(d, f); if (statSync(q).isDirectory()) walk(q); else if (/\.(jsx?|mjs)$/.test(f)) files.push(q); } };
   walk(src);
   const writers = files.filter(f => /saveRegister(Result)?\(|schedmate\.forensics\.eot/.test(readFileSync(f, 'utf8'))).map(f => relative(src, f).replace(/\\/g, '/')).sort();
-  ok(writers.join() === 'analysis/forensics/eot.js,views/analysis/forensics/EotRegister.jsx', 'only the EoT register screen writes the register (writers: ' + writers.join(', ') + ')');
+  ok(writers.join() === 'analysis/forensics/eot.js,views/analysis/forensics/EotRegister.jsx,workspace/windows/contract/Notices.jsx', 'only the EoT register screen and the Contract tab Notices (CT-07 EoT add) write the register (writers: ' + writers.join(', ') + ')');
   const engine = readFileSync(join(src, 'engine', 'engine.js'), 'utf8');
   ok(!/forensics|register/i.test(engine.replace(/\/\/.*$/gm, '')), 'the scheduling engine does not reference the register');
 }
