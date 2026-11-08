@@ -24,6 +24,8 @@ export const RELEASES = [
   { id: 'skedy-industry', date: '2026-11-08', title: 'Skedy plans by industry', entries: [
     e('SKI-01', 'new', 'Builder starts from your industry', 'Without a connected model, Build a schedule now starts from the matching industry pack (offshore, buildings, roads, bridges, rail, power, renewables, process plant, turnarounds, mining, pipelines, data centres) with its calendar and logic, instead of one generic sample. Chat also reads planner shorthand such as HLV, WOW, mob and slips 2 weeks.',
       t('agent', 'agent-build', 'Click Build a schedule and describe an offshore jacket or a 12-storey tower.')),
+    e('SKI-02', 'new', 'Development projects', 'The Development shelf on Projects holds a real project for every Skedy scenario: run it and see each planning step, save the run, open it in the Gantt, and run a weekly or monthly update with its narrative. The update cycle also works on your own projects.',
+      t('projects', 'home-shelf-development', 'Open the Development shelf and pick a scenario project.')),
   ] },
   { id: 'research', date: '2026-11-08', title: 'Research add-in', entries: [
     e('R-01', 'soon', 'Research add-in (coming soon)', 'A new Research add-in in the Add-ins store lists the research engines on their way: multi-objective scheduling, a nature-inspired search and a hybrid of the two. Nothing runs yet. The old algorithm names are gone from the Models tab.',
