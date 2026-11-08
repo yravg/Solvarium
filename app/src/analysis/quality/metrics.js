@@ -4,7 +4,7 @@
 import { criticalPathTest, minuteCriticalPathTest, cpli, strictCpli } from './schedule.js';
 import { DEFAULT_THRESHOLDS, cpliMissing } from './dcma14.js';
 import { runGuards } from './integrity.js';
-import { wdBetween } from '../../engine/engine.js';
+import { wdBetween, advanceWork } from '../../engine/engine.js';
 import { activityBac } from '../gantt/progress.js';
 
 // ---------- tiny filter language: identifiers, numbers, = ≠ != < ≤ <= > ≥ >=, AND OR NOT, parentheses ----------
@@ -208,6 +208,68 @@ export const PRESETS = {
     ['LG1', 10], ['LG8', 5], ['LG9', 5], ['LG2', 6], ['CN1', 8], ['CN3', 6], ['FL1', 6], ['FL2', 10], ['FL4', 6], ['DU1', 5], ['CP1', 10], ['CP3', 5],
     ['PR3', 4], ['PR4', 6], ['BL1', 6], ['BL2', 8], ['BL3', 6]]) },
 };
+// ALICE schedule quality (G34). Mapped checks keep the library filter and bands. M06, M10 and M11 are not in the library.
+// M04 is the worse of LG4 (FS share) and LG5 (SS share); FF is only a report in the library (LG6), so a low FS share catches it.
+// M05 is the worse of CN1 (any hard constraint) and CN3 (MSO/MFO). M07 scores CN4, which the library only reports.
+// ASSUMED: ALICE_SEVERITY — a failing M09 or M13 counts its weight twice in the composite denominator. ALICE does not publish the factor.
+export const ALICE_SEVERITY = 2;
+export const ALICE_MAP = {
+  M01: 'LG1', M02: 'LG2', M03: 'LG3', M04: 'LG4+LG5', M05: 'CN1+CN3', M06: 'new', M07: 'CN4',
+  M08: 'FL1', M09: 'FL2', M10: 'new', M11: 'new', M12: 'DU1', M13: 'PR3',
+};
+const aliceFix = code => 'quality.alice_' + code.toLowerCase() + '_fix';
+const aliceTip = code => 'quality.alice_' + code.toLowerCase() + '_tip';
+function fromLib(code, name, cat, src, extra) {
+  const b = libraryByCode.get(src);
+  return {
+    code, name, cat, scope: b.scope || 'acts', filter: b.filter, denominator: b.denominator || null, aggregate: b.aggregate || 'count',
+    bands: b.bands ? { ...b.bands } : { pass: 0, warn: 0 }, direction: b.direction || 'lower', formula: b.formula,
+    maps: src, std: 'contract', fixKey: aliceFix(code), ...extra,
+  };
+}
+const aliceSpec = (code, name, cat, formula, extra) => ({ code, name, cat, special: 'alice', direction: 'lower', formula, std: 'contract', fixKey: aliceFix(code), bands: { pass: 0, warn: 0 }, ...extra });
+const ALICE_DEFS = [
+  fromLib('M01', 'Open ends', 'Logic integrity', 'LG1'),
+  fromLib('M02', 'Negative lags', 'Logic integrity', 'LG2'),
+  fromLib('M03', 'Positive lags', 'Logic integrity', 'LG3'),
+  aliceSpec('M04', 'Invalid relationship types', 'Logic integrity', 'worse of the FS share (LG4) and the SS share (LG5)'),
+  aliceSpec('M05', 'Hard constraint misuse', 'Logic integrity', 'worse of the hard-constraint share (CN1) and the MSO/MFO count (CN3)'),
+  // ASSUMED: ALICE does not publish preferential logic. See alicePref.
+  aliceSpec('M06', 'Preferential logic', 'Logic integrity', 'ASSUMED: FS with zero lag, no shared resource, no shared WBS parent, and the successor already has another driving predecessor', { tipKey: aliceTip('M06') }),
+  fromLib('M07', 'ALAP', 'Logic integrity', 'CN4', { formula: 'count(ALAP); any one fails (library CN4 is report-only)' }),
+  fromLib('M08', 'High float', 'Critical path and float', 'FL1'),
+  fromLib('M09', 'Negative float', 'Critical path and float', 'FL2', { severity: ALICE_SEVERITY, tipKey: aliceTip('M09'), formula: 'ASSUMED: any negative float fails, and the failure counts the weight twice in the score' }),
+  aliceSpec('M10', 'Critical path completeness', 'Critical path and float', 'one critical chain from the project start to the project finish; a fail scores the whole preset 0', { gates: true, bands: null }),
+  // ASSUMED: ALICE does not publish path convergence. See aliceConv.
+  aliceSpec('M11', 'Path convergence', 'Critical path and float', 'ASSUMED: share of activities with 3 or more predecessors and total float within 5 working days; pass at 5%', { bands: { pass: 0.05, warn: 0.10 }, tipKey: aliceTip('M11') }),
+  fromLib('M12', 'Over-long durations', 'Duration and progress', 'DU1'),
+  fromLib('M13', 'Invalid dates and status', 'Duration and progress', 'PR3', { severity: ALICE_SEVERITY, tipKey: aliceTip('M13'), formula: 'ASSUMED: any invalid date fails, and the failure counts the weight twice in the score' }),
+];
+const ALICE_W = [12, 5, 6, 6, 5, 9, 7, 12, 10, 9, 4, 6, 9];
+PRESETS.ALICE = { label: 'ALICE', custom: ALICE_DEFS, metrics: P(ALICE_DEFS.map((d, i) => [d.code, ALICE_W[i]])) };
+/** Reliable ≥ 80, Limited 60–79, Unreliable under 60. */
+export function aliceBand(score) {
+  if (score == null || Number.isNaN(+score)) return null;
+  if (score >= 80) return 'reliable';
+  if (score >= 60) return 'limited';
+  return 'unreliable';
+}
+/** Summary sheet plus one sheet per ALICE metric. fixOf(code) is the how-to-fix sentence, when the screen has one. */
+export function aliceIssueSheets(run, s, fixOf = () => '') {
+  const sheets = [{ name: 'Summary', rows: [['Code', 'Metric', 'Category', 'Weight', 'Result', 'Value', 'Flagged'], ...run.rows.map(r => [r.def.code, r.def.name, r.def.cat, r.weight, r.result, r.text, (r.ids || []).length]), ['Score', run.composite, 'Band', aliceBand(run.composite) || '']] }];
+  for (const r of run.rows) {
+    const rows = [['How to fix', fixOf(r.def.code) || ''], ['ID', 'Name']];
+    const seen = new Set();
+    for (const id of r.ids || []) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const a = s && s.byId && s.byId.get(id);
+      rows.push([id, a ? a.name : '']);
+    }
+    sheets.push({ name: r.def.code + ' ' + r.def.name, rows });
+  }
+  return sheets;
+}
 PRESETS.VALIDATION = { label: 'Validation tab', metrics: P(VALIDATION_DEFS.map(d => [d.code, 1])), custom: VALIDATION_DEFS };
 
 // AUD2-C1..C10 (audit v2 decisions 6-8): the strict DCMA 14 in check order, DCMA-EA PAM 200.1 limits, n / N (%) over incomplete normal
@@ -276,8 +338,98 @@ export function evaluate(def, s) {
     text: def.unit === 'ratio' ? v.toFixed(2) + ' · ' + hit.length + ' / ' + den : nOf(hit.length, den, v) };
 }
 
+function worseResult(results) {
+  const rank = { fail: 0, warn: 1, pass: 2 };
+  const scored = results.filter(r => r in rank);
+  if (!scored.length) return 'n/c';
+  return scored.reduce((a, b) => (rank[a] <= rank[b] ? a : b));
+}
+const uniqIds = ids => [...new Set(ids)];
+function wbsParent(w) {
+  const s = String(w || '').trim();
+  if (!s) return '';
+  const slash = s.lastIndexOf(' / ');
+  if (slash >= 0) return s.slice(0, slash);
+  const dot = s.lastIndexOf('.');
+  return dot > 0 ? s.slice(0, dot) : s;
+}
+function sharesRes(a, b) {
+  if (!a || !b || !a.size || !b.size) return false;
+  for (const k of a) if (b.has(k)) return true;
+  return false;
+}
+// shortcut: FF/SF driving uses advanceWork on the finish or start and skips the finish-link start adjustment, so a finish-linked driver can be missed.
+function linkDrives(s, link, succ) {
+  const pred = s.byId.get(link.from);
+  if (!pred || succ.es == null || !pred.cal) return false;
+  const at = (link.type === 'SS' || link.type === 'SF') ? pred.es : pred.ef;
+  if (at == null) return false;
+  return advanceWork(pred.cal, at, link.lag || 0) === succ.es;
+}
+// ASSUMED: an FS link with zero lag is preferential when the activities share no resource and no WBS parent and the successor already has another driving predecessor.
+function alicePref(def, s) {
+  const req = new Map((s.project.activities || []).map(a => [a.id, new Set(Object.keys(a.req || {}).filter(k => +a.req[k] > 0))]));
+  const ids = []; let n = 0;
+  for (const l of s.links) {
+    if ((l.type || 'FS') !== 'FS' || l.lag) continue;
+    const a = s.byId.get(l.from), b = s.byId.get(l.to);
+    if (!a || !b || b.loe || !b.incomplete) continue;
+    if (!s.links.some(p => p.to === l.to && p.from !== l.from && linkDrives(s, p, b))) continue;
+    if (sharesRes(req.get(l.from), req.get(l.to))) continue;
+    const pa = wbsParent(a.wbs), pb = wbsParent(b.wbs);
+    if (pa && pb && pa === pb) continue;
+    n++; ids.push(b.id);
+  }
+  const result = bandOf(def, n);
+  return { value: n, num: n, den: null, ids: result === 'pass' ? [] : uniqIds(ids), result, text: String(n) };
+}
+function aliceChain(s) {
+  const crit = new Set(s.acts.filter(a => a.crit).map(a => a.id));
+  const start = s.startId, sink = s.sinkId, succ = new Map();
+  for (const l of s.links) {
+    if (!crit.has(l.from) || !crit.has(l.to)) continue;
+    const list = succ.get(l.from); if (list) list.push(l.to); else succ.set(l.from, [l.to]);
+  }
+  const seen = new Set(), q = [];
+  if (start && crit.has(start)) { q.push(start); seen.add(start); }
+  while (q.length) { const id = q.pop(); for (const n of succ.get(id) || []) if (!seen.has(n)) { seen.add(n); q.push(n); } }
+  const ok = !!(start && sink && crit.has(start) && crit.has(sink) && seen.has(sink));
+  const ids = [];
+  if (!ok) {
+    if (start && !crit.has(start)) ids.push(start);
+    if (sink && sink !== start && !crit.has(sink)) ids.push(sink);
+    for (const id of crit) if (!seen.has(id)) ids.push(id);
+  }
+  return { value: ok ? 1 : 0, num: ok ? 1 : 0, den: 1, ids, result: ok ? 'pass' : 'fail', text: ok ? 'continuous' : 'broken' };
+}
+// ASSUMED: path convergence is the share of incomplete activities with 3 or more predecessors and total float within 5 working days (tf ≤ 5). Pass at 5%.
+function aliceConv(def, s) {
+  const pop = s.acts.filter(a => a.incomplete && !a.loe);
+  if (!pop.length) return { value: null, ids: [], result: 'n/c', text: '—', why: 'denominator is 0' };
+  const hits = pop.filter(a => a.nPred >= 3 && a.tfWd != null && a.tfWd <= 5);
+  const v = hits.length / pop.length, result = bandOf(def, v);
+  return { value: v, num: hits.length, den: pop.length, ids: result === 'pass' ? [] : hits.map(a => a.id), result, text: hits.length + ' / ' + pop.length + ' (' + (100 * v).toFixed(1) + '%)' };
+}
+function aliceMetric(def, s) {
+  if (def.code === 'M04') {
+    const lg4 = evaluate(libraryByCode.get('LG4'), s), lg5 = evaluate(libraryByCode.get('LG5'), s), result = worseResult([lg4.result, lg5.result]);
+    const ids = [];
+    for (const l of s.links) { const succ = s.byId.get(l.to); if (succ && !succ.loe && succ.incomplete && l.type !== 'FS') ids.push(l.to); }
+    return { value: lg4.value, num: uniqIds(ids).length, den: lg4.den, ids: result === 'pass' ? [] : uniqIds(ids), result, text: 'FS ' + lg4.text + ' · SS ' + lg5.text };
+  }
+  if (def.code === 'M05') {
+    const cn1 = evaluate(libraryByCode.get('CN1'), s), cn3 = evaluate(libraryByCode.get('CN3'), s), result = worseResult([cn1.result, cn3.result]);
+    const ids = uniqIds([...(cn1.ids || []), ...(cn3.ids || [])]);
+    return { value: cn1.value, num: ids.length, den: cn1.den, ids: result === 'pass' ? [] : ids, result, text: 'hard ' + cn1.text + ' · mandatory ' + cn3.text };
+  }
+  if (def.code === 'M06') return alicePref(def, s);
+  if (def.code === 'M10') return aliceChain(s);
+  if (def.code === 'M11') return aliceConv(def, s);
+  return { value: null, ids: [], result: 'n/c', text: '—', why: 'unknown ALICE metric ' + def.code };
+}
 function special(def, s) {
   if (!s.cpm) return { value: null, ids: [], result: 'n/c', text: '—', why: 'no CPM result' };
+  if (def.special === 'alice') return aliceMetric(def, s);
   if (def.special === 'cpt') { // P6 view: the minute CPM (parity-gated), else the day grid; delay and finish move in wd of the delayed activity's calendar
     const t = s.cpm.minuteView ? (s.cpm.p6Stored ? { gated: true, state: (s.cpm.minuteAd && s.cpm.minuteAd.parity.state) || 'not passed' } : minuteCriticalPathTest(s.cpm.minuteAd)) : criticalPathTest(s);
     if (t && t.gated) return { value: null, ids: [], result: 'n/c', text: '—', why: 'not run · P6 parity ' + t.state + ': the dates P6 stored cannot be re-solved with a delay' };
@@ -341,13 +493,19 @@ export function runScheme(scheme, s) {
   return { rows, ...composite(rows) };
 }
 export function composite(rows) {
-  let w = 0, got = 0; const excluded = [];
+  let base = 0, den = 0, got = 0; const excluded = [];
+  let gated = false;
   for (const r of rows) {
     if (r.result === 'n/c') { excluded.push(r.def.code); continue; }
     if (!['pass', 'warn', 'fail'].includes(r.result)) continue;
-    w += r.weight; got += r.weight * (r.result === 'pass' ? 1 : r.result === 'warn' ? 0.5 : 0);
+    if (r.def && r.def.gates && r.result === 'fail') gated = true;
+    // ASSUMED: a failing zero-threshold metric (severity > 1) counts its weight that many times in the denominator.
+    const sev = r.result === 'fail' && r.def && r.def.severity > 1 ? r.def.severity : 1;
+    base += r.weight; den += r.weight * sev;
+    got += r.weight * (r.result === 'pass' ? 1 : r.result === 'warn' ? 0.5 : 0);
   }
-  return { composite: w ? (100 * got) / w : null, weights: w, excluded };
+  if (gated) return { composite: 0, weights: base, excluded, gated: true };
+  return { composite: den ? (100 * got) / den : null, weights: base, excluded };
 }
 
 /** Project score panel: scheme metrics worst first (fail, warn, pass, then not scored), heaviest weight first. */
@@ -387,7 +545,7 @@ export function validateFields(d) {
   if (!d.name) add('name', 'name is required');
   if (d.std != null && !STANDARDS.includes(d.std)) add('std', 'std must be one of ' + STANDARDS.join(', '));
   if (d.special) {
-    if (!['cpt', 'cpli', 'finish_var', 'cost_var', 'crit_share', 'cpt_days', 'start_peak'].includes(d.special)) add('special', 'unknown special "' + d.special + '"');
+    if (!['cpt', 'cpli', 'finish_var', 'cost_var', 'crit_share', 'cpt_days', 'start_peak', 'alice'].includes(d.special)) add('special', 'unknown special "' + d.special + '"');
     return errs;
   }
   if (d.scope != null && !['acts', 'links'].includes(d.scope)) add('scope', 'scope must be acts or links');

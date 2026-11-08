@@ -3,10 +3,11 @@ import './quality.css';
 import { METRICS } from '../../../analysis/quality/demo.js';
 import { scheduleOf } from '../../../analysis/quality/schedule.js';
 import { runGuards } from '../../../analysis/quality/integrity.js';
-import { LIBRARY, CATEGORIES, PRESETS, presetScheme, defOf, evaluate, runScheme, bandText, storedText, validateDef, exportScheme, importScheme, libraryByCode, schemeMarkdown, failingFirst, versionDelta, editableScheme } from '../../../analysis/quality/metrics.js';
+import { LIBRARY, CATEGORIES, PRESETS, presetScheme, defOf, evaluate, runScheme, bandText, storedText, validateDef, exportScheme, importScheme, libraryByCode, schemeMarkdown, failingFirst, versionDelta, editableScheme, aliceBand, aliceIssueSheets } from '../../../analysis/quality/metrics.js';
+import './aliceStrings.js';
 import { maturity } from '../../../analysis/quality/scorecard.js';
 import { useRevisions } from '../forensics/useRevisions.js';
-import { download } from '../../../analysis/quality/xlsx.js';
+import { download, writeXlsx, XLSX_MIME } from '../../../analysis/quality/xlsx.js';
 import { cellActs, actsCsv } from '../../../analysis/quality/ribbon.js';
 import { healthInput } from '../../../agent/dcma.js';
 import { tr } from '../../../i18n/index.js';
@@ -130,6 +131,8 @@ export default function Metrics({ ctx }) {
   const weight = draft && draft.weight != null ? draft.weight : selRow.weight;
   const nIn = rows.filter(r => r.on).length, nNc = rows.filter(r => r.result === 'n/c').length;
   const shown = rows.filter(r => filter === 'all' || (filter === 'in' ? r.on : r.result === 'n/c'));
+  const catList = [...CATEGORIES];
+  for (const r of shown) if (r.def.cat && !catList.includes(r.def.cat)) catList.push(r.def.cat);
   const total = LIBRARY.length + scheme.custom.filter(c => !libraryByCode.has(c.code)).length;
   const demoToast = () => ctx.toast(tr('quality.demo_project_schemes_save_on_your_own'));
 
@@ -165,6 +168,11 @@ export default function Metrics({ ctx }) {
     if (ctx.isDemo) return demoToast();
     const m = ctx.meta;
     download('scorecard-' + (scheme.preset || 'custom').toLowerCase() + '.md', schemeMarkdown(runScheme(scheme, model.s), { name: m.name || ctx.project.name, rev: m.rev, dataDate: m.dataDate, scheme: scheme.preset }), 'text/markdown');
+  };
+  const expIssues = () => {
+    if (ctx.isDemo) return demoToast();
+    if (!model.s) return;
+    download('alice-issues-' + (ctx.meta.name || 'project').replace(/\W+/g, '-') + '.xlsx', writeXlsx(aliceIssueSheets(runScheme(scheme, model.s), model.s, code => tr('quality.alice_' + code.toLowerCase() + '_fix'))), XLSX_MIME);
   };
   const exp = () => download('scheme-' + (scheme.preset || 'custom').toLowerCase() + '.json', exportScheme(scheme), 'application/json');
   const imp = e => {
@@ -237,7 +245,7 @@ export default function Metrics({ ctx }) {
         </div>
         <div className="tr" style={{ gridTemplateColumns: COLS, height: 24 }}><span className="th">{tr('quality.code')}</span><span className="th">{tr('quality.metric')}</span><span className="th">{tr('quality.formula_filter_denominator')}</span><span className="th">{tr('quality.bands_pass_warn_fail')}</span><span className="th" style={{ textAlign: 'right' }}>{tr('quality.wt')}</span><span className="th" style={{ textAlign: 'right' }}>{tr('quality.current_value')}</span><span className="th">{tr('quality.band')}</span><span className="th"></span></div>
         <div style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'auto' }}>
-          {CATEGORIES.map(cat => {
+          {catList.map(cat => {
             const inCat = shown.filter(r => r.def.cat === cat);
             if (!inCat.length) return null;
             const all = LIBRARY.filter(m => m.cat === cat).length;
@@ -251,7 +259,7 @@ export default function Metrics({ ctx }) {
                     <div key={r.def.code} className="tr click" data-testid={'metric-' + r.def.code} onClick={() => pick(r.def.code)}
                       style={{ gridTemplateColumns: COLS, height: 24, ...(isSel ? { background: 'var(--card)', boxShadow: 'inset 2px 0 0 var(--accent)' } : nc ? { background: 'var(--card)' } : null) }}>
                       <span className="code" title={r.def.std ? tr('quality.std') + ': ' + r.def.std : undefined} data-std={r.def.std || undefined}>{r.def.code}</span>
-                      <span style={{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', ...(nc ? { color: 'var(--muted)' } : null) }}>{r.def.name}</span>
+                      <span style={{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', ...(nc ? { color: 'var(--muted)' } : null) }} title={[r.def.tipKey ? tr(r.def.tipKey) : '', r.def.fixKey ? tr(r.def.fixKey) : ''].filter(Boolean).join(' — ') || undefined}>{r.def.name}</span>
                       <span className="code" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', ...(nc ? { color: 'var(--muted)' } : null) }} title={r.def.filter || r.def.special}>{r.def.formula}</span>
                       <span className="code" style={{ color: 'var(--muted)' }}>{bandText(r.def)}</span>
                       <span className="mono" style={{ fontSize: 11, textAlign: 'right', ...(nc ? { color: 'var(--muted)' } : null) }}>{r.weight}</span>
@@ -281,6 +289,7 @@ export default function Metrics({ ctx }) {
           <input ref={fileRef} type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={imp} />
           <button className="btn ghost sm" type="button" onClick={exp}>{tr('quality.export_2')}</button>
           <button className="btn ghost sm" type="button" onClick={expMd} data-testid="metrics-scorecard-md">{tr('quality.scorecard_md')}</button>
+          {scheme.preset === 'ALICE' ? <button className="btn sm" type="button" onClick={expIssues} data-testid="alice-export-issues">{tr('quality.alice_export')}</button> : null}
         </div>
         <div className="anq-pad anq-stack">
           <span className="cap">{tr('quality.start_from_preset')}</span>
@@ -309,6 +318,7 @@ export default function Metrics({ ctx }) {
         </div>
         {(() => {
           const num = parseFloat(model.composite), band = maturity(isNaN(num) ? null : num);
+          const aBand = scheme.preset === 'ALICE' ? aliceBand(isNaN(num) ? null : num) : null;
           const vd = prevRun ? versionDelta(num, prevRun.composite) : null;
           const worst = failingFirst(rows);
           return (
@@ -316,7 +326,7 @@ export default function Metrics({ ctx }) {
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'baseline' }}>
                 <span className="cap">{tr('quality.score_panel')}</span>
                 <b>{model.composite}</b>
-                <span data-testid="score-band">{band ? tr('quality.score_band', { level: band.level, name: band.name }) : tr('quality.score_not_rated')}</span>
+                <span data-testid="score-band">{aBand ? <span data-testid="alice-band">{tr('quality.alice_band_' + aBand)}</span> : band ? tr('quality.score_band', { level: band.level, name: band.name }) : tr('quality.score_not_rated')}</span>
                 <div style={{ flexGrow: 1 }} />
                 <span className="mono" data-testid="score-version" style={{ fontSize: 11, color: vd ? (vd.delta > 0 ? 'var(--ok-ink)' : vd.delta < 0 ? 'var(--bad-ink)' : 'var(--text-2)') : 'var(--muted)' }}>
                   {vd ? tr('quality.score_vs_version', { rev: prevRun.label, prev: vd.prev.toFixed(1), now: vd.now.toFixed(1), delta: (vd.delta > 0 ? '+' : vd.delta < 0 ? '−' : '±') + Math.abs(vd.delta).toFixed(1) }) : tr('quality.score_no_earlier_version')}
@@ -331,6 +341,14 @@ export default function Metrics({ ctx }) {
             </div>
           );
         })()}
+        {scheme.preset === 'ALICE' ? (
+          <div data-testid="alice-fixes" className="anq-pad anq-stack">
+            {scheme.metrics.map(m => {
+              const def = defOf(m, scheme.custom);
+              return <div key={m.code} title={def.tipKey ? tr(def.tipKey) : undefined}><b>{m.code}</b> {def.fixKey ? tr(def.fixKey) : ''}</div>;
+            })}
+          </div>
+        ) : null}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px' }}>
           <button className="btn sm" type="button" onClick={() => (selRow.on ? ctx.toast(tr('quality.is_already_in_the_scheme_pick_a_metric', { code: selRow.def.code })) : toggle(selRow.def.code))}>{tr('quality.add_metric_from_library')}</button>
           <span style={{ fontSize: 11, color: 'var(--muted)', lineHeight: 1.35 }}>{tr('quality.or_import_a_json_profile_it_appears_in')}</span>
