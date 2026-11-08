@@ -77,7 +77,7 @@ console.log('\nG4 critical path test through SS links');
 }
 
 {
-  // critical by float, but C is held by a fixed start date: delaying A or B moves nothing, so the test must move on to C
+  // critical by float, but C is held by a fixed start date: delaying A moves nothing. That is a finding (the path is held by a date, not by logic), so the test keeps failing
   const spec = { name: 'held', workdays: 5, wbs: ['W'], activities: [
     { id: 'S', name: 'Start', wbs: 'W', dur: 0, preds: [] },
     { id: 'A', name: 'Prepare', wbs: 'W', dur: 5, preds: ['S'] },
@@ -86,7 +86,7 @@ console.log('\nG4 critical path test through SS links');
     { id: 'F', name: 'Finish', wbs: 'W', dur: 0, preds: ['C'] }] };
   const r = checkSpec(schedule, spec, { start: TODAY }, TODAY), cpm = E.solveCPM(r.project);
   const cp1 = runHealth(r.project, cpm).find(x => x.code === 'CP1');
-  check('held critical activities are skipped: CP1 tests C and passes', !r.problems.length && /at C /.test(cp1.text) && cp1.status === 'pass', r.problems.length ? JSON.stringify(r.problems) : cp1.text);
+  check('critical only through a fixed date: CP1 still FAILS on the first critical activity (by design, a constraint-driven path)', !r.problems.length && /at A /.test(cp1.text) && cp1.status === 'fail', r.problems.length ? JSON.stringify(r.problems) : cp1.text);
 }
 if (fail) { console.log(`\nFAILED ${fail} check(s)`); process.exit(1); }
 console.log('\nB4: all pass.');
