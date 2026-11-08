@@ -47,6 +47,7 @@ jobs:
       - run: npm run test:finish-date
       - run: npm run test:spider
       - run: npm run test:xlsx
+      - run: npm run test:contract-core
       - run: npm run test:xlg-tracks
       - run: npm run test:xlg-book
       - run: npm run test:xlg-vessels
@@ -159,6 +160,7 @@ jobs:
       - run: npm run test:skedy-offshore
       - run: npm run test:jev-scope
       - run: npm run test:industry-packs
+      - run: npm run test:contract-data
       - run: npm run test:dcma-strict
       - run: npm run test:alice
       - run: npm run test:agent-insights
