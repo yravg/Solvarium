@@ -1,7 +1,7 @@
 # ALICE parity: gap list (roadmap)
 
 Goal: every ALICE Technologies capability found in the thesis reference folder exists in Solvarium, built or improved, with a test.
-Status: sources fully captured (2026-11-03); building. Live state: [docs/handoff/alice-parity.md](../handoff/alice-parity.md).
+Status: sources fully captured (2026-11-03); G1-G30 built (2026-11-04). Second source audited 2026-11-08: G31-G46 open. Live state: [docs/handoff/alice-parity.md](../handoff/alice-parity.md).
 
 ## Sources read
 
@@ -67,6 +67,31 @@ What already exists for generative what-ifs is described in `docs/references/gen
 | G30 | "Elastic Min" / "Elastic Max" duration toggles | Task Continuity video | not explained in any source | blocked (no source) |
 | G17 | Binary .mpp import | One Pager | refused with a message (`uploadGuard.js` IMP-004, no pure-JS reader) | parked for the owner (see docs/handoff/alice-parity.md) |
 
+### Second source: ALICE feature inventory (gap audit, 2026-11-08)
+
+Source: the owner's Drive folder "alice" (a rebuild PRD of ALICE dated 5 Oct 2026: 177 feature IDs in 17 sections, workflows W01-W21, 93 help articles), outside the repo, never copied in. IDs below (P-03, I-05, W12 ...) are that inventory's. Audit: 177 rows, 63 built, 88 partial, 4 need an example, 20 missing, 2 maybe out of scope; detail per row stayed in the session scratchpad. Rows G1-G30 are not repeated.
+
+| # | ALICE capability | Evidence | Solvarium today | State |
+|---|---|---|---|---|
+| G31 | Schedule Sync: merge an updated XER / MSP file into an existing plan and keep the parameters added in the app (crews, formulas, ranges); entry on the dashboard | I-05, D-11, W12 | MSP XML re-import matching only (`workspace/logic/mspMatch.js`, F16 preview); no XER path; added parameters not carried. `analysis/newschedule/merge.js` `mergePlan` (id, then WBS + name) is a reuse candidate, today called only on a template at creation | open (M-L) |
+| G32 | One Optimize screen on any project: solutions scatter, clustering toggle, solutions filter / favourites; Optimize over several plans of a project | O-04, O-09, D-10 | scatter only in Explore (Development projects) and F185 What if; optimize runs on the open schedule | open (L) |
+| G33 | Targeted Optimization wizard: target a milestone or the finish, max acceleration % per group, minimal set of accelerated tasks, result popup | TO-01 to TO-04 | `analysis/timecost/accel.js` `accelSequence` stops at a target (144-155); no per-group cap, no any-milestone goal, needs cost data | partial |
+| G34 | ALICE Schedule Quality preset: Reliable / Limited / Unreliable bands, metrics M06 / M10 / M11, one "Export all issues" book | Q-01 to Q-03 | 46 metrics (DCMA strict + extras), no bands, no one-book export of every issue | open (M) |
+| G35 | Saturate all resources but keep chosen resources locked (one TBM) | AS-04 | `analysis/alice/whatIf.js:44-56` lifts every cap | open (S) |
+| G36 | Canvas: whiteboard over a site plan, blocks / shapes / snap, colour blocks, group by block | C-01, C-03, C-06, C-08 | none (F72 2D zones only) | open (L): canvas first, then build |
+| G37 | Logic tools: batch logic review (ties inside / leaving a selection), soft vs hard logic under user control, isolate the driving path in the Gantt | PL-13, LG-02, LG-06 | F53 Why trace + Trace Logic (`p6Toolbars.js:51`); soft links only inside the generator | partial |
+| G38 | Resource details: tagging levels L1-L4, default units pre-filled on assign, formulas in resource amounts, round-up interval | R-12, R-13, F-03, F-06 | formulas drive durations only (G18) | open (M) |
+| G39 | Cash as a consumable constraint; automatic scenario description | CF-01, CF-02, CF-04 | Spider funding limits; F189 LD exposure is a cost view, not a limit | partial |
+| G40 | Schedule Difference Report as written text | AI-03 | compare card, no written summary | partial |
+| G41 | Milestones on BIM elements (lock a milestone to a model element) | M-05 | none | open (M) |
+| G42 | Dashboard folders: create, rename, move projects, share a folder | D-02 | projects with versions, no user folders | open (M) |
+| G43 | Admin and platform: last login, resend invite, deactivate user, SSO setup screen, password complexity, IT requirements / allow-list guide | P-03, P-04, P-06, W16 | `server/auth.mjs`, `server/sso.mjs` (OIDC only), `AccountSettings.jsx`, `TeamTab.jsx` | partial |
+| G44 | Resource-ramp export safety; TILOS hand-off note via P6 XML | I-10, I-12 | no ramping feature; P6 XML export exists | open (S) |
+| G45 | Example pack: a sample, demo and in-app how-to per use case (production rates table, target result popup, minimal-set acceleration, the 18 use-case articles; workflows import + quality, resource load via codes, overtime calendars, export back to P6 / MSP, resource smoothing, cash flow, area density, realistic resource needs) | R-06, TO-03, TO-04, RO-08, W02, W04, W05, W11, W18-W21 | features exist; samples, demo or how-to missing (W02 has one only on the F190 wizard path: DCMA card before Accept) | open (M) |
+| G46 | Support-access switch (customer blocks support staff); trial folder; legacy P6 export from the Model screen | P-07, P-15, I-13 | operator access is audit-logged (`server/operator.mjs`); 14-day trial + demo shelf; F12 export | owner decision (recommend drop P-15, I-13) |
+
+D-04 (start from scratch with start date and currency) became built with the New schedule wizard F190 (`analysis/newschedule/questions.js`), merged 89bdc0e36.
+
 ## Proposed order (each step: failing test first, then code, then What's new entry)
 
 1. G1 + G6 Recipe Matrix import (CSV / XLSX) into a project with modes and resources; export back. Acceptance: both sample books import, operation count and links match, round trip identical.
@@ -80,8 +105,12 @@ What already exists for generative what-ifs is described in `docs/references/gen
 9. G14 overtime lever, G16 support groups.
 10. G15 4D / IFC and G17 .mpp: large, separate decision.
 
+Order for G31-G46 (proposed 2026-11-08): G45 example pack; G31 Schedule Sync; G32 one Optimize screen; G33 Targeted Optimization; G34 quality preset; G35 Saturate with locks; G36 canvas first, build last; the rest after.
+
 ## Open questions (owner)
 
 - Q1 Scope: all 17 rows, or steps 1-5 first?
 - Q2 Videos: transcribe them (needs a speech-to-text tool on this machine) before G8 / G9?
 - Q3 G15 / G17: in scope at all?
+- Q4 G46: support-access switch (P-07) in scope? Drop P-15 trial folder and I-13 legacy export?
+- Q5 G31-G46: build in the proposed order?
