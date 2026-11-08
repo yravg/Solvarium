@@ -893,6 +893,63 @@ if (sec('WP1 quality screens: drill WBS and sort, scorecard groups, float panels
   ok(mt.includes('data-testid="metric-preset-note"') && mt.includes('starter — verify against contract') && mt.includes('data-testid="metric-std"') && mt.includes('data-testid="metric-preset-NASA"'), 'Metrics: starter preset note, standard chip and the NASA / DOE presets');
 }
 
+if (sec('G34 ALICE schedule quality', 'metrics')) {
+  const Q = await import('../src/analysis/quality/metrics.js');
+  const preset = Q.PRESETS && Q.PRESETS.ALICE;
+  ok(!!preset && preset.metrics.length === 13, 'ALICE preset lists M01–M13');
+  if (preset) {
+    const weights = preset.metrics.reduce((s, m) => s + m.weight, 0);
+    ok(weights === 100, 'ALICE weights sum to 100 (' + weights + ')');
+    const by = Object.fromEntries(preset.metrics.map(m => [m.code, m.weight]));
+    ok(by.M01 === 12 && by.M02 === 5 && by.M03 === 6 && by.M04 === 6 && by.M05 === 5 && by.M06 === 9 && by.M07 === 7, 'logic integrity weights 12+5+6+6+5+9+7');
+    ok(by.M08 === 12 && by.M09 === 10 && by.M10 === 9 && by.M11 === 4 && by.M12 === 6 && by.M13 === 9, 'float 12+10+9+4 and duration 6+9');
+    const catW = {};
+    for (const m of preset.metrics) {
+      const d = Q.defOf(m, preset.custom);
+      catW[d.cat] = (catW[d.cat] || 0) + m.weight;
+    }
+    ok(catW['Logic integrity'] === 50 && catW['Critical path and float'] === 35 && catW['Duration and progress'] === 15, 'three category weights 50 / 35 / 15');
+    ok(Q.ALICE_MAP.M01 === 'LG1' && Q.ALICE_MAP.M02 === 'LG2' && Q.ALICE_MAP.M03 === 'LG3' && Q.ALICE_MAP.M04 === 'LG4+LG5' && Q.ALICE_MAP.M05 === 'CN1+CN3' && Q.ALICE_MAP.M07 === 'CN4' && Q.ALICE_MAP.M08 === 'FL1' && Q.ALICE_MAP.M09 === 'FL2' && Q.ALICE_MAP.M12 === 'DU1' && Q.ALICE_MAP.M13 === 'PR3' && Q.ALICE_MAP.M06 === 'new' && Q.ALICE_MAP.M10 === 'new' && Q.ALICE_MAP.M11 === 'new', 'M01–M13 map onto the library checks');
+    ok(Q.aliceBand(80) === 'reliable' && Q.aliceBand(79.9) === 'limited' && Q.aliceBand(60) === 'limited' && Q.aliceBand(59.9) === 'unreliable', 'band edges 80 / 79.9 / 60 / 59.9');
+    const rt = Q.importScheme(Q.exportScheme(Q.presetScheme('ALICE')));
+    ok(rt.metrics.length === 13 && rt.custom.length === 13, 'ALICE scheme round-trips as JSON');
+    const chain = (n, lastExtra) => {
+      const rows = [['S', 0, '']]; let prev = 'S';
+      for (let i = 1; i <= n; i++) { const id = 'A' + String(i).padStart(2, '0'); rows.push([id, 5, prev]); prev = id; }
+      rows.push(['Z', 0, prev, lastExtra]);
+      return mk(rows);
+    };
+    const brokenP = mk([['AA', 1, ''], ['BB', 1, 'AA'], ['CC', 10, ''], ['ZZ', 0, 'BB,CC']]);
+    const brokenS = scheduleOf(brokenP, solveCPM(brokenP));
+    const broken = Q.runScheme(Q.presetScheme('ALICE'), brokenS);
+    const m10 = broken.rows.find(r => r.def.code === 'M10');
+    ok(m10 && m10.result === 'fail' && broken.composite === 0, 'a broken critical chain scores 0 (M10 ' + (m10 && m10.result) + ', score ' + broken.composite + ')');
+    const negP = chain(20, { cstr: { type: 'FNLT', day: 6 } });
+    const negS = scheduleOf(negP, solveCPM(negP));
+    const neg = Q.runScheme(Q.presetScheme('ALICE'), negS);
+    const m09 = neg.rows.find(r => r.def.code === 'M09');
+    const others = neg.rows.filter(r => r.def.code !== 'M09').map(r => r.def.code + ':' + r.result).join(' ');
+    ok(m09 && m09.result === 'fail' && m09.ids.includes('Z') && neg.rows.every(r => r.def.code === 'M09' || r.result === 'pass'), 'only M09 fails on one constrained finish (' + others + ')');
+    const expect = (100 * 90) / (90 + 10 * Q.ALICE_SEVERITY);
+    ok(Q.ALICE_SEVERITY > 1 && neg.composite < 90 && Math.abs(neg.composite - expect) < 1e-9, 'one negative-float activity drops the score by more than its 10-point weight (' + neg.composite + ', severity ' + Q.ALICE_SEVERITY + ')');
+    const sheets = Q.aliceIssueSheets(neg, negS);
+    ok(sheets.length === 14 && sheets[0].name === 'Summary' && sheets[9].name.startsWith('M09'), 'export has a summary plus one sheet per metric');
+    const files = unzipSync(writeXlsx(sheets));
+    const wb = strFromU8(files['xl/workbook.xml']);
+    const xml = Object.keys(files).filter(n => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).map(n => strFromU8(files[n])).join('\n');
+    ok((wb.match(/<sheet /g) || []).length === 14 && xml.includes('>Z<'), 'workbook has 14 sheets and the flagged id Z');
+    const { tr, setLocale, loadTable } = await import('../src/i18n/index.js');
+    await import('../src/views/analysis/quality/aliceStrings.js');
+    ok(tr('quality.alice_band_reliable') === 'Reliable' && tr('quality.alice_m06_tip').includes('ASSUMED:') && tr('quality.alice_m09_tip').includes('ASSUMED:') && tr('quality.alice_m11_tip').includes('ASSUMED:') && tr('quality.alice_m13_tip').includes('ASSUMED:'), 'English band and ASSUMED tooltips');
+    await loadTable('id'); setLocale('id');
+    const idOk = tr('quality.alice_band_reliable') === 'Andal' && tr('quality.alice_band_limited') === 'Terbatas' && tr('quality.alice_band_unreliable') === 'Tidak andal' && tr('quality.alice_m01_fix') !== 'quality.alice_m01_fix';
+    setLocale('en');
+    ok(idOk, 'Indonesian band labels and a fix sentence');
+    const html = render('metrics', ctxOf('metrics', brokenP, { an: { quality: { scheme: Q.presetScheme('ALICE') } } }));
+    ok(!html.startsWith('THROW') && html.includes('data-testid="alice-export-issues"') && html.includes('data-testid="alice-band"') && html.includes('Unreliable') && html.includes('data-testid="alice-fixes"') && html.includes('ASSUMED:'), 'screen shows the band, the fix text, the assumed tooltip and Export all issues' + (html.startsWith('THROW') ? ' ' + html.slice(0, 300) : ''));
+  }
+}
+
 if (sec('engine invariants', 'guards', 'metrics', 'scorecard', 'cleanse')) {
   const opt = E.createOptimizer(E.buildJ30(), { objective: 'time', seed: 12, iters: 20000 });
   while (opt.iter < opt.total) opt.step();
