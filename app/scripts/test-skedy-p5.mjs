@@ -32,6 +32,7 @@ for (const [i, q, kind, value, ids] of MISSES) {
 check('word numbers and shorthand expand', expandShorthand('DSV demob slips two weeks') === 'delay demobilise dive support vessel by 2 weeks', expandShorthand('DSV demob slips two weeks'));
 check('#mention is left alone', expandShorthand('Delay #HLV by 3 days') === 'Delay #HLV by 3 days');
 check('the plain sentence "Extend #P10 by 15 days" is unchanged', expandShorthand('Extend #P10 by 15 days') === 'Extend #P10 by 15 days');
+check('an ID such as HLV-10 or MOB2 is not shorthand', expandShorthand('delay HLV-10 by 5 days') === 'delay HLV-10 by 5 days' && expandShorthand('delay MOB2 by 5 days') === 'delay MOB2 by 5 days');
 
 // guards: the same sentences elsewhere give an unknown or a small, named edit, never a sweep over many rows
 const others = [['construction demo', E.buildConstruction()], ...INDUSTRY_PACKS.filter(p => p.reference && p.reference.spec).map(p => [p.id, checkSpec(api, p.reference.spec, { ...p.reference.answers, lang: 'en' }, TODAY).project])];
