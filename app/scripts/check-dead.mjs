@@ -38,6 +38,7 @@ export const KEEP = {
   'src/agent/samples/builderBriefs.js': 'SKA S5 golden builder briefs (synthetic); scripts/test-builder-accuracy.mjs and lib-builder-ratchet hold it',
   'src/agent/samples/offshoreScenarios.js': 'principal-planner offshore scenario pack (synthetic); scripts/test-skedy-offshore.mjs and test-planner-checks hold it',
   'src/agent/workflow/scenarioRun.js': 'SKA P3 offshore workflow runner (pure); scripts/test-skedy-offshore.mjs runs it, a Development shelf calls it later',
+  'src/agent/workflow/explore.js': 'SKA C5 what-if solution clouds (pure); scripts/test-skedy-explore.mjs and workflow/scenarioRun.js run it, the Development folder draws its scatter later',
   'src/agent/plannerChecks.js': 'SKA P2 principal-planner checks (pure); scripts/test-planner-checks.mjs and agent/workflow/scenarioRun.js hold it',
   'src/agent/industry/index.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
   'src/agent/industry/contracts.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
