@@ -91,3 +91,21 @@ Owner: "still far from the actual, please make it much more same like 100% howev
 ## Next step
 
 Nothing open for ALICE parity until the owner answers the two open questions. Resume a session from `.checkpoints/resume-alice.md` (untracked) or from this file: read the close-out table, run `npm run test:alice` from app/, then act on the owner's G17 / G20 / G28 answer.
+
+## Gap audit, second source (2026-11-08)
+
+Owner request: check the two Drive folders and list what ALICE does that Solvarium lacks or lacks examples for. Folder "ALICE" was already captured (G1-G30). Folder "alice" (ALICE rebuild PRD, 177 feature IDs, W01-W21, 93 help articles) was audited read-only by four Sonnet agents, then spot-checked and recounted by the lead. Result: 63 built, 88 partial, 4 need an example, 20 missing, 2 maybe out of scope. New roadmap rows G31-G46 (every missing ID is in a row). Agent tables, brief and corrections stay in the session scratchpad (ALICE material, never in the repo).
+
+| Rows | State | Evidence |
+|---|---|---|
+| G31-G46 recorded | done | this commit |
+| G45 example pack | open | first in the proposed order |
+| G31 Schedule Sync | open | `mspMatch.js` MSP only; `newschedule/merge.js:37` `mergePlan` is a reuse candidate (no caller on an existing project, no rule that keeps added parameters) |
+| G32-G44 | open / partial | see roadmap |
+| G46 | owner decision | Q4 |
+
+Cross-check with the New schedule wizard (F190, answered by the Skedy principal session from main 89bdc0e36, confirmed by grep): D-04 start date + currency is built (`questions.js:32,35,53`); Schedule Sync is not on the F190 roadmap; W02 has a DCMA card only on the wizard path (`Panels.jsx:135` `ns-dcma-card`), a plain Home drop shows none.
+
+Open questions: Q4, Q5 in the roadmap (owner). Not checked: no app run, no browser, no tests; help-article depth judged from text only.
+Next step: owner answers Q4 / Q5, then G45 example pack (samples + demo + in-app how-to per row), failing test first where a row adds logic.
+
