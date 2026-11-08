@@ -148,6 +148,9 @@
 .ex-field { display: grid; gap: 2px; font-size: 11px; color: var(--ink-dim); min-width: 0; }
 .ex-field input, .ex-field select { font: inherit; font-size: 13px; color: var(--ink); min-width: 0; width: 100%; box-sizing: border-box; }
 .ex-chip[aria-pressed="true"] { border-color: var(--accent, #1f77b4); font-weight: 600; }
+.ex-locks { display: grid; gap: 2px; }
+.ex-lock { display: flex; gap: 8px; align-items: center; font-size: 12px; }
+.ex-lock:has(input:disabled) { opacity: .55; }
 .ex-stale { color: var(--warn, #b54708); font-weight: 600; }
 .ex-tabs { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid var(--line); }
 .ex-tabs button { display: inline-flex; align-items: center; gap: 4px; font: inherit; font-size: 11px; letter-spacing: .04em; padding: 5px 8px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--ink-dim); cursor: pointer; }

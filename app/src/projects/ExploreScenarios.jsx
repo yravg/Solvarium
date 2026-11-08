@@ -7,7 +7,7 @@ import { Btn } from './a1.jsx';
 import { tr } from '../i18n/index.js';
 import { exploreRun, exploreApply } from './devFolder.js';
 import { solutionStream, compareSolutions, solutionDetail, otFactor } from '../agent/workflow/explore.js';
-import { editorFor, editorFromLevers, editorReduce, leversOf, rowsOf } from '../agent/workflow/scenarioEditor.js';
+import { editorFor, editorFromLevers, editorReduce, leversOf, rowsOf, lockedNames, scenarioTitle } from '../agent/workflow/scenarioEditor.js';
 
 const COLORS = ['#1f77b4', '#d95f02', '#2ca02c', '#9467bd', '#c9a100', '#17becf']; // one per what-if; the base plan is the hollow ring
 const MAX_SCEN = 8, N_SOL = 24;
@@ -62,6 +62,9 @@ function Field({ label, children }) { return <label className="ex-field"><span>{
 function Editor({ project, scen, rows, onEdit, onFind, onReset, busy, stale, rk }) {
   const [tab, setTab] = useState('labor'), ed = scen.ed, k = (id) => `${scen.id}-${rk}-${id}`;
   const num = (type, id) => (e) => onEdit({ type, id, value: e.target.value });
+  const lockable = rows.labor.filter(r => !r.pool).concat(rows.equipment);
+  const kept = lockedNames(project.resources, ed.locked);
+  const except = ed.saturate && kept.length ? tr('ws.dv.ex_sat_except', { names: kept.join(', ') }) : '';
   const crew = (r) => (
     <div className="ex-crew" key={r.id} data-testid={'ex-crew-' + r.id}>
       <Field label={tr('ws.dv.ex_crew')}><input readOnly value={r.name} aria-label={tr('ws.dv.ex_crew')} /></Field>
@@ -77,8 +80,12 @@ function Editor({ project, scen, rows, onEdit, onFind, onReset, busy, stale, rk 
         <Btn data-testid="ex-reset" onClick={onReset}>{tr('ws.dv.ex_reset')}</Btn>
         <Btn primary data-testid="ex-editor-find" disabled={busy} onClick={onFind}>{tr('ws.dv.ex_find_sol')}</Btn>
       </div>
-      <div className="project-meta" data-testid="ex-describe">{ed.describe || tr('ws.dv.ex_base_desc')}{stale ? <b className="ex-stale"> · {tr('ws.dv.ex_stale')}</b> : null}</div>
+      <div className="project-meta" data-testid="ex-describe">{except || ed.describe || tr('ws.dv.ex_base_desc')}{stale ? <b className="ex-stale"> · {tr('ws.dv.ex_stale')}</b> : null}</div>
       <Btn data-testid="ex-saturate" aria-pressed={ed.saturate} className="ex-chip" onClick={() => onEdit({ type: 'saturate', value: !ed.saturate })}>{tr('ws.dv.ex_saturate')}</Btn>
+      {lockable.length ? <div role="group" aria-label={tr('ws.dv.ex_keep')} data-testid="ex-locks">{lockable.map(r => (
+        <label key={r.id} className="ex-lock"><input type="checkbox" data-testid={'ex-lock-' + r.id} checked={(ed.locked || []).includes(r.id)} disabled={!ed.saturate} onChange={() => onEdit({ type: 'lock', id: r.id })} /><span>{r.name}</span><span>{tr('ws.dv.ex_keep')}</span></label>
+      ))}</div> : null}
+      {ed.saturate && lockable.length > 0 && lockable.every(r => (ed.locked || []).includes(r.id)) ? <p role="status" data-testid="ex-sat-noop">{tr('ws.dv.ex_sat_noop')}</p> : null}
       <div role="tablist" aria-label={tr('ws.dv.ex_tabs')} className="ex-tabs">
         {TABS.map(t => <button key={t} type="button" role="tab" id={'ex-tab-' + t} aria-selected={tab === t} aria-controls="ex-tabpanel" data-testid={'ex-tab-' + t} onClick={() => setTab(t)}>{ICON[t]}<span>{tr('ws.dv.ex_tab_' + t)}</span></button>)}
       </div>
@@ -178,7 +185,15 @@ export function Explore({ row, pv, onSaved }) {
   const edit = (id, action) => patch(id, (s) => ({ ed: editorReduce(ex.project, s.ed, action) }));
   const cur = series.find(s => s.id === sel) || series[0];
   const stale = !!cur && cur.id !== 'base' && cur.found !== JSON.stringify(leversOf(ex.project, cur.ed));
-  const findOne = () => guard(async () => { const lv = leversOf(ex.project, cur.ed), s = { ...cur, levers: lv }; patch(cur.id, { levers: lv, describe: cur.ed.describe || cur.describe, name: cur.ed.name || cur.name }); await solve(ex.project, s, ++tok.current); });
+  const findOne = () => guard(async () => {
+    const lv = leversOf(ex.project, cur.ed), title = scenarioTitle(ex.project, cur.ed), s = { ...cur, levers: lv };
+    patch(cur.id, { levers: lv, describe: cur.ed.describe || title || cur.describe, name: cur.ed.name || cur.name });
+    await solve(ex.project, s, ++tok.current);
+  });
+  const labelOf = (s) => {
+    const names = s.ed && s.ed.saturate ? lockedNames(ex.project.resources, s.ed.locked) : [];
+    return names.length ? tr('ws.dv.ex_sat_except', { names: names.join(', ') }) : s.name;
+  };
   const addScen = async (levers, name, describe) => {
     const s = newScen(ex.project, name, describe, levers, series.length);
     setSeries(ss => [...ss, s]); setSel(s.id);
@@ -221,17 +236,17 @@ export function Explore({ row, pv, onSaved }) {
         <div className="ex-grid">
           <div className="ex-left">
             <div className="ex-legend" role="group" aria-label={tr('ws.dv.ex_legend')}>{series.map((s, si) => (
-              <button key={s.id} type="button" className="ex-chip-plot" data-testid={'ex-legend-' + s.id} aria-pressed={!s.hidden} title={`${s.name}: ${s.hidden ? tr('ws.dv.ex_plot') : tr('ws.dv.ex_hide')}`} onClick={() => patch(s.id, { hidden: !s.hidden })}>
-                <span className="dv-swatch" aria-hidden="true" style={{ background: !s.hidden && si ? colorOf(si) : 'transparent', borderColor: colorOf(si) }} /> {s.name}</button>))}</div>
-            <Scatter series={series} hot={hot} pick={cmp ? null : pick} picks={picks} onPick={onPick} onHot={setHot} />
-            <div className="project-meta" role="status" aria-live="polite" data-testid="ex-hot">{hsol ? `${hs.name}: ${tr('ws.dv.ex_finish', { wd: hsol.finish, cd: hsol.calendarDays })} · ${tr('ws.dv.ex_cost', { cost: money(hsol.cost) })} · ${tr('ws.dv.ex_peak', { n: hsol.peak })}` : cmp ? tr('ws.dv.ex_cmp_hint') : ''}</div>
-            {sol && !cmp ? <div className="ex-pick"><div className="project-meta" role="status" data-testid="ex-pick">{sels.name}: {tr('ws.dv.ex_finish', { wd: sol.finish, cd: sol.calendarDays })} · {tr('ws.dv.ex_cost', { cost: money(sol.cost) })} · {tr('ws.dv.ex_peak', { n: sol.peak })} · {tr('ws.dv.ex_delta', { cd: sg(d.calendarDays), cost: sg(Math.round(d.cost)) })}</div><Btn data-testid="ex-apply" disabled={busy} onClick={() => apply(pick)}>{tr('ws.dv.ex_apply')}</Btn></div>
+              <button key={s.id} type="button" className="ex-chip-plot" data-testid={'ex-legend-' + s.id} aria-pressed={!s.hidden} title={`${labelOf(s)}: ${s.hidden ? tr('ws.dv.ex_plot') : tr('ws.dv.ex_hide')}`} onClick={() => patch(s.id, { hidden: !s.hidden })}>
+                <span className="dv-swatch" aria-hidden="true" style={{ background: !s.hidden && si ? colorOf(si) : 'transparent', borderColor: colorOf(si) }} /> {labelOf(s)}</button>))}</div>
+            <Scatter series={series.map(s => ({ ...s, name: labelOf(s) }))} hot={hot} pick={cmp ? null : pick} picks={picks} onPick={onPick} onHot={setHot} />
+            <div className="project-meta" role="status" aria-live="polite" data-testid="ex-hot">{hsol ? `${labelOf(hs)}: ${tr('ws.dv.ex_finish', { wd: hsol.finish, cd: hsol.calendarDays })} · ${tr('ws.dv.ex_cost', { cost: money(hsol.cost) })} · ${tr('ws.dv.ex_peak', { n: hsol.peak })}` : cmp ? tr('ws.dv.ex_cmp_hint') : ''}</div>
+            {sol && !cmp ? <div className="ex-pick"><div className="project-meta" role="status" data-testid="ex-pick">{labelOf(sels)}: {tr('ws.dv.ex_finish', { wd: sol.finish, cd: sol.calendarDays })} · {tr('ws.dv.ex_cost', { cost: money(sol.cost) })} · {tr('ws.dv.ex_peak', { n: sol.peak })} · {tr('ws.dv.ex_delta', { cd: sg(d.calendarDays), cost: sg(Math.round(d.cost)) })}</div><Btn data-testid="ex-apply" disabled={busy} onClick={() => apply(pick)}>{tr('ws.dv.ex_apply')}</Btn></div>
               : !cmp ? <div className="project-meta">{tr('ws.dv.ex_pickhint')}</div> : null}
           </div>
           <div className="ex-right">
             <h4 className="pj-detail-h" data-testid="ex-count">{tr('ws.dv.ex_scen_n', { n: series.length - 1 })}</h4>
             <div role="radiogroup" aria-label={tr('ws.dv.ex_scen_pick')} className="ex-scen">{series.slice(1).map((s, si) => (
-              <button key={s.id} type="button" role="radio" aria-checked={sel === s.id} data-testid={'ex-sel-' + s.id} onClick={() => setSel(s.id)}><span className="dv-swatch" aria-hidden="true" style={{ background: colorOf(si + 1), borderColor: colorOf(si + 1) }} /> {s.name}</button>))}</div>
+              <button key={s.id} type="button" role="radio" aria-checked={sel === s.id} data-testid={'ex-sel-' + s.id} onClick={() => setSel(s.id)}><span className="dv-swatch" aria-hidden="true" style={{ background: colorOf(si + 1), borderColor: colorOf(si + 1) }} /> {labelOf(s)}</button>))}</div>
             {cur && cur.id !== 'base' && rows ? <Editor project={ex.project} scen={cur} rows={rows} rk={rk} busy={busy} stale={stale} onEdit={(a) => edit(cur.id, a)} onFind={findOne} onReset={() => { edit(cur.id, { type: 'reset' }); setRk(r => r + 1); }} /> : null}
             <Field label={tr('ws.dv.ex_text')}>
               <input data-testid="ex-text" value={text} placeholder={tr('ws.dv.ex_text_ph')} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && text.trim() && cur && cur.id !== 'base') readText(); }} />
@@ -242,12 +257,12 @@ export function Explore({ row, pv, onSaved }) {
             </div>
           </div>
         </div>
-        {cmp && picks.length === 2 ? <Compare ex={ex} series={series} picks={picks} onApply={apply} busy={busy} /> : null}
+        {cmp && picks.length === 2 ? <Compare ex={ex} series={series.map(s => ({ ...s, name: labelOf(s) }))} picks={picks} onApply={apply} busy={busy} /> : null}
         <table className="dv-table" aria-label={tr('ws.dv.ex_table')} data-testid="ex-table">
           <thead><tr><th>{tr('ws.dv.ex_what')}</th><th>{tr('ws.dv.ex_n')}</th><th>{tr('ws.dv.ex_range')}</th><th>{tr('ws.dv.ex_best')}</th></tr></thead>
           <tbody>{shown.map(s => {
             const dd = s.solutions.map(x => x.calendarDays), best = s.solutions.reduce((b, x) => (x.finish < b.finish || (x.finish === b.finish && x.cost < b.cost) ? x : b));
-            return <tr key={s.id} data-testid={'ex-row-' + s.id}><td>{s.name}</td><td>{s.solutions.length}</td><td>{Math.min(...dd)}-{Math.max(...dd)} {tr('ws.dv.ex_days')}</td><td>{best.calendarDays} {tr('ws.dv.ex_days')} · {money(best.cost)}</td></tr>;
+            return <tr key={s.id} data-testid={'ex-row-' + s.id}><td>{labelOf(s)}</td><td>{s.solutions.length}</td><td>{Math.min(...dd)}-{Math.max(...dd)} {tr('ws.dv.ex_days')}</td><td>{best.calendarDays} {tr('ws.dv.ex_days')} · {money(best.cost)}</td></tr>;
           })}</tbody>
         </table>
         {ex.own ? null : <div className="project-meta" data-testid="ex-synthetic">{tr('ws.dv.ex_synthetic')}</div>}
