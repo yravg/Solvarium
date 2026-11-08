@@ -16,6 +16,7 @@ const rel = (f) => relative(APP, f).split(sep).join('/');
 
 // Unreachable from the page on purpose. Each entry says who uses it.
 export const KEEP = {
+  'src/agent/update/periodUpdate.js': 'update cycle, wired in C2 (test-skedy-updates holds it)',
   'src/analysis/gen/generate.js': 'Intelligent Scheduling S1 generator (docs/roadmap/intelligent-scheduling.md); the S3 wizard window wires it, test-gen holds it',
   'src/analysis/gen/units.js': 'Intelligent Scheduling 8.4a hours -> days / minutes; used by gen/generate.js, test-gen holds it',
   'src/i18n/ws/index.js': 'the union of ws/first.js (bundled) and ws/late.js (lazy): node tests import every shell string from it (bundle plan step 2)',
@@ -36,6 +37,7 @@ export const KEEP = {
   'src/agent/builderScore.js': 'SKA S5 builder accuracy scorer; scripts/test-builder-accuracy.mjs and lib-builder-ratchet hold it',
   'src/agent/samples/builderBriefs.js': 'SKA S5 golden builder briefs (synthetic); scripts/test-builder-accuracy.mjs and lib-builder-ratchet hold it',
   'src/agent/samples/offshoreScenarios.js': 'principal-planner offshore scenario pack (synthetic); scripts/test-skedy-offshore.mjs and test-planner-checks hold it',
+  'src/agent/workflow/scenarioRun.js': 'SKA P3 offshore workflow runner (pure); scripts/test-skedy-offshore.mjs runs it, a Development shelf calls it later',
   'src/agent/plannerChecks.js': 'SKA P2 principal-planner checks (pure); scripts/test-planner-checks.mjs and agent/workflow/scenarioRun.js hold it',
   'src/agent/industry/index.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
   'src/agent/industry/contracts.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',

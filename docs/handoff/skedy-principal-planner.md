@@ -7,8 +7,8 @@ Roadmap: [../roadmap/skedy-principal-planner.md](../roadmap/skedy-principal-plan
 | Step | State | Evidence |
 |---|---|---|
 | P1 Scenario pack | done | `app/src/agent/samples/offshoreScenarios.js`: reuse-total 39 acts / 119 d, reuse-topside 37 / 164 d, two-platforms 45 / 124 d; no builder problem |
-| P2 Planner checks | open | worker brief below |
-| P3 Workflow runner | open | needs P2 |
+| P2 Planner checks | done | b495ae014, 15fd14ed7: all three references 100, sample builder 44, 8 mutations each drop exactly one check |
+| P3 Workflow runner | done | `app/src/agent/workflow/scenarioRun.js`, `node scripts/test-skedy-offshore.mjs` (floors in `skedy-offshore.floors.json`) |
 | P4 Live-model probe | done | `app/scripts/probe-skedy-offshore-model.mjs` (local, not CI; worker commit 0fa0df4c2). Results below |
 | P5 Gap fixes | open | needs P3 |
 | P6 Report | open | |
@@ -40,3 +40,13 @@ None from this work yet.
 ## Next step
 
 P2 and P4 by workers (briefs in the session that started this file; checkpoint `.checkpoints/<worker>.md` in each worktree), then P3.
+
+## P3 stage table (passes / total, 2026-11-08)
+
+| scenario | build | review (DCMA) | event | impact | recover | score |
+|---|---|---|---|---|---|---|
+| reuse-total | 1/1 | 16/18 | 5/10 | 5/5 | 3/3 | 81 |
+| reuse-topside | 1/1 | 15/18 | 1/2 | 1/1 | 1/1 | 83 |
+| two-platforms | 1/1 | 16/18 | 1/1 | 1/1 | 1/1 | 91 |
+
+Pending (rule-parser misses, 6 of 14 event turns; expected, they are the P5 gap list): "Pile installation will be 25% slower" (scope I30,O40,P10,P40,T20, want I30); "HLV mob slips 10 days" and "The heavy lift vessel arrives one week late" (no edit proposed); "Allow 2 days WOW on the topside lift" (no edit); "Pipelay will take 3 days longer" (scope D20,V40, want L10); "Jacket fabrication slips 2 weeks" (no edit).
