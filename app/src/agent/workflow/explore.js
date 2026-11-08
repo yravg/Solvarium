@@ -201,6 +201,7 @@ export function exploreScenarios(project, whatIfs, opts = {}) {
 
 // ---------- what a principal planner would try ----------
 const lc = (s) => String(s).toLowerCase();
+const lcName = (s) => String(s).replace(/\b[A-Za-z][a-z]*\b/g, w => w.toLowerCase()); // in a what-if name, acronyms such as HLV keep their capitals
 /** the what-ifs for this project; pack (an INDUSTRY_PACKS entry) only sharpens the resource kinds. */
 export function planWhatIfs(project, pack = null) {
   const total = (id) => project.activities.reduce((s, a) => s + ((a.req || {})[id] || 0) * a.dur, 0);
@@ -211,7 +212,7 @@ export function planWhatIfs(project, pack = null) {
   for (const r of used) {
     const k = kindOf(r, pack), name = r.name || r.id;
     if (!binds({ caps: { [r.id]: r.cap + 1 } })) continue;
-    list.push({ id: `plus-${r.id}`, name: r.cap === 1 ? `Second ${lc(name)}` : `${name} ${r.cap} to ${r.cap + 1}`,
+    list.push({ id: `plus-${r.id}`, name: r.cap === 1 ? `Second ${lcName(name)}` : `${name} ${r.cap} to ${r.cap + 1}`,
       describe: `${name} available ${r.cap} -> ${r.cap + 1}${HIRE.has(k) ? ' (extra unit on hire only while it works)' : ''}`, levers: { caps: { [r.id]: r.cap + 1 } } });
   }
   const f = otFactor(project), crew = used.find(r => kindOf(r, pack) === 'crew');
