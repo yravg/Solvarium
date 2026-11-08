@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Acumen Risk golden gate gains a ratchet on Acumen's own stored project-level driver tables (Criticality and event totals of the project-finish activity, from the .afw): runs a / b currently 699 / 823 and 711 / 825 criticality cells and 5 / 5 and 3 / 9 event totals equal, floors in PROJ_FLOOR may only go up (test:acumen-risk-golden, PRD ACC-RISK.10). Driver path rule unchanged: the 8 open driver cells stay open.
 - Research add-in, coming soon (store, plg): the Add-ins store lists Research with three coming-soon engines (NSGA-II / NSGA-III scheduling, DFPA search, a hybrid of the two); nothing runs. The NSGA-II and DFPA names are removed from the Models tab label and the knowledge pack; canvas CH23 says moved to Research. Tests in test:plg-store.
 - Plus What's new entry and billing test labels say final, not draft (billing, CHS D8); the Plus USD price check now asserts not-draft. Suites `test:billing`, `test:whatsnew`.
 - Final Plus and Pro prices (billing, CHS decision D8): Plus IDR 149,000 / USD 11 and Pro IDR 399,000 / USD 29 a month, no longer flagged draft; the Pricing cards drop the DRAFT price line. Canvas CH04, CH12 and the CHS rows say final. Included monthly credits stay with the chat backend.
