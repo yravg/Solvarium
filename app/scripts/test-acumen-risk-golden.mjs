@@ -64,6 +64,8 @@ function readBriefing(file) {
   return out;
 }
 
+// ratchet floors of the stored project tables (measured; raise them when the path rule gets closer to Acumen's, never lower)
+const PROJ_FLOOR = { 'acumen-risk-a': { crit: 699, ev: 5 }, 'acumen-risk-b': { crit: 711, ev: 3 } }, projFail = [];
 const score = {}, certs = {};
 // cert: the certificate class that explains a mismatch from Acumen's own data (null: none applies)
 const cell = (metric, equal, cert = null) => {
@@ -108,6 +110,31 @@ for (const [key, f] of fixtures) {
     s0.forEach((v, it) => { if (!has.has(v + mode)) for (const j of runs[0].traces[it].paths[k].path) acts.add(j); });
     replayPaths.set(`${f.xer}|${net.tasks[ti].code}`, acts);
   });
+  // stored project-level driver tables (Criticality, ProjectDurationContribution): Acumen fills them for the project-finish activity
+  // only (its P50 exposure). Not a gate cell (the path rule is not Acumen's yet): a RATCHET, projFloor[key] may only go up. Measured
+  // against the first replay (Acumen's seed): criticality = iterations an activity is on the driving path; event totals = minutes of
+  // each event on the own-credited path, summed over all iterations.
+  if (stored && stored.project && runs[0].traces) {
+    const pk = model.track.reduce((b, ti, k) => (runs[0].det[k] > runs[0].det[b] ? k : b), 0), tr0 = runs[0].traces, n = net.tasks.length;
+    const evs = new Map(), crit = new Int32Array(n);
+    for (let it = 0; it < N0; it++) {
+      const { path, own } = tr0[it].paths[pk], on = new Set(path.filter((j, q) => own[q]));
+      for (const j of path) crit[j]++;
+      for (let q = 0; q < tr0[it].ev.length; q += 3) if (on.has(tr0[it].ev[q])) { const id = runs[0].events[tr0[it].ev[q + 1]].id; evs.set(id, (evs.get(id) || 0) + tr0[it].ev[q + 2]); }
+    }
+    let cEq = 0, cN = 0, eEq = 0, eN = 0;
+    for (const [code, a] of stored.activities) {
+      const j = net.tasks.findIndex(t => t.code === code), c = a.criticality;
+      if (j < 0 || !c) continue;
+      const th = c.logic + c.uncertainty + c.events.reduce((x, [, v]) => x + v, 0);
+      if (th || crit[j]) { cN++; if (th === crit[j]) cEq++; }
+    }
+    for (const [id, v] of stored.project.projectContribution.events) { eN++; if (Math.abs(v - (evs.get(id) || 0)) <= 1) eEq++; }
+    const fl = PROJ_FLOOR[key] || { crit: 0, ev: 0 };
+    const okP = cEq >= fl.crit && eEq >= fl.ev;
+    console.log(`  stored project tables (ratchet): criticality ${cEq}/${cN} (floor ${fl.crit}), event totals ${eEq}/${eN} (floor ${fl.ev})${okP ? '' : ' X'}`);
+    if (!okP) projFail.push(key);
+  }
   runs[0].traces = null;
   console.log(`${key}: ${net.tasks.length} activities, ${model.unc.size} with uncertainty, ${model.events.length} events with a duration impact, ${model.missing.length} rows not in the XER, ${R} x ${N0} iterations in ${Date.now() - t0} ms`);
   const stat = (xs) => { const m = xs.reduce((a, v) => a + v, 0) / xs.length; return { m, se: Math.sqrt(xs.reduce((a, v) => a + (v - m) ** 2, 0) / (xs.length - 1)) }; };
@@ -188,4 +215,5 @@ for (const [c, n] of Object.entries(certs)) console.log(`  certificate '${c}': $
 console.log(`acumen risk golden: ${E}/${N - C} cells equal (${(100 * E / Math.max(1, N - C)).toFixed(1)} %), ${C} certified`);
 const failed = Object.keys(score).filter(m => score[m].eq + score[m].cert < score[m].n);
 if (!score.det || score.detP.n < 8 || score.rrf.n < 8) failed.push('det / detP / rrf cells missing');
+if (projFail.length) failed.push('stored project tables below their floor: ' + projFail.join(', '));
 if (failed.length) { console.log(`FAIL acumen risk golden: uncertified mismatches in ${failed.join(', ')}`); process.exit(1); }
