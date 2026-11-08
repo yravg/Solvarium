@@ -52,7 +52,7 @@ function contractsMd() {
   const keys = ['programme', 'updates', 'notices', 'eot', 'damages', 'float', 'note'];
   return nl([HEADER, '', '# Contract families', '',
     'What each contract form changes in the schedule. Plain words; quote the clause from the contract itself, not from here.', '',
-    ...I.CONTRACTS.flatMap(c => [`## ${c.label} (${c.id})`, '', `Family: ${c.family}`, '', ...keys.filter(k => c[k]).map(k => `- ${k}: ${c[k]}`), ''])].join('\n'));
+    ...I.CONTRACTS.flatMap(c => [`## ${c.label} (${c.id})`, '', `Family: ${c.family}`, '', ...keys.filter(k => c[k]).map(k => `- ${k}: ${c[k]}`), ...(c.verify ? [`- verify against your contract: ${c.verify.join('; ')}`] : []), ''])].join('\n'));
 }
 
 function standardsMd() {
