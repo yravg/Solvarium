@@ -101,6 +101,7 @@ body:has([data-testid=agent-fab]) .home-thr > .home-cmp-wrap { padding-bottom: 6
 .home-shr { display: flex; align-items: center; gap: 12px; }
 .home-lnk { border: 0; background: transparent; padding: 0; font: inherit; font-size: 12.5px; font-weight: 500; color: var(--accent-ink); display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
 .home-starts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.home-starts > :last-child:nth-child(3n + 1) { grid-column: 1 / -1; } /* a lone last card takes the row, not a hole */
 .home-sb { height: 40px; border: 0; border-radius: var(--radius-l); background: var(--surface); box-shadow: 0 0 0 1px var(--line); display: flex; align-items: center; gap: 10px; padding: 0 12px; font: inherit; font-size: 13px; font-weight: 500; text-align: left; color: var(--text); cursor: pointer; min-width: 0; }
 .home-sb > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .home-sb small { margin-left: auto; flex: none; font-size: 11.5px; font-weight: 400; color: var(--muted); }
@@ -135,7 +136,7 @@ body:has([data-testid=agent-fab]) .home-thr > .home-cmp-wrap { padding-bottom: 6
 .home-em .empty { border-radius: var(--radius-l); box-shadow: 0 0 0 1px var(--line); }
 .home-build { position: fixed; inset: 0; z-index: 70; background: var(--card); }
 .home-sb:focus-visible, .home-ca:focus-visible, .home-lnk:focus-visible, .home-rn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-@media (max-width: 1099px) { .home-starts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1099px) { .home-starts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .home-starts > :last-child:nth-child(3n + 1) { grid-column: auto; } .home-starts > :last-child:nth-child(2n + 1) { grid-column: 1 / -1; } }
 /* drop and import (HOM-020 to 027, boards HM02, HM03): the vendored B1 Dropzone, its colours mapped to the app tokens */
 .home-drop { margin-top: 20px; display: flex; flex-direction: column; gap: 8px; border-radius: var(--radius-xl); }
 .home-drop .ui-dzc { max-width: none; font-family: var(--font-sans);
