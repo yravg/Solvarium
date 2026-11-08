@@ -35,6 +35,7 @@ export const KEEP = {
   'src/agent/evalset.realworld.js': 'SKA S1 real-world eval corpus; run by scripts/test-agent-realworld.mjs and the ratchet (test-agent-ratchet via lib-ska-sets), never the page',
   'src/agent/builderScore.js': 'SKA S5 builder accuracy scorer; scripts/test-builder-accuracy.mjs and lib-builder-ratchet hold it',
   'src/agent/samples/builderBriefs.js': 'SKA S5 golden builder briefs (synthetic); scripts/test-builder-accuracy.mjs and lib-builder-ratchet hold it',
+  'src/agent/samples/offshoreScenarios.js': 'principal-planner offshore scenario pack (synthetic); scripts/test-skedy-offshore.mjs and test-planner-checks hold it',
 };
 // Dead exports kept on purpose ('<file>:<name>').
 export const KEEP_EXPORTS = new Set([]);
