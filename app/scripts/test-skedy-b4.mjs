@@ -68,5 +68,13 @@ console.log('\nG5 DCMA profile');
   check('building: long duration threshold 150 on DU1', /rem > 150/.test(du.filter));
 }
 
+// ---------- G4: the critical path test skips activities that drive their successors from the start ----------
+console.log('\nG4 critical path test through SS links');
+{
+  const sc = OFFSHORE_SCENARIOS[0], r = checkSpec(schedule, sc.reference, sc.answers, TODAY), cpm = E.solveCPM(r.project);
+  const cp1 = runHealth(r.project, cpm).find(x => x.code === 'CP1');
+  check('reuse-total: CP1 tests an activity whose finish drives the project and passes', cp1.status === 'pass' && !/at E10 /.test(cp1.text), cp1.text);
+}
+
 if (fail) { console.log(`\nFAILED ${fail} check(s)`); process.exit(1); }
 console.log('\nB4: all pass.');
