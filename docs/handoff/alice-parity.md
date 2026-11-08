@@ -105,14 +105,14 @@ Owner request: check the two Drive folders and list what ALICE does that Solvari
 | G33 Targeted Optimization | done | dc19bef53 (`accel.js` goal + group caps, Acceleration panel), `test:accel` |
 | G34 quality preset | done, owner check | 5ab009379; ASSUMED: M06 rule, M11 rule, severity x2 on M09 / M13 |
 | G35 Saturate with locks | done | c76a806bc (Explore), d7172f984 (What If card), `analysis/saturateLock.js` |
-| G36 canvas | in progress | design canvas `docs/design/site-canvas/` (Cursor worker) |
-| G37 logic tools | in progress | Cursor worker |
+| G36 canvas | in progress | canvas dccb145f5, published https://claude.ai/artifact/Abq7UdJZYjofiujW6DoRmG; owner review before build |
+| G37 logic tools | done | 4f9f51b7c (`logicReview.js`, F191 window, soft flag, driving path), `test:logic-review`; M06 "suggest soft links" not built |
 | G38-G44 | open | see roadmap |
 | G46 | open | owner keeps P-07, P-15, I-13 (2026-11-08) |
 
 Cross-check with the New schedule wizard (F190, answered by the Skedy principal session from main 89bdc0e36, confirmed by grep): D-04 start date + currency is built (`questions.js:32,35,53`); Schedule Sync is not on the F190 roadmap; W02 has a DCMA card only on the wizard path (`Panels.jsx:135` `ns-dcma-card`), a plain Home drop shows none.
 
 Owner answers (2026-11-08): Q4 keep all of G46; Q5 build in the proposed order with Cursor workers. Not checked: no app run, no browser, no tests; help-article depth judged from text only.
-Build run (2026-11-09): Cursor workers through Orca, coordinator checkpoint `.checkpoints/coord-alice-build.md` (gitignored). What's new entries for G31, G33, G34, G35, G45 are not recorded yet: whatsNew.js is claimed by a closed session (claude-principal-wn) and the takeover needs the owner.
-Next step: owner reviews the G32 canvas and the G34 assumed rules; G36 canvas and G37 finish; then G38-G44, G46.
+Build run (2026-11-09): Cursor workers through Orca, coordinator checkpoint `.checkpoints/coord-alice-build.md` (gitignored). What's new entries for G31, G33, G34, G35, G37, G45 are not recorded yet: whatsNew.js is claimed by a closed session (claude-principal-wn) and the takeover needs the owner.
+Next step: owner reviews the G32 canvas and the G34 assumed rules; owner reviews the G36 canvas; then G38-G44, G46.
 
