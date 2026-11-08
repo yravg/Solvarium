@@ -14,7 +14,7 @@ export async function readDrop(file) {
     const A = await import('../../../analysis/newschedule/adapter.js');
     if (isPdfName(name) || (bytes[0] === 0x25 && bytes[1] === 0x50)) {
       const [{ pdfToText }, { pdfToAnswers }] = await Promise.all([import('../../../io/pdfText.js'), import('../../../analysis/newschedule/pdf.js')]);
-      const r = pdfToAnswers(await pdfToText(bytes), { name });
+      const r = pdfToAnswers((await pdfToText(bytes)).text, { name });
       if (r.status === 'unreadable') return { ok: false, error: 'pdf_unreadable', name };
       return { ok: true, kind: 'PDF', name, source: 'pdf', rows: 0, project: null, partial: r.partial, cites: r.cites, unmapped: [], warnings: r.warnings || [], items: r.items || [] };
     }
