@@ -6,7 +6,7 @@ import { openTestDb } from '../../server/db/index.mjs';
 import { migrate } from '../../server/db/migrate.mjs';
 import { createApp, VERSION, COMMIT } from '../../server/index.mjs';
 import { buildInfo } from '../buildinfo.mjs';
-import { memoryMailer } from '../../server/auth.mjs';
+import { hashPassword, memoryMailer } from '../../server/auth.mjs';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -91,23 +91,23 @@ try {
     const ivBase = `http://127.0.0.1:${iv.address().port}`;
     const post = async (p, body, session) => { const r = await fetch(ivBase + p, { method: 'POST', headers: { 'content-type': 'application/json', ...(session ? { authorization: 'Bearer ' + session } : {}) }, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
     try {
-      const s1 = await post('/api/auth/signup', { email: 'stranger@example.com', password: 'longenough1', orgName: 'X' });
+      const s1 = await post('/api/auth/signup', { email: 'stranger@example.com', password: 'Longenough1x', orgName: 'X' });
       ok(s1.status === 403 && /invitation/i.test(s1.body.error), 'a stranger cannot sign up: 403 with the invitation sentence');
       const sent = mailer.outbox.length;
       ok((await post('/api/auth/link', { email: 'stranger@example.com' })).body.sent === true && mailer.outbox.length === sent, 'a link request for a stranger answers the same but sends no mail');
-      ok((await post('/api/auth/signup', { email: 'Boss@example.com', password: 'longenough1', orgName: 'Boss Ltd' })).status === 200, 'an instance admin (SCHEDMATE_ADMIN_EMAILS) may sign up and gets an organisation');
+      ok((await post('/api/auth/signup', { email: 'Boss@example.com', password: 'Longenough1x', orgName: 'Boss Ltd' })).status === 200, 'an instance admin (SCHEDMATE_ADMIN_EMAILS) may sign up and gets an organisation');
       await post('/api/auth/link', { email: 'ana@example.com' });
       const ana = await post('/api/auth/signin', { token: linkFrom('ana@example.com', 'signin') });
       ok(ana.status === 200, 'an existing user still signs in with a link');
-      const bl = await fetch(ivBase + '/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'boss@example.com', password: 'longenough1' }) });
+      const bl = await fetch(ivBase + '/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'boss@example.com', password: 'Longenough1x' }) });
       const boss = { status: bl.status, body: await bl.json() }, bossSession = (/sm_session=([^;]+)/.exec(bl.headers.get('set-cookie') || '') || [])[1];
       ok(boss.status === 200 && !!bossSession, 'the admin signs in with the password');
       ok((await post('/api/orgs/' + boss.body.orgs[0].id + '/invites', { email: 'newbie@example.com', role: 'editor' }, bossSession)).status === 200, 'the admin invites a new member');
-      ok(((await post('/api/auth/signup', { email: 'newbie@example.com', password: 'longenough1', orgName: 'Own' })).body.error || '').startsWith('You have an invite'), 'an invitee trying sign-up is told to use the e-mailed link');
+      ok(((await post('/api/auth/signup', { email: 'newbie@example.com', password: 'Longenough1x', orgName: 'Own' })).body.error || '').startsWith('You have an invite'), 'an invitee trying sign-up is told to use the e-mailed link');
       await post('/api/auth/link', { email: 'newbie@example.com' });
       const nb = await post('/api/auth/signin', { token: linkFrom('newbie@example.com', 'signin'), name: 'Newbie' });
       ok(nb.status === 200 && nb.body.user.email === 'newbie@example.com', 'an invited e-mail gets its sign-in link and its account');
-      ok((await post('/api/auth/signup', { email: 'newbie2@example.com', password: 'longenough1', orgName: 'Y' })).status === 403, 'an invite for one e-mail opens nothing for another');
+      ok((await post('/api/auth/signup', { email: 'newbie2@example.com', password: 'Longenough1x', orgName: 'Y' })).status === 403, 'an invite for one e-mail opens nothing for another');
     } finally { iv.close(); }
   }
 
@@ -166,6 +166,76 @@ try {
   const promote = await call('PUT', `/api/orgs/${org.id}/members/${b.body.user.id}`, { role: 'editor' }, a.session);
   ok(promote.status === 200 && promote.body.role === 'editor', 'the owner changes a member role');
   ok((await call('PUT', `/api/orgs/${org.id}/members/${a.body.user.id}`, { role: 'viewer' }, a.session)).status === 409, 'the last owner cannot be demoted');
+
+  console.log('G43 admin: last login, resend, deactivate, password rule, SSO secret');
+  {
+    const rule = await import('../../server/passwordRule.mjs').catch(() => null);
+    const accept = rule && rule.passwordAcceptable;
+    ok(typeof accept === 'function'
+      && accept('Abcdefgh1!') && accept('Longenough1x') && accept('correct horse battery') && accept('abcdefghijklmnop')
+      && !accept('longenough1') && !accept('short') && !accept('abcdefghij') && !accept('Abcdefghij') && !accept('abcdefghijklmno'),
+    'password rule accepts and rejects hand-picked strings');
+    ok(rule && String(rule.PASSWORD_RULE || '').startsWith('ASSUMED:'), 'the password rule is marked ASSUMED');
+    ok((await call('POST', '/api/auth/signup', { email: 'weak-rule@example.com', password: 'longenough1', orgName: 'Weak' })).status === 400, 'sign-up refuses two character classes');
+    ok((await call('POST', '/api/auth/signup', { email: 'pass-phrase@example.com', password: 'correct horse battery', orgName: 'Phrase' })).status === 200, 'a passphrase of 16 or more characters is accepted');
+    await db.run('UPDATE users SET password_hash = ?, last_login_at = NULL WHERE email = ?', hashPassword('short'), 'ana@example.com').catch(() => {});
+    const stamped = await call('POST', '/api/auth/login', { email: 'ana@example.com', password: 'short' });
+    const stampRow = await db.get('SELECT last_login_at FROM users WHERE email = ?', 'ana@example.com').catch(() => null);
+    ok(stamped.status === 200 && stampRow && stampRow.last_login_at, 'an existing short password still signs in, and last login is set');
+    const members = await call('GET', `/api/orgs/${org.id}/members`, null, a.session);
+    ok(Array.isArray(members.body) && members.body.some(m => m.email === 'ana@example.com' && m.lastLoginAt), 'the member list shows last login');
+
+    ok((await call('POST', `/api/orgs/${org.id}/members/${b.body.user.id}/deactivate`, {}, b.session)).status === 403, 'a non-admin cannot deactivate');
+    ok((await call('POST', `/api/orgs/${org.id}/invites/resend`, { email: 'bo@example.com' }, a.session)).status === 409, 'resend refuses an accepted invite');
+    const pend = await call('POST', `/api/orgs/${org.id}/invites`, { email: 'pat@example.com', role: 'viewer' }, a.session);
+    const resent = await call('POST', `/api/orgs/${org.id}/invites/resend`, { email: 'pat@example.com' }, a.session);
+    ok(pend.status === 200 && resent.status === 200 && resent.body.token && resent.body.token !== pend.body.token, 'resend mails a new token for a pending invite');
+    ok((await call('POST', `/api/orgs/${org.id}/invites/resend`, { email: 'pat@example.com' }, b.session)).status === 403, 'an editor cannot resend');
+    await db.run('UPDATE users SET password_hash = ? WHERE email = ?', hashPassword('Longenough1x'), 'bo@example.com');
+    const off = await call('POST', `/api/orgs/${org.id}/members/${b.body.user.id}/deactivate`, {}, a.session);
+    ok(off.status === 200 && off.body.deactivated === true, 'the owner deactivates a member');
+    ok((await call('GET', '/api/auth/me', null, b.session)).status === 401, 'a deactivated member loses the open session');
+    ok((await call('POST', '/api/auth/login', { email: 'bo@example.com', password: 'wrong-wrong' })).status === 401, 'a wrong password stays 401 when the account is deactivated');
+    ok((await call('POST', '/api/auth/login', { email: 'bo@example.com', password: 'Longenough1x' })).status === 403, 'a deactivated member gets 403 on sign-in');
+    const still = await call('GET', `/api/orgs/${org.id}/members`, null, a.session);
+    ok(Array.isArray(still.body) && still.body.some(m => m.id === b.body.user.id && m.deactivatedAt), 'the member stays on the list, with history kept');
+    const on = await call('POST', `/api/orgs/${org.id}/members/${b.body.user.id}/reactivate`, {}, a.session);
+    const back = await call('POST', '/api/auth/login', { email: 'bo@example.com', password: 'Longenough1x' });
+    ok(on.status === 200 && back.status === 200, 'reactivate lets them sign in again');
+    b.session = (/sm_session=([^;]+)/.exec(back.cookie) || [])[1];
+    const trail = await db.all("SELECT action, detail, message FROM audit_log WHERE account_id = ? AND action IN ('member-deactivate', 'member-reactivate', 'invite-resend')", org.id).catch(() => []);
+    ok(trail.some(r => r.action === 'member-deactivate') && trail.some(r => r.action === 'invite-resend') && !JSON.stringify(trail).includes('Longenough1x'), 'deactivate and resend are in the audit trail, with no password');
+
+    const idp = createServer((req, res) => {
+      const origin = `http://127.0.0.1:${idp.address().port}`;
+      if (req.url.startsWith('/.well-known/openid-configuration')) {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ issuer: origin, authorization_endpoint: origin + '/authorize', token_endpoint: origin + '/token', jwks_uri: origin + '/jwks' }));
+      } else { res.writeHead(404); res.end('{}'); }
+    });
+    await new Promise(r => idp.listen(0, '127.0.0.1', r));
+    const ssoSrv = createServer(createApp({ db, mailer, sso: { allowHttp: true } }));
+    await new Promise(r => ssoSrv.listen(0, '127.0.0.1', r));
+    const ssoBase = `http://127.0.0.1:${ssoSrv.address().port}`;
+    const SECRET = 'oidc-secret-do-not-echo';
+    const sc = async (method, path, body, session) => {
+      const res = await fetch(ssoBase + path, { method, headers: { 'content-type': 'application/json', ...(session ? { authorization: 'Bearer ' + session } : {}) }, body: body ? JSON.stringify(body) : undefined });
+      return { status: res.status, body: await res.json().catch(() => null) };
+    };
+    try {
+      const issuer = `http://127.0.0.1:${idp.address().port}`;
+      const put = await sc('PUT', `/api/orgs/${org.id}/sso`, { issuer, clientId: 'cid-1', clientSecret: SECRET, domains: ['example.com'] }, a.session);
+      const got = await sc('GET', `/api/orgs/${org.id}/sso`, null, a.session);
+      const dumped = JSON.stringify(put.body) + JSON.stringify(got.body);
+      ok(put.status === 200 && got.status === 200 && put.body.sso && put.body.sso.clientSecretSet === true && !dumped.includes(SECRET) && !('clientSecret' in (got.body.sso || {})), 'the SSO secret is stored and never returned');
+      const keep = await sc('PUT', `/api/orgs/${org.id}/sso`, { issuer, clientId: 'cid-1', clientSecret: '   ', domains: ['example.com'] }, a.session);
+      const stored = await db.get('SELECT client_secret FROM sso_config WHERE account_id = ?', org.id).catch(() => null);
+      ok(keep.status === 200 && stored && stored.client_secret === SECRET && !JSON.stringify(keep.body).includes(SECRET), 'a blank secret keeps the stored one');
+      const tested = await sc('POST', `/api/orgs/${org.id}/sso/test`, { issuer }, a.session);
+      ok(tested.status === 200 && tested.body.ok === true && tested.body.issuer === issuer, 'the SSO test runs discovery and reports the result');
+      ok((await sc('POST', `/api/orgs/${org.id}/sso/test`, { issuer }, b.session)).status === 403, 'an editor cannot test SSO');
+    } finally { ssoSrv.close(); idp.close(); }
+  }
 
   const out = await call('POST', '/api/auth/signout', null, a.session);
   ok(out.status === 200 && /Max-Age=0/.test(out.cookie), 'sign-out clears the cookie');

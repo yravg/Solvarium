@@ -101,7 +101,8 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
   const publicStore = createPublicStore({ db, auth, audit, extensions, now, admins }); // PLG-060: public store, review queue, ratings, verified authors
   const connectors = createConnectors({ db, auth, audit, now, ...connectorOpts }); // PLG-063: admin-held connector secrets, scheduled server runs
   const challenge = createChallenge({ db, now }); // COM-010: solver challenge board, every order replayed through plain airl
-  const sso = createSso({ db, auth, now, ...ssoOpts });
+  const sso = createSso({ db, auth, audit, now, ...ssoOpts });
+  auth.bindAudit(audit);
   const inbound = createInbound({ db, auth, now, onMail: (org, id) => triggers.add(org, 'email', 'mail:' + id), ...inboundOpts });
   const webhooks = createPublicApi({ db, auth, admins, now, ...webhookOpts });
   const tenantHost = createTenantHost({ db, auth, baseDomain });
@@ -190,8 +191,12 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ['GET', /^\/api\/auth\/gate$/, ({ user, res }) => { res.setHeader('x-solv-admin', adminSet.has(String(user.email).toLowerCase()) ? '1' : '0'); return { ok: true }; }, true],
     ['POST', /^\/api\/orgs$/, ({ user, body }) => auth.createOrg(user, body.name), true],
     ['GET', /^\/api\/orgs\/([\w-]+)\/members$/, ({ user, m }) => auth.members(user, m[1]), true],
+    ['GET', /^\/api\/orgs\/([\w-]+)\/invites$/, ({ user, m }) => auth.pendingInvites(user, m[1]), true],
     ['POST', /^\/api\/orgs\/([\w-]+)\/invites$/, ({ user, body, m }) => auth.invite(user, m[1], body.email, body.role), true],
+    ['POST', /^\/api\/orgs\/([\w-]+)\/invites\/resend$/, ({ user, body, m }) => auth.resendInvite(user, m[1], body && body.email), true],
     ['PUT', /^\/api\/orgs\/([\w-]+)\/members\/([\w-]+)$/, ({ user, body, m }) => auth.setRole(user, m[1], m[2], body.role), true],
+    ['POST', /^\/api\/orgs\/([\w-]+)\/members\/([\w-]+)\/deactivate$/, ({ user, m }) => auth.setMemberActive(user, m[1], m[2], false), true],
+    ['POST', /^\/api\/orgs\/([\w-]+)\/members\/([\w-]+)\/reactivate$/, ({ user, m }) => auth.setMemberActive(user, m[1], m[2], true), true],
     ['POST', /^\/api\/invites\/accept$/, ({ user, body }) => auth.acceptInvite(user, body.token), true],
     // FEAT-20 / COL-002: a sign-off (change request accepted, scenario merged into the live schedule, skill approved) is the owner's or an
     // approver's; an editor gets 403 with the sentence the screens show. The row lands in the append-only audit trail as action 'signoff'.

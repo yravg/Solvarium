@@ -34,7 +34,7 @@ export function verifyIdToken(jwt, jwks, { issuer, audience, nonce, now = Date.n
   return claims;
 }
 
-export function createSso({ db, auth, now = () => Date.now(), allowHttp = false, fetchImpl: rawFetch = (...a) => fetch(...a), lookup }) {
+export function createSso({ db, auth, audit = null, now = () => Date.now(), allowHttp = false, fetchImpl: rawFetch = (...a) => fetch(...a), lookup }) {
   // a network failure is the provider's problem (502), never a 500
   // QA-03: the issuer, its token endpoint and JWKS are owner-supplied URLs: each must resolve to a public address (allowHttp, tests only, skips it),
   // and a redirect is never followed to an unchecked host.
@@ -63,27 +63,60 @@ export function createSso({ db, auth, now = () => Date.now(), allowHttp = false,
     for (const k of ['authorization_endpoint', 'token_endpoint', 'jwks_uri']) if (!okUrl(d[k])) throw new HttpError(502, 'The discovery document has no usable ' + k + '.');
     return d;
   };
-  const cfgOut = (c) => c && { issuer: c.issuer, clientId: c.client_id, domains: JSON.parse(c.domains), defaultRole: c.default_role, enabled: !!c.enabled };
+  const cfgOut = (c) => c && { issuer: c.issuer, clientId: c.client_id, domains: JSON.parse(c.domains), defaultRole: c.default_role, enabled: !!c.enabled, clientSecretSet: !!c.client_secret };
+  const trail = async (user, org, row) => { if (audit) await audit.systemAdd(user, Number(org), row); };
 
   const sso = {
     async getConfig(user, org) { return { sso: cfgOut(await db.get('SELECT * FROM sso_config WHERE account_id = ?', await owner(user, org))) || null }; },
 
     async setConfig(user, org, body = {}) {
       const a = await owner(user, org);
+      if (!body || typeof body !== 'object' || Array.isArray(body)) throw new HttpError(400, 'Give the single sign-on settings.');
       const issuer = String(body.issuer || '').trim(), clientId = String(body.clientId || '').trim();
       const domains = [...new Set([].concat(body.domains || []).map(d => String(d).trim().toLowerCase().replace(/^@/, '')).filter(Boolean))];
       const role = body.defaultRole || 'viewer';
+      if (body.clientSecret != null && typeof body.clientSecret !== 'string') throw new HttpError(400, 'The client secret must be text.');
+      const given = typeof body.clientSecret === 'string' ? body.clientSecret.trim() : '';
+      if (issuer.length > 300 || clientId.length > 200) throw new HttpError(400, 'The issuer or client id is too long.');
+      if (given.length > 512) throw new HttpError(400, 'The client secret is too long.');
       if (!issuer || !clientId) throw new HttpError(400, 'Give the issuer and the client id.');
-      if (!domains.length || !domains.every(d => /^[a-z0-9.-]+\.[a-z]{2,}$/.test(d))) throw new HttpError(400, 'Give at least one e-mail domain, such as acme.com.');
+      if (!domains.length || domains.length > 20 || !domains.every(d => /^[a-z0-9.-]+\.[a-z]{2,}$/.test(d) && d.length <= 200)) throw new HttpError(400, 'Give at least one e-mail domain, such as acme.com.');
       if (!['editor', 'viewer'].includes(role)) throw new HttpError(400, 'Default role must be editor or viewer.');
       await discover(issuer); // fails here, in the owner's face, not at the first sign-in
-      await db.run(`INSERT INTO sso_config (account_id, issuer, client_id, domains, default_role, enabled, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT (account_id) DO UPDATE SET issuer = excluded.issuer, client_id = excluded.client_id, domains = excluded.domains, default_role = excluded.default_role, enabled = excluded.enabled, updated_at = excluded.updated_at`,
-        a, issuer, clientId, JSON.stringify(domains), role, body.enabled === false ? 0 : 1, iso());
+      // a blank secret keeps the stored one (NULL on insert means "none yet")
+      await db.run(`INSERT INTO sso_config (account_id, issuer, client_id, client_secret, domains, default_role, enabled, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT (account_id) DO UPDATE SET issuer = excluded.issuer, client_id = excluded.client_id, client_secret = COALESCE(excluded.client_secret, sso_config.client_secret), domains = excluded.domains, default_role = excluded.default_role, enabled = excluded.enabled, updated_at = excluded.updated_at`,
+        a, issuer, clientId, given || null, JSON.stringify(domains), role, body.enabled === false ? 0 : 1, iso());
+      await trail(user, a, { action: 'sso-set', subject: issuer, result: 'ok', detail: { clientId, domains, clientSecretSet: !!given || undefined } });
       return sso.getConfig(user, org);
     },
 
-    async removeConfig(user, org) { await db.run('DELETE FROM sso_config WHERE account_id = ?', await owner(user, org)); return { removed: true }; },
+    /** Discovery only. The owner sees whether the issuer answers. Nothing is saved. */
+    async testDiscovery(user, org, body = {}) {
+      const a = await owner(user, org);
+      let issuer = String((body && body.issuer) || '').trim();
+      if (!issuer) {
+        const c = await db.get('SELECT issuer FROM sso_config WHERE account_id = ?', a);
+        if (!c) throw new HttpError(400, 'Give the issuer to test.');
+        issuer = c.issuer;
+      }
+      if (issuer.length > 300) throw new HttpError(400, 'The issuer address is too long.');
+      try {
+        const d = await discover(issuer);
+        await trail(user, a, { action: 'sso-test', subject: issuer, result: 'ok' });
+        return { ok: true, issuer: d.issuer };
+      } catch (e) {
+        await trail(user, a, { action: 'sso-test', subject: issuer, result: 'error', message: e instanceof HttpError ? e.message : 'The identity provider could not be reached.' });
+        throw e;
+      }
+    },
+
+    async removeConfig(user, org) {
+      const a = await owner(user, org);
+      await db.run('DELETE FROM sso_config WHERE account_id = ?', a);
+      await trail(user, a, { action: 'sso-remove', result: 'ok' });
+      return { removed: true };
+    },
 
     /** Step 1 (no session yet): the provider URL to send the browser to. */
     async start(org, redirect) {
@@ -112,8 +145,10 @@ export function createSso({ db, auth, now = () => Date.now(), allowHttp = false,
       const cfg = await db.get('SELECT * FROM sso_config WHERE account_id = ? AND enabled = 1', st.account_id);
       if (!cfg) throw new HttpError(404, 'Single sign-on is not set up for this organisation.');
       const d = await discover(cfg.issuer);
+      const tokenBody = { grant_type: 'authorization_code', code: String(code), redirect_uri: st.redirect, client_id: cfg.client_id, code_verifier: st.verifier };
+      if (cfg.client_secret) tokenBody.client_secret = cfg.client_secret; // server-side only; never written to a response or a log
       const tr = await fetchImpl(d.token_endpoint, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ grant_type: 'authorization_code', code: String(code), redirect_uri: st.redirect, client_id: cfg.client_id, code_verifier: st.verifier }) });
+        body: new URLSearchParams(tokenBody) });
       if (!tr.ok) throw new HttpError(401, 'The identity provider refused the sign-in.');
       const tok = await tr.json();
       const claims = verifyIdToken(tok.id_token, await getJson(d.jwks_uri), { issuer: cfg.issuer, audience: cfg.client_id, nonce: st.nonce, now: now() });
@@ -124,6 +159,7 @@ export function createSso({ db, auth, now = () => Date.now(), allowHttp = false,
         await t.run('INSERT INTO users (id, email, name, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (email) DO NOTHING', randomUUID(), email, String(claims.name || '').slice(0, 120), iso());
         const user = await t.get('SELECT * FROM users WHERE email = ?', email);
         await t.run('INSERT INTO members (account_id, user_id, role, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (account_id, user_id) DO NOTHING', st.account_id, user.id, cfg.default_role, iso());
+        if (auth.noteSignIn) await auth.noteSignIn(t, user.id);
         const session = randomBytes(32).toString('base64url');
         await t.run('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)', sha(session), user.id, iso(SESSION_DAYS * 86400000));
         return { session, user, org: st.account_id };
@@ -137,6 +173,7 @@ export function ssoRoutes(sso, { cookie }) {
   return [
     ['GET', /^\/api\/orgs\/([\w-]+)\/sso$/, ({ user, m }) => sso.getConfig(user, m[1]), true],
     ['PUT', /^\/api\/orgs\/([\w-]+)\/sso$/, ({ user, m, body }) => sso.setConfig(user, m[1], body), true],
+    ['POST', /^\/api\/orgs\/([\w-]+)\/sso\/test$/, ({ user, m, body }) => sso.testDiscovery(user, m[1], body), true],
     ['DELETE', /^\/api\/orgs\/([\w-]+)\/sso$/, ({ user, m }) => sso.removeConfig(user, m[1]), true],
     ['GET', /^\/api\/auth\/sso\/start$/, ({ req }) => { const q = new URL(req.url, 'http://x').searchParams; return sso.start(q.get('org'), q.get('redirect')); }],
     ['POST', /^\/api\/auth\/sso\/callback$/, async ({ body, res }) => {
