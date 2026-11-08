@@ -6,7 +6,7 @@ Roadmap: `docs/roadmap/new-schedule.md`. PRD: `docs/requirements/new-schedule.pr
 |---|---|---|
 | NS-01 audit, PRD, roadmap, handoff | done | this commit |
 | NS-02 research | done | cc82c2cba, docs/research/new-schedule-research.md (11 questions, header map, 18 merge cases) |
-| NS-03 canvas | open | |
+| NS-03 canvas | done | https://claude.ai/artifact/5NMQ2BkUSazoooyArnnz5q (14 boards NS01-NS14, motion table per board, Replay), docs/design/new-schedule-canvas/ (build.mjs, README with link row), OS ring "New Schedule Canvas"; slop scan 100, min contrast 5.13:1. Not viewed: every board at every width; live animation timing not frame-checked; dark uses proposed tokens |
 | NS-04 pure core | in progress | merge.js 0b1ea0534, questions.js efc71373b (test:new-schedule-core). Open: build.js (answers -> project via scheduleBuilder.checkSpec/templateLib), file adapter (rows -> partial answers; predecessor/resource/qty/cost columns), PDF fill via io/pdfText.js, duplicate file ids suffix -2 (research E4; merge.js now skips + warns) |
 | NS-05 templates | open | |
 | NS-06 shell | open | |
