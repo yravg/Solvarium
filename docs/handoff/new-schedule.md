@@ -22,3 +22,6 @@ Known failures: none (no code yet).
 Next step: NS-02 research and NS-03 canvas in parallel; NS-04 failing test first.
 Answer given to owner (2026-11-08): parts exist (blank start, catalogue + 2 parametric templates, AI builder with six questions, Import wizard F16, Home Dropzone); the joined flow does not.
 Note: the dispatch brief was cut off after "Foll" (owner request line); scope taken from the visible text.
+
+Owner decisions: 2026-11-08 scope PDF in v1 (text only via io/pdfText.js, shows source of each read value). Dropped file goes into the wizard (PRD D11).
+Workers running (2026-11-08): ns-research (NS-02), ns-canvas (NS-03). NS-04 merge.js + test:new-schedule-core in progress by lead.
