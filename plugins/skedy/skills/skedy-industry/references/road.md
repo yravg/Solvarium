@@ -20,11 +20,11 @@ A planner schedules a linear job by sections and crews: clearing, earthworks and
 
 ## Standards
 
-- National highway specification - Specification for highway works (general terms, whichever the owner uses): Take the hold points, test frequencies and curing or compaction periods from the owner's specification; they set minimum durations between layers.
-- AACE RP 37R-06 - Schedule Levels of Detail: Pick the schedule level (summary to detailed) that matches who reads the schedule and what it is for.
+- Owner's highway specification (placeholder) - Placeholder for the client's own specification for highway works; it is not a published code: Take the hold points, test frequencies and curing or compaction periods from the owner's specification; they set minimum durations between layers.
+- AACE RP 37R-06 - Schedule Levels of Detail As Applied in Engineering, Procurement and Construction: Pick the schedule level (summary to detailed) that matches who reads the schedule and what it is for.
 - AACE RP 49R-06 - Identifying the Critical Path: Agree what "critical" means (longest path, total float) before reporting it.
 - AACE RP 52R-06 - Time Impact Analysis, As Applied in Construction: Insert a delay event into the accepted programme and measure the effect on completion before it is claimed.
-- DCMA 14-Point Assessment - Schedule quality assessment: Run the 14 checks (logic, leads, lags, constraints, float, duration, resources, missed tasks, critical path test, CPLI, BEI) on every update.
+- DCMA 14-Point Assessment - Schedule quality assessment: Run the 14 checks (missing logic, leads, lags, relationship types, hard constraints, high float, negative float, high duration, invalid dates, resources, missed tasks, critical path test, CPLI, BEI) on every update.
 - SCL Delay and Disruption Protocol (2nd edition, 2017) - Delay and Disruption Protocol: Keep the records and the programme versions the protocol asks for, so delay can be shown later.
 
 ## Scopes
@@ -104,7 +104,7 @@ start, takeOver
 ## DCMA profile
 
 - highFloatDays: 60
-- note: Utility diversions and material approvals run beside the main chain and carry long float; sections worked in sequence by one crew are not parallel. 44 days is too tight for a 12 km job.
+- note: High-float limit adjusted from 44 wd to 60 wd: utility diversions and material approvals run beside the main chain and carry long float; sections worked in sequence by one crew are not parallel.
 
 ## KPIs
 

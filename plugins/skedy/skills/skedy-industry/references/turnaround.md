@@ -14,13 +14,13 @@ A turnaround planner freezes the scope, plans the work packages and orders mater
 
 - reimbursable: Cost reimbursable
 - unit-rate: Unit rate / bill of quantities
-- alliance: Alliance / integrated project delivery
+- alliance: Alliance (project alliance contract)
 
 ## Standards
 
 - AACE RP 29R-03 - Forensic Schedule Analysis: Choose and name the delay-analysis method (as-planned vs as-built, windows, time impact) and keep the update files that method needs.
 - AACE RP 49R-06 - Identifying the Critical Path: Agree what "critical" means (longest path, total float) before reporting it.
-- DCMA 14-Point Assessment - Schedule quality assessment: Run the 14 checks (logic, leads, lags, constraints, float, duration, resources, missed tasks, critical path test, CPLI, BEI) on every update.
+- DCMA 14-Point Assessment - Schedule quality assessment: Run the 14 checks (missing logic, leads, lags, relationship types, hard constraints, high float, negative float, high duration, invalid dates, resources, missed tasks, critical path test, CPLI, BEI) on every update.
 - ASME B31.3 - Process piping: Plan piping examination, hydrotest and leak test as gates before pre-commissioning and shutdown reinstatement.
 
 ## Scopes
