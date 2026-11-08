@@ -88,7 +88,7 @@ Source: the owner's Drive folder "alice" (a rebuild PRD of ALICE dated 5 Oct 202
 | G43 | Admin and platform: last login, resend invite, deactivate user, SSO setup screen, password complexity, IT requirements / allow-list guide | P-03, P-04, P-06, W16 | `server/auth.mjs`, `server/sso.mjs` (OIDC only), `AccountSettings.jsx`, `TeamTab.jsx` | partial |
 | G44 | Resource-ramp export safety; TILOS hand-off note via P6 XML | I-10, I-12 | no ramping feature; P6 XML export exists | open (S) |
 | G45 | Example pack: a sample, demo and in-app how-to per use case (production rates table, target result popup, minimal-set acceleration, the 18 use-case articles; workflows import + quality, resource load via codes, overtime calendars, export back to P6 / MSP, resource smoothing, cash flow, area density, realistic resource needs) | R-06, TO-03, TO-04, RO-08, W02, W04, W05, W11, W18-W21 | features exist; samples, demo or how-to missing (W02 has one only on the F190 wizard path: DCMA card before Accept) | open (M) |
-| G46 | Support-access switch (customer blocks support staff); trial folder; legacy P6 export from the Model screen | P-07, P-15, I-13 | operator access is audit-logged (`server/operator.mjs`); 14-day trial + demo shelf; F12 export | owner decision (recommend drop P-15, I-13) |
+| G46 | Support-access switch (customer blocks support staff); trial folder; legacy P6 export from the Model screen | P-07, P-15, I-13 | operator access is audit-logged (`server/operator.mjs`); 14-day trial + demo shelf; F12 export | open: owner keeps all three (2026-11-08) |
 
 D-04 (start from scratch with start date and currency) became built with the New schedule wizard F190 (`analysis/newschedule/questions.js`), merged 89bdc0e36.
 
@@ -112,5 +112,5 @@ Order for G31-G46 (proposed 2026-11-08): G45 example pack; G31 Schedule Sync; G3
 - Q1 Scope: all 17 rows, or steps 1-5 first?
 - Q2 Videos: transcribe them (needs a speech-to-text tool on this machine) before G8 / G9?
 - Q3 G15 / G17: in scope at all?
-- Q4 G46: support-access switch (P-07) in scope? Drop P-15 trial folder and I-13 legacy export?
-- Q5 G31-G46: build in the proposed order?
+- Q4 G46: answered 2026-11-08: keep P-07, P-15 and I-13 in scope.
+- Q5 G31-G46: answered 2026-11-08: build in the proposed order, Cursor workers.

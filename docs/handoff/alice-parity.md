@@ -102,10 +102,10 @@ Owner request: check the two Drive folders and list what ALICE does that Solvari
 | G45 example pack | open | first in the proposed order |
 | G31 Schedule Sync | open | `mspMatch.js` MSP only; `newschedule/merge.js:37` `mergePlan` is a reuse candidate (no caller on an existing project, no rule that keeps added parameters) |
 | G32-G44 | open / partial | see roadmap |
-| G46 | owner decision | Q4 |
+| G46 | open | owner keeps P-07, P-15, I-13 (2026-11-08) |
 
 Cross-check with the New schedule wizard (F190, answered by the Skedy principal session from main 89bdc0e36, confirmed by grep): D-04 start date + currency is built (`questions.js:32,35,53`); Schedule Sync is not on the F190 roadmap; W02 has a DCMA card only on the wizard path (`Panels.jsx:135` `ns-dcma-card`), a plain Home drop shows none.
 
-Open questions: Q4, Q5 in the roadmap (owner). Not checked: no app run, no browser, no tests; help-article depth judged from text only.
+Owner answers (2026-11-08): Q4 keep all of G46; Q5 build in the proposed order with Cursor workers. Not checked: no app run, no browser, no tests; help-article depth judged from text only.
 Next step: owner answers Q4 / Q5, then G45 example pack (samples + demo + in-app how-to per row), failing test first where a row adds logic.
 
