@@ -107,7 +107,7 @@ const count = (pg, sel) => pg.locator(sel).count();
 {
   const { ctx, pg, errs } = await fresh(1600, 1000);
   await pg.waitForSelector('[data-testid=home-starts]', { timeout: 20000 }).catch(() => {});
-  ok(await count(pg, '[data-testid^=home-start-]') === 6, 'HOM-030: six starts show');
+  ok(await count(pg, '[data-testid^=home-start-]') === 7, 'HOM-030: seven starts show (with New schedule)');
   const off = async (id) => pg.locator('[data-testid=home-start-' + id + ']').getAttribute('aria-disabled');
   ok((await off('health')) === 'true' && (await off('critical')) === 'true' && (await off('summary')) === 'true', 'HOM-041: health, critical path and summary are disabled without a project');
   ok(/needs a schedule/i.test(await pg.locator('[data-testid=home-start-health]').innerText()) && /needs a schedule/i.test(await pg.locator('[data-testid=home-start-health]').getAttribute('title') || ''), 'the reason shows as text and in the title');

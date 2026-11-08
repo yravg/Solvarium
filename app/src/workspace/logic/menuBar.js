@@ -129,6 +129,7 @@ export function buildMenuBar(ctx) {
     project: [
       { key: 'home', label: t('ws.bar.projects_home'), hint: 'F11', act: { do: 'home' } },
       { key: 'new', label: t('ws.bar.new_project'), act: { do: 'new-project' } },
+      m.feature('F190'),
       m.feature('F05'), m.feature('F23'),
       sep(m.feature('F16')), m.feature('F12'),
       ...projectItems(m, ctx),
