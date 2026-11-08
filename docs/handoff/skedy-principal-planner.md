@@ -50,15 +50,15 @@ None from this work. Pre-existing fast-gate failures owned elsewhere: analysis-r
 
 ## Open gaps (2026-11-08)
 
-- DCMA #12 fails on the real P6 export (C4 probe): print the picked activity's float, links and constraints locally before judging.
+- DCMA #12 on the real P6 export: passes since B4 (the earliest critical activity drives its successors only by SS; the test now picks the next one, delay 10 wd moves the finish 10 wd). Remaining real-file fails: #2 leads, #3 lags, #4 FS share, #6 high float, #8 high duration (schedule design, not engine).
 - reuse-topside review 17/18: high float 13.5 % (engineering and procurement chains not tied to need dates).
 - Clause numbers flagged verify in `contracts.js` (NEC4 63.5, A201 15.1.3, JCT master programme): confirm before the Contract tab shows them.
-- Plugin pressure scenarios (`plugins/skedy/tests/pressure-scenarios.md`) not run yet.
+- Plugin pressure scenarios: 6 / 6 PASS (`plugins/skedy/tests/pressure-results.md`); no case reached a CPM run.
 - Standards deferred until titles are confirmed: ASME PTC 46, IEC 61400-22, EN 50600, TIA-942.
 
 ## Next step
 
-Run the plugin pressure scenarios with a fresh session; then the DCMA #12 local probe print. Contract tab work is its own feature: `docs/handoff/contract-tab.md` (lead session on branch `ct/contract-tab`).
+Pressure run with a schedule file attached (CPM half of cases 1, 4, 6); confirm NEC4 63.3 vs 63.5. Contract tab work is its own feature: `docs/handoff/contract-tab.md` (lead session on branch `ct/contract-tab`).
 
 ## P3 stage table (passes / total, 2026-11-08)
 
