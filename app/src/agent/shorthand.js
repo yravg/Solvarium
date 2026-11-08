@@ -39,7 +39,7 @@ export function expandShorthand(message) {
 // Rows that only a request naming them may hit (a mobilisation is not "the pile work").
 const SUPPORT = /\b(?:de)?mobilis|\btransit\b|\bload-?out\b|\bfabricat/i;
 const SUPPORT_ASKED = /\b(?:de)?mob(?:ilis\w*)?\b|\btransit\b|\bload-?out\b|\bfabricat/i;
-const STOP = new Set('the and for with will that this from are was has have need needs take takes more less than days day week weeks late later longer shorter slower faster slip slips allow percent make makes let have get put move shift push bring change set add duration reduce increase extend delay every each all any activity activities by to of on in at'.split(' '));
+const STOP = new Set('the and for with will that this from are was has have need needs take takes more less than days day week weeks late later longer shorter slower faster slip slips allow percent when does start starts finish finishes what which how show tell list make makes let have get put move shift push bring change set add duration reduce increase extend delay every each all any activity activities by to of on in at'.split(' '));
 const stem = (w) => { const x = w.replace(/s$/, ''); return x.length > 7 ? x.slice(0, 7) : x; };
 
 /**
