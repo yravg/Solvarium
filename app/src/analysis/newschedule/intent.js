@@ -43,3 +43,6 @@ export function prefillWizard(intent) {
   if (intent.km > 0) st = setAnswer(st, 'scope', { scope: first, ...(intent.km > 0 ? { km: intent.km } : {}) }, 'user', cite).state; // an invalid km leaves the scope as the pack default
   return st;
 }
+
+// The chat reply when the wizard opens prefilled (NS-09): what was read, nothing written until Accept.
+export const prefillReply = (w) => ({ role: 'agent', text: 'I opened **New schedule** with what I read: ' + ([w.pack && 'pack ' + w.pack, w.start && 'start ' + w.start, w.km && w.km + ' km'].filter(Boolean).join(', ') || 'nothing yet') + '. Answer what is left, check the review, and nothing is written until you accept.', chips: [], mode: 'rules' });

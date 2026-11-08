@@ -19,7 +19,7 @@ export const FEATURE_TO_ICON = {
   F49: 'assign-code', F52: 'thresholds', F53: 'trace-logic', F54: 'tracking',
   F55: 'network', F60: 'g-layers', F61: 'g-route', F62: 'table',
   F63: 'g-trend', F66: 'g-play', F69: 'g-pause', F71: 'g-term',
-  F72: 'timescaled', F99: 'report-batch-run', U02: 'layout-open'
+  F72: 'timescaled', F99: 'report-batch-run', F190: 'project-new', U02: 'layout-open'
 };
 
 export const KEY_TO_ICON = {

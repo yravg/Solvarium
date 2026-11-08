@@ -16,8 +16,8 @@
 // shortcut: Excel dates are read as serial numbers or text in opts.dateFormat; locale month names beyond English are not read.
 import { validateAnswer } from './questions.js';
 
+import { isoAddDays as addDays } from '../../util/dates.js';
 const DAY = 864e5;
-const addDays = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10);
 const norm = (h) => String(h ?? '').toLowerCase().replace(/[^a-z0-9%]+/g, '');
 const ALIAS = {
   id: ['id', 'activityid', 'taskid', 'code', 'activitycode'],
