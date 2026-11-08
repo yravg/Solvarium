@@ -4,7 +4,9 @@
 // Run: node scripts/test-skedy-b4.mjs
 import * as E from '../src/engine/engine.js';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
-import { generate, builderPrompt, parseReply } from '../src/agent/scheduleBuilder.js';
+import { runHealth, industryScheme } from '../src/agent/dcma.js';
+import { DEFAULT_SCHEME } from '../src/analysis/quality/metrics.js';
+import { generate, builderPrompt, parseReply, checkSpec } from '../src/agent/scheduleBuilder.js';
 import { plannerReview } from '../src/agent/plannerChecks.js';
 import { INDUSTRY_PACKS } from '../src/agent/industry/index.js';
 import { OFFSHORE_SCENARIOS } from '../src/agent/samples/offshoreScenarios.js';
@@ -47,6 +49,23 @@ for (const p of INDUSTRY_PACKS) {
   const r = (await generate({ schedule, answers: { describe: 'Warehouse', start: TODAY, detail: 'activities' }, lang: 'en', chat: async () => ({ toolArgs: spec }), modelId: 'ss', today: TODAY }));
   const b = r.project.activities.find(a => a.id === 'B');
   check('parseReply and checkSpec accept an SS pred with a lag', !r.problems.length && JSON.stringify(b.preds).includes('SS'), JSON.stringify(b.preds));
+}
+
+// ---------- G5: DCMA thresholds per industry ----------
+console.log('\nG5 DCMA profile');
+{
+  const st = (fs, code) => fs.find(x => x.code === code).status;
+  for (const sc of OFFSHORE_SCENARIOS) {
+    const r = checkSpec(schedule, sc.reference, sc.answers, TODAY), cpm = E.solveCPM(r.project);
+    const def = runHealth(r.project, cpm), off = runHealth(r.project, cpm, industryScheme('offshore-oil-gas'));
+    check(`offshore ${sc.id}: critical density passes with the offshore scheme, not with the default`, st(off, 'EX2') === 'pass' && st(def, 'EX2') !== 'pass', `${st(def, 'EX2')} -> ${st(off, 'EX2')}`);
+    check(`offshore ${sc.id}: long duration no worse with the offshore scheme`, ['pass', 'warn', 'fail'].indexOf(st(off, 'DU1')) <= ['pass', 'warn', 'fail'].indexOf(st(def, 'DU1')), `${st(def, 'DU1')} -> ${st(off, 'DU1')}`);
+  }
+  check('no pack, no scheme change', industryScheme(null) === DEFAULT_SCHEME && industryScheme('nope', DEFAULT_SCHEME) === DEFAULT_SCHEME);
+  const road = industryScheme('road'), fl1 = road.metrics.find(m => m.code === 'FL1');
+  check('road: high float threshold 60 on the real FL1 filter, base untouched', /tf_wd > 60/.test(fl1.filter) && !/tf_wd > 60/.test(DEFAULT_SCHEME.metrics.find(m => m.code === 'FL1').filter || ''));
+  const bld = industryScheme('building'), du = bld.metrics.find(m => m.code === 'DU1');
+  check('building: long duration threshold 150 on DU1', /rem > 150/.test(du.filter));
 }
 
 if (fail) { console.log(`\nFAILED ${fail} check(s)`); process.exit(1); }
