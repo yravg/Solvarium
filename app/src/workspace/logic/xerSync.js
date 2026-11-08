@@ -11,6 +11,9 @@
 //       (the first row still matches). More than one open candidate is 'dup-open' and matches nothing.
 //       row: { act, name, wbs, state: 'matched'|'new'|'conflict', target, reason, by: 'id'|'wbsname'|'', curName }
 //   preview(cur, file) -> { state: 'no-project'|'empty'|'conflicts'|'ready', plan }
+//   suggestSync(plan) -> bool     the file has rows and at least half match. Below that it is a different schedule.
+//   chosenSync(choice, plan) -> bool   a tick (true/false) wins; an untouched tick uses suggestSync.
+//   importRoute(syncOn, applySync, loadImport)   importNow calls applySync only when the re-import tick is on.
 //   applySync(cur, file, plan, { keep }) -> project (inputs untouched)
 //       From the file, on a match: name, duration, WBS, calendar, logic, and the date / progress fields below.
 //       Kept from the open activity: req, alice (materials, rates), ext, codes, uf, volume, durFixed, and every project.ext bag
@@ -37,6 +40,14 @@ const countsOf = (rows, absent) => ({
 const blank = (error, absent = []) => ({ error, rows: [], absent, counts: countsOf([], absent) });
 
 export const canSync = (project) => !!(project && Array.isArray(project.activities));
+
+export function suggestSync(plan) {
+  const rows = plan && plan.counts && plan.counts.rows;
+  if (!rows) return false;
+  return plan.counts.matched >= rows / 2;
+}
+export const chosenSync = (choice, plan) => (typeof choice === 'boolean' ? choice : suggestSync(plan));
+export const importRoute = (syncOn, applySync, loadImport) => (syncOn ? applySync() : loadImport());
 
 export function syncPlan(cur, file) {
   if (!canSync(cur)) return blank('no-project');

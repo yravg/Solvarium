@@ -140,6 +140,7 @@ const S = {
   // G31 XER schedule sync
   'ws.imx.xs_head': ['{file} · {n} activities · into {p}', '{file} · {n} aktivitas · ke {p}'],
   'ws.imx.xs_h': ['Schedule sync', 'Sinkron jadwal'],
+  'ws.imx.xs_sync': ['Re-import into the open schedule (keep data added here)', 'Impor ulang ke jadwal yang terbuka (pertahankan data yang ditambahkan di sini)'],
   'ws.imx.xs_note': ['Matched by Activity ID, then by WBS and name when only one activity fits. Dates, duration, progress, logic and names come from the file.', 'Dicocokkan dengan Activity ID, lalu dengan WBS dan nama bila hanya satu aktivitas yang cocok. Tanggal, durasi, progres, logika, dan nama diambil dari berkas.'],
   'ws.imx.xs_keep': ['Keep activities that are not in the file', 'Pertahankan aktivitas yang tidak ada dalam berkas'],
   'ws.imx.xs_keep_s': ['They stay and are flagged not in file in the user field XER_STATUS.', 'Aktivitas itu tetap ada dan ditandai tidak ada dalam berkas pada kolom pengguna XER_STATUS.'],

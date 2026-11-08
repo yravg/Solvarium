@@ -32,7 +32,7 @@ export default function F16Window({ api, props }) {
   const [textOpen, setTextOpen] = React.useState(!!(props && props.textOpen)); // I-03: the Import from text dialog (F4 opens this window with textOpen)
   React.useEffect(() => { if (props && props.textOpen) setTextOpen(true); }, [props]);
   const [msp, setMsp] = React.useState(MSP_DEFAULTS); // I-04: match key, UID field and WBS code of an MS Project file
-  const [xer, setXer] = React.useState({ keep: true }); // G31: keep open activities the XER no longer has
+  const [xer, setXer] = React.useState({ keep: true }); // G31: sync stays unset so the tick defaults to suggestSync; keep applies only while it is on
   const [xerDone, setXerDone] = React.useState(false);
   const viewer = useViewer(api), [reading, setReading] = React.useState(null); // I-04: viewer lock; the Reading line while a dropped file is analysed
   const [asProject, setAsProject] = React.useState(false);
@@ -40,7 +40,7 @@ export default function F16Window({ api, props }) {
   const [repair, setRepair] = React.useState(null); // null = offered, 'applied' | 'kept'
 
   const run = (fs, o) => {
-    setOpts(o); setSnap(null); setSaved(false); setAck(false); setXerDone(false);
+    setOpts(o); setSnap(null); setSaved(false); setAck(false); setXerDone(false); setXer({ keep: true });
     const learned = (() => { try { return loadLearned(); } catch { return []; } })();
     const a = analyze({ files: fs }, { ...o, learned, E: api.engine() });
     setA(a); setFiles(fs);
@@ -64,10 +64,18 @@ export default function F16Window({ api, props }) {
     setXerDone(true);
     return true;
   };
+  const xerView = A && A.kind === 'XER' && XS.canSync(api.project()) ? XS.preview(api.project(), A.project || { activities: [] }) : null;
+  const syncOn = !!(xerView && XS.chosenSync(xer.sync, xerView.plan));
   const importNow = (toProject) => {
-    if (viewer) return;
-    if (!toProject && A && A.kind === 'XER' && XS.canSync(api.project())) { if (xerCommit()) setStep(3); return; }
-    try { setRepair(null); setAsProject(!!toProject); setSnap(loadImport(app, mspApplied(toProject), { toProject })); api.toast(t('f16_imported', { n: A.counts.activities })); } catch (e) { api.toast(String(e.message || e)); }
+    if (viewer) return false;
+    return XS.importRoute(!toProject && syncOn, () => {
+      if (!xerCommit()) return false;
+      setStep(3);
+      return true;
+    }, () => {
+      try { setRepair(null); setAsProject(!!toProject); setSnap(loadImport(app, mspApplied(toProject), { toProject })); api.toast(t('f16_imported', { n: A.counts.activities })); return true; }
+      catch (e) { api.toast(String(e.message || e)); return false; }
+    });
   };
   // I-04: the MSP card's choices; with the defaults (key Activity ID, nothing stored) the import is exactly the file
   const mspApplied = (toProject) => {
@@ -81,8 +89,7 @@ export default function F16Window({ api, props }) {
   const exportTemplates = () => download(api, 'learned-import-templates.json', new TextEncoder().encode(exportLearned()), 'application/json');
   const open_ends = (() => { try { return app.logicDetect ? app.logicDetect() : null; } catch { return null; } })();
 
-  const xerView = A && A.kind === 'XER' && XS.canSync(api.project()) ? XS.preview(api.project(), A.project || { activities: [] }) : null;
-  const xerBlocked = !!(xerView && (xerView.state === 'empty' || xerView.state === 'conflicts'));
+  const xerBlocked = !!(syncOn && xerView && (xerView.state === 'empty' || xerView.state === 'conflicts'));
   const canMap = A && A.mapping && A.kind === 'XLSX';
   const hasGrid = !!(A && (canMap || A.grid));
   const plan = React.useMemo(() => (snap && !asProject ? tieOpenEnds(api.project()) : null), [snap, asProject]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -149,7 +156,7 @@ export default function F16Window({ api, props }) {
                 </div>
               ) : null}
               {A.ok && A.kind === 'MSPXML' && !A.guard ? <F16Msp api={api} A={A} st={msp} setSt={setMsp} onImport={() => { importNow(false); setStep(3); }} onCancel={cancel} importOff={!!snap || errorCount(A) > 0} viewer={viewer} /> : null}
-              {A.kind === 'XER' && !A.guard && XS.canSync(api.project()) ? <F16Xer api={api} A={A} st={xer} setSt={setXer} onImport={() => { if (xerCommit()) setStep(3); }} onCancel={cancel} importOff={!!snap || xerDone || errorCount(A) > 0} viewer={viewer} /> : null}
+              {A.kind === 'XER' && !A.guard && XS.canSync(api.project()) ? <F16Xer api={api} A={A} st={xer} setSt={setXer} onImport={() => { if (importNow(false)) setStep(3); }} onCancel={cancel} importOff={!!snap || xerDone || errorCount(A) > 0} viewer={viewer} /> : null}
               {A.warnings.length ? <div className="c7-note" data-testid="f16-warnings">{t('f16_warnings', { n: A.warnings.length })}: {A.warnings.slice(0, 4).join(' · ')}</div> : null}
               <div className="c7-row">{hasGrid ? <Btn kind={A.needsMapping ? 'primary' : ''} onClick={() => setStep(2)} data-testid="f16-to-map">{t('f16_to_map')}</Btn> : null}
                 {A.ok ? <Btn kind="primary" onClick={() => setStep(3)} data-testid="f16-to-dry">{t('f16_to_dry')}</Btn> : null}</div>

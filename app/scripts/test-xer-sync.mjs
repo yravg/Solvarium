@@ -1,7 +1,7 @@
 // G31 Schedule Sync: re-import an analysed XER project into the open schedule. Hand-written projects only.
 // Usage: node scripts/test-xer-sync.mjs
 import * as E from '../src/engine/engine.js';
-import { syncPlan, applySync, preview, canSync, ABSENT_FIELD } from '../src/workspace/logic/xerSync.js';
+import { syncPlan, applySync, preview, canSync, ABSENT_FIELD, suggestSync, chosenSync, importRoute } from '../src/workspace/logic/xerSync.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) fails++; };
@@ -39,11 +39,24 @@ const file = proj([
   act('N1', 'Strip', 'Slab', 3, ['B9']),
 ], { name: 'File', ext: { F16: { codes: { A1: { Resp: 'Civil' }, B9: { Resp: 'Civil' } }, values: {}, codeTypes: [{ name: 'Resp', values: ['Civil'] }] } } });
 
+console.log('suggest');
+ok(suggestSync({ counts: { matched: 2, rows: 4 } }) === true, 'exactly half suggests sync');
+ok(suggestSync({ counts: { matched: 1, rows: 4 } }) === false, 'below half does not');
+ok(suggestSync({ counts: { matched: 0, rows: 0 } }) === false && suggestSync(null) === false, 'no rows does not suggest sync');
+let applied = false;
+const off = importRoute(chosenSync(undefined, { counts: { matched: 1, rows: 4 } }), () => { applied = true; return 'sync'; }, () => 'load');
+ok(off === 'load' && applied === false, 'the default path (sync off) does not call applySync');
+applied = false;
+const unticked = importRoute(chosenSync(false, { counts: { matched: 4, rows: 4 } }), () => { applied = true; return 'sync'; }, () => 'load');
+ok(unticked === 'load' && applied === false, 'an unticked re-import does not call applySync');
+ok(importRoute(chosenSync(undefined, { counts: { matched: 2, rows: 4 } }), () => 'sync', () => 'load') === 'sync', 'an untouched tick at half takes sync');
+
 console.log('offer');
 eq(preview(null, file).state, 'no-project', 'no open project: no re-import');
 ok(canSync(null) === false && canSync({ activities: [] }) === true, 'a blank open project is still a project');
 eq(preview(cur, { activities: [] }).state, 'empty', 'empty file');
 eq(syncPlan(cur, { activities: [] }).error, 'empty', 'empty file is an error, nothing to write');
+ok(suggestSync(syncPlan(cur, { activities: [] })) === false, 'an empty file does not suggest sync');
 
 console.log('match');
 const plan = syncPlan(cur, file);
