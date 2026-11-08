@@ -26,6 +26,8 @@
 //   vessels    [{ key, match }]  every vessel used needs a mobilise and a demobilise activity
 //   exclusive  [resource]        one unit: its activities must never overlap (one HLV)
 //   critical   [concept key]     a principal planner expects these on the critical path
+//   groupBy    regex (optional) one capture group = the location tag (platform A / B): sequences are
+//                                 checked per tag; an activity with no tag belongs to every tag
 //
 // `turns` are planner sentences on the BUILT reference (ids exist in it). Shape as evalset.js
 // scoreCase uses it: { q, kind, value, ids, stage }. `pending` (a reason) marks a turn the rule
@@ -46,13 +48,15 @@ const CONCEPTS = {
   shutIn: /shut-?in|well isolation|isolat/i,
   platformPrep: /platform preparation|gas free|scaffold|padeye/i,
   topsideRemoval: /(lift off|lift-off|remov\w*).*topside|topside.*(lift off|lift-off|remov)/i,
-  jacketRemoval: /(lift|remov\w*).*jacket|jacket.*(remov|lift and seafasten)|pile cutting|soil plug/i,
-  tow: /\btow\b|transit|sail ?away/i,
-  jacketInstall: /jacket.*(upend|set-?down|install)|(upend|set-?down|install).*jacket/i,
+  // a concept never matches a neighbour: a topside lift onto a jacket is not jacket work, a vessel
+  // mobilisation is not the work it serves, a fabrication is not the installation
+  jacketRemoval: /^(?!.*topside).*((lift|remov\w*).*jacket|jacket.*(remov|lift and seafasten)|pile cutting|soil plug)/i,
+  tow: /\btow\b|sail ?away/i,
+  jacketInstall: /^(?!.*topside).*(jacket.*(upend|set-?down|install)|(upend|set-?down|install).*jacket)/i,
   piling: /pile installation|piling|grout/i,
   topsideInstall: /topside.*(set-?down|install)|(set-?down|install).*topside/i,
-  pipelay: /pipeline lay|pipelay|pipe lay/i,
-  tieIn: /tie-?in/i,
+  pipelay: /^(?!.*mobili[sz]).*(pipeline lay|pipelay|pipe lay)/i,
+  tieIn: /^(?!.*fabricat).*tie-?in/i,
   hydrotest: /hydrotest|flooding|pigging/i,
   hookUp: /hook-?up/i,
   commissioning: /commissioning/i,
@@ -94,7 +98,7 @@ const S1_ACTS = [
   { id: 'V10', name: 'Mobilise heavy lift vessel', wbs: 'Marine spread', dur: 6, preds: ['E30'], resources: R('HLV') },
   { id: 'V20', name: 'Mobilise cargo barge and tug', wbs: 'Marine spread', dur: 3, preds: ['E30'], resources: R('Cargo barge') },
   { id: 'V30', name: 'Mobilise DSV', wbs: 'Marine spread', dur: 4, preds: ['P30'], resources: R('DSV') },
-  { id: 'V40', name: 'Mobilise pipelay barge', wbs: 'Marine spread', dur: 5, preds: ['P20', 'E20'], resources: R('Pipelay barge') },
+  { id: 'V40', name: 'Mobilise pipelay barge', wbs: 'Marine spread', dur: 5, preds: ['P20', 'E20', { id: 'I20', type: 'SS', lag: 0 }], resources: R('Pipelay barge') },
   { id: 'S10', name: 'Donor platform shut-in and well isolation', wbs: 'Donor platform removal', dur: 3, preds: ['E30'] },
   { id: 'O10', name: 'Platform preparation: gas free, scaffolding and padeyes', wbs: 'Donor platform removal', dur: 5, preds: ['S10'] },
   { id: 'O20', name: 'Cut legs and lift off topside', wbs: 'Donor platform removal', dur: 2, preds: ['O10', 'V10'], resources: R('HLV') },
@@ -143,7 +147,7 @@ const S2_ACTS = (() => {
   by.S10.preds = [{ id: 'I20', type: 'SS', lag: 0 }];
   by.O20.preds = ['O10', 'V10', 'I30'];
   // just-in-time mobilisation: no vessel sits on day rate waiting for the yard
-  by.V10.preds = ['P40']; by.V20.preds = ['P40']; by.V30.preds = ['P30', 'P40']; by.V40.preds = ['P20', 'E20', 'P40'];
+  by.V10.preds = ['P40']; by.V20.preds = [{ id: 'I20', type: 'SS', lag: 0 }]; by.V30.preds = ['P30', { id: 'I30', type: 'SS', lag: 3 }]; by.V40.preds = ['P20', 'E20', 'P40'];
   by.I50.preds = ['I30', 'T30'];             // the reused topside comes from the donor site
   return keep;
 })();
@@ -170,6 +174,7 @@ const S3_ACTS = (() => {
   by.I30A.preds = ['I20A', 'T20']; by.I30B.preds = ['I20B', 'T20'];
   // vessel-driven logic, as a planner hard-links it: the one HLV starts platform B only after it set A's topside down
   by.O20B.preds = [...by.O20B.preds, 'I50A'];
+  by.V20B.preds = ['I20A'];                  // platform B's barge arrives when A's jacket goes in, not on day 55
   return out;
 })();
 
@@ -182,7 +187,8 @@ export const OFFSHORE_SCENARIOS = [
     contract: 'EPCI lump sum, marine spread at day rates for weather standby',
     reference: spec('Platform relocation, total reuse', S1_ACTS, { caps: { HLV: 1 } }),
     planner: { concepts: CONCEPTS, sequences: SEQUENCES, milestones: ['ntp', 'installed', 'rfsu', 'handover'], vessels: VESSELS, exclusive: ['HLV'],
-      critical: ['topsideRemoval', 'jacketInstall', 'piling', 'topsideInstall', 'hookUp', 'commissioning'] },
+      // the pipeline and hook-up chain drives the finish; the topside set-down keeps 8 d float
+      critical: ['topsideRemoval', 'jacketInstall', 'piling', 'pipelay', 'hookUp', 'commissioning'] },
     turns: [
       { stage: 'event', q: 'Delay #V10 by 10 days', kind: 'delay_start', value: 10, ids: ['V10'] },
       { stage: 'event', q: 'Pile installation will be 25% slower', kind: 'multiply_duration', value: 1.25, ids: ['I30'] },
@@ -207,7 +213,7 @@ export const OFFSHORE_SCENARIOS = [
     contract: 'EPCI lump sum',
     reference: spec('Topside reuse on a new jacket', S2_ACTS, { caps: { HLV: 1 } }),
     planner: { concepts: { ...CONCEPTS, jacketFab: /jacket.*fabricat|fabricat.*jacket/i }, sequences: [...SEQUENCES.filter(([a, b]) => b !== 'jacketRemoval' && a !== 'jacketRemoval'), ['jacketFab', 'jacketInstall']],
-      milestones: ['ntp', 'installed', 'rfsu', 'handover'], vessels: VESSELS, exclusive: ['HLV'], critical: ['jacketFab', 'jacketInstall', 'piling', 'topsideInstall'] },
+      milestones: ['ntp', 'installed', 'rfsu', 'handover'], vessels: VESSELS, exclusive: ['HLV'], critical: ['jacketFab', 'jacketInstall', 'piling', 'hookUp'] },
     turns: [
       { stage: 'event', q: 'Extend #P10 by 15 days', kind: 'add_duration_days', value: 15, ids: ['P10'] },
       { stage: 'event', q: 'Jacket fabrication slips 2 weeks', kind: 'add_duration_days', value: 14, ids: ['P10'], family: 'shorthand' },
@@ -221,6 +227,7 @@ export const OFFSHORE_SCENARIOS = [
     contract: 'EPCI lump sum, one marine spread',
     reference: spec('Two-platform campaign, one heavy lift vessel', S3_ACTS, { caps: { HLV: 1 } }),
     planner: { concepts: CONCEPTS, sequences: SEQUENCES.filter(([a, b]) => ![a, b].some(k => ['pipelay', 'tieIn', 'hydrotest'].includes(k))),
+      groupBy: /\(platform ([AB])\)/, // sequences hold per platform; an activity with no platform tag belongs to every platform
       milestones: ['ntp', 'installed', 'rfsu', 'handover'], vessels: VESSELS.filter(v => ['HLV', 'Cargo barge'].includes(v.key)), exclusive: ['HLV'],
       critical: ['topsideRemoval', 'jacketInstall', 'piling', 'topsideInstall'] },
     turns: [
