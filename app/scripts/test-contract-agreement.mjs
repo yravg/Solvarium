@@ -4,6 +4,7 @@ import { validate } from '../src/analysis/contract/model.js';
 import { INDUSTRY_PACKS, CONTRACTS } from '../src/agent/industry/index.js';
 import { formFor } from '../src/analysis/contract/forms.js';
 import { readFileSync } from 'fs';
+import { ldSheetRows } from '../src/analysis/contract/sheet.js';
 import S from '../src/i18n/ws/contractAgreement.js';
 
 let fail = 0;
@@ -55,5 +56,10 @@ const dyn = (ns, pre, list) => list.map((x) => `ws.ct.${ns}.${pre}${x}`);
 used.push(...dyn('agreement', 'col_', ['ltr', 'role', 'x_title', 'rev', 'date', 'file']), ...dyn('agreement', 'role.', ['scope', 'price', 'schedule', 'other']), ...dyn('agreement', 'v.', ['required', 'date', 'number', 'enum']),
   ...dyn('milestones', 'col_', ['id', 'name', 'type', 'contract', 'revised', 'activity', 'rate', 'unit', 'cap', 'refs', 'status']), ...dyn('milestones', 'type.', ['completion', 'section', 'key date', 'mechanical', 'sail-away', 'other']), ...dyn('milestones', 'unit.', ['day', 'week']));
 eq('every used key exists', [...new Set(used)].filter((key) => !S.en[key]), []);
+// CT-09 LD sheet: agreement block, LD block, one line per milestone
+const sh = ldSheetRows(makeAgreement({ packId: 'road' }), [{ id: 'M1', name: 'Completion', contractDate: '2025-07-15', rate: 1000, rateUnit: 'day', cap: 8000, ldStatus: 'draft' }]);
+eq('LD sheet: milestone line', sh[sh.length - 1], ['M1', 'Completion', '', '2025-07-15', '', '', '', 1000, 'day', 8000, '', 'draft']);
+eq('LD sheet: blocks', sh.filter((r) => r.length === 1).map((r) => r[0]), ['Agreement', 'LD terms', 'Milestones']);
+eq('LD sheet: empty record still has the blocks', ldSheetRows(null, null).filter((r) => r.length === 1).length, 3);
 if (fail) { console.log(`${fail} FAILED`); process.exit(1); }
 console.log('all passed');
