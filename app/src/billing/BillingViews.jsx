@@ -59,7 +59,7 @@ export function Pricing({ provider = billing(), onBilling, legal = [], onLegal, 
     </div>
   );
   const cur = quote ? quote.currency : currencyForCountry(country), price = priceFor(buy, cur), priceText = formatMoney(price.amount, cur);
-  const buyCard = (k) => card(k, formatMoney(priceFor(k, cur).amount, cur) + ' / ' + tr('billing.month'), [tr('billing.pro_slots'), tr('billing.draft_price')],
+  const buyCard = (k) => card(k, formatMoney(priceFor(k, cur).amount, cur) + ' / ' + tr('billing.month'), [tr('billing.pro_slots')],
     tier === k ? <button className="btn sm" type="button" onClick={onBilling}>{tr('billing.manage')}</button>
       : <button className="btn primary sm" type="button" data-testid={k === 'pro' ? 'pricing-upgrade' : 'pricing-upgrade-' + k} onClick={() => { setBuy(k); setStep('pay'); }}>{tr('projects.upgrade')}</button>);
   return (

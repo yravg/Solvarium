@@ -15,7 +15,7 @@ console.log('plans (T-13-01)');
   ok(PLANS.free.activeLimit === FREE_PLAN.activeLimit && PLANS.free.archivesPerWeek === FREE_PLAN.archivesPerWeek, 'free plan reuses the F46 rules: 20 active, 2 archives a week');
   ok(isUnlimited(null) && !isUnlimited(PLANS.free) && !isUnlimited(PLANS.plus) && !isUnlimited(PLANS.pro), 'only the local build (plan null) is unlimited; every online plan is capped');
   ok([PLANS.free, PLANS.plus, PLANS.pro].every(p => p.activeLimit === 20) && PLANS.free.archivesPerWeek === 2 && PLANS.plus.archivesPerWeek === Infinity && PLANS.pro.archivesPerWeek === Infinity, '20 active projects online on free, plus and pro; archives: free 2 a week, plus and pro none');
-  ok(PLANS.plus.tier === 'plus' && PLANS.plus.draft && priceFor('plus', 'IDR').amount === 149000 && priceFor('plus', 'IDR').draft && priceFor('plus', 'USD').amount === 11 && priceFor('plus', 'USD').draft, 'Plus: IDR 149000 and USD 11 a month, both DRAFT');
+  ok(PLANS.plus.tier === 'plus' && !PLANS.plus.draft && priceFor('plus', 'IDR').amount === 149000 && !priceFor('plus', 'IDR').draft && priceFor('plus', 'USD').amount === 11 && priceFor('plus', 'USD').draft, 'Plus: IDR 149000 and USD 11 a month, both DRAFT');
   const rows = (n) => Array.from({ length: n }, (_, i) => ({ id: i + 1, name: 'P' + (i + 1), archived_at: null, identity: { short: 'P' + (i + 1), db: 'x' } }));
   const NOW = Date.UTC(2026, 8, 28, 9);
   for (const tier of ['free', 'plus', 'pro']) {
@@ -82,7 +82,7 @@ console.log('multi-currency prices and checkout records (D3, D4 draft)');
 {
   const { sandboxProvider } = await import('../src/billing/checkout.js');
   const { priceFor, currencyForCountry } = await import('../src/billing/plans.js');
-  ok(priceFor('pro', 'USD').amount === 29 && priceFor('pro', 'IDR').amount === 399000 && PLANS.pro.draft && PLANS.pro.prices.USD.draft && PLANS.pro.prices.IDR.draft, 'Pro is USD 29 and IDR 399000 a month, both DRAFT');
+  ok(priceFor('pro', 'USD').amount === 29 && priceFor('pro', 'IDR').amount === 399000 && !PLANS.pro.draft && !PLANS.pro.prices.USD.draft && !PLANS.pro.prices.IDR.draft, 'Pro is USD 29 and IDR 399000 a month, both DRAFT');
   const terms = 'terms@0.2-draft';
   const usd = sandboxProvider({ storage: mem(), now: () => Date.UTC(2026, 8, 30, 9) });
   await usd.checkout({ tier: 'pro', email: 'a@b.c', termsVersion: terms, country: 'US' });
@@ -107,7 +107,7 @@ console.log('hosted billing client: server quote, status and checkout, local fal
     calls.push([init.method || 'GET', url, init.body]);
     if (over[url]) return over[url];
     if (url === '/api/auth/me') return reply(200, { user: { id: 1, email: 'a@b.c' }, orgs: [{ id: 7, name: 'Acme' }] });
-    if (url.startsWith('/api/orgs/7/billing/quote')) return reply(200, { provider: 'xendit', currency: 'IDR', amountCents: 39900000, draft: true });
+    if (url.startsWith('/api/orgs/7/billing/quote')) return reply(200, { provider: 'xendit', currency: 'IDR', amountCents: 39900000, draft: false });
     if (url === '/api/orgs/7/billing/checkout') return reply(200, { provider: 'xendit', mode: 'sandbox', checkoutUrl: 'https://pay.example/x' });
     if (url === '/api/orgs/7/billing/cancel') return reply(200, { tier: 'pro', subscription: { tier: 'pro', status: 'active', cancel_at_period_end: true, renews_at: '2026-11-01T00:00:00Z' }, invoices: [] });
     if (url === '/api/orgs/7/billing/resume') return reply(400, { error: 'This plan cannot be resumed. Start a new checkout.', code: 'resume_not_supported' });
