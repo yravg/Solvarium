@@ -40,24 +40,25 @@ A planner schedules fabrication yards, a marine spread (heavy lift vessel, barge
 
 ### Concepts (activity names the review looks for)
 
-- ntp: `/notice to proceed|\bntp\b/i`
-- tiEngineering: `/transportation and installation engineering/i`
-- mws: `/marine warranty|\bmws\b/i`
-- jacketFab: `/^(?!.*(topside|spool|coating)).*fabrication/i`
-- topsideFab: `/topside.*fabrication/i`
-- jacketTow: `/^(?!.*mobili[sz]).*\btow\b.*jacket/i`
-- topsideTow: `/^(?!.*mobili[sz]).*\btow\b.*topside/i`
-- jacketInstall: `/jacket.*(upend|set-?down)/i`
-- piling: `/pile installation|piling/i`
-- topsideInstall: `/topside.*(lift|set-?down)/i`
-- pipelay: `/^(?!.*mobili[sz]).*(pipeline lay|pipelay)/i`
-- tieIn: `/^(?!.*fabricat).*tie-?in/i`
-- hydrotest: `/hydrotest/i`
+- ntp: `/notice to proceed|\bntp\b|contract award|effective date/i`
+- tiEngineering: `/^(?!.*(warranty|\bmws\b)).*(transportation|\bt&i\b|marine operations?|installation|load-?out|sea-?fasten\w*).*(engineering|procedures?)/i`
+- mws: `/marine warranty|warranty surveyor|\bmws\b/i`
+- jacketFab: `/^(?!.*(topside|spool|coating|pipe)).*(fabricat|prefab)/i`
+- topsideFab: `/^(?!.*(load-?out|sea-?fasten|tow|transport|transit|mobili|install|hook)).*(topside|deck module|module).*(fabricat|prefab|integration)|^(?!.*(load-?out|sea-?fasten|tow|transport|transit|mobili|install)).*(fabricat|prefab).*topside/i`
+- jacketTow: `/^(?!.*(mobili|install|upend|set-?down|engineering|topside)).*(jacket.*(\btow(ing)?\b|transport\w*|transit|sail-?away)|(\btow(ing)?\b|transport\w*|transit|sail-?away).*jacket)/i`
+- topsideTow: `/^(?!.*(mobili|install|lift|set-?down|engineering|jacket)).*(topside.*(\btow(ing)?\b|transport\w*|transit|sail-?away)|(\btow(ing)?\b|transport\w*|transit|sail-?away).*topside)/i`
+- jacketInstall: `/^(?!.*(tow|transport|transit|mobili|fabricat|prefab|engineering|pil(e|ing)|topside)).*jacket.*(upend|set-?down|install|launch)/i`
+- piling: `/pile installation|piling|pile driving|grouting/i`
+- topsideInstall: `/^(?!.*(installed|tow|transport|transit|mobili|engineering|hook|fabricat|load-?out)).*topside.*(lift|set-?down|install)/i`
+- pipelay: `/^(?!.*(mobili|procure|coating)).*(pipeline lay|pipe ?lay|pipeline installation)/i`
+- tieIn: `/^(?!.*(fabricat|prefab|procure)).*(tie-?in|metrology)/i`
+- hydrotest: `/hydro-?test|flooding|pigging/i`
 - hookUp: `/hook-?up/i`
-- commissioning: `/commissioning/i`
-- topsideInstalled: `/topside installed/i`
-- rfsu: `/ready for start-?up|\brfsu\b/i`
-- handover: `/handover|mechanical completion/i`
+- commissioning: `/commi?ss?ion|pre-?comm\b/i`
+- topsideInstalled: `/(topside|platform|deck) installed|installation complete/i`
+- rfsu: `/^(?!.*handover).*(ready for (start-?up|operations?|production)|\brfsu\b|\brfo\b|first (oil|gas))/i`
+- handover: `/hand-?over|mechanical completion|final acceptance|punch ?list|taking-over/i`
+- procurement: `/procure|\bmto\b|material take-?off/i`
 
 ### Sequences (before, then after)
 
@@ -94,13 +95,21 @@ ntp, topsideInstalled, rfsu, handover
 - `/\bmob\b|\bdemob\b/i` means jacketTow: mobilise / demobilise a vessel; each campaign needs both
 - `/\bsail-?away\b/i` means jacketTow: the departure of a structure from the yard on a barge or under tow
 - `/\bmc\b/i` means handover: mechanical completion
+- `/\bmto\b|material take-?off/i` means procurement: material take-off, the quantity list procurement orders from
+- `/\bwps\b|\bpqr\b|welding procedure/i` means jacketFab: welding procedure specification / qualification record, approved before structural welding
+- `/\bboat landing\b|\bgangway\b/i` means jacketInstall: jacket appurtenances installed with or after the jacket
+- `/\bsurvey\b/i` means jacketInstall: pre-installation and as-built surveys bracket the marine work
+- `/\bprefab\b/i` means jacketFab: prefabrication in the yard
+- `/\bload-?out\b|\bsea-?fasten\w*/i` means jacketTow: load-out and seafastening immediately precede the tow or transit
+- `/\bpunch ?list\b/i` means handover: defects list worked off before mechanical completion or handover
 - `/\brfsu\b/i` means rfsu: ready for start-up
 - `/\bfirst oil\b/i` means rfsu: first production follows ready for start-up by the start-up duration
 
 ## DCMA profile
 
+- criticalDensityMax: 0.6
 - longDurationDays: 90
-- note: Fabrication, procurement and commissioning packages are single long activities by nature; vessel work stays short. Judge long-duration findings by the yard activities only.
+- note: Fabrication, procurement and commissioning packages are single long activities by nature; vessel work stays short. Judge long-duration findings by the yard activities only. A campaign on one vessel spread is a serial chain: up to 60% of the open work is critical.
 
 ## KPIs
 
