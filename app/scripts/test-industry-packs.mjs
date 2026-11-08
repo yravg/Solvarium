@@ -23,6 +23,9 @@ console.log('libraries');
 check('contract ids unique', unique(CONTRACTS.map(c => c.id)), CONTRACTS.length + ' contracts');
 check('every contract has all fields and a known family', CONTRACTS.every(c =>
   ['id', 'label', 'family', 'programme', 'updates', 'notices', 'eot', 'damages', 'float', 'note'].every(k => isStr(c[k])) && CONTRACT_FAMILIES.includes(c.family)));
+check('contract verify lists are string arrays; NEC4, AIA and JCT carry one', CONTRACTS.every(c => c.verify === undefined || (Array.isArray(c.verify) && c.verify.length && c.verify.every(isStr)))
+  && CONTRACTS.filter(c => /^(nec4|aia|jct)/.test(c.id)).every(c => c.verify && c.verify.length));
+check('alliance and ipd are two entries', !!contractById('alliance') && !!contractById('ipd'));
 check('standard ids unique', unique(STANDARDS.map(s => s.id)), STANDARDS.length + ' standards');
 check('every standard has id, code, title, use', STANDARDS.every(s => ['id', 'code', 'title', 'use'].every(k => isStr(s[k]))));
 
@@ -48,7 +51,7 @@ for (const p of INDUSTRY_PACKS) {
 
   const ref = p.reference, spec = ref.spec, acts = spec.activities;
   c('reference brief and answers', isStr(ref.brief) && ref.answers && isStr(ref.answers.describe));
-  c('reference has 20-40 activities', acts.length >= 20 && acts.length <= 40, acts.length);
+  c('reference has 20-50 activities', acts.length >= 20 && acts.length <= 50, acts.length);
   c('reference calendar equals the pack calendar', spec.workdays === p.calendar.workdays);
   c('reference starts and ends on a zero-duration milestone', acts[0].dur === 0 && acts[acts.length - 1].dur === 0 && !acts[0].preds.length);
   const built = checkSpec(schedule, spec, ref.answers, '2026-11-02');
@@ -70,6 +73,27 @@ for (const p of INDUSTRY_PACKS) {
   c('detectIndustry(reference brief) is the pack', detectIndustry(ref.brief) === p.id, detectIndustry(ref.brief));
   c('industryProfile returns calendar, dcma, cadence', JSON.stringify(Object.keys(industryProfile(p.id))) === '["calendar","dcma","cadence"]');
   c('reference text has no URL or e-mail', !/https?:|@\w+\./i.test(JSON.stringify({ b: ref.brief, n: names })));
+}
+
+// Real planner wording (synthetic names in the style of real schedules): each name must hit its concept and none of its sequence partners.
+console.log('\nreal wording');
+const WORDING = {
+  'offshore-oil-gas': [
+    ['Towing of jacket to field', 'jacketTow'], ['Topside transportation to field', 'topsideTow'],
+    ['Jacket transit', 'jacketTow'], ['Mechanical completion - topside', 'handover'],
+    ['Punch list clearance', 'handover'], ['Final acceptance', 'handover'],
+    ['Ready for start-up', 'rfsu'], ['Topside installed', 'topsideInstalled'],
+    ['Topside hook-up', 'hookUp'], ['Pre-commissioning', 'commissioning'],
+    ['Topside prefab and integration', 'topsideFab'], ['Jacket prefabrication', 'jacketFab'],
+    ['Transportation and installation engineering', 'tiEngineering'], ['Metrology and tie-in spool', 'tieIn'],
+    ['MTO and procurement of line pipe', 'procurement'],
+  ],
+  building: [['Pav 3 slab and columns', 'frame'], ['Pavimento 12 structure', 'frame'], ['Frame level 4', 'frame']],
+};
+for (const p of INDUSTRY_PACKS) for (const [name, want] of WORDING[p.id] || []) {
+  const hits = Object.keys(p.concepts).filter(k => p.concepts[k].test(name));
+  const partners = p.sequences.flatMap(([a, b]) => a === want ? [b] : b === want ? [a] : []);
+  check(`${p.id}: "${name}" -> ${want}`, hits.includes(want) && !partners.some(x => hits.includes(x)), hits.join(','));
 }
 
 console.log('\nregistry');

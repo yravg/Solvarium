@@ -3,6 +3,9 @@
 // Runs the SAMPLE-DATA builder (mockSpec, no model) on every golden brief and
 // scores the result with src/agent/builderScore.js. Returns the per-brief
 // scores and the aggregate the ratchet guards.
+// Re-baselined 2026-11-08 by the owner (217 -> 49 of 300): with B4 the sample builder returns the detected industry pack's full reference
+// schedule (30-40 activities), which this 12-activity toy-brief score rates low; the industry-aware planner checks
+// (scripts/test-skedy-b4.mjs, every pack 89-100) are the builder's main gate now. Floors rise again from 49.
 import * as E from '../src/engine/engine.js';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { generate } from '../src/agent/scheduleBuilder.js';
