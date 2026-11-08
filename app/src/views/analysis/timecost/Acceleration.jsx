@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { accelPlan, planCuts, accelSummary, patchXER, ACCEL_PCT, ACCEL_STEPS, accelPlanRecord, saveAccelPlan, acceptAccelPlan, accelEdits, accelCandidates, candidateCaps, editorCuts, seedPicks, rulePicks, snapPicks, stepSizes, accelSequence, changeLog, withRowOptions, noteLine, leastCostCuts, priceCuts, accXerName, PLACEHOLDER_WD } from '../../../analysis/timecost/accel.js';
+import { accelPlan, planCuts, accelSummary, patchXER, ACCEL_PCT, ACCEL_STEPS, accelPlanRecord, saveAccelPlan, acceptAccelPlan, accelEdits, accelCandidates, candidateCaps, editorCuts, seedPicks, rulePicks, snapPicks, stepSizes, accelSequence, changeLog, withRowOptions, noteLine, leastCostCuts, priceCuts, accXerName, PLACEHOLDER_WD, targetedOptimize, goalRows, accelGroups } from '../../../analysis/timecost/accel.js';
 import { crashModel } from '../../../analysis/timecost/crash.js';
 import { k, baseOf, saveSetup, idxDate, dateIdx, isoDate } from '../../../analysis/timecost/model.js';
 import { createStore } from '../../../projects/store.js';
 import { createLessons } from '../../../agent/brain.js';
 import { decodeXERBytes, projectToXER } from '../../../io/xer.js';
-import { solveCPM } from '../../../engine/engine.js';
+import { solveCPM, advanceWork } from '../../../engine/engine.js';
+import './toStrings.js';
 import { SetInSetup } from './SetupMoney.jsx';
 import { tr } from '../../../i18n/index.js';
 import { downloadFile } from '../../../util/download.js';
@@ -53,9 +54,19 @@ export default function Acceleration({ ctx, C, full }) {
   const [sel, setSel] = useState(null);
   const [chk, setChk] = useState(null);
   const [side, setSide] = useState('seq'); // Candidates, right column: sequence, change log or export
+  const [goalKind, setGoalKind] = useState('finish');
+  const [mileId, setMileId] = useState('');
+  const [tgtMode, setTgtMode] = useState('days');
+  const [daysEarlier, setDaysEarlier] = useState('5');
+  const [tgtDateStr, setTgtDateStr] = useState('');
+  const [capPct, setCapPct] = useState({});
+  const [toPhase, setToPhase] = useState(null);
+  const [toErr, setToErr] = useState('');
+  const [toResult, setToResult] = useState(null);
+  const [toOpen, setToOpen] = useState(false);
   const cutsKey = JSON.stringify(cur.cuts || {});
   useEffect(() => { setPicks(null); setStart(null); }, [cutsKey]);
-  useEffect(() => { setInclude([]); setLog(null); setOvr({}); setChk(null); }, [mo.project]);
+  useEffect(() => { setInclude([]); setLog(null); setOvr({}); setChk(null); setToOpen(false); }, [mo.project]);
   const thrN = thr.trim() === '' ? NaN : Number(thr), thrOk = isFinite(thrN) && thrN >= 0;
   const cpm0 = useMemo(() => solveCPM(mo.project), [mo.project]);
   const inputs = useMemo(() => (Object.keys(ovr).length ? withRowOptions(mo.inputs, ovr) : mo.inputs), [mo.inputs, ovr]);
@@ -168,6 +179,50 @@ export default function Acceleration({ ctx, C, full }) {
   };
   const tgtDate = main && (main.ldDate || main.contractDate), target = tgtDate ? dateIdx(mo.day0, tgtDate) + 1 : null;
   const cal = mo.project.calendars[mo.project.defaultCal];
+  const toMiles = useMemo(() => mo.project.activities.filter(a => !(a.dur > 0) && a.kind !== 'LOE' && a.kind !== 'WBS'), [mo.project]);
+  const toKeys = useMemo(() => [...new Set(Object.values(accelGroups(mo.project).of))].sort(), [mo.project]);
+  const findSet = () => {
+    setToOpen(false);
+    const fail = (message) => { setToPhase('error'); setToErr(message); };
+    try {
+      if (goalKind === 'milestone' && !toMiles.some(a => a.id === mileId)) throw new Error(tr('timecost.to_pick_milestone'));
+      const base = model.measure({}, false);
+      if (!base.ok) throw new Error(tr('timecost.to_cpm'));
+      const at = goalKind === 'milestone' ? base.res.EF[mileId] : base.end;
+      if (at == null) throw new Error(tr('timecost.to_pick_milestone'));
+      let target;
+      if (tgtMode === 'date') {
+        if (!tgtDateStr) throw new Error(tr('timecost.to_date_required'));
+        target = dateIdx(mo.day0, tgtDateStr) + 1;
+        if (!Number.isFinite(target)) throw new Error(tr('timecost.to_date_required'));
+      } else {
+        const n = Number(daysEarlier);
+        if (!Number.isInteger(n) || n < 1) throw new Error(tr('timecost.to_days_invalid'));
+        target = advanceWork(cal, at, -n);
+      }
+      const caps = {};
+      for (const key of toKeys) {
+        const v = capPct[key];
+        if (v == null || String(v).trim() === '') continue;
+        const n = Number(v);
+        if (!Number.isFinite(n) || n < 0 || n > 100) throw new Error(tr('timecost.to_cap_invalid', { group: key }));
+        caps[key] = n;
+      }
+      const endId = goalKind === 'milestone' ? mileId : model.endId;
+      const rows = goalRows(mo.project, cpm0, endId, inputs);
+      if (!rows.length) throw new Error(tr('timecost.to_empty_path'));
+      if (rows.length > 60) throw new Error(tr('timecost.to_too_many', { n: rows.length }));
+      const goal = { kind: goalKind === 'milestone' ? 'milestone' : 'finish', id: endId, target };
+      const project = mo.project, modelSnap = model, calSnap = cal, stepSnap = step;
+      setToErr(''); setToPhase('loading');
+      setTimeout(() => {
+        try {
+          const result = targetedOptimize(modelSnap, project, rows, { goal, caps: Object.keys(caps).length ? caps : null, step: stepSnap, cal: calSnap });
+          setToResult(result); setToPhase('done'); setToOpen(true);
+        } catch (e) { setToPhase('error'); setToErr(e.message || String(e)); }
+      }, 0);
+    } catch (e) { fail(e.message || String(e)); }
+  };
   const tick = cands.filter(c => eff[c.id] && eff[c.id].on && c.cap > 0), tickKey = tick.map(c => c.id + ':' + c.cap).join();
   // ponytail: a step re-runs the crash model per ticked row, so the panel stays off above 30 ticked rows
   const seq = useMemo(() => (full && tick.length && tick.length <= 30 ? accelSequence(model, tick, { step, target, cal }) : null), [full, model, tickKey, step, target]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -238,6 +293,66 @@ export default function Acceleration({ ctx, C, full }) {
     </tr>);
   return (
     <div className="tc-cand" data-testid="tc-accel">
+      <section data-testid="tc-to" style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 12px', borderBottom: '1px solid var(--line)' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+          <b>{tr('timecost.to_title')}</b>
+          <span>
+            <span className="cap" style={{ maxWidth: 'none' }}>{tr('timecost.to_goal')}</span>
+            {toMiles.length === 0 ? <b data-testid="tc-to-goal">{tr('timecost.to_finish')}</b> : (
+              <Select value={goalKind} aria-label={tr('timecost.to_goal')} data-testid="tc-to-goal" onChange={e => { const v = e.target.value; setGoalKind(v); if (v === 'milestone' && !mileId && toMiles[0]) setMileId(toMiles[0].id); }}>
+                <option value="finish">{tr('timecost.to_finish')}</option>
+                <option value="milestone">{tr('timecost.to_milestone')}</option>
+              </Select>)}
+            {toMiles.length > 0 && goalKind === 'milestone' && (
+              <Select value={mileId} aria-label={tr('timecost.to_milestone')} data-testid="tc-to-milestone" onChange={e => setMileId(e.target.value)}>
+                <option value="">{tr('timecost.to_pick_milestone')}</option>
+                {toMiles.map(a => <option key={a.id} value={a.id}>{a.id} · {a.name}</option>)}
+              </Select>)}
+          </span>
+          <span>
+            <span className="cap" style={{ maxWidth: 'none' }}>{tr('timecost.to_target')}</span>
+            <div className="seg">
+              <button type="button" className={'pill' + (tgtMode === 'days' ? ' on' : '')} onClick={() => setTgtMode('days')}>{tr('timecost.to_days')}</button>
+              <button type="button" className={'pill' + (tgtMode === 'date' ? ' on' : '')} onClick={() => setTgtMode('date')}>{tr('timecost.to_date')}</button>
+            </div>
+            {tgtMode === 'date'
+              ? <Input type="date" className="tc-text" value={tgtDateStr} onChange={e => setTgtDateStr(e.target.value)} aria-label={tr('timecost.to_date')} data-testid="tc-to-date" />
+              : <Input inputMode="numeric" value={daysEarlier} onChange={e => setDaysEarlier(e.target.value)} aria-label={tr('timecost.to_days')} data-testid="tc-to-days" />}
+          </span>
+          <button className="btn sm" type="button" data-testid="tc-to-run" disabled={toPhase === 'loading'} onClick={findSet}>{toPhase === 'loading' ? tr('timecost.to_running') : tr('timecost.to_run')}</button>
+          {toPhase === 'loading' && <span data-testid="tc-to-loading">{tr('timecost.to_running')}</span>}
+        </div>
+        {toMiles.length === 0 && <span className="cap" data-testid="tc-to-no-milestones" style={{ maxWidth: 'none' }}>{tr('timecost.to_no_milestones')}</span>}
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+          <span className="cap" style={{ maxWidth: 'none' }}>{tr('timecost.to_caps')}</span>
+          {toKeys.length === 0 ? <span data-testid="tc-to-caps-none">{tr('timecost.to_caps_none')}</span> : (
+            <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6, maxHeight: 88, overflow: 'auto' }}>
+              {toKeys.map(key => (
+                <label key={key} className="cap" style={{ maxWidth: 'none' }}>{key}
+                  <Input inputMode="decimal" value={capPct[key] ?? ''} aria-label={key} data-testid="tc-to-cap" onChange={e => setCapPct(v => ({ ...v, [key]: e.target.value }))} />
+                </label>))}
+            </span>)}
+          <span className="cap" style={{ maxWidth: 'none' }}>{tr('timecost.to_caps_hint')}</span>
+        </div>
+        {toPhase === 'error' && toErr && <div data-testid="tc-to-error" style={{ color: 'var(--bad-ink)' }}>{toErr}</div>}
+      </section>
+      {toOpen && toResult && (
+        <div role="presentation" style={{ position: 'fixed', inset: 0, zIndex: 80, background: 'rgba(20,51,44,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => setToOpen(false)}>
+          <div className="panel" role="dialog" aria-modal="true" aria-label={tr('timecost.to_result')} data-testid="tc-to-result" onClick={e => e.stopPropagation()} onKeyDown={e => { if (e.key === 'Escape') setToOpen(false); }}
+            style={{ width: 460, maxWidth: 'calc(100vw - 32px)', maxHeight: 'calc(100vh - 48px)', overflow: 'auto', padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div className="tc-box-row"><b>{tr('timecost.to_result')}</b><StatusPill tone={toResult.reached ? 'ok' : 'warn'} testid="tc-to-status">{toResult.reached ? tr('timecost.to_reached') : tr('timecost.to_not_reached')}</StatusPill></div>
+            <div data-testid="tc-to-gain">{tr('timecost.to_days_gained')}: <b>{toResult.daysGained}</b></div>
+            <div data-testid="tc-to-cost">{toResult.note ? tr('timecost.to_no_cost') : <>{tr('timecost.to_added_cost')}: <b>{k(toResult.addedCost)}</b></>}</div>
+            <Table label={tr('timecost.to_set')}>
+              <thead><tr><Th>{tr('timecost.to_col_id')}</Th><Th>{tr('timecost.to_col_name')}</Th><Th num>{tr('timecost.to_col_cut')}</Th><Th num>{tr('timecost.to_col_cost')}</Th></tr></thead>
+              <tbody>
+                {toResult.activities.map(a => <tr key={a.id} data-testid="tc-to-row"><td>{a.id}</td><td>{a.name}</td><td className="num">{a.cut}</td><td className="num">{a.cost == null ? '—' : k(a.cost)}</td></tr>)}
+                {!toResult.activities.length && <tr><td colSpan={4} className="cap">{tr('timecost.to_none_cut')}</td></tr>}
+              </tbody>
+            </Table>
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}><button type="button" className="btn sm" autoFocus data-testid="tc-to-close" onClick={() => setToOpen(false)}>{tr('timecost.to_close')}</button></div>
+          </div>
+        </div>)}
       <div className="tc-bar" data-testid="tc-cut-editor">
         <span>
           <Tgl on={leastOn} testid="tc-cut-least" label={tr('timecost.accel_start_least')} onClick={() => (leastOn ? resetStart() : startLeast())} />
