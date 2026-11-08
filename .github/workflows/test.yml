@@ -161,6 +161,7 @@ jobs:
       - run: npm run test:jev-scope
       - run: npm run test:industry-packs
       - run: npm run test:contract-data
+      - run: npm run test:contract-dev
       - run: npm run test:contract-agreement
       - run: npm run test:contract-exhibits
       - run: npm run test:contract-exposure
