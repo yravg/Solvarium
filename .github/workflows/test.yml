@@ -84,6 +84,7 @@ jobs:
       - run: npm run test:xlg-dsvbook-xlsx
       - run: npm run test:scenario-xlsx
       - run: npm run test:progress
+      - run: npm run test:skedy-updates
       - run: npm run test:projects
       - run: npm run test:nav-window
       - run: npm run test:save-undo
