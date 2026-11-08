@@ -6,6 +6,7 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { Sec, Btn, Chip, Check } from './c04kit.jsx';
 import { evaluate, whatIf, compare } from '../../analysis/alice/whatIf.js';
+import { lockedNames } from '../../analysis/saturateLock.js';
 import { generateStrategies } from '../logic/generate.js';
 
 const money = (v) => Math.round(v).toLocaleString('en-GB');
@@ -31,15 +32,18 @@ function Scatter({ points, pick, onPick }) {
 
 export default function F185WhatIf({ project, commit }) {
   const base = React.useMemo(() => ({ ...evaluate(project), key: 'base', name: tr('ws.alice.as_scheduled'), kind: 'base', project }), [project]);
-  const [form, setForm] = React.useState({ name: '', saturate: false, caps: {}, materials: {}, rates: {} });
+  const [form, setForm] = React.useState({ name: '', saturate: false, locked: [], caps: {}, materials: {}, rates: {} });
   const [list, setList] = React.useState([]), [pick, setPick] = React.useState(null), [busy, setBusy] = React.useState(false), [note, setNote] = React.useState('');
   const set = (group, k, v) => setForm(f => ({ ...f, [group]: { ...f[group], [k]: v } }));
   const levers = (group) => Object.fromEntries(Object.entries(form[group]).filter(([, v]) => v !== '' && v != null));
   const run = () => {
-    const s = whatIf(project, { saturate: form.saturate, caps: levers('caps'), materials: levers('materials'), rates: levers('rates') });
+    const kept = form.saturate ? lockedNames(project.resources, form.locked) : [];
+    const except = kept.length ? tr('ws.alice.sat_except', { names: kept.join(', ') }) : '';
+    const s = whatIf(project, { saturate: form.saturate, locked: form.saturate ? form.locked : [], caps: levers('caps'), materials: levers('materials'), rates: levers('rates') });
     if (!s.ok) { setNote(tr('ws.alice.no_plan')); return; }
     const key = 'w' + Date.now();
-    setList(xs => [...xs, { ...s, key, kind: 'scenario', name: form.name.trim() || tr('ws.alice.scenario_n', { n: xs.length + 1 }) }]);
+    const noop = form.saturate && project.resources.length > 0 && project.resources.every(r => form.locked.includes(r.id));
+    setList(xs => [...xs, { ...s, key, kind: 'scenario', except, noop, name: form.name.trim() || except || tr('ws.alice.scenario_n', { n: xs.length + 1 }) }]);
     setPick(key); setNote(s.warnings.join('; '));
   };
   const generate = () => {
@@ -56,10 +60,14 @@ export default function F185WhatIf({ project, commit }) {
   const res = project.resources, rates = (project.alice && project.alice.model && project.alice.model.pool.rateList) || [], mats = ((project.alice && project.alice.materials) || []).filter(m => /^reusable$/i.test(m.type || ''));
   const num = (group, k, label, ph) => <label key={k} className="c4-field">{label} <input type="number" min={group === 'caps' ? 1 : 0} step={group === 'rates' ? 'any' : 1} placeholder={String(ph ?? '')} value={form[group][k] ?? ''} onChange={e => set(group, k, e.target.value)} style={{ width: 70 }} data-testid={`f185-wi-${group}-${k}`} /></label>;
   const kinds = [['labor', r => !r.kind || r.kind === 'crew'], ['equipment', r => r.kind === 'equipment' || r.kind === 'crane']];
+  const kept = lockedNames(res, form.locked);
   return <>
     <Sec title={tr('ws.alice.whatif')} testid="f185-whatif">
       <label className="c4-field">{tr('ws.alice.describe')} <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder={tr('ws.alice.describe_ph')} size={36} data-testid="f185-wi-name" /></label>
       <Check checked={form.saturate} onChange={v => setForm(f => ({ ...f, saturate: v }))} label={tr('ws.alice.saturate')} sub={tr('ws.alice.saturate_sub')} testid="f185-wi-saturate" />
+      {res.length ? <div role="group" aria-label={tr('ws.alice.keep')} data-testid="f185-locks">{res.map(r => <Check key={r.id} checked={form.locked.includes(r.id)} off={!form.saturate} onChange={v => setForm(f => ({ ...f, locked: v ? [...f.locked, r.id] : f.locked.filter(id => id !== r.id) }))} label={r.name} sub={tr('ws.alice.keep')} testid={'f185-lock-' + r.id} />)}</div> : null}
+      {form.saturate && kept.length ? <p data-testid="f185-sat-except">{tr('ws.alice.sat_except', { names: kept.join(', ') })}</p> : null}
+      {form.saturate && res.length > 0 && res.every(r => form.locked.includes(r.id)) ? <p role="status" data-testid="f185-sat-noop">{tr('ws.alice.sat_noop')}</p> : null}
       {kinds.map(([k, f]) => { const rs = res.filter(f); return rs.length ? <div key={k}><h4>{tr('ws.alice.lv_' + k)}</h4><div className="c4-row">{rs.map(r => num('caps', r.id, r.name, r.cap))}</div></div> : null; })}
       {mats.length ? <div><h4>{tr('ws.alice.lv_materials')}</h4><div className="c4-row">{mats.map(m => num('materials', m.name, m.name, m.qty))}</div></div> : null}
       {rates.length ? <div><h4>{tr('ws.alice.lv_rates')}</h4><div className="c4-row">{rates.map(r => num('rates', r.name, r.name, r.value))}</div></div> : null}
@@ -74,13 +82,14 @@ export default function F185WhatIf({ project, commit }) {
       <table className="c4-tbl"><thead><tr><th>{tr('ws.alice.c_scenario')}</th><th>{tr('ws.alice.c_days')}</th><th>{tr('ws.alice.c_cost')}</th><th>{tr('ws.alice.c_delta')}</th><th /></tr></thead>
         <tbody>{points.map(p => { const d = compare(base, p); return (
           <tr key={p.key} aria-selected={p.key === pick} data-testid={'f185-sc-' + p.key}>
-            <td><button type="button" className="c4-link" onClick={() => setPick(p.key)}>{p.name}</button>{p.kind === 'solution' ? <> <Chip>{tr('ws.alice.solution')}</Chip></> : null}</td>
+            <td><button type="button" className="c4-link" onClick={() => setPick(p.key)}>{p.name}</button>{p.except && p.name !== p.except ? <div>{p.except}</div> : null}{p.kind === 'solution' ? <> <Chip>{tr('ws.alice.solution')}</Chip></> : null}</td>
             <td>{p.finish}</td><td>{money(p.cost)}</td><td>{p.key === 'base' ? '' : `${signed(d.days)} ${tr('ws.alice.wd')}, ${signed(d.cost, money)}`}</td>
             <td>{p.key === 'base' ? null : <Btn onClick={() => setList(xs => xs.filter(x => x.key !== p.key))}>{tr('ws.alice.delete')}</Btn>}</td>
           </tr>); })}</tbody></table>
     </Sec>
     {cur && cur.key !== 'base' ? <Sec title={cur.name} testid="f185-card">
       <p><b>{cur.finish}</b> {tr('ws.alice.wd')} · <b>{money(cur.cost)}</b> · {signed(compare(base, cur).days)} {tr('ws.alice.wd')}, {signed(compare(base, cur).cost, money)}</p>
+      {cur.noop ? <p role="status">{tr('ws.alice.sat_noop')}</p> : null}
       {(cur.caveats || []).length ? <ul>{cur.caveats.map(c => <li key={c}>{c}</li>)}</ul> : null}
       <Btn kind="primary" data-testid="f185-card-apply" onClick={() => commit(cur.project, tr('ws.alice.applied_scenario', { name: cur.name }))}>{tr('ws.alice.apply_solution')}</Btn>
     </Sec> : null}
