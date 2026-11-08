@@ -18,8 +18,8 @@ import { packById } from '../../agent/industry/index.js';
 import { checkSpec } from '../../agent/scheduleBuilder.js';
 import { mergePlan, applyMerge, normKey } from './merge.js';
 
+import { isoAddDays as addDays } from '../../util/dates.js';
 const DAY = 864e5;
-const addDays = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10);
 const idxOf = (start, iso) => Math.round((Date.parse(iso + 'T00:00:00Z') - Date.parse(start + 'T00:00:00Z')) / DAY);
 const isIso = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s + 'T00:00:00Z'));
 const fail = (problems) => ({ ok: false, project: null, plan: null, problems, warnings: [], finish: null, dates: null });
