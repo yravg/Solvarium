@@ -28,7 +28,7 @@ Data rule: numbers come from real code or stored results (ratchet.json, autorese
 | CHS-425 | CH23 | New | Run a solver on the open project from this page |  | whole story | read in code and run on 2026-11-08; drawn on board |
 | CHS-426 | CH23 | Partial | Agent tools that call a solver | agent/tiers.js lists each tool with its tier. | a per-solver table in the app | read in code and run on 2026-11-08; drawn on board |
 | CHS-427 | CH23 | Built | Best order replays through plain AIRL | asserted by test:engine for j30 and j12051_2. |  | read in code and run on 2026-11-08; drawn on board |
-| CHS-428 | CH23 | Partial | Algorithms: what is built | SA and GA·DJ are in engine.js. | NSGA-II and DFPA are only in the label and knowledge text: build them or drop the names | read in code and run on 2026-11-08; drawn on board |
+| CHS-428 | CH23 | Partial | Algorithms: what is built | SA and GA·DJ are in engine.js. | NSGA-II and DFPA names are removed from the Models label and the knowledge text. Moved to the Research add-in (coming soon) | read in code and run on 2026-11-08; drawn on board |
 | CHS-429 | CH23 | Partial | SolvaSpider profile and limits | calc profiles day, spider and p6; variable load is not modelled. | profile and limit shown on the page | read in code and run on 2026-11-08; drawn on board |
 | CHS-430 | CH23 | Partial | SolvaGen: builder and what-if | scheduleBuilder.js, builderScore.js; 41 what-if cases pending. | pass rate and status on the page | read in code and run on 2026-11-08; drawn on board |
 | CHS-431 | CH23 | Partial | Limits per solver | iterations are clamped 50 to 200,000; domain datasets route to ARCL. | limits listed in the app | read in code and run on 2026-11-08; drawn on board |

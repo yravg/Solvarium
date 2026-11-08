@@ -24,7 +24,7 @@ export const PACK_INFO = {
  "plan-schedule-bot": {
   "version": "v1",
   "refreshed": "2026-10-05",
-  "chars": 5856,
+  "chars": 5768,
   "sections": [
    "Identity",
    "Solvarium Engine Suite (what exists)",
