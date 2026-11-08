@@ -3,7 +3,7 @@
 import * as E from '../src/engine/engine.js';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { checkSpec } from '../src/agent/scheduleBuilder.js';
-import { resolveEditIntent } from '../src/agent/agent.js';
+import { resolveEditIntent, collectChips, chipsToFilter, filterIsEmpty, filterActivities } from '../src/agent/agent.js';
 import { expandShorthand } from '../src/agent/shorthand.js';
 import { OFFSHORE_SCENARIOS, TODAY } from '../src/agent/samples/offshoreScenarios.js';
 import { INDUSTRY_PACKS } from '../src/agent/industry/index.js';
@@ -39,5 +39,14 @@ const others = [['construction demo', E.buildConstruction()], ...INDUSTRY_PACKS.
 for (const [name, p] of others) {
   const bad = MISSES.map(m => [m[1], ask(p, m[1])]).filter(([, r]) => r.kind !== 'unknown' && r.ids.split(',').length > 3);
   check(`guard ${name}: no planner sentence sweeps more than 3 activities`, !bad.length, bad.map(([q, r]) => q + ' ' + show(r)).join(' | '));
+}
+// questions keep the old per-word scope (the phrase rule is for edits only); expected ids recorded from the pre-P5 agent.js
+const demo = E.buildConstruction();
+const QUESTIONS = [['Show the critical path for the frame', 'A14,A15'], ['Which activities in the roof finish late?', 'A16,A17'], ['When does the Piling start?', 'A7,A8'],
+  ['What is the duration of the steel frames?', 'A14,A15'], ['How many excavation activities are there?', 'A4,A5'], ['Why is the roof activity late?', 'A16,A17'],
+  ['List the foundation concrete activities', ''], ['Show me the pile cap activities', 'A9,A10'], ['Which excavation works are critical?', ''], ['When does the pile installation finish?', 'A9,A10']];
+for (const [q, want] of QUESTIONS) {
+  const f = chipsToFilter(collectChips(demo, q)), got = filterIsEmpty(f) ? '' : filterActivities(demo, f).map(a => a.id).join();
+  check('question scope unchanged: ' + q, got === want, got);
 }
 process.exit(fail ? 1 : 0);
