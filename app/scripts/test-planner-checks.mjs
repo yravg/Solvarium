@@ -96,17 +96,19 @@ const dropped = (rev) => rev.checks.filter(c => !c.pass).map(c => c.id);
   check('two-platforms with groupBy passes sequences', tagged.checks.find(c => c.id === 'sequences').pass);
 }
 
-// ---------- 4. the sample-data builder (no model) scores below 50 everywhere ----------
+// ---------- 4. the generic sample-data builder (no model, no industry match) scores below 50 everywhere ----------
+// B4: with an industry in the answers the sample is the pack's reference (scored in test-skedy-b4.mjs), so the
+// discrimination proof strips the industry fields and keeps the warehouse sample.
 console.log('\nscenario          sample  reference');
 let sampleBelow = true;
 for (const s of OFFSHORE_SCENARIOS) {
-  const got = await generate({ schedule, answers: s.answers, lang: 'en', today: TODAY });
+  const got = await generate({ schedule, answers: { ...s.answers, describe: 'Project', type: '', location: '', milestones: '' }, lang: 'en', today: TODAY });
   const sample = plannerReview(s.planner, { spec: got.spec, project: got.project, problems: got.problems, dates: got.dates });
   const ref = review(s.reference, s.answers, s.planner);
   if (!(sample.score < 50)) sampleBelow = false;
   console.log(`${s.id.padEnd(16)}  ${String(sample.score).padStart(6)}  ${String(ref.score).padStart(9)}  ${sample.checks.filter(c => !c.pass).map(c => c.id).join(', ')}`);
 }
-check('the sample-data builder scores below 50 on every scenario', sampleBelow);
+check('the generic sample-data builder scores below 50 on every scenario', sampleBelow);
 
 if (fail) { console.log(`\nFAILED ${fail} check(s)`); process.exit(1); }
 console.log('\nprincipal-planner checks: all pass.');
