@@ -25,6 +25,14 @@ The packs are the single source of industry knowledge. They live in `app/src/age
 | building | Buildings (residential, commercial, high-rise) | 5 d/wk | monthly | 5 | references/building.md |
 | road | Roads and highways (earthworks, drainage, pavement, furniture) | 6 d/wk | weekly | 5 | references/road.md |
 | bridge | Bridges (piling, piers, abutments, deck, stressing, bearings, load test) | 6 d/wk | monthly | 4 | references/bridge.md |
+| rail | Rail (track, signalling, overhead line, systems) | 7 d/wk | weekly | 3 | references/rail.md |
+| power-plant | Power plants (combined-cycle gas turbine) | 6 d/wk | monthly | 3 | references/power-plant.md |
+| renewables | Renewables (utility solar, onshore and offshore wind) | 7 d/wk | monthly | 3 | references/renewables.md |
+| process-plant | Process plants (EPC, oil and gas, chemicals) | 6 d/wk | monthly | 3 | references/process-plant.md |
+| turnaround | Shutdowns and turnarounds (refineries, chemical and gas plants) | 7 d/wk | weekly | 3 | references/turnaround.md |
+| mining | Mining (greenfield mine, pit, plant and tailings) | 7 d/wk | monthly | 3 | references/mining.md |
+| pipeline | Pipelines and linear utilities (onshore) | 6 d/wk | weekly | 3 | references/pipeline.md |
+| data-centre | Data centres (shell and core, MEP, commissioning) | 6 d/wk | weekly | 3 | references/data-centre.md |
 <!-- /generated:industries -->
 
 ## Rules

@@ -29,3 +29,12 @@ What the planner does with each standard. Our words, not the standards' text.
 - EN 1992 (Eurocode 2) - Design of concrete structures: General reference for concrete design; concrete strength gain before stressing or loading drives the sequence.
 - EN 1993 (Eurocode 3) - Design of steel structures: General reference for steel design; erection sequence and temporary works follow the design assumptions.
 - AASHTO LRFD Bridge Design Specifications - Bridge design (load and resistance factor design): General reference for bridge design in the AASHTO system; construction stages must match the design assumptions.
+- EN 50126 - Railway applications: specification and demonstration of reliability, availability, maintainability and safety (RAMS): Plan the safety case and RAMS demonstration activities that must finish before entry into service.
+- ASME B31.1 - Power piping: Plan pressure testing and inspection of steam and boiler piping as gates before mechanical completion and steam blow.
+- ASME B31.3 - Process piping: Plan piping examination, hydrotest and leak test as gates before pre-commissioning and shutdown reinstatement.
+- ASME B31.8 - Gas transmission and distribution piping systems: Plan weld NDT, hydrotest and tie-in testing on gas pipelines before gas-in.
+- ISO 13623 - Petroleum and natural gas industries: pipeline transportation systems: Plan design, testing and commissioning gates of transmission pipelines.
+- IEC 61400-1 - Wind energy generation systems: design requirements: Allow for turbine type certification and site design assessment before foundation and turbine orders.
+- IEC 61400-3-1 - Wind energy generation systems: design requirements for offshore wind turbines: Allow for offshore design basis and certification ahead of foundation fabrication and installation.
+- Global Industry Standard on Tailings Management (2020) - Global Industry Standard on Tailings Management: Plan tailings facility design review, construction stages and readiness before wet commissioning of a mine.
+- Uptime Institute Tier Standard - Tier Standard: Topology (data centre infrastructure): Plan the Tier certification demonstration after the integrated systems test and before ready for service.
