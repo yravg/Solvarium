@@ -52,6 +52,11 @@ Planner: start a new project to the company standard without remembering setting
 - D6 **Client data policy holds.** Fixtures are synthetic; no client codes/names in files or commits.
 - D7 **Spider standard = Spider project card + its default options**, taken from `docs/parity/spider-help` and `io/spiderModel.js`; each question names its Spider field. ASSUMED until checked against the help topic on creating a project (NS-02 reads it).
 
+- D8 **Spider-quality target (owner brief).** Questions reach WBS/phases, project and per-resource calendars, resources and crews with counts and rates, materials, cost (rates, fixed cost), activity codes, milestones and contract dates (from the Contract tab form, F189), baseline (v1 = baseline candidate), data date. Each question: pack default, skippable, a line saying what it changes. Reference data: `app/public/uploads/spider-demo/1km_road_*.json`, Spider help files.
+- D9 **Motion (owner follow-up).** Question cards enter, thinking state, drop zone receives a file, schedule assembles (bars draw in), summary. Uses `app/src/motion.css` + `util/motion.js`; off under reduced motion; design pass and QA gate through tastestack-mode. B1 Neutral, real chrome, fonts as the mock.
+- D10 **PDF scope document: not in v1** (owner decision pending, default no; `io/pdfText.js` exists, so v2 may reuse it).
+- D11 **Dropped file goes into the wizard, not the Home importer.** Home drop keeps importing as is; the wizard has its own drop step and a "Use as base for a new schedule" action on the Home import check.
+
 ## 6. Acceptance (observable)
 - A1 From Home, New schedule -> answers defaults only -> Accept: a scheduled project opens, DCMA card shown, undo removes it.
 - A2 Drop a 200-row Excel (id, name, duration, predecessor, start) at step 0: all rows land, links resolved, finish date equals CPM of the file's logic, differences against file dates listed (reuse GEN-004).
