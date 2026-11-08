@@ -2,6 +2,8 @@
 
 One Optimize screen for any open project. Draft for the owner to look at before any app code. Roadmap row: `docs/roadmap/alice-parity.md` (G32). Sample data is the synthetic 1 km road. Colours and type are the app tokens (Inter, accent `#0A7473`, the neutral and status ramps).
 
+Published: https://claude.ai/artifact/3jAqPx3BsDqn5P7KyYLHxf (owner review before any build).
+
 | Path | What |
 |---|---|
 | `build.mjs` | Writes `index.html` |
