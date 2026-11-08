@@ -210,6 +210,7 @@ const UI = 'browser smoke against a dev server on UI_URL; run locally (CLAUDE.md
 export const NOT_IN_CI = {
   'test:contract-exposure-ui': 'CT-07 browser smoke (Playwright), needs a dev server (UI_URL); skips without one',
   'test:contract-agreement-ui': UI,
+  'test:new-schedule-ui': 'F190 browser smoke (Playwright) on a dev server (UI_URL); skips without one; run locally',
   'test:cpa-ui': 'needs a dev server (UI_URL)',
   'test:f185-ui': 'browser suite, needs a dev server (UI_URL)',
   'test:model-ui': 'browser suite, needs a dev server (UI_URL)',
