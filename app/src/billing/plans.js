@@ -12,10 +12,10 @@ import { FREE_PLAN } from '../analysis/reports/plan.js';
 // DRAFT starting pack until seats are sold.
 export const PLANS = {
   free: { ...FREE_PLAN, price: 0, period: null, seats: 1 },
-  plus: { tier: 'plus', activeLimit: 20, archivesPerWeek: Infinity, price: 11, currency: 'USD', period: 'month', draft: true, seats: 1,
-    prices: { USD: { amount: 11, draft: true }, IDR: { amount: 149000, draft: true } } },
-  pro: { tier: 'pro', activeLimit: 20, archivesPerWeek: Infinity, price: 29, currency: 'USD', period: 'month', draft: true, seats: 1,
-    prices: { USD: { amount: 29, draft: true }, IDR: { amount: 399000, draft: true } } },
+  plus: { tier: 'plus', activeLimit: 20, archivesPerWeek: Infinity, price: 11, currency: 'USD', period: 'month', seats: 1,
+    prices: { USD: { amount: 11 }, IDR: { amount: 149000 } } },
+  pro: { tier: 'pro', activeLimit: 20, archivesPerWeek: Infinity, price: 29, currency: 'USD', period: 'month', seats: 1,
+    prices: { USD: { amount: 29 }, IDR: { amount: 399000 } } },
   team: { tier: 'team', activeLimit: Infinity, archivesPerWeek: Infinity, available: false, seats: 5 },
 };
 export const BUYABLE = ['plus', 'pro'];

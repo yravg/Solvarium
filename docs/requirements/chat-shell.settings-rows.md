@@ -50,7 +50,7 @@ Rows CHS-200 to CHS-296, one per story on the Settings boards. Status: built (ex
 | CHS-264 | CH11 | Web search switch | - | - | new |
 | CHS-265 | CH11 | Attachments: types and size | - | - | new |
 | CHS-266 | CH11 | Skedy Answer with and Model | ModelSetupTab.jsx AgentsPane (ChatDefault). | Auto, and this page as the one place | partial |
-| CHS-270 | CH12 | Plans Free / Plus / Pro (Team later), current plan and limits by plan (draft prices: Plus Rp 149.000, Pro Rp 399.000) | plans.js has free and pro (draft) and team; Pricing and Billing screens, billing.* strings. | Missing: plus tier in plans.js and its Xendit recurring plan; limits table; the 20-online project cap (code: free 2 active / 2 archives a week, pro unlimited) | partial |
+| CHS-270 | CH12 | Plans Free / Plus / Pro (Team later), current plan and limits by plan (final prices: Plus Rp 149.000, Pro Rp 399.000) | plans.js has free and pro and team; Pricing and Billing screens, billing.* strings. | Missing: plus tier in plans.js and its Xendit recurring plan; limits table; the 20-online project cap (code: free 2 active / 2 archives a week, pro unlimited) | partial |
 | CHS-277 | CH12 | Own key or desktop app: no limits on any plan (No limit column; Projects 20 online, unlimited on desktop) | plans.js isUnlimited (plan null = no limits). | the no-limit column and key-mode rule | new |
 | CHS-271 | CH12 | Currency and provider: Xendit IDR | server/billing/meta.mjs billingDetails. | - | built |
 | CHS-272 | CH12 | Credit wallets: personal and organisation | - | - | new |
