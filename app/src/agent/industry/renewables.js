@@ -55,6 +55,8 @@ const SEQUENCES = [
   ['reliability', 'cod'],
 ];
 
+const MILESTONES = ['ntp', 'cod'];
+
 const ACTS = [
   { id: 'M0', name: 'Notice to proceed', wbs: 'Project milestones', dur: 0, preds: [] },
   { id: 'E10', name: 'Wind farm design and certification', wbs: 'Development and procurement', dur: 90, preds: ['M0'] },
@@ -97,7 +99,7 @@ export default {
   calendar: { workdays: 7, hoursPerDay: 24, note: 'jack-up and cable vessels run 24 hours inside weather windows; the 7-day grid keeps the installation campaign continuous and the wave and wind limits on lifts (the turbine manufacturer and the marine warranty surveyor set them) are held as weather allowance inside each installation duration, not as a separate calendar' },
   concepts: CONCEPTS,
   sequences: SEQUENCES,
-  milestones: ['ntp', 'cod'],
+  milestones: MILESTONES,
   resources: [
     { name: 'Jack-up installation vessel', kind: 'vessel', exclusive: true },
     { name: 'Heavy lift vessel', kind: 'vessel', exclusive: true },
@@ -118,7 +120,7 @@ export default {
     planner: {
       concepts: CONCEPTS,
       sequences: SEQUENCES,
-      milestones: ['ntp', 'cod'],
+      milestones: MILESTONES,
       vessels: [{ key: 'Jack-up', match: /jack-?up/i }],
       exclusive: ['Jack-up installation vessel'],
       critical: ['monopile', 'transitionPiece', 'wtgInstall', 'turbineCommissioning', 'energisation', 'reliability', 'cod'],
