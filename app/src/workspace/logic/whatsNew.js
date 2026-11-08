@@ -21,6 +21,28 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'alice-gap', date: '2026-11-09', title: 'ALICE gap rows', entries: [
+    e('ALI-31', 'new', 'Re-import an XER into the open schedule', 'Import a newer P6 export into the schedule you have open: matching activities update in place and your own work stays. The choice is ticked only when at least half the file matches; unticked, the file opens as before.',
+      s('F16', 'f16-xer-card', 'Drop a newer XER here and choose whether it updates the open schedule.')),
+    e('ALI-33', 'new', 'Target a milestone or the finish', 'Acceleration can aim at a milestone date or the project finish and cap how many crews each group may add, then shows the cheapest way to get there.',
+      t('timecost', 'tc-to', 'Pick the milestone or finish to reach and set the group caps.')),
+    e('ALI-34', 'new', 'ALICE schedule quality preset', 'Schedule quality can score the plan the ALICE way: 13 weighted checks, a Reliable, Limited or Unreliable band, and every issue in one workbook. Three check rules are assumed until confirmed.',
+      t('assurance', null, 'Open the quality metrics and pick the ALICE preset.')),
+    e('ALI-35', 'improved', 'Saturate with chosen resources locked', 'When a scenario saturates resources, you can lock the ones that must stay as planned, in Explore scenarios and on the What If card.',
+      s('F185', 'f185-locks', 'Lock the resources that must keep their crews, then saturate the rest.')),
+    e('ALI-37', 'new', 'Logic review', 'Review the links inside a selection, mark logic soft or hard, and isolate the driving path on the Gantt. Soft links show dashed and travel to P6 as a comment.',
+      s('F191', 'f191', 'Select activities on the Gantt, then review their links here.')),
+    e('ALI-38', 'new', 'Resource loading level and amount formulas', 'Validation shows how fully the schedule is resource-loaded, an empty assignment uses the resource default, an amount can be a formula, and rate or formula durations can round up to 5 or 10 working days.',
+      t('valid', 'resource-level', 'The loading level and the hint for the next level sit here.')),
+    e('ALI-40', 'new', 'Schedule difference report', 'A Report button on a compare writes a short readable report: what moved the finish and cost, a metrics table and the key changes, with Copy and Download. No AI model needed.',
+      t('projects', 'home-shelf-development', 'Open a Development project, find solutions, compare one with the base plan and press Report.')),
+    e('ALI-43', 'new', 'Member admin and single sign-on', 'Owners can see when a member last signed in, resend a pending invite, deactivate or reactivate a member, and set OpenID Connect with a discovery test. New passwords need 10 characters with three character types or a passphrase of 16 or more; existing passwords still work. Help has an IT requirements guide.',
+      t('gantt', 'settings-toggle', 'Open Settings, then Team, to manage members.')),
+    e('ALI-44', 'new', 'Keep levelled dates in P6', 'Export to XER or P6 XML can keep a levelled start with a Start On or After constraint, so P6 does not pull the activity back to the logic date. A Help guide explains the TILOS hand-off through P6 XML.',
+      s('F12', 'f12-xer-keep', 'Pick XER or P6 XML and tick Keep Solvarium dates in P6.')),
+    e('ALI-45', 'new', 'ALICE worked examples in Help', 'Worked examples in Help show production rates, acceleration, import quality, overtime calendars, export back to P6 and MS Project, cash flow and resource levelling, with a sample overtime recipe file.',
+      t('gantt', 'settings-toggle', 'Open Settings, then Help, and search for ALICE.')),
+  ] },
   { id: 'contract-tab', date: '2026-11-08', title: 'Contract tab', entries: [
     e('CT-01', 'new', 'Contract tab', 'Agreement, milestones with liquidated damages, Exhibit A scope by industry and Exhibit C schedule rules per contract form. LD exposure per update period and scenario, notice deadlines and EoT; Development projects open with a sample agreement.',
       s('F189', 'ct-agreement', 'Start with the agreement: parties, contract form, key dates and milestones with their LD rates.')),
