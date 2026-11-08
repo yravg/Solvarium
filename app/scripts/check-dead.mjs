@@ -36,6 +36,8 @@ export const KEEP = {
   'src/agent/builderScore.js': 'SKA S5 builder accuracy scorer; scripts/test-builder-accuracy.mjs and lib-builder-ratchet hold it',
   'src/agent/samples/builderBriefs.js': 'SKA S5 golden builder briefs (synthetic); scripts/test-builder-accuracy.mjs and lib-builder-ratchet hold it',
   'src/agent/samples/offshoreScenarios.js': 'principal-planner offshore scenario pack (synthetic); scripts/test-skedy-offshore.mjs and test-planner-checks hold it',
+  'src/agent/workflow/scenarioRun.js': 'SKA P3 offshore workflow runner (pure); scripts/test-skedy-offshore.mjs runs it, a Development shelf calls it later',
+  'src/agent/plannerChecks.js': 'SKA P2 principal-planner checks (pure); scripts/test-planner-checks.mjs and agent/workflow/scenarioRun.js hold it',
 };
 // Dead exports kept on purpose ('<file>:<name>').
 export const KEEP_EXPORTS = new Set([]);
