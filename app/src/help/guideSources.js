@@ -23,6 +23,7 @@ import enAliceExport from './guides/en/alice-export.md?raw';
 import enAliceCash from './guides/en/alice-cash-resources.md?raw';
 import enAliceUses from './guides/en/alice-use-cases.md?raw';
 import enIt from './guides/en/it-requirements.md?raw';
+import enTilos from './guides/en/tilos-handoff.md?raw';
 import idAliceRates from './guides/id/alice-rates.md?raw';
 import idAliceAccel from './guides/id/alice-acceleration.md?raw';
 import idAliceImport from './guides/id/alice-import-quality.md?raw';
@@ -31,8 +32,9 @@ import idAliceExport from './guides/id/alice-export.md?raw';
 import idAliceCash from './guides/id/alice-cash-resources.md?raw';
 import idAliceUses from './guides/id/alice-use-cases.md?raw';
 import idIt from './guides/id/it-requirements.md?raw';
+import idTilos from './guides/id/tilos-handoff.md?raw';
 
 export default {
-  en: { 'import-xer': enXer, 'import-spider': enSpider, 'import-excel': enExcel, 'airl-search': enAirl, dcma: enDcma, 'agent-templates': enAgent, layouts: enLayouts, 'p6-layout': enPlf, 'alice-rates': enAliceRates, 'alice-acceleration': enAliceAccel, 'alice-import-quality': enAliceImport, 'alice-overtime': enAliceOt, 'alice-export': enAliceExport, 'alice-cash-resources': enAliceCash, 'alice-use-cases': enAliceUses, 'it-requirements': enIt },
-  id: { 'import-xer': idXer, 'import-spider': idSpider, 'import-excel': idExcel, 'airl-search': idAirl, dcma: idDcma, 'agent-templates': idAgent, layouts: idLayouts, 'p6-layout': idPlf, 'alice-rates': idAliceRates, 'alice-acceleration': idAliceAccel, 'alice-import-quality': idAliceImport, 'alice-overtime': idAliceOt, 'alice-export': idAliceExport, 'alice-cash-resources': idAliceCash, 'alice-use-cases': idAliceUses, 'it-requirements': idIt },
+  en: { 'import-xer': enXer, 'import-spider': enSpider, 'import-excel': enExcel, 'airl-search': enAirl, dcma: enDcma, 'agent-templates': enAgent, layouts: enLayouts, 'p6-layout': enPlf, 'alice-rates': enAliceRates, 'alice-acceleration': enAliceAccel, 'alice-import-quality': enAliceImport, 'alice-overtime': enAliceOt, 'alice-export': enAliceExport, 'alice-cash-resources': enAliceCash, 'alice-use-cases': enAliceUses, 'it-requirements': enIt, 'tilos-handoff': enTilos },
+  id: { 'import-xer': idXer, 'import-spider': idSpider, 'import-excel': idExcel, 'airl-search': idAirl, dcma: idDcma, 'agent-templates': idAgent, layouts: idLayouts, 'p6-layout': idPlf, 'alice-rates': idAliceRates, 'alice-acceleration': idAliceAccel, 'alice-import-quality': idAliceImport, 'alice-overtime': idAliceOt, 'alice-export': idAliceExport, 'alice-cash-resources': idAliceCash, 'alice-use-cases': idAliceUses, 'it-requirements': idIt, 'tilos-handoff': idTilos },
 };
