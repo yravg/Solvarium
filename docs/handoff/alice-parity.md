@@ -107,12 +107,14 @@ Owner request: check the two Drive folders and list what ALICE does that Solvari
 | G35 Saturate with locks | done | c76a806bc (Explore), d7172f984 (What If card), `analysis/saturateLock.js` |
 | G36 canvas | in progress | canvas dccb145f5, published https://claude.ai/artifact/Abq7UdJZYjofiujW6DoRmG; owner review before build |
 | G37 logic tools | done | 4f9f51b7c (`logicReview.js`, F191 window, soft flag, driving path), `test:logic-review`; M06 "suggest soft links" not built |
-| G38-G44 | open | see roadmap |
+| G38 resource details | in progress | Cursor worker |
+| G40 difference report | done | f7f8da9b8 (`forensics/diffReport.js`, Report on Compare and Explore), `test:diff-report` |
+| G39, G41-G44 | open | see roadmap |
 | G46 | open | owner keeps P-07, P-15, I-13 (2026-11-08) |
 
 Cross-check with the New schedule wizard (F190, answered by the Skedy principal session from main 89bdc0e36, confirmed by grep): D-04 start date + currency is built (`questions.js:32,35,53`); Schedule Sync is not on the F190 roadmap; W02 has a DCMA card only on the wizard path (`Panels.jsx:135` `ns-dcma-card`), a plain Home drop shows none.
 
 Owner answers (2026-11-08): Q4 keep all of G46; Q5 build in the proposed order with Cursor workers. Not checked: no app run, no browser, no tests; help-article depth judged from text only.
-Build run (2026-11-09): Cursor workers through Orca, coordinator checkpoint `.checkpoints/coord-alice-build.md` (gitignored). What's new entries for G31, G33, G34, G35, G37, G45 are not recorded yet: whatsNew.js is claimed by a closed session (claude-principal-wn) and the takeover needs the owner.
+Build run (2026-11-09): Cursor workers through Orca, coordinator checkpoint `.checkpoints/coord-alice-build.md` (gitignored). What's new entries for G31, G33, G34, G35, G37, G40, G45 are not recorded yet: whatsNew.js is claimed by a closed session (claude-principal-wn) and the takeover needs the owner.
 Next step: owner reviews the G32 canvas and the G34 assumed rules; owner reviews the G36 canvas; then G38-G44, G46.
 
