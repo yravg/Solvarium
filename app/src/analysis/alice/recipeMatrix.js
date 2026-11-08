@@ -18,7 +18,8 @@ import { strFromU8 } from 'fflate';
 import { makeCalendar } from '../../engine/engine.js';
 import { safeUnzip } from '../../io/safeZip.js';
 import { toU8, listSheets, parseSharedStrings, parseSheet } from '../../io/xlsxGantt.js';
-import { parseFormula, hoursToDays } from './formula.js';
+import { parseFormula, hoursToDays, evalAmount } from './formula.js';
+import { roundInterval, roundUpDays } from './roundUp.js';
 import { WORKWEEKS } from './operations.js';
 
 /** .xlsx / .xlsm bytes -> { recipes: rows, pool: rows } when a sheet's first row is a Recipe Matrix header, else null.
@@ -128,7 +129,7 @@ export function parseRecipeMatrix(recipeRows, poolRows = []) {
 
 const NO_CREW = /^(no crew required)?$/i;
 
-export function recipeProject(model, { elements, hoursPerDay = 8, name = 'Recipe Matrix' } = {}) {
+export function recipeProject(model, { elements, hoursPerDay = 8, name = 'Recipe Matrix', roundUp = 1 } = {}) {
   const warnings = [], pool = model.pool, recipes = model.recipes;
   const recipeOf = (ref) => recipes.find(r => r.uid === ref) || recipes.find(r => r.name === ref);
   const used = new Set();
@@ -139,6 +140,7 @@ export function recipeProject(model, { elements, hoursPerDay = 8, name = 'Recipe
   for (const e of pool.equipment) addRes(e.name, 'equipment', e.qty, e.rate);
   for (const c of pool.cranes) addRes(c.name, 'crane', c.qty, c.rate, { radiusFt: c.radiusFt, moveH: c.moveH });
   const prVars = Object.fromEntries(Object.entries(pool.rates).map(([k, v]) => ['pr.' + k, v]));
+  const step = roundInterval(roundUp);
   const toLink = (id, type, lagH) => { const [t, exact] = TYPES[type]; const l = { id, type: t, lag: hoursToDays(lagH, hoursPerDay) }; if (exact) l.exact = true; return l; };
   const activities = [], modes = {}, instances = new Map();
   for (const el of els) { const r = recipeOf(el.recipe); if (!r) { warnings.push(`element ${el.id}: no recipe "${el.recipe}"`); continue; } if (!instances.has(r.uid)) instances.set(r.uid, []); instances.get(r.uid).push(el.id); }
@@ -153,17 +155,31 @@ export function recipeProject(model, { elements, hoursPerDay = 8, name = 'Recipe
     for (const o of r.ops) {
       const id = `${el.id}.${o.num}`, crewPool = pool.crews.find(c => c.name === o.crew);
       const variant = (nc) => {
-        const vars = { ...elVars, ...prVars, num_crews: nc, num_crew_size: crewPool?.people ?? 1 }, req = {};
-        if (!NO_CREW.test(o.crew)) req[addRes(o.crew, 'crew', null, 0)] = nc;
-        for (const e of o.equipment) { const q = parseFormula(e.qty), v = q.ok ? q.fn(vars) : NaN; vars['eq.' + slug(e.name)] = v; req[addRes(e.name, 'equipment', null, 0)] = Number.isFinite(v) ? Math.ceil(v) : 1; }
+        const vars = { ...elVars, ...prVars, num_crews: nc, num_crew_size: crewPool?.people ?? 1 }, req = {}, amountErrors = [];
+        if (!NO_CREW.test(o.crew)) { const id = addRes(o.crew, 'crew', null, 0); req[id] = nc; vars['res.' + id] = nc; }
+        for (const e of o.equipment) {
+          const q = evalAmount(e.qty == null || String(e.qty).trim() === '' ? '1' : e.qty, vars);
+          vars['eq.' + slug(e.name)] = q.ok ? q.value : NaN;
+          const id = addRes(e.name, 'equipment', null, 0);
+          if (q.ok) { const u = Math.ceil(q.value - 1e-9); if (u > 0) { req[id] = u; vars['res.' + id] = u; } }
+          else amountErrors.push(`${e.name}: #VALUE`);
+        }
         if (o.cranes[0] && pool.cranes.some(c => c.name === o.cranes[0])) req[slug(o.cranes[0])] = 1;
         for (const m of o.materials) { const q = parseFormula(m.qty); vars['mat.' + slug(m.name)] = q.ok ? q.fn(vars) : NaN; }
+        for (const extra of o.amounts || []) {
+          const q = evalAmount(extra.qty, vars);
+          if (!q.ok) { amountErrors.push(`${extra.name || extra.qty}: #VALUE`); continue; }
+          const id = addRes(extra.name, extra.kind || 'crew', null, 0);
+          const u = Math.ceil(q.value - 1e-9);
+          if (u > 0) { req[id] = u; vars['res.' + id] = q.value; }
+        }
         const f = parseFormula(o.duration || '0'), h = f.ok ? f.fn(vars) : NaN;
-        return { hours: h, dur: Number.isFinite(h) ? hoursToDays(h, hoursPerDay) : null, req, vars };
+        return { hours: h, dur: Number.isFinite(h) ? roundUpDays(hoursToDays(h, hoursPerDay), step) : null, req, vars, amountErrors };
       };
       const base = variant(o.min), hpdOp = (o.calendar && WORKWEEKS[o.calendar]) || hoursPerDay; // G19 / G9: set in the Recipes window, not part of the matrix
-      if (hpdOp !== hoursPerDay && Number.isFinite(base.hours)) base.dur = hoursToDays(base.hours, hpdOp);
+      if (hpdOp !== hoursPerDay && Number.isFinite(base.hours)) base.dur = roundUpDays(hoursToDays(base.hours, hpdOp), step);
       if (base.dur == null) warnings.push(`${wbs} #${o.num} ${o.name}: DURATION ERROR "${o.duration}" (#VALUE), 1 day used`);
+      if (base.amountErrors.length) warnings.push(`${wbs} #${o.num} ${o.name}: ${base.amountErrors.join('; ')}`);
       const preds = [];
       for (const l of parsePrecedence(o.precedence).links) {
         if (l.ref === '^') preds.push(toLink(el.id + '.^', l.type, l.lagH));
@@ -176,7 +192,7 @@ export function recipeProject(model, { elements, hoursPerDay = 8, name = 'Recipe
         for (const e of from) preds.push(toLink(`${e}.${x.ref}`, x.type, x.lagH));
       }
       activities.push({ id, name: o.name, dur: base.dur ?? 1, preds, req: base.req, cal: 'wd5', crash: null, wbs, ...(o.continuous ? { intr: { continuous: true } } : {}),
-        alice: { element: el.id, recipe: r.uid, num: o.num, type: r.type, subcontractor: o.sub, hours: base.hours, materials: o.materials.map(m => ({ ...m, amount: base.vars['mat.' + slug(m.name)] })), cranes: o.cranes, rates: o.rates, ...(o.calendar ? { calendar: o.calendar } : {}), ...(o.continuous ? { continuous: true } : {}) } });
+        alice: { element: el.id, recipe: r.uid, num: o.num, type: r.type, subcontractor: o.sub, hours: base.hours, materials: o.materials.map(m => ({ ...m, amount: base.vars['mat.' + slug(m.name)] })), cranes: o.cranes, rates: o.rates, ...(base.amountErrors.length ? { amountErrors: base.amountErrors } : {}), ...(o.calendar ? { calendar: o.calendar } : {}), ...(o.continuous ? { continuous: true } : {}) } });
       if (o.max > o.min) modes[id] = Array.from({ length: o.max - o.min + 1 }, (_, i) => { const v = variant(o.min + i); return { name: `${o.min + i} crew${o.min + i > 1 ? 's' : ''}`, dur: v.dur ?? 1, req: v.req, cost: 0 }; });
     }
     exitsOf.set(el.id, exits);

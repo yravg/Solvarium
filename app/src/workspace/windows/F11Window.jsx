@@ -4,6 +4,7 @@
 // Data model and every number: workspace/logic/resModel.js (assignments), assignCalc.js (the relation), resize.js (variable minimums), plan.js (the plan on screen).
 import React from 'react';
 import * as RM from '../logic/resModel.js';
+import { defaultUnits, unitsForAssign } from '../../analysis/alice/assignDefault.js';
 import * as CALC from '../logic/assignCalc.js';
 import { resizePreview, variableRows } from '../logic/resize.js';
 import { planContext, usageOf, spiderOn } from '../logic/plan.js';
@@ -172,14 +173,16 @@ function AsgRow({ times, r, sel, onSel, edit, num, t, src, onRemove, tpl }) {
 function AddRow({ p, t, A, onAdd, onGroup, src }) {
   const [act, setAct] = React.useState(''), [res, setRes] = React.useState(''), [n, setN] = React.useState('1');
   const acts = p.activities.filter(a => a.dur > 0), rs = p.resources, wbs = [...new Set(acts.map(a => a.wbs).filter(Boolean))];
-  const ready = act && res && Number(n) > 0;
+  const resObj = rs.find(r => r.id === res);
+  const picked = unitsForAssign(resObj, n, { whole: !src });
+  const ready = !!(act && res && picked != null);
   return (
     <div style={{ borderTop: '1px solid var(--line)', padding: '6px 10px', display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }} data-testid="f11-add">
       <span style={S.lbl}>{t('ws.f11.add')}</span>
       <Sel value={act} onChange={setAct} width={170} title={t('ws.f11.add_act')} testid="f11-add-act" options={[{ value: '', label: t('ws.f11.add_act') }, ...wbs.map(w => ({ value: 'wbs:' + w, label: t('ws.f11.add_group', { w, n: acts.filter(a => a.wbs === w).length }) })), ...acts.map(a => ({ value: a.id, label: a.id + ' ' + a.name }))]} />
       <Sel value={res} onChange={setRes} width={130} title={t('ws.f11.add_res')} testid="f11-add-res" options={[{ value: '', label: t('ws.f11.add_res') }, ...rs.map(r => ({ value: r.id, label: r.id + ' ' + r.name }))]} />
-      <input value={n} onChange={e => setN(e.target.value.replace(',', '.'))} title={t('ws.tipfix.number')} data-testid="f11-add-number" style={{ ...S.input, ...S.num, width: 52 }} />
-      <Btn kind="primary" disabled={!ready} onClick={() => { if (act.startsWith('wbs:')) onGroup(acts.filter(a => a.wbs === act.slice(4)).map(a => a.id), res, Number(n)); else onAdd(act, res, Number(n)); setAct(''); setRes(''); }} testid="f11-add-go">{t('ws.f11.add_go')}</Btn>
+      <input value={n} onChange={e => setN(e.target.value.replace(',', '.'))} placeholder={resObj && defaultUnits(resObj) != null ? String(defaultUnits(resObj)) : ''} title={t('ws.tipfix.number')} data-testid="f11-add-number" style={{ ...S.input, ...S.num, width: 52 }} />
+      <Btn kind="primary" disabled={!ready} onClick={() => { if (act.startsWith('wbs:')) onGroup(acts.filter(a => a.wbs === act.slice(4)).map(a => a.id), res, picked); else onAdd(act, res, picked); setAct(''); setRes(''); }} testid="f11-add-go">{t('ws.f11.add_go')}</Btn>
     </div>
   );
 }

@@ -6,6 +6,7 @@
 import { parsePrecedence, recipeProject } from './recipeMatrix.js';
 import { findCycle } from '../../engine/engine.js';
 import { parseFormula } from './formula.js';
+import { roundInterval } from './roundUp.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const nextUid = (model) => model.recipes.reduce((m, r) => Math.max(m, r.uid), 0) + 1;
@@ -101,12 +102,14 @@ export function setSequences(project, seqs) {
 /** The schedule again from an edited model, keeping its elements, hours per day, adjacency groups and progress (G27 manage update: status,
  *  actual dates and remaining days by activity id, and the data date, so only the work left is re-planned). */
 export function rebuild(project, model) {
-  const a = project.alice || {}, r = recipeProject(model, { elements: withSequences(a.elements, a.sequences), hoursPerDay: a.hoursPerDay || 8, name: project.name });
+  const a = project.alice || {}, step = roundInterval(project.ext && project.ext.ALICE_ROUND);
+  const r = recipeProject(model, { elements: withSequences(a.elements, a.sequences), hoursPerDay: a.hoursPerDay || 8, name: project.name, roundUp: step });
   if (a.elements) r.project.alice.elements = a.elements;
   if ((a.sequences || []).length) r.project.alice.sequences = a.sequences;
   const was = new Map(project.activities.map(x => [x.id, x]));
   r.project.activities = r.project.activities.map(x => { const o = was.get(x.id); if (!o || !o.status) return x; const y = { ...x }; for (const k of PROGRESS) if (o[k] != null) y[k] = o[k]; return y; });
   if (project.dataDate != null) r.project.dataDate = project.dataDate;
   r.project.alice = { ...r.project.alice, adjacency: a.adjacency || [] };
+  if (step !== 1) r.project.ext = { ...(r.project.ext || {}), ALICE_ROUND: step };
   return r;
 }

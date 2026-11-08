@@ -4,6 +4,7 @@ import { tr } from '../i18n/index.js';
 import { pointResults } from '../plugins/engineList.js';
 import { buildHealthReportMd, dcmaHealthScore, dcmaSummary, healthItemsCsv, schemeLabel } from '../agent/dcma.js';
 import { guardFindings, guardRows, loopBlock, runGuards } from '../analysis/quality/integrity.js';
+import { resourceLevel } from '../analysis/alice/resourceLevel.js';
 
 export const validViewActions = {
   validVals({ E, p, st }) {
@@ -117,6 +118,7 @@ export const validViewActions = {
     const hrMeta = { scheme: vDcmaSet, code: cp ? cp.code : p.key, version: cp ? cp.label : '—', dataDate: (this._custom && this._custom.meta && this._custom.meta.dataDate) || st.startDate };
     const onExportHealthReport = dcmaF ? () => this.downloadText(hrBase + '-health-report.md', '> ' + this.calcStamp() + '\n\n' + buildHealthReportMd(p, this.cpmForView(), dcmaF, hrMeta), 'text/markdown') : null;
     const onExportHealthCsv = dcmaF ? () => this.downloadText(hrBase + '-health-items.csv', healthItemsCsv(dcmaF), 'text/csv') : null;
-    return { audit, auditOverN, dcmaF, onExportHealthCsv, onExportHealthReport, passN, tests, vAuditRows, vBenches, vChangeStats, vChanges, vDcmaColor, vDcmaRows, vDcmaScore, vDcmaSet, vDcmaSummary, vGuards, vJ120Picker, vLoop, vMethod, vSpiderCmp, vTests };
+    const vResLevel = resourceLevel(p);
+    return { audit, auditOverN, dcmaF, onExportHealthCsv, onExportHealthReport, passN, tests, vAuditRows, vBenches, vChangeStats, vChanges, vDcmaColor, vDcmaRows, vDcmaScore, vDcmaSet, vDcmaSummary, vGuards, vJ120Picker, vLoop, vMethod, vResLevel, vSpiderCmp, vTests };
   },
 };
