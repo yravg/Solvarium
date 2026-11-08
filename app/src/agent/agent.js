@@ -118,7 +118,7 @@ export function dedupeChips(chips) {
 
 // plain-text inference: wbs phases, resources, exact activity names, then
 // name fragments ("piling", "excavation") that hit multiple activities
-export function inferPlainEntities(project, message) {
+export function inferPlainEntities(project, message, edit = false) { // edit: P5 phrase scope, on the edit path only; a question keeps the per-word scope
   const lower = message.toLowerCase();
   const chips = [];
   const wbsNames = [...new Set(project.activities.map(a => a.wbs).filter(Boolean))];
@@ -130,7 +130,7 @@ export function inferPlainEntities(project, message) {
     else if (new RegExp('\\b' + a.id + '\\b', 'i').test(message)) chips.push({ id: a.id, label: a.id + ' ' + a.name, kind: 'activity' });
   }
   if (!chips.some(c => c.kind === 'activity' || c.kind === 'name')) {
-    const phrase = phraseScope(project, message); // P5: every word of "pile installation", not each word alone
+    const phrase = edit ? phraseScope(project, message) : []; // P5: every word of "pile installation", not each word alone
     for (const a of phrase || []) chips.push({ id: a.id, label: a.id + ' ' + a.name, kind: 'activity' });
     const words = phrase === null || phrase.length ? [] : [...new Set((lower.match(/[a-z]{4,}/g) || []))];
     const stop = new Set(['duration', 'days', 'weeks', 'delay', 'every', 'each', 'activities', 'activity', 'add', 'reduce', 'increase', 'after', 'before', 'lag', 'all', 'the', 'with', 'start', 'finish', 'critical', 'path', 'project', 'level', 'resources', 'resource', 'schedule', 'what', 'when', 'does', 'show', 'set', 'zero', 'float', 'optimize', 'weather', 'downtime', 'during', 'there', 'productivity', 'down'].map(String));
@@ -147,7 +147,7 @@ export function inferPlainEntities(project, message) {
   return chips;
 }
 
-export function collectChips(project, message) {
+export function collectChips(project, message, edit = false) {
   const chips = [];
   let plain = message;
   for (const tok of extractMentions(message)) {
@@ -156,7 +156,7 @@ export function collectChips(project, message) {
     // the words of a WBS-name mention are that scope, not also a name filter or an activity called the same
     if (c && c.ids) plain = plain.split(tok).join(' ');
   }
-  for (const c of inferPlainEntities(project, plain)) chips.push(c);
+  for (const c of inferPlainEntities(project, plain, edit)) chips.push(c);
   // Building / zone location → AND name constraint (PlanLab disambiguation).
   const loc = parseLocationConstraint(message);
   if (loc) chips.push({ id: loc.token, label: loc.label, kind: 'name', location: true });
@@ -610,7 +610,7 @@ export function resolveEditIntent(project, rawMessage, filtOverride, opOverride,
   }
   if (kind === 'unknown') return { kind, ok: false };
   // the crew words name the resource being set, not the scope
-  const chips = collectChips(project, crew ? crew.scopeText : message);
+  const chips = collectChips(project, crew ? crew.scopeText : message, true);
   let filt = filtOverride || chipsToFilter(chips);
   filt = coerceFilter(filt, message, kind);
   const every = impliesEvery(message) || kind === 'add_lag_after' || kind === 'add_lag_before';
