@@ -25,7 +25,7 @@ function liveModel(ctx) {
   const inputs = inputsFor(baseOf(actx)), reg = loadRegister(projectKey(actx), project, actx.startDate);
   const cal = (reg && reg.calendar) || contractCalendar(project, actx.startDate);
   const view = milestoneView(project, inputs, reg, ct01), ms = toExposureMilestones(view, wholeKey(inputs));
-  const solved = prep({ project, startDate: actx.startDate, label: 'Live' });
+  const solved = prep({ project, startDate: actx.startDate, label: api.t('ws.ct.exposure.live') });
   const live = exposureFor({ milestones: ms, forecast: forecastOf(solved, ms), calendar: cal });
   const scenarios = (app.scenarios || []).filter((s) => s && s.project).map((s) => {
     try {
@@ -73,7 +73,7 @@ export default function Exposure({ ctx }) {
         <KpiTile label={t('ws.ct.exposure.k.late')} value={`${sum.late} / ${shown.rows.length}`} note={t('ws.ct.exposure.k.late_n', { n: sum.capped })} testid="ct-exposure-late" />
         <KpiTile label={t('ws.ct.exposure.k.drafts')} value={sum.drafts} note={t('ws.ct.exposure.k.drafts_n')} testid="ct-exposure-drafts" />
       </KpiBand>
-      <div className="c4-note" data-testid="ct-exposure-basis">{t('ws.ct.exposure.basis', { cal: m.cal.name || 'Mon-Fri' })}</div>
+      <div className="c4-note" data-testid="ct-exposure-basis">{t('ws.ct.exposure.basis', { cal: m.cal.name || t('ws.ct.exposure.cal_default') })}</div>
 
       {nothing ? <EmptyState title={t('ws.ct.exposure.empty_t')} body={t('ws.ct.exposure.empty_b')} testid="ct-exposure-empty" /> : (
         <Section title={t('ws.ct.exposure.ms_title')} meta={label} actions={sel === 'live' ? null : <button type="button" className="btn sm" onClick={() => setSel('live')} data-testid="ct-exposure-back">{t('ws.ct.exposure.back')}</button>} testid="ct-exposure-ms">
