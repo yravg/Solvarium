@@ -5,9 +5,9 @@ Roadmap: `docs/roadmap/new-schedule.md`. PRD: `docs/requirements/new-schedule.pr
 | Step | State | Evidence |
 |---|---|---|
 | NS-01 audit, PRD, roadmap, handoff | done | this commit |
-| NS-02 research | open | |
+| NS-02 research | done | cc82c2cba, docs/research/new-schedule-research.md (11 questions, header map, 18 merge cases) |
 | NS-03 canvas | open | |
-| NS-04 pure core | open | |
+| NS-04 pure core | in progress | merge.js 0b1ea0534, questions.js efc71373b (test:new-schedule-core). Open: build.js (answers -> project via scheduleBuilder.checkSpec/templateLib), file adapter (rows -> partial answers; predecessor/resource/qty/cost columns), PDF fill via io/pdfText.js, duplicate file ids suffix -2 (research E4; merge.js now skips + warns) |
 | NS-05 templates | open | |
 | NS-06 shell | open | |
 | NS-07 screens | open | |
@@ -24,4 +24,4 @@ Answer given to owner (2026-11-08): parts exist (blank start, catalogue + 2 para
 Note: the dispatch brief was cut off after "Foll" (owner request line); scope taken from the visible text.
 
 Owner decisions: 2026-11-08 scope PDF in v1 (text only via io/pdfText.js, shows source of each read value). Dropped file goes into the wizard (PRD D11).
-Workers running (2026-11-08): ns-research (NS-02), ns-canvas (NS-03). NS-04 merge.js + test:new-schedule-core in progress by lead.
+Workers running (2026-11-08): ns-canvas (NS-03). Next: after canvas, screen workers (NS-07) in wt-ns-* worktrees.
