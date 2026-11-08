@@ -2,18 +2,18 @@
 keywords: accelerate, target, sequence, least cost, sample
 
 ## Goal {#goal}
-Shorten the schedule by the smallest set of cuts that meets a contract date, cheapest cut first.
+Pick the project finish or a milestone, and a target date or a number of days earlier. The tool finds the cheapest set of activities to cut. A group limit, when you set one, is the most any activity in that WBS or activity code may be shortened.
 
 ## Open the sample {#sample}
 On **Projects**, set **Demo project** to **Riverside Depot 30** and press **Open demo**.
 
-## Run the least-cost sequence {#steps}
-1. Open **Projects**, then **Setup**.
-2. In **B · Contract dates**, press **⤓ Import from contract register**. On this demo the register fills the milestone dates.
-3. Open **Resources and cost**, then **SolvaCost**, then **Candidates**.
-4. Turn on **Start from the least-cost sequence**.
-5. Open the side tab **Sequence**. Its caption is **least cost first · stops at target**.
-6. Press **Use as plan** when you want those cuts on the schedule.
+## Run targeted optimization {#steps}
+1. Open **Resources and cost**, then **SolvaCost**, then **Candidates**.
+2. Under **Targeted optimization**, choose **Project finish** or **Milestone**. A schedule with no milestones offers the finish only.
+3. Enter how many days earlier the goal should finish, or switch to **Date** and enter the target date.
+4. Optional: type a maximum percent on a group. Leave a group blank for no limit.
+5. Press **Find the set**. While it runs, the button reads **Finding the set…**.
+6. The result says **reached** or **not reached**, the days gained, the added cost, and each activity with its id, name, days cut and cost.
 
 ## What you should see {#result}
-When a target date is in the register, the sequence stops with **Target {date} met at {wd} wd**. Rows the sequence did not use show **not needed · target met**. If you skipped the import, the line is **No target date in the register: the run goes on until nothing gains**.
+A reachable target stops on **reached** and lists only the activities that were cut. An unreachable target says **not reached** and shows the best gain. With no crash cost the cost line is **no cost data, ranked by days**. If the run cannot start, the red line under the button says why.
