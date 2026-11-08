@@ -16,6 +16,10 @@ const rel = (f) => relative(APP, f).split(sep).join('/');
 
 // Unreachable from the page on purpose. Each entry says who uses it.
 export const KEEP = {
+  'src/analysis/contract/model.js': 'Contract tab pure core (CT-03); the tab (CT-06) wires it, test-contract-core holds it',
+  'src/analysis/contract/view.js': 'Contract tab pure core (CT-03); the tab (CT-06) wires it, test-contract-core holds it',
+  'src/analysis/contract/exposure.js': 'Contract tab pure core (CT-03); the tab (CT-06) wires it, test-contract-core holds it',
+  'src/analysis/contract/notices.js': 'Contract tab pure core (CT-03); the tab (CT-06) wires it, test-contract-core holds it',
   'src/agent/update/periodUpdate.js': 'update cycle, wired in C2 (test-skedy-updates holds it)',
   'src/analysis/gen/generate.js': 'Intelligent Scheduling S1 generator (docs/roadmap/intelligent-scheduling.md); the S3 wizard window wires it, test-gen holds it',
   'src/analysis/gen/units.js': 'Intelligent Scheduling 8.4a hours -> days / minutes; used by gen/generate.js, test-gen holds it',
