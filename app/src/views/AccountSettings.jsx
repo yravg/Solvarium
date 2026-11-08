@@ -5,6 +5,7 @@
 import React, { useEffect, useState } from 'react';
 import { tr } from '../i18n/index.js';
 import { ROLES, setRole, roleFromMe } from '../projects/role.js';
+import './adminStrings.js';
 
 const getJson = async (url, opts) => {
   const r = await fetch(url, { credentials: 'same-origin', ...opts });
@@ -13,6 +14,62 @@ const getJson = async (url, opts) => {
   return data;
 };
 const note = { fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--ink-muted)', padding: '6px 10px 4px', lineHeight: 1.4 };
+const fld = { fontSize: 11, width: '100%', boxSizing: 'border-box' };
+
+function SsoPanel({ org }) {
+  const owner = org.role === 'owner';
+  const [form, setForm] = useState({ issuer: '', clientId: '', clientSecret: '', domains: '', secretSet: false });
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }));
+  useEffect(() => {
+    if (!owner) return;
+    let live = true;
+    getJson(`/api/orgs/${org.id}/sso`).then(d => {
+      if (!live) return;
+      const s = d.sso;
+      setForm(f => ({ ...f, issuer: s ? s.issuer : '', clientId: s ? s.clientId : '', domains: s ? (s.domains || []).join(', ') : '', secretSet: !!(s && s.clientSecretSet), clientSecret: '' }));
+    }).catch(e => { if (!live) return; const m = String((e && e.message) || ''); setMsg(!m || /failed to fetch|network/i.test(m) ? tr('admin.network') : m); });
+    return () => { live = false; };
+  }, [org.id, owner]);
+  const domains = () => form.domains.split(/[,\s]+/).map(s => s.trim()).filter(Boolean);
+  const run = async (fn) => {
+    setBusy(true); setMsg('');
+    try { await fn(); } catch (e) { const m = String((e && e.message) || ''); setMsg(!m || /failed to fetch|network/i.test(m) ? tr('admin.network') : m); }
+    setBusy(false);
+  };
+  const test = () => run(async () => {
+    const r = await getJson(`/api/orgs/${org.id}/sso/test`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ issuer: form.issuer.trim() }) });
+    setMsg(r && r.ok ? tr('admin.sso_test_ok', { issuer: r.issuer || form.issuer.trim() }) : tr('admin.sso_test_fail'));
+  });
+  const save = (e) => {
+    e.preventDefault();
+    const secret = form.clientSecret.trim();
+    const body = { issuer: form.issuer.trim(), clientId: form.clientId.trim(), domains: domains() };
+    if (secret) body.clientSecret = secret; // blank keeps the stored secret; the field is cleared after a save
+    run(async () => {
+      const r = await getJson(`/api/orgs/${org.id}/sso`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      setForm(f => ({ ...f, clientSecret: '', secretSet: !!(r && r.sso && r.sso.clientSecretSet) || !!secret || f.secretSet }));
+      setMsg(tr('admin.sso_saved'));
+    });
+  };
+  return (
+    <form data-testid={'sso-panel-' + org.id} onSubmit={save} style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '4px 10px 8px' }}>
+      <div className="menu-hd">{tr('admin.sso_title')}</div>
+      <div style={note}>{tr('admin.sso_saml')}</div>
+      {!owner ? <div style={note} data-testid={'sso-disabled-' + org.id}>{tr('admin.owner_only')}</div> : null}
+      <label style={note}>{tr('admin.sso_issuer')}<input aria-label={tr('admin.sso_issuer')} data-testid={'sso-issuer-' + org.id} value={form.issuer} onChange={set('issuer')} disabled={!owner || busy} style={fld} /></label>
+      <label style={note}>{tr('admin.sso_client')}<input aria-label={tr('admin.sso_client')} data-testid={'sso-client-' + org.id} value={form.clientId} onChange={set('clientId')} disabled={!owner || busy} style={fld} /></label>
+      <label style={note}>{tr('admin.sso_secret')}<input type="password" autoComplete="new-password" aria-label={tr('admin.sso_secret')} data-testid={'sso-secret-' + org.id} value={form.clientSecret} onChange={set('clientSecret')} disabled={!owner || busy} placeholder={form.secretSet ? tr('admin.sso_secret_keep') : tr('admin.sso_secret_new')} style={fld} /></label>
+      <label style={note}>{tr('admin.sso_domains')}<input aria-label={tr('admin.sso_domains')} data-testid={'sso-domains-' + org.id} value={form.domains} onChange={set('domains')} disabled={!owner || busy} placeholder={tr('admin.sso_domains_hint')} style={fld} /></label>
+      <div style={{ display: 'flex', gap: 4 }}>
+        <button type="button" className="pill" data-testid={'sso-test-' + org.id} disabled={!owner || busy} title={owner ? tr('admin.sso_test_tip') : tr('admin.owner_only')} onClick={test}>{tr('admin.sso_test')}</button>
+        <button type="submit" className="pill" data-testid={'sso-save-' + org.id} disabled={!owner || busy} title={owner ? tr('admin.sso_save_tip') : tr('admin.owner_only')}>{tr('admin.sso_save')}</button>
+      </div>
+      {msg ? <div style={note} role="status" data-testid={'sso-msg-' + org.id}>{msg}</div> : null}
+    </form>
+  );
+}
 
 export default function AccountSettings() {
   const [me, setMe] = useState(undefined); // undefined = loading, null = no account here
@@ -83,6 +140,7 @@ export default function AccountSettings() {
                   <button type="submit" className="pill">{tr('members.invite')}</button>
                 </form>
               ) : null}
+              <SsoPanel org={org} />
             </div>
           ))}
           <div style={note}>{tr('members.roles_note')} {tr('account.delete_note')}</div>

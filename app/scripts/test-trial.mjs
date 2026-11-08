@@ -82,9 +82,9 @@ try {
   ok((await db.columns('accounts')).includes('trial_ends_at') && (await db.columns('users')).includes('password_hash'), 'migration 019 adds accounts.trial_ends_at and users.password_hash');
   const bad = await call('POST', '/api/auth/signup', { email: 'nope', password: 'longenough1', orgName: 'X' });
   ok(bad.status === 400, 'a bad email is refused (400)');
-  ok((await call('POST', '/api/auth/signup', { email: 'ana@example.com', password: 'short', orgName: 'X' })).status === 400, 'a password under 8 characters is refused (400)');
-  ok((await call('POST', '/api/auth/signup', { email: 'ana@example.com', password: 'longenough1', orgName: '' })).status === 400, 'a missing organisation name is refused (400)');
-  const a = await call('POST', '/api/auth/signup', { email: 'Ana@Example.com', password: 'longenough1', orgName: 'Riverside Builders', name: 'Ana' });
+  ok((await call('POST', '/api/auth/signup', { email: 'ana@example.com', password: 'short', orgName: 'X' })).status === 400, 'a password that misses the rule is refused (400)');
+  ok((await call('POST', '/api/auth/signup', { email: 'ana@example.com', password: 'Longenough1x', orgName: '' })).status === 400, 'a missing organisation name is refused (400)');
+  const a = await call('POST', '/api/auth/signup', { email: 'Ana@Example.com', password: 'Longenough1x', orgName: 'Riverside Builders', name: 'Ana' });
   ok(a.status === 200 && a.body.user && a.body.user.email === 'ana@example.com' && !!a.session, 'sign-up answers the user and a session cookie (the user lands in the app)');
   ok(/HttpOnly/.test(a.cookie) && /SameSite=Lax/.test(a.cookie), 'the cookie is HttpOnly and SameSite=Lax like the link sign-in');
   const org = a.body.orgs && a.body.orgs[0];
@@ -93,14 +93,14 @@ try {
   const me = await call('GET', '/api/auth/me', null, a.session);
   ok(me.status === 200 && me.body.orgs[0].trialEndsAt === org.trialEndsAt && me.body.orgs[0].plan === 'free', '/api/auth/me carries plan and trialEndsAt on every organisation (what the header chip reads)');
   const row = await db.get('SELECT password_hash FROM users WHERE email = ?', 'ana@example.com');
-  ok(row && row.password_hash && !row.password_hash.includes('longenough1'), 'the password is stored only as a salted hash');
-  ok((await call('POST', '/api/auth/signup', { email: 'ana@example.com', password: 'longenough2', orgName: 'Again' })).status === 409, 'the same email cannot sign up twice (409)');
+  ok(row && row.password_hash && !row.password_hash.includes('Longenough1x'), 'the password is stored only as a salted hash');
+  ok((await call('POST', '/api/auth/signup', { email: 'ana@example.com', password: 'Longenough2x', orgName: 'Again' })).status === 409, 'the same email cannot sign up twice (409)');
 
   console.log('server: password sign-in and the link still work');
-  const l = await call('POST', '/api/auth/login', { email: 'ANA@example.com', password: 'longenough1' });
+  const l = await call('POST', '/api/auth/login', { email: 'ANA@example.com', password: 'Longenough1x' });
   ok(l.status === 200 && !!l.session && l.body.orgs[0].trialEndsAt === org.trialEndsAt, 'email + password signs in and answers the same payload');
   ok((await call('POST', '/api/auth/login', { email: 'ana@example.com', password: 'wrong-wrong' })).status === 401, 'a wrong password is refused (401)');
-  ok((await call('POST', '/api/auth/login', { email: 'nobody@example.com', password: 'longenough1' })).status === 401, 'an unknown email gets the same 401 (no account leak)');
+  ok((await call('POST', '/api/auth/login', { email: 'nobody@example.com', password: 'Longenough1x' })).status === 401, 'an unknown email gets the same 401 (no account leak)');
   await call('POST', '/api/auth/link', { email: 'ana@example.com' });
   const m = [...mailer.outbox].reverse().find(x => x.to === 'ana@example.com'), t = m && /signin=([\w-]+)/.exec(m.text);
   const viaLink = await call('POST', '/api/auth/signin', { token: t ? t[1] : '' });

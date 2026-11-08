@@ -5,13 +5,15 @@
 // lock what they check (a row FOR UPDATE on PostgreSQL; SQLite's BEGIN IMMEDIATE already serialises writers), so a
 // sign-in link works once and the last owner cannot be demoted by two requests at the same moment.
 import { randomBytes, randomInt, randomUUID, createHash, scryptSync, timingSafeEqual } from 'node:crypto';
+import { passwordError } from './passwordRule.mjs';
 
 export const ROLES = ['owner', 'editor', 'approver', 'viewer']; // FEAT-20 / COL-002: an approver reads and signs off, never writes records
 /** roles that may sign off (approve a change request, merge a scenario into the live schedule) */
 export const APPROVER_ROLES = ['owner', 'approver'];
 const LINK_MIN = 15, CODE_TRIES = 5, RESET_MIN = 60, SESSION_DAYS = 30, INVITE_DAYS = 7;
 const newCode = () => String(randomInt(0, 1000000)).padStart(6, '0'); // 6 digits, crypto random
-export const TRIAL_DAYS = 14, PASSWORD_MIN = 8; // T-15-02: the free trial a sign-up starts
+export const TRIAL_DAYS = 14; // T-15-02: the free trial a sign-up starts
+export { PASSWORD_MIN } from './passwordRule.mjs';
 export const hashPassword = (pw, salt = randomBytes(16).toString('hex')) => salt + ':' + scryptSync(String(pw), salt, 32).toString('hex');
 const checkPassword = (pw, stored) => {
   const [salt, h] = String(stored || '').split(':');
@@ -40,6 +42,9 @@ export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now()
   let lastPurge = -Infinity;
   const adminSet = new Set(admins.map(normEmail).filter(Boolean));
   const INVITE_ONLY = 'Sign-up is by invitation only. Ask an owner of your organisation to invite you.';
+  let auditSink = null;
+  const trail = async (user, orgId, row) => { if (auditSink) await auditSink.systemAdd(user, Number(orgId), row); };
+  const requirePassword = (password) => { const msg = passwordError(password); if (msg) throw new HttpError(400, msg); };
   // may this e-mail get a NEW account? (h: db or the open transaction)
   const mayJoin = async (e, h = db) => signup !== 'invite' || adminSet.has(e) || !!(await one(h, 'SELECT 1 AS ok FROM invites WHERE email = ? AND accepted_at IS NULL AND expires_at > ?', e, iso()));
 
@@ -53,6 +58,7 @@ export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now()
       await t.run('INSERT INTO users (id, email, name, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (email) DO NOTHING', user.id, user.email, user.name, user.created_at);
       user = await one(t, 'SELECT * FROM users WHERE email = ?', email);
     }
+    await auth.noteSignIn(t, user.id);
     const session = token();
     await t.run('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)', hash(session), user.id, iso(SESSION_DAYS * 86400000));
     return { session, user };
@@ -103,7 +109,7 @@ export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now()
     async signUp({ email, password, orgName, name = '' } = {}) {
       const e = normEmail(email);
       if (!validEmail(e)) throw new HttpError(400, 'Enter a valid email address.');
-      if (String(password || '').length < PASSWORD_MIN) throw new HttpError(400, `Choose a password of at least ${PASSWORD_MIN} characters.`);
+      requirePassword(password);
       const n = String(orgName || '').trim();
       if (!n) throw new HttpError(400, 'Give the organisation a name.');
       return db.tx(async (t) => {
@@ -115,6 +121,7 @@ export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now()
         const trialEndsAt = iso(TRIAL_DAYS * 86400000);
         const orgId = Number((await t.get('INSERT INTO accounts (name, created_at, trial_ends_at) VALUES (?, ?, ?) RETURNING id', n.slice(0, 120), iso(), trialEndsAt)).id);
         await t.run('INSERT INTO members (account_id, user_id, role, created_at) VALUES (?, ?, ?, ?)', orgId, user.id, 'owner', iso());
+        await auth.noteSignIn(t, user.id);
         const session = token();
         await t.run('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)', hash(session), user.id, iso(SESSION_DAYS * 86400000));
         return { session, user };
@@ -126,6 +133,7 @@ export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now()
       await auth.purgeExpired();
       const user = await one(db, 'SELECT * FROM users WHERE email = ?', normEmail(email));
       if (!user || !user.password_hash || !checkPassword(password, user.password_hash)) throw new HttpError(401, 'Wrong email or password.');
+      await auth.noteSignIn(db, user.id);
       const session = token();
       await db.run('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)', hash(session), user.id, iso(SESSION_DAYS * 86400000));
       return { session, user };
@@ -145,7 +153,7 @@ export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now()
 
     /** Token + new password -> the password changes, every other session ends, the caller is signed in. */
     resetPassword(resetToken, password) {
-      if (String(password || '').length < PASSWORD_MIN) throw new HttpError(400, `Choose a password of at least ${PASSWORD_MIN} characters.`);
+      requirePassword(password);
       return db.tx(async (t) => {
         const row = await one(t, 'SELECT * FROM password_resets WHERE token_hash = ?' + t.forUpdate, hash(resetToken));
         if (!row || row.used_at || row.expires_at < iso()) throw new HttpError(401, 'This reset link is invalid or has expired. Ask for a new one.');
@@ -153,6 +161,7 @@ export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now()
         if (!user) throw new HttpError(401, 'This reset link is invalid or has expired. Ask for a new one.');
         await t.run('UPDATE password_resets SET used_at = ? WHERE token_hash = ?', iso(), row.token_hash);
         await t.run('UPDATE users SET password_hash = ? WHERE id = ?', hashPassword(password), user.id);
+        await auth.noteSignIn(t, user.id);
         await t.run('DELETE FROM sessions WHERE user_id = ?', user.id);
         const session = token();
         await t.run('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)', hash(session), user.id, iso(SESSION_DAYS * 86400000));
@@ -214,7 +223,13 @@ export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now()
     /** Members of an org; only its members may list them. An outsider gets "not found" (no existence leak). */
     async members(user, orgId) {
       if (!(await auth.roleIn(user.id, orgId))) throw new HttpError(404, 'Organisation not found.');
-      return db.all('SELECT u.id, u.email, u.name, m.role FROM members m JOIN users u ON u.id = m.user_id WHERE m.account_id = ? ORDER BY u.email' + db.bin, orgId);
+      return db.all('SELECT u.id, u.email, u.name, m.role, u.last_login_at AS "lastLoginAt", m.deactivated_at AS "deactivatedAt" FROM members m JOIN users u ON u.id = m.user_id WHERE m.account_id = ? ORDER BY u.email' + db.bin, orgId);
+    },
+
+    /** Pending invites. Members may read them; the token stays on the server. */
+    async pendingInvites(user, orgId) {
+      if (!(await auth.roleIn(user.id, orgId))) throw new HttpError(404, 'Organisation not found.');
+      return db.all('SELECT email, role, expires_at AS "expiresAt" FROM invites WHERE account_id = ? AND accepted_at IS NULL AND expires_at > ? ORDER BY email' + db.bin, Number(orgId), iso());
     },
 
     async invite(user, orgId, email, role = 'editor') {
@@ -258,6 +273,63 @@ export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now()
         if (cur === 'owner' && role !== 'owner' && owners <= 1) throw new HttpError(409, 'An organisation needs at least one owner.');
         await t.run('UPDATE members SET role = ? WHERE account_id = ? AND user_id = ?', role, Number(orgId), memberId);
         return { userId: memberId, role };
+      });
+    },
+
+    /** G43: a successful sign-in. A member deactivated in every organisation cannot sign in. */
+    async noteSignIn(h, userId) {
+      const rows = await h.all('SELECT deactivated_at FROM members WHERE user_id = ?', userId);
+      if (rows.length && rows.every(r => r.deactivated_at)) throw new HttpError(403, 'This account is deactivated. Ask an owner to reactivate it.');
+      await h.run('UPDATE users SET last_login_at = ? WHERE id = ?', iso(), userId);
+    },
+
+    bindAudit(audit) { auditSink = audit; },
+
+    /** Owner sends the pending invite again. An accepted invite is refused. */
+    async resendInvite(user, orgId, email) {
+      const own = await auth.roleIn(user.id, orgId);
+      if (!own) throw new HttpError(404, 'Organisation not found.');
+      if (own !== 'owner') throw new HttpError(403, 'Only an owner can resend an invite.');
+      const e = normEmail(email);
+      if (!validEmail(e) || e.length > 200) throw new HttpError(400, 'Enter a valid email address.');
+      const pending = await db.get('SELECT * FROM invites WHERE account_id = ? AND email = ? AND accepted_at IS NULL AND expires_at > ? ORDER BY expires_at DESC', Number(orgId), e, iso());
+      if (!pending) {
+        const accepted = await db.get('SELECT 1 AS n FROM invites WHERE account_id = ? AND email = ? AND accepted_at IS NOT NULL', Number(orgId), e);
+        if (accepted) throw new HttpError(409, 'This invite was already accepted.');
+        throw new HttpError(404, 'No pending invite for that address.');
+      }
+      const t = token();
+      await db.run('UPDATE invites SET token_hash = ?, expires_at = ? WHERE token_hash = ?', hash(t), iso(INVITE_DAYS * 86400000), pending.token_hash);
+      const org = await one(db, 'SELECT name FROM accounts WHERE id = ?', Number(orgId));
+      await mailer.send({ to: e, subject: `You are invited to ${org.name} on ${brand}`, text: `Join ${org.name}: ${appUrl}/login?invite=${t}\nThe invite works for ${INVITE_DAYS} days.` });
+      await trail(user, Number(orgId), { action: 'invite-resend', subject: e, result: 'ok' });
+      return { invited: e, role: pending.role, token: t };
+    },
+
+    /** Owner deactivates or reactivates a member. The row, records and seat stay. A fully deactivated account cannot sign in. */
+    async setMemberActive(user, orgId, memberId, active) {
+      const own = await auth.roleIn(user.id, orgId);
+      if (!own) throw new HttpError(404, 'Organisation not found.');
+      if (own !== 'owner') throw new HttpError(403, active ? 'Only an owner can reactivate a member.' : 'Only an owner can deactivate a member.');
+      memberId = String(memberId || '');
+      if (!/^[\w-]{1,80}$/.test(memberId)) throw new HttpError(400, 'Member not found.');
+      if (memberId === user.id) throw new HttpError(409, 'You cannot deactivate your own account here.');
+      return db.tx(async (t) => {
+        await t.lockAccount(Number(orgId));
+        const cur = await t.get('SELECT role, deactivated_at FROM members WHERE account_id = ? AND user_id = ?', Number(orgId), memberId);
+        if (!cur) throw new HttpError(404, 'Member not found.');
+        if (!active && cur.role === 'owner') {
+          const owners = await t.get("SELECT COUNT(*) AS n FROM members WHERE account_id = ? AND role = 'owner' AND deactivated_at IS NULL", Number(orgId));
+          if (Number(owners.n) <= 1) throw new HttpError(409, 'An organisation needs at least one owner who can sign in.');
+        }
+        const at = active ? null : iso();
+        await t.run('UPDATE members SET deactivated_at = ? WHERE account_id = ? AND user_id = ?', at, Number(orgId), memberId);
+        if (!active) {
+          const left = await t.get('SELECT COUNT(*) AS n FROM members WHERE user_id = ? AND deactivated_at IS NULL', memberId);
+          if (!Number(left.n)) await t.run('DELETE FROM sessions WHERE user_id = ?', memberId);
+        }
+        await trail(user, Number(orgId), { action: active ? 'member-reactivate' : 'member-deactivate', subject: memberId, result: 'ok' });
+        return { userId: memberId, deactivated: !active, deactivatedAt: at };
       });
     },
   };
