@@ -19,7 +19,8 @@ check('candidates: shorthand reaches "Mobilise heavy lift vessel" (V10)', c.incl
 check('candidates: at most 25, none for words that name nothing', candidateActivities(p, 'heavy lift vessel '.repeat(3)).length <= 25 && candidateActivities(p, 'zzz qqq').length === 0);
 
 const ans = (act) => async () => ({ model: 'fake', answers: { op: { choice: 'delay_start', confidence: 0.9 }, scope: { choice: 'Marine spread', confidence: 0.9 }, shorter: { noul: 0.1 }, ...(act ? { act: { choice: act[0], confidence: act[1] } } : {}) } });
-const run = (act) => jevEdit({ project: p, message: 'HLV mob slips 10 days', ask: ans(act) });
+// the rules now parse "HLV mob slips 10 days" (P5), so the Jev route is exercised with a sentence they do not know
+const run = (act) => jevEdit({ project: p, message: 'HLV mob will be 10 days behind', ask: ans(act) });
 const one = await run(['V10', 0.9]);
 check('route: a confident activity becomes the only target', one && one.r.kind === 'delay_start' && one.r.value === 10 && [...one.r.targets].join() === 'V10', JSON.stringify(one && [...one.r.targets]));
 check('route: unsure activity answer falls through (a phase edit would over-reach)', await run(['V10', 0.5]) === null);
@@ -28,5 +29,5 @@ const phase = await run(['whole_phase', 0.9]);
 check('route: whole_phase uses the phase scope', phase && [...phase.r.targets].length > 1, JSON.stringify(phase && [...phase.r.targets]));
 const noAct = await run(null);
 check('route: no activity answer keeps the phase route', noAct && [...noAct.r.targets].length > 1);
-check('route: delay_start with an unclear direction (shorter 0.5) still goes later', (await jevEdit({ project: p, message: 'HLV mob slips 10 days', ask: async () => ({ model: 'f', answers: { op: { choice: 'delay_start', confidence: 0.9 }, scope: { choice: 'Marine spread', confidence: 0.9 }, shorter: { noul: 0.5 }, act: { choice: 'V10', confidence: 0.9 } } }) })) !== null);
+check('route: delay_start with an unclear direction (shorter 0.5) still goes later', (await jevEdit({ project: p, message: 'HLV mob will be 10 days behind', ask: async () => ({ model: 'f', answers: { op: { choice: 'delay_start', confidence: 0.9 }, scope: { choice: 'Marine spread', confidence: 0.9 }, shorter: { noul: 0.5 }, act: { choice: 'V10', confidence: 0.9 } } }) })) !== null);
 process.exit(fail ? 1 : 0);

@@ -4,7 +4,7 @@
 // scripts/test-ci-suites.mjs fails when a test:* script is neither in test.yml (as `npm run <name>` or as its
 // script file) nor in NOT_IN_CI, so a new suite cannot silently stay out of CI.
 export const FAST = [
-  'test:engine', 'test:agent', 'test:system-one', 'test:shell', 'test:proj-format', 'test:agent-sessions', 'test:planner-checks', 'test:skedy-offshore', 'test:jev-scope', 'test:industry-packs', 'test:dcma-strict', 'test:alice', 'test:agent-insights', 'test:agent-memory', 'test:agent-memory-wire', 'test:agent-templates', 'test:agent-apply',
+  'test:engine', 'test:agent', 'test:system-one', 'test:shell', 'test:proj-format', 'test:agent-sessions', 'test:planner-checks', 'test:skedy-offshore', 'test:jev-scope', 'test:industry-packs', 'test:skedy-b4', 'test:skedy-p5', 'test:skedy-plugin', 'test:skedy-explore', 'test:dcma-strict', 'test:alice', 'test:agent-insights', 'test:agent-memory', 'test:agent-memory-wire', 'test:agent-templates', 'test:agent-apply',
   'test:timeline', 'test:xer', 'test:plf', 'test:plf-coverage', 'test:p6bp-3', 'test:xer-export', 'test:spider', 'test:xlsx', 'test:contract-core', 'test:progress', 'test:skedy-updates', 'test:projects', 'test:nav-window', 'test:save-undo', 'test:editions', 'test:edition-gating', 'test:ref005', 'test:data-transfer', 'test:table-objects', 'test:arcl', 'test:airl-split', 'test:engine-guards', 'test:engine-rs', 'test:engine-wasm', 'test:desktop-config', 'test:desktop-server', 'test:desktop-update', 'test:storage-dlg', 'test:sprj-login',
   'test:cpm-float-calendars', 'test:spider-minute-cpm', 'test:spider-golden', 'test:spider-p6-import', 'test:spider-import-tables', 'test:msp-fields', 'test:spider-tsv-export', 'test:spider-import-portfolio', 'test:spider-floats', 'test:fuse', 'test:fuse-golden', 'test:spider-rsc', 'test:spider-best', 'test:probe-rscA', 'test:spider-avail', 'test:res-skills', 'test:spider-matfund', 'test:prev-version',
   'test:spider-app', 'test:spider-server', 'test:sprj', 'test:agent-spider', 'test:p6-wiring', 'test:generative', 'test:gen', 'test:network',
@@ -17,10 +17,6 @@ export const FAST = [
   'test:p2-scenarios', 'test:export-raster', 'test:cpm-incr-prop',
   'test:gantt-views',
   'test:xlg-reports',
-  'test:contract-exhibits', // CT-07 Exhibit A scope view and Exhibit C live checks
-  'test:contract-agreement', // CT-07 Agreement + Milestones: sample agreement seed, every UI string key present
-  'test:contract-exposure', // CT-07 Exposure + Notices: per-period/milestone exposure, summary, notice periods, malformed contract warning
-  'test:contract-data', // CT-04 Contract tab data: forms numbers, Exhibit C defaults pack, Exhibit A per industry pack
   'test:imex', 'test:storage-targets', 'test:web-viewer',
   'test:jsx-literals', 'test:i18n-parity-rows', 'test:uia',
   'test:ci-suites', 'test:dead', 'test:ids', 'test:safe',
@@ -201,6 +197,10 @@ export const FAST = [
   'test:mcp', // PLG-051 / PLG-052 MCP: tools from the schema, no write tool, read-only T0, relay tokens + revoke + tab, headless org MCP with audit, extension agent tools
   'test:gds', // GDS Google Drive and Sheets: config gate, Drive / Sheets request shapes on a fake fetch, Sheet diff and apply
   'test:community-model', // COM-002/004/006 community model, client against server/community.mjs on SQLite, offline copy, drafts, repro pack cards, Ask drafts, installable posts
+  'test:contract-exhibits', // CT-07 Exhibit A scope view and Exhibit C live checks
+  'test:contract-agreement', // CT-07 Agreement + Milestones: sample agreement seed, every UI string key present
+  'test:contract-exposure', // CT-07 Exposure + Notices: per-period/milestone exposure, summary, notice periods, malformed contract warning
+  'test:contract-data', // CT-04 Contract tab data: forms numbers, Exhibit C defaults pack, Exhibit A per industry pack
 ];
 
 const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs test-analysis-*.mjs) in the e2e job';
@@ -208,6 +208,7 @@ const RUNNER = 'group alias of scripts/run-tests.mjs (CODE-15); every suite of t
 const UI = 'browser smoke against a dev server on UI_URL; run locally (CLAUDE.md UI smoke list)';
 export const NOT_IN_CI = {
   'test:contract-exposure-ui': 'CT-07 browser smoke (Playwright), needs a dev server (UI_URL); skips without one',
+  'test:contract-agreement-ui': UI,
   'test:cpa-ui': 'needs a dev server (UI_URL)',
   'test:f185-ui': 'browser suite, needs a dev server (UI_URL)',
   'test:model-ui': 'browser suite, needs a dev server (UI_URL)',
@@ -242,7 +243,6 @@ export const NOT_IN_CI = {
   'test:ws-c06-ui': UI, 'test:ws-finui-ui': UI, 'test:ws-c07-ui': UI, 'test:ws-s-console-ui': UI, 'test:ws-c08-ui': UI, 'test:ws-c09-ui': UI, 'test:edition-gating-ui': UI, 'test:pbs-ui': UI, 'test:login-ui': UI, 'test:dist-ui': UI, 'test:navtree-ui': UI, 'test:access-import-ui': UI, 'test:ws-c10-ui': UI, 'test:acc-ui': UI, 'test:proj-format-ui': UI,
   'test:table-sets-ui': UI, 'test:table-analysis-ui': UI, 'test:table-cells-ui': UI, 'test:table-views-ui': UI, 'test:f01-data-ui': UI, 'test:f01-pages-ui': UI, 'test:f01-res-ui': UI, 'test:f23-additional-ui': UI,
   'test:agent-dock-ui': UI, 'test:ws-c11-ui': UI, 'test:ws-c12-ui': UI, 'test:uia-ui': UI, 'test:ws-pls-ui': UI, 'test:ws-w1-ui': UI, 'test:ws-w2-ui': UI, 'test:p6bp-ui': 'needs a dev server', 'test:ws-w3-ui': UI,
-  'test:contract-agreement-ui': UI,
   'test:gantt-views-ui': UI,
   'test:xlg-ui': UI,
   'test:xlg-book-ui': UI,

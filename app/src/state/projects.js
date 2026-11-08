@@ -67,6 +67,18 @@ export const projectActions = {
       if (key === 'blank') this.projGo(p);
     } catch (err) { this.projErr(err); }
   },
+  // Development shelf (projects/devFolder.js): a stored project from a built reference schedule, not opened → the new row or null.
+  async projCreateDev({ project, startDate, name, code, notes, versions = [] }) {
+    const iso = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d : undefined;
+    try {
+      const p = await this.projApi.createProject({ project, name, code, notes, industry: 'Skedy scenario', startDate: iso(startDate) });
+      // more versions (the road's cut-offs): v1 stays the baseline, each next one a week later
+      let c = p.cutoffs[0], at = new Date(c.cutoff_date + 'T00:00:00Z');
+      for (const v of versions) { at = new Date(at.getTime() + 7 * 864e5); c = await this.projApi.saveVersion(c.id, { project: v.project, startDate: iso(v.startDate), cutoff_date: at.toISOString().slice(0, 10) }); }
+      await this.projLoad();
+      return p;
+    } catch (err) { this.projErr(err); return null; }
+  },
   // Save of the built-in Riverside demo on screen: a My project of the schedule as it is now, edits included (a template clone would drop them).
   async projSaveDemo() {
     try {
@@ -256,6 +268,7 @@ export const projectActions = {
     const u = this.state.projUi, a = this.projActive();
     return {
       rows: this.state.projRows, error: u.error, calc: a ? this.spiderVals(this.state) : null, // the calculation profile of the open version (state/spider.js)
+      store: this.projApi, createDev: this.projCreateDev, // records for the Development shelf and the update cycle
       activeId: a ? a.project.id : null, activeProject: a ? a.project : null, activeCutoff: a ? a.cutoff : null,
       // UX-11: the schedule on screen, saved or not (the demo opened on first visit is not a stored row)
       current: this.state.ready && this.project ? { name: this.project.name || this.state.customName || '', n: (this.project.activities || []).length, start: this.state.startDate || '', code: a ? a.project.code : null } : null,

@@ -13,7 +13,7 @@ const write = process.argv.includes('--write-floors');
 let fail = 0;
 const next = {};
 const pendingAll = [];
-console.log('scenario          ' + ['build', 'review', 'event', 'impact', 'recover'].map(s => s.padEnd(9)).join('') + 'score');
+console.log('scenario          ' + ['build', 'review', 'event', 'impact', 'recover', 'explore'].map(s => s.padEnd(9)).join('') + 'score');
 for (const sc of OFFSHORE_SCENARIOS) {
   const r = await runScenario(sc, { today: '2026-11-02' });
   next[sc.id] = {};

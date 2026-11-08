@@ -3,7 +3,8 @@
 // default set is the strict DCMA 14 (AUD2-C1) plus the Solvarium extras, and a band or weight the planner changes in a
 // custom set reaches every consumer (Validation tab, Dashboard, agent, pack, portfolio, submittal gate). Findings keep the
 // old shape { id, status, title, message, ids, metric, threshold, items } plus { code, no, group, cat, weight, text }.
-import { runScheme, PRESETS, DEFAULT_SCHEME, defOf, cptText } from '../analysis/quality/metrics.js';
+import { runScheme, PRESETS, DEFAULT_SCHEME, defOf, cptText, editableScheme } from '../analysis/quality/metrics.js';
+import { packById } from './industry/index.js';
 import { scheduleOf } from '../analysis/quality/schedule.js';
 
 // Validation tab codes keep the check ids the gate, portfolio and agent already read.
@@ -15,6 +16,21 @@ export const CHECK_ID = { VT1: 'dcma-missing-logic', VT2: 'dcma-missing-successo
   EX1: 'dcma-short-duration', EX2: 'dcma-critical-density', EX3: 'dcma-schedule-density', EX4: 'dcma-unassigned-work' };
 export const CAT_KEY = { Logic: 'logic', Float: 'float', 'Critical path': 'float', Duration: 'durations', 'Resources & cost': 'resources' };
 export const schemeLabel = scheme => (scheme && scheme.name) || (scheme && PRESETS[scheme.preset] ? PRESETS[scheme.preset].label : scheme && PRESETS[scheme.from] ? 'custom (from ' + PRESETS[scheme.from].label + ')' : 'custom');
+
+/** G5: the base scheme (default: the strict DCMA 14) with an industry pack's thresholds on the real checks: criticalDensityMax -> EX2 pass band,
+ *  highFloatDays -> FL1 float days, longDurationDays -> DU1 duration days. No pack, or a pack with no override, returns the base unchanged. */
+export function industryScheme(packId, base = DEFAULT_SCHEME) {
+  const o = (packById(packId) || {}).dcma || {};
+  if (!(o.criticalDensityMax || o.highFloatDays || o.longDurationDays)) return base;
+  const days = (e, re, n) => ({ ...e, filter: defOf(e, base.custom).filter.replace(re, (m, k) => k + n) });
+  const metrics = base.metrics.map(e => {
+    if (e.code === 'EX2' && o.criticalDensityMax) { const b = defOf(e, base.custom).bands; return { ...e, bands: { ...b, pass: o.criticalDensityMax, warn: Math.max(b.warn, o.criticalDensityMax) } }; }
+    if (e.code === 'FL1' && o.highFloatDays) return days(e, /(tf_wd > )[0-9]+/, o.highFloatDays);
+    if (e.code === 'DU1' && o.longDurationDays) return days(e, /(rem > )[0-9]+/, o.longDurationDays);
+    return e;
+  });
+  return { ...editableScheme(base), metrics, name: schemeLabel(base) + ' · ' + packById(packId).label.split(' (')[0] };
+}
 
 // C9 Spider / RCS profile: SS / FF links with a volume-based lag are informational for #3 lags and #4 FS share (out of both counts).
 const SPIDER_LINKS = { LG3: 1, LG4: 1 };
