@@ -37,6 +37,13 @@ export const KEEP = {
   'src/agent/samples/builderBriefs.js': 'SKA S5 golden builder briefs (synthetic); scripts/test-builder-accuracy.mjs and lib-builder-ratchet hold it',
   'src/agent/samples/offshoreScenarios.js': 'principal-planner offshore scenario pack (synthetic); scripts/test-skedy-offshore.mjs and test-planner-checks hold it',
   'src/agent/plannerChecks.js': 'SKA P2 principal-planner checks (pure); scripts/test-planner-checks.mjs and agent/workflow/scenarioRun.js hold it',
+  'src/agent/industry/index.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
+  'src/agent/industry/contracts.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
+  'src/agent/industry/standards.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
+  'src/agent/industry/offshore-oil-gas.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
+  'src/agent/industry/building.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
+  'src/agent/industry/road.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
+  'src/agent/industry/bridge.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
 };
 // Dead exports kept on purpose ('<file>:<name>').
 export const KEEP_EXPORTS = new Set([]);
