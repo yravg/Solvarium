@@ -4,7 +4,7 @@
 //   reg   : EoT register (analysis/forensics/eot.js: contract date, awarded wd -> LD date); may be null
 //   project.contract: XLG contract (analysis/xlg/cdRegister.js keyDates); may be absent
 //   ct01  : CT01 record (model.js); may be null
-// output: [{ id, name, type, activityId, contractDate, ldDate, awardedWd, rate, rateUnit, cap, start, ref (text | null), ldStatus:'empty'|'draft'|'referenced', keyDate ({due,status} | null), sources:['ct01'|'setup'|'register'|'xlg'] }]
+// output: array (with .warnings: [text], e.g. a malformed XLG contract) of [{ id, name, type, activityId, contractDate, ldDate, awardedWd, rate, rateUnit, cap, start, ref (text | null), ldStatus:'empty'|'draft'|'referenced', keyDate ({due,status} | null), sources:['ct01'|'setup'|'register'|'xlg'] }]
 //   joined by milestone id; order = CT01, setup LD rows, register, key dates. LD rate / cap live in the setup rows only.
 //   contractDate: register > CT01 > XLG key date due. ldDate: register (contract + awarded wd) > setup > CT01 revisedDate > contractDate.
 import { ldRows, ldRefText } from '../timecost/costs.js';
@@ -24,9 +24,10 @@ export function milestoneView(project, inputs, reg, ct01) {
     Object.assign(r, { name: r.name || m.name, activityId: r.activityId || m.act, regContract: m.contract, regLd: d.iso, awardedWd: d.awarded });
   }
   let kds = [];
-  try { kds = (project && project.contract && project.contract.keyDates) ? keyDates(project.contract) : []; } catch { /* shortcut: a malformed XLG contract hides its key dates instead of failing the list; upgrade when the tab shows an error line */ }
+  const warnings = [];
+  try { kds = (project && project.contract && project.contract.keyDates) ? keyDates(project.contract) : []; } catch (e) { warnings.push('xlg: ' + ((e && e.message) || String(e))); }
   for (const k of kds) { const r = get(k.id, 'xlg'); Object.assign(r, { name: r.name || k.label, keyDate: { due: k.due, status: k.status } }); }
-  return [...rows.values()].map((r) => {
+  const out = [...rows.values()].map((r) => {
     const contractDate = r.regContract || (r.ct && r.ct.contractDate) || (r.keyDate && r.keyDate.due) || null;
     return {
       id: r.id, name: r.name || '', type: r.type || null, activityId: r.activityId || null, contractDate,
@@ -34,4 +35,6 @@ export function milestoneView(project, inputs, reg, ct01) {
       rate: r.rate ?? null, rateUnit: unit, cap: r.cap ?? null, start: r.start || 0, ref: r.ref || null, ldStatus: r.ldStatus || 'empty', keyDate: r.keyDate || null, sources: r.sources,
     };
   });
+  out.warnings = warnings; // the screen shows a malformed XLG contract as a warning row
+  return out;
 }

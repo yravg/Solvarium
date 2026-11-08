@@ -1,3 +1,122 @@
-// Contract tab section (CT-07): replaced by the section worker.
+// Contract tab, Notices + EoT (CT-07): delay events -> notice and claim deadlines on the form's periods, hooks to the EoT register and the TIA
+// window, and the EoT register summary. Events: the TIA event library plus events typed here (ct01.noticeEvents); the date a notice was served
+// is ct01.noticeServed[eventId]. Claims are written to the EoT register exactly as the Forensics EoT register does (saveRegisterResult).
 import React from 'react';
-export default function Notices({ ctx }) { return <div data-testid="ct-sec-Notices">{ctx.t('ws.ct.title')}</div>; }
+import { EmptyState, Field, Input, KpiBand, KpiTile, Section, Select, StatusPill, Table, Th } from '../../../design/ui';
+import { addStrings } from '../../../i18n/index.js';
+import S from '../../../i18n/ws/contractExposure.js';
+import { noticeRows, periodsFor } from '../../../analysis/contract/notices.js';
+import { formFor } from '../../../analysis/contract/forms.js';
+import { loadRegister, saveRegisterResult, registerTotals, ldDate, claimStatus, calOf, contractCalendar } from '../../../analysis/forensics/eot.js';
+import { tiaStoreFor, projectKey } from '../../../analysis/forensics/stores.js';
+import { dmy } from '../../../analysis/forensics/rev.js';
+addStrings(S);
+
+const TONE = { ok: 'ok', 'due soon': 'warn', barred: 'bad', unknown: 'none' };
+const TIA = 'F113'; // the TIA wizard window
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const msg = (e) => (e && e.message) || String(e);
+const today = () => new Date().toISOString().slice(0, 10);
+const left = (due, asOf) => (due ? Math.round((Date.parse(due + 'T00:00:00Z') - Date.parse(asOf + 'T00:00:00Z')) / 86400000) : null);
+
+function read(ctx) {
+  const { api, ct01 } = ctx, app = api.app, project = api.project(), actx = app.analysisCtx(app.renderVals()), key = projectKey(actx);
+  const reg = loadRegister(key, project, actx.startDate) || { milestones: [], calendar: contractCalendar(project, actx.startDate) };
+  const tia = tiaStoreFor(actx).events().map((e) => ({ id: e.id, label: e.id + (e.title ? ' ' + e.title : ''), date: e.date || '', source: 'tia' }));
+  const typed = ((ct01 && ct01.noticeEvents) || []).map((e) => ({ ...e, source: 'manual' }));
+  return { key, reg, demo: !!actx.isDemo, events: tia.concat(typed) };
+}
+
+export default function Notices({ ctx }) {
+  const { api, t, ct01 } = ctx, readOnly = api.role() === 'viewer';
+  const [tick, setTick] = React.useState(0), [asOf, setAsOf] = React.useState(today), [ms, setMs] = React.useState(''), [draft, setDraft] = React.useState({ label: '', date: '' }), [bad, setBad] = React.useState(false);
+  const m = React.useMemo(() => { try { return api.project() ? read(ctx) : { error: t('ws.fx2.no_project') }; } catch (e) { return { error: msg(e) }; } }, [ct01, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (m.error) return <div role="alert" className="c4-note c4-bad" data-testid="ct-notices-error">{t('ws.ct.notices.error', { m: m.error })}</div>;
+
+  const form = formFor(ct01 && ct01.agreement && ct01.agreement.form), periods = periodsFor(form && form.notice, ct01 && ct01.noticePeriods);
+  const served = (ct01 && ct01.noticeServed) || {}, cal = calOf(m.reg);
+  const rows = noticeRows(m.events.map((e) => ({ ...e, noticed: served[e.id] || '' })), periods, cal, asOf);
+  const inReg = new Set(m.reg.milestones.flatMap((x) => (x.claims || []).map((c) => c.ev)));
+  const target = m.reg.milestones.find((x) => x.id === ms) || m.reg.milestones[0];
+  const tot = registerTotals(m.reg), claims = m.reg.milestones.flatMap((x) => (x.claims || []).map((c) => ({ ms: x, c })));
+  const noEot = m.demo ? t('ws.ct.notices.eot_demo') : !m.reg.milestones.length ? t('ws.ct.notices.eot_none') : '';
+
+  const setServed = (id, v) => ctx.set('noticeServed', { ...served, [id]: v }, 'Contract notice');
+  const addEvent = () => {
+    if (!draft.label.trim() || !ISO.test(draft.date)) { setBad(true); return; }
+    const list = (ct01 && ct01.noticeEvents) || [], used = new Set(list.map((e) => e.id));
+    let n = list.length + 1; while (used.has('N-' + String(n).padStart(2, '0'))) n++;
+    const r = ctx.set('noticeEvents', [...list, { id: 'N-' + String(n).padStart(2, '0'), label: draft.label.trim(), date: draft.date }], 'Contract notice');
+    if (!r || r.ok !== false) { setDraft({ label: '', date: '' }); setBad(false); }
+  };
+  const toEot = (e) => {
+    const next = { ...m.reg, milestones: m.reg.milestones.map((x) => (x === target ? { ...x, claims: [...(x.claims || []), { ev: e.id, claimed: null, awarded: null, notice: served[e.id] || '' }] } : x)) };
+    const res = saveRegisterResult(m.key, next);
+    if (res.ok) { api.toast(t('ws.ct.notices.eot_saved', { e: e.id, m: target.id })); setTick((n) => n + 1); } else api.toast(t('ws.ct.notices.eot_fail', { m: res.error }));
+  };
+  const u = periods ? t('ws.ct.notices.u.' + periods.unit) : '';
+
+  return (
+    <div data-testid="ct-sec-notices" style={{ display: 'grid', gap: 12 }}>
+      {readOnly ? <StatusPill tone="warn" testid="ct-notices-viewer">{t('ws.ct.notices.viewer')}</StatusPill> : null}
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+        <span data-testid="ct-notices-periods">{periods
+          ? <StatusPill tone="none" dot={false}>{t('ws.ct.notices.periods', { d: periods.delayDays, c: periods.claimDays ?? '—', u, b: periods.timeBar ? t('ws.ct.notices.bar') : '' })}</StatusPill>
+          : <StatusPill tone="warn">{t('ws.ct.notices.periods_none')}</StatusPill>}
+          {periods && !periods.overridden && form && form.verify.includes('notice.delayDays') ? <> <StatusPill tone="warn" dot={false} title={t('ws.ct.notices.verify_tip')} testid="ct-notices-verify">{t('ws.ct.notices.verify')}</StatusPill></> : null}</span>
+        <Field label={t('ws.ct.notices.asof')}><Input type="date" value={asOf} onChange={(e) => ISO.test(e.target.value) && setAsOf(e.target.value)} data-testid="ct-notices-asof" /></Field>
+      </div>
+
+      <Section title={t('ws.ct.notices.title')} testid="ct-notices-register">
+        <div className="c4-note" style={{ padding: '0 0 6px' }}>{t('ws.ct.notices.basis')}</div>
+        {!rows.length ? <EmptyState title={t('ws.ct.notices.empty_t')} body={t('ws.ct.notices.empty_b')} testid="ct-notices-empty" /> : (
+          <Table label={t('ws.ct.notices.label')} dense testid="ct-notices-table">
+            <thead><tr><Th>{t('ws.ct.notices.c.ev')}</Th><Th>{t('ws.ct.notices.c.date')}</Th><Th>{t('ws.ct.notices.c.due')}</Th><Th>{t('ws.ct.notices.c.claim')}</Th><Th>{t('ws.ct.notices.c.served')}</Th><Th num>{t('ws.ct.notices.c.left')}</Th><Th>{t('ws.ct.notices.c.st')}</Th><Th>{t('ws.ct.notices.c.src')}</Th><Th>{t('ws.ct.notices.c.act')}</Th></tr></thead>
+            <tbody>{rows.map((r, i) => { const e = m.events[i], d = left(r.noticeDue, asOf); return (
+              <tr key={r.id} data-testid={'ct-notice-' + r.id}>
+                <td title={r.event}>{r.event}</td><td>{dmy(e.date)}</td><td>{dmy(r.noticeDue)}</td><td>{dmy(r.claimDue)}</td>
+                <td><Input type="date" value={served[r.id] || ''} disabled={readOnly} aria-label={t('ws.ct.notices.served_label', { e: r.id })} onChange={(x) => (x.target.value === '' || ISO.test(x.target.value)) && setServed(r.id, x.target.value)} data-testid={'ct-notice-served-' + r.id} /></td>
+                <td className="num">{served[r.id] || d == null ? '—' : d}</td>
+                <td><StatusPill tone={TONE[r.status]} testid={'ct-notice-status-' + r.id}>{t('ws.ct.notices.st.' + r.status)}</StatusPill></td>
+                <td>{t('ws.ct.notices.src.' + e.source)}</td>
+                <td style={{ whiteSpace: 'normal', overflow: 'visible', textOverflow: 'clip', minWidth: 280 }}>
+                  {inReg.has(r.id) ? <StatusPill tone="ok" dot={false}>{t('ws.ct.notices.in_eot')}</StatusPill>
+                    : <button type="button" className="btn sm" disabled={readOnly || !!noEot} title={noEot || t('ws.ct.notices.to_eot_tip')} onClick={() => toEot(e)} data-testid={'ct-notice-eot-' + r.id}>{t('ws.ct.notices.to_eot')}</button>}
+                  {' '}<button type="button" className="btn sm" title={t('ws.ct.notices.to_tia_tip')} onClick={() => api.open(TIA)} data-testid={'ct-notice-tia-' + r.id}>{t('ws.ct.notices.to_tia')}</button>
+                  {e.source === 'manual' && !readOnly ? <>{' '}<button type="button" className="btn ghost sm" aria-label={t('ws.ct.notices.remove_label', { e: r.id })} onClick={() => ctx.set('noticeEvents', ct01.noticeEvents.filter((x) => x.id !== r.id), 'Contract notice')} data-testid={'ct-notice-rm-' + r.id}>{t('ws.ct.notices.remove')}</button></> : null}
+                </td>
+              </tr>); })}</tbody>
+          </Table>)}
+        {noEot && rows.length ? <div className="c4-note" style={{ padding: '6px 0 0' }} data-testid="ct-notices-eot-why">{noEot}</div> : null}
+        {m.reg.milestones.length > 1 && !m.demo ? (
+          <Field label={t('ws.ct.notices.eot_ms')}><Select value={target.id} onChange={(e) => setMs(e.target.value)} data-testid="ct-notices-eot-ms">{m.reg.milestones.map((x) => <option key={x.id} value={x.id}>{x.id + ' ' + (x.name || '')}</option>)}</Select></Field>) : null}
+      </Section>
+
+      <Section title={t('ws.ct.notices.add_title')} testid="ct-notices-add">
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end', padding: 8 }}>
+          <Field label={t('ws.ct.notices.add_label')} error={bad && !draft.label.trim() ? t('ws.ct.notices.add_bad') : undefined}><Input value={draft.label} disabled={readOnly} onChange={(e) => setDraft({ ...draft, label: e.target.value })} style={{ width: 260 }} data-testid="ct-notices-add-label" /></Field>
+          <Field label={t('ws.ct.notices.add_date')} error={bad && !ISO.test(draft.date) ? t('ws.ct.notices.add_bad') : undefined}><Input type="date" value={draft.date} disabled={readOnly} onChange={(e) => setDraft({ ...draft, date: e.target.value })} data-testid="ct-notices-add-date" /></Field>
+          <button type="button" className="btn primary sm" disabled={readOnly} onClick={addEvent} data-testid="ct-notices-add-go">{t('ws.ct.notices.add')}</button>
+        </div>
+      </Section>
+
+      <Section title={t('ws.ct.notices.eot_title')} testid="ct-notices-eot">
+        <KpiBand cols={4} label={t('ws.ct.notices.eot_title')} testid="ct-notices-eot-kpis">
+          <KpiTile label={t('ws.ct.notices.k.claimed')} value={tot.claimed} unit={' ' + t('ws.ct.notices.k.wd')} note={tot.claims + ' ' + t('ws.ct.notices.k.claims')} testid="ct-eot-claimed" />
+          <KpiTile label={t('ws.ct.notices.k.awarded')} value={tot.awarded} unit={' ' + t('ws.ct.notices.k.wd')} testid="ct-eot-awarded" />
+          <KpiTile label={t('ws.ct.notices.k.pending')} value={tot.pending} unit={' ' + t('ws.ct.notices.k.claims')} testid="ct-eot-pending" />
+          <KpiTile label={t('ws.ct.notices.k.barred')} value={tot.excluded} unit={' ' + t('ws.ct.notices.k.claims')} tone={tot.excluded ? 'bad' : undefined} testid="ct-eot-barred" />
+        </KpiBand>
+        <div className="c4-note" style={{ padding: '6px 0' }}>{t('ws.ct.notices.eot_basis')}</div>
+        {!claims.length ? <EmptyState title={t('ws.ct.notices.eot_empty_t')} body={t('ws.ct.notices.eot_empty_b')} testid="ct-eot-empty" /> : (
+          <Table label={t('ws.ct.notices.eot_label')} dense testid="ct-eot-table">
+            <thead><tr><Th>{t('ws.ct.notices.e.ms')}</Th><Th>{t('ws.ct.notices.e.contract')}</Th><Th>{t('ws.ct.notices.e.ld')}</Th><Th>{t('ws.ct.notices.e.ev')}</Th><Th num>{t('ws.ct.notices.e.claimed')}</Th><Th num>{t('ws.ct.notices.e.awarded')}</Th><Th>{t('ws.ct.notices.e.st')}</Th></tr></thead>
+            <tbody>{claims.map(({ ms: x, c }, i) => { const cs = claimStatus(c); return (
+              <tr key={x.id + c.ev + i}><td title={x.name}><b>{x.id}</b> {x.name}</td><td>{dmy(x.contract)}</td><td>{dmy(ldDate(x, cal).iso)}</td><td>{c.ev}</td>
+                <td className="num">{c.claimed ?? '—'}</td><td className="num">{c.awarded == null ? t('ws.ct.notices.e.pending') : c.awarded}</td>
+                <td><StatusPill tone={cs === 'in time' ? 'ok' : 'bad'}>{t('ws.ct.notices.cs.' + cs)}</StatusPill></td></tr>); })}</tbody>
+          </Table>)}
+      </Section>
+    </div>
+  );
+}
