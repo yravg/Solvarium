@@ -78,7 +78,7 @@ const commands = {
     const I = await mustPack();
     const c = I.contractById(id);
     if (!c) die(`unknown contract: ${id || '(none)'}. Ids: ${I.CONTRACTS.map(x => x.id).join(', ')}`);
-    out([`${c.id}: ${c.label} (${c.family})`, ...['programme', 'updates', 'notices', 'eot', 'damages', 'float', 'note'].filter(k => c[k]).map(k => `${k}: ${c[k]}`)].join('\n'), c);
+    out([`${c.id}: ${c.label} (${c.family})`, ...['programme', 'updates', 'notices', 'eot', 'damages', 'float', 'note'].filter(k => c[k]).map(k => `${k}: ${c[k]}`), ...(c.verify ? ['verify against your contract: ' + c.verify.join('; ')] : [])].join('\n'), c);
   },
   async standard(id) {
     const I = await mustPack();

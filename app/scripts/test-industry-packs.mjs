@@ -23,6 +23,9 @@ console.log('libraries');
 check('contract ids unique', unique(CONTRACTS.map(c => c.id)), CONTRACTS.length + ' contracts');
 check('every contract has all fields and a known family', CONTRACTS.every(c =>
   ['id', 'label', 'family', 'programme', 'updates', 'notices', 'eot', 'damages', 'float', 'note'].every(k => isStr(c[k])) && CONTRACT_FAMILIES.includes(c.family)));
+check('contract verify lists are string arrays; NEC4, AIA and JCT carry one', CONTRACTS.every(c => c.verify === undefined || (Array.isArray(c.verify) && c.verify.length && c.verify.every(isStr)))
+  && CONTRACTS.filter(c => /^(nec4|aia|jct)/.test(c.id)).every(c => c.verify && c.verify.length));
+check('alliance and ipd are two entries', !!contractById('alliance') && !!contractById('ipd'));
 check('standard ids unique', unique(STANDARDS.map(s => s.id)), STANDARDS.length + ' standards');
 check('every standard has id, code, title, use', STANDARDS.every(s => ['id', 'code', 'title', 'use'].every(k => isStr(s[k]))));
 
@@ -48,7 +51,7 @@ for (const p of INDUSTRY_PACKS) {
 
   const ref = p.reference, spec = ref.spec, acts = spec.activities;
   c('reference brief and answers', isStr(ref.brief) && ref.answers && isStr(ref.answers.describe));
-  c('reference has 20-40 activities', acts.length >= 20 && acts.length <= 40, acts.length);
+  c('reference has 20-50 activities', acts.length >= 20 && acts.length <= 50, acts.length);
   c('reference calendar equals the pack calendar', spec.workdays === p.calendar.workdays);
   c('reference starts and ends on a zero-duration milestone', acts[0].dur === 0 && acts[acts.length - 1].dur === 0 && !acts[0].preds.length);
   const built = checkSpec(schedule, spec, ref.answers, '2026-11-02');

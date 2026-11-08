@@ -7,11 +7,11 @@ What the planner does with each standard. Our words, not the standards' text.
 - AACE RP 29R-03 - Forensic Schedule Analysis: Choose and name the delay-analysis method (as-planned vs as-built, windows, time impact) and keep the update files that method needs.
 - AACE RP 52R-06 - Time Impact Analysis, As Applied in Construction: Insert a delay event into the accepted programme and measure the effect on completion before it is claimed.
 - AACE RP 49R-06 - Identifying the Critical Path: Agree what "critical" means (longest path, total float) before reporting it.
-- AACE RP 37R-06 - Schedule Levels of Detail: Pick the schedule level (summary to detailed) that matches who reads the schedule and what it is for.
+- AACE RP 37R-06 - Schedule Levels of Detail As Applied in Engineering, Procurement and Construction: Pick the schedule level (summary to detailed) that matches who reads the schedule and what it is for.
 - AACE RP 27R-03 - Schedule Classification System: Classify the schedule by maturity and purpose (estimate to as-built) so reviewers know what to expect from it.
 - AACE RP 53R-06 - Schedule Update Review: Review each update for actualised progress, changed logic and changed durations before accepting it.
-- AACE RP 57R-09 - Integrated Cost and Schedule Risk Analysis using Monte Carlo Simulation of a CPM Model: Run a Monte Carlo on the logic-driven schedule with cost, to give confidence levels for date and cost.
-- DCMA 14-Point Assessment - Schedule quality assessment: Run the 14 checks (logic, leads, lags, constraints, float, duration, resources, missed tasks, critical path test, CPLI, BEI) on every update.
+- AACE RP 57R-09 - Integrated Cost and Schedule Risk Analysis Using Risk Drivers and Monte Carlo Simulation of a CPM Model: Run a Monte Carlo on the logic-driven schedule with cost, to give confidence levels for date and cost.
+- DCMA 14-Point Assessment - Schedule quality assessment: Run the 14 checks (missing logic, leads, lags, relationship types, hard constraints, high float, negative float, high duration, invalid dates, resources, missed tasks, critical path test, CPLI, BEI) on every update.
 - GAO-16-89G - Schedule Assessment Guide: Check the schedule against the guide's best practices (logic, resources, critical path, risk, control).
 - PMI Practice Standard for Scheduling - Practice Standard for Scheduling: Reference for schedule model contents, calculation and the schedule development process.
 - SCL Delay and Disruption Protocol (2nd edition, 2017) - Delay and Disruption Protocol: Keep the records and the programme versions the protocol asks for, so delay can be shown later.
@@ -25,10 +25,11 @@ What the planner does with each standard. Our words, not the standards' text.
 - CSI MasterFormat - Work results classification (divisions): Group building activities by work result and division so the schedule lines up with specifications and the schedule of values.
 - Uniformat II (ASTM E1557) - Elements classification: Group early-stage activities by building element (substructure, shell, interiors, services).
 - ISO 19650 - Information management using building information modelling: Align the schedule with the information delivery plan and the model, so 4D links stay valid.
-- National highway specification - Specification for highway works (general terms, whichever the owner uses): Take the hold points, test frequencies and curing or compaction periods from the owner's specification; they set minimum durations between layers.
+- Owner's highway specification (placeholder) - Placeholder for the client's own specification for highway works; it is not a published code: Take the hold points, test frequencies and curing or compaction periods from the owner's specification; they set minimum durations between layers.
 - EN 1992 (Eurocode 2) - Design of concrete structures: General reference for concrete design; concrete strength gain before stressing or loading drives the sequence.
 - EN 1993 (Eurocode 3) - Design of steel structures: General reference for steel design; erection sequence and temporary works follow the design assumptions.
-- AASHTO LRFD Bridge Design Specifications - Bridge design (load and resistance factor design): General reference for bridge design in the AASHTO system; construction stages must match the design assumptions.
+- EN 1992-2 (Eurocode 2, part 2) - Design of concrete bridges: Reference for concrete bridge design; strength gain before prestressing and the construction stages drive the girder and deck sequence.
+- AASHTO LRFD Bridge Construction Specifications - Bridge construction: Take the construction hold points, curing and erection rules from the specification; they set minimum durations and sequence in the programme.
 - EN 50126 - Railway applications: specification and demonstration of reliability, availability, maintainability and safety (RAMS): Plan the safety case and RAMS demonstration activities that must finish before entry into service.
 - ASME B31.1 - Power piping: Plan pressure testing and inspection of steam and boiler piping as gates before mechanical completion and steam blow.
 - ASME B31.3 - Process piping: Plan piping examination, hydrotest and leak test as gates before pre-commissioning and shutdown reinstatement.
