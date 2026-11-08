@@ -10008,6 +10008,35 @@
    ],
    "help_topics_open": [],
    "basis": "main tab Contract over project.ext.F189 (CT01): Agreement, Milestones + LD, Exhibit A, Exhibit C, Exposure (live, per period, per scenario), Notices + EoT; Development folder projects carry a synthetic agreement (CT-08)"
+  },
+  {
+   "id": "F190",
+   "kind": "window",
+   "title": "New schedule",
+   "area": "plan",
+   "code": [
+    "app/src/workspace/features/F190.js",
+    "app/src/analysis/newschedule/",
+    "app/src/workspace/windows/newschedule/",
+    "app/src/workspace/logic/newScheduleUi.js"
+   ],
+   "tests": [
+    "test:new-schedule-core"
+   ],
+   "windowId": "F190",
+   "gaps": [
+    "dark mode, Indonesian UI, floating-window layout, problem/warning screens, reduced-motion look not viewed",
+    "only the CSV sample driven through the UI; no PDF drop or other formats in a browser",
+    "docked pane wider than the viewport at 390 px (host issue)",
+    "version 1 and single undo step after Accept not checked"
+   ],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/requirements/new-schedule.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "11 standard questions with pack defaults, drop-in of Excel/CSV/P6/Spider/MSP/PDF files filling answers, merge plan review, CPM + DCMA before Accept (docs/handoff/new-schedule.md)"
   }
  ]
 }
