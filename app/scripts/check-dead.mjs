@@ -16,11 +16,6 @@ const rel = (f) => relative(APP, f).split(sep).join('/');
 
 // Unreachable from the page on purpose. Each entry says who uses it.
 export const KEEP = {
-  'src/analysis/contract/model.js': 'Contract tab pure core (CT-03); the tab (CT-06) wires it, test-contract-core holds it',
-  'src/analysis/contract/view.js': 'Contract tab pure core (CT-03); the tab (CT-06) wires it, test-contract-core holds it',
-  'src/analysis/contract/exposure.js': 'Contract tab pure core (CT-03); the tab (CT-06) wires it, test-contract-core holds it',
-  'src/analysis/contract/notices.js': 'Contract tab pure core (CT-03); the tab (CT-06) wires it, test-contract-core holds it',
-  'src/agent/update/periodUpdate.js': 'update cycle, wired in C2 (test-skedy-updates holds it)',
   'src/analysis/gen/generate.js': 'Intelligent Scheduling S1 generator (docs/roadmap/intelligent-scheduling.md); the S3 wizard window wires it, test-gen holds it',
   'src/analysis/gen/units.js': 'Intelligent Scheduling 8.4a hours -> days / minutes; used by gen/generate.js, test-gen holds it',
   'src/i18n/ws/index.js': 'the union of ws/first.js (bundled) and ws/late.js (lazy): node tests import every shell string from it (bundle plan step 2)',
@@ -43,24 +38,6 @@ export const KEEP = {
   'src/agent/samples/offshoreScenarios.js': 'principal-planner offshore scenario pack (synthetic); scripts/test-skedy-offshore.mjs and test-planner-checks hold it',
   'src/agent/workflow/scenarioRun.js': 'SKA P3 offshore workflow runner (pure); scripts/test-skedy-offshore.mjs runs it, a Development shelf calls it later',
   'src/agent/plannerChecks.js': 'SKA P2 principal-planner checks (pure); scripts/test-planner-checks.mjs and agent/workflow/scenarioRun.js hold it',
-  'src/agent/industry/index.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
-  'src/agent/industry/contracts.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
-  'src/agent/industry/standards.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
-  'src/agent/industry/offshore-oil-gas.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
-  'src/agent/industry/building.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
-  'src/agent/industry/road.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
-  'src/agent/industry/bridge.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
-  'src/agent/industry/rail.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
-  'src/agent/industry/power-plant.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
-  'src/agent/industry/renewables.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
-  'src/agent/industry/process-plant.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
-  'src/agent/industry/turnaround.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
-  'src/agent/industry/mining.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
-  'src/agent/industry/pipeline.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
-  'src/analysis/contract/forms.js': 'CT-04 Contract tab data; the Contract tab screens wire it (CT-05+), scripts/test-contract-data.mjs holds it',
-  'src/analysis/contract/scheduleReq.js': 'CT-04 Contract tab Exhibit C defaults; the Contract tab screens wire it (CT-05+), scripts/test-contract-data.mjs holds it',
-  'src/analysis/contract/exhibitA.js': 'CT-04 Contract tab Exhibit A templates; the Contract tab screens wire it (CT-05+), scripts/test-contract-data.mjs holds it',
-  'src/agent/industry/data-centre.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
 };
 // Dead exports kept on purpose ('<file>:<name>').
 export const KEEP_EXPORTS = new Set([]);
