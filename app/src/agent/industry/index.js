@@ -5,8 +5,16 @@ import offshore from './offshore-oil-gas.js';
 import building from './building.js';
 import road from './road.js';
 import bridge from './bridge.js';
+import rail from './rail.js';
+import powerPlant from './power-plant.js';
+import renewables from './renewables.js';
+import processPlant from './process-plant.js';
+import turnaround from './turnaround.js';
+import mining from './mining.js';
+import pipeline from './pipeline.js';
+import dataCentre from './data-centre.js';
 
-export const INDUSTRY_PACKS = [offshore, building, road, bridge];
+export const INDUSTRY_PACKS = [offshore, building, road, bridge, rail, powerPlant, renewables, processPlant, turnaround, mining, pipeline, dataCentre];
 export { CONTRACTS, contractById } from './contracts.js';
 export { STANDARDS, standardById } from './standards.js';
 
