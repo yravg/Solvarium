@@ -1,0 +1,37 @@
+// Skedy industry packs (docs/roadmap/skedy-principal-planner.md, Phase B): the standards library.
+// Entry: { id, code, title, use } where `use` is what the planner does with the standard, in our own
+// plain words (never text copied from a standard). Industry-specific entries are named in general terms.
+
+export const STANDARDS = [
+  // ---- cross-industry planning practice ----
+  { id: 'aace-29r03', code: 'AACE RP 29R-03', title: 'Forensic Schedule Analysis', use: 'Choose and name the delay-analysis method (as-planned vs as-built, windows, time impact) and keep the update files that method needs.' },
+  { id: 'aace-52r06', code: 'AACE RP 52R-06', title: 'Time Impact Analysis, As Applied in Construction', use: 'Insert a delay event into the accepted programme and measure the effect on completion before it is claimed.' },
+  { id: 'aace-49r06', code: 'AACE RP 49R-06', title: 'Identifying the Critical Path', use: 'Agree what "critical" means (longest path, total float) before reporting it.' },
+  { id: 'aace-37r06', code: 'AACE RP 37R-06', title: 'Schedule Levels of Detail', use: 'Pick the schedule level (summary to detailed) that matches who reads the schedule and what it is for.' },
+  { id: 'aace-27r03', code: 'AACE RP 27R-03', title: 'Schedule Classification System', use: 'Classify the schedule by maturity and purpose (estimate to as-built) so reviewers know what to expect from it.' },
+  { id: 'aace-53r06', code: 'AACE RP 53R-06', title: 'Schedule Update Review', use: 'Review each update for actualised progress, changed logic and changed durations before accepting it.' },
+  { id: 'aace-57r09', code: 'AACE RP 57R-09', title: 'Integrated Cost and Schedule Risk Analysis using Monte Carlo Simulation of a CPM Model', use: 'Run a Monte Carlo on the logic-driven schedule with cost, to give confidence levels for date and cost.' },
+  { id: 'dcma-14', code: 'DCMA 14-Point Assessment', title: 'Schedule quality assessment', use: 'Run the 14 checks (logic, leads, lags, constraints, float, duration, resources, missed tasks, critical path test, CPLI, BEI) on every update.' },
+  { id: 'gao-16-89g', code: 'GAO-16-89G', title: 'Schedule Assessment Guide', use: 'Check the schedule against the guide\'s best practices (logic, resources, critical path, risk, control).' },
+  { id: 'pmi-scheduling', code: 'PMI Practice Standard for Scheduling', title: 'Practice Standard for Scheduling', use: 'Reference for schedule model contents, calculation and the schedule development process.' },
+  { id: 'scl-protocol', code: 'SCL Delay and Disruption Protocol (2nd edition, 2017)', title: 'Delay and Disruption Protocol', use: 'Keep the records and the programme versions the protocol asks for, so delay can be shown later.' },
+  { id: 'iso-21502', code: 'ISO 21502:2020', title: 'Project, programme and portfolio management: guidance on project management', use: 'Frame the planning and control cycle in project management terms.' },
+  // ---- offshore ----
+  { id: 'dnv-st-n001', code: 'DNV-ST-N001', title: 'Marine operations and marine warranty', use: 'Plan weather-restricted operations: an operation reference period, a forecast limit lowered by an alpha factor, and the marine warranty surveyor\'s approval of procedures before the operation.' },
+  { id: 'iso-19901-6', code: 'ISO 19901-6', title: 'Marine operations', use: 'Reference for the design basis of offshore marine operations such as load-out, transport and installation.' },
+  { id: 'iso-19902', code: 'ISO 19902', title: 'Fixed steel offshore structures', use: 'Reference for the jacket and pile design and for the installation loads that drive the sequence.' },
+  { id: 'api-rp-2a-wsd', code: 'API RP 2A-WSD', title: 'Fixed offshore platforms (working stress design)', use: 'Reference for planning, designing and constructing fixed offshore platforms.' },
+  { id: 'iso-19008', code: 'ISO 19008', title: 'Standard cost coding system for oil and gas', use: 'Code activities and costs so the schedule maps to the cost breakdown.' },
+  { id: 'norsok-z-014', code: 'NORSOK Z-014', title: 'Standard cost coding system (SCCS)', use: 'Code activities and costs to the standard breakdown for estimating and reporting.' },
+  // ---- buildings ----
+  { id: 'csi-masterformat', code: 'CSI MasterFormat', title: 'Work results classification (divisions)', use: 'Group building activities by work result and division so the schedule lines up with specifications and the schedule of values.' },
+  { id: 'uniformat-ii', code: 'Uniformat II (ASTM E1557)', title: 'Elements classification', use: 'Group early-stage activities by building element (substructure, shell, interiors, services).' },
+  { id: 'iso-19650', code: 'ISO 19650', title: 'Information management using building information modelling', use: 'Align the schedule with the information delivery plan and the model, so 4D links stay valid.' },
+  // ---- civil: road and bridge, named in general terms ----
+  { id: 'highway-spec', code: 'National highway specification', title: 'Specification for highway works (general terms, whichever the owner uses)', use: 'Take the hold points, test frequencies and curing or compaction periods from the owner\'s specification; they set minimum durations between layers.' },
+  { id: 'eurocode-2', code: 'EN 1992 (Eurocode 2)', title: 'Design of concrete structures', use: 'General reference for concrete design; concrete strength gain before stressing or loading drives the sequence.' },
+  { id: 'eurocode-3', code: 'EN 1993 (Eurocode 3)', title: 'Design of steel structures', use: 'General reference for steel design; erection sequence and temporary works follow the design assumptions.' },
+  { id: 'aashto-lrfd', code: 'AASHTO LRFD Bridge Design Specifications', title: 'Bridge design (load and resistance factor design)', use: 'General reference for bridge design in the AASHTO system; construction stages must match the design assumptions.' },
+];
+
+export const standardById = (id) => STANDARDS.find(s => s.id === id) || null;
