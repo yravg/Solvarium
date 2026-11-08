@@ -4,8 +4,8 @@
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.js';
-import { exportVersionXER, roundTripCheck } from '../src/io/xerExport.js';
-import { parseXER, writeXER } from '../src/io/xer.js';
+import { exportVersionXER, roundTripCheck, xerToP6XML } from '../src/io/xerExport.js';
+import { parseXER, writeXER, projectToXER } from '../src/io/xer.js';
 import { parseCalendarData } from '../src/io/xer.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
@@ -124,6 +124,55 @@ console.log('day grid: milestones on working days, project ID (Riverside)');
   ok(ms(X.PROJECT.rows[0].scd_end_date) === Math.max(...X.TASK.rows.map(t => ms(t.early_end_date))), 'scd_end_date = latest early finish');
   ok(roundTripCheck(r.project, r.text, r.plan).state === 'ok', 'day-grid round trip against the plan: no differences');
   ok(X.TASKRSRC.rows.every(t => t.target_cost != null && t.target_cost !== ''), 'E7: day-grid assignments carry target_cost');
+}
+console.log('G44 keep Solvarium dates (XER and P6 XML)');
+{
+  const wk5 = [1, 1, 1, 1, 1, 0, 0];
+  const project = {
+    key: 'LVL', name: 'Levelled hand', defaultCal: 'std',
+    calendars: { std: E.makeCalendar('std', '5-day', wk5, 0, 80) },
+    resources: [],
+    activities: [
+      { id: 'ON', name: 'On time', dur: 3, preds: [] },
+      { id: 'LATE', name: 'Levelled later', dur: 4, preds: [] },
+      { id: 'HELD', name: 'Has a constraint', dur: 2, preds: [], cstr: { type: 'SNLT', day: 1 } },
+    ],
+  };
+  const cpm = E.solveCPM(project);
+  const later = (id, n) => cpm.ES[id] + n;
+  const res = {
+    ok: true,
+    S: { ON: cpm.ES.ON, LATE: later('LATE', 6), HELD: later('HELD', 9) },
+    F: { ON: cpm.EF.ON, LATE: later('LATE', 10), HELD: later('HELD', 11) },
+  };
+  const baseOpts = { cpm, start: '2024-07-15' };
+  const today = projectToXER(project, res, baseOpts);
+  const off = projectToXER(project, res, { ...baseOpts, keepDates: false });
+  ok(off === today, 'keep dates off: byte-identical to the export without the option');
+  const onText = projectToXER(project, res, { ...baseOpts, keepDates: true });
+  const row = (text, id) => parseXER(text).tables.TASK.rows.find(r => r.task_code === id);
+  const late = row(onText, 'LATE'), on = row(onText, 'ON'), held = row(onText, 'HELD'), held0 = row(today, 'HELD');
+  ok(cpm.ES.LATE != null && later('LATE', 6) > cpm.ES.LATE && late.cstr_type === 'CS_MSOA' && late.cstr_date === late.early_start_date, 'LATE gets CS_MSOA on its levelled start (' + (late && late.cstr_date) + ')');
+  ok(!on.cstr_type && row(today, 'ON').early_start_date === on.early_start_date, 'ON is not delayed and gains no constraint');
+  ok(held.cstr_type === 'CS_MSOB' && held.cstr_type === held0.cstr_type && held.cstr_date === held0.cstr_date && held.early_start_date === held0.early_start_date && held.cstr_type !== 'CS_MSOA', 'HELD keeps its own constraint and its dates');
+  const xml = xerToP6XML(onText).text;
+  const actXml = (id) => { const m = xml.match(new RegExp('<Activity>(?:(?!<\\/Activity>).)*<Id>' + id + '<\\/Id>(?:(?!<\\/Activity>).)*<\\/Activity>')); return m ? m[0] : ''; };
+  const lateX = actXml('LATE'), heldX = actXml('HELD'), onX = actXml('ON');
+  const tag = (block, name) => { const m = block.match(new RegExp('<' + name + '>([^<]*)</' + name + '>')); return m ? m[1] : ''; };
+  ok(tag(lateX, 'PrimaryConstraintType') === 'Start On or After' && tag(lateX, 'PrimaryConstraintDate') === tag(lateX, 'EarlyStartDate'), 'P6 XML: LATE is Start On or After on the levelled early start');
+  ok(!lateX.includes('Start On or Before') && !onX.includes('PrimaryConstraintType') && tag(heldX, 'PrimaryConstraintType') === 'Start On or Before' && !heldX.includes('Start On or After'), 'P6 XML: ON has no constraint and HELD keeps Start On or Before');
+  const { exportReport, buildExport, conversionPreview } = await import('../src/workspace/logic/exportFormats.js');
+  const ctx = { E, project, cpm, res, startISO: '2024-07-15', base: 'Levelled', stamp: 't', custom: null, hoursPerDay: 8, resourceLinks: [] };
+  ok(buildExport(ctx, 'xer', {}).text === buildExport(ctx, 'xer', { keepDates: false }).text, 'dialog option off matches the dialog export without it');
+  ok(buildExport(ctx, 'xer', { keepDates: true }).text === onText, 'dialog option on writes the same XER');
+  ok(buildExport(ctx, 'p6xml', { keepDates: true }).text === xml, 'dialog option on writes the same P6 XML');
+  const rep = exportReport(ctx, 'xer', { keepDates: true });
+  ok(rep.notes.some(n => n === '1 Start On or After constraints added'), 'fidelity report counts the constraints added: ' + rep.notes.join(' | '));
+  const w = rep.warnings.find(x => x.code === 'keep-dates-held');
+  ok(w && w.ids.join() === 'HELD', 'HELD is warned and not given a second constraint');
+  const prev = conversionPreview(ctx, 'p6xml', { keepDates: true });
+  ok(prev.some(r => r.kind === 'keep-dates' && /1 Start On or After/.test(r.written)) && conversionPreview(ctx, 'xer', {}).length === 0, 'conversion preview lists the count only when the option is on');
+  ok(!exportReport(ctx, 'msp', {}).notes.some(n => /Start On or After constraints added/.test(n)), 'other formats do not add the constraints');
 }
 console.log(fails ? '\nFAILED ' + fails : '\nOK');
 process.exit(fails ? 1 : 0);
