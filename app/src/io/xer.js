@@ -651,14 +651,31 @@ function currencyOf(px) {
 }
 
 // ------------------------------------------------------------ exporter
+// A levelled start later than the logic-only early start is lost when P6 schedules (logic only).
+// keepDates writes that start as Start On or After (CS_MSOA / SNET) unless the activity already has a constraint.
+export function keepLevelledDates(project, res, cpm) {
+  const ES = cpm && cpm.ES, S = res && res.S;
+  if (!project || !Array.isArray(project.activities) || !ES || !S) return { project, added: [], warned: [] };
+  const added = [], warned = [];
+  const activities = project.activities.map(a => {
+    const start = S[a.id] || 0, es = ES[a.id];
+    if (es == null || !(start > es)) return a;
+    if ((a.cstr && a.cstr.type) || (a.cstr2 && a.cstr2.type)) { warned.push(a.id); return a; }
+    added.push(a.id);
+    return { ...a, cstr: { type: 'SNET', day: start } };
+  });
+  return { project: added.length ? { ...project, activities } : project, added, warned };
+}
+
 export function projectToXER(project, res, opts = {}) {
   let r = res;
   if (!r || !r.S || !r.F) { // fall back to a zero-based placement so exports never throw
     const S = {}, F = {}; for (const a of project.activities) { S[a.id] = 0; F[a.id] = a.dur; }
     r = Object.assign({ ok: true, S, F, makespan: Math.max(0, ...Object.values(F)) }, res || {});
   }
-  const out = toXER(project, r, opts);
-  return opts.fidelity === false ? out : writeBackXER(out, project, opts); // opts.source = imported XER text, opts.taskIdMap = meta.taskIdMap
+  const src = opts.keepDates ? keepLevelledDates(project, r, opts.cpm).project : project;
+  const out = toXER(src, r, opts);
+  return opts.fidelity === false ? out : writeBackXER(out, src, opts); // opts.source = imported XER text, opts.taskIdMap = meta.taskIdMap
 }
 
 // ------------------------------------------------------------ write-back fidelity (F03)
