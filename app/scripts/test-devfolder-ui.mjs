@@ -2,6 +2,8 @@
 // and Update cycle on a project with two versions shows a narrative. Usage: node scripts/test-devfolder-ui.mjs (dev server on UI_URL, default :33033)
 import { chromium } from 'playwright';
 import { openTab } from './nav-lib.mjs';
+import { runScenario } from '../src/agent/workflow/scenarioRun.js';
+import { OFFSHORE_SCENARIOS } from '../src/agent/samples/offshoreScenarios.js';
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const SHOT = process.env.SHOT_DIR || '.';
 let fails = 0;
@@ -44,8 +46,9 @@ ok(await page.locator('[data-testid="uc-run"]').isDisabled(), 'one version: Run 
 await page.click('[data-testid="dev-run"]');
 await page.waitForSelector('[data-testid="dev-stage-build"]', { timeout: 60000 });
 ok(await page.getAttribute('[data-testid="dev-stage-build"] td[data-result]', 'data-result') === 'pass', 'build stage passes');
-const stages = await page.locator('[data-testid="dev-stages"] tr[data-testid^="dev-stage-"]').count();
-ok(stages === 6, 'six stages in the table (the explore stage is new) (' + stages + ')');
+const shown = await page.locator('[data-testid="dev-stages"] tr[data-testid^="dev-stage-"]').evaluateAll(r => r.map(x => x.dataset.testid.slice(10)));
+const want = (await runScenario(OFFSHORE_SCENARIOS.find(x => x.id === 'reuse-total'))).stages.map(x => x.stage); // the runner's own stage list
+ok(shown.join() === want.join() && want.includes('explore'), 'the table shows every runner stage, explore included (' + shown.join(' ') + ')');
 ok(await page.locator('details.dv-turns:has-text("Turns of event")').count() === 1 && (await page.textContent('details.dv-turns:has-text("Turns of event")')).includes('Delay #V10'), 'turns list the planner sentence');
 ok(/Score: \d+\/100/.test(await page.textContent('[data-testid="dev-score"]')), 'the score shows');
 await page.screenshot({ path: SHOT + '/devfolder-run.png' });
