@@ -40,7 +40,7 @@ export async function buildNow(api, st, drop, mergeOpts = {}) {
   const E = api.engine(), res = buildProject(st, { schedule: scheduleApi({ E }), file: drop && drop.project ? { project: drop.project } : null, mergeOpts, today: new Date().toISOString().slice(0, 10) });
   if (!res.ok) return { ...res, crit: null, dcma: null };
   let crit = null, dcma = null;
-  try { const cpm = E.solveCPM(res.project); crit = cpm.critical; dcma = preExportDcma(res.project, cpm); } catch { /* the card shows no checks, the schedule still opens */ }
+  try { const cpm = E.solveCPM(res.project); crit = cpm.critical; dcma = preExportDcma(res.project, cpm); } catch (e) { dcma = null; res.warnings = [...(res.warnings || []), { kind: 'check_failed', detail: String(e && e.message || e) }]; }
   return { ...res, crit, dcma };
 }
 
