@@ -7,4 +7,6 @@ const S = {
   'ws.ct.s.agreement': ['Agreement', 'Perjanjian'], 'ws.ct.s.milestones': ['Milestones + LD', 'Tonggak + denda'], 'ws.ct.s.exhibitA': ['Exhibit A scope', 'Lingkup Lampiran A'],
   'ws.ct.s.exhibitC': ['Exhibit C schedule', 'Jadwal Lampiran C'], 'ws.ct.s.exposure': ['Exposure', 'Eksposur'], 'ws.ct.s.notices': ['Notices + EoT', 'Pemberitahuan + EoT'],
 };
-export default S;
+const en = {}, id = {};
+for (const [k, [e, i]] of Object.entries(S)) { en[k] = e; id[k] = i; }
+export default { en, id };
