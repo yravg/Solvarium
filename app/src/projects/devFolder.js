@@ -25,7 +25,8 @@ const ago = (a) => String(a || '').slice(0, 10);
 /** Saved runs of every project the store lists: [{ ...record, p, cid }], newest first. */
 export function savedRuns(pv) {
   const out = [];
-  try { for (const p of pv.rows) for (const c of p.cutoffs || []) for (const r of pv.store.loadRecords(c.id, RUN_KIND)) out.push({ ...r, p, cid: c.id }); } catch { /* no store: no runs */ }
+  if (!pv.store) return out; // no store: no runs
+  for (const p of pv.rows) for (const c of p.cutoffs || []) for (const r of pv.store.loadRecords(c.id, RUN_KIND)) out.push({ ...r, p, cid: c.id });
   return out.sort((a, b) => String(b.at).localeCompare(String(a.at)));
 }
 
