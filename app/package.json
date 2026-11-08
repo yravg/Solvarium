@@ -157,7 +157,7 @@
     "test:spider": "node scripts/test-spider.mjs",
     "test:xlsx": "node scripts/test-xlsx.mjs",
     "test:contract-core": "node scripts/test-contract-core.mjs",
-    "test:new-schedule-core": "node scripts/test-new-schedule-core.mjs && node scripts/test-new-schedule-questions.mjs && node scripts/test-new-schedule-ui-logic.mjs && node scripts/test-new-schedule-build.mjs",
+    "test:new-schedule-core": "node scripts/test-new-schedule-core.mjs && node scripts/test-new-schedule-questions.mjs && node scripts/test-new-schedule-ui-logic.mjs && node scripts/test-new-schedule-build.mjs && node scripts/test-new-schedule-intent.mjs",
     "test:contract-exhibits": "node scripts/test-contract-exhibits.mjs",
     "test:contract-exposure": "node scripts/test-contract-exposure.mjs",
     "test:contract-exposure-ui": "node scripts/test-contract-exposure-ui.mjs",

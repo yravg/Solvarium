@@ -38,7 +38,7 @@ const S = {
   'ws.ns.q.quality': ['Quality bar and baseline', 'Standar mutu dan baseline'],
   'ws.ns.w.quality': ['DCMA 14 check on the result, the high-float limit, and whether version 1 is a baseline candidate.', 'Pemeriksaan DCMA 14 pada hasil, batas float tinggi, dan apakah versi 1 calon baseline.'],
   'ws.ns.f.name': ['Project name', 'Nama proyek'], 'ws.ns.f.code': ['Code', 'Kode'], 'ws.ns.f.pack': ['Industry pack', 'Paket industri'], 'ws.ns.f.none': ['None (blank)', 'Tanpa (kosong)'],
-  'ws.ns.f.scope': ['Scope', 'Lingkup'], 'ws.ns.f.start': ['Start date', 'Tanggal mulai'], 'ws.ns.f.dataDate': ['Data date', 'Tanggal data'], 'ws.ns.f.target': ['Finish target (optional)', 'Target selesai (opsional)'],
+  'ws.ns.f.scope': ['Scope', 'Lingkup'], 'ws.ns.f.km': ['Length (km, optional)', 'Panjang (km, opsional)'], 'ws.ns.f.start': ['Start date', 'Tanggal mulai'], 'ws.ns.f.dataDate': ['Data date', 'Tanggal data'], 'ws.ns.f.target': ['Finish target (optional)', 'Target selesai (opsional)'],
   'ws.ns.f.workdays': ['Work days per week', 'Hari kerja per pekan'], 'ws.ns.f.hoursPerDay': ['Hours per day', 'Jam per hari'],
   'ws.ns.f.holidays': ['Holidays (one date per line, yyyy-mm-dd)', 'Hari libur (satu tanggal per baris, yyyy-mm-dd)'], 'ws.ns.f.extra': ['Extra calendars', 'Kalender tambahan'], 'ws.ns.f.calid': ['Calendar name', 'Nama kalender'],
   'ws.ns.f.currency': ['Currency', 'Mata uang'], 'ws.ns.f.dateFormat': ['Date format', 'Format tanggal'],

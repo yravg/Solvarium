@@ -36,10 +36,13 @@ export const FORMS = {
   scope: ({ t, v, set, answers }) => {
     const p = packById(answers.identity.pack), list = ((p && p.scopes) || []).map(s => (Array.isArray(s) ? { id: s[0], label: s[1] || s[0] } : { id: s.id, label: s.label || s.id }));
     return (
-      <Field label={t('ws.ns.f.scope')}>
-        <Select value={v.scope || ''} data-testid="ns-scope" aria-label={t('ws.ns.f.scope')} onChange={e => set({ scope: e.target.value || null })}
-          options={[{ value: '', label: t('ws.ns.f.no_form') }, ...list.map(s => ({ value: s.id, label: s.label }))]} />
-      </Field>);
+      <div className="ns-grid">
+        <Field label={t('ws.ns.f.scope')}>
+          <Select value={v.scope || ''} data-testid="ns-scope" aria-label={t('ws.ns.f.scope')} onChange={e => set({ ...v, scope: e.target.value || null })}
+            options={[{ value: '', label: t('ws.ns.f.no_form') }, ...list.map(s => ({ value: s.id, label: s.label }))]} />
+        </Field>
+        {v.km != null ? <Field label={t('ws.ns.f.km')}><Input type="number" min="0" value={v.km} data-testid="ns-km" onChange={e => set({ ...v, km: e.target.value === '' ? null : Number(e.target.value) })} /></Field> : null}
+      </div>);
   },
   dates: ({ t, v, set }) => (
     <div className="ns-grid">
