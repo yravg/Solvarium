@@ -10038,6 +10038,30 @@
    ],
    "help_topics_open": [],
    "basis": "11 standard questions with pack defaults, drop-in of Excel/CSV/P6/Spider/MSP/PDF files filling answers, merge plan review, CPM + DCMA before Accept (docs/handoff/new-schedule.md)"
+  },
+  {
+   "id": "F191",
+   "kind": "window",
+   "title": "Logic review",
+   "area": "plan",
+   "code": [
+    "app/src/workspace/features/F191.js",
+    "app/src/workspace/windows/F191Window.jsx",
+    "app/src/workspace/logic/logicReview.js"
+   ],
+   "tests": [
+    "test:logic-review"
+   ],
+   "windowId": "F191",
+   "gaps": [
+    "Suggest soft links from M06 not built",
+    "light and dark soft-link styling not viewed in a browser"
+   ],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [],
+   "help_topics_open": [],
+   "basis": "G37: batch review of links inside and crossing a selection, user soft or hard logic, driving path on the Gantt focus filter"
   }
  ]
 }

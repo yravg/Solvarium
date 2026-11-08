@@ -228,6 +228,7 @@ function builtins() {
     mk({ id: 'filter', group: 'rows', keys: ['Alt+F'], run: (app) => { goTab(app, 'gantt'); app.gtOpenPanel(); app.gtSetTab('rows'); } }),
     mk({ id: 'critical-path', group: 'rows', run: (app) => { goTab(app, 'gantt'); if (app.gtApplyLayout) app.gtApplyLayout('b:critical'); }, enabled: needProject }), // UX-15: the built-in Critical path layout
     mk({ id: 'filter-clear', group: 'rows', keys: ['Alt+C'], run: O.clearFilter }),
+    mk({ id: 'driving-path', group: 'rows', run: O.showDrivingPath, enabled: (app) => (O.selIds(app).length === 1 ? null : tr('ws.lr.need_one')) }),
     mk({ id: 'filter-selection', group: 'rows', keys: ['Alt+S'], run: O.filterToSelection, enabled: needSel }),
     mk({ id: 'filter-invert', group: 'rows', keys: ['Ctrl+Alt+I'], run: (app) => { goTab(app, 'gantt'); app.gtSet('invertFilter', !(app.state.gantt || {}).invertFilter); }, enabled: needProject }), // Alt+I is the inspector (shell keys)
     mk({ id: 'filter-value', group: 'rows', keys: ['Alt+V'], run: filterValue, enabled: needCell }),
