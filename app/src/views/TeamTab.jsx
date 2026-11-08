@@ -1,6 +1,7 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Input, Meter, Select, Skeleton, Table, Th } from '../design/ui/index.jsx';
+import './adminStrings.js';
 import './team-page.css';
 
 // Team tab (Hub T-13-04): the members of the organisation with their role, invites by email held to the seats of the plan
@@ -38,16 +39,27 @@ function Members({ t }) {
       <div className="tm-head"><b>{tr('team.members')}</b><span className="tm-meta">{t.org ? t.org.name : tr('team.local_org')}</span><Seats s={t.seats} /></div>
       <Msg m={t.msg} onAddSeats={t.onAddSeats} onDismiss={t.onDismiss} />
       <Table label={tr('team.members')} testid="team-members">
-        <colgroup><col /><col style={{ width: 110 }} /><col style={{ width: 90 }} /></colgroup>
-        <thead><tr><Th>{tr('ws.asst.col_member')}</Th><Th>{tr('ws.asst.col_role')}</Th><Th aria-label={tr('ws.asst.col_actions')} /></tr></thead>
+        <colgroup><col /><col style={{ width: 110 }} /><col style={{ width: 128 }} /><col style={{ width: 88 }} /><col style={{ width: 168 }} /></colgroup>
+        <thead><tr><Th>{tr('ws.asst.col_member')}</Th><Th>{tr('ws.asst.col_role')}</Th><Th>{tr('admin.last_login')}</Th><Th>{tr('admin.status')}</Th><Th aria-label={tr('ws.asst.col_actions')} /></tr></thead>
         <tbody>
+          {!t.members.length && !t.invites.length ? <tr data-testid="team-members-empty"><td colSpan={5} className="tm-meta">{tr('admin.no_members')}</td></tr> : null}
           {t.members.map(m => {
             const me = t.me && String(m.id) === String(t.me.id);
+            const ownersLeft = t.members.filter(x => x.role === 'owner' && !x.deactivatedAt).length;
+            const block = !t.canManage ? tr('admin.owner_only') : me ? tr('admin.not_self') : (m.role === 'owner' && ownersLeft < 2) ? tr('admin.last_owner') : '';
+            const when = m.lastLoginAt ? String(m.lastLoginAt).slice(0, 16).replace('T', ' ') : tr('admin.never');
             return (
-              <tr key={m.id} data-testid={'team-member-' + m.id}>
+              <tr key={m.id} data-testid={'team-member-' + m.id} data-deactivated={m.deactivatedAt ? '1' : '0'}>
                 <td title={m.email}>{m.name ? <>{m.name} <span className="tm-meta">· {m.email}</span></> : m.email}{me ? <span className="tm-meta"> ({tr('team.you')})</span> : null}</td>
                 <td><span className="tag" title={tr('members.roles_note')}>{tr('members.role_' + m.role)}</span></td>
-                <td className="num">{t.canManage ? <button type="button" className="btn sm ghost tm-remove" disabled={!t.canRemove(m)} data-testid={'team-remove-' + m.id} title={t.canRemove(m) ? tr('team.remove_tip') : tr('team.remove_' + (me ? 'self' : 'last_owner'))} onClick={() => t.onRemove(m)}>{tr('team.remove')}</button> : null}</td>
+                <td className="tm-meta" data-testid={'team-login-' + m.id}>{when}</td>
+                <td>{m.deactivatedAt ? <span className="tag">{tr('admin.deactivated')}</span> : <span className="tag">{tr('admin.active')}</span>}</td>
+                <td className="num">
+                  {m.deactivatedAt
+                    ? <button type="button" className="btn sm ghost" disabled={!t.canManage || me} data-testid={'team-reactivate-' + m.id} title={!t.canManage ? tr('admin.owner_only') : me ? tr('admin.not_self') : tr('admin.reactivate_tip')} onClick={() => t.onSetActive(m, true)}>{tr('admin.reactivate')}</button>
+                    : <button type="button" className="btn sm ghost" disabled={!!block} data-testid={'team-deactivate-' + m.id} title={block || tr('admin.deactivate_tip')} onClick={() => t.onSetActive(m, false)}>{tr('admin.deactivate')}</button>}
+                  {t.canManage ? <button type="button" className="btn sm ghost tm-remove" disabled={!t.canRemove(m)} data-testid={'team-remove-' + m.id} title={t.canRemove(m) ? tr('team.remove_tip') : tr('team.remove_' + (me ? 'self' : 'last_owner'))} onClick={() => t.onRemove(m)}>{tr('team.remove')}</button> : null}
+                </td>
               </tr>
             );
           })}
@@ -55,7 +67,9 @@ function Members({ t }) {
             <tr key={'inv:' + i.email} data-testid="team-invite-pending">
               <td title={i.email}>{i.email}</td>
               <td><span className="tag">{tr('members.role_' + i.role)}</span></td>
-              <td className="num"><span className="tm-meta" title={tr('team.pending_tip')}>{tr('team.pending')}</span></td>
+              <td className="tm-meta">{tr('admin.never')}</td>
+              <td><span className="tm-meta" title={tr('team.pending_tip')}>{tr('team.pending')}</span></td>
+              <td className="num"><button type="button" className="btn sm ghost" disabled={!t.canManage} data-testid={'team-resend-' + i.email} title={t.canManage ? tr('admin.resend_tip') : tr('admin.owner_only')} onClick={() => t.onResend(i.email)}>{tr('admin.resend')}</button></td>
             </tr>
           ))}
         </tbody>

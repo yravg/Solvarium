@@ -3,6 +3,7 @@
 // shared knowledge list of the organisation. Rules live in workspace/logic/team.js. Without an API (the dev server, the single-file
 // build, signed out) the tab shows you as the one owner of a local organisation on the Free plan, so the seat limit is visible at once.
 import { tr } from '../i18n/index.js';
+import '../views/adminStrings.js';
 import { readAccount, pickOrg, savedOrg } from '../projects/account.js';
 import { ROLES } from '../projects/role.js';
 import { createLessons } from '../agent/brain.js';
@@ -17,6 +18,7 @@ const getJson = async (url, opts) => {
   return data;
 };
 const post = (url, method, body) => getJson(url, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
+const netText = (err) => { const m = String((err && err.message) || ''); return !m || /failed to fetch|network|load failed|ECONN/i.test(m) ? tr('admin.network') : m; };
 
 export const teamActions = {
   teamState() { return this.state.team || EMPTY; },
@@ -32,11 +34,16 @@ export const teamActions = {
       this.teamSet({ loaded: true, busy: false, source: 'local', org: null, me, role: 'owner', members: [{ ...me, role: 'owner' }], invites: [], plan: { tier: 'free' }, shared: loadShared(store(), null) });
       return;
     }
-    const [members, plan] = await Promise.all([
-      getJson(`/api/orgs/${org.id}/members`).catch(() => []),
-      getJson(`/api/orgs/${org.id}/plan`).catch(() => ({ tier: 'free' })),
-    ]);
-    this.teamSet({ loaded: true, busy: false, source: 'api', org, me: acct.me.user, role: ROLES.includes(org.role) ? org.role : 'viewer', members, invites: [], plan: { tier: plan.tier || 'free', seats: plan.seats }, shared: loadShared(store(), org.id) });
+    let members = [], invites = [], plan = { tier: 'free' }, msg = null;
+    try { members = await getJson(`/api/orgs/${org.id}/members`); }
+    catch (e) { msg = { kind: 'error', text: netText(e) }; }
+    try { invites = await getJson(`/api/orgs/${org.id}/invites`); }
+    catch (e) { if (!msg) msg = { kind: 'error', text: netText(e) }; }
+    try { plan = await getJson(`/api/orgs/${org.id}/plan`); }
+    catch { /* the seat chip falls back to Free */ }
+    if (!Array.isArray(members)) members = [];
+    if (!Array.isArray(invites)) invites = [];
+    this.teamSet({ loaded: true, busy: false, source: 'api', org, me: acct.me.user, role: ROLES.includes(org.role) ? org.role : 'viewer', members, invites, plan: { tier: plan.tier || 'free', seats: plan.seats }, shared: loadShared(store(), org.id), msg });
   },
   teamInvite(email, role = 'editor') {
     const t = this.teamState();
@@ -45,7 +52,7 @@ export const teamActions = {
     const e = String(email).trim().toLowerCase(), r = ROLES.includes(role) ? role : 'editor';
     const done = () => { this.teamSet(s => ({ invites: [...s.invites, { email: e, role: r, status: 'pending' }], msg: { kind: 'ok', text: tr('members.invited', { email: e }) } })); return true; };
     if (t.source !== 'api') return Promise.resolve(done());
-    return post(`/api/orgs/${t.org.id}/invites`, 'POST', { email: e, role: r }).then(done).catch(err => { this.teamSet({ msg: { kind: 'error', text: err.message } }); return false; });
+    return post(`/api/orgs/${t.org.id}/invites`, 'POST', { email: e, role: r }).then(done).catch(err => { this.teamSet({ msg: { kind: 'error', text: netText(err) }); return false; });
   },
   teamRemove(member) {
     const t = this.teamState();
@@ -54,7 +61,24 @@ export const teamActions = {
     if (typeof window !== 'undefined' && window.confirm && !window.confirm(tr('team.remove_confirm', { email: member.email }))) return Promise.resolve(false);
     const done = () => { this.teamSet(s => ({ members: s.members.filter(m => m.id !== member.id), msg: { kind: 'ok', text: tr('team.removed', { email: member.email }) } })); return true; };
     if (t.source !== 'api') return Promise.resolve(done());
-    return getJson(`/api/orgs/${t.org.id}/members/${member.id}`, { method: 'DELETE' }).then(done).catch(err => { this.teamSet({ msg: { kind: 'error', text: err.message } }); return false; });
+    return getJson(`/api/orgs/${t.org.id}/members/${member.id}`, { method: 'DELETE' }).then(done).catch(err => { this.teamSet({ msg: { kind: 'error', text: netText(err) }); return false; });
+  },
+  teamResend(email) {
+    const t = this.teamState();
+    if (t.role !== 'owner') { this.teamSet({ msg: { kind: 'error', text: tr('admin.owner_only') } }); return Promise.resolve(false); }
+    if (t.source !== 'api' || !t.org) { this.teamSet({ msg: { kind: 'error', text: tr('admin.needs_server') } }); return Promise.resolve(false); }
+    return post(`/api/orgs/${t.org.id}/invites/resend`, 'POST', { email }).then(() => { this.teamSet({ msg: { kind: 'ok', text: tr('admin.resent', { email }) } }); return true; })
+      .catch(err => { this.teamSet({ msg: { kind: 'error', text: netText(err) }); return false; });
+  },
+  teamSetActive(member, active) {
+    const t = this.teamState();
+    if (t.role !== 'owner') { this.teamSet({ msg: { kind: 'error', text: tr('admin.owner_only') } }); return Promise.resolve(false); }
+    if (t.source !== 'api' || !t.org) { this.teamSet({ msg: { kind: 'error', text: tr('admin.needs_server') } }); return Promise.resolve(false); }
+    const path = active ? 'reactivate' : 'deactivate';
+    return post(`/api/orgs/${t.org.id}/members/${member.id}/${path}`, 'POST', {}).then(() => {
+      this.teamSet(s => ({ members: s.members.map(m => (String(m.id) === String(member.id) ? { ...m, deactivatedAt: active ? null : new Date().toISOString() } : m)), msg: { kind: 'ok', text: tr(active ? 'admin.reactivated' : 'admin.deactivated_done', { email: member.email }) } }));
+      return true;
+    }).catch(err => { this.teamSet({ msg: { kind: 'error', text: netText(err) }); return false; });
   },
   teamSharedAdd(item) {
     const t = this.teamState(), by = t.me ? (t.me.email || t.me.name) : null;
@@ -93,7 +117,7 @@ export const teamActions = {
         ...t, seats, canManage, kinds: SHARED_KINDS, roles: ROLES,
         lessons: canManage ? createLessons(store()).list().slice(-20).reverse() : [],
         canRemove: (m) => canRemove({ role: t.role, me: t.me, target: m, members: t.members }).ok,
-        onLoad: this.teamLoad, onInvite: this.teamInvite, onRemove: this.teamRemove, onAddSeats: this.teamOpenBilling,
+        onLoad: this.teamLoad, onInvite: this.teamInvite, onRemove: this.teamRemove, onResend: this.teamResend, onSetActive: this.teamSetActive, onAddSeats: this.teamOpenBilling,
         onShare: this.teamSharedAdd, onUnshare: this.teamSharedRemove, onDismiss: () => this.teamSet({ msg: null }),
       },
     };

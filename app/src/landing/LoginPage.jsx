@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { BrandMark } from '../views/BrandMark.jsx';
 import { tr, useLocale } from '../i18n/index.js';
+import { passwordAcceptable } from '../../../server/passwordRule.mjs';
+import '../views/adminStrings.js';
 import { requestLink, signIn, signUp, login, verifyCode, linkToken, saveOrg, authConfig, googleUrl, requestPasswordReset, setPassword } from '../projects/account.js';
 import { Button } from '../components/ui/button';
 import './login.css';
@@ -77,7 +79,8 @@ export default function LoginPage() {
   }, [token]);
 
   const mail = email.trim();
-  const ready = mode === 'signup' ? mail && password.length >= 8 && orgName.trim() : mode === 'password' ? mail && password : mode === 'newpass' ? password.length >= 8 : mode === 'reset' ? mail : mode !== 'finish' && mail;
+  const passOk = passwordAcceptable(password);
+  const ready = mode === 'signup' ? mail && passOk && orgName.trim() : mode === 'password' ? mail && password : mode === 'newpass' ? passOk : mode === 'reset' ? mail : mode !== 'finish' && mail;
   const sendCode = () => mail && run(() => requestLink(mail).then(() => { setSent(mail); setCode(''); setCodeStatus('idle'); setMode('verify'); setBusy(false); }));
   const verify = (value) => {
     const c = String(value || code);
@@ -101,7 +104,7 @@ export default function LoginPage() {
     : mode === 'reset' ? tr('auth.reset_title') : mode === 'newpass' ? tr('auth.newpass_title') : tr('auth.title');
   const body = mode === 'finish' ? tr('auth.signing_in') : mode === 'verify' ? tr('auth.code_sent', { email: sent || mail })
     : mode === 'signup' ? tr('auth.signup_body') : mode === 'password' ? tr('auth.login_body')
-    : mode === 'reset' ? tr('auth.reset_body') : mode === 'newpass' ? tr('auth.newpass_body') : tr('auth.code_body');
+    : mode === 'reset' ? tr('auth.reset_body') : mode === 'newpass' ? tr('admin.password_rule') : tr('auth.code_body');
 
   return (
     <div className="lg" data-testid="login-page">
@@ -119,7 +122,8 @@ export default function LoginPage() {
             : mode === 'reset' && sent ? <p className="lg-note" role="status" data-testid="reset-sent">{tr('auth.reset_sent')}</p>
             : <>
               {mode !== 'reset' || !sent ? <Field label={tr('auth.email')} autoFocus type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} data-testid="signin-email" /> : null}
-              {mode === 'password' || mode === 'signup' || mode === 'newpass' ? <Field label={tr('auth.password')} type="password" autoComplete={mode === 'password' ? 'current-password' : 'new-password'} value={password} onChange={e => setPasswordInput(e.target.value)} data-testid="signin-password" /> : null}
+              {mode === 'password' || mode === 'signup' || mode === 'newpass' ? <Field label={mode === 'password' ? tr('auth.password') : tr('admin.password_label')} type="password" autoComplete={mode === 'password' ? 'current-password' : 'new-password'} value={password} onChange={e => setPasswordInput(e.target.value)} data-testid="signin-password" /> : null}
+              {mode === 'signup' || mode === 'newpass' ? <p className="lg-hint" data-testid="password-rule">{tr('admin.password_rule')}</p> : null}
               {mode === 'signup' ? <Field label={tr('auth.org_name')} value={orgName} onChange={e => setOrgName(e.target.value)} autoComplete="organization" data-testid="signup-org" /> : null}
             </>}
           {error ? <div className="lg-err" role="alert" data-testid="login-error">{error}</div> : null}

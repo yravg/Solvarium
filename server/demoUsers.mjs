@@ -4,7 +4,7 @@ import { createAuth, HttpError } from './auth.mjs';
 import { isPgUrl } from './db/index.mjs';
 
 export const DEMO_EMAILS = ['demo1@solvarium.test', 'demo2@solvarium.test'];
-const DEFAULT_PASSWORD = 'solvarium-demo'; // public on purpose: only usable behind demoRefusal
+const DEFAULT_PASSWORD = 'solvarium-demo-ok'; // public on purpose: only usable behind demoRefusal. 18 characters, so it meets the passphrase rule.
 export const demoPassword = (env = process.env) => env.SOLV_DEMO_PASSWORD || DEFAULT_PASSWORD;
 
 /** Why seeding must not run, or null. The VPS API runs on SQLite too, so the dialect alone is not enough. */
