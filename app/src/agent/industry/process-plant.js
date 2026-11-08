@@ -51,6 +51,8 @@ const SEQUENCES = [
   ['performance', 'handover'],
 ];
 
+const MILESTONES = ['ntp', 'mechCompletion', 'rfsu', 'handover'];
+
 const ACTS = [
   { id: 'M0', name: 'Notice to proceed', wbs: 'Project milestones', dur: 0, preds: [] },
   { id: 'E10', name: 'Basic engineering and HAZOP', wbs: 'Engineering', dur: 60, preds: ['M0'] },
@@ -91,7 +93,7 @@ export default {
   calendar: { workdays: 6, hoursPerDay: 10, note: 'site construction runs six days of ten-hour shifts; commissioning moves to continuous shifts only for the start-up window' },
   concepts: CONCEPTS,
   sequences: SEQUENCES,
-  milestones: ['ntp', 'mechCompletion', 'rfsu', 'handover'],
+  milestones: MILESTONES,
   resources: [
     { name: 'Heavy lift crane', kind: 'equipment', exclusive: true },
   ],
@@ -112,7 +114,7 @@ export default {
     planner: {
       concepts: CONCEPTS,
       sequences: SEQUENCES,
-      milestones: ['ntp', 'mechCompletion', 'rfsu', 'handover'],
+      milestones: MILESTONES,
       vessels: [],
       exclusive: ['Heavy lift crane'],
       critical: ['compressorInstall', 'mechPiping', 'mechCompletion', 'preCommissioning', 'rfsu', 'firstFeed', 'performance', 'handover'],

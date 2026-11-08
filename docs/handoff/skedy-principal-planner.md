@@ -10,8 +10,18 @@ Roadmap: [../roadmap/skedy-principal-planner.md](../roadmap/skedy-principal-plan
 | P2 Planner checks | done | b495ae014, 15fd14ed7: all three references 100, sample builder 44, 8 mutations each drop exactly one check |
 | P3 Workflow runner | done | `app/src/agent/workflow/scenarioRun.js`, `node scripts/test-skedy-offshore.mjs` (floors in `skedy-offshore.floors.json`) |
 | P4 Live-model probe | done | `app/scripts/probe-skedy-offshore-model.mjs` (local, not CI; worker commit 0fa0df4c2). Results below |
-| P5 Gap fixes | open | needs P3 |
-| P6 Report | open | |
+| P5 Gap fixes | in progress | worker sk-p5 (branch sk/p5): rule parser G2 shorthand + G3 head-word scope; agent.js / models.js taken over from ag-skedy with owner OK 2026-11-08 (ag/skedy must rebase onto main before merging) |
+| P6 Report | open | after B4 / C2 |
+| B1 Packs core + 4 packs | done | 258b1d3ff, merge 0468d4d40; `test:industry-packs` in CI; follow-up: concepts widened to real planner wording (sk-packs-a) |
+| B2 8 more packs | in progress | a00387ee3 on sk/packs-b, wiring into index.js after B1 |
+| B3 Plugin + CLI | in progress | worker sk-plugin (branch sk/plugin): `plugins/skedy/`, `app/scripts/skedy.mjs`, `build-skedy-plugin.mjs` |
+| B4 App uses packs | in progress | worker sk-b4 (branch sk/b4): builder industry template (G1), prompt (G9), DCMA industry scheme (G5), CP test (G4) |
+| C1 Update cycle | done | 004ecb76f; `test:skedy-updates` on the five 1 km road versions |
+| C2 Development folder | in progress | worker sk-devfolder (branch sk/devfolder) |
+| C3 Jev judge | done | 3bb742ce0; `test:jev-scope` in CI; live offshore 1 right / 0 wrong / 3 abstain |
+| C4 Real-data probe | done | 64f391a19 `probe-skedy-real.mjs` (local, gitignored paths). Findings: real offshore wording leaves half the pack concepts unmatched; DCMA #12 fails on the real schedule too |
+
+Worker rules learned 2026-11-08: worktrees on E (`E:/devSchedule/wt-sk-*`) with their own `npm ci --cache /e/npm-cache`; never junction node_modules (a `git worktree remove --force` deleted through it); no OpenCode workers for now (its DB filled C:); workers never `git stash` (the stash list is shared).
 
 ## Baseline probe (2026-11-08, rule parser, no model)
 
