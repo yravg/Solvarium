@@ -2,7 +2,7 @@
 // saved runs, and the periodic update of a real project. Logic only; the panels are DevFolder.jsx. Agent code loads on first run.
 import { OFFSHORE_SCENARIOS } from '../agent/samples/offshoreScenarios.js';
 import { latestCutoff, fmtDate, addDays } from './store.js';
-import { planWhatIfs, solutionProject } from '../agent/workflow/explore.js';
+import { planWhatIfs, savedPlan } from '../agent/workflow/explore.js';
 import { tr } from '../i18n/index.js';
 import { withDevAgreement } from '../analysis/contract/devAgreement.js'; // CT-08: every development project carries a synthetic agreement
 import { INDUSTRY_PACKS, detectIndustry, packById } from '../agent/industry/index.js';
@@ -136,10 +136,10 @@ export async function exploreRun(pv, row) {
   return { project, startDate: v.startDate, own, pack, presets: planWhatIfs(project, pack).slice(0, 5) };
 }
 
-/** Apply one solution as a NEW version of the development project (never edits the current one): crews, held starts and what-if levers laid on its schedule. */
+/** Apply one solution as a NEW version of the development project (never edits the current one): its crew durations and dates, held by start-no-earlier-than where the explorer's crew pool delayed them. */
 export async function exploreApply(pv, row, ex, scen, sol) {
   const p = row.p || await ensureDevProject(pv, row.item);
-  const { explore, ...project } = solutionProject(ex.project, scen.levers, sol); // shortcut: the labour-crew pool and the doubled horizon stay on the saved plan
+  const project = savedPlan(ex.project, scen.levers, sol); // the solution's crews and dates, without the explorer's labour-crew pool
   const c = await pv.store.saveVersion(latestCutoff(p).id, { project, startDate: ex.startDate, notes: tr('ws.dv.ex_applied_note', { name: scen.name }) });
   return { code: p.code, label: c.label };
 }

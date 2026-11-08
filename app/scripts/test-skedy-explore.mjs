@@ -6,7 +6,7 @@ import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { checkSpec } from '../src/agent/scheduleBuilder.js';
 import { OFFSHORE_SCENARIOS } from '../src/agent/samples/offshoreScenarios.js';
 import { packById } from '../src/agent/industry/index.js';
-import { planWhatIfs, whatIfFromText, findSolutions, solutionStream, exploreScenarios, compareSolutions, solutionProject, solutionDetail, applyLevers } from '../src/agent/workflow/explore.js';
+import { planWhatIfs, whatIfFromText, findSolutions, solutionStream, exploreScenarios, compareSolutions, solutionProject, solutionDetail, applyLevers, savedPlan } from '../src/agent/workflow/explore.js';
 import { LAB, crewDur, NOMINAL } from '../src/agent/workflow/exploreDeep.js';
 import { editorFor, editorReduce, leversOf, rowsOf, isBase } from '../src/agent/workflow/scenarioEditor.js';
 
@@ -62,9 +62,23 @@ for (const [p, text, check] of cases) {
 }
 ok(whatIfFromText(rt, 'HLV works overtime').levers === null, 'a 7-day calendar offers no overtime, with a reason');
 
+// ---- Apply as new version: the saved plan carries the solution's crews and dates, not the explorer's labour-crew pool or doubled horizon
+const top = offshore('reuse-topside');
+for (const lv of [{}, { workforceLimit: 3 }]) {
+  const sols = findSolutions(top, lv, { n: 8, budget: 20 }), s = sols[sols.length - 1], q = solutionProject(top, lv, s), want = E.airl(q, s.order);
+  const sv = savedPlan(top, lv, s), cpm = E.solveCPM(sv), lvl = E.airl(sv, E.makeOrder(sv, 'LST'));
+  const pool = sv.resources.some(r => r.id === LAB) || sv.activities.some(a => (a.req || {})[LAB] != null);
+  ok(!pool && !('explore' in sv), `${JSON.stringify(lv)}: the saved plan has no labour-crew pool and no explorer state`);
+  ok(sv.horizon < q.horizon && sv.horizon >= want.makespan, `${JSON.stringify(lv)}: horizon back to the project's own (${sv.horizon}, explorer ${q.horizon}, solution ends day ${want.makespan})`);
+  ok(cpm.ok && cpm.makespan === want.makespan && lvl.ok && lvl.makespan === want.makespan && sv.activities.every(a => lvl.S[a.id] === want.S[a.id]),
+    `${JSON.stringify(lv)}: the saved plan keeps the solution's dates (CPM and levelled both end day ${want.makespan})`);
+}
+
 // ---- the clouds
 const costsOk = (r) => [r.base, ...r.scenarios].every(s => s.solutions.every(x => x.cost > 0 && Number.isFinite(x.cost) && x.finish > 0));
 const same = (x, y) => JSON.stringify(x.solutions.map(s => [s.calendarDays, s.cost])) === JSON.stringify(y.solutions.map(s => [s.calendarDays, s.cost]));
+// a what-if the planner can see: its best solution or its range differs from the base (a near copy of the base cloud is not offered)
+const seen = (x, y) => x.best.finish !== y.best.finish || x.best.cost !== y.best.cost || JSON.stringify(x.range) !== JSON.stringify(y.range);
 for (const id of ['reuse-total', 'reuse-topside', 'two-platforms']) {
   const p = offshore(id), r = exploreScenarios(p, planWhatIfs(p), { n: 24, budget: 60 });
   table(`${id} (${sc(id).name})`, r);
@@ -90,6 +104,8 @@ for (const id of ['building', 'road']) {
   table(`pack ${id}`, r);
   ok(r.base.solutions.length === 24 && spread(r.base.solutions) >= 0.1, `${id}: 24 distinct solutions, the base cloud spans ${pct(r.base.solutions)} % (at least 10 %)`);
   ok(w.length >= 2 && costsOk(r) && r.scenarios.every(s => !same(s, r.base)), `${id}: ${w.length} what-ifs (${w.map(x => x.name).join('; ')}), none a copy of the base`);
+  const blind = r.scenarios.filter(s => !seen(s, r.base)).map(s => s.name);
+  ok(!blind.length, `${id}: every what-if moves the best solution or the range${blind.length ? ' (no change: ' + blind.join('; ') + ')' : ''}`);
 }
 ok(planWhatIfs(tower, building).some(w => w.id === 'overtime'), 'a 5-day building gets an overtime what-if');
 ok(!planWhatIfs(rt).some(w => w.id === 'overtime'), 'a 7-day marine calendar gets none');

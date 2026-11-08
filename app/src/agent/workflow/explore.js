@@ -127,6 +127,19 @@ const shape = (p, sol) => {
 /** the what-if project with a solution's crews and held-back starts (start-no-earlier-than day per activity) set; replay: airl(solutionProject(...), sol.order). */
 export const solutionProject = (project, levers, sol) => shape(applyLevers(project, levers).project, sol);
 
+/** the plan Apply saves: the solution's crew durations and dates on the project, without the explorer's labour-crew pool, its state or the doubled
+ *  horizon. Where the pool held an activity back, a start-no-earlier-than on its solution start keeps the date (the pool itself is not a
+ *  resource of the project). */
+export function savedPlan(project, levers, sol) {
+  const q = solutionProject(project, levers, sol), want = airl(q, sol.order);
+  if (!want.ok) throw new Error('the solution does not replay');
+  const { explore, ...p } = q;
+  const plain = { ...p, horizon: Math.max(project.horizon || 0, want.makespan), resources: p.resources.filter(r => r.id !== LAB),
+    activities: p.activities.map(a => { if (!a.req || a.req[LAB] == null) return a; const { [LAB]: _, ...req } = a.req; return { ...a, req }; }) };
+  const cpm = solveCPM(plain), hard = (a) => a.cstr && a.cstr.type && a.cstr.type !== 'SNET';
+  return { ...plain, activities: plain.activities.map(a => (want.S[a.id] > cpm.ES[a.id] && !hard(a) ? { ...a, cstr: { type: 'SNET', day: want.S[a.id] } } : a)) };
+}
+
 const RULES = ['LST', 'LFT', 'SLK', 'ES', 'MTS'];
 /**
  * Solutions of the what-if project, one at a time as they are found (the UI draws them as they come). Each gives every activity a crew
@@ -207,8 +220,14 @@ export function planWhatIfs(project, pack = null) {
   const total = (id) => project.activities.reduce((s, a) => s + ((a.req || {})[id] || 0) * a.dur, 0);
   const used = project.resources.filter(r => total(r.id) > 0).sort((a, b) => total(b.id) - total(a.id)).slice(0, 4);
   const list = [];
-  const plan = (lv) => { const q = applyLevers(project, lv).project, res = airl(q, makeOrder(q, 'LST')); return { res, sig: res.ok ? q.activities.map(a => res.S[a.id]).join(',') : '' }; };
-  const base = plan({}), binds = (lv) => plan(lv).sig !== base.sig; // a lever that never constrains changes nothing: not offered
+  // a lever is offered only when it gives the planner a new choice: the time-cost front (solutions no other beats on both days and cost) of a
+  // small anchor cloud (nominal crews under every rule, optimizer best, all crews min / max) moves; points inside the cloud can shift and still
+  // leave the base's best plan the best
+  const front = (sols) => sols.filter(s => !sols.some(o => o.calendarDays <= s.calendarDays && o.cost <= s.cost && (o.calendarDays < s.calendarDays || o.cost < s.cost)))
+    .map(s => s.calendarDays + '/' + s.cost).sort().join(',');
+  const plan = (lv) => { const q = applyLevers(project, lv).project;
+    return { res: airl(q, makeOrder(q, 'LST')), sig: front(findSolutions(project, lv, { n: 8, budget: 20 })) }; };
+  const base = plan({}), binds = (lv) => plan(lv).sig !== base.sig;
   for (const r of used) {
     const k = kindOf(r, pack), name = r.name || r.id;
     if (!binds({ caps: { [r.id]: r.cap + 1 } })) continue;
