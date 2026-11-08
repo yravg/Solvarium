@@ -58,6 +58,8 @@ const S = {
   'ws.alice.auto_none': ['No task to add a range to: each already has one, is done or started, or uses no crew.', 'Tidak ada tugas untuk diberi rentang: masing-masing sudah punya, sudah selesai atau mulai, atau tanpa regu.'],
   'ws.alice.rates_title': ['Durations from production rates', 'Durasi dari laju produksi'],
   'ws.alice.rates_note': ['Quantity one crew does per working day. A task with a quantity and a rated crew gets quantity / (rate x crews) days; tasks marked fixed keep theirs.', 'Kuantitas yang dikerjakan satu regu per hari kerja. Tugas dengan kuantitas dan regu berlaju mendapat kuantitas / (laju x regu) hari; tugas bertanda tetap mempertahankan durasinya.'],
+  'ws.alice.round_label': ['Round durations up to (working days)', 'Bulatkan durasi ke atas (hari kerja)'],
+  'ws.alice.amount_value': ['This resource amount is not a usable number (#VALUE). It was not applied.', 'Jumlah sumber daya ini bukan angka yang dapat dipakai (#VALUE). Jumlah itu tidak diterapkan.'],
   'ws.alice.rates_apply': ['Set durations from rates', 'Tetapkan durasi dari laju'], 'ws.alice.rates_done': ['{n} durations set from production rates', '{n} durasi ditetapkan dari laju produksi'],
   'ws.alice.rates_none': ['No duration changed: no task has both a quantity and a rated crew, or they already match.', 'Tidak ada durasi berubah: tidak ada tugas dengan kuantitas dan regu berlaju, atau sudah sesuai.'],
 };

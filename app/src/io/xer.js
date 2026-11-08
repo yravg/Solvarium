@@ -300,7 +300,7 @@ export function xerToProject(textOrParsed, opts = {}) {
     usedRids.add(rid); rsrcIdMap[r.rsrc_id] = rid;
     const cap = rsrcCap(r, rateMax[r.rsrc_id]);
     const hpd = hpdOf(r.clndr_id) || 8;
-    resources.push({ id: rid, name: r.rsrc_name || rid, cap, rate: Math.round((rateCost[r.rsrc_id] || 0) * hpd), color: PALETTE[i % PALETTE.length], p6Id: r.rsrc_id, type: r.rsrc_type || '', ...(r.role_id ? { role: String(r.role_id) } : {}) });
+    resources.push({ id: rid, name: r.rsrc_name || rid, cap, rate: Math.round((rateCost[r.rsrc_id] || 0) * hpd), color: PALETTE[i % PALETTE.length], p6Id: r.rsrc_id, type: r.rsrc_type || '', ...(r.role_id ? { role: String(r.role_id) } : {}), ...(num(r.def_qty_per_hr, 0) > 0 ? { def_qty_per_hr: num(r.def_qty_per_hr, 0) } : {}) });
   });
 
   // ---- baseline: another project of the file that is this project's baseline (PROJECT.sum_base_proj_id, else a copy whose

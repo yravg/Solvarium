@@ -88,7 +88,7 @@ export default function Resources({ api }) {
     rsrcId: { get: r => r.rsrcId },
     type: { get: r => r.type },
     primary: { get: r => r.primary, lock: r => !r.rsrc, set: (r, on) => commit(setPrimary(project, act.id, r.rsrc, on), t('ws.p6bp3.commit_primary')) },
-    units: { get: r => r.unitsPerDay, set: (r, v) => edit(r.i, { unitsPerDay: v }) },
+    units: { get: r => r.formulaError ? '#VALUE' : r.unitsPerDay, set: (r, v) => edit(r.i, { unitsPerDay: v }) },
     lag: { get: r => r.lag, set: (r, v) => edit(r.i, { lag: v }) },
     start: { get: r => r.start, set: (r, v) => edit(r.i, { start: v }) },
     finish: { get: r => r.finish, set: (r, v) => edit(r.i, { finish: v }) },
@@ -107,6 +107,7 @@ export default function Resources({ api }) {
         <button type="button" className="btn sm" disabled={locked || picked == null} data-testid="p6bp-res-remove" onClick={() => setAsk('resources.remove')}>{t('ws.p6bp3.remove')}</button>
       </div>
       <Grid api={api} gridId="resources" rows={rows} fields={fields} picked={picked} onPick={setPicked} disabled={locked} testId="p6bp-res-grid" onContext={() => setMenu(true)} />
+      {rows.some(r => r.formulaError) ? <p role="status" data-testid="p6bp-formula-value">{t('ws.p6bp3.formula_value')}</p> : null}
       {menu ? (
         <div className="p6bp-menu" role="menu" data-testid="p6bp-res-menu">
           {resourceGridMenu().map((item) => (

@@ -2,6 +2,8 @@
 // a.primary is the resource id (the same field General reads). Pure: every edit returns a new project.
 
 import { deriveDemand } from '../../io/assignments.js';
+import { defaultUnits } from '../../analysis/alice/assignDefault.js';
+import { amountVars, evalAmount } from '../../analysis/alice/formula.js';
 
 const TYPE_LABEL = { RT_Labor: 'Labor', RT_Equip: 'Nonlabor', RT_Nonlabor: 'Nonlabor', RT_Mat: 'Material' };
 const num = (v) => { const n = +v; return Number.isFinite(n) ? n : 0; };
@@ -42,9 +44,13 @@ const blank = (rsrc, role, units) => ({ rsrc, role: role || '', unitsPerDay: uni
 // shortcut: budgeted units are 8 x the activity duration; upgrade when a role has its own rate.
 export const ROLE_RATE = 8;
 
-export function assignResource(project, actId, rsrcId) {
-  if (!(project.resources || []).some(r => r.id === rsrcId)) return { error: 'no resource ' + rsrcId };
-  return replaceAct(project, actId, a => applyDemand({ ...a, asg: [...ensureAsg(a), blank(rsrcId, '', 1)] }));
+// ASSUMED: an assign with no amount uses def_qty_per_hr when the resource has one, otherwise 1 (today's button).
+export function assignResource(project, actId, rsrcId, units) {
+  const res = (project.resources || []).find(r => r.id === rsrcId);
+  if (!res) return { error: 'no resource ' + rsrcId };
+  const u = units == null || units === '' ? (defaultUnits(res) ?? 1) : +units;
+  if (!Number.isFinite(u) || u < 0) return { error: 'units' };
+  return replaceAct(project, actId, a => applyDemand({ ...a, asg: [...ensureAsg(a), blank(rsrcId, '', u)] }));
 }
 export function addRole(project, actId, roleId) {
   return replaceAct(project, actId, a => {
@@ -95,6 +101,17 @@ export function setPrimary(project, actId, rsrcId, on) {
   });
 }
 const NUM_FIELDS = ['unitsPerDay', 'lag', 'budgeted', 'actual', 'remaining', 'start', 'finish'];
+// ASSUMED: on a plain assignment, num_crews is the primary resource's units when that row is a different
+// assignment, otherwise the sum of the other rows. res.<id> is each other row's units per day. The row
+// being edited is left out so a formula does not depend on itself. A bad formula keeps the previous amount.
+function amountContext(a, asg, index) {
+  const resources = {};
+  asg.forEach((g, i) => { if (i !== index && g.rsrc && +g.unitsPerDay > 0) resources[g.rsrc] = +g.unitsPerDay; });
+  let num_crews = 0;
+  if (a.primary && resources[a.primary] != null) num_crews = resources[a.primary];
+  else { const vals = Object.values(resources); num_crews = vals.length === 1 ? vals[0] : vals.reduce((s, n) => s + n, 0); }
+  return amountVars({ num_crews, resources });
+}
 export function setAssignment(project, actId, index, patch) {
   return replaceAct(project, actId, a => {
     const asg = ensureAsg(a);
@@ -102,11 +119,26 @@ export function setAssignment(project, actId, index, patch) {
     const row = { ...asg[index] };
     for (const [k, v] of Object.entries(patch || {})) {
       if (k === 'role') { row.role = v == null ? '' : String(v); continue; }
+      if (k === 'unitsPerDay' && typeof v === 'string' && /[A-Za-z_]/.test(v)) {
+        const got = evalAmount(v, amountContext(a, asg, index));
+        row.formula = v.trim();
+        if (!got.ok) row.formulaError = '#VALUE';
+        else { row.unitsPerDay = got.value; delete row.formulaError; }
+        continue;
+      }
+      if (k === 'unitsPerDay' && (v === '' || v == null)) {
+        const res = (project.resources || []).find(r => r.id === row.rsrc);
+        const d = defaultUnits(res);
+        row.unitsPerDay = d == null ? 0 : d;
+        delete row.formula; delete row.formulaError;
+        continue;
+      }
       if (!NUM_FIELDS.includes(k)) continue;
-      if (v === '' || v == null) { row[k] = k === 'unitsPerDay' || k === 'lag' || k === 'actual' ? 0 : null; continue; }
+      if (v === '' || v == null) { row[k] = k === 'lag' || k === 'actual' ? 0 : null; continue; }
       const n = +v;
       if (!Number.isFinite(n)) return { error: k + ' must be a number' };
       row[k] = k === 'lag' || k === 'start' || k === 'finish' ? Math.round(n) : n;
+      if (k === 'unitsPerDay') { delete row.formula; delete row.formulaError; }
     }
     asg[index] = row;
     return applyDemand({ ...a, asg });
@@ -176,7 +208,7 @@ export function assignmentRows(project, a, cpm) {
       rsrcId: g.rsrc || '',
       type: res ? (typeLabel(res.type) || 'Labor') : (g.role ? 'Labor' : ''),
       primary: !!(g.rsrc && a.primary === g.rsrc),
-      unitsPerDay: num(g.unitsPerDay), lag: g.lag || 0,
+      unitsPerDay: num(g.unitsPerDay), formulaError: g.formulaError || '', lag: g.lag || 0,
       start: g.start != null ? g.start : es + (g.lag || 0),
       finish: g.finish != null ? g.finish : ef + (g.lag || 0),
       budgeted, actual, remaining,
