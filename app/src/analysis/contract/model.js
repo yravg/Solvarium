@@ -5,6 +5,7 @@
 //     milestones:[{ id, name, type, contractDate, revisedDate, activityId, bonusRate, ldApplies }],   // NO LD rates: those stay in the setup LD rows (analysis/timecost/costs.js)
 //     ld:{ delayRate, rateUnit:'day'|'week' (default 'day'), cap, capBasis, soleRemedy, startsAfter, perSection, ldClauseRef },
 //     noticePeriods:{ delayNoticeDays, detailedClaimDays, timeBar, exceptions },
+//     noticeEvents:[{ id, label, date }] (events typed on the Notices screen), noticeServed:{ <eventId>: 'YYYY-MM-DD' } (date the notice was served),
 //     scheduleReq:{ baselineLevel, baselineDueDays, ownerReviewDays, updateInterval, dataDateRule, floatOwner, progressMethod, recoveryTriggerDays, delayNoticeDays, software, nativeFormat, wbsRequired, codeDictionaryRef } }
 // output: validate(rec) -> [{ path, code }] ([] = valid); never throws on user input.
 // units : dates 'YYYY-MM-DD'; money in agreement.currency; LD rate per day or per week (see exposure.js for the week rule).

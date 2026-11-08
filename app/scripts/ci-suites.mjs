@@ -17,6 +17,9 @@ export const FAST = [
   'test:p2-scenarios', 'test:export-raster', 'test:cpm-incr-prop',
   'test:gantt-views',
   'test:xlg-reports',
+  'test:contract-exhibits', // CT-07 Exhibit A scope view and Exhibit C live checks
+  'test:contract-agreement', // CT-07 Agreement + Milestones: sample agreement seed, every UI string key present
+  'test:contract-exposure', // CT-07 Exposure + Notices: per-period/milestone exposure, summary, notice periods, malformed contract warning
   'test:contract-data', // CT-04 Contract tab data: forms numbers, Exhibit C defaults pack, Exhibit A per industry pack
   'test:imex', 'test:storage-targets', 'test:web-viewer',
   'test:jsx-literals', 'test:i18n-parity-rows', 'test:uia',
@@ -204,6 +207,7 @@ const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs tes
 const RUNNER = 'group alias of scripts/run-tests.mjs (CODE-15); every suite of the group is a CI step or listed here';
 const UI = 'browser smoke against a dev server on UI_URL; run locally (CLAUDE.md UI smoke list)';
 export const NOT_IN_CI = {
+  'test:contract-exposure-ui': 'CT-07 browser smoke (Playwright), needs a dev server (UI_URL); skips without one',
   'test:cpa-ui': 'needs a dev server (UI_URL)',
   'test:f185-ui': 'browser suite, needs a dev server (UI_URL)',
   'test:model-ui': 'browser suite, needs a dev server (UI_URL)',
