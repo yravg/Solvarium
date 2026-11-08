@@ -4,9 +4,11 @@
 // points side by side. Solutions are drawn as they are found. Logic: agent/workflow/explore.js + scenarioEditor.js (pure); devFolder.js loads and applies.
 import React, { useEffect, useRef, useState } from 'react';
 import { Btn } from './a1.jsx';
-import { tr } from '../i18n/index.js';
+import { getLocale, tr } from '../i18n/index.js';
 import { exploreRun, exploreApply } from './devFolder.js';
-import { solutionStream, compareSolutions, solutionDetail, otFactor } from '../agent/workflow/explore.js';
+import { solutionStream, compareSolutions, solutionDetail, solutionProject, otFactor } from '../agent/workflow/explore.js';
+import { diffReport } from '../analysis/forensics/diffReport.js';
+import { DiffReportPanel } from '../views/analysis/forensics/DiffReportPanel.jsx';
 import { editorFor, editorFromLevers, editorReduce, leversOf, rowsOf, lockedNames, scenarioTitle } from '../agent/workflow/scenarioEditor.js';
 
 const COLORS = ['#1f77b4', '#d95f02', '#2ca02c', '#9467bd', '#c9a100', '#17becf']; // one per what-if; the base plan is the hollow ring
@@ -124,10 +126,23 @@ const Hist = ({ hist, max, label }) => (
 
 /** two solutions side by side: finish, cost, peak crews, the crew histogram and the activities whose starts differ most. */
 function Compare({ ex, series, picks, onApply, busy }) {
+  const [report, setReport] = useState(null);
+  const pickKey = picks.map(p => p.sid + ':' + p.i).join('|');
+  useEffect(() => { setReport(null); }, [pickKey]);
   const [A, B] = picks.map(p => { const s = series.find(x => x.id === p.sid); return { s, sol: s.solutions[p.i], name: s.name }; });
   const span = Math.max(A.sol.calendarDays, B.sol.calendarDays), da = solutionDetail(ex.project, A.s.levers, A.sol, 12, span), db = solutionDetail(ex.project, B.s.levers, B.sol, 12, span);
   const hmax = Math.max(1, ...da.hist, ...db.hist), d = compareSolutions(A.sol, B.sol), nm = new Map(ex.project.activities.map(a => [a.id, a.name || a.id]));
   const diffs = ex.project.activities.map(a => ({ id: a.id, d: (db.S[a.id] ?? 0) - (da.S[a.id] ?? 0) })).filter(x => x.d).sort((x, y) => Math.abs(y.d) - Math.abs(x.d)).slice(0, 5);
+  const openReport = () => {
+    const start = ex.startDate || ex.project.startDate || '2024-07-15';
+    try {
+      const ra = { label: A.name, project: solutionProject(ex.project, A.s.levers, A.sol), startDate: start };
+      const rb = { label: B.name, project: solutionProject(ex.project, B.s.levers, B.sol), startDate: start };
+      setReport(diffReport(ra, rb, { locale: getLocale(), finishDays: d.days, costA: A.sol.cost, costB: B.sol.cost, peakA: da.peak, peakB: db.peak }));
+    } catch (err) {
+      setReport({ summary: { error: err.message, identical: false, missing: null }, metrics: [], changes: {}, markdown: tr('diffreport.failed', { error: err.message }) });
+    }
+  };
   const card = (X, det, tid, p) => (
     <div className="ex-cmp-card" data-testid={tid}>
       <b>{X.name}</b>
@@ -143,6 +158,8 @@ function Compare({ ex, series, picks, onApply, busy }) {
       <div className="project-meta" data-testid="ex-cmp-delta">{tr('ws.dv.ex_cmp_delta', { cd: sg(d.calendarDays), cost: sg(Math.round(d.cost)), peak: sg(db.peak - da.peak) })}</div>
       <h4 className="pj-detail-h">{tr('ws.dv.ex_cmp_diff')}</h4>
       {diffs.length ? <ul className="dv-lines" data-testid="ex-cmp-diff">{diffs.map(x => <li key={x.id}>{nm.get(x.id)}: {tr('ws.dv.ex_cmp_starts', { d: sg(x.d) })}</li>)}</ul> : <div className="project-meta">{tr('ws.dv.ex_cmp_same')}</div>}
+      <div className="ex-top"><Btn data-testid="ex-cmp-report" onClick={openReport}>{tr('diffreport.report')}</Btn></div>
+      {report ? <DiffReportPanel report={report} onClose={() => setReport(null)} /> : null}
     </section>
   );
 }
