@@ -2,8 +2,9 @@
 // saved runs, and the periodic update of a real project. Logic only; the panels are DevFolder.jsx. Agent code loads on first run.
 import { OFFSHORE_SCENARIOS } from '../agent/samples/offshoreScenarios.js';
 import { latestCutoff, fmtDate, addDays } from './store.js';
+import { planWhatIfs, whatIfFromText, exploreScenarios } from '../agent/workflow/explore.js';
 import { tr } from '../i18n/index.js';
-import { INDUSTRY_PACKS, detectIndustry } from '../agent/industry/index.js';
+import { INDUSTRY_PACKS, detectIndustry, packById } from '../agent/industry/index.js';
 
 export const RUN_KIND = 'skedy-run';
 const CODES = { 'reuse-total': 'DEV-TOTAL', 'reuse-topside': 'DEV-TOPSIDE', 'two-platforms': 'DEV-TWOPLAT' }; // project codes stay short (the store caps them)
@@ -121,4 +122,20 @@ export async function runProjectUpdate(pv, p, cadence) {
     saved = { ym: run.periods[run.at].ym };
   } catch (e) { saved = { error: e.message }; }
   return { ...upd, saved };
+}
+
+/** Explore scenarios (agent/workflow/explore.js) on the project's current version: the planner's what-ifs, 12 solutions each, time vs cost. */
+export async function exploreRun(pv, row) {
+  const v = await (row.p ? pv.store.loadVersion(latestCutoff(row.p).id) : projectOf(row.item));
+  const project = v.project, it = row.item, pack = packById(it.kind === 'pack' ? it.key.slice(5) : it.kind === 'benchmark' ? 'offshore-oil-gas' : detectIndustry(row.name));
+  await sleep();
+  const own = (project.dayCost || 0) > 0 || project.resources.some(r => (r.rate || 0) > 0); // no rates of its own: the costs are the synthetic table
+  return { project, own, ...exploreScenarios(project, planWhatIfs(project, pack), { n: 12, budget: 60 }) };
+}
+
+/** One sentence -> a scenario with its solutions, or { reason }. */
+export async function exploreText(project, text) {
+  const w = whatIfFromText(project, text);
+  if (!w.levers) return { reason: w.reason };
+  return exploreScenarios(project, [{ id: 'txt-' + Date.now(), name: w.name, describe: w.describe, levers: w.levers }], { n: 12, budget: 60 }).scenarios[0];
 }
