@@ -1,0 +1,8 @@
+{
+  "name": "skedy",
+  "version": "0.1.0",
+  "description": "Principal planning engineer mode for any industry: build, review, update and delay-analyse schedules with the Solvarium engine and industry packs, run by /skedy-mode.",
+  "author": { "name": "Enrico D. Marlon" },
+  "license": "Proprietary",
+  "keywords": ["scheduling", "planning", "cpm", "dcma", "delay-analysis", "solvarium"]
+}
