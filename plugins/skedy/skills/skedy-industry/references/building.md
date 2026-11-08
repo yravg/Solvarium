@@ -44,7 +44,7 @@ A planner schedules substructure, the repeating frame cycle, the envelope, servi
 - piling: `/^(?!.*(cap|raft)).*piling/i`
 - excavation: `/excavation/i`
 - pileCaps: `/pile caps|raft slab/i`
-- frame: `/\bframe\b/i`
+- frame: `/\bframe\b|\bpav(imento)?s?\.?\s*\d+/i`
 - toppedOut: `/topping out/i`
 - curtainWall: `/^(?!.*procurement).*curtain wall/i`
 - roofWaterproofing: `/roof waterproofing/i`
@@ -93,6 +93,9 @@ start, toppedOut, watertight, handover
 - `/\bcore and shell\b|\bshell\b/i` means frame: structure and envelope without fit-out
 - `/\bfirst fix\b/i` means mepFirstFix: concealed services installed before the walls and ceilings close
 - `/\bsecond fix\b/i` means secondFix: visible fittings after closing
+- `/\bpav(imento)?s?\.?\s*\d+|\blaje\b/i` means frame: Portuguese-origin floor words: pavimento (Pav 3 = level 3) and laje (slab)
+- `/\balvenaria\b/i` means partitions: masonry walling
+- `/\bestacas?\b/i` means piling: piles
 - `/\bsnagging\b|\bpunch list\b/i` means snagging: defects list worked off before handover
 - `/\bpc\b|\bpractical completion\b/i` means handover: the contract date the owner takes the building
 - `/\bcof?o\b|\boccupancy\b/i` means occupancy: authority certificate to occupy
