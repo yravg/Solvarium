@@ -5,17 +5,18 @@
 const WORDS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
 const NUM = new RegExp(String.raw`\b(${Object.keys(WORDS).join('|')})\s+(?=(?:day|days|week|weeks)\b)`, 'gi');
 const VESSEL = String.raw`[a-z-]+(?:\s+[a-z-]+){0,3}?\s+(?:vessel|barge|tug|rig)`;
+// an ID such as HLV-10 is never shorthand: each short word below ends with a lookahead for - or a digit
 const NOT_MENTION = String.raw`(?<![#\w])`;
 
 // Ordered rewrites [pattern, replacement]; a function replacement gets the regex groups.
 // shortcut: the vessel words (vessel / barge / tug / rig) decide that "X arrives late" is a mobilisation; other
 // subjects stay unparsed rather than guess. Upgrade by adding subject words here.
 export const SHORTHAND = [
-  [new RegExp(NOT_MENTION + String.raw`hlv\b`, 'gi'), 'heavy lift vessel'],
-  [new RegExp(NOT_MENTION + String.raw`dsv\b`, 'gi'), 'dive support vessel'],
-  [new RegExp(NOT_MENTION + String.raw`wow\b`, 'gi'), 'waiting on weather'],
-  [new RegExp(NOT_MENTION + String.raw`demob\b`, 'gi'), 'demobilise'],
-  [new RegExp(NOT_MENTION + String.raw`mob\b`, 'gi'), 'mobilise'],
+  [new RegExp(NOT_MENTION + String.raw`hlv\b(?![-\d])`, 'gi'), 'heavy lift vessel'],
+  [new RegExp(NOT_MENTION + String.raw`dsv\b(?![-\d])`, 'gi'), 'dive support vessel'],
+  [new RegExp(NOT_MENTION + String.raw`wow\b(?![-\d])`, 'gi'), 'waiting on weather'],
+  [new RegExp(NOT_MENTION + String.raw`demob\b(?![-\d])`, 'gi'), 'demobilise'],
+  [new RegExp(NOT_MENTION + String.raw`mob\b(?![-\d])`, 'gi'), 'mobilise'],
   [/\bpipelay\b(?!\s+barge)/gi, 'pipeline lay'],
   // "<vessel> mobilise" -> "mobilise <vessel>" (the activity name order)
   [new RegExp(String.raw`\b(${VESSEL})\s+(mobilise|demobilise)\b`, 'gi'), (_, v, w) => `${w} ${v}`],
@@ -38,7 +39,7 @@ export function expandShorthand(message) {
 // Rows that only a request naming them may hit (a mobilisation is not "the pile work").
 const SUPPORT = /\b(?:de)?mobilis|\btransit\b|\bload-?out\b|\bfabricat/i;
 const SUPPORT_ASKED = /\b(?:de)?mob(?:ilis\w*)?\b|\btransit\b|\bload-?out\b|\bfabricat/i;
-const STOP = new Set('the and for with will that this from are was has have need needs take takes more less than days day week weeks late later longer shorter slower faster slip slips allow percent make makes let have get put move shift push bring change set add duration reduce increase extend delay every each all any activity activities by to of on in at'.split(' '));
+const STOP = new Set('the and for with will that this from are was has have need needs take takes more less than days day week weeks late later longer shorter slower faster slip slips allow percent when does start starts finish finishes what which how show tell list make makes let have get put move shift push bring change set add duration reduce increase extend delay every each all any activity activities by to of on in at'.split(' '));
 const stem = (w) => { const x = w.replace(/s$/, ''); return x.length > 7 ? x.slice(0, 7) : x; };
 
 /**
