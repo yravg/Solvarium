@@ -4,6 +4,8 @@ const S = {
   'ws.ct.exposure.loading': ['Reading the schedule, saved versions and scenarios', 'Membaca jadwal, versi tersimpan dan skenario'],
   'ws.ct.exposure.error': ['Exposure could not be computed: {m}. Check the schedule loads in the Gantt tab, then reopen this section.', 'Eksposur tidak dapat dihitung: {m}. Pastikan jadwal terbuka di tab Gantt, lalu buka bagian ini lagi.'],
   'ws.ct.exposure.warn': ['Warning: {m}', 'Peringatan: {m}'],
+  'ws.ct.exposure.live': ['Live', 'Langsung'],
+  'ws.ct.exposure.cal_default': ['Mon-Fri', 'Sen-Jum'],
   'ws.ct.exposure.basis': ['Basis: working days late x rate, capped. Late = forecast minus due date, in working days on the contract calendar ({cal}), after any start-after days. A per-week rate is charged per working day at rate / 5. Draft rates (no exhibit, clause and page) are left out of every total.',
     'Dasar: hari kerja terlambat x tarif, dibatasi batas atas. Terlambat = prakiraan dikurangi tanggal jatuh tempo, dalam hari kerja pada kalender kontrak ({cal}), setelah hari mulai-setelah. Tarif per minggu dikenakan per hari kerja sebesar tarif / 5. Tarif draf (tanpa lampiran, pasal dan halaman) tidak masuk total.'],
   'ws.ct.exposure.k.total': ['Exposure now', 'Eksposur saat ini'],
