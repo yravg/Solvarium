@@ -67,6 +67,7 @@ export const CMD_LABELS = {
   'wbs-invert': ['Invert collapse', 'Balik buka / tutup'],
   'filter': ['Filter', 'Filter'],
   'filter-clear': ['Cancel filter (show all)', 'Batalkan filter (tampilkan semua)'],
+  'driving-path': ['Show driving path', 'Tampilkan jalur pendorong'],
   'filter-selection': ['Show only selected', 'Tampilkan hanya yang dipilih'],
   'filter-invert': ['Invert filter', 'Balik filter'],
   'filter-value': ['Filter by value', 'Filter menurut nilai'],

@@ -130,6 +130,7 @@ function writeLink(project, a, p, attrs, use, oldType) {
   const type = p.type || 'FS';
   const lag = dayLag(project, attrs, p.id, a.id, type);
   const np = { id: p.id, type, lag, lagType: attrs.lagType, lagVal: n(attrs.lagVal), lagUnit: attrs.lagUnit, ...(attrs.lagCal ? { lagCal: attrs.lagCal } : {}), kind: attrs.kind || 'Mandatory', ...(attrs.strict ? { strict: true } : {}), ...(attrs.notes ? { notes: String(attrs.notes) } : {}), ...(attrs.double ? { double: { ...attrs.double } } : {}),
+    ...(p.soft ? { soft: true } : {}), ...(p.run ? { run: p.run } : {}),
     spider: { lagType: attrs.lagType, lagUnit: attrs.lagUnit, lag: n(attrs.lagVal) } };
   const without = (list) => (list || []).filter(x => !(x.id === p.id && (x.type || 'FS') === (oldType || type)));
   const acts = project.activities.map(x => {

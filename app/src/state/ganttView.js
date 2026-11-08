@@ -8,6 +8,7 @@ import { acwpExtra } from '../analysis/gantt/acwpExtra.js';
 import { actionMarker } from '../analysis/xlg/fieldActions.js';
 import { layoutTimeline } from '../views/timelineLayout.js';
 import { linkPath } from '../analysis/gantt/linkPath.js';
+import { ganttLinkPaint } from '../workspace/logic/logicReview.js';
 import { LAZY, lastOnly } from '../analysis/gantt/rowWindow.js';
 import { progressPct, pctTypeNote, activityBac } from '../analysis/gantt/progress.js';
 import { normalizeSettings, PANE_H, ASG_COLS } from '../analysis/gantt/settings.js';
@@ -508,7 +509,7 @@ export const ganttViewActions = {
             const lk = pr.id + '>' + a.id;
             if (lfSet && !lfSet.has(lk)) continue; // F07 link filter
             const isDrv = !!(drv && drv.has(lk)), isLp = !!(lpath && lpath.links.has(lk));
-            gtLinks.push({ key: pr.id + '>' + a.id + ':' + ty + (b1.g || b2.g ? ':g' : ''), d: dPath, stroke: isLp ? '#7D5BA6' : isCl ? '#C2410C' : '#8F8F8F', op: isDrv || isLp ? 0.95 : isCl ? 0.8 : 0.5, w: isLp ? 2.6 : isDrv ? 2.2 : 1.1, dash: false, mk: isCl ? 'url(#garrR)' : 'url(#garrG)', ...(ties && ties.has(lk) ? TIE_LINK : null) });
+            gtLinks.push({ key: pr.id + '>' + a.id + ':' + ty + (b1.g || b2.g ? ':g' : ''), d: dPath, ...ganttLinkPaint(pr, { critical: isCl, longest: isLp, driving: isDrv }), mk: isCl ? 'url(#garrR)' : 'url(#garrG)', ...(ties && ties.has(lk) ? TIE_LINK : null), soft: !!pr.soft });
           }
         }
         if ((gs.resDeps || (sdv && sdv.run)) && this.leveled) {

@@ -4,6 +4,8 @@ import { tr } from '../../i18n/index.js';
 import { askFirst } from '../../util/userPrefs.js';
 import { getRole, canEdit, trialExpired } from '../../projects/role.js';
 import * as S from './selectionOps.js';
+import { drivingPath } from './logicReview.js';
+import './logicStrings.js';
 import { stepRows } from './dnd.js';
 
 export const canEditNow = (app) => canEdit(getRole()) && (app.wsRole ? app.wsRole() : 'planner') !== 'viewer';
@@ -114,6 +116,14 @@ export function filterToSelection(app) {
 }
 export function clearFilter(app) {
   app.setState(s => ({ gantt: { ...(s.gantt || {}), focus: null } }));
+  return true;
+}
+// G37: the Gantt focus filter (the same list showInGantt uses) limited to the driving path. Show all is clearFilter.
+export function showDrivingPath(app) {
+  const ids = selIds(app);
+  if (ids.length !== 1 || !app.project || !app.showInGantt) return false;
+  const cpm = app.cpmForView ? app.cpmForView() : app.baseline;
+  app.showInGantt(drivingPath(app.project, ids[0], cpm), tr('ws.lr.driving'));
   return true;
 }
 
