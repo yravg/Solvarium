@@ -39,22 +39,32 @@ Client data rule: the scenarios are synthetic. They follow how such campaigns ar
 | P5 | Fix the measured gaps one per commit, failing case first: G2 shorthand (vessel words, WOW, slips), G3 scope ranking (name head-word match over loose tokens), G4 CP test drives the start when the activity's start is driving, G1 offshore T&I sample template | pending count down, no case lost, `test:agent` and `test:dcma-strict` green |
 | P6 | Report: HTML artifact with the stage scorecard and the gap table | link in the handoff |
 
-## Phase B — `/skedy` industry skill plugin (after the owner confirms the shape)
+## Phase B — industry packs and the `/skedy` plugin (owner answer 2026-11-08: both, from one source)
 
-Goal: one manager skill `skedy-mode` (principles, playbooks, autonomy limits), leaf skills per industry and per planner job, a help skill and a delegate agent, built with `superpowers:writing-skills` (tested skills: failing pressure scenario first) and `yra-sk-likepstack` (pstack shape). Each industry pack carries:
+One source: `app/src/agent/industry/` (pure data + a small index). The app reads it (builder template, planner checks profile, DCMA thresholds per industry, Skedy grounding and shorthand); `app/scripts/build-skedy-plugin.mjs` renders the same packs into the plugin's industry references. The plugin lives in the repo at `plugins/skedy/` (private repo, licence Proprietary) and is rebuilt, never hand-edited, where it is generated.
 
-- Scope-of-work template: WBS levels by work package / work unit / campaign or area, typical activities and duration norms, key milestones.
-- Standards the planner applies: AACE (29R-03 forensic, 49R-06 critical path, 57R-09 SRA), DCMA 14 with industry thresholds, GAO schedule guide, ISO 21500 / 19650, plus the industry's own (offshore: DNV-ST-N001 marine operations, weather windows and alpha factors, API RP 2A, ISO 19901-6; buildings: local codes, sequence by floor cycle; rail / road: possessions; power: outage windows; mining: shutdowns; process: turnaround SIMOPS).
-- Contract types and what they change in the schedule: EPCI lump sum, reimbursable, day-rate marine spread (weather standby), FIDIC Red / Yellow / Silver (programme clause 8.3, EoT 8.5), NEC4 Options A–F (accepted programme, clause 31 / 32, compensation events), JCT, LOGIC (UK offshore), alliance / IPD.
-- Planner playbooks: build from SOW, review, update, delay (TIA, windows), recovery, risk (QSRA, weather), claim support.
+Pack schema (every pack, one file `app/src/agent/industry/<id>.js`, default export):
+`{ id, label, summary, detect: RegExp, standards: [{ code, title, use }], scopes: [{ id, label, wbs: [..], milestones: [..] }], contracts: [contractId], calendar: { workdays, hoursPerDay, note }, concepts: { key: RegExp }, sequences: [[a, b]], milestones: [key], resources: [{ name, kind, exclusive }], shorthand: [{ re: RegExp, concept, note }], dcma: { criticalDensityMax?, highFloatDays?, note }, cadence: 'weekly' | 'monthly', kpis: [..], reference: { brief, answers, spec, planner } }`. Shared libraries: `contracts.js` (contract families and what each changes in the schedule: programme clause, update interval, notice period, EoT, delay damages, float ownership), `standards.js` (cross-industry standards).
 
-Industries in order: offshore oil and gas (from Phase A), buildings, civil infrastructure (road, rail, bridge), power and renewables (incl. offshore wind), process plant and turnarounds, mining. The "inside Solvarium" part: the packs feed the builder template, the planner checks profile (G5 thresholds per industry) and Skedy grounding.
+| # | Step | Observable acceptance |
+|---|---|---|
+| B1 | Pack schema, index, contracts and standards libraries; packs: offshore oil and gas, buildings, road, bridge | `test:industry-packs`: every pack has every field; its reference builds with no problem and scores 100 on `plannerReview`; `detectIndustry` picks the pack from its brief |
+| B2 | Packs: rail, power plant, renewables (solar, onshore and offshore wind), process plant EPC, shutdown / turnaround, mining, pipelines and utilities, data centre | same suite, 12 packs |
+| B3 | Plugin `plugins/skedy/` in pstack shape: `skedy-mode` (manager), `skedy` (core), leaves `skedy-build`, `skedy-update`, `skedy-delay`, `skedy-industry`, `skedy-help`, agent `skedy-agent`; industry references generated from the packs | `check_plugin.py` PASS; `build-skedy-plugin.mjs --check` fails when a pack changed and the plugin was not rebuilt; zip at `E:/dev/yra-plugins/skedy.zip` |
+| B4 | App uses the packs: builder sample template per detected industry (G1), DCMA profile per industry (G5), shorthand from the pack (G2) | builder sample scores above 80 on every pack reference; DCMA critical density passes on the offshore references |
+
+## Phase C — practical use on real projects (owner 2026-11-08)
+
+| # | Step | Observable acceptance |
+|---|---|---|
+| C1 | Periodic update cycle (weekly / monthly), the way a planner statuses: data date, progress rows, re-forecast, variance to baseline and to last period, new critical path, float erosion, narrative. Reuses `analysis/progress/status.js`, `pulls.js` cadence, `forensics/monthly.js` | `test:skedy-updates` on the five Spider `1km_road.00N.sprj` versions (public demo data): one period record per version, finish movement and critical path change explained per period |
+| C2 | Development folder on the Projects home: every scenario run (offshore, industry pack references, update cycles) with its stage table, Skedy turns, scores; open a scenario as a project; save a run | UI suite: shelf lists runs, a run opens its stages, Save keeps it after reload |
+| C3 | Jev (TypeSafe System One) as a typed judge where rules miss: scope ranking (G3) and shorthand (G2) as `choice` questions, local probe beside the rule parser; never edits (answers go through `normalizeArgs` and `resolveEditIntent`) | probe table rule vs Jev on the scenario turns; skips without a key |
+| C4 | Real data, local only: the owner's offshore XER and the Spider building sample as gitignored fixtures (`fixtures.local.json`), planner checks and update cycle on them | local probe output; nothing of them in a tracked file |
 
 ## Open questions (owner)
 
-1. Phase B shape: a Claude Code plugin (`/skedy` in Claude Code sessions, like gzsmgo) or an in-app Skedy skill pack (Skill Lab / SolvaMods inside Solvarium), or both from one source?
-2. May the real offshore T&I schedule on this machine be used as a local gitignored fixture for a "real reference" score (never committed)?
-3. Industry order for Phase B after offshore.
+Answered 2026-11-08: both shapes from one source; the real XER may be used as a local fixture; industry order as listed in B1 / B2. Open: none.
 
 ## Rules every step keeps
 
