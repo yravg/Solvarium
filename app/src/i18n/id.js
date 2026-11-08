@@ -4445,6 +4445,8 @@ export default {
   "projects.start_import_t": "Impor berkas jadwal: P6 .xer (atau P6 / MS Project .xml, Spider .json, Excel .xlsx, PSPLIB .sm)",
   "projects.start_demo_t": "Buka proyek demo: salinan yang bisa diedit, katalog tetap seperti semula",
   "projects.start_blank": "Proyek kosong",
+  "projects.start_schedule": "Jadwal baru",
+  "projects.start_schedule_t": "Jawab beberapa pertanyaan standar atau letakkan berkas dan dapatkan jadwal yang diperiksa",
   "projects.start_blank_t": "Proyek baru dengan milestone mulai dan selesai, satu kru, dan kalender 5 hari",
   "projects.sub_mine0": "Belum ada proyek sendiri",
   "projects.sub_mine": "Proyek Anda: {n}",

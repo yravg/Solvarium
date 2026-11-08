@@ -1550,6 +1550,15 @@ export const CATALOG = [
   "cluster": "mods"
  },
  {
+  "id": "F190",
+  "name": "New schedule: standard questions or a dropped file, merge review, checked result, open as a new project",
+  "short": "New schedule",
+  "category": "plan",
+  "tier": 3,
+  "stories": 6,
+  "cluster": "ns"
+ },
+ {
   "id": "F189",
   "name": "Contract: the agreement, milestones with liquidated damages, Exhibit A scope, Exhibit C schedule requirements, LD exposure and notices",
   "short": "Contract",

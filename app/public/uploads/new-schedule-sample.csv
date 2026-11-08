@@ -1,0 +1,11 @@
+Activity ID,Activity Name,Duration,Predecessors,Resource,WBS,Start
+S100,Site mobilisation,5,,Crew A,1 Site,2025-03-03
+S110,Excavation,10,S100,Crew A,1 Site,
+S120,Foundations,15,S110,Crew B,2 Structure,
+S130,Steel erection,20,S120,Crew B,2 Structure,
+S140,Roof and cladding,12,S130,Crew C,2 Structure,
+S150,Electrical first fix,10,S130,Crew D,3 Services,
+S160,Plumbing first fix,10,S130,Crew D,3 Services,
+S170,Internal finishes,15,"S140,S150,S160",Crew C,4 Finishes,
+S180,Testing and commissioning,8,S170,Crew D,5 Handover,
+S190,Handover,0,S180,,5 Handover,
