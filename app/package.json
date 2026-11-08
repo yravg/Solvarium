@@ -94,6 +94,7 @@
     "test:planner-checks": "node scripts/test-planner-checks.mjs",
     "test:skedy-offshore": "node scripts/test-skedy-offshore.mjs",
     "test:jev-scope": "node scripts/test-jev-scope.mjs",
+    "test:industry-packs": "node scripts/test-industry-packs.mjs",
     "test:dcma-strict": "node scripts/test-dcma-strict.mjs",
     "test:alice": "node scripts/test-alice.mjs",
     "test:f185-ui": "node scripts/test-f185-ui.mjs",
