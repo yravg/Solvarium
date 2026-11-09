@@ -13,6 +13,7 @@ import { createSessions } from '../src/agent/sessions.js';
 import { createLessons } from '../src/agent/brain.js';
 import { openRemoteStorage, recordFor, chooseStorage } from '../src/projects/remoteStorage.js';
 import { openPlanApi } from '../src/projects/planApi.js';
+import { makeServe } from '../recordsync.mjs';
 import { readAccount, pickOrg, requestLink, signIn as signInLink, signOut, createOrg, linkToken, initials, ORG_KEY } from '../src/projects/account.js';
 
 let fails = 0;
@@ -156,6 +157,23 @@ try {
 } finally {
   await new Promise(r => srv.close(r));
   await db.close();
+}
+
+console.log('sync button endpoint (recordsync.mjs)');
+{
+  const calls = [];
+  const serve = makeServe(async (mode) => { calls.push(mode); return { ok: true, out: 'fake ' + mode }; });
+  const s = createServer((req, res) => serve(req, res, () => { res.statusCode = 404; res.end(); }));
+  await new Promise(r => s.listen(0, '127.0.0.1', r));
+  const at = (path, init) => fetch(`http://127.0.0.1:${s.address().port}${path}`, init).then(async r => ({ status: r.status, body: await r.json().catch(() => null) }));
+  const post = (body, headers = {}) => at('/api/records-sync', { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
+  const good = await post({ mode: 'both' });
+  ok(good.status === 200 && good.body.ok && calls[0] === 'both', 'a local POST {mode: both} runs the sync and returns its output');
+  ok((await post({ mode: 'pull then more' })).status === 400 && calls.length === 1, 'an unknown mode is refused and nothing runs');
+  ok((await at('/api/records-sync')).status === 405, 'GET is refused');
+  ok((await post({ mode: 'both' }, { 'sec-fetch-site': 'cross-site' })).status === 403, 'a cross-site page cannot start a sync');
+  ok((await post({ mode: 'both' }, { 'x-forwarded-for': '100.1.1.1' })).status === 403 && calls.length === 1, 'a request through a proxy (not this computer) is refused');
+  await new Promise(r => s.close(r));
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
