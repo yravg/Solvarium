@@ -11,7 +11,7 @@ Roadmap: [docs/roadmap/intelligent-scheduling.md](../roadmap/intelligent-schedul
 | Full-scope research and canvas (owner, 4 Nov) | done, waiting for the owner's go | coverage matrix docs/requirements/intelligent-scheduling.coverage.md: 170 rows (37 built, 78 partial, 55 missing) + 12 questions; canvas version 2 (same link), 20 boards, lint 20/20, rendered |
 | Model tab, canvas (owner change, 4 Nov: replaces the Schedule-tab Intelligent group; first drawn as "Generate") | done, waiting for the owner's go | boards IS21 (tab Before/After) and IS22-IS28 (one per step), canvas version 6 (same link), lint 28/28; entry list in docs/design/is-canvas/gtab.mjs (IS + ALICE, ALICE list from the ALICE session); published copy carries stacked snapshots (today's build in, webinar frames pending: they need the browser pane visible). Schedule-tab group code held locally, not shipped |
 | Model tab, build (owner go 4 Nov: "Yes, build it", frames first; parked, then resumed: "proceed with built") | done | canvas v12 with all webinar frames (same link); app: logic/ribbon.js MODEL / MODEL_TOOLS / MODEL_BARS, shell/Ribbon.jsx Flow template (Assure + Model), ModelSubs strip, F90Window props.row deep link; suites test:ribbon-model (pure, CI) and test:model-ui (browser, light + dark, NOT_IN_CI) green |
-| S3 wizard window | owner go 2026-11-09 ("approve all"), building | boards IS01, IS03 to IS08, IS20 |
+| S3 wizard window | done, partial on IS01 and IS20 (is-wizard, 2026-11-09) | window F194 Schedule generator (tabs Generate from template, Methodology, Zone sets, Scope sets, Generator options) over gen/methodology.js, scopeSets.js, template.js, skedy.js; generate.js gains zone items by chainage range and by scope set, location pins, name joiner, dropLinks, counts (tasks incl. summaries, relinks, duplicates, max level); test:gen S3 block (test-gen-s3.mjs), test:f194-ui light + dark (road demo BoQ: 29 tasks, 37 relations, 1 relink, Generate writes 24 through api.commit); Model views scopesets, zoneeditor, method, template, preview, options open F194. Built: IS03 (tables), IS04 (tables), IS05, IS06 (in F194, not an F19 tab), IS07, IS08. Partial: IS01 (genCounts / genColours logic only; the Gantt toolbar, colour and status bar live in files outside this module), IS20 (list / preview / explain tools; explain is in the preview; not registered with the chat agent, whose pipeline needs normalizeArgs + resolveEditIntent work in src/agent) |
 | S4 regeneration | open | board IS09 |
 | S5 views and export codes | open | boards IS11, IS12, IS14, IS19 |
 | S6 IFC and period map | open | board IS18 |
@@ -20,6 +20,14 @@ Roadmap: [docs/roadmap/intelligent-scheduling.md](../roadmap/intelligent-schedul
 ## Open questions
 
 The twelve owner questions are in the roadmap. Owner 2026-11-09 "approve all": each question takes the PRD proposal or the assumption already written next to it in the roadmap (BoQ first, IFC in S6; chainage and named sections both; regeneration never deletes started activities; whole days).
+
+## Owner decisions applied (2026-11-09 "approve all": PRD proposal or the written assumption)
+
+- Q1 BoQ first, IFC in S6. Q2 road zones: both chainage ranges (zone item range, from <= v < to, "0+180" = 180) and named sections (tag values).
+- Q6 regeneration never deletes started activities. Q9 relink across any number of gaps, constructive offset = position in the zone set + k, % DUR lag recomputed on regeneration. Q11 whole days are a hard limit on the day engines.
+- S3 write path: Generate commits the generated activities into the open schedule with api.commit (one undo step, one full CPM, the same path the importers' Apply uses); manual tasks stay; a schedule generated already goes to Regenerate (S4). "Save version" stays the user's step.
+- S3 location check: a scope item in two zones of a set is pinned to the first (scope item .zone[set]); a chainage range is not split by length (open).
+- S3 options live on the F194 Generator options tab (default hours, hours per day, name joiner, colour by); lag calendar and constraint priority are not offered: the day engines have one lag rule.
 
 ## Known failures
 

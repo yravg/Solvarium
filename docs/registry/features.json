@@ -9939,7 +9939,7 @@
    ],
    "windowId": "F186",
    "gaps": [
-    "the S3 generator window that reads ext F186 is not built"
+    "Update scope (old BoQ to new, board IS16) is stage S7"
    ],
    "status": "partial",
    "spider_ref": null,
@@ -9947,6 +9947,43 @@
     "docs/roadmap/intelligent-scheduling.md"
    ],
    "basis": "descriptor + window over analysis/gen/boq: BoQ columns by header, scope items with unit costs, zone sets, finish-to-start relations, saved as generator input"
+  },
+  {
+   "id": "F194",
+   "kind": "window",
+   "title": "Schedule generator",
+   "area": "plan",
+   "code": [
+    "app/src/workspace/features/F194.js",
+    "app/src/workspace/windows/F194Window.jsx",
+    "app/src/workspace/windows/F194Parts.jsx",
+    "app/src/analysis/gen/generate.js",
+    "app/src/analysis/gen/methodology.js",
+    "app/src/analysis/gen/scopeSets.js",
+    "app/src/analysis/gen/template.js",
+    "app/src/analysis/gen/skedy.js",
+    "app/src/i18n/ws/genw.js"
+   ],
+   "tests": [
+    "test:gen",
+    "test:workspace",
+    "test:ribbon-model",
+    "test:f194-ui"
+   ],
+   "windowId": "F194",
+   "gaps": [
+    "methodology and zone graphs are tables (graph canvas later)",
+    "Gantt colour by methodology / zone and the generator counts in the status bar are logic only (template.genColours, genCounts), not wired into the Gantt",
+    "Skedy tools (gen/skedy.js) are not registered with the chat agent",
+    "a chainage range crossing two sections is pinned to the first, not split by length",
+    "lag calendar, constraint priority and first day of week are not generator options"
+   ],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/roadmap/intelligent-scheduling.md"
+   ],
+   "basis": "descriptor + window over analysis/gen: methodology from cost items with typed relations, copy to children and constructive offsets; zone sets with tag / range / scope-set items; scope sets by rule and the location check with fixes; generator options and rounding table; Generate from template (input, levels, options, preview with counts, cycle report and remove-link) written through api.commit"
   },
   {
    "id": "F188",

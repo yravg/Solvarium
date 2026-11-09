@@ -1595,6 +1595,15 @@ export const CATALOG = [
   "cluster": "gen"
  },
  {
+  "id": "F194",
+  "name": "Schedule generator: methodology, zone sets and scope sets as tables, generator options, and Generate from template with preview and cycle check",
+  "short": "Schedule generator",
+  "category": "plan",
+  "tier": 3,
+  "stories": 11,
+  "cluster": "gen"
+ },
+ {
   "id": "F185",
   "name": "Recipes: ALICE Recipe Matrix recipes, operations and graph, adjacency groups, recipe library, selective import and export",
   "short": "Recipes",
