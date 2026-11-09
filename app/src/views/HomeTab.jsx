@@ -20,6 +20,7 @@ import HomeDrop from './HomeDrop.jsx';
 import HomeImport from './HomeImport.jsx';
 import HomeSuggest from './HomeSuggest.jsx';
 import HomeFirstLook, { useFirstLookOn } from './HomeFirstLook.jsx';
+import HomeKpiWarn from './HomeKpiWarn.jsx';
 import * as I from '../workspace/logic/homeImport.js';
 import { makeApi } from '../workspace/api.js';
 import ChatList, { SideFold } from './chat/ChatList.jsx';
@@ -235,6 +236,7 @@ export default function HomeTab({ app, v }) {
               <p className="home-ctx" data-testid="home-ctx">{ctx
                 ? (ctx.dataDate ? tr('ws.home.ctx', { name: ctx.name, n: ctx.activities, date: ctx.dataDate }) : tr('ws.home.ctx_nodate', { name: ctx.name, n: ctx.activities }))
                 : tr('ws.home.no_schedule')}</p>
+              {ctx ? <HomeKpiWarn app={app} ask={(q) => { if (askRef.current) askRef.current(q); }} /> : null}
             </>}
             {thread ? <React.Suspense fallback={null}><HomeThread v={v} app={app} /></React.Suspense> : null}
             <HomeComposer app={app} v={down ? { ...v, agChat: { ...v.agChat, value: 'rules' } } : v} top={<HomeImport app={app} v={v} slot={iv.slot} />} onSent={() => setThreadOn(true)} askRef={askRef} open={ctx} />
