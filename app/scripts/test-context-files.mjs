@@ -10,7 +10,8 @@ import * as E from '../src/engine/engine.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 import { fileRole, sheetKind, refusal, textTable } from '../src/agent/fileRole.js';
 import { readContextFile, readDocument, docFacts, emlText, dateOf } from '../src/agent/contextRead.js';
-import { contextTurn, applyProgressFix, refRole, progressLines } from '../src/agent/contextAnswer.js';
+import { contextTurn, contextChatTurn, applyProgressFix, refRole, progressLines } from '../src/agent/contextAnswer.js';
+import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { docsBlock } from '../src/agent/docsBlock.js';
 import { guardUpload, CONTEXT_EXTS } from '../src/io/uploadGuard.js';
 
@@ -145,6 +146,12 @@ ok(t1b.proposal.summary === 'Progress as of 15/07/2024' && /from your message/.t
 const cF = await readContextFile(progressFrac, 'wk05.csv'), tF = contextTurn({ ...ctx, msg: 'record this', refs: [cF.ref] });
 ok(tF.proposal && tF.proposal.edits.find(e => e.activityId === 'A3' && e.field === '% complete (reported)').after === '40' && /fractions/.test(tF.reply.text), 'a % column of fractions (0.4) is read as 40 % and the reply says so');
 ok(contextTurn({ ...ctx, live: true, msg: 'x', refs: [cP.ref] }).proposal, 'with a model ready the progress return still comes back as the proposal (deterministic)');
+
+const host = { E, project: P, state: { startDate: START }, attachProposalImpact: (x) => ({ ...x, impact: { seen: !!x.project } }) };
+const app = { project: P, state: host.state, schedule: () => scheduleApi(host) };
+const g = contextChatTurn(app, { msg: 'update progress', refs: [cP.ref] });
+ok(g.tool === 'propose' && g.reply.proposal.kind === 'progress' && /^pg\d+$/.test(g.reply.proposal.id) && g.reply.proposal.impact.seen && !('project' in g.reply.proposal), 'contextChatTurn: the proposal goes through schedule().propose (impact on the updated project), lands without its project copy');
+ok(contextChatTurn(app, { msg: 'x', refs: [] }) === null, 'contextChatTurn: no references, no turn');
 
 console.log('UPDATE-11: progress from a daily report');
 ok(progressLines('Mobilise & site setup completed 5 July 2024.').length === 1 && progressLines('Mobilise & site setup completed 5 July 2024.')[0].line.includes('05/07/2024'), 'a DPR line with a written date is normalised to dd/mm/yyyy');
