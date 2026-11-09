@@ -1,20 +1,37 @@
-// Home composer (docs/requirements/home-tab.prd.md HOM-010 to 014, HOM-062; canvas boards HM01, HM05): a plain text box, then Attach,
-// the schedule chip, the read-only Skedy status chip, the hint and Send. Send is the Assist path itself (v.onAgentSend: one chat session,
-// args through normalizeArgs then resolveEditIntent inside it), so a question sent here sits in the Assist thread with the same reply.
-// Rules (send key, Send or Stop, turn outcome, the Retry rule, chip label, schedule list, accepted) live in workspace/logic/homeComposer.js; this view only renders.
+// Home composer (docs/requirements/home-tab.prd.md HOM-010 to 014, HOM-062; chat-shell CH01 / CH02, CHS-005..013, 020..030). Row 1: Attach,
+// the schedule chip, the model chip (picker above it), the Skill chip, web search and Send / Stop; row 2: the billing switch, the cost
+// estimate and the balance or key chip (views/chat/billing seams); the hint under the card.
+// Two transports, one thread: Auto (and every turn offline) is the Assist path itself (v.onAgentSend: one chat session, args through
+// normalizeArgs then resolveEditIntent inside it), so schedule edits and the rule engine keep working; a chosen server model or Compare
+// streams from /api/ai/shell/turn (chat/api.js streamTurn) into the same session as text-only answers (views/chat/CompareColumns.jsx).
+// Rules live in workspace/logic/homeComposer.js and chat/homeChat.js; this view only renders.
 import React from 'react';
 import { ACCEPT } from '../workspace/logic/homeDrop.js'; // the upload guard's extensions, .sprj included (HOM-021)
 import { tr, addStrings } from '../i18n/index.js';
 import { replyOpens } from '../workspace/logic/homePane.js';
 import hub from '../i18n/ws/hub.js';
+import chatStrings from '../i18n/ws/chat.js';
 import { G } from '../workspace/shell/glyphs.jsx';
 import * as C from '../workspace/logic/homeComposer.js';
+import * as H from '../chat/homeChat.js';
+import * as R from '../chat/runs.js';
+import { streamTurn } from '../chat/api.js';
+import { makeApi } from '../workspace/api.js';
 import { latestCutoff } from '../projects/store.js';
 import { bestEffort } from '../util/safe.js';
+import { useChatShell } from './chat/useChatShell.js';
+import ModelPicker from './chat/ModelPicker.jsx';
+import SkillMenu from './chat/SkillMenu.jsx';
+import { persistRun } from './chat/CompareColumns.jsx';
+import { BillingSwitch, BalanceChip, KeyChip, GateCard, LowBalanceBanner, OutOfCredits, PlansSheet, KeySheet, TopUpSheet, WalletSheet } from './chat/billing/index.js';
+import './chat/chat.css';
 
-addStrings(hub);
+addStrings(hub); addStrings(chatStrings);
 // MOD-007: typing "/" lists the built-in commands (Q4 presets) and the enabled mods' commands; the list loads on demand
 const ModSlash = React.lazy(() => import('./mods/ModSlots.jsx').then(m => ({ default: m.ModSlash })));
+const uid = () => (globalThis.crypto && globalThis.crypto.randomUUID ? globalThis.crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
+const Globe = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16" /></svg>;
+const MINE = { stream_broke: 'ws.chat.stream_broke', server_off: 'ws.chat.server_off' }; // outcomes of a server turn (the Assist ones are C.NOTE / C.retryPrompt)
 
 // home-hub HUB-024: the features Skedy's latest reply names, as Open chips; on Home wsOpen puts them in the work pane
 function OpenChips({ app, from }) {
@@ -60,17 +77,63 @@ function ScheduleChip({ app, name }) {
   );
 }
 
+// CHS-011: the hint under the card, its two keys as <kbd>
+function Hint() {
+  const s = tr('ws.chat.hint', { enter: '\u0001', shift: '\u0002' });
+  return <p className="hc-hint" data-testid="home-cmp-hint">{s.split(/([\u0001\u0002])/).map((p, i) => (p === '\u0001' ? <kbd key={i}>{tr('ws.chat.kbd_enter')}</kbd> : p === '\u0002' ? <kbd key={i}>{tr('ws.chat.kbd_shift_enter')}</kbd> : p))}</p>;
+}
+
 export default function HomeComposer({ app, v, top, onSent }) { // top: what Home shows above the text box (views/HomeImport.jsx, HOM-023, 060, 080); onSent: Home shows the thread
   const name = app.projActive && app.projActive() && app.project ? String(app.project.name || '') : ''; // the open schedule, as the context line reads it
   const [text, setText] = React.useState('');
-  const [outcome, setOutcome] = React.useState(null); // null, a key of C.NOTE, or failed / fallback (C.retryPrompt): what the line under the box says
+  const [outcome, setOutcome] = React.useState(null); // null, a key of C.NOTE or MINE, or failed / fallback (C.retryPrompt): what the line under the box says
   const turn = React.useRef(null), last = React.useRef(''), why = React.useRef(null), lastFrom = React.useRef(-1); // the question on its way ({ text, from }); the last one sent, for Retry; why the model failed
   const fileRef = React.useRef(null), slash = React.useRef(null);
-  const busy = !!v.agBusy, ctl = C.sendControl(text, busy);
-  const chip = C.statusChip(v.agChat);
+  const shell = useChatShell(), online = shell.status === 'online', pick = shell.pick;
+  const api = React.useMemo(() => makeApi(app), [app]);
+  const [skill, setSkill] = React.useState(null), [web, setWeb] = React.useState(false);
+  const [gate, setGate] = React.useState(null), [sheet, setSheet] = React.useState(null), [live, setLive] = React.useState(null); // live: the server turn on its way
+  const models = online ? shell.models : H.localModels(v.agChat);
+  const server = online && (pick.compare || (!!pick.model && pick.model !== 'auto' && !String(pick.model).startsWith('local:'))); // this turn streams from the server
+  const busy = !!v.agBusy || !!live;
+  const wallet = shell.me && shell.me.balance ? (shell.me.wallet === 'org' ? shell.me.balance.org : shell.me.balance.personal) : null;
+  const noCredits = server && shell.mode === 'credits' && !!wallet && wallet.balance <= 0; // CHS-055: Send off, the draft kept
+  const max = H.compareMax(shell.me);
+  const cmpOff = pick.compare && !online; // Compare is shown offline but needs the server (credits or a key)
+  const ready = H.canSendWith(text, pick.compare ? null : skill, busy) && !(pick.compare && !H.canCompare(pick.sel)) && !cmpOff && !noCredits;
+  const ctl = busy ? { mode: 'stop', disabled: false } : { mode: 'send', disabled: !ready };
+  const webLock = online && !!shell.me && shell.me.plan === 'free', webLive = server && !webLock; // CHS-008: locked glyph on Free
+  const est = server && shell.mode === 'credits' ? H.costHint({ credits: (pick.compare ? pick.sel : [pick.model]).reduce((a, id) => a + ((models.find(m => m.id === id) || {}).cost || 0), 0) }, 'credits') : null;
+
+  const sendServer = async (q, o = {}) => { // a chosen model or Compare: POST turn, columns stream into the session (CH03)
+    const turnId = uid(), sessionId = app.state.agent.sessionId, ids = pick.compare ? pick.sel.slice() : [pick.model], mode = o.mode || shell.mode;
+    const body = { turnId, sessionId: sessionId || turnId, mode, models: ids, skill: pick.compare ? null : skill, webSearch: !pick.compare && webLive && web, messages: H.turnMessages(app.state.agent.msgs, q), attachments: [] };
+    let msgT = null;
+    setGate(null); setOutcome(null); setLive(turnId);
+    const res = await R.startRun({ turnId, body, sessionId, stream: streamTurn, onStart: () => {
+      const from = app.state.agent.msgs.length;
+      app.agentPush({ role: 'user', text: q });
+      msgT = Date.now() + Math.random();
+      app.agentPush({ role: 'agent', t: msgT, text: ids.length > 1 ? tr('ws.chat.cmp_msg', { n: ids.length }) : '', chips: [], refs: [], mode: 'compare', compare: { turnId, mode, q, cols: [], chosen: null } });
+      setText(''); last.current = q; lastFrom.current = from;
+      if (onSent) onSent();
+    } });
+    setLive(null);
+    if (msgT != null) {
+      persistRun(app, msgT, turnId);
+      const st = R.getRun(turnId); if (st && st.balance) shell.setBalance(st.balance);
+      setOutcome(res.ok || res.aborted ? (res.aborted ? 'stopped' : 'sent') : 'stream_broke');
+      return;
+    }
+    if (res.gate) { setGate(res.gate); return; } // CHS-044 / 067: the server text and one button; the draft stays
+    if (!res.aborted) setOutcome('server_off'); // nothing spins: the draft stays and the note says what to do
+  };
   const send = (typed = text) => {
-    if (!C.canSend(typed, busy) || !v.onAgentSend) return;
-    const t = typed.trim(), before = app.state.agent.msgs, from = before.length;
+    if (busy) return;
+    if (server) { const q = String(typed).trim(); if (q || (!pick.compare && skill)) sendServer(q || H.skillText(skill, '', app.project)); return; }
+    const t = H.skillText(skill, typed, app.project); // offline or Auto: a chosen skill with an empty box sends its preset (Decision 6)
+    if (!C.canSend(t, busy) || !v.onAgentSend) return;
+    const before = app.state.agent.msgs, from = before.length;
     Promise.resolve(v.onAgentSend(t)).catch(bestEffort('Home send: a turn that threw reads as failed once it ends, with Retry (HOM-062)'));
     app.setState(s => s, () => { // after React commits the user message agentSend pushed
       if (!C.accepted(before, app.state.agent.msgs, from, t)) { setOutcome('not_sent'); return; } // HOM-062: the typed text stays
@@ -86,16 +149,26 @@ export default function HomeComposer({ app, v, top, onSent }) { // top: what Hom
     if (out === 'failed' || out === 'stopped') setText(x => (x.trim() ? x : t)); // a fallback keeps the rules answer and clears the box
     setOutcome(out);
   };
-  React.useEffect(settle, [busy]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(settle, [v.agBusy]); // eslint-disable-line react-hooks/exhaustive-deps
   const onKey = (e) => {
     if (slash.current && slash.current.key(e)) return; // the / list takes Up, Down, Enter and Tab while it shows
     if (C.sendKey({ key: e.key, shiftKey: e.shiftKey, isComposing: e.nativeEvent && e.nativeEvent.isComposing }) !== 'send') return;
-    e.preventDefault(); send();
+    e.preventDefault(); if (!ctl.disabled && ctl.mode === 'send') send();
   };
+  const stop = () => { if (live) R.stopRun(live); else if (v.onAgentStop) v.onAgentStop(); };
+  const act = (a) => { // a gate card's or a banner's one button (chat-contract.md cta.action)
+    if (a === 'topup') setSheet('topup'); else if (a === 'plans') setSheet('plans'); else if (a === 'byok' || a === 'fixkey') setSheet('key'); else if (a === 'wallet') setSheet('wallet');
+    else if (a === 'retry') { setGate(null); send(text); } else if (a === 'credits-once') { setGate(null); sendServer(text.trim(), { mode: 'credits' }); } // CHS-064: one turn on credits, asked for
+  };
+  const closeSheet = () => setSheet(null);
   const toAssist = () => app.setState({ tab: 'agent', menu: null });
-  const rp = outcome && !C.NOTE[outcome] ? C.retryPrompt(outcome, why.current) : null; // the Retry rule, the same line as Assist
+  const rp = outcome && !C.NOTE[outcome] && !MINE[outcome] ? C.retryPrompt(outcome, why.current) : null; // the Retry rule, the same line as Assist
+  const sheetProps = { api, me: shell.me, mode: shell.mode, online, onClose: closeSheet, onAction: act };
   return (
     <div className="home-cmp-wrap">
+      {gate ? <GateCard api={api} gate={gate} onAction={act} onClose={() => setGate(null)} /> : null}
+      <LowBalanceBanner api={api} me={shell.me} mode={shell.mode} online={online} onAction={act} />
+      {noCredits ? <OutOfCredits api={api} me={shell.me} onAction={act} /> : null}
       <div className="home-cmp" data-testid="home-composer">
         {top}
         {text.startsWith('/') ? <div className="smod-slash-host"><React.Suspense fallback={null}>
@@ -108,23 +181,35 @@ export default function HomeComposer({ app, v, top, onSent }) { // top: what Hom
             onClick={() => fileRef.current && fileRef.current.click()}><G n="attach" s={14} /></button>
           <input ref={fileRef} type="file" hidden accept={ACCEPT.join(',')} onChange={v.onAgAttach} data-testid="home-cmp-file" />
           <ScheduleChip app={app} name={name} />
-          <button type="button" className="home-cmp-ch home-cmp-st" title={tr('ws.home.cmp_status_tip')} data-testid="home-cmp-status"
-            onClick={() => (v.onAgOpenModels ? v.onAgOpenModels() : app.setState({ tab: 'models' }))}>
-            <i className="home-cmp-dot" aria-hidden="true" />{tr(chip.key, chip.vals)}
-          </button>
-          <span className="home-cmp-hint">{tr('ws.home.cmp_hint')}</span>
+          <ModelPicker models={models} online={online} mode={shell.mode} byok={shell.me && shell.me.byok} max={max} pick={pick}
+            onLocal={(r) => { if (v.agChat && v.agChat.onProvider) v.agChat.onProvider(r.provider); }}
+            onSetup={() => (v.onAgOpenModels ? v.onAgOpenModels() : app.setState({ tab: 'models' }))} onPlans={() => setSheet('plans')} onKey={() => setSheet('key')} />
+          {pick.compare ? null : <SkillMenu skill={skill} onSkill={setSkill} />}
+          {pick.compare ? null : (
+            <button type="button" className={'home-cmp-ib' + (webLive && web ? ' on' : '')} aria-pressed={webLive && web} aria-disabled={!webLive || undefined}
+              aria-label={tr(webLock ? 'ws.chat.web_locked' : 'ws.chat.web')} title={tr(webLock ? 'ws.chat.web_locked' : webLive ? 'ws.chat.web' : 'ws.chat.web_off')}
+              data-testid="home-cmp-web" onClick={() => { if (webLive) setWeb(w => !w); }}>{webLock ? <G n="lock" s={14} /> : <Globe />}</button>)}
+          <span className="hc-sp" />
           <button type="button" className="home-cmp-send" disabled={ctl.disabled} data-testid={ctl.mode === 'stop' ? 'home-cmp-stop' : 'home-cmp-send'}
-            onClick={() => (ctl.mode === 'stop' ? v.onAgentStop && v.onAgentStop() : send())}>{tr(ctl.mode === 'stop' ? 'ws.home.cmp_stop' : 'ws.home.cmp_send')}</button>
+            onClick={() => (ctl.mode === 'stop' ? stop() : send())}>{tr(ctl.mode === 'stop' ? 'ws.home.cmp_stop' : 'ws.home.cmp_send')}</button>
+        </div>
+        <div className="hc-bill" role="group" aria-label={tr('ws.chat.billing_label')} data-testid="home-cmp-bill">
+          <BillingSwitch api={api} me={shell.me} mode={shell.mode} online={online} onMode={shell.setMode} />
+          <span className="hc-sp" />
+          {est ? <span className="hc-mono" data-testid="home-cmp-est">{tr(est.key, est.vals)}</span> : null}
+          {shell.mode === 'byok' ? <KeyChip api={api} me={shell.me} online={online} onOpen={() => setSheet('key')} /> : <BalanceChip api={api} me={shell.me} online={online} onOpen={() => setSheet('wallet')} />}
         </div>
       </div>
+      <Hint />
       <p className="home-cmp-note" aria-live="polite" data-testid="home-cmp-note">
-        {busy ? tr('ws.home.cmp_working') : outcome ? <>
-          {rp ? <span>{tr(rp.textKey, { ...rp.vals, reason: rp.reasonKey ? tr(rp.reasonKey) : '' })}</span> : <span>{tr(C.NOTE[outcome])}</span>}
+        {cmpOff ? <span data-testid="home-cmp-cmp-offline">{tr('ws.chat.cmp_offline_note')}</span> : busy ? tr('ws.home.cmp_working') : outcome ? <>
+          {MINE[outcome] ? <span>{tr(MINE[outcome])}</span> : rp ? <span>{tr(rp.textKey, { ...rp.vals, reason: rp.reasonKey ? tr(rp.reasonKey) : '' })}</span> : <span>{tr(C.NOTE[outcome])}</span>}
           {rp && rp.action ? <button type="button" className="home-link" data-testid={rp.action === 'retry_model' ? 'home-cmp-retry-model' : 'home-cmp-retry'} onClick={() => send(last.current)}>{tr(rp.buttonKey)}</button> : null}
           <button type="button" className="home-link" data-testid="home-cmp-open-assist" onClick={toAssist}>{tr('ws.home.cmp_open_assist')}</button>
           {lastFrom.current >= 0 ? <OpenChips app={app} from={lastFrom.current} /> : null}
         </> : null}
       </p>
+      {sheet === 'plans' ? <PlansSheet {...sheetProps} /> : sheet === 'key' ? <KeySheet {...sheetProps} /> : sheet === 'topup' ? <TopUpSheet {...sheetProps} /> : sheet === 'wallet' ? <WalletSheet {...sheetProps} /> : null}
     </div>
   );
 }

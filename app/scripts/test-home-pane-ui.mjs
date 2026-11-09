@@ -31,6 +31,7 @@ const wait = (pg, sel) => pg.waitForSelector(sel, { timeout: 15000 }).catch(() =
 {
   const { ctx, pg, errs } = await fresh(1600, 1000);
   ok(await count(pg, '[data-testid=ws-dock-home]') === 0, 'no pane until a feature is opened');
+  await pg.locator('[data-testid=home-side-fold-alerts]').click(); // chat-shell CH01 Decision 1: Alerts and what is new is a folded group
   await pg.locator('[data-testid=home-side-whats-new]').click(); await wait(pg, '[data-testid=ws-dock-home]');
   ok(await inPane(pg, 'F102') > 0, 'HUB-002: the side menu What is new opens in the pane');
   ok(await count(pg, '[data-testid=home-composer]') === 1, 'Home keeps its composer beside the pane');
