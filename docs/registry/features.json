@@ -10079,12 +10079,12 @@
     "app/src/i18n/ws/optimize.js"
    ],
    "tests": [
-    "test:optimize-screen"
+    "test:optimize-screen",
+    "test:f192-f193-ui"
    ],
    "windowId": "F192",
    "gaps": [
-    "Targeted Optimization opens the time-cost acceleration panel, it does not add its solutions to this scatter",
-    "UI smoke test not written; states (empty, error, 390 px, dark) viewed by the builder only where the report says so"
+    "browser views at 1440 and 1024 px and in dark are not checked on the build (empty, error, filled and 390 px light are in test:f192-f193-ui)"
    ],
    "status": "partial",
    "spider_ref": null,
@@ -10108,14 +10108,15 @@
     "app/src/site/pdfRender.js"
      ],
      "tests": [
-        "test:site-canvas"
+        "test:site-canvas",
+        "test:f192-f193-ui"
      ],
      "windowId": "F193",
      "gaps": [
         "C-02 custom property and PDF markup sources not built",
         "C-07 per-solution timelapse not built",
         "C-08 Gantt row grouping not built (filter and grouped lists are)",
-        "browser views at 1440, 1024, 390 px and dark not checked on the build"
+        "browser views at 1440 and 1024 px and in dark are not checked on the build (empty, error, filled and 390 px light are in test:f192-f193-ui)"
      ],
      "status": "partial",
      "spider_ref": null,
