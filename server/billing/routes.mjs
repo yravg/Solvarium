@@ -12,7 +12,7 @@ import { ProviderError } from './common.mjs';
 import { normCountry, currencyForCountry, priceFor } from '../../app/src/billing/plans.js';
 import { isCreditCallback, creditCallback } from '../chat/topup.mjs';
 
-export function billingRoutes(db, auth, { env = process.env, transport, now, appUrl, ledger } = {}) {
+export function billingRoutes(db, auth, { env = process.env, transport, now, appUrl, ledger, sandboxPay = null } = {}) {
   const member = async (user, org, owner) => {
     const role = await auth.roleIn(user.id, org);
     if (!role) throw new HttpError(404, 'Not found.');
@@ -52,7 +52,10 @@ export function billingRoutes(db, auth, { env = process.env, transport, now, app
       const email = String(body.email || user.email || '').trim();
       if (!/^[^@\s]+@[^@\s]+$/.test(email)) throw new HttpError(400, 'A billing email is required.');
       try {
-        return await startCheckout(env, { accountId, email, country: body.country, tier: body.tier || undefined, termsVersion: body.termsVersion, returnUrl: appUrl ? appUrl.replace(/\/$/, '') + '/' : undefined }, { transport, now });
+        const out = await startCheckout(env, { accountId, email, country: body.country, tier: body.tier || undefined, termsVersion: body.termsVersion, returnUrl: appUrl ? appUrl.replace(/\/$/, '') + '/' : undefined }, { transport, now });
+        // dev only (SOLV_PAY_SANDBOX=1, chat/sandboxPay.mjs): no provider keys, so the checkout is paid on the sandbox test page
+        if (out.provider === 'sandbox' && sandboxPay) return { ...out, checkoutUrl: await sandboxPay.planOrder({ user, accountId, tier: body.tier || 'pro', amountCents: out.amountCents, currency: out.currency }) };
+        return out;
       } catch (e) {
         if (e instanceof ProviderError && e.message === 'terms_not_accepted') throw new HttpError(400, 'Accept the current terms first.', { code: 'terms_not_accepted' });
         if (e instanceof ProviderError && e.message === 'not_buyable') throw new HttpError(400, 'That plan is not on sale.', { code: 'not_buyable' });
