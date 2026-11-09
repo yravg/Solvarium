@@ -71,7 +71,14 @@ export default function QuickPins({ app, v, tabs }) {
     shed();
     if (over()) q.classList.add('clip', 'none');
   }, []);
-  React.useLayoutEffect(() => { const q = box.current, row = q && q.parentElement; if (row && (row.scrollWidth > row.clientWidth || q.classList.contains('clip'))) fit(); });
+  // After every render (a sibling may have grown), but measured once per frame in rAF, not in the commit: reading scrollWidth right after a commit forces a full
+  // layout, and the app commits dozens of times while its lazy chunks arrive (57 forced layouts, about 900 ms, on the SP-ROAD-5 deep link).
+  const raf = React.useRef(0);
+  React.useLayoutEffect(() => {
+    cancelAnimationFrame(raf.current);
+    raf.current = requestAnimationFrame(() => { const q = box.current, row = q && q.parentElement; if (row && (row.scrollWidth > row.clientWidth || q.classList.contains('clip'))) fit(); });
+  });
+  React.useLayoutEffect(() => () => cancelAnimationFrame(raf.current), []);
   React.useLayoutEffect(() => {
     const q = box.current, row = q && q.parentElement;
     if (!row || typeof ResizeObserver === 'undefined') return undefined;
