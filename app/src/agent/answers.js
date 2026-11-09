@@ -14,6 +14,7 @@
 import { parseLookahead } from '../analysis/lookahead/lookahead.js';
 import { dmy } from '../analysis/forensics/rev.js';
 import { draftIntent } from '../analysis/drafts/drafts.js';
+import { PROGRESS_ROUTES } from './progressChat.js';
 
 const ASK_FOR = /^\s*(?:where|how\s+(?:do|can|to)|which\s+(?:screen|window|tab|menu)|open)\b/i; // a "where is / how do I" question is the catalogue's (HUB-021)
 const EOT = /\b(?:eot|tia|extension\s+of\s+time|time[- ]impact|entitle(?:ment|d)?|delay\s+(?:event|claim|impact))\b/i;
@@ -41,6 +42,7 @@ export const ANSWER_ROUTES = [
   { key: 'export', tool: 'propose', test: (m) => EXPORT_XER.test(m) },
   { key: 'saveversion', tool: 'propose', test: (m) => SAVE_VERSION.test(m) && !/\bbaseline\b/i.test(m) },
   { key: 'baseline', tool: 'propose', test: (m) => BASELINE.test(m) && !/\?\s*$/.test(m) },
+  ...PROGRESS_ROUTES, // WF-T13 (agent/progressChat.js): due but not reported, request sheets, rules of credit, data date move, out-of-sequence; before 'finish'
   { key: 'review', tool: 'q', test: (m) => REVIEW.test(m) && !REVIEW_NOT.test(m) },
   { key: 'evm', tool: 'q', test: (m) => EVM.test(m) && !ASK_FOR.test(m) },
   { key: 'lookahead', tool: 'q', test: (m) => !!parseLookahead(m) },

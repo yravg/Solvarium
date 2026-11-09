@@ -8,7 +8,9 @@
 // Pure: no React, no DOM, no storage, no engine (the caller passes `solve`, the open App's CPM). Nothing is applied here.
 //
 // Contract
-//   refRole(ref) -> 'document' | 'progress' | 'schedule' | 'table-context'
+//   refRole(ref) -> 'document' | 'progress' | 'schedule' | 'table-context' | 'photo'
+//   WF-T13: the progress of the turn's files (returns merged, daily reports, quantities, rules of credit, photos) is agent/progressFiles.js
+//     progressRefsTurn; a proposal with a fix `op` (data date, out-of-sequence links, rule of credit, photo evidence) is applied by progressChat.js applyOp
 //   contextTurn({ project, startDate, msg, refs, solve, live = false, understood = false, routed = false, events = [], now = 0 }) -> null | { tool, reply: { role: 'agent', text, chips: [], matches, mode: 'rules' }, proposal? }
 //     WF-T10: a document read-out whose paperwork states delay events carries the proposal "Add N delay events to the log" (agent/delayEvents.js
 //     logProposal, events = the log already kept: those are not offered again); its Accept is agent/answersApp.js actionDecide 'log_events'
@@ -26,25 +28,25 @@
 //     app.schedule().propose (impact attached) and lands on reply.proposal without its `project`
 //   applyProgressFix(project, fix) -> project   statusUpdate of the fix's rows on the project as it is at Accept (the Accept path's `edited`)
 //   Every number in a reply is read from the file or computed by statusUpdate / the caller's CPM, and says which.
-import { progressFromGrid } from './progressAttach.js';
 import { parseProgress, progressAnswer } from './analysisLive.js';
 import { statusUpdate } from '../analysis/progress/status.js';
 import { addDaysIso, dmy } from '../analysis/forensics/rev.js';
 import { sheetKind, refusal } from './fileRole.js';
-import { dateOf } from './contextRead.js';
 import { matchQuery, resolveEditIntent } from './agent.js';
 import { routeAnswer } from './answers.js';
 import { namedActs, delayCandidates, logProposal, eotAnswer } from './delayEvents.js';
 import { bestEffort } from '../util/safe.js';
+import { progressRefsTurn } from './progressFiles.js';
+import { applyOp } from './progressChat.js';
 
 const md = (parts) => (parts || []).map(x => (typeof x === 'string' ? x : '**' + x.b + '**')).join('');
 const rowsOf = (s) => (s && (s.rows || s.grid)) || [];
 const ddmmyyyy = (iso) => dmy(iso);
-const DATE_WORDS = /\b(?:as of|as at|status date|data date)\s*:?\s*([0-9]{1,4}[/.-][0-9]{1,2}[/.-][0-9]{1,4}|\d{1,2}(?:st|nd|rd|th)?\s+[a-z]{3,9}\.?,?\s+\d{4}|[a-z]{3,9}\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4})/i;
 
 export function refRole(ref) {
   if (!ref) return 'table-context';
   if (ref.kind === 'document') return 'document';
+  if (ref.kind === 'photo') return 'photo';
   const kinds = (ref.sheets || []).map(s => sheetKind(rowsOf(s)));
   if (kinds.includes('task-table') || kinds.includes('activity-list')) return 'schedule';
   if (ref.kind === 'progress' || kinds.includes('progress')) return 'progress';
@@ -80,50 +82,12 @@ function progressTurn({ project, startDate, solve, request, source, notes = [] }
   };
 }
 
-const msgDate = (msg) => { const m = DATE_WORDS.exec(String(msg || '')); const iso = m && dateOf(m[1]); return iso ? ddmmyyyy(iso) : ''; };
-const cell = (v) => (v == null ? '' : String(v));
-
-function sheetProgress(ref, sheet, ctx) {
-  const r = progressFromGrid(rowsOf(sheet), ref.name);
-  if (!r.ok) return null;
-  const notes = [], pcts = r.rows.filter(x => x.pct != null).map(x => x.pct);
-  let rows = r.rows;
-  if (pcts.length && pcts.every(p => p >= 0 && p <= 1) && pcts.some(p => p > 0 && p < 1)) { rows = rows.map(x => (x.pct == null ? x : { ...x, pct: Math.round(x.pct * 1000) / 10 })); notes.push('The % column holds fractions (0 to 1): read as percent (0.4 = 40 %).'); }
-  const asked = msgDate(ctx.msg), sd = asked || r.statusDate;
-  if (asked && r.statusDate && asked !== r.statusDate) notes.push(`Status date ${asked} from your message; the sheet says ${r.statusDate}.`);
-  const map = Object.entries(r.columns || {}).map(([k, h]) => `${h} → ${k === 'pct' ? '% complete' : k === 'start' ? 'actual start' : k === 'finish' ? 'actual finish' : k === 'remain' ? 'remaining' : 'activity id'}`).join(', ');
-  const request = [`Record progress${sd ? ' as of ' + sd : ''}${/\bfull\b/i.test(ctx.msg) ? ' full' : ''}`, 'id\tpct\tstart\tfinish\tremain', ...rows.map(x => [x.id, cell(x.pct), cell(x.start), cell(x.finish), cell(x.remain)].join('\t'))].join('\n');
-  const source = `**Progress return: ${ref.name}** · sheet ${sheet.name} · ${rows.length} row${rows.length === 1 ? '' : 's'} reported. Columns: ${map}.`;
-  return progressTurn({ ...ctx, request, source, notes });
-}
 
 const PROGRESS_ASK = /\b(progress|actuals?|statused?|status update|update the schedule|record)\b/i;
-const PROGRESS_LINE = /\b(start(?:ed|s)?|finish(?:ed|es)?|complete[ds]?|\d{1,3}(?:\.\d+)?\s*%|remain(?:ing)?)\b/i;
-const ANY_DATE = /\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}[/.]\d{1,2}[/.]\d{2,4}\b|\b\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?[a-z]{3,9}\.?,?\s+\d{4}\b|\b[a-z]{3,9}\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}\b/gi;
-/** a daily report's lines that report progress, dates written dd/mm/yyyy (the form parseProgress reads) -> [{ line, page }] */
-export function progressLines(text) {
-  const out = []; let page = null;
-  for (const part of String(text || '').split(/(\[page \d+\])/)) {
-    const pm = /^\[page (\d+)\]$/.exec(part); if (pm) { page = +pm[1]; continue; }
-    for (const l of part.split(/\n+|(?<=[.;])\s+(?=[A-Z0-9])/)) {
-      const t = l.trim(); if (!t || !PROGRESS_LINE.test(t)) continue;
-      const line = t.replace(ANY_DATE, (m) => { const iso = dateOf(m); return iso ? ddmmyyyy(iso) : m; });
-      if (/\d{2}\/\d{2}\/\d{4}|%|remain/i.test(line)) out.push({ line, page });
-    }
-  }
-  return out;
-}
-function docProgress(ref, ctx) {
-  const lines = progressLines(ref.text);
-  if (!lines.length) return null;
-  const sd = msgDate(ctx.msg);
-  const request = `Record progress${sd ? ' as of ' + sd : ''}:\n` + lines.map(x => x.line.replace(/[;,]/g, ' ')).join('\n');
-  const pages = [...new Set(lines.map(x => x.page).filter(Boolean))];
-  const source = `**Daily report: ${ref.name}**${pages.length ? ' · page' + (pages.length > 1 ? 's ' : ' ') + pages.join(', ') : ''} · ${lines.length} progress line${lines.length === 1 ? '' : 's'}:\n` + lines.slice(0, 8).map(x => '> ' + x.line + (x.page ? ` (p. ${x.page})` : '')).join('\n');
-  return progressTurn({ ...ctx, request, source });
-}
+export { progressLines } from './progressFiles.js'; // WF-T13: the file-read progress (returns, daily reports, photos) lives there
 
 export function applyProgressFix(project, fix) {
+  if (fix && fix.op) return applyOp(project, fix); // WF-T13 (agent/progressChat.js)
   const r = statusUpdate(project, (fix && fix.rows) || [], { mode: (fix && fix.mode) || 'partial', statusDay: fix && fix.statusDay });
   return r.ok ? r.project : project;
 }
@@ -203,20 +167,14 @@ export function contextTurn({ project, startDate, msg = '', refs = [], solve = n
   if (!list.length || (routed && !PROGRESS_ASK.test(msg))) return null; // routed: an answer route of agent/answers.js answers it, the files stay attached
   const hasPlan = !!(project && Array.isArray(project.activities) && project.activities.length && startDate);
   const ctx = { project, startDate, solve, msg }, asksProgress = PROGRESS_ASK.test(msg);
-  if (hasPlan) {
-    for (const r of list) if (refRole(r) === 'progress') for (const s of r.sheets || []) {
-      if (sheetKind(rowsOf(s)) !== 'progress') continue;
-      const t = sheetProgress(r, s, ctx);
-      if (t && (t.proposal || asksProgress || !understood)) return t; // a return already applied gives way to a question the rules understand
-    }
-    if (asksProgress) for (const r of list) if (r.kind === 'document') { const t = docProgress(r, ctx); if (t) return t; }
-  }
+  if (hasPlan) { const t = progressRefsTurn(list, ctx, { asksProgress, understood, progressTurn, refRole }); if (t) return t; } // WF-T13: returns, daily reports, photos (agent/progressFiles.js)
   if (understood) return null; // the rules understood the question (a query or an edit of the open schedule): they answer it, the files stay attached
   if (live) return null; // a ready model reads the files with the question (agent/docsBlock.js + the table references)
   const parts = aboutRefs(list, msg).map(r => {
     const role = refRole(r);
     if (role === 'document') return docAnswer(r, ctx);
     if (role === 'schedule') return refusal(r.name, { sheets: r.sheets }) || `**${r.name}** holds a task table: import it (drop it alone) to open it as a schedule.`;
+    if (role === 'photo') return `**${r.name}** is a site photo${r.date ? ` dated ${ddmmyyyy(r.date)} (${r.dateFrom === 'exif' ? 'EXIF date taken' : 'file date'})` : ''}. Open the schedule it shows, then attach it again with the activity id in the file name or the message: Accept keeps it as evidence. No % is read from a picture.`;
     if (role === 'progress' && !hasPlan) return `**${r.name}** is a progress return. Open the schedule it updates first, then attach it again: Skedy previews the update and Accept applies it.`;
     return tableAnswer(r, ctx);
   });
