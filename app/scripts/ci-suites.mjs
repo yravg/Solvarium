@@ -4,6 +4,8 @@
 // scripts/test-ci-suites.mjs fails when a test:* script is neither in test.yml (as `npm run <name>` or as its
 // script file) nor in NOT_IN_CI, so a new suite cannot silently stay out of CI.
 export const FAST = [
+  // chat shell wave 2026-11-09 (docs/architecture/chat-contract.md)
+  'test:server-chat', 'test:agent-run', 'test:chat-billing', 'test:home-chat', 'test:settings-shell', 'test:skilllab', 'test:quality-pages',
   'test:engine', 'test:agent', 'test:system-one', 'test:shell', 'test:proj-format', 'test:agent-sessions', 'test:planner-checks', 'test:skedy-offshore', 'test:jev-scope', 'test:industry-packs', 'test:skedy-b4', 'test:skedy-p5', 'test:skedy-plugin', 'test:skedy-explore', 'test:dcma-strict', 'test:alice', 'test:agent-insights', 'test:agent-memory', 'test:agent-memory-wire', 'test:agent-templates', 'test:agent-apply',
   'test:timeline', 'test:xer', 'test:xer-sync', 'test:plf', 'test:plf-coverage', 'test:p6bp-3', 'test:xer-export', 'test:spider', 'test:xlsx', 'test:contract-core', 'test:new-schedule-core', 'test:progress', 'test:skedy-updates', 'test:projects', 'test:project-folders', 'test:nav-window', 'test:save-undo', 'test:editions', 'test:edition-gating', 'test:ref005', 'test:data-transfer', 'test:table-objects', 'test:arcl', 'test:airl-split', 'test:engine-guards', 'test:engine-rs', 'test:engine-wasm', 'test:desktop-config', 'test:desktop-server', 'test:desktop-update', 'test:storage-dlg', 'test:sprj-login',
   'test:cpm-float-calendars', 'test:spider-minute-cpm', 'test:spider-golden', 'test:spider-p6-import', 'test:spider-import-tables', 'test:msp-fields', 'test:spider-tsv-export', 'test:spider-import-portfolio', 'test:spider-floats', 'test:fuse', 'test:fuse-golden', 'test:spider-rsc', 'test:spider-best', 'test:probe-rscA', 'test:spider-avail', 'test:res-skills', 'test:spider-matfund', 'test:prev-version',
@@ -212,6 +214,9 @@ const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs tes
 const RUNNER = 'group alias of scripts/run-tests.mjs (CODE-15); every suite of the group is a CI step or listed here';
 const UI = 'browser smoke against a dev server on UI_URL; run locally (CLAUDE.md UI smoke list)';
 export const NOT_IN_CI = {
+  'test:chat-billing-ui': 'browser suite, starts its own vite (port 33152) and Chromium; run locally',
+  'test:home-chat-ui': UI,
+  'test:settings-ui': UI + '; start vite with SOLV_API_URL pointing nowhere so no sign-in page shows',
   'test:contract-exposure-ui': 'CT-07 browser smoke (Playwright), needs a dev server (UI_URL); skips without one',
   'test:contract-agreement-ui': UI,
   'test:new-schedule-ui': 'F190 browser smoke (Playwright) on a dev server (UI_URL); skips without one; run locally',

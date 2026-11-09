@@ -556,6 +556,9 @@ jobs:
       - run: npm run test:methods
       - run: npm run test:agent-apply
       - run: npm run test:agent-run
+      - run: npm run test:chat-billing
+      - run: npm run test:home-chat
+      - run: npm run test:settings-shell
       - run: npm run test:network
       - run: npm run test:schedule-builder
       - run: npm run test:autoresearch
