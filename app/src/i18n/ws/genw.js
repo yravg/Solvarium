@@ -97,6 +97,13 @@ const S = {
   'ws.genw.e_bi': ['BI tables (xlsx)', 'Tabel BI (xlsx)'], 'ws.genw.e_done': ['Codes written: every P6 export now carries ZONE, METH and GENKEY.', 'Kode ditulis: setiap ekspor P6 kini membawa ZONE, METH dan GENKEY.'],
   'ws.genw.e_note': ['A re-import of the XER gives the same activity count, links and codes. BI tables: tasks, cost by zone, planned value by month.', 'Impor ulang XER memberi jumlah aktivitas, relasi dan kode yang sama. Tabel BI: tugas, biaya per zona, nilai rencana per bulan.'],
   'ws.genw.undo_codes': ['Generator codes on {n} tasks', 'Kode generator pada {n} tugas'],
+  'ws.genw.pm_rows': ['Rows: zone set', 'Baris: set zona'], 'ws.genw.pm_week': ['Week', 'Minggu'], 'ws.genw.pm_month': ['Month', 'Bulan'],
+  'ws.genw.pm_play': ['Play', 'Putar'], 'ws.genw.pm_pause': ['Pause', 'Jeda'], 'ws.genw.pm_prev': ['Previous period', 'Periode sebelumnya'], 'ws.genw.pm_next': ['Next period', 'Periode berikutnya'],
+  'ws.genw.pm_cmp': ['Compare with baseline', 'Bandingkan dengan baseline'], 'ws.genw.pm_nobase': ['No calculation baseline stored (Scheduling options: update baseline after calculation).', 'Belum ada baseline kalkulasi (Opsi penjadwalan: perbarui baseline setelah kalkulasi).'],
+  'ws.genw.pm_done': ['Done', 'Selesai'], 'ws.genw.pm_progress': ['In progress', 'Berjalan'], 'ws.genw.pm_not': ['Not started', 'Belum mulai'], 'ws.genw.pm_late': ['Behind the baseline', 'Di belakang baseline'],
+  'ws.genw.pm_grid': ['Period map: arrow keys step through the periods', 'Peta periode: tombol panah melangkah antar periode'],
+  'ws.genw.pm_report': ['Task report per period (selected tasks)', 'Laporan tugas per periode (tugas terpilih)'], 'ws.genw.pm_cost': ['Cost', 'Biaya'], 'ws.genw.pm_labour': ['Labour (unit-days)', 'Tenaga kerja (unit-hari)'], 'ws.genw.pm_qty': ['Quantity', 'Volume'],
+  'ws.genw.pm_note': ['Rows = zone items, columns = periods from the data date; colour = the status of the work in that zone at the end of the period. Cost and quantity are pro-rated by working days.', 'Baris = item zona, kolom = periode dari tanggal data; warna = status pekerjaan di zona itu pada akhir periode. Biaya dan volume proporsional menurut hari kerja.'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { en[k] = e; id[k] = i; }

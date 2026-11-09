@@ -18,6 +18,22 @@ const read = boqRows(new TextEncoder().encode(['Item Code,Description,Qty,Unit,U
 const map = guessMapping(read.rows[0]), sc = scopeFromRows(read.rows, map), zs = createRelations(zoneSetsFrom(sc.scope, map, read.rows[0])[0]).zoneSet;
 const BOQ = { boq: { file: 'Road BoQ.csv', sheet: 'CSV', rows: read.rows.length }, mapping: map, scope: sc.scope, costItems: sc.costItems, zoneSets: [zs] };
 
+// the road generated inside the page through the dev server's modules (F195 / F196 open on a fresh harness page)
+const GEN = async (b) => {
+  const G = await import('/src/analysis/gen/generate.js'), T = await import('/src/analysis/gen/template.js'), M = await import('/src/analysis/gen/methodology.js');
+  const api = window.__wsApi, items = M.fromCostItems(M.costItemList(b.scope, b.costItems)), meth = { id: 'road', name: 'Road', items, links: items.slice(1).map((x, i) => ({ pred: items[i].id, succ: x.id, type: 'FS', lag: 0 })) };
+  api.setExt('F186', b, 'BoQ');
+  api.setExt('F194', { methodologies: [meth], templates: [{ id: 't1', name: 'Road by section', methodology: 'road', rules: [{ kind: 'zone', set: 'section' }, { kind: 'meth', level: 2 }] }] }, 'library');
+  const lib = T.libraryOf(api.ext('F194'), api.ext('F186')), g = G.generate(T.buildInput(lib, b, 't1'));
+  return api.commit(T.writeGenerated({ ...api.project(), activities: [] }, g).project, 'generated').ok;
+};
+let iid = 100;
+const box = (cls, name, [x, y, z], [dx, dy, dz]) => { const p = iid++, b = iid++, r = iid++, s = iid++, e = iid++;
+  return [`#${p}=IFCCARTESIANPOINT((${x},${y},${z}));`, `#${b}=IFCBOUNDINGBOX(#${p},${dx},${dy},${dz});`, `#${r}=IFCSHAPEREPRESENTATION($,'Body','BoundingBox',(#${b}));`, `#${s}=IFCPRODUCTDEFINITIONSHAPE($,$,(#${r}));`, `#${e}=${cls}('g${e}',$,'${name}',$,$,#12,#${s},$);`]; };
+const IFC = "ISO-10303-21;\nHEADER;\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n" + ['#10=IFCCARTESIANPOINT((0.,0.,0.));', '#11=IFCAXIS2PLACEMENT3D(#10,$,$);', '#12=IFCLOCALPLACEMENT($,#11);',
+  ...box('IFCCOLUMN', 'Column C1', [0, 0, 0], [0.5, 0.5, 3]), ...box('IFCCOLUMN', 'Column C2', [8, 0, 0], [0.5, 0.5, 3]), ...box('IFCSLAB', 'Slab L1', [0, 0, 3], [10, 6, 0.3]),
+  ...box('IFCCOLUMN', 'Column C3', [0, 0, 3.3], [0.5, 0.5, 3]), ...box('IFCWALL', 'Wall W1', [20, 0, 0], [4, 0.2, 3])].join('\n') + '\nENDSEC;\nEND-ISO-10303-21;';
+
 const browser = await chromium.launch();
 for (const scheme of ['light', 'dark']) {
   console.log(scheme);
@@ -82,15 +98,7 @@ for (const scheme of ['light', 'dark']) {
     await pg.goto(BASE + '/ws-harness.html?f=F195');
     await pg.waitForSelector(V + '[data-testid="f195"]', { timeout: 60000 });
     await pg.waitForFunction(() => window.__wsApi && window.__wsApi.project() && window.__wsApi.cpm());
-    const done = await pg.evaluate(async (b) => {
-      const G = await import('/src/analysis/gen/generate.js'), T = await import('/src/analysis/gen/template.js'), M = await import('/src/analysis/gen/methodology.js');
-      const api = window.__wsApi, items = M.fromCostItems(M.costItemList(b.scope, b.costItems)), meth = { id: 'road', name: 'Road', items, links: items.slice(1).map((x, i) => ({ pred: items[i].id, succ: x.id, type: 'FS', lag: 0 })) };
-      api.setExt('F186', b, 'BoQ');
-      api.setExt('F194', { methodologies: [meth], templates: [{ id: 't1', name: 'Road by section', methodology: 'road', rules: [{ kind: 'zone', set: 'section' }, { kind: 'meth', level: 2 }] }] }, 'library');
-      const lib = T.libraryOf(api.ext('F194'), api.ext('F186')), g = G.generate(T.buildInput(lib, b, 't1'));
-      const w = T.writeGenerated({ ...api.project(), activities: [] }, g);
-      return api.commit(w.project, 'generated').ok;
-    }, BOQ);
+    const done = await pg.evaluate(GEN, BOQ);
     await pg.waitForSelector(V + '[data-testid="f195-lob-svg"]');
     ok(done && await pg.locator(V + '[data-testid^="f195-line-"]').count() === 5 && (await vt('f195-lob-n')).endsWith('5'), 'F195 line of balance: the Section axis, one line per methodology item (5)');
     await vc('tab-lookahead');
@@ -109,6 +117,32 @@ for (const scheme of ['light', 'dark']) {
     ok(await pg.evaluate(() => Object.values(window.__wsApi.project().ext.F16.codes).filter(c => c.ZONE && c.METH).length) === 24, 'Write the codes: ZONE and METH on all 24 generated tasks');
     ok(await pg.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'F195: no horizontal page overflow at 1024 px');
   } catch (e) { ok(false, 'F195 crashed: ' + (e.stack || e)); }
+  // F196 Period map (S6) on the same generated road, and an IFC model as scope in F186
+  try {
+    const V = '[data-ws-harness="F196"] ', vt = (t) => pg.textContent(V + `[data-testid="${t}"]`), vc = (t) => pg.click(V + `[data-testid="${t}"]`);
+    await pg.goto(BASE + '/ws-harness.html?f=F196');
+    await pg.waitForSelector(V + '[data-testid="f196"]', { timeout: 60000 });
+    await pg.waitForFunction(() => window.__wsApi && window.__wsApi.project() && window.__wsApi.cpm());
+    await pg.evaluate(GEN, BOQ);
+    await pg.waitForSelector(V + '[data-testid="f196-grid"]');
+    ok(await pg.locator(V + '[data-testid="f196-grid"] tbody tr').count() === 5 && await pg.locator(V + '[data-testid="f196-grid"] td[data-st="done"]').count() > 0, 'F196 period map: 5 section rows, cells done by the last period');
+    const a0 = await vt('f196-at'); await vc('f196-next');
+    ok(await vt('f196-at') !== a0, 'Next steps to the next period (' + a0 + ' -> ' + await vt('f196-at') + ')');
+    await pg.evaluate(() => window.__wsApi.select(window.__wsApi.project().activities.filter(a => a.gen).slice(0, 3).map(a => a.id)));
+    await pg.waitForSelector(V + '[data-testid="f196-rep"]');
+    ok(await pg.locator(V + '[data-testid="f196-rep"] tbody tr').count() === 3, 'task report for the selection: cost, labour, quantity rows');
+    const I = '[data-ws-harness="F186"] ';
+    await pg.goto(BASE + '/ws-harness.html?f=F186');
+    await pg.waitForSelector(I + '[data-testid="f186-empty"]', { timeout: 60000 });
+    const [ch] = await Promise.all([pg.waitForEvent('filechooser'), pg.click(I + '[data-testid="f186-open"]')]);
+    await ch.setFiles({ name: 'frame.ifc', mimeType: 'application/octet-stream', buffer: Buffer.from(IFC) });
+    await pg.waitForSelector(I + '[data-testid="f186-ifc"]');
+    ok((await pg.textContent(I + '[data-testid="f186-ifc-n"]')).endsWith('5'), 'F186 opens an .ifc model: 5 elements with a code by default');
+    await pg.fill(I + '[data-testid="f186-ifc-IfcWall"]', '');
+    await pg.click(I + '[data-testid="f186-ifc-save"]');
+    const e = await pg.evaluate(() => window.__wsApi.ext('F186'));
+    ok(e && e.scope.length === 4 && e.zoneSets[0].items.length === 3 && e.boq.sheet === 'IFC', 'the wall class cleared: 4 scope items and a Level zone set (3) saved as generator input');
+  } catch (e) { ok(false, 'F196 / IFC crashed: ' + (e.stack || e)); }
   ok(errors.length === 0, 'no page or console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   await ctx.close();
 }
