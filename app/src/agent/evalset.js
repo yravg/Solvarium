@@ -115,6 +115,32 @@ export const ANSWER_CASES = [
   { q: 'Prepare the baseline submission package for the client', route: 'draft' },
 ];
 
+// WF-T15: project controls wording (agent/controlAnswers.js CONTROL_ROUTES, checked before the plain answers). route 'draft' = the Drafts
+// route of ANSWER_CASES (one-pager, slides, steering deck). test:control-kpis holds every case and checks no other case set is taken.
+export const CONTROL_CASES = [
+  { q: 'one-pager for the PM meeting', route: 'draft' },
+  { q: 'slides for the weekly meeting', route: 'draft' },
+  { q: 'make the monthly meeting slides', route: 'draft' },
+  { q: 'make the steering committee deck for this month', route: 'draft' },
+  { q: 'KPI dashboard this week', route: 'kpi' },
+  { q: 'What are the KPIs this week?', route: 'kpi' },
+  { q: 'weekly management dashboard', route: 'kpi' },
+  { q: 'trend over the updates', route: 'trend' },
+  { q: 'trend since baseline for the monthly report', route: 'trend' },
+  { q: 'show the finish trend, BEI and SPI(t) over the versions', route: 'trend' },
+  { q: 'warn me when CPI < 0.95 or float erodes', route: 'warn' },
+  { q: 'alert me if SPI drops below 0.9', route: 'warn' },
+  { q: 'show my warning rules', route: 'warn' },
+  { q: 'S-curve planned vs actual', route: 'scurve' },
+  { q: 'planned vs actual progress curve for the monthly report', route: 'scurve' },
+  { q: 'milestone trend analysis', route: 'mta' },
+  { q: 'MTA for the key milestones', route: 'mta' },
+  { q: 'portfolio status', route: 'portfolio' },
+  { q: 'roll-up of all my projects for the PMO', route: 'portfolio' },
+  { q: 'manpower histogram peak', route: 'manpower' },
+  { q: 'when is the manpower peak in the next 3 months?', route: 'manpower' },
+];
+
 // HUB-021 / HUB-022: feature questions. The rule path (no model) must answer each from the feature catalogue (agent/catalogue.js) with an
 // Open chip for `feature`, and propose no edit; test:agent asks every one through the chat. Data only, so this file stays light.
 export const CATALOGUE_CASES = [

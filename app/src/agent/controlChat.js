@@ -1,0 +1,152 @@
+// WF-T15 app glue of the project controls answers (routes and texts: agent/controlAnswers.js; numbers: analysis/reports/controlKpis.js).
+// state/agentChat.js agentSend calls controlTurn before the plain answers. Read-only except the warning rules, which are a proposal stored
+// only on the planner's Accept (controlDecide) in this browser, per project (WARN_KEY); Undo takes them back.
+//
+// Contract
+//   controlTurn(app, msg, deps?) -> Promise<{ key, tool, reply } | null>   deps.revs: [{ key, label, project, startDate }] (tests), deps.store
+//   controlDecide(app, msgT, accept, prop, by) -> void                       by 'planner' only
+//   warningsFor(app, deps?) -> Promise<{ rules, breaches, unknown } | null>  null without rules; Home and the answers read it
+//   rulesFor(app) / saveRules(app, rules) -> rules                            this browser's store, keyed by the open project
+// Refusals: a route with nothing to answer from says why in the reply (never a guess); nothing throws to the chat.
+import * as K from '../analysis/reports/controlKpis.js';
+import * as A from './controlAnswers.js';
+import { factsOf } from './answersApp.js';
+import { draftFacts } from '../analysis/drafts/facts.js';
+import { runHealth, schemeLabel } from './dcma.js';
+import { projectKey } from '../analysis/forensics/stores.js';
+import { contractDates, loadRegister } from '../analysis/forensics/eot.js';
+import { bestEffort } from '../util/safe.js';
+
+export const WARN_KEY = 'airl.kpi.warn.v1';
+const screen = (label, to) => ({ kind: 'screen', label, to });
+const reply = (text, extra = {}) => ({ role: 'agent', text, chips: [], mode: 'rules', ...extra });
+const MODULE = { kpi: 'KPI set', trend: 'Trend over the updates', mta: 'Milestone trend', scurve: 'S-curve', manpower: 'Resource peaks', portfolio: 'Portfolio roll-up', warn: 'Warning rules' };
+
+const keyOf = (app) => { const f = factsOf(app); try { return projectKey({ E: app.E, isDemo: false, meta: { name: f.name || (app.project && app.project.name) } }); } catch (e) { bestEffort('warning rules: project key')(e); return 'n:' + (f.name || 'project'); } };
+const readAll = () => { try { return JSON.parse(globalThis.localStorage.getItem(WARN_KEY) || '{}') || {}; } catch (e) { bestEffort('no storage: no warning rules')(e); return {}; } };
+export const rulesFor = (app) => readAll()[keyOf(app)] || [];
+export function saveRules(app, rules) {
+  const all = readAll(), k = keyOf(app);
+  if (rules && rules.length) all[k] = rules; else delete all[k];
+  try { globalThis.localStorage.setItem(WARN_KEY, JSON.stringify(all)); return true; } catch (e) { bestEffort('no storage: warning rules not stored')(e); return false; }
+}
+
+// the saved versions of the open project, oldest first (TIA copies left out); the open schedule alone without a store
+async function revisionsOf(app, f, deps) {
+  if (deps.revs) return deps.revs;
+  try {
+    const { loadRevisions } = await import('../analysis/forensics/revisions.js');
+    return (await loadRevisions({ E: app.E, project: f.p, meta: { rev: f.rev, name: f.name }, startDate: f.startDate })).filter(r => !r.tia);
+  } catch (e) { bestEffort('control answer: saved versions')(e); return [{ key: 'open', label: f.rev, project: f.p, startDate: f.startDate }]; }
+}
+// the versions up to the open one (a later saved version is not "previous")
+const upToOpen = (revs, p) => { const i = revs.findIndex(r => r.project === p); return i >= 0 ? revs.slice(0, i + 1) : revs; };
+
+/** The KPI set of the open version plus the rules crossed; also used by Home's warning line. */
+async function kpiOfApp(app, f, deps) {
+  const revs = upToOpen(await revisionsOf(app, f, deps), f.p);
+  let contract = [];
+  try { contract = contractDates(loadRegister(keyOf(app), f.p, f.startDate)); } catch (e) { bestEffort('no EoT register: no contract dates')(e); }
+  const open = revs.length ? revs : [{ label: f.rev, project: f.p, startDate: f.startDate }];
+  const fx = draftFacts({ revisions: open.map(r => ({ ...r, startDate: r.startDate || f.startDate })), contract, name: f.name });
+  if (!fx.ok) return { error: fx.error };
+  const scheme = app.activeScheme ? app.activeScheme() : undefined;
+  let bei = null; // the strict DCMA #14 row (agent/dcma.js runHealth): its text reads '0.50 · done / due'
+  try { const row = runHealth(f.p, app.cpmForView ? app.cpmForView() : app.baseline, scheme).find(x => x.no === 14 && /bei/i.test(x.title || '')); const m = row && row.status !== 'n/c' && /^\s*(\d+(?:\.\d+)?)\s*·\s*(\d+)\s*\/\s*(\d+)/.exec(row.text || ''); if (m && +m[3] > 0) bei = { value: +m[2] / +m[3], num: +m[2], den: +m[3] }; } catch (e) { bestEffort('KPI: BEI check')(e); }
+  const tr = open.length >= 2 ? K.trendOverUpdates(open) : null, trow = tr && tr.ok ? tr.value.rows[tr.value.rows.length - 1] : null;
+  const kpi = K.kpiOf({ facts: fx.value, bei, trendRow: trow });
+  return { kpi, facts: fx.value, versions: open.length, dcmaLabel: schemeLabel(scheme), trend: tr };
+}
+export async function warningsFor(app, deps = {}) {
+  const rules = rulesFor(app);
+  if (!rules.length || !app.project) return null;
+  const f = factsOf(app), r = await kpiOfApp(app, f, deps);
+  if (r.error) return { rules, breaches: [], unknown: rules };
+  return { rules, ...K.checkThresholds(rules, r.kpi) };
+}
+
+const HANDLERS = {
+  async kpi(app, msg, f, deps) {
+    const r = await kpiOfApp(app, f, deps);
+    if (r.error) return reply(r.error);
+    const chk = K.checkThresholds(rulesFor(app), r.kpi);
+    const text = A.kpiText(r.kpi, { ...f, prevLabel: r.facts.prevLabel, versions: r.versions, src: r.facts.src, dcmaLabel: r.dcmaLabel, breaches: chk.breaches });
+    const crit = r.facts.critical.slice(0, 12).map(x => x.id);
+    return reply(text, { matches: crit.length ? [{ label: 'Critical', count: crit.length, ids: crit }] : [], warn: chk.breaches.length > 0 || undefined,
+      refs: [screen('Plan · Dashboard (say "make a KPI dashboard" for the KPI template)', ['dash']), { kind: 'source', label: `KPI set · ${f.rev} · DD ${f.dataDate}` }], opens: r.kpi.costLoaded ? [{ feature: 'F46' }] : [{ feature: 'F62', props: { tab: 'trend' } }] });
+  },
+  async trend(app, msg, f, deps) {
+    const revs = await revisionsOf(app, f, deps), t = K.trendOverUpdates(revs);
+    if (!t.ok) return tooFew(app, f, t.n, 'A trend over the updates');
+    const k = await kpiOfApp(app, f, deps), chk = k.kpi ? K.checkThresholds(rulesFor(app), k.kpi) : { breaches: [] };
+    return reply(A.trendText(t.value, { ...f, breaches: chk.breaches }), { warn: chk.breaches.length > 0 || undefined, opens: [{ feature: 'F62', props: { tab: 'finish' } }], refs: [screen('Forensics · Trend (charts)', ['forensics', 'trend'])] });
+  },
+  async mta(app, msg, f, deps) {
+    const m = K.milestoneTrend(await revisionsOf(app, f, deps));
+    if (!m.ok && m.code === 'too-few') return tooFew(app, f, m.n, 'A milestone trend');
+    if (!m.ok) return reply(A.tooFewText(2, 'A milestone trend').replace(/needs[\s\S]*$/, 'needs milestones (zero-duration activities); this schedule has none.'));
+    return reply(A.mtaText(m.value, f), { opens: [{ feature: 'F62', props: { tab: 'trend' } }], refs: [screen('Plan · Dashboard (say "add a milestone trend chart" for the MTA tile)', ['dash'])] });
+  },
+  async scurve(app, msg, f, deps) {
+    const s = K.sCurve(upToOpen(await revisionsOf(app, f, deps), f.p));
+    if (!s.ok) return reply('No S-curve: the schedule has no activity to plan.');
+    const cur = f.p.currency ? f.p.currency + ' ' : '', money = (v) => cur + (Math.round(v * 100) / 100).toLocaleString('en-GB');
+    return reply(A.sCurveText(s.value, f, money), { refs: [screen('Forensics · Trend (S-curve chart)', ['forensics', 'trend'])], opens: s.value.basis === 'cost' ? [{ feature: 'F46' }] : [] });
+  },
+  async manpower(app, msg, f) {
+    const { usageOf } = await import('../workspace/logic/plan.js'), lev = !!(app.leveled && app.leveled.usage), u = usageOf(app, lev ? 'leveled' : 'unleveled');
+    if (!u) return reply('No resource usage on this schedule: no activity has a resource assignment.', { opens: [{ feature: 'F14' }] });
+    const days = /\b(\d+)\s*months?\b/i.exec(msg), dd = f.p.dataDate | 0;
+    const m = K.manpowerPeak({ resources: f.p.resources || [], usage: u.usage, startIso: f.startDate, fromDay: dd, days: days ? Math.min(24, +days[1]) * 30 + 1 : 91 });
+    if (!m.ok) return reply('No resource peak: no resource has assigned work on this schedule. Assign resources (Resources, or a resource-loaded .xer) and ask again.', { opens: [{ feature: 'F14' }] });
+    return reply(A.manpowerText(m.value, f, lev ? 'levelled plan' : 'unlevelled plan'), { opens: [{ feature: 'F14', props: { tab: 'peaks' } }] });
+  },
+  async portfolio(app, msg, f, deps) {
+    const store = deps.store || app.projApi;
+    if (!store || !store.portfolio) return reply('The Projects store is not available here, so there is nothing to roll up.', { opens: [{ feature: 'F75' }] });
+    let snaps; try { const r = await store.portfolio({}); snaps = (r && r.snapshots) || []; } catch (e) { return reply(`The portfolio could not be read: ${(e && e.message) || e}.`, { warn: true, opens: [{ feature: 'F75' }] }); }
+    if (!snaps || !snaps.length) return reply('Your Projects store holds no project yet. Save each schedule as a project (Projects, Import, or "save this as a new version"), then ask again.', { opens: [{ feature: 'F75' }] });
+    return reply(A.portfolioText(K.portfolioSummary(snaps)), { opens: [{ feature: 'F75' }] });
+  },
+  async warn(app, msg, f, deps) {
+    const p = K.parseThresholds(msg), have = rulesFor(app), r = await kpiOfApp(app, f, deps), kpi = r.kpi || {};
+    if (!p.ok) {
+      if (!have.length) return reply('No warning rules on this project yet. Say for example "warn me when CPI < 0.95 or float erodes more than 10 days".');
+      return reply(A.rulesText(have, K.checkThresholds(have, kpi)));
+    }
+    const rules = K.mergeRules(have, p.value);
+    return reply(A.rulesText(p.value, K.checkThresholds(p.value, kpi), { proposal: true }), {
+      proposal: { id: 'kw' + Date.now(), status: 'pending', summary: 'Store ' + p.value.length + ' warning rule' + (p.value.length === 1 ? '' : 's'), action: { kind: 'kpi_thresholds', rules, before: have }, editCount: p.value.length, matches: [],
+        edits: p.value.map(x => ({ raw: true, activityId: '—', activityName: K.ruleText(x), field: 'warning', before: (have.find(h => h.measure === x.measure && h.op === x.op) || {}).value ?? 'none', after: x.value })) } });
+  },
+};
+function tooFew(app, f, n, what) {
+  const text = A.tooFewText(n, what);
+  if (!app.projSaveOpen) return reply(text, { refs: [screen('Projects · Import a version file', ['projects', 'home'])] });
+  const a = app.projActive ? app.projActive() : null;
+  return reply(text + ' Accept below saves the open schedule as a version now.', { refs: [screen('Projects · Import a version file', ['projects', 'home'])],
+    proposal: { id: 'ac' + Date.now(), status: 'pending', summary: a ? `Save ${a.project.code} as a new version` : `Save ${f.name || 'the open schedule'} as a project`, action: { kind: 'save_version' }, editCount: 1, matches: [],
+      edits: [{ raw: true, activityId: '—', activityName: 'Save version', field: 'version', before: a ? a.cutoff.label : 'not saved', after: a ? 'next version' : 'new project, dated ' + f.dataDate }] } });
+}
+
+export async function controlTurn(app, msg, deps = {}) {
+  const key = A.routeControl(msg);
+  if (!key || (key !== 'portfolio' && (!app.project || !(app.project.activities || []).length || !app.baseline))) return null;
+  const f = factsOf(app);
+  let r;
+  try { r = await HANDLERS[key](app, msg, f, deps); } catch (e) { r = reply(`${MODULE[key]} could not be computed: ${(e && e.message) || e}. Nothing was changed.`, { warn: true }); }
+  if (r && key !== 'portfolio' && app.agentSpider && app.agentSpider()) r = { ...r, text: r.text + '\n\nSpider project: these figures come from the day-grid CPM of each version (as Forensics and Drafts); the Spider minute CPM dates are on the Gantt.' };
+  return r ? { key, tool: A.controlRouteOf(key).tool, reply: { ...r, record: { v: 1, key, module: MODULE[key], q: msg, rev: f.rev, dataDate: f.dataDate, ids: [], state: 'ok' } } } : null;
+}
+
+export function controlDecide(app, msgT, accept, prop, by = 'planner') {
+  const set = (status) => app.setState(s => ({ agent: { ...s.agent, msgs: s.agent.msgs.map(m => (m.t === msgT ? { ...m, proposal: { ...m.proposal, status } } : m)) } }));
+  const say = (text, warn = false) => app.agentPush({ role: 'agent', text, chips: [], mode: 'rules', ...(warn ? { warn: true } : {}) });
+  if (by !== 'planner') { say('Warning rules need your own Accept: an agent or an automatic apply never stores them.', true); return; }
+  if (!accept) { set('rejected'); say('Proposal rejected. No rule was stored.'); return; }
+  const a = prop.action;
+  if (!saveRules(app, a.rules)) { say('Not stored: this browser does not keep local data (private window or storage full). Nothing changed.', true); return; }
+  if (app.histSide) app.histSide('Accept', { undo: () => saveRules(app, a.before || []), redo: () => saveRules(app, a.rules) });
+  set('accepted');
+  say(`Stored ${a.rules.length} warning rule${a.rules.length === 1 ? '' : 's'} for this project: ${a.rules.map(K.ruleText).join('; ')}. Home and the KPI and trend answers show a warning line when one is crossed. Undo takes this back.`);
+}
