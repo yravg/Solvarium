@@ -19,6 +19,7 @@ import { openFeature } from '../workspace/open.js';
 import { FEATURES } from '../workspace/features.js';
 import { tr } from '../i18n/index.js';
 import { demoChoice, setDemoChoice, demoEntry, shelfCatalog, demoFirst, isChosenDemo, isDemoClone, tutorialKey, DEMO_CHOICES } from './demo.js';
+import ProjectFolders from './ProjectFolders.jsx';
 
 const cx = (...c) => c.filter(Boolean).join(' ');
 
@@ -248,7 +249,7 @@ export default function ProjectsHome({ pv }) {
               <Btn onClick={pv.importClick} title={tr('ws.pj.import_t')}>{tr('ws.pj.import')}</Btn>
             </div>
           </div>
-          {pv.error ? <div className="error">{pv.error}</div> : null}
+          {pv.error ? <div className="error" role="alert">{pv.error}</div> : null}
           <div className="pj-strips">
             {pv.current ? (
               <div className="home-strip" data-testid="projects-open-now">
@@ -294,8 +295,8 @@ export default function ProjectsHome({ pv }) {
           {on('mine') ? (
             <section aria-label={tr(SHELF_HEAD[shelf])}>
               <h2>{tr(SHELF_HEAD[shelf])}</h2>
-              {mine.length ? <Items items={mine.map(p => projectItem(p, pv, isDemoGalleryProject(p), pick))} label={tr(SHELF_HEAD[shelf])} {...list} />
-                : allMine.length || allDemos.length ? none(q) : (
+              <ProjectFolders pv={pv} projects={mine} />
+              {mine.length ? null : allMine.length || allDemos.length ? none(q) : (
                   <div className="pj-empty-line">
                     <b>{tr('ws.pj.empty_hd')}</b><span>{tr('ws.pj.empty_text')}</span>
                     <Btn data-testid="projects-demo-jump" onClick={() => { setShelf('all'); setTimeout(() => { const el = document.getElementById('projects-demos'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); }}>{tr('ws.rvux.demo_jump')}</Btn>

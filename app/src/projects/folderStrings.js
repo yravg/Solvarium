@@ -1,0 +1,51 @@
+// Project folder strings (G42). en.js and id.js stay untouched; the home list adds these when it loads.
+import { addStrings } from '../i18n/index.js';
+
+export const folderStrings = {
+  en: {
+    'pf.new': 'New folder',
+    'pf.none_hint': 'No folders yet.',
+    'pf.empty': 'This folder is empty.',
+    'pf.name': 'Folder name',
+    'pf.create': 'Create',
+    'pf.cancel': 'Cancel',
+    'pf.rename': 'Rename',
+    'pf.save': 'Save',
+    'pf.delete': 'Delete',
+    'pf.delete_ask': 'Delete this empty folder?',
+    'pf.share': 'Share folder',
+    'pf.share_hint': 'Sharing a folder shares every project in it.',
+    'pf.move': 'Move to',
+    'pf.loose': 'No folder',
+    'pf.viewer': 'Viewers can look, not change folders.',
+    'pf.owner_only': 'Only an owner or an admin can change folders.',
+    'pf.editor_move': 'You can move only projects you own.',
+    'pf.modified': 'Modified {date}',
+    'pf.open': 'Open',
+    'pf.drop_loose': 'Projects not in a folder',
+  },
+  id: {
+    'pf.new': 'Folder baru',
+    'pf.none_hint': 'Belum ada folder.',
+    'pf.empty': 'Folder ini kosong.',
+    'pf.name': 'Nama folder',
+    'pf.create': 'Buat',
+    'pf.cancel': 'Batal',
+    'pf.rename': 'Ubah nama',
+    'pf.save': 'Simpan',
+    'pf.delete': 'Hapus',
+    'pf.delete_ask': 'Hapus folder kosong ini?',
+    'pf.share': 'Bagikan folder',
+    'pf.share_hint': 'Membagikan folder membagikan setiap proyek di dalamnya.',
+    'pf.move': 'Pindahkan ke',
+    'pf.loose': 'Tanpa folder',
+    'pf.viewer': 'Penonton dapat melihat, bukan mengubah folder.',
+    'pf.owner_only': 'Hanya pemilik atau admin yang dapat mengubah folder.',
+    'pf.editor_move': 'Anda hanya dapat memindahkan proyek milik Anda.',
+    'pf.modified': 'Diubah {date}',
+    'pf.open': 'Buka',
+    'pf.drop_loose': 'Proyek yang tidak ada di folder',
+  },
+};
+
+addStrings(folderStrings);

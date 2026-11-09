@@ -17,7 +17,15 @@ import { validateProject, issueText } from '../engine/validate.js';
 export const projectActions = {
   projErr(err) { if (this.toastError) this.toastError(trWs('ws.act.failed_project'), { details: (err && err.message) || String(err) }); return (this.setState(s => ({ projUi: { ...s.projUi, error: (err && err.message) || String(err) } }))); },
   projUiSet(patch) { return (this.setState(s => ({ projUi: { ...s.projUi, error: '', ...patch } }))); },
-  projLoad() { return this.projApi.projects().then(rows => { this.setState({ projRows: rows }); return rows; }); },
+  projLoad() {
+    const rowsP = this.projApi.projects();
+    const foldP = this.projApi.folders ? this.projApi.folders().catch((err) => { this.projErr(err); return []; }) : Promise.resolve([]);
+    return Promise.all([rowsP, foldP]).then(([rows, folders]) => { this.setState({ projRows: rows, projFolders: folders }); return rows; });
+  },
+  async projFolderAct(fn) {
+    try { const r = await fn(); await this.projLoad(); this.projUiSet({}); return r; }
+    catch (err) { this.projErr(err); throw err; }
+  },
   projActive() {
     const c = this._custom && this._custom.proj;
     if (!c || this.state.datasetKey !== 'custom') return null;
@@ -267,7 +275,7 @@ export const projectActions = {
   projVals() {
     const u = this.state.projUi, a = this.projActive();
     return {
-      rows: this.state.projRows, error: u.error, calc: a ? this.spiderVals(this.state) : null, // the calculation profile of the open version (state/spider.js)
+      rows: this.state.projRows, folders: this.state.projFolders || [], error: u.error, calc: a ? this.spiderVals(this.state) : null, // the calculation profile of the open version (state/spider.js)
       store: this.projApi, createDev: this.projCreateDev, // records for the Development shelf and the update cycle
       activeId: a ? a.project.id : null, activeProject: a ? a.project : null, activeCutoff: a ? a.cutoff : null,
       // UX-11: the schedule on screen, saved or not (the demo opened on first visit is not a stored row)
@@ -281,6 +289,11 @@ export const projectActions = {
       setNav: (b) => this.projUiSet({ nav: b }), setNew: (b) => this.projUiSet({ new: b }), setProps: (b) => this.projUiSet({ props: b }),
       open: this.projGo, requestOpen: this.projRequestOpen, createFrom: this.projCreateFrom, openLibraryFile: this.projOpenLibraryFile, onTour: this.projOnTour,
       duplicate: this.projDuplicate, askDelete: (p) => this.projUiSet({ deleteFor: p }), cancelDelete: () => this.projUiSet({ deleteFor: null }),
+      createFolder: (name) => this.projFolderAct(() => this.projApi.createFolder({ name })),
+      renameFolder: (id, name) => this.projFolderAct(() => this.projApi.renameFolder(id, name)),
+      deleteFolder: (id) => this.projFolderAct(() => this.projApi.deleteFolder(id)),
+      moveProject: (id, folderId) => this.projFolderAct(() => this.projApi.moveProject(id, folderId)),
+      shareFolder: (id, grant) => this.projFolderAct(() => this.projApi.shareFolder(id, grant)),
       confirmDelete: this.projConfirmDelete, saveVersion: this.projSaveVersion, exportXer: (cid, projectId) => this.openXerDialog(cid, projectId), patchCutoff: this.projPatchCutoff, saveNavMeta: this.projSaveNavMeta,
       newSchedule: () => this.wsOpen && this.wsOpen('F190'),
       importClick: () => { this._projTarget = null; if (this.projFileRef.current) this.projFileRef.current.click(); }, projFileRef: this.projFileRef,

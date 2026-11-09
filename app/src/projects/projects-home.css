@@ -77,6 +77,14 @@
 .pj-empty-line b { color: var(--ink); }
 .pj-empty-line span { flex: 1 1 240px; }
 
+.pf-list { display: grid; gap: 8px; min-width: 0; }
+.pf-folder, .pf-loose { display: grid; gap: 6px; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.pf-folder.is-drop, .pf-loose.is-drop { outline: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.pf-name { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-date, .pf-why { font-size: 12px; color: var(--ink-dim); }
+.pf-project { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-width: 0; }
+
+
 .pj-a1 .home-feature { display: flex; gap: 14px; align-items: stretch; margin-bottom: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .home-feature > .thumb { flex: 0 0 200px; height: auto; min-height: 96px; padding: 10px; box-sizing: border-box; background: var(--canvas); border-radius: 8px; }
 .home-feature-body { flex: 1; min-width: 0; }
