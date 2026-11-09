@@ -5,7 +5,7 @@
 // resource, structures by fields or by formula with Other, a saved filter on them, main structure), memberships, the WBS-OBS cross view and
 // the programme's PBS as a selectable structure. Main-WBS edits rewrite the activities' paths, so the
 // Gantt regroups at once; every operation is one api.commit (one undo step, one row in the updates feed).
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import * as ST from '../logic/structures.js';
 import { savedOf } from '../logic/filterBuilder.js';
 import { solve, fmtWhen } from '../logic/c02common.js';
@@ -14,12 +14,17 @@ import { Root, Strip, Panel, Seg, Btn, Note, Tag, Field, Table, Menu, Check, inp
 const money = (x) => (x ? Math.round(x).toLocaleString('en-GB') : '–');
 const fmtN = (x) => (x ? (+x.toFixed(1)).toLocaleString('en-GB') : '–');
 
-export default function F21Window({ api }) {
+export default function F21Window({ api, props: open }) {
   const T = (k, v) => api.t('ws.struct.' + k, v);
   const app = api.app, E = api.engine(), project = api.project();
   const startUTC = app.startUTC ? app.startUTC() : Date.UTC(2024, 6, 15);
   const spiderOn = !!(app.spiderOn && app.spiderOn());
   const [activeCode, setActive] = useState(null);
+  useEffect(() => { // P6 Enterprise > OBS (menu and toolbar) opens on the first OBS, also when the window is open already
+    if (!open || open.type !== 'OBS') return;
+    const p = api.project(), o = p ? ST.structureList(p).find(x => x.type === 'OBS') : null;
+    if (o) setActive(o.code);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const [level, setLevel] = useState(null);
   const [collapsed, setCollapsed] = useState({});
   const [showActs, setShowActs] = useState(false);
@@ -185,6 +190,7 @@ export default function F21Window({ api }) {
         rows={structs.map(x => ({ ...x, id: x.code }))} selected={[s.code]} onSelect={(k) => { setActive(k); setSel([]); }} rowTestid={r => 'f21-struct-' + r.code} />
       <div style={{ display: 'flex', gap: 4, marginTop: 8, flexWrap: 'wrap' }}>
         <Btn testid="f21-add-obs" onClick={() => { const r = ST.addStructure(project, { name: 'OBS ' + (structs.filter(x => x.type === 'OBS').length + 1), type: 'OBS' }); if (extOnly(r, T('op_add_struct'))) setActive(r.code); }}>+ OBS</Btn>
+        {s.type === 'OBS' ? <Btn testid="f21-obs-access" onClick={() => api.open('F74')}>{api.t('ws.p6mode.obs_access')}</Btn> : null /* P6 OBS: user access is part of the OBS dialog; here it lives in F74 */}
         <Btn testid="f21-add-mbs" onClick={() => { const r = ST.addStructure(project, { name: 'MBS ' + (structs.filter(x => x.type === 'MBS').length + 1), type: 'MBS' }); if (extOnly(r, T('op_add_struct'))) setActive(r.code); }}>+ MBS</Btn>
         <Btn testid="f21-add-fields" onClick={() => setBuilder({ name: T('by_fields_name'), fields: ['discipline'], delimiter: ' > ', filterField: '', filterValue: '', sort: 'asc', includeNew: true, byFormula: false, formula: '', useFilter: false, filterName: '' })}>+ {T('by_fields')}</Btn>
         <Btn testid="f21-make-main" disabled={s.kind === 'main' || s.kind === 'programme' || !!s.main} title={T('make_main_note')} onClick={() => extOnly(ST.setMainStructure(project, s.code), T('op_make_main'))}>{T('make_main')}</Btn>

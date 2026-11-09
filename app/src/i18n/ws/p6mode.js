@@ -19,6 +19,15 @@ const T = [
   ['ws.p6mode.r_visualizer', 'Separate P6 program (P6 Visualizer)', 'Program P6 terpisah (P6 Visualizer)'],
   ['ws.p6mode.m_short', 'Show recently used commands first', 'Tampilkan perintah yang baru dipakai lebih dulu'],
   ['ws.p6mode.more', 'show the full menu', 'tampilkan menu lengkap'],
+  // menu and toolbar alignment (owner, 2026-11-09): one reason for both, the Collapse to dialog, the OBS access link
+  ['ws.p6mode.r_launch', 'P6 opens the file from its document path; a browser cannot open local paths', 'P6 membuka berkas dari jalur dokumennya; peramban tidak dapat membuka jalur lokal'],
+  ['ws.p6mode.r_curves', 'No resource curve dictionary: the curve (Uniform, Front, Back, Bell) is picked per activity in the Inspector', 'Tidak ada kamus kurva sumber daya: kurva (Uniform, Front, Back, Bell) dipilih per aktivitas di Inspector'],
+  ['ws.p6mode.ct_title', 'Collapse to', 'Collapse to'],
+  ['ws.p6mode.ct_level', 'Level', 'Tingkat'],
+  ['ws.p6mode.ct_level_n', 'Level {n}', 'Tingkat {n}'],
+  ['ws.p6mode.ok', 'OK', 'OK'],
+  ['ws.p6mode.cancel', 'Cancel', 'Batal'],
+  ['ws.p6mode.obs_access', 'User access...', 'Akses pengguna...'],
 ];
 
 export default { en: Object.fromEntries(T.map(([k, e]) => [k, e])), id: Object.fromEntries(T.map(([k, , i]) => [k, i])) };

@@ -39,6 +39,19 @@ Owner (2026-11-07, this session): Antigravity Gemini 3.8 Flash (medium or high) 
 - OpenCode Go workers stop at a permission prompt when they read outside their worktree. Wave inputs were copied into each worktree under `.checkpoints/ctx/` (git-excluded). A wider `opencode.json` was refused by the auto-mode classifier.
 - `p6mode/keys.js` runs a P6 key even when the crawl letters grey its row (commented shortcut there); F9 / Shift+F9 guard themselves (no project = nothing runs).
 
+## Menu / toolbar alignment (owner decision 2026-11-09, agent p6m, branch wave/p6m-align)
+
+In P6 the menu item and the toolbar button of one command open the same dialog; the four mismatches now follow that.
+
+| Command | Menu and P6 toolbar now | Why |
+|---|---|---|
+| Enterprise > OBS | F21 Structures, opened on the first OBS (`props.type = 'OBS'`); an OBS shows a "User access..." button that opens F74 | F21 is the only window that edits the OBS tree (add / remove / nodes, responsible); F74 has users and access rights but no OBS. The command is not split: access is a link from the OBS window. |
+| Enterprise > Resource Curves | both grey, same reason ("No resource curve dictionary: the curve (Uniform, Front, Back, Bell) is picked per activity in the Inspector") | Neither F17 (resource master) nor F57 (resource periods) lists or edits curves; curves are fixed shapes in `logic/curves.js`, picked per activity in the Inspector. Nothing to open without inventing a dictionary. |
+| View > Collapse To... | both ask "Collapse to" (`p6mode/CollapseToDialog.jsx`): the levels of the structure the Gantt shows (`lensModel` over the group keys), default the level shown now else the deepest, OK / Cancel; OK runs the Alt+N command `wbs-level-N` | P6 asks the level in TfrmCollapseTo. Toolbar spec `act:collapse-to`, barActions `collapse-to` -> `p6mode/collapseTo.js`. P6 Confirm look (p6bp-dlg, useDialog): OK focused, Enter in the list = OK, Esc / backdrop = Cancel. Own React root, so it works from the ribbon too. |
+| View > Launch > Private / Public Documents | both grey, same reason ("P6 opens the file from its document path; a browser cannot open local paths") | No target window. The toolbar spec `na:r_launch` (new `na:<key>` kind in styleBars.js) and the menu REASONS share the key. |
+
+Evidence: `scripts/test-p6mode-m6.mjs` (181 checks: menu and toolbar resolve to the same target or the same reason for all four; Collapse To asks from both, OK collapses to the chosen level, Cancel and an out-of-range level do nothing). Browser smoke on :33161: Collapse to listed the levels with OK focused, OK closed it, Esc cancelled; Resource Curves showed its reason; OBS opened F21.
+
 ## Next step
 
-PM-030 controls: bring `menu-dialogs.md` and the 66 form outlines into reach (copy under `.checkpoints/ctx/`, git-excluded) and compare each Solvarium dialog control by control. Owner review: Enterprise > OBS (F21 Structures; the P6 toolbar opens F74), Resource Curves (F17; toolbar F57), View > Collapse To (runs WBS level 3; the P6 Display toolbar runs level 1; P6 asks the level in a dialog), Launch Private / Public Documents (open F20, grey everywhere by the crawl letters). Canvas: https://claude.ai/artifact/TiE8aeESqGjw9rgpjdcV3u (version 6, icons in).
+PM-030 controls: bring `menu-dialogs.md` and the 66 form outlines into reach (copy under `.checkpoints/ctx/`, git-excluded) and compare each Solvarium dialog control by control. Canvas: https://claude.ai/artifact/TiE8aeESqGjw9rgpjdcV3u (version 6, icons in).
