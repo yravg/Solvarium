@@ -26,8 +26,8 @@ const critSet = (tf) => new Set([...tf].filter(([, v]) => Math.round(v) <= 0).ma
 const r2 = (x) => Math.round(x * 100) / 100;
 const finishOf = (r) => finishIso(r, finishActivity(r));
 
-// FS-linked activities that started before the predecessor was done (or while it was not done at all)
-function outOfSeq(r) {
+// FS-linked activities that started before the predecessor was done (or while it was not done at all); WF-T12 review.js reads it too
+export function outOfSeq(r) {
   const s = new Set();
   for (const a of r.project.activities) {
     if (a.actStart == null) continue;

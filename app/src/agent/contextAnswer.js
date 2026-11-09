@@ -22,6 +22,7 @@
 //   contextChatTurn(app, { msg, refs, live, events? }) -> Promise<null | { tool, reply }>   the glue for state/agentChat.js agentSend: contextTurn on the open App
 //     (WF-T10: an EoT question (answers.js route 'tia') with paperwork that states a delay event -> delayEvents.js eotAnswer, the fragnet on it,
 //     with or without a model; events: the delay event log, read from the TIA store when not given)
+//     (WF-T12: "answer these comments" with a comment register attached -> agent/draftChat.js commentsReply first)
 //     (app.project, app.state.startDate, app.schedule().cpm, understood = agent.js matchQuery / resolveEditIntent); a proposal goes through
 //     app.schedule().propose (impact attached) and lands on reply.proposal without its `project`
 //   applyProgressFix(project, fix) -> project   statusUpdate of the fix's rows on the project as it is at Accept (the Accept path's `edited`)
@@ -36,6 +37,7 @@ import { matchQuery, resolveEditIntent } from './agent.js';
 import { routeAnswer } from './answers.js';
 import { namedActs, delayCandidates, logProposal, eotAnswer } from './delayEvents.js';
 import { bestEffort } from '../util/safe.js';
+import { COMMENT_ASK } from '../analysis/drafts/comments.js';
 
 const md = (parts) => (parts || []).map(x => (typeof x === 'string' ? x : '**' + x.b + '**')).join('');
 const rowsOf = (s) => (s && (s.rows || s.grid)) || [];
@@ -233,6 +235,8 @@ export function contextTurn({ project, startDate, msg = '', refs = [], solve = n
 const logOf = (app) => import('../analysis/forensics/stores.js').then(m => m.tiaStoreFor(app.analysisCtx(app.renderVals())).events() || []).catch((e) => { bestEffort('chat: the delay event log is not readable, every event counts as new')(e); return []; });
 export async function contextChatTurn(app, { msg = '', refs = [], live = false, events = null } = {}) {
   const p = app.project, startDate = app.state.startDate;
+  // WF-T12: "answer these comments" with a comment register attached -> the response table, the first fix as a proposal (agent/draftChat.js commentsReply)
+  if (COMMENT_ASK.test(msg)) { const c = await import('./draftChat.js').then(m => m.commentsReply(app, msg, refs)); if (c) return c; }
   // WF-T03 / T06: a plain question an answer route takes (agent/answers.js: first review, what changed, a draft) is the route's, even over a
   // progress return not applied yet; one that names the attached files ("review this letter", "use this reconciliation: why did the finish move?") stays with them
   const aboutFile = /\b(?:files?|letters?|documents?|attach\w*|sheets?|workbooks?|e-?mails?|pdf|minutes|reports?|reconciliation|context)\b/i.test(msg), route = routeAnswer(msg);
