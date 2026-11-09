@@ -124,6 +124,7 @@
     "test:chat-billing": "node scripts/test-chat-billing.mjs",
     "test:chat-billing-ui": "node scripts/test-chat-billing-ui.mjs",
     "test:home-chat": "node scripts/test-home-chat.mjs",
+    "test:f194-ui": "node scripts/test-f194-ui.mjs",
     "test:home-chat-ui": "node scripts/test-home-chat-ui.mjs",
     "test:settings-shell": "node scripts/test-settings-shell.mjs",
     "test:settings-ui": "node scripts/test-settings-ui.mjs",

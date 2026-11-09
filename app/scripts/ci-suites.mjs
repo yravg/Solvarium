@@ -216,6 +216,7 @@ const UI = 'browser smoke against a dev server on UI_URL; run locally (CLAUDE.md
 export const NOT_IN_CI = {
   'test:chat-billing-ui': 'browser suite, starts its own vite (port 33152) and Chromium; run locally',
   'test:home-chat-ui': UI,
+  'test:f194-ui': 'browser suite, needs a dev server (UI_URL)',
   'test:settings-ui': UI + '; start vite with SOLV_API_URL pointing nowhere so no sign-in page shows',
   'test:contract-exposure-ui': 'CT-07 browser smoke (Playwright), needs a dev server (UI_URL); skips without one',
   'test:contract-agreement-ui': UI,
