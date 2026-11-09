@@ -8,7 +8,7 @@ export default {
   mnuProjectPortfolios: (app) => { if (app && app.wsOpen) app.wsOpen('F75'); },
   mnuConfigureResources: (app) => { if (app && app.wsOpen) app.wsOpen('F17'); },
   mnuConfigureRoles: (app) => { if (app && app.wsOpen) app.wsOpen('F51'); },
-  mnuProjectOBS: (app) => { if (app && app.wsOpen) app.wsOpen('F21'); },
+  mnuProjectOBS: (app) => { if (app && app.wsOpen) app.wsOpen('F21', { type: 'OBS' }); }, // the OBS tree (F21 Structures on its OBS); user access is its link to F74, as the P6 Enterprise toolbar
   mnuConfigureResourceCodes: (app) => { if (app && app.wsOpen) app.wsOpen('F49'); },
   mnuConfigureProjectCodes: (app) => { if (app && app.wsOpen) app.wsOpen('F49'); },
   mnuConfigureActivityCodes: (app) => { if (app && app.wsOpen) app.wsOpen('F49'); },
@@ -19,5 +19,4 @@ export default {
   mnuConfigureResourceShifts: (app) => { if (app && app.wsOpen) app.wsOpen('F57'); },
   mnuConfigureAccounts: (app) => { if (app && app.wsOpen) app.wsOpen('F58'); },
   mnuFundingSources: (app) => { if (app && app.wsOpen) app.wsOpen('F64'); },
-  mnuRsrcCurve: (app) => { if (app && app.wsOpen) app.wsOpen('F17'); },
 };

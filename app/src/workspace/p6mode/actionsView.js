@@ -76,9 +76,6 @@ export default {
   dxBarButtonActivityNetworkoptions: open('F55'),
   dxBarSubItemChartBoxTemplate: open('F55'),
   dxBarButtonChartFontAndColors: open('F55'),
-  // Launch
-  dxBarButtonLaunchPrivateDocs: open('F20'),
-  dxBarButtonLaunchPublicDocs: open('F20'),
   // Status Bar
   mnuStatusBar: act({ do: 'status-bar' }),
   // Zoom
@@ -88,7 +85,7 @@ export default {
   // Expand / Collapse
   dxBarButtonExpandAll: act({ do: 'cmd', id: 'wbs-expand-all' }),
   dxBarButtonCollapseAll: act({ do: 'cmd', id: 'wbs-collapse-all' }),
-  dxBarButtonCollapseTo: act({ do: 'cmd', id: 'wbs-level-3' }),
+  dxBarButtonCollapseTo: act({ do: 'collapse-to' }), // asks the level (p6mode/collapseTo.js), as the P6 Display toolbar
   // Toolbars: each P6 toolbar shows or hides (the ribbon's Toolbars list); Customize opens that list; Reset asks first (PM-022)
   ...Object.fromEntries(P6_BARS.map(([id]) => ['p6Toolbar:' + id, toolbar(id)])),
   p6ToolbarsCustomize: (app) => { if (app) app.setState({ menu: 'layout', exportOpen: false, twOpen: false }); },

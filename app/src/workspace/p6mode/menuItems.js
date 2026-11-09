@@ -75,7 +75,7 @@ export function toContextMenuItems(items, L, app, onClose, ctx = {}) {
     const kidCtx = { path: [...path, n.cap], prefs, bottom, rp };
 
     const disabled = dis || !wired;
-    const reason = dis ? tr('ws.p6mode.not_available') : (!wired ? tr(REASONS[key] || 'ws.p6mode.not_yet') : undefined);
+    const reason = !wired && REASONS[key] ? tr(REASONS[key]) : dis ? tr('ws.p6mode.not_available') : (!wired ? tr('ws.p6mode.not_yet') : undefined); // a row's own reason wins, so menu and toolbar say the same
     const live = key ? liveCheck(key, app, rp) : undefined;
     const role = group ? 'menuitemradio' : (n.ck === true || n.ck === false ? 'menuitemcheckbox' : 'menuitem');
     const on = group ? pickOf(group, app, bottom) === key : (live !== undefined && wired ? live : n.ck === true);

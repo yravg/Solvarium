@@ -49,6 +49,10 @@ export const toolbarOf = (key) => (typeof key === 'string' && key.startsWith('p6
 // Rows that stay grey with their own reason instead of "Not in Solvarium yet" (i18n key).
 export const REASONS = {
   dxBarButtonHintHelp: 'ws.p6mode.r_hints',
+  // the same reason as the P6 toolbar button of the same command (p6Toolbars.js spec 'na:<key>')
+  dxBarButtonLaunchPrivateDocs: 'ws.p6mode.r_launch',
+  dxBarButtonLaunchPublicDocs: 'ws.p6mode.r_launch',
+  mnuRsrcCurve: 'ws.p6mode.r_curves',
   p6Visualizer: 'ws.p6mode.r_visualizer',
   p6ScheduleComparison: 'ws.p6mode.r_visualizer',
 };
