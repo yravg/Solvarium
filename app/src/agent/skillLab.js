@@ -10,7 +10,6 @@ import { PRESETS } from './presets.js';
 import { toolGate, tierOf } from './tiers.js';
 
 export const STORE_KEY = 'airl.skilllab.v1';
-export const STATUSES = ['production', 'draft', 'needs-eval'];
 // Tools a skill may name, in the order the editor lists them. Allowed = a model may call it (toolGate caller 'model', at most T1):
 // the rest are shown as not allowed, never hidden (CH16). Every edit comes back as a proposal (normalizeArgs, resolveEditIntent, Accept).
 export const SKILL_TOOLS = ['read', 'cpm', 'query', 'health_check', 'kb_answer', 'analysis', 'scenarios', 'q:crash_advice', 'propose', 'edit', 'struct', 'report_draft', 'q:level', 'q:optimize', 'commit', 'export_xer', 'send_email', 'delete_version'];
