@@ -23,6 +23,7 @@ const SIGNATURE = {
 export const UPLOAD_EXTS = Object.keys(SIGNATURE); // the extensions a reader opens: file picker accept lists (Home Dropzone, HOM-021)
 // WF-T02: letters, minutes and e-mails are never a schedule; the chat on Home reads them as context (agent/contextRead.js), so the refusal says so
 export const CONTEXT_EXTS = ['pdf', 'docx', 'eml'];
+export const PHOTO_EXTS = ['jpg', 'jpeg', 'png']; // WF-T13 (UPDATE-18): site photos, kept as dated progress evidence (agent/progressChat.js photoTurn)
 
 /** Size check alone, for a File/Blob before its bytes are read. */
 export function sizeProblem(size) {
@@ -38,7 +39,7 @@ export function guardUpload(bytes, name = '') {
   if (ext === 'mpp' || (bytes[0] === 0xD0 && bytes[1] === 0xCF && bytes[2] === 0x11 && bytes[3] === 0xE0)) return tr('import.mpp_xml'); // IMP-004: binary MS Project, no reader (no pure-JS one exists)
   if (ext) {
     const sig = SIGNATURE[ext];
-    if (!sig) return tr(CONTEXT_EXTS.includes(ext) ? 'import.doc_context' : 'parity.import_unsupported', { ext: '.' + ext });
+    if (!sig) return tr(CONTEXT_EXTS.includes(ext) || PHOTO_EXTS.includes(ext) ? 'import.doc_context' : 'parity.import_unsupported', { ext: '.' + ext });
     if (!sig(bytes, headOf(bytes))) return tr('import.guard_signature', { ext: '.' + ext });
   }
   return precheck(bytes, name);
