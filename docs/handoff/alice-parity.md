@@ -114,11 +114,11 @@ Owner request: check the two Drive folders and list what ALICE does that Solvari
 | G39 cash constraint, scenario description | done | bd8465dab (cash balance limit, describe from settings; two rules ASSUMED) |
 | G41 BIM element milestones | done | 99bb6677e (bim/milestones.js, BimMilestones panel, FNLT lock) |
 | G42 project folders | done | d84fb043b (local + server, migration 040, folder share) |
-| G46 support access, trial folder, P6 export | in progress | Cursor worker |
+| G46 support access, trial folder, P6 export | done | c62a176a0, 5bdd2bf74, e1285eb02, 4bfb5da02 |
 
 Cross-check with the New schedule wizard (F190, answered by the Skedy principal session from main 89bdc0e36, confirmed by grep): D-04 start date + currency is built (`questions.js:32,35,53`); Schedule Sync is not on the F190 roadmap; W02 has a DCMA card only on the wizard path (`Panels.jsx:135` `ns-dcma-card`), a plain Home drop shows none.
 
 Owner answers (2026-11-08): Q4 keep all of G46; Q5 build in the proposed order with Cursor workers. Not checked: no app run, no browser, no tests; help-article depth judged from text only.
 Build run (2026-11-09): Cursor workers through Orca, coordinator checkpoint `.checkpoints/coord-alice-build.md` (gitignored). What's new entries ALI-31..ALI-45 recorded (owner approved the whatsNew.js takeover 2026-11-09).
-Next step: owner reviews the G32 canvas and the G34 assumed rules; owner reviews the G36 canvas; then G38-G44, G46.
+Next step: G32 Optimize screen and G36 site canvas build on the VPS (owner approved both canvases 2026-11-09), branches vps/g32-optimize and vps/g36-site-canvas; the lead merges to main. Owner still to confirm the ASSUMED rules (G34, G38, G39, G43).
 
