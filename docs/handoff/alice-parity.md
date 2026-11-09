@@ -101,11 +101,11 @@ Owner request: check the two Drive folders and list what ALICE does that Solvari
 | G31-G46 recorded | done | this commit |
 | G45 example pack | done | 391df24f2: 7 Help guides en + id, overtime sample; W04 and W19 have no UI path yet |
 | G31 Schedule Sync | done | 8d5de603a + e67936d44 (`xerSync.js`, F16 card, opt-in when >= half matches), `test:xer-sync` |
-| G32 Optimize screen | done (partial) | merge 56c2cff4a, F192; gaps in the registry row |
+| G32 Optimize screen | done | merge 56c2cff4a, F192; Targeted Optimization series + UI smoke + parse gate merged from vps/g32-tests (see CHANGELOG) |
 | G33 Targeted Optimization | done | dc19bef53 (`accel.js` goal + group caps, Acceleration panel), `test:accel` |
 | G34 quality preset | done, owner check | 5ab009379; ASSUMED: M06 rule, M11 rule, severity x2 on M09 / M13 |
 | G35 Saturate with locks | done | c76a806bc (Explore), d7172f984 (What If card), `analysis/saturateLock.js` |
-| G36 site canvas | done (partial) | merge 26912298c, F193; gaps: C-02 sources, per-solution timelapse, Gantt row grouping |
+| G36 site canvas | done (partial) | merge 26912298c, F193; C-02 code / field sources, per-solution timelapse, Gantt by block merged from vps/g36-gaps; open: PDF markup source (pdfRender.js has no annotations) |
 | G37 logic tools | done | 4f9f51b7c (`logicReview.js`, F191 window, soft flag, driving path), `test:logic-review`; M06 "suggest soft links" not built |
 | G38 resource details | done | 72e1f32b5 (`resourceLevel.js`, default units, amount formulas, `roundUp.js`); level rules ASSUMED, owner check |
 | G40 difference report | done | f7f8da9b8 (`forensics/diffReport.js`, Report on Compare and Explore), `test:diff-report` |
@@ -120,7 +120,7 @@ Cross-check with the New schedule wizard (F190, answered by the Skedy principal 
 
 Owner answers (2026-11-08): Q4 keep all of G46; Q5 build in the proposed order with Cursor workers. Not checked: no app run, no browser, no tests; help-article depth judged from text only.
 Build run (2026-11-09): Cursor workers through Orca, coordinator checkpoint `.checkpoints/coord-alice-build.md` (gitignored). What's new entries ALI-31..ALI-45 recorded (owner approved the whatsNew.js takeover 2026-11-09).
-Next step: G32 and G36 merged (built on the VPS). Open: the G36 gaps (C-02 custom property and PDF markup sources, per-solution timelapse, Gantt row grouping), G32 Targeted Optimization solutions on the scatter, UI smoke tests for F192 and F193. Owner still to confirm the ASSUMED rules (G34, G38, G39, G43).
+Next step (2026-11-09, VPS team 2 merged: g36-gaps, g32-tests, perf-open): G31-G46 built. Open: G36 PDF markup source; F192 / F193 not viewed at 1440, 1024 px and dark; initial JS 1484 KB gzip over the 1300 KB perf budget (entry chunk split, owner decides the budget); assumed rules approved by the owner 2026-11-09. New work runs on the VPS (`/home/user/dev/Solvarium`, preview http://100.108.253.30:33102/).
 
 
 ## Assumed rules, owner approved (2026-11-09)
