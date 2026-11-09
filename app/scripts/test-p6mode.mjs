@@ -382,3 +382,4 @@ console.log(`\ntest-p6mode: ${checks} checks passed`);
 // The wave suites run inside test:p6mode (already a CI step and in the fast gate), so no new npm script is needed.
 await import('./test-p6mode-m3.mjs');
 await import('./test-p6mode-m5.mjs');
+await import('./test-p6mode-m6.mjs');
