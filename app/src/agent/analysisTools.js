@@ -29,7 +29,9 @@ export const ANALYSIS_INTENTS = [
   // T-39-10: the 'Fix open ends' preset runs the cleanse open-end and lead rules, so it lands as a cleanse proposal
   { key: 'openends', module: 'Assurance · Cleanse', re: /\bfix\s+(?:the\s+)?(?:open\s+ends?|housekeeping)\b/i },
   { key: 'cleanse', module: 'Assurance · Cleanse', re: /\bcleanse\b|clean up the (?:schedule|logic)/i },
-  { key: 'fragnet', module: 'Forensics · TIA', re: /\bfragnet/i },
+  // WF-T03: an EoT / TIA question that is not a summary runs the fragnet engine too (it asks for the event when the question gives none);
+  // "summarise the delay analysis" / "EoT register" / "TIA result" stay the saved-findings read-out ('forensic' below)
+  { key: 'fragnet', module: 'Forensics · TIA', re: /\bfragnet|^(?!.*\b(?:summar\w*|register|findings?|half[- ]step|reports?|results?|windows?)\b).*\b(?:eot|tia|extension of time|time[- ]impact|entitle(?:ment|d)?)\b/i },
   { key: 'uncertainty', module: 'Risk · Uncertainty', re: /uncertainty|three[- ]point (?:ranges?|template)/i },
   // US-RR01: AI-assisted risk identification. "risk drivers" stays the Exposure read-out (riskdrivers below).
   { key: 'risks', module: 'Risk · Register', re: /\bidentify\s+(?:the\s+|any\s+|new\s+|possible\s+)?risks?\b(?!\s+drivers?)|\brisk\s+identification\b|\bpropose\s+(?:new\s+)?risks?\b|\bwhat\s+(?:could|might)\s+go\s+wrong\b/i },
