@@ -1,4 +1,4 @@
-// F194 Schedule generator and F195 Generated views browser smoke (Intelligent Scheduling S3-S5, docs/roadmap/intelligent-scheduling.md, boards IS03-IS12, IS14, IS19) in the workspace dev
+// F194 Schedule generator, F195 Generated views, F196 Period map and F197 Generator data browser smoke (Intelligent Scheduling S3-S7, docs/roadmap/intelligent-scheduling.md) in the workspace dev
 // harness (dev server, UI_URL), light and dark, at 1024 px: a synthetic road BoQ put on the project as BoQ to zones saves it, a methodology made from
 // its cost items and chained with New relation, a template, the four wizard steps, preview counts (29 tasks, 37 relations, 1 relink, 0 cycles),
 // Generate writes 24 tasks through api.commit; scope sets from tag values, the location check, the options rounding; no errors, no overflow.
@@ -143,6 +143,51 @@ for (const scheme of ['light', 'dark']) {
     const e = await pg.evaluate(() => window.__wsApi.ext('F186'));
     ok(e && e.scope.length === 4 && e.zoneSets[0].items.length === 3 && e.boq.sheet === 'IFC', 'the wall class cleared: 4 scope items and a Level zone set (3) saved as generator input');
   } catch (e) { ok(false, 'F196 / IFC crashed: ' + (e.stack || e)); }
+  // F197 Generator data (S7) on the same generated road
+  try {
+    const V = '[data-ws-harness="F197"] ', vt = (t) => pg.textContent(V + `[data-testid="${t}"]`), vc = (t) => pg.click(V + `[data-testid="${t}"]`);
+    await pg.goto(BASE + '/ws-harness.html?f=F197');
+    await pg.waitForSelector(V + '[data-testid="f197"]', { timeout: 60000 });
+    await pg.waitForFunction(() => window.__wsApi && window.__wsApi.project() && window.__wsApi.cpm());
+    await pg.evaluate(GEN, BOQ);
+    const sid = await pg.evaluate(() => { const a = window.__wsApi.project().activities.find(x => x.gen && x.gen.meth === 'ASP'); window.__wsApi.select([a.id]); return a.id; });
+    await pg.waitForSelector(V + '[data-testid="f197-task"]');
+    ok((await vt('f197-k-rows')).endsWith('1') && /ASP\|/.test(await vt('f197-key')), 'F197 task: the BoQ row behind the asphalt task and its gen_key');
+    await pg.fill(V + '[data-testid="f197-act-dailyOutput-0"]', '1000');
+    ok(/Max = 3\.6 d, rounded up to 4 d/.test(await vt('f197-t-calc')), 'daily output 1,000 a day on 3,600 m2: Max = 3.6 d, rounded up to 4 d');
+    await vc('f197-t-apply');
+    await pg.waitForFunction(() => { const e = document.querySelector('[data-testid="f197-t-msg"]'); return e && e.textContent; }, null, { timeout: 10000 }).catch(() => null);
+    const tm = await pg.evaluate(() => { const e = document.querySelector('[data-testid="f197-t-msg"]'); return e ? e.textContent : '(no message: ' + document.querySelector('[data-testid="f197"]').textContent.slice(0, 120) + ')'; });
+    ok(await pg.evaluate((i) => window.__wsApi.project().activities.find(a => a.id === i).dur, sid) === 4 && /4 d/.test(tm), 'Update the duration: the task is now 4 d (' + tm + ')');
+    await pg.evaluate(() => { const api = window.__wsApi, p = api.project(); api.commit({ ...p, resources: [...(p.resources || []), { id: 'paver', name: 'Paver', cap: 1 }], activities: p.activities.map(a => (a.gen && ['CLR', 'EXC'].includes(a.gen.meth) ? { ...a, req: { paver: 1 } } : a)) }, 'paver'); });
+    await vc('tab-level');
+    await pg.click(V + '[data-testid="f197-l-on-paver"]'); await pg.fill(V + '[data-testid="f197-l-max-paver"]', '1'); await vc('f197-l-run');
+    await pg.waitForSelector(V + '[data-testid="f197-l-msg"]:has-text("Levelled")');
+    ok(/Levelled: [1-9]\d* delayed, 0 stretched/.test(await vt('f197-l-msg')), 'Level a range: one paver on clearing and excavation (parallel across sections), ' + await vt('f197-l-msg'));
+    await vc('tab-library');
+    const pkg = { kind: 'solvarium-generator-library', v: 1, methodologies: [{ id: 'road', name: 'Road', items: [{ id: 'CLR', name: 'Clearing', level: 2, codes: ['CLR', 'PAR'] }], links: [] }], zoneSets: [], templates: [] };
+    const [c1] = await Promise.all([pg.waitForEvent('filechooser'), vc('f197-b-open')]);
+    await c1.setFiles({ name: 'company-library.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(pkg)) });
+    await pg.waitForSelector(V + '[data-testid="f197-b-plan"]');
+    ok(/1 \(PAR\)/.test(await vt('f197-b-missing')), 'library import: the package checks; the missing cost item PAR is listed');
+    await pg.selectOption(V + '[data-testid="f197-b-act-road"]', 'both'); await vc('f197-b-import');
+    ok(await pg.evaluate(() => window.__wsApi.ext('F194').methodologies.map(m => m.name).join()) === 'Road,Road 2', 'Keep both: "Road 2" joins the library');
+    await vc('tab-scope');
+    const rev = ['Item Code,Description,Qty,Unit,Unit Rate,Section', ...BOQ.scope.filter(x => x.code !== 'CLR' || x.tags.section !== 'Km 0+000').map(x => [x.code, x.desc, x.code === 'ASP' ? 999 : x.qty, x.unit, (BOQ.costItems[x.code] || {}).unitCost, x.tags.section].join(','))].join('\r\n');
+    const [c2] = await Promise.all([pg.waitForEvent('filechooser'), vc('f197-s-open')]);
+    await c2.setFiles({ name: 'Road BoQ rev 2.csv', mimeType: 'text/csv', buffer: Buffer.from(rev) });
+    await pg.waitForSelector(V + '[data-testid="f197-s-matched"]');
+    const sk = async (t) => (await vt('f197-s-' + t)).replace(/\D/g, '');
+    ok(await sk('matched') === '23' && await sk('changed') === '5' && await sk('added') === '0' && await sk('missing') === '1', 'scope update: 23 matched, 5 asphalt qty changes, 1 missing row');
+    await vc('f197-s-go');
+    ok(await pg.evaluate(() => window.__wsApi.ext('F186').scope.filter(s => s.tags.status === 'removed').length) === 1, 'Keep and tag: the missing row stays, tagged "removed"');
+    await vc('tab-cost'); await vc('f197-c-add'); await vc('f197-c-snap');
+    await pg.waitForFunction(() => (window.__wsApi.ext('F197') || {}).snapshots);
+    ok(await pg.locator(V + '[data-testid="f197-c-list"] tbody tr').count() === 2, 'a cost version and a monthly snapshot are listed');
+    await vc('f197-c-bind-go');
+    await pg.waitForSelector(V + '[data-testid="f197-c-msg"]:has-text("Bound")');
+    ok(await pg.evaluate(() => !!window.__wsApi.project().gen.costVersion), 'Bind: the schedule records its cost version');
+  } catch (e) { ok(false, 'F197 crashed: ' + (e.stack || e)); }
   ok(errors.length === 0, 'no page or console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   await ctx.close();
 }
