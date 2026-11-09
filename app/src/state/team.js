@@ -6,6 +6,7 @@ import { tr } from '../i18n/index.js';
 import '../views/adminStrings.js';
 import { readAccount, pickOrg, savedOrg } from '../projects/account.js';
 import { ROLES } from '../projects/role.js';
+import { bestEffort } from '../util/safe.js';
 import { createLessons } from '../agent/brain.js';
 import { seatStatus, canInvite, canRemove, addShared, removeShared, loadShared, saveShared, SHARED_KINDS } from '../workspace/logic/team.js';
 
@@ -40,7 +41,7 @@ export const teamActions = {
     try { invites = await getJson(`/api/orgs/${org.id}/invites`); }
     catch (e) { if (!msg) msg = { kind: 'error', text: netText(e) }; }
     try { plan = await getJson(`/api/orgs/${org.id}/plan`); }
-    catch { /* the seat chip falls back to Free */ }
+    catch (e) { bestEffort('team plan: the seat chip falls back to Free')(e); }
     if (!Array.isArray(members)) members = [];
     if (!Array.isArray(invites)) invites = [];
     this.teamSet({ loaded: true, busy: false, source: 'api', org, me: acct.me.user, role: ROLES.includes(org.role) ? org.role : 'viewer', members, invites, plan: { tier: plan.tier || 'free', seats: plan.seats }, shared: loadShared(store(), org.id), msg });
