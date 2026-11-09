@@ -2,8 +2,8 @@
 import { defineFeature } from '../registry.js';
 
 export default defineFeature({
-  id: 'F192', name: 'Site canvas', category: 'plan',
+  id: 'F193', name: 'Site canvas', category: 'plan',
   keywords: ['site canvas', 'site plan', 'whiteboard', 'blocks', 'timelapse', 'zones', 'kanvas lokasi', 'denah lokasi', 'blok'],
   stories: ['C-01', 'C-02', 'C-03', 'C-04', 'C-05', 'C-06', 'C-07', 'C-08'], size: { w: 1100, h: 720 },
-  load: () => import('../windows/F192Window.jsx'),
+  load: () => import('../windows/F193Window.jsx'),
 });
