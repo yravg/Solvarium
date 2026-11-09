@@ -14,9 +14,9 @@ Updated 2026-11-07 by the lead session after merging M2-M5.
 | M1 Frame (+ menu icons PM-025, Menus dropdown icons PM-026) | done | 425e7bb14 (Antigravity); P6 menubar with 213 live rows, AWPRNX enable pure function, icons in gutter (PM-025, PM-026), 4 wired actions (Open Layout, F19, Help, What's New), greyed tooltips, Solvarium return menu, ARIA & Alt+key shortcuts; 613 unit checks, browser smoke on 33103 green |
 | Action registry | done | f62966194: one `p6mode/actions<Menu>.js` per P6 menu, merged by `actions.js` |
 | M2 File + Edit + Help + shortcuts | done | 02911370f (Cursor, after OpenCode Go froze twice at a prompt). File 13 wired / 2 grey, Edit 20 wired / 3 grey, Help 4 wired. PM-020 partly: those menus' keys only, five clashes won by P6, shadowed commands on the Solvarium menu. Redo is not a P6 row. |
-| M3 View + mechanics | partly | c5abec4a6 merged f30e5e4c3 (OpenCode Go): 43 of 105 View items wired. PM-023 mechanics (one-of groups, split items, numbered lists, short menus) not built. |
+| M3 View + mechanics | done | c5abec4a6 merged f30e5e4c3 (43 of 105). Finished 2026-11-09 by agent p6m on wave/p6m: 81 of 105 View leaves wired, 24 grey with reason; PM-023 mechanics in `p6mode/mechanics.js` (live toggles, one-of radios, split items with presets, numbered Recent Projects 1-4 + More..., optional short menus). Reset the Toolbars asks P6's question (PM-022). Unit `scripts/test-p6mode-m3.mjs` (286 checks, chained from `test:p6mode`); browser smoke on :33161 (Show on Top radio, split arrow, 20 toolbars, Reset prompt default No, Details docks the bottom panel, short form + »). |
 | M4 Project + Enterprise | done | c9d29d13d merged cae525155: Project 9 / 12, Enterprise 18 / 21 wired. PM-021 guard fixed in menuItems.js (5ce4b71db): a row greyed by its letter has no run; test over every such wired row. |
-| M5 Tools + Admin + prompts | partly | d22c9bd66 merged f42ca0cc4: Tools 15 / 24, Admin 3 / 4 wired. Schedule F9 / Level Shift+F9 open the F19 / F18 windows and do not run the engine. PM-022 prompts not built (the worker found no confirmation in the wired screens besides F76 and F47). |
+| M5 Tools + Admin + prompts | done | d22c9bd66 merged f42ca0cc4 (Tools 15 / 24). Finished 2026-11-09 by agent p6m: Tools 17 / 24, Admin 3 / 4. Schedule F9 / Level Shift+F9 run the engine via barActions `calc` -> `shellCalc` (PRD PM-015: the version's F19 profile; F19 / F18 first only when "show before" is set). Monitor Thresholds fixed to F52 (was F23 Project properties). Keys F9, Shift+F9, Alt+F1, Shift+F12 added (PM-020 done). Prompts (PM-022): Close All and Reset the Toolbars through the shared Confirm, Open Layout = P6BP-305, Report Wizard cancel not applicable. Unit `scripts/test-p6mode-m5.mjs` (38 checks, chained from `test:p6mode`); browser smoke: F9 ran CPM and opened the F10 report, Ctrl+W asked the P6 question, Esc = No. |
 | M6 Dialog parity | open | after M2-M5 |
 
 ## Inputs (both arrived)
@@ -37,7 +37,7 @@ Owner (2026-11-07, this session): Antigravity Gemini 3.8 Flash (medium or high) 
 
 - Worktree p6bp-w5 holds uncommitted, untested edits from the manager's stopped duplicate M5 worker (`gen-p6menu.mjs` fills null P6 ids from menu-dialogs.md, rewrites of actionsTools / actionsAdmin and test-p6mode.mjs). Kept as input for M6; review before use.
 - OpenCode Go workers stop at a permission prompt when they read outside their worktree. Wave inputs were copied into each worktree under `.checkpoints/ctx/` (git-excluded). A wider `opencode.json` was refused by the auto-mode classifier.
-- `p6mode/keys.js` runs a P6 key even when the crawl letters grey its row (commented shortcut there).
+- `p6mode/keys.js` runs a P6 key even when the crawl letters grey its row (commented shortcut there); F9 / Shift+F9 guard themselves (no project = nothing runs).
 
 ## Next step
 

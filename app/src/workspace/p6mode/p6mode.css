@@ -55,3 +55,9 @@
   background: var(--accent);
   display: inline-block;
 }
+/* PM-023 split items: the caption runs the dialog, the arrow (its own hit area) opens the presets */
+.wq-cm-item.split .sub {
+  border-left: 1px solid var(--line-2);
+  padding-left: 4px;
+  cursor: pointer;
+}
