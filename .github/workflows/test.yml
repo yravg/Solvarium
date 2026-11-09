@@ -561,6 +561,7 @@ jobs:
       - run: npm run test:trial
       - run: npm run test:revision-diff
       - run: npm run test:diff-report
+      - run: npm run test:optimize-screen
       - run: npm run test:compare-objects
       - run: npm run test:perf-subrows
       - run: npm run test:progress-rules

@@ -154,6 +154,7 @@
     "test:e2e-gantt": "node scripts/test-e2e-gantt.mjs",
     "test:revision-diff": "node scripts/test-revision-diff.mjs",
     "test:diff-report": "node scripts/test-diff-report.mjs",
+    "test:optimize-screen": "node scripts/test-optimize-screen.mjs",
     "test:compare-objects": "node scripts/test-compare-objects.mjs",
     "test:perf-subrows": "node scripts/test-perf-subrows.mjs",
     "test:progress-rules": "node scripts/test-progress-rules.mjs",
