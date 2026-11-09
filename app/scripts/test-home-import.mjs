@@ -35,7 +35,7 @@ const cases = [
   ['too large', 'big.xer', sizeProblem(60 * 1048576), tr('import.guard_too_big', { mb: '60.0', max: 50 })], // 60 MB, refused before the bytes are read
   ['.mpp', 'plan.mpp', readErr('plan.mpp', new Uint8Array([0xD0, 0xCF, 0x11, 0xE0, 1, 2, 3, 4])), tr('import.mpp_xml')],
   ['empty', 'empty.xer', readErr('empty.xer', new Uint8Array()), tr('parity.import_empty')],
-  ['unsupported', 'notes.pdf', readErr('notes.pdf', enc.encode('%PDF-1.4 x')), tr('parity.import_unsupported', { ext: '.pdf' })],
+  ['unsupported', 'notes.pdf', readErr('notes.pdf', enc.encode('%PDF-1.4 x')), tr('import.doc_context', { ext: '.pdf' })],
   ['damaged XML', 'cut.xml', readErr('cut.xml', enc.encode('<Project><Tasks><Task>')), tr('parity.import_xml_malformed', { detail: tr('parity.import_xml_not_closed', { root: 'Project' }) })],
   ['no activities', 'none.xml', readErr('none.xml', enc.encode('<Project xmlns="http://schemas.microsoft.com/project"><Tasks></Tasks></Project>')), tr('parity.import_no_activities')],
   ['renamed (HOM-060 example)', 'broken.xer', readErr('broken.xer', enc.encode('hello, this is not a schedule')), damaged],

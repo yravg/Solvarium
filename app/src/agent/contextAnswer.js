@@ -1,0 +1,227 @@
+// WF-T02: the chat turn for files handed to Skedy with a question (chat references, workspace/logic/chatRefs.js shape). Rules only, no model:
+//   - a progress return (a sheet, or progress lines of a daily report when the question asks for progress) -> a progress proposal: the preview
+//     of agent/analysisLive.js progressAnswer (statusUpdate on the open project), and one Accept applies it as one undo step;
+//   - a letter, minutes, clause or e-mail -> what it states: letter date, time limits with the due date counted from the letter, what it asks,
+//     the events it describes, the clauses it cites and the open schedule's activities it names (quoted, with pages);
+//   - a workbook with no task table -> its sheets, header and first rows, and each activity id in it checked against the open schedule;
+//   - an activity list without dates -> the path that opens it (File > Import wizard, File > Import from text).
+// Pure: no React, no DOM, no storage, no engine (the caller passes `solve`, the open App's CPM). Nothing is applied here.
+//
+// Contract
+//   refRole(ref) -> 'document' | 'progress' | 'schedule' | 'table-context'
+//   contextTurn({ project, startDate, msg, refs, solve, live = false }) -> null | { tool, reply: { role: 'agent', text, chips: [], matches, mode: 'rules' }, proposal? }
+//     proposal (when present): { status: 'pending', kind: 'progress', summary, edits: [{ raw: true, activityId, activityName, field, before, after }],
+//       fix: { kind: 'progress', rows, mode, statusDay }, project, matches, chips: [], scenarioName, editCount } -- the caller adds `id`, passes
+//       it through schedule().propose and drops `project` (as the cleanse proposal does). live: a model is ready and reads the files itself
+//       (docsBlock), so only the progress proposal is answered here.
+//   applyProgressFix(project, fix) -> project   statusUpdate of the fix's rows on the project as it is at Accept (the Accept path's `edited`)
+//   docsBlock(refs, max = 20000) -> string   the document text (and the rules' reading of it) a model reads before the question; '' for none
+//   Every number in a reply is read from the file or computed by statusUpdate / the caller's CPM, and says which.
+import { progressFromGrid } from './progressAttach.js';
+import { parseProgress, progressAnswer } from './analysisLive.js';
+import { statusUpdate } from '../analysis/progress/status.js';
+import { addDaysIso, dmy } from '../analysis/forensics/rev.js';
+import { sheetKind, refusal } from './fileRole.js';
+import { dateOf } from './contextRead.js';
+
+export const DOCS_MAX_CHARS = 20000;
+const md = (parts) => (parts || []).map(x => (typeof x === 'string' ? x : '**' + x.b + '**')).join('');
+const rowsOf = (s) => (s && (s.rows || s.grid)) || [];
+const ddmmyyyy = (iso) => dmy(iso);
+const DATE_WORDS = /\b(?:as of|as at|status date|data date)\s*:?\s*([0-9]{1,4}[/.-][0-9]{1,2}[/.-][0-9]{1,4}|\d{1,2}(?:st|nd|rd|th)?\s+[a-z]{3,9}\.?,?\s+\d{4}|[a-z]{3,9}\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4})/i;
+
+export function refRole(ref) {
+  if (!ref) return 'table-context';
+  if (ref.kind === 'document') return 'document';
+  const kinds = (ref.sheets || []).map(s => sheetKind(rowsOf(s)));
+  if (kinds.includes('task-table') || kinds.includes('activity-list')) return 'schedule';
+  if (ref.kind === 'progress' || kinds.includes('progress')) return 'progress';
+  return 'table-context';
+}
+
+// ------------------------------------------------------------------ progress
+const FIELD = { actStart: 'actual start', actFinish: 'actual finish', pct: '% complete', remain: 'remaining (wd)', status: 'status', progDate: 'progress date' };
+const valOf = (startDate) => (f, v) => (v == null ? '—' : f === 'actStart' || f === 'progDate' ? ddmmyyyy(addDaysIso(startDate, v)) : f === 'actFinish' ? ddmmyyyy(addDaysIso(startDate, v - 1)) : String(v));
+
+/** progress from a request (the text parseProgress reads) -> the reply and the proposal, or the reply alone when nothing can be applied */
+function progressTurn({ project, startDate, solve, request, source, notes = [] }) {
+  const env = { project, meta: { startDate, rev: 'open schedule' }, schedule: { cpm: solve } };
+  const a = progressAnswer(request, env);
+  const parts = (a.text || []).filter(x => !(typeof x === 'string' && /^\n\nPreview only/.test(x)));
+  const head = source + (notes.length ? '\n' + notes.map(n => '- ' + n).join('\n') : '') + '\n\n';
+  if (a.state === 'unavailable' || !a.ids) return { tool: 'read', reply: { role: 'agent', text: head + md(parts) + '\n\nNothing is changed in the schedule.', chips: [], matches: [], mode: 'rules' } };
+  const mode = /\bfull\b/i.test(request) ? 'full' : /\bauto\b/i.test(request) ? 'auto' : 'partial';
+  const pr = parseProgress(request, project, startDate), u = statusUpdate(project, pr.rows, { mode, statusDay: pr.statusDay });
+  const text = head + md(parts) + (a.meta ? '\n\n' + a.meta : '');
+  if (!u.ok || !u.changes.length) return { tool: 'read', reply: { role: 'agent', text: text + '\n\nNothing to apply: the schedule already holds this update.', chips: [], matches: a.ids, mode: 'rules' } };
+  const byId = new Map(project.activities.map(x => [x.id, x])), val = valOf(startDate);
+  const edits = u.changes.map(c => ({ raw: true, activityId: c.id, activityName: (byId.get(c.id) || {}).name || '', field: FIELD[c.field] || c.field, before: val(c.field, c.from), after: val(c.field, c.to) }));
+  // the reported % is kept in the change list (statusUpdate stores it as the remaining duration): one display row per activity that reported one
+  const refused = new Set(u.refused.map(x => x.row)), changed = new Set(u.changes.map(c => c.id));
+  for (const r of pr.rows) if (r.pct != null && !refused.has(r) && changed.has(r.id)) { const at = edits.findIndex(e => e.activityId === r.id); edits.splice(at, 0, { raw: true, activityId: r.id, activityName: (byId.get(r.id) || {}).name || '', field: '% complete (reported)', before: '—', after: String(r.pct) }); }
+  const ids = [...new Set(u.changes.map(c => c.id))], matches = [{ label: 'progress update', count: ids.length, ids }];
+  const summary = 'Progress as of ' + ddmmyyyy(addDaysIso(startDate, pr.statusDay));
+  return {
+    tool: 'propose',
+    reply: { role: 'agent', text: text + '\n\nAccept applies the update as one step (Undo takes it back as a unit). Reject leaves the schedule as it is.', chips: [], matches, mode: 'rules' },
+    proposal: { status: 'pending', kind: 'progress', summary, edits, fix: { kind: 'progress', rows: pr.rows, mode, statusDay: pr.statusDay }, project: u.project, matches, chips: [], scenarioName: summary, editCount: edits.length },
+  };
+}
+
+const msgDate = (msg) => { const m = DATE_WORDS.exec(String(msg || '')); const iso = m && dateOf(m[1]); return iso ? ddmmyyyy(iso) : ''; };
+const cell = (v) => (v == null ? '' : String(v));
+
+function sheetProgress(ref, sheet, ctx) {
+  const r = progressFromGrid(rowsOf(sheet), ref.name);
+  if (!r.ok) return null;
+  const notes = [], pcts = r.rows.filter(x => x.pct != null).map(x => x.pct);
+  let rows = r.rows;
+  if (pcts.length && pcts.every(p => p >= 0 && p <= 1) && pcts.some(p => p > 0 && p < 1)) { rows = rows.map(x => (x.pct == null ? x : { ...x, pct: Math.round(x.pct * 1000) / 10 })); notes.push('The % column holds fractions (0 to 1): read as percent (0.4 = 40 %).'); }
+  const asked = msgDate(ctx.msg), sd = asked || r.statusDate;
+  if (asked && r.statusDate && asked !== r.statusDate) notes.push(`Status date ${asked} from your message; the sheet says ${r.statusDate}.`);
+  const map = Object.entries(r.columns || {}).map(([k, h]) => `${h} → ${k === 'pct' ? '% complete' : k === 'start' ? 'actual start' : k === 'finish' ? 'actual finish' : k === 'remain' ? 'remaining' : 'activity id'}`).join(', ');
+  const request = [`Record progress${sd ? ' as of ' + sd : ''}${/\bfull\b/i.test(ctx.msg) ? ' full' : ''}`, 'id\tpct\tstart\tfinish\tremain', ...rows.map(x => [x.id, cell(x.pct), cell(x.start), cell(x.finish), cell(x.remain)].join('\t'))].join('\n');
+  const source = `**Progress return: ${ref.name}** · sheet ${sheet.name} · ${rows.length} row${rows.length === 1 ? '' : 's'} reported. Columns: ${map}.`;
+  return progressTurn({ ...ctx, request, source, notes });
+}
+
+const PROGRESS_LINE = /\b(start(?:ed|s)?|finish(?:ed|es)?|complete[ds]?|\d{1,3}(?:\.\d+)?\s*%|remain(?:ing)?)\b/i;
+const ANY_DATE = /\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}[/.]\d{1,2}[/.]\d{2,4}\b|\b\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?[a-z]{3,9}\.?,?\s+\d{4}\b|\b[a-z]{3,9}\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}\b/gi;
+/** a daily report's lines that report progress, dates written dd/mm/yyyy (the form parseProgress reads) -> [{ line, page }] */
+export function progressLines(text) {
+  const out = []; let page = null;
+  for (const part of String(text || '').split(/(\[page \d+\])/)) {
+    const pm = /^\[page (\d+)\]$/.exec(part); if (pm) { page = +pm[1]; continue; }
+    for (const l of part.split(/\n+|(?<=[.;])\s+(?=[A-Z0-9])/)) {
+      const t = l.trim(); if (!t || !PROGRESS_LINE.test(t)) continue;
+      const line = t.replace(ANY_DATE, (m) => { const iso = dateOf(m); return iso ? ddmmyyyy(iso) : m; });
+      if (/\d{2}\/\d{2}\/\d{4}|%|remain/i.test(line)) out.push({ line, page });
+    }
+  }
+  return out;
+}
+function docProgress(ref, ctx) {
+  const lines = progressLines(ref.text);
+  if (!lines.length) return null;
+  const sd = msgDate(ctx.msg);
+  const request = `Record progress${sd ? ' as of ' + sd : ''}:\n` + lines.map(x => x.line.replace(/[;,]/g, ' ')).join('\n');
+  const pages = [...new Set(lines.map(x => x.page).filter(Boolean))];
+  const source = `**Daily report: ${ref.name}**${pages.length ? ' · page' + (pages.length > 1 ? 's ' : ' ') + pages.join(', ') : ''} · ${lines.length} progress line${lines.length === 1 ? '' : 's'}:\n` + lines.slice(0, 8).map(x => '> ' + x.line + (x.page ? ` (p. ${x.page})` : '')).join('\n');
+  return progressTurn({ ...ctx, request, source });
+}
+
+export function applyProgressFix(project, fix) {
+  const r = statusUpdate(project, (fix && fix.rows) || [], { mode: (fix && fix.mode) || 'partial', statusDay: fix && fix.statusDay });
+  return r.ok ? r.project : project;
+}
+
+// ------------------------------------------------------------------ the open schedule's view of an activity
+function actLine(a, ctx) {
+  let c = ctx.cpm;
+  if (c === undefined) { try { c = ctx.cpm = ctx.solve ? ctx.solve(ctx.project) : null; } catch { c = ctx.cpm = null; } } // no CPM (a broken project): the line keeps the file's facts and the duration
+  const S = c && c.ok && (c.S || c.ES), F = c && c.ok && (c.F || c.EF); // the scheduled start / exclusive finish on the day grid (the Gantt's dates)
+  const when = S && F && S[a.id] != null ? ` · ${ddmmyyyy(addDaysIso(ctx.startDate, S[a.id]))} → ${ddmmyyyy(addDaysIso(ctx.startDate, Math.max(S[a.id], F[a.id] - 1)))}` : '';
+  const cr = c && c.ok ? c.critical : null, isCrit = cr instanceof Set ? cr.has(a.id) : Array.isArray(cr) ? cr.includes(a.id) : null;
+  const crit = isCrit == null ? '' : isCrit ? ' · critical' : ' · not critical';
+  return `${a.id} ${a.name || ''} · ${a.dur} ${ctx.project.defaultCal === 'wd5' ? 'wd' : 'd'}${when}${crit}${a.status ? ' · ' + a.status : ''}`;
+}
+const esc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function namedActs(text, project) {
+  const lo = String(text || '').toLowerCase(), out = [];
+  for (const a of (project && project.activities) || []) {
+    const id = String(a.id || '');
+    const byId = id.length >= 2 && new RegExp('(^|[^a-z0-9_-])' + esc(id.toLowerCase()) + '($|[^a-z0-9_-])').test(lo);
+    const byName = a.name && a.name.length > 5 && lo.includes(a.name.toLowerCase());
+    if (byId || byName) out.push(a);
+    if (out.length >= 12) break;
+  }
+  return out;
+}
+
+// ------------------------------------------------------------------ a document read as context
+function docAnswer(ref, ctx) {
+  const f = ref.facts || {}, ext = (/\.([^.]+)$/.exec(ref.name) || [, ''])[1].toLowerCase();
+  const what = ext === 'pdf' ? `PDF${ref.pages ? ', ' + ref.pages + ' page' + (ref.pages === 1 ? '' : 's') : ''}` : ext === 'docx' ? 'Word document' : ext === 'eml' ? 'e-mail' : 'text';
+  const pg = (p) => (p ? ` (p. ${p})` : '');
+  const out = [`**${ref.name}** · ${what}${ref.truncated ? ' · read in part (the text is cut at the reading budget)' : ''}`];
+  if (f.subject) out.push('Subject: ' + f.subject);
+  out.push(f.dated ? `Dated **${ddmmyyyy(f.dated.iso)}** (written "${f.dated.text}").` : 'No letter date found in the text: time limits below are not counted to a date.');
+  if ((f.periods || []).length) out.push('\n**Time limits**\n' + f.periods.map(p => `- "${p.text}"${pg(p.page)}${p.due ? ` → due **${ddmmyyyy(p.due.iso)}**: ${p.due.rule.replace(/\d{4}-\d{2}-\d{2}/g, (x) => ddmmyyyy(x))}.` : ''}\n  > ${p.quote}`).join('\n'));
+  if ((f.obligations || []).length) out.push('\n**What it asks**\n' + f.obligations.slice(0, 6).map(o => `> ${o.quote}${pg(o.page)}`).join('\n'));
+  if ((f.events || []).length) out.push('\n**Events it describes**\n' + f.events.slice(0, 6).map(o => `> ${o.quote}${pg(o.page)}`).join('\n'));
+  if ((f.clauses || []).length) out.push('\nClauses cited: ' + f.clauses.join(', ') + '.');
+  const acts = namedActs(ref.text, ctx.project);
+  out.push(acts.length ? '\n**Activities of the open schedule it names**\n' + acts.map(a => '- ' + actLine(a, ctx)).join('\n') : '\nIt names no activity id or full activity name of the open schedule.');
+  const other = (f.dates || []).filter(d => !f.dated || d.iso !== f.dated.iso).map(d => ddmmyyyy(d.iso)).filter((d, i, all) => all.indexOf(d) === i);
+  if (other.length) out.push('Other dates in the text: ' + other.slice(0, 10).join(', ') + (other.length > 10 ? ` and ${other.length - 10} more` : '') + '.');
+  return out.join('\n');
+}
+
+// ------------------------------------------------------------------ a workbook read as context
+const ID_HEAD = /(^|\s)(id|activity|activity id|task id|code|ref|activity code)(\s|$)/i;
+function tableAnswer(ref, ctx) {
+  const sheets = ref.sheets || [], ids = new Map(((ctx.project && ctx.project.activities) || []).map(a => [String(a.id).toLowerCase(), a]));
+  const out = [`**${ref.name}** · ${sheets.length} sheet${sheets.length === 1 ? '' : 's'}: ${sheets.map(s => `${s.name} (${rowsOf(s).length} rows)`).join(', ')}`];
+  const found = new Map(), missing = new Map();
+  for (const s of sheets) {
+    const rows = rowsOf(s).map(r => Array.from(r || [], c => (c == null ? '' : String(c)))), head = rows.findIndex(r => r.filter(Boolean).length >= 3);
+    const pair = (r) => r.filter(Boolean).length === 2 && r.length <= 3;
+    out.push(`\n**${s.name}**` + (head >= 0 ? ' · columns: ' + rows[head].filter(Boolean).join(' | ') : ''));
+    const body = rows.filter((r, i) => i !== head).slice(0, 8);
+    out.push(body.map(r => '- ' + (pair(r) ? r.filter(Boolean).join(': ') : r.filter(Boolean).join(' | ')).slice(0, 200)).join('\n') + (rows.length - (head >= 0 ? 1 : 0) > 8 ? `\n- … ${rows.length - (head >= 0 ? 1 : 0) - 8} more rows` : ''));
+    const idCol = head >= 0 ? rows[head].findIndex(h => ID_HEAD.test(h.trim())) : -1;
+    rows.forEach((r, i) => {
+      if (i <= head) return;
+      r.forEach((c, j) => {
+        const k = c.trim().toLowerCase(); if (!k) return;
+        if (ids.has(k)) { if (!found.has(k)) found.set(k, { a: ids.get(k), row: r.filter(Boolean).join(' | '), sheet: s.name }); }
+        else if (j === idCol && /^[a-z]{0,6}[-_.]?\d{2,}[a-z0-9._-]*$/i.test(c.trim()) && !missing.has(k)) missing.set(k, { id: c.trim(), sheet: s.name });
+      });
+    });
+  }
+  if (found.size || missing.size) {
+    out.push('\n**Checked against the open schedule**');
+    for (const x of [...found.values()].slice(0, 15)) out.push(`- ${x.a.id} · file (${x.sheet}): ${x.row.slice(0, 160)}\n  schedule now: ${actLine(x.a, ctx)}`);
+    for (const x of [...missing.values()].slice(0, 15)) out.push(`- ${x.id} (${x.sheet}) · not in the open schedule`);
+    if (found.size + missing.size > 30) out.push(`- … ${found.size + missing.size - 30} more ids`);
+  } else out.push('\nNo cell of this file is an activity id of the open schedule.');
+  return out.join('\n');
+}
+
+// ------------------------------------------------------------------ the turn
+export function contextTurn({ project, startDate, msg = '', refs = [], solve = null, live = false } = {}) {
+  const list = (refs || []).filter(r => r && r.name);
+  if (!list.length) return null;
+  const hasPlan = !!(project && Array.isArray(project.activities) && project.activities.length && startDate);
+  const ctx = { project, startDate, solve, msg };
+  if (hasPlan) {
+    for (const r of list) if (refRole(r) === 'progress') for (const s of r.sheets || []) { if (sheetKind(rowsOf(s)) !== 'progress') continue; const t = sheetProgress(r, s, ctx); if (t) return t; }
+    if (/\b(progress|actuals?|statused?|status update|update the schedule|record)\b/i.test(msg)) for (const r of list) if (r.kind === 'document') { const t = docProgress(r, ctx); if (t) return t; }
+  }
+  if (live) return null; // a ready model reads the files with the question (docsBlock + the table references)
+  const parts = list.map(r => {
+    const role = refRole(r);
+    if (role === 'document') return docAnswer(r, ctx);
+    if (role === 'schedule') return refusal(r.name, { sheets: r.sheets }) || `**${r.name}** holds a task table: import it (drop it alone) to open it as a schedule.`;
+    if (role === 'progress' && !hasPlan) return `**${r.name}** is a progress return. Open the schedule it updates first, then attach it again: Skedy previews the update and Accept applies it.`;
+    return tableAnswer(r, ctx);
+  });
+  const docs = list.filter(r => refRole(r) === 'document');
+  const tail = docs.length && hasPlan ? '\n\nTo log an event from it as a delay: say "save fragnet: <the event> delays <activity id> by <n> days" (Forensics · TIA keeps it); to see its effect on the finish first, say the same without "save".' : '';
+  return { tool: 'read', reply: { role: 'agent', text: parts.join('\n\n---\n\n') + tail + '\n\nRead by the rules from the files only; nothing is changed in the schedule.', chips: [], matches: [], mode: 'rules' } };
+}
+
+export function docsBlock(refs, max = DOCS_MAX_CHARS) {
+  let out = '';
+  for (const r of (refs || []).filter(x => x && x.name)) {
+    const role = refRole(r);
+    if (role === 'schedule') { out += `\nNote: ${refusal(r.name, { sheets: r.sheets })}\n`; continue; }
+    if (role !== 'document') continue;
+    const f = r.facts || {};
+    const facts = [f.dated ? 'letter date ' + f.dated.iso : 'no letter date found', ...(f.periods || []).map(p => `"${p.text}"${p.due ? ' -> due ' + p.due.iso + ' (' + p.due.rule + ')' : ''}`), f.clauses && f.clauses.length ? 'clauses ' + f.clauses.join(', ') : ''].filter(Boolean).join('; ');
+    const block = `\n### ${r.name} (document${r.pages ? ', ' + r.pages + ' pages' : ''}; read-only, not the open schedule)\nRead by the rules: ${facts}\n${r.text}\n`;
+    if (out.length + block.length > max) { out += block.slice(0, Math.max(0, max - out.length)) + '\n[the document text is cut here]\n'; break; }
+    out += block;
+  }
+  return out ? 'The planner attached these documents as context. Quote them with their page when you use them.\n' + out : '';
+}
