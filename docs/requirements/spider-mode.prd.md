@@ -48,18 +48,18 @@ Related:
 
 | ID | P | Requirement | Status | Acceptance |
 |---|---|---|---|---|
-| SM-001 | P0 | "Spider Project" entry in the Mode switch, remembered per user (S1). | missing | Switching and reloading keeps Spider Mode; leaving restores the ribbon (`test:ws-w2` green). |
-| SM-002 | P0 | Generated menu data for the 17 bars, keyed by command id, with Demo-only flags (S4). | missing | Test: counts per window equal `menu-live.json` (Desktop + Demo); order and separators match; no client-B data in the file. |
-| SM-003 | P0 | Bar follows the active view (S3). | missing | Test over the view-to-bar map; the browser check flips Gantt, Network, Table and Home. |
-| SM-004 | P0 | Every item runs a Solvarium action, opens a screen, or is greyed "Not in Solvarium yet" (S5); the 178 Yes and 90 Partly rows wired from `solvarium-gap.md`. | missing | Test: no row without one of the three; coverage counts printed. |
-| SM-005 | P0 | Spider shortcuts scoped to Spider Mode, with the clash rules (S6). | missing | Test: each of the 15 clash keys behaves as S6; Solvarium mode unchanged. |
-| SM-006 | P1 | Window menu: the open-view list with the check on the active one. | missing | The check follows the active view. |
-| SM-007 | P1 | Run-time messages in place of greying, with Spider's texts ("Cancel previous filter?", "Not found!") through `p6bp/Confirm.jsx`. | missing | The prompts from `spider-menubar-notes.md` section 3 match. |
-| SM-008 | P1 | Keyboard and ARIA (S7); i18n en + id for tooltips and reasons. | missing | `test:jsx-literals` green; Tab / arrows / Enter / Esc work. |
-| SM-009 | P2 | Pop-up menus (S9). | missing | The Activity Gantt pop-up has its 174 items in order. |
-| SM-010 | P1 | Layout menu items (Gantt > Layout: Load from file, Save to file, Save to project as current / new / existing) wired to Spider Modes and the .scnf reader / writer (P6BP-237). | missing | Save to file writes a .scnf that Spider's grammar accepts; load reads both samples. |
+| SM-001 | P0 | "Spider Project" entry in the Mode switch, remembered per user (S1). | done | Switching and reloading keeps Spider Mode; leaving restores the ribbon (`test:ws-w2` green). |
+| SM-002 | P0 | Generated menu data for the 17 bars, keyed by command id, with Demo-only flags (S4). | partly (repo seed; evidence gate pending) | Test: counts per window equal `menu-live.json` (Desktop + Demo); order and separators match; no client-B data in the file. |
+| SM-003 | P0 | Bar follows the active view (S3). | done | Test over the view-to-bar map; the browser check flips Gantt, Network, Table and Home. |
+| SM-004 | P0 | Every item runs a Solvarium action, opens a screen, or is greyed "Not in Solvarium yet" (S5); the 178 Yes and 90 Partly rows wired from `solvarium-gap.md`. | partly (shell menus + help-audit items; gap-table rows pending) | Test: no row without one of the three; coverage counts printed. |
+| SM-005 | P0 | Spider shortcuts scoped to Spider Mode, with the clash rules (S6). | partly (12 of 15 clash keys) | Test: each of the 15 clash keys behaves as S6; Solvarium mode unchanged. |
+| SM-006 | P1 | Window menu: the open-view list with the check on the active one. | done | The check follows the active view. |
+| SM-007 | P1 | Run-time messages in place of greying, with Spider's texts ("Cancel previous filter?", "Not found!") through `p6bp/Confirm.jsx`. | partly (Cancel previous filter?, Not found!) | The prompts from `spider-menubar-notes.md` section 3 match. |
+| SM-008 | P1 | Keyboard and ARIA (S7); i18n en + id for tooltips and reasons. | done | `test:jsx-literals` green; Tab / arrows / Enter / Esc work. |
+| SM-009 | P2 | Pop-up menus (S9). | blocked (pop-up evidence not on the build machine) | The Activity Gantt pop-up has its 174 items in order. |
+| SM-010 | P1 | Layout menu items (Gantt > Layout: Load from file, Save to file, Save to project as current / new / existing) wired to Spider Modes and the .scnf reader / writer (P6BP-237). | partly (grammar assumed; samples gate pending) | Save to file writes a .scnf that Spider's grammar accepts; load reads both samples. |
 
-Rows: 10. By status (2026-11-07): missing 10.
+Rows: 10. By status (2026-11-09, branch wave/spm): done 4, partly 5, blocked 1. Detail: [../handoff/spider-mode.md](../handoff/spider-mode.md).
 
 ## Out of scope
 
