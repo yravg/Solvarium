@@ -11,6 +11,7 @@ import * as R from '../../chat/runs.js';
 import { streamTurn } from '../../chat/api.js';
 import { setPick } from './useChatShell.js';
 import { VendorMark } from './ModelPicker.jsx';
+import { bestEffort } from '../../util/safe.js';
 
 const num = (n) => { try { return Number(n).toLocaleString(intlTag(getLocale())); } catch { return String(n); } };
 const hint = (h) => (h ? tr(h.key, { ...h.vals, n: num(h.vals.n) }) : '');
@@ -34,7 +35,7 @@ function useRun(turnId) {
 function Col({ c, mode, menu, setMenu, onRetry, onContinue, one }) {
   const [copied, setCopied] = React.useState(false);
   const st = STATUS[c.status] || STATUS.done;
-  const copy = () => { setMenu(null); Promise.resolve(navigator.clipboard && navigator.clipboard.writeText(c.text)).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }).catch(() => {}); };
+  const copy = () => { setMenu(null); Promise.resolve(navigator.clipboard && navigator.clipboard.writeText(c.text)).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }).catch(bestEffort('clipboard blocked: nothing to copy to')); };
   const foot = c.status === 'error' ? tr('ws.chat.col_not_charged') : hint(H.costHint(c.usage, mode));
   const body = c.status === 'error' ? <>
     <div className="hc-line" role="alert"><G n="x" s={13} />{tr('ws.chat.col_fail', { name: c.name, message: (c.error && c.error.message) || '' })}</div>

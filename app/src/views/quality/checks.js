@@ -4,6 +4,7 @@
 import * as E from '../../engine/engine.js';
 import { PRESETS } from '../../agent/presets.js';
 import { fillSkill, parses } from '../../agent/skillEval.js';
+import { bestEffort } from '../../util/safe.js';
 
 export const SOLVER_CHECK_KEY = 'airl.quality.solvercheck.v1';
 
@@ -28,4 +29,4 @@ export async function solverCheck({ fetchImpl = globalThis.fetch, clock = () => 
   return { j30, replay, ms: Math.max(0, clock() - t0), at: Date.now() };
 }
 export const readSolverCheck = (storage) => { try { return JSON.parse(storage.getItem(SOLVER_CHECK_KEY)) || null; } catch { return null; } };
-export const writeSolverCheck = (storage, v) => { try { storage.setItem(SOLVER_CHECK_KEY, JSON.stringify(v)); } catch { /* blocked storage: shown, not kept */ } };
+export const writeSolverCheck = (storage, v) => { try { storage.setItem(SOLVER_CHECK_KEY, JSON.stringify(v)); } catch (e) { bestEffort('blocked storage: shown, not kept')(e); } };

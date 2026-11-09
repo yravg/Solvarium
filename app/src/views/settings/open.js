@@ -2,11 +2,12 @@
 // One window event, SETTINGS_OPEN ('solv:settings-open', detail { page, ...detail }): an open Settings page follows it itself; when
 // Settings is closed, bridgeSettingsOpen (mounted with the always-present update pop-up) switches the tab and hands the detail over.
 import { PAGE_KEY, PAGES, SETTINGS_OPEN } from './model.js';
+import { bestEffort } from '../../util/safe.js';
 
 let pending = null;
 /** The page and detail of the event that opened Settings (once), or null. */
 export const takePending = () => { const p = pending; pending = null; return p; };
-const remember = (p) => { try { sessionStorage.setItem(PAGE_KEY, p); } catch { /* blocked storage: Settings opens on General */ } };
+const remember = (p) => { try { sessionStorage.setItem(PAGE_KEY, p); } catch (e) { bestEffort('blocked storage: Settings opens on General')(e); } };
 
 export function openSettings(app, page = 'general', detail = {}) {
   const p = PAGES.includes(page) ? page : 'general';

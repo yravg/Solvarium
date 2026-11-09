@@ -1,3 +1,4 @@
+import { bestEffort } from '../util/safe.js';
 // The only client of /api/ai/shell/* (docs/architecture/chat-contract.md). Every call resolves to
 // { ok: true, data } or { ok: false, gate?, offline?, status? }; it never throws. offline = no server,
 // signed out (401 without a gate body) or 404: the UI then keeps the local-first agent path.
@@ -29,7 +30,7 @@ async function call(path, { method = 'GET', body, signal, fetchImpl = globalThis
     return { ok: false, offline: true };
   }
   let j = null;
-  try { j = await r.json(); } catch { /* empty or non-JSON body */ }
+  try { j = await r.json(); } catch (e) { bestEffort('empty or non-JSON body')(e); }
   if (r.ok) return { ok: true, data: j };
   if (isGate(j)) return { ok: false, gate: j, status: r.status };
   return { ok: false, offline: r.status === 404 || r.status === 401 || r.status === 502, status: r.status };
@@ -57,7 +58,7 @@ export function parseFrames(buf) {
       else if (line.startsWith('data:')) data += line.slice(5).trim();
     }
     if (!data) continue;
-    try { out.push({ event, data: JSON.parse(data) }); } catch { /* skip a malformed frame */ }
+    try { out.push({ event, data: JSON.parse(data) }); } catch (e) { bestEffort('skip a malformed frame')(e); }
   }
   return { frames: out, rest: buf };
 }
@@ -74,7 +75,7 @@ export async function streamTurn(body, { onEvent, signal, fetchImpl = globalThis
   }
   if (!r.ok) {
     let j = null;
-    try { j = await r.json(); } catch { /* not JSON */ }
+    try { j = await r.json(); } catch (e) { bestEffort('not JSON')(e); }
     return isGate(j) ? { ok: false, gate: j, status: r.status } : { ok: false, offline: r.status === 404 || r.status === 401, status: r.status };
   }
   const reader = r.body.getReader(), dec = new TextDecoder();
