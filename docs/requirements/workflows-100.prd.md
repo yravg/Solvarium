@@ -19,6 +19,24 @@ Method: each cluster agent wrote 20 workflows from the user's side, traced each 
 | WF-T09 | An Excel / CSV activity list becomes a schedule | P1 | wave agent wf-list | A sheet with activity id, name, duration and predecessors (any header wording the rules can map: id / code / activity, name / description, dur / duration / days, pred / predecessors with FS/SS/FF/SF and lags) dropped on Home or attached with "build a schedule from this" is mapped offline, previewed (rows, links, refused rows with why) and created as a new project on Accept; no model needed. | PLAN-03 |
 | WF-T10 | Delay events from letters and site paperwork | P1 | wave agent wf-delays | Events found in an attached letter, MOM or daily report (date, description, the activities they name, duration when stated) are offered as delay-event log entries (Accept adds them); "what EoT do we get?" with such a file runs the fragnet engine on the event and answers the entitlement with its source, or asks for the one missing piece. | CLAIMS-01, CLAIMS-03 |
 
+### Wave 2 (ranks 21-100 without a ticket, plus the defects found in wave 1)
+
+Owner 2026-11-09: "go ahead with the next tier, push to main ... fix and resolve what was found and not fixed yet in parallel ... keep continue until all tier all resolve". Rule for every wave-2 ticket: each workflow gets the smallest change that makes its agentic version work from the Home chat (an answer with its source, a proposal with Accept, or a draft), reusing the existing window or engine; a workflow that already works gets a pinning test; where the repo cannot honestly do it yet (no parser, no vision, no server feature) the chat gives the truthful working path and the ticket records it as partial with the reason.
+
+| Ticket | Title | Agent | Workflows |
+|---|---|---|---|
+| WF-T21 | Wave-1 defects: finish +1 day, Saturday fragnet finish, amounts read as dates, quoted CSV commas, duplicate baseline helper, PDF subject line, pre-T04 first-version date | wf2-fix | (defects) |
+| WF-T11 | Contract notices, time bars and claim chronology | wf2-notices | CLAIMS-04, PLAN-17, CLAIMS-20, CLAIMS-09, CLAIMS-13, CLAIMS-08, CLAIMS-11 |
+| WF-T12 | Monthly report and the owner's-rep review of an update | wf2-review | CONTROL-02, CONTROL-19, UPDATE-10, UPDATE-15, PLAN-19, PLAN-15, CONTROL-20 |
+| WF-T13 | Progress from every source the site sends | wf2-progress | UPDATE-11, UPDATE-12, UPDATE-17, UPDATE-14, CONTROL-12, UPDATE-06, UPDATE-09, UPDATE-18 |
+| WF-T14 | Cost and change control in the chat | wf2-cost | CONTROL-05, CONTROL-13, CONTROL-07, CONTROL-14, CONTROL-17, CONTROL-11, CONTROL-08, PLAN-14 |
+| WF-T15 | Dashboards, trends, warnings and slides | wf2-reports | UPDATE-20, CONTROL-04, UPDATE-13, CONTROL-18, WORK-08, CONTROL-16, CONTROL-03, CONTROL-15, CONTROL-10, CONTROL-09 |
+| WF-T16 | Schedule risk from the chat | wave 2b | CLAIMS-15, CLAIMS-14, CLAIMS-16, CLAIMS-18 |
+| WF-T17 | Building and checking a schedule from words and documents | wave 2b | PLAN-02, PLAN-06, PLAN-12, PLAN-05, PLAN-08, PLAN-07, PLAN-09, PLAN-10, PLAN-11, PLAN-13 |
+| WF-T18 | Files in and out: P6 round trip, MS Project, subcontractor merge, print | wave 2b | UPDATE-16, WORK-09, PLAN-20, PLAN-04, UPDATE-19, PLAN-18, WORK-11, WORK-10 |
+| WF-T19 | Forensic delay and recovery from the chat | wave 2b | CLAIMS-06, CLAIMS-07, CLAIMS-10, CLAIMS-19, CLAIMS-12, CLAIMS-17 |
+| WF-T20 | First days, hand-over and review rounds | wave 2b | WORK-19, WORK-17, WORK-18, WORK-20, WORK-12, WORK-13, WORK-14, WORK-16, WORK-15; plus a pinning check of WORK-06, UPDATE-07, WORK-05 (built in wave 1 by WF-T05, WF-T03, WF-T02) |
+
 ## Ranking
 
 | Rank | Tier | Priority | Id | Workflow | Persona | Frequency | Today | F V P A E | Tickets |
