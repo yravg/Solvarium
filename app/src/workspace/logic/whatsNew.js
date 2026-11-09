@@ -21,6 +21,14 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'p6mode-1109', date: '2026-11-09', title: 'P6 Mode menus and dialogs', entries: [
+    gap(e('PM-012', 'improved', 'P6 View menu', 'The View menu works like P6: show or hide the 20 P6 toolbars, Show on Top / Bottom as one-of choices, split Columns / Filter By / Group and Sort by (caption opens the dialog, arrow the presets), Recent Projects numbered 1-4, and an optional short menu of recently used commands.',
+      t('home', null, 'Switch Mode to P6 to see the P6 menu bar.')), '24 View items stay grey where Solvarium has no equivalent.'),
+    e('PM-015', 'improved', 'P6 Tools run Schedule and Level', 'Tools > Schedule (F9) and Level Resources (Shift+F9) now run the schedule; Close All and Reset the Toolbars ask P6\'s question first.',
+      t('home', null, 'In P6 Mode press F9 to schedule.')),
+    gap(e('PM-030', 'improved', 'P6 dialogs', 'Every P6 dialog item opens its Solvarium dialog; Bottom Layout Options opens Customize Activity Details, and Financial Period Templates opens the cost periods.',
+      t('home', null, 'Open any P6 menu item that ends in ...')), '10 dialog items stay grey with their reason; control-by-control parity needs the P6 dialog outlines.'),
+  ] },
   { id: 'chat-shell-1109', date: '2026-11-09', title: 'Chat on Home, credits and the new Settings', entries: [
     gap(e('CH01', 'new', 'Home chat', 'Your chats are listed in the Home side menu by day, with search, pin, rename, archive and delete with Undo. The composer has a model picker above it (Auto, search, Compare 2 to 4 models), a Skill menu with the 14 task presets, and web search; Compare answers show side by side with their own cost, Retry and Continue with this model.',
       t('home', null, 'Start a chat here; your chats are in the side menu.')), 'Image attach is not built yet; Auto replies stay on the schedule agent, Compare and a chosen server model use credits.'),
