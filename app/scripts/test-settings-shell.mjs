@@ -13,8 +13,10 @@ const en = (k) => strings.en[k] || k;
 
 console.log('nav model (CHS-202)');
 eq(M.NAV.map(g => g.id), ['caps', 'quality', 'setup', 'account'], 'four groups in the board order');
-eq(M.PAGES, ['chat', 'agents', 'accounts', 'orch', 'bench', 'solvers', 'ready', 'general', 'onboard', 'integ', 'team', 'billing', 'updates'], 'thirteen pages in nav order');
-eq(M.NAV.flatMap(g => g.items).filter(i => i.badge).map(i => [i.id, i.badge]), [['accounts', 'optional'], ['integ', 'beta']], 'OPTIONAL on AI Provider Accounts, BETA on Integrations');
+eq(M.PAGES, ['chat', 'agents', 'lab', 'accounts', 'orch', 'bench', 'solvers', 'ready', 'general', 'onboard', 'integ', 'team', 'billing', 'updates'], 'fourteen pages in nav order (Skill Lab after Agents, per CH15)');
+eq(M.NAV.flatMap(g => g.items).filter(i => i.badge).map(i => [i.id, i.badge]), [['lab', 'new'], ['accounts', 'optional'], ['integ', 'beta']], 'NEW on Skill Lab, OPTIONAL on AI Provider Accounts, BETA on Integrations');
+const seam = fs.readFileSync(new URL('../src/views/skilllab/index.js', import.meta.url), 'utf8');
+ok(seam.includes("SETTINGS_EVENT = '" + M.SETTINGS_OPEN + "'"), 'Settings listens to the Skill Lab seam event (' + M.SETTINGS_OPEN + ')');
 ok(M.NAV.every(g => strings.en['ws.set.g_' + g.id] && strings.id['ws.set.g_' + g.id]), 'every group has an EN and ID label');
 ok(M.PAGES.every(p => strings.en['ws.set.p_' + p] && strings.id['ws.set.p_' + p] && strings.en['ws.set.d_' + p] && strings.id['ws.set.d_' + p]), 'every page has a title and a one-line description in EN and ID');
 
