@@ -113,7 +113,9 @@ const TIA_REF = { to: ['forensics', 'tia'], label: 'Forensics · TIA' };
 /** A one-activity fragnet from a sentence: "fragnet: late steel delivery, 8 days before A1120 on 14/10/2024". "before X" puts the delay between
  *  X and its predecessors; "after X" between X and its successors. -> { ev } or { need: [what the sentence does not say] } */
 export function draftFragnet(q, project, startDate) {
-  const s = q.replace(DATE, ' '), dur = /(\d+)\s*(?:wd|working days?|days?|d)\b/i.exec(s), host = actIn(s, project, 'before|after');
+  const s = q.replace(DATE, ' '), dur = /(\d+)\s*(?:wd|working days?|days?|d)\b/i.exec(s);
+  // WF-T03: "steel for A1120 arrives 8 days late" names the activity without before / after: the one it holds up (before it)
+  const host = actIn(s, project, 'before|after') || actIn(dur ? s.replace(dur[0], ' ') : s, project);
   const need = [...(dur ? [] : ['the delay in working days']), ...(host ? [] : ['the activity it holds up'])];
   if (need.length) return { need };
   const after = new RegExp('\\bafter\\s+' + esc(host.id) + '\\b', 'i').test(s), d = DATE.exec(q);

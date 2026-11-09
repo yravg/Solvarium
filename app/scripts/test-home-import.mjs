@@ -52,6 +52,7 @@ eq(I.checkModel(prev), {
 }, 'check: badge, name, size, activities, links (0+1+2), data date, 7 warnings shown 5 and +2');
 eq(I.checkModel({ kind: 'SM', name: 'j.sm', project: { activities: [] }, meta: { day0: '2024-07-15' } }).dataDate, '2024-07-15', 'data date falls back to day 0, as the dialog does');
 eq(I.checkModel({ kind: 'SM', name: 'j.sm', project: { activities: [] }, meta: {} }).dataDate, '—', 'no data date: a dash');
+eq(I.checkModel({ kind: 'XER', name: 'd.xer', project: { activities: [] }, meta: { dataDate: '2025-01-27T08:00', day0: '2025-01-06' } }).dataDate, '2025-01-27', 'WF-T07: an XER data date shows as its day (no time), never the project start');
 eq(I.checkModel({ kind: 'SM', name: 'j.sm', project: { activities: [] } }).warnings, 0, 'no meta: no warnings, no throw');
 eq(I.checkModel(null), null, 'no preview: no check');
 eq(I.sizeText(0), { key: 'ws.home.imp_kb', vals: { n: 1 } }, 'size: under 1 KB reads 1 KB');
@@ -99,6 +100,7 @@ ok(/sheetPick/.test(app) && /sprjLogin/.test(app), 'HOM-024: the sheet picker an
 ok(/onPreviewConfirm/.test(hi) && /onPreviewCancel/.test(hi) && /onPreviewPick/.test(hi), 'HOM-023: the check reuses previewConfirm, the cancel and the project pick');
 ok(/role="alert"/.test(hi), 'HOM-060: the panel has role="alert"');
 ok(/<HomeComposer app=\{app\} v=\{.*\} top=\{<HomeImport /.test(tab), 'HomeTab passes the slot to the composer');
+ok(read('src/state/io.js').includes("importPanel: s.tab !== 'home'"), 'WF-T07: a Home import does not pin the import summary panel over the chat (the check card showed it)');
 ok(/\{top\}/.test(cmp), 'the composer renders the slot above the textarea');
 ok(!/#[0-9a-fA-F]{3,8}\b/.test(read('src/views/home-page.css')), 'home-page.css holds no hex colour');
 ok(/"test:home-import"/.test(read('package.json')), 'wired in package.json');

@@ -29,7 +29,9 @@ export const ANALYSIS_INTENTS = [
   // T-39-10: the 'Fix open ends' preset runs the cleanse open-end and lead rules, so it lands as a cleanse proposal
   { key: 'openends', module: 'Assurance · Cleanse', re: /\bfix\s+(?:the\s+)?(?:open\s+ends?|housekeeping)\b/i },
   { key: 'cleanse', module: 'Assurance · Cleanse', re: /\bcleanse\b|clean up the (?:schedule|logic)/i },
-  { key: 'fragnet', module: 'Forensics · TIA', re: /\bfragnet/i },
+  // WF-T03: an EoT / TIA question that is not a summary runs the fragnet engine too (it asks for the event when the question gives none);
+  // "summarise the delay analysis" / "EoT register" / "TIA result" stay the saved-findings read-out ('forensic' below)
+  { key: 'fragnet', module: 'Forensics · TIA', re: /\bfragnet|^(?!.*\b(?:summar\w*|register|findings?|half[- ]step|reports?|results?|windows?)\b).*\b(?:eot|tia|extension of time|time[- ]impact|entitle(?:ment|d)?)\b/i },
   { key: 'uncertainty', module: 'Risk · Uncertainty', re: /uncertainty|three[- ]point (?:ranges?|template)/i },
   // US-RR01: AI-assisted risk identification. "risk drivers" stays the Exposure read-out (riskdrivers below).
   { key: 'risks', module: 'Risk · Register', re: /\bidentify\s+(?:the\s+|any\s+|new\s+|possible\s+)?risks?\b(?!\s+drivers?)|\brisk\s+identification\b|\bpropose\s+(?:new\s+)?risks?\b|\bwhat\s+(?:could|might)\s+go\s+wrong\b/i },
@@ -193,7 +195,7 @@ function answerCore(q, env) {
   const p = env.project;
   if (key === 'diff') {
     const revs = env.revs || [];
-    if (revs.length < 2) return na(key, ['Only one revision (', { b: meta.rev }, ') is saved, so a diff cannot run. Save a second version in Projects, then ask again.'], { to: ['projects', 'home'], label: 'Projects · Save a version' });
+    if (revs.length < 2) return na(key, ['Only one version (', { b: meta.rev }, ') of this project is saved, so there is nothing to compare yet. Say "save version" to save the open schedule as a version (you Accept it), or import the next update file in Projects; then ask again.'], { to: ['projects', 'home'], label: 'Projects · Save a version' });
     const [A, B] = pickRevisions(q, revs);
     const miss = [A, B].find(r => typeof r === 'string');
     if (miss) return na(key, ['No saved revision is called ', { b: miss }, '. Saved: ' + revs.map(r => r.label).join(', ') + '.'], { to: ['forensics', 'compare'], label: 'Forensics · Compare' });
@@ -233,7 +235,7 @@ function answerCore(q, env) {
     return { key, text: [`The ${lvl.toUpperCase()} finish is `, { b: sim[lvl] }, '.'], meta: `${sim.stamp.mode === 'post' ? 'post-mitigation' : 'scenario Base'} · ${sim.iterations.toLocaleString('en-GB')} iterations · seed ${sim.seed} · ${meta.rev} · ${parityNote(env.parity)}`, ref: { to: ['risk', 'results'], label: 'Risk · Simulation results · ' + meta.rev } };
   }
   if (key === 'monthly') {
-    if (!env.monthly) return na(key, ['Save at least two versions of this project in different months to measure monthly metrics.'], { to: ['reports', 'monthly'], label: 'Reports · Monthly' });
+    if (!env.monthly) return na(key, ['Fewer than two versions of this project are saved, so there is no period to measure yet. Say "save version" to save the open schedule as a version (you Accept it), or import the next month\'s update file in Projects; then ask again.'], { to: ['reports', 'monthly'], label: 'Reports · Monthly' });
     if (env.monthly.error) return { key, text: ['Could not measure this period: ' + env.monthly.error] };
     return { key, ...monthlyAnswer(env.monthly, meta.rev, parityNote(env.parity)) };
   }

@@ -2,7 +2,7 @@
 // app/vendor/yravg-b1/components/dropzone.t1.jsx, under the composer. A file dropped anywhere on the page, dropped on the Dropzone or picked
 // goes into the Dropzone (one row with progress) and from there to app.importFile(file, { preview: true }): the same importer, upload guard
 // and import preview as everywhere else, so Cancel leaves the open project as it was. Several files (D.planBatch): the schedule imports, table files
-// (.xlsx .csv) become chat references, another schedule is left out and the page says how many (HOM-025). The accept list, the limit, the first-of-many rule and the text keys come from workspace/logic/homeDrop.js.
+// (.xlsx .csv) become chat references, a second schedule waits as the compare chip (WF-T01), any further one is left out and the page says how many (HOM-025). The accept list, the limit, the first-of-many rule and the text keys come from workspace/logic/homeDrop.js.
 // Below 1100 px the Dropzone is hidden by CSS (HOM-080); a drop still imports through its input.
 import React from 'react';
 import { tr, useLocale } from '../i18n/index.js';
@@ -39,7 +39,8 @@ export default function HomeDrop({ app, v }) {
         if (batch.current === b) batch.current = null;
         const plan = D.planBatch(b.map(x => x.file.name));
         b.forEach((x, i) => {
-          const run = i === plan.schedule ? () => app.importFile(x.file, { preview: true }) : plan.refs.includes(i) ? () => app.chatRefAdd(x.file) : null;
+          const run = i === plan.schedule ? () => app.importFile(x.file, { preview: true }) : plan.refs.includes(i) ? () => app.chatRefAdd(x.file)
+            : i === plan.compare ? () => Promise.resolve(app.setState({ homeCompare: D.compareEntry(x.file) })) : null; // WF-T01: a second schedule waits as the compare chip
           if (!run) { x.rej(new Error(tr('ws.home.dz_one_at_a_time'))); return; }
           x.onProgress(0.05);
           run().then(err => (err ? x.rej(new Error(String(err))) : x.res()), x.rej);

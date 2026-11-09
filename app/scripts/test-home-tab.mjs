@@ -46,6 +46,12 @@ eq(H.greeting({ hour: 9, name: 'A', seed: 7 }).key, 'ws.home.hi_morning_2', 'a s
 // ---- context line (HOM-005) and side menu schedules (HOM-008)
 eq(H.contextLine({ name: 'Demo', activities: [{}, {}, {}] }, '15-Jul-24'), { name: 'Demo', activities: 3, dataDate: '15-Jul-24' }, 'context line: name, activity count, data date');
 eq(H.contextLine(null), null, 'no project: no context line');
+// WF-T07: the schedule open on Home is a Projects version or an imported file not filed yet, never the built-in sample; the data date is the file's day
+const P3 = { name: 'Depot', activities: [{}, {}, {}] };
+eq(H.openOf({ active: true, project: P3, dataDate: '2025-01-27' }), { name: 'Depot', activities: 3, dataDate: '2025-01-27' }, 'openOf: a Projects version, with the status bar data date');
+eq(H.openOf({ custom: true, project: P3, fileDataDate: '2025-01-27T08:00', dataDate: '27-Jan-25' }), { name: 'Depot', activities: 3, dataDate: '2025-01-27' }, 'openOf: an import not filed yet (the parent prompt, or the store still saving) is open; its data date is the file\'s day, not the time');
+eq(H.openOf({ custom: false, active: false, project: P3, dataDate: '15-Jul-24' }), null, 'openOf: the built-in sample is not an open schedule (HOM-040)');
+eq(H.openOf({ custom: true, project: { name: 'Empty', activities: [] } }), null, 'openOf: an empty start plan is not an open schedule');
 const rows = [{ id: 'a', name: 'Bravo', activities: 30, opened: 10 }, { id: 'b', name: 'Alpha', activities: 17, opened: 10 }, { id: 'c', name: 'Old', activities: 120, opened: 1 },
   { id: 'd', name: 'New', activities: null, opened: 99 }, { id: 'e', name: 'x', opened: 2 }, { id: 'f', name: 'y', opened: 3 }];
 eq(H.sideSchedules(rows).map(r => r.id), ['d', 'b', 'a', 'f', 'e'], 'side menu: five most recent, a tie sorts by name');

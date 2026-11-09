@@ -30,6 +30,8 @@ const PRESET_IDS = ['delay', 'accelerate', 'weather', 'weather-risk-mc', 'produc
   const task = S.create({ project: 'X', preset: 'Delay impact' });
   S.save(task.id, [{ t: 3, role: 'user', text: 'Delay #A by 2 days' }]);
   check('preset title', S.get(task.id).title === 'Delay impact: Delay #A by 2 days', S.get(task.id).title);
+  const prov = S.create({ project: 'custom', version: '' }); // WF-T07: a drop + Send asks before the import is filed; the session then follows the filed project
+  check('patch retags a session asked on the provisional tag', S.patch(prov.id, { project: 'SYNTH_DEPOT', version: 'Update 1' }) && S.get(prov.id).project === 'SYNTH_DEPOT' && S.get(prov.id).version === 'Update 1');
   check('provider from modes', providerOf(back) === 'rules' && providerOf({ turns: [{ role: 'agent', mode: 'llm:x' }] }) === 'llm');
 }
 // buckets + search
