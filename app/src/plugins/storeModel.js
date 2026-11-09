@@ -23,7 +23,7 @@ export const COMING = [
   { key: 'community.weather', name: 'Weather window planner', description: 'Workable-day calendars from a metocean table and weather limits per vessel.', categories: ['offshore'], milestone: 'M4' },
   { key: 'community.monthly', name: 'Monthly report and narrative', description: 'S-curve, variance and a draft narrative for the monthly report.', categories: ['reports'], milestone: 'M5' },
   // The Research add-in: engines from the owner's studies; nothing here runs. `engines` keys read ws.research.<key>_name / _desc.
-  { key: 'solvarium.research', name: 'Research', description: 'Research scheduling engines from our own studies. Coming soon.', categories: ['analysis'], milestone: 'soon', maker: 'solvarium', engines: ['moo', 'pollen', 'hybrid'] },
+  { key: 'solvarium.research', name: 'Research', description: 'Research scheduling engines from our own studies. Coming soon.', categories: ['analysis'], milestone: 'soon', maker: 'solvarium', engines: [] },
 ];
 const RANK = { T0: 0, T1: 1, T2: 2, T3: 3 };
 const cmpVer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };

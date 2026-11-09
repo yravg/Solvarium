@@ -114,17 +114,17 @@ const miss = [...used.filter(k => !k.endsWith('_')), ...dyn].filter(k => !string
 ok(!miss.length, 'every Store string in en and id: missing ' + miss.join(', '));
 ok(Object.keys(strings.en).join() === Object.keys(strings.id).join(), 'en and id have the same keys');
 
-// Research add-in: a Coming row with three engine cards (nothing runs), and no NSGA / DFPA wording left anywhere else in src
+// Research add-in: a Coming row with no engine cards (owner 2026-11-09 dropped NSGA-II and DFPA), and no NSGA / DFPA wording anywhere in src
 {
   const res = listings({ coming: COMING }).find(e => e.key === 'solvarium.research');
   ok(res && res.name === 'Research' && res.coming === 'soon' && res.maker === 'solvarium' && !res.file, 'Research is listed as Coming soon, by Solvarium, with nothing to install');
-  ok(res && res.engines.length === 3 && res.engines.every(k => ['en', 'id'].every(l => rs[l]['ws.research.' + k + '_name'] && rs[l]['ws.research.' + k + '_desc'])), 'Research: three engine cards with a name and a description in en and id');
+  ok(res && Array.isArray(res.engines) && res.engines.length === 0, 'Research: no engine cards (NSGA-II and DFPA dropped)');
   ok(rs.en['ws.research.plug'] && rs.id['ws.research.plug'], 'Research: the plug-in line in en and id');
   const win = read('src/workspace/windows/F171Window.jsx');
   ok(/f171-research/.test(win) && /f171-engine-/.test(win) && /coming_soon/.test(win), 'the Store detail draws the Research engine cards');
   const hits = [], walk = (d) => { for (const f of readdirSync(d, { withFileTypes: true })) { const q = d + f.name; if (f.isDirectory()) walk(q + '/'); else if (/\.(jsx?|md)$/.test(f.name) && !/fonts\.gen/.test(f.name) && /nsga|dfpa|flower pollination/i.test(readFileSync(q, 'utf8'))) hits.push(q); } };
   walk(APP + 'src/');
-  ok(hits.length === 1 && /research\.js$/.test(hits[0]), 'NSGA and DFPA appear only in the Research strings: ' + hits.join(', '));
+  ok(hits.length === 0, 'NSGA and DFPA appear nowhere in src: ' + hits.join(', '));
 }
 
 console.log(pass + ' pass, ' + fail + ' fail');
