@@ -1,0 +1,19 @@
+// WF-T02: the documents attached as chat references (agent/contextRead.js: PDF, Word, e-mail, text), as the text a model reads before the
+// question, beside the table references of workspace/logic/chatRefs.js refsBlock. Pure and light (no imports), so the Home composer can load it.
+//
+// Contract
+//   docsBlock(refs, max = DOCS_MAX_CHARS) -> string   '' when no reference is a document (kind 'document'); else a heading per document, the
+//     rules' reading of it (letter date, time limits with their due date and count, clauses) and its text, cut at max characters (said in the text)
+export const DOCS_MAX_CHARS = 20000;
+
+export function docsBlock(refs, max = DOCS_MAX_CHARS) {
+  let out = '';
+  for (const r of (refs || []).filter(x => x && x.kind === 'document' && x.text)) {
+    const f = r.facts || {};
+    const facts = [f.dated ? 'letter date ' + f.dated.iso : 'no letter date found', ...(f.periods || []).map(p => `"${p.text}"${p.due ? ' -> due ' + p.due.iso + ' (' + p.due.rule + ')' : ''}`), f.clauses && f.clauses.length ? 'clauses ' + f.clauses.join(', ') : ''].filter(Boolean).join('; ');
+    const block = `\n### ${r.name} (document${r.pages ? ', ' + r.pages + ' pages' : ''}; read-only, not the open schedule)\nRead by the rules: ${facts}\n${r.text}\n`;
+    if (out.length + block.length > max) { out += block.slice(0, Math.max(0, max - out.length)) + '\n[the document text is cut here]\n'; break; }
+    out += block;
+  }
+  return out ? 'The planner attached these documents as context. Quote them with their page when you use them.\n' + out : '';
+}

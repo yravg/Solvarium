@@ -13,9 +13,8 @@
 //     proposal (when present): { status: 'pending', kind: 'progress', summary, edits: [{ raw: true, activityId, activityName, field, before, after }],
 //       fix: { kind: 'progress', rows, mode, statusDay }, project, matches, chips: [], scenarioName, editCount } -- the caller adds `id`, passes
 //       it through schedule().propose and drops `project` (as the cleanse proposal does). live: a model is ready and reads the files itself
-//       (docsBlock), so only the progress proposal is answered here.
+//       (agent/docsBlock.js beside the table references), so only the progress proposal is answered here.
 //   applyProgressFix(project, fix) -> project   statusUpdate of the fix's rows on the project as it is at Accept (the Accept path's `edited`)
-//   docsBlock(refs, max = 20000) -> string   the document text (and the rules' reading of it) a model reads before the question; '' for none
 //   Every number in a reply is read from the file or computed by statusUpdate / the caller's CPM, and says which.
 import { progressFromGrid } from './progressAttach.js';
 import { parseProgress, progressAnswer } from './analysisLive.js';
@@ -24,7 +23,6 @@ import { addDaysIso, dmy } from '../analysis/forensics/rev.js';
 import { sheetKind, refusal } from './fileRole.js';
 import { dateOf } from './contextRead.js';
 
-export const DOCS_MAX_CHARS = 20000;
 const md = (parts) => (parts || []).map(x => (typeof x === 'string' ? x : '**' + x.b + '**')).join('');
 const rowsOf = (s) => (s && (s.rows || s.grid)) || [];
 const ddmmyyyy = (iso) => dmy(iso);
@@ -198,7 +196,7 @@ export function contextTurn({ project, startDate, msg = '', refs = [], solve = n
     for (const r of list) if (refRole(r) === 'progress') for (const s of r.sheets || []) { if (sheetKind(rowsOf(s)) !== 'progress') continue; const t = sheetProgress(r, s, ctx); if (t) return t; }
     if (/\b(progress|actuals?|statused?|status update|update the schedule|record)\b/i.test(msg)) for (const r of list) if (r.kind === 'document') { const t = docProgress(r, ctx); if (t) return t; }
   }
-  if (live) return null; // a ready model reads the files with the question (docsBlock + the table references)
+  if (live) return null; // a ready model reads the files with the question (agent/docsBlock.js + the table references)
   const parts = list.map(r => {
     const role = refRole(r);
     if (role === 'document') return docAnswer(r, ctx);
@@ -209,19 +207,4 @@ export function contextTurn({ project, startDate, msg = '', refs = [], solve = n
   const docs = list.filter(r => refRole(r) === 'document');
   const tail = docs.length && hasPlan ? '\n\nTo log an event from it as a delay: say "save fragnet: <the event> delays <activity id> by <n> days" (Forensics · TIA keeps it); to see its effect on the finish first, say the same without "save".' : '';
   return { tool: 'read', reply: { role: 'agent', text: parts.join('\n\n---\n\n') + tail + '\n\nRead by the rules from the files only; nothing is changed in the schedule.', chips: [], matches: [], mode: 'rules' } };
-}
-
-export function docsBlock(refs, max = DOCS_MAX_CHARS) {
-  let out = '';
-  for (const r of (refs || []).filter(x => x && x.name)) {
-    const role = refRole(r);
-    if (role === 'schedule') { out += `\nNote: ${refusal(r.name, { sheets: r.sheets })}\n`; continue; }
-    if (role !== 'document') continue;
-    const f = r.facts || {};
-    const facts = [f.dated ? 'letter date ' + f.dated.iso : 'no letter date found', ...(f.periods || []).map(p => `"${p.text}"${p.due ? ' -> due ' + p.due.iso + ' (' + p.due.rule + ')' : ''}`), f.clauses && f.clauses.length ? 'clauses ' + f.clauses.join(', ') : ''].filter(Boolean).join('; ');
-    const block = `\n### ${r.name} (document${r.pages ? ', ' + r.pages + ' pages' : ''}; read-only, not the open schedule)\nRead by the rules: ${facts}\n${r.text}\n`;
-    if (out.length + block.length > max) { out += block.slice(0, Math.max(0, max - out.length)) + '\n[the document text is cut here]\n'; break; }
-    out += block;
-  }
-  return out ? 'The planner attached these documents as context. Quote them with their page when you use them.\n' + out : '';
 }
