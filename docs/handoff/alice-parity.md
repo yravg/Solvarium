@@ -122,3 +122,15 @@ Owner answers (2026-11-08): Q4 keep all of G46; Q5 build in the proposed order w
 Build run (2026-11-09): Cursor workers through Orca, coordinator checkpoint `.checkpoints/coord-alice-build.md` (gitignored). What's new entries ALI-31..ALI-45 recorded (owner approved the whatsNew.js takeover 2026-11-09).
 Next step: G32 Optimize screen and G36 site canvas build on the VPS (owner approved both canvases 2026-11-09), branches vps/g32-optimize and vps/g36-site-canvas; the lead merges to main. Owner still to confirm the ASSUMED rules (G34, G38, G39, G43).
 
+
+## Assumed rules, owner approved (2026-11-09)
+
+ALICE does not publish these rules. The owner approved all of them on 2026-11-09 on one condition: each keeps its `ASSUMED:` note in the code (and in the UI text where it already shows), so a later source can replace it.
+
+| Row | Rule | Where the note is |
+|---|---|---|
+| G34 | M06 preferential logic, M11 path convergence, severity x2 on M09 and M13 | `app/src/analysis/quality/metrics.js` (M06 and M11 descriptions show "ASSUMED" on screen) |
+| G38 | Resource-loading levels L1-L4, placeholder names, equipment counts as a trade | `app/src/analysis/alice/resourceLevel.js` |
+| G38 | Default units are units per day | `app/src/analysis/alice/assignDefault.js` |
+| G39 | Same-day deliveries count before draws; one delivery funds a draw only when its own amount covers it | `app/src/analysis/alice/materials.js` |
+| G43 | Password: 10 characters with 3 of 4 classes, or a 16+ passphrase; existing passwords still sign in | `server/passwordRule.mjs` (`PASSWORD_RULE`) |
