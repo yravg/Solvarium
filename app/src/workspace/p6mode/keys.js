@@ -1,4 +1,4 @@
-// P6 keys for File, Edit and Help (PM-020). The menu bar's one listener calls runP6Key;
+// P6 keys (PM-020): File, Edit, Help, and (M5) View / Tools: F9 Schedule, Shift+F9 Level Resources, Alt+F1 Enable Hints, Shift+F12 Disable Auto-Reorganize. The menu bar's one listener calls runP6Key;
 // the Solvarium dispatcher only asks p6OwnsEvent so it does not also run the key.
 import { fromEvent, isTypingTarget, worksWhileTyping } from '../logic/keys.js';
 import { currentMode } from '../logic/modes.js';
@@ -22,6 +22,11 @@ const P6_KEYS = {
   'F7': 'dxBarButtonSpellCheck',
   'Ctrl+F1': 'mnuHelpContents',
   'Ctrl+Alt+F1': 'mnuHelpContentsOnLine',
+  'F9': 'mnuToolsScheduling',
+  'Shift+F9': 'mnuToolsResourceLeveling',
+  // Alt+F1 and Shift+F12 rows have no Solvarium action (grey): P6 owns the key in P6 Mode, as F7, so nothing else runs on it
+  'Alt+F1': 'dxBarButtonHintHelp',
+  'Shift+F12': 'mnuReorganizeNow',
 };
 
 function menuAccel(e) {

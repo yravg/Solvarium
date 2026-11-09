@@ -58,8 +58,8 @@ export default function Bar({ app }) {
           setOpenMenu(MENU_NAMES[idx]);
           const b = btnRefs.current[idx];
           if (b && typeof b.focus === 'function') b.focus();
+          return;
         }
-        return;
       }
       if (runP6Key(e, appRef.current)) {
         e.preventDefault();
