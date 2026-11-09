@@ -60,11 +60,32 @@ try {
   const [fc] = await Promise.all([pg.waitForEvent('filechooser'), layout('load')]);
   await fc.setFiles({ name: 'other.scnf', mimeType: 'text/plain', buffer: Buffer.from(saved.replace('Smoke view', 'Other view')) }); await pg.waitForTimeout(300);
   ok((await modes()).includes('other-view') && await pg.evaluate(() => window.__wsApp.state.gantt.layoutId) === 'm:other-view', 'Load from file adds the layout and applies it');
+  // SM-005 / SM-007: Spider keys and the filter prompt
+  const g = () => pg.evaluate(() => window.__wsApp.state.gantt || {});
+  await pg.evaluate(() => document.activeElement && document.activeElement.blur());
+  const inv0 = !!(await g()).invertFilter, insp = () => pg.locator('[data-testid^=insp-pane-]').count(), insp0 = await insp();
+  await pg.keyboard.press('Alt+I'); await pg.waitForTimeout(150);
+  ok(!!(await g()).invertFilter === !inv0, 'Alt+I inverts the filter in Spider Mode (S6: Spider wins)');
+  ok(await insp() === insp0, 'and the inspector does not toggle with it');
+  await pg.keyboard.press('Alt+I'); await pg.waitForTimeout(100);
+  await pg.evaluate(() => window.__wsApp.showInGantt(window.__wsApp.project.activities.slice(0, 3).map(a => a.id), 'Smoke')); await pg.waitForTimeout(150);
+  await pg.keyboard.press('Alt+F'); await pg.waitForSelector(T('sp-ask'), { timeout: 3000 });
+  ok((await pg.innerText(T('sp-ask'))).includes('Cancel previous filter?'), 'Alt+F with a filter in force asks "Cancel previous filter?"');
+  await pg.click(T('sp-ask-yes')); await pg.waitForTimeout(150);
+  ok((await g()).focus == null && !(await pg.locator(T('sp-ask')).count()), 'Yes cancels the filter');
+  await pg.click(T('sp-menu-btn-solvarium'));
+  ok(await pg.locator(T('bar-item-sp-solv-insp')).innerText().then(x => /Alt\+I/.test(x)), 'the Solvarium menu keeps the Context inspector on Alt+I');
+  await pg.keyboard.press('Escape');
   await pg.reload(); await openDemo();
   ok(await pg.locator(T('sp-bar')).isVisible(), 'a reload keeps Spider Mode (per user)');
   await pg.click(T('sp-menu-btn-solvarium')); await pg.click(T('bar-item-sp-mode'));
   await pg.waitForSelector(T('hdr-group-plan'), { timeout: 5000 });
   ok(!(await pg.locator(T('sp-bar')).count()) && await pg.locator(T('mode-bar')).isVisible(), 'Solvarium > Mode leaves Spider Mode and shows the Mode tab');
+  await pg.evaluate(() => document.activeElement && document.activeElement.blur());
+  const invS = !!(await pg.evaluate(() => (window.__wsApp.state.gantt || {}).invertFilter)), inspS = await pg.locator('[data-testid^=insp-pane-]').count();
+  await pg.keyboard.press('Alt+I'); await pg.waitForTimeout(150);
+  ok(!!(await pg.evaluate(() => (window.__wsApp.state.gantt || {}).invertFilter)) === invS && await pg.locator('[data-testid^=insp-pane-]').count() !== inspS, 'Solvarium mode: Alt+I toggles the inspector, not the filter (unchanged)');
+  await pg.keyboard.press('Alt+I');
   ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 } catch (e) { ok(false, 'threw: ' + e.message); }
 await browser.close();
