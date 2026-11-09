@@ -1396,6 +1396,8 @@ export function matchQuery(project, message, ctx = {}) {
     if (chips.length) return { type: 'when', qtype: m[1] === 'start' ? 'start' : 'finish', chip: chips[0], chips };
   }
   if (lower.includes('critical path') && !/\bdriving\b/.test(lower)) return { type: 'critical' };
+  // "Which activities are critical?" (the insights' own Start here line suggests it): a question form only, so an edit scoped to critical activities stays an edit
+  if (/^\s*(?:which|what|list|show(?:\s+me)?)\b[^.?!#]{0,30}\b(?:activities|tasks)\b[^.?!#]{0,12}\b(?:are|is)\s+(?:on\s+the\s+)?critical\b|^\s*(?:list|show(?:\s+me)?)\s+(?:all\s+)?(?:the\s+)?critical\s+(?:activities|tasks)\s*\??\s*$/.test(lower)) return { type: 'critical' };
   if (/\bproject\s+duration\b|\bhow long\b.+\bproject\b/.test(lower)) return { type: 'duration' };
   if (/\bzero\s+float\b|\bno\s+float\b/.test(lower)) return { type: 'zerofloat' };
   // total float of a specific activity

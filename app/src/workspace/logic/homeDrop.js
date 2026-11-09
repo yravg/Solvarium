@@ -15,6 +15,19 @@ export const MAX_BYTES = MAX_UPLOAD_BYTES;
 
 export const takes = (i) => i === 0;
 
+// planBatch(names) -> { schedule, refs, left }: one drop or pick of several files (indexes into names). schedule: the file imported (the
+// first pure schedule format, else the first file; a workbook with no task table then becomes a reference); refs: the other table files
+// (.xlsx .xlsm .csv .txt), read as chat references (workspace/logic/chatRefs.js); left: other schedule files, not imported (one at a time).
+const TABLES = new Set(['xlsx', 'xlsm', 'csv', 'txt']);
+const extOf = (n) => ((String(n || '').match(/\.([^.]+)$/) || [])[1] || '').toLowerCase();
+export function planBatch(names) {
+  const n = Array.isArray(names) ? names : [];
+  if (!n.length) return { schedule: null, refs: [], left: [] };
+  const pure = n.findIndex(x => !TABLES.has(extOf(x))), schedule = pure >= 0 ? pure : 0;
+  const rest = n.map((_, i) => i).filter(i => i !== schedule);
+  return { schedule, refs: rest.filter(i => TABLES.has(extOf(n[i]))), left: rest.filter(i => !TABLES.has(extOf(n[i]))) };
+}
+
 export function dropNote(n) {
   if (!Number.isInteger(n) || n < 2) return null;
   return { key: n === 2 ? 'ws.home.dz_left_1' : 'ws.home.dz_left_n', vals: { n: n - 1 } };
