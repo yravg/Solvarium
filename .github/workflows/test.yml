@@ -632,6 +632,7 @@ jobs:
       - run: npm run test:baselines
       - run: npm run test:lookahead
       - run: npm run test:drafts
+      - run: npm run test:review-update
       - run: npm run test:progress-attach
       - run: npm run test:context-files
       - run: npm run test:cost-actuals

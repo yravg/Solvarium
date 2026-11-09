@@ -200,7 +200,10 @@ export function actionDecide(app, msgT, accept, prop, by = 'planner') {
   }
   if (a.kind === 'save_version') {
     set('accepted');
-    Promise.resolve(app.projSaveOpen()).then(r => say(r ? 'Saved. Ask "what changed since last update" once the next update is in.' : 'Nothing was saved (the reason is on screen).', !r), bestEffort('chat: save version'));
+    Promise.resolve(app.projSaveOpen()).then(async r => {
+      say(r ? 'Saved. Ask "what changed since last update" once the next update is in.' : 'Nothing was saved (the reason is on screen).', !r);
+      if (r && a.rebaseline) { await new Promise(res => app.setState(s => s, res)); const m = await HANDLERS.baseline(app, '', factsOf(app)); if (m) app.agentPush(m); } // WF-T12: a closed period offers the rebaseline, its own Accept
+    }, bestEffort('chat: save version'));
     return;
   }
   if (a.kind === 'log_events') return logEvents(app, a.events, set, say);
