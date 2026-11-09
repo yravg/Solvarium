@@ -98,6 +98,19 @@ const ps = K.portfolioSummary([{ code: 'P2', rag: 'green', slipWd: 0 }, { code: 
 eq(ps.rows.map(r => r.code), ['P5', 'P1', 'P3', 'P2', 'P4'], 'red first, worst slip first, unreadable last');
 eq(ps.counts, { red: 2, amber: 1, green: 1, error: 1 }, 'RAG counts');
 
+console.log('steering committee deck (Drafts, CONTROL-16)');
+{ const { draft, draftIntent, toModel } = await import('../src/analysis/drafts/drafts.js');
+  eq(['make the steering committee deck for this month', 'steerco slides', 'slides for the weekly meeting'].map(draftIntent), ['steering-deck', 'steering-deck', 'meeting-slides'], 'steering wording -> steering-deck; weekly meeting slides stay meeting-slides');
+  const F3 = draftFacts({ revisions: V() }).value;
+  const full = draft('steering-deck', { ...F3, src: { ...F3.src, trend: 'Trend over Base, Upd 1, Upd 2 (controlKpis.js trendOverUpdates)' } }, { trend: t.value }).value.text;
+  ok(full.includes('| Upd 2 | 7 Jul 2024 | 9 Jul 2024 | +1 | 1 | 0.67 | 0 |') && /baseline Base \[\d\]:/.test(full) && /\] Trend over Base, Upd 1, Upd 2/.test(full), 'trend slide: the Upd 2 row (finish 9 Jul, +1 wd, BEI 1, SPI(t) 0.67) with its source :: ' + full);
+  ok(full.includes('[to fill: top risks') && full.includes('[to fill: decisions the committee'), 'risks and decisions left to fill');
+  const lite = draft('steering-deck', F3).value.text;
+  ok(/## Trend over the updates\n- Since Upd 1 the forecast finish moved 1 working day later \[\d\]\.\n- No open activity lost float since Upd 1 \[\d\]\./.test(lite), 'without the trend table: the period facts, cited :: ' + lite);
+  ok(/No trend yet: it needs at least two saved versions/.test(draft('steering-deck', draftFacts({ revisions: [V()[2]] }).value).value.text), 'one version: says what is missing');
+  const deck = toModel(full, 'pptx');
+  eq(deck.sections.map(s => s.heading), ['Status', 'Earned value', 'Trend over the updates', 'Key milestones', 'Top risks', 'Decisions needed', 'Sources', 'Not in the schedule'], 'PowerPoint: one slide per heading, then the sources and what is not in the schedule'); }
+
 console.log('chat routes');
 const { routeControl, CONTROL_ROUTES } = await import('../src/agent/controlAnswers.js');
 const ES = await import('../src/agent/evalset.js');
