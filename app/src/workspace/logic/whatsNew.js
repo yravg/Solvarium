@@ -46,6 +46,8 @@ export const RELEASES = [
       t('home', null, 'Drop a schedule and a letter together, then ask.')),
     e('WF-T07', 'improved', 'Home shows the open schedule', 'Home now always names the open schedule and its own data date, even right after an import. The import summary no longer covers the chat, and Accept / Reject on a proposal stay visible above the composer.',
       t('home', null, 'The schedule chip shows what is open.')),
+    e('WF-T08', 'new', 'Actual cost from a cost report', 'Attach your accounting cost report on Home and say \'bring in actual cost\'. Skedy maps each row to an activity or WBS (by code, then name), lists the rows it could not match, shows CPI and EAC before and after, and Accept loads the actual cost (ACWP) as one undo step. The CPI answer then names the report as its source.',
+      t('home', null, 'Attach a cost report and type: bring in actual cost.')),
   ] },
   { id: 'spidermode-1109', date: '2026-11-09', title: 'Spider Mode', entries: [
     gap(e('SM-001', 'new', 'Spider Mode', 'Pick Spider Project on the Mode tab and Spider\'s menus take the tab row; the Solvarium menu at the end leads back. The bar follows your view: the Gantt, Table, Dashboard, diagram and Main window each show their own Spider menus, and the Window menu marks the active one.',
