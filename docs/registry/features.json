@@ -10083,10 +10083,8 @@
     "test:f192-f193-ui"
    ],
    "windowId": "F192",
-   "gaps": [
-    "browser views at 1440 and 1024 px and in dark are not checked on the build (empty, error, filled and 390 px light are in test:f192-f193-ui)"
-   ],
-   "status": "partial",
+   "gaps": [],
+   "status": "done",
    "spider_ref": null,
    "prd": [
     "docs/roadmap/alice-parity.md"
@@ -10106,6 +10104,7 @@
         "app/src/site/paint.js",
         "app/src/site/upload.js",
     "app/src/site/pdfRender.js",
+        "app/src/site/markup.js",
         "app/src/site/lapse.js"
      ],
      "tests": [
@@ -10114,14 +10113,13 @@
      ],
      "windowId": "F193",
      "gaps": [
-        "C-02 PDF markup source not built: pdfRender.js reads pages only and exposes no annotations",
-        "browser views at 1440 and 1024 px and in dark are not checked on the build (empty, error, filled and 390 px light are in test:f192-f193-ui)"
+        "at 390 px the board scales down with the window, so block labels are about 5 px (viewed): the board needs pan and zoom, not built"
      ],
      "status": "partial",
      "spider_ref": null,
      "prd": [],
      "help_topics_open": [],
-     "basis": "G36: site-plan whiteboard, upload PNG JPG SVG PDF with lock, blocks with shape text snap, ties, sequence, colour and days, timelapse (open plan or one Explore solution), blocks from WBS, activity code or a custom field, group, filter and Gantt rows by block"
+     "basis": "G36: site-plan whiteboard, upload PNG JPG SVG PDF with lock, blocks with shape text snap, ties, sequence, colour and days, timelapse (open plan or one Explore solution), blocks from WBS, activity code, a custom field or the PDF's own markups (square, polygon, ink, free text), group, filter and Gantt rows by block"
   }
  ]
 }

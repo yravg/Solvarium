@@ -4,6 +4,7 @@
 // Usage: npx vite --host 127.0.0.1 --port 33185 & UI_URL=http://127.0.0.1:33185 node scripts/test-f192-f193-ui.mjs
 //   (browser only: NOT_IN_CI in scripts/ci-suites.mjs; SHOTS=<dir> saves one screenshot per state)
 import { chromium } from 'playwright';
+import { markupPdf } from './make-markup-pdf.mjs';
 
 const BASE = process.env.UI_URL || 'http://127.0.0.1:33185';
 const SHOTS = process.env.SHOTS || '';
@@ -62,6 +63,7 @@ await pg.click(T('f192-pop-tab-analyze'));
 ok(await pg.isDisabled(T('f192-apply')), 'it cannot be applied from here (it changes durations: Accept stays in Targeted Optimization)');
 await shot(pg, 'f192-targeted');
 await pg.click(T('f192-targeted-clear'));
+await pg.waitForSelector(T('f192-sc-targeted'), { state: 'detached', timeout: 20000 }).catch(() => {});
 ok(await count(pg, 'f192-sc-targeted') === 0 && await pg.locator('[data-testid^="f192-dot-"]').count() === dots, 'Remove takes the series off the chart');
 await pg.context().close();
 
@@ -123,6 +125,19 @@ await pg.mouse.up();
 await pg.waitForSelector('[data-testid^="sc-block-"]', { timeout: 10000 });
 ok(await pg.locator('[data-testid^="sc-block-"]').count() === 1 && await count(pg, 'sc-inspector') === 1, 'drawing on the board adds a block and opens its inspector');
 await shot(pg, 'f193-filled');
+// PDF markups (C-02): no PDF -> a hint; a PDF with a square and a polygon -> two blocks; again -> none new
+await pg.selectOption(T('sc-source'), 'markup'); await pg.click(T('sc-generate'));
+ok(/Upload a PDF plan/.test(await pg.innerText(T('sc-msg'))), 'PDF markups without a PDF says to upload one');
+await pg.click(T('sc-remove-img'));
+await pg.setInputFiles(T('sc-file'), { name: 'plan.pdf', mimeType: 'application/pdf', buffer: Buffer.from(markupPdf()) });
+await pg.waitForSelector(T('sc-remove-img'), { timeout: 60000 });
+await pg.waitForFunction(() => !/Upload a PDF/.test(document.querySelector('[data-testid="sc-msg"]')?.textContent || ''), null, { timeout: 60000 }).catch(() => {});
+await pg.click(T('sc-generate'));
+await pg.waitForFunction(() => /PDF markups/.test(document.querySelector('[data-testid="sc-msg"]')?.textContent || ''), null, { timeout: 60000 });
+ok(await pg.locator('[data-testid^="sc-block-"]').count() === 3, 'the PDF markups source adds one block per markup (Zone A, Zone B) to the drawn one');
+await pg.click(T('sc-generate'));
+await pg.waitForFunction(() => /every markup already has one/.test(document.querySelector('[data-testid="sc-msg"]')?.textContent || ''), null, { timeout: 20000 });
+ok(await pg.locator('[data-testid^="sc-block-"]').count() === 3, 'a second Generate adds nothing');
 await pg.context().close();
 
 console.log('F193 at 390 px');
