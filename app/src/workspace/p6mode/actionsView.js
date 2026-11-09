@@ -37,10 +37,10 @@ export default {
   dxBarButtonShowOnBottomDetails: bottom({ open: true, panel: 'p6' }),
   dxBarButtonShowOnBottomActUsgSprdSheet: open('F14'),
   dxBarButtonShowOnBottomRsrcUsgSprdsheet: act({ do: 'gantt-view', view: 'res' }),
-  dxBarButtonShowOnBottomActUsgProf: open('F14'),
-  dxBarButtonShowOnBottomRsrcUsgProf: open('F14'),
+  dxBarButtonShowOnBottomActUsgProf: open('F14', { tab: 'hist' }), // the profile tab, as the P6 Bottom Layout toolbar
+  dxBarButtonShowOnBottomRsrcUsgProf: open('F14', { tab: 'hist' }),
   dxBarButtonShowOnBottomTraceLogic: open('F53'),
-  dxBarButtonBottomLayoutOptions: open('F20'),
+  dxBarButtonBottomLayoutOptions: () => { getPanels().patch('bottom', { open: true, panel: 'p6' }); bus.set('p6bp.customize', Date.now()); }, // P6 'Activity Details' dialog = Customize Activity Details (BottomPanel opens it)
   // Bars / Columns / Time Scale
   dxBarButtonBars: act({ do: 'gantt-panel', tab: 'bars' }),
   dxBarSubItemColumns: act({ do: 'gantt-columns' }),
