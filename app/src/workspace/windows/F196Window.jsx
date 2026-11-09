@@ -2,6 +2,7 @@
 // their work at the end of each period (a 4D stand-in), Play through the periods, a comparison with the stored calculation baseline (F19Base) when
 // there is one, and the task report per period (cost, labour, quantity) for the Gantt selection. Read-only. Logic: analysis/gen/period.js.
 import React from 'react';
+import './genBoard.css';
 import { tr, addStrings, useLocale } from '../../i18n/index.js';
 import strings from '../../i18n/ws/genw.js';
 import { Sec, Btn, Kpi, Radio, Check, useAppRev } from './c04kit.jsx';
@@ -25,14 +26,14 @@ export default function F196Window({ api }) {
   const zs = sets.find(z => z.id === sid) || sets[sets.length - 1];
   const cols = React.useMemo(() => (p && cpm && cpm.ok ? periods(p.dataDate | 0, Math.max(1, ...Object.values(cpm.F || cpm.EF || {})), { by, startISO: start }) : []), [cpm, p, by, start]);
   React.useEffect(() => { if (!play) return undefined; const h = setInterval(() => setAt(i => { if (i + 1 >= cols.length) { setPlay(false); return i; } return i + 1; }), 600); return () => clearInterval(h); }, [play, cols.length]);
-  if (!p || !cpm || !cpm.ok) return <div className="c4-win" data-testid="f196"><p>{tr('ws.genw.v_nocpm')}</p></div>;
-  if (!zs) return <div className="c4-win" data-testid="f196"><p data-testid="f196-none">{tr('ws.genw.v_none')}</p></div>;
+  if (!p || !cpm || !cpm.ok) return <div className="c4-win gen-board" data-testid="f196"><p>{tr('ws.genw.v_nocpm')}</p></div>;
+  if (!zs) return <div className="c4-win gen-board" data-testid="f196"><p data-testid="f196-none">{tr('ws.genw.v_none')}</p></div>;
   const base = baselineOf(p), map = periodMap(p, cpm, zs, cols, { base: cmp && base ? base : null });
   const sel = api.selection(), rep = taskReport(p, cpm, sel, { by, startISO: start });
   const cur = Math.min(at, cols.length - 1);
   const onKey = (e) => { if (e.key === 'ArrowRight') { setAt(Math.min(cols.length - 1, cur + 1)); e.preventDefault(); } if (e.key === 'ArrowLeft') { setAt(Math.max(0, cur - 1)); e.preventDefault(); } };
   return (
-    <div className="c4-win" data-testid="f196">
+    <div className="c4-win gen-board" data-testid="f196">
       <div className="c4-row">
         <label>{tr('ws.genw.pm_rows')} <select aria-label={tr('ws.genw.pm_rows')} value={zs.id} onChange={e => setSid(e.target.value)} data-testid="f196-set">{sets.map(z => <option key={z.id} value={z.id}>{z.name}</option>)}</select></label>
         <Radio value={by} onChange={v => { setBy(v); setAt(0); }} options={[{ v: 'week', label: tr('ws.genw.pm_week') }, { v: 'month', label: tr('ws.genw.pm_month') }]} testid="f196-by" />

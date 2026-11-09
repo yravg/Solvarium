@@ -3,6 +3,7 @@
 // zone / methodology fields beside it, and the P6 export mapping (ZONE / METH activity codes, GENKEY user field) plus flat BI tables. Reads the CPM
 // the screens show (api.cpm); edits go through api.commit (one undo step). Logic: analysis/gen/views.js.
 import React from 'react';
+import './genBoard.css';
 import { tr, addStrings, useLocale } from '../../i18n/index.js';
 import strings from '../../i18n/ws/genw.js';
 import { Sec, Btn, Chip, Kpi, Tabs, Radio, useAppRev } from './c04kit.jsx';
@@ -34,11 +35,11 @@ function Lob({ p, cpm, lib, start }) {
         <Kpi label={tr('ws.genw.v_lines')} value={lob.lines.length} testid="f195-lob-n" />
       </div>
       <svg role="img" aria-label={tr('ws.genw.v_lob_aria', { z: zs.name, n: lob.lines.length })} width={W} height={H} viewBox={'0 0 ' + W + ' ' + H} data-testid="f195-lob-svg" style={{ maxWidth: '100%', height: 'auto' }}>
-        {lob.axis.map((z, i) => <g key={z.id}><line x1={120} x2={W - 20} y1={y(i)} y2={y(i)} stroke="var(--line, #ccc)" /><text x={8} y={y(i) - 10} fontSize="11" fill="currentColor">{z.name}</text></g>)}
+        {lob.axis.map((z, i) => <g key={z.id}><line x1={120} x2={W - 20} y1={y(i)} y2={y(i)} stroke="var(--line, #ccc)" /><text className="gen-zl" x={8} y={y(i) - 10} fontSize="11" fill="currentColor">{z.name}</text></g>)}
         {lob.lines.map(l => <g key={l.meth} data-testid={'f195-line-' + l.meth}>
           <polyline fill="none" stroke={l.colour} strokeWidth="2" points={l.pts.flatMap(q => [x(q.start) + ',' + y(q.i), x(q.finish) + ',' + (y(q.i) - 34)]).join(' ')} />
           {l.pts.map(q => <title key={q.id}>{(names.get(q.id) || {}).meth + ' · ' + q.zone}</title>)}</g>)}
-        <text x={120} y={H - 6} fontSize="11" fill="currentColor">{start ? new Date(Date.parse(start + 'T00:00:00Z')).toISOString().slice(0, 10) : '0'}</text>
+        <text className="gen-ax" x={120} y={H - 6} fontSize="10" fill="currentColor">{start ? new Date(Date.parse(start + 'T00:00:00Z')).toISOString().slice(0, 10) : '0'}</text>
       </svg>
       <div className="c4-row">{lob.lines.map(l => <Chip key={l.meth}><span aria-hidden="true" style={{ display: 'inline-block', width: 10, height: 10, background: l.colour, marginRight: 4 }} />{(lib.methodologies.flatMap(m => m.items).find(i => i.id === l.meth) || {}).name || l.meth}</Chip>)}</div>
       <p>{tr('ws.genw.v_lob_note')}</p>
@@ -131,10 +132,10 @@ export default function F195Window({ api, props }) {
   React.useEffect(() => { if (props && props.tab) setTab(props.tab); }, [props && props.tab, props && props.token]); // deep link
   const lib = React.useMemo(() => libraryOf(p && api.ext('F194'), p && api.ext('F186')), [p, api]);
   const start = (api.app && api.app.state && api.app.state.startDate) || '2024-07-15';
-  if (!p || !cpm || !cpm.ok) return <div className="c4-win" data-testid="f195"><p>{tr('ws.genw.v_nocpm')}</p></div>;
+  if (!p || !cpm || !cpm.ok) return <div className="c4-win gen-board" data-testid="f195"><p>{tr('ws.genw.v_nocpm')}</p></div>;
   const generated = p.activities.some(a => a.gen && a.gen.key);
   return (
-    <div className="c4-win" data-testid="f195">
+    <div className="c4-win gen-board" data-testid="f195">
       <Tabs value={tab} onChange={setTab} tabs={TABS.map(v => ({ v, label: tr('ws.genw.vt_' + v) }))} />
       {!generated ? <p data-testid="f195-none">{tr('ws.genw.v_none')}</p> : null}
       {generated && tab === 'lob' ? <Lob p={p} cpm={cpm} lib={lib} start={start} /> : null}
