@@ -18,6 +18,8 @@ import { cleanSets, setsOf, addSet, editSet, removeSet, moveSet, copySets, paste
 import { DEFAULT_SETTINGS as DEFAULT_GANTT, normalizeSettings } from '../src/analysis/gantt/settings.js';
 import { catalog } from '../src/workspace/logic/tableEngine.js';
 import { evalFilter } from '../src/workspace/logic/filterBuilder.js';
+import * as E from '../src/engine/engine.js';
+import { elementMilestones, addMilestone, lockMilestone, unlockMilestone } from '../src/bim/milestones.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) fails++; };
@@ -277,6 +279,53 @@ ok(overlayAt(own, cpm4, '2024-07-15', 20).month === 2 && overlayAt(own, cpm4, '2
   const q = parseAsk('show windows on mars', ctx);
   ok(!askUnderstood(q) && runAsk(q, index, env).length === 0 && q.unknown.join() === 'windows,mars', 'nothing understood selects nothing and names the words it did not understand');
   ok(parseAsk('walls on level 7', ctx).unknown.join() === 'level 7' && ask('') === '', 'a storey number the model lacks is reported; an empty sentence selects nothing');
+}
+
+// G41 element milestones. In this suite because app/package.json is claimed (cursor-g42); a new script would have to land there, in ci-suites.mjs and test.yml together.
+console.log('element milestones: latest linked finish, lock is Finish On or Before, an unlinked element is not guessed');
+{
+  const H = 40;
+  const act = (id, dur, extra = {}) => ({ id, name: id, dur, preds: [], req: {}, cal: 'wd7', crash: null, ...extra });
+  const base = {
+    name: 'element milestones', horizon: H, defaultCal: 'wd7',
+    calendars: { wd7: E.makeCalendar('wd7', 'all', [1, 1, 1, 1, 1, 1, 1], 0, H) },
+    resources: [{ id: 'R', name: 'Crew', cap: 2, rate: 0 }],
+    activities: [act('A', 5), act('B', 8), act('C', 3, { cstr: { type: 'SNET', day: 1 } }), act('D', 2, { cstr: { type: 'SNET', day: 0 }, cstr2: { type: 'SNLT', day: 9 } })],
+    dayCost: 0, deadlineWd: null, penaltyPerDay: 0,
+  };
+  const links = new Map([['e1', ['A', 'B']], ['e2', 'C'], ['e3', 'D']]);
+  const added = addMilestone(base, ['e1', 'e2', 'e9']);
+  ok(added.project !== base && !base.ext, 'adding a milestone does not change the project it was given');
+  const row = elementMilestones(added.project, links)[0];
+  ok(row.elements.join() === 'e1,e2,e9' && row.activities.join() === 'A,B,C' && row.day === 8 && row.locked === false && row.late === 0, 'two elements, three activities: the day is the latest finish (8)');
+  ok(row.open.join() === 'e9', 'an element with no linked activity is reported and no activity is guessed');
+  const narrow = elementMilestones(added.project, new Map([['e1', 'A']]))[0];
+  ok(narrow.activities.join() === 'A' && narrow.day === 5 && narrow.open.join() === 'e2,e9', 'only the links that were passed count');
+  const locked = lockMilestone(added.project, links, added.id);
+  const by = (p, id) => p.activities.find(a => a.id === id);
+  ok(locked.ok && by(locked.project, 'A').cstr.type === 'FNLT' && by(locked.project, 'A').cstr.day === 8 && !by(locked.project, 'A').cstr2, 'lock adds Finish On or Before at the milestone day');
+  ok(by(locked.project, 'C').cstr.type === 'SNET' && by(locked.project, 'C').cstr.day === 1 && by(locked.project, 'C').cstr2.type === 'FNLT' && by(locked.project, 'C').cstr2.day === 8, 'an existing constraint stays; the lock uses the free slot');
+  ok(!by(base, 'A').cstr, 'the project given to lock is left unchanged');
+  const onTime = elementMilestones(locked.project, links)[0];
+  ok(onTime.locked === true && onTime.day === 8 && onTime.late === 0, 'just locked, the finish is the locked day');
+  const order = E.makeOrder(locked.project, 'LST');
+  const res = E.airl(locked.project, order);
+  const replay = E.airl(locked.project, res.order);
+  ok(res.ok && replay.ok && ['A', 'B', 'C'].every(id => res.F[id] <= 8 && replay.F[id] === res.F[id]), 'an AIRL replay stays on the locked day and repeats (' + ['A', 'B', 'C'].map(id => id + '=' + (res.F && res.F[id])).join(' ') + ')');
+  const slipped = { ...locked.project, activities: locked.project.activities.map(a => (a.id === 'B' ? { ...a, dur: 12 } : a)) };
+  const late = elementMilestones(slipped, links)[0];
+  const cpm = E.solveCPM(slipped);
+  ok(late.day === 12 && late.late === 4 && cpm.ok && cpm.LF.B <= 8 && cpm.F.B === 12, 'a later finish is late by the days past the lock, and the late date stays capped');
+  const back = unlockMilestone(locked.project, added.id);
+  ok(back.ok && !by(back.project, 'A').cstr && !by(back.project, 'A').cstr2, 'unlock removes the constraint lock added');
+  ok(by(back.project, 'C').cstr.type === 'SNET' && by(back.project, 'C').cstr.day === 1 && !by(back.project, 'C').cstr2, 'unlock leaves the constraint that was already there');
+  ok(elementMilestones(back.project, links)[0].locked === false, 'the milestone reports again and is not locked');
+  const blocked = addMilestone(base, ['e3']);
+  const refused = lockMilestone(blocked.project, links, blocked.id);
+  ok(!refused.ok && by(refused.project, 'D').cstr.type === 'SNET' && by(refused.project, 'D').cstr2.type === 'SNLT', 'both constraint slots full: lock adds nothing');
+  const bare = addMilestone(base, ['e9']);
+  const lone = elementMilestones(bare.project, links).find(r => r.id === bare.id);
+  ok(lone.activities.length === 0 && lone.day == null && lone.late === 0 && !lockMilestone(bare.project, links, bare.id).ok, 'no linked activity: no date is invented and lock does not write a constraint');
 }
 
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
