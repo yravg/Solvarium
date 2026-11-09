@@ -1595,6 +1595,15 @@ export const CATALOG = [
   "cluster": "gen"
  },
  {
+  "id": "F198",
+  "name": "Drafts: weekly status email, update narrative, basis of schedule, EoT notice letter, milestone table, look-ahead, one-pager, MPR section and meeting slides from the open schedule, every number cited",
+  "short": "Drafts",
+  "category": "compare",
+  "tier": 2,
+  "stories": 9,
+  "cluster": "wf"
+ },
+ {
   "id": "F197",
   "name": "Generator data: task scope and activities with daily output, levelling on a range, library package, scope update, cost versions and snapshots",
   "short": "Generator data",
