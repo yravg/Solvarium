@@ -538,6 +538,8 @@ jobs:
       # CODE-15: the parallel grouped runner finds every suite (the test:fast alias; a local speed-up, CI keeps one step per suite)
       - run: npm run test:run-tests
       - run: npm run test:dead
+      # build gate: every src file parses with esbuild (a module nothing imports can still break the build)
+      - run: npm run test:parse-gate
       - run: npm run test:ids
       - run: npm run test:safe
       - run: npm run test:generative

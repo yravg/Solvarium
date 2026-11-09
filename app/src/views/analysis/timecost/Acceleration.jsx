@@ -219,6 +219,7 @@ export default function Acceleration({ ctx, C, full }) {
         try {
           const result = targetedOptimize(modelSnap, project, rows, { goal, caps: Object.keys(caps).length ? caps : null, step: stepSnap, cal: calSnap });
           setToResult(result); setToPhase('done'); setToOpen(true);
+          if (ctx.setAn) ctx.setAn('timecost', { targeted: { cuts: result.cuts, addedCost: result.addedCost, daysGained: result.daysGained, reached: result.reached } }); // F192 Optimize plots it as its own series
         } catch (e) { setToPhase('error'); setToErr(e.message || String(e)); }
       }, 0);
     } catch (e) { fail(e.message || String(e)); }
