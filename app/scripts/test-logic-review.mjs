@@ -3,7 +3,7 @@
 import * as E from '../src/engine/engine.js';
 import { serializeProject, reviveProject } from '../src/projects/store.js';
 import { projectToXER, markSoftLinks, parseXER } from '../src/io/xer.js';
-import { reviewLinks, removeLinks, addChain, setSoft, drivingPath, ganttLinkPaint } from '../src/workspace/logic/logicReview.js';
+import { reviewLinks, removeLinks, addChain, setSoft, drivingPath, ganttLinkPaint, suggestSoftLinks } from '../src/workspace/logic/logicReview.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) fails++; };
@@ -99,6 +99,31 @@ console.log('driving path');
   const fwd = drivingPath(p, 'B', cpm, { successors: true });
   same(fwd, ['D', 'B', 'C', 'E']);
   ok(!fwd.includes('A') && !fwd.includes('F'), 'A and F are not on the driving path');
+}
+
+console.log('suggest soft links (M06)');
+{
+  // A ends day 2, D ends day 4, so D drives B and A -> B is the extra FS link M06 calls preferential.
+  const p = base();
+  const cpm = E.solveCPM(p);
+  const sug = suggestSoftLinks(p, cpm);
+  // C ends day 8 and drives E, so D -> E (D ends day 4) is preferential too.
+  same(keys(sug), ['A>B', 'D>E']);
+  ok(sug[0].type === 'FS' && sug[0].soft === false && typeof sug[0].reason === 'string' && sug[0].reason.length > 0, 'a suggestion is a hard FS row with a reason');
+  // Accepting it through setSoft leaves nothing to suggest.
+  const after = setSoft(p, sug, true).project;
+  same(keys(suggestSoftLinks(after, E.solveCPM(after))), []);
+  const one = setSoft(p, [sug[0]], true).project;
+  same(keys(suggestSoftLinks(one, E.solveCPM(one))), ['D>E']);
+  // A lag, a shared resource or a shared WBS parent take the link out of M06.
+  const lagged = proj([act('A', 2, []), act('D', 4, []), act('B', 3, [link('A', 'FS', { lag: 1 }), link('D')])]);
+  ok(suggestSoftLinks(lagged, E.solveCPM(lagged)).length === 0, 'a link with a lag is not suggested');
+  const shared = proj([{ ...act('A', 2, []), req: { R: 1 } }, act('D', 4, []), { ...act('B', 3, [link('A'), link('D')]), req: { R: 1 } }]);
+  ok(suggestSoftLinks(shared, E.solveCPM(shared)).length === 0, 'a shared resource is not suggested');
+  const wbs = proj([{ ...act('A', 2, []), wbs: '1.1' }, act('D', 4, []), { ...act('B', 3, [link('A'), link('D')]), wbs: '1.2' }]);
+  ok(suggestSoftLinks(wbs, E.solveCPM(wbs)).length === 0, 'a shared WBS parent is not suggested');
+  ok(suggestSoftLinks(proj([act('A', 1)]), E.solveCPM(proj([act('A', 1)]))).length === 0, 'no links, no suggestions');
+  ok(suggestSoftLinks(p, null).length === 0, 'no CPM result, no suggestions');
 }
 
 console.log(fails ? fails + ' failed' : 'all passed');
