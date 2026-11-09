@@ -585,7 +585,7 @@ const p = E.buildConstruction();
   const path = await import('node:path');
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'airl-ms-')), 'model-setup.local.json');
   const upstream = [];
-  const fakeFetch = async (url, init) => { upstream.push({ url, init }); return { ok: true, status: 200, json: async () => (/models$/.test(url) ? { data: [{ id: 'claude-opus-5-5' }, { id: 'claude-haiku-4-5' }] } : { content: [{ type: 'text', text: 'hi' }] }) }; };
+  const fakeFetch = async (url, init) => { upstream.push({ url, init }); if (init && init.headers && init.headers['x-api-key'] === 'sk-ant-REFUSED-0000') return { ok: false, status: 401, json: async () => ({ error: { message: 'invalid x-api-key' } }), text: async () => 'invalid x-api-key' }; return { ok: true, status: 200, json: async () => (/models$/.test(url) ? { data: [{ id: 'claude-opus-5-5' }, { id: 'claude-haiku-4-5' }] } : { content: [{ type: 'text', text: 'hi' }] }) }; };
   const cliCalls = [], cliState = { in: false };
   const fakeCli = {
     status: async () => { cliCalls.push('status'); return cliState.in ? { ok: true, account: 'max' } : { ok: false, detail: 'Not signed in.' }; },
@@ -608,6 +608,9 @@ const p = E.buildConstruction();
   check('setup: blank key keeps the stored key', JSON.parse(fs.readFileSync(file, 'utf8')).providers.claude.apiKey === secret && r.json.providers.claude.model === 'claude-haiku-4-5');
   r = await call('POST', '/api/model-setup/test', { id: 'claude' });
   check('setup: test connects and lists models', r.json.ok && r.json.cfg.providers.claude.connected && r.json.models.length === 2 && upstream[0].init.headers['x-api-key'] === secret && !r.raw.includes(secret));
+  r = await call('POST', '/api/model-setup/test', { id: 'claude', apiKey: 'sk-ant-REFUSED-0000', keepOld: true });
+  { const disk = JSON.parse(fs.readFileSync(file, 'utf8')).providers.claude;
+    check('setup: keepOld keeps the old key when a replacement key fails its test', !r.json.ok && disk.apiKey === secret && disk.connected === true && r.json.cfg.providers.claude.connected && !('keepOld' in disk), JSON.stringify({ ok: r.json.ok, connected: disk.connected })); }
   r = await call('POST', '/api/llm/chat', { id: 'claude', system: 's', messages: [{ role: 'user', content: 'hi' }] });
   check('setup: chat goes through the server', r.status === 200 && r.json.text === 'hi' && /\/messages$/.test(upstream[upstream.length - 1].url));
   r = await call('PUT', '/api/model-setup', { provider: { id: 'evil', apiKey: 'x' } });

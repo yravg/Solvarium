@@ -152,5 +152,16 @@ console.log('Models tab');
     ok(en.includes("'" + k + "'") && id.includes("'" + k + "'"), 'EN and ID string ' + k);
 }
 
+console.log('keepOld: a failing replacement key leaves the old key (chat shell key sheet)');
+{
+  const local = shim(), session = shim();
+  const fake = async (url, init) => { const auth = String((init && init.headers && (init.headers.authorization || init.headers.Authorization)) || ''); return auth.includes(KEY2) ? new Response('{"error":{"message":"bad key"}}', { status: 401 }) : new Response(JSON.stringify({ data: [{ id: 'm1' }] }), { status: 200 }); };
+  const s = M.browserStore(local, fake, session);
+  const first = await s.test('openrouter', { apiKey: KEY });
+  const h = await s.test('openrouter', { apiKey: KEY2, keepOld: true });
+  const p = M.providerFor(M.browserStore(local, fake, session).initial, 'openrouter');
+  ok(first.ok && !h.ok && p.apiKey === KEY && p.connected === true && !('keepOld' in p), 'keepOld: the old key stays stored and connected', JSON.stringify({ first: first.ok, h: h.ok, connected: p.connected }));
+}
+
 console.log(fail ? `\n${fail} FAILED` : '\nall key-storage checks passed');
 process.exit(fail ? 1 : 0);

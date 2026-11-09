@@ -254,7 +254,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ...chat.routes,
     ['GET', /^\/api\/ai\/setup$/, async ({ req, user }) => ai.setup(await orgFor(req, user)), true],
     ['PUT', /^\/api\/ai\/setup$/, async ({ req, user, body }) => ai.save(await orgFor(req, user, ['owner']), body), true],
-    ['POST', /^\/api\/ai\/setup\/test$/, async ({ req, user, body }) => { const { id, ...rest } = body; return ai.test(await orgFor(req, user, ['owner']), id, rest); }, true],
+    ['POST', /^\/api\/ai\/setup\/test$/, async ({ req, user, body }) => { const { id, keepOld, ...rest } = body; return ai.test(await orgFor(req, user, ['owner']), id, rest, { keepOld: keepOld === true }); }, true],
     // AUTO-DASH AD-80: a public dashboard link read for recreate (linkSnap.mjs: https, public hosts, 2 MB; a login wall asks for a screenshot)
     ['POST', /^\/api\/recreate\/link$/, async ({ req, user, body }) => { await orgFor(req, user); return linkSnap(body && body.url); }, true],
     ['GET', /^\/api\/ai\/usage$/, async ({ req, user }) => ai.usage(await orgFor(req, user)), true],
