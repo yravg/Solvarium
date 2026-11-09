@@ -17,7 +17,7 @@ import { extOf, setUserValue, coerce, normColor, display as ufDisplay } from './
 import { typeColor, typeOf } from './signals.js';
 import { spiderOpt } from '../../util/userPrefs.js';
 import { paletteOf } from './ganttPanes.js';
-import { pathChain, levelOf, groupKeyOf, wbsLabel, sortWbsPaths } from '../../analysis/gantt/filters.js';
+import { pathChain, levelOf, groupKeyOf, blockKeys, wbsLabel, sortWbsPaths } from '../../analysis/gantt/filters.js';
 import { drivingPreds } from '../../analysis/forensics/windows.js';
 import { isoOfDay } from '../../util/dates.js';
 import { makeCtx } from './ctx.js';
@@ -723,8 +723,8 @@ export function buildRows(view, project, opts = {}, ctx = {}) {
   }
   // one-level grouping by activity code, main resource (OBS) or an enumerated user field (the selector bar's code dimensions)
   if (view === 'activities' && opts.structure && opts.structure !== 'wbs' && opts.structure !== 'none') {
-    const ufc = opts.structure.startsWith('uf.') ? opts.structure.slice(3) : null, vals = ufc ? extOf(project).values : null;
-    const keyOf = (a) => (ufc ? String((vals[a.id] || {})[ufc] ?? '') || '(none)' : groupKeyOf(opts.structure, a));
+    const ufc = opts.structure.startsWith('uf.') ? opts.structure.slice(3) : null, vals = ufc ? extOf(project).values : null, blockOf = opts.structure === 'block' ? blockKeys(project) : null;
+    const keyOf = (a) => (ufc ? String((vals[a.id] || {})[ufc] ?? '') || '(none)' : groupKeyOf(opts.structure, a, blockOf));
     const order = [], members = new Map();
     for (const r of rows) { const k = keyOf(r); if (!members.has(k)) { members.set(k, []); order.push(k); } members.get(k).push(r); }
     const out = []; let n = 0; const collapsed = opts.collapsed || {};

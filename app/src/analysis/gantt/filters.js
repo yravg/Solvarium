@@ -4,16 +4,26 @@ import { openEndInfo } from '../../agent/dcma.js';
 
 export const levelOf = (path) => (path ? String(path).split(' / ').length : 1);
 
-/** Group key of an activity for the chosen row structure: WBS path, first activity code, or main resource (OBS). */
-export function groupKeyOf(structure, a) {
+/** Group key of an activity for the chosen row structure: WBS path, first activity code, main resource (OBS) or its site canvas block (blockOf = blockKeys(project)). */
+export function groupKeyOf(structure, a, blockOf) {
   if (structure === 'code') return (a.codes || [])[0] || 'No code';
   if (structure === 'obs') { const k = Object.keys(a.req || {}).sort((x, y) => (a.req[y] || 0) - (a.req[x] || 0))[0]; return k || 'Unassigned'; }
+  if (structure === 'block') return (blockOf && blockOf.get(a.id)) || 'No block';
   return a.wbs || 'Other';
+}
+/** Activity id -> the name of its site canvas block (project.ext.F193). A task on two blocks takes the first block in drawing order, so the bands stay a partition. */
+export function blockKeys(project) {
+  const out = new Map(), blocks = project && project.ext && project.ext.F193 && project.ext.F193.blocks;
+  for (const b of Array.isArray(blocks) ? blocks : []) {
+    if (!b || typeof b.id !== 'string' || !Array.isArray(b.tasks)) continue;
+    for (const t of b.tasks) if (typeof t === 'string' && !out.has(t)) out.set(t, (typeof b.name === 'string' && b.name.trim()) || b.id);
+  }
+  return out;
 }
 /** Which structures the data can drive. */
 export function structuresAvailable(project) {
   const acts = project.activities;
-  return { wbs: acts.some(a => a.wbs), code: acts.some(a => (a.codes || []).length), obs: acts.some(a => Object.keys(a.req || {}).length) };
+  return { wbs: acts.some(a => a.wbs), code: acts.some(a => (a.codes || []).length), obs: acts.some(a => Object.keys(a.req || {}).length), block: blockKeys(project).size > 0 };
 }
 
 /** Does a group row show, and do its activities? level = depth of the group. */
