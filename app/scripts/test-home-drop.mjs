@@ -66,5 +66,74 @@ ok(/prefers-reduced-motion: reduce/.test(css), 'HOM-073: the Home highlight does
 ok(!/#[0-9a-fA-F]{3,8}\b/.test(css), 'home-page.css holds no hex colour (tokens only)');
 ok(/\.sprj/.test(read('src/views/Header.jsx')) && /\.sprj/.test(read('src/projects/ProjectsTab.jsx')), 'HOM-021: the Open file pickers accept .sprj too');
 
+// ---- drop + ask: several files in one drop or pick (planBatch) — the schedule imports, table files become chat references
+eq(D.planBatch([]), { schedule: null, refs: [], left: [] }, 'no file: nothing to do');
+eq(D.planBatch(['a.xer']), { schedule: 0, refs: [], left: [] }, 'one schedule: it imports');
+eq(D.planBatch(['a.xer', 'b.xlsx']), { schedule: 0, refs: [1], left: [] }, 'XER + workbook: the XER imports, the workbook is a reference');
+eq(D.planBatch(['b.xlsx', 'a.XER']), { schedule: 1, refs: [0], left: [] }, 'workbook first: the XER (any case) still imports, the workbook is a reference');
+eq(D.planBatch(['b.xlsx', 'c.csv']), { schedule: 0, refs: [1], left: [] }, 'only tables: the first is tried as a schedule (a reference if it has no task table)');
+eq(D.planBatch(['a.xer', 'b.xml', 'c.xlsx']), { schedule: 0, refs: [2], left: [1] }, 'a second schedule file is left out (one at a time)');
+eq(D.planBatch(null), { schedule: null, refs: [], left: [] }, 'bad input: nothing');
+
+// ---- chat references (workspace/logic/chatRefs.js): a reconciliation-style workbook, synthetic values
+{
+  const R = await import('../src/workspace/logic/chatRefs.js');
+  const day = (iso) => Date.parse(iso + 'T00:00:00Z') / 60000; // readDsvBook: a date cell = integer minutes since 1970
+  const book = { sheets: [
+    { name: 'Summary', rows: [['Demo reconciliation summary'], [], ['Line items assessed', 46], ['Compliant', 9], ['Late', { v: 37, f: '=COUNTIF(X:X,">0")' }], ['Largest slip (days)', 28, null, null]] },
+    { name: 'Reconciliation', rows: [['No.', 'Item', 'Need date', 'Ready date'], ['DEMO-001', 'Spool', day('2027-03-08'), day('2027-03-06')]] },
+    { name: 'Empty', rows: [[], [null, '']] },
+  ] };
+  const ref = R.refFromBook('demo.xlsx', 1234, book);
+  eq(ref.sheets.map(s => [s.name, s.rows.length]), [['Summary', 5], ['Reconciliation', 2]], 'empty rows and the empty sheet are dropped');
+  eq(ref.sheets[0].rows[3], ['Late', '37'], 'a formula cell gives its cached value');
+  eq(ref.sheets[0].rows[4], ['Largest slip (days)', '28'], 'trailing empty cells are dropped');
+  eq(ref.sheets[1].rows[1], ['DEMO-001', 'Spool', '2027-03-08', '2027-03-06'], 'date cells (whole days in minutes) read as YYYY-MM-DD');
+  eq(R.refFromBook('x', 0, { sheets: [{ name: 'S', rows: [[46, 1440, 2.5]] }] }).sheets[0].rows[0], ['46', '1440', '2.5'], 'small numbers stay numbers (1440 min = 1970-01-02 is not read as a date)');
+  const txt = R.refFromText('list.csv', 10, '﻿a,b\r\n\r\n"x",2\n');
+  eq(txt.sheets[0].rows, [['a', 'b'], ['x', '2']], 'CSV: BOM, blank lines and quotes handled');
+  const blk = R.refsBlock([ref]);
+  ok(blk.startsWith('The planner attached these files as references') && blk.includes('### demo.xlsx · sheet Reconciliation (2 rows)') && blk.includes('DEMO-001 | Spool | 2027-03-08 | 2027-03-06'), 'refsBlock: titled sheets, one line per row');
+  eq(R.refsBlock([]), '', 'refsBlock: no refs, no text');
+  const cut = R.refsBlock([ref], 200);
+  ok(cut.length < 320 && /\[\d+ more rows not sent: the references are cut at 200 characters\]/.test(cut), 'refsBlock: cut at max on a row boundary, the cut said');
+  const ro = R.refReadout([ref]);
+  ok(ro.includes('**Reference: demo.xlsx** · Summary (5 rows), Reconciliation (2 rows)') && ro.includes('- Line items assessed: 46') && /does not read free tables/.test(ro), 'refReadout: sheets, first rows as label: value, and that a model is needed');
+  eq(R.refKey(ref), 'demo.xlsx:1234', 'refKey = name + size');
+}
+// ---- wiring: Send imports a waiting file first; Home imports are saved as a new schedule; no task table on Home = a reference
+{
+  const cmp = read('src/views/HomeComposer.jsx'), io = read('src/state/io.js'), dz = read('src/views/HomeDrop.jsx'), ag = read('src/state/agentChat.js');
+  ok(/if \(v\.importPreview && v\.onPreviewConfirm\) \{ v\.onPreviewConfirm\(\); app\.setState\(s => s, \(\) => ask\(typed\)\); return; \}/.test(cmp), 'Send with an import check open: import first, then ask (after the import commits)');
+  ok(cmp.includes("v.onAgentSend(t, 'planner', { refs })") && !cmp.includes('refsBlock(refs)'), 'the references go with the question (rules / local model); a server turn gets them once, in its context (chat/digest.js)');
+  ok(/type="file" hidden multiple accept/.test(cmp), 'the attach button picks several files');
+  ok(io.includes('if (home) opts = { toProject: true, asRef: true, ...opts };') && io.includes('if (opts && opts.asRef) return this.chatRefAdd(file);'), 'Home: a new schedule in Projects; no task table becomes a reference');
+  ok(dz.includes('D.planBatch(b.map(x => x.file.name))') && dz.includes('app.chatRefAdd(x.file)'), 'the Dropzone batch follows planBatch');
+  ok(ag.includes('planBatch(fs.map(f => f.name))'), 'the composer attach follows planBatch');
+  for (const k of ['ws.home.refs', 'ws.home.ref_tip', 'ws.home.ref_sheets_1', 'ws.home.ref_sheets_n', 'ws.home.ref_remove']) ok(home.en[k] && home.id[k], 'string ' + k + ' in en and id');
+}
+
+// ---- Home suggestions (workspace/logic/homeSuggest.js): what to do with the dropped or open schedule, by file type and content
+{
+  const S = await import('../src/workspace/logic/homeSuggest.js');
+  const proj = { activities: [{ id: 'A', preds: [] }, { id: 'B', preds: [{ id: 'A' }] }], resources: [] };
+  const fx = S.facts(proj, 'xer');
+  eq(fx, { kind: 'XER', activities: 2, links: 1, resources: 0, costed: false, p6: true }, 'facts: counts, kind upper-cased, an XER is a P6 file');
+  const s = S.suggest(fx);
+  eq(s.ask.map(x => x.id), ['overview', 'critical', 'drag'], 'ask: overview, critical, drag (no resources: no over-capacity question)');
+  eq(s.open.map(x => x.id), ['dcma', 'scorecard', 'fuse', 'parity', 'acumen', 'compare'], 'open: Assure (DCMA, scorecard, Fuse, parity), Acumen Risk, Compare; no cost: no Crash');
+  eq(s.ask[0].act, { ask: 'Analyze this schedule' }, 'the overview asks the wording the rules answer with the insights');
+  eq(s.open.find(x => x.id === 'acumen').act, { tab: 'risk', sub: 'acumen' }, 'Acumen Risk opens Risk · Acumen Risk');
+  eq(s.open[0].act, { tab: 'assurance', sub: 'quality' }, 'DCMA opens Assure · Quality');
+  const xl = S.suggest(S.facts({ ...proj, resources: [{ id: 'R', rate: 50 }] }, 'XLSX'));
+  ok(!xl.open.some(x => x.id === 'parity' || x.id === 'compare') && xl.open.some(x => x.id === 'crash') && xl.ask.some(x => x.id === 'overload'), 'a workbook: no P6 parity / compare; a resource rate brings Crash and the over-capacity question');
+  eq(S.suggest(S.facts({ activities: [] }, 'XER')), { ask: [], open: [] }, 'no activities: nothing to suggest');
+  eq(S.suggest(null), { ask: [], open: [] }, 'bad input: nothing');
+  for (const it of [...s.ask, ...s.open, ...xl.ask, ...xl.open]) ok(home.en[it.label] && home.en[it.why] && home.id[it.label] && home.id[it.why], 'strings for ' + it.id + ' in en and id');
+  const tab = read('src/views/HomeTab.jsx');
+  ok(/if \(shownWin\(c\) && app\.wsClose\) \{ app\.wsClose\(c\.featureId\); return; \}/.test(tab), 'a Home menu item whose window shows closes it on the next click');
+  ok(read('src/views/HomeImport.jsx').includes("data-testid=\"home-imp-fold\"") && home.en['ws.home.imp_sum'], 'the import check folds to one line');
+}
+
 console.log(fails ? `test-home-drop: ${fails} FAILED` : 'test-home-drop: all passed');
 process.exit(fails ? 1 : 0);

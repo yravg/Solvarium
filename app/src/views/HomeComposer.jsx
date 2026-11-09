@@ -13,6 +13,7 @@ import hub from '../i18n/ws/hub.js';
 import chatStrings from '../i18n/ws/chat.js';
 import { G } from '../workspace/shell/glyphs.jsx';
 import * as C from '../workspace/logic/homeComposer.js';
+import { refKey } from '../workspace/logic/chatRefs.js';
 import * as H from '../chat/homeChat.js';
 import * as R from '../chat/runs.js';
 import { streamTurn } from '../chat/api.js';
@@ -83,7 +84,9 @@ function Hint() {
   return <p className="hc-hint" data-testid="home-cmp-hint">{s.split(/([\u0001\u0002])/).map((p, i) => (p === '\u0001' ? <kbd key={i}>{tr('ws.chat.kbd_enter')}</kbd> : p === '\u0002' ? <kbd key={i}>{tr('ws.chat.kbd_shift_enter')}</kbd> : p))}</p>;
 }
 
-export default function HomeComposer({ app, v, top, onSent }) { // top: what Home shows above the text box (views/HomeImport.jsx, HOM-023, 060, 080); onSent: Home shows the thread
+// top: what Home shows above the text box (views/HomeImport.jsx, HOM-023, 060, 080); onSent: Home shows the thread; askRef: Home's suggestions
+// panel (HomeSuggest.jsx) sends a question through this Send
+export default function HomeComposer({ app, v, top, onSent, askRef }) {
   const name = app.projActive && app.projActive() && app.project ? String(app.project.name || '') : ''; // the open schedule, as the context line reads it
   const [text, setText] = React.useState('');
   const [outcome, setOutcome] = React.useState(null); // null, a key of C.NOTE or MINE, or failed / fallback (C.retryPrompt): what the line under the box says
@@ -96,6 +99,7 @@ export default function HomeComposer({ app, v, top, onSent }) { // top: what Hom
   const models = online ? shell.models : H.localModels(v.agChat);
   const server = online && (pick.compare || (!!pick.model && pick.model !== 'auto' && !String(pick.model).startsWith('local:'))); // this turn streams from the server
   const busy = !!v.agBusy || !!live;
+  const refs = app.state.homeRefs || []; // chat references: files that are not a schedule, read with every question until removed (chatRefs.js)
   const wallet = shell.me && shell.me.balance ? (shell.me.wallet === 'org' ? shell.me.balance.org : shell.me.balance.personal) : null;
   const noCredits = server && shell.mode === 'credits' && !!wallet && wallet.balance <= 0; // CHS-055: Send off, the draft kept
   const max = H.compareMax(shell.me);
@@ -107,7 +111,7 @@ export default function HomeComposer({ app, v, top, onSent }) { // top: what Hom
 
   const sendServer = async (q, o = {}) => { // a chosen model or Compare: POST turn, columns stream into the session (CH03)
     const turnId = uid(), sessionId = app.state.agent.sessionId, ids = pick.compare ? pick.sel.slice() : [pick.model], mode = o.mode || shell.mode;
-    const body = { turnId, sessionId: sessionId || turnId, mode, models: ids, skill: pick.compare ? null : skill, webSearch: !pick.compare && webLive && web, messages: H.turnMessages(app.state.agent.msgs, q), attachments: [] };
+    const body = { turnId, sessionId: sessionId || turnId, mode, models: ids, skill: pick.compare ? null : skill, webSearch: !pick.compare && webLive && web, messages: H.turnMessages(app.state.agent.msgs, q), attachments: [] }; // the references go in the turn context (chat/digest.js, WF-T05)
     let msgT = null;
     setGate(null); setOutcome(null); setLive(turnId);
     const res = await R.startRun({ turnId, body, sessionId, stream: streamTurn, onStart: () => {
@@ -128,13 +132,19 @@ export default function HomeComposer({ app, v, top, onSent }) { // top: what Hom
     if (res.gate) { setGate(res.gate); return; } // CHS-044 / 067: the server text and one button; the draft stays
     if (!res.aborted) setOutcome('server_off'); // nothing spins: the draft stays and the note says what to do
   };
+  // drop + ask: a file waiting in the import check is imported first (a new schedule, state/io.js) and the question is asked about it
   const send = (typed = text) => {
     if (busy) return;
+    if (v.importPreview && v.onPreviewConfirm) { v.onPreviewConfirm(); app.setState(s => s, () => ask(typed)); return; }
+    ask(typed);
+  };
+  if (askRef) askRef.current = (q) => send(q);
+  const ask = (typed) => {
     if (server) { const q = String(typed).trim(); if (q || (!pick.compare && skill)) sendServer(q || H.skillText(skill, '', app.project)); return; }
     const t = H.skillText(skill, typed, app.project); // offline or Auto: a chosen skill with an empty box sends its preset (Decision 6)
     if (!C.canSend(t, busy) || !v.onAgentSend) return;
     const before = app.state.agent.msgs, from = before.length;
-    Promise.resolve(v.onAgentSend(t)).catch(bestEffort('Home send: a turn that threw reads as failed once it ends, with Retry (HOM-062)'));
+    Promise.resolve(v.onAgentSend(t, 'planner', { refs })).catch(bestEffort('Home send: a turn that threw reads as failed once it ends, with Retry (HOM-062)'));
     app.setState(s => s, () => { // after React commits the user message agentSend pushed
       if (!C.accepted(before, app.state.agent.msgs, from, t)) { setOutcome('not_sent'); return; } // HOM-062: the typed text stays
       setText(''); setOutcome('sent'); turn.current = { text: t, from }; last.current = t; lastFrom.current = from;
@@ -174,12 +184,21 @@ export default function HomeComposer({ app, v, top, onSent }) { // top: what Hom
         {text.startsWith('/') ? <div className="smod-slash-host"><React.Suspense fallback={null}>
           <ModSlash app={app} text={text} ctl={slash} onBuiltin={(t) => send(t)} onRan={() => { setText(''); setOutcome('sent'); }} />
         </React.Suspense></div> : null}
+        {refs.length ? (
+          <div className="home-cmp-refs" role="list" aria-label={tr('ws.home.refs')} data-testid="home-cmp-refs">
+            {refs.map(r => (
+              <span key={refKey(r)} role="listitem" className="home-cmp-ref" title={tr('ws.home.ref_tip')} data-testid="home-cmp-ref">
+                <G n="doc" s={14} /><b>{r.name}</b><span className="home-cmp-refn">{tr(r.sheets.length === 1 ? 'ws.home.ref_sheets_1' : 'ws.home.ref_sheets_n', { n: r.sheets.length })}</span>
+                <button type="button" className="home-cmp-refx" aria-label={tr('ws.home.ref_remove', { name: r.name })} title={tr('ws.home.ref_remove', { name: r.name })}
+                  data-testid="home-cmp-ref-remove" onClick={() => app.setState(s => ({ homeRefs: (s.homeRefs || []).filter(x => refKey(x) !== refKey(r)) }))}><G n="x" s={12} /></button>
+              </span>))}
+          </div>) : null}
         <textarea className="home-cmp-tx" aria-label={tr('ws.home.cmp_label')} placeholder={tr(name ? 'ws.home.cmp_ph' : 'ws.home.cmp_ph_none')}
           data-testid="home-cmp-text" value={text} onChange={e => { setText(e.target.value); if (!busy) setOutcome(null); }} onKeyDown={onKey} />
         <div className="home-cmp-f">
           <button type="button" className="home-cmp-ib" aria-label={tr('ws.home.cmp_attach')} title={tr('ws.home.cmp_attach')} data-testid="home-cmp-attach"
             onClick={() => fileRef.current && fileRef.current.click()}><G n="attach" s={14} /></button>
-          <input ref={fileRef} type="file" hidden accept={ACCEPT.join(',')} onChange={v.onAgAttach} data-testid="home-cmp-file" />
+          <input ref={fileRef} type="file" hidden multiple accept={ACCEPT.join(',')} onChange={v.onAgAttach} data-testid="home-cmp-file" />
           <ScheduleChip app={app} name={name} />
           <ModelPicker models={models} online={online} mode={shell.mode} byok={shell.me && shell.me.byok} max={max} pick={pick}
             onLocal={(r) => { if (v.agChat && v.agChat.onProvider) v.agChat.onProvider(r.provider); }}
