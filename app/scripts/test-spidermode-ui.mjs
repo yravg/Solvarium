@@ -1,0 +1,60 @@
+// UI smoke for Spider Mode (SM-001, SM-003, SM-006, SM-008, SM-010). Needs a dev server:
+//   SOLV_API_URL=http://127.0.0.1:9 npx vite --host 127.0.0.1 --port 33162 ; UI_URL=http://127.0.0.1:33162 node scripts/test-spidermode-ui.mjs
+// Opens the demo project, picks Spider Project on the Mode tab, walks the bar, reloads, and leaves the mode again.
+import { chromium } from 'playwright';
+
+const BASE = process.env.UI_URL || 'http://localhost:33033';
+let fails = 0;
+const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
+const T = (id) => '[data-testid="' + id + '"]';
+const browser = await chromium.launch();
+const pg = await (await browser.newContext({ viewport: { width: 1500, height: 900 } })).newPage();
+await pg.route('**/api/**', r => r.abort());
+const errors = [];
+pg.on('pageerror', e => errors.push(e.message));
+const btns = () => pg.$$eval(T('sp-bar') + ' > button[role="menuitem"]', l => l.map(b => b.dataset.testid.replace('sp-menu-btn-', '')));
+const openDemo = async () => {
+  await pg.waitForSelector(T('ws-status'), { timeout: 30000 });
+  if (!(await pg.evaluate(() => !!(window.__wsApp && window.__wsApp.project)))) { await pg.click(T('switcher')); await pg.click(T('switch-construction')); await pg.waitForTimeout(500); }
+  await pg.evaluate(() => window.__wsApp.setState({ tab: 'gantt', menu: null })); // Home has no ribbon row: the Mode body shows on a schedule screen
+  await pg.waitForTimeout(200);
+};
+
+try {
+  await pg.goto(BASE); await openDemo();
+  if (await pg.locator(T('sp-bar')).count()) { await pg.click(T('sp-menu-btn-solvarium')); await pg.click(T('bar-item-sp-mode')); } // a stored Spider Mode from an earlier run
+  await pg.click(T('hdr-group-mode')); await pg.click(T('mode-spider'));
+  await pg.waitForSelector(T('sp-bar'), { timeout: 5000 });
+  ok(await pg.locator(T('sp-bar')).isVisible(), 'Spider Project on the Mode tab puts the Spider bar in the tab row');
+  ok(!(await pg.locator(T('hdr-group-plan')).count()), 'the ribbon tab row steps aside');
+  const first = await btns();
+  ok(first.at(-1) === 'solvarium' && first.includes('calc') && first.includes('window') && first.includes('help'), 'menus then Solvarium: ' + first.join(' '));
+  await pg.click(T('sp-menu-btn-calc'));
+  ok(await pg.locator(T('sp-menu-calc')).isVisible(), 'a menu opens on click');
+  ok(await pg.locator(T('sp-menu-calc') + ' [data-testid="bar-item-calc:cpm"]').count() === 1, 'Calculation holds Spider\'s CPM command (F9)');
+  await pg.keyboard.press('Escape');
+  ok(!(await pg.locator(T('sp-menu-calc')).count()), 'Esc closes it');
+  await pg.focus(T('sp-menu-btn-project')); await pg.keyboard.press('ArrowRight');
+  ok(await pg.evaluate(() => document.activeElement && document.activeElement.dataset.testid) === 'sp-menu-btn-' + first[1], 'ArrowRight walks the bar from the focused menu');
+  // SM-003: the bar follows the view
+  const win = () => pg.getAttribute(T('sp-bar'), 'data-window');
+  const setSt = (patch) => pg.evaluate((p) => window.__wsApp.setState(s => ({ ...p, gantt: { ...(s.gantt || {}), ...(p.gantt || {}) }, menu: null })), patch).then(() => pg.waitForTimeout(150));
+  ok(await win() === 'gantt-act', 'Gantt -> Activity Gantt bar');
+  await setSt({ gantt: { view: 'res' } }); ok(await win() === 'gantt-res', 'resource view -> Resource Gantt bar');
+  await setSt({ gantt: { view: 'act' }, tab: 'data' }); ok(await win() === 'table' && (await btns()).includes('table') && !(await btns()).includes('gantt'), 'the tables -> Table bar with its Table menu');
+  await setSt({ tab: 'home' }); ok(await win() === 'main' && !(await btns()).includes('gantt'), 'Home -> Main window bar');
+  await setSt({ tab: 'gantt' });
+  await pg.click(T('sp-menu-btn-window'));
+  ok(await pg.locator(T('sp-menu-window') + ' ' + T('bar-item-sp:view')).innerText() === 'Activity Gantt', 'Window menu heads with the active view');
+  ok(await pg.locator(T('sp-menu-window') + ' ' + T('bar-item-sp:view') + ' svg').count() === 1, 'and carries the check (SM-006)');
+  await pg.keyboard.press('Escape');
+  await pg.reload(); await openDemo();
+  ok(await pg.locator(T('sp-bar')).isVisible(), 'a reload keeps Spider Mode (per user)');
+  await pg.click(T('sp-menu-btn-solvarium')); await pg.click(T('bar-item-sp-mode'));
+  await pg.waitForSelector(T('hdr-group-plan'), { timeout: 5000 });
+  ok(!(await pg.locator(T('sp-bar')).count()) && await pg.locator(T('mode-bar')).isVisible(), 'Solvarium > Mode leaves Spider Mode and shows the Mode tab');
+  ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
+} catch (e) { ok(false, 'threw: ' + e.message); }
+await browser.close();
+console.log(fails ? fails + ' failed' : 'test-spidermode-ui: all passed');
+process.exit(fails ? 1 : 0);
