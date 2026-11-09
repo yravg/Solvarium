@@ -74,3 +74,7 @@ Built on main / cpa-continue:
    - `test:server-community` (178/178 pass).
    - `test:cpa` (all pass).
    - `test:plg-store` (83/83 pass).
+
+## 2026-11-09 G2 risk: XER round trip on real schedules
+
+Fixtures are on the VPS (`/home/user/dev/Solvarium/client-data/p6`, 61 top-level XERs, 1,635 with subfolders; key map in the main clone's gitignored `app/scripts/fixtures.local.json`), so the real-file gates run here: test:xer, test:xer-fidelity, test:xer-export, test:p6-golden, test:parity all green. A round-trip probe (import, export, import, compare activities, links, durations, lags, WBS and CPM finish) over every file: 1,634 of 1,635 exact; 42 of 43 with 200+ activities. The one failure (2,880 activities, 791 -> 792 d) was the writer keying the finish-inside-the-day rule on `a.dur > 0` while the import keys it on the task type: fixed in `io/xer.js` (8b9780d61, test:xer +4, fail first). Re-run after the fix stopped at 66 files when the VPS ran low on memory; the failing file and all 30 large files reached pass. Open: (1) WBS names round-trip as their codes (diffProjects does not compare names); (2) the probe is a scratch script, not a gate yet; (3) levelled P6 re-export for the P6 bar is the owner's.
