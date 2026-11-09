@@ -4,6 +4,7 @@ const S = {
   // shell
   'ws.set.nav': ['Settings sections', 'Bagian pengaturan'],
   'ws.set.back': ['Back to app', 'Kembali ke aplikasi'],
+  'ws.set.all': ['All settings…', 'Semua pengaturan…'], // the avatar menu's entry to this page (Header.jsx); loaded at start with the update pop-up
   'ws.set.search': ['Search settings', 'Cari pengaturan'],
   'ws.set.ctrl_f': ['Ctrl + F', 'Ctrl + F'],
   'ws.set.esc': ['Esc', 'Esc'],
