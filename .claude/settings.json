@@ -31,5 +31,8 @@
         ]
       }
     ]
+  },
+  "enabledPlugins": {
+    "cache-tax@claude-code-mods": true
   }
 }

@@ -65,7 +65,7 @@ function readBriefing(file) {
 }
 
 // ratchet floors of the stored project tables (measured; raise them when the path rule gets closer to Acumen's, never lower)
-const PROJ_FLOOR = { 'acumen-risk-a': { crit: 699, ev: 5 }, 'acumen-risk-b': { crit: 711, ev: 3 } }, projFail = [];
+const PROJ_FLOOR = { 'acumen-risk-a': { crit: 699, ev: 5, unc: 999 }, 'acumen-risk-b': { crit: 711, ev: 3, unc: 999 } }, projFail = [];
 const score = {}, certs = {};
 // cert: the certificate class that explains a mismatch from Acumen's own data (null: none applies)
 const cell = (metric, equal, cert = null) => {
@@ -116,23 +116,26 @@ for (const [key, f] of fixtures) {
   // each event on the own-credited path, summed over all iterations.
   if (stored && stored.project && runs[0].traces) {
     const pk = model.track.reduce((b, ti, k) => (runs[0].det[k] > runs[0].det[b] ? k : b), 0), tr0 = runs[0].traces, n = net.tasks.length;
-    const evs = new Map(), crit = new Int32Array(n);
+    const evs = new Map(), crit = new Int32Array(n), uncS = new Float64Array(n);
     for (let it = 0; it < N0; it++) {
       const { path, own } = tr0[it].paths[pk], on = new Set(path.filter((j, q) => own[q]));
       for (const j of path) crit[j]++;
+      path.forEach((j, q) => { if (own[q]) uncS[j] += tr0[it].paths[pk].unc[q]; });
       for (let q = 0; q < tr0[it].ev.length; q += 3) if (on.has(tr0[it].ev[q])) { const id = runs[0].events[tr0[it].ev[q + 1]].id; evs.set(id, (evs.get(id) || 0) + tr0[it].ev[q + 2]); }
     }
-    let cEq = 0, cN = 0, eEq = 0, eN = 0;
+    let cEq = 0, cN = 0, eEq = 0, eN = 0, uEq = 0, uN = 0;
     for (const [code, a] of stored.activities) {
       const j = net.tasks.findIndex(t => t.code === code), c = a.criticality;
       if (j < 0 || !c) continue;
       const th = c.logic + c.uncertainty + c.events.reduce((x, [, v]) => x + v, 0);
       if (th || crit[j]) { cN++; if (th === crit[j]) cEq++; }
+      const pu = a.projectContribution && a.projectContribution.uncertainty; // uncertainty minutes on the own-credited path, summed over the iterations
+      if (pu || uncS[j]) { uN++; if (Math.abs(pu - uncS[j]) <= 1) uEq++; }
     }
     for (const [id, v] of stored.project.projectContribution.events) { eN++; if (Math.abs(v - (evs.get(id) || 0)) <= 1) eEq++; }
     const fl = PROJ_FLOOR[key] || { crit: 0, ev: 0 };
-    const okP = cEq >= fl.crit && eEq >= fl.ev;
-    console.log(`  stored project tables (ratchet): criticality ${cEq}/${cN} (floor ${fl.crit}), event totals ${eEq}/${eN} (floor ${fl.ev})${okP ? '' : ' X'}`);
+    const okP = cEq >= fl.crit && eEq >= fl.ev && uEq >= fl.unc;
+    console.log(`  stored project tables (ratchet): criticality ${cEq}/${cN} (floor ${fl.crit}), event totals ${eEq}/${eN} (floor ${fl.ev}), uncertainty minutes ${uEq}/${uN} (floor ${fl.unc})${okP ? '' : ' X'}`);
     if (!okP) projFail.push(key);
   }
   runs[0].traces = null;

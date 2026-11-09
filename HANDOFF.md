@@ -46,3 +46,31 @@ Owner approved canvas v5 and the recommended defaults for Q1 to Q6; the delivery
 ## 2026-11-03 Home as hub phase 4
 
 Merged on `claude/home-hub` (PR 18): Skedy knows the pane tab and drives "Open <feature> and <edit>" to one proposal, Indonesian screen names, mod panels in the catalogue, Open chips in Assist; Critical path watcher example mod and Make a mod; Session rail all schedules, Pin, per-user sync with a private server record (403 for anyone else, including org owner and admins). Owner decision open: organisation export and operator access still include members' sessions. Detail: `docs/handoff/home-hub.md`.
+
+## 2026-11-04 Community plugins and agent doors (CPA) and Community page revamp (zzTakeOff parity)
+
+Built on main / cpa-continue:
+1. **Community plugins and agent doors (CPA) MVP (steps 0-6)**:
+   - Cores: `app/src/cpa/fragnet.js`, `progress.js`, `help.js`, `registry.js`.
+   - Bridge doors: `server/bridge/cpa.mjs` (tools `solv.cpa.fragnet`, `progress`, `help`, `registry`), `server/bridge/SKILL.md`, `registry.json`, `solv repl`.
+   - WebMCP: `app/src/plugins/webmcp.js` behind user switch in F173 (Settings > Agent access).
+   - In-app pages: CP01 Add-ins tab is the Store page (`F171Window` with `props.page`), CP06 Community top tab (`F174Window` as page, group `community`, shortcut `K`), CP08 Settings > Agent access (`settings-agent-access` opens F173).
+   - Add-in packs: `cpa-fragnet` and `cpa-progress` with `insert_activity` and `progress` proposal edits (`plugins/extEdits.js`).
+   - Detail: `docs/handoff/cpa.md`.
+
+2. **Community channel page interactivity & zzTakeOff parity (`F174Window.jsx`)**:
+   - Owner design feedback addressed on `http://localhost:33033/` Community tab:
+     - Real-time channel search/filter input (`.cm-side-filter`, `.cm-side-search`) filtering 20 channels dynamically.
+     - Collapsible group headers (`.cm-grp-head`) with animated arrow indicators for `COMMUNITY`, `INTEGRATIONS`, `BLOG`, and `HELP`.
+     - Live thread count badges (`.cm-count`) per channel.
+     - 20 distinct channel brand colors and updated glyphs (`CHANNEL_COLORS`, `channelColor(id)` in `app/src/community/channels.js`).
+     - Soft rounded active pill styling (`#E5E7EB` with dark crisp text `#0F172A` and accent left highlight `inset 3px 0 0 var(--accent)`), preserving channel icon colors.
+     - Fixed empty dummy feeds: `client.list()` and `client.get()` in `app/src/community/client.js` now fallback to `seedPosts()` / `seedComments()` when backend returns 0 posts / 0 counts.
+     - Local database seeding: `app/scripts/seed-local-community.mjs` seeds 16 posts and 19 comments into `app/api.local.db` (`community_posts`, `community_comments`, `community_apps`).
+   - Detail: `docs/handoff/extensions-community.md`.
+
+3. **Verification**:
+   - `test:community-model` (174/174 pass).
+   - `test:server-community` (178/178 pass).
+   - `test:cpa` (all pass).
+   - `test:plg-store` (83/83 pass).
