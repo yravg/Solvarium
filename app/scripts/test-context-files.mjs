@@ -107,6 +107,7 @@ const rp = await readDocument(letterPdf, 'letter.pdf');
 ok(rp.ok && rp.pages === 2 && /\[page 2\]/.test(rp.text), 'PDF: text layer with page markers, 2 pages');
 ok(rp.facts.dated.iso === '2025-02-03' && rp.facts.periods.find(p => p.n === 14).due.iso === '2025-02-17' && rp.facts.periods.find(p => p.n === 14).page === 1, 'PDF: 14 days on page 1, due 17/02/2025');
 ok(rp.facts.periods.find(p => p.n === 5).page === 2, 'PDF: the working-day limit is cited to page 2');
+ok(rp.facts.events.some(e => /^Subject: Late access to Area B/.test(e.quote)) && !rp.facts.events.some(e => /Date: 3 February/.test(e.quote)) && /^Late access to Area B/.test(rp.facts.subject), 'PDF (one text line per page): the "Date:" and "Subject:" labels start their own sentences; the subject is read');
 const rd = await readDocument(dpr, 'dpr.docx');
 ok(rd.ok && /Site clearing started 08\/07\/2024/.test(rd.text), 'Word: paragraphs read through fieldDocx readDocx');
 const e1 = emlText(eml);
@@ -152,6 +153,12 @@ const app = { project: P, state: host.state, schedule: () => scheduleApi(host) }
 const g = contextChatTurn(app, { msg: 'update progress', refs: [cP.ref] });
 ok(g.tool === 'propose' && g.reply.proposal.kind === 'progress' && /^pg\d+$/.test(g.reply.proposal.id) && g.reply.proposal.impact.seen && !('project' in g.reply.proposal), 'contextChatTurn: the proposal goes through schedule().propose (impact on the updated project), lands without its project copy');
 ok(contextChatTurn(app, { msg: 'x', refs: [] }) === null, 'contextChatTurn: no references, no turn');
+ok(contextChatTurn(app, { msg: 'Show critical path', refs: [cD.ref] }) === null && contextChatTurn(app, { msg: 'What is the total float of #A3?', refs: [cR.ref] }) === null, 'a question the rules understand is answered by them, the files stay attached');
+ok(contextChatTurn(app, { msg: 'What does this letter ask of us and by when?', refs: [cD.ref] }).tool === 'read' && contextChatTurn(app, { msg: 'Use this reconciliation as context: why did the finish move?', refs: [cR.ref] }).tool === 'read', 'questions about the files are answered from them');
+ok(contextChatTurn(app, { msg: 'Show critical path', refs: [cP.ref] }).reply.proposal, 'a progress return not applied yet still comes back as the proposal');
+const doneApp = { ...app, project: applyProgressFix(P, t1.proposal.fix) };
+ok(contextTurn({ ...ctx, project: doneApp.project, msg: 'Show critical path', refs: [cP.ref], understood: true }) === null, 'once applied, the return no longer takes over other questions');
+ok(/Nothing to apply/.test(contextTurn({ ...ctx, project: doneApp.project, msg: 'update progress', refs: [cP.ref] }).reply.text), 'asked again about progress once applied: "Nothing to apply"');
 
 console.log('UPDATE-11: progress from a daily report');
 ok(progressLines('Mobilise & site setup completed 5 July 2024.').length === 1 && progressLines('Mobilise & site setup completed 5 July 2024.')[0].line.includes('05/07/2024'), 'a DPR line with a written date is normalised to dd/mm/yyyy');
@@ -166,7 +173,7 @@ const t3 = contextTurn({ ...ctx, msg: 'what does this ask of us and by when?', r
 ok(t3.tool === 'read' && !t3.proposal, 'read only, no proposal');
 ok(/Dated \*\*03\/02\/2025\*\*/.test(t3.reply.text) && /due \*\*17\/02\/2025\*\*: 14 calendar days after the letter date 03\/02\/2025/.test(t3.reply.text), 'reply: dated 03/02/2025, due 17/02/2025 with the count');
 ok(/due \*\*14\/02\/2025\*\*: 5 working days after the date the text gives 07\/02\/2025/.test(t3.reply.text), 'reply: "within 5 working days of 7 February 2025" counts from 07/02/2025 (Fri) to 14/02/2025, not from the letter date');
-ok(/Clauses cited: 20\.1/.test(t3.reply.text) && /Access to Area B was delayed from 20\/01\/2025 to 31\/01\/2025 by the Employer\. \(p\. 1\)/.test(t3.reply.text), 'clause 20.1 and the event sentence quoted with its page');
+ok(/Clauses cited: 20\.1/.test(t3.reply.text) && /> Subject: Late access to Area B Access to Area B was delayed from 20\/01\/2025 to 31\/01\/2025 by the Employer\. \(p\. 1\)/.test(t3.reply.text), 'clause 20.1 and the event sentence quoted with its page');
 ok(/A3 Site clearing · 6 wd · 08\/07\/2024 → 15\/07\/2024 · critical/.test(t3.reply.text), 'the activity it names: A3 Site clearing, 6 wd, Mon 08/07 to Mon 15/07/2024 (A2 takes 01-05/07), critical');
 ok(/save fragnet:/.test(t3.reply.text), 'the next step to log the event (save fragnet) is named');
 ok(contextTurn({ ...ctx, live: true, msg: 'x', refs: [cD.ref] }) === null, 'with a model ready the letter goes to the model (docsBlock)');
