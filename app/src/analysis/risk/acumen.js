@@ -218,7 +218,7 @@ export function simulateAcumen(net, model, opts = {}) {
           const ty = hk.drvType(j);
           fin = ty === 0 || ty === 2;
         }
-        return { path: Int32Array.from(path), own: Uint8Array.from(own), unc: Float64Array.from(path, j => uDur[j] - tasks[j].dur) };
+        return { path: Int32Array.from(path), own: Uint8Array.from(own), unc: Float64Array.from(path, j => Math.floor(uDur[j]) - tasks[j].dur) }; // whole net units, as the schedule and Acumen's stored contributions take them (ProjectDurationContribution equals the floored sums)
       });
       traces.push({ paths, ev: Float64Array.from(evOf) });
     }

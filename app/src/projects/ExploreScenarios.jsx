@@ -9,8 +9,6 @@ import { exploreRun, exploreApply } from './devFolder.js';
 import { solutionStream, compareSolutions, solutionDetail, solutionProject, otFactor } from '../agent/workflow/explore.js';
 import { openFeature } from '../workspace/open.js';
 import './g46Strings.js';
-import { openFeature } from '../workspace/open.js';
-import './g46Strings.js';
 import { diffReport } from '../analysis/forensics/diffReport.js';
 import { DiffReportPanel } from '../views/analysis/forensics/DiffReportPanel.jsx';
 import { editorFor, editorFromLevers, editorReduce, leversOf, rowsOf, lockedNames, scenarioTitle } from '../agent/workflow/scenarioEditor.js';
@@ -23,10 +21,6 @@ const sg = (n) => (n > 0 ? '+' : '') + n;
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const tick = () => new Promise(r => setTimeout(r, reduced() ? 0 : 16));
 const colorOf = (i) => (i ? COLORS[(i - 1) % COLORS.length] : 'currentColor');
-
-function exportP6(ex, levers, sol) {
-  openFeature('F12', { format: 'xer', project: solutionProject(ex.project, levers, sol), startISO: ex.startDate || ex.project.startDate, token: Date.now() });
-}
 
 function exportP6(ex, levers, sol) {
   openFeature('F12', { format: 'xer', project: solutionProject(ex.project, levers, sol), startISO: ex.startDate || ex.project.startDate, token: Date.now() });
@@ -163,7 +157,6 @@ function Compare({ ex, series, picks, onApply, busy }) {
         <dt>{tr('ws.dv.ex_cmp_cost')}</dt><dd>{money(X.sol.cost)}</dd><dt>{tr('ws.dv.ex_cmp_peak')}</dt><dd>{det.peak}</dd></dl>
       <Hist hist={det.hist} max={hmax} label={tr('ws.dv.ex_cmp_hist') + ': ' + X.name} />
       <Btn data-testid={'ex-apply-' + tid.slice(-1)} disabled={busy} onClick={() => onApply(p)}>{tr('ws.dv.ex_apply')}</Btn>
-      <Btn data-testid={'ex-export-' + tid.slice(-1)} onClick={() => exportP6(ex, X.s.levers, X.sol)}>{tr('ws.dv.ex_export_p6')}</Btn>
       <Btn data-testid={'ex-export-' + tid.slice(-1)} onClick={() => exportP6(ex, X.s.levers, X.sol)}>{tr('ws.dv.ex_export_p6')}</Btn>
     </div>
   );

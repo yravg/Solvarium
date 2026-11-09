@@ -101,6 +101,8 @@ Cursor, Claude Code and Hermes bots edit this repo at the same time. Before edit
 - When implementing UI from the design mock, match its font families and sizes exactly, even where this conflicts with existing styles or test thresholds.
 - Missing-feature audits must check against the Spider help files as well as the PRD and PARITY_RESUME.md.
 - Keep AUTH-MODE internal-only for now; accounts may open only the demo project and their own projects unless the owner/admin grants permission.
+- For this repo, commit changes directly to main and push to live instead of opening new branches or PRs; if the user doesn't reply within 10 minutes, do so without waiting.
+- Use colored icons for all submenu bar icons at the top of the app, not monochrome ones.
 <!-- end claude-reflect -->
 
 ## GridCraft upstream (shared with yraverageMilestone)

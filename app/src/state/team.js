@@ -52,7 +52,7 @@ export const teamActions = {
     const e = String(email).trim().toLowerCase(), r = ROLES.includes(role) ? role : 'editor';
     const done = () => { this.teamSet(s => ({ invites: [...s.invites, { email: e, role: r, status: 'pending' }], msg: { kind: 'ok', text: tr('members.invited', { email: e }) } })); return true; };
     if (t.source !== 'api') return Promise.resolve(done());
-    return post(`/api/orgs/${t.org.id}/invites`, 'POST', { email: e, role: r }).then(done).catch(err => { this.teamSet({ msg: { kind: 'error', text: netText(err) }); return false; });
+    return post(`/api/orgs/${t.org.id}/invites`, 'POST', { email: e, role: r }).then(done).catch(err => { this.teamSet({ msg: { kind: 'error', text: netText(err) } }); return false; });
   },
   teamRemove(member) {
     const t = this.teamState();
@@ -61,14 +61,14 @@ export const teamActions = {
     if (typeof window !== 'undefined' && window.confirm && !window.confirm(tr('team.remove_confirm', { email: member.email }))) return Promise.resolve(false);
     const done = () => { this.teamSet(s => ({ members: s.members.filter(m => m.id !== member.id), msg: { kind: 'ok', text: tr('team.removed', { email: member.email }) } })); return true; };
     if (t.source !== 'api') return Promise.resolve(done());
-    return getJson(`/api/orgs/${t.org.id}/members/${member.id}`, { method: 'DELETE' }).then(done).catch(err => { this.teamSet({ msg: { kind: 'error', text: netText(err) }); return false; });
+    return getJson(`/api/orgs/${t.org.id}/members/${member.id}`, { method: 'DELETE' }).then(done).catch(err => { this.teamSet({ msg: { kind: 'error', text: netText(err) } }); return false; });
   },
   teamResend(email) {
     const t = this.teamState();
     if (t.role !== 'owner') { this.teamSet({ msg: { kind: 'error', text: tr('admin.owner_only') } }); return Promise.resolve(false); }
     if (t.source !== 'api' || !t.org) { this.teamSet({ msg: { kind: 'error', text: tr('admin.needs_server') } }); return Promise.resolve(false); }
     return post(`/api/orgs/${t.org.id}/invites/resend`, 'POST', { email }).then(() => { this.teamSet({ msg: { kind: 'ok', text: tr('admin.resent', { email }) } }); return true; })
-      .catch(err => { this.teamSet({ msg: { kind: 'error', text: netText(err) }); return false; });
+      .catch(err => { this.teamSet({ msg: { kind: 'error', text: netText(err) } }); return false; });
   },
   teamSetActive(member, active) {
     const t = this.teamState();
@@ -78,7 +78,7 @@ export const teamActions = {
     return post(`/api/orgs/${t.org.id}/members/${member.id}/${path}`, 'POST', {}).then(() => {
       this.teamSet(s => ({ members: s.members.map(m => (String(m.id) === String(member.id) ? { ...m, deactivatedAt: active ? null : new Date().toISOString() } : m)), msg: { kind: 'ok', text: tr(active ? 'admin.reactivated' : 'admin.deactivated_done', { email: member.email }) } }));
       return true;
-    }).catch(err => { this.teamSet({ msg: { kind: 'error', text: netText(err) }); return false; });
+    }).catch(err => { this.teamSet({ msg: { kind: 'error', text: netText(err) } }); return false; });
   },
   teamSharedAdd(item) {
     const t = this.teamState(), by = t.me ? (t.me.email || t.me.name) : null;
