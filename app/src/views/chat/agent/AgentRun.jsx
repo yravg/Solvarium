@@ -6,6 +6,7 @@ import { tr, addStrings, useLocale } from '../../../i18n/index.js';
 import strings from '../../../i18n/ws/agentrun.js';
 import { AgentAvatar, Markdown } from '../../AgentBits.jsx';
 import { AUTO_APPLY_MAX } from '../../../agent/autoApply.js';
+import { formatAgentTime } from '../../../agent/steps.js';
 import { headerOf, traceOf, approvalRows, impactLevel, changeSummary, dialRows, DIAL_STOPS, fmtSec } from './runModel.js';
 import { queueNote, removeNote, markNow, markSent, nextNote, pending, decide, keyCommand } from './steering.js';
 import './agentRun.css';
@@ -47,12 +48,11 @@ function PlanCard({ run, steer, onKey }) {
   const head = mode === 'plan' ? <><span className="astt"><G n="spark" />{tr('ws.agr.plan_ready')}</span><span className="est">{tr('ws.agr.n_steps', { n })}</span></>
     : mode === 'running' ? <><span className="astt"><Spin s={14} />{tr('ws.agr.running_step', { i: at, n })}</span><span className="est">{secs(run.elapsedMs)}</span></>
       : <><span className="astt" style={{ color: 'var(--bad-ink)' }}><G n="x" />{tr('ws.agr.stopped_at', { i: Math.min(at, Math.max(n, 1)), n: Math.max(n, 1) })}</span><span className="est">{secs(run.elapsedMs)}</span></>;
-  const failText = mode === 'failed' && run.answer ? String(run.answer.text || '').split('\n')[0] : '';
   return (
     <section className="agr-card" aria-label={tr('ws.agr.plan')} data-testid="agr-plan" data-mode={mode} tabIndex={mode === 'plan' ? 0 : undefined} onKeyDown={mode === 'plan' ? onKey : undefined}>
       <div className="agr-ph">{head}</div>
       {run.question ? <div className="agr-pt">{run.question}</div> : null}
-      <ol className="agr-pl">
+      <ol className="agr-pl" data-testid={mode === 'running' ? 'ag-steps-live' : undefined}>
         {steps.map((s, i) => {
           const cls = { pending: 'pend', running: 'run', done: 'done', failed: 'fail', stopped: 'fail' }[s.state];
           const mark = s.state === 'done' ? <G n="check" s={13} cls="ck" /> : s.state === 'running' ? <Spin s={13} /> : s.state === 'pending' ? i + 1 : <G n="x" s={13} />;
@@ -65,7 +65,6 @@ function PlanCard({ run, steer, onKey }) {
               <div className="amn">
                 <span className="anm">{s.label}</span>
                 {s.detail ? <span className="asub"><span>{s.detail}</span></span> : null}
-                {s.state === 'failed' && failText ? <div className="agr-fail" role="alert"><G n="x" s={13} /><span>{failText}</span></div> : null}
               </div>
               {as}
             </li>
@@ -220,8 +219,8 @@ function AnswerCard({ run, steer }) {
               <button type="button" className={'aib' + (a && a.feedback === 'up' ? ' on' : '')} aria-pressed={!!(a && a.feedback === 'up')} aria-label={tr('ws.agr.helpful')} title={tr('ws.agr.helpful')} onClick={() => steer({ kind: 'feedback', vote: 'up' })}><G n="thumb" /></button>
               <button type="button" className={'aib' + (a && a.feedback === 'down' ? ' on' : '')} aria-pressed={!!(a && a.feedback === 'down')} aria-label={tr('ws.agr.not_helpful')} title={tr('ws.agr.not_helpful')} onClick={() => steer({ kind: 'feedback', vote: 'down' })}><G n="thumb" style={{ transform: 'scaleY(-1)' }} /></button>
             </> : null}
-            <button type="button" className={'aib' + (copied ? ' on' : '')} aria-label={tr(copied ? 'ws.agr.copied' : 'ws.agr.copy')} title={tr(copied ? 'ws.agr.copied' : 'ws.agr.copy')} onClick={() => copyText(text).then(setCopied)}><G n="copy" /></button>
-            {run.can.retry && run.question ? <button type="button" className="aib" aria-label={tr('ws.agr.retry')} title={tr('ws.agr.retry')} onClick={() => steer({ kind: 'retry', text: run.question })}><G n="retry" /></button> : null}
+            {run.can.copy ? <button type="button" className={'aib' + (copied ? ' on' : '')} aria-label={tr(copied ? 'ws.agr.copied' : 'ws.agr.copy')} title={tr(copied ? 'ws.agr.copied' : 'ws.agr.copy')} onClick={() => copyText(text).then(setCopied)}><G n="copy" /></button> : null}
+            {run.can.retry && run.question && run.phase !== 'failed' ? <button type="button" className="aib" aria-label={tr('ws.agr.retry')} title={tr('ws.agr.retry')} onClick={() => steer({ kind: 'retry', text: run.question })}><G n="retry" /></button> : null}
             <span className="astt2"><b>{model}</b>{' · ' + secs(run.elapsedMs)}</span>
           </div>
         </>
@@ -276,7 +275,7 @@ function Approval({ run, steer, onApprove, onReject, onKey }) {
   return (
     <section className="agr-card agr-ap" aria-label={tr('ws.agr.approval')} data-testid="agr-approval" tabIndex={0} onKeyDown={onKey}>
       <div className="ahd"><span className="agr-ic" style={{ width: 28, height: 28 }}><G n="edit" /></span>
-        <div className="att"><h3>{tr('ws.agr.ap_title')}</h3><p>{tr('ws.agr.ap_sub', { summary: p.summary })}</p></div>
+        <div className="att"><h3>{tr('ws.agr.ap_title')}</h3><p>{tr('ws.agr.ap_sub', { summary: String(p.summary || '').replace(/[.\s]+$/, '') })}</p></div>
         <span className={'agr-risk' + (lvl === 'medium' ? '' : ' ' + lvl)}><i />{tr('ws.agr.lvl_' + lvl)}</span></div>
       {rows.length ? <div className="pv"><div className="agr-dl">{rows.map(r => (
         <React.Fragment key={r.key}><span className="adk">{r.label + (r.field ? ', ' + r.field : '')}</span><span className="adv">{tr('ws.agr.from_to', { a: r.before, b: r.after })}</span><span className={'adm' + (r.dir === 'up' ? ' up' : r.dir === 'dn' ? ' dn' : '')}>{r.delta || ''}</span></React.Fragment>
@@ -289,8 +288,8 @@ function Approval({ run, steer, onApprove, onReject, onKey }) {
       ) : null}
       <div className="aft"><span className="ex"><Tier t="T2" /> {tr('ws.agr.ap_rule', { n: p.editCount || (p.edits || []).length })}</span>
         {run.can.edit ? <Btn label={tr('ws.agr.edit')} ico="edit" onClick={() => steer({ kind: 'edit', text: run.question })} /> : null}
-        <Btn label={tr('ws.agr.reject')} kb={tr('ws.agr.k_esc')} disabled={!rej} data-testid="agr-reject" onClick={() => rej && onReject && onReject(rej)} />
-        <Btn pri label={tr('ws.agr.accept')} ico="check" kb={tr('ws.agr.k_enter')} disabled={!acc} data-testid="agr-accept" onClick={() => acc && onApprove && onApprove(acc)} />
+        <Btn label={tr('ws.agr.reject')} kb={tr('ws.agr.k_esc')} disabled={!rej} data-testid="agent-reject" onClick={() => rej && onReject && onReject(rej)} />
+        <Btn pri label={tr('ws.agr.accept')} ico="check" kb={tr('ws.agr.k_enter')} disabled={!acc} data-testid="agent-accept" onClick={() => acc && onApprove && onApprove(acc)} />
       </div>
     </section>
   );
@@ -383,7 +382,8 @@ export default function AgentRun({ run, api, onSteer, onApprove, onReject }) {
   const finished = phase === 'done' || phase === 'waiting';
   return (
     <div className="agr" data-testid="agent-run" data-phase={phase} aria-label={tr('ws.agr.run')} role="group">
-      <div className="agr-by"><AgentAvatar size={22} /><b>{tr('ws.agr.skedy')}</b><span data-testid="agr-head">{tr('ws.agr.h_' + head)}</span></div>
+      <div className="agr-by"><AgentAvatar size={22} /><b>{run.who || tr('ws.agr.skedy')}</b><span data-testid="agr-head">{tr('ws.agr.h_' + head)}</span>
+        {run.at != null ? <span>{formatAgentTime(run.at, run.elapsedMs)}</span> : null}{run.answer && String(run.answer.mode).startsWith('llm:') ? <span className="agr-tier">{tr('ws.agr.llm')}</span> : null}</div>
       <div className="agr-sr" role="status" aria-live="polite">{live}</div>
       {phase === 'plan' || phase === 'running' || ((phase === 'failed' || phase === 'stopped') && run.steps.length) ? <PlanCard run={run} steer={steer} onKey={onKey} /> : null}
       {phase === 'running' && run.stream ? <AnswerCard run={run} steer={steer} /> : null}
@@ -394,7 +394,7 @@ export default function AgentRun({ run, api, onSteer, onApprove, onReject }) {
         <div><button type="button" className="agr-btn ghost agr-sm" aria-expanded={trace} data-testid="agr-trace-toggle" onClick={() => setTrace(t => !t)}><G n="chev" s={12} style={{ transform: trace ? 'rotate(180deg)' : undefined }} />{tr(trace ? 'ws.agr.hide_trace' : 'ws.agr.show_trace')}</button></div>
       ) : null}
       {finished && trace ? <Trace run={run} /> : null}
-      {finished && run.answer && run.answer.text ? <AnswerCard run={run} steer={steer} /> : null}
+      {(finished || phase === 'failed') && run.answer && run.answer.text ? <AnswerCard run={run} steer={steer} /> : null}
       {p && p.status === 'pending' ? <>{changeSummary(p).length > 1 ? <ChangeSummary p={p} /> : null}{(p.edits || []).length ? <InlineDiff run={run} steer={steer} /> : null}<Approval run={run} steer={steer} onApprove={onApprove} onReject={onReject} onKey={onKey} /></> : null}
       {p && p.status === 'accepted' && (p.edits || []).length ? <InlineDiff run={run} steer={steer} /> : null}
       {p && p.status === 'rejected' ? <Rejected p={p} /> : null}
