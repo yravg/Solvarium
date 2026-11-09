@@ -109,6 +109,7 @@ export const CONTROL_CASES = [
   { q: 'one-pager for the PM meeting', route: 'draft' },
   { q: 'slides for the weekly meeting', route: 'draft' },
   { q: 'make the monthly meeting slides', route: 'draft' },
+  { q: 'make the steering committee deck for this month', route: 'draft' },
   { q: 'KPI dashboard this week', route: 'kpi' },
   { q: 'What are the KPIs this week?', route: 'kpi' },
   { q: 'weekly management dashboard', route: 'kpi' },
