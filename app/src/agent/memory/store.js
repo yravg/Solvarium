@@ -1,5 +1,5 @@
 // Agent memory, the store: a capped ring in localStorage (`airl.agent.memory.v1`) behind the retrieval index of recall.js.
-//   createMemory({ storage, cap, now, seed }) -> { recordOutcome, recall, bestFor, exportMemory, importMemory, memoryStats, migrateLessons }
+//   createMemory({ storage, cap, now, seed }) -> { recordOutcome, recall, bestFor, exportMemory, importMemory, memoryStats, migrateLessons, forget, forgetAll, prune }
 // storage = anything with getItem / setItem (null = in memory only); cap = most learned records kept (default 5,000); now = clock (injectable
 // so the tests are deterministic); seed = merge the best-practice pack (seed.js) into the index (not persisted, not counted, never evicted).
 // ONE normaliser (`normalize`) validates every record that enters: from recordOutcome, from storage, from an import, from a lesson.
@@ -187,6 +187,20 @@ export function createMemory({ storage = null, cap, now = Date.now, seed = true 
       }
       if (out.added) settle();
       return out;
+    },
+    /** Skill Lab memory screen (CHS-324, 325): forget learned records by id, all of them, or those older than `before` (ms). → how many went. Seeds stay. */
+    forget(ids) {
+      const set = new Set([].concat(ids || [])), n = learned.length;
+      learned = learned.filter(r => !set.has(r.id));
+      if (learned.length !== n) settle();
+      return n - learned.length;
+    },
+    forgetAll() { const n = learned.length; learned = []; settle(); return n; },
+    prune(before) {
+      const n = learned.length;
+      if (Number.isFinite(before)) learned = learned.filter(r => !(Number.isFinite(r.t) && r.t < before));
+      if (learned.length !== n) settle();
+      return n - learned.length;
     },
     memoryStats() {
       const byOutcome = { accepted: 0, rejected: 0, undone: 0 }, byEngine = {}, byType = {};
