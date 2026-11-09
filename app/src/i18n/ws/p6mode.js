@@ -12,6 +12,13 @@ const T = [
   ['ws.p6mode.m_find', 'Find', 'Cari'],
   ['ws.p6mode.m_local_help', 'Fold the ribbon', 'Lipat pita'],
   ['ws.p6mode.m_fav_script', 'Run favourite script', 'Jalankan skrip favorit'],
+  // M3 / M5 (PM-022, PM-023): prompts keep P6's English sentence in both languages (M9); reasons and options are en + id.
+  ['ws.p6mode.p_close_all', 'Are you sure you want to close this project?', 'Are you sure you want to close this project?'],
+  ['ws.p6mode.p_reset_tb', 'Are you sure you want to reset your layout?', 'Are you sure you want to reset your layout?'],
+  ['ws.p6mode.r_hints', 'Hover tips are always on in Solvarium', 'Tips saat kursor di atas selalu aktif di Solvarium'],
+  ['ws.p6mode.r_visualizer', 'Separate P6 program (P6 Visualizer)', 'Program P6 terpisah (P6 Visualizer)'],
+  ['ws.p6mode.m_short', 'Show recently used commands first', 'Tampilkan perintah yang baru dipakai lebih dulu'],
+  ['ws.p6mode.more', 'show the full menu', 'tampilkan menu lengkap'],
 ];
 
 export default { en: Object.fromEntries(T.map(([k, e]) => [k, e])), id: Object.fromEntries(T.map(([k, , i]) => [k, i])) };

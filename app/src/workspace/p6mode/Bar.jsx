@@ -1,10 +1,13 @@
-// P6 Mode menubar (PM-002, PM-024, PM-025, PM-026).
+// P6 Mode menubar (PM-002, PM-022, PM-024, PM-025, PM-026). It also hosts the shared Confirm for the P6 prompts (ask.js).
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { MENUS } from './menu.js';
 import P6Menu from './Menu.jsx';
 import { currentMode } from '../logic/modes.js';
 import { tr } from '../../i18n/index.js';
 import { runP6Key } from './keys.js';
+import { bindAsk } from './ask.js';
+import Confirm from '../p6bp/Confirm.jsx';
 import './p6mode.css';
 
 export function contextLetterOf(app) {
@@ -35,6 +38,7 @@ const MENU_NAMES = [...MENUS.map(m => m.name), 'Solvarium'];
 export default function Bar({ app }) {
   const [openMenu, setOpenMenu] = useState(null);
   const [focusIdx, setFocusIdx] = useState(0);
+  const [asking, setAsking] = useState(null); // { action, then }: a P6 prompt waiting for Yes / No
   const btnRefs = useRef([]);
   const appRef = useRef(app);
   appRef.current = app;
@@ -54,8 +58,8 @@ export default function Bar({ app }) {
           setOpenMenu(MENU_NAMES[idx]);
           const b = btnRefs.current[idx];
           if (b && typeof b.focus === 'function') b.focus();
+          return;
         }
-        return;
       }
       if (runP6Key(e, appRef.current)) {
         e.preventDefault();
@@ -63,10 +67,12 @@ export default function Bar({ app }) {
       }
     };
     window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
+    bindAsk((action, then) => setAsking({ action, then }));
+    return () => { window.removeEventListener('keydown', onKeyDown, true); bindAsk(null); };
   }, []);
 
   const onBarKey = (e) => {
+    if (!e.currentTarget.contains(e.target)) return; // a key of the portalled Confirm bubbles here through React: it is the dialog's
     if (e.key === 'ArrowRight') {
       e.preventDefault();
       const next = (focusIdx + 1) % MENU_NAMES.length;
@@ -160,6 +166,7 @@ export default function Bar({ app }) {
       </button>
       {openMenu && anchor ? (
         <P6Menu
+          key={openMenu}
           menuName={openMenu}
           anchor={anchor}
           L={L}
@@ -167,6 +174,7 @@ export default function Bar({ app }) {
           app={app}
         />
       ) : null}
+      {asking ? createPortal(<Confirm action={asking.action} onAnswer={(yes) => { const then = asking.then; setAsking(null); if (yes) then(); }} />, document.body) : null /* outside the menubar: its keys and stacking stay the dialog's */}
     </div>
   );
 }
