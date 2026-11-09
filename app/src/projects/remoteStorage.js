@@ -146,5 +146,5 @@ export async function chooseStorage({ embed = false, local = typeof localStorage
   setAuditContext({ user: me.user, org: org.id, fetchImpl });
   syncLocalAudit({ storage: local }).catch(() => {}); // rows written while signed out or offline go up once
   try { return { mode: 'remote', storage: await open({ org: org.id, fetchImpl, local, user: me.user.id || null }), reason: 'signed in' }; }
-  catch (e) { return { mode: 'local', storage: local, reason: e.message }; }
+  catch (e) { return { mode: 'local', storage: local, reason: e.message, failed: true }; } // failed: signed in but the server's projects did not open, so the page shows this browser's copy only
 }
