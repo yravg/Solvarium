@@ -65,7 +65,10 @@ function readBriefing(file) {
 }
 
 // ratchet floors of the stored project tables (measured; raise them when the path rule gets closer to Acumen's, never lower)
-const PROJ_FLOOR = { 'acumen-risk-a': { crit: 699, ev: 5, unc: 999 }, 'acumen-risk-b': { crit: 711, ev: 3, unc: 999 } }, projFail = [];
+// unc: measured 19 / 146 (a) and 24 / 154 (b). The first value, 999, was larger than the number of cells compared, so it could never
+// pass and had not been measured. The stored per-activity uncertainty minutes are not own-credited path sums (one activity: stored
+// 16,020,308 against 173,200 on the same 591 critical iterations); the equal cells are the small ones.
+const PROJ_FLOOR = { 'acumen-risk-a': { crit: 699, ev: 5, unc: 19 }, 'acumen-risk-b': { crit: 711, ev: 3, unc: 24 } }, projFail = [];
 const score = {}, certs = {};
 // cert: the certificate class that explains a mismatch from Acumen's own data (null: none applies)
 const cell = (metric, equal, cert = null) => {
