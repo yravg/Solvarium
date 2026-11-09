@@ -48,6 +48,8 @@ export const RELEASES = [
       t('home', null, 'The schedule chip shows what is open.')),
     e('WF-T08', 'new', 'Actual cost from a cost report', 'Attach your accounting cost report on Home and say \'bring in actual cost\'. Skedy maps each row to an activity or WBS (by code, then name), lists the rows it could not match, shows CPI and EAC before and after, and Accept loads the actual cost (ACWP) as one undo step. The CPI answer then names the report as its source.',
       t('home', null, 'Attach a cost report and type: bring in actual cost.')),
+    e('WF-T10', 'new', 'Delay events from your paperwork', 'Skedy reads delay events from attached letters, minutes, site instructions and e-mails: it offers them as entries for the delay event log (Accept adds them as one undo step), and \'what EoT do we get?\' runs the time impact analysis on the event and gives the completion change, float used and entitlement with their sources. The EoT notice letter then cites the logged event.',
+      t('home', null, 'Attach a delay letter and ask: what EoT do we get?')),
   ] },
   { id: 'spidermode-1109', date: '2026-11-09', title: 'Spider Mode', entries: [
     gap(e('SM-001', 'new', 'Spider Mode', 'Pick Spider Project on the Mode tab and Spider\'s menus take the tab row; the Solvarium menu at the end leads back. The bar follows your view: the Gantt, Table, Dashboard, diagram and Main window each show their own Spider menus, and the Window menu marks the active one.',
