@@ -109,7 +109,7 @@ eq(D.planBatch(null), { schedule: null, refs: [], left: [] }, 'bad input: nothin
   ok(/type="file" hidden multiple accept/.test(cmp), 'the attach button picks several files');
   ok(io.includes('if (home) opts = { toProject: true, asRef: true, ...opts };') && io.includes('if (opts && opts.asRef) return this.chatRefAdd(file);'), 'Home: a new schedule in Projects; no task table becomes a reference');
   ok(dz.includes('D.planBatch(b.map(x => x.file.name))') && dz.includes('app.chatRefAdd(x.file)'), 'the Dropzone batch follows planBatch');
-  ok(ag.includes('planBatch(fs.map(f => f.name))'), 'the composer attach follows planBatch');
+  ok(ag.includes('this.importPicked(fs)') && io.includes('const b = planBatch(fs.map(f => f.name));'), 'the composer attach follows planBatch (state/io.js importPicked)');
   for (const k of ['ws.home.refs', 'ws.home.ref_tip', 'ws.home.ref_sheets_1', 'ws.home.ref_sheets_n', 'ws.home.ref_remove']) ok(home.en[k] && home.id[k], 'string ' + k + ' in en and id');
 }
 
