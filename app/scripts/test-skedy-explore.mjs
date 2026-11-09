@@ -8,7 +8,7 @@ import { OFFSHORE_SCENARIOS } from '../src/agent/samples/offshoreScenarios.js';
 import { packById } from '../src/agent/industry/index.js';
 import { planWhatIfs, whatIfFromText, findSolutions, solutionStream, exploreScenarios, compareSolutions, solutionProject, solutionDetail, applyLevers, savedPlan } from '../src/agent/workflow/explore.js';
 import { LAB, crewDur, NOMINAL } from '../src/agent/workflow/exploreDeep.js';
-import { editorFor, editorReduce, leversOf, rowsOf, isBase, scenarioTitle } from '../src/agent/workflow/scenarioEditor.js';
+import { editorFor, editorReduce, leversOf, rowsOf, isBase, scenarioTitle, describeFromSettings } from '../src/agent/workflow/scenarioEditor.js';
 
 const schedule = scheduleApi({ E });
 let n = 0, fails = 0;
@@ -139,6 +139,7 @@ ed = editorReduce(tower, ed, { type: 'saturate', value: true });
 ed = editorReduce(tower, ed, { type: 'overtime', value: '*' });
 const lv = leversOf(tower, ed);
 ok(lv.caps[crane.id] === 2 && lv.workforceLimit === 6 && lv.saturate && lv.overtime.factor === 5 / 6 && lv.resRate[LAB] === 960, 'avail, rate ($/crew/hr x 8), workforce limit, saturate, overtime become levers');
+ok(describeFromSettings(tower, editorReduce(tower, editorFor(tower), { type: 'avail', id: crane.id, value: 2 })) === 'Tower crane available 2 (base 1).', 'Describe from settings: one crew lever names the difference from the base');
 const refused = [{ type: 'avail', id: crane.id, value: 0 }, { type: 'avail', id: crane.id, value: 2.5 }, { type: 'limit', value: 'x' }, { type: 'rate', id: LAB, value: -1 }];
 ok(refused.every(x => editorReduce(tower, ed, x).error), 'bad values are refused with a reason');
 ok(editorReduce(tower, ed, refused[0]).avail[crane.id] === 2, 'a refused value keeps the old state');

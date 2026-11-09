@@ -8,6 +8,7 @@
 //   editorFromLevers(project, levers, name, describe) -> the state a preset or a sentence stands for
 //   rowsOf(project, pack)                             -> { labor, equipment, materials, rates } rows with base values, for the four tabs
 // actions: { type: 'name' | 'describe', value } { type: 'limit', value } ('' = no limit) { type: 'saturate', value } { type: 'lock', id }
+//          { type: 'from-settings', lang } fills describe from what differs from the base (describeFromSettings; no model)
 //          { type: 'overtime', value } (res id | '*' | null)
 //          { type: 'avail' | 'rate' | 'mat' | 'lead' | 'prod', id, value } (value '' = back to the base) { type: 'text', value } (one sentence) { type: 'reset' }
 import { LAB } from './exploreDeep.js';
@@ -78,6 +79,7 @@ export function editorReduce(project, ed, a) {
   switch (a.type) {
     case 'name': return ok({ name: String(a.value) });
     case 'describe': return ok({ describe: String(a.value) });
+    case 'from-settings': return ok({ describe: describeFromSettings(project, ed, a.lang) });
     case 'reset': return editorFor(project, { name: ed.name });
     case 'saturate': return ok({ saturate: !!a.value });
     case 'lock': { const cur = ed.locked || [], id = a.id; return ok({ locked: cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id] }); }
@@ -98,3 +100,47 @@ export function editorReduce(project, ed, a) {
 
 /** is the editor at the base plan (nothing differs)? */
 export const isBase = (project, ed) => !Object.keys(leversOf(project, ed)).length;
+
+// G39: deterministic text for "Describe from settings". Explore stores no objective on a scenario (the search objective is not a setting),
+// so the sentence does not name one. The calendar difference the editor stores is overtime; the constraints it stores are the workforce limit and lead time.
+const SAY = {
+  en: {
+    same: 'Matches the base plan.',
+    sat: (names) => names ? `Saturate all resources except ${names}.` : 'Saturate all resources.',
+    avail: (n, v, b) => `${n} available ${v} (base ${b}).`,
+    limit: (n) => `Workforce limit ${n}.`,
+    ot: (n) => `Overtime on ${n}.`,
+    otAll: () => 'Overtime on every crew.',
+    rate: (n, v) => `${n} rate ${v} per hour.`,
+    mat: (n, v) => `${n} stock ${v}.`,
+    lead: (n, v) => `${n} lead time ${v} days.`,
+    prod: (n, v) => `${n} production rate ${v}.`,
+  },
+  id: {
+    same: 'Sama dengan rencana dasar.',
+    sat: (names) => names ? `Jenuhkan semua sumber daya kecuali ${names}.` : 'Jenuhkan semua sumber daya.',
+    avail: (n, v, b) => `${n} tersedia ${v} (dasar ${b}).`,
+    limit: (n) => `Batas tenaga kerja ${n}.`,
+    ot: (n) => `Lembur pada ${n}.`,
+    otAll: () => 'Lembur pada setiap kru.',
+    rate: (n, v) => `Tarif ${n} ${v} per jam.`,
+    mat: (n, v) => `Stok ${n} ${v}.`,
+    lead: (n, v) => `Waktu tunggu ${n} ${v} hari.`,
+    prod: (n, v) => `Laju produksi ${n} ${v}.`,
+  },
+};
+
+export function describeFromSettings(project, ed, lang = 'en') {
+  const say = SAY[lang === 'id' ? 'id' : 'en'], lv = leversOf(project, ed), res = project.resources || [];
+  const nameOf = (id) => id === LAB ? 'Labour crew' : ((res.find(r => r.id === id) || {}).name || id);
+  const bits = [];
+  if (lv.saturate) bits.push(say.sat(lockedNames(res, ed.locked).join(', ')));
+  if (lv.workforceLimit != null) bits.push(say.limit(lv.workforceLimit));
+  for (const id of Object.keys(lv.caps || {}).sort()) bits.push(say.avail(nameOf(id), lv.caps[id], res.find(r => r.id === id).cap));
+  if (lv.overtime) bits.push(lv.overtime.res ? say.ot(nameOf(lv.overtime.res)) : say.otAll());
+  for (const id of Object.keys(lv.resRate || {}).sort()) bits.push(say.rate(nameOf(id), r2(lv.resRate[id] / HOURS)));
+  for (const id of Object.keys(lv.materials || {}).sort()) bits.push(say.mat(id, lv.materials[id]));
+  for (const id of Object.keys(lv.lead || {}).sort()) bits.push(say.lead(id, lv.lead[id]));
+  for (const id of Object.keys(lv.rates || {}).sort()) bits.push(say.prod(id, lv.rates[id]));
+  return bits.join(' ') || say.same;
+}
