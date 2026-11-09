@@ -19,6 +19,10 @@ const COLS = {
   start: ['actual start', 'act start', 'actstart', 'start', 'started'],
   finish: ['actual finish', 'act finish', 'actfinish', 'finish', 'finished'],
   remain: ['remaining', 'remain', 'remaining duration', 'remaining days', 'rem dur'],
+  // WF-T13 (UPDATE-14, CONTROL-12): installed quantities and steps done; analysis/progress/credit.js rowPct turns them into a %
+  qty: ['installed', 'installed qty', 'qty installed', 'installed quantity', 'quantity installed', 'qty done', 'done qty', 'cumulative qty', 'cum qty', 'qty to date'],
+  qtyTotal: ['total qty', 'total quantity', 'planned qty', 'budget qty', 'scope qty'],
+  steps: ['steps done', 'steps complete', 'completed steps', 'step done'],
 };
 const SCHEDULE_COLS = ['duration', 'original duration', 'predecessors', 'predecessor', 'successors', 'baseline start'];
 const ISO = /^(\d{4})-(\d{2})-(\d{2})/;
@@ -40,7 +44,7 @@ function findHeader(grid) {
     const h = (grid[i] || []).map(norm), col = {};
     if (h.some(c => SCHEDULE_COLS.includes(c))) return null; // a schedule, not a return
     for (const [k, names] of Object.entries(COLS)) { const at = names.map(n => h.indexOf(n)).find(x => x >= 0); if (at != null) col[k] = at; }
-    if (col.id != null && ['pct', 'start', 'finish', 'remain'].some(k => col[k] != null)) return { head: i, col };
+    if (col.id != null && ['pct', 'start', 'finish', 'remain', 'qty', 'steps'].some(k => col[k] != null)) return { head: i, col };
   }
   return null;
 }
@@ -54,7 +58,7 @@ function statusDate(grid) {
   return '';
 }
 
-/** grid (array of rows) -> { ok, rows: [{ id, pct?, start?, finish?, remain? }], statusDate, request, columns: { id, pct?, start?, finish?, remain?: header text } } | { ok: false, reason } */
+/** grid (array of rows) -> { ok, rows: [{ id, pct?, start?, finish?, remain?, qty?, qtyTotal?, steps? }], statusDate, request, columns: { id, pct?, start?, finish?, remain?: header text } } | { ok: false, reason } */
 export function progressFromGrid(grid, name = 'return') {
   const h = findHeader(grid || []);
   if (!h) return { ok: false, reason: 'no progress table (an id column and a %, start, finish or remaining column)' };
@@ -67,6 +71,9 @@ export function progressFromGrid(grid, name = 'return') {
     if (col.start != null) { const d = cellDate(r[col.start]); if (d) row.start = d; }
     if (col.finish != null) { const d = cellDate(r[col.finish]); if (d) row.finish = d; }
     if (col.remain != null) { const v = num(r[col.remain]); if (v != null) row.remain = v; }
+    if (col.qty != null) { const v = num(r[col.qty]); if (v != null) row.qty = v; }
+    if (col.qtyTotal != null && row.qty != null) { const v = num(r[col.qtyTotal]); if (v != null) row.qtyTotal = v; }
+    if (col.steps != null) { const v = String(r[col.steps] ?? '').trim(); if (v) row.steps = v; }
     if (Object.keys(row).length > 1) rows.push(row); // a row with nothing reported (an empty Proposed %) is not an update
   }
   if (!rows.length) return { ok: false, reason: 'the return reports no progress (every progress cell is empty)' };
