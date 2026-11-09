@@ -4,7 +4,7 @@
 // Same setup shape as the dev server's modelsetup.mjs (publicSetup: keySet + keyHint only).
 import { createCipheriv, createDecipheriv, randomBytes, createHash } from 'node:crypto';
 import { applyPatch, publicSetup } from '../app/modelsetup.mjs';
-import { providerFor, providerHealth, callModel, presetById, pickModel } from '../app/src/agent/models.js';
+import { providerFor, providerHealth, callModel, presetById, pickModel, keyHint } from '../app/src/agent/models.js';
 import { HttpError } from './auth.mjs';
 import { publicUrlGuard, guardedFetch } from './guard.mjs';
 
@@ -76,6 +76,26 @@ export function createAi({ db, secret = process.env.SCHEDMATE_AI_SECRET, limit =
       try {
         return await callModel({ ...p, ...(model ? { model: String(model) } : {}) }, String(system || ''), Array.isArray(messages) ? messages : [], fetchImpl, onDelta);
       } catch (e) { throw new HttpError(502, e.message); }
+    },
+    /** Chat shell key mode (chat-contract.md Byok): the organisation's chosen provider, its status and the last characters of the key.
+     *  'connected' = the last Test (or call) passed; 'invalid' = a key is stored but the provider refused it; 'unset' = nothing usable. */
+    async byok(acc) {
+      const cfg = await load(acc), id = cfg.providerId, p = providerFor(cfg, id);
+      const usable = p.kind !== 'claude-cli' && p.kind !== 'systemone' && (!p.needsKey || !!p.apiKey);
+      const status = !usable ? 'unset' : p.connected ? 'connected' : p.apiKey ? 'invalid' : 'unset';
+      return { status, provider: status === 'unset' ? null : id, name: p.name, hint: p.apiKey ? keyHint(p.apiKey) : null, models: status === 'unset' ? [] : (p.models || []), model: p.model || null };
+    },
+    /** One key-mode reply through the stored key, with no Solvarium request limit (CHS-084). A 401 / 403 marks the key invalid. Errors keep
+     *  the provider's HTTP status (e.status) so the chat shell can answer byok_key_invalid or rate_limited. */
+    async byokChat(acc, { model, system = '', messages = [] }, onDelta = null, signal = null) {
+      const cfg = await load(acc), p = providerFor(cfg, cfg.providerId);
+      await checkUrl(p);
+      try {
+        return await callModel({ ...p, ...(model ? { model: String(model) } : {}) }, String(system), messages, fetchImpl, onDelta, signal);
+      } catch (e) {
+        if ((e.status === 401 || e.status === 403) && key) await store(acc, patch(cfg, { provider: { id: cfg.providerId, connected: false } }));
+        throw e;
+      }
     },
   };
   return ai;
