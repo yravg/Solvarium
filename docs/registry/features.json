@@ -9908,12 +9908,12 @@
     "app/src/analysis/alice/whatIf.js"
    ],
    "tests": [
-    "test:workspace"
+    "test:workspace",
+    "test:f185-ui"
    ],
    "windowId": "F185",
    "gaps": [
-    "adjacency links are typed, not drawn on a 3D model (no 3D model in Solvarium)",
-    "no UI smoke test yet"
+    "adjacency links are typed, not drawn on a 3D model (no 3D model in Solvarium)"
    ],
    "status": "partial",
    "spider_ref": null,

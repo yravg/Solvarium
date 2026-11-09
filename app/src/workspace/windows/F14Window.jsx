@@ -11,6 +11,7 @@ import { availabilityFn } from '../logic/periods.js';
 import * as MT from '../logic/materials.js';
 import { makeCtx } from '../logic/ctx.js';
 import { fmtDay, monthYear } from '../../i18n/format.js';
+import AreaTab from './F14AreaTab.jsx';
 import { S, mono, useLive, Btn, Pill, Tabs, Sel, Check, n0, n1, n2, saveProject } from './c05ui.jsx';
 import NotCalculated from './NotCalculated.jsx';
 import { deptTreeRows, rowMenu, EditDialog, EditBar, makeRun } from './F14Edit.jsx';
@@ -88,7 +89,7 @@ export default function F14Window({ api, props }) {
 
   const tabs = [
     { id: 'gantt', label: t('ws.f14.tab_gantt') }, { id: 'over', label: t('ws.f14.tab_over'), count: cur ? cur.totals.windows : 0 },
-    { id: 'peaks', label: t('ws.f14.tab_peaks') }, { id: 'hist', label: t('ws.f14.tab_hist') }, { id: 'pkg', label: t('ws.f14.tab_pkg') }, { id: 'report', label: t('ws.f14.tab_report') },
+    { id: 'peaks', label: t('ws.f14.tab_peaks') }, { id: 'hist', label: t('ws.f14.tab_hist') }, { id: 'pkg', label: t('ws.f14.tab_pkg') }, { id: 'area', label: t('ws.f14.tab_area') }, { id: 'report', label: t('ws.f14.tab_report') },
   ];
   const kpi = (lab, val, tone, tid) => <div style={{ ...S.card, padding: '6px 12px', minWidth: 118 }}><div style={S.lbl}>{lab}</div><div style={{ fontFamily: mono, fontSize: 18, fontWeight: 700, color: tone === 'bad' ? 'var(--bad-ink)' : tone === 'ok' ? 'var(--ok-ink)' : 'var(--text)' }} data-testid={tid}>{val}</div></div>;
   const mUt = mU ? mU.totals : null, mLt = mL ? mL.totals : null;
@@ -135,6 +136,7 @@ export default function F14Window({ api, props }) {
         {cur && tab === 'over' ? <OverTab {...{ t, p, cur, wins, resFilter, setResFilter, range, setRange, onlyActs, setOnlyActs, actSet, df, label, api, R, A, bump }} /> : null}
         {cur && tab === 'peaks' ? <PeaksTab {...{ t, mU, mL, R, hpd }} /> : null}
         {cur && tab === 'hist' ? <HistTab {...{ t, p, cur, curU, htype, setHtype, hsel, setHsel, bucket, mode, hpd, day0, A, R, rows, group }} /> : null}
+        {tab === 'area' ? <AreaTab {...{ t, p, api, cur: curU, df, bump }} /> : null}
         {cur && tab === 'pkg' ? <PkgTab {...{ t, p, api, A, bump }} /> : null}
         {cur && tab === 'report' ? <ReportTab {...{ t, p, api, mU, mL, view, setView, df, A, bump }} /> : null}
       </div>

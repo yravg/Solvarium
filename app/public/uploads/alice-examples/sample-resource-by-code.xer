@@ -1,0 +1,232 @@
+ERMHDR	19.12	2026-11-09	Project	admin	admin	AIRL	Project Management	GBP
+%T	CURRTYPE
+%F	curr_id	decimal_digit_cnt	curr_symbol	decimal_symbol	digit_group_symbol	pos_curr_fmt_type	neg_curr_fmt_type	curr_type	curr_short_name	group_digit_cnt	base_exch_rate
+%R	1	2	£	.	,	#1.1	(#1.1)	Pound Sterling	GBP	3	1
+%T	CALENDAR
+%F	clndr_id	default_flag	clndr_name	proj_id	base_clndr_id	last_chng_date	clndr_type	day_hr_cnt	week_hr_cnt	month_hr_cnt	year_hr_cnt	rsrc_private	clndr_data
+%R	101	Y	5-day week				CA_Base	8	40	160	2080	N	(0||CalendarData()((0||DaysOfWeek()((0||1()())(0||2()((0||0(s|08:00|f|16:00)())))(0||3()((0||0(s|08:00|f|16:00)())))(0||4()((0||0(s|08:00|f|16:00)())))(0||5()((0||0(s|08:00|f|16:00)())))(0||6()((0||0(s|08:00|f|16:00)())))(0||7()())))(0||Exceptions()())))
+%R	102	N	24/7				CA_Base	8	56	224	2912	N	(0||CalendarData()((0||DaysOfWeek()((0||1()((0||0(s|08:00|f|16:00)())))(0||2()((0||0(s|08:00|f|16:00)())))(0||3()((0||0(s|08:00|f|16:00)())))(0||4()((0||0(s|08:00|f|16:00)())))(0||5()((0||0(s|08:00|f|16:00)())))(0||6()((0||0(s|08:00|f|16:00)())))(0||7()((0||0(s|08:00|f|16:00)())))))(0||Exceptions()())))
+%T	PROJECT
+%F	proj_id	proj_short_name	clndr_id	plan_start_date	plan_end_date	scd_end_date	last_recalc_date	export_flag	critical_path_type	critical_drtn_hr_cnt
+%R	1000	CONSTRUCTION	101	2024-07-15 08:00		2024-11-20 16:00	2024-07-15 08:00	Y		
+%T	PROJWBS
+%F	wbs_id	proj_id	obs_id	seq_num	proj_node_flag	sum_data_flag	status_code	wbs_short_name	wbs_name	parent_wbs_id
+%R	2000	1000		1	Y	N	WS_Open	CONSTRUCTION	Riverside Depot — new build	
+%R	2001	1000		2	N	N	WS_Open	Set-up & enabling	Set-up & enabling	2000
+%R	2002	1000		3	N	N	WS_Open	Groundworks & foundations	Groundworks & foundations	2000
+%R	2003	1000		4	N	N	WS_Open	Superstructure	Superstructure	2000
+%R	2004	1000		5	N	N	WS_Open	Envelope	Envelope	2000
+%R	2005	1000		6	N	N	WS_Open	Internals & MEP	Internals & MEP	2000
+%R	2006	1000		7	N	N	WS_Open	Externals & handover	Externals & handover	2000
+%T	RSRC
+%F	rsrc_id	parent_rsrc_id	clndr_id	rsrc_seq_num	rsrc_name	rsrc_short_name	rsrc_type	active_flag	def_qty_per_hr
+%R	3001		101	1	Laborers	LAB	RT_Labor	Y	8
+%R	3002		101	2	Excavators	EXC	RT_Labor	Y	2
+%R	3003		101	3	Piling rig	PIL	RT_Labor	Y	1
+%R	3004		101	4	Carpenters	CRP	RT_Labor	Y	4
+%R	3005		101	5	Steel crew	STL	RT_Labor	Y	3
+%R	3006		101	6	MEP crew	MEP	RT_Labor	Y	3
+%T	RSRCRATE
+%F	rsrc_rate_id	rsrc_id	max_qty_per_hr	cost_per_qty	start_date
+%R	3501	3001	8	27.5	2024-07-15 08:00
+%R	3502	3002	2	75	2024-07-15 08:00
+%R	3503	3003	1	175	2024-07-15 08:00
+%R	3504	3004	4	32.5	2024-07-15 08:00
+%R	3505	3005	3	42.5	2024-07-15 08:00
+%R	3506	3006	3	38.75	2024-07-15 08:00
+%T	TASK
+%F	task_id	proj_id	wbs_id	clndr_id	task_code	task_name	task_type	duration_type	status_code	complete_pct_type	phys_complete_pct	target_drtn_hr_cnt	remain_drtn_hr_cnt	target_start_date	target_end_date	early_start_date	early_end_date	late_start_date	late_end_date	total_float_hr_cnt	driving_path_flag	act_start_date	act_end_date	restart_date	reend_date	cstr_type	cstr_date	cstr_type2	cstr_date2	act_work_qty	remain_work_qty	target_work_qty	act_equip_qty	remain_equip_qty	target_equip_qty
+%R	4001	1000	2001	101	A1	Notice to proceed	TT_Mile	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	0	0			2024-07-15 08:00	2024-07-15 08:00	2024-07-15 08:00	2024-07-15 08:00		Y									0	0	0	0	0	0
+%R	4002	1000	2001	101	A2	Mobilise & site setup	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	40	40			2024-07-15 08:00	2024-07-19 16:00	2024-07-15 08:00	2024-07-19 16:00		Y									0	120	120	0	0	0
+%R	4003	1000	2001	101	A3	Site clearing	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	48	48			2024-07-22 08:00	2024-07-29 16:00	2024-07-22 08:00	2024-07-29 16:00		Y									0	240	240	0	0	0
+%R	4004	1000	2002	101	A4	Bulk excavation — zone A	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	64	64			2024-07-30 08:00	2024-08-08 16:00	2024-07-30 08:00	2024-08-08 16:00		Y									0	320	320	0	0	0
+%R	4005	1000	2002	101	A5	Bulk excavation — zone B	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	56	56			2024-07-30 08:00	2024-08-07 16:00	2024-07-30 08:00	2024-08-07 16:00		N									0	280	280	0	0	0
+%R	4006	1000	2002	101	A6	Drainage trenching	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	48	48			2024-08-02 08:00	2024-08-09 16:00	2024-08-02 08:00	2024-08-09 16:00		N									0	144	144	0	0	0
+%R	4007	1000	2002	101	A7	Piling — zone A	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	72	72			2024-08-09 08:00	2024-08-21 16:00	2024-08-09 08:00	2024-08-21 16:00		Y									0	216	216	0	0	0
+%R	4008	1000	2002	101	A8	Piling — zone B	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	64	64			2024-08-08 08:00	2024-08-19 16:00	2024-08-08 08:00	2024-08-19 16:00		N									0	192	192	0	0	0
+%R	4009	1000	2002	101	A9	Pile caps & beams A	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	56	56			2024-08-22 08:00	2024-08-30 16:00	2024-08-22 08:00	2024-08-30 16:00		Y									0	336	336	0	0	0
+%R	4010	1000	2002	101	A10	Pile caps & beams B	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	48	48			2024-08-20 08:00	2024-08-27 16:00	2024-08-20 08:00	2024-08-27 16:00		N									0	288	288	0	0	0
+%R	4011	1000	2002	101	A11	U/G drainage install	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	40	40			2024-08-12 08:00	2024-08-16 16:00	2024-08-12 08:00	2024-08-16 16:00		N									0	120	120	0	0	0
+%R	4012	1000	2002	101	A12	Ground slab A	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	48	48			2024-09-02 08:00	2024-09-09 16:00	2024-09-02 08:00	2024-09-09 16:00		Y									0	288	288	0	0	0
+%R	4013	1000	2002	101	A13	Ground slab B	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	48	48			2024-08-28 08:00	2024-09-04 16:00	2024-08-28 08:00	2024-09-04 16:00		N									0	288	288	0	0	0
+%R	4014	1000	2003	101	A14	Steel frame A	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	80	80			2024-09-10 08:00	2024-09-23 16:00	2024-09-10 08:00	2024-09-23 16:00		Y									0	160	160	0	0	0
+%R	4015	1000	2003	101	A15	Steel frame B	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	72	72			2024-09-05 08:00	2024-09-17 16:00	2024-09-05 08:00	2024-09-17 16:00		N									0	144	144	0	0	0
+%R	4016	1000	2003	101	A16	Roof structure	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	64	64			2024-09-24 08:00	2024-10-03 16:00	2024-09-24 08:00	2024-10-03 16:00		Y									0	192	192	0	0	0
+%R	4017	1000	2003	101	A17	Roof covering	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	48	48			2024-10-04 08:00	2024-10-11 16:00	2024-10-04 08:00	2024-10-11 16:00		Y									0	192	192	0	0	0
+%R	4018	1000	2004	101	A18	Envelope — elevation A	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	72	72			2024-09-24 08:00	2024-10-04 16:00	2024-09-24 08:00	2024-10-04 16:00		N									0	360	360	0	0	0
+%R	4019	1000	2004	101	A19	Envelope — elevation B	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	64	64			2024-09-18 08:00	2024-09-27 16:00	2024-09-18 08:00	2024-09-27 16:00		N									0	320	320	0	0	0
+%R	4020	1000	2004	101	A20	Windows & doors	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	48	48			2024-10-07 08:00	2024-10-14 16:00	2024-10-07 08:00	2024-10-14 16:00		N									0	96	96	0	0	0
+%R	4021	1000	2005	101	A21	MEP first fix A	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	64	64			2024-09-24 08:00	2024-10-03 16:00	2024-09-24 08:00	2024-10-03 16:00		N									0	128	128	0	0	0
+%R	4022	1000	2005	101	A22	MEP first fix B	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	56	56			2024-09-18 08:00	2024-09-26 16:00	2024-09-18 08:00	2024-09-26 16:00		N									0	112	112	0	0	0
+%R	4023	1000	2005	101	A23	Internal partitions	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	64	64			2024-10-14 08:00	2024-10-23 16:00	2024-10-14 08:00	2024-10-23 16:00		Y									0	320	320	0	0	0
+%R	4024	1000	2005	101	A24	Plastering & linings	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	56	56			2024-10-24 08:00	2024-11-01 16:00	2024-10-24 08:00	2024-11-01 16:00		Y									0	224	224	0	0	0
+%R	4025	1000	2005	101	A25	MEP second fix	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	56	56			2024-10-17 08:00	2024-10-25 16:00	2024-10-17 08:00	2024-10-25 16:00		N									0	168	168	0	0	0
+%R	4026	1000	2005	101	A26	Floor finishes	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	48	48			2024-11-04 08:00	2024-11-11 16:00	2024-11-04 08:00	2024-11-11 16:00		N									0	192	192	0	0	0
+%R	4027	1000	2005	101	A27	Decorations	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	40	40			2024-11-06 08:00	2024-11-12 16:00	2024-11-06 08:00	2024-11-12 16:00		Y									0	120	120	0	0	0
+%R	4028	1000	2006	101	A28	External works	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	72	72			2024-10-15 08:00	2024-10-25 16:00	2024-10-15 08:00	2024-10-25 16:00		N									0	360	360	0	0	0
+%R	4029	1000	2006	101	A29	Test & commissioning	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	48	48			2024-11-13 08:00	2024-11-20 16:00	2024-11-13 08:00	2024-11-20 16:00		Y									0	96	96	0	0	0
+%R	4030	1000	2006	101	A30	Handover	TT_FinMile	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	0	0			2024-11-21 08:00	2024-11-21 08:00	2024-11-21 08:00	2024-11-21 08:00		Y									0	0	0	0	0	0
+%T	TASKPRED
+%F	task_pred_id	task_id	pred_task_id	proj_id	pred_proj_id	pred_type	lag_hr_cnt
+%R	5001	4002	4001	1000	1000	PR_FS	0
+%R	5002	4003	4002	1000	1000	PR_FS	0
+%R	5003	4004	4003	1000	1000	PR_FS	0
+%R	5004	4005	4003	1000	1000	PR_FS	0
+%R	5005	4006	4004	1000	1000	PR_SS	24
+%R	5006	4007	4004	1000	1000	PR_FS	0
+%R	5007	4008	4005	1000	1000	PR_FS	0
+%R	5008	4009	4007	1000	1000	PR_FS	0
+%R	5009	4010	4008	1000	1000	PR_FS	0
+%R	5010	4011	4006	1000	1000	PR_FS	0
+%R	5011	4012	4009	1000	1000	PR_FS	0
+%R	5012	4012	4011	1000	1000	PR_FS	0
+%R	5013	4013	4010	1000	1000	PR_FS	0
+%R	5014	4013	4011	1000	1000	PR_FS	0
+%R	5015	4014	4012	1000	1000	PR_FS	0
+%R	5016	4015	4013	1000	1000	PR_FS	0
+%R	5017	4016	4014	1000	1000	PR_FS	0
+%R	5018	4016	4015	1000	1000	PR_FS	0
+%R	5019	4017	4016	1000	1000	PR_FS	0
+%R	5020	4018	4014	1000	1000	PR_FS	0
+%R	5021	4019	4015	1000	1000	PR_FS	0
+%R	5022	4020	4018	1000	1000	PR_FS	0
+%R	5023	4020	4019	1000	1000	PR_FS	0
+%R	5024	4021	4014	1000	1000	PR_FS	0
+%R	5025	4022	4015	1000	1000	PR_FS	0
+%R	5026	4023	4017	1000	1000	PR_FS	0
+%R	5027	4023	4018	1000	1000	PR_FS	0
+%R	5028	4024	4023	1000	1000	PR_FS	0
+%R	5029	4024	4022	1000	1000	PR_FS	0
+%R	5030	4025	4021	1000	1000	PR_FS	0
+%R	5031	4025	4022	1000	1000	PR_FS	0
+%R	5032	4025	4023	1000	1000	PR_SS	24
+%R	5033	4026	4024	1000	1000	PR_FS	0
+%R	5034	4027	4024	1000	1000	PR_FS	16
+%R	5035	4028	4020	1000	1000	PR_FS	0
+%R	5036	4028	4006	1000	1000	PR_FS	0
+%R	5037	4029	4025	1000	1000	PR_FS	0
+%R	5038	4029	4026	1000	1000	PR_FS	0
+%R	5039	4029	4027	1000	1000	PR_FS	0
+%R	5040	4030	4028	1000	1000	PR_FS	0
+%R	5041	4030	4029	1000	1000	PR_FS	0
+%T	TASKRSRC
+%F	taskrsrc_id	task_id	proj_id	rsrc_id	target_qty	remain_qty	target_qty_per_hr	remain_qty_per_hr	act_reg_qty
+%R	6001	4002	1000	3001	120	120	3	3	0
+%R	6002	4003	1000	3001	192	192	4	4	0
+%R	6003	4003	1000	3002	48	48	1	1	0
+%R	6004	4004	1000	3002	128	128	2	2	0
+%R	6005	4004	1000	3001	192	192	3	3	0
+%R	6006	4005	1000	3002	112	112	2	2	0
+%R	6007	4005	1000	3001	168	168	3	3	0
+%R	6008	4006	1000	3002	48	48	1	1	0
+%R	6009	4006	1000	3001	96	96	2	2	0
+%R	6010	4007	1000	3003	72	72	1	1	0
+%R	6011	4007	1000	3001	144	144	2	2	0
+%R	6012	4008	1000	3003	64	64	1	1	0
+%R	6013	4008	1000	3001	128	128	2	2	0
+%R	6014	4009	1000	3001	224	224	4	4	0
+%R	6015	4009	1000	3004	112	112	2	2	0
+%R	6016	4010	1000	3001	192	192	4	4	0
+%R	6017	4010	1000	3004	96	96	2	2	0
+%R	6018	4011	1000	3001	120	120	3	3	0
+%R	6019	4012	1000	3001	192	192	4	4	0
+%R	6020	4012	1000	3004	96	96	2	2	0
+%R	6021	4013	1000	3001	192	192	4	4	0
+%R	6022	4013	1000	3004	96	96	2	2	0
+%R	6023	4014	1000	3005	160	160	2	2	0
+%R	6024	4015	1000	3005	144	144	2	2	0
+%R	6025	4016	1000	3005	128	128	2	2	0
+%R	6026	4016	1000	3004	64	64	1	1	0
+%R	6027	4017	1000	3001	96	96	2	2	0
+%R	6028	4017	1000	3004	96	96	2	2	0
+%R	6029	4018	1000	3001	216	216	3	3	0
+%R	6030	4018	1000	3004	144	144	2	2	0
+%R	6031	4019	1000	3001	192	192	3	3	0
+%R	6032	4019	1000	3004	128	128	2	2	0
+%R	6033	4020	1000	3004	96	96	2	2	0
+%R	6034	4021	1000	3006	128	128	2	2	0
+%R	6035	4022	1000	3006	112	112	2	2	0
+%R	6036	4023	1000	3004	192	192	3	3	0
+%R	6037	4023	1000	3001	128	128	2	2	0
+%R	6038	4024	1000	3001	224	224	4	4	0
+%R	6039	4025	1000	3006	168	168	3	3	0
+%R	6040	4026	1000	3001	144	144	3	3	0
+%R	6041	4026	1000	3004	48	48	1	1	0
+%R	6042	4027	1000	3001	120	120	3	3	0
+%R	6043	4028	1000	3001	288	288	4	4	0
+%R	6044	4028	1000	3002	72	72	1	1	0
+%R	6045	4029	1000	3006	96	96	2	2	0
+%T	ACTVTYPE
+%F	actv_code_type_id	actv_short_len	seq_num	actv_code_type	proj_id	wbs_id	actv_code_type_scope
+%R	11	12	1	Trade	1000		AS_Project
+%R	12	12	2	Area	1000		AS_Project
+%T	ACTVCODE
+%F	actv_code_id	parent_actv_code_id	actv_code_type_id	actv_code_name	short_name	seq_num
+%R	21		11	Earthworks	Earthworks	1
+%R	22		11	Piling	Piling	2
+%R	23		11	Other	Other	3
+%R	24		12	North	North	1
+%R	25		12	South	South	2
+%T	TASKACTV
+%F	task_id	actv_code_type_id	actv_code_id	proj_id
+%R	4001	11	23	1000
+%R	4001	12	24	1000
+%R	4002	11	23	1000
+%R	4002	12	24	1000
+%R	4003	11	21	1000
+%R	4003	12	24	1000
+%R	4004	11	21	1000
+%R	4004	12	24	1000
+%R	4005	11	21	1000
+%R	4005	12	24	1000
+%R	4006	11	21	1000
+%R	4006	12	24	1000
+%R	4007	11	22	1000
+%R	4007	12	24	1000
+%R	4008	11	22	1000
+%R	4008	12	24	1000
+%R	4009	11	23	1000
+%R	4009	12	24	1000
+%R	4010	11	23	1000
+%R	4010	12	24	1000
+%R	4011	11	23	1000
+%R	4011	12	24	1000
+%R	4012	11	23	1000
+%R	4012	12	24	1000
+%R	4013	11	23	1000
+%R	4013	12	24	1000
+%R	4014	11	23	1000
+%R	4014	12	24	1000
+%R	4015	11	23	1000
+%R	4015	12	24	1000
+%R	4016	11	23	1000
+%R	4016	12	25	1000
+%R	4017	11	23	1000
+%R	4017	12	25	1000
+%R	4018	11	23	1000
+%R	4018	12	25	1000
+%R	4019	11	23	1000
+%R	4019	12	25	1000
+%R	4020	11	23	1000
+%R	4020	12	25	1000
+%R	4021	11	23	1000
+%R	4021	12	25	1000
+%R	4022	11	23	1000
+%R	4022	12	25	1000
+%R	4023	11	23	1000
+%R	4023	12	25	1000
+%R	4024	11	23	1000
+%R	4024	12	25	1000
+%R	4025	11	23	1000
+%R	4025	12	25	1000
+%R	4026	11	23	1000
+%R	4026	12	25	1000
+%R	4027	11	23	1000
+%R	4027	12	25	1000
+%R	4028	11	23	1000
+%R	4028	12	25	1000
+%R	4029	11	23	1000
+%R	4029	12	25	1000
+%R	4030	11	23	1000
+%R	4030	12	25	1000
+%E
