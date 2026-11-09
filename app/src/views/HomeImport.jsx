@@ -3,6 +3,7 @@
 // the same previewConfirm / cancel / project pick as the ImportPreview dialog (not shown on Home). 'reading': name, size and a progress
 // line. 'drop': the drop highlight when no Dropzone shows. Every value comes from workspace/logic/homeImport.js; this view only renders.
 import React from 'react';
+import { bestEffort } from '../util/safe.js';
 import { tr } from '../i18n/index.js';
 import { G } from '../workspace/shell/glyphs.jsx';
 import { Select } from '../design/ui/index.jsx';
@@ -44,7 +45,7 @@ function FailPanel({ app, f }) {
 // owner 2026-11-09: the check can fold to one line (name, counts, Cancel / Import) so the chat above it stays in view; the choice is remembered
 const FOLD_KEY = 'solvarium.home.impfold.v1';
 const readFold = () => { try { return localStorage.getItem(FOLD_KEY) === '1'; } catch { return false; } };
-const saveFold = (on) => { try { localStorage.setItem(FOLD_KEY, on ? '1' : '0'); } catch { /* storage blocked: this visit only */ } };
+const saveFold = (on) => { try { localStorage.setItem(FOLD_KEY, on ? '1' : '0'); } catch (e) { bestEffort('no storage: the fold lasts this visit only')(e); } };
 
 function Check({ app, v }) {
   const [fold, setFold] = React.useState(readFold);

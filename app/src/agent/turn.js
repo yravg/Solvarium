@@ -5,7 +5,9 @@
 // Contract
 //   openTurn() -> { stopped: false, signal: AbortSignal | undefined, stop() }   signal is undefined where AbortController is missing
 //   turn.stop() -> bool   true the first time (stopped set, signal aborted), false after
+//   turnRefs(refs, live) -> { text, take }   the chat references of a turn (workspace/logic/chatRefs.js, re-exported for agentSend)
 // Refusals: nothing throws.
+export { turnRefs } from '../workspace/logic/chatRefs.js';
 export function openTurn() {
   const ac = typeof AbortController === 'function' ? new AbortController() : null;
   const t = { stopped: false, signal: ac ? ac.signal : undefined };
