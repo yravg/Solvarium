@@ -28,6 +28,7 @@ export default function F12Window({ api, props }) {
   const [fmt, setFmt] = React.useState((props && props.format) || 'msp');
   const [tab, setTab] = React.useState((props && props.tab) === 'ifc' ? 'ifc' : 'export');   // I-09: the export dialog or the IFC 4D binding
   React.useEffect(() => { if (props && props.tab) setTab(props.tab === 'ifc' ? 'ifc' : 'export'); }, [props && props.tab, props && props.token]); // deep link on an open window (Model tab)
+  React.useEffect(() => { if (props && props.format) { setFmt(props.format); setTab('export'); } }, [props && props.format, props && props.token]); // Explore: reopen on XER for that solution
   const [opts, setOpts] = React.useState({});
   const [done, setDone] = React.useState(null);
   const [busy, setBusy] = React.useState(false); // a picture is being drawn
@@ -48,9 +49,16 @@ export default function F12Window({ api, props }) {
     (async () => { try { const c = prow.cutoffs.find(x => String(x.id) === String(verId)), v = await app.projApi.loadVersion(c.id), cpm = api.engine().solveCPM(v.project); if (!dead) setOther({ project: v.project, cpm, startISO: /^\d{4}-\d\d-\d\d/.test(v.startDate || '') ? String(v.startDate).slice(0, 10) : null, label: c.label, file: versionFileName(prow.code, c.ver) }); } catch { if (!dead) setOther(null); } })();
     return () => { dead = true; };
   }, [verId]); // eslint-disable-line react-hooks/exhaustive-deps
-  const project = other ? other.project : api.project();
+  const guest = props && props.project;
+  const guestCpm = React.useMemo(() => { if (!guest) return null; try { const c = api.engine().solveCPM(guest); return c && c.ok ? c : null; } catch { return null; } }, [guest, api]);
+  const project = other ? other.project : (guest || api.project());
   const te = fmt === 'tsv' ? tsvEffective(project, o) : null; // what the export will use: the choice, else the set the project was read from, else Spider's own
-  const ctx = React.useMemo(() => { const x = exportCtx(api, o.table === 'gantt' && onScreen && !other ? { table: onScreen } : {}); return other ? { ...x, project: other.project, cpm: other.cpm, res: other.cpm, startISO: other.startISO || x.startISO, custom: null, resourceLinks: [], base: other.file, versionLabel: other.label } : x; }, [rev, key, onScreen, other]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ctx = React.useMemo(() => {
+    const x = exportCtx(api, o.table === 'gantt' && onScreen && !other ? { table: onScreen } : {});
+    if (other) return { ...x, project: other.project, cpm: other.cpm, res: other.cpm, startISO: other.startISO || x.startISO, custom: null, resourceLinks: [], base: other.file, versionLabel: other.label };
+    if (guest) { const start = /^\d{4}-\d\d-\d\d/.test(props.startISO || '') ? String(props.startISO).slice(0, 10) : x.startISO; return { ...x, project: guest, cpm: guestCpm || x.cpm, res: guestCpm || x.res, startISO: start, custom: null, resourceLinks: [] }; }
+    return x;
+  }, [rev, key, onScreen, other, guest, guestCpm, props && props.startISO]); // eslint-disable-line react-hooks/exhaustive-deps
   const report = React.useMemo(() => { try { return exportReport(ctx, fmt, o); } catch (e) { return { ok: false, errors: [{ code: 'x', ids: [], text: String(e.message || e) }], warnings: [], lost: [], notes: [], carries: {}, name: '' }; } }, [ctx, fmt, key]); // eslint-disable-line react-hooks/exhaustive-deps
   const par = React.useMemo(() => (fmt === 'xer' ? xerParity({ E: api.engine(), startISO: (app.state && app.state.startDate) || undefined }) : null), [fmt, api]); // eslint-disable-line react-hooks/exhaustive-deps
   const res = icsResources(project);
@@ -124,6 +132,9 @@ export default function F12Window({ api, props }) {
                 </div>
                 <Check checked={o.resourceLinks} onChange={v => setO({ resourceLinks: v })} label={t('f12_xer_reslinks')} sub={ctx.resourceLinks.length ? t('f12_xer_reslinks_n', { n: ctx.resourceLinks.length }) : t('f12_xer_reslinks_none')} testid="f12-xer-reslinks" />
                 <Check checked={o.unusedLinks} onChange={v => setO({ unusedLinks: v })} label={t('f12_xer_unused')} sub={t('f12_xer_unused_sub')} testid="f12-xer-unused" />
+                <Check checked={!!o.assignments} onChange={v => setO({ assignments: v })} label={t('f12_xer_asg')} sub={t('f12_xer_asg_sub')} testid="f12-xer-asg" />
+                <Check checked={!!o.costs} onChange={v => setO({ costs: v })} label={t('f12_xer_costs')} sub={t('f12_xer_costs_sub')} testid="f12-xer-costs" />
+                <Check checked={!!o.milestones} onChange={v => setO({ milestones: v })} label={t('f12_xer_ms')} sub={t('f12_xer_ms_sub')} testid="f12-xer-ms" />
                 <div className="c7-row"><label className="c7-lab">{th('xr_cost')}<select value={o.costCentre || ''} onChange={e => setO({ costCentre: e.target.value })} disabled={!centres.length} data-testid="f12-xer-cost"><option value="">{centres.length ? t('f12_cost_none') : t('f12_msp_cost_off')}</option>{centres.map(c => <option key={c.id} value={c.id}>{c.code} {c.name}</option>)}</select></label>
                   <span className="c7-note">{th('xr_cost_sub')}</span></div>
               </>

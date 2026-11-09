@@ -45,8 +45,8 @@ export const formatById = (id) => FORMATS.find(f => f.id === id) || null;
 
 export const DEFAULT_OPTIONS = {
   msp: { links: true, resources: true, manual: false, deadline: false, costCentre: '', durFormat: 7, lagFormat: 5, minutesPerDay: null, minutesPerWeek: null, daysPerMonth: null, spiderCode: false },
-  xer: { cutCodes: false, codeLen: 40, codeMode: 'rename', resourceLinks: false, unusedLinks: false, costCentre: '', keepDates: false },
-  p6xml: { cutCodes: false, codeLen: 40, codeMode: 'rename', resourceLinks: false, unusedLinks: false, costCentre: '', keepDates: false },
+  xer: { cutCodes: false, codeLen: 40, codeMode: 'rename', resourceLinks: false, unusedLinks: false, costCentre: '', keepDates: false, assignments: false, costs: false, milestones: false },
+  p6xml: { cutCodes: false, codeLen: 40, codeMode: 'rename', resourceLinks: false, unusedLinks: false, costCentre: '', keepDates: false, assignments: false, costs: false, milestones: false },
   xlsx: { scope: 'gantt', table: 'activities', assignmentLevel: false, fullValues: true, zeroBlank: false, hiddenCols: false },
   csv: { scope: 'schedule', table: 'activities', names: true, codes: false, assignmentLevel: false, fullValues: true, zeroBlank: false, hiddenCols: false }, // names / codes = Spider's First Lines
   json: { scope: 'auto', table: 'activities', fullValues: true, zeroBlank: false, hiddenCols: false }, // auto = the kept Spider file when the project has one, else the day grid
@@ -291,11 +291,52 @@ function withCentreCost(text, p, by) {
   for (const [code, v] of rows) { const t = taskOf[code]; if (t) cost.rows.push({ cost_item_id: ++id, proj_id: t.proj_id, task_id: t.task_id, cost_name: 'Cost centre', target_cost: +(+v).toFixed(2), act_cost: 0 }); }
   return writeXER(px);
 }
+const activityMoney = (a) => (Number(a.fixedCost) > 0 ? Number(a.fixedCost) : Number(a.cost) > 0 ? Number(a.cost) : 0);
+// Off (the default) never rewrites the file, so today's XER stays byte-identical. Milestones are already TT_Mile / TT_FinMile.
+function withActivityCosts(text, p) {
+  const acts = (p.activities || []).map(a => [a, activityMoney(a)]).filter(([, v]) => v > 0);
+  if (!acts.length) return text;
+  const px = parseXER(text), T = px.tables;
+  if (!T.TASK) return text;
+  const taskOf = Object.fromEntries(T.TASK.rows.map(t => [t.task_code, t]));
+  const cost = T.PROJCOST || (T.PROJCOST = { fields: ['cost_item_id', 'proj_id', 'task_id', 'cost_name', 'target_cost', 'act_cost'], rows: [] });
+  for (const f of ['cost_item_id', 'proj_id', 'task_id', 'cost_name', 'target_cost', 'act_cost']) if (!cost.fields.includes(f)) cost.fields.push(f);
+  let id = cost.rows.reduce((m, r) => Math.max(m, +r.cost_item_id || 0), 0), n = 0;
+  for (const [a, v] of acts) {
+    const t = taskOf[a.id]; if (!t) continue;
+    cost.rows.push({ cost_item_id: ++id, proj_id: t.proj_id, task_id: t.task_id, cost_name: 'Activity cost', target_cost: Number.isInteger(v) ? v : +v.toFixed(2), act_cost: 0 });
+    n++;
+  }
+  return n ? writeXER(px) : text;
+}
+function withMilestoneAssignments(text, p) {
+  const miles = (p.activities || []).filter(a => !(a.dur > 0) && a.req && Object.values(a.req).some(Boolean));
+  if (!miles.length) return text;
+  const px = parseXER(text), T = px.tables;
+  if (!T.TASK || !T.RSRC) return text;
+  const taskOf = Object.fromEntries(T.TASK.rows.map(t => [t.task_code, t]));
+  const rsrcOf = Object.fromEntries(T.RSRC.rows.map(r => [r.rsrc_short_name, r]));
+  const tr = T.TASKRSRC || (T.TASKRSRC = { fields: ['taskrsrc_id', 'task_id', 'proj_id', 'rsrc_id', 'target_qty', 'remain_qty', 'target_qty_per_hr', 'remain_qty_per_hr'], rows: [] });
+  let id = tr.rows.reduce((m, r) => Math.max(m, +r.taskrsrc_id || 0), 0), n = 0;
+  for (const a of miles) {
+    const t = taskOf[a.id]; if (!t) continue;
+    for (const [rid, u0] of Object.entries(a.req)) {
+      const rs = rsrcOf[rid];
+      if (!u0 || !rs || tr.rows.some(r => String(r.task_id) === String(t.task_id) && String(r.rsrc_id) === String(rs.rsrc_id))) continue;
+      tr.rows.push({ taskrsrc_id: ++id, task_id: t.task_id, proj_id: t.proj_id, rsrc_id: rs.rsrc_id, target_qty: 0, remain_qty: 0, target_qty_per_hr: u0, remain_qty_per_hr: u0 });
+      n++;
+    }
+  }
+  return n ? writeXER(px) : text;
+}
 function xerText(ctx, p, o) {
   const c = ctx.custom, same = p === ctx.project, { res, cpm } = scheduleOf(ctx, p); // ids changed or links added: the imported file's task ids no longer apply
-  const text = projectToXER(p, res, { cpm, start: startDate(ctx), source: same && c && c.xer, taskIdMap: same && c && c.xer && c.meta ? c.meta.taskIdMap : null, minute: same ? ctx.minute : null, keepDates: !!o.keepDates });
+  let text = projectToXER(p, res, { cpm, start: startDate(ctx), source: same && c && c.xer, taskIdMap: same && c && c.xer && c.meta ? c.meta.taskIdMap : null, minute: same ? ctx.minute : null, keepDates: !!o.keepDates });
   const by = o.costCentre && ctx.costByAct ? ctx.costByAct(o.costCentre) : null;
-  return by ? withCentreCost(text, p, by) : text;
+  if (by) text = withCentreCost(text, p, by);
+  if (o.costs) text = withActivityCosts(text, p);
+  if (o.assignments) text = withMilestoneAssignments(text, p);
+  return text;
 }
 
 /**
