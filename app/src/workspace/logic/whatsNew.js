@@ -42,6 +42,8 @@ export const RELEASES = [
       s('F12', 'f12-xer-keep', 'Pick XER or P6 XML and tick Keep Solvarium dates in P6.')),
     e('ALI-45', 'new', 'ALICE worked examples in Help', 'Worked examples in Help show production rates, acceleration, import quality, overtime calendars, export back to P6 and MS Project, cash flow and resource levelling, with a sample overtime recipe file.',
       t('gantt', 'settings-toggle', 'Open Settings, then Help, and search for ALICE.')),
+    e('ALI-39', 'new', 'Cash as a limit, scenario description', 'Cash is a consumable limit: a Provides delivery funds later work, and a task that would overdraw waits for that delivery; the Recipes window shows the cash balance and short days. Explore can fill a scenario description from its settings.',
+      s('F185', 'f185-cash', 'The cash balance and the days it is short sit here.')),
   ] },
   { id: 'contract-tab', date: '2026-11-08', title: 'Contract tab', entries: [
     e('CT-01', 'new', 'Contract tab', 'Agreement, milestones with liquidated damages, Exhibit A scope by industry and Exhibit C schedule rules per contract form. LD exposure per update period and scenario, notice deadlines and EoT; Development projects open with a sample agreement.',

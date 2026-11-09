@@ -111,9 +111,10 @@ Owner request: check the two Drive folders and list what ALICE does that Solvari
 | G40 difference report | done | f7f8da9b8 (`forensics/diffReport.js`, Report on Compare and Explore), `test:diff-report` |
 | G43 admin and platform | done | a61a0907f, cbcf2d9b5 (last sign-in, resend, deactivate, OIDC setup, password rule ASSUMED, IT guide) |
 | G44 export keeps levelled dates | done | e570605ac (CS_MSOA option, XER + P6 XML); TILOS guide registered |
-| G39 cash constraint, scenario description | in progress | Cursor worker |
-| G41, G42 | open | see roadmap |
-| G46 | open | owner keeps P-07, P-15, I-13 (2026-11-08) |
+| G39 cash constraint, scenario description | done | bd8465dab (cash balance limit, describe from settings; two rules ASSUMED) |
+| G41 BIM element milestones | in progress | Cursor worker |
+| G42 project folders | in progress | Cursor worker |
+| G46 support access, trial folder, P6 export | in progress | Cursor worker |
 
 Cross-check with the New schedule wizard (F190, answered by the Skedy principal session from main 89bdc0e36, confirmed by grep): D-04 start date + currency is built (`questions.js:32,35,53`); Schedule Sync is not on the F190 roadmap; W02 has a DCMA card only on the wizard path (`Panels.jsx:135` `ns-dcma-card`), a plain Home drop shows none.
 
