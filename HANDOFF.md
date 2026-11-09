@@ -95,3 +95,13 @@ Open, not done:
 - Optimize on a project with no resource demand searches for nothing: on 22 such real files the AIRL finish always equals the CPM finish (start dates differ on 13), so the time objective cannot improve; about 45 s on 3,000 activities. Skipping the search changes the animated Optimize flow: owner decision.
 - `test:pl6-worker` peaks at 9.9 GB and is OOM-killed on the VPS, also on untouched main. `test:perf-budget` initial JS 1,494 KB gzip > 1,300 (pre-existing). `test:acumen-risk-golden` 8 open cells (known).
 - One full-gate run hung 15 min inside node's exit after `test:bim-explorer` printed "all passed" (futex wait under memory pressure); it passes alone in 0.3 s. Watch for it.
+
+## 2026-11-09 Home: drop a file and ask (wave/chat-drop, on main at 7f44393f7)
+
+Owner report: dropping an XER and pressing Send answered about the blank project; a reconciliation workbook was refused; "Analyze this schedule" gave the help text. Reproduced on a build, then fixed:
+- Send with the import check open imports the file first (a new Projects schedule: Home imports default to `{ toProject: true, asRef: true }` in `state/io.js` importFile), then asks about it.
+- A workbook / CSV with no task table on Home becomes a reference chip (`state.homeRefs`, `workspace/logic/chatRefs.js`); one drop or pick of several files follows `homeDrop.planBatch` (schedule imports, tables become references, a second schedule is left out with a note). Server turns get the references once via `chat/digest.js` (WF-T05); local turns via `agent/turn.js` turnRefs; rules turns append a read-out.
+- "Analyze this schedule" answers with the insights overview as the last rules step (before the help text); "Which activities are critical?" is now understood by `matchQuery`.
+- Owner feedback round 2: suggestions panel left of the Home chat (`views/HomeSuggest.jsx`, `workspace/logic/homeSuggest.js`: Ask Skedy + Assure Quality / Scorecard / Fuse / Parity, Risk Acumen Risk, Forensics Compare, Time-Cost Crash by file type); the import check folds to one line; a Home menu item whose panel is showing closes it on the next click.
+Verified: unit suites (test:home-drop, test:agent-insights, test:agent, test:engine, test:shell, test:safe, test:dead) green; browser flows (Playwright) on a build of main, 14/14 and 12/12; agent-desktop on the same build drove the menu-item toggle; Chromium's GTK file dialog could not be driven on the headless vdesk, so file picks were done with Playwright.
+Open: below a 1440 px page width the suggestions panel sits inline above the chat and pushes the greeting down (consider folding it by default when narrow). `agentChat.js` is at 799 lines against the 800 cap. Every dropped file as a chip, two schedules as compare: WF-T01b (wf-integ).
