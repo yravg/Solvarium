@@ -21,6 +21,28 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'chat-shell-1109', date: '2026-11-09', title: 'Chat on Home, credits and the new Settings', entries: [
+    gap(e('CH01', 'new', 'Home chat', 'Your chats are listed in the Home side menu by day, with search, pin, rename, archive and delete with Undo. The composer has a model picker above it (Auto, search, Compare 2 to 4 models), a Skill menu with the 14 task presets, and web search; Compare answers show side by side with their own cost, Retry and Continue with this model.',
+      t('home', null, 'Start a chat here; your chats are in the side menu.')), 'Image attach is not built yet; Auto replies stay on the schedule agent, Compare and a chosen server model use credits.'),
+    gap(e('CH04', 'new', 'Credits and your own API key', 'A balance chip and wallet with top-ups through Xendit (QRIS, e-wallet, cards, virtual account from Rp100.000), usage with a per-message trace, plans, and a key sheet that tests a key before saving it and shows only its last 4 characters. A refused message shows a clear card with one next step.',
+      t('home', null, 'Switch between Solvarium credits and your own key in the composer.')), 'Credits need the chat server running and a signed-in account.'),
+    e('CH06', 'new', 'First-run setup', 'A short setup that asks one question per screen (role, apps, help wanted, team, how you pay for AI, default model) and a Finish setting up box in the Home side menu. Skip any step; edit the answers later in Settings.',
+      t('home', null, 'The ! box in the side menu reopens the setup.')),
+    gap(e('CH18', 'new', 'Agent runs in the chat', 'See each step as Skedy works, stop it and keep the finished steps, queue a note for the next turn, read the tool call, trace and sources, and review a change summary and inline diff before Accept, with one Undo after.',
+      t('home', null, 'Ask Skedy to change the schedule to see a run.')), 'One agent per turn; a proposal is accepted whole.'),
+    e('CH07', 'new', 'Settings is a full page', 'Search every setting with Ctrl + F, grouped sections, and the Models tab\'s connections, agents, orchestration and quality pages in one place (#tab=models still opens it). The avatar menu has All settings. The desktop app shows an Update available pop-up; the web app shows a quiet New version ready banner.',
+      t('models', null, 'Every setting, with search.')),
+    gap(e('CH15', 'new', 'Skill Lab and quality pages', 'Develop any skill: edit, try it on the demo, golden cases, side-by-side eval, case trace, promote through a gate or roll back. See the Accuracy benchmark with stored runs and trend, the Solvers with measured benchmarks and a run on your project, and a Readiness score with fix steps.',
+      t('models', null, 'Open Skill Lab from Settings or All skills in the composer.')), 'Organisation memory and Jev as an eval judge are not wired yet.'),
+    e('F194', 'new', 'Schedule generator', 'Build a schedule from your BoQ: a methodology from cost items, zone sets and scope sets, generator defaults, then Generate from template with a preview, cycle check and one-click write. Regenerate applies a changed BoQ: ids, progress and hand edits stay, started work is never deleted.',
+      s('F194', null, 'Open the generator from the Model tab.')),
+    e('F195', 'new', 'Generated views', 'Line of balance by zone set, a look-ahead grouped by any fields with pro-rated quantities, a field set on selected tasks, and zone / methodology as P6 activity codes plus BI tables.',
+      s('F195', null, 'Views of a generated schedule.')),
+    gap(e('F196', 'new', 'Period map', 'Zones by week or month coloured by progress, with play, baseline compare and a cost, labour and quantity report. BoQ to zones also reads an IFC model as scope.',
+      s('F196', null, 'Progress by zone over time.')), 'IFC read on synthetic files so far; the unit is taken as metres.'),
+    e('F197', 'new', 'Generator data', 'Task activities with daily output (Sum / Max), levelling a date range by delay or stretch, library packages, scope updates from a new BoQ, and cost versions with compare and monthly snapshots.',
+      s('F197', null, 'Data behind the generator.')),
+  ] },
   { id: 'speed-1109', date: '2026-11-09', title: 'Faster import and a steadier first minute', entries: [
     e('IO-FAST', 'improved', 'Large P6 files import up to 12 times faster', 'Opening a P6 XER with thousands of activities and links no longer slows down with its size: an 8,000-activity file imports in about a quarter of a second, and the 52 large test schedules import in 56 s instead of 276 s. The imported schedule is exactly the same as before.',
       t('home', 'import', 'Import a P6 XER here.')),
