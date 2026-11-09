@@ -7,7 +7,10 @@
 //             methodology: { items: [{ id, name, level, parent?, codes, hours?, dailyOutput?, crew?, noScope? }],
 //                            links: [{ pred, succ, type, lag, lagType: 'hours' | 'pct', constructive?: offset }] },
 //             zoneSets: [{ id, constructive?, items: [{ id, name, match: { tag: value } }], links: [{ pred, succ, type, lag, lagType, copyToChildren? }] }],
-//             template: { rules: [{ kind: 'zone', set } | { kind: 'meth', level }], allowEmpty? } }
+//             template: { rules: [{ kind: 'zone', set } | { kind: 'meth', level }], allowEmpty? },
+//             scopeSets?: [{ id, rule }] (gen/scopeSets.js), dropLinks?: [link key] (a link the user removed to break a cycle, S3 preview) }
+// A zone item matches a scope item by tag value (match: { tag: value }), by a numeric range of a tag (range: { tag, from, to }, from <= v < to; chainage
+// "0+180" reads as 180) or by a scope set (set: id). settings.nameJoiner (default ' – ') joins zone and item names.
 // gen_key: leaf = meth item id + '|' + zone item ids in template order; link = from + '>' + to + ':' + type.
 // ASSUMED (PRD 8.2 / open question 9): relink crosses any number of missing items with the type of the link into the first missing one and the
 // largest lag on the way; a constructive offset k links (A, level i) to (B, level i + k) inside the same other zones; a % DUR lag is computed from
@@ -15,9 +18,11 @@
 // copy-to-children.
 import { makeCalendar } from '../../engine/engine.js';
 import { pctLagHours, toDays, lagToDays } from './units.js';
+import { setMembers, chainage } from './scopeSets.js';
 
 export function generate(input) {
-  const { scope = [], costItems = {}, methodology = { items: [], links: [] }, zoneSets = [], template = { rules: [] }, settings = {} } = input;
+  const { scope = [], costItems = {}, methodology = { items: [], links: [] }, zoneSets = [], template = { rules: [] }, settings = {}, scopeSets = [], dropLinks = [] } = input;
+  const joiner = settings.nameJoiner ?? ' – ', drop = new Set(dropLinks), members = setMembers(scopeSets, scope, costItems);
   const hpd = settings.hoursPerDay || 8, defH = settings.defaultHours ?? 40, warnings = [];
   const setById = new Map(zoneSets.map(z => [z.id, z]));
   const zones = template.rules.filter(r => r.kind === 'zone').map(r => setById.get(r.set)).filter(Boolean);
@@ -26,7 +31,14 @@ export function generate(input) {
   const leafItems = items.filter(i => !hasChild.has(i.id));
   const byCode = new Map();
   for (const s of scope) { if (!byCode.has(s.code)) byCode.set(s.code, []); byCode.get(s.code).push(s); }
-  const fits = (s, path) => path.every(z => Object.entries(z.match || {}).every(([k, v]) => String((s.tags || {})[k]) === String(v)));
+  const has = (z, s) => {
+    const tags = s.tags || {};
+    if (z.range) { const v = chainage(tags[z.range.tag]); return v != null && v >= +z.range.from && v < +z.range.to; }
+    if (z.set) return !!(members.get(z.set) || new Set()).has(s.id);
+    return Object.entries(z.match || {}).every(([k, v]) => String(tags[k]) === String(v));
+  };
+  // a scope item pinned to one zone of a set (location check fix, gen/scopeSets.js) sits only there
+  const fits = (s, path) => path.every((z, i) => (s.zone && s.zone[zones[i].id] ? s.zone[zones[i].id] === z.id : has(z, s)));
   const keyOf = (mId, ids) => [mId, ...ids].join('|');
 
   // 8.1 expansion: every zone path (cartesian product in template order) x every leaf item, where the scope intersection is not empty
@@ -41,19 +53,22 @@ export function generate(input) {
     const hours = m.dailyOutput > 0 ? (qty / m.dailyOutput / (m.crew || 1)) * hpd : m.hours ?? defH;
     const parent = m.parent ? byItem.get(m.parent) : null;
     const wbs = template.rules.map(r => (r.kind === 'zone' ? (path[zones.indexOf(setById.get(r.set))] || {}).name : r.level === 1 && parent ? parent.name : null)).filter(Boolean).join(' / ');
-    const leaf = { key: keyOf(m.id, path.map(z => z.id)), meth: m.id, path: path.map(z => z.id), name: [...path.map(z => z.name), m.name].join(' – '), qty, cost, hours, wbs };
+    const leaf = { key: keyOf(m.id, path.map(z => z.id)), meth: m.id, path: path.map(z => z.id), name: [...path.map(z => z.name), m.name].join(joiner), qty, cost, hours, wbs };
     leaves.push(leaf); byKey.set(leaf.key, leaf);
   }
 
   // 8.2 links; duplicates (same from, to, type) keep the larger lag
-  const links = new Map();
+  const links = new Map(), tally = { duplicates: 0, dropped: 0 };
   const lagOf = (rel, fromKey) => (rel.lagType === 'pct' ? { lagH: pctLagHours(+rel.lag || 0, byKey.get(fromKey).hours), lagPct: +rel.lag || 0 } : { lagH: +rel.lag || 0 });
   const add = (from, to, type, lag, origin) => {
     const key = from + '>' + to + ':' + type, cur = links.get(key);
-    if (!cur || lag.lagH > cur.lagH) links.set(key, { key, from, to, type, ...lag, origin });
+    if (drop.has(key)) { if (!cur) tally.dropped++; links.set(key, null); return; }
+    if (cur !== undefined) tally.duplicates++;
+    if (cur === undefined || (cur && lag.lagH > cur.lagH)) links.set(key, { key, from, to, type, ...lag, origin });
   };
   const isGroup = (id) => hasChild.has(id);
-  const plain = (methodology.links || []).filter(r => !r.constructive);
+  const plain = (methodology.links || []).filter(r => !r.constructive && r.copyToChildren !== false);
+  for (const r of (methodology.links || []).filter(x => !x.constructive && x.copyToChildren === false)) warnings.push('methodology link ' + r.pred + ' -> ' + r.succ + ' is not copy-to-children: not generated yet');
   if (plain.some(r => isGroup(r.pred) || isGroup(r.succ))) warnings.push('links between level-1 groups are not generated yet');
   const succOf = new Map();
   for (const r of plain) if (!isGroup(r.pred) && !isGroup(r.succ)) { if (!succOf.has(r.pred)) succOf.set(r.pred, []); succOf.get(r.pred).push(r); }
@@ -85,7 +100,7 @@ export function generate(input) {
       if (byKey.has(to)) add(leaf.key, to, rel.type || 'FS', lagOf(rel, leaf.key), 'constructive');
     }
   });
-  const out = [...links.values()];
+  const out = [...links.values()].filter(Boolean);
 
   // cycles after generation (Tarjan), each with the rules that made its links; nothing is written while one stands
   const adj = new Map(leaves.map(l => [l.key, []]));
@@ -116,7 +131,12 @@ export function generate(input) {
   };
   for (const l of leaves) if (!index.has(l.key)) strong(l.key);
 
-  return { ok: cycles.length === 0, leaves, links: out, cycles, warnings, hoursPerDay: hpd, counts: { tasks: leaves.length, links: out.length, skipped: paths.length * leafItems.length - leaves.length } };
+  // WBS nodes above the leaves (the summary rows the Gantt shows), so "tasks" counts what the schedule will list
+  const nodes = new Set(); let depth = 0;
+  for (const l of leaves) { const parts = l.wbs ? l.wbs.split(' / ') : []; depth = Math.max(depth, parts.length); parts.forEach((_, i) => nodes.add(parts.slice(0, i + 1).join(' / '))); }
+  return { ok: cycles.length === 0, leaves, links: out, cycles, warnings, hoursPerDay: hpd,
+    counts: { tasks: leaves.length + nodes.size, links: out.length, skipped: paths.length * leafItems.length - leaves.length, leaves: leaves.length, summaries: nodes.size,
+      maxLevel: depth + 1, relinks: out.filter(l => l.origin === 'relink').length, duplicates: tally.duplicates, dropped: tally.dropped } };
 }
 
 /** The generated leaves and links as a day-grid project (PRD 8.4a: whole working days, rounded up). Each activity keeps gen { key, hours } so a
