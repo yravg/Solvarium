@@ -25,6 +25,7 @@ export const KEEP = {
   'src/agent/liveTrain.js': 'Node-only pack versioning (node:fs), used by scripts/train-apply.mjs',
   'src/agent/contextAnswer.js': 'WF-T02 chat turn for files read as context (progress proposal, letters, workbooks); hook in state/agentChat.js agentSend lands with the Home drop+ask wave (test-context-files)',
   'src/agent/contextRead.js': 'WF-T02 readers for files read as context (PDF, Word, e-mail, text, workbooks); hook in state/io.js chatRefAdd lands with the Home drop+ask wave (test-context-files)',
+  'src/agent/docsBlock.js': 'WF-T02 document text for a model turn; hook in state/agentChat.js agentSend and views/HomeComposer.jsx lands with the Home drop+ask wave (test-context-files)',
   'src/agent/fileRole.js': 'WF-T02 file role classifier and refusals; reached through contextRead / contextAnswer once their hooks land (test-context-files)',
   'src/agent/lookaheadChat.js': 'FEAT-25 chat lookahead; written with its hook point for agentChat.agentSend, not wired yet (test-lookahead)',
   'src/io/xlsxCdBook.js': 'XLG-174 CD book import; pure reader landed before its Contract add-in screens (test-xlg-cd)',

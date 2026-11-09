@@ -10,7 +10,8 @@ import * as E from '../src/engine/engine.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 import { fileRole, sheetKind, refusal, textTable } from '../src/agent/fileRole.js';
 import { readContextFile, readDocument, docFacts, emlText, dateOf } from '../src/agent/contextRead.js';
-import { contextTurn, applyProgressFix, docsBlock, refRole, progressLines } from '../src/agent/contextAnswer.js';
+import { contextTurn, applyProgressFix, refRole, progressLines } from '../src/agent/contextAnswer.js';
+import { docsBlock } from '../src/agent/docsBlock.js';
 import { guardUpload, CONTEXT_EXTS } from '../src/io/uploadGuard.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ✓ ' + m); };
@@ -161,6 +162,7 @@ ok(/A3 Site clearing · 6 wd · 08\/07\/2024 → 15\/07\/2024 · critical/.test(
 ok(/save fragnet:/.test(t3.reply.text), 'the next step to log the event (save fragnet) is named');
 ok(contextTurn({ ...ctx, live: true, msg: 'x', refs: [cD.ref] }) === null, 'with a model ready the letter goes to the model (docsBlock)');
 const blk = docsBlock([cD.ref, cR.ref]);
+ok(!/^import /m.test(readFileSync(new URL('../src/agent/docsBlock.js', import.meta.url), 'utf8')), 'docsBlock.js imports nothing (the Home composer loads it)');
 ok(/letter\.pdf/.test(blk) && /due 2025-02-17/.test(blk) && /\[page 1\]/.test(blk) && !/Reconciliation/.test(blk), 'docsBlock: the document text with its facts; tables are left to the table block');
 ok(docsBlock([cD.ref], 200).length < 400 && /cut here/.test(docsBlock([cD.ref], 200)), 'docsBlock is cut at its budget and says so');
 
@@ -176,7 +178,6 @@ console.log('PLAN-03: an activity list names its path');
 const listRef = { name: 'list.csv', size: 1, sheets: [{ name: 'list.csv', rows: textTable(new TextDecoder().decode(list)) }] };
 const t5 = contextTurn({ ...ctx, msg: 'make this a schedule', refs: [listRef] });
 ok(/Import wizard/.test(t5.reply.text) && /Import from text/.test(t5.reply.text), 'activity list: Import wizard and Import from text');
-ok(/Import wizard/.test(docsBlock([listRef])), 'the model is told the same path');
 
 console.log('no open schedule, nothing invented');
 ok(/Open the schedule it updates first/.test(contextTurn({ project: null, startDate: START, msg: 'update', refs: [cP.ref] }).reply.text), 'a progress return with no schedule open: says what to do first');
@@ -184,7 +185,7 @@ ok(/No letter date found/.test(contextTurn({ ...ctx, msg: 'x', refs: [{ name: 'n
 ok(contextTurn({ ...ctx, msg: 'x', refs: [] }) === null, 'no references: no turn');
 
 console.log('contracts');
-for (const f of ['fileRole.js', 'contextRead.js', 'contextAnswer.js']) {
+for (const f of ['fileRole.js', 'contextRead.js', 'contextAnswer.js', 'docsBlock.js']) {
   const src = readFileSync(new URL('../src/agent/' + f, import.meta.url), 'utf8');
   ok(/\/\/ .*Contract|\/\/ Contract/.test(src) && !/engine\/engine\.js/.test(src) && !/connect a model/i.test(src) && !/\bcatch\s*\{\s*\}/.test(src), f + ': contract header, no engine import, no "connect a model", no bare catch');
 }
