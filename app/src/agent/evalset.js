@@ -54,6 +54,44 @@ export const EVAL_CASES = [
   { q: 'Add 1 week to #A23', kind: 'add_duration_days', value: 7, ids: ['A23'] },
 ];
 
+// WF-T03: plain questions answered in the thread with the value and its source (agent/answers.js ANSWER_ROUTES, answersApp.js). Each must route to
+// `route` by its wording alone; test:agent holds the router to 100 % and checks no edit case, catalogue case or analysis preset is taken.
+export const ANSWER_CASES = [
+  { q: 'Analyze this schedule', route: 'review' },
+  { q: 'Review this schedule', route: 'review' },
+  { q: 'Can you check this programme?', route: 'review' },
+  { q: 'What is the CPI?', route: 'evm' },
+  { q: 'CPI, SPI, EAC?', route: 'evm' },
+  { q: 'What is the SPI', route: 'evm' },
+  { q: 'What is the EAC and the ETC?', route: 'evm' },
+  { q: 'What is the BAC?', route: 'evm' },
+  { q: 'Why is CPI red?', route: 'evm' },
+  { q: 'Explain the cost and schedule variance for the report', route: 'evm' },
+  { q: 'When is the forecast finish of milestone Handover?', route: 'milestone' },
+  { q: 'Milestone forecast vs baseline for the monthly report', route: 'milestone' },
+  { q: 'What is the project finish date?', route: 'finish' },
+  { q: 'When do we finish?', route: 'finish' },
+  { q: "What's the forecast finish?", route: 'finish' },
+  { q: 'How many activities are critical?', route: 'critcount' },
+  { q: 'How many critical activities are there?', route: 'critcount' },
+  { q: 'What changed since last update?', route: 'changed' },
+  { q: 'What changed since last month?', route: 'changed' },
+  { q: 'Why did the finish move?', route: 'changed' },
+  { q: 'Steel for A14 arrives 8 working days late, what EoT do we get?', route: 'tia' },
+  { q: 'What extension of time do we get?', route: 'tia' },
+  { q: 'Run a TIA: late permits hold up A7 by 5 days', route: 'tia' },
+  { q: 'Show the 3-week look-ahead', route: 'lookahead' },
+  { q: 'look-ahead 3 weeks', route: 'lookahead' },
+  { q: 'Which activities slipped against the baseline?', route: 'variance' },
+  { q: 'Variance vs baseline', route: 'variance' },
+  { q: 'Did the critical path change?', route: 'cpchange' },
+  { q: 'How did the critical path change since the last version?', route: 'cpchange' },
+  { q: 'Save this as the baseline', route: 'baseline' },
+  { q: 'Set baseline', route: 'baseline' },
+  { q: 'Export to XER', route: 'export' },
+  { q: 'Export the schedule to P6', route: 'export' },
+];
+
 // HUB-021 / HUB-022: feature questions. The rule path (no model) must answer each from the feature catalogue (agent/catalogue.js) with an
 // Open chip for `feature`, and propose no edit; test:agent asks every one through the chat. Data only, so this file stays light.
 export const CATALOGUE_CASES = [

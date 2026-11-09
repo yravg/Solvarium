@@ -1195,5 +1195,22 @@ const p = E.buildConstruction();
   }
   check(`eval: catalogue cases ${EV.CATALOGUE_CASES.length - bad.length}/${EV.CATALOGUE_CASES.length} answered offline with their Open chip`, !bad.length, bad.join(' | '));
 }
+// 15. WF-T03: every plain question of ANSWER_CASES routes to its answer (agent/answers.js); no edit case, catalogue case, analysis preset or broad case is taken
+{
+  const AN = await import('../src/agent/answers.js');
+  const { ANALYSIS_PRESETS, detectAnalysisIntent } = await import('../src/agent/analysisTools.js');
+  const { BROAD_CASES } = await import('../src/agent/evalset.broad.js');
+  const { TOOL_TIER } = await import('../src/agent/tiers.js');
+  const miss = EV.ANSWER_CASES.filter(c => AN.routeAnswer(c.q) !== c.route).map(c => c.q + ' -> ' + AN.routeAnswer(c.q));
+  check(`eval: answer cases ${EV.ANSWER_CASES.length - miss.length}/${EV.ANSWER_CASES.length} route to their answer`, !miss.length, miss.join(' | '));
+  check('eval: every answer route is covered by a case and names a tier tool', AN.ANSWER_ROUTES.every(r => EV.ANSWER_CASES.some(c => c.route === r.key) && TOOL_TIER[r.tool]));
+  const taken = [...EV.EVAL_CASES, ...EV.CATALOGUE_CASES, ...(BROAD_CASES || []), ...ANALYSIS_PRESETS].filter(c => AN.routeAnswer(c.q)).map(c => c.q);
+  check('eval: no edit, catalogue, broad case or analysis preset is taken by an answer route', !taken.length, taken.join(' | '));
+  check('eval: EoT / TIA questions reach the fragnet engine; summaries keep the delay-analysis read-out', EV.ANSWER_CASES.filter(c => c.route === 'tia').every(c => detectAnalysisIntent(c.q) === 'fragnet') && detectAnalysisIntent('Summarise the delay analysis') === 'forensic');
+  const ex = AN.examplesFor(p, E.solveCPM(p)).join(' ');
+  check('help examples use ids of the open project, never #J5 / #J14', !/#J\d/.test(ex) && (ex.match(/#(\w+)/g) || []).every(t => p.activities.some(a => a.id === t.slice(1))), ex);
+}
+// 16. WF-T03: the plain answers themselves (hand-computed network, every route through the App mixins): scripts/test-answers.mjs throws on the first wrong answer
+try { await import('./test-answers.mjs'); check('answers: every plain-question answer is right (test-answers.mjs)', true); } catch (e) { check('answers: every plain-question answer is right (test-answers.mjs)', false, e.message.slice(0, 400)); }
 console.log(fail ? `\n${fail} check(s) FAILED` : '\nAll agent checks passed');
 process.exit(fail ? 1 : 0);
