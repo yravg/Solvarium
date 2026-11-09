@@ -100,13 +100,13 @@ const winMenu = SB.composeBar(gAll, 'table', cctx).find(x => x.id === 'window').
 ok(winMenu[0].key === 'sp:view' && winMenu[0].label === 'Table' && winMenu[0].on === false && winMenu[1].on === true, 'Window menu: the view first, the check on the active (focused) window (SM-006)');
 const winMenu2 = SB.composeBar(buildMenuBar(ctx), 'gantt-act', ctx).find(x => x.id === 'window').items;
 ok(winMenu2[0].on === true && winMenu2[0].label === 'Activity Gantt' && winMenu2.filter(i => i.on).length === 1 && winMenu2[1].sep, 'with no window open the view holds the only check');
-eq(SB.composeBar(gAll, 'gantt-act', cctx).find(x => x.id === 'gantt'), gAll.find(g => g.id === 'gantt'), 'the Gantt bars keep the shell Gantt menu');
+eq(SB.composeBar(gAll, 'gantt-act', cctx).find(x => x.id === 'gantt').items.slice(0, -1), gAll.find(g => g.id === 'gantt').items, 'the Gantt bars keep the shell Gantt menu, then Spider\'s Layout (SM-010)');
 ok(/windowOf\(\{ tab: app\.state\.tab, ganttView: \(app\.state\.gantt \|\| \{\}\)\.view, focusFeature/.test(read('../src/workspace/spidermode/Bar.jsx')), 'the bar asks windowOf on every render');
 
 // ---- SM-008 / S7: keyboard and ARIA, no mnemonics
 ok(/role="menubar"/.test(bar) && /aria-label=\{tr\('ws\.spmode\.aria_bar'\)\}/.test(bar), 'the bar is a labelled menubar');
 ok(/role="menuitem"/.test(bar) && /aria-haspopup="menu"/.test(bar) && /aria-expanded=/.test(bar), 'each menu is a menuitem with a popup');
-ok(/tabIndex=\{i === focus \? 0 : -1\}/.test(bar), 'one roving tab stop');
+ok(/tabIndex=\{i === stop \? 0 : -1\}/.test(bar) && /stop = Math\.min\(focus, menus\.length - 1\)/.test(bar), 'one roving tab stop, kept on the bar when another window\'s bar is shorter');
 ok(/ArrowRight/.test(bar) && /ArrowLeft/.test(bar) && /ArrowDown/.test(bar) && /'Enter'/.test(bar) && /'Escape'/.test(bar), 'arrows, Enter and Esc work on the bar');
 ok(!/<u>/.test(bar) && !/altKey/.test(bar), 'no underlined access keys and no Alt+letter (Spider has none, S7)');
 ok(/className="p6bar spbar"/.test(bar) && /p6mode\.css/.test(bar), 'the bar wears the P6 Mode look');
