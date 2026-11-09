@@ -49,12 +49,12 @@ export function keyCommand(run, key) {
 // ---------------------------------------------------------------- wiring to the app (one line in HomeThread)
 /**
  * Props for <AgentRun> from the agent view values v (agentVals) and, optionally, one agent message m of v.agMsgs.
- *   extra = { onUndo, onEdit(text), onRunPlan(text), onCancelPlan(), onAutonomy(stop), plan, prev, nowMs }
+ *   extra = { onUndo, copy (false: the host draws its own Copy), onEdit(text), onRunPlan(text), onCancelPlan(), onAutonomy(stop), plan, prev, nowMs }
  * A capability shows its button only when its handler exists (agent/CLAUDE.md: no label for work that does not run).
  */
 export function agentRunProps(v, m, extra = {}) {
   const can = {
-    stop: !!v.onAgentStop, retry: !!v.onAgentSend, feedback: !!v.onAgentFeedback, followUp: !!v.onAgentSend, source: !!v.onAgNum,
+    copy: extra.copy !== false, stop: !!v.onAgentStop, retry: !!v.onAgentSend, feedback: !!v.onAgentFeedback, followUp: !!v.onAgentSend, source: !!v.onAgNum,
     undo: !!extra.onUndo, edit: !!extra.onEdit, autonomy: !!(extra.onAutonomy || (v.agChat && v.agChat.onApply)), askFirst: !!extra.onRunPlan,
   };
   const run = runFromAgentState(v, m, { can, plan: extra.plan, prev: extra.prev, nowMs: extra.nowMs, autonomy: extra.autonomy });

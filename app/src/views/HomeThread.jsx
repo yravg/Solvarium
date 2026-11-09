@@ -5,11 +5,11 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { formatAgentTime } from '../agent/steps.js';
 import { pillLabels } from '../agent/mentions.js';
-import { InlineHashes, PillLabels, AgentAvatar, Markdown, ProcessingSteps, StepsFold, MatchRows } from './AgentBits.jsx';
+import { InlineHashes, PillLabels, AgentAvatar, MatchRows } from './AgentBits.jsx';
 import LazyBoundary from './LazyBoundary.jsx';
-import { ProposalCard, Thumbs, RefChips, MsgTools } from './AgentTab.jsx';
+import { ProposalCard, RefChips, MsgTools } from './AgentTab.jsx';
 import CompareColumns from './chat/CompareColumns.jsx';
-import { AgentRun } from './chat/agent/index.js';
+import { AgentRun, agentRunProps } from './chat/agent/index.js';
 import { makeApi } from '../workspace/api.js';
 
 const AgentCards = React.lazy(() => import('./AgentCards.jsx'));
@@ -21,6 +21,31 @@ export default function HomeThread({ v, app }) { // app: the server answers (cha
   const [building, setBuilding] = React.useState(null); // the description a "create a schedule of ..." reply hands to the Schedule Builder
   const groups = v.agEntityGroups || { wbs: [] };
   let wbsLabels; const labelsOf = () => wbsLabels || (wbsLabels = pillLabels(groups.wbs)); // once per render, only when a message shows a pill
+  // CH18-CH20: AgentRun draws an agent reply (steps, answer with sources, thumbs, change summary, diff, Accept / Reject through v.onAgentDecide).
+  // The latest turn sits in one fixed spot, live while busy and the reply after, so finished steps and queued notes survive the turn end.
+  const msgs = v.agMsgs, last = msgs[msgs.length - 1];
+  const tail = !v.agBusy && last && last.role === 'agent' && !(last.raw && last.raw.compare) ? last : null;
+  const prevRun = React.useRef(null);
+  // Undo only for the newest accepted proposal while the newest undo step is still that Accept (state/commit.js labels it Accept or Auto-apply);
+  // any later edit hides it, so Undo never takes back something else
+  const lastAcc = [...msgs].reverse().find(x => x.role === 'agent' && x.proposal && x.proposal.status === 'accepted');
+  const undoFor = (m) => {
+    if (!app || !app.histInfo || m !== lastAcc) return undefined;
+    const h = app.histInfo();
+    return h.canUndo && (h.label === 'Accept' || h.label === 'Auto-apply') ? () => app.undo() : undefined;
+  };
+  // a dashboard proposal keeps its own card (ProposalCard draws its diff and Change…); AgentRun draws every other proposal
+  const forRun = (m) => (m && m.proposal && m.proposal.dash ? { ...m, proposal: null } : m);
+  const extras = (m) => (<>
+    <MatchRows groups={m.matchGroups} onFocus={v.onAgMatchFocus} flat />
+    {m.proposal && m.proposal.dash ? <ProposalCard p={m.proposal} onDecide={v.onAgentDecide} onFocus={v.onAgMatchFocus} flat /> : null}
+    {m.raw && m.raw.builder ? <div><button type="button" className="btn primary" data-testid="home-build-open" onClick={() => setBuilding(m.raw.builder.describe)}>{tr('ws.hub.build_open')}</button></div> : null}
+    <LazyBoundary name="Cards"><AgentCards m={m} v={v} /></LazyBoundary>
+    {m.refs && m.refs.length ? <div className="ag-foot"><RefChips refs={m.refs} /></div> : null}
+    {m.text ? <MsgTools m={m} /> : null}
+  </>);
+  const live = v.agBusy || tail ? agentRunProps(v, tail ? forRun(tail) : undefined, { prev: prevRun.current, onUndo: tail ? undoFor(tail) : undefined, copy: false }) : null;
+  React.useEffect(() => { prevRun.current = live ? live.run : null; });
   React.useEffect(() => { if (end.current) end.current.scrollIntoView({ block: 'end' }); }, [v.agMsgs.length, v.agBusy, (v.agStream || '').length]);
   return (
     <div className="home-thr-log" role="log" aria-label={tr('ws.hub.thread')}>
@@ -30,34 +55,21 @@ export default function HomeThread({ v, app }) { // app: the server answers (cha
             <div className="ag-who">{tr('agenttab.you')}</div>
             <div className="ag-q"><InlineHashes text={m.text} /></div>
           </div>
-        ) : (
+        ) : m === tail ? null : (
           <div key={m.key} className="ag-msg">
-            <div className="ag-who">
-              <AgentAvatar size={16} />
-              <span>{m.agentLabel || tr('agenttab.schedule_agent')}</span>
-              <span>{formatAgentTime(m.t, m.elapsedMs)}</span>
-              {m.mode && m.mode.startsWith('llm:') ? <span className="tag">LLM</span> : null}
-            </div>
-            {m.raw && m.raw.compare && app ? <CompareColumns app={app} m={m.raw} /> : <>{/* chat-shell CH03: a server answer or a compare run, text only */}
-            <StepsFold steps={m.steps} />
-            {m.raw && m.raw.run ? <AgentRun run={m.raw.run} api={api} onSteer={v.onAgentSteer} onApprove={v.onAgentApprove} onReject={v.onAgentReject} /> : null}{/* CH18-CH20 seam */}
-            <div className="ag-body"><Markdown text={m.text} nums={m.nums} onNum={v.onAgNum} /></div>
-            <MatchRows groups={m.matchGroups} onFocus={v.onAgMatchFocus} flat />
-            {m.proposal ? <ProposalCard p={m.proposal} onDecide={v.onAgentDecide} onFocus={v.onAgMatchFocus} flat /> : null}
-            {m.raw && m.raw.builder ? <div><button type="button" className="btn primary" data-testid="home-build-open" onClick={() => setBuilding(m.raw.builder.describe)}>{tr('ws.hub.build_open')}</button></div> : null}
-            <LazyBoundary name="Cards"><AgentCards m={m} v={v} /></LazyBoundary>
-            <div className="ag-foot"><Thumbs msgKey={m.key} vote={m.feedback} onFeedback={v.onAgentFeedback} flat /><RefChips refs={m.refs} /></div>
-            {m.text ? <MsgTools m={m} /> : null}
+            {m.raw && m.raw.compare && app ? <>{/* chat-shell CH03: a compare run, text only */}
+              <div className="ag-who"><AgentAvatar size={16} /><span>{m.agentLabel || tr('agenttab.schedule_agent')}</span><span>{formatAgentTime(m.t, m.elapsedMs)}</span></div>
+              <CompareColumns app={app} m={m.raw} />
+            </> : <>
+              <AgentRun {...agentRunProps(v, forRun(m), { onUndo: undoFor(m), copy: false })} api={api} />
+              {extras(m)}
             </>}
           </div>
         ))}
-        {v.agBusy ? (
-          <div className="ag-msg">
-            <div className="ag-who"><AgentAvatar size={16} />{tr('agenttab.schedule_agent')}</div>
-            <div data-testid="agent-busy">
-              <ProcessingSteps steps={v.agBusySteps} active />
-              {v.agStream ? <div data-testid="agent-stream"><Markdown text={v.agStream} /></div> : null}
-            </div>
+        {live ? (
+          <div key="live" className="ag-msg" data-testid={v.agBusy ? 'agent-busy' : undefined}>
+            <AgentRun {...live} api={api} />
+            {tail ? extras(tail) : null}
           </div>
         ) : null}
       </PillLabels.Provider>
