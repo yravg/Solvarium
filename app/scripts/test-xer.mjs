@@ -828,6 +828,19 @@ console.log('\n— WBS names and tree order survive an export and a round trip �
   ok(same(rt.second.project.wbsNames, p.wbsNames) && JSON.stringify(rt.second.project.wbsOrder) === JSON.stringify(p.wbsOrder), 'a round trip over that file keeps names and order');
 }
 
+console.log('\n— import speed: 8,000 activities and 8,000 links import in linear time —');
+{
+  // Each link and each task looked its TASK row up with myTasks.find, a scan of every task: links x tasks (a 12,000-activity client file took
+  // tens of seconds). A map by task_id gives the same row. Bound: well over the linear time, far under the quadratic one (about 3 s here before).
+  const N = 8000, tasks = Array.from({ length: N }, (_, i) => ({ id: 1000 + i, code: 'T' + i, h: 8 }));
+  const links = Array.from({ length: N - 1 }, (_, i) => [1001 + i, 1000 + i]).concat([[1000 + N - 1, 1000, 'SS', 8]]);
+  const big = mkXer({ projects: [{ id: 1, name: 'BIG', tasks }], links });
+  const t0 = performance.now(), r = xerToProject(big), took = performance.now() - t0;
+  measured.push('import of ' + N + ' activities / ' + links.length + ' links: ' + Math.round(took) + ' ms');
+  ok(r.project.activities.length === N && r.project.activities.reduce((s, a) => s + a.preds.length, 0) === links.length, 'all ' + N + ' activities and ' + links.length + ' links imported');
+  ok(took < 1500, 'import of ' + N + ' activities and links in ' + Math.round(took) + ' ms (bound 1,500 ms)');
+}
+
 console.log('\n— measured —');
 for (const m of measured) console.log('  ' + m);
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

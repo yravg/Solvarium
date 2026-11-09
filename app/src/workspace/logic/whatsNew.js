@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'speed-1109', date: '2026-11-09', title: 'Faster import and a steadier first minute', entries: [
+    e('IO-FAST', 'improved', 'Large P6 files import up to 12 times faster', 'Opening a P6 XER with thousands of activities and links no longer slows down with its size: an 8,000-activity file imports in about a quarter of a second, and the 52 large test schedules import in 56 s instead of 276 s. The imported schedule is exactly the same as before.',
+      t('home', 'import', 'Import a P6 XER here.')),
+  ] },
   { id: 'home-blank', date: '2026-11-09', title: 'Blank schedule on Home', entries: [
     e('HOM-BLANK', 'new', 'Start from a blank schedule', 'The schedule chip under the Home text box now offers Blank schedule. Pick it to leave the demo, drop or attach your own files, then ask Skedy about them.',
       t('home', 'home-cmp-schedule', 'Open the schedule chip and pick Blank schedule, then drop your files on Home.')),

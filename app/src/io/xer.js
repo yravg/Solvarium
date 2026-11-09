@@ -206,6 +206,8 @@ export function xerToProject(textOrParsed, opts = {}) {
   if (hdr.supported === false) warn('XER written by P6 v' + hdr.version + ', outside the supported v' + XER_MIN + '–v' + XER_MAX + ' range; missing tables or fields are tolerated but check the result against P6');
   else if (hdr.supported == null && !hdr.textual && px.header.raw) warn('XER header carries no readable P6 version; assuming a v' + XER_MIN + '–v' + XER_MAX + ' layout');
   const myTasks = taskRows.filter(t => t.proj_id === PID);
+  // task_id -> its TASK row (the first one, as myTasks.find gave): the per-link and per-assignment lookups were a scan of every task each
+  const myTaskById = new Map(); for (const t of myTasks) if (!myTaskById.has(t.task_id)) myTaskById.set(t.task_id, t);
   if (!myTasks.length) warn('project "' + proj.proj_short_name + '" has no TASK rows');
 
   // ---- dates. Day 0 = earliest of plan start, data date, and every actual /
@@ -401,7 +403,7 @@ export function xerToProject(textOrParsed, opts = {}) {
   // resource demand: one a.asg row per TASKRSRC; a.req is still the summed whole-unit view the engine reads (deriveDemand)
   for (const [tid, list] of Object.entries(trByTask)) {
     const a = actById[idOf[tid]]; if (!a) continue;
-    const task = myTasks.find(t => t.task_id === tid);
+    const task = myTaskById.get(tid);
     const hpd = hpdOf(task?.clndr_id);
     const asg = [];
     for (const x of list) {
@@ -485,7 +487,7 @@ export function xerToProject(textOrParsed, opts = {}) {
     const extTask = taskById[extTaskId] || null;
     const extProjId = (dir === 'in' ? p.pred_proj_id : p.proj_id) || (extTask && extTask.proj_id) || '';
     if (!extProjId || extProjId === PID) return false;
-    const lagCal = lagCalRule === 'rcal_Predecessor' ? (dir === 'in' ? extTask?.clndr_id : myTasks.find(t => t.task_id === mineId)?.clndr_id) : lagCalRule === 'rcal_24hr' ? null : lagCalRule === 'rcal_Project' ? proj.clndr_id : (dir === 'in' ? myTasks.find(t => t.task_id === mineId)?.clndr_id : extTask?.clndr_id);
+    const lagCal = lagCalRule === 'rcal_Predecessor' ? (dir === 'in' ? extTask?.clndr_id : myTaskById.get(mineId)?.clndr_id) : lagCalRule === 'rcal_24hr' ? null : lagCalRule === 'rcal_Project' ? proj.clndr_id : (dir === 'in' ? myTaskById.get(mineId)?.clndr_id : extTask?.clndr_id);
     const hpd = lagCal === null ? 24 : hpdOf(lagCal);
     extLinks.push({ act: idOf[mineId], dir, type: (p.pred_type || 'PR_FS').replace(/^PR_/, ''), lagHr: num(p.lag_hr_cnt, 0), lag: Math.round(num(p.lag_hr_cnt, 0) / hpd), extTask: extTaskId, extCode: extTask ? extTask.task_code || '' : '', extName: extTask ? extTask.task_name || '' : '', extProj: extProjId, extProjName: (projById[extProjId] && projById[extProjId].proj_short_name) || '', row: { ...p } });
     if (projById[extProjId]) extStubs.projects[extProjId] = { ...projById[extProjId] };
@@ -503,7 +505,7 @@ export function xerToProject(textOrParsed, opts = {}) {
     const predId = idOf[p.pred_task_id];
     if (!predId) { if (p.pred_proj_id && p.pred_proj_id !== PID) { external++; keepStub(p, 'in'); } else unresolved++; continue; }
     const type = (p.pred_type || 'PR_FS').replace(/^PR_/, '');
-    const st = myTasks.find(t => t.task_id === p.task_id), pt = myTasks.find(t => t.task_id === p.pred_task_id);
+    const st = myTaskById.get(p.task_id), pt = myTaskById.get(p.pred_task_id);
     const lagCal = lagCalRule === 'rcal_Predecessor' ? pt?.clndr_id : lagCalRule === 'rcal_24hr' ? null : lagCalRule === 'rcal_Project' ? proj.clndr_id : st?.clndr_id;
     const hpd = lagCal === null ? 24 : hpdOf(lagCal);
     const lagH = num(p.lag_hr_cnt, 0);
