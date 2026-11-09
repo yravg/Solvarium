@@ -242,5 +242,12 @@ body:has([data-testid=agent-fab]) .home-thr > .home-cmp-wrap { padding-bottom: 6
 @container homepg (max-width: 1440px) {
   .home-sug-dock { position: static; height: auto; max-width: 880px; margin: 0 auto 12px; }
   .home-sug { position: static; width: auto; max-height: none; }
+  /* narrow: one compact block of chips (the reason shows as the tooltip) so the greeting stays near the top */
+  .home-sug-g { margin: 8px 0 4px; }
+  .home-sug-l { flex-direction: row; flex-wrap: wrap; gap: 4px; }
+  .home-sug-l li { min-width: 0; }
+  .home-sug-it { width: auto; padding: 4px 10px 4px 8px; gap: 6px; border: 1px solid var(--line-2); border-radius: 999px; }
+  .home-sug-it > svg { margin-top: 0; }
+  .home-sug-it small { display: none; }
 }
 .home-imp-folded { padding-top: 8px; padding-bottom: 8px; }
