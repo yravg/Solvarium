@@ -15,7 +15,7 @@ const P6_ACTIONS = [
 export const MODES = [
   { id: 'solvarium', label: 'ws.mode.solvarium', icon: 'p6:gantt', desc: 'ws.mode.d_solvarium', actions: [], menuBar: null, layoutGroup: 'solvarium' },
   { id: 'p6', label: 'ws.mode.p6', icon: 'p6:schedule', desc: 'ws.mode.d_p6', note: 'ws.mode.note_p6', actions: P6_ACTIONS, menuBar: 'p6', layoutGroup: 'p6' },
-  { id: 'spider', label: 'ws.mode.spider', icon: 'p6:network', desc: 'ws.mode.d_spider', note: 'ws.mode.note_spider', actions: P6_ACTIONS, menuBar: null, layoutGroup: 'spider' },
+  { id: 'spider', label: 'ws.mode.spider', icon: 'p6:network', desc: 'ws.mode.d_spider', note: 'ws.mode.note_spider', actions: P6_ACTIONS, menuBar: 'spider', layoutGroup: 'spider' },
   { id: 'planlab', label: 'ws.mode.planlab', icon: 'p6:chart-view', desc: 'ws.mode.d_planlab', actions: [
     { key: 'parity', label: 'ws.mode.a_parity', icon: 'p6:whats-new', act: { do: 'tab', tab: 'planlab' } },
     { key: 'timeline', label: 'ws.mode.a_timeline', icon: 'p6:gantt', act: { do: 'gantt-style', style: 'planlab' } },
