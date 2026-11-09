@@ -112,7 +112,7 @@ Owner request: check the two Drive folders and list what ALICE does that Solvari
 | G43 admin and platform | done | a61a0907f, cbcf2d9b5 (last sign-in, resend, deactivate, OIDC setup, password rule ASSUMED, IT guide) |
 | G44 export keeps levelled dates | done | e570605ac (CS_MSOA option, XER + P6 XML); TILOS guide registered |
 | G39 cash constraint, scenario description | done | bd8465dab (cash balance limit, describe from settings; two rules ASSUMED) |
-| G41 BIM element milestones | in progress | Cursor worker |
+| G41 BIM element milestones | done | 99bb6677e (bim/milestones.js, BimMilestones panel, FNLT lock) |
 | G42 project folders | in progress | Cursor worker |
 | G46 support access, trial folder, P6 export | in progress | Cursor worker |
 
