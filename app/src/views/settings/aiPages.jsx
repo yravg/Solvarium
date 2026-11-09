@@ -59,7 +59,8 @@ export function ChatPage({ chat, app, api, go }) {
       <div data-srow="chat_skills">{skills.map(p => <Row key={p.id} t={p.label} d={p.hint} testid={'settings-skill-' + p.id} />)}</div>
       <Row t={tr('ws.set.all_skills')} d={tr('ws.set.all_skills_d', { n: PRESETS.length })}>
         <button type="button" className="s-bt sm" aria-expanded={all ? 'true' : 'false'} data-testid="settings-skills-all" onClick={() => setAll(a => !a)}>{all ? tr('ws.set.show_less') : tr('ws.set.view_all', { n: PRESETS.length })}</button></Row>
-      <div data-srow="chat_skilllab"><SkillLabPage api={api} /></div>
+      <Row t={tr('ws.set.r_chat_skilllab')} d={tr('ws.set.rd_chat_skilllab')} srow="chat_skilllab">
+        <button type="button" className="s-bt sm" data-testid="settings-chat-lab" onClick={() => go('lab')}>{tr('ws.set.open')}</button></Row>
     </Card>
     <Card title={tr('ws.set.c_history')} testid="settings-chat-history">
       <Row t={tr('ws.set.r_chat_history')} d={tr('ws.set.rd_chat_history')} srow="chat_history"><span className="s-mu" data-testid="settings-chat-count">{tr('ws.set.chats_kept', { n: list.length, max: 200 })}</span></Row>
@@ -224,12 +225,19 @@ function Misses({ title, r }) {
   if (!bad.length) return null;
   return <details><summary>{tr('modelsetuptab.missed', { title, length: bad.length })}</summary>{bad.map(x => <div key={x.q} className="s-miss">{x.q}<small>{x.why}</small></div>)}</details>;
 }
-export function BenchPage({ ms, api }) {
+// Skill Lab (CH15-CH17): the views/skilllab page; detail.skillId (openSkillLab, "Send to Skill Lab") opens that skill's editor.
+export function LabPage({ api, onOpen, detail }) {
+  return <div className="s-own" data-srow="sl_lab"><SkillLabPage key={detail.skillId || ''} api={api} onOpen={onOpen} skillId={detail.skillId || null} tab={detail.tab} /></div>;
+}
+
+// The Quality pages (CH22-CH24, views/quality) are the approved design and come first; the Models tab's panels follow under them with
+// every control and test id they had (models-bench and its Run, models-solvers, models-readiness).
+export function BenchPage({ ms, api, onOpen }) {
   const b = ms.bench || {}, [benchId, setBenchId] = React.useState('');
   const ready = ms.providers.filter(p => p.ready && p.kind !== 'systemone'); // a decision model is benchmarked by scripts/bench-jev.mjs
   return <>
-    <BenchmarkPage api={api} ms={ms} />
-    <Card title={tr('modelsetuptab.accuracy_benchmark')} desc={tr('modelsetuptab.planner_requests_on_the_riverside_depot', { benchCases: ms.benchCases }) + ' ' + tr('modelsetuptab.broad_set', { core: ms.benchCases, broad: ms.broadCases })} testid="models-bench"
+    <div className="s-own"><BenchmarkPage api={api} onOpen={onOpen} /></div>
+    <div className="s-col wide"><Card title={tr('modelsetuptab.accuracy_benchmark')} desc={tr('modelsetuptab.planner_requests_on_the_riverside_depot', { benchCases: ms.benchCases }) + ' ' + tr('modelsetuptab.broad_set', { core: ms.benchCases, broad: ms.broadCases })} testid="models-bench"
       right={<span className="s-two" data-srow="be_run">
         <select className="s-sl" value={benchId} onChange={e => setBenchId(e.target.value)} aria-label={tr('ws.asst.bench_model')}>
           <option value="">{tr('modelsetuptab.rules_only')}</option>
@@ -255,15 +263,15 @@ export function BenchPage({ ms, api }) {
       <Misses title={tr('modelsetuptab.model_alone')} r={b.model} />
       <Misses title={tr('modelsetuptab.chat_pipeline')} r={b.pipeline} />
       {ms.autoresearch && ms.autoresearch.score != null ? <div data-testid="models-autoresearch" className="s-res s-mu">{tr('modelsetuptab.autoresearch_best', { score: ms.autoresearch.score, date: String(ms.autoresearch.at || '').slice(0, 10) })}</div> : null}
-    </Card>
+    </Card></div>
   </>;
 }
 
 const SOLVERS = ['cpm', 'level', 'opt', 'spider', 'gen'];
-export function SolversListPage({ api }) {
+export function SolversListPage({ api, detail }) {
   return <>
-    <SolversPage api={api} />
-    <Card title={tr('ws.asst.solvers')} desc={tr('modelsetuptab.solvers')} testid="models-solvers">
+    <div className="s-own"><SolversPage api={api} solver={detail.solver || null} /></div>
+    <div className="s-col wide"><Card title={tr('ws.asst.solvers')} desc={tr('modelsetuptab.solvers')} testid="models-solvers">
       <div className="s-tb" data-srow="so_list">
         <table className="s-t" aria-label={tr('ws.asst.solvers')}>
           <colgroup><col style={{ width: 300 }} /><col /></colgroup>
@@ -271,14 +279,14 @@ export function SolversListPage({ api }) {
           <tbody>{SOLVERS.map(k => <tr key={k} data-testid={'models-solver-' + k}><td className="wr"><b>{tr('modelsetuptab.solver_' + k)}</b></td><td className="wr">{tr('modelsetuptab.solver_' + k + '_d')}</td></tr>)}</tbody>
         </table>
       </div>
-    </Card>
+    </Card></div>
   </>;
 }
 
-export function ReadyPage({ ms, api }) {
+export function ReadyPage({ ms, api, onOpen, detail }) {
   return <>
-    <ReadinessPage api={api} ms={ms} />
-    <Card title={tr('modelsetuptab.readiness')} testid="models-readiness">
+    <div className="s-own"><ReadinessPage api={api} onOpen={onOpen} focus={detail.focus || null} /></div>
+    <div className="s-col wide"><Card title={tr('modelsetuptab.readiness')} testid="models-readiness">
       <div data-srow="rd_list">
         {ms.readiness.map(r => (
           <div key={r.label} className="s-r">
@@ -288,6 +296,6 @@ export function ReadyPage({ ms, api }) {
           </div>
         ))}
       </div>
-    </Card>
+    </Card></div>
   </>;
 }
