@@ -1,8 +1,10 @@
-// G36 site canvas (docs/design/site-canvas, C-01 C-03 C-04 C-05): src/site/canvas.js and src/site/upload.js. Hand-computed.
+// G36 site canvas (docs/design/site-canvas, C-01 C-03 C-04 C-05 C-06 C-07 C-08): src/site/canvas.js, upload.js, paint.js. Hand-computed.
 // Node only (fast gate).
 import { GRID, snap, cleanCanvas, addBlock, moveBlock, resizeBlock, setShape, setText, renameBlock, removeBlock, blockAt, setPoints,
   tieTasks, untieTasks, tasksOf, blocksOf, addSequence, removeSequence, sequenceChains, setImage, setLock, setSnap } from '../src/site/canvas.js';
 import { checkUpload, MAX_BYTES, MAX_PAGES, kindOf } from '../src/site/upload.js';
+import { blockSpan, blockPaint, blockStateAt, stepDay, frameDays, groupByBlock, filterByBlocks, staleTies, sequenceLinks, applySequence, STATUS_COLOURS } from '../src/site/paint.js';
+import { makeCalendar } from '../src/engine/engine.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) fails++; };
@@ -123,6 +125,76 @@ ok(checkUpload({ name: 'a.pdf', bytes: pdf, pages: 10 }).ok, '10 pages accepted'
 ok(checkUpload({ name: 'a.svg', bytes: new TextEncoder().encode('<svg><script>alert(1)</script></svg>') }).reason === 'unsafe', 'SVG with a script is refused (it would run in the page)');
 ok(checkUpload({ name: 'a.svg', bytes: new TextEncoder().encode('<svg onload="x()"></svg>') }).reason === 'unsafe', 'SVG with an event handler is refused');
 ok(checkUpload({ name: 'a.png', bytes: new Uint8Array(0) }).reason === 'empty', 'an empty file is refused');
+
+// ---- paint, days, timelapse, group and filter (C-06, C-07, C-08). Calendar: Monday start, Mon-Fri work, so day 5 and 6 are a weekend.
+console.log('block span: working days and calendar days');
+const cal = makeCalendar('wd5', 'Std', [1, 1, 1, 1, 1, 0, 0], 0, 100);
+const act = (id, dur, req, preds) => ({ id, name: id, dur, req: req || {}, preds: preds || [], cal: 'wd5' });
+const project = {
+  defaultCal: 'wd5', calendars: { wd5: cal },
+  resources: [{ id: 'LAB', name: 'Laborers' }, { id: 'ELE', name: 'Electricians', kind: 'crew', color: '#7D5BA6' }, { id: 'EXC', name: 'Excavators', kind: 'equipment', color: '#C88A2D' }, { id: 'CON', name: 'Concrete', kind: 'material' }],
+  activities: [act('T1', 5, { LAB: 4, EXC: 1 }), act('T2', 5, { LAB: 2, CON: 10 }), act('T3', 3, { ELE: 4 }), act('T4', 4, {}), act('T5', 2, {})],
+};
+const cpm = { S: { T1: 0, T2: 7, T3: 12, T4: 15, T5: 20 }, F: { T1: 5, T2: 12, T3: 15, T4: 19, T5: 22 } };
+let cv = cleanCanvas(null);
+cv = addBlock(cv, { x: 0, y: 0, w: 50, h: 50, name: 'Gate' }).canvas;
+cv = addBlock(cv, { x: 100, y: 0, w: 50, h: 50, name: 'Yard' }).canvas;
+cv = addBlock(cv, { x: 200, y: 0, w: 50, h: 50, name: 'Shed' }).canvas;
+cv = tieTasks(cv, 'b1', ['T1', 'T2']); cv = tieTasks(cv, 'b2', ['T2', 'T3']); cv = tieTasks(cv, 'b3', ['T4']);
+let sp = blockSpan(project, cpm, cv.blocks[0]);
+ok(sp.start === 0 && sp.finish === 12 && sp.calendar === 12 && sp.working === 10, 'Gate: days 0..12 = 12 calendar days, 10 working (days 5 and 6 are the weekend; day 12 is the exclusive finish)');
+sp = blockSpan(project, cpm, cv.blocks[1]);
+ok(sp.start === 7 && sp.finish === 15 && sp.calendar === 8 && sp.working === 6, 'Yard: days 7..15 = 8 calendar, 6 working (Sat 12 and Sun 13 off)');
+ok(blockSpan(project, cpm, { tasks: [] }) === null && blockSpan(project, cpm, { tasks: ['nope'] }) === null, 'no scheduled task = no span');
+
+console.log('colour by crew, equipment, material, status');
+let pt = blockPaint(project, cpm, cv, { by: 'crew', day: 3 });
+ok(pt.blocks[0].key === 'LAB' && pt.blocks[0].label === 'Laborers', 'Gate crew = Laborers (4x5 + 2x5 = 30 labourer-days)');
+ok(pt.blocks[1].key === 'ELE' && pt.blocks[1].colour === '#7D5BA6', 'Yard crew = Electricians (4x3 = 12 beats Laborers 2x5 = 10), colour from the resource');
+ok(pt.blocks[2].key === null && pt.blocks[2].colour === STATUS_COLOURS.none, 'Shed has no crew demand: neutral colour');
+ok(eq(pt.legend.map(l => l.key), ['LAB', 'ELE']), 'legend lists only what is used, in block order');
+pt = blockPaint(project, cpm, cv, { by: 'equipment', day: 3 });
+ok(pt.blocks[0].key === 'EXC' && pt.blocks[1].key === null, 'equipment: Gate has the excavator, Yard none');
+pt = blockPaint(project, cpm, cv, { by: 'material', day: 3 });
+ok(pt.blocks[0].key === 'CON' && pt.blocks[1].key === 'CON' && pt.blocks[2].key === null, 'material: concrete on both Gate and Yard');
+ok(blockPaint(project, cpm, cv, { by: 'crew', day: 3 }).blocks[0].colour !== '' && /^#[0-9A-F]{6}$/i.test(blockPaint(project, cpm, cv, { by: 'crew', day: 3 }).blocks[0].colour), 'a resource with no colour gets a palette colour');
+pt = blockPaint(project, cpm, cv, { by: 'status', day: 3 });
+ok(eq(pt.blocks.map(b => b.key), ['progress', 'notstarted', 'notstarted']) && pt.blocks[0].colour === STATUS_COLOURS.progress, 'status on day 3: Gate in progress, Yard and Shed not started');
+ok(pt.blocks[0].working === 10 && pt.blocks[0].calendar === 12, 'every block carries both counts; the canvas chooses which one leads');
+
+console.log('timelapse');
+ok(blockStateAt(project, cpm, cv.blocks[0], 12) === 'done' && blockStateAt(project, cpm, cv.blocks[1], 12) === 'progress', 'day 12: Gate done (T1 and T2 finished), Yard in progress (T3 started)');
+ok(blockStateAt(project, cpm, cv.blocks[1], 15) === 'done' && blockStateAt(project, cpm, cv.blocks[1], 6) === 'notstarted', 'Yard done on 15, not started on 6');
+ok(blockStateAt(project, cpm, { tasks: [] }, 4) === 'unlinked', 'a block with no tasks is unlinked');
+ok(stepDay(0, 'day', 1, 22) === 1 && stepDay(0, 'week', 1, 22) === 7 && stepDay(0, 'month', 1, 22) === 22, 'Day +1, Week +7, Month +30 capped at the last day (22)');
+ok(stepDay(3, 'week', -1, 22) === 0 && stepDay(21, 'week', 1, 22) === 22, 'back stops at day 0; forward stops at the last day');
+ok(eq(frameDays(15, 'week'), [0, 7, 14, 15]) && eq(frameDays(15, 'month'), [0, 15]) && frameDays(15, 'day').length === 16, 'frames: week 0,7,14 then the end; month 0 then the end; day 16 frames');
+ok(frameDays(0, 'week').length === 1 && frameDays(-5, 'day').length === 1, 'a zero-length plan has one frame');
+
+console.log('group and filter the Gantt by block');
+const g = groupByBlock(project, cv);
+ok(eq(g.groups.map(x => [x.id, x.name, x.ids]), [['b1', 'Gate', ['T1', 'T2']], ['b2', 'Yard', ['T2', 'T3']], ['b3', 'Shed', ['T4']]]), 'groups in block order, activities in project order, T2 on two blocks');
+ok(eq(g.ungrouped, ['T5']), 'T5 is on no block');
+ok(eq([...filterByBlocks(project, cv, ['b2'])].sort(), ['T2', 'T3']), 'filter to Yard = T2, T3');
+ok(eq([...filterByBlocks(project, cv, ['b1', 'b3'])].sort(), ['T1', 'T2', 'T4']), 'filter to Gate and Shed = T1, T2, T4');
+ok(filterByBlocks(project, cv, []) === null, 'no block ticked = no filter');
+ok(eq(g.groups.map(x => x.ids.length), [2, 2, 1]), 'analysis list counts: Gate 2, Yard 2, Shed 1 activities');
+ok(project.activities.length === 5, 'filtering and grouping never delete an activity');
+ok(eq(staleTies(project, tieTasks(cv, 'b3', ['GONE'])), [{ block: 'b3', task: 'GONE' }]), 'a tie to a deleted activity is listed, not removed');
+
+console.log('apply the drawn sequence (the only schedule edit)');
+let sq = addSequence(cv, 'b1', 'b2').canvas; sq = addSequence(sq, 'b2', 'b3').canvas;
+const pl = sequenceLinks(project, cpm, sq);
+ok(eq(pl.map(x => [x.from, x.to, x.pred, x.succ, x.reason]), [['b1', 'b2', 'T2', 'T2', 'same'], ['b2', 'b3', 'T3', 'T4', '']]), 'Gate->Yard: latest finish in Gate is T2 and earliest start in Yard is also T2 (same, skipped); Yard->Shed: T3 -> T4');
+const ap = applySequence(project, cpm, sq);
+ok(ap.added.length === 1 && eq(ap.project.activities.find(a => a.id === 'T4').preds, [{ id: 'T3', type: 'FS', lag: 0 }]), 'one FS link T3 -> T4 added, lag 0');
+ok(project.activities.find(a => a.id === 'T4').preds.length === 0, 'the open project is not changed (a new project comes back for api.commit)');
+ok(eq(ap.skipped.map(x => x.reason), ['same']), 'the skipped line is reported');
+ok(applySequence(ap.project, cpm, sq).added.length === 0 && applySequence(ap.project, cpm, sq).skipped.some(x => x.reason === 'exists'), 'applying twice adds nothing: the link exists');
+const loopP = { ...project, activities: project.activities.map(a => (a.id === 'T3' ? { ...a, preds: [{ id: 'T5', type: 'FS', lag: 0 }] } : a.id === 'T5' ? { ...a, preds: [{ id: 'T4', type: 'FS', lag: 0 }] } : a)) }; // T4 -> T5 -> T3, so T3 -> T4 would close a loop
+ok(applySequence(loopP, cpm, sq).skipped.some(x => x.reason === 'loop') && applySequence(loopP, cpm, sq).added.length === 0, 'a link that would close a loop in the schedule is skipped and reported');
+ok(sequenceLinks(project, cpm, addSequence(cv, 'b3', 'b2').canvas)[0].pred === 'T4', 'Shed -> Yard: pred is Shed T4');
+ok(sequenceLinks(project, cpm, addSequence(addBlock(cv, { x: 0, y: 100, w: 20, h: 20 }).canvas, 'b1', 'b4').canvas)[0].reason === 'no-tasks', 'a block with no tasks cannot carry a link');
 
 console.log(fails ? '\nFAILED ' + fails : '\nall site canvas checks passed');
 process.exit(fails ? 1 : 0);
