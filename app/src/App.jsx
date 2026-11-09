@@ -93,6 +93,8 @@ import { whyActions } from './state/whyView.js';
 import QuickAccess from './workspace/quick/QuickAccess.jsx';
 import { p6DatesActions } from './state/p6Dates.js';
 import { scriptHookActions } from './state/scriptHookActions.js'; // wave D (help-wave-D)
+import { setContextSource } from './chat/runs.js';
+import { chatContext } from './chat/digest.js';
 
 export default class App extends React.Component {
   _mixins = mixin(this, ioActions, projectActions, scheduleActions, dataTabActions, dragLabActions, howActions, scenarioActions, agentActions, agentChatActions, settingsActions, dashboardActions, spiderActions, workspaceActions, wsWindowActions, ganttEditActions, ganttMotionActions, signalsActions, whyActions, ganttViewActions, ganttLayoutActions, validViewActions, logicActions, historyActions, viewUrlActions, teamActions, p6DatesActions, scriptHookActions); // state/*.js method groups, bound per instance like arrow fields
@@ -124,6 +126,7 @@ export default class App extends React.Component {
     this._unLoc = onLocale(() => this.forceUpdate()); // T-17-01: a language change re-renders every tab, no reload
     this._unCalc = calcState.subscribe(() => { const f = !!calcState.get().failed; if (f !== !!this._calcStale) { this._calcStale = f; this.forceUpdate(); } }); // review stale-KPI: an abort or the next good run flips the marker
     if (import.meta.env && import.meta.env.DEV && typeof window !== 'undefined') window.__wsApp = this; // UI tests' handle (dev only), set before the lazy window layer arrives
+    setContextSource((q) => chatContext(this, q)); // WF-T05: server-model and Compare turns carry the open schedule's facts (chat/digest.js)
     this.E = Engine;
     const store = typeof localStorage !== 'undefined' ? localStorage : { getItem: () => null, setItem: () => {} };
     this.sessions = createSessions(store);
@@ -190,7 +193,7 @@ export default class App extends React.Component {
     });
     window.addEventListener('keydown', this.onProjEsc);
   }
-  componentWillUnmount() { if (this._unLoc) this._unLoc(); if (this._unCalc) this._unCalc(); this.viewUrlStop(); clearInterval(this._playH); this.stopLoop(); window.removeEventListener('keydown', this.onProjEsc); if (this._touch) { window.removeEventListener('pagehide', this._touch); document.removeEventListener('visibilitychange', this._touch); } }
+  componentWillUnmount() { setContextSource(null); if (this._unLoc) this._unLoc(); if (this._unCalc) this._unCalc(); this.viewUrlStop(); clearInterval(this._playH); this.stopLoop(); window.removeEventListener('keydown', this.onProjEsc); if (this._touch) { window.removeEventListener('pagehide', this._touch); document.removeEventListener('visibilitychange', this._touch); } }
   /** Hosted: the organisation's model requests against its limit (T-12-02); a no-op elsewhere. */
   refreshAiUsage() {
     if (this.modelStore && this.modelStore.usage) this.modelStore.usage().then(aiUsage => this.setState(s => ({ agent: { ...s.agent, aiUsage } }))).catch(bestEffort('AI usage counter: no API in this build'));
