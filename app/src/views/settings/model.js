@@ -8,7 +8,7 @@
 // Structure after Orca's settings (MIT, stablyai/orca @153d6d0, read for the pattern only; see NOTICE-ai-capabilities.md). No Orca code copied.
 
 export const NAV = [
-  { id: 'caps', items: [{ id: 'chat', icon: 'chat' }, { id: 'agents', icon: 'bot' }, { id: 'accounts', icon: 'key', badge: 'optional' }, { id: 'orch', icon: 'flow' }] },
+  { id: 'caps', items: [{ id: 'chat', icon: 'chat' }, { id: 'agents', icon: 'bot' }, { id: 'lab', icon: 'list', badge: 'new' }, { id: 'accounts', icon: 'key', badge: 'optional' }, { id: 'orch', icon: 'flow' }] },
   { id: 'quality', items: [{ id: 'bench', icon: 'chart' }, { id: 'solvers', icon: 'cpu' }, { id: 'ready', icon: 'pulse' }] },
   { id: 'setup', items: [{ id: 'general', icon: 'sliders' }, { id: 'onboard', icon: 'list' }, { id: 'integ', icon: 'plug', badge: 'beta' }, { id: 'team', icon: 'users' }] },
   { id: 'account', items: [{ id: 'billing', icon: 'card' }, { id: 'updates', icon: 'refresh' }] },
@@ -18,6 +18,7 @@ export const PAGES = NAV.flatMap(g => g.items.map(i => i.id));
 // The Models tab's sections (ModelSetupTab, airl.aic.sec handoff from the avatar menu) and the page each one became.
 export const LEGACY_SECTION = { agents: 'agents', conn: 'accounts', orch: 'orch', bench: 'bench', solvers: 'solvers' };
 export const AIC_SECTION_KEY = 'airl.aic.sec';
+export const SETTINGS_OPEN = 'solv:settings-open'; // the window event that opens a Settings page, detail { page, ...detail } (= SETTINGS_EVENT of views/skilllab)
 export const PAGE_KEY = 'airl.settings.page';
 
 /** { tab, aicSection?, page? } -> the page id to open. #tab=models is the old Models tab: it opens AI Provider Accounts (or the section handed over). */
@@ -35,6 +36,7 @@ export const ROWS = [
   R('chat', 'chat_history', 'sessions history retention'), R('chat', 'chat_export', 'export json history'),
   R('agents', 'ag_skedy', 'answer with model'), R('agents', 'ag_apply', 'accept auto apply'), R('agents', 'ag_detected', 'path refresh codex gemini opencode cursor copilot aider goose'),
   R('agents', 'ag_cc', 'claude code switch on off'), R('agents', 'ag_team', 'memory mention roster'),
+  R('lab', 'sl_lab', 'skill lab skills edit test score train promote version'),
   R('accounts', 'ac_paid', 'credits billing use my api key'), R('accounts', 'ac_providers', 'connect manage anthropic openai gemini openrouter deepseek'),
   R('accounts', 'ac_key', 'api key write-only blank keeps'), R('accounts', 'ac_keep', 'keep key remember session forget key'),
   R('accounts', 'ac_model', 'model custom id saved'), R('accounts', 'ac_test', 'save test chat use for chat disconnect'),
