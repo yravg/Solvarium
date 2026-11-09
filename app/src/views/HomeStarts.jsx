@@ -1,6 +1,6 @@
 // Home tab, Start from (docs/requirements/home-tab.prd.md HOM-030, HOM-041; canvas boards HM01, HM06). The view only renders
 // workspace/logic/homeStarts.js startList; each start runs a path the app already has:
-//   Import a schedule  the app's file import (state/io.js onImportFile, preview first), through this section's own file input
+//   Import a schedule  the app's file import (state/io.js importFile, preview first, then filed in Projects), through this section's own file input
 //   New project        the menu bar action new-project (workspace/shell/barActions.js): Projects with the New project flow open
 //   Build with Skedy   the ScheduleBuilder of Assist, on the builder values App already builds (state/projects.js builderView)
 //   Health, Critical path, Summary  App.startPreset with the dcma / critical / summary preset of agent/presets.js (a new chat on Assist),
@@ -49,7 +49,8 @@ export default function HomeStarts({ app, v }) {
             <Icon name={s.icon} size={16} /><span>{tr(s.label)}</span>{s.disabled ? <small>{tr(s.reason)}</small> : null}
           </button>))}
       </div>
-      <input type="file" ref={file} accept={ACCEPT} hidden onChange={e => { if (v && v.onImportFile) v.onImportFile(e); else if (app.onImportFile) app.onImportFile(e); }} data-testid="home-import-input" />
+      {/* WF-T04: a schedule imported on Home is filed in Projects on Import (a new project dated by its data date, or Update N of the one it matches) */}
+      <input type="file" ref={file} accept={ACCEPT} hidden onChange={e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) app.importFile(f, { preview: true, toProject: true }); }} data-testid="home-import-input" />
       {building ? (
         <div className="home-build" role="dialog" aria-modal="true" aria-label={tr('ws.home.build_label')} onKeyDown={e => { if (e.key === 'Escape') setBuilding(false); }}>
           <React.Suspense fallback={null}><ScheduleBuilder b={builder} onClose={() => setBuilding(false)} /></React.Suspense>
