@@ -104,6 +104,7 @@ jobs:
       - run: npm run test:home-tab
       - run: npm run test:first-look
       - run: npm run test:home-composer
+      - run: npm run test:start-open
       - run: npm run test:home-starts
       - run: npm run test:home-drop
       - run: npm run test:home-import

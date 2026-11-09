@@ -1,6 +1,6 @@
 // Projects workspace: the projects collection, open/leave, create, import as version, save version, the AI schedule builder hand-off. Mixed into App (T-08-01).
 import { tr as trWs } from '../i18n/index.js';
-import { CATALOG, isTutorial, latestCutoff } from '../projects/store.js';
+import { CATALOG, isTutorial, latestCutoff, blankProject } from '../projects/store.js';
 import { openDemoProject, openBenchmark } from '../projects/demo.js';
 import { activeProvider, providerReady } from '../agent/models.js';
 import { saveScheduleModel } from '../projects/p6schedule.js';
@@ -32,6 +32,19 @@ export const projectActions = {
     const project = this.state.projRows.find(p => p.id === c.id);
     const cutoff = project && project.cutoffs.find(x => x.id === c.cutoffId);
     return cutoff ? { project, cutoff } : null;
+  },
+  // The page's start schedule (owner 2026-11-09): an empty plan held in memory, not saved, so nothing is added to Projects until a file
+  // is dropped or a project opened. Same shape as a new project (projects/store.js blankProject).
+  startBlank(firstLoad) {
+    const p = blankProject(this.E);
+    this.setCustom('PRJ', p.name, p, {});
+    this.setState({ customName: p.name, customKind: 'PRJ' });
+    this.initDataset('custom', !!firstLoad);
+  },
+  // Reopen the last session's project (startup, or Continue in the "Continue from ...?" prompt); Projects home gives way to the dashboard.
+  projResume(p, cutoffId) {
+    this.setState({ resumeAsk: null });
+    return this.projOpen(p, cutoffId).then(ok => { if (ok) this.setState(st => (st.tab === 'projects' ? { tab: 'dash' } : null)); return ok; });
   },
   async projOpen(p, cutoffId) {
     try {

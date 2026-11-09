@@ -24,6 +24,8 @@ export const RELEASES = [
   { id: 'home-blank', date: '2026-11-09', title: 'Blank schedule on Home', entries: [
     e('HOM-BLANK', 'new', 'Start from a blank schedule', 'The schedule chip under the Home text box now offers Blank schedule. Pick it to leave the demo, drop or attach your own files, then ask Skedy about them.',
       t('home', 'home-cmp-schedule', 'Open the schedule chip and pick Blank schedule, then drop your files on Home.')),
+    e('HOM-START', 'improved', 'Opens on a blank schedule', 'The app now opens on an empty schedule instead of the demo. If you were away an hour or more, or since another day, it asks whether to continue from the project you had open.',
+      t('home', 'home-composer', 'Drop or attach your files here to start, or pick Continue in the prompt to go back to your last project.')),
   ] },
   { id: 'records-sync', date: '2026-11-09', title: 'Records sync', entries: [
     e('SYNC-1', 'new', 'Sync button in Project folders', 'Project folders has a Sync button: it copies projects and versions between this laptop and the VPS, the newer record wins and nothing is deleted. It works from the laptop only.',

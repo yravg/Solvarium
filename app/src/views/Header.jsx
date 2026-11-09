@@ -38,6 +38,7 @@ import ViewerBanner, { EditionBanner, useViewOnly, viewOnlyTitle } from '../work
 import LoginGate from '../workspace/shell/LoginGate.jsx';
 import WinControls from '../workspace/shell/WinControls.jsx';
 import TrialExpired from './TrialBits.jsx';
+import ResumeAsk from './ResumeAsk.jsx';
 import { isFocusTab } from '../workspace/logic/focusTabs.js';
 
 const RULES = [['LST', 'LST — latest start'], ['LFT', 'LFT — latest finish'], ['SLK', 'SLK — min slack'], ['ES', 'ES — earliest start'], ['MTS', 'MTS — most total successors']];
@@ -255,6 +256,7 @@ export default function Header({ v, pv, app }) {
       <EditionBanner app={app} />
       <LoginGate app={app} />
       <TrialExpired />
+      <ResumeAsk app={app} />
     </div>
   );
 }
@@ -386,6 +388,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
       <EditionBanner app={app} />
       <LoginGate app={app} />
       <TrialExpired />
+      <ResumeAsk app={app} />
     </div>
   );
 }

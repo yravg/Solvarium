@@ -48,6 +48,7 @@ import { analysisDates } from './analysis/parity/api.js';
 import { fmtDate as fmtMoment } from './analysis/parity/units.js';
 import { baseOf as tcBaseOf, activeCrash, shiftDay, idxDate as tcDate, k as tcK } from './analysis/timecost/model.js';
 import { createStore } from './projects/store.js';
+import { startMode, resumeChoice } from './workspace/logic/startOpen.js';
 import { tr, onLocale } from './i18n/index.js';
 import { parseNum, fmtDay } from './i18n/format.js';
 import { dataCrashError as crashError } from './crash/validate.js';
@@ -143,7 +144,11 @@ export default class App extends React.Component {
       const prov = activeProvider(ms.initial);
       if (ms.initial.on && !providerReady(prov)) this.agentModelTest(prov.id);
     });
-    this.initDataset('construction', true);
+    // owner 2026-11-09: a person's page opens on a blank, unsaved schedule, never the demo; automation keeps Riverside (startOpen.js)
+    const automated = typeof navigator !== 'undefined' && !!navigator.webdriver;
+    const sample = startMode({ automated, search: typeof location !== 'undefined' ? location.search : '' }) === 'sample'; // the old start: Riverside, the last session back silently
+    if (sample) this.initDataset('construction', true);
+    else this.startBlank(true);
     this.loadUploadedSM();
     this.loadBestFile();
     // Load j120 manifest for the file picker
@@ -156,12 +161,16 @@ export default class App extends React.Component {
       return fetch('/uploads/' + n).then(r => (r.ok ? r.text() : Promise.reject(new Error(n + ' not found'))));
     };
     this.projApi = createStore({ E: Engine, fetchText });
-    // Session: reopen the last project + version (falls back to nothing: Riverside stays loaded).
+    // Session: a fresh one (under an hour, same day) reopens; an older one is offered in the "Continue from ...?" prompt (views/ResumeAsk.jsx)
+    // over the blank schedule; none keeps the start schedule. A ?demo or #project= link opens its own project instead of the prompt.
+    const linked = typeof location !== 'undefined' && /(^|[#&])project=/.test(location.hash || '');
     const reopen = () => this.projLoad().then(rows => {
-      const s = this.projApi.session();
-      const p = s && rows.find(r => r.id === s.project_id);
-      if (p) return this.projOpen(p, p.cutoffs.some(c => c.id === s.cutoff_id) ? s.cutoff_id : null).then(ok => { if (ok) this.setState(st => (st.tab === 'projects' ? { tab: 'dash' } : null)); });
+      const r = resumeChoice(this.projApi.session(), rows, Date.now());
+      if (r.mode === 'resume' || (r.mode === 'ask' && (sample || wantDemo || linked))) return this.projResume(r.project, r.cutoffId);
+      if (r.mode === 'ask') this.setState({ resumeAsk: { project: r.project, cutoffId: r.cutoffId, seen: r.seen } });
     });
+    this._touch = () => { if (this.projApi && this.projApi.touchSession && (typeof document === 'undefined' || document.visibilityState === 'hidden')) this.projApi.touchSession(); };
+    window.addEventListener('pagehide', this._touch); document.addEventListener('visibilitychange', this._touch);
     // UI-002: a link with #tab=...&sc=... reopens the same view. After the session reopen, not beside it: two concurrent opens of one
     // version raced, and the page came up without what the version had saved (risk ranges, TIA events).
     // landing page "Open the demo project" (?demo): after the session reopen, the demo project opens as the first run
@@ -180,7 +189,7 @@ export default class App extends React.Component {
     });
     window.addEventListener('keydown', this.onProjEsc);
   }
-  componentWillUnmount() { if (this._unLoc) this._unLoc(); if (this._unCalc) this._unCalc(); this.viewUrlStop(); clearInterval(this._playH); this.stopLoop(); window.removeEventListener('keydown', this.onProjEsc); }
+  componentWillUnmount() { if (this._unLoc) this._unLoc(); if (this._unCalc) this._unCalc(); this.viewUrlStop(); clearInterval(this._playH); this.stopLoop(); window.removeEventListener('keydown', this.onProjEsc); if (this._touch) { window.removeEventListener('pagehide', this._touch); document.removeEventListener('visibilitychange', this._touch); } }
   /** Hosted: the organisation's model requests against its limit (T-12-02); a no-op elsewhere. */
   refreshAiUsage() {
     if (this.modelStore && this.modelStore.usage) this.modelStore.usage().then(aiUsage => this.setState(s => ({ agent: { ...s.agent, aiUsage } }))).catch(bestEffort('AI usage counter: no API in this build'));
