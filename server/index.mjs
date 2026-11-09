@@ -4,6 +4,7 @@
 import { createServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { pathToFileURL } from 'node:url';
 import { openDb, databaseTarget } from './db/index.mjs';
 import { createAuth, memoryMailer, HttpError, APPROVER_ROLES } from './auth.mjs';
@@ -66,8 +67,12 @@ async function bodyOf(req) {
   try { return JSON.parse(req.rawBody); } catch { throw new HttpError(400, 'Body must be JSON.'); }
 }
 const send = (res, status, data, headers = {}) => {
-  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...securityHeaders(), ...headers });
-  res.end(JSON.stringify(data));
+  let body = JSON.stringify(data);
+  const h = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...securityHeaders(), ...headers };
+  // A project list of a few hundred KB crosses a slow link (the VPS over Tailscale) about ten times faster gzipped.
+  if (body.length > 1024 && /\bgzip\b/.test((res.req && res.req.headers['accept-encoding']) || '')) { body = gzipSync(body); h['content-encoding'] = 'gzip'; h.vary = 'accept-encoding'; }
+  res.writeHead(status, h);
+  res.end(body);
 };
 
 /** The request handler, so tests and a host process can mount it. db: an opened database (`await openDb(...)`, db/index.mjs). */

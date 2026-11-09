@@ -58,6 +58,11 @@ try {
   createSessions(s1).create({ project: demo.code });
   createLessons(s1).add({ text: 'Crane lead time is 6 weeks', nodes: [] });
   await s1.flush();
+  // gzip: a big JSON answer is compressed when the client accepts it (slow VPS link), and plain when it does not
+  const rawGet = (enc) => fetch(base + '/api/orgs/' + orgA + '/records/version', { headers: { authorization: 'Bearer ' + ana, 'accept-encoding': enc } });
+  const plain = await rawGet('identity'), zipped = await rawGet('gzip');
+  ok(plain.headers.get('content-encoding') === null && zipped.headers.get('content-encoding') === 'gzip', 'a records list is gzipped only when the client asks for gzip');
+  ok(JSON.stringify(await plain.json()) === JSON.stringify(await zipped.json()), 'the gzipped list decodes to the same records');
   ok(s1.errors.length === 0, 'every write reached the server' + (s1.errors.length ? ': ' + s1.errors[0] : ''));
 
   console.log('second browser, same user');
