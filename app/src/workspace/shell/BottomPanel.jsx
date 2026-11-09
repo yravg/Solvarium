@@ -23,6 +23,7 @@ import Customize from '../p6bp/Customize.jsx';
 import ColumnChooser from '../p6bp/ColumnChooser.jsx';
 import PanelMenu from '../p6bp/Menu.jsx';
 import { bestEffort } from '../../util/safe.js';
+import { bus } from '../logic/viewBus.js';
 
 addStrings(p6bp5);
 
@@ -57,6 +58,8 @@ function Dock({ app, P, st, runs }) {
   const panel = st.panel === 'classic' ? 'classic' : 'p6';
   const [live, setLive] = useState(null), [clip, setClip] = useState([]), [menu, setMenu] = useState(false), host = useRef(null), popEl = useRef(null), [popMax, setPopMax] = useState(0), [custom, setCustom] = useState(false);
   const [ctx, setCtx] = useState(null), [tabsDlg, setTabsDlg] = useState(false), [colsDlg, setColsDlg] = useState(null);
+  // P6 Mode View > Bottom Layout Options (PM-030) asks for the Customize Activity Details dialog through the view bus; a request made before the dock mounted waits there
+  useEffect(() => { const take = () => { if (bus.get('p6bp.customize', null)) { bus.set('p6bp.customize', undefined); setTabsDlg(true); } }; take(); return bus.sub((k) => { if (k === 'p6bp.customize') take(); }); }, []);
   const tabsEl = useRef(null);
   const shown = panel === 'classic' ? BOTTOM_TABS.filter(t => !st.hidden.includes(t)) : (st.p6.display.length ? st.p6.display : st.display);
   // never sized by the user: a sixth of the window at most, so the main view (the Gantt rows) keeps the room on a laptop screen

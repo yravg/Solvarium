@@ -1,7 +1,7 @@
 # Handoff: P6 Mode (PM)
 
 Roadmap: [../roadmap/p6-mode.md](../roadmap/p6-mode.md). PRD: [../requirements/p6-mode.prd.md](../requirements/p6-mode.prd.md). Evidence: PrimaveraP6 workspace `docs/p6-menubar/` (read-only).
-Updated 2026-11-07 by the lead session after merging M2-M5.
+Updated 2026-11-07 by the lead session after merging M2-M5; 2026-11-09 by agent p6m (M3, M5, M6 on wave/p6m).
 
 ## Status
 
@@ -17,7 +17,7 @@ Updated 2026-11-07 by the lead session after merging M2-M5.
 | M3 View + mechanics | done | c5abec4a6 merged f30e5e4c3 (43 of 105). Finished 2026-11-09 by agent p6m on wave/p6m: 81 of 105 View leaves wired, 24 grey with reason; PM-023 mechanics in `p6mode/mechanics.js` (live toggles, one-of radios, split items with presets, numbered Recent Projects 1-4 + More..., optional short menus). Reset the Toolbars asks P6's question (PM-022). Unit `scripts/test-p6mode-m3.mjs` (286 checks, chained from `test:p6mode`); browser smoke on :33161 (Show on Top radio, split arrow, 20 toolbars, Reset prompt default No, Details docks the bottom panel, short form + »). |
 | M4 Project + Enterprise | done | c9d29d13d merged cae525155: Project 9 / 12, Enterprise 18 / 21 wired. PM-021 guard fixed in menuItems.js (5ce4b71db): a row greyed by its letter has no run; test over every such wired row. |
 | M5 Tools + Admin + prompts | done | d22c9bd66 merged f42ca0cc4 (Tools 15 / 24). Finished 2026-11-09 by agent p6m: Tools 17 / 24, Admin 3 / 4. Schedule F9 / Level Shift+F9 run the engine via barActions `calc` -> `shellCalc` (PRD PM-015: the version's F19 profile; F19 / F18 first only when "show before" is set). Monitor Thresholds fixed to F52 (was F23 Project properties). Keys F9, Shift+F9, Alt+F1, Shift+F12 added (PM-020 done). Prompts (PM-022): Close All and Reset the Toolbars through the shared Confirm, Open Layout = P6BP-305, Report Wizard cancel not applicable. Unit `scripts/test-p6mode-m5.mjs` (38 checks, chained from `test:p6mode`); browser smoke: F9 ran CPM and opened the F10 report, Ctrl+W asked the P6 question, Esc = No. |
-| M6 Dialog parity | open | after M2-M5 |
+| M6 Dialog parity | partly | 2026-11-09, agent p6m on wave/p6m: the 74 P6 dialog rows open a Solvarium window or dialog (64) or are grey with a reason (10); Bottom Layout Options opens Customize Activity Details (BottomPanel listens on the view bus key `p6bp.customize`); Activity / Resource Usage Profile open F14 on its profile tab; Admin Financial Period Templates opens F77; Project > Thresholds F23 -> F52; 66 menu rows checked against the P6 toolbar of the same caption. Unit `scripts/test-p6mode-m6.mjs` (154 checks, chained from `test:p6mode`); browser smoke: Bottom Layout Options opened the dialog. Open: controls per `menu-dialogs.md` + `dialogs/<FORM>.outline.txt` (not on the VPS, not in the repo). |
 
 ## Inputs (both arrived)
 
@@ -41,4 +41,4 @@ Owner (2026-11-07, this session): Antigravity Gemini 3.8 Flash (medium or high) 
 
 ## Next step
 
-M6 dialog parity (PM-030, PM-031), then PM-022 prompts, PM-023 menu mechanics, the rest of PM-020 (Alt+F1, F9, Shift+F9, Shift+F12) and Schedule / Level running the engine from the Tools menu. Canvas: https://claude.ai/artifact/TiE8aeESqGjw9rgpjdcV3u (version 6, icons in).
+PM-030 controls: bring `menu-dialogs.md` and the 66 form outlines into reach (copy under `.checkpoints/ctx/`, git-excluded) and compare each Solvarium dialog control by control. Owner review: Enterprise > OBS (F21 Structures; the P6 toolbar opens F74), Resource Curves (F17; toolbar F57), View > Collapse To (runs WBS level 3; the P6 Display toolbar runs level 1; P6 asks the level in a dialog), Launch Private / Public Documents (open F20, grey everywhere by the crawl letters). Canvas: https://claude.ai/artifact/TiE8aeESqGjw9rgpjdcV3u (version 6, icons in).

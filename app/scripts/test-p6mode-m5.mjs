@@ -60,10 +60,7 @@ eq(row('Level Resources...').hint, 'Shift+F9', 'Level shows Shift+F9');
 
 console.log('--- Admin (PM-016) ---');
 const admin = leavesOf('Admin');
-eq(admin.filter(r => ACTIONS[keyOf(r.n, r.path)]).length, 3, 'Admin: 3 of 4 wired');
-const fin = toContextMenuItems(MENUS.find(m => m.name === 'Admin').items, 'A', app, () => {}).find(it => it.label.startsWith('Financial'));
-eq(fin.disabled, true, 'Financial Period Templates stays grey (no calendar editor)');
-ok(fin.reason, 'and says why');
+eq(admin.filter(r => ACTIONS[keyOf(r.n, r.path)]).length, 4, 'Admin: 4 of 4 wired (M6: Financial Period Templates opens F77, as the toolbar)');
 
 console.log('--- Keys (PM-020) ---');
 const bag = { header: { mode: 'p6' } };
