@@ -19,6 +19,10 @@ const S = {
   'ws.gen.on_project': ['Generator input on this project: {n} scope items, {z} zone sets, {r} relations, from {file}.', 'Masukan generator di proyek ini: {n} item lingkup, {z} set zona, {r} relasi, dari {file}.'],
   'ws.gen.undo': ['BoQ to zones: generator input from {file}', 'BoQ ke zona: masukan generator dari {file}'],
   'ws.gen.not_saved': ['Not saved: {e}', 'Tidak tersimpan: {e}'],
+  'ws.gen.ifc_t': ['IFC model as scope: {file}', 'Model IFC sebagai lingkup: {file}'],
+  'ws.gen.ifc_note': ['Each element of a class with a cost item code becomes a scope item: quantity = its box volume (m3), Level = its base height in order. Clear a code to leave a class out.', 'Setiap elemen dari kelas yang punya kode item biaya menjadi item lingkup: volume = volume kotaknya (m3), Level = urutan tinggi dasarnya. Kosongkan kode untuk mengabaikan kelas.'],
+  'ws.gen.ifc_cls': ['IFC class', 'Kelas IFC'], 'ws.gen.ifc_n': ['Elements', 'Elemen'], 'ws.gen.ifc_unmapped': ['Left out', 'Tidak dipakai'],
+  'ws.gen.ifc_bad': ['The IFC model could not be read: {e}', 'Model IFC tidak bisa dibaca: {e}'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { en[k] = e; id[k] = i; }

@@ -1,7 +1,8 @@
 // F186 BoQ to zones (Intelligent Scheduling S2, docs/roadmap/intelligent-scheduling.md; board IS02 in docs/design/is-canvas): a bill of
 // quantities (.csv / .xlsx) becomes scope items with unit costs, its location columns become zone sets, "Create relations" chains a zone set
 // finish-to-start. Save stores it all with api.setExt('F186') (saved with the version, one undo step), the input the S3 generator window reads; the column
-// mapping is kept in this browser (api.prefs) by header names, so the same BoQ layout finds it again. Logic: analysis/gen/boq.js; this is the screen.
+// mapping is kept in this browser (api.prefs) by header names, so the same BoQ layout finds it again. An .ifc model (S6) becomes scope too: one item per
+// mapped element, qty = its box volume, a Level zone set by base height (analysis/gen/period.js scopeFromIfc). Logic: analysis/gen/boq.js; this is the screen.
 import React from 'react';
 import { tr, addStrings, useLocale } from '../../i18n/index.js';
 import strings from '../../i18n/ws/gen.js';
@@ -9,6 +10,8 @@ import { Sec, Btn, Chip, Check, Kpi, useAppRev } from './c04kit.jsx';
 import { sampleEvent } from '../../projects/demoFiles.js';
 import SampleChoice from './SampleChoice.jsx';
 import { boqRows, guessMapping, mappingKey, scopeFromRows, zoneSetsFrom, createRelations } from '../../analysis/gen/boq.js';
+import { ifcClasses, scopeFromIfc } from '../../analysis/gen/period.js';
+import { readIfc } from '../logic/ifcBind.js';
 
 addStrings(strings);
 
@@ -22,6 +25,7 @@ export default function F186Window({ api }) {
   const prefs = React.useMemo(() => api.prefs('F186'), [api]);
   const [book, setBook] = React.useState(null), [map, setMap] = React.useState(null), [found, setFound] = React.useState(false);
   const [rel, setRel] = React.useState({}), [err, setErr] = React.useState(''), [msg, setMsg] = React.useState(''), [askSample, setAskSample] = React.useState(false);
+  const [ifc, setIfc] = React.useState(null); // S6: an IFC model as scope { name, read, map: { IfcClass: cost item code } }
   const fileRef = React.useRef(null);
 
   const head = book ? book.rows[0] : [];
@@ -32,7 +36,14 @@ export default function F186Window({ api }) {
   const open = async (e) => {
     const f = e.target.files && e.target.files[0]; e.target.value = '';
     if (!f) return;
-    const r = boqRows(await f.arrayBuffer());
+    const buf = await f.arrayBuffer(), head = new TextDecoder().decode(buf.slice(0, 200));
+    if (/\.ifc$/i.test(f.name) || /^\s*ISO-10303-21/.test(head)) {
+      try { const read = readIfc(new TextDecoder().decode(buf)); setIfc({ name: f.name, read, map: Object.fromEntries(ifcClasses(read).map(c => [c.cls, c.cls.replace(/^Ifc/i, '').toUpperCase()])) }); setBook(null); setErr(''); setMsg(''); }
+      catch (x) { setErr(tr('ws.gen.ifc_bad', { e: (x && x.message) || String(x) })); }
+      return;
+    }
+    setIfc(null);
+    const r = boqRows(buf);
     if (!r.ok || !r.rows.length) { setErr(r.error || tr('ws.gen.empty')); return; }
     const kept = (prefs.get('mappings', {}) || {})[mappingKey(r.rows[0])];
     setBook({ name: f.name, sheet: r.sheet, rows: r.rows }); setMap(kept || guessMapping(r.rows[0])); setFound(!!kept); setRel({}); setErr(''); setMsg('');
@@ -48,12 +59,25 @@ export default function F186Window({ api }) {
     setMsg(!r || r.ok !== false ? tr('ws.gen.saved', { n: sc.scope.length, z: zones.length, r: nRel(zones) }) : tr('ws.gen.not_saved', { e: (r && r.error) || '' }));
   };
 
-  const picker = <input ref={fileRef} type="file" hidden accept=".csv,.xlsx,.xlsm,.txt" onChange={open} data-testid="f186-file" />;
+  const picker = <input ref={fileRef} type="file" hidden accept=".csv,.xlsx,.xlsm,.txt,.ifc" onChange={open} data-testid="f186-file" />;
+  const ifcScope = ifc ? scopeFromIfc(ifc.read, Object.fromEntries(Object.entries(ifc.map).filter(([, v]) => v)), { file: ifc.name }) : null;
+  const saveIfc = () => {
+    const r = api.setExt('F186', { boq: ifcScope.boq, mapping: { ifc: ifc.map }, scope: ifcScope.scope, costItems: {}, zoneSets: ifcScope.zoneSets }, tr('ws.gen.undo', { file: ifc.name }));
+    setMsg(!r || r.ok !== false ? tr('ws.gen.saved', { n: ifcScope.scope.length, z: ifcScope.zoneSets.length, r: 0 }) : tr('ws.gen.not_saved', { e: (r && r.error) || '' }));
+  };
   if (!p) return <div className="c4-win" data-testid="f186"><p data-testid="f186-no-project">{tr('ws.gen.no_project')}</p><Btn kind="primary" disabled>{tr('ws.gen.open')}</Btn></div>;
   return (
     <div className="c4-win" data-testid="f186">
       {picker}
-      {!book ? <Sec title={tr('ws.gen.empty_t')} testid="f186-empty">
+      {ifc ? <Sec title={tr('ws.gen.ifc_t', { file: ifc.name })} testid="f186-ifc">
+        <p>{tr('ws.gen.ifc_note')}</p>
+        <table className="c4-tbl"><thead><tr><th>{tr('ws.gen.ifc_cls')}</th><th>{tr('ws.gen.ifc_n')}</th><th>{tr('ws.gen.f_code')}</th></tr></thead>
+          <tbody>{ifcClasses(ifc.read).map(c => <tr key={c.cls}><td>{c.cls}</td><td>{c.n}</td><td><input type="text" aria-label={tr('ws.gen.f_code') + ' ' + c.cls} value={ifc.map[c.cls] || ''} onChange={e => setIfc(x => ({ ...x, map: { ...x.map, [c.cls]: e.target.value.trim() } }))} data-testid={'f186-ifc-' + c.cls} /></td></tr>)}</tbody></table>
+        <div className="c4-row"><Kpi label={tr('ws.gen.items')} value={ifcScope.scope.length} testid="f186-ifc-n" /><Kpi label={tr('ws.gen.zones')} value={ifcScope.zoneSets.length ? ifcScope.zoneSets[0].items.length : 0} testid="f186-ifc-levels" />
+          {ifcScope.unmapped.length ? <Kpi label={tr('ws.gen.ifc_unmapped')} value={ifcScope.unmapped.join(', ')} /> : null}
+          <Btn kind="primary" disabled={!ifcScope.scope.length} onClick={saveIfc} data-testid="f186-ifc-save">{tr('ws.gen.save')}</Btn>
+          <Btn onClick={() => fileRef.current && fileRef.current.click()}>{tr('ws.gen.open_other')}</Btn><span data-testid="f186-msg">{msg}</span></div>
+      </Sec> : !book ? <Sec title={tr('ws.gen.empty_t')} testid="f186-empty">
         <p>{tr('ws.gen.empty')}</p>
         {saved ? <p data-testid="f186-on-project">{tr('ws.gen.on_project', { n: saved.scope.length, z: saved.zoneSets.length, r: nRel(saved.zoneSets), file: saved.boq.file })}</p> : null}
         <Btn kind="primary" data-testid="f186-open" onClick={() => fileRef.current && fileRef.current.click()}>{tr('ws.gen.open')}</Btn>
