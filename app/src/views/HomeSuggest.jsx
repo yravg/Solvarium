@@ -28,7 +28,7 @@ export default function HomeSuggest({ app, v, ask, open }) {
   const flip = () => { setFold(!fold); saveFold(!fold); };
   const row = (it) => (
     <li key={it.id}>
-      <button type="button" className="home-sug-it" data-testid={'home-sug-' + it.id} onClick={() => go(it.act)}>
+      <button type="button" className="home-sug-it" data-testid={'home-sug-' + it.id} title={tr(it.why)} onClick={() => go(it.act)}>
         <G n={it.act.ask ? 'spark' : 'chevr'} s={14} /><span><b>{tr(it.label)}</b>{' '}<small>{tr(it.why)}</small></span>
       </button>
     </li>);
