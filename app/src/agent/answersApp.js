@@ -22,6 +22,7 @@ import { toolGate } from './tiers.js';
 import { bestEffort } from '../util/safe.js';
 import { canEditNow, cannotEditReason } from '../workspace/logic/appOps.js';
 import { boardsOf } from '../dashboard/board.js';
+import { PROGRESS_KEYS } from './progressChat.js';
 
 const isWork = (a) => a.kind !== 'LOE' && a.kind !== 'WBS';
 const md = (parts) => (parts || []).map(x => (typeof x === 'string' ? x : '**' + x.b + '**')).join('');
@@ -183,8 +184,8 @@ export async function answerTurn(app, msg, deps = {}) {
   if (!key || !app.project || !(app.project.activities || []).length || !app.baseline) return null;
   if (Agent.resolveEditIntent(app.project, msg).kind !== 'unknown') return null; // an edit stays an edit
   if (key === 'evm' && /\b(?:red|amber|green)\b/i.test(msg) && boardsOf((app.project.ext || {}).DASH).pages.some(pg => (pg.widgets || []).length)) return null; // "why is SPI red" on a dashboard tile is the dashboard's to explain
-  const f = factsOf(app), r = await HANDLERS[key](app, msg, f, deps);
-  return r ? { key, tool: routeOf(key).tool, reply: { ...r, record: { v: 1, key, module: MODULE[key], q: msg, rev: f.rev, dataDate: f.dataDate, ids: [], state: 'ok' } } } : null;
+  const f = factsOf(app), r = PROGRESS_KEYS.has(key) ? await import('./progressApp.js').then(m => m.progressReply(app, key, msg, f)) : await HANDLERS[key](app, msg, f, deps); // WF-T13 progress answers
+  return r ? { key, tool: routeOf(key).tool, reply: { ...r, record: { v: 1, key, module: MODULE[key] || 'Progress', q: msg, rev: f.rev, dataDate: f.dataDate, ids: [], state: 'ok' } } } : null;
 }
 
 export function actionDecide(app, msgT, accept, prop, by = 'planner') {
