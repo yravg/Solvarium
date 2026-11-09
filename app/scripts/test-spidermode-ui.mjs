@@ -48,6 +48,18 @@ try {
   ok(await pg.locator(T('sp-menu-window') + ' ' + T('bar-item-sp:view')).innerText() === 'Activity Gantt', 'Window menu heads with the active view');
   ok(await pg.locator(T('sp-menu-window') + ' ' + T('bar-item-sp:view') + ' svg').count() === 1, 'and carries the check (SM-006)');
   await pg.keyboard.press('Escape');
+  // SM-010: Gantt > Layout
+  const layout = async (what) => { await pg.click(T('sp-menu-btn-gantt')); await pg.hover(T('bar-item-sp:layout')); await pg.click(T('bar-item-sp:layout:' + what)); };
+  pg.once('dialog', d => d.accept('Smoke view'));
+  await layout('save-new'); await pg.waitForTimeout(200);
+  const modes = () => pg.evaluate(() => ((window.__wsApp.project.ext || {}).SPMODES || { modes: [] }).modes.map(m => m.code));
+  ok((await modes()).includes('smoke-view') && await pg.evaluate(() => window.__wsApp.state.gantt.layoutId) === 'm:smoke-view', 'Save to project as new adds the layout and makes it current');
+  const [dl] = await Promise.all([pg.waitForEvent('download'), layout('save-file')]);
+  const file = await dl.path(), fs = await import('node:fs'), saved = fs.readFileSync(file, 'utf8');
+  ok(dl.suggestedFilename() === 'Smoke view.scnf' && /^<Version>2<\/Version><ConfName>Smoke view<\/ConfName><Project><GantAct>/.test(saved), 'Save to file downloads a .scnf in the grammar');
+  const [fc] = await Promise.all([pg.waitForEvent('filechooser'), layout('load')]);
+  await fc.setFiles({ name: 'other.scnf', mimeType: 'text/plain', buffer: Buffer.from(saved.replace('Smoke view', 'Other view')) }); await pg.waitForTimeout(300);
+  ok((await modes()).includes('other-view') && await pg.evaluate(() => window.__wsApp.state.gantt.layoutId) === 'm:other-view', 'Load from file adds the layout and applies it');
   await pg.reload(); await openDemo();
   ok(await pg.locator(T('sp-bar')).isVisible(), 'a reload keeps Spider Mode (per user)');
   await pg.click(T('sp-menu-btn-solvarium')); await pg.click(T('bar-item-sp-mode'));

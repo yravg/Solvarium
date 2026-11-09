@@ -5,6 +5,7 @@ import React, { useRef, useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import { Pop } from '../shell/ShellBar.jsx';
 import { setMode, registerMenuBar } from '../logic/modes.js';
+import { reportFailure } from '../../util/safe.js';
 import { composeBar, solvariumItems, windowOf } from './bar.js';
 import '../p6mode/p6mode.css'; // the P6 Mode bar look (one bar look for every mode)
 
@@ -21,6 +22,7 @@ function SpiderBar({ app, m }) {
   const close = () => app.setState({ menu: null });
   const pick = (it) => {
     if (it.act && it.act.do === 'sp-mode') { setMode('solvarium'); app.setState({ menu: null, ribbonGrp: { g: 'mode', tab: app.state.tab } }); return; }
+    if (it.act && it.act.do === 'sp-layout') { close(); import('./layoutRun.js').then(x => x.runLayout(app, it.act.what)).catch(e => reportFailure(app, tr('ws.spmode.layout'), e)); return; }
     m.pick(it);
   };
   const go = (i, keepOpen) => {
