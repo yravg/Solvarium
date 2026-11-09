@@ -11,6 +11,7 @@ import { WINDOWS, PATHS, EROSION, CONCURRENCY, HALFSTEP } from '../../../analysi
 import { download } from '../../../analysis/forensics/xlsx.js';
 import { tr } from '../../../i18n/index.js';
 import { Select, StatusPill } from '../../../design/ui';
+import NeedVersions from './NeedVersions.jsx';
 
 const Mip = ({ m }) => <span className="tag sm ink">{m}</span>;
 const ER = 'minmax(0,1fr) 116px 116px 30px 116px 30px 92px 92px';
@@ -43,7 +44,7 @@ export function useWindows(ctx, sel) {
   return { revs, loading, data, i, cur, skipped, retag };
 }
 
-function WindowCards({ ctx, data, i, setSel }) {
+function WindowCards({ ctx, data, i, setSel, revs }) {
   const demo = ctx.isDemo;
   const wins = demo ? WINDOWS : data ? data.wins.map(w => ({ label: w.label, dF: w.dF, pair: w.A.label + ' → ' + w.B.label + ' · ' + dm(w.dd), P: w.P, R: w.R })) : [];
   const sum = (k) => wins.reduce((s, w) => s + (w[k] || 0), 0);
@@ -63,7 +64,7 @@ function WindowCards({ ctx, data, i, setSel }) {
             </button>
           );
         })}
-        {!wins.length ? <span className="cap fx-pad">{tr('forensics.save_at_least_two_versions_of_this_4')}</span> : null}
+        {!wins.length ? <NeedVersions ctx={ctx} text={tr('forensics.save_at_least_two_versions_of_this_4')} revs={revs} /> : null}
       </div>
     </div>
   );
@@ -106,7 +107,7 @@ function PathPanel({ ctx, cur }) {
   const s = P.summary;
   return (
     <div className="panel">
-      <div className="ph"><span className="lbl">{tr('forensics.longest_path', { v0: demo ? 'W6' : cur ? cur.w.label : '—' })}</span><Mip m={MIP_WINDOW} /><span className="cap">{tr('forensics.remaining_work_traced_on_the_minute_cpm', { label: P.A.label, label_: P.B.label })}</span><div style={{ flexGrow: 1 }} />
+      <div className="ph"><span className="lbl">{tr('forensics.longest_path', { v0: demo ? 'W6' : cur ? cur.w.label : '—' })}</span><Mip m={MIP_WINDOW} />{demo || cur ? <span className="cap" data-testid="fx-path-caption">{tr('forensics.remaining_work_traced_on_the_minute_cpm', { label: P.A.label, label_: P.B.label })}</span> : null}<div style={{ flexGrow: 1 }} />
         <StatusPill tone="ok">{tr('forensics.entered')}</StatusPill><StatusPill tone="bad">{tr('forensics.left')}</StatusPill><StatusPill tone="warn">{tr('forensics.renumbered')}</StatusPill><StatusPill>{tr('forensics.completed')}</StatusPill>
         <button className="btn ghost sm" type="button" data-testid="fx-window-gantt" disabled={!demo && !cur} onClick={() => showInGantt(ctx, (demo ? P.after : cur.paths.after).map(c => c.id).filter(id => id !== '…'), tr('forensics.longest_path', { v0: demo ? 'W6' : cur.w.label }))}>{tr('forensics.show_in_gantt')}</button>
       </div>
@@ -279,7 +280,7 @@ export default function Windows({ ctx }) {
   return (
     <div className="fx fx-b1" data-testid="fx-windows">
       {!ctx.isDemo && skipped.length ? <div className="fx-band" data-testid="fx-unschedulable">{tr('forensics.unschedulable_versions', { n: skipped.length, labels: skipped.join(', ') })}</div> : null}
-      <WindowCards ctx={ctx} data={data} i={i} setSel={setSel} />
+      <WindowCards ctx={ctx} data={data} i={i} setSel={setSel} revs={revs} />
       <PathPanel ctx={ctx} cur={cur} />
       <div className="fx-2col">
         <div className="fx-col">
