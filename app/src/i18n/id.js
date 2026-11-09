@@ -4104,6 +4104,7 @@ export default {
   'gs.st.wbs': 'WBS',
   'gs.st.code': 'Kode aktivitas',
   'gs.st.obs': 'Sumber daya penanggung jawab (OBS)',
+  'gs.st.block': 'Blok kanvas lokasi',
   'gs.st.na': 'tidak ada di data ini',
   'gs.expandLevel': 'Buka sampai level (kosong = sesuai klik)',
   'gs.hideFrom': 'Sembunyikan baris grup dari level',
