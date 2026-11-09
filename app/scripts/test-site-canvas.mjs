@@ -1,10 +1,12 @@
 // G36 site canvas (docs/design/site-canvas, C-01 C-03 C-04 C-05 C-06 C-07 C-08): src/site/canvas.js, upload.js, paint.js. Hand-computed.
 // Node only (fast gate).
 import { GRID, snap, cleanCanvas, addBlock, moveBlock, resizeBlock, setShape, setText, renameBlock, removeBlock, blockAt, setPoints,
-  tieTasks, untieTasks, tasksOf, blocksOf, addSequence, removeSequence, sequenceChains, setImage, setLock, setSnap } from '../src/site/canvas.js';
+  tieTasks, untieTasks, tasksOf, blocksOf, addSequence, removeSequence, sequenceChains, setImage, setLock, setSnap, blocksFromWbs } from '../src/site/canvas.js';
 import { checkUpload, MAX_BYTES, MAX_PAGES, kindOf } from '../src/site/upload.js';
 import { blockSpan, blockPaint, blockStateAt, stepDay, frameDays, groupByBlock, filterByBlocks, staleTies, sequenceLinks, applySequence, STATUS_COLOURS } from '../src/site/paint.js';
 import { makeCalendar } from '../src/engine/engine.js';
+import { EN, ID } from '../src/site/strings.js';
+import { readFileSync } from 'node:fs';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) fails++; };
@@ -195,6 +197,26 @@ const loopP = { ...project, activities: project.activities.map(a => (a.id === 'T
 ok(applySequence(loopP, cpm, sq).skipped.some(x => x.reason === 'loop') && applySequence(loopP, cpm, sq).added.length === 0, 'a link that would close a loop in the schedule is skipped and reported');
 ok(sequenceLinks(project, cpm, addSequence(cv, 'b3', 'b2').canvas)[0].pred === 'T4', 'Shed -> Yard: pred is Shed T4');
 ok(sequenceLinks(project, cpm, addSequence(addBlock(cv, { x: 0, y: 100, w: 20, h: 20 }).canvas, 'b1', 'b4').canvas)[0].reason === 'no-tasks', 'a block with no tasks cannot carry a link');
+
+console.log('generate blocks from the WBS (C-02, WBS source only)');
+const wp = { activities: [{ id: 'A1', wbs: 'Site' }, { id: 'A2', wbs: 'Yard' }, { id: 'A3', wbs: 'Site' }, { id: 'A4' }] };
+const gen = blocksFromWbs(cleanCanvas(null), wp);
+ok(gen.added === 2 && gen.canvas.blocks.map(b => b.name).join() === 'Site,Yard', 'one block per distinct WBS name, in first-seen order; an activity with no WBS makes none');
+ok(eq(gen.canvas.blocks.map(b => b.tasks), [['A1', 'A3'], ['A2']]), 'each block is tied to the activities of its WBS name');
+ok(eq(gen.canvas.blocks.map(b => [b.x, b.y, b.w, b.h]), [[20, 20, 160, 90], [200, 20, 160, 90]]), 'laid out on the grid: 160 x 90 blocks, 20 apart, left to right');
+const again = blocksFromWbs(gen.canvas, wp);
+ok(again.added === 0 && again.canvas.blocks.length === 2, 'running it again adds no duplicate (a block with that name exists)');
+ok(wp.activities.length === 4 && !('ext' in wp), 'activities are not edited');
+
+console.log('strings (en + id)');
+ok(eq(Object.keys(EN).sort(), Object.keys(ID).sort()), 'en and id carry the same keys');
+ok(Object.values(ID).every(v => typeof v === 'string' && v.length), 'no empty Indonesian string');
+const src = readFileSync(new URL('../src/workspace/windows/F192Window.jsx', import.meta.url), 'utf8');
+const used = new Set([...src.matchAll(/\bt\('([a-z_-]+)'/g)].map(m => 'ws.sc.' + m[1]));
+const missing = [...used].filter(k => !k.endsWith('_') && !(k in EN)); // a key ending in _ is a family built at run time, checked below
+ok(!missing.length, 'every t(key) in the window exists' + (missing.length ? ': ' + missing.join() : ''));
+for (const pre of ['err_', 'skip_', 'seq_', 'st_', 'tl_', 'sh_', 'by_', 'l_']) ok(Object.keys(EN).some(k => k.startsWith('ws.sc.' + pre)), 'dynamic key family ' + pre + ' exists');
+for (const k of ['err_type', 'err_size', 'err_pages', 'err_unsafe', 'err_empty', 'seq_self', 'seq_cycle', 'seq_duplicate', 'seq_missing', 'skip_same', 'skip_exists', 'skip_loop', 'skip_no-tasks']) ok('ws.sc.' + k in EN, 'refusal text ' + k);
 
 console.log(fails ? '\nFAILED ' + fails : '\nall site canvas checks passed');
 process.exit(fails ? 1 : 0);

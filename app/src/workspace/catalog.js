@@ -1613,6 +1613,15 @@ export const CATALOG = [
   "cluster": "alice"
  },
  {
+  "id": "F192",
+  "name": "Site canvas: a whiteboard on the site plan beside the Gantt, blocks tied to tasks, colour, timelapse, group and filter",
+  "short": "Site canvas",
+  "category": "plan",
+  "tier": 3,
+  "stories": 8,
+  "cluster": "alice"
+ },
+ {
   "id": "F182",
   "name": "GridCraft spreadsheet: open a workbook, edit it in the full grid, review the save as a pending change",
   "short": "GridCraft spreadsheet",
