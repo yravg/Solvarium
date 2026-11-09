@@ -14,6 +14,7 @@ import { dayGridPlan } from '../workspace/logic/dayGridCalc.js';
 import { engineApi } from '../engine/engineApi.js';
 import { cpmWithCalc, calcEngineOptions } from '../workspace/logic/calcEngine.js';
 import { calcState } from '../workspace/logic/calcState.js';
+import { runWhenSettled } from './selfTestTiming.js';
 
 export const scheduleActions = {
   // ---------- dataset / schedule state ----------
@@ -62,7 +63,7 @@ export const scheduleActions = {
     this._spDrag = null; this._spStale = null; this._spCpm = null;
     this.calcRestore(); // the calculation profile and the Spider levelling saved with this version (state/spider.js)
     this.pushUpdate(firstLoad ? 'loaded' : 'reset', (firstLoad ? 'Loaded ' : 'Reset to ') + this.project.name, this.project.activities.length + ' activities · CPM ' + this.span(this.baseline) + this.unit());
-    if (firstLoad) setTimeout(() => this.setState({ tests: [...this.E.runSelfTests(), ...trendSelfTests()] }), 600);
+    if (firstLoad) runWhenSettled(() => this.setState({ tests: [...this.E.runSelfTests(), ...trendSelfTests()] })); // after the first screen, not during it (perf-open)
   },
   // The AIRL plan of an order, made on the page. ENG-017: with room for the demand of resource-loaded level-of-effort activities
   // (workspace/logic/loeLoading.js; plain airl when the project has none).
