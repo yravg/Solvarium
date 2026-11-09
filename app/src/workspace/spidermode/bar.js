@@ -4,11 +4,13 @@
 //                                                main screen; anything Spider has no window for draws the Activity Gantt bar
 //   composeBar(groups, winId, ctx)              groups = logic/menuBar.js buildMenuBar(ctx) ([{ id, label, items }], Spider's Activity Gantt
 //                                                menus, already wired) -> the menus of window winId in its order, its middle menu from menu.js,
-//                                                and the Window menu headed by the active view with the check on the active one (SM-006)
+//                                                the Gantt menu with Spider's Layout submenu (SM-010) and the Window menu headed by the
+//                                                active view with the check on the active one (SM-006)
 //   coverage(menus)                              { runs, opens, grey, total } over every item and sub-item (SM-004: nothing else)
 //   solvariumItems(t)                            the "Solvarium" menu at the end of the bar (S2)
 //   ctx: { t, features: Map(id -> descriptor), tab, windows: [{ key, id, name, on }] } (the shell bar context, ShellBar.jsx ctxOf)
 import { WINDOWS, MIDDLE } from './menu.js';
+import { layoutMenu } from './layout.js';
 
 const DEFAULT_WINDOW = 'gantt-act';
 const windowById = (id) => WINDOWS.find(w => w.id === id) || WINDOWS.find(w => w.id === DEFAULT_WINDOW);
@@ -44,9 +46,13 @@ function windowMenu(g, w, ctx) {
   return { ...g, items: [view, ...g.items.map((it, i) => (i === 0 && !wins.length ? { ...it, sep: true } : it))] };
 }
 
+// The Gantt menu of a Gantt window ends with Spider's Layout submenu (SM-010).
+const ganttMenu = (g, ctx) => ({ ...g, items: [...g.items, layoutMenu(ctx.t)] });
+
 export function composeBar(groups, winId, ctx) {
   const w = windowById(winId), by = new Map((Array.isArray(groups) ? groups : []).map(g => [g.id, g]));
-  return w.menus.map(id => (id === 'window' && by.has(id) && ctx ? windowMenu(by.get(id), w, ctx) : by.get(id) || (ctx ? middleMenu(w, ctx) : null))).filter(Boolean);
+  const pick = (id) => (!ctx || !by.has(id) ? by.get(id) : id === 'window' ? windowMenu(by.get(id), w, ctx) : id === 'gantt' ? ganttMenu(by.get(id), ctx) : by.get(id));
+  return w.menus.map(id => pick(id) || (ctx ? middleMenu(w, ctx) : null)).filter(Boolean);
 }
 
 export function coverage(menus) {
