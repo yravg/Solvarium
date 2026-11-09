@@ -46,7 +46,7 @@ export function ReadinessPage({ api, onOpen, focus = null }) {
   const input = useMemo(() => readinessInput(api), [api, rev]); // eslint-disable-line react-hooks/exhaustive-deps
   const checks = buildChecks({ ...input, skills, solvers });
   const score = readyScore(checks);
-  const stamp = (cs, ids) => { const n = stampChecks(times, cs, ids, Date.now()); setTimes(n); try { lsStore().setItem(READY_KEY, JSON.stringify(n)); } catch { /* blocked storage */ } };
+  const stamp = (cs, ids) => { const n = stampChecks(times, cs, ids, Date.now()); setTimes(n); try { lsStore().setItem(READY_KEY, JSON.stringify(n)); } catch (e) { bestEffort('blocked storage')(e); } };
   const recheck = async (ids) => {
     setBusy(true); setRev(r => r + 1);
     let sk = skills, so = solvers;
@@ -113,3 +113,5 @@ export function ReadinessPage({ api, onOpen, focus = null }) {
     </Page>
   );
 }
+
+import { bestEffort } from '../../util/safe.js';

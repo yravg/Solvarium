@@ -21,7 +21,7 @@ const LEGACY_NAV = { agents: 'models-tab-agents', accounts: 'models-tab-conn', o
 const WIDE = ['accounts', 'agents', 'orch'];
 const OWN_HEAD = ['lab', 'bench', 'solvers', 'ready']; // the Skill Lab and Quality pages (views/skilllab, views/quality) draw their own title and column
 const take = (k, keep) => { try { const v = sessionStorage.getItem(k); if (!keep) sessionStorage.removeItem(k); return v; } catch { return null; } };
-const remember = (p) => { try { sessionStorage.setItem(PAGE_KEY, p); } catch { /* blocked storage: Settings opens on General next time */ } };
+const remember = (p) => { try { sessionStorage.setItem(PAGE_KEY, p); } catch (e) { bestEffort('blocked storage: Settings opens on General next time')(e); } };
 // Back to app: the last screen in the view history that is not Settings (Home when there is none)
 const backTab = () => { const l = navHistory.list(); for (let i = navHistory.index(); i >= 0; i--) { const e = l[i]; if (e && e.tab && e.tab !== 'settings' && e.tab !== 'models') return e.tab; } return 'home'; };
 
@@ -129,3 +129,5 @@ function Results({ res, q, go }) {
     </div>
   );
 }
+
+import { bestEffort } from '../../util/safe.js';

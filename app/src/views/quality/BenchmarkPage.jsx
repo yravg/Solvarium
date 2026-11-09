@@ -61,7 +61,7 @@ export function BenchmarkPage({ api, onOpen }) {
   const admin = api && api.role ? api.role() === 'admin' : false;
   useEffect(() => {
     let live = true;
-    openOrgRuns(lsStore()).then(o => { if (!live || !o) return; setOrg(o); if (o.runs) setRuns(r => { const m = mergeRuns(r, o.runs); writeRuns(lsStore(), m); return m; }); }).catch(() => {});
+    openOrgRuns(lsStore()).then(o => { if (!live || !o) return; setOrg(o); if (o.runs) setRuns(r => { const m = mergeRuns(r, o.runs); writeRuns(lsStore(), m); return m; }); }).catch(bestEffort('organisation runs unavailable: the local runs stay'));
     return () => { live = false; };
   }, []);
   const est = estimateRun({ sets: [sets], sizes: SIZES, model: model === 'rules' ? null : model, mode: 'byok' });
@@ -89,7 +89,7 @@ export function BenchmarkPage({ api, onOpen }) {
           <Card title={t('run_card')} desc={t('run_card_d')} testid="bench-run">
             <Row title={t('model')} desc={t('model_d')}><Select value={model} onChange={setModel} options={[['rules', t('rules_only')], ...models.map(m => [m.id, m.name + (m.model ? ' · ' + m.model : '')])]} label={t('model')} width={200} testid="bench-model" /></Row>
             <Row title={t('sets')} desc={t('sets_d')}><Seg label={t('sets')} value={sets} onChange={setSets} items={[['core', t('set_core_n', { n: SIZES.core })], ['broad', t('set_broad')], ['realworld', t('set_realworld')], ['all', t('set_all')]]} /></Row>
-            <Row title={t('jev_judge')} desc={t('jev_judge_d')} lock={admin ? null : t('admin_only')}><Toggle on={jev} disabled={!admin} onChange={(v) => { setJev(v); try { lsStore().setItem(JEV_KEY, JSON.stringify(v)); } catch { /* blocked storage */ } }} label={t('jev_judge')} /></Row>
+            <Row title={t('jev_judge')} desc={t('jev_judge_d')} lock={admin ? null : t('admin_only')}><Toggle on={jev} disabled={!admin} onChange={(v) => { setJev(v); try { lsStore().setItem(JEV_KEY, JSON.stringify(v)); } catch (e) { bestEffort('blocked storage')(e); } }} label={t('jev_judge')} /></Row>
             <Row title={t('estimate')} desc={t('estimate_d')}><span className="q-num" data-testid="bench-estimate">{t('est_' + est.billing, { cases: est.cases, calls: est.calls })}</span></Row>
             <Row title={t('last_run')} desc={org ? t('last_run_org') : t('last_run_local')}>
               <span className="q-num">{lastRun ? fmtTime(lastRun.at) + ' · ' + lastRun.modelName : t('no_run')}</span>
@@ -159,7 +159,7 @@ function Failing({ t, api, last, onBack, setLast, onOpen }) {
   const skills = allSkills(lab);
   const [skill, setSkill] = useState(skills[0].id);
   const [sent, setSent] = useState('');
-  useEffect(() => { if (!last) runBenchmark({ api, sets: ['all'] }).then(setLast).catch(() => {}); }, [last, api, setLast]);
+  useEffect(() => { if (!last) runBenchmark({ api, sets: ['all'] }).then(setLast).catch(bestEffort('background benchmark run failed: the Run button runs it again')); }, [last, api, setLast]);
   if (!last) return <Empty>{t('running')}</Empty>;
   const all = missRows(last.rows);
   const fams = [...new Set(all.map(r => r.family))];
@@ -196,10 +196,12 @@ function Failing({ t, api, last, onBack, setLast, onOpen }) {
             <Select value={skill} onChange={setSkill} options={skills.map(s => [s.id, s.name])} label={t('to_skill')} width={200} />
             <Btn k="pri" disabled={!editable} title={editable ? undefined : t('not_skill_case')} onClick={send} testid="bench-send">{t('send_lab')}</Btn>
             <Btn onClick={() => openPage(onOpen, 'lab', { skillId: skill })}>{t('open_lab')}</Btn>
-            <Btn onClick={() => { try { navigator.clipboard.writeText(row.q); } catch { /* clipboard blocked */ } }}>{t('copy_case')}</Btn>
+            <Btn onClick={() => { try { navigator.clipboard.writeText(row.q); } catch (e) { bestEffort('clipboard blocked')(e); } }}>{t('copy_case')}</Btn>
           </div>
           {sent ? <Banner k="ok">{sent}</Banner> : null}
         </Card>) : null}
     </>
   );
 }
+
+import { bestEffort } from '../../util/safe.js';
