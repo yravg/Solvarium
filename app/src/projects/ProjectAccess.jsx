@@ -5,11 +5,12 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { readAccount, pickOrg, savedOrg } from './account.js';
 import { tr } from '../i18n/index.js';
+import './g46Strings.js';
 
-const call = async (url, method = 'GET') => {
-  const r = await fetch(url, { method, credentials: 'same-origin' });
+const call = async (url, method = 'GET', body) => {
+  const r = await fetch(url, { method, credentials: 'same-origin', ...(body == null ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }) });
   const d = await r.json().catch(() => null);
-  if (!r.ok) throw new Error((d && d.error) || 'HTTP ' + r.status);
+  if (!r.ok) { const e = new Error((d && d.error) || 'HTTP ' + r.status); e.status = r.status; throw e; }
   return d;
 };
 
@@ -17,16 +18,22 @@ export default function ProjectAccess({ p, onClose }) {
   const [org, setOrg] = useState(null);
   const [acc, setAcc] = useState(null);
   const [members, setMembers] = useState([]);
+  const [sup, setSup] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {
     (async () => {
       const o = pickOrg((await readAccount()).me, savedOrg(localStorage));
       if (!o) throw new Error(tr('projects.share_signin'));
-      const [a, m] = await Promise.all([call(`/api/orgs/${o.id}/projects/${p.id}/access`), call(`/api/orgs/${o.id}/members`)]);
-      setOrg(o.id); setAcc(a); setMembers(m);
+      const [a, m, s] = await Promise.all([
+        call(`/api/orgs/${o.id}/projects/${p.id}/access`),
+        call(`/api/orgs/${o.id}/members`),
+        call(`/api/orgs/${o.id}/projects/${p.id}/support`).catch(e => { setError(e.message); return null; }),
+      ]);
+      setOrg(o.id); setAcc(a); setMembers(m); setSup(s);
     })().catch(e => setError(e.message));
   }, [p.id]);
   const toggle = (m, on) => { setError(''); call(`/api/orgs/${org}/projects/${p.id}/access/${m.id}`, on ? 'PUT' : 'DELETE').then(setAcc, e => setError(e.message)); };
+  const setSupport = (allow) => { setError(''); call(`/api/orgs/${org}/projects/${p.id}/support`, 'PUT', { allow }).then(d => setSup(s => s ? { ...s, allow: d.allow } : s), e => setError(e.message)); };
   const granted = new Set((acc ? acc.grants : []).map(g => g.id));
   const others = members.filter(m => !(acc && acc.owner && acc.owner.id === m.id));
   // a portal out of the project card; React events still bubble to the card, so they stop here (no open-on-click)
@@ -45,6 +52,13 @@ export default function ProjectAccess({ p, onClose }) {
               </label>
             )) : <p>{tr('projects.share_none')}</p>}
             {!acc.canGrant ? <p className="project-meta">{tr('projects.share_owner_only')}</p> : null}
+            {sup ? (
+              <label style={{ flexDirection: 'row', gap: 8, alignItems: 'center', fontSize: 13, color: 'var(--text)', marginTop: 10 }}>
+                <input type="checkbox" style={{ height: 'auto' }} checked={sup.allow !== false} disabled={!sup.canChange} onChange={(e) => setSupport(e.target.checked)} data-testid="project-support-access" />
+                {tr('projects.support_allow')}
+              </label>
+            ) : null}
+            {sup && !sup.canChange ? <p className="project-meta">{tr('projects.support_owner_only')}</p> : null}
           </>
         ) : !error ? <p>{tr('projects.share_loading')}</p> : null}
         {error ? <div className="error" role="alert">{error}</div> : null}
