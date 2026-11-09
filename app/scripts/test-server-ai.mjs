@@ -79,6 +79,22 @@ try {
   let status = 0; try { await bare.save(1, { provider: { id: 'deepseek', apiKey: KEY } }); } catch (e) { status = e.status; }
   await bareDb.close();
   ok(status === 503, 'without SCHEDMATE_AI_SECRET the server refuses to store a key');
+
+  console.log('replacing a key: keepOld (chat shell key sheet, CHS-061)');
+  const BAD = 'sk-bad-0000-FAKE-zzzz';
+  const keyFetch = async (url, init) => {
+    const auth = String((init && init.headers && (init.headers.authorization || init.headers.Authorization)) || '');
+    if (auth.includes(BAD)) return new Response('{"error":"invalid key"}', { status: 401 });
+    return fakeFetch(url, init);
+  };
+  const kai = createAi({ db, secret: 'test-secret', fetchImpl: keyFetch, lookup: async () => [{ address: '93.184.216.34' }] });
+  ok((await kai.test(org.id, 'deepseek', { apiKey: KEY })).ok, 'a good first key passes and is stored');
+  const failed = await kai.test(org.id, 'deepseek', { apiKey: BAD }, { keepOld: true });
+  const after = await kai.byok(org.id);
+  ok(!failed.ok && after.hint && after.hint.endsWith(KEY.slice(-4)), 'with keepOld a failing replacement key leaves the old key stored');
+  ok((await kai.setup(org.id)).providers.deepseek.connected === true, 'with keepOld the old key stays connected');
+  await kai.test(org.id, 'deepseek', { apiKey: BAD });
+  ok((await kai.setup(org.id)).providers.deepseek.connected === false, 'without keepOld a failed test still stores the tried key (Models tab Save & test, unchanged)');
 } finally {
   await new Promise(r => srv.close(r));
   await db.close();

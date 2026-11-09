@@ -46,11 +46,14 @@ export function createAi({ db, secret = process.env.SCHEDMATE_AI_SECRET, limit =
   const ai = {
     setup: async (acc) => publicSetup(await load(acc)),
     async save(acc, p) { const next = patch(await load(acc), p); await store(acc, next); return publicSetup(next); },
-    async test(acc, id, p = {}) {
-      let next = patch(await load(acc), { provider: { id, ...p } });
+    // keepOld (chat shell key sheet): a failing replacement key is not stored, so the old key stays until a new one passes.
+    async test(acc, id, p = {}, { keepOld = false } = {}) {
+      const prev = await load(acc);
+      let next = patch(prev, { provider: { id, ...p } });
       const prov = providerFor(next, id);
       try { await checkUrl(prov); } catch (e) { return { ok: false, detail: e.message, cfg: publicSetup(next) }; } // refused before any request, nothing stored
       const h = await providerHealth(prov, fetchImpl);
+      if (!h.ok && keepOld) return { ...h, cfg: publicSetup(prev) };
       const cur = next.providers[id] || {};
       const model = h.ok && !cur.model && h.models.length ? pickModel(presetById(id).model, h.models, '') : cur.model;
       next = patch(next, { provider: { id, connected: h.ok, ...(h.ok ? { models: h.models } : {}), ...(model ? { model } : {}) } });

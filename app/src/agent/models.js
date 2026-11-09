@@ -594,8 +594,11 @@ export function browserStore(storage, fetchImpl = globalThis.fetch, session = nu
     mode: 'browser', initial: cfg,
     save: async (patch) => put(patch),
     async test(id, patch) {
-      if (patch) put({ provider: { id, ...patch } });
+      const { keepOld, ...p } = patch || {}; // keepOld (chat shell key sheet): a failing replacement key is not stored
+      const prev = cfg;
+      if (patch) put({ provider: { id, ...p } });
       const h = await providerHealth(providerFor(cfg, id), fetchImpl);
+      if (!h.ok && keepOld === true) { cfg = prev; writeModelConfig(storage, cfg, sess); return { ...h, cfg }; }
       const cur = cfg.providers[id] || {};
       put({ provider: { id, connected: h.ok, models: h.ok ? h.models : cur.models, ...(h.ok && !cur.model && h.models.length ? { model: pickModel(presetById(id).model, h.models, '') } : {}) } });
       return { ...h, cfg };
