@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as D from '../src/workspace/logic/homeDrop.js';
-import { guardUpload, MAX_UPLOAD_BYTES } from '../src/io/uploadGuard.js';
+import { guardUpload, MAX_UPLOAD_BYTES, CONTEXT_EXTS } from '../src/io/uploadGuard.js';
 import home from '../src/i18n/ws/home.js';
 
 let fails = 0;
@@ -14,10 +14,10 @@ const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + (JSON.st
 const read = (p) => readFileSync(fileURLToPath(new URL('../' + p, import.meta.url)), 'utf8');
 
 // ---- HOM-021: every extension the importer reads, .sprj included; nothing it refuses
-eq(D.ACCEPT, ['.xer', '.xlsx', '.xlsm', '.json', '.xml', '.p6xml', '.sprj', '.sm', '.txt', '.csv'], 'accept list = the guard signature table, in its order');
+eq(D.ACCEPT, ['.xer', '.xlsx', '.xlsm', '.json', '.xml', '.p6xml', '.sprj', '.sm', '.txt', '.csv', '.pdf', '.docx', '.eml'], 'accept list = the guard signature table, in its order, then the documents read as context (WF-T02)');
 ok(D.ACCEPT.includes('.sprj'), 'HOM-021: .sprj is accepted (the accept lists of today leave it out)');
-ok(!D.ACCEPT.includes('.mpp') && !D.ACCEPT.includes('.pdf'), '.mpp and .pdf are not offered (the guard refuses them)');
-eq(D.ACCEPT.filter(e => /cannot open/.test(guardUpload(new Uint8Array([0x41]), 'x' + e) || '')), [], 'the guard has a reader for every accepted extension (none answers "cannot open")');
+ok(!D.ACCEPT.includes('.mpp') && D.ACCEPT.includes('.pdf'), '.mpp is not offered (the guard refuses it); .pdf is, as a chat reference');
+eq(D.ACCEPT.filter(e => !CONTEXT_EXTS.includes(e.slice(1)) && /cannot open/.test(guardUpload(new Uint8Array([0x41]), 'x' + e) || '')), [], 'the guard has a reader for every accepted schedule extension (none answers "cannot open"); documents go to agent/contextRead.js');
 ok(/cannot open/.test(guardUpload(new Uint8Array([0x41]), 'x.pdf') || ''), 'control: the guard does say "cannot open" for .pdf');
 eq(D.MAX_BYTES, MAX_UPLOAD_BYTES, 'maxSize is the guard limit');
 eq(D.MAX_BYTES, 52428800, '50 MB = 50 x 1024 x 1024 = 52 428 800 bytes');
@@ -67,13 +67,14 @@ ok(!/#[0-9a-fA-F]{3,8}\b/.test(css), 'home-page.css holds no hex colour (tokens 
 ok(/\.sprj/.test(read('src/views/Header.jsx')) && /\.sprj/.test(read('src/projects/ProjectsTab.jsx')), 'HOM-021: the Open file pickers accept .sprj too');
 
 // ---- drop + ask: several files in one drop or pick (planBatch) — the schedule imports, table files become chat references
-eq(D.planBatch([]), { schedule: null, refs: [], left: [] }, 'no file: nothing to do');
-eq(D.planBatch(['a.xer']), { schedule: 0, refs: [], left: [] }, 'one schedule: it imports');
-eq(D.planBatch(['a.xer', 'b.xlsx']), { schedule: 0, refs: [1], left: [] }, 'XER + workbook: the XER imports, the workbook is a reference');
-eq(D.planBatch(['b.xlsx', 'a.XER']), { schedule: 1, refs: [0], left: [] }, 'workbook first: the XER (any case) still imports, the workbook is a reference');
-eq(D.planBatch(['b.xlsx', 'c.csv']), { schedule: 0, refs: [1], left: [] }, 'only tables: the first is tried as a schedule (a reference if it has no task table)');
-eq(D.planBatch(['a.xer', 'b.xml', 'c.xlsx']), { schedule: 0, refs: [2], left: [1] }, 'a second schedule file is left out (one at a time)');
-eq(D.planBatch(null), { schedule: null, refs: [], left: [] }, 'bad input: nothing');
+eq(D.planBatch([]), { schedule: null, refs: [], compare: null, left: [] }, 'no file: nothing to do');
+eq(D.planBatch(['a.xer']), { schedule: 0, refs: [], compare: null, left: [] }, 'one schedule: it imports');
+eq(D.planBatch(['a.xer', 'b.xlsx']), { schedule: 0, refs: [1], compare: null, left: [] }, 'XER + workbook: the XER imports, the workbook is a reference');
+eq(D.planBatch(['b.xlsx', 'a.XER']), { schedule: 1, refs: [0], compare: null, left: [] }, 'workbook first: the XER (any case) still imports, the workbook is a reference');
+eq(D.planBatch(['b.xlsx', 'c.csv']), { schedule: 0, refs: [1], compare: null, left: [] }, 'only tables: the first is tried as a schedule (a reference if it has no task table)');
+eq(D.planBatch(['a.xer', 'b.xml', 'c.xlsx']), { schedule: 0, refs: [2], compare: 1, left: [] }, 'WF-T01: a second schedule file is offered as a compare, not left out');
+eq(D.planBatch(['a.xer', 'b.xer', 'c.xer', 'd.pdf']), { schedule: 0, refs: [3], compare: 1, left: [2] }, 'a third schedule file is left out (one compare at a time)');
+eq(D.planBatch(null), { schedule: null, refs: [], compare: null, left: [] }, 'bad input: nothing');
 
 // ---- chat references (workspace/logic/chatRefs.js): a reconciliation-style workbook, synthetic values
 {
@@ -104,12 +105,16 @@ eq(D.planBatch(null), { schedule: null, refs: [], left: [] }, 'bad input: nothin
 // ---- wiring: Send imports a waiting file first; Home imports are saved as a new schedule; no task table on Home = a reference
 {
   const cmp = read('src/views/HomeComposer.jsx'), io = read('src/state/io.js'), dz = read('src/views/HomeDrop.jsx'), ag = read('src/state/agentChat.js');
-  ok(/if \(v\.importPreview && v\.onPreviewConfirm\) \{ v\.onPreviewConfirm\(\); app\.setState\(s => s, \(\) => ask\(typed\)\); return; \}/.test(cmp), 'Send with an import check open: import first, then ask (after the import commits)');
+  ok(/if \(v\.importPreview && v\.onPreviewConfirm\) \{ v\.onPreviewConfirm\(\); app\.setState\(s => s, \(\) => \(app\.projAfterFiling \? app\.projAfterFiling\(\(\) => ask\(typed\)\) : ask\(typed\)\)\); return; \}/.test(cmp), 'Send with an import check open: import first, then ask once it is filed (WF-T01: after the parent prompt when one opens)');
+ok(/if \(this\.state\.projUi\.parentFor\) this\._afterParent = fn; else fn\(\);/.test(read('src/state/projects.js')) && /if \(after\) after\(\);/.test(read('src/state/projects.js')), 'the held question runs after the parent prompt is answered, whatever the choice');
   ok(cmp.includes("v.onAgentSend(t, 'planner', { refs })") && !cmp.includes('refsBlock(refs)'), 'the references go with the question (rules / local model); a server turn gets them once, in its context (chat/digest.js)');
   ok(/type="file" hidden multiple accept/.test(cmp), 'the attach button picks several files');
   ok(io.includes('if (home) opts = { toProject: true, asRef: true, ...opts };') && io.includes('if (opts && opts.asRef) return this.chatRefAdd(file);'), 'Home: a new schedule in Projects; no task table becomes a reference');
   ok(dz.includes('D.planBatch(b.map(x => x.file.name))') && dz.includes('app.chatRefAdd(x.file)'), 'the Dropzone batch follows planBatch');
   ok(ag.includes('this.importPicked(fs)') && io.includes('const b = planBatch(fs.map(f => f.name));'), 'the composer attach follows planBatch (state/io.js importPicked)');
+  ok(io.includes('homeCompare: compareEntry(fs[b.compare])') && dz.includes('i === plan.compare ?') && dz.includes('D.compareEntry(x.file)'), 'WF-T01: attach and drop both keep a second schedule as the compare chip');
+  ok(cmp.includes('data-testid="home-cmp-att-schedule"') && cmp.includes('data-testid="home-cmp-att-compare"') && cmp.includes('onClick={sched.remove}'), 'WF-T01: the schedule file and the second schedule show as chips; the schedule chip removes (cancels the check) before Send');
+  for (const k of ['ws.home.att_ready', 'ws.home.att_reading', 'ws.home.att_compare', 'ws.home.att_comparing', 'ws.home.att_cmp_failed']) ok(home.en[k] && home.id[k], 'string ' + k + ' in en and id');
   for (const k of ['ws.home.refs', 'ws.home.ref_tip', 'ws.home.ref_sheets_1', 'ws.home.ref_sheets_n', 'ws.home.ref_remove']) ok(home.en[k] && home.id[k], 'string ' + k + ' in en and id');
 }
 
@@ -133,6 +138,50 @@ eq(D.planBatch(null), { schedule: null, refs: [], left: [] }, 'bad input: nothin
   const tab = read('src/views/HomeTab.jsx');
   ok(/if \(shownWin\(c\) && app\.wsClose\) \{ app\.wsClose\(c\.featureId\); return; \}/.test(tab), 'a Home menu item whose window shows closes it on the next click');
   ok(read('src/views/HomeImport.jsx').includes("data-testid=\"home-imp-fold\"") && home.en['ws.home.imp_sum'], 'the import check folds to one line');
+}
+
+// ---- WF-T01: a second schedule in the drop is compared (agent/compareDrop.js): a later update of the open project becomes Update N, else apart
+{
+  const C = await import('../src/agent/compareDrop.js');
+  eq(D.compareEntry({ name: 'b.xer', size: 9 }), { file: { name: 'b.xer', size: 9 }, name: 'b.xer', size: 9, phase: 'waiting', message: '' }, 'compareEntry: the chip state of a file');
+  const act = { project: { id: 7, code: 'DEP' }, cutoff: { id: 'c1' } };
+  eq(C.compareRoute({ active: act, match: { projectId: 7 } }), 'update', 'route: the match is the open project -> Update N');
+  eq(C.compareRoute({ active: act, match: { projectId: 8 } }), 'apart', 'route: another library project -> apart');
+  eq(C.compareRoute({ active: act, match: { projectId: 7, blocked: true } }), 'apart', 'route: a read-only match -> apart');
+  eq(C.compareRoute({ active: null, match: { projectId: 7 } }), 'apart', 'route: nothing filed -> apart');
+  const o = { dataDate: '2025-02-24' }, n = { dataDate: '2025-01-27T08:00' };
+  eq(C.byDataDate(o, n), [n, o], 'byDataDate: older data date first');
+  eq(C.byDataDate(n, o), [n, o], 'byDataDate: already in order');
+  eq(C.byDataDate({ dataDate: '' }, o).map(x => x.dataDate), ['', '2025-02-24'], 'byDataDate: no date keeps the order');
+  // a stub App: the open project DEP v1; the dropped file shares its IDs -> saved as Update 2, opened, the question asked of it
+  const T = '\t', xer = ['ERMHDR' + T + '19.12', '%T' + T + 'PROJECT', ['%F', 'proj_id', 'proj_short_name', 'clndr_id', 'plan_start_date', 'last_recalc_date'].join(T), ['%R', 1, 'SYN', 1, '2025-01-06 08:00', '2025-02-24 08:00'].join(T),
+    '%T' + T + 'CALENDAR', ['%F', 'clndr_id', 'default_flag', 'clndr_name', 'day_hr_cnt'].join(T), ['%R', 1, 'Y', 'Std', 8].join(T),
+    '%T' + T + 'TASK', ['%F', 'task_id', 'proj_id', 'clndr_id', 'task_code', 'task_name', 'task_type', 'status_code', 'target_drtn_hr_cnt', 'remain_drtn_hr_cnt'].join(T),
+    ['%R', 11, 1, 1, 'A1', 'Dig', 'TT_Task', 'TK_NotStart', 16, 16].join(T), ['%R', 12, 1, 1, 'A2', 'Pour', 'TT_Task', 'TK_NotStart', 8, 8].join(T),
+    '%T' + T + 'TASKPRED', ['%F', 'task_pred_id', 'task_id', 'pred_task_id', 'pred_type', 'lag_hr_cnt'].join(T), ['%R', 21, 12, 11, 'PR_FS', 0].join(T), '%E'].join('\r\n');
+  const file = { name: 'dep-02.xer', size: xer.length, arrayBuffer: async () => new TextEncoder().encode(xer).buffer };
+  const stub = (match) => {
+    const log = [], app = { state: { homeCompare: D.compareEntry(file), projRows: [{ id: 7, code: 'DEP', cutoffs: [{ id: 'c1' }, { id: 'c2' }] }], startDate: '2025-01-06' }, project: { name: 'DEP', activities: [{ id: 'A1' }, { id: 'A2' }] },
+      setState(x, cb) { this.state = { ...this.state, ...(typeof x === 'function' ? x(this.state) : x) }; if (cb) cb(); },
+      projActive: () => act, projUpdateMatch: async (p) => { log.push('match ' + p.activities.map(a => a.id).join(',')); return match; },
+      projAddAsUpdate: async (id, src) => { log.push('add ' + id + ' ' + src.meta.dataDate); return { id: 'c2', label: 'Update 2' }; },
+      projOpen: async (row, cid) => { log.push('open ' + row.code + ' ' + cid); return true; },
+      agentPush: (m) => log.push('push ' + m.role + ': ' + m.text.slice(0, 60)), agentSend: async (q, by, o) => log.push('ask ' + q + ' refs ' + o.refs.length),
+      importFile: async (f, o) => log.push('import ' + f.name + ' ' + JSON.stringify(o)) };
+    return { app, log };
+  };
+  const u = stub({ projectId: 7, code: 'DEP', shared: 2, total: 2 });
+  const r = await C.compareDropped(u.app, u.app.state.homeCompare, '', [{ name: 'letter.pdf' }]);
+  eq(r, { ok: true, route: 'update' }, 'update: ok');
+  eq(u.log.slice(0, 3), ['match A1,A2', 'add 7 2025-02-24T08:00', 'open DEP c2'], 'update: matched on its IDs, saved as Update 2 with the file data date, opened');
+  ok(/^push agent: \*\*dep-02\.xer\*\* is a later update of DEP: saved as \*\*Update 2/.test(u.log[3]) && u.log[4] === 'ask What changed since last update? refs 1', 'update: says what it did, then asks "what changed since last update" with the attached files');
+  eq(u.app.state.homeCompare, null, 'update: the chip is gone');
+  const w = stub(null), r2 = await C.compareDropped(w.app, w.app.state.homeCompare, 'Which finishes later?');
+  const iImp = w.log.indexOf('import dep-02.xer {"toProject":true}'), iQ = w.log.indexOf('push user: Which finishes later?');
+  ok(r2.ok && r2.route === 'apart' && iImp >= 0 && iQ > iImp && /^push agent: \*\*dep-02\.xer\*\* (compared with|could not be compared)/.test(w.log[iQ + 1]), 'apart: the file opens as its own project, then the question and the comparison answer land in its thread');
+  const bad = stub(null); bad.app.state.homeCompare = D.compareEntry({ name: 'x.xer', size: 1, arrayBuffer: async () => new TextEncoder().encode('nope').buffer });
+  const r3 = await C.compareDropped(bad.app, bad.app.state.homeCompare);
+  ok(!r3.ok && bad.app.state.homeCompare.phase === 'failed' && bad.app.state.homeCompare.message && !bad.log.length, 'an unreadable file: the chip says why, nothing is saved or asked  → ' + (bad.app.state.homeCompare.message || ''));
 }
 
 console.log(fails ? `test-home-drop: ${fails} FAILED` : 'test-home-drop: all passed');
