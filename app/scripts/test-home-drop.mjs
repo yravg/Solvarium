@@ -105,7 +105,7 @@ eq(D.planBatch(null), { schedule: null, refs: [], left: [] }, 'bad input: nothin
 {
   const cmp = read('src/views/HomeComposer.jsx'), io = read('src/state/io.js'), dz = read('src/views/HomeDrop.jsx'), ag = read('src/state/agentChat.js');
   ok(/if \(v\.importPreview && v\.onPreviewConfirm\) \{ v\.onPreviewConfirm\(\); app\.setState\(s => s, \(\) => ask\(typed\)\); return; \}/.test(cmp), 'Send with an import check open: import first, then ask (after the import commits)');
-  ok(cmp.includes("v.onAgentSend(t, 'planner', { refs })") && cmp.includes('refsBlock(refs)'), 'the references go with the question (rules / local model and server model)');
+  ok(cmp.includes("v.onAgentSend(t, 'planner', { refs })") && !cmp.includes('refsBlock(refs)'), 'the references go with the question (rules / local model); a server turn gets them once, in its context (chat/digest.js)');
   ok(/type="file" hidden multiple accept/.test(cmp), 'the attach button picks several files');
   ok(io.includes('if (home) opts = { toProject: true, asRef: true, ...opts };') && io.includes('if (opts && opts.asRef) return this.chatRefAdd(file);'), 'Home: a new schedule in Projects; no task table becomes a reference');
   ok(dz.includes('D.planBatch(b.map(x => x.file.name))') && dz.includes('app.chatRefAdd(x.file)'), 'the Dropzone batch follows planBatch');
