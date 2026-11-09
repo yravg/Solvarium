@@ -52,7 +52,7 @@ function baselineRev(app, revs) {
 const planOf = (app) => (app.leveled && app.leveled.ok ? null : app.p6Cpm && app.p6Cpm()) || app.curSchedule();
 const reply = (text, extra = {}) => ({ role: 'agent', text, chips: [], mode: 'rules', ...extra });
 // the record agent/sources.js cites a whole reply by (module, version, data date), as it does for an analysis answer
-const MODULE = { review: 'First review · CPM + Validation', evm: 'Earned value', changed: 'Period update', cpchange: 'Period update', variance: 'As-planned vs as-built', lookahead: 'Look-ahead', critcount: 'CPM', finish: 'CPM', milestone: 'CPM · milestones', tia: 'Forensics · TIA', baseline: 'Baseline', export: 'Export to P6' };
+const MODULE = { review: 'First review · CPM + Validation', evm: 'Earned value', saveversion: 'Projects · Save version', changed: 'Period update', cpchange: 'Period update', variance: 'As-planned vs as-built', lookahead: 'Look-ahead', critcount: 'CPM', finish: 'CPM', milestone: 'CPM · milestones', tia: 'Forensics · TIA', baseline: 'Baseline', export: 'Export to P6' };
 const srcRefs = (label, f, more = []) => [...more, { kind: 'source', label: `${label} · ${f.rev} · DD ${f.dataDate}` }];
 
 const HANDLERS = {
@@ -90,7 +90,7 @@ const HANDLERS = {
   async cpchange(app, msg, f, deps) { return periodAnswer(app, f, deps, true); },
   async variance(app, msg, f, deps) {
     const revs = await revisionsOf(app, f, deps), b = baselineRev(app, revs);
-    if (!b) return reply(tooFewVersions(revs.filter(r => r.key !== 'open').length, (revs[0] || {}).label || f.rev) + ' The first saved version is read as the baseline unless one is set ("save this as the baseline").', { refs: [screen('Projects · Save a version', ['projects', 'home'])] });
+    if (!b) return tooFew(app, revs, f, ' The first saved version is read as the baseline unless one is set ("save this as the baseline").');
     const cur = revs[revs.length - 1];
     if (b.rev === cur) return reply(`The open version ${cur.label} is the baseline itself, so there is no variance to read. Open a later update, or set an earlier version as the baseline.`, { refs: srcRefs('Baseline', f) });
     const { asPlannedAsBuilt } = await import('../analysis/forensics/asBuilt.js');
@@ -140,18 +140,30 @@ const HANDLERS = {
     return reply(`Proposal: set **${to}** (data date ${f.dataDate}) as the project baseline. Variance, Compare and Earned value then measure against it. Nothing changes until you Accept; Undo takes it back.`, {
       proposal: actionProposal(action, `Set ${to} as the baseline`, 'baseline', cur ? `${cur.code} v${cur.version}` : 'none', to) });
   },
+  async saveversion(app, msg, f) {
+    if (!app.projSaveOpen) return null;
+    const a = app.projActive ? app.projActive() : null;
+    return reply(a ? `Proposal: save the open schedule as the next version of **${a.project.code}** (now ${a.cutoff.label}, data date ${f.dataDate}). Nothing is written until you Accept.`
+      : `Proposal: save **${f.name || 'the open schedule'}** as a project, its first version dated by the data date ${f.dataDate}. Nothing is written until you Accept.`, { proposal: saveProposal(app, f) });
+  },
   async export(app, msg, f) {
     return reply(`Proposal: export **${f.rev}** to Primavera P6 (.xer). Accept opens the Export to P6 dialog, which checks the version (strict DCMA 14) before you download it. Nothing is written before that.`, {
       proposal: actionProposal({ kind: 'export_xer' }, 'Export to P6 (.xer)', 'export', '—', f.rev + '.xer') });
   },
 };
+// fewer than two versions: say so plainly and offer the action (WF-T04 projSaveOpen: a version of the open project, or a new project dated by its data date)
+function tooFew(app, revs, f, more = '') {
+  const text = tooFewVersions(revs.filter(r => r.key !== 'open').length, (revs[0] || {}).label || f.rev) + more, refs = [screen('Projects · Import a version file', ['projects', 'home'])];
+  return app.projSaveOpen ? reply(text, { refs, proposal: saveProposal(app, f) }) : reply(text.replace(/Accept below to save the open schedule as a version now, or i/, 'I'), { refs });
+}
+const saveProposal = (app, f) => { const a = app.projActive ? app.projActive() : null; return actionProposal({ kind: 'save_version' }, a ? `Save ${a.project.code} as a new version` : `Save ${f.name || 'the open schedule'} as a project`, 'version', a ? a.cutoff.label : 'not saved', a ? 'next version' : 'new project, dated ' + f.dataDate); };
 function actionProposal(action, summary, field, before, after) {
   return { id: 'ac' + Date.now(), status: 'pending', summary, action, editCount: 1, matches: [], edits: [{ raw: true, activityId: '—', activityName: summary, field, before, after }] };
 }
 
 async function periodAnswer(app, f, deps, cp) {
   const revs = await revisionsOf(app, f, deps);
-  if (revs.length < 2) return reply(tooFewVersions(revs.filter(r => r.key !== 'open').length, (revs[0] || {}).label || f.rev), { refs: [screen('Projects · Save a version', ['projects', 'home'])] });
+  if (revs.length < 2) return tooFew(app, revs, f);
   const prev = revs[revs.length - 2], cur = revs[revs.length - 1], b = baselineRev(app, revs);
   const [{ runUpdate }, D] = await Promise.all([import('./update/periodUpdate.js'), import('../analysis/forensics/diff.js')]);
   let u; try { u = runUpdate({ baseline: b.rev, previous: prev, current: cur }); } catch (e) { return reply(`The period update between ${prev.label} and ${cur.label} could not run: ${(e && e.message) || e}.`, { warn: true }); }
@@ -181,6 +193,11 @@ export function actionDecide(app, msgT, accept, prop, by = 'planner') {
   if (a.kind === 'export_xer') {
     if (!toolGate('export_xer', by).ok || !app.openXerDialog) { say('Export is not available here.', true); return; }
     set('accepted'); app.openXerDialog(); say('The Export to P6 dialog is open: it checks the version before you download it.'); return;
+  }
+  if (a.kind === 'save_version') {
+    set('accepted');
+    Promise.resolve(app.projSaveOpen()).then(r => say(r ? 'Saved. Ask "what changed since last update" once the next update is in.' : 'Nothing was saved (the reason is on screen).', !r), bestEffort('chat: save version'));
+    return;
   }
   if (a.kind === 'baseline') {
     const r = app.wsCommit(withNamedBaseline(app.project, 'project', { code: a.code, version: a.ver, storage: 'local' }), 'Set baseline');
