@@ -2,7 +2,7 @@
 // list and the scatter, an axes chooser, clustering, a colour per scenario, numbered solutions with a popover, one favourite per project, compare (table and
 // CSV; exactly two add a Gantt overlay), a solutions filter and a run across several versions of the project.
 // Reuse: solutions and what-ifs from agent/workflow/explore.js (planWhatIfs, whatIfFromText, savedPlan), Targeted Optimization stays in the time-cost
-// acceleration panel (the button opens it), versions from c08kit useVersionList. Cores: analysis/optimize/solutionSet.js + solutionMetrics.js (test:optimize-screen).
+// acceleration panel (the button opens it) and its last result (an.timecost.targeted, this session) is drawn here as its own series (scoreTargeted), versions from c08kit useVersionList. Cores: analysis/optimize/solutionSet.js + solutionMetrics.js (test:optimize-screen).
 // The open plan is only written by Apply (api.commit); the favourite is project data (api.setExt F192); colours are a per-viewer preference.
 import React from 'react';
 import '../../i18n/ws/optimize.js';
@@ -12,7 +12,7 @@ import { Segmented, Select, Input, EmptyState } from '../../design/ui';
 import { isDemoGalleryProject } from '../../projects/store.js';
 import { planWhatIfs, whatIfFromText, savedPlan } from '../../agent/workflow/explore.js';
 import { DEFAULT_AXES, axisChoices, normalizeAxes, filterSolutions, setFavourite, rangeSummary, clusterNear } from '../../analysis/optimize/solutionSet.js';
-import { optimizeAcrossPlans } from '../../analysis/optimize/solutionMetrics.js';
+import { optimizeAcrossPlans, scoreTargeted } from '../../analysis/optimize/solutionMetrics.js';
 import { useAppRev, useVersionList, Btn, Chip } from './c08kit.jsx';
 import { Scatter, Popover, colorFor, axisName, money } from './F192Chart.jsx';
 import Compare from './F192Compare.jsx';
@@ -42,6 +42,7 @@ export default function F192Window({ api }) {
   const [analyze, setAnalyze] = React.useState(null);
   const [showCmp, setShowCmp] = React.useState(false);
   const [form, setForm] = React.useState(null); // { pick, text, bad } while Create New Scenario is open
+  const tgt = (api.app.state.an.timecost || {}).targeted || null; // last Targeted Optimization result of this session: { cuts, addedCost }
 
   if (!project) return <div className="opt" data-testid="f192"><p>{t('no_project')}</p></div>;
   const startDate = api.app.state.startDate, cpm = api.cpm(), cpmOk = !!(cpm && cpm.ok), noRes = !project.resources.length;
@@ -50,15 +51,21 @@ export default function F192Window({ api }) {
   const selected = planSel || [openPlanId];
   const milestones = project.activities.filter(a => a.dur === 0).map(a => ({ id: a.id, name: a.name || a.id }));
   const choices = axisChoices(milestones), ax = normalizeAxes(axes, choices);
-  const scOrder = scen.map(s => s.id);
+  const scOrder = [...scen.map(s => s.id), 'targeted'];
   const sample = !!(active && (() => { try { return isDemoGalleryProject(active.project); } catch { return false; } })());
+  const openPlanLabel = project.name || t('current');
+  const targetedRec = React.useMemo(() => { // the Targeted Optimization result on the open plan, numbered after the found solutions
+    if (!tgt || !cpmOk) return null;
+    try { return scoreTargeted(project, tgt, { n: records.length + 1, planId: openPlanId, planLabel: openPlanLabel, startDate, scenarioName: t('targeted') }); } catch { return null; }
+  }, [tgt, project, cpmOk, records.length, openPlanId, openPlanLabel, startDate]); // eslint-disable-line react-hooks/exhaustive-deps
+  const all = targetedRec ? [...records, targetedRec] : records;
   const specN = { costMax: spec.costMax, daysMax: spec.daysMax, utilMin: pct(spec.utilMin), critMax: pct(spec.critMax), types: spec.types };
-  const match = mode === 'solutions' && records.length ? new Set(filterSolutions(records, specN).match) : null;
+  const match = mode === 'solutions' && all.length ? new Set(filterSolutions(all, specN).match) : null;
   const hasSpec = !!(spec.costMax !== '' || spec.daysMax !== '' || spec.utilMin !== '' || spec.critMax !== '' || spec.types.length);
-  const favourite = records.some(r => r.key === ext.favourite) ? ext.favourite : null;
-  const byKey = new Map(records.map(r => [r.key, r]));
+  const favourite = all.some(r => r.key === ext.favourite) ? ext.favourite : null;
+  const byKey = new Map(all.map(r => [r.key, r]));
   const rec = openKey ? byKey.get(openKey) : null;
-  const pickedRecs = records.filter(r => ticked.has(r.key));
+  const pickedRecs = all.filter(r => ticked.has(r.key));
 
   const setColor = (id, c) => { const next = { ...colors, [id]: c }; setColors(next); prefs.set('colors', next); };
   const star = (key) => { const r = api.setExt('F192', { ...ext, ...setFavourite(ext, key) }, t('star')); if (r && r.ok === false) api.toast(r.error); };
@@ -90,7 +97,7 @@ export default function F192Window({ api }) {
     let res; try { res = api.commit(savedPlan(project, sc.levers, r.sol), t('applied', { n: r.n })); } catch (e) { res = { ok: false, error: String(e && e.message || e) }; }
     if (res && res.ok === false) api.toast(res.error);
   };
-  const members = rec ? clusterNear(records, { off: !cluster }).find(c => c.members.some(m => m.key === rec.key)).members : [];
+  const members = rec ? clusterNear(all, { off: !cluster }).find(c => c.members.some(m => m.key === rec.key)).members : [];
   const disabled = busy || !cpmOk || noRes;
 
   return (
@@ -128,10 +135,15 @@ export default function F192Window({ api }) {
               <input type="color" aria-label={t('colour', { name: s.name })} value={colorFor(colors, s.id, i)} onChange={e => setColor(s.id, e.target.value)} data-testid={'f192-color-' + s.id} />
               <span><b>{s.name}</b><br /><span className="opt-muted">{range(rs)}</span></span>
               {s.id !== 'base' ? <button type="button" className="c4-btn" aria-label={t('ns_remove', { name: s.name })} onClick={() => { setScen(xs => xs.filter(x => x.id !== s.id)); setRecords(rr => rr.filter(r => r.scenarioId !== s.id)); }}>×</button> : null}
-            </li>); })}</ul> : null}
+            </li>); })}
+            {targetedRec ? <li key="targeted" data-testid="f192-sc-targeted">
+              <input type="color" aria-label={t('colour', { name: t('targeted') })} value={colorFor(colors, 'targeted', scOrder.indexOf('targeted'))} onChange={e => setColor('targeted', e.target.value)} data-testid="f192-color-targeted" />
+              <span><b>{t('targeted')}</b><br /><span className="opt-muted">{range([targetedRec])}</span></span>
+              <button type="button" className="c4-btn" aria-label={t('targeted_clear')} onClick={() => api.app.setState(st => ({ an: { ...st.an, timecost: { ...(st.an.timecost || {}), targeted: null } } }))} data-testid="f192-targeted-clear">×</button>
+            </li> : null}</ul> : null}
           {mode === 'plans' ? (planList.length > 1 ? <>
             <h3>{t('pl_title')}</h3>
-            <ul>{planList.map(p => { const rs = records.filter(r => r.planId === p.id); return (
+            <ul>{planList.map(p => { const rs = all.filter(r => r.planId === p.id); return (
               <li key={p.id} data-testid={'f192-plan-' + p.id}>
                 <input type="checkbox" id={'f192-pl-' + p.id} checked={selected.includes(p.id)} onChange={e => setPlanSel(selected.includes(p.id) ? selected.filter(x => x !== p.id) : [...selected, p.id])} />
                 <label htmlFor={'f192-pl-' + p.id}><b>{p.label}</b>{p.id === openPlanId ? ' · ' + t('pl_open') : ''}<br /><span className="opt-muted">{range(rs)}</span></label>
@@ -140,11 +152,11 @@ export default function F192Window({ api }) {
           {mode === 'solutions' ? <>
             <div className="opt-filter" data-testid="f192-filter">
               {[['costMax', 'f_cost'], ['daysMax', 'f_dur'], ['utilMin', 'f_util'], ['critMax', 'f_crit']].map(([k, s]) => <label key={k}>{t(s)} <Input type="number" min="0" value={spec[k]} onChange={e => setSpec(x => ({ ...x, [k]: e.target.value }))} data-testid={'f192-flt-' + k} /></label>)}
-              <fieldset><legend>{t('f_type')}</legend>{['crew', 'hold', 'order'].map(k => <label key={k} className="opt-check"><input type="checkbox" checked={spec.types.includes(k)} onChange={() => setSpec(x => ({ ...x, types: x.types.includes(k) ? x.types.filter(y => y !== k) : [...x.types, k] }))} data-testid={'f192-flt-type-' + k} /> {t('type_' + k)}</label>)}</fieldset>
+              <fieldset><legend>{t('f_type')}</legend>{['crew', 'hold', 'order', 'targeted'].map(k => <label key={k} className="opt-check"><input type="checkbox" checked={spec.types.includes(k)} onChange={() => setSpec(x => ({ ...x, types: x.types.includes(k) ? x.types.filter(y => y !== k) : [...x.types, k] }))} data-testid={'f192-flt-type-' + k} /> {t('type_' + k)}</label>)}</fieldset>
               {match && hasSpec ? <p role="status" data-testid="f192-match">{t('match', { n: match.size })}. {t('match_note')}</p> : null}
             </div>
-            {records.length ? <div className="opt-scroll"><table className="c4-tbl" data-testid="f192-table"><thead><tr><th /><th>{t('col_n')}</th><th className="opt-col-scen">{t('col_scen')}</th><th>{t('col_cal')}</th><th>{t('col_cost')}</th><th>{t('col_util')}</th></tr></thead>
-              <tbody>{records.map(r => <tr key={r.key} className={match && !match.has(r.key) ? 'dim' : ''} aria-selected={r.key === openKey}>
+            {all.length ? <div className="opt-scroll"><table className="c4-tbl" data-testid="f192-table"><thead><tr><th /><th>{t('col_n')}</th><th className="opt-col-scen">{t('col_scen')}</th><th>{t('col_cal')}</th><th>{t('col_cost')}</th><th>{t('col_util')}</th></tr></thead>
+              <tbody>{all.map(r => <tr key={r.key} className={match && !match.has(r.key) ? 'dim' : ''} aria-selected={r.key === openKey}>
                 <td><input type="checkbox" checked={ticked.has(r.key)} aria-label={t('tick') + ' ' + t('sol_n', { n: r.n })} onChange={() => tick(r.key)} data-testid={'f192-tick-' + r.n} /></td>
                 <td><button type="button" className="c4-link" onClick={() => setOpenKey(r.key)}>{favourite === r.key ? '★ ' : ''}{r.n}</button></td><td className="opt-col-scen">{r.scenarioName}</td><td className="n">{r.calendarDays}</td><td className="n">{money(r.cost)}</td><td className="n">{Math.round(r.utilization * 100)}%</td></tr>)}</tbody></table></div> : null}
           </> : null}
@@ -152,17 +164,17 @@ export default function F192Window({ api }) {
         <div className="opt-chart" data-testid="f192-chart">
           {!cpmOk ? <div role="alert" className="opt-state err" data-testid="f192-error"><h3>{t('err_t')}</h3><p>{t('err_b')}</p></div>
             : noRes ? <EmptyState title={t('e_res_t')} body={t('e_res_b')} testid="f192-empty-res" />
-            : !records.length ? <EmptyState title={t('e_sol_t')} body={t('e_sol_b')} testid="f192-empty-sol" />
-            : <Scatter recs={records} axes={ax} milestones={milestones} cluster={cluster} match={match} colors={colors} scOrder={scOrder} favourite={favourite} ticked={ticked} openKey={openKey} onOpen={k => { setOpenKey(k); setAnalyze(null); }} />}
+            : !all.length ? <EmptyState title={t('e_sol_t')} body={t('e_sol_b')} testid="f192-empty-sol" />
+            : <Scatter recs={all} axes={ax} milestones={milestones} cluster={cluster} match={match} colors={colors} scOrder={scOrder} favourite={favourite} ticked={ticked} openKey={openKey} onOpen={k => { setOpenKey(k); setAnalyze(null); }} />}
           {rec ? <Popover rec={rec} members={members} favourite={favourite} ticked={ticked} canWrite={canWrite} onStar={() => star(rec.key)} onTick={() => tick(rec.key)} onAnalyze={() => setAnalyze(rec.key)} onClose={() => setOpenKey(null)} /> : null}
         </div>
       </div>
       {pickedRecs.length >= 2 ? (showCmp ? <Compare recs={pickedRecs} project={project} onClose={() => setShowCmp(false)} /> : <Btn onClick={() => setShowCmp(true)} data-testid="f192-open-compare">{t('compare_n', { n: pickedRecs.length })}</Btn>) : null}
-      {analyze && byKey.get(analyze) ? (() => { const r = byKey.get(analyze), mine = r.planId === openPlanId || r.planId === 'open'; return (
+      {analyze && byKey.get(analyze) ? (() => { const r = byKey.get(analyze), mine = (r.planId === openPlanId || r.planId === 'open') && r.type !== 'targeted'; return (
         <section className="opt-cmp" data-testid="f192-analyze" aria-label={t('analyze_title', { n: r.n })}>
           <header className="opt-pop-h"><b>{t('analyze_title', { n: r.n })}</b><span className="opt-row">
             <Btn kind="primary" disabled={!canWrite || !mine} onClick={() => apply(r)} data-testid="f192-apply">{t('apply')}</Btn><Btn onClick={() => setAnalyze(null)}>{t('close')}</Btn></span></header>
-          <p className="opt-muted">{mine ? t('analyze_note') : t('apply_other')}</p>
+          <p className="opt-muted">{mine ? t('analyze_note') : r.type === 'targeted' ? t('apply_targeted') : t('apply_other')}</p>
           <div className="opt-scroll"><table className="c4-tbl"><thead><tr><th>{t('col_act')}</th><th>{t('col_start')}</th><th>{t('col_end')}</th></tr></thead>
             <tbody>{project.activities.filter(a => r.S[a.id] != null).slice(0, 60).map(a => <tr key={a.id}><td>{a.name || a.id}</td><td>{dayIso(startDate, r.S[a.id])}</td><td>{dayIso(startDate, Math.max(r.S[a.id], r.ms[a.id] - 1))}</td></tr>)}</tbody></table></div>
         </section>); })() : null}
