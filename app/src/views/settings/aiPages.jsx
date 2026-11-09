@@ -1,0 +1,293 @@
+// Settings › AI capabilities and Quality (CH10, CH11, CH22-CH24 seams): Chat, Agents, Orchestration, Accuracy benchmark, Solvers, Readiness.
+// Moved from the Models tab (ModelSetupTab.jsx: AgentsPane, OrchPane, bench, solvers, readiness) with the same controls, test ids and calls:
+// the chat default (chat.onProvider / onModel / onApply), the local model-setup server (/api/model-setup, agents, allow), ms.onBench, ms.onMention.
+// Agents, Local hosts and the fallback order live on the local model-setup server (modelsetup.mjs); hosted and single-file builds say where they work.
+import React from 'react';
+import { tr } from '../../i18n/index.js';
+import { modelLabel } from '../../agent/models.js';
+import { PRESETS } from '../../agent/presets.js';
+import { StatusPill } from '../../design/ui/index.jsx';
+import { BenchmarkPage, SolversPage, ReadinessPage } from '../quality/index.js';
+import { SkillLabPage } from '../skilllab/index.js';
+import { Card, Ic, Pill, Row, Toggle } from './parts.jsx';
+
+const aicApi = (path, init) => fetch(path, { ...init, headers: { 'Content-Type': 'application/json' } })
+  .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status); return j; });
+export function useAiCap(on) {
+  const [st, setSt] = React.useState({ agents: null, cfg: null, err: '' });
+  const load = React.useCallback(() => {
+    if (!on) return;
+    Promise.all([aicApi('/api/model-setup/agents'), aicApi('/api/model-setup')])
+      .then(([a, cfg]) => setSt({ agents: a.agents, cfg, err: '' }), e => setSt(s => ({ ...s, err: e.message })));
+  }, [on]);
+  React.useEffect(load, [load]);
+  const save = (patch) => aicApi('/api/model-setup', { method: 'PUT', body: JSON.stringify(patch) })
+    .then(cfg => setSt(s => ({ ...s, cfg, err: '' })), e => setSt(s => ({ ...s, err: e.message })));
+  const allow = (id) => aicApi('/api/model-setup/allow', { method: 'POST', body: JSON.stringify({ id }) }) // lift a model-health pause (modelsetup.mjs)
+    .then(cfg => setSt(s => ({ ...s, cfg, err: '' })), e => setSt(s => ({ ...s, err: e.message })));
+  return { ...st, load, save, allow };
+}
+
+const Sel = ({ value, onChange, options, testid, label, disabled }) => (
+  <select className="s-sl" value={value} onChange={e => onChange(e.target.value)} data-testid={testid} aria-label={label} disabled={disabled}>
+    {options.map(o => <option key={o.value} value={o.value} disabled={o.disabled}>{o.label}</option>)}
+  </select>
+);
+const chatOpts = (chat) => chat.options.map(o => ({ value: o.id, label: o.label, disabled: !o.ok }));
+const modelOpts = (chat) => chat.models.map(m => ({ value: m, label: modelLabel(m) }));
+const See = ({ go }) => (
+  <div className="s-res s-mu" data-testid="settings-see-quality">{tr('ws.set.see')} {[['bench', 'p_bench'], ['solvers', 'p_solvers'], ['ready', 'p_ready']].map(([p, k], i) => (
+    <React.Fragment key={p}>{i ? ' · ' : ''}<button type="button" className="s-lk" onClick={() => go(p)}>{tr('ws.set.' + k)}</button></React.Fragment>))}</div>
+);
+
+// ---------------------------------------------------------------- Chat (CH11)
+export function ChatPage({ chat, app, api, go }) {
+  const list = app.sessions ? app.sessions.list() : [];
+  const exportChats = () => app.downloadText('solvarium-chats.json', JSON.stringify(list, null, 2), 'application/json');
+  const [all, setAll] = React.useState(false);
+  const skills = all ? PRESETS : PRESETS.slice(0, 5);
+  return <>
+    <Card title={tr('ws.set.c_default')} desc={tr('ws.set.c_default_d')} testid="settings-chat-default">
+      <Row t={tr('ws.set.r_chat_answer')} d={tr('ws.set.rd_chat_answer')} srow="chat_answer">
+        <Sel value={chat.value} onChange={chat.onProvider} options={chatOpts(chat)} testid="settings-chat-provider" label={tr('ws.set.r_chat_answer')} /></Row>
+      {chat.value !== 'rules' ? <Row t={tr('ws.set.r_chat_model')} d={tr('ws.set.rd_chat_model')} srow="chat_model">
+        <Sel value={chat.model} onChange={chat.onModel} options={modelOpts(chat)} testid="settings-chat-model" label={tr('ws.set.r_chat_model')} /></Row> : null}
+      <Row t={tr('ws.set.r_chat_next')} d={tr('ws.set.rd_chat_next')} srow="chat_next">
+        <button type="button" className="s-bt sm" data-testid="settings-chat-orch" onClick={() => go('orch')}>{tr('ws.set.open_orch')}</button></Row>
+    </Card>
+    <Card title={tr('ws.set.r_chat_skills')} desc={tr('ws.set.rd_chat_skills', { n: PRESETS.length })} testid="settings-chat-skills">
+      <div data-srow="chat_skills">{skills.map(p => <Row key={p.id} t={p.label} d={p.hint} testid={'settings-skill-' + p.id} />)}</div>
+      <Row t={tr('ws.set.all_skills')} d={tr('ws.set.all_skills_d', { n: PRESETS.length })}>
+        <button type="button" className="s-bt sm" aria-expanded={all ? 'true' : 'false'} data-testid="settings-skills-all" onClick={() => setAll(a => !a)}>{all ? tr('ws.set.show_less') : tr('ws.set.view_all', { n: PRESETS.length })}</button></Row>
+      <div data-srow="chat_skilllab"><SkillLabPage api={api} /></div>
+    </Card>
+    <Card title={tr('ws.set.c_history')} testid="settings-chat-history">
+      <Row t={tr('ws.set.r_chat_history')} d={tr('ws.set.rd_chat_history')} srow="chat_history"><span className="s-mu" data-testid="settings-chat-count">{tr('ws.set.chats_kept', { n: list.length, max: 200 })}</span></Row>
+      <Row t={tr('ws.set.r_chat_export')} d={tr('ws.set.rd_chat_export')} srow="chat_export">
+        <button type="button" className="s-bt" disabled={!list.length} data-testid="settings-chat-export" onClick={exportChats}>{tr('ws.set.export')}</button></Row>
+    </Card>
+  </>;
+}
+
+// ---------------------------------------------------------------- Agents (CH10)
+function AgentRow({ a, onMention }) {
+  const [open, setOpen] = React.useState(false);
+  const pk = a.pack, inApp = a.kind === 'app';
+  return (
+    <tbody data-testid={'agent-row-' + a.id}>
+      <tr>
+        <td title={a.name}><b>{a.name}</b></td>
+        <td title={'@' + a.id}>@{a.id}</td>
+        <td>{inApp ? <StatusPill tone="ok" dot={false}>{tr('roster.in_app')}</StatusPill> : <StatusPill dot={false}>{tr('roster.hermes_only')}</StatusPill>}</td>
+        <td title={a.role}>{a.role}</td>
+        <td><div className="s-two">
+          <button type="button" className="s-bt gh sm" data-testid={'agent-memory-' + a.id} aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? tr('roster.hide_memory') : tr('roster.memory')}</button>
+          <button type="button" className="s-bt sm" data-testid={'agent-mention-' + a.id} onClick={() => onMention(a.id)}>{tr('roster.mention')}</button>
+        </div></td>
+      </tr>
+      {open ? (
+        <tr><td colSpan={5} className="wr">
+          <div data-testid={'agent-memory-body-' + a.id} className="s-mem">
+            <div>{a.role}{a.brand ? <span className="s-mu"> {a.brand}</span> : null}</div>
+            <div><b>{tr('roster.helps')}:</b> {a.helps.join(' · ')}</div>
+            <div className="s-mu">{a.memory}</div>
+            {pk ? <>
+              <div className="s-mu"><b>{tr('roster.pack')}:</b> {pk.version} · {tr('roster.refreshed')} {pk.refreshed} · {pk.chars.toLocaleString()} {tr('roster.chars')} · {pk.sections.length} {tr('roster.sections')}</div>
+              <div className="s-mu"><b>{tr('roster.contains')}:</b> {pk.sections.join(' · ')}</div>
+              <div className="s-mu"><b>{tr('roster.sources')}:</b> {pk.sources.join(' · ')}</div>
+              <div className="s-mu"><b>{tr('roster.not_remember')}:</b> {tr('roster.not_remember_body')}</div>
+              <div className="s-mu"><b>{tr('roster.updated')}:</b> {tr('roster.updated_body')}</div>
+            </> : a.kind === 'hermes' ? <div className="s-mu">{tr('roster.hermes_note')}</div> : null}
+            <div className="s-mu"><b>{tr('roster.ask_for')}:</b></div>
+            {a.examples.map(e => <div key={e} className="s-mu">· {e}</div>)}
+          </div>
+        </td></tr>
+      ) : null}
+    </tbody>
+  );
+}
+
+export function AgentsPage({ ms, chat, aic, local, go }) {
+  const login = ms.providers.find(p => p.kind === 'claude-cli'), found = (aic.agents || []).filter(a => !a.builtIn && a.found).length;
+  const ccOn = !aic.cfg || !aic.cfg.agents || !aic.cfg.agents['claude-code'] || aic.cfg.agents['claude-code'].on !== false;
+  const agents = ms.agents || [];
+  return (
+    <div data-testid="aic-agents">
+      {local ? <div className="s-top-acts" data-srow="ag_detected"><span className="s-mu" data-testid="aic-detected">{tr('ws.aic.detected', { n: found })}</span>
+        <button type="button" className="s-bt sm" onClick={aic.load} title={tr('ws.aic.refresh_tip')} data-testid="aic-refresh">{tr('ws.aic.refresh')}</button></div> : null}
+      <Card title={tr('ws.aic.skedy')} right={<Pill tone="ok">{tr('ws.aic.built_in')}</Pill>} testid="aic-agent-skedy">
+        <Row t={tr('modelsetuptab.answer_with')} srow="ag_skedy"><Sel value={chat.value} onChange={chat.onProvider} options={chatOpts(chat)} testid="models-default" label={tr('modelsetuptab.answer_with')} /></Row>
+        {chat.value !== 'rules' ? <Row t={tr('modelsetuptab.model')}><Sel value={chat.model} onChange={chat.onModel} options={modelOpts(chat)} testid="models-default-model" label={tr('modelsetuptab.model')} /></Row> : null}
+        {chat.onApply ? <Row t={tr('modelsetuptab.apply_mode')} d={tr('modelsetuptab.a_model_only_phrases_the_request_every') + ' ' + tr('modelsetuptab.apply_explain')} srow="ag_apply">
+          <Sel value={chat.apply} onChange={chat.onApply} testid="models-apply-mode" label={tr('modelsetuptab.apply_mode')} options={[{ value: 'accept', label: tr('agenttab.apply_accept') }, { value: 'auto', label: tr('agenttab.apply_auto') }]} /></Row>
+          : <div className="s-res s-mu">{tr('modelsetuptab.a_model_only_phrases_the_request_every')} {tr('modelsetuptab.apply_explain')}</div>}
+      </Card>
+      {!local ? <div className="s-ind" data-testid="aic-local-only">{tr('ws.aic.local_only')}</div> : null}
+      {aic.err ? <div role="alert" className="s-ind bad">{aic.err}</div> : null}
+      {(aic.agents || []).some(a => !a.builtIn) ? (
+        <Card title={tr('ws.set.c_coding')} testid="settings-coding-agents">
+          {(aic.agents || []).filter(a => !a.builtIn).map(a => {
+            const cc = a.id === 'claude-code' && login;
+            return (
+              <div key={a.id} className="s-r" data-testid={'aic-agent-' + a.id} data-found={a.found ? '1' : '0'} data-srow={cc ? 'ag_cc' : undefined}>
+                <span className={'s-dot' + (a.found ? ' ok' : '')} aria-hidden="true" />
+                <div className="s-rt"><b>{a.name} <code className="s-mono s-mu">{a.bin}</code></b>
+                  <span>{tr(a.found ? 'ws.aic.found' : 'ws.aic.not_found')}. {cc ? tr('ws.aic.cc_note') + ' ' + tr(login.ready ? 'modelsetuptab.connected' : 'modelsetuptab.not_connected') + '.' : tr('ws.aic.not_run')}</span></div>
+                {cc ? <div className="s-rc">
+                  <Sel value={login.model} testid="aic-agent-model-claude-code" disabled={!ccOn} label={tr('modelsetuptab.model')}
+                    onChange={m => login.onSave({ model: m })} options={[...new Set([login.model, ...(login.models || [])].filter(Boolean))].map(m => ({ value: m, label: modelLabel(m) }))} />
+                  <span className="s-mu">{tr('ws.aic.on')}</span>
+                  <Toggle on={ccOn} testid="aic-agent-on-claude-code" label={tr('ws.aic.on_tip', { name: a.name })} onChange={on => aic.save({ agents: { 'claude-code': { on } } })} />
+                </div> : null}
+              </div>
+            );
+          })}
+        </Card>
+      ) : null}
+      <Card title={tr('ws.aic.team')} right={<span className="s-mu">{agents.length}</span>} desc={tr('roster.intro')} testid="models-agents">
+        <div data-srow="ag_team" className="s-tb">
+          <table className="s-t" aria-label={tr('roster.title')}>
+            <colgroup><col style={{ width: 130 }} /><col style={{ width: 125 }} /><col style={{ width: 96 }} /><col /><col style={{ width: 170 }} /></colgroup>
+            <thead><tr><th scope="col">{tr('ws.asst.col_agent')}</th><th scope="col">{tr('ws.asst.col_mention')}</th><th scope="col">{tr('ws.asst.col_runs')}</th><th scope="col">{tr('ws.asst.col_role')}</th><th scope="col" aria-label={tr('ws.asst.col_actions')} /></tr></thead>
+            {agents.map(a => <AgentRow key={a.id} a={a} onMention={ms.onMention} />)}
+          </table>
+        </div>
+      </Card>
+      <See go={go} />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- Orchestration (CH10)
+export function OrchPage({ ms, chat, aic, local, go }) {
+  const byId = Object.fromEntries(ms.providers.map(p => [p.id, p]));
+  const chatWho = chat.value === 'rules' ? tr('ws.aic.rules') : tr('ws.aic.skedy') + ' · ' + ((byId[chat.value] || {}).name || chat.value) + ' · ' + modelLabel(chat.model);
+  const jev = byId.typesafe;
+  const fb = ((aic.cfg && aic.cfg.orchestration) || {}).fallback || [];
+  const pickable = ms.providers.filter(p => p.kind !== 'systemone' && p.kind !== 'claude-cli' && p.id !== chat.value && !fb.includes(p.id));
+  const set = (list) => aic.save({ orchestration: { fallback: list } });
+  const move = (i, d) => { const l = fb.slice(); [l[i], l[i + d]] = [l[i + d], l[i]]; set(l); };
+  const pausedById = Object.fromEntries(((aic.cfg && aic.cfg.paused) || []).map(h => [h.id, h]));
+  const pause = (id, name) => { const h = pausedById[id]; return h ? <><span className="s-mu s-badink" title={h.reason} data-testid={'aic-paused-' + id}>{tr('ws.aic.paused', { time: new Date(h.until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })}</span>
+    <button type="button" className="s-bt sm" onClick={() => aic.allow(id)} aria-label={tr('ws.aic.allow_tip', { name })} data-testid={'aic-allow-' + id}>{tr('ws.aic.allow')}</button></> : null; };
+  return (
+    <div data-testid="aic-orch">
+      <Card title={tr('ws.set.c_tasks')} testid="settings-orch-tasks">
+        <div data-srow="or_tasks" className="s-tb">
+          <table className="s-t" aria-label={tr('ws.set.c_tasks')}>
+            <colgroup><col style={{ width: 280 }} /><col /></colgroup>
+            <thead><tr><th scope="col">{tr('ws.aic.col_task')}</th><th scope="col">{tr('ws.aic.col_who')}</th></tr></thead>
+            <tbody>
+              <tr data-testid="aic-task-chat"><td className="wr">{tr('ws.aic.t_chat')}</td><td className="wr">{chatWho}</td></tr>
+              <tr data-testid="aic-task-decide"><td className="wr">{tr('ws.aic.t_decide')}</td><td className="wr">{jev && jev.ready ? jev.name : tr('ws.aic.rules')}</td></tr>
+              <tr data-testid="aic-task-risk"><td className="wr">{tr('ws.aic.t_risk')}</td><td className="wr">{chatWho}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </Card>
+      <Card title={tr('ws.aic.fallback')} testid="settings-orch-fallback">
+        {!local ? <div className="s-res s-mu" data-testid="aic-local-only">{tr('ws.aic.local_only')}</div> : (
+          <ol className="s-fb" data-testid="aic-fallback" data-srow="or_fallback">
+            <li data-srow="or_pause"><span className="n">1</span><b>{chat.value === 'rules' ? tr('ws.aic.rules') : (byId[chat.value] || {}).name}</b><span className="s-mu">{tr('ws.aic.primary')}</span><span className="s-sp" />{pause(chat.value, (byId[chat.value] || {}).name)}</li>
+            {fb.map((id, i) => { const p = byId[id] || { name: id }; return (
+              <li key={id} data-testid={'aic-fb-' + id}><span className="n">{i + 2}</span><span className={'s-dot' + (p.ready ? ' ok' : '')} aria-hidden="true" /><b>{p.name}</b>
+                {!p.ready ? <span className="s-mu">{tr('ws.aic.skipped')}</span> : null}<span className="s-sp" />{pause(id, p.name)}
+                <button type="button" className="s-bt gh sm" disabled={!i} aria-label={tr('ws.aic.up', { name: p.name })} onClick={() => move(i, -1)}><Ic n="up" s={12} /></button>
+                <button type="button" className="s-bt gh sm" disabled={i === fb.length - 1} aria-label={tr('ws.aic.down', { name: p.name })} onClick={() => move(i, 1)}><Ic n="down" s={12} /></button>
+                <button type="button" className="s-bt gh sm" aria-label={tr('ws.aic.remove', { name: p.name })} onClick={() => set(fb.filter(x => x !== id))}>×</button>
+              </li>); })}
+            {chat.value === 'rules' ? <li className="s-mu" data-testid="aic-fb-idle">{tr('ws.aic.fb_idle')}</li>
+              : <li><span className="n">{fb.length + 2}</span><b>{tr('ws.aic.rules')}</b><span className="s-mu">{tr('ws.aic.rules_last')}</span></li>}
+            {pickable.length ? <li><select className="s-sl" value="" data-testid="aic-fb-add" aria-label={tr('ws.aic.add_fb')} onChange={e => e.target.value && set([...fb, e.target.value])}>
+              {[{ value: '', label: tr('ws.aic.add_fb') }, ...pickable.map(p => ({ value: p.id, label: p.name + (p.ready ? '' : ' — ' + tr('modelsetuptab.not_connected')) }))].map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select></li> : null}
+          </ol>
+        )}
+        {aic.err ? <div role="alert" className="s-res s-ind bad">{aic.err}</div> : null}
+      </Card>
+      <See go={go} />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- Quality: the CH22-CH24 pages (quality/index.js) plus today's panels
+function Score({ label, r, hint }) {
+  if (!r) return null;
+  return (
+    <tr className={r.pct >= 95 ? 'ok' : r.pct >= 75 ? 'warn' : 'bad'}>
+      <td title={label}><b>{label}</b></td><td className="wr">{hint}</td><td className="num">{r.pass}/{r.total}</td><td className="num">{r.pct}%</td>
+    </tr>
+  );
+}
+function Misses({ title, r }) {
+  const bad = r ? r.rows.filter(x => !x.pass) : [];
+  if (!bad.length) return null;
+  return <details><summary>{tr('modelsetuptab.missed', { title, length: bad.length })}</summary>{bad.map(x => <div key={x.q} className="s-miss">{x.q}<small>{x.why}</small></div>)}</details>;
+}
+export function BenchPage({ ms, api }) {
+  const b = ms.bench || {}, [benchId, setBenchId] = React.useState('');
+  const ready = ms.providers.filter(p => p.ready && p.kind !== 'systemone'); // a decision model is benchmarked by scripts/bench-jev.mjs
+  return <>
+    <BenchmarkPage api={api} ms={ms} />
+    <Card title={tr('modelsetuptab.accuracy_benchmark')} desc={tr('modelsetuptab.planner_requests_on_the_riverside_depot', { benchCases: ms.benchCases }) + ' ' + tr('modelsetuptab.broad_set', { core: ms.benchCases, broad: ms.broadCases })} testid="models-bench"
+      right={<span className="s-two" data-srow="be_run">
+        <select className="s-sl" value={benchId} onChange={e => setBenchId(e.target.value)} aria-label={tr('ws.asst.bench_model')}>
+          <option value="">{tr('modelsetuptab.rules_only')}</option>
+          {ready.map(p => <option key={p.id} value={p.id}>{p.name} · {modelLabel(p.model)}</option>)}
+        </select>
+        <button type="button" className="s-bt pri" disabled={b.busy} onClick={() => ms.onBench(benchId)}>{b.busy ? tr('modelsetuptab.running') : tr('modelsetuptab.run')}</button></span>}>
+      <div className="s-tb">
+        <table className="s-t" aria-label={tr('modelsetuptab.accuracy_benchmark')}>
+          <colgroup><col style={{ width: 220 }} /><col /><col style={{ width: 90 }} /><col style={{ width: 70 }} /></colgroup>
+          <thead><tr><th scope="col">{tr('ws.asst.col_set')}</th><th scope="col">{tr('ws.asst.col_what')}</th><th scope="col" className="num">{tr('ws.asst.col_passed')}</th><th scope="col" className="num">{tr('ws.asst.col_score')}</th></tr></thead>
+          <tbody>
+            {!b.rules && !b.broad && !b.model && !b.pipeline ? <tr><td colSpan={4} className="s-mu">{tr('ws.asst.not_run')}</td></tr> : null}
+            <Score label={tr('modelsetuptab.rule_parser')} hint={tr('modelsetuptab.built_in_offline')} r={b.rules} />
+            <Score label={tr('modelsetuptab.broad_rules')} hint={b.broad ? tr('modelsetuptab.broad_hint', { pending: b.broad.pendingCount || 0 }) : ''} r={b.broad} />
+            <Score label={tr('modelsetuptab.model_alone')} hint={tr('modelsetuptab.its_tool_call_before_any_rule_check')} r={b.model} />
+            <Score label={tr('modelsetuptab.chat_pipeline')} hint={tr('modelsetuptab.model_rule_check_what_the_chat_proposes')} r={b.pipeline} />
+          </tbody>
+        </table>
+      </div>
+      {b.error ? <div role="alert" className="s-res s-ind bad">{b.error}</div> : null}
+      <Misses title={tr('modelsetuptab.rule_parser')} r={b.rules} />
+      <Misses title={tr('modelsetuptab.broad_rules')} r={b.broad ? { rows: b.broad.rows.filter(x => !x.pending) } : null} />
+      <Misses title={tr('modelsetuptab.model_alone')} r={b.model} />
+      <Misses title={tr('modelsetuptab.chat_pipeline')} r={b.pipeline} />
+      {ms.autoresearch && ms.autoresearch.score != null ? <div data-testid="models-autoresearch" className="s-res s-mu">{tr('modelsetuptab.autoresearch_best', { score: ms.autoresearch.score, date: String(ms.autoresearch.at || '').slice(0, 10) })}</div> : null}
+    </Card>
+  </>;
+}
+
+const SOLVERS = ['cpm', 'level', 'opt', 'spider', 'gen'];
+export function SolversListPage({ api }) {
+  return <>
+    <SolversPage api={api} />
+    <Card title={tr('ws.asst.solvers')} desc={tr('modelsetuptab.solvers')} testid="models-solvers">
+      <div className="s-tb" data-srow="so_list">
+        <table className="s-t" aria-label={tr('ws.asst.solvers')}>
+          <colgroup><col style={{ width: 300 }} /><col /></colgroup>
+          <thead><tr><th scope="col">{tr('ws.asst.col_solver')}</th><th scope="col">{tr('ws.asst.col_role')}</th></tr></thead>
+          <tbody>{SOLVERS.map(k => <tr key={k} data-testid={'models-solver-' + k}><td className="wr"><b>{tr('modelsetuptab.solver_' + k)}</b></td><td className="wr">{tr('modelsetuptab.solver_' + k + '_d')}</td></tr>)}</tbody>
+        </table>
+      </div>
+    </Card>
+  </>;
+}
+
+export function ReadyPage({ ms, api }) {
+  return <>
+    <ReadinessPage api={api} ms={ms} />
+    <Card title={tr('modelsetuptab.readiness')} testid="models-readiness">
+      <div data-srow="rd_list">
+        {ms.readiness.map(r => (
+          <div key={r.label} className="s-r">
+            <span className={'s-chk ' + (r.ok ? 'ok' : 'warn')} aria-hidden="true" data-ok={r.ok ? '1' : '0'}>{r.ok ? '✓' : '!'}</span>
+            <span className="sr-only">{tr(r.ok ? 'ws.a11y.check_ok' : 'ws.a11y.check_bad')}: </span>
+            <div className="s-rt"><b>{r.label}</b><span>{r.detail}</span></div>
+          </div>
+        ))}
+      </div>
+    </Card>
+  </>;
+}

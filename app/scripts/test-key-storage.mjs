@@ -141,11 +141,11 @@ console.log('dev server and hosted stay as they were');
   } finally { globalThis.fetch = realFetch; }
 }
 
-console.log('Models tab');
+console.log('Settings › AI Provider Accounts (was the Models tab)');
 {
-  const view = src('views/ModelSetupTab.jsx'), chat = src('state/agentChat.js'), en = src('i18n/en.js'), id = src('i18n/id.js');
-  for (const s of ["data-testid={'model-keystore-' + p.id}", "data-testid={'model-forget-' + p.id}", "p.storedIn === 'browser'", '<Select', "onSave({ keyStore:"])
-    ok(view.includes(s), 'ModelSetupTab: ' + s);
+  const view = src('views/settings/providers.jsx'), chat = src('state/agentChat.js'), en = src('i18n/en.js'), id = src('i18n/id.js');
+  for (const s of ["data-testid={'model-keystore-' + p.id}", "data-testid={'model-forget-' + p.id}", "p.storedIn === 'browser'", '<select className="s-sl"', "onSave({ keyStore:"])
+    ok(view.includes(s), 'Settings › AI Provider Accounts: ' + s);
   for (const s of ['keyStore: p.keyStore', 'p.keyStore].join', 'forget: true'])
     ok(chat.includes(s), 'agentModels card props: ' + s);
   for (const k of ['models.key_remember', 'models.key_session', 'models.key_forget', 'models.key_forget_tip', 'models.key_stored_session', 'models.key_keep_tip'])
