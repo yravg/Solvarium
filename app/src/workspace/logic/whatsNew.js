@@ -21,6 +21,12 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'workflows-1109', date: '2026-11-09', title: 'Real-user workflows', entries: [
+    e('WF-T05', 'improved', 'Chat answers use your open schedule', 'Chat answers from a chosen model or Compare now use your open schedule: finish, critical path, DCMA health, SPI / CPI and the activities you name are sent with the question, and the model says \'not in the schedule\' instead of guessing.',
+      t('home', null, 'Pick a model in the composer and ask about an activity by #id.')),
+    e('WF-T04', 'improved', 'Versions in date order', 'Versions now run in date order: an imported schedule is dated by its data date, so Update 1 comes before Update 2 in Compare, Windows, Trend, As-planned vs as-built and the chat\'s \'what changed\'. Save version works right after an import, and the TIA, Windows, Half-step, Trend and Monthly screens offer Save current as version and Import a version file when a second version is missing.',
+      t('projects', null, 'Open a project to see its updates in date order.')),
+  ] },
   { id: 'spidermode-1109', date: '2026-11-09', title: 'Spider Mode', entries: [
     gap(e('SM-001', 'new', 'Spider Mode', 'Pick Spider Project on the Mode tab and Spider\'s menus take the tab row; the Solvarium menu at the end leads back. The bar follows your view: the Gantt, Table, Dashboard, diagram and Main window each show their own Spider menus, and the Window menu marks the active one.',
       t('home', null, 'Open the Mode tab and pick Spider Project.')), 'Menu data comes from the repo\'s Spider sources until the full Spider menu capture is on this machine; pop-up menus come later.'),

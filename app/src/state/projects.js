@@ -14,6 +14,9 @@ import { saveRefusal } from '../workspace/logic/editions.js';
 import { recordSpreadDays } from '../analysis/forensics/spread.js';
 import { validateProject, issueText } from '../engine/validate.js';
 
+// 'yyyy-mm-dd' from an ISO date or date-time ('2025-02-03T08:00'), else null
+const isoDay = (v) => (/^\d{4}-\d{2}-\d{2}/.test(String(v || '')) ? String(v).slice(0, 10) : null);
+
 export const projectActions = {
   projErr(err) { if (this.toastError) this.toastError(trWs('ws.act.failed_project'), { details: (err && err.message) || String(err) }); return (this.setState(s => ({ projUi: { ...s.projUi, error: (err && err.message) || String(err) } }))); },
   projUiSet(patch) { return (this.setState(s => ({ projUi: { ...s.projUi, error: '', ...patch } }))); },
@@ -179,16 +182,18 @@ export const projectActions = {
   },
   async projCreateImported(kind, name, project, meta, c) {
     const base = String(name).replace(/\.[^.]*$/, '');
-    const day0 = meta && meta.day0 && /^\d{4}-\d{2}-\d{2}/.test(String(meta.day0)) ? String(meta.day0).slice(0, 10) : null;
+    const day0 = isoDay(meta && meta.day0), dd = isoDay(meta && meta.dataDate);
     try {
       // schedmateId: this project is known by its own ID from now on, never by proj_short_name (it changes every month)
-      const p = await this.projApi.createProject({ project, code: base, name: project.name && project.name !== name ? project.name : base, industry: kind + ' import', startDate: day0, schedmateId: newSchedmateId() });
+      // WF-T04: the first version is dated by the file's data date (not today), so a later file attached as Update 2 sorts after it
+      const p = await this.projApi.createProject({ project, code: base, name: project.name && project.name !== name ? project.name : base, industry: kind + ' import', startDate: day0, schedmateId: newSchedmateId(), ...(dd ? { cutoff_date: dd } : {}) });
       if (this._custom === c) { c.proj = { id: p.id, cutoffId: p.cutoffs[0].id, code: p.code, label: p.cutoffs[0].label }; this.projApi.setSession(p.id, p.cutoffs[0].id); }
       this.projKeepP6Model(p.cutoffs[0].id, c, project, p.cutoffs[0].label);
       logAudit('save', { project: p.code, version: p.cutoffs[0].label, subject: name, message: 'new project from ' + kind + ' import', kind, activities: project.activities.length });
       this.projUiSet({ new: false });
       await this.projLoad();
-    } catch (err) { this.projErr(err); }
+      return p;
+    } catch (err) { this.projErr(err); return null; }
   },
   // T-18-04: a P6 source keeps its minute calendars and scheduling options on the version (projects/p6schedule.js),
   // and the file itself (projects/sourceXer.js, size-guarded) so parity survives a reload.
@@ -204,18 +209,67 @@ export const projectActions = {
   // Imported file (XER, P6 / MS Project XML, …) saved as the next version of an existing project (T-21-11).
   // The version takes the file's data date when no other version has it, else the next period.
   async projVersionFromImport(cid, project, meta, c0) {
-    const c = c0 || this._custom;
-    const day0 = meta && meta.day0 && /^\d{4}-\d{2}-\d{2}/.test(String(meta.day0)) ? String(meta.day0).slice(0, 10) : null;
-    const dd = meta && /^\d{4}-\d{2}-\d{2}/.test(String(meta.dataDate || '')) ? String(meta.dataDate).slice(0, 10) : null;
+    const c = c0 === undefined ? this._custom : c0; // null: a file that is not the open schedule
+    const day0 = isoDay(meta && meta.day0), dd = isoDay(meta && meta.dataDate);
     try {
       const owner = this.state.projRows.find(r => r.cutoffs.some(x => x.id === cid));
       const free = dd && owner && !owner.cutoffs.some(x => x.cutoff_date === dd);
       const v = await this.projApi.saveVersion(cid, { project, startDate: day0, ...(free ? { cutoff_date: dd } : {}) });
       this.projKeepP6Model(v.id, c, project, v.label);
       const p = (await this.projLoad()).find(r => r.id === v.project_id);
-      if (this._custom === c && p) { c.proj = { id: p.id, cutoffId: v.id, code: p.code, label: v.label }; this.projApi.setSession(p.id, v.id); }
+      if (c && this._custom === c && p) { c.proj = { id: p.id, cutoffId: v.id, code: p.code, label: v.label }; this.projApi.setSession(p.id, v.id); }
       if (p) { this.pushUpdate('version', 'Saved ' + p.code + ' · ' + v.label, 'imported · ' + v.activity_count + ' activities'); logAudit('save', { project: p.code, version: v.label, subject: c && c.name, message: 'imported as ' + v.label, activities: v.activity_count }); }
-    } catch (err) { this.projErr(err); }
+      return v;
+    } catch (err) { this.projErr(err); return null; }
+  },
+  // WF-T04 · the open schedule as an import: its file meta with the data date it has now (the file's, else the open data day)
+  projOpenMeta() {
+    const c = this._custom || {}, m = c.meta || {};
+    return { ...m, day0: isoDay(this.state.startDate) || m.day0, dataDate: isoDay(m.dataDate) || this.projOpenDataIso() };
+  },
+  // the open schedule's data date as 'yyyy-mm-dd' (day 0 + data day), or null when it has none
+  projOpenDataIso() {
+    const p = this.project;
+    return p && p.dataDate > 0 && this.startUTC ? new Date(this.startUTC() + p.dataDate * 86400000).toISOString().slice(0, 10) : null;
+  },
+  // WF-T04 · Save version for whatever is open (Ctrl+S, the forensic screens): a stored version gets its next version; an unsaved
+  // schedule (a Home import, a file opened) is filed as a project dated by its data date, or offered as Update N of the library
+  // project it matches (the parent prompt). An empty start plan is not stored. → the saved version, the new project, or null.
+  async projSaveOpen() {
+    const a = this.projActive();
+    if (a) return this.projSaveVersion(a.cutoff.id);
+    const c = this._custom, p = this.project;
+    if (!c || !p || !(p.activities || []).length) { this.toastUndo(trWs('ws.wfver.nothing_to_save')); return null; }
+    const row = await this.projFromImport(c.kind || 'file', c.name || p.name || 'Schedule', p, this.projOpenMeta());
+    if (row && row.cutoffs) this.toastUndo(trWs('ws.wfver.saved_new', { code: row.code, v: row.cutoffs[0].label, d: row.cutoffs[0].cutoff_date }));
+    return row || null;
+  },
+  // WF-T04 · for the chat: the library project the open schedule (or `project`) is a later update of, by activity-ID overlap
+  // (projects/parentMatch.js) → { projectId, code, name, next: 'Update N', shared, total, ratio, blocked } or null.
+  async projUpdateMatch(project = this.project) {
+    if (!project || !(project.activities || []).length) return null;
+    const st = this.projApi.planStatus ? this.projApi.planStatus() : null;
+    const m = await findParent({ ids: idsOf(project), rows: this.state.projRows, loadVersion: (cid) => this.projApi.loadVersion(cid), readOnlyIds: st ? st.readOnlyIds : [] });
+    return m ? { projectId: m.project.id, code: m.project.code, name: m.project.name, next: m.next, shared: m.shared, total: m.total, ratio: m.ratio, blocked: m.blocked } : null;
+  },
+  // WF-T04 · "Add as Update N of <project>" (the chat asked first, so no prompt): the open schedule, or src = { project, meta },
+  // saved as the next version of that project, dated by its data date. → the new version, or null (projErr says why).
+  async projAddAsUpdate(projectId, src) {
+    const row = this.state.projRows.find(r => r.id === projectId), last = row && latestCutoff(row);
+    if (!last) { this.projErr(new Error(trWs('ws.wfver.no_project', { id: projectId }))); return null; }
+    return src ? this.projVersionFromImport(last.id, src.project, src.meta, null) : this.projVersionFromImport(last.id, this.project, this.projOpenMeta(), this._custom);
+  },
+  // WF-T04 · "Import a version file…" on the forensic screens: pick the next update of the open project. The file picker opens at once
+  // (it needs the click); onProjFile then saves an unsaved open schedule as a project first and imports the file as its next version.
+  projImportNextClick() { this._projTarget = 'next'; if (this.projFileRef && this.projFileRef.current) this.projFileRef.current.click(); },
+  async projImportNext(f) {
+    const a = this.projActive(), c = this._custom;
+    let cid = a ? a.cutoff.id : null;
+    if (!cid && c && this.project && (this.project.activities || []).length) {
+      const p = await this.projCreateImported(c.kind || 'file', c.name || this.project.name || 'Schedule', this.project, this.projOpenMeta(), c);
+      cid = p ? p.cutoffs[0].id : null;
+    }
+    return this.importFile(f, cid ? { toVersion: cid } : { toProject: true });
   },
   async projDuplicate(p) {
     try { const d = await this.projApi.duplicateProject(p.id); await this.projLoad(); this.projGo(d); } catch (err) { this.projErr(err); }
@@ -244,7 +298,7 @@ export const projectActions = {
       if (why) { this.toastUndo(why); return null; }
       this.toastUndo('Saving version…', 60000); // review F117: say so at once; the save can take several seconds
       // review F106: the version keeps the open schedule's data date when no other version has it; else the store's next period
-      const dd = isOpen && this.project.dataDate > 0 && this.startUTC ? new Date(this.startUTC() + this.project.dataDate * 86400000).toISOString().slice(0, 10) : null;
+      const dd = isOpen ? this.projOpenDataIso() : null;
       const free = dd && !(a.project.cutoffs || []).some(x => x.cutoff_date === dd);
       const c = await this.projApi.saveVersion(cutoffId, isOpen ? { project: this.project, startDate: this.state.startDate, ...(free ? { cutoff_date: dd } : {}) } : {});
       if (isOpen) {
@@ -295,7 +349,7 @@ export const projectActions = {
       current: this.state.ready && this.project ? { name: this.project.name || this.state.customName || '', n: (this.project.activities || []).length, start: this.state.startDate || '', code: a ? a.project.code : null } : null,
       goGantt: () => this.setState({ tab: 'gantt', tour: -1 }),
       // an unsaved import is stored as a new My project (same path as Import); the built-in Riverside demo as a stored copy of its catalog entry
-      saveCurrent: a ? null : this._custom ? () => this.projCreateImported(this.state.customKind || 'file', this.state.customName || this.project.name || 'Schedule', this.project, { day0: this.state.startDate }, this._custom)
+      saveCurrent: a ? null : this._custom ? () => this.projCreateImported(this.state.customKind || 'file', this.state.customName || this.project.name || 'Schedule', this.project, this.projOpenMeta(), this._custom)
         : this.state.datasetKey === 'construction' ? () => this.projSaveDemo() : null,
       navOpen: u.nav, newOpen: u.new, propsOpen: u.props, tourFor: u.tourFor, deleteFor: u.deleteFor, parentFor: u.parentFor || null, chooseParent: this.projParentChoose,
       demoLoading: u.demoLoading || null, openDemo: () => openDemoProject(this), openBenchmark: () => openBenchmark(this),
@@ -311,7 +365,7 @@ export const projectActions = {
       newSchedule: () => this.wsOpen && this.wsOpen('F190'),
       importClick: () => { this._projTarget = null; if (this.projFileRef.current) this.projFileRef.current.click(); }, projFileRef: this.projFileRef,
       importVersionClick: (cid) => { this._projTarget = cid; if (this.projFileRef.current) this.projFileRef.current.click(); },
-      onProjFile: (e) => { const f = e.target.files && e.target.files[0], cid = this._projTarget; this._projTarget = null; if (f) this.importFile(f, cid ? { toVersion: cid } : { toProject: true }); e.target.value = ''; },
+      onProjFile: (e) => { const f = e.target.files && e.target.files[0], cid = this._projTarget; this._projTarget = null; if (f) { if (cid === 'next') this.projImportNext(f); else this.importFile(f, cid ? { toVersion: cid } : { toProject: true }); } e.target.value = ''; },
     };
   },
 };

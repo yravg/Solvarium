@@ -10,6 +10,7 @@ import { dmy, dm, sgn, wdDiff, finishIso, finishActivity, milestoneIds, addDaysI
 import { createStore } from '../../../projects/store.js';
 import { TIA_EVENT, TIA_ROWS, TIA_FOOT, EOT_REGISTER } from '../../../analysis/forensics/demo.js';
 import { tr } from '../../../i18n/index.js';
+import NeedVersions from './NeedVersions.jsx';
 import { Input, Select } from '../../../design/ui';
 import DateInput from './DateInput.jsx';
 import OverlayBars from './OverlayBars.jsx';
@@ -180,6 +181,7 @@ export default function Tia({ ctx }) {
 
   return (
     <div className="fx fx-b1" data-testid="fx-tia">
+      {!demo && (!raw.some(r => r.cid != null) || (ev && !intoRev)) ? <div className="panel"><NeedVersions ctx={ctx} text={tr('ws.wfver.tia_need')} revs={raw} /></div> : null}
       <div className="fx-2col fx-eot-cols">
         <div className="fx-col">
           <div className="panel" style={{ position: 'relative' }}>
