@@ -9,7 +9,9 @@
 //
 // Contract
 //   refRole(ref) -> 'document' | 'progress' | 'schedule' | 'table-context'
-//   contextTurn({ project, startDate, msg, refs, solve, live = false, understood = false, routed = false }) -> null | { tool, reply: { role: 'agent', text, chips: [], matches, mode: 'rules' }, proposal? }
+//   contextTurn({ project, startDate, msg, refs, solve, live = false, understood = false, routed = false, events = [], now = 0 }) -> null | { tool, reply: { role: 'agent', text, chips: [], matches, mode: 'rules' }, proposal? }
+//     WF-T10: a document read-out whose paperwork states delay events carries the proposal "Add N delay events to the log" (agent/delayEvents.js
+//     logProposal, events = the log already kept: those are not offered again); its Accept is agent/answersApp.js actionDecide 'log_events'
 //     understood: the rules read the message as a query or an edit of the open schedule ("show critical path" with a letter attached): then
 //     null (the rules answer), except a progress question or a progress return not applied yet. routed: an answer route of agent/answers.js
 //     takes the question (first review, what changed, a draft; contextChatTurn decides): null even over a pending progress return
@@ -17,7 +19,9 @@
 //       fix: { kind: 'progress', rows, mode, statusDay }, project, matches, chips: [], scenarioName, editCount } -- the caller adds `id`, passes
 //       it through schedule().propose and drops `project` (as the cleanse proposal does). live: a model is ready and reads the files itself
 //       (agent/docsBlock.js beside the table references), so only the progress proposal is answered here.
-//   contextChatTurn(app, { msg, refs, live }) -> null | { tool, reply }   the glue for state/agentChat.js agentSend: contextTurn on the open App
+//   contextChatTurn(app, { msg, refs, live, events? }) -> Promise<null | { tool, reply }>   the glue for state/agentChat.js agentSend: contextTurn on the open App
+//     (WF-T10: an EoT question (answers.js route 'tia') with paperwork that states a delay event -> delayEvents.js eotAnswer, the fragnet on it,
+//     with or without a model; events: the delay event log, read from the TIA store when not given)
 //     (app.project, app.state.startDate, app.schedule().cpm, understood = agent.js matchQuery / resolveEditIntent); a proposal goes through
 //     app.schedule().propose (impact attached) and lands on reply.proposal without its `project`
 //   applyProgressFix(project, fix) -> project   statusUpdate of the fix's rows on the project as it is at Accept (the Accept path's `edited`)
@@ -30,6 +34,8 @@ import { sheetKind, refusal } from './fileRole.js';
 import { dateOf } from './contextRead.js';
 import { matchQuery, resolveEditIntent } from './agent.js';
 import { routeAnswer } from './answers.js';
+import { namedActs, delayCandidates, logProposal, eotAnswer } from './delayEvents.js';
+import { bestEffort } from '../util/safe.js';
 
 const md = (parts) => (parts || []).map(x => (typeof x === 'string' ? x : '**' + x.b + '**')).join('');
 const rowsOf = (s) => (s && (s.rows || s.grid)) || [];
@@ -132,19 +138,6 @@ function actLine(a, ctx) {
   const crit = isCrit == null ? '' : isCrit ? ' · critical' : ' · not critical';
   return `${a.id} ${a.name || ''} · ${a.dur} ${ctx.project.defaultCal === 'wd5' ? 'wd' : 'd'}${when}${crit}${a.status ? ' · ' + a.status : ''}`;
 }
-const esc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-function namedActs(text, project) {
-  const lo = String(text || '').toLowerCase(), out = [];
-  for (const a of (project && project.activities) || []) {
-    const id = String(a.id || '');
-    const byId = id.length >= 2 && new RegExp('(^|[^a-z0-9_-])' + esc(id.toLowerCase()) + '($|[^a-z0-9_-])').test(lo);
-    const byName = a.name && a.name.length > 5 && lo.includes(a.name.toLowerCase());
-    if (byId || byName) out.push(a);
-    if (out.length >= 12) break;
-  }
-  return out;
-}
-
 // ------------------------------------------------------------------ a document read as context
 function docAnswer(ref, ctx) {
   const f = ref.facts || {}, ext = (/\.([^.]+)$/.exec(ref.name) || [, ''])[1].toLowerCase();
@@ -205,7 +198,7 @@ function aboutRefs(list, msg) {
   return kind.length ? kind : list;
 }
 
-export function contextTurn({ project, startDate, msg = '', refs = [], solve = null, live = false, understood = false, routed = false } = {}) {
+export function contextTurn({ project, startDate, msg = '', refs = [], solve = null, live = false, understood = false, routed = false, events = [], now = 0 } = {}) {
   const list = (refs || []).filter(r => r && r.name);
   if (!list.length || (routed && !PROGRESS_ASK.test(msg))) return null; // routed: an answer route of agent/answers.js answers it, the files stay attached
   const hasPlan = !!(project && Array.isArray(project.activities) && project.activities.length && startDate);
@@ -228,20 +221,39 @@ export function contextTurn({ project, startDate, msg = '', refs = [], solve = n
     return tableAnswer(r, ctx);
   });
   const docs = aboutRefs(list, msg).filter(r => refRole(r) === 'document');
-  const tail = docs.length && hasPlan ? '\n\nTo log an event from it as a delay: say "save fragnet: <the event> delays <activity id> by <n> days" (Forensics · TIA keeps it); to see its effect on the finish first, say the same without "save".' : '';
-  return { tool: 'read', reply: { role: 'agent', text: parts.join('\n\n---\n\n') + tail + '\n\nRead by the rules from the files only; nothing is changed in the schedule.', chips: [], matches: [], mode: 'rules' } };
+  // WF-T10: the delay events the paperwork states -> one proposal "Add N delay events to the log" (Accept: answersApp.js actionDecide 'log_events')
+  const cands = hasPlan ? docs.flatMap(r => delayCandidates(r, project)) : [], proposal = cands.length ? logProposal(cands, events, project, startDate, now) : null;
+  const unsure = proposal ? cands.filter(c => c.uncertain.length).map(c => `- ${c.title}: ${c.uncertain.join('; ')}.`) : [];
+  const tail = proposal ? `\n\n**${proposal.summary}** (below): Accept adds ${proposal.editCount === 1 ? 'it' : 'them'} to the delay event log (Forensics · TIA) as one step; Undo takes ${proposal.editCount === 1 ? 'it' : 'them'} back. Fields marked (?) are not stated as such in the paperwork:${unsure.length ? '\n' + unsure.join('\n') : ' none.'}\nAsk "what EoT do we get?" with the file attached to run the fragnet on the event.`
+    : cands.length ? '\n\nThe delay events it states are already in the delay event log (Forensics · TIA). Ask "what EoT do we get?" to run the fragnet on them.' : '';
+  return { tool: proposal ? 'propose' : 'read', ...(proposal ? { proposal } : {}), reply: { role: 'agent', text: parts.join('\n\n---\n\n') + tail + '\n\nRead by the rules from the files only; nothing is changed in the schedule.', chips: [], matches: [], mode: 'rules' } };
 }
 
-export function contextChatTurn(app, { msg = '', refs = [], live = false } = {}) {
+// the delay event log of the open project (the TIA event library the Drafts EoT letter reads): [] when it cannot be read
+const logOf = (app) => import('../analysis/forensics/stores.js').then(m => m.tiaStoreFor(app.analysisCtx(app.renderVals())).events() || []).catch((e) => { bestEffort('chat: the delay event log is not readable, every event counts as new')(e); return []; });
+export async function contextChatTurn(app, { msg = '', refs = [], live = false, events = null } = {}) {
   const p = app.project, startDate = app.state.startDate;
   // WF-T03 / T06: a plain question an answer route takes (agent/answers.js: first review, what changed, a draft) is the route's, even over a
   // progress return not applied yet; one that names the attached files ("review this letter", "use this reconciliation: why did the finish move?") stays with them
   const aboutFile = /\b(?:files?|letters?|documents?|attach\w*|sheets?|workbooks?|e-?mails?|pdf|minutes|reports?|reconciliation|context)\b/i.test(msg), route = routeAnswer(msg);
   const plan = !!(p && p.activities), routed = plan && !!route && (route === 'draft' || !aboutFile);
+  const docs = plan && p.activities.length && startDate ? (refs || []).filter(r => r && r.name && r.kind === 'document') : [], log = docs.length ? (events || await logOf(app)) : [];
+  // WF-T10: "what EoT do we get?" with the paperwork attached runs the fragnet on the event it states (deterministic, with or without a model)
+  if (route === 'tia' && docs.length) {
+    const cands = docs.flatMap(r => delayCandidates(r, p));
+    if (cands.length) {
+      const { factsOf } = await import('./answersApp.js'), f = factsOf(app), { sourceLine } = await import('./answers.js');
+      const env = { schedule: app.schedule(), project: p, meta: { rev: f.rev, name: f.name, startDate, dataDate: f.dataDate } };
+      const a = await eotAnswer(cands, { msg, events: log, env, facts: Object.fromEntries(docs.map(r => [r.name, r.facts || {}])), srcLine: sourceLine('TIA fragnet engine (analysis/forensics/tia.js)', f), now: Date.now() });
+      return { tool: 'analysis', reply: { role: 'agent', text: a.text, chips: [], mode: 'rules', matches: a.ids.length ? [{ label: 'Fragnet and float used', count: a.ids.length, ids: a.ids }] : [], ...(a.visual ? { visual: a.visual } : {}), ...(a.proposal ? { proposal: a.proposal } : {}),
+        refs: [{ kind: 'screen', label: 'Forensics · TIA', to: ['forensics', 'tia'] }, { kind: 'source', label: `Forensics · TIA · ${f.rev} · DD ${f.dataDate}` }] } };
+    }
+  }
   const understood = plan && !!(matchQuery(p, msg, {}) || resolveEditIntent(p, msg, null, null, { startDate }).kind !== 'unknown');
-  const S = app.schedule(), c = contextTurn({ project: p, startDate, msg, refs, solve: (x) => S.cpm(x), live, understood, routed });
+  const S = app.schedule(), c = contextTurn({ project: p, startDate, msg, refs, solve: (x) => S.cpm(x), live, understood, routed, events: log, now: Date.now() });
   if (!c) return null;
   if (!c.proposal) return { tool: c.tool, reply: c.reply };
+  if (c.proposal.action) return { tool: c.tool, reply: { ...c.reply, proposal: c.proposal } }; // the delay event log: nothing in the schedule changes
   const { project: _drop, ...proposal } = S.propose({ id: 'pg' + Date.now(), ...c.proposal }); // the impact is measured on c.proposal.project; the thread keeps no project copy
   return { tool: c.tool, reply: { ...c.reply, proposal } };
 }

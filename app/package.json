@@ -624,6 +624,7 @@
     "test:progress-attach": "node scripts/test-progress-attach.mjs",
     "test:context-files": "node scripts/test-context-files.mjs",
     "test:cost-actuals": "node scripts/test-cost-actuals.mjs",
+    "test:delay-events": "node scripts/test-delay-events.mjs",
     "test:report-health": "node scripts/test-report-health.mjs",
     "test:discord": "node scripts/test-discord.mjs",
     "test:mobile": "node scripts/test-mobile.mjs",
