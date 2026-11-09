@@ -1613,7 +1613,7 @@ export const CATALOG = [
   "cluster": "alice"
  },
  {
-  "id": "F192",
+  "id": "F193",
   "name": "Site canvas: a whiteboard on the site plan beside the Gantt, blocks tied to tasks, colour, timelapse, group and filter",
   "short": "Site canvas",
   "category": "plan",

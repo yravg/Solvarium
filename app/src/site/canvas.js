@@ -1,5 +1,5 @@
 // G36 site canvas (docs/design/site-canvas; C-01 image + lock, C-03 blocks, C-04 ties, C-05 sequence). Pure, no React.
-// Stored on the project as ext.F192 (api.setExt). Plan space is a 1000 x 700 board; the snap grid is 10 units.
+// Stored on the project as ext.F193 (api.setExt). Plan space is a 1000 x 700 board; the snap grid is 10 units.
 //   canvas = { blocks, seq, image, snap, by, days }
 //   block  = { id, name, shape: 'rect'|'circle'|'custom', x, y, w, h, pts?, text: { value, size }, tasks: [activity id] }
 //   seq    = [{ from, to }]  block ids; a drawn line, never a schedule change by itself (applying it lives in paint.js).

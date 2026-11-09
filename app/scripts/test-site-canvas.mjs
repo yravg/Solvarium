@@ -211,7 +211,7 @@ ok(wp.activities.length === 4 && !('ext' in wp), 'activities are not edited');
 console.log('strings (en + id)');
 ok(eq(Object.keys(EN).sort(), Object.keys(ID).sort()), 'en and id carry the same keys');
 ok(Object.values(ID).every(v => typeof v === 'string' && v.length), 'no empty Indonesian string');
-const src = readFileSync(new URL('../src/workspace/windows/F192Window.jsx', import.meta.url), 'utf8');
+const src = readFileSync(new URL('../src/workspace/windows/F193Window.jsx', import.meta.url), 'utf8');
 const used = new Set([...src.matchAll(/\bt\('([a-z_-]+)'/g)].map(m => 'ws.sc.' + m[1]));
 const missing = [...used].filter(k => !k.endsWith('_') && !(k in EN)); // a key ending in _ is a family built at run time, checked below
 ok(!missing.length, 'every t(key) in the window exists' + (missing.length ? ': ' + missing.join() : ''));
