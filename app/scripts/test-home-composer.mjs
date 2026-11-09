@@ -39,9 +39,10 @@ const rows = [
   { id: 'c', name: 'Charlie', opened: 200 },
   { id: 'd', name: 'Delta', opened: 50 }, { id: 'e', name: 'Echo', opened: 40 }, { id: 'f', name: 'Foxtrot', opened: 30 },
 ];
-eq(C.scheduleList(rows).map(r => r.id), ['b', 'c', 'a', 'd', 'e', 'all'], 'five most recent (300, 200, 100, 50, 40), then All projects last');
-eq(C.scheduleList([]).map(r => r.id), ['all'], 'no schedules: All projects only');
-eq(C.scheduleList(rows)[5], { id: 'all', all: true }, 'the last row is the All projects row');
+eq(C.scheduleList(rows).map(r => r.id), ['b', 'c', 'a', 'd', 'e', 'blank', 'all'], 'five most recent (300, 200, 100, 50, 40), then Blank schedule, then All projects last');
+eq(C.scheduleList([]).map(r => r.id), ['blank', 'all'], 'no schedules: Blank schedule and All projects');
+eq(C.scheduleList(rows)[5], { id: 'blank', blank: true }, 'Blank schedule: start empty, then drop files and ask');
+eq(C.scheduleList(rows)[6], { id: 'all', all: true }, 'the last row is the All projects row');
 
 // ---- accepted (HOM-011, HOM-062): the text is cleared only once the user message reached the shared thread
 const before = [{ role: 'agent', text: 'hello' }];

@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'home-blank', date: '2026-11-09', title: 'Blank schedule on Home', entries: [
+    e('HOM-BLANK', 'new', 'Start from a blank schedule', 'The schedule chip under the Home text box now offers Blank schedule. Pick it to leave the demo, drop or attach your own files, then ask Skedy about them.',
+      t('home', 'home-cmp-schedule', 'Open the schedule chip and pick Blank schedule, then drop your files on Home.')),
+  ] },
   { id: 'records-sync', date: '2026-11-09', title: 'Records sync', entries: [
     e('SYNC-1', 'new', 'Sync button in Project folders', 'Project folders has a Sync button: it copies projects and versions between this laptop and the VPS, the newer record wins and nothing is deleted. It works from the laptop only.',
       s('F181', 'lib-sync', 'Press Sync to copy projects and versions between the laptop and the VPS.')),
