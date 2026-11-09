@@ -7,7 +7,7 @@ import { Root, Strip, Panel, Btn, Seg, Check, Note, Tag } from './c02ui.jsx';
 import { clearFilter } from '../logic/appOps.js';
 import { cleanCanvas, addBlock, moveBlock, resizeBlock, setShape, setText, renameBlock, removeBlock, tieTasks, untieTasks, blocksOf, addSequence, removeSequence,
   sequenceChains, setImage, setLock, setPage, setSnap, blocksFromProperty, BOARD, GRID, TEXT_MIN, TEXT_MAX, MIN_SIZE } from '../../site/canvas.js';
-import { blockPaint, stepDay, groupByBlock, filterByBlocks, staleTies, applySequence } from '../../site/paint.js';
+import { blockPaint, readable, stepDay, groupByBlock, filterByBlocks, staleTies, applySequence } from '../../site/paint.js';
 import { extOf, computeTable, display } from '../logic/userFields.js';
 import { solutionLapse } from '../../site/lapse.js';
 import { checkUpload, MAX_PAGES } from '../../site/upload.js';
@@ -16,11 +16,10 @@ import { SAMPLE_NAME, sampleBytes } from '../../site/sample.js';
 const MIME = { png: 'image/png', jpg: 'image/jpeg', svg: 'image/svg+xml', pdf: 'application/pdf' };
 const toDataUrl = (bytes, kind) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return 'data:' + MIME[kind] + ';base64,' + btoa(s); };
 const fromDataUrl = (url) => { const b = atob(url.slice(url.indexOf(',') + 1)), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
-const ink = (hex) => { const n = parseInt(String(hex).slice(1), 16), l = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; return l > 0.6 ? '#1A1A1A' : '#FFFFFF'; };
 const isoAt = (iso, d) => { const b = Date.parse(iso + 'T00:00:00Z'); return Number.isNaN(b) ? '' : new Date(b + d * 86400000).toISOString().slice(0, 10); };
 const center = (b) => [b.x + b.w / 2, b.y + b.h / 2];
 // keep a label inside its block: about 0.58 em per character
-const fit = (text, w, size) => { const max = Math.max(3, Math.floor((w - 8) / (size * 0.58))); return text.length > max ? text.slice(0, max - 1) + '…' : text; };
+const fit = (text, w, size) => { const max = Math.max(3, Math.floor((w - 8) / (size * 0.66))); return text.length > max ? text.slice(0, max - 1) + '…' : text; };
 
 export default function F193Window({ api }) {
   const t = (k, v) => api.t('ws.sc.' + k, v);
@@ -170,7 +169,17 @@ export default function F193Window({ api }) {
   const fields = extOf(project).fields;
   const fieldDef = source.startsWith('f:') ? fields.find(f => f.code === source.slice(2)) : null;
   const srcName = fieldDef ? t('src_f', { name: fieldDef.name || fieldDef.code }) : t(source === 'code' ? 'src_code' : 'src_wbs');
-  const generate = () => {
+  const generate = async () => {
+    if (source === 'markup') {
+      if (!img || img.kind !== 'pdf') { say('info', t('gen_no_pdf')); return; }
+      let rects;
+      try { rects = await (await import('../../site/pdfRender.js')).readMarkups(fromDataUrl(img.data), img.page); } catch { say('bad', t('err_markup', { name: img.name })); return; }
+      if (!rects.length) { say('info', t('gen_empty_markup')); return; }
+      const m = blocksFromProperty(canvas, project, { kind: 'markup', rects });
+      if (!m.added) { say('info', t('gen_none_markup')); return; }
+      if (save(m.canvas, 'gen')) say('ok', t('gen_done_markup', { n: m.added }) + (m.skipped ? ' ' + t('gen_more', { n: m.skipped }) : ''));
+      return;
+    }
     let src = { kind: source === 'code' ? 'code' : 'wbs' };
     if (fieldDef) {
       const rows = computeTable(project, { cpm, day0: 0 }).values, values = {};
@@ -229,6 +238,7 @@ export default function F193Window({ api }) {
           {img && !img.locked ? <Btn testid="sc-remove-img" disabled={dis} onClick={() => save({ ...canvas, image: null }, 'image')}>{t('remove_img')}</Btn> : null}
           <select className="sc-select" data-testid="sc-source" aria-label={t('source')} value={source} disabled={dis} onChange={(e) => setSource(e.target.value)}>
             <option value="wbs">{t('src_wbs')}</option><option value="code">{t('src_code')}</option>
+            <option value="markup">{t('src_markup')}</option>
             {fields.map(f => <option key={f.code} value={'f:' + f.code}>{t('src_f', { name: f.name || f.code })}</option>)}
           </select>
           <Btn testid="sc-generate" disabled={dis} onClick={generate}>{t('generate')}</Btn>
@@ -269,15 +279,15 @@ export default function F193Window({ api }) {
                   return <line key={s.from + s.to} className="sc-seq" markerEnd="url(#sc-ar)" x1={x1 + dx / n * cut(a, 1)} y1={y1 + dy / n * cut(a, 1)} x2={x2 - dx / n * (cut(b, 1) + 3)} y2={y2 - dy / n * (cut(b, 1) + 3)} />;
                 })}
                 {view.blocks.map(b => {
-                  const p = paintOf(b.id) || { colour: '#A3A3A3' }, fg = ink(p.colour), [cx, cy] = center(b);
+                  const p = paintOf(b.id) || { colour: '#A3A3A3' }, { fill, fg } = readable(p.colour), [cx, cy] = center(b);
                   const label = (b.name || b.id) + (p.label ? ', ' + p.label : '') + ', ' + t('wd', { n: p.working == null ? 0 : p.working });
                   return (
                     <g key={b.id} className={'sc-blk' + (sel === b.id ? ' on' : '')} tabIndex={0} role="button" aria-pressed={sel === b.id} aria-label={label} data-testid={'sc-block-' + b.id}
                       onPointerDown={(e) => blockDown(e, b)} onContextMenu={(e) => ctx(e, b)} onKeyDown={(e) => key(e, b)}>
                       <title>{label}</title>
-                      {b.shape === 'circle' ? <ellipse className="sc-shape" cx={cx} cy={cy} rx={b.w / 2} ry={b.h / 2} fill={p.colour} />
-                        : b.shape === 'custom' ? <polygon className="sc-shape" fill={p.colour} points={b.pts.map(([u, v]) => (b.x + u * b.w) + ',' + (b.y + v * b.h)).join(' ')} />
-                          : <rect className="sc-shape" x={b.x} y={b.y} width={b.w} height={b.h} rx="4" fill={p.colour} />}
+                      {b.shape === 'circle' ? <ellipse className="sc-shape" cx={cx} cy={cy} rx={b.w / 2} ry={b.h / 2} fill={fill} />
+                        : b.shape === 'custom' ? <polygon className="sc-shape" fill={fill} points={b.pts.map(([u, v]) => (b.x + u * b.w) + ',' + (b.y + v * b.h)).join(' ')} />
+                          : <rect className="sc-shape" x={b.x} y={b.y} width={b.w} height={b.h} rx="4" fill={fill} />}
                       <text className="sc-txt" x={cx} y={cy - 6} fontSize={b.text.size} fill={fg}>{fit(b.text.value || b.name, b.w, b.text.size)}</text>
                       {p.working != null ? <text className="sc-txt sc-days" x={cx} y={cy + 6 + b.text.size / 2} fill={fg}>{fit(dayText(p, lead) + ' · ' + dayText(p, other), b.w, 11)}</text> : null}
                     </g>

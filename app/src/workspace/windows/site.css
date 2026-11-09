@@ -10,7 +10,7 @@
 .sc-paper { fill: var(--panel); }
 .sc-grid { stroke: var(--line); stroke-width: .5; }
 .sc-blk { cursor: grab; outline: none; }
-.sc-blk .sc-shape { stroke: var(--text); stroke-width: 1.5; fill-opacity: .82; }
+.sc-blk .sc-shape { stroke: var(--text); stroke-width: 1.5; }
 .sc-blk:hover .sc-shape { stroke-width: 2.5; }
 .sc-blk:focus-visible .sc-shape, .sc-blk.on .sc-shape { stroke: var(--accent); stroke-width: 3.5; }
 .sc-txt { font-family: var(--font-sans); font-weight: 600; pointer-events: none; text-anchor: middle; dominant-baseline: central; }
