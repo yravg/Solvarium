@@ -106,7 +106,7 @@ ok(/windowOf\(\{ tab: app\.state\.tab, ganttView: \(app\.state\.gantt \|\| \{\}\
 // ---- SM-008 / S7: keyboard and ARIA, no mnemonics
 ok(/role="menubar"/.test(bar) && /aria-label=\{tr\('ws\.spmode\.aria_bar'\)\}/.test(bar), 'the bar is a labelled menubar');
 ok(/role="menuitem"/.test(bar) && /aria-haspopup="menu"/.test(bar) && /aria-expanded=/.test(bar), 'each menu is a menuitem with a popup');
-ok(/tabIndex=\{i === focus \? 0 : -1\}/.test(bar), 'one roving tab stop');
+ok(/tabIndex=\{i === stop \? 0 : -1\}/.test(bar) && /stop = Math\.min\(focus, menus\.length - 1\)/.test(bar), 'one roving tab stop, kept on the bar when another window\'s bar is shorter');
 ok(/ArrowRight/.test(bar) && /ArrowLeft/.test(bar) && /ArrowDown/.test(bar) && /'Enter'/.test(bar) && /'Escape'/.test(bar), 'arrows, Enter and Esc work on the bar');
 ok(!/<u>/.test(bar) && !/altKey/.test(bar), 'no underlined access keys and no Alt+letter (Spider has none, S7)');
 ok(/className="p6bar spbar"/.test(bar) && /p6mode\.css/.test(bar), 'the bar wears the P6 Mode look');

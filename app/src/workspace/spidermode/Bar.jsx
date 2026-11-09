@@ -38,7 +38,7 @@ function SpiderBar({ app, m }) {
   const ready = !!(m && m.ready), focused = ready ? (m.ctx.windows || []).find(w => w.on) : null;
   const win = windowOf({ tab: app.state.tab, ganttView: (app.state.gantt || {}).view, focusFeature: focused && focused.id }); // S3: the bar follows the active view
   const menus = ready ? [...composeBar(m.bar, win, m.ctx), { id: 'solvarium', label: tr('ws.spmode.m_solvarium'), items: solvariumItems(tr) }] : [];
-  const open = String(app.state.menu || '');
+  const open = String(app.state.menu || ''), stop = Math.min(focus, menus.length - 1); // the bar of another window may be shorter: the tab stop stays on it
   const show = (id) => app.setState({ menu: id ? OPEN + id : null, exportOpen: false, twOpen: false });
   const close = () => app.setState({ menu: null });
   const pick = (it) => {
@@ -67,7 +67,7 @@ function SpiderBar({ app, m }) {
           <React.Fragment key={g.id}>
             {solv ? <span className="sp" aria-hidden="true" /> : null}
             <button type="button" ref={el => { btns.current[i] = el; }} role="menuitem" className={'mi' + (solv ? ' solv' : '') + (on ? ' open' : '')}
-              aria-haspopup="menu" aria-expanded={on ? 'true' : 'false'} tabIndex={i === focus ? 0 : -1} data-testid={'sp-menu-btn-' + g.id}
+              aria-haspopup="menu" aria-expanded={on ? 'true' : 'false'} tabIndex={i === stop ? 0 : -1} data-testid={'sp-menu-btn-' + g.id}
               onFocus={() => setFocus(i)} onClick={() => { setFocus(i); show(on ? null : g.id); }} onMouseEnter={() => { if (open.startsWith(OPEN) && !on) { setFocus(i); show(g.id); } }}>
               {solv ? <i className="dot" aria-hidden="true" /> : null}{g.label}{solv ? ' ▾' : ''}
             </button>
