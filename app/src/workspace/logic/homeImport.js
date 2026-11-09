@@ -11,7 +11,7 @@
 //   previewProjects(meta) -> [{ id, shortName, tasks }]   the projects of a multi-project XER worth picking: tasks > 0 and either the
 //       subject (meta.projId), one of meta.otherSubjects, or (without that list) not an external-link stub (meta.stubProjects)
 //   checkModel(preview) -> null | { kind, badge, name, size, activities, links, dataDate, warnings, lines, more, projects, projId }   HOM-023,
-//       from state.importPreview { kind, name, project, meta, file }. links = sum of preds; dataDate = meta.dataDate, else meta.day0, else '—';
+//       from state.importPreview { kind, name, project, meta, file }. links = sum of preds; dataDate = meta.dataDate (its day: an XER's time is cut), else meta.day0, else '—';
 //       warnings = count, lines = the first 5, more = the rest; size = sizeText(file.size) or null; projId as text or null
 //   homeView({ narrow, over, phase, preview }) -> { slot, drop, recent }   phase: null | 'reading' | 'failed' (state.homeImport);
 //       slot: what sits in the composer: 'drop' (a drag while no Dropzone shows: narrow, HOM-080, or folded by a failure), else 'reading'
@@ -56,7 +56,7 @@ export function checkModel(p) {
   return {
     kind: p.kind, badge: 'import.fmt_' + p.kind, name: text(p.name), size: p.file && p.file.size != null ? sizeText(p.file.size) : null,
     activities: acts.length, links: acts.reduce((n, a) => n + (a.preds ? a.preds.length : 0), 0),
-    dataDate: meta.dataDate || meta.day0 || '—', warnings: warn.length, lines: warn.slice(0, 5), more: Math.max(0, warn.length - 5),
+    dataDate: String(meta.dataDate || meta.day0 || '—').replace(/^(\d{4}-\d{2}-\d{2})T.*$/, '$1'), warnings: warn.length, lines: warn.slice(0, 5), more: Math.max(0, warn.length - 5),
     projects: previewProjects(meta), projId: meta.projId == null ? null : String(meta.projId),
   };
 }

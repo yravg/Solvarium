@@ -12,11 +12,13 @@
 //   refReadout(refs) -> string   the rules answer (markdown): per file its sheets and row counts, the first rows of the first sheet, and that a
 //       model is needed to read it with the question
 //   refKey(ref) -> string   name + size (the same file twice is one reference)
-//   turnRefs(refs, live) -> { text, take(msg) }   one chat turn: text = refsBlock for a ready model (live), else ''; take adds the refReadout
-//       to the first agent reply when there is no model, once, and passes every other message unchanged
+//   turnRefs(refs, live) -> { list, live, text, take(msg), done() }   one chat turn: text = refsBlock + agent/docsBlock.js docsBlock for a ready
+//       model (live), else ''; with no model take adds the one-line refsNote (WF-T02: the files are read as context, never a table dump) to the
+//       first agent reply, once, and passes every other message unchanged; done() marks the note as given (a reply that is about the files)
 // Date cells: readDsvBook gives a date-formatted number as integer minutes since 1970. A whole number of days (minutes % 1440 === 0) between
 //   2000-01-01 and 2100-01-01 is read as a date; a plain number in that range would also need to be a multiple of 1440 above 15.7 million.
 // Refusals: nothing throws; missing input gives an empty ref.
+import { docsBlock, refsNote } from '../../agent/docsBlock.js'; // pure, no imports
 
 export const REF_MAX_CHARS = 20000;
 export const READOUT_ROWS = 8;
@@ -76,7 +78,8 @@ export function refReadout(refs) {
 }
 
 export function turnRefs(refs, live) {
-  const list = Array.isArray(refs) ? refs : [], text = list.length && live ? refsBlock(list) : '', note = list.length && !live ? refReadout(list) : '';
+  const list = Array.isArray(refs) ? refs : [], text = list.length && live ? refsBlock(list) + docsBlock(list) : '', note = list.length && !live ? refsNote(list) : '';
   let noted = false;
-  return { text, take: (m) => { if (!note || noted || !m || m.role !== 'agent') return m; noted = true; return { ...m, text: (m.text ? m.text + '\n\n' : '') + note }; } };
+  return { list, live: !!live, text, done: () => { noted = true; },
+    take: (m) => { if (!note || noted || !m || m.role !== 'agent') return m; noted = true; return { ...m, text: (m.text ? m.text + '\n\n' : '') + note }; } };
 }

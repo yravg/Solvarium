@@ -40,6 +40,7 @@ import { routeMention, answerAsAgent, memoryLabel } from '../agent/rosterChat.js
 import { ROSTER, packInfo, rosterText } from '../agent/roster.js';
 import { getLocale } from '../i18n/index.js';
 import { readReplySpeed, writeReplySpeed } from '../agent/replySpeed.js';
+import { examplesFor, routeAnswer, CONSTRUCTION_EXAMPLES } from '../agent/answers.js';
 
 // Schedule-agent answers that have an analysis screen behind them get a chip that opens it.
 const SCREEN_OF = {
@@ -51,32 +52,8 @@ const SCREEN_OF = {
 };
 
 export const agentChatActions = {
-  agentExamples() {
-    if (this.state.datasetKey === 'construction') {
-      return [
-        'When is #Superstructure planned to start?',
-        'Add inspection activity 5 days after #drainage activities',
-        'Add 20% to the duration of all #Piling activities',
-        'Productivity of all #Piling is down 20%',
-        "I need to add an activity called 'Inspect equipment' to each child of the WBS #Construction. It takes 2 days, and goes between 'Bulk excavation' and 'Piling'.",
-        'Why is the start of Excavation in Building 2 starting so late?',
-        'Show the driving path',
-        'Show me #Piling activities for next month',
-        'What activities do I need to accelerate to get #A16 2 weeks earlier?',
-        'Apply modes sample',
-        'Compare critical path',
-        'Export schedule summary PDF',
-        'Show schedule summary',
-        'Show schedule assurance',
-        'Fix open ends',
-        'Show critical path',
-        'Run DCMA checks',
-        'Level resources',
-      ];
-    }
-    return ['Double the duration of #J5', 'When does #J14 finish?', 'Show critical path', 'Which activity is on the critical path?', 'What is the total float of #J5?', 'Which activity is causing the most delay?', 'How many overloaded resource-days are there?', 'What is the resource-constrained duration?', 'Level the schedule', 'Optimize for 1000 iterations', 'Run DCMA checks', 'Fix open ends', 'Optimize'];
-  },
-  async agentSend(text, by = 'planner', o = {}) { // o.refs: chat references of this turn (Home composer, chatRefs.js turnRefs): a ready model reads them (the early rules answer is skipped), else the first reply says what they hold
+  agentExamples() { return this.state.datasetKey === 'construction' ? CONSTRUCTION_EXAMPLES : examplesFor(this.project, this.baseline); }, // WF-T03: ids of the OPEN project, never fixed ones
+  async agentSend(text, by = 'planner', o = {}) { // o.refs: chat references of this turn (Home composer, chatRefs.js turnRefs): a ready model reads them (the early rules answer is skipped), else the first reply names them
     const msg = String(text || '').trim();
     if (!msg || this.state.agent.busy || !this.state.ready) return;
     const p = this.project, mod0 = this.state.agent.model, refs = turnRefs(o && o.refs, !!(mod0 && mod0.on && providerReady(activeProvider(mod0)))), refsTxt = refs.text; // synchronous: the composer reads the pushed user message right after the call
@@ -89,6 +66,7 @@ export const agentChatActions = {
     // AGT-002: every turn names its tool before it runs; a caller below the tool's tier gets a refusal, nothing runs (agent/tiers.js)
     const gate = (tool) => { const g = toolGate(tool, by); Object.assign(turn, { tool, tier: g.tier }); if (!g.ok) throw g; };
     try {
+      if (refs.list.length) { const c = await import('../agent/contextAnswer.js').then(m => m.contextChatTurn(this, { msg, refs: refs.list, live: refs.live })); if (c) { gate(c.tool); step('ctx', 'Reading the attached files'); refs.done(); await reply(c.reply); return; } } // WF-T02: a progress return -> a proposal (Accept applies it); offline, letters and workbooks are answered from the files
       // @handle: a roster agent answers in-app (agent/rosterChat.js); the pills never reach the rule parser below
       const rt = routeMention(msg);
       if (rt) { gate('kb_answer'); await this.agentAskRoster(rt, history, reply); return; }
@@ -97,6 +75,7 @@ export const agentChatActions = {
         const w = await import('../workspace/logic/chatWire.js').then(m => gate('scenarios') || m.chatWire(this, msg), () => null); // a refused gate throws past the load-failure handler
         if (w) { await reply(w); return; }
       }
+      if (routeAnswer(msg)) { const pa = await import('../agent/answersApp.js').then(m => m.answerTurn(this, msg), () => null); if (pa) { gate(pa.tool); step('ans', 'Answering from the schedule', pa.key); await reply(pa.reply); return; } } // WF-T03: plain questions get the number or the analysis (agent/answers.js ANSWER_ROUTES)
       { const d = await import('../agent/dashApp.js').then(m => m.dashChatTurn(this, msg)); if (d) { gate(d.tool); step('dash', 'Reading the dashboard'); await reply(d.reply); return; } } /* DSH-030..032: dashboard wording -> a proposal card for ext.DASH, a tile explained, or the code-tile refusal */ { const x = (this._xTools && this._xTools.size ? await import('../plugins/agentTools.js').then(m => m.agentExtTurn(this, msg, { by })) : null) || (/\b(make|create|build|draft|write|buat\w*)\b[^.?!]{0,20}\bmod\b/i.test(msg) ? await import('../plugins/makeModChat.js').then(m => m.makeModTurn(this, msg)) : null) || (/\b(community|forum|komunitas)\b/i.test(msg) ? await import('../community/agentSearch.js').then(m => m.agentCommunityTurn(msg)).catch(() => null) : null); if (x) { await reply(x); return; } } // PLG-052 extension agent tools, MOD-009 make a mod (a draft, plugins/makeModChat.js), then community search (read only) { const m = await import('../analysis/newschedule/intent.js'), w = this.wsOpen && m.newScheduleIntent(msg); if (w) { gate('help'); step('build', 'Opening New schedule'); this.wsOpen('F190', { prefill: w }); await reply(m.prefillReply(w)); return; } } // NS-09: "new schedule for a 12 km pipeline starting 5 Jan" opens the wizard prefilled; rules only, writes nothing
       if (/\b(?:create|build|make|generate|draft|prepare|set\s+up|buat(?:kan)?|bikin|susun)\b[^.?!]{0,40}\b(?:schedules?|programmes?|jadwal)\b[^.?!]{0,20}\b(?:of|for|untuk)\b|\bnew\s+(?:schedule|project)\s+(?:of|for)\b/i.test(msg)) { gate('help'); step('build', 'Opening the Schedule Builder'); await reply({ role: 'agent', text: 'I can build it with the **Schedule Builder**: your description is filled in, then up to six scope questions (each can be skipped), a detail level, and Generate. The engine checks the schedule before anything opens, and you choose to open it as a new project or a version.', chips: [], mode: 'rules', builder: { describe: msg } }); return; } // GEN: "create a schedule of / for X" is a new schedule, not an edit of the open one; the reply opens the builder (agent/scheduleBuilder.js)
       const q = Agent.matchQuery(p, msg, { lastDiagnoseId: this.state.agent.lastDiagnoseId }); if (q) turn.queryType = q.type;
@@ -375,6 +354,7 @@ export const agentChatActions = {
     const sess = ag.sessionId && this.sessions ? this.sessions.get(ag.sessionId) : null;
     if (sess && sess.project && sess.project !== this.agentProjectTag().project) return; // expired: asked on another project
     if (this._stream === 1) return; if (prop.dash) return import('../agent/dashApp.js').then(m => m.dashDecide(this, msgT, accept, prop)); // a large set is streaming in (Cancel is on its progress bar); DSH-031: a dashboard proposal writes ext.DASH only
+    if (prop.action) { const who = this._autoApply ? 'auto' : by; return import('../agent/answersApp.js').then(m => m.actionDecide(this, msgT, accept, prop, who)); } // WF-T03: set baseline / export to P6 (agent/answersApp.js), the planner's own Accept only
     if (!accept) {
       this.setState(s => {
         const msgs = s.agent.msgs.slice();
@@ -400,7 +380,8 @@ export const agentChatActions = {
     let unit = this.unit();
     const spSv = this.agentSpider(); // a Spider project: the numbers are the Spider view's (working days, finish with the time), before and after
     const spBefore = spSv ? this.spiderHeadline(spSv.sd.kind) : null;
-    const edited = prop.fix ? cleanseApply(this.project, prop.fix.props).project : prop.structural ? Agent.applyStructural(this.project, prop.structural) : Agent.applyEdits(this.project, prop.edits);
+    if (prop.fix && prop.fix.kind === 'progress' && !this._ctxAnswer) return import('../agent/contextAnswer.js').then(m => { this._ctxAnswer = m; this.agentDecide(msgT, accept, draft, by, plan); }); // WF-T02: a progress proposal applies one statusUpdate
+    const edited = prop.fix && prop.fix.kind === 'progress' ? this._ctxAnswer.applyProgressFix(this.project, prop.fix) : prop.fix ? cleanseApply(this.project, prop.fix.props).project : prop.structural ? Agent.applyStructural(this.project, prop.structural) : Agent.applyEdits(this.project, prop.edits);
     const loop = prop.fix || prop.kind === 'analysis' ? loopBlock(edited) : null;
     if (loop) {
       this.agentPush({ role: 'agent', text: 'Not applied: the edits would create a logic loop (' + loop.text + ').\nProposal left pending — schedule unchanged.', chips: [], mode: 'rules', warn: true });

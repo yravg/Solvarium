@@ -4,7 +4,16 @@
 // Contract
 //   docsBlock(refs, max = DOCS_MAX_CHARS) -> string   '' when no reference is a document (kind 'document'); else a heading per document, the
 //     rules' reading of it (letter date, time limits with their due date and count, clauses) and its text, cut at max characters (said in the text)
+//   refsNote(refs) -> string   '' for no refs; else one line under a rules answer (a first review, a query) asked with files attached: each
+//     file by name and what it is (document, or its sheet count), read as context and not the open schedule
 export const DOCS_MAX_CHARS = 20000;
+
+export function refsNote(refs) {
+  const list = (refs || []).filter(r => r && r.name);
+  if (!list.length) return '';
+  const what = (r) => (r.kind === 'document' ? 'document' : (r.sheets || []).length === 1 ? '1 sheet' : (r.sheets || []).length + ' sheets');
+  return 'Read as context with this question, not the open schedule: ' + list.map(r => '**' + r.name + '** (' + what(r) + ')').join(', ') + '. Ask about them by name.';
+}
 
 export function docsBlock(refs, max = DOCS_MAX_CHARS) {
   let out = '';

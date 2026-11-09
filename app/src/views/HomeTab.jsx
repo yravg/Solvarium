@@ -202,8 +202,9 @@ export default function HomeTab({ app, v }) {
   const close = () => { setSideSaved(false); if (toggleRef.current) toggleRef.current.focus(); }; // HOM-009: Esc closes, focus returns to the toggle
   const hi = H.greeting({ hour: new Date().getHours(), name, seed });
   let info = null; try { info = app.wsShellInfo ? app.wsShellInfo() : null; } catch { info = null; }
-  const open = !!(app.projActive && app.projActive()); // HOM-040: no project means no open schedule from the Projects store, not the built-in sample
-  const ctx = open ? H.contextLine(app.project, info && info.dataDate) : null; // the same data date as the status bar (HOM-005)
+  const custom = app.state.datasetKey === 'custom' ? app._custom : null; // WF-T07: an import not filed yet (parent prompt, store saving) is open too
+  const ctx = H.openOf({ active: !!(app.projActive && app.projActive()), custom: !!custom, project: app.project, fileDataDate: custom && custom.meta && custom.meta.dataDate, dataDate: info && info.dataDate }); // HOM-040: never the built-in sample; HOM-005: the file's data date, else the status bar's
+  const open = !!ctx;
   const imp = app.state.homeImport; // step 6: the read, a failure, the check and the drop highlight in the composer (HOM-022, 023, 060, 080)
   const iv = I.homeView({ narrow: width < 1100, over: !!v.dropOver, phase: imp && imp.phase, preview: !!v.importPreview });
   const down = I.modelDown(v.agChat, app.state.agent && app.state.agent.msgs); // HOM-063: the chip reads Skedy · Rules and a note says why
@@ -236,7 +237,7 @@ export default function HomeTab({ app, v }) {
                 : tr('ws.home.no_schedule')}</p>
             </>}
             {thread ? <React.Suspense fallback={null}><HomeThread v={v} app={app} /></React.Suspense> : null}
-            <HomeComposer app={app} v={down ? { ...v, agChat: { ...v.agChat, value: 'rules' } } : v} top={<HomeImport app={app} v={v} slot={iv.slot} />} onSent={() => setThreadOn(true)} askRef={askRef} />
+            <HomeComposer app={app} v={down ? { ...v, agChat: { ...v.agChat, value: 'rules' } } : v} top={<HomeImport app={app} v={v} slot={iv.slot} />} onSent={() => setThreadOn(true)} askRef={askRef} open={ctx} />
             {thread ? null : <>
               {msgs.length ? <p className="home-thr-resume"><button type="button" className="home-link" data-testid="home-thread-resume" onClick={() => setThreadOn(true)}>{tr('ws.hub.thread_resume', { n: msgs.length })}</button></p> : null}
               <HomeFirstLook app={app} />
