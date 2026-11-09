@@ -53,6 +53,15 @@ export const historyActions = {
     H.push(h, { label, kind: kind || kindOf(String(label)), snap: this._undo, user: auditUser() });
     this._histDirty = (this._histDirty || 0) + 1;
   },
+  // WF-T10: a step whose change lives outside the schedule (the delay event log): the schedule snapshot is the state as it is, and histMove runs
+  // side.undo / side.redo of every such step it crosses, so Undo and Redo take the change back and forth as one step like any edit
+  histSide(label, side, kind = 'accept') {
+    const h = this.histSync();
+    this.histFlush();
+    this.snapOnce(label);
+    H.push(h, { label, kind, snap: this._undo, user: auditUser(), side });
+    this._histDirty = (this._histDirty || 0) + 1;
+  },
   histCapture() { const keep = this._undo; this.snapOnce('state'); const s = this._undo; this._undo = keep; return s; },
   // write the newest applied step to the audit log with the field changes it made (its after-state is the live project)
   histFlush() {
@@ -86,6 +95,8 @@ export const historyActions = {
     const step = h.steps[Math.min(from, to)];
     for (let i = to; i < from; i++) if (h.steps[i].memId) try { memRecord({ id: h.steps[i].memId, outcome: 'undone' }); } catch (e) { bestEffort('agent memory: undone')(e); } // an Accept taken back is learned as undone
     this.histRestore(snap, verb + ' · ' + (to < from ? step.label : h.steps[to - 1].label));
+    for (let i = from - 1; i >= to; i--) if (h.steps[i].side) try { h.steps[i].side.undo(); } catch (e) { bestEffort('undo: a change outside the schedule')(e); }
+    for (let i = from; i < to; i++) if (h.steps[i].side) try { h.steps[i].side.redo(); } catch (e) { bestEffort('redo: a change outside the schedule')(e); }
     const t = H.topStep(h); this._undo = t ? t.snap : null;
     try { createAuditLog().append({ action: verb.toLowerCase(), user: auditUser(), project: this.histProjectKey(), version: this.histVersionLabel(), text: step.label }); } catch { /* audit is best effort */ }
     this._histDirty = Math.max(0, (this._histDirty || 0) + (to < from ? -1 : 1) * Math.abs(to - from));
