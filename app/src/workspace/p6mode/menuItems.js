@@ -1,7 +1,12 @@
-// P6 Mode menu items logic (PM-002, PM-024, PM-025, PM-026): converts P6 menu items to ContextMenu items.
+// P6 Mode menu items logic (PM-002, PM-021..026): converts P6 menu rows to ContextMenu items.
+// PM-023 mechanics (mechanics.js): toggles (live check), one-of groups (radios), split items (caption = dialog, arrow = presets),
+// the numbered Recent Projects list and the optional short menus (every run is noted as used).
 import { MENUS, enabledIn } from './menu.js';
 import { ACTIONS } from './actions.js';
+import { PRESETS } from './actionsView.js';
+import { keyOf, REASONS, groupOf, pickOf, liveCheck, SPLIT, RECENT_MAX, prefsOf, noteUsed, shortOn, setShort } from './mechanics.js';
 import { setMode } from '../logic/modes.js';
+import { getPanels } from '../logic/panels.js';
 import { tr } from '../../i18n/index.js';
 import { runAct } from '../shell/barActions.js';
 import { sideSchedules } from '../logic/homeMenu.js';
@@ -9,22 +14,26 @@ import { readRibbon, setRibbon } from '../logic/ribbonPref.js';
 
 function recentItem(n, L, app, onClose) {
   const dis = !enabledIn(n, L);
-  const rows = sideSchedules(app && app.state && app.state.projRows, 9);
-  const sub = rows.map((r, i) => ({
+  const all = sideSchedules(app && app.state && app.state.projRows, RECENT_MAX + 1);
+  const go = (id) => () => {
+    if (onClose) onClose();
+    const p = ((app.state && app.state.projRows) || []).find(x => x.id === id);
+    if (p && app.projGo) app.projGo(p);
+    else if (p && app.projOpen) app.projOpen(p);
+  };
+  const sub = all.slice(0, RECENT_MAX).map((r, i) => ({
     type: 'item',
     key: 'p6-recent-' + r.id,
     testid: 'p6-item-recent-' + i,
     label: (i + 1) + ' ' + r.name,
-    run: () => {
-      if (onClose) onClose();
-      const p = ((app.state && app.state.projRows) || []).find(x => x.id === r.id);
-      if (p && app.projGo) app.projGo(p);
-      else if (p && app.projOpen) app.projOpen(p);
-    },
+    accel: String(i + 1),
+    run: go(r.id),
   }));
+  if (all.length > RECENT_MAX) sub.push({ type: 'item', key: 'p6-recent-more', testid: 'p6-item-recent-more', label: 'More...', sep: true, run: () => { if (onClose) onClose(); runAct(app, { do: 'home' }); } });
   return {
     type: 'item',
     key: n.id,
+    useKey: n.id,
     testid: 'p6-item-' + n.id,
     label: n.cap,
     hint: n.sc || '',
@@ -38,39 +47,62 @@ function recentItem(n, L, app, onClose) {
   };
 }
 
-export function toContextMenuItems(items, L, app, onClose) {
+// The arrow of a split item: its presets as menu rows (a preset ran = the dialog's row was used).
+function presetItems(key, app, onClose, prefs) {
+  return PRESETS[key](app).map(p => ({
+    type: 'item', key: key + ':' + p.key, testid: 'p6-preset-' + key + '-' + p.key.replace(/[^a-z0-9]+/gi, '-'), label: p.label,
+    role: 'menuitemradio', on: !!p.on,
+    run: () => { if (onClose) onClose(); noteUsed(prefs, key); p.run(); },
+  }));
+}
+
+/** P6 rows -> ContextMenu items. ctx: { path } = the caption path of `items` (default: the P6 menu that owns them). */
+export function toContextMenuItems(items, L, app, onClose, ctx = {}) {
+  const top = MENUS.find(m => m.items === items);
+  const path = ctx.path || (top ? [top.name] : []);
+  const prefs = ctx.prefs || prefsOf(app);
+  const bottom = ctx.bottom || getPanels().get('bottom');
+  const rp = ctx.rp || readRibbon();
   return items.map((n, i) => {
     if (n.id === 'dxBarSubItemRecentProjects') return recentItem(n, L, app, onClose);
     const dis = !enabledIn(n, L);
     const hasKids = n.kids && n.kids.length > 0;
+    const key = keyOf(n, path);
+    const act = key ? ACTIONS[key] : null;
+    const wired = !!act;
+    const split = wired && !hasKids && SPLIT.includes(key) && !!PRESETS[key];
+    const group = groupOf(key);
+    const kidCtx = { path: [...path, n.cap], prefs, bottom, rp };
 
-    const id = n.id || (n.cap === 'About Primavera P6 Professional' ? 'mnuHelpAbout' : null);
-    const act = id ? ACTIONS[id] : null;
-    const wiredAction = act ? () => act(app) : null;
-
-    const disabled = dis || !wiredAction;
-    const reason = dis ? tr('ws.p6mode.not_available') : (!wiredAction ? tr('ws.p6mode.not_yet') : undefined);
-    const role = n.ck === true || n.ck === false ? 'menuitemcheckbox' : 'menuitem';
+    const disabled = dis || !wired;
+    const reason = dis ? tr('ws.p6mode.not_available') : (!wired ? tr(REASONS[key] || 'ws.p6mode.not_yet') : undefined);
+    const live = key ? liveCheck(key, app, rp) : undefined;
+    const role = group ? 'menuitemradio' : (n.ck === true || n.ck === false ? 'menuitemcheckbox' : 'menuitem');
+    const on = group ? pickOf(group, app, bottom) === key : (live !== undefined && wired ? live : n.ck === true);
 
     return {
       type: 'item',
-      key: n.id || (n.cap + i),
-      testid: n.id ? 'p6-item-' + n.id : ('p6-item-' + i),
+      key: n.id || key || (n.cap + i),
+      useKey: key,
+      testid: key ? 'p6-item-' + key.replace(/[^a-z0-9_]+/gi, '-') : ('p6-item-' + i),
       label: n.cap,
       hint: n.sc || '',
       sep: !!n.sep,
       icon: n.icon ? (n.icon.startsWith('p6:') ? n.icon : 'p6:' + n.icon) : null,
       role,
-      on: n.ck === true,
+      on,
       disabled: hasKids ? dis : disabled,
       reason: hasKids ? (dis ? reason : undefined) : reason,
-      sub: hasKids ? toContextMenuItems(n.kids, L, app, onClose) : undefined,
-      run: wiredAction && !dis ? () => { if (onClose) onClose(); wiredAction(); } : undefined, // PM-021: a row greyed by its letter never runs
+      split: split && !disabled ? true : undefined,
+      sub: hasKids ? toContextMenuItems(n.kids, L, app, onClose, kidCtx) : (split && !disabled ? presetItems(key, app, onClose, prefs) : undefined),
+      subTestid: split ? 'p6-presets-' + key : undefined,
+      run: wired && !dis && !hasKids ? () => { if (onClose) onClose(); noteUsed(prefs, key); act(app); } : undefined, // PM-021: a row greyed by its letter never runs
     };
   });
 }
 
 export function getSolvariumMenuItems(app, onClose) {
+  const prefs = prefsOf(app);
   return [
     {
       type: 'item',
@@ -130,6 +162,16 @@ export function getSolvariumMenuItems(app, onClose) {
       hint: 'F10',
       icon: 'p6:commit',
       run: () => { if (onClose) onClose(); runAct(app, { do: 'script', what: 'fav' }); },
+    },
+    {
+      type: 'item',
+      key: 'solv-short',
+      testid: 'p6-solv-short',
+      label: tr('ws.p6mode.m_short'),
+      role: 'menuitemcheckbox',
+      on: shortOn(prefs),
+      sep: true,
+      run: () => { if (onClose) onClose(); setShort(prefs, !shortOn(prefs)); },
     },
   ];
 }
