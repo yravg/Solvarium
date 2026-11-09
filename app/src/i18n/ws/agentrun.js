@@ -77,6 +77,7 @@ const S = {
   'ws.agr.helpful': ['Helpful', 'Membantu'],
   'ws.agr.not_helpful': ['Not helpful', 'Tidak membantu'],
   'ws.agr.rules': ['Rules', 'Aturan'],
+  'ws.agr.llm': ['LLM', 'LLM'],
   // steering and approvals (CH19)
   'ws.agr.steering': ['Agent steering', 'Kemudi agen'],
   'ws.agr.note_label': ['Note for the agent', 'Catatan untuk agen'],
