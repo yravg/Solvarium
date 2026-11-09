@@ -51,7 +51,8 @@ export const ANSWER_ROUTES = [
   { key: 'critcount', tool: 'q', test: (m) => CRIT_COUNT.test(m) },
   { key: 'finish', tool: 'q', test: (m) => FINISH.test(m) && !ASK_FOR.test(m) && !/\bstart\b|\bp\s?\d{2}\b|probabil|confiden/i.test(m) }, // a P80 finish is the risk answer
 ];
-export const routeAnswer = (msg) => { const m = String(msg || ''); return (ANSWER_ROUTES.find(r => r.test(m)) || {}).key || null; };
+// "Open the look-ahead", "where is the TIA", "how do I export": a navigation request is the catalogue's (opens the window), never an answer route
+export const routeAnswer = (msg) => { const m = String(msg || ''); if (ASK_FOR.test(m)) return null; return (ANSWER_ROUTES.find(r => r.test(m)) || {}).key || null; };
 export const routeOf = (key) => ANSWER_ROUTES.find(r => r.key === key) || null;
 
 // ------------------------------------------------------------------ help examples with the open project's ids

@@ -40,6 +40,12 @@ export const RELEASES = [
       s('F198', null, 'Pick a draft, edit it, then Copy or Export.')),
     e('WF-T02', 'improved', 'Files that are not schedules', 'Files that are not schedules no longer dead-end: an MS Project .mpp, an activity list or a letter dropped on an import now says what to do instead (Save As XML, Import wizard, Import from text, attach it with your question on Home). Reading letters, progress sheets and workbooks with your question arrives with the Home drop update.',
       t('home', null, 'Drop a file on Home.')),
+    e('WF-T03', 'improved', 'Plain questions get answers', 'Ask Skedy plain questions and get the answer with its source: Analyze this schedule, CPI / SPI / EAC, what changed since the last update, which activities slipped against the baseline, the 3-week look-ahead, the milestone forecast, and EoT for a described delay. Setting the baseline, exporting to P6 and saving a version are proposals you Accept.',
+      t('home', null, 'Ask: Analyze this schedule.')),
+    e('WF-T01', 'improved', 'Every file is a chip', 'Drop several files on Home and each one shows as a chip in the composer before you press Send, the schedule with its import state included. A second schedule in the same drop is no longer left out: press Compare with the open schedule and Skedy saves a later revision as the next update and tells you what changed. A progress sheet becomes a proposal you Accept; a letter, minutes or e-mail (PDF, Word, .eml) is read with your question.',
+      t('home', null, 'Drop a schedule and a letter together, then ask.')),
+    e('WF-T07', 'improved', 'Home shows the open schedule', 'Home now always names the open schedule and its own data date, even right after an import. The import summary no longer covers the chat, and Accept / Reject on a proposal stay visible above the composer.',
+      t('home', null, 'The schedule chip shows what is open.')),
   ] },
   { id: 'spidermode-1109', date: '2026-11-09', title: 'Spider Mode', entries: [
     gap(e('SM-001', 'new', 'Spider Mode', 'Pick Spider Project on the Mode tab and Spider\'s menus take the tab row; the Solvarium menu at the end leads back. The bar follows your view: the Gantt, Table, Dashboard, diagram and Main window each show their own Spider menus, and the Window menu marks the active one.',
