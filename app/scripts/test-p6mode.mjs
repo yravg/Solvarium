@@ -132,8 +132,7 @@ const toolsItems = toContextMenuItems(MENUS.find(m => m.name === 'Tools').items,
 const schedItem = toolsItems.find(it => it.label === 'Schedule ...');
 ok(schedItem, 'Tools > Schedule ... found');
 eq(schedItem.disabled, false, 'Tools > Schedule ... is enabled in Activities view');
-schedItem.run();
-ok(openedF19, 'Tools > Schedule ... calls F19');
+ok(typeof schedItem.run === 'function', 'Tools > Schedule ... runs (M5: the engine, test-p6mode-m5.mjs)');
 
 const helpItems = toContextMenuItems(MENUS.find(m => m.name === 'Help').items, 'A', dummyApp, () => {});
 const localHelp = helpItems.find(it => it.label === 'Local Help...');
@@ -235,7 +234,7 @@ for (const id of [...wiredTools, ...wiredAdmin]) {
   ok(typeof ACTIONS[id] === 'function', `M5 action ${id} is a function`);
 }
 const stubApp = { wsOpen: (id) => { stubApp._opened = id; }, setState: (s) => { stubApp._state = s; } };
-for (const id of ['mnuToolsScheduling','mnuToolsResourceLeveling','mnuAdminCurrencies','mnuReportsPublishWebSite','mnuProjectChecker']) {
+for (const id of ['mnuAdminCurrencies','mnuReportsPublishWebSite','mnuProjectChecker']) { // Schedule / Level run the engine since M5 (test-p6mode-m5.mjs)
   stubApp._opened = null;
   ACTIONS[id](stubApp);
   ok(stubApp._opened !== null, `M5 ${id} calls wsOpen`);
@@ -361,7 +360,7 @@ eq(runP6Key(ev({ key: 'F1', ctrlKey: true }), app), true, 'Ctrl+F1 is claimed');
 eq(runP6Key(ev({ key: 'z', ctrlKey: true, target: { tagName: 'INPUT', type: 'text' } }), app), false, 'Ctrl+Z while typing stays in the field');
 eq(p6OwnsEvent(ev({ key: 'F5' })), false, 'F5 stays with the browser');
 eq(p6OwnsEvent(ev({ key: 'f', altKey: true })), true, 'Alt+F belongs to the P6 menu listener');
-ok(!p6OwnsEvent(ev({ key: 'F9' })), 'F9 is a Tools key, left for its wave');
+ok(p6OwnsEvent(ev({ key: 'F9' })), 'F9 is the P6 Schedule key in P6 Mode (M5)');
 
 const solv = getSolvariumMenuItems(app, () => {});
 await solv.find(it => it.hint === 'F7').run();
@@ -382,3 +381,4 @@ console.log(`\ntest-p6mode: ${checks} checks passed`);
 
 // The wave suites run inside test:p6mode (already a CI step and in the fast gate), so no new npm script is needed.
 await import('./test-p6mode-m3.mjs');
+await import('./test-p6mode-m5.mjs');
