@@ -185,7 +185,7 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
         return send(200, pub(cfg));
       }
       if (url.pathname === '/api/model-setup/test' && req.method === 'POST') {
-        const { id, ...rest } = body;
+        const { id, keepOld, ...rest } = body; // keepOld (chat shell key sheet): a failing replacement key is not stored
         let next;
         try { next = applyPatch(cfg, { provider: { id, ...rest } }, checkUrlShape); } catch (e) { return send(400, { error: e.message }); }
         let h;
@@ -195,6 +195,7 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
           if (!h.ok && rest.login && isLoopback(req) && /sign/i.test(h.detail || '')) h = await cli.login();
           if (h.ok) h = { ...h, models: CLAUDE_LOGIN_MODELS };
         } else h = await providerHealth(providerFor(next, id), guardFetch(fetchImpl, next.localHosts, lookup));
+        if (!h.ok && keepOld === true) return send(200, { ...h, cfg: pub(cfg) });
         const cur = next.providers[id] || {};
         const model = h.ok && !cur.model && h.models.length ? pickModel(presetById(id).model, h.models, '') : cur.model;
         next = applyPatch(next, { provider: { id, connected: h.ok, ...(h.ok ? { models: h.models } : {}), ...(model ? { model } : {}) } });

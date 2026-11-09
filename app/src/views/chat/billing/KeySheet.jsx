@@ -72,7 +72,7 @@ export function KeySheet({ api, store, byok, provider, user, onClose, onSaved, o
     try {
       if (st.mode === 'browser') h = await providerHealth({ ...providerFor(cfg || st.initial, pid), ...patch() });
       else {
-        h = await st.test(pid, patch());
+        h = await st.test(pid, { ...patch(), keepOld: true }); // a failing replacement key never overwrites the saved one (CHS-061)
         if (h && h.cfg) setCfg(h.cfg);
         if (!h.ok && !saved && st.save) setCfg(await st.save({ provider: { id: pid, forget: true } })); // nothing stays stored after a failed first test
       }
