@@ -64,6 +64,13 @@ export const RELEASES = [
       s('F193', 'sc-source', 'Pick WBS, an activity code or a custom field to make blocks.')),
     e('OPEN-01', 'improved', 'Projects open faster', 'Revisits skip re-checking every file, and the built-in self-tests no longer run while the first screen is still loading.',
       t('projects', null, 'Open a project: the first screen comes up sooner.')),
+    e('ALI-45-2', 'new', 'Resources by activity code, area density', 'In Assignments, pick a code type, give each value a resource, and every activity with that value gets it in one undoable step. Resource loading has a new Area density tab: people per area per day and the areas above your limit.',
+      s('F11', 'f11-codeload', 'Pick a code type, then a resource for each value.'),
+      s('F14', 'f14-area', 'Set a people limit; areas above it are flagged.')),
+    e('ALI-36-3', 'improved', 'PDF markups become site blocks', 'Site canvas can read the markups drawn on a PDF plan and turn each one into a block. Block labels now meet the contrast standard.',
+      s('F193', 'sc-source', 'Pick PDF markups as the block source.')),
+    e('ALI-37-2', 'improved', 'Suggest soft links', 'Logic review lists the links the preferential-logic check (M06) flags; accept one or all, and each accept is one undo step.',
+      s('F191', 'f191', 'Press Suggest soft links, then Accept one or Accept all.')),
   ] },
   { id: 'contract-tab', date: '2026-11-08', title: 'Contract tab', entries: [
     e('CT-01', 'new', 'Contract tab', 'Agreement, milestones with liquidated damages, Exhibit A scope by industry and Exhibit C schedule rules per contract form. LD exposure per update period and scenario, notice deadlines and EoT; Development projects open with a sample agreement.',
