@@ -6,6 +6,7 @@ import { getWallet, postTopup, getTopup, getUsage, getUsageRuns, usageCsvUrl } f
 import { getLocale } from '../../../i18n/index.js';
 import { tr, useLocale, Sheet, useMe, refreshMe } from './base.jsx';
 import { PACKS, packOf, METHODS, methodsFor, fixMethod, formatRp, formatPackCredits, formatCredits, walletOf, split, PLAN_ORDER, PLAN_LINES, planPrice } from './logic.js';
+import { bestEffort } from '../../../util/safe.js';
 
 const POLL_MS = 2000;
 const pad = (n) => String(n).padStart(2, '0');
@@ -119,7 +120,7 @@ function TopUpView({ scope, onClose, onBack, onPaid }) {
       setErr(r.gate ? r.gate.message : tr('ws.cbill.start_failed'));
       return;
     }
-    if (tab) { try { tab.opener = null; tab.location.href = url; } catch { /* the link in the pending state still opens it */ } }
+    if (tab) { try { tab.opener = null; tab.location.href = url; } catch (e) { bestEffort('the link in the pending state still opens it')(e); } }
     setOrder({ orderId: r.data.orderId, invoiceUrl: url });
     setPhase('pending');
   }

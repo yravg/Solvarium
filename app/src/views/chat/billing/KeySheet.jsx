@@ -6,6 +6,7 @@ import { openModelStore, providerFor, providerHealth } from '../../../agent/mode
 import { tickChecklist } from '../../../onboarding/checklist.js';
 import { tr, useLocale, Ic, Sheet, refreshMe } from './base.jsx';
 import { KEY_PROVIDERS, providerName } from './logic.js';
+import { bestEffort } from '../../../util/safe.js';
 
 let shared = null;
 let lastCfg = null; // the newest setup this page saw (a store's `initial` is only its first read)
@@ -13,7 +14,7 @@ const keep = (c) => { if (c) lastCfg = c; return c; };
 const sharedStore = () => {
   if (!shared) {
     let ls = null, ss = null;
-    try { ls = localStorage; ss = sessionStorage; } catch { /* storage blocked: the browser store keeps the key in memory */ }
+    try { ls = localStorage; ss = sessionStorage; } catch (e) { bestEffort('storage blocked: the browser store keeps the key in memory')(e); }
     shared = openModelStore(ls || { getItem: () => null, setItem: () => {} }, ss);
   }
   return shared;

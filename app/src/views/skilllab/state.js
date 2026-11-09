@@ -8,6 +8,7 @@ import { loadLab, saveLab } from '../../agent/skillLab.js';
 import { rulesRoute } from '../../agent/skillEval.js';
 import { buildGrounding, normalizeArgs, providerFor, providerReady, readModelConfig, isDecisionProvider, PROVIDER_PRESETS } from '../../agent/models.js';
 import { lsStore } from './kit.jsx';
+import { bestEffort } from '../../util/safe.js';
 
 /** The lab document and a writer: update(fn) applies fn(doc) → doc at once, saves, re-renders and returns null; a throw in fn is
  * returned (nothing changes). Synchronous, so a caller can read what fn produced right after. */
@@ -64,7 +65,7 @@ export function modelAnswer(api, providerId, project) {
 /** Opens another Settings page: the mounting Settings page passes onOpen(page, detail); without it a window event carries the request. */
 export function openPage(onOpen, page, detail = {}) {
   if (typeof onOpen === 'function') return onOpen(page, detail);
-  try { globalThis.dispatchEvent(new CustomEvent('solv:settings-open', { detail: { page, ...detail } })); } catch { /* no window (tests) */ }
+  try { globalThis.dispatchEvent(new CustomEvent('solv:settings-open', { detail: { page, ...detail } })); } catch (e) { bestEffort('no window (tests)')(e); }
   return undefined;
 }
 
