@@ -28,7 +28,8 @@ The REA folder is not here (searched the whole disk 2026-11-09: no `menu-live.js
 | PRD (10 rows, decisions S1-S9) | approved 2026-11-09 | owner "I approve all" |
 | S0 Canvas | skipped | owner "build them all" (2026-11-09) |
 | S1 Data + switch | done | `spidermode/menu.js` + `scripts/gen-spmenu.mjs`; Spider entry `menuBar: 'spider'`; `spidermode/Bar.jsx` registers itself (imported once by `main.jsx`: `views/Header.jsx` was claimed by another agent; the lead may move the import next to the P6 bar line); test:spidermode 49, test-spidermode-ui green on 33162 |
-| S2 to S5 | open | |
+| S2 Per-view bar + wiring | done | `spidermode/bar.js` windowOf (S3 map: Gantt act / tl / res / mat, Home and Projects -> Main window, Dashboard, tables -> Table; a focused F09 / F34 / F55 / F72 / F75 window wins; any other screen -> Activity Gantt), middle menus from menu.js, Window menu headed by the active view with the one check (SM-006). Coverage over the 15 bars: 1524 items, 378 run, 983 open a screen, 163 greyed with a reason, 0 bare. The 178 Yes / 90 Partly rows of `solvarium-gap.md` are not on this machine: rows are wired through the shell menus and help-audit items; regenerate with the gap table to reach the row-level count. test:spidermode 96, smoke flips Gantt / resource / Table / Home |
+| S3 to S5 | open | |
 
 ## Known unknowns (from the evidence)
 
