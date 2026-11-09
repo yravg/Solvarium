@@ -1595,6 +1595,15 @@ export const CATALOG = [
   "cluster": "gen"
  },
  {
+  "id": "F197",
+  "name": "Generator data: task scope and activities with daily output, levelling on a range, library package, scope update, cost versions and snapshots",
+  "short": "Generator data",
+  "category": "plan",
+  "tier": 3,
+  "stories": 7,
+  "cluster": "gen"
+ },
+ {
   "id": "F196",
   "name": "Period map: zone items by period coloured by the status of their work, play, baseline compare, and the task report per period",
   "short": "Period map",

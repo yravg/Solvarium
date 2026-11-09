@@ -10045,6 +10045,40 @@
    "basis": "descriptor + window over analysis/gen/period: zone items x weeks or months from the data date, status at each period end (done / in progress / not started), Play 600 ms (off under reduced motion), arrow-key stepping, compare with the calculation baseline (late cells), task report per period (cost, labour unit-days, qty) for the Gantt selection; F186 opens an .ifc model as scope (class -> cost item code, qty = box volume, Level zone set); browser smoke in node scripts/test-f194-ui.mjs"
   },
   {
+   "id": "F197",
+   "kind": "window",
+   "title": "Generator data",
+   "area": "plan",
+   "code": [
+    "app/src/workspace/features/F197.js",
+    "app/src/workspace/windows/F197Window.jsx",
+    "app/src/analysis/gen/taskActs.js",
+    "app/src/analysis/gen/levelRange.js",
+    "app/src/analysis/gen/library.js",
+    "app/src/analysis/gen/costVersions.js",
+    "app/src/i18n/ws/gen7.js"
+   ],
+   "tests": [
+    "test:gen",
+    "test:workspace",
+    "test:ribbon-model"
+   ],
+   "windowId": "F197",
+   "gaps": [
+    "task scope / activities / origin are a tab here, not pages of Activity properties (F01)",
+    "range levelling is a tab here, not in F18, and shows peaks, not a histogram",
+    "the library package is a file; no shared company library store (owner Q5: project + package)",
+    "scope update lives here, not as a BoQ to zones mode",
+    "cost versions and snapshots live here, not as F05 tabs"
+   ],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/roadmap/intelligent-scheduling.md"
+   ],
+   "basis": "descriptor + window over analysis/gen: the selected task's BoQ rows (gen.rows), activities with qty / daily output / crew / unit cost and time-based rows, duration by Max (default) / Sum / Off rounded up, generator origin; range levelling with resource limits, task subset, delay (until a unit frees) or stretch (same work), every step re-solved by the engine; library JSON package export (with or without codes) and checked import with add / keep both / replace / skip and missing cost items listed; scope update matching by code and zone tags with delete / keep / keep-and-tag; cost versions from the BoQ, bind (task costs follow), compare by cost item with xlsx, monthly snapshots (frozen, with dates); browser smoke in node scripts/test-f194-ui.mjs"
+  },
+  {
    "id": "F188",
    "kind": "window",
    "title": "Google Drive and Sheets",

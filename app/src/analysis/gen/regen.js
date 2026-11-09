@@ -32,7 +32,7 @@ export function regenerate(project, g, { removeUnstarted = true } = {}) {
     }
     idOf.set(l.key, a.id);
     const dur = toDays(l.hours, hpd), handDur = a.gen.dur != null ? a.dur !== a.gen.dur : a.dur !== toDays(a.gen.hours, hpd), handName = a.gen.name != null && a.name !== a.gen.name;
-    const next = { ...a, volume: l.qty, gen: { ...a.gen, meth: l.meth, path: l.path, qty: l.qty, cost: l.cost, hours: l.hours, name: l.name, dur, removed: undefined } };
+    const next = { ...a, volume: l.qty, gen: { ...a.gen, meth: l.meth, path: l.path, qty: l.qty, cost: l.cost, hours: l.hours, name: l.name, dur, rows: l.rows, removed: undefined } };
     if (!handDur) next.dur = dur;
     if (!handName) next.name = l.name;
     if (a.wbs !== l.wbs) next.wbs = l.wbs;
@@ -48,7 +48,7 @@ export function regenerate(project, g, { removeUnstarted = true } = {}) {
     let id; do id = 'G' + ++n; while (used.has(id)); used.add(id); idOf.set(l.key, id);
     const tmpl = acts.find(a => a.gen && a.gen.key) || {};
     out.push({ id, name: l.name, dur: toDays(l.hours, hpd), volume: l.qty, preds: [], req: {}, cal: tmpl.cal || project.defaultCal, crash: null, wbs: l.wbs,
-      gen: { key: l.key, meth: l.meth, path: l.path, qty: l.qty, cost: l.cost, hours: l.hours, name: l.name, dur: toDays(l.hours, hpd) } });
+      gen: { key: l.key, meth: l.meth, path: l.path, qty: l.qty, cost: l.cost, hours: l.hours, name: l.name, dur: toDays(l.hours, hpd), rows: l.rows } });
     rows.push({ kind: 'added', id, name: l.name, what: ['added'], why: 'new scope' });
   }
   // links: generated ones come from g (lags recomputed); manual ones stay while both ends exist; a flagged (removed) activity keeps its old ones

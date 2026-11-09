@@ -94,7 +94,7 @@ export function assureFlow(strip) {
 }
 
 // Model (owner, 4 Nov; boards IS21-IS28 in docs/design/is-canvas): ALICE and Intelligent Scheduling as one workflow tab, built like Assure.
-// view = [key, opens ('F185:<tab>' | 'F90:<row>' | 'F186' | 'F12:<tab>' | 'F187:<viewer|4d|link|colour>' | 'F194:<generate|regen|method|zones|sets|options>' | 'F195:<lob|lookahead|fields|export>'), stage ('built' or the stage that brings it), p6 icon]. A view not built yet shows its stage, never hidden.
+// view = [key, opens ('F185:<tab>' | 'F90:<row>' | 'F186' | 'F12:<tab>' | 'F187:<viewer|4d|link|colour>' | 'F194:<generate|regen|method|zones|sets|options>' | 'F195:<lob|lookahead|fields|export>' | 'F196' | 'F197:<task|level|library|scope|cost>'), stage ('built' or the stage that brings it), p6 icon]. A view not built yet shows its stage, never hidden.
 export const MODEL = [
   ['scope', [['boq', 'F186', 'built', 'import'], ['scopesets', 'F194:sets', 'built', 'filter'], ['ifcscope', 'F186', 'built', 'stored-image'], ['matrix', 'F185:recipes', 'built', 'project-open'],
     ['rimport', 'F185:recipes', 'built', 'import'], ['rexport', 'F185:recipes', 'built', 'export'], ['library', 'F185:library', 'built', 'portfolios'],
@@ -103,13 +103,13 @@ export const MODEL = [
   ['methods', [['method', 'F194:method', 'built', 'trace-logic'], ['recipes', 'F185:recipes', 'built', 'steps'], ['crewrange', 'F185:recipes', 'built', 'assign-resource'], ['rates', 'F185:recipes', 'built', 'timescale'],
     ['adjacency', 'F185:adjacency', 'built', 'network'], ['sequences', 'F185:adjacency', 'built', 'rel-lines'], ['continuity', 'F90:alice-continuity', 'built', 'integrity'], ['materials', 'F90:alice-materials', 'built', 'assignments']]],
   ['generate', [['template', 'F194:generate', 'built', 'project-new'], ['preview', 'F194:generate', 'built', 'print-preview'], ['ingantt', '', 'S3', 'gantt'], ['strategy', 'F185:whatif', 'built', 'schedule']]],
-  ['optimize', [['ranked', 'F90:alice-ranked', 'built', 'sc-settings'], ['crews', 'F90:alice-crews', 'built', 'assign-by-role'], ['fronts', 'F90:alice-adjacency', 'built', 'network'], ['levelrange', '', 'S7', 'level'], ['daily', '', 'S7', 'activities']]],
+  ['optimize', [['ranked', 'F90:alice-ranked', 'built', 'sc-settings'], ['crews', 'F90:alice-crews', 'built', 'assign-by-role'], ['fronts', 'F90:alice-adjacency', 'built', 'network'], ['levelrange', 'F197:level', 'built', 'level'], ['daily', 'F197:task', 'built', 'activities']]],
   ['compare', [['regen', 'F194:regen', 'built', 'refresh'], ['whatif', 'F185:whatif', 'built', 'global-change'], ['scenarios', 'F185:whatif', 'built', 'layout-open'], ['scatter', 'F185:whatif', 'built', 'chart-view'],
-    ['cost', 'F90:alice-cost', 'built', 'report-run'], ['apply', 'F185:recipes', 'built', 'commit'], ['updscope', '', 'S7', 'update-progress'], ['costver', '', 'S7', 'baseline-assign']]],
+    ['cost', 'F90:alice-cost', 'built', 'report-run'], ['apply', 'F185:recipes', 'built', 'commit'], ['updscope', 'F197:scope', 'built', 'update-progress'], ['costver', 'F197:cost', 'built', 'baseline-assign']]],
   ['fourd', [['fourd', 'F12:ifc', 'built', 'progress-line'], ['periodmap', 'F196', 'built', 'timescaled'], ['lob', 'F195:lob', 'built', 'bars'], ['lookahead', 'F195:lookahead', 'built', 'zoom-fit'], ['udf', 'F195:fields', 'built', 'udf'], ['bi', 'F195:export', 'built', 'code-activity'],
     ['bim4d', 'F187:4d', 'built', 'progress-line'], ['bimlink', 'F187:link', 'built', 'link'], ['bimcolour', 'F187:colour', 'built', 'chart-view']]],
 ];
-export const MODEL_TOOLS = [['options', 'F194:options', 'built', 'user-prefs'], ['islib', '', 'S7', 'portfolios'], ['skedy', '', 'S3', 'hints']];
+export const MODEL_TOOLS = [['options', 'F194:options', 'built', 'user-prefs'], ['islib', 'F197:library', 'built', 'portfolios'], ['skedy', '', 'S3', 'hints']];
 // the menu toolbars: the same screens as the steps, kept both ways (owner, 4 Nov); 'p6' is the one entry only here
 const MODEL_P6 = ['p6', 'F12:export', 'built', 'send-project'];
 export const MODEL_BARS = [['import', ['boq', 'ifcscope', 'matrix']], ['ifc', ['placeholder', 'ifcbase', 'fourd']], ['methods', ['method', 'recipes', 'adjacency']],
