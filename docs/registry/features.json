@@ -10062,6 +10062,37 @@
    "prd": [],
    "help_topics_open": [],
    "basis": "G37: batch review of links inside and crossing a selection, user soft or hard logic, driving path on the Gantt focus filter"
+  },
+  {
+   "id": "F192",
+   "kind": "window",
+   "title": "Optimize",
+   "area": "plan",
+   "code": [
+    "app/src/workspace/features/F192.js",
+    "app/src/workspace/windows/F192Window.jsx",
+    "app/src/workspace/windows/F192Chart.jsx",
+    "app/src/workspace/windows/F192Compare.jsx",
+    "app/src/workspace/windows/F192.css",
+    "app/src/analysis/optimize/solutionSet.js",
+    "app/src/analysis/optimize/solutionMetrics.js",
+    "app/src/i18n/ws/optimize.js"
+   ],
+   "tests": [
+    "test:optimize-screen"
+   ],
+   "windowId": "F192",
+   "gaps": [
+    "Targeted Optimization opens the time-cost acceleration panel, it does not add its solutions to this scatter",
+    "UI smoke test not written; states (empty, error, 390 px, dark) viewed by the builder only where the report says so"
+   ],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/roadmap/alice-parity.md"
+   ],
+   "help_topics_open": [],
+   "basis": "G32: one Optimize screen over explore.js solutions: Plans / Scenarios / Solutions filter, axes chooser, clustering, colour per scenario, numbered dots with popover, one favourite, compare table + CSV (two: Gantt overlay), solutions filter, run across versions"
   }
  ]
 }
