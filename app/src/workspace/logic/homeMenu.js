@@ -17,6 +17,9 @@
 //   greeting({ hour, name, seed }) -> { key, vals }  one line of the part of day, picked by seed (0 <= seed < 1, the view draws it once
 //       per visit); a blank name picks the *_anon key, so no stray comma (HOM-006). No line states a fact about the schedule.
 //   contextLine(project, dataDate) -> null | { name, activities, dataDate }   HOM-005; dataDate is the formatted string the status bar shows
+//   openOf({ active, custom, project, fileDataDate, dataDate }) -> null | { name, activities, dataDate }   WF-T07: the schedule open on Home:
+//       a Projects version (active) or an imported file not filed yet (custom, with activities: the parent prompt is open or the store still
+//       saving), never the built-in sample (HOM-040). dataDate: the file's own (meta.dataDate, its yyyy-mm-dd day), else the status bar's
 //   sideSchedules(rows, limit = 5) -> [{ id, name, count }]   rows from the Projects store: { id, name, activities, opened }, most recent
 //       first, ties by name then id; count null when unknown
 // Refusals: nothing throws; unknown input gives the empty or default answer.
@@ -94,6 +97,13 @@ export function greeting({ hour, name, seed = 0 } = {}) {
   const i = Math.min(n - 1, Math.max(0, Math.floor((Number.isFinite(s) ? s : 0) * n)));
   const who = String(name || '').trim();
   return who ? { key: `ws.home.hi_${part}_${i + 1}`, vals: { name: who } } : { key: `ws.home.hi_${part}_${i + 1}_anon`, vals: {} };
+}
+
+export function openOf({ active = false, custom = false, project = null, fileDataDate = '', dataDate = '' } = {}) {
+  const acts = project && Array.isArray(project.activities) ? project.activities : null;
+  if (!acts || !(active || (custom && acts.length))) return null;
+  const file = /^\d{4}-\d{2}-\d{2}/.test(String(fileDataDate || '')) ? String(fileDataDate).slice(0, 10) : '';
+  return { name: String(project.name || ''), activities: acts.length, dataDate: file || dataDate || '' };
 }
 
 export function contextLine(project, dataDate) {

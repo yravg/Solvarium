@@ -26,7 +26,7 @@ export const agentActions = {
     // each other
     let m = this.lateProposalImpact ? this.lateProposalImpact(msg) : msg; // NFR-003: an impact line the worker made while the reply was held
     if (msg.role === 'agent' && !msg.refs && this.lessons) {
-      const tag = { ...this.agentProjectTag(), dataDate: this.state.startDate };
+      const tag = { ...this.agentProjectTag(), dataDate: this.agentDataDate() }; // WF-T07: the 'dd' of the version chip is the data date, not day 0
       const lessons = this.lessons.forNodes(chipNodeIds(tag.project, msg.chips || [])).filter(l => l.session !== this.state.agent.sessionId).slice(-3);
       const text = lessons.length ? `Earlier on this scope: ${lessons.length} accepted change${lessons.length > 1 ? 's' : ''} (see references).\n` + msg.text : msg.text;
       m = { ...msg, text, refs: refsFor({ tag, chips: msg.chips || [], lessons, text: msg.text }) };
@@ -147,7 +147,19 @@ export const agentActions = {
     const s = this.sessions.get(id); if (!s) return;
     this.setState(st => ({ agent: { ...st.agent, msgs: s.turns, sessionId: id, preset: s.preset || null, view: 'thread' } }));
   },
-  agentSessionNew() { return (!this.state.agent.busy && this.setState(s => ({ homeRefs: [], agent: { ...s.agent, msgs: [], sessionId: null, preset: null, draft: '', draftRev: s.agent.draftRev + 1, draftRefs: [] } }))); },
+  // WF-T07: a Home drop + Send asks before the import is filed as a project; the session then carries the provisional tag ('custom') and its
+  // proposals would read as expired. Filing the open file (state/projects.js) moves that session onto the filed project's tag.
+  // the open schedule's data date as 'yyyy-mm-dd': the imported file's own (meta.dataDate, its day), else the open data day (state/projects.js), else day 0
+  agentDataDate() {
+    const m = this.state.datasetKey === 'custom' && this._custom ? this._custom.meta || {} : {}, f = /^\d{4}-\d{2}-\d{2}/.test(String(m.dataDate || '')) ? String(m.dataDate).slice(0, 10) : '';
+    return f || (this.projOpenDataIso && this.projOpenDataIso()) || this.state.startDate || '';
+  },
+  agentSessionRetag(prev) {
+    const id = this.state.agent.sessionId, s = id && this.sessions ? this.sessions.get(id) : null, tag = this.agentProjectTag();
+    if (!s || s.project !== prev || tag.project === prev || !this.sessions.patch(id, { project: tag.project, version: tag.version })) return;
+    this.setState(st => ({ agent: { ...st.agent, sessRev: st.agent.sessRev + 1 } }));
+  },
+  agentSessionNew() { return (!this.state.agent.busy && this.setState(s => ({ homeRefs: [], homeCompare: null, agent: { ...s.agent, msgs: [], sessionId: null, preset: null, draft: '', draftRev: s.agent.draftRev + 1, draftRefs: [] } }))); },
   agentSessionDelete(id) {
     if (this.state.agent.busy && this.state.agent.sessionId === id) return;
     if (typeof window !== 'undefined' && !window.confirm('Delete this chat?')) return;

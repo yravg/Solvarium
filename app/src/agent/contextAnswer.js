@@ -9,9 +9,10 @@
 //
 // Contract
 //   refRole(ref) -> 'document' | 'progress' | 'schedule' | 'table-context'
-//   contextTurn({ project, startDate, msg, refs, solve, live = false, understood = false }) -> null | { tool, reply: { role: 'agent', text, chips: [], matches, mode: 'rules' }, proposal? }
+//   contextTurn({ project, startDate, msg, refs, solve, live = false, understood = false, routed = false }) -> null | { tool, reply: { role: 'agent', text, chips: [], matches, mode: 'rules' }, proposal? }
 //     understood: the rules read the message as a query or an edit of the open schedule ("show critical path" with a letter attached): then
-//     null (the rules answer), except a progress question or a progress return not applied yet
+//     null (the rules answer), except a progress question or a progress return not applied yet. routed: an answer route of agent/answers.js
+//     takes the question (first review, what changed, a draft; contextChatTurn decides): null even over a pending progress return
 //     proposal (when present): { status: 'pending', kind: 'progress', summary, edits: [{ raw: true, activityId, activityName, field, before, after }],
 //       fix: { kind: 'progress', rows, mode, statusDay }, project, matches, chips: [], scenarioName, editCount } -- the caller adds `id`, passes
 //       it through schedule().propose and drops `project` (as the cleanse proposal does). live: a model is ready and reads the files itself
@@ -28,6 +29,7 @@ import { addDaysIso, dmy } from '../analysis/forensics/rev.js';
 import { sheetKind, refusal } from './fileRole.js';
 import { dateOf } from './contextRead.js';
 import { matchQuery, resolveEditIntent } from './agent.js';
+import { routeAnswer } from './answers.js';
 
 const md = (parts) => (parts || []).map(x => (typeof x === 'string' ? x : '**' + x.b + '**')).join('');
 const rowsOf = (s) => (s && (s.rows || s.grid)) || [];
@@ -194,9 +196,18 @@ function tableAnswer(ref, ctx) {
 }
 
 // ------------------------------------------------------------------ the turn
-export function contextTurn({ project, startDate, msg = '', refs = [], solve = null, live = false, understood = false } = {}) {
+// the files a read-out question is about: those it names, else the kind it names ("the letter" -> documents, "the workbook" -> tables), else all
+const DOC_WORD = /\b(?:letters?|documents?|pdf|e-?mails?|minutes|notices?|memos?)\b/i, TAB_WORD = /\b(?:workbooks?|sheets?|spreadsheets?|reconciliation|tables?|xlsx|excel|csv)\b/i;
+function aboutRefs(list, msg) {
+  const m = String(msg || '').toLowerCase(), named = list.filter(r => m.includes(String(r.name).toLowerCase().replace(/\.[^.]+$/, '')));
+  if (named.length) return named;
+  const d = DOC_WORD.test(msg), t = TAB_WORD.test(msg), kind = d !== t ? list.filter(r => (refRole(r) === 'document') === d) : [];
+  return kind.length ? kind : list;
+}
+
+export function contextTurn({ project, startDate, msg = '', refs = [], solve = null, live = false, understood = false, routed = false } = {}) {
   const list = (refs || []).filter(r => r && r.name);
-  if (!list.length) return null;
+  if (!list.length || (routed && !PROGRESS_ASK.test(msg))) return null; // routed: an answer route of agent/answers.js answers it, the files stay attached
   const hasPlan = !!(project && Array.isArray(project.activities) && project.activities.length && startDate);
   const ctx = { project, startDate, solve, msg }, asksProgress = PROGRESS_ASK.test(msg);
   if (hasPlan) {
@@ -209,22 +220,26 @@ export function contextTurn({ project, startDate, msg = '', refs = [], solve = n
   }
   if (understood) return null; // the rules understood the question (a query or an edit of the open schedule): they answer it, the files stay attached
   if (live) return null; // a ready model reads the files with the question (agent/docsBlock.js + the table references)
-  const parts = list.map(r => {
+  const parts = aboutRefs(list, msg).map(r => {
     const role = refRole(r);
     if (role === 'document') return docAnswer(r, ctx);
     if (role === 'schedule') return refusal(r.name, { sheets: r.sheets }) || `**${r.name}** holds a task table: import it (drop it alone) to open it as a schedule.`;
     if (role === 'progress' && !hasPlan) return `**${r.name}** is a progress return. Open the schedule it updates first, then attach it again: Skedy previews the update and Accept applies it.`;
     return tableAnswer(r, ctx);
   });
-  const docs = list.filter(r => refRole(r) === 'document');
+  const docs = aboutRefs(list, msg).filter(r => refRole(r) === 'document');
   const tail = docs.length && hasPlan ? '\n\nTo log an event from it as a delay: say "save fragnet: <the event> delays <activity id> by <n> days" (Forensics · TIA keeps it); to see its effect on the finish first, say the same without "save".' : '';
   return { tool: 'read', reply: { role: 'agent', text: parts.join('\n\n---\n\n') + tail + '\n\nRead by the rules from the files only; nothing is changed in the schedule.', chips: [], matches: [], mode: 'rules' } };
 }
 
 export function contextChatTurn(app, { msg = '', refs = [], live = false } = {}) {
   const p = app.project, startDate = app.state.startDate;
-  const understood = !!(p && p.activities && (matchQuery(p, msg, {}) || resolveEditIntent(p, msg, null, null, { startDate }).kind !== 'unknown'));
-  const S = app.schedule(), c = contextTurn({ project: p, startDate, msg, refs, solve: (x) => S.cpm(x), live, understood });
+  // WF-T03 / T06: a plain question an answer route takes (agent/answers.js: first review, what changed, a draft) is the route's, even over a
+  // progress return not applied yet; one that names the attached files ("review this letter", "use this reconciliation: why did the finish move?") stays with them
+  const aboutFile = /\b(?:files?|letters?|documents?|attach\w*|sheets?|workbooks?|e-?mails?|pdf|minutes|reports?|reconciliation|context)\b/i.test(msg), route = routeAnswer(msg);
+  const plan = !!(p && p.activities), routed = plan && !!route && (route === 'draft' || !aboutFile);
+  const understood = plan && !!(matchQuery(p, msg, {}) || resolveEditIntent(p, msg, null, null, { startDate }).kind !== 'unknown');
+  const S = app.schedule(), c = contextTurn({ project: p, startDate, msg, refs, solve: (x) => S.cpm(x), live, understood, routed });
   if (!c) return null;
   if (!c.proposal) return { tool: c.tool, reply: c.reply };
   const { project: _drop, ...proposal } = S.propose({ id: 'pg' + Date.now(), ...c.proposal }); // the impact is measured on c.proposal.project; the thread keeps no project copy

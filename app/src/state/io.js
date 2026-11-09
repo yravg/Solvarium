@@ -13,7 +13,7 @@ import { aiMapWorkbook, loadLearned, saveLearned } from '../io/xlsxAiMap.js';
 import { getAskSheet } from '../io/importPrefs.js';
 import { projectToGanttWorkbook, listWorkbookSheets } from '../io/xlsxGantt.js';
 import { sizeProblem } from '../io/uploadGuard.js';
-import { planBatch } from '../workspace/logic/homeDrop.js';
+import { planBatch, compareEntry } from '../workspace/logic/homeDrop.js';
 import { offlineIndexHtml } from '../io/offlineHtml.js';
 import { projectToSpiderJSON, projectToSpiderTabText, setSpiderDataDate } from '../io/spider.js';
 import { tickOnboarding } from '../onboarding/checklist.js';
@@ -77,8 +77,12 @@ export const ioActions = {
       if (big) throw new Error(big);
       let buf = await file.arrayBuffer();
       const bytes = new Uint8Array(buf);
+      // WF-T02 on Home: a letter, minutes, e-mail or a progress return is not a schedule; it becomes a chat reference before any import step,
+      // and a workbook with no task table skips the sheet question (it becomes a reference when no layout fits)
+      const role = opts && opts.asRef ? (await import('../agent/fileRole.js')).fileRole(name, { bytes }) : null;
+      if (role === 'document' || role === 'progress') return this.chatRefAdd(file);
       // several sheets in a workbook: ask which to import (Settings toggle), same for the AI import
-      if (bytes[0] === 0x50 && bytes[1] === 0x4B && !(opts && (opts.sheet || opts.sheetAsked)) && getAskSheet()) {
+      if (bytes[0] === 0x50 && bytes[1] === 0x4B && !(opts && (opts.sheet || opts.sheetAsked)) && role !== 'table-context' && getAskSheet()) {
         let sheets = []; try { sheets = listWorkbookSheets(buf); } catch (e) { bestEffort('sheet list unreadable: the reader reports the broken workbook')(e); }
         if (sheets.length > 1) return void this.setState({ sheetPick: { file, opts: opts || {}, sheets, ai: !!(opts && opts.ai) } });
       }
@@ -94,7 +98,7 @@ export const ioActions = {
       catch (err) {
         if (!isImportError(err, IMPORT_CODES.NO_TASK_TABLE)) throw err;
         if (opts && opts.asRef) return this.chatRefAdd(file);
-        read = completeRead('XLSX', await this.importAiMap(err), { buf: err.detail.buf });
+        read = completeRead('XLSX', await this.importAiMap(err, name), { buf: err.detail.buf });
       }
       if (read.kind === 'SM') return this.importSM(read.text, name, opts);
       const { kind, project, meta, xerText } = read;
@@ -115,12 +119,15 @@ export const ioActions = {
       return msg;
     }
   },
-  // One pick of several files (homeDrop.planBatch): the schedule imports; on Home the table files become chat references (a failure shows in the composer)
+  // One pick of several files (homeDrop.planBatch): the schedule imports; on Home the table and document files become chat references (a failure
+  // shows in the composer) and a second schedule waits as the compare chip (WF-T01, agent/compareDrop.js)
   importPicked(fs) {
     if (!fs || !fs.length) return;
     const b = planBatch(fs.map(f => f.name));
     this.importFile(fs[b.schedule], { preview: true });
-    if (this.state.tab === 'home') b.refs.forEach(i => this.chatRefAdd(fs[i]).then(err => { if (err) this.setState({ homeImport: { phase: 'failed', name: fs[i].name, size: fs[i].size, message: err, file: fs[i], opts: { preview: true } } }); }));
+    if (this.state.tab !== 'home') return;
+    b.refs.forEach(i => this.chatRefAdd(fs[i]).then(err => { if (err) this.setState({ homeImport: { phase: 'failed', name: fs[i].name, size: fs[i].size, message: err, file: fs[i], opts: { preview: true } } }); }));
+    if (b.compare != null) this.setState({ homeCompare: compareEntry(fs[b.compare]) });
   },
   // A file kept as a chat reference on Home (state.homeRefs, the composer's chips): every sheet's rows as text. Returns the error text on failure.
   async chatRefAdd(file) {
@@ -128,17 +135,21 @@ export const ioActions = {
     try {
       const big = sizeProblem(size); if (big) throw new Error(big);
       const u8 = new Uint8Array(await file.arrayBuffer());
-      const [{ guardUpload }, R] = await Promise.all([import('../io/uploadGuard.js'), import('../workspace/logic/chatRefs.js')]);
-      const bad = guardUpload(u8, name); if (bad) throw new Error(bad);
-      const ref = u8[0] === 0x50 && u8[1] === 0x4B ? R.refFromBook(name, size, (await import('../io/xlsxDsvBook.js')).readDsvBook(u8)) : R.refFromText(name, size, new TextDecoder('utf-8').decode(u8));
-      if (!ref.sheets.length) throw new Error('no readable rows');
+      const [{ guardUpload }, R, X] = await Promise.all([import('../io/uploadGuard.js'), import('../workspace/logic/chatRefs.js'), import('../agent/contextRead.js')]);
+      const c = await X.readContextFile(u8, name); if (!c.ok) throw new Error(c.reason); // WF-T02: a document or a progress return keeps its reader's reference; the reason names the path that works
+      if (c.ref.kind === 'table') { const bad = guardUpload(u8, name); if (bad) throw new Error(bad); }
+      const ref = c.ref.kind !== 'table' ? c.ref : u8[0] === 0x50 && u8[1] === 0x4B ? R.refFromBook(name, size, (await import('../io/xlsxDsvBook.js')).readDsvBook(u8)) : R.refFromText(name, size, new TextDecoder('utf-8').decode(u8));
+      if (!ref.sheets.length && ref.kind !== 'document') throw new Error('no readable rows');
       this.setState(s => ({ homeRefs: [...(s.homeRefs || []).filter(r => R.refKey(r) !== R.refKey(ref)), ref] }));
     } catch (err) { return name + ': ' + (err && err.message || String(err)); }
   },
   // unknown workbook layout (err: ImportError NO_TASK_TABLE, detail { buf, sheet }): the configured model maps the columns
-  async importAiMap(err) {
+  async importAiMap(err, name = '') {
     const ag = this.state.agent, prov = ag.model && ag.model.on ? activeProvider(ag.model) : null;
-    if (!prov || !providerReady(prov) || !this.modelStore) throw new Error(err.message + ' — connect a model in Settings to let AI map this layout');
+    if (!prov || !providerReady(prov) || !this.modelStore) { // WF-T02: the refusal names the offline path first (Import wizard, Import from text, the chat on Home)
+      const why = (await import('../agent/fileRole.js')).refusal(name, { bytes: new Uint8Array(err.detail.buf) });
+      throw new Error(err.message + '. ' + (why || 'Map its columns in File > Import wizard.') + ' A model connected in Settings can map the layout too.');
+    }
     const so = err.detail.sheet ? { sheet: err.detail.sheet } : {};
     const ai = await aiMapWorkbook(err.detail.buf, (system, messages) => this.modelStore.chat(prov.id, prov.model, system, messages), so);
     if (ai.error) throw new Error(err.message + ' — AI mapping failed: ' + ai.error);
@@ -150,10 +161,11 @@ export const ioActions = {
     this.setCustom(kind, name, project, meta, raw);
     tickOnboarding('import');
     logAudit('import', { subject: name, message: kind + ' · ' + project.activities.length + ' activities', kind, activities: project.activities.length, mode: opts && opts.toVersion ? 'version' : opts && opts.toProject ? 'project' : 'open' });
-    if (opts && opts.toProject) this.projFromImport(kind, name, project, meta);
+    if (opts && opts.toProject) this._filing = this.projFromImport(kind, name, project, meta); // agent/compareDrop.js waits for the filing
     if (opts && opts.toVersion) this.projVersionFromImport(opts.toVersion, project, meta);
     const day0 = meta && meta.day0 && /^\d{4}-\d{2}-\d{2}$/.test(String(meta.day0).slice(0, 10)) ? String(meta.day0).slice(0, 10) : null;
-    this.setState(s => ({ customName: name, customKind: kind, importError: '', startDate: day0 || s.startDate, importPanel: true, tab: s.tab === 'projects' && !(opts && opts.toProject) ? 'dash' : s.tab }));
+    // WF-T07: on Home the composer's import check already showed the counts; the summary panel does not pin itself over the chat
+    this.setState(s => ({ customName: name, customKind: kind, importError: '', startDate: day0 || s.startDate, importPanel: s.tab !== 'home', tab: s.tab === 'projects' && !(opts && opts.toProject) ? 'dash' : s.tab }));
     this.initDataset('custom', false);
     const cpm = this.baseline;
     this.setState({ importSummary: this.buildImportSummary(kind, name, project, meta, cpm) });

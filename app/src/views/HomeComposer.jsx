@@ -78,6 +78,32 @@ function ScheduleChip({ app, name }) {
   );
 }
 
+// WF-T01: the files of a drop or pick, as chips above the text box, before the chat references: the schedule being read or waiting in the
+// import check (Remove cancels the check; Send imports it), and a second schedule offering a compare with the open one (agent/compareDrop.js)
+function Attached({ app, v, onCompare }) {
+  const imp = app.state.homeImport, pv = v.importPreview, cmp = app.state.homeCompare;
+  const sched = pv && pv.project ? { name: pv.name, note: tr('ws.home.att_ready', { n: pv.project.activities.length }), remove: v.onPreviewCancel }
+    : imp && imp.phase === 'reading' ? { name: imp.name, note: tr('ws.home.att_reading') } : null;
+  const dropCmp = () => app.setState({ homeCompare: null });
+  return <>
+    {sched ? (
+      <span role="listitem" className="home-cmp-ref" data-testid="home-cmp-att-schedule" aria-busy={!sched.remove || undefined}>
+        <G n="gantt" s={14} /><b title={sched.name}>{sched.name}</b><span className="home-cmp-refn">{sched.note}</span>
+        {sched.remove ? <button type="button" className="home-cmp-refx" aria-label={tr('ws.home.ref_remove', { name: sched.name })} title={tr('ws.home.ref_remove', { name: sched.name })}
+          data-testid="home-cmp-att-schedule-remove" onClick={sched.remove}><G n="x" s={12} /></button> : null}
+      </span>) : null}
+    {cmp ? (
+      <span role="listitem" className={'home-cmp-ref home-cmp-cmp' + (cmp.phase === 'failed' ? ' bad' : '')} data-testid="home-cmp-att-compare" aria-busy={cmp.phase === 'working' || undefined}>
+        <G n="exchange" s={14} /><b title={cmp.name}>{cmp.name}</b>
+        {cmp.phase === 'working' ? <span className="home-cmp-refn" role="status">{tr('ws.home.att_comparing')}</span>
+          : cmp.phase === 'failed' ? <span className="home-cmp-refn" role="alert" title={cmp.message}>{tr('ws.home.att_cmp_failed', { why: cmp.message })}</span>
+          : <button type="button" className="home-cmp-cmpb" data-testid="home-cmp-compare" onClick={() => onCompare('')}>{tr('ws.home.att_compare')}</button>}
+        {cmp.phase === 'working' ? null : <button type="button" className="home-cmp-refx" aria-label={tr('ws.home.ref_remove', { name: cmp.name })} title={tr('ws.home.ref_remove', { name: cmp.name })}
+          data-testid="home-cmp-att-compare-remove" onClick={dropCmp}><G n="x" s={12} /></button>}
+      </span>) : null}
+  </>;
+}
+
 // CHS-011: the hint under the card, its two keys as <kbd>
 function Hint() {
   const s = tr('ws.chat.hint', { enter: '\u0001', shift: '\u0002' });
@@ -86,8 +112,8 @@ function Hint() {
 
 // top: what Home shows above the text box (views/HomeImport.jsx, HOM-023, 060, 080); onSent: Home shows the thread; askRef: Home's suggestions
 // panel (HomeSuggest.jsx) sends a question through this Send
-export default function HomeComposer({ app, v, top, onSent, askRef }) {
-  const name = app.projActive && app.projActive() && app.project ? String(app.project.name || '') : ''; // the open schedule, as the context line reads it
+export default function HomeComposer({ app, v, top, onSent, askRef, open }) { // open: HomeTab's open schedule (homeMenu.openOf, WF-T07)
+  const name = open ? open.name : ''; // the open schedule, as the context line reads it
   const [text, setText] = React.useState('');
   const [outcome, setOutcome] = React.useState(null); // null, a key of C.NOTE or MINE, or failed / fallback (C.retryPrompt): what the line under the box says
   const turn = React.useRef(null), last = React.useRef(''), why = React.useRef(null), lastFrom = React.useRef(-1); // the question on its way ({ text, from }); the last one sent, for Retry; why the model failed
@@ -133,9 +159,17 @@ export default function HomeComposer({ app, v, top, onSent, askRef }) {
     if (!res.aborted) setOutcome('server_off'); // nothing spins: the draft stays and the note says what to do
   };
   // drop + ask: a file waiting in the import check is imported first (a new schedule, state/io.js) and the question is asked about it
+  const cmp = app.state.homeCompare; // WF-T01: a second schedule of the drop, waiting as the compare chip
+  const compare = (typed) => { // agent/compareDrop.js imports a waiting file first, files the second one as Update N (or apart) and asks
+    if (busy || !cmp || cmp.phase === 'working') return;
+    if (typed) { setText(''); last.current = typed; }
+    if (onSent) onSent();
+    import('../agent/compareDrop.js').then(m => m.compareDropped(app, cmp, typed, refs)).catch(bestEffort('Home compare: the chip shows why it failed'));
+  };
   const send = (typed = text) => {
     if (busy) return;
-    if (v.importPreview && v.onPreviewConfirm) { v.onPreviewConfirm(); app.setState(s => s, () => ask(typed)); return; }
+    if (cmp && cmp.phase !== 'working') { compare(String(typed).trim()); return; }
+    if (v.importPreview && v.onPreviewConfirm) { v.onPreviewConfirm(); app.setState(s => s, () => (app.projAfterFiling ? app.projAfterFiling(() => ask(typed)) : ask(typed))); return; } // the question waits for the filing (and the parent prompt)
     ask(typed);
   };
   if (askRef) askRef.current = (q) => send(q);
@@ -184,11 +218,12 @@ export default function HomeComposer({ app, v, top, onSent, askRef }) {
         {text.startsWith('/') ? <div className="smod-slash-host"><React.Suspense fallback={null}>
           <ModSlash app={app} text={text} ctl={slash} onBuiltin={(t) => send(t)} onRan={() => { setText(''); setOutcome('sent'); }} />
         </React.Suspense></div> : null}
-        {refs.length ? (
+        {refs.length || app.state.homeCompare || v.importPreview || (app.state.homeImport && app.state.homeImport.phase === 'reading') ? (
           <div className="home-cmp-refs" role="list" aria-label={tr('ws.home.refs')} data-testid="home-cmp-refs">
+            <Attached app={app} v={v} onCompare={compare} />
             {refs.map(r => (
               <span key={refKey(r)} role="listitem" className="home-cmp-ref" title={tr('ws.home.ref_tip')} data-testid="home-cmp-ref">
-                <G n="doc" s={14} /><b>{r.name}</b><span className="home-cmp-refn">{tr(r.sheets.length === 1 ? 'ws.home.ref_sheets_1' : 'ws.home.ref_sheets_n', { n: r.sheets.length })}</span>
+                <G n="doc" s={14} /><b>{r.name}</b><span className="home-cmp-refn">{r.kind === 'document' ? tr('ws.home.ref_doc') : tr(r.sheets.length === 1 ? 'ws.home.ref_sheets_1' : 'ws.home.ref_sheets_n', { n: r.sheets.length })}</span>
                 <button type="button" className="home-cmp-refx" aria-label={tr('ws.home.ref_remove', { name: r.name })} title={tr('ws.home.ref_remove', { name: r.name })}
                   data-testid="home-cmp-ref-remove" onClick={() => app.setState(s => ({ homeRefs: (s.homeRefs || []).filter(x => refKey(x) !== refKey(r)) }))}><G n="x" s={12} /></button>
               </span>))}

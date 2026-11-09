@@ -174,11 +174,17 @@ export const projectActions = {
   },
   // The prompt's answer: 'attach' = Update N of the proposed project, 'new' = a project of its own, anything else = keep the file open, unsaved.
   async projParentChoose(choice) {
-    const f = this._parentPending; this._parentPending = null;
+    const f = this._parentPending, after = this._afterParent; this._parentPending = null; this._afterParent = null;
     this.projUiSet({ parentFor: null });
-    if (!f) return;
-    if (choice === 'new') return this.projCreateImported(f.kind, f.name, f.project, f.meta, f.c);
-    if (choice === 'attach' && !f.match.blocked) return this.projVersionFromImport(f.match.cutoff.id, f.project, f.meta, f.c);
+    const r = !f ? null : choice === 'new' ? await this.projCreateImported(f.kind, f.name, f.project, f.meta, f.c)
+      : choice === 'attach' && !f.match.blocked ? await this.projVersionFromImport(f.match.cutoff.id, f.project, f.meta, f.c) : null;
+    if (after) after(); // WF-T01: the question Home's Send held while the prompt was open
+    return r || undefined;
+  },
+  // WF-T01: Home's Send asks once the import is filed: at once, or after the parent prompt is answered (Attach / New / Keep open)
+  async projAfterFiling(fn) {
+    if (this._filing) await this._filing;
+    if (this.state.projUi.parentFor) this._afterParent = fn; else fn();
   },
   async projCreateImported(kind, name, project, meta, c) {
     const base = String(name).replace(/\.[^.]*$/, '');
@@ -187,7 +193,7 @@ export const projectActions = {
       // schedmateId: this project is known by its own ID from now on, never by proj_short_name (it changes every month)
       // WF-T04: the first version is dated by the file's data date (not today), so a later file attached as Update 2 sorts after it
       const p = await this.projApi.createProject({ project, code: base, name: project.name && project.name !== name ? project.name : base, industry: kind + ' import', startDate: day0, schedmateId: newSchedmateId(), ...(dd ? { cutoff_date: dd } : {}) });
-      if (this._custom === c) { c.proj = { id: p.id, cutoffId: p.cutoffs[0].id, code: p.code, label: p.cutoffs[0].label }; this.projApi.setSession(p.id, p.cutoffs[0].id); }
+      if (this._custom === c) { c.proj = { id: p.id, cutoffId: p.cutoffs[0].id, code: p.code, label: p.cutoffs[0].label }; this.projApi.setSession(p.id, p.cutoffs[0].id); if (this.agentSessionRetag) this.agentSessionRetag('custom'); }
       this.projKeepP6Model(p.cutoffs[0].id, c, project, p.cutoffs[0].label);
       logAudit('save', { project: p.code, version: p.cutoffs[0].label, subject: name, message: 'new project from ' + kind + ' import', kind, activities: project.activities.length });
       this.projUiSet({ new: false });
@@ -217,7 +223,7 @@ export const projectActions = {
       const v = await this.projApi.saveVersion(cid, { project, startDate: day0, ...(free ? { cutoff_date: dd } : {}) });
       this.projKeepP6Model(v.id, c, project, v.label);
       const p = (await this.projLoad()).find(r => r.id === v.project_id);
-      if (c && this._custom === c && p) { c.proj = { id: p.id, cutoffId: v.id, code: p.code, label: v.label }; this.projApi.setSession(p.id, v.id); }
+      if (c && this._custom === c && p) { const was = this.agentSessionRetag ? this.agentProjectTag().project : ''; c.proj = { id: p.id, cutoffId: v.id, code: p.code, label: v.label }; this.projApi.setSession(p.id, v.id); if (was === 'custom') this.agentSessionRetag('custom'); }
       if (p) { this.pushUpdate('version', 'Saved ' + p.code + ' · ' + v.label, 'imported · ' + v.activity_count + ' activities'); logAudit('save', { project: p.code, version: v.label, subject: c && c.name, message: 'imported as ' + v.label, activities: v.activity_count }); }
       return v;
     } catch (err) { this.projErr(err); return null; }
