@@ -65,9 +65,9 @@ export function scopeOf(project, tool, steps) {
  */
 export function runFromAgentState(v, m, o = {}) {
   v = v || {};
-  const msgs = v.agMsgs || [], can = { stop: false, retry: false, undo: false, edit: false, feedback: false, followUp: false, source: false, ...(o.can || {}) };
+  const msgs = v.agMsgs || [], can = { copy: true, stop: false, retry: false, undo: false, edit: false, feedback: false, followUp: false, source: false, ...(o.can || {}) };
   const autonomy = o.autonomy || ((v.agChat && v.agChat.apply) === 'auto' ? 'auto' : 'accept'); // 'ask' only when the host runs Ask first (o.autonomy)
-  const base = { autonomy, can, credits: null, stream: '', answer: null, sources: [], proposal: null, tool: null, scope: [] };
+  const base = { autonomy, can, who: null, at: null, credits: null, stream: '', answer: null, sources: [], proposal: null, tool: null, scope: [] };
   if (o.plan != null && !v.agBusy && !m) {
     const steps = buildProcessingSteps(String(o.plan)).map(s => ({ id: s.id, label: s.label, detail: s.detail || null, state: 'pending', startMs: null, ms: null }));
     return { ...base, id: 'plan', phase: 'plan', question: String(o.plan), steps, elapsedMs: 0 };
@@ -84,13 +84,13 @@ export function runFromAgentState(v, m, o = {}) {
   const stopped = !!raw.stopped, failed = !stopped && !!m.warn && !p;
   let steps = doneSteps(m.steps, failed);
   // CHS-502: the Stop reply carries no steps (agentStop clears the busy log); the steps the run drawn before had finished stay
-  if (stopped && !steps.length && o.prev && o.prev.phase === 'running') steps = o.prev.steps.map(s => (s.state === 'running' ? { ...s, state: 'stopped' } : s));
+  if (stopped && !steps.length && o.prev && (o.prev.phase === 'running' || (o.prev.phase === 'stopped' && o.prev.id === String(m.key)))) steps = o.prev.steps.map(s => (s.state === 'running' ? { ...s, state: 'stopped' } : s));
   const phase = stopped ? 'stopped' : failed ? 'failed' : p && p.status === 'pending' && !p.expired ? 'waiting' : 'done';
   const { sources } = citationsOf(m.nums);
   const followUps = (m.refs || []).filter(r => r.kind === 'say' && r.label).map(r => r.label);
   const tool = toolOf(raw.tool, raw.tier);
   return {
-    ...base, id: String(m.key), key: m.key, phase, question: q ? q.text : '', steps,
+    ...base, id: String(m.key), key: m.key, who: m.agentLabel || null, at: m.t != null ? m.t : null, phase, question: q ? q.text : '', steps,
     elapsedMs: m.elapsedMs || (steps.length ? steps[steps.length - 1].startMs + steps[steps.length - 1].ms : 0),
     tool, sources, scope: scopeOf(v.agProject, tool, steps),
     answer: stopped ? null : { text: m.text || '', nums: m.nums || null, mode: m.mode || 'rules', feedback: m.feedback || null, followUps },

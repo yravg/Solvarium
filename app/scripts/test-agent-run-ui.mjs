@@ -30,7 +30,7 @@ await page.keyboard.press('Escape');
 ok(await calls() === JSON.stringify([['decide', 2, false]]), 'Esc on the focused card rejects through onAgentDecide(t, false)');
 await page.keyboard.press('Enter');
 ok(await calls() === JSON.stringify([['decide', 2, true]]), 'Enter accepts through onAgentDecide(t, true)');
-await C('pending').locator('[data-testid=agr-accept]').click();
+await C('pending').locator('[data-testid=agent-accept]').click();
 ok(await calls() === JSON.stringify([['decide', 2, true]]), 'the Accept button: the same call, nothing else');
 await C('pending').locator('[role=switch]').click();
 ok(await calls() === JSON.stringify([['apply', 'auto']]), 'the auto-apply switch sets the existing apply mode');
@@ -57,7 +57,7 @@ ok(await calls() === JSON.stringify([['num', 'A14 Piling · duration'], ['send',
 console.log('accepted, rejected');
 ok(await C('accepted').locator('[data-testid=agr-head]').innerText() === 'done', 'accepted: header done');
 ok(await C('accepted').locator('[data-testid=agr-diff] del').first().isHidden(), 'applied diff shows only the new value');
-ok(!(await C('accepted').locator('[data-testid=agr-accept]').count()), 'no Accept left after Accept');
+ok(!(await C('accepted').locator('[data-testid=agent-accept]').count()), 'no Accept left after Accept');
 await C('accepted').locator('[data-testid=agr-undo]').click();
 ok(await calls() === JSON.stringify([['undo']]), 'one Undo for the whole proposal');
 ok(/Nothing changed/.test(await C('rejected').locator('[data-testid=agr-resolved]').innerText()), 'rejected: one row, nothing changed');
