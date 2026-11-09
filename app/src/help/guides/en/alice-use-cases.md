@@ -14,3 +14,5 @@ Open **Help** and search the guide title. The matching guide opens at the first 
 - **Overtime calendars** — a 9-hour sample operation becomes one day on the overtime calendar.
 - **Export the schedule** — write Riverside Depot 30 back out from the Export menu.
 - **Cash flow and resource needs** — the House A cash-flow example, then peaks and leveling demand on Riverside Depot 30.
+- **Load resources by code** — one resource per activity code value, applied to every activity that carries it.
+- **Area density** — people per area per day from a code, and the areas above your limit.
