@@ -149,5 +149,18 @@ await t('the on / off choice (shared with Skedy\'s first look): localStorage, de
   ok(readInsightsOn({ getItem: () => '{nope' }) === true, 'a corrupt value reads the default (on)');
 });
 
+// "Analyze this schedule": the last rules step answers with the insights, not the help text (state/agentChat.js)
+{
+  const { wantsOverview, OVERVIEW_PICK } = await import('../src/agent/insights.js');
+  for (const m of ['Analyze this schedule', 'analyse the programme', 'Please analyze this sched', 'Review this project', 'give me an overview of the plan', 'Summarize this XER', 'check it', 'Tolong analisa jadwal ini'])
+    ok(wantsOverview(m), 'overview wording: ' + m);
+  for (const m of ['Add 2 days to #Piling', 'hello', 'analyze #A100', 'What is the P80 finish?'])
+    ok(!wantsOverview(m), 'not an overview: ' + m);
+  ok(JSON.stringify(OVERVIEW_PICK) === '["critical","health","drag","resources","float"]', 'overview sections: critical, health, drag, resources, float');
+  const ag = (await import('node:fs')).readFileSync(new URL('../src/state/agentChat.js', import.meta.url), 'utf8');
+  const iOv = ag.indexOf('if (wantsOverview(msg)'), iHelp = ag.indexOf("gate('help');\n      await reply({ role: 'agent', text: 'I can query the schedule");
+  ok(iOv > 0 && iHelp > iOv && ag.indexOf("if (cat) { gate('kb_answer'); await reply(cat.reply); return; }") < iOv, 'the overview sits after every other rules answer and before the help text');
+}
+
 console.log(fails ? `\n✗ agent-insights: ${fails} check(s) failed (${passes} passed)` : `\n✓ agent-insights suite passed (${passes} checks)`);
 process.exit(fails ? 1 : 0);

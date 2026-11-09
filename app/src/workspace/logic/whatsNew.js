@@ -21,6 +21,12 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'home-drop-ask', date: '2026-11-09', title: 'Drop a file and ask', entries: [
+    e('HOM-ASK', 'improved', 'Drop a schedule, type your question, Send', 'Send now imports the file waiting in the import check as a new schedule and answers about it, so there is no separate Import click. Analyze this schedule gives the overview (critical path, health, drag, resources, float) instead of the help text.',
+      t('home', 'home-composer', 'Drop or attach an XER, type Analyze this schedule and press Send.')),
+    e('HOM-REF', 'new', 'Reference files beside your question', 'A workbook or CSV that is not a schedule, such as a reconciliation sheet, now sits above the text box as a reference instead of failing. A connected model reads its tables with each question; without one, Skedy says what the file holds. Drop a schedule and a workbook together and both are taken.',
+      t('home', 'home-composer', 'Drop a schedule and a workbook together: the workbook shows as a chip above the text box.')),
+  ] },
   { id: 'spidermode-1109', date: '2026-11-09', title: 'Spider Mode', entries: [
     gap(e('SM-001', 'new', 'Spider Mode', 'Pick Spider Project on the Mode tab and Spider\'s menus take the tab row; the Solvarium menu at the end leads back. The bar follows your view: the Gantt, Table, Dashboard, diagram and Main window each show their own Spider menus, and the Window menu marks the active one.',
       t('home', null, 'Open the Mode tab and pick Spider Project.')), 'Menu data comes from the repo\'s Spider sources until the full Spider menu capture is on this machine; pop-up menus come later.'),

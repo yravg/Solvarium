@@ -62,6 +62,14 @@
 .home-cmp:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 2px 6px rgba(0,0,0,.04); }
 .home-cmp-tx { display: block; width: 100%; box-sizing: border-box; height: 68px; border: 0; outline: 0; resize: none; background: transparent; padding: 14px 16px 0; font: inherit; font-size: 14px; line-height: 21px; color: var(--text); }
 .home-cmp-tx::placeholder { color: var(--muted); }
+/* chat references (files that are not a schedule): one chip per file above the text box */
+.home-cmp-refs { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px 0; }
+.home-cmp-ref { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; height: 28px; padding: 0 4px 0 8px; border-radius: var(--radius-m); box-shadow: 0 0 0 1px var(--line-2); font-size: 12.5px; color: var(--text); background: var(--surface); }
+.home-cmp-ref b { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-cmp-refn { color: var(--muted); white-space: nowrap; }
+.home-cmp-refx { width: 22px; height: 22px; border: 0; border-radius: var(--radius-s, 4px); background: transparent; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+.home-cmp-refx:hover { background: var(--line-2); color: var(--text); }
+.home-cmp-refx:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .home-cmp-f { display: flex; align-items: center; gap: 6px; padding: 8px 10px 10px; min-width: 0; }
 .home-cmp-ib, .home-cmp-ch, .home-cmp-send { height: var(--h-control); border: 0; border-radius: var(--radius-m); display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 12.5px; font-weight: 500; background: var(--surface); color: var(--text); white-space: nowrap; cursor: pointer; flex: none; }
 .home-cmp-ib { width: 28px; justify-content: center; box-shadow: 0 0 0 1px var(--line-2); }
