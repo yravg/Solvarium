@@ -7,7 +7,8 @@
 //
 // Contract
 //   answerTurn(app, msg, deps?) -> Promise<{ key, tool, reply } | null>   deps.revs: [{ key, label, project, startDate }] oldest first (tests)
-//   actionDecide(app, msgT, accept, prop, by) -> void                       by 'planner' only; anything else holds the card
+//   actionDecide(app, msgT, accept, prop, by) -> void | Promise (log_events) by 'planner' only; anything else holds the card
+//   factsOf(app) -> { p, startDate, ddIso, dataDate, rev, name }            what every answer cites (the version on screen, its data date)
 // Refusals: a route with nothing to answer from returns null (the turn goes on as before); a failing calculation answers with its reason.
 import * as Agent from './agent.js';
 import { routeAnswer, routeOf, reviewText, evmText, evmIds, updateText, cpChangeText, tooFewVersions, varianceText, withSource, finishExtra, sourceLine } from './answers.js';
@@ -19,6 +20,7 @@ import { finishDayOf } from '../util/finishDay.js';
 import { dmy, daysBetweenIso } from '../analysis/forensics/rev.js';
 import { toolGate } from './tiers.js';
 import { bestEffort } from '../util/safe.js';
+import { canEditNow, cannotEditReason } from '../workspace/logic/appOps.js';
 import { boardsOf } from '../dashboard/board.js';
 
 const isWork = (a) => a.kind !== 'LOE' && a.kind !== 'WBS';
@@ -27,7 +29,7 @@ const screen = (label, to) => ({ kind: 'screen', label, to });
 const group = (label, ids) => (ids.length ? [{ label, count: ids.length, ids }] : []); // the thread's match list (agent/steps.js buildMatchGroups)
 
 // what every answer cites: the version on screen and its data date
-function factsOf(app) {
+export function factsOf(app) {
   const p = app.project, c = app.state.datasetKey === 'custom' ? app._custom : null, startDate = app.state.startDate; // a built-in dataset is never the last import
   const ddIso = (c && c.meta && c.meta.dataDate ? String(c.meta.dataDate).slice(0, 10) : '') || isoOf(p.dataDate | 0, startDate); // an XER data date carries its time ('2025-01-27T08:00')
   const tag = app.agentProjectTag ? app.agentProjectTag() : {};
@@ -200,9 +202,25 @@ export function actionDecide(app, msgT, accept, prop, by = 'planner') {
     Promise.resolve(app.projSaveOpen()).then(r => say(r ? 'Saved. Ask "what changed since last update" once the next update is in.' : 'Nothing was saved (the reason is on screen).', !r), bestEffort('chat: save version'));
     return;
   }
+  if (a.kind === 'log_events') return logEvents(app, a.events, set, say);
   if (a.kind === 'baseline') {
     const r = app.wsCommit(withNamedBaseline(app.project, 'project', { code: a.code, version: a.ver, storage: 'local' }), 'Set baseline');
     if (!r || !r.ok) { say(`Not set: ${(r && r.error) || 'the schedule could not be changed'}. Nothing changed.`, true); return; }
     set('accepted'); say(`${a.label} is now the baseline. Undo takes it back.`);
   }
+}
+
+// WF-T10: the delay events read from the paperwork go into the delay event log (the TIA event library the EoT letter reads) in one write and
+// one undo step (state/history.js histSide): Undo removes exactly these events, Redo puts them back. An id taken since the proposal gets the next free one.
+async function logEvents(app, list, set, say) {
+  if (!canEditNow(app)) { say(`Not logged: ${cannotEditReason()}. Nothing changed.`, true); return; }
+  let st; try { st = (await import('../analysis/forensics/stores.js')).tiaStoreFor(app.analysisCtx(app.renderVals())); } catch (e) { bestEffort('chat: delay event log')(e); say('Not logged: the delay event log cannot be opened here. Nothing changed.', true); return; }
+  const { nextEventId } = await import('../analysis/forensics/tia.js'), have = st.events() || [], add = [];
+  for (const ev of list || []) { if (have.some(e => e.from && ev.from && e.from.file === ev.from.file && e.from.quote === ev.from.quote)) continue; add.push({ ...ev, id: [...have, ...add].some(e => e.id === ev.id) ? nextEventId([...have, ...add]) : ev.id }); }
+  if (!add.length) { set('accepted'); say('These events are already in the delay event log (Forensics · TIA). Nothing changed.'); return; }
+  const ids = add.map(e => e.id), without = () => (st.events() || []).filter(e => !ids.includes(e.id));
+  if (!st.saveEvents([...have, ...add])) { say('Not logged: the version is read-only or storage is full. Nothing changed.', true); return; }
+  if (app.histSide) app.histSide('Accept', { undo: () => st.saveEvents(without()), redo: () => st.saveEvents([...without(), ...add]) });
+  set('accepted');
+  say(`Logged ${ids.join(', ')} in the delay event log (Forensics · TIA): ${add.map(e => `${e.id} ${e.title}${e.date ? ' (' + dmy(e.date) + ')' : ''}`).join('; ')}. Undo takes ${ids.length === 1 ? 'it' : 'them'} back as one step. "Draft the EoT notice letter" cites the latest event.`);
 }

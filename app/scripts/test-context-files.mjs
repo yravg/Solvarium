@@ -150,25 +150,25 @@ ok(contextTurn({ ...ctx, live: true, msg: 'x', refs: [cP.ref] }).proposal, 'with
 
 const host = { E, project: P, state: { startDate: START }, attachProposalImpact: (x) => ({ ...x, impact: { seen: !!x.project } }) };
 const app = { project: P, state: host.state, schedule: () => scheduleApi(host) };
-const g = contextChatTurn(app, { msg: 'update progress', refs: [cP.ref] });
+const g = await contextChatTurn(app, { msg: 'update progress', refs: [cP.ref] });
 ok(g.tool === 'propose' && g.reply.proposal.kind === 'progress' && /^pg\d+$/.test(g.reply.proposal.id) && g.reply.proposal.impact.seen && !('project' in g.reply.proposal), 'contextChatTurn: the proposal goes through schedule().propose (impact on the updated project), lands without its project copy');
-ok(contextChatTurn(app, { msg: 'x', refs: [] }) === null, 'contextChatTurn: no references, no turn');
-ok(contextChatTurn(app, { msg: 'Show critical path', refs: [cD.ref] }) === null && contextChatTurn(app, { msg: 'What is the total float of #A3?', refs: [cR.ref] }) === null, 'a question the rules understand is answered by them, the files stay attached');
-ok(contextChatTurn(app, { msg: 'What does this letter ask of us and by when?', refs: [cD.ref] }).tool === 'read' && contextChatTurn(app, { msg: 'Use this reconciliation as context: why did the finish move?', refs: [cR.ref] }).tool === 'read', 'questions about the files are answered from them');
+ok((await contextChatTurn(app, { msg: 'x', refs: [] })) === null, 'contextChatTurn: no references, no turn');
+ok((await contextChatTurn(app, { msg: 'Show critical path', refs: [cD.ref], events: [] })) === null && (await contextChatTurn(app, { msg: 'What is the total float of #A3?', refs: [cR.ref] })) === null, 'a question the rules understand is answered by them, the files stay attached');
+ok((await contextChatTurn(app, { msg: 'What does this letter ask of us and by when?', refs: [cD.ref], events: [] })).tool === 'propose' && (await contextChatTurn(app, { msg: 'Use this reconciliation as context: why did the finish move?', refs: [cR.ref] })).tool === 'read', 'questions about the files are answered from them (the letter with its delay event log proposal, WF-T10)');
 // integration (WF-T01 + T03 + T06): a plain question the answer routes take (first review, a draft) is theirs; the files stay attached
-ok(contextChatTurn(app, { msg: 'Analyze this schedule', refs: [cD.ref, cR.ref] }) === null && contextChatTurn(app, { msg: 'Write the weekly status email', refs: [cD.ref] }) === null, 'a first review or a draft asked with files attached is the answer route\'s (agent/answers.js), not a file read-out');
-ok(contextChatTurn(app, { msg: 'Review this letter', refs: [cD.ref] }).tool === 'read' && contextChatTurn(app, { msg: 'Check this file', refs: [cR.ref] }).tool === 'read', '"review this letter" / "check this file" is about the attached file, not a schedule review');
+ok((await contextChatTurn(app, { msg: 'Analyze this schedule', refs: [cD.ref, cR.ref] })) === null && (await contextChatTurn(app, { msg: 'Write the weekly status email', refs: [cD.ref], events: [] })) === null, 'a first review or a draft asked with files attached is the answer route\'s (agent/answers.js), not a file read-out');
+ok((await contextChatTurn(app, { msg: 'Review this letter', refs: [cD.ref], events: [] })).tool === 'propose' && (await contextChatTurn(app, { msg: 'Check this file', refs: [cR.ref] })).tool === 'read', '"review this letter" / "check this file" is about the attached file, not a schedule review');
 const both = contextTurn({ ...ctx, msg: 'what does the letter ask of us and by when?', refs: [cR.ref, cD.ref] }).reply.text;
 ok(/letter\.pdf/.test(both) && !/recon\.xlsx/.test(both), 'a question naming "the letter" reads the letter only, not every attached file');
 const rec = contextTurn({ ...ctx, msg: 'what does the reconciliation workbook say?', refs: [cR.ref, cD.ref] }).reply.text;
 ok(/recon\.xlsx/.test(rec) && !/letter\.pdf/.test(rec), 'a question naming the workbook reads the workbook only');
 ok(/recon\.xlsx/.test(contextTurn({ ...ctx, msg: 'what do these files say?', refs: [cR.ref, cD.ref] }).reply.text), 'a question naming no kind reads every file');
-ok(contextChatTurn(app, { msg: 'What changed since last update?', refs: [cP.ref] }) === null && contextChatTurn(app, { msg: 'Analyze this schedule', refs: [cP.ref] }) === null, 'a plain question an answer route takes is answered by it even with a progress return not applied yet');
-ok(contextChatTurn(app, { msg: 'update progress', refs: [cP.ref] }).reply.proposal, 'control: asking for progress still brings the proposal');
+ok((await contextChatTurn(app, { msg: 'What changed since last update?', refs: [cP.ref] })) === null && (await contextChatTurn(app, { msg: 'Analyze this schedule', refs: [cP.ref] })) === null, 'a plain question an answer route takes is answered by it even with a progress return not applied yet');
+ok((await contextChatTurn(app, { msg: 'update progress', refs: [cP.ref] })).reply.proposal, 'control: asking for progress still brings the proposal');
 const note = refsNote([cD.ref, cR.ref]);
 ok(note === 'Read as context with this question, not the open schedule: **letter.pdf** (document), **recon.xlsx** (2 sheets). Ask about them by name.', 'refsNote: one line naming each file and what it is  → ' + note);
 ok(refsNote([]) === '', 'refsNote: no files, no line');
-ok(contextChatTurn(app, { msg: 'Show critical path', refs: [cP.ref] }).reply.proposal, 'a progress return not applied yet still comes back as the proposal');
+ok((await contextChatTurn(app, { msg: 'Show critical path', refs: [cP.ref] })).reply.proposal, 'a progress return not applied yet still comes back as the proposal');
 const doneApp = { ...app, project: applyProgressFix(P, t1.proposal.fix) };
 ok(contextTurn({ ...ctx, project: doneApp.project, msg: 'Show critical path', refs: [cP.ref], understood: true }) === null, 'once applied, the return no longer takes over other questions');
 ok(/Nothing to apply/.test(contextTurn({ ...ctx, project: doneApp.project, msg: 'update progress', refs: [cP.ref] }).reply.text), 'asked again about progress once applied: "Nothing to apply"');
@@ -183,12 +183,12 @@ ok(contextTurn({ ...ctx, msg: 'what does this say?', refs: [cDpr.ref] }).proposa
 
 console.log('WORK-05 / CLAIMS-01 / CLAIMS-03: a letter read as context');
 const t3 = contextTurn({ ...ctx, msg: 'what does this ask of us and by when?', refs: [cD.ref] });
-ok(t3.tool === 'read' && !t3.proposal, 'read only, no proposal');
+ok(t3.tool === 'propose' && t3.proposal.action.kind === 'log_events' && t3.proposal.summary === 'Add 1 delay event to the log', 'nothing changes in the schedule; the delay event it states comes as the log proposal (WF-T10)');
 ok(/Dated \*\*03\/02\/2025\*\*/.test(t3.reply.text) && /due \*\*17\/02\/2025\*\*: 14 calendar days after the letter date 03\/02\/2025/.test(t3.reply.text), 'reply: dated 03/02/2025, due 17/02/2025 with the count');
 ok(/due \*\*14\/02\/2025\*\*: 5 working days after the date the text gives 07\/02\/2025/.test(t3.reply.text), 'reply: "within 5 working days of 7 February 2025" counts from 07/02/2025 (Fri) to 14/02/2025, not from the letter date');
 ok(/Clauses cited: 20\.1/.test(t3.reply.text) && /> Subject: Late access to Area B Access to Area B was delayed from 20\/01\/2025 to 31\/01\/2025 by the Employer\. \(p\. 1\)/.test(t3.reply.text), 'clause 20.1 and the event sentence quoted with its page');
 ok(/A3 Site clearing · 6 wd · 08\/07\/2024 → 15\/07\/2024 · critical/.test(t3.reply.text), 'the activity it names: A3 Site clearing, 6 wd, Mon 08/07 to Mon 15/07/2024 (A2 takes 01-05/07), critical');
-ok(/save fragnet:/.test(t3.reply.text), 'the next step to log the event (save fragnet) is named');
+ok(/Accept adds it to the delay event log/.test(t3.reply.text) && /what EoT do we get\?/.test(t3.reply.text), 'the next steps are named: Accept logs the event, "what EoT do we get?" runs the fragnet');
 ok(contextTurn({ ...ctx, live: true, msg: 'x', refs: [cD.ref] }) === null, 'with a model ready the letter goes to the model (docsBlock)');
 const blk = docsBlock([cD.ref, cR.ref]);
 ok(!/^import /m.test(readFileSync(new URL('../src/agent/docsBlock.js', import.meta.url), 'utf8')), 'docsBlock.js imports nothing (the Home composer loads it)');
