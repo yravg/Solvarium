@@ -51,7 +51,9 @@ function Check({ app, v }) {
   const [fold, setFold] = React.useState(readFold);
   const c = I.checkModel(v.importPreview);
   if (!c) return null;
-  const kv = [['ws.home.imp_activities', c.activities], ['ws.home.imp_links', c.links], ['ws.home.imp_dd', c.dataDate], ['ws.home.imp_warn', c.warnings || tr('ws.home.imp_warn_none')]];
+  const kv = c.list // WF-T09: an activity list shows its start, the engine's finish and the rows it refused
+    ? [['ws.home.imp_activities', c.activities], ['ws.home.imp_links', c.links], ['ws.home.imp_start', c.list.start], ['ws.home.imp_finish', c.list.finish || '—'], ['ws.home.imp_refused', c.list.refused]]
+    : [['ws.home.imp_activities', c.activities], ['ws.home.imp_links', c.links], ['ws.home.imp_dd', c.dataDate], ['ws.home.imp_warn', c.warnings || tr('ws.home.imp_warn_none')]];
   const flip = () => { setFold(!fold); saveFold(!fold); };
   const foldBtn = (
     <button type="button" className="home-imp-x" aria-expanded={!fold} aria-label={tr(fold ? 'ws.home.imp_unfold' : 'ws.home.imp_fold')} title={tr(fold ? 'ws.home.imp_unfold' : 'ws.home.imp_fold')}
@@ -77,6 +79,7 @@ function Check({ app, v }) {
         <span className="hc-sp" />{foldBtn}
       </div>
       <div className="home-imp-kv" data-testid="home-imp-counts">{kv.map(([k, n]) => <div key={k}><span>{tr(k)}</span><b>{n}</b></div>)}</div>
+      {c.list ? <p className="home-imp-map" data-testid="home-imp-map">{tr('ws.home.imp_map', { m: c.list.mapping })}</p> : null}
       {c.projects.length > 1 ? (
         <label className="home-imp-pj">
           <span>{tr('import.preview_project')}</span>
