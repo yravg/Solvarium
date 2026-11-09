@@ -228,7 +228,7 @@ export const ganttLayoutActions = {
         multi('tipFields', 'tipFields', tipOpts),
       ],
       rows: [
-        choice('structure', 'structure', [['wbs', T('st.wbs') + (struct.wbs ? '' : ' — ' + T('st.na')), !struct.wbs], ['code', T('st.code') + (struct.code ? '' : ' — ' + T('st.na')), !struct.code], ['obs', T('st.obs') + (struct.obs ? '' : ' — ' + T('st.na')), !struct.obs]]),
+        choice('structure', 'structure', [['wbs', T('st.wbs') + (struct.wbs ? '' : ' — ' + T('st.na')), !struct.wbs], ['code', T('st.code') + (struct.code ? '' : ' — ' + T('st.na')), !struct.code], ['obs', T('st.obs') + (struct.obs ? '' : ' — ' + T('st.na')), !struct.obs], ['block', T('st.block') + (struct.block ? '' : ' — ' + T('st.na')), !struct.block]]),
         num('expandLevel', 'expandLevel', 0, 12), num('hideFrom', 'hideFrom', 1, 12), num('hideUpTo', 'hideUpTo', 1, 12),
         { type: 'note', text: T('grp.head') }, // Group and sort (P6): analysis/gantt/groupSort.js
         choice('groupShow', 'groupShow', [['name', T('grp.name')], ['code', T('grp.code')], ['both', T('grp.both')]]), num('groupToLevel', 'groupToLevel', 1, 12),
