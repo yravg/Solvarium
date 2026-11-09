@@ -11,6 +11,7 @@ import { seedDemoUsers } from './demoUsers.mjs';
 import { csrfProblem } from './guard.mjs';
 import { mailerFromEnv } from './mail.mjs';
 import { createRecords, recordRoutes } from './records.mjs';
+import { createFolders, folderRoutes } from './folders.mjs';
 import { createAi } from './ai.mjs';
 import { createLinkSnap } from './linkSnap.mjs';
 import { streamChat } from '../app/modelsetup.mjs';
@@ -88,6 +89,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     if (event === 'record' && data && data.kind === 'version' && !data.deleted) await triggers.add(org, 'schedule-update', String(data.id) + '@' + String(data.updatedAt)).catch((e) => console.error(e));
   };
   const records = createRecords({ db, auth, now, publish, admins });
+  const folders = createFolders({ db, auth, audit: null, records, now, admins });
   const ai = createAi({ db, now, ...aiOpts });
   const linkSnap = createLinkSnap({ allowPrivate: aiOpts && aiOpts.allowPrivate, lookup: aiOpts && aiOpts.lookup });
   const account = createAccount({ db, auth, now });
@@ -95,6 +97,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
   const usage = createUsage({ db, auth, now, operators, backupDir });
   const audit = createAudit({ db, auth, now, publish: collab.publish });
   share.audit = audit;
+  folders.audit = audit;
   const operator = createOperator({ db, audit, usage });
   const community = createCommunity({ db, auth, audit, collab, now, staff: admins });
   const extensions = createExtensions({ db, auth, audit, now, admins, verifiedOf: (key) => verifiedKey(db, key) }); // PLG-040 / PLG-041: org extension store and policy
@@ -210,6 +213,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
       return { ok: true, id, role };
     }, true],
     ...recordRoutes(records),
+    ...folderRoutes(folders),
     ...accountRoutes(account),
     ...usageRoutes(usage),
     ...planRoutes(db, auth), // T-14-12: slot counter, import gate, archive / un-archive

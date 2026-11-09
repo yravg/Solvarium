@@ -11,6 +11,7 @@
 //   airl.projects.v1.session   { project_id, cutoff_id }
 
 import { spiderToProject, migrateSpiderSource } from '../io/spider.js';
+import { createFolderRow, renameFolderRow, deleteFolderRow, moveProjectRow, grantProject, shareFolderRows, folderViews } from './folders.js';
 import { FREE_PLAN, decide, planStatus } from '../analysis/reports/plan.js';
 import { portfolioRow } from '../analysis/reports/portfolio.js';
 import { SNAPSHOT_FIELDS, TREND_MAX, failedSnapshot } from '../portfolio/schema.js';
@@ -126,6 +127,16 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
   const pkey = (cid) => KEY + '.p.' + cid;
   const fail = (msg) => { throw new Error(msg); };
   const now = () => new Date(clock()).toISOString();
+  const remoteOn = () => st.mode === 'remote' && st.org;
+  const remoteCall = async (method, path, body) => {
+    const r = await fetch('/api/orgs/' + encodeURIComponent(st.org) + path, {
+      method, credentials: 'same-origin', headers: { 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const d = await r.json().catch(() => null);
+    if (!r.ok) fail((d && d.error) || ('HTTP ' + r.status));
+    return d;
+  };
   const who = () => (typeof user === 'function' ? user() : user) || auditUser();
   const audit = (db, row) => { db.audit = [...(db.audit || []), { at: now(), user: who(), ...row }].slice(-200); };
   // Archived projects, and the ones a downgrade put beyond the plan limit (readOnlyIds), take no changes.
@@ -482,6 +493,38 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       const db = read(); const p = find(db, id);
       gate(db, 'unarchive', { projectId: id }, p.name);
       p.archived_at = null; p.updated_at = now(); write(db); await settle(); return p;
+    },
+    // G42: one level of folders in this same index. Signed in, the server keeps them and checks the role.
+    async folders() {
+      if (remoteOn()) return remoteCall('GET', '/project-folders');
+      return folderViews(read());
+    },
+    async createFolder(body = {}) {
+      if (remoteOn()) return remoteCall('POST', '/project-folders', { name: body.name });
+      const db = read(); const row = createFolderRow(db, body.name, now()); write(db); return row;
+    },
+    async renameFolder(id, name) {
+      if (remoteOn()) return remoteCall('PATCH', '/project-folders/' + encodeURIComponent(id), { name });
+      const db = read(); const row = renameFolderRow(db, id, name, now()); write(db); return row;
+    },
+    async deleteFolder(id) {
+      if (remoteOn()) return remoteCall('DELETE', '/project-folders/' + encodeURIComponent(id));
+      const db = read(); deleteFolderRow(db, id); write(db); return { deleted: true };
+    },
+    async moveProject(id, folderId) {
+      if (remoteOn()) return remoteCall('PUT', '/projects/' + encodeURIComponent(id) + '/folder', { folderId: folderId == null ? null : folderId });
+      const db = read(); const row = moveProjectRow(db, id, folderId, now()); write(db); return row;
+    },
+    async shareProject(id, grant = {}) {
+      if (remoteOn()) {
+        const member = grant.memberId || grant.userId;
+        return remoteCall(grant.on === false ? 'DELETE' : 'PUT', '/projects/' + encodeURIComponent(id) + '/access/' + encodeURIComponent(member));
+      }
+      const db = read(); const row = grantProject(db, id, grant); write(db); return row;
+    },
+    async shareFolder(id, grant = {}) {
+      if (remoteOn()) return remoteCall('POST', '/project-folders/' + encodeURIComponent(id) + '/share', { memberId: grant.memberId || grant.userId, on: grant.on !== false });
+      const db = read(); const projectIds = shareFolderRows(db, id, grant); write(db); return { projectIds };
     },
     // Plan status for the Plan & limits screen (free-plan rules even when the local build does not enforce them).
     planStatus() {

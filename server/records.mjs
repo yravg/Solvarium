@@ -221,9 +221,22 @@ export function createRecords({ db, auth, now = () => Date.now(), publish = asyn
     },
     // Grant (on) or revoke a project for one member. The owner or an admin only; an organisation owner granting a
     // project that has no owner yet becomes its owner.
-    async grant(user, orgId, pid, memberId, on) {
+    async grant(user, orgId, pid, memberId, on, opts = {}) {
       await db.tx(async (t) => {
         await t.lockAccount(Number(orgId));
+        // Folder share (G42) already checked owner/admin. Same grantee row as a project share, including a project this caller cannot open.
+        if (opts.manager) {
+          if (!(await auth.roleIn(user.id, orgId, t))) throw new HttpError(404, 'Not found.');
+          const idx = await indexOf(t, orgId);
+          const p = ((idx && idx.projects) || []).find(x => x && String(x.id) === String(pid) && !OPEN_KINDS.includes(x.kind));
+          if (!p) throw new HttpError(404, 'Not found.');
+          if (!(await auth.roleIn(memberId, orgId, t))) throw new HttpError(404, 'That person is not a member of this organisation.');
+          const owner = await t.get("SELECT user_id AS id FROM project_access WHERE account_id = ? AND project_id = ? AND role = 'owner'", Number(orgId), String(pid));
+          if (owner && owner.id === memberId) throw new HttpError(400, 'The owner always has this project.');
+          if (on) await t.run('INSERT INTO project_access (account_id, project_id, user_id, role, granted_by, created_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING', Number(orgId), String(pid), memberId, 'grantee', user.id, iso());
+          else await t.run("DELETE FROM project_access WHERE account_id = ? AND project_id = ? AND user_id = ? AND role = 'grantee'", Number(orgId), String(pid), memberId);
+          return;
+        }
         const a = await this.access(user, orgId, pid, t);
         if (!a.canGrant) throw new HttpError(403, 'Only the owner of this project or an admin can share it.');
         if (!(await auth.roleIn(memberId, orgId, t))) throw new HttpError(404, 'That person is not a member of this organisation.');
@@ -232,6 +245,7 @@ export function createRecords({ db, auth, now = () => Date.now(), publish = asyn
         if (on) await t.run('INSERT INTO project_access (account_id, project_id, user_id, role, granted_by, created_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING', Number(orgId), String(pid), memberId, 'grantee', user.id, iso());
         else await t.run("DELETE FROM project_access WHERE account_id = ? AND project_id = ? AND user_id = ? AND role = 'grantee'", Number(orgId), String(pid), memberId);
       });
+      if (opts.manager) return { projectId: String(pid) };
       return this.access(user, orgId, pid);
     },
   };
