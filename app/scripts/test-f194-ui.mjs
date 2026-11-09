@@ -53,8 +53,20 @@ for (const scheme of ['light', 'dark']) {
     const n = await pg.evaluate(() => window.__wsApi.project().activities.filter(a => a.gen && a.gen.key).length);
     ok(n === 24 && /Written: 24 tasks, 37 relations/.test(await text('f194-msg')), 'Generate writes 24 tasks through api.commit (' + n + ')');
     ok(await pg.isDisabled(W + '[data-testid="f194-generate"]'), 'a second Generate is off on a generated schedule');
+    // S4 regenerate: BoQ rev 2 drops the subbase of Km 0+000 (no progress) and grows the asphalt of Km 0+800
+    const rev2 = { ...BOQ, scope: BOQ.scope.filter(x => !(x.code === 'SUB' && x.tags.section === 'Km 0+000')).map(x => (x.code === 'ASP' && x.tags.section === 'Km 0+800' ? { ...x, qty: 4000 } : x)) };
+    await pg.evaluate((b) => window.__wsApi.setExt('F186', b, 'BoQ rev 2'), rev2);
+    await click('tab-regen');
+    await pg.waitForSelector(W + '[data-testid="f194-rg-rows"]');
+    const rk = async (t) => (await text('f194-rg-' + t)).replace(/\D/g, '');
+    ok(await rk('added') === '0' && await rk('removed') === '1' && await rk('changed') === '1', 'Regenerate diff: 1 removed, 1 changed (asphalt qty), 0 added');
+    await click('f194-rg-filter-changed');
+    ok(await pg.locator(W + '[data-testid="f194-rg-rows"] tbody tr').count() === 1 && /qty 3,600 → 4,000/.test(await pg.textContent(W + '[data-testid="f194-rg-rows"] tbody')), 'filter Changed: the asphalt row says qty 3,600 → 4,000');
+    await click('f194-rg-accept');
+    await pg.waitForSelector(W + '[data-testid="f194-rg-msg"]:has-text("Regenerated")');
+    ok(await pg.evaluate(() => window.__wsApi.project().activities.filter(a => a.gen && a.gen.key).length) === 23, 'Accept writes the regenerated schedule: 23 tasks');
     await click('tab-sets'); await pg.selectOption(W + '[data-testid="f194-s-tag"]', 'section'); await click('f194-s-tag-go');
-    ok(await pg.locator(W + '[data-testid="f194-s-pick"] option').count() === 5 && (await text('f194-s-n')).endsWith('5'), 'New from tag values: 5 section sets, the first matches 5 rows');
+    ok(await pg.locator(W + '[data-testid="f194-s-pick"] option').count() === 5 && (await text('f194-s-n')).endsWith('4'), 'New from tag values: 5 section sets, the first matches its 4 rows (BoQ rev 2)');
     await click('f194-s-view-check');
     ok((await text('f194-c-none')).endsWith('0') && (await text('f194-c-many')).endsWith('0'), 'location check: no row without a section, none in two');
     await click('tab-options'); await pg.fill(W + '[data-testid="f194-o-hours"]', '6');

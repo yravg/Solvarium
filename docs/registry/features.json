@@ -9962,13 +9962,13 @@
     "app/src/analysis/gen/scopeSets.js",
     "app/src/analysis/gen/template.js",
     "app/src/analysis/gen/skedy.js",
+    "app/src/analysis/gen/regen.js",
     "app/src/i18n/ws/genw.js"
    ],
    "tests": [
     "test:gen",
     "test:workspace",
-    "test:ribbon-model",
-    "test:f194-ui"
+    "test:ribbon-model"
    ],
    "windowId": "F194",
    "gaps": [
@@ -9983,7 +9983,7 @@
    "prd": [
     "docs/roadmap/intelligent-scheduling.md"
    ],
-   "basis": "descriptor + window over analysis/gen: methodology from cost items with typed relations, copy to children and constructive offsets; zone sets with tag / range / scope-set items; scope sets by rule and the location check with fixes; generator options and rounding table; Generate from template (input, levels, options, preview with counts, cycle report and remove-link) written through api.commit"
+   "basis": "descriptor + window over analysis/gen: methodology from cost items with typed relations, copy to children and constructive offsets; zone sets with tag / range / scope-set items; scope sets by rule and the location check with fixes; generator options and rounding table; Generate from template (input, levels, options, preview with counts, cycle report and remove-link) written through api.commit; Regenerate: diff by gen_key keeping ids, progress, hand edits, manual tasks and links, started work never deleted, % DUR lags recomputed, diff to xlsx; browser smoke: node scripts/test-f194-ui.mjs (npm script added at merge)"
   },
   {
    "id": "F188",
