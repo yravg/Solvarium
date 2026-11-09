@@ -2,7 +2,10 @@
 // (the columns). The settled state is also written into the chat message by the composer, so the session keeps it after a reload.
 // startRun / retryRun take the stream function (api.js streamTurn, or a fake in scripts/test-home-chat.mjs) and never leave a column
 // streaming: a stream that breaks or is stopped ends its running columns as 'stopped'.
+// Grounding (chat-contract.md v1.1, WF-T05): a body without `context` gets the open schedule's digest from the source the App registers
+// (setContextSource, digest.js chatContext); every column of the run reads the same one, and a Retry of one column reuses it.
 import { colsInit, colsReduce, retryEvent, running } from './homeChat.js';
+import { bestEffort } from '../util/safe.js';
 
 const runs = new Map(), ctl = new Map(), subs = new Set(), sess = new Map(); // sess: turnId -> chat session id (the side menu's running dot)
 const emit = () => subs.forEach(f => f());
@@ -17,8 +20,28 @@ export const dispatch = (id, ev) => { const st = runs.get(id); if (st && ev) put
 export const seed = (id, st) => { if (!runs.has(id) && st) put(id, { ...colsInit(), ...st, cols: (st.cols || []).map(c => (c.status === 'streaming' ? { ...c, status: 'stopped' } : c)) }); };
 export const setSession = (id, sessionId) => { if (sessionId) { sess.set(id, sessionId); emit(); } };
 
+let contextSource = null; const sent = new Map(); // sent: turnId -> the context its start carried (null = none)
+/** fn(question) -> Context | null | Promise of one; null clears it. */
+export const setContextSource = (fn) => { contextSource = typeof fn === 'function' ? fn : null; };
+// the question of the body: the last user message, after a "Question: " line when references were put before it
+const questionOf = (body) => {
+  const m = [...((body && body.messages) || [])].reverse().find(x => x && x.role === 'user');
+  const t = String((m && m.content) || ''), i = t.lastIndexOf('\nQuestion: ');
+  return i >= 0 ? t.slice(i + 11) : t;
+};
+async function withContext(body, turnId) {
+  if (!body || body.context !== undefined) return body;
+  let c = sent.has(turnId) ? sent.get(turnId) : null;
+  if (!sent.has(turnId) && contextSource) {
+    try { c = (await contextSource(questionOf(body))) || null; } catch (e) { c = bestEffort('chat context: this turn goes without schedule facts')(e) || null; }
+  }
+  return c ? { ...body, context: c } : body;
+}
+
 // -> the stream's result: { ok } | { ok: false, gate | offline | aborted }. onStart runs once, on the first start frame.
-export async function startRun({ turnId, body, stream, onStart, sessionId }) {
+export async function startRun({ turnId, body: body0, stream, onStart, sessionId }) {
+  const body = await withContext(body0, turnId);
+  sent.set(turnId, (body && body.context) || null);
   const ac = new AbortController(); ctl.set(turnId, ac);
   if (sessionId) sess.set(turnId, sessionId);
   let started = false;
@@ -32,8 +55,9 @@ export async function startRun({ turnId, body, stream, onStart, sessionId }) {
   return res;
 }
 
-export async function retryRun({ turnId, col, body, stream }) {
+export async function retryRun({ turnId, col, body: body0, stream }) {
   if (!runs.has(turnId)) return { ok: false };
+  const body = await withContext(body0, turnId);
   const ac = new AbortController(); ctl.set(turnId + ':' + col, ac);
   dispatch(turnId, { type: 'retry', data: { col } });
   const res = await stream(body, { signal: ac.signal, onEvent: (name, data) => dispatch(turnId, retryEvent({ type: name, data }, col)) });
