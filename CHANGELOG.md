@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- `vite preview` now proxies the accounts API like the dev server, so a built app (the fast VPS preview on port 33102) signs in and reaches `/api` the same way.
 - Fix: the app failed to load. `state/team.js` (G43) had four unclosed `teamSet({ msg: ... })` calls and `ExploreScenarios.jsx` (G46) declared `openFeature`, the strings import, `exportP6` and one Export button twice. No test imports those files, so the gate stayed green; `npm run build` now passes and every `src` .js / .jsx file parses.
 - ALICE assumed rules (G34, G38, G39, G43) approved by the owner on 2026-11-09; each keeps its ASSUMED note in the code, listed in `docs/handoff/alice-parity.md`.
 - ALICE G46 (Share, Projects home, Explore): an owner or instance admin can block support staff from one project (support is per project because the operator door opens one record; no row means allowed, so existing data is unchanged; a blocked read is a 403 with an audit row); Projects home shows a Trial projects shelf during the free trial only; Explore "Export to P6" opens the XER export for that solution with assignments, costs and milestones ticks (milestones and long task codes were already written, so those ticks change no bytes). Commits c62a176a0, 5bdd2bf74, e1285eb02, 4bfb5da02. Not checked in a browser.
