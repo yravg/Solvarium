@@ -15,6 +15,7 @@ import { parseLookahead } from '../analysis/lookahead/lookahead.js';
 import { dmy } from '../analysis/forensics/rev.js';
 import { draftIntent } from '../analysis/drafts/drafts.js';
 import { PROGRESS_ROUTES } from './progressChat.js';
+import { reviewIntent } from '../analysis/drafts/reviewDrafts.js';
 
 const ASK_FOR = /^\s*(?:where|how\s+(?:do|can|to)|which\s+(?:screen|window|tab|menu)|open)\b/i; // a "where is / how do I" question is the catalogue's (HUB-021)
 const EOT = /\b(?:eot|tia|extension\s+of\s+time|time[- ]impact|entitle(?:ment|d)?|delay\s+(?:event|claim|impact))\b/i;
@@ -36,7 +37,9 @@ const EXPORT_XER = /\bexport\b[^?.!]{0,30}\b(?:xer|p6|primavera)\b|\b(?:save|dow
 export const ANSWER_ROUTES = [
   // WF-T06: "write the weekly status email", "draft the EoT notice": a draft from the open schedule (agent/draftChat.js, Drafts F198); first, so
   // "milestone forecast table for the monthly report" is the table, not the milestone answer
-  { key: 'draft', tool: 'q', test: (m) => !!draftIntent(m) && !ASK_FOR.test(m) },
+  // WF-T12: also the monthly progress report, "review this update" (the review comments register), "answer these comments", "close the period"
+  // and the baseline submission package (analysis/drafts/reviewDrafts.js reviewIntent, the same draft handler)
+  { key: 'draft', tool: 'q', test: (m) => !!(reviewIntent(m) || draftIntent(m)) && !ASK_FOR.test(m) },
   // an EoT / TIA question: with an event described it runs the fragnet engine, without one it asks for the missing pieces in one line
   { key: 'tia', tool: 'analysis', test: (m) => EOT.test(m) && !EOT_SUMMARY.test(m) && !ASK_FOR.test(m) && !/\bfragnet/i.test(m) }, // "fragnet: ..." keeps its own door (analysisTools)
   { key: 'export', tool: 'propose', test: (m) => EXPORT_XER.test(m) },

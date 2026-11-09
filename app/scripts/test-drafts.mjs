@@ -209,7 +209,7 @@ const win = readFileSync(new URL('../src/workspace/windows/F198Window.jsx', impo
 const used = [...new Set([...win.matchAll(/'(ws\.drafts\.[\w-]*[a-z0-9])'/g)].map(m => m[1]))];
 const dyn = [...KINDS.flatMap(k => ['ws.drafts.t_' + k.id, 'ws.drafts.d_' + k.id]), ...[...new Set(KINDS.flatMap(k => k.formats))].map(f => 'ws.drafts.f_' + f), 'ws.drafts.edit', 'ws.drafts.preview'];
 for (const k of [...used, ...dyn]) ok(S.en[k], 'string exists: ' + k);
-eq([F198.id, F198.stories.length], ['F198', 9], 'F198 names the nine workflows');
+eq([F198.id, F198.stories.length], ['F198', 15], 'F198 names the nine WF-T06 workflows and the six WF-T12 ones');
 ok(!/fetch\(|sendMail|mailto:/.test(win + readFileSync(new URL('../src/agent/draftChat.js', import.meta.url), 'utf8')), 'nothing is sent: no fetch, no mail route');
 
 console.log(`\ndrafts: ${n} checks passed`);
