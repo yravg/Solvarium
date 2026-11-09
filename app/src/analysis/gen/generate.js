@@ -1,7 +1,7 @@
 // Intelligent Scheduling generator, stage S1 (docs/roadmap/intelligent-scheduling.md; PRD rev B 8.1 expansion, 8.2 links, 8.3 % lag, 8.4a units).
 // Pure: scope items + a methodology + ordered zone sets + a creation template -> leaves and links in working hours, each with a stable gen_key;
 // toDayProject writes them as a normal day-grid project (whole working days), so CPM, Level, Optimize, risk and export run on it unchanged.
-//   generate(input) -> { ok, leaves: [{ key, meth, path, name, qty, cost, hours, wbs }], links: [{ key, from, to, type, lagH, lagPct?, origin }],
+//   generate(input) -> { ok, leaves: [{ key, meth, path, name, qty, cost, hours, wbs, rows: [scope item id] }], links: [{ key, from, to, type, lagH, lagPct?, origin }],
 //                        cycles: [{ keys, rules }], counts: { tasks, links, skipped }, warnings, hoursPerDay }
 //   input = { scope: [{ id, code, qty, tags }], costItems: { code: { unitCost } }, settings: { defaultHours = 40, hoursPerDay = 8 },
 //             methodology: { items: [{ id, name, level, parent?, codes, hours?, dailyOutput?, crew?, noScope? }],
@@ -53,7 +53,7 @@ export function generate(input) {
     const hours = m.dailyOutput > 0 ? (qty / m.dailyOutput / (m.crew || 1)) * hpd : m.hours ?? defH;
     const parent = m.parent ? byItem.get(m.parent) : null;
     const wbs = template.rules.map(r => (r.kind === 'zone' ? (path[zones.indexOf(setById.get(r.set))] || {}).name : r.level === 1 && parent ? parent.name : null)).filter(Boolean).join(' / ');
-    const leaf = { key: keyOf(m.id, path.map(z => z.id)), meth: m.id, path: path.map(z => z.id), name: [...path.map(z => z.name), m.name].join(joiner), qty, cost, hours, wbs };
+    const leaf = { key: keyOf(m.id, path.map(z => z.id)), meth: m.id, path: path.map(z => z.id), name: [...path.map(z => z.name), m.name].join(joiner), qty, cost, hours, wbs, rows: q.map(s => s.id) };
     leaves.push(leaf); byKey.set(leaf.key, leaf);
   }
 
@@ -145,7 +145,7 @@ export function toDayProject(g, { name = 'Generated schedule' } = {}) {
   const hpd = g.hoursPerDay || 8, id = new Map(g.leaves.map((l, i) => [l.key, 'G' + (i + 1)]));
   // gen.name / gen.dur are what the generator wrote: a later regeneration (gen/regen.js) tells a hand edit from a generated value by them
   const activities = g.leaves.map(l => ({ id: id.get(l.key), name: l.name, dur: toDays(l.hours, hpd), volume: l.qty, preds: [], req: {}, cal: 'wd5', crash: null, wbs: l.wbs,
-    gen: { key: l.key, meth: l.meth, path: l.path, qty: l.qty, cost: l.cost, hours: l.hours, name: l.name, dur: toDays(l.hours, hpd) } }));
+    gen: { key: l.key, meth: l.meth, path: l.path, qty: l.qty, cost: l.cost, hours: l.hours, name: l.name, dur: toDays(l.hours, hpd), rows: l.rows } }));
   const byId = new Map(activities.map(a => [a.id, a]));
   for (const l of g.links) byId.get(id.get(l.to)).preds.push({ id: id.get(l.from), type: l.type, lag: lagToDays(l.lagH, hpd), gen: { key: l.key, origin: l.origin, lagH: l.lagH, ...(l.lagPct != null ? { lagPct: l.lagPct } : {}) } });
   const horizon = Math.max(200, 2 * activities.reduce((s, a) => s + a.dur + a.preds.reduce((t, p) => t + Math.max(0, p.lag), 0), 0) + 60);
