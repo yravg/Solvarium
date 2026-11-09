@@ -94,22 +94,22 @@ export function assureFlow(strip) {
 }
 
 // Model (owner, 4 Nov; boards IS21-IS28 in docs/design/is-canvas): ALICE and Intelligent Scheduling as one workflow tab, built like Assure.
-// view = [key, opens ('F185:<tab>' | 'F90:<row>' | 'F186' | 'F12:<tab>' | 'F187:<viewer|4d|link|colour>'), stage ('built' or the stage that brings it), p6 icon]. A view not built yet shows its stage, never hidden.
+// view = [key, opens ('F185:<tab>' | 'F90:<row>' | 'F186' | 'F12:<tab>' | 'F187:<viewer|4d|link|colour>' | 'F194:<generate|method|zones|sets|options>'), stage ('built' or the stage that brings it), p6 icon]. A view not built yet shows its stage, never hidden.
 export const MODEL = [
-  ['scope', [['boq', 'F186', 'built', 'import'], ['scopesets', '', 'S3', 'filter'], ['ifcscope', '', 'S6', 'stored-image'], ['matrix', 'F185:recipes', 'built', 'project-open'],
+  ['scope', [['boq', 'F186', 'built', 'import'], ['scopesets', 'F194:sets', 'built', 'filter'], ['ifcscope', '', 'S6', 'stored-image'], ['matrix', 'F185:recipes', 'built', 'project-open'],
     ['rimport', 'F185:recipes', 'built', 'import'], ['rexport', 'F185:recipes', 'built', 'export'], ['library', 'F185:library', 'built', 'portfolios'],
     ['bimviewer', 'F187:viewer', 'built', 'stored-image']]], // BIM entries (IFC / BIM 3D board BM11, BIM-100): appended, nothing moves
-  ['zones', [['zoneeditor', '', 'S3', 'wbs'], ['placeholder', 'F185:zones', 'built', 'box-template'], ['ifcbase', 'F185:zones', 'built', 'baselines'], ['rezone', 'F185:zones', 'built', 'reorganize'], ['bimzones', '', 'B2', 'wbs']]],
-  ['methods', [['method', '', 'S3', 'trace-logic'], ['recipes', 'F185:recipes', 'built', 'steps'], ['crewrange', 'F185:recipes', 'built', 'assign-resource'], ['rates', 'F185:recipes', 'built', 'timescale'],
+  ['zones', [['zoneeditor', 'F194:zones', 'built', 'wbs'], ['placeholder', 'F185:zones', 'built', 'box-template'], ['ifcbase', 'F185:zones', 'built', 'baselines'], ['rezone', 'F185:zones', 'built', 'reorganize'], ['bimzones', '', 'B2', 'wbs']]],
+  ['methods', [['method', 'F194:method', 'built', 'trace-logic'], ['recipes', 'F185:recipes', 'built', 'steps'], ['crewrange', 'F185:recipes', 'built', 'assign-resource'], ['rates', 'F185:recipes', 'built', 'timescale'],
     ['adjacency', 'F185:adjacency', 'built', 'network'], ['sequences', 'F185:adjacency', 'built', 'rel-lines'], ['continuity', 'F90:alice-continuity', 'built', 'integrity'], ['materials', 'F90:alice-materials', 'built', 'assignments']]],
-  ['generate', [['template', '', 'S3', 'project-new'], ['preview', '', 'S3', 'print-preview'], ['ingantt', '', 'S3', 'gantt'], ['strategy', 'F185:whatif', 'built', 'schedule']]],
+  ['generate', [['template', 'F194:generate', 'built', 'project-new'], ['preview', 'F194:generate', 'built', 'print-preview'], ['ingantt', '', 'S3', 'gantt'], ['strategy', 'F185:whatif', 'built', 'schedule']]],
   ['optimize', [['ranked', 'F90:alice-ranked', 'built', 'sc-settings'], ['crews', 'F90:alice-crews', 'built', 'assign-by-role'], ['fronts', 'F90:alice-adjacency', 'built', 'network'], ['levelrange', '', 'S7', 'level'], ['daily', '', 'S7', 'activities']]],
   ['compare', [['regen', '', 'S4', 'refresh'], ['whatif', 'F185:whatif', 'built', 'global-change'], ['scenarios', 'F185:whatif', 'built', 'layout-open'], ['scatter', 'F185:whatif', 'built', 'chart-view'],
     ['cost', 'F90:alice-cost', 'built', 'report-run'], ['apply', 'F185:recipes', 'built', 'commit'], ['updscope', '', 'S7', 'update-progress'], ['costver', '', 'S7', 'baseline-assign']]],
   ['fourd', [['fourd', 'F12:ifc', 'built', 'progress-line'], ['periodmap', '', 'S6', 'timescaled'], ['lob', '', 'S5', 'bars'], ['lookahead', '', 'S5', 'zoom-fit'], ['udf', '', 'S5', 'udf'], ['bi', '', 'S5', 'code-activity'],
     ['bim4d', 'F187:4d', 'built', 'progress-line'], ['bimlink', 'F187:link', 'built', 'link'], ['bimcolour', 'F187:colour', 'built', 'chart-view']]],
 ];
-export const MODEL_TOOLS = [['options', '', 'S3', 'user-prefs'], ['islib', '', 'S7', 'portfolios'], ['skedy', '', 'S3', 'hints']];
+export const MODEL_TOOLS = [['options', 'F194:options', 'built', 'user-prefs'], ['islib', '', 'S7', 'portfolios'], ['skedy', '', 'S3', 'hints']];
 // the menu toolbars: the same screens as the steps, kept both ways (owner, 4 Nov); 'p6' is the one entry only here
 const MODEL_P6 = ['p6', 'F12:export', 'built', 'send-project'];
 export const MODEL_BARS = [['import', ['boq', 'ifcscope', 'matrix']], ['ifc', ['placeholder', 'ifcbase', 'fourd']], ['methods', ['method', 'recipes', 'adjacency']],
