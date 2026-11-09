@@ -372,5 +372,15 @@ try {
   srv.close();
   await db.close();
 }
+// The client sends one stable device id per browser (x-solv-device) on every call, so starter credits stay once per device
+{
+  const store = {}; globalThis.localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
+  const seen = [];
+  const fetchImpl = async (u, init) => { seen.push((init.headers || {})['x-solv-device']); return new Response('{}', { status: 200 }); };
+  const api = await import('../src/chat/api.js');
+  await api.getMe({ fetchImpl }); await api.getWallet('personal', { fetchImpl }); await api.streamTurn({ turnId: 't' }, { fetchImpl });
+  ok(seen.length === 3 && /^[0-9a-f-]{16,}$/.test(seen[0]) && seen.every(d => d === seen[0]), 'the client sends the same x-solv-device id on every call');
+  delete globalThis.localStorage;
+}
 console.log(`\n${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);
