@@ -3,7 +3,7 @@
 // anything else is refused with the path that works. Pure: no DOM, no storage, no engine.
 //
 // Contract
-//   fileRole(name, sniff = {}) -> 'schedule' | 'progress' | 'table-context' | 'document' | 'unsupported'
+//   fileRole(name, sniff = {}) -> 'schedule' | 'progress' | 'table-context' | 'document' | 'photo' | 'unsupported'
 //     sniff: { bytes?: Uint8Array, text?: string, sheets?: [{ name, rows | grid }] }. A spreadsheet is judged on its sheets (given, or read from
 //     bytes); with neither, a spreadsheet answers 'schedule' (the import decides, as today). A .txt is a document unless its lines are a table.
 //   sheetKind(rows) -> 'progress' | 'task-table' | 'activity-list' | 'cost' | 'other'   the first 30 rows are searched for a header row; 'cost' is a
@@ -49,7 +49,7 @@ export function sheetKind(rows) {
   if (r.ok) {
     for (let i = 0; i < Math.min(grid.length, 30); i++) {
       const h = (grid[i] || []).map(norm);
-      if (h.some(c => /%|percent|progress|remain|actual|^act /.test(c))) return 'progress';
+      if (h.some(c => /%|percent|progress|remain|actual|^act |installed|qty done|steps? done/.test(c))) return 'progress';
     }
   }
   return 'other';
@@ -96,6 +96,7 @@ export function fileRole(name, sniff = {}) {
   if (ext === 'mpp' || ext === 'msg' || ext === 'xls' || ext === 'doc' || isOle(b)) return 'unsupported';
   if (SCHEDULE_EXTS.includes(ext)) return 'schedule';
   if (ext === 'pdf' || ext === 'docx' || ext === 'eml' || ext === 'md') return 'document';
+  if (ext === 'jpg' || ext === 'jpeg' || ext === 'png') return 'photo'; // WF-T13 (UPDATE-18): dated progress evidence, no % read from it
   if (ext === 'txt') {
     const text = sniff.text != null ? sniff.text : b ? new TextDecoder('utf-8').decode(b) : '';
     if (/^ERMHDR/.test(text)) return 'schedule';

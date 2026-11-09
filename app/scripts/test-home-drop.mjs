@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as D from '../src/workspace/logic/homeDrop.js';
-import { guardUpload, MAX_UPLOAD_BYTES, CONTEXT_EXTS } from '../src/io/uploadGuard.js';
+import { guardUpload, MAX_UPLOAD_BYTES, CONTEXT_EXTS, PHOTO_EXTS } from '../src/io/uploadGuard.js';
 import home from '../src/i18n/ws/home.js';
 
 let fails = 0;
@@ -14,10 +14,10 @@ const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + (JSON.st
 const read = (p) => readFileSync(fileURLToPath(new URL('../' + p, import.meta.url)), 'utf8');
 
 // ---- HOM-021: every extension the importer reads, .sprj included; nothing it refuses
-eq(D.ACCEPT, ['.xer', '.xlsx', '.xlsm', '.json', '.xml', '.p6xml', '.sprj', '.sm', '.txt', '.csv', '.pdf', '.docx', '.eml'], 'accept list = the guard signature table, in its order, then the documents read as context (WF-T02)');
+eq(D.ACCEPT, ['.xer', '.xlsx', '.xlsm', '.json', '.xml', '.p6xml', '.sprj', '.sm', '.txt', '.csv', '.pdf', '.docx', '.eml', '.jpg', '.jpeg', '.png'], 'accept list = the guard signature table, in its order, then the documents read as context (WF-T02), then site photos (WF-T13)');
 ok(D.ACCEPT.includes('.sprj'), 'HOM-021: .sprj is accepted (the accept lists of today leave it out)');
 ok(!D.ACCEPT.includes('.mpp') && D.ACCEPT.includes('.pdf'), '.mpp is not offered (the guard refuses it); .pdf is, as a chat reference');
-eq(D.ACCEPT.filter(e => !CONTEXT_EXTS.includes(e.slice(1)) && /cannot open/.test(guardUpload(new Uint8Array([0x41]), 'x' + e) || '')), [], 'the guard has a reader for every accepted schedule extension (none answers "cannot open"); documents go to agent/contextRead.js');
+eq(D.ACCEPT.filter(e => !CONTEXT_EXTS.includes(e.slice(1)) && !PHOTO_EXTS.includes(e.slice(1)) && /cannot open/.test(guardUpload(new Uint8Array([0x41]), 'x' + e) || '')), [], 'the guard has a reader for every accepted schedule extension (none answers "cannot open"); documents go to agent/contextRead.js');
 ok(/cannot open/.test(guardUpload(new Uint8Array([0x41]), 'x.pdf') || ''), 'control: the guard does say "cannot open" for .pdf');
 eq(D.MAX_BYTES, MAX_UPLOAD_BYTES, 'maxSize is the guard limit');
 eq(D.MAX_BYTES, 52428800, '50 MB = 50 x 1024 x 1024 = 52 428 800 bytes');

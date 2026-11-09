@@ -80,7 +80,7 @@ export const ioActions = {
       // WF-T02 on Home: a letter, minutes, e-mail or a progress return is not a schedule; it becomes a chat reference before any import step,
       // and a workbook with no task table skips the sheet question (it becomes a reference when no layout fits)
       const role = opts && opts.asRef ? (await import('../agent/fileRole.js')).fileRole(name, { bytes }) : null;
-      if (role === 'document' || role === 'progress') return this.chatRefAdd(file);
+      if (role === 'document' || role === 'progress' || role === 'photo') return this.chatRefAdd(file);
       // several sheets in a workbook: ask which to import (Settings toggle), same for the AI import
       if (bytes[0] === 0x50 && bytes[1] === 0x4B && !(opts && (opts.sheet || opts.sheetAsked)) && role !== 'table-context' && getAskSheet()) {
         let sheets = []; try { sheets = listWorkbookSheets(buf); } catch (e) { bestEffort('sheet list unreadable: the reader reports the broken workbook')(e); }
@@ -136,10 +136,10 @@ export const ioActions = {
       const big = sizeProblem(size); if (big) throw new Error(big);
       const u8 = new Uint8Array(await file.arrayBuffer());
       const [{ guardUpload }, R, X] = await Promise.all([import('../io/uploadGuard.js'), import('../workspace/logic/chatRefs.js'), import('../agent/contextRead.js')]);
-      const c = await X.readContextFile(u8, name); if (!c.ok) throw new Error(c.reason); // WF-T02: a document or a progress return keeps its reader's reference; the reason names the path that works
+      const c = await X.readContextFile(u8, name, { lastModified: file.lastModified }); if (!c.ok) throw new Error(c.reason); // WF-T02: a document or a progress return keeps its reader's reference; the reason names the path that works
       if (c.ref.kind === 'table') { const bad = guardUpload(u8, name); if (bad) throw new Error(bad); }
       const ref = c.ref.kind !== 'table' ? c.ref : u8[0] === 0x50 && u8[1] === 0x4B ? R.refFromBook(name, size, (await import('../io/xlsxDsvBook.js')).readDsvBook(u8)) : R.refFromText(name, size, new TextDecoder('utf-8').decode(u8));
-      if (!ref.sheets.length && ref.kind !== 'document') throw new Error('no readable rows');
+      if (!ref.sheets.length && ref.kind !== 'document' && ref.kind !== 'photo') throw new Error('no readable rows');
       this.setState(s => ({ homeRefs: [...(s.homeRefs || []).filter(r => R.refKey(r) !== R.refKey(ref)), ref] }));
     } catch (err) { return name + ': ' + (err && err.message || String(err)); }
   },
