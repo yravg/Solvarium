@@ -1596,11 +1596,11 @@ export const CATALOG = [
  },
  {
   "id": "F194",
-  "name": "Schedule generator: methodology, zone sets and scope sets as tables, generator options, and Generate from template with preview and cycle check",
+  "name": "Schedule generator: methodology, zone sets and scope sets as tables, generator options, Generate from template with preview and cycle check, and Regenerate",
   "short": "Schedule generator",
   "category": "plan",
   "tier": 3,
-  "stories": 11,
+  "stories": 12,
   "cluster": "gen"
  },
  {

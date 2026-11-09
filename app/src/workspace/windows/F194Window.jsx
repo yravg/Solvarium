@@ -9,13 +9,13 @@ import wstrings from '../../i18n/ws/genw.js';
 import { Sec, Btn, Chip, Check, Kpi, Tabs, useAppRev } from './c04kit.jsx';
 import { generate } from '../../analysis/gen/generate.js';
 import { libraryOf, buildInput, checkTemplate, moveRule, treeOf, previewRows, cycleReport, writeGenerated, settingsOf } from '../../analysis/gen/template.js';
-import { MethodTab, ZonesTab, SetsTab, OptionsTab } from './F194Parts.jsx';
+import { MethodTab, ZonesTab, SetsTab, OptionsTab, RegenTab } from './F194Parts.jsx';
 import { explainLink } from '../../analysis/gen/skedy.js';
 
 addStrings(strings); addStrings(wstrings);
 const n0 = (v) => (+v || 0).toLocaleString('en-GB', { maximumFractionDigits: 2 });
 const STEPS = ['input', 'levels', 'options', 'preview'];
-const TABS = ['generate', 'method', 'zones', 'sets', 'options'];
+const TABS = ['generate', 'regen', 'method', 'zones', 'sets', 'options'];
 
 function Wizard({ api, lib, boq, save }) {
   const p = api.project();
@@ -126,6 +126,7 @@ export default function F194Window({ api, props }) {
     <div className="c4-win" data-testid="f194">
       <Tabs value={tab} onChange={setTab} tabs={TABS.map(v => ({ v, label: tr('ws.genw.tab_' + v) }))} />
       {tab === 'generate' ? <Wizard api={api} lib={lib} boq={boq} save={save} /> : null}
+      {tab === 'regen' ? <RegenTab api={api} lib={lib} boq={boq} /> : null}
       {tab === 'method' ? <MethodTab lib={lib} boq={boq} save={save} /> : null}
       {tab === 'zones' ? <ZonesTab lib={lib} boq={boq} save={save} /> : null}
       {tab === 'sets' ? <SetsTab api={api} lib={lib} boq={boq} save={save} /> : null}

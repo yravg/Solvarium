@@ -62,6 +62,18 @@ const S = {
   'ws.genw.o_round': ['Hours to days: the day engines round up, at least 1 day; Spider keeps minutes exact.', 'Jam ke hari: mesin hari membulatkan ke atas, minimal 1 hari; Spider menyimpan menit persis.'],
   'ws.genw.o_t_hours': ['Hours', 'Jam'], 'ws.genw.o_t_day': ['Day engines', 'Mesin hari'], 'ws.genw.o_t_spider': ['Spider', 'Spider'],
   'ws.genw.o_note': ['Generator defaults are saved with this version.', 'Bawaan generator disimpan dengan versi ini.'], 'ws.genw.o_reset': ['Reset to defaults', 'Kembalikan ke bawaan'],
+  'ws.genw.tab_regen': ['Regenerate', 'Buat ulang'],
+  'ws.genw.rg_none': ['This schedule was not generated: use Generate from template first.', 'Jadwal ini tidak dibuat generator: gunakan Buat dari templat dulu.'],
+  'ws.genw.rg_added': ['Added', 'Ditambah'], 'ws.genw.rg_removed': ['Removed', 'Dihapus'], 'ws.genw.rg_changed': ['Changed', 'Berubah'], 'ws.genw.rg_kept': ['Kept as is', 'Tetap'],
+  'ws.genw.rg_f_all': ['All', 'Semua'], 'ws.genw.rg_f_added': ['Added', 'Ditambah'], 'ws.genw.rg_f_removed': ['Removed', 'Dihapus'], 'ws.genw.rg_f_changed': ['Changed', 'Berubah'], 'ws.genw.rg_f_kept': ['Kept, manual', 'Tetap, manual'],
+  'ws.genw.rg_k_added': ['+ added', '+ ditambah'], 'ws.genw.rg_k_removed': ['− removed', '− dihapus'], 'ws.genw.rg_k_flagged': ['! kept, flagged', '! tetap, ditandai'], 'ws.genw.rg_k_changed': ['~ changed', '~ berubah'],
+  'ws.genw.rg_k_kept': ['= kept', '= tetap'], 'ws.genw.rg_k_manual': ['= manual', '= manual'], 'ws.genw.rg_what': ['What changes', 'Apa yang berubah'], 'ws.genw.rg_why': ['Why', 'Mengapa'],
+  'ws.genw.rg_rm': ['Remove tasks of removed scope that have no progress', 'Hapus tugas dari lingkup yang dihapus yang belum ada progres'],
+  'ws.genw.rg_rm_sub': ['Started work is never deleted: it stays, flagged "scope removed".', 'Pekerjaan yang sudah mulai tidak pernah dihapus: tetap ada, ditandai "lingkup dihapus".'],
+  'ws.genw.rg_export': ['Export diff (xlsx)', 'Ekspor selisih (xlsx)'], 'ws.genw.rg_accept': ['Accept and write', 'Terima dan tulis'],
+  'ws.genw.rg_done': ['Regenerated: ids, progress and manual edits kept.', 'Dibuat ulang: id, progres dan suntingan manual tetap.'],
+  'ws.genw.rg_note': ['Same gen_key: id, progress and hand edits kept; qty, cost and generated durations updated; % DUR lags recomputed. Manual tasks and links are never touched. One undo step, then CPM.', 'gen_key sama: id, progres dan suntingan tangan tetap; volume, biaya dan durasi hasil generator diperbarui; jeda % DUR dihitung ulang. Tugas dan relasi manual tidak disentuh. Satu langkah undo, lalu CPM.'],
+  'ws.genw.undo_regen': ['Regenerate: {a} added, {r} removed, {c} changed', 'Buat ulang: {a} ditambah, {r} dihapus, {c} berubah'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { en[k] = e; id[k] = i; }
