@@ -78,3 +78,20 @@ Built on main / cpa-continue:
 ## 2026-11-09 G2 risk: XER round trip on real schedules
 
 Fixtures are on the VPS (`/home/user/dev/Solvarium/client-data/p6`, 61 top-level XERs, 1,635 with subfolders; key map in the main clone's gitignored `app/scripts/fixtures.local.json`), so the real-file gates run here: test:xer, test:xer-fidelity, test:xer-export, test:p6-golden, test:parity all green. A round-trip probe (import, export, import, compare activities, links, durations, lags, WBS and CPM finish) over every file: 1,634 of 1,635 exact; 42 of 43 with 200+ activities. The one failure (2,880 activities, 791 -> 792 d) was the writer keying the finish-inside-the-day rule on `a.dur > 0` while the import keys it on the task type: fixed in `io/xer.js` (8b9780d61, test:xer +4, fail first). Re-run after the fix stopped at 66 files when the VPS ran low on memory; the failing file and all 30 large files reached pass. Open: (1) WBS names round-trip as their codes (diffProjects does not compare names); (2) the probe is a scratch script, not a gate yet; (3) levelled P6 re-export for the P6 bar is the owner's.
+
+## 2026-11-09 Gate run, WBS round trip, open / close timing and engine speed
+
+What merged to main (8d6dd8489, 4c31da67a, b3cf5bd2c):
+- XER export keeps WBS names and tree order (`project.wbsNames` / `wbsOrder` back on PROJWBS) and, in a file with several flagged projects, copies the WBS of the project the import read (`projectSelection`), not the first one. New gate `test:xer-roundtrip-real` (CI step, SKIPs without files): 52 real files over 300 KB, 51 of 200+ activities, 0 failed.
+- XER import: TASK rows by id in a Map instead of `myTasks.find` per link / assignment (links x tasks). 8,000 activities and links 2,609 -> 217 ms; the 52 real files 276 -> 56 s; sha256 of every `xerToProject` result identical before and after.
+- First-load engine self-tests run as offPage job `selfTests` (worker), not on the page: they froze whatever opened about 6 s after load. F11 527 -> 288 ms cold, 818 -> 166 ms warm, long tasks 1,095 -> 128 ms; F44 still lists the invariants. Two What's new entries (release speed-1109).
+
+Measured (built app, 1km road #5 demo, offline mode with /api blocked, Playwright on the VPS): all 183 features open and close; first open median 70 ms (p90 132), second open 28 ms, close 20 ms. F177 (admin only), U10 / U11 (menus) open no window, as designed. Scratch harness: perf-windows.mjs (open event `airl-ws-open`, frame / content / close / long tasks); not committed.
+
+Engine timings on real files (Node, median of 3): 2,880 activities CPM 46 ms, AIRL 234 ms, one optimiser step 140 ms; 3,746: CPM 39, AIRL 175, step 177 ms.
+
+Open, not done:
+- `applyP6Aliases` (Use Expected Finish Dates) re-solves the whole CPM until nothing moves: up to 357 rounds on a 3,962-activity file (4-9 s per import). `solveCPMFrom` gives the same result but no speed-up there (progress and constraints solve in full). Faster convergence changes how the rule settles: needs a failing test and an owner yes.
+- Optimize on a project with no resource demand searches for nothing: on 22 such real files the AIRL finish always equals the CPM finish (start dates differ on 13), so the time objective cannot improve; about 45 s on 3,000 activities. Skipping the search changes the animated Optimize flow: owner decision.
+- `test:pl6-worker` peaks at 9.9 GB and is OOM-killed on the VPS, also on untouched main. `test:perf-budget` initial JS 1,494 KB gzip > 1,300 (pre-existing). `test:acumen-risk-golden` 8 open cells (known).
+- One full-gate run hung 15 min inside node's exit after `test:bim-explorer` printed "all passed" (futex wait under memory pressure); it passes alone in 0.3 s. Watch for it.
