@@ -45,6 +45,7 @@ jobs:
       - run: npm run test:p6bp-3
       - run: npm run test:xer-tz
       - run: npm run test:xer-fidelity
+      - run: npm run test:xer-roundtrip-real
       - run: npm run test:finish-date
       - run: npm run test:spider
       - run: npm run test:xlsx

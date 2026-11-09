@@ -126,6 +126,7 @@
     "test:p6bp-3": "node scripts/test-p6bp-3.mjs",
     "test:xer-tz": "node scripts/test-xer-tz.mjs",
     "test:xer-fidelity": "node scripts/test-xer-fidelity.mjs",
+    "test:xer-roundtrip-real": "node scripts/test-xer-roundtrip-real.mjs",
     "test:finish-date": "node scripts/test-finish-date.mjs",
     "test:project-setup": "node scripts/test-project-setup.mjs",
     "test:crash": "node scripts/test-crash.mjs",

@@ -96,6 +96,10 @@ Moved verbatim from CLAUDE.md "Commands" on 2026-10-16. The hot commands (test:e
   what is missing; fixtures are never copied into the repo. Client file
   names live in the gitignored `app/scripts/fixtures.local.json` (keys such
   as `xer-client-a`, read by `scripts/fixtures.mjs`), never in tracked files.
+  `test:xer-roundtrip-real` (G2 gate): every real XER over 300 KB under `AIRL_P6_DIR`
+  goes import, export, import and must come back exact (activities, links, durations,
+  lags, WBS names and order, CPM finish); needs 20+ schedules of 200+ activities; SKIPs in CI.
+  On the VPS the files are in `/home/user/dev/Solvarium/client-data/p6`.
 - CI: `.github/workflows/test.yml` runs every suite + build with
   `AIRL_P6_DIR` pointing nowhere, so fixture checks skip there. `npm run test:ci-suites` fails when a
   `test:*` script is neither a CI step nor on `NOT_IN_CI` (with its reason) in `scripts/ci-suites.mjs`:
