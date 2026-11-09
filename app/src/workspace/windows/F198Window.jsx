@@ -1,9 +1,11 @@
 // F198 Drafts (WF-T06): the nine hand-in drafts of the open schedule (analysis/drafts), editable, with Copy, Export (Word / Excel / PowerPoint /
 // PDF through the repo's own writers) and Insert into chat. The text in the editor is what every export writes. Nothing is ever sent from here.
-// props.kind opens one draft (the chat reply's Open chip passes it); props.eventId picks the delay event of the EoT letter.
+// props.kind opens one draft (the chat reply's Open chip passes it); props.eventId picks the delay event of the EoT letter; props.text (WF-T12: the
+// response to the comments attached in chat, which the window cannot read again) opens as the edited text of that draft.
 import React from 'react';
 import { useAppRev, Btn, downloadBytes, printHtml, copyToClipboard } from './c08kit.jsx';
-import { KINDS, toModel, kindOf } from '../../analysis/drafts/drafts.js';
+import { toModel } from '../../analysis/drafts/drafts.js';
+import { ALL_KINDS as KINDS, anyKindOf as kindOf } from '../../analysis/drafts/reviewDrafts.js';
 import { draftInputs, buildDraft } from '../../agent/draftChat.js';
 import { build, toHtml } from '../logic/reportFormats.js';
 import { toPptx, PPTX_MIME } from '../../io/pptxWrite.js';
@@ -21,8 +23,8 @@ export default function F198Window({ api, props: given }) {
   const props = given || {}, t = api.t, app = api.app, rev = useAppRev(api);
   const [kind, setKind] = React.useState(kindOf(props.kind) ? props.kind : KINDS[0].id);
   const [eventId, setEventId] = React.useState(props.eventId || null);
-  const [inputs, setInputs] = React.useState(null), [edits, setEdits] = React.useState({}), [view, setView] = React.useState('edit'), [msg, setMsg] = React.useState('');
-  React.useEffect(() => { if (kindOf(props.kind)) setKind(props.kind); if (props.eventId) setEventId(props.eventId); }, [props.kind, props.eventId]);
+  const [inputs, setInputs] = React.useState(null), [edits, setEdits] = React.useState(() => (props.text && kindOf(props.kind) ? { [props.kind + ':']: props.text } : {})), [view, setView] = React.useState('edit'), [msg, setMsg] = React.useState('');
+  React.useEffect(() => { if (kindOf(props.kind)) setKind(props.kind); if (props.eventId) setEventId(props.eventId); if (props.text && kindOf(props.kind)) setEdits(s => ({ ...s, [props.kind + ':']: props.text })); }, [props.kind, props.eventId, props.text]);
   React.useEffect(() => { // the saved versions, contract dates and delay events of the open project; a new schedule state reads them again
     let dead = false; setInputs(null);
     if (!api.project()) return undefined;
