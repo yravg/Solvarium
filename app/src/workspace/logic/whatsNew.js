@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'records-sync', date: '2026-11-09', title: 'Records sync', entries: [
+    e('SYNC-1', 'new', 'Sync button in Project folders', 'Project folders has a Sync button: it copies projects and versions between this laptop and the VPS, the newer record wins and nothing is deleted. It works from the laptop only.',
+      s('F181', 'lib-sync', 'Press Sync to copy projects and versions between the laptop and the VPS.')),
+  ] },
   { id: 'alice-gap', date: '2026-11-09', title: 'ALICE gap rows', entries: [
     e('ALI-31', 'new', 'Re-import an XER into the open schedule', 'Import a newer P6 export into the schedule you have open: matching activities update in place and your own work stays. The choice is ticked only when at least half the file matches; unticked, the file opens as before.',
       s('F16', 'f16-xer-card', 'Drop a newer XER here and choose whether it updates the open schedule.')),
