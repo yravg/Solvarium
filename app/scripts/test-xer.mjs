@@ -807,6 +807,27 @@ console.log('\n— zero-duration task (TT_Task, not a milestone) keeps its finis
   ok(twice.cstr.day === z1.cstr.day && twice.tgtFinish === z1.tgtFinish, 'a second round trip still holds the same days');
 }
 
+console.log('\n— WBS names and tree order survive an export and a round trip —');
+{
+  // The export wrote each WBS node's short code as its name, so "Work package 1" came back as "1" and the tree order followed the TASK rows.
+  const p = xerToProject(mkXer({ projects: [{ id: 1, name: 'P', tasks: [{ id: 101, code: 'A', h: 16 }, { id: 102, code: 'B', h: 16 }, { id: 103, code: 'C', h: 8 }] }], links: [[102, 101]] })).project;
+  p.activities.find(a => a.id === 'A').wbs = 'WP2 / S1'; p.activities.find(a => a.id === 'B').wbs = 'WP1'; p.activities.find(a => a.id === 'C').wbs = 'WP2';
+  p.wbsNames = { WP1: 'Work package 1', WP2: 'Work package 2', 'WP2 / S1': 'Sub one' };
+  p.wbsOrder = ['WP1', 'WP2', 'WP2 / S1'];
+  const same = (a, b) => JSON.stringify(Object.entries(a || {}).sort()) === JSON.stringify(Object.entries(b || {}).sort());
+  const x1 = projectToXER(p, null, { start: '2025-01-06' }), back = xerToProject(x1).project;
+  ok(same(back.wbsNames, p.wbsNames), 'export without a source keeps the WBS names: ' + JSON.stringify(back.wbsNames));
+  ok(JSON.stringify(back.wbsOrder) === JSON.stringify(p.wbsOrder), 'export without a source keeps the WBS order: ' + JSON.stringify(back.wbsOrder));
+  const rt = roundTrip(x1);
+  // A file with several flagged projects: the import takes the one with the most tasks; the export must copy that project's WBS, not the first one's.
+  const two = mkXer({ projects: [{ id: 1, name: 'SMALL', tasks: [{ id: 11, code: 'S1', h: 8 }] }, { id: 2, name: 'BIG', tasks: [{ id: 21, code: 'A', h: 8 }, { id: 22, code: 'B', h: 8 }] }], links: [[22, 21, 'FS', 0, 2, 2]] })
+    .replace('\r\n%T\tTASK', '\r\n%R\t15\t1\tN\tX1\tSMALL\t10\r\n%T\tTASK'); // a WBS node of the small project, with no activity
+  const rt2 = roundTrip(two);
+  ok(rt2.first.project.activities.length === 2 && JSON.stringify(rt2.second.project.wbsOrder || []) === JSON.stringify(rt2.first.project.wbsOrder || []) && !Object.values(rt2.second.project.wbsNames || {}).includes('SMALL'),
+    'several projects in one file: the round trip keeps the imported project\'s WBS only (' + JSON.stringify(rt2.second.project.wbsOrder || []) + ')');
+  ok(same(rt.second.project.wbsNames, p.wbsNames) && JSON.stringify(rt.second.project.wbsOrder) === JSON.stringify(p.wbsOrder), 'a round trip over that file keeps names and order');
+}
+
 console.log('\n— measured —');
 for (const m of measured) console.log('  ' + m);
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
