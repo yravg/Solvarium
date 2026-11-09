@@ -139,5 +139,12 @@ console.log('S2: BoQ scope, zone sets from location columns, "Create relations" 
   ok(!boqRows(new Uint8Array([0x50, 0x4b, 1, 2])).ok, 'a broken workbook is refused with a message, not thrown');
 }
 
+// later stages, one file each (exports run() -> failures); a stage file not written yet is skipped
+for (const st of ['s3', 's4', 's5', 's6', 's7']) {
+  let mod = null;
+  try { mod = await import('./test-gen-' + st + '.mjs'); } catch (e) { if (!/Cannot find module|ERR_MODULE_NOT_FOUND/.test(String(e && (e.code || e.message)))) throw e; }
+  if (mod) fails += await mod.run();
+}
+
 console.log(fails ? `\n✗ ${fails} failed` : '\n✓ generator suite passed');
 process.exit(fails ? 1 : 0);

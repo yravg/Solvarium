@@ -1595,6 +1595,42 @@ export const CATALOG = [
   "cluster": "gen"
  },
  {
+  "id": "F197",
+  "name": "Generator data: task scope and activities with daily output, levelling on a range, library package, scope update, cost versions and snapshots",
+  "short": "Generator data",
+  "category": "plan",
+  "tier": 3,
+  "stories": 7,
+  "cluster": "gen"
+ },
+ {
+  "id": "F196",
+  "name": "Period map: zone items by period coloured by the status of their work, play, baseline compare, and the task report per period",
+  "short": "Period map",
+  "category": "plan",
+  "tier": 3,
+  "stories": 2,
+  "cluster": "gen"
+ },
+ {
+  "id": "F195",
+  "name": "Generated views: line of balance by zone set, look-ahead grouped by fields, task fields set on a selection, P6 codes and BI tables",
+  "short": "Generated views",
+  "category": "plan",
+  "tier": 3,
+  "stories": 5,
+  "cluster": "gen"
+ },
+ {
+  "id": "F194",
+  "name": "Schedule generator: methodology, zone sets and scope sets as tables, generator options, Generate from template with preview and cycle check, and Regenerate",
+  "short": "Schedule generator",
+  "category": "plan",
+  "tier": 3,
+  "stories": 12,
+  "cluster": "gen"
+ },
+ {
   "id": "F185",
   "name": "Recipes: ALICE Recipe Matrix recipes, operations and graph, adjacency groups, recipe library, selective import and export",
   "short": "Recipes",
