@@ -46,6 +46,8 @@ export const RELEASES = [
       s('F185', 'f185-cash', 'The cash balance and the days it is short sit here.')),
     e('ALI-41', 'new', 'Milestones on model elements', 'Make a milestone from the selected model elements: it is reached when the last linked activity finishes. Lock turns it into a Finish On or Before date; the overview lists each element milestone and whether it is late.',
       s('F187', 'bim-ms', 'Select elements in the model, then add a milestone here.')),
+    e('ALI-42', 'new', 'Project folders', 'Group projects on the Projects home: create, rename and delete an empty folder, move projects in or out, and share a folder so every project in it is shared.',
+      t('projects', 'pf-new', 'Make a folder here, then move projects into it.')),
   ] },
   { id: 'contract-tab', date: '2026-11-08', title: 'Contract tab', entries: [
     e('CT-01', 'new', 'Contract tab', 'Agreement, milestones with liquidated damages, Exhibit A scope by industry and Exhibit C schedule rules per contract form. LD exposure per update period and scenario, notice deadlines and EoT; Development projects open with a sample agreement.',
