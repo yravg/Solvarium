@@ -174,5 +174,36 @@ console.log('G44 keep Solvarium dates (XER and P6 XML)');
   ok(prev.some(r => r.kind === 'keep-dates' && /1 Start On or After/.test(r.written)) && conversionPreview(ctx, 'xer', {}).length === 0, 'conversion preview lists the count only when the option is on');
   ok(!exportReport(ctx, 'msp', {}).notes.some(n => /Start On or After constraints added/.test(n)), 'other formats do not add the constraints');
 }
+
+console.log('I-13 legacy P6 ticks: off matches today');
+{
+  const { buildExport } = await import('../src/workspace/logic/exportFormats.js');
+  const longId = '9'.repeat(48);
+  const mini = {
+    name: 'Tiny', key: 'TINY', currency: 'USD', defaultCal: 'std',
+    calendars: { std: { name: 'Std', week: [1, 1, 1, 1, 1, 0, 0], hoursPerDay: 8 } },
+    resources: [{ id: 'C', name: 'Crew', cap: 1, rate: 10 }],
+    activities: [
+      { id: 'A', name: 'Work', dur: 2, req: { C: 1 }, preds: [], cost: 25 },
+      { id: 'M', name: 'Gate', dur: 0, req: { C: 1 }, preds: [{ id: 'A', type: 'FS', lag: 0 }] },
+      { id: longId, name: 'Long', dur: 1, preds: [] },
+    ],
+  };
+  const S = { A: 0, M: 2, [longId]: 0 }, F = { A: 2, M: 2, [longId]: 1 };
+  const cpm = { ok: true, S, F, ES: S, EF: F, LS: S, LF: F, TF: { A: 0, M: 0, [longId]: 0 }, makespan: 2 };
+  const ctx = { E, project: mini, cpm, res: cpm, startISO: '2024-07-15', base: 'tiny', stamp: '', custom: null, resourceLinks: [], hoursPerDay: 8 };
+  const today = buildExport(ctx, 'xer', {}).text;
+  const taskRow = (text, id) => parseXER(text).tables.TASK.rows.find(r => r.task_code === id);
+  const asgFor = (text, id) => { const t = taskRow(text, id); const tr = parseXER(text).tables.TASKRSRC; return tr ? tr.rows.filter(r => r.task_id === t.task_id) : []; };
+  ok(buildExport(ctx, 'xer', { assignments: false }).text === today, 'include assignments off: byte-identical to today');
+  ok(buildExport(ctx, 'xer', { costs: false }).text === today, 'include costs off: byte-identical to today');
+  ok(buildExport(ctx, 'xer', { milestones: false }).text === today, 'include milestones off: byte-identical to today');
+  ok(taskRow(today, longId) && taskRow(today, longId).task_code === longId, 'a long numeric activity id is already written in full as task_code (no extra option)');
+  ok(/TT_FinMile|TT_Mile/.test(taskRow(today, 'M').task_type), 'milestones are already in the file (' + taskRow(today, 'M').task_type + ')');
+  ok(buildExport(ctx, 'xer', { milestones: true }).text === today, 'the milestones tick adds nothing: the writer already emits them');
+  const costOn = buildExport(ctx, 'xer', { costs: true }).text;
+  ok(costOn !== today && /Activity cost/.test(costOn) && /\t25\b/.test(costOn), 'include costs on: a PROJCOST row carries the activity cost');
+  ok(asgFor(today, 'M').length === 0 && asgFor(buildExport(ctx, 'xer', { assignments: true }).text, 'M').length === 1, 'include assignments on: a milestone assignment is written; today it is not');
+}
 console.log(fails ? '\nFAILED ' + fails : '\nOK');
 process.exit(fails ? 1 : 0);
