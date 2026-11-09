@@ -18,6 +18,7 @@ import HomeStarts from './HomeStarts.jsx';
 import HomeRecent from './HomeRecent.jsx';
 import HomeDrop from './HomeDrop.jsx';
 import HomeImport from './HomeImport.jsx';
+import HomeSuggest from './HomeSuggest.jsx';
 import HomeFirstLook, { useFirstLookOn } from './HomeFirstLook.jsx';
 import * as I from '../workspace/logic/homeImport.js';
 import { makeApi } from '../workspace/api.js';
@@ -75,10 +76,13 @@ function MenuBar({ app, v, on, setOn, side, toggleSide, toggleRef, width, hasPro
   const known = React.useMemo(() => new Set(byId.keys()), [byId]);
   const fold = H.menuTabs(width), [moreOpen, setMoreOpen] = React.useState(false);
   const tab = H.MENU.find(t => t.id === on) || H.MENU[0];
+  // owner 2026-11-09: an item whose window is showing (in the work pane or floating) closes it on the next click, as a toggle
+  const shownWin = (c) => { const ws = app.state.ws, fid = c && c.featureId; if (!ws || !fid) return null; const k = Object.keys(ws.wins || {}).find(x => ws.wins[x].id === fid); const g = k && (ws.groups || []).find(x => x.keys.includes(k)); return g && !g.min ? k : null; };
   const run = (item) => {
     if (item.act) { runAct(app, item.act); return; }
     const c = byId.get(item.cmd), why = c && c.enabled ? c.enabled(app) : null;
     if (!c || !c.run) return;
+    if (shownWin(c) && app.wsClose) { app.wsClose(c.featureId); return; }
     if (why) { if (app.wsToast) app.wsToast(why); return; }
     c.run(app);
   };
@@ -93,7 +97,7 @@ function MenuBar({ app, v, on, setOn, side, toggleSide, toggleRef, width, hasPro
   const keep = width < 800 ? 2 : 3; // home-hub: with the work pane open Home can be narrower than 800 px; the rest stay live under More
   const groups = width < 1100 ? tab.groups.slice(0, keep) : tab.groups, folded = width < 1100 ? tab.groups.slice(keep) : [];
   const prefs = { firstLook: useFirstLookOn() }; // the on / off items (homeMenu.js `pref`) show their state
-  const itemBtn = (item) => { const st = H.itemState(item, { hasProject, known, prefs }); return ( // folded or not, every item stays a live control (no control removed for a look)
+  const itemBtn = (item) => { const st0 = H.itemState(item, { hasProject, known, prefs }), st = st0.pressed == null && shownWin(byId.get(item.cmd)) ? { ...st0, pressed: true } : st0; return ( // folded or not, every item stays a live control (no control removed for a look)
     <button key={item.key} type="button" className="home-mi" style={{ '--ic': hueOf(item.key) }} data-testid={'home-mi-' + tab.id + '-' + item.key} aria-disabled={st.disabled || undefined} aria-pressed={st.pressed}
       title={st.reason ? tr(st.reason) : (item.tip ? tr(item.tip) : tr(item.label)) + (item.keys ? ' (' + item.keys + ')' : '')} onClick={() => { if (!st.disabled) run(item); }}>
       <G n={MI_ICON[item.key] || 'menu'} s={18} /><span>{tr(item.label)}</span>
@@ -191,6 +195,7 @@ export default function HomeTab({ app, v }) {
   const toggleRef = React.useRef(null), pageRef = React.useRef(null), refocus = React.useRef(false);
   const [threadOn, setThreadOn] = React.useState(false);
   const pageW = usePageWidth(pageRef, width);
+  const askRef = React.useRef(null); // the suggestions panel asks through the composer's Send
   React.useEffect(() => { let live = true; readAccount().then(a => { if (live && a.me && a.me.user) setName(a.me.user.name || ''); }); return () => { live = false; }; }, []);
   React.useEffect(() => { if (app.projLoad && !app.state.projRows) app.projLoad().catch(bestEffort('the side menu lists no schedules until the Projects store answers')); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const setSideSaved = (open) => { setSide(open); saveSide(user, open); };
@@ -214,6 +219,7 @@ export default function HomeTab({ app, v }) {
       <div className="home-body">
         {side ? <SideMenu app={app} v={v} close={close} onChat={() => setThreadOn(true)} onNewChat={leave} /> : null}
         <main className="home-pg">
+          <HomeSuggest app={app} v={v} open={open} ask={(q) => { if (askRef.current) askRef.current(q); }} />
           <div className={'home-col' + (thread ? ' home-thr' : '')} data-testid={thread ? 'home-thread' : undefined}>
             {app._xModsAny ? <React.Suspense fallback={null}><ModBands app={app} /></React.Suspense> : null}
             {thread ? (
@@ -230,7 +236,7 @@ export default function HomeTab({ app, v }) {
                 : tr('ws.home.no_schedule')}</p>
             </>}
             {thread ? <React.Suspense fallback={null}><HomeThread v={v} app={app} /></React.Suspense> : null}
-            <HomeComposer app={app} v={down ? { ...v, agChat: { ...v.agChat, value: 'rules' } } : v} top={<HomeImport app={app} v={v} slot={iv.slot} />} onSent={() => setThreadOn(true)} />
+            <HomeComposer app={app} v={down ? { ...v, agChat: { ...v.agChat, value: 'rules' } } : v} top={<HomeImport app={app} v={v} slot={iv.slot} />} onSent={() => setThreadOn(true)} askRef={askRef} />
             {thread ? null : <>
               {msgs.length ? <p className="home-thr-resume"><button type="button" className="home-link" data-testid="home-thread-resume" onClick={() => setThreadOn(true)}>{tr('ws.hub.thread_resume', { n: msgs.length })}</button></p> : null}
               <HomeFirstLook app={app} />

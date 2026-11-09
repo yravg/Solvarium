@@ -147,7 +147,7 @@ export const agentActions = {
     const s = this.sessions.get(id); if (!s) return;
     this.setState(st => ({ agent: { ...st.agent, msgs: s.turns, sessionId: id, preset: s.preset || null, view: 'thread' } }));
   },
-  agentSessionNew() { return (!this.state.agent.busy && this.setState(s => ({ agent: { ...s.agent, msgs: [], sessionId: null, preset: null, draft: '', draftRev: s.agent.draftRev + 1, draftRefs: [] } }))); },
+  agentSessionNew() { return (!this.state.agent.busy && this.setState(s => ({ homeRefs: [], agent: { ...s.agent, msgs: [], sessionId: null, preset: null, draft: '', draftRev: s.agent.draftRev + 1, draftRefs: [] } }))); },
   agentSessionDelete(id) {
     if (this.state.agent.busy && this.state.agent.sessionId === id) return;
     if (typeof window !== 'undefined' && !window.confirm('Delete this chat?')) return;

@@ -83,7 +83,14 @@ function assemble(project, items, startHere) {
   return { items, startHere, markdown };
 }
 
-export const hasAgentHistory = (sessions, tag) => (sessions || []).some(s => s.project === tag.project && (s.version || '') === (tag.version || '') && (s.turns || []).some(t => t.role === 'agent'));
+// "Analyze this schedule" and its paraphrases: when nothing else in the rules answers, the chat replies with these insights instead of the
+// help text (state/agentChat.js, the last rules step). A wording that names one analysis (risk, delay, health score) is answered before it.
+export const OVERVIEW_PICK = Object.freeze(['critical', 'health', 'drag', 'resources', 'float']);
+export const wantsOverview = (msg) => !/#/.test(String(msg || ''))
+  && /\b(analy[sz]e|analy[sz]ing|analysis\s+of|review|assess|evaluate|overview|summari[sz]e|summary\s+of|look\s+at|check|insights?|analisa|analisis|tinjau)\b/i.test(String(msg || ''))
+  && /\b(schedule|programme|program|project|plan|xer|file|this|it|jadwal|proyek)\b/i.test(String(msg || ''));
+
+export const hasAgentHistory =(sessions, tag) => (sessions || []).some(s => s.project === tag.project && (s.version || '') === (tag.version || '') && (s.turns || []).some(t => t.role === 'agent'));
 
 export async function runInsights(app, { auto = false } = {}) {
   const ag = app.state.agent;

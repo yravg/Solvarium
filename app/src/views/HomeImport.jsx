@@ -41,16 +41,39 @@ function FailPanel({ app, f }) {
   );
 }
 
+// owner 2026-11-09: the check can fold to one line (name, counts, Cancel / Import) so the chat above it stays in view; the choice is remembered
+const FOLD_KEY = 'solvarium.home.impfold.v1';
+const readFold = () => { try { return localStorage.getItem(FOLD_KEY) === '1'; } catch { return false; } };
+const saveFold = (on) => { try { localStorage.setItem(FOLD_KEY, on ? '1' : '0'); } catch { /* storage blocked: this visit only */ } };
+
 function Check({ app, v }) {
+  const [fold, setFold] = React.useState(readFold);
   const c = I.checkModel(v.importPreview);
   if (!c) return null;
   const kv = [['ws.home.imp_activities', c.activities], ['ws.home.imp_links', c.links], ['ws.home.imp_dd', c.dataDate], ['ws.home.imp_warn', c.warnings || tr('ws.home.imp_warn_none')]];
+  const flip = () => { setFold(!fold); saveFold(!fold); };
+  const foldBtn = (
+    <button type="button" className="home-imp-x" aria-expanded={!fold} aria-label={tr(fold ? 'ws.home.imp_unfold' : 'ws.home.imp_fold')} title={tr(fold ? 'ws.home.imp_unfold' : 'ws.home.imp_fold')}
+      data-testid="home-imp-fold" onClick={flip}><G n={fold ? 'chevd' : 'chevu'} s={14} /></button>);
+  if (fold) return (
+    <section className="home-imp-fb home-imp-folded" aria-label={tr('ws.home.imp_check')} data-testid="home-imp-check" data-folded="1"
+      onKeyDown={e => { if (e.key === 'Escape') v.onPreviewCancel(); }}>
+      <div className="home-imp-fr">
+        <span className="home-imp-bdg" data-testid="home-imp-kind">{tr(c.badge)}</span><b title={c.name}>{c.name}</b>
+        <span className="home-imp-sz" data-testid="home-imp-sum">{tr('ws.home.imp_sum', { a: c.activities, l: c.links, w: c.warnings })}</span>
+        <span className="hc-sp" />
+        <button type="button" className="home-imp-bg" data-testid="home-imp-cancel" onClick={v.onPreviewCancel}>{tr('import.preview_cancel')}</button>
+        <button type="button" className="home-imp-bt" data-testid="home-imp-confirm" onClick={v.onPreviewConfirm}>{tr('import.preview_confirm')}</button>
+        {foldBtn}
+      </div>
+    </section>);
   return (
     <section className="home-imp-fb" aria-label={tr('ws.home.imp_check')} aria-live="polite" data-testid="home-imp-check"
       onKeyDown={e => { if (e.key === 'Escape') v.onPreviewCancel(); }}>
       <div className="home-imp-fr">
         <span className="home-imp-bdg" data-testid="home-imp-kind">{tr(c.badge)}</span><b title={c.name}>{c.name}</b>
         {c.size ? <span className="home-imp-sz">{say(c.size)}</span> : null}
+        <span className="hc-sp" />{foldBtn}
       </div>
       <div className="home-imp-kv" data-testid="home-imp-counts">{kv.map(([k, n]) => <div key={k}><span>{tr(k)}</span><b>{n}</b></div>)}</div>
       {c.projects.length > 1 ? (
