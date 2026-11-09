@@ -9,6 +9,7 @@ import { finishActivity, dm, dmy, sgn } from '../../../analysis/forensics/rev.js
 import { TREND } from '../../../analysis/forensics/demo.js';
 import { download } from '../../../analysis/forensics/xlsx.js';
 import { tr } from '../../../i18n/index.js';
+import NeedVersions from './NeedVersions.jsx';
 import { KpiBand, KpiTile } from '../../../design/ui';
 
 // F17 · trend and forecasting across revisions. No artboard of its own: built from the Windows/Compare panel language.
@@ -151,12 +152,12 @@ export default function Trend({ ctx }) {
   }, [ctx.isDemo, revs, key]);
   const [pick, setPick] = useState(null);
   if (!ctx.isDemo && loading) return <div className="fx fx-b1"><div className="panel fx-pad"><span className="cap">{tr('forensics.loading_revisions')}</span></div></div>;
-  if (!t || !t.points.length) return <div className="fx fx-b1" data-testid="fx-trend"><div className="panel fx-pad"><span className="cap">{tr('forensics.save_at_least_two_versions_of_this_3')}</span></div></div>;
+  if (!t || !t.points.length) return <div className="fx fx-b1" data-testid="fx-trend"><div className="panel"><NeedVersions ctx={ctx} text={tr('forensics.save_at_least_two_versions_of_this_3')} revs={revs} /></div></div>;
   // T-35-12 · one version: its single-point S-curve, and the trend charts give way to a message (never drawn empty)
   if (t.points.length < 2) return (
     <div className="fx fx-b1" data-testid="fx-trend">
       <div className="fx-grid3"><SCurve t={t} sel={0} pick={() => {}} /></div>
-      <div className="panel fx-pad" data-testid="fx-trend-one"><span className="cap">{tr('forensics.save_another_version_trends')}</span></div>
+      <div className="panel" data-testid="fx-trend-one"><NeedVersions ctx={ctx} text={tr('forensics.save_another_version_trends')} revs={revs} /></div>
     </div>);
   const P = t.points, sel = pick == null || pick >= P.length ? P.length - 1 : pick, s = P[sel];
   // T-35-12 · index tiles: two decimals, an arrow against the previous version, amber below 0.95 and red below 0.90

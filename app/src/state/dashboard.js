@@ -209,7 +209,8 @@ export const dashboardActions = {
       // Spider profile: the analysis CPM of every screen is the Spider minute CPM of the (live) Spider source: one CPM, no second calculation
       source: c && this.project && this.project.key === 'custom' ? { kind: c.kind, name: c.name, xer: c.xer || null, spider: this.spiderOn() && this.spiderStaleInfo() === null && this.project.spiderSource ? this.project.spiderSource : null } : null,
       calc: this.calcStamp(),
-      realMeta: { name: v.switchLabel, rev: c && c.proj ? c.proj.label : '—', dataDate: (c && c.meta && c.meta.dataDate) || st.startDate, source: c ? c.kind : st.datasetKey, p6Dates: (c && c.meta && c.meta.p6Dates) || null },
+      // WF-T04: a schedule not saved as a version is named by its file, never the demo's rev labels or a bare dash
+      realMeta: { name: v.switchLabel, rev: c && c.proj ? c.proj.label : c && c.name ? tr('ws.wfver.not_saved', { name: c.name }) : '—', dataDate: (c && c.meta && c.meta.dataDate) || st.startDate, source: c ? c.kind : st.datasetKey, p6Dates: (c && c.meta && c.meta.p6Dates) || null },
       go: (tab, sub) => this.setState(s => ({ tab, menu: null, sub: sub ? { ...s.sub, [tab]: sub } : s.sub })),
       an: st.an,
       setAn: (area, patch) => this.setState(s => { const prev = s.an[area] || {}; return { an: { ...s.an, [area]: { ...prev, ...(typeof patch === 'function' ? patch(prev) : patch) } } }; }),
@@ -221,7 +222,8 @@ export const dashboardActions = {
       // the analysis strip's Open demo button (chosen demo, 1km road #5 by default, projects/demo.js); null before the store is up
       openDemo: this.projApi && this.state.ready && demoChoice() === 'spider' ? () => openDemoProject(this) : null,
       refAgent: (ids) => this.setState(s => ({ tab: 'agent', menu: null, agent: { ...s.agent, view: 'thread', draft: [String(s.agent.draft || '').trim(), ...ids.map(pillText)].filter(Boolean).join(' ') + ' ', draftRev: s.agent.draftRev + 1 } })),
-      store: this.projApi ? { api: this.projApi, rows: st.projRows, open: this.projGo, reload: () => this.projLoad(), openId: c && c.proj ? c.proj.id : null, openCutoffId: c && c.proj ? c.proj.cutoffId : null, exportXer: (cid, pid) => this.openXerDialog(cid, pid) } : null,
+      store: this.projApi ? { api: this.projApi, rows: st.projRows, open: this.projGo, reload: () => this.projLoad(), openId: c && c.proj ? c.proj.id : null, openCutoffId: c && c.proj ? c.proj.cutoffId : null, exportXer: (cid, pid) => this.openXerDialog(cid, pid),
+        saveOpen: () => this.projSaveOpen(), importNext: () => this.projImportNextClick() } : null, // WF-T04: the forensic screens' Save / Import version
     });
   },
 };
