@@ -1,0 +1,26 @@
+/* Intelligent Scheduling windows (F194-F197, the F186 IFC part): the typography of the is-canvas boards (docs/design/is-canvas/project/is.css, neutral
+   skin of a2.css), owner rule "match the mock's font families and sizes exactly". Scoped to .gen-board only; checked by scripts/gen-board-fonts.mjs
+   from scripts/test-f194-ui.mjs. Board source of each rule in the comment. */
+.gen-board { --gen-font: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif; font: 400 13px/1.4 var(--gen-font); }               /* .board */
+.gen-board .c4-tab { font: 500 13px/1.4 var(--gen-font); }                                                                                   /* .tabs2 span */
+.gen-board .c4-tab[aria-selected="true"] { font-weight: 600; }                                                                               /* .tabs2 span.on */
+.gen-board .c4-sec > h4, .c4-sec.gen-board > h4 { font: 600 10.5px/1 ui-monospace, Consolas, monospace; letter-spacing: .06em; }                                      /* .rp h5 */
+.gen-board h4:not(.c4-sec > h4) { font: 600 13px/1.4 var(--gen-font); }                                                                      /* .sec > h4 */
+.gen-board .c4-tbl { font: 400 12.5px/1.4 var(--gen-font); }
+.gen-board .c4-tbl th { font: 500 11.5px/1.4 var(--gen-font); }                                                                              /* .tbl th */
+.gen-board .c4-tbl td { font: 400 12.5px/1.4 var(--gen-font); }                                                                              /* .tbl td */
+.gen-board .c4-btn { font: 600 12px/1.4 var(--gen-font); }                                                                                   /* .b2 */
+.gen-board .c4-btn.gen-step { font-weight: 400; }                                                                                            /* .wst div */
+.gen-board .c4-btn.gen-step[aria-current] { font-weight: 600; }                                                                              /* .wst div.on */
+.gen-board .c4-kpi > span { font: 400 11.5px/1.4 var(--gen-font); }                                                                          /* .kp4 div */
+.gen-board .c4-kpi > b { font: 600 20px/1.4 var(--gen-font); }                                                                               /* .kp4 b */
+.gen-board input[type="text"], .gen-board input[type="number"], .gen-board input[type="date"], .gen-board select { font: 400 12.5px/1.4 var(--gen-font); } /* .fl .in */
+.gen-board label:not(.c4-check):not(.c4-radio label) { font: 500 11px/1.4 var(--gen-font); letter-spacing: .02em; }                        /* .fl */
+.gen-board .c4-check { font: 400 12.5px/1.4 var(--gen-font); }                                                                               /* .ck */
+.gen-board .c4-radio label { font: 400 12px/1.4 var(--gen-font); }                                                                           /* .seg span */
+.gen-board .c4-radio label.on { font-weight: 600; }                                                                                          /* .seg span.on */
+.gen-board .c4-chip { font: 400 11.5px/1.4 var(--gen-font); }                                                                                /* .chip */
+.gen-board [role="alert"] { font: 400 12px/1.4 var(--gen-font); }                                                                            /* .alert */
+.gen-board p:not([role="alert"]) { font: 400 12px/1.4 var(--gen-font); }                                                                     /* .note-s */
+.gen-board svg text.gen-zl { font-size: 11px; font-weight: 400; }                                                                            /* IS11 zone labels */
+.gen-board svg text.gen-ax { font-size: 10px; font-weight: 400; }                                                                            /* IS11 axis labels */

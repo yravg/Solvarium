@@ -3,6 +3,7 @@
 // the BoQ saved by BoQ to zones (F186). Generate writes the schedule with api.commit (one undo step, one full CPM); nothing is written while a cycle
 // stands. Deep link: openFeature('F194', { tab, token }). Logic: analysis/gen/.
 import React from 'react';
+import './genBoard.css';
 import { tr, addStrings, useLocale } from '../../i18n/index.js';
 import strings from '../../i18n/ws/gen.js';
 import wstrings from '../../i18n/ws/genw.js';
@@ -50,7 +51,7 @@ function Wizard({ api, lib, boq, save }) {
   return (
     <div data-testid="f194-wizard">
       <ol className="c4-row" aria-label={tr('ws.genw.steps')} style={{ listStyle: 'none', padding: 0, margin: '0 0 8px' }}>
-        {STEPS.map((s, i) => <li key={s}><Btn kind={i === step ? 'primary' : ''} aria-current={i === step ? 'step' : undefined} disabled={i > 0 && !chk.ok} onClick={() => setStep(i)} data-testid={'f194-step-' + s}>{(i < step ? '✓ ' : (i + 1) + ' ') + tr('ws.genw.st_' + s)}</Btn></li>)}
+        {STEPS.map((s, i) => <li key={s}><Btn kind={(i === step ? 'primary' : '') + ' gen-step'} aria-current={i === step ? 'step' : undefined} disabled={i > 0 && !chk.ok} onClick={() => setStep(i)} data-testid={'f194-step-' + s}>{(i < step ? '✓ ' : (i + 1) + ' ') + tr('ws.genw.st_' + s)}</Btn></li>)}
       </ol>
       {step === 0 ? <Sec title={tr('ws.genw.st_input')} testid="f194-input">
         <div className="c4-row">
@@ -121,9 +122,9 @@ export default function F194Window({ api, props }) {
   const [msg, setMsg] = React.useState('');
   // zone sets taken from the BoQ unchanged are not stored twice: libraryOf adds them again on every read
   const save = (next, label) => { const r = api.setExt('F194', { ...next, zoneSets: next.zoneSets.filter(z => !z.fromBoq) }, label); setMsg(!r || r.ok !== false ? label : tr('ws.gen.not_saved', { e: (r && r.error) || '' })); };
-  if (!p) return <div className="c4-win" data-testid="f194"><p data-testid="f194-no-project">{tr('ws.gen.no_project')}</p></div>;
+  if (!p) return <div className="c4-win gen-board" data-testid="f194"><p data-testid="f194-no-project">{tr('ws.gen.no_project')}</p></div>;
   return (
-    <div className="c4-win" data-testid="f194">
+    <div className="c4-win gen-board" data-testid="f194">
       <Tabs value={tab} onChange={setTab} tabs={TABS.map(v => ({ v, label: tr('ws.genw.tab_' + v) }))} />
       {tab === 'generate' ? <Wizard api={api} lib={lib} boq={boq} save={save} /> : null}
       {tab === 'regen' ? <RegenTab api={api} lib={lib} boq={boq} /> : null}
