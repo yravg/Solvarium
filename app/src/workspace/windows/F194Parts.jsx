@@ -6,7 +6,11 @@ import { Sec, Btn, Chip, Check, Kpi, Radio } from './c04kit.jsx';
 import { costItemList, fromCostItems, checkMethodology, setLink, removeLink, methCounts, LINK_TYPES } from '../../analysis/gen/methodology.js';
 import { matchSet, setsFromTag, locationCheck, applyFixes, setMembers, zonesOf } from '../../analysis/gen/scopeSets.js';
 import { createRelations } from '../../analysis/gen/boq.js';
-import { settingsOf, roundingTable, DEFAULT_SETTINGS } from '../../analysis/gen/template.js';
+import { settingsOf, roundingTable, DEFAULT_SETTINGS, buildInput } from '../../analysis/gen/template.js';
+import { generate } from '../../analysis/gen/generate.js';
+import { regenerate, diffRows } from '../../analysis/gen/regen.js';
+import { writeXlsx, XLSX_MIME } from '../../analysis/quality/xlsx.js';
+import { downloadBytes } from './c08kit.jsx';
 
 const n0 = (v) => (+v || 0).toLocaleString('en-GB', { maximumFractionDigits: 2 });
 const Sel = ({ label, value, onChange, options, testid }) => (
@@ -223,6 +227,42 @@ export function OptionsTab({ lib, save }) {
       </Sec>
       <div className="c4-row"><Btn onClick={() => setS({ ...DEFAULT_SETTINGS })} data-testid="f194-o-reset">{tr('ws.genw.o_reset')}</Btn></div>
       <SaveRow dirty={dirty} ok={s.hoursPerDay > 0} testid="f194-o-save" onSave={() => { save({ ...lib, settings: s }, tr('ws.genw.undo_opts')); clean(); }} />
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------------------------------------ regenerate (S4, IS09)
+const KINDS = ['all', 'added', 'removed', 'changed', 'kept'];
+const inKind = (f, r) => f === 'all' || (f === 'removed' ? r.kind === 'removed' || r.kind === 'flagged' : f === 'kept' ? r.kind === 'kept' || r.kind === 'manual' : r.kind === f);
+export function RegenTab({ api, lib, boq }) {
+  const p = api.project();
+  const [tid, setTid] = React.useState(() => (p && p.gen && p.gen.template) || ((lib.templates || [])[0] || {}).id || '');
+  const [rm, setRm] = React.useState(true), [f, setF] = React.useState('all'), [msg, setMsg] = React.useState('');
+  const generated = !!(p && p.activities.some(a => a.gen && a.gen.key));
+  const input = React.useMemo(() => (generated ? buildInput(lib, boq, tid) : null), [generated, lib, boq, tid]);
+  const r = React.useMemo(() => (input && !input.error ? regenerate(p, generate(input), { removeUnstarted: rm }) : null), [input, p, rm]);
+  if (!generated) return <p data-testid="f194-regen-none">{tr('ws.genw.rg_none')}</p>;
+  const accept = () => { const w = api.commit(r.project, tr('ws.genw.undo_regen', { a: r.counts.added, r: r.counts.removed, c: r.counts.changed })); setMsg(w && w.ok ? tr('ws.genw.rg_done') : tr('ws.genw.not_written', { e: (w && w.error) || '' })); };
+  return (
+    <div data-testid="f194-regen">
+      <div className="c4-row">
+        <label>{tr('ws.genw.template')} <Sel label={tr('ws.genw.template')} value={tid} onChange={setTid} options={(lib.templates || []).map(t => ({ v: t.id, label: t.name }))} testid="f194-rg-tpl" /></label>
+        {r ? <>{[['added', r.counts.added], ['removed', r.counts.removed + r.counts.flagged], ['changed', r.counts.changed], ['kept', r.counts.kept + r.counts.manual]].map(([k, v]) => <Kpi key={k} label={tr('ws.genw.rg_' + k)} value={v} testid={'f194-rg-' + k} />)}</> : null}
+      </div>
+      {input && input.error ? <p role="alert">{input.error}</p> : null}
+      {r && !r.ok ? <p role="alert" data-testid="f194-rg-err">{r.error}</p> : null}
+      {r && r.ok ? <>
+        <Radio value={f} onChange={setF} options={KINDS.map(k => ({ v: k, label: tr('ws.genw.rg_f_' + k) }))} testid="f194-rg-filter" />
+        <table className="c4-tbl" data-testid="f194-rg-rows"><thead><tr><th /><th>{tr('ws.genw.c_task')}</th><th>{tr('ws.genw.rg_what')}</th><th>{tr('ws.genw.rg_why')}</th></tr></thead>
+          <tbody>{r.rows.filter(x => inKind(f, x)).slice(0, 200).map(x => <tr key={x.id} data-kind={x.kind}><td>{tr('ws.genw.rg_k_' + x.kind)}</td><td>{x.name}</td><td>{x.what.join('; ')}</td><td>{x.why}</td></tr>)}</tbody></table>
+        <Check checked={rm} label={tr('ws.genw.rg_rm')} sub={tr('ws.genw.rg_rm_sub')} onChange={setRm} testid="f194-rg-rm" />
+        <div className="c4-row">
+          <Btn data-testid="f194-rg-export" onClick={() => downloadBytes(api, 'regenerate-diff.xlsx', writeXlsx([{ name: 'Diff', rows: diffRows(r.rows) }]), XLSX_MIME)}>{tr('ws.genw.rg_export')}</Btn>
+          <Btn kind="primary" data-testid="f194-rg-accept" onClick={accept}>{tr('ws.genw.rg_accept')}</Btn>
+          <span data-testid="f194-rg-msg">{msg}</span>
+        </div>
+        <p>{tr('ws.genw.rg_note')}</p>
+      </> : null}
     </div>
   );
 }
