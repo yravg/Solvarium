@@ -9,7 +9,7 @@
 //   setFavourite(state, key) -> { favourite }                                      O-07 one per project; the same key again clears it
 //   metricsTable(recs, cols) / toCsv(table, labels)                                O-08 table of two or more, CSV
 //   compareTwo(a, b) / movedActivities(Sa, Sb, names)                              O-08 exactly two: deltas (b against a) and the activities that move
-//   solutionType(sol) / numberSolutions(groups) / rangeSummary(recs)               type for the filter, numbers across the set, range text of a scenario
+//   solutionType(sol) / rangeSummary(recs)                                         type for the filter, range text of a scenario
 //
 // ASSUMED (the brief gives no figure): near-equal = within 1 calendar day AND 1% of the anchor's cost (the canvas example), measured against the
 // first solution of the cluster so a chain of small steps cannot drift, and only inside one plan and scenario. Solution type: crews changed ->
@@ -64,12 +64,6 @@ export function solutionType(sol) {
   if (sol.crews && Object.keys(sol.crews).length) return 'crew';
   if (sol.holds && Object.keys(sol.holds).length) return 'hold';
   return 'order';
-}
-
-/** groups [{ planId, scenarioId, sols }] -> [{ planId, scenarioId, n, key, sol }] numbered 1..N across the whole set. */
-export function numberSolutions(groups) {
-  let n = 0;
-  return groups.flatMap(g => g.sols.map(sol => { n++; return { planId: g.planId, scenarioId: g.scenarioId, n, key: `${g.planId}|${g.scenarioId}|${n}`, sol }; }));
 }
 
 export function rangeSummary(recs) {
