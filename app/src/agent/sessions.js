@@ -36,7 +36,7 @@ export function createSessions(storage, now = () => Date.now()) {
     // home-hub SES-008: the Session rail's own fields (additive; workspace/logic/sessionRail.js `migrate` reads old records); `updated` stays
     patch(id, fields) {
       const list = read(); const s = list.find(x => x.id === id); if (!s) return null;
-      for (const k of ['status', 'pinned', 'paneTabs', 'outputs', 'changes', 'archived']) if (fields && k in fields) s[k] = fields[k];
+      for (const k of ['status', 'pinned', 'paneTabs', 'outputs', 'changes', 'archived', 'project', 'version']) if (fields && k in fields) s[k] = fields[k]; // project / version: WF-T07 retag (state/agent.js agentSessionRetag)
       return write(list) ? s : null;
     },
     // chat-shell CHS-003: Rename from the Home row menu; a named title survives later saves, a blank name goes back to the first question

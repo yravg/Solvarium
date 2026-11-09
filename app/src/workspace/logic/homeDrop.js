@@ -8,25 +8,30 @@
 // - dzText(key, vals): a text key of the vendored Dropzone -> { key, vals } for tr(), or null to keep the vendored English. A refused row
 //   shows the guard's own message: too_large -> import.guard_too_big { mb: size in MB, 1 decimal, max: 50 }, unsupported ->
 //   parity.import_unsupported { ext: '.<ext>' }; release and uploaded pick a singular or plural key by vals.n; the rest map to ws.home.dz_<key>.
-import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB, UPLOAD_EXTS } from '../../io/uploadGuard.js';
+import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB, UPLOAD_EXTS, CONTEXT_EXTS } from '../../io/uploadGuard.js';
 
-export const ACCEPT = UPLOAD_EXTS.map(e => '.' + e);
+export const ACCEPT = [...UPLOAD_EXTS, ...CONTEXT_EXTS].map(e => '.' + e); // WF-T02: letters, minutes and e-mails are read as chat references
 export const MAX_BYTES = MAX_UPLOAD_BYTES;
 
 export const takes = (i) => i === 0;
 
-// planBatch(names) -> { schedule, refs, left }: one drop or pick of several files (indexes into names). schedule: the file imported (the
-// first pure schedule format, else the first file; a workbook with no task table then becomes a reference); refs: the other table files
-// (.xlsx .xlsm .csv .txt), read as chat references (workspace/logic/chatRefs.js); left: other schedule files, not imported (one at a time).
-const TABLES = new Set(['xlsx', 'xlsm', 'csv', 'txt']);
+// planBatch(names) -> { schedule, refs, compare, left }: one drop or pick of several files (indexes into names). schedule: the file imported
+// (the first pure schedule format, else the first file; a workbook with no task table then becomes a reference); refs: the other table and
+// document files, read as chat references (workspace/logic/chatRefs.js); compare: the second schedule file, offered as a compare with the open
+// schedule (WF-T01, agent/compareDrop.js), or null; left: further schedule files, not imported (one compare at a time).
+const TABLES = new Set(['xlsx', 'xlsm', 'csv', 'txt', 'pdf', 'docx', 'eml']); // WF-T02: documents are references too (agent/contextRead.js)
 const extOf = (n) => ((String(n || '').match(/\.([^.]+)$/) || [])[1] || '').toLowerCase();
 export function planBatch(names) {
   const n = Array.isArray(names) ? names : [];
-  if (!n.length) return { schedule: null, refs: [], left: [] };
+  if (!n.length) return { schedule: null, refs: [], compare: null, left: [] };
   const pure = n.findIndex(x => !TABLES.has(extOf(x))), schedule = pure >= 0 ? pure : 0;
   const rest = n.map((_, i) => i).filter(i => i !== schedule);
-  return { schedule, refs: rest.filter(i => TABLES.has(extOf(n[i]))), left: rest.filter(i => !TABLES.has(extOf(n[i]))) };
+  const other = rest.filter(i => !TABLES.has(extOf(n[i])));
+  return { schedule, refs: rest.filter(i => TABLES.has(extOf(n[i]))), compare: other.length ? other[0] : null, left: other.slice(1) };
 }
+
+// compareEntry(file) -> { file, name, size, phase: 'waiting', message: '' }   state.homeCompare: the compare chip of a second schedule file
+export const compareEntry = (file) => ({ file, name: String((file && file.name) || ''), size: (file && file.size) || 0, phase: 'waiting', message: '' });
 
 export function dropNote(n) {
   if (!Number.isInteger(n) || n < 2) return null;

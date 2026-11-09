@@ -67,6 +67,11 @@
 .home-cmp-ref { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; height: 28px; padding: 0 4px 0 8px; border-radius: var(--radius-m); box-shadow: 0 0 0 1px var(--line-2); font-size: 12.5px; color: var(--text); background: var(--surface); }
 .home-cmp-ref b { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-cmp-refn { color: var(--muted); white-space: nowrap; }
+.home-cmp-cmpb { height: 22px; padding: 0 8px; border: 0; border-radius: var(--radius-s, 4px); background: var(--accent-soft); color: var(--accent-ink); font: inherit; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.home-cmp-cmpb:hover { background: var(--accent); color: var(--on-accent); }
+.home-cmp-cmpb:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.home-cmp-ref.bad { box-shadow: 0 0 0 1px var(--bad-line); background: var(--bad-soft); }
+.home-cmp-ref.bad .home-cmp-refn { color: var(--bad-ink); overflow: hidden; text-overflow: ellipsis; }
 .home-cmp-refx { width: 22px; height: 22px; border: 0; border-radius: var(--radius-s, 4px); background: transparent; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
 .home-cmp-refx:hover { background: var(--line-2); color: var(--text); }
 .home-cmp-refx:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
