@@ -5,6 +5,11 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GUIDE_IDS, parseGuide } from '../src/help/guides.js';
 import { glossaryGuard } from '../src/i18n/glossary.js';
+import * as X from '../src/io/xer.js';
+import { xerUserData } from '../src/workspace/logic/importWizard.js';
+import * as E from '../src/engine/engine.js';
+import { codeTypes } from '../src/workspace/logic/codeLoad.js';
+import { areaDensity } from '../src/workspace/logic/areaDensity.js';
 
 export const ALICE_GUIDE_IDS = [
   'alice-rates',
@@ -42,6 +47,33 @@ export function checkAliceExamples(ok) {
         ok(existsSync(join(root, 'public', p.slice(1))), id + ' sample exists: ' + p);
       }
     }
+  }
+  checkCodeLoadPath(ok);
+}
+
+// W04: the guide names a sample whose import carries activity codes, and the Assignments window with its Load by code panel
+export function checkCodeLoadPath(ok) {
+  const sample = join(root, 'public/uploads/alice-examples/sample-resource-by-code.xer');
+  ok(existsSync(sample), 'W04 sample file exists');
+  if (!existsSync(sample)) return;
+  const text = readFileSync(sample, 'latin1'), imp = X.xerToProject(text, {});
+  const t = codeTypes({ ...imp.project, ext: { F16: xerUserData(X.parseXER(text), imp.meta.taskIdMap) } }).find(c => c.type === 'Trade');
+  ok(t && t.values.length >= 2, 'W04 sample imports with a Trade code type holding two or more values');
+  const panel = readFileSync(join(root, 'src/workspace/windows/F11Window.jsx'), 'utf8').includes('<CodeLoad ') && existsSync(join(root, 'src/workspace/windows/F11CodeLoad.jsx'));
+  ok(panel, 'W04 the Assignments window mounts the Load by code panel');
+  for (const lang of ['en', 'id']) {
+    const md = readFileSync(join(root, 'src/help/guides', lang, 'alice-cash-resources.md'), 'utf8');
+    ok(md.includes('{#code-load}') && md.includes('sample-resource-by-code.xer'), 'W04 ' + lang + ' guide has the code-load section naming the sample');
+  }
+  // W19: the Area density tab is mounted in Resource loading, and the guide's numbers are what the sample gives on its CPM schedule
+  ok(readFileSync(join(root, 'src/workspace/windows/F14Window.jsx'), 'utf8').includes('<AreaTab ') && existsSync(join(root, 'src/workspace/windows/F14AreaTab.jsx')), 'W19 Resource loading mounts the Area density tab');
+  const p = { ...imp.project, ext: { F16: xerUserData(X.parseXER(text), imp.meta.taskIdMap) } }, c = E.solveCPM(p);
+  const d = areaDensity(p, { S: c.S, F: c.F }, { limit: 15 }), by = (n) => d.areas.find(r => r.area === n);
+  ok(d.source === 'code' && by('North') && by('South'), 'W19 sample areas come from the Area code');
+  ok(by('North').peak === 13 && by('North').peakDay === 18 && by('South').peak === 17 && by('South').peakDay === 71 && by('North').overDays === 0 && by('South').overDays === 3, 'W19 sample numbers: North 13 on day 18, South 17 on day 71, limit 15 flags South on 3 days');
+  for (const lang of ['en', 'id']) {
+    const md = readFileSync(join(root, 'src/help/guides', lang, 'alice-cash-resources.md'), 'utf8'), sec = md.slice(md.indexOf('{#area-density}'));
+    ok(md.includes('{#area-density}') && sec.includes('sample-resource-by-code.xer') && /\b13\b/.test(sec) && /\b17\b/.test(sec) && /\b15\b/.test(sec), 'W19 ' + lang + ' guide has the area-density section with the sample numbers');
   }
 }
 
