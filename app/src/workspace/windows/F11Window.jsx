@@ -9,6 +9,8 @@ import * as CALC from '../logic/assignCalc.js';
 import { resizePreview, variableRows } from '../logic/resize.js';
 import { planContext, usageOf, spiderOn } from '../logic/plan.js';
 import { S, mono, useLive, Btn, Pill, Tabs, NumCell, TextCell, Check, Sel, n0, n1, n2, n3, saveProject } from './c05ui.jsx';
+import CodeLoad from './F11CodeLoad.jsx';
+import { loadByCode } from '../logic/codeLoad.js';
 import './f11.css';
 
 const TOPT = new Set(CALC.OPTIONAL_COLUMNS);
@@ -127,6 +129,7 @@ export default function F11Window({ api, props }) {
             <span style={{ color: 'var(--muted)', fontSize: 11 }}>{t('ws.f11.formula')}</span>
           </div>
           <AddRow p={p} t={t} A={A} onAdd={(act, rid, n) => edit(RM.keyOf(act, 'r', rid), { number: n }, t('ws.f11.add_label'))} onGroup={(ids, rid, n) => { const r = RM.addAssignmentToGroup(api.project(), ids, rid, n); if (r.error) return setMsg({ tone: 'bad', text: errText(r.error) }); const res = saveProject(api, api.project(), r.project, t('ws.f11.add_label')); bump(); setMsg(res && res.ok === false ? { tone: 'bad', text: res.error || errText('commit') } : { tone: 'warn', text: t('ws.f11.group_done', { a: r.added, s: r.skipped }) }); }} src={!!src} />
+          <CodeLoad p={p} t={t} onApply={(type, picks) => { const r = loadByCode(api.project(), type, picks); if (r.error) { setMsg({ tone: 'bad', text: t('ws.f11.cl_err_' + r.error) }); return false; } const res = saveProject(api, api.project(), r.project, t('ws.f11.cl_label', { type })); bump(); if (res && res.ok === false) { setMsg({ tone: 'bad', text: res.error || errText('commit') }); return false; } setMsg({ tone: 'warn', text: t('ws.f11.group_done', { a: r.added, s: r.skipped }) }); return true; }} />
         </div>
         <div style={{ width: 330, flexShrink: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }} data-testid="f11-side">
           <Calculator key={row ? row.key : 'none'} api={api} p={p} row={row} t={t} setMsg={setMsg} bump={bump} siblings={row ? (A.byAct.get(row.act) || []) : []} />

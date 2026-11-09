@@ -14,3 +14,5 @@ Buka **Bantuan** dan cari judul panduan. Panduan yang cocok terbuka pada bagian 
 - **Kalender lembur** — operasi contoh 9 jam menjadi satu hari pada kalender lembur.
 - **Ekspor jadwal** — tulis Riverside Depot 30 kembali dari menu Ekspor.
 - **Arus kas dan kebutuhan sumber daya** — contoh arus kas House A, lalu puncak dan permintaan perataan pada Riverside Depot 30.
+- **Muat sumber daya menurut kode** — satu sumber daya per nilai kode aktivitas, diterapkan ke setiap aktivitas yang memuatnya.
+- **Kepadatan area** — orang per area per hari dari sebuah kode, dan area di atas batas Anda.
