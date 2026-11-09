@@ -19,3 +19,6 @@ export const exportMemory = (o) => mem().exportMemory(o);
 export const importMemory = (text) => mem().importMemory(text);
 export const memoryStats = () => mem().memoryStats();
 export const migrateLessons = (list) => mem().migrateLessons(list);
+export const forgetMemory = (ids) => mem().forget(ids);
+export const forgetAllMemory = () => mem().forgetAll();
+export const pruneMemory = (before) => mem().prune(before);
