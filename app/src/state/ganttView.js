@@ -22,7 +22,7 @@ import { pauseGapsDays, pieceGapsDays, stageRows } from '../workspace/logic/inte
 import { interruptGeometry, interruptItems, interruptionsAvailable, stageCheck } from '../analysis/gantt/interrupt.js';
 import { cancelledBar, branchCaption } from '../workspace/logic/ganttBranch.js';
 import { ruleFor, colorOf, legendOf, fieldValue, groupSegments, labelText, tooltipText, rowHeightFor, labelBox } from '../analysis/gantt/colors.js';
-import { filterActivities, groupKeyOf, groupVisibility, openEndSets, OPEN_LABEL } from '../analysis/gantt/filters.js';
+import { filterActivities, groupKeyOf, blockKeys, groupVisibility, openEndSets, OPEN_LABEL } from '../analysis/gantt/filters.js';
 import { bandTree, bandLabel, bandColor } from '../analysis/gantt/groupSort.js';
 import { layColumns, layCellsOf, rollCells, activityRowPx, rowChrome } from '../workspace/p6bp/layouts.js';
 import { bandClickPatch } from '../workspace/shell/adapter.js';
@@ -191,7 +191,7 @@ export const ganttViewActions = {
       const showLbl = nAct <= 60 || gs.rowsPerCell > 1 || gs.labelFields.join() !== 'name';
       const hasWbs = p.activities.some(a => a.wbs);
       const useWbs = gs.structure !== 'wbs' ? true : hasWbs && gt.wbs !== false;
-      const collapsed = gt.collapsed || {};
+      const collapsed = gt.collapsed || {}, blockOf = gs.structure === 'block' ? blockKeys(p) : null; // blockOf: site canvas blocks as row bands (G36 C-08)
       const chgBase = this.changeBaseline;
       const fmtChg = (d) => (d == null || d === 0 ? null : (d > 0 ? '+' : '−') + Math.abs(d) + 'd');
       // layers read the ONE cpm the Validation tab scores (never a second calculation)
@@ -356,7 +356,7 @@ export const ganttViewActions = {
         const placed = placedN > 0;
         if (placed) { if (isConG) { for (const t of calG.workList) { if (t >= maxF) break; if (t >= minS) gdur++; } } else gdur = maxF - minS; }
         const gx = placed ? minS * ppd : 0, gw2 = placed ? Math.max(2, (maxF - minS) * ppd) : 0;
-        const segs = isCol ? groupSegments(gs.groupInsight, node.all, { crit: geom.crit, S: dd.S, F: dd.F, ppd, groupOf: a => groupKeyOf(gs.structure, a), childColor: (g) => colorOf(rule || { field: 'wbs', kind: 'value', values: {} }, g, resColors) || pal.group }) : [];
+        const segs = isCol ? groupSegments(gs.groupInsight, node.all, { crit: geom.crit, S: dd.S, F: dd.F, ppd, groupOf: a => groupKeyOf(gs.structure, a, blockOf), childColor: (g) => colorOf(rule || { field: 'wbs', kind: 'value', values: {} }, g, resColors) || pal.group }) : [];
         const geo = { bar: placed && gs.showGroupBars && gs.groupTotals ? { x: gx, w: gw2, color: barCol('summary', pal.group) } : null, segs, barTop: 10, barH: 6 };
         const spg = sdv && placed ? spGroup(node.all) : null; // B4: a WBS row of the Spider view in the activity rows' date look and duration unit
         const grow = {
@@ -400,7 +400,7 @@ export const ganttViewActions = {
         if (useWbs) {
           // group tree (Group and sort, analysis/gantt/groupSort.js): WBS paths nest by ' / ', the other structures are one level; the header sort orders each band
           const sortIn = gs.sortKey ? (l) => { const m = new Map(l.map(a => [a.id, a])); return sortCodes(l.map(a => a.id), id => sortVal(m.get(id)), gs.sortDir).map(id => m.get(id)); } : null;
-          const { nodes, order } = bandTree(p, gtActs, gs, a => groupKeyOf(gs.structure, a), sortIn);
+          const { nodes, order } = bandTree(p, gtActs, gs, a => groupKeyOf(gs.structure, a, blockOf), sortIn);
           this._gtKeys = order;
           const emit = (key) => {
             const n = nodes.get(key), user = collapsed[key];

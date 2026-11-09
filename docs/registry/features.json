@@ -10105,23 +10105,22 @@
         "app/src/site/canvas.js",
         "app/src/site/paint.js",
         "app/src/site/upload.js",
-    "app/src/site/pdfRender.js"
+    "app/src/site/pdfRender.js",
+        "app/src/site/lapse.js"
      ],
      "tests": [
         "test:site-canvas"
      ],
      "windowId": "F193",
      "gaps": [
-        "C-02 custom property and PDF markup sources not built",
-        "C-07 per-solution timelapse not built",
-        "C-08 Gantt row grouping not built (filter and grouped lists are)",
-        "browser views at 1440, 1024, 390 px and dark not checked on the build"
+        "C-02 PDF markup source not built: pdfRender.js reads pages only and exposes no annotations",
+        "390 px: the harness floating window is wider than the viewport, so a true phone layout was not viewed"
      ],
      "status": "partial",
      "spider_ref": null,
      "prd": [],
      "help_topics_open": [],
-     "basis": "G36: site-plan whiteboard, upload PNG JPG SVG PDF with lock, blocks with shape text snap, ties, sequence, colour and days, timelapse, group and filter"
+     "basis": "G36: site-plan whiteboard, upload PNG JPG SVG PDF with lock, blocks with shape text snap, ties, sequence, colour and days, timelapse (open plan or one Explore solution), blocks from WBS, activity code or a custom field, group, filter and Gantt rows by block"
   }
  ]
 }

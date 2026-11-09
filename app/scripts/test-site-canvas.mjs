@@ -1,11 +1,20 @@
 // G36 site canvas (docs/design/site-canvas, C-01 C-03 C-04 C-05 C-06 C-07 C-08): src/site/canvas.js, upload.js, paint.js. Hand-computed.
 // Node only (fast gate).
 import { GRID, snap, cleanCanvas, addBlock, moveBlock, resizeBlock, setShape, setText, renameBlock, removeBlock, blockAt, setPoints,
-  tieTasks, untieTasks, tasksOf, blocksOf, addSequence, removeSequence, sequenceChains, setImage, setLock, setSnap, blocksFromWbs } from '../src/site/canvas.js';
+  tieTasks, untieTasks, tasksOf, blocksOf, addSequence, removeSequence, sequenceChains, setImage, setLock, setSnap, blocksFromWbs, blocksFromProperty } from '../src/site/canvas.js';
 import { checkUpload, MAX_BYTES, MAX_PAGES, kindOf } from '../src/site/upload.js';
 import { blockSpan, blockPaint, blockStateAt, stepDay, frameDays, groupByBlock, filterByBlocks, staleTies, sequenceLinks, applySequence, STATUS_COLOURS } from '../src/site/paint.js';
 import { makeCalendar } from '../src/engine/engine.js';
 import { EN, ID } from '../src/site/strings.js';
+import { solutionLapse } from '../src/site/lapse.js';
+import { groupKeyOf, structuresAvailable, blockKeys } from '../src/analysis/gantt/filters.js';
+import { normalizeSettings, STRUCTURES } from '../src/analysis/gantt/settings.js';
+import { findSolutions } from '../src/agent/workflow/explore.js';
+import * as E from '../src/engine/engine.js';
+import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { checkSpec } from '../src/agent/scheduleBuilder.js';
+import { packById } from '../src/agent/industry/index.js';
+const { airl, solveCPM } = E;
 import { readFileSync } from 'node:fs';
 
 let fails = 0;
@@ -207,6 +216,42 @@ ok(eq(gen.canvas.blocks.map(b => [b.x, b.y, b.w, b.h]), [[20, 20, 160, 90], [200
 const again = blocksFromWbs(gen.canvas, wp);
 ok(again.added === 0 && again.canvas.blocks.length === 2, 'running it again adds no duplicate (a block with that name exists)');
 ok(wp.activities.length === 4 && !('ext' in wp), 'activities are not edited');
+
+console.log('generate blocks from a custom property (C-02)');
+const pp = { activities: [{ id: 'A1', wbs: 'Site', codes: ['CIV', 'EXT'] }, { id: 'A2', codes: ['CIV'] }, { id: 'A3', codes: [] }, { id: 'A4', codes: ['MEP'] }] };
+const byCode = blocksFromProperty(cleanCanvas(null), pp, { kind: 'code' });
+ok(byCode.added === 3 && byCode.canvas.blocks.map(b => b.name).join() === 'CIV,EXT,MEP', 'code source: one block per distinct activity code value, first-seen order');
+ok(eq(byCode.canvas.blocks.map(b => b.tasks), [['A1', 'A2'], ['A1'], ['A4']]), 'an activity with two codes sits on both blocks; one with no code on none');
+const byField = blocksFromProperty(cleanCanvas(null), pp, { kind: 'field', values: { A1: 'North', A2: 'South', A3: '', A4: new Error('bad'), ghost: 'North' } });
+ok(byField.added === 2 && byField.canvas.blocks.map(b => b.name).join() === 'North,South', 'field source: one block per distinct value; empty and Error values make none');
+ok(eq(byField.canvas.blocks.map(b => b.tasks), [['A1'], ['A2']]), 'field source: values of an id the project does not have are ignored');
+ok(blocksFromProperty(byField.canvas, pp, { kind: 'field', values: { A1: 'North', A2: 'East' } }).added === 1, 'field source skips a name that already has a block');
+ok(blocksFromProperty(cleanCanvas(null), pp, { kind: 'field' }).added === 0 && blocksFromProperty(cleanCanvas(null), pp, { kind: 'nope' }).added === 0, 'a field source with no values, or an unknown source, adds nothing');
+ok(eq(blocksFromProperty(cleanCanvas(null), wp, { kind: 'wbs' }), blocksFromWbs(cleanCanvas(null), wp)), 'the wbs source is blocksFromWbs');
+
+console.log('timelapse of a solution (C-07)');
+const sched = scheduleApi({ E });
+const bp = packById('building'), sproj = checkSpec(sched, bp.reference.spec, bp.reference.answers, '2026-11-02').project;
+const sols = findSolutions(sproj, {}, { seed: 1, n: 3, budget: 40 });
+ok(sols.length >= 1, 'the explorer finds solutions on the small project');
+const before = JSON.stringify(sproj), lp = solutionLapse(sproj, {}, sols[0]), replay = airl(lp.project, sols[0].order);
+ok(eq(lp.cpm.S, replay.S) && eq(lp.cpm.F, replay.F), 'the lapse schedule is the solution replayed through plain airl');
+ok(lp.last === replay.makespan && lp.last === sols[0].calendarDays, 'the last day is the solution\'s calendar length');
+const lcv = tieTasks(addBlock(cleanCanvas(null), { x: 0, y: 0, w: 50, h: 50, name: 'B' }).canvas, 'b1', sproj.activities.map(a => a.id));
+const endState = blockPaint(lp.project, lp.cpm, lcv, { by: 'status', day: lp.last }).blocks[0].state;
+ok(endState === 'done' && blockPaint(lp.project, lp.cpm, lcv, { by: 'status', day: 0 }).blocks[0].state !== 'done', 'a block is done on the solution\'s last day and not on day 0');
+ok(JSON.stringify(sproj) === before && solveCPM(sproj).ok, 'the open project is not edited');
+ok(solutionLapse(sproj, {}, null) === null, 'no solution = no lapse');
+
+console.log('Gantt rows grouped by canvas block (C-08)');
+const gp = { activities: [{ id: 'A1' }, { id: 'A2' }, { id: 'A3' }], ext: { F193: { blocks: [{ id: 'b1', name: 'Gate', tasks: ['A2', 'A1'] }, { id: 'b2', name: '', tasks: ['A1', 'A3'] }, { id: 'b3', name: 'Empty', tasks: [] }] } } };
+const bk = blockKeys(gp);
+ok(bk.get('A1') === 'Gate' && bk.get('A2') === 'Gate' && bk.get('A3') === 'b2', 'an activity is grouped under its first block (an activity on two blocks stays in one band); an unnamed block uses its id');
+ok(groupKeyOf('block', { id: 'A1' }, bk) === 'Gate' && groupKeyOf('block', { id: 'Z' }, bk) === 'No block' && groupKeyOf('block', { id: 'Z' }) === 'No block', 'row key by block; no block = "No block"');
+ok(groupKeyOf('wbs', { wbs: 'P' }, bk) === 'P', 'the other structures ignore the block map');
+ok(structuresAvailable(gp).block === true && structuresAvailable({ activities: gp.activities }).block === false && structuresAvailable({ activities: gp.activities, ext: { F193: { blocks: [{ id: 'b', tasks: [] }] } } }).block === false, 'block rows are offered only when a block has a task');
+ok(STRUCTURES.includes('block') && normalizeSettings({ structure: 'block' }).structure === 'block', 'the Gantt setting accepts the block structure');
+ok(blockKeys({ activities: [] }).size === 0 && blockKeys(null).size === 0 && blockKeys({ ext: { F193: { blocks: 'x' } } }).size === 0, 'no canvas or a damaged one = no keys, no throw');
 
 console.log('strings (en + id)');
 ok(eq(Object.keys(EN).sort(), Object.keys(ID).sort()), 'en and id carry the same keys');

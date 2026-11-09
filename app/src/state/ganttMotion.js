@@ -2,7 +2,7 @@
 // the ghost bars, the calculation toast (success 3 s with the delta, error persistent) and the progress toast (only after 300 ms).
 // Pure rules are in workspace/logic/motion.js; views/GanttTab.jsx draws. Mixed into App like the other state/*.js groups.
 import { normalizeSettings } from '../analysis/gantt/settings.js';
-import { groupKeyOf } from '../analysis/gantt/filters.js';
+import { groupKeyOf, blockKeys } from '../analysis/gantt/filters.js';
 import { collapseCommand, changedCells, toastModel, createProgress, motionMode, reducedNow } from '../workspace/logic/motion.js';
 import { finishDayOf } from '../util/finishDay.js';
 
@@ -18,7 +18,7 @@ export const ganttMotionActions = {
     const sel = this.state.selection, id = Array.isArray(sel) ? sel[0] : sel;
     const a = id && this.project ? this.project.activities.find(x => x.id === id) : null;
     if (!a) return [];
-    const k = groupKeyOf(normalizeSettings(g).structure, a);
+    const k = groupKeyOf(normalizeSettings(g).structure, a, blockKeys(this.project));
     return (this._gtKeys || []).includes(k) ? [k] : [];
   },
   /** Ctrl+ / Ctrl- / Ctrl+Shift+ / Ctrl* / Alt+N / Shift+Alt+N: see logic/motion.js collapseCommand */
