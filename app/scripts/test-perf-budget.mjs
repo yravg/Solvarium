@@ -46,6 +46,20 @@ const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails
   ok(hdr('/assets/inter-latin-wght-C2S99t-D.woff2') === 'public, max-age=31536000, immutable', 'preview: hashed font is immutable');
   ok(hdr('/') === null && hdr('/index.html') === null && hdr('/best-order-227.json') === null && hdr('/assets/plain.js') === null, 'preview: index.html, public files and unhashed names are not cached forever');
 }
+{
+  // The self-tests run in the analysis worker (offPage job 'selfTests'), not on the page. On the page they froze it for about 1 s when they
+  // fired, about 6 s after load, whatever the user had just opened (measured on the built app: F11 opened in 527 ms with 1,095 ms of long tasks).
+  const { JOBS, serve } = await import('../src/workspace/logic/offPageJobs.js');
+  const E = await import('../src/engine/engine.js');
+  const { trendSelfTests } = await import('../src/analysis/forensics/selftest.js');
+  ok(typeof JOBS.selfTests === 'function', 'offPage has a selfTests job');
+  let msg = null; if (JOBS.selfTests) serve((m) => { msg = m; })({ name: 'selfTests', args: [] });
+  const here = [...E.runSelfTests(), ...trendSelfTests()], key = (t) => t.map(x => x.id + ':' + x.pass).join(' ');
+  ok(!!(msg && msg.res) && key(msg.res) === key(here) && here.length > 0, 'the worker job gives the same tests and results as the page call (' + here.length + ' tests)');
+  let cloned = false; try { cloned = !!(msg && structuredClone(msg.res)); } catch { cloned = false; }
+  ok(cloned, 'the results are plain data a worker can post');
+  ok(/offPage\('selfTests'/.test(readFileSync(join(app, 'src/state/schedule.js'), 'utf8')), 'schedule.js runs the first-load self-tests through offPage');
+}
 let tmp = null, dist = process.env.PERF_DIST ? resolve(app, process.env.PERF_DIST) : null;
 try {
   if (!dist) {

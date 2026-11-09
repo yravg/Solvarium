@@ -11,6 +11,7 @@ import { runBench, determinism } from './perfMonitor.js';
 import { reviewModel } from './floatReview.js';
 import { levelWithOptions } from './engineOptions.js';
 import { spiderParityRsc } from '../../analysis/parity/spiderParity.js';
+import { trendSelfTests } from '../../analysis/forensics/selftest.js';
 
 const ALERT = { scoreAlert, createAlert, answerAlert, changeSpec }; // the store functions that score (two levellings each)
 
@@ -30,6 +31,7 @@ export const JOBS = {
   parityRsc: (project, o) => spiderParityRsc(project, o), // state/spider.js spiderParityVals: the levelled trial of the parity card (up to twelve RSC runs)
   bench: (id) => runBench(E, id), // F25Window: a benchmark of 2,000 activities or more (its clock is the worker's)
   determinism: (project, o) => determinism(E, project, o), // F25Window: the day-grid rows; the Spider row is levelled in Spider workers
+  selfTests: () => [...E.runSelfTests(), ...trendSelfTests()], // state/schedule.js first load: about 1 s of engine runs, the page stays free (F44 / F41 read the rows)
 };
 
 /** the message handler of the worker files: { name, args } -> { res } | { error } */
