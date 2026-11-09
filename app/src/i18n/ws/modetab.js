@@ -11,7 +11,7 @@ const T = [
   ['ws.mode.note_p6', 'The P6 menu bar arrives with P6 Mode (PM-002). Open Layout lists the Primavera P6 group.', 'Menu bar P6 hadir bersama P6 Mode (PM-002). Open Layout menampilkan grup Primavera P6.'],
   ['ws.mode.spider', 'Spider Project', 'Spider Project'],
   ['ws.mode.d_spider', 'Work the way a Spider Project user does.', 'Bekerja seperti pengguna Spider Project.'],
-  ['ws.mode.note_spider', 'The Spider menu bar arrives with Spider Mode (SM-003). Open Layout lists the Spider Project group.', 'Menu bar Spider hadir bersama Spider Mode (SM-003). Open Layout menampilkan grup Spider Project.'],
+  ['ws.mode.note_spider', 'Spider Project menus take the tab row; the Solvarium menu at their end leads back. Open Layout lists the Spider Project group.', 'Menu Spider Project mengisi baris tab; menu Solvarium di ujungnya membawa kembali. Open Layout menampilkan grup Spider Project.'],
   ['ws.mode.planlab', 'PlanLab', 'PlanLab'],
   ['ws.mode.d_planlab', 'PlanLab parity and the PlanLab Gantt timeline.', 'Kesetaraan PlanLab dan timeline Gantt PlanLab.'],
   ['ws.mode.a_layout', 'Open Layout', 'Buka tata letak'],
