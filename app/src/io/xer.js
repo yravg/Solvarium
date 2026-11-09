@@ -750,7 +750,8 @@ export function writeBackXER(xer, project, opts = {}) {
   const d0 = parseP6Date(projRow.plan_start_date); // day 0 of the export
   const day0 = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth(), d0.getUTCDate());
   const dayMs = (i) => day0 + i * 86400000;
-  const srcProj = src ? (S('PROJECT').find(p => p.export_flag === 'Y') || S('PROJECT')[0]) : null;
+  // the source project the import read (projectSelection: the flagged project with the most tasks), not the first flagged row
+  const srcProj = src ? (projectSelection(src, opts.projId).proj || S('PROJECT')[0] || null) : null;
   const srcCal = {}; for (const c of S('CALENDAR')) srcCal[c.clndr_id] = c;
 
   // calendars: rows follow Object.keys(project.calendars) order (engine toXER)
@@ -1059,6 +1060,22 @@ export function writeBackXER(xer, project, opts = {}) {
       if (id && String(w.obs_id || '') !== String(id)) { w.obs_id = String(id); touched = true; }
     }
     if (touched) field(WB, 'obs_id');
+  }
+
+  // WBS names and tree order: the engine export names each node by its short code and numbers it in TASK order. The names the import
+  // stored (project.wbsNames, by path) and its tree order (project.wbsOrder) go back on the rows, so the next import reads the same tree.
+  if (project.wbsNames || project.wbsOrder) {
+    const WB = T('PROJWBS');
+    const rows = WB.rows.filter(w => !projRow || !w.proj_id || w.proj_id === projRow.proj_id);
+    const pathOf = wbsPather(rows), names = project.wbsNames || {}, rank = {};
+    (project.wbsOrder || []).forEach((p, i) => { if (rank[p] == null) rank[p] = i + 1; });
+    const n = (project.wbsOrder || []).length;
+    rows.forEach((w, i) => {
+      const p = pathOf(w.wbs_id); if (!p) return;
+      if (names[p] && names[p] !== w.wbs_name) w.wbs_name = names[p];
+      if (project.wbsOrder) w.seq_num = rank[p] != null ? rank[p] : n + 1 + i;
+    });
+    field(WB, 'wbs_name'); if (project.wbsOrder) field(WB, 'seq_num');
   }
 
   // P6BP-141 / P6BP-144: one TASKRSRC row per a.asg. A row whose rate still matches is left alone (the engine already wrote the P6 fraction).
