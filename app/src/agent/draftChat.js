@@ -11,7 +11,7 @@ import { draft, draftIntent, kindOf } from '../analysis/drafts/drafts.js';
 import { tiaRun } from '../analysis/forensics/tia.js';
 import { contractDates, loadRegister } from '../analysis/forensics/eot.js';
 import { tiaStoreFor, projectKey } from '../analysis/forensics/stores.js';
-import { loadRevisions } from '../views/analysis/forensics/useRevisions.js';
+import { loadRevisions } from '../analysis/forensics/revisions.js';
 import { bestEffort } from '../util/safe.js';
 
 export async function draftInputs(app) {
