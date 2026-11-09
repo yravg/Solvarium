@@ -8,12 +8,16 @@
 //     FS links in the given order. A loop refuses the whole chain.
 //   setSoft(project, rows, soft) -> { project, changed }
 //     Imported links have no soft flag (hard). soft true is what the generator and optimiser already read.
+//   suggestSoftLinks(project, cpm) -> rows (soft false, reason)
+//     The links M06 (Preferential logic, ASSUMED rule in analysis/quality/metrics.js) flags, whatever the M06 band. No second rule here.
 //   drivingPath(project, id, cpm, { successors }) -> ids
 //     Driving predecessors back to the start, plus the activity. successors adds activities it drives.
 //   ganttLinkPaint(link, { critical, longest, driving }) -> { stroke, op, w, dash }
 //     A soft link is dashed #CA8A04. The dark theme inverts the page, so the dash stays visible there too.
 import { reaches, addLink } from './selectionOps.js';
 import { drivingPreds } from '../../analysis/forensics/windows.js';
+import { scheduleOf } from '../../analysis/quality/schedule.js';
+import { preferentialLinks } from '../../analysis/quality/metrics.js';
 
 const keyOf = (pred, succ, type) => pred + '>' + succ + ':' + (type || 'FS');
 const rowOf = (pred, succ, l, off) => ({ pred, succ, type: l.type || 'FS', lag: l.lag || 0, soft: !!l.soft, run: l.run || '', off });
@@ -92,6 +96,19 @@ export function setSoft(project, rows, soft) {
     return o;
   });
   return { project: { ...project, activities }, changed };
+}
+
+export function suggestSoftLinks(project, cpm) {
+  if (!project || !cpm) return [];
+  let hits;
+  try { hits = preferentialLinks(scheduleOf(project, cpm)); } catch { return []; }
+  const byId = new Map(project.activities.map(a => [a.id, a]));
+  const rows = [];
+  for (const h of hits) {
+    const l = ((byId.get(h.to) || {}).preds || []).find(x => x.id === h.from && (x.type || 'FS') === 'FS' && !x.lag);
+    if (l && !l.soft) rows.push({ ...rowOf(h.from, h.to, l, false), reason: 'M06' });
+  }
+  return rows;
 }
 
 export function drivingPath(project, id, cpm, { successors = false } = {}) {
