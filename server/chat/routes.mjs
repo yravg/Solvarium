@@ -3,6 +3,7 @@
 // that passes streams text/event-stream frames start / delta / done / error / end, one JSON object per data: line.
 // Holds: each credits-mode column reserves its worst case before it runs and settles at the real cost when it is done; a failed column
 // releases only its own hold, and a client that aborts (Stop) releases every hold not yet settled.
+// The optional turn `context` (v1.1, server/chat/context.mjs) becomes the system prompt of every column; too large is the gate context_too_large.
 import { HttpError } from '../auth.mjs';
 import { securityHeaders } from '../hardening.mjs';
 import { createLedger, personalWallet, orgWallet } from './ledger.mjs';
@@ -11,6 +12,7 @@ import { createTopup, topupStatus } from './topup.mjs';
 import { createSandboxPay } from './sandboxPay.mjs';
 import { AUTO, modelById, creditModels, creditsFor, holdFor, DEFAULT_IDR_PER_USD } from './catalogue.mjs';
 import { chatPlan, limitsOf, refuse, gate, MSG, ATTACH } from './limits.mjs';
+import { checkContext, contextSystem } from './context.mjs';
 import { modelLabel, hasVision } from '../../app/src/agent/models.js';
 
 const DAY = 86400000, STALE_MS = 10 * 60000, TEXT_CAP = 64 * 1024;
@@ -106,12 +108,16 @@ export function createChat({ db, auth, ai, env = process.env, now = () => Date.n
     const atts = body.attachments == null ? [] : body.attachments;
     if (!Array.isArray(atts)) throw new HttpError(400, 'attachments must be a list.');
     if (body.mode != null && body.mode !== 'credits' && body.mode !== 'byok') throw new HttpError(400, 'mode is credits or byok.');
-    return { turnId, models, messages: messages.map(m => ({ role: m.role, content: m.content })), atts };
+    const ctx = checkContext(body.context); // chat-contract.md v1.1: optional schedule facts and reference excerpts, capped
+    if (!ctx.ok && ctx.code === 'too_large') throw refuse('context_too_large', MSG.contextTooLarge, null);
+    if (!ctx.ok) throw new HttpError(400, ctx.message);
+    return { turnId, models, messages: messages.map(m => ({ role: m.role, content: m.content })), atts, system: contextSystem(ctx.context) };
   }
 
   async function turn({ req, res, user, body }) {
     const c = await who(req, user);
-    const { turnId, models, messages, atts } = checkBody(body);
+    const { turnId, models, messages, atts, system } = checkBody(body);
+    const prompt = system ? [{ role: 'system', content: system }, ...messages] : messages; // what the hold is sized on: the context counts
     const mode = body.mode || c.mode;
     const prior = await db.get('SELECT * FROM chat_turns WHERE id = ?', turnId);
     if (prior && prior.user_id !== user.id) throw new HttpError(409, 'That turnId is taken.');
@@ -131,7 +137,7 @@ export function createChat({ db, auth, ai, env = process.env, now = () => Date.n
         const m = modelById(id === 'auto' ? AUTO[c.plan] || AUTO.pro : id);
         if (!m) throw new HttpError(400, 'Unknown model ' + id + '.');
         if (lim.models === 'standard' && m.tier !== 'standard') throw refuse('feature_locked', MSG.premium(m.name), 'plans');
-        return { col, model: m.id, name: m.name, m, hold: holdFor(m, messages, rate) };
+        return { col, model: m.id, name: m.name, m, hold: holdFor(m, prompt, rate) };
       });
     } else {
       byok = await byokOf(c);
@@ -178,7 +184,8 @@ export function createChat({ db, auth, ai, env = process.env, now = () => Date.n
         const holdId = turnId + ':' + x.col;
         try {
           const onDelta = (text) => { if (text) frame(res, 'delta', { col: x.col, text }); };
-          const out = mode === 'credits' ? await upstream.credits(x.model, messages, onDelta, ac.signal) : await upstream.byok(c.org.id, x.model, messages, onDelta, ac.signal);
+          // every column (Compare) gets the same system prompt
+          const out = mode === 'credits' ? await upstream.credits(x.model, messages, onDelta, ac.signal, system) : await upstream.byok(c.org.id, x.model, messages, onDelta, ac.signal, system);
           if (ac.signal.aborted) throw Object.assign(new Error('aborted'), { name: 'AbortError' });
           let credits = 0;
           if (mode === 'credits') { const s = await ledger.settle(holdId, creditsFor(x.m, out.inTok, out.outTok, rate), x.model); credits = s ? s.charged : 0; }
