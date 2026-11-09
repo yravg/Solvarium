@@ -117,6 +117,7 @@
     "test:agent-templates": "node scripts/test-agent-templates.mjs",
     "test:agent-dock-ui": "node scripts/test-agent-dock-ui.mjs",
     "test:agent-apply": "node scripts/test-agent-apply.mjs",
+    "test:agent-run": "node scripts/test-agent-run.mjs",
     "test:agent-crew": "node scripts/test-agent-crew.mjs",
     "test:timeline": "node scripts/test-timeline.mjs",
     "test:xer": "node scripts/test-xer.mjs",
