@@ -175,7 +175,6 @@ export const setPage = (c, page) => (c.image ? { ...c, image: { ...c.image, page
 //   source { kind: 'code' }                  every activity code value; an activity with two codes sits on both blocks
 //   source { kind: 'field', values }         a custom property (user field): values = { activityId: value }, empty and Error values make none
 // A name that already has a block (same name) is not added again. At most 30 blocks fit the board; the rest are counted in `skipped`.
-// PDF markup is not a source: pdfRender.js reads pages only and exposes no annotations.
 function groupsOf(project, source) {
   const acts = (project && project.activities) || [], groups = new Map();
   const add = (name, id) => { const n = str(name, 80); if (n) groups.set(n, [...(groups.get(n) || []).filter(x => x !== id), id]); };
@@ -188,7 +187,20 @@ function groupsOf(project, source) {
   }
   return groups;
 }
+// source { kind: 'markup', rects }         PDF markups (markup.js): one block at each rectangle, tied to nothing
+function blocksFromMarkup(c, rects) {
+  const have = new Set(c.blocks.map(b => b.name));
+  let out = c, added = 0, skipped = 0;
+  for (const r of Array.isArray(rects) ? rects : []) {
+    if (!r || have.has(str(r.name, 80))) continue;
+    if (out.blocks.length >= 30) { skipped++; continue; }
+    const m = addBlock({ ...out, snap: false }, { x: r.x, y: r.y, w: r.w, h: r.h, name: r.name });
+    if (m.id) { out = { ...m.canvas, snap: c.snap }; added++; }
+  }
+  return { canvas: out, added, skipped };
+}
 export function blocksFromProperty(c, project, source) {
+  if (source && source.kind === 'markup') return blocksFromMarkup(c, source.rects);
   const groups = groupsOf(project, source), have = new Set(c.blocks.map(b => b.name));
   let out = c, added = 0, skipped = 0;
   for (const [name, tasks] of groups) {

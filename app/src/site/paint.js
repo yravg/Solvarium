@@ -18,6 +18,18 @@ import { addLink } from '../workspace/logic/selectionOps.js';
 
 // Same greys / amber / green as the Gantt percent rule (analysis/gantt/colors.js).
 export const STATUS_COLOURS = { done: '#2F6B4F', progress: '#E0A02D', notstarted: '#A3A3A3', unlinked: '#D4D4D4', none: '#A3A3A3' };
+// Readable label on a block colour (WCAG AA 4.5:1): the better of white and #1A1A1A; a mid-tone that gives neither is darkened 8% at a time.
+//   readable('#3E7CB1') -> { fill: '#3972A3', fg: '#FFFFFF' }
+const lum = (rgb) => { const [r, g, b] = rgb.map(v => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+export function readable(hex) {
+  let rgb = /^#[0-9a-f]{6}$/i.test(hex) ? [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)) : [163, 163, 163];
+  const dark = lum([26, 26, 26]);
+  for (let n = 0; ; n++) {
+    const l = lum(rgb), w = 1.05 / (l + 0.05), d = (l + 0.05) / (dark + 0.05);
+    if (Math.max(w, d) >= 4.5 || n >= 10) return { fill: '#' + rgb.map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase(), fg: w >= d ? '#FFFFFF' : '#1A1A1A' };
+    rgb = rgb.map(v => Math.round(v * 0.92));
+  }
+}
 const PALETTE = ['#3E7CB1', '#2F6B4F', '#C88A2D', '#7D5BA6', '#B5473F', '#2E8B8B', '#8A6D3B', '#5B5BA6', '#6F8F3A', '#A0507A'];
 const STEP = { day: 1, week: 7, month: 30 };
 

@@ -1,7 +1,9 @@
 // G36 site canvas: PDF background pages (C-01). Browser only: the reader (unpdf, pdf.js inside, already a dependency for GEN-001) is loaded
 // when a PDF is opened, never with the shell. The file stays in the project; nothing is sent anywhere.
 //   countPages(bytes) -> number of pages
+//   readMarkups(bytes, page) -> board rectangles of the page's markups (markup.js); [] when it has none
 //   renderPage(bytes, page, maxSide = 1600) -> PNG data URL of that page (1-based), longest side maxSide px
+import { markupRects } from './markup.js';
 async function open(bytes) {
   const { getDocumentProxy } = await import('unpdf');
   return getDocumentProxy(new Uint8Array(bytes));
@@ -23,5 +25,12 @@ export async function renderPage(bytes, page, maxSide = 1600) {
     ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, canvas.width, canvas.height);
     await p.render({ canvas, canvasContext: ctx, viewport }).promise;
     return canvas.toDataURL('image/png');
+  } finally { if (doc.destroy) await doc.destroy(); }
+}
+export async function readMarkups(bytes, page) {
+  const doc = await open(bytes);
+  try {
+    const p = await doc.getPage(Math.min(Math.max(1, page | 0), doc.numPages));
+    return markupRects(await p.getAnnotations(), { view: p.view, rotate: p.rotate });
   } finally { if (doc.destroy) await doc.destroy(); }
 }
