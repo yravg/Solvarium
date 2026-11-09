@@ -5,6 +5,15 @@ const T = [
   ['ws.spmode.m_mode', 'Mode…', 'Mode…'],
   ['ws.spmode.back_mode', 'back to the Mode tab', 'kembali ke tab Mode'],
   ['ws.spmode.not_yet', 'Not in Solvarium yet', 'Belum ada di Solvarium'],
+  // S3 / SM-005, SM-007: the Solvarium commands a Spider key shadows, and Spider's prompts
+  ['ws.spmode.m_insp', 'Context inspector', 'Inspektur konteks'],
+  ['ws.spmode.m_pw', 'Project Window', 'Jendela Proyek'],
+  ['ws.spmode.m_f49', 'User fields and formulas', 'Isian pengguna dan rumus'],
+  ['ws.spmode.m_fill', 'Fill down', 'Isi ke bawah'],
+  ['ws.spmode.p_title', 'Spider Project', 'Spider Project'],
+  ['ws.spmode.p_filter', 'Cancel previous filter?', 'Batalkan filter sebelumnya?'],
+  ['ws.spmode.yes', 'Yes', 'Ya'],
+  ['ws.spmode.no', 'No', 'Tidak'],
   // S4 / SM-010: Gantt > Layout and the .scnf file
   ['ws.spmode.layout', 'Layout', 'Tata letak'],
   ['ws.spmode.loaded', 'Layout {name} loaded from file', 'Tata letak {name} dimuat dari berkas'],

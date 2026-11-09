@@ -393,6 +393,7 @@
     "test:p6mode": "node scripts/test-p6mode.mjs",
     "test:spidermode": "node scripts/test-spidermode.mjs",
     "test:spidermode-scnf": "node scripts/test-spidermode-scnf.mjs",
+    "test:spidermode-keys": "node scripts/test-spidermode-keys.mjs",
     "test:p6bp": "node scripts/test-p6bp.mjs",
     "test:p6bp-2": "node scripts/test-p6bp-2.mjs",
     "test:p6-alias": "node scripts/test-p6-alias.mjs",
