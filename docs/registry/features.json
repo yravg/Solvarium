@@ -10054,14 +10054,14 @@
    ],
    "windowId": "F191",
    "gaps": [
-    "Suggest soft links from M06 not built",
-    "light and dark soft-link styling not viewed in a browser"
+    "Suggest soft links error state, long list and Accept all not viewed in a browser",
+    "viewed in the Vite dev harness (real App and window), not in the signed-in production build"
    ],
    "status": "partial",
    "spider_ref": null,
    "prd": [],
    "help_topics_open": [],
-   "basis": "G37: batch review of links inside and crossing a selection, user soft or hard logic, driving path on the Gantt focus filter"
+   "basis": "G37: batch review of links inside and crossing a selection, user soft or hard logic, driving path on the Gantt focus filter, Suggest soft links from M06 with Accept / Accept all (one undo each)"
   },
   {
    "id": "F192",
