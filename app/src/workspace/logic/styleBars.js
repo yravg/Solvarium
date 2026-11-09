@@ -13,7 +13,7 @@ export const STYLES = [
 ];
 export const styleOf = (b) => b.style || 'airl';
 
-// spec: 'f:ID' feature window ('f:ID:tab=x' opens it with that prop) | 'cmd:id' registry command | 'tab:k' | 'sub:tab:sub' | 'calc:c' | 'gv:view' | 'gp:tab' | 'panel:sec' | 'act:name' | 'acr:view' (Risk > Acumen Risk on that view; 'acr:run' runs it) | 'zoom:in|out|fit' | 'dock:zone' | 'links' | 'cols' | 'fill-down'
+// spec: 'f:ID' feature window ('f:ID:tab=x' opens it with that prop) | 'cmd:id' registry command | 'tab:k' | 'sub:tab:sub' | 'calc:c' | 'gv:view' | 'gp:tab' | 'panel:sec' | 'act:name' | 'acr:view' (Risk > Acumen Risk on that view; 'acr:run' runs it) | 'zoom:in|out|fit' | 'dock:zone' | 'links' | 'cols' | 'fill-down' | 'na:key' (disabled with the reason ws.p6mode.<key>, shared with the P6 menu row)
 // bar:  [style, id, home group, caption, [[label, glyph, spec, full name?, old test id?], ...]]  (full name = the tooltip when the label is shortened)
 const BARS = [
   // what the old P6-like toolbars carried and the 20 have no button for: same test ids
@@ -81,6 +81,7 @@ function resolve(spec, ctx, tabs) {
   if (k === 'links') return { act: { do: 'gantt-links' } };
   if (k === 'cols') return { act: { do: 'gantt-columns' } };
   if (k === 'fill-down') return { act: { do: 'fill-down' }, disabled: !ctx.fillCell, reason: ctx.t('ws.rb.fill_off') };
+  if (k === 'na') return { disabled: true, reason: ctx.t('ws.p6mode.' + a) }; // no Solvarium function, with the reason the P6 menu row shows too
   if (k === 'dock') return { act: { do: 'dock', zone: a, key: ctx.focusKey || null }, disabled: !ctx.focusKey, reason: ctx.t('ws.rb.p6_no_window') };
   return { act: { do: a } };
 }
