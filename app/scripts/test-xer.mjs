@@ -792,6 +792,21 @@ console.log('\n— WP2 5: baseline (baseline project rows and target dates) —'
   ok(mspLike.meta.baseline.source === 'target' && mspLike.project.activities.find(a => a.id === 'B').blFinish === 4, 'opts.targetIsBaseline (MS Project baseline 0) promotes the planned dates to the baseline');
 }
 
+console.log('\n— zero-duration task (TT_Task, not a milestone) keeps its finish dates through a round trip —');
+{
+  // The import reads a finish date stamped inside the day as the end of that day for any TT_Task (finishIndex), whatever its
+  // duration; the writer must use the same rule, or each round trip moves the date one day later (seen on a 2,880-activity client XER).
+  const x = mkXer({ projects: [{ id: 1, name: 'P', tasks: [
+    { id: 101, code: 'A', h: 16 },
+    { id: 102, code: 'Z', h: 0, cstr: 'CS_MEO', cstrDate: '2025-01-10 10:00', tgtS: '2025-01-10 10:00', tgtE: '2025-01-10 10:00' }] }], links: [[102, 101]] });
+  const rt = roundTrip(x), z1 = rt.first.project.activities.find(a => a.id === 'Z'), z2 = rt.second.project.activities.find(a => a.id === 'Z');
+  ok(z1.dur === 0 && z1.cstr && z2.cstr && z2.cstr.day === z1.cstr.day, 'finish constraint day unchanged (' + (z1.cstr && z1.cstr.day) + ' → ' + (z2.cstr && z2.cstr.day) + ')');
+  ok(z2.tgtFinish === z1.tgtFinish, 'target finish day unchanged (' + z1.tgtFinish + ' → ' + z2.tgtFinish + ')');
+  ok(E.solveCPM(rt.second.project).makespan === E.solveCPM(rt.first.project).makespan, 'project finish unchanged after the round trip');
+  const twice = roundTrip(rt.xer).second.project.activities.find(a => a.id === 'Z');
+  ok(twice.cstr.day === z1.cstr.day && twice.tgtFinish === z1.tgtFinish, 'a second round trip still holds the same days');
+}
+
 console.log('\n— measured —');
 for (const m of measured) console.log('  ' + m);
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
