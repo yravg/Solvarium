@@ -7,6 +7,10 @@ import { Btn } from './a1.jsx';
 import { getLocale, tr } from '../i18n/index.js';
 import { exploreRun, exploreApply } from './devFolder.js';
 import { solutionStream, compareSolutions, solutionDetail, solutionProject, otFactor } from '../agent/workflow/explore.js';
+import { openFeature } from '../workspace/open.js';
+import './g46Strings.js';
+import { openFeature } from '../workspace/open.js';
+import './g46Strings.js';
 import { diffReport } from '../analysis/forensics/diffReport.js';
 import { DiffReportPanel } from '../views/analysis/forensics/DiffReportPanel.jsx';
 import { editorFor, editorFromLevers, editorReduce, leversOf, rowsOf, lockedNames, scenarioTitle } from '../agent/workflow/scenarioEditor.js';
@@ -19,6 +23,14 @@ const sg = (n) => (n > 0 ? '+' : '') + n;
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const tick = () => new Promise(r => setTimeout(r, reduced() ? 0 : 16));
 const colorOf = (i) => (i ? COLORS[(i - 1) % COLORS.length] : 'currentColor');
+
+function exportP6(ex, levers, sol) {
+  openFeature('F12', { format: 'xer', project: solutionProject(ex.project, levers, sol), startISO: ex.startDate || ex.project.startDate, token: Date.now() });
+}
+
+function exportP6(ex, levers, sol) {
+  openFeature('F12', { format: 'xer', project: solutionProject(ex.project, levers, sol), startISO: ex.startDate || ex.project.startDate, token: Date.now() });
+}
 
 /** non-dominated points (sooner and cheaper), left to right. */
 const front = (sols) => { const out = []; let best = Infinity; for (const x of [...sols].sort((a, b) => a.calendarDays - b.calendarDays || a.cost - b.cost)) if (x.cost < best) { best = x.cost; out.push(x); } return out; };
@@ -151,6 +163,8 @@ function Compare({ ex, series, picks, onApply, busy }) {
         <dt>{tr('ws.dv.ex_cmp_cost')}</dt><dd>{money(X.sol.cost)}</dd><dt>{tr('ws.dv.ex_cmp_peak')}</dt><dd>{det.peak}</dd></dl>
       <Hist hist={det.hist} max={hmax} label={tr('ws.dv.ex_cmp_hist') + ': ' + X.name} />
       <Btn data-testid={'ex-apply-' + tid.slice(-1)} disabled={busy} onClick={() => onApply(p)}>{tr('ws.dv.ex_apply')}</Btn>
+      <Btn data-testid={'ex-export-' + tid.slice(-1)} onClick={() => exportP6(ex, X.s.levers, X.sol)}>{tr('ws.dv.ex_export_p6')}</Btn>
+      <Btn data-testid={'ex-export-' + tid.slice(-1)} onClick={() => exportP6(ex, X.s.levers, X.sol)}>{tr('ws.dv.ex_export_p6')}</Btn>
     </div>
   );
   return (
@@ -258,7 +272,7 @@ export function Explore({ row, pv, onSaved }) {
                 <span className="dv-swatch" aria-hidden="true" style={{ background: !s.hidden && si ? colorOf(si) : 'transparent', borderColor: colorOf(si) }} /> {labelOf(s)}</button>))}</div>
             <Scatter series={series.map(s => ({ ...s, name: labelOf(s) }))} hot={hot} pick={cmp ? null : pick} picks={picks} onPick={onPick} onHot={setHot} />
             <div className="project-meta" role="status" aria-live="polite" data-testid="ex-hot">{hsol ? `${labelOf(hs)}: ${tr('ws.dv.ex_finish', { wd: hsol.finish, cd: hsol.calendarDays })} · ${tr('ws.dv.ex_cost', { cost: money(hsol.cost) })} · ${tr('ws.dv.ex_peak', { n: hsol.peak })}` : cmp ? tr('ws.dv.ex_cmp_hint') : ''}</div>
-            {sol && !cmp ? <div className="ex-pick"><div className="project-meta" role="status" data-testid="ex-pick">{labelOf(sels)}: {tr('ws.dv.ex_finish', { wd: sol.finish, cd: sol.calendarDays })} · {tr('ws.dv.ex_cost', { cost: money(sol.cost) })} · {tr('ws.dv.ex_peak', { n: sol.peak })} · {tr('ws.dv.ex_delta', { cd: sg(d.calendarDays), cost: sg(Math.round(d.cost)) })}</div><Btn data-testid="ex-apply" disabled={busy} onClick={() => apply(pick)}>{tr('ws.dv.ex_apply')}</Btn></div>
+            {sol && !cmp ? <div className="ex-pick"><div className="project-meta" role="status" data-testid="ex-pick">{labelOf(sels)}: {tr('ws.dv.ex_finish', { wd: sol.finish, cd: sol.calendarDays })} · {tr('ws.dv.ex_cost', { cost: money(sol.cost) })} · {tr('ws.dv.ex_peak', { n: sol.peak })} · {tr('ws.dv.ex_delta', { cd: sg(d.calendarDays), cost: sg(Math.round(d.cost)) })}</div><Btn data-testid="ex-apply" disabled={busy} onClick={() => apply(pick)}>{tr('ws.dv.ex_apply')}</Btn><Btn data-testid="ex-export-p6" onClick={() => exportP6(ex, sels.levers, sol)}>{tr('ws.dv.ex_export_p6')}</Btn></div>
               : !cmp ? <div className="project-meta">{tr('ws.dv.ex_pickhint')}</div> : null}
           </div>
           <div className="ex-right">
