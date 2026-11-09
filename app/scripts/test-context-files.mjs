@@ -122,6 +122,8 @@ ok(cR.ok && cR.role === 'table-context' && cR.ref.sheets.map(s => s.name).join()
 ok(cD.ok && cD.ref.kind === 'document' && cD.ref.sheets.length === 0 && cD.ref.facts.dated.iso === '2025-02-03', 'PDF letter -> a document reference (chatRefs shape: name, size, sheets [])');
 ok(!cL.ok && cL.role === 'schedule' && /Import wizard/.test(cL.reason), 'activity list: not a reference, the reason names Import wizard');
 ok(!(await readContextFile(enc('ERMHDR\t1'), 'u.xer')).ok, 'an .xer is not a reference: it imports');
+const cG = await readContextFile(gantt, 'gantt.xlsx');
+ok(cG.ok && cG.ref.kind === 'table', 'a task-table workbook the import could not open is still read as a table reference');
 ok(refRole(cP.ref) === 'progress' && refRole(cR.ref) === 'table-context' && refRole(cD.ref) === 'document' && refRole({ name: 'l.csv', sheets: [{ name: 'l', rows: textTable(new TextDecoder().decode(list)) }] }) === 'schedule', 'refRole on references');
 
 console.log('UPDATE-02: a site progress sheet becomes a progress proposal');

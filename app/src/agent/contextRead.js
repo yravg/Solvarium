@@ -4,7 +4,9 @@
 //
 // Contract
 //   readContextFile(bytes, name) -> Promise<{ ok: true, role, ref } | { ok: false, role, reason }>
-//     role: fileRole(name, { bytes }); reason: what failed AND the path that works (fileRole.refusal)
+//     role: fileRole(name, { bytes }); reason: what failed AND the path that works (fileRole.refusal). A spreadsheet whose header looks like a
+//     task table (role 'schedule') but reached here because the import could not open it is read as a table reference; an activity list is
+//     refused with its import path; a schedule file (.xer, .xml ...) is refused: it imports.
 //     ref (the chat reference shape of workspace/logic/chatRefs.js, plus kind / text / facts):
 //       document:      { name, size, kind: 'document', sheets: [], text, pages, truncated, facts }
 //       progress | table-context: { name, size, kind: 'progress' | 'table', sheets: [{ name, rows: [[text]] }] }
@@ -161,11 +163,13 @@ export async function readContextFile(bytes, name = '') {
     const r = await readDocument(u8, name);
     return r.ok ? { ok: true, role, ref: { name, size, kind: 'document', sheets: [], text: r.text, pages: r.pages, truncated: r.truncated, facts: r.facts } } : { ok: false, role, reason: r.reason };
   }
-  if (role === 'progress' || role === 'table-context') {
+  // a workbook the import could not open but whose header looks like a task table is still context; an activity list names its import path
+  const sheetFile = ['xlsx', 'xlsm', 'csv', 'txt'].includes(extOf(name)), why = role === 'schedule' && sheetFile ? refusal(name, { bytes: u8 }) : '';
+  if (role === 'progress' || role === 'table-context' || (role === 'schedule' && sheetFile && !why)) {
     if (size > MAX_UPLOAD_BYTES) return { ok: false, role, reason: `${name} is larger than ${Math.round(MAX_UPLOAD_BYTES / 1048576)} MB.` };
     const sheets = sheetsOf(u8, name).map(s => ({ name: s.name, rows: textRows(s.rows) })).filter(s => s.rows.length);
     if (!sheets.length) return { ok: false, role, reason: `${name} has no readable rows.` };
     return { ok: true, role, ref: { name, size, kind: role === 'progress' ? 'progress' : 'table', sheets } };
   }
-  return { ok: false, role, reason: refusal(name, { bytes: u8 }) || `${name} is a schedule: import it.` };
+  return { ok: false, role, reason: why || refusal(name, { bytes: u8 }) || `${name} is a schedule: drop it alone to import it.` };
 }
