@@ -84,7 +84,9 @@ function Hint() {
   return <p className="hc-hint" data-testid="home-cmp-hint">{s.split(/([\u0001\u0002])/).map((p, i) => (p === '\u0001' ? <kbd key={i}>{tr('ws.chat.kbd_enter')}</kbd> : p === '\u0002' ? <kbd key={i}>{tr('ws.chat.kbd_shift_enter')}</kbd> : p))}</p>;
 }
 
-export default function HomeComposer({ app, v, top, onSent }) { // top: what Home shows above the text box (views/HomeImport.jsx, HOM-023, 060, 080); onSent: Home shows the thread
+// top: what Home shows above the text box (views/HomeImport.jsx, HOM-023, 060, 080); onSent: Home shows the thread; askRef: Home's suggestions
+// panel (HomeSuggest.jsx) sends a question through this Send
+export default function HomeComposer({ app, v, top, onSent, askRef }) {
   const name = app.projActive && app.projActive() && app.project ? String(app.project.name || '') : ''; // the open schedule, as the context line reads it
   const [text, setText] = React.useState('');
   const [outcome, setOutcome] = React.useState(null); // null, a key of C.NOTE or MINE, or failed / fallback (C.retryPrompt): what the line under the box says
@@ -136,6 +138,7 @@ export default function HomeComposer({ app, v, top, onSent }) { // top: what Hom
     if (v.importPreview && v.onPreviewConfirm) { v.onPreviewConfirm(); app.setState(s => s, () => ask(typed)); return; }
     ask(typed);
   };
+  if (askRef) askRef.current = (q) => send(q);
   const ask = (typed) => {
     if (server) { const q = String(typed).trim(); if (q || (!pick.compare && skill)) sendServer(q || H.skillText(skill, '', app.project)); return; }
     const t = H.skillText(skill, typed, app.project); // offline or Auto: a chosen skill with an empty box sends its preset (Decision 6)

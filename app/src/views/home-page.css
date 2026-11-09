@@ -214,3 +214,27 @@ body:has([data-testid=agent-fab]) .home-thr > .home-cmp-wrap { padding-bottom: 6
 .home-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .home-drive { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; margin-top: 10px; font-size: 12.5px; }
 .home-drive .home-tag { margin-left: 0; background: color-mix(in srgb, var(--accent) 12%, var(--card-2)); color: var(--text); }
+
+/* Home suggestions (views/HomeSuggest.jsx): left of the chat column, sticky while the page scrolls; inline above the chat when the page is narrow */
+.home-pg { container-type: inline-size; container-name: homepg; }
+.home-sug-dock { position: sticky; top: 0; height: 0; z-index: 2; }
+.home-sug { position: absolute; left: 0; top: 16px; width: 264px; max-height: calc(100vh - 240px); overflow: auto; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--radius-xl); box-shadow: 0 2px 6px rgba(0,0,0,.04); padding: 10px 10px 8px; box-sizing: border-box; }
+.home-sug-h { display: flex; align-items: flex-start; gap: 6px; }
+.home-sug-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.home-sug-t b { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-sug-t small, .home-sug-n { font-size: 11.5px; color: var(--muted); }
+.home-sug-n { margin: 8px 0 0; }
+.home-sug-g { margin: 12px 0 4px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.home-sug-l { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.home-sug-it { width: 100%; display: flex; align-items: flex-start; gap: 8px; border: 0; background: transparent; color: var(--text); text-align: left; padding: 6px; border-radius: var(--radius-m); font: inherit; cursor: pointer; }
+.home-sug-it > svg { flex: none; margin-top: 2px; color: var(--accent); }
+.home-sug-it span { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.home-sug-it b { font-size: 12.5px; font-weight: 500; }
+.home-sug-it small { font-size: 11.5px; line-height: 15px; color: var(--muted); }
+.home-sug-it:hover { background: var(--panel); }
+.home-sug-it:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@container homepg (max-width: 1440px) {
+  .home-sug-dock { position: static; height: auto; max-width: 880px; margin: 0 auto 12px; }
+  .home-sug { position: static; width: auto; max-height: none; }
+}
+.home-imp-folded { padding-top: 8px; padding-bottom: 8px; }
