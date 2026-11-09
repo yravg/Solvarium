@@ -153,19 +153,24 @@ export function TeamPage({ app }) {
   </>;
 }
 
-// ---------------------------------------------------------------- Billing & credits (CH12): the chat-shell sheets plus today's Pricing / Billing pages
+// ---------------------------------------------------------------- Billing & credits (CH12): the chat shell's wallet and plan sheets (views/chat/billing,
+// modal sheets that fetch GET /api/ai/shell/me themselves; signed out they say "Sign in to use Solvarium credits") and today's Pricing / Billing pages.
 export function BillingPage({ api, go }) {
+  const [sheet, setSheet] = React.useState(null); // 'wallet' | 'usage' | 'plans' | null
+  const close = () => setSheet(null), btn = (v, k, tid) => <button type="button" className="s-bt" data-testid={tid} aria-haspopup="dialog" onClick={() => setSheet(v)}>{tr(k)}</button>;
   return <>
-    <PlansSheet api={api} />
-    <WalletSheet api={api} />
-    <Card title={tr('ws.set.c_plan')} testid="settings-billing">
-      <Row t={tr('ws.set.r_bi_plans')} d={tr('ws.set.rd_bi_plans')} srow='bi_plans'>
-        <button type="button" className="s-bt" data-testid="settings-bi-pricing" onClick={() => openHelp('pricing')}>{tr('ws.set.open')}</button></Row>
-      <Row t={tr('ws.set.r_bi_invoices')} d={tr('ws.set.rd_bi_invoices')} srow='bi_invoices'>
-        <button type="button" className="s-bt" data-testid="settings-bi-billing" onClick={() => openHelp('billing')}>{tr('ws.set.open')}</button></Row>
-      <Row t={tr('ws.set.r_bi_credits')} d={tr('ws.set.rd_bi_credits')} srow='bi_credits' />
-      <Row t={tr('ws.set.r_bi_key')} d={tr('ws.set.rd_bi_key')} srow='bi_key'>
+    <Card title={tr('ws.set.c_credits')} testid="settings-billing-credits">
+      <Row t={tr('ws.set.r_bi_credits')} d={tr('ws.set.rd_bi_credits')} srow="bi_credits">{btn('wallet', 'ws.set.open_wallet', 'settings-bi-wallet')}{btn('usage', 'ws.set.usage', 'settings-bi-usage')}</Row>
+      <Row t={tr('ws.set.r_bi_key')} d={tr('ws.set.rd_bi_key')} srow="bi_key">
         <button type="button" className="s-bt" data-testid="settings-bi-key" onClick={() => go('accounts')}>{tr('ws.set.open_accounts')}</button></Row>
     </Card>
+    <Card title={tr('ws.set.c_plan')} testid="settings-billing">
+      <Row t={tr('ws.set.r_bi_plans')} d={tr('ws.set.rd_bi_plans')} srow="bi_plans">{btn('plans', 'ws.set.compare_plans', 'settings-bi-plans')}
+        <button type="button" className="s-bt gh" data-testid="settings-bi-pricing" onClick={() => openHelp('pricing')}>{tr('ws.set.pricing_page')}</button></Row>
+      <Row t={tr('ws.set.r_bi_invoices')} d={tr('ws.set.rd_bi_invoices')} srow="bi_invoices">
+        <button type="button" className="s-bt" data-testid="settings-bi-billing" onClick={() => openHelp('billing')}>{tr('ws.set.open')}</button></Row>
+    </Card>
+    {sheet === 'plans' ? <PlansSheet api={api} onClose={close} onUpgrade={() => { close(); openHelp('pricing'); }} />
+      : sheet ? <WalletSheet api={api} view={sheet} onClose={close} onUpgrade={() => { close(); openHelp('pricing'); }} /> : null}
   </>;
 }

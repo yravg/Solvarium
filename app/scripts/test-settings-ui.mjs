@@ -12,7 +12,7 @@ let fails = 0, n = 0;
 const ok = (c, m) => { n++; console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 try { await fetch(BASE + '/'); } catch { console.log('SKIP: no dev server at ' + BASE); process.exit(0); }
 
-const PAGES = ['chat', 'agents', 'accounts', 'orch', 'bench', 'solvers', 'ready', 'general', 'onboard', 'integ', 'team', 'billing', 'updates'];
+const PAGES = ['chat', 'agents', 'lab', 'accounts', 'orch', 'bench', 'solvers', 'ready', 'general', 'onboard', 'integ', 'team', 'billing', 'updates'];
 const LEGACY = { agents: 'models-tab-agents', accounts: 'models-tab-conn', orch: 'models-tab-orch', bench: 'models-tab-bench', solvers: 'models-tab-solvers' };
 const navId = (p) => LEGACY[p] || 'settings-nav-' + p;
 const browser = await chromium.launch();
@@ -30,13 +30,13 @@ try {
   await page.waitForTimeout(1200);
   const groups = await page.$$eval('.s-nav .s-ng', x => x.map(e => e.textContent.trim()));
   ok(groups.join('|') === 'AI capabilities|Quality|Set up|Account', 'nav groups: ' + groups.join(' | '));
-  ok((await page.$$('.s-nav .s-ni')).length === 13, 'thirteen nav items');
+  ok((await page.$$('.s-nav .s-ni')).length === 14, 'fourteen nav items');
   ok(await page.getAttribute(tid('settings-nav-general'), 'aria-current') === 'page', '#tab=settings opens General (aria-current=page)');
   ok(/optional/i.test(await page.textContent(tid('models-tab-conn'))) && /beta/i.test(await page.textContent(tid('settings-nav-integ'))), 'OPTIONAL on AI Provider Accounts, BETA on Integrations');
   ok(await page.isVisible(tid('settings-scope')) && /Personal/.test(await page.textContent(tid('settings-scope'))), 'scope bar shows Personal with the page hint');
   for (const p of PAGES) {
     await open(p);
-    const h = await page.textContent('.s-col .s-h');
+    const h = await page.textContent(tid('settings-p-' + p) + ' h1, .s-col:not([hidden]) .s-h');
     ok(!!h && await page.getAttribute(tid(navId(p)), 'aria-current') === 'page', 'page ' + p + ' renders: ' + h);
   }
 
@@ -54,7 +54,7 @@ try {
   await page.fill(tid('settings-search'), 'zzqqxx');
   ok(await page.isVisible(tid('settings-nomatch')), '"No matching settings." for a word nothing has');
   await page.press(tid('settings-search'), 'Escape');
-  ok(await page.inputValue(tid('settings-search')) === '' && (await page.$$('.s-nav .s-ni')).length === 13, 'Esc clears the box and the full nav returns');
+  ok(await page.inputValue(tid('settings-search')) === '' && (await page.$$('.s-nav .s-ni')).length === 14, 'Esc clears the box and the full nav returns');
   await page.fill(tid('settings-search'), 'undo');
   await page.click(tid('settings-hit-ge_undo'));
   await page.waitForSelector(tid('settings-p-general'));
@@ -135,6 +135,45 @@ try {
   await page.getByRole('button', { name: 'Run', exact: true }).click();
   await page.waitForFunction(() => /\d+\/\d+/.test(document.querySelector('[data-testid=models-bench]').innerText), null, { timeout: 60000 }).catch(() => null);
   ok(/\d+\/\d+/.test(await page.innerText(tid('models-bench'))), 'Run fills the results table (same ms.onBench)');
+
+  console.log('Skill Lab and Quality seams, solv:settings-open');
+  await page.goto(BASE + '/#tab=home');
+  await page.reload();
+  await page.waitForTimeout(2500);
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('solv:settings-open', { detail: { page: 'lab' } }))); // what openSkillLab() sends (Home "All skills…")
+  await page.waitForSelector(tid('skilllab-page'), { timeout: 15000 }).catch(() => null);
+  ok(await page.isVisible(tid('skilllab-page')) && await page.getAttribute(tid('settings-nav-lab'), 'aria-current') === 'page', 'the event from Home opens Settings on Skill Lab');
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('solv:settings-open', { detail: { page: 'ready' } })));
+  await page.waitForSelector(tid('quality-ready'), { timeout: 10000 }).catch(() => null);
+  ok(await page.isVisible(tid('quality-ready')) && await page.isVisible(tid('models-readiness')), 'with Settings open the event switches the page: Readiness (CH24) above the old readiness list');
+  await open('bench');
+  ok(await page.isVisible(tid('quality-bench')) && await page.isVisible(tid('models-bench')), 'Accuracy benchmark: the CH22 page and the old panel with its Run');
+  await open('solvers');
+  ok(await page.isVisible(tid('quality-solvers')) && await page.isVisible(tid('models-solvers')), 'Solvers: the CH23 page and the old solver table');
+
+  console.log('Billing: the chat shell sheets, signed out and with GET /api/ai/shell/me mocked');
+  await open('billing');
+  await page.click(tid('settings-bi-wallet'));
+  await page.waitForSelector(tid('cbill-wallet'), { timeout: 10000 }).catch(() => null);
+  ok(/Sign in/.test(await page.textContent(tid('cbill-wallet')).catch(() => '')), 'signed out: the wallet sheet says to sign in, no numbers');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  ok(!(await page.$(tid('cbill-wallet'))), 'Esc closes the sheet');
+  const me = { plan: 'free', mode: 'credits', wallet: 'personal', balance: { personal: { balance: 240, starter: 50, monthly: 0, purchased: 190, starterExpiresAt: null }, org: null },
+    limits: { dailyCreditMessages: 20, usedToday: 3, compareMax: 2, compareRunsPerDay: 3, compareRunsUsed: 0, models: 'standard', fairUse: null }, byok: { status: 'unset', provider: null, hint: null, models: [] } };
+  await ctx.route('**/api/ai/shell/me', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(me) }));
+  await ctx.route('**/api/ai/shell/wallet**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...me.balance.personal, rows: [] }) }));
+  await page.reload();
+  await page.waitForSelector(tid('settings-bi-wallet'), { timeout: 90000 });
+  await page.click(tid('settings-bi-wallet'));
+  await page.waitForSelector(tid('cbill-bal'), { timeout: 10000 }).catch(() => null);
+  ok(/240/.test(await page.textContent(tid('cbill-bal')).catch(() => '')), 'signed in (mocked): the wallet sheet shows 240 credits');
+  await page.keyboard.press('Escape');
+  await page.click(tid('settings-bi-plans'));
+  await page.waitForTimeout(800);
+  ok(/Free/.test(await page.textContent('[role=dialog]').catch(() => '')), 'Compare plans opens the plans sheet');
+  await page.keyboard.press('Escape');
+  await ctx.unroute('**/api/ai/shell/me'); await ctx.unroute('**/api/ai/shell/wallet**');
 
   console.log('update pop-up (CHS-290) with the desktop sidecar mocked');
   const posts = [];
