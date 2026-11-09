@@ -2,7 +2,7 @@
 // Usage: node scripts/test-projects.mjs
 import fs from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { createStore, reviveProject, serializeProject, isDemoGalleryProject } from '../src/projects/store.js';
+import { createStore, reviveProject, serializeProject, isDemoGalleryProject, latestCutoff } from '../src/projects/store.js';
 import { categorize, resolveLibraryFile } from '../library.mjs';
 
 let fails = 0;
@@ -263,6 +263,64 @@ console.log('parent proposal on import (US-EN01): activity-ID overlap, two conse
   ok(sd && sd.cutoff_date === '2027-01-11', 'data date day 10 from 1 Jan 2027 saves as 2027-01-11: ' + (sd && sd.cutoff_date));
   const sd2 = await dv.projSaveVersion(sd.id);
   ok(sd2 && sd2.cutoff_date !== '2027-01-11', 'a date another version already has falls back to the next period: ' + (sd2 && sd2.cutoff_date));
+
+  console.log('WF-T04: the version chain runs forwards (older file = older version), whatever today is');
+  // two monthly files from the past: rev 01 data date 2025-01-06, rev 02 data date 2025-02-03 (both before today)
+  const x01 = xer(r1, '2025-01-06'), x02 = xer(r2, '2025-02-03');
+  const j1 = xerToProject(x01), j2 = xerToProject(x02);
+  ok(j1.meta.dataDate.startsWith('2025-01-06') && j2.meta.dataDate.startsWith('2025-02-03'), 'the synthetic files carry data dates 2025-01-06 and 2025-02-03');
+  const fw = mkApp();
+  await imp(fw, 'rev01.xer', j1, x01);
+  const p01 = (await fw.projApi.projects())[0];
+  ok(p01.cutoffs[0].cutoff_date === '2025-01-06', 'a project created by import dates its first version by the file data date, not today: ' + p01.cutoffs[0].cutoff_date);
+  await fw.projLoad();
+  await imp(fw, 'rev02.xer', j2, x02);
+  await fw.projParentChoose('attach');
+  const chain = (await fw.projApi.projects())[0];
+  const byDate = [...chain.cutoffs].sort((a, b) => a.cutoff_date.localeCompare(b.cutoff_date)).map(c => c.label + '@' + c.cutoff_date);
+  ok(JSON.stringify(byDate) === JSON.stringify(['Update 1@2025-01-06', 'Update 2@2025-02-03']), 'date order = update order (older -> newer): ' + byDate.join(', '));
+  ok(latestCutoff(chain).label === 'Update 2', 'the latest version is the later file (Update 2), so a diff reads Update 1 -> Update 2');
+
+  console.log('WF-T04: Save version on an unsaved open schedule (a Home import) files it as a project');
+  const hs = mkApp();
+  hs.setCustom('XER', 'rev01.xer', j1.project, j1.meta); hs._custom.xer = x01; hs.project = j1.project; hs.state.startDate = '2025-01-06';
+  hs.toastUndo = (t) => { hs.toast = t; };
+  const saved = await hs.projSaveOpen();
+  const hp = (await hs.projApi.projects())[0];
+  ok(saved && hp && hp.cutoffs.length === 1 && hp.cutoffs[0].cutoff_date === '2025-01-06' && hs._custom.proj && hs._custom.proj.cutoffId === hp.cutoffs[0].id, 'no saved project: Save version creates one, Update 1 dated 2025-01-06, and the open schedule is now that version');
+  ok(/Update 1/.test(hs.toast || ''), 'and says so: ' + hs.toast);
+  hs.startUTC = () => Date.UTC(2025, 0, 6);
+  const again = await hs.projSaveOpen();
+  ok(again && again.label === 'Update 2' && (await hs.projApi.projects())[0].cutoffs.length === 2, 'once saved, the same command saves the next version (' + (again && again.label) + ')');
+  const empty = mkApp(); empty.setCustom('PRJ', 'New project', { activities: [] }, {}); empty.project = { activities: [] }; empty.toastUndo = (t) => { empty.toast = t; };
+  ok((await empty.projSaveOpen()) === null && (await empty.projApi.projects()).length === 0 && !!empty.toast, 'an empty start plan is not stored; the toast says why: ' + empty.toast);
+
+  console.log('WF-T04: "Add as Update N of <project>" as one call the chat can make');
+  const ch = mkApp();
+  await imp(ch, 'rev01.xer', j1, x01);
+  await ch.projLoad();
+  ch.setCustom('XER', 'rev02.xer', j2.project, j2.meta); ch._custom.xer = x02; ch.project = j2.project; ch.state.startDate = '2025-02-03';
+  const m2 = await ch.projUpdateMatch();
+  ok(m2 && m2.next === 'Update 2' && m2.shared === 392 && m2.blocked === null && typeof m2.projectId === 'number', 'projUpdateMatch names the library project, Update 2 and the 392 shared IDs: ' + JSON.stringify(m2 && { code: m2.code, next: m2.next, shared: m2.shared }));
+  const v2a = await ch.projAddAsUpdate(m2.projectId);
+  const chp = (await ch.projApi.projects())[0];
+  ok(v2a && v2a.label === 'Update 2' && v2a.cutoff_date === '2025-02-03' && chp.cutoffs.length === 2 && ch._custom.proj.cutoffId === v2a.id, 'projAddAsUpdate saves the open file as Update 2 dated 2025-02-03 and the open schedule becomes that version');
+  ok(!ch.state.projUi.parentFor, 'no prompt: the chat already asked');
+  const bad = mkApp(); bad.toastUndo = () => {};
+  ok((await bad.projAddAsUpdate(999)) === null && /not found|unknown/i.test(bad.err || ''), 'an unknown project id is refused with an error the user sees: ' + bad.err);
+}
+
+{
+  console.log('WF-T04: the forensic screens offer Save / Import version instead of a dead sentence; no demo rev labels on a real project');
+  const src = (f) => fs.readFileSync('src/views/analysis/forensics/' + f, 'utf8');
+  for (const f of ['Windows.jsx', 'HalfStep.jsx', 'Trend.jsx', 'Monthly.jsx', 'Tia.jsx']) ok(/<NeedVersions ctx=\{ctx\}/.test(src(f)), f + ' renders NeedVersions (Save current as version / Import a version file…)');
+  const nv = src('NeedVersions.jsx');
+  ok(nv.includes('onClick={st.saveOpen}') && nv.includes('onClick={st.importNext}') && /if \(ctx\.isDemo\) return null/.test(nv), 'the buttons call ctx.store.saveOpen / importNext, and never show on the demo');
+  ok(/\{demo \|\| cur \? <span className="cap" data-testid="fx-path-caption">/.test(src('Windows.jsx')), 'Windows: the longest-path caption needs a real window, so the demo "rev 06 -> rev 07" never shows on a real project');
+  const dash = fs.readFileSync('src/state/dashboard.js', 'utf8');
+  ok(dash.includes("saveOpen: () => this.projSaveOpen(), importNext: () => this.projImportNextClick()") && dash.includes("tr('ws.wfver.not_saved', { name: c.name })"), 'ctx.store carries saveOpen / importNext; an unsaved schedule is named "<file> (not saved)", never "—"');
+  const ws = (await import('../src/i18n/ws/wfver.js')).default;
+  ok(Object.keys(ws.en).length === Object.keys(ws.id).length && Object.keys(ws.en).every(k => /^ws\.wfver\.[a-z_]+$/.test(k) && ws.id[k]), 'every ws.wfver string exists in English and Indonesian (' + Object.keys(ws.en).length + ')');
 }
 
 {

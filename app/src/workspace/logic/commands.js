@@ -70,7 +70,8 @@ function cycleSort(app) {
 
 function saveVersion(app) {
   const a = app.projActive && app.projActive();
-  if (!a) { app.toastUndo(tr('ws.cmd.reason_nosaved')); return; }
+  // WF-T04: a schedule that is not stored yet (a Home import, a file opened) is filed as a project, dated by its data date (state/projects.js)
+  if (!a) { if (app.projSaveOpen) app.projSaveOpen(); else app.toastUndo(tr('ws.cmd.reason_nosaved')); return; }
   Promise.resolve(app.projSaveVersion(a.cutoff.id)).then(c => { if (c) app.toastUndo(tr('ws.op.saved', { v: c.label })); });
 }
 function cpm(app) {
