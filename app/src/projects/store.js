@@ -476,7 +476,9 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
     },
     async refreshPortfolio(id, { sim } = {}) { const all = readPf(), snap = cachedSnapshot(find(read(), id), sim, all, true); writePf(all); return snap; },
     session() { try { return JSON.parse(st.getItem(KEY + '.session') || 'null'); } catch { return null; } },
-    setSession(project_id, cutoff_id) { st.setItem(KEY + '.session', JSON.stringify({ project_id, cutoff_id })); },
+    setSession(project_id, cutoff_id) { st.setItem(KEY + '.session', JSON.stringify({ project_id, cutoff_id, seen: Date.now() })); },
+    // the last moment this page was in use (workspace/logic/startOpen.js asks before reopening a session an hour or a day old)
+    touchSession() { const s = this.session(); if (s) st.setItem(KEY + '.session', JSON.stringify({ ...s, seen: Date.now() })); },
     audit() { return (planApi && planApi.snapshot && planApi.snapshot.audit) || read().audit || []; },
     // F46: archive frees a slot (at most N per calendar week); un-archive needs a free slot. Both audited.
     async archiveProject(id) {
