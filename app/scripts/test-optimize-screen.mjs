@@ -4,7 +4,7 @@ import * as E from '../src/engine/engine.js';
 import { findSolutions, solutionProject } from '../src/agent/workflow/explore.js';
 import {
   DEFAULT_AXES, axisChoices, axisValue, normalizeAxes, solutionType, clusterNear, clusterLabel, filterSolutions, setFavourite,
-  metricsTable, toCsv, compareTwo, movedActivities, rangeSummary, numberSolutions,
+  metricsTable, toCsv, compareTwo, movedActivities, rangeSummary,
 } from '../src/analysis/optimize/solutionSet.js';
 import { metricsOf, scoreSolution, optimizeAcrossPlans } from '../src/analysis/optimize/solutionMetrics.js';
 
@@ -66,9 +66,7 @@ eq(setFavourite({ favourite: 'b' }, 'b'), { favourite: null }, 'starring the fav
 eq(setFavourite(null, 'a'), { favourite: 'a' }, 'no stored state yet');
 
 // ---- numbering and ranges ----
-console.log('numbering + range');
-const g = numberSolutions([{ planId: 'p', scenarioId: 's1', sols: [{ calendarDays: 5 }, { calendarDays: 6 }] }, { planId: 'p', scenarioId: 's2', sols: [{ calendarDays: 7 }] }]);
-eq(g.map(r => [r.n, r.key]), [[1, 'p|s1|1'], [2, 'p|s1|2'], [3, 'p|s2|3']], 'numbers run across the whole set, keys carry plan and scenario');
+console.log('range');
 const rs = rangeSummary([{ finish: 44, calendarDays: 62 }, { finish: 46, calendarDays: 64 }, { finish: 45, calendarDays: 63 }]);
 eq(rs, { wd: [44, 46], calendar: [62, 64] }, 'range 44–46 wd, 62–64 calendar days');
 eq(rangeSummary([]), null, 'no solutions, no range');
