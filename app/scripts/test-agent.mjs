@@ -915,7 +915,7 @@ const p = E.buildConstruction();
   const revs = [{ label: 'Update 3', project: p, startDate: '2024-07-01' }, { label: 'Update 4', project: upd, startDate: '2024-07-01' }];
   const df = AT.answerAnalysis('Run a forensic diff of Update 3 against Update 4', { ...envC, revs });
   check('diff: "Update 3 against Update 4" compares those revisions and cites MIP 3.3', df.key === 'diff' && /^Update 3 → Update 4/.test(df.text[0]) && /changes/.test(df.record.headline) && /MIP 3\.3/.test(df.meta) && df.record.ids.includes(p.activities[3].id));
-  check('diff: one revision → unavailable, says to save a second one', /Only one revision/.test(AT.answerAnalysis('forensic diff', { ...envC, revs: revs.slice(0, 1) }).text[0]));
+  check('diff: one revision → unavailable, says so plainly and offers "save version"', (t => /Only one version/.test(t) && /save version/.test(t))(AT.answerAnalysis('forensic diff', { ...envC, revs: revs.slice(0, 1) }).text.map(x => x.b || x).join('')));
   check('diff: an unknown revision name is not guessed', /No saved revision is called/.test(AT.answerAnalysis('diff Update 3 against Update 9', { ...envC, revs }).text[0]));
   // T-61-08 logic guard: a proposal whose schedule has a loop is not offered
   const loopP = { ...p, activities: p.activities.map(a => (a.id === p.activities[1].id ? { ...a, preds: [...(a.preds || []), { id: p.activities[5].id, type: 'FS', lag: 0 }] } : a)) };

@@ -66,7 +66,15 @@ const plan = () => { const p = mk(); delete p.dataDate; p.activities.forEach(x =
   const r = await ask(a, 'What changed since last update?', { revs });
   ok(/What changed: Update 1 → Update 2\*\* \(older → newer\)/.test(r.text) && /moved 2 working days later/.test(r.text) && /Source: Period update/.test(r.text), 'changed: older -> newer, +2 wd', r.text);
   const one = await ask(app(), 'What changed since last month?', { revs: [rev('Update 1', mk())] });
-  ok(/nothing to compare/.test(one.text) && one.refs.some(x => x.kind === 'screen'), 'changed: one version says so and offers Save version', one.text); }
+  ok(/nothing to compare/.test(one.text) && one.refs.some(x => x.kind === 'screen') && !one.proposal, 'changed: one version says so and points to Import (no store, no Accept offer)', one.text);
+  const s = app(); let saved = 0; s.projSaveOpen = async () => { saved++; return { id: 9 }; };
+  const two = await ask(s, 'What changed since last month?', { revs: [rev('Update 1', mk())] });
+  ok(/Accept below to save the open schedule/.test(two.text) && two.proposal && two.proposal.action.kind === 'save_version' && saved === 0, 'changed: with a store it offers Save version as an Accept proposal', two.text);
+  s.state.agent.msgs = [{ role: 'agent', t: 5, proposal: two.proposal }];
+  PA.actionDecide(s, 5, true, two.proposal, 'planner'); await new Promise(r => setTimeout(r, 0));
+  ok(saved === 1 && s.state.agent.msgs[0].proposal.status === 'accepted', 'save version: Accept calls projSaveOpen once');
+  const sv = await ask(s, 'Save version');
+  ok(sv.proposal && sv.proposal.action.kind === 'save_version' && /Nothing is written until you Accept/.test(sv.text), 'save version: the wording itself is an Accept proposal', sv.text); }
 
 // --- critical path change: Update 1 has B 4 d (B, M critical, D float 2); Update 2 has D 6 d (D, M critical, B float 5): D joins, B leaves
 { const revs = [rev('Update 1', mk({ B: 4 })), rev('Update 2', mk({ D: 6 }))];
