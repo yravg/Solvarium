@@ -1,4 +1,4 @@
-// G36 Site canvas window. Canvas data lives in ext.F192 (api.setExt, one Undo per edit); the only schedule edit is "Apply to the schedule",
+// G36 Site canvas window. Canvas data lives in ext.F193 (api.setExt, one Undo per edit); the only schedule edit is "Apply to the schedule",
 // which is one api.commit. Pure logic: src/site/canvas.js, paint.js, upload.js. Boards: docs/design/site-canvas (SC01..SC11).
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import '../../site/strings.js';
@@ -20,10 +20,10 @@ const center = (b) => [b.x + b.w / 2, b.y + b.h / 2];
 // keep a label inside its block: about 0.58 em per character
 const fit = (text, w, size) => { const max = Math.max(3, Math.floor((w - 8) / (size * 0.58))); return text.length > max ? text.slice(0, max - 1) + '…' : text; };
 
-export default function F192Window({ api }) {
+export default function F193Window({ api }) {
   const t = (k, v) => api.t('ws.sc.' + k, v);
   const project = api.project();
-  const raw = api.ext('F192');
+  const raw = api.ext('F193');
   const canvas = useMemo(() => cleanCanvas(raw), [raw]);
   const [tool, setTool] = useState('select');
   const [sel, setSel] = useState(null);
@@ -46,7 +46,7 @@ export default function F192Window({ api }) {
   const view = draft || canvas;
   const say = (kind, text) => setMsg({ kind, text });
   const save = (next, what) => {
-    const r = api.setExt('F192', next, t('title') + ': ' + t('l_' + what));
+    const r = api.setExt('F193', next, t('title') + ': ' + t('l_' + what));
     if (r && r.ok === false) { say('bad', r.error || t('err_save')); return false; }
     return true;
   };
