@@ -44,6 +44,8 @@ export const RELEASES = [
       t('gantt', 'settings-toggle', 'Open Settings, then Help, and search for ALICE.')),
     e('ALI-39', 'new', 'Cash as a limit, scenario description', 'Cash is a consumable limit: a Provides delivery funds later work, and a task that would overdraw waits for that delivery; the Recipes window shows the cash balance and short days. Explore can fill a scenario description from its settings.',
       s('F185', 'f185-cash', 'The cash balance and the days it is short sit here.')),
+    e('ALI-41', 'new', 'Milestones on model elements', 'Make a milestone from the selected model elements: it is reached when the last linked activity finishes. Lock turns it into a Finish On or Before date; the overview lists each element milestone and whether it is late.',
+      s('F187', 'bim-ms', 'Select elements in the model, then add a milestone here.')),
   ] },
   { id: 'contract-tab', date: '2026-11-08', title: 'Contract tab', entries: [
     e('CT-01', 'new', 'Contract tab', 'Agreement, milestones with liquidated damages, Exhibit A scope by industry and Exhibit C schedule rules per contract form. LD exposure per update period and scenario, notice deadlines and EoT; Development projects open with a sample agreement.',
