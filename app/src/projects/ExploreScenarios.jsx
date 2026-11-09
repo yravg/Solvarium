@@ -83,6 +83,7 @@ function Editor({ project, scen, rows, onEdit, onFind, onReset, busy, stale, rk 
         <Btn primary data-testid="ex-editor-find" disabled={busy} onClick={onFind}>{tr('ws.dv.ex_find_sol')}</Btn>
       </div>
       <div className="project-meta" data-testid="ex-describe">{except || ed.describe || tr('ws.dv.ex_base_desc')}{stale ? <b className="ex-stale"> · {tr('ws.dv.ex_stale')}</b> : null}</div>
+      <Btn data-testid="ex-describe-from" onClick={() => onEdit({ type: 'from-settings', lang: getLocale() })}>{tr('ws.dv.ex_describe_from')}</Btn>
       <Btn data-testid="ex-saturate" aria-pressed={ed.saturate} className="ex-chip" onClick={() => onEdit({ type: 'saturate', value: !ed.saturate })}>{tr('ws.dv.ex_saturate')}</Btn>
       {lockable.length ? <div role="group" aria-label={tr('ws.dv.ex_keep')} data-testid="ex-locks">{lockable.map(r => (
         <label key={r.id} className="ex-lock"><input type="checkbox" data-testid={'ex-lock-' + r.id} checked={(ed.locked || []).includes(r.id)} disabled={!ed.saturate} onChange={() => onEdit({ type: 'lock', id: r.id })} /><span>{r.name}</span><span>{tr('ws.dv.ex_keep')}</span></label>
