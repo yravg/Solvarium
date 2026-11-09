@@ -179,6 +179,7 @@
     "test:bim-panes": "node scripts/test-bim-panes.mjs",
     "test:site-canvas": "node scripts/test-site-canvas.mjs",
     "test:f187-ui": "node scripts/test-f187-ui.mjs",
+    "test:f192-f193-ui": "node scripts/test-f192-f193-ui.mjs",
     "test:tracker": "node scripts/test-tracker.mjs",
     "test:signin-ticket": "node --no-warnings scripts/test-signin-ticket.mjs",
     "test:xlg-reportpanes": "node scripts/test-xlg-reportpanes.mjs",

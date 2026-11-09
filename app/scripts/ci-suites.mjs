@@ -220,6 +220,7 @@ export const NOT_IN_CI = {
   'test:model-ui': 'browser suite, needs a dev server (UI_URL)',
   'test:f186-ui': 'browser suite, needs a dev server (UI_URL)',
   'test:f187-ui': 'browser suite, needs a dev server (UI_URL)',
+  'test:f192-f193-ui': 'browser suite, needs a dev server (UI_URL)',
   'test:dashboard-ui': 'needs a dev server (UI_URL)',
   'test:dashboard-agent-ui': 'needs a dev server (UI_URL)',
   'test:dash-gallery-ui': 'needs a dev server (UI_URL)',
