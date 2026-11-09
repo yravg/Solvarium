@@ -170,17 +170,26 @@ export function setLock(c, on) {
 }
 export const setPage = (c, page) => (c.image ? { ...c, image: { ...c.image, page: clamp(Math.round(num(page, 1)), 1, c.image.pages) } } : c);
 
-// Generate blocks (C-02, the WBS source): one block per distinct activity.wbs name, tied to its activities, laid out five to a row.
+// Generate blocks (C-02): one block per distinct value of a source, tied to its activities, laid out five to a row.
+//   source { kind: 'wbs' }                   the activity's wbs name (ASSUMED: "WBS level 2" in the design = the engine's one wbs string per activity)
+//   source { kind: 'code' }                  every activity code value; an activity with two codes sits on both blocks
+//   source { kind: 'field', values }         a custom property (user field): values = { activityId: value }, empty and Error values make none
 // A name that already has a block (same name) is not added again. At most 30 blocks fit the board; the rest are counted in `skipped`.
-// ASSUMED: "WBS level 2" in the design is read as the activity's own wbs name here (the engine project has one wbs string per activity).
-// Custom property and PDF markup sources are not built.
-export function blocksFromWbs(c, project) {
-  const groups = new Map();
-  for (const a of (project && project.activities) || []) {
-    const n = str(a && a.wbs, 80);
-    if (n) groups.set(n, [...(groups.get(n) || []), a.id]);
+// PDF markup is not a source: pdfRender.js reads pages only and exposes no annotations.
+function groupsOf(project, source) {
+  const acts = (project && project.activities) || [], groups = new Map();
+  const add = (name, id) => { const n = str(name, 80); if (n) groups.set(n, [...(groups.get(n) || []).filter(x => x !== id), id]); };
+  const kind = source && source.kind, vals = source && source.values && typeof source.values === 'object' ? source.values : {};
+  for (const a of acts) {
+    if (!a) continue;
+    if (kind === 'wbs') add(a.wbs, a.id);
+    else if (kind === 'code') for (const c of Array.isArray(a.codes) ? a.codes : []) add(c, a.id);
+    else if (kind === 'field' && Object.prototype.hasOwnProperty.call(vals, a.id)) { const v = vals[a.id]; if (typeof v === 'string' || typeof v === 'number') add(String(v), a.id); }
   }
-  const have = new Set(c.blocks.map(b => b.name));
+  return groups;
+}
+export function blocksFromProperty(c, project, source) {
+  const groups = groupsOf(project, source), have = new Set(c.blocks.map(b => b.name));
   let out = c, added = 0, skipped = 0;
   for (const [name, tasks] of groups) {
     if (have.has(name)) continue;
@@ -192,3 +201,4 @@ export function blocksFromWbs(c, project) {
   }
   return { canvas: out, added, skipped };
 }
+export const blocksFromWbs = (c, project) => blocksFromProperty(c, project, { kind: 'wbs' });

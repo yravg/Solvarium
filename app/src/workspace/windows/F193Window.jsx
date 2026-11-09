@@ -6,8 +6,10 @@ import './site.css';
 import { Root, Strip, Panel, Btn, Seg, Check, Note, Tag } from './c02ui.jsx';
 import { clearFilter } from '../logic/appOps.js';
 import { cleanCanvas, addBlock, moveBlock, resizeBlock, setShape, setText, renameBlock, removeBlock, tieTasks, untieTasks, blocksOf, addSequence, removeSequence,
-  sequenceChains, setImage, setLock, setPage, setSnap, blocksFromWbs, BOARD, GRID, TEXT_MIN, TEXT_MAX, MIN_SIZE } from '../../site/canvas.js';
+  sequenceChains, setImage, setLock, setPage, setSnap, blocksFromProperty, BOARD, GRID, TEXT_MIN, TEXT_MAX, MIN_SIZE } from '../../site/canvas.js';
 import { blockPaint, stepDay, groupByBlock, filterByBlocks, staleTies, applySequence } from '../../site/paint.js';
+import { extOf, computeTable, display } from '../logic/userFields.js';
+import { solutionLapse } from '../../site/lapse.js';
 import { checkUpload, MAX_PAGES } from '../../site/upload.js';
 import { SAMPLE_NAME, sampleBytes } from '../../site/sample.js';
 
@@ -38,10 +40,15 @@ export default function F193Window({ api }) {
   const [playing, setPlaying] = useState(false);
   const [pdfUrl, setPdfUrl] = useState('');
   const [over, setOver] = useState(false);
+  const [source, setSource] = useState('wbs');
+  const [whatIfs, setWhatIfs] = useState([]), [whatIf, setWhatIf] = useState(''), [sols, setSols] = useState([]), [solIx, setSolIx] = useState(-1), [finding, setFinding] = useState(false);
   const svgRef = useRef(null), fileRef = useRef(null), drag = useRef(null), dayRef = useRef(0);
   dayRef.current = day;
   const cpm = project ? api.cpm() : null;
-  const last = useMemo(() => (cpm && cpm.F ? Math.max(0, ...Object.values(cpm.F).filter(Number.isFinite)) : 0), [cpm]);
+  const solLevers = (whatIfs.find(w => w.id === whatIf) || {}).levers || {};
+  const sl = useMemo(() => (() => { try { return solIx >= 0 && sols[solIx] ? solutionLapse(project, sols[solIx].levers, sols[solIx].sol) : null; } catch { return null; } })(), [project, sols, solIx]);
+  const lapseProject = sl ? sl.project : project, lapseCpm = sl ? sl.cpm : cpm;
+  const last = useMemo(() => (sl ? sl.last : cpm && cpm.F ? Math.max(0, ...Object.values(cpm.F).filter(Number.isFinite)) : 0), [cpm, sl]);
   const viewer = api.role() === 'viewer';
   const view = draft || canvas;
   const say = (kind, text) => setMsg({ kind, text });
@@ -72,7 +79,7 @@ export default function F193Window({ api }) {
 
   if (!project) return <Root testid="f193"><div style={{ padding: 16 }}>{t('none')}</div></Root>;
 
-  const paint = blockPaint(project, cpm, view, { by: lapse ? 'status' : view.by, day });
+  const paint = blockPaint(lapseProject, lapseCpm, view, { by: lapse ? 'status' : view.by, day });
   const paintOf = (id) => paint.blocks.find(p => p.id === id);
   const toPlan = (e) => { const s = svgRef.current, pt = s.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const q = pt.matrixTransform(s.getScreenCTM().inverse()); return { x: q.x, y: q.y }; };
 
@@ -160,10 +167,39 @@ export default function F193Window({ api }) {
     if (!ids.length) { say('warn', t('tie_none')); return; }
     save(tieTasks(canvas, sel, ids), 'tie');
   };
+  const fields = extOf(project).fields;
+  const fieldDef = source.startsWith('f:') ? fields.find(f => f.code === source.slice(2)) : null;
+  const srcName = fieldDef ? t('src_f', { name: fieldDef.name || fieldDef.code }) : t(source === 'code' ? 'src_code' : 'src_wbs');
   const generate = () => {
-    const r = blocksFromWbs(canvas, project);
-    if (!r.added) { say('info', t(project.activities.some(a => a.wbs) ? 'gen_none' : 'gen_empty')); return; }
-    if (save(r.canvas, 'gen')) say('ok', t('gen_done', { n: r.added }) + (r.skipped ? ' ' + t('gen_more', { n: r.skipped }) : ''));
+    let src = { kind: source === 'code' ? 'code' : 'wbs' };
+    if (fieldDef) {
+      const rows = computeTable(project, { cpm, day0: 0 }).values, values = {};
+      for (const a of project.activities) { const v = display(fieldDef, (rows.get(a.id) || {})[fieldDef.code]); if (v) values[a.id] = v; }
+      src = { kind: 'field', values };
+    }
+    const r = blocksFromProperty(canvas, project, src);
+    if (!r.added) {
+      const any = src.kind === 'wbs' ? project.activities.some(a => a.wbs) : src.kind === 'code' ? project.activities.some(a => (a.codes || []).length) : Object.keys(src.values).length > 0;
+      say('info', any ? t(src.kind === 'wbs' ? 'gen_none' : 'gen_none_x') : t(src.kind === 'wbs' ? 'gen_empty' : src.kind === 'code' ? 'gen_empty_code' : 'gen_empty_field')); return;
+    }
+    if (save(r.canvas, 'gen')) say('ok', (src.kind === 'wbs' ? t('gen_done', { n: r.added }) : t('gen_done_x', { n: r.added, src: srcName })) + (r.skipped ? ' ' + t('gen_more', { n: r.skipped }) : ''));
+  };
+  // C-07: solutions of the open plan, replayed one at a time for the timelapse (nothing is written to the plan)
+  const loadWhatIfs = async () => { if (whatIfs.length) return; const m = await import('../../agent/workflow/explore.js'); setWhatIfs(m.planWhatIfs(project)); };
+  const findSols = async () => {
+    setFinding(true); setMsg(null);
+    try {
+      const m = await import('../../agent/workflow/explore.js'), levers = solLevers;
+      const found = m.findSolutions(project, levers, { seed: 1, n: 8, budget: 60 });
+      setSols(found.map((sol, i) => ({ n: i + 1, sol, levers, label: t('sol_n', { n: i + 1, days: sol.calendarDays, cost: Math.round(sol.cost).toLocaleString() }) })));
+      setSolIx(found.length ? 0 : -1); setLapse(found.length > 0); setDay(0); setPlaying(false);
+      if (!found.length) say('info', t('sols_none'));
+    } catch (e) { say('bad', t('sols_err', { why: String((e && e.message) || e) })); } finally { setFinding(false); }
+  };
+  const groupGantt = (structure) => {
+    if (!api.app || !api.app.gtSet) { api.goTab('gantt'); return; }
+    api.app.gtSet('structure', structure); api.goTab('gantt');
+    if (structure === 'block') say('ok', t('group_gantt_done'));
   };
   const apply = () => {
     const r = applySequence(project, cpm, canvas);
@@ -191,6 +227,10 @@ export default function F193Window({ api }) {
           <Btn testid="sc-upload" disabled={dis} title={dis ? t('viewer') : ''} onClick={() => fileRef.current.click()}>{t('upload')}</Btn>
           <Btn testid="sc-lock" disabled={dis || !img} onClick={() => { const r = setLock(canvas, !(img && img.locked)); if (r.ok) save(r.canvas, 'image'); }}>{img && img.locked ? t('unlock') : t('lock')}</Btn>
           {img && !img.locked ? <Btn testid="sc-remove-img" disabled={dis} onClick={() => save({ ...canvas, image: null }, 'image')}>{t('remove_img')}</Btn> : null}
+          <select className="sc-select" data-testid="sc-source" aria-label={t('source')} value={source} disabled={dis} onChange={(e) => setSource(e.target.value)}>
+            <option value="wbs">{t('src_wbs')}</option><option value="code">{t('src_code')}</option>
+            {fields.map(f => <option key={f.code} value={'f:' + f.code}>{t('src_f', { name: f.name || f.code })}</option>)}
+          </select>
           <Btn testid="sc-generate" disabled={dis} onClick={generate}>{t('generate')}</Btn>
         </Strip>
         <div className="sc-bar">
@@ -256,6 +296,19 @@ export default function F193Window({ api }) {
             <div className="sc-legend" data-testid="sc-legend">
               {paint.legend.map(l => <span key={l.key}><i style={{ background: l.colour }} />{lapse || view.by === 'status' ? t('st_' + l.key) : l.label}</span>)}
             </div>
+            <div className="sc-row" data-testid="sc-lapse-src">
+              <span className="sc-lbl">{t('lapse_src')}</span>
+              <select className="sc-select" data-testid="sc-lapse-pick" aria-label={t('lapse_src')} value={solIx} onChange={(e) => { setSolIx(+e.target.value); setDay(0); setPlaying(false); }}>
+                <option value={-1}>{t('lapse_plan')}</option>
+                {sols.map((s, i) => <option key={s.n} value={i}>{s.label}</option>)}
+              </select>
+              <select className="sc-select" data-testid="sc-whatif" aria-label={t('whatif')} value={whatIf} onFocus={loadWhatIfs} onChange={(e) => setWhatIf(e.target.value)}>
+                <option value="">{t('whatif_base')}</option>
+                {whatIfs.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
+              </select>
+              <Btn testid="sc-sols-find" disabled={finding || !(cpm && cpm.ok)} onClick={findSols}>{finding ? t('sols_busy') : t('sols_find')}</Btn>
+            </div>
+            {sl ? <span className="sc-muted" data-testid="sc-sol-note">{t('sols_of', { n: sols[solIx].n, what: whatIf ? (whatIfs.find(w => w.id === whatIf) || {}).name : t('whatif_base') })}</span> : null}
             <div className="sc-tl" data-testid="sc-tl">
               <Btn testid="sc-back" onClick={() => { setLapse(true); setDay(stepDay(day, unit, -1, last)); }}>{t('tl_back')}</Btn>
               <Btn testid="sc-play" kind="primary" onClick={() => { setLapse(true); if (!playing && day >= last) setDay(0); setPlaying(!playing); }}>{playing ? t('tl_pause') : t('tl_play')}</Btn>
@@ -306,6 +359,10 @@ export default function F193Window({ api }) {
               ) : <span className="sc-muted">{t('group_none')}</span>}
               {groups.groups.length ? <span className="sc-muted">{t('ungrouped', { n: groups.ungrouped.length })}</span> : null}
               {stale.length ? <Note kind="warn" testid="sc-stale" style={{ marginTop: 6 }}>{t('stale', { n: stale.length })}</Note> : null}
+              <div className="sc-row" style={{ marginTop: 8 }}>
+                <Btn testid="sc-group-gantt" disabled={!groups.groups.length} onClick={() => groupGantt('block')}>{t('group_gantt')}</Btn>
+                <Btn testid="sc-group-wbs" onClick={() => groupGantt('wbs')}>{t('group_wbs')}</Btn>
+              </div>
               <div className="sc-row" style={{ marginTop: 8 }}>
                 <Btn testid="sc-filter" kind="primary" disabled={!filterIds || !filterIds.size} title={!filterIds ? t('filter_none') : ''} onClick={() => showOnGantt([...filterIds], ticked.map(nameOf).join(', '))}>{t('filter_show')}</Btn>
                 <Btn testid="sc-filter-all" onClick={() => api.app && clearFilter(api.app)}>{t('filter_all')}</Btn>

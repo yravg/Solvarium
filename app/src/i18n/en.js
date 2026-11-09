@@ -4104,6 +4104,7 @@ export default {
   'gs.st.wbs': 'WBS',
   'gs.st.code': 'Activity code',
   'gs.st.obs': 'Responsible resource (OBS)',
+  'gs.st.block': 'Site canvas block',
   'gs.st.na': 'not in this data',
   'gs.expandLevel': 'Expand to level (blank = as clicked)',
   'gs.hideFrom': 'Hide group rows from level',
