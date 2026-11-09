@@ -78,7 +78,7 @@
 .home-cmp-list { position: absolute; top: calc(100% + 4px); left: 0; z-index: 20; display: flex; flex-direction: column; min-width: 220px; padding: 4px; background: var(--surface); border-radius: var(--radius-m); box-shadow: var(--shadow-pop); }
 .home-cmp-list button { height: 28px; flex: none; border: 0; background: transparent; border-radius: var(--radius-s); padding: 0 8px; font: inherit; font-size: 12.5px; color: var(--text); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .home-cmp-list button:hover, .home-cmp-list button[aria-selected="true"] { background: var(--card); }
-.home-cmp-list .home-cmp-all { color: var(--accent-ink); font-weight: 500; }
+.home-cmp-list .home-cmp-all, .home-cmp-list .home-cmp-blank { color: var(--accent-ink); font-weight: 500; }
 .home-cmp-note { margin: 0; min-height: 18px; display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); }
 @media (max-width: 1099px) { .home-cmp-hint { display: none; } }
 /* home chat inline: after a send the centre column is the thread (views/HomeThread.jsx); the composer stays at the foot of the view */

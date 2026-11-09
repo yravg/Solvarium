@@ -41,6 +41,7 @@ function ScheduleChip({ app, name }) {
   const pick = (r) => {
     setOpen(false);
     if (r.all) { app.setState({ tab: 'projects', menu: null }); return; }
+    if (r.blank) { if (app.projCreateFrom) app.projCreateFrom('blank'); return; } // stays on Home: the next file dropped or attached is what Skedy reads
     const p = all.find(x => x.id === r.id), go = app.projRequestOpen || app.projGo;
     if (p && go) go(p);
   };
@@ -52,8 +53,8 @@ function ScheduleChip({ app, name }) {
       {open ? (
         <span className="home-cmp-list" role="listbox" aria-label={tr('ws.home.cmp_sched_list')} ref={list}>
           {rows.map(r => (
-            <button key={r.id} type="button" role="option" aria-selected={!r.all && r.name === name} className={r.all ? 'home-cmp-all' : undefined}
-              data-testid={'home-cmp-sched-' + r.id} onClick={() => pick(r)}>{r.all ? tr('ws.home.cmp_all') : r.name}</button>))}
+            <button key={r.id} type="button" role="option" aria-selected={!r.all && r.name === name} className={r.all ? 'home-cmp-all' : r.blank ? 'home-cmp-blank' : undefined}
+              data-testid={'home-cmp-sched-' + r.id} onClick={() => pick(r)}>{r.all ? tr('ws.home.cmp_all') : r.blank ? tr('ws.home.cmp_blank') : r.name}</button>))}
         </span>) : null}
     </span>
   );
