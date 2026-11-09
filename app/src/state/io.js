@@ -13,6 +13,7 @@ import { aiMapWorkbook, loadLearned, saveLearned } from '../io/xlsxAiMap.js';
 import { getAskSheet } from '../io/importPrefs.js';
 import { projectToGanttWorkbook, listWorkbookSheets } from '../io/xlsxGantt.js';
 import { sizeProblem } from '../io/uploadGuard.js';
+import { planBatch } from '../workspace/logic/homeDrop.js';
 import { offlineIndexHtml } from '../io/offlineHtml.js';
 import { projectToSpiderJSON, projectToSpiderTabText, setSpiderDataDate } from '../io/spider.js';
 import { tickOnboarding } from '../onboarding/checklist.js';
@@ -113,6 +114,13 @@ export const ioActions = {
       this.setState({ importError: msg });
       return msg;
     }
+  },
+  // One pick of several files (homeDrop.planBatch): the schedule imports; on Home the table files become chat references (a failure shows in the composer)
+  importPicked(fs) {
+    if (!fs || !fs.length) return;
+    const b = planBatch(fs.map(f => f.name));
+    this.importFile(fs[b.schedule], { preview: true });
+    if (this.state.tab === 'home') b.refs.forEach(i => this.chatRefAdd(fs[i]).then(err => { if (err) this.setState({ homeImport: { phase: 'failed', name: fs[i].name, size: fs[i].size, message: err, file: fs[i], opts: { preview: true } } }); }));
   },
   // A file kept as a chat reference on Home (state.homeRefs, the composer's chips): every sheet's rows as text. Returns the error text on failure.
   async chatRefAdd(file) {
