@@ -6,6 +6,8 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { Sec, Btn, Chip, Check } from './c04kit.jsx';
 import { evaluate, whatIf, compare } from '../../analysis/alice/whatIf.js';
+import { cashCheck } from '../../analysis/alice/materials.js';
+import { histogramGeometry } from '../logic/histogram.js';
 import { lockedNames } from '../../analysis/saturateLock.js';
 import { generateStrategies } from '../logic/generate.js';
 
@@ -28,6 +30,28 @@ function Scatter({ points, pick, onPick }) {
           fill={p.key === 'base' ? 'none' : 'currentColor'} stroke="currentColor" opacity={p.kind === 'solution' ? 0.55 : 0.9} style={{ cursor: 'pointer' }} />))}
     </svg>
   );
+}
+
+function CashPanel({ project, res }) {
+  const consumables = ((project.alice && project.alice.materials) || []).filter(m => /^consumable$/i.test(m.type || ''));
+  if (!consumables.length) return <Sec title={tr('ws.alice.cash_title')} testid="f185-cash"><p data-testid="f185-cash-none">{tr('ws.alice.cash_none')}</p></Sec>;
+  if (!res) return null;
+  const chk = cashCheck(project, res);
+  return <Sec title={tr('ws.alice.cash_title')} testid="f185-cash">
+    {chk.warnings.map(w => <p key={w.name} role="status" data-testid={'f185-cash-warn-' + w.name}>{tr('ws.alice.cash_no_provider', { name: w.name })}</p>)}
+    {chk.limited.map(x => {
+      const series = x.weeks.map(w => w.end);
+      const draw = series.length > 1 && series.every(v => v >= 0) && Math.max(...series) > 0;
+      const g = draw ? histogramGeometry(series, 0, 220, 36) : null;
+      return <div key={x.name} data-testid={'f185-cash-' + x.name}>
+        <h4>{x.name}</h4>
+        {x.short.length ? <p data-testid={'f185-cash-short-' + x.name}>{tr('ws.alice.cash_short', { days: x.short.join(', ') })}</p> : <p data-testid={'f185-cash-enough-' + x.name}>{tr('ws.alice.cash_enough')}</p>}
+        <table className="c4-tbl"><thead><tr><th>{tr('ws.alice.cash_week')}</th><th>{tr('ws.alice.cash_balance')}</th></tr></thead>
+          <tbody>{x.weeks.map(w => <tr key={w.week}><td>{w.week}</td><td>{w.end}</td></tr>)}</tbody></table>
+        {g ? <svg width="220" height="36" role="img" aria-label={tr('ws.alice.cash_chart', { name: x.name })} data-testid={'f185-cash-chart-' + x.name}>{g.bars.map((b, i) => <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h} fill="currentColor" />)}</svg> : null}
+      </div>;
+    })}
+  </Sec>;
 }
 
 export default function F185WhatIf({ project, commit }) {
@@ -62,6 +86,7 @@ export default function F185WhatIf({ project, commit }) {
   const kinds = [['labor', r => !r.kind || r.kind === 'crew'], ['equipment', r => r.kind === 'equipment' || r.kind === 'crane']];
   const kept = lockedNames(res, form.locked);
   return <>
+    <CashPanel project={project} res={base.ok ? base.res : null} />
     <Sec title={tr('ws.alice.whatif')} testid="f185-whatif">
       <label className="c4-field">{tr('ws.alice.describe')} <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder={tr('ws.alice.describe_ph')} size={36} data-testid="f185-wi-name" /></label>
       <Check checked={form.saturate} onChange={v => setForm(f => ({ ...f, saturate: v }))} label={tr('ws.alice.saturate')} sub={tr('ws.alice.saturate_sub')} testid="f185-wi-saturate" />

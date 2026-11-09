@@ -77,6 +77,7 @@ const T = [
   ['ws.dv.ex_avail', "# Available", "# Tersedia"],
   ['ws.dv.ex_base', "Base plan", "Rencana dasar"],
   ['ws.dv.ex_base_desc', "The plan as it stands. Describe what is different, or edit the crews below.", "Rencana apa adanya. Jelaskan apa yang berbeda, atau ubah kru di bawah."],
+  ['ws.dv.ex_describe_from', 'Describe from settings', 'Jelaskan dari pengaturan'],
   ['ws.dv.ex_cmp_cost', "Cost", "Biaya"],
   ['ws.dv.ex_cmp_delta', "Second against first: {cd} calendar days, {cost} cost, {peak} peak crews", "Kedua terhadap pertama: {cd} hari kalender, biaya {cost}, {peak} kru puncak"],
   ['ws.dv.ex_cmp_diff', "Activities that start differently", "Aktivitas yang mulai berbeda"],

@@ -62,6 +62,13 @@ const S = {
   'ws.alice.amount_value': ['This resource amount is not a usable number (#VALUE). It was not applied.', 'Jumlah sumber daya ini bukan angka yang dapat dipakai (#VALUE). Jumlah itu tidak diterapkan.'],
   'ws.alice.rates_apply': ['Set durations from rates', 'Tetapkan durasi dari laju'], 'ws.alice.rates_done': ['{n} durations set from production rates', '{n} durasi ditetapkan dari laju produksi'],
   'ws.alice.rates_none': ['No duration changed: no task has both a quantity and a rated crew, or they already match.', 'Tidak ada durasi berubah: tidak ada tugas dengan kuantitas dan regu berlaju, atau sudah sesuai.'],
+  'ws.alice.cash_title': ['Cash', 'Kas'],
+  'ws.alice.cash_none': ['No consumable on this schedule. Cash is limited when an operation Provides it.', 'Tidak ada material habis pakai pada jadwal ini. Kas dibatasi bila ada operasi yang Menyediakan.'],
+  'ws.alice.cash_enough': ['Enough cash on every day', 'Kas cukup pada setiap hari'],
+  'ws.alice.cash_short': ['Short on days {days}', 'Kurang pada hari {days}'],
+  'ws.alice.cash_no_provider': ['{name}: no operation Provides it, so there is no cash limit.', '{name}: tidak ada operasi yang Menyediakan, jadi tidak ada batas kas.'],
+  'ws.alice.cash_week': ['Week', 'Minggu'], 'ws.alice.cash_balance': ['Balance', 'Saldo'],
+  'ws.alice.cash_chart': ['{name} balance by week', 'Saldo {name} per minggu'],
 };
 
 const en = {}, id = {};
