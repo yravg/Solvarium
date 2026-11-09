@@ -108,6 +108,11 @@ export const ANSWER_CASES = [
   { q: 'Set rules of credit for piping: erect 60, weld 30, test 10', route: 'credit' },
   { q: 'Move the data date to Friday and reschedule (retained logic)', route: 'datadate' },
   { q: 'Clean up out-of-sequence progress', route: 'oos' },
+  { q: 'write the monthly progress report', route: 'draft' },
+  { q: 'Review this update', route: 'draft' },
+  { q: 'answer these comments', route: 'draft' },
+  { q: 'close the period', route: 'draft' },
+  { q: 'Prepare the baseline submission package for the client', route: 'draft' },
 ];
 
 // HUB-021 / HUB-022: feature questions. The rule path (no model) must answer each from the feature catalogue (agent/catalogue.js) with an
