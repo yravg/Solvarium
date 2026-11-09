@@ -12,7 +12,7 @@ import { fileRole, sheetKind, refusal, textTable } from '../src/agent/fileRole.j
 import { readContextFile, readDocument, docFacts, emlText, dateOf } from '../src/agent/contextRead.js';
 import { contextTurn, contextChatTurn, applyProgressFix, refRole, progressLines } from '../src/agent/contextAnswer.js';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
-import { docsBlock } from '../src/agent/docsBlock.js';
+import { docsBlock, refsNote } from '../src/agent/docsBlock.js';
 import { guardUpload, CONTEXT_EXTS } from '../src/io/uploadGuard.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ✓ ' + m); };
@@ -155,6 +155,19 @@ ok(g.tool === 'propose' && g.reply.proposal.kind === 'progress' && /^pg\d+$/.tes
 ok(contextChatTurn(app, { msg: 'x', refs: [] }) === null, 'contextChatTurn: no references, no turn');
 ok(contextChatTurn(app, { msg: 'Show critical path', refs: [cD.ref] }) === null && contextChatTurn(app, { msg: 'What is the total float of #A3?', refs: [cR.ref] }) === null, 'a question the rules understand is answered by them, the files stay attached');
 ok(contextChatTurn(app, { msg: 'What does this letter ask of us and by when?', refs: [cD.ref] }).tool === 'read' && contextChatTurn(app, { msg: 'Use this reconciliation as context: why did the finish move?', refs: [cR.ref] }).tool === 'read', 'questions about the files are answered from them');
+// integration (WF-T01 + T03 + T06): a plain question the answer routes take (first review, a draft) is theirs; the files stay attached
+ok(contextChatTurn(app, { msg: 'Analyze this schedule', refs: [cD.ref, cR.ref] }) === null && contextChatTurn(app, { msg: 'Write the weekly status email', refs: [cD.ref] }) === null, 'a first review or a draft asked with files attached is the answer route\'s (agent/answers.js), not a file read-out');
+ok(contextChatTurn(app, { msg: 'Review this letter', refs: [cD.ref] }).tool === 'read' && contextChatTurn(app, { msg: 'Check this file', refs: [cR.ref] }).tool === 'read', '"review this letter" / "check this file" is about the attached file, not a schedule review');
+const both = contextTurn({ ...ctx, msg: 'what does the letter ask of us and by when?', refs: [cR.ref, cD.ref] }).reply.text;
+ok(/letter\.pdf/.test(both) && !/recon\.xlsx/.test(both), 'a question naming "the letter" reads the letter only, not every attached file');
+const rec = contextTurn({ ...ctx, msg: 'what does the reconciliation workbook say?', refs: [cR.ref, cD.ref] }).reply.text;
+ok(/recon\.xlsx/.test(rec) && !/letter\.pdf/.test(rec), 'a question naming the workbook reads the workbook only');
+ok(/recon\.xlsx/.test(contextTurn({ ...ctx, msg: 'what do these files say?', refs: [cR.ref, cD.ref] }).reply.text), 'a question naming no kind reads every file');
+ok(contextChatTurn(app, { msg: 'What changed since last update?', refs: [cP.ref] }) === null && contextChatTurn(app, { msg: 'Analyze this schedule', refs: [cP.ref] }) === null, 'a plain question an answer route takes is answered by it even with a progress return not applied yet');
+ok(contextChatTurn(app, { msg: 'update progress', refs: [cP.ref] }).reply.proposal, 'control: asking for progress still brings the proposal');
+const note = refsNote([cD.ref, cR.ref]);
+ok(note === 'Read as context with this question, not the open schedule: **letter.pdf** (document), **recon.xlsx** (2 sheets). Ask about them by name.', 'refsNote: one line naming each file and what it is  → ' + note);
+ok(refsNote([]) === '', 'refsNote: no files, no line');
 ok(contextChatTurn(app, { msg: 'Show critical path', refs: [cP.ref] }).reply.proposal, 'a progress return not applied yet still comes back as the proposal');
 const doneApp = { ...app, project: applyProgressFix(P, t1.proposal.fix) };
 ok(contextTurn({ ...ctx, project: doneApp.project, msg: 'Show critical path', refs: [cP.ref], understood: true }) === null, 'once applied, the return no longer takes over other questions');

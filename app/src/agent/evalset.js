@@ -57,6 +57,15 @@ export const EVAL_CASES = [
 // WF-T03: plain questions answered in the thread with the value and its source (agent/answers.js ANSWER_ROUTES, answersApp.js). Each must route to
 // `route` by its wording alone; test:agent holds the router to 100 % and checks no edit case, catalogue case or analysis preset is taken.
 export const ANSWER_CASES = [
+  { q: 'Draft the weekly status email for the client', route: 'draft' },
+  { q: 'write the monthly update narrative', route: 'draft' },
+  { q: 'Write the basis of schedule', route: 'draft' },
+  { q: 'Draft the EoT notice letter for the late steel delivery', route: 'draft' },
+  { q: 'milestone forecast table for the monthly report', route: 'draft' },
+  { q: 'print the 3-week look-ahead for the site meeting', route: 'draft' },
+  { q: 'weekly one-pager for Monday', route: 'draft' },
+  { q: 'Draft the MPR schedule section', route: 'draft' },
+  { q: "make 5 slides for tomorrow's progress meeting", route: 'draft' },
   { q: 'Analyze this schedule', route: 'review' },
   { q: 'Review this schedule', route: 'review' },
   { q: 'Can you check this programme?', route: 'review' },
