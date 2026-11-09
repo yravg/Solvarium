@@ -12,7 +12,9 @@ const page = await ctx.newPage(), errors = [];
 page.on('pageerror', e => errors.push(e.message));
 
 await page.goto(BASE + '/#tab=models');
-await page.waitForSelector('[data-testid=models-apply-mode]', { timeout: 60000 });
+await page.waitForSelector('[data-testid=models-tab-agents]', { timeout: 60000 });
+await page.click('[data-testid=models-tab-agents]'); // #tab=models opens Settings on AI Provider Accounts; Agent apply is on Agents
+await page.waitForSelector('[data-testid=models-apply-mode]', { timeout: 10000 });
 ok((await page.$eval('[data-testid=models-apply-mode]', s => s.tagName + ':' + s.value)) === 'SELECT:accept', 'Models tab: a real <select>, default Accept required');
 await page.selectOption('[data-testid=models-apply-mode]', 'auto');
 await page.waitForTimeout(300);

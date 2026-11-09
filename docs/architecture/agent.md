@@ -62,9 +62,14 @@ Moved verbatim from CLAUDE.md "Architecture" on 2026-10-16.
     proposals, `airl.agent.lessons.v1`) link by scope name across projects
     and surface as "Earlier on this scope" references. Never calls the engine.
 - Team (canvas S24): `roster.js` holds `LEAD` (Skedy, not a handle) and twelve kind `team` specialists. A specialist is a name for real tools: `tools` are ids of `tiers.js` and `tierRange` computes its tier; `works` / `ids` / `cue` let `workerFor` name the worker of a finished reply (`steps.js`, shown by `StepsFold`). A plain message stays with Skedy; `routeMention` reaches a specialist only on @. `rosterChat.js` `teamAnswer`: the Editor hands the wording to the rule engine through the PROPOSE path, the others answer in role. Window: `workspace/windows/F183Window.jsx`. No multi-agent run exists.
-- `src/views/ModelSetupTab.jsx` — Models tab: chat default provider/model,
-  readiness, accuracy benchmark, one card per provider (Base URL, key,
-  model, Save & test, Disconnect). AgentTab's composer has Provider/Model
+- `src/views/settings/` — the Settings page (route `#tab=settings`; `#tab=models`
+  opens it on AI Provider Accounts, so old links keep working). It absorbed the
+  Models tab with the same controls and test ids: Chat and Agents (chat default
+  provider/model, Agent apply, coding agents), AI Provider Accounts (one column of
+  provider rows, Base URL, write-only key, model, Save & test, Disconnect, Local
+  hosts), Orchestration, Accuracy benchmark, Solvers, Readiness; plus General,
+  Onboarding checklist, Integrations, Team, Billing, Updates & licences. Search
+  index and nav: `settings/model.js` (`test:settings-shell`). AgentTab's composer has Provider/Model
   pills (only connected providers are selectable), a collapsible card,
   Copy / Copy MD / Fork under each reply, and History split into Chats and
   Tasks.

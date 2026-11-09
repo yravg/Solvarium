@@ -95,7 +95,7 @@ for (const f of ['views/Header.jsx', 'views/Rail.jsx', 'workspace/components/Sel
 
 // ---- QA-19: status not by colour alone
 ok(hdr.includes("tr(cur.ok ? 'ws.a11y.connected' : 'ws.a11y.not_connected')"), 'model readout says connected / not connected');
-const msu = src('views/ModelSetupTab.jsx');
+const msu = src('views/settings/aiPages.jsx');
 ok(msu.includes("{r.ok ? '✓' : '!'}") && msu.includes("tr(r.ok ? 'ws.a11y.check_ok' : 'ws.a11y.check_bad')"), 'readiness has a glyph and hidden text');
 const gv = src('state/ganttView.js');
 ok(gv.includes("box-shadow:0 0 0 1.5px #FFFFFF, 0 0 0 3px #C2410C"), 'critical milestone has a ring, not only the red fill');
