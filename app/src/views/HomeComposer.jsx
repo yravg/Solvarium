@@ -13,7 +13,7 @@ import hub from '../i18n/ws/hub.js';
 import chatStrings from '../i18n/ws/chat.js';
 import { G } from '../workspace/shell/glyphs.jsx';
 import * as C from '../workspace/logic/homeComposer.js';
-import { refKey, refsBlock } from '../workspace/logic/chatRefs.js';
+import { refKey } from '../workspace/logic/chatRefs.js';
 import * as H from '../chat/homeChat.js';
 import * as R from '../chat/runs.js';
 import { streamTurn } from '../chat/api.js';
@@ -111,7 +111,7 @@ export default function HomeComposer({ app, v, top, onSent, askRef }) {
 
   const sendServer = async (q, o = {}) => { // a chosen model or Compare: POST turn, columns stream into the session (CH03)
     const turnId = uid(), sessionId = app.state.agent.sessionId, ids = pick.compare ? pick.sel.slice() : [pick.model], mode = o.mode || shell.mode;
-    const body = { turnId, sessionId: sessionId || turnId, mode, models: ids, skill: pick.compare ? null : skill, webSearch: !pick.compare && webLive && web, messages: H.turnMessages(app.state.agent.msgs, refs.length ? refsBlock(refs) + '\nQuestion: ' + q : q), attachments: [] };
+    const body = { turnId, sessionId: sessionId || turnId, mode, models: ids, skill: pick.compare ? null : skill, webSearch: !pick.compare && webLive && web, messages: H.turnMessages(app.state.agent.msgs, q), attachments: [] }; // the references go in the turn context (chat/digest.js, WF-T05)
     let msgT = null;
     setGate(null); setOutcome(null); setLive(turnId);
     const res = await R.startRun({ turnId, body, sessionId, stream: streamTurn, onStart: () => {

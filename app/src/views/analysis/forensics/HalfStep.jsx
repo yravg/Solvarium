@@ -8,6 +8,7 @@ import { WINDOWS, HALFSTEP_CHANGES, HALFSTEP_PAST } from '../../../analysis/fore
 import { download } from '../../../analysis/forensics/xlsx.js';
 import { createStore } from '../../../projects/store.js';
 import { tr } from '../../../i18n/index.js';
+import NeedVersions from './NeedVersions.jsx';
 import { Select } from '../../../design/ui';
 
 // Half-step sub-tab: the Windows artboard's half-step panel, with the split for every window beside it.
@@ -111,7 +112,7 @@ export default function HalfStep({ ctx }) {
               <span className="num" style={{ textAlign: 'right', color: 'var(--warn-ink)' }}>{sgn(w.P)}</span><span className="num up" style={{ textAlign: 'right' }}>{sgn(w.R)}</span><span className="num" style={{ textAlign: 'right', fontWeight: 600 }}>{sgn(w.dF)}</span>
             </div>
           ))}
-          {!wins.length ? <div className="foot">{tr('forensics.save_at_least_two_versions_of_this')}</div> : null}
+          {!wins.length ? <NeedVersions ctx={ctx} text={tr('forensics.save_at_least_two_versions_of_this')} revs={revs} /> : null}
           <div className="foot"><span>{tr('forensics.progress_revision_total_wd', { v0: sgn(wins.reduce((s, w) => s + (w.P || 0), 0)), v1: sgn(wins.reduce((s, w) => s + (w.R || 0), 0)), v2: sgn(wins.reduce((s, w) => s + (w.dF || 0), 0)) })}</span></div>
         </div>
       {pc ? <PlanChanges pc={pc} A={ctx.isDemo ? 'rev 06' : shown.hs.A.label} B={ctx.isDemo ? 'rev 07' : shown.hs.B.label}
