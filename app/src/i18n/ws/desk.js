@@ -1,4 +1,4 @@
-// Strings of the desktop app's update notice (RS-DESK.3, desktop/UpdateNotice.jsx): English source + Indonesian, [en, id] pairs.
+// Strings of the desktop app's update state (RS-DESK.3), shown by the update pop-up views/settings/UpdatePopup.jsx: English source + Indonesian, [en, id] pairs.
 const S = {
   'desk.upd.available': ['Solvarium {v} is available. You have {c}.', 'Solvarium {v} tersedia. Versi Anda {c}.'],
   'desk.upd.download': ['Download', 'Unduh'],

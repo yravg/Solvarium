@@ -158,8 +158,8 @@ ok(R.splitProposeLine('plain answer').propose === null, 'splitProposeLine: no pr
 const ac = read('src/state/agentChat.js');
 ok(ac.includes("from '../agent/rosterChat.js'") || ac.includes("import('../agent/rosterChat.js')"), 'agentChat routes @ messages through rosterChat');
 ok(/stripAgentMentions|routeMention/.test(ac), 'agentChat strips the pills before rule parsing');
-const ms = read('src/views/ModelSetupTab.jsx');
-ok(ms.includes('data-testid="models-agents"') && ms.includes('Last refreshed') === false && ms.includes('onMention'), 'Models tab: Agents card with a Mention in chat button');
+const ms = read('src/views/settings/aiPages.jsx');
+ok(ms.includes('testid="models-agents"') && ms.includes('Last refreshed') === false && ms.includes('onMention'), 'Settings › Agents (was the Models tab): Agents card with a Mention in chat button');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
