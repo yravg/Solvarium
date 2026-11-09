@@ -1,9 +1,6 @@
 // Agent chat: examples, send, analysis questions, proposals from analysis screens, accept/reject decisions and the Agent tab's values. Mixed into App (T-08-01).
 import { ANALYSIS_PRESETS, analysisLesson, answerAnalysis, answerRisksWithModel, compareEarlier, detectAnalysisIntent, earlierRuns, presetQuestion, riskHistoryFrom } from '../agent/analysisTools.js';
 import * as Agent from '../agent/agent.js';
-import { buildInsights, wantsOverview, OVERVIEW_PICK } from '../agent/insights.js';
-import * as ChatRefs from '../workspace/logic/chatRefs.js';
-import { planBatch } from '../workspace/logic/homeDrop.js';
 import { DEMO_TAG } from '../analysis/reports/demoInputs.js';
 import { EVAL_CASES } from '../agent/evalset.js';
 import { BROAD_CASES } from '../agent/evalset.broad.js';
@@ -12,7 +9,7 @@ import { LIVE_TRAIN_VERSION, writeLiveTrainOn } from '../agent/trainMeta.js';
 import { PRESETS, buildPrompt } from '../agent/presets.js';
 import { PROVIDER_PRESETS, activeProvider, buildGrounding, chatHistory, normalizeArgs, providerFor, providerReady, readModelConfig, generativeFromModel, isDecisionProvider } from '../agent/models.js';
 import { jevEdit } from '../agent/jevEdit.js';
-import { openTurn } from '../agent/turn.js';
+import { openTurn, turnRefs } from '../agent/turn.js';
 import { memoryLine } from '../agent/memory/index.js';
 import { memFor, memLink, memRecordFor } from '../agent/memoryChat.js';
 import { agoLabel, bucketSessions, providerOf } from '../agent/sessions.js';
@@ -79,25 +76,15 @@ export const agentChatActions = {
     }
     return ['Double the duration of #J5', 'When does #J14 finish?', 'Show critical path', 'Which activity is on the critical path?', 'What is the total float of #J5?', 'Which activity is causing the most delay?', 'How many overloaded resource-days are there?', 'What is the resource-constrained duration?', 'Level the schedule', 'Optimize for 1000 iterations', 'Run DCMA checks', 'Fix open ends', 'Optimize'];
   },
-  // o.refs: chat references sent with this turn (Home composer, workspace/logic/chatRefs.js). A ready model reads their tables with the question
-  // (the rules' early query answer is skipped so the model sees them); with no model the first reply says what the files hold.
-  async agentSend(text, by = 'planner', o = {}) {
+  async agentSend(text, by = 'planner', o = {}) { // o.refs: chat references of this turn (Home composer, chatRefs.js turnRefs): a ready model reads them (the early rules answer is skipped), else the first reply says what they hold
     const msg = String(text || '').trim();
     if (!msg || this.state.agent.busy || !this.state.ready) return;
-    const p = this.project;
+    const p = this.project, mod0 = this.state.agent.model, refs = turnRefs(o && o.refs, !!(mod0 && mod0.on && providerReady(activeProvider(mod0)))), refsTxt = refs.text; // synchronous: the composer reads the pushed user message right after the call
     const history = chatHistory(this.state.agent.msgs);
     this.agentPush({ role: 'user', text: msg });
     tickOnboarding('agent');
     const busySteps = [{ id: 'read', label: 'Reading your message', at: 0 }]; this.setState(s => ({ agent: { ...s.agent, busy: true, busySteps } }));
-    const refs = o && Array.isArray(o.refs) ? o.refs : [], R = refs.length ? ChatRefs : null;
-    const mod0 = this.state.agent.model, live = !!(mod0 && mod0.on && providerReady(activeProvider(mod0)));
-    const refsTxt = R && live ? R.refsBlock(refs) : '', refNote = R && !live ? R.refReadout(refs) : '';
-    let noted = false;
-    const turn = this._agentTurn = Object.assign(openTurn(), { t0: Date.now(), text: msg, trace: busySteps, mem: memFor(this, p, msg) }), reply = (m) => { // HOM-014: a stopped turn's replies are dropped
-      if (turn.stopped) return null;
-      const add = refNote && !noted && m && m.role === 'agent'; if (add) noted = true;
-      return this.agentReply(add ? { ...m, text: (m.text ? m.text + '\n\n' : '') + refNote } : m, turn);
-    };
+    const turn = this._agentTurn = Object.assign(openTurn(), { t0: Date.now(), text: msg, trace: busySteps, mem: memFor(this, p, msg) }), reply = (m) => (turn.stopped ? null : this.agentReply(refs.take(m), turn)); // HOM-014: a stopped turn's replies are dropped
     const step = (id, label, detail = null) => { if (turn.stopped || this._agentTurn !== turn) return; turn.trace = [...turn.trace, { id, label, detail, at: Date.now() - turn.t0 }]; this.setState(s => ({ agent: { ...s.agent, busySteps: turn.trace } })); }; // the busy log: what this turn really does, in order, at its real times; agentReply keeps it
     // AGT-002: every turn names its tool before it runs; a caller below the tool's tier gets a refusal, nothing runs (agent/tiers.js)
     const gate = (tool) => { const g = toolGate(tool, by); Object.assign(turn, { tool, tier: g.tier }); if (!g.ok) throw g; };
@@ -228,13 +215,7 @@ export const agentChatActions = {
         return;
       }
       if (cat) { gate('kb_answer'); await reply(cat.reply); return; } // the model said nothing usable: the catalogue answer stands
-      if (wantsOverview(msg) && p && p.activities && p.activities.length) { // "Analyze this schedule": the insights, not the help text (read only)
-        gate('query'); step('ov', 'Answering from the schedule', 'overview');
-        const ov = await buildInsights({ project: p, answer: (x) => this.agentAnswerQuery(x), pick: OVERVIEW_PICK });
-        await reply({ role: 'agent', text: ov.markdown, chips: [], mode: 'rules' });
-        return;
-      }
-      gate('help');
+      const IN = p && p.activities && p.activities.length ? await import('../agent/insights.js') : null, ov = !!(IN && IN.wantsOverview(msg)); gate(ov ? 'query' : 'help'); if (ov) { step('ov', 'Answering from the schedule', 'overview'); await reply({ role: 'agent', text: (await IN.buildInsights({ project: p, answer: (x) => this.agentAnswerQuery(x), pick: IN.OVERVIEW_PICK })).markdown, chips: [], mode: 'rules' }); return; } // "Analyze this schedule": the insights, not the help text (read only)
       await reply({ role: 'agent', text: 'I can query the schedule or propose edits. Use # to mention activities, WBS, or activity codes.\n\nTry:\n' + this.agentExamples().map(e => '- ' + e).join('\n'), chips: [], mode: 'rules' });
     } catch (g) {
       if (!g || !g.max) throw g;
@@ -806,13 +787,7 @@ export const agentChatActions = {
       try { await navigator.clipboard.writeText(prompt); } catch { /* clipboard blocked: the system line still reports the size */ }
       this.agentPush({ role: 'agent', text: `Prompt copied · ${prompt.length} characters.`, chips: [], mode: 'rules', refs: [] });
     };
-    out.onAgAttach = (e) => { // several files on Home (homeDrop.planBatch): the schedule imports, the table files become chat references
-      const fs = Array.from((e.target.files) || []); e.target.value = '';
-      if (!fs.length) return;
-      const b = planBatch(fs.map(f => f.name)), home = this.state.tab === 'home';
-      this.importFile(fs[b.schedule], { preview: true });
-      if (home) b.refs.forEach(i => this.chatRefAdd(fs[i]).then(err => { if (err) this.setState({ homeImport: { phase: 'failed', name: fs[i].name, size: fs[i].size, message: err, file: fs[i], opts: { preview: true } } }); }));
-    };
+    out.onAgAttach = (e) => { const fs = Array.from(e.target.files || []); e.target.value = ''; this.importPicked(fs); }; // several files: state/io.js importPicked
     out.agDrawerOpen = ag.drawerOpen;
     out.onAgDrawer = () => this.setState(s => ({ agent: { ...s.agent, drawerOpen: !s.agent.drawerOpen } }));
     // Analysis screens and Projects open the drawer from an inline pill in their sub-strip, as the design boards draw them.
