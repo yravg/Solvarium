@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Solvarium Spider parity — handover PRD</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2430;--mut:#667085;--line:#e3e6ea;--acc:#0ea5a4;--c0:#16a34a;--c1:#dc2626;--c2:#d97706;--c3:#7c3aed}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
+header{position:sticky;top:0;background:#0f172a;color:#fff;padding:12px 20px;z-index:5}
+header h1{margin:0;font-size:17px}header p{margin:2px 0 8px;color:#cbd5e1;font-size:12px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.pill{background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius:99px;padding:3px 11px;font-size:12px;cursor:pointer}
+.pill.on{background:var(--acc);border-color:var(--acc)}
+.prog{flex:1;min-width:120px;height:8px;background:#334155;border-radius:9px;overflow:hidden}.prog i{display:block;height:100%;background:#22c55e;width:0}
+.sv{font-size:12px;color:#86efac}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.stat{background:#1e293b;border:1px solid #334155;border-radius:8px;padding:6px 10px;min-width:88px}
+.stat b{display:block;font-size:16px;font-variant-numeric:tabular-nums}
+.stat span{font-size:11px;color:#94a3b8}
+main{max-width:1040px;margin:18px auto;padding:0 14px}
+h2.grp{margin:22px 0 8px;font-size:14px;color:#334155;border-bottom:2px solid #cbd5e1;padding-bottom:4px}
+.card{background:var(--card);border:1px solid var(--line);border-left:5px solid #94a3b8;border-radius:10px;margin:0 0 12px;overflow:hidden}
+.card.ev-done{border-left-color:var(--c0)}.card.ev-partial{border-left-color:var(--c2)}.card.ev-open{border-left-color:var(--c1)}.card.ev-decision{border-left-color:var(--c3)}
+.card.c0{border-left-color:var(--c0)}.card.c1{border-left-color:var(--c1)}.card.c2{border-left-color:var(--c2)}.card.c3{border-left-color:var(--c3)}
+.hd{display:flex;gap:12px;align-items:center;padding:12px 14px;cursor:pointer}
+.n{min-width:28px;height:28px;padding:0 4px;border-radius:14px;background:#e2e8f0;display:grid;place-items:center;font-weight:700;font-size:11px;flex:none}
+.hd h3{margin:0;font-size:15px;flex:1}.hd small{color:var(--mut);display:block;font-weight:400}
+.tag{font-size:11px;padding:2px 8px;border-radius:99px;background:#eef2ff;color:#3730a3;white-space:nowrap}
+.ev{font-size:11px;padding:2px 8px;border-radius:99px;white-space:nowrap;font-weight:600}
+.ev-done .ev,.ev.done{background:#dcfce7;color:#166534}
+.ev-partial .ev,.ev.partial{background:#fef3c7;color:#92400e}
+.ev-open .ev,.ev.open{background:#fee2e2;color:#991b1b}
+.ev-decision .ev,.ev.decision{background:#ede9fe;color:#5b21b6}
+.hasnote{font-size:11px;color:#92400e;background:#fef3c7;border-radius:99px;padding:2px 8px;white-space:nowrap}
+.body{display:none;padding:0 14px 14px;border-top:1px solid var(--line)}.card.open .body{display:block}
+.body h4{margin:10px 0 2px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+.body p{margin:0;overflow-wrap:anywhere}
+.body ul{margin:4px 0 0;padding-left:18px}
+.body li{margin:2px 0}
+.rec{background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:8px 10px;margin-top:10px}
+.btns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.btns button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 18px;font-weight:600;cursor:pointer}
+.btns button.sel{color:#fff}.btns button.sel.c0{background:var(--c0);border-color:var(--c0)}.btns button.sel.c1{background:var(--c1);border-color:var(--c1)}.btns button.sel.c2{background:var(--c2);border-color:var(--c2)}.btns button.sel.c3{background:var(--c3);border-color:var(--c3)}
+label.s{display:block;margin-top:12px;font-weight:600;font-size:12px;color:var(--mut)}
+textarea{width:100%;min-height:70px;margin-top:4px;border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;resize:vertical;background:#fffef8}
+.gen{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:16px 0}
+.act{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap;align-items:center}.act button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
+.act button.save{background:#16a34a;font-weight:700}.act button.g{background:#64748b}
+.out{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:12px;margin:8px 0;font:12px/1.5 Consolas,monospace;white-space:pre-wrap;max-height:380px;overflow:auto}
+.note{color:var(--mut);font-size:12px}
+code{font-family:Consolas,ui-monospace,monospace;font-size:12px}
+</style></head><body>
+<header>
+<h1>Solvarium Spider parity — handover PRD</h1>
+<p>6 Oct 2026, evening. Hub is offline, so this page is the board. Left border is the evidence status. Buttons are your call for the next session. Sources sit on the first card.</p>
+<div class="stats" id="stats"></div>
+<div class="bar"><span id="cnt" class="pill"></span><div class="prog"><i id="pb"></i></div><button class="pill" id="hsave" style="background:#16a34a;border-color:#16a34a">Save</button><span class="sv" id="sv"></span></div>
+<div class="bar" id="tabs"></div>
+<div class="bar" id="flt"></div>
+</header>
+<main>
+<p class="note" id="legend"></p>
+<div id="list"></div>
+<div class="gen"><b>Notes for the next session</b> <span class="note">(anything not tied to one item)</span>
+<textarea id="gnote" placeholder="Priority changes, owner answers, suite results..."></textarea></div>
+<div class="act"><button class="save" id="save">Save to file</button><button id="copy">Copy review (Markdown)</button><button id="dl">Download .md</button><label class="note">Load saved file: <input type="file" id="ld" accept=".json"></label><button class="g" id="reset">Reset answers</button></div>
+<p class="note" id="where"></p>
+<div class="out" id="out">Mark each open item, press <b>Save to file</b>, and leave <code>spider-parity-prd.review.json</code> next to this page or in Downloads. The next session reads that file. Answers also stay in this browser.</div>
+</main>
+<script type="application/json" id="data">
+{
+  "title": "Solvarium Spider parity — handover PRD",
+  "slug": "spider-parity-prd",
+  "storageKey": "spider-parity-prd-v1",
+  "choices": ["Done", "Build next", "Defer", "Need info"],
+  "legend": "<b>Evidence</b> (left border, set from the files and the commits, not from your clicks): green landed, amber partial, red still open, violet needs your decision. <b>Your buttons</b> record what the next session should do. The 171/210 probe score is engine snapshot 0dd9e56, before the four merges.",
+  "items": [
+    {
+      "id": "S0",
+      "group": "00 Picture",
+      "evidence": "partial",
+      "title": "What this page is, and which numbers are still the old score",
+      "tag": "Read first",
+      "sections": [["Standing", "<ul><li>Spider JSON import, minute CPM, resource levelling, floats and drag already exist in the app. A native <code>.sprj</code> is still refused. <code>fidelity.js</code> documents format 9 and tells the user to export JSON or the relational tables. Every sample here is format 97.</li><li>Decoder v1.4 is a Python research kit, not in the repo. It passes Gate 1 on the probe pack. The TypeScript port waits until the golden files are frozen.</li><li>The probe catalogue (<code>spider_probes.json</code>, generated 6 Oct 2026 11:22 +07) scores snapshot <code>0dd9e56</code>: 116 probes, 115 with a Spider result, 152 <code>.sprj</code> files, 227 recorded runs, <b>171 of 210</b> exact passes, <b>165 of 210</b> once Spider’s result fields are stripped, 39 exact failures, 17 Optimization runs all passing on finish closeness.</li><li>Four engine changes landed after that score. They were proved on the in-repo suites (progress 26, no-leak, minute CPM including the new start-to-start and start-to-finish cases, resource-constrained 72, golden 59). Owner Spider exports were skipped. The probe pack was not re-scored.</li><li>Reports stay with Hermes. This page does not assign that work.</li></ul>"], ["Sources", "<ul><li>Probe pack zip SHA-256 <code>BCA72DA8…C2382D</code> (46,501,775 bytes). Claude counted 12,421 files against <code>MANIFEST_FILES.csv</code>. This session checked the hash.</li><li>Kit <code>sprj2json_kit_v1.4.zip</code> and PRD revision 5 (<code>Solvarium-SPRJ-Import-PRD v1.4.html</code>). The decoder source is the authority for bits and the code page.</li><li>Addendum <code>Spider-Scheduling-Engine-PRD-Addendum.md</code>: 78 requirements, rules R1–R37, corrections G1–G5. Options record and the parity review of revision 2.</li><li>Gap audit <code>docs/prds/spider-project-gap-audit.md</code> (uncommitted, written before the four merges): 213 Spider PRD rows, 112 done, 92 partial, 9 missing.</li><li>App commits: <code>7d2d2cad</code> Calculation menu, <code>83e6577b</code> levelling late dates, <code>76722685</code> start-to-start / start-to-finish late finish, <code>68cc5399</code> progress and CurTime, <code>31fe0459</code> no-leak data date.</li></ul>"]],
+      "rec": "Use the tabs. Build next on the red Engine cards, in the order written there. Leave the green cards alone unless a fresh probe-pack run fails one."
+    },
+    {
+      "id": "D1",
+      "group": "01 Landed",
+      "evidence": "done",
+      "title": "Calculation menu pairs each command with its own options",
+      "tag": "7d2d2cad",
+      "sections": [["What landed", "<p>Spider lists options, then run, for each calculation. The Calculation menu does that for CPM, resource-constrained scheduling, costs and peaks. Each page shows the algorithms Solvarium runs.</p><p>The addendum correction G1 still applies: methods are Standard, Advanced, Optimization, Optimization Plus and Previous version. <b>Detailed schedule is a display checkbox</b> (<code>DETAIL</code>, probe MODE10). It must not be offered as a sixth method, and it must not move dates.</p>"]],
+      "rec": "Mark Done. Do not add a Detailed method."
+    },
+    {
+      "id": "D2",
+      "group": "01 Landed",
+      "evidence": "done",
+      "title": "Resource-constrained scheduling returns late start, late finish and total float",
+      "tag": "83e6577b",
+      "sections": [["What landed", "<p>The levelling backward pass now returns LS, LF and TF. The parity review’s complaint that version 1 of 1km_road had no late dates is closed in the engine.</p><p>Still unscored: reserve, free float, critical type, delay-reason text and resource load per period, compared with the probe pack. <code>Reserv</code> must stay at least zero; negative float belongs in <code>f_ReservNeg*</code> (card E1).</p>"]],
+      "rec": "Mark Done for LS, LF and TF. The field-by-field probe comparison is card E0."
+    },
+    {
+      "id": "D3",
+      "group": "01 Landed",
+      "evidence": "done",
+      "title": "A start-to-start or start-to-finish predecessor cannot finish later than the project",
+      "tag": "76722685",
+      "sections": [["What landed", "<p>Those links limit the late start, then the duration is added. Without a ceiling the late finish and the total float run past the project end. The minute CPM suite includes the new cases and passed.</p><p>On the old probe score this class was 6 of the 39 failures: CPM02, CPM04, CPM06, CPM33, CPM41, CPM44. Eleven of the thirteen CPM failures were late dates only, so this cap is what those six were failing. CPM41’s rule note is also “hour lag skips lunch”; its recorded failure category was the late-finish cap, and the early dates were already right.</p><p>The pack has not been re-run, so the 171/210 figure still counts these six as failures.</p>"]],
+      "rec": "Mark Done. Re-score the six probes when the pack gate is mounted. Do not reopen the rule."
+    },
+    {
+      "id": "D4",
+      "group": "01 Landed",
+      "evidence": "done",
+      "title": "Finished and in-progress activities stay on their actual dates; CurTime is the data date",
+      "tag": "68cc5399",
+      "sections": [["What landed", "<p>Complete activities keep their actual start and finish, so a successor anchors on the actual finish. An in-progress activity keeps its actual start and places the remainder from the data date, or later when a predecessor says so. The data date is <code>project.CurTime</code> when that field is set. Progress suite: 26 passed.</p><p>Claude’s report says “the engine does not apply progress”. That was true of snapshot 0dd9e56. It is retired for this behaviour.</p><p>Still open, and not covered by any of the 116 probes: remaining duration from remaining volume, a volume lag measured on what is left, and restore-broken-dependencies (<code>IGNFACTLINK</code>). The only evidence file is 1km_road versions 2 to 5. That file set was not run after the merge. See P1.</p>"]],
+      "rec": "Mark Done for actual dates and CurTime. The 1km_road all-fields gate is a separate card."
+    },
+    {
+      "id": "D5",
+      "group": "01 Landed",
+      "evidence": "done",
+      "title": "Stripping Spider’s result fields no longer moves the early dates",
+      "tag": "31fe0459",
+      "sections": [["What landed", "<p>The no-leak suite passes. The data date comes from CurTime, and removing Spider’s stored dates no longer shifts early dates on that suite.</p><p>The review’s full no-leak number is stricter and is still the old snapshot: dates removed 167/210, generated resource links removed 168/210, both removed <b>165/210</b>. Seven runs passed only while the engine could read Spider’s dates (priority and backward). One run (RSC24) failed only while the leak was present. Productivity durations are still taken from <code>DurPlan</code>, because the file does not store them (card P3).</p>"]],
+      "rec": "Mark Done for the early-date leak. Keep the 165/210 figure until the pack is re-run."
+    },
+    {
+      "id": "D6",
+      "group": "01 Landed",
+      "evidence": "done",
+      "title": "Decoder v1.4 passes Gate 1 on all 152 probe files, with no assumed defaults",
+      "tag": "Kit v1.4",
+      "sections": [["What landed", "<ul><li>152 files decode: 151 OK, 1 warning, 0 errors. Decoder v1.2 read 0 activities from every probe file and still printed OK, because the activities table header is flag <code>0x2a</code> (other tables <code>0x0a</code>). v1.4 accepts both and errors when a table is not read.</li><li>Against Spider’s raw export tables: resources equal on 82 of 82 files, links on 129 of 130, activities and assignments equal on the inputs the files can show.</li><li>10 of 11 earlier pairs (five 1km_road versions in two modes, plus CORP00103) pass with defaults off. v1.3 passed 0 of 11 without defaults. The 11th, CPM v2, differs only in the pool member: the <code>.sprj</code> holds the levelled pick, and the JSON was exported after a CPM calculation.</li><li>Fed only the decoded <code>.sprj</code>, the old engine passed 64 of 81 CPM-mode runs. The 17 misses were 13 CPM rule faults, 2 missing productivity durations, and 2 backward runs that need the direction date. The six start-to-start / start-to-finish late-date faults have since been fixed in the engine and are not in that 64.</li></ul>"]],
+      "rec": "Mark Done. The kit stays the research decoder until card I1."
+    },
+    {
+      "id": "D7",
+      "group": "01 Landed",
+      "evidence": "done",
+      "title": "Where Spider stores the inputs the decoder used to miss",
+      "tag": "sprj2json.py",
+      "sections": [["From the v1.4 source, checked on the pack", "<ul><li><b>Link marker byte 0:</b> bits 4–5 type (0 FS, 1 SS, 2 FF, 3 SF); bit 0 volume lag, else time; bit 1 is “% of volume” or “Day”, else “Unit of volume” or “Hour”; bit 2 Strict, else “Not earlier than”. 272 of 272 probe links. The same bits match 54 “% of volume” links on 1km_road and CORP00103. The probe files named “pct” were imported as “Unit of volume”, so a true percent lag is proved on those two projects, not on the pack.</li><li><b>Link marker byte 1 bit 2</b> means a second lag exists. The <code>f_Double</code> string tag is also present only when the link is double (1 of 1). The decoder writes the flag from the tag. The second lag’s unit and type are not decoded (card P6).</li><li><b>Activity marker byte 0:</b> bit 1 ALAP; bits 2–3 duration type (0 Duration, 4 Productivity, 8 Hammock, 12 Milestone). 452 of 452 activities, including 3 ALAP and 3 hammock.</li><li><b>Split</b> is string tag <code>0x58</code>, present only when Split is Yes (4 of 4).</li><li><b>Assignment marker byte 0 bit 1</b> is variable load (181 assignments, 3 variable).</li><li><b>Strings:</b> the file declares no code page. Default is <code>cp1252</code>, which matches Spider’s JSON (<code>ÊÑ-6</code>). <code>--encoding cp1251</code> shows the Russian templates (<code>КС-6</code>). A mid-session note that said the default would be cp1251 is retired; the kit and the PRD both default to cp1252.</li></ul>"]],
+      "rec": "Mark Done. Which spelling Solvarium shows is card Q1."
+    },
+    {
+      "id": "D8",
+      "group": "01 Landed",
+      "evidence": "done",
+      "title": "Rules the 6 Oct gate already passed — do not rebuild them",
+      "tag": "171/210",
+      "sections": [["Passed on snapshot 0dd9e56", "<ul><li>R1 default order AlapStart ascending (RSC03, RSC25, RSC28). The field name <code>start</code> gives 5 of 17 on 1km_road v1; <code>alapStart</code> ascending gives 17 of 17.</li><li>R4 identical ties follow activity-table order (RSC26, RSC27 are not in the 39 failures). The parity review said the engine ties by duration. The gate did not fail those probes. Re-check only if a fresh run fails them.</li><li>R6 Optimization may reorder without a shorter finish. Closeness, not bit-exact order. All 17 Optimization runs passed on project finish.</li><li>R7 generated resource links are finish-to-start, lag 0. R11 drag is removal drag. R13 duration hours. R15 milestone after Friday 17:00. R16 start rolls to the next shift, finish stays at shift end. R20 weekend data date. R21 night calendar. R32 Academy matches Professional on renewable-only Standard / Advanced / Optimization. R35 hammock.</li><li>G2: Spider shows no iterations, time limit, objective or seed for Optimization. A Solvarium search budget is allowed only with an “[ours]” label.</li></ul>"]],
+      "rec": "Mark Done. A failing fresh gate is the only reason to reopen one of these."
+    },
+    {
+      "id": "P1",
+      "group": "02 Still partial",
+      "evidence": "partial",
+      "title": "1km_road versions 2 to 5, every field, CPM and resource-constrained",
+      "tag": "R-06",
+      "sections": [["What is left", "<p>Versions 2 to 5 carry progress in the performance rows (13, 42, 65, 98 rows). Actuals decoded from those rows match Spider on all 19 started activities. The in-repo progress tests pass. The exit test in the import PRD does not: every early date, late date, float and delay reason equal on both calculation modes.</p><p>Known misses before the progress merge, for the re-run to check: in v2, <code>drl</code> starts 134 h late while its finish is exact, and <code>pnd</code> restarts at 12:46 instead of 08:00 because a 50% volume lag is applied again to work already done. In v5, finished activities were being moved to the data date and a finish-to-finish link pushed later work by 24 h. The actual-date pin should stop that move. It has not been shown on these files.</p><p>No probe in the 116 has an actual start, actual duration, actual volume or percent complete. MODE11 runs the progressed-link option on a file with no progress.</p>"]],
+      "rec": "Build next, as soon as the owner’s 1km_road files are on the machine. This is the only progress proof."
+    },
+    {
+      "id": "P2",
+      "group": "02 Still partial",
+      "evidence": "partial",
+      "title": "Re-score the probe pack on the current engine",
+      "tag": "SCH-TEST",
+      "sections": [["What is left", "<p>The catalogue, the parity review and the 64-of-81 <code>.sprj</code> run all use snapshot 0dd9e56. After the four merges the six late-date runs should pass, and early dates should survive stripping result fields. That is an expectation, not a new 210-run table.</p><p>The addendum’s harness is not in this repo: mount the pack, <code>tools/schedmate_gate.mjs</code>, exact to the minute, Optimization scored on finish only, a run with zero activities fails. Material and cost rows stay expected-fail until those levellers exist.</p>"]],
+      "rec": "Build next. Until this exists, do not update the 171/210 headline."
+    },
+    {
+      "id": "P3",
+      "group": "02 Still partial",
+      "evidence": "partial",
+      "title": "Productivity duration is calculated, not read from DurPlan",
+      "tag": "R-14",
+      "sections": [["What is left", "<p><code>DurPlan</code> of a productivity activity is a Spider result: volume ÷ (productivity × number × load). CPM10 and CPM34 have volume and productivity and no duration in the file (Spider shows 10 h). They pass the JSON gate only because the engine reads <code>DurPlan</code>. They fail on the decoded <code>.sprj</code> alone.</p><p>The same derivation is what lets the no-leak gate drop <code>DurPlan</code> for those activities. On 1km_road, 15 of 17 activities are productivity-based, so this also blocks a clean no-leak score of that project.</p>"]],
+      "rec": "Build next, with the data-date and direction-date split in card E6."
+    },
+    {
+      "id": "P4",
+      "group": "02 Still partial",
+      "evidence": "partial",
+      "title": "Delay-reason text matches Spider’s wording",
+      "tag": "SCH-OUT",
+      "sections": [["Patterns the gate compares", "<ul><li><code>Resource \"…\" (Code: …); N days</code> — N in 24-hour days from CPM early start to the levelled start (RSC25, RSC11). Filled even when resource dependencies are off.</li><li><code>Activity \"…\" (Code: …); Type: Finish-Start; Calendar: …; Lag: …</code></li><li><code>Material \"…\" (Code: …); N days</code> and <code>Object \"Total cost\"; N days</code> — only after material and cost levelling.</li><li><code>ALAP; N days</code> on an ALAP activity (CPM21).</li></ul><p>The app derives a reason in the levelling trace. The probe gate wants this stored text, character for character.</p>"]],
+      "rec": "Build next after the renewable priority rules, before material and cost."
+    },
+    {
+      "id": "P5",
+      "group": "02 Still partial",
+      "evidence": "partial",
+      "title": "Skills and teams tables are decoded and not yet compared",
+      "tag": "D-15",
+      "sections": [["What is left", "<p>Gate 1 does not compare the skills table or the teams tables with Spider’s raw export. RSC14’s blank assignment Number is the pool member Spider picks by calculation mode, the same case as CPM v2, so it is not a decoder defect. RSC40 (crews) and RSC41 (which skill member is free) fail in the engine, which is separate from whether the tables were read.</p>"]],
+      "rec": "Build next inside the decoder kit, before the TypeScript port."
+    },
+    {
+      "id": "P6",
+      "group": "02 Still partial",
+      "evidence": "partial",
+      "title": "Double link: the flag is read, the second lag unit is not",
+      "tag": "CPM27",
+      "sections": [["What is left", "<p>One probe link has a second lag. The flag matches Spider. The decoder warns that the second lag’s unit and type are not decoded, and that is the one link-table miss (129 of 130). The engine also fails CPM27, so both sides are open: decode the second unit, and honour a double link in the CPM (card E5).</p>"]],
+      "rec": "Build next. One sample is enough to stop guessing the unit."
+    },
+    {
+      "id": "E1",
+      "group": "03 Engine next",
+      "evidence": "open",
+      "title": "Hard finish-not-later, and reserve stays non-negative",
+      "tag": "CPM20, CPM48",
+      "sections": [["Rule", "<p>Addendum step 2, after the late-finish cap that has landed. A finish-not-later constraint is hard in the backward pass. On CPM20, Spider keeps <code>Reserv</code> at 0, puts −2 in <code>f_ReservNegStartD</code>, and sets criticality type M. Correction G5 retires the main PRD sentence that reserve itself holds the negative. CPM48 is the same constraint driving the late dates of a chain. Both runs fail the old gate.</p>"]],
+      "rec": "Build next. First engine card."
+    },
+    {
+      "id": "E2",
+      "group": "03 Engine next",
+      "evidence": "open",
+      "title": "Negative lag is measured on the lag calendar",
+      "tag": "CPM43",
+      "sections": [["Rule", "<p>R17. One failing run: a negative finish-to-start lag that crosses a weekend, counted on the lag calendar. The early-date suites do not cover this probe.</p>"]],
+      "rec": "Build next, with E1."
+    },
+    {
+      "id": "E3",
+      "group": "03 Engine next",
+      "evidence": "open",
+      "title": "Blank lag calendar after import",
+      "tag": "CPM40",
+      "sections": [["Rule", "<p>R14, question Q1, still open for Vladimir. The text-import probes fail (Academy and v26). Until he answers, the addendum says keep calendar Code 1 (the main calendar), and do not treat “predecessor’s calendar, else main” as proved for a blank lag calendar. CPM39 is the pair that the fail list does not include.</p>"]],
+      "rec": "Build next using Code 1. Change it only if Vladimir answers Q1."
+    },
+    {
+      "id": "E4",
+      "group": "03 Engine next",
+      "evidence": "open",
+      "title": "ALAP activity sits on its late dates",
+      "tag": "CPM21",
+      "sections": [["Rule", "<p>R36. Start equals AlapStart, and the delay reason is <code>ALAP; N days</code>. This is one of the two CPM failures that also move the early dates (the other is the double link). The gap audit’s “ASAP/ALAP engine support absent” is this card.</p>"]],
+      "rec": "Build next."
+    },
+    {
+      "id": "E5",
+      "group": "03 Engine next",
+      "evidence": "open",
+      "title": "A double link uses both lags",
+      "tag": "CPM27",
+      "sections": [["Rule", "<p>The second lag changes early dates as well as late dates. Decoder side is card P6. Both have to land before this probe can pass from a <code>.sprj</code>.</p>"]],
+      "rec": "Build next, together with P6."
+    },
+    {
+      "id": "E6",
+      "group": "03 Engine next",
+      "evidence": "open",
+      "title": "Backward calculation from the direction date",
+      "tag": "MODE02, RSC33",
+      "sections": [["Rule", "<p>SCH-OPT-002 and R31 / R37. <code>DIRFORW</code> off places the chain so it ends at the direction date. On the old no-leak score these runs pass only when the engine reads Spider’s stored dates. The direction date is a result field today (E-11 in the import PRD). Resource-constrained backward is the same rule (RSC33).</p>"]],
+      "rec": "Build next. Count them as failures until they pass with Spider’s dates removed."
+    },
+    {
+      "id": "E7",
+      "group": "03 Engine next",
+      "evidence": "open",
+      "title": "Variable load and minimize-parallel",
+      "tag": "RSC09, RSC23",
+      "sections": [["Rule", "<p>R28, RCS-016. Four failing runs. <code>MINPARALL</code> on packs variable load onto the higher priority. Off, the assignments stay side by side. The gap audit marks variable load unsupported in the leveller. The decoder now reads the variable flag; the engine does not act on it.</p>"]],
+      "rec": "Build next. First resource card after the CPM leftovers."
+    },
+    {
+      "id": "E8",
+      "group": "03 Engine next",
+      "evidence": "open",
+      "title": "Any priority field, ascending or descending",
+      "tag": "RSC24, RSC32",
+      "sections": [["Rule", "<p>R3, RCS-008. The priority field is selectable and <code>ORDERASC</code> flips it. RSC32: duration ascending schedules the short activity first; descending schedules the long one first. RSC24 is descending order. One RSC24 run fails only when Spider’s dates are left in the input, so the no-leak score is the one that counts.</p>"]],
+      "rec": "Build next."
+    },
+    {
+      "id": "E9",
+      "group": "03 Engine next",
+      "evidence": "open",
+      "title": "Activity priority propagates to predecessors as a maximum",
+      "tag": "RSC30",
+      "sections": [["Rule", "<p>R5, correction G3. With priority operation on, a successor’s Prior passes back to its predecessors (the maximum), in Advanced and in Standard. RSC30: C has Prior 10, so B is scheduled before A even though A has the earlier late start. The v26 Advanced run fails the gate. RSC02 fails once Spider’s dates are stripped. The review’s Bridge test in Spider v26 agrees: priority operation on moves the finish from 21 Dec to 29 Dec. The stored Bridge schedule matches 1 of 36 fresh runs; that file is not a fixture until someone explains it.</p>"]],
+      "rec": "Build next. This supersedes any comment that priority does not propagate."
+    },
+    {
+      "id": "E10",
+      "group": "03 Engine next",
+      "evidence": "open",
+      "title": "Crews and more than one resource on an activity",
+      "tag": "RSC40",
+      "sections": [["Rule", "<p>Two failing runs, Academy and v26. No rule id in the catalogue. The app has a crew model on the day grid. This probe is the Spider leveller’s reading of a multi-resource assignment.</p>"]],
+      "rec": "Build next, with the skills card."
+    },
+    {
+      "id": "E11",
+      "group": "03 Engine next",
+      "evidence": "open",
+      "title": "A skill pool picks the free member",
+      "tag": "RSC41",
+      "sections": [["Rule", "<p>R29. Two failing runs. When the preferred member is busy, Spider picks another member of the skill. RSC43 (skill priority field <code>PRIORPOOL</code>) is not in the failure list. RSC14’s stored Number is the last calculation’s pick, not an input.</p>"]],
+      "rec": "Build next."
+    },
+    {
+      "id": "E12",
+      "group": "03 Engine next",
+      "evidence": "open",
+      "title": "Partial load is number times load over 100",
+      "tag": "RSC42",
+      "sections": [["Rule", "<p>R30. Two failing runs: three assignments at 60% on two units. Demand is Number × Load / 100 for the whole duration. A load that varies inside the activity (<code>Variable = Yes</code>) is card E7, not this one.</p>"]],
+      "rec": "Build next."
+    },
+    {
+      "id": "E13",
+      "group": "03 Engine next",
+      "evidence": "open",
+      "title": "Material, cost and combined levelling — Professional only",
+      "tag": "MAT, COST, COMBO",
+      "sections": [["After the renewable rules are green", "<ul><li>Material: the whole fixed or hourly requirement must be in stock at the start. Continuous consumption does not stretch the activity. MAT02 may start 2 seconds early (16:59:58). Competing consumers: the earlier late start takes the stock (MAT05). Reason text <code>Material \"…\"; N days</code>. Failing runs: MAT04, MAT05, and the material columns of COMBO01 and COMBO02.</li><li>Cost: total cost and cost components. Funding is a negative fixed cost. The successor starts on the funding date exactly, with no 2-second epsilon (COST02, COST04). Reason <code>Object \"Total cost\"; N days</code>.</li><li>Academy: material and cost keys do nothing, and the dates stay on the CPM or renewable result (MAT-007, COST-006). A Solvarium Academic profile has to match that. Professional is the only profile these probes can prove.</li><li>Optimization under combined constraints is closeness on the finish, not an exact order (COMBO-005).</li></ul>"]],
+      "rec": "Defer until E1–E12 pass. Then Build next on the v26 fixtures only."
+    },
+    {
+      "id": "E14",
+      "group": "03 Engine next",
+      "evidence": "open",
+      "title": "Previous-version method has no Spider result to match",
+      "tag": "MODE07",
+      "sections": [["What is left", "<p>The method reuses the activity order of a chosen earlier file and should abort when that file is missing. MODE07 was imported and produced no export, so it is the one probe of 116 with no result, and the one defined run that was not recorded. Nothing can be called a pass.</p>"]],
+      "rec": "Need info: a previous-version file from an earlier Spider build, then a result export."
+    },
+    {
+      "id": "I1",
+      "group": "04 Import into the app",
+      "evidence": "open",
+      "title": "Read .sprj in the browser and pass it to the existing Spider import",
+      "tag": "R-01",
+      "sections": [["What is left", "<p>The app refuses <code>.sprj</code> and <code>.sdoc</code>. The Python decoder is good enough to feed the engine for the parity work. The import PRD puts the TypeScript port at phase P5: same golden files in CI, Python and TypeScript byte-identical, no server and no upload. Porting before Gate 1 is frozen would copy silent failures into the product. v1.2’s “OK with zero activities” is the example.</p><p>With the reader: several files of one project become ordered versions (tag 0x43, data date tag 0x53); times stay as Spider’s UTC instants; actuals come from the performance rows; an unknown structure fails with a message and never reports OK.</p>"]],
+      "rec": "Defer the port. Build the engine cards on the Python decoder’s JSON first."
+    },
+    {
+      "id": "I2",
+      "group": "04 Import into the app",
+      "evidence": "open",
+      "title": "Nine activity flags have no non-default sample",
+      "tag": "R-23",
+      "sections": [["Absent unless assume-defaults is on", "<p>On all 786 activity rows in the pack these are Spider’s default, so the decoder cannot learn where they are stored: <code>f_ContinuousWork</code>, <code>f_TakeInSched</code>, <code>f_Adjusted</code>, <code>CalcDif</code>, <code>MultSpend</code>, <code>f_BrokenLink</code>, <code>f_BrokenLink2</code>, <code>f_InterruptNotLong</code>, <code>f_InterruptNotLongUnit</code>. Summary tables (WBS and OBS costs and objects, report fields) and <code>standardFields</code> are also not produced. They are a decoder completeness item, not an engine rule.</p>"]],
+      "rec": "Need info: one probe per flag with a non-default value, then decode it. Do not invent the defaults in the output."
+    },
+    {
+      "id": "I3",
+      "group": "04 Import into the app",
+      "evidence": "open",
+      "title": "77-table Spider text round-trip, and the free-tier cap",
+      "tag": "Gap audit",
+      "sections": [["Separate from .sprj", "<ul><li>The relational TSV set is the supported Spider exchange today. Most of the 77 tables are carried raw. There is no CI gate that Spider 23.08 loads an export with <code>CREATEPROJFILE()</code> and zero differing cells. That check needs the owner’s Spider.</li><li>The main PRD’s free tier (default 40 activities, read-only when over the cap) is not enforced. Plans are Free / Pro / Team by project count. Licence keys and offline activation are not built. The addendum’s Academic versus Professional split (card E13) is the edition rule that affects scheduling; the 40-activity cap is a product decision on top of it.</li></ul>"]],
+      "rec": "Defer the cap and the licence keys. The TSV round-trip waits on an owner load in Spider."
+    },
+    {
+      "id": "X1",
+      "group": "05 Product gaps",
+      "evidence": "open",
+      "title": "Nine Spider PRD rows with no implementation",
+      "tag": "Gap audit",
+      "sections": [["Missing, as audited this morning", "<ul><li><b>GRP-002</b> Distribute a phase to a subproject file and merge it back, with a conflict report.</li><li><b>RCS-004</b> Level materials, material sets, cost components and funding, including portfolio expenses. Same work as card E13.</li><li><b>SCH-014</b> Incremental recalculation, about 50 ms for 5,000 activities, and a “recalculate diagrams automatically” flag.</li><li><b>ACT-005</b> Satellite hammocks that follow the main activity, including interruptions.</li><li><b>RCS-009</b> Previous-version levelling. Same work as card E14.</li><li><b>RCS-012</b> Hammock minimum quantity and workload while levelling.</li><li><b>SCH-012</b> Adjustable durations: start earlier or last longer at a reduced workload, with Cancel.</li><li><b>WEB-002</b> Embedded viewer with Gantt, dashboard and performance-input forms behind product users.</li><li><b>NFR-014</b> Licence keys, offline activation, edition flags, free-tier cap.</li></ul><p>The audit’s 92 partial rows are real, and many are Spider’s desktop window rather than a calculation. The ones that change a planner’s dates are the engine cards above: priority propagation, ALAP, backward scheduling, variable load, teams, interruptions while levelling, and productivity back-calculation. Reports, pivot tables and SP-trend templates are Hermes’s claim.</p>"]],
+      "rec": "Defer the nine, except RCS-004 and RCS-009 which are E13 and E14. Do not start the window-chrome partials from this page."
+    },
+    {
+      "id": "Q1",
+      "group": "06 Decisions",
+      "evidence": "decision",
+      "title": "Which spelling of the Russian templates should Solvarium show?",
+      "tag": "R-09",
+      "sections": [["The choice", "<p>The bytes are the same. cp1252 matches Spider’s JSON export (<code>ÊÑ-6</code>). cp1251 is what Spider’s raw text export writes (<code>КС-6</code>). The kit defaults to cp1252 so a diff against Spider JSON stays honest. The product can still display cp1251.</p>"]],
+      "rec": "Need info. Until you choose, keep the kit default cp1252 for any parity diff."
+    },
+    {
+      "id": "Q2",
+      "group": "06 Decisions",
+      "evidence": "decision",
+      "title": "Questions only Vladimir can close",
+      "tag": "Addendum §10",
+      "sections": [["Open, and they must not block the proved rules", "<ul><li>Q1. Blank lag calendar: predecessor, successor, or calendar Code 1? Working assumption is Code 1 (card E3).</li><li>Q2. Which calendar counts float days when several calendars meet.</li><li>Q11. What Advanced does beyond Standard. Fixtures are still matched exactly; the operator is unpublished.</li><li>For a finished predecessor, does a finish-to-finish or start-to-start link still constrain the successor?</li><li>Once a predecessor is in progress, is a start-to-start volume lag measured on the total volume or the remaining volume? This is the <code>pnd</code> case on 1km_road v2.</li><li>After progress, which copy of <code>DurPlan</code> does Spider use?</li><li>Are the dates stored in the <code>.sprj</code> always from the last calculation, and is there a flag for which method wrote them?</li><li>What identifies the writing build? Format number 97 is shared by Academy 23.08 and Professional 26.10 and is not a version.</li><li>Why the stored Bridge schedule matches 1 of 36 fresh Spider runs. Needed only if Bridge becomes a fixture.</li></ul>"]],
+      "rec": "Need info. Build E1–E12 on the high-confidence probes without these answers."
+    },
+    {
+      "id": "Q3",
+      "group": "06 Decisions",
+      "evidence": "decision",
+      "title": "Optimization is closeness. The time budget is ours, not Spider’s.",
+      "tag": "G2",
+      "sections": [["Policy already in the addendum", "<p>Score Optimization and Optimization Plus by the project finish in hours, plus peak and cost. Fail when Solvarium finishes later, or when the difference is missing. Do not fail because the activity order differs. The 17 recorded runs passed that way on the old snapshot, including 1km_road v1 where <code>alapStart</code> ascending reproduced all 17 starts and finishes.</p><p>Do not add iterations, a time limit, an objective or a seed on a page that claims to be Spider’s dialog. A Solvarium search budget may exist on our own settings page.</p>"]],
+      "rec": "Mark Done if you accept the addendum. Say so on the button; the evidence colour stays a decision until you do."
+    },
+    {
+      "id": "Z1",
+      "group": "07 Retire these sentences",
+      "evidence": "done",
+      "title": "Sentences from earlier notes that the current files contradict",
+      "tag": "Handover",
+      "sections": [["Current fact, then the sentence to stop using", "<ul><li>Finished and in-progress work stays on actual dates, and CurTime is the data date (<code>68cc5399</code>, progress 26). Retire “the engine does not apply progress”.</li><li>The kit default code page is cp1252. Retire “default cp1251”.</li><li>A double link is marker byte 1 bit 2 and a string tag; the second lag’s unit is still undecoded. Retire both “the flag is only a tag” and “the second lag is fully decoded”.</li><li>Detailed schedule is a checkbox. Retire “four methods, including Detailed”.</li><li>Reserve stays at least zero. Retire “Reserv holds the negative float”.</li><li>Priority propagates as a maximum when priority operation is on. Retire “propagation is off” and the Bridge comment that treated 1 of 36 as proof it does not propagate.</li><li>The 171/210 and 64/81 figures are snapshot 0dd9e56. Retire them as the current engine score. Also retire a pooled cell-equality percentage as a parity measure.</li><li>The gap-audit file was written before the four merges and is uncommitted. Retire its engine rows for late dates, the start-to-start cap, progress and the early-date leak. Its nine missing product rows still stand.</li></ul>"]],
+      "rec": "Mark Done once the next session has read this card. Do not copy the retired sentences into HANDOFF."
+    }
+  ]
+}
+</script>
+<script>
+const D = JSON.parse(document.getElementById("data").textContent);
+const key = D.storageKey, def = D.choices, N = D.items.length, fname = (D.slug || "review") + ".review.json";
+let st = JSON.parse(localStorage.getItem(key) || "{}"); st.a = st.a || {}; st.s = st.s || {}; st.g = st.g || "";
+let F = "all", G = "all"; const open = {};
+const $ = id => document.getElementById(id), persist = () => localStorage.setItem(key, JSON.stringify(st));
+const esc = s => String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const evLab = {done:"Landed", partial:"Partial", open:"Open", decision:"Decision"};
+$("legend").innerHTML = D.legend;
+const groups = [...new Set(D.items.map(d => d.group))];
+function tabs(){
+  $("tabs").innerHTML = ["all", ...groups].map(g => {
+    const n = g === "all" ? N : D.items.filter(d => d.group === g).length;
+    const lab = g === "all" ? "All" : g.replace(/^\d+\s/, "");
+    return `<span class="pill ${G===g?"on":""}" data-g="${esc(g)}">${esc(lab)} (${n})</span>`;
+  }).join("");
+  $("tabs").querySelectorAll("[data-g]").forEach(p => p.onclick = () => { G = p.dataset.g; tabs(); draw(); });
+}
+function pills(){
+  const f = ["all","open-ev","partial","decision","unanswered","Done","Build next","Defer","Need info","note"];
+  const lab = ["All evidence","Open","Partial","Decisions","Unanswered","Marked done","Build next","Defer","Need info","With a note"];
+  $("flt").innerHTML = f.map((x,i) => `<span class="pill ${F===x?"on":""}" data-f="${esc(x)}">${esc(lab[i])}</span>`).join("");
+  $("flt").querySelectorAll("[data-f]").forEach(p => p.onclick = () => { F = p.dataset.f; pills(); draw(); });
+}
+function stats(){
+  const c = {done:0, partial:0, open:0, decision:0};
+  D.items.forEach(d => { if (c[d.evidence] != null) c[d.evidence]++; });
+  $("stats").innerHTML = [
+    [c.done, "Landed"],
+    [c.partial, "Partial"],
+    [c.open, "Open"],
+    [c.decision, "Your decision"],
+    [N, "Cards"]
+  ].map(([n,s]) => `<div class="stat"><b>${n}</b><span>${s}</span></div>`).join("");
+}
+function draw(){
+  const L = $("list"); L.innerHTML = ""; let last = null;
+  D.items.forEach((d,i) => {
+    const a = st.a[d.id], sg = (st.s[d.id] || "").trim(), k = def.indexOf(a);
+    if (G !== "all" && d.group !== G) return;
+    if (F === "open-ev" && d.evidence !== "open") return;
+    if (F === "partial" && d.evidence !== "partial") return;
+    if (F === "decision" && d.evidence !== "decision") return;
+    if (F === "unanswered" && a != null) return;
+    if (F === "note" && !sg) return;
+    if (def.includes(F) && a !== F) return;
+    if ((d.group || "") !== last) {
+      last = d.group || "";
+      const h = document.createElement("h2"); h.className = "grp"; h.textContent = last; L.appendChild(h);
+    }
+    const c = document.createElement("div");
+    c.className = "card ev-" + (d.evidence || "open") + (k >= 0 ? " c" + k : "") + (open[d.id] ? " open" : "");
+    const secs = (d.sections || []).map(([h,t]) => `<h4>${esc(h)}</h4><p>${t}</p>`).join("");
+    c.innerHTML = `<div class=hd><div class=n>${esc(d.id)}</div><h3>${esc(d.title)}<small>${a != null ? "Your call: " + esc(a) : "Evidence: " + esc(evLab[d.evidence] || d.evidence)}</small></h3>${sg ? '<span class=hasnote>has a note</span>' : ""}<span class="ev ${esc(d.evidence)}">${esc(evLab[d.evidence] || "")}</span>${d.tag ? `<span class=tag>${esc(d.tag)}</span>` : ""}</div>
+<div class=body><div>${secs}${d.rec ? `<div class=rec><b>Suggested call:</b> ${esc(d.rec)}</div>` : ""}</div>
+<div class=btns>${def.map((ch,j) => `<button data-k=${j} class="${a===ch ? "sel c"+j : ""}">${esc(ch)}</button>`).join("")}</div>
+<label class=s>Note for the next session</label><textarea placeholder="Suite result, owner answer, or a change to this card...">${esc(st.s[d.id] || "")}</textarea></div>`;
+    c.querySelector(".hd").onclick = () => { open[d.id] = !open[d.id]; c.classList.toggle("open"); };
+    c.querySelectorAll(".btns button").forEach(b => b.onclick = e => { e.stopPropagation(); st.a[d.id] = def[+b.dataset.k]; persist(); open[d.id] = true; draw(); });
+    const ta = c.querySelector("textarea");
+    ta.oninput = () => { st.s[d.id] = ta.value; persist(); head(); };
+    ta.onclick = e => e.stopPropagation();
+    L.appendChild(c);
+  });
+  head();
+}
+function head(){
+  const n = D.items.filter(d => st.a[d.id] != null).length;
+  $("cnt").textContent = n + " / " + N + " marked";
+  $("pb").style.width = (n / N * 100) + "%";
+}
+function md(){
+  let t = "# " + D.title + "\n\nFile: " + fname + "\n";
+  let g = null;
+  D.items.forEach(d => {
+    const a = st.a[d.id], sg = (st.s[d.id] || "").trim();
+    if (d.group !== g) { g = d.group; t += "\n## " + g + "\n"; }
+    t += `- **${d.id}** ${d.title} — evidence **${evLab[d.evidence] || d.evidence}**, call **${a != null ? a : "unmarked"}**`;
+    if (sg) t += `\n  - Note: ${sg.replace(/\n/g, "\n    ")}`;
+    t += "\n";
+  });
+  if (st.g.trim()) t += "\n## Notes for the next session\n" + st.g.trim() + "\n";
+  return t;
+}
+function payload(){
+  return JSON.stringify({page: D.title, slug: D.slug, saved: new Date().toISOString(),
+    answers: D.items.map(d => ({id: d.id, title: d.title, group: d.group, evidence: d.evidence, answer: st.a[d.id] ?? null, suggestion: st.s[d.id] || ""})),
+    overall: st.g, markdown: md()}, null, 1);
+}
+function dl(name, txt, type){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([txt], {type}));
+  a.download = name; a.click();
+}
+const idb = () => new Promise((r,j) => { const q = indexedDB.open("review-handles", 1); q.onupgradeneeded = () => q.result.createObjectStore("h"); q.onsuccess = () => r(q.result); q.onerror = j; });
+const hget = async () => { try { const d = await idb(); return await new Promise(r => { const q = d.transaction("h").objectStore("h").get(key); q.onsuccess = () => r(q.result); }); } catch (e) {} };
+const hput = async h => { try { const d = await idb(); d.transaction("h","readwrite").objectStore("h").put(h, key); } catch (e) {} };
+async function saveFile(){
+  let msg;
+  try {
+    if (window.showSaveFilePicker) {
+      let h = await hget();
+      if (h) { const p = await h.queryPermission({mode:"readwrite"}); if (p !== "granted" && (await h.requestPermission({mode:"readwrite"})) !== "granted") h = null; }
+      if (!h) { h = await showSaveFilePicker({suggestedName: fname, types:[{description:"Review", accept:{"application/json":[".json"]}}]}); await hput(h); }
+      const w = await h.createWritable(); await w.write(payload()); await w.close();
+      msg = "Saved to file " + h.name;
+    } else { dl(fname, payload(), "application/json"); msg = "Downloaded " + fname; }
+  } catch (e) {
+    if (e.name === "AbortError") return;
+    dl(fname, payload(), "application/json"); msg = "Downloaded " + fname;
+  }
+  const t = new Date().toLocaleTimeString();
+  $("sv").textContent = "Saved " + t;
+  $("where").innerHTML = "<b>" + esc(msg) + "</b> at " + t + ". Next session: open this page and, if the json is elsewhere, load it with the file input.";
+}
+$("save").onclick = $("hsave").onclick = saveFile;
+$("ld").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => {
+    const j = JSON.parse(t);
+    (j.answers || []).forEach(x => { if (x.answer != null) st.a[x.id] = x.answer; if (x.suggestion) st.s[x.id] = x.suggestion; });
+    if (j.overall) st.g = j.overall;
+    persist(); $("gnote").value = st.g; draw();
+  });
+};
+$("gnote").value = st.g;
+$("gnote").oninput = e => { st.g = e.target.value; persist(); };
+$("copy").onclick = () => { const t = md(); $("out").textContent = t; navigator.clipboard && navigator.clipboard.writeText(t); };
+$("dl").onclick = () => dl((D.slug || "review") + ".md", md(), "text/markdown");
+$("reset").onclick = () => { if (confirm("Clear your marks and notes? The evidence colours stay.")) { st = {a:{}, s:{}, g:""}; persist(); $("gnote").value = ""; draw(); } };
+stats(); tabs(); pills(); draw();
+</script>
+</body></html>
