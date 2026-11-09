@@ -6,7 +6,7 @@ import {
   DEFAULT_AXES, axisChoices, axisValue, normalizeAxes, solutionType, clusterNear, clusterLabel, filterSolutions, setFavourite,
   metricsTable, toCsv, compareTwo, movedActivities, rangeSummary,
 } from '../src/analysis/optimize/solutionSet.js';
-import { metricsOf, scoreSolution, optimizeAcrossPlans } from '../src/analysis/optimize/solutionMetrics.js';
+import { metricsOf, scoreSolution, optimizeAcrossPlans, scoreTargeted } from '../src/analysis/optimize/solutionMetrics.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -142,6 +142,23 @@ eq(again.records.map(r => [r.key, r.calendarDays, r.cost]), out.records.map(r =>
 let replay2 = true;
 for (const r of out.records) { const p = plans.find(x => x.id === r.planId).project; replay2 = replay2 && E.airl(solutionProject(p, {}, r.sol), r.sol.order).makespan === r.calendarDays; }
 ok(replay2, 'every record replays identically through plain airl');
+
+// ---- G32 gap: a Targeted Optimization result is its own series on the scatter ----
+console.log('targeted series');
+// Cut B from 6 to 4 days (cuts { B: 2 }): A 0-4, B 4-8, E 8-11, C 0-3 -> makespan 11 on the 7-day calendar (2 sooner than the 13 above).
+// direct = R1 (4 + 4) x 100 + R2 (3 + 3) x 50 = 1100. The crash premium of the result (250) is added to the plan's own cost.
+const snapshot = JSON.stringify(net);
+const tgt = scoreTargeted(net, { cuts: { B: 2 }, addedCost: 250 }, { n: 7, planId: 'p1', planLabel: 'Plan', startDate: '2024-07-15' });
+const nominal = findSolutions({ ...net, activities: net.activities.map(x => (x.id === 'B' ? { ...x, dur: 4 } : x)) }, {}, { seed: 1, n: 1, budget: 60 })[0];
+eq([tgt.scenarioId, tgt.type, tgt.n, tgt.key], ['targeted', 'targeted', 7, 'p1|targeted|7'], 'its own series: scenario targeted, type targeted, numbered after the others');
+eq([tgt.calendarDays, tgt.finish, tgt.direct], [11, 11, 1100], 'makespan 11 (2 sooner than 13), direct cost 1100');
+eq([tgt.S.B, tgt.ms.B, tgt.ms.E], [4, 8, 11], 'B now runs 4-8 and E ends on day 11');
+near(tgt.cost, nominal.cost + 250, 'cost = the cut plan\'s own cost + the 250 crash premium');
+eq(JSON.stringify(net), snapshot, 'the project is not changed');
+near(scoreTargeted(net, { cuts: { B: 2 }, addedCost: null }, { n: 1, planId: 'p1', planLabel: 'Plan', startDate: '2024-07-15' }).cost, nominal.cost, 'no cost data (addedCost null): no premium added');
+eq(scoreTargeted(net, { cuts: {}, addedCost: 0 }, { n: 1, planId: 'p1', planLabel: 'Plan', startDate: '2024-07-15' }), null, 'no cuts: nothing to plot');
+eq(scoreTargeted(net, { cuts: { GONE: 3 }, addedCost: 0 }, { n: 1, planId: 'p1', planLabel: 'Plan', startDate: '2024-07-15' }), null, 'cuts of activities that are not in the plan: nothing to plot');
+eq(scoreTargeted(net, { cuts: { B: 2 }, addedCost: 250 }, { n: 7, planId: 'p1', planLabel: 'Plan', startDate: '2024-07-15' }).cost, tgt.cost, 'same input, same record');
 
 console.log(fails ? `\ntest:optimize-screen: ${fails} failed` : '\ntest:optimize-screen: all passed');
 process.exit(fails ? 1 : 0);
