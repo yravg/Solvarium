@@ -2,6 +2,8 @@
 // the window. Rendered once by QuickAccess; opened through quick/menuApi.js.
 // T-02-08 (UX-12): also the ribbon's ☰ Menus dropdown. Optional props: `onClose` (default: the quick store's closeMenu), `menu.testid` /
 // `menu.label`, `menu.anchor` (the opener element), and items with `sub: [items]` open a nested menu of the same component (Right / Enter / Space opens, Left / Esc closes it).
+// PM-023 (P6 Mode): `split: true` with `sub` and `run` = the caption runs, the arrow (click or Right) opens the nested menu; `keep: true` runs without
+// closing the menu; `accel: '1'` = that key runs the item while its menu has focus.
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getQuick } from '../logic/quick.js';
 import { stepMenu } from '../logic/contextMenu.js';
@@ -48,10 +50,10 @@ export default function ContextMenu({ menu, onClose, onDone }) {
     const b = ref.current && ref.current.querySelector(':scope > [data-cm-idx="' + i + '"]'), r = b && b.getBoundingClientRect();
     if (r) setSub({ i, x: r.right - 4, y: r.top - 5, flipX: r.left });
   };
-  const run = (it, i) => {
+  const run = (it, i, e) => {
     if (it.disabled) return;
-    if (it.sub) { if (sub && sub.i === i) setSub(null); else { setAt(i); openSub(i); } return; }
-    done();
+    if (it.sub && (!it.split || (e && e.target && e.target.closest && e.target.closest('.sub')))) { if (sub && sub.i === i) setSub(null); else { setAt(i); openSub(i); } return; }
+    if (!it.keep) done();
     if (it.run) it.run();
   };
   const onKey = (e) => {
@@ -62,6 +64,10 @@ export default function ContextMenu({ menu, onClose, onDone }) {
     if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); setSub(null); setAt(stepMenu(menu.items, -1, e.key === 'Home' ? 1 : -1)); return; }
     if (e.key === 'ArrowRight' && it && it.sub) { e.preventDefault(); e.stopPropagation(); if (!it.disabled) openSub(at); return; }
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (it && it.type === 'item') run(it, at); return; }
+    if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      const j = menu.items.findIndex(x => x.accel && !x.disabled && x.accel.toLowerCase() === e.key.toLowerCase());
+      if (j >= 0) { e.preventDefault(); e.stopPropagation(); setAt(j); run(menu.items[j], j); return; }
+    }
     if (e.key === 'Tab') e.preventDefault();
   };
   const subOf = sub && menu.items[sub.i];
@@ -73,9 +79,9 @@ export default function ContextMenu({ menu, onClose, onDone }) {
       {menu.items.map((it, i) => it.type === 'head'
         ? <div key={'h' + i} className="wq-cm-head" role="presentation">{it.title}</div>
         : (
-          <button type="button" key={it.key + i} role={it.role || "menuitem" /* role="menuitem" */} tabIndex={i === at ? 0 : -1} data-cm-idx={i} className={'wq-cm-item' + (i === at ? ' at' : '') + (it.disabled ? ' off' : '') + (it.locked ? ' locked' : '') + (it.danger ? ' danger' : '') + (it.sep ? ' sep' : '')} data-testid={it.testid || 'wq-cm-' + it.key}
+          <button type="button" key={it.key + i} role={it.role || "menuitem" /* role="menuitem" */} tabIndex={i === at ? 0 : -1} data-cm-idx={i} className={'wq-cm-item' + (i === at ? ' at' : '') + (it.disabled ? ' off' : '') + (it.locked ? ' locked' : '') + (it.danger ? ' danger' : '') + (it.sep ? ' sep' : '') + (it.split ? ' split' : '')} data-testid={it.testid || 'wq-cm-' + it.key}
             aria-disabled={it.disabled || it.locked ? 'true' : undefined} aria-checked={it.role === 'menuitemcheckbox' || it.role === 'menuitemradio' ? (it.on ? 'true' : 'false') : undefined} aria-haspopup={it.sub ? 'menu' : undefined} aria-expanded={it.sub ? (sub && sub.i === i ? 'true' : 'false') : undefined}
-            title={it.disabled || it.locked ? it.reason : undefined} data-tip={it.locked ? it.reason : undefined} onMouseEnter={() => { if (it.disabled) return; setAt(i); if (it.sub) openSub(i); else if (sub) setSub(null); }} onClick={() => run(it, i)}>
+            title={it.disabled || it.locked ? it.reason : undefined} data-tip={it.locked ? it.reason : undefined} onMouseEnter={() => { if (it.disabled) return; setAt(i); if (it.sub && !it.split) openSub(i); else if (sub && sub.i !== i) setSub(null); }} onClick={(e) => run(it, i, e)}>
             <span className="ck">{it.on ? '\u2713' : it.locked ? <G n="lock" s={11} /> : ''}</span>
             <span className="ico">{it.icon ? <G n={it.icon.startsWith('p6:') ? it.icon : 'p6:' + it.icon} s={16} /> : null}</span>
             <span className="l">{it.label}{it.note && !it.disabled ? <em>{it.note}</em> : null}</span>
