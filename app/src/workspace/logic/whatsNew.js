@@ -50,6 +50,10 @@ export const RELEASES = [
       t('projects', 'pf-new', 'Make a folder here, then move projects into it.')),
     e('ALI-46', 'new', 'Support access, trial shelf, Export to P6 from Explore', 'Share can block support staff from one project. Projects home shows a Trial projects shelf during the free trial. From Explore, Export to P6 opens the XER export for that solution, with assignments, costs and milestones.',
       t('projects', 'home-shelf-development', 'Open a Development project, find solutions, then press Export to P6 on one.')),
+    e('ALI-32', 'new', 'Optimize screen', 'One screen for any open project: compare scenarios and solutions on one scatter, choose the axes, group near-equal solutions, filter by cost, duration, utilization and criticality, star one favourite, compare solutions side by side with a CSV, and run across several versions.',
+      s('F192', 'f192', 'Pick the axes and click a dot to see that solution.')),
+    e('ALI-36', 'new', 'Site canvas', 'Put a site plan (PNG, JPG, SVG or PDF up to 10 pages) on a whiteboard next to the Gantt. Draw blocks, tie tasks to them, draw the sequence, colour blocks by crew, equipment, material or status with working and calendar days, play the plan by day, week or month, and filter the Gantt to the blocks you pick.',
+      s('F193', 'f193', 'Upload a site plan or start from the sample yard, then draw blocks.')),
   ] },
   { id: 'contract-tab', date: '2026-11-08', title: 'Contract tab', entries: [
     e('CT-01', 'new', 'Contract tab', 'Agreement, milestones with liquidated damages, Exhibit A scope by industry and Exhibit C schedule rules per contract form. LD exposure per update period and scenario, notice deadlines and EoT; Development projects open with a sample agreement.',

@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- ALICE G32 Optimize screen (F192, built on the VPS): scatter of plans, scenarios and solutions with an axes chooser, clustering, colours, numbered solutions and popover, one favourite, compare table, CSV and Gantt overlay, a solutions filter, and a run across versions; pure cores in `analysis/optimize`, suite `test:optimize-screen`. Gaps: Targeted Optimization does not add its solutions to this scatter; no UI smoke test.
+- ALICE G36 Site canvas (F193, built on the VPS): a whiteboard on the site plan beside the Gantt, upload (PNG, JPG, SVG, PDF up to 10 pages) and lock, blocks with shape, text and snap, tasks tied to blocks, a drawn sequence applied as links in one Undo, colour and working / calendar days per block, a Day / Week / Month timelapse, and group and Gantt filter by block; suite `test:site-canvas`. Gaps: custom property and PDF markup block sources, per-solution timelapse, Gantt row grouping.
 - `vite preview` now proxies the accounts API like the dev server, so a built app (the fast VPS preview on port 33102) signs in and reaches `/api` the same way.
 - Fix: the app failed to load. `state/team.js` (G43) had four unclosed `teamSet({ msg: ... })` calls and `ExploreScenarios.jsx` (G46) declared `openFeature`, the strings import, `exportP6` and one Export button twice. No test imports those files, so the gate stayed green; `npm run build` now passes and every `src` .js / .jsx file parses.
 - ALICE assumed rules (G34, G38, G39, G43) approved by the owner on 2026-11-09; each keeps its ASSUMED note in the code, listed in `docs/handoff/alice-parity.md`.

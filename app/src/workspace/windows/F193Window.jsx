@@ -70,7 +70,7 @@ export default function F193Window({ api }) {
     return () => clearInterval(id);
   }, [playing, unit, last]);
 
-  if (!project) return <Root testid="f192"><div style={{ padding: 16 }}>{t('none')}</div></Root>;
+  if (!project) return <Root testid="f193"><div style={{ padding: 16 }}>{t('none')}</div></Root>;
 
   const paint = blockPaint(project, cpm, view, { by: lapse ? 'status' : view.by, day });
   const paintOf = (id) => paint.blocks.find(p => p.id === id);
@@ -183,7 +183,7 @@ export default function F193Window({ api }) {
   const dis = viewer;
 
   return (
-    <Root testid="f192">
+    <Root testid="f193">
       <div className="sc" style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
         <Strip title={t('title')} sub={t('sub')}>
           {img && img.name === SAMPLE_NAME ? <Tag testid="sc-sample">{t('sample')}</Tag> : null}
