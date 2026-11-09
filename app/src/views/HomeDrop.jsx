@@ -1,8 +1,8 @@
 // Home drop and import (docs/requirements/home-tab.prd.md HOM-020 to 027, HOM-073, HOM-080; boards HM02, HM03). The B1 Dropzone, vendored in
 // app/vendor/yravg-b1/components/dropzone.t1.jsx, under the composer. A file dropped anywhere on the page, dropped on the Dropzone or picked
 // goes into the Dropzone (one row with progress) and from there to app.importFile(file, { preview: true }): the same importer, upload guard
-// and import preview as everywhere else, so Cancel leaves the open project as it was. Several files: the first imports, the page says how many
-// were left out (HOM-025). The accept list, the limit, the first-of-many rule and the text keys come from workspace/logic/homeDrop.js.
+// and import preview as everywhere else, so Cancel leaves the open project as it was. Several files (D.planBatch): the schedule imports, table files
+// (.xlsx .csv) become chat references, another schedule is left out and the page says how many (HOM-025). The accept list, the limit, the first-of-many rule and the text keys come from workspace/logic/homeDrop.js.
 // Below 1100 px the Dropzone is hidden by CSS (HOM-080); a drop still imports through its input.
 import React from 'react';
 import { tr, useLocale } from '../i18n/index.js';
@@ -18,7 +18,7 @@ export default function HomeDrop({ app, v }) {
   const ref = React.useRef(null);
   const batch = React.useRef(null);
   const [note, setNote] = React.useState(null);
-  const count = (files) => setNote(D.dropNote(files ? files.length : 0));
+  const count = (files) => setNote(D.dropNote(files && files.length ? D.planBatch(Array.from(files, f => f.name)).left.length + 1 : 0)); // only the files left out
   const seen = React.useRef(new Set());
   // HOM-061: a file the Dropzone refuses itself (too large, wrong type) never reaches importFile; on Home its guard message goes to the
   // composer's error panel as a failed import does. Only the first new row of a drop counts (first of many, HOM-025).
@@ -30,13 +30,24 @@ export default function HomeDrop({ app, v }) {
   }, [app]);
   const imp = app.state.homeImport, shown = homeView({ phase: imp && imp.phase }).drop; // HOM-060: the Dropzone folds while the error panel shows
 
-  // one drop or pick = one batch: the Dropzone calls onUpload once per file in the same tick, only the first imports
-  const onUpload = React.useCallback((file, onProgress) => {
-    if (!batch.current) { const b = batch.current = { i: 0 }; Promise.resolve().then(() => { if (batch.current === b) batch.current = null; }); }
-    if (!D.takes(batch.current.i++)) return Promise.reject(new Error(tr('ws.home.dz_one_at_a_time')));
-    onProgress(0.05);
-    return app.importFile(file, { preview: true }).then(err => { if (err) throw new Error(String(err)); });
-  }, [app]);
+  // one drop or pick = one batch: the Dropzone calls onUpload once per file in the same tick. D.planBatch: the schedule imports, the table
+  // files (.xlsx .csv …) become chat references (app.chatRefAdd), another schedule file is left out (one at a time)
+  const onUpload = React.useCallback((file, onProgress) => new Promise((res, rej) => {
+    if (!batch.current) {
+      const b = batch.current = [];
+      Promise.resolve().then(() => {
+        if (batch.current === b) batch.current = null;
+        const plan = D.planBatch(b.map(x => x.file.name));
+        b.forEach((x, i) => {
+          const run = i === plan.schedule ? () => app.importFile(x.file, { preview: true }) : plan.refs.includes(i) ? () => app.chatRefAdd(x.file) : null;
+          if (!run) { x.rej(new Error(tr('ws.home.dz_one_at_a_time'))); return; }
+          x.onProgress(0.05);
+          run().then(err => (err ? x.rej(new Error(String(err))) : x.res()), x.rej);
+        });
+      });
+    }
+    batch.current.push({ file, onProgress, res, rej });
+  }), [app]);
 
   // HOM-020: a drop anywhere on the Home page counts. Outside the Dropzone area the files go into its input; the area handles its own drop.
   React.useEffect(() => {

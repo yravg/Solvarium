@@ -1,6 +1,9 @@
 // Agent chat: examples, send, analysis questions, proposals from analysis screens, accept/reject decisions and the Agent tab's values. Mixed into App (T-08-01).
 import { ANALYSIS_PRESETS, analysisLesson, answerAnalysis, answerRisksWithModel, compareEarlier, detectAnalysisIntent, earlierRuns, presetQuestion, riskHistoryFrom } from '../agent/analysisTools.js';
 import * as Agent from '../agent/agent.js';
+import { buildInsights, wantsOverview, OVERVIEW_PICK } from '../agent/insights.js';
+import * as ChatRefs from '../workspace/logic/chatRefs.js';
+import { planBatch } from '../workspace/logic/homeDrop.js';
 import { DEMO_TAG } from '../analysis/reports/demoInputs.js';
 import { EVAL_CASES } from '../agent/evalset.js';
 import { BROAD_CASES } from '../agent/evalset.broad.js';
@@ -76,7 +79,9 @@ export const agentChatActions = {
     }
     return ['Double the duration of #J5', 'When does #J14 finish?', 'Show critical path', 'Which activity is on the critical path?', 'What is the total float of #J5?', 'Which activity is causing the most delay?', 'How many overloaded resource-days are there?', 'What is the resource-constrained duration?', 'Level the schedule', 'Optimize for 1000 iterations', 'Run DCMA checks', 'Fix open ends', 'Optimize'];
   },
-  async agentSend(text, by = 'planner') {
+  // o.refs: chat references sent with this turn (Home composer, workspace/logic/chatRefs.js). A ready model reads their tables with the question
+  // (the rules' early query answer is skipped so the model sees them); with no model the first reply says what the files hold.
+  async agentSend(text, by = 'planner', o = {}) {
     const msg = String(text || '').trim();
     if (!msg || this.state.agent.busy || !this.state.ready) return;
     const p = this.project;
@@ -84,7 +89,15 @@ export const agentChatActions = {
     this.agentPush({ role: 'user', text: msg });
     tickOnboarding('agent');
     const busySteps = [{ id: 'read', label: 'Reading your message', at: 0 }]; this.setState(s => ({ agent: { ...s.agent, busy: true, busySteps } }));
-    const turn = this._agentTurn = Object.assign(openTurn(), { t0: Date.now(), text: msg, trace: busySteps, mem: memFor(this, p, msg) }), reply = (m) => (turn.stopped ? null : this.agentReply(m, turn)); // HOM-014: a stopped turn's replies are dropped
+    const refs = o && Array.isArray(o.refs) ? o.refs : [], R = refs.length ? ChatRefs : null;
+    const mod0 = this.state.agent.model, live = !!(mod0 && mod0.on && providerReady(activeProvider(mod0)));
+    const refsTxt = R && live ? R.refsBlock(refs) : '', refNote = R && !live ? R.refReadout(refs) : '';
+    let noted = false;
+    const turn = this._agentTurn = Object.assign(openTurn(), { t0: Date.now(), text: msg, trace: busySteps, mem: memFor(this, p, msg) }), reply = (m) => { // HOM-014: a stopped turn's replies are dropped
+      if (turn.stopped) return null;
+      const add = refNote && !noted && m && m.role === 'agent'; if (add) noted = true;
+      return this.agentReply(add ? { ...m, text: (m.text ? m.text + '\n\n' : '') + refNote } : m, turn);
+    };
     const step = (id, label, detail = null) => { if (turn.stopped || this._agentTurn !== turn) return; turn.trace = [...turn.trace, { id, label, detail, at: Date.now() - turn.t0 }]; this.setState(s => ({ agent: { ...s.agent, busySteps: turn.trace } })); }; // the busy log: what this turn really does, in order, at its real times; agentReply keeps it
     // AGT-002: every turn names its tool before it runs; a caller below the tool's tier gets a refusal, nothing runs (agent/tiers.js)
     const gate = (tool) => { const g = toolGate(tool, by); Object.assign(turn, { tool, tier: g.tier }); if (!g.ok) throw g; };
@@ -100,7 +113,7 @@ export const agentChatActions = {
       { const d = await import('../agent/dashApp.js').then(m => m.dashChatTurn(this, msg)); if (d) { gate(d.tool); step('dash', 'Reading the dashboard'); await reply(d.reply); return; } } /* DSH-030..032: dashboard wording -> a proposal card for ext.DASH, a tile explained, or the code-tile refusal */ { const x = (this._xTools && this._xTools.size ? await import('../plugins/agentTools.js').then(m => m.agentExtTurn(this, msg, { by })) : null) || (/\b(make|create|build|draft|write|buat\w*)\b[^.?!]{0,20}\bmod\b/i.test(msg) ? await import('../plugins/makeModChat.js').then(m => m.makeModTurn(this, msg)) : null) || (/\b(community|forum|komunitas)\b/i.test(msg) ? await import('../community/agentSearch.js').then(m => m.agentCommunityTurn(msg)).catch(() => null) : null); if (x) { await reply(x); return; } } // PLG-052 extension agent tools, MOD-009 make a mod (a draft, plugins/makeModChat.js), then community search (read only) { const m = await import('../analysis/newschedule/intent.js'), w = this.wsOpen && m.newScheduleIntent(msg); if (w) { gate('help'); step('build', 'Opening New schedule'); this.wsOpen('F190', { prefill: w }); await reply(m.prefillReply(w)); return; } } // NS-09: "new schedule for a 12 km pipeline starting 5 Jan" opens the wizard prefilled; rules only, writes nothing
       if (/\b(?:create|build|make|generate|draft|prepare|set\s+up|buat(?:kan)?|bikin|susun)\b[^.?!]{0,40}\b(?:schedules?|programmes?|jadwal)\b[^.?!]{0,20}\b(?:of|for|untuk)\b|\bnew\s+(?:schedule|project)\s+(?:of|for)\b/i.test(msg)) { gate('help'); step('build', 'Opening the Schedule Builder'); await reply({ role: 'agent', text: 'I can build it with the **Schedule Builder**: your description is filled in, then up to six scope questions (each can be skipped), a detail level, and Generate. The engine checks the schedule before anything opens, and you choose to open it as a new project or a version.', chips: [], mode: 'rules', builder: { describe: msg } }); return; } // GEN: "create a schedule of / for X" is a new schedule, not an edit of the open one; the reply opens the builder (agent/scheduleBuilder.js)
       const q = Agent.matchQuery(p, msg, { lastDiagnoseId: this.state.agent.lastDiagnoseId }); if (q) turn.queryType = q.type;
-      if (q && q.type !== 'count' && q.type !== 'fix_housekeeping') {
+      if (q && q.type !== 'count' && q.type !== 'fix_housekeeping' && !refsTxt) {
         gate('q:' + q.type);
         step('q', 'Answering from the schedule', q.type); const a = await this.agentAnswerQuery(q);
         await reply({
@@ -150,7 +163,7 @@ export const agentChatActions = {
         }
       }
       // Fast reply: when the rules already find an edit or a query, answer from them below and skip the model (slow, the default, asks it first)
-      const rulesFirst = this.agentReplySpeed() === 'fast' && (!!q || Agent.resolveEditIntent(p, msg, null, null, { startDate: this.state.startDate }).kind !== 'unknown');
+      const rulesFirst = !refsTxt && this.agentReplySpeed() === 'fast' && (!!q || Agent.resolveEditIntent(p, msg, null, null, { startDate: this.state.startDate }).kind !== 'unknown');
       if (!rulesFirst && ag.model && ag.model.on && providerReady(activeProvider(ag.model))) {
         const prov = activeProvider(ag.model);
         gate('propose_edits');
@@ -166,7 +179,7 @@ export const agentChatActions = {
             due = Date.now() + 60;
             this.setState(s => ({ agent: { ...s.agent, stream: said } }));
           };
-          const out = await this.modelStore.chat(prov.id, prov.model, grounding.system, [...history, { role: 'user', content: msg }], onDelta, turn.signal).finally(() => this.refreshAiUsage());
+          const out = await this.modelStore.chat(prov.id, prov.model, grounding.system, [...history, { role: 'user', content: refsTxt ? refsTxt + '\nQuestion: ' + msg : msg }], onDelta, turn.signal).finally(() => this.refreshAiUsage());
           const modeTag = 'llm:' + (out.via || prov.id) + '/' + (out.viaModel || prov.model); // AI Capabilities fallback: name the provider that answered
           if (out.toolArgs) {
             // The model phrases the edit; agent.js decides it (wording and #mentions win).
@@ -215,6 +228,12 @@ export const agentChatActions = {
         return;
       }
       if (cat) { gate('kb_answer'); await reply(cat.reply); return; } // the model said nothing usable: the catalogue answer stands
+      if (wantsOverview(msg) && p && p.activities && p.activities.length) { // "Analyze this schedule": the insights, not the help text (read only)
+        gate('query'); step('ov', 'Answering from the schedule', 'overview');
+        const ov = await buildInsights({ project: p, answer: (x) => this.agentAnswerQuery(x), pick: OVERVIEW_PICK });
+        await reply({ role: 'agent', text: ov.markdown, chips: [], mode: 'rules' });
+        return;
+      }
       gate('help');
       await reply({ role: 'agent', text: 'I can query the schedule or propose edits. Use # to mention activities, WBS, or activity codes.\n\nTry:\n' + this.agentExamples().map(e => '- ' + e).join('\n'), chips: [], mode: 'rules' });
     } catch (g) {
@@ -787,7 +806,13 @@ export const agentChatActions = {
       try { await navigator.clipboard.writeText(prompt); } catch { /* clipboard blocked: the system line still reports the size */ }
       this.agentPush({ role: 'agent', text: `Prompt copied · ${prompt.length} characters.`, chips: [], mode: 'rules', refs: [] });
     };
-    out.onAgAttach = (e) => { const f = e.target.files && e.target.files[0]; if (f) this.importFile(f, { preview: true }); e.target.value = ''; };
+    out.onAgAttach = (e) => { // several files on Home (homeDrop.planBatch): the schedule imports, the table files become chat references
+      const fs = Array.from((e.target.files) || []); e.target.value = '';
+      if (!fs.length) return;
+      const b = planBatch(fs.map(f => f.name)), home = this.state.tab === 'home';
+      this.importFile(fs[b.schedule], { preview: true });
+      if (home) b.refs.forEach(i => this.chatRefAdd(fs[i]).then(err => { if (err) this.setState({ homeImport: { phase: 'failed', name: fs[i].name, size: fs[i].size, message: err, file: fs[i], opts: { preview: true } } }); }));
+    };
     out.agDrawerOpen = ag.drawerOpen;
     out.onAgDrawer = () => this.setState(s => ({ agent: { ...s.agent, drawerOpen: !s.agent.drawerOpen } }));
     // Analysis screens and Projects open the drawer from an inline pill in their sub-strip, as the design boards draw them.

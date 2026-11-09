@@ -52,8 +52,11 @@ export const ioActions = {
   // The import runs as a job in the activity centre; a failure raises an error toast with Details and Retry (U11).
   // On Home (HOM-022, HOM-060) the read and a failure live in state.homeImport { phase: 'reading' | 'failed', name, size, message, file, opts }:
   // the composer shows them (views/HomeImport.jsx) and no toast is raised there; every other tab keeps the toast.
+  // Home (drop + ask): the file is saved as a new schedule in the Projects store (toProject) and a workbook with no task table is kept as a chat
+  // reference (asRef, workspace/logic/chatRefs.js) instead of failing.
   async importFile(file, opts) {
     const home = this.state.tab === 'home', name = file.name || '', size = file.size || 0;
+    if (home) opts = { toProject: true, asRef: true, ...opts };
     const homeFail = (message) => this.setState({ homeImport: { phase: 'failed', name, size, message, file, opts } });
     if (trialExpired()) { const err = trWs('trial.reason_expired'); if (home) homeFail(err); else if (this.toastError) this.toastError(trWs('ws.act.failed_import', { name }), { details: err }); return err; } // T-15-03: read-only after the trial
     const jid = 'import:' + Date.now() + ':' + name;
@@ -89,6 +92,7 @@ export const ioActions = {
       try { read = readSchedule(buf, name, { sheet: opts && opts.sheet, linkAcrossVessels: !!(opts && opts.linkAcrossVessels), learnedTemplates: loadLearned(globalThis.localStorage, SHIPPED_TEMPLATES), projId: opts && opts.projId }); }
       catch (err) {
         if (!isImportError(err, IMPORT_CODES.NO_TASK_TABLE)) throw err;
+        if (opts && opts.asRef) return this.chatRefAdd(file);
         read = completeRead('XLSX', await this.importAiMap(err), { buf: err.detail.buf });
       }
       if (read.kind === 'SM') return this.importSM(read.text, name, opts);
@@ -109,6 +113,19 @@ export const ioActions = {
       this.setState({ importError: msg });
       return msg;
     }
+  },
+  // A file kept as a chat reference on Home (state.homeRefs, the composer's chips): every sheet's rows as text. Returns the error text on failure.
+  async chatRefAdd(file) {
+    const name = file.name || '', size = file.size || 0;
+    try {
+      const big = sizeProblem(size); if (big) throw new Error(big);
+      const u8 = new Uint8Array(await file.arrayBuffer());
+      const [{ guardUpload }, R] = await Promise.all([import('../io/uploadGuard.js'), import('../workspace/logic/chatRefs.js')]);
+      const bad = guardUpload(u8, name); if (bad) throw new Error(bad);
+      const ref = u8[0] === 0x50 && u8[1] === 0x4B ? R.refFromBook(name, size, (await import('../io/xlsxDsvBook.js')).readDsvBook(u8)) : R.refFromText(name, size, new TextDecoder('utf-8').decode(u8));
+      if (!ref.sheets.length) throw new Error('no readable rows');
+      this.setState(s => ({ homeRefs: [...(s.homeRefs || []).filter(r => R.refKey(r) !== R.refKey(ref)), ref] }));
+    } catch (err) { return name + ': ' + (err && err.message || String(err)); }
   },
   // unknown workbook layout (err: ImportError NO_TASK_TABLE, detail { buf, sheet }): the configured model maps the columns
   async importAiMap(err) {
