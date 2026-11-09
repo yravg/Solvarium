@@ -94,7 +94,7 @@ export const ioActions = {
       // the one reader dispatch (io/readSchedule.js); a workbook with no known layout comes back as ImportError NO_TASK_TABLE and the
       // configured model maps its columns (the planner confirms in the preview)
       let read;
-      try { read = readSchedule(buf, name, { sheet: opts && opts.sheet, linkAcrossVessels: !!(opts && opts.linkAcrossVessels), learnedTemplates: loadLearned(globalThis.localStorage, SHIPPED_TEMPLATES), projId: opts && opts.projId }); }
+      try { read = readSchedule(buf, name, { sheet: opts && opts.sheet, linkAcrossVessels: !!(opts && opts.linkAcrossVessels), learnedTemplates: loadLearned(globalThis.localStorage, SHIPPED_TEMPLATES), projId: opts && opts.projId, listStart: opts && opts.listStart }); }
       catch (err) {
         if (!isImportError(err, IMPORT_CODES.NO_TASK_TABLE)) throw err;
         if (opts && opts.asRef) return this.chatRefAdd(file);

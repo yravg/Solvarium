@@ -1,0 +1,7 @@
+Activity ID,Activity Name,Duration (days),Predecessors,WBS
+A10,Mobilise,5,,Site
+A20,Excavate,10,A10,Civil
+A30,Pour footings,4,A20FS+2,Civil
+A40,Order steel,15,A10 SS +3,Procure
+A50,Erect steel,8,"A30, A40FF+1d",Structure
+A60,Handover,0,A50,Close

@@ -1,0 +1,9 @@
+ID,Description,Dur,Pred
+1,Start,0,
+2,Design,10 days,1
+3,Approve,abc,2
+2,Duplicate,5,1
+5,Build,2w,2;9
+6,,5,5
+7,Test,2.5,5
+8,Commission,16h,5;7

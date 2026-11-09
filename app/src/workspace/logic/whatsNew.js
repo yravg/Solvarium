@@ -50,6 +50,8 @@ export const RELEASES = [
       t('home', null, 'Attach a cost report and type: bring in actual cost.')),
     e('WF-T10', 'new', 'Delay events from your paperwork', 'Skedy reads delay events from attached letters, minutes, site instructions and e-mails: it offers them as entries for the delay event log (Accept adds them as one undo step), and \'what EoT do we get?\' runs the time impact analysis on the event and gives the completion change, float used and entitlement with their sources. The EoT notice letter then cites the logged event.',
       t('home', null, 'Attach a delay letter and ask: what EoT do we get?')),
+    e('WF-T09', 'new', 'Activity list becomes a schedule', 'Drop or attach an Excel / CSV activity list (ID, name, duration, predecessors; no dates) on Home and Solvarium maps the columns itself, previews it (rows, links, refused rows with the reason, the finish from the engine) and creates it as a new project when you press Import. Say \'make this a schedule starting 1 March\' to set the start. No model needed.',
+      t('home', null, 'Drop an activity list and press Import.')),
   ] },
   { id: 'spidermode-1109', date: '2026-11-09', title: 'Spider Mode', entries: [
     gap(e('SM-001', 'new', 'Spider Mode', 'Pick Spider Project on the Mode tab and Spider\'s menus take the tab row; the Solvarium menu at the end leads back. The bar follows your view: the Gantt, Table, Dashboard, diagram and Main window each show their own Spider menus, and the Window menu marks the active one.',
