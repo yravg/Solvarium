@@ -150,3 +150,4 @@
 .s-quiet { display: flex; align-items: center; gap: 10px; border-radius: 8px; padding: 6px 8px 6px 12px; font-size: 12.5px; box-shadow: var(--shadow-pop); }
 @media (prefers-reduced-motion: reduce) { .s-win, .s-upd, .s-tg, .s-tg i, .s-cc, .s-col .s-r { animation: none; transition: none; } }
 .s-chk { width: 18px; height: 18px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; font: 700 11px/1 Inter, sans-serif; color: #fff; background: var(--warn); } .s-chk.ok { background: var(--ok); }
+.s-own { margin: -26px -28px 0; } .s-own + .s-col { margin-top: 0; }
