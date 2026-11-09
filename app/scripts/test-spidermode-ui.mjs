@@ -36,6 +36,18 @@ try {
   ok(!(await pg.locator(T('sp-menu-calc')).count()), 'Esc closes it');
   await pg.focus(T('sp-menu-btn-project')); await pg.keyboard.press('ArrowRight');
   ok(await pg.evaluate(() => document.activeElement && document.activeElement.dataset.testid) === 'sp-menu-btn-' + first[1], 'ArrowRight walks the bar from the focused menu');
+  // SM-003: the bar follows the view
+  const win = () => pg.getAttribute(T('sp-bar'), 'data-window');
+  const setSt = (patch) => pg.evaluate((p) => window.__wsApp.setState(s => ({ ...p, gantt: { ...(s.gantt || {}), ...(p.gantt || {}) }, menu: null })), patch).then(() => pg.waitForTimeout(150));
+  ok(await win() === 'gantt-act', 'Gantt -> Activity Gantt bar');
+  await setSt({ gantt: { view: 'res' } }); ok(await win() === 'gantt-res', 'resource view -> Resource Gantt bar');
+  await setSt({ gantt: { view: 'act' }, tab: 'data' }); ok(await win() === 'table' && (await btns()).includes('table') && !(await btns()).includes('gantt'), 'the tables -> Table bar with its Table menu');
+  await setSt({ tab: 'home' }); ok(await win() === 'main' && !(await btns()).includes('gantt'), 'Home -> Main window bar');
+  await setSt({ tab: 'gantt' });
+  await pg.click(T('sp-menu-btn-window'));
+  ok(await pg.locator(T('sp-menu-window') + ' ' + T('bar-item-sp:view')).innerText() === 'Activity Gantt', 'Window menu heads with the active view');
+  ok(await pg.locator(T('sp-menu-window') + ' ' + T('bar-item-sp:view') + ' svg').count() === 1, 'and carries the check (SM-006)');
+  await pg.keyboard.press('Escape');
   await pg.reload(); await openDemo();
   ok(await pg.locator(T('sp-bar')).isVisible(), 'a reload keeps Spider Mode (per user)');
   await pg.click(T('sp-menu-btn-solvarium')); await pg.click(T('bar-item-sp-mode'));

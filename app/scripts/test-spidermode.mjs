@@ -67,6 +67,42 @@ ok(SB.composeBar(groups, 'gantt-act').every((g, i) => g === groups[i]), 'the men
 const solv = SB.solvariumItems(t);
 eq(solv[0].act, { do: 'sp-mode' }, 'the Solvarium menu leads back to the Mode tab');
 
+// ---- SM-003 / S3: the bar follows the active view
+const W = (o) => SB.windowOf(o);
+eq([W({ tab: 'gantt' }), W({ tab: 'gantt', ganttView: 'act' }), W({ tab: 'gantt', ganttView: 'tl' })], ['gantt-act', 'gantt-act', 'gantt-act'], 'Gantt (activity, timeline) -> Activity Gantt bar');
+eq([W({ tab: 'gantt', ganttView: 'res' }), W({ tab: 'gantt', ganttView: 'mat' })], ['gantt-res', 'gantt-mat'], 'resource / material Gantt -> their bars');
+eq([W({ tab: 'home' }), W({ tab: 'projects' })], ['main', 'main'], 'Home and Projects -> Main window bar');
+eq([W({ tab: 'dash' }), W({ tab: 'data' })], ['dashboard', 'table'], 'Dashboard -> Dashboard bar; the tables -> Table bar');
+eq([W({ tab: 'gantt', focusFeature: 'F55' }), W({ tab: 'gantt', focusFeature: 'F09' }), W({ tab: 'gantt', focusFeature: 'F34' }), W({ tab: 'gantt', focusFeature: 'F72' }), W({ tab: 'home', focusFeature: 'F75' })],
+  ['wbs', 'table', 'perfinput', 'timeloc', 'projects-gantt'], 'a focused window wins: Diagrams, Table, Performance input, Time-Location, Portfolio');
+eq([W({ tab: 'risk' }), W({}), W({ tab: 'gantt', focusFeature: 'F10' })], ['gantt-act', 'gantt-act', 'gantt-act'], 'a screen Spider has no window for -> Activity Gantt bar');
+
+// ---- SM-004 / S5: every item runs, opens or is greyed with a reason; Window menu check (SM-006)
+const cctx = { ...ctx, windows: [{ key: 'k1', id: 'F09', name: 'Table', on: true }] };
+const gAll = buildMenuBar(cctx);
+let tot = { runs: 0, opens: 0, grey: 0, total: 0 };
+for (const w of WINDOWS) {
+  const menus = SB.composeBar(gAll, w.id, cctx), c = SB.coverage(menus);
+  eq(menus.map(x => x.id), w.menus, w.cap + ': menus in the window order');
+  eq(c.bare, [], w.cap + ': no item without an action, a screen or a greyed reason');
+  for (const k of ['runs', 'opens', 'grey', 'total']) tot[k] += c[k];
+}
+console.log('coverage over ' + WINDOWS.length + ' bars: ' + tot.total + ' items, ' + tot.runs + ' run, ' + tot.opens + ' open a screen, ' + tot.grey + ' greyed with a reason');
+const diag = SB.composeBar(gAll, 'network', cctx).find(x => x.id === 'diagram');
+eq(diag.label, 'Diagram', 'Activity network: the Diagram middle menu');
+ok(diag.items.some(i => i.label === 'Highlight' && i.disabled && i.reason === 'ws.spmode.not_yet'), 'a Spider command with no Solvarium equivalent is greyed "Not in Solvarium yet" (S5)');
+eq(diag.items.find(i => i.label === 'Settings').act, { do: 'open', id: 'F55' }, 'Diagram > Settings opens the Diagrams window');
+ok(!SB.composeBar(gAll, 'wbs', cctx).find(x => x.id === 'diagram').items.some(i => i.label === 'Highlight'), 'network-only items stay off the WBS chart');
+eq(SB.composeBar(gAll, 'table', cctx).find(x => x.id === 'table').items[0].act, { do: 'open', id: 'F09' }, 'Table > Table opens the Table window');
+const noFeat = SB.composeBar(gAll, 'table', { ...cctx, features: new Map() }).find(x => x.id === 'table').items[0];
+ok(noFeat.disabled && noFeat.reason === 'ws.shell.not_available', 'a window this build lacks is greyed with the shell reason');
+const winMenu = SB.composeBar(gAll, 'table', cctx).find(x => x.id === 'window').items;
+ok(winMenu[0].key === 'sp:view' && winMenu[0].label === 'Table' && winMenu[0].on === false && winMenu[1].on === true, 'Window menu: the view first, the check on the active (focused) window (SM-006)');
+const winMenu2 = SB.composeBar(buildMenuBar(ctx), 'gantt-act', ctx).find(x => x.id === 'window').items;
+ok(winMenu2[0].on === true && winMenu2[0].label === 'Activity Gantt' && winMenu2.filter(i => i.on).length === 1 && winMenu2[1].sep, 'with no window open the view holds the only check');
+eq(SB.composeBar(gAll, 'gantt-act', cctx).find(x => x.id === 'gantt'), gAll.find(g => g.id === 'gantt'), 'the Gantt bars keep the shell Gantt menu');
+ok(/windowOf\(\{ tab: app\.state\.tab, ganttView: \(app\.state\.gantt \|\| \{\}\)\.view, focusFeature/.test(read('../src/workspace/spidermode/Bar.jsx')), 'the bar asks windowOf on every render');
+
 // ---- SM-008 / S7: keyboard and ARIA, no mnemonics
 ok(/role="menubar"/.test(bar) && /aria-label=\{tr\('ws\.spmode\.aria_bar'\)\}/.test(bar), 'the bar is a labelled menubar');
 ok(/role="menuitem"/.test(bar) && /aria-haspopup="menu"/.test(bar) && /aria-expanded=/.test(bar), 'each menu is a menuitem with a popup');

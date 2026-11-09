@@ -5,7 +5,7 @@ import React, { useRef, useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import { Pop } from '../shell/ShellBar.jsx';
 import { setMode, registerMenuBar } from '../logic/modes.js';
-import { composeBar, solvariumItems, DEFAULT_WINDOW } from './bar.js';
+import { composeBar, solvariumItems, windowOf } from './bar.js';
 import '../p6mode/p6mode.css'; // the P6 Mode bar look (one bar look for every mode)
 
 const OPEN = 'sp:';
@@ -13,7 +13,9 @@ const OPEN = 'sp:';
 function SpiderBar({ app, m }) {
   const [focus, setFocus] = useState(0);
   const btns = useRef([]);
-  const menus = m && m.ready ? [...composeBar(m.bar, DEFAULT_WINDOW), { id: 'solvarium', label: tr('ws.spmode.m_solvarium'), items: solvariumItems(tr) }] : [];
+  const ready = !!(m && m.ready), focused = ready ? (m.ctx.windows || []).find(w => w.on) : null;
+  const win = windowOf({ tab: app.state.tab, ganttView: (app.state.gantt || {}).view, focusFeature: focused && focused.id }); // S3: the bar follows the active view
+  const menus = ready ? [...composeBar(m.bar, win, m.ctx), { id: 'solvarium', label: tr('ws.spmode.m_solvarium'), items: solvariumItems(tr) }] : [];
   const open = String(app.state.menu || '');
   const show = (id) => app.setState({ menu: id ? OPEN + id : null, exportOpen: false, twOpen: false });
   const close = () => app.setState({ menu: null });
@@ -35,7 +37,7 @@ function SpiderBar({ app, m }) {
     else if (e.key === 'Escape' && isOpen) { e.preventDefault(); close(); }
   };
   return (
-    <div className="p6bar spbar" role="menubar" aria-label={tr('ws.spmode.aria_bar')} data-testid="sp-bar" onKeyDown={onKey}>
+    <div className="p6bar spbar" role="menubar" aria-label={tr('ws.spmode.aria_bar')} data-testid="sp-bar" data-window={win} onKeyDown={onKey}>
       {menus.map((g, i) => {
         const on = open === OPEN + g.id, solv = g.id === 'solvarium';
         return (
