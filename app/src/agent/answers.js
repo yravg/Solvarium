@@ -28,12 +28,14 @@ const CRIT_COUNT = /\bhow\s+many\b[^?.!]{0,30}\bcritical\b|\bnumber\s+of\s+criti
 const MILESTONE = /\bmilestones?\b[^?.!]{0,60}\b(?:finish|forecast|complete|completion|date)\b|\b(?:finish|forecast|completion|date)\b[^?.!]{0,40}\bmilestones?\b/i;
 const FINISH = /\b(?:what|when)(?:'s|\s+is|\s+will\s+be)?\b[^?.!]{0,30}\b(?:project\s+|forecast\s+|planned\s+|current\s+|scheduled\s+)?(?:finish|completion|end)(?:\s+date)?\b|\bwhen\s+(?:do|does|will|are)\s+(?:we|the\s+(?:project|job|works?|schedule))\s+(?:finish|complete|end|be\s+(?:done|finished|complete))\b|\bforecast\s+finish\b/i;
 const BASELINE = /\b(?:save|set|make|mark|keep|freeze|use)\b[^?.!]{0,30}\bas\s+(?:the\s+|a\s+|our\s+|new\s+)?baseline\b|\bset\s+(?:the\s+|a\s+)?baseline\b|\bbaseline\s+(?:it|this|now)\b/i;
+const SAVE_VERSION = /^\s*(?:please\s+)?(?:save|keep|store|file)\b[^?.!]{0,25}\b(?:as\s+(?:a\s+|the\s+)?(?:new\s+|next\s+)?)?(?:version|update|revision)\b/i;
 const EXPORT_XER = /\bexport\b[^?.!]{0,30}\b(?:xer|p6|primavera)\b|\b(?:save|download|write)\b[^?.!]{0,25}\b(?:as|to)\s+(?:an?\s+)?(?:xer|p6)\b/i;
 
 export const ANSWER_ROUTES = [
   // an EoT / TIA question: with an event described it runs the fragnet engine, without one it asks for the missing pieces in one line
   { key: 'tia', tool: 'analysis', test: (m) => EOT.test(m) && !EOT_SUMMARY.test(m) && !ASK_FOR.test(m) && !/\bfragnet/i.test(m) }, // "fragnet: ..." keeps its own door (analysisTools)
   { key: 'export', tool: 'propose', test: (m) => EXPORT_XER.test(m) },
+  { key: 'saveversion', tool: 'propose', test: (m) => SAVE_VERSION.test(m) && !/\bbaseline\b/i.test(m) },
   { key: 'baseline', tool: 'propose', test: (m) => BASELINE.test(m) && !/\?\s*$/.test(m) },
   { key: 'review', tool: 'q', test: (m) => REVIEW.test(m) && !REVIEW_NOT.test(m) },
   { key: 'evm', tool: 'q', test: (m) => EVM.test(m) && !ASK_FOR.test(m) },
@@ -132,7 +134,7 @@ export function cpChangeText(u, prev, cur, f) {
     `- Forecast finish ${u.finish.movePrev ? `moved ${sg(u.finish.movePrev)} working days` : 'unchanged'} since ${prev}.`,
     '', sourceLine('Period update (agent/update/periodUpdate.js) on the saved versions ' + prev + ' and ' + cur, f)].join('\n');
 }
-export const tooFewVersions = (n, label) => `${n ? `Only one version (${label}) of this project is saved` : 'This schedule is not saved as a project version yet'}, so there is nothing to compare. Save the next update as a version (Projects, Save version, or drop the newer file and attach it as an update), then ask again.`;
+export const tooFewVersions = (n, label) => `${n ? `Only one version (${label}) of this project is saved` : 'This schedule is not saved as a project version yet'}, so there is nothing to compare yet. Accept below to save the open schedule as a version now, or import the next update file (Projects, Import a version file); then ask again.`;
 
 // ------------------------------------------------------------------ UPDATE-05 variance against the baseline
 /** v: asBuilt.js asPlannedAsBuilt result; baseLabel names the baseline and why it was picked */

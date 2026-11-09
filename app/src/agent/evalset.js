@@ -88,6 +88,8 @@ export const ANSWER_CASES = [
   { q: 'How did the critical path change since the last version?', route: 'cpchange' },
   { q: 'Save this as the baseline', route: 'baseline' },
   { q: 'Set baseline', route: 'baseline' },
+  { q: 'Save this as a new version', route: 'saveversion' },
+  { q: 'Save version', route: 'saveversion' },
   { q: 'Export to XER', route: 'export' },
   { q: 'Export the schedule to P6', route: 'export' },
 ];
