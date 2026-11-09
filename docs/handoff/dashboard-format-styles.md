@@ -7,7 +7,7 @@ Roadmap: [../roadmap/dashboard-format-styles.md](../roadmap/dashboard-format-sty
 | Step | State | Evidence |
 |---|---|---|
 | PRD, roadmap, handoff | done | this commit |
-| 0 Canvas | done, owner review open | https://claude.ai/artifact/E5Ay4ayRXCYoiGdHMU7Ha3, source `docs/design/dfs-canvas/`; F00-F15, 26 stories (12 partial, 14 new); lint 15/15, render every view clean. Before captured from a vite preview of main (:33033 Vite was stuck) |
+| 0 Canvas | done, approved by the owner 2026-11-09 | https://claude.ai/artifact/E5Ay4ayRXCYoiGdHMU7Ha3, source `docs/design/dfs-canvas/`; F00-F15, 26 stories (12 partial, 14 new); lint 15/15, render every view clean. Before captured from a vite preview of main (:33033 Vite was stuck) |
 | 1 Style tokens | done | 7c6031882; style details, fonts, gallery, unknown-style notice 93dcac272; KPI fit + readable colours 159643419. JetBrains Mono not shipped (needs a font download, owner OK) |
 | 2-5 Format pane | done | 45ea68eef 7f49c30d1 57fd87fc0 a76942f86 4f378b91c; gate 281/281 (cpa registry fixed), UI walks green with SOLV_API_URL pointing nowhere |
 | 6-7 Chart forms | done | 92e9c9c74 5ecc5369c 253cfce95; test:dash-forms 99, dash-fixture 29, dash-forms-ui 26 looks. Sample-only queries left (scatter, timeloc, network, ganttstrip, durations, C42): agent dfs-data |

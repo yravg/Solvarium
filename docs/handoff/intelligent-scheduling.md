@@ -11,15 +11,15 @@ Roadmap: [docs/roadmap/intelligent-scheduling.md](../roadmap/intelligent-schedul
 | Full-scope research and canvas (owner, 4 Nov) | done, waiting for the owner's go | coverage matrix docs/requirements/intelligent-scheduling.coverage.md: 170 rows (37 built, 78 partial, 55 missing) + 12 questions; canvas version 2 (same link), 20 boards, lint 20/20, rendered |
 | Model tab, canvas (owner change, 4 Nov: replaces the Schedule-tab Intelligent group; first drawn as "Generate") | done, waiting for the owner's go | boards IS21 (tab Before/After) and IS22-IS28 (one per step), canvas version 6 (same link), lint 28/28; entry list in docs/design/is-canvas/gtab.mjs (IS + ALICE, ALICE list from the ALICE session); published copy carries stacked snapshots (today's build in, webinar frames pending: they need the browser pane visible). Schedule-tab group code held locally, not shipped |
 | Model tab, build (owner go 4 Nov: "Yes, build it", frames first; parked, then resumed: "proceed with built") | done | canvas v12 with all webinar frames (same link); app: logic/ribbon.js MODEL / MODEL_TOOLS / MODEL_BARS, shell/Ribbon.jsx Flow template (Assure + Model), ModelSubs strip, F90Window props.row deep link; suites test:ribbon-model (pure, CI) and test:model-ui (browser, light + dark, NOT_IN_CI) green |
-| S3 wizard window | open, blocked on the owner's go | boards IS01, IS03 to IS08, IS20 |
+| S3 wizard window | owner go 2026-11-09 ("approve all"), building | boards IS01, IS03 to IS08, IS20 |
 | S4 regeneration | open | board IS09 |
 | S5 views and export codes | open | boards IS11, IS12, IS14, IS19 |
 | S6 IFC and period map | open | board IS18 |
-| S7 (proposed): cost versions, activities, range levelling, library, scope update | open, owner to confirm the stage | boards IS10, IS13, IS15, IS16, IS17 |
+| S7 (proposed): cost versions, activities, range levelling, library, scope update | stage confirmed by the owner 2026-11-09 | boards IS10, IS13, IS15, IS16, IS17 |
 
 ## Open questions
 
-The twelve owner questions are in the roadmap. None blocks S1.
+The twelve owner questions are in the roadmap. Owner 2026-11-09 "approve all": each question takes the PRD proposal or the assumption already written next to it in the roadmap (BoQ first, IFC in S6; chainage and named sections both; regeneration never deletes started activities; whole days).
 
 ## Known failures
 
