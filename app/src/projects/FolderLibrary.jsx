@@ -67,10 +67,19 @@ export function FolderLibrary({ pv, inWindow }) {
   useCss('files', FILES_CSS);
   const [lib, rescan, served, setLib] = useFolderLibrary();
   const [cat, setCat] = useState('p6'), [path, setPath] = useState([]), [q, setQ] = useState(''), [sort, setSort] = useState('recent'), [view, setView] = useState('folders'), [ext, setExt] = useState(null);
-  const [busy, setBusy] = useState(null), [addMsg, setAddMsg] = useState('');
+  const [busy, setBusy] = useState(null), [addMsg, setAddMsg] = useState(''), [sync, setSync] = useState(null);
   if (served === null) return null;
   const head = <h2>{tr('ws.pj.lib_title')}</h2>;
   if (!lib) return <section aria-label={tr('ws.pj.lib_title')}>{head}<p className="projects-lead" data-testid="folder-library-pick">{tr('projects.pick_folder_lead')}</p><PickFolder onPicked={setLib} /></section>;
+  // Sync: laptop and VPS records, newest wins, nothing deleted (tools/sync-records.py behind POST /api/records-sync; only the laptop's own server runs it)
+  const runSync = async () => {
+    setSync({ busy: true });
+    try {
+      const r = await fetch('/api/records-sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'both' }) });
+      const j = await r.json().catch(() => ({ ok: false, out: 'HTTP ' + r.status }));
+      setSync({ ok: !!j.ok, out: j.out || (j.ok ? '' : 'HTTP ' + r.status) });
+    } catch (e) { setSync({ ok: false, out: String(e && e.message || e) }); }
+  };
   // + Add folder: the Windows folder dialog of this computer, then the folder joins the list (library.local.json)
   const addDir = async () => {
     setAddMsg('');
@@ -120,6 +129,7 @@ export function FolderLibrary({ pv, inWindow }) {
       <p className="projects-lead">
         {[...lib.roots.map(r => r.dir + (r.error ? ' (' + r.error + ')' : '')), tr('ws.pj.lib_files', { n: lib.files.length }), hidden ? tr('ws.pj.lib_hidden', { n: hidden }) : null, tr('ws.pj.lib_in_place')].filter(Boolean).join(' · ')}
         {picked ? <span className="lib-note" data-testid="lib-pick-note"> · {tr('projects.pick_folder_note')}</span> : null}
+        {sync && !sync.busy ? <span role={sync.ok ? 'status' : 'alert'} className="lib-note" style={{ whiteSpace: 'pre-line', ...(sync.ok ? {} : { color: 'var(--danger)' }) }} data-testid="lib-sync-msg"> · {tr(sync.ok ? 'ws.pj.lib_sync_done' : 'ws.pj.lib_sync_failed')}{' '}{sync.out}</span> : null}
         {addMsg ? <span role="alert" className="lib-note" style={{ color: 'var(--danger)' }} data-testid="lib-add-msg"> · {addMsg}</span> : null}
       </p>
       <div className="pj-lib" data-testid="folder-library">
@@ -133,6 +143,7 @@ export function FolderLibrary({ pv, inWindow }) {
                 {q ? <button type="button" className={k('iconbtn')} style={{ width: 22, height: 22 }} aria-label={tr('ws.pj.search_clear')} onClick={() => setQ('')}><Icon name="x" size={13} /></button> : null}
               </label>
               {picked ? <PickFolder onPicked={setLib} again /> : <Btn onClick={rescan} data-testid="lib-rescan">{tr('ws.pj.lib_rescan')}</Btn>}
+              {picked ? null : <Btn onClick={runSync} disabled={!!(sync && sync.busy)} title={tr('ws.pj.lib_sync_tip')} data-testid="lib-sync">{tr(sync && sync.busy ? 'ws.pj.lib_syncing' : 'ws.pj.lib_sync')}</Btn>}
               {picked ? null : <Btn onClick={addDir} title={tr('ws.e4.lib_add_folder_tip')} data-testid="lib-add-folder">{tr('ws.e4.lib_add_folder')}</Btn>}
               <Btn onClick={pv.importClick} title={tr('ws.e4.lib_add_file_tip')} data-testid="lib-add-file">{tr('ws.e4.lib_add_file')}</Btn>
               {inWindow ? null : <Btn onClick={() => openFeature('F181')} title={tr('ws.pj.lib_pop_t')} data-testid="lib-pop-out">{tr('ws.pj.lib_pop')}</Btn>}
