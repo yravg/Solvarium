@@ -22,6 +22,7 @@ import BimProps from './BimProps.jsx';
 import BimSelInfo from './BimSelInfo.jsx';
 import BimLevelMap from './BimLevelMap.jsx';
 import BimSchedule from './BimSchedule.jsx';
+import BimMilestones from './BimMilestones.jsx';
 import BimAnimation from './BimAnimation.jsx';
 import { playState } from '../../views/GanttPlay.jsx';
 import { statesAt, overlayAt } from '../../bim/fourd.js';
@@ -304,7 +305,7 @@ export default function F187Window({ api, props }) {
   };
   const colours = React.useMemo(() => ({ progress: settings.animProgress, done: settings.animDone, future: settings.animFuture, unlinked: settings.animUnlinked }), [settings]);
   const bottomFor = (name) => (name === 'Schedule Animation' ? <BimAnimation project={p} cpm={cpm} start={startIso} play={play} byId={links4 && links4.byId} counts={fd && fd.counts} colours={colours} selected={sel} onSelect={selectFromTree} onSettings={() => setDlg('Schedule Settings')} />
-    : name === 'Schedule Editor' && (model || p) ? <BimSchedule api={api} data={model && model.data} selected={sel} onSelect={selectFromTree} onOpenRule={() => setDlg('Link by Rule')} onMsg={setMsg} /> : dockFor(name));
+    : name === 'Schedule Editor' ? <div className="bim-se-wrap">{(model || p) ? <BimSchedule api={api} data={model && model.data} selected={sel} onSelect={selectFromTree} onOpenRule={() => setDlg('Link by Rule')} onMsg={setMsg} /> : null}<BimMilestones api={api} index={model ? model.data.index : null} selected={sel} onSelect={selectFromTree} onMsg={setMsg} /></div> : dockFor(name));
   const levels = React.useMemo(() => (model ? levelsOf(spatialEff) : new Map()), [model, spatialEff]);
   const applyRule = (pv) => {
     const L = linksOf(api.project(), model.data.index), guid = new Map(model.data.index.map(e => [e.id, e.guid]));

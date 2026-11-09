@@ -226,3 +226,10 @@
 .bim-sp-list em { font-size: 11px; color: var(--text-2, #525252); white-space: nowrap; }
 .bim-sp-list .bim-ib { width: 22px; height: 22px; padding: 0; display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .bim-sp-list .bim-ib[aria-disabled="true"] { opacity: .4; cursor: default; }
+/* G41 element milestones, under the Schedule Editor */
+.bim-se-wrap { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.bim-se-wrap > .bim-se { flex: 1; min-height: 0; }
+.bim-ms { display: flex; flex-direction: column; flex: 0 1 42%; min-height: 0; border-top: 1px solid var(--line, #E5E5E5); }
+.bim-ms .bim-se-list { flex: 1; min-height: 0; }
+.bim-ms .bim-warn { display: block; margin: 0; padding: 2px 8px; }
+.bim-ms-late { color: #B91C1C; font-weight: 600; }
