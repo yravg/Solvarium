@@ -62,6 +62,10 @@ const stopped = runFromAgentState({ ...v, agMsgs: [user, stopMsg] }, stopMsg, { 
 eq([stopped.phase, headerOf(stopped)], ['stopped', 'stopped'], 'Stop reply: stopped');
 eq(stopped.steps.map(s => s.state), ['done', 'stopped'], 'CHS-502: the finished step stays, the running one is marked stopped');
 eq(stopped.answer, null, 'a stopped run has no answer');
+eq(runFromAgentState({ ...v, agMsgs: [user, stopMsg] }, stopMsg, { prev: stopped }).steps.map(s => s.state), ['done', 'stopped'], 'CHS-502: the kept steps survive the next render (prev is the stopped run itself)');
+eq(runFromAgentState({ ...v, agMsgs: [user, stopMsg] }, stopMsg, { prev: { ...stopped, id: 'other' } }).steps, [], 'a stopped run of another message does not lend its steps');
+eq([r.who, r.at], [null, null], 'who / at: the reply label and time when the message has them');
+eq(runFromAgentState(v, { ...reply, agentLabel: 'Reporter', t: 5 }).who, 'Reporter', 'a roster reply keeps its agent label');
 const warn = { key: 4000, role: 'agent', text: 'Not applied: loop', warn: true, steps: [{ id: 'read', label: 'r', elapsedMs: 50 }, { id: 'rules', label: 'x', elapsedMs: 80 }], raw: {} };
 const failed = runFromAgentState({ ...v, agMsgs: [user, warn] }, warn);
 eq([failed.phase, headerOf(failed), failed.steps.map(s => s.state)], ['failed', 'stopped', ['done', 'failed']], 'a warning reply without a proposal: failed at its last step');
