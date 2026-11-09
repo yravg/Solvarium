@@ -4,6 +4,7 @@
 // mapping is kept in this browser (api.prefs) by header names, so the same BoQ layout finds it again. An .ifc model (S6) becomes scope too: one item per
 // mapped element, qty = its box volume, a Level zone set by base height (analysis/gen/period.js scopeFromIfc). Logic: analysis/gen/boq.js; this is the screen.
 import React from 'react';
+import './genBoard.css'; // the IFC part follows the is-canvas board typography
 import { tr, addStrings, useLocale } from '../../i18n/index.js';
 import strings from '../../i18n/ws/gen.js';
 import { Sec, Btn, Chip, Check, Kpi, useAppRev } from './c04kit.jsx';
@@ -69,7 +70,7 @@ export default function F186Window({ api }) {
   return (
     <div className="c4-win" data-testid="f186">
       {picker}
-      {ifc ? <Sec title={tr('ws.gen.ifc_t', { file: ifc.name })} testid="f186-ifc">
+      {ifc ? <Sec title={tr('ws.gen.ifc_t', { file: ifc.name })} kind="gen-board" testid="f186-ifc">
         <p>{tr('ws.gen.ifc_note')}</p>
         <table className="c4-tbl"><thead><tr><th>{tr('ws.gen.ifc_cls')}</th><th>{tr('ws.gen.ifc_n')}</th><th>{tr('ws.gen.f_code')}</th></tr></thead>
           <tbody>{ifcClasses(ifc.read).map(c => <tr key={c.cls}><td>{c.cls}</td><td>{c.n}</td><td><input type="text" aria-label={tr('ws.gen.f_code') + ' ' + c.cls} value={ifc.map[c.cls] || ''} onChange={e => setIfc(x => ({ ...x, map: { ...x.map, [c.cls]: e.target.value.trim() } }))} data-testid={'f186-ifc-' + c.cls} /></td></tr>)}</tbody></table>
