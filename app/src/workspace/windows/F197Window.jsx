@@ -3,6 +3,7 @@
 // library as a JSON package (export, checked import with add / keep both / replace / skip); scope update from a new BoQ; cost versions with binding,
 // compare and monthly snapshots (kept in ext.F197). Schedule edits through api.commit, data through api.setExt (one undo step each). Logic: analysis/gen/.
 import React from 'react';
+import './genBoard.css';
 import { tr, addStrings, useLocale } from '../../i18n/index.js';
 import strings from '../../i18n/ws/gen7.js';
 import { Sec, Btn, Chip, Check, Kpi, Tabs, Radio, useAppRev } from './c04kit.jsx';
@@ -191,9 +192,9 @@ export default function F197Window({ api, props }) {
   React.useEffect(() => { if (props && props.tab) setTab(props.tab); }, [props && props.tab, props && props.token]); // deep link
   const boq = (p && api.ext('F186')) || null, lib = React.useMemo(() => libraryOf(p && api.ext('F194'), boq), [p, api, boq]);
   const start = (api.app && api.app.state && api.app.state.startDate) || '2024-07-15';
-  if (!p || !cpm || !cpm.ok) return <div className="c4-win" data-testid="f197"><p>{tr('ws.gen7.no_cpm')}</p></div>;
+  if (!p || !cpm || !cpm.ok) return <div className="c4-win gen-board" data-testid="f197"><p>{tr('ws.gen7.no_cpm')}</p></div>;
   return (
-    <div className="c4-win" data-testid="f197">
+    <div className="c4-win gen-board" data-testid="f197">
       <Tabs value={tab} onChange={setTab} tabs={TABS.map(v => ({ v, label: tr('ws.gen7.tab_' + v) }))} />
       {tab === 'task' ? <Task api={api} p={p} boq={boq} lib={lib} /> : null}
       {tab === 'level' ? <Level api={api} p={p} cpm={cpm} start={start} /> : null}
