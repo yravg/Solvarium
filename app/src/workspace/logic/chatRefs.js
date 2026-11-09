@@ -12,6 +12,8 @@
 //   refReadout(refs) -> string   the rules answer (markdown): per file its sheets and row counts, the first rows of the first sheet, and that a
 //       model is needed to read it with the question
 //   refKey(ref) -> string   name + size (the same file twice is one reference)
+//   turnRefs(refs, live) -> { text, take(msg) }   one chat turn: text = refsBlock for a ready model (live), else ''; take adds the refReadout
+//       to the first agent reply when there is no model, once, and passes every other message unchanged
 // Date cells: readDsvBook gives a date-formatted number as integer minutes since 1970. A whole number of days (minutes % 1440 === 0) between
 //   2000-01-01 and 2100-01-01 is read as a date; a plain number in that range would also need to be a multiple of 1440 above 15.7 million.
 // Refusals: nothing throws; missing input gives an empty ref.
@@ -71,4 +73,10 @@ export function refReadout(refs) {
     return '**Reference: ' + r.name + '** · ' + what + '\n' + (first.length ? '\nFirst rows of **' + sh[0].name + '**:\n' + first.join('\n') + (sh[0].rows.length > READOUT_ROWS ? '\n- …' : '') + '\n' : '');
   });
   return parts.join('\n') + '\nThe rule-based Skedy does not read free tables. Connect a model or use Solvarium credits and ask again: the model reads these files with your question and the schedule.';
+}
+
+export function turnRefs(refs, live) {
+  const list = Array.isArray(refs) ? refs : [], text = list.length && live ? refsBlock(list) : '', note = list.length && !live ? refReadout(list) : '';
+  let noted = false;
+  return { text, take: (m) => { if (!note || noted || !m || m.role !== 'agent') return m; noted = true; return { ...m, text: (m.text ? m.text + '\n\n' : '') + note }; } };
 }
