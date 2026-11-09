@@ -20,6 +20,8 @@ import { streamTurn } from '../chat/api.js';
 import { makeApi } from '../workspace/api.js';
 import { latestCutoff } from '../projects/store.js';
 import { bestEffort } from '../util/safe.js';
+import { listAsk, listReply } from '../io/activityList.js';
+import { localToday } from '../io/readSchedule.js';
 import { useChatShell } from './chat/useChatShell.js';
 import ModelPicker from './chat/ModelPicker.jsx';
 import SkillMenu from './chat/SkillMenu.jsx';
@@ -166,9 +168,27 @@ export default function HomeComposer({ app, v, top, onSent, askRef, open }) { //
     if (onSent) onSent();
     import('../agent/compareDrop.js').then(m => m.compareDropped(app, cmp, typed, refs)).catch(bestEffort('Home compare: the chip shows why it failed'));
   };
+  // WF-T09: "build a schedule from this" over a waiting activity list: the preview goes in the chat (a start date in the words re-reads the
+  // list from that day) and the import check's Import stays the Accept; nothing is created by Send
+  const listTurn = (typed) => {
+    const pv = v.importPreview, q = String(typed).trim(), ask = pv && pv.meta && pv.meta.list && listAsk(q, localToday());
+    if (!ask) return false;
+    setText(''); last.current = q;
+    app.agentPush({ role: 'user', text: q });
+    const say = (err) => {
+      const p = app.state.importPreview;
+      if (err || !p || !p.meta || !p.meta.list) { app.agentPush({ role: 'agent', text: tr('ws.home.list_reread_failed', { err: String(err || '') }), chips: [], mode: 'rules', warn: true }); return; }
+      app.agentPush({ role: 'agent', text: listReply(p.meta, p.name), chips: [], mode: 'rules' });
+    };
+    const reread = ask.start && ask.start !== pv.meta.list.start ? app.importFile(pv.file, { ...pv.opts, listStart: ask.start }) : Promise.resolve();
+    reread.then(err => app.setState(st => st, () => say(err)), say); // the reply lands once the (new) check is committed
+    if (onSent) onSent();
+    return true;
+  };
   const send = (typed = text) => {
     if (busy) return;
     if (cmp && cmp.phase !== 'working') { compare(String(typed).trim()); return; }
+    if (listTurn(typed)) return;
     if (v.importPreview && v.onPreviewConfirm) { v.onPreviewConfirm(); app.setState(s => s, () => (app.projAfterFiling ? app.projAfterFiling(() => ask(typed)) : ask(typed))); return; } // the question waits for the filing (and the parent prompt)
     ask(typed);
   };

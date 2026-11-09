@@ -13,10 +13,13 @@ import { spiderToProject } from './spider.js';
 import { isSprj, sprjToSpiderJSON } from './sprj.js';
 import { readGanttWorkbook, ganttToProject, taskSheetToProject, csvToWorkbook } from './xlsxGantt.js';
 import { importWithTemplates } from './xlsxTemplates.js';
+import { listFromWorkbook } from './activityList.js';
 import { IMPORT_CODES, isImportError } from './importError.js';
 import { tr } from '../i18n/index.js';
 import { isRecipeMatrix, parseRecipeMatrix, recipeProject, recipeWorkbook, csvRows } from '../analysis/alice/recipeMatrix.js';
 
+/** the local calendar day as ISO (the start of an activity list with no start of its own) */
+export const localToday = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const extOf = (name) => (String(name || '').match(/\.([^.]+)$/) || [, ''])[1].toLowerCase();
 
 /**
@@ -38,9 +41,12 @@ export function detectFormat(bytes, name = '') {
 }
 
 /**
- * The Excel cascade: a Gantt grid with a daily date header, else a task table (Task / Start / End), else the import templates.
- * buf: ArrayBuffer of an .xlsx (CSV already converted). opts: { sheet?, linkAcrossVessels?, learnedTemplates? }.
- * -> { project, meta, layout: 'gantt' | 'tasks' | 'template' }; no layout fits: throws ImportError NO_TASK_TABLE, detail { buf, sheet }.
+ * The Excel cascade: a Gantt grid with a daily date header, else a task table (Task / Start / End), else the import templates, else an
+ * activity list without dates (WF-T09, io/activityList.js: ID / name / duration / predecessors, day 0 = opts.listStart, else the file's
+ * earliest start, else opts.today, else the local date).
+ * buf: ArrayBuffer of an .xlsx (CSV already converted). opts: { sheet?, linkAcrossVessels?, learnedTemplates?, listStart?, today?, name? }.
+ * -> { project, meta, layout: 'gantt' | 'tasks' | 'template' | 'list' }; no layout fits: throws ImportError NO_TASK_TABLE, detail { buf, sheet };
+ * a list whose every row is refused throws an Error naming the reasons.
  */
 export function readWorkbook(buf, opts = {}) {
   const rm = !opts.sheet && recipeWorkbook(buf); // ALICE Recipe Matrix (Recipes + Resource pool sheets): G1, docs/roadmap/alice-parity.md
@@ -53,8 +59,11 @@ export function readWorkbook(buf, opts = {}) {
   catch (err) {
     if (!isImportError(err, IMPORT_CODES.NO_TASK_TABLE)) throw err;
     const t = importWithTemplates(buf, so, opts.learnedTemplates || []);
-    if (!t) { err.detail = { buf, sheet: opts.sheet || null }; throw err; }
-    return { ...t, layout: 'template' };
+    if (t) return { ...t, layout: 'template' };
+    const L = listFromWorkbook(buf, { sheet: opts.sheet, start: opts.listStart, today: opts.today || localToday(), name: opts.name });
+    if (L.ok) return { ...L.value, layout: 'list' };
+    if (L.code === 'NO_ROWS') throw new Error(L.error);
+    err.detail = { buf, sheet: opts.sheet || null }; throw err;
   }
 }
 

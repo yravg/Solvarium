@@ -12,7 +12,8 @@
 //       subject (meta.projId), one of meta.otherSubjects, or (without that list) not an external-link stub (meta.stubProjects)
 //   checkModel(preview) -> null | { kind, badge, name, size, activities, links, dataDate, warnings, lines, more, projects, projId }   HOM-023,
 //       from state.importPreview { kind, name, project, meta, file }. links = sum of preds; dataDate = meta.dataDate (its day: an XER's time is cut), else meta.day0, else '—';
-//       warnings = count, lines = the first 5, more = the rest; size = sizeText(file.size) or null; projId as text or null
+//       warnings = count, lines = the first 5, more = the rest; size = sizeText(file.size) or null; projId as text or null;
+//       list (WF-T09, an activity list without dates, meta.list of io/activityList.js): { start, finish (the engine's), refused, mapping }, absent otherwise
 //   homeView({ narrow, over, phase, preview }) -> { slot, drop, recent }   phase: null | 'reading' | 'failed' (state.homeImport);
 //       slot: what sits in the composer: 'drop' (a drag while no Dropzone shows: narrow, HOM-080, or folded by a failure), else 'reading'
 //       (narrow only: wide, the progress is the Dropzone row, HM03), else 'fail' (HM04), else 'check' (HM03 Checked), else null.
@@ -21,6 +22,8 @@
 //   modelDown(chat, msgs) -> bool   HOM-063: a connected model (chat.value not 'rules') whose last agent reply is marked down: true
 //       (state/agentChat.js marks the reply that falls back to the rules after a provider error)
 // Refusals: nothing throws; missing input gives the empty answer.
+
+import { mappingText } from '../../io/activityList.js';
 
 export const FORMATS = ['.xer', '.xml', '.p6xml', '.json', '.sprj', '.xlsx', '.xlsm', '.csv', '.sm'];
 
@@ -58,6 +61,7 @@ export function checkModel(p) {
     activities: acts.length, links: acts.reduce((n, a) => n + (a.preds ? a.preds.length : 0), 0),
     dataDate: String(meta.dataDate || meta.day0 || '—').replace(/^(\d{4}-\d{2}-\d{2})T.*$/, '$1'), warnings: warn.length, lines: warn.slice(0, 5), more: Math.max(0, warn.length - 5),
     projects: previewProjects(meta), projId: meta.projId == null ? null : String(meta.projId),
+    ...(meta.list ? { list: { start: meta.list.start, finish: meta.list.finish, refused: meta.list.refused.length, mapping: mappingText(meta.list) } } : {}),
   };
 }
 

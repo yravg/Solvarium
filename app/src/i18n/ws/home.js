@@ -105,7 +105,7 @@ const en = {
   'ws.home.ref_sheets_1': '1 sheet', 'ws.home.ref_sheets_n': '{n} sheets', 'ws.home.ref_doc': 'document', 'ws.home.att_ready': '{n} activities · imports on Send', 'ws.home.att_reading': 'Reading…', 'ws.home.att_compare': 'Compare with the open schedule', 'ws.home.att_comparing': 'Comparing…', 'ws.home.att_cmp_failed': 'Not compared: {why}', 'ws.home.ref_remove': 'Remove {name}',
   'ws.home.imp_check': 'Import check', 'ws.home.imp_base': 'Use as base for a new schedule', 'ws.home.imp_reading': 'Reading {name}', 'ws.home.imp_kb': '{n} KB', 'ws.home.imp_mb': '{n} MB',
   'ws.home.imp_activities': 'Activities', 'ws.home.imp_links': 'Links', 'ws.home.imp_dd': 'Data date', 'ws.home.imp_warn': 'Warnings',
-  'ws.home.imp_warn_none': 'None', 'ws.home.imp_more': '+{n} more', 'ws.home.imp_drop': 'Drop to import into Solvarium', 'ws.home.imp_formats': 'Formats Solvarium reads',
+  'ws.home.imp_warn_none': 'None', 'ws.home.imp_start': 'Start', 'ws.home.imp_finish': 'Finish (engine)', 'ws.home.imp_refused': 'Rows refused', 'ws.home.imp_map': 'Columns: {m}', 'ws.home.list_reread_failed': 'The list could not be read from that date: {err}', 'ws.home.imp_more': '+{n} more', 'ws.home.imp_drop': 'Drop to import into Solvarium', 'ws.home.imp_formats': 'Formats Solvarium reads',
   'ws.home.cmp_model_down': '{model} cannot be reached, so Skedy answers with the rules for now.',
 };
 const id = {
@@ -211,7 +211,7 @@ const id = {
   'ws.home.ref_sheets_1': '1 lembar', 'ws.home.ref_sheets_n': '{n} lembar', 'ws.home.ref_doc': 'dokumen', 'ws.home.att_ready': '{n} aktivitas · diimpor saat Kirim', 'ws.home.att_reading': 'Membaca…', 'ws.home.att_compare': 'Bandingkan dengan jadwal yang terbuka', 'ws.home.att_comparing': 'Membandingkan…', 'ws.home.att_cmp_failed': 'Tidak dibandingkan: {why}', 'ws.home.ref_remove': 'Hapus {name}',
   'ws.home.imp_check': 'Pemeriksaan impor', 'ws.home.imp_base': 'Pakai sebagai dasar jadwal baru', 'ws.home.imp_reading': 'Membaca {name}', 'ws.home.imp_kb': '{n} KB', 'ws.home.imp_mb': '{n} MB',
   'ws.home.imp_activities': 'Aktivitas', 'ws.home.imp_links': 'Tautan', 'ws.home.imp_dd': 'Tanggal data', 'ws.home.imp_warn': 'Peringatan',
-  'ws.home.imp_warn_none': 'Tidak ada', 'ws.home.imp_more': '+{n} lagi', 'ws.home.imp_drop': 'Letakkan untuk mengimpor ke Solvarium', 'ws.home.imp_formats': 'Format yang dibaca Solvarium',
+  'ws.home.imp_warn_none': 'Tidak ada', 'ws.home.imp_start': 'Mulai', 'ws.home.imp_finish': 'Selesai (mesin)', 'ws.home.imp_refused': 'Baris ditolak', 'ws.home.imp_map': 'Kolom: {m}', 'ws.home.list_reread_failed': 'Daftar tidak dapat dibaca dari tanggal itu: {err}', 'ws.home.imp_more': '+{n} lagi', 'ws.home.imp_drop': 'Letakkan untuk mengimpor ke Solvarium', 'ws.home.imp_formats': 'Format yang dibaca Solvarium',
   'ws.home.cmp_model_down': '{model} tidak dapat dijangkau, jadi Skedy menjawab dengan aturan untuk sementara.',
 };
 export default { en, id };
