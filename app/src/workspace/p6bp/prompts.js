@@ -2,6 +2,7 @@
 // Esc is always No. A prompt-free action has no row here.
 import pack from '../../i18n/ws/p6bp13a.js';
 import p230 from '../../i18n/ws/p6bp230.js';
+import p6m from '../../i18n/ws/p6mode.js';
 import { bestEffort } from '../../util/safe.js';
 
 const row = (key, def, extra) => ({ key, def, text: pack.en[key], info: false, again: false, ...extra });
@@ -16,6 +17,9 @@ export const PROMPTS = {
   'wpdocs.remove': row('ws.p6bp13a.p_doc', 'yes', { info: true }),
   'links.remove': row('ws.p6bp13a.p_link', 'yes', { info: true }),
   'layout.delete': row('ws.p6bp230.p_del', 'no', { text: p230.en['ws.p6bp230.p_del'] }),
+  // P6 Mode (PM-022, M7): the P6 menu prompts, P6's text and default button
+  'p6.closeAll': row('ws.p6mode.p_close_all', 'no', { text: p6m.en['ws.p6mode.p_close_all'] }),
+  'p6.resetToolbars': row('ws.p6mode.p_reset_tb', 'no', { text: p6m.en['ws.p6mode.p_reset_tb'] }),
 };
 
 export const PROMPT_FREE = ['steps.delete', 'steps.add', 'expenses.add', 'roles.add', 'codes.assign', 'discussion.post', 'feedback.add'];

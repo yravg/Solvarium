@@ -101,7 +101,7 @@ ok(nullRowCount > 30, `Rows without P6 icon have icon: null (${nullRowCount})`);
 
 console.log('--- Step 6: Solvarium menu & keyboard shortcuts ---');
 const solvItems = getSolvariumMenuItems({ setState: () => {} }, () => {});
-eq(solvItems.length, 6, 'Solvarium menu has 6 items');
+eq(solvItems.length, 7, 'Solvarium menu has 7 items (M3: the short-menus option)');
 eq(solvItems[0].key, 'solv-mode', 'Mode… is first item in Solvarium menu');
 ok(typeof solvItems[0].run === 'function', 'Mode… has click handler');
 for (let i = 1; i < solvItems.length; i++) {
@@ -379,3 +379,6 @@ ok(barSrc.includes('runP6Key'), 'the listener runs the P6 keys');
 setMode('solvarium');
 
 console.log(`\ntest-p6mode: ${checks} checks passed`);
+
+// The wave suites run inside test:p6mode (already a CI step and in the fast gate), so no new npm script is needed.
+await import('./test-p6mode-m3.mjs');
