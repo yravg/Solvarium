@@ -13,6 +13,7 @@
 // Refusals: nothing throws; a question the route table does not know returns null.
 import { parseLookahead } from '../analysis/lookahead/lookahead.js';
 import { dmy } from '../analysis/forensics/rev.js';
+import { draftIntent } from '../analysis/drafts/drafts.js';
 
 const ASK_FOR = /^\s*(?:where|how\s+(?:do|can|to)|which\s+(?:screen|window|tab|menu)|open)\b/i; // a "where is / how do I" question is the catalogue's (HUB-021)
 const EOT = /\b(?:eot|tia|extension\s+of\s+time|time[- ]impact|entitle(?:ment|d)?|delay\s+(?:event|claim|impact))\b/i;
@@ -32,6 +33,9 @@ const SAVE_VERSION = /^\s*(?:please\s+)?(?:save|keep|store|file)\b[^?.!]{0,25}\b
 const EXPORT_XER = /\bexport\b[^?.!]{0,30}\b(?:xer|p6|primavera)\b|\b(?:save|download|write)\b[^?.!]{0,25}\b(?:as|to)\s+(?:an?\s+)?(?:xer|p6)\b/i;
 
 export const ANSWER_ROUTES = [
+  // WF-T06: "write the weekly status email", "draft the EoT notice": a draft from the open schedule (agent/draftChat.js, Drafts F198); first, so
+  // "milestone forecast table for the monthly report" is the table, not the milestone answer
+  { key: 'draft', tool: 'q', test: (m) => !!draftIntent(m) && !ASK_FOR.test(m) },
   // an EoT / TIA question: with an event described it runs the fragnet engine, without one it asks for the missing pieces in one line
   { key: 'tia', tool: 'analysis', test: (m) => EOT.test(m) && !EOT_SUMMARY.test(m) && !ASK_FOR.test(m) && !/\bfragnet/i.test(m) }, // "fragnet: ..." keeps its own door (analysisTools)
   { key: 'export', tool: 'propose', test: (m) => EXPORT_XER.test(m) },
@@ -61,6 +65,28 @@ export function examplesFor(project, cpm) {
   return [a && `Double the duration of #${a.id}`, 'Analyze this schedule', m && `When does #${m.id} finish?`, a && `What is the total float of #${a.id}?`, 'How many activities are critical?', 'What is the finish date?', 'What is the CPI?', 'What changed since last update?',
     'Show the 3-week look-ahead', 'Which activities slipped against the baseline?', 'Run DCMA checks', 'Fix open ends', 'Level the schedule'].filter(Boolean);
 }
+
+// the construction demo's own examples (its WBS and codes), as state/agentChat.js agentExamples listed them
+export const CONSTRUCTION_EXAMPLES = [
+  'When is #Superstructure planned to start?',
+  'Add inspection activity 5 days after #drainage activities',
+  'Add 20% to the duration of all #Piling activities',
+  'Productivity of all #Piling is down 20%',
+  "I need to add an activity called 'Inspect equipment' to each child of the WBS #Construction. It takes 2 days, and goes between 'Bulk excavation' and 'Piling'.",
+  'Why is the start of Excavation in Building 2 starting so late?',
+  'Show the driving path',
+  'Show me #Piling activities for next month',
+  'What activities do I need to accelerate to get #A16 2 weeks earlier?',
+  'Apply modes sample',
+  'Compare critical path',
+  'Export schedule summary PDF',
+  'Show schedule summary',
+  'Show schedule assurance',
+  'Fix open ends',
+  'Show critical path',
+  'Run DCMA checks',
+  'Level resources',
+];
 
 // ------------------------------------------------------------------ formatting
 const n3 = (v) => (v == null || !Number.isFinite(+v) ? '—' : (+v).toFixed(3));

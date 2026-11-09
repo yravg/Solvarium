@@ -29,7 +29,7 @@ const group = (label, ids) => (ids.length ? [{ label, count: ids.length, ids }] 
 // what every answer cites: the version on screen and its data date
 function factsOf(app) {
   const p = app.project, c = app.state.datasetKey === 'custom' ? app._custom : null, startDate = app.state.startDate; // a built-in dataset is never the last import
-  const ddIso = (c && c.meta && c.meta.dataDate) || isoOf(p.dataDate | 0, startDate);
+  const ddIso = (c && c.meta && c.meta.dataDate ? String(c.meta.dataDate).slice(0, 10) : '') || isoOf(p.dataDate | 0, startDate); // an XER data date carries its time ('2025-01-27T08:00')
   const tag = app.agentProjectTag ? app.agentProjectTag() : {};
   return { p, startDate, ddIso, dataDate: dmy(ddIso), rev: (c && c.proj && c.proj.label) || tag.version || 'open schedule', name: (c && c.name) || p.name || '' };
 }
@@ -52,10 +52,11 @@ function baselineRev(app, revs) {
 const planOf = (app) => (app.leveled && app.leveled.ok ? null : app.p6Cpm && app.p6Cpm()) || app.curSchedule();
 const reply = (text, extra = {}) => ({ role: 'agent', text, chips: [], mode: 'rules', ...extra });
 // the record agent/sources.js cites a whole reply by (module, version, data date), as it does for an analysis answer
-const MODULE = { review: 'First review · CPM + Validation', evm: 'Earned value', saveversion: 'Projects · Save version', changed: 'Period update', cpchange: 'Period update', variance: 'As-planned vs as-built', lookahead: 'Look-ahead', critcount: 'CPM', finish: 'CPM', milestone: 'CPM · milestones', tia: 'Forensics · TIA', baseline: 'Baseline', export: 'Export to P6' };
+const MODULE = { draft: 'Drafts (F198)', review: 'First review · CPM + Validation', evm: 'Earned value', saveversion: 'Projects · Save version', changed: 'Period update', cpchange: 'Period update', variance: 'As-planned vs as-built', lookahead: 'Look-ahead', critcount: 'CPM', finish: 'CPM', milestone: 'CPM · milestones', tia: 'Forensics · TIA', baseline: 'Baseline', export: 'Export to P6' };
 const srcRefs = (label, f, more = []) => [...more, { kind: 'source', label: `${label} · ${f.rev} · DD ${f.dataDate}` }];
 
 const HANDLERS = {
+  async draft(app, msg) { return (await import('./draftChat.js')).draftReply(app, msg); }, // WF-T06: the draft and its Open chip (Drafts F198)
   async review(app, msg, f, deps) {
     const p = f.p, cpm = app.cpmForView ? app.cpmForView() : app.baseline, sched = planOf(app), acts = p.activities.filter(isWork);
     const loop = loopBlock(p);
