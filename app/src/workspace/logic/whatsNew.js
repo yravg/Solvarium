@@ -54,6 +54,12 @@ export const RELEASES = [
       s('F192', 'f192', 'Pick the axes and click a dot to see that solution.')),
     e('ALI-36', 'new', 'Site canvas', 'Put a site plan (PNG, JPG, SVG or PDF up to 10 pages) on a whiteboard next to the Gantt. Draw blocks, tie tasks to them, draw the sequence, colour blocks by crew, equipment, material or status with working and calendar days, play the plan by day, week or month, and filter the Gantt to the blocks you pick.',
       s('F193', 'f193', 'Upload a site plan or start from the sample yard, then draw blocks.')),
+    e('ALI-32-2', 'improved', 'Targeted Optimization on the Optimize chart', 'Optimize shows your last Targeted Optimization result on the chart as its own series, so you can compare it with the solutions found for each scenario.',
+      s('F192', 'f192-sc-targeted', 'The Targeted Optimization result is its own series here.')),
+    e('ALI-36-2', 'improved', 'Site canvas blocks, solution timelapse, Gantt by block', 'Site canvas can make blocks from an activity code or a custom field, play the timelapse for an Explore or Optimize solution, and group the Gantt rows by canvas block.',
+      s('F193', 'sc-source', 'Pick WBS, an activity code or a custom field to make blocks.')),
+    e('OPEN-01', 'improved', 'Projects open faster', 'Revisits skip re-checking every file, and the built-in self-tests no longer run while the first screen is still loading.',
+      t('projects', null, 'Open a project: the first screen comes up sooner.')),
   ] },
   { id: 'contract-tab', date: '2026-11-08', title: 'Contract tab', entries: [
     e('CT-01', 'new', 'Contract tab', 'Agreement, milestones with liquidated damages, Exhibit A scope by industry and Exhibit C schedule rules per contract form. LD exposure per update period and scenario, notice deadlines and EoT; Development projects open with a sample agreement.',
