@@ -1,7 +1,7 @@
 // G37 batch logic review. One button is one api.commit. Show driving path uses the Gantt focus filter (showInGantt); Show all clears it.
 import React, { useState } from 'react';
 import '../logic/logicStrings.js';
-import { reviewLinks, removeLinks, addChain, setSoft, drivingPath } from '../logic/logicReview.js';
+import { reviewLinks, removeLinks, addChain, setSoft, drivingPath, suggestSoftLinks } from '../logic/logicReview.js';
 import { clearFilter } from '../logic/appOps.js';
 import { Root, Strip, Panel, Btn, Note, Check } from './c02ui.jsx';
 
@@ -13,6 +13,7 @@ export default function F191Window({ api }) {
   const project = api.project();
   const [succ, setSucc] = useState(false);
   const [msg, setMsg] = useState(null);
+  const [sugOn, setSugOn] = useState(false);
   if (!project) return <Root testid="f191"><div style={{ padding: 16 }}>{t('none')}</div></Root>;
   const ids = api.selection();
   const rev = reviewLinks(project, ids);
@@ -20,7 +21,7 @@ export default function F191Window({ api }) {
   const viewer = api.role() === 'viewer';
   const block = viewer ? t('viewer') : !ids.length ? t('none') : '';
   const say = (kind, text) => setMsg({ kind, text });
-  const commit = (r, label) => {
+  const commit = (r, label, okKey = 'done') => {
     if (!r || r.error) {
       const text = !r ? t('none') : r.error === 'loop' ? t('loop', { path: (r.path || []).join(t('arr')) }) : r.error === 'none' ? t('none_add') : r.error === 'need-two' ? t('need_two') : t('none');
       say('bad', text);
@@ -29,7 +30,7 @@ export default function F191Window({ api }) {
     if (!r.changed) { say('info', t('none_add')); return; }
     const c = api.commit(r.project, label);
     if (!c || !c.ok) { say('bad', (c && c.error) || t('viewer')); return; }
-    say('ok', t('done'));
+    say('ok', t(okKey));
   };
   const line = (l) => (
     <div key={l.pred + '>' + l.succ + ':' + l.type + (l.off ? ':off' : '')} data-soft={l.soft ? '1' : '0'} style={l.soft ? softStyle : rowStyle}>
@@ -37,6 +38,16 @@ export default function F191Window({ api }) {
       <span>{l.type}</span>
       <Check testid={'f191-soft-' + l.pred + '-' + l.succ} checked={l.soft} disabled={!!block} onChange={(v) => commit(setSoft(project, [l], v), t(v ? 'make_soft' : 'make_hard'))}>{l.soft ? t('soft') : t('hard')}</Check>
       {l.off ? <span>{t('off')}</span> : null}
+    </div>
+  );
+  const cpm = sugOn ? api.cpm() : null;
+  const sug = sugOn && cpm ? suggestSoftLinks(project, cpm) : [];
+  const sugLine = (l) => (
+    <div key={l.pred + '>' + l.succ} data-testid={'f191-sug-' + l.pred + '-' + l.succ} style={{ ...rowStyle, flexWrap: 'wrap' }}>
+      <b>{l.pred}</b>{t('arr')}<b>{l.succ}</b>
+      <span>{l.type}</span>
+      <span style={{ flex: '1 1 160px', color: 'var(--muted)' }}>{t('sug_reason', { succ: l.succ })}</span>
+      <Btn testid={'f191-accept-' + l.pred + '-' + l.succ} disabled={!!block} title={block} onClick={() => commit(setSoft(project, [l], true), t('make_soft'), 'accepted')}>{t('accept')}</Btn>
     </div>
   );
   const showPath = () => {
@@ -49,6 +60,14 @@ export default function F191Window({ api }) {
     <Root testid="f191">
       <Strip title={t('title')} sub={t('sub')} />
       <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 10, display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {sugOn ? (
+          <Panel testid="f191-sug" title={t('sug_title')} sub={cpm ? String(sug.length) : ''} bodyStyle={{ maxHeight: 220, overflow: 'auto' }}
+            right={sug.length > 1 ? <Btn testid="f191-accept-all" kind="primary" disabled={!!block} title={block} onClick={() => commit(setSoft(project, sug, true), t('make_soft'), 'accepted')}>{t('accept_all', { n: sug.length })}</Btn> : null}>
+            {!cpm ? <Note kind="bad" testid="f191-sug-err">{t('sug_err')}</Note>
+              : sug.length ? sug.map(sugLine) : <Note testid="f191-sug-none">{t('sug_none')}</Note>}
+            <div style={{ color: 'var(--muted)', fontSize: 11, padding: '6px 6px 0' }}>{t('sug_note')}</div>
+          </Panel>
+        ) : null}
         {ids.length === 1 ? <Note testid="f191-one">{t('one')}</Note> : null}
         {!ids.length ? <Note testid="f191-none">{t('none')}</Note> : null}
         <Panel testid="f191-in" title={t('contained')} sub={String(rev.contained.length)}>
@@ -65,6 +84,7 @@ export default function F191Window({ api }) {
           <Btn testid="f191-hard" disabled={!!block || !listed.length} title={block || (!listed.length ? t('no_links') : '')} onClick={() => commit(setSoft(project, listed, false), t('make_hard'))}>{t('make_hard')}</Btn>
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+          <Btn testid="f191-suggest" onClick={() => setSugOn(v => !v)}>{sugOn ? t('hide') : t('suggest')}</Btn>
           <Btn testid="f191-path" disabled={ids.length !== 1} title={ids.length === 1 ? t('driving') : t('need_one')} onClick={showPath}>{t('driving')}</Btn>
           <Btn testid="f191-all" onClick={() => { if (api.app) clearFilter(api.app); }}>{t('show_all')}</Btn>
           <Check testid="f191-succ" checked={succ} onChange={setSucc}>{t('succ')}</Check>
