@@ -6,7 +6,8 @@
 //   fileRole(name, sniff = {}) -> 'schedule' | 'progress' | 'table-context' | 'document' | 'unsupported'
 //     sniff: { bytes?: Uint8Array, text?: string, sheets?: [{ name, rows | grid }] }. A spreadsheet is judged on its sheets (given, or read from
 //     bytes); with neither, a spreadsheet answers 'schedule' (the import decides, as today). A .txt is a document unless its lines are a table.
-//   sheetKind(rows) -> 'progress' | 'task-table' | 'activity-list' | 'other'   the first 30 rows are searched for a header row
+//   sheetKind(rows) -> 'progress' | 'task-table' | 'activity-list' | 'cost' | 'other'   the first 30 rows are searched for a header row; 'cost' is a
+//     cost report (agent/costActuals.js costSheet): its role is 'table-context', and the chat on Home loads it as actual cost (WF-T08)
 //   sheetsOf(bytes, name) -> [{ name, rows }]   an .xlsx / .xlsm through io/importTemplates.js grids, a .csv / .txt split on its delimiter;
 //     [] when the bytes are not readable (never throws)
 //   refusal(name, sniff = {}) -> string   the reason a file is not opened as a schedule AND the path that works (Import wizard, Import from text,
@@ -14,6 +15,7 @@
 // Refusals never mention connecting a model: every role here has an offline path.
 import { grids } from '../io/importTemplates.js';
 import { progressFromGrid } from './progressAttach.js';
+import { costSheet } from './costActuals.js';
 
 export const SCHEDULE_EXTS = ['xer', 'xml', 'p6xml', 'sprj', 'sm', 'json'];
 export const SHEET_EXTS = ['xlsx', 'xlsm', 'csv'];
@@ -40,6 +42,7 @@ export function sheetKind(rows) {
     if (has(h, NAME) && has(h, START) && has(h, END)) return 'task-table';
     if ((has(h, ID) || has(h, NAME)) && (has(h, DUR) || has(h, PRED))) return 'activity-list';
   }
+  if (costSheet(grid)) return 'cost'; // "Actual to date" is cost, not progress
   // a progress return: an id column and a progress column, no duration / predecessor column, and a column that can only be progress
   // (a %, remaining, or an "actual" date): a plain Start / Finish table is a schedule, not a return
   const r = progressFromGrid(grid, 'sheet');
@@ -121,6 +124,7 @@ export function refusal(name, sniff = {}) {
   const role = fileRole(name, sniff);
   if (role === 'document') return `${n} is a document, not a schedule. Attach it with your question on Home: Skedy reads it as context (dates, notice periods, clauses, the activities it names).`;
   if (role === 'progress') return `${n} is a progress return, not a schedule. Attach it with your question on Home: Skedy previews the update and Accept applies it.`;
+  if (role === 'table-context' && (sheetsFor(name, sniff) || []).some(s => sheetKind(rowsOf(s)) === 'cost')) return `${n} is a cost report, not a schedule. Attach it with your question on Home and say "bring in actual cost": Skedy maps its rows to activities or WBS and Accept loads the actual cost (ACWP).`;
   if (role === 'table-context') return `${n} has no task table (a name, start and finish column, or an ID with a duration or predecessors). Attach it with your question on Home to read it as context, or map its columns in File > Import wizard.`;
   if (role === 'schedule' && SHEET_EXTS.concat('txt').includes(ext)) {
     const sheets = sheetsFor(name, sniff) || [];

@@ -66,7 +66,7 @@ export const agentChatActions = {
     // AGT-002: every turn names its tool before it runs; a caller below the tool's tier gets a refusal, nothing runs (agent/tiers.js)
     const gate = (tool) => { const g = toolGate(tool, by); Object.assign(turn, { tool, tier: g.tier }); if (!g.ok) throw g; };
     try {
-      if (refs.list.length) { const c = await import('../agent/contextAnswer.js').then(m => m.contextChatTurn(this, { msg, refs: refs.list, live: refs.live })); if (c) { gate(c.tool); step('ctx', 'Reading the attached files'); refs.done(); await reply(c.reply); return; } } // WF-T02: a progress return -> a proposal (Accept applies it); offline, letters and workbooks are answered from the files
+      if (refs.list.length) { const c = await import('../agent/costChat.js').then(m => m.costChatTurn(this, { msg, refs: refs.list })) || await import('../agent/contextAnswer.js').then(m => m.contextChatTurn(this, { msg, refs: refs.list, live: refs.live })); if (c) { gate(c.tool); step('ctx', 'Reading the attached files'); refs.done(); await reply(c.reply); return; } } // WF-T08: a cost report -> an actual-cost proposal; WF-T02: a progress return -> a proposal (Accept applies it); offline, letters and workbooks are answered from the files
       // @handle: a roster agent answers in-app (agent/rosterChat.js); the pills never reach the rule parser below
       const rt = routeMention(msg);
       if (rt) { gate('kb_answer'); await this.agentAskRoster(rt, history, reply); return; }
@@ -380,8 +380,9 @@ export const agentChatActions = {
     let unit = this.unit();
     const spSv = this.agentSpider(); // a Spider project: the numbers are the Spider view's (working days, finish with the time), before and after
     const spBefore = spSv ? this.spiderHeadline(spSv.sd.kind) : null;
-    if (prop.fix && prop.fix.kind === 'progress' && !this._ctxAnswer) return import('../agent/contextAnswer.js').then(m => { this._ctxAnswer = m; this.agentDecide(msgT, accept, draft, by, plan); }); // WF-T02: a progress proposal applies one statusUpdate
-    const edited = prop.fix && prop.fix.kind === 'progress' ? this._ctxAnswer.applyProgressFix(this.project, prop.fix) : prop.fix ? cleanseApply(this.project, prop.fix.props).project : prop.structural ? Agent.applyStructural(this.project, prop.structural) : Agent.applyEdits(this.project, prop.edits);
+    const ctxFix = prop.fix && (prop.fix.kind === 'progress' || prop.fix.kind === 'cost'); // WF-T02 a progress proposal applies one statusUpdate; WF-T08 a cost report sets a.actCost
+    if (ctxFix && !this._ctxFix) return Promise.all([import('../agent/contextAnswer.js'), import('../agent/costActuals.js')]).then(([a, c]) => { this._ctxFix = { progress: a.applyProgressFix, cost: c.applyCostFix }; this.agentDecide(msgT, accept, draft, by, plan); });
+    const edited = ctxFix ? this._ctxFix[prop.fix.kind](this.project, prop.fix) : prop.fix ? cleanseApply(this.project, prop.fix.props).project : prop.structural ? Agent.applyStructural(this.project, prop.structural) : Agent.applyEdits(this.project, prop.edits);
     const loop = prop.fix || prop.kind === 'analysis' ? loopBlock(edited) : null;
     if (loop) {
       this.agentPush({ role: 'agent', text: 'Not applied: the edits would create a logic loop (' + loop.text + ').\nProposal left pending — schedule unchanged.', chips: [], mode: 'rules', warn: true });
