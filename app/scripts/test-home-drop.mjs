@@ -113,5 +113,27 @@ eq(D.planBatch(null), { schedule: null, refs: [], left: [] }, 'bad input: nothin
   for (const k of ['ws.home.refs', 'ws.home.ref_tip', 'ws.home.ref_sheets_1', 'ws.home.ref_sheets_n', 'ws.home.ref_remove']) ok(home.en[k] && home.id[k], 'string ' + k + ' in en and id');
 }
 
+// ---- Home suggestions (workspace/logic/homeSuggest.js): what to do with the dropped or open schedule, by file type and content
+{
+  const S = await import('../src/workspace/logic/homeSuggest.js');
+  const proj = { activities: [{ id: 'A', preds: [] }, { id: 'B', preds: [{ id: 'A' }] }], resources: [] };
+  const fx = S.facts(proj, 'xer');
+  eq(fx, { kind: 'XER', activities: 2, links: 1, resources: 0, costed: false, p6: true }, 'facts: counts, kind upper-cased, an XER is a P6 file');
+  const s = S.suggest(fx);
+  eq(s.ask.map(x => x.id), ['overview', 'critical', 'drag'], 'ask: overview, critical, drag (no resources: no over-capacity question)');
+  eq(s.open.map(x => x.id), ['dcma', 'scorecard', 'fuse', 'parity', 'acumen', 'compare'], 'open: Assure (DCMA, scorecard, Fuse, parity), Acumen Risk, Compare; no cost: no Crash');
+  eq(s.ask[0].act, { ask: 'Analyze this schedule' }, 'the overview asks the wording the rules answer with the insights');
+  eq(s.open.find(x => x.id === 'acumen').act, { tab: 'risk', sub: 'acumen' }, 'Acumen Risk opens Risk · Acumen Risk');
+  eq(s.open[0].act, { tab: 'assurance', sub: 'quality' }, 'DCMA opens Assure · Quality');
+  const xl = S.suggest(S.facts({ ...proj, resources: [{ id: 'R', rate: 50 }] }, 'XLSX'));
+  ok(!xl.open.some(x => x.id === 'parity' || x.id === 'compare') && xl.open.some(x => x.id === 'crash') && xl.ask.some(x => x.id === 'overload'), 'a workbook: no P6 parity / compare; a resource rate brings Crash and the over-capacity question');
+  eq(S.suggest(S.facts({ activities: [] }, 'XER')), { ask: [], open: [] }, 'no activities: nothing to suggest');
+  eq(S.suggest(null), { ask: [], open: [] }, 'bad input: nothing');
+  for (const it of [...s.ask, ...s.open, ...xl.ask, ...xl.open]) ok(home.en[it.label] && home.en[it.why] && home.id[it.label] && home.id[it.why], 'strings for ' + it.id + ' in en and id');
+  const tab = read('src/views/HomeTab.jsx');
+  ok(/if \(shownWin\(c\) && app\.wsClose\) \{ app\.wsClose\(c\.featureId\); return; \}/.test(tab), 'a Home menu item whose window shows closes it on the next click');
+  ok(read('src/views/HomeImport.jsx').includes("data-testid=\"home-imp-fold\"") && home.en['ws.home.imp_sum'], 'the import check folds to one line');
+}
+
 console.log(fails ? `test-home-drop: ${fails} FAILED` : 'test-home-drop: all passed');
 process.exit(fails ? 1 : 0);
