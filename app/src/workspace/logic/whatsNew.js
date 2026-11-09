@@ -21,6 +21,16 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'home-drop-ask', date: '2026-11-09', title: 'Drop a file and ask', entries: [
+    e('HOM-ASK', 'improved', 'Drop a schedule, type your question, Send', 'Send now imports the file waiting in the import check as a new schedule and answers about it, so there is no separate Import click. Analyze this schedule gives the overview (critical path, health, drag, resources, float) instead of the help text.',
+      t('home', 'home-composer', 'Drop or attach an XER, type Analyze this schedule and press Send.')),
+    e('HOM-REF', 'new', 'Reference files beside your question', 'A workbook or CSV that is not a schedule, such as a reconciliation sheet, now sits above the text box as a reference instead of failing. A connected model reads its tables with each question; without one, Skedy says what the file holds. Drop a schedule and a workbook together and both are taken.',
+      t('home', 'home-composer', 'Drop a schedule and a workbook together: the workbook shows as a chip above the text box.')),
+    e('HOM-SUG', 'new', 'Analysis suggestions beside the Home chat', 'Drop a schedule on Home and a panel on the left suggests what to do with it: questions for Skedy, and the analysis screens such as the DCMA check, the scorecard and Fuse metrics on Assure, Acumen Risk P50 and P80, and Compare. Picking one while the file waits imports it first. The panel folds to its header.',
+      t('home', 'home-composer', 'Drop an XER on Home: the suggestions show on the left of the chat.')),
+    e('HOM-FOLD', 'improved', 'Fold the import check, toggle Home menu panels', 'The import check on Home folds to one line with Cancel and Import, so the chat stays in view. A Home menu item such as Project folders now closes its panel when you click it again.',
+      t('home', 'home-mi-file-folders', 'Click Project folders to open its panel, click again to close it.')),
+  ] },
   { id: 'workflows-1109', date: '2026-11-09', title: 'Real-user workflows', entries: [
     e('WF-T05', 'improved', 'Chat answers use your open schedule', 'Chat answers from a chosen model or Compare now use your open schedule: finish, critical path, DCMA health, SPI / CPI and the activities you name are sent with the question, and the model says \'not in the schedule\' instead of guessing.',
       t('home', null, 'Pick a model in the composer and ask about an activity by #id.')),
