@@ -366,6 +366,151 @@ try {
     ok(Number((await db2.get("SELECT COUNT(*) AS n FROM chat_holds")).n) === 0, 'and nothing was reserved');
     srv2.close(); await db2.close();
   }
+  // ---- dev-only setups: the house key from an organisation and sandbox payments (a separate server per environment)
+  const boot = async (envX, aiFetchX) => {
+    const dbX = await openTestDb(), mailX = memoryMailer(), warns = [];
+    const keep = console.warn; console.warn = (...a) => warns.push(a.join(' '));
+    let h;
+    try { h = createApp({ db: dbX, mailer: mailX, env: envX, billing: { env: envX }, ai: { secret: 'test-secret', fetchImpl: aiFetchX, lookup: async () => [{ address: '93.184.216.34' }] } }); } finally { console.warn = keep; }
+    const s = createServer(h);
+    await new Promise(r => s.listen(0, '127.0.0.1', r));
+    const b = `http://127.0.0.1:${s.address().port}`;
+    const c = async (method, path, body, session, headers = {}) => {
+      const res = await fetch(b + path, { method, headers: { 'content-type': 'application/json', ...(session ? { authorization: 'Bearer ' + session } : {}), ...headers }, body: body ? JSON.stringify(body) : undefined });
+      const text = await res.text(); let j = null; if (/json/.test(res.headers.get('content-type') || '')) j = JSON.parse(text);
+      return { status: res.status, body: j, text, headers: res.headers };
+    };
+    const si = async (email) => {
+      await c('POST', '/api/auth/link', { email });
+      const m = [...mailX.outbox].reverse().find(x => x.to === email), tok = (/signin=([\w-]+)/.exec(m.text) || [])[1];
+      const res = await fetch(b + '/api/auth/signin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: tok }) });
+      return (/sm_session=([^;]+)/.exec(res.headers.get('set-cookie') || '') || [])[1];
+    };
+    const tn = async (session, body) => {
+      const events = [];
+      const r = await streamTurn({ turnId: tid(), mode: 'credits', models: ['auto'], messages: msg('hello house'), ...body }, { onEvent: (e, d) => events.push({ e, d }),
+        fetchImpl: (u, init) => fetch(b + u, { ...init, headers: { ...init.headers, authorization: 'Bearer ' + session } }) });
+      return { r, events, of: (n) => events.filter(x => x.e === n).map(x => x.d) };
+    };
+    return { db: dbX, warns, base: b, call: c, signIn: si, turn: tn, close: async () => { s.close(); await dbX.close(); } };
+  };
+
+  console.log('house key from an organisation (dev only)');
+  {
+    const seen = [];
+    const houseFetch = async (url, init) => {
+      if (/\/models$/.test(url)) return new Response(JSON.stringify({ data: [{ id: 'deepseek/deepseek-chat' }, { id: 'deepseek-chat' }] }), { status: 200 });
+      const req = JSON.parse(init.body); seen.push({ url, model: req.model, auth: String((init.headers || {}).authorization || (init.headers || {}).Authorization || '') });
+      return new Response(JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'pong from ' + req.model } }] }), { status: 200, headers: { 'content-type': 'application/json' } });
+    };
+    const H = await boot({ SOLV_CHAT_UPSTREAM_ORG: '1' }, houseFetch);
+    const errs = [], keepErr = console.error, keepWarn = console.warn;
+    const capture = (...a) => errs.push(a.map(String).join(' '));
+    try {
+      const hank = await H.signIn('hank@example.com');
+      const horg = (await H.call('POST', '/api/orgs', { name: 'House Org' }, hank)).body;
+      ok(horg.id === 1, 'the organisation named in SOLV_CHAT_UPSTREAM_ORG exists');
+      const ivy = await H.signIn('ivy@example.com');
+      let g = await H.call('POST', '/api/ai/shell/turn', { turnId: tid(), models: ['auto'], messages: msg('hi') }, ivy);
+      ok(isGate(g.body, 'upstream_error', 502, g) && g.body.message === 'Credits mode is not set up on this server', 'until that organisation has a connected key, credits mode is not set up');
+      await H.call('PUT', '/api/ai/setup', { on: true, providerId: 'openrouter', provider: { id: 'openrouter', apiKey: KEY } }, hank);
+      await H.call('POST', '/api/ai/setup/test', { id: 'openrouter' }, hank);
+      console.error = capture; console.warn = capture; // nothing the server logs during a house-key turn may hold the key
+      const t = await H.turn(ivy, {});
+      console.error = keepErr; console.warn = keepWarn;
+      const d = t.of('done')[0], e = t.of('end')[0];
+      ok(t.r.ok && d && d.usage.credits >= 1 && e.balance.balance === 50 - d.usage.credits, "another user's credits turn runs on the organisation's key and is charged as usual");
+      ok(seen.length === 1 && /openrouter\.ai/.test(seen[0].url) && seen[0].model === 'deepseek/deepseek-chat' && seen[0].auth.includes(KEY), 'OpenRouter takes the catalogue model id; the stored key is used on the server');
+      const all = JSON.stringify([t.events, (await H.call('GET', '/api/ai/shell/me', null, ivy)).body, (await H.call('GET', '/api/ai/shell/models?mode=credits', null, ivy)).body, (await H.call('GET', '/api/ai/shell/usage/runs?period=all', null, ivy)).body, (await H.call('GET', '/api/ai/shell/wallet', null, ivy)).body, errs]);
+      ok(!all.includes(KEY) && !all.includes('sk-test-0000'), 'the house key never appears in an answer, a frame or the log');
+      await H.call('PUT', '/api/ai/setup', { providerId: 'deepseek', provider: { id: 'deepseek', apiKey: KEY } }, hank);
+      await H.call('POST', '/api/ai/setup/test', { id: 'deepseek' }, hank);
+      const t2 = await H.turn(ivy, { models: ['openai/gpt-4.1-mini'] });
+      ok(t2.r.ok && t2.of('done').length === 1 && seen[seen.length - 1].model === 'deepseek-chat' && /api\.deepseek\.com/.test(seen[seen.length - 1].url), "another provider answers with the organisation's configured model");
+    } finally { console.error = keepErr; console.warn = keepWarn; await H.close(); }
+  }
+
+  console.log('sandbox payments: top-up (dev only)');
+  const P = await boot({ SOLV_PAY_SANDBOX: '1', SOLV_CHAT_FAKE: '1' }, aiFetch);
+  try {
+    const jo = await P.signIn('jo@example.com'), kim = await P.signIn('kim@example.com');
+    const asCookie = (s, extra = {}) => ({ cookie: 'sm_session=' + s, origin: P.base, 'sec-fetch-site': 'same-origin', ...extra });
+    const bal = async (s) => (await P.call('GET', '/api/ai/shell/me', null, s)).body.balance.personal;
+    const b0 = await bal(jo);
+    const t = await P.call('POST', '/api/ai/shell/topup', { pack: 'p50', scope: 'personal', method: 'qris' }, jo);
+    const id = t.body.orderId;
+    ok(t.status === 200 && t.body.status === 'pending' && t.body.invoiceUrl === '/api/ai/shell/sandbox-pay/' + id, 'no Xendit keys: the top-up answers the sandbox page as its invoice URL');
+    const pg = await P.call('GET', t.body.invoiceUrl, null, jo);
+    const csp = pg.headers.get('content-security-policy') || '', nonce = (/'nonce-([^']+)'/.exec(csp) || [])[1];
+    ok(pg.status === 200 && /text\/html/.test(pg.headers.get('content-type')) && pg.text.includes('Test payment - no money moves') && pg.text.includes('Rp50.000') && pg.text.includes('525 credits') && pg.text.includes('qris'), 'the page shows the banner, the amount in Rp, the pack credits and the method');
+    ok(['>Pay<', '>Fail<', '>Let it expire<', 'href="/"'].every(x => pg.text.includes(x)) && nonce && pg.text.includes(`<script nonce="${nonce}">`) && /default-src 'none'/.test(csp), 'Pay, Fail, Let it expire, a link back, and only its own nonce script may run');
+    ok((await P.call('GET', t.body.invoiceUrl)).status === 401 && (await P.call('GET', t.body.invoiceUrl, null, kim)).status === 404, 'the page needs the signed-in user who started the order');
+    ok((await P.call('POST', t.body.invoiceUrl, { outcome: 'paid' }, kim)).status === 404 && (await bal(jo)).purchased === 0, 'another user cannot pay it');
+    let r = await P.call('POST', t.body.invoiceUrl, { outcome: 'paid' }, null, asCookie(jo, { origin: 'https://evil.example', 'sec-fetch-site': 'cross-site' }));
+    ok(r.status === 403 && (await bal(jo)).purchased === 0, 'a cross-site Pay is refused');
+    r = await P.call('POST', t.body.invoiceUrl, { outcome: 'paid' }, null, asCookie(jo, { 'sec-fetch-site': undefined, origin: 'https://evil.example' }));
+    ok(r.status === 403, 'a foreign Origin is refused too');
+    ok((await P.call('POST', t.body.invoiceUrl, { outcome: 'free money' }, jo)).status === 400, 'an unknown outcome is a 400');
+    r = await P.call('POST', t.body.invoiceUrl, { outcome: 'paid' }, null, asCookie(jo));
+    const b1 = await bal(jo);
+    ok(r.status === 200 && r.body.status === 'paid' && r.body.result === 'applied' && b1.purchased === 525 && b1.balance === b0.balance + 525, 'Pay from the page (same origin) grants 525 purchased credits');
+    const poll = await P.call('GET', '/api/ai/shell/topup/' + id, null, jo);
+    ok(poll.body.status === 'paid' && poll.body.credits === 525, "the app's polling (getTopup) reads paid and the credits");
+    const r2 = await P.call('POST', t.body.invoiceUrl, { outcome: 'paid' }, jo), r3 = await P.call('POST', t.body.invoiceUrl, { outcome: 'failed' }, jo);
+    ok(r2.body.result === 'duplicate' && r3.body.status === 'paid' && (await bal(jo)).purchased === 525, 'a second Pay does nothing, and a paid order cannot fail any more');
+    const rows = await P.db.all("SELECT kind FROM chat_ledger WHERE wallet = ? AND kind = 'purchase'", 'u:' + (await P.db.get('SELECT id FROM users WHERE email = ?', 'jo@example.com')).id);
+    ok(rows.length === 1, 'one purchase row in the ledger');
+    const t2 = await P.call('POST', '/api/ai/shell/topup', { pack: 'p25', scope: 'personal', method: 'card' }, jo);
+    const par = await Promise.all(Array.from({ length: 6 }, () => P.call('POST', t2.body.invoiceUrl, { outcome: 'paid' }, jo)));
+    ok(par.filter(x => x.body.result === 'applied').length === 1 && (await bal(jo)).purchased === 775, '6 Pays at once: granted exactly once');
+    for (const outcome of ['failed', 'expired']) {
+      const tx = await P.call('POST', '/api/ai/shell/topup', { pack: 'p100', scope: 'personal', method: 'va' }, jo);
+      const rr = await P.call('POST', tx.body.invoiceUrl, { outcome }, jo), late = await P.call('POST', tx.body.invoiceUrl, { outcome: outcome === 'failed' ? 'expired' : 'failed' }, jo);
+      ok(rr.body.status === outcome && late.body.status === outcome && (await P.call('GET', '/api/ai/shell/topup/' + tx.body.orderId, null, jo)).body.status === outcome && (await bal(jo)).purchased === 775, outcome + ': the order ends ' + outcome + ' and grants nothing');
+    }
+    ok((await P.call('GET', '/api/ai/shell/sandbox-pay/' + id, null, jo)).text.includes('disabled'), 'a settled order shows its buttons disabled');
+
+    console.log('sandbox payments: plan upgrade (dev only)');
+    const lee = await P.signIn('lee@example.com');
+    const lorg = (await P.call('POST', '/api/orgs', { name: 'Lee Works' }, lee)).body;
+    await P.call('POST', `/api/orgs/${lorg.id}/invites`, { email: 'kim@example.com', role: 'editor' }, lee);
+    const co = await P.call('POST', `/api/orgs/${lorg.id}/billing/checkout`, { tier: 'plus', email: 'lee@example.com', country: 'ID', termsVersion: 'v1' }, lee);
+    ok(co.status === 200 && co.body.provider === 'sandbox' && /^\/api\/ai\/shell\/sandbox-pay\/solv-plan-/.test(co.body.checkoutUrl) && co.body.currency === 'IDR' && co.body.amountCents === 14900000, 'the plan checkout answers the sandbox page (the Plans screen navigates to checkoutUrl)');
+    const pp = await P.call('GET', co.body.checkoutUrl, null, lee);
+    ok(pp.text.includes('Rp149.000') && pp.text.includes('Plus plan, 1 month'), 'the page shows the plan and its price');
+    ok((await P.call('POST', co.body.checkoutUrl, { outcome: 'paid' }, kim)).status === 404, 'only the owner who checked out pays the plan');
+    const before = (await P.call('GET', '/api/ai/shell/me', null, lee)).body;
+    ok(before.plan === 'free' && before.balance.org.monthly === 0, 'before paying: Free, no monthly credits');
+    const pay = await P.call('POST', co.body.checkoutUrl, { outcome: 'paid' }, null, asCookie(lee));
+    const after = (await P.call('GET', '/api/ai/shell/me', null, lee)).body;
+    const sub = await P.db.get('SELECT * FROM subscriptions WHERE account_id = ?', lorg.id);
+    ok(pay.status === 200 && pay.body.status === 'paid' && after.plan === 'plus' && after.wallet === 'org' && after.balance.org.monthly === 1000, 'Pay activates Plus and its 1.000 monthly credits');
+    ok(sub && sub.tier === 'plus' && sub.status === 'active' && sub.provider === 'sandbox' && (await P.call('GET', `/api/orgs/${lorg.id}/billing`, null, lee)).body.tier === 'plus', 'through the billing webhook handler: subscription active, Billing reads Plus');
+    const audits = async () => Number((await P.db.get("SELECT COUNT(*) AS n FROM plan_audit WHERE account_id = ? AND action = 'plan'", lorg.id)).n);
+    const a0 = await audits();
+    const again = await P.call('POST', co.body.checkoutUrl, { outcome: 'paid' }, lee);
+    ok(again.body.result === 'duplicate' && await audits() === a0 && Number((await P.db.get("SELECT COUNT(*) AS n FROM invoices WHERE account_id = ?", lorg.id)).n) === 1, 'a second Pay changes nothing (one plan change, one invoice)');
+    const co2 = await P.call('POST', `/api/orgs/${lorg.id}/billing/checkout`, { tier: 'pro', email: 'lee@example.com', country: 'ID', termsVersion: 'v1' }, lee);
+    const fl = await P.call('POST', co2.body.checkoutUrl, { outcome: 'failed' }, lee);
+    ok(fl.body.status === 'failed' && (await P.call('GET', '/api/ai/shell/me', null, lee)).body.plan === 'plus', 'a failed plan payment leaves the plan as it was');
+  } finally { await P.close(); }
+  ok((await call('GET', '/api/ai/shell/sandbox-pay/solv-credits-x', null, ana)).status === 404, 'without SOLV_PAY_SANDBOX the sandbox routes do not exist');
+
+  console.log('production refuses both dev settings');
+  {
+    const Q = await boot({ NODE_ENV: 'production', SOLV_PAY_SANDBOX: '1', SOLV_CHAT_UPSTREAM_ORG: '1' }, aiFetch);
+    try {
+      ok(Q.warns.filter(w => /SOLV_PAY_SANDBOX is ignored/.test(w)).length === 1 && Q.warns.filter(w => /SOLV_CHAT_UPSTREAM_ORG is ignored/.test(w)).length === 1, 'one boot line for each ignored setting');
+      const q = await Q.signIn('quinn@example.com');
+      await Q.call('POST', '/api/orgs', { name: 'Prod Org' }, q);
+      await Q.call('PUT', '/api/ai/setup', { on: true, providerId: 'deepseek', provider: { id: 'deepseek', apiKey: KEY } }, q);
+      await Q.call('POST', '/api/ai/setup/test', { id: 'deepseek' }, q);
+      const g = await Q.call('POST', '/api/ai/shell/turn', { turnId: tid(), models: ['auto'], messages: msg('hi') }, q);
+      ok(isGate(g.body, 'upstream_error', 502, g), 'production: an organisation key is never the house key');
+      const tp = await Q.call('POST', '/api/ai/shell/topup', { pack: 'p25', scope: 'personal', method: 'qris' }, q);
+      ok(tp.status === 502 && tp.body.code === 'upstream_error' && (await Q.call('GET', '/api/ai/shell/sandbox-pay/solv-credits-x', null, q)).status === 404 && (await Q.call('POST', '/api/ai/shell/sandbox-pay/solv-credits-x', { outcome: 'paid' }, q)).status === 404, 'production: no sandbox top-up, and the sandbox routes answer 404');
+    } finally { await Q.close(); }
+  }
 } catch (e) {
   console.error(e); fails++;
 } finally {
