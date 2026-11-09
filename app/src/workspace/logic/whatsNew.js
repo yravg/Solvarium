@@ -48,6 +48,8 @@ export const RELEASES = [
       s('F187', 'bim-ms', 'Select elements in the model, then add a milestone here.')),
     e('ALI-42', 'new', 'Project folders', 'Group projects on the Projects home: create, rename and delete an empty folder, move projects in or out, and share a folder so every project in it is shared.',
       t('projects', 'pf-new', 'Make a folder here, then move projects into it.')),
+    e('ALI-46', 'new', 'Support access, trial shelf, Export to P6 from Explore', 'Share can block support staff from one project. Projects home shows a Trial projects shelf during the free trial. From Explore, Export to P6 opens the XER export for that solution, with assignments, costs and milestones.',
+      t('projects', 'home-shelf-development', 'Open a Development project, find solutions, then press Export to P6 on one.')),
   ] },
   { id: 'contract-tab', date: '2026-11-08', title: 'Contract tab', entries: [
     e('CT-01', 'new', 'Contract tab', 'Agreement, milestones with liquidated damages, Exhibit A scope by industry and Exhibit C schedule rules per contract form. LD exposure per update period and scenario, notice deadlines and EoT; Development projects open with a sample agreement.',
