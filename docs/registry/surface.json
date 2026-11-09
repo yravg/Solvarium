@@ -6580,7 +6580,6 @@
   "model-readout-panel": "screen dash > model-readout",
   "model-readout-provider": "screen dash > model-readout",
   "model-readout-setup": "screen dash > model-readout",
-  "models-add": "screen models",
   "models-agents": "screen models",
   "models-apply-mode": "screen models",
   "models-autoresearch": "screen models",
@@ -8217,7 +8216,8 @@
   "reports-menu-pdist": "report id renamed with the File page; the same reports are listed there",
   "reports-menu-sp3": "report id renamed with the File page; the same reports are listed there",
   "reports-menu-spmc": "report id renamed with the File page; the same reports are listed there",
-  "reports-menu-variance": "report id renamed with the File page; the same reports are listed there"
+  "reports-menu-variance": "report id renamed with the File page; the same reports are listed there",
+  "models-add": "Models tab heading 'Add connection…' over the providers not set up yet. Settings › AI Provider Accounts (chat-shell CH09, decision D10) lists every provider in one column (Popular, More providers, Local models, Claude login), each row with its own Connect or Manage."
  },
  "offCrawl": {
   "model-card-typesafe": "one provider form shows at a time: reached by its row in Models > Connections",
