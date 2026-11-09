@@ -14,7 +14,7 @@ if (!isPgUrl(url)) {
   process.exit(0);
 }
 
-const SUITES = ['test-server-db', 'test-server', 'test-server-auth', 'test-server-ai', 'test-server-tenants', 'test-server-backup',
+const SUITES = ['test-server-db', 'test-server', 'test-server-auth', 'test-server-ai', 'test-server-chat', 'test-server-tenants', 'test-server-backup',
   'test-server-account', 'test-server-usage', 'test-server-audit', 'test-server-collab', 'test-roles', 'test-plan-api', 'test-remote-store', 'test-billing-providers', 'test-ws-c11-server', 'test-pl5-collab', 'test-server-community', 'test-server-ext', 'test-plg-public-store', 'test-plg-connectors', 'test-com-challenge'];
 const dir = fileURLToPath(new URL('./', import.meta.url));
 const probe = await openDb(url, { scratch: true }).catch((e) => { console.error('test:server-pg FAILED: cannot use DATABASE_URL: ' + e.message); process.exit(1); });

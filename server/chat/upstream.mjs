@@ -1,0 +1,59 @@
+// Model transport of the chat shell (chat-contract.md "Upstream"). Only the transport changes with the mode; schedule edits still
+// go through normalizeArgs and agent.resolveEditIntent in the browser.
+//   credits mode: the server's house key from env: SOLV_CHAT_UPSTREAM_KEY [, SOLV_CHAT_UPSTREAM_PROVIDER (a provider preset id,
+//                 default openrouter), SOLV_CHAT_UPSTREAM_BASE_URL]. No key -> null (the turn answers upstream_error).
+//                 SOLV_CHAT_FAKE=1: the deterministic fake below, for tests and offline demos.
+//   key mode:     the organisation's stored key through server/ai.mjs (byokChat); the key never leaves the server.
+// Each call resolves to { text, inTok, outTok } and reports pieces through onDelta(text). Errors carry e.status (provider HTTP status).
+import { callModel, presetById } from '../../app/src/agent/models.js';
+import { tokensOf, promptTokens } from './catalogue.mjs';
+
+const lastUser = (messages) => String(([...messages].reverse().find(m => m && m.role === 'user') || {}).content || '');
+const wait = (ms, signal) => new Promise((res, rej) => {
+  if (signal && signal.aborted) return rej(Object.assign(new Error('aborted'), { name: 'AbortError' }));
+  const t = setTimeout(res, ms);
+  if (signal) signal.addEventListener('abort', () => { clearTimeout(t); rej(Object.assign(new Error('aborted'), { name: 'AbortError' })); }, { once: true });
+});
+
+/** Fake provider: answers "<model> says: <last user message>" in word pieces. Markers in the user text drive the failure paths:
+ *  [fail:<model>] that model answers HTTP 500, [slow] waits 40 ms between pieces (to test Stop). */
+async function fakeChat(model, messages, onDelta, signal) {
+  const q = lastUser(messages);
+  if (q.includes('[fail:' + model + ']')) throw Object.assign(new Error('Fake provider HTTP 500'), { status: 500 });
+  const text = model + ' says: ' + q;
+  const pieces = text.match(/\S+\s*/g) || [text];
+  for (const p of pieces) {
+    if (q.includes('[slow]')) await wait(40, signal);
+    else if (signal && signal.aborted) throw Object.assign(new Error('aborted'), { name: 'AbortError' });
+    if (onDelta) onDelta(p);
+  }
+  return { text, inTok: promptTokens(messages), outTok: tokensOf(text) };
+}
+
+export function createUpstream({ env = process.env, ai, fetchImpl = globalThis.fetch }) {
+  const fake = env.SOLV_CHAT_FAKE === '1';
+  const houseKey = String(env.SOLV_CHAT_UPSTREAM_KEY || '').trim();
+  const house = houseKey ? (() => {
+    const preset = presetById(String(env.SOLV_CHAT_UPSTREAM_PROVIDER || 'openrouter'));
+    return { ...preset, apiKey: houseKey, baseUrl: String(env.SOLV_CHAT_UPSTREAM_BASE_URL || '').trim() || preset.baseUrl };
+  })() : null;
+  const run = async (call, messages, onDelta) => {
+    let streamed = '';
+    const out = await call((d) => { streamed += d; if (onDelta) onDelta(d); });
+    const text = String((out && out.text) || streamed);
+    if (!streamed && text && onDelta) onDelta(text); // an endpoint that answered whole still shows its text
+    return { text, inTok: promptTokens(messages), outTok: tokensOf(text) };
+  };
+  return {
+    /** Credits mode is usable on this server. */
+    ready: () => fake || !!house,
+    async credits(model, messages, onDelta, signal) {
+      if (fake) return fakeChat(model, messages, onDelta, signal);
+      if (!house) throw Object.assign(new Error('no house key'), { status: 0, noUpstream: true });
+      return run((d) => callModel({ ...house, model }, '', messages, fetchImpl, d, signal), messages, onDelta);
+    },
+    async byok(orgId, model, messages, onDelta, signal) {
+      return run((d) => ai.byokChat(orgId, { model, messages }, d, signal), messages, onDelta);
+    },
+  };
+}
