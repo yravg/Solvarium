@@ -9986,6 +9986,36 @@
    "basis": "descriptor + window over analysis/gen: methodology from cost items with typed relations, copy to children and constructive offsets; zone sets with tag / range / scope-set items; scope sets by rule and the location check with fixes; generator options and rounding table; Generate from template (input, levels, options, preview with counts, cycle report and remove-link) written through api.commit; Regenerate: diff by gen_key keeping ids, progress, hand edits, manual tasks and links, started work never deleted, % DUR lags recomputed, diff to xlsx; browser smoke: node scripts/test-f194-ui.mjs (npm script added at merge)"
   },
   {
+   "id": "F195",
+   "kind": "window",
+   "title": "Generated views",
+   "area": "plan",
+   "code": [
+    "app/src/workspace/features/F195.js",
+    "app/src/workspace/windows/F195Window.jsx",
+    "app/src/analysis/gen/views.js",
+    "app/src/i18n/ws/genw.js"
+   ],
+   "tests": [
+    "test:gen",
+    "test:workspace",
+    "test:ribbon-model"
+   ],
+   "windowId": "F195",
+   "gaps": [
+    "line of balance is its own tab, not an F72 mode; no drag to shift and no balance lines on it",
+    "look-ahead groups are not saved as Gantt filters",
+    "the user field bulk set lives here, not in F49",
+    "the P6 code mapping is written on the schedule, not chosen in the Export to P6 dialog"
+   ],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/roadmap/intelligent-scheduling.md"
+   ],
+   "basis": "descriptor + window over analysis/gen/views: line of balance with a zone set as axis and one line per methodology item; look-ahead from the data date grouped by month / methodology / zone / WBS / user field with qty and cost pro-rated by working days, xlsx; user field set on the Gantt selection (userFields.js) with read-only zone path and methodology fields; ZONE / METH activity codes and GENKEY user field written for the XER export (round trip in test:gen), BI tables xlsx; browser smoke in node scripts/test-f194-ui.mjs"
+  },
+  {
    "id": "F188",
    "kind": "window",
    "title": "Google Drive and Sheets",

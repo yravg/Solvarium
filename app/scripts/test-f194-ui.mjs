@@ -1,4 +1,4 @@
-// F194 Schedule generator browser smoke (Intelligent Scheduling S3+, docs/roadmap/intelligent-scheduling.md, boards IS03-IS08) in the workspace dev
+// F194 Schedule generator and F195 Generated views browser smoke (Intelligent Scheduling S3-S5, docs/roadmap/intelligent-scheduling.md, boards IS03-IS12, IS14, IS19) in the workspace dev
 // harness (dev server, UI_URL), light and dark, at 1024 px: a synthetic road BoQ put on the project as BoQ to zones saves it, a methodology made from
 // its cost items and chained with New relation, a template, the four wizard steps, preview counts (29 tasks, 37 relations, 1 relink, 0 cycles),
 // Generate writes 24 tasks through api.commit; scope sets from tag values, the location check, the options rounding; no errors, no overflow.
@@ -76,6 +76,39 @@ for (const scheme of ['light', 'dark']) {
     ok(await pg.evaluate(() => document.activeElement && document.activeElement.dataset.testid === 'f194-o-hpd'), 'keyboard: Tab moves from hours to hours per day');
     ok(await pg.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no horizontal page overflow at 1024 px');
   } catch (e) { ok(false, 'crashed: ' + (e.stack || e)); }
+  // F195 Generated views (S5): the same road generated in the page through the dev server's modules, then each tab
+  try {
+    const V = '[data-ws-harness="F195"] ', vt = (t) => pg.textContent(V + `[data-testid="${t}"]`), vc = (t) => pg.click(V + `[data-testid="${t}"]`);
+    await pg.goto(BASE + '/ws-harness.html?f=F195');
+    await pg.waitForSelector(V + '[data-testid="f195"]', { timeout: 60000 });
+    await pg.waitForFunction(() => window.__wsApi && window.__wsApi.project() && window.__wsApi.cpm());
+    const done = await pg.evaluate(async (b) => {
+      const G = await import('/src/analysis/gen/generate.js'), T = await import('/src/analysis/gen/template.js'), M = await import('/src/analysis/gen/methodology.js');
+      const api = window.__wsApi, items = M.fromCostItems(M.costItemList(b.scope, b.costItems)), meth = { id: 'road', name: 'Road', items, links: items.slice(1).map((x, i) => ({ pred: items[i].id, succ: x.id, type: 'FS', lag: 0 })) };
+      api.setExt('F186', b, 'BoQ');
+      api.setExt('F194', { methodologies: [meth], templates: [{ id: 't1', name: 'Road by section', methodology: 'road', rules: [{ kind: 'zone', set: 'section' }, { kind: 'meth', level: 2 }] }] }, 'library');
+      const lib = T.libraryOf(api.ext('F194'), api.ext('F186')), g = G.generate(T.buildInput(lib, b, 't1'));
+      const w = T.writeGenerated({ ...api.project(), activities: [] }, g);
+      return api.commit(w.project, 'generated').ok;
+    }, BOQ);
+    await pg.waitForSelector(V + '[data-testid="f195-lob-svg"]');
+    ok(done && await pg.locator(V + '[data-testid^="f195-line-"]').count() === 5 && (await vt('f195-lob-n')).endsWith('5'), 'F195 line of balance: the Section axis, one line per methodology item (5)');
+    await vc('tab-lookahead');
+    await pg.waitForSelector(V + '[data-testid="f195-ahead-rows"]');
+    ok(+(await vt('f195-ahead-n')).replace(/\D/g, '') > 0 && await pg.locator(V + '[data-testid="f195-ahead-rows"] tr.c4-grp').count() > 0, 'F195 look-ahead: tasks of the next 4 weeks, grouped by month and methodology item');
+    await vc('tab-fields');
+    await pg.evaluate(() => window.__wsApi.select(window.__wsApi.project().activities.filter(a => a.gen && a.gen.meth === 'ASP').map(a => a.id)));
+    await pg.fill(V + '[data-testid="f195-f-val"]', 'Asphalt Ltd');
+    await vc('f195-f-set');
+    await pg.waitForSelector(V + '[data-testid="f195-f-msg"]:has-text("5")');
+    ok(await pg.evaluate(() => Object.values(window.__wsApi.project().ext.F49.values).filter(v => v.SUB === 'Asphalt Ltd').length) === 5, 'F195 task fields: Subcontractor set on the 5 selected asphalt tasks in one commit');
+    await vc('tab-export');
+    ok((await vt('f195-e-zones')) === '5', 'F195 export: 5 zone paths map to the ZONE activity code');
+    await vc('f195-e-write');
+    await pg.waitForSelector(V + '[data-testid="f195-e-has"]');
+    ok(await pg.evaluate(() => Object.values(window.__wsApi.project().ext.F16.codes).filter(c => c.ZONE && c.METH).length) === 24, 'Write the codes: ZONE and METH on all 24 generated tasks');
+    ok(await pg.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'F195: no horizontal page overflow at 1024 px');
+  } catch (e) { ok(false, 'F195 crashed: ' + (e.stack || e)); }
   ok(errors.length === 0, 'no page or console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   await ctx.close();
 }
