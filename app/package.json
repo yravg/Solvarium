@@ -231,6 +231,7 @@
     "test:first-look": "node scripts/test-first-look.mjs",
     "test:home-tab-ui": "node scripts/test-home-tab-ui.mjs",
     "test:home-composer": "node scripts/test-home-composer.mjs",
+    "test:start-open": "node scripts/test-start-open.mjs",
     "test:home-starts": "node scripts/test-home-starts.mjs",
     "test:home-drop": "node scripts/test-home-drop.mjs",
     "test:home-import": "node scripts/test-home-import.mjs",
