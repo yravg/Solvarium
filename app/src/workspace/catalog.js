@@ -1595,6 +1595,15 @@ export const CATALOG = [
   "cluster": "gen"
  },
  {
+  "id": "F195",
+  "name": "Generated views: line of balance by zone set, look-ahead grouped by fields, task fields set on a selection, P6 codes and BI tables",
+  "short": "Generated views",
+  "category": "plan",
+  "tier": 3,
+  "stories": 5,
+  "cluster": "gen"
+ },
+ {
   "id": "F194",
   "name": "Schedule generator: methodology, zone sets and scope sets as tables, generator options, Generate from template with preview and cycle check, and Regenerate",
   "short": "Schedule generator",
