@@ -5,11 +5,24 @@ const BASE = '/api/ai/shell/';
 
 const isGate = (j) => j && typeof j.code === 'string' && typeof j.message === 'string';
 
+// One random id per browser, sent as x-solv-device so starter credits are granted once per device (CHS-056).
+// Storage blocked (private window): a per-load id, which the server treats as a new device only for the starter check.
+let memDevice = null;
+function deviceId() {
+  try {
+    let id = globalThis.localStorage.getItem('solv.device.v1');
+    if (!id) { id = globalThis.crypto.randomUUID(); globalThis.localStorage.setItem('solv.device.v1', id); }
+    return id;
+  } catch {
+    return memDevice || (memDevice = globalThis.crypto.randomUUID());
+  }
+}
+
 async function call(path, { method = 'GET', body, signal, fetchImpl = globalThis.fetch } = {}) {
   let r;
   try {
     r = await fetchImpl(BASE + path, { method, credentials: 'include', signal,
-      headers: body === undefined ? {} : { 'content-type': 'application/json' },
+      headers: body === undefined ? { 'x-solv-device': deviceId() } : { 'content-type': 'application/json', 'x-solv-device': deviceId() },
       body: body === undefined ? undefined : JSON.stringify(body) });
   } catch (e) {
     if (e && e.name === 'AbortError') return { ok: false, aborted: true };
@@ -55,7 +68,7 @@ export async function streamTurn(body, { onEvent, signal, fetchImpl = globalThis
   let r;
   try {
     r = await fetchImpl(BASE + 'turn', { method: 'POST', credentials: 'include', signal,
-      headers: { 'content-type': 'application/json', accept: 'text/event-stream' }, body: JSON.stringify(body) });
+      headers: { 'content-type': 'application/json', accept: 'text/event-stream', 'x-solv-device': deviceId() }, body: JSON.stringify(body) });
   } catch (e) {
     return e && e.name === 'AbortError' ? { ok: false, aborted: true } : { ok: false, offline: true };
   }
