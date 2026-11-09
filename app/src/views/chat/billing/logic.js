@@ -135,7 +135,7 @@ export function obReduce(s, ev) {
     case 'back': return at(s, s.step - 1);
     case 'skip': return { ...s, done: true, skipped: true, needKey: false };
     case 'keySaved': return at({ ...s, answers: { ...s.answers, pay: 'key' } }, s.step + 1);
-    case 'keyClosed': return { ...s, needKey: false };
+    case 'keyClosed': return { ...s, needKey: false, answers: { ...s.answers, pay: null } }; // no key saved: nothing chosen yet
     case 'pick': {
       const { key, value } = ev;
       if (key === 'model') return typeof value === 'string' && value ? { ...s, answers: { ...s.answers, model: value } } : s;

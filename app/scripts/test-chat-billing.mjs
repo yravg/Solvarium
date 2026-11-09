@@ -121,7 +121,7 @@ console.log('onboarding state machine (CHS-070..079)');
   const k2 = L.obReduce(k, { type: 'keySaved' });
   ok(L.obStepId(k2) === 'model' && !k2.needKey, 'a saved key moves on');
   const k3 = L.obReduce(k, { type: 'keyClosed' });
-  ok(L.obStepId(k3) === 'pay' && !k3.needKey, 'closing the sheet stays on question 5');
+  ok(L.obStepId(k3) === 'pay' && !k3.needKey && k3.answers.pay === null && L.obResult(L.obReduce(k3, { type: 'skip' })).mode === 'credits', 'closing the sheet stays on question 5 and a later skip keeps credits');
   s = L.obReduce(s, { type: 'pick', key: 'pay', value: 'credits' });
   ok(L.obStepId(s) === 'model', 'credits moves on');
   s = L.obReduce(s, { type: 'pick', key: 'model', value: 'claude-sonnet-5-5' });
