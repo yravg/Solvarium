@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
-import { TRIAL_DAYS, daysLeft, isExpired, isPaid, trialState } from '../src/workspace/logic/trial.js';
+import { TRIAL_DAYS, daysLeft, isExpired, isPaid, trialState, showTrialShelf } from '../src/workspace/logic/trial.js';
 import { getRole, setRole, setTrial, getTrial, trialExpired, roleFromMe, trialFromMe } from '../src/projects/role.js';
 import { cannotEditReason } from '../src/workspace/logic/appOps.js';
 import { ROUTES } from '../src/workspace/logic/hostedApi.js';
@@ -32,6 +32,10 @@ console.log('trial.js');
   ok(trialState({ plan: 'pro', trialEndsAt: end }, T0 + 15 * DAY).state === 'paid', 'a paid plan is never on trial or expired, whatever the date');
   ok(trialState({ plan: 'free' }, T0).state === 'none' && trialState(null, T0).state === 'none', 'no trial date (an older organisation) or no organisation: none');
   ok(trialState({ plan: 'free', trialEndsAt: end, trial_ends_at: end }, T0).state === 'trial', 'the snake_case column name is read too');
+  const org = { plan: 'free', trialEndsAt: end };
+  ok(showTrialShelf(org, T0 + 2 * DAY) === true, 'the Trial projects shelf shows during the free trial');
+  ok(showTrialShelf({ state: 'trial', daysLeft: 12, endsAt: end }) === true, 'the shelf also reads the trial state the header already holds');
+  ok(!showTrialShelf(org, T0 + 15 * DAY) && !showTrialShelf({ plan: 'pro', trialEndsAt: end }, T0) && !showTrialShelf({ plan: 'free' }, T0) && !showTrialShelf(null, T0) && !showTrialShelf({ state: 'expired', daysLeft: 0, endsAt: end }) && !showTrialShelf({ state: 'paid', daysLeft: null, endsAt: null }) && !showTrialShelf({ state: 'none', daysLeft: null, endsAt: null }), 'paid, expired, and no-trial accounts hide the shelf');
 }
 
 console.log('role store');

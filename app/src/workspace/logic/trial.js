@@ -26,3 +26,10 @@ export function trialState(org, now = Date.now()) {
   if (!endsAt || ms(endsAt) == null) return { state: 'none', daysLeft: null, endsAt: null };
   return isExpired(endsAt, now) ? { state: 'expired', daysLeft: 0, endsAt } : { state: 'trial', daysLeft: daysLeft(endsAt, now), endsAt };
 }
+
+/** Projects home shows the Trial projects shelf only while the free trial is still running.
+ *  `orgOrState` is an organisation row, or the object useTrial() already returns. */
+export function showTrialShelf(orgOrState, now = Date.now()) {
+  if (orgOrState && typeof orgOrState.state === 'string' && orgOrState.plan == null && orgOrState.trialEndsAt == null && orgOrState.trial_ends_at == null) return orgOrState.state === 'trial';
+  return trialState(orgOrState, now).state === 'trial';
+}

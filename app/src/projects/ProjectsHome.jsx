@@ -18,6 +18,9 @@ import { devRows, devItems, isDev, seedDev, DEV_NOTE } from './devFolder.js';
 import { openFeature } from '../workspace/open.js';
 import { FEATURES } from '../workspace/features.js';
 import { tr } from '../i18n/index.js';
+import { useTrial } from './role.js';
+import { showTrialShelf } from '../workspace/logic/trial.js';
+import './g46Strings.js';
 import { demoChoice, setDemoChoice, demoEntry, shelfCatalog, demoFirst, isChosenDemo, isDemoClone, tutorialKey, DEMO_CHOICES } from './demo.js';
 import ProjectFolders from './ProjectFolders.jsx';
 
@@ -201,6 +204,9 @@ export default function ProjectsHome({ pv }) {
   const [seed, setSeed] = useState({ busy: false, done: 0, total: 0, error: '' });
   const [picked, setPicked] = useState(null), [devKey, setDevKey] = useState(null), [, bumpDev] = useState(0); // bumpDev: a saved run refreshes the shelf rows
   const [shelf, setShelf] = useState('all'), [q, setQ] = useState(''), [sort, setSort] = useState('code'), [dir, setDir] = useState('asc'), [view, setView] = useState('list'), [type, setType] = useState('');
+  const trialNow = useTrial();
+  const trialOn = showTrialShelf(trialNow);
+  useEffect(() => { if (shelf === 'trial' && !trialOn) setShelf('all'); }, [shelf, trialOn]);
   const needle = q.trim().toLowerCase();
   const hit = (x) => !needle || [x.name, x.code, x.industry, x.desc].some(t => t && String(t).toLowerCase().includes(needle));
   const typed = (c) => !type || catKind(c) === type;
@@ -214,6 +220,8 @@ export default function ProjectsHome({ pv }) {
   const open = pv.rows.find(p => p.id === pv.activeId);
   const nDemos = allDemos.length + CATALOG.filter(c => c.shelf === 'demos').length;
   const counts = { all: allMine.length + nDemos + allTemplates.length, mine: allMine.length, templates: allTemplates.length, demos: nDemos, development: devItems().length };
+  if (trialOn) counts.trial = nDemos;
+  const shelves = trialOn ? [...SHELVES, 'trial'] : SHELVES;
   const on = (s) => shelf === 'all' || shelf === s;
   const kinds = [...new Set(CATALOG.map(catKind))].filter(c => c !== 'blank');
   const sortBy = [{ id: 'code', label: tr('ws.rvux.shelf_by_code') }, { id: 'name', label: tr('ws.pj.col_name') }, { id: 'edited', label: tr('ws.rvux.shelf_by_edited') }];
@@ -262,7 +270,7 @@ export default function ProjectsHome({ pv }) {
           <div className={cx('pj-three', shelf === 'folders' && 'wide')}>
           <div className="pj-shelves">
             <div role="tablist" aria-orientation="vertical" aria-label={tr('ws.rvux.shelf_aria')}>
-              {SHELVES.map(s => <button key={s} type="button" role="tab" aria-selected={shelf === s} onClick={() => setShelf(s)} data-testid={'home-shelf-' + s}><span>{tr('ws.rvux.shelf_' + s)}</span>{counts[s] != null ? <b>{counts[s]}</b> : null}</button>)}
+              {shelves.map(s => <button key={s} type="button" role="tab" aria-selected={shelf === s} onClick={() => setShelf(s)} data-testid={'home-shelf-' + s}><span>{tr('ws.rvux.shelf_' + s)}</span>{counts[s] != null ? <b>{counts[s]}</b> : null}</button>)}
             </div>
             {allMine.length ? null : <StartWizard pv={pv} />}
             {shelf === 'all' && templates.length ? (
@@ -308,6 +316,16 @@ export default function ProjectsHome({ pv }) {
             <section aria-label={tr('ws.pj.templates')}>
               <h2>{tr('ws.pj.templates')}</h2>
               {templates.length ? <Items items={templates.map(c => catalogItem(c, pv))} label={tr('ws.pj.templates')} {...list} /> : none(q)}
+            </section>
+          ) : null}
+          {shelf === 'trial' ? (
+            <section aria-label={tr('ws.rvux.shelf_trial')} data-testid="home-trial">
+              <h2>{tr('ws.rvux.shelf_trial')}</h2>
+              <p className="projects-lead">{tr('projects.trial_lead')}</p>
+              <DemoFolders pv={pv} needle={needle} />
+              {demos.length ? <Items items={demos.map(p => projectItem(p, pv, true, pick))} label={tr('ws.rvux.shelf_trial')} {...list} /> : null}
+              {demoCat.length ? <Items items={demoCat.map(c => catalogItem(c, pv))} label={tr('ws.rvux.shelf_trial')} {...list} /> : null}
+              {!demos.length && !demoCat.length ? <div className="yr-files__none" data-testid="home-trial-empty"><b>{tr('projects.trial_empty_hd')}</b><span>{tr('projects.trial_empty')}</span></div> : null}
             </section>
           ) : null}
           {on('demos') ? (
