@@ -10083,7 +10083,6 @@
    ],
    "windowId": "F192",
    "gaps": [
-    "Targeted Optimization opens the time-cost acceleration panel, it does not add its solutions to this scatter",
     "UI smoke test not written; states (empty, error, 390 px, dark) viewed by the builder only where the report says so"
    ],
    "status": "partial",
