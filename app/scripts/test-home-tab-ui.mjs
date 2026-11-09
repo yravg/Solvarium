@@ -81,6 +81,7 @@ const count = (pg, sel) => pg.locator(sel).count();
   await pg.locator('[data-testid=hdr-group-home]').click(); await pg.waitForSelector('[data-testid=home-cmp-status]', { timeout: 10000 }).catch(() => {});
   await pg.locator('[data-testid=home-cmp-schedule]').click();
   ok(await count(pg, '[data-testid=home-cmp-sched-all]') === 1, 'HOM-013: the schedule chip lists All projects last');
+  ok(await count(pg, '[data-testid=home-cmp-sched-blank]') === 1, 'the schedule chip offers Blank schedule (start empty, drop files, ask)');
   await pg.keyboard.press('Escape');
   ok(await count(pg, '[data-testid=home-cmp-sched-all]') === 0, 'Esc closes the schedule list');
   await pg.locator('[data-testid=home-cmp-status]').click(); await pg.waitForTimeout(800);

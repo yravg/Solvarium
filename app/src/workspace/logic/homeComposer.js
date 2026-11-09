@@ -7,8 +7,8 @@
 //   canSend(text, busy)            -> bool    false for blank text (spaces and new lines only) or while Skedy works (HOM-010, HOM-014)
 //   statusChip(chat)               -> { key, vals }   chat = v.agChat { value: 'rules' | provider id, model }; 'rules' or no chat gives
 //       ws.home.cmp_status_rules ("Skedy · Rules"), else ws.home.cmp_status with vals.model = the model, or the provider id when blank (HOM-012)
-//   scheduleList(rows, limit = 5)  -> [{ id, name, count }..., { id: 'all', all: true }]   rows as homeMenu.sideSchedules reads them,
-//       most recent first, All projects last (HOM-013)
+//   scheduleList(rows, limit = 5)  -> [{ id, name, count }..., { id: 'blank', blank: true }, { id: 'all', all: true }]   rows as
+//       homeMenu.sideSchedules reads them, most recent first, then Blank schedule (a new empty project: drop files into it and ask), All projects last (HOM-013)
 //   accepted(before, after, from, text) -> bool   true when `after` holds, at index >= from, a user message whose text is `text` trimmed:
 //       the send reached the shared Assist thread; false keeps the typed text in the box (HOM-062)
 //   sendControl(text, busy)        -> { mode: 'send' | 'stop', disabled }   while Skedy works the one button is Stop and stays live;
@@ -55,7 +55,7 @@ export function statusChip(chat) {
 }
 
 export function scheduleList(rows, limit = 5) {
-  return [...sideSchedules(rows, limit), { id: 'all', all: true }];
+  return [...sideSchedules(rows, limit), { id: 'blank', blank: true }, { id: 'all', all: true }];
 }
 
 export function accepted(before, after, from, text) {
