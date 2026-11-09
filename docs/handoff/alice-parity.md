@@ -113,7 +113,7 @@ Owner request: check the two Drive folders and list what ALICE does that Solvari
 | G44 export keeps levelled dates | done | e570605ac (CS_MSOA option, XER + P6 XML); TILOS guide registered |
 | G39 cash constraint, scenario description | done | bd8465dab (cash balance limit, describe from settings; two rules ASSUMED) |
 | G41 BIM element milestones | done | 99bb6677e (bim/milestones.js, BimMilestones panel, FNLT lock) |
-| G42 project folders | in progress | Cursor worker |
+| G42 project folders | done | d84fb043b (local + server, migration 040, folder share) |
 | G46 support access, trial folder, P6 export | in progress | Cursor worker |
 
 Cross-check with the New schedule wizard (F190, answered by the Skedy principal session from main 89bdc0e36, confirmed by grep): D-04 start date + currency is built (`questions.js:32,35,53`); Schedule Sync is not on the F190 roadmap; W02 has a DCMA card only on the wizard path (`Panels.jsx:135` `ns-dcma-card`), a plain Home drop shows none.
