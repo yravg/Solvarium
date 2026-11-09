@@ -62,6 +62,7 @@ jobs:
       - run: npm run test:bim-scene
       - run: npm run test:bim-explorer
       - run: npm run test:bim-panes
+      - run: npm run test:site-canvas
       - run: npm run test:tracker
       - run: npm run test:xlg-reportpanes
       - run: npm run test:xlg-demos
