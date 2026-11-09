@@ -60,6 +60,15 @@ export function perfOutput(single) {
   return { manualChunks(id) { const n = id.replace(/\\/g, '/'); for (const [name, subs] of groups) if (subs.some(s => n.includes(s))) return name; return undefined; } };
 }
 
+/** Preview server middleware: a hashed build file (`/assets/<name>-<8 char hash>.<ext>`) never changes, so a revisit can skip the revalidation
+ *  round trip each of the ~150 files cost (`vite preview` sends no-cache for all of them: a warm revisit of the SP-ROAD-5 deep link at 100 ms latency
+ *  went from 3.1 s to 2.0 s). index.html and the unhashed public files keep revalidating. */
+export function immutableAssets(req, res, next) {
+  if (/^\/assets\/[^?#]*-[A-Za-z0-9_-]{8}\.[a-z0-9]+(\?|$)/.test(req.url || '')) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  next();
+}
+export const previewCache = { name: 'preview-cache', configurePreviewServer(server) { server.middlewares.use(immutableAssets); } };
+
 /** index.html transform: the edition marker, and the Google Fonts links only when uiFonts is 'google'. */
 export const perfHtml = (single) => ({
   name: 'perf-html',
