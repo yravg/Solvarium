@@ -4,7 +4,8 @@
 // schedule; a letter's own date is left to fill). Nothing is sent anywhere: the draft is text for the planner to edit, copy or export.
 //
 // Contract: draft(kind, facts, opts?) -> { ok: true, value: { kind, title, text, formats, toFill: [text], sources: [label] } } | { ok: false, code, error }
-//   kind  one of KINDS ids; facts = draftFacts(...).value; opts (eot-letter only) = { event: tia event, row: tiaRun row of that event, mip }
+//   kind  one of KINDS ids; facts = draftFacts(...).value; opts (eot-letter) = { event: tia event, row: tiaRun row of that event, mip };
+//         opts (steering-deck) = { trend: analysis/reports/controlKpis.js trendOverUpdates value }, with facts.src.trend its source label
 //   text  the editable draft: '# ' title, '## ' headings, '- ' bullets, '| a | b |' tables, any other line a paragraph
 // Contract: toModel(text, target, fallbackTitle?) -> report model for workspace/logic/reportFormats.js (docx, pdf, xlsx) and io/pptxWrite.js (pptx)
 //   target 'doc' (Word / PDF: blocks in reading order) | 'pptx' (one slide per heading) | 'xlsx' (one sheet per table plus a Text sheet)
@@ -22,6 +23,7 @@ export const KINDS = [
   { id: 'weekly-onepager', wf: 'UPDATE-20', title: 'Weekly status one-pager', formats: ['docx', 'pdf'] },
   { id: 'mpr-section', wf: 'CONTROL-02', title: 'Monthly progress report: schedule section', formats: ['docx', 'pdf', 'pptx'] },
   { id: 'meeting-slides', wf: 'WORK-08', title: 'Progress meeting slides', formats: ['pptx', 'docx'] },
+  { id: 'steering-deck', wf: 'CONTROL-16', title: 'Steering committee deck', formats: ['pptx', 'docx', 'pdf'] },
 ];
 export const kindOf = (id) => KINDS.find(k => k.id === id) || null;
 
@@ -273,6 +275,26 @@ const GEN = {
     w.out('', '## Next ' + f.lookahead.weeks + ' weeks', ...lookaheadLines(w, f, 12), '', '## Issues and decisions', '- ' + w.fill('issues for the meeting'), '- ' + w.fill('decisions needed'));
     return 'Progress meeting slides';
   },
+  // CONTROL-16 (WF-T15): opts.trend = analysis/reports/controlKpis.js trendOverUpdates value (the caller adds f.src.trend); without it the trend
+  // slide says what is missing. Risks and decisions are not in the schedule: left to fill.
+  'steering-deck'(w, f, o = {}) {
+    w.out('# ' + f.name + ': steering committee, data date ' + fmtDate(f.ddIso), '', '## Status', '- ' + finishSentence(w, f));
+    const p = periodSentence(w, f); if (p) w.out('- ' + p);
+    w.out('- ' + progressSentence(w, f), '- ' + criticalSentence(w, f, 4), '', '## Earned value');
+    if (f.evm) {
+      const e = f.evm;
+      w.out('Earned value at the data date ' + w.c('evm') + ':', '', ...tableMd(['BAC', 'Planned', 'Earned', 'Actual', 'SPI', 'CPI', 'EAC'], [[money(e.bac), money(e.bcws), money(e.bcwp), money(e.acwp), pct(e.spi), pct(e.cpi), money(e.eac)]]));
+    } else { w.miss('evm'); w.out('- Earned value is not stated: the activities carry no cost.'); }
+    w.out('', '## Trend over the updates');
+    const t = o.trend;
+    if (t && t.rows && t.rows.length > 1) w.out('Forecast finish, BEI and SPI(t) per saved version, in data-date order, baseline ' + t.baseline + ' ' + w.c('trend') + ':', '',
+      ...tableMd(['Version', 'Data date', 'Finish', 'vs previous (wd)', 'BEI', 'SPI(t)', 'Float eroded'], t.rows.slice(-6).map(r => [r.label, fmtDate(r.dd), fmtDate(r.finish), sg(r.movePrev), pct(r.bei), pct(r.spit), r.eroded == null ? '' : r.eroded])));
+    else if (f.period) { const pr = periodSentence(w, f), er = f.period.floatErosion; w.out('- ' + pr, '- ' + (er.length ? plural(er.length, 'activity', 'activities') + ' lost float since ' + f.prevLabel + ' ' + w.c('period') + '; most ' + er[0].name + ', ' + er[0].from + ' to ' + er[0].to + ' wd.' : 'No open activity lost float since ' + f.prevLabel + ' ' + w.c('period') + '.')); }
+    else { w.miss('prev'); w.out('- No trend yet: it needs at least two saved versions of this project.'); }
+    w.out('', '## Key milestones', ...milestoneTable(w, f), '', '## Top risks', '- ' + w.fill('top risks from the risk register, with owner and response'),
+      '', '## Decisions needed', '- ' + w.fill('decisions the committee is asked to take'));
+    return 'Steering committee deck';
+  },
 };
 const isoMinus = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') - n * 86400000).toISOString().slice(0, 10);
 
@@ -350,6 +372,7 @@ const INTENTS = [
   ['monthly-narrative', /\b(basis of (the )?update|(monthly )?update narrative|monthly narrative|narasi (bulanan|update))\b/i],
   ['milestone-table', /\bmilestones?\b.*\b(table|forecast|report)\b|\btabel milestone\b/i],
   ['mpr-section', /\b(mpr|monthly progress report|monthly report)\b|\blaporan (kemajuan )?bulanan\b/i],
+  ['steering-deck', /\bsteer(?:ing|co)\b.*\b(deck|slides?|pack|presentation|pptx|powerpoint)\b|\b(deck|slides?|pack|presentation)\b.*\bsteer(?:ing|co)\b|\bsteerco\b|\brapat (pengarah|steering)\b/i],
   ['meeting-slides', /\b(slides?|deck|powerpoint|pptx)\b.*\b(meeting|progress|weekly|monthly|status)\b|\b(meeting|progress)\b.*\b(slides?|deck)\b|\bslide (rapat|meeting)\b/i],
   ['weekly-onepager', /\bone[- ]?pager\b|\bone page (summary|status)\b|\bringkasan satu halaman\b/i],
   ['lookahead-sheet', /\blook[\s-]?ahead\b.*\b(sheet|print|export|excel|draft|meeting)\b|\b(print|export|draft)\b.*\blook[\s-]?ahead\b/i],
