@@ -5,7 +5,8 @@
 // or the live state for the last applied step, or `tail` (captured when the first undo leaves the live state) for an undone step.
 //
 //   h = createHistory(max)                 { steps, cursor (number of applied steps), tail, max, seq }
-//   push(h, { label, kind, snap, at, user })    a new edit: the undone tail is discarded (redo is gone), the oldest step drops past `max`
+//   push(h, { label, kind, snap, at, user, side? })    a new edit: the undone tail is discarded (redo is gone), the oldest step drops past `max`;
+//                                          side: { undo(), redo() } of a change kept outside the schedule (the delay event log), run by the app
 //   moveTo(h, to, capture)                 cursor -> to (0 = before every step, steps.length = live): returns the snapshot to restore
 //   undoTo / redo helpers: moveTo(h, h.cursor - 1, capture) / moveTo(h, h.cursor + 1, capture)
 //   rows(h)                                newest first: { index, id, label, kind, at, user, applied }
@@ -20,7 +21,7 @@ export const createHistory = (max = DEFAULT_DEPTH) => ({ steps: [], cursor: 0, t
 export function push(h, step) {
   h.steps.length = h.cursor; // an edit after an undo discards what could have been redone
   h.tail = null;
-  h.steps.push({ id: ++h.seq, label: String(step.label || 'Edit'), kind: step.kind || 'edit', snap: step.snap, at: step.at || Date.now(), user: step.user || '' });
+  h.steps.push({ id: ++h.seq, label: String(step.label || 'Edit'), kind: step.kind || 'edit', snap: step.snap, at: step.at || Date.now(), user: step.user || '', ...(step.side ? { side: step.side } : {}) });
   while (h.steps.length > h.max) h.steps.shift();
   h.cursor = h.steps.length;
   return h;
