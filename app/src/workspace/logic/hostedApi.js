@@ -70,6 +70,8 @@ export const ROUTES = [
   R('GET', '/api/orgs/:org/projects/:id/access', 'who owns a project and who it is granted to (T-10-02)', 'session', 'viewer', 'records'),
   R('PUT', '/api/orgs/:org/projects/:id/access/:user', 'grant a project to a member: the project owner or an admin', 'session', 'viewer', 'records', [200, 400, 401, 403, 404]),
   R('DELETE', '/api/orgs/:org/projects/:id/access/:user', 'revoke a project grant: the project owner or an admin', 'session', 'viewer', 'records', [200, 400, 401, 403, 404]),
+  R('GET', '/api/orgs/:org/projects/:id/support', 'whether support staff may open this project', 'session', 'viewer', 'records', [200, 400, 401, 404]),
+  R('PUT', '/api/orgs/:org/projects/:id/support', 'allow or block support staff from opening this project (owner or admin)', 'session', 'viewer', 'records', [200, 400, 401, 403, 404]),
   R('GET', '/api/orgs/:org/export', 'download the organisation data as a ZIP', 'session', 'owner', 'organisations', [200, 401, 403, 404]),
   R('POST', '/api/orgs/:org/usage', 'report a usage event', 'session', 'viewer', 'usage'),
   R('GET', '/ops', 'operations page', 'session', 'operator', 'usage', [200, 401, 403]),
