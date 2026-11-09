@@ -24,6 +24,8 @@ export const RELEASES = [
   { id: 'speed-1109', date: '2026-11-09', title: 'Faster import and a steadier first minute', entries: [
     e('IO-FAST', 'improved', 'Large P6 files import up to 12 times faster', 'Opening a P6 XER with thousands of activities and links no longer slows down with its size: an 8,000-activity file imports in about a quarter of a second, and the 52 large test schedules import in 56 s instead of 276 s. The imported schedule is exactly the same as before.',
       t('home', 'import', 'Import a P6 XER here.')),
+    e('OPEN-SMOOTH', 'improved', 'No freeze a few seconds after opening', 'The engine checks the app runs once after it opens now run in the background. Before, they held the screen for about a second, so whatever you opened at that moment was slow; the Assignments grid, for one, opened in 527 ms and now opens in under 300 ms.',
+      s('F44', null, 'The engine check results still show here.')),
   ] },
   { id: 'home-blank', date: '2026-11-09', title: 'Blank schedule on Home', entries: [
     e('HOM-BLANK', 'new', 'Start from a blank schedule', 'The schedule chip under the Home text box now offers Blank schedule. Pick it to leave the demo, drop or attach your own files, then ask Skedy about them.',
