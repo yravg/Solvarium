@@ -54,7 +54,7 @@ function statusDate(grid) {
   return '';
 }
 
-/** grid (array of rows) -> { ok, rows: [{ id, pct?, start?, finish?, remain? }], statusDate, request } | { ok: false, reason } */
+/** grid (array of rows) -> { ok, rows: [{ id, pct?, start?, finish?, remain? }], statusDate, request, columns: { id, pct?, start?, finish?, remain?: header text } } | { ok: false, reason } */
 export function progressFromGrid(grid, name = 'return') {
   const h = findHeader(grid || []);
   if (!h) return { ok: false, reason: 'no progress table (an id column and a %, start, finish or remaining column)' };
@@ -74,7 +74,8 @@ export function progressFromGrid(grid, name = 'return') {
   const cell = (v) => (v == null ? '' : String(v));
   const request = [`Record progress${sd ? ' as of ' + sd : ''} from ${safe}`, 'id\tpct\tstart\tfinish\tremain',
     ...rows.map(r => [r.id, cell(r.pct), cell(r.start), cell(r.finish), cell(r.remain)].join('\t'))].join('\n');
-  return { ok: true, rows, statusDate: sd, request };
+  const columns = Object.fromEntries(Object.entries(col).map(([k, i]) => [k, String(grid[h.head][i] ?? '')]));
+  return { ok: true, rows, statusDate: sd, request, columns };
 }
 
 const isZip = (b) => b && b[0] === 0x50 && b[1] === 0x4B;
