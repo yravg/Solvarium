@@ -27,13 +27,14 @@ const dialogs = rows.filter(r => DIALOG.test(r.n.dlg || ''));
 async function effect(r) {
   const out = [];
   const app = {
-    project: { activities: [], ext: {} }, state: { tab: 'gantt', gantt: {} }, wsRole: () => 'planner',
+    project: { activities: [], ext: {} }, state: { tab: 'gantt', gantt: {} }, wsRole: () => 'planner', _gtKeys: ['Site', 'Site / Civil'],
     wsOpen: (id, p) => out.push('open:' + id + (p && p.tab ? ':' + p.tab : '')),
     setState: (s) => { const v = typeof s === 'function' ? s({ gantt: {}, sub: {} }) : s; for (const k of ['gtColsOpen', 'gtGroupDlg', 'menu']) if (v && v[k]) out.push('state:' + k + '=' + v[k]); if (v && v.tab) out.push('tab:' + v.tab); },
     projUiSet: (o) => out.push('new-project:' + !!(o && o.new)), gtOpenPanel: () => out.push('gantt-panel'), gtSetTab: (t) => out.push('gantt-panel:' + t),
     wsApi: () => ({ prefs: () => ({ get: (k, d) => d, set() {} }) }),
   };
   bindAsk((a) => out.push('ask:' + a));
+  (await import('../src/workspace/p6mode/collapseTo.js')).bindAskLevel(() => out.push('ask:level'));
   const before = bus.get('p6bp.customize', null);
   globalThis.document = { querySelector: (sel) => ({ click: () => out.push('click:' + sel) }) };
   const res = ACTIONS[keyOf(r.n, r.path)](app);
@@ -82,10 +83,7 @@ console.log('--- A menu row and the P6 toolbar button for the same command open 
 const byCap = new Map();
 for (const [, , bar, list] of P6_BARS) for (const [label, , spec] of list) if (spec && spec.startsWith('f:')) byCap.set(label, [...(byCap.get(label) || []), spec.split(':')[1]]);
 // Known and kept (owner review): the menu row opens another window than the toolbar for the same caption
-const KEPT = {
-  'Enterprise>OBS...': 'F21 Structures holds the OBS; the toolbar opens F74 access rights',
-  'Enterprise>Resource Curves...': 'F17 resource master; the toolbar opens F57 resource periods',
-};
+const KEPT = {}; // none since the owner's alignment (2026-11-09): OBS and Resource Curves follow P6, see below
 let same = 0;
 for (const r of rows) {
   const want = byCap.get(r.n.cap), key = keyOf(r.n, r.path), name = [...r.path, r.n.cap].join('>');
@@ -100,5 +98,65 @@ ok(same >= 25, 'at least 25 menu rows checked against the toolbar');
 let thr = null;
 ACTIONS.mnuProjectThresholds({ wsOpen: (id) => { thr = id; } });
 eq(thr, 'F52', 'Project > Thresholds opens Signals & indicators (F52), as the toolbar');
+
+console.log('--- Owner alignment 2026-11-09: menu and toolbar run the same command (P6 opens the same dialog from both) ---');
+const { styleBars } = await import('../src/workspace/logic/styleBars.js');
+const { tr } = await import('../src/i18n/index.js');
+const { runAct } = await import('../src/workspace/shell/barActions.js');
+const { bindAskLevel, levelsOf } = await import('../src/workspace/p6mode/collapseTo.js');
+const feats = new Map(['F21', 'F74', 'F57', 'F17'].map(id => [id, { id, name: id }]));
+const tbItems = styleBars('plan', { t: tr, features: feats, nameOf: (id) => id, role: 'admin', tab: 'gantt', sub: {}, focusKey: 'x', fillCell: true }, {}, true).filter(b => b.style === 'p6').flatMap(b => b.c.items);
+const tbOf = (label) => tbItems.find(i => i.label === tr('ws.p6.' + label));
+const menuIt = (path) => { const r = at(path); return toContextMenuItems([r.n], 'A', { state: { tab: 'gantt', gantt: {} }, project: { activities: [] } }, () => {}, { path: r.path })[0]; };
+// 1. OBS: both open the OBS tree (F21 Structures on its first OBS); F21 links to F74 for user access
+const obsTb = tbItems.find(i => i.testid === 'rb-p6-project-obs');
+eq(obsTb.act, { do: 'open', id: 'F21', props: { type: 'OBS' } }, 'toolbar OBS... opens F21 on the OBS');
+eq(await effect(at('Enterprise>OBS...')), ['open:F21'], 'menu OBS... opens F21');
+let obsProps = null;
+ACTIONS.mnuProjectOBS({ wsOpen: (id, p) => { obsProps = p; } });
+eq(obsProps, { type: 'OBS' }, 'menu OBS... passes the same props as the toolbar');
+const f21 = readFileSync(new URL('../src/workspace/windows/F21Window.jsx', import.meta.url), 'utf8');
+ok(f21.includes("open.type !== 'OBS'") && f21.includes("api.open('F74')") && f21.includes('f21-obs-access'), 'F21 opens on the first OBS and links its user access to F74');
+// 2. Resource Curves: no curve dictionary in Solvarium; both grey with the same reason
+const rcTb = tbItems.find(i => i.testid === 'rb-p6-dictionaries-resource-curves');
+const rcMenu = menuIt('Enterprise>Resource Curves...');
+ok(rcTb.disabled && !rcTb.act && rcMenu.disabled && !rcMenu.run, 'Resource Curves: toolbar and menu are both grey');
+eq(rcMenu.reason, rcTb.reason, 'Resource Curves: the same reason');
+eq(rcTb.reason, tr('ws.p6mode.r_curves'), 'Resource Curves: the reason names where the curve is set');
+// 4. Launch Private / Public Documents: grey with the same reason (a browser cannot open a local document path)
+for (const [path, label] of [['View>Launch>Private Documents...', 'Private Documents...'], ['View>Launch>Public Documents...', 'Public Documents...']]) {
+  const tb = tbItems.find(i => i.label === tr('ws.p6.' + (label.replace(/[^a-z0-9]+/gi, '-').toLowerCase().replace(/^-|-$/g, '') + '-dlg').replace(/-/g, '_'))), m = menuIt(path);
+  ok(tb && tb.disabled && !tb.act && m.disabled && !m.run, `${label}: toolbar and menu are both grey`);
+  eq(m.reason, tb.reason, `${label}: the same reason`);
+  eq(tb.reason, tr('ws.p6mode.r_launch'), `${label}: the reason is the browser limit`);
+}
+// 3. Collapse To...: menu and toolbar both ask the level, OK collapses to the chosen one, Cancel does nothing
+const ctTb = tbItems.find(i => i.label === tr('ws.p6.collapse_to_dlg'));
+eq(ctTb.act, { do: 'collapse-to' }, 'toolbar Collapse To... asks (barActions collapse-to)');
+ok(readFileSync(new URL('../src/workspace/shell/barActions.js', import.meta.url), 'utf8').includes("case 'collapse-to'"), 'barActions knows collapse-to');
+const keys = ['Site', 'Site / Civil', 'Site / Civil / Piles', 'Plant', 'Plant / Pumps']; // group keys = WBS paths
+const { levelOf } = await import('../src/analysis/gantt/filters.js');
+const depth = Math.max(...keys.map(levelOf));
+const ctApp = (gantt) => { const log = []; return { log, project: { activities: [] }, _gtKeys: keys, state: { tab: 'gantt', gantt }, setState: (s) => log.push(typeof s === 'function' ? s({ gantt }) : s), wsRole: () => 'planner', wsToast() {} }; };
+eq(levelsOf(ctApp({})).levels.length, depth, 'the levels are those of the open structure');
+eq(levelsOf(ctApp({})).def, depth, 'default: the deepest level when everything shows');
+eq(levelsOf(ctApp({ expandLevel: 2 })).def, 2, 'default: the level shown now');
+let askedLv = null;
+bindAskLevel((m, then) => { askedLv = { m, then }; });
+for (const [how, run] of [['menu', (a) => ACTIONS.dxBarButtonCollapseTo(a)], ['toolbar', (a) => runAct(a, ctTb.act)]]) {
+  askedLv = null;
+  const a = ctApp({});
+  await run(a);
+  await new Promise(done => setTimeout(done, 5));
+  ok(askedLv && askedLv.m.levels.length === depth, `${how}: Collapse To asks the level`);
+  eq(a.log.filter(x => x.gantt && x.gantt.expandLevel != null).length, 0, `${how}: nothing collapses before OK`);
+  askedLv.then(2);
+  await new Promise(done => setTimeout(done, 20)); // the registry command loads lazily
+  ok(a.log.some(x => x.gantt && x.gantt.expandLevel === 2), `${how}: OK collapses to the chosen level (2)`);
+}
+{ const a = ctApp({}); askedLv = null; ACTIONS.dxBarButtonCollapseTo(a); await new Promise(done => setTimeout(done, 5)); askedLv.then(99); await new Promise(done => setTimeout(done, 20)); eq(a.log.filter(x => x.gantt && x.gantt.expandLevel != null).length, 0, 'a level outside the structure is ignored'); }
+bindAskLevel(null);
+const ctx = readFileSync(new URL('../src/workspace/p6mode/CollapseToDialog.jsx', import.meta.url), 'utf8');
+ok(ctx.includes('useDialog(') && ctx.includes('data-default="true"') && ctx.includes('role="dialog"') && ctx.includes('aria-modal="true"'), 'the dialog: P6 Confirm look, OK focused, Esc = Cancel, dialog role');
 
 console.log(`\ntest-p6mode-m6: ${checks} checks passed`);
