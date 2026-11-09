@@ -1,4 +1,4 @@
-// UI walk of AI Capabilities on the Models page: the settings nav (Agents, AI Provider Accounts, Orchestration, benchmark, solvers),
+// UI walk of AI Capabilities, now in Settings (#tab=models opens it on AI Provider Accounts): the settings nav (Agents, AI Provider Accounts, Orchestration, benchmark, solvers),
 // Skedy and the detected agents, Local hosts (add, refuse a metadata address, remove), a refused base URL on a card, the fallback order.
 // Puts the setup back as it found it (Local hosts and the fallback order). SHOTS=<dir> also saves light and dark screenshots of each pane.
 // Usage: node scripts/test-aicap-ui.mjs   (dev server on :33033, or UI_URL=...)
@@ -20,8 +20,8 @@ try {
   await page.goto(BASE + '/#tab=models');
   await page.waitForSelector('[data-testid=models-tab]', { timeout: 60000 });
   await page.waitForTimeout(1500);
-  const nav = await page.$$eval('[data-testid=aic-nav] h4, [data-testid=aic-nav] button', x => x.map(e => e.textContent.trim()));
-  ok(nav.join('|') === 'AI CAPABILITIES|Agents|AI Provider Accounts|Orchestration|QUALITY|Accuracy benchmark|Solvers', 'nav: AI CAPABILITIES (Agents, AI Provider Accounts, Orchestration) then QUALITY: ' + nav.join('|'));
+  const nav = await page.$$eval('[data-testid=aic-nav] h2, [data-testid=aic-nav] button', x => x.map(e => (e.querySelector('span') || e).textContent.trim()));
+  ok(nav.slice(0, 9).join('|') === 'AI capabilities|Chat|Agents|AI Provider Accounts|Orchestration|Quality|Accuracy benchmark|Solvers|Readiness', 'Settings nav (the Models tab moved here): AI capabilities (Chat, Agents, AI Provider Accounts, Orchestration) then Quality: ' + nav.slice(0, 9).join('|'));
   ok(await page.isVisible('[data-testid=aic-accounts]') && (await page.$$('[data-testid=models-health] [role=img]')).length >= 12, 'AI Provider Accounts opens first, every provider listed');
   ok(await page.isVisible('[data-testid=model-row-openai]') && await page.isVisible('[data-testid=model-row-gemini]'), 'OpenAI and Google Gemini have a row');
   await shot('accounts');
@@ -42,7 +42,7 @@ try {
   // a base URL on the private network that is not in Local hosts is refused when saved
   await page.click('[data-testid=model-row-custom]');
   await page.fill('[data-testid=model-card-custom] input[name=baseUrl]', 'http://10.9.9.9:8000/v1');
-  await page.click('[data-testid=model-card-custom] button.ghost:has-text("Save")');
+  await page.click('[data-testid=model-save-custom]');
   await page.waitForTimeout(800);
   const err = await page.textContent('[data-testid=model-card-custom] [role=alert]').catch(() => '');
   ok(/private network/.test(err), 'card: a private base URL not in Local hosts is refused, the reason is shown (' + err.slice(0, 80) + ')');
@@ -85,7 +85,7 @@ try {
   await page.evaluate(() => { window.location.hash = '#tab=gantt'; });
   await page.waitForTimeout(800);
   await page.click('[data-testid=settings-toggle]');
-  await page.click('[data-testid=settings-aicap]');
+  await page.$eval('[data-testid=settings-aicap]', e => e.click()); // a DOM click: the Suggested layout toast can sit over the bottom of the long avatar menu
   await page.waitForSelector('[data-testid=aic-agents]', { timeout: 10000 }).catch(() => null);
   ok(await page.isVisible('[data-testid=aic-agents]'), 'Settings > AI Capabilities opens the Agents pane');
   ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
