@@ -20,6 +20,9 @@ import HomeDrop from './HomeDrop.jsx';
 import HomeImport from './HomeImport.jsx';
 import HomeFirstLook, { useFirstLookOn } from './HomeFirstLook.jsx';
 import * as I from '../workspace/logic/homeImport.js';
+import { makeApi } from '../workspace/api.js';
+import ChatList, { SideFold } from './chat/ChatList.jsx';
+import { SetupBox } from './chat/billing/index.js';
 import './home-page.css';
 
 const HomeThread = React.lazy(() => import('./HomeThread.jsx')); // home chat inline: the Assist message pieces load with the first thread
@@ -135,7 +138,8 @@ function MenuBar({ app, v, on, setOn, side, toggleSide, toggleRef, width, hasPro
   );
 }
 
-function SideMenu({ app, close }) {
+function SideMenu({ app, v, close, onChat, onNewChat }) { // chat-shell CH01: the chats on top, Places / Add-ins / Alerts folded (Decision 1), the setup box
+  const user = app.wsUser ? app.wsUser() : 'local', api = React.useMemo(() => makeApi(app), [app]);
   const rows = H.sideSchedules((app.state.projRows || []).map(p => { const last = latestCutoff(p); return { id: p.id, name: p.name, activities: last ? last.activity_count : null, opened: Date.parse(p.updated_at || '') || 0 }; }));
   const go = (tab) => app.setState({ tab, menu: null });
   const open = (id) => { const p = (app.state.projRows || []).find(x => x.id === id); if (p && app.projGo) app.projGo(p).then(ok => { if (ok) go('dash'); }); };
@@ -143,24 +147,28 @@ function SideMenu({ app, close }) {
   const loc = getLocale();
   return (
     <nav className="home-side" id="home-side" aria-label={tr('ws.home.side_label')} data-testid="home-side" onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } }}>
-      <button type="button" className="home-new" data-testid="home-side-new-chat" onClick={() => go('agent')}><G n="plus" s={15} style={{ color: hueOf('plus') }} />{tr('ws.home.side_new_chat')}</button>
+      <ChatList app={app} v={v} onOpen={onChat} onNew={onNewChat} />
       <div className="home-sc">{tr('ws.home.side_schedules')}</div>
       {rows.length ? rows.map(r => (
         <button key={r.id} type="button" className="home-sr" data-testid={'home-side-p-' + r.id} onClick={() => open(r.id)} title={r.name}>
           <G n="gantt" s={15} style={{ color: hueOf('gantt') }} /><span>{r.name}</span>{r.count != null ? <i aria-label={tr('ws.home.side_count', { n: r.count })}>{r.count}</i> : null}
         </button>)) : <div className="home-empty">{tr('ws.home.side_none')}</div>}
       <button type="button" className="home-sr home-va" data-testid="home-side-all" onClick={() => go('projects')}><G n="menu" s={15} style={{ color: hueOf('menu') }} />{tr('ws.home.side_view_all')}</button>
-      <div className="home-sc">{tr('ws.home.side_places')}</div>
+      <SideFold id="places" user={user} label={tr('ws.home.side_places')}>
       <button type="button" className="home-sr" data-testid="home-side-projects" onClick={() => go('projects')}><G n="folder" s={15} style={{ color: hueOf('folder') }} />{tr('ws.home.side_projects')}</button>
       <button type="button" className="home-sr" data-testid="home-side-assist" onClick={() => go('agent')}><G n="spark" s={15} style={{ color: hueOf('spark') }} />{tr('ws.home.side_assist')}</button>
       <button type="button" className="home-sr" data-testid="home-side-models" onClick={() => go('models')}><G n="route" s={15} style={{ color: hueOf('route') }} />{tr('ws.home.side_models')}</button>
-      <div className="home-sc">{tr('ws.home.side_addins')}</div>
+      </SideFold>
+      <SideFold id="addins" user={user} label={tr('ws.home.side_addins')}>
       <button type="button" className="home-sr" data-testid="home-side-gridcraft" onClick={() => win('F182')}><G n="views" s={15} style={{ color: hueOf('views') }} />{tr('ws.home.side_gridcraft')}</button>
       <button type="button" className="home-sr" data-testid="home-side-excel" onClick={() => win('F144')}><G n="calc" s={15} style={{ color: hueOf('calc') }} />{tr('ws.home.side_excel')}</button>
       <button type="button" className="home-sr" data-testid="home-side-store" onClick={() => win('F171')}><G n="tag" s={15} style={{ color: hueOf('tag') }} />{tr('ws.home.side_store')}</button>
-      <div className="home-sc">{tr('ws.home.side_alerts')}</div>
+      </SideFold>
+      <SideFold id="alerts" user={user} label={tr('ws.home.side_alerts')}>
       <button type="button" className="home-sr" data-testid="home-side-alerts" onClick={() => win('F76')}><G n="bell" s={15} style={{ color: hueOf('bell') }} />{tr('ws.home.side_alerts_open')}</button>
       <button type="button" className="home-sr" data-testid="home-side-whats-new" onClick={() => win('F102')}><G n="note" s={15} style={{ color: hueOf('note') }} />{tr('ws.home.side_whats_new')}</button>
+      </SideFold>
+      <SetupBox api={api} />
       <div className="home-sf">
         <span className="home-ws">{tr('ws.home.side_workspace')}</span>
         <span className="home-seg" role="group" aria-label={tr('ws.home.g_language')}>
@@ -204,7 +212,7 @@ export default function HomeTab({ app, v }) {
     <div className="home" data-testid="home-page" ref={pageRef}>
       <MenuBar app={app} v={v} on={on} setOn={setOn} side={side} toggleSide={() => setSideSaved(!side)} toggleRef={toggleRef} width={pageW} hasProject={open} />
       <div className="home-body">
-        {side ? <SideMenu app={app} close={close} /> : null}
+        {side ? <SideMenu app={app} v={v} close={close} onChat={() => setThreadOn(true)} onNewChat={leave} /> : null}
         <main className="home-pg">
           <div className={'home-col' + (thread ? ' home-thr' : '')} data-testid={thread ? 'home-thread' : undefined}>
             {app._xModsAny ? <React.Suspense fallback={null}><ModBands app={app} /></React.Suspense> : null}
@@ -221,7 +229,7 @@ export default function HomeTab({ app, v }) {
                 ? (ctx.dataDate ? tr('ws.home.ctx', { name: ctx.name, n: ctx.activities, date: ctx.dataDate }) : tr('ws.home.ctx_nodate', { name: ctx.name, n: ctx.activities }))
                 : tr('ws.home.no_schedule')}</p>
             </>}
-            {thread ? <React.Suspense fallback={null}><HomeThread v={v} /></React.Suspense> : null}
+            {thread ? <React.Suspense fallback={null}><HomeThread v={v} app={app} /></React.Suspense> : null}
             <HomeComposer app={app} v={down ? { ...v, agChat: { ...v.agChat, value: 'rules' } } : v} top={<HomeImport app={app} v={v} slot={iv.slot} />} onSent={() => setThreadOn(true)} />
             {thread ? null : <>
               {msgs.length ? <p className="home-thr-resume"><button type="button" className="home-link" data-testid="home-thread-resume" onClick={() => setThreadOn(true)}>{tr('ws.hub.thread_resume', { n: msgs.length })}</button></p> : null}
