@@ -1,26 +1,49 @@
 // Spider Mode menu bar (PRD SM-001..003, SM-008; decisions S2, S7): in the ribbon tab row's place, the menus of the active Spider window, then
 // "Solvarium". The menus are the shell's own Spider-shaped bar (logic/menuBar.js via useBar, passed by Header as `m`), so every item runs the
 // action Solvarium already has. Spider has no mnemonics (S7): no underlined letters, no Alt+letter. Tab reaches the bar, arrows walk it.
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import { Pop } from '../shell/ShellBar.jsx';
+import { runAct } from '../shell/barActions.js';
 import { setMode, registerMenuBar } from '../logic/modes.js';
+import { reportFailure } from '../../util/safe.js';
 import { composeBar, solvariumItems, windowOf } from './bar.js';
+import { spiderKey, filterOn, NO_FILTER } from './keys.js';
+import Ask from './Ask.jsx';
 import '../p6mode/p6mode.css'; // the P6 Mode bar look (one bar look for every mode)
 
 const OPEN = 'sp:';
 
 function SpiderBar({ app, m }) {
-  const [focus, setFocus] = useState(0);
-  const btns = useRef([]);
+  const [focus, setFocus] = useState(0), [ask, setAsk] = useState(null);
+  const btns = useRef([]), appRef = useRef(app);
+  appRef.current = app;
+  // S6: the one listener for Spider's keys while the bar is up (QuickCore asks spiderOwnsEvent and leaves them alone)
+  useEffect(() => {
+    const onKey = (e) => {
+      const id = spiderKey(e);
+      if (!id) return;
+      e.preventDefault(); e.stopPropagation();
+      if (id === 'filter' && filterOn(appRef.current.state.gantt)) { setAsk('filter'); return; } // SM-007: Spider asks first
+      runAct(appRef.current, { do: 'cmd', id }); // the registry's enabled check: a command that cannot run now says why (S5)
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, []);
+  const answer = (yes) => {
+    setAsk(null);
+    if (yes) app.setState(s => ({ gantt: { ...(s.gantt || {}), ...NO_FILTER } }));
+    runAct(app, { do: 'cmd', id: 'filter' });
+  };
   const ready = !!(m && m.ready), focused = ready ? (m.ctx.windows || []).find(w => w.on) : null;
   const win = windowOf({ tab: app.state.tab, ganttView: (app.state.gantt || {}).view, focusFeature: focused && focused.id }); // S3: the bar follows the active view
   const menus = ready ? [...composeBar(m.bar, win, m.ctx), { id: 'solvarium', label: tr('ws.spmode.m_solvarium'), items: solvariumItems(tr) }] : [];
-  const open = String(app.state.menu || '');
+  const open = String(app.state.menu || ''), stop = Math.min(focus, menus.length - 1); // the bar of another window may be shorter: the tab stop stays on it
   const show = (id) => app.setState({ menu: id ? OPEN + id : null, exportOpen: false, twOpen: false });
   const close = () => app.setState({ menu: null });
   const pick = (it) => {
     if (it.act && it.act.do === 'sp-mode') { setMode('solvarium'); app.setState({ menu: null, ribbonGrp: { g: 'mode', tab: app.state.tab } }); return; }
+    if (it.act && it.act.do === 'sp-layout') { close(); import('./layoutRun.js').then(x => x.runLayout(app, it.act.what)).catch(e => reportFailure(app, tr('ws.spmode.layout'), e)); return; }
     m.pick(it);
   };
   const go = (i, keepOpen) => {
@@ -44,7 +67,7 @@ function SpiderBar({ app, m }) {
           <React.Fragment key={g.id}>
             {solv ? <span className="sp" aria-hidden="true" /> : null}
             <button type="button" ref={el => { btns.current[i] = el; }} role="menuitem" className={'mi' + (solv ? ' solv' : '') + (on ? ' open' : '')}
-              aria-haspopup="menu" aria-expanded={on ? 'true' : 'false'} tabIndex={i === focus ? 0 : -1} data-testid={'sp-menu-btn-' + g.id}
+              aria-haspopup="menu" aria-expanded={on ? 'true' : 'false'} tabIndex={i === stop ? 0 : -1} data-testid={'sp-menu-btn-' + g.id}
               onFocus={() => setFocus(i)} onClick={() => { setFocus(i); show(on ? null : g.id); }} onMouseEnter={() => { if (open.startsWith(OPEN) && !on) { setFocus(i); show(g.id); } }}>
               {solv ? <i className="dot" aria-hidden="true" /> : null}{g.label}{solv ? ' ▾' : ''}
             </button>
@@ -52,6 +75,7 @@ function SpiderBar({ app, m }) {
           </React.Fragment>
         );
       })}
+      {ask ? <Ask what={ask} onAnswer={answer} /> : null}
     </div>
   );
 }
