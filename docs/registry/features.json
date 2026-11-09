@@ -10062,6 +10062,35 @@
    "prd": [],
    "help_topics_open": [],
    "basis": "G37: batch review of links inside and crossing a selection, user soft or hard logic, driving path on the Gantt focus filter"
+  },
+  {
+     "id": "F192",
+     "kind": "window",
+     "title": "Site canvas",
+     "area": "plan",
+     "code": [
+        "app/src/workspace/features/F192.js",
+        "app/src/workspace/windows/F192Window.jsx",
+        "app/src/site/canvas.js",
+        "app/src/site/paint.js",
+        "app/src/site/upload.js",
+    "app/src/site/pdfRender.js"
+     ],
+     "tests": [
+        "test:site-canvas"
+     ],
+     "windowId": "F192",
+     "gaps": [
+        "C-02 custom property and PDF markup sources not built",
+        "C-07 per-solution timelapse not built",
+        "C-08 Gantt row grouping not built (filter and grouped lists are)",
+        "browser views at 1440, 1024, 390 px and dark not checked on the build"
+     ],
+     "status": "partial",
+     "spider_ref": null,
+     "prd": [],
+     "help_topics_open": [],
+     "basis": "G36: site-plan whiteboard, upload PNG JPG SVG PDF with lock, blocks with shape text snap, ties, sequence, colour and days, timelapse, group and filter"
   }
  ]
 }

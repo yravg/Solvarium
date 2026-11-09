@@ -1,6 +1,6 @@
 // G36 site canvas (docs/design/site-canvas; C-01 image + lock, C-03 blocks, C-04 ties, C-05 sequence). Pure, no React.
 // Stored on the project as ext.F192 (api.setExt). Plan space is a 1000 x 700 board; the snap grid is 10 units.
-//   canvas = { blocks, seq, image, snap, by, days, filter }
+//   canvas = { blocks, seq, image, snap, by, days }
 //   block  = { id, name, shape: 'rect'|'circle'|'custom', x, y, w, h, pts?, text: { value, size }, tasks: [activity id] }
 //   seq    = [{ from, to }]  block ids; a drawn line, never a schedule change by itself (applying it lives in paint.js).
 //   image  = { name, kind: 'png'|'jpg'|'svg'|'pdf', pages, page, locked, data }  data is a data: URL kept in the project only.
@@ -73,7 +73,6 @@ export function cleanCanvas(raw) {
   return {
     blocks, seq, image: cleanImage(r.image), snap: r.snap !== false,
     by: COLOUR_BY.includes(r.by) ? r.by : 'crew', days: DAYS.includes(r.days) ? r.days : 'working',
-    filter: ids(r.filter).filter(i => seen.has(i)),
   };
 }
 
@@ -101,7 +100,7 @@ export function setShape(c, id, shape) {
 }
 export const setPoints = (c, id, pts) => put(c, id, b => (cleanPts(pts) ? { ...b, shape: 'custom', pts } : b));
 export function removeBlock(c, id) {
-  return { ...c, blocks: c.blocks.filter(b => b.id !== id), seq: c.seq.filter(s => s.from !== id && s.to !== id), filter: c.filter.filter(f => f !== id) };
+  return { ...c, blocks: c.blocks.filter(b => b.id !== id), seq: c.seq.filter(s => s.from !== id && s.to !== id) };
 }
 
 function inside(b, px, py) {
@@ -170,3 +169,26 @@ export function setLock(c, on) {
   return { canvas: { ...c, image: { ...c.image, locked: !!on } }, ok: true };
 }
 export const setPage = (c, page) => (c.image ? { ...c, image: { ...c.image, page: clamp(Math.round(num(page, 1)), 1, c.image.pages) } } : c);
+
+// Generate blocks (C-02, the WBS source): one block per distinct activity.wbs name, tied to its activities, laid out five to a row.
+// A name that already has a block (same name) is not added again. At most 30 blocks fit the board; the rest are counted in `skipped`.
+// ASSUMED: "WBS level 2" in the design is read as the activity's own wbs name here (the engine project has one wbs string per activity).
+// Custom property and PDF markup sources are not built.
+export function blocksFromWbs(c, project) {
+  const groups = new Map();
+  for (const a of (project && project.activities) || []) {
+    const n = str(a && a.wbs, 80);
+    if (n) groups.set(n, [...(groups.get(n) || []), a.id]);
+  }
+  const have = new Set(c.blocks.map(b => b.name));
+  let out = c, added = 0, skipped = 0;
+  for (const [name, tasks] of groups) {
+    if (have.has(name)) continue;
+    const slot = out.blocks.length;
+    if (slot >= 30) { skipped++; continue; }
+    const r = addBlock({ ...out, snap: true }, { x: 20 + (slot % 5) * 180, y: 20 + Math.floor(slot / 5) * 110, w: 160, h: 90, name });
+    out = { ...tieTasks(r.canvas, r.id, tasks), snap: c.snap };
+    added++;
+  }
+  return { canvas: out, added, skipped };
+}
