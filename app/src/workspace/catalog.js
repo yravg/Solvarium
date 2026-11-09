@@ -1613,6 +1613,15 @@ export const CATALOG = [
   "cluster": "alice"
  },
  {
+  "id": "F192",
+  "name": "Optimize: solutions and scenarios of any open project on one scatter, axes, clustering, favourite, compare and several plans",
+  "short": "Optimize",
+  "category": "plan",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "alice"
+ },
+ {
   "id": "F182",
   "name": "GridCraft spreadsheet: open a workbook, edit it in the full grid, review the save as a pending change",
   "short": "GridCraft spreadsheet",
