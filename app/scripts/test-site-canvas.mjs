@@ -2,8 +2,9 @@
 // Node only (fast gate).
 import { GRID, snap, cleanCanvas, addBlock, moveBlock, resizeBlock, setShape, setText, renameBlock, removeBlock, blockAt, setPoints,
   tieTasks, untieTasks, tasksOf, blocksOf, addSequence, removeSequence, sequenceChains, setImage, setLock, setSnap, blocksFromWbs, blocksFromProperty } from '../src/site/canvas.js';
+import { markupRects } from '../src/site/markup.js';
 import { checkUpload, MAX_BYTES, MAX_PAGES, kindOf } from '../src/site/upload.js';
-import { blockSpan, blockPaint, blockStateAt, stepDay, frameDays, groupByBlock, filterByBlocks, staleTies, sequenceLinks, applySequence, STATUS_COLOURS } from '../src/site/paint.js';
+import { blockSpan, blockPaint, readable, blockStateAt, stepDay, frameDays, groupByBlock, filterByBlocks, staleTies, sequenceLinks, applySequence, STATUS_COLOURS } from '../src/site/paint.js';
 import { makeCalendar } from '../src/engine/engine.js';
 import { EN, ID } from '../src/site/strings.js';
 import { solutionLapse } from '../src/site/lapse.js';
@@ -253,6 +254,38 @@ ok(structuresAvailable(gp).block === true && structuresAvailable({ activities: g
 ok(STRUCTURES.includes('block') && normalizeSettings({ structure: 'block' }).structure === 'block', 'the Gantt setting accepts the block structure');
 ok(blockKeys({ activities: [] }).size === 0 && blockKeys(null).size === 0 && blockKeys({ ext: { F193: { blocks: 'x' } } }).size === 0, 'no canvas or a damaged one = no keys, no throw');
 
+console.log('pdf markup (C-02, hand-computed)');
+// page 600 x 400 pt fits the 1000 x 700 board at 1000/600 = 1.6667 (wide side), centred: top gap (700 - 666.67) / 2 = 16.67
+const mpg = { view: [0, 0, 600, 400], rotate: 0 };
+const mq = { subtype: 'Square', rect: [60, 100, 180, 160], contentsObj: { str: 'Zone A' } };
+let mr0 = markupRects([mq], mpg);
+ok(eq(mr0, [{ name: 'Zone A', x: 100, y: 417, w: 200, h: 100 }]), 'square [60,100,180,160] -> x 100, y (400-160)*1.6667+16.67 = 417, 200 x 100');
+ok(eq(markupRects([{ subtype: 'Square', rect: [60, 100, 180, 160] }], { view: [0, 0, 600, 400], rotate: 90 }).map(r => [r.x, r.y, r.w, r.h]), [[383, 70, 70, 140]]),
+  'rotated 90: s = 1.1667, x = 100*s + 266.67 gap = 383, y = 60*s = 70, 70 x 140');
+ok(markupRects([{ subtype: 'Square', rect: [160, 70, 190, 110] }], { view: [100, 50, 700, 450], rotate: 0 })[0].x === 100, 'page origin (100,50): rect left 160 -> (160-100)*1.6667 = 100');
+const mkinds = markupRects([{ subtype: 'Polygon', rect: [0, 0, 30, 30] }, { subtype: 'Ink', rect: [0, 0, 30, 30] }, { subtype: 'FreeText', rect: [0, 0, 30, 30], contents: 'Note' },
+  { subtype: 'Link', rect: [0, 0, 30, 30] }, { subtype: 'Text', rect: [0, 0, 30, 30] }, { subtype: 'Square' }, { subtype: 'Square', rect: [5, 5, 5, 40] }], mpg);
+ok(mkinds.length === 3 && mkinds[2].name === 'Note', 'square, polygon, ink and free text only; a link, a sticky note, no rect and a zero-width rect are dropped');
+ok(eq(mkinds.map(k => k.name), ['Polygon 1', 'Ink 2', 'Note']), 'unnamed markups are named by kind and order');
+ok(eq(markupRects([{ subtype: 'Square', rect: [0, 0, 30, 30], contents: 'X' }, { subtype: 'Square', rect: [40, 0, 70, 30], contents: 'X' }], mpg).map(k => k.name), ['X', 'X (2)']), 'a repeated name stays unique so both make a block');
+ok(eq(markupRects(null, mpg), []) && eq(markupRects([mq], null), []), 'no list or no page = none, no throw');
+const mkb = blocksFromProperty(cleanCanvas(null), { activities: [] }, { kind: 'markup', rects: mr0 });
+ok(mkb.added === 1 && mkb.canvas.blocks[0].name === 'Zone A' && mkb.canvas.blocks[0].x === 100 && mkb.canvas.blocks[0].w === 200 && mkb.canvas.blocks[0].tasks.length === 0, 'a markup makes one block at its place, tied to nothing');
+ok(blocksFromProperty(mkb.canvas, { activities: [] }, { kind: 'markup', rects: mr0 }).added === 0, 'the same markup is not added twice');
+ok(EN['ws.sc.src_markup'] && EN['ws.sc.gen_empty_markup'] === 'This PDF has no markups', 'strings: markup source and the empty state');
+
+{
+  const { markupPdf } = await import('./make-markup-pdf.mjs'), { readMarkups } = await import('../src/site/pdfRender.js');
+  const got = await readMarkups(markupPdf(), 1);
+  // Zone B [300,200,420,320]: x 300*1.6667 = 500, y (400-320)*1.6667+16.67 = 150, 200 x 200 (a Link on the same page is ignored)
+  ok(eq(got, [{ name: 'Zone A', x: 100, y: 417, w: 200, h: 100 }, { name: 'Zone B', x: 500, y: 150, w: 200, h: 200 }]), 'a real PDF with a square, a polygon and a link: pdf.js reads two markups at the hand-computed places');
+}
+console.log('block label contrast (WCAG AA 4.5)');
+// #3E7CB1: luminance 0.186 -> white 1.05/0.236 = 4.45 (fails), #1A1A1A 3.9 (fails); one 8% darkening = #3972A3: luminance 0.1556 -> white 5.11
+ok(eq(readable('#3E7CB1'), { fill: '#3972A3', fg: '#FFFFFF' }), 'a blue that gives white 4.45:1 is darkened once to #3972A3 (5.11:1)');
+ok(eq(readable('#A3A3A3'), { fill: '#A3A3A3', fg: '#1A1A1A' }), 'grey #A3A3A3: white 2.5:1, dark 6.9:1 -> dark text, fill kept');
+ok(eq(readable('#2F6B4F'), { fill: '#2F6B4F', fg: '#FFFFFF' }), 'green #2F6B4F: white 6.3:1 -> unchanged');
+ok(eq(readable('nope'), { fill: '#A3A3A3', fg: '#1A1A1A' }), 'a damaged colour falls back to the grey');
 console.log('strings (en + id)');
 ok(eq(Object.keys(EN).sort(), Object.keys(ID).sort()), 'en and id carry the same keys');
 ok(Object.values(ID).every(v => typeof v === 'string' && v.length), 'no empty Indonesian string');
