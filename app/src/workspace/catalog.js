@@ -1595,6 +1595,15 @@ export const CATALOG = [
   "cluster": "gen"
  },
  {
+  "id": "F196",
+  "name": "Period map: zone items by period coloured by the status of their work, play, baseline compare, and the task report per period",
+  "short": "Period map",
+  "category": "plan",
+  "tier": 3,
+  "stories": 2,
+  "cluster": "gen"
+ },
+ {
   "id": "F195",
   "name": "Generated views: line of balance by zone set, look-ahead grouped by fields, task fields set on a selection, P6 codes and BI tables",
   "short": "Generated views",

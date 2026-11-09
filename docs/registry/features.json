@@ -9931,6 +9931,7 @@
     "app/src/workspace/features/F186.js",
     "app/src/workspace/windows/F186Window.jsx",
     "app/src/analysis/gen/boq.js",
+    "app/src/analysis/gen/period.js",
     "app/src/i18n/ws/gen.js"
    ],
    "tests": [
@@ -9946,7 +9947,7 @@
    "prd": [
     "docs/roadmap/intelligent-scheduling.md"
    ],
-   "basis": "descriptor + window over analysis/gen/boq: BoQ columns by header, scope items with unit costs, zone sets, finish-to-start relations, saved as generator input"
+   "basis": "descriptor + window over analysis/gen/boq: BoQ columns by header, scope items with unit costs, zone sets, finish-to-start relations, saved as generator input; an .ifc model as scope (S6, gen/period.js scopeFromIfc over the ALICE IFC reader)"
   },
   {
    "id": "F194",
@@ -10014,6 +10015,34 @@
     "docs/roadmap/intelligent-scheduling.md"
    ],
    "basis": "descriptor + window over analysis/gen/views: line of balance with a zone set as axis and one line per methodology item; look-ahead from the data date grouped by month / methodology / zone / WBS / user field with qty and cost pro-rated by working days, xlsx; user field set on the Gantt selection (userFields.js) with read-only zone path and methodology fields; ZONE / METH activity codes and GENKEY user field written for the XER export (round trip in test:gen), BI tables xlsx; browser smoke in node scripts/test-f194-ui.mjs"
+  },
+  {
+   "id": "F196",
+   "kind": "window",
+   "title": "Period map",
+   "area": "plan",
+   "code": [
+    "app/src/workspace/features/F196.js",
+    "app/src/workspace/windows/F196Window.jsx",
+    "app/src/analysis/gen/period.js",
+    "app/src/i18n/ws/genw.js"
+   ],
+   "tests": [
+    "test:gen",
+    "test:workspace",
+    "test:ribbon-model"
+   ],
+   "windowId": "F196",
+   "gaps": [
+    "the task report is in this window, not on the Gantt context menu",
+    "baseline compare reads the stored calculation baseline (F19Base), not the F23 designated baseline version"
+   ],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/roadmap/intelligent-scheduling.md"
+   ],
+   "basis": "descriptor + window over analysis/gen/period: zone items x weeks or months from the data date, status at each period end (done / in progress / not started), Play 600 ms (off under reduced motion), arrow-key stepping, compare with the calculation baseline (late cells), task report per period (cost, labour unit-days, qty) for the Gantt selection; F186 opens an .ifc model as scope (class -> cost item code, qty = box volume, Level zone set); browser smoke in node scripts/test-f194-ui.mjs"
   },
   {
    "id": "F188",
