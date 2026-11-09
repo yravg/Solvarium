@@ -8,6 +8,8 @@ import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { initialJs } from '../autoresearch-perf/prepare.mjs';
+import { runWhenSettled } from '../src/state/selfTestTiming.js';
+import { immutableAssets } from '../perf.config.mjs';
 
 // Measured 886 KB gzip (2,667 KB raw) when this budget was set (5 Oct 2026; origin/main had 1,448 KB). Budget = measured + about 7 %.
 // Raising it is a decision: say why in the commit, and run autoresearch-perf/loop.mjs to see what the growth costs in LCP / TBT.
@@ -21,6 +23,29 @@ export const BUDGET_GZIP_KB = 1300;
 const app = join(dirname(fileURLToPath(import.meta.url)), '..');
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
+
+// ---- open-speed guards (VPS perf-open, 9 Nov 2026): pure parts, no build needed. Measured before: route #p=SP-ROAD-5 at 100 ms latency
+// showed "Loading..." for about 9 s (preview) because (1) the engine self-tests ran on the main thread 600 ms after load (about 850 ms),
+// (2) the Quick strip read scrollWidth in every commit, a forced full layout each time (57 of them, about 900 ms), (3) hashed assets were sent with
+// no-cache, so every revisit paid a revalidation each. Tried and dropped: preloading the 130 first-screen chunks from index.html (first paint 1.2 -> 3.0 s,
+// placeholders gone 3.0 -> 4.4 s: the preview server gzips every file per request and the six connections queue behind the entry).
+{
+  // self-tests wait until no window placeholder is on screen; a hand-made clock: first check at 6 s, then every 500 ms, never past max
+  const q = [], timer = (fn, ms) => q.push({ fn, ms });
+  let busyLeft = 3, ran = 0, at = 0;
+  runWhenSettled(() => ran++, { busy: () => busyLeft-- > 0, timer });
+  while (q.length && !ran) { const t = q.shift(); at += t.ms; t.fn(); }
+  ok(ran === 1 && at === 6000 + 3 * 500, 'self-tests run once, on the first check after the placeholders are gone (7500 ms, not the old 600 ms)');
+  const q2 = []; let ran2 = 0, at2 = 0;
+  runWhenSettled(() => ran2++, { busy: () => true, timer: (fn, ms) => q2.push({ fn, ms }), first: 600, max: 2000 });
+  while (q2.length && !ran2) { const t = q2.shift(); at2 += t.ms; t.fn(); }
+  ok(ran2 === 1 && at2 === 2100, 'self-tests still run when the screen never settles (first check at or after max 2000 ms: 600 + 3 x 500)');
+  // preview server: hashed files are immutable, everything else (index.html, unhashed) keeps revalidating
+  const hdr = (url) => { const h = {}; immutableAssets({ url }, { setHeader: (k, v) => { h[k] = v; } }, () => {}); return h['Cache-Control'] || null; };
+  ok(hdr('/assets/index-W3UzCFWW.js?x=1') === 'public, max-age=31536000, immutable', 'preview: /assets/<name>-<hash>.js is immutable');
+  ok(hdr('/assets/inter-latin-wght-C2S99t-D.woff2') === 'public, max-age=31536000, immutable', 'preview: hashed font is immutable');
+  ok(hdr('/') === null && hdr('/index.html') === null && hdr('/best-order-227.json') === null && hdr('/assets/plain.js') === null, 'preview: index.html, public files and unhashed names are not cached forever');
+}
 let tmp = null, dist = process.env.PERF_DIST ? resolve(app, process.env.PERF_DIST) : null;
 try {
   if (!dist) {

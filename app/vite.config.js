@@ -7,7 +7,7 @@ import { modelSetup } from './modelsetup.mjs';
 import { storageTargets } from './storagetargets.mjs';
 import { webViewer } from './webviewer.mjs';
 import { buildInfo } from './buildinfo.mjs';
-import { PERF, perfAliases, perfOutput, perfHtml } from './perf.config.mjs';
+import { PERF, perfAliases, perfOutput, perfHtml, previewCache } from './perf.config.mjs';
 
 const info = buildInfo();
 // T-08-11: SM_SINGLE=1 builds the one-entry edition scripts/build-singlefile.mjs inlines; the default is the code-split web edition.
@@ -31,7 +31,7 @@ const apiProxy = (target) => ({
 });
 
 export default defineConfig({
-  plugins: [react(), dropLocalData, folderLibrary, modelSetup, storageTargets, webViewer, perfHtml(single)],
+  plugins: [react(), dropLocalData, folderLibrary, modelSetup, storageTargets, webViewer, perfHtml(single), previewCache],
   resolve: { alias: perfAliases(single) },
   // T-11-02: the footer shows the deployed version and commit.
   define: { __SM_VERSION__: JSON.stringify(info.version), __SM_COMMIT__: JSON.stringify(info.commit) },
