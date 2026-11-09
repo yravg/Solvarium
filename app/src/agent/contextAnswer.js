@@ -9,14 +9,16 @@
 //
 // Contract
 //   refRole(ref) -> 'document' | 'progress' | 'schedule' | 'table-context'
-//   contextTurn({ project, startDate, msg, refs, solve, live = false }) -> null | { tool, reply: { role: 'agent', text, chips: [], matches, mode: 'rules' }, proposal? }
+//   contextTurn({ project, startDate, msg, refs, solve, live = false, understood = false }) -> null | { tool, reply: { role: 'agent', text, chips: [], matches, mode: 'rules' }, proposal? }
+//     understood: the rules read the message as a query or an edit of the open schedule ("show critical path" with a letter attached): then
+//     null (the rules answer), except a progress question or a progress return not applied yet
 //     proposal (when present): { status: 'pending', kind: 'progress', summary, edits: [{ raw: true, activityId, activityName, field, before, after }],
 //       fix: { kind: 'progress', rows, mode, statusDay }, project, matches, chips: [], scenarioName, editCount } -- the caller adds `id`, passes
 //       it through schedule().propose and drops `project` (as the cleanse proposal does). live: a model is ready and reads the files itself
 //       (agent/docsBlock.js beside the table references), so only the progress proposal is answered here.
 //   contextChatTurn(app, { msg, refs, live }) -> null | { tool, reply }   the glue for state/agentChat.js agentSend: contextTurn on the open App
-//     (app.project, app.state.startDate, app.schedule().cpm); a proposal goes through app.schedule().propose (impact attached) and lands on
-//     reply.proposal without its `project`
+//     (app.project, app.state.startDate, app.schedule().cpm, understood = agent.js matchQuery / resolveEditIntent); a proposal goes through
+//     app.schedule().propose (impact attached) and lands on reply.proposal without its `project`
 //   applyProgressFix(project, fix) -> project   statusUpdate of the fix's rows on the project as it is at Accept (the Accept path's `edited`)
 //   Every number in a reply is read from the file or computed by statusUpdate / the caller's CPM, and says which.
 import { progressFromGrid } from './progressAttach.js';
@@ -25,6 +27,7 @@ import { statusUpdate } from '../analysis/progress/status.js';
 import { addDaysIso, dmy } from '../analysis/forensics/rev.js';
 import { sheetKind, refusal } from './fileRole.js';
 import { dateOf } from './contextRead.js';
+import { matchQuery, resolveEditIntent } from './agent.js';
 
 const md = (parts) => (parts || []).map(x => (typeof x === 'string' ? x : '**' + x.b + '**')).join('');
 const rowsOf = (s) => (s && (s.rows || s.grid)) || [];
@@ -86,6 +89,7 @@ function sheetProgress(ref, sheet, ctx) {
   return progressTurn({ ...ctx, request, source, notes });
 }
 
+const PROGRESS_ASK = /\b(progress|actuals?|statused?|status update|update the schedule|record)\b/i;
 const PROGRESS_LINE = /\b(start(?:ed|s)?|finish(?:ed|es)?|complete[ds]?|\d{1,3}(?:\.\d+)?\s*%|remain(?:ing)?)\b/i;
 const ANY_DATE = /\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}[/.]\d{1,2}[/.]\d{2,4}\b|\b\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?[a-z]{3,9}\.?,?\s+\d{4}\b|\b[a-z]{3,9}\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}\b/gi;
 /** a daily report's lines that report progress, dates written dd/mm/yyyy (the form parseProgress reads) -> [{ line, page }] */
@@ -190,15 +194,20 @@ function tableAnswer(ref, ctx) {
 }
 
 // ------------------------------------------------------------------ the turn
-export function contextTurn({ project, startDate, msg = '', refs = [], solve = null, live = false } = {}) {
+export function contextTurn({ project, startDate, msg = '', refs = [], solve = null, live = false, understood = false } = {}) {
   const list = (refs || []).filter(r => r && r.name);
   if (!list.length) return null;
   const hasPlan = !!(project && Array.isArray(project.activities) && project.activities.length && startDate);
-  const ctx = { project, startDate, solve, msg };
+  const ctx = { project, startDate, solve, msg }, asksProgress = PROGRESS_ASK.test(msg);
   if (hasPlan) {
-    for (const r of list) if (refRole(r) === 'progress') for (const s of r.sheets || []) { if (sheetKind(rowsOf(s)) !== 'progress') continue; const t = sheetProgress(r, s, ctx); if (t) return t; }
-    if (/\b(progress|actuals?|statused?|status update|update the schedule|record)\b/i.test(msg)) for (const r of list) if (r.kind === 'document') { const t = docProgress(r, ctx); if (t) return t; }
+    for (const r of list) if (refRole(r) === 'progress') for (const s of r.sheets || []) {
+      if (sheetKind(rowsOf(s)) !== 'progress') continue;
+      const t = sheetProgress(r, s, ctx);
+      if (t && (t.proposal || asksProgress || !understood)) return t; // a return already applied gives way to a question the rules understand
+    }
+    if (asksProgress) for (const r of list) if (r.kind === 'document') { const t = docProgress(r, ctx); if (t) return t; }
   }
+  if (understood) return null; // the rules understood the question (a query or an edit of the open schedule): they answer it, the files stay attached
   if (live) return null; // a ready model reads the files with the question (agent/docsBlock.js + the table references)
   const parts = list.map(r => {
     const role = refRole(r);
@@ -213,7 +222,9 @@ export function contextTurn({ project, startDate, msg = '', refs = [], solve = n
 }
 
 export function contextChatTurn(app, { msg = '', refs = [], live = false } = {}) {
-  const S = app.schedule(), c = contextTurn({ project: app.project, startDate: app.state.startDate, msg, refs, solve: (x) => S.cpm(x), live });
+  const p = app.project, startDate = app.state.startDate;
+  const understood = !!(p && p.activities && (matchQuery(p, msg, {}) || resolveEditIntent(p, msg, null, null, { startDate }).kind !== 'unknown'));
+  const S = app.schedule(), c = contextTurn({ project: p, startDate, msg, refs, solve: (x) => S.cpm(x), live, understood });
   if (!c) return null;
   if (!c.proposal) return { tool: c.tool, reply: c.reply };
   const { project: _drop, ...proposal } = S.propose({ id: 'pg' + Date.now(), ...c.proposal }); // the impact is measured on c.proposal.project; the thread keeps no project copy

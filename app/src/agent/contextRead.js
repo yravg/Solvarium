@@ -52,7 +52,8 @@ function sentences(text) {
   let page = null;
   for (const part of String(text || '').split(/(\[page \d+\])/)) {
     const pm = /^\[page (\d+)\]$/.exec(part); if (pm) { page = +pm[1]; continue; }
-    for (const s of part.split(/\n+|(?<=[.!?;])\s+(?=[A-Z0-9"(])/)) if (s.trim()) out.push({ text: s.trim(), page });
+    // a PDF text layer comes as one line per page: a letter's header labels (Date:, Subject:, Ref: ...) start a sentence of their own
+    for (const s of part.split(/\n+|(?<=[.!?;])\s+(?=[A-Z0-9"(])|\s+(?=(?:Date|Dated|Subject|Re|Ref|Our ref|Your ref|From|To|Attention|Attn)\s*:)/)) if (s.trim()) out.push({ text: s.trim(), page });
   }
   return out;
 }
@@ -85,7 +86,7 @@ export function docFacts(text, { dated = null } = {}) {
       ? { iso: workingDaysAfter(b.iso, p.n), rule: `${p.n} working days after ${b.what} ${b.iso}, Monday to Friday, holidays not counted` }
       : { iso: addDays(b.iso, p.days), rule: `${p.days} calendar days after ${b.what} ${b.iso}` };
   }
-  const subj = /(?:^|\n|\]\s*)\s*(?:subject|re|our ref|ref)\s*:\s*([^\n]{3,160})/i.exec(String(text));
+  const subj = S.map(s => /^(?:subject|re)\s*:\s*(.{3,})$/i.exec(s.text)).find(Boolean);
   return { dated: letter, dates, periods, clauses, obligations: obligations.slice(0, 12), events: events.slice(0, 12), subject: subj ? cut(subj[1], 160) : '' };
 }
 
