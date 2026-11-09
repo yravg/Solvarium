@@ -123,7 +123,7 @@ export function reviewText(f) {
 }
 
 // ------------------------------------------------------------------ CONTROL-01 / CONTROL-13 earned value
-/** f: { ok, reason, ind (eva.js indicators), money (v -> text), basis, acts: [{ id, name, cv, sv, cpi, spi }], explain: bool, rev, dataDate } */
+/** f: { ok, reason, ind (eva.js indicators), money (v -> text), basis, acts: [{ id, name, cv, sv, cpi, spi }], explain: bool, rev, dataDate, p (the open project: its ext.costReport is cited as the ACWP source) } */
 export function evmText(f) {
   if (!f.ok) {
     const why = { 'no-cost': 'no activity carries a budget (no cost, no resource rate), so there is nothing to earn', 'baseline-unsolved': 'the baseline does not solve' }[f.reason] || f.reason;
@@ -135,6 +135,8 @@ export function evmText(f) {
   lines.push(`- BCWS (PV) ${m(x.bcws)} · BCWP (EV) ${m(x.bcwp)} · ACWP (AC) ${x.acwp == null ? '—' : m(x.acwp)} · CV ${x.cv == null ? '—' : m(x.cv)} · SV ${m(x.sv)} · VAC ${x.vac == null ? '—' : m(x.vac)} · TCPI ${n3(x.tcpi)}.`);
   if (noProgress) lines.push(x.bcws > 0 ? '- No progress is recorded at the data date, so nothing is earned yet: SPI is 0 until work is statused.' : '- Nothing is planned before the data date and no progress is recorded, so SPI is not defined yet.');
   if (x.noActual) lines.push('- No actual cost is loaded, so CPI, EAC, ETC and VAC are not available.' + (x.spi != null ? ' SPI and SV stand.' : ''));
+  const cr = f.p && f.p.ext && f.p.ext.costReport; // WF-T08: the actual cost a cost report loaded in chat (agent/costActuals.js applyCostFix)
+  if (cr && cr.file && !x.noActual) lines.push(`- **ACWP source:** cost report ${cr.file}${cr.sheet ? ' (sheet ' + cr.sheet + ')' : ''}, loaded in chat: ${plural(cr.rows || 0, 'row')}, ${m(cr.total)}; activities it does not name keep their own actual cost.`);
   const worst = (k) => f.acts.filter(a => a[k] != null && a[k] < 0).sort((a, b) => a[k] - b[k]);
   const cv = worst('cv'), sv = worst('sv'), n = f.explain ? 5 : 3;
   if (cv.length) lines.push(`- **Largest cost overruns (CV):** ${cv.slice(0, n).map(a => `${a.id} ${a.name} ${m(a.cv)}${a.cpi != null ? ' (CPI ' + n3(a.cpi) + ')' : ''}`).join(' · ')}.`);
