@@ -8,6 +8,7 @@ import { securityHeaders } from '../hardening.mjs';
 import { createLedger, personalWallet, orgWallet } from './ledger.mjs';
 import { createUpstream } from './upstream.mjs';
 import { createTopup, topupStatus } from './topup.mjs';
+import { createSandboxPay } from './sandboxPay.mjs';
 import { AUTO, modelById, creditModels, creditsFor, holdFor, DEFAULT_IDR_PER_USD } from './catalogue.mjs';
 import { chatPlan, limitsOf, refuse, gate, MSG, ATTACH } from './limits.mjs';
 import { modelLabel, hasVision } from '../../app/src/agent/models.js';
@@ -16,9 +17,10 @@ const DAY = 86400000, STALE_MS = 10 * 60000, TEXT_CAP = 64 * 1024;
 const SOURCES = ['home', 'dock', 'agent', 'skill'];
 const ROLES = ['user', 'assistant', 'system'];
 
-export function createChat({ db, auth, ai, env = process.env, now = () => Date.now(), transport, fetchImpl, appUrl } = {}) {
+export function createChat({ db, auth, ai, env = process.env, now = () => Date.now(), transport, fetchImpl, appUrl, log = console.warn } = {}) {
   const ledger = createLedger({ db, now });
-  const upstream = createUpstream({ env, ai, fetchImpl });
+  const upstream = createUpstream({ env, ai, fetchImpl, log });
+  const sandbox = createSandboxPay({ db, ledger, env, now, log }); // dev only (SOLV_PAY_SANDBOX=1), null otherwise
   const rate = Number(env.SOLV_CHAT_IDR_PER_USD) || DEFAULT_IDR_PER_USD;
   const iso = (ms = 0) => new Date(now() + ms).toISOString();
   const today = () => iso().slice(0, 10) + 'T00:00:00.000Z';
@@ -81,7 +83,7 @@ export function createChat({ db, auth, ai, env = process.env, now = () => Date.n
         if (r.text) frame(res, 'delta', { col, text: r.text });
         frame(res, 'done', { col, usage: { inTok: Number(r.in_tok), outTok: Number(r.out_tok), credits: Number(r.credits) } });
       } else {
-        let g = null; try { g = JSON.parse(r.error || 'null'); } catch { /* old row */ }
+        const g = r.error ? JSON.parse(r.error) : null; // written by this module as JSON
         frame(res, 'error', { col, ...(g || gate('upstream_error', MSG.upstream, 'retry')) });
       }
     }
@@ -124,7 +126,7 @@ export function createChat({ db, auth, ai, env = process.env, now = () => Date.n
     // the columns: model ids resolved (auto picks per plan or the key's model), checked against the plan or the key
     let cols, byok = null;
     if (mode === 'credits') {
-      if (!upstream.ready()) throw refuse('upstream_error', MSG.noUpstream, null);
+      if (!(await upstream.ready())) throw refuse('upstream_error', MSG.noUpstream, null);
       cols = models.map((id, col) => {
         const m = modelById(id === 'auto' ? AUTO[c.plan] || AUTO.pro : id);
         if (!m) throw new HttpError(400, 'Unknown model ' + id + '.');
@@ -269,7 +271,7 @@ export function createChat({ db, auth, ai, env = process.env, now = () => Date.n
       if (c.org.role !== 'owner') throw new HttpError(403, 'Only an owner can top up the organisation wallet.');
       walletId = orgWallet(c.org.id);
     }
-    return createTopup(db, { user, walletId, pack: body.pack, method: body.method }, { env, transport, now, appUrl });
+    return createTopup(db, { user, walletId, pack: body.pack, method: body.method }, { env, transport, now, appUrl, sandbox });
   }
 
   async function putMe(req, user, body) {
@@ -307,6 +309,7 @@ export function createChat({ db, auth, ai, env = process.env, now = () => Date.n
       const lines = [['at', 'session', 'model', 'in_tok', 'out_tok', 'credits'], ...r.rows.map(x => [x.at, x.sessionId, x.model, x.inTok, x.outTok, x.credits])];
       return { file: { name: `solvarium-chat-usage-${r.period}.csv`, type: 'text/csv; charset=utf-8', bytes: lines.map(l => l.map(cell).join(',')).join('\r\n') + '\r\n' } };
     }, true],
+    ...(sandbox ? sandbox.routes : []),
   ];
-  return { routes, ledger };
+  return { routes, ledger, sandbox };
 }
