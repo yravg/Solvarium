@@ -3,7 +3,9 @@
 // (io/importTemplates.js grids through agent/fileRole.js sheetsOf). Nothing is imported and nothing is sent anywhere.
 //
 // Contract
-//   readContextFile(bytes, name) -> Promise<{ ok: true, role, ref } | { ok: false, role, reason }>
+//   readContextFile(bytes, name, { lastModified? }) -> Promise<{ ok: true, role, ref } | { ok: false, role, reason }>
+//     WF-T13: a photo (.jpg / .jpeg / .png) -> ref { kind: 'photo', sheets: [], date: 'YYYY-MM-DD' | null, dateFrom: 'exif' | 'file' | null }
+//     (io/exifDate.js, else the file's lastModified); the picture itself is never read
 //     role: fileRole(name, { bytes }); reason: what failed AND the path that works (fileRole.refusal). A spreadsheet whose header looks like a
 //     task table (role 'schedule') but reached here because the import could not open it is read as a table reference; an activity list is
 //     refused with its import path; a schedule file (.xer, .xml ...) is refused: it imports.
@@ -157,9 +159,14 @@ export function textRows(rows) {
   const dateCol = head < 0 ? [] : out[head].map(h => typeof h === 'string' && DATE_HEAD.test(h));
   return out.map((r, i) => r.map((v, j) => (i > head && dateCol[j] && typeof v === 'number' && v > 20000 && v < 80000 ? serialToIso(v) : cellText(v)))).filter(r => r.some(Boolean));
 }
-export async function readContextFile(bytes, name = '') {
+export async function readContextFile(bytes, name = '', { lastModified = null } = {}) {
   const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []), size = u8.length;
   const role = fileRole(name, { bytes: u8 });
+  if (role === 'photo') { // WF-T13 (UPDATE-18): the date taken (EXIF), else the file's own date; the picture itself is not read
+    if (size > MAX_UPLOAD_BYTES) return { ok: false, role, reason: `${name} is larger than ${Math.round(MAX_UPLOAD_BYTES / 1048576)} MB.` };
+    const { exifDate } = await import('../io/exifDate.js'), ex = exifDate(u8), fd = Number.isFinite(lastModified) && lastModified > 0 ? new Date(lastModified).toISOString().slice(0, 10) : null;
+    return { ok: true, role, ref: { name, size, kind: 'photo', sheets: [], date: ex || fd, dateFrom: ex ? 'exif' : fd ? 'file' : null } };
+  }
   if (role === 'document') {
     const r = await readDocument(u8, name);
     return r.ok ? { ok: true, role, ref: { name, size, kind: 'document', sheets: [], text: r.text, pages: r.pages, truncated: r.truncated, facts: r.facts } } : { ok: false, role, reason: r.reason };
