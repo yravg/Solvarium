@@ -36,6 +36,8 @@ export const RELEASES = [
       t('home', null, 'In P6 Mode press F9 to schedule.')),
     gap(e('PM-030', 'improved', 'P6 dialogs', 'Every P6 dialog item opens its Solvarium dialog; Bottom Layout Options opens Customize Activity Details, and Financial Period Templates opens the cost periods.',
       t('home', null, 'Open any P6 menu item that ends in ...')), '10 dialog items stay grey with their reason; control-by-control parity needs the P6 dialog outlines.'),
+    e('PM-031', 'improved', 'P6 menu and toolbar agree', 'The menu and the P6 toolbar now do the same thing for every command. Collapse To... asks which level to collapse to, OBS opens the OBS structure with a link to user access, and Resource Curves and Launch Documents explain why they are not available.',
+      t('gantt', null, 'In P6 Mode use View > Collapse To...')),
   ] },
   { id: 'chat-shell-1109', date: '2026-11-09', title: 'Chat on Home, credits and the new Settings', entries: [
     gap(e('CH01', 'new', 'Home chat', 'Your chats are listed in the Home side menu by day, with search, pin, rename, archive and delete with Undo. The composer has a model picker above it (Auto, search, Compare 2 to 4 models), a Skill menu with the 14 task presets, and web search; Compare answers show side by side with their own cost, Retry and Continue with this model.',
