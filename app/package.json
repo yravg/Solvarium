@@ -626,6 +626,7 @@
     "test:cost-actuals": "node scripts/test-cost-actuals.mjs",
     "test:delay-events": "node scripts/test-delay-events.mjs",
     "test:activity-list": "node scripts/test-activity-list.mjs",
+    "test:progress-sources": "node scripts/test-progress-sources.mjs",
     "test:report-health": "node scripts/test-report-health.mjs",
     "test:discord": "node scripts/test-discord.mjs",
     "test:mobile": "node scripts/test-mobile.mjs",

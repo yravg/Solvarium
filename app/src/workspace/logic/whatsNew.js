@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'workflows-2', date: '2026-11-09', title: 'Real-user workflows, next tier', entries: [
+    e('WF-T13', 'new', 'Progress from the site, in the chat', 'Drop daily reports, discipline returns (merged into one update), quantity sheets or site photos and Accept one update; ask what is due but not reported, get progress request sheets per discipline, set rules of credit, move the data date and reschedule, and fix out-of-sequence links, each as one undo step.',
+      t('home', 'home-composer', 'Drop a daily report and type update progress from this.')),
+  ] },
   { id: 'home-drop-ask', date: '2026-11-09', title: 'Drop a file and ask', entries: [
     e('HOM-ASK', 'improved', 'Drop a schedule, type your question, Send', 'Send now imports the file waiting in the import check as a new schedule and answers about it, so there is no separate Import click. Analyze this schedule gives the overview (critical path, health, drag, resources, float) instead of the help text.',
       t('home', 'home-composer', 'Drop or attach an XER, type Analyze this schedule and press Send.')),

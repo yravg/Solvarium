@@ -101,6 +101,13 @@ export const ANSWER_CASES = [
   { q: 'Save version', route: 'saveversion' },
   { q: 'Export to XER', route: 'export' },
   { q: 'Export the schedule to P6', route: 'export' },
+  // WF-T13 progress (agent/progressChat.js PROGRESS_ROUTES)
+  { q: 'What is due but not reported?', route: 'progmissing' },
+  { q: 'What should have started but has not been reported?', route: 'progmissing' },
+  { q: 'Make progress request sheets per discipline', route: 'progsheets' },
+  { q: 'Set rules of credit for piping: erect 60, weld 30, test 10', route: 'credit' },
+  { q: 'Move the data date to Friday and reschedule (retained logic)', route: 'datadate' },
+  { q: 'Clean up out-of-sequence progress', route: 'oos' },
 ];
 
 // HUB-021 / HUB-022: feature questions. The rule path (no model) must answer each from the feature catalogue (agent/catalogue.js) with an
