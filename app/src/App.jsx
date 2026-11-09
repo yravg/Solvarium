@@ -759,7 +759,7 @@ export default class App extends React.Component {
           {v.dashVisible ? <DashboardTab v={v} /> : null}
           </React.Suspense>
           </LazyBody>
-          <AgentDrawer v={v} />
+          {this.state.tab === 'settings' || this.state.tab === 'models' ? null : <AgentDrawer v={v} />}{/* Settings is a full page: no Skedy button over it (CH07) */}
           <React.Suspense fallback={null}><HelpHost tab={this.state.tab} /></React.Suspense>
           <UpdatesTour />
           <React.Suspense fallback={null}><UpdatePopup app={this} /></React.Suspense>

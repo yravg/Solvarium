@@ -69,6 +69,23 @@ try {
   await page.waitForTimeout(800);
   ok(!(await page.$(tid('settings-page'))) && /tab=gantt/.test(await page.evaluate(() => location.hash)), 'Back to app returns to the tab you came from (gantt)');
 
+  console.log('full page (CHS-200): the workspace panes step aside on Settings and come back after Back to app');
+  const PANES = ['nav-body', 'bp-panel', 'insp-panel', 'agent-fab']; // Navigator, bottom panel, right panel, Skedy button
+  const panes = () => page.evaluate((ids) => ids.filter(i => document.querySelector('[data-testid="' + i + '"]')), PANES);
+  await page.evaluate(() => { window.location.hash = '#tab=dash'; });
+  await page.waitForTimeout(2500);
+  ok((await page.evaluate(() => !!(window.__wsApp && window.__wsApp.project && window.__wsApp.project.activities.length))) , 'a project is open (the demo)');
+  const before = await panes();
+  ok(before.length === PANES.length, 'Dashboard shows the Navigator, bottom panel, right panel and Skedy button (' + before.join(', ') + ')');
+  await page.evaluate(() => { window.location.hash = '#tab=settings'; });
+  await page.waitForSelector(tid('settings-page'));
+  await page.waitForTimeout(500);
+  const during = await panes();
+  ok(!during.length, 'Settings is a full page: none of them around it' + (during.length ? ' (still: ' + during.join(', ') + ')' : ''));
+  await page.click(tid('settings-back'));
+  await page.waitForTimeout(1500);
+  ok((await panes()).join() === before.join(), 'Back to app: the same panes are back, as they were');
+
   console.log('#tab=models: the old Models tab, every control (no control lost)');
   await page.goto(BASE + '/#tab=models');
   await page.waitForSelector(tid('models-tab'), { timeout: 90000 });
