@@ -7,6 +7,7 @@ import { writeXlsx, download } from '../../../analysis/forensics/xlsx.js';
 import { dmy, dm, sta, fin, sgn } from '../../../analysis/forensics/rev.js';
 import { MONTHLY } from '../../../analysis/forensics/demo.js';
 import { tr } from '../../../i18n/index.js';
+import NeedVersions from './NeedVersions.jsx';
 
 // F43 · Monthly report metrics, ported from Monthly.dc.html (Reports → Monthly).
 const LOG = '52px 44px 108px 98px 30px minmax(60px, 1fr) 100px 98px 74px 100px';
@@ -107,7 +108,7 @@ export default function Monthly({ ctx }) {
     setSaved(at ? storeRun(at.store, at.cid, run) : null);
   }, [demo, run]);
   if (!demo && loading) return <div className="fx"><div className="panel" style={{ padding: 14 }}><span className="cap">{tr('forensics.loading_revisions')}</span></div></div>;
-  if (!run || run.error) return <div className="fx" data-testid="fx-monthly"><div className="panel" style={{ padding: 14 }}><span className="cap">{run ? tr('forensics.could_not_measure_this_period', { error: run.error }) : tr('forensics.save_at_least_two_versions_of_this_2')}</span></div></div>;
+  if (!run || run.error) return <div className="fx" data-testid="fx-monthly"><div className="panel" style={{ padding: run ? 14 : 0 }}>{run ? <span className="cap">{tr('forensics.could_not_measure_this_period', { error: run.error })}</span> : <NeedVersions ctx={ctx} text={tr('forensics.save_at_least_two_versions_of_this_2')} revs={revs} />}</div></div>;
 
   const T = run.this, L = run.last, lastBy = new Map((L ? L.metrics : []).map(m => [m.key, m]));
   const period = run.periods[run.at], prevP = run.periods[run.at - 1];

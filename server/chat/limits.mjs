@@ -6,6 +6,7 @@ export const STARTER = { credits: 50, days: 14 }; // CHS-056: 14 days is still a
 export const MONTHLY = { plus: 1000, pro: 3000 };
 export const FAIR_USE = { messages: 60, minutes: 10 };
 export const ATTACH = { count: 5, bytes: 20 * 1024 * 1024 };
+export const CONTEXT = { bytes: 24 * 1024, refs: 5 }; // chat-contract.md v1.1: the turn context, UTF-8 JSON (server/chat/context.mjs)
 
 const PLAN = {
   free: { dailyCreditMessages: 20, compareMax: 2, compareRunsPerDay: 3, models: 'standard', fairUse: null },
@@ -27,7 +28,7 @@ const CTA = {
   credits: { label: 'Use credits for this message', action: 'credits-once' },
 };
 const STATUS = { insufficient_credits: 402, daily_limit_reached: 429, compare_limit: 429, rate_limited: 429, feature_locked: 403,
-  attachment_limit: 413, concurrent_turn: 409, byok_key_invalid: 401, model_not_in_provider: 409, upstream_error: 502 };
+  attachment_limit: 413, context_too_large: 413, concurrent_turn: 409, byok_key_invalid: 401, model_not_in_provider: 409, upstream_error: 502 };
 
 /** Gate = { code, message, cta }. */
 export const gate = (code, message, cta = null) => ({ code, message, cta: cta ? CTA[cta] : null });
@@ -42,6 +43,7 @@ export const MSG = {
   compareRuns: (n) => `The Free plan includes ${n} compare runs a day. Use your own API key or see plans.`,
   fairUse: (f) => `Fair use is ${f.messages} messages in ${f.minutes} minutes. Wait a moment and try again.`,
   premium: (name) => `${name} is a Premium model. Free includes Standard models; see plans for all models.`,
+  contextTooLarge: `The schedule facts sent with this message are larger than ${CONTEXT.bytes / 1024} KB. Remove a reference and send again.`,
   attachments: `Attach at most ${ATTACH.count} files and ${ATTACH.bytes / 1048576} MB in one message.`,
   concurrent: 'Another message is still being answered. Wait for it or stop it first.',
   keyInvalid: (provider) => `Your API key was rejected by ${provider}. Update key or use credits.`,
