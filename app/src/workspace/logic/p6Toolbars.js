@@ -2,7 +2,7 @@
 // Pure data; styleBars.js turns it into ribbon items. test:p6-toolbars holds it to the catalogue (scripts/fixtures/p6-toolbars.json).
 //   bar:    [id, home group, caption, rows]
 //   row:    [label, on by default (1 / 0), spec, icon id (logic/p6Icons.js), keeps this old test id?, shortcut?]
-//   spec:   the styleBars.js grammar; null = no Solvarium function yet, the button shows disabled and says so
+//   spec:   the styleBars.js grammar; null = no Solvarium function yet, the button shows disabled and says so; 'na:key' = disabled with its own reason (styleBars.js)
 //   shortcut: only where Solvarium binds the same key to the same command (test:p6-toolbars); P6 keys Solvarium uses differently are left out, see docs/handoff/p6-toolbars.md
 const CHECK = 'f:F85'; // the health checks window lists every one of these checks; shortcut: it opens on the list, not on the one check, until F85 can open on a check
 
@@ -21,8 +21,8 @@ export const P6_BARS = [
   ['edit', 'schedule', 'Edit', [
     ['Add', 1, 'cmd:insert-row', 'add'], ['Delete', 1, 'cmd:delete-rows', 'delete'], ['Cut', 1, 'cmd:cut', 'cut'], ['Copy', 1, 'cmd:copy', 'copy'], ['Paste', 1, 'cmd:paste', 'paste'],
     ['Dissolve', 0, null, 'dissolve'], ['Link Activities', 0, 'cmd:link-selected', 'link'], ['Unlink Activities', 0, 'cmd:unlink-selected', 'unlink'], ['Undo', 0, 'cmd:undo', 'undo', null, 'Ctrl+Z'],
-    ['Fill Down', 0, 'fill-down', 'fill-down'], ['Select All', 0, 'cmd:select-all', 'select-all', null, 'Ctrl+A'], ['Spell Check', 0, null, 'spell'], ['Private Documents...', 0, null, 'doc-private'],
-    ['Public Documents...', 0, null, 'doc-public'], ['Discussion', 0, null, 'discussion'], ['Send', 0, null, 'send'], ['Monitor Selected Thresholds', 0, null, 'monitor-selected'],
+    ['Fill Down', 0, 'fill-down', 'fill-down'], ['Select All', 0, 'cmd:select-all', 'select-all', null, 'Ctrl+A'], ['Spell Check', 0, null, 'spell'], ['Private Documents...', 0, 'na:r_launch', 'doc-private'],
+    ['Public Documents...', 0, 'na:r_launch', 'doc-public'], ['Discussion', 0, null, 'discussion'], ['Send', 0, null, 'send'], ['Monitor Selected Thresholds', 0, null, 'monitor-selected'],
   ]],
   ['layout', 'schedule', 'Layout', [
     ['New...', 0, null, 'layout-new'], ['Open...', 0, 'gp:layouts', 'layout-open'], ['Save', 0, 'gp:layouts', 'layout-save'], ['Save as...', 0, 'gp:layouts', 'layout-saveas'],
@@ -32,7 +32,7 @@ export const P6_BARS = [
   ['enterprise', 'plan', 'Enterprise', [
     ['Projects', 1, 'tab:projects', 'projects', 'project-projects'], ['Resources', 1, 'f:F17', 'resources', 'project-resources'], ['Reports', 1, 'tab:reports', 'reports', 'project-reports'],
     ['Tracking', 1, 'f:F54', 'tracking', 'project-tracking'], ['Enterprise Project Structure...', 0, 'f:U13', 'eps'], ['Project Portfolios...', 0, 'f:F75', 'portfolios', 'project-portfolios'],
-    ['Roles...', 0, 'f:F51', 'roles', 'project-roles'], ['OBS...', 0, 'f:F74', 'obs', 'project-obs'],
+    ['Roles...', 0, 'f:F51', 'roles', 'project-roles'], ['OBS...', 0, 'f:F21:type=OBS', 'obs', 'project-obs'],
   ]],
   ['print', 'plan', 'Print', [
     ['Print...', 1, 'cmd:print-preview', 'print', 'print-print', 'Ctrl+P'], ['Print Preview', 1, 'f:F47:tab=print', 'print-preview', 'print-preview'],
@@ -55,12 +55,12 @@ export const P6_BARS = [
     ['Resource Codes...', 1, 'f:F49', 'code-resource', 'dictionaries-resource-codes'], ['Project Codes...', 1, 'f:F49', 'code-project'], ['Activity Codes...', 1, 'f:F49', 'code-activity'], ['Role Codes...', 1, 'f:F49', 'code-role'],
     ['Assignment Codes...', 1, 'f:F49', 'code-assign'], ['User Defined Fields...', 1, 'f:F49', 'udf', 'dictionaries-user-fields'], ['Stored Image...', 1, null, 'stored-image'], ['Calendars...', 1, 'f:F03', 'calendar', 'dictionaries-calendars'],
     ['Resource Shifts...', 0, 'f:F57', 'shifts', 'dictionaries-resource-shifts'], ['Activity Step Templates...', 1, null, 'step-templates'], ['Cost Accounts...', 1, 'f:F58', 'cost-accounts', 'dictionaries-cost-accounts'],
-    ['Funding Sources...', 1, 'f:F64', 'funding', 'dictionaries-funding'], ['Resource Curves...', 0, 'f:F57', 'curves', 'dictionaries-resource-curves'],
+    ['Funding Sources...', 1, 'f:F64', 'funding', 'dictionaries-funding'], ['Resource Curves...', 0, 'na:r_curves', 'curves', 'dictionaries-resource-curves'],
   ]],
   ['display', 'schedule', 'Display', [
     ['Zoom In', 1, 'zoom:in', 'zoom-in'], ['Zoom Out', 1, 'zoom:out', 'zoom-out'], ['Zoom To Best Fit', 1, 'zoom:fit', 'zoom-fit'], ['New Horizontal Tab Group', 1, 'dock:bottom', 'tabs-h'],
     ['Merge All Tab Groups', 1, 'dock:center', 'tabs-merge'], ['New Vertical Tab Group', 1, 'dock:right', 'tabs-v'], ['Enable Hints', 1, null, 'hints'], ['Expand All', 0, 'cmd:wbs-expand-all', 'expand', 'tools-expand-all'],
-    ['Collapse All', 0, 'cmd:wbs-collapse-all', 'collapse', 'tools-collapse-all'], ['Collapse To...', 0, 'cmd:wbs-level-1', 'collapse-to'], ['Attachments', 0, null, 'attach'], ['Local Help...', 1, 'act:help', 'help', 'tools-help'],
+    ['Collapse All', 0, 'cmd:wbs-collapse-all', 'collapse', 'tools-collapse-all'], ['Collapse To...', 0, 'act:collapse-to', 'collapse-to'], ['Attachments', 0, null, 'attach'], ['Local Help...', 1, 'act:help', 'help', 'tools-help'],
     ["What's New...", 1, 'cmd:whats-new', 'whats-new', 'tools-what-s-new'], ['Online Help...', 1, 'f:F92', 'help-online'],
   ]],
   ['find', 'schedule', 'Find', [

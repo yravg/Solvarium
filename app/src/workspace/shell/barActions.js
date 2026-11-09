@@ -48,6 +48,7 @@ export function runAct(app, act, o = {}) {
     case 'gantt-opts': return app.setState(s => ({ tab: 'gantt', menu: null, gtOptsOpen: !s.gtOptsOpen }));
     case 'gantt-columns': return app.setState({ tab: 'gantt', menu: null, gtColsOpen: true }); // GanttTab opens the chooser (Spider columns in the options popover, else the Table window)
     case 'fill-down': return app.gtFillDown && app.gtFillDown();
+    case 'collapse-to': return import('../p6mode/collapseTo.js').then(m => m.askCollapseTo(app)); // P6 Collapse To...: asks the level, menu and toolbar alike
     case 'group-dialog': return app.setState({ tab: 'gantt', menu: null, gtGroupDlg: true }); // P6 Group and Sort dialog (views/GroupSortDialog.jsx)
     case 'gantt-panel': // the Gantt settings panel, on one of its tabs when given
       app.setState({ tab: 'gantt', menu: null });
