@@ -1,0 +1,60 @@
+// Spider Mode menu bar (PRD SM-001..003, SM-008; decisions S2, S7): in the ribbon tab row's place, the menus of the active Spider window, then
+// "Solvarium". The menus are the shell's own Spider-shaped bar (logic/menuBar.js via useBar, passed by Header as `m`), so every item runs the
+// action Solvarium already has. Spider has no mnemonics (S7): no underlined letters, no Alt+letter. Tab reaches the bar, arrows walk it.
+import React, { useRef, useState } from 'react';
+import { tr } from '../../i18n/index.js';
+import { Pop } from '../shell/ShellBar.jsx';
+import { setMode, registerMenuBar } from '../logic/modes.js';
+import { composeBar, solvariumItems, windowOf } from './bar.js';
+import '../p6mode/p6mode.css'; // the P6 Mode bar look (one bar look for every mode)
+
+const OPEN = 'sp:';
+
+function SpiderBar({ app, m }) {
+  const [focus, setFocus] = useState(0);
+  const btns = useRef([]);
+  const ready = !!(m && m.ready), focused = ready ? (m.ctx.windows || []).find(w => w.on) : null;
+  const win = windowOf({ tab: app.state.tab, ganttView: (app.state.gantt || {}).view, focusFeature: focused && focused.id }); // S3: the bar follows the active view
+  const menus = ready ? [...composeBar(m.bar, win, m.ctx), { id: 'solvarium', label: tr('ws.spmode.m_solvarium'), items: solvariumItems(tr) }] : [];
+  const open = String(app.state.menu || '');
+  const show = (id) => app.setState({ menu: id ? OPEN + id : null, exportOpen: false, twOpen: false });
+  const close = () => app.setState({ menu: null });
+  const pick = (it) => {
+    if (it.act && it.act.do === 'sp-mode') { setMode('solvarium'); app.setState({ menu: null, ribbonGrp: { g: 'mode', tab: app.state.tab } }); return; }
+    m.pick(it);
+  };
+  const go = (i, keepOpen) => {
+    const n = (i + menus.length) % menus.length;
+    setFocus(n);
+    if (keepOpen) show(menus[n].id);
+    const b = btns.current[n]; if (b) b.focus();
+  };
+  const onKey = (e) => {
+    const i = btns.current.indexOf(e.target), isOpen = open.startsWith(OPEN);
+    if (i < 0) return; // keys inside an open menu belong to the menu
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); go(i + (e.key === 'ArrowRight' ? 1 : -1), isOpen); }
+    else if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(menus[i].id); }
+    else if (e.key === 'Escape' && isOpen) { e.preventDefault(); close(); }
+  };
+  return (
+    <div className="p6bar spbar" role="menubar" aria-label={tr('ws.spmode.aria_bar')} data-testid="sp-bar" data-window={win} onKeyDown={onKey}>
+      {menus.map((g, i) => {
+        const on = open === OPEN + g.id, solv = g.id === 'solvarium';
+        return (
+          <React.Fragment key={g.id}>
+            {solv ? <span className="sp" aria-hidden="true" /> : null}
+            <button type="button" ref={el => { btns.current[i] = el; }} role="menuitem" className={'mi' + (solv ? ' solv' : '') + (on ? ' open' : '')}
+              aria-haspopup="menu" aria-expanded={on ? 'true' : 'false'} tabIndex={i === focus ? 0 : -1} data-testid={'sp-menu-btn-' + g.id}
+              onFocus={() => setFocus(i)} onClick={() => { setFocus(i); show(on ? null : g.id); }} onMouseEnter={() => { if (open.startsWith(OPEN) && !on) { setFocus(i); show(g.id); } }}>
+              {solv ? <i className="dot" aria-hidden="true" /> : null}{g.label}{solv ? ' ▾' : ''}
+            </button>
+            {on ? <Pop anchor={{ current: btns.current[i] }} items={g.items} onPick={pick} onClose={close} testid={'sp-menu-' + g.id} /> : null}
+          </React.Fragment>
+        );
+      })}
+    </div>
+  );
+}
+
+// main.jsx imports this module once; Header draws the registered bar while Spider Mode is in force.
+registerMenuBar('spider', SpiderBar);
