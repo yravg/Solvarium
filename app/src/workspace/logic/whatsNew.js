@@ -21,6 +21,14 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'spidermode-1109', date: '2026-11-09', title: 'Spider Mode', entries: [
+    gap(e('SM-001', 'new', 'Spider Mode', 'Pick Spider Project on the Mode tab and Spider\'s menus take the tab row; the Solvarium menu at the end leads back. The bar follows your view: the Gantt, Table, Dashboard, diagram and Main window each show their own Spider menus, and the Window menu marks the active one.',
+      t('home', null, 'Open the Mode tab and pick Spider Project.')), 'Menu data comes from the repo\'s Spider sources until the full Spider menu capture is on this machine; pop-up menus come later.'),
+    e('SM-010', 'new', 'Spider layout files', 'Gantt > Layout loads and saves .scnf files and saves layouts to the project as current, new or existing; a layout loaded from Spider saves back byte for byte.',
+      t('gantt', null, 'In Spider Mode open Gantt > Layout.')),
+    e('SM-005', 'new', 'Spider keys', 'In Spider Mode Alt+I, F2, Alt+R, Ctrl+D and Alt+X work as in Spider Project; the Solvarium menu keeps the commands they replace, and Alt+F asks \'Cancel previous filter?\'.',
+      t('gantt', null, 'Press F2 in Spider Mode to edit a cell.')),
+  ] },
   { id: 'p6mode-1109', date: '2026-11-09', title: 'P6 Mode menus and dialogs', entries: [
     gap(e('PM-012', 'improved', 'P6 View menu', 'The View menu works like P6: show or hide the 20 P6 toolbars, Show on Top / Bottom as one-of choices, split Columns / Filter By / Group and Sort by (caption opens the dialog, arrow the presets), Recent Projects numbered 1-4, and an optional short menu of recently used commands.',
       t('home', null, 'Switch Mode to P6 to see the P6 menu bar.')), '24 View items stay grey where Solvarium has no equivalent.'),
