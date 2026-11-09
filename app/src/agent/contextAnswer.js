@@ -14,6 +14,9 @@
 //       fix: { kind: 'progress', rows, mode, statusDay }, project, matches, chips: [], scenarioName, editCount } -- the caller adds `id`, passes
 //       it through schedule().propose and drops `project` (as the cleanse proposal does). live: a model is ready and reads the files itself
 //       (agent/docsBlock.js beside the table references), so only the progress proposal is answered here.
+//   contextChatTurn(app, { msg, refs, live }) -> null | { tool, reply }   the glue for state/agentChat.js agentSend: contextTurn on the open App
+//     (app.project, app.state.startDate, app.schedule().cpm); a proposal goes through app.schedule().propose (impact attached) and lands on
+//     reply.proposal without its `project`
 //   applyProgressFix(project, fix) -> project   statusUpdate of the fix's rows on the project as it is at Accept (the Accept path's `edited`)
 //   Every number in a reply is read from the file or computed by statusUpdate / the caller's CPM, and says which.
 import { progressFromGrid } from './progressAttach.js';
@@ -207,4 +210,12 @@ export function contextTurn({ project, startDate, msg = '', refs = [], solve = n
   const docs = list.filter(r => refRole(r) === 'document');
   const tail = docs.length && hasPlan ? '\n\nTo log an event from it as a delay: say "save fragnet: <the event> delays <activity id> by <n> days" (Forensics · TIA keeps it); to see its effect on the finish first, say the same without "save".' : '';
   return { tool: 'read', reply: { role: 'agent', text: parts.join('\n\n---\n\n') + tail + '\n\nRead by the rules from the files only; nothing is changed in the schedule.', chips: [], matches: [], mode: 'rules' } };
+}
+
+export function contextChatTurn(app, { msg = '', refs = [], live = false } = {}) {
+  const S = app.schedule(), c = contextTurn({ project: app.project, startDate: app.state.startDate, msg, refs, solve: (x) => S.cpm(x), live });
+  if (!c) return null;
+  if (!c.proposal) return { tool: c.tool, reply: c.reply };
+  const { project: _drop, ...proposal } = S.propose({ id: 'pg' + Date.now(), ...c.proposal }); // the impact is measured on c.proposal.project; the thread keeps no project copy
+  return { tool: c.tool, reply: { ...c.reply, proposal } };
 }
