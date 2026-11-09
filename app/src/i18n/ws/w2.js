@@ -404,6 +404,8 @@ const T = [
   ["ws.act.failed_save", "Save failed", "Penyimpanan gagal"],
   ["ws.act.failed_import", "Import failed: {name}", "Impor gagal: {name}"],
   ["ws.act.failed_reopen", "Could not reopen your last project", "Tidak dapat membuka kembali proyek terakhir Anda"],
+  ["ws.act.store_slow", "Still loading your projects from the server. Until then you see this browser's copy only.", "Masih memuat proyek Anda dari server. Sementara itu hanya salinan di browser ini yang tampil."],
+  ["ws.act.store_failed", "Your projects on the server did not open. This browser's copy is shown instead.", "Proyek Anda di server tidak terbuka. Salinan di browser ini yang ditampilkan."],
   ["ws.act.failed_link", "Could not open the shared link", "Tidak dapat membuka tautan yang dibagikan"],
   ["ws.act.failed_dataset", "Could not load {name}", "Tidak dapat memuat {name}"],
   ["ws.act.failed_revisions", "Could not load the stored revisions for compare and trend", "Tidak dapat memuat revisi tersimpan untuk perbandingan dan tren"],

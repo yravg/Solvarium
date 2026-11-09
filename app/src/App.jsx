@@ -168,8 +168,12 @@ export default class App extends React.Component {
     const wantDemo = typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo');
     reopen().catch(e => reportFailure(this, tr('ws.act.failed_reopen'), e)).then(() => (wantDemo ? openDemoProject(this).then(() => { const u = new URL(location.href); u.searchParams.delete('demo'); history.replaceState(null, '', u); }) : null)).then(() => this.viewUrlStart());
     // T-10-06: the single file and a signed-out visitor stay on localStorage; signed in, the organisation's storage takes over.
+    // A slow server (the VPS over a poor link) keeps the empty browser copy on screen: say so, and say it again if the open fails.
+    const slowStore = setTimeout(() => { if (this.toastUndo) this.toastUndo(tr('ws.act.store_slow'), 8000); }, 8000);
     chooseStorage({ embed: typeof window !== 'undefined' && !!window.__AIRL_EMBED__ }).then(b => {
+      clearTimeout(slowStore);
       document.documentElement.dataset.store = b.mode;
+      if (b.failed) reportFailure(this, tr('ws.act.store_failed'), b.reason);
       if (b.mode === 'remote') { this.sessions = createSessions(b.storage); this.setState(s => ({ agent: { ...s.agent, sessRev: s.agent.sessRev + 1, sessionId: s.agent.sessionId && this.sessions.get(s.agent.sessionId) ? s.agent.sessionId : null } })); } // home-hub SES-009: sessions sync across devices (offline: unchanged)
       // T-14-12: the organisation's plan service holds the slot counter and decides imports; unreachable = no limits
       if (b.mode === 'remote') openPlanApi({ org: b.storage.org }).catch(() => null).then(planApi => { this.projApi = createStore({ E: Engine, fetchText, storage: b.storage, planApi }); reopen(); import('./projects/live.js').then(m => { this._live = m.startLive(this, b.storage); }); }); // COL-001: live co-editing

@@ -65,3 +65,4 @@ docs/design/home-tab-canvas/renders/
 # AUTO-DASH stress report (client file names inside): local only
 /.local/
 /app/.probe/
+/app/.sync-backup/
