@@ -3087,6 +3087,7 @@ export default {
   'import.flag_constraints_applied': "{n} batasan tanggal diterapkan",
   'import.flag_constraints_skipped': "{n} batasan tanpa tanggal atau tidak dikenal dilewati",
   'import.guard_too_big': "Berkas berukuran {mb} MB; Solvarium membuka berkas hingga {max} MB. Ekspor jadwal yang lebih kecil atau pecah berkasnya.",
+  'import.doc_context': 'Solvarium tidak mengimpor berkas {ext} sebagai jadwal. Di Beranda, lampirkan bersama pertanyaan Anda: Skedy membacanya sebagai konteks (tanggal, masa pemberitahuan, klausul, aktivitas yang disebut).',
   'import.mpp_xml': "Ini berkas MS Project biner (.mpp) yang belum bisa dibaca Solvarium. Di MS Project pakai File > Save As > XML Format (.xml) lalu impor berkas itu.",
   'import.guard_signature': "Berkas ini bernama {ext} tetapi isinya bukan jadwal {ext} (mungkin diganti namanya atau rusak). Berkas tidak dibuka.",
   'import.guard_zip_bomb': "Berkas ini terurai menjadi {mb} MB atau lebih; Solvarium membuka paket hingga {max} MB setelah diurai. Berkas tidak dibuka (mungkin rusak atau dibuat untuk membebani halaman).",

@@ -3087,6 +3087,7 @@ export default {
   'import.flag_constraints_applied': "{n} date constraints applied",
   'import.flag_constraints_skipped': "{n} undated or unknown constraints skipped",
   'import.guard_too_big': "The file is {mb} MB; Solvarium opens files up to {max} MB. Export a smaller schedule or split it.",
+  'import.doc_context': 'Solvarium cannot open {ext} files as a schedule. On Home, attach it with your question: Skedy reads it as context (dates, notice periods, clauses, the activities it names).',
   'import.mpp_xml': "This is a binary MS Project (.mpp) file, which Solvarium cannot read. In MS Project use File > Save As > XML Format (.xml) and import that file.",
   'import.guard_signature': "This file is named {ext} but its content is not a {ext} schedule (it may be renamed or damaged). It was not opened.",
   'import.guard_zip_bomb': "This file unpacks to {mb} MB or more; Solvarium opens packages up to {max} MB unpacked. It was not opened (it may be damaged or built to overload the page).",

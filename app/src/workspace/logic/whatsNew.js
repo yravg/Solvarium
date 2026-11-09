@@ -36,6 +36,10 @@ export const RELEASES = [
       t('home', null, 'Pick a model in the composer and ask about an activity by #id.')),
     e('WF-T04', 'improved', 'Versions in date order', 'Versions now run in date order: an imported schedule is dated by its data date, so Update 1 comes before Update 2 in Compare, Windows, Trend, As-planned vs as-built and the chat\'s \'what changed\'. Save version works right after an import, and the TIA, Windows, Half-step, Trend and Monthly screens offer Save current as version and Import a version file when a second version is missing.',
       t('projects', null, 'Open a project to see its updates in date order.')),
+    e('F198', 'new', 'Drafts from the schedule', 'Drafts (F198): the weekly status email, monthly update narrative, basis of schedule, EoT notice letter, milestone forecast table, three-week look-ahead, weekly one-pager, MPR schedule section and meeting slides are written from the open schedule. Every number cites the calculation it came from, and what the schedule cannot know is marked to fill. Edit, copy, export to Word, Excel, PowerPoint or PDF, or insert into the chat. Nothing is sent automatically.',
+      s('F198', null, 'Pick a draft, edit it, then Copy or Export.')),
+    e('WF-T02', 'improved', 'Files that are not schedules', 'Files that are not schedules no longer dead-end: an MS Project .mpp, an activity list or a letter dropped on an import now says what to do instead (Save As XML, Import wizard, Import from text, attach it with your question on Home). Reading letters, progress sheets and workbooks with your question arrives with the Home drop update.',
+      t('home', null, 'Drop a file on Home.')),
   ] },
   { id: 'spidermode-1109', date: '2026-11-09', title: 'Spider Mode', entries: [
     gap(e('SM-001', 'new', 'Spider Mode', 'Pick Spider Project on the Mode tab and Spider\'s menus take the tab row; the Solvarium menu at the end leads back. The bar follows your view: the Gantt, Table, Dashboard, diagram and Main window each show their own Spider menus, and the Window menu marks the active one.',
