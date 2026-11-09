@@ -10,8 +10,9 @@ import { configured, providerNameFor, buildProvider, startCheckout, SIGNATURE_HE
 import { billingDetails } from './meta.mjs';
 import { ProviderError } from './common.mjs';
 import { normCountry, currencyForCountry, priceFor } from '../../app/src/billing/plans.js';
+import { isCreditCallback, creditCallback } from '../chat/topup.mjs';
 
-export function billingRoutes(db, auth, { env = process.env, transport, now, appUrl } = {}) {
+export function billingRoutes(db, auth, { env = process.env, transport, now, appUrl, ledger } = {}) {
   const member = async (user, org, owner) => {
     const role = await auth.roleIn(user.id, org);
     if (!role) throw new HttpError(404, 'Not found.');
@@ -65,6 +66,9 @@ export function billingRoutes(db, auth, { env = process.env, transport, now, app
       const name = m[1];
       if (!PROVIDERS.includes(name) || !configured(env)[name]) throw new HttpError(404, 'Not found.');
       const raw = req.rawBody || '';
+      // chat shell credit packs ride the same Xendit callback URL: their own handler grants credits once per order (chat/topup.mjs)
+      const credit = name === 'xendit' && ledger && isCreditCallback(raw) ? await creditCallback(db, ledger, raw, req.headers[SIGNATURE_HEADER.xendit], { env, ...(now ? { now } : {}) }) : null;
+      if (credit) { if (credit.status !== 200) throw new HttpError(credit.status, credit.result, { result: credit.result }); return { result: credit.result }; }
       const out = await handleWebhook(db, buildProvider(name, env, { transport, now }), raw, req.headers[SIGNATURE_HEADER[name]], now ? { now: now() } : undefined);
       if (out.status !== 200) throw new HttpError(out.status, out.result, { result: out.result });
       return { result: out.result };

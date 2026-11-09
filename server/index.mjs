@@ -14,6 +14,7 @@ import { mailerFromEnv } from './mail.mjs';
 import { createRecords, recordRoutes } from './records.mjs';
 import { createFolders, folderRoutes } from './folders.mjs';
 import { createAi } from './ai.mjs';
+import { createChat } from './chat/routes.mjs';
 import { createLinkSnap } from './linkSnap.mjs';
 import { streamChat } from '../app/modelsetup.mjs';
 import { createAccount, accountRoutes } from './account.mjs';
@@ -96,6 +97,8 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
   const records = createRecords({ db, auth, now, publish, admins });
   const folders = createFolders({ db, auth, audit: null, records, now, admins });
   const ai = createAi({ db, now, ...aiOpts });
+  // chat shell (docs/architecture/chat-contract.md): credits ledger, plan gates, the streamed turn, top-ups and usage under /api/ai/shell/
+  const chat = createChat({ db, auth, ai, env, now: now || undefined, transport: billingOpts.transport, fetchImpl: aiOpts.fetchImpl, appUrl: siteUrl });
   const linkSnap = createLinkSnap({ allowPrivate: aiOpts && aiOpts.allowPrivate, lookup: aiOpts && aiOpts.lookup });
   const account = createAccount({ db, auth, now });
   const share = createShare({ db, auth, audit: null, mailer, now, appUrl });
@@ -223,7 +226,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ...usageRoutes(usage),
     ...planRoutes(db, auth), // T-14-12: slot counter, import gate, archive / un-archive
     ...adminPlanRoutes(db, admins), // instance-level: edit what a tier's numbers are (SCHEDMATE_ADMIN_EMAILS), never the per-org ROLES
-    ...billingRoutes(db, auth, { now, appUrl, ...billingOpts }), // D3: checkout (Xendit / Paddle / sandbox by country), billing summary, provider webhooks
+    ...billingRoutes(db, auth, { now, appUrl, ledger: chat.ledger, ...billingOpts }), // D3: checkout (Xendit / Paddle / sandbox by country), billing summary, provider webhooks
     ...auditRoutes(audit),   // append-only audit trail: POST / GET /api/orgs/:org/audit
     ...operatorRoutes(operator), // ADM-010: operator reads a customer workspace, with a reason, audited in the customer's trail
     ...pdfRoutes({ auth }),  // POST /api/orgs/:org/reports/pdf: report HTML → PDF in headless Chromium (501 when none)
@@ -248,6 +251,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ...communityRoutes(community), // COM-001: /api/community channels, posts, comments, reactions, statuses, subscriptions, reports
     ...tenantRoutes(tenantHost), // WS-001: the organisation of a subdomain, and the owner's setting of it
     ...webhooks.routes, // INT-003: read-only /api/v1 (schedules, alerts, change sets, reports) and webhooks
+    ...chat.routes,
     ['GET', /^\/api\/ai\/setup$/, async ({ req, user }) => ai.setup(await orgFor(req, user)), true],
     ['PUT', /^\/api\/ai\/setup$/, async ({ req, user, body }) => ai.save(await orgFor(req, user, ['owner']), body), true],
     ['POST', /^\/api\/ai\/setup\/test$/, async ({ req, user, body }) => { const { id, ...rest } = body; return ai.test(await orgFor(req, user, ['owner']), id, rest); }, true],
@@ -317,7 +321,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
       console.error(e);
     }
   };
-  handler.auth = auth; handler.ai = ai; handler.audit = audit; handler.webhooks = webhooks; handler.routes = routes; handler.limiter = lim; handler.triggers = triggers; handler.spiderManager = spiderManager; handler.community = community; handler.extensions = extensions; handler.publicStore = publicStore; handler.connectors = connectors;
+  handler.auth = auth; handler.ai = ai; handler.chat = chat; handler.audit = audit; handler.webhooks = webhooks; handler.routes = routes; handler.limiter = lim; handler.triggers = triggers; handler.spiderManager = spiderManager; handler.community = community; handler.extensions = extensions; handler.publicStore = publicStore; handler.connectors = connectors;
   return handler;
 }
 
