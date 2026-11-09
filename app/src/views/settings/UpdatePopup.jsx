@@ -7,13 +7,14 @@ import desk from '../../i18n/ws/desk.js';
 import strings from '../../i18n/ws/settings.js';
 import { useUpdates, start, act, later } from './updates.js';
 import { Ic } from './parts.jsx';
-import { openSettings } from './open.js';
+import { openSettings, bridgeSettingsOpen } from './open.js';
 import './settings.css';
 addStrings(desk); addStrings(strings);
 
 export default function UpdatePopup({ app }) {
   useLocale();
   React.useEffect(start, []);
+  React.useEffect(() => bridgeSettingsOpen(app), [app]); // always mounted: also opens Settings for 'solv:settings-open' (openSkillLab, Quality links)
   const { u } = useUpdates();
   if (u.kind === 'desktop' && u.popup) {
     const busy = u.state === 'downloading' || u.state === 'installing';

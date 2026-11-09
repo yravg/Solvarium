@@ -21,8 +21,8 @@ try {
   await page.waitForSelector('[data-testid=models-tab]', { timeout: 60000 });
   await page.waitForTimeout(1500);
   const nav = await page.$$eval('[data-testid=aic-nav] h2, [data-testid=aic-nav] button', x => x.map(e => (e.querySelector('span') || e).textContent.trim()));
-  ok(nav.slice(0, 9).join('|') === 'AI capabilities|Chat|Agents|AI Provider Accounts|Orchestration|Quality|Accuracy benchmark|Solvers|Readiness', 'Settings nav (the Models tab moved here): AI capabilities (Chat, Agents, AI Provider Accounts, Orchestration) then Quality: ' + nav.slice(0, 9).join('|'));
-  ok(await page.isVisible('[data-testid=aic-accounts]') && (await page.$$('[data-testid=models-health] [role=img]')).length >= 12, 'AI Provider Accounts opens first, every provider listed');
+  ok(nav.slice(0, 10).join('|') === 'AI capabilities|Chat|Agents|Skill Lab|AI Provider Accounts|Orchestration|Quality|Accuracy benchmark|Solvers|Readiness', 'Settings nav (the Models tab moved here): AI capabilities (Chat, Agents, Skill Lab, AI Provider Accounts, Orchestration) then Quality: ' + nav.slice(0, 10).join('|'));
+  ok(await page.isVisible('[data-testid=aic-accounts]') && (await page.$$('[data-testid=models-health] [role=img]')).length >= 11, 'AI Provider Accounts opens first, every provider listed (andalai.com left out, D9)');
   ok(await page.isVisible('[data-testid=model-row-openai]') && await page.isVisible('[data-testid=model-row-gemini]'), 'OpenAI and Google Gemini have a row');
   await shot('accounts');
 
