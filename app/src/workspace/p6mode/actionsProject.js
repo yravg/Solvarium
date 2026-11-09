@@ -8,7 +8,7 @@ export default {
   mnuProjectBaselinesAssign: (app) => { if (app && app.wsOpen) app.wsOpen('F05'); },
   mnuProjectBaselineMaintain: (app) => { if (app && app.wsOpen) app.wsOpen('F05'); },
   mnuProjectExpenses: (app) => { if (app && app.wsOpen) app.wsOpen('F78'); },
-  mnuProjectThresholds: (app) => { if (app && app.wsOpen) app.wsOpen('F23'); },
+  mnuProjectThresholds: (app) => { if (app && app.wsOpen) app.wsOpen('F52'); }, // thresholds = Signals & indicators, as the P6 Project toolbar (was F23 Project properties)
   mnuProjectIssues: (app) => { if (app && app.wsOpen) app.wsOpen('F76'); },
   mnuProjectRisks: (app) => { if (app && app.setState) runAct(app, { do: 'tab', tab: 'risk' }); },
 };
