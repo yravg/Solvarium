@@ -211,3 +211,6 @@
 .fx-date button::before { content: ""; display: block; width: 9px; height: 8px; margin: auto; border: 1px solid currentColor; border-top-width: 3px; border-radius: 1px; }
 .fx-date button:disabled { display: none; }
 .fx-date button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* WF-T04 · empty state with Save / Import version (NeedVersions.jsx) */
+.fx-need { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 12px; }
+.fx-need-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }

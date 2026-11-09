@@ -124,7 +124,8 @@ export function subOf(tab, subState) {
  *   proposeEdits({ summary, edits, kind, scenarioName })  post a pending agent proposal card (Accept / Reject); false if refused
  *   pushUpdate(kind, title, detail)   add an entry to the Updates feed (null in tests)
  *   modelChat                 { name, chat(system, messages) → { text } } of the connected model provider, or null (Reports › Rewrite with model)
- *   store                     projects store { api, rows, open(row), reload(), openId } or null (F34–F36, F46)
+ *   store                     projects store { api, rows, open(row), reload(), openId, saveOpen(), importNext() } or null (F34–F36, F46);
+ *                             saveOpen / importNext: Save current as version, Import a version file… (WF-T04, state/projects.js)
  * }
  * Parity builders publish their result with setAn('parity', { result: { state, mismatches, rev } }).
  * An open XER is checked here directly (parityFor, cached on the text), so the badge is right on every tab.
