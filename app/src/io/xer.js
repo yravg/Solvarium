@@ -791,12 +791,14 @@ export function writeBackXER(xer, project, opts = {}) {
   const task = T('TASK');
   for (const f of ['act_start_date', 'act_end_date', 'restart_date', 'reend_date', 'cstr_type', 'cstr_date', 'cstr_type2', 'cstr_date2', 'target_start_date', 'target_end_date']) field(task, f);
   // engine constraint -> P6 code + date; the finish kinds use the exclusive finish index, so the date is the last day's shift end
-  const cstrOut = (c, a, k, srcType, srcDate) => {
+  // mile: the row is written as TT_Mile / TT_FinMile. The import reads a finish date inside the day as the end of that day for every
+  // other task type, zero duration included (cstrOf / finishIndex), so the writer keys the same rule on the type, not on a.dur.
+  const cstrOut = (c, a, k, srcType, srcDate, mile) => {
     if (!c) return ['', ''];
     const code = c.p6 || CSTR_P6[c.type]; if (!code) return ['', ''];
     if (c.type === 'ALAP') return [code, ''];
     const sd = srcType === code && parseP6Date(srcDate);
-    const finishKind = !!FINISH_CSTR[c.type] && a.dur > 0;
+    const finishKind = !!FINISH_CSTR[c.type] && !mile;
     if (sd) { const i = Math.round((Date.UTC(sd.getUTCFullYear(), sd.getUTCMonth(), sd.getUTCDate()) - day0) / 86400000) + (finishKind && sd.getUTCHours() + sd.getUTCMinutes() > 0 ? 1 : 0); if (i === c.day) return [code, srcDate]; }
     return [code, finishKind && c.day > 0 ? p6Stamp(dayMs(c.day - 1), shiftEnd(k)) : p6Stamp(dayMs(c.day), shiftStart(k))];
   };
@@ -809,8 +811,9 @@ export function writeBackXER(xer, project, opts = {}) {
     const remDays = st === 'TK_Complete' ? 0 : st === 'TK_Active' ? (a.remain != null ? a.remain : a.dur) : a.dur;
     const same = (hours, days) => hours !== '' && hours != null && Math.round(num(hours) / h) === days;
     row.status_code = st;
-    [row.cstr_type, row.cstr_date] = cstrOut(a.cstr, a, k, s && s.cstr_type, s && s.cstr_date);
-    [row.cstr_type2, row.cstr_date2] = cstrOut(a.cstr2, a, k, s && s.cstr_type2, s && s.cstr_date2);
+    const tt = (s && s.task_type) || row.task_type, mile = tt === 'TT_Mile' || tt === 'TT_FinMile';
+    [row.cstr_type, row.cstr_date] = cstrOut(a.cstr, a, k, s && s.cstr_type, s && s.cstr_date, mile);
+    [row.cstr_type2, row.cstr_date2] = cstrOut(a.cstr2, a, k, s && s.cstr_type2, s && s.cstr_date2, mile);
     row.target_drtn_hr_cnt = s && same(s.target_drtn_hr_cnt, a.dur) ? s.target_drtn_hr_cnt : h * a.dur;
     row.remain_drtn_hr_cnt = s && same(s.remain_drtn_hr_cnt, remDays) ? s.remain_drtn_hr_cnt : h * remDays;
     if (s && s.task_type) row.task_type = s.task_type;
@@ -834,9 +837,9 @@ export function writeBackXER(xer, project, opts = {}) {
     // planned (target) dates: the engine export stamps the scheduled dates here, which would read back as a baseline. Write the planned dates the
     // import carried (a.tgtStart / a.tgtFinish; the source stamp when it still names the same day), else leave them blank.
     {
-      const dIdx = (v, fin) => { const d = parseP6Date(v); return d ? Math.round((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - day0) / 86400000) + (fin && d.getUTCHours() + d.getUTCMinutes() > 0 && a.dur > 0 ? 1 : 0) : null; };
+      const dIdx = (v, fin) => { const d = parseP6Date(v); return d ? Math.round((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - day0) / 86400000) + (fin && d.getUTCHours() + d.getUTCMinutes() > 0 && !mile ? 1 : 0) : null; };
       row.target_start_date = a.tgtStart == null ? '' : s && dIdx(s.target_start_date, false) === a.tgtStart ? s.target_start_date : p6Stamp(dayMs(a.tgtStart), shiftStart(k));
-      row.target_end_date = a.tgtFinish == null ? '' : s && dIdx(s.target_end_date, true) === a.tgtFinish ? s.target_end_date : a.dur > 0 && a.tgtFinish > 0 ? p6Stamp(dayMs(a.tgtFinish - 1), shiftEnd(k)) : p6Stamp(dayMs(a.tgtFinish), shiftStart(k));
+      row.target_end_date = a.tgtFinish == null ? '' : s && dIdx(s.target_end_date, true) === a.tgtFinish ? s.target_end_date : !mile && a.tgtFinish > 0 ? p6Stamp(dayMs(a.tgtFinish - 1), shiftEnd(k)) : p6Stamp(dayMs(a.tgtFinish), shiftStart(k));
     }
     row.act_start_date = row.act_end_date = '';
     if (st !== 'TK_NotStart') {
