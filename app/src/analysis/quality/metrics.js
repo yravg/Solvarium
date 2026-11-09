@@ -367,9 +367,10 @@ function linkDrives(s, link, succ) {
   return advanceWork(pred.cal, at, link.lag || 0) === succ.es;
 }
 // ASSUMED: an FS link with zero lag is preferential when the activities share no resource and no WBS parent and the successor already has another driving predecessor.
-function alicePref(def, s) {
+/** The links M06 calls preferential (same ASSUMED rule), as { from, to } over the schedule context. */
+export function preferentialLinks(s) {
   const req = new Map((s.project.activities || []).map(a => [a.id, new Set(Object.keys(a.req || {}).filter(k => +a.req[k] > 0))]));
-  const ids = []; let n = 0;
+  const out = [];
   for (const l of s.links) {
     if ((l.type || 'FS') !== 'FS' || l.lag) continue;
     const a = s.byId.get(l.from), b = s.byId.get(l.to);
@@ -378,10 +379,14 @@ function alicePref(def, s) {
     if (sharesRes(req.get(l.from), req.get(l.to))) continue;
     const pa = wbsParent(a.wbs), pb = wbsParent(b.wbs);
     if (pa && pb && pa === pb) continue;
-    n++; ids.push(b.id);
+    out.push({ from: l.from, to: l.to });
   }
+  return out;
+}
+function alicePref(def, s) {
+  const hits = preferentialLinks(s), n = hits.length;
   const result = bandOf(def, n);
-  return { value: n, num: n, den: null, ids: result === 'pass' ? [] : uniqIds(ids), result, text: String(n) };
+  return { value: n, num: n, den: null, ids: result === 'pass' ? [] : uniqIds(hits.map(l => l.to)), result, text: String(n) };
 }
 function aliceChain(s) {
   const crit = new Set(s.acts.filter(a => a.crit).map(a => a.id));
