@@ -226,7 +226,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ...usageRoutes(usage),
     ...planRoutes(db, auth), // T-14-12: slot counter, import gate, archive / un-archive
     ...adminPlanRoutes(db, admins), // instance-level: edit what a tier's numbers are (SCHEDMATE_ADMIN_EMAILS), never the per-org ROLES
-    ...billingRoutes(db, auth, { now, appUrl, ledger: chat.ledger, ...billingOpts }), // D3: checkout (Xendit / Paddle / sandbox by country), billing summary, provider webhooks
+    ...billingRoutes(db, auth, { now, appUrl, ledger: chat.ledger, sandboxPay: chat.sandbox, ...billingOpts }), // D3: checkout (Xendit / Paddle / sandbox by country), billing summary, provider webhooks
     ...auditRoutes(audit),   // append-only audit trail: POST / GET /api/orgs/:org/audit
     ...operatorRoutes(operator), // ADM-010: operator reads a customer workspace, with a reason, audited in the customer's trail
     ...pdfRoutes({ auth }),  // POST /api/orgs/:org/reports/pdf: report HTML → PDF in headless Chromium (501 when none)

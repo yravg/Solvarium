@@ -3,6 +3,10 @@
 //   credits mode: the server's house key from env: SOLV_CHAT_UPSTREAM_KEY [, SOLV_CHAT_UPSTREAM_PROVIDER (a provider preset id,
 //                 default openrouter), SOLV_CHAT_UPSTREAM_BASE_URL]. No key -> null (the turn answers upstream_error).
 //                 SOLV_CHAT_FAKE=1: the deterministic fake below, for tests and offline demos.
+//                 SOLV_CHAT_UPSTREAM_ORG=<org id> (dev only, no SOLV_CHAT_UPSTREAM_KEY, NODE_ENV not production): the house key is that
+//                 organisation's stored provider and key (server/ai.mjs, decrypted on the server only, never returned or logged). An
+//                 OpenRouter setup takes the catalogue ids; any other provider answers with its own configured model. Credits are
+//                 charged as usual. In production the setting is ignored and one boot line says so.
 //   key mode:     the organisation's stored key through server/ai.mjs (byokChat); the key never leaves the server.
 // Each call resolves to { text, inTok, outTok } and reports pieces through onDelta(text). Errors carry e.status (provider HTTP status).
 import { callModel, presetById } from '../../app/src/agent/models.js';
@@ -30,13 +34,15 @@ async function fakeChat(model, messages, onDelta, signal) {
   return { text, inTok: promptTokens(messages), outTok: tokensOf(text) };
 }
 
-export function createUpstream({ env = process.env, ai, fetchImpl = globalThis.fetch }) {
+export function createUpstream({ env = process.env, ai, fetchImpl = globalThis.fetch, log = console.warn }) {
   const fake = env.SOLV_CHAT_FAKE === '1';
   const houseKey = String(env.SOLV_CHAT_UPSTREAM_KEY || '').trim();
   const house = houseKey ? (() => {
     const preset = presetById(String(env.SOLV_CHAT_UPSTREAM_PROVIDER || 'openrouter'));
     return { ...preset, apiKey: houseKey, baseUrl: String(env.SOLV_CHAT_UPSTREAM_BASE_URL || '').trim() || preset.baseUrl };
   })() : null;
+  let houseOrg = !house && /^\d+$/.test(String(env.SOLV_CHAT_UPSTREAM_ORG || '').trim()) ? Number(env.SOLV_CHAT_UPSTREAM_ORG) : null;
+  if (houseOrg && env.NODE_ENV === 'production') { log('SOLV_CHAT_UPSTREAM_ORG is ignored: an organisation key is never the house key with NODE_ENV=production.'); houseOrg = null; }
   const run = async (call, messages, onDelta) => {
     let streamed = '';
     const out = await call((d) => { streamed += d; if (onDelta) onDelta(d); });
@@ -45,10 +51,14 @@ export function createUpstream({ env = process.env, ai, fetchImpl = globalThis.f
     return { text, inTok: promptTokens(messages), outTok: tokensOf(text) };
   };
   return {
-    /** Credits mode is usable on this server. */
-    ready: () => fake || !!house,
+    /** Credits mode is usable on this server (an organisation house key must be connected). */
+    ready: async () => fake || !!house || (!!houseOrg && (await ai.byok(houseOrg)).status === 'connected'),
     async credits(model, messages, onDelta, signal) {
       if (fake) return fakeChat(model, messages, onDelta, signal);
+      if (!house && houseOrg) {
+        const b = await ai.byok(houseOrg);
+        return run((d) => ai.byokChat(houseOrg, { model: b.provider === 'openrouter' ? model : undefined, messages }, d, signal), messages, onDelta);
+      }
       if (!house) throw Object.assign(new Error('no house key'), { status: 0, noUpstream: true });
       return run((d) => callModel({ ...house, model }, '', messages, fetchImpl, d, signal), messages, onDelta);
     },
