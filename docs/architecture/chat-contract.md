@@ -1,4 +1,4 @@
-# Chat shell contract (client ↔ server), v1 2026-11-09
+# Chat shell contract (client ↔ server), v1.1 2026-11-09 (v1.1 adds the optional turn `context`, WF-T05)
 
 One page that the server (step 2) and every chat-shell UI area build against. Rows: `docs/requirements/chat-shell*.md` (CHS-*). Change this file first, in its own commit, before changing either side.
 
@@ -23,8 +23,11 @@ One page that the server (step 2) and every chat-shell UI area build against. Ro
 
 `GET models?mode=credits|byok` → `[{ id, name, vendor, tier: 'standard'|'premium', vision: bool, cost: 1|2|3, locked: bool }]`; `auto` is not in the list (the UI adds the Auto row).
 
-`POST turn` body `{ turnId (client uuid, idempotent), sessionId, mode, models: ['auto'] | [id, ...] (1..4), skill: presetId|null, webSearch: bool, messages: [{ role, content }], attachments: [{ name, type, size }] }`
-- Gate refusals before any stream: HTTP 4xx JSON `Gate = { code, message, cta: { label, action: 'topup'|'byok'|'plans'|'fixkey'|'retry'|'credits-once' } | null }`. Codes and status: `insufficient_credits` 402, `daily_limit_reached` 429, `compare_limit` 429, `rate_limited` 429, `feature_locked` 403, `attachment_limit` 413, `concurrent_turn` 409, `byok_key_invalid` 401, `model_not_in_provider` 409, `upstream_error` 502. The UI shows `message` verbatim and one button from `cta` (CHS-067).
+`POST turn` body `{ turnId (client uuid, idempotent), sessionId, mode, models: ['auto'] | [id, ...] (1..4), skill: presetId|null, webSearch: bool, messages: [{ role, content }], attachments: [{ name, type, size }], context?: Context }`
+- `Context` (v1.1, optional; built in the browser by `app/src/chat/digest.js` from the numbers the app shows, never recomputed differently; it never carries keys, tokens or credentials):
+  `{ schedule?: { name, dataDate: 'YYYY-MM-DD'|null, startDate, activities: n, links: n, finish: text (the header's finish), finishNote: text|null, criticalPath: [id] (total float 0 on the CPM on screen, at most 200), criticalCount: n, dcma: { score: 0..100|null, pass, warn, fail, failing: [{ no, title, text }] (at most 8) }, evm?: { spi: n|null, cpi: n|null, note: text|null }, named: [{ id, name, dur, start, finish, totalFloat, critical, preds: [{ id, type, lag }] }] (the activities the question names, at most 20) }, refs?: [{ name, kind, text }] (attached references, an excerpt each) }`
+- The server validates and caps it: an object; at most 24 KB (24 576 bytes) as UTF-8 JSON, else gate `context_too_large` 413 (no cta) before any stream; `refs` at most 5. It reads only the fields above (anything else is dropped) and puts them into the upstream system prompt as facts, with the instruction to cite them and to say "not in the schedule" when the answer is not in them. Every column of a Compare turn gets the same system prompt. The ledger and billing rules are unchanged; the prompt tokens count the system prompt like any other prompt text.
+- Gate refusals before any stream: HTTP 4xx JSON `Gate = { code, message, cta: { label, action: 'topup'|'byok'|'plans'|'fixkey'|'retry'|'credits-once' } | null }`. Codes and status: `insufficient_credits` 402, `daily_limit_reached` 429, `compare_limit` 429, `rate_limited` 429, `feature_locked` 403, `attachment_limit` 413, `context_too_large` 413, `concurrent_turn` 409, `byok_key_invalid` 401, `model_not_in_provider` 409, `upstream_error` 502. The UI shows `message` verbatim and one button from `cta` (CHS-067).
 - Success: `200 text/event-stream`, one JSON object per `data:` line, `event:` names:
   - `start { turnId, columns: [{ col, model, name }], hold }` (hold = credits reserved, 0 in key mode)
   - `delta { col, text }`
@@ -32,7 +35,7 @@ One page that the server (step 2) and every chat-shell UI area build against. Ro
   - `error { col, ...Gate }`: that column only; its hold is released, other columns continue (CHS-043)
   - `end { turnId, balance: Wallet|null }`
 - Abort (Stop) = the client aborts the fetch; the server releases unsettled holds.
-- Upstream for credits mode: a server house key from env (`SOLV_CHAT_UPSTREAM_*`); none set → `upstream_error` "Credits mode is not set up on this server". `SOLV_CHAT_FAKE=1` gives a deterministic fake provider for tests.
+- Upstream for credits mode: a server house key from env (`SOLV_CHAT_UPSTREAM_*`); none set → `upstream_error` "Credits mode is not set up on this server". `SOLV_CHAT_FAKE=1` gives a deterministic fake provider for tests (a user message containing `[system]` makes it answer with the system prompt it received).
 
 `GET wallet?scope=personal|org` → `{ ...Wallet, rows: [{ at, kind: 'starter'|'monthly'|'purchase'|'hold'|'settle'|'release'|'expire', credits, balance, model, note }] }` (last 10, newest first). The ledger is append-only.
 
@@ -41,7 +44,7 @@ One page that the server (step 2) and every chat-shell UI area build against. Ro
 `GET usage?period=7|30|all&scope=` → `{ tiles: { credits, messages, compares }, perDay: [{ day, credits }], byModel: [{ model, credits }], byMember: [{ member, credits }], bySource: [{ source: 'home'|'dock'|'agent'|'skill', credits }] }`; `GET usage/runs?period=` → `[{ at, sessionId, model, inTok, outTok, credits, steps: [{ name, model, tokens, credits }] }]`; `GET usage.csv?period=` → CSV of runs.
 
 ## Client module
-`app/src/chat/api.js` is the only client of these endpoints. Every call returns `{ ok: true, data }` or `{ ok: false, gate?, offline? }`; `offline: true` means no server, signed out, or 404 (the local-first path). `streamTurn(body, { onEvent, signal })` parses the event stream.
+`app/src/chat/api.js` is the only client of these endpoints. Every call returns `{ ok: true, data }` or `{ ok: false, gate?, offline? }`; `offline: true` means no server, signed out, or 404 (the local-first path). `streamTurn(body, { onEvent, signal })` parses the event stream. `app/src/chat/runs.js` adds the turn `context` (digest.js `chatContext`) to every Home and Compare turn that has none; a Retry of one column reuses the context of its run.
 
 ## UI seams between areas (who exports, who mounts)
 - `app/src/views/chat/billing/index.js` (CH04-CH06 owner) exports `BalanceChip, KeyChip, BillingSwitch, WalletSheet, TopUpSheet, PlansSheet, KeySheet, GateCard, LowBalanceBanner, OutOfCredits, SetupBox, Onboarding`; the Home chat (CH01-CH03) mounts them in the composer and side menu; Settings › Billing mounts `WalletSheet` / `PlansSheet` content.
