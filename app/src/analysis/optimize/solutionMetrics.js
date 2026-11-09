@@ -4,14 +4,17 @@
 //   metricsOf(project, res, cpm)                    -> { direct, idle, utilization, critical, ms, S }
 //   scoreSolution(project, levers, sol, meta)       -> the record solutionSet.js works on (meta: n, planId, planLabel, scenarioId, scenarioName, startDate)
 //   optimizeAcrossPlans(plans, scenarios, opts)     -> { records, errors }; plans [{ id, label, startDate, project }], scenarios [{ id, name, levers }]
+//   scoreTargeted(project, targeted, meta)          -> a record for a Targeted Optimization result ({ cuts, addedCost } from timecost/accel.js), or null
 //
 // direct / idle / utilization come from analysis/alice/costReport.js on the replayed plan (the explorer's labour pool is not a resource of the
-// project and is left out). ASSUMED: "critical" = the share of activities with no total float in the resource-free CPM of the solution's own durations.
+// project and is left out). Targeted record: the cuts are applied as duration edits (accel.js accelEdits), the cut plan is placed by the nominal solution of
+// explore.js, and its cost is that solution's cost plus the result's crash cost (addedCost; none when the result had no cost data). ASSUMED: "critical" = the share of activities with no total float in the resource-free CPM of the solution's own durations.
 import { airl, solveCPM } from '../../engine/engine.js';
 import { findSolutions, solutionProject } from '../../agent/workflow/explore.js';
 import { LAB } from '../../agent/workflow/exploreDeep.js';
 import { costReport } from '../alice/costReport.js';
 import { solutionType } from './solutionSet.js';
+import { accelEdits } from '../timecost/accel.js';
 
 const DAY = 86400000;
 const utcDay = (iso) => Math.round(Date.parse(iso + 'T00:00:00Z') / DAY);
@@ -52,4 +55,15 @@ export function optimizeAcrossPlans(plans, scenarios, { seed = 1, n = 24, budget
     records.push(scoreSolution(g.plan.project, g.sc.levers || {}, sol, { n: k, planId: g.plan.id, planLabel: g.plan.label, scenarioId: g.sc.id, scenarioName: g.sc.name, startDate: g.plan.startDate }));
   }
   return { records, errors };
+}
+
+export function scoreTargeted(project, { cuts, addedCost }, meta) {
+  const edits = accelEdits(project, Object.entries(cuts || {}).map(([id, take]) => ({ id, take })));
+  if (!edits.length) return null;
+  const after = new Map(edits.map(e => [e.activityId, e.after]));
+  const cut = { ...project, activities: project.activities.map(a => (after.has(a.id) ? { ...a, dur: after.get(a.id) } : a)) };
+  const [sol] = findSolutions(cut, {}, { seed: 1, n: 1, budget: 60 });
+  if (!sol) return null;
+  const r = scoreSolution(cut, {}, sol, { ...meta, scenarioId: 'targeted', scenarioName: meta.scenarioName ?? 'Targeted Optimization' });
+  return { ...r, type: 'targeted', cost: r.cost + (addedCost || 0) };
 }
