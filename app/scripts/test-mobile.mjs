@@ -25,7 +25,8 @@ const k = Object.fromEntries(dg.kpis.map(x => [x.key, x]));
 eq(k.finish.value, '2024-07-29', 'forecast finish = last working day of the plan');
 eq([k.slip.value, k.slip.tone], ['+3 d', 'bad'], 'finish against the baseline: +3 d, red');
 eq([k.alerts.value, k.critical.value], ['1', '4'], 'one open alert (resolved ones left out), four critical');
-eq(dg.milestones.map(m => [m.id, m.date, m.delta, m.arrow]), [['M1', '2024-07-25', 2, '▲'], ['M2', '2024-07-30', 3, '▲']], 'next milestones with their move and an arrow');
+eq(dg.milestones.map(m => [m.id, m.date, m.delta, m.arrow]), [['M1', '2024-07-24', 2, '▲'], ['M2', '2024-07-29', 3, '▲']], 'next milestones with their move and an arrow; a milestone reads the last working day before it (util/finishDay.js UX-04)');
+eq(dg.milestones[dg.milestones.length - 1].date, k.finish.value, 'WF-T20 (WORK-15): the closing milestone and the forecast finish read the same day (the phone digest showed 20 Nov against 21 Nov)');
 eq(dg.critical.map(c => c.id), ['A', 'M1', 'B', 'M2'], 'critical path in start order');
 eq(dg.alerts.map(a => a.title), ['Crane late'], 'open alerts listed');
 eq(digestModel({ project: P, cpm, startISO: '2024-07-15' }).kpis.find(x => x.key === 'slip').value, 'no baseline', 'without a baseline it says so');
@@ -49,7 +50,10 @@ ok(src('state/viewUrl.js').includes("'mobile'"), '/#tab=mobile is an accepted ta
 const app = src('App.jsx');
 ok(app.includes("import('./views/MobileDigest.jsx')") && app.includes("this.state.tab === 'mobile'"), 'App renders the lazy phone view instead of the desktop shell');
 const mv = src('views/MobileDigest.jsx');
-ok(mv.includes('digestModel(') && mv.includes('data-testid="mobile-digest"') && !/onChange|commit\(/.test(mv), 'the phone view renders the digest and edits nothing');
-for (const key of ['mobile.readonly', 'mobile.milestones', 'mobile.critical', 'mobile.alerts', 'mobile.k_finish', 'mobile.k_slip', 'mobile.k_done', 'mobile.k_critical', 'mobile.k_alerts', 'mobile.k_lookahead'])
+ok(mv.includes('digestModel(') && mv.includes('data-testid="mobile-digest"') && !/commit\(|agentDecide|onAccept/.test(mv), 'the phone view renders the digest and edits nothing (no commit, no Accept)');
+// WF-T20 (WORK-15): one question box; the only input is the question, it goes to the chat (agentSend) and the first agent reply after it shows
+ok((mv.match(/onChange=/g) || []).length === 1 && /onChange=\{e => setQ\(e\.target\.value\)\}/.test(mv) && /app\.agentSend\(t\)/.test(mv) && /msgs\.slice\(from\)\.find\(m => m\.role === 'agent'\)/.test(mv), 'phone ask box: the question input only, sent to agentSend, the reply read after it');
+ok(/reply\.proposal \? '\\n\\n' \+ tr\('mobile\.ask_proposal'\)/.test(mv) && /aria-label=\{tr\('mobile\.ask'\)\}/.test(mv) && /aria-live="polite"/.test(mv), 'phone ask box: a proposal says Accept is in the full app; labelled input; the reply is announced');
+for (const key of ['mobile.ask', 'mobile.ask_ph', 'mobile.ask_btn', 'mobile.asking', 'mobile.ask_proposal', 'mobile.readonly', 'mobile.milestones', 'mobile.critical', 'mobile.alerts', 'mobile.k_finish', 'mobile.k_slip', 'mobile.k_done', 'mobile.k_critical', 'mobile.k_alerts', 'mobile.k_lookahead'])
   ok(en[key] && id[key] && en[key] !== id[key], key + ' in EN and ID');
 console.log('mobile: ' + n + ' checks passed');

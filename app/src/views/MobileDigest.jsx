@@ -1,14 +1,19 @@
 // FEAT-10 phone view (/#tab=mobile): a read-only, one-column digest of the open schedule for the owner on a phone. No editing, no desktop shell.
 // KPI tiles, next milestones with their move against the project baseline (when one is set and stored), critical path, open alerts.
+// WF-T20 (WORK-15): one question box: the question goes to the chat (App.agentSend, the same grounded answers as Home) and the first reply
+// after it shows here as text. A reply that proposes an edit says so; Accept stays in the full app, so nothing here changes the schedule.
 import React from 'react';
 import { digestModel, baselineDays } from '../workspace/logic/digest.js';
 import { baselineOf } from '../workspace/logic/versions.js';
 import { tr } from '../i18n/index.js';
+import { bestEffort } from '../util/safe.js';
 
 const box = { background: '#fff', border: '1px solid var(--line)', borderRadius: 8, padding: '8px 10px' };
+const plain = (t) => String(t || '').replace(/\*\*/g, '').replace(/^#+\s*/gm, ''); // the reply's markdown as phone text
 export default function MobileDigest({ app }) {
   const p = app.project, cpm = app.baseline, st = app.state;
   const [bl, setBl] = React.useState(null);
+  const [q, setQ] = React.useState(''), [from, setFrom] = React.useState(null); // from: the thread length when the question was sent
   const ref = p ? baselineOf(p) : null;
   React.useEffect(() => {
     let dead = false; setBl(null);
@@ -23,6 +28,8 @@ export default function MobileDigest({ app }) {
   }, [p, ref && ref.code, ref && ref.version]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!st.ready || !p || !cpm) return <div style={{ padding: 16 }} data-testid="mobile-loading">{tr('mobile.loading')}</div>;
   const dg = digestModel({ project: p, cpm, res: app.leveled, startISO: st.startDate, baseline: bl });
+  const msgs = (st.agent && st.agent.msgs) || [], busy = !!(st.agent && st.agent.busy), reply = from == null ? null : msgs.slice(from).find(m => m.role === 'agent');
+  const ask = (e) => { e.preventDefault(); const t = q.trim(); if (!t || busy) return; setFrom(msgs.length); setQ(''); Promise.resolve(app.agentSend(t)).catch(bestEffort('phone ask: a turn that threw shows no reply')); };
   const H = ({ children }) => <h2 style={{ fontSize: 15, margin: '16px 0 6px' }}>{children}</h2>;
   const Row = ({ l, r, testid }) => <li data-testid={testid} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '6px 0', borderBottom: '1px solid var(--line)' }}><b style={{ fontWeight: 600 }}>{l}</b><span style={{ color: 'var(--muted)', fontSize: 12, whiteSpace: 'nowrap' }}>{r}</span></li>;
   return (
@@ -32,6 +39,13 @@ export default function MobileDigest({ app }) {
         <a href="#tab=dash" style={{ fontSize: 12, color: '#1F6F5C' }} data-testid="mobile-full">{tr('mobile.full')}</a>
       </header>
       <div style={{ color: 'var(--muted)', fontSize: 12, margin: '2px 0 10px' }}>{tr('mobile.readonly')}</div>
+      <form onSubmit={ask} style={{ display: 'flex', gap: 8, margin: '0 0 10px' }} data-testid="mobile-ask">
+        <input value={q} onChange={e => setQ(e.target.value)} placeholder={tr('mobile.ask_ph')} aria-label={tr('mobile.ask')} data-testid="mobile-ask-text" enterKeyHint="send"
+          style={{ flex: 1, minWidth: 0, font: 'inherit', padding: '8px 10px', border: '1px solid var(--line-2)', borderRadius: 8, background: 'var(--surface)', color: 'inherit' }} />
+        <button type="submit" disabled={busy || !q.trim()} data-testid="mobile-ask-send" style={{ font: 'inherit', fontWeight: 600, padding: '8px 14px', borderRadius: 8, border: 0, background: 'var(--accent)', color: 'var(--on-accent)', opacity: busy || !q.trim() ? 0.55 : 1 }}>{tr('mobile.ask_btn')}</button>
+      </form>
+      {from != null ? <div role="status" aria-live="polite" data-testid="mobile-ask-reply" style={{ ...box, whiteSpace: 'pre-wrap', fontSize: 13, lineHeight: 1.5, marginBottom: 10 }}>
+        {reply ? plain(reply.text) + (reply.proposal ? '\n\n' + tr('mobile.ask_proposal') : '') : tr('mobile.asking')}</div> : null}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
         {dg.kpis.map(k => <div key={k.key} style={box} data-testid={'mobile-kpi-' + k.key}><b style={{ display: 'block', fontSize: 18, color: k.tone === 'bad' ? '#C2410C' : k.tone === 'good' ? '#1F6F5C' : undefined }}>{k.value}</b><span style={{ color: '#636363', fontSize: 12 }}>{tr('mobile.k_' + k.key)}</span></div>)}
       </div>
