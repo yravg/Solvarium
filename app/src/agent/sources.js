@@ -15,7 +15,7 @@
 import { chipsToFilter, collectChips, crashAdvice, filterActivities, filterIsEmpty } from './agent.js';
 import { dcmaHealthScore } from './dcma.js';
 import { detectParadePatterns, inferSoftCodes } from './projectSummary.js';
-import { finishDayOf } from '../util/finishDay.js';
+import { finishDayOf, actFinishDay } from '../util/finishDay.js';
 
 const DATE = String.raw`\d{1,2}[-/ ](?:\d{1,2}|[A-Za-z]{3})[-/ ]\d{2,4}(?: \d{1,2}:\d{2})?`;
 const TOKEN = new RegExp(String.raw`(?<![A-Za-z\d#.,:])(?:${DATE}|\d[\d,]*(?:\.\d+)?)(?!\d)`, 'g');
@@ -48,7 +48,7 @@ function facts(app, msg, request) {
     for (const [res, tag] of lev ? [[base, 'CPM'], [cur, plan]] : [[base, engine]]) {
       if (!res.S) continue;
       add(f, res.S[id], tag + ' start day'); add(f, res.F[id], tag + ' finish day');
-      add(f, date(res.S[id]), tag + ' start'); add(f, date(a.dur > 0 ? res.F[id] - 1 : res.F[id]), tag + ' finish'); add(f, date(res.F[id]), tag + ' finish');
+      add(f, date(res.S[id]), tag + ' start'); add(f, date(actFinishDay(a, res.F[id])), tag + ' finish'); add(f, date(res.F[id]), tag + ' finish');
     }
     if (base.TF) add(f, base.TF[id], 'total float'); if (base.LS) add(f, base.LS[id], 'late start day');
     for (const q of Object.values(a.req || {})) add(f, q, 'crew demand');

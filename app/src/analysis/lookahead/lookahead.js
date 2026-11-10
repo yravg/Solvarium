@@ -8,6 +8,7 @@
 export const WEEKS = [2, 3, 4];
 const DAY = 86400000;
 import { isoAddDays as isoOf } from '../../util/dates.js';
+import { actFinishDay, actStartDay } from '../../util/finishDay.js';
 const CSTR = { SNET: 'Start on or after', SNLT: 'Start on or before', FNET: 'Finish on or after', FNLT: 'Finish on or before', MSO: 'Must start on', MFO: 'Must finish on', SO: 'Start on', FO: 'Finish on' };
 
 export function lookahead(project, sched, o = {}) {
@@ -24,7 +25,7 @@ export function lookahead(project, sched, o = {}) {
     if (res && !reqs.some(([r]) => r.toLowerCase() === res || ((project.resources || []).find(x => x.id === r) || {}).name?.toLowerCase() === res)) continue;
     if (wbs && !String(a.wbs || '').toLowerCase().includes(wbs)) continue;
     const c = a.cstr && a.cstr.type ? (CSTR[a.cstr.type] || a.cstr.type) + ' ' + isoOf(startISO, a.cstr.day | 0) : '';
-    rows.push({ id: a.id, name: a.name, wbs: a.wbs || '', s, f, dur: a.dur, start: isoOf(startISO, s), finish: isoOf(startISO, a.dur > 0 ? f - 1 : s),
+    rows.push({ id: a.id, name: a.name, wbs: a.wbs || '', s, f, dur: a.dur, start: isoOf(startISO, actStartDay(a, s)), finish: isoOf(startISO, a.dur > 0 ? f - 1 : actFinishDay(a, s)),
       resources: reqs.map(([r, u]) => r + (u !== 1 ? ' x' + u : '')).join(', '), constraint: c, status: a.status === 'Active' ? 'In progress' : 'Not started',
       critical: crit.has(a.id), float: sched.TF && sched.TF[a.id] != null ? sched.TF[a.id] : null });
   }

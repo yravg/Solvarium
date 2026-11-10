@@ -100,7 +100,7 @@ await t('PROJRECREATETRENDVAR: variance of the finish over the saved versions', 
   const { s } = sess(withMs(upd(chain(), 'A', { dur: 7, dataDate: 3 })), { fs, ver: '3' });
   const r = s.run('PROJRECREATETRENDVAR ();');
   const v = rep(r, 'PROJRECREATETRENDVAR').trend;
-  eq(v.rows.map(x => [x.version, x.date, x.dPrev, x.dBase]), [['1', '2024-07-27', 0, 0], ['2', '2024-07-29', 2, 2], ['3', '2024-07-29', 0, 2]], 'handover day 12 -> 14 -> 14: +2 wd against the previous and the base');
+  eq(v.rows.map(x => [x.version, x.date, x.dPrev, x.dBase]), [['1', '2024-07-26', 0, 0], ['2', '2024-07-28', 2, 2], ['3', '2024-07-28', 0, 2]], 'handover day 12 -> 14 -> 14 (it reads the last day of the work it closes, 11 -> 13 -> 13, WF-T21): +2 wd against the previous and the base');
   eq(v.object, 'MS', 'the object followed is the finish milestone');
   const none = sess(chain(), { fs: memFs() }).s.run('PROJRECREATETRENDVAR ();');
   ok(none.exit === 1 && last(none).status === 'warn' && /only one version/i.test(last(none).warnings.join(' ')), 'one version only: a trend of one point, and the run says so');

@@ -13,7 +13,7 @@ import { rulesAnswer, runEval } from '../agent/evalset.js';
 import { runBroad, broadRulesAnswer } from '../agent/evalset.broad.js';
 import { answerSpiderQuery } from '../agent/spiderAnswers.js';
 import { scheduleApi } from '../agent/scheduleApi.js';
-import { finishDayOf } from '../util/finishDay.js';
+import { finishDayOf, actFinishDay, actStartDay } from '../util/finishDay.js';
 import { tr } from '../i18n/index.js';
 
 export const agentActions = {
@@ -344,10 +344,10 @@ export const agentActions = {
     }
     if (q.type === 'when') {
       const c = q.chip;
-      const dateOf = (S, F, dur) => ({ s: this.fmtDate(S), f: this.fmtDate(dur > 0 ? F - 1 : F) });
+      const dateOf = (S, F, a) => ({ s: this.fmtDate(actStartDay(a, S)), f: this.fmtDate(actFinishDay(a, F)) });
       if (c.kind === 'activity') {
         const a = p.activities.find(x => x.id === c.id);
-        const d = dateOf(sched.S[a.id], sched.F[a.id], a.dur);
+        const d = dateOf(sched.S[a.id], sched.F[a.id], a);
         return { text: `${a.id} ${a.name} ${q.qtype === 'start' ? 'starts' : 'finishes'} on ${q.qtype === 'start' ? d.s : d.f} (${this.leveled ? 'AIRL leveled' : 'CPM'} schedule; start ${d.s}, finish ${d.f}).`, chips: q.chips };
       }
       const group = c.kind === 'wbs' ? p.activities.filter(a => (c.ids || [c.id]).includes(a.wbs))
@@ -417,7 +417,7 @@ export const agentActions = {
       const res = Agent.activitiesInMonth(p, sched, q.chips, q.monthOffset || 1);
       const n = res.activities.length;
       if (!n) return { text: 'No matching activities overlap the next-month window on the current schedule.', chips: q.chips };
-      const rows = res.activities.slice(0, 12).map(a => `${a.id} ${a.name} · ${sv && sv.view.start(a.id) ? sv.view.start(a.id) + ' → ' + sv.view.finish(a.id) : this.fmtDate(sched.S[a.id]) + ' → ' + this.fmtDate(a.dur > 0 ? sched.F[a.id] - 1 : sched.F[a.id])}`);
+      const rows = res.activities.slice(0, 12).map(a => `${a.id} ${a.name} · ${sv && sv.view.start(a.id) ? sv.view.start(a.id) + ' → ' + sv.view.finish(a.id) : this.fmtDate(actStartDay(a, sched.S[a.id])) + ' → ' + this.fmtDate(actFinishDay(a, sched.F[a.id]))}`);
       const more = n > 12 ? `\n(+${n - 12} more)` : '';
       return {
         text: `${n} activit${n === 1 ? 'y' : 'ies'} in the next-month window (day ${res.window.start}–${res.window.end} from project start):\n` + rows.join('\n') + more,

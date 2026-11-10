@@ -28,11 +28,11 @@ const p = E.buildConstruction(), snap = JSON.stringify(p), env = cpaEnv(p, E, { 
 
 section('CPA-010 / CPA-011 fragnet core: one delay event, the finish shift, a draft EOT notice, a proposal sentence');
 const f = cpaFragnet(FR, env);
-ok(f.ok && f.finish.before === '2024-11-21' && f.finish.after === '2024-12-05' && f.shiftWd === 10, 'late permit 10 wd before A4 moves completion 21/11/2024 -> 05/12/2024 (+10 wd)', f);
+ok(f.ok && f.finish.before === '2024-11-20' && f.finish.after === '2024-12-04' && f.shiftWd === 10, 'late permit 10 wd before A4 moves completion 20/11/2024 (the status-bar finish, WF-T21) -> 04/12/2024 (+10 wd)', f);
 ok(f.ties === 'A3>F1,F1>A4', 'tie-ins: the predecessor of A4 drives F1, F1 drives A4', f.ties);
 ok(/^DRAFT FOR REVIEW/.test(f.notice) && f.notice.includes('10 working days') && f.notice.includes('Liability is not assessed'), 'the EOT notice is a neutral draft for review, liability not assessed', f.notice);
 ok(f.proposal.via === 'chat' && f.proposal.text === 'fragnet: late permit, 10 days before A4', 'the proposal is the chat sentence (the in-app agent resolves it, never a direct edit)', f.proposal);
-ok(f.text.startsWith('Completion 21/11/2024'), 'the answer text is the chat answer', f.text.slice(0, 80));
+ok(f.text.startsWith('Completion 20/11/2024'), 'the answer text is the chat answer', f.text.slice(0, 80));
 ok(h(cpaFragnet(FR, env)) === h(f), 'deterministic: the same input gives the same answer twice');
 ok(JSON.stringify(p) === snap, 'the project is not changed');
 const nd = cpaFragnet({ event: 'late permit', before: 'A4' }, env);

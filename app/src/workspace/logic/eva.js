@@ -16,6 +16,7 @@
 //   SV(t) = ES - AT (working days; hours = x the calendar's hours per day)     SPI(t) = ES / AT
 // VAC%, TCPI, PSc and PSp follow the Spider help text; CV% stays CV / BCWP (the help's prose says 'part of BCWP', its formula text is garbled: 'OCV / ACWP').
 import * as E from '../../engine/engine.js';
+import { actFinishDay } from '../../util/finishDay.js';
 import { activityBac, unitsOf } from '../../analysis/gantt/progress.js';
 import { archiveTotals, pctNow, hpdOf, assignmentSplit } from './perfInput.js';
 import { centreOfLine } from './costCentres.js';
@@ -202,13 +203,13 @@ export function evaByCost(o, kind) {
   return items.map(i => { const r = evaCompute({ ...o, param: i.param }); return r.ok ? { id: i.id, code: i.code, name: i.name, ok: true, ...r.project } : { id: i.id, code: i.code, name: i.name, ok: false, reason: r.reason }; });
 }
 
-// the project finish day, as the forensic screens read it: the latest early finish among the work (ties: the last in the list); a milestone sits on its
-// day, work ends on the day before its exclusive finish index
+// the project finish day, as the forensic screens read it: the latest early finish among the work (ties: the last in the list); work ends on the
+// day before its exclusive finish index, a start milestone sits on its day, a finish milestone reads the day of the work it closes (actFinishDay)
 export function finishDay(p, cpm) {
   let best = null;
   for (const a of p.activities) if (a.kind !== 'LOE' && a.kind !== 'WBS' && cpm.F[a.id] != null && (best == null || cpm.F[a.id] >= cpm.F[best.id])) best = a;
   if (!best) return Math.max(0, cpm.makespan - 1);
-  return cpm.F[best.id] > cpm.S[best.id] ? cpm.F[best.id] - 1 : cpm.F[best.id];
+  return cpm.F[best.id] > cpm.S[best.id] ? cpm.F[best.id] - 1 : actFinishDay(best, cpm.F[best.id]);
 }
 // ---------------------------------------------------------------- the cost forecast and the control trend over versions
 // remaining cost at the current plan rates: units x rate x remaining duration of unfinished work, plus the day cost over the remaining project days

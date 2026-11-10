@@ -364,11 +364,12 @@ ok(MO.workbookSheets(mrun).map(s => s.name).join() === 'Control_Log,Ribbon_Input
   // so this pins a period SchedMate computed and that was checked by hand: Sep 2024 (m4 against m3, 31 Aug → 30 Sep)
   // of the as-planned chain. Hand check: 19 incomplete non-LOE activities; 15 with TF ≤ 30 d → 15/19 = 78.9 %;
   // none negative; 1 with TF > 44 wd → 1/19; progress follows the plan, so Σ baseline = Σ actual+remaining = 26 wd
-  // and SPI(t) = 1.00, every planned start / finish happened, and the finish (2024-12-18) did not move.
+  // and SPI(t) = 1.00, every planned start / finish happened, and the finish (2024-12-17, the last day of the work M060 closes;
+  // WF-T21: it read 2024-12-18, M060's exclusive index, a day after the status bar) did not move.
   // Fuse rules (PRD US-PMR01): completed work has a blank TF that counts as 0, so every planned start / finish that already
   // happened is critical: cps = ps = 3 and cpf = pf = 2 (the earlier build left completed work out and read 1 and 0).
   const PIN = { ps: 3, pss: 3, psn: 0, pf: 2, pff: 2, pfn: 0, spit: 1, avgf: 256 / 19, cps: 3, cpss: 3, cpsn: 0, cpf: 2, cpff: 2, cpfn: 0, avgn: 6, near: 15, neg: 0, score: 73.21428571428571,
-    pnear: 15 / 19, pneg: 0, crit: 11, fin: '2024-12-18', hf: 1 / 19, hard: 0 };
+    pnear: 15 / 19, pneg: 0, crit: 11, fin: '2024-12-17', hf: 1 / 19, hard: 0 };
   const got = Object.fromEntries(mrun.this.metrics.map(m => [m.key, m.v]));
   const off = Object.keys(PIN).filter(k => typeof PIN[k] === 'number' ? Math.abs(got[k] - PIN[k]) > 1e-9 : got[k] !== PIN[k]);
   ok(mrun.this.from === '2024-08-31' && mrun.this.to === '2024-09-30' && Object.keys(PIN).length === mrun.this.metrics.length && !off.length, 'pinned sample period Sep 2024: all 18 primary + 2 secondary + 4 context metrics match the hand-checked values' + (off.length ? ' (off: ' + off.map(k => k + '=' + got[k]).join(', ') + ')' : ''));

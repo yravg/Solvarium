@@ -12,6 +12,7 @@ import { compile, evaluate, fieldCycles, evalOrder } from './formula.js';
 import { freeFloats } from '../../analysis/gantt/layers.js';
 import { pathChain } from '../../analysis/gantt/filters.js';
 
+import { actFinishDay } from '../../util/finishDay.js';
 export const TYPES = ['text', 'number', 'date', 'enum', 'signal', 'color', 'link', 'note']; // color / link / note: Spider's f_IsColor / f_IsLink / f_IsNote (FLD-002)
 const UNSAFE_LINK = /^\s*(javascript|data|vbscript):/i; // a link is text and never runs script
 const DAY = 86400000;
@@ -28,7 +29,7 @@ export function standardValues(project, a, ctx = {}) {
   const cost = Object.entries(a.req || {}).reduce((s, [r, u]) => { const res = (project.resources || []).find(x => x.id === r); return s + u * ((res && res.rate) || 0) * (a.dur || 0); }, 0);
   return {
     Code: a.id, Name: a.name || '', Duration: a.dur || 0,
-    Start: cpm && cpm.S && cpm.S[a.id] != null ? iso(cpm.S[a.id], day0) : '', Finish: cpm && cpm.F && cpm.F[a.id] != null ? iso(a.dur > 0 ? cpm.F[a.id] - 1 : cpm.F[a.id], day0) : '',
+    Start: cpm && cpm.S && cpm.S[a.id] != null ? iso(cpm.S[a.id], day0) : '', Finish: cpm && cpm.F && cpm.F[a.id] != null ? iso(actFinishDay(a, cpm.F[a.id]), day0) : '',
     TotalFloat: cpm && cpm.TF && cpm.TF[a.id] != null ? cpm.TF[a.id] : '', FreeFloat: ff && ff[a.id] != null ? ff[a.id] : '',
     Volume: a.volume != null ? a.volume : a.spider && a.spider.volPlan != null ? a.spider.volPlan : '', Priority: a.priority != null ? a.priority : '',
     WBS: a.wbs || '', Calendar: a.cal || project.defaultCal || '', Critical: !!(cpm && cpm.critical && (cpm.critical.has ? cpm.critical.has(a.id) : cpm.critical[a.id])), Cost: cost,
