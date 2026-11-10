@@ -634,6 +634,7 @@ jobs:
       - run: npm run test:drafts
       - run: npm run test:review-update
       - run: npm run test:control-kpis
+      - run: npm run test:plan-chat
       - run: npm run test:progress-attach
       - run: npm run test:context-files
       - run: npm run test:cost-actuals

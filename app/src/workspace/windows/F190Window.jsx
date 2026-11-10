@@ -17,7 +17,7 @@ const seam = () => import('./newschedule/seam.js');
 export default function F190Window({ api, props }) {
   const t = api.t;
   const [st, setSt] = React.useState(() => (props && props.prefill ? prefillWizard(props.prefill) : startWizard('none'))); // prefill: the chat sentence (agent door)
-  const [cur, setCur] = React.useState('identity');
+  const [cur, setCur] = React.useState(props && props.drop ? 'drop' : 'identity'); // a file the chat read (WF-T17, a scope PDF): its answers first
   const [draft, setDraft] = React.useState(() => st.answers.identity);
   const [err, setErr] = React.useState(null);
   const [drop, setDrop] = React.useState((props && props.drop) || null);
