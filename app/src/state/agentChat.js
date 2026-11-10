@@ -66,6 +66,7 @@ export const agentChatActions = {
     // AGT-002: every turn names its tool before it runs; a caller below the tool's tier gets a refusal, nothing runs (agent/tiers.js)
     const gate = (tool) => { const g = toolGate(tool, by); Object.assign(turn, { tool, tier: g.tier }); if (!g.ok) throw g; };
     try {
+      { const fx = await import('../agent/forensicApp.js').then(m => m.forensicTurn(this, msg, refs.list)); if (fx) { gate(fx.tool); turn.mem = []; if (refs.list.length) refs.done(); step('ans', 'Answering from the schedule', fx.key); await reply(fx.reply); return; } } // WF-T16 / WF-T19: risk register, P-dates with nothing set, workshop list, weather, windows, as-built, collapse, measured mile, recovery, what-if (agent/forensicApp.js)
       if (refs.list.length) { const c = await import('../agent/costChat.js').then(m => m.costChatTurn(this, { msg, refs: refs.list })) || await import('../agent/contextAnswer.js').then(m => m.contextChatTurn(this, { msg, refs: refs.list, live: refs.live })); if (c) { gate(c.tool); step('ctx', 'Reading the attached files'); refs.done(); await reply(c.reply); return; } } // WF-T08: a cost report -> an actual-cost proposal; WF-T02: a progress return -> a proposal (Accept applies it); offline, letters and workbooks are answered from the files
       // @handle: a roster agent answers in-app (agent/rosterChat.js); the pills never reach the rule parser below
       const rt = routeMention(msg);
@@ -355,6 +356,7 @@ export const agentChatActions = {
     const sess = ag.sessionId && this.sessions ? this.sessions.get(ag.sessionId) : null;
     if (sess && sess.project && sess.project !== this.agentProjectTag().project) return; // expired: asked on another project
     if (this._stream === 1) return; if (prop.dash) return import('../agent/dashApp.js').then(m => m.dashDecide(this, msgT, accept, prop)); // a large set is streaming in (Cancel is on its progress bar); DSH-031: a dashboard proposal writes ext.DASH only
+    if (prop.action && /^fx_/.test(prop.action.kind)) { const who = this._autoApply ? 'auto' : by; return import('../agent/forensicApp.js').then(m => m.forensicDecide(this, msgT, accept, prop, who)); } // WF-T16 / WF-T19: register rows, risk ranges, scenarios; the planner's own Accept only
     if (prop.action && prop.action.kind === 'kpi_thresholds') { const who = this._autoApply ? 'auto' : by; return import('../agent/controlChat.js').then(m => m.controlDecide(this, msgT, accept, prop, who)); } // WF-T15: warning rules, the planner's own Accept only
     if (prop.action) { const who = this._autoApply ? 'auto' : by; return import('../agent/answersApp.js').then(m => m.actionDecide(this, msgT, accept, prop, who)); } // WF-T03: set baseline / export to P6 (agent/answersApp.js), the planner's own Accept only
     if (!accept) {
