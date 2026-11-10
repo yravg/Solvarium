@@ -266,16 +266,21 @@ export const ioActions = {
   minuteOut() { const mv = this._custom && this._custom.xer && this.exportRes() === this.baseline ? this.minuteView() : null; return mv && mv.passed ? mv.a : null; },
   onExportXER(fmt) { // fmt 'xml' | 'msp' downloads the same file as P6 XML / MS Project XML; anything else (a click event) is .xer
     if (!this.project || !this.E) return;
+    const xer = this.xerTextOpen(fmt === 'xml' || fmt === 'msp');
+    if (fmt === 'xml') this.downloadText(this.exportBase() + '.xml', xerToP6XML(xer).text, 'application/xml');
+    else if (fmt === 'msp') this.downloadText(this.exportBase() + '-msp.xml', writeMSPXML(parseXER(xer)), 'application/xml');
+    else this.downloadText(this.exportBase() + '.xer', xer, 'application/octet-stream');
+  },
+  // the .xer text of the open schedule, as onExportXER writes it (WF-T18: agent/filesApp.js reads it back for the chat's round-trip check); noStamp leaves out the PLG-033 rule stamp
+  xerTextOpen(noStamp = false) {
     const c = this._custom && this.project.key === 'custom' ? this._custom : null; // keep the source file's status, actuals, calendars and options (F03)
     const minute = this.minuteOut();
     let xer = markSoftLinks(writeBackXER(this.E.toXER(this.project, this.exportRes(), { cpm: this.baseline, start: new Date(this.startUTC()) }), this.project, { source: c && c.xer, taskIdMap: c && c.xer && c.meta ? c.meta.taskIdMap : null, minute }), this.project); // FEAT-23: soft links keep their marker
     // the plan on screen (xerPlan.js): Spider minute CPM / RSC, or the day grid's CPM / AIRL plan; the P6 profile with parity passed already writes P6's own numbers
     if (!minute) xer = applyPlan(xer, this.project, planFor(this.project, { profile: this.calcProfile(), level: this.calcState().level, res: this.exportRes(), cpm: this.baseline, start: this.day0ISO() }), { code: (c && c.meta && c.meta.projectCode) || this.exportBase() });
     const rs = this.ruleStamp ? this.ruleStamp() : ''; // PLG-033: after %E, where every XER reader stops
-    if (rs && fmt !== 'xml' && fmt !== 'msp') xer = xer.replace(/\s+$/, '') + '\r\n% ' + rs + '\r\n';
-    if (fmt === 'xml') this.downloadText(this.exportBase() + '.xml', xerToP6XML(xer).text, 'application/xml');
-    else if (fmt === 'msp') this.downloadText(this.exportBase() + '-msp.xml', writeMSPXML(parseXER(xer)), 'application/xml');
-    else this.downloadText(this.exportBase() + '.xer', xer, 'application/octet-stream');
+    if (rs && !noStamp) xer = xer.replace(/\s+$/, '') + '\r\n% ' + rs + '\r\n';
+    return xer;
   },
   // Export to P6 dialog (F03): a saved version of a Projects-store project, checked before download.
   // No saved project open (a built-in dataset or an unsaved import): the open schedule downloads directly.
