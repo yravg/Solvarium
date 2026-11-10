@@ -1212,5 +1212,7 @@ const p = E.buildConstruction();
 }
 // 16. WF-T03: the plain answers themselves (hand-computed network, every route through the App mixins): scripts/test-answers.mjs throws on the first wrong answer
 try { await import('./test-answers.mjs'); check('answers: every plain-question answer is right (test-answers.mjs)', true); } catch (e) { check('answers: every plain-question answer is right (test-answers.mjs)', false, e.message.slice(0, 400)); }
+// 17. WF-T18: files in and out (round trip back to P6, print, Excel look-ahead, .mpp, subcontractor merge): scripts/test-files-chat.mjs throws on the first wrong answer
+try { await import('./test-files-chat.mjs'); check('files: back to P6, print, Excel look-ahead, .mpp and merge answer right (test-files-chat.mjs)', true); } catch (e) { check('files: back to P6, print, Excel look-ahead, .mpp and merge answer right (test-files-chat.mjs)', false, e.message.slice(0, 400)); }
 console.log(fail ? `\n${fail} check(s) FAILED` : '\nAll agent checks passed');
 process.exit(fail ? 1 : 0);
