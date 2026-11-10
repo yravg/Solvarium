@@ -81,7 +81,7 @@ export function runFromAgentState(v, m, o = {}) {
   if (!m) return null;
   const i = msgs.indexOf(m), q = msgs.slice(0, i < 0 ? msgs.length : i).reverse().find(x => x.role === 'user');
   const raw = m.raw || m, p = m.proposal || null;
-  const stopped = !!raw.stopped, failed = !stopped && !!m.warn && !p;
+  const stopped = !!raw.stopped, failed = !stopped && !!m.warn && !p && !(raw.refs || []).some(r => r.kind === 'untraced'); // an untraced-number caution (agent/sources.js annotate) is an answer, not a failure
   let steps = doneSteps(m.steps, failed);
   // CHS-502: the Stop reply carries no steps (agentStop clears the busy log); the steps the run drawn before had finished stay
   if (stopped && !steps.length && o.prev && (o.prev.phase === 'running' || (o.prev.phase === 'stopped' && o.prev.id === String(m.key)))) steps = o.prev.steps.map(s => (s.state === 'running' ? { ...s, state: 'stopped' } : s));
