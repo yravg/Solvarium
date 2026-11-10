@@ -10,8 +10,11 @@
 // Contract: toModel(text, target, fallbackTitle?) -> report model for workspace/logic/reportFormats.js (docx, pdf, xlsx) and io/pptxWrite.js (pptx)
 //   target 'doc' (Word / PDF: blocks in reading order) | 'pptx' (one slide per heading) | 'xlsx' (one sheet per table plus a Text sheet)
 // Contract: draftIntent(text) -> kind id | null   (EN + ID wording of a chat request for one of the drafts)
+// WF-T20: draft('handover', facts, { to, pending, log }) is the hand-over note of handover.js (HANDOVER_KIND, not in KINDS: the F198 list and its
+//   i18n titles come with reviewDrafts.js ALL_KINDS); draftIntent answers 'handover' for "write my handover for Sandra".
 // Refuses: { code: 'unknown-kind' } for a kind not in KINDS; { code: 'no-facts' } without facts.
 import { MISSING } from './facts.js';
+import { handoverDraft, handoverIntent } from './handover.js';
 
 export const KINDS = [
   { id: 'weekly-email', wf: 'WORK-07', title: 'Weekly status email', formats: ['docx'] },
@@ -299,6 +302,7 @@ const GEN = {
 const isoMinus = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') - n * 86400000).toISOString().slice(0, 10);
 
 export function draft(kind, facts, opts = {}) {
+  if (kind === 'handover') return handoverDraft(facts, opts); // WF-T20 (WORK-16): handover.js, opts { to, pending, log }
   const k = kindOf(kind);
   if (!k) return { ok: false, code: 'unknown-kind', error: 'Unknown draft: ' + kind + '. Drafts: ' + KINDS.map(x => x.id).join(', ') + '.' };
   if (!facts || !facts.src) return { ok: false, code: 'no-facts', error: 'Open a schedule first: there are no schedule facts to write from.' };
@@ -377,6 +381,7 @@ const INTENTS = [
   ['weekly-onepager', /\bone[- ]?pager\b|\bone page (summary|status)\b|\bringkasan satu halaman\b/i],
   ['lookahead-sheet', /\blook[\s-]?ahead\b.*\b(sheet|print|export|excel|draft|meeting)\b|\b(print|export|draft)\b.*\blook[\s-]?ahead\b/i],
   ['weekly-email', /\b(e-?mail|surel)\b.*\b(status|weekly|update|progress|client|pm|mingguan)\b|\b(weekly|status|mingguan)\b.*\b(e-?mail|surel)\b/i],
+  ['handover', { test: (t) => !!handoverIntent(t) }], // WF-T20: "write my handover for Sandra" (handover.js); last, so a named draft ("weekly email for the handover meeting") keeps its own kind
 ];
 /** The draft a chat message asks for, or null. A bare look-ahead question ("3-week look-ahead") stays with the look-ahead answer. */
 export function draftIntent(text) {

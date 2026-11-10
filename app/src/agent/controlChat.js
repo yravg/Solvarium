@@ -1,5 +1,6 @@
 // WF-T15 app glue of the project controls answers (routes and texts: agent/controlAnswers.js; numbers: analysis/reports/controlKpis.js).
-// state/agentChat.js agentSend calls controlTurn before the plain answers. Read-only except the warning rules, which are a proposal stored
+// state/agentChat.js agentSend calls controlTurn before the plain answers. WF-T20: the people routes (approval queue, P6 / Spider words, review
+// notes and comments, share for review, Spider match: agent/peopleApp.js peopleTurn) answer first, through this same door. Read-only except the warning rules, which are a proposal stored
 // only on the planner's Accept (controlDecide) in this browser, per project (WARN_KEY); Undo takes them back.
 //
 // Contract
@@ -130,6 +131,7 @@ function tooFew(app, f, n, what) {
 }
 
 export async function controlTurn(app, msg, deps = {}) {
+  const pt = await import('./peopleApp.js').then(m => m.peopleTurn(app, msg, deps)); if (pt) return pt; // WF-T20 (agent/peopleChat.js routes; same { key, tool, reply })
   const key = A.routeControl(msg);
   if (!key || (key !== 'portfolio' && (!app.project || !(app.project.activities || []).length || !app.baseline))) return null;
   const f = factsOf(app);
