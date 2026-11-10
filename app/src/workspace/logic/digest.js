@@ -2,10 +2,12 @@
 // project baseline, the open alerts and the look-ahead count. Pure; the published page (publish.js, #view=digest) and the in-app phone view
 // (views/MobileDigest.jsx, /#tab=mobile) both render it.
 //   digestModel({ project, cpm, res?, startISO, baseline?: { id: finishDay }, now?: day }) -> { kpis, critical, milestones, alerts, lookahead }
+//   a milestone's date is the day util/finishDay.js finishDayOf prints (UX-04), so the closing milestone reads the forecast finish day (WF-T20)
 import { lookahead } from '../../analysis/lookahead/lookahead.js';
 
 const DAY = 86400000;
 import { isoAddDays as isoOf } from '../../util/dates.js';
+import { finishDayOf } from '../../util/finishDay.js';
 const OPEN = ['needs_input', 'open', 'acknowledged'];
 
 export function digestModel({ project, cpm, res = null, startISO = '2024-07-15', baseline = null, max = 5 }) {
@@ -29,7 +31,7 @@ export function digestModel({ project, cpm, res = null, startISO = '2024-07-15',
   const critical = acts.filter(a => crit.has(a.id) && a.status !== 'Complete').sort((x, y) => (S[x.id] ?? 0) - (S[y.id] ?? 0)).slice(0, max)
     .map(a => ({ id: a.id, name: a.name, start: isoOf(startISO, S[a.id] ?? 0), finish: isoOf(startISO, lastDay(a)) }));
   const milestones = acts.filter(a => a.dur === 0 && a.status !== 'Complete' && (S[a.id] ?? 0) >= dd).sort((x, y) => (S[x.id] ?? 0) - (S[y.id] ?? 0)).slice(0, max)
-    .map(a => { const d = baseline && baseline[a.id] != null ? (S[a.id] ?? 0) - baseline[a.id] : null; return { id: a.id, name: a.name, date: isoOf(startISO, S[a.id] ?? 0), delta: d, arrow: d == null ? '' : d > 0 ? '▲' : d < 0 ? '▼' : '=' }; });
+    .map(a => { const d = baseline && baseline[a.id] != null ? (S[a.id] ?? 0) - baseline[a.id] : null; return { id: a.id, name: a.name, date: isoOf(startISO, finishDayOf(S[a.id] ?? 0)), delta: d, arrow: d == null ? '' : d > 0 ? '▲' : d < 0 ? '▼' : '=' }; });
   const alerts = alertsAll.slice(0, max).map(a => ({ title: String(a.title || ''), status: a.status }));
   return { kpis, critical, milestones, alerts, lookahead: la.rows.length };
 }
