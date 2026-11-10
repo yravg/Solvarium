@@ -5,6 +5,7 @@
 //   A Excavate 4 -> B Steel frame lift 5 -> D Roof 3 -> M Handover (milestone);  C Permit approval 2 -> D
 //   CPM: A 0-4, B 4-9, D 9-12, M 12 (finish 13/07/2024); C 0-2, total float 7.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { loadKit } from './agent-harness.mjs';
 
@@ -176,6 +177,10 @@ const mile = (flag) => [{ name: 'Piling hours.xlsx', sheets: [{ name: 'Weekly', 
 { const a = app(), r = await ask(a, 'What if the steel is 1 week late?'); a.state.agent.msgs.push({ t: 2, role: 'agent', proposal: r.reply.proposal });
   await FA.forensicDecide(a, 2, true, r.reply.proposal, 'auto');
   ok(!(a.scenarios || []).length && /needs your own Accept/.test(a.state.agent.msgs[a.state.agent.msgs.length - 1].text), 'an automatic apply is refused'); }
+
+// WF-T21: the baseline helper is one copy (answersApp.js baselineRev); forensicApp.js imports it instead of keeping its own
+{ const src = readFileSync(new URL('../src/agent/forensicApp.js', import.meta.url), 'utf8');
+  ok(!/^function baselineRev\(/m.test(src) && /import \{[^}]*\bbaselineRev\b[^}]*\} from '\.\/answersApp\.js'/.test(src), 'forensicApp.js imports baselineRev from answersApp.js, no local copy'); }
 
 console.log(`forensic chat: ${n} checks passed`);
 process.exit(0);
