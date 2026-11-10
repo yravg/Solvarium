@@ -32,6 +32,19 @@ try {
 } finally { rmSync(dir, { recursive: true, force: true }); }
 if (existsSync(join(B.OUT, 'index.html'))) ok(B.checkOutput(B.OUT, pin).ok, 'app/public/pdfcraft is the pinned release'); else console.log('SKIP  real output not present');
 
+console.log('the weekly job moves the pin only to a newer, complete release');
+{
+  const { nextPin } = await import('./pdfcraft-watch.mjs');
+  const sha = 'a'.repeat(64), c = 'b'.repeat(40), base = { ...pin, tag: 'v0.20.0', asset: 'pdfcraft-web-0.20.0.zip' };
+  const rel = { tag_name: 'v0.21.0', assets: [{ name: 'pdfcraft-web-0.21.0.zip', digest: 'sha256:' + sha }, { name: 'pdfcraft-linux.tar.gz', digest: 'sha256:' + sha }] };
+  const n = nextPin(base, rel, c);
+  eq([n.pin.tag, n.pin.commit, n.pin.asset, n.pin.sha256, n.reason], ['v0.21.0', c, 'pdfcraft-web-0.21.0.zip', sha, 'v0.20.0 -> v0.21.0'], 'a newer release: tag, commit, web build and its sha256');
+  ok(base.tag === 'v0.20.0' && /nothing newer/.test(nextPin(base, { ...rel, tag_name: 'v0.20.0' }, c).reason) && /nothing newer/.test(nextPin(base, { ...rel, tag_name: 'v0.9.9' }, c).reason), 'the same or an older release moves nothing');
+  for (const [bad, why] of [[{ ...rel, prerelease: true }, /pre-release/], [{ ...rel, draft: true }, /draft/], [{ ...rel, assets: [] }, /no pdfcraft-web/], [{ ...rel, assets: [{ name: 'pdfcraft-web-0.21.0.zip' }] }, /sha256/], [{ tag_name: 'nightly' }, /no vX/], [{}, /no vX/]])
+    ok(nextPin(base, bad, c).pin === null && why.test(nextPin(base, bad, c).reason), 'refused: ' + nextPin(base, bad, c).reason);
+  ok(nextPin(base, rel, 'main').pin === null, 'a release whose commit is not a sha is refused');
+}
+
 console.log('bridge: only well-formed messages of the frame are heard');
 const frame = {};
 ok(P.trusted({ source: frame, origin: 'https://a' }, frame, 'https://a') && !P.trusted({ source: {}, origin: 'https://a' }, frame, 'https://a') && !P.trusted({ source: frame, origin: 'https://b' }, frame, 'https://a'), 'our frame on our origin, nothing else');

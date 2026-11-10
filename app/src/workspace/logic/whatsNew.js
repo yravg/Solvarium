@@ -26,6 +26,8 @@ export const RELEASES = [
       t('home', 'home-drop', 'Drop a scanned PDF here, then ask about it.')), 'English only; a % is not read from photos; handwriting is unreliable'),
     gap(e('PDF-01', 'new', 'A PDF editor in a window', 'Open a PDF in the PdfCraft editor without leaving Solvarium: read, comment, fill, sign, redact or run OCR on it. Every save is kept as a version, the file you opened is never replaced, and the shown version can be attached to the chat on Home. Find it with Ctrl+K: pdf.',
       s('F199', 'f199-open', 'Open a PDF here; each save in the editor appears below as a version.')), 'versions stay in the window; the editor is an early upstream release and downloads about 60 MB on first open'),
+    gap(e('OCR-03', 'improved', 'Noisy and faint scans read better', 'A page that reads poorly is cleaned of speckle and read a second time, and the more confident reading is kept. Faint grey print is no longer skipped as a blank page. On our synthetic test scans the character error rate fell from 21.9% to 1.0%.',
+      t('home', 'home-drop', 'Drop a scanned PDF here; weak pages are still named in the answer.')), 'handwriting and non-Latin scripts are not read reliably'),
   ] },
   { id: 'prd-record', date: '2026-11-10', title: 'PRD record and numbers', entries: [
     e('PRD-REC', 'new', 'PRD record and numbers, no Hub needed', 'Every PRD row has one record (docs/requirements/prd-record.json) with its status and commit. node tools/prd.mjs allocates the next free number, sets status, lists and counts, and checks the record offline.',

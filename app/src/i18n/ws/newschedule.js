@@ -65,7 +65,7 @@ const S = {
   'ws.ns.map_missing': ['Still to ask: {n} questions', 'Masih ditanyakan: {n} pertanyaan'],
   'ws.ns.map_use': ['Use this file', 'Pakai berkas ini'],
   'ws.ns.map_base': ['The activities merge into the template, matched by ID, then by WBS and name.', 'Kegiatan digabung ke templat, dicocokkan dengan ID, lalu WBS dan nama.'],
-  'ws.ns.e_too_large': ['The file is too large.', 'Berkas terlalu besar.'], 'ws.ns.e_pdf_unreadable': ['No text could be read from this PDF (scanned PDFs are not read).', 'Tidak ada teks yang terbaca dari PDF ini (PDF hasil pindai tidak dibaca).'],
+  'ws.ns.e_too_large': ['The file is too large.', 'Berkas terlalu besar.'], 'ws.ns.e_pdf_unreadable': ['No text could be read from this PDF, by its text layer or by OCR.', 'Tidak ada teks yang terbaca dari PDF ini, baik dari lapisan teks maupun OCR.'],
   'ws.ns.e_unsupported': ['This file type cannot be read here.', 'Jenis berkas ini tidak dapat dibaca di sini.'], 'ws.ns.e_no_activities': ['No activities were found in this file.', 'Tidak ada kegiatan ditemukan di berkas ini.'],
   'ws.ns.e_read_failed': ['The file could not be read: {detail}', 'Berkas tidak dapat dibaca: {detail}'],
   'ws.ns.think_t': ['Building your schedule', 'Membangun jadwal Anda'],
