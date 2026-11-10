@@ -40,7 +40,8 @@ export async function draftInputs(app) {
   try { contract = contractDates(loadRegister(key, ctx.project, ctx.startDate)); } catch (e) { bestEffort('no EoT register: contract dates stay missing')(e); }
   try { events = tiaStoreFor(ctx).events() || []; } catch (e) { bestEffort('no event library: the EoT letter names the event as missing')(e); }
   const risks = await import('../analysis/risk/runState.js').then(m => { const st = m.regStore(ctx); return st ? st.list() : []; }, bestEffort('no risk register: the MPR names the risks as missing')) || []; // WF-T12 the MPR risks
-  return { revisions, contract, events, risks, ctxKey: key };
+  const pack = await import('./claimsApp.js').then(m => m.claimPackInputs(app, revisions)).then(x => x, (e) => { bestEffort('no claim pack inputs: the pack names what to log')(e); return null; }); // WF-T11 claim pack
+  return { revisions, contract, events, risks, ctxKey: key, pack };
 }
 
 /** A delay event by id (EV-01), else the one whose title words the message names, else the latest by date. */
@@ -69,8 +70,9 @@ export function buildDraft(kind, inputs, { eventId = null, msg = '', comments = 
     }
   }
   if (kind === 'steering-deck') { const t = trendOverUpdates(inputs.revisions); if (t.ok) { opts.trend = t.value; f.src = { ...f.src, trend: 'Trend over ' + t.value.rows.map(r => r.label).join(', ') + ' in data-date order (analysis/reports/controlKpis.js trendOverUpdates)' }; } }
+  if (kind === 'claim-pack') { opts.pack = inputs.pack || null; const id = eventId || (/\bEV-\d+\b/i.exec(msg) || [])[0]; opts.eventId = id ? id.toUpperCase() : null; }
   const d = draft(kind, f, opts);
-  return d.ok ? { ok: true, value: { ...d.value, facts: f, eventId: opts.event ? opts.event.id : null } } : d;
+  return d.ok ? { ok: true, value: { ...d.value, facts: f, eventId: opts.event ? opts.event.id : opts.eventId || null } } : d;
 }
 
 // WF-T12: the facts each review-cycle draft adds to the schedule facts (all from the app's own calculations; see reviewDrafts.js)
