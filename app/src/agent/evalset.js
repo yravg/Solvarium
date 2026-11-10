@@ -113,6 +113,17 @@ export const ANSWER_CASES = [
   { q: 'answer these comments', route: 'draft' },
   { q: 'close the period', route: 'draft' },
   { q: 'Prepare the baseline submission package for the client', route: 'draft' },
+  // WF-T11 contract notices, key dates and claims (agent/claims.js CLAIM_ROUTES)
+  { q: 'Which notices are due or time-barred this week?', route: 'notices' },
+  { q: 'Which contract notices are due in the next 14 days?', route: 'notices' },
+  { q: 'Check the schedule against the contract key dates', route: 'keydates' },
+  { q: 'Are we meeting the contract milestones?', route: 'keydates' },
+  { q: 'Build the chronology for EV-01', route: 'chronology' },
+  { q: 'Is there concurrency in window 2?', route: 'concurrency' },
+  { q: 'Should we accelerate or pay the LDs?', route: 'accelld' },
+  { q: 'If we accelerate instead of claiming, what does it cost against the liquidated damages?', route: 'accelld' },
+  { q: 'What is the prolongation cost of EV-01..EV-03?', route: 'prolong' },
+  { q: 'Review the other side\'s EoT claim schedule', route: 'claimreview' },
 ];
 
 // WF-T15: project controls wording (agent/controlAnswers.js CONTROL_ROUTES, checked before the plain answers). route 'draft' = the Drafts
