@@ -6,6 +6,7 @@
 import { wdBetween } from '../../engine/engine.js';
 import { finishShift, finishActivityId } from './finishShift.js';
 
+import { actFinishDay } from '../../util/finishDay.js';
 const has = (c, id) => !!c && (c.has ? c.has(id) : !!c[id]);
 const calOf = (project, a) => project.calendars && (project.calendars[a.cal || project.defaultCal] || project.calendars[project.defaultCal]);
 /** signed working days from day `a` to day `b` on `cal` (elapsed days without a calendar) */
@@ -16,7 +17,7 @@ export function fmtDelta(d) {
   const tone = d > 0 ? 'late' : d < 0 ? 'early' : 'same';
   return { text: (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d).toFixed(1), arrow: d > 0 ? '↑' : d < 0 ? '↓' : '', tone };
 }
-const lastDay = (a, f) => (a.dur > 0 ? f - 1 : f);
+const lastDay = (a, f) => actFinishDay(a, f);
 
 /** One row per activity of the current plan against the reference plan: start / finish delta, what changed (bold), old -> new dates,
  *  the green status dot of a changed row and the ghost bar (the reference position) of a moved one. */

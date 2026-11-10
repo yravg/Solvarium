@@ -12,8 +12,8 @@ import { fileURLToPath } from 'node:url';
 import { loadKit } from './agent-harness.mjs';
 
 const here = (p) => JSON.stringify(fileURLToPath(new URL('../src/' + p, import.meta.url)).replace(/\\/g, '/'));
-const kit = await loadKit({ extra: `export * as PA from ${here('agent/answersApp.js')};\nexport * as AN from ${here('agent/answers.js')};\n` });
-const { E, PA, AN } = kit;
+const kit = await loadKit({ extra: `export * as PA from ${here('agent/answersApp.js')};\nexport * as AN from ${here('agent/answers.js')};\nexport * as AG from ${here('agent/agent.js')};\n` });
+const { E, PA, AN, AG } = kit;
 let n = 0; const ok = (c, m, extra = '') => { assert.ok(c, m + (extra ? ' :: ' + extra : '')); n++; };
 
 const base = E.datasets.construction();
@@ -101,6 +101,13 @@ const plan = () => { const p = mk(); delete p.dataDate; p.activities.forEach(x =
 { const revs = [rev('Update 1', mk()), rev('Update 2', mk({ B: 4 }))];
   const r = await ask(app(mk({ B: 4 })), 'Milestone forecast vs baseline for the monthly report', { revs });
   ok(/M Handover: forecast .* baseline .*\(\+2 wd\)/.test(r.text), 'milestone: M forecast with +2 wd against the baseline', r.text); }
+
+// --- WF-T21: the closing milestone M (index 5, the morning after B ends on day 4) prints 05/07/2024, the status-bar finish, in the
+// "when does M finish" answer and the milestone table (it said 06/07/2024 before)
+{ const a = app(), q = 'When does #M finish?', w = (await ask(a, q)) || await a.agentAnswerQuery(AG.matchQuery(a.project, q, {}));
+  ok(/M Handover finishes on 05-Jul-24/.test(w.text) && a.fmtDate(E.finishDayOf(a.curSchedule().makespan)) === "05-Jul-24", 'when: M finishes on the status-bar finish 05/07/2024', w.text);
+  const t = await ask(app(), 'Milestone forecast for the monthly report');
+  ok(/M Handover: forecast 05-Jul-24/.test(t.text), 'milestone table: M forecast 05/07/2024', t.text); }
 
 // --- look-ahead through agent/lookaheadChat.js
 { const r = await ask(app(), 'Show the 3-week look-ahead');
