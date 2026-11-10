@@ -8,10 +8,12 @@
 //     file by name and what it is (document, or its sheet count), read as context and not the open schedule
 export const DOCS_MAX_CHARS = 20000;
 
+const ocrSaid = (r, tail) => (r.ocr ? 'a scan read by OCR at about ' + r.ocr.confidence + '% confidence; ' + tail(r.ocr) : '');
+
 export function refsNote(refs) {
   const list = (refs || []).filter(r => r && r.name);
   if (!list.length) return '';
-  const what = (r) => (r.kind === 'document' ? 'document' : (r.sheets || []).length === 1 ? '1 sheet' : (r.sheets || []).length + ' sheets');
+  const what = (r) => (r.kind === 'document' ? 'document' + (r.ocr ? ', ' + ocrSaid(r, () => 'check figures against the page') : '') : (r.sheets || []).length === 1 ? '1 sheet' : (r.sheets || []).length + ' sheets');
   return 'Read as context with this question, not the open schedule: ' + list.map(r => '**' + r.name + '** (' + what(r) + ')').join(', ') + '. Ask about them by name.';
 }
 
@@ -20,7 +22,7 @@ export function docsBlock(refs, max = DOCS_MAX_CHARS) {
   for (const r of (refs || []).filter(x => x && x.kind === 'document' && x.text)) {
     const f = r.facts || {};
     const facts = [f.dated ? 'letter date ' + f.dated.iso : 'no letter date found', ...(f.periods || []).map(p => `"${p.text}"${p.due ? ' -> due ' + p.due.iso + ' (' + p.due.rule + ')' : ''}`), f.clauses && f.clauses.length ? 'clauses ' + f.clauses.join(', ') : ''].filter(Boolean).join('; ');
-    const block = `\n### ${r.name} (document${r.pages ? ', ' + r.pages + ' pages' : ''}; read-only, not the open schedule)\nRead by the rules: ${facts}\n${r.text}\n`;
+    const block = `\n### ${r.name} (document${r.pages ? ', ' + r.pages + ' pages' : ''}; ${ocrSaid(r, o => (o.lowPages.length ? 'low on page ' + o.lowPages.join(', ') : 'no weak page') + '; do not state a figure from it as certain; ')}read-only, not the open schedule)\nRead by the rules: ${facts}\n${r.text}\n`;
     if (out.length + block.length > max) { out += block.slice(0, Math.max(0, max - out.length)) + '\n[the document text is cut here]\n'; break; }
     out += block;
   }
