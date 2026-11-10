@@ -1,5 +1,6 @@
 // App-aware helpers of the quick-access layer: read the selection, run a selectionOps edit through the one commit path
 // (api.commit -> app.wsCommit), explain a refusal in a toast. The App instance is duck-typed so node tests pass a stub.
+import { actFinishDay } from '../../util/finishDay.js';
 import { tr } from '../../i18n/index.js';
 import { askFirst } from '../../util/userPrefs.js';
 import { getRole, canEdit, trialExpired } from '../../projects/role.js';
@@ -51,7 +52,7 @@ const clip = { rows: [], text: '' };
 export const clipboardCount = () => clip.rows.length;
 export function rowsText(app, ids) {
   const cpm = app.baseline, p = app.project, fmt = app.fmtDate ? app.fmtDate.bind(app) : null;
-  return S.rowsToTsv(p, ids, fmt && cpm && cpm.ES ? (a) => [fmt(cpm.ES[a.id]), fmt(Math.max(cpm.ES[a.id], cpm.EF[a.id] - 1))] : null);
+  return S.rowsToTsv(p, ids, fmt && cpm && cpm.ES ? (a) => [fmt(cpm.ES[a.id]), fmt(actFinishDay(a, cpm.EF[a.id]))] : null);
 }
 export function copyRows(app) {
   const ids = orderedSel(app);

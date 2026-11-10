@@ -32,6 +32,7 @@
 import { parseProgress, progressAnswer } from './analysisLive.js';
 import { statusUpdate } from '../analysis/progress/status.js';
 import { addDaysIso, dmy } from '../analysis/forensics/rev.js';
+import { spanDays } from '../util/finishDay.js';
 import { sheetKind, refusal } from './fileRole.js';
 import { matchQuery, resolveEditIntent } from './agent.js';
 import { routeAnswer } from './answers.js';
@@ -100,7 +101,7 @@ function actLine(a, ctx) {
   let c = ctx.cpm;
   if (c === undefined) { try { c = ctx.cpm = ctx.solve ? ctx.solve(ctx.project) : null; } catch { c = ctx.cpm = null; } } // no CPM (a broken project): the line keeps the file's facts and the duration
   const S = c && c.ok && (c.S || c.ES), F = c && c.ok && (c.F || c.EF); // the scheduled start / exclusive finish on the day grid (the Gantt's dates)
-  const when = S && F && S[a.id] != null ? ` · ${ddmmyyyy(addDaysIso(ctx.startDate, S[a.id]))} → ${ddmmyyyy(addDaysIso(ctx.startDate, Math.max(S[a.id], F[a.id] - 1)))}` : '';
+  const sp = S && F && S[a.id] != null ? spanDays([a], S, F) : null, when = sp ? ` · ${ddmmyyyy(addDaysIso(ctx.startDate, sp.start))} → ${ddmmyyyy(addDaysIso(ctx.startDate, sp.finish))}` : '';
   const cr = c && c.ok ? c.critical : null, isCrit = cr instanceof Set ? cr.has(a.id) : Array.isArray(cr) ? cr.includes(a.id) : null;
   const crit = isCrit == null ? '' : isCrit ? ' · critical' : ' · not critical';
   return `${a.id} ${a.name || ''} · ${a.dur} ${ctx.project.defaultCal === 'wd5' ? 'wd' : 'd'}${when}${crit}${a.status ? ' · ' + a.status : ''}`;

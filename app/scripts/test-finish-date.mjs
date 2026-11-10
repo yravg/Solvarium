@@ -8,7 +8,7 @@ import * as E from '../src/engine/engine.js';
 import * as C from '../src/workspace/logic/compare.js';
 import { tutorialResult } from '../src/workspace/logic/tutorials.js';
 import { solve as c02solve } from '../src/workspace/logic/c02common.js';
-import { actFinishDay, actStartDay, isFinishMilestone } from '../src/util/finishDay.js';
+import { actFinishDay, actStartDay, isFinishMilestone, spanDays } from '../src/util/finishDay.js';
 import { prep, finishIso } from '../src/analysis/forensics/rev.js';
 import { finishDay as evaFinishDay } from '../src/workspace/logic/eva.js';
 import { fragnetAnswer } from '../src/agent/analysisLive.js';
@@ -65,6 +65,18 @@ ok(bad.length === 0, 'no finish printed from the exclusive index directly' + (ba
 { const bare = [], keep = /workspace\/logic\/(scenarioOps\.js|spiderFields\/)/;
   for (const f of files.filter(x => !keep.test(x.replace(/\\/g, '/')))) readFileSync(f, 'utf8').split(/\r?\n/).forEach((l, i) => { if (/dur\s*>\s*0\s*\?\s*([\w.]+(\[[\w.]+\])?)\s*-\s*1\s*:\s*\1(?![\w.[])/.test(l)) bare.push(f.slice(root.length + 1) + ':' + (i + 1)); });
   ok(bare.length === 0, 'no finish printed as dur > 0 ? F - 1 : F' + (bare.length ? ': ' + bare.join(', ') : '')); }
+
+// WF-T21 defect 1: a scope or WBS span prints the status-bar finish too. A finish milestone alone (A30, S = F = 129) reads 20/11, not 21/11,
+// and a span of work plus that milestone ends on the same day as the status bar. The listed screens print spans through spanDays.
+{ const a30 = p.activities.find(a => a.id === 'A30'), a29 = p.activities.find(a => a.id === 'A29');
+  const s1 = spanDays([a30], cpm.S, cpm.F), s2 = spanDays([a29, a30], cpm.S, cpm.F);
+  ok(iso(s1.finish) === kpi && iso(s1.start) === kpi, 'span of the closing milestone alone prints ' + iso(s1.finish) + ' = KPI finish ' + kpi);
+  ok(iso(s2.finish) === kpi && s2.start === cpm.S.A29, 'span of A29 + A30 ends on the status-bar finish ' + iso(s2.finish));
+  // (ganttView's compare-only rows keep no activity kind, so they stay as they are; the WBS group row of the table uses spanDays)
+  const spanFiles = ['state/agent.js', 'state/ganttEdit.js', 'workspace/logic/appOps.js', 'agent/contextAnswer.js'], offBy = [];
+  for (const f of spanFiles) readFileSync(join(root, f), 'utf8').split(/\r?\n/).forEach((l, i) => { if (/Math\.max\([^()]*\b(?:E?F|F\[[^\]]+\]|F\.\w+\[[^\]]+\])\s*-\s*1\)/.test(l)) offBy.push(f + ':' + (i + 1)); });
+  ok(/spanDays\(node\.all, dd\.S, dd\.F\)\.finish/.test(readFileSync(join(root, 'state/ganttView.js'), 'utf8')), 'the Gantt table WBS group row prints its span through spanDays');
+  ok(offBy.length === 0, 'no span prints Math.max(start, F - 1) (a closing milestone one day late)' + (offBy.length ? ': ' + offBy.join(', ') : '')); }
 
 console.log(fail ? '\n' + fail + ' check(s) FAILED' : '\nAll checks passed');
 process.exit(fail ? 1 : 0);
