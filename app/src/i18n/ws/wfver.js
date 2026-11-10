@@ -12,6 +12,8 @@ const S = {
   'ws.wfver.import_file': ['Import a version file…', 'Impor file versi…'],
   'ws.wfver.import_file_t': ['Pick another update of this project (XER, P6 XML, MS Project XML, Excel); it is saved as a version dated by its data date', 'Pilih pembaruan lain dari proyek ini (XER, P6 XML, MS Project XML, Excel); disimpan sebagai versi bertanggal sesuai tanggal datanya'],
   'ws.wfver.tia_need': ['A TIA proposal is stored next to a saved update. Save the open schedule as a version, or import the update the event falls in.', 'Usulan TIA disimpan di samping pembaruan yang tersimpan. Simpan jadwal yang terbuka sebagai versi, atau impor pembaruan tempat kejadian itu jatuh.'],
+  'ws.wfver.redated_title': ['Re-dated {code} · {v} by its data date', 'Tanggal {code} · {v} disesuaikan dengan tanggal datanya'],
+  'ws.wfver.redated_detail': ['it was stored under the save date {from}; now {to}, so the versions run in date order (the old date is kept)', 'sebelumnya tersimpan dengan tanggal simpan {from}; kini {to}, sehingga versi berurutan menurut tanggal (tanggal lama tetap disimpan)'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { en[k] = e; id[k] = i; }
