@@ -156,14 +156,21 @@ export const zonesFor = (n, map) => (map && map.length ? map : Array.from({ leng
 /** OCR not available (engine, worker or language data could not load): the import goes on without it */
 export class OcrUnavailable extends Error {}
 
+/** where the engine loads its worker, core and English data: this origin only (app/public/ocr/, built by scripts/ocr-assets.mjs from
+ *  scripts/ocr.pin.json), never a CDN; a real worker URL, not a blob, so the server can give it its own content policy */
+export function ocrPaths(base) {
+  let b = base; if (b == null) { try { b = (import.meta.env && import.meta.env.BASE_URL) || '/'; } catch { b = '/'; } }
+  return { workerPath: b + 'ocr/worker.min.js', corePath: b + 'ocr/', langPath: b + 'ocr/', workerBlobURL: false, gzip: true };
+}
+
 // tesseract.js is loaded here, on the first image-only page, never in the main bundle; it fetches its worker and English data the first time
 async function tesseractReader() {
   let worker;
   try {
     const T = await import('tesseract.js');
     // a stalled download (offline, blocked by a content policy) gives up after a minute instead of leaving the import busy
-    worker = await Promise.race([(T.createWorker || T.default.createWorker)('eng'), new Promise((_, no) => setTimeout(() => no(new Error('no answer in 60 s')), 60000))]);
-  } catch (e) { throw new OcrUnavailable('the OCR engine could not load its worker or language data (' + ((e && e.message) || e) + ')'); }
+    worker = await Promise.race([(T.createWorker || T.default.createWorker)('eng', 1, ocrPaths()), new Promise((_, no) => setTimeout(() => no(new Error('no answer in 60 s')), 60000))]);
+  } catch (e) { throw new OcrUnavailable('the OCR engine could not load its worker or language data from /ocr/ (' + ((e && e.message) || e) + ')'); }
   return {
     read: async (image, rect) => { const { data } = await worker.recognize(image, { rectangle: rect }); return { text: data.text, confidence: data.confidence }; },
     close: () => worker.terminate(),
@@ -202,4 +209,26 @@ export async function ocrScan(bytes, { name, zones, render = renderPages, reader
     }
   } finally { if (rd && rd.close) await rd.close(); }
   return { ...ocrPlan({ name, pages, zones: out }), pages: pages.length };
+}
+
+export const OCR_LOW = 70; // a page under this mean confidence is named, so its figures get checked against the page
+/** ocrText(bytes, { maxChars, render, reader }) -> { pages, text, truncated, ocr: { confidence, lowPages } }: the whole text of a scan as
+ *  "[page N] ..." blocks (the shape io/pdfText.js gives for a text layer), blank pages skipped. Throws when nothing readable is found. */
+export async function ocrText(bytes, { maxChars = 24000, render = renderPages, reader = tesseractReader } = {}) {
+  const shots = await render(guard(bytes)), conf = [], lowPages = [];
+  let rd = null, out = '', truncated = false;
+  try {
+    for (let i = 0; i < shots.length && !truncated; i++) {
+      const s = shots[i];
+      if (inkOf(s.rgba, s.width, s.height) < BLANK_INK) continue;
+      rd = rd || await reader();
+      const r = await rd.read(s.image, { left: 0, top: 0, width: s.width, height: s.height }), t = clean(r.text);
+      if (!t) continue;
+      conf.push(r.confidence || 0); if ((r.confidence || 0) < OCR_LOW) lowPages.push(i + 1);
+      const block = '[page ' + (i + 1) + '] ' + t + '\n';
+      if (out.length + block.length > maxChars) { out += block.slice(0, Math.max(0, maxChars - out.length)); truncated = true; } else out += block;
+    }
+  } finally { if (rd && rd.close) await rd.close(); }
+  if (!out.trim()) throw new Error('the scan has no readable text');
+  return { pages: shots.length, text: out.trim(), truncated, ocr: { confidence: Math.round(conf.reduce((a, b) => a + b, 0) / conf.length), lowPages } };
 }
