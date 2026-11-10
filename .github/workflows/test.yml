@@ -633,6 +633,7 @@ jobs:
       - run: npm run test:lookahead
       - run: npm run test:drafts
       - run: npm run test:review-update
+      - run: npm run test:forensic-chat
       - run: npm run test:control-kpis
       - run: npm run test:plan-chat
       - run: npm run test:progress-attach

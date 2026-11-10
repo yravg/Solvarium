@@ -622,6 +622,7 @@
     "test:lookahead": "node scripts/test-lookahead.mjs",
     "test:drafts": "node scripts/test-drafts.mjs",
     "test:review-update": "node scripts/test-review-update.mjs",
+    "test:forensic-chat": "node scripts/test-forensic-chat.mjs",
     "test:control-kpis": "node scripts/test-control-kpis.mjs",
     "test:plan-chat": "node scripts/test-plan-chat.mjs",
     "test:progress-attach": "node scripts/test-progress-attach.mjs",

@@ -1,0 +1,325 @@
+// WF-T16 / WF-T19 app glue: schedule risk and forensic delay questions from the chat, answered from the existing analyses (agent/riskChat.js and
+// agent/forensicChat.js hold the routes and texts). state/agentChat.js agentSend calls forensicTurn first in a turn (the files of the turn
+// included); agentDecide hands a proposal whose action kind starts with 'fx_' to forensicDecide. Nothing here edits the open schedule:
+//   fx_risks     the mapped rows of a client risk register enter Risk · Register (one undo step)
+//   fx_ranges    the uncertainty template's ranges enter Risk · Inputs (one undo step), then the seeded Monte Carlo of the chat runs at once
+//   fx_scenario  what-if / recovery copies are saved as scenarios (workspace/logic/chatWire.js addScenario); the live plan is never touched
+// Every edit a copy carries comes from the agent's own rules (agent.js resolveEditIntent) or the CPM / crash maths, never from a model.
+//
+// Contract
+//   forensicTurn(app, msg, refs = [], deps = {}) -> Promise<{ key, tool, reply } | null>   null: not one of these questions, nothing to answer
+//     from, or the question is the chat's other path (a P80 with ranges set runs the existing Monte Carlo answer). deps (tests): { revs, events,
+//     ctx, crash } stand in for the saved versions, the delay event log, the analysis context and the Time-Cost slopes
+//   forensicDecide(app, msgT, accept, prop, by) -> Promise<void>   the planner's own Accept only (an agent or auto-apply is refused)
+import * as Agent from './agent.js';
+import * as E from '../engine/engine.js';
+import { riskRoute, importText, templateText, weatherNeeds, weatherText, limitsIn } from './riskChat.js';
+import { forensicRoute, whatIfEvents, subjectActs, targetIn, capIn, windowsText, asBuiltText, collapsedText, mileText, mileNeeds, recoveryText, whatIfText } from './forensicChat.js';
+import { factsOf } from './answersApp.js';
+import { tooFewVersions } from './answers.js';
+import { dmy, prep, prepChain, finishActivity, finishIso, wdDiff, addDaysIso, daysBetweenIso } from '../analysis/forensics/rev.js';
+import { baselineOf } from '../workspace/logic/versions.js';
+import { bestEffort } from '../util/safe.js';
+
+const reply = (text, extra = {}) => ({ role: 'agent', text, chips: [], mode: 'rules', ...extra });
+const screen = (label, to) => ({ kind: 'screen', label, to });
+const srcRef = (label, f) => ({ kind: 'source', label: `${label} · ${f.rev} · DD ${f.dataDate}` });
+const group = (label, ids) => (ids.length ? [{ label, count: ids.length, ids }] : []);
+const MODULE = { riskimport: 'Risk · Register', qsra: 'Risk · Monte Carlo', riskworkshop: 'Drafts (F198) · risk workshop', weather: 'Risk · Weather windows', windows: 'Forensics · Windows',
+  asbuilt: 'As-planned vs as-built', collapsed: 'Forensics · collapsed as-built', measuredmile: 'Forensics · measured mile', recovery: 'Scenarios · recovery', whatif: 'Scenarios · what-if' };
+const TOOL = { riskimport: 'propose', qsra: 'analysis', riskworkshop: 'q', weather: 'q', windows: 'analysis', asbuilt: 'analysis', collapsed: 'analysis', measuredmile: 'analysis', recovery: 'propose', whatif: 'scenarios' };
+const proposal = (summary, action, rows) => ({ id: 'fx' + Date.now(), status: 'pending', summary, action, editCount: rows.length, matches: [],
+  edits: rows.map(r => ({ raw: true, activityId: r.id || '—', activityName: r.name || summary, field: r.field, before: r.before, after: r.after })) });
+
+// the saved versions of the open project, oldest first, TIA copies left out (agent/answersApp.js reads them the same way)
+async function revisionsOf(app, f, deps) {
+  if (deps.revs) return deps.revs;
+  try { const { loadRevisions } = await import('../analysis/forensics/revisions.js'); return (await loadRevisions({ E: app.E, project: f.p, meta: { rev: f.rev, name: f.name }, startDate: f.startDate })).filter(r => !r.tia); }
+  catch (e) { bestEffort('chat forensics: saved versions')(e); return []; }
+}
+// the baseline: the version F05 designates, else the first saved one (answersApp.js baselineRev)
+function baselineRev(app, revs) {
+  if (revs.length < 2) return null;
+  const b = baselineOf(app.project), c = app._custom && app._custom.proj;
+  const row = b && c ? (app.state.projRows || []).find(r => r.id === c.id) : null, cut = row && row.cutoffs.find(x => String(x.ver) === b.version);
+  const r = cut && revs.find(x => x.key === cut.id);
+  return r ? { rev: r, why: 'designated baseline' } : { rev: revs[0], why: 'first saved version' };
+}
+// fewer than two versions: the WF-T03 save-version action (answersApp.js actionDecide 'save_version' applies it)
+function tooFew(app, revs, f) {
+  const text = tooFewVersions(revs.filter(r => r.key !== 'open').length, (revs[0] || {}).label || f.rev), refs = [screen('Projects · Import a version file', ['projects', 'home'])];
+  if (!app.projSaveOpen) return reply(text.replace(/Accept below to save the open schedule as a version now, or i/, 'I'), { refs });
+  const a = app.projActive ? app.projActive() : null, s = a ? `Save ${a.project.code} as a new version` : `Save ${f.name || 'the open schedule'} as a project`;
+  return reply(text, { refs, proposal: proposal(s, { kind: 'save_version' }, [{ name: s, field: 'version', before: a ? a.cutoff.label : 'not saved', after: a ? 'next version' : 'new project, dated ' + f.dataDate }]) });
+}
+async function eventsOf(app, f, deps) {
+  if (deps.events) return deps.events;
+  try { return (await import('../analysis/forensics/stores.js')).tiaStoreFor({ E: app.E, meta: { name: f.name } }).events() || []; } catch (e) { bestEffort('chat forensics: delay event log')(e); return []; }
+}
+const ctxOf = (app, deps) => deps.ctx || app.analysisCtx(app.renderVals());
+const finishOfRev = (r) => finishIso(r, finishActivity(r));
+
+// ------------------------------------------------------------------ WF-T16 risk
+const H = {
+  async riskimport(app, msg, f, deps, refs) {
+    const { mapRegister, registerRow } = await import('../analysis/risk/registerMap.js');
+    let hit = null, first = null;
+    for (const ref of refs) { const m = mapRegister(ref.sheets || [], f.p); if (m.ok) { hit = { ref, m }; break; } if (!first) first = { ref, m }; }
+    if (!hit) {
+      const s = first && (first.ref.sheets || [])[0], head = s ? ((s.rows || [])[0] || []).filter(Boolean).slice(0, 10).join(', ') : '';
+      return reply(`**${first ? first.ref.name : 'The attached file'}** has no sheet whose header row names a risk title (or id) and a probability, so no risk can be read from it${head ? ` (first row: ${head})` : ''}. A register needs one row per risk with its probability, the impact in days (min / most likely / max, or one figure) and the affected activities.`);
+    }
+    const { m, ref } = hit, ctx = ctxOf(app, deps), C = await import('../analysis/risk/runState.js'), st = C.riskState(ctx), have = new Set(st.register.map(r => r.id));
+    const good = m.rows.filter(r => !r.problems.length);
+    const text = importText(m, ref.name, have), ids = [...new Set(good.flatMap(r => r.acts))];
+    return reply(text, { matches: group('Activities the risks hit', ids), refs: [screen('Risk · Register', ['risk', 'register']), srcRef('Risk register ' + ref.name, f)],
+      ...(good.length ? { proposal: proposal(`Enter ${good.length} risk${good.length === 1 ? '' : 's'} from ${ref.name} in the register`, { kind: 'fx_risks', rows: good.map(r => registerRow(r, ref.name)), file: ref.name },
+        good.map(r => ({ id: r.id, name: r.title, field: 'risk', before: have.has(r.id) ? 'in the register' : '—', after: `${r.prob}% · ${r.o}/${r.ml}/${r.p} wd · ${r.acts.join(' ')}` }))) } : {}) });
+  },
+  async qsra(app, msg, f, deps, refs) {
+    const ctx = ctxOf(app, deps);
+    if (ctx.isDemo) return null; // the demo carries its own ranges and register
+    const C = await import('../analysis/risk/runState.js'), st = C.riskState(ctx), cfg = C.buildCfg(st, st.mode, f.p, ctx.cpm);
+    if (Object.keys(cfg.inputs || {}).length || (cfg.events || []).length) return refs.length && app.agentAnalysis ? app.agentAnalysis(msg, null) : null; // something to simulate: the chat's Monte Carlo answer (analysisLive.js qsra); with files still attached it runs here, not the file read-out
+    const U = await import('../analysis/risk/uncertainty.js'), lo = 0.9, hi = 1.4, minDur = 3, ranges = U.expandTemplate(f.p, { lo, hi, minDur });
+    const ids = Object.keys(ranges);
+    if (!ids.length) return null; // no activity long enough: the existing answer says what to set
+    const sched = app.schedule().cpm(f.p), { finishDayOf } = await import('../util/finishDay.js');
+    const byId = new Map(f.p.activities.map(a => [a.id, a]));
+    return reply(templateText({ n: ids.length, lo, hi, minDur, rev: f.rev, finish: dmy(addDaysIso(f.startDate, finishDayOf(sched.makespan))) }, f), {
+      refs: [screen('Risk · Inputs', ['risk', 'inputs']), srcRef('Uncertainty template', f)],
+      proposal: proposal(`Apply the uncertainty template to ${ids.length} activities and run the Monte Carlo`, { kind: 'fx_ranges', ranges },
+        ids.slice(0, 40).map(id => ({ id, name: byId.get(id).name, field: 'range (wd)', before: String(ranges[id].ml), after: `O ${ranges[id].o} · ML ${ranges[id].ml} · P ${ranges[id].p}` }))) });
+  },
+  async riskworkshop(app, msg, f) {
+    const [{ draftInputs }, { draftFacts }, { reviewDraft, anyKindOf }, R] = await Promise.all([import('./draftChat.js'), import('../analysis/drafts/facts.js'), import('../analysis/drafts/reviewDrafts.js'), import('../analysis/risk/register.js')]);
+    const inputs = await draftInputs(app), fx = draftFacts({ revisions: inputs.revisions, contract: inputs.contract });
+    if (!fx.ok) return reply(fx.error);
+    const cur = prep(inputs.revisions[inputs.revisions.length - 1]), candidates = R.proposeRisks(cur.project, cur.cpm, null);
+    const d = reviewDraft('risk-workshop', fx.value, { candidates, risks: inputs.risks || [] });
+    if (!d.ok) return reply(d.error);
+    const k = anyKindOf('risk-workshop'), ids = [...new Set(candidates.flatMap(c => c.acts || []))];
+    return reply(`Draft: ${k.title}. ${candidates.length} candidate risk${candidates.length === 1 ? '' : 's'} found in the schedule's own conditions (near-critical work, merge points, long durations, open ends, lags, constraints, resources); probability, impact and owner are left for the workshop. Open it in Drafts to edit or export (${k.formats.join(', ')}). Nothing enters the register until a row is accepted there (Risk · Register).\n\n${d.value.text}`,
+      { template: 'draft', opens: [{ feature: 'F198', props: { kind: 'risk-workshop', text: d.value.text } }], matches: group('Activities the candidates name', ids.slice(0, 40)) });
+  },
+  async weather(app, msg, f, deps, refs) {
+    const lim = limitsIn(msg), sheet = refs.flatMap(r => (r.sheets || []).map(s => ({ ref: r, s }))).map(x => ({ ...x, series: seriesOf(x.s.rows || [], f.startDate) })).find(x => x.series);
+    if (sheet && lim) {
+      const { weatherDowntime } = await import('../analysis/xlg/weather.js'), sched = app.schedule().cpm(f.p);
+      const words = scopeWords(msg), named = words.length ? namedAll(f.p, words) : [];
+      const pool = named.length ? named : f.p.activities.filter(a => a.status !== 'Complete' && a.dur > 0 && a.kind !== 'LOE' && a.kind !== 'WBS');
+      const lo = sheet.series.rows[0].day, hi = sheet.series.rows[sheet.series.rows.length - 1].day, inData = (a) => sched.EF[a.id] > lo && sched.ES[a.id] <= hi;
+      const outside = pool.filter(a => sched.ES[a.id] != null && !inData(a)), acts = pool.filter(a => sched.ES[a.id] != null && inData(a)).map(a => ({ id: a.id, op: 'all', start: sched.ES[a.id], end: sched.EF[a.id] }));
+      let w; try { w = weatherDowntime({ acts, limits: [{ op: 'all', hs: lim.hs, wind: lim.wind }], series: sheet.series.rows }); } catch (e) { return reply(`The weather walk did not run: ${(e && e.message) || e}.`, { warn: true }); }
+      const byId = new Map(f.p.activities.map(a => [a.id, a]));
+      const rows = w.acts.map(a => ({ ...a, name: byId.get(a.id).name, planned: a.end - a.start }));
+      return reply(weatherText({ file: sheet.ref.name, limits: lim, rows, days: sheet.series.rows.length, from: dmy(sheet.series.from), to: dmy(sheet.series.to), scope: named.length ? `the activities named "${words.said}"` : words.length ? `no activity is named "${words.said}", so every open activity` : 'every open activity',
+        outside: outside.map(a => a.id) }, f),
+        { matches: group('Lose days to weather', rows.filter(r => r.lost > 0).map(r => r.id).slice(0, 40)), refs: [screen('Risk · Weather windows', ['risk', 'weather']), srcRef('Weather walk ' + sheet.ref.name, f)] });
+    }
+    let configured = null;
+    try { const wx = (await import('../workspace/logic/chatWire.js')).weatherOf(app); if (wx) configured = { n: Object.keys(wx.perAct).length, source: wx.source && wx.source.dataset }; } catch (e) { bestEffort('chat weather: weather records')(e); }
+    return reply(weatherNeeds(f, { series: !!refs.length, configured }), { refs: [screen('Risk · Weather windows', ['risk', 'weather'])] });
+  },
+};
+// a metocean sheet: a date column and an Hs and / or wind column -> { rows: [{ day, hs, wind }], from, to } (day = engine day from the start date)
+function seriesOf(grid, startDate) {
+  for (let i = 0; i < Math.min(grid.length, 20); i++) {
+    const h = (grid[i] || []).map(c => String(c == null ? '' : c).toLowerCase());
+    const d = h.findIndex(c => /\b(?:date|day|time)\b/.test(c)), hs = h.findIndex(c => /\bhs\b|wave/.test(c)), wd = h.findIndex(c => /\bwind\b/.test(c));
+    if (d < 0 || (hs < 0 && wd < 0)) continue;
+    const rows = [];
+    for (const r of grid.slice(i + 1)) {
+      const iso = /^(\d{4}-\d{2}-\d{2})/.exec(String(r[d] == null ? '' : r[d]))?.[1] || (() => { const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/.exec(String(r[d] || '')); return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : null; })();
+      if (!iso) continue;
+      const n = (j) => (j < 0 || r[j] === '' || r[j] == null || !Number.isFinite(+r[j]) ? null : +r[j]);
+      rows.push({ day: daysBetweenIso(startDate, iso), hs: n(hs), wind: n(wd), iso });
+    }
+    if (rows.length) return { rows: rows.map(({ iso, ...x }) => x), from: rows[0].iso, to: rows[rows.length - 1].iso };
+  }
+  return null;
+}
+// "what do the lifts lose with Hs 1.5 m" -> ['lift']: the words before lose / lost, question words left out
+const SCOPE_STOP = new Set(['what', 'how', 'much', 'many', 'days', 'day', 'do', 'does', 'did', 'will', 'would', 'the', 'our', 'all', 'and', 'activities', 'activity', 'works', 'work']);
+const scopeWords = (msg) => { const m = /([a-z][a-z -]*?)\s+(?:lose|lost|be\s+delayed)\b/i.exec(String(msg || '')), w = m ? m[1].toLowerCase().split(/[^a-z0-9]+/).filter(x => x.length > 2 && !SCOPE_STOP.has(x)) : [];
+  return Object.assign(w.map(x => x.replace(/(?:ies|s)$/, '')), { said: w.join(' ') }); };
+const namedAll = (p, words) => p.activities.filter(a => a.status !== 'Complete' && a.dur > 0 && words.every(x => String(a.name || '').toLowerCase().includes(x)));
+
+// ------------------------------------------------------------------ WF-T19 forensics
+Object.assign(H, {
+  async windows(app, msg, f, deps) {
+    const revs = await revisionsOf(app, f, deps);
+    if (revs.length < 2) return tooFew(app, revs, f);
+    const W = await import('../analysis/forensics/windows.js'), { revs: ok, skipped } = prepChain(revs);
+    if (ok.length < 2) return reply(`Fewer than two saved versions can be scheduled (left out: ${skipped.join(', ')}), so there is no window to read.`, { warn: true });
+    const events = await eventsOf(app, f, deps), list = W.windowList(ok);
+    const rows = list.map(x => { const p = W.windowPaths(x.A, x.B), ev = W.windowEvents(x.A, x.B, events, p);
+      return { label: x.label, A: x.A.label, B: x.B.label, dd: x.dd, fA: x.fA, fB: x.fB, dF: x.dF, path: p.after.map(c => c.id), entered: p.entered.map(c => c.id), events: ev.map(e => ({ id: e.id, title: e.title, onPath: e.onPath })) }; });
+    const worst = rows.filter(x => x.dF != null).sort((a, b) => b.dF - a.dF)[0];
+    return reply(windowsText(rows, f, dmy, skipped), { matches: group(worst ? `Driving path, ${worst.label}` : 'Driving path', worst ? worst.path.slice(-12) : []), refs: [screen('Forensics · Windows', ['forensics', 'windows']), srcRef('Update windows', f)] });
+  },
+  async asbuilt(app, msg, f, deps) {
+    const revs = await revisionsOf(app, f, deps), b = baselineRev(app, revs);
+    if (!b) return tooFew(app, revs, f);
+    const cur = revs[revs.length - 1];
+    if (b.rev === cur) return reply(`The open version ${cur.label} is the baseline itself, so there is no as-built to compare. Open the latest update, or set an earlier version as the baseline.`);
+    const { asPlannedAsBuilt } = await import('../analysis/forensics/asBuilt.js'), v = asPlannedAsBuilt(b.rev, cur), slipped = new Set(v.slipped.map(r => r.id));
+    const events = (await eventsOf(app, f, deps)).map(e => { const named = [e.via, ...((e.fragnet && e.fragnet.ties) || []).flatMap(t => [t.from, t.to])].filter(Boolean); return { id: e.id, title: e.title || '', ids: [...new Set(named.filter(id => slipped.has(id)))] }; }).filter(e => e.ids.length);
+    return reply(asBuiltText(v, `${b.rev.label} (${b.why})`, events, f, dmy), { matches: group('Slipped', v.slipped.slice(0, 12).map(r => r.id)), opens: [{ feature: 'F112' }], refs: [srcRef('As-planned vs as-built', f)] });
+  },
+  async collapsed(app, msg, f, deps) {
+    const events = await eventsOf(app, f, deps);
+    if (!events.length) return reply('The delay event log of this project is empty, so there is nothing to collapse out of the as-built. Log the events first (Forensics · TIA, or attach the letters and ask "log these delay events"), insert their fragnets into the update, then ask again.', { refs: [screen('Forensics · TIA', ['forensics', 'tia'])] });
+    const named = (msg.match(/\bEV-\d+\b/gi) || []).map(x => x.toUpperCase()), party = /\bcontractor\b/i.test(msg) ? 'contractor' : /\b(?:all|every)\s+(?:the\s+)?events?\b/i.test(msg) ? null : 'employer';
+    const only = named.length ? (ev) => named.includes(ev.id) : party ? (ev) => ev.tag === party : null;
+    const who = named.length ? named.join(', ') : party ? `the ${party === 'employer' ? 'employer (owner)' : 'contractor'} events of the log${/\b(?:owner|employer|client|contractor)\b/i.test(msg) ? '' : ' (no party named, so the employer\'s, as a but-for claim asks)'}` : 'every event of the log';
+    const { collapse } = await import('../analysis/forensics/collapsed.js'), r = collapse({ project: f.p, startDate: f.startDate, label: f.rev }, events, { only });
+    if (!r.ok) return reply(r.reason === 'no-solve' ? 'The as-built model does not schedule (a loop or bad data), so it cannot be collapsed. Fix the logic first (say "run DCMA checks").'
+      : `None of ${who} is in the as-built as activities (${(r.missing || []).map(e => e.id).join(', ') || 'none picked'}), so there is nothing to subtract. Insert their fragnets into the update first (Forensics · TIA, Insert into an update), then ask again.`, { refs: [screen('Forensics · TIA', ['forensics', 'tia'])] });
+    return reply(collapsedText(r, who, f, dmy), { matches: group('Taken out', r.removed.flatMap(e => e.acts).slice(0, 40)), refs: [screen('Forensics · TIA', ['forensics', 'tia']), srcRef('Collapsed as-built', f)] });
+  },
+  async measuredmile(app, msg, f, deps, refs) {
+    const M = await import('../analysis/forensics/measuredMile.js'), rate = rateIn(msg);
+    if (!refs.length) return reply(mileNeeds(null), { refs: [srcRef('Measured mile', f)] });
+    let last = null;
+    for (const ref of refs) {
+      const m = M.measuredMile(ref.sheets || [], { reference: M.referenceIn(msg), rate: rate ? rate.n : null });
+      if (m.ok) return reply(mileText(m, ref.name, f, rate ? rate.text : ''), { refs: [srcRef('Measured mile ' + ref.name, f)] });
+      last = { m, ref };
+    }
+    return reply(mileNeeds(last.m.reason === 'no-header' ? null : last.m, last.ref.name));
+  },
+  async recovery(app, msg, f, deps) {
+    const p = f.p, r0 = prep({ project: p, startDate: f.startDate, label: f.rev }), fin = finishOfRev(r0), t = targetIn(msg);
+    let target = null;
+    if (t && t.iso) target = { iso: t.iso, why: 'finish by ' + dmy(t.iso) };
+    else if (t && t.days) { const cal = p.calendars[p.defaultCal], end = r0.cpm.makespan, n = t.unit === 'day' ? t.days : workingDaysIn(cal, Math.max(0, end - (t.unit === 'week' ? 7 : 30) * t.days), end);
+      target = { iso: null, wd: n, why: `recover ${n} working day${n === 1 ? '' : 's'}${t.unit === 'day' ? '' : ` (${t.days} ${t.unit}${t.days === 1 ? '' : 's'} before the forecast finish)`}` }; }
+    if (!target) {
+      const revs = await revisionsOf(app, f, deps), b = baselineRev(app, revs);
+      if (b && b.rev !== revs[revs.length - 1]) { const bf = finishOfRev(prep(b.rev)); target = { iso: bf, why: `hold the baseline finish (${b.rev.label}, ${b.why})` }; }
+    }
+    if (!target) return reply(`To build a recovery schedule I need the finish to hold: name the date ("recovery schedule to finish by ${dmy(fin)}") or the days ("recover 10 days"), or save a baseline version to hold its finish. The forecast finish now is ${dmy(fin)}.`, { refs: [srcRef('CPM', f)] });
+    const needWd = target.iso ? wdDiff(r0, target.iso, fin) : target.wd;
+    const goal = target.iso;
+    const cap = capIn(msg) || 0.2, crash = deps.crash || await crashOf(app).catch((e) => { bestEffort('chat recovery: crash slopes')(e); return []; });
+    const x = needWd > 0 ? await cuts(p, r0, needWd, crash, cap) : { cuts: [], gainedWd: 0, residualWd: 0, by: 'cpm', cap };
+    const tIso = goal || addWd(r0, fin, -needWd);
+    const text = recoveryText({ ...x, target: { iso: tIso, why: target.why }, finish: fin, needWd }, f, dmy);
+    if (!x.cuts.length) return reply(text, { refs: [srcRef('CPM', f)] });
+    const edits = x.cuts.map(c => ({ activityId: c.id, activityName: c.name, field: 'duration', before: c.before, after: c.after }));
+    return reply(text, { matches: group('Shortened', x.cuts.map(c => c.id)), refs: [screen('Scenarios', ['scenarios']), srcRef(x.by === 'crash' ? 'Crash to least cost' : 'CPM', f)],
+      proposal: proposal(`Save the recovery schedule (${x.cuts.length} cut${x.cuts.length === 1 ? '' : 's'}, ${x.gainedWd} wd) as a scenario`, { kind: 'fx_scenario', items: [{ name: `Recovery to ${dmy(tIso)}`, edits, note: msg }] },
+        x.cuts.map(c => ({ id: c.id, name: c.name, field: 'duration', before: c.before, after: c.after }))) });
+  },
+  async whatif(app, msg, f) {
+    const evs = whatIfEvents(msg), p = f.p, sched = app.schedule().cpm(p), notes = [], cases = [];
+    for (const ev of evs) {
+      const acts = subjectActs(p, ev.subject);
+      if (!acts.length) { notes.push(`"${ev.subject}": no open activity's name holds these words, so it is not modelled. Name the activity with # ("what if #A12 is ${ev.n} ${ev.unit}s late") and ask again.`); continue; }
+      const edits = [], said = [];
+      for (const a of acts) {
+        const cal = p.calendars[a.cal || p.defaultCal] || p.calendars[p.defaultCal], es = sched.ES[a.id] || 0;
+        const wd = ev.unit === 'day' ? ev.n : workingDaysIn(cal, es, es + (ev.unit === 'week' ? 7 * ev.n : 30 * ev.n));
+        const e = Agent.resolveEditIntent(p, `Delay the start of #${a.id} by ${wd} days`);
+        if (e.kind === 'unknown' || !e.ok || !e.proposal) { notes.push(`${a.id}: the edit rules could not delay its start (${(e.warnings || []).join(' ') || 'no edit'}).`); continue; }
+        edits.push(...e.proposal.edits); said.push(`${a.id} start +${wd} wd`);
+      }
+      if (ev.unit !== 'day' && said.length) notes.push(`"${ev.text}": ${ev.n} ${ev.unit}${ev.n === 1 ? '' : 's'} read as the working days in ${ev.unit === 'week' ? 7 * ev.n : 30 * ev.n} calendar days from the activity's planned start${ev.unit === 'month' ? ' (a month = 30 calendar days)' : ''}.`);
+      if (edits.length) cases.push({ name: ev.text.slice(0, 60), edits, said });
+    }
+    if (!cases.length) return reply(notes.join('\n') || 'No event of the question names an activity of the open schedule.', { warn: true });
+    const single = cases.length;
+    if (evs.both && cases.length > 1) cases.push({ name: 'All together', edits: cases.flatMap(c => c.edits), said: cases.flatMap(c => c.said) });
+    const W = await import('../analysis/forensics/windows.js'), r0 = prep({ project: p, startDate: f.startDate, label: 'Open schedule' }), f0 = finishOfRev(r0);
+    const rows = [{ name: 'Open schedule (now)', finish: f0, deltaWd: 0, path: W.longestPath(r0), edits: [] }];
+    for (const c of cases) {
+      let r; try { r = prep({ project: Agent.applyEdits(p, c.edits), startDate: f.startDate, label: c.name }); } catch (e) { notes.push(`${c.name}: the copy does not schedule (${(e && e.message) || e}).`); continue; }
+      const path = W.longestPath(r), on = new Set(path);
+      rows.push({ name: c.name, finish: finishOfRev(r), deltaWd: wdDiff(r0, f0, finishOfRev(r)), path, via: [...new Set(c.edits.map(e => e.activityId))].filter(id => on.has(id)), edits: c.said });
+    }
+    return reply(whatIfText(rows, notes, f, dmy, single), { matches: group('Delayed', [...new Set(cases.flatMap(c => c.edits.map(e => e.activityId)))]), refs: [screen('Scenarios', ['scenarios']), srcRef('What-if copies', f)],
+      proposal: proposal(`Save ${cases.length} what-if case${cases.length === 1 ? '' : 's'} as scenarios`, { kind: 'fx_scenario', items: cases.map(c => ({ name: 'What-if: ' + c.name, edits: c.edits, note: msg })) },
+        cases.map(c => ({ name: c.name, field: 'scenario', before: '—', after: c.said.join('; ') }))) });
+  },
+});
+const RATE = /\b(?:at|rate\s+(?:of\s+)?|@)\s*([A-Z]{3}\s*|[$£€]\s*)?(\d+(?:\.\d+)?)\s*(?:\/|per|an?)\s*(?:man[- ]?)?(?:hours?|h|hr)\b/i;
+const rateIn = (msg) => { const m = RATE.exec(String(msg || '')); return m ? { n: +m[2], text: `${(m[1] || '').trim()}${m[1] ? ' ' : ''}${m[2]} per hour` } : null; };
+const workingDaysIn = (cal, from, to) => Math.max(1, E.wdBetween(cal, from, to)); // the working days of a calendar span (engine days)
+const addWd = (r, iso, n) => { let d = iso, k = 0; const step = n < 0 ? -1 : 1; while (k < Math.abs(n)) { d = addDaysIso(d, step); if (wdDiff(r, iso, d) * step > k) k++; } return d; };
+async function crashOf(app) { const ctx = app.analysisCtx(app.renderVals()); if (ctx.isDemo) return []; return (await import('../analysis/timecost/model.js')).crashSlopes(ctx); }
+// the cuts: crash to least cost when Time-Cost has slopes, else shortest-first cuts of open critical work capped at `cap` of each duration
+async function cuts(p, r0, needWd, crash0, cap) {
+  const crash = (crash0 || []).filter(c => c.slope != null && c.maxCutWd > 0), byId = new Map(p.activities.map(a => [a.id, a]));
+  const finWd = (q) => { try { return wdDiff(r0, finishOfRev(r0), finishOfRev(prep({ ...r0, project: q, cpm: undefined, byId: undefined }))); } catch { return null; } };
+  if (crash.length) {
+    const { crashLeastCost } = await import('../analysis/reports/pack.js'), r = crashLeastCost({ solveCPM: E.solveCPM }, p, crash, needWd);
+    if (r.ok && r.cuts.length) {
+      const slope = new Map(crash.map(c => [c.id, c.slope])), gained = -finWd(r.project);
+      return { by: 'crash', cap, cost: Math.round(r.cost * 100) / 100, gainedWd: gained, residualWd: Math.max(0, needWd - gained),
+        cuts: r.cuts.map(c => ({ id: c.id, name: c.name, before: byId.get(c.id).dur, after: byId.get(c.id).dur - c.wd, days: c.wd, cost: Math.round(c.wd * slope.get(c.id) * 100) / 100 })).sort((a, b) => a.cost / a.days - b.cost / b.days) };
+    }
+  }
+  let q = p, cur = E.solveCPM(p), gained = 0;
+  const order = new Map(p.activities.map((a, i) => [a.id, i]));
+  const cut = new Map();
+  while (gained < needWd && cur.ok) {
+    const room = (a) => Math.floor(a.dur * cap) - (cut.get(a.id) || 0);
+    const cand = q.activities.filter(a => a.status !== 'Complete' && a.status !== 'Active' && a.kind !== 'LOE' && a.kind !== 'WBS' && !a.tia && a.dur > 1 && cur.TF[a.id] != null && cur.TF[a.id] <= 0 && room(byId.get(a.id)) > 0)
+      .sort((a, b) => b.dur - a.dur || String(a.id).localeCompare(String(b.id)));
+    let moved = false;
+    for (const a of cand) {
+      const next = { ...q, activities: q.activities.map(x => (x.id === a.id ? { ...x, dur: x.dur - 1 } : x)) }, n = E.solveCPM(next);
+      if (!n.ok || n.makespan >= cur.makespan) continue;
+      q = next; cur = n; cut.set(a.id, (cut.get(a.id) || 0) + 1); gained = -finWd(q); moved = true; break;
+    }
+    if (!moved) break;
+  }
+  return { by: 'cpm', cap, gainedWd: gained, residualWd: Math.max(0, needWd - gained),
+    cuts: [...cut.entries()].map(([id, d]) => ({ id, name: byId.get(id).name, before: byId.get(id).dur, after: byId.get(id).dur - d, days: d })).sort((a, b) => b.days - a.days || order.get(a.id) - order.get(b.id)) };
+}
+
+export async function forensicTurn(app, msg, refs = [], deps = {}) {
+  const m = String(msg || '').trim(), p = app.project;
+  if (!m || m.startsWith('@') || !p || !(p.activities || []).length || !app.baseline) return null;
+  const key = riskRoute(m, refs) || forensicRoute(m, refs);
+  if (!key) return null;
+  if (key !== 'whatif' && key !== 'recovery') { const e = Agent.resolveEditIntent(p, m); if (e.kind !== 'unknown' && e.ok) return null; } // an edit the rules can make stays an edit (one with no scope is answered here)
+  const f = factsOf(app), r = await H[key](app, m, f, deps, refs || []);
+  return r ? { key, tool: TOOL[key], reply: { ...r, record: { v: 1, key, module: MODULE[key], q: m, rev: f.rev, dataDate: f.dataDate, ids: [], state: 'ok' } } } : null;
+}
+
+// ------------------------------------------------------------------ Accept
+export async function forensicDecide(app, msgT, accept, prop, by = 'planner') {
+  const set = (status) => app.setState(s => ({ agent: { ...s.agent, msgs: s.agent.msgs.map(x => (x.t === msgT ? { ...x, proposal: { ...x.proposal, status } } : x)) } }));
+  const say = (text, warn = false) => app.agentPush({ role: 'agent', text, chips: [], mode: 'rules', ...(warn ? { warn: true } : {}) });
+  if (by !== 'planner') { say('This needs your own Accept: an agent or an automatic apply never changes the register, the risk inputs or the scenarios.', true); return; }
+  if (!accept) { set('rejected'); say('Proposal rejected. Nothing changed.'); return; }
+  const a = prop.action;
+  if (a.kind === 'fx_scenario') {
+    const { addScenario } = await import('../workspace/logic/chatWire.js'), names = [];
+    for (const it of a.items) { const e = addScenario(app, { name: it.name, project: Agent.applyEdits(app.project, it.edits), note: it.note }); names.push(e.name); }
+    set('accepted'); say(`Saved as ${names.length === 1 ? 'a scenario' : names.length + ' scenarios'}: ${names.join(', ')}. The open schedule is not changed; compare them in Scenarios (F153) or export the comparison to Excel.`); return;
+  }
+  const ctx = app.analysisCtx(app.renderVals()), C = await import('../analysis/risk/runState.js');
+  if (a.kind === 'fx_risks') {
+    const rs = C.regStore(ctx), before = C.riskState(ctx).register, ids = new Set(app.project.activities.map(x => x.id));
+    const write = (list) => { if (rs) rs.replace(list); else ctx.setAn('risk', { register: list }); };
+    const next = [...before.filter(r => !a.rows.some(x => x.id === r.id)), ...a.rows];
+    const { validateRisk } = await import('../analysis/risk/register.js'), bad = a.rows.map(r => validateRisk(r, ids)).filter(Boolean);
+    if (bad.length) { say(`Not entered: ${bad.join('; ')}. Nothing changed.`, true); return; }
+    try { write(next); } catch (e) { say(`Not entered: the register could not be saved (${(e && e.message) || e}). Nothing changed.`, true); return; }
+    if (app.histSide) app.histSide('Accept', { undo: () => write(before), redo: () => write(next) });
+    set('accepted'); say(`Entered ${a.rows.length} risk${a.rows.length === 1 ? '' : 's'} from ${a.file} in Risk · Register (${a.rows.map(r => r.id).join(', ')}), as accepted risks${rs ? '' : ' for this session (the schedule is not saved as a project version, so the register is not kept after a reload)'}. Undo takes them back as one step. Ask "what is the P80 finish?" to run the Monte Carlo with them.`);
+    return;
+  }
+  if (a.kind === 'fx_ranges') {
+    const before = C.riskState(ctx).inputs || {}, next = { ...before, ...a.ranges };
+    if (!C.saveInputs(ctx, next)) { say('Not applied: the risk inputs could not be saved (read-only version or storage full). Nothing changed.', true); return; }
+    if (app.histSide) app.histSide('Accept', { undo: () => C.saveInputs(app.analysisCtx(app.renderVals()), before), redo: () => C.saveInputs(app.analysisCtx(app.renderVals()), next) });
+    set('accepted'); say(`Applied the uncertainty template to ${Object.keys(a.ranges).length} activities in Risk · Inputs. Undo takes the ranges back. Running the Monte Carlo now.`);
+    await new Promise(res => app.setState(s => s, res)); // the saved ranges are in state before the run reads them
+    const an = await app.agentAnalysis('Run the Monte Carlo: P50, P80 and P90 finish', null);
+    if (an) app.agentPush(an); else say('The simulation did not answer here: open Risk · Simulation results and press Run.', true);
+  }
+}

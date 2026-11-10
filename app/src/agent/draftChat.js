@@ -27,6 +27,8 @@ import { readComments, mapComments, COMMENT_ASK } from '../analysis/drafts/comme
 import { evaCompute } from '../workspace/logic/eva.js';
 import * as Agent from './agent.js';
 import { trendOverUpdates } from '../analysis/reports/controlKpis.js';
+import { proposeRisks } from '../analysis/risk/register.js';
+import { prep } from '../analysis/forensics/rev.js';
 
 export async function draftInputs(app) {
   const ctx = app.analysisCtx(app.renderVals());
@@ -88,6 +90,7 @@ function reviewBuild(kind, f, inputs, { comments, fixes }) {
     opts.comments = comments; opts.fixes = fixes || {};
     try { opts.acts = actFacts(cur, [...new Set(comments.rows.flatMap(r => r.acts.map(a => a.id)))]); } catch (e) { bestEffort('comment response: the open version does not calculate, no dates per comment')(e); }
   }
+  if (kind === 'risk-workshop') { const r = prep(cur); opts.candidates = proposeRisks(r.project, r.cpm, null); opts.risks = inputs.risks || []; } // WF-T16: the Drafts window builds the workshop list itself
   if (kind === 'period-close') {
     const bac = (p) => { try { const e = evaCompute({ project: p, baseline: p, startDate: cur.startDate }); return e && e.ok && e.project ? e.project.bac : null; } catch (e) { bestEffort('month-end close: no BAC')(e); return null; } };
     const c = bac(cur.project);
