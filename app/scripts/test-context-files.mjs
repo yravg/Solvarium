@@ -14,6 +14,7 @@ import { contextTurn, contextChatTurn, applyProgressFix, refRole, progressLines 
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { docsBlock, refsNote } from '../src/agent/docsBlock.js';
 import { guardUpload, CONTEXT_EXTS } from '../src/io/uploadGuard.js';
+import { refFromText } from '../src/workspace/logic/chatRefs.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ✓ ' + m); };
 const u8 = (x) => new Uint8Array(x instanceof ArrayBuffer ? x : x.buffer ? x.buffer.slice(x.byteOffset, x.byteOffset + x.byteLength) : x);
@@ -102,6 +103,11 @@ const f2 = docFacts('Dated 7 February 2025. Notify within 5 working days.');
 ok(f2.periods[0].unit === 'working days' && f2.periods[0].due.iso === '2025-02-14', '5 working days after Fri 07/02/2025 = Fri 14/02/2025 (Mon to Fri)');
 ok(docFacts('Reply within 2 weeks.').periods[0].days === 14 && !docFacts('Reply within 2 weeks.').periods[0].due, 'weeks are 7 days; with no letter date no due date is made up');
 
+// WF-T21: a CSV / TXT reference keeps RFC 4180 quotes: a comma, a doubled quote and a line break inside a quoted cell stay in that cell
+{ const rows = (t, n = 'c.csv') => JSON.stringify(refFromText(n, 1, t).sheets[0].rows);
+  ok(rows('ID,Name,Cost\nA1,"Excavate, Area B",1200\nA2,"Pour ""C30"" slab","3,400"\nA3,"two\nlines",5\n') === JSON.stringify([['ID', 'Name', 'Cost'], ['A1', 'Excavate, Area B', '1200'], ['A2', 'Pour "C30" slab', '3,400'], ['A3', 'two lines', '5']]), 'CSV reference: quoted commas, doubled quotes and a quoted line break are one cell each (its spaces folded, as every cell)');
+  ok(rows('ID;Name\nA1;"Grout; seal"\n') === JSON.stringify([['ID', 'Name'], ['A1', 'Grout; seal']]), 'semicolon CSV: a quoted ; stays in its cell');
+  ok(rows('ID\tNote\nA1\tPipe 5" dia, PN16\n', 't.txt') === JSON.stringify([['ID', 'Note'], ['A1', 'Pipe 5" dia, PN16']]), 'tab file: an inch mark inside a cell is text, not a quote'); }
 console.log('readers: PDF, Word, e-mail, text');
 const rp = await readDocument(letterPdf, 'letter.pdf');
 ok(rp.ok && rp.pages === 2 && /\[page 2\]/.test(rp.text), 'PDF: text layer with page markers, 2 pages');
