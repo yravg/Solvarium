@@ -18,6 +18,7 @@
 //   securityCard(org)                         what protects the data, checked against the organisation's own settings
 import { argDigest } from './argDigest.js';
 import { csvCell } from '../../util/csv.js';
+import { actFinishDay } from '../../util/finishDay.js';
 
 export const GROUPS = ['schedule', 'cost', 'progress', 'notes'];
 export const LEVELS = ['none', 'read', 'write'];
@@ -265,12 +266,12 @@ export function previewNotification(org, n) {
   }
   return { send, skipped, subject: String(n.subject || ''), body: String(n.body || ''), node: n.node || null };
 }
-/** activities starting or finishing in [from, to] (day numbers of the day grid, cpm = { S, F } by id); finish = last day (F - 1), a milestone finishes on F */
+/** activities starting or finishing in [from, to] (day numbers of the day grid, cpm = { S, F } by id); finish = last day (F - 1); a start milestone finishes on F, a finish milestone on the day of the work it closes (actFinishDay) */
 export function periodEvents(project, cpm, from, to, mode = 'both') {
   const ev = [];
   for (const a of project.activities || []) {
     const s = cpm.S[a.id], f = cpm.F[a.id]; if (s == null || f == null) continue;
-    const fin = a.dur > 0 ? f - 1 : f;
+    const fin = actFinishDay(a, f);
     if (mode !== 'finishes' && a.dur > 0 && s >= from && s <= to) ev.push({ id: a.id, name: a.name, wbs: a.wbs || '', event: 'starts', day: s });
     if (mode !== 'starts' && fin >= from && fin <= to) ev.push({ id: a.id, name: a.name, wbs: a.wbs || '', event: 'finishes', day: fin });
   }
@@ -301,7 +302,7 @@ export function sendNotifications(org, preview, o = {}) {
 // ---------------------------------------------------------------- start / finish notice rules (W-67)
 // SchedMate's own rule (the Spider PRD only says notices go out on work start / finish; no further spec). Rules live in org.noticeRules, pending notices in org.notices.
 // For a data date D (an argument; no clock here): 'starts' of an activity (dur > 0) is due when it has actStart and D - actStart is in [0, N] (basis actual), or none and planned start S with S - D in [0, N] (planned).
-// 'finishes': last day F - 1 (milestone: F), same with actFinish. One notice per rule + activity + event, ever (key rule|id|event). Nothing is sent: a notice stays pending until a planner or admin marks it sent.
+// 'finishes': last day F - 1 (milestone: actFinishDay), same with actFinish. One notice per rule + activity + event, ever (key rule|id|event). Nothing is sent: a notice stays pending until a planner or admin marks it sent.
 export const NOTICE_ON = ['starts', 'finishes', 'both'];
 const canNotice = (org, by) => isAdmin(org, by) || (userOf(org, by) && userOf(org, by).role === 'planner');
 export function setNoticeRule(org, rule, by, now = Date.now()) {
@@ -324,7 +325,7 @@ export function dueNotices(org, project, cpm, day) {
       const s = cpm.S[a.id], f = cpm.F[a.id]; if (s == null || f == null) continue;
       const ev = [];
       if (rule.on !== 'finishes' && a.dur > 0) ev.push(['starts', a.actStart, s]);
-      if (rule.on !== 'starts') { const shift = a.dur > 0 ? 1 : 0; ev.push(['finishes', a.actFinish == null ? null : a.actFinish - shift, f - shift]); }
+      if (rule.on !== 'starts') ev.push(['finishes', a.actFinish == null ? null : actFinishDay(a, a.actFinish), actFinishDay(a, f)]);
       for (const [event, act, plan] of ev) {
         const key = rule.id + '|' + a.id + '|' + event; if (have.has(key)) continue;
         const actual = act != null, d = actual ? act : plan, gap = actual ? day - d : d - day;

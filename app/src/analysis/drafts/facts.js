@@ -12,7 +12,7 @@
 // Source of rule: every number is read from a calculation the app already runs (src keys below); nothing is estimated here. A fact the
 //   schedule does not hold is null and its key is in `missing`, so the draft says it plainly instead of guessing.
 import { prep, finishActivity, tfWd, dataDateIso, daysBetweenIso, isDone, isLOE } from '../forensics/rev.js';
-import { finishDayOf } from '../../util/finishDay.js';
+import { finishDayOf, actFinishDay } from '../../util/finishDay.js';
 import { runUpdate, NEAR_WD } from '../../agent/update/periodUpdate.js';
 import { lookahead } from '../lookahead/lookahead.js';
 import { evaCompute } from '../../workspace/logic/eva.js';
@@ -103,7 +103,7 @@ export function draftFacts(input = {}) {
   const recent = {
     days: recentDays, since: P ? P.label : null,
     finished: acts.filter(finishedNow).sort((x, y) => (x.actFinish ?? 0) - (y.actFinish ?? 0) || String(x.id).localeCompare(String(y.id)))
-      .map(a => ({ id: a.id, name: a.name || a.id, date: at(a.actFinish == null ? null : a.dur > 0 ? a.actFinish - 1 : a.actFinish) })),
+      .map(a => ({ id: a.id, name: a.name || a.id, date: at(a.actFinish == null ? null : actFinishDay(a, a.actFinish)) })),
     started: acts.filter(startedNow).sort((x, y) => x.actStart - y.actStart || String(x.id).localeCompare(String(y.id)))
       .map(a => ({ id: a.id, name: a.name || a.id, date: at(a.actStart) })),
   };

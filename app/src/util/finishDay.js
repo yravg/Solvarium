@@ -3,3 +3,19 @@
 // the end of the last working day, as P6 shows it. A closing milestone at t (the morning after its predecessor) reads the same day as that
 // predecessor. t <= 0 gives day 0. Pure and engine-free so agent modules may import it (AGT-001); engine.js re-exports it.
 export function finishDayOf(t) { return t > 0 ? Math.ceil(t) - 1 : 0; }
+
+// A finish milestone (P6 TT_FinMile): zero duration, dated by its finish. The rule of engine milestoneKind (the imported msKind wins, else a
+// milestone with predecessors is a finish milestone); kept here because engine.js stays untouched and agent modules may not import it
+// (test-finish-date checks the two agree).
+export const isFinishMilestone = (a) => !!a && a.dur === 0 && (a.msKind || ((a.preds || []).length ? 'finish' : 'start')) === 'finish';
+
+/** The day an activity's finish prints on, from its exclusive finish index F (WF-T21): work ends on F-1; a finish milestone reads the day of
+ *  the work it closes (finishDayOf, the status-bar rule, so a closing milestone shows the project finish); a start milestone sits on F (= S). */
+export function actFinishDay(a, F) {
+  if (F == null) return F;
+  return a && a.dur > 0 ? F - 1 : isFinishMilestone(a) ? finishDayOf(F) : F;
+}
+/** The day an activity's start prints on: S, except a finish milestone, whose one date is its finish day (start = finish, as P6 shows it). */
+export function actStartDay(a, S) {
+  return S != null && isFinishMilestone(a) ? finishDayOf(S) : S;
+}

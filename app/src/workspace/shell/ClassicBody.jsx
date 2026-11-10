@@ -22,6 +22,7 @@ import * as I from '../logic/inspector.js';
 import { evaCompute } from '../logic/eva.js';
 import { activityState } from '../logic/activityProps.js';
 import { runCommand, COMMANDS } from '../logic/console.js';
+import { actFinishDay, actStartDay } from '../../util/finishDay.js';
 
 function Report({ app, runs }) {
   const pf = planFacts(app), pc = PB.counts(problemsOf(app));
@@ -349,7 +350,7 @@ function Status({ app }) {
     <Selected app={app}>{(id) => {
       const f = activityFacts(app, id);
       if (!f) return <Main><div className="ws-bp-empty">{tr('ws.bp.no_plan')}</div></Main>;
-      const a = f.a, pct = I.pctOf(a), b = app.baseline, day = (m, fin) => (!m || m[id] === undefined ? '\u2014' : app.fmtDate(fin && a.dur > 0 ? m[id] - 1 : m[id]));
+      const a = f.a, pct = I.pctOf(a), b = app.baseline, day = (m, fin) => (!m || m[id] === undefined ? '\u2014' : app.fmtDate(fin ? actFinishDay(a, m[id]) : actStartDay(a, m[id])));
       const dates = f.source === 'grid' && b ? [[tr('ws.bp.es'), day(b.ES)], [tr('ws.bp.ef'), day(b.EF, true)], [tr('ws.bp.ls'), day(b.LS)], [tr('ws.bp.lf'), day(b.LF, true)]] : [[tr('ws.insp.start'), f.start], [tr('ws.insp.finish'), f.finish]];
       return <Kv testid="bp-status" rows={[[tr('ws.insp.pct'), <><span className="fbar"><i style={{ width: pct + '%' }} /></span> {pct}%</>], [tr('ws.bp.d_state'), stateWord(a, app.project)], ...dates,
         [tr('ws.insp.tf'), f.tf], [tr('ws.insp.ff'), freeFloatOf(app, id)]]} />;
