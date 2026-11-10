@@ -40,6 +40,7 @@ import { bestEffort } from '../util/safe.js';
 import { progressRefsTurn } from './progressFiles.js';
 import { applyOp } from './progressChat.js';
 import { COMMENT_ASK } from '../analysis/drafts/comments.js';
+import { claimRoute } from './claims.js';
 
 const md = (parts) => (parts || []).map(x => (typeof x === 'string' ? x : '**' + x.b + '**')).join('');
 const rowsOf = (s) => (s && (s.rows || s.grid)) || [];
@@ -211,6 +212,9 @@ export async function contextChatTurn(app, { msg = '', refs = [], live = false, 
         refs: [{ kind: 'screen', label: 'Forensics · TIA', to: ['forensics', 'tia'] }, { kind: 'source', label: `Forensics · TIA · ${f.rev} · DD ${f.dataDate}` }] } };
     }
   }
+  // WF-T11: a notice / key-date / claim question with the contract or letters attached reads them (agent/claimsApp.js), with or without a model
+  const ck = claimRoute(msg); // agent/claims.js CLAIM_ROUTES: ahead of every answer route but the draft (as agent/answers.js orders them)
+  if (ck && route !== 'draft' && docs.length) { const r = await import('./claimsApp.js').then(m => m.claimsReply(app, ck, msg, { refs: docs })); if (r) return { tool: 'q', reply: r }; }
   const understood = plan && !!(matchQuery(p, msg, {}) || resolveEditIntent(p, msg, null, null, { startDate }).kind !== 'unknown');
   const S = app.schedule(), c = contextTurn({ project: p, startDate, msg, refs, solve: (x) => S.cpm(x), live, understood, routed, events: log, now: Date.now() });
   if (!c) return null;
