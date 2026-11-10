@@ -11,6 +11,7 @@
 // Contract: draftIntent(text) -> kind id | null   (EN + ID wording of a chat request for one of the drafts)
 // Refuses: { code: 'unknown-kind' } for a kind not in KINDS; { code: 'no-facts' } without facts.
 import { MISSING } from './facts.js';
+import { CLAIM_PACK_KIND, CLAIM_PACK_INTENT, claimPackDraft } from './claimPack.js';
 
 export const KINDS = [
   { id: 'weekly-email', wf: 'WORK-07', title: 'Weekly status email', formats: ['docx'] },
@@ -22,6 +23,7 @@ export const KINDS = [
   { id: 'weekly-onepager', wf: 'UPDATE-20', title: 'Weekly status one-pager', formats: ['docx', 'pdf'] },
   { id: 'mpr-section', wf: 'CONTROL-02', title: 'Monthly progress report: schedule section', formats: ['docx', 'pdf', 'pptx'] },
   { id: 'meeting-slides', wf: 'WORK-08', title: 'Progress meeting slides', formats: ['pptx', 'docx'] },
+  CLAIM_PACK_KIND, // WF-T11 (CLAIMS-20): claim chronology and evidence pack index (analysis/drafts/claimPack.js)
 ];
 export const kindOf = (id) => KINDS.find(k => k.id === id) || null;
 
@@ -120,6 +122,7 @@ const lately = (f) => (f.recent.since ? 'since ' + f.recent.since : 'in the last
 
 // ---------------------------------------------------------------- the nine drafts
 const GEN = {
+  'claim-pack': (w, f, o) => claimPackDraft(w, f, o),
   'weekly-email'(w, f) {
     w.out('Subject: ' + f.name + ': weekly schedule status at ' + fmtDate(f.ddIso), '', 'Hello ' + w.fill('recipient') + ',', '',
       'Here is the schedule status of ' + f.name + ' at the data date ' + fmtDate(f.ddIso) + ' ' + w.c('dd') + ' (' + f.version + ').', '',
@@ -345,6 +348,7 @@ export function toModel(text, target = 'doc', fallbackTitle = 'Draft') {
 
 // ---------------------------------------------------------------- chat wording
 const INTENTS = [
+  CLAIM_PACK_INTENT, // before the EoT letter: "draft the EoT claim chronology" is the pack
   ['eot-letter', /\b(eot|extension of time|claim letter|notice letter|delay notice|notice of delay)\b|\bsurat (klaim|pemberitahuan|perpanjangan)/i],
   ['basis-of-schedule', /\bbasis of (the )?schedule\b|\bschedule (basis|narrative)\b|\bbos\b|\bdasar (penjadwalan|jadwal)\b/i],
   ['monthly-narrative', /\b(basis of (the )?update|(monthly )?update narrative|monthly narrative|narasi (bulanan|update))\b/i],
