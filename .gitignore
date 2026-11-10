@@ -56,8 +56,12 @@ qa-artifacts/
 # CadCraft IFC engine (app/scripts/build-cadcraft.mjs, pin app/scripts/cadcraft.pin.json): upstream source cache and output, never committed.
 /app/.cadcraft/
 /app/public/cadcraft/
+# OCR engine files (app/scripts/ocr-assets.mjs, pin app/scripts/ocr.pin.json): copied from node_modules and the npm registry, never committed.
 /app/public/ocr/
 /app/.ocr/
+# PdfCraft web build (app/scripts/build-pdfcraft.mjs, pin app/scripts/pdfcraft.pin.json): the upstream release download and output, never committed.
+/app/.pdfcraft/
+/app/public/pdfcraft/
 
 # Home tab canvas renders: local check output; committed only when publish fails (docs/design/home-tab-canvas/README.md)
 docs/design/home-tab-canvas/renders/

@@ -20,7 +20,7 @@ periodically from other codebases / agents.
 |---|---|---|
 | OCR-01 a scanned PDF is read in the Home chat | done | below |
 | OCR-02 periodic OCR update: watch list, accuracy benchmark, a pull request only when accuracy goes up | built, first CI run not seen | below |
-| PDF-01 PdfCraft window (pin held like GridCraft) | open | |
+| PDF-01 PdfCraft window F199 (pinned release, unmodified) | built | below |
 | SIGN-01 DocuSeal service for sign-off sent to another person | open | owner still to say what is signed (document signature or a recorded yes / no) |
 
 ## OCR-01 (2026-11-10)
@@ -57,3 +57,29 @@ periodically from other codebases / agents.
 - Open: speckle page 38.9 % (candidate: denoise before reading, as PdfCraft does); the workflow has not run on GitHub yet (it needs the
   repository setting that lets Actions open pull requests); `test:ocr-watch` is not an npm script or a CI step yet (package.json held
   by another wave, same as the OCR-01 lines).
+
+## PDF-01 (2026-11-10)
+
+- F199 "PdfCraft PDF editor" (palette: pdf, edit pdf, sign, ocr, redact). Upstream PdfCraft runs unmodified in a same-origin frame
+  (`pdfcraft/index.html?host=parent`), the same host contract as GridCraft (`pdfcraft:ready / open / save / dirty / failed`).
+- No compile: upstream ships its web build with each release. `app/scripts/pdfcraft.pin.json` (tag v0.20.0, commit, asset, sha256) and
+  `app/scripts/build-pdfcraft.mjs` download it once, check the sha256, refuse unsafe archive entries and unpack it into
+  `app/public/pdfcraft/` (gitignored). The pin lives here, not in Milestone (owner may move it, as for GridCraft).
+- Tailored layer (ours): `workspace/logic/pdfcraftBridge.js`. Every save in the editor is a version (V-000 = the opened file, never
+  dropped; newest 20 kept); Show reloads a version, Download per version; "Ask about it on Home" attaches the shown version to the chat
+  (`chatRefAdd`), where a scan is read by OCR-01. A viewer cannot open or save.
+- `deploy/serve.mjs`: `/pdfcraft/` and `/pdfcraft/index.html` get the GridCraft frame policy; nothing else changes.
+- Verified: `scripts/test-pdfcraft.mjs` 40 (pin, archive entries, stamp, bridge, versions, policy, descriptor, catalog, strings);
+  `scripts/test-pdfcraft-ui.mjs` 9 in Chromium (missing build message, frame ready, non-PDF refused, PDF opens as V-000 and renders,
+  the editor's Save posts `pdfcraft:save` to the window, an unchanged save adds no version, same-origin only, no page error).
+- Not proven: a changed save landing as V-001 in the browser (unit-tested only; the walk made no real edit); "Ask about it on Home"
+  by hand; the frame under the deploy policy (GridCraft's policy is reused, not walked for this app).
+- Open: no ribbon or Home side button (HomeTab.jsx is another session's); strings in English and Indonesian only, as GridCraft;
+  `deploy/deploy.sh` does not copy `app/public/pdfcraft` (60 MB wasm) yet; upstream is alpha and shows its own community link in its top
+  bar; the npm script / CI step / What's new entry wait for the held files; PdfCraft is not on a weekly pin job yet.
+
+## SIGN-01 (not started)
+
+Needs two owner answers before any work: (1) what is signed or approved (a document signature, or a recorded yes / no on a proposed
+schedule change); (2) where DocuSeal runs (a container on the VPS with its own port and SMTP account). DocuSeal stays a separate,
+unmodified AGPL service reached over its API; PdfCraft's own Fill & Sign already covers signing a PDF on one's own machine.
