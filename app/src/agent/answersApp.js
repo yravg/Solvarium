@@ -16,7 +16,7 @@ import { runHealth, dcmaSummary, dcmaHealthScore, schemeLabel } from './dcma.js'
 import { loopBlock } from '../analysis/quality/integrity.js';
 import { isoOf } from '../workspace/logic/projectProps.js';
 import { baselineOf, withNamedBaseline } from '../workspace/logic/versions.js';
-import { finishDayOf } from '../util/finishDay.js';
+import { finishDayOf, actFinishDay } from '../util/finishDay.js';
 import { dmy, daysBetweenIso } from '../analysis/forensics/rev.js';
 import { toolGate } from './tiers.js';
 import { bestEffort } from '../util/safe.js';
@@ -44,8 +44,8 @@ async function revisionsOf(app, f, deps) {
     return (await loadRevisions({ E: app.E, project: f.p, meta: { rev: f.rev, name: f.name }, startDate: f.startDate })).filter(r => !r.tia);
   } catch (e) { bestEffort('chat answer: saved versions')(e); return []; }
 }
-// the baseline: the version F05 designates, else the first saved one; null with fewer than two versions
-function baselineRev(app, revs) {
+// the baseline: the version F05 designates, else the first saved one; null with fewer than two versions (the chat's answers and costChat.js)
+export function baselineRev(app, revs) {
   if (revs.length < 2) return null;
   const b = baselineOf(app.project), c = app._custom && app._custom.proj;
   const row = b && c ? (app.state.projRows || []).find(r => r.id === c.id) : null, cut = row && row.cutoffs.find(x => String(x.ver) === b.version);
@@ -123,7 +123,7 @@ const HANDLERS = {
     const vs = (id) => { const x = byId.get(id); return x && x.plannedFinish ? ` · baseline ${app.fmtDate(daysBetweenIso(f.startDate, x.plannedFinish))} (${x.finishVar > 0 ? '+' : ''}${x.finishVar} wd)` : ''; };
     const sched = planOf(app), ms = f.p.activities.filter(a => isWork(a) && a.dur === 0).sort((x, y) => (sched.F[x.id] || 0) - (sched.F[y.id] || 0));
     if (!ms.length) return reply(withSource('This schedule has no milestones (zero-duration activities), so there is no milestone table.', 'CPM of the open schedule', f));
-    const rows = ms.slice(0, 20).map(a => `- ${a.id} ${a.name}: ${a.status === 'Complete' ? 'actual' : 'forecast'} ${app.fmtDate(sched.F[a.id] || 0)}${vs(a.id)}`);
+    const rows = ms.slice(0, 20).map(a => `- ${a.id} ${a.name}: ${a.status === 'Complete' ? 'actual' : 'forecast'} ${app.fmtDate(actFinishDay(a, sched.F[a.id] || 0))}${vs(a.id)}`);
     return reply(withSource(`**Milestone forecast** (${ms.length} milestone${ms.length === 1 ? '' : 's'}${b ? ', against the baseline ' + b.rev.label : ''}):\n${rows.join('\n')}${ms.length > 20 ? `\n- … ${ms.length - 20} more` : ''}`, 'CPM of the open schedule' + (b ? ', baseline ' + b.rev.label + ' (' + b.why + ')' : ''), f), { matches: group('Milestones', ms.slice(0, 20).map(a => a.id)), refs: srcRefs('CPM', f) });
   },
   async tia(app, msg, f) {

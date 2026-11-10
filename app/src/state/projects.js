@@ -9,7 +9,8 @@ import { saveSourceXlsx, loadSourceXlsx } from '../projects/sourceXlsx.js';
 import { readSchedule } from '../io/readSchedule.js';
 import { findParent, idsOf, newSchedmateId } from '../projects/parentMatch.js';
 import { startTab, spiderOpt, lastTab } from '../util/userPrefs.js';
-import { logAudit } from '../projects/auditLog.js';
+import { logAudit, createAuditLog } from '../projects/auditLog.js';
+import { bestEffort } from '../util/safe.js';
 import { saveRefusal } from '../workspace/logic/editions.js';
 import { recordSpreadDays } from '../analysis/forensics/spread.js';
 import { validateProject, issueText } from '../engine/validate.js';
@@ -21,9 +22,21 @@ export const projectActions = {
   projErr(err) { if (this.toastError) this.toastError(trWs('ws.act.failed_project'), { details: (err && err.message) || String(err) }); return (this.setState(s => ({ projUi: { ...s.projUi, error: (err && err.message) || String(err) } }))); },
   projUiSet(patch) { return (this.setState(s => ({ projUi: { ...s.projUi, error: '', ...patch } }))); },
   projLoad() {
+    if (!this._redated) { this._redated = true; return this.projRedate().then(() => this.projLoad()); } // WF-T21: once per session, before the first read
     const rowsP = this.projApi.projects();
     const foldP = this.projApi.folders ? this.projApi.folders().catch((err) => { this.projErr(err); return []; }) : Promise.resolve([]);
     return Promise.all([rowsP, foldP]).then(([rows, folders]) => { this.setState({ projRows: rows, projFolders: folders }); return rows; });
+  },
+  // WF-T21 · a first version an import stored under the save date (before WF-T04) is re-dated by its data date, once (projects/redate.js);
+  // the evidence is the audit row the import wrote. Says what changed; a failure leaves the dates as they are.
+  async projRedate() {
+    if (!this.projApi.redateImports) return [];
+    try {
+      const fx = await this.projApi.redateImports(this.projAuditRows ? this.projAuditRows() : createAuditLog().list());
+      const rows = fx.length ? await this.projApi.projects() : [];
+      for (const f of fx) { const p = rows.find(r => r.id === f.projectId), c = p && p.cutoffs.find(x => x.id === f.cid); if (p && c) this.pushUpdate('version', trWs('ws.wfver.redated_title', { code: p.code, v: c.label }), trWs('ws.wfver.redated_detail', { from: f.from, to: f.to })); }
+      return fx;
+    } catch (e) { bestEffort('projects: the one-time re-date of imported first versions did not run')(e); return []; }
   },
   async projFolderAct(fn) {
     try { const r = await fn(); await this.projLoad(); this.projUiSet({}); return r; }

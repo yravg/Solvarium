@@ -372,5 +372,45 @@ console.log('source XER kept with the version (parity survives a reload)');
   ok(MAX_PACKED_CHARS > 100000 && MAX_PACKED_CHARS <= 2000000, 'the default cap suits a 5 MB localStorage (' + MAX_PACKED_CHARS + ' chars)');
 }
 
+console.log('WF-T21: a first version an import dated by the save date (before WF-T04) is re-dated by its data date, once');
+{
+  const { importRedates } = await import('../src/projects/redate.js');
+  const { projectActions } = await import('../src/state/projects.js');
+  // the old import: createProject without cutoff_date stored today; the audit row of that save was written today too
+  const st = mem(), store = createStore({ E, storage: st, fetchText: async () => '' }), today = new Date().toISOString().slice(0, 10);
+  const proj = { ...E.datasets.construction(), dataDate: 10 }; // day 0 = 2025-01-06 (Mon), data day 10 -> 2025-01-16
+  const old = await store.createProject({ project: proj, code: 'REV01', name: 'Rev 01', industry: 'XER import', startDate: '2025-01-06' });
+  const u2 = await store.saveVersion(old.cutoffs[0].id, { project: proj, startDate: '2025-01-06', cutoff_date: '2025-02-03' });
+  ok(old.cutoffs[0].cutoff_date === today && u2.cutoff_date === '2025-02-03', 'the old format: Update 1 stored under the save date ' + today + ', Update 2 under its data date 2025-02-03 (so Update 2 sorted first)');
+  const saves = [{ seq: 1, at: Date.parse(today + 'T09:30:00Z'), action: 'save', project: 'REV01', version: 'Update 1', message: 'new project from XER import' }];
+  const fx = await store.redateImports(saves);
+  const row = (await store.projects()).find(r => r.code === 'REV01'), c1 = row.cutoffs.find(c => c.ver === 1);
+  ok(fx.length === 1 && c1.cutoff_date === '2025-01-16' && c1.redated && c1.redated.from === today, 'Update 1 re-dated by its data date 2025-01-16 (day 0 2025-01-06 + 10), the save date kept in redated.from: ' + JSON.stringify(c1.redated));
+  ok(JSON.stringify([...row.cutoffs].sort((a, b) => a.cutoff_date.localeCompare(b.cutoff_date)).map(c => c.label)) === '["Update 1","Update 2"]', 'the chain runs forwards again: Update 1 before Update 2');
+  ok((await store.redateImports(saves)).length === 0 && (await store.projects()).find(r => r.code === 'REV01').cutoffs.find(c => c.ver === 1).cutoff_date === '2025-01-16', 'idempotent: a second run changes nothing');
+  // a version the user dated by hand is never touched: the date edit marks it (dated_by), and a typed date is not the save date
+  const hand = await store.createProject({ project: proj, code: 'REV09', name: 'Rev 09', industry: 'XER import', startDate: '2025-01-06' });
+  await store.patchCutoff(hand.cutoffs[0].id, { cutoff_date: today, label: 'Update 1' }); // the same date re-saved from the dialog: not a hand date
+  ok(!(await store.projects()).find(r => r.code === 'REV09').cutoffs[0].dated_by, 'saving the dialog with the date unchanged does not mark it');
+  await store.patchCutoff(hand.cutoffs[0].id, { cutoff_date: '2025-03-01' });
+  const hs2 = [{ at: Date.parse(today), action: 'save', project: 'REV09', version: 'Update 1', message: 'new project from XER import' }];
+  ok((await store.redateImports(hs2)).length === 0 && (await store.projects()).find(r => r.code === 'REV09').cutoffs[0].cutoff_date === '2025-03-01', 'a hand-dated version keeps its date (dated_by: user)');
+  // the pure rule, each guard on its own (rows as the store keeps them)
+  const r0 = (over = {}, c = {}) => [{ id: 1, code: 'P', kind: 'my', industry: 'XER import', cutoffs: [{ id: 7, ver: 1, label: 'Update 1', cutoff_date: '2026-11-01', ...c }], ...over }];
+  const sv = [{ at: '2026-11-01T10:00:00.000Z', action: 'save', project: 'P', version: 'Update 1', message: 'new project from XER import' }], dd = () => '2025-01-16';
+  ok(JSON.stringify(importRedates(r0(), { dataDateOf: dd, saves: sv })) === JSON.stringify([{ projectId: 1, cid: 7, from: '2026-11-01', to: '2025-01-16' }]), 'pure: save date 2026-11-01, data date 2025-01-16 -> re-dated');
+  ok(importRedates(r0(), { dataDateOf: dd, saves: [] }).length === 0, 'pure: no audit row of the import -> left alone (the stored date cannot be shown to be the save date)');
+  ok(importRedates(r0({}, { cutoff_date: '2026-10-20' }), { dataDateOf: dd, saves: sv }).length === 0, 'pure: a stored date other than the save day (typed by the user) -> left alone');
+  ok(importRedates(r0({ industry: 'Construction' }), { dataDateOf: dd, saves: sv }).length === 0 && importRedates(r0({}, { from: { id: 3 } }), { dataDateOf: dd, saves: sv }).length === 0, 'pure: not made by an import, or a copied version -> left alone');
+  ok(importRedates(r0(), { dataDateOf: () => '2026-11-02', saves: sv }).length === 0 && importRedates(r0(), { dataDateOf: () => null, saves: sv }).length === 0, 'pure: a data date on or after the stored date, or none -> left alone');
+  ok(importRedates([{ ...r0()[0], cutoffs: [...r0()[0].cutoffs, { id: 8, ver: 2, label: 'Update 2', cutoff_date: '2025-01-16' }] }], { dataDateOf: dd, saves: sv }).length === 0, 'pure: another version already on the data date -> left alone');
+  // the app runs it once, on the first projects load, and says what it changed
+  const ma = { ...projectActions, projApi: createStore({ E, storage: mem(), fetchText: async () => '' }), notes: [], pushUpdate(k, t, d) { ma.notes.push(t + ' · ' + d); }, projErr(e) { ma.err = e.message; },
+    state: { projRows: [], projUi: {} }, setState(p) { Object.assign(ma.state, typeof p === 'function' ? p(ma.state) : p); }, projAuditRows: () => [{ at: Date.parse(today), action: 'save', project: 'OLD', version: 'Update 1', message: 'new project from XER import' }] };
+  await ma.projApi.createProject({ project: proj, code: 'OLD', name: 'Old', industry: 'XER import', startDate: '2025-01-06' });
+  await ma.projLoad(); await ma.projLoad();
+  ok(ma.state.projRows[0].cutoffs[0].cutoff_date === '2025-01-16' && ma.notes.length === 1 && /OLD · Update 1/.test(ma.notes[0]), 'projLoad re-dates on the first load only and says so: ' + ma.notes.join(' | '));
+}
+
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');
 process.exit(fails ? 1 : 0);

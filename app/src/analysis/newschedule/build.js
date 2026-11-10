@@ -19,6 +19,7 @@ import { checkSpec } from '../../agent/scheduleBuilder.js';
 import { mergePlan, applyMerge, normKey } from './merge.js';
 
 import { isoAddDays as addDays } from '../../util/dates.js';
+import { actFinishDay, actStartDay } from '../../util/finishDay.js';
 const DAY = 864e5;
 const idxOf = (start, iso) => Math.round((Date.parse(iso + 'T00:00:00Z') - Date.parse(start + 'T00:00:00Z')) / DAY);
 const isIso = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s + 'T00:00:00Z'));
@@ -130,7 +131,7 @@ export function buildProject(state, { schedule, file = null, mergeOpts = {}, tod
       if (!problems.some(p => p.kind === 'unsolvable')) {
         const lev = res.length && !problems.length ? schedule.level(schedule.order(proj, 'LST'), proj) : null, sch = lev && lev.ok ? lev : cpm;
         finish = addDays(start, Math.max(0, Math.max(0, ...proj.activities.map(x => sch.F[x.id] || 0)) - 1));
-        dates = Object.fromEntries(proj.activities.map(x => [x.id, { start: addDays(start, sch.S[x.id]), finish: addDays(start, x.dur ? sch.F[x.id] - 1 : sch.S[x.id]) }]));
+        dates = Object.fromEntries(proj.activities.map(x => [x.id, { start: addDays(start, actStartDay(x, sch.S[x.id])), finish: addDays(start, x.dur ? sch.F[x.id] - 1 : actFinishDay(x, sch.S[x.id])) }]));
       }
     }
   }

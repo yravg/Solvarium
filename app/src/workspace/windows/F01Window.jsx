@@ -26,6 +26,7 @@ import { makeCtx } from '../logic/ctx.js';
 import * as RP from '../logic/refPaths.js';
 import { calcModel } from '../logic/costModel.js';
 
+import { actFinishDay, actStartDay } from '../../util/finishDay.js';
 const DAY0 = Date.UTC(2024, 6, 15);
 const PAGE_FIELDS = {
   data: ['relPriority', 'name', 'code', 'shortName', 'typeCode', 'snet', 'fnlt', 'factStart', 'factFin', 'volume', 'volUnit', 'priority', 'dph', 'dur', 'cal', 'alap', 'scalable', 'keyVolume', 'adjustable', 'color', 'font', 'fontDefault', 'volDone', 'targetStart', 'targetFin', 'targetStartT', 'targetFinT', 'riskCode', 'mc'],
@@ -306,7 +307,7 @@ export default function F01Window({ api, props, close }) {
           {fld('mcflag', <div className="c01-row" style={{ minHeight: 30 }}>{chk('mc')}</div>, { label: T('f_mc') })}
           {fld('flags', <div className="c01-row" style={{ minHeight: 30 }}>{chk('scalable')}{chk('keyVolume')}{chk('adjustable')}</div>, { label: T('f_flags') })}
           {fld('state', <div className="c01-ro" data-testid="f01-state">{T('st_' + state.key)}{state.factStart == null ? <span className="c01-muted"> · {T('no_factstart')}</span> : null}</div>, { label: T('f_state') })}
-          {fld('early', <div className="c01-ro" data-testid="f01-early">{cal ? fmtDay(cal.S) + ' → ' + fmtDay(act.dur > 0 ? cal.F - 1 : cal.F) : '—'}</div>, { label: T('f_early') })}
+          {fld('early', <div className="c01-ro" data-testid="f01-early">{cal ? fmtDay(actStartDay(act, cal.S)) + ' → ' + fmtDay(actFinishDay(act, cal.F)) : '—'}</div>, { label: T('f_early') })}
           {fld('factStart', inp('factStart', { type: 'date' }))}
           {fld('factFin', inp('factFin', { type: 'date' }))}
           {fld('volDone', inp('volDone', { num: true }))}
@@ -726,8 +727,8 @@ export default function F01Window({ api, props, close }) {
         <div className="c01-row" style={{ marginBottom: 6 }}><button type="button" className="btn sm" data-testid="f01-calc-copy" onClick={copyCalc}>{copied ? T('calc_copied') : T('calc_copy')}</button>{cal ? <span className="c01-chip ok" data-testid="f01-calc-solved">{T('calc_solved')}</span> : null}<span className="c01-muted">{T('calc_nothing')} {T('calc_hint')}</span></div>
         <div data-ws-f01-calc="">
         {cal ? <table className="c01-tbl c01-tiles" data-testid="f01-calc"><tbody>
-          {srow ? null : <><tr><td>{T('es')}</td><td className="num">{fmtDay(cal.S)}</td></tr><tr><td>{T('ef')}</td><td className="num">{fmtDay(act.dur > 0 ? cal.F - 1 : cal.F)}</td></tr></>}
-          {srow ? null : cal.LS != null ? <><tr><td>{T('ls')}</td><td className="num">{fmtDay(cal.LS)}</td></tr><tr><td>{T('lf')}</td><td className="num">{fmtDay(act.dur > 0 ? cal.LF - 1 : cal.LF)}</td></tr></> : null}
+          {srow ? null : <><tr><td>{T('es')}</td><td className="num">{fmtDay(actStartDay(act, cal.S))}</td></tr><tr><td>{T('ef')}</td><td className="num">{fmtDay(actFinishDay(act, cal.F))}</td></tr></>}
+          {srow ? null : cal.LS != null ? <><tr><td>{T('ls')}</td><td className="num">{fmtDay(actStartDay(act, cal.LS))}</td></tr><tr><td>{T('lf')}</td><td className="num">{fmtDay(actFinishDay(act, cal.LF))}</td></tr></> : null}
           {srow ? null : <><tr><td>{T('tf')}</td><td className="num" data-testid="f01-calc-tf">{fc ? fc.tf : cal.TF == null ? '—' : r2(cal.TF) + ' ' + api.unit()}</td></tr><tr><td>{T('ff')}</td><td className="num" data-testid="f01-calc-ff">{fc ? fc.ff : cal.FF == null ? '—' : r2(cal.FF) + ' ' + api.unit()}</td></tr></>}
           <tr><td>{T('critical')}</td><td>{cal.critical ? T('yes') : T('no')}</td></tr><tr><td>{T('f_dur')}</td><td className="num">{act.dur + ' ' + api.unit()}</td></tr>
         </tbody></table> : <p className="c01-muted">{T('no_cpm')}</p>}

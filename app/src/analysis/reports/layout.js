@@ -3,6 +3,7 @@
 // The layout is data (normalizeLayout); scheduleHtml builds the printable page from it. Nothing here writes to the project.
 import { scheduleOf } from '../quality/schedule.js';
 import { isoAdd, dmy } from './portfolio.js';
+import { actFinishDay } from '../../util/finishDay.js';
 
 export const LAYOUT_IDS = ['dwts', 'generic'];
 export const LAYOUT_NAMES = { dwts: 'DWTS P6 schedule', generic: 'Generic' };
@@ -48,7 +49,7 @@ export function scheduleRows(project, cpm, startDate, { groupBy = 'wbs' } = {}) 
     const src = project.activities.find(x => x.id === a.id) || {};
     return {
       kind: 'act', id: a.id, name: a.name, wbs: a.wbs, od: a.dur, rd: a.rem, es: a.es, ef: a.ef, ms: a.dur <= 0, crit: a.crit,
-      start: a.ms ? null : dmy(iso(a.es)), finish: dmy(iso(a.dur > 0 ? a.ef - 1 : a.es)), tf: a.tfWd, cal: a.calName,
+      start: a.ms ? null : dmy(iso(a.es)), finish: dmy(iso(a.dur > 0 ? a.ef - 1 : actFinishDay(src, a.es))), tf: a.tfWd, cal: a.calName,
       res: Object.entries(src.req || {}).filter(([, u]) => u > 0).map(([r]) => r).join(', '),
     };
   });

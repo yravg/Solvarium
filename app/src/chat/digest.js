@@ -22,6 +22,7 @@ import { loopBlock } from '../analysis/quality/integrity.js';
 import { isoAddDays } from '../util/dates.js';
 import { bestEffort } from '../util/safe.js';
 
+import { actFinishDay, actStartDay } from '../util/finishDay.js';
 export const CONTEXT_CAP = 24 * 1024;
 export const NAMED_MAX = 20, CRIT_MAX = 200, FAILING_MAX = 8, REFS_MAX = 5, REF_TEXT_MAX = 4000;
 
@@ -39,7 +40,7 @@ export function namedIds(project, question) {
 function activityRow(a, cpm, startDate) {
   const has = solved(cpm) && cpm.ES[a.id] != null, day = (n) => (n == null || !startDate ? null : isoAddDays(startDate, n));
   return { id: a.id, name: a.name || '', dur: a.dur || 0,
-    start: has ? day(cpm.ES[a.id]) : null, finish: has ? day(a.dur > 0 ? cpm.EF[a.id] - 1 : cpm.EF[a.id]) : null,
+    start: has ? day(actStartDay(a, cpm.ES[a.id])) : null, finish: has ? day(actFinishDay(a, cpm.EF[a.id])) : null,
     totalFloat: has && cpm.TF && Number.isFinite(cpm.TF[a.id]) ? cpm.TF[a.id] : null, critical: has ? isCrit(cpm, a.id) : null,
     preds: (a.preds || []).map(p => ({ id: p.id, type: p.type || 'FS', lag: p.lag || 0 })) };
 }

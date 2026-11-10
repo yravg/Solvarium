@@ -21,7 +21,7 @@ import { matchQuery } from '../agent/agent.js';
 import { TOOL_TIER } from '../agent/tiers.js';
 import { REPORTS_MENU, actOf } from '../workspace/logic/reportsMenu.js';
 import { downloadFile } from '../util/download.js';
-import { finishDayOf } from '../util/finishDay.js';
+import { finishDayOf, actFinishDay, actStartDay } from '../util/finishDay.js';
 import { isoAddDays } from '../util/dates.js';
 import { registerRuntime, runtimeFeatures } from '../workspace/registry.js';
 import { getLocale, tr } from '../i18n/index.js';
@@ -71,7 +71,7 @@ export function createHost(app, record, opts = {}) {
     const s = start(), d = (n) => (n == null ? '' : isoAddDays(s, n));
     return { ok: true, finish: c.makespan, finishDate: d(finishDayOf(c.makespan)), unit: api.unit(), profile: app.calcProfile ? app.calcProfile() : 'day',
       activities: P().activities.map(a => ({ id: a.id, es: c.ES[a.id], ef: c.EF[a.id], ls: c.LS[a.id], lf: c.LF[a.id], tf: c.TF[a.id], critical: isCrit(c, a.id),
-        start: d(c.ES[a.id]), finish: d(a.dur > 0 ? c.EF[a.id] - 1 : c.EF[a.id]) })) };
+        start: d(actStartDay(a, c.ES[a.id])), finish: d(actFinishDay(a, c.EF[a.id])) })) };
   };
   const viewCpm = () => api.cpm() || fail('NOT_FOUND', 'the CPM is not ready');
   const E = () => api.engine() || fail('INTERNAL', 'the engine is not loaded');

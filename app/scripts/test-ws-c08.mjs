@@ -506,13 +506,14 @@ console.log('F62 Trend and variance tables');
   const objs = T.trendObjects(revs);
   ok(objs.length === 1 && objs[0].code === 'MS' && objs[0].directive === 'Finish', 'the objects: the project finish (the Handover milestone)');
   const table = T.trendTable(revs, objs);
-  eq(table[0].points.map(p => p.date), ['2024-07-27', '2024-07-29', '2024-07-30', '2024-07-29'], 'hand: handover on day 12, 14, 15, 14 = 27-Jul, 29-Jul, 30-Jul, 29-Jul');
+  // WF-T21: the Handover finish milestone at exclusive index 12, 14, 15, 14 reads the last day of C (11, 13, 14, 13), the status-bar finish
+  eq(table[0].points.map(p => p.date), ['2024-07-26', '2024-07-28', '2024-07-29', '2024-07-28'], 'hand: handover after C ends on day 11, 13, 14, 13 = 26-Jul, 28-Jul, 29-Jul, 28-Jul');
   const p1 = table[0].points[1];
   ok(p1.objCode === 'MS' && p1.spentObjType === 'Activity' && p1.spentObjCode === 'MS' && p1.structCode === 'Close' && p1.directive === 'Finish' && p1.probTerm === null && p1.method === 'CPM', 'trend row: ObjCode, SpentObjType / Code, StructCode, Directive, Date, ProbTerm, Method');
   const vt = T.varianceTable(revs, table[0], { baseIdx: 0, contractIso: '2024-07-28' });
   eq(vt.map(r => r.dPrev), [0, 2, 1, -1], 'variance against the previous version: 0, +2, +1, -1 wd');
   eq(vt.map(r => r.dBase), [0, 2, 3, 2], 'against the baseline Update 1: 0, +2, +3, +2 wd (cumulative slip)');
-  eq(vt.map(r => r.dContract), [-1, 1, 2, 1], 'against the contract date 28-Jul: -1, +1, +2, +1 wd');
+  eq(vt.map(r => r.dContract), [-2, 0, 1, 0], 'against the contract date 28-Jul: -2, 0, +1, 0 wd (26, 28, 29, 28 Jul)');
   const vt2 = T.varianceTable(revs, table[0], { baseIdx: 1 });
   eq(vt2.map(r => r.dBase), [-2, 0, 1, 0], 'another baseline (Update 2) re-bases the variance');
   // probability trend
@@ -534,7 +535,7 @@ console.log('F62 Trend and variance tables');
   ok(rep.rows.length === 5 && rep.rows[0][3] === 'Δ previous' && rep.rows[2][3] === '+2 wd' && rep.rows[4][4] === '+2 wd' && /^# Variance trend/.test(rep.md) && rep.csv.split('\n')[0].includes('Version'), 'variance trend report: header, +2 wd on Update 2, Markdown and CSV');
   ok(T.runReport('variance-trend', { revs, stored: st, series: ser, versions: '2..3' }).rows.length === 3, 'report.run("variance-trend", { versions: "2..3" }) covers two versions');
   ok((() => { try { T.runReport('variance-trend', { revs, stored: st, series: ser, versions: '0..9' }); } catch (e) { return /versions must look like/.test(e.message); } return false; })() && (() => { try { T.runReport('nope', { revs, stored: st, series: ser }); } catch (e) { return /Unknown report template/.test(e.message); } return false; })(), 'a bad range or template is refused with the reason');
-  eq(T.runReport('finish-trend', { revs, stored: st, series: ser }).rows[1], ['Update 1', '2024-07-27'], 'finish trend by milestone');
+  eq(T.runReport('finish-trend', { revs, stored: st, series: ser }).rows[1], ['Update 1', '2024-07-26'], 'finish trend by milestone = the CPM finish 26-Jul (F36, line 399)');
   { const RF = await import('../src/workspace/logic/reportFormats.js'), { unzipSync, strFromU8 } = await import('fflate');
     const rr = T.runReport('variance-trend', { revs, stored: st, series: ser, versions: '1..4', format: 'docx' });
     eq([rr.format, rr.rep.title, rr.rep.subtitle, rr.rep.sections[0].cols[0], rr.rep.sections[0].rows.length], ['docx', 'Variance trend · monthly', 'Versions 1..4 of ' + revs.length, 'Object', rr.rows.length - 1], 'the report carries its model: title, version range, header, rows');

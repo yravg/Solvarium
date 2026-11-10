@@ -55,6 +55,7 @@ import { parseNum, fmtDay } from './i18n/format.js';
 import { dataCrashError as crashError } from './crash/validate.js';
 import { parsePredText, describeLinks } from './util/preds.js';
 import { pickNextAction } from './util/shell.js';
+import { actFinishDay } from './util/finishDay.js';
 import { projectBac, moneyFull, spiderKpiUnits, calcHelp } from './util/projFmt.js';
 import { spiderContractValue } from './analysis/gantt/spiderPanes.js';
 import { normalizeSettings } from './analysis/gantt/settings.js';
@@ -539,7 +540,7 @@ export default class App extends React.Component {
     const spDay = (ms) => fmtDay(ms);
     const schedName = spData ? (spData.run ? tr('spider.dash_src_rsc') : tr('spider.dash_src_cpm')) : this.leveled && this.leveled.ok ? 'AIRL leveled schedule' : 'CPM baseline';
     const dateOfS = (id) => { const r = spData && spData.a.byCode.get(id); if (r) { const l = spData.run && spData.run.rows.get(id); return spDay(l ? l.S : r.ES); } return schedRes.S[id] === undefined ? '—' : this.fmtDate(schedRes.S[id]); };
-    const dateOfF = (id, dur) => { const r = spData && spData.a.byCode.get(id); if (r) { const l = spData.run && spData.run.rows.get(id); return spDay(l ? l.F : r.EF); } return schedRes.F[id] === undefined ? '—' : this.fmtDate(dur > 0 ? schedRes.F[id] - 1 : schedRes.F[id]); };
+    const dateOfF = (id, act) => { const r = spData && spData.a.byCode.get(id); if (r) { const l = spData.run && spData.run.rows.get(id); return spDay(l ? l.F : r.EF); } return schedRes.F[id] === undefined ? '—' : this.fmtDate(actFinishDay(act, schedRes.F[id])); };
     const draft = st.tab === 'data' ? this.ensureDraft() : (st.draft || { resources: [], activities: [], dayCost: 0, deadlineWd: '', penaltyPerDay: 0 });
     const rev = st.editRev + ':' + st.datasetKey;
     const dEditable = p.activities.length <= 40;
@@ -562,7 +563,7 @@ export default class App extends React.Component {
       ...(({ links, errors }) => ({ predErr: errors.join('; '), predTip: describeLinks(links) }))(predCheck(a)),
       nameKey: rev + ':n' + a.id, durKey: rev + ':d' + a.id, calKey: rev + ':c' + a.id, predsKey: rev + ':p' + a.id,
       name: a.name, dur: a.dur, cal: a.cal, preds: a.preds,
-      sd: dateOfS(a.id), fd: dateOfF(a.id, (p.activities.find(x => x.id === a.id) || { dur: 0 }).dur),
+      sd: dateOfS(a.id), fd: dateOfF(a.id, p.activities.find(x => x.id === a.id) || { dur: 0 }),
       onName: e => this.setDraft(d => d.activities[i].name = e.target.value),
       onDur: e => this.setDraft(d => d.activities[i].dur = e.target.value),
       onCal: e => this.setDraft(d => d.activities[i].cal = e.target.value), calOpts: Object.entries(p.calendars).filter(([k]) => k !== 'wd5' && k !== 'all7').map(([k, c]) => ({ id: k, name: c.name || k })),
@@ -582,7 +583,7 @@ export default class App extends React.Component {
     })) : [];
     const dActsRo = !dEditable ? p.activities.slice(0, 130).map(a => ({
       id: a.id, name: a.name, dur: a.dur, cal: a.cal || p.defaultCal,
-      sd: dateOfS(a.id), fd: dateOfF(a.id, a.dur), contractDate: a.contract ? (a.contractDate || '') : '',
+      sd: dateOfS(a.id), fd: dateOfF(a.id, a), contractDate: a.contract ? (a.contractDate || '') : '',
       crashCut: a.crash ? a.crash.maxCut : '', crashCost: a.crash ? a.crash.costPerDay : '',
       preds: a.preds.map(x => x.id).join(','), req: Object.entries(a.req || {}).map(([k, v]) => v + '×' + k).join(' ') || '—',
     })) : [];

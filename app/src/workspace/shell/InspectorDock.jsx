@@ -13,6 +13,7 @@ import { listTags, tagProject } from '../logic/schedulePage.js';
 import { parseDateLoose } from '../logic/selectionOps.js';
 import ActivityComments from './ActivityComments.jsx';
 
+import { actFinishDay } from '../../util/finishDay.js';
 export const DAY = 86400000;
 const dash = '—';
 // A card: the mock's details.g. Only the first summary icon of the mock carries `ch` (its rotate rule), so `ch` is a prop.
@@ -159,7 +160,7 @@ export function DockNotes({ app, id }) {
 }
 
 // The CPM dates of one activity on the day grid, in UTC ms (finish = its last day), null while it is not placed.
-export const cpmFacts = (a, r, t0) => (a && r && r.S[a.id] !== undefined ? { dur: a.dur, start: t0 + r.S[a.id] * DAY, finish: t0 + (a.dur > 0 ? r.F[a.id] - 1 : r.F[a.id]) * DAY } : null);
+export const cpmFacts = (a, r, t0) => (a && r && r.S[a.id] !== undefined ? { dur: a.dur, start: t0 + r.S[a.id] * DAY, finish: t0 + actFinishDay(a, r.F[a.id]) * DAY } : null);
 const tagCpm = new Map(); // version id : tag id : saved at -> the tag's activities and CPM, solved once per page
 export function tagsOf(app, id) {
   const act = app.projActive ? app.projActive() : null, store = app.projApi;

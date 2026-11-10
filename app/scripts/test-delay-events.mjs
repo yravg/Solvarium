@@ -62,7 +62,7 @@ ok(rL.ok && rS.ok && rM.ok, 'the three synthetic files read as documents (PDF, W
 console.log('delayCandidates: the events the paperwork states');
 const cL = delayCandidates(rL.ref, P);
 ok(cL.length === 1, 'letter: one event (the sentences that name no activity join the one that names A3)');
-ok(cL[0].title === 'Late access to Area B Access to Area B was delayed from…' && cL[0].acts.map(a => a.id).join() === 'A3' && cL[0].page === 1, 'letter: title from the subject line (the PDF text layer runs it into the next line: cut at 60 characters), A3 named, page 1');
+ok(cL[0].title === 'Late access to Area B' && cL[0].acts.map(a => a.id).join() === 'A3' && cL[0].page === 1, 'letter: title = the subject line (WF-T21: the PDF text layer keeps its line breaks, so the next line is not run into it), A3 named, page 1: ' + cL[0].title);
 ok(cL[0].date.iso === '2025-01-20' && cL[0].date.from === 'text', 'letter: event date 20/01/2025, the first date of "delayed from 20/01/2025 to 31/01/2025"');
 ok(cL[0].wd === 9 && cL[0].dur.unit === 'range' && cL[0].uncertain.some(u => /counted from 20\/01\/2025 to 31\/01\/2025, 9 working days Monday to Friday/.test(u)), 'letter: 9 working days counted from the range (21-24 Jan, 27-31 Jan), marked uncertain with the rule');
 const cS = delayCandidates(rS.ref, P);

@@ -5,7 +5,8 @@
 //
 // Contract
 //   refFromBook(name, size, book) -> ref   book = readDsvBook(bytes): { sheets: [{ name, rows }] }; a cell is a value or { v, f }
-//   refFromText(name, size, text) -> ref   a CSV / TXT file: one sheet named after the file, one row per non-empty line
+//   refFromText(name, size, text) -> ref   a CSV / TXT file: one sheet named after the file, one row per non-empty record (RFC 4180 quotes;
+//       the first line picks the separator: tab, else ';' without ',', else ',')
 //   ref = { name, size, sheets: [{ name, rows: [[text]] }] }   empty rows and trailing empty cells dropped; a date cell is YYYY-MM-DD
 //   refsBlock(refs, max = REF_MAX_CHARS) -> string   what the model reads before the question ('' for no refs); cut at max characters on a
 //       row boundary, the cut said in the text
@@ -19,6 +20,7 @@
 //   2000-01-01 and 2100-01-01 is read as a date; a plain number in that range would also need to be a multiple of 1440 above 15.7 million.
 // Refusals: nothing throws; missing input gives an empty ref.
 import { docsBlock, refsNote } from '../../agent/docsBlock.js'; // pure, no imports
+import { readCsv } from '../../util/csv.js'; // RFC 4180 (WF-T21: quoted commas stay in their cell)
 
 export const REF_MAX_CHARS = 20000;
 export const READOUT_ROWS = 8;
@@ -43,8 +45,9 @@ export function refFromBook(name, size, book) {
 }
 
 export function refFromText(name, size, text) {
-  const lines = String(text || '').replace(/^﻿/, '').split(/\r?\n/).filter(l => l.trim());
-  const rows = lines.map(l => (l.includes('\t') ? l.split('\t') : l.includes(';') && !l.includes(',') ? l.split(';') : l.split(',')).map(x => x.trim().replace(/^"(.*)"$/, '$1')));
+  const t = String(text || '').replace(/^\uFEFF/, ''), first = t.split(/\r?\n/).find(l => l.trim()) || '';
+  const delim = first.includes('\t') ? '\t' : first.includes(';') && !first.includes(',') ? ';' : ','; // the header line decides, as before per line
+  const rows = readCsv(t, delim).map(r => r.map(x => x.trim()));
   return { name: String(name || ''), size: Number(size) || 0, sheets: rows.length ? [{ name: String(name || ''), rows: rowsOf(rows) }] : [] };
 }
 

@@ -5,6 +5,7 @@ import { spiderAnalysis } from '../../analysis/parity/api.js';
 import { daygridAnalysis } from '../logic/reserveView.js';
 import { fmtFloatValue, spiderSortValue } from '../../analysis/gantt/spiderCols.js';
 
+import { actFinishDay, actStartDay } from '../../util/finishDay.js';
 // Free float in days as the Gantt's FF column states it (the Spider float set of the plan on screen, or the same set on the day grid schedule).
 export function freeFloatOf(app, id) {
   try {
@@ -29,9 +30,9 @@ export function activityFacts(app, id) {
   }
   const S = dd.S[id], F = dd.F[id];
   f.critical = app.critSet(dd).has(id);
-  if (S !== undefined) { f.start = app.fmtDate(S); f.finish = app.fmtDate(a.dur > 0 ? F - 1 : F); }
+  if (S !== undefined) { f.start = app.fmtDate(actStartDay(a, S)); f.finish = app.fmtDate(actFinishDay(a, F)); }
   const b = app.baseline; // late dates: the day-grid CPM the Gantt already solved (same reading as the bottom Status)
-  if (b && b.LS && b.LS[id] !== undefined) { f.ls = app.fmtDate(b.LS[id]); f.lf = app.fmtDate(a.dur > 0 ? b.LF[id] - 1 : b.LF[id]); }
+  if (b && b.LS && b.LS[id] !== undefined) { f.ls = app.fmtDate(actStartDay(a, b.LS[id])); f.lf = app.fmtDate(actFinishDay(a, b.LF[id])); }
   const tf = app.baseline.TF[id];
   f.tf = tf === undefined ? '—' : tf + 'd';
   try {
