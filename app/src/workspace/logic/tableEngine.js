@@ -43,6 +43,7 @@ import { spiderCosts, spiderCostRows } from './spiderFields/cost.js';
 import { engineApi } from '../../engine/engineApi.js';
 import { elementCounts } from '../../bim/counts.js';
 
+import { actFinishDay } from '../../util/finishDay.js';
 export const VIEWS = ['activities', 'links', 'resources', 'calendars', 'assignments', 'costComponents', 'costCentres', 'materials', 'materialSets', 'users', 'project', 'teams'];
 // T-01: the other views of the catalogue pane (tableViews.js) are raw: parked Spider tables shown read-only from the import carry, so they have no saved layout of their own
 const COST_VIEWS = ['costComponents', 'costCentres', 'materials', 'materialSets'];
@@ -165,8 +166,8 @@ function expVal(p, a, plan, mod, ctx) {
 // comparison modifier of a day-index date or a duration
 function cmpDay(p, a, cur, kind, mod, ctx) {
   if (mod === 'current' || !mod) return cur;
-  const bl = kind === 'start' ? a.blStart : kind === 'finish' ? (a.blFinish != null ? (a.dur > 0 ? a.blFinish - 1 : a.blFinish) : null) : (a.blStart != null && a.blFinish != null ? workDaysBetween(calOf(p, a), a.blStart, a.blFinish) : null);
-  const cmpv = ctx.compared && ctx.compared.S ? (kind === 'start' ? ctx.compared.S[a.id] : kind === 'finish' ? (ctx.compared.F[a.id] != null ? (a.dur > 0 ? ctx.compared.F[a.id] - 1 : ctx.compared.F[a.id]) : null) : (ctx.compared.F[a.id] != null ? workDaysBetween(calOf(p, a), ctx.compared.S[a.id], ctx.compared.F[a.id]) : null)) : null;
+  const bl = kind === 'start' ? a.blStart : kind === 'finish' ? (a.blFinish != null ? actFinishDay(a, a.blFinish) : null) : (a.blStart != null && a.blFinish != null ? workDaysBetween(calOf(p, a), a.blStart, a.blFinish) : null);
+  const cmpv = ctx.compared && ctx.compared.S ? (kind === 'start' ? ctx.compared.S[a.id] : kind === 'finish' ? (ctx.compared.F[a.id] != null ? actFinishDay(a, ctx.compared.F[a.id]) : null) : (ctx.compared.F[a.id] != null ? workDaysBetween(calOf(p, a), ctx.compared.S[a.id], ctx.compared.F[a.id]) : null)) : null;
   if (mod === 'baseline') return bl != null ? bl : null;
   if (mod === 'compared') return cmpv != null ? cmpv : null;
   const ref = bl != null ? bl : cmpv;
@@ -196,7 +197,7 @@ function operFields(F, project, ctx, cpm) {
   const num = (model, a, col) => { if (model != null) return model; const c = cell(a, col); return c !== '' && Number.isFinite(Number(c)) ? Number(c) : null; };
   const intr = (a) => a.intr;
   const iso = (d) => (d == null ? '' : isoOfDay(ctx.day0 || 0, d));
-  const early = (key, name, alt, pick, last) => F(key, name, alt, 'primary', 'date', { w: 84, get: (a) => { const d = spDay(ctx, a, pick, last); if (d !== undefined) return d; const v = cpm[pick] ? cpm[pick][a.id] : null; return v == null ? null : last && a.dur > 0 ? v - 1 : v; } });
+  const early = (key, name, alt, pick, last) => F(key, name, alt, 'primary', 'date', { w: 84, get: (a) => { const d = spDay(ctx, a, pick, last); if (d !== undefined) return d; const v = cpm[pick] ? cpm[pick][a.id] : null; return v == null ? null : last ? actFinishDay(a, v) : v; } });
   const eva = (key, name, alt, k) => F(key, name, alt, 'eva', k === 'cpi' || k === 'spi' ? 'number' : 'money', { w: 84, get: (a) => { const x = evaRows(project, cpm).get(a.id); return x && x[k] != null ? x[k] : null; } });
   const pct = (v) => (v == null || !Number.isFinite(v) ? null : v * 100);
   const evaF = (key, name, alt, pick, type = 'number') => F(key, name, alt, 'eva', type, { w: 84, get: (a) => { const x = evaRows(project, cpm).get(a.id), v = x ? pick(x) : null; return v == null || !Number.isFinite(v) ? null : v; } });
@@ -231,11 +232,11 @@ function operFields(F, project, ctx, cpm) {
     // Monte Carlo result of the open version: the share of iterations in which the activity is critical (Spider 0..1) and, for a tracked activity, its P80 finish.
     // ASSUMED: ProbTerm = the P80 date of the simulated finish, shown as the last working day like Fin (the trend table takes the same P80); Spider's own activity ProbTerm is blank in every export.
     F('critIndex', 'Criticality index', 'f_CritIndex', 'reserves', 'number', { w: 70, mc: true, get: (a) => { const c = ctx.risk && ctx.risk.crit; return c && c[a.id] != null ? c[a.id] : null; } }),
-    F('probTerm', 'Probable term (P80)', 'ProbTerm', 'mc', 'isodate', { w: 96, mc: true, get: (a) => { const k = tracked(a); if (k < 0) return ''; const p = p80Of(ctx.risk, k); return p == null ? '' : iso(a.dur > 0 ? p - 1 : p); } }),
+    F('probTerm', 'Probable term (P80)', 'ProbTerm', 'mc', 'isodate', { w: 96, mc: true, get: (a) => { const k = tracked(a); if (k < 0) return ''; const p = p80Of(ctx.risk, k); return p == null ? '' : iso(actFinishDay(a, p)); } }),
     // T-03 Monte Carlo group: the P50 / P80 finish of a tracked activity (last working day) and the probability of meeting its term. ASSUMED: field names f_P50Fin / f_P80Fin / f_ProbTermPct are ours (Spider has none documented);
     // "term" = the target finish when the activity has one, else its CPM finish; the value is the share of iterations that finish on or before it, in percent.
-    F('mcP50', 'P50 finish', 'f_P50Fin', 'mc', 'isodate', { w: 96, mc: true, get: (a) => { const k = tracked(a); if (k < 0) return ''; const p = pctsOf(ctx.risk, k)[50]; return p == null ? '' : iso(a.dur > 0 ? p - 1 : p); } }),
-    F('mcP80', 'P80 finish', 'f_P80Fin', 'mc', 'isodate', { w: 96, mc: true, get: (a) => { const k = tracked(a); if (k < 0) return ''; const p = p80Of(ctx.risk, k); return p == null ? '' : iso(a.dur > 0 ? p - 1 : p); } }),
+    F('mcP50', 'P50 finish', 'f_P50Fin', 'mc', 'isodate', { w: 96, mc: true, get: (a) => { const k = tracked(a); if (k < 0) return ''; const p = pctsOf(ctx.risk, k)[50]; return p == null ? '' : iso(actFinishDay(a, p)); } }),
+    F('mcP80', 'P80 finish', 'f_P80Fin', 'mc', 'isodate', { w: 96, mc: true, get: (a) => { const k = tracked(a); if (k < 0) return ''; const p = p80Of(ctx.risk, k); return p == null ? '' : iso(actFinishDay(a, p)); } }),
     F('probTermPct', 'Prob. term, %', 'f_ProbTermPct', 'mc', 'number', { w: 80, mc: true, get: (a) => { const k = tracked(a); if (k < 0) return null; const t = a.targetFin != null ? a.targetFin - 1 : cpm.F && cpm.F[a.id] != null ? cpm.F[a.id] - 1 : null; const p = t == null ? null : probBy(ctx.risk, k, t); return p == null ? null : Math.round(p * 10000) / 100; } }),
     F('split', 'Split', 'Split', 'other', 'enum', { w: 60, options: YN, get: (a) => flag(a, intr(a) && intr(a).split, 'Split') }),
     F('contWork', 'Continuous work', 'f_ContinuousWork', 'other', 'enum', { w: 70, options: YN, get: (a) => flag(a, intr(a) && intr(a).continuous, 'f_ContinuousWork') }),
@@ -278,7 +279,8 @@ export function catalog(view, project, ctx = {}) {
     const remH = (a) => { const r = spRowOf(ctx, a); return r && r.durH != null ? r.durH : rem(a) * hpdOf(project, a); }, remOf = (a) => { const r = spRowOf(ctx, a); return r && r.durD != null ? r.durD : rem(a); };
     // a Spider project's costs from its cost tables (spiderFields/cost.js: remaining / actual / total), else the day grid's rate card
     let spc; const spCost = (a) => { if (spc === undefined) spc = spiderCosts(project, remH, costVia); return spc ? spc.get(a.id) : null; }, costOf = (a) => { const c = spCost(a); return c ? c.total : costPlan(project, a); };
-    const S = (a) => (cpm.S ? cpm.S[a.id] : null), Fi = (a) => (cpm.F && cpm.F[a.id] != null ? (a.dur > 0 ? cpm.F[a.id] - 1 : cpm.F[a.id]) : null);
+    const S = (a) => (cpm.S ? cpm.S[a.id] : null), Fi = (a) => { const f = cpm.F ? cpm.F[a.id] : null; return f == null ? null : spRowOf(ctx, a) ? f - (a.dur > 0 ? 1 : 0) : actFinishDay(a, f); };
+    // ^ a Spider row's day grid (spiderLevel.js cpmForApp) already puts a milestone on its own day; the engine's sits on the morning after (WF-T21)
     const list = [
       F('id', 'ID', 'Code', 'primary', 'text', { editable: !ctx.spider, w: 64, frozen: true, form: 'code' }),
       F('name', 'Activity', 'Name', 'primary', 'text', { editable: true, w: 220, frozen: true, form: 'name' }),
@@ -291,7 +293,7 @@ export function catalog(view, project, ctx = {}) {
       F('finish', 'Finish', 'Fin', 'primary', 'date', { w: 84, mods: { cmp: true, risk: true }, get: (a, m) => cmpDay(project, a, Fi(a), 'finish', m.cmp, ctx) }),
       // the CPM dates under a levelled plan (ctx.early, else the schedule on screen); an ALAP activity's are its late dates, as Spider (spiderLevel.js cpmES)
       F('earlyStart', 'Start [Early]', 'EarlyStart', 'primary', 'date', { w: 84, get: (a) => { const d = spDay(ctx, a, 'ES'); if (d !== undefined) return d; const e = ctx.early || cpm; return e.S ? e.S[a.id] : null; } }),
-      F('earlyFin', 'Finish [Early]', 'EarlyFin', 'primary', 'date', { w: 84, get: (a) => { const d = spDay(ctx, a, 'EF', true); if (d !== undefined) return d; const e = ctx.early || cpm; return e.F && e.F[a.id] != null ? (a.dur > 0 ? e.F[a.id] - 1 : e.F[a.id]) : null; } }),
+      F('earlyFin', 'Finish [Early]', 'EarlyFin', 'primary', 'date', { w: 84, get: (a) => { const d = spDay(ctx, a, 'EF', true); if (d !== undefined) return d; const e = ctx.early || cpm; return e.F && e.F[a.id] != null ? actFinishDay(a, e.F[a.id]) : null; } }),
       F('snet', 'Start [NET]', 'StartDir', 'primary', 'isodate', { editable: true, w: 96, form: 'snet' }),
       F('fnlt', 'Finish [NLT]', 'FinDir', 'primary', 'isodate', { editable: true, w: 96, form: 'fnlt' }),
       F('cal', 'Calendar', 'Calen', 'primary', 'enum', { editable: true, w: 80, form: 'cal', options: Object.values(project.calendars || {}).map(c => ({ value: c.id, label: c.id + ' · ' + (c.name || c.id) })) }),
@@ -528,7 +530,7 @@ export function rowsOf(view, project, ctx = {}) {
     let r = null; if (ctx.cpm && ctx.cpm.S) try { r = analyseProject(project, ctx.cpm, isoOfDay(ctx.day0 != null ? ctx.day0 : 0, 0)).result; } catch { r = null; }
     const k = ctx.risk && ctx.risk.tracked && ctx.risk.tracked.length ? p80Of(ctx.risk, 0) : null, last = acts.find(a => a.id === (ctx.risk && ctx.risk.tracked || [])[0]);
     const n = (v) => (v == null || !Number.isFinite(v) ? null : v);
-    return [{ id: 'project', name: project.name || 'Project', npv: r ? n(r.npv) : null, irr: r ? n(r.irr) : null, mirr: r ? n(r.mirr) : null, probTerm: k == null ? '' : isoOfDay(ctx.day0 || 0, last && last.dur > 0 ? k - 1 : k) }];
+    return [{ id: 'project', name: project.name || 'Project', npv: r ? n(r.npv) : null, irr: r ? n(r.irr) : null, mirr: r ? n(r.mirr) : null, probTerm: k == null ? '' : isoOfDay(ctx.day0 || 0, last ? actFinishDay(last, k) : k) }];
   }
   if (COST_VIEWS.includes(view)) {
     const ext = project.ext || {}, k = costOf(project, ctx);
