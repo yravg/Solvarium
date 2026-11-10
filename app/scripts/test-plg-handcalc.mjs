@@ -104,7 +104,7 @@ function fakeApp(project) {
     toastUndo(t) { this.toasts.push(t); }, downloadText(name, text) { this.files.push({ name, text }); },
     day0ISO: () => '2024-07-15', startUTC: () => Date.UTC(2024, 6, 15), exportBase: () => 'hand', minuteOut: () => null, calcProfile: () => 'day', calcState: () => ({ level: false }), _custom: null,
   };
-  for (const k of ['ruleStamp', 'ruleMissNotify', 'onExportCSV', 'onExportXER', 'exportRes']) app[k] = (k.startsWith('rule') ? spiderActions : ioActions)[k].bind(app);
+  for (const k of ['ruleStamp', 'ruleMissNotify', 'onExportCSV', 'onExportXER', 'xerTextOpen', 'exportRes']) app[k] = (k.startsWith('rule') ? spiderActions : ioActions)[k].bind(app);
   app.calcStamp = () => ['Day grid', app.ruleStamp()].filter(Boolean).join(' · ');
   return app;
 }
