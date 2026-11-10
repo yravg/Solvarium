@@ -2,6 +2,7 @@
 // go through normalizeArgs and agent.resolveEditIntent in the browser.
 //   credits mode: the server's house key from env: SOLV_CHAT_UPSTREAM_KEY [, SOLV_CHAT_UPSTREAM_PROVIDER (a provider preset id,
 //                 default openrouter), SOLV_CHAT_UPSTREAM_BASE_URL]. No key -> null (the turn answers upstream_error).
+//                 A house key on the Anthropic provider (SOLV_CHAT_UPSTREAM_PROVIDER=claude) sends the Anthropic id (catalogue.mjs ANTHROPIC_IDS).
 //                 SOLV_CHAT_FAKE=1: the deterministic fake below, for tests and offline demos.
 //                 SOLV_CHAT_UPSTREAM_ORG=<org id> (dev only, no SOLV_CHAT_UPSTREAM_KEY, NODE_ENV not production): the house key is that
 //                 organisation's stored provider and key (server/ai.mjs, decrypted on the server only, never returned or logged). An
@@ -10,7 +11,7 @@
 //   key mode:     the organisation's stored key through server/ai.mjs (byokChat); the key never leaves the server.
 // Each call takes an optional system prompt (the turn context) and resolves to { text, inTok, outTok } and reports pieces through onDelta(text). Errors carry e.status (provider HTTP status).
 import { callModel, presetById } from '../../app/src/agent/models.js';
-import { tokensOf, promptTokens } from './catalogue.mjs';
+import { tokensOf, promptTokens, ANTHROPIC_IDS } from './catalogue.mjs';
 
 const lastUser = (messages) => String(([...messages].reverse().find(m => m && m.role === 'user') || {}).content || '');
 const wait = (ms, signal) => new Promise((res, rej) => {
@@ -64,7 +65,8 @@ export function createUpstream({ env = process.env, ai, fetchImpl = globalThis.f
         return run((d) => ai.byokChat(houseOrg, { model: b.provider === 'openrouter' ? model : undefined, system, messages }, d, signal), withSystem(system, messages), onDelta);
       }
       if (!house) throw Object.assign(new Error('no house key'), { status: 0, noUpstream: true });
-      return run((d) => callModel({ ...house, model }, system, messages, fetchImpl, d, signal), withSystem(system, messages), onDelta);
+      const wire = house.kind === 'anthropic' ? (ANTHROPIC_IDS[model] || model) : model;
+      return run((d) => callModel({ ...house, model: wire }, system, messages, fetchImpl, d, signal), withSystem(system, messages), onDelta);
     },
     async byok(orgId, model, messages, onDelta, signal, system = '') {
       return run((d) => ai.byokChat(orgId, { model, system, messages }, d, signal), withSystem(system, messages), onDelta);

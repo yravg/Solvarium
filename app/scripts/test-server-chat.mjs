@@ -8,7 +8,8 @@ import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 import { createTopup } from '../../server/chat/topup.mjs';
-import { MODELS, creditsFor, holdFor, modelById } from '../../server/chat/catalogue.mjs';
+import { MODELS, AUTO, creditsFor, holdFor, modelById } from '../../server/chat/catalogue.mjs';
+import { createUpstream } from '../../server/chat/upstream.mjs';
 import { parseFrames, streamTurn } from '../src/chat/api.js';
 
 let fails = 0, passes = 0;
@@ -74,6 +75,21 @@ try {
     // 1M output tokens of DeepSeek: 1.10 USD x 16000 x 1.35 / 100 = 237.6 -> 238 credits
     ok(creditsFor(ds, 0, 1e6) === 238 && creditsFor(ds, 0, 0) === 0 && creditsFor(ds, 1, 0) === 1, 'credits = token cost x Rp16.000 x 1.35 / Rp100, rounded up; nothing used costs nothing');
     ok(holdFor(ds, msg('hi')) >= creditsFor(ds, 3, 2048), 'a hold covers the prompt and the longest reply');
+    ok(AUTO.free === 'deepseek/deepseek-chat' && AUTO.plus === 'anthropic/claude-sonnet-5.5' && AUTO.pro === 'anthropic/claude-sonnet-5.5', 'Auto is Claude Sonnet 5.5 on Plus and Pro, DeepSeek on Free');
+    ok(!!modelById('anthropic/claude-opus-5.5') && !!modelById('anthropic/claude-sonnet-5.5'), 'Claude Opus 5.5 stays selectable in the catalogue');
+  }
+  console.log('house key on the Anthropic API maps the catalogue id');
+  {
+    const seen = [];
+    const anthropicFetch = async (url, init) => { seen.push({ url, body: JSON.parse(init.body), key: (init.headers || {})['x-api-key'] }); return new Response(JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'hi' }] }), { status: 200, headers: { 'content-type': 'application/json' } }); };
+    const msgs = [{ role: 'user', content: 'hello' }];
+    const claudeUp = createUpstream({ env: { SOLV_CHAT_UPSTREAM_KEY: KEY, SOLV_CHAT_UPSTREAM_PROVIDER: 'claude' }, fetchImpl: anthropicFetch });
+    const a = await claudeUp.credits('anthropic/claude-sonnet-5.5', msgs);
+    ok(seen.length === 1 && /api\.anthropic\.com\/v1\/messages$/.test(seen[0].url) && seen[0].body.model === 'claude-sonnet-5-5' && seen[0].key === KEY && a.text === 'hi', 'the Anthropic wire call uses claude-sonnet-5-5 with the house key');
+    const orUp = createUpstream({ env: { SOLV_CHAT_UPSTREAM_KEY: KEY }, fetchImpl: anthropicFetch });
+    const orSeen = seen.length;
+    await orUp.credits('anthropic/claude-sonnet-5.5', msgs);
+    ok(seen.length === orSeen + 1 && /openrouter\.ai/.test(seen[orSeen].url) && seen[orSeen].body.model === 'anthropic/claude-sonnet-5.5', 'OpenRouter stays the default upstream and takes the catalogue id');
   }
 
   console.log('me, starter, wallets');
