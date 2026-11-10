@@ -137,13 +137,13 @@ export function ocrPlan({ name, twin, pages = [], zones = [] }) {
   return { mode: zones.length ? 'ocr' : 'name', review, dropped, signatures };
 }
 
-/** share of dark pixels (luminance < 128) of an RGBA buffer, inside rect { left, top, width, height } (default the whole image) */
-export function inkOf(rgba, w, h, rect = { left: 0, top: 0, width: w, height: h }) {
+/** share of dark pixels (luminance < below, default 128) of an RGBA buffer, inside rect { left, top, width, height } (default the whole image) */
+export function inkOf(rgba, w, h, rect = { left: 0, top: 0, width: w, height: h }, below = 128) {
   const x0 = Math.max(0, rect.left), y0 = Math.max(0, rect.top), x1 = Math.min(w, rect.left + rect.width), y1 = Math.min(h, rect.top + rect.height);
   let dark = 0;
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
     const i = (y * w + x) * 4;
-    if (0.299 * rgba[i] + 0.587 * rgba[i + 1] + 0.114 * rgba[i + 2] < 128 && rgba[i + 3] > 0) dark++;
+    if (0.299 * rgba[i] + 0.587 * rgba[i + 1] + 0.114 * rgba[i + 2] < below && rgba[i + 3] > 0) dark++;
   }
   const n = Math.max(0, x1 - x0) * Math.max(0, y1 - y0);
   return n ? dark / n : 0;
@@ -211,6 +211,7 @@ export async function ocrScan(bytes, { name, zones, render = renderPages, reader
   return { ...ocrPlan({ name, pages, zones: out }), pages: pages.length };
 }
 
+const FAINT = 200; // a weak photocopy prints grey, lighter than the 128 line the signature and blank-zone checks use
 export const OCR_LOW = 70; // a page under this mean confidence is named, so its figures get checked against the page
 /** ocrText(bytes, { maxChars, render, reader }) -> { pages, text, truncated, ocr: { confidence, lowPages } }: the whole text of a scan as
  *  "[page N] ..." blocks (the shape io/pdfText.js gives for a text layer), blank pages skipped. Throws when nothing readable is found. */
@@ -220,7 +221,7 @@ export async function ocrText(bytes, { maxChars = 24000, render = renderPages, r
   try {
     for (let i = 0; i < shots.length && !truncated; i++) {
       const s = shots[i];
-      if (inkOf(s.rgba, s.width, s.height) < BLANK_INK) continue;
+      if (inkOf(s.rgba, s.width, s.height, undefined, FAINT) < BLANK_INK) continue; // blank: nothing darker than light grey
       rd = rd || await reader();
       const r = await rd.read(s.image, { left: 0, top: 0, width: s.width, height: s.height }), t = clean(r.text);
       if (!t) continue;
