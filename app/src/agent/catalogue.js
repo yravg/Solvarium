@@ -130,6 +130,7 @@ export function findFeature(cat, query) {
 }
 
 const MIN = 2, MORE = 2;
+const GENERIC = new Set(['back', 'open', 'view', 'set', 'new', 'add', 'save', 'start', 'end', 'edit', 'show', 'run', 'file', 'data', 'list', 'table', 'report']); // words a question uses in any sentence: they do not name a feature on their own
 const byId = (cat, id) => ((cat && cat.records) || []).find(r => r.id === id) || null;
 const openable = (r) => !!(r && !r.locked && !r.needs.gated && r.open.window);
 
@@ -149,7 +150,8 @@ const chip = (r) => ({ feature: r.open.window, name: r.name.split(': ')[0] });
 
 export function catalogueAnswer(cat, msg, { pane = null } = {}) {
   if (!cat) return null;
-  const here = byId(cat, pane), deictic = !!here && isHere(msg), hits = isFeatureQuestion(msg) || deictic ? findFeature(cat, msg).filter(h => h.score >= MIN) : [];
+  const here = byId(cat, pane), deictic = !!here && isHere(msg), data = /^\s*what(?:'s|\s+(?:is|are|does))\b/i.test(String(msg)); // 'what are the issues I should send back' is a data question: one word matching a command name is not enough
+  const hits = isFeatureQuestion(msg) || deictic ? findFeature(cat, msg).filter(h => h.score >= MIN && (!data || !h.why.split(' ').every(w => GENERIC.has(w)))) : [];
   if (!hits.length && !deictic) return null;
   const top = hits.length ? byId(cat, hits[0].id) : here, rest = hits.slice(1).filter(h => h.score >= 3 && 2 * h.score >= hits[0].score).slice(0, MORE).map(h => byId(cat, h.id));
   const text = describe(top, cat.lang) + (rest.length ? '\n\n' + str(cat.lang, 'ws.cat.also', { list: rest.map(r => r.name + (screen(r.id) ? ' (' + r.id + ')' : '')).join(', ') }) : '');
