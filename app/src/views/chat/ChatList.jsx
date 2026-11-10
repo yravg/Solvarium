@@ -12,12 +12,21 @@ import * as R from '../../chat/runs.js';
 const UNDO_MS = 8000;
 const GROUP = { today: 'ws.chat.g_today', yesterday: 'ws.chat.g_yesterday', week: 'ws.chat.g_week', older: 'ws.chat.g_older' };
 
-export function SideFold({ id, user, label, children }) {
+export function SideFold({ id, user, label, defaultOpen = false, className = 'hc-fold', children }) {
   const key = 'solvarium.home.fold.v1:' + user + ':' + id;
-  const [open, setOpen] = React.useState(() => { try { return localStorage.getItem(key) === '1'; } catch { return false; } });
+  const [open, setOpen] = React.useState(() => {
+    try {
+      const v = localStorage.getItem(key);
+      if (v === '1') return true;
+      if (v === '0') return false;
+      return defaultOpen;
+    } catch {
+      return defaultOpen;
+    }
+  });
   const flip = () => { setOpen(o => { try { localStorage.setItem(key, o ? '0' : '1'); } catch (e) { bestEffort('no storage: the group state lasts this visit only')(e); } return !o; }); };
   return <>
-    <button type="button" className="hc-fold" aria-expanded={open} aria-controls={'hc-fold-' + id} data-testid={'home-side-fold-' + id} onClick={flip}><G n="chevd" s={12} />{label}</button>
+    <button type="button" className={className} aria-expanded={open} aria-controls={'hc-fold-' + id} data-testid={'home-side-fold-' + id} onClick={flip}><G n="chevd" s={12} />{label}</button>
     {open ? <div id={'hc-fold-' + id} style={{ display: 'contents' }}>{children}</div> : null}
   </>;
 }
@@ -29,6 +38,7 @@ function Title({ text, query }) {
 // props: app (sessions, agent state, agentSessionOpen), v (agBusy, onAgSessionNew), onOpen() shows the thread on Home, onNew() shows the hub
 export default function ChatList({ app, v, onOpen, onNew }) {
   const ag = app.state.agent || {};
+  const user = app.wsUser ? app.wsUser() : 'local';
   const [query, setQuery] = React.useState('');
   const [menu, setMenu] = React.useState(null), [sure, setSure] = React.useState(false), [renaming, setRenaming] = React.useState(null);
   const [pending, setPending] = React.useState(null); // { id, title } waiting for its delete (Undo)
@@ -108,7 +118,11 @@ export default function ChatList({ app, v, onOpen, onNew }) {
       {L.search ? <>
         <div className="hc-gl" role="status">{items.length === 1 ? tr('ws.chat.g_result1', { q: query.trim() }) : tr('ws.chat.g_results', { n: items.length, q: query.trim() })}</div>
         {items.length ? items.map(row) : <div className="hc-none">{tr('ws.chat.none_match')}<button type="button" className="home-link" onClick={() => { setQuery(''); if (v.onAgSessionNew) v.onAgSessionNew(); onNew(); }}>{tr('ws.home.side_new_chat')}</button></div>}
-      </> : L.groups.map(g => <React.Fragment key={g.key}><div className="hc-gl">{tr(GROUP[g.key])}</div>{g.items.map(row)}</React.Fragment>)}
+      </> : L.groups.map(g => (
+        <SideFold key={g.key} id={g.key} user={user} label={tr(GROUP[g.key])} defaultOpen={true} className="hc-gl">
+          {g.items.map(row)}
+        </SideFold>
+      ))}
     </div>
     {pending ? (
       <div className="hc-toast" role="status" data-testid="home-chat-undo-toast">
