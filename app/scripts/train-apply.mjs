@@ -48,7 +48,8 @@ if (cmd === 'snapshot') {
     verification: { note: 'created by train-apply.mjs' },
     autoApplied: getAutoApply(),
   });
-  console.log(JSON.stringify({ ok: true, id: result.id, files: result.log.files, current: getManifest().current, autoApply: getAutoApply() }, null, 2));
+  const baselined = await writeBaseline(); // the next change must beat this version on the holdout
+  console.log(JSON.stringify({ ok: true, id: result.id, files: result.log.files, current: getManifest().current, autoApply: getAutoApply(), gained: held.gained, baseline: baselined }, null, 2));
   process.exit(0);
 }
 

@@ -1,5 +1,5 @@
 {
-  "autoApply": true,
+  "autoApply": false,
   "versions": [
     {
       "id": "v1.0000",

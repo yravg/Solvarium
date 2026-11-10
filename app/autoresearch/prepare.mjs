@@ -19,9 +19,13 @@ import { BROAD_CASES, runBroad, broadRulesAnswer, isGenerative } from '../src/ag
 import { CLARIFY_KIND } from '../src/agent/intents.js';
 import * as Agent from '../src/agent/agent.js';
 import { buildGrounding, normalizeArgs, providerFor, callModel } from '../src/agent/models.js';
+import { split as splitSides } from '../scripts/lib-holdout.mjs';
 
 export const BUDGET_S = Number(process.env.AR_BUDGET_S) > 0 ? Number(process.env.AR_BUDGET_S) : 120;
 export const SEED = Number.isFinite(Number(process.env.AR_SEED)) ? Number(process.env.AR_SEED) : 1;
+// Which side of the frozen split is scored: the holdout (default, the side every apply is gated on); AR_SIDE=train scores the training side.
+export const SIDE = process.env.AR_SIDE === 'train' ? 'train' : 'holdout';
+const sideOf = (cases) => splitSides(cases)[SIDE];
 const here = fileURLToPath(new URL('.', import.meta.url));
 
 // seeded shuffle (mulberry32): same seed → same case order
@@ -64,8 +68,8 @@ export async function evaluate({ mode = 'rules', budgetS = BUDGET_S, seed = SEED
   const p = E.buildConstruction();
   const cpm = E.solveCPM(p);
 
-  const core = await runEval(guard(q => rulesAnswer(p, q)), order(EVAL_CASES, seed));
-  const broadCases = order(BROAD_CASES.filter(c => !isGenerative(c)), seed), genCases = BROAD_CASES.filter(isGenerative);
+  const core = await runEval(guard(q => rulesAnswer(p, q)), order(sideOf(EVAL_CASES), seed));
+  const broadCases = order(sideOf(BROAD_CASES).filter(c => !isGenerative(c)), seed), genCases = sideOf(BROAD_CASES).filter(isGenerative);
   const broad = await runBroad(guard(c => broadRulesAnswer(p, c)), broadCases);
   const gen = await runBroad(guard(c => broadRulesAnswer(p, c)), genCases);
 
@@ -97,7 +101,7 @@ export async function evaluate({ mode = 'rules', budgetS = BUDGET_S, seed = SEED
         return replies[q];
       };
       const edit = (r) => (r && r.ok ? { kind: r.kind, value: r.value, ids: [...new Set(r.proposal.edits.map(e => e.activityId))] } : null);
-      const cases = order(EVAL_CASES, seed);
+      const cases = order(sideOf(EVAL_CASES), seed);
       try {
         const alone = await runEval(guard(async q => { const out = await ask(q); if (!out.toolArgs) return null; const n = normalizeArgs(p, out.toolArgs, ''); return edit(Agent.resolveEditIntent(p, '', n.filter, n)); }), cases);
         const pipe = await runEval(guard(async q => { const out = await ask(q); if (!out.toolArgs) return rulesAnswer(p, q); const n = normalizeArgs(p, out.toolArgs, q); return edit(Agent.resolveEditIntent(p, q, n.filter, n)); }), cases);
@@ -112,7 +116,7 @@ export async function evaluate({ mode = 'rules', budgetS = BUDGET_S, seed = SEED
   return {
     score, passed: scored.filter(r => r.pass).length, total: scored.length, fp, perCase, parts, families,
     budget: { s: budgetS, used: Math.round((performance.now() - t0) / 100) / 10, timedOut }, seed, mode,
-    model, counts: { core: EVAL_CASES.length, broad: BROAD_CASES.length, generative: genCases.length },
+    model, side: SIDE, counts: { core: sideOf(EVAL_CASES).length, broad: sideOf(BROAD_CASES).length, generative: genCases.length },
   };
 }
 

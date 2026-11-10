@@ -29,6 +29,8 @@ failing test and reviewed, not a kept experiment.
 
 `score = rules % + broad % (+ generative % once a generative kind is implemented) (+ model % in `--mode model`)`
 
+The score is on the **holdout side** of the frozen split (`scripts/lib-holdout.mjs`): a kept experiment has to win there, and no train case is scored. `AR_SIDE=train` scores the training side instead. After a change of side run `node autoresearch/loop.mjs --baseline` so `best.json` is rewritten on the new side.
+
 - **rules**: the 37 core cases of `src/agent/evalset.js` through the rule parser. `test:agent` holds them at 100 %; a kept
   experiment can never lower one.
 - **broad**: `src/agent/evalset.broad.js` — offshore T&I wording, Indonesian, typos / abbreviations, relative dates,
