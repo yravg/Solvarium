@@ -1,6 +1,6 @@
 // F200 Reviews window, browser half of scripts/test-review-workflow.mjs (local, not CI: needs Chromium). A document goes through the
 // steps of the inspector: signed in order by different people, the author refused at Approval, returned with a reason, re-issued as A2,
-// a wrong file refused by its checksum; the book is saved in the project; the version history tab opens. Starts its own Vite server.
+// a wrong file refused by its checksum; the book is saved in the project; a chat proposal is approved and applied; a saved version is sent for approval and the version history shows the approval. Starts its own Vite server.
 // Run: node scripts/test-review-ui.mjs [shots dir]
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -101,7 +101,26 @@ try {
   await pg.click('[data-testid="tab-versions"]');
   await pg.waitForSelector(T('f200-versions'));
   await pg.waitForFunction(() => !/Reading the saved versions/.test(document.querySelector('[data-testid="f200-versions"]').innerText), null, { timeout: 30000 });
-  ok(await pg.locator(T('f200-v-none')).count() === 1 || await pg.locator('[data-testid^="f200-v-send-"]').count() >= 1, 'the version history lists saved versions, or says there are none yet');
+  // a baseline: the open project is saved as a version, that version is sent for approval, approved, and the history shows it
+  if (await pg.locator(T('f200-v-none')).count() === 1) {
+    await pg.evaluate(() => window.__wsApp.projSaveDemo());
+    await pg.waitForFunction(() => (window.__wsApp.state.projRows || []).length > 0, null, { timeout: 60000 });
+    await pg.evaluate(() => { const a = window.__wsApp; return a.projOpen(a.state.projRows[a.state.projRows.length - 1]); });
+    await pg.waitForSelector('[data-testid^="f200-v-send-"]', { timeout: 60000 });
+  }
+  const ver = (await pg.locator('[data-testid^="f200-v-send-"]').first().getAttribute('data-testid')).replace('f200-v-send-', '');
+  ok(/not reviewed/.test(await pg.innerText(T('f200-v-' + ver))), 'the version history lists the saved version as not reviewed');
+  await pg.click(T('f200-v-send-' + ver));
+  await pg.waitForSelector(T('f200-form'));
+  ok(await pg.inputValue(T('f200-new-kind')) === 'baseline' && await pg.inputValue(T('f200-new-version')) === ver && /^Baseline /.test(await pg.inputValue(T('f200-new-title'))), 'Send for approval opens the form on that version');
+  await as('A. Planner'); await pg.click(T('f200-create'));
+  await pg.waitForSelector(T('f200-step-prepared'));
+  ok(/[0-9a-f]{12}/.test(await pg.innerText(T('f200-subject'))) && await pg.locator(T('f200-cycle-A1') + ' [data-testid^="f200-step-"]').count() === 4, 'the baseline review names the version with its checksum; four internal steps');
+  await sign('A. Planner'); await sign('C. Lead'); await sign('D. Manager'); await sign('A. Planner');
+  ok(await pg.innerText(T('f200-status')) === 'APPROVED', 'prepared, checked, approved by another person, issued: APPROVED');
+  await pg.click('[data-testid="tab-versions"]');
+  await pg.waitForFunction((v) => /APPROVED/.test(document.querySelector('[data-testid="f200-v-' + v + '"]').innerText), ver, { timeout: 30000 });
+  ok(/Rev A1 · A\. Planner/.test(await pg.innerText(T('f200-v-' + ver))), 'the version history shows which review approved the version, by whom and when');
   await shot('f200-versions');
   ok(errors.length === 0, 'no page error: ' + errors.slice(0, 3).join(' | '));
   await browser.close();
