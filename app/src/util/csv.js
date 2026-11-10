@@ -10,3 +10,20 @@ export function csvText(rows, { eol = '\r\n', bom = false, trailing = true } = {
   const body = rows.map(r => r.map(csvCell).join(',')).join(eol);
   return (bom ? '\uFEFF' : '') + body + (trailing && rows.length ? eol : '');
 }
+
+/** RFC 4180 reader: quotes, doubled quotes, CR / LF inside a quoted cell; delim ',' (default), ';' or '\t'. A quote opens a quoted cell only
+ *  at the start of the cell, so an inch mark inside text (5" dia) stays text. BOM dropped, blank rows dropped. -> [[cell]] */
+export function readCsv(text, delim = ',') {
+  const rows = []; let row = [], cell = '', q = false, quoted = false;
+  const s = String(text || '').replace(/^\uFEFF/, '');
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (q) { if (c === '"') { if (s[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; continue; }
+    if (c === '"' && cell === '' && !quoted) { q = true; quoted = true; }
+    else if (c === delim) { row.push(cell); cell = ''; quoted = false; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && s[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; quoted = false; }
+    else cell += c;
+  }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim() !== ''));
+}
