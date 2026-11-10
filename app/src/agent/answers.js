@@ -20,9 +20,9 @@ import { CLAIM_ROUTES } from './claims.js';
 import { FILE_ROUTES } from './filesChat.js';
 import { PLAN_ROUTES } from './planChat.js';
 
-const ASK_FOR = /^\s*(?:where|how\s+(?:do|can|to)|which\s+(?:screen|window|tab|menu)|open)\b/i; // a "where is / how do I" question is the catalogue's (HUB-021)
+const ASK_FOR = /^\s*(?:where\b(?!\s+(?:are|do|is|stand)\s+(?:we|our)\b)|how\s+(?:do|can|to)|which\s+(?:screen|window|tab|menu)|open)\b/i; // 'where are we / where is our' asks for the status, not the screen // a "where is / how do I" question is the catalogue's (HUB-021)
 const EOT = /\b(?:eot|tia|extension\s+of\s+time|time[- ]impact|entitle(?:ment|d)?|delay\s+(?:event|claim|impact))\b/i;
-const EOT_SUMMARY = /\b(?:summar\w*|register|findings?|half[- ]step|reports?|results?|windows?)\b/i;
+const EOT_SUMMARY = /\b(?:summar\w*|register|findings?|half[- ]step|reports?|results?|windows?|log|letters?|minutes|site\s+instructions?|paperwork)\b/i;
 // "etc" is an English word too: only the cost figure when it stands as a figure ("the ETC", "EAC and ETC", "ETC?")
 const EVM = /\b(?:cpi|spi(?!\s?\(?t\b)|eac|bac|vac|tcpi|earned\s+value|cost\s+performance|schedule\s+performance\s+index|estimate\s+(?:at|to)\s+complet\w*)\b|(?:\bthe\s+|,\s*|\band\s+|^\s*)etc\b(?!\s*\.)|\b(?:cost|schedule)\s+(?:and|&)\s+(?:cost|schedule)\s+variance\b|\bwhy\s+is\s+(?:the\s+)?(?:cpi|spi|cost)\b|\bvariance\s+explanation\b|\bexplain\s+the\s+(?:cost|schedule)\s+variance\b/i;
 const REVIEW = /^\s*(?:please\s+|can\s+you\s+|could\s+you\s+)?(?:analy[sz]e|review|assess|audit|check|look\s+(?:at|over))\b[^?.!]{0,30}\b(?:schedule|programme|program|project|plan|xer|file|update)\b|\bfirst\s+(?:review|look)\b|\breview\s+(?:of\s+)?(?:this|the|my)\s+(?:schedule|programme|plan)\b/i;

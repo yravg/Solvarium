@@ -1,0 +1,1636 @@
+[
+ {
+  "id": "UPDATE-02",
+  "question": "Friday's progress sheet from the site is in. Update the schedule to the new data date and tell me what moved.",
+  "followUp": "Which activities were due but are not reported?",
+  "intent": "progress applied as a proposal with the finish move; names the unreported work",
+  "schedule": "open",
+  "attach": "site progress sheet (xlsx)",
+  "needsContext": false,
+  "must": [
+   "progress|Progress|update|Update",
+   "finish|Finish|move"
+  ],
+  "followMust": [
+   "report|due|not|missing|Due"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "WORK-01",
+  "question": "A P6 file just landed in the inbox. Analyze this schedule: what is the finish, the critical path and the DCMA flags?",
+  "followUp": "Which of those flags is the worst?",
+  "intent": "finish, critical path and DCMA counts from the file in one answer",
+  "schedule": "open",
+  "attach": "P6 .xer",
+  "needsContext": true,
+  "must": [
+   "activities",
+   "DCMA",
+   "[Cc]ritical",
+   "[Ff]inish"
+  ],
+  "followMust": [
+   "DCMA|FAIL|fail|warn|WARN|flag|[0-9]"
+  ],
+  "nextOk": false
+ },
+ {
+  "id": "PLAN-01",
+  "question": "The contractor sent their P6 schedule. Analyze this schedule so I have a first look by this afternoon.",
+  "followUp": "What are the top five issues I should send back to them?",
+  "intent": "size, DCMA result, critical path, finish vs data date, then the numbered issues",
+  "schedule": "open",
+  "attach": "P6 .xer",
+  "needsContext": true,
+  "must": [
+   "activities",
+   "DCMA",
+   "[Cc]ritical",
+   "[Ff]inish"
+  ],
+  "followMust": [
+   "[0-9]\\. |FAIL|WARN|issue|Issue"
+  ],
+  "nextOk": false
+ },
+ {
+  "id": "CLAIMS-01",
+  "question": "The PM forwarded a site instruction letter with the update. How many days can we claim and by when do we have to notify?",
+  "followUp": "What is the notice deadline for that one?",
+  "intent": "entitlement in working days with the notice date and deadline, or the named file step if the letter is missing",
+  "schedule": "open",
+  "attach": "delay letter (pdf) with the update",
+  "needsContext": true,
+  "must": [
+   "days|Days|wd",
+   "notice|Notice|EoT|entitle"
+  ],
+  "followMust": [
+   "deadline (is )?[0-9]|Deadline [0-9]|due by [0-9]|Due by [0-9]"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "UPDATE-01",
+  "question": "The month-end update came in. What changed since last month and why did the finish move?",
+  "followUp": "Which activity drove the finish move the most?",
+  "intent": "change summary: finish move in working days, added / deleted, critical change; or the named import step when only one version exists",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "changed|Changed|finish|Finish"
+  ],
+  "followMust": [
+   "driver|Driver|activit|[0-9]|version|Import"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "UPDATE-04",
+  "question": "Write this month's basis of update narrative, with every number cited to the update.",
+  "followUp": "Add the look-ahead section to it.",
+  "intent": "a narrative draft with cited figures and the named sections",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "narrative|Narrative|Draft|draft|basis|Basis"
+  ],
+  "followMust": [
+   "Draft|draft|narrative|Narrative"
+  ],
+  "nextOk": false
+ },
+ {
+  "id": "UPDATE-05",
+  "question": "Which activities slipped against the baseline? Top ten, with their finish variance.",
+  "followUp": "What drove the top three?",
+  "intent": "top slips with finish variance in working days, or the named step to set a baseline",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "slip|Slip|variance|Variance|baseline|Baseline"
+  ],
+  "followMust": [
+   "driver|Driver|activit|[0-9]|top"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CONTROL-01",
+  "question": "Where are we on cost and schedule performance? Give me CPI, SPI and the EAC from the updated file.",
+  "followUp": "What did it cost us so far, in actual terms?",
+  "intent": "CPI and SPI with values, EAC, and the data date source",
+  "schedule": "open",
+  "attach": "cost-loaded P6 .xer",
+  "needsContext": true,
+  "must": [
+   "CPI",
+   "SPI",
+   "[0-9]"
+  ],
+  "followMust": [
+   "[0-9]|actual|Actual|cost|Cost"
+  ],
+  "nextOk": false
+ },
+ {
+  "id": "WORK-02",
+  "question": "The monthly pack is in: the P6 file, the reconciliation workbook and the client letter. Is the finish movement explained by the schedule or by the reconciliation?",
+  "followUp": "And what does the letter say about the deadline?",
+  "intent": "one answer naming each file; the movement explained by the schedule rows",
+  "schedule": "open",
+  "attach": "three files (xer, xlsx, pdf)",
+  "needsContext": false,
+  "must": [
+   "finish|Finish|movement|Movement",
+   "schedule|Schedule|reconcil|Reconcil"
+  ],
+  "followMust": [
+   "letter|Letter|deadline|Deadline|days|[0-9]"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "WORK-07",
+  "question": "Draft the weekly status email: finish, what slipped and what is next.",
+  "followUp": "Make it shorter for the client.",
+  "intent": "an email draft with the finish and the slips, cited, not sent",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "Draft|draft|Subject|subject|email|Email",
+   "[Ff]inish"
+  ],
+  "followMust": [
+   "Draft|draft|email|Email|Subject|shorter|short"
+  ],
+  "nextOk": false
+ },
+ {
+  "id": "CLAIMS-02",
+  "question": "Steel for the frame erection arrives 8 working days late. What is our time impact on completion?",
+  "followUp": "Which activities become critical then?",
+  "intent": "completion delta in working days, float used and the activities that become critical, or the missing piece asked in one line",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": false,
+  "must": [
+   "working days|wd|completion|TIA|time impact|Time impact"
+  ],
+  "followMust": [
+   "critical|Critical|float|Float|activit"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "UPDATE-08",
+  "question": "Give me the milestone forecast table: contract, baseline, previous and forecast for each key milestone.",
+  "followUp": "Which milestone moved the most since last month?",
+  "intent": "milestone table with the forecast and movement; or the named step when there is no earlier version",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "[Mm]ilestone",
+   "[Ff]orecast|forecast"
+  ],
+  "followMust": [
+   "milestone|Milestone"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CLAIMS-03",
+  "question": "Keep the delay event log current: which new events are in this week's letters, site instructions and minutes?",
+  "followUp": "Add the first one to the log.",
+  "intent": "candidate event rows with date and source, each to accept or reject",
+  "schedule": "open",
+  "attach": "letters and minutes",
+  "needsContext": true,
+  "must": [
+   "event|Event"
+  ],
+  "followMust": [
+   "[Aa]ccept|[Aa]dd|log|Log|event|Event"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "UPDATE-03",
+  "question": "Give me the three-week look-ahead for the site coordination meeting, grouped by area, critical items flagged.",
+  "followUp": "Only the critical items please.",
+  "intent": "look-ahead table of starts, runs and finishes in 3 weeks from the data date, critical flagged",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "[Ll]ook-?ahead",
+   "[0-9]"
+  ],
+  "followMust": [
+   "critical|Critical|look-ahead|Look-ahead"
+  ],
+  "nextOk": false
+ },
+ {
+  "id": "WORK-03",
+  "question": "What is our finish now, and how many activities are critical?",
+  "followUp": "And what is the float of the first one of those?",
+  "intent": "finish date and critical count from the CPM, then the float with its source",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "[Ff]inish",
+   "critical"
+  ],
+  "followMust": [
+   "[Ff]loat|TF|float|[0-9]"
+  ],
+  "nextOk": false
+ },
+ {
+  "id": "CLAIMS-05",
+  "question": "Draft the EoT notice letter for the last event, with the claim narrative. Every number cited.",
+  "followUp": "Add the reservation of rights paragraph.",
+  "intent": "notice draft with cited figures; reservation of rights added; nothing sent",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": false,
+  "must": [
+   "notice|Notice|letter|Letter|draft|Draft"
+  ],
+  "followMust": [
+   "reserv|Reserv|rights|Rights|draft|Draft"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CONTROL-06",
+  "question": "Finance closed the month. Load the accounting cost report as actual cost by WBS and show the CPI after it.",
+  "followUp": "Which cost codes did not match an activity?",
+  "intent": "ACWP per WBS, the mapping, unmatched rows, CPI before and after; or the named import step",
+  "schedule": "open",
+  "attach": "ERP cost report (xlsx)",
+  "needsContext": false,
+  "must": [
+   "actual|Actual|ACWP|cost|Cost",
+   "CPI|[0-9]"
+  ],
+  "followMust": [
+   "match|Match|unmatched|code|Code|not|[0-9]"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "PLAN-16",
+  "question": "Write the basis of schedule for this baseline: scope, calendars, assumptions, critical path and key risks.",
+  "followUp": "Mark the assumptions I must confirm with the client.",
+  "intent": "a basis of schedule draft from the facts, assumptions flagged as questions",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": false,
+  "must": [
+   "basis|Basis|BoS|scope|Scope"
+  ],
+  "followMust": [
+   "assumption|Assumption|confirm|Confirm|question|Question"
+  ],
+  "nextOk": false
+ },
+ {
+  "id": "PLAN-03",
+  "question": "Build a schedule from this Excel activity list with id, name, duration and predecessors, starting 1 March.",
+  "followUp": "Which rows could not be read?",
+  "intent": "column mapping, a calculated schedule or the named import, and the refused rows with the reason",
+  "schedule": "none",
+  "attach": "activity list (xlsx)",
+  "needsContext": false,
+  "must": [
+   "schedule|Schedule|activit|Activit|mapping|Mapping"
+  ],
+  "followMust": [
+   "row|Row|refus|Refus|could not|none|no |[0-9]"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "WORK-04",
+  "question": "The revision reconciliation workbook came with the revised programme. Why did the finish move?",
+  "followUp": "Do its activity ids all match the schedule?",
+  "intent": "an answer quoting the workbook numbers, checked against the schedule rows",
+  "schedule": "open",
+  "attach": "reconciliation workbook (xlsx)",
+  "needsContext": true,
+  "must": [
+   "finish|Finish"
+  ],
+  "followMust": [
+   "match|Match|not found|id|ID|row|Row"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CLAIMS-04",
+  "question": "What contract notices are due, overdue or time-barred this week?",
+  "followUp": "What is the deadline for the first one?",
+  "intent": "notices due with dates, or the named step to set the notice period",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "notice|Notice"
+  ],
+  "followMust": [
+   "deadline|Deadline|[0-9]|date|Date|notice|Notice"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CONTROL-02",
+  "question": "Prepare the monthly progress report for the client: S-curve, milestones, critical path, EVM and look-ahead.",
+  "followUp": "Write the narrative part of it.",
+  "intent": "an MPR draft with its sections; the narrative drafted or asked",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "[Pp]rogress",
+   "[Cc]ritical",
+   "EVM|CPI|Earned value|earned value"
+  ],
+  "followMust": [
+   "narrative|Narrative|Draft|draft"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CONTROL-19",
+  "question": "The contractor claims 42 percent progress and CPI 0.98 in the monthly update. Is that right according to the file?",
+  "followUp": "What do I send back to them?",
+  "intent": "checks the claim against the file, then accept or comment items",
+  "schedule": "open",
+  "attach": "contractor update .xer and report pdf",
+  "needsContext": true,
+  "must": [
+   "[0-9]",
+   "progress|Progress|CPI"
+  ],
+  "followMust": [
+   "[Aa]ccept|[Cc]omment|[Rr]eject|comment|review|Review"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "UPDATE-11",
+  "question": "The site sent daily progress reports as PDFs. Pull the actual starts and finishes for the weekly update.",
+  "followUp": "Which of them are not in the schedule yet?",
+  "intent": "actual dates extracted per activity, or the named import when the reports cannot be read",
+  "schedule": "open",
+  "attach": "daily reports (pdf)",
+  "needsContext": true,
+  "must": [
+   "actual|Actual|start|Start|finish|Finish"
+  ],
+  "followMust": [
+   "not|Not|no |match|missing|Missing|[0-9]"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "UPDATE-20",
+  "question": "Give me the one-page weekly status for the PM meeting: finish movement, late starts and the top three concerns.",
+  "followUp": "Which of those concerns is the most urgent?",
+  "intent": "one page with finish movement, late starts and three numbered concerns",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "[Ff]inish",
+   "[Cc]oncern|[Ii]ssue|[Ll]ate|[Ss]tart"
+  ],
+  "followMust": [
+   "[0-9]|critical|Critical|urgent|float|Float"
+  ],
+  "nextOk": false
+ },
+ {
+  "id": "CONTROL-05",
+  "question": "The client wants 10 more days of piping scope. What does it cost, and does it move mechanical completion?",
+  "followUp": "What if we do it in parallel with the steel?",
+  "intent": "a priced change with cost and the completion move; or the named cost input",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "cost|Cost|[Ff]inish|complet|Complet"
+  ],
+  "followMust": [
+   "[Ff]inish|complet|parallel|Parallel|critical|[0-9]"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CONTROL-13",
+  "question": "Why is our CPI red? Give me the variance explanation for the report narrative.",
+  "followUp": "Name the top three contributors.",
+  "intent": "CPI value and the top cost-variance contributors with their numbers",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "CPI",
+   "[0-9]"
+  ],
+  "followMust": [
+   "[0-9]|contributor|WBS|activit|Activit|CV"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "UPDATE-10",
+  "question": "The contractor sent update 5 with the narrative PDF. Review it for me: what do I accept, comment on or reject?",
+  "followUp": "What is the first comment I should make?",
+  "intent": "review result with accept, comment and reject items for the owner",
+  "schedule": "open",
+  "attach": "update .xer and narrative pdf",
+  "needsContext": true,
+  "must": [
+   "[Aa]ccept|[Rr]eview|[Cc]omment|[Rr]eject"
+  ],
+  "followMust": [
+   "[Cc]omment|[Aa]ccept|review|Review|[0-9]"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "WORK-06",
+  "question": "Here is our rev 08 and the contractor's rev 08. What is different between them?",
+  "followUp": "Show the logic changes only.",
+  "intent": "added, deleted and changed activities with finish movement; or the named import of the second file",
+  "schedule": "open",
+  "attach": "two schedule files",
+  "needsContext": false,
+  "must": [
+   "added|Added|deleted|Deleted|changed|Changed|[0-9]"
+  ],
+  "followMust": [
+   "logic|Logic|link|Link|pred|Pred"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "UPDATE-07",
+  "question": "Has the critical path changed since the last update? Is it still through the slab?",
+  "followUp": "What is the new critical path, activity by activity?",
+  "intent": "the critical path now and what changed, or the named step when only one version exists",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "critical|Critical"
+  ],
+  "followMust": [
+   "path|Path|critical|Critical|SYN|[0-9]"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "UPDATE-12",
+  "question": "Cut-off is Thursday. Chase each discipline for its progress and list who has not returned it.",
+  "followUp": "Draft the chase email to the late ones.",
+  "intent": "list of disciplines or WBS with progress due and not returned; a chase draft",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "discipline|Discipline|WBS|[Rr]eturn|[Cc]hase|due|Due"
+  ],
+  "followMust": [
+   "Draft|draft|email|Email|chase|Chase"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CLAIMS-15",
+  "question": "Our risk register is in Excel with our own column names. Link the risks to activities so they can drive the QSRA.",
+  "followUp": "Which risks have no activity linked yet?",
+  "intent": "risks linked to activities, or the named step to attach the register",
+  "schedule": "open",
+  "attach": "risk register (xlsx)",
+  "needsContext": false,
+  "must": [
+   "risk|Risk"
+  ],
+  "followMust": [
+   "link|Link|activit|Activit|risk|Risk"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "PLAN-02",
+  "question": "Before we submit on Friday, run the DCMA 14 check and list the housekeeping fixes.",
+  "followUp": "Fix the open ends first.",
+  "intent": "DCMA 14 table with counts and the fix as a proposal (Accept / Reject)",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": false,
+  "must": [
+   "DCMA",
+   "[0-9]"
+  ],
+  "followMust": [
+   "open|Open|fix|Fix|Accept|proposal|Proposal"
+  ],
+  "nextOk": false
+ },
+ {
+  "id": "CLAIMS-06",
+  "question": "Run the windows analysis across our monthly updates to show where the slippage happened.",
+  "followUp": "Which window has the most delay?",
+  "intent": "per-window table of finish movement; or the named step to import the updates",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "[Ww]indow",
+   "slip|Slip|move|Move|finish|Finish"
+  ],
+  "followMust": [
+   "[Ww]indow|[0-9]"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "UPDATE-17",
+  "question": "Which activities should have started or finished by the data date but have no actual dates?",
+  "followUp": "Put them in the update as a list.",
+  "intent": "the due-but-not-reported list with planned dates",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "[Nn]ot reported|no actual|No actual|missing|Missing|due|Due|should|Should"
+  ],
+  "followMust": [
+   "list|List|[0-9]|SYN|activit|Activit"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "WORK-05",
+  "question": "The client's letter says submit the impacted programme within 14 days. When is that due and which activities does it touch?",
+  "followUp": "Is any of those on zero float?",
+  "intent": "reply due date with the 14-day basis, the activities it touches, and their float",
+  "schedule": "open",
+  "attach": "client letter (pdf)",
+  "needsContext": true,
+  "must": [
+   "14|days|Days|[Dd]ue|[Rr]eply|reply"
+  ],
+  "followMust": [
+   "float|Float|critical|Critical|zero|0 d"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "UPDATE-16",
+  "question": "Send the statused update back to P6 for the client. Will it import cleanly with actuals and the data date?",
+  "followUp": "What changed in the file that was not carried over?",
+  "intent": "round-trip check of the XER: dates and actuals carried, anything not carried listed",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "P6|XER|xer|round|Round"
+  ],
+  "followMust": [
+   "carried over|not carried|Not carried|changed|Changed|lost|Lost"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "WORK-09",
+  "question": "Export the schedule as a P6 .xer for the submission.",
+  "followUp": "Does it keep the calendars and the UDFs?",
+  "intent": "an XER export with its calendars and codes",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "XER|xer|P6|export|Export"
+  ],
+  "followMust": [
+   "calendar|Calendar|UDF|udf|code|Code"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CLAIMS-14",
+  "question": "What are the P50 and P80 finish dates for the board?",
+  "followUp": "What contingency should we hold?",
+  "intent": "P50 and P80 finish dates from a Monte Carlo run, or the named step to add risks first",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": false,
+  "must": [
+   "P50",
+   "P80"
+  ],
+  "followMust": [
+   "[0-9]|contingency|Contingency|days|weeks"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CONTROL-04",
+  "question": "Give me the weekly management KPI page: SPI, CPI, BEI, critical milestones, float erosion and DCMA status.",
+  "followUp": "Which KPI is the worst?",
+  "intent": "one page of KPI values with source",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "SPI",
+   "CPI",
+   "DCMA"
+  ],
+  "followMust": [
+   "worst|Worst|lowest|Lowest|red |Red "
+  ],
+  "nextOk": false
+ },
+ {
+  "id": "CONTROL-07",
+  "question": "The schedule's cost-loaded BAC differs from the approved control budget. Why?",
+  "followUp": "How big is the gap?",
+  "intent": "BAC from the schedule against the control budget, the difference in money",
+  "schedule": "open",
+  "attach": "approved control budget",
+  "needsContext": false,
+  "must": [
+   "BAC|budget|Budget"
+  ],
+  "followMust": [
+   "[0-9]|gap|Gap|difference|Difference"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "UPDATE-13",
+  "question": "Show the trend over our updates: finish trend, BEI and float erosion.",
+  "followUp": "Is the finish slipping?",
+  "intent": "trend over the saved updates; or the named step to import them",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": false,
+  "must": [
+   "[Tt]rend",
+   "[Ff]inish|BEI|float|Float"
+  ],
+  "followMust": [
+   "slip|Slip|[0-9] (working|calendar|wd|cd)"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "PLAN-15",
+  "question": "Prepare the baseline approval package: freeze the baseline, export the XER, the PDF Gantt and the DCMA report.",
+  "followUp": "Put the cover narrative in it too.",
+  "intent": "baseline set and export as Accept proposals, the DCMA report, a narrative",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "baseline|Baseline",
+   "DCMA|XER|xer|Gantt|gantt|package|Package"
+  ],
+  "followMust": [
+   "narrative|Narrative|cover|Cover|draft|Draft"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CLAIMS-08",
+  "question": "Quantify the prolongation cost for the 14 EoT days: site overheads and standby per day.",
+  "followUp": "Show it by period.",
+  "intent": "prolongation cost table per window, or the named step to enter the daily time-related rates",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "cost|Cost|rate|Rate|[0-9]"
+  ],
+  "followMust": [
+   "period|Period|window|Window|[0-9]|month"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CLAIMS-11",
+  "question": "The contractor's EoT claim schedule came in. What logic, duration or calendar changes did they slip in beyond the fragnet?",
+  "followUp": "Write the response letter for those.",
+  "intent": "list of logic, duration and calendar changes against the fragnet; a response letter draft",
+  "schedule": "open",
+  "attach": "contractor claim .xer",
+  "needsContext": true,
+  "must": [
+   "change|Change|logic|Logic|duration|Duration|claim schedule|claim"
+  ],
+  "followMust": [
+   "letter|Letter|response|Response|draft|Draft"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CONTROL-12",
+  "question": "Set the weights: piping erect 60, weld 30, test 10. What is the overall progress?",
+  "followUp": "Show it per discipline.",
+  "intent": "overall percent from the weights with the rule of credit; the per-discipline split",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "[0-9]",
+   "progress|Progress|weight|Weight"
+  ],
+  "followMust": [
+   "discipline|Discipline|[0-9]|WBS"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CONTROL-18",
+  "question": "Warn me when CPI drops below 0.95, SPI below 0.9, or a key milestone loses more than 10 days of float.",
+  "followUp": "Which of those thresholds are breached now?",
+  "intent": "threshold rules set and checked against the current values",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "CPI|SPI|float|Float|threshold|Threshold|[Ww]arn|alert|Alert"
+  ],
+  "followMust": [
+   "breach|Breach|CPI|SPI|none|None|no |[0-9]"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "UPDATE-06",
+  "question": "Move the data date to Friday and reschedule, keeping the logic.",
+  "followUp": "What about progress override instead?",
+  "intent": "data date moved with retained logic or progress override as a proposal",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": false,
+  "must": [
+   "data date|Data date|[Dd]ata date"
+  ],
+  "followMust": [
+   "override|Override|progress|Progress|retained|Retained"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "UPDATE-14",
+  "question": "Progress is measured in installed quantities. Convert it to percent complete for the pour, 300 of 500 cubic metres done.",
+  "followUp": "Use the same rule for the steel tonnes.",
+  "intent": "60 percent from 300 of 500, with the quantity rule; or the named step to enter quantities",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "%|percent|Percent|quantit|Quantit|60"
+  ],
+  "followMust": [
+   "%|percent|Percent|tonne|Tonne|quantit|Quantit"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "WORK-08",
+  "question": "Make five slides for the progress meeting tomorrow: milestones, critical path, look-ahead, S-curve and issues.",
+  "followUp": "Use the critical path slide as the first one.",
+  "intent": "a slide deck (pptx or the slide list) with the named five topics",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "slide|Slide|deck|Deck|pptx|PPT|PowerPoint"
+  ],
+  "followMust": [
+   "slide|Slide|deck|Deck"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CONTROL-16",
+  "question": "Build the steering-committee deck for this month: status, S-curve, EVM, milestones, top risks and decisions needed.",
+  "followUp": "Add the decisions needed slide at the end.",
+  "intent": "steering deck slides with the named topics",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": false,
+  "must": [
+   "slide|Slide|deck|Deck|pptx|PPT"
+  ],
+  "followMust": [
+   "decision|Decision|slide|Slide"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "PLAN-05",
+  "question": "The contractor sent only a PDF print of the Gantt. Turn it into an activity table I can check against the contract.",
+  "followUp": "Compare the first five dates with the contract.",
+  "intent": "activity table from the print (id, name, dates, durations), or the named step (native file requested)",
+  "schedule": "none",
+  "attach": "Gantt printout (pdf)",
+  "needsContext": true,
+  "must": [
+   "activit|Activit|table|Table|ID|id"
+  ],
+  "followMust": [
+   "date|Date|contract|Contract|[0-9]"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "WORK-19",
+  "question": "I am new and have one P6 file. Is this app worth it for my file? Tell me what it says about my schedule.",
+  "followUp": "What should I look at first?",
+  "intent": "a useful finding about the file within the answer (finish, critical, DCMA), and a first step",
+  "schedule": "open",
+  "attach": "one P6 .xer",
+  "needsContext": false,
+  "must": [
+   "activit|Activit|finish|Finish|critical|Critical|[0-9]"
+  ],
+  "followMust": [
+   "critical|Critical|DCMA|first|First|look|Look|Start|start"
+  ],
+  "nextOk": false
+ },
+ {
+  "id": "CLAIMS-13",
+  "question": "We are forecast past the completion date. Is crashing cheaper than paying liquidated damages?",
+  "followUp": "What is the break-even?",
+  "intent": "days late, LD exposure, crash cost per day and the break-even; or the named cost input",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": false,
+  "must": [
+   "LD|liquidated|Liquidated|crash|Crash|days late|[0-9]"
+  ],
+  "followMust": [
+   "break|Break|[0-9]|crash|Crash"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CLAIMS-17",
+  "question": "What if the vessel arrives 3 weeks late? Compare the handover date with and without it.",
+  "followUp": "And if the permit slips a month as well?",
+  "intent": "a what-if with the impacted finish and paths, compared side by side",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": false,
+  "must": [
+   "[Ff]inish|[Hh]andover|scenario|Scenario|what-if|What-if|[0-9]"
+  ],
+  "followMust": [
+   "scenario|Scenario|one month|a month|[0-9] (week|day|month)s?"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "PLAN-06",
+  "question": "We need a level 2 programme for a three-storey office by tomorrow. Build it.",
+  "followUp": "Now add a commissioning phase at the end.",
+  "intent": "a first-cut logic-linked schedule, or the named questions it needs first",
+  "schedule": "none",
+  "attach": null,
+  "needsContext": false,
+  "must": [
+   "activit|Activit|schedule|Schedule|programme|Programme|level|Level"
+  ],
+  "followMust": [
+   "commission|Commission|activit|Activit"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "UPDATE-15",
+  "question": "The client accepted the update with comments. Resubmit it as rev B and answer each comment.",
+  "followUp": "Put the responses in a sheet.",
+  "intent": "rev B with a response per comment; the response sheet",
+  "schedule": "open",
+  "attach": "client comment sheet",
+  "needsContext": false,
+  "must": [
+   "comment|Comment|rev B|Rev B|response|Response"
+  ],
+  "followMust": [
+   "sheet|Sheet|response|Response|Export|export|table|Table"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "PLAN-12",
+  "question": "Review the driving path before issue: does the critical path make sense?",
+  "followUp": "Which links look questionable?",
+  "intent": "critical path reviewed with a short note of questionable logic",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": false,
+  "must": [
+   "critical|Critical|driving|Driving|path|Path"
+  ],
+  "followMust": [
+   "link|Link|logic|Logic|soft|Soft|[0-9]|none|None|no "
+  ],
+  "nextOk": false
+ },
+ {
+  "id": "WORK-11",
+  "question": "Print the Gantt to PDF for the submission: A3 with the title block, legend and data date line.",
+  "followUp": "Make it A1 instead.",
+  "intent": "a PDF print with header, footer and legend at the named paper size",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "PDF|pdf|[Pp]rint"
+  ],
+  "followMust": [
+   "A1|A3|PDF|pdf|print|Print"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "WORK-14",
+  "question": "A junior planner prepared proposed changes. Show me them so I can approve them.",
+  "followUp": "Approve the first one.",
+  "intent": "the pending changes as proposals with Accept / Reject",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "change|Change|proposal|Proposal|Accept|accept"
+  ],
+  "followMust": [
+   "[Aa]ccept|[Aa]pprov|applied|Applied|proposal|Proposal|change|Change"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CLAIMS-12",
+  "question": "The EoT was refused. Build a recovery schedule showing which activities we shorten and by how much.",
+  "followUp": "How many days does it recover in total?",
+  "intent": "recovery schedule with the shortened activities and the days recovered",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "recover|Recover|activit|Activit|shorten|Shorten"
+  ],
+  "followMust": [
+   "[0-9]|days|Days|recover|Recover"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CONTROL-03",
+  "question": "Plot the planned, earned and actual S-curve for progress and cost for the monthly report.",
+  "followUp": "Is the actual behind the planned at the end?",
+  "intent": "S-curve with the planned, earned and actual series; the end position with numbers",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": false,
+  "must": [
+   "S-curve|S curve|curve|Curve|planned|Planned"
+  ],
+  "followMust": [
+   "[0-9]|behind|Behind|ahead|Ahead|actual|Actual"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CONTROL-15",
+  "question": "Build the milestone trend analysis for the client: baseline, previous and current forecast of each key milestone.",
+  "followUp": "Which milestone moved the most?",
+  "intent": "MTA table of milestone forecasts with the moves; or the named step to import the versions",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "[Mm]ilestone",
+   "[Tt]rend|MTA|[Ff]orecast"
+  ],
+  "followMust": [
+   "milestone|Milestone|[0-9]|version|Import"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "UPDATE-19",
+  "question": "The MEP subcontractor sent their own programme as MS Project. Merge their progress and new dates into the master.",
+  "followUp": "Show me the dates that moved.",
+  "intent": "merge proposal for subcontract progress and dates, or the named step to save the file as XML",
+  "schedule": "open",
+  "attach": "subcontractor .mpp",
+  "needsContext": true,
+  "must": [
+   "merge|Merge|subcontract|Subcontract|MEP|master|Master|MS Project|mpp"
+  ],
+  "followMust": [
+   "date|Date|moved|Moved|[0-9]|XML|xml"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "PLAN-19",
+  "question": "The client returned the baseline as revise and resubmit with 14 comments. Build the response sheet.",
+  "followUp": "Which comments need schedule changes?",
+  "intent": "response sheet with each comment, action and activity ids",
+  "schedule": "open",
+  "attach": "client comment register",
+  "needsContext": false,
+  "must": [
+   "comment|Comment|response|Response|sheet|Sheet"
+  ],
+  "followMust": [
+   "change|Change|comment|Comment|[0-9]|activit|Activit"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "WORK-10",
+  "question": "Give the foremen a three-week look-ahead in Excel, filtered to civils.",
+  "followUp": "Add blank progress columns.",
+  "intent": "look-ahead workbook for Excel with ID, name, dates, area and blank progress columns",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": false,
+  "must": [
+   "[Ll]ook-?ahead",
+   "Excel|xlsx|XLSX|export|Export"
+  ],
+  "followMust": [
+   "column|Column|blank|Blank|progress|Progress|Excel|xlsx"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "WORK-20",
+  "question": "How do I set a baseline?",
+  "followUp": "Where are the calendars?",
+  "intent": "a two-line how-to or the screen opened: the baseline save step, then the calendar location",
+  "schedule": "none",
+  "attach": null,
+  "needsContext": false,
+  "must": [
+   "[Bb]aseline",
+   "[Ss]et|[Ss]ave|Save|Projects|Open|open"
+  ],
+  "followMust": [
+   "[Cc]alendar",
+   "open|Open|Project|project|screen|Screen|tab|Tab|menu|Menu"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CLAIMS-09",
+  "question": "The employer says our delays ran in parallel. Assess the concurrent delay for each window.",
+  "followUp": "What is the net time entitlement?",
+  "intent": "concurrent delay per window with net time entitlement, or the named step (windows first)",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": false,
+  "must": [
+   "concurrent|Concurrent|window|Window|parallel|Parallel"
+  ],
+  "followMust": [
+   "net time|Net time|entitlement|Entitlement"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CLAIMS-20",
+  "question": "Compile the claim evidence pack and the chronology from our events and schedules.",
+  "followUp": "Include the index of attachments.",
+  "intent": "chronology table and an evidence pack draft; or the named step to build the event register",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": false,
+  "must": [
+   "chronology|Chronology|pack|Pack|evidence|Evidence"
+  ],
+  "followMust": [
+   "index|Index|attach|Attach|attachment|Attachment"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "PLAN-17",
+  "question": "Check the schedule against the contract key dates: are all milestones there and inside the completion date?",
+  "followUp": "Show the compliance table.",
+  "intent": "compliance table of milestones with contract date, forecast and float",
+  "schedule": "open",
+  "attach": "contract key dates",
+  "needsContext": false,
+  "must": [
+   "milestone|Milestone|key date|Key date|completion|Completion|contract|Contract"
+  ],
+  "followMust": [
+   "table|Table|milestone|Milestone|contract|Contract|[0-9]"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CONTROL-09",
+  "question": "Show the manpower histogram by trade per month, and the peak.",
+  "followUp": "When is the peak?",
+  "intent": "manpower histogram per month with the peak month and value",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "histogram|Histogram|[Mm]anpower|resource|Resource"
+  ],
+  "followMust": [
+   "peak|Peak|[0-9]"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CONTROL-10",
+  "question": "Roll up all our projects on one page for the PMO: finish against contract, SPI, CPI and health.",
+  "followUp": "Which project is the worst?",
+  "intent": "portfolio table of projects; or the named step to open the other projects",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "[Pp]ortfolio|PMO|[Pp]roject"
+  ],
+  "followMust": [
+   "project|Project|worst|Worst|[0-9]|Portfolio|portfolio"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CONTROL-20",
+  "question": "Close the period: freeze the update and rebaseline after the approved change orders.",
+  "followUp": "Document the change to the budget at completion.",
+  "intent": "period frozen and new baseline as a proposal; BAC change documented",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": false,
+  "must": [
+   "freeze|Freeze|period|Period|rebaseline|Rebaseline|baseline|Baseline"
+  ],
+  "followMust": [
+   "BAC|budget|Budget|change|Change"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "PLAN-04",
+  "question": "The subcontractor sent a Microsoft Project .mpp file. Can you read it and check its logic?",
+  "followUp": "What if it has no dates in it?",
+  "intent": "the .mpp read or the named step (Save As XML), then the logic check",
+  "schedule": "none",
+  "attach": "subcontractor .mpp",
+  "needsContext": true,
+  "must": [
+   "MS Project|mpp|MPP|XML|xml|Project|project"
+  ],
+  "followMust": [
+   "date|Date|XML|xml|Save|save"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "PLAN-13",
+  "question": "Load the resources and show the histogram and the levelled finish.",
+  "followUp": "Did the finish move after levelling?",
+  "intent": "histogram and levelled finish with the change against the unlevelled finish",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": false,
+  "must": [
+   "histogram|Histogram|resource|Resource|level|Level"
+  ],
+  "followMust": [
+   "finish|Finish|level|Level|moved|[0-9]"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CLAIMS-07",
+  "question": "For the close-out, compare the planned and actual dates per activity as a variance table.",
+  "followUp": "Export it.",
+  "intent": "variance table with planned and actual dates; export offered",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "variance|Variance|actual|Actual|planned|Planned"
+  ],
+  "followMust": [
+   "export|Export|xlsx|Excel|table|Table"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "PLAN-08",
+  "question": "Set the durations from the BoQ quantities and productivity norms, in cubic metres per day.",
+  "followUp": "Show the basis for each activity.",
+  "intent": "durations from quantity divided by norm with the basis per activity; or the named step to enter quantities",
+  "schedule": "open",
+  "attach": "BoQ",
+  "needsContext": false,
+  "must": [
+   "duration|Duration|norm|Norm|quantit|Quantit|BoQ|boq"
+  ],
+  "followMust": [
+   "basis|Basis|norm|Norm|quantit|Quantit"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CONTROL-14",
+  "question": "What is the EAC by CPI, by CPI times SPI, and the TCPI needed to finish on budget?",
+  "followUp": "Which method is most likely?",
+  "intent": "EAC by each method with the TCPI value",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": false,
+  "must": [
+   "EAC",
+   "TCPI"
+  ],
+  "followMust": [
+   "EAC|CPI|method|Method|[0-9]"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CONTROL-17",
+  "question": "Forecast the cash-in from the payment milestones against the current schedule forecast.",
+  "followUp": "Compare cash-in with cash-out by month.",
+  "intent": "billing forecast by payment milestone; or the named step to load the invoicing plan",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": false,
+  "must": [
+   "cash|Cash|payment|Payment|milestone|Milestone|billing|Billing"
+  ],
+  "followMust": [
+   "cash-out|Cash-out|cash out|Cash out|out by month"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "WORK-12",
+  "question": "Share a read-only view of the schedule with the client reviewer, without a licence.",
+  "followUp": "How do their notes come back to us?",
+  "intent": "a read-only share or export, and how comments return",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "read-only|read only|Read-only|Read only|share|Share|view|View|export|Export"
+  ],
+  "followMust": [
+   "note|Note|comment|Comment|back|Back"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "PLAN-18",
+  "question": "Merge the civil, mechanical and E&I subcontractor programmes into the master with interface links.",
+  "followUp": "Which interface milestones were created?",
+  "intent": "merged master with interface links and milestones; or the named step to bring each file in",
+  "schedule": "open",
+  "attach": "three subcontractor files",
+  "needsContext": false,
+  "must": [
+   "merge|Merge|master|Master|interface|Interface|subcontract|Subcontract"
+  ],
+  "followMust": [
+   "milestone|Milestone|interface|Interface|[0-9]"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CONTROL-11",
+  "question": "Track our POs and subcontract awards against the budget: what is the uncommitted balance?",
+  "followUp": "Show the commitment curve by month.",
+  "intent": "committed cost against budget with the uncommitted balance; or the named step to load commitments",
+  "schedule": "open",
+  "attach": "commitments list",
+  "needsContext": true,
+  "must": [
+   "commit|Commit|balance|Balance|uncommitted|Uncommitted"
+  ],
+  "followMust": [
+   "curve|Curve|by month|per month"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "UPDATE-18",
+  "question": "Attach the dated site photos to the progress claims so the reviewers see them next to the percent.",
+  "followUp": "Which activities have no photo?",
+  "intent": "photos linked to the progress lines; or the named step to attach them",
+  "schedule": "open",
+  "attach": "dated photos",
+  "needsContext": false,
+  "must": [
+   "photo|Photo|evidence|Evidence|attach|Attach"
+  ],
+  "followMust": [
+   "photo|Photo|activit|Activit|none|None|no "
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CONTROL-08",
+  "question": "Give treasury the 12-month spend forecast: early, late and most-likely.",
+  "followUp": "What is the total for the first quarter?",
+  "intent": "12-month spend forecast in three cases, with the quarter total",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "spend|Spend|cash|Cash|forecast|Forecast|early|Early"
+  ],
+  "followMust": [
+   "quarter|Quarter|[0-9]"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "PLAN-07",
+  "question": "Start a new schedule from our standard pipeline-spread template.",
+  "followUp": "Set the length to 40 km.",
+  "intent": "a parameterised schedule from the template library, or the named step to pick a template",
+  "schedule": "none",
+  "attach": null,
+  "needsContext": false,
+  "must": [
+   "template|Template|library|Library|standard|Standard|schedule|Schedule"
+  ],
+  "followMust": [
+   "40|km|length|Length|template|Template"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "PLAN-09",
+  "question": "Draft a tender programme from the scope in the invitation to tender PDF, with the milestones traced to its pages.",
+  "followUp": "Which page does the completion milestone come from?",
+  "intent": "tender schedule with milestones cited to the ITB pages; or the named step to attach the PDF",
+  "schedule": "none",
+  "attach": "ITB pdf",
+  "needsContext": false,
+  "must": [
+   "tender|Tender|ITB|milestone|Milestone|scope|Scope|draft|Draft"
+  ],
+  "followMust": [
+   "page|Page|milestone|Milestone"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "PLAN-20",
+  "question": "Before I hand the file back to P6, check the round trip: codes, calendars, UDFs and relationships.",
+  "followUp": "What could not be carried over?",
+  "intent": "round-trip check listing what carries and what does not",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": false,
+  "must": [
+   "round|Round|XER|xer|calendar|Calendar|P6"
+  ],
+  "followMust": [
+   "carr|Carr|not|Not|lost|Lost|list|List"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "WORK-17",
+  "question": "I know P6 well. Where do I find the activities layout and the same menus?",
+  "followUp": "Where is the resource histogram?",
+  "intent": "the screen opened or a two-line how-to for the layout and the histogram",
+  "schedule": "none",
+  "attach": null,
+  "needsContext": false,
+  "must": [
+   "layout|Layout|Activit|activit|menu|Menu|P6"
+  ],
+  "followMust": [
+   "histogram|Histogram|resource|Resource|open|Open|screen|Screen"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CLAIMS-16",
+  "question": "Give me a starting list of candidate risks for the quarterly workshop, tied to the schedule.",
+  "followUp": "Mark the three biggest.",
+  "intent": "candidate risk list linked to activities for the workshop",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "risk|Risk|activit|Activit"
+  ],
+  "followMust": [
+   "risk|Risk|[0-9]|three|Three"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "WORK-16",
+  "question": "I hand the schedule over to a colleague next week. What did I change, what is open and what did we agree?",
+  "followUp": "What deadlines are next?",
+  "intent": "handover note: changes since the last version, open proposals, next deadlines",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": false,
+  "must": [
+   "change|Change|open|Open|proposal|Proposal|handover|Handover"
+  ],
+  "followMust": [
+   "deadline|Deadline|date|Date|[0-9]|next|Next"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "WORK-15",
+  "question": "On the way to site: are we still on for handover, and is anything red?",
+  "followUp": "What is the next milestone after that?",
+  "intent": "handover finish against baseline and the red items, short enough for a phone",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "handover|Handover|finish|Finish|[0-9]|red|Red|critical|Critical"
+  ],
+  "followMust": [
+   "milestone|Milestone|[0-9]|next|Next"
+  ],
+  "nextOk": false
+ },
+ {
+  "id": "PLAN-10",
+  "question": "Set up the project calendar: six-day week, public holidays, Ramadan hours and a night-shift crew calendar.",
+  "followUp": "Convert the durations to the new calendar.",
+  "intent": "calendars created and durations converted; or the named step for each calendar",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "calendar|Calendar|holiday|Holiday|week|Week"
+  ],
+  "followMust": [
+   "duration|Duration|calendar|Calendar|convert|Convert"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "PLAN-14",
+  "question": "Cost-load the baseline with the contract price and show the planned cash flow.",
+  "followUp": "Monthly cash flow please.",
+  "intent": "cost loaded baseline and the planned S-curve or cash flow by month",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": false,
+  "must": [
+   "cost|Cost|cash|Cash|price|Price|S-curve|curve"
+  ],
+  "followMust": [
+   "month|Month|cash|Cash|[0-9]"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CLAIMS-10",
+  "question": "Do a collapsed as-built, but-for analysis that removes the employer delays.",
+  "followUp": "What finish date do we get?",
+  "intent": "collapsed as-built finish for the event set with the method stated",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": false,
+  "must": [
+   "but-for|But-for|But for|collapsed|Collapsed|as-built|As-built"
+  ],
+  "followMust": [
+   "collapsed|Collapsed|as-built|As-built|but-for|But-for"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CLAIMS-19",
+  "question": "Measure the loss of productivity for the disrupted trade with the measured mile method.",
+  "followUp": "How many hours were lost?",
+  "intent": "unimpacted and impacted productivity with lost hours; or the named step to enter the data",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": false,
+  "must": [
+   "productivity|Productivity|measured mile|Measured mile"
+  ],
+  "followMust": [
+   "hour|Hour|[0-9]|lost|Lost"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "WORK-13",
+  "question": "Each discipline lead commented on their activities. Show the open comments so I can resolve or answer them.",
+  "followUp": "How many are still open?",
+  "intent": "open comments listed with activity, or the count",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": false,
+  "must": [
+   "[Cc]omments? (on|from|by)|[Oo]pen comments|[Rr]esolved|[Rr]esolve the|[Aa]nswer(ed)? each"
+  ],
+  "followMust": [
+   "[0-9]|open|Open|none|None|no "
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "CLAIMS-18",
+  "question": "Adjust the finish for weather downtime from the sea-state windows: days lost per window and the moved finish.",
+  "followUp": "What is the P80 with the weather in it?",
+  "intent": "weather-adjusted finish with days lost per window; or the named step to add the weather windows",
+  "schedule": "open",
+  "attach": "weather windows",
+  "needsContext": true,
+  "must": [
+   "weather|Weather|downtime|Downtime|window|Window|days|Days"
+  ],
+  "followMust": [
+   "P80[^.]*[0-9]{2}/[0-9]{2}/[0-9]{4}|P80[^.]*[0-9]{2}-[A-Za-z]{3}-[0-9]{2}|P-80[^.]*[0-9]{2}/[0-9]{2}/[0-9]{4}"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "UPDATE-09",
+  "question": "Find and fix the out-of-sequence progress before we resubmit the update.",
+  "followUp": "Fix the first one with a progress override.",
+  "intent": "out-of-sequence activities listed and the fixes as proposals",
+  "schedule": "open",
+  "attach": null,
+  "needsContext": true,
+  "must": [
+   "out-of-sequence|Out-of-sequence|sequence|Sequence|OOS"
+  ],
+  "followMust": [
+   "override|Override|OOS|sequence|Sequence|[0-9]|Accept|proposal"
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "PLAN-11",
+  "question": "Map our WBS and activity codes to the contract structure, so no activity is uncoded.",
+  "followUp": "How many are still uncoded?",
+  "intent": "code mapping to the contract structure with the count of uncoded activities",
+  "schedule": "open",
+  "attach": "contract WBS structure",
+  "needsContext": false,
+  "must": [
+   "code|Code|WBS|contract|Contract|uncoded|Uncoded"
+  ],
+  "followMust": [
+   "[0-9]|uncoded|Uncoded|none|None|no "
+  ],
+  "nextOk": true
+ },
+ {
+  "id": "WORK-18",
+  "question": "I am moving over from Spider Project. Will my durations, volume lags and the resource-constrained finish stay the same?",
+  "followUp": "What does a volume lag mean in this app?",
+  "intent": "Spider profile in the app, the volume lag explained",
+  "schedule": "open",
+  "attach": "Spider .sprj or TSV",
+  "needsContext": true,
+  "must": [
+   "Spider|spider"
+  ],
+  "followMust": [
+   "lag|Lag|volume|Volume"
+  ],
+  "nextOk": true
+ }
+]
