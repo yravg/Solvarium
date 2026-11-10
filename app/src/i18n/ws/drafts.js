@@ -30,6 +30,8 @@ const S = {
   'ws.drafts.d_baseline-package': ['Cover: contents, key facts, milestones, quality', 'Sampul: isi, fakta utama, milestone, kualitas'],
   'ws.drafts.t_period-close': ['Month-end close', 'Tutup bulan'],
   'ws.drafts.d_period-close': ['Period record, BAC bridge and the close steps', 'Catatan periode, jembatan BAC dan langkah penutupan'],
+  'ws.drafts.t_steering-deck': ['Steering committee deck', 'Deck rapat pengarah'],
+  'ws.drafts.d_steering-deck': ['Status, earned value, trend, milestones, risks and decisions', 'Status, nilai hasil, tren, milestone, risiko dan keputusan'],
   'ws.drafts.edit': ['Edit', 'Sunting'],
   'ws.drafts.preview': ['Preview', 'Pratinjau'],
   'ws.drafts.views': ['Draft view', 'Tampilan draf'],
