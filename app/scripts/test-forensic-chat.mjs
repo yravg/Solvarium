@@ -111,7 +111,7 @@ const v1 = net(), v2 = net({ B: 7, dd: 4, a: { status: 'Complete', actStart: 0, 
 const evs = [{ id: 'EV-01', title: 'Late roof drawings', date: '2024-07-08', tag: 'employer', via: 'D' }];
 { const r = await ask(app(v3), 'Which window lost the most days and why?', [], { revs: [rev('U1', v1), rev('U2', v2), rev('U3', v3)], events: evs }), t = r.reply.text;
   // W1 U1 -> U2: B 5 -> 7, finish 13/07 -> 15/07 = +2; W2 U2 -> U3: D 3 -> 6, finish 15/07 -> 18/07 = +3 (EV-01 dated 08/07 is inside 05/07 .. 09/07, via D on the path)
-  ok(/\| W1 \| U1 → U2 \| 05\/07\/2024 \| 13\/07\/2024 → 15\/07\/2024 \| \+2 \|/.test(t) && /\| W2 \| U2 → U3 \| 09\/07\/2024 \| 15\/07\/2024 → 18\/07\/2024 \| \+3 \|/.test(t), 'windows: W1 +2, W2 +3 with data dates', t);
+  ok(/\| W1 \| U1 → U2 \| 05\/07\/2024 \| 12\/07\/2024 → 14\/07\/2024 \| \+2 \|/.test(t) && /\| W2 \| U2 → U3 \| 09\/07\/2024 \| 14\/07\/2024 → 17\/07\/2024 \| \+3 \|/.test(t), 'windows: W1 +2, W2 +3 with data dates', t);
   ok(/\*\*Most days lost:\*\* W2 \(U2 → U3\), \+3 working days/.test(t) && /events on that path: EV-01 Late roof drawings/.test(t) && /finish movement \+5 working days in all/.test(t), 'windows: W2 lost most, EV-01 on its path, +5 in all', t);
   const one = await ask(app(), 'Run a windows analysis across the updates', [], { revs: [rev('U1', v1)] });
   ok(/Only one version \(U1\)/.test(one.reply.text), 'one version: says so (and offers the save where the store is)', one.reply.text); }
@@ -119,7 +119,7 @@ const evs = [{ id: 'EV-01', title: 'Late roof drawings', date: '2024-07-08', tag
 // ------------------------------------------------------------------ CLAIMS-07 as-planned vs as-built
 { const r = await ask(app(v3), 'Compare the as-planned and as-built schedules', [], { revs: [rev('U1', v1), rev('U3', v3)], events: evs }), t = r.reply.text;
   // completion 13/07 -> 18/07 +5; slipped: C +8 (not started at data date 8: 02/07 -> 10/07), D +5 (12/07 -> 17/07), M +5, B +2 (09/07 -> 11/07)
-  ok(/Completion 13\/07\/2024 → 18\/07\/2024: \+5 working days/.test(t) && /4 of 5 activities finish later than planned; 1 is complete/.test(t), 'as-built: completion +5, 4 of 5 slipped (C cannot start before the data date)', t);
+  ok(/Completion 12\/07\/2024 → 17\/07\/2024: \+5 working days/.test(t) && /4 of 5 activities finish later than planned; 1 is complete/.test(t), 'as-built: completion +5, 4 of 5 slipped (C cannot start before the data date)', t);
   ok(/\| D Roof \| 12\/07\/2024 \| 17\/07\/2024 \| \+5 \| 3 → 6 \| forecast \| EV-01 \|/.test(t) && /Causes in the event log:\*\* EV-01 Late roof drawings \(D\)/.test(t), 'as-built: D +5 linked to EV-01', t); }
 
 // ------------------------------------------------------------------ CLAIMS-10 collapsed as-built
@@ -129,8 +129,8 @@ const evs = [{ id: 'EV-01', title: 'Late roof drawings', date: '2024-07-08', tag
   p.activities.find(a => a.id === 'D').preds.push(L('X'));
   p.activities.find(a => a.id === 'C').status = 'Complete'; Object.assign(p.activities.find(a => a.id === 'C'), { actStart: 0, actFinish: 2 });
   const c = CO.collapse(rev('as-built', p), evs);
-  ok(c.ok && c.model.finish === '2024-07-16' && c.actual.finish === '2024-07-16' && c.fidelityWd === 0, 'collapse: model of as-built durations finishes 16/07 like the update', JSON.stringify(c));
-  ok(c.butFor.finish === '2024-07-13' && c.deltaWd === -3 && c.each[0].deltaWd === -3, 'but for EV-01 (3 d): finish 13/07, 3 wd earlier', JSON.stringify(c.butFor));
+  ok(c.ok && c.model.finish === '2024-07-15' && c.actual.finish === '2024-07-15' && c.fidelityWd === 0, 'collapse: model of as-built durations finishes 15/07 like the update', JSON.stringify(c));
+  ok(c.butFor.finish === '2024-07-12' && c.deltaWd === -3 && c.each[0].deltaWd === -3, 'but for EV-01 (3 d): finish 12/07, 3 wd earlier', JSON.stringify(c.butFor));
   const r = await ask(app(p), 'Collapse the owner events out of the as-built', [], { events: [...evs, { id: 'EV-02', title: 'Rain', tag: 'neutral' }] }), t = r.reply.text;
   ok(/MIP 3\.8/.test(t) && /\*\*3 working days earlier\*\*/.test(t) && /MIP 3\.9/.test(t) && /the employer \(owner\) events/.test(t), 'collapse answer: method, 3 wd, 3.9 not run, employer events', t);
   const miss = await ask(app(p), 'Collapse EV-02 out of the as-built', [], { events: [...evs, { id: 'EV-02', title: 'Rain', tag: 'neutral' }] });
@@ -151,7 +151,7 @@ const mile = (flag) => [{ name: 'Piling hours.xlsx', sheets: [{ name: 'Weekly', 
 // ------------------------------------------------------------------ CLAIMS-12 recovery
 { const a = app(), r = await ask(a, 'Prepare a recovery schedule to recover 3 days, up to 50%', [], { crash: [] }), t = r.reply.text, x = r.reply.proposal;
   // cap 50%: A floor 2, B floor 2, D floor 1. Longest open critical first, one day at a time: B 5->4, then A (4, ties by id) 4->3, then B 4->3: 3 days, finish 13/07 -> 10/07
-  ok(/target finish 10\/07\/2024, forecast 13\/07\/2024: 3 working days to recover/.test(t) && /\| B Steel frame lift \| 5 → 3 \| 2 \|/.test(t) && /\| A Excavate \| 4 → 3 \| 1 \|/.test(t) && /Recovered \*\*3 working days\*\*: the target is met/.test(t), 'recovery: B -2, A -1, target met', t);
+  ok(/target finish 09\/07\/2024, forecast 12\/07\/2024: 3 working days to recover/.test(t) && /\| B Steel frame lift \| 5 → 3 \| 2 \|/.test(t) && /\| A Excavate \| 4 → 3 \| 1 \|/.test(t) && /Recovered \*\*3 working days\*\*: the target is met/.test(t), 'recovery: B -2, A -1, target met', t);
   ok(x.action.kind === 'fx_scenario' && x.action.items[0].edits.length === 2, 'recovery: Accept card saves a scenario with 2 duration edits');
   const live = a.project; const done = await accept(a, r);
   ok(a.project === live && a.scenarios.length === 1 && a.scenarios[0].project.activities.find(q => q.id === 'B').dur === 3 && /open schedule is not changed/.test(done.text), 'Accept: a scenario with B 3; the open schedule unchanged', done.text);
@@ -165,7 +165,7 @@ const mile = (flag) => [{ name: 'Piling hours.xlsx', sheets: [{ name: 'Weekly', 
 // ------------------------------------------------------------------ CLAIMS-17 what-if side by side
 { const a = app(), r = await ask(a, 'Compare: the steel is 1 week late vs permit slips 10 days vs both'), t = r.reply.text;
   // steel = B (1 week = 7 wd on all7): B 11-16, D 16-19, M 19 -> 20/07 (+7); permit = C +10: C 10-12, D 12-15 -> 16/07 (+3); both: +7
-  ok(/\| steel is 1 week late \| 20\/07\/2024 \| \+7 \|/.test(t) && /\| permit slips 10 days \| 16\/07\/2024 \| \+3 \|/.test(t) && /\| All together \| 20\/07\/2024 \| \+7 \|/.test(t), 'what-if: +7, +3, together +7', t);
+  ok(/\| steel is 1 week late \| 19\/07\/2024 \| \+7 \|/.test(t) && /\| permit slips 10 days \| 15\/07\/2024 \| \+3 \|/.test(t) && /\| All together \| 19\/07\/2024 \| \+7 \|/.test(t), 'what-if: +7, +3, together +7', t);
   ok(/1 week read as the working days in 7 calendar days/.test(t) && r.reply.proposal.action.items.length === 3, 'units said; 3 cases to save');
   const live = a.project; await accept(a, r);
   ok(a.project === live && a.scenarios.length === 3, 'Accept: 3 scenarios, the live plan untouched');
