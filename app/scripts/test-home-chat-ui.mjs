@@ -138,7 +138,19 @@ const box = (pg, sel) => pg.locator(sel).first().boundingBox();
   // New chat stays on Home
   await pg.locator('[data-testid=home-side-new-chat]').click(); await pg.waitForTimeout(300);
   ok(await pg.evaluate(() => window.__wsApp.state.tab) === 'home' && await count(pg, '[data-testid=home-thread]') === 0 && await count(pg, '[data-testid=home-greeting]') === 1, 'CHS-002: New chat starts fresh and stays on Home');
-  // folded groups
+  // folded groups: Schedules, Today, Places
+  ok(await pg.locator('[data-testid=home-side-fold-schedules]').getAttribute('aria-expanded') === 'true', 'Schedules starts open');
+  await pg.locator('[data-testid=home-side-fold-schedules]').click();
+  ok(await pg.locator('[data-testid=home-side-fold-schedules]').getAttribute('aria-expanded') === 'false', 'Schedules collapses on click');
+  await pg.locator('[data-testid=home-side-fold-schedules]').click();
+  ok(await pg.locator('[data-testid=home-side-fold-schedules]').getAttribute('aria-expanded') === 'true', 'Schedules expands on click');
+
+  ok(await pg.locator('[data-testid=home-side-fold-today]').getAttribute('aria-expanded') === 'true', 'Today starts open');
+  await pg.locator('[data-testid=home-side-fold-today]').click();
+  ok(await pg.locator('[data-testid=home-side-fold-today]').getAttribute('aria-expanded') === 'false', 'Today collapses on click');
+  await pg.locator('[data-testid=home-side-fold-today]').click();
+  ok(await pg.locator('[data-testid=home-side-fold-today]').getAttribute('aria-expanded') === 'true', 'Today expands on click');
+
   ok(await count(pg, '[data-testid=home-side-projects]') === 0 && await pg.locator('[data-testid=home-side-fold-places]').getAttribute('aria-expanded') === 'false', 'Decision 1: Places starts folded');
   await pg.locator('[data-testid=home-side-fold-places]').click();
   ok(await count(pg, '[data-testid=home-side-projects]') === 1, 'a click opens the group, its items unchanged');

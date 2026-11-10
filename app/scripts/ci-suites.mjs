@@ -138,6 +138,9 @@ export const FAST = [
   'test:xlhost', // XLG-231 Solvarium for Excel add-in host: ribbon registry, strings, host logic
   'test:gridcraft', // GridCraft mount: palette keyword, build pin, bridge logic
   'test:cadcraft-pin', // IFC / BIM 3D step 1: CadCraft engine pin, output allow-list, no copyleft, gitignored (real output checks skip without it)
+  'test:ocr-text', // OCR-01: a scanned PDF read in the Home chat (stand-in engine), self-hosted engine pin, OCR worker content policy
+  'test:ocr-watch', // OCR-02: the OCR update job's pure parts (character error rate, version order, plan, judge)
+  'test:pdfcraft', // PDF-01: PdfCraft window F199: release pin and checksum, archive entries, host bridge, kept versions, frame policy
   'test:bim-panes', // IFC / BIM 3D step 4: Settings cleaning, units (metric / imperial, file units), Project Information statistics, zoom to and locked picks
   'test:site-canvas', // G36 site canvas: block model, snap, ties, sequence, image lock, upload check (type by content, size, pages)
   'test:bim-explorer', // IFC / BIM 3D step 4: Building Explorer trees (four tabs, counts, dots, filter, 100 000 rows) and 3D hide

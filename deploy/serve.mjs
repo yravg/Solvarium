@@ -83,12 +83,16 @@ export const SKILL_WORKER_CSP = "default-src 'none'; script-src 'self' 'unsafe-e
 // IFC / BIM 3D (owner 2026-11-04: engine in a worker): the CadCraft IFC engine compiles wasm, so it runs in its own module worker
 // (app/src/bim/ifc.worker.js) with this policy; the app page keeps no 'wasm-unsafe-eval'. Scripts and the wasm come from this origin only.
 export const IFC_WORKER_CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'self' blob:";
+// OCR-01: the tesseract.js worker (app/public/ocr/worker.min.js, self-hosted by app/scripts/ocr-assets.mjs) compiles wasm; like the IFC
+// worker it gets its own policy, and its core and language data come from this origin only.
+export const OCR_WORKER_CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' data:";
 /** The Content-Security-Policy header for a served path (pageCsp for any other HTML file, else null). */
 export function cspFor(urlPath, ext, pageCsp) {
   if (urlPath === '/x-frame.html') return FRAME_PAGE_CSP;
-  if (/^\/gridcraft\/(index\.html)?$/.test(urlPath)) return GRIDCRAFT_CSP;
+  if (/^\/(gridcraft|pdfcraft)\/(index\.html)?$/.test(urlPath)) return GRIDCRAFT_CSP; // F199 PdfCraft: the same upstream family, the same frame needs
   if (/^\/assets\/skillSandbox\.worker-[\w-]+\.js$/.test(urlPath)) return SKILL_WORKER_CSP;
   if (/^\/assets\/ifc\.worker-[\w-]+\.js$/.test(urlPath)) return IFC_WORKER_CSP;
+  if (urlPath === '/ocr/worker.min.js') return OCR_WORKER_CSP;
   return ext === '.html' ? pageCsp : null;
 }
 

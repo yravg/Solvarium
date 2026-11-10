@@ -10,7 +10,7 @@
 //     task table (role 'schedule') but reached here because the import could not open it is read as a table reference; an activity list is
 //     refused with its import path; a schedule file (.xer, .xml ...) is refused: it imports.
 //     ref (the chat reference shape of workspace/logic/chatRefs.js, plus kind / text / facts):
-//       document:      { name, size, kind: 'document', sheets: [], text, pages, truncated, facts }
+//       document:      { name, size, kind: 'document', sheets: [], text, pages, truncated, facts, ocr? }   ocr { confidence, lowPages }: a scan read by OCR
 //       progress | table-context: { name, size, kind: 'progress' | 'table', sheets: [{ name, rows: [[text]] }] }
 //   readDocument(bytes, name) -> Promise<{ ok, text, pages, truncated, facts, meta } | { ok: false, reason }>
 //   docFacts(text, { dated } = {}) -> { dated, dates, periods, clauses, obligations, events, subject }   pure
@@ -124,15 +124,15 @@ export function emlText(raw) {
 const docxText = (doc) => doc.blocks.map(b => (b.kind === 'table' ? b.rows.map(r => r.join(' | ')).join('\n') : b.text)).filter(t => t && t.trim()).join('\n');
 const isText = (b) => !b.subarray(0, 4096).includes(0);
 
-export async function readDocument(bytes, name = '') {
+export async function readDocument(bytes, name = '', opts = {}) {
   const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []), ext = extOf(name);
   if (!u8.length) return { ok: false, reason: `${name} is empty.` };
   if (u8.length > MAX_UPLOAD_BYTES) return { ok: false, reason: `${name} is larger than ${Math.round(MAX_UPLOAD_BYTES / 1048576)} MB.` };
-  let text = '', pages = null, truncated = false, meta = {};
+  let text = '', pages = null, truncated = false, meta = {}, ocr = null;
   try {
     if (ext === 'pdf') {
       const { pdfToText } = await import('../io/pdfText.js');
-      const r = await pdfToText(u8, { maxChars: DOC_MAX_CHARS }); text = r.text; pages = r.pages; truncated = r.truncated;
+      const r = await pdfToText(u8, { maxChars: DOC_MAX_CHARS, ocr: opts.ocr }); text = r.text; pages = r.pages; truncated = r.truncated; ocr = r.ocr || null;
     } else if (ext === 'docx') {
       const { readDocx } = await import('../io/fieldDocx.js');
       text = docxText(readDocx(u8));
@@ -148,7 +148,7 @@ export async function readDocument(bytes, name = '') {
   if (text.length > DOC_MAX_CHARS) { text = text.slice(0, DOC_MAX_CHARS); truncated = true; }
   if (!text.trim()) return { ok: false, reason: `${name} has no text to read.` };
   const dIso = meta.date ? dateOf((meta.date.match(DATE_RE) || [])[0]) : null;
-  return { ok: true, text: text.trim(), pages, truncated, meta, facts: docFacts(text, { dated: dIso ? { iso: dIso, text: meta.date } : null }) };
+  return { ok: true, text: text.trim(), pages, truncated, meta, ...(ocr ? { ocr } : {}), facts: docFacts(text, { dated: dIso ? { iso: dIso, text: meta.date } : null }) };
 }
 
 const cellText = (v) => (v == null ? '' : typeof v === 'number' ? String(Math.round(v * 1e6) / 1e6) : String(v).replace(/\s+/g, ' ').trim());
@@ -163,7 +163,8 @@ export function textRows(rows) {
   const heads = head < 0 ? [] : out[head];
   return out.map((r, i) => r.map((v, j) => (i > head && serialDate(v, heads[j]) ? serialToIso(v) : cellText(v)))).filter(r => r.some(Boolean));
 }
-export async function readContextFile(bytes, name = '', { lastModified = null } = {}) {
+export async function readContextFile(bytes, name = '', opts = {}) {
+  const { lastModified = null } = opts; // opts.ocr: the tests' stand-in for the OCR of a scan (io/pdfText.js)
   const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []), size = u8.length;
   const role = fileRole(name, { bytes: u8 });
   if (role === 'photo') { // WF-T13 (UPDATE-18): the date taken (EXIF), else the file's own date; the picture itself is not read
@@ -172,8 +173,8 @@ export async function readContextFile(bytes, name = '', { lastModified = null } 
     return { ok: true, role, ref: { name, size, kind: 'photo', sheets: [], date: ex || fd, dateFrom: ex ? 'exif' : fd ? 'file' : null } };
   }
   if (role === 'document') {
-    const r = await readDocument(u8, name);
-    return r.ok ? { ok: true, role, ref: { name, size, kind: 'document', sheets: [], text: r.text, pages: r.pages, truncated: r.truncated, facts: r.facts } } : { ok: false, role, reason: r.reason };
+    const r = await readDocument(u8, name, opts);
+    return r.ok ? { ok: true, role, ref: { name, size, kind: 'document', sheets: [], text: r.text, pages: r.pages, truncated: r.truncated, facts: r.facts, ...(r.ocr ? { ocr: r.ocr } : {}) } } : { ok: false, role, reason: r.reason };
   }
   // a workbook the import could not open but whose header looks like a task table is still context; an activity list names its import path
   const sheetFile = ['xlsx', 'xlsm', 'csv', 'txt'].includes(extOf(name)), why = role === 'schedule' && sheetFile ? refusal(name, { bytes: u8 }) : '';
