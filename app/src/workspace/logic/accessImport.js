@@ -5,24 +5,14 @@
 // (case-insensitive); a node by its WBS name or *; a group is schedule, cost, progress, notes or *; a row naming an unknown user, node, group or level is an error, never a new user or node.
 // ASSUMED: "would leave no Admin" = after the row, fewer Admins keep write access somewhere than the organisation's minimum (security.minAdmins) and fewer than before the file.
 import * as AC from './access.js';
+import { readCsv } from '../../util/csv.js';
 
 export const COLUMNS = ['user', 'node', 'group', 'level'];
 export const MODES = ['merge', 'nodes', 'all'];
 export const MAX_ROWS = 5000, MAX_BYTES = 1024 * 1024, STEP = 100;
 export const TEMPLATE = COLUMNS.join(',') + '\r\n' + ['Ben Okoro', 'Envelope', 'cost', 'read'].join(',') + '\r\n' + ['Ben Okoro', '*', 'notes', 'none'].join(',') + '\r\n';
 
-/** RFC 4180 reader: quotes, doubled quotes, CR / LF inside a quoted cell. -> [[cell]] */
-export function readCsv(text) {
-  const rows = []; let row = [], cell = '', q = false;
-  const s = String(text || '').replace(/^﻿/, '');
-  for (let i = 0; i < s.length; i++) {
-    const c = s[i];
-    if (q) { if (c === '"') { if (s[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; continue; }
-    if (c === '"') q = true; else if (c === ',') { row.push(cell); cell = ''; } else if (c === '\n' || c === '\r') { if (c === '\r' && s[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; } else cell += c;
-  }
-  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
-  return rows.filter(r => r.some(x => x.trim() !== ''));
-}
+export { readCsv }; // the shared RFC 4180 reader (util/csv.js)
 
 /** text -> { ok: true, rows: [{ n, user, node, group, level }] } | { ok: false, code: 'empty' | 'columns' | 'size' | 'rows', found: [header names] } */
 export function parseGrants(text) {

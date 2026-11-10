@@ -21,6 +21,8 @@ import { projectHash } from '../workspace/logic/refBooks.js';
 import { PAYLOAD_SCHEMA, readPayload } from './schema.js';
 import { STORAGE_KEYS } from '../ids.js';
 import { load as loadStorages, defaultId as defaultStorage } from './storages.js';
+import { importRedates } from './redate.js';
+import { bestEffort } from '../util/safe.js';
 
 const KEY = STORAGE_KEYS.projects;
 const DAY = 86400000;
@@ -357,6 +359,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       if (body.cutoff_date !== undefined) {
         if (!validIso(body.cutoff_date)) fail('Date must be yyyy-mm-dd');
         if (p.cutoffs.some(x => x.id !== cid && x.cutoff_date === body.cutoff_date)) fail('Another version already uses ' + body.cutoff_date);
+        if (body.cutoff_date !== c.cutoff_date) c.dated_by = 'user'; // WF-T21: a date typed by the user is never re-dated (projects/redate.js)
         c.cutoff_date = body.cutoff_date;
       }
       if (body.label !== undefined) c.label = String(body.label).trim() || c.label;
@@ -417,6 +420,17 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       p.updated_at = now(); write(db); await settle(); return true;
     },
     // Payload of one version → { project (engine-ready), startDate }
+    // WF-T21 · the one-time re-date of a first version an import stored under the save date before WF-T04 (projects/redate.js has the rule);
+    // saves = the audit rows. Idempotent; the stored date is kept in `redated.from`; a read-only project is left alone. -> the changes made
+    async redateImports(saves) {
+      const db = read(), dataDateOf = (cid) => {
+        try { const raw = readPayload(JSON.parse(st.getItem(pkey(cid)) || 'null')), pj = typeof raw.project === 'string' ? JSON.parse(raw.project) : raw.project, d = pj && pj.dataDate;
+          return Number.isInteger(d) && d > 0 && /^\d{4}-\d{2}-\d{2}/.test(String(raw.startDate || '')) ? addDays(String(raw.startDate).slice(0, 10), d) : null; } catch (e) { bestEffort('re-date: an unreadable version payload is left alone')(e); return null; } };
+      const fixes = importRedates(db.projects, { dataDateOf, saves }).filter(f => { const p = find(db, f.projectId); return !p.archived_at && !readOnlyRow(db, p); });
+      for (const f of fixes) { const [, c] = findCut(db, f.cid); c.redated = { from: f.from, at: now(), rule: 'first version of an import: the data date, not the save date' }; c.cutoff_date = f.to; }
+      if (fixes.length) { write(db); await settle(); }
+      return fixes;
+    },
     async loadVersion(cid) {
       const raw0 = JSON.parse(st.getItem(pkey(cid)) || 'null');
       if (!raw0) fail('Version has no data');

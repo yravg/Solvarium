@@ -3,6 +3,7 @@
 // prep() solves it once on the analysis CPM (engine.solveCPM, read-only) and adds lookups.
 // Dates leave the day grid as ISO strings so revisions with different day 0 compare.
 import * as E from '../../engine/engine.js';
+import { actFinishDay } from '../../util/finishDay.js';
 
 const DAY = 86400000;
 import { isoAddDays as addDaysIso } from '../../util/dates.js'; // CODE-17
@@ -92,11 +93,12 @@ const calOf = (r, a) => r.project.calendars[(a && a.cal) || r.project.defaultCal
 export const dayIso = (r, t) => addDaysIso(r.startDate, t);
 export const dataDateIso = (r) => dayIso(r, r.project.dataDate | 0);
 export const startIso = (r, id) => (r.cpm.S[id] == null ? null : dayIso(r, r.cpm.S[id]));
-// engine finishes are exclusive day indices: the last working day is F−1 (milestones sit on F)
+// engine finishes are exclusive day indices: the last working day is F−1; a start milestone sits on F, a finish milestone reads the day of the
+// work it closes (util/finishDay.js actFinishDay, the status-bar rule)
 export function finishIso(r, id) {
   const S = r.cpm.S[id], F = r.cpm.F[id];
   if (F == null) return null;
-  return dayIso(r, F > S ? F - 1 : F);
+  return dayIso(r, F > S ? F - 1 : actFinishDay(r.byId.get(id), F));
 }
 export const isActual = (r, id) => isDone(r.byId.get(id));
 

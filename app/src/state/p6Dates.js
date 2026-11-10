@@ -5,6 +5,7 @@ import { DEFAULT_UNITS } from '../analysis/parity/units.js';
 import { monthShort } from '../i18n/format.js';
 import { getLocale, tr } from '../i18n/index.js';
 
+import { actFinishDay } from '../util/finishDay.js';
 const DAY = 86400000;
 const MON_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const monthName = (m) => (getLocale() === 'en' ? MON_EN[m] : monthShort(m));
@@ -33,7 +34,7 @@ export const p6DatesActions = {
     if (mr) return { s: { ms: mr.ES, minute: true }, f: { ms: mr.EF, minute: true } };
     if (!dd || dd.S[id] === undefined || !a) return null;
     const d0 = this.startUTC(), S = dd.S[id], F = dd.F[id];
-    return { s: { ms: d0 + S * DAY }, f: { ms: d0 + (a.dur > 0 ? F - 1 : F) * DAY }, finishDay: a.dur > 0 };
+    return { s: { ms: d0 + S * DAY }, f: { ms: d0 + actFinishDay(a, F) * DAY }, finishDay: a.dur > 0 };
   },
   /** The P6 row of one activity for the inspector (null when hidden or absent). */
   p6DatesRow(id) {

@@ -14,6 +14,7 @@ import { contextTurn, contextChatTurn, applyProgressFix, refRole, progressLines 
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { docsBlock, refsNote } from '../src/agent/docsBlock.js';
 import { guardUpload, CONTEXT_EXTS } from '../src/io/uploadGuard.js';
+import { refFromText } from '../src/workspace/logic/chatRefs.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ✓ ' + m); };
 const u8 = (x) => new Uint8Array(x instanceof ArrayBuffer ? x : x.buffer ? x.buffer.slice(x.byteOffset, x.byteOffset + x.byteLength) : x);
@@ -102,11 +103,19 @@ const f2 = docFacts('Dated 7 February 2025. Notify within 5 working days.');
 ok(f2.periods[0].unit === 'working days' && f2.periods[0].due.iso === '2025-02-14', '5 working days after Fri 07/02/2025 = Fri 14/02/2025 (Mon to Fri)');
 ok(docFacts('Reply within 2 weeks.').periods[0].days === 14 && !docFacts('Reply within 2 weeks.').periods[0].due, 'weeks are 7 days; with no letter date no due date is made up');
 
+// WF-T21: a CSV / TXT reference keeps RFC 4180 quotes: a comma, a doubled quote and a line break inside a quoted cell stay in that cell
+{ const rows = (t, n = 'c.csv') => JSON.stringify(refFromText(n, 1, t).sheets[0].rows);
+  ok(rows('ID,Name,Cost\nA1,"Excavate, Area B",1200\nA2,"Pour ""C30"" slab","3,400"\nA3,"two\nlines",5\n') === JSON.stringify([['ID', 'Name', 'Cost'], ['A1', 'Excavate, Area B', '1200'], ['A2', 'Pour "C30" slab', '3,400'], ['A3', 'two lines', '5']]), 'CSV reference: quoted commas, doubled quotes and a quoted line break are one cell each (its spaces folded, as every cell)');
+  ok(rows('ID;Name\nA1;"Grout; seal"\n') === JSON.stringify([['ID', 'Name'], ['A1', 'Grout; seal']]), 'semicolon CSV: a quoted ; stays in its cell');
+  ok(rows('ID\tNote\nA1\tPipe 5" dia, PN16\n', 't.txt') === JSON.stringify([['ID', 'Note'], ['A1', 'Pipe 5" dia, PN16']]), 'tab file: an inch mark inside a cell is text, not a quote'); }
 console.log('readers: PDF, Word, e-mail, text');
 const rp = await readDocument(letterPdf, 'letter.pdf');
 ok(rp.ok && rp.pages === 2 && /\[page 2\]/.test(rp.text), 'PDF: text layer with page markers, 2 pages');
 ok(rp.facts.dated.iso === '2025-02-03' && rp.facts.periods.find(p => p.n === 14).due.iso === '2025-02-17' && rp.facts.periods.find(p => p.n === 14).page === 1, 'PDF: 14 days on page 1, due 17/02/2025');
 ok(rp.facts.periods.find(p => p.n === 5).page === 2, 'PDF: the working-day limit is cited to page 2');
+// WF-T21: the subject line stays its own line: the text layer keeps the PDF's line breaks, so the next sentence is not joined to it
+ok(rp.facts.subject === 'Late access to Area B' && rp.facts.events.some(e => e.quote === 'Subject: Late access to Area B'), 'PDF: subject "Late access to Area B" exactly, not run into the next sentence: ' + JSON.stringify(rp.facts.subject));
+ok(/\[page 1\] Date: 3 February 2025\nSubject: Late access to Area B\nAccess to Area B was delayed/.test(rp.text), 'PDF text: one line per PDF line under the page marker');
 ok(rp.facts.events.some(e => /^Subject: Late access to Area B/.test(e.quote)) && !rp.facts.events.some(e => /Date: 3 February/.test(e.quote)) && /^Late access to Area B/.test(rp.facts.subject), 'PDF (one text line per page): the "Date:" and "Subject:" labels start their own sentences; the subject is read');
 const rd = await readDocument(dpr, 'dpr.docx');
 ok(rd.ok && /Site clearing started 08\/07\/2024/.test(rd.text), 'Word: paragraphs read through fieldDocx readDocx');
@@ -186,7 +195,7 @@ const t3 = contextTurn({ ...ctx, msg: 'what does this ask of us and by when?', r
 ok(t3.tool === 'propose' && t3.proposal.action.kind === 'log_events' && t3.proposal.summary === 'Add 1 delay event to the log', 'nothing changes in the schedule; the delay event it states comes as the log proposal (WF-T10)');
 ok(/Dated \*\*03\/02\/2025\*\*/.test(t3.reply.text) && /due \*\*17\/02\/2025\*\*: 14 calendar days after the letter date 03\/02\/2025/.test(t3.reply.text), 'reply: dated 03/02/2025, due 17/02/2025 with the count');
 ok(/due \*\*14\/02\/2025\*\*: 5 working days after the date the text gives 07\/02\/2025/.test(t3.reply.text), 'reply: "within 5 working days of 7 February 2025" counts from 07/02/2025 (Fri) to 14/02/2025, not from the letter date');
-ok(/Clauses cited: 20\.1/.test(t3.reply.text) && /> Subject: Late access to Area B Access to Area B was delayed from 20\/01\/2025 to 31\/01\/2025 by the Employer\. \(p\. 1\)/.test(t3.reply.text), 'clause 20.1 and the event sentence quoted with its page');
+ok(/Clauses cited: 20\.1/.test(t3.reply.text) && /> Access to Area B was delayed from 20\/01\/2025 to 31\/01\/2025 by the Employer\. \(p\. 1\)/.test(t3.reply.text) && !/Late access to Area B Access/.test(t3.reply.text), 'clause 20.1 and the event sentence quoted with its page, without the subject line run into it (WF-T21)');
 ok(/A3 Site clearing · 6 wd · 08\/07\/2024 → 15\/07\/2024 · critical/.test(t3.reply.text), 'the activity it names: A3 Site clearing, 6 wd, Mon 08/07 to Mon 15/07/2024 (A2 takes 01-05/07), critical');
 ok(/Accept adds it to the delay event log/.test(t3.reply.text) && /what EoT do we get\?/.test(t3.reply.text), 'the next steps are named: Accept logs the event, "what EoT do we get?" runs the fragnet');
 ok(contextTurn({ ...ctx, live: true, msg: 'x', refs: [cD.ref] }) === null, 'with a model ready the letter goes to the model (docsBlock)');

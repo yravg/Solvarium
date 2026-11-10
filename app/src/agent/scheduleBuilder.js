@@ -7,6 +7,7 @@ import en from '../i18n/en.js';
 import id from '../i18n/id.js';
 import { fmt } from '../i18n/index.js';
 import { isoAddDays as addDays } from '../util/dates.js'; // CODE-17
+import { actFinishDay, actStartDay } from '../util/finishDay.js';
 import { packById, detectIndustry } from './industry/index.js';
 
 const TABLES = { en, id };
@@ -218,7 +219,7 @@ export function checkSpec(schedule, spec, answers, today) {
       const lev = caps && !problems.length ? schedule.level(schedule.order(project, 'LST'), project) : null, sch = lev && lev.ok ? lev : cpm;
       const last = Math.max(0, ...project.activities.map(a => sch.F[a.id] || 0));
       finish = addDays(start, Math.max(0, last - 1));
-      dates = Object.fromEntries(project.activities.map(a => [a.id, { start: addDays(start, sch.S[a.id]), finish: addDays(start, a.dur ? sch.F[a.id] - 1 : sch.S[a.id]) }]));
+      dates = Object.fromEntries(project.activities.map(a => [a.id, { start: addDays(start, actStartDay(a, sch.S[a.id])), finish: addDays(start, a.dur ? sch.F[a.id] - 1 : actFinishDay(a, sch.S[a.id])) }]));
     }
   }
   return { project, problems, startDate: start, finish, dates };
