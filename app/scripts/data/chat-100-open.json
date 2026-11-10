@@ -1,0 +1,732 @@
+{
+ "WORK-01": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T01"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T01"
+  }
+ },
+ "PLAN-01": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T01"
+  }
+ },
+ "CLAIMS-01": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T01"
+  },
+  "continued": {
+   "cls": "MISROUTE",
+   "ticket": "WF-T01"
+  }
+ },
+ "UPDATE-01": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T03"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T03"
+  }
+ },
+ "UPDATE-04": {
+  "continued": {
+   "cls": "MISROUTE",
+   "ticket": "WF-T06"
+  }
+ },
+ "UPDATE-05": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T03"
+  }
+ },
+ "CONTROL-01": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T03"
+  }
+ },
+ "WORK-02": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T01"
+  }
+ },
+ "WORK-07": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T06"
+  }
+ },
+ "CLAIMS-02": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T03"
+  }
+ },
+ "UPDATE-08": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T03"
+  }
+ },
+ "CLAIMS-03": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T02"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T02"
+  }
+ },
+ "UPDATE-03": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T03"
+  }
+ },
+ "WORK-03": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T03"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T03"
+  }
+ },
+ "CLAIMS-05": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T06"
+  }
+ },
+ "CONTROL-06": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T08"
+  }
+ },
+ "PLAN-16": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T06"
+  }
+ },
+ "PLAN-03": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T02"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T02"
+  }
+ },
+ "WORK-04": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T02"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T02"
+  }
+ },
+ "CLAIMS-04": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T11"
+  }
+ },
+ "CONTROL-02": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T04"
+  }
+ },
+ "CONTROL-19": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T04"
+  }
+ },
+ "UPDATE-11": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T02"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T02"
+  }
+ },
+ "UPDATE-20": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T06"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T06"
+  }
+ },
+ "CONTROL-05": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T14"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T14"
+  }
+ },
+ "CONTROL-13": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T03"
+  }
+ },
+ "UPDATE-10": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T04"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T04"
+  }
+ },
+ "WORK-06": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T05"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T05"
+  }
+ },
+ "UPDATE-07": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T03"
+  }
+ },
+ "UPDATE-12": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T13"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T13"
+  }
+ },
+ "CLAIMS-15": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T16"
+  }
+ },
+ "PLAN-02": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T17"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T17"
+  }
+ },
+ "CLAIMS-06": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T04"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T04"
+  }
+ },
+ "UPDATE-17": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T13"
+  }
+ },
+ "WORK-05": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T02"
+  }
+ },
+ "UPDATE-16": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T18"
+  }
+ },
+ "WORK-09": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T18"
+  }
+ },
+ "CLAIMS-14": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T16"
+  }
+ },
+ "CONTROL-04": {
+  "continued": {
+   "cls": "MISROUTE",
+   "ticket": "WF-T15"
+  }
+ },
+ "CONTROL-07": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T14"
+  }
+ },
+ "UPDATE-13": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T04"
+  }
+ },
+ "PLAN-15": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T12"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T12"
+  }
+ },
+ "CLAIMS-08": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T11"
+  }
+ },
+ "CLAIMS-11": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T11"
+  }
+ },
+ "CONTROL-12": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T13"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T13"
+  }
+ },
+ "CONTROL-18": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T15"
+  }
+ },
+ "UPDATE-06": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T13"
+  }
+ },
+ "UPDATE-14": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T13"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T13"
+  }
+ },
+ "WORK-08": {
+  "continued": {
+   "cls": "MISROUTE",
+   "ticket": "WF-T06"
+  }
+ },
+ "CONTROL-16": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T15"
+  }
+ },
+ "PLAN-05": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T17"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T17"
+  }
+ },
+ "WORK-19": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T20"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T20"
+  }
+ },
+ "CLAIMS-13": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T11"
+  }
+ },
+ "PLAN-06": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T17"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T17"
+  }
+ },
+ "UPDATE-15": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T12"
+  }
+ },
+ "PLAN-12": {
+  "standalone": {
+   "cls": "DEAD_END",
+   "ticket": "WF-T17"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T17"
+  }
+ },
+ "WORK-11": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T18"
+  }
+ },
+ "WORK-14": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T20"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T20"
+  }
+ },
+ "CLAIMS-12": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T19"
+  }
+ },
+ "CONTROL-03": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T15"
+  }
+ },
+ "CONTROL-15": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T15"
+  }
+ },
+ "UPDATE-19": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T18"
+  }
+ },
+ "PLAN-19": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T12"
+  }
+ },
+ "WORK-10": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T18"
+  }
+ },
+ "WORK-20": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T20"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T20"
+  }
+ },
+ "CLAIMS-09": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T11"
+  }
+ },
+ "CLAIMS-20": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T11"
+  }
+ },
+ "PLAN-17": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T11"
+  }
+ },
+ "CONTROL-09": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T15"
+  }
+ },
+ "CONTROL-10": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T15"
+  }
+ },
+ "CONTROL-20": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T12"
+  }
+ },
+ "PLAN-04": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T18"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T18"
+  }
+ },
+ "PLAN-13": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T17"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T17"
+  }
+ },
+ "CLAIMS-07": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T04"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T04"
+  }
+ },
+ "PLAN-08": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T17"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T17"
+  }
+ },
+ "CONTROL-14": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T14"
+  }
+ },
+ "CONTROL-17": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T14"
+  }
+ },
+ "WORK-12": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T20"
+  }
+ },
+ "PLAN-18": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T18"
+  }
+ },
+ "CONTROL-11": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T14"
+  }
+ },
+ "UPDATE-18": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T13"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T13"
+  }
+ },
+ "CONTROL-08": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T14"
+  }
+ },
+ "PLAN-07": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T17"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T17"
+  }
+ },
+ "PLAN-09": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T17"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T17"
+  }
+ },
+ "PLAN-20": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T18"
+  }
+ },
+ "WORK-17": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T20"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T20"
+  }
+ },
+ "CLAIMS-16": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T16"
+  }
+ },
+ "WORK-16": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T20"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T20"
+  }
+ },
+ "WORK-15": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T20"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T20"
+  }
+ },
+ "PLAN-10": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T17"
+  }
+ },
+ "CLAIMS-10": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T19"
+  }
+ },
+ "CLAIMS-19": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T19"
+  }
+ },
+ "WORK-13": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T20"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T20"
+  }
+ },
+ "CLAIMS-18": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T16"
+  }
+ },
+ "UPDATE-09": {
+  "standalone": {
+   "cls": "DEAD_END",
+   "ticket": "WF-T13"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T13"
+  }
+ },
+ "PLAN-11": {
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T17"
+  }
+ },
+ "WORK-18": {
+  "standalone": {
+   "cls": "POINTER",
+   "ticket": "WF-T20"
+  },
+  "continued": {
+   "cls": "POINTER",
+   "ticket": "WF-T20"
+  }
+ }
+}
