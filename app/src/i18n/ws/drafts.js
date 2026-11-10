@@ -34,6 +34,8 @@ const S = {
   'ws.drafts.d_period-close': ['Period record, BAC bridge and the close steps', 'Catatan periode, jembatan BAC dan langkah penutupan'],
   'ws.drafts.t_risk-workshop': ['Risk workshop list', 'Daftar lokakarya risiko'],
   'ws.drafts.d_risk-workshop': ['Candidate risks from the schedule, for the workshop to accept or reject', 'Kandidat risiko dari jadwal, untuk diterima atau ditolak lokakarya'],
+  'ws.drafts.t_handover': ['Hand-over note', 'Catatan serah terima'],
+  'ws.drafts.d_handover': ['Where it stands, last changes, open issues, next steps, conventions', 'Posisi, perubahan terakhir, isu terbuka, langkah berikut, konvensi'],
   'ws.drafts.t_steering-deck': ['Steering committee deck', 'Deck rapat pengarah'],
   'ws.drafts.d_steering-deck': ['Status, earned value, trend, milestones, risks and decisions', 'Status, nilai hasil, tren, milestone, risiko dan keputusan'],
   'ws.drafts.edit': ['Edit', 'Sunting'],
