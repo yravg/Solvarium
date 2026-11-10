@@ -43,8 +43,8 @@ async function revisionsOf(app, f, deps) {
     return (await loadRevisions({ E: app.E, project: f.p, meta: { rev: f.rev, name: f.name }, startDate: f.startDate })).filter(r => !r.tia);
   } catch (e) { bestEffort('chat answer: saved versions')(e); return []; }
 }
-// the baseline: the version F05 designates, else the first saved one; null with fewer than two versions
-function baselineRev(app, revs) {
+// the baseline: the version F05 designates, else the first saved one; null with fewer than two versions (the chat's answers and costChat.js)
+export function baselineRev(app, revs) {
   if (revs.length < 2) return null;
   const b = baselineOf(app.project), c = app._custom && app._custom.proj;
   const row = b && c ? (app.state.projRows || []).find(r => r.id === c.id) : null, cut = row && row.cutoffs.find(x => String(x.ver) === b.version);
