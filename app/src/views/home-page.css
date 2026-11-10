@@ -93,6 +93,7 @@
 .home-cmp-list button:hover, .home-cmp-list button[aria-selected="true"] { background: var(--card); }
 .home-cmp-list .home-cmp-all, .home-cmp-list .home-cmp-blank { color: var(--accent-ink); font-weight: 500; }
 .home-cmp-note { margin: 0; min-height: 18px; display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); }
+.home-cmp-note:empty { min-height: 0; display: none; }
 @media (max-width: 1099px) { .home-cmp-hint { display: none; } }
 /* home chat inline: after a send the centre column is the thread (views/HomeThread.jsx); the composer stays at the foot of the view */
 .home-pg:has(> .home-thr) { padding-top: 0; padding-bottom: 0; } /* the bar and the composer stick to the scroller's edges, so nothing shows past them */
@@ -103,8 +104,8 @@
 .home-thr-btn:disabled { color: var(--dim); cursor: default; }
 .home-thr-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .home-thr-log { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 12px 0 16px; font-size: 13px; line-height: 20px; min-width: 0; }
-.home-thr > .home-cmp-wrap { position: sticky; bottom: 0; z-index: 2; margin-top: auto; padding-bottom: 16px; background: var(--surface); }
-body:has([data-testid=agent-fab]) .home-thr > .home-cmp-wrap { padding-bottom: 60px; } /* the Skedy button floats at the bottom right; Send stays clear of it */
+.home-thr > .home-cmp-wrap { position: sticky; bottom: 0; z-index: 2; margin-top: auto; padding-bottom: 12px; background: var(--surface); }
+body:has(.home) [data-testid=agent-fab] { display: none; } /* on Home, Skedy is the central chat; the floating button stays hidden */
 .home-thr-resume { margin: 0; font-size: 12.5px; }
 /* Start from and Recent schedules (HOM-030, 031, 043, 080; boards HM01, HM06): 24 px between sections as on the canvas (4 px column gap + 20) */
 .home-col > .home-sec { margin-top: 20px; }

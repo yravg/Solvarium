@@ -1,0 +1,18 @@
+{
+  "licence": "Apache-2.0",
+  "engine": { "name": "tesseract.js", "version": "7.0.0" },
+  "core": { "name": "tesseract.js-core", "version": "7.0.0" },
+  "lang": {
+    "package": "@tesseract.js-data/eng",
+    "version": "1.0.0",
+    "file": "4.0.0_best_int/eng.traineddata.gz",
+    "integrity": "sha512-mbTumm6KQPUHyzTPQaF3ObXYnx0SqqfV2nabqFVQBwD6Kl7PhGSLSzOlfFTWy0P3BjghaSKA2W9GB19Jk+ZcTg=="
+  },
+  "watch": [
+    { "name": "tesseract.js", "url": "https://github.com/naptha/tesseract.js", "why": "the engine in use" },
+    { "name": "tesseract.js-core", "url": "https://github.com/naptha/tesseract.js-core", "why": "the wasm core in use" },
+    { "name": "@tesseract.js-data/eng", "url": "https://github.com/naptha/tessdata", "why": "the English model in use" },
+    { "name": "pdfcraft", "url": "https://github.com/storytold/pdfcraft", "why": "Scan & OCR: cleanup before reading (auto-rotate, deskew, denoise) and its recognition models" },
+    { "name": "Stirling-PDF", "url": "https://github.com/Stirling-Tools/Stirling-PDF", "why": "OCR pipeline settings (MIT part only)" }
+  ]
+}

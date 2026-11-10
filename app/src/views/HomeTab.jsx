@@ -153,12 +153,13 @@ function SideMenu({ app, v, close, onChat, onNewChat }) { // chat-shell CH01: th
   return (
     <nav className="home-side" id="home-side" aria-label={tr('ws.home.side_label')} data-testid="home-side" onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } }}>
       <ChatList app={app} v={v} onOpen={onChat} onNew={onNewChat} />
-      <div className="home-sc">{tr('ws.home.side_schedules')}</div>
-      {rows.length ? rows.map(r => (
-        <button key={r.id} type="button" className="home-sr" data-testid={'home-side-p-' + r.id} onClick={() => open(r.id)} title={r.name}>
-          <G n="gantt" s={15} style={{ color: hueOf('gantt') }} /><span>{r.name}</span>{r.count != null ? <i aria-label={tr('ws.home.side_count', { n: r.count })}>{r.count}</i> : null}
-        </button>)) : <div className="home-empty">{tr('ws.home.side_none')}</div>}
-      <button type="button" className="home-sr home-va" data-testid="home-side-all" onClick={() => go('projects')}><G n="menu" s={15} style={{ color: hueOf('menu') }} />{tr('ws.home.side_view_all')}</button>
+      <SideFold id="schedules" user={user} label={tr('ws.home.side_schedules')} defaultOpen={true} className="home-sc hc-fold">
+        {rows.length ? rows.map(r => (
+          <button key={r.id} type="button" className="home-sr" data-testid={'home-side-p-' + r.id} onClick={() => open(r.id)} title={r.name}>
+            <G n="gantt" s={15} style={{ color: hueOf('gantt') }} /><span>{r.name}</span>{r.count != null ? <i aria-label={tr('ws.home.side_count', { n: r.count })}>{r.count}</i> : null}
+          </button>)) : <div className="home-empty">{tr('ws.home.side_none')}</div>}
+        <button type="button" className="home-sr home-va" data-testid="home-side-all" onClick={() => go('projects')}><G n="menu" s={15} style={{ color: hueOf('menu') }} />{tr('ws.home.side_view_all')}</button>
+      </SideFold>
       <SideFold id="places" user={user} label={tr('ws.home.side_places')}>
       <button type="button" className="home-sr" data-testid="home-side-projects" onClick={() => go('projects')}><G n="folder" s={15} style={{ color: hueOf('folder') }} />{tr('ws.home.side_projects')}</button>
       <button type="button" className="home-sr" data-testid="home-side-assist" onClick={() => go('agent')}><G n="spark" s={15} style={{ color: hueOf('spark') }} />{tr('ws.home.side_assist')}</button>
