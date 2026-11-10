@@ -28,11 +28,12 @@ export function noticeRows(events, periods, calendar, today, warn = 7) {
   });
 }
 
-/** The periods noticeRows needs: the form's `notice` row (forms.js formFor(id).notice, may be null) with the CT01 overrides (ct01.noticePeriods) on top.
+/** The periods noticeRows needs: the form's `notice` row (forms.js formFor(id).notice, may be null) with the CT01 overrides (ct01.noticePeriods) on top
+ *  (ct01.noticePeriods.unit, set when the periods were read from the contract text in chat, wins over the form's unit).
  *  → { delayDays, claimDays, unit, timeBar, overridden } | null when neither source states a notice period. */
 export function periodsFor(formNotice, override) {
   const f = formNotice || {}, o = override || {}, num = (v) => (v == null || v === '' ? null : Number(v));
   const delayDays = num(o.delayNoticeDays) ?? f.delayDays ?? null, claimDays = num(o.detailedClaimDays) ?? f.claimDays ?? null;
   if (delayDays == null) return null;
-  return { delayDays, claimDays, unit: f.unit || 'calendar', timeBar: o.timeBar ?? f.timeBar ?? false, overridden: num(o.delayNoticeDays) != null || num(o.detailedClaimDays) != null };
+  return { delayDays, claimDays, unit: o.unit || f.unit || 'calendar', timeBar: o.timeBar ?? f.timeBar ?? false, overridden: num(o.delayNoticeDays) != null || num(o.detailedClaimDays) != null };
 }
