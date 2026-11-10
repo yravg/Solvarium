@@ -23,6 +23,7 @@ import { bestEffort } from '../util/safe.js';
 import { canEditNow, cannotEditReason } from '../workspace/logic/appOps.js';
 import { boardsOf } from '../dashboard/board.js';
 import { PROGRESS_KEYS } from './progressChat.js';
+import { CLAIM_KEYS, CLAIM_MODULE } from './claims.js';
 
 const isWork = (a) => a.kind !== 'LOE' && a.kind !== 'WBS';
 const md = (parts) => (parts || []).map(x => (typeof x === 'string' ? x : '**' + x.b + '**')).join('');
@@ -55,10 +56,12 @@ export function baselineRev(app, revs) {
 const planOf = (app) => (app.leveled && app.leveled.ok ? null : app.p6Cpm && app.p6Cpm()) || app.curSchedule();
 const reply = (text, extra = {}) => ({ role: 'agent', text, chips: [], mode: 'rules', ...extra });
 // the record agent/sources.js cites a whole reply by (module, version, data date), as it does for an analysis answer
-const MODULE = { draft: 'Drafts (F198)', review: 'First review · CPM + Validation', evm: 'Earned value', saveversion: 'Projects · Save version', changed: 'Period update', cpchange: 'Period update', variance: 'As-planned vs as-built', lookahead: 'Look-ahead', critcount: 'CPM', finish: 'CPM', milestone: 'CPM · milestones', tia: 'Forensics · TIA', baseline: 'Baseline', export: 'Export to P6' };
+const MODULE = { draft: 'Drafts (F198)', review: 'First review · CPM + Validation', evm: 'Earned value', saveversion: 'Projects · Save version', changed: 'Period update', cpchange: 'Period update', variance: 'As-planned vs as-built', lookahead: 'Look-ahead', critcount: 'CPM', finish: 'CPM', milestone: 'CPM · milestones', tia: 'Forensics · TIA', baseline: 'Baseline', export: 'Export to P6', ...CLAIM_MODULE };
 const srcRefs = (label, f, more = []) => [...more, { kind: 'source', label: `${label} · ${f.rev} · DD ${f.dataDate}` }];
 
 const HANDLERS = {
+  // WF-T11: contract notices, key dates, chronology, concurrency, accelerate vs LDs, prolongation, their claim schedule (agent/claimsApp.js)
+  ...Object.fromEntries(CLAIM_KEYS.map(k => [k, async (app, msg, f, deps) => (await import('./claimsApp.js')).claimsReply(app, k, msg, { f, revs: deps.revs })])),
   async draft(app, msg) { return (await import('./draftChat.js')).draftReply(app, msg); }, // WF-T06: the draft and its Open chip (Drafts F198)
   async review(app, msg, f, deps) {
     const p = f.p, cpm = app.cpmForView ? app.cpmForView() : app.baseline, sched = planOf(app), acts = p.activities.filter(isWork);
@@ -207,6 +210,7 @@ export function actionDecide(app, msgT, accept, prop, by = 'planner') {
     return;
   }
   if (a.kind === 'log_events') return logEvents(app, a.events, set, say);
+  if (a.kind === 'ct_patch') return import('./claimsApp.js').then(m => m.ctPatch(app, a, set, say)); // WF-T11: notice periods / entries / key dates into the Contract tab record
   if (a.kind === 'baseline') {
     const r = app.wsCommit(withNamedBaseline(app.project, 'project', { code: a.code, version: a.ver, storage: 'local' }), 'Set baseline');
     if (!r || !r.ok) { say(`Not set: ${(r && r.error) || 'the schedule could not be changed'}. Nothing changed.`, true); return; }
