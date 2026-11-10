@@ -69,6 +69,11 @@ eq(runFromAgentState(v, { ...reply, agentLabel: 'Reporter', t: 5 }).who, 'Report
 const warn = { key: 4000, role: 'agent', text: 'Not applied: loop', warn: true, steps: [{ id: 'read', label: 'r', elapsedMs: 50 }, { id: 'rules', label: 'x', elapsedMs: 80 }], raw: {} };
 const failed = runFromAgentState({ ...v, agMsgs: [user, warn] }, warn);
 eq([failed.phase, headerOf(failed), failed.steps.map(s => s.state)], ['failed', 'stopped', ['done', 'failed']], 'a warning reply without a proposal: failed at its last step');
+{ // a model answer with a number the schedule does not hold (agent/sources.js annotate) is an answer with a caution, not a failed run
+  const caut = { key: 4001, role: 'agent', text: 'Load-out starts 12 May', warn: true, mode: 'llm:openrouter/x', steps: [{ id: 'read', label: 'r', elapsedMs: 50 }, { id: 'write', label: 'w', elapsedMs: 80 }], refs: [{ kind: 'untraced', label: 'Not in the schedule: 12' }], raw: { refs: [{ kind: 'untraced', label: 'Not in the schedule: 12' }] } };
+  const r = runFromAgentState({ ...v, agMsgs: [user, caut] }, caut);
+  eq([r.phase, r.steps.map(s => s.state)], ['done', ['done', 'done']], 'an untraced-number warning on a model answer: done, not failed');
+}
 eq(runFromAgentState({ ...v, agMsgs: [user] }), null, 'no agent message and not busy: no run');
 eq(runFromAgentState(v).id, '2000', 'no message given: the latest agent reply');
 
