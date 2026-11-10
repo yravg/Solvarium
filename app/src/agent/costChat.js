@@ -11,7 +11,7 @@
 //   Every number is read from the file or computed by eva.js / costActuals.js, and the reply says which.
 import { mapCostReport, costChanges, applyCostFix } from './costActuals.js';
 import { evaCompute } from '../workspace/logic/eva.js';
-import { baselineOf } from '../workspace/logic/versions.js';
+import { baselineRev } from './answersApp.js';
 import { bestEffort } from '../util/safe.js';
 
 const LOAD = /\b(?:actual\s+costs?|actuals?|acwp|cost\s+report|costs?\s+to\s+date|spend|spent|cpi|eac)\b|\b(?:bring|load|import|apply|use|post|enter|update)\b[^.?!]{0,30}\b(?:this|these|it|them|file|report|workbook|sheet)\b/i;
@@ -27,10 +27,8 @@ async function basisOf(app, deps) {
       revs = (await loadRevisions({ E: app.E, project: app.project, meta: { rev: (c && c.proj && c.proj.label) || tag.version || 'open schedule', name: (c && c.name) || app.project.name || '' }, startDate: app.state.startDate })).filter(r => !r.tia);
     } catch (e) { bestEffort('cost report: saved versions')(e); revs = []; }
   }
-  if (revs.length < 2) return { project: null, label: 'the open schedule itself (no second version saved)' };
-  const b = baselineOf(app.project), c = app._custom && app._custom.proj;
-  const row = b && c ? (app.state.projRows || []).find(r => r.id === c.id) : null, cut = row && row.cutoffs.find(x => String(x.ver) === b.version), r = cut && revs.find(x => x.key === cut.id);
-  return r ? { project: r.project, label: `${r.label} (designated baseline)` } : { project: revs[0].project, label: `${revs[0].label} (first saved version)` };
+  const b = baselineRev(app, revs);
+  return b ? { project: b.rev.project, label: `${b.rev.label} (${b.why})` } : { project: null, label: 'the open schedule itself (no second version saved)' };
 }
 
 function eva(project, baseline, startDate) {

@@ -104,6 +104,10 @@ const t = await costChatTurn(app, { msg: 'bring in actual cost', refs: [R.ref] }
 ok(t && t.tool === 'propose' && t.reply.proposal.kind === 'cost' && /^ac\d+$/.test(t.reply.proposal.id) && !('project' in t.reply.proposal), '"bring in actual cost" with the report attached → a cost proposal (no project copy kept)');
 ok(JSON.stringify(t.reply.proposal.fix.acts) === JSON.stringify(fix.acts) && t.reply.proposal.edits.length === 5 && t.reply.proposal.edits[0].field === 'actual cost' && t.reply.proposal.edits[0].before === '£ 3,000.00' && t.reply.proposal.edits[0].after === '£ 3,500.00', 'the card: five actual-cost rows, before → after in the project currency');
 const txt = t.reply.text;
+// WF-T21: the baseline comes from answersApp.js baselineRev (one copy): none with one version, else the first saved one (no F05 designation here)
+ok(/baseline: the open schedule itself \(no second version saved\)/.test(txt), 'one version: the earned value names the open schedule as its baseline');
+{ const two = await costChatTurn(app, { msg: 'bring in actual cost', refs: [R.ref] }, { revs: [{ key: 'r1', label: 'Update 1', project: P }, { key: 'r2', label: 'Update 2', project: P }] });
+  ok(/baseline: Update 1 \(first saved version\)/.test(two.reply.text), 'two versions, none designated: baseline Update 1 (first saved version), the label the CPI answer uses'); }
 ok(/Mapped\*\* \(4 rows, £ 21,000\.00\)/.test(txt) && /Not matched\*\* \(1 row, £ 1,200\.00/.test(txt) && /ZZ-900/.test(txt), 'the reply shows the mapping and the unmatched row with its amount');
 ok(/CPI 7\.799 → \*\*1\.114\*\*/.test(txt) && /ACWP £ 3,000\.00 → \*\*£ 21,000\.00\*\*/.test(txt), 'CPI before → after 7.799 → 1.114 (23,395.80 / 3,000 and / 21,000), ACWP 3,000 → 21,000');
 ok(/Committed £ 3,500\.00 is read, not loaded/.test(txt) && /subtotal/.test(txt) && /one step/.test(txt), 'committed is read, not loaded; the subtotal row is said; Accept is one step');
