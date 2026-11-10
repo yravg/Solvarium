@@ -9892,6 +9892,36 @@
    "basis": "descriptor + window; upstream GridCraft at the Milestone pin in a same-origin frame, a save becomes a pending change with a cell diff (accept, reject, undo); opened from F115 and F127; Open in Milestone (hidden unless the ticket endpoint answers) hands the accepted workbook to #/crafts via a one-time signed ticket"
   },
   {
+   "id": "F200",
+   "kind": "window",
+   "title": "Reviews and sign-off",
+   "area": "control",
+   "code": [
+    "app/src/workspace/features/F200.js",
+    "app/src/workspace/windows/F200Window.jsx",
+    "app/src/analysis/review/workflow.js",
+    "app/src/i18n/ws/review.js"
+   ],
+   "tests": [
+    "test:review-workflow"
+   ],
+   "windowId": "F200",
+   "gaps": [
+    "no inbox or e-mail notice: reviewers reach each other through the saved project version",
+    "file bytes are not stored, only name and SHA-256; a reviewer loads their own copy and it is checked",
+    "step lists are fixed per kind (document, baseline, change); no editor for them yet",
+    "a signature can be undone with the app's Undo; the app audit log keeps its line",
+    "server sign-off at approval and the baseline path are not walked in a browser"
+   ],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/handoff/review-workflow.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window; pure rules in analysis/review/workflow.js (steps signed in order, the author cannot approve, a return needs a reason, an approved revision is locked, signatures bound to the subject's checksum, revision ladder A1 / A2 / B1, append-only audit lines); the book is project.ext.F200; inspector laid out like the document control inspector (identity, status, meta, workflow per revision cycle in an internal and an external track, revision history, audit trail); version history tab (saved versions, baseline slots, the review that approved each); a schedule change is a pending chat proposal that can be applied only after approval; the final approval is also posted to /api/orgs/:org/signoff when signed in"
+  },
+  {
    "id": "F199",
    "kind": "window",
    "title": "PdfCraft PDF editor",

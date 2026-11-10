@@ -61,6 +61,7 @@ jobs:
       - run: npm run test:ocr-text
       - run: npm run test:ocr-watch
       - run: npm run test:pdfcraft
+      - run: npm run test:review-workflow
       - run: npm run test:bim-engine
       - run: npm run test:bim-ribbon
       - run: npm run test:bim-scene
