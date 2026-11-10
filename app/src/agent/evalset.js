@@ -131,6 +131,18 @@ export const ANSWER_CASES = [
   { q: 'Excel look-ahead for the site team, 3 weeks, by area', route: 'laxlsx' },
   { q: 'The subcontractor sent an .mpp file', route: 'mpp' },
   { q: 'Merge the subcontractor schedule into the master', route: 'merge' },
+  // WF-T17 planning (agent/planChat.js PLAN_ROUTES, after every route above)
+  { q: "Make this schedule DCMA-clean for Friday's submission", route: 'subqa' },
+  { q: 'Is the schedule ready for submission?', route: 'subqa' },
+  { q: 'Fix lags', route: 'fixlags' },
+  { q: 'Fix hard constraints', route: 'fixhard' },
+  { q: 'Is the critical path credible?', route: 'cpreview' },
+  { q: 'Review the logic and driving path before issue', route: 'cpreview' },
+  { q: 'Set a 6-day working week calendar with 1 May 2027 as a holiday', route: 'calendar' },
+  { q: 'Which activities have no discipline code?', route: 'uncoded' },
+  { q: 'Load resources: 4 welders on all Install activities', route: 'resload' },
+  { q: 'Which templates do we have?', route: 'template' },
+  { q: 'New schedule for a 3 storey office building starting 5 January 2027', route: 'newsched' },
 ];
 
 // WF-T15: project controls wording (agent/controlAnswers.js CONTROL_ROUTES, checked before the plain answers). route 'draft' = the Drafts
