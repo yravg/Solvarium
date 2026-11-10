@@ -1,0 +1,78 @@
+name: ocr-pin
+
+# OCR-02: keep the OCR improving. Weekly and by hand: ask what moved upstream (the engine, its core, the English model, and the
+# references on the watch list in app/scripts/ocr.pin.json), score the candidate against the current pin on the same synthetic scans
+# in the same run (app/scripts/ocr-bench.mjs), and open ONE pull request per candidate only when it reads better
+# (app/scripts/ocr-watch.mjs --judge). Merging the pull request is the whole update; closing it skips that version.
+# A tie or a loss changes nothing; the run summary says what was found either way. No client file is read. Nothing is overwritten:
+# a candidate that already has its branch is left alone.
+on:
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  ocr-pin:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Score the current pin
+        run: |
+          node scripts/ocr-assets.mjs
+          node scripts/ocr-bench.mjs --out "$RUNNER_TEMP/base.json"
+      - name: Move to what is published
+        id: move
+        run: |
+          node scripts/ocr-watch.mjs --latest > "$RUNNER_TEMP/latest.json"
+          V=$(node -e "const v=require(process.argv[1]).engine; if(!/^\d+\.\d+\.\d+$/.test(String(v))) process.exit(1); console.log(v)" "$RUNNER_TEMP/latest.json")
+          npm install --save-exact "tesseract.js@$V"
+          set +e
+          node scripts/ocr-watch.mjs --apply "$RUNNER_TEMP/latest.json" | tee "$RUNNER_TEMP/report.txt"
+          code=${PIPESTATUS[0]}
+          set -e
+          { echo '## OCR watch'; cat "$RUNNER_TEMP/report.txt"; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" = 3 ]; then echo "moved=no" >> "$GITHUB_OUTPUT"; elif [ "$code" = 0 ]; then echo "moved=yes" >> "$GITHUB_OUTPUT"; else exit "$code"; fi
+      - name: Score the candidate and judge
+        id: judge
+        if: steps.move.outputs.moved == 'yes'
+        run: |
+          node scripts/ocr-assets.mjs
+          node scripts/ocr-bench.mjs --out "$RUNNER_TEMP/cand.json"
+          set +e
+          node scripts/ocr-watch.mjs --judge "$RUNNER_TEMP/base.json" "$RUNNER_TEMP/cand.json" | tee "$RUNNER_TEMP/judge.txt"
+          code=${PIPESTATUS[0]}
+          set -e
+          cat "$RUNNER_TEMP/judge.txt" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" = 0 ]; then echo "adopt=yes" >> "$GITHUB_OUTPUT"; elif [ "$code" = 1 ]; then echo "adopt=no" >> "$GITHUB_OUTPUT"; else exit "$code"; fi
+      - name: Open the pull request
+        if: steps.judge.outputs.adopt == 'yes'
+        run: |
+          node scripts/test-ocr-text.mjs
+          node scripts/test-ocr-watch.mjs
+          BRANCH="ocr-pin-$(sha1sum scripts/ocr.pin.json | cut -c1-12)"
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null; then echo "This candidate already has branch $BRANCH: left alone." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add scripts/ocr.pin.json package.json package-lock.json
+          { echo 'chore(ocr): move the OCR pin'; echo; cat "$RUNNER_TEMP/report.txt"; cat "$RUNNER_TEMP/judge.txt"; } > "$RUNNER_TEMP/msg.txt"
+          git commit -F "$RUNNER_TEMP/msg.txt"
+          git push origin "$BRANCH"
+          gh pr create --head "$BRANCH" --title 'chore(ocr): move the OCR pin' --body-file "$RUNNER_TEMP/msg.txt"
