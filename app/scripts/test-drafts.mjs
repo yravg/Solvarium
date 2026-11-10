@@ -127,12 +127,13 @@ console.log('EoT letter from a delay event and its fragnet result');
 const ev = { id: 'EV-01', title: 'Late steel delivery', date: '2024-07-29', source: 'Site diary 29 Jul', tag: 'employer',
   fragnet: { acts: [{ id: 'F1', name: 'Steel delivery delay', dur: 10 }], links: [], ties: [{ from: 'A', to: 'F1', type: 'FS', lag: 0 }, { from: 'F1', to: 'D', type: 'FS', lag: 0 }] } };
 const run = tiaRun([cur], [ev], ['M'], 'single', 0), row = run.rows[0];
-// hand: F1 10 d from Mon 29 Jul = 29 Jul .. Fri 9 Aug; D then Mon 12 Aug .. Fri 23 Aug; M on D's exclusive finish, Sat 24 Aug (was Tue 20 Aug)
-eq([row.finish.before, row.finish.after], ['2024-08-20', '2024-08-24'], 'TIA: completion 20 Aug -> 24 Aug');
+// hand: F1 10 d from Mon 29 Jul = 29 Jul .. Fri 9 Aug; D then Mon 12 Aug .. Fri 23 Aug; M (finish milestone) reads D's last day, Fri 23 Aug (was Mon 19 Aug);
+// WF-T21: it printed the exclusive index, Sat 24 Aug (was Tue 20 Aug), a day after the status bar
+eq([row.finish.before, row.finish.after], ['2024-08-19', '2024-08-23'], 'TIA: completion 19 Aug -> 23 Aug');
 const Fe = { ...F, src: { ...F.src, event: 'Delay event EV-01 in the event library (Forensics, TIA)', tia: 'Time impact analysis of EV-01 into Rev B (analysis/forensics/tia.js tiaRun, MIP 3.6)' } };
 const let1 = draft('eot-letter', Fe, { event: ev, row, mip: run.mip }).value.text;
 ok(let1.includes('we give notice of the delay event EV-01 "Late steel delivery", which occurred on 29 Jul 2024 [1]'), 'letter: the event, cited');
-ok(let1.includes('Completion moves from 20 Aug 2024 to 24 Aug 2024: ' + (row.finish.days > 0 ? '+' : '') + row.finish.days + ' working days'), 'letter: completion move = the TIA row');
+ok(let1.includes('Completion moves from 19 Aug 2024 to 23 Aug 2024: ' + (row.finish.days > 0 ? '+' : '') + row.finish.days + ' working days'), 'letter: completion move = the TIA row');
 ok(let1.includes('extension of the Time for Completion of ' + row.finish.days + ' working day'), 'letter: days requested = the TIA row');
 ok(let1.includes('recorded as an Employer risk event') && let1.includes('MIP 3.6'), 'letter: entitlement from the party tag, the method named');
 checkCited(let1, 'eot-letter with event');
@@ -184,7 +185,7 @@ const evs = [{ id: 'EV-01', title: 'Late steel delivery', date: '2024-07-29' }, 
 eq([pickEvent(evs, 'EV-01').id, pickEvent(evs, null, 'notice for ev-01').id, pickEvent(evs, null, 'letter for the steel delay').id, pickEvent(evs, null, 'EoT letter').id, pickEvent([], null, 'x')],
   ['EV-01', 'EV-01', 'EV-01', 'EV-02', null], 'event: by id, by id in the text, by title words, else the latest, none');
 const bd = buildDraft('eot-letter', { revisions: [cur], contract, events: [ev] }, { eventId: 'EV-01' });
-ok(bd.ok && bd.value.eventId === 'EV-01' && bd.value.text.includes('Completion moves from 20 Aug 2024 to 24 Aug 2024'), 'window path: the letter runs the TIA of the chosen event');
+ok(bd.ok && bd.value.eventId === 'EV-01' && bd.value.text.includes('Completion moves from 19 Aug 2024 to 23 Aug 2024'), 'window path: the letter runs the TIA of the chosen event');
 checkCited(bd.value.text, 'buildDraft eot-letter');
 
 console.log('any open schedule: public samples');

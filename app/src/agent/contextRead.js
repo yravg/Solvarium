@@ -152,12 +152,16 @@ export async function readDocument(bytes, name = '') {
 }
 
 const cellText = (v) => (v == null ? '' : typeof v === 'number' ? String(Math.round(v * 1e6) / 1e6) : String(v).replace(/\s+/g, ' ').trim());
-const DATE_HEAD = /date|start|finish|end|due|actual|forecast|planned|as of/i;
-/** rows -> text rows; a number in a column whose header names a date (an Excel serial, 1900 system) becomes YYYY-MM-DD */
+// WF-T21: a header names a date (Date, Start, Actual finish, End, Due, As of ...) and not an amount (Actual cost, Planned value, Start qty,
+// Finish %, Spend, Hours ...); "Actual", "Forecast" or "Planned" alone name no date. A serial is a date from 25569 (1970) to 73051 (2100).
+const DATE_HEAD = /\b(?:dates?|dated|start(?:s|ed)?|finish(?:es|ed)?|end(?:s|ed)?|due|deadline|as\s+of|complet(?:ion|ed)|commence(?:d|ment)?)\b/i;
+const AMOUNT_HEAD = /\b(?:costs?|amounts?|values?|prices?|rates?|totals?|budget|spend|spent|qty|quantit(?:y|ies)|units?|hours?|hrs|percent|days?|duration|count|number|no|volume|weight|tonnes?|money|usd|eur|gbp|idr)\b|[%$€£]/i;
+const serialDate = (v, h) => typeof v === 'number' && v >= 25569 && v < 73051 && typeof h === 'string' && DATE_HEAD.test(h) && !AMOUNT_HEAD.test(h);
+/** rows -> text rows; a number in a column whose header names a date (an Excel serial, 1900 system) becomes YYYY-MM-DD; amounts stay numbers */
 export function textRows(rows) {
   const out = (rows || []).map(r => Array.from(r || [], (v) => v)), head = out.findIndex(r => r.filter(c => typeof c === 'string' && c.trim()).length >= 2);
-  const dateCol = head < 0 ? [] : out[head].map(h => typeof h === 'string' && DATE_HEAD.test(h));
-  return out.map((r, i) => r.map((v, j) => (i > head && dateCol[j] && typeof v === 'number' && v > 20000 && v < 80000 ? serialToIso(v) : cellText(v)))).filter(r => r.some(Boolean));
+  const heads = head < 0 ? [] : out[head];
+  return out.map((r, i) => r.map((v, j) => (i > head && serialDate(v, heads[j]) ? serialToIso(v) : cellText(v)))).filter(r => r.some(Boolean));
 }
 export async function readContextFile(bytes, name = '', { lastModified = null } = {}) {
   const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []), size = u8.length;
