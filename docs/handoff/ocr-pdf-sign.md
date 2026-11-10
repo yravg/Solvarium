@@ -19,7 +19,7 @@ periodically from other codebases / agents.
 | Step | State | Evidence |
 |---|---|---|
 | OCR-01 a scanned PDF is read in the Home chat | done | below |
-| OCR-02 periodic OCR update: watch list, accuracy benchmark, a pull request only when accuracy goes up | next | |
+| OCR-02 periodic OCR update: watch list, accuracy benchmark, a pull request only when accuracy goes up | built, first CI run not seen | below |
 | PDF-01 PdfCraft window (pin held like GridCraft) | open | |
 | SIGN-01 DocuSeal service for sign-off sent to another person | open | owner still to say what is signed (document signature or a recorded yes / no) |
 
@@ -33,8 +33,27 @@ periodically from other codebases / agents.
   `app/scripts/ocr-assets.mjs` write `app/public/ocr/` (gitignored). `npm run build` runs it first (`prebuild`, `--soft`: no network means
   a warning, and the app then says OCR could not load). No CDN: this closes owner decision (1) in `xlg-addin-host.md` by self-hosting.
 - `deploy/serve.mjs`: `/ocr/worker.min.js` gets `OCR_WORKER_CSP` (wasm in the worker only; the app page policy is unchanged).
-- Verified: `test:ocr-text` 39 (stand-in engine, in the fast gate and CI); `scripts/test-ocr-ui.mjs` 3 (real engine in Chromium, this
+- Verified: `scripts/test-ocr-text.mjs` 40 (stand-in engine; its npm script, CI step and fast-gate entry are written but uncommitted:
+  `package.json`, `test.yml` and `ci-suites.mjs` are held by wave wf-qa, the What's new entry OCR-01 by wf-prd); `scripts/test-ocr-ui.mjs` 3 (real engine in Chromium, this
   origin only); by hand on a build served by `deploy/serve.mjs`: a synthetic scanned letter dropped on Home became a document chip and
   "What does this letter ask of us and by when?" answered the letter date and the 14-day due date, all requests same-origin.
 - Not done: English only; a % from photos; handwriting; `deploy/deploy.sh` does not warn when `public/ocr` is missing; the string
   `ws.ns.e_pdf_unreadable` still says scanned PDFs are not read (10 locales); the F127 field reader keeps its own zone flow (unchanged).
+
+## OCR-02 (2026-11-10)
+
+- `.github/workflows/ocr-pin.yml`, weekly (Monday 03:00 UTC) and by hand: scores the current pin, installs what is published, scores
+  again in the same run, and opens one pull request per candidate (its own branch, nothing overwritten) only when
+  `ocr-watch.mjs --judge` says the character error rate fell by at least 0.2 points. A tie or a loss changes nothing. The run summary
+  lists the moves and every watched reference that published a release.
+- `app/scripts/ocr-bench.mjs`: six synthetic pages (clean, small print, skew, faint, speckle, blur), the real engine in Chromium through
+  `ocrText`. Scores compare only within one machine.
+- `app/scripts/ocr-watch.mjs`: `cer`, `newer`, `plan`, `judge` (pure, `scripts/test-ocr-watch.mjs` 18) and the `--latest` / `--apply` /
+  `--judge` commands. The watch list in `ocr.pin.json` is where a person or an agent adds a reference (PdfCraft Scan & OCR and
+  Stirling-PDF are on it); only engine, core and model move automatically. A change to our own reading code is judged the same way:
+  bench before, bench after, `--judge`.
+- First use, here: the bench showed the faint page unread (blank check at luminance 128 dropped grey print). Fixed in `ocrText`
+  (blank now means nothing darker than 200): 21.91 % -> 5.85 % character error rate, judged adopt. The F127 zone reader keeps 128.
+- Open: speckle page 38.9 % (candidate: denoise before reading, as PdfCraft does); the workflow has not run on GitHub yet (it needs the
+  repository setting that lets Actions open pull requests); `test:ocr-watch` is not an npm script or a CI step yet (package.json held
+  by another wave, same as the OCR-01 lines).

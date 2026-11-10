@@ -55,6 +55,9 @@ reads = 0;
 ok((await ocrText(scan, { render, reader, maxChars: 30 })).truncated, 'a long scan is cut at the character budget and says so');
 let msg = ''; try { await ocrText(scan, { render: async () => [page(false)], reader }); } catch (e) { msg = e.message; }
 ok(/no readable text/.test(msg), 'a blank scan is refused with the reason: ' + msg);
+const faint = page(false); for (let i = 0; i < 400; i += 4) faint.rgba[i] = faint.rgba[i + 1] = faint.rgba[i + 2] = 138; // 100 grey pixels (1 %), lighter than mid-grey
+reads = 0;
+ok(/^\[page 1\] Notice/.test((await ocrText(scan, { render: async () => [faint], reader })).text), 'a faint grey page (a weak photocopy) is read, not dropped as blank');
 msg = null; try { await ocrText(scan, { render, reader: async () => { throw new OcrUnavailable('engine files missing'); } }); } catch (e) { msg = e; }
 ok(msg instanceof OcrUnavailable, 'an engine that cannot load is OcrUnavailable');
 
