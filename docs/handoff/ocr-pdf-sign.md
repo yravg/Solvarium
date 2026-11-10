@@ -33,8 +33,7 @@ periodically from other codebases / agents.
   `app/scripts/ocr-assets.mjs` write `app/public/ocr/` (gitignored). `npm run build` runs it first (`prebuild`, `--soft`: no network means
   a warning, and the app then says OCR could not load). No CDN: this closes owner decision (1) in `xlg-addin-host.md` by self-hosting.
 - `deploy/serve.mjs`: `/ocr/worker.min.js` gets `OCR_WORKER_CSP` (wasm in the worker only; the app page policy is unchanged).
-- Verified: `scripts/test-ocr-text.mjs` 40 (stand-in engine; its npm script, CI step and fast-gate entry are written but uncommitted:
-  `package.json`, `test.yml` and `ci-suites.mjs` are held by wave wf-qa, the What's new entry OCR-01 by wf-prd); `scripts/test-ocr-ui.mjs` 3 (real engine in Chromium, this
+- Verified: `test:ocr-text` 40 (stand-in engine, in the fast gate and CI); `scripts/test-ocr-ui.mjs` 3 (real engine in Chromium, this
   origin only); by hand on a build served by `deploy/serve.mjs`: a synthetic scanned letter dropped on Home became a document chip and
   "What does this letter ask of us and by when?" answered the letter date and the 14-day due date, all requests same-origin.
 - Not done: English only; a % from photos; handwriting; `deploy/deploy.sh` does not warn when `public/ocr` is missing; the string
@@ -48,15 +47,14 @@ periodically from other codebases / agents.
   lists the moves and every watched reference that published a release.
 - `app/scripts/ocr-bench.mjs`: six synthetic pages (clean, small print, skew, faint, speckle, blur), the real engine in Chromium through
   `ocrText`. Scores compare only within one machine.
-- `app/scripts/ocr-watch.mjs`: `cer`, `newer`, `plan`, `judge` (pure, `scripts/test-ocr-watch.mjs` 18) and the `--latest` / `--apply` /
+- `app/scripts/ocr-watch.mjs`: `cer`, `newer`, `plan`, `judge` (pure, `test:ocr-watch` 18) and the `--latest` / `--apply` /
   `--judge` commands. The watch list in `ocr.pin.json` is where a person or an agent adds a reference (PdfCraft Scan & OCR and
   Stirling-PDF are on it); only engine, core and model move automatically. A change to our own reading code is judged the same way:
   bench before, bench after, `--judge`.
 - First use, here: the bench showed the faint page unread (blank check at luminance 128 dropped grey print). Fixed in `ocrText`
   (blank now means nothing darker than 200): 21.91 % -> 5.85 % character error rate, judged adopt. The F127 zone reader keeps 128.
 - Open: speckle page 38.9 % (candidate: denoise before reading, as PdfCraft does); the workflow has not run on GitHub yet (it needs the
-  repository setting that lets Actions open pull requests); `test:ocr-watch` is not an npm script or a CI step yet (package.json held
-  by another wave, same as the OCR-01 lines).
+  repository setting that lets Actions open pull requests).
 
 ## PDF-01 (2026-11-10)
 
@@ -69,17 +67,22 @@ periodically from other codebases / agents.
   dropped; newest 20 kept); Show reloads a version, Download per version; "Ask about it on Home" attaches the shown version to the chat
   (`chatRefAdd`), where a scan is read by OCR-01. A viewer cannot open or save.
 - `deploy/serve.mjs`: `/pdfcraft/` and `/pdfcraft/index.html` get the GridCraft frame policy; nothing else changes.
-- Verified: `scripts/test-pdfcraft.mjs` 40 (pin, archive entries, stamp, bridge, versions, policy, descriptor, catalog, strings);
+- Verified: `test:pdfcraft` 40 (pin, archive entries, stamp, bridge, versions, policy, descriptor, catalog, strings);
   `scripts/test-pdfcraft-ui.mjs` 9 in Chromium (missing build message, frame ready, non-PDF refused, PDF opens as V-000 and renders,
   the editor's Save posts `pdfcraft:save` to the window, an unchanged save adds no version, same-origin only, no page error).
 - Not proven: a changed save landing as V-001 in the browser (unit-tested only; the walk made no real edit); "Ask about it on Home"
   by hand; the frame under the deploy policy (GridCraft's policy is reused, not walked for this app).
 - Open: no ribbon or Home side button (HomeTab.jsx is another session's); strings in English and Indonesian only, as GridCraft;
   `deploy/deploy.sh` does not copy `app/public/pdfcraft` (60 MB wasm) yet; upstream is alpha and shows its own community link in its top
-  bar; the npm script / CI step / What's new entry wait for the held files; PdfCraft is not on a weekly pin job yet.
+  bar; PdfCraft is not on a weekly pin job yet.
 
 ## SIGN-01 (not started)
 
 Needs two owner answers before any work: (1) what is signed or approved (a document signature, or a recorded yes / no on a proposed
 schedule change); (2) where DocuSeal runs (a container on the VPS with its own port and SMTP account). DocuSeal stays a separate,
 unmodified AGPL service reached over its API; PdfCraft's own Fill & Sign already covers signing a PDF on one's own machine.
+
+Registration (same day, after waves wf-qa and wf-prd released the shared files): `test:ocr-text`, `test:ocr-watch`, `test:pdfcraft` are
+npm scripts, CI steps and fast-gate entries; `npm run build` builds the OCR files first; What's new release `ocr-1110` carries OCR-01 and PDF-01.
+Not pushed: branch `isonade` is 42 commits behind origin/main and this worktree holds another session's uncommitted Home work, so the
+merge to main is left for when that session has committed.
