@@ -17,6 +17,7 @@ import { draftIntent } from '../analysis/drafts/drafts.js';
 import { PROGRESS_ROUTES } from './progressChat.js';
 import { reviewIntent } from '../analysis/drafts/reviewDrafts.js';
 import { CLAIM_ROUTES } from './claims.js';
+import { FILE_ROUTES } from './filesChat.js';
 
 const ASK_FOR = /^\s*(?:where|how\s+(?:do|can|to)|which\s+(?:screen|window|tab|menu)|open)\b/i; // a "where is / how do I" question is the catalogue's (HUB-021)
 const EOT = /\b(?:eot|tia|extension\s+of\s+time|time[- ]impact|entitle(?:ment|d)?|delay\s+(?:event|claim|impact))\b/i;
@@ -36,6 +37,7 @@ const SAVE_VERSION = /^\s*(?:please\s+)?(?:save|keep|store|file)\b[^?.!]{0,25}\b
 const EXPORT_XER = /\bexport\b[^?.!]{0,30}\b(?:xer|p6|primavera)\b|\b(?:save|download|write)\b[^?.!]{0,25}\b(?:as|to)\s+(?:an?\s+)?(?:xer|p6)\b/i;
 
 export const ANSWER_ROUTES = [
+  ...FILE_ROUTES, // WF-T18 (agent/filesChat.js): back to P6 with the round-trip check, print the Gantt, Excel look-ahead, .mpp, merge; first, so "print the Gantt" is not a draft
   // WF-T06: "write the weekly status email", "draft the EoT notice": a draft from the open schedule (agent/draftChat.js, Drafts F198); first, so
   // "milestone forecast table for the monthly report" is the table, not the milestone answer
   // WF-T12: also the monthly progress report, "review this update" (the review comments register), "answer these comments", "close the period"
