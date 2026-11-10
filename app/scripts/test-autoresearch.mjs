@@ -10,6 +10,7 @@ import { BROAD_CASES, FAMILIES, runBroad, broadRulesAnswer, scoreBroad, isGenera
 import { CLARIFY_KIND, GENERATIVE_KINDS, GENERATIVE_FIELDS, EDIT_KINDS } from '../src/agent/intents.js';
 import * as T from '../autoresearch/train.mjs';
 import { evaluate } from '../autoresearch/prepare.mjs';
+import { split } from './lib-holdout.mjs';
 import { better, logRow, HEADER, step, FILES, readBest, experimentName } from '../autoresearch/loop.mjs';
 
 let pass = 0, fail = 0;
@@ -46,10 +47,10 @@ ok(typeof r.score === 'number' && typeof r.passed === 'number' && typeof r.total
 ok(r.parts.rules && r.parts.broad && r.parts.generative && 'pending' in r.parts.generative && 'implemented' in r.parts.generative, 'evaluate has rules / broad / generative parts with pending + implemented');
 ok(FAMILIES.every(f => r.families[f]), 'evaluate reports every family');
 ok(r.perCase.every(c => 'set' in c && 'family' in c && 'q' in c && 'pass' in c && 'pending' in c), 'perCase rows carry set, family, q, pass, pending');
-ok(r.parts.rules.pass === 37 && r.parts.rules.total === 37, 'core 37/37 under the current train.mjs (test:agent contract)', JSON.stringify(r.parts.rules));
+ok(r.side === 'holdout' && r.parts.rules.pass === r.parts.rules.total && r.parts.rules.total === split(EVAL_CASES).holdout.length, 'core holdout passes all under the current train.mjs (test:agent contract)', JSON.stringify(r.parts.rules));
 ok(r.score === r.parts.rules.pct + r.parts.broad.pct + (r.parts.generative.implemented ? r.parts.generative.pct : 0), 'composite = rules % + broad % (+ generative % once implemented)');
 ok(r.budget && r.budget.s > 0 && r.budget.timedOut === false, 'budget recorded and not exhausted');
-ok(r.counts.core === 37 && r.counts.broad === BROAD_CASES.length, 'counts: 37 core + broad');
+ok(r.counts.core === split(EVAL_CASES).holdout.length && r.counts.broad === split(BROAD_CASES).holdout.length, 'counts: the holdout side of the core and broad sets');
 
 // ---- baseline train.mjs is a no-op: empty tables leave the message and the prompt untouched
 const saved = { rw: T.rulePatch.rewrites.slice(), cl: T.rulePatch.clarify.slice(), ex: T.promptPatch.examples.slice(), sx: T.promptPatch.systemExtra, sn: T.promptPatch.schemaNote };
@@ -85,7 +86,7 @@ try {
   ok(row.split('\t').length === HEADER.split('\t').length, 'row has one cell per header column');
   ok(!/unit\tte/.test(row) && /unit test row/.test(row), 'tabs and newlines in the description are flattened');
   const cells = row.split('\t');
-  ok(/^\d{4}-\d{2}-\d{2}T/.test(cells[0]) && cells[1] === 'abc1234/def5678' && cells[9] === 'keep' && cells[4] === '37/37', 'timestamp, sha, status, rules cells');
+  ok(/^\d{4}-\d{2}-\d{2}T/.test(cells[0]) && cells[1] === 'abc1234/def5678' && cells[9] === 'keep' && cells[4] === `${r.parts.rules.pass}/${r.parts.rules.total}`, 'timestamp, sha, status, rules cells');
 
   // ---- loop step keeps a better file and reverts a worse one (bookkeeping in the temp dir; train.mjs itself is restored at the end)
   const real = readFileSync(FILES.train, 'utf8');
