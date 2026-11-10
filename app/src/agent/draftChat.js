@@ -1,11 +1,12 @@
 // WF-T06 hand-in drafts from the chat and the F198 Drafts window: gather the inputs of the open project (saved versions, contract dates,
 // delay events), then write one of the nine drafts (analysis/drafts). Read-only: nothing here changes the schedule, nothing is sent.
 //
-// Contract: draftInputs(app) -> Promise<{ revisions, contract, events, risks, ctxKey }>   (never rejects: a store that cannot be read gives the open
-//   version alone, and the draft then names what is missing)
+// Contract: draftInputs(app) -> Promise<{ revisions, contract, events, risks, ctxKey, pending, log }>   WF-T20: pending = the chat's pending cards
+//   (agent/peopleChat.js pendingProposals), log = the accepted edits of the activity log (projects/auditLog.js normalizeRow), for the hand-over note
+//   (never rejects: a store that cannot be read gives the open version alone, and the draft then names what is missing)
 // Contract: buildDraft(kind, inputs, { eventId?, msg?, comments?, fixes? }) -> draft(...) result ({ ok, value } | { ok: false, code, error }); value.facts = the facts used
 // Contract: draftReply(app, msg) -> Promise<agent reply | null>   null when the message does not ask for a draft (reviewDrafts.js reviewIntent,
-//   then drafts.js draftIntent)
+//   then drafts.js draftIntent; WF-T20 'handover' is the hand-over note, analysis/drafts/handover.js)
 //   reply = { role: 'agent', mode: 'rules', template: 'draft', text, chips: [], opens: [{ feature: 'F198', props: { kind, eventId } }], matches?, proposal? }
 //   WF-T12: the month-end close and the baseline package carry the "save version" proposal (answersApp.js actionDecide 'save_version', the
 //   planner's Accept); the review register's reply lists the first REPLY_ROWS rows (the whole register is in Drafts) and marks their activities.
@@ -27,6 +28,9 @@ import { readComments, mapComments, COMMENT_ASK } from '../analysis/drafts/comme
 import { evaCompute } from '../workspace/logic/eva.js';
 import * as Agent from './agent.js';
 import { trendOverUpdates } from '../analysis/reports/controlKpis.js';
+import { pendingProposals } from './peopleChat.js';
+import { createAuditLog, normalizeRow } from '../projects/auditLog.js';
+import { HANDOVER_KIND, handoverTo } from '../analysis/drafts/handover.js';
 
 export async function draftInputs(app) {
   const ctx = app.analysisCtx(app.renderVals());
@@ -40,7 +44,10 @@ export async function draftInputs(app) {
   try { contract = contractDates(loadRegister(key, ctx.project, ctx.startDate)); } catch (e) { bestEffort('no EoT register: contract dates stay missing')(e); }
   try { events = tiaStoreFor(ctx).events() || []; } catch (e) { bestEffort('no event library: the EoT letter names the event as missing')(e); }
   const risks = await import('../analysis/risk/runState.js').then(m => { const st = m.regStore(ctx); return st ? st.list() : []; }, bestEffort('no risk register: the MPR names the risks as missing')) || []; // WF-T12 the MPR risks
-  return { revisions, contract, events, risks, ctxKey: key };
+  let pending = [], log = []; // WF-T20 the hand-over note: the chat's pending cards and who accepted what
+  try { pending = pendingProposals(((app.state || {}).agent || {}).msgs); } catch (e) { bestEffort('no chat: the hand-over note lists no pending proposal')(e); }
+  try { const tag = app.agentProjectTag ? app.agentProjectTag() : {}; log = (app.auditLog || createAuditLog()).list(tag.project).map(normalizeRow).filter(r => r && r.action === 'accept').map(r => ({ at: r.at, user: r.user, message: r.message || r.subject, before: r.detail && r.detail.before, after: r.detail && r.detail.after })); } catch (e) { bestEffort('activity log unreadable: the hand-over note says it holds no edit')(e); }
+  return { revisions, contract, events, risks, ctxKey: key, pending, log };
 }
 
 /** A delay event by id (EV-01), else the one whose title words the message names, else the latest by date. */
@@ -68,6 +75,7 @@ export function buildDraft(kind, inputs, { eventId = null, msg = '', comments = 
       f.src = { ...f.src, event: 'Delay event ' + ev.id + ' in the event library (Forensics, TIA)', tia: 'Time impact analysis of ' + ev.id + ' into ' + f.version + ' (analysis/forensics/tia.js tiaRun, ' + run.mip + ')' };
     }
   }
+  if (kind === 'handover') Object.assign(opts, { to: handoverTo(msg), pending: inputs.pending || [], log: inputs.log || [] }); // WF-T20 (WORK-16)
   if (kind === 'steering-deck') { const t = trendOverUpdates(inputs.revisions); if (t.ok) { opts.trend = t.value; f.src = { ...f.src, trend: 'Trend over ' + t.value.rows.map(r => r.label).join(', ') + ' in data-date order (analysis/reports/controlKpis.js trendOverUpdates)' }; } }
   const d = draft(kind, f, opts);
   return d.ok ? { ok: true, value: { ...d.value, facts: f, eventId: opts.event ? opts.event.id : null } } : d;
@@ -116,7 +124,7 @@ export async function draftReply(app, msg) {
   if (!kind || !app.project) return null;
   const d = buildDraft(kind, await draftInputs(app), { msg });
   if (!d.ok) return { role: 'agent', mode: 'rules', template: 'draft', chips: [], text: d.error };
-  const k = anyKindOf(kind) || kindOf(kind), extra = {};
+  const k = anyKindOf(kind) || kindOf(kind) || (kind === 'handover' ? HANDOVER_KIND : null), extra = {};
   let text = d.value.text;
   if (kind === 'review-register' && d.value.review) {
     const R = d.value.review, ids = new Set(app.project.activities.map(a => a.id)), hit = [...new Set(R.rows.flatMap(r => r.id.split(/,\s*/)).filter(id => ids.has(id)))];
@@ -125,8 +133,9 @@ export async function draftReply(app, msg) {
   }
   if ((kind === 'period-close' || kind === 'baseline-package') && app.projSaveOpen) extra.proposal = saveProposal(app, d.value.facts);
   const tail = extra.proposal ? '\n\nAccept below saves the open schedule as ' + (kind === 'period-close' ? 'the closed period\'s version' : 'the submitted baseline version') + ' (nothing is written before). Then say "set this as the baseline" to rebaseline on it.' : '';
-  return { role: 'agent', mode: 'rules', template: 'draft', chips: [], opens: [{ feature: 'F198', props: { kind, eventId: d.value.eventId } }], ...extra,
-    text: 'Draft: ' + k.title + '. ' + DONE + k.formats.join(', ') + '). Nothing is sent.' + tail + '\n\n' + text };
+  const inDrafts = !!(anyKindOf(kind) || kindOf(kind)); // WF-T20: the hand-over note opens in Drafts once its kind is in reviewDrafts.js ALL_KINDS; until then it is copied from the reply
+  return { role: 'agent', mode: 'rules', template: 'draft', chips: [], opens: inDrafts ? [{ feature: 'F198', props: { kind, eventId: d.value.eventId } }] : [], ...extra,
+    text: 'Draft: ' + k.title + '. ' + (inDrafts ? DONE + k.formats.join(', ') + ').' : DONE.replace(/Open it in Drafts.*$/, 'Copy it from this reply (Copy, Copy MD) to edit it.')) + ' Nothing is sent.' + tail + '\n\n' + text };
 }
 
 // ------------------------------------------------------------------ WF-T12 "answer these comments" with the comment register attached
