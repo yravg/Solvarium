@@ -62,8 +62,9 @@ export default function F47Window({ api, props }) {
   const [def, setDef] = React.useState(() => RT.normalizeDef(RT.STARTERS[0].def));
   const [pv, setPv] = React.useState({ rowBy: 'res', level: 1, unit: 'month' });
   const [uunit, setUunit] = React.useState('week'); // the period of the availability and Aggregate tabs
-  const [setup, setSetup] = React.useState(() => PS.normalizeSetup(RT.STARTERS.find(x => x.id === 'starter:print:gantt_a3').setup));
+  const [setup, setSetup] = React.useState(() => PS.normalizeSetup({ ...RT.STARTERS.find(x => x.id === 'starter:print:gantt_a3').setup, ...(props && props.setup) }));
   const [pageIdx, setPageIdx] = React.useState(0), [logoErr, setLogoErr] = React.useState('');
+  React.useEffect(() => { if (props && props.setup) { setSetup(s => PS.normalizeSetup({ ...s, ...props.setup })); setPageIdx(0); } }, [props]); // WF-T18: the chat's "print the Gantt A3 landscape" sets paper, orientation, fit and filter
   const [zoom, setZoom] = React.useState(50);
   const [ovExpand, setOvExpand] = React.useState(true); // help: Resources - Overloads, Overloads expand to assignments (ASSUMED on: the list shows the activities as before)
   const [ranOnce, setRanOnce] = React.useState(false); // Define version number and report period: confirmed for this template

@@ -22,6 +22,7 @@ import { latestCutoff } from '../projects/store.js';
 import { bestEffort } from '../util/safe.js';
 import { listAsk, listReply } from '../io/activityList.js';
 import { localToday } from '../io/readSchedule.js';
+import { mergeIntent } from '../agent/filesChat.js';
 import { useChatShell } from './chat/useChatShell.js';
 import ModelPicker from './chat/ModelPicker.jsx';
 import SkillMenu from './chat/SkillMenu.jsx';
@@ -185,9 +186,20 @@ export default function HomeComposer({ app, v, top, onSent, askRef, open }) { //
     if (onSent) onSent();
     return true;
   };
+  // WF-T18 (PLAN-18, UPDATE-19): "merge this into the master" over a waiting schedule file merges it into the open schedule as one proposal
+  // (agent/filesApp.js mergeDropped: WBS node, unique ids, tie-in links, Accept = one undo step); the file is not opened in its place
+  const mergeTurn = (typed) => {
+    const pv = v.importPreview, q = String(typed).trim();
+    if (!pv || !pv.project || !app.project || !(app.project.activities || []).length || !mergeIntent(q)) return false;
+    setText(''); last.current = q;
+    import('../agent/filesApp.js').then(m => m.mergeDropped(app, pv, q)).catch(bestEffort('Home merge: the file stays in the import check'));
+    if (onSent) onSent();
+    return true;
+  };
   const send = (typed = text) => {
     if (busy) return;
     if (cmp && cmp.phase !== 'working') { compare(String(typed).trim()); return; }
+    if (mergeTurn(typed)) return;
     if (listTurn(typed)) return;
     if (v.importPreview && v.onPreviewConfirm) { v.onPreviewConfirm(); app.setState(s => s, () => (app.projAfterFiling ? app.projAfterFiling(() => ask(typed)) : ask(typed))); return; } // the question waits for the filing (and the parent prompt)
     ask(typed);

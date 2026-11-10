@@ -7,7 +7,7 @@
 //   were left out (singular key for one).
 // - dzText(key, vals): a text key of the vendored Dropzone -> { key, vals } for tr(), or null to keep the vendored English. A refused row
 //   shows the guard's own message: too_large -> import.guard_too_big { mb: size in MB, 1 decimal, max: 50 }, unsupported ->
-//   parity.import_unsupported { ext: '.<ext>' }; release and uploaded pick a singular or plural key by vals.n; the rest map to ws.home.dz_<key>.
+//   parity.import_unsupported { ext: '.<ext>' } (an .mpp: import.mpp_xml, the MS Project Save As XML path); release and uploaded pick a singular or plural key by vals.n; the rest map to ws.home.dz_<key>.
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB, UPLOAD_EXTS, CONTEXT_EXTS, PHOTO_EXTS } from '../../io/uploadGuard.js';
 
 export const ACCEPT = [...UPLOAD_EXTS, ...CONTEXT_EXTS, ...PHOTO_EXTS].map(e => '.' + e); // WF-T02: letters, minutes and e-mails are read as chat references; WF-T13: site photos as evidence
@@ -45,7 +45,7 @@ const COUNTED = new Set(['release', 'uploaded']);
 
 export function dzText(key, vals = {}) {
   if (key === 'too_large') return { key: 'import.guard_too_big', vals: { mb: ((Number(vals.size) || 0) / 1048576).toFixed(1), max: MAX_UPLOAD_MB } };
-  if (key === 'unsupported') return { key: 'parity.import_unsupported', vals: { ext: '.' + vals.ext } };
+  if (key === 'unsupported') return String(vals.ext || '').toLowerCase() === 'mpp' ? { key: 'import.mpp_xml', vals: {} } : { key: 'parity.import_unsupported', vals: { ext: '.' + vals.ext } }; // WF-T18 (PLAN-04): an .mpp row says how to save it as XML
   if (COUNTED.has(key)) return { key: 'ws.home.dz_' + key + (vals.n === 1 ? '_1' : '_n'), vals };
   return DZ_KEYS.includes(key) ? { key: 'ws.home.dz_' + key, vals } : null;
 }
