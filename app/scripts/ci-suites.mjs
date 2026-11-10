@@ -130,6 +130,7 @@ export const FAST = [
   'test:e2-formula',
   // docs registry (help-docs block)
   'test:registry',
+  'test:prd-record',
   'test:xlg-tracks', // XLG-8 vessel tracks core
   'test:xlg-book', // XLG-233 sync and workbook pane cores
   'test:xlg-vessels', // XLG-234 weather, utilisation, SIMOPS, transit cores + scenario glue
