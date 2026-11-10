@@ -9,7 +9,7 @@ import { zipSync, strToU8 } from 'fflate';
 import * as E from '../src/engine/engine.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 import { fileRole, sheetKind, refusal, textTable } from '../src/agent/fileRole.js';
-import { readContextFile, readDocument, docFacts, emlText, dateOf } from '../src/agent/contextRead.js';
+import { readContextFile, readDocument, docFacts, emlText, dateOf, textRows } from '../src/agent/contextRead.js';
 import { contextTurn, contextChatTurn, applyProgressFix, refRole, progressLines } from '../src/agent/contextAnswer.js';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { docsBlock, refsNote } from '../src/agent/docsBlock.js';
@@ -109,6 +109,10 @@ ok(docFacts('Reply within 2 weeks.').periods[0].days === 14 && !docFacts('Reply 
   ok(rows('ID;Name\nA1;"Grout; seal"\n') === JSON.stringify([['ID', 'Name'], ['A1', 'Grout; seal']]), 'semicolon CSV: a quoted ; stays in its cell');
   ok(rows('ID\tNote\nA1\tPipe 5" dia, PN16\n', 't.txt') === JSON.stringify([['ID', 'Note'], ['A1', 'Pipe 5" dia, PN16']]), 'tab file: an inch mark inside a cell is text, not a quote'); }
 console.log('readers: PDF, Word, e-mail, text');
+// WF-T21: a number is an Excel date only under a date header that names no amount, and only from 1970 to 2100 (45000 = 15/03/2023)
+{ const tr = textRows([['Activity ID', 'Actual', 'Actual cost', 'Actual finish', 'Planned value', 'Start qty', 'Spend', 'Due', 'Date'], ['A2', 45000, 45000, 45000, 30000, 25000, 60000, 45000, 12], ['A3', 1, 2, 80000, 4, 5, 6, 7, 45000.5]]);
+  ok(JSON.stringify(tr[1]) === JSON.stringify(['A2', '45000', '45000', '2023-03-15', '30000', '25000', '60000', '2023-03-15', '12']), 'sheet cells: Actual / Actual cost / Planned value / Start qty / Spend keep their numbers; Actual finish and Due 45000 -> 2023-03-15; 12 under Date is no date: ' + JSON.stringify(tr[1]));
+  ok(tr[2][3] === '80000' && tr[2][8] === '2023-03-15', 'out of range (80000, year 2119) stays a number; a date-time serial under Date is its day'); }
 const rp = await readDocument(letterPdf, 'letter.pdf');
 ok(rp.ok && rp.pages === 2 && /\[page 2\]/.test(rp.text), 'PDF: text layer with page markers, 2 pages');
 ok(rp.facts.dated.iso === '2025-02-03' && rp.facts.periods.find(p => p.n === 14).due.iso === '2025-02-17' && rp.facts.periods.find(p => p.n === 14).page === 1, 'PDF: 14 days on page 1, due 17/02/2025');
