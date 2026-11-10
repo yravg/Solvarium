@@ -10,6 +10,8 @@ const S = {
   'ws.drafts.d_basis-of-schedule': ['Scope, calendars, key dates, critical path, quality', 'Lingkup, kalender, tanggal kunci, jalur kritis, kualitas'],
   'ws.drafts.t_eot-letter': ['EoT notice letter', 'Surat pemberitahuan EoT'],
   'ws.drafts.d_eot-letter': ['From a delay event and its fragnet impact', 'Dari kejadian keterlambatan dan dampak fragnetnya'],
+  'ws.drafts.t_claim-pack': ['Claim chronology and evidence pack', 'Kronologi klaim dan paket bukti'],
+  'ws.drafts.d_claim-pack': ['Dated events, notices and updates with sources, and the evidence index', 'Kejadian, pemberitahuan dan update bertanggal dengan sumber, dan indeks bukti'],
   'ws.drafts.t_milestone-table': ['Milestone forecast table', 'Tabel prakiraan milestone'],
   'ws.drafts.d_milestone-table': ['Contract, baseline, previous and forecast per milestone', 'Kontrak, baseline, sebelumnya dan prakiraan per milestone'],
   'ws.drafts.t_lookahead-sheet': ['Three-week look-ahead', 'Look-ahead tiga minggu'],
