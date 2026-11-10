@@ -29,3 +29,31 @@ Known, not fixed (found by the agents):
 - Projects saved before WF-T04 keep their wrong first-version date (no migration).
 
 Next: the 51-100 tier of the ranking (top of it: CLAIMS-04 notice / time-bar watch, CONTROL-02 monthly progress report, CONTROL-19 owner's rep review, UPDATE-11 progress from daily reports beyond the proposal).
+
+## Wave 2 (2026-11-09/10): ranks 21-100 and the wave-1 defects
+
+Owner: "go ahead with the next tier, push to main ... fix and resolve what was found and not fixed yet in parallel ... keep continue until all tier all resolve". Ten build agents in two rounds (six, then four), each in its own worktree from origin/main; the lead merged, resolved conflicts, applied each agent's patch for files another agent held, added What's new entries (release `workflows-2`) and pushed after the suites of every merge were green.
+
+| Ticket | Workflows | Suite | State |
+|---|---|---|---|
+| WF-T21 wave-1 defects | finish +1 day / Saturday fragnet (util/finishDay.js actFinishDay, ~25 call sites), amounts read as dates, quoted CSV commas (util/csv.js), duplicate baseline helper, PDF subject line, one-time re-date of pre-T04 first versions | test:finish-date, test:projects, test:context-files | done (server-store projects are not re-dated) |
+| WF-T11 notices and claims | CLAIMS-04, PLAN-17, CLAIMS-20, CLAIMS-09, CLAIMS-13, CLAIMS-08, CLAIMS-11 | test:claims-chat 75 | done; no reminder before a notice deadline, scanned PDFs need OCR, prolongation uses one flat rate |
+| WF-T12 MPR and owner review | CONTROL-02, CONTROL-19, UPDATE-10, UPDATE-15, PLAN-19, PLAN-15, CONTROL-20 | test:review-update 216 | done; the report PDF's claimed figures are not checked against the computed ones; no change-order register |
+| WF-T13 site progress | UPDATE-11, UPDATE-12, UPDATE-17, UPDATE-14, CONTROL-12, UPDATE-06, UPDATE-09, UPDATE-18 | test:progress-sources 89 | done; no vision for photos, evidence shows in chat only, progress rounds store not used |
+| WF-T14 cost and change | CONTROL-05, CONTROL-13, CONTROL-07, CONTROL-14, CONTROL-17, CONTROL-11, CONTROL-08, PLAN-14 | test:cost-control 61 | done; PO-to-activity linking and cash-flow xlsx not built |
+| WF-T15 KPIs, trends, slides | UPDATE-20, CONTROL-04, UPDATE-13, CONTROL-18, WORK-08, CONTROL-16, CONTROL-03, CONTROL-15, CONTROL-10, CONTROL-09 | test:control-kpis 272 | done; decks carry tables, not charts; no actual manpower import |
+| WF-T16 + WF-T19 risk and forensic | CLAIMS-15, CLAIMS-14, CLAIMS-16, CLAIMS-18, CLAIMS-06, CLAIMS-07, CLAIMS-10, CLAIMS-19, CLAIMS-12, CLAIMS-17 | test:forensic-chat 72 | done; collapsed as-built MIP 3.8 only, weather limits not proposed per activity type |
+| WF-T17 build and check | PLAN-02, PLAN-06, PLAN-12, PLAN-05, PLAN-08, PLAN-07, PLAN-09, PLAN-10, PLAN-11, PLAN-13 | test:plan-chat 63 | done; PDF text layer only, no team template library, no single-cap levelling |
+| WF-T18 files in and out | UPDATE-16, WORK-09, PLAN-20, PLAN-04, UPDATE-19, PLAN-18, WORK-11, WORK-10 | test:files-chat 62 | done; .mpp has no parser (chat gives Save As XML), one merge per file |
+| WF-T20 people | WORK-19, WORK-14, WORK-20, WORK-12, WORK-17, WORK-16, WORK-15, WORK-13, WORK-18; pins WORK-06, UPDATE-07, WORK-05 | test:wf-people 311 | done; approvals cannot be sent to another person (chats live in the browser), F74 comments need the team server, Home at 390 px is clipped (App minWidth 1024; phone path is #tab=mobile) |
+
+Routing order in agent/answers.js ANSWER_ROUTES: FILE_ROUTES, draft (with review drafts), CLAIM_ROUTES, tia, export, saveversion, baseline, PROGRESS_ROUTES, ..., PLAN_ROUTES last. state/agentChat.js turn hooks: costControlTurn, forensicTurn, then attached files, controlTurn (which also carries the WF-T20 people answers) before the plain answers; agentChat.js is 786 lines (cap 800).
+
+Found, not fixed:
+- agentDecide rebuilds calendars from this.project.calendars on Accept, so an Accept that changes a calendar through the rule path is dropped (WF-T17 commits calendars through wsCommit instead).
+- Plain answer replies can start with "Earlier on similar projects: N edits" (agentChat.js memory line); control, forensic and people turns clear turn.mem.
+- notices.js NEC4: the seed stores 8 weeks as 56 days but periodsFor keeps the unit 'week' (56 x 7 days).
+- forensicApp.js carries its own copies of revisionsOf / baselineRev; costControlChat.js its own basisOf: both can import answersApp.js baselineRev now.
+- analysisLive.js progress preview prints progDate as a raw day number.
+- The NS-09 New schedule wizard door in agentChat.js sits after a // comment (dead); the WF-T17 newsched route covers it.
+- Draft text in the chat shows "##" headings as plain text.
