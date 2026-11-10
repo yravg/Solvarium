@@ -66,6 +66,7 @@ export const agentChatActions = {
     // AGT-002: every turn names its tool before it runs; a caller below the tool's tier gets a refusal, nothing runs (agent/tiers.js)
     const gate = (tool) => { const g = toolGate(tool, by); Object.assign(turn, { tool, tier: g.tier }); if (!g.ok) throw g; };
     try {
+      { const cc = await import('../agent/costControlChat.js').then(m => m.costControlTurn(this, { msg, refs: refs.list })); if (cc) { gate(cc.tool); step('ans', 'Answering from the cost', cc.key); if (refs.list.length) refs.done(); await reply(cc.reply); return; } } // WF-T14: a priced variation, EAC by method, cash flow, cash-in, and with a budget / PO register / payment schedule attached: reconcile, commitments, cost loading (agent/costControlChat.js)
       if (refs.list.length) { const c = await import('../agent/costChat.js').then(m => m.costChatTurn(this, { msg, refs: refs.list })) || await import('../agent/contextAnswer.js').then(m => m.contextChatTurn(this, { msg, refs: refs.list, live: refs.live })); if (c) { gate(c.tool); step('ctx', 'Reading the attached files'); refs.done(); await reply(c.reply); return; } } // WF-T08: a cost report -> an actual-cost proposal; WF-T02: a progress return -> a proposal (Accept applies it); offline, letters and workbooks are answered from the files
       // @handle: a roster agent answers in-app (agent/rosterChat.js); the pills never reach the rule parser below
       const rt = routeMention(msg);
