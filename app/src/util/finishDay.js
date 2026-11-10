@@ -19,3 +19,14 @@ export function actFinishDay(a, F) {
 export function actStartDay(a, S) {
   return S != null && isFinishMilestone(a) ? finishDayOf(S) : S;
 }
+/** The printed span of a set of activities (a scope, a WBS group): the earliest start day and the latest finish day, each by the rules above,
+ *  so a closing milestone alone prints the day it reads on (WF-T21), not the morning after. S and F are maps by activity id. */
+export function spanDays(acts, S, F) {
+  let start = null, finish = null;
+  for (const a of acts) {
+    if (S[a.id] == null || F[a.id] == null) continue;
+    const s = actStartDay(a, S[a.id]), f = actFinishDay(a, F[a.id]);
+    start = start == null ? s : Math.min(start, s); finish = finish == null ? f : Math.max(finish, f);
+  }
+  return { start, finish };
+}
