@@ -4,6 +4,8 @@ import { createPortal } from 'react-dom';
 import { tr, addStrings, useLocale } from '../../../i18n/index.js';
 import strings from '../../../i18n/ws/chatbill.js';
 import { getMe } from '../../../chat/api.js';
+import { readAccount } from '../../../projects/account.js';
+import { bestEffort } from '../../../util/safe.js';
 import './billing.css';
 
 addStrings(strings);
@@ -45,6 +47,18 @@ export function useMe(meProp) {
   }, [own]);
   if (!own) return { status: meProp ? 'ready' : 'offline', me: meProp || null };
   return c;
+}
+
+/** Sign in from a credits sheet: asks the accounts API when the sheet opens (the page may have loaded while the API was down, which hides
+ *  every other sign-in), and gives a handler that goes to /login only when the visitor is signed out; null with no API or when signed in. */
+export function useSignIn() {
+  const [state, setState] = React.useState(null);
+  React.useEffect(() => {
+    let live = true;
+    readAccount().then(a => { if (live) setState(a.state); }, bestEffort('credits sheet: account state unknown, no sign-in button'));
+    return () => { live = false; };
+  }, []);
+  return state === 'signed-out' ? () => window.location.assign('/login' + window.location.search) : null;
 }
 
 // ---------------------------------------------------------------- dialogs

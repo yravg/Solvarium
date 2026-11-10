@@ -4,7 +4,7 @@
 import React from 'react';
 import { getWallet, postTopup, getTopup, getUsage, getUsageRuns, usageCsvUrl } from '../../../chat/api.js';
 import { getLocale } from '../../../i18n/index.js';
-import { tr, useLocale, Sheet, useMe, refreshMe } from './base.jsx';
+import { tr, useLocale, Sheet, useMe, refreshMe, useSignIn } from './base.jsx';
 import { PACKS, packOf, METHODS, methodsFor, fixMethod, formatRp, formatPackCredits, formatCredits, walletOf, split, PLAN_ORDER, PLAN_LINES, planPrice } from './logic.js';
 import { bestEffort } from '../../../util/safe.js';
 
@@ -23,7 +23,9 @@ const signed = (n) => (n > 0 ? '+' + formatCredits(n) : formatCredits(n));
 const tok = (n) => (n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : String(n || 0));
 const days = (iso) => { if (!iso) return null; const ms = new Date(iso) - Date.now(); return isNaN(ms) ? null : Math.max(0, Math.ceil(ms / 86400000)); };
 
-function Offline({ onSignIn }) {
+function Offline({ onSignIn: given }) {
+  const own = useSignIn();
+  const onSignIn = given || own;
   return (
     <div className="c-mid" data-testid="cbill-offline">
       <b>{tr('ws.cbill.sign_in_credits')}</b>
