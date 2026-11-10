@@ -89,7 +89,7 @@ export const OCR_WORKER_CSP = "default-src 'none'; script-src 'self' 'wasm-unsaf
 /** The Content-Security-Policy header for a served path (pageCsp for any other HTML file, else null). */
 export function cspFor(urlPath, ext, pageCsp) {
   if (urlPath === '/x-frame.html') return FRAME_PAGE_CSP;
-  if (/^\/gridcraft\/(index\.html)?$/.test(urlPath)) return GRIDCRAFT_CSP;
+  if (/^\/(gridcraft|pdfcraft)\/(index\.html)?$/.test(urlPath)) return GRIDCRAFT_CSP; // F199 PdfCraft: the same upstream family, the same frame needs
   if (/^\/assets\/skillSandbox\.worker-[\w-]+\.js$/.test(urlPath)) return SKILL_WORKER_CSP;
   if (/^\/assets\/ifc\.worker-[\w-]+\.js$/.test(urlPath)) return IFC_WORKER_CSP;
   if (urlPath === '/ocr/worker.min.js') return OCR_WORKER_CSP;

@@ -1685,6 +1685,15 @@ export const CATALOG = [
   "cluster": "gridcraft"
  },
  {
+  "id": "F199",
+  "name": "PdfCraft PDF editor: open a PDF, read, comment, fill, sign, redact or OCR it, every save kept as a version",
+  "short": "PdfCraft PDF editor",
+  "category": "exchange",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "gridcraft"
+ },
+ {
   "id": "F178",
   "name": "Solver challenge: priority rules on PSPLIB j30 / j120 and the construction demo, a reproducible leaderboard",
   "short": "Solver challenge",
