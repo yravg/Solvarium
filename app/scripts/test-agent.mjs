@@ -576,6 +576,7 @@ const p = E.buildConstruction();
   try { ML.parseChatResponse('anthropic', { stop_reason: 'refusal', content: [] }); } catch (e) { threw = e.message; }
   check('anthropic: refusal surfaces as an error', /declined/.test(threw));
   check('claude preset needs a key and lists current models', claude.needsKey && ML.CLAUDE_MODELS.includes('claude-opus-5-5'));
+  check('claude preset defaults to claude-sonnet-5-5', ML.presetById('claude').model === 'claude-sonnet-5-5');
 }
 
 // Model setup server: keys never leave, blank keeps, disconnect clears, unknown provider rejected

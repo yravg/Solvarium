@@ -17,8 +17,10 @@ export const MODELS = [
   { id: 'anthropic/claude-sonnet-5.5', name: 'Claude Sonnet 5.5', vendor: 'Anthropic', tier: 'premium', vision: true, price: [3, 15] },
   { id: 'anthropic/claude-opus-5.5', name: 'Claude Opus 5.5', vendor: 'Anthropic', tier: 'premium', vision: true, price: [5, 25] },
 ];
-// Auto: Standard on Free, Premium first on Pro (CHS-081), a strong Standard model on Plus.
-export const AUTO = { free: 'deepseek/deepseek-chat', plus: 'anthropic/claude-haiku-4.5', pro: 'anthropic/claude-sonnet-5.5' };
+// Auto: Standard on Free (CHS-081); Claude Sonnet 5.5 on Plus and Pro. Opus 5.5 stays selectable.
+export const AUTO = { free: 'deepseek/deepseek-chat', plus: 'anthropic/claude-sonnet-5.5', pro: 'anthropic/claude-sonnet-5.5' };
+// Catalogue id -> Anthropic API model id, used only when the house key is the Anthropic provider (upstream.mjs). OpenRouter takes the ids as they are.
+export const ANTHROPIC_IDS = { 'anthropic/claude-haiku-4.5': 'claude-haiku-4-5', 'anthropic/claude-sonnet-5.5': 'claude-sonnet-5-5', 'anthropic/claude-opus-5.5': 'claude-opus-5-5' };
 
 export const modelById = (id) => MODELS.find(m => m.id === id) || null;
 /** Cost bar 1..3 from the mean of the input and output price. */
