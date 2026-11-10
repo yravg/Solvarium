@@ -108,3 +108,6 @@ Closed 2026-11-09 (b07c02e0a): below 1440 px the suggestions are one compact blo
 
 ## 2026-11-10, OCR, PDF editor and sign-off (reuse)
 Scanned PDFs are read in the Home chat (OCR-01: tesseract.js self-hosted from `app/scripts/ocr.pin.json`, `test:ocr-text`). Plan and verdicts on PdfCraft, Stirling-PDF, DocuSeal and OpenSign: `docs/handoff/ocr-pdf-sign.md`.
+
+## 2026-11-10, reviews and sign-off (REV-01) and the OCR / PDF finish round
+Window F200 runs a document, a baseline or a proposed schedule change through signed steps in revision cycles, with revision history, audit trail and the version history: `docs/handoff/review-workflow.md`. The OCR and PDF editor items left unproven were closed (table "Finish round" in `docs/handoff/ocr-pdf-sign.md`).

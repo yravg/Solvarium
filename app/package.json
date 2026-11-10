@@ -515,6 +515,7 @@
     "test:ocr-text": "node --no-warnings scripts/test-ocr-text.mjs",
     "test:ocr-watch": "node scripts/test-ocr-watch.mjs",
     "test:pdfcraft": "node --no-warnings scripts/test-pdfcraft.mjs",
+    "test:review-workflow": "node scripts/test-review-workflow.mjs",
     "test:pl7-import": "node --no-warnings scripts/test-pl7-import.mjs",
     "test:pl6-scale": "node --no-warnings scripts/test-pl6-scale.mjs",
     "test:pl5-collab": "node --no-warnings scripts/test-pl5-collab.mjs",
