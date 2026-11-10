@@ -39,7 +39,7 @@ export default function ExportP6Dialog({ versions, selected, format = 'xer', rep
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(31,42,36,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 600 }} onClick={onCancel}>
       <div className="panel" role="dialog" aria-modal="true" aria-labelledby="xer-export-title" data-testid="xer-export-dialog" onClick={e => e.stopPropagation()}
-        style={{ width: 480, maxWidth: 'calc(100vw - 32px)', maxHeight: 'calc(100vh - 64px)', overflowY: 'auto', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10, fontSize: 12, color: 'var(--muted)' }}>
+        style={{ width: 480, maxWidth: 'calc(100vw - 32px)', maxHeight: 'calc(100vh - 64px)', overflowY: 'auto', padding: '14px 16px', background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 10, boxShadow: '0 12px 32px rgba(0,0,0,.18)', display: 'flex', flexDirection: 'column', gap: 10, fontSize: 12, color: 'var(--muted)' }}>
         <b id="xer-export-title" style={{ fontSize: 14, color: '#171717' }}>{tr('export.p6_title')}</b>
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <span style={{ ...mono, fontSize: 9.5, letterSpacing: '.1em', textTransform: 'uppercase' }}>{tr('export.version')}</span>
