@@ -193,6 +193,7 @@ export function contextTurn({ project, startDate, msg = '', refs = [], solve = n
 const logOf = (app) => import('../analysis/forensics/stores.js').then(m => m.tiaStoreFor(app.analysisCtx(app.renderVals())).events() || []).catch((e) => { bestEffort('chat: the delay event log is not readable, every event counts as new')(e); return []; });
 export async function contextChatTurn(app, { msg = '', refs = [], live = false, events = null } = {}) {
   const p = app.project, startDate = app.state.startDate;
+  { const pl = await import('./planApp.js').then(m => m.planDocTurn(app, msg, refs)); if (pl) return pl; } // WF-T17: a PDF Gantt, a scope / ITB PDF, a BoQ, a coding dictionary or a holiday list (agent/planApp.js)
   // WF-T12: "answer these comments" with a comment register attached -> the response table, the first fix as a proposal (agent/draftChat.js commentsReply)
   if (COMMENT_ASK.test(msg)) { const c = await import('./draftChat.js').then(m => m.commentsReply(app, msg, refs)); if (c) return c; }
   // WF-T03 / T06: a plain question an answer route takes (agent/answers.js: first review, what changed, a draft) is the route's, even over a

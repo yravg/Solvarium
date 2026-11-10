@@ -16,6 +16,7 @@ import { dmy } from '../analysis/forensics/rev.js';
 import { draftIntent } from '../analysis/drafts/drafts.js';
 import { PROGRESS_ROUTES } from './progressChat.js';
 import { reviewIntent } from '../analysis/drafts/reviewDrafts.js';
+import { PLAN_ROUTES } from './planChat.js';
 
 const ASK_FOR = /^\s*(?:where|how\s+(?:do|can|to)|which\s+(?:screen|window|tab|menu)|open)\b/i; // a "where is / how do I" question is the catalogue's (HUB-021)
 const EOT = /\b(?:eot|tia|extension\s+of\s+time|time[- ]impact|entitle(?:ment|d)?|delay\s+(?:event|claim|impact))\b/i;
@@ -55,6 +56,7 @@ export const ANSWER_ROUTES = [
   { key: 'variance', tool: 'q', test: (m) => VARIANCE.test(m) },
   { key: 'critcount', tool: 'q', test: (m) => CRIT_COUNT.test(m) },
   { key: 'finish', tool: 'q', test: (m) => FINISH.test(m) && !ASK_FOR.test(m) && !/\bstart\b|\bp\s?\d{2}\b|probabil|confiden/i.test(m) }, // a P80 finish is the risk answer
+  ...PLAN_ROUTES, // WF-T17 (agent/planChat.js): pre-submission QA, lag / constraint fixes, driving path review, calendars, codes, crews, templates, new schedule
 ];
 // "Open the look-ahead", "where is the TIA", "how do I export": a navigation request is the catalogue's (opens the window), never an answer route
 export const routeAnswer = (msg) => { const m = String(msg || ''); if (ASK_FOR.test(m)) return null; return (ANSWER_ROUTES.find(r => r.test(m)) || {}).key || null; };
