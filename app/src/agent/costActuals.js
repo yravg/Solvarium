@@ -20,6 +20,15 @@
 //   costChanges(project, perAct) -> [{ id, name, before, after }]   before = a.actCost or 0; activities whose amount is unchanged are left out
 //   applyCostFix(project, fix) -> project   fix: { kind: 'cost', acts: [[id, amount]], source: { file, sheet, rows, total } }; sets a.actCost
 //     on those activities and project.ext.costReport = source (what the CPI answer cites). Other activities keep their actual cost.
+//   WF-T14 (agent/costControl.js reuses the same reading for a control budget, a PO register, a payment schedule):
+//   valueSheet(rows, values, { names, cols }) -> null | { head, actual (= value), value, keys, names, headers, [col]: index | null }
+//     the first header row with a column in `values` and a code or name column (names: extra name headers); cols: { key: Set } more columns to find
+//   mapCostReport(project, rows, o): o.sheet a header found by the caller (its `actual` column is read), o.archive false: Performance Input facts
+//     do not hold a row back, o.subtotals false: every row stands on its own (a PO register), o.weigh 'plan': a WBS amount is shared by
+//     budget (BAC), else by duration (working days), else equally (cost loading: no earned value involved)
+//   applyCostFix fix.field 'cost' writes a.cost (the budget, activityBac) instead of a.actCost, and ext.costLoad = source; fix.durs [[id, dur]]
+//     sets durations the chat's edit resolver gave (agent.js resolveEditIntent, field 'duration'); fix.change: the change is appended to
+//     ext.variations instead (a priced variation, CONTROL-05)
 // Refusals never throw: mapCostReport answers { ok: false, reason: 'no-header' | 'no-plan' | 'no-rows' }.
 import { activityBac } from '../analysis/gantt/progress.js';
 import { pctNow, archiveTotals } from '../workspace/logic/perfInput.js';
@@ -65,6 +74,18 @@ export function costSheet(rows) {
   return null;
 }
 
+export function valueSheet(rows, values, { names: more = null, cols = {} } = {}) {
+  const grid = Array.isArray(rows) ? rows : [];
+  for (let i = 0; i < Math.min(grid.length, 30); i++) {
+    const h = Array.from(grid[i] || [], head), value = h.findIndex(c => values.has(c));
+    const keys = h.map((c, j) => (KEY.has(c) ? j : -1)).filter(j => j >= 0), names = h.map((c, j) => (NAME.has(c) || (more && more.has(c)) ? j : -1)).filter(j => j >= 0 && j !== value);
+    if (value < 0 || (!keys.length && !names.length)) continue;
+    const extra = Object.fromEntries(Object.entries(cols).map(([k, set]) => { const j = h.findIndex(c => set.has(c)); return [k, j < 0 ? null : j]; }));
+    return { head: i, actual: value, value, keys, names, headers: Array.from(grid[i] || [], c => String(c == null ? '' : c).trim()), ...extra };
+  }
+  return null;
+}
+
 const isWork = (a) => a.kind !== 'LOE' && a.kind !== 'WBS';
 /** the WBS nodes of the open schedule: every prefix of every activity's path, with its code (last segment) and its name (project.wbsNames) */
 function wbsNodes(p) {
@@ -83,14 +104,14 @@ function wbsNodes(p) {
 const index = (list, keyOf) => { const m = new Map(); for (const x of list) for (const k of keyOf(x)) if (k) { const l = m.get(k) || m.set(k, []).get(k); if (!l.includes(x)) l.push(x); } return m; };
 const inside = (path, other) => other === path || other.startsWith(path + ' / ');
 
-export function mapCostReport(project, rows) {
+export function mapCostReport(project, rows, o = {}) {
   if (!project || !Array.isArray(project.activities) || !project.activities.length) return { ok: false, reason: 'no-plan' };
-  const sheet = costSheet(rows);
+  const sheet = o.sheet || costSheet(rows);
   if (!sheet) return { ok: false, reason: 'no-header' };
   const acts = project.activities.filter(isWork), byId = index(acts, a => [key(a.id)]), byName = index(acts, a => [key(a.name)]);
   const nodes = wbsNodes(project), wbsByCode = index(nodes, n => [key(n.path), key(n.code)]), wbsByName = index(nodes, n => [key(n.name), key(n.code), key(n.path)]);
   const rates = Object.fromEntries((project.resources || []).map(r => [r.id, +r.rate || 0]));
-  const archive = archiveTotals((project.ext && project.ext.F34 && project.ext.F34.archive) || []);
+  const archive = o.archive === false ? new Map() : archiveTotals((project.ext && project.ext.F34 && project.ext.F34.archive) || []);
   const out = [];
   let total = 0, committedTotal = 0;
   grid: for (let i = sheet.head + 1; i < rows.length; i++) {
@@ -120,7 +141,7 @@ export function mapCostReport(project, rows) {
   if (!out.length) return { ok: false, reason: 'no-rows', sheet };
   // a WBS row with other mapped rows inside it is their subtotal: adding both would count the cost twice
   const mapped = out.filter(x => x.target), pathOf = new Map(acts.map(a => [a.id, String(a.wbs || '').split(' / ').map(s => s.trim()).filter(Boolean).join(' / ')]));
-  for (const x of mapped) if (x.target.kind === 'wbs') {
+  if (o.subtotals !== false) for (const x of mapped) if (x.target.kind === 'wbs') {
     const under = mapped.filter(y => y !== x && (y.target.kind === 'activity' ? inside(x.target.path, pathOf.get(y.target.id)) : y.target.path !== x.target.path && inside(x.target.path, y.target.path)));
     if (under.length) { x.status = 'subtotal'; x.why = `read as the subtotal of the ${under.length} row${under.length === 1 ? '' : 's'} inside it, not added`; }
   }
@@ -136,7 +157,8 @@ export function mapCostReport(project, rows) {
     if (!pool.length) { x.status = 'kept'; x.why = 'every activity of this WBS has Performance Input facts, which Earned value reads instead'; continue; }
     const bac = (a) => activityBac(a, rates), ev = pool.map(a => bac(a) * pctNow(a) / 100), b = pool.map(bac), sum = (l) => l.reduce((t, v) => t + v, 0);
     let w = ev, basis = 'earned value (BAC × % complete)';
-    if (!(sum(w) > 0)) { w = b; basis = 'budget (BAC)'; }
+    if (o.weigh === 'plan' || !(sum(w) > 0)) { w = b; basis = 'budget (BAC)'; }
+    if (o.weigh === 'plan' && !(sum(w) > 0)) { w = pool.map(a => Math.max(0, +a.dur || 0)); basis = 'duration (working days)'; }
     if (!(sum(w) > 0)) { w = pool.map(a => (a.dur > 0 ? 1 : 0)); basis = 'equal shares'; }
     if (!(sum(w) > 0)) w = pool.map(() => 1);
     const W = sum(w), take = pool.map((a, k) => ({ id: a.id, w: w[k] })).filter(t => t.w > 0);
@@ -159,11 +181,14 @@ export function costChanges(project, perAct) {
 }
 
 export function applyCostFix(project, fix) {
-  const set = new Map((fix && fix.acts) || []);
-  if (!set.size) return project;
+  const set = new Map((fix && fix.acts) || []), durs = new Map((fix && fix.durs) || []);
+  if (!set.size && !durs.size) return project;
+  const field = fix.field === 'cost' ? 'cost' : 'actCost', ext = { ...(project.ext || {}) };
+  if (fix.change) ext.variations = [...(ext.variations || []), { ...fix.change }];
+  else ext[field === 'cost' ? 'costLoad' : 'costReport'] = { ...(fix.source || {}) };
   return {
     ...project,
-    activities: project.activities.map(a => (set.has(a.id) ? { ...a, actCost: set.get(a.id) } : a)),
-    ext: { ...(project.ext || {}), costReport: { ...(fix.source || {}) } },
+    activities: project.activities.map(a => (set.has(a.id) || durs.has(a.id) ? { ...a, ...(set.has(a.id) ? { [field]: set.get(a.id) } : {}), ...(durs.has(a.id) ? { dur: durs.get(a.id) } : {}) } : a)),
+    ext,
   };
 }
