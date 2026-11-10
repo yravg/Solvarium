@@ -24,6 +24,7 @@ import { canEditNow, cannotEditReason } from '../workspace/logic/appOps.js';
 import { boardsOf } from '../dashboard/board.js';
 import { PROGRESS_KEYS } from './progressChat.js';
 import { CLAIM_KEYS, CLAIM_MODULE } from './claims.js';
+import { FILE_KEYS } from './filesChat.js';
 
 const isWork = (a) => a.kind !== 'LOE' && a.kind !== 'WBS';
 const md = (parts) => (parts || []).map(x => (typeof x === 'string' ? x : '**' + x.b + '**')).join('');
@@ -56,7 +57,7 @@ export function baselineRev(app, revs) {
 const planOf = (app) => (app.leveled && app.leveled.ok ? null : app.p6Cpm && app.p6Cpm()) || app.curSchedule();
 const reply = (text, extra = {}) => ({ role: 'agent', text, chips: [], mode: 'rules', ...extra });
 // the record agent/sources.js cites a whole reply by (module, version, data date), as it does for an analysis answer
-const MODULE = { draft: 'Drafts (F198)', review: 'First review · CPM + Validation', evm: 'Earned value', saveversion: 'Projects · Save version', changed: 'Period update', cpchange: 'Period update', variance: 'As-planned vs as-built', lookahead: 'Look-ahead', critcount: 'CPM', finish: 'CPM', milestone: 'CPM · milestones', tia: 'Forensics · TIA', baseline: 'Baseline', export: 'Export to P6', ...CLAIM_MODULE };
+const MODULE = { draft: 'Drafts (F198)', review: 'First review · CPM + Validation', evm: 'Earned value', saveversion: 'Projects · Save version', changed: 'Period update', cpchange: 'Period update', variance: 'As-planned vs as-built', lookahead: 'Look-ahead', critcount: 'CPM', finish: 'CPM', milestone: 'CPM · milestones', tia: 'Forensics · TIA', baseline: 'Baseline', export: 'Export to P6', p6back: 'Export to P6', print: 'Print preview (F47)', laxlsx: 'Look-ahead', mpp: 'Import', merge: 'Merge', ...CLAIM_MODULE };
 const srcRefs = (label, f, more = []) => [...more, { kind: 'source', label: `${label} · ${f.rev} · DD ${f.dataDate}` }];
 
 const HANDLERS = {
@@ -153,10 +154,7 @@ const HANDLERS = {
     return reply(a ? `Proposal: save the open schedule as the next version of **${a.project.code}** (now ${a.cutoff.label}, data date ${f.dataDate}). Nothing is written until you Accept.`
       : `Proposal: save **${f.name || 'the open schedule'}** as a project, its first version dated by the data date ${f.dataDate}. Nothing is written until you Accept.`, { proposal: saveProposal(app, f) });
   },
-  async export(app, msg, f) {
-    return reply(`Proposal: export **${f.rev}** to Primavera P6 (.xer). Accept opens the Export to P6 dialog, which checks the version (strict DCMA 14) before you download it. Nothing is written before that.`, {
-      proposal: actionProposal({ kind: 'export_xer' }, 'Export to P6 (.xer)', 'export', '—', f.rev + '.xer') });
-  },
+  async export(app, msg, f) { return (await import('./filesApp.js')).exportReply(app, msg, f); }, // WF-T18: the round-trip check first, then the export_xer proposal
 };
 // fewer than two versions: say so plainly and offer the action (WF-T04 projSaveOpen: a version of the open project, or a new project dated by its data date)
 function tooFew(app, revs, f, more = '') {
@@ -187,7 +185,7 @@ export async function answerTurn(app, msg, deps = {}) {
   if (!key || !app.project || !(app.project.activities || []).length || !app.baseline) return null;
   if (Agent.resolveEditIntent(app.project, msg).kind !== 'unknown') return null; // an edit stays an edit
   if (key === 'evm' && /\b(?:red|amber|green)\b/i.test(msg) && boardsOf((app.project.ext || {}).DASH).pages.some(pg => (pg.widgets || []).length)) return null; // "why is SPI red" on a dashboard tile is the dashboard's to explain
-  const f = factsOf(app), r = PROGRESS_KEYS.has(key) ? await import('./progressApp.js').then(m => m.progressReply(app, key, msg, f)) : await HANDLERS[key](app, msg, f, deps); // WF-T13 progress answers
+  const f = factsOf(app), r = FILE_KEYS.has(key) ? await import('./filesApp.js').then(m => m.filesReply(app, key, msg, f)) : PROGRESS_KEYS.has(key) ? await import('./progressApp.js').then(m => m.progressReply(app, key, msg, f)) : await HANDLERS[key](app, msg, f, deps); // WF-T13 progress answers
   return r ? { key, tool: routeOf(key).tool, reply: { ...r, record: { v: 1, key, module: MODULE[key] || 'Progress', q: msg, rev: f.rev, dataDate: f.dataDate, ids: [], state: 'ok' } } } : null;
 }
 
@@ -197,6 +195,7 @@ export function actionDecide(app, msgT, accept, prop, by = 'planner') {
   if (by !== 'planner') { say('This needs your own Accept: an agent or an automatic apply never sets a baseline or exports.', true); return; }
   if (!accept) { set('rejected'); say('Proposal rejected. Nothing changed.'); return; }
   const a = prop.action;
+  if (a.kind === 'merge_sub') return import('./filesApp.js').then(m => m.mergeDecide(app, a, set, say)); // WF-T18: a subcontractor schedule merged, one undo step
   if (a.kind === 'export_xer') {
     if (!toolGate('export_xer', by).ok || !app.openXerDialog) { say('Export is not available here.', true); return; }
     set('accepted'); app.openXerDialog(); say('The Export to P6 dialog is open: it checks the version before you download it.'); return;

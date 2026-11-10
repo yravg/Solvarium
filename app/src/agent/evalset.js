@@ -124,6 +124,13 @@ export const ANSWER_CASES = [
   { q: 'If we accelerate instead of claiming, what does it cost against the liquidated damages?', route: 'accelld' },
   { q: 'What is the prolongation cost of EV-01..EV-03?', route: 'prolong' },
   { q: 'Review the other side\'s EoT claim schedule', route: 'claimreview' },
+  // WF-T18 files in and out (agent/filesChat.js FILE_ROUTES)
+  { q: 'Send this update back to P6', route: 'p6back' },
+  { q: 'Run the round-trip check before I hand the file back to P6', route: 'p6back' },
+  { q: 'Print the Gantt A3 landscape for the wall', route: 'print' },
+  { q: 'Excel look-ahead for the site team, 3 weeks, by area', route: 'laxlsx' },
+  { q: 'The subcontractor sent an .mpp file', route: 'mpp' },
+  { q: 'Merge the subcontractor schedule into the master', route: 'merge' },
 ];
 
 // WF-T15: project controls wording (agent/controlAnswers.js CONTROL_ROUTES, checked before the plain answers). route 'draft' = the Drafts
