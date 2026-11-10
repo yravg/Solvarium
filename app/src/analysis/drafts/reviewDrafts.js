@@ -14,6 +14,9 @@
 //     comment-response  { comments?: { file, sheet, rows: comments.js mapComments rows }, fixes?: { [no]: summary }, acts?: { [id]: actFact } }
 //     period-close      { bac?: { base, cur, baseLabel } }
 //     baseline-package  {}
+//     risk-workshop     { candidates?: register.js proposeRisks rows of the open version, risks?: [risk register rows] }   WF-T16 (CLAIMS-16): the
+//                       schedule's own risk conditions as a list for the workshop; probability, impact and owner are left to fill (the
+//                       register.js figures are placeholders, not estimates). Without candidates it says how to get them (the chat fills them)
 // Contract: actFacts(rev, ids) -> { [id]: { start, finish, tf, dur, status } }   dates as the screens print them (util/finishDay.js)
 import { KINDS, draft, draftIntent, fmtDate } from './drafts.js';
 import { MISSING } from './facts.js';
@@ -28,6 +31,7 @@ export const REVIEW_KINDS = [
   { id: 'comment-response', wf: 'UPDATE-15', title: 'Response to review comments', formats: ['xlsx', 'docx'] },
   { id: 'baseline-package', wf: 'PLAN-15', title: 'Baseline submission package', formats: ['docx', 'pdf'] },
   { id: 'period-close', wf: 'CONTROL-20', title: 'Month-end close record', formats: ['docx', 'xlsx'] },
+  { id: 'risk-workshop', wf: 'CLAIMS-16', title: 'Risk workshop candidate list', formats: ['xlsx', 'docx'] }, // WF-T16
 ];
 export const ALL_KINDS = [...KINDS, ...REVIEW_KINDS];
 export const anyKindOf = (id) => ALL_KINDS.find(k => k.id === id) || null;
@@ -37,6 +41,7 @@ export const isReviewKind = (id) => REVIEW_KINDS.some(k => k.id === id);
 const MORE_SRC = {
   review: 'Review of {v} against {p} (analysis/drafts/review.js: forensic compare diff.js MIP 3.3, engine CPM float, period update, health checks)',
   risk: 'Risk register of {v} (Risk, Register, F26)',
+  conditions: 'Risk conditions of the schedule {v}: engine CPM floats, links, durations, constraints, resources and DCMA checks (analysis/risk/register.js proposeRisks)',
   comments: 'Comment register {file}',
   acts: 'Engine CPM of {v}: dates, durations and total float of the activities each comment names',
   bac: 'Budget at completion from earned value (workspace/logic/eva.js evaCompute, F46): {b} and {v} each against itself',
@@ -50,8 +55,10 @@ const INTENTS = [
   ['baseline-package', (t) => /\bbaseline\b[^.?!]{0,30}\b(?:submission|package|submittal|approval)\b|\b(?:submission|submittal|approval)\s+package\b/i.test(t)],
   ['review-register', (t) => /\breview\b[^.?!]{0,40}\b(?:update|submission|resubmission|contractor'?s?)\b|\b(?:review\s+)?comments?\s+(?:register|log)\b|\bowner'?s?\s+review\b|\btinjau\w*\b[^.?!]{0,30}\bupdate\b/i.test(t)],
   ['mpr', (t) => draftIntent(t) === 'mpr-section' && !/\bsection\b|\bbagian\b/i.test(t)], // drafts.js reads it as an MPR request; the whole report unless a section is named
+  ['risk-workshop', (t) => WORKSHOP.test(t)], // WF-T16: agent/riskChat.js routes the same wording without the word draft
 ];
 const ASK_FOR = /^\s*(?:where|how\s+(?:do|can|to)|which\s+(?:screen|window|tab|menu)|open)\b/i;
+export const WORKSHOP = /\bworkshop\b[^.?!]{0,60}\brisks?\b|\brisks?\b[^.?!]{0,60}\bworkshop\b|\bcandidate\s+risks?\b|\brisk\s+(?:candidates|long[- ]?list)\b|\blokakarya\s+risiko\b/i;
 export function reviewIntent(text) {
   const t = String(text || '');
   if (!t.trim() || ASK_FOR.test(t)) return null;
@@ -201,6 +208,20 @@ const GEN = {
     w.out('', '## 3. Close steps (each one needs your Accept in the chat)', '- Save this schedule as the period\'s version: Accept the proposal in the chat.',
       '- Rebaseline after approved changes: then say "set this as the baseline" and Accept; variance, compare and earned value measure against it from then on.', '- Change orders included: ' + w.fill('approved change order numbers'));
     return w.end('period-close', 'Month-end close record');
+  },
+  'risk-workshop'(f, o) {
+    const w = writer(f, fillSrc(f, MORE_SRC)), c = o.candidates;
+    w.out('# ' + f.name + ': risk workshop, candidate risks from the schedule ' + f.version + ', data date ' + fmtDate(f.ddIso), '');
+    if (!c) { w.out('Ask Skedy "risk candidates for the workshop" with the schedule open: the chat fills this list from the schedule and opens it here.'); return w.end('risk-workshop', 'Risk workshop candidate list'); }
+    w.out('## 1. Candidates', c.length ? plural(c.length, 'condition') + ' of the schedule that can delay the finish ' + w.c('conditions') + '. Each row is a starting point for the workshop to accept, reword or reject; probability, impact and owner are the workshop\'s to set.' : 'The schedule shows none of the risk conditions the rules look for ' + w.c('conditions') + '. Start the workshop from the lessons learned and the method statements.', '');
+    if (c.length) w.out(...tableMd(['No', 'Candidate risk', 'Category', 'What the schedule shows', 'Activities', 'Probability (%)', 'Impact O / ML / P (wd)', 'Owner', 'Decision'],
+      c.map((x, i) => [i + 1, x.title, x.category || '', x.text, (x.acts || []).join(' '), '', '', '', ''])));
+    const open = (o.risks || []).filter(x => x && x.status !== 'closed');
+    w.out('', '## 2. Already in the register');
+    if (open.length) w.out(plural(open.length, 'open risk is', 'open risks are') + ' on the register ' + w.c('risk') + ': ' + open.slice(0, 12).map(x => x.id + ' ' + x.title).join('; ') + (open.length > 12 ? '; and ' + (open.length - 12) + ' more' : '') + '. Review them before adding new ones.');
+    else { w.miss('risk'); w.out('No risk is on the register yet.'); }
+    w.out('', '## 3. After the workshop', '- Enter the accepted rows in Risk, Register (or attach the filled workbook in the chat and say "load these risks"), then ask for the P80 finish.', '- Facilitator and date: ' + w.fill('facilitator, attendees and date'));
+    return w.end('risk-workshop', 'Risk workshop candidate list');
   },
 };
 
