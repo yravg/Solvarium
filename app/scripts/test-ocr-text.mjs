@@ -48,7 +48,7 @@ const ocr = (b) => { reads = 0; return ocrText(b, { render, reader }); };
 
 console.log('ocrText: page text with markers, blank pages skipped, confidence kept');
 const T = await ocr(scan);
-eq(T.text, '[page 1] Notice of delay dated 3 February 2025. Reply within 14 days.\n[page 3] Late access to Area B.', 'one "[page N]" block per page with ink, whitespace folded');
+eq(T.text, '[page 1] Notice of delay dated 3 February 2025.\nReply within 14 days.\n[page 3] Late access to Area B.', 'one "[page N]" block per page with ink; printed lines stay lines, spaces inside a line are folded');
 eq([T.pages, reads, closed, T.truncated], [3, 2, 1, false], '3 pages, the blank one never sent to the engine, the engine closed once');
 eq(T.ocr, { confidence: 77, lowPages: [3] }, 'mean confidence 77 %, page 3 (61 %) is under the 70 % line');
 reads = 0;
