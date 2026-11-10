@@ -141,6 +141,14 @@ export function evmText(f) {
   const cv = worst('cv'), sv = worst('sv'), n = f.explain ? 5 : 3;
   if (cv.length) lines.push(`- **Largest cost overruns (CV):** ${cv.slice(0, n).map(a => `${a.id} ${a.name} ${m(a.cv)}${a.cpi != null ? ' (CPI ' + n3(a.cpi) + ')' : ''}`).join(' · ')}.`);
   if (f.explain || !cv.length) if (sv.length) lines.push(`- **Largest schedule slips (SV):** ${sv.slice(0, n).map(a => `${a.id} ${a.name} ${m(a.sv)}${a.spi != null ? ' (SPI ' + n3(a.spi) + ')' : ''}`).join(' · ')}.`);
+  if (f.explain) { // WF-T14 (CONTROL-13): the WBS that drive the CV (its activities' EV and AC summed, as eva.js sums a phase) and the cause the activities carry
+    const by = new Map();
+    for (const a of f.acts) { const o = by.get(a.phase) || by.set(a.phase, { name: a.phase || '(no WBS)', ev: 0, ac: 0 }).get(a.phase); o.ev += a.bcwp || 0; o.ac += a.acwp || 0; }
+    const wbs = [...by.values()].filter(w => w.ac > 0 && w.ev - w.ac < 0).sort((a, b) => (a.ev - a.ac) - (b.ev - b.ac));
+    if (wbs.length) lines.push(`- **Worst WBS by CV:** ${wbs.slice(0, 3).map(w => `${w.name} ${m(w.ev - w.ac)} (CPI ${n3(w.ev / w.ac)})`).join(' · ')}.`);
+    const notes = (f.p && f.p.ext && f.p.ext.U04 && f.p.ext.U04.notes) || {}, last = (id) => { const l = notes[id] || []; const t = l.length ? String(l[l.length - 1].text || '').replace(/\s+/g, ' ').trim() : ''; return t.length > 140 ? t.slice(0, 139) + '…' : t; };
+    if (cv.length) lines.push(`- **Cause fields** (activity notes, P6 notebooks): ${cv.slice(0, 3).map(a => `${a.id}: ${last(a.id) ? '"' + last(a.id) + '"' : 'none recorded'}`).join(' · ')}.`);
+  }
   if (f.explain && (cv.length || sv.length)) lines.push(`- **For the narrative:** ${x.cpi != null && x.cpi < 1 ? `cost is over budget (CPI ${n3(x.cpi)}), driven most by ${cv.slice(0, 2).map(a => a.id).join(' and ') || '—'}` : 'cost is on or under budget'}; ${x.spi != null && x.spi < 1 ? `work is behind plan (SPI ${n3(x.spi)}), most on ${sv.slice(0, 2).map(a => a.id).join(' and ') || '—'}` : 'work is on or ahead of plan'}.`);
   lines.push('', `Basis: baseline ${f.basis}. ` + sourceLine('Earned value (eva.js, the Earned value window F46)', f));
   return lines.join('\n');
