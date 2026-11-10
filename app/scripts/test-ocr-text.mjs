@@ -3,7 +3,7 @@
 // Stand-in render and reader only: no browser, no network. Run: node scripts/test-ocr-text.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ocrText, OcrUnavailable, ocrPaths } from '../src/io/fieldPdf.js';
+import { ocrText, OcrUnavailable, ocrPaths, despeckle, inkOf } from '../src/io/fieldPdf.js';
 import { pdfToText } from '../src/io/pdfText.js';
 import { readDocument, readContextFile } from '../src/agent/contextRead.js';
 import { refsNote, docsBlock } from '../src/agent/docsBlock.js';
@@ -42,7 +42,8 @@ const page = (dark) => { // 100 x 100 white page; dark = a 10 x 10 black box
 const scan = makePdf(['', '', '']);
 const words = ['Notice of delay dated 3 February 2025.\nReply within 14 days.', 'Late access to  Area B.'], conf = [92.4, 61];
 let closed = 0, reads = 0;
-const reader = async () => ({ read: async () => ({ text: words[reads], confidence: conf[reads++] }), close: () => { closed++; } });
+// a cleaned-up page (the despeckle retry of a weak page) arrives as { rgba }: here it reads no better, so the first reading stands
+const reader = async () => ({ read: async (image) => (image.rgba ? { text: '', confidence: 0 } : { text: words[reads], confidence: conf[reads++] }), close: () => { closed++; } });
 const render = async () => [page(true), page(false), page(true)];
 const ocr = (b) => { reads = 0; return ocrText(b, { render, reader }); };
 
@@ -58,6 +59,18 @@ ok(/no readable text/.test(msg), 'a blank scan is refused with the reason: ' + m
 const faint = page(false); for (let i = 0; i < 400; i += 4) faint.rgba[i] = faint.rgba[i + 1] = faint.rgba[i + 2] = 138; // 100 grey pixels (1 %), lighter than mid-grey
 reads = 0;
 ok(/^\[page 1\] Notice/.test((await ocrText(scan, { render: async () => [faint], reader })).text), 'a faint grey page (a weak photocopy) is read, not dropped as blank');
+console.log('a weak page is cleaned of speckle and read again');
+const sp = page(true); for (const [x, y] of [[50, 50], [51, 50], [50, 51], [51, 51], [80, 20]]) { const i = (y * 100 + x) * 4; sp.rgba[i] = sp.rgba[i + 1] = sp.rgba[i + 2] = 0; } // a 2 x 2 speck and a single dot
+const cleaned = despeckle(sp.rgba, 100, 100);
+eq([Math.round(inkOf(sp.rgba, 100, 100) * 10000), Math.round(inkOf(cleaned, 100, 100) * 10000)], [105, 96], 'the speck and the dot go (105 -> 96 dark pixels: the 10 x 10 box keeps all but its 4 corners)');
+ok(sp.rgba[(50 * 100 + 50) * 4] === 0 && cleaned.length === sp.rgba.length, 'the page itself is not changed; the cleaned copy has the same size');
+let seen = [];
+const twice = async () => ({ read: async (image) => { seen.push(image.rgba ? 'cleaned' : 'raw'); return image.rgba ? { text: 'Retention 5% released', confidence: 88 } : { text: 'Retenti0n 5% re1eased ;.', confidence: 52 }; }, close: () => {} });
+const W = await ocrText(scan, { render: async () => [sp], reader: twice });
+eq([seen, W.text, W.ocr], [['raw', 'cleaned'], '[page 1] Retention 5% released', { confidence: 88, lowPages: [] }], 'under 70 % the cleaned page is read too, and the more confident reading is kept');
+seen = [];
+await ocrText(scan, { render: async () => [sp], reader: async () => ({ read: async (image) => { seen.push(image.rgba ? 'cleaned' : 'raw'); return { text: 'ok', confidence: 91 }; }, close: () => {} }) });
+eq(seen, ['raw'], 'a page that reads well is read once');
 msg = null; try { await ocrText(scan, { render, reader: async () => { throw new OcrUnavailable('engine files missing'); } }); } catch (e) { msg = e; }
 ok(msg instanceof OcrUnavailable, 'an engine that cannot load is OcrUnavailable');
 

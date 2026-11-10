@@ -164,12 +164,12 @@ export function ocrPaths(base) {
 }
 
 // tesseract.js is loaded here, on the first image-only page, never in the main bundle; it fetches its worker and English data the first time
-async function tesseractReader() {
+export async function tesseractReader(langs = 'eng') {
   let worker;
   try {
     const T = await import('tesseract.js');
     // a stalled download (offline, blocked by a content policy) gives up after a minute instead of leaving the import busy
-    worker = await Promise.race([(T.createWorker || T.default.createWorker)('eng', 1, ocrPaths()), new Promise((_, no) => setTimeout(() => no(new Error('no answer in 60 s')), 60000))]);
+    worker = await Promise.race([(T.createWorker || T.default.createWorker)(langs, 1, ocrPaths()), new Promise((_, no) => setTimeout(() => no(new Error('no answer in 60 s')), 60000))]);
   } catch (e) { throw new OcrUnavailable('the OCR engine could not load its worker or language data from /ocr/ (' + ((e && e.message) || e) + ')'); }
   return {
     read: async (image, rect) => { const { data } = await worker.recognize(image, { rectangle: rect }); return { text: data.text, confidence: data.confidence }; },
@@ -211,6 +211,26 @@ export async function ocrScan(bytes, { name, zones, render = renderPages, reader
   return { ...ocrPlan({ name, pages, zones: out }), pages: pages.length };
 }
 
+/** a copy of the page with speckle removed: a dark pixel (luminance < 160) with at most 4 dark pixels in its 3 x 3 block, itself included,
+ *  becomes white. Dots and 2 x 2 specks go; a printed stroke keeps its body (it can thin hairlines, so it is only a second reading). */
+export function despeckle(rgba, w, h) {
+  const dark = new Uint8Array(w * h), out = new Uint8ClampedArray(rgba);
+  for (let p = 0, i = 0; p < w * h; p++, i += 4) dark[p] = 0.299 * rgba[i] + 0.587 * rgba[i + 1] + 0.114 * rgba[i + 2] < 160 ? 1 : 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (!dark[y * w + x]) continue;
+    let n = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy, xx = x + dx; if (yy >= 0 && yy < h && xx >= 0 && xx < w) n += dark[yy * w + xx]; }
+    if (n <= 4) { const i = (y * w + x) * 4; out[i] = out[i + 1] = out[i + 2] = 255; }
+  }
+  return out;
+}
+// the cleaned page as something the engine reads: a canvas in the browser; the plain pixels elsewhere (the tests' stand-in reader)
+function imageOf(rgba, w, h) {
+  if (typeof document === 'undefined') return { rgba, width: w, height: h };
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  c.getContext('2d').putImageData(new ImageData(rgba, w, h), 0, 0);
+  return c;
+}
 const FAINT = 200; // a weak photocopy prints grey, lighter than the 128 line the signature and blank-zone checks use
 export const OCR_LOW = 70; // a page under this mean confidence is named, so its figures get checked against the page
 /** ocrText(bytes, { maxChars, render, reader }) -> { pages, text, truncated, ocr: { confidence, lowPages } }: the whole text of a scan as
@@ -223,7 +243,12 @@ export async function ocrText(bytes, { maxChars = 24000, render = renderPages, r
       const s = shots[i];
       if (inkOf(s.rgba, s.width, s.height, undefined, FAINT) < BLANK_INK) continue; // blank: nothing darker than light grey
       rd = rd || await reader();
-      const r = await rd.read(s.image, { left: 0, top: 0, width: s.width, height: s.height });
+      const rect = { left: 0, top: 0, width: s.width, height: s.height };
+      let r = await rd.read(s.image, rect);
+      if ((r.confidence || 0) < OCR_LOW) { // a weak page: read a despeckled copy too and keep the more confident reading
+        const r2 = await rd.read(imageOf(despeckle(s.rgba, s.width, s.height), s.width, s.height), rect);
+        if ((r2.confidence || 0) > (r.confidence || 0)) r = r2;
+      }
       const t = String(r.text || '').split(/\r?\n/).map(clean).filter(Boolean).join('\n'); // one line per printed line, as io/pdfText.js keeps them (WF-T21)
       if (!t) continue;
       conf.push(r.confidence || 0); if ((r.confidence || 0) < OCR_LOW) lowPages.push(i + 1);
