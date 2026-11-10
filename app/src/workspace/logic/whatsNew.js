@@ -21,6 +21,12 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'ocr-1110', date: '2026-11-10', title: 'Scanned PDFs are read', entries: [
+    gap(e('OCR-01', 'new', 'A scanned PDF is read on Home', 'Drop a scanned letter or notice on Home and ask about it: the pages are read by OCR in your browser, nothing is uploaded. The answer says it came from OCR, how confident the reading is and which pages are weak, so figures get checked against the page.',
+      t('home', 'home-drop', 'Drop a scanned PDF here, then ask about it.')), 'English only; a % is not read from photos; handwriting is unreliable'),
+    gap(e('PDF-01', 'new', 'A PDF editor in a window', 'Open a PDF in the PdfCraft editor without leaving Solvarium: read, comment, fill, sign, redact or run OCR on it. Every save is kept as a version, the file you opened is never replaced, and the shown version can be attached to the chat on Home. Find it with Ctrl+K: pdf.',
+      s('F199', 'f199-open', 'Open a PDF here; each save in the editor appears below as a version.')), 'versions stay in the window; the editor is an early upstream release and downloads about 60 MB on first open'),
+  ] },
   { id: 'home-drop-ask', date: '2026-11-09', title: 'Drop a file and ask', entries: [
     e('HOM-ASK', 'improved', 'Drop a schedule, type your question, Send', 'Send now imports the file waiting in the import check as a new schedule and answers about it, so there is no separate Import click. Analyze this schedule gives the overview (critical path, health, drag, resources, float) instead of the help text.',
       t('home', 'home-composer', 'Drop or attach an XER, type Analyze this schedule and press Send.')),

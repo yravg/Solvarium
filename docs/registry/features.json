@@ -9905,7 +9905,9 @@
     "app/scripts/pdfcraft.pin.json",
     "deploy/serve.mjs"
    ],
-   "tests": [],
+   "tests": [
+    "test:pdfcraft"
+   ],
    "windowId": "F199",
    "gaps": [
     "versions stay in the window, not saved with the project",
