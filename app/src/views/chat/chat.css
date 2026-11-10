@@ -8,6 +8,9 @@
 .hc-find input { flex: 1; min-width: 0; height: 26px; border: 0; outline: 0; background: transparent; padding: 0; font: inherit; font-size: 12.5px; color: var(--text); }
 .hc-find input::placeholder { color: var(--muted); }
 .hc-gl { height: 22px; flex: none; padding: 6px 10px 0; font-size: 10.5px; font-weight: 600; letter-spacing: .04em; color: var(--muted); }
+button.hc-gl { display: flex; align-items: center; gap: 4px; padding: 6px 6px 0; border: 0; background: transparent; font: inherit; font-size: 10.5px; font-weight: 600; letter-spacing: .04em; color: var(--muted); text-align: left; cursor: pointer; width: 100%; }
+button.hc-gl .ic { width: 12px; height: 12px; opacity: .6; transition: transform 120ms ease-out; }
+button.hc-gl[aria-expanded="false"] .ic { transform: rotate(-90deg); }
 .hc-none { padding: 4px 10px; font-size: 12.5px; color: var(--muted); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .hc-row { position: relative; flex: none; display: flex; align-items: center; border-radius: var(--radius-m); }
 .hc-row:hover, .hc-row:focus-within { background: var(--card-2); }
@@ -37,7 +40,7 @@
 .hc-toast i { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: #7FD1CF; transform-origin: left; animation: hc-count 8s linear both; }
 @keyframes hc-up { from { opacity: 0; transform: translate(-50%, 8px); } }
 @keyframes hc-count { to { transform: scaleX(0); } }
-.hc-row button:focus-visible, .hc-fold:focus-visible, .hc-toast button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.hc-row button:focus-visible, .hc-fold:focus-visible, button.hc-gl:focus-visible, .hc-toast button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* ---- CH01 composer: row 1 chips, row 2 billing, the hint under the card */
 .hc-anchor { position: relative; display: inline-flex; min-width: 0; }
@@ -150,7 +153,7 @@
 @media (prefers-reduced-motion: reduce) {
   .hc-pk, .hc-r, .hc-menu, .hc-menu2, .hc-cl, .hc-toast, .hc-run { animation: none; }
   .hc-toast i { display: none; }
-  .hc-sw, .hc-sw i, .hc-sw i::after, .hc-fold .ic { transition: none; }
+  .hc-sw, .hc-sw i, .hc-sw i::after, .hc-fold .ic, button.hc-gl .ic { transition: none; }
   .hc-shm { animation: none; }
 }
 /* the search fields carry their own focus ring (the field outline), not the global input ring */

@@ -9892,6 +9892,38 @@
    "basis": "descriptor + window; upstream GridCraft at the Milestone pin in a same-origin frame, a save becomes a pending change with a cell diff (accept, reject, undo); opened from F115 and F127; Open in Milestone (hidden unless the ticket endpoint answers) hands the accepted workbook to #/crafts via a one-time signed ticket"
   },
   {
+   "id": "F199",
+   "kind": "window",
+   "title": "PdfCraft PDF editor",
+   "area": "exchange",
+   "code": [
+    "app/src/workspace/features/F199.js",
+    "app/src/workspace/windows/F199Window.jsx",
+    "app/src/workspace/logic/pdfcraftBridge.js",
+    "app/src/i18n/ws/pdfcraft.js",
+    "app/scripts/build-pdfcraft.mjs",
+    "app/scripts/pdfcraft.pin.json",
+    "deploy/serve.mjs"
+   ],
+   "tests": [
+    "test:pdfcraft"
+   ],
+   "windowId": "F199",
+   "gaps": [
+    "versions stay in the window, not saved with the project",
+    "no button yet opens a PDF here from the Home chat or the field reader (palette and file picker only)",
+    "upstream is alpha and its top bar carries its own community link",
+    "the 60 MB engine downloads on first open; deploy/deploy.sh does not copy app/public/pdfcraft yet"
+   ],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/handoff/ocr-pdf-sign.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window; upstream PdfCraft at the pinned release (scripts/pdfcraft.pin.json, sha256 checked) unmodified in a same-origin frame; open a PDF, each save in the editor becomes a kept version (the opened file never dropped), Show / Download per version, Ask about it on Home attaches the shown version as a chat reference"
+  },
+  {
    "id": "F185",
    "kind": "window",
    "title": "Recipes",

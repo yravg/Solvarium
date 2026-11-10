@@ -109,7 +109,7 @@ function actLine(a, ctx) {
 // ------------------------------------------------------------------ a document read as context
 function docAnswer(ref, ctx) {
   const f = ref.facts || {}, ext = (/\.([^.]+)$/.exec(ref.name) || [, ''])[1].toLowerCase();
-  const what = ext === 'pdf' ? `PDF${ref.pages ? ', ' + ref.pages + ' page' + (ref.pages === 1 ? '' : 's') : ''}` : ext === 'docx' ? 'Word document' : ext === 'eml' ? 'e-mail' : 'text';
+  const what = ext === 'pdf' ? `PDF${ref.pages ? ', ' + ref.pages + ' page' + (ref.pages === 1 ? '' : 's') : ''}${ref.ocr ? ', a scan read by OCR at about ' + ref.ocr.confidence + '% confidence (check figures against the page' + (ref.ocr.lowPages.length ? '; low on page ' + ref.ocr.lowPages.join(', ') : '') + ')' : ''}` : ext === 'docx' ? 'Word document' : ext === 'eml' ? 'e-mail' : 'text';
   const pg = (p) => (p ? ` (p. ${p})` : '');
   const out = [`**${ref.name}** · ${what}${ref.truncated ? ' · read in part (the text is cut at the reading budget)' : ''}`];
   if (f.subject) out.push('Subject: ' + f.subject);

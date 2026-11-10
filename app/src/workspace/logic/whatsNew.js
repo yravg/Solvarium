@@ -21,6 +21,12 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'ocr-1110', date: '2026-11-10', title: 'Scanned PDFs are read', entries: [
+    gap(e('OCR-01', 'new', 'A scanned PDF is read on Home', 'Drop a scanned letter or notice on Home and ask about it: the pages are read by OCR in your browser, nothing is uploaded. The answer says it came from OCR, how confident the reading is and which pages are weak, so figures get checked against the page.',
+      t('home', 'home-drop', 'Drop a scanned PDF here, then ask about it.')), 'English only; a % is not read from photos; handwriting is unreliable'),
+    gap(e('PDF-01', 'new', 'A PDF editor in a window', 'Open a PDF in the PdfCraft editor without leaving Solvarium: read, comment, fill, sign, redact or run OCR on it. Every save is kept as a version, the file you opened is never replaced, and the shown version can be attached to the chat on Home. Find it with Ctrl+K: pdf.',
+      s('F199', 'f199-open', 'Open a PDF here; each save in the editor appears below as a version.')), 'versions stay in the window; the editor is an early upstream release and downloads about 60 MB on first open'),
+  ] },
   { id: 'prd-record', date: '2026-11-10', title: 'PRD record and numbers', entries: [
     e('PRD-REC', 'new', 'PRD record and numbers, no Hub needed', 'Every PRD row has one record (docs/requirements/prd-record.json) with its status and commit. node tools/prd.mjs allocates the next free number, sets status, lists and counts, and checks the record offline.',
       t('home', null, 'The record and generator live in the repository; no Hub is needed to number a PRD row.')),
