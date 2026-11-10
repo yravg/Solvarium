@@ -1594,9 +1594,11 @@
       "id": "CHAT-100",
       "area": "CHAT",
       "title": "chat 100 queries",
-      "status": "building",
+      "status": "done",
       "prd": "docs/requirements/chat-shell.prd.md",
-      "date": "2026-11-10"
+      "date": "2026-11-10",
+      "commit": "a99362f04",
+      "note": "100 entries, 4 routing fixes, open list ratchet"
     },
     {
       "id": "CHS-001",
@@ -5564,17 +5566,20 @@
       "id": "MODEL-SONNET",
       "area": "MODEL",
       "title": "chat model Sonnet 5.5",
-      "status": "building",
+      "status": "done",
       "prd": "docs/requirements/chat-shell.prd.md",
-      "date": "2026-11-10"
+      "date": "2026-11-10",
+      "commit": "59676a494"
     },
     {
       "id": "MODEL-TRAIN",
       "area": "MODEL",
       "title": "chat model training gate",
-      "status": "building",
+      "status": "partial",
       "prd": "docs/requirements/chat-shell.prd.md",
-      "date": "2026-11-10"
+      "date": "2026-11-10",
+      "commit": "3b473857a",
+      "note": "gate + autoApply off; owner decides autoApply and autoresearch side"
     },
     {
       "id": "NFR-001",
@@ -9410,10 +9415,11 @@
       "id": "WF-T21",
       "area": "WF-T",
       "title": "Wave-1 defects: finish +1 day, Saturday fragnet finish, amounts read as dates, quoted CSV commas, duplicate baseline helper, PDF subject line, pre-T04 first-ver",
-      "status": "building",
+      "status": "partial",
       "prd": "docs/requirements/workflows-100.prd.md",
-      "note": "wave-1 defects fix in progress on another branch (owner request 2026-11-10)",
-      "date": "2026-11-10"
+      "note": "6 of 7 fixed or already on main; Saturday finish open (owner: calendar day0 vs start weekday)",
+      "date": "2026-11-10",
+      "commit": "43ecb7a5a"
     },
     {
       "id": "WORK-01",
