@@ -223,7 +223,8 @@ export async function ocrText(bytes, { maxChars = 24000, render = renderPages, r
       const s = shots[i];
       if (inkOf(s.rgba, s.width, s.height, undefined, FAINT) < BLANK_INK) continue; // blank: nothing darker than light grey
       rd = rd || await reader();
-      const r = await rd.read(s.image, { left: 0, top: 0, width: s.width, height: s.height }), t = clean(r.text);
+      const r = await rd.read(s.image, { left: 0, top: 0, width: s.width, height: s.height });
+      const t = String(r.text || '').split(/\r?\n/).map(clean).filter(Boolean).join('\n'); // one line per printed line, as io/pdfText.js keeps them (WF-T21)
       if (!t) continue;
       conf.push(r.confidence || 0); if ((r.confidence || 0) < OCR_LOW) lowPages.push(i + 1);
       const block = '[page ' + (i + 1) + '] ' + t + '\n';
