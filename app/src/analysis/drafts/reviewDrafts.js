@@ -19,6 +19,7 @@
 //                       register.js figures are placeholders, not estimates). Without candidates it says how to get them (the chat fills them)
 // Contract: actFacts(rev, ids) -> { [id]: { start, finish, tf, dur, status } }   dates as the screens print them (util/finishDay.js)
 import { KINDS, draft, draftIntent, fmtDate } from './drafts.js';
+import { HANDOVER_KIND } from './handover.js';
 import { MISSING } from './facts.js';
 import { prep, tfWd, isDone } from '../forensics/rev.js';
 import { isoAddDays } from '../../util/dates.js';
@@ -33,7 +34,7 @@ export const REVIEW_KINDS = [
   { id: 'period-close', wf: 'CONTROL-20', title: 'Month-end close record', formats: ['docx', 'xlsx'] },
   { id: 'risk-workshop', wf: 'CLAIMS-16', title: 'Risk workshop candidate list', formats: ['xlsx', 'docx'] }, // WF-T16
 ];
-export const ALL_KINDS = [...KINDS, ...REVIEW_KINDS];
+export const ALL_KINDS = [...KINDS, ...REVIEW_KINDS, HANDOVER_KIND];
 export const anyKindOf = (id) => ALL_KINDS.find(k => k.id === id) || null;
 export const isReviewKind = (id) => REVIEW_KINDS.some(k => k.id === id);
 

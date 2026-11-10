@@ -624,6 +624,7 @@
     "test:review-update": "node scripts/test-review-update.mjs",
     "test:forensic-chat": "node scripts/test-forensic-chat.mjs",
     "test:control-kpis": "node scripts/test-control-kpis.mjs",
+    "test:wf-people": "node scripts/test-wf-people.mjs",
     "test:plan-chat": "node scripts/test-plan-chat.mjs",
     "test:progress-attach": "node scripts/test-progress-attach.mjs",
     "test:context-files": "node scripts/test-context-files.mjs",
