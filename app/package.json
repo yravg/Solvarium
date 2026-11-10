@@ -622,6 +622,7 @@
     "test:lookahead": "node scripts/test-lookahead.mjs",
     "test:drafts": "node scripts/test-drafts.mjs",
     "test:review-update": "node scripts/test-review-update.mjs",
+    "test:control-kpis": "node scripts/test-control-kpis.mjs",
     "test:progress-attach": "node scripts/test-progress-attach.mjs",
     "test:context-files": "node scripts/test-context-files.mjs",
     "test:cost-actuals": "node scripts/test-cost-actuals.mjs",

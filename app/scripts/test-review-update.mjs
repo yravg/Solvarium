@@ -90,7 +90,7 @@ for (const k of REVIEW_KINDS) for (const [fx, label] of [[F, 'two versions'], [s
   eq(reviewDraft(k.id, fx, fx === F ? opts[k.id] : {}).value.text, d.value.text, k.id + ': deterministic');
   checkCited(d.value.text, k.id + ' (' + label + ')');
 }
-eq(ALL_KINDS.length, 14, 'nine WF-T06 drafts + five WF-T12 drafts');
+eq(ALL_KINDS.length, 15, 'nine WF-T06 drafts + five WF-T12 drafts + the WF-T15 steering deck');
 const mpr = reviewDraft('mpr', F, opts.mpr).value.text;
 ok(mpr.startsWith('# Synthetic road: monthly progress report, 29 Jul 2024'), 'MPR title');
 for (const h of ['1. Overall status', '2. Earned value', '3. Key milestones', '4. Critical path', '5. Look-ahead', '6. Schedule quality', '7. Progress this period', '8. Changes since the previous update', '9. Risks', '10. Issues and actions'])

@@ -26,6 +26,7 @@ import { reviewRegister } from '../analysis/drafts/review.js';
 import { readComments, mapComments, COMMENT_ASK } from '../analysis/drafts/comments.js';
 import { evaCompute } from '../workspace/logic/eva.js';
 import * as Agent from './agent.js';
+import { trendOverUpdates } from '../analysis/reports/controlKpis.js';
 
 export async function draftInputs(app) {
   const ctx = app.analysisCtx(app.renderVals());
@@ -67,6 +68,7 @@ export function buildDraft(kind, inputs, { eventId = null, msg = '', comments = 
       f.src = { ...f.src, event: 'Delay event ' + ev.id + ' in the event library (Forensics, TIA)', tia: 'Time impact analysis of ' + ev.id + ' into ' + f.version + ' (analysis/forensics/tia.js tiaRun, ' + run.mip + ')' };
     }
   }
+  if (kind === 'steering-deck') { const t = trendOverUpdates(inputs.revisions); if (t.ok) { opts.trend = t.value; f.src = { ...f.src, trend: 'Trend over ' + t.value.rows.map(r => r.label).join(', ') + ' in data-date order (analysis/reports/controlKpis.js trendOverUpdates)' }; } }
   const d = draft(kind, f, opts);
   return d.ok ? { ok: true, value: { ...d.value, facts: f, eventId: opts.event ? opts.event.id : null } } : d;
 }
