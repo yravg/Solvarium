@@ -1,10 +1,10 @@
-// GEN-001: text of a PDF for the schedule builder. Text only (no OCR, no images). The reader (unpdf, pdf.js inside) is loaded when a PDF is
+// GEN-001: text of a PDF for the schedule builder. The text layer; a scan with none goes to OCR (OCR-01, io/fieldPdf.js ocrText). The reader (unpdf, pdf.js inside) is loaded when a PDF is
 // opened, never with the shell, so the single file does not carry it.
 export const PDF_MAX_PAGES = 60;
 export const PDF_MAX_CHARS = 24000;
 export const isPDF = (bytes) => !!bytes && bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46; // %PDF
 
-/** bytes: Uint8Array/ArrayBuffer -> { pages, text, truncated } with "[page N]" before each page, so a generated activity can cite its page (srcRef). */
+/** bytes: Uint8Array/ArrayBuffer -> { pages, text, truncated, ocr? } (ocr: { confidence, lowPages } only when the text came from OCR) with "[page N]" before each page, so a generated activity can cite its page (srcRef). */
 export async function pdfToText(bytes, opts = {}) {
   const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   if (!isPDF(u8)) throw new Error('not a PDF file');
@@ -21,6 +21,10 @@ export async function pdfToText(bytes, opts = {}) {
     if (out.length + block.length > maxChars) { out += block.slice(0, Math.max(0, maxChars - out.length)); truncated = true; break; }
     out += block;
   }
-  if (!out.trim()) throw new Error('the PDF has no text layer (a scan needs OCR, which is not built)');
+  if (!out.trim()) { // a scan: OCR in this browser (io/fieldPdf.js ocrText; opts.ocr is the tests' stand-in), else the refusal with its reason
+    const ocr = opts.ocr || (typeof document !== 'undefined' ? async (b) => (await import('./fieldPdf.js')).ocrText(b, { maxChars }) : null);
+    if (!ocr) throw new Error('the PDF has no text layer (a scan; OCR runs in the browser only)');
+    try { return await ocr(u8); } catch (e) { throw new Error('the PDF has no text layer and OCR did not read it: ' + ((e && e.message) || e)); }
+  }
   return { pages: totalPages, text: out.trim(), truncated };
 }
