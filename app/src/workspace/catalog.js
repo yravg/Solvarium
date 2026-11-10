@@ -1685,6 +1685,15 @@ export const CATALOG = [
   "cluster": "gridcraft"
  },
  {
+  "id": "F200",
+  "name": "Reviews and sign-off: a document, a baseline or a schedule change through signed steps in revision cycles, with revision history, audit trail and version history",
+  "short": "Reviews and sign-off",
+  "category": "control",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "gridcraft"
+ },
+ {
   "id": "F199",
   "name": "PdfCraft PDF editor: open a PDF, read, comment, fill, sign, redact or OCR it, every save kept as a version",
   "short": "PdfCraft PDF editor",

@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'review-1110', date: '2026-11-10', title: 'Reviews and sign-off', entries: [
+    gap(e('REV-01', 'new', 'Review and sign-off workflow', 'Send a document, a baseline or a proposed schedule change through signed steps: Draft, checks, Approval, Issue, then the client side. Each revision keeps who signed and when; a return needs a reason and opens the next revision; the author cannot approve their own work; an approved revision is locked. Version history shows every saved version, which is a baseline and which review approved it. Find it with Ctrl+K: review.',
+      s('F200', 'f200-new', 'Start a review here, then sign each step as the person responsible.')), 'no e-mail notice or inbox yet; file contents are not stored, only a checksum'),
+  ] },
   { id: 'ocr-1110', date: '2026-11-10', title: 'Scanned PDFs are read', entries: [
     gap(e('OCR-01', 'new', 'A scanned PDF is read on Home', 'Drop a scanned letter or notice on Home and ask about it: the pages are read by OCR in your browser, nothing is uploaded. The answer says it came from OCR, how confident the reading is and which pages are weak, so figures get checked against the page.',
       t('home', 'home-drop', 'Drop a scanned PDF here, then ask about it.')), 'English only; a % is not read from photos; handwriting is unreliable'),
