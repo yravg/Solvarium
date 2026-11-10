@@ -1,5 +1,5 @@
 // F199 PdfCraft window, browser half of scripts/test-pdfcraft.mjs (local, not CI: needs Chromium and app/public/pdfcraft): a missing build
-// says so; the frame starts and says ready; a PDF opens as V-000; a save in the editor reaches the window; nothing is
+// says so; the frame starts and says ready; a PDF opens as V-000; an unchanged save adds nothing, an edited save lands as V-001, Show brings V-000 back; Ask about it on Home attaches it; nothing is
 // fetched from another origin. Starts its own Vite server. Run: node scripts/build-pdfcraft.mjs && node scripts/test-pdfcraft-ui.mjs [shots dir]
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -58,10 +58,46 @@ try {
     await pg.waitForFunction(() => window.__msgs.some(m => m.type === 'pdfcraft:save'), null, { timeout: 20000 });
     const save = (await pg.evaluate(() => window.__msgs)).find(m => m.type === 'pdfcraft:save');
     ok(save.name === 'notice.pdf' && /ArrayBuffer/.test(save.bytes), 'Save in the editor posts pdfcraft:save { name, bytes } to this window');
-    ok(await pg.locator(T('f199-v-V-001')).count() === 0 && /V-000/.test(await pg.innerText(T('f199-doc'))), 'a save with no change adds no version (an edited save is V-001: test-pdfcraft.mjs)');
+    ok(await pg.locator(T('f199-v-V-001')).count() === 0 && /V-000/.test(await pg.innerText(T('f199-doc'))), 'a save with no change adds no version');
+    // a real edit through the editor's own command search (rotate the page), then Save: the edited PDF comes back as V-001
+    await pg.keyboard.press('Control+k'); await pg.waitForTimeout(800);
+    await pg.keyboard.type('rotate', { delay: 40 }); await pg.waitForTimeout(1200);
+    await pg.keyboard.press('Enter'); await pg.waitForTimeout(1500);
+    await pg.keyboard.press('Control+s');
+    await pg.waitForSelector(T('f199-v-V-001'), { timeout: 20000 });
+    ok(/notice\.pdf · V-001/.test(await pg.innerText(T('f199-doc'))) && await pg.locator(T('f199-show-V-001')).isDisabled(), 'an edited save lands as V-001 and is the shown version');
+    await pg.locator(T('f199-show-V-000')).click();
+    ok(/V-000/.test(await pg.innerText(T('f199-doc'))) && await pg.locator(T('f199-v-V-001')).count() === 1 && await pg.locator(T('f199-show-V-001')).isEnabled(), 'Show brings V-000 back and V-001 stays');
+    // the shown version goes to the Home chat as a reference
+    await pg.locator(T('f199-ask')).click();
+    await pg.waitForFunction(() => (window.__wsApp.state.homeRefs || []).some(r => r.name === 'notice.pdf'), null, { timeout: 30000 });
+    const ref = await pg.evaluate(() => { const r = window.__wsApp.state.homeRefs.find(x => x.name === 'notice.pdf'); return { kind: r.kind, text: r.text, tab: window.__wsApp.state.tab }; });
+    ok(ref.kind === 'document' && /Notice of delay dated 3 February 2025/.test(ref.text) && ref.tab === 'home', 'Ask about it on Home: the PDF is a document reference of the chat and Home is shown');
     await shot('f199-end');
   }
-  ok(hosts.size === 1 && hosts.has('127.0.0.1:' + PORT), 'everything came from this origin: ' + [...hosts].join(', '));
+  // the built app behind deploy/serve.mjs: the frame starts under the real content policies (skipped without a build that holds PdfCraft)
+  if (!existsSync(join(OUT, '..', '..', 'dist', 'pdfcraft', 'index.html'))) console.log('  SKIP  no dist/pdfcraft (npm run build after build-pdfcraft.mjs): deploy policy walk not run');
+  else {
+    const DP = PORT + 1, srv = spawn('node', [join(OUT, '..', '..', '..', 'deploy', 'serve.mjs')], { env: { ...process.env, PORT: String(DP), HOST: '127.0.0.1' }, stdio: 'ignore', detached: true });
+    try {
+      const D = 'http://127.0.0.1:' + DP;
+      for (let i = 0; ; i++) { try { if ((await fetch(D + '/')).ok) break; } catch { /* not up yet */ } if (i > 60) throw new Error('deploy server did not start'); await new Promise(r => setTimeout(r, 300)); }
+      const csp = (await fetch(D + '/pdfcraft/index.html')).headers.get('content-security-policy') || '';
+      ok(/frame-ancestors 'self'/.test(csp) && /'wasm-unsafe-eval'/.test(csp), 'deploy: the frame page is served with the frame policy');
+      const dp = await ctx.newPage(), blocked = [];
+      dp.on('console', m => { if (/Content Security Policy|Refused to/i.test(m.text())) blocked.push(m.text().slice(0, 200)); });
+      await dp.goto(D + '/');
+      const ready = await dp.evaluate(() => new Promise((res) => {
+        window.addEventListener('message', (e) => { if (e.data && e.data.type === 'pdfcraft:ready') res(String(e.data.appVersion || 'ready')); });
+        const f = document.createElement('iframe'); f.src = '/pdfcraft/index.html?host=parent'; f.style.cssText = 'position:fixed;inset:0;width:900px;height:600px'; document.body.appendChild(f);
+        setTimeout(() => res(''), 150000);
+      }));
+      ok(ready !== '', 'deploy: framed by the app page, PdfCraft starts and says ready (' + ready + ')');
+      ok(blocked.filter(b => /pdfcraft/i.test(b)).length === 0, 'deploy: the content policy blocks nothing of the editor: ' + blocked.filter(b => /pdfcraft/i.test(b)).slice(0, 2).join(' | '));
+      await dp.close();
+    } finally { try { process.kill(-srv.pid); } catch { /* already gone */ } }
+  }
+  ok([...hosts].every(h => h.startsWith('127.0.0.1:')), 'everything came from this origin: ' + [...hosts].join(', '));
   ok(errors.length === 0, 'no page error: ' + errors.slice(0, 3).join(' | '));
   await browser.close();
   console.log('pdfcraft ui: ' + n + ' checks ok');

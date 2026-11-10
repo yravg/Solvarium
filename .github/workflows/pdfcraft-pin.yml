@@ -1,0 +1,63 @@
+name: pdfcraft-pin
+
+# PDF-02: keep the PdfCraft editor (window F199) current. Weekly and by hand: ask GitHub for the latest PdfCraft release; when it is newer
+# than app/scripts/pdfcraft.pin.json, write the new pin, download that release's web build, check its sha256, run the pure suite and the
+# browser walk of the window (open, edit, save, restore, Ask on Home), and open ONE pull request for that release. Merging it is the whole
+# update; closing it skips that version. A release that fails any step changes nothing. Nothing is overwritten: a release that already
+# has its branch is left alone.
+on:
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  pdfcraft-pin:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - name: Is there a newer release
+        id: move
+        run: |
+          set +e
+          node scripts/pdfcraft-watch.mjs --apply | tee "$RUNNER_TEMP/report.txt"
+          code=${PIPESTATUS[0]}
+          set -e
+          { echo '## PdfCraft watch'; cat "$RUNNER_TEMP/report.txt"; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" = 3 ]; then echo "moved=no" >> "$GITHUB_OUTPUT"; elif [ "$code" = 0 ]; then echo "moved=yes" >> "$GITHUB_OUTPUT"; else exit "$code"; fi
+      - name: Download, check and walk the window
+        if: steps.move.outputs.moved == 'yes'
+        run: |
+          npx playwright install --with-deps chromium
+          node scripts/build-pdfcraft.mjs
+          node scripts/test-pdfcraft.mjs
+          node scripts/test-pdfcraft-ui.mjs
+      - name: Open the pull request
+        if: steps.move.outputs.moved == 'yes'
+        run: |
+          TAG=$(node -e "const t=require('./scripts/pdfcraft.pin.json').tag; if(!/^v\d+\.\d+\.\d+$/.test(t)) process.exit(1); console.log(t)")
+          BRANCH="pdfcraft-pin-$TAG"
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null; then echo "$TAG already has branch $BRANCH: left alone." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add scripts/pdfcraft.pin.json
+          { echo "chore(pdf): move the PdfCraft pin to $TAG"; echo; cat "$RUNNER_TEMP/report.txt"; echo 'Checked: sha256 of the web build, test-pdfcraft, test-pdfcraft-ui (open, edit, save, restore, Ask on Home).'; } > "$RUNNER_TEMP/msg.txt"
+          git commit -F "$RUNNER_TEMP/msg.txt"
+          git push origin "$BRANCH"
+          gh pr create --head "$BRANCH" --title "chore(pdf): move the PdfCraft pin to $TAG" --body-file "$RUNNER_TEMP/msg.txt"

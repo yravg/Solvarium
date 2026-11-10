@@ -239,6 +239,16 @@ cadcraft_output() { # IFC / BIM 3D: copy the prebuilt CadCraft IFC engine (app/s
     warn "no stamped CadCraft engine in $src: the BIM workspace will say the IFC engine did not load. Put the app/public/cadcraft folder that app/scripts/build-cadcraft.mjs makes there."
   fi
 }
+pdfcraft_output() { # F199: copy the pinned PdfCraft web build (app/scripts/build-pdfcraft.mjs) into the build context; never downloaded here
+  local src=${PDFCRAFT_DIR:-$ROOT/pdfcraft} dst=$REPO/app/public/pdfcraft
+  rm -rf "$dst"
+  if [ -f "$src/index.html" ] && [ -f "$src/pdfcraft.build.json" ]; then
+    mkdir -p "$dst" && cp -R "$src/." "$dst/"
+    info "PdfCraft: $(sed -n 's/.*"tag": *"\([^"]*\)".*/\1/p' "$dst/pdfcraft.build.json" | head -n 1) from $src"
+  else
+    warn "no stamped PdfCraft build in $src: the PDF editor window will say it is not built. Put the app/public/pdfcraft folder that app/scripts/build-pdfcraft.mjs makes there."
+  fi
+}
 do_deploy() {
   local ref=$1 sha short
   [[ $ref =~ ^[A-Za-z0-9._][A-Za-z0-9._/@-]*$ ]] || die "odd git ref '$ref'"
@@ -268,6 +278,7 @@ do_deploy() {
   export BUILD_CA_FILE=${ca:-/dev/null} BUILD_NETWORK=${net:-default}
   gridcraft_output
   cadcraft_output
+  pdfcraft_output # the OCR engine files need no copy: npm run build makes them in the image (prebuild, app/scripts/ocr-assets.mjs)
   info "building image schedmate-$INSTANCE:$short (first build takes a few minutes, later ones reuse the cache)"
   compose build --pull
 

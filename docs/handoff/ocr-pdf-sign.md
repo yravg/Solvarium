@@ -86,3 +86,19 @@ Registration (same day, after waves wf-qa and wf-prd released the shared files):
 npm scripts, CI steps and fast-gate entries; `npm run build` builds the OCR files first; What's new release `ocr-1110` carries OCR-01 and PDF-01.
 Not pushed: branch `isonade` is 42 commits behind origin/main and this worktree holds another session's uncommitted Home work, so the
 merge to main is left for when that session has committed.
+
+## Finish round (2026-11-10, second pass): what was unproven or undone
+
+| Item | Now | Evidence |
+|---|---|---|
+| Edited save lands as V-001 in the browser | proven | `test-pdfcraft-ui.mjs` 12: rotate through the editor's command search, Save, V-001 shown, Show V-000 brings it back, V-001 stays |
+| "Ask about it on Home" | proven | same walk: the shown PDF is a `document` reference in `state.homeRefs`, tab is Home |
+| Editor under the deploy policy | proven | build served by `deploy/serve.mjs`: the app page frames `/pdfcraft/index.html?host=parent`, `pdfcraft:ready 0.20.0`, same-origin only, no policy error |
+| Noisy (speckled) page 38.9 % error | 7.8 % | `despeckle` + a second reading of any page under 70 % confidence, the more confident reading kept; bench 4.84 % -> 0.97 % over 7 pages, judged adopt |
+| English only | measured, kept | bench gained an Indonesian page: 0 % error with the English model; adding the Indonesian model changed nothing there and made the speckle page worse (38.9 -> 42.2 %), so it is not added |
+| `deploy.sh` copies the editor | done | `pdfcraft_output` (source `PDFCRAFT_DIR`, default `$ROOT/pdfcraft`); the OCR files are built inside the image by `npm run build` |
+| Stale "scanned PDFs are not read" string | fixed | `ws.ns.e_pdf_unreadable` (English, Indonesian) |
+| PdfCraft on a weekly pin job | built | `.github/workflows/pdfcraft-pin.yml` + `scripts/pdfcraft-watch.mjs` (`nextPin`, in `test:pdfcraft` 49): a newer release becomes a pull request only after sha256, the pure suite and the browser walk pass |
+
+Still not proven: neither weekly job has run on GitHub (they need the repository setting that lets Actions create pull requests, and
+no `gh` or token exists on this machine to start them); handwriting; a % read from photos; a scan in a language with a non-Latin script.
