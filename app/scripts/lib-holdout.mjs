@@ -14,10 +14,14 @@ export const isHoldout = (q) => fnv1a(q) % 4 === 0;
 export const split = (cases) => ({ train: cases.filter(c => !isHoldout(c.q)), holdout: cases.filter(c => isHoldout(c.q)) });
 
 // rows: [{ q, pass, pending? }]. A pending case (generative kind not built yet) neither counts nor gates.
+// Apply rule (learning-models rules): a change is applied only when it loses no holdout case that passed (lost) AND gains at least one
+// holdout case the current model does not pass (gained). A change that gains nothing is refused: the gate never passes by being absent.
 export function gate(baseline, rows) {
-  const passed = new Set(rows.filter(r => r.pass).map(r => r.q)), scored = rows.filter(r => !r.pending);
+  const passed = new Set(rows.filter(r => r.pass).map(r => r.q)), scored = rows.filter(r => !r.pending), base = new Set(baseline);
   const lost = baseline.filter(q => !passed.has(q));
-  return { ok: !lost.length, lost, pass: passed.size, total: scored.length };
+  const gained = scored.filter(r => r.pass && !base.has(r.q)).map(r => r.q);
+  const error = lost.length ? `loses ${lost.length} holdout case(s) that passed` : gained.length ? '' : 'no gain on the holdout: the change does not beat the current model';
+  return { ok: !lost.length && gained.length > 0, lost, gained, error, pass: passed.size, total: scored.length };
 }
 
 // The rule path on the holdout of both sets.

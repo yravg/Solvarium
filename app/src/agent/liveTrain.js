@@ -1,7 +1,7 @@
 // Live-train versioning for the deterministic agent pipeline.
 // Schedule edits still go through propose → Accept; this module versions
 // agent.js (and supporting files) when a learned pack is applied.
-// Default auto-apply is ON (localStorage + manifest).
+// Default auto-apply is OFF (localStorage + manifest): a learned change waits for a human unless the owner turns it on (train-apply --auto-apply true).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -65,7 +65,7 @@ export function getAutoApply() {
     if (v === '1' || v === 'true') return true;
   }
   const m = getManifest();
-  return m.autoApply !== false;
+  return m.autoApply === true;
 }
 
 export function setAutoApply(on) {
@@ -207,7 +207,7 @@ export function proposeAndMaybeApply(opts) {
 export function browserStatus() {
   // Safe for UI: no fs. Reads only localStorage + optional injected version label.
   const autoApply = typeof localStorage !== 'undefined'
-    ? (localStorage.getItem(LS_KEY) !== 'false' && localStorage.getItem(LS_KEY) !== '0')
-    : true;
+    ? (localStorage.getItem(LS_KEY) === 'true' || localStorage.getItem(LS_KEY) === '1')
+    : false;
   return { autoApply, lsKey: LS_KEY };
 }
