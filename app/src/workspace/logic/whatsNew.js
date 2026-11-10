@@ -24,6 +24,10 @@ export const RELEASES = [
   { id: 'workflows-2', date: '2026-11-09', title: 'Real-user workflows, next tier', entries: [
     e('WF-T13', 'new', 'Progress from the site, in the chat', 'Drop daily reports, discipline returns (merged into one update), quantity sheets or site photos and Accept one update; ask what is due but not reported, get progress request sheets per discipline, set rules of credit, move the data date and reschedule, and fix out-of-sequence links, each as one undo step.',
       t('home', 'home-composer', 'Drop a daily report and type update progress from this.')),
+    e('WF-T12', 'new', 'Monthly report and update review', 'Ask for the monthly progress report, review this update (a findings register with activity ids and evidence, Excel export), answer these comments with the client\'s sheet attached (a response table, fixes as Accept proposals), or close the period (a close record and a save-version proposal, then the rebaseline); every number is cited.',
+      t('home', 'home-composer', 'Drop the new and previous update and type Review this update.')),
+    e('WF-T15', 'new', 'KPIs, trends, warnings and the steering deck', 'Ask for this week\'s KPIs, the trend over your updates, a milestone trend, the S-curve, resource peaks or a portfolio roll-up: each answer cites its numbers and opens the right window. Say warn me when CPI < 0.95 or float erodes to store warning rules; Home shows a line when one is crossed. Make the steering committee deck writes a PowerPoint draft in Drafts.',
+      t('home', 'home-composer', 'Type trend over the updates.')),
   ] },
   { id: 'home-drop-ask', date: '2026-11-09', title: 'Drop a file and ask', entries: [
     e('HOM-ASK', 'improved', 'Drop a schedule, type your question, Send', 'Send now imports the file waiting in the import check as a new schedule and answers about it, so there is no separate Import click. Analyze this schedule gives the overview (critical path, health, drag, resources, float) instead of the help text.',
