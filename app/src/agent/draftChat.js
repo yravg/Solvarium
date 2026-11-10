@@ -25,7 +25,8 @@ export async function draftInputs(app) {
   let contract = [], events = [];
   try { contract = contractDates(loadRegister(key, ctx.project, ctx.startDate)); } catch (e) { bestEffort('no EoT register: contract dates stay missing')(e); }
   try { events = tiaStoreFor(ctx).events() || []; } catch (e) { bestEffort('no event library: the EoT letter names the event as missing')(e); }
-  return { revisions, contract, events, ctxKey: key };
+  const pack = await import('./claimsApp.js').then(m => m.claimPackInputs(app, revisions)).then(x => x, (e) => { bestEffort('no claim pack inputs: the pack names what to log')(e); return null; }); // WF-T11 claim pack
+  return { revisions, contract, events, ctxKey: key, pack };
 }
 
 /** A delay event by id (EV-01), else the one whose title words the message names, else the latest by date. */
@@ -52,8 +53,9 @@ export function buildDraft(kind, inputs, { eventId = null, msg = '' } = {}) {
       f.src = { ...f.src, event: 'Delay event ' + ev.id + ' in the event library (Forensics, TIA)', tia: 'Time impact analysis of ' + ev.id + ' into ' + f.version + ' (analysis/forensics/tia.js tiaRun, ' + run.mip + ')' };
     }
   }
+  if (kind === 'claim-pack') { opts.pack = inputs.pack || null; const id = eventId || (/\bEV-\d+\b/i.exec(msg) || [])[0]; opts.eventId = id ? id.toUpperCase() : null; }
   const d = draft(kind, f, opts);
-  return d.ok ? { ok: true, value: { ...d.value, facts: f, eventId: opts.event ? opts.event.id : null } } : d;
+  return d.ok ? { ok: true, value: { ...d.value, facts: f, eventId: opts.event ? opts.event.id : opts.eventId || null } } : d;
 }
 
 export async function draftReply(app, msg) {
