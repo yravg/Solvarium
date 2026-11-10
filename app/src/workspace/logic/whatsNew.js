@@ -34,6 +34,8 @@ export const RELEASES = [
       t('home', 'home-composer', 'Type EAC by method and the TCPI.')),
     e('WF-T21', 'improved', 'Milestone dates match the finish', 'A closing milestone, the when does X finish answer, TIA results and the activity table now show the same finish as the status bar (it was a day later, sometimes a Saturday). CSV cells with quoted commas stay whole, a PDF letter\'s subject line is read on its own, amounts in a sheet are no longer read as dates, and projects imported before 9 Nov 2026 get their first version re-dated by the data date once (the old date is kept).',
       t('home', 'home-composer', 'Ask when does the last milestone finish.')),
+    e('WF-T18', 'new', 'Files in and out from the chat', 'Send this update back to P6 checks the export by reading it back (counts, dates, links, actuals, DCMA) before you download it; print the Gantt A3 landscape opens the print preview set up for you; Excel look-ahead for the site team, 3 weeks, by area downloads a sheet the foremen fill and send back; drop a subcontractor\'s schedule and say merge this into the master to file it under its own WBS node with tie-in links, on Accept as one undo step; an .mpp file now tells you how to save it as XML.',
+      t('home', 'home-composer', 'Type send this update back to P6.')),
   ] },
   { id: 'home-drop-ask', date: '2026-11-09', title: 'Drop a file and ask', entries: [
     e('HOM-ASK', 'improved', 'Drop a schedule, type your question, Send', 'Send now imports the file waiting in the import check as a new schedule and answers about it, so there is no separate Import click. Analyze this schedule gives the overview (critical path, health, drag, resources, float) instead of the help text.',
