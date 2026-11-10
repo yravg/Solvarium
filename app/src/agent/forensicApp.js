@@ -15,10 +15,9 @@ import * as Agent from './agent.js';
 import * as E from '../engine/engine.js';
 import { riskRoute, importText, templateText, weatherNeeds, weatherText, limitsIn } from './riskChat.js';
 import { forensicRoute, whatIfEvents, subjectActs, targetIn, capIn, windowsText, asBuiltText, collapsedText, mileText, mileNeeds, recoveryText, whatIfText } from './forensicChat.js';
-import { factsOf } from './answersApp.js';
+import { factsOf, baselineRev } from './answersApp.js';
 import { tooFewVersions } from './answers.js';
 import { dmy, prep, prepChain, finishActivity, finishIso, wdDiff, addDaysIso, daysBetweenIso } from '../analysis/forensics/rev.js';
-import { baselineOf } from '../workspace/logic/versions.js';
 import { bestEffort } from '../util/safe.js';
 
 const reply = (text, extra = {}) => ({ role: 'agent', text, chips: [], mode: 'rules', ...extra });
@@ -36,14 +35,6 @@ async function revisionsOf(app, f, deps) {
   if (deps.revs) return deps.revs;
   try { const { loadRevisions } = await import('../analysis/forensics/revisions.js'); return (await loadRevisions({ E: app.E, project: f.p, meta: { rev: f.rev, name: f.name }, startDate: f.startDate })).filter(r => !r.tia); }
   catch (e) { bestEffort('chat forensics: saved versions')(e); return []; }
-}
-// the baseline: the version F05 designates, else the first saved one (answersApp.js baselineRev)
-function baselineRev(app, revs) {
-  if (revs.length < 2) return null;
-  const b = baselineOf(app.project), c = app._custom && app._custom.proj;
-  const row = b && c ? (app.state.projRows || []).find(r => r.id === c.id) : null, cut = row && row.cutoffs.find(x => String(x.ver) === b.version);
-  const r = cut && revs.find(x => x.key === cut.id);
-  return r ? { rev: r, why: 'designated baseline' } : { rev: revs[0], why: 'first saved version' };
 }
 // fewer than two versions: the WF-T03 save-version action (answersApp.js actionDecide 'save_version' applies it)
 function tooFew(app, revs, f) {
