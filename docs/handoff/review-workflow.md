@@ -40,16 +40,17 @@ audit line. Nothing is changed in place.
 
 ## Verified
 
-- `scripts/test-review-ui.mjs` 26 in Chromium (local): empty state; no name, no start; file checksum shown; the inspector (Rev A1,
+- `scripts/test-review-ui.mjs` 30 in Chromium (local): empty state; no name, no start; file checksum shown; the inspector (Rev A1,
   DRAFT, days overdue, 5 + 6 steps for CPY); three signatures; the author refused at Approval; who and note on each step; return needs
   a reason; RETURNED; the same file checks out; a revision must say what changed; Rev A2 on the new file; the old file refused; revision
   history; earlier cycles and the audit trail; the book in the project with no file content; header counts; a chat proposal sent for
-  approval, proposer refused, approved, schedule unchanged until Apply, then changed; version history tab; no page error.
+  approval, proposer refused, approved, schedule unchanged until Apply, then changed; a saved version listed as not reviewed, sent for approval from the Version history tab, signed by three
+  people, APPROVED, and shown in the history with the review, the signer and the date; no page error.
 
 ## Not proven / open
 
-- The baseline path in a browser (the harness project has no saved version) and the server sign-off call (no server in the walk): both
-  are code paths of the window covered only by reading. The core side of baselines is unit-tested.
+- The server sign-off call at the final approval (no server in the walk): a code path of the window covered only by reading; the route
+  itself is tested by `test:security`.
 - No inbox, e-mail or reminder: a reviewer sees the review when they open the project. Mail exists server-side (`server/mail.mjs`) but
   needs `MAIL_PROVIDER` keys.
 - Two people signing at the same time rely on the project's revision check (the later save is refused and must reload); no merge.
@@ -57,3 +58,7 @@ audit line. Nothing is changed in place.
 - Step lists are fixed in code; roles are names typed or the account name, not a per-step role assignment.
 - Not on the ribbon or the Home side menu; found by the palette.
 - A wet-ink or drawn signature on the PDF itself is done in the PDF editor (Fill & Sign), not recorded by the review.
+
+Gate (2026-11-10, on the merged code before this commit): fast gate 636 of 650 green; the 14 red are the eight known ones (analysis-reports,
+analysis-i18n, pl3-tia, help, ws-c11-server, ws-c10, ws-c01, ribbon-menus) and six that pass when run alone (agent-memory, analysis-montecarlo,
+spider-app, xer, parity-robust, nfr-gates: timeouts and a timing budget on a machine shared with other sessions).

@@ -9911,7 +9911,7 @@
     "file bytes are not stored, only name and SHA-256; a reviewer loads their own copy and it is checked",
     "step lists are fixed per kind (document, baseline, change); no editor for them yet",
     "a signature can be undone with the app's Undo; the app audit log keeps its line",
-    "server sign-off at approval and the baseline path are not walked in a browser"
+    "the server sign-off call at approval is not walked in a browser"
    ],
    "status": "partial",
    "spider_ref": null,
