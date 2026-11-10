@@ -23,3 +23,12 @@ Next: owner review; then step 2 (build) per docs/roadmap/chat-shell.md. Chat bac
 - Lead fixes: x-solv-device header (starter once per device); keepOld on all three key-test stores (a failing replacement key never overwrites the saved one); new bare catches through bestEffort; suites wired (FAST + CI, UI suites NOT_IN_CI).
 - Gate: fast gate on a full checkout; 8 suites red on clean origin/main too (analysis-reports, analysis-i18n, pl3-tia, help, ws-c11-server, ws-c10, ws-c01, ribbon-menus): not from this wave. test-home-thread-ui C1 / LS1 flaky on the busy VPS (same with the old HomeThread).
 - Open: Auto turns stay on the agent pipeline (server stream is text only; credits for the agent need a tool-call event in the contract); image attach (CHS-029); CHS-260/261/264/265 switches not built (nothing reads them); organisation memory and Jev judge in Skill Lab; accept one change of a proposal (CH20, owner); the API on :33034 must be restarted (sudo) before credits work on :33102; Xendit e-wallet codes unchecked against a live account; catalogue prices are estimates (SOLV_CHAT_IDR_PER_USD).
+
+## Chat model: Claude Sonnet 5.5 (2026-11-10, PRD MODEL-SONNET)
+
+- Auto is Claude Sonnet 5.5 (`anthropic/claude-sonnet-5.5`) on Plus and Pro (`server/chat/catalogue.mjs` AUTO); Free stays DeepSeek. Opus 5.5 stays in the catalogue as a manual pick.
+- One mapping table, `ANTHROPIC_IDS` in `catalogue.mjs`, turns the catalogue id into the Anthropic id (`claude-sonnet-5-5`) only when the house key is the Anthropic provider. `server/chat/upstream.mjs` applies it; there is no second transport. OpenRouter takes the catalogue ids unchanged.
+- The Anthropic API preset (`app/src/agent/models.js`) defaults to `claude-sonnet-5-5`.
+- Deployer, Anthropic direct: `SOLV_CHAT_UPSTREAM_PROVIDER=claude` and `SOLV_CHAT_UPSTREAM_KEY=<Anthropic API key>` (optional `SOLV_CHAT_UPSTREAM_BASE_URL`, default https://api.anthropic.com/v1). OpenRouter: leave the provider unset (default `openrouter`) and set `SOLV_CHAT_UPSTREAM_KEY` to the OpenRouter key.
+- Prices in the catalogue are estimates (no price sheet for the house key was checked on 2026-11-10); `SOLV_CHAT_IDR_PER_USD` sets the rate.
+- Tests: `test:server-chat` (Auto ids and the Anthropic wire call), `test:agent` (preset default), `test:server-ai`, `test:chat-billing`, `test:chat-grounding` green.
