@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'prd-record', date: '2026-11-10', title: 'PRD record and numbers', entries: [
+    e('PRD-REC', 'new', 'PRD record and numbers, no Hub needed', 'Every PRD row has one record (docs/requirements/prd-record.json) with its status and commit. node tools/prd.mjs allocates the next free number, sets status, lists and counts, and checks the record offline.',
+      t('home', null, 'The record and generator live in the repository; no Hub is needed to number a PRD row.')),
+  ] },
   { id: 'workflows-2', date: '2026-11-09', title: 'Real-user workflows, next tier', entries: [
     e('WF-T13', 'new', 'Progress from the site, in the chat', 'Drop daily reports, discipline returns (merged into one update), quantity sheets or site photos and Accept one update; ask what is due but not reported, get progress request sheets per discipline, set rules of credit, move the data date and reschedule, and fix out-of-sequence links, each as one undo step.',
       t('home', 'home-composer', 'Drop a daily report and type update progress from this.')),
