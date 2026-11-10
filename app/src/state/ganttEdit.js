@@ -1,6 +1,7 @@
 // F22 Gantt interactions, the app side: turns the pure plans of workspace/logic/ganttEdit.js into previews and commits on this App.
 // `gtEditApi` is built by ganttVals on every render and handed to views/GanttInteract.jsx as v.gtEdit; nothing here draws.
 // Every schedule change goes through wsCommit (undo snapshot, Spider source follows, CPM re-solved): one drag = one undo step named "Drag A9".
+import { actFinishDay } from '../util/finishDay.js';
 import { tr } from '../i18n/index.js';
 import { getRole } from '../projects/role.js';
 import { FIELD_LABEL } from '../analysis/gantt/colors.js';
@@ -159,7 +160,7 @@ export const ganttEditActions = {
       toast: (text) => this.toastUndo(text, 4000),
       copyRow: (id) => {
         const a = byId.get(id); if (!a) return;
-        const line = [a.id, a.name, this.fmtDate(dd.S[id]), this.fmtDate(Math.max(dd.S[id], dd.F[id] - 1)), a.dur].join('\t');
+        const line = [a.id, a.name, this.fmtDate(dd.S[id]), this.fmtDate(actFinishDay(a, dd.F[id])), a.dur].join('\t');
         try { if (navigator.clipboard) navigator.clipboard.writeText(line).catch(() => {}); } catch { /* clipboard blocked: nothing to do */ }
         this._gtClip = line;
         cmds().then(m => { this._gtClipRows = m.copyRows(p, [id]); }); // the same copy as rows: Paste in the row and area menus puts them back

@@ -47,7 +47,7 @@ import { userPref, critKind, critCss, evaColor } from '../util/userPrefs.js';
 import { paletteOf, lineColorsOf, phaseTextOf, isHammock, linkFilter, asgRows, paneAxis, statusLine, dcmaCounts, evaPane, acwpPanel, scenarioTrendPanel, probTrendPanel, mcTrendPanel, materialPanel, userFieldPanel, cashFlowPanel } from '../workspace/logic/ganttPanes.js';
 import { computeTable } from '../workspace/logic/userFields.js';
 import { SPIDER_COLS, ASG_COL_DEFS, CHOOSABLE_COLS, LEVEL_ONLY_COLS, spiderCell, spiderSortValue, fmtFloatValue, sortCodes } from '../analysis/gantt/spiderCols.js';
-import { finishDayOf, actFinishDay, actStartDay } from '../util/finishDay.js';
+import { finishDayOf, actFinishDay, actStartDay, spanDays } from '../util/finishDay.js';
 import { spiderSummary } from '../analysis/parity/spiderFloats.js';
 import { readAssignments } from '../workspace/logic/resModel.js';
 import { barRects, overModelOf } from '../analysis/gantt/overloadBar.js';
@@ -362,7 +362,7 @@ export const ganttViewActions = {
         const grow = {
           key: 'g_' + node.key, isGroup: true, isAct: false, h: Math.round(26 * denseK), lvl: indentTo(node.level - 1), gKey: node.key, gOpen: !isCol, showRow, geo, tint: gs.groupTint, band: bandColor(node.level, gs),
           gName: (isCol ? '▸ ' : '▾ ') + bandLabel(p, node.key, gs), gCount: isCol ? tr('ws.gt.g_hidden', { n: node.all.length }) : tr('ws.gt.g_activities', { n: node.all.length }),
-          dur: !gs.groupTotals ? '' : spg ? spg.dur : placed ? gdur + unit : '—', sd: !gs.groupTotals ? '' : spg ? spg.sd : placed ? this.fmtDate(minS) : '—', fd: !gs.groupTotals ? '' : spg ? spg.fd : placed ? this.fmtDate(Math.max(minS, maxF - 1)) : '—',
+          dur: !gs.groupTotals ? '' : spg ? spg.dur : placed ? gdur + unit : '—', sd: !gs.groupTotals ? '' : spg ? spg.sd : placed ? this.fmtDate(minS) : '—', fd: !gs.groupTotals ? '' : spg ? spg.fd : placed ? this.fmtDate(spanDays(node.all, dd.S, dd.F).finish) : '—',
           change: '—', changeColor: '#A3A3A3', spCells: [],
           onClick: (e) => {
             const g = this.state.gantt || {};

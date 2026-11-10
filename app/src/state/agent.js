@@ -13,7 +13,7 @@ import { rulesAnswer, runEval } from '../agent/evalset.js';
 import { runBroad, broadRulesAnswer } from '../agent/evalset.broad.js';
 import { answerSpiderQuery } from '../agent/spiderAnswers.js';
 import { scheduleApi } from '../agent/scheduleApi.js';
-import { finishDayOf, actFinishDay, actStartDay } from '../util/finishDay.js';
+import { finishDayOf, actFinishDay, actStartDay, spanDays } from '../util/finishDay.js';
 import { tr } from '../i18n/index.js';
 
 export const agentActions = {
@@ -354,9 +354,8 @@ export const agentActions = {
         : c.kind === 'resource' ? p.activities.filter(a => (a.req || {})[c.id] > 0)
         : p.activities.filter(a => a.name.toLowerCase().includes(String(c.id).toLowerCase()));
       if (!group.length) return { text: 'Nothing matches that scope.', chips: q.chips };
-      const minS = Math.min(...group.map(a => sched.S[a.id]));
-      const maxF = Math.max(...group.map(a => sched.F[a.id]));
-      return { text: `${c.label}: ${group.length} activities, ${this.fmtDate(minS)} → ${this.fmtDate(Math.max(minS, maxF - 1))} (${this.leveled ? 'AIRL leveled' : 'CPM'} schedule).`, chips: q.chips };
+      const sp = spanDays(group, sched.S, sched.F);
+      return { text: `${c.label}: ${group.length} activities, ${this.fmtDate(sp.start)} → ${this.fmtDate(sp.finish)} (${this.leveled ? 'AIRL leveled' : 'CPM'} schedule).`, chips: q.chips };
     }
     if (q.type === 'critical') {
       const crit = p.activities.filter(a => base.critical.has(a.id));
