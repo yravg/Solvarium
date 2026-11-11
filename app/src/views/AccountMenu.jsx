@@ -71,10 +71,10 @@ function SignInScreen({ token, onClose, signup = false }) {
 }
 
 /** T-15-02: the compact trial chip in the header, 'Trial · N days left'; nothing on a paid plan or without a trial */
-function TrialChip() {
+function TrialChip({ testid = 'trial-banner' }) {
   const t = useTrial();
   if (t.state !== 'trial') return null;
-  return <span className="btn ghost" data-testid="trial-banner" title={tr('trial.chip_title', { date: fmtTrialDate(t.endsAt) })} style={{ cursor: 'default', fontSize: 11, whiteSpace: 'nowrap' }}>
+  return <span className="btn ghost" data-testid={testid} title={tr('trial.chip_title', { date: fmtTrialDate(t.endsAt) })} style={{ cursor: 'default', fontSize: 11, whiteSpace: 'nowrap' }}>
     {t.daysLeft <= 1 ? tr('trial.chip_one') : tr('trial.chip', { n: t.daysLeft })}
   </span>;
 }
@@ -121,6 +121,7 @@ export default function AccountMenu({ app } = {}) {
         <div className="export-menu" data-testid="account-menu" style={{ width: 260 }}>
           <div className="menu-hd">{tr('auth.signed_in_as')}</div>
           <div style={{ padding: '2px 10px 8px', fontSize: 12 }}><b>{user.name || user.email}</b>{user.name ? <div style={{ opacity: 0.7 }}>{user.email}</div> : null}</div>
+          <TrialChip testid="trial-menu" />{/* F04: below 1280 px the header chip hides and the menu shows it */}
           <div className="menu-hd">{tr('auth.organisation')}</div>
           {orgs.length ? orgs.map(o => (
             <button key={o.id} type="button" className={'export-item' + (cur && cur.id === o.id ? ' on' : '')} data-testid="org-item" aria-pressed={cur && cur.id === o.id ? 'true' : 'false'} onClick={() => (cur && cur.id === o.id ? setOpen(false) : switchTo(o))}>

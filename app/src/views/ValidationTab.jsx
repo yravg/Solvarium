@@ -9,6 +9,7 @@ import { SpiderParityCard } from './SpiderBits.jsx';
 import AskButton from '../community/AskButton.jsx';
 import RailRow from './RailRow.jsx';
 import { KpiBand, KpiTile, Meter, Select, Skeleton, StatusPill, Table, Th } from '../design/ui';
+import { dcmaCounts, scoreTone } from '../agent/dcma.js';
 import './validation.css';
 import './analysis/quality/resourceLevelStrings.js';
 
@@ -66,7 +67,7 @@ function Defs({ rows }) {
 
 export default function ValidationTab({ v, ctx }) {
   const score = v.vDcmaScore, clean = String(v.vAuditMark).includes('CLEAN');
-  const na = v.vDcmaRows.filter(r => r.mark === 'N/A').length;
+  const c = dcmaCounts(v.vDcmaRows); // T-UI-AUDIT F10: every listed row in one bucket, so the parts add up to the Checks count
   return (
     <div className="vld" data-testid="valid-health">
       {/* UX-07 (strict review 2026-10-05): Validation opens on the schedule check (DCMA 14-point + the active health set); everything else sits in the rail */}
@@ -74,7 +75,7 @@ export default function ValidationTab({ v, ctx }) {
         <h2>{tr('ws.rvux.valid_health')}</h2>
         <HelpDot to="dcma#score" />
         {v.vDcmaSet ? <span className="vld-cap" data-testid="health-set">{tr('validation.health_set', { name: v.vDcmaSet })}</span> : null}
-        {v.vDcmaHas ? <StatusPill tone={/ [1-9]\d* fail/.test(v.vDcmaSummary) ? 'bad' : / [1-9]\d* warn/.test(v.vDcmaSummary) ? 'warn' : 'ok'}>{v.vDcmaSummary}</StatusPill> : <span className="vld-cap">{v.vDcmaSummary}</span>}
+        {v.vDcmaHas ? <StatusPill tone={scoreTone(score) || (/ [1-9]\d* fail/.test(v.vDcmaSummary) ? 'bad' : / [1-9]\d* warn/.test(v.vDcmaSummary) ? 'warn' : 'ok')}>{v.vDcmaSummary}</StatusPill> : <span className="vld-cap">{v.vDcmaSummary}</span>}
         <div className="vld-grow" />
         {v.vDcmaHas ? <AskButton from="dcma" info={{ score: v.vDcmaScore, summary: v.vDcmaSummary }} /> : null}
         {v.vDcmaHas && v.onExportHealthReport ? <button type="button" onClick={v.onExportHealthReport} className="btn sm ghost" data-testid="dcma-report-md">↓ Report .md</button> : null}
@@ -86,9 +87,9 @@ export default function ValidationTab({ v, ctx }) {
       <div className="vld-kpis">
         {score != null ? (
           <KpiBand cols={3} label={tr('ws.rvux.valid_health')}>
-            <KpiTile testid="valid-score" label={tr('ws.rvux.valid_score')} value={score} tone={score >= 80 ? 'ok' : score >= 50 ? 'warn' : 'bad'} note={tr(score >= 80 ? 'ws.rvux.valid_good' : score >= 50 ? 'ws.rvux.valid_fair' : 'ws.rvux.valid_poor')} />
+            <KpiTile testid="valid-score" label={tr('ws.rvux.valid_score')} value={score} tone={scoreTone(score)} note={tr(score >= 80 ? 'ws.rvux.valid_good' : score >= 50 ? 'ws.rvux.valid_fair' : 'ws.rvux.valid_poor')} />
             <KpiTile label={tr('parity.parity')} value={v.parityBadge ? <ParityBadge {...v.parityBadge} testid="dcma-parity" /> : tr('ws.rvux.valid_not_applicable')} />
-            <KpiTile label={tr('ws.rvux.valid_checks')} value={v.vDcmaRows.length} note={v.vDcmaSummary + ' · ' + tr('validation.na_count', { n: na })} />
+            <KpiTile label={tr('ws.rvux.valid_checks')} value={v.vDcmaRows.length} note={[c.pass + ' pass', c.warn + ' warn', c.fail + ' fail', ...(c.info ? [c.info + ' info'] : []), tr('validation.na_count', { n: c.na })].join(' · ')} />
           </KpiBand>
         ) : null}
         <div className="vld-note">

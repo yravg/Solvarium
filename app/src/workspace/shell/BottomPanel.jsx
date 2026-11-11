@@ -24,6 +24,7 @@ import ColumnChooser from '../p6bp/ColumnChooser.jsx';
 import PanelMenu from '../p6bp/Menu.jsx';
 import { bestEffort } from '../../util/safe.js';
 import { bus } from '../logic/viewBus.js';
+import { dockOnTab, dockChoice } from '../logic/focusTabs.js';
 
 addStrings(p6bp5);
 
@@ -41,6 +42,17 @@ function useDockProject(app, P) {
     prev.current = key;
     P.patch('bottom', projectPanel(P.get('bottom'), from, key));
   }, [key, P]);
+}
+// F05: the dock steps aside on a page screen and comes back on a schedule screen; an open or close made on a page screen is kept for it
+function usePageDock(app, P) {
+  const tab = app.state.tab, open = P.get('bottom').open, seen = useRef(open);
+  useEffect(() => { const p = dockOnTab(P.get('bottom'), tab); if (p) P.patch('bottom', p); }, [tab, P]);
+  useEffect(() => {
+    if (seen.current === open) return;
+    seen.current = open;
+    const p = dockChoice(P.get('bottom'), tab, open);
+    if (p) P.patch('bottom', p);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 const KEY_OF = Object.fromEntries(Object.entries(BOTTOM_KEYS).map(([k, t]) => [t, 'Alt+Shift+' + k]));
 const Badge = ({ n, tone, t }) => (n > 0 ? <span className={'bdg' + (tone === 'bad' ? ' b' : tone === 'warn' ? ' w' : '')} data-testid={t}>{n}</span> : null);
@@ -181,5 +193,6 @@ function Dock({ app, P, st, runs }) {
 export default function BottomPanel({ app }) {
   const P = usePanels(), st = P.get('bottom'), runs = useRuns(app);   // records runs even while the dock is closed
   useDockProject(app, P);
+  usePageDock(app, P);
   return st.open ? <Dock app={app} P={P} st={st} runs={runs} /> : null;
 }
