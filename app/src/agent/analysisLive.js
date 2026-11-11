@@ -216,7 +216,7 @@ export function progressAnswer(q, env) {
   const r = statusUpdate(p, pr.rows, { mode, statusDay: pr.statusDay });
   if (!r.ok) return { text: ['The update cannot be previewed: ' + r.error + '.'], ref: PROGRESS_REF };
   const d = (t) => dmy(addDaysIso(meta.startDate, t)), fin = (x) => { const c = env.schedule.cpm(x); return c.ok ? c.makespan : null; }, f0 = fin(p), f1 = fin(r.project);
-  const val = (c, v) => (v == null ? '—' : c.field === 'actStart' ? d(v) : c.field === 'actFinish' ? d(v - 1) : String(v));
+  const val = (c, v) => (v == null ? '—' : c.field === 'actStart' || c.field === 'progDate' ? d(v) : c.field === 'actFinish' ? d(v - 1) : String(v));
   const ids = [...new Set(r.changes.map(c => c.id))];
   const lines = [
     r.changes.length ? '\n' + r.changes.slice(0, 12).map(c => `\n- ${c.id} ${c.field}: ${val(c, c.from)} → ${val(c, c.to)}`).join('') + (r.changes.length > 12 ? `\n- … ${r.changes.length - 12} more` : '') : '',
