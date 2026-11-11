@@ -317,6 +317,8 @@ export function networkFromSpider(input, { unit = 60000, forced = null, cpmPools
     const timed = dph === 'Duration' || dph === 'Productivity';
     if (timed && factS != null && factF != null && factS <= dataDate && factF <= dataDate) {
       status = 'Complete'; actStart = factS; actEnd = factF; durU = 0;
+    } else if (dph === 'Milestone' && factS != null && factS <= dataDate) {
+      status = 'Complete'; actStart = factS; actEnd = factF != null && factF <= dataDate ? factF : factS; durU = 0; // a milestone that happened: its actual instant
     } else if (timed && factS != null && factF == null && factS <= dataDate) {
       // F162: all the volume is done (VolFact == VolPlan > 0) but the scenario export dropped FactFin: Spider shows it finished, not
       // re-planned. The finish is FactStart + DurFact working hours on the effective calendar. The recorded actual duration (DurFact > 0)
