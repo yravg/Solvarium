@@ -562,5 +562,12 @@ kbd.ws-nav-tag { color: var(--text); }
 .kpis-chips .kc .v.p6[data-differs="0"] { color: var(--accent); font-weight: 400; opacity: .8; }
 .hdr-groups .gtab.fuse-tab { color: #d9b25a; } .hdr-groups .gtab.fuse-tab[aria-selected="true"] { color: var(--text); }
 
-/* Account: a named Sign out sits beside the avatar on wide headers; the account menu keeps its own on narrow ones */
-@media (max-width: 900px) { .acct-out { display: none; } }
+/* Account: a named Sign out sits beside the avatar on wide headers; the account menu keeps its own on narrow ones.
+   T-UI-AUDIT F04: below 1280 px the header row fits 1024 px: Search and Share keep only their icon (names in title / aria-label), and
+   Sign out and the trial chip move into the account menu (account-menu holds signout and trial-menu). */
+@media (max-width: 1279px) {
+  .acct-out, .gt-row [data-testid="trial-banner"] { display: none; }
+  .gtop[data-nav="groups"] .gt-row .hdr-search { min-width: 0; }
+  .gtop[data-nav="groups"] .gt-row .hdr-search .t, .gtop[data-nav="groups"] .gt-row .hdr-search kbd, .gt-row [data-testid="share-toggle"] .hdr-lbl { display: none; }
+}
+@media (min-width: 1280px) { [data-testid="trial-menu"] { display: none; } }

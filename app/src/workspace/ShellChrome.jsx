@@ -171,7 +171,8 @@ export function LayoutChip({ app }) {
     <>
       <button type="button" ref={lanchor} className={'ws-hbtn tchip' + (lopen ? ' open' : '')} data-testid="ws-layout-chip" title={tr('ws.lay.chip_title')} aria-haspopup="menu" aria-expanded={lopen ? 'true' : 'false'}
         onClick={() => app.setState(s => ({ menu: s.menu === 'ws-layout' ? null : 'ws-layout', exportOpen: false, twOpen: false }))}>
-        {tr('ws.lay.chip', { name: app.wsLayoutName() || tr('ws.lay.auto') })}
+        {(() => { const name = app.wsLayoutName() || tr('ws.lay.auto'), full = tr('ws.lay.chip', { name }), at = full.lastIndexOf(name); // F04: a narrow row shows the name only
+          return at > 0 ? <><span className="lay-pre">{full.slice(0, at)}</span>{full.slice(at)}</> : full; })()}
       </button>
       {lopen ? <LayoutMenu app={app} anchor={lanchor} /> : null}
     </>
