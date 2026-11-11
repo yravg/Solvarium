@@ -9,6 +9,7 @@ import { DEFAULT_MODE, MODE_IDS, bindModeStore } from './modes.js';
 import { DEFAULT_DISPLAY, displayOf, isP6Tab } from '../p6bp/tabs.js';
 import { SPLIT_DEF, SPLIT_IDS, clampSplit } from '../p6bp/split.js';
 import { bestEffort } from '../../util/safe.js';
+import { PAGE_TABS } from './focusTabs.js';
 
 export const NAV_TABS = ['wbs', 'obs', 'views', 'recent'];
 export const INSP_TABS = ['props', 'why', 'notes', 'agent', 'loading', 'tags', 'expect'];
@@ -26,7 +27,7 @@ export const paneW = (s, k) => (s.pw && s.pw[k]) || PANE_W[k] || s.w;
 export const DEFAULTS = Object.freeze({
   nav: { open: false, folded: false, pinned: true, tab: 'wbs', w: 240 },
   insp: { open: false, pinned: false, pinId: '', folded: false, tab: 'props', w: 288, byView: {}, panes: ['props'], fold: [], pw: {}, tabbed: true },
-  bottom: { open: false, tab: 'report', h: 250, max: false, hidden: [], byView: {}, follow: { row: true, cursor: true }, display: DEFAULT_DISPLAY.slice(), panelBy: {}, p6: { tab: 'general', display: DEFAULT_DISPLAY.slice() } },
+  bottom: { open: false, tab: 'report', h: 250, max: false, hidden: [], byView: {}, follow: { row: true, cursor: true }, display: DEFAULT_DISPLAY.slice(), panelBy: {}, p6: { tab: 'general', display: DEFAULT_DISPLAY.slice() }, away: false, pages: [] },
   rail: { hidden: [], order: [], groups: false },
   header: { density: 'comfortable', kpi: 'open', nav: 'groups', navV: 2, max: null, last: {}, mode: DEFAULT_MODE },
   activity: { dnd: false, clearedAt: 0 },
@@ -97,7 +98,7 @@ const bottomOf = (b, d) => {
   const tab = shown.length && BOTTOM_TABS.includes(classicTab) && !shown.includes(classicTab) ? shown[0] : classicTab;
   const f = b.follow && typeof b.follow === 'object' ? b.follow : {};
   const p6 = p6State(b, d, panel, rawTab);
-  return { open: !!b.open, tab, h: num(b.h, BOTTOM_MIN, 2000, d.bottom.h), max: !!b.max, hidden: shown.length ? hidden : [], display: p6.display, byView: bottomViews(b.byView), follow: { row: f.row !== false, cursor: f.cursor !== false }, panel, panelBy: panelByOf(b.panelBy), p6 };
+  return { open: !!b.open, tab, h: num(b.h, BOTTOM_MIN, 2000, d.bottom.h), max: !!b.max, hidden: shown.length ? hidden : [], display: p6.display, byView: bottomViews(b.byView), follow: { row: f.row !== false, cursor: f.cursor !== false }, panel, panelBy: panelByOf(b.panelBy), p6, away: !!b.away, pages: PAGE_TABS.filter(t => strs(b.pages).includes(t)) };
 };
 
 // F5 "maximise": the panels that were open when the rails and the KPI strip were folded (null = not maximised).
