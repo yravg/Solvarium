@@ -10,7 +10,7 @@ export const KEY = STORAGE_KEYS.wiki;
 
 export const newWiki = (now = new Date().toISOString()) => {
   const w = { v: 1, seq: 0, pages: [], comments: [], facts: [], decisions: {}, errata: [], links: [], pending: [], routines: [], routineRuns: [] };
-  const add = (space, title, kind, body, parent = null) => addPage(w, { space, title, kind, body, parent }, { type: 'system', name: 'SchedMate' }, now);
+  const add = (space, title, kind, body, parent = null) => addPage(w, { space, title, kind, body, parent }, { type: 'system', name: 'Solvarium' }, now);
   add('workspace', 'Agent instructions', 'instructions', 'Instructions the agent reads before it acts on this workspace. Write rules in plain sentences.');
   add('workspace', 'Skills', 'folder', 'Skills are wiki pages: When to use, Not for, What it decides, Scoring, Configuration, plus code that runs in the sandbox.');
   add('workspace', 'How this wiki works with the agent', 'page', 'The agent reads the instruction pages and the matching skill page before it acts. Every answer that uses a fact cites its document and revision. When two sources disagree it asks you; it never picks one.');

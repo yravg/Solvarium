@@ -128,8 +128,10 @@ console.log('patchXER: shorter remaining duration + activity note, nothing else'
   ok(d.mismatches.links === 0 && d.mismatches.lags === 0 && d.mismatches.activities === 0 && d.mismatches.wbs === 0, 're-import parity: same relationships, lags, activities and WBS');
   const again = patchXER(out.text, { [first]: 1 }, { rev: 'ACC02', notes: {} }), a2 = parseXER(again.text).tables;
   ok(a2.MEMOTYPE.rows.filter(r => r.memo_type === ACCEL_MEMO_TYPE).length === 1 && rows(a2, 'TASKMEMO') === rows(after, 'TASKMEMO') + 1 && again.check.ok, 'a second pass reuses the notebook topic and adds one note');
+  const pre = again.text.replace(/Solvarium acceleration/g, 'SchedMate acceleration'), a3 = patchXER(pre, { [first]: 1 }, { rev: 'ACC03', notes: {} }), t3 = parseXER(a3.text).tables;
+  ok(t3.MEMOTYPE.rows.filter(r => / acceleration$/.test(r.memo_type)).length === 1 && rows(t3, 'TASKMEMO') === rows(a2, 'TASKMEMO') + 1 && a3.check.ok, 'a file exported before the rebrand (SchedMate acceleration) keeps its one notebook topic and gets one more note');
   const legacy = patchXER(x, cuts);
-  ok(legacy.text.length < out.text.length && !/SchedMate acceleration/.test(legacy.text) && legacy.check.ok, 'without a revision no note is written (legacy call)');
+  ok(legacy.text.length < out.text.length && !/Solvarium acceleration/.test(legacy.text) && legacy.check.ok, 'without a revision no note is written (legacy call)');
   const crlf = patchXER(x.replace(/\n/g, '\r\n'), cuts, { rev: 'ACC01' });
   ok(crlf.check.ok && !/[^\r]\n/.test(crlf.text), 'CRLF files keep CRLF line endings after the notes are added');
 }
@@ -184,7 +186,7 @@ console.log('Candidates board: step sizes, sequence, change log, row edits');
   const byId = new Map([['P', { id: 'P', measure: 'Night shift' }]]);
   const cl = changeLog([{ id: 'P', rem: 12, take: 2 }, { id: 'A', rem: 4, take: 0 }], m.options, byId);
   ok(cl.length === 1 && cl[0].oldRem === 12 && cl[0].newRem === 10 && cl[0].cost === 18 && cl[0].measure === 'Night shift', 'change log lists only cut rows: remaining before and after, price, measure');
-  ok(noteLine('ACC01', { measure: 'Night shift', cost: 18, oldRem: 12, newRem: 10 }) === 'SchedMate ACC01 | measure: Night shift | cost: 18 | remaining duration 12 wd to 10 wd', 'the note preview has the exact note format');
+  ok(noteLine('ACC01', { measure: 'Night shift', cost: 18, oldRem: 12, newRem: 10 }) === 'Solvarium ACC01 | measure: Night shift | cost: 18 | remaining duration 12 wd to 10 wd', 'the note preview has the exact note format');
   const P = DEMO.project, dm = crashModel(P, demoInputs(), { normalDirect: null, coverage: 'none' }), dc = planCuts(accelPlan(P, dm.step(dm.step(dm.start())).cuts));
   const one = Object.keys(dc)[0], o2 = patchXER(projectToXER(P, solveCPM(P), { start: DEMO.day0 }), dc, { rev: 'ACC01', notes: { [one]: { measure: 'Night shift', cost: 18 } } });
   ok(o2.log.length > 0 && parseXER(o2.text).tables.TASKMEMO.rows.some(r => r.task_memo.includes(noteLine('ACC01', o2.log.find(x => x.id === one)))), 'the preview note equals the note patchXER writes into the XER');

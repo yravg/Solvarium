@@ -61,8 +61,8 @@ try {
   let pg = await newPage({ stub: false });
   await openTargets(pg);
   await addTarget(pg, { type: 'ftp', name: 'Office FTP', port: ftp.port });
-  await pg.waitForFunction(() => /needs the SchedMate server/.test((document.querySelector('[data-testid="f67-up-off"]') || {}).innerText || ''), null, { timeout: 10000 }).catch(() => {});
-  ok(/needs the SchedMate server/.test(await text(pg, 'f67-up-off')), 'a static or server-less build says uploading needs the server: ' + await text(pg, 'f67-up-off'));
+  await pg.waitForFunction(() => /needs the Solvarium server/.test((document.querySelector('[data-testid="f67-up-off"]') || {}).innerText || ''), null, { timeout: 10000 }).catch(() => {});
+  ok(/needs the Solvarium server/.test(await text(pg, 'f67-up-off')), 'a static or server-less build says uploading needs the server: ' + await text(pg, 'f67-up-off'));
   ok(await pg.locator(T('f67-up-project')).isDisabled() && await pg.locator(T('f67-up-test')).isDisabled(), 'Test and Upload are disabled');
   ok(await pg.inputValue(T('f67-tg-mode')) === 'passive', 'the FTP data connection is Passive by default');
   ok(/Recommended/.test(await pg.locator(T('f67-tg-mode') + ' option[value=passive]').innerText()) && /Recommended/.test(await text(pg, 'f67-tg-mode-help')), 'the Passive option and the helper name the Recommended value');
@@ -189,8 +189,8 @@ try {
   const openF65 = async (p) => { await p.goto(BASE + '/ws-harness.html?f=F65'); await p.waitForSelector(T('f65'), { timeout: 30000 }); await p.click(T('f65-tab-web')); await p.waitForSelector(T('f65-tg')); };
   pg = await newPage({ stub: false });
   await openF65(pg);
-  await pg.waitForFunction(() => /needs the SchedMate server/.test((document.querySelector('[data-testid="f65-tg-off"]') || {}).innerText || ''), null, { timeout: 10000 }).catch(() => {});
-  ok(/needs the SchedMate server/.test(await text(pg, 'f65-tg-off')) && await pg.locator(T('f65-tg-upload')).count() === 0, 'I-05: without the organisation server Publish says uploading needs it and offers no button');
+  await pg.waitForFunction(() => /needs the Solvarium server/.test((document.querySelector('[data-testid="f65-tg-off"]') || {}).innerText || ''), null, { timeout: 10000 }).catch(() => {});
+  ok(/needs the Solvarium server/.test(await text(pg, 'f65-tg-off')) && await pg.locator(T('f65-tg-upload')).count() === 0, 'I-05: without the organisation server Publish says uploading needs it and offers no button');
   await pg.context().close();
   pg = await newPage();
   await openF65(pg);

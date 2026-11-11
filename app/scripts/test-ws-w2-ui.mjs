@@ -421,7 +421,9 @@ try {
   // ---------------- U10: header ----------------
   await pg.evaluate(() => localStorage.removeItem('airl.ws.panels.v1:local'));
   await openRiverside(); await gotoTab('Gantt');
+  await pg.setViewportSize({ width: 1600, height: 900 }); await pg.waitForTimeout(250); // owner 2026-11-11: every group shows from 1600 px
   ok(await pg.locator('[data-testid^="hdr-group-"]').count() === 14 && await pg.locator('.gt-tabs button:text-is("Gantt")').count() === 0 && await pg.locator(T('hdr-layout')).count() === 1 && await pg.locator(T('hdr-search')).count() === 1, 'default header: fourteen groups (Home, Mode, the Option A ribbon, Assure, Model, Add-ins, Community, New), with the Layout button and the search button; the flat tab row is opt-in');
+  await pg.setViewportSize({ width: 1500, height: 900 }); await pg.waitForTimeout(250); // back to the suite width: below 1600 px the rest folds into More, and the row must still fit
   // the tab row never overflows the header, even with a stored project (the version picker used to push past the edge)
   const rowFits = async () => pg.evaluate(() => { const r = document.querySelector('.gt-tabs'), a = r.getBoundingClientRect(); return [...r.children].every(c => { const b = c.getBoundingClientRect(); return b.width === 0 || b.right <= a.right + 1; }); });
   await pg.goto(BASE); await pg.waitForSelector(T('home-page'), { timeout: 30000 }); // a reload opens on Home (HOM-003) with the last stored project version open (DEMO-J30 from above)
