@@ -16,7 +16,7 @@ import { setRibbon, readRibbon } from '../logic/ribbonPref.js';
 import { LAYOUTS, layoutPatch, snapshot, saveCustom, renameCustom, deleteCustom, readCustom, writeCustom, layoutOpenDecision } from '../logic/layoutPresets.js';
 import { useDialog } from '../p6bp/dlg.js';
 import { G } from './glyphs.jsx';
-import { SugCard } from './Favs.jsx';
+import { SugCard, toastHost } from './Favs.jsx';
 import { readAccount } from '../../projects/account.js';
 import { recommendLayout, importSourceOf, projectKeyOf, recDismissed, writeRecOff, accountName, exportRow, rowPlf, plfFileName } from '../p6bp/openLayout.js';
 import HelpDot from '../../help/HelpDot.jsx';
@@ -63,7 +63,7 @@ export default function LayoutPresets({ app, tabs }) {
   const [ask, setAsk] = React.useState(null); // { id, after } or { file: true } while the save prompt is open
   const [dlg, setDlg] = React.useState(false); // the Open Layout dialog
   const [userName, setUserName] = React.useState('');
-  const [sug, setSug] = React.useState(null); // the layout recommendation (P6BP-233)
+  const [sug, setSug] = React.useState(null); // the layout recommendation (P6BP-233); the card hides after its 5 s bar (paused on hover), the Open Layout dialog keeps it
   const askRef = useDialog(!!ask, () => answer('cancel'));
   const activeId = (() => { try { const a = app.projActive && app.projActive(); return a && a.project && a.project.id; } catch { return null; } })();
   const pid = projectKeyOf(app.project, activeId);
@@ -364,8 +364,9 @@ export default function LayoutPresets({ app, tabs }) {
       {sug && !dlg ? createPortal(
         <SugCard id="ol-rec" title={tr('ws.p6bp232.rec_title')} text={tr(sug.reason, { n: sug.n })} note={tr('ws.p6bp232.rec_note')}
           primary={{ id: 'ol-rec-use', label: tr('ws.p6bp232.use'), onClick: () => { setSug(null); requestOpen(sug.id); } }}
-          dismissId="ol-rec-dismiss" dismissLabel={tr('ws.p6bp232.dismiss')} onDismiss={() => dismissSug(sug)} />,
-        document.body) : null}
+          dismissId="ol-rec-dismiss" dismissLabel={tr('ws.p6bp232.dismiss')} onDismiss={() => dismissSug(sug)}
+          onTimeout={() => setSug(null)} bar />,
+        toastHost()) : null}
       {ask ? createPortal(
         <div className="p6bp-layer" data-testid="hdr-layout-save-prompt">
           <div className="p6bp-back" onClick={() => answer('cancel')} />

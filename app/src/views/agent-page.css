@@ -149,8 +149,8 @@ html {
   .ag-page .rail[data-peek="left"] { left: 0; }
   .ag-page .rail[data-peek="right"] { right: 0; }
   /* A narrow centre (Navigator and right dock open) keeps the head short; the status also reads on the Model tab. */
+  @container ag-main (max-width: 900px) { .ag-status { display: none; } } /* F01: the head stays one row so the thread keeps the height */
   @container ag-main (max-width: 640px) {
-    .ag-status { display: none; }
     .ag-acts .btn { padding: 0 6px; }
     .ag-bar .ui-tabs { --tab-px: 8px; }
   }

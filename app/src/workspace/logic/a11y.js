@@ -37,9 +37,11 @@ export const normTheme = (v) => (THEMES.includes(v) ? v : 'light');
 export const CHROME = '.btn.ink'; // B1: the chrome is light, so the page filter darkens it with the rest; only an ink button is counter-filtered
 export const NESTED = '.gtop .gt-row .pop, .gtop .gt-row .export-menu, .gtop .gt-row .import-panel, .gtop .gt-row .btn.ink, .gtop .gt-row .pill.on';
 export const FILTER = 'invert(1) hue-rotate(180deg)';
+// a vendor mark sits on a white plate in every theme (settings D12): the plate is counter-filtered and its image left as drawn (T-UI-AUDIT F07)
+export const PLATE = '.s-tile.v { filter: ' + FILTER + '; }\n.s-tile.v img { filter: none; }';
 // the filter makes the header row a stacking context: lifted over the menu backdrop and the ribbon so its popovers stay readable and clickable
 export const LIFT = '.gtop .gt-row { position: relative; z-index: 50; }';
-const DARK = 'html { filter: ' + FILTER + '; background: #fff; }\n' + CHROME + ' { filter: ' + FILTER + '; }\n' + LIFT + '\n' + NESTED + ' { filter: none; }\nimg, video, svg.p6i { filter: ' + FILTER + '; }\n.ribbon .cmd:disabled svg.p6i { filter: ' + FILTER + ' grayscale(1); }';
+const DARK = 'html { filter: ' + FILTER + '; background: #fff; }\n' + CHROME + ' { filter: ' + FILTER + '; }\n' + LIFT + '\n' + NESTED + ' { filter: none; }\nimg, video, svg.p6i { filter: ' + FILTER + '; }\n.ribbon .cmd:disabled svg.p6i { filter: ' + FILTER + ' grayscale(1); }\n' + PLATE;
 /** The CSS of a theme: '' for light; the filter for dark; the same inside prefers-color-scheme for system. */
 export function themeCss(theme) {
   const t = normTheme(theme);

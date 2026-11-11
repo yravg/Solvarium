@@ -24,7 +24,7 @@ import { FirstLookToggle } from './HomeFirstLook.jsx';
 
 const mono = "var(--font-mono)";
 const card = { background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 8 };
-const FOLD_BELOW = 760; // px of page width: under it the thread keeps the room and the side panes open over it
+const FOLD_BELOW = 1000; // px of page width: under it the thread keeps the room and the side panes open over it (T-UI-AUDIT F01: at 1024 px the thread needs the width)
 const COLLAPSE_KEY = 'airl.agent.composer.collapsed';
 const readCollapsed = () => { try { return localStorage.getItem(COLLAPSE_KEY) === '1'; } catch { return false; } };
 const plainText = (t) => String(t || '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/^#{1,6}\s+/gm, '');
