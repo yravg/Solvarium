@@ -165,7 +165,7 @@
 .cm-hero .cm-tile { width: 54px; height: 54px; border-radius: 14px; border: 0; background: #fff; box-shadow: 0 2px 8px color-mix(in srgb, var(--hue) 30%, transparent); }
 .cm-hero h1 { font-size: 24px; font-weight: 800; }
 .cm-stats { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 4px; font-size: 12px; color: var(--muted, #636363); }
-.cm-stats b { font-size: 15px; color: var(--hue); font-weight: 800; margin-right: 2px; }
+.cm-stats b { font-size: 15px; color: color-mix(in srgb, var(--hue) 50%, var(--text)); font-weight: 800; margin-right: 2px; } /* T-UI-AUDIT D: the channel hue half-mixed with the text ink reads >= 4.9:1 on the hero for every --ti hue (blue was 3.98:1) */
 .cm-post { border-left: 4px solid var(--hue, var(--accent)); transition: transform .12s ease, box-shadow .12s ease; }
 .cm-post:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(15, 23, 42, .08); border-color: color-mix(in srgb, var(--hue) 40%, var(--line-2, #D4D4D4)); border-left-color: var(--hue); }
 .cm-post-t b { font-size: 14.5px; font-weight: 700; }
