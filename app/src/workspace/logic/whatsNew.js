@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'schedgen-1111', date: '2026-11-11', title: 'Generative scheduling (SchedGen)', entries: [
+    gap(e('T-GEN-01', 'new', 'Generate realistic schedules', 'Ask the chat to generate a realistic schedule for a building, bridge, road, offshore hook-up, turnaround, solar farm, pipeline, mine or hospital fit-out: you get WBS by zone, quantities, crews, costs, calendar, logic, a baseline, five progress versions and three risk scenarios, checked by the engine and DCMA. Say make this schedule realistic to get a proposal that fills what an imported P6 or Excel list is missing; nothing you entered is overwritten.',
+      s('F190', 'f190', 'In New schedule, tick Generate realistic detail before Build to fill in work types, crews, costs and rules.')), 'the .sprj export waits for the Spider writer; the model has learned little yet for offshore, solar, pipeline, mining and hospital work'),
+  ] },
   { id: 'review-1110', date: '2026-11-10', title: 'Reviews and sign-off', entries: [
     gap(e('REV-01', 'new', 'Review and sign-off workflow', 'Send a document, a baseline or a proposed schedule change through signed steps: Draft, checks, Approval, Issue, then the client side. Each revision keeps who signed and when; a return needs a reason and opens the next revision; the author cannot approve their own work; an approved revision is locked. Version history shows every saved version, which is a baseline and which review approved it. Find it with Ctrl+K: review.',
       s('F200', 'f200-new', 'Start a review here, then sign each step as the person responsible.')), 'no e-mail notice or inbox yet; file contents are not stored, only a checksum'),

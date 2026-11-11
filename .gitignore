@@ -72,3 +72,5 @@ docs/design/home-tab-canvas/renders/
 /.local/
 /app/.probe/
 /app/.sync-backup/
+# SchedGen local model: trained on client files (AIRL_P6_DIR, AIRL_SPIDER_DIR, SCHEDGEN_LOCAL_DIRS); never committed (docs/handoff/schedgen.md)
+/app/schedgen.local/

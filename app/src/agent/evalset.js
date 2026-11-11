@@ -143,6 +143,7 @@ export const ANSWER_CASES = [
   { q: 'Load resources: 4 welders on all Install activities', route: 'resload' },
   { q: 'Which templates do we have?', route: 'template' },
   { q: 'New schedule for a 3 storey office building starting 5 January 2027', route: 'newsched' },
+  { q: 'Make this schedule realistic', route: 'schedgen' }, // T-GEN-01 SchedGen enrichment (schedgen/intent.js)
 ];
 
 // WF-T15: project controls wording (agent/controlAnswers.js CONTROL_ROUTES, checked before the plain answers). route 'draft' = the Drafts

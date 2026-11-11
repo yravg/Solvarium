@@ -33,6 +33,8 @@
 // Refusals: nothing throws; a sentence with nothing to read returns null and the turn goes on as before.
 import { makeCalendar } from '../engine/engine.js';
 import { newScheduleIntent } from '../analysis/newschedule/intent.js';
+import { schedgenIntent } from '../schedgen/intent.js';
+import { applyEnrichment } from '../schedgen/enrich/apply.js';
 
 // ------------------------------------------------------------------ the routes (wording only)
 const SUBQA = /\bdcma[- ]?(?:14[- ])?(?:clean|compliant|complian\w*|ready)\b|\b(?:pre[- ]?submission|before\s+(?:the\s+|our\s+)?submission)\b|\bready\s+(?:for|to)\s+(?:the\s+)?(?:submission|submit|issue)\b|\bsubmission\s+(?:qa|check|review)\b|\b(?:make|get)\b[^?.!]{0,40}\bdcma\b/i;
@@ -50,6 +52,7 @@ export const PLAN_ROUTES = [
   { key: 'calendar', tool: 'propose', test: (m) => CAL.test(m) && !/^\s*(?:which|what)\b/i.test(m) },
   { key: 'uncoded', tool: 'q', test: (m) => UNCODED.test(m) && /\bactivit|tasks?\b/i.test(m) },
   { key: 'resload', tool: 'propose', test: (m) => !!crewAsk(m) }, // the histogram and its peaks are WF-T15's (agent/controlAnswers.js)
+  { key: 'schedgen', tool: 'propose', test: (m) => !!schedgenIntent(m) }, // T-GEN-01: "generate a realistic ... schedule" / "make this schedule realistic" -> SchedGen proposal (schedgen/)
   { key: 'newsched', tool: 'propose', test: (m) => !!newScheduleIntent(m) }, // PLAN-06: a template the sentence names -> preview + Accept, else the New schedule wizard prefilled (NS-09)
   { key: 'template', tool: 'propose', test: (m) => TEMPL.test(m) && TEMPL_DO.test(m) && !TEMPL_NOT.test(m) },
 ];
@@ -145,6 +148,7 @@ export function applyPlanOp(project, fix) {
     const n = makeCalendar(c.id || f.cal, c.name, f.week.map(x => (x ? 1 : 0)), c.day0, H, { nonWorkDays: f.days.filter(t => Number.isInteger(t) && t >= 0 && t <= H + 1), workDays: work });
     return { ...project, calendars: { ...project.calendars, [f.cal]: { ...c, ...n } } };
   }
+  if (f.op === 'plan:schedgen' && f.proposal && Array.isArray(f.proposal.rows)) return applyEnrichment(project, f.proposal, { links: f.links || [] }); // T-GEN-01: never overwrites a given field
   if (f.op === 'plan:codes' && f.type && f.set && typeof f.set === 'object') {
     const ext = project.ext || {}, F16 = ext.F16 || {}, codes = { ...(F16.codes || {}) };
     for (const [id, v] of Object.entries(f.set)) codes[id] = { ...(codes[id] || {}), [f.type]: String(v) };

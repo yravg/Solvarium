@@ -1,6 +1,6 @@
 {
   "app": "solvarium",
-  "bridgeVersion": "1.2.0",
+  "bridgeVersion": "1.3.0",
   "tools": [
     {
       "name": "solv.book.compare",
@@ -121,6 +121,41 @@
       "name": "solv.ext.test",
       "since": "1.1.0",
       "hash": "701ef6b5e8da4c4befaa9f1af2199150072d8b35c91527369c06625eb1cc46e2"
+    },
+    {
+      "name": "solv.gen.enrich",
+      "since": "1.3.0",
+      "hash": "5048d77a2f790b2b7b774e71d60d9c0942548506afafc6259275284f9133cab4"
+    },
+    {
+      "name": "solv.gen.evaluate",
+      "since": "1.3.0",
+      "hash": "54d6f7e3e5955506d461093b07f3371ec9452466ee746b7226825d2ae44455a3"
+    },
+    {
+      "name": "solv.gen.export",
+      "since": "1.3.0",
+      "hash": "565493e049f6d5591fe0b2d717687933812521593aded43ee55e42f2148b5107"
+    },
+    {
+      "name": "solv.gen.generate",
+      "since": "1.3.0",
+      "hash": "19ba26300bf2bcea0d4920701c4db8703e8b0550ca6cf81cf3d63964c627b8b0"
+    },
+    {
+      "name": "solv.gen.industries",
+      "since": "1.3.0",
+      "hash": "1269718fe09184a8941e798c0725a6bcb545f7a0a388a14c7202d133cec3ea86"
+    },
+    {
+      "name": "solv.gen.learn",
+      "since": "1.3.0",
+      "hash": "a6e41ffebfe7e23c8c94cbde4f2195476c990875b059cff46a73533d2e7be6d9"
+    },
+    {
+      "name": "solv.gen.train",
+      "since": "1.3.0",
+      "hash": "2e377d0a23ce6692d8bdae8ca2c268aa9ff278ef68d1b30ac386a00c251669e7"
     },
     {
       "name": "solv.inbox.list",
