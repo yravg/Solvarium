@@ -462,6 +462,7 @@ function spiderProgress(acts, ddMs, day0, hpd) {
     const timed = (s.dph === 'Duration' || s.dph === 'Productivity') && !a.cancelled;
     delete a.status; delete a.actStart; delete a.actFinish; delete a.remain;
     if (s.planD != null) a.dur = s.planD;
+    if (dd && fs && fs <= dd && s.dph === 'Milestone' && !a.cancelled) { a.status = 'Complete'; a.actStart = a.actFinish = Math.max(0, dayIndex(fs, day0)); continue; } // a milestone that happened
     if (!dd || !timed || !fs || fs > dd) continue;
     a.actStart = Math.max(0, dayIndex(fs, day0));
     if (ff && ff <= dd) {
@@ -568,6 +569,10 @@ export function spiderToProject(textOrObj, opts = {}) {
   { const w = dataDateWarning(ddChk); if (w) warnings.push(w); }
   const dataDate = spiderProgress(acts, curMs, day0Midnight, hpdOf(defaultCal));
   const actMap = new Map(acts.map(a => [a.id, a]));
+  // actual cost: the resource rows of the performance archive (CostFact of each input period per assignment), the same basis as the rate-based
+  // budget (units x rate x duration), so EV / AC compares like with like; material and lump-sum actuals stay in the cost tables (spiderModel.js)
+  { const ac = new Map(); for (const r of sp.performance || []) if (str(r.ResCode) && str(r.OperCode)) ac.set(str(r.OperCode), (ac.get(str(r.OperCode)) || 0) + num(r.CostFact));
+    for (const [id, c] of ac) { const a = actMap.get(id); if (a && c > 0) a.actCost = +c.toFixed(6); } }
   // F69: interruptible activities and their work interruption stages (the duration already holds the lags between stages)
   for (const r of rows) {
     const a = actMap.get(str(r.Code)); if (!a) continue;
