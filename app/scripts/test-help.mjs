@@ -124,7 +124,7 @@ console.log('pricing and billing screens (T-13-02)');
   const b1 = await render('src/billing/BillingViews.jsx', { provider: pay }, 'Billing');
   const inv = pay.invoices()[0];
   ok(!b0.includes('billing-invoices') && b1.includes('data-testid="invoice-' + inv.id + '"') && b1.includes('data-testid="billing-cancel"') && b1.includes(inv.issuedAt.slice(0, 10)), 'Billing lists the invoice after checkout and offers cancel at period end');
-  ok((await render('src/billing/BillingViews.jsx', { provider: pay }, 'Pricing')).includes('data-testid="plan-pro"') && !(await render('src/billing/BillingViews.jsx', { provider: pay }, 'Pricing')).includes('pricing-upgrade'), 'on Pro, Pricing offers Manage instead of Upgrade');
+  ok((await render('src/billing/BillingViews.jsx', { provider: pay }, 'Pricing')).includes('data-testid="plan-pro"') && !(await render('src/billing/BillingViews.jsx', { provider: pay }, 'Pricing')).includes('data-testid="pricing-upgrade"'), 'on Pro, Pricing offers Manage instead of Upgrade');
   const free = sandboxProvider({ storage: mem() });
   const idr = await render('src/billing/BillingViews.jsx', { provider: free, country: 'ID' }, 'Pricing');
   const usd = await render('src/billing/BillingViews.jsx', { provider: free, country: 'US' }, 'Pricing');

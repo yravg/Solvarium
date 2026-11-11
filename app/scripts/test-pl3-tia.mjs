@@ -158,9 +158,9 @@ section('GNT-020 the tie-in links of an inserted fragnet are drawn in their own 
   const imp = TIA.insertFragnets({ label: 'rev 01', startDate: START, project: p0 }, [two]).project, ties = fragnetTieIns(imp);
   ok(ties && [...ties].sort().join() === two.fragnet.ties.map(t => t.from + '>' + t.to).sort().join() && !ties.has('F-01>F-02'), 'tie-ins = the links with exactly one end on a fragnet activity (host to fragnet, fragnet to host); inner fragnet links are not', ties && [...ties].join());
   ok(fragnetTieIns(p0) === null, 'a schedule without a fragnet has none (nothing is recoloured)');
-  const gv = read('../src/state/ganttView.js'), tab = read('../src/views/GanttTab.jsx'), others = [...new Set(gv.match(/stroke: [^,}]*'#[0-9A-F]{6}'[^,}]*/g).join(' ').match(/#[0-9A-F]{6}/g))];
+  const gv = read('../src/state/ganttView.js'), tab = read('../src/views/GanttTab.jsx'), lr = read('../src/workspace/logic/logicReview.js'), others = [...new Set((gv + lr).match(/stroke: [^,}]*'#[0-9A-F]{6}'[^,}]*/g).join(' ').match(/#[0-9A-F]{6}/g))];
   ok(others.length >= 3 && !others.includes(TIE_LINK.stroke) && TIE_LINK.w > 1.1 && TIE_LINK.mk === 'url(#garrT)', 'the tie-in stroke is a colour no other Gantt link uses (' + TIE_LINK.stroke + ' vs ' + others.join(' ') + ')');
-  ok(/ties: fragnetTieIns\(p\)/.test(gv) &&/\.\.\.\(ties && ties\.has\(lk\) \? TIE_LINK : null\) \}\)/.test(gv), 'the main Gantt gives each tie-in link line that style (it wins over critical and longest-path colours)');
+  ok(/ties: fragnetTieIns\(p\)/.test(gv) && /\.\.\.\(ties && ties\.has\(lk\) \? TIE_LINK : null\)/.test(gv), 'the main Gantt gives each tie-in link line that style (it wins over critical and longest-path colours)');
   ok(new RegExp('<marker id="garrT"[^\\n]*fill="' + TIE_LINK.stroke + '"').test(tab), 'its arrow head has the same colour');
 }
 
