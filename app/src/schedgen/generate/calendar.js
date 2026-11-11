@@ -1,0 +1,35 @@
+// SchedGen calendar: the work week of the industry (or the spec), fixed-date public holidays of a region and weather downtime in the wet / winter
+// season, as one engine calendar (makeCalendar with non-working exception days). Pure; the RNG decides which season days are lost.
+//
+// Contract
+//   REGIONS                                   { id: { label, week?, holidays: ['MM-DD'], season: [month 0..11] } }
+//   dayIndex(startIso, iso) / isoOf(startIso, day)
+//   buildCalendar({ start, week, hours, region, weather, horizon, rng }) -> engine calendar 'SG1' + { hoursPerDay, holidays: n, weatherDays: n }
+import { makeCalendar } from '../../engine/engine.js';
+
+export const REGIONS = {
+  generic: { label: 'Generic (fixed-date holidays)', holidays: ['01-01', '12-25', '12-26'], season: [11, 0, 1] },
+  uk: { label: 'United Kingdom', holidays: ['01-01', '12-25', '12-26'], season: [10, 11, 0, 1] },
+  us: { label: 'United States', holidays: ['01-01', '06-19', '07-04', '11-11', '12-25'], season: [11, 0, 1] },
+  id: { label: 'Indonesia', holidays: ['01-01', '05-01', '06-01', '08-17', '12-25'], season: [10, 11, 0, 1, 2] },
+  br: { label: 'Brazil', holidays: ['01-01', '04-21', '05-01', '09-07', '10-12', '11-02', '11-15', '12-25'], season: [11, 0, 1, 2] },
+  au: { label: 'Australia', holidays: ['01-01', '01-26', '04-25', '12-25', '12-26'], season: [5, 6, 7] },
+  me: { label: 'Middle East (Sunday to Thursday)', week: [1, 1, 1, 1, 0, 0, 1], holidays: ['12-02'], season: [6, 7] },
+  ns: { label: 'North Sea (offshore)', holidays: ['12-25', '01-01'], season: [10, 11, 0, 1, 2] },
+};
+const DAY = 864e5;
+export const dayIndex = (start, iso) => Math.round((Date.parse(iso + 'T00:00:00Z') - Date.parse(start + 'T00:00:00Z')) / DAY);
+export const isoOf = (start, day) => new Date(Date.parse(start + 'T00:00:00Z') + day * DAY).toISOString().slice(0, 10);
+
+export function buildCalendar({ start, week, hours, region = 'generic', weather = 0, horizon, rng }) {
+  const R = REGIONS[region] || REGIONS.generic, wk = (R.week && week === undefined ? R.week : week || R.week || [1, 1, 1, 1, 1, 0, 0]).map(x => (x ? 1 : 0));
+  const day0 = (new Date(start + 'T00:00:00Z').getUTCDay() + 6) % 7, off = new Set();
+  let holidays = 0, weatherDays = 0;
+  for (let t = 0; t <= horizon + 1; t++) {
+    const d = new Date(Date.parse(start + 'T00:00:00Z') + t * DAY), md = d.toISOString().slice(5, 10);
+    if (R.holidays.includes(md)) { if (wk[(day0 + t) % 7]) holidays++; off.add(t); continue; }
+    if (weather > 0 && R.season.includes(d.getUTCMonth()) && wk[(day0 + t) % 7] && rng.next() < Math.min(0.6, weather * 2.5)) { off.add(t); weatherDays++; }
+  }
+  const name = wk.filter(Boolean).length + '-day week, ' + hours + ' h' + (holidays ? ', ' + R.label + ' holidays' : '') + (weatherDays ? ', weather allowance' : '');
+  return { ...makeCalendar('SG1', name, wk, day0, horizon, { nonWorkDays: off }), hoursPerDay: hours, holidays, weatherDays, region };
+}

@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'schedgen-1111', date: '2026-11-11', title: 'Generative scheduling (SchedGen)', entries: [
+    gap(e('T-GEN-01', 'new', 'Generate realistic schedules', 'Ask the chat to generate a realistic schedule for a building, bridge, road, offshore hook-up, turnaround, solar farm, pipeline, mine or hospital fit-out: you get WBS by zone, quantities, crews, costs, calendar, logic, a baseline, five progress versions and three risk scenarios, checked by the engine and DCMA. Say make this schedule realistic to get a proposal that fills what an imported P6 or Excel list is missing; nothing you entered is overwritten.',
+      s('F190', 'f190', 'In New schedule, tick Generate realistic detail before Build to fill in work types, crews, costs and rules.')), 'the .sprj export waits for the Spider writer; the model has learned little yet for offshore, solar, pipeline, mining and hospital work'),
+  ] },
   { id: 'tutorials-1111', date: '2026-11-11', title: 'Tutorials', entries: [
     e('F201', 'new', 'Tutorials for 100 workflows', 'Watch the 100 most common Solvarium workflows as short animations, filter them by rank, and try any of them on Home with one click: the question lands in the chat box, ready to send.',
       t('tutorials', null, 'Open a tutorial to see its steps, then press Try it on Home.')),
