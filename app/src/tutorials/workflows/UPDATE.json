@@ -1,0 +1,543 @@
+[
+  {
+    "rank": 5,
+    "id": "UPDATE-01",
+    "tier": "Top 5",
+    "title": "Monthly P6 update arrives: what changed since last month",
+    "persona": "planning engineer (contractor) or owner's scheduler",
+    "summary": "Compare monthly updates to see finish movement drivers, added/deleted activities, and logic changes.",
+    "project": "construction",
+    "files": [],
+    "prompt": "What changed since last update?",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the project" },
+      { "do": "type", "text": "What changed since last update?", "caption": "Ask what changed between updates" },
+      { "do": "send" },
+      { "do": "wait", "match": "What changed|older → newer|Period update|moved", "timeout": 30000, "caption": "Explains finish movement, logic differences, and duration changes" }
+    ],
+    "expect": ["What changed", "older → newer", "Period update|moved"],
+    "stage": {
+      "question": "What changed since last update?",
+      "answer": "What changed: finish moved, 0 red flags, activities progressed",
+      "payoff": "Instant monthly variance explanation in plain planner terms"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 1,
+    "id": "UPDATE-02",
+    "tier": "Top 5",
+    "title": "Weekly progress from the site Excel sheet",
+    "persona": "site planner / planning engineer",
+    "summary": "Update schedule progress directly by dropping site progress spreadsheet.",
+    "project": "construction",
+    "files": ["samples/tutorials/update/update-02-progress.csv"],
+    "prompt": "Update progress from this sheet",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "drop", "files": ["samples/tutorials/update/update-02-progress.csv"], "caption": "Drop the site progress return" },
+      { "do": "type", "text": "Update progress from this sheet", "caption": "Ask to status the project" },
+      { "do": "send" },
+      { "do": "wait", "match": "progress|% complete", "timeout": 30000, "caption": "Maps columns, checks actuals, and proposes progress updates" },
+      { "do": "click", "target": "accept", "caption": "Accept applies progress updates in one undo step" }
+    ],
+    "expect": ["progress"],
+    "stage": {
+      "file": "update-02-progress.csv",
+      "question": "Update progress from this sheet",
+      "answer": "Progress proposed: A2 100% complete, A3 started with 50%",
+      "payoff": "Accepted, one undo step"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 14,
+    "id": "UPDATE-03",
+    "tier": "Top 20",
+    "title": "Three-week look-ahead for the site coordination meeting",
+    "persona": "site planner / construction manager",
+    "summary": "Generate a 3-week look-ahead table of upcoming activities and critical path work.",
+    "project": "construction",
+    "files": [],
+    "prompt": "Show the 3-week look-ahead",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "Show the 3-week look-ahead", "caption": "Request 3-week look-ahead" },
+      { "do": "send" },
+      { "do": "wait", "match": "look-ahead|activities", "timeout": 30000, "caption": "Filters activities active or starting in the 3-week window" }
+    ],
+    "expect": ["look-ahead", "activities"],
+    "stage": {
+      "question": "Show the 3-week look-ahead",
+      "answer": "3-week look-ahead: activities listed with WBS and critical flags",
+      "payoff": "Instant site coordination meeting look-ahead"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 6,
+    "id": "UPDATE-04",
+    "tier": "Top 20",
+    "title": "Monthly update narrative (basis of update)",
+    "persona": "planning engineer / project controls lead",
+    "summary": "Draft complete monthly update narrative with progress, critical path changes, and look-ahead.",
+    "project": "construction",
+    "files": [],
+    "prompt": "Write the monthly update narrative",
+    "outcome": "draft",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the project" },
+      { "do": "type", "text": "Write the monthly update narrative", "caption": "Request monthly narrative draft" },
+      { "do": "send" },
+      { "do": "wait", "match": "update narrative|Progress this period|Forecast completion", "timeout": 30000, "caption": "Generates multi-section narrative with cited progress facts" }
+    ],
+    "expect": ["update narrative", "Progress this period", "Forecast completion"],
+    "stage": {
+      "question": "Write the monthly update narrative",
+      "answer": "Drafted monthly narrative: 8 sections citing schedule facts",
+      "payoff": "Ready to export to Word or PDF"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 7,
+    "id": "UPDATE-05",
+    "tier": "Top 20",
+    "title": "Variance against the baseline: which activities slipped",
+    "persona": "planning engineer / project controls",
+    "summary": "List slipped activities and completion variance against the approved baseline.",
+    "project": "construction",
+    "files": [],
+    "prompt": "Which activities slipped against the baseline?",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the project" },
+      { "do": "type", "text": "Which activities slipped against the baseline?", "caption": "Ask for baseline slippage analysis" },
+      { "do": "send" },
+      { "do": "wait", "match": "Variance against the baseline|activities finish later", "timeout": 30000, "caption": "Computes working day slips for completion and individual tasks" }
+    ],
+    "expect": ["Variance against the baseline", "activities finish later"],
+    "stage": {
+      "question": "Which activities slipped against the baseline?",
+      "answer": "Variance against baseline: completion variance and top slipped tasks",
+      "payoff": "Direct slippage list without configuring external reports"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 48,
+    "id": "UPDATE-06",
+    "tier": "Top 50",
+    "title": "Move the data date and reschedule (retained logic vs progress override)",
+    "persona": "planning engineer",
+    "summary": "Advance data date and recalculate schedule choosing retained logic or progress override.",
+    "project": "construction",
+    "files": [],
+    "prompt": "Move the data date to Friday and reschedule (retained logic)",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "Move the data date to Friday and reschedule (retained logic)", "caption": "Instruct Skedy to advance the data date" },
+      { "do": "send" },
+      { "do": "wait", "match": "Move the data date|retained logic|Finish", "timeout": 30000, "caption": "Previews data date move, unprogressed tasks due, and finish movement" },
+      { "do": "click", "target": "accept", "caption": "Accept reschedules the project to the new data date" }
+    ],
+    "expect": ["Move the data date", "retained logic|Progress override", "Finish"],
+    "stage": {
+      "question": "Move the data date to Friday and reschedule (retained logic)",
+      "answer": "Data date move proposed: 11/07/2024 -> 12/07/2024, retained logic",
+      "payoff": "Reschedules with one click and records undo history"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 30,
+    "id": "UPDATE-07",
+    "tier": "Top 50",
+    "title": "Critical path change between updates",
+    "persona": "planning engineer / PM",
+    "summary": "Identify which activities entered or left the critical path between consecutive updates.",
+    "project": "construction",
+    "files": [],
+    "prompt": "Did the critical path change?",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the project" },
+      { "do": "type", "text": "Did the critical path change?", "caption": "Query critical path movements" },
+      { "do": "send" },
+      { "do": "wait", "match": "Critical path:|Joined the critical path|Left the critical path", "timeout": 30000, "caption": "Details activities that joined or left the driving path" }
+    ],
+    "expect": ["Critical path:", "Joined the critical path", "Left the critical path"],
+    "stage": {
+      "question": "Did the critical path change?",
+      "answer": "Critical path: activities joined/left, near-critical watchlist updated",
+      "payoff": "Immediate clarity on path migration across update cycles"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 12,
+    "id": "UPDATE-08",
+    "tier": "Top 20",
+    "title": "Forecast finish and key milestone table",
+    "persona": "project controls / PM / owner's rep",
+    "summary": "Display forecast finish dates and variances for key milestones against baseline and contract.",
+    "project": "construction",
+    "files": [],
+    "prompt": "Milestone forecast vs baseline for the monthly report",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the project" },
+      { "do": "type", "text": "Milestone forecast vs baseline for the monthly report", "caption": "Request key milestone forecast table" },
+      { "do": "send" },
+      { "do": "wait", "match": "Milestone|forecast|baseline", "timeout": 30000, "caption": "Generates milestone comparison table with movement deltas" }
+    ],
+    "expect": ["Milestone", "forecast", "baseline"],
+    "stage": {
+      "question": "Milestone forecast vs baseline for the monthly report",
+      "answer": "Milestone forecast table: contract, baseline, forecast, and delta",
+      "payoff": "Summary table formatted ready for management reports"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 98,
+    "id": "UPDATE-09",
+    "tier": "Last 25",
+    "title": "Out-of-sequence progress clean-up before resubmission",
+    "persona": "planning engineer",
+    "summary": "Detect out-of-sequence progress relationships and propose relationship fixes.",
+    "project": "construction",
+    "files": [],
+    "prompt": "clean up out-of-sequence progress",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the project" },
+      { "do": "type", "text": "clean up out-of-sequence progress", "caption": "Request out-of-sequence remediation" },
+      { "do": "send" },
+      { "do": "wait", "match": "out-of-sequence|FS →|clean", "timeout": 30000, "caption": "Identifies broken sequences and proposes relationship conversion" },
+      { "do": "click", "target": "accept", "caption": "Accept updates relationships to SS or justified sequence" }
+    ],
+    "expect": ["out-of-sequence", "FS →|clean"],
+    "stage": {
+      "question": "clean up out-of-sequence progress",
+      "answer": "Out-of-sequence logic resolved: links converted to match actuals",
+      "payoff": "Cleaned schedule passes reviewer checks without manual link edits"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 28,
+    "id": "UPDATE-10",
+    "tier": "Top 50",
+    "title": "Owner's rep reviews the contractor's monthly update",
+    "persona": "owner's scheduler / PMC",
+    "summary": "Produce an owner's review register evaluating monthly contractor update submittals.",
+    "project": "road",
+    "files": [],
+    "prompt": "Review this update",
+    "outcome": "draft",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "road", "caption": "Open the road project" },
+      { "do": "type", "text": "Review this update", "caption": "Perform owner's representative update audit" },
+      { "do": "send" },
+      { "do": "wait", "match": "Suggested status|Comments register|Finding", "timeout": 30000, "caption": "Builds review comments register with findings, severities, and status" }
+    ],
+    "expect": ["Suggested status", "Comments register", "Finding"],
+    "stage": {
+      "question": "Review this update",
+      "answer": "Review comments register generated: suggested status Revise and resubmit",
+      "payoff": "Complete audit register with evidence and findings in seconds"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 24,
+    "id": "UPDATE-11",
+    "tier": "Top 50",
+    "title": "Progress from daily reports (DPR)",
+    "persona": "site planner",
+    "summary": "Extract actual dates and percent complete from daily site progress reports.",
+    "project": "construction",
+    "files": ["samples/tutorials/update/update-11-dpr.txt"],
+    "prompt": "update progress from this daily report",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "drop", "files": ["samples/tutorials/update/update-11-dpr.txt"], "caption": "Drop daily progress report" },
+      { "do": "type", "text": "update progress from this daily report", "caption": "Ask to pull actuals from report" },
+      { "do": "send" },
+      { "do": "wait", "match": "progress|actual finish|actual start|% complete", "timeout": 30000, "caption": "Extracts starts, finishes, and quantities into progress proposal" },
+      { "do": "click", "target": "accept", "caption": "Accept applies extracted progress to schedule" }
+    ],
+    "expect": ["progress", "actual finish|actual start|% complete"],
+    "stage": {
+      "file": "update-11-dpr.txt",
+      "question": "update progress from this daily report",
+      "answer": "A2 completed, A3 finished 15/07, A4 started with 40%",
+      "payoff": "Actuals parsed directly from narrative daily logs"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 31,
+    "id": "UPDATE-12",
+    "tier": "Top 50",
+    "title": "Progress round by discipline: request, chase, collect, accept",
+    "persona": "planning engineer coordinating discipline leads",
+    "summary": "Generate discipline-specific progress return Excel sheets for collection from site leads.",
+    "project": "construction",
+    "files": [],
+    "prompt": "make progress request sheets per discipline",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the project" },
+      { "do": "type", "text": "make progress request sheets per discipline", "caption": "Request collection templates per WBS discipline" },
+      { "do": "send" },
+      { "do": "wait", "match": "sheets|progress request|WBS|discipline", "timeout": 30000, "caption": "Generates multi-sheet workbook partitioned by discipline WBS" }
+    ],
+    "expect": ["sheets", "progress request", "WBS|discipline"],
+    "stage": {
+      "question": "make progress request sheets per discipline",
+      "answer": "6 progress request sheets generated for discipline leads",
+      "payoff": "Turnkey collection templates ready to distribute to site teams"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 42,
+    "id": "UPDATE-13",
+    "tier": "Top 50",
+    "title": "Trend over updates (finish trend, BEI, SPI(t), float erosion)",
+    "persona": "project controls",
+    "summary": "Track finish date movement, Baseline Execution Index (BEI), SPI(t), and float erosion across updates.",
+    "project": "construction",
+    "files": [],
+    "prompt": "trend over the updates",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the project" },
+      { "do": "type", "text": "trend over the updates", "caption": "Query trend across saved revisions" },
+      { "do": "send" },
+      { "do": "wait", "match": "Trend over|Forecast finish|BEI", "timeout": 30000, "caption": "Evaluates BEI, earned schedule, and float trends in data-date order" }
+    ],
+    "expect": ["Trend over", "Forecast finish", "BEI"],
+    "stage": {
+      "question": "trend over the updates",
+      "answer": "Trend table: finish movement, BEI, SPI(t), and float erosion",
+      "payoff": "Instant multi-period project controls trends"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 49,
+    "id": "UPDATE-14",
+    "tier": "Top 50",
+    "title": "Quantity-based progress (installed quantities to % complete)",
+    "persona": "planning engineer with QS",
+    "summary": "Convert installed physical quantities to percentage complete against total scope.",
+    "project": "construction",
+    "files": ["samples/tutorials/update/update-14-quantities.csv"],
+    "prompt": "update progress from these installed quantities",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the project" },
+      { "do": "drop", "files": ["samples/tutorials/update/update-14-quantities.csv"], "caption": "Drop installed quantities return" },
+      { "do": "type", "text": "update progress from these installed quantities", "caption": "Calculate percentage complete from quantities" },
+      { "do": "send" },
+      { "do": "wait", "match": "progress|% complete|installed", "timeout": 30000, "caption": "Calculates progress percentage from installed vs total quantities" },
+      { "do": "click", "target": "accept", "caption": "Accept applies quantity-derived progress to the schedule" }
+    ],
+    "expect": ["progress", "% complete", "installed"],
+    "stage": {
+      "file": "update-14-quantities.csv",
+      "question": "update progress from these installed quantities",
+      "answer": "A4: 25% calculated from 90 of 360 installed",
+      "payoff": "Physical quantity progress converted to % without manual math"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 57,
+    "id": "UPDATE-15",
+    "tier": "51-75",
+    "title": "Resubmission after client comments (rev A to rev B)",
+    "persona": "planning engineer",
+    "summary": "Apply client comments to update schedule and draft corresponding response register.",
+    "project": "construction",
+    "files": ["samples/tutorials/update/update-15-comments.xlsx"],
+    "prompt": "answer these comments",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the project" },
+      { "do": "drop", "files": ["samples/tutorials/update/update-15-comments.xlsx"], "caption": "Drop client comment register" },
+      { "do": "type", "text": "answer these comments", "caption": "Process comments and generate required edits" },
+      { "do": "send" },
+      { "do": "wait", "match": "Comment|states a change|response", "timeout": 30000, "caption": "Proposes schedule adjustments and prepares comment response table" }
+    ],
+    "expect": ["Comment", "states a change", "response"],
+    "stage": {
+      "file": "update-15-comments.xlsx",
+      "question": "answer these comments",
+      "answer": "Proposes schedule edits for Comment 1; response drafted in F198",
+      "payoff": "Seamless response preparation for Rev B resubmission"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 37,
+    "id": "UPDATE-16",
+    "tier": "Top 50",
+    "title": "Send the statused update back to P6",
+    "persona": "planning engineer (client database is P6)",
+    "summary": "Export statused update to Primavera P6 XER format after pre-export verification.",
+    "project": "construction",
+    "files": [],
+    "prompt": "send this update back to P6",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the project" },
+      { "do": "type", "text": "send this update back to P6", "caption": "Initiate P6 XER export" },
+      { "do": "send" },
+      { "do": "wait", "match": "Round-trip check|DCMA|Accept downloads", "timeout": 30000, "caption": "Runs fidelity check and prepares export proposal" },
+      { "do": "click", "target": "accept", "caption": "Accept triggers P6 .xer download" }
+    ],
+    "expect": ["Round-trip check", "DCMA", "Accept downloads"],
+    "stage": {
+      "question": "send this update back to P6",
+      "answer": "Fidelity check passed: 0 differences in activities, links, and actuals",
+      "payoff": "Clean P6 export ready for client submission"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 35,
+    "id": "UPDATE-17",
+    "tier": "Top 50",
+    "title": "Missing progress: activities due but not reported",
+    "persona": "planning engineer",
+    "summary": "Identify activities that were planned to start or finish by the data date but lack progress reports.",
+    "project": "construction",
+    "files": [],
+    "prompt": "what is due but not reported?",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the project" },
+      { "do": "type", "text": "what is due but not reported?", "caption": "Check for missing progress reports" },
+      { "do": "send" },
+      { "do": "wait", "match": "Due but not reported|planned start", "timeout": 30000, "caption": "Lists overdue unreported work grouped by discipline" }
+    ],
+    "expect": ["Due but not reported", "planned start"],
+    "stage": {
+      "question": "what is due but not reported?",
+      "answer": "Due but not reported: A3 Site clearing should have started",
+      "payoff": "Immediate chase list before closing update period"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 83,
+    "id": "UPDATE-18",
+    "tier": "Last 25",
+    "title": "Site photos as progress evidence",
+    "persona": "site planner / owner's rep",
+    "summary": "Attach dated site photos as progress evidence records against schedule activities.",
+    "project": "construction",
+    "files": ["samples/tutorials/update/update-18-site.jpg"],
+    "prompt": "attach these as progress evidence for #A4",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the project" },
+      { "do": "drop", "files": ["samples/tutorials/update/update-18-site.jpg"], "caption": "Drop site photo" },
+      { "do": "type", "text": "attach these as progress evidence for #A4", "caption": "Attach photo as evidence for activity" },
+      { "do": "send" },
+      { "do": "wait", "match": "does not look at the pictures|evidence", "timeout": 30000, "caption": "Reads EXIF date and associates photo record with activity" },
+      { "do": "click", "target": "accept", "caption": "Accept records photo evidence on the project" }
+    ],
+    "expect": ["does not look at the pictures", "no % complete is read", "evidence"],
+    "stage": {
+      "file": "update-18-site.jpg",
+      "question": "attach these as progress evidence for #A4",
+      "answer": "Photo attached to A4 with EXIF date taken; no % inferred from image",
+      "payoff": "Auditable photo evidence linked to activities"
+    },
+    "status": "partial",
+    "note": "Solvarium does not run computer vision on photos to infer % complete; photos are attached as dated evidence records with EXIF dates."
+  },
+  {
+    "rank": 64,
+    "id": "UPDATE-19",
+    "tier": "51-75",
+    "title": "Subcontractor's update merged into the master schedule",
+    "persona": "main contractor's planning engineer",
+    "summary": "Merge an updated subcontractor schedule into the master update reflecting latest actuals and forecasts.",
+    "project": "construction",
+    "files": ["samples/tutorials/update/update-19-mep-update.xer"],
+    "prompt": "merge the MEP update into the master",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the master schedule" },
+      { "do": "drop", "files": ["samples/tutorials/update/update-19-mep-update.xer"], "caption": "Drop subcontractor update file" },
+      { "do": "type", "text": "merge the MEP update into the master", "caption": "Request subcontractor update merge" },
+      { "do": "send" },
+      { "do": "wait", "match": "update|Master finish|Accept", "timeout": 30000, "caption": "Maps updated activities, calculates finish movement, and proposes merge" },
+      { "do": "click", "target": "accept", "caption": "Accept updates master schedule with subcontractor status" }
+    ],
+    "expect": ["update", "Master finish", "Accept"],
+    "stage": {
+      "file": "update-19-mep-update.xer",
+      "question": "merge the MEP update into the master",
+      "answer": "MEP update integrated: updated activities reflected in master",
+      "payoff": "Subcontractor status integrated with clear finish impact"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 25,
+    "id": "UPDATE-20",
+    "tier": "Top 50",
+    "title": "Weekly status one-pager for the PM meeting",
+    "persona": "planning engineer for the PM",
+    "summary": "Draft a concise weekly status one-pager for the project manager's coordination meeting.",
+    "project": "construction",
+    "files": [],
+    "prompt": "Weekly status one-pager for Monday",
+    "outcome": "draft",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the project" },
+      { "do": "type", "text": "Weekly status one-pager for Monday", "caption": "Generate weekly status one-pager" },
+      { "do": "send" },
+      { "do": "wait", "match": "Weekly status one-pager|Progress|Forecast completion", "timeout": 30000, "caption": "Drafts single-page briefing with progress, finish movement, and look-ahead" }
+    ],
+    "expect": ["Weekly status one-pager", "Progress", "Forecast completion"],
+    "stage": {
+      "question": "Weekly status one-pager for Monday",
+      "answer": "Drafted weekly one-pager: progress, finish forecast, and top concerns",
+      "payoff": "Formatted executive update ready in seconds"
+    },
+    "status": "works"
+  }
+]

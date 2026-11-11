@@ -1,0 +1,536 @@
+[
+  {
+    "rank": 8,
+    "id": "CONTROL-01",
+    "tier": "Top 20",
+    "title": "Monthly EVM read-out (CPI / SPI / EAC) from the contractor's updated P6 file",
+    "persona": "project control engineer / cost engineer",
+    "summary": "Obtain monthly earned value metrics (CPI, SPI, EAC, VAC) and cost variance drivers directly in the chat.",
+    "project": "file",
+    "files": ["samples/tutorials/control/control-01-cost.xer"],
+    "prompt": "What is the CPI, SPI and EAC this month?",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "drop", "files": ["samples/tutorials/control/control-01-cost.xer"], "caption": "Drop the cost-loaded P6 schedule" },
+      { "do": "type", "text": "What is the CPI, SPI and EAC this month?", "caption": "Ask for earned value metrics" },
+      { "do": "send" },
+      { "do": "wait", "match": "CPI|SPI|EAC", "timeout": 30000, "caption": "Solvarium computes the EVM metrics from actual costs" }
+    ],
+    "expect": ["CPI", "SPI", "EAC"],
+    "stage": {
+      "file": "control-01-cost.xer",
+      "question": "What is the CPI, SPI and EAC this month?",
+      "answer": "CPI 1.035 · SPI 0.833 · EAC 215,289.15",
+      "payoff": "EVM readout with worst WBS cost overruns"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 17,
+    "id": "CONTROL-06",
+    "tier": "Top 20",
+    "title": "Bring the accounting cost report in as actual cost (ACWP)",
+    "persona": "cost engineer",
+    "summary": "Map an accounting ERP cost report spreadsheet to schedule activities and load actual costs in one step.",
+    "project": "construction",
+    "files": ["samples/tutorials/control/control-06-cost-report.xlsx"],
+    "prompt": "Use this cost report to update actual cost per WBS and tell me the CPI and EAC",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "drop", "files": ["samples/tutorials/control/control-06-cost-report.xlsx"], "caption": "Drop the accounting cost report" },
+      { "do": "type", "text": "Use this cost report to update actual cost per WBS and tell me the CPI and EAC", "caption": "Ask to map and update actual costs" },
+      { "do": "send" },
+      { "do": "wait", "match": "Mapped|ACWP|CPI", "timeout": 30000, "caption": "Solvarium maps cost codes to WBS and prepares proposal" },
+      { "do": "click", "target": "accept", "caption": "Accept writes actual costs to activities in one undo step" }
+    ],
+    "expect": ["Mapped", "ACWP", "CPI"],
+    "stage": {
+      "file": "control-06-cost-report.xlsx",
+      "question": "Use this cost report to update actual cost per WBS and tell me the CPI and EAC",
+      "answer": "Mapped 5 rows (£21,000.00 actual cost loaded)",
+      "payoff": "Accept writes ACWP as one undo step"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 22,
+    "id": "CONTROL-02",
+    "tier": "Top 50",
+    "title": "Monthly progress report (MPR) for the client",
+    "persona": "project control lead / planning manager",
+    "summary": "Draft a comprehensive monthly progress report with EVM table, S-curve, milestone statuses, and critical path narrative.",
+    "project": "construction",
+    "files": [],
+    "prompt": "Write the monthly progress report",
+    "outcome": "draft",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "Write the monthly progress report", "caption": "Ask to draft the monthly report" },
+      { "do": "send" },
+      { "do": "wait", "match": "monthly progress report|Overall status", "timeout": 30000, "caption": "Solvarium generates the 10-section MPR draft" }
+    ],
+    "expect": ["monthly progress report", "Earned value", "milestone"],
+    "stage": {
+      "question": "Write the monthly progress report",
+      "answer": "Monthly progress report draft with 10 sections",
+      "payoff": "Complete draft ready for Word or PDF export"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 23,
+    "id": "CONTROL-19",
+    "tier": "Top 50",
+    "title": "Owner's rep review of the contractor's monthly update and report",
+    "persona": "owner's representative / PMC controls engineer",
+    "summary": "Audit changes in a submitted update against the accepted baseline and produce a categorized review comments register.",
+    "project": "construction",
+    "files": [],
+    "prompt": "Review this update",
+    "outcome": "draft",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "Review this update", "caption": "Ask for the update review register" },
+      { "do": "send" },
+      { "do": "wait", "match": "Review|Finding|Severity", "timeout": 30000, "caption": "Solvarium compiles the audit findings register" }
+    ],
+    "expect": ["Review", "Finding", "Severity"],
+    "stage": {
+      "question": "Review this update",
+      "answer": "Review comments register with severity rankings",
+      "payoff": "Exportable Excel register for contractor response"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 26,
+    "id": "CONTROL-05",
+    "tier": "Top 50",
+    "title": "Change order: price the schedule and cost impact of a variation",
+    "persona": "cost / contracts engineer with the planner",
+    "summary": "Price schedule delay and cost addition of a variation, showing finish movement and revised EAC in one proposal.",
+    "project": "construction",
+    "files": [],
+    "prompt": "price this variation: add 10 days to Drainage trenching and 50k",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "price this variation: add 10 days to Drainage trenching and 50k", "caption": "Price the proposed scope addition" },
+      { "do": "send" },
+      { "do": "wait", "match": "working days|calendar days|EAC", "timeout": 30000, "caption": "Solvarium calculates finish shift and cost revision" },
+      { "do": "click", "target": "accept", "caption": "Accept applies the change order to the schedule" }
+    ],
+    "expect": ["working days", "EAC", "BAC"],
+    "stage": {
+      "question": "price this variation: add 10 days to Drainage trenching and 50k",
+      "answer": "Finish +10 working days, BAC £222,870 → £272,870",
+      "payoff": "Accept writes variation with revised EAC"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 27,
+    "id": "CONTROL-13",
+    "tier": "Top 50",
+    "title": "Variance explanation for the report narrative (why is CPI red?)",
+    "persona": "project control engineer / PM",
+    "summary": "Obtain root-cause explanations for cost variance, breaking down overruns by WBS, activity, and notebook notes.",
+    "project": "construction",
+    "files": [],
+    "prompt": "why is CPI red?",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "why is CPI red?", "caption": "Ask for cost variance explanation" },
+      { "do": "send" },
+      { "do": "wait", "match": "CPI|overrun|WBS", "timeout": 30000, "caption": "Solvarium analyzes cost variance root causes" }
+    ],
+    "expect": ["CPI", "overrun", "WBS"],
+    "stage": {
+      "question": "why is CPI red?",
+      "answer": "Cost overrun breakdown by WBS and activity cause notes",
+      "payoff": "Explains performance index for monthly narrative"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 40,
+    "id": "CONTROL-04",
+    "tier": "Top 50",
+    "title": "Weekly management KPI dashboard",
+    "persona": "project controls manager / PMO",
+    "summary": "Generate a weekly executive KPI brief covering forecast finish, slip, BEI, critical count, and look-ahead.",
+    "project": "construction",
+    "files": [],
+    "prompt": "KPI dashboard this week",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "KPI dashboard this week", "caption": "Ask for weekly management KPIs" },
+      { "do": "send" },
+      { "do": "wait", "match": "Finish|Critical|Look-ahead", "timeout": 30000, "caption": "Solvarium summarizes the executive status scorecard" }
+    ],
+    "expect": ["Finish", "Critical", "Look-ahead"],
+    "stage": {
+      "question": "KPI dashboard this week",
+      "answer": "Finish 06/11/2024 · BEI 1.00 · 11 critical activities",
+      "payoff": "One-page executive KPI scorecard"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 41,
+    "id": "CONTROL-07",
+    "tier": "Top 50",
+    "title": "Reconcile the control budget with the schedule BAC",
+    "persona": "project control lead",
+    "summary": "Reconcile an external control budget workbook against schedule BAC and highlight variances and unmatched codes.",
+    "project": "construction",
+    "files": ["samples/tutorials/control/control-07-control-budget.xlsx"],
+    "prompt": "reconcile BAC with the control budget",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "drop", "files": ["samples/tutorials/control/control-07-control-budget.xlsx"], "caption": "Drop the control budget spreadsheet" },
+      { "do": "type", "text": "reconcile BAC with the control budget", "caption": "Ask to reconcile budget with schedule BAC" },
+      { "do": "send" },
+      { "do": "wait", "match": "schedule BAC|difference|budget", "timeout": 30000, "caption": "Solvarium matches budget lines to WBS and reports variances" }
+    ],
+    "expect": ["schedule BAC", "difference", "budget"],
+    "stage": {
+      "file": "control-07-control-budget.xlsx",
+      "question": "reconcile BAC with the control budget",
+      "answer": "Budget £128,180.00 vs BAC £222,870.00 reconciled",
+      "payoff": "Identifies unmatched scope and budget discrepancies"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 46,
+    "id": "CONTROL-12",
+    "tier": "Top 50",
+    "title": "Progress measurement system: weights and rules of credit",
+    "persona": "project control engineer",
+    "summary": "Configure discipline milestone rules of credit so sub-step completion automatically derives weighted physical %.",
+    "project": "construction",
+    "files": [],
+    "prompt": "set rules of credit for MEP: erect 60, weld 30, test 10",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "set rules of credit for MEP: erect 60, weld 30, test 10", "caption": "Define percentage weightings per milestone step" },
+      { "do": "send" },
+      { "do": "wait", "match": "rule of credit|MEP|%", "timeout": 30000, "caption": "Solvarium validates that milestone steps total 100%" },
+      { "do": "click", "target": "accept", "caption": "Accept saves rule of credit to project configuration" }
+    ],
+    "expect": ["rule of credit", "MEP", "%"],
+    "stage": {
+      "question": "set rules of credit for MEP: erect 60, weld 30, test 10",
+      "answer": "Rule of credit: erect 60%, weld 30%, test 10%",
+      "payoff": "Accept attaches measurement rule to MEP activities"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 47,
+    "id": "CONTROL-18",
+    "tier": "Top 50",
+    "title": "Early warning on thresholds (CPI / SPI / float erosion)",
+    "persona": "project controls manager",
+    "summary": "Set automated early-warning alerts when SPI(t) drops or float erodes, flagged directly on Home upon updates.",
+    "project": "construction",
+    "files": [],
+    "prompt": "warn me when SPI(t) < 0.9 or float erodes",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "warn me when SPI(t) < 0.9 or float erodes", "caption": "Configure early warning thresholds" },
+      { "do": "send" },
+      { "do": "wait", "match": "Warning|crossed|rule", "timeout": 30000, "caption": "Solvarium evaluates thresholds against current performance" },
+      { "do": "click", "target": "accept", "caption": "Accept activates threshold monitoring rules" }
+    ],
+    "expect": ["Warning", "crossed", "rule"],
+    "stage": {
+      "question": "warn me when SPI(t) < 0.9 or float erodes",
+      "answer": "Threshold rules configured for SPI(t) < 0.9 and float erosion",
+      "payoff": "Accept arms early-warning monitoring"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 51,
+    "id": "CONTROL-16",
+    "tier": "51-75",
+    "title": "Steering-committee slide deck of the month",
+    "persona": "project controls manager / PM",
+    "summary": "Generate an executive steering committee slide deck covering milestones, trends, EVM, risks, and required decisions.",
+    "project": "construction",
+    "files": [],
+    "prompt": "make the steering committee deck for this month",
+    "outcome": "draft",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "make the steering committee deck for this month", "caption": "Ask for steering committee presentation deck" },
+      { "do": "send" },
+      { "do": "wait", "match": "Status|Earned value|Trend", "timeout": 30000, "caption": "Solvarium drafts executive slide deck structure" }
+    ],
+    "expect": ["Status", "Earned value", "milestone"],
+    "stage": {
+      "question": "make the steering committee deck for this month",
+      "answer": "Executive presentation deck with trend and milestones",
+      "payoff": "PowerPoint-structured deck ready to export"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 62,
+    "id": "CONTROL-03",
+    "tier": "51-75",
+    "title": "Planned vs actual S-curve (progress and cost) for the monthly report",
+    "persona": "project control engineer",
+    "summary": "Generate the monthly planned vs actual S-curve comparing baseline progress and actual completion over time.",
+    "project": "construction",
+    "files": [],
+    "prompt": "S-curve planned vs actual",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "S-curve planned vs actual", "caption": "Ask for planned vs actual S-curve" },
+      { "do": "send" },
+      { "do": "wait", "match": "S-curve|plan|%", "timeout": 30000, "caption": "Solvarium computes monthly progress and earned curve" }
+    ],
+    "expect": ["S-curve", "plan", "%"],
+    "stage": {
+      "question": "S-curve planned vs actual",
+      "answer": "Monthly planned vs earned progress S-curve table",
+      "payoff": "Opens Forensics Trend chart view"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 63,
+    "id": "CONTROL-15",
+    "tier": "51-75",
+    "title": "Milestone trend analysis (MTA) for the client",
+    "persona": "planning / control lead",
+    "summary": "Track key milestone completion forecast dates across version updates to identify slip trends.",
+    "project": "construction",
+    "files": [],
+    "prompt": "milestone trend analysis",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "milestone trend analysis", "caption": "Ask for milestone trend analysis" },
+      { "do": "send" },
+      { "do": "wait", "match": "Milestone trend|Handover|version", "timeout": 30000, "caption": "Solvarium computes milestone movements across updates" }
+    ],
+    "expect": ["Milestone trend", "version", "Handover"],
+    "stage": {
+      "question": "milestone trend analysis",
+      "answer": "Milestone forecast movement history table",
+      "payoff": "Opens milestone trend analysis view"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 71,
+    "id": "CONTROL-09",
+    "tier": "51-75",
+    "title": "Manpower histogram and peak for mobilisation planning",
+    "persona": "project control / construction manager",
+    "summary": "Find peak manpower requirements and dates across project trades to plan labor mobilisation.",
+    "project": "construction",
+    "files": [],
+    "prompt": "manpower histogram peak",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "manpower histogram peak", "caption": "Ask for peak labor requirements" },
+      { "do": "send" },
+      { "do": "wait", "match": "peak|resource|available", "timeout": 30000, "caption": "Solvarium evaluates resource loading over time" }
+    ],
+    "expect": ["peak", "resource", "available"],
+    "stage": {
+      "question": "manpower histogram peak",
+      "answer": "Peak manpower usage date and required headcounts",
+      "payoff": "Identifies peak mobilization dates and limits"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 72,
+    "id": "CONTROL-10",
+    "tier": "51-75",
+    "title": "Portfolio roll-up for the PMO",
+    "persona": "PMO / portfolio controller",
+    "summary": "Roll up health scores, slippage, and next milestones across all stored projects for PMO oversight.",
+    "project": "construction",
+    "files": [],
+    "prompt": "portfolio status",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "portfolio status", "caption": "Ask for portfolio status roll-up" },
+      { "do": "send" },
+      { "do": "wait", "match": "project|red|green", "timeout": 30000, "caption": "Solvarium rolls up metrics across project store" }
+    ],
+    "expect": ["project", "red", "green"],
+    "stage": {
+      "question": "portfolio status",
+      "answer": "Multi-project portfolio status with RAG ratings",
+      "payoff": "Opens F75 Projects portfolio dashboard"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 73,
+    "id": "CONTROL-20",
+    "tier": "51-75",
+    "title": "Month-end close: freeze the period, rebaseline after approved changes",
+    "persona": "project control lead",
+    "summary": "Freeze the current monthly update version and rebaseline approved change orders in a structured workflow.",
+    "project": "construction",
+    "files": [],
+    "prompt": "freeze this month",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "freeze this month", "caption": "Initiate month-end close and freeze" },
+      { "do": "send" },
+      { "do": "wait", "match": "Proposal|version|baseline", "timeout": 30000, "caption": "Solvarium creates period-close proposal" },
+      { "do": "click", "target": "accept", "caption": "Accept saves update version and updates project baseline" }
+    ],
+    "expect": ["Proposal", "version", "baseline"],
+    "stage": {
+      "question": "freeze this month",
+      "answer": "Period-close proposal: save version and set baseline",
+      "payoff": "Accept freezes cutoff and sets approved baseline"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 78,
+    "id": "CONTROL-14",
+    "tier": "Last 25",
+    "title": "EAC / ETC forecast by method and TCPI",
+    "persona": "cost engineer",
+    "summary": "Forecast EAC and ETC using multiple standard formulas (CPI, CPIxSPI, budget rate, bottom-up) and compute TCPI.",
+    "project": "construction",
+    "files": [],
+    "prompt": "EAC by method and the TCPI",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "EAC by method and the TCPI", "caption": "Ask for multi-method EAC and TCPI" },
+      { "do": "send" },
+      { "do": "wait", "match": "CPI method|Remaining at budget rate|TCPI", "timeout": 30000, "caption": "Solvarium evaluates EAC forecasting methods" }
+    ],
+    "expect": ["CPI method", "Remaining at budget rate", "TCPI"],
+    "stage": {
+      "question": "EAC by method and the TCPI",
+      "answer": "EAC by CPI, CPIxSPI, budget rate and TCPI calculation",
+      "payoff": "Objective comparison of completion cost estimates"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 79,
+    "id": "CONTROL-17",
+    "tier": "Last 25",
+    "title": "Billing / payment-milestone forecast (cash-in)",
+    "persona": "contracts / cost engineer",
+    "summary": "Tie contract payment milestones to current CPM finish dates to generate an expected monthly billing schedule.",
+    "project": "construction",
+    "files": ["samples/tutorials/control/control-17-payment-schedule.xlsx"],
+    "prompt": "forecast our invoices",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "drop", "files": ["samples/tutorials/control/control-17-payment-schedule.xlsx"], "caption": "Drop contract payment milestone schedule" },
+      { "do": "type", "text": "forecast our invoices", "caption": "Ask to forecast invoice billing dates" },
+      { "do": "send" },
+      { "do": "wait", "match": "payment|finishes|contract date", "timeout": 30000, "caption": "Solvarium links payment milestones to CPM dates" }
+    ],
+    "expect": ["payment", "finishes", "contract date"],
+    "stage": {
+      "file": "control-17-payment-schedule.xlsx",
+      "question": "forecast our invoices",
+      "answer": "Billing forecast linked to schedule milestone dates",
+      "payoff": "Monthly cash-in profile based on calculated CPM"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 82,
+    "id": "CONTROL-11",
+    "tier": "Last 25",
+    "title": "Commitment tracking (POs and subcontracts vs budget)",
+    "persona": "cost engineer",
+    "summary": "Compare purchase orders and subcontract commitments against WBS budgets to flag over-committed packages.",
+    "project": "construction",
+    "files": ["samples/tutorials/control/control-11-po-register.xlsx"],
+    "prompt": "show committed vs budget",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "drop", "files": ["samples/tutorials/control/control-11-po-register.xlsx"], "caption": "Drop purchase order commitments register" },
+      { "do": "type", "text": "show committed vs budget", "caption": "Ask to match commitments against budget" },
+      { "do": "send" },
+      { "do": "wait", "match": "committed|budget|uncommitted", "timeout": 30000, "caption": "Solvarium reconciles PO commitments against WBS" }
+    ],
+    "expect": ["committed", "budget", "uncommitted"],
+    "stage": {
+      "file": "control-11-po-register.xlsx",
+      "question": "show committed vs budget",
+      "answer": "Committed orders £122,000.00 mapped to budget",
+      "payoff": "Highlights over-committed WBS packages"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 84,
+    "id": "CONTROL-08",
+    "tier": "Last 25",
+    "title": "Cash-flow forecast for finance",
+    "persona": "cost engineer / project finance",
+    "summary": "Forecast monthly spend curves (early and late) from the cost-loaded schedule and remaining budget.",
+    "project": "construction",
+    "files": [],
+    "prompt": "cash flow for finance",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "cash flow for finance", "caption": "Ask for monthly cash flow forecast" },
+      { "do": "send" },
+      { "do": "wait", "match": "still to spend|early|Basis:", "timeout": 30000, "caption": "Solvarium calculates early and late monthly spend" }
+    ],
+    "expect": ["still to spend", "early", "Basis:"],
+    "stage": {
+      "question": "cash flow for finance",
+      "answer": "Monthly cost distribution with early and late curves",
+      "payoff": "Provides cash-out forecast curves for finance"
+    },
+    "status": "works"
+  }
+]

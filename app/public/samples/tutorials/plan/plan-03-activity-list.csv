@@ -1,0 +1,7 @@
+Activity ID,Activity Name,Duration (days),Predecessors,WBS
+A10,Mobilise,5,,Site
+A20,Excavation,10,A10,Civil
+A30,Foundation,8,A20FS+2,Civil
+A40,Structure,12,A10SS+3,Civil
+A50,Roofing,6,A30,A40FF+1d,Civil
+A60,Handover,0,A50,Civil
