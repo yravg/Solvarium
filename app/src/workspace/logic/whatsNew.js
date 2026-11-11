@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'industry-demos', date: '2026-11-11', title: 'Industry demo projects', entries: [
+    gap(e('T-DEMO-01', 'new', 'Eight industry demo projects in Spider format', 'Projects > Demos has a folder per industry (office tower, bridge, offshore hook-up, refinery turnaround, solar farm, pipeline, mine, hospital fit-out). Each has five progress updates with actuals and costs, plus optimistic, expected and pessimistic files, so earned value, the update trend and the three-scenario Monte Carlo work as they do on the 1km road demo. The files are written by Solvarium; nobody has opened them in Spider Project yet.',
+      t('projects', 'demo-folders', 'Open Demos and pick an industry folder. Open any .005 file, or download it as .sprj.')), 'Not checked in Spider Project itself; user-field enumerations, scripts and triggers are not in the files (the .sprj reader has no tables for them)'),
+  ] },
   { id: 'schedgen-1111', date: '2026-11-11', title: 'Generative scheduling (SchedGen)', entries: [
     gap(e('T-GEN-01', 'new', 'Generate realistic schedules', 'Ask the chat to generate a realistic schedule for a building, bridge, road, offshore hook-up, turnaround, solar farm, pipeline, mine or hospital fit-out: you get WBS by zone, quantities, crews, costs, calendar, logic, a baseline, five progress versions and three risk scenarios, checked by the engine and DCMA. Say make this schedule realistic to get a proposal that fills what an imported P6 or Excel list is missing; nothing you entered is overwritten.',
       s('F190', 'f190', 'In New schedule, tick Generate realistic detail before Build to fill in work types, crews, costs and rules.')), 'the .sprj export waits for the Spider writer; the model has learned little yet for offshore, solar, pipeline, mining and hospital work'),

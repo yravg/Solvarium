@@ -4,7 +4,7 @@
 //                      records (the Expenses and the volume done of each input period). "Expenses" is Spider's cost center of that name (file: costCenters /
 //                      activitiesCenters / performanceCenters), so a cost outside the assignments (External services, Indirect cost) is in and the Contract cost
 //                      center is out; a file without cost centers falls back to the assignment cost / CostFact. ASSUMED: a record spreads its cost and its earned share linearly over [Start, Fin];
-//                      the earned share is the volume done / the activity's VolPlan (VolFact when no plan); the curves stop at the last record (no forecast is invented).
+//                      the earned share is the volume done / the activity's total volume (VolPlan, the work remaining, + VolFact); the curves stop at the last record (no forecast is invented).
 // Both return the panel shape of analysis/gantt/resource.js ({ series:[{ name, color, pts:[{ t, v }] }], fit? } or { note }), t in days from the Gantt start.
 import { parseSpiderDate } from '../../io/spider.js';
 import { readAssignments } from '../../workspace/logic/resModel.js';
@@ -67,7 +67,7 @@ export function spiderEvaPanel(project, S, F, day0) {
     if (!r.OperCode || r.ResCode || String(r.Type) !== String(r.OperCode)) continue; // the activity rows; the resource rows split the same cost
     const s = days(r.Start, day0), f = days(r.Fin, day0), cost = ex && ex.perf.size ? (ex.perf.has(r.OperCode + '|' + r.Start + '|' + r.Fin) ? ex.perf.get(r.OperCode + '|' + r.Start + '|' + r.Fin) : NaN) : parseFloat(r.CostFact), vol = parseFloat(r.Vol), a = acts.get(String(r.OperCode)), b = bac.get(String(r.OperCode));
     if (s == null || f == null || f > end) continue;
-    const tot = a ? parseFloat(a.VolPlan) || parseFloat(a.VolFact) : NaN;
+    const tot = a ? (parseFloat(a.VolPlan) || 0) + (parseFloat(a.VolFact) || 0) : NaN; // VolPlan is the work REMAINING once started (Spider), so the total adds the work done
     if (Number.isFinite(cost)) { add(ac, s, f, cost); last = Math.max(last, Math.ceil(f)); rows++; }
     if (Number.isFinite(vol) && tot > 0 && b) add(ev, s, f, b * vol / tot);
   }
