@@ -649,6 +649,7 @@ jobs:
       - run: npm run test:cost-control
       - run: npm run test:delay-events
       - run: npm run test:claims-chat
+      - run: npm run test:sched-defects
       - run: npm run test:activity-list
       - run: npm run test:progress-sources
       - run: npm run test:report-health

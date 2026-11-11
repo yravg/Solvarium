@@ -641,6 +641,7 @@
     "test:cost-control": "node scripts/test-cost-control.mjs",
     "test:delay-events": "node scripts/test-delay-events.mjs",
     "test:claims-chat": "node scripts/test-claims-chat.mjs",
+    "test:sched-defects": "node scripts/test-sched-defects.mjs",
     "test:activity-list": "node scripts/test-activity-list.mjs",
     "test:progress-sources": "node scripts/test-progress-sources.mjs",
     "test:report-health": "node scripts/test-report-health.mjs",

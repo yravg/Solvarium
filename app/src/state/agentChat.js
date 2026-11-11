@@ -388,6 +388,7 @@ export const agentChatActions = {
     const ctxFix = prop.fix && (prop.fix.kind === 'progress' || prop.fix.kind === 'cost'); // WF-T02 a progress proposal applies one statusUpdate; WF-T08 a cost report sets a.actCost
     if (ctxFix && !this._ctxFix) return Promise.all([import('../agent/contextAnswer.js'), import('../agent/costActuals.js')]).then(([a, c]) => { this._ctxFix = { progress: a.applyProgressFix, cost: c.applyCostFix }; this.agentDecide(msgT, accept, draft, by, plan); });
     const edited = ctxFix ? this._ctxFix[prop.fix.kind](this.project, prop.fix) : prop.fix ? cleanseApply(this.project, prop.fix.props).project : prop.structural ? Agent.applyStructural(this.project, prop.structural) : Agent.applyEdits(this.project, prop.edits);
+    if (prop.calendars || (prop.project && prop.project.calendars)) edited.calendars = prop.calendars || prop.project.calendars;
     const loop = prop.fix || prop.kind === 'analysis' ? loopBlock(edited) : null;
     if (loop) {
       this.agentPush({ role: 'agent', text: 'Not applied: the edits would create a logic loop (' + loop.text + ').\nProposal left pending — schedule unchanged.', chips: [], mode: 'rules', warn: true });
@@ -395,12 +396,13 @@ export const agentChatActions = {
     }
     const totalDur = edited.activities.reduce((s, a) => s + a.dur, 0);
     const horizon = Math.max(this.project.horizon, Math.ceil(totalDur * 1.6) + 20);
-    const day0 = this.project.calendars[this.project.defaultCal].day0;
+    const baseCals = edited.calendars || this.project.calendars; // a calendar the proposal changed (rule path, prop.calendars) survives Accept
+    const day0 = (baseCals[edited.defaultCal || this.project.defaultCal] || this.project.calendars[this.project.defaultCal]).day0;
     // every calendar the project has stays (an imported schedule runs on its own, holidays included); each is rebuilt from its own
     // week and exception days when the horizon grows, and the built-in 5-day / 24/7 ones are added only when an added activity names them
     const proj = {
       ...edited, horizon,
-      calendars: growCalendars({ makeCalendar: S.calendar }, this.project.calendars, horizon, day0, edited.activities.some(a => a.cal === 'wd5' || a.cal === 'all7')),
+      calendars: growCalendars({ makeCalendar: S.calendar }, baseCals, horizon, day0, edited.activities.some(a => a.cal === 'wd5' || a.cal === 'all7')),
     };
     const cpm = S.cpm(proj);
     if (!cpm.ok) {

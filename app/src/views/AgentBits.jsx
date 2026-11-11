@@ -98,6 +98,13 @@ export function Markdown({ text, nums, onNum }) {
     }
     flush();
     if (line.trim() === '') { blocks.push(<div key={'s' + k++} style={{ height: 6 }} />); continue; }
+    const h = line.match(/^\s*(#{1,4})\s+(.*)$/);
+    if (h) {
+      const level = h[1].length;
+      const Tag = level === 1 ? 'h2' : level === 2 ? 'h3' : 'h4';
+      blocks.push(<Tag key={'h' + k++} style={{ margin: '8px 0 4px', fontWeight: 600 }}>{inline(h[2], 'h' + k, x)}</Tag>);
+      continue;
+    }
     blocks.push(<div key={'p' + k++}>{inline(line, 'p' + k, x)}</div>);
   }
   flush();
