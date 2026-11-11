@@ -430,6 +430,7 @@ const T = [
   ['ws.hdr.g_community', 'Community', 'Komunitas'],
   ['ws.hdr.agent_access', 'Agent access', 'Akses agen'],
   ['ws.hdr.agent_access_tip', 'MCP relay, the WebMCP switch (off by default), read-only connections and the tools agents may use', 'Relai MCP, sakelar WebMCP (mati secara bawaan), koneksi hanya-baca dan alat yang boleh dipakai agen'],
+  ['ws.hdr.h_tutorials', 'The real-user workflows as short animations, with their steps and Try it on Home', 'Alur kerja pengguna nyata sebagai animasi singkat, dengan langkahnya dan Coba di Beranda'],
   ['ws.hdr.h_community', 'Channels, questions, feature requests and the threads of every add-in', 'Kanal, pertanyaan, permintaan fitur dan utas setiap add-in'],
   ['ws.rb.c_store', 'Get add-ins', 'Dapatkan add-in'],
   ['ws.rb.c_build', 'Build your own', 'Buat sendiri'],

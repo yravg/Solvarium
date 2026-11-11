@@ -9892,6 +9892,35 @@
    "basis": "descriptor + window; upstream GridCraft at the Milestone pin in a same-origin frame, a save becomes a pending change with a cell diff (accept, reject, undo); opened from F115 and F127; Open in Milestone (hidden unless the ticket endpoint answers) hands the accepted workbook to #/crafts via a one-time signed ticket"
   },
   {
+   "id": "F201",
+   "kind": "window",
+   "title": "Tutorials",
+   "area": "help",
+   "code": [
+    "app/src/workspace/features/F201.js",
+    "app/src/workspace/windows/F201Window.jsx",
+    "app/src/tutorials/gallery.js",
+    "app/src/tutorials/stage/WorkflowStage.jsx",
+    "app/src/i18n/ws/tutorials.js"
+   ],
+   "tests": [
+    "test:tutorials-gallery"
+   ],
+   "windowId": "F201",
+   "gaps": [
+    "Try it sets app.state.homePrefill; HomeComposer does not read it yet, so Home opens with an empty composer until that one-line patch lands",
+    "no recorded videos in app/public/tutorials/videos yet: the Watch button stays hidden",
+    "no browser test of the page yet (checked by hand with Playwright)"
+   ],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/requirements/workflows-100.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window + #tab=tutorials in the Assist group; pure rules in tutorials/gallery.js; one data-driven stageshow stage per manifest entry (answer, proposal, draft, window), poster = payoff frame, reduced motion shows the poster"
+  },
+  {
    "id": "F200",
    "kind": "window",
    "title": "Reviews and sign-off",
