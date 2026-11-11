@@ -4,6 +4,7 @@ import sx from '../util/sx.js';
 import { tr } from '../i18n/index.js';
 import { KpiBand, KpiTile, StatusPill } from '../design/ui';
 import './SimulateTab.css';
+import { keyActivate } from '../util/keyActivate.js';
 
 const mono = "var(--font-mono)";
 

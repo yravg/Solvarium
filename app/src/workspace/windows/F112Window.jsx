@@ -5,7 +5,6 @@ import { asPlannedAsBuilt, asBuiltMd, MIP_ASBUILT } from '../../analysis/forensi
 import { loadRevisions } from '../../views/analysis/forensics/useRevisions.js';
 import { download } from '../../analysis/forensics/xlsx.js';
 import { useAppRev, Btn, Sec, Kpi, Chip, Check, signed, showInGantt } from './c04kit.jsx';
-import { keyActivate } from '../../util/keyActivate.js';
 
 /** the saved versions of the open project, oldest first (the open one stands in for its own version); TIA proposals left out */
 export function useVersions(api) {

@@ -6,7 +6,6 @@ import { stop } from './a1.jsx';
 import { fmtSize } from './ProjectsTab.jsx';
 import { DEMO_FOLDERS, demoFileUrl } from './demoFiles.js';
 import { tr } from '../i18n/index.js';
-import { keyActivate } from '../util/keyActivate.js';
 
 const fileOf = (folder, [name, size]) => ({ id: folder.id + '/' + name, name, size, url: demoFileUrl(folder.id, name), login: 'Admin' });
 const count = (n) => (n === 1 ? tr('ws.pj.lib_file_one') : tr('ws.pj.lib_files', { n }));
@@ -48,7 +47,7 @@ export function DemoFolders({ pv, needle }) {
             <thead><tr><th>{tr('ws.pj.col_name')}</th><th>{tr('ws.pj.lib_col_size')}</th><th><span className={k('sr')}>{tr('ws.pj.col_actions')}</span></th></tr></thead>
             <tbody>
               {rows.map(f => (
-                <tr key={f.id} title={f.name} tabIndex={0} onClick={() => open(f, false)} onKeyDown={keyActivate(() => open(f, false))} data-testid={'demo-file-' + f.name}>
+                <tr key={f.id} title={f.name} onClick={() => open(f, false)} data-testid={'demo-file-' + f.name}>
                   <td><span className="yr-files__cell"><span className="yr-folder__badge" style={tint('var(--accent)')}>{f.name.split('.').pop().toUpperCase()}</span><button type="button" className="yr-files__name">{f.name}</button></span></td>
                   <td>{fmtSize(f.size)}</td>
                   <td className="pj-actions">{busy === f.id ? tr('ws.pj.lib_opening') : (

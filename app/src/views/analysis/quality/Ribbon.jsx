@@ -10,6 +10,7 @@ import { Stepper, schemeOf } from './Metrics.jsx';
 import { useRevisions } from '../forensics/useRevisions.js';
 import { tr } from '../../../i18n/index.js';
 import { Select } from '../../../design/ui';
+import { keyActivate } from '../../../util/keyActivate.js';
 
 // Assurance · Ribbon (Ribbon.dc.html, F11): the scheme's metrics down, one axis across, a cell opens its activities.
 const CHIP = { pass: 'p', warn: 'w', fail: 'f', 'n/c': 'n', info: 'n' };
@@ -23,7 +24,7 @@ const ACOLS = '58px minmax(0, 1fr) 190px 150px 100px 100px 44px';
 function Cell({ c, on, onClick }) {
   const k = CHIP[c.result];
   return <span className={'chip' + (k ? ' ' + k : '')} onClick={onClick} title={c.why || undefined}
-    style={{ width: '100%', boxSizing: 'border-box', height: 18, ...(k ? {} : EMPTY), ...(on ? { outline: '2px solid var(--text)', outlineOffset: -1 } : {}), ...(onClick ? { cursor: 'pointer' } : {}) }} role="button" tabIndex={0} onKeyDown={keyActivate(onClick)}>{c.text}</span>;
+    style={{ width: '100%', boxSizing: 'border-box', height: 18, ...(k ? {} : EMPTY), ...(on ? { outline: '2px solid var(--text)', outlineOffset: -1 } : {}), ...(onClick ? { cursor: 'pointer' } : {}) }} role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined} onKeyDown={keyActivate(onClick)}>{c.text}</span>;
 }
 function Score({ x }) {
   return (

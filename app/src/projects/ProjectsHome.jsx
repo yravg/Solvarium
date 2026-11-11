@@ -23,7 +23,6 @@ import { showTrialShelf } from '../workspace/logic/trial.js';
 import './g46Strings.js';
 import { demoChoice, setDemoChoice, demoEntry, shelfCatalog, demoFirst, isChosenDemo, isDemoClone, tutorialKey, DEMO_CHOICES } from './demo.js';
 import ProjectFolders from './ProjectFolders.jsx';
-import { keyActivate } from '../util/keyActivate.js';
 
 const cx = (...c) => c.filter(Boolean).join(' ');
 
@@ -106,7 +105,7 @@ function Items({ items, view, label, sort, dir, onSort, ...rest }) {
         </thead>
         <tbody>
           {items.map((it, i) => (
-            <tr key={it.key} className={cx(it.selected && 'selected', it.tutorial && 'tutorial')} style={{ animationDelay: Math.min(i, 12) * 25 + 'ms' }} title={it.title} aria-current={it.selected ? 'true' : undefined} onClick={it.select || it.open} onDoubleClick={it.open} onKeyDown={(e) => { if (e.key === 'Enter' && it.select && !e.target.closest('.links')) it.open(); }} data-testid={it.testid} tabIndex={0} aria-selected={it.selected ? "true" : "false"}>
+            <tr key={it.key} className={cx(it.selected && 'selected', it.tutorial && 'tutorial')} style={{ animationDelay: Math.min(i, 12) * 25 + 'ms' }} title={it.title} aria-current={it.selected ? 'true' : undefined} onClick={it.select || it.open} onDoubleClick={it.open} onKeyDown={(e) => { if (e.key === 'Enter' && it.select && !e.target.closest('.links')) it.open(); }} data-testid={it.testid}>
               <td><span className="yr-files__cell"><Badge kind={it.badge} /><button type="button" className="yr-files__name">{it.name}</button>{it.chips}</span></td>
               <td>{it.code}</td>
               <td className="yr-files__hide pj-details">{it.details}</td>

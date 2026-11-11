@@ -23,6 +23,7 @@ import { evaCompute } from '../logic/eva.js';
 import { activityState } from '../logic/activityProps.js';
 import { runCommand, COMMANDS } from '../logic/console.js';
 import { actFinishDay, actStartDay } from '../../util/finishDay.js';
+import { keyActivate } from '../../util/keyActivate.js';
 
 function Report({ app, runs }) {
   const pf = planFacts(app), pc = PB.counts(problemsOf(app));

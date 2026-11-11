@@ -1,5 +1,6 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import { keyActivate } from '../util/keyActivate.js';
 
 const mono = "var(--font-mono)";
 const cell = { fontFamily: mono, fontSize: 11 };

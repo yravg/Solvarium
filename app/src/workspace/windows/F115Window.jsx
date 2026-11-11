@@ -90,7 +90,7 @@ export default function F115Window({ api }) {
                   const bg = diff && changed.has(ref) ? CHANGED : computed.has(ref) ? COMPUTED : undefined;
                   return <td key={ref} onClick={() => setSel(ref)} data-ref={ref} data-changed={diff && changed.has(ref) ? '1' : undefined}
                     style={{ border: '1px solid var(--line)', padding: '0 4px', minWidth: 28, maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: 'cell',
-                      background: bg, outline: sel === ref ? '2px solid #3F76A6' : undefined, color: typeof (x && x.v) === 'number' && x.v < 0 ? '#9B2C1F' : undefined }} role="button" tabIndex={0} onKeyDown={keyActivate(() => setSel(ref))}>{text}</td>;
+                      background: bg, outline: sel === ref ? '2px solid #3F76A6' : undefined, color: typeof (x && x.v) === 'number' && x.v < 0 ? '#9B2C1F' : undefined }}>{text}</td>;
                 })}
               </tr>
             ))}

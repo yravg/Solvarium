@@ -12,7 +12,6 @@ import { tr } from '../../../i18n/index.js';
 import { rowsCsv, download } from '../../../analysis/forensics/xlsx.js';
 import { KpiBand, KpiTile, StatusPill, Table, Th, Tabs, Input } from '../../../design/ui';
 import './timecost.css';
-import { keyActivate } from '../../../util/keyActivate.js';
 
 // Time–Cost · Crash (TimeCost.dc.html): KPI cards, total cost vs duration curve, step log, manual cut, acceleration
 // and the logic network preview. F20 engine, F21 screen, F44 acceleration box.

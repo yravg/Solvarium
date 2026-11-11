@@ -9,6 +9,7 @@ import { changeRows, critCompare, fragnetView, searchSchedule, leftView, LEFT_VI
 import { editActivity } from '../logic/inspector.js';
 import { fromEvent } from '../logic/keys.js';
 import F84Review from './F84Review.jsx';
+import { keyActivate } from '../../util/keyActivate.js';
 
 const ROW_H = 26, VIEW_H = 360, TONE = { late: '#B4451F', early: '#2E7D4F', same: '#6B6650', none: '#6B6650' };
 
@@ -104,7 +105,7 @@ export default function F84Window({ api, props }) {
                   {rows.slice(win.from, win.to).map((r, i) => {
                     const idx = win.from + i, S = cur.res.S[r.id], F = cur.res.F[r.id], isFrag = frag.has(r.id), crit = cur.res.critical.has(r.id);
                     return (
-                      <tr key={r.id} role="row" aria-rowindex={idx + 1} aria-selected={sel.includes(r.id) || idx === row} onClick={() => { setGrid({ row: idx, editing: false }); pick(r.id); }} data-testid={'f84-row-' + r.id} style={{ height: ROW_H, cursor: 'pointer' }} tabIndex={0} onKeyDown={keyActivate(() => { setGrid({ row: idx, editing: false }); pick(r.id); })}>
+                      <tr key={r.id} role="row" aria-rowindex={idx + 1} aria-selected={sel.includes(r.id) || idx === row} onClick={() => { setGrid({ row: idx, editing: false }); pick(r.id); }} data-testid={'f84-row-' + r.id} style={{ height: ROW_H, cursor: 'pointer' }}>
                         <td>{r.dot ? <span title={t('ws.pl2s.changed')} aria-label={t('ws.pl2s.changed')} data-testid="f84-dot" style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 4, background: '#2E7D4F' }} /> : null}</td>
                         <td className="c4-mono">{r.id}</td>
                         <td>{r.name} {isFrag ? <Chip kind="warn" testid="f84-fragtag">{t('ws.pl2s.fragnet')}</Chip> : null}</td>

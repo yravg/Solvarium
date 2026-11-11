@@ -8,7 +8,6 @@ import { G } from '../shell/glyphs.jsx';
 import { Dialog } from './imexKit.jsx';
 import { rows as flatRows, dot } from '../../bim/explorer.js';
 import { RULE_MODES, SET_FIELDS, SET_OPS, ruleIds, setTree } from '../../bim/sets.js';
-import { keyActivate } from '../../util/keyActivate.js';
 
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const Row = ({ label, children }) => <label className="bim-fr"><span>{label}</span>{children}</label>;

@@ -18,6 +18,7 @@ import strings from '../../i18n/ws/pl2o.js';
 import ugw from '../../i18n/ws/ugw.js';
 import { Seg, Field, NumInput, Badge, Section, WinFrame, inputStyle, C, mono, useAppRev, useViewer, thStyle, tdStyle } from './c03ui.jsx';
 import boards from '../../i18n/ws/boards.js';
+import { keyActivate } from '../../util/keyActivate.js';
 
 const fmtN = (v) => String(Math.round(v * 100) / 100).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const DAY = 86400000;
@@ -307,7 +308,7 @@ export default function F72Window({ api, props }) {
             {view === 'combined' && model ? (
               <div data-testid="f72-combined" style={{ maxHeight: 180, overflow: 'auto', borderTop: '1px solid ' + C.line }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11.5 }}><tbody>
-                  {ED.activityRows(model).map(r => <tr key={r.id} onClick={() => !r.free && api.select([r.id])} style={{ cursor: r.free ? 'default' : 'pointer', background: !r.free && api.selection().includes(r.id) ? '#E8DFC9' : undefined }} tabIndex={0} onKeyDown={keyActivate(() => !r.free && api.select([r.id]))}>
+                  {ED.activityRows(model).map(r => <tr key={r.id} onClick={() => !r.free && api.select([r.id])} style={{ cursor: r.free ? 'default' : 'pointer', background: !r.free && api.selection().includes(r.id) ? '#E8DFC9' : undefined }} tabIndex={r.free ? undefined : 0} onKeyDown={keyActivate(() => !r.free && api.select([r.id]))}>
                     <td style={{ ...tdStyle, textAlign: 'left' }}>{r.free ? '' : r.id}</td><td style={{ ...tdStyle, textAlign: 'left' }}>{r.name}</td><td style={tdStyle}>{fmt(r.t1)}</td><td style={tdStyle}>{fmt(Math.max(r.t1, r.t2 - 1))}</td><td style={tdStyle}>{fmtN(r.x1)} - {fmtN(r.x2)}</td></tr>)}
                 </tbody></table>
               </div>) : null}

@@ -9,6 +9,7 @@ import { compare, barBox, deltaText } from '../logic/sideBySide.js';
 import { sideDiff, bringActivities, bringResource, missingResources } from '../logic/versionBring.js';
 import { injectCss } from './injectCss.js';
 import css from './w3win.css?inline';
+import { keyActivate } from '../../util/keyActivate.js';
 
 injectCss('w3win', css);
 

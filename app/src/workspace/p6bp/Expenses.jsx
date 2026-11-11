@@ -8,6 +8,7 @@ import ColumnChooser from './ColumnChooser.jsx';
 import { ACCRUAL, actPct, addExpense, colsOf, commitExpenses, deleteExpense, derived, patchExpense, projectExpenseCount } from './w5.js';
 import { expenseView } from './w13b.js';
 import Confirm from './Confirm.jsx';
+import { keyActivate } from '../../util/keyActivate.js';
 
 addStrings(strings);
 

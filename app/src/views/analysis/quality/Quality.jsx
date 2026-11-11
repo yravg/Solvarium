@@ -16,6 +16,7 @@ import { coverage } from '../../../analysis/risk/uncertainty.js';
 import { riskState } from '../risk/common.jsx';
 import { sourceKey } from '../../../analysis/quality/cleanse.js';
 import FloatDiagnostics from './FloatDiagnostics.jsx';
+import { keyActivate } from '../../../util/keyActivate.js';
 
 const DRILL_PAGE = 25; // drill-down rows shown before "Show all N"
 
@@ -168,7 +169,7 @@ export default function Quality({ ctx }) {
     <div className="anq" data-testid="quality-screen">
       <div className="anq-cards" style={{ '--n': g.cards.length + 1 }}>
         {g.cards.map(k => (
-          <div key={k.lbl} data-testid={k.key ? 'guard-' + k.key : undefined} className={'card' + (k.id && k.n ? ' click' : '') + (k.tone === 'bad' ? ' bad' : '')} onClick={() => k.n && focus(ctx, k.ids || k.id, k.lbl)} title={k.id && k.n ? tr('quality.select_in_the_gantt', { id: k.id }) : undefined} role="button" tabIndex={0} onKeyDown={keyActivate(() => k.n && focus(ctx, k.ids || k.id, k.lbl))}>
+          <div key={k.lbl} data-testid={k.key ? 'guard-' + k.key : undefined} className={'card' + (k.id && k.n ? ' click' : '') + (k.tone === 'bad' ? ' bad' : '')} onClick={() => k.n && focus(ctx, k.ids || k.id, k.lbl)} title={k.id && k.n ? tr('quality.select_in_the_gantt', { id: k.id }) : undefined} role={k.n ? 'button' : undefined} tabIndex={k.n ? 0 : undefined} onKeyDown={keyActivate(() => k.n && focus(ctx, k.ids || k.id, k.lbl))}>
             <span className="cap">{k.lbl}</span><b style={{ fontSize: 16, lineHeight: '22px', color: TONE[k.tone] }}>{k.n}</b>
             <span className="cap anq-1l">{k.note}</span>
           </div>

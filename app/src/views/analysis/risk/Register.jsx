@@ -68,7 +68,7 @@ export function RegisterPanel({ ctx, st, edit, onEdit, style }) {
         <thead><tr><Th>ID</Th><Th>{tr('risk.risk_event')}</Th><Th>{tr('risk.rr_category')}</Th><Th>{tr('risk.mapped')}</Th><Th>{tr('risk.prob')}</Th><Th>O/ML/P wd</Th><Th>{tr('risk.cost')}</Th><Th>{tr('risk.owner')}</Th><Th>{tr('risk.due')}</Th><Th>{tr('risk.mitigation')}</Th><Th>{tr('risk.score')}</Th></tr></thead>
         <tbody>{rows.map(r => {
           const s0 = score(r), s1 = score(r, true), od = isOverdue(r, asOf), focus = ctx.an.risk && ctx.an.risk.focus === r.id;
-          return <tr key={r.id} className={[onEdit && 'click', focus && 'focus'].filter(Boolean).join(' ') || undefined} data-testid={'risk-row-' + r.id} title={[r.source && tr('risk.rr_source') + ': ' + r.source, r.description].filter(Boolean).join(' · ') || undefined} onClick={onEdit ? () => onEdit(r.id) : undefined} tabIndex={0} onKeyDown={keyActivate(onEdit ? () => onEdit(r.id) : undefined)}>
+          return <tr key={r.id} className={[onEdit && 'click', focus && 'focus'].filter(Boolean).join(' ') || undefined} data-testid={'risk-row-' + r.id} title={[r.source && tr('risk.rr_source') + ': ' + r.source, r.description].filter(Boolean).join(' · ') || undefined} onClick={onEdit ? () => onEdit(r.id) : undefined}>
             <td>{onEdit ? <button type="button" className="lnk" style={{ fontSize: 12, fontWeight: 600, color: 'var(--text)' }}>{r.id}</button> : <b>{r.id}</b>}</td><td title={r.title}>{r.title}</td><td style={{ color: 'var(--muted)' }}>{r.category || '—'}</td><td title={shown(r)}>{shown(r)}</td>
             <td>{r.prob}→{r.postProb ?? r.prob}%</td>
             <td>{r.weather || r.ml == null ? <span style={{ color: 'var(--ok-ink)' }}>{tr('risk.weather_win')}</span> : `${r.o} / ${r.ml} / ${r.p}`}</td>

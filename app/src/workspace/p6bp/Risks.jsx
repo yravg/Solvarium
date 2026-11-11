@@ -6,6 +6,7 @@ import { records } from '../../analysis/timecost/model.js';
 import { selectedIds } from '../shell/adapter.js';
 import { panelLocked, selectedActivity } from './generalStatus.js';
 import { EXT, RISK_COLS, linkRisk, pickRegister, riskChoices, riskRows, rowOf, unlinkRisk } from './w5.js';
+import { keyActivate } from '../../util/keyActivate.js';
 
 addStrings(strings);
 

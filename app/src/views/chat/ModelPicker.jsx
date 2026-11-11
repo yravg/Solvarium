@@ -42,7 +42,7 @@ function Row({ r, id, compare, picked, act, onPick, onHover }) {
   const name = r.auto ? tr('ws.chat.chip_auto') : r.name;
   return (
     <div id={id} role="option" aria-selected={picked} className={'hc-r' + (picked ? ' sel' : '') + (act ? ' act' : '') + (r.locked ? ' lock' : '')}
-      data-testid={'hc-pk-' + r.id} onMouseDown={e => e.preventDefault()} onClick={() => onPick(r)} onMouseMove={onHover} tabIndex={0} onKeyDown={keyActivate(() => onPick(r))}>
+      data-testid={'hc-pk-' + r.id} onMouseDown={e => e.preventDefault()} onClick={() => onPick(r)} onMouseMove={onHover}>
       {compare ? <span className={'hc-cb' + (picked ? ' on' : '')} aria-hidden="true">{picked ? <G n="check" s={10} /> : null}</span> : <span className={'hc-rad' + (picked ? ' on' : '')} aria-hidden="true" />}
       <VendorMark row={r} big />
       <div className="hc-bd">

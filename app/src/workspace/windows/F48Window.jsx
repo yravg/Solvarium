@@ -11,6 +11,7 @@ import * as LC from '../logic/linearChars.js';
 import { parsePredText } from '../../util/preds.js';
 import { saveProject } from './c05ui.jsx';
 import { useAppRev, Chip, Btn, Sec, Check, Tabs, Txt, Sel, Num, saveText, saveXlsx, usePref, tp } from './c12kit.jsx';
+import { keyActivate } from '../../util/keyActivate.js';
 
 const cell = { padding: '3px 6px' };
 const field = { display: 'flex', flexDirection: 'column', gap: 2, fontSize: 11.5, color: 'var(--muted, #6B6B6B)', fontWeight: 600 };
