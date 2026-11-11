@@ -89,7 +89,7 @@ export const schedgenTools = [
   },
   {
     name: 'solv.gen.export', since: '1.3.0', title: 'Export a generated project', annotations: ann.STAGE,
-    description: 'Write a staged project as P6 XER, Excel, MS Project XML or Solvarium JSON (through solv.project.export), or a generated one as Spider JSON with every Spider table (spider) or as Spider .sprj (sprj, once the .sprj writer is merged). Local callers get a file in the bridge out folder.',
+    description: 'Write a staged project as P6 XER, Excel, MS Project XML or Solvarium JSON (through solv.project.export), or a generated one as Spider JSON with every Spider table (spider) or as Spider .sprj (sprj; scripts, triggers, filters, markers and risks are in the Spider JSON only). Local callers get a file in the bridge out folder.',
     input: obj({ project: PROJECT, format: { type: 'string', enum: ['xer', 'xlsx', 'mspdi', 'json', 'spider', 'sprj'] }, inline: bool('Return the content in the answer as well', false) }, ['project', 'format']),
     output: out({ format: str('format'), file: str('file name'), path: { type: ['string', 'null'] }, bytes: int('size'), text: str('content when inline'), base64: str('binary content when inline'), tables: int('non-empty Spider tables') }, ['format', 'bytes']),
     async run(a, ctx) {
@@ -98,10 +98,12 @@ export const schedgenTools = [
       const json = spiderOf(g, rec.sg.version == null ? null : rec.sg.version), tables = Object.values(json).filter(v => Array.isArray(v) && v.length).length;
       let data = JSON.stringify(json), ext = 'json';
       if (a.format === 'sprj') {
-        // the one call site of the .sprj writer (app/src/io/sprjWrite.js, wave/industry-demos): until it is merged, ask for Spider JSON
-        let w = null; try { w = await import('../../app/src/io/sprjWrite.js'); } catch { w = null; }
-        if (!w || typeof w.encodeSprj !== 'function') fail('unavailable', 'the .sprj writer is not merged yet; export format spider (Spider JSON) instead');
-        data = Buffer.from(w.encodeSprj(json)); ext = 'sprj';
+        // the .sprj writer (app/src/io/sprjWrite.js) re-encodes the tables it models into the same Spider sample the industry demos use
+        // (catalog.js DEMO_TEMPLATE, calendar exceptions from DEMO_DONOR); tables the reader has no layout for (scripts, triggers, filters,
+        // markers, risks) stay in the Spider JSON export only
+        const [w, { DEMO_TEMPLATE, DEMO_DONOR }, { readFileSync }] = await Promise.all([import('../../app/src/io/sprjWrite.js'), import('../../app/src/demos/industry/catalog.js'), import('node:fs')]);
+        const at = (f) => readFileSync(new URL(`../../app/public/uploads/demo-files/${f.folder}/${f.name}`, import.meta.url));
+        data = Buffer.from(w.encodeSprj(json, w.withDonorTables(at(DEMO_TEMPLATE), at(DEMO_DONOR)))); ext = 'sprj';
       }
       const f = ctx.ws.write(rec.name.replace(/\.[a-z0-9]+$/i, '') + '-spider', ext, data), o = { format: a.format, file: f.file, path: ctx.remote ? null : f.path, bytes: f.bytes, tables };
       if (a.inline || ctx.remote) { if (ext === 'json') o.text = data; else o.base64 = data.toString('base64'); }
