@@ -4,6 +4,7 @@
 // Same ids as before: the menu entries keep `bar-<menu>` / `bar-menu-<menu>` / `bar-item-<key>` test ids and run the same `act` through
 // `pick` (barActions.runAct), so nothing is re-implemented and the Ctrl+K command registry is untouched.
 // PM-026 (owner 2026-11-07): every item shows an icon, resolving to the P6 icon set (logic/p6Icons.js).
+import { P6_ICONS } from './p6Icons.js';
 
 export const FEATURE_TO_ICON = {
   F01: 'activities', F03: 'calendar', F04: 'g-tag', F05: 'baseline-assign',
@@ -62,7 +63,10 @@ export function itemIcon(it) {
   if (it.key === 'rb:feat') return 'p6:g-spark';
   if (KEY_TO_ICON[it.key]) return 'p6:' + KEY_TO_ICON[it.key];
   if (it.key && it.key.startsWith('w:')) return 'p6:reports';
-  if (it.icon) return it.icon.startsWith('p6:') ? it.icon : 'p6:' + it.icon;
+  if (it.icon) {
+    const raw = it.icon.replace(/^p6:/, '');
+    if (P6_ICONS[raw]) return 'p6:' + raw;
+  }
   return 'p6:g-spark';
 }
 

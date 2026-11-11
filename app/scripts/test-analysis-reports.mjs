@@ -35,7 +35,8 @@ ok(weekStart(U, 'Not/AZone') === Date.UTC(2024, 9, 14), 'an unknown zone falls b
 
 console.log('F46 store');
 let clock = T(2024, 10, 14, 9, 0);
-const api = createStore({ E, storage: mem(), plan: 'free', clock: () => clock, user: 'planner' });
+const testPlan = { tier: 'free', activeLimit: 2, archivesPerWeek: 2 }; // pinned to 2: tests full-plan limits (commit 477dd4cfdb set online free limit to 20)
+const api = createStore({ E, storage: mem(), plan: testPlan, clock: () => clock, user: 'planner' });
 const proj = () => E.datasets.construction();
 const riv = await api.createProject({ project: proj(), code: 'RIV30', name: 'Riverside · 30', identity: { short: 'RIV30', db: 'demo-p6-db' } });
 const hbw = await api.createProject({ project: proj(), code: 'HBW12', name: 'Harbour Works · 12', identity: { short: 'HBW12', db: 'demo-p6-db' } });
@@ -76,7 +77,7 @@ console.log('F46 audit + downgrade');
 const aud = api.audit().filter(a => a.result);
 ok(aud.some(a => a.action === 'import' && a.result === 'refuse' && a.user === 'planner' && a.at), 'refusals are audited with user and time');
 ok(aud.some(a => a.action === 'archive' && a.result === 'allow') && aud.some(a => a.action === 'unarchive' && a.result === 'refuse'), 'archive allow and un-archive refuse audited');
-const st = planStatus([{ id: 1, kind: 'my' }, { id: 2, kind: 'my' }, { id: 3, kind: 'my' }], [], clock);
+const st = planStatus([{ id: 1, kind: 'my' }, { id: 2, kind: 'my' }, { id: 3, kind: 'my' }], [], clock, testPlan);
 ok(st.readOnlyIds.length === 1 && st.readOnlyIds[0] === 3, 'after a downgrade the project beyond the limit is read-only, not deleted');
 const local = createStore({ E, storage: mem() });
 for (let i = 0; i < 3; i++) await local.createProject({ from_template: 'blank' });
