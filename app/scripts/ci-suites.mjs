@@ -141,6 +141,7 @@ export const FAST = [
   'test:ocr-text', // OCR-01: a scanned PDF read in the Home chat (stand-in engine), self-hosted engine pin, OCR worker content policy
   'test:ocr-watch', // OCR-02: the OCR update job's pure parts (character error rate, version order, plan, judge)
   'test:pdfcraft', // PDF-01: PdfCraft window F199: release pin and checksum, archive entries, host bridge, kept versions, frame policy
+  'test:tutorials-gallery', // F201 Tutorials gallery: tiers by rank, search, cluster groups, video path, every manifest entry drawable by its stage
   'test:review-workflow', // REV-01: review and sign-off rules (signed steps in order, author cannot approve, return with reason, locked approval, checksum binding, revisions, audit)
   'test:bim-panes', // IFC / BIM 3D step 4: Settings cleaning, units (metric / imperial, file units), Project Information statistics, zoom to and locked picks
   'test:site-canvas', // G36 site canvas: block model, snap, ties, sequence, image lock, upload check (type by content, size, pages)

@@ -1,0 +1,545 @@
+[
+  {
+    "rank": 3,
+    "id": "PLAN-01",
+    "tier": "Top 5",
+    "title": "First review of a received P6 schedule (drop + ask)",
+    "persona": "planning engineer (contractor or owner's rep)",
+    "summary": "Drop a P6 .xer file and receive a one-page review with size, DCMA health, critical path, and finish variance.",
+    "project": "file",
+    "files": ["samples/tutorials/plan/plan-01-review.xer"],
+    "prompt": "Analyze this schedule",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "drop", "files": ["samples/tutorials/plan/plan-01-review.xer"], "caption": "Drop the received P6 XER" },
+      { "do": "type", "text": "Analyze this schedule", "caption": "Ask for an instant schedule review" },
+      { "do": "send" },
+      { "do": "wait", "match": "First review|Critical path", "timeout": 30000, "caption": "Solvarium evaluates size, logic, critical path, and finish date" }
+    ],
+    "expect": ["First review", "Critical path", "Finish vs data date"],
+    "stage": {
+      "file": "plan-01-review.xer",
+      "question": "Analyze this schedule",
+      "answer": "First review: 5 activities, DCMA score 100/100, finish 18/07/2024",
+      "payoff": "Instant one-page review note without manual clicks"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 33,
+    "id": "PLAN-02",
+    "tier": "Top 50",
+    "title": "Pre-submission schedule QA (DCMA 14 + housekeeping fixes)",
+    "persona": "planning engineer",
+    "summary": "Run DCMA 14 pre-submission compliance check and automatically fix logic defects as a proposal.",
+    "project": "construction",
+    "files": [],
+    "prompt": "Make this schedule DCMA-clean for Friday's submission",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo project" },
+      { "do": "type", "text": "Make this schedule DCMA-clean for Friday's submission", "caption": "Request DCMA compliance review and fixes" },
+      { "do": "send" },
+      { "do": "wait", "match": "Pre-submission check|Lags", "timeout": 30000, "caption": "Skedy audits 14 metrics and proposes lag cleanups" },
+      { "do": "click", "target": "accept", "caption": "Accept applies the cleanse proposal in one undo step" }
+    ],
+    "expect": ["Pre-submission check", "Lags", "FAIL"],
+    "stage": {
+      "question": "Make this schedule DCMA-clean for Friday's submission",
+      "answer": "Pre-submission check: 13 pass, 1 fail. Lags proposal generated.",
+      "payoff": "Cleaned schedule ready for submission with one click"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 19,
+    "id": "PLAN-03",
+    "tier": "Top 20",
+    "title": "Build a schedule from an Excel / CSV activity list",
+    "persona": "planning engineer / subcontractor planner",
+    "summary": "Drop an Excel or CSV task list with durations and predecessors to build a calculated logic network.",
+    "project": "none",
+    "files": ["samples/tutorials/plan/plan-03-activity-list.csv"],
+    "prompt": "build a schedule from this",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "drop", "files": ["samples/tutorials/plan/plan-03-activity-list.csv"], "caption": "Drop the activity list CSV" },
+      { "do": "type", "text": "build a schedule from this", "caption": "Instruct Skedy to generate the schedule" },
+      { "do": "send" },
+      { "do": "wait", "match": "activities|mapping", "timeout": 30000, "caption": "Headers mapped, logic resolved, and schedule calculated" }
+    ],
+    "expect": ["activities", "mapping|links"],
+    "stage": {
+      "file": "plan-03-activity-list.csv",
+      "question": "build a schedule from this",
+      "answer": "Schedule mapped: 6 activities, 6 links, finish calculated",
+      "payoff": "Imported and scheduled without model setup"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 74,
+    "id": "PLAN-04",
+    "tier": "51-75",
+    "title": "Subcontractor schedule received as MS Project .mpp",
+    "persona": "planning engineer (main contractor)",
+    "summary": "Handle an unsupported binary .mpp file with truthful Save As XML guidance and a request draft.",
+    "project": "construction",
+    "files": ["samples/tutorials/plan/plan-04-subcontractor.mpp"],
+    "prompt": "The subcontractor sent an .mpp file",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the project" },
+      { "do": "drop", "files": ["samples/tutorials/plan/plan-04-subcontractor.mpp"], "caption": "Drop the subcontractor .mpp" },
+      { "do": "type", "text": "The subcontractor sent an .mpp file", "caption": "Ask how to handle the .mpp file" },
+      { "do": "send" },
+      { "do": "wait", "match": "Save As|XML Format", "timeout": 30000, "caption": "Skedy explains that .mpp requires Save As XML and drafts an email" }
+    ],
+    "expect": ["Save As", "XML Format", "cannot read a binary MS Project"],
+    "stage": {
+      "file": "plan-04-subcontractor.mpp",
+      "question": "The subcontractor sent an .mpp file",
+      "answer": "Use File > Save As > XML Format (.xml) in MS Project",
+      "payoff": "Clear two-click conversion path instead of a dead end"
+    },
+    "status": "partial",
+    "note": "Solvarium cannot parse binary .mpp files directly; Skedy provides the Save As XML steps and draft request email."
+  },
+  {
+    "rank": 52,
+    "id": "PLAN-05",
+    "tier": "51-75",
+    "title": "Rebuild a schedule from a PDF Gantt printout",
+    "persona": "owner's rep / planning engineer",
+    "summary": "Extract activities, durations, and dates from a text-layer PDF Gantt chart and flag duration-date mismatches.",
+    "project": "none",
+    "files": ["samples/tutorials/plan/plan-05-gantt.pdf"],
+    "prompt": "turn this into a schedule and tell me what does not add up",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "drop", "files": ["samples/tutorials/plan/plan-05-gantt.pdf"], "caption": "Drop the PDF Gantt printout" },
+      { "do": "type", "text": "turn this into a schedule and tell me what does not add up", "caption": "Ask to parse activities and verify printed dates" },
+      { "do": "send" },
+      { "do": "wait", "match": "activity rows|working days", "timeout": 30000, "caption": "Extracts rows and identifies mismatched calendar spans" }
+    ],
+    "expect": ["activity rows", "printed", "working days"],
+    "stage": {
+      "file": "plan-05-gantt.pdf",
+      "question": "turn this into a schedule and tell me what does not add up",
+      "answer": "5 activity rows read; A1030: 5 d printed vs 10 working days",
+      "payoff": "Audited schedule table from PDF without manual retyping"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 56,
+    "id": "PLAN-06",
+    "tier": "51-75",
+    "title": "New schedule from a scope description typed in chat",
+    "persona": "planning engineer / proposal planner",
+    "summary": "Generate a logic-linked draft schedule starting from natural language scope description.",
+    "project": "none",
+    "files": [],
+    "prompt": "New schedule for a 3 storey office building starting 5 January 2027",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "type", "text": "New schedule for a 3 storey office building starting 5 January 2027", "caption": "State building scope and start date" },
+      { "do": "send" },
+      { "do": "wait", "match": "Multi-storey|activities", "timeout": 30000, "caption": "Pre-fills template parameters and shows network summary" },
+      { "do": "click", "target": "accept", "caption": "Accept opens the generated project in Schedule Builder" }
+    ],
+    "expect": ["Multi-storey", "activities", "05/01/2027"],
+    "stage": {
+      "question": "New schedule for a 3 storey office building starting 5 January 2027",
+      "answer": "Multi-storey building template: 14 activities, 20 links, start 05/01/2027",
+      "payoff": "Instantly generates schedule proposal with one Accept click"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 85,
+    "id": "PLAN-07",
+    "tier": "Last 25",
+    "title": "New schedule from the company template library",
+    "persona": "planning engineer (contractor with standard programmes)",
+    "summary": "Explore and instantiate standard industry templates for repeating project scopes.",
+    "project": "none",
+    "files": [],
+    "prompt": "Which templates do we have?",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "type", "text": "Which templates do we have?", "caption": "Query available template library" },
+      { "do": "send" },
+      { "do": "wait", "match": "template|Multi-storey", "timeout": 30000, "caption": "Lists standard templates including building and pipeline" }
+    ],
+    "expect": ["template", "Multi-storey", "Pipeline"],
+    "stage": {
+      "question": "Which templates do we have?",
+      "answer": "Available templates: Multi-storey building, Pipeline spread, Substation",
+      "payoff": "Access standard templates directly in chat"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 77,
+    "id": "PLAN-08",
+    "tier": "Last 25",
+    "title": "Durations from a BoQ and productivity norms",
+    "persona": "planning engineer / estimator-planner",
+    "summary": "Derive activity durations by mapping bill of quantities amounts divided by productivity norms.",
+    "project": "construction",
+    "files": ["samples/tutorials/plan/plan-08-boq.xlsx"],
+    "prompt": "durations from these quantities, 2 crews per front",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "drop", "files": ["samples/tutorials/plan/plan-08-boq.xlsx"], "caption": "Drop the BoQ spreadsheet" },
+      { "do": "type", "text": "durations from these quantities, 2 crews per front", "caption": "Ask to calculate durations using crew productivity" },
+      { "do": "send" },
+      { "do": "wait", "match": "Site clearing|crews|dur", "timeout": 30000, "caption": "Maps BoQ lines and proposes updated working durations" },
+      { "do": "click", "target": "accept", "caption": "Accept updates activity durations in the schedule" }
+    ],
+    "expect": ["Site clearing", "crews", "dur"],
+    "stage": {
+      "file": "plan-08-boq.xlsx",
+      "question": "durations from these quantities, 2 crews per front",
+      "answer": "A3 Site clearing: 600 m2 / (100/day x 2) = 3 d",
+      "payoff": "Traceable quantity-driven durations applied via proposal"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 86,
+    "id": "PLAN-09",
+    "tier": "Last 25",
+    "title": "Draft schedule from a scope / ITB PDF document",
+    "persona": "proposal planner",
+    "summary": "Parse key dates and scope statements from an invitation to tender PDF directly into the New Schedule wizard.",
+    "project": "none",
+    "files": ["samples/tutorials/plan/plan-09-itb.pdf"],
+    "prompt": "tender programme from this",
+    "outcome": "window",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "drop", "files": ["samples/tutorials/plan/plan-09-itb.pdf"], "caption": "Drop the ITB document" },
+      { "do": "type", "text": "tender programme from this", "caption": "Ask to create tender schedule" },
+      { "do": "send" },
+      { "do": "wait", "match": "opened.*New schedule|page", "timeout": 30000, "caption": "Opens New Schedule wizard prefilled with quoted page citations" }
+    ],
+    "expect": ["opened", "New schedule", "page"],
+    "stage": {
+      "file": "plan-09-itb.pdf",
+      "question": "tender programme from this",
+      "answer": "Opened New schedule wizard with dates cited from page 2",
+      "payoff": "Tender schedule setup automated from ITB text"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 92,
+    "id": "PLAN-10",
+    "tier": "Last 25",
+    "title": "Set up project calendars (work week, holidays, seasonal)",
+    "persona": "planning engineer",
+    "summary": "Configure work weeks and holiday exceptions in natural language with automatic CPM recalculation.",
+    "project": "construction",
+    "files": [],
+    "prompt": "Set a 6-day working week with 15 August 2024 as a holiday",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "Set a 6-day working week with 15 August 2024 as a holiday", "caption": "Define working days and holidays" },
+      { "do": "send" },
+      { "do": "wait", "match": "calendar|Holidays added|Finish", "timeout": 30000, "caption": "Previews calendar change and resulting project finish movement" },
+      { "do": "click", "target": "accept", "caption": "Accept commits calendar edits and resolves CPM" }
+    ],
+    "expect": ["calendar", "Holidays added", "Finish"],
+    "stage": {
+      "question": "Set a 6-day working week with 15 August 2024 as a holiday",
+      "answer": "Calendar wd5: Mon-Sat working, 15/08/2024 off, finish moves 20 days earlier",
+      "payoff": "Calendar changes proposed and evaluated before committing"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 99,
+    "id": "PLAN-11",
+    "tier": "Last 25",
+    "title": "WBS and activity codes to the contract structure",
+    "persona": "planning engineer",
+    "summary": "Audit schedule activity coding completeness against project dictionary structure.",
+    "project": "construction",
+    "files": [],
+    "prompt": "Which activities have no discipline code?",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the project" },
+      { "do": "type", "text": "Which activities have no discipline code?", "caption": "Check for missing activity codes" },
+      { "do": "send" },
+      { "do": "wait", "match": "carries no activity codes|code the schedule", "timeout": 30000, "caption": "Identifies uncoded activities and provides dictionary mapping instructions" }
+    ],
+    "expect": ["carries no activity codes", "code the schedule"],
+    "stage": {
+      "question": "Which activities have no discipline code?",
+      "answer": "The open schedule carries no activity codes; drop a dictionary to code",
+      "payoff": "Instantly flags uncoded activities before submission"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 58,
+    "id": "PLAN-12",
+    "tier": "51-75",
+    "title": "Logic and driving-path review before issue",
+    "persona": "lead planner / reviewer",
+    "summary": "Review critical driving path for soft logic, excessive lags, hard constraints, and long durations.",
+    "project": "construction",
+    "files": [],
+    "prompt": "Is the critical path credible?",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "Is the critical path credible?", "caption": "Request driving path credibility audit" },
+      { "do": "send" },
+      { "do": "wait", "match": "Driving path review|A24 → A27 FS\\+2", "timeout": 30000, "caption": "Audits driving path and flags questionable relationships" }
+    ],
+    "expect": ["Driving path review", "A24 → A27 FS\\+2"],
+    "stage": {
+      "question": "Is the critical path credible?",
+      "answer": "Driving path review: lag A24 -> A27 FS+2 drives completion",
+      "payoff": "Pinpoint questionable logic on the critical path in seconds"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 75,
+    "id": "PLAN-13",
+    "tier": "51-75",
+    "title": "Resource loading, histogram and levelling",
+    "persona": "planning engineer / construction manager",
+    "summary": "Assign resource demands to activity scopes in plain words with one undo step.",
+    "project": "construction",
+    "files": [],
+    "prompt": "Load resources: 4 laborers on all Piling activities",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the project" },
+      { "do": "type", "text": "Load resources: 4 laborers on all Piling activities", "caption": "Assign resource requirements" },
+      { "do": "send" },
+      { "do": "wait", "match": "Laborers|piling activities", "timeout": 30000, "caption": "Generates resource assignment edit proposal" },
+      { "do": "click", "target": "accept", "caption": "Accept applies resource loadings to the activities" }
+    ],
+    "expect": ["Laborers", "piling activities"],
+    "stage": {
+      "question": "Load resources: 4 laborers on all Piling activities",
+      "answer": "Assign 4 laborers to all Piling activities (LAB=4)",
+      "payoff": "Bulk resource loading via plain conversation"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 93,
+    "id": "PLAN-14",
+    "tier": "Last 25",
+    "title": "Cost loading for the baseline cash flow",
+    "persona": "planning engineer with cost engineer",
+    "summary": "Load baseline budget allocations from an Excel spreadsheet into activities and WBS.",
+    "project": "construction",
+    "files": ["samples/tutorials/plan/plan-14-budget.xlsx"],
+    "prompt": "cost-load from this budget",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "drop", "files": ["samples/tutorials/plan/plan-14-budget.xlsx"], "caption": "Drop the budget breakdown workbook" },
+      { "do": "type", "text": "cost-load from this budget", "caption": "Instruct Skedy to load activity costs" },
+      { "do": "send" },
+      { "do": "wait", "match": "Unmapped money|BAC", "timeout": 30000, "caption": "Maps budget line items to WBS/activities and previews BAC increase" },
+      { "do": "click", "target": "accept", "caption": "Accept writes budget values to activity cost fields" }
+    ],
+    "expect": ["Unmapped money|BAC", "loaded|duration"],
+    "stage": {
+      "file": "plan-14-budget.xlsx",
+      "question": "cost-load from this budget",
+      "answer": "Budget mapped: BAC 0 -> 19,000, spread by duration",
+      "payoff": "Automated baseline cost loading ready for cash flow S-curves"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 43,
+    "id": "PLAN-15",
+    "tier": "Top 50",
+    "title": "Baseline approval package (freeze, export, report)",
+    "persona": "planning engineer",
+    "summary": "Assemble baseline submission package including milestone forecasts, DCMA summary, and export instructions.",
+    "project": "construction",
+    "files": [],
+    "prompt": "Prepare the baseline submission package for the client",
+    "outcome": "draft",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the project" },
+      { "do": "type", "text": "Prepare the baseline submission package for the client", "caption": "Request complete baseline package preparation" },
+      { "do": "send" },
+      { "do": "wait", "match": "Package contents|export to XER", "timeout": 30000, "caption": "Drafts package checklist, milestone forecast table, and export steps" }
+    ],
+    "expect": ["Package contents", "export to XER"],
+    "stage": {
+      "question": "Prepare the baseline submission package for the client",
+      "answer": "Baseline package drafted: contents, milestone table, XER export",
+      "payoff": "All contractual baseline submission items assembled in one draft"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 18,
+    "id": "PLAN-16",
+    "tier": "Top 20",
+    "title": "Basis of schedule / schedule narrative",
+    "persona": "planning engineer",
+    "summary": "Generate a comprehensive Basis of Schedule narrative document citing open project facts.",
+    "project": "construction",
+    "files": [],
+    "prompt": "Write the basis of schedule narrative",
+    "outcome": "draft",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "Write the basis of schedule narrative", "caption": "Generate Basis of Schedule draft" },
+      { "do": "send" },
+      { "do": "wait", "match": "basis of schedule|Scope and structure|Calendars", "timeout": 30000, "caption": "Drafts narrative with scope, calendars, key dates, critical path, and quality" }
+    ],
+    "expect": ["basis of schedule", "Scope and structure", "Calendars"],
+    "stage": {
+      "question": "Write the basis of schedule narrative",
+      "answer": "Drafted Basis of Schedule with 7 cited sections ready for Word export",
+      "payoff": "Eliminates a full day of manual narrative writing"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 70,
+    "id": "PLAN-17",
+    "tier": "51-75",
+    "title": "Check the schedule against contract key dates and spec",
+    "persona": "planning engineer / owner's rep",
+    "summary": "Compare forecast milestone dates against contractual key dates extracted from agreement text.",
+    "project": "construction",
+    "files": ["samples/tutorials/plan/plan-17-contract.txt"],
+    "prompt": "Check the schedule against the contract key dates",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the project" },
+      { "do": "drop", "files": ["samples/tutorials/plan/plan-17-contract.txt"], "caption": "Drop contract clauses" },
+      { "do": "type", "text": "Check the schedule against the contract key dates", "caption": "Ask to verify milestone compliance" },
+      { "do": "send" },
+      { "do": "wait", "match": "Key Date|Taking-Over|late|on time", "timeout": 30000, "caption": "Evaluates key date forecast variance and proposes contract milestone records" },
+      { "do": "click", "target": "accept", "caption": "Accept registers key dates into Contract management" }
+    ],
+    "expect": ["Key Date", "Taking-Over", "late|on time"],
+    "stage": {
+      "file": "plan-17-contract.txt",
+      "question": "Check the schedule against the contract key dates",
+      "answer": "3 key dates evaluated: Taking-Over forecast 5 wd late against clause 10.1",
+      "payoff": "Immediate contract date compliance verification"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 81,
+    "id": "PLAN-18",
+    "tier": "Last 25",
+    "title": "Merge subcontractor schedules into the master",
+    "persona": "planning engineer (main contractor / EPC integrator)",
+    "summary": "Merge subcontractor programme into master schedule with automatic namespace prefixing and interface tie-ins.",
+    "project": "construction",
+    "files": ["samples/tutorials/plan/plan-18-mep-sub.xer"],
+    "prompt": "merge the MEP update into the master",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the master schedule" },
+      { "do": "drop", "files": ["samples/tutorials/plan/plan-18-mep-sub.xer"], "caption": "Drop subcontractor schedule" },
+      { "do": "type", "text": "merge the MEP update into the master", "caption": "Request schedule integration" },
+      { "do": "send" },
+      { "do": "wait", "match": "Master finish|calendar days|prefix", "timeout": 30000, "caption": "Prefixes conflicting IDs, groups into WBS phase, and proposes tie-in links" },
+      { "do": "click", "target": "accept", "caption": "Accept commits merged activities as one undo step" }
+    ],
+    "expect": ["Master finish", "calendar days", "prefix"],
+    "stage": {
+      "file": "plan-18-mep-sub.xer",
+      "question": "merge the MEP update into the master",
+      "answer": "MEP activities added under new WBS node with tie-in links",
+      "payoff": "Subcontractor network safely merged with ID collision prevention"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 65,
+    "id": "PLAN-19",
+    "tier": "51-75",
+    "title": "Answer the client's review comments on a baseline submission",
+    "persona": "planning engineer",
+    "summary": "Process client review comment register into actionable schedule edits and response documentation.",
+    "project": "construction",
+    "files": ["samples/tutorials/plan/plan-19-comments.xlsx"],
+    "prompt": "answer these comments",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the baseline project" },
+      { "do": "drop", "files": ["samples/tutorials/plan/plan-19-comments.xlsx"], "caption": "Drop the comment register workbook" },
+      { "do": "type", "text": "answer these comments", "caption": "Ask Skedy to propose actions and response sheet" },
+      { "do": "send" },
+      { "do": "wait", "match": "Comment|states a change|response", "timeout": 30000, "caption": "Maps comments to activities and generates required changes proposal" }
+    ],
+    "expect": ["Comment", "states a change", "response"],
+    "stage": {
+      "file": "plan-19-comments.xlsx",
+      "question": "answer these comments",
+      "answer": "Comment 1 proposes duration change; response table opened in Drafts",
+      "payoff": "Turns review comments directly into verified schedule updates"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 87,
+    "id": "PLAN-20",
+    "tier": "Last 25",
+    "title": "Round-trip check before handing a file back to P6",
+    "persona": "planning engineer",
+    "summary": "Execute XER pre-export fidelity check to guarantee exact round-trip parity with Primavera P6.",
+    "project": "construction",
+    "files": [],
+    "prompt": "run the round-trip check before I hand the file back to P6",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the working project" },
+      { "do": "type", "text": "run the round-trip check before I hand the file back to P6", "caption": "Request P6 round-trip verification" },
+      { "do": "send" },
+      { "do": "wait", "match": "Round-trip check|DCMA|export", "timeout": 30000, "caption": "Compares in-memory project against export XER tables and validates DCMA" }
+    ],
+    "expect": ["Round-trip check", "DCMA", "export"],
+    "stage": {
+      "question": "run the round-trip check before I hand the file back to P6",
+      "answer": "Round-trip check: activities, links, and dates match perfectly",
+      "payoff": "Export with confidence that P6 imports without discrepancies"
+    },
+    "status": "works"
+  }
+]
