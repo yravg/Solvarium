@@ -35,5 +35,6 @@ export function periodsFor(formNotice, override) {
   const f = formNotice || {}, o = override || {}, num = (v) => (v == null || v === '' ? null : Number(v));
   const delayDays = num(o.delayNoticeDays) ?? f.delayDays ?? null, claimDays = num(o.detailedClaimDays) ?? f.claimDays ?? null;
   if (delayDays == null) return null;
-  return { delayDays, claimDays, unit: o.unit || f.unit || 'calendar', timeBar: o.timeBar ?? f.timeBar ?? false, overridden: num(o.delayNoticeDays) != null || num(o.detailedClaimDays) != null };
+  const unit = o.unit || (num(o.delayNoticeDays) != null && f.unit === 'week' ? 'calendar' : f.unit) || 'calendar';
+  return { delayDays, claimDays, unit, timeBar: o.timeBar ?? f.timeBar ?? false, overridden: num(o.delayNoticeDays) != null || num(o.detailedClaimDays) != null };
 }

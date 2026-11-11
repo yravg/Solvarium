@@ -31,7 +31,8 @@ export const agentActions = {
       const text = lessons.length ? `Earlier on this scope: ${lessons.length} accepted change${lessons.length > 1 ? 's' : ''} (see references).\n` + msg.text : msg.text;
       m = { ...msg, text, refs: refsFor({ tag, chips: msg.chips || [], lessons, text: msg.text }) };
     }
-    const mem = msg.role === 'agent' && msg.proposal && this._agentTurn && this._agentTurn.mem || []; // agent memory: similar earlier edits on similar projects
+    const isEditProposal = (p) => !!(p && !p.action && !p.dash && !p.planOnly && (p.structural || (Array.isArray(p.edits) && p.edits.length > 0) || (Array.isArray(p.rows) && p.rows.length > 0)));
+    const mem = msg.role === 'agent' && isEditProposal(msg.proposal) && this._agentTurn && this._agentTurn.mem || []; // agent memory: similar earlier edits on similar projects
     if (mem.length) m = { ...m, text: `Earlier on similar projects: ${mem.length} edit${mem.length > 1 ? 's' : ''} (see references).\n` + m.text, refs: [...(m.refs || []), ...memoryRefs(mem)] };
     const t = m.t || Date.now() + Math.random();
     this.setState(s => ({ agent: { ...s.agent, msgs: [...s.agent.msgs, { ...m, t }] } }));

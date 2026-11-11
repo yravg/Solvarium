@@ -17,13 +17,12 @@ import * as Agent from './agent.js';
 import { controlIntent, parseVariation, eacMethods, monthlySpend, paymentsOf, cashInTable, reconcileBudget, commitmentTable,
   eacText, cashFlowText, cashInText, reconcileText, commitmentText } from './costControl.js';
 import { valueSheet, mapCostReport, applyCostFix } from './costActuals.js';
-import { factsOf } from './answersApp.js';
+import { factsOf, baselineRev } from './answersApp.js';
 import { evaCompute, forecastCost } from '../workspace/logic/eva.js';
 import { finishDayOf } from '../util/finishDay.js';
 import { crImpact } from '../workspace/logic/control.js';
 import { activityBac } from '../analysis/gantt/progress.js';
 import { isoOf } from '../workspace/logic/projectProps.js';
-import { baselineOf } from '../workspace/logic/versions.js';
 import { dmy } from '../analysis/forensics/rev.js';
 import { bestEffort } from '../util/safe.js';
 
@@ -61,10 +60,8 @@ async function basisOf(app, deps) {
       revs = (await loadRevisions({ ...store, project: app.project, meta: { rev: f.rev, name: f.name }, startDate: f.startDate })).filter(r => !r.tia);
     } catch (e) { bestEffort('cost control: saved versions')(e); revs = []; }
   }
-  if (revs.length < 2) return { project: null, label: 'the open schedule itself (no second version saved)' };
-  const b = baselineOf(app.project), c = app._custom && app._custom.proj;
-  const row = b && c ? (app.state.projRows || []).find(r => r.id === c.id) : null, cut = row && row.cutoffs.find(x => String(x.ver) === b.version), r = cut && revs.find(x => x.key === cut.id);
-  return r ? { project: r.project, label: `${r.label} (designated baseline)` } : { project: revs[0].project, label: `${revs[0].label} (first saved version)` };
+  const b = baselineRev(app, revs);
+  return b ? { project: b.rev.project, label: `${b.rev.label} (${b.why})` } : { project: null, label: 'the open schedule itself (no second version saved)' };
 }
 
 function eva(project, baseline, startDate) {
