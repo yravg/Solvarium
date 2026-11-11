@@ -82,7 +82,7 @@ export default function SettingsTab({ v, app }) {
                   {items.map(i => (
                     <li key={i.id}>
                       <button type="button" className={'s-ni' + (i.id === page && !res ? ' on' : '')} aria-current={i.id === page && !res ? 'page' : undefined}
-                        data-testid={LEGACY_NAV[i.id] || 'settings-nav-' + i.id} onClick={() => go(i.id)}>
+                        data-testid={LEGACY_NAV[i.id] || 'settings-nav-' + i.id} title={label(i.id)} onClick={() => go(i.id)}>
                         <Ic n={i.icon} /><span><Mk text={label(i.id)} q={q} /></span>
                         {i.badge ? <span className="s-bd">{tr('ws.set.badge_' + i.badge)}</span> : null}
                         {i.id === 'updates' && upd.u.dot ? <span className="s-dot-u" role="img" aria-label={tr('ws.set.upd_dot')} data-testid="settings-update-dot" /> : null}

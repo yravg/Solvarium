@@ -114,9 +114,9 @@ input[type="text"], input[type="search"], input[type="number"], input[type="date
 .ribbon:not(.icons) .rb-items > .cmd, .ribbon:not(.icons) .rb-cl-subs .cmd { flex-direction: row; justify-content: flex-start; gap: 6px; height: 26px; min-width: 0; max-width: 150px; padding: 0 6px; font: 450 12px/16px var(--font-sans); }
 .ribbon:not(.icons) .rb-items > .cmd > svg { width: 16px; height: 16px; display: block; }
 .ribbon:not(.icons) .rb-items > .cmd span { max-width: 120px; }
-.ribbon:not(.icons) .rb-items > .cmd:first-child { grid-row: span 3; flex-direction: column; justify-content: center; gap: 4px; height: 78px; min-width: 52px; max-width: 76px; text-align: center; }
+.ribbon:not(.icons) .rb-items > .cmd:first-child { grid-row: span 3; flex-direction: column; justify-content: center; gap: 4px; height: 78px; min-width: 52px; max-width: 88px; text-align: center; }
 .ribbon:not(.icons) .rb-items > .cmd:first-child > svg { width: 24px; height: 24px; }
-.ribbon:not(.icons) .rb-items > .cmd:first-child span { white-space: normal; max-width: 68px; line-height: 14px; }
+.ribbon:not(.icons) .rb-items > .cmd:first-child span { white-space: normal; max-width: 76px; line-height: 14px; } /* T-UI-AUDIT F14: one-word labels (SolvaHealth, Comparison, Currencies) fit; a longer one wraps to two lines and the button title holds the full name */
 .ribbon:not(.icons) .rb-undo { width: auto; height: 26px; }
 .ribbon:not(.icons) .rb-undo .cmd { flex-direction: row; gap: 6px; height: 26px; padding: 0 12px 0 6px; font: 450 12px/16px var(--font-sans); }
 .ribbon:not(.icons) .tbx.grp-cur { border-color: var(--line); }
