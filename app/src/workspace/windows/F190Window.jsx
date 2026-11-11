@@ -25,6 +25,7 @@ export default function F190Window({ api, props }) {
   const [busy, setBusy] = React.useState('');
   const [res, setRes] = React.useState(null);
   const [keep, setKeep] = React.useState(true);
+  const [real, setReal] = React.useState(false); // T-GEN-01: Generate realistic detail (SchedGen)
   const [fail, setFail] = React.useState('');
   const [thinking, setThinking] = React.useState(false);
   const mainRef = React.useRef(null);
@@ -58,7 +59,7 @@ export default function F190Window({ api, props }) {
   const build = async (keepUnmatched = keep) => {
     setThinking(true); setFail('');
     try {
-      const r = await (await seam()).buildNow(api, st, drop, { keepUnmatched });
+      const r = await (await seam()).buildNow(api, st, drop, { keepUnmatched, realistic: real });
       setRes(r);
     } catch (e) { setFail(String((e && e.message) || e)); }
     setThinking(false);
@@ -100,7 +101,9 @@ export default function F190Window({ api, props }) {
     {q && !q.required ? <Btn data-testid="ns-skip" onClick={skip}>{t('ws.ns.skip')}</Btn> : null}
     <Btn primary data-testid="ns-next" onClick={next}>{t('ws.ns.next')}</Btn></>);
   else if (view === 'drop') foot = <Btn data-testid="ns-back" onClick={() => go(nextKey(st) === 'summary' ? 'summary' : nextKey(st))}>{t('ws.ns.back')}</Btn>;
-  else if (view === 'summary') foot = (<><Btn data-testid="ns-back" onClick={() => go(QUESTIONS[QUESTIONS.length - 1].key)}>{t('ws.ns.back')}</Btn><span className="sp" /><Btn primary data-testid="ns-build" onClick={() => build()}>{t('ws.ns.build')}</Btn></>);
+  else if (view === 'summary') foot = (<><Btn data-testid="ns-back" onClick={() => go(QUESTIONS[QUESTIONS.length - 1].key)}>{t('ws.ns.back')}</Btn><span className="sp" />
+    <label className="ns-check" title={t('ws.ns.realistic_hint')}><input type="checkbox" checked={real} data-testid="ns-realistic" onChange={e => setReal(e.target.checked)} />{t('ws.ns.realistic')}</label>
+    <Btn primary data-testid="ns-build" onClick={() => build()}>{t('ws.ns.build')}</Btn></>);
   else if (view === 'review') foot = (<><Btn data-testid="ns-back" onClick={() => go('summary')}>{t('ws.ns.back')}</Btn><span className="sp" /><Btn primary data-testid="ns-continue" onClick={() => setRes({ ...res, seen: true })}>{t('ws.ns.continue')}</Btn></>);
   else if (view === 'result') foot = (<><Btn data-testid="ns-back" onClick={() => go('summary')}>{t('ws.ns.back')}</Btn><span className="sp" />{res && res.ok ? <Btn primary data-testid="ns-accept" onClick={accept}>{t('ws.ns.accept')}</Btn> : null}</>);
 

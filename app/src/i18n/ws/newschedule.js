@@ -77,6 +77,8 @@ const S = {
   'ws.ns.chg_dur': ['Duration now {to} wd', 'Durasi kini {to} hk'], 'ws.ns.chg_name': ['Name now {to}', 'Nama kini {to}'], 'ws.ns.chg_wbs': ['WBS now {to}', 'WBS kini {to}'], 'ws.ns.chg_logic': ['{to} links from the file', '{to} hubungan dari berkas'],
   'ws.ns.chg_under': ['Under WBS {wbs}', 'Di bawah WBS {wbs}'], 'ws.ns.more_rows': ['and {n} more rows', 'dan {n} baris lain'],
   'ws.ns.keep_unmatched': ['Keep template rows with no match', 'Pertahankan baris templat tanpa kecocokan'],
+  'ws.ns.realistic': ['Generate realistic detail', 'Buat detail yang realistis'],
+  'ws.ns.realistic_hint': ['Fill in work types, quantities, crews, costs, three-point ranges, user fields, formulas, filters and scripts from the learned library. What you entered is kept.', 'Isi jenis pekerjaan, kuantitas, kru, biaya, rentang tiga titik, field pengguna, rumus, filter dan skrip dari pustaka yang dipelajari. Isian Anda tetap.'],
   'ws.ns.assump': ['Assumptions and warnings', 'Asumsi dan peringatan'], 'ws.ns.continue': ['Continue to the result', 'Lanjut ke hasil'],
   'ws.ns.result_t': ['Result: {n} activities, finish {date}', 'Hasil: {n} kegiatan, selesai {date}'],
   'ws.ns.bars': ['Schedule preview, {n} of {total} activities shown', 'Pratinjau jadwal, {n} dari {total} kegiatan ditampilkan'],
