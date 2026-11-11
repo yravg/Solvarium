@@ -164,7 +164,7 @@ export function FavTabStar({ app }) {
 
 // The suggestion card the left panel shows bottom right (favs.css .ws-favtoast), reused by the layout recommendation
 // (P6BP-233) with its own test ids and buttons. `primary` / `secondary` are { id, label, onClick }; an Undo notice uses secondary.
-export function SugCard({ id, title, text, note, primary, secondary, dismissId, dismissLabel, onDismiss, bar = false, className = '' }) {
+export function SugCard({ id, title, text, note, primary, secondary, dismissId, dismissLabel, onDismiss, onTimeout, bar = false, className = '' }) {
   const b = secondary || primary;
   return (
     <div className={'ws-favtoast' + (className ? ' ' + className : '')} role="status" aria-live="polite" data-testid={id}>
@@ -174,9 +174,16 @@ export function SugCard({ id, title, text, note, primary, secondary, dismissId, 
         <button type="button" className="ib" aria-label={dismissLabel} title={dismissLabel} data-testid={dismissId} onClick={onDismiss}><G n="x" s={12} /></button>
       </div>
       {note ? <p>{note}</p> : null}
-      {bar ? <i className="bar" onAnimationEnd={onDismiss} /> : null}
+      {bar ? <i className="bar" onAnimationEnd={onTimeout || onDismiss} /> : null}
     </div>
   );
+}
+
+// The one bottom-right column every suggestion card is portalled into, so two cards stack with a gap instead of covering each other.
+export function toastHost() {
+  let el = document.getElementById('ws-toaststack');
+  if (!el) { el = document.createElement('div'); el.id = 'ws-toaststack'; el.className = 'ws-toaststack'; document.body.appendChild(el); }
+  return el;
 }
 
 // Bottom right: "Suggested left panel" with a 5 second bar, paused on hover; no click changes nothing. After a pick: the Undo notice.
@@ -191,7 +198,7 @@ export function FavToast({ app }) {
   React.useEffect(() => {
     const was = last.current;
     last.current = { tab, wins };
-    if (tab !== was.tab) { const id = F.suggestFor(F.readFavs(), { tab }, keys); if (id) notify({ kind: 'sug', id, why: itemName(app, 'tab:' + tab) }); return; }
+    if (tab !== was.tab) { const id = F.suggestFor(F.readFavs(), { tab }, keys); if (id) notify({ kind: 'sug', id, why: itemName(app, 'tab:' + tab) }); else setT(x => (x && x.kind === 'sug' ? null : x)); return; } // a suggestion made for another screen goes
     const added = wins.split(' ').filter(k => k && !was.wins.split(' ').includes(k)).pop();
     if (added) { const fid = ws.wins[added].id, id = F.suggestFor(F.readFavs(), { feature: fid }, keys); if (id) notify({ kind: 'sug', id, why: app.wsFeatureName(fid) }); }
   }, [tab, wins]);
@@ -206,6 +213,6 @@ export function FavToast({ app }) {
       primary={sug ? { id: 'ws-fav-use', label: tr('ws.fav.use'), onClick: () => { pickTpl(t.id, app); } } : null}
       secondary={sug ? null : { id: 'ws-fav-undo', label: tr('ws.fav.undo'), onClick: () => { F.patchFavs({ left: t.prev }); close(); } }}
       dismissId="ws-fav-dismiss" dismissLabel={tr('ws.fav.dismiss')} onDismiss={close} bar />,
-    document.body,
+    toastHost(),
   );
 }
