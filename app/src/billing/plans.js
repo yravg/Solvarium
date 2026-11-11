@@ -5,7 +5,7 @@
 // The F46 rules themselves live in analysis/reports/plan.js; this module never copies them.
 import { FREE_PLAN } from '../analysis/reports/plan.js';
 
-// ponytail: prices are DRAFT recommendations until Enrico sets them (D4, audit later). D3 is made: Xendit bills
+// Prices are final (owner decision 2026-11-11). D3 is made: Xendit bills
 // customers in Indonesia in IDR, Paddle (merchant of record) bills everyone else in USD. `price` / `currency`
 // stay the USD default for callers that read one price; `prices` is the table by currency (major units).
 // `seats`: members (plus pending invites) an organisation may hold on the plan (T-13-04, workspace/logic/team.js); Team's 5 is the
