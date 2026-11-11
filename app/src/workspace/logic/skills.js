@@ -138,5 +138,5 @@ export function seedExampleSkill(w, now) {
     'What it decides': 'The priority order of all activities (which work goes first when resources compete). It never edits durations or logic.',
     'Scoring': 'A candidate order is scored by actually rescheduling it with AIRL, then pricing running costs, hire, soft resource caps and delay from the configuration.',
     'Configuration': 'runningCostPerDay, hire [{label, ids, ratePerDay}], softCaps {RES: {cap, perUnitDay}}, deadlineWd, delayPerDay. The engine has no project facts in it.',
-  } }, { type: 'system', name: 'SchedMate' }, now).page;
+  } }, { type: 'system', name: 'Solvarium' }, now).page;
 }

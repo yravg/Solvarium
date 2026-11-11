@@ -5,7 +5,7 @@
 import { loadFaces } from './fontFaces.lazy.js';
 import { getLocale, onLocale } from './index.js';
 
-export const FAMILIES = ['Inter', 'Space Grotesk', 'IBM Plex Mono', 'IBM Plex Sans', 'Plus Jakarta Sans', 'JetBrains Mono', 'SchedMate Scripts'];
+export const FAMILIES = ['Inter', 'Space Grotesk', 'IBM Plex Mono', 'IBM Plex Sans', 'Plus Jakarta Sans', 'JetBrains Mono', 'Solvarium Scripts'];
 const sets = {}; // script id → FontFace[]
 
 function build(faces) {
