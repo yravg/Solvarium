@@ -1,0 +1,531 @@
+[
+  {
+    "rank": 2,
+    "id": "WORK-01",
+    "tier": "Top 5",
+    "title": "Drop the schedule and ask in one step",
+    "persona": "planning engineer / project controls lead",
+    "summary": "Drop an XER schedule file and immediately ask for a full diagnostic review in a single interaction.",
+    "project": "file",
+    "files": ["samples/tutorials/work/work-01-schedule.xer"],
+    "prompt": "Analyze this schedule",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "drop", "files": ["samples/tutorials/work/work-01-schedule.xer"], "caption": "Drop the P6 .xer file" },
+      { "do": "type", "text": "Analyze this schedule", "caption": "Ask for instant schedule diagnostic" },
+      { "do": "send" },
+      { "do": "wait", "match": "activities|DCMA|critical", "timeout": 30000, "caption": "Solvarium imports and reviews schedule in one turn" }
+    ],
+    "expect": ["activities", "DCMA", "critical"],
+    "stage": {
+      "file": "work-01-schedule.xer",
+      "question": "Analyze this schedule",
+      "answer": "Schedule review: 6 activities, DCMA health checks, critical path",
+      "payoff": "Instant diagnostic without separate import click"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 9,
+    "id": "WORK-02",
+    "tier": "Top 20",
+    "title": "Several files in one drop, one question",
+    "persona": "project controls engineer",
+    "summary": "Drop a schedule and supporting memo together in one prompt to obtain a grounded schedule review.",
+    "project": "file",
+    "files": ["samples/tutorials/work/work-01-schedule.xer", "samples/tutorials/work/work-02-memo.txt"],
+    "prompt": "Analyze this schedule with this memo",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "drop", "files": ["samples/tutorials/work/work-01-schedule.xer", "samples/tutorials/work/work-02-memo.txt"], "caption": "Drop schedule and memo files" },
+      { "do": "type", "text": "Analyze this schedule with this memo", "caption": "Ask question referencing all dropped files" },
+      { "do": "send" },
+      { "do": "wait", "match": "activities|DCMA|critical", "timeout": 30000, "caption": "Solvarium parses schedule with memo as context" }
+    ],
+    "expect": ["activities", "DCMA", "critical"],
+    "stage": {
+      "file": "work-01-schedule.xer",
+      "question": "Analyze this schedule with this memo",
+      "answer": "Schedule diagnosed with supporting memo context incorporated",
+      "payoff": "Multi-file chip upload handled in a single send"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 10,
+    "id": "WORK-07",
+    "tier": "Top 20",
+    "title": "Weekly status email from the schedule",
+    "persona": "planning engineer reporting to PM / client",
+    "summary": "Draft an executive weekly status email citing project facts, progress completed, and upcoming milestones.",
+    "project": "construction",
+    "files": [],
+    "prompt": "write the weekly status email",
+    "outcome": "draft",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "write the weekly status email", "caption": "Ask to draft the weekly email" },
+      { "do": "send" },
+      { "do": "wait", "match": "Weekly status|Progress|milestone", "timeout": 30000, "caption": "Solvarium drafts formatted email with cited facts" }
+    ],
+    "expect": ["Weekly status", "Progress", "milestone"],
+    "stage": {
+      "question": "write the weekly status email",
+      "answer": "Weekly status update email drafted with key facts",
+      "payoff": "Ready to copy or export to email client"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 15,
+    "id": "WORK-03",
+    "tier": "Top 20",
+    "title": "Ask any number in plain words",
+    "persona": "planner, PM, owner's rep",
+    "summary": "Ask plain questions and get exact schedule numbers, finish dates, and critical paths cited from CPM.",
+    "project": "construction",
+    "files": [],
+    "prompt": "What is the project finish date?",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "What is the project finish date?", "caption": "Ask for finish date in plain English" },
+      { "do": "send" },
+      { "do": "wait", "match": "finish|2024|CPM", "timeout": 30000, "caption": "Solvarium answers with calculated CPM finish date" }
+    ],
+    "expect": ["finish", "2024", "CPM"],
+    "stage": {
+      "question": "What is the project finish date?",
+      "answer": "Project completion is forecast for 06/11/2024",
+      "payoff": "Direct answer citing engine CPM calculation"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 20,
+    "id": "WORK-04",
+    "tier": "Top 20",
+    "title": "A workbook that is not a schedule, read as context",
+    "persona": "project controls / cost engineer",
+    "summary": "Drop a non-schedule reconciliation spreadsheet to read its data as context without triggering schedule errors.",
+    "project": "construction",
+    "files": ["samples/tutorials/work/work-04-reconciliation.xlsx"],
+    "prompt": "what does this sheet show?",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "drop", "files": ["samples/tutorials/work/work-04-reconciliation.xlsx"], "caption": "Drop the reconciliation workbook" },
+      { "do": "type", "text": "what does this sheet show?", "caption": "Ask what the spreadsheet contains" },
+      { "do": "send" },
+      { "do": "wait", "match": "Reconciliation|sheet|rows", "timeout": 30000, "caption": "Solvarium reads spreadsheet as context reference" }
+    ],
+    "expect": ["Reconciliation", "sheet"],
+    "stage": {
+      "file": "work-04-reconciliation.xlsx",
+      "question": "what does this sheet show?",
+      "answer": "Revision reconciliation table read as context document",
+      "payoff": "Reference documents never cause import dead ends"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 29,
+    "id": "WORK-06",
+    "tier": "Top 50",
+    "title": "Compare two files someone sent",
+    "persona": "planner, owner's rep",
+    "summary": "Compare two schedule updates to evaluate critical path changes, finish slippage, and modified activities.",
+    "project": "construction",
+    "files": [],
+    "prompt": "What changed since last update?",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "What changed since last update?", "caption": "Ask for period update diff" },
+      { "do": "send" },
+      { "do": "wait", "match": "changed|working days|Source:", "timeout": 30000, "caption": "Solvarium performs older-to-newer version comparison" }
+    ],
+    "expect": ["changed", "working days", "Source:"],
+    "stage": {
+      "question": "What changed since last update?",
+      "answer": "Period update comparison: +2 wd movement on critical path",
+      "payoff": "Automated diff analysis between saved updates"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 36,
+    "id": "WORK-05",
+    "tier": "Top 50",
+    "title": "A letter, MOM or contract clause read as context",
+    "persona": "planner / contracts-facing scheduler",
+    "summary": "Drop a contractual notice letter to extract key submission dates, time limits, and named activities.",
+    "project": "construction",
+    "files": ["samples/tutorials/work/work-05-letter.txt"],
+    "prompt": "what does this letter ask?",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "drop", "files": ["samples/tutorials/work/work-05-letter.txt"], "caption": "Drop contractual notice letter" },
+      { "do": "type", "text": "what does this letter ask?", "caption": "Ask what contractual actions are demanded" },
+      { "do": "send" },
+      { "do": "wait", "match": "Clause|days|2024", "timeout": 30000, "caption": "Solvarium extracts dates, clauses, and required response deadlines" }
+    ],
+    "expect": ["Clause", "days", "2024"],
+    "stage": {
+      "file": "work-05-letter.txt",
+      "question": "what does this letter ask?",
+      "answer": "Clause 20.1: submit impacted programme within 14 days",
+      "payoff": "Extracts contract deadlines directly into chat"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 38,
+    "id": "WORK-09",
+    "tier": "Top 50",
+    "title": "Submit the schedule back in P6 format",
+    "persona": "planner (contractor side)",
+    "summary": "Verify schedule round-trip compliance against P6 rules and export a validated P6 .xer file.",
+    "project": "construction",
+    "files": [],
+    "prompt": "submit the schedule in P6 format",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "submit the schedule in P6 format", "caption": "Request verified P6 export" },
+      { "do": "send" },
+      { "do": "wait", "match": "P6|export|check", "timeout": 30000, "caption": "Solvarium runs round-trip validation check" },
+      { "do": "click", "target": "accept", "caption": "Accept downloads verified P6 .xer export" }
+    ],
+    "expect": ["P6", "export", "check"],
+    "stage": {
+      "question": "submit the schedule in P6 format",
+      "answer": "Round-trip check passed: 0 fidelity discrepancies",
+      "payoff": "Accept downloads verified P6 .xer file"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 50,
+    "id": "WORK-08",
+    "tier": "Top 50",
+    "title": "Slides for the weekly / monthly meeting",
+    "persona": "planner / project controls",
+    "summary": "Draft a 5-slide progress presentation deck covering status, milestone movements, and upcoming look-ahead.",
+    "project": "construction",
+    "files": [],
+    "prompt": "slides for the weekly meeting",
+    "outcome": "draft",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "slides for the weekly meeting", "caption": "Ask to compile progress meeting slides" },
+      { "do": "send" },
+      { "do": "wait", "match": "Status|Milestones|Look-ahead", "timeout": 30000, "caption": "Solvarium compiles 5-slide meeting deck" }
+    ],
+    "expect": ["Status", "Milestones", "Look-ahead"],
+    "stage": {
+      "question": "slides for the weekly meeting",
+      "answer": "5-slide meeting presentation compiled from CPM facts",
+      "payoff": "Ready to export as PowerPoint presentation"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 53,
+    "id": "WORK-19",
+    "tier": "51-75",
+    "title": "Day one: a new user with their own file",
+    "persona": "any new user (planner, PM)",
+    "summary": "Drop an XER file on day one to receive an instant schedule diagnostic, critical path summary, and next suggested questions.",
+    "project": "file",
+    "files": ["samples/tutorials/work/work-01-schedule.xer"],
+    "prompt": "Analyze this schedule",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "drop", "files": ["samples/tutorials/work/work-01-schedule.xer"], "caption": "Drop user P6 .xer schedule" },
+      { "do": "type", "text": "Analyze this schedule", "caption": "Request initial diagnostic" },
+      { "do": "send" },
+      { "do": "wait", "match": "activities|DCMA|critical", "timeout": 30000, "caption": "Solvarium imports schedule and provides diagnostic overview" }
+    ],
+    "expect": ["activities", "DCMA", "critical"],
+    "stage": {
+      "file": "work-01-schedule.xer",
+      "question": "Analyze this schedule",
+      "answer": "Immediate first-look summary on new imported schedule",
+      "payoff": "Immediate value from own file on day one"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 59,
+    "id": "WORK-11",
+    "tier": "51-75",
+    "title": "Print the Gantt to PDF for a submission or the wall",
+    "persona": "planner",
+    "summary": "Configure and preview an A3 landscape wall print of the Gantt chart ready for PDF export.",
+    "project": "construction",
+    "files": [],
+    "prompt": "print the Gantt A3 landscape for the wall",
+    "outcome": "window",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "print the Gantt A3 landscape for the wall", "caption": "Request A3 landscape print preview" },
+      { "do": "send" },
+      { "do": "wait", "match": "print|A3|landscape", "timeout": 30000, "caption": "Solvarium opens F47 Print Preview configured for A3" }
+    ],
+    "expect": ["print", "A3", "landscape"],
+    "stage": {
+      "question": "print the Gantt A3 landscape for the wall",
+      "answer": "Opens F47 Print Preview with A3 landscape orientation",
+      "payoff": "Formatted Gantt layout ready for high-resolution PDF print"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 60,
+    "id": "WORK-14",
+    "tier": "51-75",
+    "title": "Lead planner approves proposed changes",
+    "persona": "lead planner / planning manager",
+    "summary": "Review the approval queue of pending proposals, inspect schedule finish impacts, and approve or reject.",
+    "project": "construction",
+    "files": [],
+    "prompt": "show the approval queue",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "show the approval queue", "caption": "Ask to inspect pending proposal queue" },
+      { "do": "send" },
+      { "do": "wait", "match": "proposal|finish|Skedy", "timeout": 30000, "caption": "Solvarium lists pending cards with individual finish impacts" }
+    ],
+    "expect": ["proposal", "finish", "Skedy"],
+    "stage": {
+      "question": "show the approval queue",
+      "answer": "Approval queue displays pending cards and schedule impact",
+      "payoff": "Lead review before applying changes to baseline"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 66,
+    "id": "WORK-10",
+    "tier": "51-75",
+    "title": "Excel look-ahead for the site team",
+    "persona": "site planner / superintendent",
+    "summary": "Generate and download a 3-week look-ahead spreadsheet grouped by area and trade for site foremen.",
+    "project": "construction",
+    "files": [],
+    "prompt": "Excel look-ahead for the site team, 3 weeks, by area",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "Excel look-ahead for the site team, 3 weeks, by area", "caption": "Request formatted look-ahead spreadsheet" },
+      { "do": "send" },
+      { "do": "wait", "match": "look-ahead|sheet|activities", "timeout": 30000, "caption": "Solvarium filters window and generates Excel workbook" }
+    ],
+    "expect": ["look-ahead", "sheet", "activities"],
+    "stage": {
+      "question": "Excel look-ahead for the site team, 3 weeks, by area",
+      "answer": "3-week site look-ahead Excel workbook generated",
+      "payoff": "Area-grouped spreadsheet downloaded for field teams"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 67,
+    "id": "WORK-20",
+    "tier": "51-75",
+    "title": "\"Where is it / how do I\" inside the chat",
+    "persona": "any user",
+    "summary": "Ask how to navigate the app or find features to get direct interactive window chips.",
+    "project": "construction",
+    "files": [],
+    "prompt": "Where do I set calendars?",
+    "outcome": "window",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "Where do I set calendars?", "caption": "Ask where calendars feature is located" },
+      { "do": "send" },
+      { "do": "wait", "match": "Calendars|F03|Open", "timeout": 30000, "caption": "Solvarium returns feature guidance with clickable Open chip" }
+    ],
+    "expect": ["Calendars", "F03", "Open"],
+    "stage": {
+      "question": "Where do I set calendars?",
+      "answer": "Calendars live in F03 Calendars",
+      "payoff": "Clickable chip opens calendar management window"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 80,
+    "id": "WORK-12",
+    "tier": "Last 25",
+    "title": "Share a read-only view and get notes back",
+    "persona": "planner sharing with PM, client reviewer, subcontractor",
+    "summary": "Generate a standalone read-only schedule link via Publish (F65) and inspect returned reviewer notes.",
+    "project": "construction",
+    "files": [],
+    "prompt": "share rev 08 with the client for review",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "share rev 08 with the client for review", "caption": "Ask how to publish read-only schedule for client" },
+      { "do": "send" },
+      { "do": "wait", "match": "Publish|F65|read-only", "timeout": 30000, "caption": "Solvarium provides Publish link instructions" }
+    ],
+    "expect": ["Publish", "F65", "read-only"],
+    "stage": {
+      "question": "share rev 08 with the client for review",
+      "answer": "Publish (F65) creates standalone read-only link",
+      "payoff": "Client notes return directly to planner chat"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 88,
+    "id": "WORK-17",
+    "tier": "Last 25",
+    "title": "A P6 user's first week",
+    "persona": "experienced P6 scheduler new to Solvarium",
+    "summary": "Translate familiar Primavera P6 menu commands, shortcuts, and terminology to Solvarium equivalents.",
+    "project": "construction",
+    "files": [],
+    "prompt": "in P6 I would do Tools > Level; where is it here?",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "in P6 I would do Tools > Level; where is it here?", "caption": "Ask how P6 command maps to Solvarium" },
+      { "do": "send" },
+      { "do": "wait", "match": "P6 Tools|Level Resources|Shift\\+F9", "timeout": 30000, "caption": "Solvarium maps P6 Tools > Level Resources command" }
+    ],
+    "expect": ["P6 Tools", "Level Resources", "Shift+F9"],
+    "stage": {
+      "question": "in P6 I would do Tools > Level; where is it here?",
+      "answer": "P6 Tools > Level Resources mapped to Solvarium levelling",
+      "payoff": "Frictionless transition for experienced P6 schedulers"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 90,
+    "id": "WORK-16",
+    "tier": "Last 25",
+    "title": "Hand the schedule over to a colleague",
+    "persona": "planner going on leave / rotating off",
+    "summary": "Draft a comprehensive handover briefing note citing recent edits, pending cards, and milestone deadlines.",
+    "project": "construction",
+    "files": [],
+    "prompt": "write my handover for Sandra",
+    "outcome": "draft",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "write my handover for Sandra", "caption": "Ask to draft colleague handover briefing" },
+      { "do": "send" },
+      { "do": "wait", "match": "Hand-over note|For Sandra|finish", "timeout": 30000, "caption": "Solvarium compiles handover note from audit log and schedule facts" }
+    ],
+    "expect": ["Hand-over note", "For Sandra", "finish"],
+    "stage": {
+      "question": "write my handover for Sandra",
+      "answer": "Hand-over note compiled with recent edits and deadlines",
+      "payoff": "Exportable handover briefing document"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 91,
+    "id": "WORK-15",
+    "tier": "Last 25",
+    "title": "PM glances at the schedule on a phone",
+    "persona": "PM / owner's rep",
+    "summary": "Open the phone-optimized mobile digest view to inspect forecast finish, milestone movements, and critical alerts.",
+    "project": "construction",
+    "files": [],
+    "prompt": "What is the project finish date?",
+    "outcome": "window",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "open", "hash": "#tab=mobile", "caption": "Open mobile digest view" },
+      { "do": "type", "text": "What is the project finish date?", "caption": "Ask question from phone view" },
+      { "do": "send" },
+      { "do": "wait", "match": "finish|2024|critical", "timeout": 30000, "caption": "Solvarium displays mobile digest and answers query" }
+    ],
+    "expect": ["finish", "2024", "critical"],
+    "stage": {
+      "question": "What is the project finish date?",
+      "answer": "Mobile digest: completion 06/11/2024, 0 d slip",
+      "payoff": "Clean phone layout with grounded query box"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 96,
+    "id": "WORK-13",
+    "tier": "Last 25",
+    "title": "Review round with comments on activities",
+    "persona": "lead planner + discipline engineers",
+    "summary": "Review open discipline comments on activities and convert reviewer notes into schedule edit proposals.",
+    "project": "construction",
+    "files": [],
+    "prompt": "what comments are still open on Civil?",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "what comments are still open on Civil?", "caption": "Ask for open review comments on discipline" },
+      { "do": "send" },
+      { "do": "wait", "match": "comment|Civil|Pour", "timeout": 30000, "caption": "Solvarium lists open discipline comments" }
+    ],
+    "expect": ["comment", "Civil", "Pour"],
+    "stage": {
+      "question": "what comments are still open on Civil?",
+      "answer": "1 open comment on Civil: Pour duration too short",
+      "payoff": "Review team comments and apply fixes with Accept"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 100,
+    "id": "WORK-18",
+    "tier": "Last 25",
+    "title": "A Spider Project user moving over",
+    "persona": "Spider Project scheduler (resource-driven, volume lags)",
+    "summary": "Check imported Spider Project schedule fidelity and verify resource-constrained scheduling results.",
+    "project": "construction",
+    "files": [],
+    "prompt": "does it match Spider?",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "does it match Spider?", "caption": "Verify CPM and RCS finish against Spider engine" },
+      { "do": "send" },
+      { "do": "wait", "match": "Spider|finish|matches|tolerance", "timeout": 30000, "caption": "Solvarium evaluates CPM tolerance and resource levelling" }
+    ],
+    "expect": ["Spider", "finish", "matches"],
+    "stage": {
+      "question": "does it match Spider?",
+      "answer": "Fidelity check compares CPM and RCS finish against Spider",
+      "payoff": "Details volume lag and resource differences"
+    },
+    "status": "works"
+  }
+]

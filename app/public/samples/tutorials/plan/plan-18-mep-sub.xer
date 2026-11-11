@@ -1,0 +1,29 @@
+ERMHDR	19.12	2026-11-11	Project	admin	admin	AIRL	Project Management	USD
+%T	CURRTYPE
+%F	curr_id	decimal_digit_cnt	curr_symbol	decimal_symbol	digit_group_symbol	pos_curr_fmt_type	neg_curr_fmt_type	curr_type	curr_short_name	group_digit_cnt	base_exch_rate
+%R	1	2	$	.	,	#1.1	(#1.1)	US Dollar	USD	3	1
+%T	CALENDAR
+%F	clndr_id	default_flag	clndr_name	proj_id	base_clndr_id	last_chng_date	clndr_type	day_hr_cnt	week_hr_cnt	month_hr_cnt	year_hr_cnt	rsrc_private	clndr_data
+%R	101	Y	5-day week				CA_Base	8	40	160	2080	N	(0||CalendarData()((0||DaysOfWeek()((0||1()())(0||2()((0||0(s|08:00|f|16:00)())))(0||3()((0||0(s|08:00|f|16:00)())))(0||4()((0||0(s|08:00|f|16:00)())))(0||5()((0||0(s|08:00|f|16:00)())))(0||6()((0||0(s|08:00|f|16:00)())))(0||7()())))(0||Exceptions()())))
+%T	PROJECT
+%F	proj_id	proj_short_name	clndr_id	plan_start_date	plan_end_date	scd_end_date	last_recalc_date	export_flag
+%R	1000	MEP_SUBCONTRACT_PROG	101	2024-07-08 08:00	2024-07-12 16:00	2024-07-12 16:00	2024-07-08 08:00	Y
+%T	PROJWBS
+%F	wbs_id	proj_id	obs_id	seq_num	proj_node_flag	sum_data_flag	status_code	wbs_short_name	wbs_name	parent_wbs_id
+%R	2000	1000		1	Y	N	WS_Open	MEP_SUBCONTRACT_PROG	MEP Subcontract Programme	
+%T	RSRC
+%F	rsrc_id	parent_rsrc_id	clndr_id	rsrc_seq_num	rsrc_name	rsrc_short_name	rsrc_type	active_flag
+%T	TASK
+%F	task_id	proj_id	wbs_id	clndr_id	task_code	task_name	task_type	duration_type	status_code	complete_pct_type	phys_complete_pct	target_drtn_hr_cnt	remain_drtn_hr_cnt	target_start_date	target_end_date	early_start_date	early_end_date	late_start_date	late_end_date	total_float_hr_cnt	driving_path_flag
+%R	4001	1000	2000	101	R	Pour	TT_Mile	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	0	0	2024-07-08 08:00	2024-07-08 08:00	2024-07-08 08:00	2024-07-08 08:00	2024-07-08 08:00	2024-07-08 08:00	0	Y
+%R	4002	1000	2000	101	A	MEP mobilise	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	16	16	2024-07-08 08:00	2024-07-09 16:00	2024-07-08 08:00	2024-07-09 16:00	2024-07-08 08:00	2024-07-09 16:00	0	Y
+%R	4003	1000	2000	101	X	MEP install	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	24	24	2024-07-10 08:00	2024-07-12 16:00	2024-07-10 08:00	2024-07-12 16:00	2024-07-10 08:00	2024-07-12 16:00	0	Y
+%R	4004	1000	2000	101	H	Handover	TT_FinMile	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	0	0	2024-07-13 08:00	2024-07-13 08:00	2024-07-13 08:00	2024-07-13 08:00	2024-07-13 08:00	2024-07-13 08:00	0	Y
+%T	TASKPRED
+%F	task_pred_id	task_id	pred_task_id	proj_id	pred_proj_id	pred_type	lag_hr_cnt
+%R	5001	4002	4001	1000	1000	PR_FS	0
+%R	5002	4003	4002	1000	1000	PR_FS	0
+%R	5003	4004	4003	1000	1000	PR_FS	0
+%T	TASKRSRC
+%F	taskrsrc_id	task_id	proj_id	rsrc_id	target_qty	remain_qty	target_qty_per_hr	remain_qty_per_hr
+%E

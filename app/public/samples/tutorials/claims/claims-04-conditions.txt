@@ -1,0 +1,10 @@
+Conditions of Contract (synthetic sample)
+Date: 3 June 2024
+Clause 20.1 Notice of claims. The Contractor shall give notice to the Engineer within 28 days of becoming aware of the event.
+If the Contractor fails to give notice within 28 days, the Time for Completion shall not be extended and the Contractor shall not be entitled to additional payment.
+Within 42 days of becoming aware of the event the Contractor shall send a fully detailed claim.
+Clause 8.2 Key dates.
+Key Date 1: Steel frame A complete by 30/08/2024.
+Milestone 2: Roof covering complete by 4 October 2024.
+Taking-Over of the Works shall be achieved by 30/10/2024 (Clause 10.1).
+Clause 8.7 Delay damages for the Works: GBP 15,000 per day, capped at GBP 500,000.
