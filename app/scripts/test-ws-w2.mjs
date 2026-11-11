@@ -294,7 +294,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   eq(HN.breadcrumb('gantt'), [{ kind: 'home' }, { kind: 'group', id: 'schedule' }, { kind: 'tab', key: 'gantt' }], 'breadcrumb Schedule > Gantt');
   eq(HN.breadcrumb('projects'), [{ kind: 'home' }], 'Projects is the home');
   ok(HN.mappingTable([...all, 'zzz']).missing[0] === 'zzz', 'a tab with no group would be reported');
-  ok(HN.visibleGroups(1100).shown.length === 4 && HN.visibleGroups(1100).more.length === 10 && HN.visibleGroups(1340).more.length === 0 && HN.visibleGroups(1280).more.length === 0 && HN.visibleGroups(1279).more.length > 0 && HN.visibleGroups(1500).shown.length === 14, 'narrow window: 1100 px shows four groups and folds ten into More; every width from 1280 px shows all fourteen');
+  ok(HN.visibleGroups(1100).shown.length === 4 && HN.visibleGroups(1100).more.length === 10 && HN.visibleGroups(1600).more.length === 0 && HN.visibleGroups(1920).shown.length === 14 && HN.visibleGroups(1599).more.length > 0 && HN.visibleGroups(1440).more.length > 0, 'narrow window: 1100 px shows four groups and folds ten into More; every width from 1600 px shows all fourteen (1440 folds some into More)');
   ok(HN.visibleGroups(400).shown.length === 2, 'never fewer than two groups');
   // App.jsx builds its tabs from the same lists
   const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
