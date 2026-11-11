@@ -585,14 +585,14 @@ section('plans view: catalogue, cap statement, projects on the plan, downgrade, 
   const cat = PV.catalogue('free');
   eq(cat.map(c => c.id), ['free', 'plus', 'pro', 'team'], 'four plans in the catalogue');
   eq(cat.map(c => c.current), [true, false, false, false], 'free is the current plan');
-  eq(cat.map(c => c.priceText), ['0 USD', '11 USD / month', '29 USD / month', null], 'price text: free 0, plus 11 USD (draft), pro 29 USD a month, team none');
+  eq(cat.map(c => c.priceText), ['0 USD', '11 USD / month', '29 USD / month', null], 'price text: free 0, plus 11 USD, pro 29 USD a month, team none');
   eq(cat.map(c => c.buyable), [false, true, true, false], 'plus and pro can be bought (BUYABLE)');
-  eq([cat[0].activeLimit, cat[0].archivesPerWeek, cat[1].activeLimit, cat[1].draft, cat[2].activeLimit, cat[2].unlimited, cat[2].draft, cat[3].available], [20, 2, 20, true, 20, false, true, false], 'limits (20 online on every plan) and draft and availability come from PLANS');
+  eq([cat[0].activeLimit, cat[0].archivesPerWeek, cat[1].activeLimit, cat[1].draft, cat[2].activeLimit, cat[2].unlimited, cat[2].draft, cat[3].available], [20, 2, 20, false, 20, false, false, false], 'limits (20 online on every plan), final prices (owner 2026-11-11) and availability come from PLANS');
   eq(PV.catalogue('pro').map(c => c.current), [false, false, true, false], 'current follows the tier');
   const tt = PV.tierTable('free'), tb = Object.fromEntries(tt.map(r => [r.id, r]));
   eq(tt.map(r => r.id), ['free', 'plus', 'pro', 'team', 'academic'], 'tier table: Free, Plus, Pro, Team, Academic');
   eq([tb.free.activeProjects, tb.free.archivesPerWeek, tb.free.activityCap, tb.free.state, tb.free.current], [20, 2, null, 'enforced', true], 'Free: 20 active projects, 2 archives a week, no activity cap, enforced');
-  eq([tb.pro.activeProjects, tb.pro.price, tb.pro.state, tb.plus.activeProjects, tb.plus.price, tb.plus.state], [20, '29 USD / month', 'draft', 20, '11 USD / month', 'draft'], 'Pro and Plus: 20 active projects, draft prices');
+  eq([tb.pro.activeProjects, tb.pro.price, tb.pro.state, tb.plus.activeProjects, tb.plus.price, tb.plus.state], [20, '29 USD / month', 'enforced', 20, '11 USD / month', 'enforced'], 'Pro and Plus: 20 active projects, final prices (owner 2026-11-11)');
   eq([tb.team.state, tb.team.activeProjects], ['not-buyable', null], 'Team is not buyable');
   eq([tb.academic.activityCap, tb.academic.activeProjects, tb.academic.state], [200, 12, 'reference'], 'Academic: 200 activities, 12 open projects, reference only (not enforced)');
   ok(!('academic' in PLANS_FOR_TEST), 'Academic is still not in PLANS: nothing enforces it');
