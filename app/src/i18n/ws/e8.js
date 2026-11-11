@@ -153,7 +153,7 @@ const S = {
   'ws.dist.r_changes': ['Changes', 'Perubahan'],
   'ws.dist.accepted': ['accepted', 'diterima'],
   'ws.dist.e_json': ['not a JSON file', 'bukan berkas JSON'],
-  'ws.dist.e_shape': ['not a SchedMate package', 'bukan paket SchedMate'],
+  'ws.dist.e_shape': ['not a Solvarium package', 'bukan paket Solvarium'],
   'ws.dist.e_size': ['file too large (5 MB at most)', 'berkas terlalu besar (maksimum 5 MB)'],
   'ws.dist.e_project': ['another project', 'proyek lain'],
   'ws.dist.e_user': ['user is not in this organisation', 'pengguna tidak ada di organisasi ini'],

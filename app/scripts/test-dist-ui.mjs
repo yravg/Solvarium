@@ -64,8 +64,8 @@ try {
   ok(await pg.locator(sel('f74-trpick-mail')).isDisabled() && /No mail provider is set up for this app\./.test(await pg.innerText(sel('f74-tr-mail'))), 'e-mail is locked with the board wording');
   ok(/Transport: files by hand/.test(await pg.innerText(sel('f74-dist-sb'))) && /Signed in: /.test(await pg.innerText(sel('f74-dist-sb'))), 'the window footer reads the signed-in user and the transport');
   ok(!(await pg.$$eval('[data-testid^="f74-dist-"][data-status] td:last-child', e => e.map(x => x.textContent))).some(x => x.includes('T')), 'LAST SENT has no ISO T');
-  await pg.waitForFunction(() => /needs the SchedMate server/.test((document.querySelector('[data-testid="f74-tr-ftp"]') || {}).innerText || ''), null, { timeout: 10000 }).catch(() => {});
-  ok(await pg.locator(sel('f74-trpick-ftp')).isDisabled() && /needs the SchedMate server/.test(await pg.innerText(sel('f74-tr-ftp'))), 'FTP is locked with its reason where no server answers (a static host)');
+  await pg.waitForFunction(() => /needs the Solvarium server/.test((document.querySelector('[data-testid="f74-tr-ftp"]') || {}).innerText || ''), null, { timeout: 10000 }).catch(() => {});
+  ok(await pg.locator(sel('f74-trpick-ftp')).isDisabled() && /needs the Solvarium server/.test(await pg.innerText(sel('f74-tr-ftp'))), 'FTP is locked with its reason where no server answers (a static host)');
   ok(await pg.locator(sel('f74-trpick-folder')).isEnabled() && /files are downloaded instead/.test(await pg.innerText(sel('f74-tr-folder'))), 'a browser without folder access can still pick the shared folder: the card says the files download');
   ok(/Recommended: shared folder/.test(await pg.innerText(sel('f74-trhelp'))), 'the helper names the recommended transport');
   ok(await pg.locator(sel('f74-trpick-hand')).isChecked(), 'files by hand is the one that exists');
