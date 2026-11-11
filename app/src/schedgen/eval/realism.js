@@ -13,6 +13,7 @@ import { DEFAULT_SCHEME } from '../../analysis/quality/metrics.js';
 import { computeTable } from '../../workspace/logic/userFields.js';
 import { preview as formulaPreview } from '../../workspace/logic/formulaTable.js';
 import { evalFilter } from '../../workspace/logic/filterBuilder.js';
+import { bestEffort } from '../../util/safe.js';
 import { scriptModel } from '../../workspace/logic/scriptRun.js';
 import { typeView, netView, spiderView } from '../learn/library.js';
 import { extractFeatures } from '../learn/features.js';
@@ -26,7 +27,7 @@ export function ruleChecks(project, cpm) {
   for (const d of fields.filter(f => f.byFormula)) { fN++; if (![...t.values.values()].some(row => row[d.code] instanceof Error)) fOk++; }
   for (const r of (((project.ext || {}).F108 || {}).rows || [])) { fN++; const pv = formulaPreview(project, r.formula, { ctx }); if (pv.ok && !pv.rows.some(x => x.error)) fOk++; }
   let lOk = 0, lN = 0;
-  for (const s of (((project.ext || {}).F24 || {}).saved || [])) { lN++; try { const r = evalFilter(project, s.def, ctx); if (r && r.count >= 0) lOk++; } catch { /* counted as a failure */ } }
+  for (const s of (((project.ext || {}).F24 || {}).saved || [])) { lN++; try { const r = evalFilter(project, s.def, ctx); if (r && r.count >= 0) lOk++; } catch (e) { bestEffort('schedgen realism: a saved filter that does not evaluate counts as a failure')(e); } }
   let sOk = 0, sN = 0;
   for (const s of (((project.ext || {}).F71 || {}).scripts || [])) { sN++; const m = scriptModel(s.text); if (!m.problems.length && !m.stops.length && !m.parseErrors && m.count > 0) sOk++; }
   return { formulas: [fOk, fN], filters: [lOk, lN], scripts: [sOk, sN] };

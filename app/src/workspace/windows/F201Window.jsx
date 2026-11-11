@@ -47,7 +47,7 @@ function useVideo(url) {
   const [ok, setOk] = React.useState(false);
   React.useEffect(() => {
     let live = true; setOk(false);
-    fetch(url, { method: 'HEAD' }).then(r => { if (live) setOk(r.ok && /^video\//.test(r.headers.get('content-type') || '')); }).catch(() => {});
+    fetch(url, { method: 'HEAD' }).then(r => { if (live) setOk(r.ok && /^video\//.test(r.headers.get('content-type') || '')); }).catch(() => { if (live) setOk(false); }); // no video (offline, 404): the button stays hidden
     return () => { live = false; };
   }, [url]);
   return ok;
