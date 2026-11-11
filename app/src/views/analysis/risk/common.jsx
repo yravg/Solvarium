@@ -18,6 +18,7 @@ import { inputsKey, riskState, buildCfg, wxReadStore, scheduleSig, saveInputs } 
 import { siblingNames, loadSiblingInputs } from '../../../analysis/risk/scenarioSiblings.js';
 import { SPIDER_RSC_MAX } from '../../../analysis/risk/spiderSampler.js';
 import { DEMO_FOLDERS, demoFileUrl } from '../../../projects/demoFiles.js';
+import { parseIndustryFile } from '../../../demos/industry/catalog.js';
 export { setupMoney, setupInputs, regStore, modelStore, inputsKey, savedInputs, saveInputs, riskState, templateInputs, generatedCost, pricedCost, terminalOf, trackedFor, buildCfg, wxReadStore, scheduleSig } from '../../../analysis/risk/runState.js'; // the run state lives there (CODE-09)
 
 addStrings(RISK_UI);
@@ -363,6 +364,7 @@ function exportResult(ctx, res) {
 // shortcut: demo shelf files only, upgrade when the Projects store keeps an imported file's siblings
 function scenarioFiles(ctx) {
   const name = ctx.source && ctx.source.name, names = siblingNames(name);
+  if (names && parseIndustryFile(name)) return { name, names, industry: true }; // an industry demo: its siblings are generated like it (demos/industry)
   const shelf = new Set(((DEMO_FOLDERS.find(f => f.id === 'spider') || {}).files || []).map(x => x[0]));
   return names && shelf.has(name) && Object.values(names).every(n => shelf.has(n)) ? { name, names } : null;
 }
@@ -372,7 +374,8 @@ async function loadScenarioInputs(ctx, scen) {
   ctx.toast(tr('ws.rk.scen_loading', { files }));
   try {
     const { readSchedule } = await import('../../../io/readSchedule.js');
-    const got = await loadSiblingInputs(scen.name, ctx.project, async n => { const r = await fetch(demoFileUrl('spider', n)); return r.ok ? r.arrayBuffer() : null; }, (b, n) => readSchedule(b, n, {}));
+    const bytesOf = scen.industry ? async n => (await import('../../../demos/industry/browser.js')).industryDemoBytes(n) : async n => { const r = await fetch(demoFileUrl('spider', n)); return r.ok ? r.arrayBuffer() : null; };
+    const got = await loadSiblingInputs(scen.name, ctx.project, bytesOf, (b, n) => readSchedule(b, n, {}));
     if (!got || !Object.keys(got.inputs).length) { ctx.toast(tr('ws.rk.scen_missing', { files })); return; }
     saveInputs(ctx, got.inputs);
     ctx.toast(tr('ws.rk.scen_loaded', { files, n: Object.keys(got.inputs).length }));

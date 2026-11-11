@@ -24,8 +24,9 @@ function reaches(succ, from, to) {
 
 export function openCounts(project) {
   const acts = (project.activities || []).filter(a => !skip(a));
-  const ids = new Set(acts.map(a => a.id)), hasSucc = new Set();
-  for (const a of acts) for (const p of a.preds || []) if (ids.has(p.id)) hasSucc.add(p.id);
+  // a link to or from a completed activity is still logic (a progressed schedule's next activities follow finished work), so it counts here
+  const all = (project.activities || []).filter(a => a.kind !== 'LOE'), ids = new Set(all.map(a => a.id)), hasSucc = new Set();
+  for (const a of all) for (const p of a.preds || []) if (ids.has(p.id)) hasSucc.add(p.id);
   const noPred = acts.filter(a => !(a.preds || []).some(p => ids.has(p.id)));
   const noSucc = acts.filter(a => !hasSucc.has(a.id));
   return { openStarts: Math.max(0, noPred.length - 1), openEnds: Math.max(0, noSucc.length - 1), total: acts.length };
