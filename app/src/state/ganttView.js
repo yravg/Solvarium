@@ -256,7 +256,7 @@ export const ganttViewActions = {
           if (revCmp) { if (revCmp.S[a.id] !== undefined) cmp = { x: revCmp.S[a.id] * ppd, w: Math.max(2, (revCmp.F[a.id] - revCmp.S[a.id]) * ppd) }; }
           else if (gs.compareKey === 'baseline' && showBase && bl.S[a.id] !== undefined) cmp = { x: bl.S[a.id] * ppd, w: Math.max(2, (bl.F[a.id] - bl.S[a.id]) * ppd) };
         }
-        let change = '—', changeColor = '#A3A3A3', changed = false;
+        let change = '—', changeColor = null, changed = false;
         if (chgBase && chgBase.byId && chgBase.byId[a.id]) {
           const b = chgBase.byId[a.id];
           const dDur = a.dur - (b.dur ?? a.dur);
@@ -363,7 +363,7 @@ export const ganttViewActions = {
           key: 'g_' + node.key, isGroup: true, isAct: false, h: Math.round(26 * denseK), lvl: indentTo(node.level - 1), gKey: node.key, gOpen: !isCol, showRow, geo, tint: gs.groupTint, band: bandColor(node.level, gs),
           gName: (isCol ? '▸ ' : '▾ ') + bandLabel(p, node.key, gs), gCount: isCol ? tr('ws.gt.g_hidden', { n: node.all.length }) : tr('ws.gt.g_activities', { n: node.all.length }),
           dur: !gs.groupTotals ? '' : spg ? spg.dur : placed ? gdur + unit : '—', sd: !gs.groupTotals ? '' : spg ? spg.sd : placed ? this.fmtDate(minS) : '—', fd: !gs.groupTotals ? '' : spg ? spg.fd : placed ? this.fmtDate(spanDays(node.all, dd.S, dd.F).finish) : '—',
-          change: '—', changeColor: '#A3A3A3', spCells: [],
+          change: '—', changeColor: null, spCells: [],
           onClick: (e) => {
             const g = this.state.gantt || {};
             const collapsed = e && e.shiftKey && gs.structure === 'wbs' ? this.gtExpandOne(g.collapsed || {}, node.key, this._gtKeys || []) : { ...(g.collapsed || {}), [node.key]: !isCol };
