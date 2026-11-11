@@ -13,6 +13,7 @@ import PortfolioDash from './PortfolioDash.jsx';
 import ProgressRounds from './ProgressRounds.jsx';
 import { listRounds, stageReturn, proposalsOf, rejectProposals, acceptProposals } from '../../../analysis/reports/progressStore.js';
 import { demoEntry } from '../../../projects/demo.js';
+import { keyActivate } from '../../../util/keyActivate.js';
 
 // Projects · Portfolio (Portfolio.dc.html, F34–F36): portfolio assurance table, submittal gate, progress collection.
 const RAGC = { red: '#C2410C', amber: '#C08A1E', green: '#2F6B4F' };
@@ -336,7 +337,7 @@ export default function Portfolio({ ctx }) {
                 {r.onRetry ? <button className="btn sm" type="button" onClick={r.onRetry}>{tr('projects.retry')}</button> : null}
               </div>
             ) : (
-              <div key={r.key} onClick={r.onOpen} data-testid="portfolio-row" style={{ display: 'grid', gridTemplateColumns: COLS, gap: 10, alignItems: 'center', height: 54, borderBottom: i < shown.length - 1 ? '1px solid #F0E8D8' : 0, background: r.rag === 'red' ? '#FFF8EE' : undefined, cursor: 'pointer' }}>
+              <div key={r.key} onClick={r.onOpen} data-testid="portfolio-row" style={{ display: 'grid', gridTemplateColumns: COLS, gap: 10, alignItems: 'center', height: 54, borderBottom: i < shown.length - 1 ? '1px solid #F0E8D8' : 0, background: r.rag === 'red' ? '#FFF8EE' : undefined, cursor: 'pointer' }} tabIndex={0} onKeyDown={keyActivate(r.onOpen)}>
                 <div style={{ minWidth: 0 }}><div style={{ fontSize: 12.5, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name} {r.open ? <span className="tag" style={{ height: 16, padding: '0 6px', fontSize: 9 }}>{tr('projects.open')}</span> : null}</div><div className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{r.sub}</div></div>
                 <div role="button" tabIndex={0} data-testid="portfolio-score" title={tr('projects.tip_score', { score: r.score ?? '—', trend: (r.trend || []).filter(x => x != null).join(' → ') }) + ' · ' + tr('projects.open_scorecard')} onClick={e => { e.stopPropagation(); r.onScore && r.onScore(); }} onKeyDown={e => { if (e.key === 'Enter') { e.stopPropagation(); r.onScore && r.onScore(); } }} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}><b className="mono" style={{ fontSize: 13 }}>{r.score ?? '—'}</b><span style={{ fontSize: 9, color: RAGC[r.rag] }}>{arrow(r.trend)}</span>{r.single ? <span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>{tr('projects.single_version')}</span> : <Spark pts={r.trend} color={RAGC[r.rag]} />}</div>
                 <b className="mono" title={tr('projects.tip_slip')} style={{ fontSize: 12, color: RAGC[r.rag] }}>{r.slip}</b>
@@ -460,7 +461,7 @@ export default function Portfolio({ ctx }) {
               {shownRows.length < pRows.length ? <span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }}>{tr('projects.shown_of', { n: shownRows.length, total: pRows.length })}</span> : null}
             </div>
             {shownRows.map(r => (
-              <div key={r.id} data-flagged={flagged(r) ? 'yes' : undefined} title={flagged(r) ? tr('projects.variance_flagged') : undefined} onClick={() => toggle(r.id)} style={{ background: flagged(r) ? '#FBEFE6' : undefined, display: 'grid', gridTemplateColumns: '14px minmax(0, 1fr) 44px 50px 36px 76px', gap: 8, alignItems: 'center', height: 25, borderBottom: '1px solid var(--line)', fontSize: 11.5, cursor: real ? 'pointer' : 'default' }}>
+              <div key={r.id} data-flagged={flagged(r) ? 'yes' : undefined} title={flagged(r) ? tr('projects.variance_flagged') : undefined} onClick={() => toggle(r.id)} style={{ background: flagged(r) ? '#FBEFE6' : undefined, display: 'grid', gridTemplateColumns: '14px minmax(0, 1fr) 44px 50px 36px 76px', gap: 8, alignItems: 'center', height: 25, borderBottom: '1px solid var(--line)', fontSize: 11.5, cursor: real ? 'pointer' : 'default' }} role="button" tabIndex={0} onKeyDown={keyActivate(() => toggle(r.id))}>
                 {r.sel ? <span style={{ width: 12, height: 12, borderRadius: 3, background: 'var(--ink)', color: 'var(--on-ink-2)', fontSize: 9, display: 'grid', placeItems: 'center' }}>✓</span> : <span style={{ width: 12, height: 12, borderRadius: 3, border: '1px solid #C9BCA3', boxSizing: 'border-box' }} />}
                 <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }}>{r.id}</span> {r.name} {r.notDue ? <span className="mono" style={{ fontSize: 9, color: 'var(--warn-ink)' }}>{tr('projects.start_not_due')}</span> : null}</span>
                 <span className="mono">{r.now}%</span><b className="mono">{r.prop}%</b><span className="mono" style={{ color: r.notDue ? 'var(--warn-ink)' : r.var >= 0 ? '#2F6B4F' : '#B4451F' }}>{r.var > 0 ? '+' : ''}{r.var}</span><span style={{ fontSize: 10.5, color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.from}</span>

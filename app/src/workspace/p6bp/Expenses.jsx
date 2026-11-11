@@ -8,6 +8,7 @@ import ColumnChooser from './ColumnChooser.jsx';
 import { ACCRUAL, actPct, addExpense, colsOf, commitExpenses, deleteExpense, derived, patchExpense, projectExpenseCount } from './w5.js';
 import { expenseView } from './w13b.js';
 import Confirm from './Confirm.jsx';
+import { keyActivate } from '../../util/keyActivate.js';
 
 addStrings(strings);
 
@@ -77,7 +78,7 @@ export default function Expenses({ app }) {
           <tbody>
             {exp.map((line) => (
               <tr key={line.id} data-testid={'p6bp-exp-' + line.id} aria-selected={pick === line.id ? 'true' : 'false'} style={pick === line.id ? { background: 'var(--accent-soft)' } : undefined}
-                onClick={() => setPick(line.id)}>
+                onClick={() => setPick(line.id)} tabIndex={0} onKeyDown={keyActivate(() => setPick(line.id))}>
                 {cols.map((c) => <td key={c.field}><Cell col={c} line={line} extra={extra} locked={locked} editId={editId} onCommit={onCommit} /></td>)}
               </tr>
             ))}

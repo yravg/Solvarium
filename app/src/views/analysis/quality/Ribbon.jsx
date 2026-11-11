@@ -10,6 +10,7 @@ import { Stepper, schemeOf } from './Metrics.jsx';
 import { useRevisions } from '../forensics/useRevisions.js';
 import { tr } from '../../../i18n/index.js';
 import { Select } from '../../../design/ui';
+import { keyActivate } from '../../../util/keyActivate.js';
 
 // Assurance · Ribbon (Ribbon.dc.html, F11): the scheme's metrics down, one axis across, a cell opens its activities.
 const CHIP = { pass: 'p', warn: 'w', fail: 'f', 'n/c': 'n', info: 'n' };
@@ -23,7 +24,7 @@ const ACOLS = '58px minmax(0, 1fr) 190px 150px 100px 100px 44px';
 function Cell({ c, on, onClick }) {
   const k = CHIP[c.result];
   return <span className={'chip' + (k ? ' ' + k : '')} onClick={onClick} title={c.why || undefined}
-    style={{ width: '100%', boxSizing: 'border-box', height: 18, ...(k ? {} : EMPTY), ...(on ? { outline: '2px solid var(--text)', outlineOffset: -1 } : {}), ...(onClick ? { cursor: 'pointer' } : {}) }}>{c.text}</span>;
+    style={{ width: '100%', boxSizing: 'border-box', height: 18, ...(k ? {} : EMPTY), ...(on ? { outline: '2px solid var(--text)', outlineOffset: -1 } : {}), ...(onClick ? { cursor: 'pointer' } : {}) }} role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined} onKeyDown={keyActivate(onClick)}>{c.text}</span>;
 }
 function Score({ x }) {
   return (
@@ -201,7 +202,7 @@ export default function Ribbon({ ctx }) {
               <button className="btn ghost sm" type="button" onClick={gantt}>{tr('quality.gantt_2')}</button><button className="btn ghost sm" type="button" onClick={excelCell}>{tr('quality.excel')}</button></div>
             <div className="tr" style={{ gridTemplateColumns: ACOLS, height: 24, padding: '0 14px' }}><span className="th">ID</span><span className="th">{tr('quality.name')}</span><span className="th">WBS</span><span className="th">{tr('quality.failing_value')}</span><span className="th">{tr('quality.start')}</span><span className="th">{tr('quality.finish')}</span><span className="th" style={{ textAlign: 'right' }}>TF</span></div>
             {cell.acts.map(a => (
-              <div key={a.id} className="tr mono click" style={{ gridTemplateColumns: ACOLS, height: 28, padding: '0 14px', fontSize: 11 }} onClick={() => ctx.showInGantt && ctx.showInGantt([a.id], a.id)}>
+              <div key={a.id} className="tr mono click" style={{ gridTemplateColumns: ACOLS, height: 28, padding: '0 14px', fontSize: 11 }} onClick={() => ctx.showInGantt && ctx.showInGantt([a.id], a.id)} role="button" tabIndex={0} onKeyDown={keyActivate(() => ctx.showInGantt && ctx.showInGantt([a.id], a.id))}>
                 <span style={{ fontWeight: 600 }}>{a.id}</span>
                 <span style={{ fontFamily: "var(--font-sans)", fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.name}{a.tag ? <span className="tag" style={{ height: 17, padding: '0 7px', fontSize: 11, marginLeft: 4 }}>{a.tag}</span> : null}</span>
                 <span style={{ color: 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.wbs}</span>

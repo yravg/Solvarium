@@ -3,6 +3,7 @@ import React from 'react';
 import { Btn } from './c08kit.jsx';
 import { addStrings } from '../../i18n/index.js';
 import xlgfield from '../../i18n/ws/xlgfield.js';
+import { keyActivate } from '../../util/keyActivate.js';
 addStrings(xlgfield);
 export { Btn };
 
@@ -31,7 +32,7 @@ export function Table({ cols, rows, testid, empty, caption, onRow, sel }) {
       <thead><tr>{cols.map(([k, l]) => <th key={k} scope="col" style={{ textAlign: 'left', borderBottom: '1px solid var(--line-2)', padding: '2px 6px' }}>{l}</th>)}</tr></thead>
       <tbody>{rows.map((r, i) => (
         <tr key={i} data-testid={testid + '-row'} onClick={onRow ? () => onRow(r, i) : undefined} aria-selected={onRow ? sel === i : undefined}
-          style={{ cursor: onRow ? 'pointer' : 'default', background: sel === i ? '#F0F0F0' : 'transparent' }}>
+          style={{ cursor: onRow ? 'pointer' : 'default', background: sel === i ? '#F0F0F0' : 'transparent' }} tabIndex={onRow ? 0 : undefined} onKeyDown={keyActivate(onRow ? () => onRow(r, i) : undefined)}>
           {cols.map(([k]) => <td key={k} style={{ borderBottom: '1px solid #EEE7D8', padding: '2px 6px' }}>{r[k] == null || r[k] === '' ? '-' : String(r[k])}</td>)}
         </tr>))}</tbody>
     </table>

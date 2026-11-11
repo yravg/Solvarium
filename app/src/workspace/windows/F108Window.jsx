@@ -6,6 +6,7 @@ import * as FT from '../logic/formulaTable.js';
 import { FUNCTION_HELP } from '../logic/formula.js';
 import { extOf, STANDARD } from '../logic/userFields.js';
 import { S, mono, useLive, Btn, Check, saveProject } from './c05ui.jsx';
+import { keyActivate } from '../../util/keyActivate.js';
 
 const ALL = '';
 export default function F108Window({ api, props, close }) {
@@ -62,7 +63,7 @@ export default function F108Window({ api, props, close }) {
           <table style={{ width: '100%', borderCollapse: 'collapse' }} data-testid="f108-table">
             <thead><tr>{['id', 'code', 'name', 'group', 'formula', 'auto', 'all'].map(c => <th key={c} style={{ ...S.th, textAlign: 'left' }}>{t('c_' + c)}</th>)}</tr></thead>
             <tbody>{shown.map(r => (
-              <tr key={r.id} data-testid={'f108-row-' + r.id} aria-selected={selId === r.id} onClick={() => { setSelId(r.id); setDraft(null); }} onDoubleClick={() => exec(r)} style={{ cursor: 'pointer', background: selId === r.id ? 'var(--accent-soft)' : r.bgColor || undefined, color: r.textColor || undefined }}>
+              <tr key={r.id} data-testid={'f108-row-' + r.id} aria-selected={selId === r.id} onClick={() => { setSelId(r.id); setDraft(null); }} onDoubleClick={() => exec(r)} style={{ cursor: 'pointer', background: selId === r.id ? 'var(--accent-soft)' : r.bgColor || undefined, color: r.textColor || undefined }} tabIndex={0} onKeyDown={keyActivate(() => { setSelId(r.id); setDraft(null); })}>
                 <td style={{ ...S.td, fontFamily: mono }}>{r.id}</td><td style={{ ...S.td, fontFamily: mono }}>{r.code}</td><td style={S.td}>{r.name}</td><td style={S.td}>{r.group}</td>
                 <td style={{ ...S.td, fontFamily: mono }}>{r.formula}</td><td style={S.td}>{[r.afterSched && t('a_sched'), r.afterCost && t('a_cost'), r.afterPerf && t('a_perf')].filter(Boolean).join(' ')}</td><td style={S.td}>{r.all ? '✓' : ''}</td>
               </tr>))}

@@ -10,6 +10,7 @@ import strings from '../../i18n/ws/xlgcd.js';
 import { contractOf, saveState, withOpenSchedule, driverOf, liveTarget, livePath, dmy } from '../logic/xlgContract.js';
 import { useAppRev, Sec, Kpi, Chip, Radio, Bar, signed, showInGantt } from './c08kit.jsx';
 import { useHostScroll } from '../logic/hostView.js';
+import { keyActivate } from '../../util/keyActivate.js';
 
 addStrings(strings);
 // one CPM re-solve per path activity: keep the path per solved CPM and target, so a re-render does not re-solve
@@ -61,7 +62,7 @@ export default function F131Window({ api, props }) {
           <table className="c4-tbl"><thead><tr><th>{t('ws.xlgcd.c_cd')}</th><th>{t('ws.xlgcd.c_required')}</th>
             {contract.sources.map((s) => <th key={s.id} title={s.stamp}>{s.label}</th>)}<th>{t('ws.xlgcd.m_float')}</th><th>{t('ws.xlgcd.m_left')}</th><th>{t('ws.xlgcd.m_used')}</th><th>{t('ws.xlgcd.m_band')}</th></tr></thead>
             <tbody>{m.rows.map((r) => (
-              <tr key={r.key} className={r.key === cur.key ? 'c4-sel' : ''} onClick={() => setSel(r.key)} title={t('ws.xlgcd.row_tip')} style={{ cursor: 'pointer' }} data-testid={'f131-row-' + r.key}>
+              <tr key={r.key} className={r.key === cur.key ? 'c4-sel' : ''} onClick={() => setSel(r.key)} title={t('ws.xlgcd.row_tip')} style={{ cursor: 'pointer' }} data-testid={'f131-row-' + r.key} tabIndex={0} onKeyDown={keyActivate(() => setSel(r.key))} aria-selected={r.key === cur.key}>
                 <td className="c4-mono">{r.key}</td><td className="n">{dmy(r.required)}</td>
                 {r.forecasts.map((f) => <td key={f.source} className="n" style={f.source === driver ? { fontWeight: 600 } : null} data-testid={'f131-fc-' + f.source}>{f.finish ? dmy(f.finish) + ' (' + signed(f.float) + ')' : '—'}</td>)}
                 <td className="n" data-testid="f131-float">{signed(r.float)}</td><td className="n" data-testid="f131-left">{r.left < 0 ? '−' + -r.left : r.left}</td>
@@ -82,7 +83,7 @@ export default function F131Window({ api, props }) {
             {pathErr ? <div className="c4-note c4-bad" role="alert">{pathErr}</div> : !path ? <div className="c4-muted">{t('ws.xlgcd.no_path')}</div> : (
               <table className="c4-tbl"><thead><tr><th>{t('ws.xlgcd.p_act')}</th><th>{t('ws.xlgcd.p_finish')}</th><th>{t('ws.xlgcd.p_tf')}</th><th>{t('ws.xlgcd.p_drag')}</th></tr></thead>
                 <tbody>{path.map((a) => (
-                  <tr key={a.id} onClick={() => showInGantt(api, [a.id])} title={t('ws.xlgcd.path_tip')} style={{ cursor: 'pointer' }} data-testid={'f131-path-' + a.id}>
+                  <tr key={a.id} onClick={() => showInGantt(api, [a.id])} title={t('ws.xlgcd.path_tip')} style={{ cursor: 'pointer' }} data-testid={'f131-path-' + a.id} tabIndex={0} onKeyDown={keyActivate(() => showInGantt(api, [a.id]))}>
                     <td><span className="c4-mono">{a.id}</span> {a.name}</td><td className="n">{dmy(a.finish)}</td><td className="n">{signed(a.tf)}</td><td className="n">{a.drag == null ? '—' : a.drag}</td></tr>))}</tbody></table>)}
           </Sec>
         </div>

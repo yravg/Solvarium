@@ -7,6 +7,7 @@ import { useWatch, useAppRev, Btn, Chip, Sec, Tabs, hhmm, stamp } from './c08kit
 import AuditLogView from '../../views/AuditLogView.jsx';
 import { restoreRows, normDepth } from '../logic/undoHistory.js';
 import { projectHash } from '../logic/refBooks.js';
+import { keyActivate } from '../../util/keyActivate.js';
 
 const KIND_CHIP = { calc: 'warn', accept: 'good', alert: 'bad', import: 'na', edit: '', data: '' };
 
@@ -73,7 +74,7 @@ export default function F31Window({ api }) {
                 <thead><tr><th className="n">#</th><th>{t('ws.undo.step')}</th><th>{t('ws.undo.kind')}</th><th>{t('ws.undo.time')}</th><th>{t('ws.undo.restores')}</th></tr></thead>
                 <tbody>
                   {shown.map(r => (
-                    <tr key={r.id} className={'c8-click' + (r.applied ? '' : ' c8-off') + (sel === r.index ? ' c8-sel' : '')} onClick={() => setSel(sel === r.index ? null : r.index)} data-testid={'f31-row-' + (r.index + 1)}>
+                    <tr key={r.id} className={'c8-click' + (r.applied ? '' : ' c8-off') + (sel === r.index ? ' c8-sel' : '')} onClick={() => setSel(sel === r.index ? null : r.index)} data-testid={'f31-row-' + (r.index + 1)} tabIndex={0} onKeyDown={keyActivate(() => setSel(sel === r.index ? null : r.index))} aria-selected={sel === r.index}>
                       <td className="n">{r.index + 1}</td><td className="c8-lbl"><b>{r.label}</b></td>
                       <td><Chip kind={KIND_CHIP[r.kind]}>{t('ws.undo.k_' + r.kind)}</Chip></td><td className="c4-mono">{hhmm(r.at)}</td><td className="c4-muted">{restores(r)}</td>
                     </tr>

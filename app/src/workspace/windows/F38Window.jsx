@@ -7,6 +7,7 @@ import { hubPrintHtml, TAGS, SOURCES, sourceCounts, SCHEMA, RESERVED, SCHEMA_VER
   tagAudit, searchDocs, hubMarkdown, FORMAT_PAGES, ENGINE_PAGES, HUB } from '../logic/docsHub.js';
 import { EXPECT, fmtMs } from '../logic/acceptance.js';
 import { Chip, Btn, Sec, STATUS_KIND, copyText, winTip, onCtx } from './c10kit.jsx';
+import { keyActivate } from '../../util/keyActivate.js';
 
 const READMES = import.meta.glob('../../io/README-*.md', { query: '?raw', import: 'default', eager: true });
 const readmeOf = (path) => { const k = Object.keys(READMES).find(x => x.endsWith('/' + path.split('/').pop())); return k ? READMES[k] : ''; };
@@ -130,7 +131,7 @@ export default function F38Window({ api, props }) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
             {q.trim() && (
               <Sec title={t('ws.f38.results', { n: hits.length })} testid="f38-results">
-                {hits.slice(0, 30).map(h => <div key={h.sec + h.id} className="c10-step" style={{ cursor: 'pointer' }} onClick={() => go(h.sec)} data-testid={'f38-hit-' + h.sec}><i>{h.sec[0].toUpperCase()}</i><div><b>{h.id}</b> <span className="c4-muted">{t('ws.f38.' + h.sec)}</span></div></div>)}
+                {hits.slice(0, 30).map(h => <div key={h.sec + h.id} className="c10-step" style={{ cursor: 'pointer' }} onClick={() => go(h.sec)} data-testid={'f38-hit-' + h.sec} role="button" tabIndex={0} onKeyDown={keyActivate(() => go(h.sec))}><i>{h.sec[0].toUpperCase()}</i><div><b>{h.id}</b> <span className="c4-muted">{t('ws.f38.' + h.sec)}</span></div></div>)}
                 {!hits.length && <span className="c4-muted" data-testid="f38-no-hit">{t('ws.f38.no_hit')}</span>}
               </Sec>)}
             {main()}

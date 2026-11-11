@@ -6,6 +6,7 @@ import { STEP_CATALOGUE, STEP_DEFAULT } from './columns4.js';
 import { copySteps, moveItem, pasteSteps, p6bpExt, pickedActivity, saveTemplate, setStepDone, templateSteps, weightPercent, withSteps } from './w4.js';
 import { appendTemplate, deleteSteps, insertNewStep, moveAllowed } from './w13b.js';
 import PaneSplit from './PaneSplit.jsx';
+import { keyActivate } from '../../util/keyActivate.js';
 
 let copied = null;
 const cap = (field) => tr((STEP_CATALOGUE.find(c => c.field === field) || {}).key || field);
@@ -53,7 +54,7 @@ export default function Steps({ app }) {
             <thead><tr>{shown.map(f => <th key={f}>{cap(f)}</th>)}</tr></thead>
             <tbody>
               {steps.map((s, i) => (
-                <tr key={i} aria-selected={sel.includes(i) ? 'true' : 'false'} data-testid={'p6bp4-step-' + i} onClick={(e) => { setSel(s => (e.ctrlKey || e.metaKey ? (s.includes(i) ? s.filter(x => x !== i) : s.concat(i)) : [i])); setEdit(false); }}>
+                <tr key={i} aria-selected={sel.includes(i) ? 'true' : 'false'} data-testid={'p6bp4-step-' + i} onClick={(e) => { setSel(s => (e.ctrlKey || e.metaKey ? (s.includes(i) ? s.filter(x => x !== i) : s.concat(i)) : [i])); setEdit(false); }} tabIndex={0} onKeyDown={keyActivate((e) => { setSel(s => (e.ctrlKey || e.metaKey ? (s.includes(i) ? s.filter(x => x !== i) : s.concat(i)) : [i])); setEdit(false); })}>
                   {shown.map(f => (
                     <td key={f}>{f === 'complete_flag'
                       ? <input type="checkbox" checked={numDone(s)} disabled={ro} aria-label={cap(f)} data-testid={'p6bp4-step-done-' + i} onChange={e => commit(setStepDone(steps, i, e.target.checked), [i])} onClick={e => e.stopPropagation()} />
