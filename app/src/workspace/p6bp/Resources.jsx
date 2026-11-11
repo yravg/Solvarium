@@ -9,6 +9,7 @@ import { assignmentRows, assignResource, removeAssignment, replaceResource, setP
 import AssignRoles, { AssignByRole } from './RoleAssign.jsx';
 import Confirm from './Confirm.jsx';
 import { resourceGridMenu } from './w13b.js';
+import { keyActivate } from '../../util/keyActivate.js';
 
 addStrings(pack);
 addStrings(extra);

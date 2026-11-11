@@ -91,7 +91,7 @@ function ProjectDialog({ api, t, role, close }) {
         <table className="c7-tbl" data-testid="xs-table"><caption className="c7-vh">{t('lib_table')}</caption>
           <thead><tr><th scope="col" style={{ width: 28 }}><span className="c7-vh">{t('c_fav')}</span></th><th scope="col">{t('c_script')}</th><th scope="col">{t('c_needs')}</th><th scope="col">{t('c_last')}</th></tr></thead>
           <tbody>{rows.map(r => (
-            <tr key={r.id} className={'click' + (r.id === sel ? ' sel' : '')} aria-selected={r.id === sel} onClick={() => setSel(r.id)} data-testid={'xs-row-' + r.id}>
+            <tr key={r.id} className={'click' + (r.id === sel ? ' sel' : '')} aria-selected={r.id === sel} onClick={() => setSel(r.id)} data-testid={'xs-row-' + r.id} tabIndex={0} onKeyDown={keyActivate(() => setSel(r.id))}>
               <td aria-hidden="true" data-testid={'xs-star-' + r.id}>{r.fav ? '★' : ''}</td>
               <th scope="row" className="c7-rowh"><button type="button" className="c7-mono" style={{ all: 'unset', cursor: 'pointer', fontWeight: 600 }} aria-pressed={r.id === sel} onClick={() => setSel(r.id)} data-testid={'xs-pick-' + r.id}>{r.name}</button>{r.fav ? <span className="c7-vh">{' (' + t('c_fav') + ')'}</span> : null}</th>
               <td className={r.canRun ? '' : 'c7-note'}>{r.needs}</td>

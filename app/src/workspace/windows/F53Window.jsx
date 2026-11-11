@@ -91,7 +91,7 @@ export default function F53Window({ api, props }) {
             <table style={{ borderCollapse: 'collapse', width: '100%' }}>
               <thead><tr><th style={th}>{t('ws.f53.col_id')}</th><th style={th}>{t('ws.f53.col_name')}</th><th style={th}>{t('ws.f53.col_start')}</th><th style={th}>{t('ws.f53.col_reason')}</th></tr></thead>
               <tbody>{rows.map(({ a, r }) => (
-                <tr key={a.id} data-testid={'f53-row-' + a.id} data-reason={r.kind || ''} onClick={() => jump(a.id)} style={{ cursor: 'pointer' }}>
+                <tr key={a.id} data-testid={'f53-row-' + a.id} data-reason={r.kind || ''} onClick={() => jump(a.id)} style={{ cursor: 'pointer' }} tabIndex={0} onKeyDown={keyActivate(() => jump(a.id))}>
                   <td style={{ ...td, fontFamily: mono, fontWeight: 600 }}>{a.id}</td><td style={td}>{a.name}</td>
                   <td style={{ ...td, fontFamily: mono }}>{w ? fmt(w.plan.S[a.id]) : ''}</td>
                   <td style={{ ...td, fontFamily: mono, fontSize: 11, color: r.kind === 'resource' || r.kind === 'limit' ? '#B4451F' : r.kind === 'constraint' ? '#7A5314' : C.soft }} data-testid={'f53-reason-' + a.id}>{reasonText(r, fmt) || '—'}</td>
@@ -109,7 +109,7 @@ export default function F53Window({ api, props }) {
             <div style={{ overflowX: 'auto' }}>
               <div style={{ minWidth: 220 + detail.max * PPD }}>
                 {detail.rows.map(({ a, iv }) => (
-                  <div key={a.id} data-testid={'f53-iv-' + a.id} data-runs={iv.runs.length} style={{ display: 'flex', alignItems: 'center', height: 22, borderBottom: '1px solid ' + C.line, background: a.id === id ? '#F7F7F7' : 'transparent', cursor: 'pointer' }} onClick={() => setId(a.id)}>
+                  <div key={a.id} data-testid={'f53-iv-' + a.id} data-runs={iv.runs.length} style={{ display: 'flex', alignItems: 'center', height: 22, borderBottom: '1px solid ' + C.line, background: a.id === id ? '#F7F7F7' : 'transparent', cursor: 'pointer' }} onClick={() => setId(a.id)} role="button" tabIndex={0} onKeyDown={keyActivate(() => setId(a.id))}>
                     <span style={{ width: 220, flex: 'none', fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><b style={{ fontFamily: mono }}>{a.id}</b> {a.name}</span>
                     <span style={{ position: 'relative', width: detail.max * PPD, height: 14, flex: 'none',
                       background: cal ? 'repeating-linear-gradient(90deg, transparent 0, transparent ' + (PPD * 5) + 'px, #F0F0F0 ' + (PPD * 5) + 'px, #F0F0F0 ' + (PPD * 7) + 'px)' : 'transparent' }}>

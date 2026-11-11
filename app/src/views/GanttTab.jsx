@@ -473,7 +473,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
               <div dir={td} data-gt-table="1" style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 40, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'stretch', background: '#F7F7F7', borderRight: '2px solid #D4D4D4' }}>
               <TSplit v={v} n={3} al="stretch">
                 {v.gtHeadCols.map(c => (
-                  <div key={c.key} role={v.gtActMode ? 'columnheader' : undefined} aria-sort={v.gtSort && v.gtSort.key && v.gtSort.key === c.sortKey ? (v.gtSort.dir === 'asc' ? 'ascending' : 'descending') : undefined} data-testid={'gt-head-' + c.k} data-colkey={c.sortKey || c.k} data-hideable={String(c.k).startsWith('sp_') || c.hideable ? '1' : '0'} title={c.title} onClick={c.sortKey && v.gtSort ? () => v.gtSort.onSort(c.sortKey) : undefined} style={{ width: c.w, flex: 'none', position: 'relative', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: c.just, padding: '0 6px', fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: v.gtSort && v.gtSort.key && v.gtSort.key === c.sortKey ? '#171717' : '#6B6B6B', fontWeight: v.gtSort && v.gtSort.key === c.sortKey ? 700 : undefined, cursor: c.sortKey && v.gtSort ? 'pointer' : undefined, userSelect: 'none', borderRight: '1px solid #EBEBEB', overflow: 'hidden', whiteSpace: c.wrap ? 'normal' : 'nowrap', ...(c.wrap ? { lineHeight: 1.15, letterSpacing: 0, fontSize: 8.5, textAlign: 'end' } : {}) }}>
+                  <div key={c.key} role={v.gtActMode ? 'columnheader' : undefined} aria-sort={v.gtSort && v.gtSort.key && v.gtSort.key === c.sortKey ? (v.gtSort.dir === 'asc' ? 'ascending' : 'descending') : undefined} data-testid={'gt-head-' + c.k} data-colkey={c.sortKey || c.k} data-hideable={String(c.k).startsWith('sp_') || c.hideable ? '1' : '0'} title={c.title} onClick={c.sortKey && v.gtSort ? () => v.gtSort.onSort(c.sortKey) : undefined} style={{ width: c.w, flex: 'none', position: 'relative', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: c.just, padding: '0 6px', fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: v.gtSort && v.gtSort.key && v.gtSort.key === c.sortKey ? '#171717' : '#6B6B6B', fontWeight: v.gtSort && v.gtSort.key === c.sortKey ? 700 : undefined, cursor: c.sortKey && v.gtSort ? 'pointer' : undefined, userSelect: 'none', borderRight: '1px solid #EBEBEB', overflow: 'hidden', whiteSpace: c.wrap ? 'normal' : 'nowrap', ...(c.wrap ? { lineHeight: 1.15, letterSpacing: 0, fontSize: 8.5, textAlign: 'end' } : {}) }} tabIndex={0} onKeyDown={keyActivate(c.sortKey && v.gtSort ? () => v.gtSort.onSort(c.sortKey) : undefined)}>
                     {c.label}{v.gtSort && v.gtSort.key && v.gtSort.key === c.sortKey ? <span aria-hidden="true" style={{ marginInlineStart: 3 }}>{v.gtSort.dir === 'asc' ? '\u25B2' : '\u25BC'}</span> : null}
                     {v.gtColDown ? <div onPointerDown={e => v.gtColDown(c.k, c.w, e)} title={tr('gantttab.drag_to_resize_table')} className="hv-split" style={{ position: 'absolute', insetInlineEnd: -4, top: 0, bottom: 0, width: 9, cursor: 'col-resize', zIndex: 5, touchAction: 'none' }} /> : null}
                   </div>
@@ -522,7 +522,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
 
                 {win && win.padTop ? <div style={{ height: win.padTop }} /> : null}
                 {drawn.map((r, k) => r.isGroup ? (
-                  <div key={r.key} {...rowA11y(r, k)} data-rowkey={r.key} onClick={r.onClick} data-testid="gantt-group-row" data-gkey={r.gKey} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
+                  <div key={r.key} {...rowA11y(r, k)} data-rowkey={r.key} onClick={r.onClick} data-testid="gantt-group-row" data-gkey={r.gKey} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }} role="button" tabIndex={0} onKeyDown={keyActivate(r.onClick)}>
                     <div role="gridcell" dir={td} data-gt-table="1" style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: r.band ? r.band.bg : 'var(--card-2)', paddingInlineStart: (r.lvl || 0) * 12, boxSizing: 'border-box', borderRight: '2px solid #D4D4D4', borderBottom: '1px solid #E5E5E5' }}>
                     <TSplit v={v} n={2}>
                       {v.gtLayOn ? <LaySpans v={v} cells={r.layCells} fs={11} ink={r.band && r.band.ink} /> : <>
@@ -549,7 +549,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                     </div>
                   </div>
                 ) : r.asgNew ? (
-                  <div key={r.key} {...rowA11y(r, k)} data-rowkey={r.key} onClick={r.onClick} onContextMenu={r.onMenu} data-testid="gantt-asg-row" data-kind={r.kind} data-parent={r.parentId} data-res={r.id} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
+                  <div key={r.key} {...rowA11y(r, k)} data-rowkey={r.key} onClick={r.onClick} onContextMenu={r.onMenu} data-testid="gantt-asg-row" data-kind={r.kind} data-parent={r.parentId} data-res={r.id} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }} role="button" tabIndex={0} onKeyDown={keyActivate(r.onClick)}>
                     <div role="gridcell" dir={td} data-gt-table="1" style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: asgTint(r.tint), borderRight: '2px solid #D4D4D4', borderBottom: '1px solid rgba(224,214,194,.45)', boxSizing: 'border-box', overflow: 'hidden' }}>
                     <TSplit v={v} n={3}>
                       {v.gtLayOn ? <LaySpans v={v} cells={(v.gtHeadCols || []).map(c => (c.k === 'name' ? r.name : ''))} fs={r.fs} /> : <>
@@ -591,7 +591,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                     </div>
                   </div>
                 ) : (
-                  <div key={r.key} {...rowA11y(r, k)} data-rowkey={r.key} onClick={r.onClick} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
+                  <div key={r.key} {...rowA11y(r, k)} data-rowkey={r.key} onClick={r.onClick} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }} role="button" tabIndex={0} onKeyDown={keyActivate(r.onClick)}>
                     <div role="gridcell" className="hv-rowcell" dir={td} data-gt-table="1" data-testid={r.aid ? 'gt-row-' + r.aid : undefined} data-aid={r.aid || undefined} style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: r.tblBg, borderRight: '2px solid #D4D4D4', borderBottom: '1px solid #F0F0F0' }}>
                     <TSplit v={v} n={3}>
                       {v.gtLayOn ? <LaySpans v={v} cells={r.layCells} fs={r.fs} /> : <>
@@ -700,7 +700,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                 <div role={rr.expandable ? 'gridcell' : undefined} style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid var(--line)', background: rr.rowBg }}>
                   {rr.overBands ? rr.overBands.map(ob => <div key={ob.key} data-testid="gantt-over-band" style={{ position: 'absolute', left: ob.x, top: 0, bottom: 0, width: ob.w, background: 'rgba(217,72,43,.10)' }} />) : null}
                   {rr.bars.map(b2 => (
-                    <div key={b2.key} onClick={b2.onClick} title={b2.tip} style={sx(b2.style)}>{b2.lbl}</div>
+                    <div key={b2.key} onClick={b2.onClick} title={b2.tip} style={sx(b2.style)} role="button" tabIndex={0} onKeyDown={keyActivate(b2.onClick)}>{b2.lbl}</div>
                   ))}
                   <svg width={v.gtChartW} height={rr.histH} style={{ position: 'absolute', left: 0, bottom: 3, display: 'block' }}>
                     {rr.hist.map(hh => (

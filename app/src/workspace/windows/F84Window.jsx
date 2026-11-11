@@ -104,7 +104,7 @@ export default function F84Window({ api, props }) {
                   {rows.slice(win.from, win.to).map((r, i) => {
                     const idx = win.from + i, S = cur.res.S[r.id], F = cur.res.F[r.id], isFrag = frag.has(r.id), crit = cur.res.critical.has(r.id);
                     return (
-                      <tr key={r.id} role="row" aria-rowindex={idx + 1} aria-selected={sel.includes(r.id) || idx === row} onClick={() => { setGrid({ row: idx, editing: false }); pick(r.id); }} data-testid={'f84-row-' + r.id} style={{ height: ROW_H, cursor: 'pointer' }}>
+                      <tr key={r.id} role="row" aria-rowindex={idx + 1} aria-selected={sel.includes(r.id) || idx === row} onClick={() => { setGrid({ row: idx, editing: false }); pick(r.id); }} data-testid={'f84-row-' + r.id} style={{ height: ROW_H, cursor: 'pointer' }} tabIndex={0} onKeyDown={keyActivate(() => { setGrid({ row: idx, editing: false }); pick(r.id); })}>
                         <td>{r.dot ? <span title={t('ws.pl2s.changed')} aria-label={t('ws.pl2s.changed')} data-testid="f84-dot" style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 4, background: '#2E7D4F' }} /> : null}</td>
                         <td className="c4-mono">{r.id}</td>
                         <td>{r.name} {isFrag ? <Chip kind="warn" testid="f84-fragtag">{t('ws.pl2s.fragnet')}</Chip> : null}</td>
@@ -131,7 +131,7 @@ export default function F84Window({ api, props }) {
             <table className="c4-tbl" data-testid="f84-crit">
               <thead><tr><th>{t('ws.pl2s.col_id')}</th><th>{t('ws.pl2s.col_name')}</th><th>{t('ws.pl2s.crit_a', { name: refOpt.label })}</th><th>{t('ws.pl2s.crit_b')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
               <tbody>{cc.rows.map(r => (
-                <tr key={r.id} onClick={() => pick(r.id)} aria-selected={sel.includes(r.id)} data-testid={'f84-crit-' + r.id} style={{ cursor: 'pointer' }}>
+                <tr key={r.id} onClick={() => pick(r.id)} aria-selected={sel.includes(r.id)} data-testid={'f84-crit-' + r.id} style={{ cursor: 'pointer' }} tabIndex={0} onKeyDown={keyActivate(() => pick(r.id))}>
                   <td className="c4-mono">{r.id}</td><td>{r.name}</td><td>{r.inA ? '●' : ''}</td><td>{r.inB ? '●' : ''}</td>
                   <td><Chip kind={MARK[r.mark]}>{r.mark === 'added' ? '+ ' : r.mark === 'removed' ? '− ' : ''}{t('ws.pl2s.mark_' + r.mark)}</Chip></td>
                 </tr>

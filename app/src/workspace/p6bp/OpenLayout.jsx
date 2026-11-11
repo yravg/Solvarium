@@ -107,11 +107,11 @@ export default function OpenLayout({ app, cur, custom, presets, request, onDelet
               {groups.map(g => (
                 <div key={g.id} role="group" aria-labelledby={'ol-g-' + g.id}>
                   <div id={'ol-g-' + g.id} className={'r g' + (shut[g.id] ? ' shut' : '')} data-testid={'ol-group-' + g.id} data-open={shut[g.id] ? 'false' : 'true'}
-                    onClick={() => setShut(s => ({ ...s, [g.id]: !s[g.id] }))}>{gLabel(g)}<span className="n">{g.items.length}</span></div>
+                    onClick={() => setShut(s => ({ ...s, [g.id]: !s[g.id] }))} role="button" tabIndex={0} onKeyDown={keyActivate(() => setShut(s => ({ ...s, [g.id]: !s[g.id] })))}>{gLabel(g)}<span className="n">{g.items.length}</span></div>
                   {!shut[g.id] && g.id === 'spider' ? <button type="button" className="r ol-copy" data-testid="ol-copy-spider" onClick={openPicker}>{tr('ws.p6bp232.copy_other')}</button> : null}
                   {shut[g.id] ? null : g.items.map(i => (
                     <div key={i.id} id={optId(i.id)} role="option" aria-selected={sel === i.id ? 'true' : 'false'} className={'r' + (sel === i.id ? ' sel' : '')} data-testid={'ol-item-' + i.id}
-                      onClick={() => setSel(i.id)} onDoubleClick={() => { setSel(i.id); request(i.id, onClose); }}>{i.name}</div>
+                      onClick={() => setSel(i.id)} onDoubleClick={() => { setSel(i.id); request(i.id, onClose); }} tabIndex={0} onKeyDown={keyActivate(() => setSel(i.id))}>{i.name}</div>
                   ))}
                   {!shut[g.id] && g.id === 'spider' && !g.items.length ? <div className="r none" role="presentation" data-testid="ol-spider-none">{tr('ws.p6bp230.spider_none')}</div> : null}
                 </div>

@@ -45,7 +45,7 @@ export default function SimulateTab({ v }) {
           <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
             <div style={{ position: 'relative', height: v.prioH }}>
               {v.prioRows.map(r => (
-                <div key={r.key} onClick={r.onClick} style={{ position: 'absolute', left: 0, right: 0, top: r.y, height: r.h, display: 'flex', alignItems: 'center', gap: 6, padding: '0 8px', borderBottom: '1px solid var(--line)', cursor: 'pointer', background: r.bg, transition: 'top .32s cubic-bezier(.4,0,.2,1), background .3s' }}>
+                <div key={r.key} onClick={r.onClick} style={{ position: 'absolute', left: 0, right: 0, top: r.y, height: r.h, display: 'flex', alignItems: 'center', gap: 6, padding: '0 8px', borderBottom: '1px solid var(--line)', cursor: 'pointer', background: r.bg, transition: 'top .32s cubic-bezier(.4,0,.2,1), background .3s' }} role="button" tabIndex={0} onKeyDown={keyActivate(r.onClick)}>
                   <span style={{ fontSize: r.fs, color: 'var(--muted)', width: 22, textAlign: 'right', flex: 'none' }}>{r.pos}</span>
                   <span style={{ fontSize: r.fs, fontWeight: 600, color: r.idColor, width: 34, flex: 'none' }}>{r.id}</span>
                   <span style={{ fontSize: r.fs, color: 'var(--text-2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', flex: 1 }}>{r.name}</span>

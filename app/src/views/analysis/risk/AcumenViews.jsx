@@ -129,7 +129,7 @@ function Register({ A, set }) {
           </thead>
           <tbody>
             {reg.events.map(e => (
-              <tr key={e.id} data-testid="acr-reg-row" onClick={() => set({ regSel: e.id })} style={{ cursor: 'pointer', background: e.id === A.regSel ? '#DCE6F2' : undefined }} aria-selected={e.id === A.regSel}>
+              <tr key={e.id} data-testid="acr-reg-row" onClick={() => set({ regSel: e.id })} style={{ cursor: 'pointer', background: e.id === A.regSel ? '#DCE6F2' : undefined }} aria-selected={e.id === A.regSel} tabIndex={0} onKeyDown={keyActivate(() => set({ regSel: e.id }))}>
                 <td style={cell}>{yes(e.enabled)}</td><td style={cell}>{yes(e.absolute, 'c_absolute')}</td><td className="mono" style={cell}>{e.id}</td><td style={cell}>{e.type}</td>
                 <td style={{ ...cell, maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis' }} title={e.name}>{e.name}</td><td style={cell}>{shapeName(e.shape)}</td>
                 <td style={cell}>{e.prob}</td><td style={cell}>{e.sched}</td><td style={cell}>{e.cost}</td><Score v={scoreOf(e.score, e.prob, e.sched, e.cost)} />

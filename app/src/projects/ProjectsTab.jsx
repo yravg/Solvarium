@@ -291,7 +291,7 @@ function Navigator({ pv }) {
               <thead><tr><th>CODE</th><th>NAME</th><th>INDUSTRY</th><th>VERSION</th><th>DATA DATE</th><th>{tr('nav.parity').toUpperCase()}</th></tr></thead>
               <tbody>
                 {rows.map(r => (
-                  <tr key={r.key} className={(r.key === selKey ? 'selected ' : '') + (r.catalog || r.file ? 'catalog' : '')} onClick={() => pickRow(r)} onDoubleClick={() => openRow(r.key === selKey ? sel : r)} data-testid={r.versions ? 'nav-code-' + r.code : r.file ? 'nav-file-' + r.file.name : undefined}>
+                  <tr key={r.key} className={(r.key === selKey ? 'selected ' : '') + (r.catalog || r.file ? 'catalog' : '')} onClick={() => pickRow(r)} onDoubleClick={() => openRow(r.key === selKey ? sel : r)} data-testid={r.versions ? 'nav-code-' + r.code : r.file ? 'nav-file-' + r.file.name : undefined} tabIndex={0} onKeyDown={keyActivate(() => pickRow(r))} aria-selected={r.key === selKey}>
                     <td className="mono">{r.code}</td><td title={r.file ? r.file.rel : undefined}>{r.name}</td><td>{r.industry}</td><td>{r.label}</td><td className="mono">{r.date}</td><td><ParityBadge parity={r.cutoff && r.cutoff.parity} applicable={!!r.cutoff} /></td>
                   </tr>
                 ))}
@@ -305,7 +305,7 @@ function Navigator({ pv }) {
                 <thead><tr><th>VER</th><th>DATE</th></tr></thead>
                 <tbody>
                   {sel.versions.map(v => (
-                    <tr key={v.file.id} className={v.file.id === sel.file.id ? 'selected' : ''} onClick={() => setVerId(v.file.id)} onDoubleClick={() => openRow({ ...sel, file: v.file })} data-testid={'nav-ver-' + v.ver}>
+                    <tr key={v.file.id} className={v.file.id === sel.file.id ? 'selected' : ''} onClick={() => setVerId(v.file.id)} onDoubleClick={() => openRow({ ...sel, file: v.file })} data-testid={'nav-ver-' + v.ver} tabIndex={0} onKeyDown={keyActivate(() => setVerId(v.file.id))} aria-selected={v.file.id === sel.file.id}>
                       <td className="mono">{v.ver}</td><td className="mono">{fileDate(v.file)}</td>
                     </tr>
                   ))}

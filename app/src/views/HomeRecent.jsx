@@ -124,7 +124,7 @@ export default function HomeRecent({ app }) {
           <thead><tr>{cols.map(c => <th key={c} className={c === 'activities' ? 'num' : undefined}>{tr('ws.home.col_' + c)}</th>)}</tr></thead>
           <tbody>
             {rows.map(r => (
-              <tr key={r.id} data-testid={r.catalog ? 'home-demorow-' + r.catalog : 'home-row-' + r.id} onClick={() => open(r)}>
+              <tr key={r.id} data-testid={r.catalog ? 'home-demorow-' + r.catalog : 'home-row-' + r.id} onClick={() => open(r)} tabIndex={0} onKeyDown={keyActivate(() => open(r))}>
                 {cols.map(c => (
                   <td key={c} className={c === 'name' ? 'nm' : c === 'activities' ? 'num' : 'mu'}>
                     {c === 'name' ? <button type="button" className="home-rn" onClick={e => { e.stopPropagation(); open(r); }}>{r.name}</button> : cell(r, c)}
