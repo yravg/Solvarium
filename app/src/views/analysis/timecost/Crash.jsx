@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { wdBetween } from '../../../engine/engine.js';
 import { idxDate, dateIdx, k, replay, listScenarios, saveScenario, scenarioRecord, logRows, crashEdits, scenarioColumns } from '../../../analysis/timecost/model.js';
 import { crashModel } from '../../../analysis/timecost/crash.js';
@@ -289,8 +289,21 @@ function LogRow({ r, names, lc, projected, sel, onPick, fin }) {
   </>);
 }
 
+// T-UI-AUDIT F11: the chart's viewBox is W wide and shrinks with its column; fz(n) keeps a label at n px on screen (up to 1.8x in the viewBox)
+function useTextScale(W) {
+  const ref = useRef(null), [f, setF] = useState(1);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(([e]) => { const w = e.contentRect.width; setF(w > 0 ? Math.min(1.8, Math.max(1, W / w)) : 1); });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [W]);
+  return [ref, (n) => +(n * f).toFixed(2)];
+}
+
 function Curve({ applied, projected, lc, ld, now, fin, mo, main, defCal, show, dRow }) {
-  const W = 850, H0 = 14, H1 = 206, X0 = 50, X1 = 830;
+  const W = 850, H0 = 14, H1 = 206, X0 = 50, X1 = 830, [svgRef, fz] = useTextScale(W);
   const priced = projected[0].total != null;
   const val = (r) => (priced ? r.total : r.added);
   const DD = mo.project.dataDate | 0;
@@ -323,33 +336,33 @@ function Curve({ applied, projected, lc, ld, now, fin, mo, main, defCal, show, d
   const tip = (r, role) => <title>{(role ? role + ' · ' : '') + tr('timecost.tip_step', { step: r.step }) + ' · ' + lbl(r) + (showLd ? ' · ' + tr('timecost.tip_net_of_ld', { v: k(net(r)) }) : '') + (r.acts && r.acts.length ? ' · ' + tr('timecost.tip_cut', { acts: r.acts.join(', ') }) : '')}</title>;
   return (
     <div style={{ padding: '6px 14px 0 8px' }}>
-      <svg viewBox={`0 0 ${W} 236`} width="100%" height="236" style={{ display: 'block', fontFamily: "var(--font-mono)" }} data-testid="tc-curve">
+      <svg viewBox={`0 0 ${W} 236`} width="100%" ref={svgRef} style={{ display: 'block', height: 'auto', maxHeight: 236, fontFamily: "var(--font-mono)" }} data-testid="tc-curve">
         <line x1={X0} y1={H1} x2={X1} y2={H1} stroke="var(--line-2)" />
-        {ticks.map(v => <g key={v}><line x1={X0} y1={y(v)} x2={X1} y2={y(v)} stroke="var(--card-2)" /><text x={44} y={y(v) + 3} fontSize="9" fill="var(--dim)" textAnchor="end">{v.toFixed(stepV < 1 ? 1 : 0)}k</text></g>)}
-        {ldWd != null && ldWd >= lo && ldWd <= hi && <><line x1={x(ldWd)} y1={H0} x2={x(ldWd)} y2={H1} stroke="var(--bad)" strokeWidth="1.2"><title>{tr('timecost.tip_ld_line', { d: main.ldDate, wd: ldWd }) + (ldRefOf(mo.inputs, 'whole') ? ' · ' + ldRefOf(mo.inputs, 'whole') : '')}</title></line><text x={x(ldWd) + 5} y={16} fontSize="9" fill="var(--bad)" fontWeight="600">{tr('timecost.ld_date_register', { v0: main.ldDate.slice(8, 10), v1: main.ldDate.slice(5, 7) })}</text></>}
-        {cWd != null && cWd >= lo && cWd <= hi && cWd !== ldWd && <><line x1={x(cWd)} y1={H0} x2={x(cWd)} y2={H1} stroke="#B23A20" strokeDasharray="1 3"><title>{tr('timecost.tip_contract_line', { d: main.contractDate, wd: cWd })}</title></line><text x={x(cWd) + 5} y={16} fontSize="9" fill="#B23A20">{tr('timecost.contract', { v0: main.contractDate.slice(8, 10), v1: main.contractDate.slice(5, 7) })}</text></>}
+        {ticks.map(v => <g key={v}><line x1={X0} y1={y(v)} x2={X1} y2={y(v)} stroke="var(--card-2)" /><text x={44} y={y(v) + 3} fontSize={fz(9)} fill="var(--dim)" textAnchor="end">{v.toFixed(stepV < 1 ? 1 : 0)}k</text></g>)}
+        {ldWd != null && ldWd >= lo && ldWd <= hi && <><line x1={x(ldWd)} y1={H0} x2={x(ldWd)} y2={H1} stroke="var(--bad)" strokeWidth="1.2"><title>{tr('timecost.tip_ld_line', { d: main.ldDate, wd: ldWd }) + (ldRefOf(mo.inputs, 'whole') ? ' · ' + ldRefOf(mo.inputs, 'whole') : '')}</title></line><text x={x(ldWd) + 5} y={16} fontSize={fz(9)} fill="var(--bad)" fontWeight="600">{tr('timecost.ld_date_register', { v0: main.ldDate.slice(8, 10), v1: main.ldDate.slice(5, 7) })}</text></>}
+        {cWd != null && cWd >= lo && cWd <= hi && cWd !== ldWd && <><line x1={x(cWd)} y1={H0} x2={x(cWd)} y2={H1} stroke="#B23A20" strokeDasharray="1 3"><title>{tr('timecost.tip_contract_line', { d: main.contractDate, wd: cWd })}</title></line><text x={x(cWd) + 5} y={16} fontSize={fz(9)} fill="#B23A20">{tr('timecost.contract', { v0: main.contractDate.slice(8, 10), v1: main.contractDate.slice(5, 7) })}</text></>}
         {showLd && <g data-testid="tc-ld-avoided"><polyline points={projected.map(r => x(r.wd).toFixed(2) + ',' + y(net(r)).toFixed(2)).join(' ')} fill="none" stroke="var(--ok)" strokeWidth="1.4" strokeDasharray="2 3" />
-          <text x={x(ld.wd) + 6} y={Math.min(y(net(ld)) + 12, H1 - 20)} fontSize="9" fill="var(--ok)">{tr('timecost.net_of_ld_avoided', { v0: k(saved(ld)) })}</text></g>}
-        {dLine && <g data-testid="tc-line-direct"><polyline points={pts(projected, r => r.direct)} fill="none" stroke="#3C6FA8" strokeWidth="1.4" /><text x={x(projected[0].wd) - 6} y={y(projected[0].direct) - 5} fontSize="9" fill="#3C6FA8" textAnchor="end">{tr('timecost.series_direct')}</text>
+          <text x={x(ld.wd) + 6} y={Math.min(y(net(ld)) + 12, H1 - 20)} fontSize={fz(9)} fill="var(--ok)">{tr('timecost.net_of_ld_avoided', { v0: k(saved(ld)) })}</text></g>}
+        {dLine && <g data-testid="tc-line-direct"><polyline points={pts(projected, r => r.direct)} fill="none" stroke="#3C6FA8" strokeWidth="1.4" /><text x={x(projected[0].wd) - 6} y={y(projected[0].direct) - 5} fontSize={fz(9)} fill="#3C6FA8" textAnchor="end">{tr('timecost.series_direct')}</text>
           <g fill="#3C6FA8">{projected.map(r => <circle key={r.step} cx={x(r.wd)} cy={y(r.direct)} r="2"><title>{tr('timecost.series_direct') + ' · ' + tr('timecost.tip_step', { step: r.step }) + ' · ' + r.wd + ' wd · ' + k(r.direct)}</title></circle>)}</g></g>}
-        {iLine && <g data-testid="tc-line-indirect"><polyline points={pts(projected, r => r.indirect)} fill="none" stroke="var(--warn)" strokeWidth="1.4" /><text x={x(projected[0].wd) - 6} y={y(projected[0].indirect) - 5} fontSize="9" fill="var(--warn)" textAnchor="end">{tr('timecost.series_indirect')}</text>
+        {iLine && <g data-testid="tc-line-indirect"><polyline points={pts(projected, r => r.indirect)} fill="none" stroke="var(--warn)" strokeWidth="1.4" /><text x={x(projected[0].wd) - 6} y={y(projected[0].indirect) - 5} fontSize={fz(9)} fill="var(--warn)" textAnchor="end">{tr('timecost.series_indirect')}</text>
           <g fill="var(--warn)">{projected.map(r => <circle key={r.step} cx={x(r.wd)} cy={y(r.indirect)} r="2"><title>{tr('timecost.series_indirect') + ' · ' + tr('timecost.tip_step', { step: r.step }) + ' · ' + r.wd + ' wd · ' + k(r.indirect)}</title></circle>)}</g></g>}
         {sh.total && <polyline points={pts(applied)} fill="none" stroke="var(--ink)" strokeWidth="2.2" />}
         {sh.total && proj.length > 1 && <polyline points={pts(proj)} fill="none" stroke="var(--ink)" strokeWidth="1.6" strokeDasharray="6 4" />}
         {sh.total && <g fill="var(--ink)">{applied.map(r => <circle key={r.step} cx={x(r.wd)} cy={y(val(r))} r="4">{tip(r)}</circle>)}</g>}
         {sh.total && <g fill="var(--panel)" stroke="var(--ink)" strokeWidth="1.5">{proj.slice(1).map(r => <circle key={r.step} cx={x(r.wd)} cy={y(val(r))} r="3.5">{tip(r, tr('timecost.tip_projected'))}</circle>)}</g>}
         {dRow && <g data-testid="tc-deadline-marker"><rect x={x(dRow.wd) - 5} y={y(val(dRow)) - 5} width="10" height="10" fill="var(--warn)" stroke="var(--panel)" strokeWidth="1.2" transform={`rotate(45 ${x(dRow.wd)} ${y(val(dRow))})`}><title>{tr('timecost.deadline_met') + ' · ' + tr('timecost.tip_step', { step: dRow.step }) + ' · ' + lbl(dRow)}</title></rect>
-          <text x={x(dRow.wd)} y={Math.max(26, y(val(dRow)) - 12)} fontSize="9.5" fill="#8A5E12" textAnchor="middle" fontWeight="700">{tr('timecost.deadline_met_at', { step: dRow.step, wd: dRow.wd })}</text></g>}
+          <text x={x(dRow.wd)} y={Math.max(26, y(val(dRow)) - 12)} fontSize={fz(9.5)} fill="#8A5E12" textAnchor="middle" fontWeight="700">{tr('timecost.deadline_met_at', { step: dRow.step, wd: dRow.wd })}</text></g>}
         {lc && <><circle cx={x(lc.wd)} cy={y(val(lc))} r="4.5" fill="var(--ok)" /><circle cx={x(lc.wd)} cy={y(val(lc))} r="9" fill="transparent" stroke="var(--ok)" strokeWidth="1.5">{tip(lc, tr('timecost.least_cost'))}</circle>
-          <text x={Math.min(700, Math.max(160, x(lc.wd)))} y={H1 - 7} fontSize="10" fill="#2F6B4F" textAnchor="middle" fontWeight="700">{tr('timecost.least_cost_3', { v0: lc.step === ld.step ? tr('timecost.least_duration') : '', v1: lbl(lc) })}</text></>}
+          <text x={Math.min(700, Math.max(160, x(lc.wd)))} y={H1 - 7} fontSize={fz(10)} fill="#2F6B4F" textAnchor="middle" fontWeight="700">{tr('timecost.least_cost_3', { v0: lc.step === ld.step ? tr('timecost.least_duration') : '', v1: lbl(lc) })}</text></>}
         {ld.step !== 0 && <><circle cx={x(ld.wd)} cy={y(val(ld))} r="9" fill="transparent" stroke="#171717" strokeWidth="1.5">{tip(ld, tr('timecost.least_duration_2'))}</circle>
-          {!(lc && lc.step === ld.step) && <text x={Math.min(560, x(ld.wd) + 14)} y={Math.max(44, y(val(ld)) - 14)} fontSize="10" fill="#171717" fontWeight="600">{tr('timecost.least_duration_4', { v0: lbl(ld) })}</text>}</>}
-        <text x={820} y={32} fontSize="10" fill="var(--ink)" textAnchor="end" fontWeight="600">{tr('timecost.normal_2', { v0: lbl(projected[0]) })}</text>
+          {!(lc && lc.step === ld.step) && <text x={Math.min(560, x(ld.wd) + 14)} y={Math.max(44, y(val(ld)) - 14)} fontSize={fz(10)} fill="#171717" fontWeight="600">{tr('timecost.least_duration_4', { v0: lbl(ld) })}</text>}</>}
+        <text x={820} y={32} fontSize={fz(10)} fill="var(--ink)" textAnchor="end" fontWeight="600">{tr('timecost.normal_2', { v0: lbl(projected[0]) })}</text>
         <circle cx={x(now.wd)} cy={y(val(now))} r="5" fill="var(--bad)">{tip(now, tr('timecost.current'))}</circle>
-        {now.step > 0 && <text x={Math.max(250, x(now.wd) - 11)} y={y(val(now)) - 6} fontSize="10" fill="var(--bad)" fontWeight="700" textAnchor="end">{tr('timecost.current_wd', { wd: now.wd, v1: priced ? k(val(now)) : '+' + k(val(now)) })}</text>}
-        {now.noTime && <text x={Math.max(250, x(now.wd) - 11)} y={y(val(now)) + 7} fontSize="9" fill="var(--bad)" textAnchor="end">{tr('timecost.step_cut_bought_no_time', { step: now.step, v1: now.acts[0] })}</text>}
-        {xs.map((w, i) => (i % everyX === 0 ? <text key={w} x={x(w)} y={222} fontSize="9" fill="#6B6B6B" textAnchor="middle">{w}</text> : null))}
-        <text x={830} y={234} fontSize="9" fill="var(--dim)" textAnchor="end">{tr('timecost.remaining_duration_from_wd', { v0: idxDate(mo.day0, DD, { short: true }), v1: priced ? '' : tr('timecost.y_added_direct_cost_not_priced') })}</text>
+        {now.step > 0 && <text x={Math.max(250, x(now.wd) - 11)} y={y(val(now)) - 6} fontSize={fz(10)} fill="var(--bad)" fontWeight="700" textAnchor="end">{tr('timecost.current_wd', { wd: now.wd, v1: priced ? k(val(now)) : '+' + k(val(now)) })}</text>}
+        {now.noTime && <text x={Math.max(250, x(now.wd) - 11)} y={y(val(now)) + 7} fontSize={fz(9)} fill="var(--bad)" textAnchor="end">{tr('timecost.step_cut_bought_no_time', { step: now.step, v1: now.acts[0] })}</text>}
+        {xs.map((w, i) => (i % everyX === 0 ? <text key={w} x={x(w)} y={222} fontSize={fz(9)} fill="#6B6B6B" textAnchor="middle">{w}</text> : null))}
+        <text x={830} y={234} fontSize={fz(9)} fill="var(--dim)" textAnchor="end">{tr('timecost.remaining_duration_from_wd', { v0: idxDate(mo.day0, DD, { short: true }), v1: priced ? '' : tr('timecost.y_added_direct_cost_not_priced') })}</text>
       </svg>
     </div>);
 }
@@ -360,7 +373,7 @@ function DelayCurve({ mo, main, defCal, projected }) {
   const ldWd = main && main.ldDate ? wdBetween(defCal, DD, dateIdx(mo.day0, main.ldDate) + 1) : null;
   const D = delayCost(money, ldWd, projected);
   if (!D || D.rate == null) return <div className="cap" data-testid="tc-delay-empty" style={{ flexGrow: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, textAlign: 'center' }}>{tr('timecost.dc_no_ld')}</div>;
-  const W = 850, H0 = 14, H1 = 206, X0 = 50, X1 = 830, ref = ldRefOf(mo.inputs, 'whole');
+  const W = 850, H0 = 14, H1 = 206, X0 = 50, X1 = 830, ref = ldRefOf(mo.inputs, 'whole'), [svgRef, fz] = useTextScale(W);
   const lates = D.rows.map(r => r.late);
   const lo = Math.min(0, ...lates) - 1, hi = Math.max(0, ...lates) + 1;
   const grid = []; for (let l = lo; l <= hi; l++) grid.push(l);
@@ -371,20 +384,20 @@ function DelayCurve({ mo, main, defCal, projected }) {
   const every = Math.ceil(grid.length / 16);
   return (
     <div style={{ padding: '6px 14px 0 8px' }}>
-      <svg viewBox={`0 0 ${W} 236`} width="100%" height="236" style={{ display: 'block', fontFamily: "var(--font-mono)" }} data-testid="tc-delay-curve">
+      <svg viewBox={`0 0 ${W} 236`} width="100%" ref={svgRef} style={{ display: 'block', height: 'auto', maxHeight: 236, fontFamily: "var(--font-mono)" }} data-testid="tc-delay-curve">
         <line x1={X0} y1={H1} x2={X1} y2={H1} stroke="var(--line-2)" />
-        {ticks.map(v => <g key={v}><line x1={X0} y1={y(v)} x2={X1} y2={y(v)} stroke="var(--card-2)" /><text x={44} y={y(v) + 3} fontSize="9" fill="var(--dim)" textAnchor="end">{v.toFixed(st < 1 ? 1 : 0)}k</text></g>)}
+        {ticks.map(v => <g key={v}><line x1={X0} y1={y(v)} x2={X1} y2={y(v)} stroke="var(--card-2)" /><text x={44} y={y(v) + 3} fontSize={fz(9)} fill="var(--dim)" textAnchor="end">{v.toFixed(st < 1 ? 1 : 0)}k</text></g>)}
         <line x1={x(0)} y1={H0} x2={x(0)} y2={H1} stroke="var(--bad)" strokeWidth="1.2"><title>{tr('timecost.tip_ld_line', { d: main.ldDate, wd: ldWd }) + (ref ? ' · ' + ref : '')}</title></line>
-        <text x={x(0) + 5} y={16} fontSize="9" fill="var(--bad)" fontWeight="600">{tr('timecost.ld_date_register', { v0: main.ldDate.slice(8, 10), v1: main.ldDate.slice(5, 7) })}</text>
-        {D.cap != null && D.capDays != null && <g><line x1={X0} y1={y(D.cap)} x2={X1} y2={y(D.cap)} stroke="var(--bad)" strokeDasharray="3 3" /><text x={X1} y={y(D.cap) - 3} fontSize="9" fill="var(--bad)" textAnchor="end">{tr('timecost.dc_cap_at', { cap: D.cap })}</text></g>}
+        <text x={x(0) + 5} y={16} fontSize={fz(9)} fill="var(--bad)" fontWeight="600">{tr('timecost.ld_date_register', { v0: main.ldDate.slice(8, 10), v1: main.ldDate.slice(5, 7) })}</text>
+        {D.cap != null && D.capDays != null && <g><line x1={X0} y1={y(D.cap)} x2={X1} y2={y(D.cap)} stroke="var(--bad)" strokeDasharray="3 3" /><text x={X1} y={y(D.cap) - 3} fontSize={fz(9)} fill="var(--bad)" textAnchor="end">{tr('timecost.dc_cap_at', { cap: D.cap })}</text></g>}
         <polyline data-testid="tc-delay-ld-line" points={grid.map(l => x(l).toFixed(2) + ',' + y(ldExposure(money, l)).toFixed(2)).join(' ')} fill="none" stroke="var(--bad)" strokeWidth="1.8" />
         {paid.length > 1 && <polyline points={paid.slice().sort((a, b) => a.late - b.late).map(r => x(r.late).toFixed(2) + ',' + y(r.added).toFixed(2)).join(' ')} fill="none" stroke="var(--ok)" strokeWidth="1.4" strokeDasharray="2 3" />}
         <g fill="var(--ink)">{D.rows.map(r => <circle key={r.step} cx={x(r.late)} cy={y(r.ld ?? 0)} r="4" data-testid="tc-delay-pt"><title>{tr('timecost.dc_tip', { step: r.step, late: r.late, ld: r.ld == null ? '—' : k(r.ld), added: r.added == null ? '—' : k(r.added) })}</title></circle>)}</g>
         <g fill="var(--ok)">{paid.map(r => <circle key={r.step} cx={x(r.late)} cy={y(r.added)} r="3"><title>{tr('timecost.dc_tip', { step: r.step, late: r.late, ld: r.ld == null ? '—' : k(r.ld), added: k(r.added) })}</title></circle>)}</g>
-        <text x={X0 + 6} y={30} fontSize="10" fill="var(--bad)" fontWeight="600">{tr('timecost.dc_ld')}</text>
-        <text x={X0 + 6} y={43} fontSize="10" fill="var(--ok)" fontWeight="600">{tr('timecost.dc_crash')}</text>
-        {grid.map((l, i) => (i % every === 0 ? <text key={l} x={x(l)} y={222} fontSize="9" fill="#6B6B6B" textAnchor="middle">{l}</text> : null))}
-        <text x={830} y={234} fontSize="9" fill="var(--dim)" textAnchor="end">{tr('timecost.dc_x')}</text>
+        <text x={X0 + 6} y={30} fontSize={fz(10)} fill="var(--bad)" fontWeight="600">{tr('timecost.dc_ld')}</text>
+        <text x={X0 + 6} y={43} fontSize={fz(10)} fill="var(--ok)" fontWeight="600">{tr('timecost.dc_crash')}</text>
+        {grid.map((l, i) => (i % every === 0 ? <text key={l} x={x(l)} y={222} fontSize={fz(9)} fill="#6B6B6B" textAnchor="middle">{l}</text> : null))}
+        <text x={830} y={234} fontSize={fz(9)} fill="var(--dim)" textAnchor="end">{tr('timecost.dc_x')}</text>
       </svg>
     </div>);
 }
