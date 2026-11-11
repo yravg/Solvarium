@@ -1,0 +1,543 @@
+[
+  {
+    "rank": 4,
+    "id": "CLAIMS-01",
+    "tier": "Top 5",
+    "title": "Drop the update + the delay letter and ask \"what EoT do we get?\"",
+    "persona": "planning engineer / claims scheduler",
+    "summary": "Calculate extension of time entitlement directly from a dropped delay letter and propose logging the event.",
+    "project": "construction",
+    "files": ["samples/tutorials/claims/claims-01-delay-letter.txt"],
+    "prompt": "what EoT do we get?",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "drop", "files": ["samples/tutorials/claims/claims-01-delay-letter.txt"], "caption": "Drop the delay notice letter" },
+      { "do": "type", "text": "what EoT do we get?", "caption": "Ask for extension of time entitlement" },
+      { "do": "send" },
+      { "do": "wait", "match": "Entitlement|working days|Float used", "timeout": 30000, "caption": "Solvarium runs fragnet TIA and proposes event log entry" },
+      { "do": "click", "target": "accept", "caption": "Accept logs EV-01 in the delay event log" }
+    ],
+    "expect": ["Entitlement", "working days", "Float used"],
+    "stage": {
+      "file": "claims-01-delay-letter.txt",
+      "question": "what EoT do we get?",
+      "answer": "Entitlement 9 wd by prospective TIA on open schedule",
+      "payoff": "Accept adds EV-01 to delay event log"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 11,
+    "id": "CLAIMS-02",
+    "tier": "Top 20",
+    "title": "Prospective TIA for one delay event, in plain words",
+    "persona": "planning engineer / delay analyst",
+    "summary": "Run a prospective Time Impact Analysis (MIP 3.6) described in plain words to determine schedule finish movement.",
+    "project": "construction",
+    "files": [],
+    "prompt": "fragnet: late steel delivery, 8 days before A3 on 14/07/2024",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "fragnet: late steel delivery, 8 days before A3 on 14/07/2024", "caption": "Describe delay event fragnet" },
+      { "do": "send" },
+      { "do": "wait", "match": "Completion|Entitlement|wd", "timeout": 30000, "caption": "Solvarium computes prospective fragnet impact and float consumption" }
+    ],
+    "expect": ["Completion", "Entitlement", "wd"],
+    "stage": {
+      "question": "fragnet: late steel delivery, 8 days before A3 on 14/07/2024",
+      "answer": "Completion moves +8 wd; float used on affected paths",
+      "payoff": "Prospective TIA calculated with recovery options"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 13,
+    "id": "CLAIMS-03",
+    "tier": "Top 20",
+    "title": "Keep the delay event log current from site paperwork",
+    "persona": "planning engineer / contract administrator",
+    "summary": "Extract delay events from site instructions and letters, automatically proposing log additions with tie-ins.",
+    "project": "construction",
+    "files": ["samples/tutorials/claims/claims-03-site-instruction.txt"],
+    "prompt": "what does this letter say?",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "drop", "files": ["samples/tutorials/claims/claims-03-site-instruction.txt"], "caption": "Drop the site instruction" },
+      { "do": "type", "text": "what does this letter say?", "caption": "Ask to read the document and extract events" },
+      { "do": "send" },
+      { "do": "wait", "match": "Add|delay event|log", "timeout": 30000, "caption": "Solvarium identifies delay event and affected activity A5" },
+      { "do": "click", "target": "accept", "caption": "Accept logs the event into Forensics TIA" }
+    ],
+    "expect": ["Add", "delay event", "log"],
+    "stage": {
+      "file": "claims-03-site-instruction.txt",
+      "question": "what does this letter say?",
+      "answer": "Delay event identified: SI-014 rock breaking holds up A5 for 6 wd",
+      "payoff": "Accept adds event to log as one undo step"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 16,
+    "id": "CLAIMS-05",
+    "tier": "Top 20",
+    "title": "Draft the EoT notice / claim letter and narrative",
+    "persona": "planning engineer with commercial manager",
+    "summary": "Draft a formal contractual Extension of Time notice letter citing relevant clauses, events, and computed delay.",
+    "project": "construction",
+    "files": [],
+    "prompt": "Draft the EoT notice letter for the late steel delivery",
+    "outcome": "draft",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "Draft the EoT notice letter for the late steel delivery", "caption": "Ask to draft the contractual notice letter" },
+      { "do": "send" },
+      { "do": "wait", "match": "Extension of Time|Clause|delay", "timeout": 30000, "caption": "Solvarium drafts formal notice citing delay particulars" }
+    ],
+    "expect": ["Extension of Time", "Clause", "delay"],
+    "stage": {
+      "question": "Draft the EoT notice letter for the late steel delivery",
+      "answer": "Notice of Delay letter formatted to Clause 20.1",
+      "payoff": "Word/PDF exportable contractual submission"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 21,
+    "id": "CLAIMS-04",
+    "tier": "Top 50",
+    "title": "Contract notice and time-bar watch",
+    "persona": "contract administrator / planning lead",
+    "summary": "Monitor contractual notice deadlines against project delay events to identify time-barred claims and due dates.",
+    "project": "construction",
+    "files": ["samples/tutorials/claims/claims-04-conditions.txt"],
+    "prompt": "Which notices are due or time-barred this week?",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "drop", "files": ["samples/tutorials/claims/claims-04-conditions.txt"], "caption": "Drop the contract conditions document" },
+      { "do": "type", "text": "Which notices are due or time-barred this week?", "caption": "Ask for notice and time-bar status" },
+      { "do": "send" },
+      { "do": "wait", "match": "notice within|Due within|time-barred", "timeout": 30000, "caption": "Solvarium audits events against 28-day notice rule" },
+      { "do": "click", "target": "accept", "caption": "Accept saves notice period configuration to contract register" }
+    ],
+    "expect": ["notice within", "Due within", "time-barred"],
+    "stage": {
+      "file": "claims-04-conditions.txt",
+      "question": "Which notices are due or time-barred this week?",
+      "answer": "1 time-barred event flagged, 2 notices due within 7 days",
+      "payoff": "Prevents contractual loss of entitlement"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 32,
+    "id": "CLAIMS-15",
+    "tier": "Top 50",
+    "title": "Bring the client's risk register into the schedule risk model",
+    "persona": "risk manager / planner",
+    "summary": "Import a project risk register Excel workbook and map probability and three-point duration impacts to activities.",
+    "project": "construction",
+    "files": ["samples/tutorials/claims/claims-15-risk-register.xlsx"],
+    "prompt": "Load these risks into the schedule risk model",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "drop", "files": ["samples/tutorials/claims/claims-15-risk-register.xlsx"], "caption": "Drop the risk register spreadsheet" },
+      { "do": "type", "text": "Load these risks into the schedule risk model", "caption": "Ask to import and map register risks" },
+      { "do": "send" },
+      { "do": "wait", "match": "Ready to enter|Risk ID|probability", "timeout": 30000, "caption": "Solvarium matches risk rows to schedule activities" },
+      { "do": "click", "target": "accept", "caption": "Accept imports valid risks into the risk simulation model" }
+    ],
+    "expect": ["Ready to enter", "Risk ID", "probability"],
+    "stage": {
+      "file": "claims-15-risk-register.xlsx",
+      "question": "Load these risks into the schedule risk model",
+      "answer": "Mapped 4 risks with 3-point duration ranges",
+      "payoff": "Accept integrates risks into Monte Carlo model"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 34,
+    "id": "CLAIMS-06",
+    "tier": "Top 50",
+    "title": "Windows analysis across the monthly updates (MIP 3.3)",
+    "persona": "delay analyst / forensic scheduler",
+    "summary": "Run an AACE MIP 3.3 windows analysis across saved updates to determine which period suffered critical delays.",
+    "project": "construction",
+    "files": [],
+    "prompt": "Which window lost the most days and why?",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "Which window lost the most days and why?", "caption": "Ask for windows delay analysis" },
+      { "do": "send" },
+      { "do": "wait", "match": "window|lost|working days", "timeout": 30000, "caption": "Solvarium evaluates critical path movement across periods" }
+    ],
+    "expect": ["window", "lost", "working days"],
+    "stage": {
+      "question": "Which window lost the most days and why?",
+      "answer": "Window analysis: period 2 lost 3 wd due to design delay",
+      "payoff": "Pinpoints period and cause of greatest delay"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 39,
+    "id": "CLAIMS-14",
+    "tier": "Top 50",
+    "title": "QSRA: P50 / P80 finish for management or tender",
+    "persona": "risk analyst / planning lead",
+    "summary": "Run a Quantitative Schedule Risk Analysis Monte Carlo simulation to forecast probabilistic P50 and P80 finish dates.",
+    "project": "construction",
+    "files": [],
+    "prompt": "Give me the P50 / P80 finish for the board",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "Give me the P50 / P80 finish for the board", "caption": "Ask for probabilistic completion dates" },
+      { "do": "send" },
+      { "do": "wait", "match": "deterministic finish|uncertainty template|P50", "timeout": 30000, "caption": "Solvarium proposes standard activity uncertainty ranges" },
+      { "do": "click", "target": "accept", "caption": "Accept runs Monte Carlo simulation to yield P50 and P80 dates" }
+    ],
+    "expect": ["deterministic finish", "uncertainty template", "P50"],
+    "stage": {
+      "question": "Give me the P50 / P80 finish for the board",
+      "answer": "Proposes 3-point ranges across critical activities",
+      "payoff": "Accept runs 10,000 iterations for P50/P80 dates"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 44,
+    "id": "CLAIMS-08",
+    "tier": "Top 50",
+    "title": "Quantify prolongation / time-related costs for the EoT days",
+    "persona": "cost engineer / quantity surveyor with planner",
+    "summary": "Calculate time-related prolongation prelim costs for employer delay days using agreed daily preliminary rates.",
+    "project": "construction",
+    "files": [],
+    "prompt": "What is the prolongation cost of EV-01..EV-03?",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "What is the prolongation cost of EV-01..EV-03?", "caption": "Ask to calculate prolongation entitlement" },
+      { "do": "send" },
+      { "do": "wait", "match": "prolongation|Total|working day", "timeout": 30000, "caption": "Solvarium multiplies approved delay days by daily time-related rate" }
+    ],
+    "expect": ["prolongation", "Total", "working day"],
+    "stage": {
+      "question": "What is the prolongation cost of EV-01..EV-03?",
+      "answer": "7 approved delay days × £8,500/day = £59,500 prolongation",
+      "payoff": "Excludes contractor-risk events with full audit trace"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 45,
+    "id": "CLAIMS-11",
+    "tier": "Top 50",
+    "title": "Review the other side's EoT claim schedule",
+    "persona": "owner's rep / PMC planner",
+    "summary": "Audit an opposing contractor or subcontractor claim schedule to uncover questionable logic edits or duration cuts.",
+    "project": "construction",
+    "files": [],
+    "prompt": "Review the other side's EoT claim schedule",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "Review the other side's EoT claim schedule", "caption": "Ask to audit submitted claim schedule" },
+      { "do": "send" },
+      { "do": "wait", "match": "claimed fragnet|duration|Forensics", "timeout": 30000, "caption": "Solvarium separates genuine fragnets from artificial manipulation" }
+    ],
+    "expect": ["claimed fragnet", "duration", "Forensics"],
+    "stage": {
+      "question": "Review the other side's EoT claim schedule",
+      "answer": "Fragnet identified; 3 unjustified duration cuts flagged",
+      "payoff": "Protects against artificial concurrency and manipulation"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 54,
+    "id": "CLAIMS-13",
+    "tier": "51-75",
+    "title": "Accelerate or pay LDs: the cost decision",
+    "persona": "project director / project controls",
+    "summary": "Compare crashing acceleration costs against liquidated damages exposure to establish the cheapest commercial path.",
+    "project": "construction",
+    "files": ["samples/tutorials/claims/claims-13-contract.txt"],
+    "prompt": "Should we accelerate or pay the LDs?",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "drop", "files": ["samples/tutorials/claims/claims-13-contract.txt"], "caption": "Drop contract agreement with LD rate" },
+      { "do": "type", "text": "Should we accelerate or pay the LDs?", "caption": "Ask for crashing cost vs LD comparison" },
+      { "do": "send" },
+      { "do": "wait", "match": "late|LD exposure|Cheaper path", "timeout": 30000, "caption": "Solvarium compares step-by-step crash costs against liquidated damages" }
+    ],
+    "expect": ["late", "LD exposure", "Cheaper path"],
+    "stage": {
+      "file": "claims-13-contract.txt",
+      "question": "Should we accelerate or pay the LDs?",
+      "answer": "Cheaper path: accelerate for £8,600 vs LD exposure of £75,000",
+      "payoff": "Provides definitive commercial acceleration recommendation"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 55,
+    "id": "CLAIMS-17",
+    "tier": "51-75",
+    "title": "What-if for an anticipated event, compared side by side",
+    "persona": "planning engineer / PM",
+    "summary": "Simulate and compare multiple what-if delay scenarios side by side without modifying the live active plan.",
+    "project": "construction",
+    "files": [],
+    "prompt": "Compare: the steel is 1 week late vs permit slips 10 days vs both",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "Compare: the steel is 1 week late vs permit slips 10 days vs both", "caption": "Model alternative what-if cases" },
+      { "do": "send" },
+      { "do": "wait", "match": "steel is 1 week late|permit slips|All together", "timeout": 30000, "caption": "Solvarium evaluates isolated and joint completion dates" },
+      { "do": "click", "target": "accept", "caption": "Accept saves 3 what-if scenarios without altering live schedule" }
+    ],
+    "expect": ["steel is 1 week late", "permit slips", "All together"],
+    "stage": {
+      "question": "Compare: the steel is 1 week late vs permit slips 10 days vs both",
+      "answer": "Scenario comparison: +7 wd vs +3 wd vs +7 wd combined",
+      "payoff": "Accept saves 3 scenarios side by side"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 61,
+    "id": "CLAIMS-12",
+    "tier": "51-75",
+    "title": "Recovery / acceleration schedule",
+    "persona": "planning engineer",
+    "summary": "Generate a targeted critical-path compression recovery schedule to recover target days within activity cut caps.",
+    "project": "construction",
+    "files": [],
+    "prompt": "Prepare a recovery schedule to recover 3 days, up to 50%",
+    "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "Prepare a recovery schedule to recover 3 days, up to 50%", "caption": "Ask to compress critical path by 3 days" },
+      { "do": "send" },
+      { "do": "wait", "match": "target finish|Recovered|working days", "timeout": 30000, "caption": "Solvarium optimizes duration reductions on driving activities" },
+      { "do": "click", "target": "accept", "caption": "Accept saves recovery scenario" }
+    ],
+    "expect": ["target finish", "Recovered", "working days"],
+    "stage": {
+      "question": "Prepare a recovery schedule to recover 3 days, up to 50%",
+      "answer": "Critical path compressed: 3 working days recovered",
+      "payoff": "Accept creates recovery scenario with targeted edits"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 68,
+    "id": "CLAIMS-09",
+    "tier": "51-75",
+    "title": "Concurrent delay assessment",
+    "persona": "delay analyst",
+    "summary": "Identify overlapping employer and contractor delay events concurrently impacting parallel critical paths.",
+    "project": "construction",
+    "files": [],
+    "prompt": "Is there concurrency?",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "Is there concurrency?", "caption": "Ask for concurrent delay analysis" },
+      { "do": "send" },
+      { "do": "wait", "match": "overlaps|working days|critical", "timeout": 30000, "caption": "Solvarium audits concurrent delay windows and liabilities" }
+    ],
+    "expect": ["overlaps", "working days", "critical"],
+    "stage": {
+      "question": "Is there concurrency?",
+      "answer": "Employer EV-01 overlaps Contractor EV-02 for 3 working days",
+      "payoff": "Identifies true concurrent delay overlap periods"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 69,
+    "id": "CLAIMS-20",
+    "tier": "51-75",
+    "title": "Claim evidence pack and chronology",
+    "persona": "planning engineer / claims manager",
+    "summary": "Assemble a factual claim chronology and documentary evidence pack indexed to contemporaneous records and TIA results.",
+    "project": "construction",
+    "files": [],
+    "prompt": "Build the chronology for EV-01",
+    "outcome": "draft",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "Build the chronology for EV-01", "caption": "Ask to compile claim chronology and evidence pack" },
+      { "do": "send" },
+      { "do": "wait", "match": "EV-01|notice due|Time impact", "timeout": 30000, "caption": "Solvarium builds chronology linking documents to TIA impact" }
+    ],
+    "expect": ["EV-01", "notice due", "Time impact"],
+    "stage": {
+      "question": "Build the chronology for EV-01",
+      "answer": "Evidence chronology with event dates, notice due, and TIA",
+      "payoff": "Opens complete claim pack draft in F198"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 76,
+    "id": "CLAIMS-07",
+    "tier": "Last 25",
+    "title": "As-planned vs as-built comparison",
+    "persona": "claims consultant / planning engineer",
+    "summary": "Perform an as-planned vs as-built schedule comparison, mapping activity variances directly to logged delay events.",
+    "project": "construction",
+    "files": [],
+    "prompt": "Compare the as-planned and as-built schedules",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "Compare the as-planned and as-built schedules", "caption": "Ask for as-planned vs as-built analysis" },
+      { "do": "send" },
+      { "do": "wait", "match": "Completion|working days|activities", "timeout": 30000, "caption": "Solvarium compares baseline dates to actual progress dates" }
+    ],
+    "expect": ["Completion", "working days", "activities"],
+    "stage": {
+      "question": "Compare the as-planned and as-built schedules",
+      "answer": "As-built variance table mapping slippages to delay log",
+      "payoff": "Demonstrates actual delays vs original baseline"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 89,
+    "id": "CLAIMS-16",
+    "tier": "Last 25",
+    "title": "Risk identification for a workshop",
+    "persona": "risk facilitator / planner",
+    "summary": "Extract candidate risk events from driving and near-critical activities to populate a workshop scoring sheet.",
+    "project": "construction",
+    "files": [],
+    "prompt": "Identify risks for the workshop",
+    "outcome": "draft",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "Identify risks for the workshop", "caption": "Generate risk workshop candidate list" },
+      { "do": "send" },
+      { "do": "wait", "match": "Candidate risk|Near-critical|Impact", "timeout": 30000, "caption": "Solvarium analyzes near-critical float and compiles candidates" }
+    ],
+    "expect": ["Candidate risk", "Near-critical", "Impact"],
+    "stage": {
+      "question": "Identify risks for the workshop",
+      "answer": "Candidate risk register extracted from near-critical paths",
+      "payoff": "Ready for team probability and impact scoring in F198"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 94,
+    "id": "CLAIMS-10",
+    "tier": "Last 25",
+    "title": "Collapsed as-built / but-for analysis",
+    "persona": "forensic delay expert",
+    "summary": "Perform a collapsed as-built (AACE MIP 3.8) by removing employer delay fragnets to demonstrate but-for completion.",
+    "project": "construction",
+    "files": [],
+    "prompt": "Collapse the owner events out of the as-built",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "Collapse the owner events out of the as-built", "caption": "Request collapsed as-built delay calculation" },
+      { "do": "send" },
+      { "do": "wait", "match": "MIP 3.8|earlier|working days", "timeout": 30000, "caption": "Solvarium subtracts employer delay fragnets from as-built network" }
+    ],
+    "expect": ["MIP 3.8", "earlier", "working days"],
+    "stage": {
+      "question": "Collapse the owner events out of the as-built",
+      "answer": "But-for completion calculates 3 working days earlier",
+      "payoff": "SCL and AACE-compliant collapsed as-built model"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 95,
+    "id": "CLAIMS-19",
+    "tier": "Last 25",
+    "title": "Disruption / loss of productivity (measured mile)",
+    "persona": "claims consultant / cost engineer",
+    "summary": "Quantify lost labor hours and disruption cost using the measured mile methodology against unimpacted baseline weeks.",
+    "project": "construction",
+    "files": ["samples/tutorials/claims/claims-19-labour-hours.xlsx"],
+    "prompt": "Measured mile analysis at 40 per hour",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "drop", "files": ["samples/tutorials/claims/claims-19-labour-hours.xlsx"], "caption": "Drop production and labour hours sheet" },
+      { "do": "type", "text": "Measured mile analysis at 40 per hour", "caption": "Ask for measured mile disruption calculation" },
+      { "do": "send" },
+      { "do": "wait", "match": "per hour|h|lost", "timeout": 30000, "caption": "Solvarium compares unimpacted benchmark to impacted periods" }
+    ],
+    "expect": ["per hour", "h", "lost"],
+    "stage": {
+      "file": "claims-19-labour-hours.xlsx",
+      "question": "Measured mile analysis at 40 per hour",
+      "answer": "Reference productivity: 2.0 m3/h · 65 hours lost = £2,600",
+      "payoff": "Quantifies labor disruption costs objectively"
+    },
+    "status": "works"
+  },
+  {
+    "rank": 97,
+    "id": "CLAIMS-18",
+    "tier": "Last 25",
+    "title": "Weather downtime risk and weather windows",
+    "persona": "marine / offshore planner",
+    "summary": "Analyze weather downtime risk by comparing scheduled critical operations against metocean wave threshold series.",
+    "project": "construction",
+    "files": ["samples/tutorials/claims/claims-18-metocean.csv"],
+    "prompt": "What do the lifts lose with Hs 1.5 m?",
+    "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "drop", "files": ["samples/tutorials/claims/claims-18-metocean.csv"], "caption": "Drop metocean wave height series" },
+      { "do": "type", "text": "What do the lifts lose with Hs 1.5 m?", "caption": "Assess operational weather window threshold" },
+      { "do": "send" },
+      { "do": "wait", "match": "unworkable days|finishes|planned", "timeout": 30000, "caption": "Solvarium maps hindcast wave limits to planned activity dates" }
+    ],
+    "expect": ["unworkable days", "finishes", "planned"],
+    "stage": {
+      "file": "claims-18-metocean.csv",
+      "question": "What do the lifts lose with Hs 1.5 m?",
+      "answer": "2 unworkable days identified; activity finishes 2 days late",
+      "payoff": "Quantified weather downtime risk against hindcast data"
+    },
+    "status": "works"
+  }
+]

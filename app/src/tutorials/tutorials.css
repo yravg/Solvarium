@@ -1,0 +1,49 @@
+/* F201 Tutorials page (workspace/windows/F201Window.jsx). Tokens only; the stage's own look is tutorials/stage/stage.css. */
+.tut-page { max-width: 1240px; margin: 0 auto; padding: 24px 24px 40px; color: var(--text); font-family: var(--font-sans); }
+.tut-top { margin-bottom: 16px; }
+.tut-h1 { margin: 0 0 6px; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+.tut-intro { max-width: 68ch; margin: 0; color: var(--text-2); font-size: 13px; line-height: 1.5; }
+
+.tut-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px; margin-bottom: 8px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.tut-bar .ui-field { width: min(320px, 100%); }
+.tut-tiers { display: flex; flex-direction: column; gap: 4px; }
+.tut-lbl { font-size: 11.5px; font-weight: 500; color: var(--text-2); }
+.tut-count { margin-left: auto; color: var(--muted); font-size: 12px; }
+.tut-loading { padding: 20px 0; max-width: 520px; }
+
+.tut-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(268px, 1fr)); gap: 16px; margin: 0; padding: 12px 0 8px; list-style: none; }
+.tut-cell { display: flex; min-width: 0; }
+.tut-tile { display: flex; flex-direction: column; width: 100%; min-width: 0; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-l); background: var(--surface); color: inherit; font: inherit; text-align: start; cursor: pointer; box-shadow: var(--shadow-card); transition: box-shadow var(--dur-base) var(--ease), border-color var(--dur-base) var(--ease); }
+.tut-tile:hover { border-color: var(--line-2); box-shadow: var(--shadow-pop); }
+.tut-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tut-poster { display: block; border-bottom: 1px solid var(--line); content-visibility: auto; contain-intrinsic-size: auto 300px; }
+.tut-tile-b { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px 14px; }
+.tut-tile-m { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tut-rank { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.tut-tile-t { font-size: 13.5px; font-weight: 600; line-height: 1.35; }
+.tut-tile-p { color: var(--muted); font-size: 12px; line-height: 1.4; }
+
+.tut-detail { display: flex; flex-direction: column; gap: 14px; }
+.tut-back { align-self: flex-start; }
+.tut-d-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); gap: 28px; align-items: start; }
+.tut-d-stage { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.tut-d-stage > .tut-stage-wrap, .tut-video { border-radius: var(--radius-l); overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
+.tut-video { display: block; width: 100%; aspect-ratio: 16 / 9; background: var(--ink); }
+.tut-d-ctl { display: flex; flex-wrap: wrap; gap: 8px; }
+.tut-d-info { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.tut-d-title { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.3; }
+.tut-d-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: var(--radius-s); }
+.tut-d-for { margin: 0; color: var(--text-2); font-size: 13px; }
+.tut-d-sum { margin: 0; color: var(--text); font-size: 13px; line-height: 1.5; }
+.tut-d-ask { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: var(--radius-m); background: var(--card); }
+.tut-d-q { color: var(--text); font-size: 13.5px; font-weight: 500; }
+.tut-steps { margin: 0; padding-inline-start: 20px; color: var(--text); font-size: 13px; line-height: 1.5; }
+.tut-steps li + li { margin-top: 4px; }
+
+@media (max-width: 900px) {
+  .tut-d-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .tut-page { padding: 16px 16px 32px; }
+  .tut-count { margin-left: 0; }
+}

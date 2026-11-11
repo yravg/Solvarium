@@ -52,6 +52,7 @@ const S = {
   'ws.tab.planlab': ['PlanLab parity', 'Kesetaraan PlanLab'],
   'ws.tab.addins': ['Add-ins Store', 'Toko Add-in'],
   'ws.tab.community': ['Community', 'Komunitas'],
+  'ws.tab.tutorials': ['Tutorials', 'Tutorial'],
   // Gantt chrome
   'ws.gt.mode_act': ['Activities', 'Aktivitas'],
   'ws.gt.mode_res': ['Resources', 'Sumber daya'],
