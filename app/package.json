@@ -6,6 +6,7 @@
   "scripts": {
     "test:coord": "node scripts/test-coord.mjs",
     "test:bridge": "node scripts/test-bridge.mjs",
+    "test:schedgen": "node scripts/test-schedgen.mjs",
     "test:cpa": "node scripts/test-cpa.mjs",
     "test:plg-ext-edits": "node scripts/test-plg-ext-edits.mjs",
     "test:cpa-ui": "node scripts/test-cpa-ui.mjs",

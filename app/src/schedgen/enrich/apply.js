@@ -1,0 +1,39 @@
+// SchedGen enrichment Accept: apply an enrichProposal to a project in one pure step (the chat's plan_fix Accept commits it as one undo step).
+// Kept apart from enrich.js so the chat's Accept path loads no library. A field the project already holds is never overwritten: a crew lands only on
+// an activity with no resource demand, a user field, formula, filter or script only when its code / name is new, a link only when its row is ticked.
+//
+// Contract
+//   applyEnrichment(project, proposal, { links: [activity id] }) -> new project (resources appended, req of crew rows, preds of ticked link rows,
+//     ext.SG / F49 / F108 / F24 / F71 merged)
+export function applyEnrichment(project, proposal, { links = [] } = {}) {
+  const tick = new Set(links), rows = (proposal && proposal.rows) || [], ext = project.ext || {}, add = proposal.ext || {};
+  const acts = project.activities.map(a => {
+    const mine = rows.filter(r => r.id === a.id && (r.field === 'crew' ? r.apply : r.field === 'link' ? tick.has(a.id) && r.after : false));
+    if (!mine.length) return a;
+    const b = { ...a, preds: [...(a.preds || [])], req: { ...(a.req || {}) } };
+    for (const r of mine) {
+      if (r.field === 'crew' && !Object.values(a.req || {}).some(n => n > 0)) b.req = { ...r.after };
+      if (r.field === 'link' && !b.preds.some(p => p.id === r.after.id)) b.preds.push({ id: r.after.id, type: r.after.type || 'FS', lag: r.after.lag || 0 });
+    }
+    return b;
+  });
+  const have = new Set((project.resources || []).map(r => r.id)), used = new Set(acts.flatMap(a => Object.keys(a.req || {})));
+  const resources = [...(project.resources || []), ...(proposal.resources || []).filter(r => !have.has(r.id) && used.has(r.id))];
+  const f49 = ext.F49 || { fields: [], values: {}, renames: {} }, codes = new Set((f49.fields || []).map(f => f.code)), values = { ...(f49.values || {}) };
+  for (const [id, v] of Object.entries((add.F49 || {}).values || {})) values[id] = { ...v, ...(values[id] || {}) };
+  const rows108 = (ext.F108 && ext.F108.rows) || [], c108 = new Set(rows108.map(r => r.code)), nextId = rows108.reduce((m, r) => Math.max(m, r.id), 0);
+  const saved = (ext.F24 && ext.F24.saved) || [], names = new Set(saved.map(s => s.name)), scripts = (ext.F71 && ext.F71.scripts) || [], sids = new Set(scripts.map(s => s.id));
+  const sgOld = ext.SG || {}, sgActs = { ...((add.SG || {}).acts || {}) };
+  for (const [id, x] of Object.entries(sgOld.acts || {})) sgActs[id] = { ...(sgActs[id] || {}), ...x };
+  return {
+    ...project, resources, activities: acts,
+    ext: {
+      ...ext,
+      SG: { ...(add.SG || {}), ...sgOld, acts: sgActs },
+      F49: { ...f49, fields: [...(f49.fields || []), ...((add.F49 || {}).fields || []).filter(f => !codes.has(f.code))], values },
+      F108: { ...(ext.F108 || {}), rows: [...rows108, ...((add.F108 || {}).rows || []).filter(r => !c108.has(r.code)).map((r, i) => ({ ...r, id: nextId + i + 1 }))] },
+      F24: { ...(ext.F24 || {}), saved: [...saved, ...((add.F24 || {}).saved || []).filter(s => !names.has(s.name))] },
+      F71: { ...(ext.F71 || {}), scripts: [...scripts, ...((add.F71 || {}).scripts || []).filter(s => !sids.has(s.id))] },
+    },
+  };
+}

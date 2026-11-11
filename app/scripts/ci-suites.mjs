@@ -38,6 +38,7 @@ export const FAST = [
   'test:no-client-codes',
   'test:fld-attrs',
   'test:spider-fld-assign',
+  'test:schedgen', // T-GEN-01 SchedGen generative scheduling model (generation, learning, enrichment, bridge solv.gen.*)
   'test:whatsnew',
   'test:p6bp',
   'test:p6bp-2',

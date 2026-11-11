@@ -39,6 +39,10 @@ export async function buildNow(api, st, drop, mergeOpts = {}) {
   const [{ buildProject }, { scheduleApi }, { preExportDcma }] = await Promise.all([import('../../../analysis/newschedule/build.js'), import('../../../agent/scheduleApi.js'), import('../../../analysis/quality/preExport.js')]);
   const E = api.engine(), res = buildProject(st, { schedule: scheduleApi({ E }), file: drop && drop.project ? { project: drop.project } : null, mergeOpts, today: new Date().toISOString().slice(0, 10) });
   if (!res.ok) return { ...res, crit: null, dcma: null };
+  if (mergeOpts.realistic) { // T-GEN-01: SchedGen fills what the template leaves out (types, quantities, crews, costs, ranges, fields, formulas, filters, scripts); given fields stay
+    const SG = await import('../../../schedgen/index.js'), pr = SG.enrich(res.project, { library: await SG.loadLibrary() });
+    res.project = SG.applyEnrichment(res.project, pr); res.realistic = pr.summary;
+  }
   let crit = null, dcma = null;
   try { const cpm = E.solveCPM(res.project); crit = cpm.critical; dcma = preExportDcma(res.project, cpm); } catch (e) { dcma = null; res.warnings = [...(res.warnings || []), { kind: 'check_failed', detail: String(e && e.message || e) }]; }
   return { ...res, crit, dcma };
