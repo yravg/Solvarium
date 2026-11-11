@@ -7,6 +7,7 @@ import { AREAS, ANALYSIS_TABS } from '../../analysis/context.js';
 import { REGISTRY, loadArea, loadAllAreas } from './areas.lazy.js';
 import { tr, useLocale } from '../../i18n/index.js';
 import { LazyBody } from '../../workspace/shell/LazyBody.jsx';
+import { Skeleton } from '../../design/ui/index.jsx';
 
 // T-08-11: each area's screens are their own chunk (areas.lazy.js); REGISTRY[area] fills in once the area has loaded.
 export { REGISTRY, loadAllAreas };
@@ -100,7 +101,7 @@ export default function AnalysisShell({ ctx, home }) {
   const failed = ctx.demoInputs && ctx.demoInputs.state === 'error' && ANALYSIS_TABS.includes(ctx.tab);
   const body = failed ? <DemoInputsError ctx={ctx} /> : Comp ? <Comp ctx={ctx} />
     : waiting ? (loadErr ? <div className="ws-failed" role="alert" data-testid="an-load-failed"><b>{tr('shell.area_load_failed', { name: tr('shell.area_' + ctx.tab) })}</b> <button type="button" className="btn sm" onClick={() => { setLoadErr(null); loadArea(sub.area).then(() => loaded(n => n + 1), setLoadErr); }}>{tr('shell.area_retry')}</button></div>
-      : <div className="ws-loading" data-testid="an-loading">{tr('shell.area_loading', { name: tr('shell.area_' + ctx.tab) })}</div>) : home || null;
+      : <div className="ws-loading" data-testid="an-loading"><Skeleton lines={6} label={tr('shell.area_loading', { name: tr('shell.area_' + ctx.tab) })} /></div>) : home || null;
   return (
     <div className="an">
       <SubStrip ctx={ctx} Comp={Comp} home={body === home && !!home} />
