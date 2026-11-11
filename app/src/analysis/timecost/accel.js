@@ -355,9 +355,10 @@ export function patchXER(text, cuts, { rev = null, notes = {} } = {}) {
 }
 
 // Notebook topic and text written for every changed task
-export const ACCEL_MEMO_TYPE = 'SchedMate acceleration';
+export const ACCEL_MEMO_TYPE = 'Solvarium acceleration';
+const LEGACY_MEMO_TYPES = ['SchedMate acceleration']; // the name before the rebrand: a file exported then keeps its one notebook topic
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-export const noteLine = (rev, r) => 'SchedMate ' + rev + ' | measure: ' + (r.measure || 'duration cut') + ' | cost: ' + (r.cost == null ? 'not priced' : +r.cost.toFixed(2))
+export const noteLine = (rev, r) => 'Solvarium ' + rev + ' | measure: ' + (r.measure || 'duration cut') + ' | cost: ' + (r.cost == null ? 'not priced' : +r.cost.toFixed(2))
   + ' | remaining duration ' + r.oldRem + ' wd to ' + r.newRem + ' wd';
 const noteText = (rev, r) => '<HTML><BODY>' + esc(noteLine(rev, r)) + '</BODY></HTML>';
 
@@ -379,7 +380,7 @@ function addRows(text, name, fields, rows) {
 const nextId = (rows, k) => rows.reduce((m, r) => Math.max(m, parseInt(r[k], 10) || 0), 0) + 1;
 function addTaskNotes(text, items) {
   const px = parseXER(text), mt = px.tables.MEMOTYPE, tm = px.tables.TASKMEMO;
-  const hit = mt && mt.rows.find(r => r.memo_type === ACCEL_MEMO_TYPE);
+  const hit = mt && mt.rows.find(r => r.memo_type === ACCEL_MEMO_TYPE || LEGACY_MEMO_TYPES.includes(r.memo_type));
   const typeId = hit ? hit.memo_type_id : String(nextId(mt ? mt.rows : [], 'memo_type_id'));
   if (!hit) text = addRows(text, 'MEMOTYPE', ['memo_type_id', 'seq_num', 'eps_flag', 'proj_flag', 'wbs_flag', 'task_flag', 'memo_type'],
     [{ memo_type_id: typeId, seq_num: (mt ? mt.rows.length : 0) + 1, eps_flag: 'N', proj_flag: 'N', wbs_flag: 'N', task_flag: 'Y', memo_type: ACCEL_MEMO_TYPE }]);

@@ -130,7 +130,7 @@ console.log('pricing and billing screens (T-13-02)');
   const usd = await render('src/billing/BillingViews.jsx', { provider: free, country: 'US' }, 'Pricing');
   ok(idr.includes('399,000 IDR / month') && !idr.includes('29 USD'), 'Pricing shows the Pro price in IDR for an Indonesian buyer');
   ok(usd.includes('29 USD / month') && !usd.includes('IDR'), 'Pricing shows the Pro price in USD for any other country');
-  ok(usd.includes('DRAFT price') && idr.includes('DRAFT price'), 'both prices carry the draft note');
+  ok(!usd.includes('DRAFT price') && !idr.includes('DRAFT price'), 'prices are final (owner 2026-11-11): no draft note');
   const idrPay = sandboxProvider({ storage: mem() });
   await idrPay.checkout({ tier: 'pro', email: 'a@b.c', termsVersion: 'terms@0.2-draft', country: 'ID' });
   const bIdr = await render('src/billing/BillingViews.jsx', { provider: idrPay }, 'Billing');

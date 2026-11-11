@@ -9,7 +9,7 @@ export const STYLES = [
   { id: 'p6', label: 'P6 style', tip: 'P6-style toolbars' },
   { id: 'sp', label: 'SP style', tip: 'Toolbars as Spider Project' },
   { id: 'fuse', label: 'Fuse style', tip: 'Toolbars as Deltek Acumen Fuse' },
-  { id: 'airl', label: 'AIRL style', tip: 'SchedMate AIRL toolbars' },
+  { id: 'airl', label: 'AIRL style', tip: 'Solvarium AIRL toolbars' },
 ];
 export const styleOf = (b) => b.style || 'airl';
 

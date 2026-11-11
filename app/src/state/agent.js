@@ -247,7 +247,7 @@ export const agentActions = {
       const cu = this._custom, bl = ((this.state.an || {}).fuse || {}).baseline;
       if (!(cu && cu.xer && p.key === 'custom')) return { text: 'Schedule health' + body };
       // an XER: Fuse's DCMA 14 Point (its own definition, P6's stored values) next to SchedMate's checks; the Fuse library loads on demand
-      return import('../agent/fuseDcma.js').then(({ fuseDcma14Line }) => { const fz = fuseDcma14Line(cu.xer, bl); return { text: 'SchedMate health checks' + body + (fz ? '\n' + fz + '. Full table under Assurance › Fuse.' : '') }; });
+      return import('../agent/fuseDcma.js').then(({ fuseDcma14Line }) => { const fz = fuseDcma14Line(cu.xer, bl); return { text: 'Solvarium health checks' + body + (fz ? '\n' + fz + '. Full table under Assurance › Fuse.' : '') }; });
     }
     if (q.type === 'assurance') {
       const findings = runHealth(p, this.cpmForView(), this.activeScheme(), this.healthOpts());

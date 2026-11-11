@@ -52,7 +52,7 @@ export function roadDemoInputs(project) {
     money: { ldRate: 2.0, ldCap: 20, sectional: {}, sectionalCap: {}, vesselDayRate: null, indirectRateWeek: 6.0, weatherAllowance: null, tdShare: 0.65 },
     ldRefs: {}, indirectEndMilestone: acts.length ? acts[acts.length - 1].id : null, crashLimitPct: 20, contract: [], activities,
     rates: [], spreads: [], spreadTags: [], lumpSums: [], wbsEstimate: [], crashOptions: [],
-    audit: [{ when: new Date().toISOString().slice(0, 16), role: 'SchedMate', text: 'Demo values generated' }],
+    audit: [{ when: new Date().toISOString().slice(0, 16), role: 'Solvarium', text: 'Demo values generated' }],
     entered: { by: 'Planner' }, reviewed: null,
   };
 }
@@ -91,7 +91,7 @@ export function demoInputs() {
       { when: '2024-10-14T16:20', role: 'Contract eng.', text: 'Reviewed LD date 05/12/2024 · approved' },
       { when: '2024-10-14T15:05', role: 'Planner', text: 'Imported M040 · M050 · M060 · EoT +4 wd' },
       { when: '2024-10-11T10:40', role: 'Planner', text: 'Crash limit set to 20% of remaining' },
-      { when: '2024-07-15T08:00', role: 'SchedMate', text: 'Demo values generated' },
+      { when: '2024-07-15T08:00', role: 'Solvarium', text: 'Demo values generated' },
     ],
     entered: { by: 'Planner' }, reviewed: { by: 'Contract engineer', when: '2024-10-14T16:20' },
   };
