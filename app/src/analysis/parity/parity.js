@@ -212,7 +212,7 @@ export function parityMarkdown(model, meta, display = 'h:mm') {
     `- Finish: ${d(model.finish)}${model.finishCode ? ' (' + esc(model.finishCode) + ')' : ''}`, '',
     '## Mismatches', '',
     ...(model.mism.length
-      ? ['| ID | Activity | Field | P6 value | SchedMate | Delta | Calendar | Option in play |', '|---|---|---|---|---|---|---|---|',
+      ? ['| ID | Activity | Field | P6 value | Solvarium | Delta | Calendar | Option in play |', '|---|---|---|---|---|---|---|---|',
         ...model.mism.map(m => `| ${esc(m.id)} | ${esc(m.name)} | ${esc(m.field)} | ${esc(m.p6)} | ${esc(m.ours)} | ${esc(m.delta)} | ${esc(m.cal)} | ${esc(m.option)} |`)]
       : ['None: every compared date and float matches the file.']), '',
     '## Activities', '',
