@@ -20,6 +20,7 @@ import BindingsTab from './F71Bindings.jsx';
 import { ScriptProps, ScriptsTab } from './F71Scripts.jsx'; // wave D
 import { putInGroup, executeGroup as execGroup } from '../logic/scriptHooks.js';
 import { orgRequest, collabClient, workflowOf, workflowId } from '../logic/collab.js';
+import { keyActivate } from '../../util/keyActivate.js';
 addStrings(pl3c);
 
 const BATCH = [['nightly', 'Nightly recalculation', NIGHTLY], ['monthly', 'Monthly control', MONTHLY], ['publish', 'Publish to web', 'PROJTABUPLOADTOWEB ();\n']];
@@ -287,7 +288,7 @@ export default function F71Window({ api, props }) {
             {stepper ? <Row><Chip kind="info" testid="f71-stepping">{t('stepping', { i: stepper.i, n: stepper.total, l: stepper.line })}</Chip></Row> : null}
             <div className="c11-cols">
               <Sec title={t('log')} testid="f71-logbox" right={res ? <span className="c11-exit" data-exit={res.exit} data-testid="f71-exit">{res.exit}</span> : null}>
-                <div className="c11-log" data-testid="f71-log" aria-live="polite">{(res ? res.log : stepper ? stepper.log : []).length ? (res ? res.log : stepper.log).map((e, i) => <div key={i} className={e.status === 'error' || e.status === 'refused' || e.status === 'unsupported' ? 'error' : e.status === 'warn' ? 'warn' : ''} data-line={e.line} style={{ cursor: e.line ? 'pointer' : undefined }} onClick={() => e.line && goLine(e.line)}>{logLine(e)}</div>) : <div className="skipped">{t('log_empty')}</div>}</div>
+                <div className="c11-log" data-testid="f71-log" aria-live="polite">{(res ? res.log : stepper ? stepper.log : []).length ? (res ? res.log : stepper.log).map((e, i) => <div key={i} className={e.status === 'error' || e.status === 'refused' || e.status === 'unsupported' ? 'error' : e.status === 'warn' ? 'warn' : ''} data-line={e.line} style={{ cursor: e.line ? 'pointer' : undefined }} onClick={() => e.line && goLine(e.line)} role={e.line ? 'button' : undefined} tabIndex={e.line ? 0 : undefined} onKeyDown={keyActivate(() => e.line && goLine(e.line))}>{logLine(e)}</div>) : <div className="skipped">{t('log_empty')}</div>}</div>
                 {res ? <Row><Btn onClick={() => copyText(api, cliLine({ script: ((cur && cur.name) || 'script').replace(/[^\w.-]+/g, '-') + '.pscript', macros: Object.keys(macroMap).length ? 'site.pmac' : '', dryRun: mode === 'proposal', role: api.role() }))} testid="f71-copy-cli">{t('copy_cli')}</Btn><Chip kind={EXIT_KIND[res.exit]} testid="f71-exit-chip">{t('exit_' + res.exit)}</Chip>
                   {res.parity ? <Chip kind={res.parity.identical ? 'good' : 'bad'} testid="f71-parity">{res.parity.identical ? t('parity_ok') : t('parity_bad')}</Chip> : null}</Row> : null}
               </Sec>
@@ -309,7 +310,7 @@ export default function F71Window({ api, props }) {
             <Row><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} data-testid="f71-search" />{!admin ? <span className="c11-note" data-testid="f71-admin-note">{t('lib_admin_only')}</span> : null}</Row>
             <table className="c11-tbl" data-testid="f71-lib-table"><thead><tr><th aria-label={tr('ws.au.col_actions')} /><th>{t('c_name')}</th><th>{t('c_owner')}</th><th>{t('c_scope')}</th><th>{t('c_lastrun')}</th><th>{t('c_lastexit')}</th></tr></thead>
               <tbody>{shownLib.map(s => (
-                <tr key={s.id} data-testid={'f71-script-' + s.id} data-id={s.id} data-name={s.name} data-scope={s.scope} aria-selected={s.id === sel} style={{ background: s.id === sel ? '#F2EBDB' : undefined, cursor: 'pointer' }} onClick={() => setSel(s.id)} onDoubleClick={() => openScript(s.id)}>
+                <tr key={s.id} data-testid={'f71-script-' + s.id} data-id={s.id} data-name={s.name} data-scope={s.scope} aria-selected={s.id === sel} style={{ background: s.id === sel ? '#F2EBDB' : undefined, cursor: 'pointer' }} onClick={() => setSel(s.id)} onDoubleClick={() => openScript(s.id)} tabIndex={0} onKeyDown={keyActivate(() => setSel(s.id))}>
                   <td><button type="button" className="c11-chip" aria-pressed={fav === s.id} data-testid={'f71-fav-' + s.id} onClick={(e) => { e.stopPropagation(); toggleFav(s.id); }}>{fav === s.id ? t('fav_on') : t('fav_off')}</button></td>
                   <td>{s.name}</td><td>{s.owner}</td><td><Chip kind={s.scope === 'project' ? 'info' : 'na'}>{t('scope_' + s.scope)}</Chip></td><td className="c11-mono">{s.lastRun || '-'}</td>
                   <td>{s.lastExit != null ? <span className="c11-exit" data-exit={s.lastExit}>{s.lastExit}</span> : '-'}</td></tr>))}</tbody></table>

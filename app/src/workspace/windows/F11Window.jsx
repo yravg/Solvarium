@@ -12,6 +12,7 @@ import { S, mono, useLive, Btn, Pill, Tabs, NumCell, TextCell, Check, Sel, n0, n
 import CodeLoad from './F11CodeLoad.jsx';
 import { loadByCode } from '../logic/codeLoad.js';
 import './f11.css';
+import { keyActivate } from '../../util/keyActivate.js';
 
 const TOPT = new Set(CALC.OPTIONAL_COLUMNS);
 
@@ -148,7 +149,7 @@ function AsgRow({ times, r, sel, onSel, edit, num, t, src, onRemove, tpl }) {
   return (
     <>
       <div onClick={onSel} data-testid={'f11-row-' + r.key} data-sel={sel ? '1' : undefined}
-        style={{ display: 'grid', gridTemplateColumns: tpl, alignItems: 'center', background: sel ? 'var(--accent-soft)' : 'transparent', cursor: 'pointer', borderTop: '1px solid var(--track)' }}>
+        style={{ display: 'grid', gridTemplateColumns: tpl, alignItems: 'center', background: sel ? 'var(--accent-soft)' : 'transparent', cursor: 'pointer', borderTop: '1px solid var(--track)' }} tabIndex={0} onKeyDown={keyActivate(onSel)}>
         <span style={{ ...S.td, color: 'var(--muted)', fontFamily: mono, fontSize: 10.5 }}>{kindTag}</span>
         <span style={S.td}><b style={{ fontFamily: mono, fontSize: 11 }}>{r.code}</b> {r.name !== r.code ? <span style={{ color: 'var(--muted)' }}>{r.name}</span> : null}</span>
         <span data-c="type" style={S.td}><TextCell value={r.typeKey} upper onCommit={v => edit(r.key, { typeKey: v || null })} width={78} title={t('ws.f11.col_type')} testid={'f11-type-' + r.key} placeholder="—" />

@@ -9,6 +9,7 @@ import { compare, barBox, deltaText } from '../logic/sideBySide.js';
 import { sideDiff, bringActivities, bringResource, missingResources } from '../logic/versionBring.js';
 import { injectCss } from './injectCss.js';
 import css from './w3win.css?inline';
+import { keyActivate } from '../../util/keyActivate.js';
 
 injectCss('w3win', css);
 
@@ -111,7 +112,7 @@ export default function U08Window({ api, props }) {
     return (
       <div className="u08-pane" data-testid={'u08-pane-' + paneKey}>
         {arr.map(({ r, x, box, ghost }) => (
-          <div key={r.id} className={'u08-row' + (isSel(paneKey, r.id) ? ' sel' : '') + (r.mv && side === 'cur' ? ' mv' : '')} data-testid={'u08-row-' + paneKey + '-' + r.id} data-moved={r.mv && side === 'cur' ? '1' : '0'} onClick={() => onSel(paneKey, r.id)}>
+          <div key={r.id} className={'u08-row' + (isSel(paneKey, r.id) ? ' sel' : '') + (r.mv && side === 'cur' ? ' mv' : '')} data-testid={'u08-row-' + paneKey + '-' + r.id} data-moved={r.mv && side === 'cur' ? '1' : '0'} onClick={() => onSel(paneKey, r.id)} role="button" tabIndex={0} onKeyDown={keyActivate(() => onSel(paneKey, r.id))}>
             <span className="id">{r.id}</span>
             <span className="nm" title={x ? x.name : ''}>{x ? x.name : <i className="note">{r.removed ? tr('ws.dt.removed') : tr('ws.dt.not_here')}</i>}</span>
             <span className="trk">

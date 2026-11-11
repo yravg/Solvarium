@@ -10,6 +10,7 @@ import strings from '../../i18n/ws/xlgcd.js';
 import { contractOf, saveState, withOpenSchedule, driverOf, dmy, registerSheets } from '../logic/xlgContract.js';
 import { useAppRev, Sec, Kpi, Chip, Btn, Tabs, signed, downloadBytes } from './c08kit.jsx';
 import { useHostView } from '../logic/hostView.js';
+import { keyActivate } from '../../util/keyActivate.js';
 
 addStrings(strings);
 const KIND = { achieved: 'good', float: 'good', late: 'bad', open: 'na' };
@@ -64,7 +65,7 @@ export default function F130Window({ api, props }) {
           <Sec title={t('ws.xlgcd.reg_title', { basis: contract.basis })} testid="f130-reg">
             <table className="c4-tbl"><thead><tr>{['cd', 'platforms', 'basis', 'required', 'stated', 'delta', 'at', 'status', 'maps', 'ld'].map((k) => <th key={k}>{t('ws.xlgcd.c_' + k)}</th>)}</tr></thead>
               <tbody>{rows.map((r) => (
-                <tr key={r.key} className={r.key === cur.key ? 'c4-sel' : ''} onClick={() => setSel(r.key)} data-testid={'f130-row-' + r.key} title={t('ws.xlgcd.row_tip')} style={{ cursor: 'pointer' }}>
+                <tr key={r.key} className={r.key === cur.key ? 'c4-sel' : ''} onClick={() => setSel(r.key)} data-testid={'f130-row-' + r.key} title={t('ws.xlgcd.row_tip')} style={{ cursor: 'pointer' }} tabIndex={0} onKeyDown={keyActivate(() => setSel(r.key))} aria-selected={r.key === cur.key}>
                   <td className="c4-mono">{r.key}</td><td>{r.platforms}</td><td>{r.basis}</td><td className="n">{dmy(r.required)}</td><td className="n">{dmy(r.stated)}</td>
                   <td className="n">{signed(r.delta)}</td><td className="n">{r.actual ? 'A ' + dmy(r.actual) : r.forecast ? 'F ' + dmy(r.forecast) : '—'}</td><td>{status(r)}</td>
                   <td className="c4-mono">{r.maps ? [r.maps.p6, r.maps.spider].filter(Boolean).join(' · ') : '—'}</td><td>{r.ldRef || '—'}</td></tr>))}</tbody></table>

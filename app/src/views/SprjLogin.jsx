@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { tr } from '../i18n/index.js';
 import { checkSprjLogin } from '../io/sprj.js';
+import { keyActivate } from '../util/keyActivate.js';
 
 const t = (k, p) => tr('ws.e4.' + k, p);
 const mono = "var(--font-mono)";
@@ -35,7 +36,7 @@ export default function SprjLogin({ p, onLogin, onCancel }) {
             <thead><tr><th style={{ textAlign: 'left' }}>{t('lg_name')}</th><th style={{ textAlign: 'left' }}>{t('lg_login')}</th></tr></thead>
             <tbody>
               {a.users.map(u => (
-                <tr key={u.login} onClick={() => pick(u)} data-testid={'sprj-user-' + u.login} style={{ cursor: 'pointer', background: same(u, sel) ? '#E7DFC9' : undefined }}>
+                <tr key={u.login} onClick={() => pick(u)} data-testid={'sprj-user-' + u.login} style={{ cursor: 'pointer', background: same(u, sel) ? '#E7DFC9' : undefined }} tabIndex={0} onKeyDown={keyActivate(() => pick(u))}>
                   <td>{u.name}</td><td style={{ fontFamily: mono }}>{u.login}</td>
                 </tr>
               ))}

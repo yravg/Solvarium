@@ -11,6 +11,7 @@ import { thresholdsOf } from './Quality.jsx';
 import { schemeOf } from './Metrics.jsx';
 import { healthInput } from '../../../agent/dcma.js';
 import { tr } from '../../../i18n/index.js';
+import { keyActivate } from '../../../util/keyActivate.js';
 
 // Assurance · Scorecard (Scorecard.dc.html, F10): file facts, 12 headline checks, WBS L1, float and link profiles,
 // weighted composite with maturity, and the auto-written reading of the file.
@@ -111,7 +112,7 @@ export default function Scorecard({ ctx }) {
                 ) : null}
                 <div className="anq-heads">
                   {gr.cards.map(k => (
-                    <div key={k.no} className="card click" data-testid={'headline-' + k.no} onClick={() => list((model.set ? '' : '#') + k.no + ' ' + k.lbl, k.ids, k.no)} style={{ borderLeft: '3px solid ' + EDGE[k.result] }}>
+                    <div key={k.no} className="card click" data-testid={'headline-' + k.no} onClick={() => list((model.set ? '' : '#') + k.no + ' ' + k.lbl, k.ids, k.no)} style={{ borderLeft: '3px solid ' + EDGE[k.result] }} role="button" tabIndex={0} onKeyDown={keyActivate(() => list((model.set ? '' : '#') + k.no + ' ' + k.lbl, k.ids, k.no))}>
                       <span className="cap">{k.lbl}</span><b style={{ fontSize: 14, lineHeight: '20px', color: INK[k.result] }}>{k.value}</b>
                       <span className="cap anq-1l">{k.sub}</span>
                       {k.gao ? <span className="mono" data-testid={'headline-gao-' + k.no} title={k.gaoTip} style={{ fontSize: 11, color: 'var(--muted)' }}>{tr('quality.gao_short', { bp: k.gao })}</span> : null}
@@ -130,7 +131,7 @@ export default function Scorecard({ ctx }) {
             <div className="ph"><span className="lbl">{tr('quality.wbs_level_1')}</span><span className="cap">{tr('quality.flags_activities_failing_any_headline')}</span><div style={{ flexGrow: 1 }} /></div>
             <div className="tr h" style={{ gridTemplateColumns: WCOLS }}><span>WBS</span><span>{tr('quality.name')}</span><span className="n">{tr('quality.activities')}</span><span className="n">{tr('quality.done')}</span><span className="n">{tr('quality.critical')}</span><span className="n">{tr('quality.flags')}</span><span>{tr('quality.window')}</span></div>
             {model.wbs.map(w => (
-              <div key={w.code} className="tr" data-testid={'wbs-row-' + w.code} onClick={() => list(w.code + ' ' + w.name, w.ids)} style={{ gridTemplateColumns: WCOLS, cursor: 'pointer' }}><span className="m">{w.code}</span><span>{w.name}</span><span className="n">{w.n}</span><span className="n">{w.done}</span>
+              <div key={w.code} className="tr" data-testid={'wbs-row-' + w.code} onClick={() => list(w.code + ' ' + w.name, w.ids)} style={{ gridTemplateColumns: WCOLS, cursor: 'pointer' }} role="button" tabIndex={0} onKeyDown={keyActivate(() => list(w.code + ' ' + w.name, w.ids))}><span className="m">{w.code}</span><span>{w.name}</span><span className="n">{w.n}</span><span className="n">{w.done}</span>
                 <span className="n" style={w.crit ? { color: 'var(--bad-ink)' } : undefined}>{w.crit}</span><span className="n" style={w.flags ? { color: 'var(--bad-ink)' } : undefined}>{w.flags}</span><span className="m" style={{ color: 'var(--muted)' }}>{w.window}</span></div>
             ))}
             <div className="tr" style={{ gridTemplateColumns: WCOLS, borderBottom: 0, background: 'var(--card)', fontWeight: 700 }}><span></span><span>{tr('quality.total')}</span><span className="n">{model.total.n}</span><span className="n">{model.total.done}</span><span className="n">{model.total.crit}</span><span className="n">{model.total.flags}</span><span className="m" style={{ color: 'var(--muted)' }}>{model.total.window}</span></div>
@@ -141,7 +142,7 @@ export default function Scorecard({ ctx }) {
               <div className="ph"><span className="lbl">{tr('quality.float_distribution')}</span><span className="cap">{tr('quality.incomplete_tf_wd_own_calendar', { incN: model.incN })}</span></div>
               <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, padding: '8px 16px 0', height: 104 }}>
                 {model.floatBins.map(b => (
-                  <div key={b.lbl} data-testid="float-bar" onClick={() => list(tr('quality.float_distribution') + ' · ' + b.lbl, b.ids)} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 3, height: '100%', cursor: 'pointer' }}>
+                  <div key={b.lbl} data-testid="float-bar" onClick={() => list(tr('quality.float_distribution') + ' · ' + b.lbl, b.ids)} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 3, height: '100%', cursor: 'pointer' }} role="button" tabIndex={0} onKeyDown={keyActivate(() => list(tr('quality.float_distribution') + ' · ' + b.lbl, b.ids))}>
                     <span className="mono" style={{ fontSize: 11, ...(b.n ? { fontWeight: 600, color: b.red ? 'var(--bad-ink)' : undefined } : { color: 'var(--muted)' }) }}>{b.n}</span>
                     {b.n ? <div style={{ width: '100%', height: Math.round((70 * b.n) / Math.max(5, maxBin)), background: b.red ? 'var(--bad)' : 'var(--ink)', borderRadius: '2px 2px 0 0' }} /> : <div style={{ width: '100%', height: 2, background: 'var(--track)', borderRadius: 2 }} />}
                   </div>
@@ -248,7 +249,7 @@ export default function Scorecard({ ctx }) {
               <div style={{ overflowY: 'auto', fontSize: 12 }}>
                 {offending.ids.length ? offending.ids.map(id => {
                   const a = (model.acts || {})[id] || [];
-                  return <div key={id} className="tr" data-testid="offending-act" title={tr('quality.sc_open_in_gantt')} onClick={() => toGantt(id)} style={{ gridTemplateColumns: '80px minmax(0, 1fr) minmax(0, 0.8fr)', cursor: 'pointer' }}><span className="m">{id}</span><span>{a[0] || ''}</span><span style={{ color: 'var(--muted)' }}>{a[1] || ''}</span></div>;
+                  return <div key={id} className="tr" data-testid="offending-act" title={tr('quality.sc_open_in_gantt')} onClick={() => toGantt(id)} style={{ gridTemplateColumns: '80px minmax(0, 1fr) minmax(0, 0.8fr)', cursor: 'pointer' }} role="button" tabIndex={0} onKeyDown={keyActivate(() => toGantt(id))}><span className="m">{id}</span><span>{a[0] || ''}</span><span style={{ color: 'var(--muted)' }}>{a[1] || ''}</span></div>;
                 }) : <div style={{ padding: '8px 14px', color: 'var(--muted)' }}>{ctx.isDemo ? tr('quality.sc_offending_demo') : tr('quality.sc_offending_none')}</div>}
               </div>
             </div>
@@ -258,7 +259,7 @@ export default function Scorecard({ ctx }) {
             <div style={{ padding: '10px 14px 4px', display: 'flex', flexDirection: 'column', gap: 7, fontSize: 12, lineHeight: 1.55, color: 'var(--text-2)' }} data-testid="scorecard-reading">
               <b style={{ fontSize: 13, lineHeight: '18px', color: 'var(--text)' }}>{model.narrative.head}</b>
               {model.narrative.lines.map((l, i) => (
-                <span key={i}>{l.text} {l.cites.map((ci, j) => <React.Fragment key={j}>{j ? ' ' : ''}<span className="cite" style={ci.no ? { cursor: 'pointer' } : undefined} onClick={ci.no ? () => openCheck(ci.no) : undefined}>{ci.text}</span></React.Fragment>)}</span>
+                <span key={i}>{l.text} {l.cites.map((ci, j) => <React.Fragment key={j}>{j ? ' ' : ''}<span className="cite" style={ci.no ? { cursor: 'pointer' } : undefined} onClick={ci.no ? () => openCheck(ci.no) : undefined} role={ci.no ? 'button' : undefined} tabIndex={ci.no ? 0 : undefined} onKeyDown={keyActivate(ci.no ? () => openCheck(ci.no) : undefined)}>{ci.text}</span></React.Fragment>)}</span>
               ))}
             </div>
             <div style={{ flexGrow: 1 }} />

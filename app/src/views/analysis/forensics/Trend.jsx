@@ -11,6 +11,7 @@ import { download } from '../../../analysis/forensics/xlsx.js';
 import { tr } from '../../../i18n/index.js';
 import NeedVersions from './NeedVersions.jsx';
 import { KpiBand, KpiTile } from '../../../design/ui';
+import { keyActivate } from '../../../util/keyActivate.js';
 
 // F17 · trend and forecasting across revisions. No artboard of its own: built from the Windows/Compare panel language.
 const INK = 'var(--text)', MUT = 'var(--muted)', UP = 'var(--bad)', GRID = 'var(--line)', AMB = 'var(--warn-ink)';
@@ -94,7 +95,7 @@ function FloatBands({ P, sel, pick }) {
       <div className="ph"><span className="lbl">{tr('forensics.float_bands')}</span><Help text={tr('forensics.help_float_bands')} /><span className="cap">{tr('forensics.float_bands_cap')}</span></div>
       <div style={{ padding: '6px 10px', display: 'flex', flexDirection: 'column', gap: 4 }}>
         {P.map((p, i) => { const n = p.bands.reduce((a, b) => a + b, 0) || 1; return (
-          <div key={p.label + i} onClick={() => pick(i)} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontWeight: i === sel ? 600 : 400 }}>
+          <div key={p.label + i} onClick={() => pick(i)} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontWeight: i === sel ? 600 : 400 }} role="button" tabIndex={0} onKeyDown={keyActivate(() => pick(i))}>
             <span style={{ fontSize: 11, width: 56, color: i === sel ? INK : MUT }}>{p.label}</span>
             <div style={{ display: 'flex', flexGrow: 1, height: 12, outline: i === sel ? '1px solid ' + UP : 'none' }}>
               {p.bands.map((c, k) => c ? <div key={k} style={{ width: (c * 100) / n + '%', background: BAND_C[k] }} title={p.label + ' · TF ' + FLOAT_BANDS[k].label + ' wd · ' + c} /> : null)}
@@ -116,7 +117,7 @@ function FloatLosers({ P, sel, ctx }) {
         : !L.length ? <div className="r"><span className="cap">{tr('forensics.float_losers_none', { prev: prev.label })}</span></div>
         : <>
           <div className="r h" style={{ gridTemplateColumns: LG }}><span>ID</span><span>{tr('forensics.activity')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.tf_before')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.tf_after')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.tf_loss')}</span></div>
-          {L.map(x => <div key={x.id} className="r click" title={tr('forensics.select_in_gantt')} onClick={() => showInGantt(ctx, [x.id], x.id)} style={{ gridTemplateColumns: LG }}><span>{x.id}</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.name}</span>
+          {L.map(x => <div key={x.id} className="r click" title={tr('forensics.select_in_gantt')} onClick={() => showInGantt(ctx, [x.id], x.id)} style={{ gridTemplateColumns: LG }} role="button" tabIndex={0} onKeyDown={keyActivate(() => showInGantt(ctx, [x.id], x.id))}><span>{x.id}</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.name}</span>
             <span className="num" style={{ textAlign: 'right' }}>{sgn(x.from)}</span><span className={'num' + (x.to < 0 ? ' up' : '')} style={{ textAlign: 'right' }}>{sgn(x.to)}</span><span className="num up" style={{ textAlign: 'right' }}>−{x.loss}</span></div>)}
         </>}
     </div>
@@ -206,7 +207,7 @@ export default function Trend({ ctx }) {
         <div className="r h" style={{ gridTemplateColumns: G }}><span>{tr('forensics.revision')}</span><span>DD</span><span style={{ textAlign: 'right' }}>{tr('forensics.planned')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.actual_3')}</span><span style={{ textAlign: 'right' }}>BEI</span><span style={{ textAlign: 'right' }}>SPI(t)</span><span style={{ textAlign: 'right' }}>CPLI</span><span style={{ textAlign: 'right' }}>TF</span><span style={{ textAlign: 'right' }}>{tr('forensics.finish_3')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.crit')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.volat')}</span></div>
         <div style={{ overflow: 'auto' }}>
           {P.map((p, i) => (
-            <div key={p.label + i} className="r click" onClick={() => setPick(i)} style={{ gridTemplateColumns: G, background: i === sel ? 'var(--card)' : undefined, fontWeight: i === sel ? 600 : undefined }}>
+            <div key={p.label + i} className="r click" onClick={() => setPick(i)} style={{ gridTemplateColumns: G, background: i === sel ? 'var(--card)' : undefined, fontWeight: i === sel ? 600 : undefined }} role="button" tabIndex={0} onKeyDown={keyActivate(() => setPick(i))}>
               <span>{p.label}</span><span className="num">{dm(p.dd)}</span>
               <span className="num" style={{ textAlign: 'right' }}>{p.planned}</span><span className="num" style={{ textAlign: 'right' }}>{p.actual}</span>
               <span className="num" style={{ textAlign: 'right' }}>{f2(p.bei)}</span><span className="num" style={{ textAlign: 'right' }}>{f2(p.spit)}</span><span className="num" style={{ textAlign: 'right' }}>{f2(p.cpli)}</span>

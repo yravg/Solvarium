@@ -5,6 +5,7 @@ import { useC01Css } from '../components/c01css.js';
 import SelectorBar from '../components/SelectorBar.jsx';
 import * as LA from '../components/layoutActions.js';
 import { managerRows, layoutContents } from '../logic/selectorBar.js';
+import { keyActivate } from '../../util/keyActivate.js';
 
 export default function F20Window({ api, close }) {
   useC01Css();
@@ -36,7 +37,7 @@ export default function F20Window({ api, close }) {
         <table className="c01-tbl" data-testid="f20-list">
           <thead><tr><th>{T('name')}</th><th>{T('owner_h')}</th><th>{T('scope')}</th><th>{T('project_h')}</th><th>{T('last_used')}</th></tr></thead>
           <tbody>{rows.map(r => (
-            <tr key={r.id} onClick={() => setSelId(r.id)} style={{ cursor: 'pointer', background: sel && sel.id === r.id ? 'var(--accent-soft)' : undefined }} data-testid={'f20-row-' + r.name}>
+            <tr key={r.id} onClick={() => setSelId(r.id)} style={{ cursor: 'pointer', background: sel && sel.id === r.id ? 'var(--accent-soft)' : undefined }} data-testid={'f20-row-' + r.name} tabIndex={0} onKeyDown={keyActivate(() => setSelId(r.id))}>
               <td><b>{r.name}</b>{LA.currentId(api) === r.id ? <span className="c01-chip ok" style={{ marginLeft: 6 }}>{T('active')}</span> : null}</td><td>{r.owner}</td>
               <td><span className={'c01-chip' + (r.shared ? ' ink' : '')}>{r.builtin ? T('builtin') : T(r.scope)}</span></td><td className="c01-mono">{r.project || '—'}</td><td className="c01-mono">{when(r.lastUsed)}</td>
             </tr>))}</tbody>

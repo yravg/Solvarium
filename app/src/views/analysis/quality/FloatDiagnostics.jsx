@@ -3,6 +3,7 @@ import './quality.css';
 import { scheduleOf } from '../../../analysis/quality/schedule.js';
 import { negativeFloatGroups, constraintFloat } from '../../../analysis/quality/floatDiag.js';
 import { tr } from '../../../i18n/index.js';
+import { keyActivate } from '../../../util/keyActivate.js';
 
 // PRD US-DG02 on the Quality screen: negative float grouped by magnitude (click a group for its activities) and every hard
 // constraint with its TF and the TF with that constraint relaxed. Both read the same CPM the DCMA table scores.
@@ -41,7 +42,7 @@ export default function FloatDiagnostics({ ctx }) {
             <div className="tr h" style={{ gridTemplateColumns: NCOLS, padding: '0 14px' }}><span>ID</span><span>{tr('quality.name')}</span><span>WBS</span><span className="n">TF</span></div>
             <div style={{ maxHeight: 200, overflow: 'auto' }}>
               {open.rows.map(r => (
-                <div key={r.id} className="tr click" data-testid="negfloat-row" onClick={() => gantt([r.id], r.id)} style={{ gridTemplateColumns: NCOLS, padding: '0 14px' }}>
+                <div key={r.id} className="tr click" data-testid="negfloat-row" onClick={() => gantt([r.id], r.id)} style={{ gridTemplateColumns: NCOLS, padding: '0 14px' }} role="button" tabIndex={0} onKeyDown={keyActivate(() => gantt([r.id], r.id))}>
                   <span className="m">{r.id}</span><span>{r.name}</span><span className="m" style={{ color: 'var(--muted)' }}>{r.wbs}</span><span className="n" style={{ color: 'var(--bad-ink)' }}>{sgn(r.tfWd)}</span>
                 </div>
               ))}
@@ -56,7 +57,7 @@ export default function FloatDiagnostics({ ctx }) {
           <div className="tr h" style={{ gridTemplateColumns: CCOLS, padding: '0 14px' }}><span>ID</span><span>{tr('quality.p6_constraint')}</span><span className="n">TF</span><span className="n" title={tr('quality.cf_relaxed')}>TF*</span><span className="n">Δ</span></div>
           <div style={{ maxHeight: 220, overflow: 'auto' }}>
             {cf.rows.map(r => (
-              <div key={r.id} className="tr click" data-testid="constraint-float-row" onClick={() => gantt([r.id], r.id)} title={r.name} style={{ gridTemplateColumns: CCOLS, padding: '0 14px' }}>
+              <div key={r.id} className="tr click" data-testid="constraint-float-row" onClick={() => gantt([r.id], r.id)} title={r.name} style={{ gridTemplateColumns: CCOLS, padding: '0 14px' }} role="button" tabIndex={0} onKeyDown={keyActivate(() => gantt([r.id], r.id))}>
                 <span className="m">{r.id}</span><span className="m" style={{ color: 'var(--muted)' }}>{r.types}</span>
                 <span className="n" style={r.tfWd != null && r.tfWd < 0 ? { color: 'var(--bad-ink)' } : undefined}>{sgn(r.tfWd)}</span><span className="n">{sgn(r.relaxedWd)}</span><span className="n" style={{ color: 'var(--ok-ink)' }}>{sgn(r.gainWd)}</span>
               </div>

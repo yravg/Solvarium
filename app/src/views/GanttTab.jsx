@@ -46,6 +46,8 @@ import { gridAction, activeRowKey } from '../workspace/logic/gridNav.js';
 const mono = "var(--font-mono)";
 const GSEP = <span className="gt-sep" aria-hidden="true" />;
 const MODE_IC = { act: 'gantt', res: 'users', tl: 'clock', mat: 'layers' };
+// a sortable column header's label is a real button (keyboard + name); its click bubbles to the header's onClick
+const HEAD_SORT_BTN = { font: 'inherit', letterSpacing: 'inherit', lineHeight: 'inherit', color: 'inherit', textAlign: 'inherit', whiteSpace: 'inherit', background: 'none', border: 0, padding: 0, margin: 0, minWidth: 0, display: 'inline-flex', alignItems: 'center', cursor: 'pointer' };
 // GNT-017: above this many rows only the rows in view are in the DOM. ponytail: smaller schedules keep every row (row animation, tests that
 // reach a row below the fold); window always once those read rows through the scroll position.
 const VIRT_ROWS = 400, HEAD_H = 76; // sticky scale (46) + project summary row (30) above the first row
@@ -474,7 +476,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
               <TSplit v={v} n={3} al="stretch">
                 {v.gtHeadCols.map(c => (
                   <div key={c.key} role={v.gtActMode ? 'columnheader' : undefined} aria-sort={v.gtSort && v.gtSort.key && v.gtSort.key === c.sortKey ? (v.gtSort.dir === 'asc' ? 'ascending' : 'descending') : undefined} data-testid={'gt-head-' + c.k} data-colkey={c.sortKey || c.k} data-hideable={String(c.k).startsWith('sp_') || c.hideable ? '1' : '0'} title={c.title} onClick={c.sortKey && v.gtSort ? () => v.gtSort.onSort(c.sortKey) : undefined} style={{ width: c.w, flex: 'none', position: 'relative', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: c.just, padding: '0 6px', fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: v.gtSort && v.gtSort.key && v.gtSort.key === c.sortKey ? '#171717' : '#6B6B6B', fontWeight: v.gtSort && v.gtSort.key === c.sortKey ? 700 : undefined, cursor: c.sortKey && v.gtSort ? 'pointer' : undefined, userSelect: 'none', borderRight: '1px solid #EBEBEB', overflow: 'hidden', whiteSpace: c.wrap ? 'normal' : 'nowrap', ...(c.wrap ? { lineHeight: 1.15, letterSpacing: 0, fontSize: 8.5, textAlign: 'end' } : {}) }}>
-                    {c.label}{v.gtSort && v.gtSort.key && v.gtSort.key === c.sortKey ? <span aria-hidden="true" style={{ marginInlineStart: 3 }}>{v.gtSort.dir === 'asc' ? '\u25B2' : '\u25BC'}</span> : null}
+                    {c.sortKey && v.gtSort ? <button type="button" style={HEAD_SORT_BTN}>{c.label}{v.gtSort.key === c.sortKey ? <span aria-hidden="true" style={{ marginInlineStart: 3 }}>{v.gtSort.dir === 'asc' ? '\u25B2' : '\u25BC'}</span> : null}</button> : c.label}
                     {v.gtColDown ? <div onPointerDown={e => v.gtColDown(c.k, c.w, e)} title={tr('gantttab.drag_to_resize_table')} className="hv-split" style={{ position: 'absolute', insetInlineEnd: -4, top: 0, bottom: 0, width: 9, cursor: 'col-resize', zIndex: 5, touchAction: 'none' }} /> : null}
                   </div>
                 ))}

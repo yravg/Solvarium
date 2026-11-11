@@ -9,6 +9,7 @@ import * as RM from '../logic/resModel.js';
 import * as CR from '../logic/crews.js';
 import { planContext } from '../logic/plan.js';
 import { S, mono, useLive, Btn, Pill, Tabs, NumCell, TextCell, Check, Sel, n0, n1, n2, saveProject } from './c05ui.jsx';
+import { keyActivate } from '../../util/keyActivate.js';
 
 export default function F51Window({ api, props }) {
   const bump = useLive(api);
@@ -53,7 +54,7 @@ const WhereUsed = ({ t, api, list }) => (
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
         <thead><tr><th style={{ ...S.th, textAlign: 'left' }}>{t('ws.f51.w_act')}</th><th style={{ ...S.th, textAlign: 'left' }}>{t('ws.f51.w_name')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f51.w_wd')}</th><th style={{ ...S.th, textAlign: 'left' }}>{t('ws.f51.w_via')}</th></tr></thead>
         <tbody>{list.map(w => (
-          <tr key={w.act + w.via + (w.crew || '')} onClick={() => { api.select([w.act]); api.goTab('gantt'); }} data-testid={'f51-where-' + w.act} style={{ cursor: 'pointer', borderTop: '1px solid var(--track)' }} title={t('ws.f51.where_open')}>
+          <tr key={w.act + w.via + (w.crew || '')} onClick={() => { api.select([w.act]); api.goTab('gantt'); }} data-testid={'f51-where-' + w.act} style={{ cursor: 'pointer', borderTop: '1px solid var(--track)' }} title={t('ws.f51.where_open')} tabIndex={0} onKeyDown={keyActivate(() => { api.select([w.act]); api.goTab('gantt'); })}>
             <td style={{ ...S.td, fontFamily: mono, fontWeight: 700 }}>{w.act}</td><td style={S.td}>{w.name}</td><td style={{ ...S.td, ...S.num }}>{w.wd}</td>
             <td style={S.td}>{t('ws.f51.via_' + w.via)}{w.crew && w.via !== 'crew' ? ' ' + w.crew : ''}{w.team ? ' · ' + t('ws.f51.team') + ' ' + w.team : ''}</td>
           </tr>))}</tbody>

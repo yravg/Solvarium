@@ -20,6 +20,7 @@ let FIXTURE = null;
 const fixtureS = () => FIXTURE || (FIXTURE = (() => { const p = buildConstruction(); return scheduleOf(p, solveCPM(p)); })());
 const NUM_FIELDS = new Set(['dur', 'rem', 'tf_wd', 'tf', 'crew', 'lag']);
 import { loadSchemes, saveSchemes, createSet, updateSet, duplicateSet, deleteSet, attachSet, attachedSet, schemeOfSet, activeScheme, projectKeyOf, browserStore } from '../../../analysis/quality/schemeStore.js';
+import { keyActivate } from '../../../util/keyActivate.js';
 
 // Assurance · Metrics (Metrics.dc.html, F08/F09): metric library, the project's scheme, edit one metric, JSON profile.
 const COLS = '34px 160px 1fr 136px 30px 132px 44px 12px';
@@ -257,7 +258,7 @@ export default function Metrics({ ctx }) {
                   const nc = r.result === 'n/c', isSel = r.def.code === selRow.def.code;
                   return (
                     <div key={r.def.code} className="tr click" data-testid={'metric-' + r.def.code} onClick={() => pick(r.def.code)}
-                      style={{ gridTemplateColumns: COLS, height: 24, ...(isSel ? { background: 'var(--card)', boxShadow: 'inset 2px 0 0 var(--accent)' } : nc ? { background: 'var(--card)' } : null) }}>
+                      style={{ gridTemplateColumns: COLS, height: 24, ...(isSel ? { background: 'var(--card)', boxShadow: 'inset 2px 0 0 var(--accent)' } : nc ? { background: 'var(--card)' } : null) }} tabIndex={0} onKeyDown={keyActivate(() => pick(r.def.code))}>
                       <span className="code" title={r.def.std ? tr('quality.std') + ': ' + r.def.std : undefined} data-std={r.def.std || undefined}>{r.def.code}</span>
                       <span style={{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', ...(nc ? { color: 'var(--muted)' } : null) }} title={[r.def.tipKey ? tr(r.def.tipKey) : '', r.def.fixKey ? tr(r.def.fixKey) : ''].filter(Boolean).join(' — ') || undefined}>{r.def.name}</span>
                       <span className="code" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', ...(nc ? { color: 'var(--muted)' } : null) }} title={r.def.filter || r.def.special}>{r.def.formula}</span>
@@ -409,7 +410,7 @@ export default function Metrics({ ctx }) {
               </div>
               <div style={{ maxHeight: 180, overflow: 'auto' }}>
                 {drillRows.map((a, j) => (
-                  <div key={a.id + j} className="tr click" data-testid="metric-drill-row" onClick={() => toGantt([a.id], a.id + ' ' + a.name)} style={{ gridTemplateColumns: '64px minmax(0, 1fr) minmax(0, 120px) 54px', padding: '0 8px', ...(j === drillRows.length - 1 ? { borderBottom: 0 } : null) }}>
+                  <div key={a.id + j} className="tr click" data-testid="metric-drill-row" onClick={() => toGantt([a.id], a.id + ' ' + a.name)} style={{ gridTemplateColumns: '64px minmax(0, 1fr) minmax(0, 120px) 54px', padding: '0 8px', ...(j === drillRows.length - 1 ? { borderBottom: 0 } : null) }} role="button" tabIndex={0} onKeyDown={keyActivate(() => toGantt([a.id], a.id + ' ' + a.name))}>
                     <span className="m">{a.id}</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.name}</span>
                     <span className="mono" style={{ fontSize: 11, color: 'var(--bad-ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.value}</span>
                     <span className="lnk m" style={{ color: 'var(--ok-ink)' }}>{tr('quality.gantt')}</span>

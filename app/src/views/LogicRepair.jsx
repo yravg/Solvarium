@@ -1,5 +1,6 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import { keyActivate } from '../util/keyActivate.js';
 
 const mono = "var(--font-mono)";
 const cell = { fontFamily: mono, fontSize: 11 };
@@ -26,7 +27,7 @@ export default function LogicRepair({ L, app }) {
             <div style={{ ...cell, color: 'var(--muted)' }}>open ends · longest path length</div>
             <div style={cell}>{tr('logic.before')}: {stat(L.before)}</div>
             {r.passes.map((x, i) => (
-              <div key={i} onClick={() => app.logicSet({ sel: i })} style={{ ...cell, cursor: 'pointer', padding: '2px 4px', background: i === L.sel ? '#EBEBEB' : 'transparent' }}>
+              <div key={i} onClick={() => app.logicSet({ sel: i })} style={{ ...cell, cursor: 'pointer', padding: '2px 4px', background: i === L.sel ? '#EBEBEB' : 'transparent' }} role="button" tabIndex={0} onKeyDown={keyActivate(() => app.logicSet({ sel: i }))}>
                 #{i + 1}{i === r.best ? ' ★' : ''} · {x.links.length} links · {stat(x.score)}{x.reviewed ? ' · AI' : ''}{x.note ? ' · ' + x.note : ''}
               </div>
             ))}

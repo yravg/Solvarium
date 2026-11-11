@@ -12,6 +12,7 @@ import { openOrgLibrary } from '../../../analysis/quality/benchmarkSync.js';
 import { download } from '../../../analysis/quality/xlsx.js';
 import { tr } from '../../../i18n/index.js';
 import { Select } from '../../../design/ui';
+import { keyActivate } from '../../../util/keyActivate.js';
 
 // Assurance · Benchmark (Benchmark.dc.html, F33): position this revision against the local library's quartiles.
 const RCOLS = '200px 64px minmax(0, 1fr) 150px 120px';
@@ -300,7 +301,7 @@ export default function Benchmark({ ctx, compact }) {
                 </div>
               );
             })}
-            {lib.length > 8 && !more ? <div className="mono lnk" style={{ fontSize: 11, color: 'var(--muted)', padding: '6px 0', cursor: 'pointer' }} onClick={() => setMore(true)}>{tr('quality.more_of_them_in_the_set', { v0: lib.length - 8, hiddenInSet })}</div> : null}
+            {lib.length > 8 && !more ? <div className="mono lnk" style={{ fontSize: 11, color: 'var(--muted)', padding: '6px 0', cursor: 'pointer' }} onClick={() => setMore(true)} role="button" tabIndex={0} onKeyDown={keyActivate(() => setMore(true))}>{tr('quality.more_of_them_in_the_set', { v0: lib.length - 8, hiddenInSet })}</div> : null}
             {!lib.length ? <div style={{ padding: '10px 0', fontSize: 12, color: 'var(--muted)' }}>{tr('quality.the_library_is_empty_add_this_revision')}{' '}<button className="btn ghost sm" type="button" onClick={seed}>{tr('quality.use_demo_library_22_synthetic_entries')}</button></div> : null}
           </div>
           <div style={{ flexGrow: 1 }} />

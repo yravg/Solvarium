@@ -12,6 +12,7 @@ import { tr } from '../../../i18n/index.js';
 import { downloadFile } from '../../../util/download.js';
 import { Select, Input, Table, Th, Tabs, StatusPill } from '../../../design/ui';
 import './timecost.css';
+import { keyActivate } from '../../../util/keyActivate.js';
 
 // Acceleration box under the step log (F44 · US-CX01): an acceleration plan over the activities whose duration drives the
 // indirect end milestone (priced, no ALAP or hard constraint; the user can add any activity back), ≤ 20% of each remaining
@@ -393,7 +394,7 @@ export default function Acceleration({ ctx, C, full }) {
                   const pk = eff[c.id] || { on: false, cut: '' }, err = ed.errors[c.id], bad = rowBad(c), e = ovr[c.id] || {}, cost = Number(val(c, 'cost')), days = Number(val(c, 'days'));
                   const measures = [...new Set([...MEASURES, ...(inputs.crashOptions || []).map(o => o.measure).filter(Boolean)])], mv = val(c, 'measure');
                   return (
-                    <tr key={c.id} className={c.id === selId ? 'on' : undefined} data-testid="tc-cut-row" onClick={() => setSel(c.id)}>
+                    <tr key={c.id} className={c.id === selId ? 'on' : undefined} data-testid="tc-cut-row" onClick={() => setSel(c.id)} tabIndex={0} onKeyDown={keyActivate(() => setSel(c.id))} aria-selected={c.id === selId}>
                       <td><input type="checkbox" checked={!!pk.on} disabled={!c.cap} onClick={ev => ev.stopPropagation()} onChange={ev => setPick(c.id, { on: ev.target.checked, cut: ev.target.checked && pk.cut === '' ? String(c.cap) : pk.cut })} aria-label={c.id} /></td>
                       <td><b>{c.id}</b></td><td title={c.measure ? c.name + ' · ' + c.measure : c.name}>{c.name}</td>
                       <td className="num">{c.added && c.addedWhy === 'off_path' ? '—' : c.rem}</td><td className="num">{c.rem}</td>
@@ -458,7 +459,7 @@ export default function Acceleration({ ctx, C, full }) {
                   <colgroup><col style={{ width: 62 }} /><col /><col style={{ width: 56 }} /><col style={{ width: 60 }} /></colgroup>
                   <thead><tr><Th>{tr('timecost.opt_col_cut')}</Th><Th>{tr('timecost.opt_col_measure')}</Th><Th num>{tr('timecost.opt_col_cost')}</Th><Th num>{tr('timecost.opt_col_finish')}</Th></tr></thead>
                   <tbody>{optRows.map(o => (
-                    <tr key={o.n} className={(eff[selId] || {}).on && Number((eff[selId] || {}).cut) === o.n ? 'tc-opt on' : 'tc-opt'} data-testid="tc-opt-row" onClick={() => setPick(selId, { on: true, cut: String(o.n) })}>
+                    <tr key={o.n} className={(eff[selId] || {}).on && Number((eff[selId] || {}).cut) === o.n ? 'tc-opt on' : 'tc-opt'} data-testid="tc-opt-row" onClick={() => setPick(selId, { on: true, cut: String(o.n) })} tabIndex={0} onKeyDown={keyActivate(() => setPick(selId, { on: true, cut: String(o.n) }))} aria-selected={!!((eff[selId] || {}).on && Number((eff[selId] || {}).cut) === o.n)}>
                       <td>−{o.n} wd</td><td>{o.measure || '—'}</td><td className="num">{o.cost == null ? '—' : o.cost.toFixed(1)}</td><td className="num">{o.wd == null ? '—' : o.wd + ' wd'}</td>
                     </tr>))}</tbody>
                 </Table>
