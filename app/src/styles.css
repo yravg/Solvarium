@@ -528,7 +528,9 @@ table[data-cr] td, table[data-cr] th { overflow: hidden; text-overflow: ellipsis
 .gt-toolbar.tool select.btn { width: 92px; }
 /* the mock's Critical path is one plain button: the menu chevron sits over the button's right padding, so the split adds no width */
 .gt-toolbar.tool .split { position: relative; }
-.gt-toolbar.tool .split .chev { position: absolute; right: 1px; top: 1px; bottom: 1px; width: 10px; padding: 0; border: 0; background: none; border-radius: 0 8px 8px 0; justify-content: center; }
+/* T-UI-AUDIT B: the chevron is its own segment beside the button (it sat over the button's icon); one 1 px divider between them */
+.gt-toolbar.tool .split .main { border-start-end-radius: 0; border-end-end-radius: 0; }
+.gt-toolbar.tool .split .chev { width: 14px; min-width: 14px; padding: 0; border-inline-start: 0; border-start-start-radius: 0; border-end-start-radius: 0; justify-content: center; }
 .gt-toolbar.tool .split .chev svg { width: 8px; height: 8px; }
 .gt-toolbar button { white-space: nowrap; }
 .c01-selbar.compact { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; padding: 4px 10px; }
