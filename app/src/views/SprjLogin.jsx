@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { tr } from '../i18n/index.js';
 import { checkSprjLogin } from '../io/sprj.js';
+import { keyActivate } from '../util/keyActivate.js';
 
 const t = (k, p) => tr('ws.e4.' + k, p);
 const mono = "var(--font-mono)";

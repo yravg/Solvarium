@@ -12,6 +12,7 @@ import { openOrgLibrary } from '../../../analysis/quality/benchmarkSync.js';
 import { download } from '../../../analysis/quality/xlsx.js';
 import { tr } from '../../../i18n/index.js';
 import { Select } from '../../../design/ui';
+import { keyActivate } from '../../../util/keyActivate.js';
 
 // Assurance · Benchmark (Benchmark.dc.html, F33): position this revision against the local library's quartiles.
 const RCOLS = '200px 64px minmax(0, 1fr) 150px 120px';

@@ -6,7 +6,6 @@ import * as B from '../logic/pbsEdit.js';
 import * as PF from '../logic/portfolio.js';
 import { Chip, Btn, Sec, Row, Lab } from './c11kit.jsx';
 import { G } from '../shell/glyphs.jsx';
-import { keyActivate } from '../../util/keyActivate.js';
 
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 const errText = (t, r) => t('e_' + r.code, { code: r.dupCode, other: r.other, n: B.MAX_CODE }) || r.error;

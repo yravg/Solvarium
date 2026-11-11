@@ -12,6 +12,7 @@ import { projectHash } from '../logic/refBooks.js';
 import { addStrings } from '../../i18n/index.js';
 import ui6 from '../../i18n/ws/ui6.js';
 import { useWatch, useAppRev, useRun, Btn, Chip, Sec, Tabs, Kpi, Check, stamp, hhmm, downloadText } from './c08kit.jsx';
+import { keyActivate } from '../../util/keyActivate.js';
 
 addStrings(ui6);
 const STATE_KIND = { Draft: 'warn', Calculated: 'warn', Saved: 'good', Updated: 'good', Scenario: 'na', Truncated: 'na', Baseline: 'good', Exported: 'na' };

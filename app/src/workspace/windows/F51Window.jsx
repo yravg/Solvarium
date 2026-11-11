@@ -9,6 +9,7 @@ import * as RM from '../logic/resModel.js';
 import * as CR from '../logic/crews.js';
 import { planContext } from '../logic/plan.js';
 import { S, mono, useLive, Btn, Pill, Tabs, NumCell, TextCell, Check, Sel, n0, n1, n2, saveProject } from './c05ui.jsx';
+import { keyActivate } from '../../util/keyActivate.js';
 
 export default function F51Window({ api, props }) {
   const bump = useLive(api);

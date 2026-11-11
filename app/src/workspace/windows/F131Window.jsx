@@ -10,6 +10,7 @@ import strings from '../../i18n/ws/xlgcd.js';
 import { contractOf, saveState, withOpenSchedule, driverOf, liveTarget, livePath, dmy } from '../logic/xlgContract.js';
 import { useAppRev, Sec, Kpi, Chip, Radio, Bar, signed, showInGantt } from './c08kit.jsx';
 import { useHostScroll } from '../logic/hostView.js';
+import { keyActivate } from '../../util/keyActivate.js';
 
 addStrings(strings);
 // one CPM re-solve per path activity: keep the path per solved CPM and target, so a re-render does not re-solve

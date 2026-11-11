@@ -7,6 +7,7 @@ import { hubPrintHtml, TAGS, SOURCES, sourceCounts, SCHEMA, RESERVED, SCHEMA_VER
   tagAudit, searchDocs, hubMarkdown, FORMAT_PAGES, ENGINE_PAGES, HUB } from '../logic/docsHub.js';
 import { EXPECT, fmtMs } from '../logic/acceptance.js';
 import { Chip, Btn, Sec, STATUS_KIND, copyText, winTip, onCtx } from './c10kit.jsx';
+import { keyActivate } from '../../util/keyActivate.js';
 
 const READMES = import.meta.glob('../../io/README-*.md', { query: '?raw', import: 'default', eager: true });
 const readmeOf = (path) => { const k = Object.keys(READMES).find(x => x.endsWith('/' + path.split('/').pop())); return k ? READMES[k] : ''; };

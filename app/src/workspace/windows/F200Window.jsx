@@ -204,7 +204,7 @@ export default function F200Window({ api, props }) {
                 <tbody>{book.items.slice().reverse().map(i => {
                   const c = W.current(i), st = W.statusOf(i), nx = W.nextStep(c), late = W.overdueDays(i, today);
                   return (
-                    <tr key={i.id} data-testid={'f200-row-' + i.id} aria-selected={i.id === sel} onClick={() => { setSel(i.id); setErr(''); setMsg(''); setNote(''); setFileNew(null); }} style={{ cursor: 'pointer', background: i.id === sel ? 'var(--sel, rgba(120,150,200,.14))' : undefined }} tabIndex={0} onKeyDown={keyActivate(() => { setSel(i.id); setErr(''); setMsg(''); setNote(''); setFileNew(null); })}>
+                    <tr key={i.id} data-testid={'f200-row-' + i.id} aria-selected={i.id === sel} onClick={() => { setSel(i.id); setErr(''); setMsg(''); setNote(''); setFileNew(null); }} style={{ cursor: 'pointer', background: i.id === sel ? 'var(--sel, rgba(120,150,200,.14))' : undefined }}>
                       <td style={cell}><button type="button" style={{ background: 'none', border: 0, padding: 0, color: 'var(--accent)', cursor: 'pointer', fontFamily: 'var(--mono, monospace)', fontSize: 11 }}>{i.docNo} · Rev {c.rev}</button><div>{i.title}</div><div style={muted}>{t('ws.review.kind_' + i.kind)}</div></td>
                       <td style={cell}><Chip kind={STATUS_KIND[st]}>{t('ws.review.s_' + st)}</Chip></td>
                       <td style={cell}>{nx ? nx.label : st === 'APPROVED' ? t('ws.review.done') : '—'}</td>

@@ -11,6 +11,7 @@ import { isChosenDemo } from './demo.js';
 import { shapeLibrary, projectCat, samePath } from './libraryCats.js';
 import { ProfileChoice } from '../views/SpiderBits.jsx';
 import { useViewOnly, viewOnlyTitle } from '../workspace/shell/ViewerBanner.jsx';
+import { keyActivate } from '../util/keyActivate.js';
 
 // Project folders (library.mjs): the categories, grouped by the origin of the import file. The shelf itself is FolderLibrary.jsx.
 export const LIB_CATS = [['p6', 'P6', '.xer'], ['excel', 'Excel', '.xlsx · .xlsm · .xlsb'], ['spider', 'Spider Project', '.json · .sprj'], ['psplib', 'PSPLIB', '.sm · PSPLIB .xer'], ['other', 'Other files', 'decks, mail, archives']];

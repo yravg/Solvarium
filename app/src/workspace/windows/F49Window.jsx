@@ -10,6 +10,7 @@ import { TYPES, STANDARD, extOf, checkField, saveField, removeField, computeTabl
 import F49Model2d from './F49Model2d.jsx';
 import { compile, FUNCTIONS, FUNCTION_HELP, AGGREGATES } from '../logic/formula.js';
 import { TAM_ROWS, TAM_FIELDS, CLASS_LETTER, CLASS_COLOR, matrixGrid, place, classCounts, rowsFromValues } from '../logic/stakeholderMatrix.js';
+import { keyActivate } from '../../util/keyActivate.js';
 
 const DAY0 = Date.UTC(2024, 6, 15);
 const TABS = ['fields', 'formula', 'fill', 'change', 'standard', 'matrix', 'model2d'];

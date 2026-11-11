@@ -1,5 +1,6 @@
 import React from 'react';
 import { tr } from '../../../i18n/index.js';
+import { keyActivate } from '../../../util/keyActivate.js';
 
 // Projects · Portfolio, Dashboard view (PortfolioBoard.dc.html, T-56-01): five summary tiles, one row per project, "Reading the row".
 // Built from the rows Portfolio.jsx already computes (demo or real); the Full view keeps the submittal gate and progress collection.
@@ -63,7 +64,7 @@ export default function PortfolioDash({ rows, shown, real, busy, onRefresh, onFu
           ) : (() => {
             const [arr, col] = trendArrow(r.trend), [bg, fg] = CHIP[r.rag] || CHIP.green;
             return (
-              <div key={r.key} data-testid="portfolio-row" onClick={r.onOpen} style={{ display: 'grid', gridTemplateColumns: COLS, gap: 10, alignItems: 'center', minHeight: 44, padding: '0 14px', borderTop: '1px solid var(--line)', cursor: 'pointer' }} role="button" tabIndex={0} onKeyDown={keyActivate(r.onOpen)}>
+              <div key={r.key} data-testid="portfolio-row" onClick={r.onOpen} style={{ display: 'grid', gridTemplateColumns: COLS, gap: 10, alignItems: 'center', minHeight: 44, padding: '0 14px', borderTop: '1px solid var(--line)', cursor: 'pointer' }} tabIndex={0} onKeyDown={keyActivate(r.onOpen)}>
                 <div style={{ minWidth: 0 }}><div style={{ fontSize: 12.5, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</div><div className="mono" style={{ fontSize: 9.5, color: 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.sub}</div></div>
                 <span className="mono" style={{ fontSize: 11.5 }}>{r.rev} · {String(r.at || '').split(' ')[0]}</span>
                 <span><b className="mono" style={{ fontSize: 14 }}>{r.score}</b> <span style={{ color: col, fontSize: 12 }} title={tr('projects.tip_score', { score: r.score ?? '—', trend: (r.trend || []).filter(x => x != null).join(' → ') })}>{arr}</span></span>

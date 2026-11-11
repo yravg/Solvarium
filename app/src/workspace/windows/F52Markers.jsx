@@ -3,6 +3,7 @@
 import React from 'react';
 import * as MK from '../../analysis/gantt/markers.js';
 import { Field, NumInput, Badge, Section, C, mono, inputStyle, thStyle, tdStyle } from './c03ui.jsx';
+import { keyActivate } from '../../util/keyActivate.js';
 
 export default function F52Markers({ api, f52, save, viewer }) {
   const t = api.t, list = (f52.markerTable || []).map(MK.normalizeMarker);

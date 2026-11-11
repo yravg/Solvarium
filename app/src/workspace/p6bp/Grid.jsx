@@ -5,7 +5,6 @@ import React, { useState } from 'react';
 import { addStrings } from '../../i18n/index.js';
 import pack from '../../i18n/ws/p6bp3.js';
 import { gridCatalogue, loadGridColumns, saveGridColumns, columnGroups, unavailableColumns, columnById } from './catalogue.js';
-import { keyActivate } from '../../util/keyActivate.js';
 
 addStrings(pack);
 

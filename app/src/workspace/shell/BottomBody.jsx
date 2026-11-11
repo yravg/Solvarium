@@ -37,6 +37,7 @@ import Expenses from '../p6bp/Expenses.jsx';
 import Risks from '../p6bp/Risks.jsx';
 import WpDocs from '../p6bp/WpDocs.jsx';
 import Hidden from '../p6bp/Hidden.jsx';
+import { keyActivate } from '../../util/keyActivate.js';
 
 function Report({ app, runs }) {
   const pf = planFacts(app), pc = PB.counts(problemsOf(app));

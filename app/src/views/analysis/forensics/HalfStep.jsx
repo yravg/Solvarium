@@ -10,6 +10,7 @@ import { createStore } from '../../../projects/store.js';
 import { tr } from '../../../i18n/index.js';
 import NeedVersions from './NeedVersions.jsx';
 import { Select } from '../../../design/ui';
+import { keyActivate } from '../../../util/keyActivate.js';
 
 // Half-step sub-tab: the Windows artboard's half-step panel, with the split for every window beside it.
 const G = '48px minmax(0,1fr) 56px 56px 56px';
@@ -107,7 +108,7 @@ export default function HalfStep({ ctx }) {
           <div className="ph"><span className="lbl">{tr('forensics.split_per_window')}</span><span className="tag sm ink">{MIP_HALFSTEP}</span><span className="cap">{tr('forensics.finish_movement_working_days_click_a')}</span></div>
           <div className="r h" style={{ gridTemplateColumns: G }}><span>{tr('forensics.window')}</span><span>{tr('forensics.updates')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.progress')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.revision')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.total')}</span></div>
           {wins.map((w, k) => (
-            <div key={w.label} className={'r' + (ctx.isDemo ? '' : ' click')} onClick={() => { if (!ctx.isDemo) { setSel(k); setRan(null); } }} style={{ gridTemplateColumns: G, background: k === on && !custom ? 'var(--card)' : undefined, fontWeight: k === on && !custom ? 600 : undefined }} role="button" tabIndex={0} onKeyDown={keyActivate(() => { if (!ctx.isDemo) { setSel(k); setRan(null); } })}>
+            <div key={w.label} className={'r' + (ctx.isDemo ? '' : ' click')} onClick={() => { if (!ctx.isDemo) { setSel(k); setRan(null); } }} style={{ gridTemplateColumns: G, background: k === on && !custom ? 'var(--card)' : undefined, fontWeight: k === on && !custom ? 600 : undefined }} role={ctx.isDemo ? undefined : 'button'} tabIndex={ctx.isDemo ? undefined : 0} onKeyDown={keyActivate(() => { if (!ctx.isDemo) { setSel(k); setRan(null); } })}>
               <span className="num">{w.label}</span><span>{w.pair}</span>
               <span className="num" style={{ textAlign: 'right', color: 'var(--warn-ink)' }}>{sgn(w.P)}</span><span className="num up" style={{ textAlign: 'right' }}>{sgn(w.R)}</span><span className="num" style={{ textAlign: 'right', fontWeight: 600 }}>{sgn(w.dF)}</span>
             </div>

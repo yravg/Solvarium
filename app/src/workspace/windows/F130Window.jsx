@@ -10,6 +10,7 @@ import strings from '../../i18n/ws/xlgcd.js';
 import { contractOf, saveState, withOpenSchedule, driverOf, dmy, registerSheets } from '../logic/xlgContract.js';
 import { useAppRev, Sec, Kpi, Chip, Btn, Tabs, signed, downloadBytes } from './c08kit.jsx';
 import { useHostView } from '../logic/hostView.js';
+import { keyActivate } from '../../util/keyActivate.js';
 
 addStrings(strings);
 const KIND = { achieved: 'good', float: 'good', late: 'bad', open: 'na' };
