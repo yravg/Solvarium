@@ -30,7 +30,7 @@ const T = [
   ['ws.rvux.playback', 'Playback', 'Putar ulang'],
   ['ws.rvux.playback_title', 'Show or hide the playback controls', 'Tampilkan atau sembunyikan kontrol putar ulang'],
   ['ws.rvux.fuse_strip', 'Fuse tab', 'Tab Fuse'],
-  ['ws.rvux.valid_dcma', 'SchedMate health checks (the metric set below) on the open schedule. Acumen Fuse\'s DCMA 14 Point, on the floats P6 stored in an imported XER, is under Assurance › Fuse.', 'Pemeriksaan kesehatan SchedMate (set metrik di bawah) pada jadwal yang terbuka. DCMA 14 Point milik Acumen Fuse, dengan float yang disimpan P6 di XER yang diimpor, ada di Assurance › Fuse.'],
+  ['ws.rvux.valid_dcma', 'Solvarium health checks (the metric set below) on the open schedule. Acumen Fuse\'s DCMA 14 Point, on the floats P6 stored in an imported XER, is under Assurance › Fuse.', 'Pemeriksaan kesehatan Solvarium (set metrik di bawah) pada jadwal yang terbuka. DCMA 14 Point milik Acumen Fuse, dengan float yang disimpan P6 di XER yang diimpor, ada di Assurance › Fuse.'],
   ['ws.rvux.valid_health', 'Schedule health', 'Kesehatan jadwal'],
   ['ws.rvux.valid_score', 'Health score', 'Skor kesehatan'],
   ['ws.rvux.valid_good', 'Good', 'Baik'],

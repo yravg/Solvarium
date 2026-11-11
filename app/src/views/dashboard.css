@@ -30,6 +30,9 @@
 .dsh-col:last-child { border-right: 0; }
 .dsh-col .ui-section { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 .dsh-col [data-testid="dash-milestones"] { flex: 1 1 0; }
+/* T-UI-AUDIT F09: a card head with several actions (Health checks: parity, Re-run, Report) wraps inside its column instead of running into the next card */
+.dsh-col .ui-section-head { flex-wrap: wrap; row-gap: 2px; padding-block: 4px; }
+.dsh-col .ui-section-actions { flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
 .dsh-col [data-testid="dash-float"] { flex: none; }
 .dsh .ui-section-head { flex: none; gap: 8px; min-height: 30px; border-bottom: 1px solid var(--line); }
 .dsh .ui-section-head h3 { font: 600 11px/15px var(--font-sans); color: var(--text-2); white-space: nowrap; }

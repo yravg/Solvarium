@@ -93,7 +93,8 @@ input[type="text"], input[type="search"], input[type="number"], input[type="date
 
 @media (max-width: 1599px) { /* twelve groups since Home joined (HOM-001): the compact tab row holds up to 1599 px */
   .hdr-groups .gtab, .gt-tabs .rb-file { padding: 0 6px; }
-  .hdr-display [data-testid="ws-layout-chip"] { display: block; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gtop .gt-tabs .hdr-display [data-testid="ws-layout-chip"] { display: block; max-width: 72px; padding-inline: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hdr-display [data-testid="ws-layout-chip"] .lay-pre { font-size: 0; } /* T-UI-AUDIT F04: "Layout:" stays in the name for screen readers, the layout name shows */
 }
 
 .rb-row { display: flex; align-items: stretch; min-width: 0; border-bottom: 1px solid var(--line); background: var(--panel); }

@@ -454,6 +454,7 @@ await t('F56 theme css and appearance css: light is nothing, dark filters, syste
   eq([AY.normTheme('dark'), AY.normTheme('x'), AY.themeCss('light'), AY.themeCss('x')], ['dark', 'light', '', ''], 'unknown theme = light, light adds no css');
   ok(/html \{ filter: invert\(1\) hue-rotate\(180deg\)/.test(AY.themeCss('dark')) && /\.gtop \.gt-row/.test(AY.themeCss('dark')), 'dark = a root filter with the dark chrome counter-filtered');
   ok(AY.themeCss('system').startsWith('@media (prefers-color-scheme: dark)'), 'follow system only inside prefers-color-scheme: dark');
+  ok(/\.s-tile\.v \{ filter: invert\(1\) hue-rotate\(180deg\); \}/.test(AY.themeCss('dark')) && /\.s-tile\.v img \{ filter: none; \}/.test(AY.themeCss('dark')), 'T-UI-AUDIT F07: a vendor mark keeps its white plate in dark (OpenAI / OpenRouter are black marks)');
   const g = (o) => (k, d) => (k in o ? o[k] : d), none = g({});
   eq(appearanceCss(none, none, none), '', 'nothing stored = no css at all (the dark chrome default stays)');
   ok(/invert/.test(appearanceCss(none, g({ theme: 'dark' }), none)) && /--muted/.test(appearanceCss(none, g({ aa: false }), none)) && /animation-duration/.test(appearanceCss(none, none, g({ motion: 'reduce' }))), 'theme, AA switch and reduced motion each reach the page css');

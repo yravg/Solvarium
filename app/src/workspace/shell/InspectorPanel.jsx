@@ -56,6 +56,7 @@ export default function InspectorPanel({ app, v }) {
       })}
       <span className="hr" />
       <button type="button" ref={panesBtn} className={'ib' + (pmenu ? ' on' : '')} title={tr('ws.dk.panes_menu')} aria-label={tr('ws.insp.panes_short')} aria-expanded={pmenu ? 'true' : 'false'} data-testid="insp-panes" onClick={() => app._wsPanesMenu && app._wsPanesMenu()}><G n="panes" s={19} /></button>
+      <span className="fab-slot" data-testid="insp-fab-slot" />
       <span className="grow" />
       <RailActions app={app} />
       <button type="button" className="ib" title={tr('ws.dk.help')} aria-label={tr('ws.dk.help')} data-testid="insp-help" onClick={() => openHelp('help')}><G n="help" s={19} /></button>

@@ -2,6 +2,7 @@
 // build has no lazy chunks yet) the same failure line and Retry the window frame shows.
 import React, { Suspense, useState } from 'react';
 import { tr } from '../../i18n/index.js';
+import { Skeleton } from '../../design/ui/index.jsx';
 
 class Boundary extends React.Component {
   state = { err: null };
@@ -15,5 +16,5 @@ class Boundary extends React.Component {
 
 export function LazyBody({ name, children }) {
   const [n, setN] = useState(0);
-  return <Boundary key={n} name={name} onRetry={() => setN(x => x + 1)}><Suspense fallback={<div className="ws-loading">{tr('ws.win.loading')}</div>}>{children}</Suspense></Boundary>;
+  return <Boundary key={n} name={name} onRetry={() => setN(x => x + 1)}><Suspense fallback={<div className="ws-loading"><Skeleton label={tr('ws.win.loading')} /></div>}>{children}</Suspense></Boundary>;
 }

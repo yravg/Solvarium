@@ -106,6 +106,24 @@ ok(!/PENDING/.test(read('src/workspace/windows/F172Window.jsx')), 'F172 shows no
   ok(goTarget(man('cp-watcher')) === 'home' && goTarget(man('cpa-fragnet')) === null && goTarget(man('lookahead')) === 'gantt' && goTarget(man('offshore-calendars')) === null, 'Go there: a Home band goes Home, a ribbon command goes to the Gantt, a window opens here, a data pack has no Go there');
 }
 
+// T-UI-AUDIT F05: the Activity Details dock steps aside on a page screen (Agent, Contract ...) and comes back on a schedule screen;
+// opening it on a page screen is the user's choice and is kept for that screen
+{
+  const { dockOnTab, dockChoice } = await import('../src/workspace/logic/focusTabs.js');
+  const { sanitize } = await import('../src/workspace/logic/panels.js');
+  const b = (o) => ({ open: true, away: false, pages: [], ...o });
+  ok(JSON.stringify(dockOnTab(b(), 'agent')) === '{"open":false,"away":true}', 'arriving on Agent with the dock open folds it away');
+  ok(dockOnTab(b(), 'gantt') === null && dockOnTab(b({ open: false }), 'agent') === null, 'a schedule screen, or a closed dock, changes nothing');
+  ok(JSON.stringify(dockOnTab(b({ open: false, away: true }), 'gantt')) === '{"open":true,"away":false}', 'back on a schedule screen the folded dock comes back');
+  ok(dockOnTab(b({ open: false, away: true }), 'contract') === null, 'page to page: it stays folded');
+  ok(dockOnTab(b({ pages: ['agent'] }), 'agent') === null, 'a dock the user opened on Agent stays open there');
+  ok(JSON.stringify(dockChoice(b(), 'agent', true)) === '{"pages":["agent"],"away":false}', 'opening it on Agent is remembered');
+  ok(JSON.stringify(dockChoice(b({ open: false, pages: ['agent'] }), 'agent', false)) === '{"pages":[],"away":false}', 'closing it on Agent forgets it');
+  ok(dockChoice(b({ open: false, away: true }), 'agent', false) === null && dockChoice(b(), 'gantt', true) === null, 'the automatic fold and a schedule screen are not a choice');
+  const s = sanitize({ bottom: { away: 1, pages: ['agent', 'gantt', 'nope', 'agent'] } }).bottom;
+  ok(s.away === true && JSON.stringify(s.pages) === '["agent"]', 'stored: away is a flag, pages keeps known page screens once');
+}
+
 // strings: every key used by the window, in en and id, none empty
 const used = [...new Set([...win.matchAll(/\bs\('([a-z_]+)'/g)].map(m => m[1]))];
 const dyn = [...CATEGORIES.map(x => 'cat_' + x), ...NAVS.map(x => 'nav_' + x), ...WORKS_WITH.map(x => 'works_' + x), ...SORTS.map(x => 'sort_' + x),
