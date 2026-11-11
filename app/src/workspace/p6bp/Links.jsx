@@ -5,6 +5,7 @@ import pack from '../../i18n/ws/p6bp3.js';
 import Grid from './Grid.jsx';
 import { linkRows, editRelation, assignRelation, removeRelation, assignGroups } from './links.js';
 import Confirm from './Confirm.jsx';
+import { keyActivate } from '../../util/keyActivate.js';
 
 addStrings(pack);
 

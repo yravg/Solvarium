@@ -6,6 +6,7 @@ import { tr } from '../../i18n/index.js';
 import { isoOf } from '../logic/projectProps.js';
 import { linksOf } from '../../bim/links.js';
 import { elementMilestones, addMilestone, lockMilestone, unlockMilestone } from '../../bim/milestones.js';
+import { keyActivate } from '../../util/keyActivate.js';
 
 const same = (a, b) => a.length === b.length && a.every(id => b.includes(id));
 

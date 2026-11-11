@@ -307,7 +307,7 @@ export default function F72Window({ api, props }) {
             {view === 'combined' && model ? (
               <div data-testid="f72-combined" style={{ maxHeight: 180, overflow: 'auto', borderTop: '1px solid ' + C.line }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11.5 }}><tbody>
-                  {ED.activityRows(model).map(r => <tr key={r.id} onClick={() => !r.free && api.select([r.id])} style={{ cursor: r.free ? 'default' : 'pointer', background: !r.free && api.selection().includes(r.id) ? '#E8DFC9' : undefined }}>
+                  {ED.activityRows(model).map(r => <tr key={r.id} onClick={() => !r.free && api.select([r.id])} style={{ cursor: r.free ? 'default' : 'pointer', background: !r.free && api.selection().includes(r.id) ? '#E8DFC9' : undefined }} tabIndex={0} onKeyDown={keyActivate(() => !r.free && api.select([r.id]))}>
                     <td style={{ ...tdStyle, textAlign: 'left' }}>{r.free ? '' : r.id}</td><td style={{ ...tdStyle, textAlign: 'left' }}>{r.name}</td><td style={tdStyle}>{fmt(r.t1)}</td><td style={tdStyle}>{fmt(Math.max(r.t1, r.t2 - 1))}</td><td style={tdStyle}>{fmtN(r.x1)} - {fmtN(r.x2)}</td></tr>)}
                 </tbody></table>
               </div>) : null}
@@ -556,7 +556,7 @@ export default function F72Window({ api, props }) {
               <table style={{ borderCollapse: 'collapse', width: '100%' }}>
                 <thead><tr><th style={th}>{t('ws.f72.zone')}</th><th style={th}>{t('ws.f72.source')}</th><th style={th}>{t('ws.f72.at_scrub')}</th><th style={{ ...th, textAlign: 'right' }}>%</th></tr></thead>
                 <tbody>{zoneRows.map(({ z, st }, i) => (
-                  <tr key={z.id} data-testid={'f72-zone-' + z.id} data-status={st.status} onClick={() => setSelZone(z.id)} style={{ cursor: 'pointer', background: z.id === selZone ? '#DCEBE3' : 'transparent' }}>
+                  <tr key={z.id} data-testid={'f72-zone-' + z.id} data-status={st.status} onClick={() => setSelZone(z.id)} style={{ cursor: 'pointer', background: z.id === selZone ? '#DCEBE3' : 'transparent' }} tabIndex={0} onKeyDown={keyActivate(() => setSelZone(z.id))}>
                     <td style={td}><b style={{ fontFamily: mono }}>{zoneCode(i)}</b> {z.name}<div style={{ fontFamily: mono, fontSize: 10, color: C.muted }}>{z.acts.slice(0, 4).join(', ')}{z.acts.length > 4 ? ' +' + (z.acts.length - 4) : ''}</div></td>
                     <td style={{ ...td, color: C.muted }}>{t('ws.f72.src_' + z.source)}</td>
                     <td style={td}><Badge tone={{ notstarted: 'muted', inprogress: 'warn', complete: 'ok', delayed: 'bad' }[st.status]}><span aria-hidden="true">{ZONE_GLYPH[st.status]}</span> {t('ws.f72.st_' + st.status)}</Badge></td>

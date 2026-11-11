@@ -68,7 +68,7 @@ export default function WpDocs({ app }) {
           <tbody key={g.category || 'none'}>
             <tr><th scope="colgroup" colSpan={3}>{g.category || tr('ws.p6bp13b.uncat')}</th></tr>
             {g.rows.map((d) => (
-              <tr key={d.id} data-testid={'p6bp-doc-' + d.id} aria-selected={pick === d.id ? 'true' : 'false'} style={pick === d.id ? { background: 'var(--accent-soft)' } : undefined} onClick={() => { setPick(d.id); setDetails(false); }}>
+              <tr key={d.id} data-testid={'p6bp-doc-' + d.id} aria-selected={pick === d.id ? 'true' : 'false'} style={pick === d.id ? { background: 'var(--accent-soft)' } : undefined} onClick={() => { setPick(d.id); setDetails(false); }} tabIndex={0} onKeyDown={keyActivate(() => { setPick(d.id); setDetails(false); })}>
                 <td>{d.url ? <a href={d.url} target="_blank" rel="noopener noreferrer">{d.title}</a> : d.title}</td>
                 <td>{d.status}</td>
                 <td>{d.wp ? tr('ws.p6bp5.yes') : tr('ws.p6bp5.no')}</td>

@@ -61,7 +61,7 @@ export default function F157Window({ api }) {
           <Sec title={t('ws.xlgvessel.simops_list')} testid="f157-list">
             <div style={{ overflowX: 'auto' }}>
               <table className="c4-tbl"><thead><tr><th>{t('ws.xlgvessel.id')}</th><th>{t('ws.xlgvessel.platform')}</th><th>{t('ws.xlgvessel.dates')}</th><th>{t('ws.xlgvessel.vessels')}</th><th>{t('ws.xlgvessel.overlap')}</th><th>{t('ws.xlgvessel.kind')}</th><th>{t('ws.xlgvessel.status')}</th></tr></thead>
-                <tbody>{rows.map(r => <tr key={r.key} data-testid="f157-row" aria-selected={cur && r.key === cur.key} onClick={() => setPick(r.key)} style={{ cursor: 'pointer', background: cur && r.key === cur.key ? 'rgba(47,111,176,.08)' : undefined }}>
+                <tbody>{rows.map(r => <tr key={r.key} data-testid="f157-row" aria-selected={cur && r.key === cur.key} onClick={() => setPick(r.key)} style={{ cursor: 'pointer', background: cur && r.key === cur.key ? 'rgba(47,111,176,.08)' : undefined }} tabIndex={0} onKeyDown={keyActivate(() => setPick(r.key))}>
                   <td><button type="button" className="c4-btn" onClick={() => setPick(r.key)}>{r.id}</button></td><td>{r.platform}</td><td>{dt(r.from)} - {dt(r.to)}</td><td>{who(r)}</td><td>{t('ws.xlgvessel.n_days', { n: r.days })}</td>
                   <td>{t('ws.xlgvessel.kind_' + r.kind)}</td><td><Chip kind={TONE[r.status]}>{t('ws.xlgvessel.s_' + r.status)}</Chip></td></tr>)}</tbody></table>
             </div>

@@ -97,7 +97,7 @@ function Fragnets({ api, t, ro, say, lib, setLib }) {
         {!lib.length ? <div className="c4-muted">{t('ws.c12.f48_library_empty')}</div> : (
           <table className="c4-tbl"><thead><tr><th>{t('ws.c12.f48_name')}</th><th className="n">{t('ws.c12.f48_version')}</th><th className="n">{t('ws.c12.f48_items')}</th><th>{t('ws.c12.f48_source')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
             <tbody>{lib.map(f => (
-              <tr key={f.id} data-testid={'f48-frag-' + f.id} data-ctx="c12.frag" style={f.id === sel ? { background: 'rgba(217,72,43,.07)' } : undefined} onClick={() => setSel(f.id)}>
+              <tr key={f.id} data-testid={'f48-frag-' + f.id} data-ctx="c12.frag" style={f.id === sel ? { background: 'rgba(217,72,43,.07)' } : undefined} onClick={() => setSel(f.id)} tabIndex={0} onKeyDown={keyActivate(() => setSel(f.id))}>
                 <td><b>{f.name}</b> <span className="c4-muted c4-mono">{f.phase}</span></td><td className="n">v{f.version}</td>
                 <td className="n">{f.count}{f.dropped ? <span className="c4-muted"> · {t('ws.c12.f48_dropped', { n: f.dropped })}</span> : null}</td>
                 <td className="c4-muted">{f.from}{f.at ? ' · ' + f.at : ''}</td>
@@ -174,7 +174,7 @@ function Books({ api, t, ro, say, books, setBooks }) {
         {!books.length ? <div className="c4-muted">{t('ws.c12.f48_books_empty')}</div> : (
           <table className="c4-tbl"><thead><tr><th>{t('ws.c12.f48_code')}</th><th>{t('ws.c12.f48_kind')}</th><th className="n">{t('ws.c12.f48_version')}</th><th>{t('ws.c12.f48_org')}</th><th className="n">{t('ws.c12.f48_rows')}</th><th className="n">{t('ws.c12.f48_projects')}</th><th>{t('ws.c12.f48_attached')}</th></tr></thead>
             <tbody>{books.map(b => (
-              <tr key={b.id} data-testid={'f48-book-' + b.code} data-ctx="c12.book" style={b.id === sel ? { background: 'rgba(217,72,43,.07)' } : undefined} onClick={() => setSel(b.id)}>
+              <tr key={b.id} data-testid={'f48-book-' + b.code} data-ctx="c12.book" style={b.id === sel ? { background: 'rgba(217,72,43,.07)' } : undefined} onClick={() => setSel(b.id)} tabIndex={0} onKeyDown={keyActivate(() => setSel(b.id))}>
                 <td><b>{b.code}</b></td><td>{kindLabel(b.kind)}</td><td className="n">v{b.version}</td><td>{b.organisation}</td><td className="n">{b.rows.length}</td><td className="n" data-testid={'f48-book-projects-' + b.code}>{b.attached.length}</td><td className="c4-muted">{b.attached.join(', ') || '—'}</td>
               </tr>))}</tbody></table>)}
         <div style={{ display: 'flex', gap: 8, marginTop: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>

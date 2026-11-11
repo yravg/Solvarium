@@ -47,7 +47,7 @@ export default function Codes({ app }) {
         <thead><tr>{CODE_GRID.map(f => <th key={f}>{cap(f)}</th>)}</tr></thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={r.type || 'soft'} data-testid={'p6bp4-code-' + (r.type || 'soft')} aria-selected={sel === i ? 'true' : 'false'} onClick={() => setSel(i)}>
+            <tr key={r.type || 'soft'} data-testid={'p6bp4-code-' + (r.type || 'soft')} aria-selected={sel === i ? 'true' : 'false'} onClick={() => setSel(i)} tabIndex={0} onKeyDown={keyActivate(() => setSel(i))}>
               <td>{r.type || tr('ws.p6bp4.soft')}</td>
               <td>{r.value}</td>
               <td>{codeDescription(app.project, r.type, r.value)}</td>

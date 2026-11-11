@@ -185,7 +185,7 @@ export default function F67Window({ api, props }) {
                   {mgrs.map(m => {
                     const back = round.returns[m.id];
                     return (
-                      <tr key={m.id} className={curMgr && curMgr.id === m.id ? 'c8-sel' : ''} data-testid={'f67-mgr-' + m.id} onClick={() => setMgr(m.id)}>
+                      <tr key={m.id} className={curMgr && curMgr.id === m.id ? 'c8-sel' : ''} data-testid={'f67-mgr-' + m.id} onClick={() => setMgr(m.id)} tabIndex={0} onKeyDown={keyActivate(() => setMgr(m.id))} aria-selected={curMgr && curMgr.id === m.id}>
                         <td><input value={m.name} placeholder={m.id} onChange={e => setManager(m.id, { name: e.target.value })} aria-label={t('ws.round.manager')} data-testid={'f67-name-' + m.id} style={{ width: 100 }} /></td>
                         <td>{m.phase}</td>
                         <td><input value={m.address} onChange={e => setManager(m.id, { address: e.target.value })} aria-label={t('ws.round.address')} data-testid={'f67-addr-' + m.id} style={{ width: 140 }} /></td>

@@ -300,7 +300,7 @@ export default function Benchmark({ ctx, compact }) {
                 </div>
               );
             })}
-            {lib.length > 8 && !more ? <div className="mono lnk" style={{ fontSize: 11, color: 'var(--muted)', padding: '6px 0', cursor: 'pointer' }} onClick={() => setMore(true)}>{tr('quality.more_of_them_in_the_set', { v0: lib.length - 8, hiddenInSet })}</div> : null}
+            {lib.length > 8 && !more ? <div className="mono lnk" style={{ fontSize: 11, color: 'var(--muted)', padding: '6px 0', cursor: 'pointer' }} onClick={() => setMore(true)} role="button" tabIndex={0} onKeyDown={keyActivate(() => setMore(true))}>{tr('quality.more_of_them_in_the_set', { v0: lib.length - 8, hiddenInSet })}</div> : null}
             {!lib.length ? <div style={{ padding: '10px 0', fontSize: 12, color: 'var(--muted)' }}>{tr('quality.the_library_is_empty_add_this_revision')}{' '}<button className="btn ghost sm" type="button" onClick={seed}>{tr('quality.use_demo_library_22_synthetic_entries')}</button></div> : null}
           </div>
           <div style={{ flexGrow: 1 }} />

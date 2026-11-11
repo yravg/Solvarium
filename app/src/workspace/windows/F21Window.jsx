@@ -202,7 +202,7 @@ export default function F21Window({ api, props: open }) {
       <Field label={T('name')}><input style={inp} data-testid="f21-b-name" value={builder.name} onChange={e => setBuilder({ ...builder, name: e.target.value })} /></Field>
       <div style={{ ...lbl, marginTop: 6 }}>FieldCodes</div>
       <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
-        {builder.fields.map((f, i) => <Tag key={f + i} kind="ink">{builder.byFormula ? f : ST.FIELDS[f].label} <span style={{ cursor: 'pointer' }} onClick={() => setBuilder({ ...builder, fields: builder.fields.filter((_, j) => j !== i) })}>×</span></Tag>)}
+        {builder.fields.map((f, i) => <Tag key={f + i} kind="ink">{builder.byFormula ? f : ST.FIELDS[f].label} <span style={{ cursor: 'pointer' }} onClick={() => setBuilder({ ...builder, fields: builder.fields.filter((_, j) => j !== i) })} role="button" tabIndex={0} onKeyDown={keyActivate(() => setBuilder({ ...builder, fields: builder.fields.filter((_, j) => j !== i) }))}>×</span></Tag>)}
         {builder.byFormula ? (
           <input style={{ ...inp, height: 22, flex: 1, minWidth: 140 }} data-testid="f21-b-formula" placeholder={T('formula_hint')} value={builder.formula} onChange={e => setBuilder({ ...builder, formula: e.target.value })}
             onKeyDown={e => { if (e.key === 'Enter' && builder.formula.trim()) setBuilder({ ...builder, fields: [...builder.fields, builder.formula.trim()], formula: '' }); }} />

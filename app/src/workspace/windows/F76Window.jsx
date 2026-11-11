@@ -308,7 +308,7 @@ export default function F76Window({ api, props }) {
                           const on = hover === r.id || recSel === r.id, ready = r.status === 'ready' || r.status === 'accepted' || r.status === 'opened';
                           return (
                             <div key={r.id} className="c4-sec" data-testid={'f76-rec-' + r.candId} onMouseEnter={() => setHover(r.id)} onMouseLeave={() => setHover(null)} onClick={() => setRecSel(r.id)}
-                              style={{ borderLeft: '6px solid ' + r.colour, outline: on ? '2px solid ' + r.colour : 'none', margin: '6px 0' }}>
+                              style={{ borderLeft: '6px solid ' + r.colour, outline: on ? '2px solid ' + r.colour : 'none', margin: '6px 0' }} role="button" tabIndex={0} onKeyDown={keyActivate(() => setRecSel(r.id))}>
                               <div className="c4-row">
                                 <span style={{ width: 10, height: 10, borderRadius: 5, background: r.colour, display: 'inline-block' }} aria-hidden="true" />
                                 {ready ? <input key={r.name} aria-label={t('ws.alr.rename')} onBlur={e => e.target.value !== r.name && !ro && rename(r, e.target.value)} defaultValue={r.name} data-testid={'f76-rec-name-' + r.candId} style={{ fontWeight: 700, border: 'none', background: 'transparent', minWidth: 200 }} {...api.tip(t('ws.alr.rename_tip'))} /> : <b>{r.title}</b>}
