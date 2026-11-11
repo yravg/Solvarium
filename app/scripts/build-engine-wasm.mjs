@@ -20,7 +20,9 @@ const missing = (why) => { console.log(`MISSING  ${why}`); process.exit(2); };
 
 const cargo = tool('cargo'), bindgen = tool('wasm-bindgen');
 if (!cargo) missing('cargo (install Rust with rustup)');
-const want = readFileSync(join(root, 'crates', 'solvarium-wasm', 'Cargo.toml'), 'utf8').match(/wasm-bindgen = "=([\d.]+)"/)[1];
+const manifest = join(root, 'crates', 'solvarium-wasm', 'Cargo.toml');
+if (!existsSync(manifest)) missing('solvarium-wasm crate (engine-rs not in checkout)');
+const want = readFileSync(manifest, 'utf8').match(/wasm-bindgen = "=([\d.]+)"/)[1];
 if (!bindgen) missing(`wasm-bindgen ${want} (cargo install wasm-bindgen-cli --version ${want} --locked, or the release binary)`);
 const have = spawnSync(bindgen, ['--version'], { encoding: 'utf8' }).stdout.trim().split(' ')[1];
 if (have !== want) missing(`wasm-bindgen ${want} (found ${have}; the CLI must equal the crate version)`);
