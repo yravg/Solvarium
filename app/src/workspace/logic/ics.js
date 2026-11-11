@@ -62,7 +62,7 @@ export function bookedByDay(ctx, resId, sched) {
 export function resourceIcs(ctx, resId, { from, to, tz = '', sched = null } = {}) {
   const res = icsResources(ctx.project).find(r => r.id === resId); if (!res) throw new Error('unknown resource ' + resId);
   const ivs = resourceIntervals(ctx, resId, { from, to }), booked = bookedByDay(ctx, resId, sched);
-  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SchedMate//Resource working periods//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:' + esc(res.name + ' working periods'),
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Solvarium//Resource working periods//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:' + esc(res.name + ' working periods'),
     'X-WR-CALDESC:' + esc('Working periods of ' + res.name + (tz ? ', times in ' + tz : ', floating local times (no time zone conversion)') + '. Source: ' + (ctx.project.spiderSource ? 'Spider calendar ' + (res.cal || 'main') : 'project calendar')) ];
   if (tz) L.push('X-WR-TIMEZONE:' + esc(tz));
   ivs.forEach((iv, i) => {
