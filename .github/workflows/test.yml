@@ -143,6 +143,8 @@ jobs:
       - run: npm run test:coord
       # BRG: solv.* bridge (CLI, stdio MCP, Streamable HTTP, scenario book); the yra replay SKIPs without YRA_MCP_CMD
       - run: npm run test:bridge
+      # T-GEN-01: SchedGen generative scheduling model; the local (client) model is never read in CI
+      - run: npm run test:schedgen
       - run: npm run test:cpa
       - run: npm run test:plg-ext-edits
       - run: npm run test:dashboard
