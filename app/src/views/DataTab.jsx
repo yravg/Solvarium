@@ -12,7 +12,7 @@ import './datatab.css';
 
 const sent = (s = '') => s.charAt(0) + s.slice(1).toLowerCase(); // the older heads are stored in capitals, in every language
 const DUR_W = 40, DATE_W = 78, CAL_W = 64, CONTRACT_W = 118, CUT_W = 46, COST_W = 56, RES_W = 58, ID_W = 40, UNC_W = 216;
-const NAME_MIN = 150, PRED_W = 128;
+const NAME_MIN = 200, PRED_W = 128; // T-UI-AUDIT F12: 200 px keeps the distinguishing end of a name ("... zone A" / "... zone B") in view
 
 // The project fields and the resources stay beside the sheet, as the owner keeps them; the rail folds for full width.
 function ProjectPanel({ v }) {
@@ -101,7 +101,7 @@ export default function DataTab({ v, ctx, app }) {
               {v.dEditable ? sortRows(v.dActs.filter(shown), wsSort).map(a => (
                 <tr key={a.id}>
                   <td className="dta-id">{a.id}</td>
-                  <td><input key={a.nameKey} className="dta-ci" aria-label={'NAME ' + a.id} defaultValue={a.name} onBlur={a.onName} /></td>
+                  <td><input key={a.nameKey} className="dta-ci" aria-label={'NAME ' + a.id} title={a.name} defaultValue={a.name} onBlur={a.onName} /></td>
                   <td><input key={a.durKey} className="dta-ci r" aria-label={'DUR ' + a.id} defaultValue={a.dur} onBlur={a.onDur} data-testid={'dur-' + a.id} /></td>
                   <UncCells u={u} id={a.id} />
                   <td className="dta-ro">{a.sd}</td>
