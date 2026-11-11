@@ -101,6 +101,16 @@ export function dcmaSummary(findings) {
   return c;
 }
 
+/** T-UI-AUDIT F10: the checks by bucket, every check in exactly one: pass, warn, fail, na (n/c, N/A or anything unscored), info (informational,
+ *  e.g. #10 Resources). Takes findings (status) or Validation rows (mark), so the counts always add up to the list length. */
+export function dcmaCounts(list) {
+  const c = { pass: 0, warn: 0, fail: 0, na: 0, info: 0 };
+  for (const x of list || []) { const k = String(x.mark || x.status || '').toLowerCase(); c[k === 'pass' || k === 'warn' || k === 'fail' || k === 'info' ? k : 'na']++; }
+  return c;
+}
+/** The one tone rule of a 0-100 health score (score tile and summary pill): >= 80 ok, >= 50 warn, else bad; null without a score. */
+export const scoreTone = (score) => (score == null ? null : score >= 80 ? 'ok' : score >= 50 ? 'warn' : 'bad');
+
 /** Overall health score 0–100 = the set composite: Σ weight·(pass 1, warn ½, fail 0) ÷ Σ weight (weight 1 when absent). */
 export function dcmaHealthScore(findings) {
   let w = 0, got = 0;
