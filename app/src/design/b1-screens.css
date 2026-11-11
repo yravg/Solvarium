@@ -30,6 +30,8 @@ html {
   .pill.on { background: var(--accent-soft); border-color: transparent; color: var(--accent-2); }
   .btn.ink { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
   .btn.ink:hover:not(:disabled) { background: var(--accent-2); }
+  /* T-UI-AUDIT F13: a disabled filled button is a neutral chip (muted on card-2 = 5.1:1), not a faded accent that reads as "on" */
+  .btn.ink:disabled, .btn.primary:disabled { background: var(--card-2); border-color: var(--line-2); color: var(--muted); opacity: 1; cursor: not-allowed; }
 }
 
 html {

@@ -34,7 +34,7 @@ export function darkFilter(hex) {
 export const THEMES = ['light', 'dark', 'system'];
 export const normTheme = (v) => (THEMES.includes(v) ? v : 'light');
 // the elements that are dark in every theme: filtered twice, so they keep the dark chrome (header row, status bar, menus, toast)
-export const CHROME = '.btn.ink'; // B1: the chrome is light, so the page filter darkens it with the rest; only an ink button is counter-filtered
+export const CHROME = '.btn.ink:not(:disabled)'; // B1: the chrome is light, so the page filter darkens it with the rest; only an ink button is counter-filtered (a disabled one is a neutral chip and darkens with the page: T-UI-AUDIT F13)
 export const NESTED = '.gtop .gt-row .pop, .gtop .gt-row .export-menu, .gtop .gt-row .import-panel, .gtop .gt-row .btn.ink, .gtop .gt-row .pill.on';
 export const FILTER = 'invert(1) hue-rotate(180deg)';
 // a vendor mark sits on a white plate in every theme (settings D12): the plate is counter-filtered and its image left as drawn (T-UI-AUDIT F07)
