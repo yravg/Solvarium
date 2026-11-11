@@ -402,7 +402,7 @@ export function Drivers({ ctx, rows, slip, ldTestid }) {
       <thead><tr><Th>ID</Th><Th>{tr('reports.activity')}</Th><Th num>{tr('reports.checks_failed')}</Th><Th num title={slip}>{slip}</Th><Th num>{tr('reports.ld_share')}</Th><Th num>{tr('reports.exposure_share')}</Th></tr></thead>
       <tbody>
         {rows.map(r => (
-          <tr key={r.id} onClick={() => pick(r.id)}>
+          <tr key={r.id} onClick={() => pick(r.id)} tabIndex={0} onKeyDown={keyActivate(() => pick(r.id))}>
             <td><button type="button" className="lnk">{r.id}</button></td><td title={r.name}>{r.name}</td><td className="num">{r.checks}</td><td className="num">{wdS(r.contribWd ?? r.slipWd)}</td><td className="num" data-testid={ldTestid}>{r.ld == null ? '—' : fmtLd(r.ld)}</td><td className="num">{pctS(r.share)}</td>
           </tr>
         ))}

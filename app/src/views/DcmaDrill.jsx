@@ -1,5 +1,6 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import { keyActivate } from '../util/keyActivate.js';
 
 // Validation tab · DCMA drill-down (F24): one check row that opens a table of its failing items
 // (runHealth's `items`: { item, name, wbs, value, unit, threshold }). A click on an activity opens it in the Gantt.
@@ -28,7 +29,7 @@ export default function DcmaDrill({ row, open, onToggle, onAct, children }) {
                 <span>{tr('validation.dcma_id')}</span><span>{tr('validation.dcma_name')}</span><span>WBS</span><span>{tr('validation.dcma_value')}</span>
               </div>
               {items.map(i => (
-                <div key={i.item} className="vld-drill-row" data-testid="dcma-drill-row" role="link" tabIndex={0} title={tr('validation.dcma_open_in_gantt')} onClick={() => onAct(i.item)} onKeyDown={e => onKey(e, () => onAct(i.item))}>
+                <div key={i.item} className="vld-drill-row" data-testid="dcma-drill-row" role="button" tabIndex={0} title={tr('validation.dcma_open_in_gantt')} onClick={() => onAct(i.item)} onKeyDown={e => onKey(e, () => onAct(i.item))}>
                   <span>{i.item}</span><span>{i.name}</span><span style={{ color: 'var(--muted)' }}>{i.wbs || '—'}</span>
                   <span style={{ color: row.color }}>{itemValue(i)}</span>
                 </div>

@@ -105,7 +105,7 @@ export default function F62Window({ api, props }) {
               <tbody>
                 {shown.table.flatMap(g => {
                   const off = collapsed.has(g.object.code);
-                  return [<tr key={'g' + g.object.code} className="c8-click" onClick={() => setCollapsed(s => { const n = new Set(s); off ? n.delete(g.object.code) : n.add(g.object.code); return n; })} data-testid={'f62-group-' + g.object.code}><td colSpan={8}><b>{off ? '▸' : '▾'} {g.object.code} {g.object.title}</b> <span className="c4-muted">{g.points.length} {t('ws.trd.points')}</span></td></tr>,
+                  return [<tr key={'g' + g.object.code} className="c8-click" onClick={() => setCollapsed(s => { const n = new Set(s); off ? n.delete(g.object.code) : n.add(g.object.code); return n; })} data-testid={'f62-group-' + g.object.code} tabIndex={0} onKeyDown={keyActivate(() => setCollapsed(s => { const n = new Set(s); off ? n.delete(g.object.code) : n.add(g.object.code); return n; }))}><td colSpan={8}><b>{off ? '▸' : '▾'} {g.object.code} {g.object.title}</b> <span className="c4-muted">{g.points.length} {t('ws.trd.points')}</span></td></tr>,
                     ...(off ? [] : g.points.map(p => <tr key={g.object.code + p.i} data-testid={'f62-point-' + g.object.code + '-' + p.i}><td><b>{p.version}</b></td><td className="c4-mono">{p.objCode}</td><td className="c4-muted">{p.spentObjType} / {p.spentObjCode}</td><td className="c4-mono">{p.structCode}</td><td>{p.directive}</td><td className="c8-nw"><b>{dmy(p.date)}</b></td><td className="c8-nw">{p.probTerm ? dmy(p.probTerm) : '—'}</td><td className="c4-muted">{p.method}</td></tr>))];
                 })}
               </tbody>

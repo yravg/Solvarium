@@ -7,6 +7,7 @@ import { useDialog } from './dlg.js';
 import { addRole, assignByRole, rolesForAssign, byRoleGroup, roleName, BY_ROLE_FILTERS, BY_ROLE_DEFAULT } from './resources.js';
 import { prefsOf, shouldAsk, suppress } from './prompts.js';
 import Confirm from './Confirm.jsx';
+import { keyActivate } from '../../util/keyActivate.js';
 
 addStrings(pack);
 addStrings(pack3);

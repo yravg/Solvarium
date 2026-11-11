@@ -58,16 +58,16 @@ export function CritPanel({ ctx, src }) {
       <div style={head}>{tr('gantt.crit_title')} · {src.rc ? tr('gantt.crit_rc') : tr('gantt.crit_cpm')}</div>
       {src.stale ? <div data-testid="gantt-crit-stale" style={{ margin: '4px 12px', padding: '6px 8px', fontSize: 11, border: '1px solid var(--bad-line)', background: '#FBF1EC', borderRadius: 6, color: 'var(--bad-ink)' }}>{tr('gantt.crit_stale')}</div> : null}
       <div style={head}>{tr('risk.near_critical_activities')}</div>
-      {nc.length ? nc.map(([id, ci]) => <div key={id} style={row} data-testid={'crit-nc-' + id} onClick={() => pick(ctx, [id], id)}>
+      {nc.length ? nc.map(([id, ci]) => <div key={id} style={row} data-testid={'crit-nc-' + id} onClick={() => pick(ctx, [id], id)} role="button" tabIndex={0} onKeyDown={keyActivate(() => pick(ctx, [id], id))}>
         <span style={{ flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{id} {name(id)}</span><b className="mono">{pctS(ci)}</b></div>)
         : <div style={{ ...row, cursor: 'default', color: 'var(--muted)' }}>—</div>}
       <div style={head}>{tr('risk.driving_paths')}</div>
       {src.crit.paths.map((p, i) => { const hid = p.tf > 0 && p.share >= thr.hidden / 100; return (
-        <div key={i} style={row} data-testid={'crit-path-' + i} onClick={() => { ctx.setAn('risk', { ganttPath: i }); pick(ctx, p.acts, tr('gantt.crit_path', { n: i + 1 })); }}>
+        <div key={i} style={row} data-testid={'crit-path-' + i} onClick={() => { ctx.setAn('risk', { ganttPath: i }); pick(ctx, p.acts, tr('gantt.crit_path', { n: i + 1 })); }} role="button" tabIndex={0} onKeyDown={keyActivate(() => { ctx.setAn('risk', { ganttPath: i }); pick(ctx, p.acts, tr('gantt.crit_path', { n: i + 1 })); })}>
           <span style={{ flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tr('gantt.crit_path', { n: i + 1 })} · {p.acts[0]} … {p.acts[p.acts.length - 1]}</span>
           {hid ? <span className="tag fl sm" data-testid="crit-hidden">{tr('gantt.crit_hidden', { tf: p.tf })}</span> : null}<b className="mono">{pctS(p.share)}</b></div>); })}
       <div style={head}>{tr('risk.merge_bias')}</div>
-      {merges.length ? merges.map(m => <div key={m.id} style={row} data-testid={'crit-merge-' + m.id} onClick={() => pick(ctx, [m.id], m.id)}>
+      {merges.length ? merges.map(m => <div key={m.id} style={row} data-testid={'crit-merge-' + m.id} onClick={() => pick(ctx, [m.id], m.id)} role="button" tabIndex={0} onKeyDown={keyActivate(() => pick(ctx, [m.id], m.id))}>
         <span style={{ flex: 1 }}>{m.id} {m.name || name(m.id)}</span><b className="mono" style={{ color: 'var(--bad-ink)' }}>+{m.gap} wd</b></div>)
         : <div style={{ ...row, cursor: 'default', color: 'var(--muted)' }}>—</div>}
     </div>

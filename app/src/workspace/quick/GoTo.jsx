@@ -36,7 +36,7 @@ export default function GoTo({ app, history, onClose }) {
         <div className="wq-goto-list" data-testid="wq-goto-list">
           {!hits.length ? <div className="wq-pal-empty" data-testid="wq-goto-none">{q.trim() ? tr('ws.q.goto_none', { q }) : tr('ws.q.goto_hint')}</div> : null}
           {hits.map((h, i) => (
-            <div key={h.id} className={'wq-pal-row' + (i === at ? ' at' : '')} data-testid={'wq-goto-hit-' + h.id} onMouseMove={() => setAt(i)} onClick={() => go(h, false)}>
+            <div key={h.id} className={'wq-pal-row' + (i === at ? ' at' : '')} data-testid={'wq-goto-hit-' + h.id} onMouseMove={() => setAt(i)} onClick={() => go(h, false)} role="button" tabIndex={0} onKeyDown={keyActivate(() => go(h, false))}>
               <span className="id">{h.id}</span><span className="nm">{h.name}</span><span className="sp" /><span className="path">{h.wbs}</span>{i === at ? <kbd>Enter</kbd> : null}
             </div>
           ))}

@@ -168,7 +168,7 @@ export default function Quality({ ctx }) {
     <div className="anq" data-testid="quality-screen">
       <div className="anq-cards" style={{ '--n': g.cards.length + 1 }}>
         {g.cards.map(k => (
-          <div key={k.lbl} data-testid={k.key ? 'guard-' + k.key : undefined} className={'card' + (k.id && k.n ? ' click' : '') + (k.tone === 'bad' ? ' bad' : '')} onClick={() => k.n && focus(ctx, k.ids || k.id, k.lbl)} title={k.id && k.n ? tr('quality.select_in_the_gantt', { id: k.id }) : undefined}>
+          <div key={k.lbl} data-testid={k.key ? 'guard-' + k.key : undefined} className={'card' + (k.id && k.n ? ' click' : '') + (k.tone === 'bad' ? ' bad' : '')} onClick={() => k.n && focus(ctx, k.ids || k.id, k.lbl)} title={k.id && k.n ? tr('quality.select_in_the_gantt', { id: k.id }) : undefined} role="button" tabIndex={0} onKeyDown={keyActivate(() => k.n && focus(ctx, k.ids || k.id, k.lbl))}>
             <span className="cap">{k.lbl}</span><b style={{ fontSize: 16, lineHeight: '22px', color: TONE[k.tone] }}>{k.n}</b>
             <span className="cap anq-1l">{k.note}</span>
           </div>
@@ -229,7 +229,7 @@ export default function Quality({ ctx }) {
                 return (
                   <React.Fragment key={r.no}>
                     <div className={'tr' + (r.drill ? ' click' : '')} data-testid={'dcma-' + r.no} onClick={() => { if (!r.drill) return; setOpen(isOpen ? null : r.no); ctx.setAn('quality', { openRow: isOpen ? null : r.no }); }}
-                      style={{ gridTemplateColumns: COLS, ...(isOpen ? { background: 'var(--bad-soft)', borderBottomColor: 'var(--bad-line)' } : last ? { borderBottom: 0 } : null) }}>
+                      style={{ gridTemplateColumns: COLS, ...(isOpen ? { background: 'var(--bad-soft)', borderBottomColor: 'var(--bad-line)' } : last ? { borderBottom: 0 } : null) }} role="button" tabIndex={0} onKeyDown={keyActivate(() => { if (!r.drill) return; setOpen(isOpen ? null : r.no); ctx.setAn('quality', { openRow: isOpen ? null : r.no }); })}>
                       <span className="m" style={isOpen ? { color: 'var(--bad-ink)' } : undefined}>{r.no}</span>
                       {isOpen ? <b>{r.name} ▾</b> : <span>{r.name}{r.drill ? ' ▸' : ''}</span>}
                       <span className="n">{r.num ?? '—'}</span><span className="n">{r.den ?? '—'}</span><span className="n">{r.fmt}</span>

@@ -20,6 +20,7 @@ import { modelLabel } from '../agent/models.js';
 import { canEdit, useRole } from '../projects/role.js';
 import { sendControl, lastTurn, turnOutcome, failReason, retryPrompt } from '../workspace/logic/homeComposer.js';
 import { bestEffort } from '../util/safe.js';
+import { keyActivate } from '../util/keyActivate.js';
 import { FirstLookToggle } from './HomeFirstLook.jsx';
 
 const mono = "var(--font-mono)";
@@ -53,7 +54,7 @@ export function HistorySection({ sec }) { // also the dock's history list (DockA
         <div key={g.label}>
           <div className="hist-group">{g.label}</div>
           {g.items.map(s => (
-            <div key={s.id} className={'hist-row' + (s.active ? ' on' : '')} onClick={s.onOpen}>
+            <div key={s.id} className={'hist-row' + (s.active ? ' on' : '')} role="button" tabIndex={0} onClick={s.onOpen} onKeyDown={keyActivate(s.onOpen)}>
               <span className="hist-title">{s.title}</span>
               <span className="hist-meta">{s.meta}</span>
               {s.active

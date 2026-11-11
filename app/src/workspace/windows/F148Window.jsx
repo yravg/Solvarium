@@ -39,7 +39,7 @@ export default function F148Window({ api, props }) {
           <table className="c4-tbl" data-testid="f148-rows">
             <thead><tr><th>{t('ws.xlgbook.name')}</th>{view === 'map' ? <><th>{t('ws.xlgbook.bar')}</th><th>{t('ws.xlgbook.refers')}</th><th>{t('ws.xlgbook.status')}</th></> : <><th>{t('ws.xlgbook.refers')}</th><th>{t('ws.xlgbook.bar')}</th><th className="n">{t('ws.xlgbook.readers')}</th></>}</tr></thead>
             <tbody>{shown.map(x => (
-              <tr key={x.name} className={'c8-click' + (pick === x.name ? ' c8-sel' : '')} onClick={() => setPick(x.name)} data-testid="f148-row" data-status={x.status}>
+              <tr key={x.name} className={'c8-click' + (pick === x.name ? ' c8-sel' : '')} onClick={() => setPick(x.name)} data-testid="f148-row" data-status={x.status} tabIndex={0} onKeyDown={keyActivate(() => setPick(x.name))} aria-selected={pick === x.name}>
                 <td><button type="button" className="c4-link" onClick={() => setPick(x.name)} style={{ border: 0, background: 'none', padding: 0, font: 'inherit', cursor: 'pointer' }}>{x.name}</button></td>
                 {view === 'map' ? (
                   <><td>{x.bar || <span className="c4-muted">{t('ws.xlgbook.not_bar')}</span>}</td>

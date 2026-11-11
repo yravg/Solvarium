@@ -190,7 +190,7 @@ export function FolderLibrary({ pv, inWindow }) {
                   const fileExt = extOf(f.name);
                   const can = OPENABLE.test(f.name);
                   return (
-                    <tr key={f.id} className={can ? undefined : 'lib-off'} style={{ animationDelay: Math.min(i, 12) * 25 + 'ms' }} title={f.rel} onClick={can ? () => open(f, false) : undefined} data-testid={'lib-file-' + f.name}>
+                    <tr key={f.id} className={can ? undefined : 'lib-off'} style={{ animationDelay: Math.min(i, 12) * 25 + 'ms' }} title={f.rel} onClick={can ? () => open(f, false) : undefined} data-testid={'lib-file-' + f.name} tabIndex={0} onKeyDown={keyActivate(can ? () => open(f, false) : undefined)}>
                       <td><span className="yr-files__cell"><span className="yr-folder__badge" style={tint(can ? 'var(--accent)' : 'var(--ink-dim)')}>{fileExt.slice(0, 4).toUpperCase() || '—'}</span>{can ? <button type="button" className="yr-files__name">{f.name}</button> : <span className="yr-files__name">{f.name}</span>}</span></td>
                       {showDir ? <td className="yr-files__hide pj-lib-dir" title={f.dir}>{dirOf(f)}</td> : null}
                       <td>{fmtSize(f.size)}</td>

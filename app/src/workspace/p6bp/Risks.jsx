@@ -46,7 +46,7 @@ export default function Risks({ app }) {
         <thead><tr>{RISK_COLS.map((c) => <th key={c.field} scope="col">{tr(c.key)}</th>)}</tr></thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.id} data-testid={'p6bp-risk-' + r.id} aria-selected={pick === r.id ? 'true' : 'false'} style={pick === r.id ? { background: 'var(--accent-soft)' } : undefined} onClick={() => setPick(r.id)}>
+            <tr key={r.id} data-testid={'p6bp-risk-' + r.id} aria-selected={pick === r.id ? 'true' : 'false'} style={pick === r.id ? { background: 'var(--accent-soft)' } : undefined} onClick={() => setPick(r.id)} tabIndex={0} onKeyDown={keyActivate(() => setPick(r.id))}>
               {RISK_COLS.map((c) => <td key={c.field}>{r[c.field]}</td>)}
             </tr>
           ))}

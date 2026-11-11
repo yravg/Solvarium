@@ -101,7 +101,7 @@ function WinFrame({ app, ws, g, style, cls = '', strip = true, dragging, onTitle
                 onAuxClick={e => { if (e.button === 1) { e.preventDefault(); app.wsClose(k); } }} onMouseDown={e => { if (e.button === 1) e.preventDefault(); }}
                 onKeyDown={g.zone === 'home' ? e => paneKey(app, g, e) : undefined}>
                 <span className="lbl">{name(k)}</span>
-                <span className="tx" title={tr('ws.win.close_tab', { name: name(k) })} onClick={e => { e.stopPropagation(); app.wsClose(k); }} onPointerDown={e => e.stopPropagation()}>×</span>
+                <span className="tx" title={tr('ws.win.close_tab', { name: name(k) })} onClick={e => { e.stopPropagation(); app.wsClose(k); }} onPointerDown={e => e.stopPropagation()} role="button" tabIndex={0} onKeyDown={keyActivate(e => { e.stopPropagation(); app.wsClose(k); })}>×</span>
               </button>
             ))}
           </div>

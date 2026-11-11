@@ -158,7 +158,7 @@ function Resources({ app }) {
       </div>
     )}>
       <table className="ws-bp-table"><thead><tr><th>{tr('ws.bp.res')}</th><th>{tr('ws.bp.limit')}</th><th>{tr('ws.bp.peak')}</th><th>{tr('ws.bp.over_days')}</th></tr></thead>
-        <tbody>{rows.map(r => <tr key={r.id} className={'click' + (r.id === rid ? ' sel' : '')} data-testid={'bp-res-' + r.id} onClick={() => setSel(r.id)}><td><span className="ws-bp-dot res" style={{ background: r.color }} />{r.name}</td><td className="m">{r.cap}</td><td className={'m' + (r.peak > r.cap ? ' bad' : '')}>{r.peak}</td><td className={'m' + (r.over ? ' bad' : '')}>{r.over}</td></tr>)}</tbody></table>
+        <tbody>{rows.map(r => <tr key={r.id} className={'click' + (r.id === rid ? ' sel' : '')} data-testid={'bp-res-' + r.id} onClick={() => setSel(r.id)} tabIndex={0} onKeyDown={keyActivate(() => setSel(r.id))}><td><span className="ws-bp-dot res" style={{ background: r.color }} />{r.name}</td><td className="m">{r.cap}</td><td className={'m' + (r.peak > r.cap ? ' bad' : '')}>{r.peak}</td><td className={'m' + (r.over ? ' bad' : '')}>{r.over}</td></tr>)}</tbody></table>
     </Main>
   );
 }
@@ -282,7 +282,7 @@ function Links({ app, kind }) {
                 <tbody>{rows.map(l => {
                   const f = activityFacts(app, l.id), d = drives(kind, l);
                   return (
-                    <tr className="click" key={kind + l.idx + l.id} data-testid={'bp-' + kind + '-' + l.id} data-driving={d ? '1' : '0'} onClick={() => api.select([l.id])}>
+                    <tr className="click" key={kind + l.idx + l.id} data-testid={'bp-' + kind + '-' + l.id} data-driving={d ? '1' : '0'} onClick={() => api.select([l.id])} tabIndex={0} onKeyDown={keyActivate(() => api.select([l.id]))}>
                       <td title={tr(d ? 'ws.bp.driving' : 'ws.bp.not_driving')}>{d ? <span className="ws-bp-dot" /> : null}</td>
                       <td><span className="aid">{l.id}</span></td><td>{l.name}</td><td className="m">{l.type}</td>
                       <td onClick={e => e.stopPropagation()}><input className="lag" key={l.id + ':' + l.lag} defaultValue={l.lag} disabled={ro} inputMode="numeric" aria-label={tr('ws.bp.h_lag') + ' ' + l.id} data-testid={'bp-lag-' + kind + '-' + l.id}

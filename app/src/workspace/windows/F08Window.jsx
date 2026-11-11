@@ -106,7 +106,7 @@ export default function F08Window({ api }) {
                   <thead><tr><th aria-label={tr('ws.au.col_actions')} /><th>AT</th><th>{t('ws.f08.col_req')}</th><th>{t('ws.f08.col_source')}</th><th>{t('ws.f08.col_script')}</th><th>{t('ws.f08.col_check')}</th><th>{t('ws.f08.col_expected')}</th><th>{t('ws.f08.col_class')}</th><th>{t('ws.f08.col_basis')}</th><th>{t('ws.f08.col_status')}</th></tr></thead>
                   <tbody>
                     {shown.map(r => (
-                      <tr key={r.id} className="clk" aria-selected={sel.includes(r.id)} data-testid={'f08-row-' + r.id} onClick={() => toggle(r.id)}>
+                      <tr key={r.id} className="clk" aria-selected={sel.includes(r.id)} data-testid={'f08-row-' + r.id} onClick={() => toggle(r.id)} tabIndex={0} onKeyDown={keyActivate(() => toggle(r.id))}>
                         <td><input type="checkbox" checked={sel.includes(r.id)} readOnly aria-label={r.id} /></td>
                         <td className="c4-mono">{r.id}</td><td className="c4-mono">{r.req}</td><td>{r.source}</td><td className="c4-key">{r.script}</td><td>{r.check}</td><td>{r.expected}</td><td>{r.cls}</td><td>{r.basis}</td>
                         <td><Chip kind={r.res ? STATUS_KIND[r.res.status] : 'na'} testid={'f08-status-' + r.id}>{r.res ? t('ws.f08.st_' + r.res.status) : '—'}</Chip></td>
