@@ -188,7 +188,7 @@ try {
     await new Promise(r => child.on('close', r));
     const lines = outText.trim().split('\n'), parsed = lines.map(l => { try { return JSON.parse(l); } catch { return null; } });
     ok(parsed.every(Boolean) && parsed.length === 4, 'stdout carries only JSON-RPC lines (3 answers + 1 parse error)');
-    ok(parsed[0].result.protocolVersion === '2025-11-25' && parsed[1].result.tools.length === TOOLS.length && parsed[2].result.structuredContent.plan.makespan === 109 && parsed[3].error.code === -32700, 'stdio: initialize, tools/list, tools/call on the shared workspace, parse error');
+    ok(parsed[0].result.protocolVersion === '2025-11-25' && parsed[1].result.tools.length === TOOLS.filter(t => !t.write).length && parsed[2].result.structuredContent.plan.makespan === 109 && parsed[3].error.code === -32700, 'stdio: initialize, tools/list, tools/call on the shared workspace, parse error');
   }
 
   console.log('— Streamable HTTP —');
