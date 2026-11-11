@@ -67,7 +67,8 @@ export default function TipLayer({ app, build, keymap, platform, ready }) {
         if (!r || !r.text) return;
         const b = el.getBoundingClientRect();
         el.setAttribute('aria-describedby', 'wq-tipbubble');
-        setTip({ text: r.text, keys: prefs().get('tooltips', true) === false ? [] : r.keys, x: b.left, y: b.bottom + 6, top: b.top });
+        const rb = el.closest && el.closest('.rb-row'); // F18: a ribbon control's bubble never hangs below the ribbon over the project title row
+        setTip({ text: r.text, keys: prefs().get('tooltips', true) === false ? [] : r.keys, x: b.left, y: b.bottom + 6, top: b.top, floor: rb ? rb.getBoundingClientRect().bottom : null });
       }, delay);
     };
     const over = (e) => start(e.target, TIP_DELAY);
@@ -106,7 +107,7 @@ function Bubble({ tip }) {
     if (!el) return;
     const w = el.offsetWidth, h = el.offsetHeight;
     const fab = document.querySelector('[data-testid="agent-fab"]'), fr = fab ? fab.getBoundingClientRect() : null, hit = (y) => !!fr && tip.x < fr.right && tip.x + w > fr.left && y < fr.bottom && y + h > fr.top && tip.top !== fr.top;
-    const flip = tip.y + h > window.innerHeight - 8 || hit(tip.y); // no room below, or the bubble would sit over the floating Agent button: show above
+    const flip = tip.y + h > window.innerHeight - 8 || hit(tip.y) || (tip.floor != null && tip.y + h > tip.floor); // no room below, over the floating Agent button, or below the ribbon: show above
     setPos(clampPos(tip.x, flip ? tip.top - h - 6 : tip.y, w, h, window.innerWidth, window.innerHeight));
   }, [tip]);
   return (
