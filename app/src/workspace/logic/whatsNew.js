@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'industry-demos', date: '2026-11-11', title: 'Industry demo projects', entries: [
+    gap(e('T-DEMO-01', 'new', 'Eight industry demo projects in Spider format', 'Projects > Demos has a folder per industry (office tower, bridge, offshore hook-up, refinery turnaround, solar farm, pipeline, mine, hospital fit-out). Each has five progress updates with actuals and costs, plus optimistic, expected and pessimistic files, so earned value, the update trend and the three-scenario Monte Carlo work as they do on the 1km road demo. The files are written by Solvarium; nobody has opened them in Spider Project yet.',
+      t('projects', 'demo-folders', 'Open Demos and pick an industry folder. Open any .005 file, or download it as .sprj.')), 'Not checked in Spider Project itself; user-field enumerations, scripts and triggers are not in the files (the .sprj reader has no tables for them)'),
+  ] },
   { id: 'review-1110', date: '2026-11-10', title: 'Reviews and sign-off', entries: [
     gap(e('REV-01', 'new', 'Review and sign-off workflow', 'Send a document, a baseline or a proposed schedule change through signed steps: Draft, checks, Approval, Issue, then the client side. Each revision keeps who signed and when; a return needs a reason and opens the next revision; the author cannot approve their own work; an approved revision is locked. Version history shows every saved version, which is a baseline and which review approved it. Find it with Ctrl+K: review.',
       s('F200', 'f200-new', 'Start a review here, then sign each step as the person responsible.')), 'no e-mail notice or inbox yet; file contents are not stored, only a checksum'),
