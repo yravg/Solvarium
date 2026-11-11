@@ -3,7 +3,7 @@
 // every counted check shows `n / N (%)`, N/A never counts toward the score, extras in their own group and unscored.
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { runHealth, dcmaHealthScore } from '../src/agent/dcma.js';
+import { runHealth, dcmaHealthScore, dcmaCounts, scoreTone } from '../src/agent/dcma.js';
 import { DEFAULT_SCHEME, PRESETS, presetScheme, runScheme, editableScheme } from '../src/analysis/quality/metrics.js';
 import { scheduleOf, criticalPathTest } from '../src/analysis/quality/schedule.js';
 import { preExportDcma } from '../src/analysis/quality/preExport.js';
@@ -120,6 +120,14 @@ check('pre-export never lists an N/A check as scored', !pe.scored.some(r => pe.n
   const ex = q => runHealth(q, cpm).filter(x => x.group === 'extras').map(x => x.code + ':' + x.status).join(' ');
   const saved = { ...p, assurance: { scheme: bare } };
   check('C11 saved scheme without custom[]: extras read as the preset, EX4 not INFO', ex(saved) === ex(p) && !/info/.test(ex(saved)), ex(saved) + ' vs ' + ex(p));
+}
+
+// T-UI-AUDIT F10: the Validation line "18 checks = 12 pass · 1 warn · 1 fail · 3 N/A" summed to 17; #10 Resources is 'info' and sat in no bucket
+{
+  const c = dcmaCounts(f);
+  check('F10 every check lands in one bucket (Riverside: 12 pass, 1 warn, 1 fail, 3 N/A, 1 info = 18)', c.pass + c.warn + c.fail + c.na + c.info === f.length && JSON.stringify(c) === '{"pass":12,"warn":1,"fail":1,"na":3,"info":1}', JSON.stringify(c) + ' of ' + f.length);
+  check('F10 marks count the same as statuses (N/A, INFO, unknown -> not scored)', JSON.stringify(dcmaCounts([{ mark: 'PASS' }, { mark: 'N/A' }, { mark: 'INFO' }, { status: 'n/c' }, { status: 'odd' }])) === '{"pass":1,"warn":0,"fail":0,"na":3,"info":1}');
+  check('F10 one tone rule for the score tile and the summary pill: >= 80 ok, >= 50 warn, else bad', scoreTone(90) === 'ok' && scoreTone(80) === 'ok' && scoreTone(79.9) === 'warn' && scoreTone(50) === 'warn' && scoreTone(49) === 'bad' && scoreTone(null) === null);
 }
 
 console.log(fail ? `\n${fail} FAILED` : '\nall dcma-strict checks passed');

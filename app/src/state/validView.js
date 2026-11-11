@@ -2,7 +2,7 @@
 import { S } from './shared.js';
 import { tr } from '../i18n/index.js';
 import { pointResults } from '../plugins/engineList.js';
-import { buildHealthReportMd, dcmaHealthScore, dcmaSummary, healthItemsCsv, schemeLabel } from '../agent/dcma.js';
+import { buildHealthReportMd, dcmaCounts, dcmaHealthScore, healthItemsCsv, schemeLabel } from '../agent/dcma.js';
 import { guardFindings, guardRows, loopBlock, runGuards } from '../analysis/quality/integrity.js';
 import { resourceLevel } from '../analysis/alice/resourceLevel.js';
 
@@ -109,8 +109,8 @@ export const validViewActions = {
     let vDcmaSummary = 'not run yet', vDcmaColor = 'var(--muted)';
     const vDcmaScore = dcmaF ? dcmaHealthScore(dcmaF) : null;
     if (dcmaF) {
-      const c = dcmaSummary(dcmaF);
-      vDcmaSummary = `${c.pass} pass · ${c.warn} warn · ${c.fail} fail`;
+      const c = dcmaCounts(dcmaF);
+      vDcmaSummary = `${c.pass} pass · ${c.warn} warn · ${c.fail} fail` + (c.info ? ` · ${c.info} info` : ''); // F10: an informational check is counted too
       vDcmaColor = c.fail ? 'var(--bad-ink)' : c.warn ? 'var(--warn-ink)' : 'var(--ok-ink)';
     }
     const hrBase = (p.name || 'project').replace(/[^\w.-]+/g, '_'), cp = this._custom && this._custom.proj;
