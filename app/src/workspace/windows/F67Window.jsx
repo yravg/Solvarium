@@ -11,6 +11,7 @@ import { writeXlsx, download } from '../../analysis/forensics/xlsx.js';
 import F67Targets from './F67Targets.jsx';
 import F67Viewer from './F67Viewer.jsx';
 import { useAppRev, useRun, Btn, Chip, Sec, Tabs, Kpi, downloadText, stamp, copyToClipboard } from './c08kit.jsx';
+import { keyActivate } from '../../util/keyActivate.js';
 
 const dmy = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(2, 4) : '—');
 const readF67 = (p) => { const r = (p && p.ext && p.ext.F67) || {}; return { rounds: r.rounds || [] }; };
@@ -185,7 +186,7 @@ export default function F67Window({ api, props }) {
                   {mgrs.map(m => {
                     const back = round.returns[m.id];
                     return (
-                      <tr key={m.id} className={curMgr && curMgr.id === m.id ? 'c8-sel' : ''} data-testid={'f67-mgr-' + m.id} onClick={() => setMgr(m.id)}>
+                      <tr key={m.id} className={curMgr && curMgr.id === m.id ? 'c8-sel' : ''} data-testid={'f67-mgr-' + m.id} onClick={() => setMgr(m.id)} tabIndex={0} onKeyDown={keyActivate(() => setMgr(m.id))} aria-selected={curMgr && curMgr.id === m.id}>
                         <td><input value={m.name} placeholder={m.id} onChange={e => setManager(m.id, { name: e.target.value })} aria-label={t('ws.round.manager')} data-testid={'f67-name-' + m.id} style={{ width: 100 }} /></td>
                         <td>{m.phase}</td>
                         <td><input value={m.address} onChange={e => setManager(m.id, { address: e.target.value })} aria-label={t('ws.round.address')} data-testid={'f67-addr-' + m.id} style={{ width: 140 }} /></td>

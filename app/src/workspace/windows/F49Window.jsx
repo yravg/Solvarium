@@ -10,6 +10,7 @@ import { TYPES, STANDARD, extOf, checkField, saveField, removeField, computeTabl
 import F49Model2d from './F49Model2d.jsx';
 import { compile, FUNCTIONS, FUNCTION_HELP, AGGREGATES } from '../logic/formula.js';
 import { TAM_ROWS, TAM_FIELDS, CLASS_LETTER, CLASS_COLOR, matrixGrid, place, classCounts, rowsFromValues } from '../logic/stakeholderMatrix.js';
+import { keyActivate } from '../../util/keyActivate.js';
 
 const DAY0 = Date.UTC(2024, 6, 15);
 const TABS = ['fields', 'formula', 'fill', 'change', 'standard', 'matrix', 'model2d'];
@@ -80,7 +81,7 @@ export default function F49Window({ api, props, close }) {
     <div className="c01-split" style={{ gridTemplateColumns: 'minmax(0, 0.9fr) minmax(0, 1.1fr)' }}>
       <div>
         <table className="c01-tbl" data-testid="f49-fields"><thead><tr><th>{T('code')}</th><th>{T('name')}</th><th>{T('type')}</th></tr></thead>
-          <tbody>{ext.fields.map(f => <tr key={f.code} onClick={() => setEdit({ def: { ...blankField(), ...f, options: (f.options || []).map(o => ({ ...o })) }, prev: f.code })} style={{ cursor: 'pointer', background: edit && edit.prev === f.code ? 'var(--accent-soft)' : undefined }} data-testid={'f49-field-' + f.code}>
+          <tbody>{ext.fields.map(f => <tr key={f.code} onClick={() => setEdit({ def: { ...blankField(), ...f, options: (f.options || []).map(o => ({ ...o })) }, prev: f.code })} style={{ cursor: 'pointer', background: edit && edit.prev === f.code ? 'var(--accent-soft)' : undefined }} data-testid={'f49-field-' + f.code} tabIndex={0} onKeyDown={keyActivate(() => setEdit({ def: { ...blankField(), ...f, options: (f.options || []).map(o => ({ ...o })) }, prev: f.code }))}>
             <td className="c01-mono"><b>{f.code}</b></td><td>{f.name}</td><td><span className="c01-chip ink">{T('t_' + f.type)}</span>{f.byFormula ? <span className="c01-chip warn" style={{ marginLeft: 4 }}>{T('formula')}</span> : null}{f.role ? <span className="c01-chip" style={{ marginLeft: 4 }}>{T('role_' + f.role)}</span> : null}</td></tr>)}</tbody></table>
         {!ext.fields.length ? <p className="c01-muted">{T('no_fields')}</p> : null}
         <div className="c01-row" style={{ marginTop: 8 }}>

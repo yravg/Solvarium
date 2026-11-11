@@ -37,6 +37,7 @@ import Expenses from '../p6bp/Expenses.jsx';
 import Risks from '../p6bp/Risks.jsx';
 import WpDocs from '../p6bp/WpDocs.jsx';
 import Hidden from '../p6bp/Hidden.jsx';
+import { keyActivate } from '../../util/keyActivate.js';
 
 function Report({ app, runs }) {
   const pf = planFacts(app), pc = PB.counts(problemsOf(app));
@@ -172,7 +173,7 @@ function Resources({ app }) {
       </div>
     )}>
       <table className="ws-bp-table"><thead><tr><th>{tr('ws.bp.res')}</th><th>{tr('ws.bp.limit')}</th><th>{tr('ws.bp.peak')}</th><th>{tr('ws.bp.over_days')}</th></tr></thead>
-        <tbody>{rows.map(r => <tr key={r.id} className={'click' + (r.id === rid ? ' sel' : '')} data-testid={'bp-res-' + r.id} onClick={() => setSel(r.id)}><td><span className="ws-bp-dot res" style={{ background: r.color }} />{r.name}</td><td className="m">{r.cap}</td><td className={'m' + (r.peak > r.cap ? ' bad' : '')}>{r.peak}</td><td className={'m' + (r.over ? ' bad' : '')}>{r.over}</td></tr>)}</tbody></table>
+        <tbody>{rows.map(r => <tr key={r.id} className={'click' + (r.id === rid ? ' sel' : '')} data-testid={'bp-res-' + r.id} onClick={() => setSel(r.id)} tabIndex={0} onKeyDown={keyActivate(() => setSel(r.id))}><td><span className="ws-bp-dot res" style={{ background: r.color }} />{r.name}</td><td className="m">{r.cap}</td><td className={'m' + (r.peak > r.cap ? ' bad' : '')}>{r.peak}</td><td className={'m' + (r.over ? ' bad' : '')}>{r.over}</td></tr>)}</tbody></table>
     </Main>
   );
 }

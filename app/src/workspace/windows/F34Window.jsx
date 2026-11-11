@@ -6,6 +6,7 @@ import { applyPeriod, dryRun, defaultApply, normalizeApply } from '../logic/perf
 import { fmtDate, nextPeriod } from '../../projects/store.js';
 import F34Pages from './F34Pages.jsx';
 import { useAppRev, useRun, Btn, Chip, Sec, Tabs, Check, Kpi, money } from './c08kit.jsx';
+import { keyActivate } from '../../util/keyActivate.js';
 
 // editable yellow cell: the value is held locally and written (one undo step) when the cell loses focus with a changed value
 function Cell({ value, onCommit, type = 'number', title, flag, testid, width }) {
@@ -254,7 +255,7 @@ export default function F34Window({ api, props }) {
           <div className="c8-cols">
             <Sec title={t('ws.perf.periods')} testid="f34-archive">
               {rec.archive.length ? rec.archive.slice().reverse().map(per2 => (
-                <div key={per2.id} className={'c4-row c8-click' + (arch === per2.id ? ' c8-sel' : '')} style={{ cursor: 'pointer' }} onClick={() => setArch(arch === per2.id ? null : per2.id)} data-testid={'f34-period-' + per2.id}>
+                <div key={per2.id} className={'c4-row c8-click' + (arch === per2.id ? ' c8-sel' : '')} style={{ cursor: 'pointer' }} onClick={() => setArch(arch === per2.id ? null : per2.id)} data-testid={'f34-period-' + per2.id} tabIndex={0} onKeyDown={keyActivate(() => setArch(arch === per2.id ? null : per2.id))}>
                   <input type="checkbox" checked={picked.includes(per2.id)} onClick={e => e.stopPropagation()} onChange={e => setPicked(e.target.checked ? [...picked, per2.id] : picked.filter(x => x !== per2.id))} aria-label={t('ws.perf.pg_pick')} data-testid={'f34-pick-' + per2.id} /><b>{fmtDate(per2.start)} - {fmtDate(per2.finish)}</b><Chip kind="na">{t('ws.perf.ver_to', { from: per2.fromVer == null ? '-' : per2.fromVer, to: per2.toVer == null ? '-' : per2.toVer })}</Chip><span className="c4-grow" /><span className="c4-muted">{per2.rows.length} {t('ws.perf.rows').toLowerCase()}</span>
                 </div>
               )) : <div className="c4-note" data-testid="f34-noarchive">{t('ws.perf.no_archive')}</div>}
@@ -275,7 +276,7 @@ export default function F34Window({ api, props }) {
                   <tbody>
                     {(rec.archive.find(x => x.id === arch) || { rows: [] }).rows.flatMap(f => {
                       const a = byId.get(f.id), isO = open.has(arch + ':' + f.id);
-                      const out = [<tr key={f.id} className="c8-click" onClick={() => setOpen(s => { const n = new Set(s); n.has(arch + ':' + f.id) ? n.delete(arch + ':' + f.id) : n.add(arch + ':' + f.id); return n; })} data-testid={'f34-fact-' + f.id}><td className="c4-mono">{f.id}</td><td>{f.name}</td><td className="n c4-mono">{f1(f.volDone)}</td><td className="n c4-mono">{f1(f.volPeriod)}</td><td className="n c4-mono">{f1(f.pct)}</td><td className="n c4-mono">{f1(f.resHours)}</td><td className="n c4-mono">{cost(f.actualCost)}</td></tr>];
+                      const out = [<tr key={f.id} className="c8-click" onClick={() => setOpen(s => { const n = new Set(s); n.has(arch + ':' + f.id) ? n.delete(arch + ':' + f.id) : n.add(arch + ':' + f.id); return n; })} data-testid={'f34-fact-' + f.id} tabIndex={0} onKeyDown={keyActivate(() => setOpen(s => { const n = new Set(s); n.has(arch + ':' + f.id) ? n.delete(arch + ':' + f.id) : n.add(arch + ':' + f.id); return n; }))}><td className="c4-mono">{f.id}</td><td>{f.name}</td><td className="n c4-mono">{f1(f.volDone)}</td><td className="n c4-mono">{f1(f.volPeriod)}</td><td className="n c4-mono">{f1(f.pct)}</td><td className="n c4-mono">{f1(f.resHours)}</td><td className="n c4-mono">{cost(f.actualCost)}</td></tr>];
                       if (isO && a) for (const s of P.assignmentSplit(project, a, f)) out.push(<tr key={f.id + s.resource} className="c4-muted" data-testid={'f34-assign-' + f.id + '-' + s.resource}><td /><td>{t(f.assign && f.assign.length ? 'ws.perf.assignment_in' : 'ws.perf.assignment', { res: s.name })}</td><td /><td /><td /><td className="n c4-mono">{f1(s.hours)}</td><td className="n c4-mono">{cost(s.cost)}</td></tr>);
                       if (isO) for (const m of f.mats || []) out.push(<tr key={f.id + m.key} className="c4-muted" data-testid={'f34-fmat-' + f.id + '-' + m.code}><td /><td>{t('ws.perf.material', { mat: m.name })}</td><td /><td /><td /><td /><td className="n c4-mono">{cost(m.cost)}</td></tr>);
                       return out;

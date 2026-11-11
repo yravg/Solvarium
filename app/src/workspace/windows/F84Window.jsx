@@ -9,6 +9,7 @@ import { changeRows, critCompare, fragnetView, searchSchedule, leftView, LEFT_VI
 import { editActivity } from '../logic/inspector.js';
 import { fromEvent } from '../logic/keys.js';
 import F84Review from './F84Review.jsx';
+import { keyActivate } from '../../util/keyActivate.js';
 
 const ROW_H = 26, VIEW_H = 360, TONE = { late: '#B4451F', early: '#2E7D4F', same: '#6B6650', none: '#6B6650' };
 
@@ -131,7 +132,7 @@ export default function F84Window({ api, props }) {
             <table className="c4-tbl" data-testid="f84-crit">
               <thead><tr><th>{t('ws.pl2s.col_id')}</th><th>{t('ws.pl2s.col_name')}</th><th>{t('ws.pl2s.crit_a', { name: refOpt.label })}</th><th>{t('ws.pl2s.crit_b')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
               <tbody>{cc.rows.map(r => (
-                <tr key={r.id} onClick={() => pick(r.id)} aria-selected={sel.includes(r.id)} data-testid={'f84-crit-' + r.id} style={{ cursor: 'pointer' }}>
+                <tr key={r.id} onClick={() => pick(r.id)} aria-selected={sel.includes(r.id)} data-testid={'f84-crit-' + r.id} style={{ cursor: 'pointer' }} tabIndex={0} onKeyDown={keyActivate(() => pick(r.id))}>
                   <td className="c4-mono">{r.id}</td><td>{r.name}</td><td>{r.inA ? '●' : ''}</td><td>{r.inB ? '●' : ''}</td>
                   <td><Chip kind={MARK[r.mark]}>{r.mark === 'added' ? '+ ' : r.mark === 'removed' ? '− ' : ''}{t('ws.pl2s.mark_' + r.mark)}</Chip></td>
                 </tr>

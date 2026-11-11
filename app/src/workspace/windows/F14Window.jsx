@@ -17,6 +17,7 @@ import NotCalculated from './NotCalculated.jsx';
 import { deptTreeRows, rowMenu, EditDialog, EditBar, makeRun } from './F14Edit.jsx';
 import * as PK from '../logic/propsKit.js';
 import * as OB from '../../analysis/gantt/overloadBar.js';
+import { keyActivate } from '../../util/keyActivate.js';
 
 const DAY = 86400000;
 const PPD = { day: 14, week: 6, month: 2.2 };
@@ -210,7 +211,7 @@ function GanttTab({ sel, setSel, onRowMenu, t, p, cur, rows, strip, bucket, mode
           const deficit = r.deficit;
           return (
             <React.Fragment key={r.id}>
-              <div style={{ position: 'sticky', left: 0, background: r.over ? 'rgba(217,72,43,.07)' : 'var(--card)', zIndex: 2, borderRight: '1px solid var(--line)', borderTop: '1px solid var(--track)', padding: '6px 8px 6px ' + (8 + (r.depth || 0) * 14) + 'px', display: 'grid', gridTemplateColumns: '1fr 38px 38px 44px', alignItems: 'center', fontSize: 12, outline: sel.includes(r.id) ? '2px solid var(--accent)' : undefined, outlineOffset: -2 }} data-testid={'f14-row-' + r.id} onContextMenu={(e) => onRowMenu(e, r)} onClick={(e) => setSel(e.ctrlKey || e.metaKey ? (sel.includes(r.id) ? sel.filter(x => x !== r.id) : [...sel, r.id]) : [r.id])}>
+              <div style={{ position: 'sticky', left: 0, background: r.over ? 'rgba(217,72,43,.07)' : 'var(--card)', zIndex: 2, borderRight: '1px solid var(--line)', borderTop: '1px solid var(--track)', padding: '6px 8px 6px ' + (8 + (r.depth || 0) * 14) + 'px', display: 'grid', gridTemplateColumns: '1fr 38px 38px 44px', alignItems: 'center', fontSize: 12, outline: sel.includes(r.id) ? '2px solid var(--accent)' : undefined, outlineOffset: -2 }} data-testid={'f14-row-' + r.id} onContextMenu={(e) => onRowMenu(e, r)} onClick={(e) => setSel(e.ctrlKey || e.metaKey ? (sel.includes(r.id) ? sel.filter(x => x !== r.id) : [...sel, r.id]) : [r.id])} tabIndex={0} onKeyDown={keyActivate((e) => setSel(e.ctrlKey || e.metaKey ? (sel.includes(r.id) ? sel.filter(x => x !== r.id) : [...sel, r.id]) : [r.id]))}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
                   {!r.group ? <button type="button" onClick={() => setOpen(o => ({ ...o, [r.id]: !o[r.id] }))} data-testid={'f14-expand-' + r.id} style={{ border: 0, background: 'transparent', cursor: 'pointer', color: 'var(--muted)', padding: 0 }}>{isOpen ? '▾' : '▸'}</button> : null}
                   <span style={{ width: 9, height: 9, borderRadius: 2, background: r.color, flexShrink: 0 }} />
@@ -225,7 +226,7 @@ function GanttTab({ sel, setSel, onRowMenu, t, p, cur, rows, strip, bucket, mode
                 <HistSvg series={r.series} avail={r.avail} bucket={bucket} mode={mode} hpd={hpd} day0={day0} ppd={ppd} color={r.color} />
                 {isOpen ? (
                   <div style={{ position: 'relative', height: L.n * 14 + 4, width: w }}>
-                    {L.placed.map(it => <div key={it.r.key} onClick={() => onSelect(it.r.act)} title={it.r.act + ' ' + it.r.actName + ' - ' + n1(it.r.number) + ' x ' + it.r.code + ' - ' + df(it.S) + ' > ' + df(Math.max(it.S, it.F - 1))} data-testid={'f14-lane-' + r.id + '-' + it.r.act}
+                    {L.placed.map(it => <div key={it.r.key} onClick={() => onSelect(it.r.act)} title={it.r.act + ' ' + it.r.actName + ' - ' + n1(it.r.number) + ' x ' + it.r.code + ' - ' + df(it.S) + ' > ' + df(Math.max(it.S, it.F - 1))} data-testid={'f14-lane-' + r.id + '-' + it.r.act} role="button" tabIndex={0} onKeyDown={keyActivate(() => onSelect(it.r.act))}
                       style={{ position: 'absolute', left: it.S * ppd, width: Math.max(3, (it.F - it.S) * ppd), top: 2 + it.lane * 14, height: 11, background: r.color, borderRadius: 2, opacity: .85, cursor: 'pointer', fontSize: 9, color: '#fff', overflow: 'hidden', whiteSpace: 'nowrap', paddingLeft: 2 }}>{(it.F - it.S) * ppd > 24 ? it.r.act : ''}</div>)}
                   </div>
                 ) : null}

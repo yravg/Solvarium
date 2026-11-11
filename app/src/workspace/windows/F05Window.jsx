@@ -12,6 +12,7 @@ import { projectHash } from '../logic/refBooks.js';
 import { addStrings } from '../../i18n/index.js';
 import ui6 from '../../i18n/ws/ui6.js';
 import { useWatch, useAppRev, useRun, Btn, Chip, Sec, Tabs, Kpi, Check, stamp, hhmm, downloadText } from './c08kit.jsx';
+import { keyActivate } from '../../util/keyActivate.js';
 
 addStrings(ui6);
 const STATE_KIND = { Draft: 'warn', Calculated: 'warn', Saved: 'good', Updated: 'good', Scenario: 'na', Truncated: 'na', Baseline: 'good', Exported: 'na' };
@@ -231,7 +232,7 @@ export default function F05Window({ api, props }) {
                       const lc = stateOf(c), isOpen = active.cutoff.id === c.id, sr = srows.find(r => r.key === 'v' + c.id) || { editors: [] };
                       return (
                         <React.Fragment key={c.id}>
-                        <tr className={'c8-click' + (sel === c.id ? ' c8-sel' : '')} onClick={() => setSel(sel === c.id ? null : c.id)} data-testid={'f05-ver-' + c.ver}>
+                        <tr className={'c8-click' + (sel === c.id ? ' c8-sel' : '')} onClick={() => setSel(sel === c.id ? null : c.id)} data-testid={'f05-ver-' + c.ver} tabIndex={0} onKeyDown={keyActivate(() => setSel(sel === c.id ? null : c.id))}>
                           <td style={sr.depth ? { paddingLeft: 14 * sr.depth + 8 } : undefined}>{sr.depth ? '└ ' : ''}<b>{c.label}</b>{isOpen ? <span className="c4-sub"> {t('ws.ver.open_mark')}</span> : null}</td>
                           <td className="c4-mono">{V.versionFileName(row.code, c.ver)}</td><td className="c8-nw">{fmtDate(c.cutoff_date)}</td><td className="n">{c.activity_count}</td>
                           <td><Chip kind={STATE_KIND[lc.state]} testid={'f05-state-' + c.ver}>{t('ws.ver.s_' + lc.state.toLowerCase())}</Chip>{lc.superseded ? <Chip kind="na" title={t('ws.ver.immutable')}>{t('ws.ver.locked')}</Chip> : null}{lc.exported ? <Chip kind="na">{t('ws.ver.s_exported')}</Chip> : null}</td>
