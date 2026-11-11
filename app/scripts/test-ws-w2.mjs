@@ -285,10 +285,10 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
 // ---------- header navigation (U10) ----------
 {
   const all = [...HN.MAIN_TABS, ...HN.LAB_TABS];
-  eq(HN.MAIN_TABS, ['home', 'projects', 'dash', 'gantt', 'data', 'contract', 'agent', 'models', 'assurance', 'forensics', 'risk', 'timecost', 'reports', 'planlab', 'addins', 'community'], 'the 16 main tabs of the header today (Home first, then PlanLab parity, the Add-ins Store and Community: CPA CP01, CP06)');
+  eq(HN.MAIN_TABS, ['home', 'projects', 'dash', 'gantt', 'data', 'contract', 'agent', 'models', 'tutorials', 'assurance', 'forensics', 'risk', 'timecost', 'reports', 'planlab', 'addins', 'community'], 'the 17 main tabs of the header today (Home first, Tutorials in Assist (F201), then PlanLab parity, the Add-ins Store and Community: CPA CP01, CP06)');
   const mt = HN.mappingTable();
-  ok(mt.rows.length === 20 && mt.missing.length === 0, 'every one of the 20 tabs and Lab entries has a place (nothing missing)');
-  ok(new Set(HN.GROUPS.flatMap(g => g.tabs)).size === HN.GROUPS.flatMap(g => g.tabs).length && HN.GROUPS.flatMap(g => g.tabs).length === 20, 'and each is in exactly one group (20: Home is its own group, Projects sits first in Plan)');
+  ok(mt.rows.length === 21 && mt.missing.length === 0, 'every one of the 21 tabs and Lab entries has a place (nothing missing)');
+  ok(new Set(HN.GROUPS.flatMap(g => g.tabs)).size === HN.GROUPS.flatMap(g => g.tabs).length && HN.GROUPS.flatMap(g => g.tabs).length === 21, 'and each is in exactly one group (21: Home is its own group, Projects sits first in Plan)');
   eq(HN.GROUPS.map(g => g.id), ['home', 'mode', 'assist', 'plan', 'schedule', 'resources', 'analyse', 'risk', 'report', 'fuse', 'model', 'addins', 'community', 'new'], 'fourteen groups (Home, the Mode tab, Option A ribbon with PlanLab parity in Analyse, the Assure tab, the Model tab, the Add-ins tab, the Community tab, the New tab)');
   eq(['dash', 'gantt', 'timecost', 'risk', 'forensics', 'reports', 'sim', 'agent', 'projects'].map(HN.groupOf), ['plan', 'schedule', 'resources', 'risk', 'analyse', 'report', 'schedule', 'assist', 'plan'], 'group of each tab');
   eq(HN.breadcrumb('gantt'), [{ kind: 'home' }, { kind: 'group', id: 'schedule' }, { kind: 'tab', key: 'gantt' }], 'breadcrumb Schedule > Gantt');

@@ -118,6 +118,7 @@ function Hint() {
 export default function HomeComposer({ app, v, top, onSent, askRef, open }) { // open: HomeTab's open schedule (homeMenu.openOf, WF-T07)
   const name = open ? open.name : ''; // the open schedule, as the context line reads it
   const [text, setText] = React.useState('');
+  React.useEffect(() => { const p = app.state.homePrefill; if (p) { setText(p); app.setState(() => ({ homePrefill: null })); } }, [app.state.homePrefill]); // F201 Tutorials "Try it": the prompt lands in the box, nothing is sent
   const [outcome, setOutcome] = React.useState(null); // null, a key of C.NOTE or MINE, or failed / fallback (C.retryPrompt): what the line under the box says
   const turn = React.useRef(null), last = React.useRef(''), why = React.useRef(null), lastFrom = React.useRef(-1); // the question on its way ({ text, from }); the last one sent, for Retry; why the model failed
   const fileRef = React.useRef(null), slash = React.useRef(null);

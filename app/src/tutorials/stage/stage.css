@@ -1,0 +1,124 @@
+/* WorkflowStage (F201): the Solvarium Home window on the stageshow kit. Tokens only: the kit's look tokens are pointed at the app's
+   (styles.css :root), so the stage follows every app theme, dark included (a root filter that also turns the stage). Scoped under
+   .tut-stage; the kit's own CSS is in @layer stageshow, so these unlayered rules win over it. */
+
+.tut-stage .ss-stage {
+  --ss-canvas: var(--card); --ss-surface: var(--surface); --ss-chrome: var(--panel); --ss-well: var(--card-2); --ss-raised: var(--surface);
+  --ss-line: var(--line-2); --ss-line-faint: var(--line);
+  --ss-text: var(--muted); --ss-text-strong: var(--text); --ss-text-faint: var(--dim);
+  --ss-icon: var(--muted); --ss-icon-faint: var(--line-2);
+  --ss-accent: var(--accent); --ss-accent-2: var(--accent-2); --ss-accent-soft: var(--accent-soft); --ss-accent-text: var(--accent-ink);
+  --ss-success: var(--ok); --ss-success-soft: var(--ok-soft); --ss-success-text: var(--ok-ink);
+  --ss-font: var(--font-sans);
+  --ss-radius-sm: var(--radius-s); --ss-radius-md: var(--radius-m); --ss-radius-lg: var(--radius-l);
+  --ss-control: var(--h-control); --ss-row: var(--h-row);
+  --tut-cmp-line: color-mix(in srgb, var(--muted) 75%, var(--surface));
+  overflow: hidden;
+  background: var(--ss-well);
+}
+.tut-stage-wrap { width: 100%; }
+
+/* The Home window: corner bleed, off the right and the bottom; the composer stays whole a gutter above the stage edge */
+.tut-stage .tut-win { position: absolute; left: 40px; top: 24px; width: 760px; height: 504px; box-shadow: var(--ss-shadow-hero); }
+.tut-stage .ss-stage[data-layout='compact'] .tut-win { left: 16px; top: 16px; width: 384px; height: 500px; }
+.tut-stage .ss-stage[data-layout='compact'] .tut-card { padding: 10px; }
+.tut-stage .ss-stage[data-layout='compact'] .tut-acts { margin-top: 10px; }
+.tut-stage .ss-stage[data-layout='compact'] .tut-thread { gap: 10px; }
+
+.tut-tabs { display: flex; align-items: stretch; gap: 16px; height: 38px; margin-left: 20px; }
+.tut-tab { position: relative; display: flex; align-items: center; }
+.tut-tab.on::after { content: ''; position: absolute; left: -2px; right: -2px; bottom: 0; height: 2px; border-radius: 1px; background: var(--ss-accent); }
+
+.tut-body { display: grid; grid-template-columns: 148px minmax(0, 1fr); height: 100%; background: var(--ss-surface); }
+.tut-stage .ss-stage[data-layout='compact'] .tut-body { grid-template-columns: minmax(0, 1fr); }
+
+.tut-side { display: flex; flex-direction: column; gap: 2px; padding: 12px 10px; background: var(--ss-chrome); box-shadow: inset -1px 0 0 var(--ss-line-faint); }
+.tut-new { display: flex; align-items: center; gap: 8px; height: 28px; margin-bottom: 8px; padding: 0 10px; border-radius: var(--ss-radius-md); background: var(--ss-accent-soft); color: var(--ss-accent); }
+.tut-chat { display: flex; align-items: center; height: 26px; padding: 0 10px; border-radius: var(--ss-radius-md); }
+.tut-chat.on { background: var(--ss-ink-2); }
+
+.tut-main { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; padding: 12px 104px 72px 22px; }
+.tut-stage .ss-stage[data-layout='compact'] .tut-main { padding: 12px 58px 56px 14px; }
+
+/* The thread sits on the composer as the real Home does after a send; older turns fade up out of the window */
+.tut-thread { display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; min-height: 0; padding-bottom: 14px; overflow: hidden; mask-image: linear-gradient(to bottom, transparent, black 20px); }
+.tut-thread > * { will-change: transform; }
+.tut-past { display: grid; gap: 8px; }
+.tut-past-q { justify-self: end; }
+
+.tut-q { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.tut-qb { max-width: 82%; padding: 7px 11px; border-radius: var(--ss-radius-md); background: var(--ss-canvas); color: var(--ss-text-strong); font-size: 13px; line-height: 1.4; }
+.tut-qb .ss-text { white-space: normal; text-wrap: pretty; }
+
+.tut-think { display: flex; align-items: center; gap: 8px; color: var(--ss-text); font-size: 12.5px; }
+.tut-a { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.tut-head { color: var(--ss-text-strong); font-size: 14.5px; font-weight: 600; line-height: 1.4; }
+.tut-head .ss-stream__w[data-mark] { background-color: var(--ss-accent-soft); color: var(--ss-accent-text); }
+.tut-lines { display: grid; gap: 7px; padding: 2px 0; }
+
+.tut-srcs { display: flex; gap: 6px; opacity: 0; translate: 0 4px; transition: opacity 0.35s ease, translate 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+.tut-srcs[data-on] { opacity: 1; translate: 0 0; }
+.tut-src { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: var(--ss-radius-sm); box-shadow: inset 0 0 0 1px var(--ss-line); color: var(--ss-icon); }
+
+/* The payoff: a done check and its words, last to arrive and held as the record */
+.tut-pay { display: flex; align-items: flex-start; gap: 6px; color: var(--ss-success-text); font-size: 12.5px; font-weight: 500; opacity: 0; translate: 0 4px; transition: opacity 0.35s ease, translate 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+.tut-pay[data-on] { opacity: 1; translate: 0 0; }
+.tut-pay .ss-check { flex: none; margin-top: 1px; }
+.tut-pay .ss-text { white-space: normal; text-wrap: pretty; line-height: 1.35; }
+.tut-card .tut-pay { margin-top: 10px; }
+
+/* Proposal: the app's proposal card, a Gantt preview (old place outlined, new place in the accent), Accept confirming on itself */
+.tut-card { display: grid; grid-template-columns: minmax(0, 1fr); padding: 12px; border-radius: var(--ss-radius-md); box-shadow: inset 0 0 0 1px var(--ss-line); background: var(--ss-surface); }
+.tut-gantt { display: grid; gap: 6px; }
+.tut-grow { display: grid; grid-template-columns: 70px minmax(0, 1fr); align-items: center; gap: 10px; height: 16px; }
+.tut-track { position: relative; height: 8px; }
+.tut-gbar, .tut-ghost { position: absolute; top: 0; height: 8px; border-radius: 2px; }
+.tut-gbar { background: var(--ss-ink-4); }
+.tut-gbar.moved { background: var(--ss-accent); }
+.tut-ghost { box-shadow: inset 0 0 0 1px var(--ss-ink-5); transition: opacity 0.4s ease; }
+.tut-card[data-done] .tut-ghost { opacity: 0; }
+.tut-acts { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.tut-acts .ss-button .ss-check__ring { stroke: var(--on-accent); opacity: 0.5; }
+.tut-acts .ss-button .ss-check__arc, .tut-acts .ss-button .ss-check__fill { stroke: var(--on-accent); fill: var(--on-accent); }
+.tut-acts .ss-button .ss-check__tick { stroke: var(--ss-accent); }
+.tut-reject { transition: opacity 0.3s ease; }
+.tut-reject[data-off] { opacity: 0.45; }
+
+/* Draft: a document card whose title streams, its heading and body lines arriving in reading order */
+.tut-draft { gap: 4px; padding: 12px 14px; }
+.tut-dhead { display: flex; align-items: center; gap: 8px; color: var(--ss-icon); }
+.tut-dlines { display: grid; gap: 7px; padding: 10px 0 8px; }
+.tut-dlines .tut-h { margin-top: 5px; }
+
+/* Window: a feature window slides in from the right over the main column, its result and the payoff inside */
+.tut-fwin { position: absolute; left: 400px; top: 36px; width: 296px; height: 196px; translate: 340px 0; transition: translate 0.8s cubic-bezier(0.25, 0.8, 0.25, 1); }
+.tut-fwin[data-on] { translate: 0 0; }
+.tut-stage .ss-stage[data-layout='compact'] .tut-fwin { left: 30px; top: 96px; width: 298px; height: 210px; translate: 360px 0; }
+.tut-stage .ss-stage[data-layout='compact'] .tut-fwin[data-on] { translate: 0 0; }
+.tut-fwin-w { width: 100%; height: 100%; box-shadow: var(--ss-shadow-float); }
+.tut-fbody { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 12px; height: 100%; padding: 14px; background: var(--ss-surface); }
+.tut-chart { display: flex; align-items: flex-end; gap: 8px; min-height: 0; box-shadow: inset 0 -1px 0 var(--ss-line); }
+.tut-chart > span { flex: 1; border-radius: 3px 3px 0 0; background: var(--ss-ink-3); }
+.tut-chart > span.hi { background: var(--ss-accent); }
+
+/* The composer, as Home draws it: the dropped files as chips, the text, then attach, the schedule and model chips and Send */
+.tut-cmp { display: flex; flex-direction: column; border-radius: var(--radius-xl); background: var(--ss-surface); box-shadow: inset 0 0 0 1px var(--tut-cmp-line), 0 2px 6px var(--ss-ink-1); transition: box-shadow 0.2s ease, background-color 0.2s ease; }
+.tut-cmp[data-focus] { box-shadow: inset 0 0 0 1px var(--ss-accent), 0 0 0 1px var(--ss-accent), 0 2px 6px var(--ss-ink-1); }
+.tut-cmp[data-drop] { background: color-mix(in srgb, var(--ss-accent-soft) 60%, var(--ss-surface)); box-shadow: inset 0 0 0 1.5px var(--ss-accent), 0 2px 6px var(--ss-ink-1); }
+.tut-refs { display: flex; gap: 6px; padding: 10px 12px 0; }
+.tut-ref { display: inline-flex; align-items: center; gap: 8px; height: 26px; padding: 0 6px 0 8px; border-radius: var(--ss-radius-md); box-shadow: inset 0 0 0 1px var(--ss-line); color: var(--ss-icon); }
+.tut-tx { min-height: 20px; padding: 11px 14px 2px; color: var(--ss-text-strong); font-size: 13px; line-height: 20px; white-space: pre-wrap; }
+.tut-caret { display: inline-block; width: 1.5px; height: 15px; margin-left: 1px; vertical-align: -2px; border-radius: 1px; background: var(--ss-accent); animation: tut-caret 1.06s steps(1) 0.5s infinite; }
+@keyframes tut-caret { 50% { opacity: 0; } }
+.tut-cmp-f { display: flex; align-items: center; gap: 6px; padding: 8px 10px 10px; }
+.tut-ib, .tut-ch { display: inline-flex; flex: none; align-items: center; gap: 6px; height: 26px; border-radius: var(--ss-radius-md); box-shadow: inset 0 0 0 1px var(--ss-line); color: var(--ss-icon); }
+.tut-ib { justify-content: center; width: 26px; }
+.tut-ch { padding: 0 8px; }
+.tut-send { margin-left: auto; }
+
+.tut-file { display: inline-flex; align-items: center; gap: 6px; color: var(--ss-text-strong); font-size: 12.5px; font-weight: 500; }
+.tut-file.small { padding: 4px 8px; border-radius: var(--ss-radius-md); box-shadow: inset 0 0 0 1px var(--ss-line); background: var(--ss-surface); font-size: 11.5px; }
+.tut-file .ic { color: var(--ss-icon); }
+
+/* A file carried in from outside the window: lifted, held where the hand took it */
+.tut-held { position: absolute; z-index: 4; padding: 7px 10px; border-radius: var(--ss-radius-md); background: var(--ss-surface); box-shadow: var(--ss-shadow-lift); rotate: -2deg; scale: 1.03; will-change: transform; pointer-events: none; }

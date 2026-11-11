@@ -1694,6 +1694,15 @@ export const CATALOG = [
   "cluster": "gridcraft"
  },
  {
+  "id": "F201",
+  "name": "Tutorials: the real-user workflows as short animations, grouped by cluster, searchable by rank tier, each with its steps and Try it on Home",
+  "short": "Tutorials",
+  "category": "help",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "c10"
+ },
+ {
   "id": "F199",
   "name": "PdfCraft PDF editor: open a PDF, read, comment, fill, sign, redact or OCR it, every save kept as a version",
   "short": "PdfCraft PDF editor",
