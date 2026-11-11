@@ -274,7 +274,7 @@ export default function F171Window({ api, props }) {
 
   if (page) {
     const mineRecs = (list || []).slice().sort((a, b) => String(a.manifest.name).localeCompare(String(b.manifest.name)));
-    const navBtn = (on, onClick, testid, label, count) => <button type="button" className="adp-nav-b" aria-pressed={on ? 'true' : 'false'} onClick={onClick} data-testid={testid}><span>{label}</span>{count != null ? <small>{count}</small> : null}</button>;
+    const navBtn = (on, onClick, testid, label, count) => <button type="button" key={testid} className="adp-nav-b" aria-pressed={on ? 'true' : 'false'} onClick={onClick} data-testid={testid}><span>{label}</span>{count != null ? <small>{count}</small> : null}</button>;
     return (
       <div className="c11 adp" data-testid="f171" data-page="1">
         <nav className="adp-nav" aria-label={s('nav')} data-testid="f171-nav">
