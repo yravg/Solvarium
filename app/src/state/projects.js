@@ -373,7 +373,7 @@ export const projectActions = {
       navOpen: u.nav, newOpen: u.new, propsOpen: u.props, tourFor: u.tourFor, deleteFor: u.deleteFor, parentFor: u.parentFor || null, chooseParent: this.projParentChoose,
       demoLoading: u.demoLoading || null, openDemo: () => openDemoProject(this), openBenchmark: () => openBenchmark(this),
       setNav: (b) => this.projUiSet({ nav: b }), setNew: (b) => this.projUiSet({ new: b }), setProps: (b) => this.projUiSet({ props: b }),
-      open: this.projGo, requestOpen: this.projRequestOpen, createFrom: this.projCreateFrom, openLibraryFile: this.projOpenLibraryFile, onTour: this.projOnTour,
+      open: this.projGo, requestOpen: this.projRequestOpen, createFrom: this.projCreateFrom, openLibraryFile: this.projOpenLibraryFile, onError: this.projErr, onTour: this.projOnTour,
       duplicate: this.projDuplicate, askDelete: (p) => this.projUiSet({ deleteFor: p }), cancelDelete: () => this.projUiSet({ deleteFor: null }),
       createFolder: (name) => this.projFolderAct(() => this.projApi.createFolder({ name })),
       renameFolder: (id, name) => this.projFolderAct(() => this.projApi.renameFolder(id, name)),
