@@ -5,6 +5,7 @@ import { SCENARIOS, driversOf } from '../../../analysis/risk/acumenState.js';
 import { tr } from '../../../i18n/index.js';
 import { Select } from '../../../design/ui';
 import { bestEffort } from '../../../util/safe.js';
+import { keyActivate } from '../../../util/keyActivate.js';
 
 // Acumen Risk workspace (ACC-RISK.2, ACC-FUSE.11): the S3 // Risk tab of Deltek Acumen 8.11 (Risk > Acumen Risk). Ribbon in Acumen's group
 // order (Duration Time Unit, Risk Exposure at, Show Top, Run Risk Analysis and its options, Templates, Import / Publish), left panel = the key activities, right panel = one view:

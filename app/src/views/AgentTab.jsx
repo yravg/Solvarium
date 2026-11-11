@@ -54,7 +54,7 @@ export function HistorySection({ sec }) { // also the dock's history list (DockA
         <div key={g.label}>
           <div className="hist-group">{g.label}</div>
           {g.items.map(s => (
-            <div key={s.id} className={'hist-row' + (s.active ? ' on' : '')} role="button" tabIndex={0} onClick={s.onOpen} onKeyDown={keyActivate(s.onOpen)}>
+            <div key={s.id} className={'hist-row' + (s.active ? ' on' : '')} tabIndex={0} onClick={s.onOpen} onKeyDown={keyActivate(s.onOpen)}>
               <span className="hist-title">{s.title}</span>
               <span className="hist-meta">{s.meta}</span>
               {s.active

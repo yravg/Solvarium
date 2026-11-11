@@ -8,7 +8,6 @@ import { G } from '../shell/glyphs.jsx';
 import { isoOf } from '../logic/projectProps.js';
 import { stateAt } from '../logic/ifcBind.js';
 import { GANTT_SPEEDS } from '../../views/GanttPlay.jsx';
-import { keyActivate } from '../../util/keyActivate.js';
 
 const LEGEND = [['done', 'Done'], ['progress', 'In progress'], ['notstarted', 'Not started'], ['unlinked', 'Not linked']];
 const STATE_LABEL = { done: 'Done', progress: 'In progress', notstarted: 'Not started' };

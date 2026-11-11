@@ -6,6 +6,7 @@ import { STEP_CATALOGUE, STEP_DEFAULT } from './columns4.js';
 import { copySteps, moveItem, pasteSteps, p6bpExt, pickedActivity, saveTemplate, setStepDone, templateSteps, weightPercent, withSteps } from './w4.js';
 import { appendTemplate, deleteSteps, insertNewStep, moveAllowed } from './w13b.js';
 import PaneSplit from './PaneSplit.jsx';
+import { keyActivate } from '../../util/keyActivate.js';
 
 let copied = null;
 const cap = (field) => tr((STEP_CATALOGUE.find(c => c.field === field) || {}).key || field);

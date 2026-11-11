@@ -3,7 +3,6 @@
 import React from 'react';
 import { addStrings } from '../../i18n/index.js';
 import xlgrates from '../../i18n/ws/xlgrates.js';
-import { keyActivate } from '../../util/keyActivate.js';
 export { Err, Note } from './fieldkit.jsx';
 export { Btn, Kpi, Sec, HBars, Lines, useAppRev, Num, Txt, Sel } from './c09kit.jsx';
 addStrings(xlgrates);

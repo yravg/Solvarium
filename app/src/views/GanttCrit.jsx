@@ -3,6 +3,7 @@ import { riskState, storedRun, isStale, pctS } from './analysis/risk/common.jsx'
 import { pathThresholds } from './analysis/risk/Results.jsx';
 import { criticalityResults, ciColor, CI_GRADIENT, NEAR_CRITICAL_TOP } from '../analysis/risk/sensitivity.js';
 import { tr } from '../i18n/index.js';
+import { keyActivate } from '../util/keyActivate.js';
 
 // Gantt "Criticality" colour mode (F28, T-49-02/10): bars shaded green (0 %) to red (100 %) by the criticality
 // index of the last Monte Carlo run, from the session run or else the version's results store.

@@ -7,7 +7,6 @@ import { tr } from '../../i18n/index.js';
 import { G } from '../shell/glyphs.jsx';
 import { isoOf } from '../logic/projectProps.js';
 import { linksOf, linkTo, unlink, countsOf } from '../../bim/links.js';
-import { keyActivate } from '../../util/keyActivate.js';
 
 const Tool = ({ id, icon, label, off, title, onClick }) => (
   <button type="button" className="bim-ib wide" data-testid={'bim-se-' + id} aria-disabled={off ? 'true' : undefined} title={title || label} onClick={off ? undefined : onClick}>

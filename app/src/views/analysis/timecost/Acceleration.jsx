@@ -12,6 +12,7 @@ import { tr } from '../../../i18n/index.js';
 import { downloadFile } from '../../../util/download.js';
 import { Select, Input, Table, Th, Tabs, StatusPill } from '../../../design/ui';
 import './timecost.css';
+import { keyActivate } from '../../../util/keyActivate.js';
 
 // Acceleration box under the step log (F44 · US-CX01): an acceleration plan over the activities whose duration drives the
 // indirect end milestone (priced, no ALAP or hard constraint; the user can add any activity back), ≤ 20% of each remaining
@@ -458,7 +459,7 @@ export default function Acceleration({ ctx, C, full }) {
                   <colgroup><col style={{ width: 62 }} /><col /><col style={{ width: 56 }} /><col style={{ width: 60 }} /></colgroup>
                   <thead><tr><Th>{tr('timecost.opt_col_cut')}</Th><Th>{tr('timecost.opt_col_measure')}</Th><Th num>{tr('timecost.opt_col_cost')}</Th><Th num>{tr('timecost.opt_col_finish')}</Th></tr></thead>
                   <tbody>{optRows.map(o => (
-                    <tr key={o.n} className={(eff[selId] || {}).on && Number((eff[selId] || {}).cut) === o.n ? 'tc-opt on' : 'tc-opt'} data-testid="tc-opt-row" onClick={() => setPick(selId, { on: true, cut: String(o.n) })} tabIndex={0} onKeyDown={keyActivate(() => setPick(selId, { on: true, cut: String(o.n) }))} aria-selected={c.id === selId}>
+                    <tr key={o.n} className={(eff[selId] || {}).on && Number((eff[selId] || {}).cut) === o.n ? 'tc-opt on' : 'tc-opt'} data-testid="tc-opt-row" onClick={() => setPick(selId, { on: true, cut: String(o.n) })} tabIndex={0} onKeyDown={keyActivate(() => setPick(selId, { on: true, cut: String(o.n) }))} aria-selected={!!((eff[selId] || {}).on && Number((eff[selId] || {}).cut) === o.n)}>
                       <td>−{o.n} wd</td><td>{o.measure || '—'}</td><td className="num">{o.cost == null ? '—' : o.cost.toFixed(1)}</td><td className="num">{o.wd == null ? '—' : o.wd + ' wd'}</td>
                     </tr>))}</tbody>
                 </Table>

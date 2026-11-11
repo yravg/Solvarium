@@ -11,6 +11,7 @@ import { thresholdsOf } from './Quality.jsx';
 import { schemeOf } from './Metrics.jsx';
 import { healthInput } from '../../../agent/dcma.js';
 import { tr } from '../../../i18n/index.js';
+import { keyActivate } from '../../../util/keyActivate.js';
 
 // Assurance · Scorecard (Scorecard.dc.html, F10): file facts, 12 headline checks, WBS L1, float and link profiles,
 // weighted composite with maturity, and the auto-written reading of the file.
@@ -258,7 +259,7 @@ export default function Scorecard({ ctx }) {
             <div style={{ padding: '10px 14px 4px', display: 'flex', flexDirection: 'column', gap: 7, fontSize: 12, lineHeight: 1.55, color: 'var(--text-2)' }} data-testid="scorecard-reading">
               <b style={{ fontSize: 13, lineHeight: '18px', color: 'var(--text)' }}>{model.narrative.head}</b>
               {model.narrative.lines.map((l, i) => (
-                <span key={i}>{l.text} {l.cites.map((ci, j) => <React.Fragment key={j}>{j ? ' ' : ''}<span className="cite" style={ci.no ? { cursor: 'pointer' } : undefined} onClick={ci.no ? () => openCheck(ci.no) : undefined} role="button" tabIndex={0} onKeyDown={keyActivate(ci.no ? () => openCheck(ci.no) : undefined)}>{ci.text}</span></React.Fragment>)}</span>
+                <span key={i}>{l.text} {l.cites.map((ci, j) => <React.Fragment key={j}>{j ? ' ' : ''}<span className="cite" style={ci.no ? { cursor: 'pointer' } : undefined} onClick={ci.no ? () => openCheck(ci.no) : undefined} role={ci.no ? 'button' : undefined} tabIndex={ci.no ? 0 : undefined} onKeyDown={keyActivate(ci.no ? () => openCheck(ci.no) : undefined)}>{ci.text}</span></React.Fragment>)}</span>
               ))}
             </div>
             <div style={{ flexGrow: 1 }} />

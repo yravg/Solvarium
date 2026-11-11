@@ -5,6 +5,7 @@ import { useC01Css } from '../components/c01css.js';
 import SelectorBar from '../components/SelectorBar.jsx';
 import * as LA from '../components/layoutActions.js';
 import { managerRows, layoutContents } from '../logic/selectorBar.js';
+import { keyActivate } from '../../util/keyActivate.js';
 
 export default function F20Window({ api, close }) {
   useC01Css();

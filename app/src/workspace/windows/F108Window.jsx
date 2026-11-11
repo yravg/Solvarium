@@ -6,6 +6,7 @@ import * as FT from '../logic/formulaTable.js';
 import { FUNCTION_HELP } from '../logic/formula.js';
 import { extOf, STANDARD } from '../logic/userFields.js';
 import { S, mono, useLive, Btn, Check, saveProject } from './c05ui.jsx';
+import { keyActivate } from '../../util/keyActivate.js';
 
 const ALL = '';
 export default function F108Window({ api, props, close }) {

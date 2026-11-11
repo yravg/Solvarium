@@ -28,7 +28,7 @@ export default function XlGrid({ sheet, changed, computed, sel, onSel, label, te
             {cols.map(cl => {
               const ref = cl + (r + 1), x = byRef.get(ref), num = x && typeof x.v === 'number' && !x.date;
               const cls = [changed && changed.has(ref) ? 'chg' : computed && computed.has(ref) ? 'cmp' : '', num ? 'n' : '', num && x.v < 0 ? 'neg' : '', sel === ref ? 'sel' : ''].filter(Boolean).join(' ');
-              return <td key={ref} className={cls || undefined} data-ref={ref} data-changed={changed && changed.has(ref) ? '1' : undefined} onClick={() => onSel(ref)} role="button" tabIndex={0} onKeyDown={keyActivate(() => onSel(ref))}>{x ? cellText(x) : ''}</td>;
+              return <td key={ref} className={cls || undefined} data-ref={ref} data-changed={changed && changed.has(ref) ? '1' : undefined} onClick={() => onSel(ref)}>{x ? cellText(x) : ''}</td>;
             })}
           </tr>
         ))}
