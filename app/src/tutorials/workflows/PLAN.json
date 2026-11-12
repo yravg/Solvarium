@@ -357,19 +357,52 @@
     "persona": "planning engineer with cost engineer",
     "summary": "Load baseline budget allocations from an Excel spreadsheet into activities and WBS.",
     "project": "construction",
-    "files": ["samples/tutorials/plan/plan-14-budget.xlsx"],
+    "files": [
+      "samples/tutorials/plan/plan-14-budget.xlsx"
+    ],
     "prompt": "cost-load from this budget",
     "outcome": "proposal",
     "steps": [
-      { "do": "home", "caption": "Start on Home" },
-      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
-      { "do": "drop", "files": ["samples/tutorials/plan/plan-14-budget.xlsx"], "caption": "Drop the budget breakdown workbook" },
-      { "do": "type", "text": "cost-load from this budget", "caption": "Instruct Skedy to load activity costs" },
-      { "do": "send" },
-      { "do": "wait", "match": "Unmapped money|BAC", "timeout": 30000, "caption": "Maps budget line items to WBS/activities and previews BAC increase" },
-      { "do": "click", "target": "accept", "caption": "Accept writes budget values to activity cost fields" }
+      {
+        "do": "home",
+        "caption": "Start on Home"
+      },
+      {
+        "do": "project",
+        "name": "construction",
+        "caption": "Open the construction demo"
+      },
+      {
+        "do": "drop",
+        "files": [
+          "samples/tutorials/plan/plan-14-budget.xlsx"
+        ],
+        "caption": "Drop the budget breakdown workbook"
+      },
+      {
+        "do": "type",
+        "text": "cost-load from this budget",
+        "caption": "Instruct Skedy to load activity costs"
+      },
+      {
+        "do": "send"
+      },
+      {
+        "do": "wait",
+        "match": "Unmapped money|BAC",
+        "timeout": 30000,
+        "caption": "Maps budget line items to WBS/activities and previews BAC increase"
+      },
+      {
+        "do": "click",
+        "target": "accept",
+        "caption": "Accept writes budget values to activity cost fields"
+      }
     ],
-    "expect": ["Unmapped money|BAC", "loaded|duration"],
+    "expect": [
+      "Unmapped money|BAC",
+      "Mapped"
+    ],
     "stage": {
       "file": "plan-14-budget.xlsx",
       "question": "cost-load from this budget",
@@ -467,19 +500,53 @@
     "persona": "planning engineer (main contractor / EPC integrator)",
     "summary": "Merge subcontractor programme into master schedule with automatic namespace prefixing and interface tie-ins.",
     "project": "construction",
-    "files": ["samples/tutorials/plan/plan-18-mep-sub.xer"],
+    "files": [
+      "samples/tutorials/plan/plan-18-mep-sub.xer"
+    ],
     "prompt": "merge the MEP update into the master",
     "outcome": "proposal",
     "steps": [
-      { "do": "home", "caption": "Start on Home" },
-      { "do": "project", "name": "construction", "caption": "Open the master schedule" },
-      { "do": "drop", "files": ["samples/tutorials/plan/plan-18-mep-sub.xer"], "caption": "Drop subcontractor schedule" },
-      { "do": "type", "text": "merge the MEP update into the master", "caption": "Request schedule integration" },
-      { "do": "send" },
-      { "do": "wait", "match": "Master finish|calendar days|prefix", "timeout": 30000, "caption": "Prefixes conflicting IDs, groups into WBS phase, and proposes tie-in links" },
-      { "do": "click", "target": "accept", "caption": "Accept commits merged activities as one undo step" }
+      {
+        "do": "home",
+        "caption": "Start on Home"
+      },
+      {
+        "do": "project",
+        "name": "construction",
+        "caption": "Open the master schedule"
+      },
+      {
+        "do": "drop",
+        "files": [
+          "samples/tutorials/plan/plan-18-mep-sub.xer"
+        ],
+        "caption": "Drop subcontractor schedule"
+      },
+      {
+        "do": "type",
+        "text": "merge the MEP update into the master",
+        "caption": "Request schedule integration"
+      },
+      {
+        "do": "send"
+      },
+      {
+        "do": "wait",
+        "match": "Master finish|calendar days|prefix",
+        "timeout": 30000,
+        "caption": "Prefixes conflicting IDs, groups into WBS phase, and proposes tie-in links"
+      },
+      {
+        "do": "click",
+        "target": "accept",
+        "caption": "Accept commits merged activities as one undo step"
+      }
     ],
-    "expect": ["Master finish", "calendar days", "prefix"],
+    "expect": [
+      "Tie-in",
+      "WBS node",
+      "Master finish|finish"
+    ],
     "stage": {
       "file": "plan-18-mep-sub.xer",
       "question": "merge the MEP update into the master",

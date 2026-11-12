@@ -1,0 +1,51 @@
+[
+  {
+    "rank": 15, "id": "WORK-03", "tier": "Top 20",
+    "title": "Ask any number in plain words",
+    "persona": "planner, PM, owner's rep",
+    "summary": "A plain question gets the critical path straight back, with its activities.",
+    "project": "construction", "files": [], "prompt": "What is the critical path?", "outcome": "answer",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "type", "text": "What is the critical path?", "caption": "Ask in plain words" },
+      { "do": "send" },
+      { "do": "wait", "match": "critical", "timeout": 30000, "caption": "Solvarium answers from the open schedule" }
+    ],
+    "expect": ["critical"],
+    "stage": { "question": "What is the critical path?", "answer": "The critical path runs through ...", "payoff": "The answer cites the activities" },
+    "status": "works"
+  },
+  {
+    "rank": 19, "id": "PLAN-03", "tier": "Top 20",
+    "title": "Build a schedule from an Excel / CSV activity list",
+    "persona": "planning engineer / subcontractor planner",
+    "summary": "An activity list with lags becomes a scheduled network in one step.",
+    "project": "none", "files": ["samples/activity-list-lags.csv"], "prompt": "build a schedule from this", "outcome": "proposal",
+    "steps": [
+      { "do": "home", "caption": "Start on Home" },
+      { "do": "drop", "files": ["samples/activity-list-lags.csv"], "caption": "Drop the activity list" },
+      { "do": "type", "text": "build a schedule from this", "caption": "Ask for a schedule" },
+      { "do": "send" },
+      { "do": "wait", "match": "activit", "timeout": 30000, "caption": "Solvarium reads the list, links and lags" }
+    ],
+    "expect": ["activit"],
+    "stage": { "file": "activity-list-lags.csv", "question": "build a schedule from this", "answer": "Schedule built from the list", "payoff": "Ready on the Gantt" },
+    "status": "works"
+  },
+  {
+    "rank": 59, "id": "WORK-11", "tier": "51-75",
+    "title": "Print the Gantt to PDF for a submission or the wall",
+    "persona": "planner",
+    "summary": "The Gantt of the open schedule, ready to print.",
+    "project": "construction", "files": [], "prompt": "", "outcome": "window",
+    "steps": [
+      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
+      { "do": "open", "hash": "#tab=gantt", "caption": "Go to the Gantt" },
+      { "do": "note", "caption": "The bars and the critical path, ready to print" }
+    ],
+    "expect": [],
+    "stage": { "question": "Print the Gantt", "answer": "Gantt view", "payoff": "Ready for the wall" },
+    "status": "partial", "note": "fixture only"
+  }
+]

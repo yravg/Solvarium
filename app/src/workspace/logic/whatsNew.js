@@ -32,6 +32,8 @@ export const RELEASES = [
   { id: 'tutorials-1111', date: '2026-11-11', title: 'Tutorials', entries: [
     e('F201', 'new', 'Tutorials for 100 workflows', 'Watch the 100 most common Solvarium workflows as short animations, filter them by rank, and try any of them on Home with one click: the question lands in the chat box, ready to send.',
       t('tutorials', null, 'Open a tutorial to see its steps, then press Try it on Home.')),
+    e('T-WF-TUT', 'new', 'Tutorial videos of the real app', 'Each of the 100 real-user workflows can be recorded as a captioned video of the real app, and every recording also checks that the workflow works; a workflow that fails gets no video.',
+      t('tutorials', null, 'Open a tutorial: when its walk-through video exists, Watch the real walk-through plays it.')),
   ] },
   { id: 'review-1110', date: '2026-11-10', title: 'Reviews and sign-off', entries: [
     gap(e('REV-01', 'new', 'Review and sign-off workflow', 'Send a document, a baseline or a proposed schedule change through signed steps: Draft, checks, Approval, Issue, then the client side. Each revision keeps who signed and when; a return needs a reason and opens the next revision; the author cannot approve their own work; an approved revision is locked. Version history shows every saved version, which is a baseline and which review approved it. Find it with Ctrl+K: review.',
