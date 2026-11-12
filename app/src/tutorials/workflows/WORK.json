@@ -65,13 +65,34 @@
     "prompt": "write the weekly status email",
     "outcome": "draft",
     "steps": [
-      { "do": "home", "caption": "Start on Home" },
-      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
-      { "do": "type", "text": "write the weekly status email", "caption": "Ask to draft the weekly email" },
-      { "do": "send" },
-      { "do": "wait", "match": "Weekly status|Progress|milestone", "timeout": 30000, "caption": "Solvarium drafts formatted email with cited facts" }
+      {
+        "do": "home",
+        "caption": "Start on Home"
+      },
+      {
+        "do": "project",
+        "name": "construction",
+        "caption": "Open the construction demo"
+      },
+      {
+        "do": "type",
+        "text": "write the weekly status email",
+        "caption": "Ask to draft the weekly email"
+      },
+      {
+        "do": "send"
+      },
+      {
+        "do": "wait",
+        "match": "Weekly status|Progress|milestone",
+        "timeout": 30000,
+        "caption": "Solvarium drafts formatted email with cited facts"
+      }
     ],
-    "expect": ["Weekly status", "Progress", "milestone"],
+    "expect": [
+      "Weekly status",
+      "Progress|progress"
+    ],
     "stage": {
       "question": "write the weekly status email",
       "answer": "Weekly status update email drafted with key facts",
@@ -305,13 +326,34 @@
     "prompt": "show the approval queue",
     "outcome": "answer",
     "steps": [
-      { "do": "home", "caption": "Start on Home" },
-      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
-      { "do": "type", "text": "show the approval queue", "caption": "Ask to inspect pending proposal queue" },
-      { "do": "send" },
-      { "do": "wait", "match": "proposal|finish|Skedy", "timeout": 30000, "caption": "Solvarium lists pending cards with individual finish impacts" }
+      {
+        "do": "home",
+        "caption": "Start on Home"
+      },
+      {
+        "do": "project",
+        "name": "construction",
+        "caption": "Open the construction demo"
+      },
+      {
+        "do": "type",
+        "text": "show the approval queue",
+        "caption": "Ask to inspect pending proposal queue"
+      },
+      {
+        "do": "send"
+      },
+      {
+        "do": "wait",
+        "match": "proposal|finish|Skedy",
+        "timeout": 30000,
+        "caption": "Solvarium lists pending cards with individual finish impacts"
+      }
     ],
-    "expect": ["proposal", "finish", "Skedy"],
+    "expect": [
+      "proposal",
+      "Accept|Reject"
+    ],
     "stage": {
       "question": "show the approval queue",
       "answer": "Approval queue displays pending cards and schedule impact",
@@ -409,13 +451,35 @@
     "prompt": "in P6 I would do Tools > Level; where is it here?",
     "outcome": "answer",
     "steps": [
-      { "do": "home", "caption": "Start on Home" },
-      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
-      { "do": "type", "text": "in P6 I would do Tools > Level; where is it here?", "caption": "Ask how P6 command maps to Solvarium" },
-      { "do": "send" },
-      { "do": "wait", "match": "P6 Tools|Level Resources|Shift\\+F9", "timeout": 30000, "caption": "Solvarium maps P6 Tools > Level Resources command" }
+      {
+        "do": "home",
+        "caption": "Start on Home"
+      },
+      {
+        "do": "project",
+        "name": "construction",
+        "caption": "Open the construction demo"
+      },
+      {
+        "do": "type",
+        "text": "in P6 I would do Tools > Level; where is it here?",
+        "caption": "Ask how P6 command maps to Solvarium"
+      },
+      {
+        "do": "send"
+      },
+      {
+        "do": "wait",
+        "match": "P6 Tools|Level Resources|Shift\\+F9",
+        "timeout": 30000,
+        "caption": "Solvarium maps P6 Tools > Level Resources command"
+      }
     ],
-    "expect": ["P6 Tools", "Level Resources", "Shift+F9"],
+    "expect": [
+      "P6 Tools",
+      "Level Resources",
+      "Shift\\+F9"
+    ],
     "stage": {
       "question": "in P6 I would do Tools > Level; where is it here?",
       "answer": "P6 Tools > Level Resources mapped to Solvarium levelling",

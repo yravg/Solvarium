@@ -33,22 +33,54 @@
     "persona": "site planner / planning engineer",
     "summary": "Update schedule progress directly by dropping site progress spreadsheet.",
     "project": "construction",
-    "files": ["samples/tutorials/update/update-02-progress.csv"],
-    "prompt": "Update progress from this sheet",
+    "files": [
+      "samples/tutorials/update/update-02-progress.csv"
+    ],
+    "prompt": "Update progress from this sheet as of 19/07/2024",
     "outcome": "proposal",
     "steps": [
-      { "do": "home", "caption": "Start on Home" },
-      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
-      { "do": "drop", "files": ["samples/tutorials/update/update-02-progress.csv"], "caption": "Drop the site progress return" },
-      { "do": "type", "text": "Update progress from this sheet", "caption": "Ask to status the project" },
-      { "do": "send" },
-      { "do": "wait", "match": "progress|% complete", "timeout": 30000, "caption": "Maps columns, checks actuals, and proposes progress updates" },
-      { "do": "click", "target": "accept", "caption": "Accept applies progress updates in one undo step" }
+      {
+        "do": "home",
+        "caption": "Start on Home"
+      },
+      {
+        "do": "project",
+        "name": "construction",
+        "caption": "Open the construction demo"
+      },
+      {
+        "do": "drop",
+        "files": [
+          "samples/tutorials/update/update-02-progress.csv"
+        ],
+        "caption": "Drop the site progress return"
+      },
+      {
+        "do": "type",
+        "text": "Update progress from this sheet as of 19/07/2024",
+        "caption": "Ask to status the project, with the status date"
+      },
+      {
+        "do": "send"
+      },
+      {
+        "do": "wait",
+        "match": "progress|% complete",
+        "timeout": 30000,
+        "caption": "Maps columns, checks actuals, and proposes progress updates"
+      },
+      {
+        "do": "click",
+        "target": "accept",
+        "caption": "Accept applies progress updates in one undo step"
+      }
     ],
-    "expect": ["progress"],
+    "expect": [
+      "progress"
+    ],
     "stage": {
       "file": "update-02-progress.csv",
-      "question": "Update progress from this sheet",
+      "question": "Update progress from this sheet as of 19/07/2024",
       "answer": "Progress proposed: A2 100% complete, A3 started with 50%",
       "payoff": "Accepted, one undo step"
     },
@@ -353,22 +385,56 @@
     "persona": "planning engineer with QS",
     "summary": "Convert installed physical quantities to percentage complete against total scope.",
     "project": "construction",
-    "files": ["samples/tutorials/update/update-14-quantities.csv"],
-    "prompt": "update progress from these installed quantities",
+    "files": [
+      "samples/tutorials/update/update-14-quantities.csv"
+    ],
+    "prompt": "update progress from these installed quantities as of 19/07/2024",
     "outcome": "proposal",
     "steps": [
-      { "do": "home", "caption": "Start on Home" },
-      { "do": "project", "name": "construction", "caption": "Open the project" },
-      { "do": "drop", "files": ["samples/tutorials/update/update-14-quantities.csv"], "caption": "Drop installed quantities return" },
-      { "do": "type", "text": "update progress from these installed quantities", "caption": "Calculate percentage complete from quantities" },
-      { "do": "send" },
-      { "do": "wait", "match": "progress|% complete|installed", "timeout": 30000, "caption": "Calculates progress percentage from installed vs total quantities" },
-      { "do": "click", "target": "accept", "caption": "Accept applies quantity-derived progress to the schedule" }
+      {
+        "do": "home",
+        "caption": "Start on Home"
+      },
+      {
+        "do": "project",
+        "name": "construction",
+        "caption": "Open the project"
+      },
+      {
+        "do": "drop",
+        "files": [
+          "samples/tutorials/update/update-14-quantities.csv"
+        ],
+        "caption": "Drop installed quantities return"
+      },
+      {
+        "do": "type",
+        "text": "update progress from these installed quantities as of 19/07/2024",
+        "caption": "Calculate percentage complete from quantities"
+      },
+      {
+        "do": "send"
+      },
+      {
+        "do": "wait",
+        "match": "progress|% complete|installed",
+        "timeout": 30000,
+        "caption": "Calculates progress percentage from installed vs total quantities"
+      },
+      {
+        "do": "click",
+        "target": "accept",
+        "caption": "Accept applies quantity-derived progress to the schedule"
+      }
     ],
-    "expect": ["progress", "% complete", "installed"],
+    "expect": [
+      "progress",
+      "% complete",
+      "installed"
+    ],
     "stage": {
       "file": "update-14-quantities.csv",
-      "question": "update progress from these installed quantities",
+      "question": "update progress from these installed quantities as of 19/07/2024",
       "answer": "A4: 25% calculated from 90 of 360 installed",
       "payoff": "Physical quantity progress converted to % without manual math"
     },
@@ -438,18 +504,39 @@
     "summary": "Identify activities that were planned to start or finish by the data date but lack progress reports.",
     "project": "construction",
     "files": [],
-    "prompt": "what is due but not reported?",
+    "prompt": "what is due but not reported as of 12/08/2024?",
     "outcome": "answer",
     "steps": [
-      { "do": "home", "caption": "Start on Home" },
-      { "do": "project", "name": "construction", "caption": "Open the project" },
-      { "do": "type", "text": "what is due but not reported?", "caption": "Check for missing progress reports" },
-      { "do": "send" },
-      { "do": "wait", "match": "Due but not reported|planned start", "timeout": 30000, "caption": "Lists overdue unreported work grouped by discipline" }
+      {
+        "do": "home",
+        "caption": "Start on Home"
+      },
+      {
+        "do": "project",
+        "name": "construction",
+        "caption": "Open the project"
+      },
+      {
+        "do": "type",
+        "text": "what is due but not reported as of 12/08/2024?",
+        "caption": "Check for missing progress reports at the status date"
+      },
+      {
+        "do": "send"
+      },
+      {
+        "do": "wait",
+        "match": "Due but not reported|planned start",
+        "timeout": 30000,
+        "caption": "Lists overdue unreported work"
+      }
     ],
-    "expect": ["Due but not reported", "planned start"],
+    "expect": [
+      "Due but not reported",
+      "planned start"
+    ],
     "stage": {
-      "question": "what is due but not reported?",
+      "question": "what is due but not reported as of 12/08/2024?",
       "answer": "Due but not reported: A3 Site clearing should have started",
       "payoff": "Immediate chase list before closing update period"
     },
