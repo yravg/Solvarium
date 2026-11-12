@@ -74,3 +74,5 @@ docs/design/home-tab-canvas/renders/
 /app/.sync-backup/
 # SchedGen local model: trained on client files (AIRL_P6_DIR, AIRL_SPIDER_DIR, SCHEDGEN_LOCAL_DIRS); never committed (docs/handoff/schedgen.md)
 /app/schedgen.local/
+# real-app tutorial videos (app/scripts/record-tutorials.mjs output copied for the Tutorials window; large binaries, never committed)
+/app/public/tutorials/
