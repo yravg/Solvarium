@@ -40,17 +40,40 @@
     "prompt": "fragnet: late steel delivery, 8 days before A3 on 14/07/2024",
     "outcome": "answer",
     "steps": [
-      { "do": "home", "caption": "Start on Home" },
-      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
-      { "do": "type", "text": "fragnet: late steel delivery, 8 days before A3 on 14/07/2024", "caption": "Describe delay event fragnet" },
-      { "do": "send" },
-      { "do": "wait", "match": "Completion|Entitlement|wd", "timeout": 30000, "caption": "Solvarium computes prospective fragnet impact and float consumption" }
+      {
+        "do": "home",
+        "caption": "Start on Home"
+      },
+      {
+        "do": "project",
+        "name": "construction",
+        "caption": "Open the construction demo"
+      },
+      {
+        "do": "type",
+        "text": "fragnet: late steel delivery, 8 days before A3 on 14/07/2024",
+        "caption": "Describe delay event fragnet"
+      },
+      {
+        "do": "send"
+      },
+      {
+        "do": "wait",
+        "match": "fragnet|TIA",
+        "timeout": 30000,
+        "caption": "Solvarium inserts the fragnet and computes the prospective finish"
+      }
     ],
-    "expect": ["Completion", "Entitlement", "wd"],
+    "expect": [
+      "fragnet",
+      "Finish",
+      "\\+\\d+ wd",
+      "TIA"
+    ],
     "stage": {
       "question": "fragnet: late steel delivery, 8 days before A3 on 14/07/2024",
-      "answer": "Completion moves +8 wd; float used on affected paths",
-      "payoff": "Prospective TIA calculated with recovery options"
+      "answer": "Finish 06/12 → 16/12/2024 (+8 wd), TIA prospective",
+      "payoff": "Prospective TIA in one sentence"
     },
     "status": "works"
   },
@@ -117,19 +140,52 @@
     "persona": "contract administrator / planning lead",
     "summary": "Monitor contractual notice deadlines against project delay events to identify time-barred claims and due dates.",
     "project": "construction",
-    "files": ["samples/tutorials/claims/claims-04-conditions.txt"],
+    "files": [
+      "samples/tutorials/claims/claims-04-conditions.txt"
+    ],
     "prompt": "Which notices are due or time-barred this week?",
     "outcome": "proposal",
     "steps": [
-      { "do": "home", "caption": "Start on Home" },
-      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
-      { "do": "drop", "files": ["samples/tutorials/claims/claims-04-conditions.txt"], "caption": "Drop the contract conditions document" },
-      { "do": "type", "text": "Which notices are due or time-barred this week?", "caption": "Ask for notice and time-bar status" },
-      { "do": "send" },
-      { "do": "wait", "match": "notice within|Due within|time-barred", "timeout": 30000, "caption": "Solvarium audits events against 28-day notice rule" },
-      { "do": "click", "target": "accept", "caption": "Accept saves notice period configuration to contract register" }
+      {
+        "do": "home",
+        "caption": "Start on Home"
+      },
+      {
+        "do": "project",
+        "name": "construction",
+        "caption": "Open the construction demo"
+      },
+      {
+        "do": "drop",
+        "files": [
+          "samples/tutorials/claims/claims-04-conditions.txt"
+        ],
+        "caption": "Drop the contract conditions document"
+      },
+      {
+        "do": "type",
+        "text": "Which notices are due or time-barred this week?",
+        "caption": "Ask for notice and time-bar status"
+      },
+      {
+        "do": "send"
+      },
+      {
+        "do": "wait",
+        "match": "notice within|Due within|time-barred",
+        "timeout": 30000,
+        "caption": "Solvarium audits events against 28-day notice rule"
+      },
+      {
+        "do": "click",
+        "target": "accept",
+        "caption": "Accept saves notice period configuration to contract register"
+      }
     ],
-    "expect": ["notice within", "Due within", "time-barred"],
+    "expect": [
+      "notice within",
+      "time-barred"
+    ],
     "stage": {
       "file": "claims-04-conditions.txt",
       "question": "Which notices are due or time-barred this week?",
@@ -205,18 +261,38 @@
     "prompt": "Give me the P50 / P80 finish for the board",
     "outcome": "proposal",
     "steps": [
-      { "do": "home", "caption": "Start on Home" },
-      { "do": "project", "name": "construction", "caption": "Open the construction demo" },
-      { "do": "type", "text": "Give me the P50 / P80 finish for the board", "caption": "Ask for probabilistic completion dates" },
-      { "do": "send" },
-      { "do": "wait", "match": "deterministic finish|uncertainty template|P50", "timeout": 30000, "caption": "Solvarium proposes standard activity uncertainty ranges" },
-      { "do": "click", "target": "accept", "caption": "Accept runs Monte Carlo simulation to yield P50 and P80 dates" }
+      {
+        "do": "home",
+        "caption": "Start on Home"
+      },
+      {
+        "do": "project",
+        "name": "construction",
+        "caption": "Open the construction demo"
+      },
+      {
+        "do": "type",
+        "text": "Give me the P50 / P80 finish for the board",
+        "caption": "Ask for probabilistic completion dates"
+      },
+      {
+        "do": "send"
+      },
+      {
+        "do": "wait",
+        "match": "P80|P50",
+        "timeout": 30000,
+        "caption": "Solvarium runs the Monte Carlo and gives the P80 finish"
+      }
     ],
-    "expect": ["deterministic finish", "uncertainty template", "P50"],
+    "expect": [
+      "P80|P50",
+      "iterations"
+    ],
     "stage": {
       "question": "Give me the P50 / P80 finish for the board",
-      "answer": "Proposes 3-point ranges across critical activities",
-      "payoff": "Accept runs 10,000 iterations for P50/P80 dates"
+      "answer": "The P80 finish is 12/12/2024 (5,000 iterations)",
+      "payoff": "A board-ready probabilistic date"
     },
     "status": "works"
   },

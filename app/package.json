@@ -644,6 +644,7 @@
     "test:cost-control": "node scripts/test-cost-control.mjs",
     "test:delay-events": "node scripts/test-delay-events.mjs",
     "test:claims-chat": "node scripts/test-claims-chat.mjs",
+    "test:tutorial-manifest": "node scripts/test-tutorial-manifest.mjs",
     "test:sched-defects": "node scripts/test-sched-defects.mjs",
     "test:key-activate": "node scripts/test-key-activate.mjs",
     "test:activity-list": "node scripts/test-activity-list.mjs",
