@@ -8,7 +8,7 @@ Hub CLI (`~/.yraverage/hub.mjs`) is missing on this desk, so these sit here unti
 | T-CHROME-02 | done | Shell | P6 and Spider menu-bar mode wrap `BarComp` so Focus / title-fold sit on that row when the title bar is hidden. |
 | T-CHROME-03 | done | Home chat | Thread rail shows a one-line snippet of the last turn under the title. |
 | T-CHROME-04 | done | Header | Project pill grows up to 280 px and ellipsizes; Level / Optimize stay (T-02-10). |
-| T-CHROME-05 | P3 | Home | 320 px keyboard and empty-thread states were not re-viewed after the split layout. |
+| T-CHROME-05 | done | Home | Below 720 px the thread history rail is off (hamburger still lists chats). An empty open chat shows the thread + empty line; composer takes focus. |
 | T-CHROME-06 | done | Home chat | Archived chats sit in a collapsed Archived group; Restore on the row menu. Search still finds them. |
 | T-CHROME-07 | done | Home chat | Thread log now owns `overflow-y: auto` (Assist contract). Focus also hides `.wq-toprow` and `.home-mb`. |
 | T-TASTE-01 | skip | Gantt | Native `window.confirm`; treegrid `div role=row` U02; Ribbon toolbar U02. Owner skip. |

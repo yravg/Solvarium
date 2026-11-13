@@ -61,6 +61,7 @@ export default function HomeThread({ v, app }) { // app: the server answers (cha
   return (
     <div className="home-thr-log" role="log" aria-label={tr('ws.hub.thread')}>
       <PillLabels.Provider value={labelsOf}>
+        {!v.agMsgs.length && !v.agBusy ? <p className="home-thr-empty" data-testid="home-thread-empty">{tr('ws.hub.thread_empty')}</p> : null}
         {v.agMsgs.map(m => m.role === 'user' ? (
           <div key={m.key} className="ag-msg">
             <div className="ag-who">{tr('agenttab.you')}</div>
