@@ -456,9 +456,11 @@ if (sec('F10 scorecard', 'scorecard')) {
     ok(Object.values(FIX).every(Boolean), 'T-28-02: each fixture file is refused with a reason');
     for (const [name, why] of Object.entries(FIX)) {
       const msg = name + ': ' + why;
-      const hr = render('scorecard', ctxOf('scorecard', buildConstruction(), { v: { importError: msg } }));
+      const hr = render('scorecard', ctxOf('scorecard', null, { v: { importError: msg } }));
       ok(hr.includes('data-testid="scorecard-read-error"') && hr.includes(msg.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')) && hr.includes('Import another file') && !hr.includes('data-testid="composite"'), 'T-28-02: ' + name + ' names the reason, offers Import another file, shows no score');
     }
+    const kept = render('scorecard', ctxOf('scorecard', buildConstruction(), { v: { importError: 'bad.xer: nope' } }));
+    ok(!kept.includes('scorecard-read-error') && kept.includes('scorecard-screen'), 'T-28-02: a loaded project still scores after a later import fails');
     const z = render('scorecard', ctxOf('scorecard', { ...buildConstruction(), activities: [] }));
     ok(z.includes('data-testid="scorecard-not-rated"') && !z.includes('data-testid="composite"'), 'T-28-02: a project with zero activities is not rated, no partial score');
     const d = render('scorecard', ctxOf('scorecard', null));

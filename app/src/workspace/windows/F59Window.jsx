@@ -11,7 +11,24 @@ import { useSchedule, useExt, Chip, Btn, Del, Sec, Tabs, Seg, Num, Txt, Sel, Dat
 
 const fq = (v) => (v == null ? '–' : (Math.round(v * 1000) / 1000).toLocaleString('en-GB', { maximumFractionDigits: 3 }));
 
+function F59Unreadable({ api }) {
+  const t = api.t;
+  return (
+    <div className="c6" data-testid="f59-unreadable">
+      <div className="c6-body">
+        <div className="c6-note" role="alert">{t('ws.mat.unreadable')}</div>
+        <Btn onClick={() => api.setExt('F59', M.emptyMaterials(), t('ws.mat.clear'))} testid="f59-clear">{t('ws.mat.clear')}</Btn>
+      </div>
+    </div>
+  );
+}
+
 export default function F59Window({ api }) {
+  if (!M.materialsReadable(api.ext('F59'))) return <F59Unreadable api={api} />;
+  return <F59Body api={api} />;
+}
+
+function F59Body({ api }) {
   const t = api.t, prefs = React.useMemo(() => api.prefs('F59'), [api]);
   const S = useSchedule(api);
   const [mats, save] = useExt(api, 'F59', M.normalizeMaterials);

@@ -344,7 +344,7 @@ export const ioActions = {
       const mime = template ? 'application/vnd.ms-excel.sheet.macroEnabled.12' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
       this.downloadBlob(this.exportBase() + (template ? '-schedmate.xlsm' : '-gantt.xlsx'), new Blob([buf], { type: mime }));
       if (warnings.length) this.pushUpdate('export', 'Excel export', warnings.join('; '));
-    } catch (err) { this.setState({ importError: 'Excel export: ' + err.message }); }
+    } catch (err) { this.pushUpdate('export', 'Excel export', err.message); }
   },
   // Minimal PSPLIB single-mode writer (one mode, renewable resources only); parseSM() reads it back.
   projectToSM(p) {
@@ -435,7 +435,7 @@ export const ioActions = {
       });
     } catch (err) {
       console.error('ZIP export failed', err);
-      this.setState({ importError: 'ZIP export: ' + (err && err.message || String(err)) });
+      this.pushUpdate('export', 'ZIP export', err && err.message || String(err));
     }
   },
   onExportReproducibility() {

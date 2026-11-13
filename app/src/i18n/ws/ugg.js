@@ -70,7 +70,8 @@ const S = {
   'ws.gt.mat_pill': ['Materials mode · {n} of {m} activities use material', 'Mode material · {n} dari {m} aktivitas memakai material'],
   'ws.gt.mat_help': ['Only work that uses material is listed (F68). Rows under each activity are its materials.', 'Hanya pekerjaan yang memakai material yang ditampilkan (F68). Baris di bawah tiap aktivitas adalah materialnya.'],
   'ws.gt.empty': ['The project has no activities yet.', 'Proyek ini belum punya aktivitas.'],
-  'ws.gt.empty_hint': ['Import a schedule, or double-click the chart to add one.', 'Impor jadwal, atau klik dua kali bagan untuk menambah satu.'],
+  'ws.gt.empty_hint': ['Import a schedule, or add the first activity.', 'Impor jadwal, atau tambah aktivitas pertama.'],
   'ws.gt.empty_open': ['Open a project', 'Buka proyek'],
+  'ws.gt.empty_add': ['Add activity', 'Tambah aktivitas'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };
