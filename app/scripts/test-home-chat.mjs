@@ -225,6 +225,7 @@ ok(tab.includes('<SetupBox') && tab.includes('<ChatList'), 'the side menu mounts
 ok(src('views/chat/ChatList.jsx').includes('home-chat-m-restore') && src('views/chat/ChatList.jsx').includes("defaultOpen={g.key !== 'archived'}"), 'Archived group starts closed; Restore is on the row menu');
 ok(src('views/AgentTab.jsx').includes('hist-snip') && src('state/agentChat.js').includes('lastTurnSnippet'), 'Assist history rows show the last turn');
 ok(/-webkit-line-clamp: 2/.test(src('views/chat/chat.css')) && /-webkit-line-clamp: 2/.test(src('views/agent-page.css')), 'Home and Assist last-turn previews wrap to two lines');
+ok(/\.hc-row \.home-sr \.hc-snip/.test(src('views/chat/chat.css')), 'Home snippet nowrap from .home-sr span does not win');
 const code = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"])\/\/.*$/gm, '$1');
 ok(cmp.includes('v.onAgentSend(') && !/resolveEditIntent|normalizeArgs|wsCommit|\.commit\(/.test(code(cmp)) && !/resolveEditIntent|normalizeArgs|wsCommit/.test(code(src('views/chat/CompareColumns.jsx'))), 'Auto and offline turns go through v.onAgentSend (normalizeArgs then resolveEditIntent inside); the view never edits');
 
