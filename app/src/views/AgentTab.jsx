@@ -11,7 +11,8 @@ import BrainView from './BrainView.jsx';
 const ScheduleBuilder = React.lazy(() => import('./ScheduleBuilder.jsx')); // loads with its two language tables when the planner opens it
 import AuditLogView from './AuditLogView.jsx';
 import LazyBoundary from './LazyBoundary.jsx';
-import { tr } from '../i18n/index.js';
+import { tr, addStrings } from '../i18n/index.js';
+import chatStrings from '../i18n/ws/chat.js';
 import { PRESETS, fillPreset } from '../agent/presets.js';
 import { G } from '../workspace/shell/glyphs.jsx';
 import { Select, Table, Tabs, Th } from '../design/ui/index.jsx';
@@ -23,6 +24,7 @@ import { bestEffort } from '../util/safe.js';
 import { keyActivate } from '../util/keyActivate.js';
 import { FirstLookToggle } from './HomeFirstLook.jsx';
 import { getQuick } from '../workspace/logic/quick.js';
+addStrings(chatStrings);
 
 const mono = "var(--font-mono)";
 const card = { background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 8 };
@@ -44,6 +46,35 @@ export function MsgTools({ m }) {
   );
 }
 
+function HistGroup({ g }) {
+  const [open, setOpen] = useState(!g.collapsed);
+  const label = g.collapsed ? tr('ws.chat.g_archived') : g.label;
+  const head = g.collapsed
+    ? <button type="button" className="hist-group" data-testid="agent-hist-archived" aria-expanded={open} onClick={() => setOpen(o => !o)} style={{ display: 'block', width: '100%', border: 0, background: 'transparent', textAlign: 'start', cursor: 'pointer' }}>{label}</button>
+    : <div className="hist-group">{label}</div>;
+  return (
+    <div>
+      {head}
+      {open ? g.items.map(s => (
+        <div key={s.id} className={'hist-row' + (s.active ? ' on' : '')} tabIndex={0} onClick={s.onOpen} onKeyDown={keyActivate(s.onOpen)}>
+          <span className="hist-title">{s.title}</span>
+          {s.snippet && s.snippet.toLowerCase() !== (s.title || '').toLowerCase() ? <span className="hist-snip">{s.snippet}</span> : null}
+          <span className="hist-meta">{s.meta}</span>
+          {s.active
+            ? <input key={s.tags.join()} className="hist-tags" defaultValue={s.tags.join(', ')} placeholder={tr('agenttab.tags')} aria-label={tr('agenttab.tags')} maxLength={200}
+                onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} onBlur={(e) => { if (e.target.value !== s.tags.join(', ')) s.onTags(e.target.value); }} />
+            : s.tags.length ? <span className="hist-meta hist-tags">{s.tags.map(x => '#' + x).join(' ')}</span> : null}
+          {s.onFork ? <button type="button" className="hist-f" title={tr('agenttab.start_a_new_chat_from_this_reply')} aria-label={tr('agenttab.fork') + ': ' + s.title} onClick={(e) => { e.stopPropagation(); s.onFork(); }}>{tr('agenttab.fork')}</button> : null}
+          {s.archived
+            ? <button type="button" className="hist-f" data-testid="agent-hist-restore" onClick={(e) => { e.stopPropagation(); s.onRestore && s.onRestore(); }}>{tr('ws.chat.m_restore')}</button>
+            : <button type="button" className="hist-f" data-testid="agent-hist-archive" onClick={(e) => { e.stopPropagation(); s.onArchive && s.onArchive(); }}>{tr('ws.chat.m_archive')}</button>}
+          <button type="button" className="hist-x" aria-label={tr('agenttab.delete_chat', { title: s.title })} onClick={(e) => { e.stopPropagation(); s.onDelete(); }}>×</button>
+        </div>
+      )) : null}
+    </div>
+  );
+}
+
 export function HistorySection({ sec }) { // also the dock's history list (DockAgent.jsx); a row with onFork shows a Fork button
   const [open, setOpen] = useState(true);
   return (
@@ -51,24 +82,7 @@ export function HistorySection({ sec }) { // also the dock's history list (DockA
       <button type="button" className="hist-sec" onClick={() => setOpen(o => !o)} aria-expanded={open}>
         <span style={{ transform: open ? 'none' : 'rotate(-90deg)', transition: 'transform .15s', display: 'inline-block' }}>▾</span> {sec.label} ({sec.count})
       </button>
-      {open ? sec.groups.map(g => (
-        <div key={g.label}>
-          <div className="hist-group">{g.label}</div>
-          {g.items.map(s => (
-            <div key={s.id} className={'hist-row' + (s.active ? ' on' : '')} tabIndex={0} onClick={s.onOpen} onKeyDown={keyActivate(s.onOpen)}>
-              <span className="hist-title">{s.title}</span>
-              {s.snippet && s.snippet.toLowerCase() !== (s.title || '').toLowerCase() ? <span className="hist-snip">{s.snippet}</span> : null}
-              <span className="hist-meta">{s.meta}</span>
-              {s.active
-                ? <input key={s.tags.join()} className="hist-tags" defaultValue={s.tags.join(', ')} placeholder={tr('agenttab.tags')} aria-label={tr('agenttab.tags')} maxLength={200}
-                    onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} onBlur={(e) => { if (e.target.value !== s.tags.join(', ')) s.onTags(e.target.value); }} />
-                : s.tags.length ? <span className="hist-meta hist-tags">{s.tags.map(x => '#' + x).join(' ')}</span> : null}
-              {s.onFork ? <button type="button" className="hist-f" title={tr('agenttab.start_a_new_chat_from_this_reply')} aria-label={tr('agenttab.fork') + ': ' + s.title} onClick={(e) => { e.stopPropagation(); s.onFork(); }}>{tr('agenttab.fork')}</button> : null}
-              <button type="button" className="hist-x" aria-label={tr('agenttab.delete_chat', { title: s.title })} onClick={(e) => { e.stopPropagation(); s.onDelete(); }}>×</button>
-            </div>
-          ))}
-        </div>
-      )) : null}
+      {open ? sec.groups.map(g => <HistGroup key={g.label} g={g} />) : null}
       {open && !sec.count ? <div style={{ padding: '2px 12px 8px', fontSize: 11, color: '#8F8F8F' }}>{sec.key === 'tasks' ? tr('agenttab.task_presets_start_here') : tr('agenttab.no_chats_yet')}</div> : null}
     </div>
   );

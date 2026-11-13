@@ -167,6 +167,10 @@ export const agentActions = {
     this.sessions.remove(id);
     this.setState(s => ({ agent: { ...s.agent, sessRev: s.agent.sessRev + 1, ...(s.agent.sessionId === id ? { msgs: [], sessionId: null, preset: null } : {}) } }));
   },
+  agentSessionArchive(id, on) {
+    if (!this.sessions || !this.sessions.patch(id, { archived: !!on })) return;
+    this.setState(s => ({ agent: { ...s.agent, sessRev: s.agent.sessRev + 1 } }));
+  },
   agentSessionTags(id, text) {
     this.sessions.setTags(id, text);
     this.setState(s => ({ agent: { ...s.agent, sessRev: s.agent.sessRev + 1 } }));

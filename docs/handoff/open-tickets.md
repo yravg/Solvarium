@@ -15,6 +15,7 @@ Hub CLI (`~/.yraverage/hub.mjs`) is missing on this desk, so these sit here unti
 | T-CHROME-09 | done | Home chat | Thread composer is 112 px (hub stays 68 px) and the user can drag it taller, capped at 40 vh so the log stays. |
 | T-CHROME-10 | done | Assist | Assist page type box starts at 72 px / 13 px type (the dock composer is unchanged). |
 | T-CHROME-11 | done | Assist | Focus hides Examples / Templates / Build / Audit and the scenario strip. Thread and Network stay. |
+| T-CHROME-12 | done | Assist | Assist / dock History puts archived chats in a collapsed Archived group with Restore, the same as Home. Search still finds them. |
 | T-TASTE-01 | skip | Gantt | Native `window.confirm`; treegrid `div role=row` U02; Ribbon toolbar U02. Owner skip. |
 | T-TASTE-02 | skip | Assure | Acceleration scrim U02 (SCH-08); Acumen Fuse tripwire hex; PlanLab / Simulate series colours; 8.5–9.5 px Gantt headers. Owner skip. |
 | T-TASTE-03 | done | Schedule | Crash Step / Least / Full / Undo / Reset and Candidates From-schedule / Accept / Choose name why they are off. Step log rows activate on Space as well as Enter. |
