@@ -97,7 +97,7 @@ export default function FuseMetrics({ ctx }) {
   const selRows = sel ? (() => { const ids = new Set(sel.r.ids); return sel.rb.rows.filter(r => ids.has(r.id)); })() : [];
 
   return (
-    <>
+    <div className="anq">
       <div className="panel" data-testid="fuse-panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <div className="ph" style={{ flexWrap: 'wrap', gap: 8 }}>
           <span className="lbl">{tr('ws.fuse.title')}</span>
@@ -211,6 +211,6 @@ export default function FuseMetrics({ ctx }) {
           </div>
         </> : <div style={{ padding: '10px 14px', fontSize: 11.5, color: 'var(--muted)' }}>{tr('ws.fuse.browser_hint')}</div>}
       </div>
-    </>
+    </div>
   );
 }

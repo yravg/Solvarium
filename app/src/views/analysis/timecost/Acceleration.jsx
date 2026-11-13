@@ -340,7 +340,7 @@ export default function Acceleration({ ctx, C, full }) {
       </section>
       {toOpen && toResult && (
         <div className="tc-to-layer">
-          <button type="button" className="tc-to-scrim" aria-label={tr('timecost.to_close')} data-testid="tc-to-scrim" onClick={() => setToOpen(false)} />
+          <div className="tc-to-scrim" data-testid="tc-to-scrim" onClick={() => setToOpen(false)} />
           <div className="panel tc-to-dialog" role="dialog" aria-modal="true" aria-label={tr('timecost.to_result')} data-testid="tc-to-result" onKeyDown={e => { if (e.key === 'Escape') setToOpen(false); }}
             style={{ width: 460, maxWidth: 'calc(100vw - 32px)', maxHeight: 'calc(100vh - 48px)', overflow: 'auto', padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div className="tc-box-row"><b>{tr('timecost.to_result')}</b><StatusPill tone={toResult.reached ? 'ok' : 'warn'} testid="tc-to-status">{toResult.reached ? tr('timecost.to_reached') : tr('timecost.to_not_reached')}</StatusPill></div>
