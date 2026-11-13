@@ -21,7 +21,7 @@ const fixtureS = () => FIXTURE || (FIXTURE = (() => { const p = buildConstructio
 const NUM_FIELDS = new Set(['dur', 'rem', 'tf_wd', 'tf', 'crew', 'lag']);
 import { loadSchemes, saveSchemes, createSet, updateSet, duplicateSet, deleteSet, attachSet, attachedSet, schemeOfSet, activeScheme, projectKeyOf, browserStore } from '../../../analysis/quality/schemeStore.js';
 import { keyActivate } from '../../../util/keyActivate.js';
-import { assureReadError } from './Quality.jsx';
+import { assureReadError, assureDemoBand } from './Quality.jsx';
 
 // Assurance · Metrics (Metrics.dc.html, F08/F09): metric library, the project's scheme, edit one metric, JSON profile.
 const COLS = '34px 160px 1fr 136px 30px 132px 44px 12px';
@@ -242,7 +242,9 @@ export default function Metrics({ ctx }) {
   const selChip = ctx.isDemo && selRow.def.code === 'FL1' ? tr('quality.fail_6_7') : chipTxt(ev.def ? ev : { ...ev, def: d });
 
   return (
-    <div className="anq anq-split" data-testid="metrics-screen">
+    <div className="anq" data-testid="metrics-screen">
+      {assureDemoBand(ctx)}
+      <div className="anq-split">
       <div className="panel anq-main">
         <div className="ph"><span className="lbl">{tr('quality.metric_library')}</span><span style={{ fontSize: 12, color: 'var(--muted)' }}>{tr('quality.metrics_categories_values_for_data_date', { total, length: CATEGORIES.length, rev: ctx.meta.rev, dataDate: ctx.meta.dataDate })}</span><div style={{ flexGrow: 1 }} />
           <div className="seg">{[['all', tr('quality.all')], ['in', tr('quality.in_scheme', { nIn })], ['nc', tr('quality.not_computable', { nNc })]].map(([k, l]) => <button key={k} type="button" className={'pill' + (filter === k ? ' on' : '')} onClick={() => setFilter(k)}>{l}</button>)}</div>
@@ -283,7 +285,7 @@ export default function Metrics({ ctx }) {
         </div>
         <div style={{ flexGrow: 1 }} />
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 14px', borderTop: '1px solid var(--line)', fontSize: 11, color: 'var(--muted)' }}>
-          <span className="mono" style={{ fontSize: 11 }}>{tr('quality.showing_of', { length: shown.length, total, v2: shown.length < total && filter === 'all' ? tr('quality.scroll_for_more') : '' })}</span><span>·</span><span>{tr('quality.not_computable_the_data_is_missing_and')}</span><div style={{ flexGrow: 1 }} /><span className="cb on" /><span className="mono" style={{ fontSize: 11 }}>{tr('quality.in_this_project_s_scheme')}</span>
+          <span className="mono" style={{ fontSize: 11 }}>{tr('quality.showing_of', { length: shown.length, total, v2: shown.length < total && filter === 'all' ? tr('quality.scroll_for_more') : '' })}</span><span>·</span><span>{tr('quality.not_computable_the_data_is_missing_and')}</span><div style={{ flexGrow: 1 }} /><span className="cb on" /><span className="mono" style={{ fontSize: 11 }}>{ctx.isDemo ? tr('quality.demo_scheme_locked') : tr('quality.in_this_project_s_scheme')}</span>
         </div>
       </div>
 
@@ -436,6 +438,7 @@ export default function Metrics({ ctx }) {
           <pre className="anq-code">{storedText(d, weight)}</pre>
         </div>
       </aside>
+      </div>
     </div>
   );
 }

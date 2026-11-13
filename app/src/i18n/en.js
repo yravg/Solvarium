@@ -1107,6 +1107,8 @@ export default {
   'quality.in_file': 'In file',
   'quality.in_scheme': 'In scheme · {nIn}',
   'quality.in_this_project_s_scheme': 'in this project\'s scheme',
+  'quality.demo_scheme_locked': 'Demo set. Open a project to change the scheme.',
+  'quality.demo_not_open': 'The figures below show demo data, not the open schedule. Validation scores the open schedule.',
   'quality.incomplete_tf_wd_own_calendar': '{incN} incomplete · TF wd, own calendar',
   'quality.is_already_in_the_scheme_pick_a_metric': '{code} is already in the scheme · pick a metric without a tick',
   'quality.library': 'Library',

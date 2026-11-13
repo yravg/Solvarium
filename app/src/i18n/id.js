@@ -1107,6 +1107,8 @@ export default {
   'quality.in_file': 'Di file',
   'quality.in_scheme': 'Dalam skema · {nIn}',
   'quality.in_this_project_s_scheme': 'dalam skema proyek ini',
+  'quality.demo_scheme_locked': 'Set demo. Buka proyek untuk mengubah skema.',
+  'quality.demo_not_open': 'Angka di bawah memakai data demo, bukan jadwal yang terbuka. Validation menilai jadwal yang terbuka.',
   'quality.incomplete_tf_wd_own_calendar': '{incN} belum selesai · TF wd, kalender sendiri',
   'quality.is_already_in_the_scheme_pick_a_metric': '{code} sudah ada dalam skema · pilih metrik tanpa centang',
   'quality.library': 'Pustaka',
