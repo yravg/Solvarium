@@ -154,6 +154,7 @@ html.ws-focus .gt-row, html.ws-focus .rb-row, html.ws-focus .home-mb, html.ws-fo
 /* title bar folded on its own (the chevron on the tab row); focus already hides .gt-row */
 html.ws-chrome-min:not(.ws-focus) .gt-row { display: none !important; }
 .wq-focus-pill { position: fixed; top: 10px; right: 14px; z-index: 100; display: flex; align-items: center; gap: 10px; padding: 5px 6px 5px 12px; border-radius: 999px; background: var(--ink); color: var(--on-ink-2); font: 600 11.5px var(--font-sans); box-shadow: 0 8px 22px -10px rgba(10,24,20,.7); opacity: .9; }
+html.ws-focus .wq-focus-pill { top: 40px; } /* below the tab row so it does not cover the Focus button */
 .wq-focus-pill:hover { opacity: 1; }
 .wq-focus-pill kbd { background: var(--ink-2); border-color: var(--ink-line-2); color: var(--ink-muted); }
 

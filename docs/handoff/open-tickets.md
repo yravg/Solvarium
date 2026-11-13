@@ -19,6 +19,7 @@ Codes are local; commit bodies still use `PRD: T-xx-yy`. Do not run Hub CLI (`hu
 | T-CHROME-13 | done | Shell | Focus button shows the word Focus (not only a maximize icon) so it is findable on the title bar. |
 | T-CHROME-14 | done | Home | Focus hides the Home hub side menu so the greeting and composer take the width. |
 | T-CHROME-15 | done | Home | Focus folds the Home thread chat list to a stub; click the stub to peek it over the thread, like Assist. |
+| T-CHROME-16 | done | Shell | Focus exit pill sits below the tab row so it does not cover the Focus button. |
 | T-TASTE-01 | skip | Gantt | Native `window.confirm`; treegrid `div role=row` U02; Ribbon toolbar U02. Owner skip. |
 | T-TASTE-02 | skip | Assure | Acceleration scrim U02 (SCH-08); Acumen Fuse tripwire hex; PlanLab / Simulate series colours; 8.5–9.5 px Gantt headers. Owner skip. |
 | T-TASTE-03 | done | Schedule | Crash Step / Least / Full / Undo / Reset and Candidates From-schedule / Accept / Choose name why they are off. Step log rows activate on Space as well as Enter. |
