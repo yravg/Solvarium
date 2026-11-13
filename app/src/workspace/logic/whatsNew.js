@@ -48,6 +48,8 @@ export const RELEASES = [
       t('agent', 'hdr-focus', 'Press Focus. Assist keeps Thread and Network. Examples, Templates, Build and Audit step aside.')),
     e('T-CHROME-12', 'improved', 'Assist History can restore archived chats', 'Archived chats leave the Assist and dock date groups and sit in a collapsed Archived group. Restore puts them back. Search still finds them, the same as Home.',
       t('agent', 'agent-hist-archived', 'Open History. Archived chats sit in a collapsed group. Restore puts one back in Today.')),
+    e('T-CHROME-13', 'improved', 'Focus is labelled on the title bar', 'The Focus control shows the word Focus, not only a maximize icon, so it is findable next to the window controls.',
+      t('home', 'hdr-focus', 'The Focus button is on the title bar, left of the window controls. It says Focus.')),
   ] },
   { id: 'industry-demos', date: '2026-11-11', title: 'Industry demo projects', entries: [
     gap(e('T-DEMO-01', 'new', 'Eight industry demo projects in Spider format', 'Projects > Demos has a folder per industry (office tower, bridge, offshore hook-up, refinery turnaround, solar farm, pipeline, mine, hospital fit-out). Each has five progress updates with actuals and costs, plus optimistic, expected and pessimistic files, so earned value, the update trend and the three-scenario Monte Carlo work as they do on the 1km road demo. The files are written by Solvarium; nobody has opened them in Spider Project yet.',
