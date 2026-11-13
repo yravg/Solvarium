@@ -157,3 +157,6 @@ html {
     .ag-bar .ui-tabs { --tab-px: 8px; }
   }
 }
+
+html.ws-focus .ag-main > .ag-bar .ag-acts,
+html.ws-focus .ag-main > .ag-scen { display: none !important; }
