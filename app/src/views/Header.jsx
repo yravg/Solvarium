@@ -307,7 +307,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
       <div className="gt-island">
         <div className="gt-row" data-tauri-drag-region>
           <BrandLogo id="sv-g-hdr" />
-          <div className="switcher-box" style={{ position: 'relative', minWidth: 96, flex: '0 1 auto' }}>
+          <div className="switcher-box" style={{ position: 'relative', minWidth: 96, maxWidth: 280, flex: '1 1 160px' }}>
             <button onClick={v.onSwitchToggle} className={'pill on switcher' + (v.switchOpen ? ' open' : '')} title={tr('ws.hdr.switch_tip') + ': ' + projPill(v.switchLabel, app)} aria-label={tr('ws.hdr.switch_tip') + ': ' + projPill(v.switchLabel, app)} onContextMenu={(e) => { if (!pv) return; e.preventDefault(); setPillMenu(true); }} data-testid="switcher"><G n="folder" s={14} /><span className="hdr-proj" data-testid="switcher-name">{projPill(v.switchLabel, app)}</span><G n="chevd" s={12} /></button>
             {pillMenu && pv ? <>
               <div className="menu-backdrop" onClick={() => setPillMenu(false)} onContextMenu={(e) => { e.preventDefault(); setPillMenu(false); }} />
