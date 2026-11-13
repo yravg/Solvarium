@@ -104,7 +104,7 @@ export default async function u09(h) {
   // focus mode
   await uclick('u09-focus');
   await pg.waitForSelector(T('wq-focus-pill'));
-  ok(await pg.locator('.gtop').isHidden() && await pg.locator(T('ws-status')).isHidden() && await pg.locator(T('wq-strip')).isHidden(), 'focus mode hides the header, KPI strip, strip and status bar');
+  ok(await pg.locator('.gt-row').isHidden() && await pg.locator('.gtop').isVisible() && await pg.locator(T('ws-status')).isHidden() && await pg.locator(T('wq-strip')).isHidden(), 'focus mode hides the title row, KPI strip, strip and status bar; the tab row stays');
   ok(await pg.locator(T('gantt-scroll')).isVisible(), 'the chart keeps the whole window');
   await h.shot('u09-focus');
   await pg.keyboard.press('Escape');
