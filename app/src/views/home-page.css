@@ -98,8 +98,11 @@
 /* home chat inline: after a send the centre column is the thread (views/HomeThread.jsx); the composer stays at the foot of the view */
 .home-pg:has(> .home-thr), .home-pg-thr { padding: 0; }
 .home-pg-thr { overflow: hidden; display: flex; flex-direction: column; }
-.home-thr-split { flex: 1; min-height: 0; min-width: 0; display: flex; }
+.home-thr-split { flex: 1; min-height: 0; min-width: 0; display: flex; position: relative; }
 .home-thr-rail { width: 280px; max-width: 40%; overflow: auto; }
+.home-thr-split > .rail { flex: none; min-height: 0; }
+.home-thr-split > .rail .home-thr-rail { width: auto; max-width: none; height: 100%; }
+.home-thr-split > .rail[data-peek] { position: absolute; top: 0; bottom: 0; left: 0; z-index: 45; background: var(--panel); box-shadow: var(--shadow-pop); }
 .home-col.home-thr { max-width: none; margin: 0; flex: 1; min-width: 0; min-height: 0; overflow: hidden; padding: 0 24px; display: flex; flex-direction: column; }
 .home-thr { min-height: 0; }
 .home-thr-bar { flex: none; background: var(--surface); display: flex; align-items: center; gap: 8px; padding: 16px 0 10px; border-bottom: 1px solid var(--line); min-width: 0; }
