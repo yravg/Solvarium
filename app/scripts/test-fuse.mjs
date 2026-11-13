@@ -233,7 +233,7 @@ console.log('\n— Fuse screen (Assurance · Fuse) —');
     chk(/data-testid="fuse-phase-score"[^>]*>33%</.test(h), 'phase Score 2024 = the ribbon Score (33 %)');
     chk((html({ field: '_wbs1' }).match(/data-testid="fuse-ribbon"/g) || []).length === 2, 'ribbons by WBS level 1: Civil and (blank)');
     chk((html({ view: 1 }).match(/data-testid="fuse-cell"/g) || []).length === 16, 'DCMA 14 Point view: 16 metric columns');
-    chk(html({}, null).includes('fuse-empty'), 'no XER: the screen says what it needs');
+    chk(html({}, null).includes('fuse-empty') && html({}, null).includes('fuse-empty-import') && html({}, null).includes('Import another file'), 'no XER: the screen says what it needs and offers Import another file');
   } finally { rmSync(tmp, { recursive: true, force: true }); }
 }
 
