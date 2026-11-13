@@ -275,8 +275,13 @@ console.log('F21 screen');
     ok(!hd.startsWith('THROW') && hd.includes('data-testid="tc-view-delay"') && hd.includes('data-testid="tc-view-curve"'), 'view toggle between the time-cost curve and delay-vs-cost'); }
   { const svg = hc.slice(hc.indexOf('data-testid="tc-curve"')), tips = [...svg.slice(0, svg.indexOf('</svg>')).matchAll(/<title>([^<]*)<\/title>/g)].map(x => x[1]);
     ok(tips.length >= 4 && tips.some(t => t.startsWith('Least cost · step')) && tips.some(t => t.startsWith('Current · step')) && tips.every(t => / wd · /.test(t) || /date/.test(t)), 'curve points carry hover tooltips: role, step, finish, cost (' + tips.length + ')');
-    ok(tips.some(t => /^LD date \d{4}-\d{2}-\d{2} \(register\)/.test(t)), 'the LD line has its own tooltip'); }
-  // three clicks or fewer: "To least cost" is one click from normal
+    ok(tips.some(t => /^LD date \d{4}-\d{2}-\d{2} \(register\)/.test(t)), 'the LD line has its own tooltip');
+    const body = svg.slice(0, svg.indexOf('</svg>'));
+    const texts = [...body.matchAll(/<text([^>]*)>([^<]*)<\/text>/g)].map(([, a, t]) => ({ a, t }));
+    const yOf = (el) => { const m = el && el.a.match(/\by="([0-9.]+)"/); return m ? +m[1] : null; };
+    const ldL = texts.find(x => /LD date \d/.test(x.t));
+    const cL = texts.find(x => /^contract \d/.test(x.t));
+    ok(ldL && cL && yOf(ldL) != null && yOf(cL) != null && yOf(ldL) !== yOf(cL), 'LD date and contract labels sit on different rows so they do not cover each other'); }  // three clicks or fewer: "To least cost" is one click from normal
   const m = crashModel(P, inp, { normalDirect: pr.direct, coverage: pr.coverage.state });
   const full = [m.start()]; while (!full[full.length - 1].stop) full.push(m.step(full[full.length - 1]));
   const lc = m.leastCost(full[full.length - 1].log);
