@@ -741,7 +741,8 @@ export const ganttViewActions = {
         ])],
         gtTableW: paneW, gtColsW: tableW, gtTableX: tableX,
         gtTwo: two ? { l: paneL, r: paneR, lCols: leftCols, rCols: rightCols, xl: tableXL, setXL: (x) => { if (Math.round(x) !== tableXL) this.gtSet('tableXL', Math.round(x)); },
-          onDownL: (e) => this.gtPaneDown('paneL', paneL, leftCols, e), onFitL: () => this.setState(s => ({ gantt: { ...(s.gantt || {}), paneL: null, tableXL: 0 } })) } : null, gtChartW: chartW, gtTotalW: paneW + chartW,
+          onDownL: (e) => this.gtPaneDown('paneL', paneL, leftCols, e), onFitL: () => this.setState(s => ({ gantt: { ...(s.gantt || {}), paneL: null, tableXL: 0 } })),
+          onNudgeL: (dx) => { const w = Math.max(40, Math.round(paneL + dx)); this.setState(s => ({ gantt: { ...(s.gantt || {}), paneL: w >= leftCols ? null : w } })); } } : null, gtChartW: chartW, gtTotalW: paneW + chartW,
         gtSetTableX: (x) => { if (Math.round(x) !== tableX) this.gtSet('tableX', Math.round(x)); },
         gtRowH: rowH, gtLinksTop: headerH + sumH, gtLinksH: Math.max(10, rowsH),
         gtHasDl: !!dlElapsed, gtDlX: +((dlElapsed || 0) * ppd).toFixed(1), gtDlLabel: 'deadline wd' + (p.deadlineWd || ''),
@@ -755,6 +756,7 @@ export const ganttViewActions = {
         gtSplit: view !== 'tl' ? {
           w: paneW, onDown: (e) => two ? this.gtPaneDown('paneW', paneR, rightCols, e) : this.gtPaneDown('paneW', paneW, tableW, e),
           onFit: () => this.setState(s => ({ gantt: { ...(s.gantt || {}), paneW: null, tableX: 0 } })),
+          onNudge: (dx) => { const cur = two ? paneR : paneW, max = two ? rightCols : tableW, w = Math.max(40, Math.round(cur + dx)); this.setState(s => ({ gantt: { ...(s.gantt || {}), paneW: w >= max ? null : w } })); },
         } : null,
         gtToggleMaterials: () => this.gtSet('showMaterials', !gs.showMaterials),
         gtDd: ddl, gtRootRow: lc.rootRow, gtPhaseText: phaseTextOf(p.ext), gtNotes: notes.map(n => ({ ...n, key: n.id })), gtPanels, gtAcwpRows: (gtPanels.find(q => q.key === 'acwp' && q.rows != null) || {}).rows ?? null, gtPaneCount: gtPanels.length, gtDiagrams: { panes: gs.panels, on: gs.diagrams !== false, spider: !!p.spiderSource, edit: (a, arg) => this.gtPaneEdit(!!p.spiderSource, a, arg) }, gtOnlyCount: revCmp ? revCmp.only.length : 0,

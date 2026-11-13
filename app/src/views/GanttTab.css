@@ -51,4 +51,8 @@ html {
   .gt-set-toggle input { accent-color: var(--accent); }
   .gt-set-seg { flex-wrap: wrap; height: auto; }
   .gt-set-btns { display: flex; flex-wrap: wrap; gap: 2px; }
+
+  .gt-asg { border: none; background: transparent; cursor: pointer; padding: 0; margin-inline-end: 4px; font-size: 11px; line-height: 1; color: var(--muted); width: 24px; height: 24px; min-width: 24px; min-height: 24px; flex: none; }
+  .hv-split:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .hv-split:hover > span, .hv-split:focus-visible > span { background: var(--dim) !important; }
 }
