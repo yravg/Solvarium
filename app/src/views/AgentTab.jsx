@@ -1,5 +1,5 @@
 import Rail from './Rail.jsx';
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useSyncExternalStore } from 'react';
 import { editsProposedLine, editsAcceptedLine, estimatedImpactLine } from '../agent/wording.js';
 import { formatAgentTime, CHAT_MODES } from '../agent/steps.js';
 import { pillLabels } from '../agent/mentions.js';
@@ -22,6 +22,7 @@ import { sendControl, lastTurn, turnOutcome, failReason, retryPrompt } from '../
 import { bestEffort } from '../util/safe.js';
 import { keyActivate } from '../util/keyActivate.js';
 import { FirstLookToggle } from './HomeFirstLook.jsx';
+import { getQuick } from '../workspace/logic/quick.js';
 
 const mono = "var(--font-mono)";
 const card = { background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 8 };
@@ -337,6 +338,9 @@ export default function AgentTab({ v, compact = false, act = null, app = null })
   const fileRef = useRef(null);
   const pageRef = useRef(null);
   const [narrow, setNarrow] = useState(false); // the page's panes follow its own width: docks and the window both take from it
+  const q = getQuick();
+  useSyncExternalStore(q.subscribe, q.version, q.version);
+  const focusFold = !!q.get().focusMode; // Focus folds the side rails to stubs (same as a narrow page); peek still opens them over the thread
 
   useEffect(() => {
     if (threadRef.current) threadRef.current.scrollTop = threadRef.current.scrollHeight;
@@ -565,7 +569,7 @@ export default function AgentTab({ v, compact = false, act = null, app = null })
 
   return (
     <div className="ag-page" ref={pageRef}>
-      <Rail id="agent-left" side="left" label={tr('agenttab.task_presets')} width={244} fold={narrow}>
+      <Rail id="agent-left" side="left" label={tr('agenttab.task_presets')} width={244} fold={narrow || focusFold}>
         <aside className="ag-side" aria-label={tr('ws.asst.presets')}>
           <div className="ag-bar"><Tabs label={tr('ws.asst.presets')} items={leftTabs} value={leftOn} onChange={setLeft} /></div>
           {leftOn === 'tasks' ? (
@@ -749,7 +753,7 @@ export default function AgentTab({ v, compact = false, act = null, app = null })
         </div>
       </main>
 
-      <Rail id="agent-right" side="right" label={tr('agenttab.history')} width={272} fold={narrow}>
+      <Rail id="agent-right" side="right" label={tr('agenttab.history')} width={272} fold={narrow || focusFold}>
         <aside className="ag-side" aria-label={tr('ws.asst.side')}>
           <div className="ag-bar"><Tabs label={tr('ws.asst.side')} items={rightTabs} value={right} onChange={setRight} /></div>
           {right === 'history' ? (
