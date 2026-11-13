@@ -1,6 +1,6 @@
 // Home chat pure core (docs/requirements/chat-shell.prd.md CHS-001..013, 020..030, 040..045; boards CH01-CH03). No React, no fetch:
 // the views in views/chat/ render what these return; scripts/test-home-chat.mjs pins every rule.
-//   chatList(list, { query, now, activeId, busy, runningIds, hidden }) -> { search, groups: [{ key, items: [{ id, title, pinned, active, running }] }] }
+//   chatList(list, { query, now, activeId, busy, runningIds, hidden }) -> { search, groups: [{ key, items: [{ id, title, snippet, pinned, active, running }] }] }
 //       groups today / yesterday / week / older (sessions.js bucketSessions); a pinned chat sorts to the top of its own group (Decision 2);
 //       archived chats and empty ones that are not open stay out; a query gives one 'results' list (CH01 Search)
 //   matchParts(text, query)             -> [{ text, hit }]   the title split around the matches, to mark them
@@ -13,12 +13,20 @@ import { PRESETS, fillPreset } from '../agent/presets.js';
 
 const GROUP = { Today: 'today', Yesterday: 'yesterday', 'Last 7 days': 'week', Older: 'older' };
 const pinFirst = (a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.updated || 0) - (a.updated || 0);
+const snippetOf = (s) => {
+  const turns = s.turns || [];
+  for (let i = turns.length - 1; i >= 0; i--) {
+    const t = String((turns[i] && turns[i].text) || '').replace(/\s+/g, ' ').trim();
+    if (t) return t.length > 90 ? t.slice(0, 89) + '…' : t;
+  }
+  return '';
+};
 
 export function chatList(list, { query = '', now = Date.now(), activeId = null, busy = false, runningIds = [], hidden = [] } = {}) {
   const hide = new Set(hidden), run = new Set(runningIds);
   if (busy && activeId) run.add(activeId);
   const shown = (Array.isArray(list) ? list : []).filter(s => s && s.id && !hide.has(s.id) && !s.archived && ((s.turns || []).length || s.id === activeId));
-  const row = (s) => ({ id: s.id, title: s.title || '', pinned: !!s.pinned, active: s.id === activeId, running: run.has(s.id) });
+  const row = (s) => ({ id: s.id, title: s.title || '', snippet: snippetOf(s), pinned: !!s.pinned, active: s.id === activeId, running: run.has(s.id) });
   const groups = bucketSessions(shown, query, now);
   if (String(query).trim()) return { search: true, groups: [{ key: 'results', items: groups.flatMap(g => g.items).sort(pinFirst).map(row) }] };
   return { search: false, groups: groups.map(g => ({ key: GROUP[g.label], items: [...g.items].sort(pinFirst).map(row) })) };
