@@ -84,6 +84,8 @@ html {
   .tc-cand .ui-input { padding: 0 5px; text-align: end; }
   .tc-cand .ui-input.tc-text { text-align: start; }
   .tc-cand .ui-input.hot, .tc-cand .ui-select.hot { box-shadow: 0 0 0 1px var(--accent); background-color: var(--accent-soft); }
+  [data-testid="tc-to"] .ui-input { width: 64px; flex: none; }
+  [data-testid="tc-to"] .ui-input.tc-text { width: 132px; }
   .tc-rows { min-width: 820px; }
   .tc-rows tr.on td { background: var(--accent-soft); }
   .tc-rows tbody tr[data-testid="tc-cut-row"] { cursor: pointer; }
@@ -100,9 +102,6 @@ html {
   .tc-box { padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; }
   .tc-box-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .tc-box-row .ui-input { flex: 1 1 90px; width: auto; text-align: start; }
-  [data-testid="tc-to"] [data-testid="tc-to-days"],
-  [data-testid="tc-to"] [data-testid="tc-to-cap"] { width: 64px; flex: none; }
-  [data-testid="tc-to"] [data-testid="tc-to-date"] { width: 140px; flex: none; }
   .tc-page .tc-side .card, .tc-card-note { padding: 6px 8px; border-radius: var(--radius-s); font-size: 11px; line-height: 15px; }
 
   /* Network */

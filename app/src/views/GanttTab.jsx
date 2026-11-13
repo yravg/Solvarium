@@ -533,10 +533,15 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                 </div>
 
                 {!rows.length ? (
-                  <div role="status" data-testid="gantt-empty" style={{ position: 'sticky', left: 0, zIndex: 5, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8, padding: '24px 16px', maxWidth: 440 }}>
+                  <div role="row" aria-rowindex={2} data-testid="gantt-empty" style={{ position: 'sticky', left: 0, zIndex: 5 }}>
+                    <div role="gridcell" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8, padding: '24px 16px', maxWidth: 440 }}>
                     <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>{tr('ws.gt.empty')}</div>
                     <div style={{ fontSize: 12, color: 'var(--muted)' }}>{tr('ws.gt.empty_hint')}</div>
-                    {typeof app.setState === 'function' ? <button type="button" className="btn" data-testid="gantt-empty-open" onClick={() => app.setState({ tab: 'projects' })}>{tr('ws.gt.empty_open')}</button> : null}
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      {v.gtEdit ? <button type="button" className="btn primary" data-testid="gantt-empty-add" onClick={() => v.gtEdit.commitCreate(0)}>{tr('ws.gt.empty_add')}</button> : null}
+                      {typeof app.setState === 'function' ? <button type="button" className="btn" data-testid="gantt-empty-open" onClick={() => app.setState({ tab: 'projects' })}>{tr('ws.gt.empty_open')}</button> : null}
+                    </div>
+                    </div>
                   </div>
                 ) : null}
 

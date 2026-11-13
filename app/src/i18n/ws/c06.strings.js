@@ -246,6 +246,8 @@ const ROWS = [
   ['ws.mat.add', 'Add material', 'Tambah material'],
   ['ws.mat.edit', 'Edit material', 'Ubah material'],
   ['ws.mat.remove', 'Remove material data', 'Hapus data material'],
+  ['ws.mat.unreadable', 'The material rows could not be read.', 'Baris material tidak dapat dibaca.'],
+  ['ws.mat.clear', 'Clear material rows', 'Kosongkan baris material'],
   ['ws.mat.load_example', 'Load Riverside example', 'Muat contoh Riverside'],
   ['ws.mat.code', 'Code', 'Kode'],
   ['ws.mat.name', 'Name', 'Nama'],

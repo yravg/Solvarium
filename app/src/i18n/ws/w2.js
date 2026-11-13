@@ -432,6 +432,7 @@ const T = [
   ['ws.hdr.agent_access_tip', 'MCP relay, the WebMCP switch (off by default), read-only connections and the tools agents may use', 'Relai MCP, sakelar WebMCP (mati secara bawaan), koneksi hanya-baca dan alat yang boleh dipakai agen'],
   ['ws.hdr.h_tutorials', 'The real-user workflows as short animations, with their steps and Try it on Home', 'Alur kerja pengguna nyata sebagai animasi singkat, dengan langkahnya dan Coba di Beranda'],
   ['ws.hdr.h_community', 'Channels, questions, feature requests and the threads of every add-in', 'Kanal, pertanyaan, permintaan fitur dan utas setiap add-in'],
+  ['ws.hdr.h_new', "What's new in Solvarium", 'Yang baru di Solvarium'],
   ['ws.rb.c_store', 'Get add-ins', 'Dapatkan add-in'],
   ['ws.rb.c_build', 'Build your own', 'Buat sendiri'],
   ['ws.rb.c_community', 'Community', 'Komunitas'],
