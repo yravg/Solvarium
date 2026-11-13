@@ -64,10 +64,15 @@ const MI_ICON = { new_project: 'plus', folders: 'folder', open_storage: 'folder'
   locale: 'clock', status_bar: 'bars', focus: 'max', presets: 'pin', palette: 'search', hotkeys: 'key', overlay: 'help', help: 'help', tutorials: 'play',
   tour: 'flag', whats_new: 'bell', about: 'info', licence: 'doc', back: 'arrowl', forward: 'arrowr', projects: 'menu', find: 'search', favourites: 'pin' };
 const MB_KEY = 'solvarium.home.mb.v1:'; // the menu panel shown or hidden, per user
-function MenuBar({ app, v, on, setOn, side, toggleSide, toggleRef, width, hasProject }) {
+function MenuBar({ app, v, on, setOn, side, toggleSide, toggleRef, width, hasProject, thread }) {
   const user = app.wsUser ? app.wsUser() : 'local';
   const [shut, setShut] = React.useState(() => { try { return localStorage.getItem(MB_KEY + user) === '1'; } catch { return false; } });
   const setShutSaved = (x) => { setShut(x); try { localStorage.setItem(MB_KEY + user, x ? '1' : '0'); } catch (e) { bestEffort('no storage: the menu panel state lasts this visit only')(e); } };
+  const shutWas = React.useRef(false);
+  React.useEffect(() => { // chat: fold the 92 px menu panel for height; restore it if this visit folded it
+    if (thread) { if (!shut) { shutWas.current = true; setShutSaved(true); } }
+    else if (shutWas.current) { shutWas.current = false; setShutSaved(false); }
+  }, [thread]); // eslint-disable-line react-hooks/exhaustive-deps
   const pick = (id) => { setOn(id); if (shut) setShutSaved(false); };
   const views = [...((v && v.mainTabs) || []), ...((v && v.labTabs) || [])].map(t => ({ key: t.key, label: t.label })); // as the palette builds them (QuickCore)
   const cmds = React.useMemo(() => {
@@ -213,45 +218,62 @@ export default function HomeTab({ app, v }) {
   // home chat inline: after a send the centre column is the thread of the active session; the composer keeps its place in the tree (its turn
   // tracking survives the switch) and moves under the thread. Back shows the hub and keeps the session; the focus goes back to the composer.
   const msgs = v.agMsgs || [], thread = threadOn && msgs.length > 0;
+  const sideWas = React.useRef(false);
+  React.useEffect(() => {
+    if (thread) { if (side) { sideWas.current = true; setSideSaved(false); } }
+    else if (sideWas.current) { sideWas.current = false; setSideSaved(true); }
+  }, [thread]); // eslint-disable-line react-hooks/exhaustive-deps -- only when the thread opens or closes; opening the side during a thread is the user's choice
   React.useEffect(() => { if (!refocus.current) return; refocus.current = false; const t = pageRef.current && pageRef.current.querySelector('.home-cmp-tx'); if (t) t.focus(); }, [thread]);
   const leave = () => { refocus.current = true; setThreadOn(false); };
   const first = msgs.find(m => m.role === 'user');
+  const col = (
+    <div className={'home-col' + (thread ? ' home-thr' : '')}>
+      {app._xModsAny ? <React.Suspense fallback={null}><ModBands app={app} /></React.Suspense> : null}
+      {thread ? (
+        <div className="home-thr-bar">
+          <button type="button" className="home-thr-btn" data-testid="home-thread-back" title={tr('ws.hub.thread_back_tip')} onClick={leave}><G n="chevl" s={14} />{tr('ws.hub.thread_back')}</button>
+          <b className="home-thr-t" title={first ? first.text : undefined}>{first ? first.text : tr('ws.hub.thread')}</b>
+          <button type="button" className="home-link" data-testid="home-thread-assist" onClick={() => app.setState({ tab: 'agent', menu: null })}>{tr('ws.hub.thread_assist')}</button>
+          <button type="button" className="home-thr-btn" data-testid="home-thread-new" disabled={!!v.agBusy} onClick={() => { if (v.onAgSessionNew) v.onAgSessionNew(); leave(); }}>{tr('ws.hub.thread_new')}</button>
+        </div>
+      ) : <>
+        <h1 className="home-hi" data-testid="home-greeting">{tr(hi.key, hi.vals)}</h1>
+        <p className="home-ctx" data-testid="home-ctx">{ctx
+          ? (ctx.dataDate ? tr('ws.home.ctx', { name: ctx.name, n: ctx.activities, date: ctx.dataDate }) : tr('ws.home.ctx_nodate', { name: ctx.name, n: ctx.activities }))
+          : tr('ws.home.no_schedule')}</p>
+        {ctx ? <HomeKpiWarn app={app} ask={(q) => { if (askRef.current) askRef.current(q); }} /> : null}
+      </>}
+      {thread ? <React.Suspense fallback={null}><HomeThread v={v} app={app} /></React.Suspense> : null}
+      <HomeComposer app={app} v={down ? { ...v, agChat: { ...v.agChat, value: 'rules' } } : v} top={<HomeImport app={app} v={v} slot={iv.slot} />} onSent={() => setThreadOn(true)} askRef={askRef} open={ctx} />
+      {thread ? null : <>
+        {msgs.length ? <p className="home-thr-resume"><button type="button" className="home-link" data-testid="home-thread-resume" onClick={() => setThreadOn(true)}>{tr('ws.hub.thread_resume', { n: msgs.length })}</button></p> : null}
+        <HomeFirstLook app={app} />
+      </>}
+      {down ? <p className="home-cmp-down" role="status" data-testid="home-cmp-down">{tr('ws.home.cmp_model_down', { model: v.agChat.model || v.agChat.value })}</p> : null}
+      {thread ? null : <>
+        <HomeDrop app={app} v={v} />
+        <HomeStarts app={app} v={v} />
+        {iv.recent ? <HomeRecent app={app} /> : null}
+      </>}
+    </div>
+  );
   return (
     <div className="home" data-testid="home-page" ref={pageRef}>
-      <MenuBar app={app} v={v} on={on} setOn={setOn} side={side} toggleSide={() => setSideSaved(!side)} toggleRef={toggleRef} width={pageW} hasProject={open} />
+      <MenuBar app={app} v={v} on={on} setOn={setOn} side={side} toggleSide={() => setSideSaved(!side)} toggleRef={toggleRef} width={pageW} hasProject={open} thread={thread} />
       <div className="home-body">
         {side ? <SideMenu app={app} v={v} close={close} onChat={() => setThreadOn(true)} onNewChat={leave} /> : null}
-        <main className="home-pg">
-          <HomeSuggest app={app} v={v} open={open} ask={(q) => { if (askRef.current) askRef.current(q); }} />
-          <div className={'home-col' + (thread ? ' home-thr' : '')} data-testid={thread ? 'home-thread' : undefined}>
-            {app._xModsAny ? <React.Suspense fallback={null}><ModBands app={app} /></React.Suspense> : null}
-            {thread ? (
-              <div className="home-thr-bar">
-                <button type="button" className="home-thr-btn" data-testid="home-thread-back" title={tr('ws.hub.thread_back_tip')} onClick={leave}><G n="chevl" s={14} />{tr('ws.hub.thread_back')}</button>
-                <b className="home-thr-t" title={first ? first.text : undefined}>{first ? first.text : tr('ws.hub.thread')}</b>
-                <button type="button" className="home-link" data-testid="home-thread-assist" onClick={() => app.setState({ tab: 'agent', menu: null })}>{tr('ws.hub.thread_assist')}</button>
-                <button type="button" className="home-thr-btn" data-testid="home-thread-new" disabled={!!v.agBusy} onClick={() => { if (v.onAgSessionNew) v.onAgSessionNew(); leave(); }}>{tr('ws.hub.thread_new')}</button>
-              </div>
-            ) : <>
-              <h1 className="home-hi" data-testid="home-greeting">{tr(hi.key, hi.vals)}</h1>
-              <p className="home-ctx" data-testid="home-ctx">{ctx
-                ? (ctx.dataDate ? tr('ws.home.ctx', { name: ctx.name, n: ctx.activities, date: ctx.dataDate }) : tr('ws.home.ctx_nodate', { name: ctx.name, n: ctx.activities }))
-                : tr('ws.home.no_schedule')}</p>
-              {ctx ? <HomeKpiWarn app={app} ask={(q) => { if (askRef.current) askRef.current(q); }} /> : null}
-            </>}
-            {thread ? <React.Suspense fallback={null}><HomeThread v={v} app={app} /></React.Suspense> : null}
-            <HomeComposer app={app} v={down ? { ...v, agChat: { ...v.agChat, value: 'rules' } } : v} top={<HomeImport app={app} v={v} slot={iv.slot} />} onSent={() => setThreadOn(true)} askRef={askRef} open={ctx} />
-            {thread ? null : <>
-              {msgs.length ? <p className="home-thr-resume"><button type="button" className="home-link" data-testid="home-thread-resume" onClick={() => setThreadOn(true)}>{tr('ws.hub.thread_resume', { n: msgs.length })}</button></p> : null}
-              <HomeFirstLook app={app} />
-            </>}
-            {down ? <p className="home-cmp-down" role="status" data-testid="home-cmp-down">{tr('ws.home.cmp_model_down', { model: v.agChat.model || v.agChat.value })}</p> : null}
-            {thread ? null : <>
-              <HomeDrop app={app} v={v} />
-              <HomeStarts app={app} v={v} />
-              {iv.recent ? <HomeRecent app={app} /> : null}
-            </>}
-          </div>
+        <main className={'home-pg' + (thread ? ' home-pg-thr' : '')}>
+          {thread ? (
+            <div className="home-thr-split" data-testid="home-thread">
+              {side ? null : <aside className="home-side home-thr-rail" aria-label={tr('ws.chat.side_chats')} data-testid="home-thread-rail">
+                <ChatList app={app} v={v} onOpen={() => setThreadOn(true)} onNew={leave} />
+              </aside>}
+              {col}
+            </div>
+          ) : <>
+            <HomeSuggest app={app} v={v} open={open} ask={(q) => { if (askRef.current) askRef.current(q); }} />
+            {col}
+          </>}
         </main>
       </div>
     </div>

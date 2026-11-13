@@ -21,6 +21,12 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'chrome-1113', date: '2026-11-13', title: 'Focus and Home chat space', entries: [
+    e('T-13-14', 'improved', 'Focus button and a wider Home chat', 'Focus (Ctrl+Alt+F) is a button on the tab row and it remembers your choice. It hides the title bar, ribbon and side panels; the tabs stay. A separate chevron hides just the title bar. Home chat opens full width with the chat list as a history rail, and the project pill shows the open name.',
+      t('home', 'hdr-focus', 'Press Focus to hide the title bar, ribbon and side panels. Tabs stay. Esc or the button brings them back.'),
+      t('home', 'hdr-chrome-fold', 'This chevron hides only the title bar, so the main page has more height.'),
+      t('home', 'switcher-name', 'The open project name sits on the folder pill.')),
+  ] },
   { id: 'industry-demos', date: '2026-11-11', title: 'Industry demo projects', entries: [
     gap(e('T-DEMO-01', 'new', 'Eight industry demo projects in Spider format', 'Projects > Demos has a folder per industry (office tower, bridge, offshore hook-up, refinery turnaround, solar farm, pipeline, mine, hospital fit-out). Each has five progress updates with actuals and costs, plus optimistic, expected and pessimistic files, so earned value, the update trend and the three-scenario Monte Carlo work as they do on the 1km road demo. The files are written by Solvarium; nobody has opened them in Spider Project yet.',
       t('projects', 'demo-folders', 'Open Demos and pick an industry folder. Open any .005 file, or download it as .sprj.')), 'Not checked in Spider Project itself; user-field enumerations, scripts and triggers are not in the files (the .sprj reader has no tables for them)'),

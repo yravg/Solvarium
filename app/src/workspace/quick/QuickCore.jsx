@@ -223,6 +223,7 @@ export default function QuickAccess({ app, v }) {
   const matches = useMemo(() => (qs.open === 'find' && app.project ? findMatches(app.project, qs.find.q, qs.find.scope, { restrict: qs.find.restrict, caseSensitive: qs.find.caseSensitive }) : []), [qs.open, qs.find.q, qs.find.scope, qs.find.restrict, qs.find.caseSensitive, app.project]);
   useEffect(() => { paintSelection(ids, qs.open === 'find' ? matches : null); });
   useEffect(() => { document.documentElement.classList.toggle('ws-focus', !!qs.focusMode); return () => document.documentElement.classList.remove('ws-focus'); }, [qs.focusMode]);
+  useEffect(() => { document.documentElement.classList.toggle('ws-chrome-min', !!qs.chromeMin); return () => document.documentElement.classList.remove('ws-chrome-min'); }, [qs.chromeMin]);
 
   // workspace presets (U09): the note with its own undo fades, a locked layout cannot be dragged, a viewer starts on the read-only preset
   const effRole = ready ? (O.canEditNow(app) ? app.wsRole() : 'viewer') : 'planner';

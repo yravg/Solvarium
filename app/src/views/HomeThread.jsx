@@ -48,10 +48,10 @@ export default function HomeThread({ v, app }) { // app: the server answers (cha
   React.useEffect(() => { prevRun.current = live ? live.run : null; });
   // the newest reply in view: the scroller goes to its end, where the sticky composer sits in its own place below the log, so the last card's
   // Accept / Reject are never under it (WF-T07; scrollIntoView({ block: 'end' }) put the log's end behind the composer)
-  React.useEffect(() => { const sc = end.current && end.current.closest('.home-pg'); if (sc) sc.scrollTop = sc.scrollHeight; else if (end.current) end.current.scrollIntoView({ block: 'end' }); },
+  React.useEffect(() => { const sc = end.current && end.current.closest('.home-thr'); if (sc) sc.scrollTop = sc.scrollHeight; else if (end.current) end.current.scrollIntoView({ block: 'end' }); },
     [v.agMsgs.length, v.agBusy, (v.agStream || '').length, tail && tail.proposal ? tail.proposal.status : null]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { // a card that grows after it lands (the impact line, the diff) keeps the end in view while the reader is at the end
-    const log = end.current && end.current.parentElement, sc = log && log.closest('.home-pg');
+    const log = end.current && end.current.parentElement, sc = log && log.closest('.home-thr');
     if (!sc || typeof ResizeObserver === 'undefined') return undefined;
     let pinned = true; const onScroll = () => { pinned = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 40; };
     const ro = new ResizeObserver(() => { if (pinned) sc.scrollTop = sc.scrollHeight; });
