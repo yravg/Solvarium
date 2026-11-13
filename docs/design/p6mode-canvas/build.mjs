@@ -18,7 +18,7 @@ const SIZES = existsSync(HERE + 'renders/sizes.json') ? JSON.parse(readFileSync(
 // ---------------------------------------------------------------- PRD rows: id, priority, requirement, status, acceptance
 const PRD = readFileSync(HERE + '../../requirements/p6-mode.prd.md', 'utf8');
 const ROWS = {};
-for (const m of PRD.matchAll(/^\| (PM-\d{3}) \| (P\d) \| ([^|]*) \| ([^|]*) \| ([^|]*) \|$/gm)) ROWS[m[1]] = { id: m[1], p: m[2], req: m[3].trim(), st: m[4].trim(), acc: m[5].trim() };
+for (const m of PRD.matchAll(/^\| (PM-\d{3}) \| (P\d) \| ([^|]*) \| ([^|]*) \| ([^|]*) \|/gm)) ROWS[m[1]] = { id: m[1], p: m[2], req: m[3].trim(), st: m[4].trim(), acc: m[5].trim() };
 const ST = { missing: 'new', partial: 'partial', done: 'built', 'blocked (input)': 'new' };
 const short = (s, n = 150) => { const t = String(s).replace(/`/g, ''); return t.length > n ? t.slice(0, t.lastIndexOf(' ', n)) + ' …' : t; };
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
