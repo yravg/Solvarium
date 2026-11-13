@@ -85,9 +85,12 @@ export default function ChatList({ app, v, onOpen, onNew }) {
           onBlur={e => rename(r, e.currentTarget.value)} />
       ) : (
         <button type="button" className="home-sr" aria-current={r.active ? 'true' : undefined} title={r.title || tr('ws.chat.untitled')} onClick={() => open(r)} onKeyDown={rowKey(r)}>
-          {r.pinned ? <span className="hc-pin" role="img" aria-label={tr('ws.chat.pinned')}><G n="pin" s={12} /></span> : null}
-          <Title text={r.title || tr('ws.chat.untitled')} query={L.search ? query : ''} />
-          {r.running ? <b className="hc-run" role="img" aria-label={tr('ws.chat.running')} title={tr('ws.chat.running')} data-testid="home-chat-running" /> : null}
+          <span className="hc-top">
+            {r.pinned ? <span className="hc-pin" role="img" aria-label={tr('ws.chat.pinned')}><G n="pin" s={12} /></span> : null}
+            <span className="hc-ttl"><Title text={r.title || tr('ws.chat.untitled')} query={L.search ? query : ''} /></span>
+            {r.running ? <b className="hc-run" role="img" aria-label={tr('ws.chat.running')} title={tr('ws.chat.running')} data-testid="home-chat-running" /> : null}
+          </span>
+          {r.snippet && r.snippet.toLowerCase() !== (r.title || '').toLowerCase() ? <span className="hc-snip" data-testid={'home-chat-snip-' + r.id}>{r.snippet}</span> : null}
         </button>)}
       {renaming === r.id ? null : (
         <button type="button" className="hc-mo" aria-haspopup="menu" aria-expanded={menu === r.id} aria-label={tr('ws.chat.row_menu', { title: r.title || tr('ws.chat.untitled') })}

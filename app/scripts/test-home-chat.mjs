@@ -29,6 +29,8 @@ eq(L.groups[2].items.map(r => r.id), ['e', 'd'], 'CHS-001: pinned first in Last 
 ok(!L.groups.some(g => g.key === 'pinned'), 'Decision 2: there is no Pinned group');
 ok(!L.groups.flatMap(g => g.items).some(r => r.id === 'g'), 'CHS-003: an archived chat leaves the list');
 ok(!L.groups.flatMap(g => g.items).some(r => r.id === 'h'), 'an empty chat that is not open stays out');
+ok(L.groups[0].items.find(r => r.id === 'a').snippet === 'question a', 'a row carries the last turn as a snippet');
+ok(L.groups[0].items.find(r => r.id === 'i').snippet === '', 'an empty open chat has no snippet');
 ok(L.groups[0].items.find(r => r.id === 'i').active, 'the open chat is listed and marked active even while empty');
 ok(L.groups[0].items.find(r => r.id === 'i').running && !L.groups[0].items.find(r => r.id === 'a').running, 'CHS-004: the running dot sits on the open chat while Skedy works');
 ok(!H.chatList(LIST, { now: NOW, activeId: 'i', busy: false }).groups[0].items.some(r => r.running), 'no dot when nothing runs');

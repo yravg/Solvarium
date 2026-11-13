@@ -26,6 +26,8 @@ export const RELEASES = [
       t('home', 'hdr-focus', 'Press Focus to hide the title bar, ribbon and side panels. Tabs stay. Esc or the button brings them back.'),
       t('home', 'hdr-chrome-fold', 'This chevron hides only the title bar, so the main page has more height.'),
       t('home', 'switcher-name', 'The open project name sits on the folder pill.')),
+    e('T-CHAT-SNIP', 'improved', 'Chat list shows the last turn', 'Each chat in the Home list shows a one-line snippet of the last message under its title, so you can tell chats apart without opening them.',
+      t('home', 'home-chats', 'Each chat in the side list shows the last message under its title.')),
   ] },
   { id: 'industry-demos', date: '2026-11-11', title: 'Industry demo projects', entries: [
     gap(e('T-DEMO-01', 'new', 'Eight industry demo projects in Spider format', 'Projects > Demos has a folder per industry (office tower, bridge, offshore hook-up, refinery turnaround, solar farm, pipeline, mine, hospital fit-out). Each has five progress updates with actuals and costs, plus optimistic, expected and pessimistic files, so earned value, the update trend and the three-scenario Monte Carlo work as they do on the 1km road demo. The files are written by Solvarium; nobody has opened them in Spider Project yet.',
