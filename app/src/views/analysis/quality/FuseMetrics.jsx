@@ -13,6 +13,14 @@ import { assureReadError } from './Quality.jsx';
 // .afw workbook the user picks. Numbers = solvarium-fuse in WASM, else fuse.js evalMetric (engineApi.fuseMetrics; golden: test-fuse-golden.mjs, test-engine-wasm.mjs).
 const VARS = { floatcriticality: 30 }; // ASSUMED: Fuse's default Float Criticality project variable (all six owner goldens match with it)
 const argb = (c) => (/^#[0-9a-f]{8}$/i.test(c || '') ? '#' + c.slice(3) : c || null);
+const lin = (c) => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+const bandInk = (hex) => {
+  const h = argb(hex);
+  if (!h || !/^#[0-9a-f]{6}$/i.test(h)) return 'var(--text)';
+  const n = parseInt(h.slice(1), 16);
+  const L = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+  return L < 0.179 ? 'var(--surface)' : 'var(--text)';
+};
 const day = (d) => (d == null ? '—' : new Date(d * 86400000).toISOString().slice(0, 10));
 const dur = (x) => (x == null ? '' : String(+x.toFixed(2)));
 // the overall score's colour: Acumen's default scorecard range, under 50 % red, above 75 % green, yellow between (help, Project Scoring)
@@ -125,7 +133,7 @@ export default function FuseMetrics({ ctx }) {
                           onClick={() => setPick(on ? null : { ribbon: i, metric: j })}
                           style={{ width: '100%', minWidth: 64, padding: '3px 4px', border: on ? '2px solid var(--ink)' : '1px solid var(--line-2)', borderRadius: 3, cursor: 'pointer', font: 'inherit', lineHeight: 1.25,
                             // taste-ignore V08 argb(band.color) is the Fuse band colour
-                            background: na ? 'var(--card)' : argb(r.band && r.band.color) || 'var(--surface)', color: na ? 'var(--muted)' : 'var(--text)' }}>
+                            background: na ? 'var(--card)' : argb(r.band && r.band.color) || 'var(--surface)', color: na ? 'var(--muted)' : bandInk(r.band && r.band.color) }}>
                           {na ? value : <><b className="mono" style={{ color: 'inherit' }}>{p}</b>{s ? <><br /><span className="mono" style={{ color: 'inherit' }}>({s})</span></> : null}</>}
                         </button>
                       </td>
@@ -163,7 +171,7 @@ export default function FuseMetrics({ ctx }) {
                     const s = m.usePercentFormula ? (r.secondary == null ? tr('ws.fuse.na') : fuseFormat(m.percentFormulaFormat || '{0:0%}', r.secondary)) : '';
                     const value = na ? tr('ws.fuse.na') : fuseFormat(m.formulaFormat, r.primary) + (s ? ' (' + s + ')' : '');
                     return <td key={k} data-testid="fuse-phase-cell" className="mono" title={na ? r.error || tr('ws.fuse.na_why') : (r.band && r.band.description) || undefined}
-                      style={{ padding: '3px 6px', border: '1px solid var(--line)', textAlign: 'center', whiteSpace: 'nowrap', background: na ? 'var(--card)' : argb(r.band && r.band.color) || 'var(--surface)', color: na ? 'var(--muted)' : 'var(--text)' }}>{value}</td>;
+                      style={{ padding: '3px 6px', border: '1px solid var(--line)', textAlign: 'center', whiteSpace: 'nowrap', background: na ? 'var(--card)' : argb(r.band && r.band.color) || 'var(--surface)', color: na ? 'var(--muted)' : bandInk(r.band && r.band.color) }}>{value}</td>;
                   })}
                 </tr>
               ))}
