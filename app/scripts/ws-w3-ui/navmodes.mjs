@@ -22,7 +22,7 @@ export default async function navmodes(h) {
     await pg.click(T('wq-tg-days'));
     await pg.keyboard.press('Escape');
     await pg.keyboard.press('Control+Alt+f');
-    await pg.waitForSelector(T('wq-focus-pill'));
+    await pg.waitForSelector(T('hdr-focus'));
     ok(await pg.locator('.gt-row').isHidden() && await pg.locator('.gtop').isVisible(), m + ': focus mode hides the title row; the tab row stays');
     await pg.keyboard.press('Escape');
     await pg.waitForFunction(() => !document.documentElement.classList.contains('ws-focus'));
