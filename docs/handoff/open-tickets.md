@@ -7,7 +7,7 @@ Hub CLI (`~/.yraverage/hub.mjs`) is missing on this desk, so these sit here unti
 | T-CHROME-01 | P2 | Assist | Assist already has a 272 px history rail; thread type is now 13/20 to match Home. Still missing last-turn snippets on those rows. |
 | T-CHROME-02 | P2 | Shell | P6 menu-bar mode (`BarComp`) has no Focus / title-fold buttons; they live on `.gt-tabs` of the default header. |
 | T-CHROME-03 | done | Home chat | Thread rail shows a one-line snippet of the last turn under the title. |
-| T-CHROME-04 | P2 | Header | On a narrow window, hide Level / Optimize / Share in the title row once the name pill is visible; keep them in the More menu. |
+| T-CHROME-04 | done | Header | Project pill grows up to 280 px and ellipsizes; Level / Optimize stay (T-02-10). |
 | T-CHROME-05 | P3 | Home | 320 px keyboard and empty-thread states were not re-viewed after the split layout. |
 | T-TASTE-01 | skip | Gantt | Native `window.confirm`; treegrid `div role=row` U02; Ribbon toolbar U02. Owner skip. |
 | T-TASTE-02 | skip | Assure | Acceleration scrim U02 (SCH-08); Acumen Fuse tripwire hex; PlanLab / Simulate series colours; 8.5–9.5 px Gantt headers. Owner skip. |
