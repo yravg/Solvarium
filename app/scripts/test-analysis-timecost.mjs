@@ -264,6 +264,7 @@ console.log('F21 screen');
   const c = ctx('timecost', 'crash');
   const hc = html(M.TC.crash, c).replace(/<!-- -->/g, '');
   ok(!hc.startsWith('THROW') && hc.includes('Total cost vs duration') && hc.includes('Step log') && hc.includes('Manual cut'), 'crash screen renders curve, step log and manual cut' + (hc.startsWith('THROW') ? ' · ' + hc.slice(0, 300) : ''));
+  ok(/title="Take a crash step first\."[^>]*data-testid="tc-undo"|data-testid="tc-undo"[^>]*title="Take a crash step first\."/.test(hc), 'Undo names why it is off before any crash step');
   ok(hc.includes('Normal') && hc.includes('39<small>wd · 06/12 17:00') && hc.includes('Least cost') && hc.includes('Least duration'), 'KPI cards: Normal 39 wd · 06/12 17:00, least cost, least duration');
   ok(hc.includes('placeholder rate') && hc.includes('Projected from step 0'), 'demo shows the placeholder-rate tag and projected steps');
   ok(C.ldAvoided({ ldRate: 12, ldCap: 150 }, 30, 39, 33) === 72 && C.ldAvoided({ ldRate: 12, ldCap: 60 }, 30, 39, 33) === 24 && C.ldAvoided({ ldRate: null }, 30, 39, 33) === null && C.ldAvoided({ ldRate: 12 }, null, 39, 33) === null, 'LD avoided = LD at normal finish minus LD at the crashed finish, capped; null without rate or LD date');
@@ -471,6 +472,7 @@ console.log('WP6 parity gate and P6 flags (consumers of ctx.parity / ctx.source)
   const mk6 = (source, an) => M.makeAnalysisContext({ tab: 'timecost', subState: { timecost: 'crash' }, go: () => {}, v: {}, E: null, project: P, cpm, startDate: DEMO.day0, realMeta: { name: 'Gate-1', rev: 'U1' }, datasetKey: 'custom', source, an: an || {}, setAn: () => {}, toast: () => {} });
   const hg = html(M.TC.crash, mk6({ kind: 'XER', name: 'x.xer', xer: 'not a real xer' })).replace(/<!-- -->/g, '');
   ok(!hg.startsWith('THROW') && hg.includes('data-testid="tc-gate"') && hg.includes('Crashing waits for P6 parity.') && hg.includes('are exempt') && /disabled=""[^>]*data-testid="tc-step"/.test(hg) && /disabled=""[^>]*data-testid="tc-full"/.test(hg) && /disabled=""[^>]*data-testid="tc-least"/.test(hg) && hg.includes('data-testid="tc-gate-open"'), 'an XER that has not passed parity: gate banner (naming the exemptions), Step / Least / Full off, link to the Parity tab' + (hg.startsWith('THROW') ? ' · ' + hg.slice(0, 300) : ''));
+  ok(/title="[^"]+"[^>]*data-testid="tc-step"|data-testid="tc-step"[^>]*title="/.test(hg) && /title="[^"]+"[^>]*data-testid="tc-least"|data-testid="tc-least"[^>]*title="/.test(hg) && /title="[^"]+"[^>]*data-testid="tc-full"|data-testid="tc-full"[^>]*title="/.test(hg), 'gated Step / Least / Full name why they are off');
   const hs = html(M.TC.crash, mk6({ kind: 'SM', name: 'a.sm', xer: null })).replace(/<!-- -->/g, '');
   ok(!hs.startsWith('THROW') && !hs.includes('data-testid="tc-gate"'), 'a PSPLIB source is not gated');
   // p6DrivingOf: the flags come from the XER text, only for an open XER
@@ -511,6 +513,7 @@ console.log('WP6 setup refusal, coverage, deadline, series, candidate grid and c
 {
   const src = (await import('fs')).readFileSync(new URL('../src/views/analysis/timecost/Crash.jsx', import.meta.url), 'utf8');
   ok(/data-testid=\{'tc-addback-' \+ c\.id\}/.test(src) && /C\.toggleAddBack\(c\.id\)/.test(src) && /!c\.eligible && <button/.test(src), 'Crash candidate grid has the add-back control on every left-out row');
+  ok(/keyActivate\(\(\) => onPick && onPick\(r\.step\)\)/.test(src), 'step log rows activate on Enter and Space');
 }
 
 console.log('WP6 output contract is what the screens read');

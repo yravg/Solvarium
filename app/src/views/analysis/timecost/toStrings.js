@@ -36,6 +36,7 @@ addStrings({
     'timecost.to_pick_milestone': 'Choose a milestone.',
     'timecost.to_none_cut': 'No activity was shortened.',
     'timecost.to_too_many': 'This goal has {n} activities that can be shortened. The run handles up to 60; narrow the goal.',
+    'timecost.already_least': 'Already at the least-cost point.',
   },
   id: {
     'timecost.to_title': 'Optimasi tertarget',
@@ -71,5 +72,6 @@ addStrings({
     'timecost.to_pick_milestone': 'Pilih tonggak.',
     'timecost.to_none_cut': 'Tidak ada aktivitas yang dipendekkan.',
     'timecost.to_too_many': 'Tujuan ini punya {n} aktivitas yang bisa dipendekkan. Proses ini menangani sampai 60; persempit tujuan.',
+    'timecost.already_least': 'Sudah di titik biaya terendah.',
   },
 });

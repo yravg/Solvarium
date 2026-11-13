@@ -249,9 +249,9 @@ export default function Acceleration({ ctx, C, full }) {
   const actions = (extra) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
       {extra}
-      <button className="btn ghost sm" type="button" disabled={blocked} onClick={fromSchedule}>{tr('timecost.from_schedule_on_screen')}</button>
-      <button className="btn ghost sm" type="button" disabled={blocked || !!ctx.isDemo} title={ctx.isDemo ? tr('timecost.demo_read_only') : undefined} onClick={accept} data-testid="tc-accel-accept">{tr('timecost.accept_plan')}</button>
-      <button className="btn ghost sm" type="button" disabled={blocked || !!ctx.isDemo || !ctx.proposeEdits} onClick={choose} data-testid="tc-accel-choose" title={ctx.isDemo ? tr('timecost.demo_read_only') : ctx.proposeEdits ? undefined : tr('timecost.accel_proposal_unavailable')}>{tr('timecost.accel_choose')}</button>
+      <button className="btn ghost sm" type="button" disabled={blocked} title={blocked ? tr('timecost.gate_empty') : undefined} onClick={fromSchedule}>{tr('timecost.from_schedule_on_screen')}</button>
+      <button className="btn ghost sm" type="button" disabled={blocked || !!ctx.isDemo} title={ctx.isDemo ? tr('timecost.demo_read_only') : blocked ? tr('timecost.gate_empty') : undefined} onClick={accept} data-testid="tc-accel-accept">{tr('timecost.accept_plan')}</button>
+      <button className="btn ghost sm" type="button" disabled={blocked || !!ctx.isDemo || !ctx.proposeEdits} onClick={choose} data-testid="tc-accel-choose" title={blocked ? tr('timecost.gate_empty') : ctx.isDemo ? tr('timecost.demo_read_only') : ctx.proposeEdits ? undefined : tr('timecost.accel_proposal_unavailable')}>{tr('timecost.accel_choose')}</button>
     </div>);
   const tail = <>
     <input ref={file} type="file" accept=".xer" style={{ display: 'none' }} onChange={pick} />
