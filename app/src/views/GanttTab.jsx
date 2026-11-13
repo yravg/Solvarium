@@ -60,6 +60,12 @@ function LaySpans({ v, cells, fs, ink }) {
     <span key={c.key} data-testid={'gt-cell-' + c.k} style={{ width: c.w, flex: 'none', padding: '0 6px', textAlign: c.just === 'flex-end' ? 'end' : (c.just === 'center' ? 'center' : 'start'), fontFamily: c.k === 'name' ? undefined : mono, fontSize: fs || 11, fontWeight: c.k === 'id' ? 600 : 400, color: ink || 'var(--text)', boxSizing: 'border-box', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{(cells || [])[i] ?? ''}</span>
   ));
 }
+function splitKey(nudge, fit, e) {
+  if (e.key === 'ArrowLeft') { e.preventDefault(); nudge(-8); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); nudge(8); }
+  else if (e.key === 'Home') { e.preventDefault(); nudge(-1e9); }
+  else if (e.key === 'End' || e.key === 'Enter') { e.preventDefault(); fit(); }
+}
 function TSplit({ v, n, al = 'center', children }) {
   const two = v.gtTwo;
   if (!two) return children;
@@ -238,6 +244,11 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
     const el = contentRef.current && contentRef.current.querySelector('[data-rowkey="' + (window.CSS && CSS.escape ? CSS.escape(focusKey) : focusKey) + '"]');
     if (el) { wantFocus.current = false; el.focus({ preventScroll: false }); }
   });
+  const paneKey = (nudge) => (e) => {
+    if (!nudge || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    e.preventDefault();
+    nudge(e.key === 'ArrowRight' ? 16 : -16);
+  };
   const gridKey = (e) => {
     const rowEl = e.target.closest && e.target.closest('[role="row"][data-rowidx]'); if (!rowEl || rowEl !== e.target) return;
     const full = (j) => (lazy ? lazy(rows[j]) : rows[j]);
@@ -456,9 +467,9 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
             {v.gtEdit ? <GanttInteract v={v} host={contentRef} onColumns={(col) => setFieldsDlg({ at: col == null ? null : String(col) })} /> : null}
             {/* the table dividers ride a zero-width sticky strip: fixed while the chart scrolls, as tall as the header and rows (not the panes under them) */}
             {v.gtStick !== false ? <div style={{ position: 'sticky', left: 0, width: 0, height: 0, zIndex: 45 }}>
-              {v.gtTwo && v.gtStick !== false ? <div data-testid="gantt-splitter-l" role="separator" aria-orientation="vertical" aria-valuenow={v.gtTwo.l} aria-valuemax={v.gtTwo.lCols} title={tr('ws.f07.splitter_title')} className="hv-split" onPointerDown={v.gtTwo.onDownL} onDoubleClick={v.gtTwo.onFitL}
+              {v.gtTwo && v.gtStick !== false ? <div data-testid="gantt-splitter-l" role="separator" aria-orientation="vertical" tabIndex={0} aria-valuemin={40} aria-valuenow={v.gtTwo.l} aria-valuemax={v.gtTwo.lCols} title={tr('ws.f07.splitter_title')} className="hv-split" onPointerDown={v.gtTwo.onDownL} onDoubleClick={v.gtTwo.onFitL} onKeyDown={e => splitKey(v.gtTwo.onNudgeL, v.gtTwo.onFitL, e)}
           style={{ position: 'absolute', left: v.gtTwo.l - 3, top: 0, height: v.gtLinksTop + v.gtLinksH, width: 7, cursor: 'col-resize', zIndex: 45, touchAction: 'none', display: 'flex', justifyContent: 'center' }}><span style={{ width: 3, height: '100%', background: 'var(--line-2)' }} /></div> : null}
-              {v.gtSplit && v.gtStick !== false ? <div data-testid="gantt-splitter" role="separator" aria-orientation="vertical" aria-valuenow={v.gtTableW} aria-valuemax={v.gtColsW} title={tr('ws.f07.splitter_title')} className="hv-split" onPointerDown={v.gtSplit.onDown} onDoubleClick={v.gtSplit.onFit}
+              {v.gtSplit && v.gtStick !== false ? <div data-testid="gantt-splitter" role="separator" aria-orientation="vertical" tabIndex={0} aria-valuemin={40} aria-valuenow={v.gtTableW} aria-valuemax={v.gtColsW} title={tr('ws.f07.splitter_title')} className="hv-split" onPointerDown={v.gtSplit.onDown} onDoubleClick={v.gtSplit.onFit} onKeyDown={e => splitKey(v.gtSplit.onNudge, v.gtSplit.onFit, e)}
           style={{ position: 'absolute', left: v.gtTableW - 3, top: 0, height: v.gtLinksTop + v.gtLinksH, width: 7, cursor: 'col-resize', zIndex: 45, touchAction: 'none', display: 'flex', justifyContent: 'center' }}><span style={{ width: 3, height: '100%', background: 'var(--line-2)' }} /></div> : null}
             </div> : null}
             <style>{'@keyframes gtFlash{from{background-color:var(--track)}to{background-color:transparent}}.gt-flash{animation:gtFlash 800ms ease-out}@keyframes gtGhost{from{opacity:.95}to{opacity:0}}.gt-ghostbar{border:1.5px dashed var(--line-2);background:color-mix(in srgb, var(--muted) 35%, transparent);border-radius:2px;z-index:1;pointer-events:none;animation:gtGhost 600ms ease-out forwards}@keyframes gtRowIn{from{opacity:0}to{opacity:1}}.gt-rowin{animation:gtRowIn 120ms ease-out}@media (prefers-reduced-motion:reduce){.gt-flash,.gt-ghostbar,.gt-rowin{animation:none!important}}'}</style>
@@ -614,8 +625,8 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                       {v.gtLayOn ? <LaySpans v={v} cells={r.layCells} fs={r.fs} /> : <>
                       <span data-ckey="id" style={{ width: v.gtIdW || 40, flex: 'none', textAlign: 'center', fontFamily: mono, fontSize: r.fs, fontWeight: 600, color: aaInk(r.idColor) }}>{r.id}</span>
                       <span data-ckey="name" title={typeof r.name === 'string' ? r.name : undefined} style={{ width: v.gtNameW, flex: 'none', padding: '0 6px', paddingInlineStart: 6 + (r.lvl || 0) * 12, boxSizing: 'border-box', fontSize: r.fs, color: aaInk(r.nameColor || 'var(--text-2)'), whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {r.hasAsg ? <button type="button" data-testid={'gt-asg-' + r.aid} aria-expanded={r.asgOpen} title={tr('ws.f07.asg_toggle')} aria-label={tr('ws.f07.asg_toggle')} onClick={e => { e.stopPropagation(); r.onAsgToggle(); }}
-                          style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 0, marginInlineEnd: 4, fontSize: 9, color: 'var(--muted)', width: 10 }}>{r.asgPlus ? (r.asgOpen ? '−' : '+') : r.asgOpen ? '▾' : '▸'}</button> : null}{r.actMark ? <ActMark m={r.actMark} aid={r.aid} /> : null}{r.name}</span>
+                        {r.hasAsg ? <button type="button" className="gt-asg" data-testid={'gt-asg-' + r.aid} aria-expanded={r.asgOpen} title={tr('ws.f07.asg_toggle')} aria-label={tr('ws.f07.asg_toggle')} onClick={e => { e.stopPropagation(); r.onAsgToggle(); }}
+                          >{r.asgPlus ? (r.asgOpen ? '−' : '+') : r.asgOpen ? '▾' : '▸'}</button> : null}{r.actMark ? <ActMark m={r.actMark} aid={r.aid} /> : null}{r.name}</span>
                       <span title={r.codeTitle || ''} style={{ width: v.gtCodeW || 48, flex: 'none', padding: '0 4px', textAlign: 'center', boxSizing: 'border-box' }}>
                         {r.code ? (
                           <span style={{ display: 'inline-block', fontFamily: mono, fontSize: Math.max(8, (r.fs || 11) - 1.5), fontWeight: 700, letterSpacing: '.04em', padding: '1px 5px', borderRadius: 4, background: 'var(--card-2)', color: 'var(--muted)' }}>{r.code}</span>
