@@ -283,7 +283,7 @@ export default function SetupMoney({ ctx, left = null }) {
               </React.Fragment>
             ))}
             <div className="tr" style={{ gridTemplateColumns: ROW }}><span>{tr('timecost.indirect_end_milestone')}</span>
-              <span><select id="tc-f-indirectEndMilestone" style={inp} value={draft.indirectEndMilestone || ''} onChange={e => edit(d => { d.indirectEndMilestone = e.target.value || null; d.demo = false; return d; })}>
+              <span><select id="tc-f-indirectEndMilestone" style={inp} aria-label={tr('timecost.indirect_end_milestone')} value={draft.indirectEndMilestone || ''} onChange={e => edit(d => { d.indirectEndMilestone = e.target.value || null; d.demo = false; return d; })}>
                 <option value="">{tr('timecost.indirect_end_milestone_2')}</option>
                 {base.project.activities.filter(a => a.dur === 0 || (draft.contract || []).some(c => c.act === a.id)).map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}
               </select></span>{tagCell(draft.indirectEndMilestone)}</div>
@@ -301,7 +301,7 @@ export default function SetupMoney({ ctx, left = null }) {
 
           <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 14px', borderBottom: '1px solid var(--line)' }}><span className="lbl">{tr('timecost.crash_limit')}</span>
-              <input id="tc-f-crashLimitPct" type="number" min="0" max="100" style={{ ...inp, width: 54 }} value={pct} onChange={e => edit(d => { d.crashLimitPct = numOrNull(e.target.value) ?? 0; d.demo = false; return d; })} />
+              <input id="tc-f-crashLimitPct" type="number" min="0" max="100" style={{ ...inp, width: 54 }} aria-label={tr('timecost.crash_limit')} value={pct} onChange={e => edit(d => { d.crashLimitPct = numOrNull(e.target.value) ?? 0; d.demo = false; return d; })} />
               <span className="cap">{tr('timecost.of_remaining_duration_remaining', { rev: base.rev })}</span></div>
             {errRow('crashLimitPct', tr('timecost.crash_limit'))}
             <div className="tr h" style={{ gridTemplateColumns: SROW }}><span>ID</span><span>{tr('timecost.activity')}</span><span className="n">{tr('timecost.rem')}</span><span className="n">{tr('timecost.crash_max')}</span><span>{tr('timecost.normal_cost')}</span><span>{tr('timecost.cost_slope_day')}</span></div>

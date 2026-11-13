@@ -113,7 +113,7 @@ export const ganttViewActions = {
       const spRc = sdv && sdv.run ? sdv.run.rows : null;
       const wide = md ? { d: 0, 'h:mm': 1, 'h:mm:ss': 2 }[md.disp] || 0 : spFmt ? { d: 0, 'h:mm': 1, 'h:mm:ss': 2 }[spFmt.disp] || 0 : 0;
       const dateW = [82, 116, 134][wide], durW = [52, 84, 100][wide], tfW = [40, 84, 100][wide];
-      const nameW = tableW0 - 296 - chgW - codeW, resNameW = tableW0 - 310;
+      const nameW = Math.max(220, tableW0 - 296 - chgW - codeW), resNameW = tableW0 - 310;
       // every table column is draggable (gantt.colW overrides); the table is the sum of its columns
       const cwv = (k, d) => Math.max(28, Math.min(700, (gt.colW || {})[k] ?? d));
       const eW = { id: cwv('id', 40), name: cwv('name', nameW), code: cwv('code', codeW), dur: cwv('dur', durW), sd: cwv('sd', dateW), fd: cwv('fd', dateW), tf: cwv('tf', tfW), chg: chgOn ? cwv('chg', 56) : 0, rname: cwv('rname', resNameW), cap: cwv('cap', 46), peak: cwv('peak', 46), over: cwv('over', 52), util: cwv('util', 166), qty: cwv('qty', 64), rdur: cwv('rdur', 52), cost: cwv('cost', 72) };

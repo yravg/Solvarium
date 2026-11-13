@@ -198,12 +198,14 @@ export default function Quality({ ctx }) {
           {g.blocked ? <span><StatusPill tone="bad">{tr('quality.circular_logic_scoring_blocked')}</StatusPill></span> : <span><StatusPill tone="ok">{tr('quality.no_loops_scoring_allowed')}</StatusPill></span>}
         </div>
       </div>
-      {(model.history.length ? model.history : [{ hint: true }]).map((h, i) => (
-        <div key={i} className="anq-row anq-hist">
-          {h.rev ? <><span className="res fail">{h.rev}</span><span><b style={{ color: 'var(--bad-ink)' }}>{h.bold}</b>{h.rest}</span></> : null}
-          {h.hint ? <><div style={{ flexGrow: 1 }} /><span className="cap">{tr('quality.click_a_finding_to_select_it_in_the')}</span></> : null}
-        </div>
-      ))}
+      <div className="anq-row anq-hist" data-testid="quality-history">
+        {model.history.length ? model.history.map((h, i) => (
+          <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {h.rev ? <><span className="res fail">{h.rev}</span><span><b style={{ color: 'var(--bad-ink)' }}>{h.bold}</b>{h.rest}</span></> : null}
+            {h.hint && !h.rev ? <span className="cap">{tr('quality.click_a_finding_to_select_it_in_the')}</span> : null}
+          </span>
+        )) : <span className="cap">{tr('quality.click_a_finding_to_select_it_in_the')}</span>}
+      </div>
       <div className="anq-split">
       <div className="anq-main">
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', flexGrow: 1, minHeight: 0 }}>
