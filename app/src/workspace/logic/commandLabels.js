@@ -80,6 +80,7 @@ export const CMD_LABELS = {
   'hotkeys': ['Hotkeys and keyboard settings', 'Pintasan dan pengaturan keyboard'],
   'shortcut-overlay': ['Shortcut overlay', 'Lembar pintasan'],
   'focus-mode': ['Focus mode', 'Mode fokus'],
+  'fold-header': ['Hide or show the title bar', 'Sembunyikan atau tampilkan bilah judul'],
   'fold-ribbon': ['Fold or show the ribbon', 'Ciutkan atau tampilkan pita perintah'],
   'back': ['Back (previous view, also mouse button 4)', 'Kembali (tampilan sebelumnya, juga tombol mouse 4)'],
   'forward': ['Forward (next view, also mouse button 5)', 'Maju (tampilan berikutnya, juga tombol mouse 5)'],

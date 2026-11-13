@@ -17,7 +17,7 @@ import { G } from '../workspace/shell/glyphs.jsx';
 import { modelLabel } from '../agent/models.js';
 import { ProfileChip, ProfileChoice, SpiderLevelMenu, VarLoadChip } from './SpiderBits.jsx';
 import { ruleMenuItems } from '../plugins/engineList.js';
-import { HeaderButtons } from '../workspace/ShellChrome.jsx';
+import { HeaderButtons, ChromeToggles } from '../workspace/ShellChrome.jsx';
 import { LayoutMenu, SearchButton } from '../workspace/shell/HeaderNav.jsx';
 import { useNavMode } from '../workspace/logic/navMode.js';
 import { Ribbon, GroupTabs, RibbonFold, RibbonMenus, DisplayMenu, FileTab } from '../workspace/shell/Ribbon.jsx';
@@ -308,7 +308,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
         <div className="gt-row" data-tauri-drag-region>
           <BrandLogo id="sv-g-hdr" />
           <div className="switcher-box" style={{ position: 'relative', minWidth: 96, flex: '0 1 auto' }}>
-            <button onClick={v.onSwitchToggle} className={'pill on switcher' + (v.switchOpen ? ' open' : '')} title={tr('ws.hdr.switch_tip') + ': ' + projPill(v.switchLabel, app)} aria-label={tr('ws.hdr.switch_tip') + ': ' + projPill(v.switchLabel, app)} onContextMenu={(e) => { if (!pv) return; e.preventDefault(); setPillMenu(true); }} data-testid="switcher"><G n="folder" s={14} /> <G n="chevd" s={12} /></button>
+            <button onClick={v.onSwitchToggle} className={'pill on switcher' + (v.switchOpen ? ' open' : '')} title={tr('ws.hdr.switch_tip') + ': ' + projPill(v.switchLabel, app)} aria-label={tr('ws.hdr.switch_tip') + ': ' + projPill(v.switchLabel, app)} onContextMenu={(e) => { if (!pv) return; e.preventDefault(); setPillMenu(true); }} data-testid="switcher"><G n="folder" s={14} /><span className="hdr-proj" data-testid="switcher-name">{projPill(v.switchLabel, app)}</span><G n="chevd" s={12} /></button>
             {pillMenu && pv ? <>
               <div className="menu-backdrop" onClick={() => setPillMenu(false)} onContextMenu={(e) => { e.preventDefault(); setPillMenu(false); }} />
               <div className="export-menu left" role="menu" data-testid="switcher-context" onClick={() => setPillMenu(false)} onKeyDown={(e) => { if (e.key === 'Escape') setPillMenu(false); }}>
@@ -380,6 +380,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
           <RibbonMenus app={app} m={m} tabs={tabMap} />
           <DisplayMenu app={app} m={m} tabs={tabMap} tree={tree} />
           {tree ? null : <RibbonFold />}
+          <ChromeToggles />
         </div>
         )}
         {tree || homePage || isFocusTab(app && app.state && app.state.tab) ? null : <div className="rb-row">{app && app.wsOpen && !rp.collapsed ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}<div className="rb-main"><Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} /></div></div>}

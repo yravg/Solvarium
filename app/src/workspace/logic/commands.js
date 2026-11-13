@@ -244,6 +244,7 @@ function builtins() {
     mk({ id: 'hotkeys', group: 'help', run: (app) => app.wsOpen('F28') }),
     mk({ id: 'shortcut-overlay', group: 'help', keys: ['?'], run: () => getQuick().toggle('overlay'), plainOnly: true }),
     mk({ id: 'focus-mode', group: 'window', keys: ['Ctrl+Alt+F'], run: () => getQuick().focus() }), // F11 is Spider's Main window
+    mk({ id: 'fold-header', group: 'window', run: () => getQuick().chromeMin() }), // the title-row chevron; Focus also hides that row
     mk({ id: 'fold-ribbon', group: 'window', keys: ['Ctrl+F1'], run: () => setRibbon({ collapsed: !readRibbon().collapsed }) }), // the Fold button's key (tab row)
     mk({ id: 'back', group: 'window', keys: ['Alt+Left'], run: () => { const h = getQuick().hooks.navStep; if (h) h(-1); } }), // Alt+Left is read by the dispatcher itself (a window in focus keeps it for snapping); a remapped key comes here
     mk({ id: 'forward', group: 'window', keys: ['Alt+Right'], run: () => { const h = getQuick().hooks.navStep; if (h) h(1); } }),

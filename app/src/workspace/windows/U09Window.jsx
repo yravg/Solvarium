@@ -52,7 +52,7 @@ export default function U09Window({ api }) {
             <input type="checkbox" checked={locked} disabled={role === 'viewer'} data-testid="u09-lock" onChange={e => { prefs.set('locked', e.target.checked); app.setState(s => ({ wsRev: (s.wsRev || 0) + 1 })); bump(); }} />
             <span>{tr('ws.ps.lock')}</span>
           </label>
-          <button type="button" className="btn sm" data-testid="u09-focus" onClick={() => q.focus(true)}>{tr('ws.ps.focus_btn')} <kbd>F11</kbd></button>
+          <button type="button" className="btn sm" data-testid="u09-focus" onClick={() => q.focus(true)}>{tr('ws.ps.focus_btn')} <kbd>Ctrl+Alt+F</kbd></button>
         </div>
         {msg ? <div className="ok" role="status" data-testid="u09-msg" style={{ marginBottom: 10 }}>{msg}</div> : null}
         <div className="grid g3" data-testid="u09-cards">
