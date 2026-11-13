@@ -1,6 +1,6 @@
 # Open tickets (2026-11-13)
 
-Hub CLI (`~/.yraverage/hub.mjs`) is missing on this desk, so these sit here until a session can `board_add_card`. Codes are local; commit bodies still use `PRD: T-13-14` for this wave.
+Codes are local; commit bodies still use `PRD: T-xx-yy`. Do not run Hub CLI (`hub.mjs`, `board_claim`).
 
 | Code | Pri | Area | What |
 |---|---|---|---|
@@ -20,5 +20,4 @@ Hub CLI (`~/.yraverage/hub.mjs`) is missing on this desk, so these sit here unti
 | T-TASTE-02 | skip | Assure | Acceleration scrim U02 (SCH-08); Acumen Fuse tripwire hex; PlanLab / Simulate series colours; 8.5–9.5 px Gantt headers. Owner skip. |
 | T-TASTE-03 | done | Schedule | Crash Step / Least / Full / Undo / Reset and Candidates From-schedule / Accept / Choose name why they are off. Step log rows activate on Space as well as Enter. |
 | T-TASTE-04 | skip | Schedule | SCH-05 three filled teal primaries on Crash; SCH-08 fold Targeted optimization; Diagnose check order. Owner calls — do not implement. |
-| T-HUB-01 | P3 | Ops | Restore Hub CLI so `board_add_card` / `board_claim` work; this desk skips the Hub bridge. |
 | T-U09-01 | done | U09 | Presets window labelled Focus as F11 (that key is Main window / Projects). Fixed 2026-11-13: `Ctrl+Alt+F`. |

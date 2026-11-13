@@ -5,24 +5,18 @@
 //
 //   node tools/coord.mjs status
 //   node tools/coord.mjs claim --as <agent> --area "<what>" --files "a.js,dir/*" [--card T-xx-yy] [--branch b] [--note n]
-//   node tools/coord.mjs heartbeat --as <agent>
+//   node tools/coord.mjs heartbeat --as <agent> [--done "<step>"] [--next "<step>"]
 //   node tools/coord.mjs check [--as <agent>]      (staged files vs other agents' claims; use as pre-commit)
 //   node tools/coord.mjs release --as <agent>
 //   node tools/coord.mjs commit-check [--as <agent>] <commit-msg-file>   (warns only; see install-hook)
 //   node tools/coord.mjs install-hook                                     (commit-msg hook in the shared hooks dir)
-//   heartbeat also takes --done "<step>" and --next "<step>" and sends them to the Hub as a checkpoint.
 //
-// Hub bridge (best effort, never blocks): a claim with --card also claims that card on the Hub board and posts a
-// card line (owner, branch, worktree, files). heartbeat sends a checkpoint, status shows the card stage, release
-// gives the card back. Needs ~/.yraverage/agents/<agent>.key; without one the claim stays local and says so.
-// Env: COORD_HUB_URL, COORD_HUB_PROJECT, COORD_HUB_KEY_DIR (defaults: the project link in the main checkout).
+// --card T-xx-yy is a local label on the claim (commit bodies still use PRD: T-xx-yy). There is no Hub CLI.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync, existsSync, renameSync } from 'node:fs'
-import { join, resolve, dirname } from 'node:path'
-import { homedir } from 'node:os'
+import { join, resolve } from 'node:path'
 
 const STALE_MS = 24 * 3600e3
-const HUB_TIMEOUT_MS = 3000
 const NL = String.fromCharCode(10)
 
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8' }).trim()
@@ -86,44 +80,6 @@ function writeView(reg) {
   try { writeFileSync(join(commonDir(), 'coord', 'CLAIMS.txt'), view(reg) + NL) } catch { /* ignore */ }
 }
 
-// ---------- Hub bridge ----------
-function hubConfig() {
-  let link = {}
-  try { link = JSON.parse(readFileSync(join(dirname(commonDir()), '.yraverage', 'project.json'), 'utf8')) } catch { /* not linked */ }
-  return {
-    url: (process.env.COORD_HUB_URL || link.hub || '').replace(/\/$/, ''),
-    project: process.env.COORD_HUB_PROJECT || link.projectId || '',
-    keyDir: process.env.COORD_HUB_KEY_DIR || join(homedir(), '.yraverage', 'agents'),
-  }
-}
-const hubKey = (cfg, agent) => {
-  try { return readFileSync(join(cfg.keyDir, agent + '.key'), 'utf8').trim() } catch { return '' }
-}
-// One MCP tool call under the agent's own key. Returns { ok, value } and never throws.
-async function hubCall(agent, tool, args) {
-  const cfg = hubConfig()
-  if (!cfg.url || !cfg.project) return { ok: false, why: 'no Hub project link' }
-  const key = hubKey(cfg, agent)
-  if (!key) return { ok: false, why: `no Hub key for ${agent}`, nokey: true }
-  try {
-    const res = await fetch(cfg.url + '/api/mcp', {
-      method: 'POST',
-      signal: AbortSignal.timeout(HUB_TIMEOUT_MS),
-      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', authorization: 'Bearer ' + key },
-      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: tool, arguments: args } }),
-    })
-    const j = await res.json()
-    const text = j?.result?.content?.[0]?.text
-    let value = text
-    try { value = JSON.parse(text) } catch { /* plain text */ }
-    if (!res.ok || j.error || j.result?.isError) return { ok: false, why: value?.refusal?.message || j.error?.message || String(text || res.status).slice(0, 120) }
-    return { ok: true, value }
-  } catch (e) {
-    return { ok: false, why: 'hub unreachable (' + (e.name === 'TimeoutError' ? 'timeout' : e.cause?.code || e.message) + ')' }
-  }
-}
-const hubWarn = (what, r) => console.error(`hub: ${what} skipped: ${r.why}${r.nokey ? ' (not on the board; local claim only)' : ''}`)
-
 const onMain = branch => {
   try { execFileSync('git', ['merge-base', '--is-ancestor', branch, 'origin/main'], { stdio: 'ignore' }); return true } catch { return false }
 }
@@ -135,12 +91,6 @@ const fail = m => { console.error(m); process.exit(1) }
 
 if (cmd === 'status' || !cmd) {
   console.log(view(reg))
-  const stages = await Promise.all(reg.claims.filter(c => c.card).map(async c => {
-    const r = await hubCall(c.agent, 'board_get_card', { project: hubConfig().project, code: c.card })
-    return r.ok ? `  ${c.card} (${c.agent}): hub stage ${r.value.stage}` : null
-  }))
-  const lines = stages.filter(Boolean)
-  if (lines.length) console.log(NL + 'Hub cards:' + NL + lines.join(NL))
   try {
     const dirty = git('status', '--porcelain').split(NL).filter(Boolean)
     console.log(`${NL}This worktree: ${topDir()}  (${git('rev-parse', '--abbrev-ref', 'HEAD')})  ${dirty.length} changed file(s)`)
@@ -164,18 +114,6 @@ if (cmd === 'status' || !cmd) {
   reg.claims.push({ agent: me, area: o.area, files, card: o.card || '', branch: o.branch || git('rev-parse', '--abbrev-ref', 'HEAD'), worktree: topDir(), note: o.note || '', since: now, updated: now })
   save(reg); writeView(reg)
   console.log(`claimed for ${me}: ${files.join(', ')}`)
-  if (o.card) {
-    const mineNow = reg.claims[reg.claims.length - 1]
-    const project = hubConfig().project
-    const r = await hubCall(me, 'board_claim', { project, code: o.card, model: process.env.COORD_MODEL || 'unknown' })
-    if (!r.ok) hubWarn('card claim', r)
-    else {
-      const line = `coord: ${me} on branch ${mineNow.branch}, worktree ${mineNow.worktree}, files ${files.join(', ')}`
-      const p = await hubCall(me, 'board_progress', { note: line })
-      if (!p.ok) hubWarn('card line', p)
-      else console.log(`hub: card ${o.card} claimed and card line posted`)
-    }
-  }
 } else if (cmd === 'heartbeat') {
   const c = reg.claims.find(x => x.agent === who(o))
   if (!c) fail('no claim to refresh for ' + (who(o) || '(no --as)'))
@@ -183,22 +121,12 @@ if (cmd === 'status' || !cmd) {
   if (typeof o.done === 'string') c.done = [...(c.done || []), o.done]
   if (typeof o.next === 'string') c.next = o.next
   save(reg); writeView(reg); console.log('refreshed')
-  if (c.card) {
-    const r = await hubCall(c.agent, 'board_checkpoint', { done: c.done || [], next: c.next || 'continue', half_applied: null })
-    if (!r.ok) hubWarn('checkpoint', r)
-    else console.log('hub: checkpoint sent')
-  }
 } else if (cmd === 'release') {
   const me = who(o)
   const i = reg.claims.findIndex(c => c.agent === me)
   if (i < 0) fail(`${me || '(no --as)'} holds no claim`)
-  const gone = reg.claims.splice(i, 1)[0]
+  reg.claims.splice(i, 1)
   save(reg); writeView(reg); console.log('released ' + me)
-  if (gone.card) {
-    const r = await hubCall(me, 'board_release', { reason: 'coord release' })
-    if (!r.ok) hubWarn('card release', r)
-    else console.log('hub: card ' + gone.card + ' released')
-  }
 } else if (cmd === 'check') {
   const me = who(o)
   const staged = git('diff', '--cached', '--name-only').split(NL).filter(Boolean).map(norm)

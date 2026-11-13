@@ -96,7 +96,7 @@ Rules of the road:
 When the run ends: `git log --oneline autoresearch/` and the tail of `results.tsv` are the report. Say: baseline → best score
 per mode, kept vs discarded counts, the families still missing, and which kept rewrites deserve to become real parser rules
 (a kept rewrite that generalises is folded into `agent.js` with a test, and into the next LEARNED pack via
-`scripts/train-apply.mjs`; see `docs/references/autoresearch.md`). Update the Hub card (`board_progress`, `board_attach`).
+`scripts/train-apply.mjs`; see `docs/references/autoresearch.md`).
 
 ## Generative frontier (next for whoever edits train.mjs once the kinds exist)
 

@@ -3,7 +3,7 @@
 Written 29 Sep 2026 by the `plan-0-3` agent. No code was changed for this plan.
 
 **Sources:**
-- The yraverage Hub board for project `schedmate-airlschedulingengine`: cards T-01-01 to T-16-04, read with `hub.mjs call board_get_card`.
+- Cards T-01-01 to T-16-04 on the SchedMate board (historical; do not run Hub CLI).
 - `CLAUDE.md` and `HANDOFF.md` ("Analysis suite (2026-09-29)").
 - `docs/references/acumen-timecost.md` sections 3, 7 and 8. Section 8 wins where it conflicts.
 - `docs/references/f40-i18n-free-tier.md` section 5.

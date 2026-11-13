@@ -13,7 +13,7 @@ Where each fact lives (do not copy it elsewhere, read it from here):
 | Fact | Source |
 |---|---|
 | Plan, dates, gates, owner decisions, risks | Roadmap artifact: https://claude.ai/artifact/DeTvLBHAU8RfP7d5NRk6sa (read with the Artifact tool, `action: "read"`; boards Main, Timeline, Sprint1, Cadence, Risks) |
-| Live cards, claims, progress | Hub board: `node "$HOME/.yraverage/hub.mjs" status` (more: `hub.mjs call <tool> '{json}'`) |
+| Live cards, claims, progress | `docs/handoff/open-tickets.md` and `node tools/coord.mjs status` |
 | Requirement status | `docs/requirements/planlabai.prd.md` coverage table. It is the one status source, not the canvas |
 | Current facts | `STATE.md` (under 40 lines) |
 | History | newest sections of `HANDOFF.md` |
@@ -24,13 +24,13 @@ Where each fact lives (do not copy it elsewhere, read it from here):
 
 1. `bash tools/session-start.sh`, then read `STATE.md` and the newest `HANDOFF.md` sections.
 2. Read the roadmap artifact. Note: today's sprint, the next gate, the Now list, owner decisions due.
-3. `node "$HOME/.yraverage/hub.mjs" status` for the cards. Claim a card before work (`board_claim`).
+3. Read `docs/handoff/open-tickets.md` for leftover work.
 4. `node tools/coord.mjs status`, then claim your files. Never touch another agent's claimed files.
 5. State in one line: sprint, next gate and date, the card you take. Work on Now only. If the task is not in Now, say so and ask the owner or the manager.
 
 ## 2. During and after work
 
-- `board_progress` as work moves. Commit each finished unit at once (own files only), end the body with `PRD: T-xx-yy`, `board_attach` the commit, push.
+- Commit each finished unit at once (own files only), end the body with `PRD: T-xx-yy`, push.
 - Report a finished PRD row or a failing gate: `FROM=<your name> bash tools/manager.sh "<message>"`.
 - Replace the facts in `STATE.md`, append a dated section to `HANDOFF.md`. Work with no record is lost work.
 - Owner question with a due date and default: add it to the batch list (Risks board), do not ask ad hoc. After 2 working days without an answer the written default applies.

@@ -60,7 +60,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ```
 
 - `node tools/coord.mjs check --as <you>` first; `git add <named files>`; never `git add -A`, never stash.
-- With a Hub card: `board_claim` before work, `board_progress` as you go, `board_attach` the commit, `board_report` at the end.
+- File claims: `node tools/coord.mjs claim --as <you> --area "..." --files "..."`. `--card T-xx-yy` is a local label.
 
 ## What's new entry (user-visible changes only)
 
