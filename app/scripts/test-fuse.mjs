@@ -227,7 +227,7 @@ console.log('\n— Fuse screen (Assurance · Fuse) —');
     // (Original Duration > 10 % of the 12-day project) trips A 4 d, B 5 d, C 2 d (C also Hard Constraints and Lags); Missing Logic and Leads trip D (no successor, a lead);
     // the LOE E and the WBS summary F are outside every tripwire population -> 2 / 6 = 33 %, under 50 % = red
     const sc = /<span data-testid="fuse-score"[^>]*>([^<]*)<\/span>/.exec(h);
-    chk(!!sc && sc[1] === '33%' && /aria-label="Score of P: 33%"/.test(sc[0]) && /background:\s*#FF0000/i.test(sc[0]), 'ribbon Score = 33 % (2 of 6 records trip no Bad metric), red under 50 %');
+    chk(!!sc && sc[1] === '33%' && /aria-label="Score of P: 33%"/.test(sc[0]) && /background:\s*#FF0000/i.test(sc[0]) && /color:\s*#111/.test(sc[0]), 'ribbon Score = 33 % (2 of 6 records trip no Bad metric), red under 50 % with dark ink');
     // Phase Analyzer: all dates fall in 2024 -> one phase column; its score counts the same records as the ribbon
     chk((h.match(/data-testid="fuse-phase-row"/g) || []).length === 9 && (h.match(/data-testid="fuse-phase-cell"/g) || []).length === 9 && />2024<\/th>/.test(h), 'Phase Analyzer: one year phase (2024) x the nine metrics');
     chk(/data-testid="fuse-phase-score"[^>]*>33%</.test(h), 'phase Score 2024 = the ribbon Score (33 %)');

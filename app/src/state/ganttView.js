@@ -270,7 +270,7 @@ export const ganttViewActions = {
           }
         }
         const cut = crash ? crash.cuts[a.id] || 0 : 0;
-        const barEdge = (changed ? 'box-shadow:inset 0 0 0 1.5px #C88A2D;' : '') + (cut ? 'outline:1.5px dashed #C2410C; outline-offset:1px;' : '');
+        const barEdge = (changed ? 'box-shadow:inset 0 0 0 1.5px var(--warn-ink);' : '') + (cut ? 'outline:1.5px dashed #C2410C; outline-offset:1px;' : '');
         const shortCode = (a.codes || []).find(c => /^[A-Z]{2,5}$/.test(String(c)))
           || (a.codes || [])[0]
           || '';
@@ -613,7 +613,7 @@ export const ganttViewActions = {
         { key: 'rt', label: tr('ws.f07.lg_root'), swatch: 'width:12px; height:8px; border-radius:2px; background:' + pal.root + '; display:inline-block;' },
         ...(has.hammock ? [{ key: 'hm', label: tr('ws.f07.lg_hammock'), swatch: 'width:12px; height:8px; border-radius:2px; background:' + pal.hammock + '; display:inline-block;' }] : []),
         ...(gs.showMilestones && has.ms ? [{ key: 'ms', label: tr('ws.f07.lg_milestone'), swatch: 'width:8px; height:8px; transform:rotate(45deg); background:' + barCol('milestone', '#171717') + '; display:inline-block;' }] : []),
-        ...(gs.showConstraints && has.cstr ? [{ key: 'nn', label: 'NET ▲ NLT ▼', swatch: 'width:12px; height:0; border-top:2px solid #C88A2D; display:inline-block;' }] : []),
+        ...(gs.showConstraints && has.cstr ? [{ key: 'nn', label: 'NET ▲ NLT ▼', swatch: 'width:12px; height:0; border-top:2px solid var(--warn-ink); display:inline-block;' }] : []),
         ...(gs.interruptions !== 'bar' && interruptionsAvailable(p).ok ? [ // G-02: the pieces of an interrupted activity (the mock's legend row)
           ...(gs.interruptions === 'detailed' ? [{ key: 'is', label: tr('ws.gt.lg_stage'), swatch: 'width:12px; height:8px; border-radius:2px; background:#3F76A6; display:inline-block;' },
             { key: 'il', label: tr('ws.gt.lg_lag'), swatch: 'width:12px; height:8px; border:1px dashed #3F76A6; background:repeating-linear-gradient(45deg, #3F76A6 0 1px, transparent 1px 3px); display:inline-block;' }] : []),
@@ -629,7 +629,7 @@ export const ganttViewActions = {
         ...(gs.twoTone ? [{ key: 'tt', label: tr('ws.gt.lg_actual'), swatch: 'width:10px; height:10px; border-radius:2px; background:' + barCol('actual', '#9A9A92') + '; display:inline-block;' }] : []),
         ...(gs.drivingBold ? [{ key: 'dv', label: tr('ws.gt.lg_driving'), swatch: 'width:12px; height:0; border-top:2.5px solid #8F8F8F; display:inline-block;' }] : []),
         ...(gs.longestPath ? [{ key: 'lp', label: tr('ws.gt.lg_longest'), swatch: 'width:12px; height:0; border-top:2.5px solid #7D5BA6; display:inline-block;' }] : []),
-        ...(chgBase ? [{ key: 'ch', label: tr('ws.gt.lg_change'), swatch: 'width:10px; height:10px; border-radius:2px; box-shadow:inset 0 0 0 1.5px #C88A2D; display:inline-block;' }] : []),
+        ...(chgBase ? [{ key: 'ch', label: tr('ws.gt.lg_change'), swatch: 'width:10px; height:10px; border-radius:2px; box-shadow:inset 0 0 0 1.5px var(--warn-ink); display:inline-block;' }] : []),
         ...(crash ? [{ key: 'cr', label: tr('ws.gt.lg_crashed', { n: Object.keys(crash.cuts).length }), swatch: 'width:10px; height:10px; border-radius:2px; outline:1.5px dashed #C2410C; outline-offset:1px; display:inline-block;' }] : []),
         ...(dlElapsed ? [{ key: 'd', label: tr('ws.gt.lg_deadline'), swatch: 'width:0; height:10px; border-left:2px dashed #B4451F; display:inline-block;' }] : []),
       ];
