@@ -14,7 +14,7 @@ const ok = (c, m) => { n++; if (!c) fails++; console.log((c ? 'PASS  ' : 'FAIL  
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + (JSON.stringify(a) === JSON.stringify(b) ? '' : ' :: got ' + JSON.stringify(a) + ' want ' + JSON.stringify(b)));
 const src = (p) => readFileSync(fileURLToPath(new URL('../src/' + p, import.meta.url)), 'utf8');
 
-// ---- CHS-001: groups Today / Yesterday / Last 7 days / Older, pinned first inside its group, archived and empty chats left out, search
+// ---- CHS-001: groups Today / Yesterday / Last 7 days / Older, pinned first inside its group, archived in a trailing group, empty chats left out, search
 const NOW = new Date(2026, 10, 9, 15, 0).getTime(), H1 = 3600000, D = 86400000;
 const s = (id, updated, o = {}) => ({ id, title: o.title || id, updated, turns: o.empty ? [] : [{ role: 'user', text: o.q || 'question ' + id }], pinned: o.pinned, archived: o.archived });
 const LIST = [
@@ -23,11 +23,13 @@ const LIST = [
   s('g', NOW - 5 * H1, { archived: true }), s('h', NOW - 6 * H1, { empty: true }), s('i', NOW - 7 * H1, { empty: true }),
 ];
 const L = H.chatList(LIST, { now: NOW, activeId: 'i', busy: true });
-eq(L.groups.map(g => g.key), ['today', 'yesterday', 'week', 'older'], 'CHS-001: four date groups in order');
+eq(L.groups.map(g => g.key), ['today', 'yesterday', 'week', 'older', 'archived'], 'CHS-001: four date groups then Archived');
 eq(L.groups[0].items.map(r => r.id), ['b', 'a', 'i'], 'CHS-001: a pinned chat sorts to the top of its own group, then newest first');
 eq(L.groups[2].items.map(r => r.id), ['e', 'd'], 'CHS-001: pinned first in Last 7 days too (no separate Pinned header)');
 ok(!L.groups.some(g => g.key === 'pinned'), 'Decision 2: there is no Pinned group');
-ok(!L.groups.flatMap(g => g.items).some(r => r.id === 'g'), 'CHS-003: an archived chat leaves the list');
+ok(!L.groups.filter(g => g.key !== 'archived').flatMap(g => g.items).some(r => r.id === 'g'), 'CHS-003: an archived chat leaves the date groups');
+eq(L.groups.find(g => g.key === 'archived').items.map(r => r.id), ['g'], 'T-CHROME-06: archived chats sit in an Archived group');
+ok(L.groups.find(g => g.key === 'archived').items[0].archived, 'an Archived row carries archived: true');
 ok(!L.groups.flatMap(g => g.items).some(r => r.id === 'h'), 'an empty chat that is not open stays out');
 ok(L.groups[0].items.find(r => r.id === 'a').snippet === 'question a', 'a row carries the last turn as a snippet');
 ok(L.groups[0].items.find(r => r.id === 'i').snippet === '', 'an empty open chat has no snippet');
@@ -42,6 +44,8 @@ const S = H.chatList(LIST, { now: NOW, query: 'calendar' });
 ok(S.search && S.groups.length === 1 && S.groups[0].key === 'results', 'CH01 search: one result list, no date groups');
 eq(S.groups[0].items.map(r => r.id), ['c'], 'search finds by title');
 eq(H.chatList(LIST, { now: NOW, query: 'question d' }).groups[0].items.map(r => r.id), ['d'], 'search finds by the first question');
+eq(H.chatList(LIST, { now: NOW, query: 'question g' }).groups[0].items.map(r => r.id), ['g'], 'search finds an archived chat');
+ok(!H.chatList(LIST.filter(s => s.id !== 'g'), { now: NOW }).groups.some(g => g.key === 'archived'), 'no Archived group when nothing is archived');
 eq(H.chatList(LIST, { now: NOW, query: 'zzz' }).groups[0].items, [], 'no match: an empty result list (the view says No chats match)');
 eq(H.matchParts('Delay Groundworks scenarios', 'delay'), [{ text: 'Delay', hit: true }, { text: ' Groundworks scenarios', hit: false }], 'the match is marked, case kept');
 eq(H.matchParts('Piling start: delay by 5 days', 'DELAY'), [{ text: 'Piling start: ', hit: false }, { text: 'delay', hit: true }, { text: ' by 5 days', hit: false }], 'a match mid-title');
@@ -62,6 +66,8 @@ eq(H.matchParts('abc', ''), [{ text: 'abc', hit: false }], 'no query: one plain 
   eq(ss.get(x.id).title, 'Why does A23 start so late?', 'a blank rename goes back to the first question');
   ss.patch(x.id, { archived: true, pinned: true });
   ok(ss.get(x.id).archived === true && ss.get(x.id).pinned === true, 'patch stores archived and pinned');
+  ss.patch(x.id, { archived: false });
+  ok(ss.get(x.id).archived === false, 'Restore clears archived');
 }
 
 // ---- CHS-007 / 030: the skill menu: No skill, the five named presets, All skills… (14), a preset id, never text
@@ -208,12 +214,15 @@ eq(chat.en['ws.chat.pk_byok_foot'], 'Some models need a different provider key',
 eq(chat.en['ws.chat.sk_title'], 'Choose skill', 'CHS-030: skill menu title');
 eq(chat.en['ws.chat.sk_all'], 'All skills…', 'CHS-007: All skills…');
 eq(chat.en['ws.chat.side_search'], 'Search chats', 'CH01 search box');
+eq(chat.en['ws.chat.g_archived'], 'Archived', 'T-CHROME-06: Archived group label');
+eq(chat.en['ws.chat.m_restore'], 'Restore', 'T-CHROME-06: Restore in the row menu');
 
 // ---- source checks: the composer mounts the seams; schedule edits stay on the Assist path
 const cmp = src('views/HomeComposer.jsx'), thr = src('views/HomeThread.jsx'), tab = src('views/HomeTab.jsx');
 ok(/from '\.\/chat\/billing\/index\.js'/.test(cmp) && ['BillingSwitch', 'BalanceChip', 'KeyChip', 'GateCard', 'LowBalanceBanner', 'OutOfCredits'].every(x => cmp.includes('<' + x)), 'the composer mounts the billing seams');
 ok(/from '\.\/chat\/agent\/index\.js'/.test(thr) && thr.includes('<AgentRun'), 'the thread mounts AgentRun');
 ok(tab.includes('<SetupBox') && tab.includes('<ChatList'), 'the side menu mounts the chat list and the setup box');
+ok(src('views/chat/ChatList.jsx').includes('home-chat-m-restore') && src('views/chat/ChatList.jsx').includes("defaultOpen={g.key !== 'archived'}"), 'Archived group starts closed; Restore is on the row menu');
 ok(src('views/AgentTab.jsx').includes('hist-snip') && src('state/agentChat.js').includes('lastTurnSnippet'), 'Assist history rows show the last turn');
 const code = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"])\/\/.*$/gm, '$1');
 ok(cmp.includes('v.onAgentSend(') && !/resolveEditIntent|normalizeArgs|wsCommit|\.commit\(/.test(code(cmp)) && !/resolveEditIntent|normalizeArgs|wsCommit/.test(code(src('views/chat/CompareColumns.jsx'))), 'Auto and offline turns go through v.onAgentSend (normalizeArgs then resolveEditIntent inside); the view never edits');
