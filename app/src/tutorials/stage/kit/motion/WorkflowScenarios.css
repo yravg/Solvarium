@@ -1,0 +1,140 @@
+/* Workflow Scenarios CSS - Solvarium token standard */
+
+.workflow-scenario {
+  margin: 20px 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+.task-details {
+  margin-top: 10px;
+  padding: 12px;
+  background-color: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.progress-container {
+  width: 100%;
+  height: 20px;
+  background-color: var(--track);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  margin-bottom: 10px;
+  overflow: hidden;
+  position: relative;
+}
+
+.progress-bar {
+  height: 100%;
+  background-color: var(--accent);
+  transition: width 0.3s ease-in-out;
+  border-radius: var(--radius);
+}
+
+.progress-text {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.notifications-container {
+  margin-bottom: 16px;
+}
+
+.notification {
+  padding: 10px 12px;
+  margin: 6px 0;
+  border-radius: var(--radius);
+  font-size: 13px;
+  animation: slideIn 0.3s ease-out;
+}
+
+.notification.success {
+  background-color: var(--card);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+}
+
+.notification.info {
+  background-color: var(--surface-2);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.chart-container {
+  display: flex;
+  align-items: flex-end;
+  height: 150px;
+  gap: 8px;
+  margin-bottom: 24px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.chart-bar {
+  flex: 1;
+  background-color: var(--accent);
+  border-radius: var(--radius) var(--radius) 0 0;
+  position: relative;
+  transition: height 0.5s ease-in-out;
+  min-width: 20px;
+}
+
+.bar-value {
+  position: absolute;
+  bottom: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.drag-drop-container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.drag-item {
+  padding: 10px 14px;
+  background-color: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  cursor: move;
+  user-select: none;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.drag-item:hover {
+  background-color: var(--surface-2);
+  box-shadow: var(--shadow-sm);
+}
+
+.stream-container {
+  margin-bottom: 16px;
+  padding: 12px;
+  background-color: var(--panel);
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+}
