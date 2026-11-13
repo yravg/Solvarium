@@ -13,6 +13,7 @@ import { openTurn, turnRefs } from '../agent/turn.js';
 import { memoryLine } from '../agent/memory/index.js';
 import { memFor, memLink, memRecordFor } from '../agent/memoryChat.js';
 import { agoLabel, bucketSessions, providerOf } from '../agent/sessions.js';
+import { lastTurnSnippet } from '../chat/homeChat.js';
 import { buildMatchGroups, chatToMarkdown } from '../agent/steps.js';
 import { buildProjectSummary, inferSoftCodes } from '../agent/projectSummary.js';
 import { chipNodeIds, localGraph } from '../agent/brain.js';
@@ -735,7 +736,7 @@ export const agentChatActions = {
       const section = (list) => bucketSessions(list, ag.sessQuery, now).map(g => ({
         label: g.label,
         items: g.items.map(s => ({
-          id: s.id, title: s.title || 'New chat', active: s.id === ag.sessionId,
+          id: s.id, title: s.title || 'New chat', snippet: lastTurnSnippet(s), active: s.id === ag.sessionId,
           meta: `${agoLabel(s.updated, now)} · ${providerOf(s)} · ${s.turns.length} turns${s.project ? ' · ' + s.project : ''}`,
           tags: s.tags || [], onTags: (text) => this.agentSessionTags(s.id, text),
           onOpen: () => this.agentSessionOpen(s.id), onDelete: () => this.agentSessionDelete(s.id),
