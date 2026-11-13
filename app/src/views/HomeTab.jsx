@@ -25,6 +25,8 @@ import * as I from '../workspace/logic/homeImport.js';
 import { makeApi } from '../workspace/api.js';
 import ChatList, { SideFold } from './chat/ChatList.jsx';
 import { SetupBox } from './chat/billing/index.js';
+import { getQuick } from '../workspace/logic/quick.js';
+import Rail from './Rail.jsx';
 import './home-page.css';
 
 const HomeThread = React.lazy(() => import('./HomeThread.jsx')); // home chat inline: the Assist message pieces load with the first thread
@@ -201,6 +203,9 @@ export default function HomeTab({ app, v }) {
   const seed = React.useRef(Math.random()).current; // one greeting line per visit (HOM-006)
   const toggleRef = React.useRef(null), pageRef = React.useRef(null), refocus = React.useRef(false);
   const [threadOn, setThreadOn] = React.useState(false);
+  const q = getQuick();
+  React.useSyncExternalStore(q.subscribe, q.version, q.version);
+  const focusFold = !!q.get().focusMode; // Focus folds the thread chat list to a stub; peek still opens it over the thread
   const pageW = usePageWidth(pageRef, width);
   const askRef = React.useRef(null); // the suggestions panel asks through the composer's Send
   React.useEffect(() => { let live = true; readAccount().then(a => { if (live && a.me && a.me.user) setName(a.me.user.name || ''); }); return () => { live = false; }; }, []);
@@ -271,9 +276,13 @@ export default function HomeTab({ app, v }) {
         <main className={'home-pg' + (thread ? ' home-pg-thr' : '')}>
           {thread ? (
             <div className="home-thr-split" data-testid="home-thread">
-              {side || pageW < 720 ? null : <aside className="home-side home-thr-rail" aria-label={tr('ws.chat.side_chats')} data-testid="home-thread-rail">
-                <ChatList app={app} v={v} onOpen={() => setThreadOn(true)} onNew={leave} />
-              </aside>}
+              {pageW < 720 || (side && !focusFold) ? null : (
+                <Rail id="home-thread" side="left" label={tr('ws.chat.side_chats')} width={280} fold={focusFold}>
+                  <aside className="home-side home-thr-rail" aria-label={tr('ws.chat.side_chats')} data-testid="home-thread-rail">
+                    <ChatList app={app} v={v} onOpen={() => setThreadOn(true)} onNew={leave} />
+                  </aside>
+                </Rail>
+              )}
               {col}
             </div>
           ) : <>
