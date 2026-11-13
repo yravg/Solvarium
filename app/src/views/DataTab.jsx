@@ -35,8 +35,8 @@ function ProjectPanel({ v }) {
               {v.dRes.map(r => (
                 <tr key={r.key}>
                   <td className="dta-tx" title={r.name}><i className="dta-sq" style={{ background: r.color }} />{r.name}</td>
-                  <td><input key={r.capKey} className="dta-ci r" aria-label={'CAP ' + r.name} defaultValue={r.cap} onBlur={r.onCap} /></td>
-                  <td><input key={r.rateKey} className="dta-ci r" aria-label={'RATE/D ' + r.name} defaultValue={r.rate} onBlur={r.onRate} /></td>
+                  <td><input key={r.capKey} className="dta-ci r" aria-label={tr('ws.data.col_cap') + ' ' + r.name} defaultValue={r.cap} onBlur={r.onCap} /></td>
+                  <td><input key={r.rateKey} className="dta-ci r" aria-label={tr('ws.data.col_rate') + ' ' + r.name} defaultValue={r.rate} onBlur={r.onRate} /></td>
                 </tr>
               ))}
             </tbody>
@@ -101,13 +101,13 @@ export default function DataTab({ v, ctx, app }) {
               {v.dEditable ? sortRows(v.dActs.filter(shown), wsSort).map(a => (
                 <tr key={a.id}>
                   <td className="dta-id">{a.id}</td>
-                  <td><input key={a.nameKey} className="dta-ci" aria-label={'NAME ' + a.id} title={a.name} defaultValue={a.name} onBlur={a.onName} /></td>
-                  <td><input key={a.durKey} className="dta-ci r" aria-label={'DUR ' + a.id} defaultValue={a.dur} onBlur={a.onDur} data-testid={'dur-' + a.id} /></td>
+                  <td><input key={a.nameKey} className="dta-ci" aria-label={tr('ws.data.col_name') + ' ' + a.id} title={a.name} defaultValue={a.name} onBlur={a.onName} /></td>
+                  <td><input key={a.durKey} className="dta-ci r" aria-label={tr('ws.data.col_dur') + ' ' + a.id} defaultValue={a.dur} onBlur={a.onDur} data-testid={'dur-' + a.id} /></td>
                   <UncCells u={u} id={a.id} />
                   <td className="dta-ro">{a.sd}</td>
                   <td className="dta-ro">{a.fd}</td>
                   <td>
-                    <Select quiet key={a.calKey} aria-label={'CAL ' + a.id} defaultValue={a.cal} onChange={a.onCal}>
+                    <Select quiet key={a.calKey} aria-label={tr('ws.data.col_cal') + ' ' + a.id} defaultValue={a.cal} onChange={a.onCal}>
                       <option value="wd5">{tr('datatab.5_day')}</option>
                       <option value="all7">24/7</option>
                       {a.calOpts.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}

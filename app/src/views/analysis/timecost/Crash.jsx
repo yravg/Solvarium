@@ -167,12 +167,14 @@ export default function Crash({ ctx }) {
             : <Curve applied={applied} projected={projected} lc={lc} ld={ld} now={now} fin={fin} mo={mo} main={main} defCal={defCal} show={show} dRow={dRow} />}
           {!main && <div className="cap" data-testid="tc-no-contract" style={{ padding: '2px 12px', color: 'var(--warn-ink)' }}>{tr('timecost.contract_date_not_set')}{' '}<button type="button" onClick={() => ctx.go('forensics', 'eot')} style={{ border: 0, background: 'none', padding: 0, cursor: 'pointer', color: 'var(--warn-ink)', fontSize: 'inherit', textDecoration: 'underline dotted' }}>‹{tr('timecost.open_eot_register')}›</button></div>}
           <div className="tc-legend">
+            {view === 'curve' && !empty && <>
             <span><i style={{ width: 16, height: 2, background: 'var(--ink)' }} />{tr('timecost.applied')}</span>
             <span><i style={{ width: 16, height: 0, borderTop: '2px dashed var(--ink)' }} />{tr('timecost.projected')}</span>
             <span><i style={{ width: 9, height: 9, borderRadius: '50%', background: 'var(--ok)' }} />{tr('timecost.least_cost_2')}</span>
             <span><i style={{ width: 9, height: 9, borderRadius: '50%', border: '1.5px solid var(--ink)', boxSizing: 'border-box' }} />{tr('timecost.least_duration_3')}</span>
             <span><i style={{ width: 9, height: 9, borderRadius: '50%', background: 'var(--bad)' }} />{tr('timecost.current_2')}</span>
             {dRow && <span><i style={{ width: 8, height: 8, background: 'var(--warn)', transform: 'rotate(45deg)' }} />{tr('timecost.deadline_met')}</span>}
+            </>}
             {view === 'curve' && !empty && SERIES.map(([key, lbl, color]) => (
               <button key={key} type="button" role="switch" aria-checked={show[key]} className="btn sm tc-sw" data-testid={'tc-series-' + key} onClick={() => setShow({ ...show, [key]: !show[key] })} style={{ boxShadow: '0 0 0 1px ' + (show[key] ? color : 'var(--dim)'), color: show[key] ? 'var(--text)' : 'var(--muted)' }}>
                 <i style={{ width: 12, height: 0, borderTop: '2px solid ' + (show[key] ? color : 'var(--dim)') }} />{tr('timecost.' + lbl)}</button>))}
@@ -276,7 +278,7 @@ function LogRow({ r, names, lc, projected, sel, onPick, fin }) {
   const manual = r.type === 'manual', m1 = (v) => (v == null ? '—' : v.toFixed(1));
   return (<>
     {/* taste-ignore U02 a cell button would shrink the full-row step pick */}
-    <tr role="button" className={'tc-row' + (sel ? ' sel' : '') + (manual ? ' manual' : '') + (projected ? ' proj' : '')} data-testid="tc-log-row" aria-selected={!!sel} title={tr('timecost.select_step')} onClick={() => onPick && onPick(r.step)} tabIndex={0} onKeyDown={e => { if (e.key === 'Enter' && onPick) onPick(r.step); }}>
+    <tr role="button" className={'tc-row' + (sel ? ' sel' : '') + (manual ? ' manual' : '') + (projected ? ' proj' : '')} data-testid="tc-log-row" aria-current={sel ? 'true' : undefined} title={tr('timecost.select_step')} onClick={() => onPick && onPick(r.step)} tabIndex={0} onKeyDown={e => { if (e.key === 'Enter' && onPick) onPick(r.step); }}>
       <td>{r.step}</td>
       <td>{projected ? r.kind : r.type}</td>
       <td title={label}>{label}</td>
