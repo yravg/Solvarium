@@ -56,6 +56,7 @@ export function HistorySection({ sec }) { // also the dock's history list (DockA
           {g.items.map(s => (
             <div key={s.id} className={'hist-row' + (s.active ? ' on' : '')} tabIndex={0} onClick={s.onOpen} onKeyDown={keyActivate(s.onOpen)}>
               <span className="hist-title">{s.title}</span>
+              {s.snippet && s.snippet.toLowerCase() !== (s.title || '').toLowerCase() ? <span className="hist-snip">{s.snippet}</span> : null}
               <span className="hist-meta">{s.meta}</span>
               {s.active
                 ? <input key={s.tags.join()} className="hist-tags" defaultValue={s.tags.join(', ')} placeholder={tr('agenttab.tags')} aria-label={tr('agenttab.tags')} maxLength={200}

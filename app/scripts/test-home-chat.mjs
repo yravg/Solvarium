@@ -31,6 +31,8 @@ ok(!L.groups.flatMap(g => g.items).some(r => r.id === 'g'), 'CHS-003: an archive
 ok(!L.groups.flatMap(g => g.items).some(r => r.id === 'h'), 'an empty chat that is not open stays out');
 ok(L.groups[0].items.find(r => r.id === 'a').snippet === 'question a', 'a row carries the last turn as a snippet');
 ok(L.groups[0].items.find(r => r.id === 'i').snippet === '', 'an empty open chat has no snippet');
+eq(H.lastTurnSnippet({ turns: [{ text: 'hi' }, { text: '  later reply  ' }] }), 'later reply', 'lastTurnSnippet is the last non-empty turn');
+eq(H.lastTurnSnippet({ turns: [] }), '', 'lastTurnSnippet: no turns');
 ok(L.groups[0].items.find(r => r.id === 'i').active, 'the open chat is listed and marked active even while empty');
 ok(L.groups[0].items.find(r => r.id === 'i').running && !L.groups[0].items.find(r => r.id === 'a').running, 'CHS-004: the running dot sits on the open chat while Skedy works');
 ok(!H.chatList(LIST, { now: NOW, activeId: 'i', busy: false }).groups[0].items.some(r => r.running), 'no dot when nothing runs');
@@ -212,6 +214,7 @@ const cmp = src('views/HomeComposer.jsx'), thr = src('views/HomeThread.jsx'), ta
 ok(/from '\.\/chat\/billing\/index\.js'/.test(cmp) && ['BillingSwitch', 'BalanceChip', 'KeyChip', 'GateCard', 'LowBalanceBanner', 'OutOfCredits'].every(x => cmp.includes('<' + x)), 'the composer mounts the billing seams');
 ok(/from '\.\/chat\/agent\/index\.js'/.test(thr) && thr.includes('<AgentRun'), 'the thread mounts AgentRun');
 ok(tab.includes('<SetupBox') && tab.includes('<ChatList'), 'the side menu mounts the chat list and the setup box');
+ok(src('views/AgentTab.jsx').includes('hist-snip') && src('state/agentChat.js').includes('lastTurnSnippet'), 'Assist history rows show the last turn');
 const code = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"])\/\/.*$/gm, '$1');
 ok(cmp.includes('v.onAgentSend(') && !/resolveEditIntent|normalizeArgs|wsCommit|\.commit\(/.test(code(cmp)) && !/resolveEditIntent|normalizeArgs|wsCommit/.test(code(src('views/chat/CompareColumns.jsx'))), 'Auto and offline turns go through v.onAgentSend (normalizeArgs then resolveEditIntent inside); the view never edits');
 

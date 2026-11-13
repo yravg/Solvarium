@@ -13,20 +13,20 @@ import { PRESETS, fillPreset } from '../agent/presets.js';
 
 const GROUP = { Today: 'today', Yesterday: 'yesterday', 'Last 7 days': 'week', Older: 'older' };
 const pinFirst = (a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.updated || 0) - (a.updated || 0);
-const snippetOf = (s) => {
+export function lastTurnSnippet(s) {
   const turns = s.turns || [];
   for (let i = turns.length - 1; i >= 0; i--) {
     const t = String((turns[i] && turns[i].text) || '').replace(/\s+/g, ' ').trim();
     if (t) return t.length > 90 ? t.slice(0, 89) + '…' : t;
   }
   return '';
-};
+}
 
 export function chatList(list, { query = '', now = Date.now(), activeId = null, busy = false, runningIds = [], hidden = [] } = {}) {
   const hide = new Set(hidden), run = new Set(runningIds);
   if (busy && activeId) run.add(activeId);
   const shown = (Array.isArray(list) ? list : []).filter(s => s && s.id && !hide.has(s.id) && !s.archived && ((s.turns || []).length || s.id === activeId));
-  const row = (s) => ({ id: s.id, title: s.title || '', snippet: snippetOf(s), pinned: !!s.pinned, active: s.id === activeId, running: run.has(s.id) });
+  const row = (s) => ({ id: s.id, title: s.title || '', snippet: lastTurnSnippet(s), pinned: !!s.pinned, active: s.id === activeId, running: run.has(s.id) });
   const groups = bucketSessions(shown, query, now);
   if (String(query).trim()) return { search: true, groups: [{ key: 'results', items: groups.flatMap(g => g.items).sort(pinFirst).map(row) }] };
   return { search: false, groups: groups.map(g => ({ key: GROUP[g.label], items: [...g.items].sort(pinFirst).map(row) })) };

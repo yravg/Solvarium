@@ -4,7 +4,7 @@ Hub CLI (`~/.yraverage/hub.mjs`) is missing on this desk, so these sit here unti
 
 | Code | Pri | Area | What |
 |---|---|---|---|
-| T-CHROME-01 | P2 | Assist | Assist already has a 272 px history rail; thread type is now 13/20 to match Home. Still missing last-turn snippets on those rows. |
+| T-CHROME-01 | done | Assist | Assist history rows show the last-turn snippet (same helper as Home). |
 | T-CHROME-02 | P2 | Shell | P6 menu-bar mode (`BarComp`) has no Focus / title-fold buttons; they live on `.gt-tabs` of the default header. |
 | T-CHROME-03 | done | Home chat | Thread rail shows a one-line snippet of the last turn under the title. |
 | T-CHROME-04 | done | Header | Project pill grows up to 280 px and ellipsizes; Level / Optimize stay (T-02-10). |
