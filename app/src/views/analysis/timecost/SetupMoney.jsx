@@ -276,7 +276,7 @@ export default function SetupMoney({ ctx, left = null }) {
               <React.Fragment key={f}>
               <div className="tr" style={{ gridTemplateColumns: ROW, borderBottom: bad[f.startsWith('sec:') ? f : 'money.' + f] ? 0 : undefined }}>
                 <span>{label}</span>
-                <span><input id={'tc-f-' + f} style={bad[f.startsWith('sec:') ? f : 'money.' + f] ? { ...inp, borderColor: 'var(--bad-ink)' } : inp} type={f === 'weatherAllowance' ? 'text' : 'number'} step="0.1" placeholder={'‹' + ph + '›'} value={getMoney(f) ?? ''} onChange={e => setMoney(f, e.target.value)} /></span>
+                <span><input id={'tc-f-' + f} style={bad[f.startsWith('sec:') ? f : 'money.' + f] ? { ...inp, borderColor: 'var(--bad-ink)' } : inp} type={f === 'weatherAllowance' ? 'text' : 'number'} step="0.1" placeholder={'‹' + ph + '›'} aria-label={label} value={getMoney(f) ?? ''} onChange={e => setMoney(f, e.target.value)} /></span>
                 {tagCell(getMoney(f))}
               </div>
               {errRow(f.startsWith('sec:') ? f : 'money.' + f, label)}
@@ -288,7 +288,7 @@ export default function SetupMoney({ ctx, left = null }) {
                 {base.project.activities.filter(a => a.dur === 0 || (draft.contract || []).some(c => c.act === a.id)).map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}
               </select></span>{tagCell(draft.indirectEndMilestone)}</div>
             <div style={{ padding: '9px 14px 4px', display: 'flex', alignItems: 'center', gap: 8 }}><span className="lbl">{tr('timecost.indirect_cost_split')}</span><div style={{ flexGrow: 1 }} />
-              <input id="tc-f-tdShare" type="number" min="0" max="100" style={{ ...inp, width: 54 }} value={draft.money.tdShare == null ? '' : Math.round(draft.money.tdShare * 100)} placeholder="%" onChange={e => edit(d => { const v = numOrNull(e.target.value); d.money.tdShare = v == null ? null : v / 100; d.demo = false; return d; })} />
+              <input id="tc-f-tdShare" type="number" min="0" max="100" style={{ ...inp, width: 54 }} value={draft.money.tdShare == null ? '' : Math.round(draft.money.tdShare * 100)} placeholder="%" aria-label={tr('timecost.indirect_cost_split')} onChange={e => edit(d => { const v = numOrNull(e.target.value); d.money.tdShare = v == null ? null : v / 100; d.demo = false; return d; })} />
               <span className="cite">{demoVals ? tr('timecost.demo_value') : 'entered'}</span></div>
             {errRow('money.tdShare', tr('timecost.indirect_cost_split') + ' %')}
             {draft.money.tdShare != null && !bad['money.tdShare'] ? (
@@ -314,7 +314,7 @@ export default function SetupMoney({ ctx, left = null }) {
                     <span className="n" style={max ? null : { color: 'var(--muted)' }}>{max ? max + 'd' : 'none'}</span>
                     <span><input style={inp} type="number" min="0" step="0.1" aria-label={tr('timecost.normal_cost') + ' ' + a.id} value={nc ?? ''}
                       onChange={e => edit(d => { d.activities = d.activities || {}; d.activities[a.id] = { ...(d.activities[a.id] || {}), normal: numOrNull(e.target.value) }; d.demo = false; return d; })} /></span>
-                    <span><input style={inp} type="number" step="0.1" placeholder={max ? tr('timecost.slope_2', { id: a.id }) : tr('timecost.not_crashable')} disabled={!max} value={s ?? ''}
+                    <span><input style={inp} type="number" step="0.1" placeholder={max ? tr('timecost.slope_2', { id: a.id }) : tr('timecost.not_crashable')} aria-label={tr('timecost.cost_slope_day') + ' ' + a.id} disabled={!max} value={s ?? ''}
                       onChange={e => edit(d => { d.activities = d.activities || {}; d.activities[a.id] = { ...(d.activities[a.id] || {}), slope: numOrNull(e.target.value) }; d.demo = false; return d; })} /></span>
                   </div>);
               })}
