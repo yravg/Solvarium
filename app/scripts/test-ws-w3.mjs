@@ -184,6 +184,8 @@ eq(wd(P), 9, 'base: A2 + B3 + C4 = 9 working days');
   ok(!/html\.ws-focus \.gtop,/.test(css), 'focus no longer hides the whole header (the tab row stays)');
   ok(/html\.ws-focus \.gt-row/.test(css), 'focus hides the title row');
   ok(/html\.ws-focus \.wq-toprow/.test(css) && /html\.ws-focus \.home-mb,/.test(css), 'focus hides the document row and the Home menu bar');
+  const ag = readFileSync(fileURLToPath(new URL('../src/views/AgentTab.jsx', import.meta.url)), 'utf8');
+  ok(/fold=\{narrow \|\| focusFold\}/.test(ag) && (ag.match(/fold=\{narrow \|\| focusFold\}/g) || []).length === 2, 'Focus folds both Assist rails so the thread takes the width');
 }
 
 // ---------- the command registry ----------
