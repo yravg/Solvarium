@@ -81,6 +81,7 @@ console.log('GNT-017 nothing else is built per activity on every render of a lar
   LZ.rows = big;
   const read = (f) => readFileSync(join(here, '../src', f), 'utf8');
   ok(read('state/dragLab.js').includes('const rows = this.simActs()') && /const simA = this\.simActs\(\)[^\n]*\n\s*const delayedBy[\s\S]{0,400}const prioRows = simA\.map/.test(read('App.jsx')), 'ganttGeom and the priority list read simActs()');
+  ok(read('views/SimulateTab.jsx').includes("title={crit ? tr('simulatetab.critical_driving')") && /\.sim-page \{[^}]*--sim-crit/.test(read('views/SimulateTab.css')), 'Simulate priority IDs share the critical key colour and a title');
   const chat = read('state/agentChat.js');
   ok(chat.includes('get activity() { return p.activities.map') && !chat.includes('...p.activities.map'), 'the # picker builds its activity entries when it reads them, not on every render');
   let reads = 0;
