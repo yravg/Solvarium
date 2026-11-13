@@ -34,6 +34,11 @@ function TourOverlay({ v }) {
 }
 
 export default function SimulateTab({ v }) {
+  const prioSrc = (v.prioRows[0] ? v.prioRows[0].h : 19) + 2;
+  const prioStep = prioSrc >= 26 ? prioSrc : 26;
+  const prioRowH = prioStep === prioSrc ? prioSrc - 2 : 24;
+  const prioTop = (y) => y * prioStep / prioSrc;
+  const prioBoxH = v.prioRows.length ? v.prioRows.reduce((m, r) => Math.max(m, prioTop(r.y) + prioRowH), 0) + 6 : v.prioH;
   return (
     <>
       <div className="sim-page sc-page">
@@ -44,9 +49,9 @@ export default function SimulateTab({ v }) {
           <div className="sim-head"><h3>{tr('ws.sched.priority_order')}</h3><span>{v.ruleLabel}</span></div>
           <div className="sim-prio-head"><span>#</span><span>{tr('ws.sched.id')}</span><span>{tr('ws.sched.activity')}</span></div>
           <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
-            <div style={{ position: 'relative', height: v.prioH }}>
+            <div style={{ position: 'relative', height: prioBoxH }}>
               {v.prioRows.map(r => (
-                <div key={r.key} onClick={r.onClick} style={{ position: 'absolute', left: 0, right: 0, top: r.y, height: r.h, display: 'flex', alignItems: 'center', gap: 6, padding: '0 8px', borderBottom: '1px solid var(--line)', cursor: 'pointer', background: r.bg, transition: 'top .32s cubic-bezier(.4,0,.2,1), background .3s' }} role="button" tabIndex={0} onKeyDown={keyActivate(r.onClick)}>
+                <div key={r.key} className="sim-prio-row" onClick={r.onClick} style={{ position: 'absolute', left: 0, right: 0, top: prioTop(r.y), height: prioRowH, display: 'flex', alignItems: 'center', gap: 6, padding: '0 8px', borderBottom: '1px solid var(--line)', cursor: 'pointer', background: r.bg, transition: 'top .32s cubic-bezier(.4,0,.2,1), background .3s' }} role="button" tabIndex={0} onKeyDown={keyActivate(r.onClick)}>
                   <span style={{ fontSize: r.fs, color: 'var(--muted)', width: 22, textAlign: 'right', flex: 'none' }}>{r.pos}</span>
                   <span style={{ fontSize: r.fs, fontWeight: 600, color: r.idColor, width: 34, flex: 'none' }}>{r.id}</span>
                   <span style={{ fontSize: r.fs, color: 'var(--text-2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', flex: 1 }}>{r.name}</span>
@@ -138,7 +143,7 @@ export default function SimulateTab({ v }) {
             <div className="sim-head"><h3>{tr('ws.sched.convergence')}</h3><span>{v.convXLabel}</span></div>
             <svg width="272" height="128" style={{ display: 'block', margin: '4px 14px' }} role="img" aria-label={tr('ws.sched.convergence')}>
               {!v.convYTicks.length && [30, 64, 98, 127].map(y => <line key={y} x1="26" y1={y} x2="272" y2={y} stroke="var(--track)" strokeWidth="1" />)}
-              {!v.convYTicks.length && <text x="149" y="70" fontFamily="var(--font-sans)" fontSize="11" fill="var(--muted)" textAnchor="middle">{tr('ws.sched.conv_empty')}</text>}
+              {!v.convYTicks.length && <text x="149" y="70" fontFamily="var(--font-sans)" fontSize="12" fill="var(--muted)" textAnchor="middle">{tr('ws.sched.conv_empty')}</text>}
               {v.convYTicks.map(t => (
                 <g key={t.key}>
                   <line x1="26" y1={t.y} x2="272" y2={t.y} stroke="var(--track)" strokeWidth="1" />

@@ -15,6 +15,7 @@ html {
   .sim-head .sim-key { flex: none; display: inline-flex; align-items: center; gap: 4px; }
   .sim-key i { width: 10px; height: 10px; border-radius: 2px; }
   .sim-prio-head { flex: none; display: flex; gap: 6px; height: 26px; align-items: center; padding: 0 8px; border-bottom: 1px solid var(--line); background: var(--panel); font: 500 11px/14px var(--font-sans); color: var(--muted); }
+  .sim-prio-row { box-sizing: border-box; min-height: 24px; }
   .sim-prio-head span:nth-child(1) { width: 22px; text-align: end; }
   .sim-prio-head span:nth-child(2) { width: 34px; }
   .sim-foot { flex: none; padding: 8px 12px; border-top: 1px solid var(--line); font: 400 11px/14px var(--font-sans); color: var(--muted); }

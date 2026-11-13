@@ -124,7 +124,7 @@ export default function DataTab({ v, ctx, app }) {
                   ))}
                   <td><input key={a.predsKey} className="dta-ci" aria-label={tr('datatab.predecessors_id_type_lag') + ' ' + a.id} defaultValue={a.preds} onBlur={a.onPreds} title={a.predErr || a.predTip} data-bad={a.predErr ? '1' : undefined} data-testid={'pred-' + a.id} /></td>
                   {a.reqCells.map(c => (
-                    <td key={c.key}><input key={c.key} className="dta-ci r" aria-label={c.rid + ' ' + a.id} defaultValue={c.val} onBlur={c.onBlur} data-testid={'req-' + a.id + '-' + c.rid} /></td>
+                    <td key={c.key}><input key={c.key} className="dta-ci r" aria-label={sent(tr('datatab.resources')) + ' ' + c.rid + ' ' + a.id} defaultValue={c.val} onBlur={c.onBlur} data-testid={'req-' + a.id + '-' + c.rid} /></td>
                   ))}
                 </tr>
               )) : null}

@@ -31,9 +31,10 @@ const TONE = { ok: 'var(--ok-ink)', warn: 'var(--warn-ink)', bad: 'var(--bad-ink
 export function assureReadError(ctx, testid) {
   const v = ctx.v || {};
   if (!v.importError) return null;
+  if (ctx.project && ctx.project.activities && ctx.project.activities.length) return null;
   const importAnother = () => { const r = v.smFileRef && v.smFileRef.current; if (r) r.click(); else if (ctx.go) ctx.go('projects'); };
   return (
-    <div className="anq"><div className="panel" data-testid={testid} style={{ padding: 14, fontSize: 12, color: 'var(--muted)', display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
+    <div className="anq"><div className="panel" role="alert" data-testid={testid} style={{ padding: 14, fontSize: 12, color: 'var(--muted)', display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
       <b style={{ color: 'var(--bad-ink)', fontSize: 13 }}>{tr('quality.sc_read_error')}</b>
       <span>{v.importError}</span>
       <div style={{ display: 'flex', gap: 6 }}>

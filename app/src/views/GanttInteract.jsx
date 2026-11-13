@@ -213,7 +213,13 @@ export default function GanttInteract({ v, host, onColumns }) {
       const cv = vRef.current, r = rectOf(), x = e.clientX - r.left - cv.gtTableW;
       if (x < 0 || e.target.closest('[data-gt-table]')) return;
       const act = e.target.closest('[data-aid]'), grp = e.target.closest('[data-gkey]');
-      if (!act && !grp) return;
+      if (!act && !grp) {
+        if (x >= 0) {
+          const res = ed.commitCreate(x / cv.gtPpd);
+          if (res.committed) say(T('created', { id: res.id, date: ed.dateAt(res.day) }), 'ok'); else say(res.text);
+        }
+        return;
+      }
       let wbs;
       if (grp) wbs = grp.dataset.gkey; else if (act) wbs = act.dataset.wbs || undefined;
       const res = ed.commitCreate(x / cv.gtPpd, wbs);
