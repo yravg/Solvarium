@@ -61,7 +61,20 @@ export default function FuseMetrics({ ctx }) {
 
   const readErr = assureReadError(ctx, 'fuse-read-error');
   if (readErr) return readErr;
-  if (!data || !data.rows.length) return <div className="panel" data-testid="fuse-empty"><div className="ph"><span className="lbl">{tr('ws.fuse.title')}</span></div><div style={{ padding: '10px 14px', fontSize: 12, color: 'var(--muted)' }}>{tr('ws.fuse.no_xer')}</div></div>;
+  if (!data || !data.rows.length) {
+    const v = ctx.v || {};
+    const importAnother = () => { const r = v.smFileRef && v.smFileRef.current; if (r) r.click(); else if (ctx.go) ctx.go('projects'); };
+    return (
+      <div className="anq"><div className="panel" data-testid="fuse-empty" style={{ padding: 14, fontSize: 12, color: 'var(--muted)', display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
+        <b style={{ color: 'var(--text)', fontSize: 13 }}>{tr('ws.fuse.title')}</b>
+        <span>{tr('ws.fuse.no_xer')}</span>
+        <div style={{ display: 'flex', gap: 6 }}>
+          <button className="btn primary sm" type="button" data-testid="fuse-empty-import" onClick={importAnother}>{tr('quality.sc_import_another')}</button>
+          <button className="btn ghost sm" type="button" data-testid="fuse-empty-projects" onClick={() => ctx.go && ctx.go('projects')}>{tr('quality.sc_open_projects')}</button>
+        </div>
+      </div></div>
+    );
+  }
 
   const projName = (pickProj(xer.tables) || {}).proj_short_name || tr('ws.fuse.by_project'), ribbonLabel = (rb) => (field ? rb.label : projName);
   // the ribbon column is headed by the Ribbons choice, as Acumen: Project / Snapshot, else the selected field
