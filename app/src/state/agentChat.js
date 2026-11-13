@@ -12,7 +12,7 @@ import { jevEdit } from '../agent/jevEdit.js';
 import { openTurn, turnRefs } from '../agent/turn.js';
 import { memoryLine } from '../agent/memory/index.js';
 import { memFor, memLink, memRecordFor } from '../agent/memoryChat.js';
-import { agoLabel, bucketSessions, providerOf } from '../agent/sessions.js';
+import { agoLabel, historySections, providerOf } from '../agent/sessions.js';
 import { lastTurnSnippet } from '../chat/homeChat.js';
 import { buildMatchGroups, chatToMarkdown } from '../agent/steps.js';
 import { buildProjectSummary, inferSoftCodes } from '../agent/projectSummary.js';
@@ -733,13 +733,14 @@ export const agentChatActions = {
       out.agSessionCount = shown.length;
       out.agSessionQuery = ag.sessQuery;
       out.onAgSessionQuery = (e) => { const q = e.target.value; this.setState(s => ({ agent: { ...s.agent, sessQuery: q } })); };
-      const section = (list) => bucketSessions(list, ag.sessQuery, now).map(g => ({
-        label: g.label,
+      const section = (list) => historySections(list, ag.sessQuery, now).map(g => ({
+        label: g.label, collapsed: !!g.collapsed,
         items: g.items.map(s => ({
-          id: s.id, title: s.title || 'New chat', snippet: lastTurnSnippet(s), active: s.id === ag.sessionId,
+          id: s.id, title: s.title || 'New chat', snippet: lastTurnSnippet(s), active: s.id === ag.sessionId, archived: !!s.archived,
           meta: `${agoLabel(s.updated, now)} · ${providerOf(s)} · ${s.turns.length} turns${s.project ? ' · ' + s.project : ''}`,
           tags: s.tags || [], onTags: (text) => this.agentSessionTags(s.id, text),
           onOpen: () => this.agentSessionOpen(s.id), onDelete: () => this.agentSessionDelete(s.id),
+          onArchive: () => this.agentSessionArchive(s.id, true), onRestore: () => this.agentSessionArchive(s.id, false),
         })),
       }));
       // Kit-style history: free chats and preset-started tasks in their own sections.

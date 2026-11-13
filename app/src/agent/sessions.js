@@ -87,6 +87,16 @@ export function bucketSessions(list, query = '', now = Date.now()) {
   return groups.filter(g => g.items.length);
 }
 
+// Assist / dock history: archived chats leave the date groups (Home contract). A search still finds them in those groups.
+export function historySections(list, query = '', now = Date.now()) {
+  if (String(query || '').trim()) return bucketSessions(list, query, now);
+  const live = (list || []).filter(s => !s.archived);
+  const archived = (list || []).filter(s => s.archived);
+  const groups = bucketSessions(live, '', now);
+  if (archived.length) groups.push({ label: 'Archived', items: archived, collapsed: true });
+  return groups;
+}
+
 export function agoLabel(ms, now = Date.now()) {
   const m = Math.max(0, Math.round((now - ms) / 60000));
   if (m < 1) return 'now';
