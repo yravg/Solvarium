@@ -40,7 +40,7 @@ for (const tab of tabs) {
     const ctx = makeAnalysisContext({ tab, subState: { [tab]: sub.key }, go: () => {}, v: {}, E: null, project: null, datasetKey: 'construction', an: {}, setAn: () => {}, toast: () => {} });
     let html = '';
     try { html = M.renderToString(M.createElement(M.Shell, { ctx })); } catch (e) { html = 'THROW ' + e.message; }
-    ok(html.includes('data-testid="analysis-strip"') && html.includes('Parity passed') && html.includes('Score 78.0 · L3'), `${tab}/${sub.key} renders with demo ctx (parity and score in the header)`);
+    ok(html.includes('data-testid="analysis-strip"') && html.includes('Parity not checked') && !html.includes('Parity passed ·') && html.includes('Score 78.0 · L3'), `${tab}/${sub.key} renders with demo ctx (parity not checked, demo score in the header)`);
   }
 }
 
