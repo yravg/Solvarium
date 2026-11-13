@@ -43,7 +43,7 @@ Short version of the lifecycle; the first-day map is [00-START.md](00-START.md).
 | Owner (Enrico) | decisions, merging to main, push, deploy, real-data gates, sign-offs |
 | `tools/coord.mjs` | file claims shared by every worktree; stale claims after 24 h |
 | Delivery manager (`solvarium-manager`) | picture of PRDs, deliverables, gate and releases; status and "what next"; never pushes or deploys |
-| Hub board | cards (`board_claim`, `board_progress`, `board_report`, `board_attach`) |
+| Ticket codes | `PRD: T-xx-yy` on the commit body; file claims via `tools/coord.mjs` |
 | Each agent | its claim, its worktree, its checkpoint (`.checkpoints/<agent>.md`, git-excluded), stopping what it started |
 
 ## Spider help parity: audit, registry, suite

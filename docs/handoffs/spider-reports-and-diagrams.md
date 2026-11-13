@@ -14,7 +14,7 @@ Spider Project has a top-level "Reports and diagrams" menu. SchedMate gets the s
 | R3 | T-59-16 | Data distribution on the graph, SP trends, probability distribution | not started | - | unassigned |
 | R4 | T-59-17 | Transfer data to results statistics, PROJTRUNCATE script command | not started | - | unassigned |
 
-Rule: before you start a track, put your name, branch and worktree in the table above and run `board_claim`. If a row already has an owner, do not start it; message the owner or pick another.
+Rule: before you start a track, put your name, branch and worktree in the table above and claim the files with `node tools/coord.mjs`. If a row already has an owner, do not start it; message the owner or pick another.
 
 ## Rules
 - Menu registry is `app/src/workspace/logic/reportsMenu.js`. An item flips from `soon` to `open` only when it has a real window and a test. Never a fake window.

@@ -38,13 +38,13 @@ Every move: [MOVES.md](MOVES.md). Deeper reading: [WORKSPACE.md](WORKSPACE.md) (
 ## Start a session
 1. `bash tools/session-start.sh` (branch vs origin, last commits, STATE.md, builds the code graph when `graft/` is missing).
 2. Read `STATE.md`, the newest section of `docs/handoff/`, and the area `CLAUDE.md` of the folder you will touch.
-3. Claim work: `node tools/coord.mjs status`, then `claim --as <you> --area "..." --files "..."`. Claim the Hub card (`board_claim`) when a card exists. Work in your own worktree (`git worktree add --no-checkout`, sparse; max about 5 live under `E:\devSchedule\wt-*`); the :33033 main checkout holds other agents' uncommitted work, do not edit there.
+3. Claim work: `node tools/coord.mjs status`, then `claim --as <you> --area "..." --files "..."`. Work in your own worktree (`git worktree add --no-checkout`, sparse; max about 5 live under `E:\devSchedule\wt-*`); the :33033 main checkout holds other agents' uncommitted work, do not edit there.
 4. State assumptions and the smallest verifiable plan first (CLAUDE.md "Working discipline"). Failing test, then code.
 
 ## Finish a session
 1. Run the suites of the areas you touched, then the gate `npm test` from `app/` (or `node scripts/run-tests.mjs`); `npm run build` and `test:singlefile-size` when the bundle changed.
 2. Registry: update the records you touched (`node tools/registry-check.mjs`).
-3. Commit your own files only (never `git add -A`), body ends `PRD: T-xx-yy` (Hub card code), then trailer line. `node tools/coord.mjs check --as <you>` before commit; release the claim after.
+3. Commit your own files only (never `git add -A`), body ends `PRD: T-xx-yy`, then trailer line. `node tools/coord.mjs check --as <you>` before commit; release the claim after.
 4. Append a dated `## YYYY-MM-DD, <topic>` section to the newest `docs/handoff/` file (merged / open / how verified); replace the facts in `STATE.md` (under 40 lines). Push the branch; do not merge or push main without the owner.
 
 ## Test gate
