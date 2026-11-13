@@ -113,6 +113,8 @@ eq(wd(P), 9, 'base: A2 + B3 + C4 = 9 working days');
   ok(rm.changed === 1 && rm.project.activities.map(a => a.id).join() === 'A,C,D' && rm.project.activities[1].preds[0].id === 'A', 'delete B bridges A -> C');
   eq(wd(rm.project), 6, 'A2 + C4 = 6 wd after B is deleted');
   ok(S.removeSelected(P, ['Z']).note === 'none', 'delete of an unknown id');
+  const one = { ...P, activities: [P.activities[0]] };
+  ok(S.removeSelected(one, ['A']).note === 'last' && S.removeSelected(one, ['A']).changed === 0 && one.activities.length === 1, 'the last activity stays and says so');
   const dp = S.duplicateActivities(P, ['B']);
   ok(dp.ids.length === 1 && dp.project.activities[2].id === dp.ids[0] && dp.project.activities[2].name === 'Bravo (copy)' && dp.project.activities[2].preds[0].id === 'A' && dp.project.activities[2].req.LAB === 3, 'duplicate B: copy after B with the same predecessor and demand');
   const pst = S.pasteRows(rm.project, [P.activities[1]], 'A');

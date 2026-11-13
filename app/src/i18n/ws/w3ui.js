@@ -21,6 +21,7 @@ export default {
   'ws.op.note_same': ['nothing to change', 'tidak ada yang berubah'],
   'ws.op.note_nolinks': ['no links to change', 'tidak ada tautan untuk diubah'],
   'ws.op.note_none': ['nothing selected', 'tidak ada yang dipilih'],
+  'ws.op.note_last': ['the last activity cannot be deleted', 'aktivitas terakhir tidak dapat dihapus'],
   'ws.op.note_baddur': ['enter a duration of 0 or more working days', 'masukkan durasi 0 hari kerja atau lebih'],
   'ws.op.note_baddelay': ['enter a delay in working days (not 0)', 'masukkan penundaan dalam hari kerja (bukan 0)'],
   'ws.op.note_badres': ['choose a resource and a number of units', 'pilih sumber daya dan jumlah unit'],
