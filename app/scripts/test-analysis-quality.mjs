@@ -632,6 +632,9 @@ if (sec('analysis header score', 'scorecard')) {
   ok(Math.abs(headerScore(w, cpm).score - buildScorecard(scheduleOf(w, cpm), { weights: { 1: 0 } }).score) < 1e-9, 'header score uses the saved weights');
   const loop = mk([['A', 1, ''], ['B', 1, 'A,C'], ['C', 1, 'B']]);
   ok(headerScore(loop, {}).blocked && headerScore(null, null) === null, 'loop: not scored; no project: no score');
+  const empty = mk([]);
+  const he = headerScore(empty, solveCPM(empty));
+  ok(he && he.score == null && !he.blocked, 'no activities: not scored, not a loop');
   // T-26-11: scorecard, header, benchmark, health checks and submittal gate all read one metric set
   const { runHealth } = await import('../src/agent/dcma.js');
   const { scoreScheme } = await import('../src/analysis/reports/portfolio.js');

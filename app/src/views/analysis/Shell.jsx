@@ -24,11 +24,12 @@ function ParityTag({ p }) {
   return <span className="tag warn" data-testid="parity-tag"><span className="dot" />{tr('shell.parity_not_checked', { rev: p.rev })}</span>;
 }
 
-// Current score of what is on screen: the demo's fixed figure (marked, it is no score of the open schedule), the real scorecard composite, or "not scored" on a loop.
+// Current score of what is on screen: the demo's fixed figure (marked, it is no score of the open schedule), the real scorecard composite, "not scored" when nothing is rated, or the loop sentence when scoring is blocked.
 function ScoreTag({ ctx }) {
   const h = useMemo(() => { if (ctx.isDemo) return { score: ctx.demo.quality.score, level: ctx.demo.quality.level }; const { cpm, scheme } = healthInput(ctx, activeScheme(ctx)); return headerScore(ctx.project, cpm, scheme); }, [ctx.isDemo, ctx.project, ctx.cpm, ctx.healthCpm, ctx.healthOpts && ctx.healthOpts.profile, ctx.an && ctx.an.quality && ctx.an.quality.scheme]);
   if (!h) return null;
-  if (h.blocked || h.score == null) return <span className="tag warn" data-testid="score-tag"><span className="dot" />{tr('shell.score_not_scored')}</span>;
+  if (h.blocked) return <span className="tag warn" data-testid="score-tag"><span className="dot" />{tr('shell.score_not_scored')}</span>;
+  if (h.score == null) return <span className="tag warn" data-testid="score-tag"><span className="dot" />{tr('shell.score_none')}</span>;
   if (ctx.isDemo) return <span className="tag warn" data-testid="score-tag" title={tr('shell.score_demo_title')}><span className="dot" />{tr('shell.score_tag_demo', { score: h.score.toFixed(1), level: h.level || '—' })}</span>;
   return <span className={'tag ' + (h.score >= 65 ? 'ok' : h.score >= 40 ? 'warn' : 'bad')} data-testid="score-tag"><span className="dot" />{tr('shell.score_tag', { score: h.score.toFixed(1), level: h.level || '—' })}</span>;
 }
