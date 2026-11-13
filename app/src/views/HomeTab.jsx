@@ -217,13 +217,19 @@ export default function HomeTab({ app, v }) {
   const down = I.modelDown(v.agChat, app.state.agent && app.state.agent.msgs); // HOM-063: the chip reads Skedy · Rules and a note says why
   // home chat inline: after a send the centre column is the thread of the active session; the composer keeps its place in the tree (its turn
   // tracking survives the switch) and moves under the thread. Back shows the hub and keeps the session; the focus goes back to the composer.
-  const msgs = v.agMsgs || [], thread = threadOn && msgs.length > 0;
+  const msgs = v.agMsgs || [], thread = threadOn; // empty open chats still show the thread (composer + empty log)
   const sideWas = React.useRef(false);
   React.useEffect(() => {
     if (thread) { if (side) { sideWas.current = true; setSideSaved(false); } }
     else if (sideWas.current) { sideWas.current = false; setSideSaved(true); }
   }, [thread]); // eslint-disable-line react-hooks/exhaustive-deps -- only when the thread opens or closes; opening the side during a thread is the user's choice
-  React.useEffect(() => { if (!refocus.current) return; refocus.current = false; const t = pageRef.current && pageRef.current.querySelector('.home-cmp-tx'); if (t) t.focus(); }, [thread]);
+  React.useEffect(() => {
+    const emptyEnter = thread && !msgs.length;
+    if (!refocus.current && !emptyEnter) return;
+    refocus.current = false;
+    const t = pageRef.current && pageRef.current.querySelector('.home-cmp-tx');
+    if (t) t.focus();
+  }, [thread]); // eslint-disable-line react-hooks/exhaustive-deps
   const leave = () => { refocus.current = true; setThreadOn(false); };
   const first = msgs.find(m => m.role === 'user');
   const col = (
@@ -265,7 +271,7 @@ export default function HomeTab({ app, v }) {
         <main className={'home-pg' + (thread ? ' home-pg-thr' : '')}>
           {thread ? (
             <div className="home-thr-split" data-testid="home-thread">
-              {side ? null : <aside className="home-side home-thr-rail" aria-label={tr('ws.chat.side_chats')} data-testid="home-thread-rail">
+              {side || pageW < 720 ? null : <aside className="home-side home-thr-rail" aria-label={tr('ws.chat.side_chats')} data-testid="home-thread-rail">
                 <ChatList app={app} v={v} onOpen={() => setThreadOn(true)} onNew={leave} />
               </aside>}
               {col}

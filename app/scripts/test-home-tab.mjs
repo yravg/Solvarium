@@ -73,6 +73,8 @@ eq(MAIN_TABS[0], 'home', 'home is the first main tab');
 eq(GROUPS[0], { id: 'home', tabs: ['home'] }, 'Home is the first group of the tab row');
 ok(/tab === 'home'/.test(src('App.jsx')), 'App renders the Home page on #tab=home');
 ok(/home-thr-split/.test(src('views/HomeTab.jsx')) && /home-thread-rail/.test(src('views/HomeTab.jsx')), 'a Home thread uses a history rail plus a full-width column');
+ok(/pageW < 720/.test(src('views/HomeTab.jsx')) && /max-width: 719px/.test(src('views/home-page.css')), 'below 720 px the history rail gives the thread the page width');
+ok(/thread = threadOn;/.test(src('views/HomeTab.jsx')) && /home-thread-empty/.test(src('views/HomeThread.jsx')), 'an empty open chat still shows the thread and an empty line');
 ok(/\.home-thr-log \{[^}]*overflow-y: auto/.test(src('views/home-page.css')), 'the Home thread log scrolls itself, like Assist');
 ok(/hdr-focus/.test(src('workspace/ShellChrome.jsx')) && /ChromeToggles where="row"/.test(src('views/Header.jsx')) && /ChromeToggles where="tabs"/.test(src('views/Header.jsx')), 'Focus sits by the window controls, and on the tab row when the title bar is hidden');
 ok(/gt-barwrap/.test(src('views/Header.jsx')) && /BarComp[\s\S]*ChromeToggles where="tabs"/.test(src('views/Header.jsx')), 'P6 and Spider menu bars keep Focus when the title bar is hidden');
