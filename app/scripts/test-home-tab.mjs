@@ -75,6 +75,7 @@ ok(/tab === 'home'/.test(src('App.jsx')), 'App renders the Home page on #tab=hom
 ok(/home-thr-split/.test(src('views/HomeTab.jsx')) && /home-thread-rail/.test(src('views/HomeTab.jsx')), 'a Home thread uses a history rail plus a full-width column');
 ok(/hdr-focus/.test(src('workspace/ShellChrome.jsx')) && /ChromeToggles where="row"/.test(src('views/Header.jsx')) && /ChromeToggles where="tabs"/.test(src('views/Header.jsx')), 'Focus sits by the window controls, and on the tab row when the title bar is hidden');
 ok(/switcher-name/.test(src('views/Header.jsx')), 'the project pill shows the open name');
+ok(/pill.switcher .hdr-proj/.test(src('styles.css')), 'a long project name ellipsizes in the pill');
 
 if (fails) { console.log(`\n${fails} check(s) FAILED`); process.exit(1); }
 console.log('\ntest-home-tab: all checks passed');

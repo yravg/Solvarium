@@ -509,7 +509,8 @@ table[data-cr] td, table[data-cr] th { overflow: hidden; text-overflow: ellipsis
 .gtop[data-nav="groups"] .gt-row:has(> .hdr-quick.none) { gap: 4px; }
 .gtop[data-nav="groups"] .gt-row:has(> .hdr-quick.none) > .switcher-box { flex-shrink: 1; min-width: 0; }
 .gtop[data-nav="groups"] .gt-row .switcher-box .pill.switcher { max-width: 100%; min-width: 0; }
-.gtop[data-nav="groups"] .gt-row .pill.switcher .sw-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gtop[data-nav="groups"] .gt-row .pill.switcher .sw-t,
+.gtop[data-nav="groups"] .gt-row .pill.switcher .hdr-proj { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kpis.kpis-chips { flex: 1 0 auto; justify-content: flex-end; font: 400 10px/1.35 var(--font-mono); color: var(--ink-muted); } /* the mock's .hdr .kpis: it fills the row's free space, right-aligned, no spacer */
 /* The help link is also in the Settings menu, so the header shows it only where there is room (the mock row has no Help). */
 @media (max-width: 1959px) { .gt-row [data-testid="help-link"] { display: none; } }
