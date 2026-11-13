@@ -121,8 +121,8 @@ export default function Parity({ ctx }) {
     (store.api.runParity ? store.api.runParity(openCid, () => real) : store.api.patchCutoff(openCid, { parity: { state: real.state, mismatches: real.mismatches ?? null } })).then(() => store.reload()).catch(bestEffort('parity stamp on the version: a read-only role keeps it unsaved, the card still shows it'));
   }, [demo, openCid, run, real && real.state, real && real.mismatches]); // eslint-disable-line react-hooks/exhaustive-deps
   const m = ctx.meta;
-  const state = demo ? 'passed' : real.state;
-  const mis = demo ? 0 : real.mismatches;
+  const state = demo ? 'unknown' : real.state;
+  const mis = demo ? null : real.mismatches;
   const selFloat = floatSel || (demo ? 'FT_FF' : real.floatType);
 
   const rerun = () => { setRun(n => n + 1); ctx.toast(demo ? tr('parity.re_run_demo_values') : tr('parity.parity_re_checked_against_the_file')); };
@@ -159,7 +159,7 @@ export default function Parity({ ctx }) {
       {assureDemoBand(ctx)}
       <div className="anq-kpis">
             <div className="kpi" style={{ background: state === 'passed' ? 'var(--ok-soft)' : state === 'failed' ? 'var(--bad-soft)' : 'var(--warn-soft)' }}><span className="lbl">{tr('parity.parity')}</span>
-              <span className="v" style={{ color: kColor }}>{mis == null ? '—' : mis}<small>{mis == null ? state : 'mismatches'}</small></span><span className="d">{state} · {m.rev}</span></div>
+              <span className="v" style={{ color: kColor }}>{mis == null ? '—' : mis}<small>{mis == null ? tr('parity.not_scored_2') : 'mismatches'}</small></span><span className="d">{demo ? tr('parity.parity_not_checked') : state} · {m.rev}</span></div>
             <div className="kpi"><span className="lbl">{tr('parity.compared')}</span>
               <span className="v">{demo ? 150 : real.compared ?? '—'}<small>{tr('parity.values')}</small></span><span className="d">{!demo && real.activeActs ? tr('parity.activities_mixed_fields', { v0: real.acts ?? 0, v1: real.activeActs }) : tr('parity.activities_5_fields', { v0: demo ? '30' : real.acts ?? 0 })}</span></div>
             <div className="kpi"><span className="lbl">{tr('parity.cpm_finish', { v0: units.resolution === 'second' ? tr('parity.second') : tr('parity.minute') })}</span>
