@@ -55,6 +55,7 @@ const main = read('../src/main.jsx'), bar = read('../src/workspace/spidermode/Ba
 ok(main.includes("import './workspace/spidermode/Bar.jsx'"), 'main.jsx loads the Spider bar once');
 ok(/registerMenuBar\('spider', SpiderBar\)/.test(bar), 'the bar registers itself with the Mode switch');
 ok(/typeof curMode\.menuBar === 'function'/.test(hdr) && /<BarComp app=\{app\} v=\{v\} tabs=\{tabMap\} m=\{m\} \/>/.test(hdr), 'Header draws a registered bar in the tab row and passes the shell bar model');
+ok(/gt-barwrap/.test(hdr) && /ChromeToggles where="tabs"/.test(hdr), 'the P6/Spider bar row hosts Focus when the title bar is hidden');
 
 // ---- SM-002 / S2: the bar of a window over the real menuBar.js data
 const feats = (await loadFeatures()).map(x => x.d), features = new Map(feats.map(f => [f.id, f]));

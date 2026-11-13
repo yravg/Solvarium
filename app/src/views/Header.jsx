@@ -370,7 +370,10 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
           <WinControls />
         </div>
         {BarComp ? (
-          <BarComp app={app} v={v} tabs={tabMap} m={m} />
+          <div className="gt-barwrap">
+            <BarComp app={app} v={v} tabs={tabMap} m={m} />
+            <ChromeToggles where="tabs" />
+          </div>
         ) : (
           <div className="gt-tabs" data-nav="groups">
           <HeaderButtons app={app} v={v} />

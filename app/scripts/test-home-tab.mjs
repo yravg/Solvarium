@@ -75,6 +75,7 @@ ok(/tab === 'home'/.test(src('App.jsx')), 'App renders the Home page on #tab=hom
 ok(/home-thr-split/.test(src('views/HomeTab.jsx')) && /home-thread-rail/.test(src('views/HomeTab.jsx')), 'a Home thread uses a history rail plus a full-width column');
 ok(/\.home-thr-log \{[^}]*overflow-y: auto/.test(src('views/home-page.css')), 'the Home thread log scrolls itself, like Assist');
 ok(/hdr-focus/.test(src('workspace/ShellChrome.jsx')) && /ChromeToggles where="row"/.test(src('views/Header.jsx')) && /ChromeToggles where="tabs"/.test(src('views/Header.jsx')), 'Focus sits by the window controls, and on the tab row when the title bar is hidden');
+ok(/gt-barwrap/.test(src('views/Header.jsx')) && /BarComp[\s\S]*ChromeToggles where="tabs"/.test(src('views/Header.jsx')), 'P6 and Spider menu bars keep Focus when the title bar is hidden');
 ok(/switcher-name/.test(src('views/Header.jsx')), 'the project pill shows the open name');
 ok(/pill.switcher .hdr-proj/.test(src('styles.css')), 'a long project name ellipsizes in the pill');
 

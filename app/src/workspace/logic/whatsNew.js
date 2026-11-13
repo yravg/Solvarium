@@ -32,6 +32,8 @@ export const RELEASES = [
       t('agent', 'agent-history', 'Each chat in History shows the last message under its title.')),
     e('T-CHAT-ARCH', 'improved', 'Archived chats can be restored', 'Archived Home chats sit in a collapsed Archived group at the bottom of the list. Restore from the row menu puts them back; Search still finds them.',
       t('home', 'home-side-fold-archived', 'Archived chats sit in a collapsed group at the bottom of the list. Open it and Restore from the row menu.')),
+    e('T-CHROME-02', 'improved', 'Focus stays on the P6 and Spider menu bars', 'When the title bar is hidden, Focus and the title-fold chevron sit on the P6 and Spider menu bars, the same as on the default tab row, so you can leave Focus without the title bar.',
+      t('home', 'hdr-focus', 'Focus stays on the P6 and Spider menu bars when the title bar is hidden.')),
   ] },
   { id: 'industry-demos', date: '2026-11-11', title: 'Industry demo projects', entries: [
     gap(e('T-DEMO-01', 'new', 'Eight industry demo projects in Spider format', 'Projects > Demos has a folder per industry (office tower, bridge, offshore hook-up, refinery turnaround, solar farm, pipeline, mine, hospital fit-out). Each has five progress updates with actuals and costs, plus optimistic, expected and pessimistic files, so earned value, the update trend and the three-scenario Monte Carlo work as they do on the 1km road demo. The files are written by Solvarium; nobody has opened them in Spider Project yet.',
