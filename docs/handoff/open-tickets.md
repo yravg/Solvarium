@@ -5,7 +5,7 @@ Hub CLI (`~/.yraverage/hub.mjs`) is missing on this desk, so these sit here unti
 | Code | Pri | Area | What |
 |---|---|---|---|
 | T-CHROME-01 | done | Assist | Assist history rows show the last-turn snippet (same helper as Home). |
-| T-CHROME-02 | P2 | Shell | P6 menu-bar mode (`BarComp`) has no Focus / title-fold buttons; they live on `.gt-tabs` of the default header. |
+| T-CHROME-02 | done | Shell | P6 and Spider menu-bar mode wrap `BarComp` so Focus / title-fold sit on that row when the title bar is hidden. |
 | T-CHROME-03 | done | Home chat | Thread rail shows a one-line snippet of the last turn under the title. |
 | T-CHROME-04 | done | Header | Project pill grows up to 280 px and ellipsizes; Level / Optimize stay (T-02-10). |
 | T-CHROME-05 | P3 | Home | 320 px keyboard and empty-thread states were not re-viewed after the split layout. |

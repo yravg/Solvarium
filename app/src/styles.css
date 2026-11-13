@@ -67,6 +67,8 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 .gtop .gt-rule { height: 1px; background: var(--ink-line); }
 .gtop .gt-tabs { display: flex; align-items: center; gap: 2px; height: 32px; padding: 0 12px; background: var(--ink); border-radius: 0; border-top: 1px solid var(--ink-line); }
 .gtop .gt-tabs .spacer { flex: 1; }
+.gtop .gt-barwrap { display: flex; align-items: stretch; min-width: 0; background: var(--ink); }
+.gtop .gt-barwrap .btn.icon { align-self: center; margin: 0 6px 0 0; color: var(--on-ink); background: transparent; border-color: transparent; }
 .logo { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 16px; color: var(--on-ink); white-space: nowrap; }
 .logo .spark { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); animation: pulseDot 2.6s ease-in-out infinite; }
 .logo em { font-style: normal; color: var(--accent); }
