@@ -86,6 +86,9 @@ export default {
   // focus mode (U09)
   'ws.ps.focus_on': ['Focus mode', 'Mode fokus'],
   'ws.ps.focus_exit': ['Exit', 'Keluar'],
+  'ws.ps.focus_tip': ['Focus: hide the title bar, ribbon and side panels. Tabs stay. Ctrl+Alt+F', 'Fokus: sembunyikan bilah judul, pita dan panel samping. Tab tetap. Ctrl+Alt+F'],
+  'ws.ps.chrome_hide': ['Hide title bar', 'Sembunyikan bilah judul'],
+  'ws.ps.chrome_show': ['Show title bar', 'Tampilkan bilah judul'],
 
   // hotkeys and keyboard (F28)
   'ws.kb.f_all': ['All', 'Semua'],

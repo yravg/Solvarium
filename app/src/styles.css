@@ -341,6 +341,9 @@ table[data-cr] td, table[data-cr] th { overflow: hidden; text-overflow: ellipsis
 .gtop[data-nav="groups"] .gt-row .logo .brand-mark { width: 24px; height: 24px; border-radius: 7px; background: linear-gradient(135deg, #4f8cff, #0EA5A4); } /* the mock's logo box (docs/prds four-panel-layout-mock .logo i); the real glyph stays inside it */
 .gtop[data-nav="groups"] .gt-row .logo .brand-mark > rect:first-of-type { fill: none; }
 .gtop[data-nav="groups"] .gt-row .pill.switcher { height: auto; padding: 5px 10px; gap: 6px; font: 400 12px/1.35 var(--font-sans); }
+.gtop .hdr-proj { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1199px) { .gtop .hdr-proj { max-width: 110px; } }
+@media (max-width: 899px) { .gtop .hdr-proj { max-width: 72px; } }
 .gtop[data-nav="groups"] .gt-row .hdr-search { height: auto; margin: 8px 8px 4px; padding: 4px 8px; gap: 6px; justify-content: space-between; border: 1px solid var(--line-2); border-radius: 9px; background: #fff; color: #56645A; font: 400 12px/1.35 var(--font-sans); }
 .gtop[data-nav="groups"] .gt-row .hdr-search kbd { color: #56645A; border-color: var(--ink-line); border-radius: 4px; padding: 0 4px; }
 .gtop[data-nav="groups"] .gt-row .btn { height: auto; padding: 5px 10px; gap: 6px; line-height: 1.35; }

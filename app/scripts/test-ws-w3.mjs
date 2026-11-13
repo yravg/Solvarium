@@ -6,7 +6,9 @@ import * as E from '../src/engine/engine.js';
 import * as K from '../src/workspace/logic/keys.js';
 import * as S from '../src/workspace/logic/selectionOps.js';
 import * as H from '../src/workspace/logic/history.js';
-import { createQuick } from '../src/workspace/logic/quick.js';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { createQuick, FOCUS_KEY, CHROME_KEY } from '../src/workspace/logic/quick.js';
 import * as C from '../src/workspace/logic/commands.js';
 import '../src/i18n/ws/registerLate.js'; // the late shell strings the app loads right after start (bundle plan step 2): command reasons read them
 import { defineFeature } from '../src/workspace/registry.js';
@@ -167,8 +169,20 @@ eq(wd(P), 9, 'base: A2 + B3 + C4 = 9 working days');
   q.open('goto'); ok(q.get().menu === null && q.get().open === 'goto', 'an overlay closes the context menu');
   q.close(); ok(q.get().open === null, 'close');
   q.focus(); ok(q.get().focusMode === true, 'focus mode on'); q.focus(false); ok(q.get().focusMode === false, 'off');
+  q.chromeMin(); ok(q.get().chromeMin === true, 'title bar folded'); q.chromeMin(false); ok(q.get().chromeMin === false, 'title bar shown');
   q.find({ q: 'pil' }); ok(q.get().find.q === 'pil' && q.get().find.scope === 'both', 'find state merges');
   off(); const c0 = calls; q.open('find'); ok(calls === c0, 'unsubscribed');
+  const st = memStore(), q1 = createQuick({ persist: true, storage: st });
+  q1.focus(); q1.chromeMin();
+  eq(st.getItem(FOCUS_KEY), '1', 'focus persists on');
+  eq(st.getItem(CHROME_KEY), '1', 'title-bar fold persists on');
+  const q2 = createQuick({ persist: true, storage: st });
+  ok(q2.get().focusMode && q2.get().chromeMin, 'a new store reads the saved chrome flags');
+  q2.focus(false); q2.chromeMin(false);
+  eq(st.getItem(FOCUS_KEY), '0', 'focus off persists');
+  const css = readFileSync(fileURLToPath(new URL('../src/workspace/quick/quick.css', import.meta.url)), 'utf8');
+  ok(!/html\.ws-focus \.gtop,/.test(css), 'focus no longer hides the whole header (the tab row stays)');
+  ok(/html\.ws-focus \.gt-row/.test(css), 'focus hides the title row');
 }
 
 // ---------- the command registry ----------

@@ -19,6 +19,8 @@ import { toggleNav, toggleBottom } from './shell/keys.js';
 import { PANE_KEY } from './shell/InspectorPanel.jsx';
 import { ROLE_PRESETS, presetForRole } from './logic/layouts.js';
 import { Icon } from './icons.jsx';
+import { G } from './shell/glyphs.jsx';
+import { getQuick } from './logic/quick.js';
 import { ActivityBell } from './shell/ActivityCentre.jsx';
 import CalcIndicator from './shell/CalcIndicator.jsx';
 import { useBus } from './components/useBus.js';
@@ -192,6 +194,26 @@ export function HeaderButtons({ app, v }) {
       </button>
       {open ? <ViewMenu app={app} v={v} anchor={anchor} /> : null}
       <span className="ws-hsep" />
+    </>
+  );
+}
+
+// Title-bar fold and Focus sit on the tab row so they stay reachable when the title row is hidden.
+export function ChromeToggles() {
+  const q = getQuick();
+  useSyncExternalStore(q.subscribe, q.version, q.version);
+  const { focusMode, chromeMin } = q.get();
+  return (
+    <>
+      <button type="button" className={'btn icon' + (chromeMin && !focusMode ? ' on' : '')} data-testid="hdr-chrome-fold"
+        aria-pressed={chromeMin ? 'true' : 'false'} title={tr(chromeMin ? 'ws.ps.chrome_show' : 'ws.ps.chrome_hide')}
+        aria-label={tr(chromeMin ? 'ws.ps.chrome_show' : 'ws.ps.chrome_hide')} onClick={() => q.chromeMin()}>
+        <G n={chromeMin ? 'chevd' : 'chevu'} s={14} />
+      </button>
+      <button type="button" className={'btn icon' + (focusMode ? ' on' : '')} data-testid="hdr-focus"
+        aria-pressed={focusMode ? 'true' : 'false'} title={tr('ws.ps.focus_tip')} aria-label={tr('ws.ps.focus_on')} onClick={() => q.focus()}>
+        <Icon n={focusMode ? 'restore' : 'max'} s={14} />
+      </button>
     </>
   );
 }

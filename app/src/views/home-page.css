@@ -96,8 +96,12 @@
 .home-cmp-note:empty { min-height: 0; display: none; }
 @media (max-width: 1099px) { .home-cmp-hint { display: none; } }
 /* home chat inline: after a send the centre column is the thread (views/HomeThread.jsx); the composer stays at the foot of the view */
-.home-pg:has(> .home-thr) { padding-top: 0; padding-bottom: 0; } /* the bar and the composer stick to the scroller's edges, so nothing shows past them */
-.home-thr { min-height: 100%; }
+.home-pg:has(> .home-thr), .home-pg-thr { padding: 0; } /* the bar and the composer stick to the scroller's edges, so nothing shows past them */
+.home-pg-thr { overflow: hidden; display: flex; flex-direction: column; }
+.home-thr-split { flex: 1; min-height: 0; min-width: 0; display: flex; }
+.home-thr-rail { width: 280px; max-width: 40%; }
+.home-col.home-thr { max-width: none; margin: 0; flex: 1; min-width: 0; min-height: 0; overflow: auto; padding: 0 24px; }
+.home-thr { min-height: 0; }
 .home-thr-bar { position: sticky; top: 0; z-index: 2; background: var(--surface); display: flex; align-items: center; gap: 8px; padding: 16px 0 10px; border-bottom: 1px solid var(--line); min-width: 0; }
 .home-thr-t { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-thr-btn { height: var(--h-control); padding: 0 10px; border: 0; border-radius: var(--radius-m); box-shadow: 0 0 0 1px var(--line-2); background: var(--surface); color: var(--text); font: inherit; font-size: 12.5px; font-weight: 500; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; flex: none; }
