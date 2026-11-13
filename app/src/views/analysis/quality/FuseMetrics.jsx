@@ -19,12 +19,14 @@ const bandInk = (hex) => {
   if (!h || !/^#[0-9a-f]{6}$/i.test(h)) return 'var(--text)';
   const n = parseInt(h.slice(1), 16);
   const L = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
-  return L < 0.179 ? 'var(--surface)' : 'var(--text)';
+  // taste-ignore V08 Acumen red #FF0000: --text is 4.48:1, #111 is 4.72:1
+  return L < 0.179 ? 'var(--surface)' : '#111';
 };
 const day = (d) => (d == null ? '—' : new Date(d * 86400000).toISOString().slice(0, 10));
 const dur = (x) => (x == null ? '' : String(+x.toFixed(2)));
 // the overall score's colour: Acumen's default scorecard range, under 50 % red, above 75 % green, yellow between (help, Project Scoring)
 const scoreBg = (v) => (v == null ? '#EFEAE0' : v < 0.5 ? '#FF0000' : v > 0.75 ? '#008000' : '#FFFF00');
+const scoreInk = (v) => (v == null ? 'var(--muted)' : bandInk(scoreBg(v)));
 const pct = (v) => (v == null ? tr('ws.fuse.na') : Math.round(100 * v) + '%');
 const BCOLS = '90px minmax(0, 2fr) minmax(0, 1fr) 110px 120px 80px'; // Acumen's default Activity Browser columns, then Total Float
 
@@ -153,7 +155,7 @@ export default function FuseMetrics({ ctx }) {
                     );
                   })}
                   <td style={{ padding: 2 }}><span data-testid="fuse-score" className="mono" aria-label={tr('ws.fuse.score_cell', { ribbon: ribbonLabel(rb), value: pct(scores[i]) })}
-                    style={{ display: 'block', minWidth: 52, padding: '3px 4px', border: '1px solid var(--line)', borderRadius: 3, textAlign: 'center', fontWeight: 700, background: scoreBg(scores[i]), color: scores[i] == null ? 'var(--muted)' : scores[i] < 0.5 || scores[i] > 0.75 ? 'var(--surface)' : 'var(--text)' }}>{pct(scores[i])}</span></td>
+                    style={{ display: 'block', minWidth: 52, padding: '3px 4px', border: '1px solid var(--line)', borderRadius: 3, textAlign: 'center', fontWeight: 700, background: scoreBg(scores[i]), color: scoreInk(scores[i]) }}>{pct(scores[i])}</span></td>
                 </tr>
               ))}
             </tbody>
@@ -190,7 +192,7 @@ export default function FuseMetrics({ ctx }) {
               ))}
               <tr>
                 <th scope="row" style={{ textAlign: 'left', padding: '4px 8px', position: 'sticky', left: 0, background: 'var(--panel)' }}>{tr('ws.fuse.score')}</th>
-                {phase.score.map((v, k) => <td key={k} data-testid="fuse-phase-score" className="mono" style={{ padding: '3px 6px', border: '1px solid var(--line)', textAlign: 'center', fontWeight: 700, background: scoreBg(v), color: v == null ? 'var(--muted)' : v < 0.5 || v > 0.75 ? 'var(--surface)' : 'var(--text)' }}>{pct(v)}</td>)}
+                {phase.score.map((v, k) => <td key={k} data-testid="fuse-phase-score" className="mono" style={{ padding: '3px 6px', border: '1px solid var(--line)', textAlign: 'center', fontWeight: 700, background: scoreBg(v), color: scoreInk(v) }}>{pct(v)}</td>)}
               </tr>
             </tbody>
           </table>
