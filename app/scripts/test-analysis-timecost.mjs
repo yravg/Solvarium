@@ -479,6 +479,11 @@ console.log('WP6 setup refusal, coverage, deadline, series, candidate grid and c
   const real = (inputsAn) => M.makeAnalysisContext({ tab: 'timecost', subState: { timecost: 'crash' }, go: () => {}, v: {}, E: null, project: P, cpm, startDate: DEMO.day0, realMeta: { name: 'Setup-Empty', rev: 'U1' }, datasetKey: 'custom', an: inputsAn || {}, setAn: () => {}, toast: () => {} });
   const he = html(M.TC.crash, real()).replace(/<!-- -->/g, '');
   ok(!he.startsWith('THROW') && he.includes('data-testid="tc-empty"') && he.includes('The curve needs the indirect setup') && he.includes('indirect rate and indirect end milestone') && !he.includes('data-testid="tc-curve"') && !he.includes('data-testid="tc-compare"'), 'real project with a blank indirect rate and end milestone: the curve refuses and says what to set (no curve, no comparison)');
+  {
+    const empty = { ...P, activities: [] };
+    const hx = html(M.TC.crash, M.makeAnalysisContext({ tab: 'timecost', subState: { timecost: 'crash' }, go: () => {}, v: {}, E: null, project: empty, cpm: solveCPM(empty), startDate: DEMO.day0, realMeta: { name: 'Empty', rev: 'U1' }, datasetKey: 'custom', an: {}, setAn: () => {}, toast: () => {} })).replace(/<!-- -->/g, '');
+    ok(!hx.startsWith('THROW') && !hx.includes('NaN'), 'empty project crash KPIs never print NaN');
+  }
   ok((he.match(/data-testid="set-in-setup"/g) || []).length >= 2, 'the refusal links to the two fields to set in Project setup (rate and end milestone)');
   const c = ctx('timecost', 'crash'), hc = html(M.TC.crash, c).replace(/<!-- -->/g, '');
   ok(hc.includes('data-testid="tc-coverage"') && /Cost coverage \d+(\.\d)?% of driving-path duration/.test(hc), 'cost coverage shown as a percentage of the driving-path duration');
