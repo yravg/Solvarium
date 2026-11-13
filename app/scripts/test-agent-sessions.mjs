@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { createSessions, bucketSessions, agoLabel, providerOf } from '../src/agent/sessions.js';
+import { createSessions, bucketSessions, historySections, agoLabel, providerOf } from '../src/agent/sessions.js';
 import * as E from '../src/engine/engine.js';
 import * as A from '../src/agent/agent.js';
 import { PRESETS, fillPreset, buildPrompt } from '../src/agent/presets.js';
@@ -48,6 +48,15 @@ const PRESET_IDS = ['delay', 'accelerate', 'weather', 'weather-risk-mc', 'produc
   const q = bucketSessions(list, 'PILING', now);
   check('search matches turn text', q.length === 1 && q[0].items[0].id === 'd');
   check('ago label', agoLabel(now - 6 * 3600000, now) === '6h ago' && agoLabel(now - 90000, now) === '2m ago');
+  const withArch = list.concat([{ id: 'e', title: 'old archived', updated: now - 3600000, archived: true, turns: [{ role: 'user', text: 'piling lag' }] }]);
+  const hs = historySections(withArch, '', now);
+  check('archived chats leave the date groups', hs.every(g => g.label !== 'Archived' || g.items.every(i => i.id === 'e')) && !hs.filter(g => g.label !== 'Archived').some(g => g.items.some(i => i.id === 'e')));
+  check('Archived group starts collapsed', hs.find(g => g.label === 'Archived') && hs.find(g => g.label === 'Archived').collapsed === true && hs.find(g => g.label === 'Archived').items.map(i => i.id).join() === 'e');
+  const found = historySections(withArch, 'PILING', now);
+  check('search still finds an archived chat', found.some(g => g.items.some(i => i.id === 'e')));
+  const tab = fs.readFileSync(new URL('../src/views/AgentTab.jsx', import.meta.url), 'utf8');
+  const chat = fs.readFileSync(new URL('../src/state/agentChat.js', import.meta.url), 'utf8');
+  check('Assist history Restore and Archive', /agent-hist-restore/.test(tab) && /agent-hist-archive/.test(tab) && /historySections\(list, ag\.sessQuery/.test(chat));
 }
 // storage that throws must not break
 {
