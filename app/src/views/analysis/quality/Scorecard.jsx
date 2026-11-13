@@ -15,7 +15,7 @@ import { keyActivate } from '../../../util/keyActivate.js';
 
 // Assurance · Scorecard (Scorecard.dc.html, F10): file facts, 12 headline checks, WBS L1, float and link profiles,
 // weighted composite with maturity, and the auto-written reading of the file.
-const EDGE = { pass: 'var(--ok-ink)', warn: 'var(--warn)', fail: 'var(--bad)', 'n/c': 'var(--muted)' };
+const EDGE = { pass: 'var(--ok-ink)', warn: 'var(--warn-ink)', fail: 'var(--bad)', 'n/c': 'var(--muted)' };
 const INK = { pass: 'var(--ok-ink)', warn: 'var(--warn-ink)', fail: 'var(--bad-ink)', 'n/c': 'var(--muted)' };
 const WCOLS = '40px minmax(0, 1fr) 76px 56px 64px 56px 150px';
 

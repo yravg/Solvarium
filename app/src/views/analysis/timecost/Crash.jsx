@@ -365,8 +365,8 @@ function Curve({ applied, projected, lc, ld, now, fin, mo, main, defCal, show, d
           {!(lc && lc.step === ld.step) && <text x={Math.min(560, x(ld.wd) + 14)} y={Math.max(44, y(val(ld)) - 14)} fontSize={fz(10)} fill="var(--text)" fontWeight="600">{tr('timecost.least_duration_4', { v0: lbl(ld) })}</text>}</>}
         <text x={820} y={32} fontSize={fz(10)} fill="var(--ink)" textAnchor="end" fontWeight="600">{tr('timecost.normal_2', { v0: lbl(projected[0]) })}</text>
         <circle cx={x(now.wd)} cy={y(val(now))} r="5" fill="var(--bad)">{tip(now, tr('timecost.current'))}</circle>
-        {now.step > 0 && !(lc && lc.step === now.step) && !(dRow && dRow.step === now.step) && <text x={Math.max(250, x(now.wd) - 11)} y={y(val(now)) - 6} fontSize={fz(10)} fill="var(--bad)" fontWeight="700" textAnchor="end">{tr('timecost.current_wd', { wd: now.wd, v1: priced ? k(val(now)) : '+' + k(val(now)) })}</text>}
-        {now.noTime && <text x={Math.max(250, x(now.wd) - 11)} y={y(val(now)) + 7} fontSize={fz(9)} fill="var(--bad)" textAnchor="end">{tr('timecost.step_cut_bought_no_time', { step: now.step, v1: now.acts[0] })}</text>}
+        {now.step > 0 && !(lc && lc.step === now.step) && !(dRow && dRow.step === now.step) && <text x={Math.max(250, x(now.wd) - 11)} y={lc ? Math.min(H1 - 8, y(val(now)) + 14) : y(val(now)) - 6} fontSize={fz(10)} fill="var(--bad-ink)" fontWeight="700" textAnchor="end">{tr('timecost.current_wd', { wd: now.wd, v1: priced ? k(val(now)) : '+' + k(val(now)) })}</text>}
+        {now.noTime && <text x={Math.max(250, x(now.wd) - 11)} y={y(val(now)) + 7} fontSize={fz(9)} fill="var(--bad-ink)" textAnchor="end">{tr('timecost.step_cut_bought_no_time', { step: now.step, v1: now.acts[0] })}</text>}
         {xs.map((w, i) => (i % everyX === 0 ? <text key={w} x={x(w)} y={222} fontSize={fz(9)} fill="var(--dim)" textAnchor="middle">{w}</text> : null))}
         <text x={830} y={244} fontSize={fz(9)} fill="var(--dim)" textAnchor="end">{tr('timecost.remaining_duration_from_wd', { v0: idxDate(mo.day0, DD, { short: true }), v1: priced ? '' : tr('timecost.y_added_direct_cost_not_priced') })}</text>
       </svg>
