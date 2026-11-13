@@ -35,7 +35,7 @@ function AccelState({ s }) {
 }
 
 function Tgl({ on, onClick, label, testid }) {
-  return <button type="button" role="switch" aria-checked={on} aria-label={label} data-testid={testid} onClick={onClick} style={{ position: 'relative', flex: 'none', width: 34, height: 20, borderRadius: 99, border: 0, padding: 0, cursor: 'pointer', background: on ? 'var(--accent)' : 'var(--line-2)' }}><span style={{ position: 'absolute', top: 2, left: on ? 16 : 2, width: 16, height: 16, borderRadius: '50%', background: 'var(--surface)' }} /></button>;
+  return <button type="button" role="switch" aria-checked={on} aria-label={label} data-testid={testid} onClick={onClick} style={{ position: 'relative', flex: 'none', width: 34, height: 20, borderRadius: 99, border: 0, padding: 0, cursor: 'pointer', background: on ? 'var(--accent)' : 'var(--muted)' }}><span style={{ position: 'absolute', top: 2, left: on ? 16 : 2, width: 16, height: 16, borderRadius: '50%', background: 'var(--surface)' }} /></button>;
 }
 
 export default function Acceleration({ ctx, C, full }) {
@@ -341,7 +341,7 @@ export default function Acceleration({ ctx, C, full }) {
       {toOpen && toResult && (
         <div className="tc-to-layer">
           <button type="button" className="tc-to-scrim" aria-label={tr('timecost.to_close')} data-testid="tc-to-scrim" onClick={() => setToOpen(false)} />
-          <div className="panel" role="dialog" aria-modal="true" aria-label={tr('timecost.to_result')} data-testid="tc-to-result" onKeyDown={e => { if (e.key === 'Escape') setToOpen(false); }}
+          <div className="panel tc-to-dialog" role="dialog" aria-modal="true" aria-label={tr('timecost.to_result')} data-testid="tc-to-result" onKeyDown={e => { if (e.key === 'Escape') setToOpen(false); }}
             style={{ width: 460, maxWidth: 'calc(100vw - 32px)', maxHeight: 'calc(100vh - 48px)', overflow: 'auto', padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div className="tc-box-row"><b>{tr('timecost.to_result')}</b><StatusPill tone={toResult.reached ? 'ok' : 'warn'} testid="tc-to-status">{toResult.reached ? tr('timecost.to_reached') : tr('timecost.to_not_reached')}</StatusPill></div>
             <div data-testid="tc-to-gain">{tr('timecost.to_days_gained')}: <b>{toResult.daysGained}</b></div>
