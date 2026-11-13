@@ -110,7 +110,7 @@ html {
   .ag-page .composer-card.collapsed { flex: 1; min-width: 0; height: var(--h-control); padding: 0 8px; border-radius: var(--radius-m); color: var(--muted); }
   .ag-send { display: flex; align-items: flex-end; gap: 6px; padding: 6px; }
   .ag-send > :nth-child(2) { flex: 1; min-width: 0; }
-  .ag-page .ag-send .mention-editor { min-height: 28px !important; padding: 6px 2px !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; font: 400 12px/16px var(--font-sans) !important; }
+  .ag-page .ag-send .mention-editor { min-height: 72px !important; padding: 6px 2px !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; font: 400 13px/20px var(--font-sans) !important; }
   .ag-page .ag-send .mention-placeholder { top: 6px !important; inset-inline: 2px !important; }
   .ag-page .send-pill { flex: none; height: var(--h-control); border-radius: var(--radius-m) !important; }
   .ag-page .composer-bar { gap: 6px; margin: 0; padding: 5px 6px; border-top: 1px solid var(--line); }
