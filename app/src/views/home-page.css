@@ -108,6 +108,13 @@
 .home-thr-btn:disabled { color: var(--dim); cursor: default; }
 .home-thr-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .home-thr-log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 12px 0 16px; font-size: 13px; line-height: 20px; min-width: 0; }
+.home-thr-empty { margin: 24px 0 0; font-size: 13px; line-height: 20px; color: var(--muted); }
+@container homepg (max-width: 719px) {
+  .home-thr-rail { display: none; }
+  .home-col.home-thr { padding: 0 12px; }
+  .home-thr-bar { flex-wrap: wrap; gap: 6px; padding: 10px 0 8px; }
+  .home-thr-t { flex: 1 1 100%; }
+}
 .home-thr > .home-cmp-wrap { flex: none; margin-top: 0; padding-bottom: 12px; background: var(--surface); }
 body:has(.home) [data-testid=agent-fab] { display: none; } /* on Home, Skedy is the central chat; the floating button stays hidden */
 .home-thr-resume { margin: 0; font-size: 12.5px; }

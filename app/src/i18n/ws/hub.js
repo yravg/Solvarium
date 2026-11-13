@@ -20,6 +20,7 @@ const en = {
   'ws.hub.thread_assist': 'Open in Assist',
   'ws.hub.thread_new': 'New chat',
   'ws.hub.thread_resume': 'Back to the chat ({n} messages)',
+  'ws.hub.thread_empty': 'This chat has no messages yet. Type below to start.',
   'ws.hub.build_open': 'Open the Schedule Builder',
 };
 const id = {
@@ -42,6 +43,7 @@ const id = {
   'ws.hub.thread_assist': 'Buka di Assist',
   'ws.hub.thread_new': 'Obrolan baru',
   'ws.hub.thread_resume': 'Kembali ke obrolan ({n} pesan)',
+  'ws.hub.thread_empty': 'Obrolan ini belum ada pesan. Ketik di bawah untuk mulai.',
   'ws.hub.build_open': 'Buka Penyusun Jadwal',
 };
 export default { en, id };
