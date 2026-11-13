@@ -11,6 +11,8 @@ import Compare from './Compare.jsx';
 import { tr } from '../../../i18n/index.js';
 import { rowsCsv, download } from '../../../analysis/forensics/xlsx.js';
 import { KpiBand, KpiTile, StatusPill, Table, Th, Tabs, Input } from '../../../design/ui';
+import { keyActivate } from '../../../util/keyActivate.js';
+import './toStrings.js';
 import './timecost.css';
 
 // Time–Cost · Crash (TimeCost.dc.html): KPI cards, total cost vs duration curve, step log, manual cut, acceleration
@@ -155,9 +157,9 @@ export default function Crash({ ctx }) {
         <section className="panel tc-pane" aria-label={tr('timecost.total_cost_vs_duration')}>
           <div className="ph"><span className="lbl" title={view === 'delay' ? tr('timecost.dc_cap') : tr('timecost.direct_indirect_per_step_ld_is_computed')}>{tr('timecost.total_cost_vs_duration')}</span><span className="tc-sp" />
             <div className="seg" data-testid="tc-view">{[['curve', 'dc_curve'], ['delay', 'dc_delay']].map(([v, l]) => <button key={v} type="button" className={'pill' + (view === v ? ' on' : '')} onClick={() => setView(v)} data-testid={'tc-view-' + v}>{tr('timecost.' + l)}</button>)}</div>
-            <button className="btn ink sm" type="button" disabled={!!cur.stop || blocked} onClick={() => push([full[1]].filter(Boolean))} data-testid="tc-step">{tr('timecost.crash_one_step')}</button>
-            <button className="btn ink sm" type="button" disabled={!lc || lc.step <= now.step || blocked} onClick={toLeast} data-testid="tc-least">{tr('timecost.to_least_cost')}</button>
-            <button className="btn sm" type="button" disabled={full.length < 2 || blocked} onClick={() => push(full.slice(1))} data-testid="tc-full">{tr('timecost.fully_crash')}</button></div>
+            <button className="btn ink sm" type="button" disabled={!!cur.stop || blocked} title={blocked ? tr('timecost.gate_empty') : cur.stop || undefined} onClick={() => push([full[1]].filter(Boolean))} data-testid="tc-step">{tr('timecost.crash_one_step')}</button>
+            <button className="btn ink sm" type="button" disabled={!lc || lc.step <= now.step || blocked} title={blocked ? tr('timecost.gate_empty') : !lc ? tr('timecost.not_priced', { label: model.label }) : lc.step <= now.step ? tr('timecost.already_least') : undefined} onClick={toLeast} data-testid="tc-least">{tr('timecost.to_least_cost')}</button>
+            <button className="btn sm" type="button" disabled={full.length < 2 || blocked} title={blocked ? tr('timecost.gate_empty') : full.length < 2 ? tr('timecost.empty_no_limits') : undefined} onClick={() => push(full.slice(1))} data-testid="tc-full">{tr('timecost.fully_crash')}</button></div>
           {empty ? (
             <div data-testid="tc-empty" style={{ flexGrow: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 24, textAlign: 'center' }}>
               <b style={{ fontSize: 13 }}>{tr({ gate: 'timecost.gate_title', setup: 'timecost.empty_setup_title', cost: 'timecost.empty_no_cost_title' }[empty] || 'timecost.empty_no_limits_title')}</b>
@@ -192,8 +194,8 @@ export default function Crash({ ctx }) {
         <section className="panel tc-pane tc-log" aria-label={tr('timecost.step_log')}>
           <div className="ph"><span className="lbl">{tr('timecost.step_log')}</span><span className="cap">{tr('timecost.applied_projected', { v0: applied.length - 1, v1: projected.length - 1 - (applied.length - 1) })}{projected.length > applied.length ? ' · ' + tr('timecost.projected_from_step', { step: now.step }) : ''}</span>
             <button className="btn ghost sm" type="button" onClick={csvLog} title={tr('timecost.download_log_csv')} data-testid="tc-log-csv">{tr('shell.ext_csv')}</button>
-            <button className="btn sm" type="button" disabled={hist.length < 2} onClick={() => setHist(hist.slice(0, -1))} data-testid="tc-undo">{tr('timecost.undo')}</button>
-            <button className="btn ghost sm" type="button" disabled={hist.length < 2} onClick={() => setHist([hist[0]])}>{tr('timecost.reset')}</button></div>
+            <button className="btn sm" type="button" disabled={hist.length < 2} title={hist.length < 2 ? tr('timecost.take_a_step_first') : undefined} onClick={() => setHist(hist.slice(0, -1))} data-testid="tc-undo">{tr('timecost.undo')}</button>
+            <button className="btn ghost sm" type="button" disabled={hist.length < 2} title={hist.length < 2 ? tr('timecost.take_a_step_first') : undefined} onClick={() => setHist([hist[0]])}>{tr('timecost.reset')}</button></div>
           <div className="tc-scroll">
             <Table label={tr('timecost.step_log')} className="tc-x">
               <colgroup><col style={{ width: 22 }} /><col style={{ width: 44 }} /><col /><col style={{ width: 34 }} /><col style={{ width: 44 }} /><col style={{ width: 50 }} /><col style={{ width: 90 }} /><col style={{ width: 48 }} /><col style={{ width: 52 }} /><col style={{ width: 48 }} /></colgroup>
@@ -281,7 +283,7 @@ function LogRow({ r, names, lc, projected, sel, onPick, fin }) {
   const manual = r.type === 'manual', m1 = (v) => (v == null ? '—' : v.toFixed(1));
   return (<>
     {/* taste-ignore U02 a cell button would shrink the full-row step pick */}
-    <tr role="button" className={'tc-row' + (sel ? ' sel' : '') + (manual ? ' manual' : '') + (projected ? ' proj' : '')} data-testid="tc-log-row" aria-current={sel ? 'true' : undefined} title={tr('timecost.select_step')} onClick={() => onPick && onPick(r.step)} tabIndex={0} onKeyDown={e => { if (e.key === 'Enter' && onPick) onPick(r.step); }}>
+    <tr role="button" className={'tc-row' + (sel ? ' sel' : '') + (manual ? ' manual' : '') + (projected ? ' proj' : '')} data-testid="tc-log-row" aria-current={sel ? 'true' : undefined} title={tr('timecost.select_step')} onClick={() => onPick && onPick(r.step)} tabIndex={0} onKeyDown={keyActivate(() => onPick && onPick(r.step))}>
       <td>{r.step}</td>
       <td>{projected ? r.kind : r.type}</td>
       <td title={label}>{label}</td>
