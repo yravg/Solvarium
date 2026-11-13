@@ -50,14 +50,17 @@ export default function SimulateTab({ v }) {
           <div className="sim-prio-head"><span>#</span><span>{tr('ws.sched.id')}</span><span>{tr('ws.sched.activity')}</span></div>
           <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
             <div style={{ position: 'relative', height: prioBoxH }}>
-              {v.prioRows.map(r => (
+              {v.prioRows.map(r => {
+                const crit = r.idColor === '#C2410C';
+                return (
                 <div key={r.key} className="sim-prio-row" onClick={r.onClick} style={{ position: 'absolute', left: 0, right: 0, top: prioTop(r.y), height: prioRowH, display: 'flex', alignItems: 'center', gap: 6, padding: '0 8px', borderBottom: '1px solid var(--line)', cursor: 'pointer', background: r.bg, transition: 'top .32s cubic-bezier(.4,0,.2,1), background .3s' }} role="button" tabIndex={0} onKeyDown={keyActivate(r.onClick)}>
                   <span style={{ fontSize: r.fs, color: 'var(--muted)', width: 22, textAlign: 'right', flex: 'none' }}>{r.pos}</span>
-                  <span style={{ fontSize: r.fs, fontWeight: 600, color: r.idColor, width: 34, flex: 'none' }}>{r.id}</span>
+                  <span style={{ fontSize: r.fs, fontWeight: crit ? 700 : 600, color: crit ? 'var(--sim-crit)' : 'var(--muted)', width: 34, flex: 'none' }} title={crit ? tr('simulatetab.critical_driving') : undefined}>{r.id}</span>
                   <span style={{ fontSize: r.fs, color: 'var(--text-2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', flex: 1 }}>{r.name}</span>
                   <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--warn-ink)', flex: 'none' }}>{r.chip}</span>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
           <div className="sim-foot">{tr('simulatetab.the_ordering_is_the_schedule_airl_maps')}</div>
