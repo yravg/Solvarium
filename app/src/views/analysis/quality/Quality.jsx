@@ -26,7 +26,7 @@ const COLS = '22px minmax(0, 1fr) 54px 54px 58px 78px 168px 58px 48px';
 const DCOLS = '50px minmax(0, 1fr) 84px 130px 84px 84px 96px 60px';
 const DRILL_HEADS = [['id', null], ['name', 'quality.name'], ['wbs', null], ['cal', 'quality.calendar'], ['ef', null], ['lf', null]];
 const ROW_OF = { logicPct: 1, lagsPct: 3, fsPct: 4, floatWd: 6, floatPct: 6, durWd: 8, durPct: 8, hardPct: 5, missedPct: 11, cpli: 13, bei: 14 };
-const TONE = { ok: 'var(--ok-ink)', warn: 'var(--warn)', bad: 'var(--bad-ink)' };
+const TONE = { ok: 'var(--ok-ink)', warn: 'var(--warn-ink)', bad: 'var(--bad-ink)' };
 
 export function assureReadError(ctx, testid) {
   const v = ctx.v || {};
