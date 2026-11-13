@@ -44,6 +44,8 @@ export const RELEASES = [
       t('home', 'home-cmp-text', 'In an open chat the type box is taller. Drag the bottom edge if you need more room.')),
     e('T-CHROME-10', 'improved', 'Assist type box starts at three lines', 'On the Assist tab the question box starts three lines tall with the same type size as the thread. The dock composer is unchanged.',
       t('agent', 'agent-composer', 'The Assist question box starts three lines tall. Focus still folds the side lists so the thread has the width.')),
+    e('T-CHROME-11', 'improved', 'Focus keeps only Thread and Network on Assist', 'Focus hides Examples, Templates, Build, Audit and the scenario strip on Assist so the thread is taller. Thread and Network stay. Leave Focus to bring the extras back.',
+      t('agent', 'hdr-focus', 'Press Focus. Assist keeps Thread and Network. Examples, Templates, Build and Audit step aside.')),
   ] },
   { id: 'industry-demos', date: '2026-11-11', title: 'Industry demo projects', entries: [
     gap(e('T-DEMO-01', 'new', 'Eight industry demo projects in Spider format', 'Projects > Demos has a folder per industry (office tower, bridge, offshore hook-up, refinery turnaround, solar farm, pipeline, mine, hospital fit-out). Each has five progress updates with actuals and costs, plus optimistic, expected and pessimistic files, so earned value, the update trend and the three-scenario Monte Carlo work as they do on the 1km road demo. The files are written by Solvarium; nobody has opened them in Spider Project yet.',
