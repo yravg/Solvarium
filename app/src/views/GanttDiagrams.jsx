@@ -121,10 +121,10 @@ export function DiagramPanes({ v, app, gs, td, maxH }) {
               {pn.onPlace ? <button type="button" data-testid={'gantt-panel-place-' + pn.key} title={tr('ws.panes.place_one')} aria-label={tr('ws.panes.place_one')} onClick={pn.onPlace} style={btn}>⊞</button> : null}
               <button type="button" data-testid={'gantt-panel-close-' + pn.key} title={tr('ws.f07.pane_close')} aria-label={tr('ws.f07.pane_close')} onClick={pn.onClose} style={btn}>✕</button>
             </div>
-            {pn.warn ? <div role="alert" data-testid={'gantt-panel-warn-' + pn.key} style={{ marginTop: 4, padding: '3px 6px', border: '1px solid var(--warn)', borderRadius: 4, color: 'var(--warn-ink)', fontSize: 10.5 }}><span aria-hidden="true">{'⚠ '}</span>{pn.warn}</div> : null}
+            {pn.warn ? <div role="alert" data-testid={'gantt-panel-warn-' + pn.key} style={{ marginTop: 4, padding: '3px 6px', border: '1px solid var(--warn)', borderRadius: 4, color: 'var(--warn-ink)', fontSize: 10.5 }}><span aria-hidden="true"><G n="alert" s={14} /></span>{' '}{pn.warn}</div> : null}
             {pn.note ? <div data-testid="gantt-panel-note" style={{ marginTop: 4, color: 'var(--muted)', fontSize: 10.5, ...(pn.badge ? { padding: '4px 6px', border: '1px dashed var(--line-2)', borderRadius: 6 } : null) }}>{pn.note}</div> : null}
             {pn.note && pn.onNote ? <button type="button" className="btn" data-testid="gantt-panel-note-open" onClick={pn.onNote} style={{ marginTop: 4, padding: '2px 8px', fontSize: 10.5 }}>{pn.noteLabel || tr('ws.gt.acwp_open')}</button> : null}
-            {pn.readout ? <div data-testid="gantt-panel-readout" style={{ marginTop: 4, fontSize: 10.5, lineHeight: 1.4 }}><div>{pn.readout.nums}</div><div style={{ fontWeight: 600 }}>{pn.readout.cv}</div>{pn.readout.over ? <div data-testid="gantt-panel-over-budget" style={{ color: 'var(--bad-ink)' }}><span aria-hidden="true">{'⚠ '}</span>{pn.readout.over}</div> : null}</div> : null}
+            {pn.readout ? <div data-testid="gantt-panel-readout" style={{ marginTop: 4, fontSize: 10.5, lineHeight: 1.4 }}><div>{pn.readout.nums}</div><div style={{ fontWeight: 600 }}>{pn.readout.cv}</div>{pn.readout.over ? <div data-testid="gantt-panel-over-budget" style={{ color: 'var(--bad-ink)' }}><span aria-hidden="true"><G n="alert" s={14} /></span>{' '}{pn.readout.over}</div> : null}</div> : null}
           </div>
           <div data-testid={'gantt-panel-legend-' + pn.key} style={{ position: 'relative', flex: 1, minWidth: 0 }}>
             {pn.legend && pn.legend.length ? <div style={{ position: 'absolute', top: 2, insetInlineStart: 0, insetInlineEnd: 86, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2, fontSize: 10.5, lineHeight: 1.2 }}>
@@ -139,7 +139,7 @@ export function DiagramPanes({ v, app, gs, td, maxH }) {
         </div>
         <svg width={v.gtChartW} height={pn.h} role="img" aria-label={pn.title} style={{ flex: 'none', display: 'block' }}>
           {(v.gtVLines || []).map(vl => <line key={vl.key} x1={vl.x + 0.5} x2={vl.x + 0.5} y1="0" y2={pn.h} stroke={vl.color} strokeWidth="1" opacity="0.7" />)}
-          {(pn.overBands || []).map(ob => <rect key={ob.key} data-testid="gantt-panel-over" x={ob.x} y="0" width={ob.w} height={pn.h} fill="rgba(217,72,43,.10)" />)}
+          {(pn.overBands || []).map(ob => <rect key={ob.key} data-testid="gantt-panel-over" x={ob.x} y="0" width={ob.w} height={pn.h} fill="color-mix(in srgb, var(--bad) 10%, transparent)" />)}
           {pn.overBars ? <OverBars pn={pn} /> : null}
           {(pn.axis || []).map((t, i) => <g key={'ax' + i} data-testid={'gantt-panel-axis-' + pn.key}><line x1="0" x2={v.gtChartW} y1={t.y} y2={t.y} stroke="var(--text)" strokeWidth="0.5" opacity="0.14" /></g>)}
           {pn.capY != null ? <line x1="0" x2={v.gtChartW} y1={pn.capY} y2={pn.capY} stroke="var(--text)" strokeDasharray="3 3" opacity="0.4" /> : null}
@@ -167,7 +167,7 @@ function OverBars({ pn }) {
         <rect key={b.from} data-testid="gantt-over-bar" data-from={b.from} data-to={b.to} x={b.x} y="4" width={b.w} height={pn.h - 8} fill="var(--bad)" tabIndex={0} role="button" aria-label={tr('ws.wc.ov_report')} style={{ cursor: 'context-menu' }}
           onContextMenu={e => { e.preventDefault(); const r = e.currentTarget.ownerSVGElement.getBoundingClientRect(); open(b, e.clientX - r.left, e.clientY - r.top); }}
           onKeyDown={e => { if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10') || e.key === 'Enter') { e.preventDefault(); pn.onOverMenu(b); } }}><title>{tr('ws.wc.ov_tip')}</title></rect>))}
-      {menu ? <foreignObject x={Math.max(0, menu.x)} y={Math.max(0, menu.y - 4)} width="220" height="34"><div role="menu" style={{ background: 'var(--panel)', border: '1px solid var(--line-2)', borderRadius: 6, padding: 3, boxShadow: '0 4px 14px rgba(0,0,0,.2)' }}>
+      {menu ? <foreignObject x={Math.max(0, menu.x)} y={Math.max(0, menu.y - 4)} width="220" height="34"><div role="menu" style={{ background: 'var(--panel)', border: '1px solid var(--line-2)', borderRadius: 6, padding: 3, boxShadow: '0 4px 14px color-mix(in srgb, var(--ink) 20%, transparent)' }}>
         <button type="button" role="menuitem" data-testid="gantt-over-report" className="btn" style={{ width: '100%', textAlign: 'start' }} onMouseDown={e => e.stopPropagation()} onClick={() => { pn.onOverMenu(menu.b); setMenu(null); }}>{tr('ws.wc.ov_report')}</button></div></foreignObject> : null}
     </g>
   );

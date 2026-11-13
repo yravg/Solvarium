@@ -83,7 +83,7 @@ export default function SetupUnits({ ctx }) {
         ))}
         {!rows.length ? <div style={{ padding: '6px 14px', fontSize: 11, color: 'var(--muted)' }}>{tr('parity.no_calendars_in_the_open_project')}</div> : null}
       </div>
-      <div style={{ margin: '8px 14px 10px', padding: '6px 10px', border: '1px solid var(--line-2)', borderLeft: '3px solid var(--ok)', borderRadius: 6, background: '#EEF4EC', fontSize: 11, lineHeight: 1.5, color: '#2F4A3E' }}>{tr('parity.cpm_computes_seconds_optional_drives', { step })}</div>
+      <div style={{ margin: '8px 14px 10px', padding: '6px 10px', border: '1px solid var(--line-2)', borderLeft: '3px solid var(--ok)', borderRadius: 6, background: 'var(--ok-soft)', fontSize: 11, lineHeight: 1.5, color: 'var(--ok-ink)' }}>{tr('parity.cpm_computes_seconds_optional_drives', { step })}</div>
     </div>
   );
 }

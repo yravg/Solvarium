@@ -9,7 +9,7 @@ import { readAccount } from '../../../projects/account.js';
 import { loadRegister } from '../../../analysis/forensics/eot.js';
 import { forgetRevisions, projectKey } from '../forensics/useRevisions.js';
 import { schemeOf } from './Metrics.jsx';
-import { thresholdsOf } from './Quality.jsx';
+import { thresholdsOf, assureReadError } from './Quality.jsx';
 import { tr } from '../../../i18n/index.js';
 import { Input, Select } from '../../../design/ui';
 
@@ -142,6 +142,8 @@ export default function Cleanse({ ctx }) {
   // after the write: P6 export of the new version (the Projects store's Export to P6 dialog), else the Projects tab
   const exportP6 = () => { if (!done) return; if (ctx.store && ctx.store.exportXer) ctx.store.exportXer(done.cid, done.pid); else ctx.go('projects'); };
 
+  const readErr = assureReadError(ctx, 'cleanse-read-error');
+  if (readErr) return readErr;
   return (
     <div className="anq" data-testid="cleanse-screen">
       {stale ? (
@@ -298,7 +300,8 @@ Cleanse.caption = ctx => <span style={{ fontSize: 12, color: 'var(--muted)' }}>{
 /** Write revision confirmation: how many accepted changes, the draft name, where it goes; the source stays as it is. */
 export function WriteConfirm({ draft, n, rev, toStore, nCstr = 0, who = '', onCancel, onWrite }) {
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }} onClick={onCancel}>
+    <button type="button" aria-label={tr('quality.write_confirm_cancel')} onClick={onCancel} style={{ position: 'fixed', inset: 0, background: 'color-mix(in srgb, var(--ink) 35%, transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50, border: 0, padding: 0, cursor: 'pointer' }}>
+      {/* taste-ignore U02 dialog click only stops the backdrop dismiss */}
       <div className="panel anq-pop" role="dialog" aria-modal="true" aria-labelledby="cleanse-confirm-title" data-testid="cleanse-confirm" style={{ width: 420, maxWidth: 'calc(100vw - 32px)', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 8, fontSize: 12, color: 'var(--muted)' }} onClick={e => e.stopPropagation()}>
         <b id="cleanse-confirm-title" style={{ fontSize: 13, color: 'var(--text-2)' }}>{tr('quality.write_confirm_title', { draft })}</b>
         <span>{tr('quality.write_confirm_body', { n, rev })}</span>
@@ -310,6 +313,6 @@ export function WriteConfirm({ draft, n, rev, toStore, nCstr = 0, who = '', onCa
           <button className="btn primary sm" type="button" data-testid="cleanse-confirm-write" onClick={onWrite} autoFocus>{tr('quality.write_confirm_ok', { n })}</button>
         </div>
       </div>
-    </div>
+    </button>
   );
 }

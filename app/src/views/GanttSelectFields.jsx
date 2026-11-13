@@ -140,7 +140,7 @@ export default function GanttSelectFields({ app, at, onClose }) {
 }
 
 const CSS = `
-.gsf-back{position:fixed;inset:0;z-index:9000;background:rgba(14,36,31,.45);display:flex;align-items:center;justify-content:center}
+.gsf-back{position:fixed;inset:0;z-index:9000;background:color-mix(in srgb, var(--ink) 45%, transparent);display:flex;align-items:center;justify-content:center}
 .gsf{width:min(1000px,96vw);max-height:94vh;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line-2);border-radius:10px;box-shadow:var(--shadow-pop);font:13px/1.35 var(--font-sans);color:var(--text)}
 .gsf-bar{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--ink);color:var(--on-ink-2);font-size:15px;font-weight:600;border-radius:10px 10px 0 0}
 .gsf-x{margin-left:auto;border:0;background:none;color:inherit;font-size:22px;cursor:pointer;line-height:1}
@@ -164,7 +164,7 @@ const CSS = `
 .gsf-in{flex:1;min-width:0;padding:5px 8px;border:1px solid var(--line-2);border-radius:6px;background:var(--card);color:var(--text);font:inherit}
 .gsf-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .gsf-btn{padding:6px 10px;background:var(--card);border:1px solid var(--line-2);border-radius:6px;cursor:pointer;font:inherit;color:var(--text)}
-.gsf-btn.warn{border-color:var(--bad,#C0392B);color:var(--bad,#C0392B)}
+.gsf-btn.warn{border-color:var(--bad);color:var(--bad)}
 .gsf-btn:hover:not(:disabled){border-color:var(--accent);background:var(--accent-soft)}.gsf-btn:disabled{color:var(--dim);opacity:.6;cursor:default}
 .gsf-note{color:var(--muted);font-size:12px}
 .gsf-side{display:flex;flex-direction:column;gap:8px}

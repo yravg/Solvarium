@@ -27,6 +27,22 @@ const DCOLS = '50px minmax(0, 1fr) 84px 130px 84px 84px 96px 60px';
 const DRILL_HEADS = [['id', null], ['name', 'quality.name'], ['wbs', null], ['cal', 'quality.calendar'], ['ef', null], ['lf', null]];
 const ROW_OF = { logicPct: 1, lagsPct: 3, fsPct: 4, floatWd: 6, floatPct: 6, durWd: 8, durPct: 8, hardPct: 5, missedPct: 11, cpli: 13, bei: 14 };
 const TONE = { ok: 'var(--ok-ink)', warn: 'var(--warn)', bad: 'var(--bad-ink)' };
+
+export function assureReadError(ctx, testid) {
+  const v = ctx.v || {};
+  if (!v.importError) return null;
+  const importAnother = () => { const r = v.smFileRef && v.smFileRef.current; if (r) r.click(); else if (ctx.go) ctx.go('projects'); };
+  return (
+    <div className="anq"><div className="panel" data-testid={testid} style={{ padding: 14, fontSize: 12, color: 'var(--muted)', display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
+      <b style={{ color: 'var(--bad-ink)', fontSize: 13 }}>{tr('quality.sc_read_error')}</b>
+      <span>{v.importError}</span>
+      <div style={{ display: 'flex', gap: 6 }}>
+        <button className="btn primary sm" type="button" onClick={importAnother}>{tr('quality.sc_import_another')}</button>
+        <button className="btn ghost sm" type="button" onClick={() => ctx.go && ctx.go('projects')}>{tr('quality.sc_open_projects')}</button>
+      </div>
+    </div></div>
+  );
+}
 const VALUE_HEAD = { float: 'TF · own cal', neg: 'TF · own cal', dur: 'Remaining', hard: 'Constraint', logic: 'Missing', lags: 'Link', leads: 'Link', fs: 'Link' };
 
 export function thresholdsOf(project) {
@@ -165,15 +181,17 @@ export default function Quality({ ctx }) {
   const g = model.guards;
   const c = model.counts;
   const xs = exportState(model, model.fp && sourceKey(ctx.project, ctx.meta.rev)), xoff = xs !== 'ready';
+  const readErr = assureReadError(ctx, 'quality-read-error');
+  if (readErr) return readErr;
   return (
     <div className="anq" data-testid="quality-screen">
       <div className="anq-cards" style={{ '--n': g.cards.length + 1 }}>
-        {g.cards.map(k => (
-          <div key={k.lbl} data-testid={k.key ? 'guard-' + k.key : undefined} className={'card' + (k.id && k.n ? ' click' : '') + (k.tone === 'bad' ? ' bad' : '')} onClick={() => k.n && focus(ctx, k.ids || k.id, k.lbl)} title={k.id && k.n ? tr('quality.select_in_the_gantt', { id: k.id }) : undefined} role={k.n ? 'button' : undefined} tabIndex={k.n ? 0 : undefined} onKeyDown={keyActivate(() => k.n && focus(ctx, k.ids || k.id, k.lbl))}>
-            <span className="cap">{k.lbl}</span><b style={{ fontSize: 16, lineHeight: '22px', color: TONE[k.tone] }}>{k.n}</b>
-            <span className="cap anq-1l">{k.note}</span>
-          </div>
-        ))}
+        {g.cards.map(k => {
+          const cls = 'card' + (k.id && k.n ? ' click' : '') + (k.tone === 'bad' ? ' bad' : '');
+          const body = <><span className="cap">{k.lbl}</span><b style={{ fontSize: 16, lineHeight: '22px', color: TONE[k.tone] }}>{k.n}</b><span className="cap anq-1l">{k.note}</span></>;
+          if (!k.n) return <div key={k.lbl} data-testid={k.key ? 'guard-' + k.key : undefined} className={cls}>{body}</div>;
+          return <button key={k.lbl} type="button" data-testid={k.key ? 'guard-' + k.key : undefined} className={cls} title={k.id ? tr('quality.select_in_the_gantt', { id: k.id }) : undefined} onClick={() => focus(ctx, k.ids || k.id, k.lbl)}>{body}</button>;
+        })}
         <div className="card" style={{ gridColumn: 'span 2' }}>
           <span className="cap">{tr('quality.logic_integrity_guards')} · {tr('quality.run_before_every_metric_diff_and')}</span>
           {g.blocked ? <span><StatusPill tone="bad">{tr('quality.circular_logic_scoring_blocked')}</StatusPill></span> : <span><StatusPill tone="ok">{tr('quality.no_loops_scoring_allowed')}</StatusPill></span>}

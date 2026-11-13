@@ -562,7 +562,7 @@ kbd.ws-nav-tag { color: var(--text); }
 .kpis-chips .kc .vv { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
 .kpis-chips .kc .v.p6 { font-size: 0.72em; font-weight: 600; }
 .kpis-chips .kc .v.p6[data-differs="0"] { color: var(--accent); font-weight: 400; opacity: .8; }
-.hdr-groups .gtab.fuse-tab { color: #d9b25a; } .hdr-groups .gtab.fuse-tab[aria-selected="true"] { color: var(--text); }
+.hdr-groups .gtab.fuse-tab { color: var(--accent-ink); } .hdr-groups .gtab.fuse-tab[aria-selected="true"] { color: var(--text); }
 
 /* Account: a named Sign out sits beside the avatar on wide headers; the account menu keeps its own on narrow ones.
    T-UI-AUDIT F04: below 1280 px the header row fits 1024 px: Search and Share keep only their icon (names in title / aria-label), and

@@ -339,8 +339,9 @@ export default function Acceleration({ ctx, C, full }) {
         {toPhase === 'error' && toErr && <div data-testid="tc-to-error" style={{ color: 'var(--bad-ink)' }}>{toErr}</div>}
       </section>
       {toOpen && toResult && (
-        <div role="presentation" style={{ position: 'fixed', inset: 0, zIndex: 80, background: 'rgba(20,51,44,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => setToOpen(false)}>
-          <div className="panel" role="dialog" aria-modal="true" aria-label={tr('timecost.to_result')} data-testid="tc-to-result" onClick={e => e.stopPropagation()} onKeyDown={e => { if (e.key === 'Escape') setToOpen(false); }}
+        <div className="tc-to-layer">
+          <button type="button" className="tc-to-scrim" aria-label={tr('timecost.to_close')} data-testid="tc-to-scrim" onClick={() => setToOpen(false)} />
+          <div className="panel" role="dialog" aria-modal="true" aria-label={tr('timecost.to_result')} data-testid="tc-to-result" onKeyDown={e => { if (e.key === 'Escape') setToOpen(false); }}
             style={{ width: 460, maxWidth: 'calc(100vw - 32px)', maxHeight: 'calc(100vh - 48px)', overflow: 'auto', padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div className="tc-box-row"><b>{tr('timecost.to_result')}</b><StatusPill tone={toResult.reached ? 'ok' : 'warn'} testid="tc-to-status">{toResult.reached ? tr('timecost.to_reached') : tr('timecost.to_not_reached')}</StatusPill></div>
             <div data-testid="tc-to-gain">{tr('timecost.to_days_gained')}: <b>{toResult.daysGained}</b></div>
@@ -394,7 +395,8 @@ export default function Acceleration({ ctx, C, full }) {
                   const pk = eff[c.id] || { on: false, cut: '' }, err = ed.errors[c.id], bad = rowBad(c), e = ovr[c.id] || {}, cost = Number(val(c, 'cost')), days = Number(val(c, 'days'));
                   const measures = [...new Set([...MEASURES, ...(inputs.crashOptions || []).map(o => o.measure).filter(Boolean)])], mv = val(c, 'measure');
                   return (
-                    <tr key={c.id} className={c.id === selId ? 'on' : undefined} data-testid="tc-cut-row" onClick={() => setSel(c.id)} tabIndex={0} onKeyDown={keyActivate(() => setSel(c.id))} aria-selected={c.id === selId}>
+                    // taste-ignore U02 a button would nest the cut inputs already in this row
+                    <tr key={c.id} role="button" className={c.id === selId ? 'on' : undefined} data-testid="tc-cut-row" onClick={() => setSel(c.id)} tabIndex={0} onKeyDown={keyActivate(() => setSel(c.id))} aria-selected={c.id === selId}>
                       <td><input type="checkbox" checked={!!pk.on} disabled={!c.cap} onClick={ev => ev.stopPropagation()} onChange={ev => setPick(c.id, { on: ev.target.checked, cut: ev.target.checked && pk.cut === '' ? String(c.cap) : pk.cut })} aria-label={c.id} /></td>
                       <td><b>{c.id}</b></td><td title={c.measure ? c.name + ' · ' + c.measure : c.name}>{c.name}</td>
                       <td className="num">{c.added && c.addedWhy === 'off_path' ? '—' : c.rem}</td><td className="num">{c.rem}</td>
@@ -459,7 +461,8 @@ export default function Acceleration({ ctx, C, full }) {
                   <colgroup><col style={{ width: 62 }} /><col /><col style={{ width: 56 }} /><col style={{ width: 60 }} /></colgroup>
                   <thead><tr><Th>{tr('timecost.opt_col_cut')}</Th><Th>{tr('timecost.opt_col_measure')}</Th><Th num>{tr('timecost.opt_col_cost')}</Th><Th num>{tr('timecost.opt_col_finish')}</Th></tr></thead>
                   <tbody>{optRows.map(o => (
-                    <tr key={o.n} className={(eff[selId] || {}).on && Number((eff[selId] || {}).cut) === o.n ? 'tc-opt on' : 'tc-opt'} data-testid="tc-opt-row" onClick={() => setPick(selId, { on: true, cut: String(o.n) })} tabIndex={0} onKeyDown={keyActivate(() => setPick(selId, { on: true, cut: String(o.n) }))} aria-selected={!!((eff[selId] || {}).on && Number((eff[selId] || {}).cut) === o.n)}>
+                    // taste-ignore U02 a cell button would shrink the full-row option pick
+                    <tr key={o.n} role="button" className={(eff[selId] || {}).on && Number((eff[selId] || {}).cut) === o.n ? 'tc-opt on' : 'tc-opt'} data-testid="tc-opt-row" onClick={() => setPick(selId, { on: true, cut: String(o.n) })} tabIndex={0} onKeyDown={keyActivate(() => setPick(selId, { on: true, cut: String(o.n) }))} aria-selected={!!((eff[selId] || {}).on && Number((eff[selId] || {}).cut) === o.n)}>
                       <td>−{o.n} wd</td><td>{o.measure || '—'}</td><td className="num">{o.cost == null ? '—' : o.cost.toFixed(1)}</td><td className="num">{o.wd == null ? '—' : o.wd + ' wd'}</td>
                     </tr>))}</tbody>
                 </Table>

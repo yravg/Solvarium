@@ -88,7 +88,8 @@ export const ganttViewActions = {
       const range = resolveRange(gs, { fullSpan, day0 });
       const win = Math.max(range.to, fullSpan + Math.max(7, Math.round(fullSpan * 0.05)));
       const tableW0 = Math.max(380, Math.min(760, Math.round(gt.tableW || 520)));
-      const chgW = 56;
+      const chgOn = !!this.changeBaseline;
+      const chgW = chgOn ? 56 : 0;
       const codeW = 48;
       // T-18-12: a P6 file whose parity passed shows its minute-resolution CPM dates in the table (baseline CPM view;
       // AIRL leveled dates stay on the engine's day grid). Bars keep the day grid geometry; the date columns widen.
@@ -115,7 +116,7 @@ export const ganttViewActions = {
       const nameW = tableW0 - 296 - chgW - codeW, resNameW = tableW0 - 310;
       // every table column is draggable (gantt.colW overrides); the table is the sum of its columns
       const cwv = (k, d) => Math.max(28, Math.min(700, (gt.colW || {})[k] ?? d));
-      const eW = { id: cwv('id', 40), name: cwv('name', nameW), code: cwv('code', codeW), dur: cwv('dur', durW), sd: cwv('sd', dateW), fd: cwv('fd', dateW), tf: cwv('tf', tfW), chg: cwv('chg', chgW), rname: cwv('rname', resNameW), cap: cwv('cap', 46), peak: cwv('peak', 46), over: cwv('over', 52), util: cwv('util', 166), qty: cwv('qty', 64), rdur: cwv('rdur', 52), cost: cwv('cost', 72) };
+      const eW = { id: cwv('id', 40), name: cwv('name', nameW), code: cwv('code', codeW), dur: cwv('dur', durW), sd: cwv('sd', dateW), fd: cwv('fd', dateW), tf: cwv('tf', tfW), chg: chgOn ? cwv('chg', 56) : 0, rname: cwv('rname', resNameW), cap: cwv('cap', 46), peak: cwv('peak', 46), over: cwv('over', 52), util: cwv('util', 166), qty: cwv('qty', 64), rdur: cwv('rdur', 52), cost: cwv('cost', 72) };
       const view = view0;
       const layDefs = view === 'act' && (gs.layCols || []).length ? layColumns(gs.layCols, gs.colW) : null;
       const layOn = !!layDefs;
@@ -543,7 +544,7 @@ export const ganttViewActions = {
         }
       }
       const sumW = Math.max(2, dd.makespan * ppd);
-      const chipG = (on) => S({ fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '5px', border: 'none', cursor: 'pointer', background: on ? '#171717' : 'transparent', color: on ? '#F2F2F2' : '#636363' });
+      const chipG = (on) => S({ fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '5px', border: 'none', cursor: 'pointer', background: on ? 'var(--text)' : 'transparent', color: on ? 'var(--surface)' : 'var(--muted)' });
       // ---- diagram strip under the Activity Gantt (SPG-28/29) ----
       const gtPanels = [];
       const fqn = (x) => (x == null ? '—' : Math.round(x).toLocaleString(getLocale())), f2 = (x) => x.toLocaleString(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -591,7 +592,7 @@ export const ganttViewActions = {
         ...spCols.map(c => ({ k: c.key, sortKey: ASG_COL_DEFS[c.k] ? undefined : c.k, label: c.label, title: c.title, w: c.w, just: c.num ? 'flex-end' : 'flex-start' })),
         ...(p6W ? [{ k: 'p6s', label: tr('ws.p6d.h_start'), title: tr('ws.p6d.h_start_t'), w: p6W.s, just: 'flex-end', hideable: true }, { k: 'p6f', label: tr('ws.p6d.h_finish'), title: tr('ws.p6d.h_finish_t'), w: p6W.f, just: 'flex-end', hideable: true },
           { k: 'p6d', label: tr('ws.p6d.h_delta'), title: tr('ws.p6d.h_delta_t'), w: p6W.d, just: 'flex-end', hideable: true }] : []),
-        { k: 'chg', label: tr('ws.gt.h_change'), w: eW.chg, just: 'flex-end' },
+        ...(chgOn ? [{ k: 'chg', label: tr('ws.gt.h_change'), w: eW.chg, just: 'flex-end' }] : []),
       ] : matx ? [
         { k: 'm_lvl', label: tr('ws.gt.mc_level'), w: mW.lvl, just: 'center' }, { k: 'm_name', label: tr('ws.gt.mc_name'), w: mW.name, just: 'flex-start' }, { k: 'm_code', label: tr('ws.gt.h_code'), w: mW.code, just: 'center' },
         ...mW.nums.map(c => ({ k: 'm_' + c.k, label: c.label, w: c.w, just: 'flex-end', wrap: true })),
@@ -679,14 +680,14 @@ export const ganttViewActions = {
           const off = k === 'mat' && !on && (!!matLock || (!matCount && !matInvalid)); // unreadable rows keep the chip on: the click shows the red box that names the cause // G-01: stays visible, says why it is off (edition lock first, then no materials)
           return { key: k, label, on, off, lock: k === 'mat' && !on && !!matLock, reason: off ? (matLock ? matLock.tip : tr('ws.gt.mat_none')) : '', onClick: () => this.setState({ gantt: { ...gt, view: k } }), style: chipG(on) };
         }),
-        gtMatInfo: matBad ? { kind: 'error' } : view === 'act' && !matMode && matLock ? { kind: 'locked' } : view === 'act' && !matMode && !matCount && !matInvalid ? { kind: 'empty', open: typeof this.wsOpen === 'function' ? () => this.wsOpen('F59') : null } : null, // G-01 states under the toolbar: invalid rows, edition lock, no materials
+        gtMatInfo: matBad ? { kind: 'error', open: typeof this.wsOpen === 'function' ? () => this.wsOpen('F59') : null } : view === 'act' && !matMode && matLock ? { kind: 'locked' } : view === 'act' && !matMode && !matCount && !matInvalid ? { kind: 'empty', open: typeof this.wsOpen === 'function' ? () => this.wsOpen('F59') : null } : null, // G-01 states under the toolbar: invalid rows, edition lock, no materials
         gtIdW: eW.id, gtNameW: eW.name, gtCodeW: eW.code, gtSdW: eW.sd, gtFdW: eW.fd, gtDurW: eW.dur, gtTfW: eW.tf, gtSumNameW: eW.id + eW.name, gtGrpNameW: eW.id + eW.name, gtResNameW: eW.rname, gtChgW: eW.chg,
         gtCapW: eW.cap, gtPeakW: eW.peak, gtOverW: eW.over, gtUtilW: eW.util, gtQtyW: eW.qty, gtRdurW: eW.rdur, gtCostW: eW.cost,
         gtHasWbs: hasWbs && view === 'act',
         gtWbsToggle: () => this.setState({ gantt: { ...gt, wbs: !useWbs } }),
         gtGroupOpen: () => this.setState({ gtGroupDlg: true }),
         gtWbsLabel: tr(useWbs ? 'ws.gt.wbs_on' : 'ws.gt.wbs_off'), gtWbsOn: !!useWbs,
-        gtWbsStyle: S({ fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '5px', border: '1px solid ' + (useWbs ? '#171717' : '#D4D4D4'), background: useWbs ? '#171717' : 'transparent', color: useWbs ? '#F2F2F2' : '#636363', cursor: 'pointer' }),
+        gtWbsStyle: S({ fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '5px', border: '1px solid ' + (useWbs ? 'var(--text)' : 'var(--line-2)'), background: useWbs ? 'var(--text)' : 'transparent', color: useWbs ? 'var(--surface)' : 'var(--muted)', cursor: 'pointer' }),
         gtColDown: (k, w, e) => this.gtColDown(k, w, e),
         gtHeadCols: headCols,
         gtWhy: st.why && view === 'act' ? { model: this.whyModel(st.why.id, st.why.field), fmt: (d) => this.fmtDate(d), currency: p.currency || '', onField: (f) => this.whyField(f), onJump: (id) => this.whyOpen(id, st.why.field), onClose: () => this.whyClose(), onReports: () => this.whyGoReports(st.why.id), onForensics: () => this.whyGoForensics(), onWindow: typeof this.wsOpen === 'function' ? () => this.wsOpen('F53', { id: st.why.id, field: st.why.field }) : null } : null,
