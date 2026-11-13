@@ -366,6 +366,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
           <LangToggle testid="header-lang-toggle" />
           <SettingsMenu app={app} />
           <AccountMenu app={app} />
+          <ChromeToggles where="row" />
           <WinControls />
         </div>
         {BarComp ? (
@@ -380,7 +381,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
           <RibbonMenus app={app} m={m} tabs={tabMap} />
           <DisplayMenu app={app} m={m} tabs={tabMap} tree={tree} />
           {tree ? null : <RibbonFold />}
-          <ChromeToggles />
+          <ChromeToggles where="tabs" />
         </div>
         )}
         {tree || homePage || isFocusTab(app && app.state && app.state.tab) ? null : <div className="rb-row">{app && app.wsOpen && !rp.collapsed ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}<div className="rb-main"><Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} /></div></div>}
