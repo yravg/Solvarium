@@ -1,17 +1,15 @@
 import { useState } from 'react';
+import type { DragEvent } from 'react';
 import { Collapse } from './Collapse';
 import { Stream } from './Stream';
 
-/**
- * Workflow Scenario 1: Task Expansion with Smooth Animation
- */
 export function TaskExpansionScenario() {
   const [expanded, setExpanded] = useState(false);
-  
+
   return (
     <div className="workflow-scenario">
-      <button onClick={() => setExpanded(!expanded)}>
-        {expanded ? 'Collapse Task' : 'Expand Task Details'}
+      <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        {expanded ? 'Collapse task' : 'Expand task details'}
       </button>
       <Collapse open={expanded} reveal="clip" className="task-details">
         <div className="task-content">
@@ -24,64 +22,49 @@ export function TaskExpansionScenario() {
   );
 }
 
-/**
- * Workflow Scenario 2: Progress Update with Animated Feedback
- */
 export function ProgressUpdateScenario() {
   const [progress, setProgress] = useState(0);
-  
+
   const handleProgressUpdate = () => {
-    if (progress < 100) {
-      setProgress(progress + 10);
-    }
+    if (progress < 100) setProgress(progress + 10);
   };
-  
+
   return (
     <div className="workflow-scenario">
-      <div className="progress-container">
-        <div className="progress-bar" style={{ width: `${progress}%` }}></div>
+      <div className="progress-container" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} aria-label="Task progress">
+        <div className="progress-bar" style={{ width: `${progress}%` }} />
         <span className="progress-text">{progress}%</span>
       </div>
-      <button onClick={handleProgressUpdate}>Update Progress</button>
+      <button type="button" onClick={handleProgressUpdate}>Update progress</button>
     </div>
   );
 }
 
-/**
- * Workflow Scenario 3: Notification System with Motion Cues
- */
 export function NotificationScenario() {
   const [notifications, setNotifications] = useState([
     { id: 1, message: 'Task completed successfully', type: 'success' },
     { id: 2, message: 'New comment on your task', type: 'info' }
   ]);
-  
+
   const addNotification = () => {
-    const newNotification = {
-      id: notifications.length + 1,
-      message: `New notification ${notifications.length + 1}`,
-      type: 'info'
-    };
-    setNotifications([newNotification, ...notifications]);
+    const next = notifications.length + 1;
+    setNotifications([{ id: next, message: `Schedule comment ${next}`, type: 'info' }, ...notifications]);
   };
-  
+
   return (
     <div className="workflow-scenario">
       <div className="notifications-container">
         {notifications.map((notification) => (
-          <div key={notification.id} className={`notification ${notification.type}`}>
+          <div key={notification.id} className={`notification ${notification.type}`} role="status">
             {notification.message}
           </div>
         ))}
       </div>
-      <button onClick={addNotification}>Add Notification</button>
+      <button type="button" onClick={addNotification}>Add notification</button>
     </div>
   );
 }
 
-/**
- * Workflow Scenario 4: Data Visualization with Animated Charts
- */
 export function DataVisualizationScenario() {
   const [data, setData] = useState([
     { id: 'm1', label: 'W1', value: 25 },
@@ -90,100 +73,104 @@ export function DataVisualizationScenario() {
     { id: 'm4', label: 'W4', value: 65 },
     { id: 'm5', label: 'W5', value: 80 }
   ]);
-  
+
   const updateData = () => {
     setData(prev => prev.map((item, idx) => ({
       ...item,
       value: Math.min(100, item.value + ((idx * 7 + 11) % 20))
     })));
   };
-  
+
   return (
     <div className="workflow-scenario">
-      <div className="chart-container">
+      <div className="chart-container" role="img" aria-label="Weekly progress bars">
         {data.map((item) => (
-          <div key={item.id} className="chart-bar" style={{ height: `${item.value}%` }}>
+          <div key={item.id} className="chart-bar" style={{ height: `${item.value}%` }} title={`${item.label}: ${item.value}`}>
             <span className="bar-value">{item.value}</span>
           </div>
         ))}
       </div>
-      <button onClick={updateData}>Update Data</button>
+      <button type="button" onClick={updateData}>Update chart</button>
     </div>
   );
 }
 
-/**
- * Workflow Scenario 5: Drag and Drop with Smooth Transitions
- */
 export function DragDropScenario() {
   const [items, setItems] = useState([
-    { id: 1, text: 'Task 1' },
-    { id: 2, text: 'Task 2' },
-    { id: 3, text: 'Task 3' }
+    { id: 1, text: 'Foundation pour' },
+    { id: 2, text: 'Steel erection' },
+    { id: 3, text: 'Envelope close-in' }
   ]);
-  
-  const handleDragStart = (e: React.DragEvent, index: number) => {
-    e.dataTransfer.setData('text/plain', index.toString());
+
+  const handleDragStart = (e: DragEvent, index: number) => {
+    e.dataTransfer.setData('text/plain', String(index));
   };
-  
-  const handleDrop = (e: React.DragEvent, targetIndex: number) => {
+
+  const handleDrop = (e: DragEvent, targetIndex: number) => {
     e.preventDefault();
-    const sourceIndex = parseInt(e.dataTransfer.getData('text/plain'));
-    const newItems = [...items];
-    const [movedItem] = newItems.splice(sourceIndex, 1);
-    newItems.splice(targetIndex, 0, movedItem);
-    setItems(newItems);
+    const sourceIndex = parseInt(e.dataTransfer.getData('text/plain'), 10);
+    if (!Number.isFinite(sourceIndex) || sourceIndex === targetIndex) return;
+    const next = [...items];
+    const [movedItem] = next.splice(sourceIndex, 1);
+    next.splice(targetIndex, 0, movedItem);
+    setItems(next);
   };
-  
-  const handleDragOver = (e: React.DragEvent) => {
+
+  const handleDragOver = (e: DragEvent) => {
     e.preventDefault();
   };
-  
+
+  const move = (index: number, dir: -1 | 1) => {
+    const target = index + dir;
+    if (target < 0 || target >= items.length) return;
+    const next = [...items];
+    const [movedItem] = next.splice(index, 1);
+    next.splice(target, 0, movedItem);
+    setItems(next);
+  };
+
   return (
     <div className="workflow-scenario">
-      <div className="drag-drop-container">
+      <ol className="drag-drop-container">
         {items.map((item, index) => (
-          <div
-            key={item.id}
-            draggable
-            onDragStart={(e) => handleDragStart(e, index)}
-            onDragOver={handleDragOver}
-            onDrop={(e) => handleDrop(e, index)}
-            className="drag-item"
-          >
-            {item.text}
-          </div>
+          <li key={item.id}>
+            <button
+              type="button"
+              draggable
+              onDragStart={(e) => handleDragStart(e, index)}
+              onDragOver={handleDragOver}
+              onDrop={(e) => handleDrop(e, index)}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowUp') { e.preventDefault(); move(index, -1); }
+                if (e.key === 'ArrowDown') { e.preventDefault(); move(index, 1); }
+              }}
+              className="drag-item"
+              aria-label={`${item.text}. Drag or use arrow keys to reorder.`}
+            >
+              {item.text}
+            </button>
+          </li>
         ))}
-      </div>
+      </ol>
     </div>
   );
 }
 
-/**
- * Workflow Scenario 6: Text Streaming for Real-time Updates
- */
 export function TextStreamingScenario() {
-  const [text, setText] = useState('');
   const [count, setCount] = useState(0);
-  
-  const sampleText = "This is a real-time streaming text example that demonstrates how animated text can provide feedback to users during long-running operations.";
-  
+  const sampleText = 'CPM finished. Critical path is piling, then slab, then steel. Finish moved three working days.';
+
   const handleStreamText = () => {
-    if (count < sampleText.split(' ').length) {
-      setCount(count + 1);
-    } else {
-      // Reset after completion
-      setCount(0);
-      setText('');
-    }
+    const words = sampleText.split(' ').length;
+    setCount(count < words ? count + 1 : 0);
   };
-  
+
   return (
     <div className="workflow-scenario">
       <div className="stream-container">
         <Stream text={sampleText} count={count} />
       </div>
-      <button onClick={handleStreamText}>Stream Text</button>
+      <button type="button" onClick={handleStreamText}>Stream schedule note</button>
     </div>
   );
 }

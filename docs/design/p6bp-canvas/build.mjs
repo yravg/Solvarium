@@ -13,7 +13,7 @@ const SIZES = existsSync(HERE + 'renders/sizes.json') ? JSON.parse(readFileSync(
 // ---------------------------------------------------------------- PRD rows: id, requirement, status (rule 6: status is computed)
 const PRD = readFileSync(HERE + '../../requirements/p6-bottom-panel.prd.md', 'utf8');
 const ROWS = {};
-for (const m of PRD.matchAll(/^\| (P6BP-\d{3}) \| [^|]* \| (P\d) \| ([^|]*) \| (\w+)(?: \([^)|]*\))? \| ([^|]*) \| ([^|]*) \|$/gm)) ROWS[m[1]] = { id: m[1], p: m[2], req: m[3].trim(), st: m[4], acc: m[5].trim(), ev: m[6].trim() };
+for (const m of PRD.matchAll(/^\| (P6BP-\d{3}) \| [^|]* \| (P\d) \| ([^|]*) \| (\w+)[^|]* \| ([^|]*) \| ([^|]*) \|$/gm)) ROWS[m[1]] = { id: m[1], p: m[2], req: m[3].trim(), st: m[4], acc: m[5].trim(), ev: m[6].trim() };
 const ST = { done: 'built', partial: 'partial', missing: 'new' };
 const short = (s, n = 150) => { const t = s.replace(/`/g, ''); return t.length > n ? t.slice(0, t.lastIndexOf(' ', n)) + ' …' : t; };
 // rows drawn on no board, with the reason (PRD D3: the activity-table layouts are the table above the panel, wave 7)

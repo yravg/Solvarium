@@ -1,0 +1,20 @@
+/* Site-canvas data colours. Hex lives only in this token layer (and tokens.js).
+   Same greys / amber / green as the Gantt percent rule (analysis/gantt/colors.js). */
+:root, .sc {
+  --sc-done: #2F6B4F;
+  --sc-progress: #E0A02D;
+  --sc-idle: #A3A3A3;
+  --sc-unlinked: #D4D4D4;
+  --sc-fg-on-dark: #FFFFFF;
+  --sc-fg-on-light: #1A1A1A;
+  --sc-pal-0: #3E7CB1;
+  --sc-pal-1: #2F6B4F;
+  --sc-pal-2: #C88A2D;
+  --sc-pal-3: #7D5BA6;
+  --sc-pal-4: #B5473F;
+  --sc-pal-5: #2E8B8B;
+  --sc-pal-6: #8A6D3B;
+  --sc-pal-7: #5B5BA6;
+  --sc-pal-8: #6F8F3A;
+  --sc-pal-9: #A0507A;
+}

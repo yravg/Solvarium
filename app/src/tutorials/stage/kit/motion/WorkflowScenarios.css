@@ -1,12 +1,12 @@
-/* Workflow Scenarios CSS - Solvarium token standard */
+/* Workflow Scenarios — Solvarium tokens only (styles.css :root). */
 
 .workflow-scenario {
   margin: 20px 0;
   padding: 16px;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-m);
   background-color: var(--surface);
-  color: var(--ink);
+  color: var(--text);
 }
 
 .task-details {
@@ -14,8 +14,8 @@
   padding: 12px;
   background-color: var(--panel);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-sm);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-card);
 }
 
 .progress-container {
@@ -23,7 +23,7 @@
   height: 20px;
   background-color: var(--track);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-m);
   margin-bottom: 10px;
   overflow: hidden;
   position: relative;
@@ -32,8 +32,8 @@
 .progress-bar {
   height: 100%;
   background-color: var(--accent);
-  transition: width 0.3s ease-in-out;
-  border-radius: var(--radius);
+  transition: width var(--dur-slow) var(--ease);
+  border-radius: var(--radius-m);
 }
 
 .progress-text {
@@ -43,7 +43,7 @@
   transform: translate(-50%, -50%);
   font-size: 12px;
   font-weight: 600;
-  color: var(--ink);
+  color: var(--text);
 }
 
 .notifications-container {
@@ -53,24 +53,24 @@
 .notification {
   padding: 10px 12px;
   margin: 6px 0;
-  border-radius: var(--radius);
+  border-radius: var(--radius-m);
   font-size: 13px;
-  animation: slideIn 0.3s ease-out;
+  animation: wfSlideIn var(--dur-slow) var(--ease);
 }
 
 .notification.success {
-  background-color: var(--card);
-  color: var(--accent);
-  border: 1px solid var(--accent);
+  background-color: var(--ok-soft);
+  color: var(--ok-ink);
+  border: 1px solid var(--ok-line);
 }
 
 .notification.info {
-  background-color: var(--surface-2);
-  color: var(--ink);
-  border: 1px solid var(--line-strong);
+  background-color: var(--card-2);
+  color: var(--text);
+  border: 1px solid var(--line-2);
 }
 
-@keyframes slideIn {
+@keyframes wfSlideIn {
   from {
     opacity: 0;
     transform: translateY(-8px);
@@ -94,9 +94,9 @@
 .chart-bar {
   flex: 1;
   background-color: var(--accent);
-  border-radius: var(--radius) var(--radius) 0 0;
+  border-radius: var(--radius-m) var(--radius-m) 0 0;
   position: relative;
-  transition: height 0.5s ease-in-out;
+  transition: height var(--dur-slow) var(--ease);
   min-width: 20px;
 }
 
@@ -106,7 +106,7 @@
   left: 50%;
   transform: translateX(-50%);
   font-size: 12px;
-  color: var(--ink-muted);
+  color: var(--muted);
 }
 
 .drag-drop-container {
@@ -120,21 +120,34 @@
   padding: 10px 14px;
   background-color: var(--panel);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
-  cursor: move;
+  border-radius: var(--radius-m);
+  cursor: grab;
   user-select: none;
-  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+  transition: background-color var(--dur-base) var(--ease), box-shadow var(--dur-base) var(--ease);
 }
 
-.drag-item:hover {
-  background-color: var(--surface-2);
-  box-shadow: var(--shadow-sm);
+.drag-item:hover,
+.drag-item:focus-visible {
+  background-color: var(--card-2);
+  box-shadow: var(--shadow-card);
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 .stream-container {
   margin-bottom: 16px;
   padding: 12px;
   background-color: var(--panel);
-  border-radius: var(--radius);
+  border-radius: var(--radius-m);
   border: 1px solid var(--line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-bar,
+  .chart-bar,
+  .notification,
+  .drag-item {
+    animation: none;
+    transition: none;
+  }
 }
