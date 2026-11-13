@@ -56,6 +56,8 @@ export const RELEASES = [
       t('home', 'hdr-focus', 'Press Focus on an open Home chat. The chat list folds to a stub. Click the stub to peek the list.')),
     e('T-CHROME-17', 'improved', 'Chat list shows two lines of the last turn', 'Each Home and Assist chat in the list shows up to two lines of the last message, so you can tell chats apart without opening them.',
       t('home', 'home-chats', 'Each chat in the side list shows up to two lines of the last message.')),
+    e('T-CHROME-20', 'improved', 'Focus makes the Home thread taller', 'On an open Home chat, Focus shortens the thread title bar and hides Open in Assist, so more of the history stays on screen. Back and New chat stay. Leave Focus to bring Assist back.',
+      t('home', 'hdr-focus', 'Press Focus on an open Home chat. The thread title bar is shorter and Open in Assist steps aside.')),
   ] },
   { id: 'industry-demos', date: '2026-11-11', title: 'Industry demo projects', entries: [
     gap(e('T-DEMO-01', 'new', 'Eight industry demo projects in Spider format', 'Projects > Demos has a folder per industry (office tower, bridge, offshore hook-up, refinery turnaround, solar farm, pipeline, mine, hospital fit-out). Each has five progress updates with actuals and costs, plus optimistic, expected and pessimistic files, so earned value, the update trend and the three-scenario Monte Carlo work as they do on the 1km road demo. The files are written by Solvarium; nobody has opened them in Spider Project yet.',
