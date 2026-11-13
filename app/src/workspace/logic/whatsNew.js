@@ -36,6 +36,8 @@ export const RELEASES = [
       t('home', 'hdr-focus', 'Focus stays on the P6 and Spider menu bars when the title bar is hidden.')),
     e('T-CHROME-05', 'improved', 'Home chat uses the full width on a phone', 'On a narrow Home page the chat history rail steps aside so the thread has the width. An empty chat still opens as a thread with a line that says to type below, and the composer takes the focus.',
       t('home', 'home-thread-empty', 'An empty chat opens as a thread. Type in the composer to start. On a narrow page the history list is in the side menu, not a rail.')),
+    e('T-TASTE-03', 'improved', 'Crash and Candidates name why they are off', 'Disabled Crash and Candidates actions now say why they are off. Step log rows activate with Space as well as Enter.',
+      t('timecost', 'tc-step', 'Hover a greyed Crash step, least-cost or fully-crash button to read why it is off. Space on a step-log row selects that step.')),
   ] },
   { id: 'industry-demos', date: '2026-11-11', title: 'Industry demo projects', entries: [
     gap(e('T-DEMO-01', 'new', 'Eight industry demo projects in Spider format', 'Projects > Demos has a folder per industry (office tower, bridge, offshore hook-up, refinery turnaround, solar farm, pipeline, mine, hospital fit-out). Each has five progress updates with actuals and costs, plus optimistic, expected and pessimistic files, so earned value, the update trend and the three-scenario Monte Carlo work as they do on the 1km road demo. The files are written by Solvarium; nobody has opened them in Spider Project yet.',
