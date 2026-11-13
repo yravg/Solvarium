@@ -163,12 +163,13 @@ function narrative(s, res, guards, d) {
 export const narrativeText = n => [n.head, ...n.lines.map(l => l.text + (l.cites.length ? ' [' + l.cites.map(c => c.text).join('; ') + ']' : ''))].join('\n');
 
 /** The one score the analysis header shows: the scorecard composite with the project's saved weights and
- * thresholds (same figure as the Scorecard tab), or blocked when the logic loops. */
+ * thresholds (same figure as the Scorecard tab), blocked when the logic loops, or not scored with no activities. */
 // With a metric set (T-26-11) the header shows that set's composite instead.
 export function headerScore(project, cpm, scheme = null) {
   if (!project || !cpm) return null;
   const g = runGuards(project);
   if (g.blocked) return { score: null, blocked: true };
+  if (!(project.activities && project.activities.length)) return { score: null, level: null, blocked: false };
   const as = project.assurance || {};
   const s = scheduleOf(project, cpm);
   const score = scheme ? runScheme(scheme, s).composite : compositeOf(runDcma14(s, as.thresholds || {}).rows, { ...DEFAULT_WEIGHTS, ...(as.weights || {}) });

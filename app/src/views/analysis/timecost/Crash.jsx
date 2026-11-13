@@ -95,7 +95,10 @@ export default function Crash({ ctx }) {
   const cands = model.candidates(cur);
   const csvCands = () => download('crash-candidates.csv', rowsCsv([[ 'ID', tr('timecost.activity'), tr('timecost.path'), tr('timecost.normal') + ' wd', tr('timecost.crash_dur') + ' wd', tr('timecost.normal_cost'), tr('timecost.crash_cost'), tr('timecost.limit', { v0: mo.inputs.crashLimitPct ?? 20 }), tr('timecost.cut'), tr('timecost.slope'), 'TF', tr('timecost.status') ],
     ...cands.map(c => [c.id, c.name, c.path, c.normal, c.crashDur, c.normalCost == null ? '' : +c.normalCost.toFixed(2), c.crashCost == null ? '' : +c.crashCost.toFixed(2), c.limit, c.cut, +c.slope.toFixed(2), c.tf, c.eligible ? tr('timecost.eligible') : tr('timecost.left_out')])]), 'text/csv');
-  const kpi = (lbl, r, d, tone) => <KpiTile label={lbl} value={r ? r.wd : tr('timecost.none')} unit={r ? 'wd · ' + fin(r) + ' 17:00' : null} note={d} tone={r ? tone : undefined} />;
+  const kpi = (lbl, r, d, tone) => {
+    const row = r && Number.isFinite(r.wd) ? r : null;
+    return <KpiTile label={lbl} value={row ? row.wd : tr('timecost.none')} unit={row ? 'wd · ' + fin(row) + ' 17:00' : null} note={d} tone={row ? tone : undefined} />;
+  };
   const logged = [...applied.slice(1), ...projected.slice(applied.length)];
   const lowActive = low === 'compare' && !blocked && !empty ? 'compare' : 'cut';
 
