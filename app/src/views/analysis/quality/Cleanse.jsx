@@ -9,7 +9,7 @@ import { readAccount } from '../../../projects/account.js';
 import { loadRegister } from '../../../analysis/forensics/eot.js';
 import { forgetRevisions, projectKey } from '../forensics/useRevisions.js';
 import { schemeOf } from './Metrics.jsx';
-import { thresholdsOf, assureReadError } from './Quality.jsx';
+import { thresholdsOf, assureReadError, assureDemoBand } from './Quality.jsx';
 import { tr } from '../../../i18n/index.js';
 import { Input, Select } from '../../../design/ui';
 
@@ -146,6 +146,7 @@ export default function Cleanse({ ctx }) {
   if (readErr) return readErr;
   return (
     <div className="anq" data-testid="cleanse-screen">
+      {assureDemoBand(ctx)}
       {stale ? (
         <div className="anq-band warn anq-row" data-testid="cleanse-stale">
           <b style={{ color: 'var(--warn-ink)' }}>{tr('quality.cleanse_stale_title')}</b><span>{tr('quality.cleanse_stale_body', { n: Object.keys(decisions).length })}</span><div style={{ flexGrow: 1 }} />

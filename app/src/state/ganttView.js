@@ -323,7 +323,7 @@ export const ganttViewActions = {
           sigMark: gs.signalMarkers && sigMark && placed && !isMs ? { glyph: sigMark.glyph, color: sigMark.color, code: sigMark.code, x: x + 3, top: yPad + Math.floor(barH / 2) - 6 } : null,
           gaps: gaps.map((g, i) => ({ key: 'gp' + i, style: 'position:absolute; left:' + (g.x0 * ppd).toFixed(1) + 'px; top:' + yPad + 'px; width:' + ((g.x1 - g.x0) * ppd).toFixed(1) + 'px; height:' + barH + 'px; background:#FFFFFF; z-index:3; pointer-events:none;' })),
           irr: ig ? interruptItems(ig, { mode: gs.interruptions, ppd, yPad, barH, color: fill, id: a.id, date: (d) => this.fmtDate(d), t: tr }) : null,
-          marks: marks.map((m, i) => ({ key: 'mk' + i, glyph: m.glyph, title: m.title, style: 'position:absolute; left:' + (m.x - 4).toFixed(1) + 'px; top:' + (yPad + barH - 1) + 'px; font-size:9px; line-height:9px; color:#C88A2D; z-index:4; pointer-events:none;' })),
+          marks: marks.map((m, i) => ({ key: 'mk' + i, glyph: m.glyph, title: m.title, style: 'position:absolute; left:' + (m.x - 4).toFixed(1) + 'px; top:' + (yPad + barH - 1) + 'px; font-size:9px; line-height:9px; color:var(--warn-ink); z-index:4; pointer-events:none;' })),
           lbl: lblTxt,
           lblStyle: lblTxt ? 'position:absolute; left:' + lblLeft.toFixed(1) + 'px; top:' + lb.top.toFixed(1) + 'px; line-height:' + (fsN + 1) + 'px; font-size:' + (fsN - 1.5) + 'px; color:' + (lb.inside && pos === 'inside' ? '#FFFFFF' : '#6B6B6B') + '; white-space:nowrap; z-index:3; pointer-events:none;' : 'display:none;',
         };
@@ -331,7 +331,7 @@ export const ganttViewActions = {
         return arow;
       };
       const mkOnlyRow = (o) => ({
-        key: 'only_' + o.id, aid: null, isAct: true, isGroup: false, h: rowH, id: o.id, name: o.name + ' · ' + T('cmpOnly'), dur: '', sd: this.fmtDate(o.S), fd: this.fmtDate(Math.max(o.S, o.F - 1)), code: '', codeTitle: '', change: '—', changeColor: '#A3A3A3', nameColor: '#6B6B6B', tf: '—', tfColor: '#6B6B6B', idColor: '#6B6B6B', fs: fsN, tblBg: '#F7F7F7', chartBg: 'transparent',
+        key: 'only_' + o.id, aid: null, isAct: true, isGroup: false, h: rowH, id: o.id, name: o.name + ' · ' + T('cmpOnly'), dur: '', sd: this.fmtDate(o.S), fd: this.fmtDate(Math.max(o.S, o.F - 1)), code: '', codeTitle: '', change: '—', changeColor: 'var(--muted)', nameColor: '#6B6B6B', tf: '—', tfColor: '#6B6B6B', idColor: '#6B6B6B', fs: fsN, tblBg: '#F7F7F7', chartBg: 'transparent',
         onClick: () => {}, tip: o.id + ' — ' + o.name + ' · ' + T('cmpOnly'), crashed: '', pct: 0, pctFillStyle: 'display:none;',
         barStyle: 'position:absolute; left:' + (o.S * ppd).toFixed(1) + 'px; top:' + yPad + 'px; width:' + Math.max(2, (o.F - o.S) * ppd).toFixed(1) + 'px; height:' + barH + 'px; border:1px dashed #6B6B6B; box-sizing:border-box; border-radius:2px; background:rgba(194,182,149,.35); z-index:2;',
         msStyle: 'display:none;', ghostStyle: 'display:none;', floatStyle: 'display:none;', alapStyle: 'display:none;', flexStyle: 'display:none;', gaps: [], marks: [], lbl: '', lblStyle: 'display:none;',

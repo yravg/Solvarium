@@ -5,6 +5,7 @@ import { solveTimeCpm } from '../../../analysis/parity/timeCpm.js';
 import { RESOLUTIONS, DEFAULT_UNITS, DISPLAYS, fmtDate, fmtHours } from '../../../analysis/parity/units.js';
 import { PARITY_DEMO } from './demo.js';
 import { tr } from '../../../i18n/index.js';
+import { assureDemoBand } from '../quality/Quality.jsx';
 import { Select } from '../../../design/ui';
 import '../quality/quality.css';
 import './parity.css';
@@ -155,6 +156,7 @@ export default function Parity({ ctx }) {
 
   return (
     <div className="anq" data-testid="parity-screen">
+      {assureDemoBand(ctx)}
       <div className="anq-kpis">
             <div className="kpi" style={{ background: state === 'passed' ? 'var(--ok-soft)' : state === 'failed' ? 'var(--bad-soft)' : 'var(--warn-soft)' }}><span className="lbl">{tr('parity.parity')}</span>
               <span className="v" style={{ color: kColor }}>{mis == null ? '—' : mis}<small>{mis == null ? state : 'mismatches'}</small></span><span className="d">{state} · {m.rev}</span></div>

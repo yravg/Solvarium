@@ -7,7 +7,7 @@ import { PRESETS } from '../../../analysis/quality/metrics.js';
 import { buildRibbon, axisBlock, cellActs, ribbonOrder, ribbonCsv, ribbonMarkdown, wbsDepth, PERIODS } from '../../../analysis/quality/ribbon.js';
 import { writeXlsx, download, XLSX_MIME } from '../../../analysis/quality/xlsx.js';
 import { Stepper, schemeOf } from './Metrics.jsx';
-import { assureReadError } from './Quality.jsx';
+import { assureReadError, assureDemoBand } from './Quality.jsx';
 import { useRevisions } from '../forensics/useRevisions.js';
 import { tr } from '../../../i18n/index.js';
 import { Select } from '../../../design/ui';
@@ -131,6 +131,7 @@ export default function Ribbon({ ctx }) {
 
   return (
     <div className="anq" data-testid="ribbon-screen" data-layout={layout} style={side ? { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 430px', alignItems: 'start' } : { display: 'flex', flexDirection: 'column' }}>
+      {assureDemoBand(ctx)}
       <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <div className="ph"><span className="lbl">{tr('quality.ribbon_analyzer')}</span><span style={{ fontSize: 12, color: 'var(--muted)', minWidth: 0, flex: '0 1 auto', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={model.caption}>{model.caption}</span><div style={{ flexGrow: 1 }} />
           <span className="lbl">{tr('quality.axis')}</span>

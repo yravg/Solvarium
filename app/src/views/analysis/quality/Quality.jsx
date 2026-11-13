@@ -28,6 +28,17 @@ const DRILL_HEADS = [['id', null], ['name', 'quality.name'], ['wbs', null], ['ca
 const ROW_OF = { logicPct: 1, lagsPct: 3, fsPct: 4, floatWd: 6, floatPct: 6, durWd: 8, durPct: 8, hardPct: 5, missedPct: 11, cpli: 13, bei: 14 };
 const TONE = { ok: 'var(--ok-ink)', warn: 'var(--warn-ink)', bad: 'var(--bad-ink)' };
 
+export function assureDemoBand(ctx) {
+  if (!ctx.isDemo) return null;
+  return (
+    <div data-testid="assure-demo-band" className="anq-band warn anq-row" style={{ gridColumn: '1 / -1' }}>
+      <span>{tr('quality.demo_not_open')}</span>
+      <div style={{ flexGrow: 1 }} />
+      <button className="btn sm" type="button" onClick={() => ctx.go && ctx.go('projects')}>{tr('quality.sc_open_projects')}</button>
+    </div>
+  );
+}
+
 export function assureReadError(ctx, testid) {
   const v = ctx.v || {};
   if (!v.importError) return null;
@@ -186,6 +197,7 @@ export default function Quality({ ctx }) {
   if (readErr) return readErr;
   return (
     <div className="anq" data-testid="quality-screen">
+      {assureDemoBand(ctx)}
       <div className="anq-cards" style={{ '--n': g.cards.length + 1 }}>
         {g.cards.map(k => {
           const cls = 'card' + (k.id && k.n ? ' click' : '') + (k.tone === 'bad' ? ' bad' : '');

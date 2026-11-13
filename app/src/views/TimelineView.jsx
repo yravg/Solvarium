@@ -8,9 +8,9 @@ const mono = "var(--font-mono)";
 // dark lane header, name-first labels, legend strip under the chart).
 export const TL_THEMES = {
   airl: { bg: '#FFFFFF', head: '#F7F7F7', headText: '#171717', headSub: '#6B6B6B', line: '#D4D4D4', band: '#EDE3D0', grid: null,
-    barFill: (b) => b.fill, ghostFill: (g) => g.fill, barText: '#F2F2F2', msText: '#171717', nameFirst: false, start: '#171717', finish: '#B4451F', sel: '#171717', laneAlt: 0.025 },
+    barFill: (b) => b.fill, ghostFill: (g) => g.fill, barText: '#FFFFFF', critText: '#FFFFFF', msText: '#171717', nameFirst: false, start: '#171717', finish: '#B4451F', sel: '#171717', laneAlt: 0.025 },
   planlab: { bg: '#FFFFFF', head: '#1F2D3D', headText: '#FFFFFF', headSub: '#B9C4D0', line: '#E3E3E3', band: '#F5F5F5', grid: '#ECECEC',
-    barFill: (b) => (b.isCrit ? '#E8636F' : '#6D5DE7'), ghostFill: () => '#6D5DE7', barText: '#FFFFFF', msText: '#1F2D3D', nameFirst: true, start: '#1F2D3D', finish: '#E8636F', sel: '#111111', laneAlt: 0.02 },
+    barFill: (b) => (b.isCrit ? '#E8636F' : '#6D5DE7'), ghostFill: () => '#6D5DE7', barText: '#FFFFFF', critText: '#171717', msText: '#1F2D3D', nameFirst: true, start: '#1F2D3D', finish: '#E8636F', sel: '#111111', laneAlt: 0.02 },
 };
 
 // Serialize the timeline SVG → canvas → PNG download.
@@ -102,8 +102,8 @@ export default function TimelineView({ v }) {
               {b.isMs
                 ? <path d={'M' + (b.x + b.w / 2) + ',' + (b.y - 5) + ' l5,5 l-5,5 l-5,-5 z'} fill={fill} stroke={isSel ? T.sel : 'none'} strokeWidth="2" />
                 : <rect x={b.x} y={b.y} width={b.w} height={b.h} rx="2" fill={fill} stroke={isSel ? T.sel : 'rgba(22,38,31,.25)'} strokeWidth={isSel ? 2.5 : 1} />}
-              {b.showLbl ? <text x={b.x + 5} y={b.y + 9.5} fontSize="8.5" fontWeight="600" fill={b.isMs ? T.msText : T.barText} style={{ pointerEvents: 'none' }}>{b.isMs ? b.id + ' ' + b.name.slice(0, 12) : l1}</text> : null}
-              {l2 && !b.isMs && b.h >= 24 ? <text x={b.x + 5} y={b.y + 20} fontSize="8" fill={T.barText} fillOpacity="0.85" style={{ pointerEvents: 'none' }}>{l2}</text> : null}
+              {b.showLbl ? <text x={b.x + 5} y={b.y + 9.5} fontSize="8.5" fontWeight="600" fill={b.isMs ? T.msText : (b.isCrit ? T.critText : T.barText)} style={{ pointerEvents: 'none' }}>{b.isMs ? b.id + ' ' + b.name.slice(0, 12) : l1}</text> : null}
+              {l2 && !b.isMs && b.h >= 24 ? <text x={b.x + 5} y={b.y + 20} fontSize="8" fill={b.isCrit ? T.critText : T.barText} style={{ pointerEvents: 'none' }}>{l2}</text> : null}
             </g>
           );
         })}

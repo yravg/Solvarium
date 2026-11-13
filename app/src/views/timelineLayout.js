@@ -17,7 +17,7 @@ export const TL = {
   DEFAULT: '#3F76A6',
 };
 
-const PALETTE = ['#3F76A6', '#3E6B8A', '#8A6A2F', '#6B4E8A', '#2F7A6B', '#A0522D', '#4F6D3E', '#7A3E5C', '#3E7A8A', '#8A7A3E'];
+const PALETTE = ['#3F76A6', '#3E6B8A', '#8A6A2F', '#6B4E8A', '#2F7A6B', '#A0522D', '#4F6D3E', '#7A3E5C', '#3E7A8A', '#807239'];
 
 // Which lane an activity belongs to for a given lane mode.
 export function laneKeyOf(a, laneMode, resources, hasWbs) {
