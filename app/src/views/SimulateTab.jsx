@@ -138,6 +138,7 @@ export default function SimulateTab({ v }) {
             <div className="sim-head"><h3>{tr('ws.sched.convergence')}</h3><span>{v.convXLabel}</span></div>
             <svg width="272" height="128" style={{ display: 'block', margin: '4px 14px' }} role="img" aria-label={tr('ws.sched.convergence')}>
               {!v.convYTicks.length && [30, 64, 98, 127].map(y => <line key={y} x1="26" y1={y} x2="272" y2={y} stroke="var(--track)" strokeWidth="1" />)}
+              {!v.convYTicks.length && <text x="149" y="70" fontFamily="var(--font-sans)" fontSize="11" fill="var(--muted)" textAnchor="middle">{tr('ws.sched.conv_empty')}</text>}
               {v.convYTicks.map(t => (
                 <g key={t.key}>
                   <line x1="26" y1={t.y} x2="272" y2={t.y} stroke="var(--track)" strokeWidth="1" />
@@ -150,7 +151,7 @@ export default function SimulateTab({ v }) {
             </svg>
             <KpiBand cols={3} label={tr('ws.sched.convergence')}>
               <KpiTile label={tr('ws.sched.iter')} value={v.convIter} />
-              <KpiTile label={tr('ws.sched.best')} value={v.convBest} tone="bad" />
+              <KpiTile label={tr('ws.sched.best')} value={v.convBest} tone={v.convBest === '—' ? undefined : 'bad'} />
               <KpiTile label={tr('ws.sched.accept')} value={v.convAcc} />
             </KpiBand>
                     </div>

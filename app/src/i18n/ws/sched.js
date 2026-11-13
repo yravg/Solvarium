@@ -11,6 +11,7 @@ const S = {
   'ws.sched.schedule': ['Schedule', 'Jadwal'],
   'ws.sched.resource_profiles': ['Resource profiles', 'Profil sumber daya'],
   'ws.sched.convergence': ['Convergence', 'Konvergensi'],
+  'ws.sched.conv_empty': ['Runs when you Optimize', 'Jalan saat Optimize'],
   'ws.sched.iter': ['Iter', 'Iter'],
   'ws.sched.best': ['Best', 'Terbaik'],
   'ws.sched.accept': ['Accept', 'Diterima'],

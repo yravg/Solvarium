@@ -61,10 +61,10 @@ function LaySpans({ v, cells, fs, ink }) {
   ));
 }
 function splitKey(nudge, fit, e) {
-  if (e.key === 'ArrowLeft') { e.preventDefault(); nudge(-8); }
-  else if (e.key === 'ArrowRight') { e.preventDefault(); nudge(8); }
-  else if (e.key === 'Home') { e.preventDefault(); nudge(-1e9); }
-  else if (e.key === 'End' || e.key === 'Enter') { e.preventDefault(); fit(); }
+  if (e.key === 'ArrowLeft') { e.preventDefault(); if (nudge) nudge(-16); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); if (nudge) nudge(16); }
+  else if (e.key === 'Home') { e.preventDefault(); if (nudge) nudge(-1e9); }
+  else if (e.key === 'End' || e.key === 'Enter') { e.preventDefault(); if (fit) fit(); }
 }
 function TSplit({ v, n, al = 'center', children }) {
   const two = v.gtTwo;
@@ -244,11 +244,6 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
     const el = contentRef.current && contentRef.current.querySelector('[data-rowkey="' + (window.CSS && CSS.escape ? CSS.escape(focusKey) : focusKey) + '"]');
     if (el) { wantFocus.current = false; el.focus({ preventScroll: false }); }
   });
-  const paneKey = (nudge) => (e) => {
-    if (!nudge || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
-    e.preventDefault();
-    nudge(e.key === 'ArrowRight' ? 16 : -16);
-  };
   const gridKey = (e) => {
     const rowEl = e.target.closest && e.target.closest('[role="row"][data-rowidx]'); if (!rowEl || rowEl !== e.target) return;
     const full = (j) => (lazy ? lazy(rows[j]) : rows[j]);
