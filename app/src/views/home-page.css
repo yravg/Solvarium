@@ -122,6 +122,7 @@ html.ws-focus .home-thr-bar [data-testid="home-thread-assist"] { display: none; 
 }
 .home-thr > .home-cmp-wrap { flex: none; margin-top: 0; padding-bottom: 12px; background: var(--surface); }
 .home-thr .home-cmp-tx { height: 112px; min-height: 88px; max-height: 40vh; resize: vertical; }
+html.ws-focus .home-thr .home-cmp-tx { height: 88px; min-height: 72px; }
 body:has(.home) [data-testid=agent-fab] { display: none; } /* on Home, Skedy is the central chat; the floating button stays hidden */
 .home-thr-resume { margin: 0; font-size: 12.5px; }
 /* Start from and Recent schedules (HOM-030, 031, 043, 080; boards HM01, HM06): 24 px between sections as on the canvas (4 px column gap + 20) */
