@@ -21,6 +21,7 @@ const fixtureS = () => FIXTURE || (FIXTURE = (() => { const p = buildConstructio
 const NUM_FIELDS = new Set(['dur', 'rem', 'tf_wd', 'tf', 'crew', 'lag']);
 import { loadSchemes, saveSchemes, createSet, updateSet, duplicateSet, deleteSet, attachSet, attachedSet, schemeOfSet, activeScheme, projectKeyOf, browserStore } from '../../../analysis/quality/schemeStore.js';
 import { keyActivate } from '../../../util/keyActivate.js';
+import { assureReadError } from './Quality.jsx';
 
 // Assurance · Metrics (Metrics.dc.html, F08/F09): metric library, the project's scheme, edit one metric, JSON profile.
 const COLS = '34px 160px 1fr 136px 30px 132px 44px 12px';
@@ -123,6 +124,8 @@ export default function Metrics({ ctx }) {
     if (!p) return null;
     try { const c = runScheme(scheme, scheduleOf(p.project, ctx.E.solveCPM(p.project))).composite; return c == null ? null : { label: p.label, composite: c }; } catch { return null; }
   }, [ctx.isDemo, revs, ctx.project, scheme]); // eslint-disable-line react-hooks/exhaustive-deps
+  const readErr = assureReadError(ctx, 'metrics-read-error');
+  if (readErr) return readErr;
   if (model.blocked) {
     return <div className="anq"><div className="panel" style={{ padding: 14, fontSize: 12, color: 'var(--muted)' }} data-testid="metrics-blocked"><b style={{ color: 'var(--bad-ink)' }}>{tr('quality.not_scored_circular_logic')}</b>{' '}{tr('quality.fix_the_loop_on_the_quality_screen_first', { v0: model.blocked.ids.join(' → '), v1: model.blocked.ids[0] })}</div></div>;
   }
@@ -209,6 +212,7 @@ export default function Metrics({ ctx }) {
   const delSet = () => {
     if (ctx.isDemo) return demoToast();
     if (!cur) return;
+    // taste-ignore U07 native confirm kept per handoff 2026-11-11
     if (typeof window !== 'undefined' && window.confirm && !window.confirm(tr('quality.set_delete_confirm', { name: cur.name }))) return;
     keep(deleteSet(lib, cur.id)); ctx.toast(tr('quality.set_deleted', { name: cur.name }));
   };
@@ -257,6 +261,7 @@ export default function Metrics({ ctx }) {
                 {inCat.map(r => {
                   const nc = r.result === 'n/c', isSel = r.def.code === selRow.def.code;
                   return (
+                    // taste-ignore U02 scheme checkbox is a button inside the row, so the row stays a div
                     <div key={r.def.code} className="tr click" data-testid={'metric-' + r.def.code} onClick={() => pick(r.def.code)}
                       style={{ gridTemplateColumns: COLS, height: 24, ...(isSel ? { background: 'var(--card)', boxShadow: 'inset 2px 0 0 var(--accent)' } : nc ? { background: 'var(--card)' } : null) }} tabIndex={0} onKeyDown={keyActivate(() => pick(r.def.code))}>
                       <span className="code" title={r.def.std ? tr('quality.std') + ': ' + r.def.std : undefined} data-std={r.def.std || undefined}>{r.def.code}</span>

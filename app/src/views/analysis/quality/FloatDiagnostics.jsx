@@ -29,7 +29,7 @@ export default function FloatDiagnostics({ ctx }) {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6, padding: '8px 14px' }}>
             {neg.groups.map(g => (
               <button key={g.key} type="button" data-testid={'negfloat-group-' + g.key} className={'card' + (g.n ? ' click' : '')} disabled={!g.n} onClick={() => setGrp(grp === g.key ? null : g.key)}
-                style={{ display: 'flex', flexDirection: 'column', gap: 1, textAlign: 'left', font: 'inherit', borderColor: grp === g.key ? '#B4451F' : undefined }}>
+                style={{ display: 'flex', flexDirection: 'column', gap: 1, textAlign: 'left', font: 'inherit', borderColor: grp === g.key ? 'var(--bad-ink)' : undefined }}>
                 <span className="lbl">{g.lbl}</span><b style={{ fontSize: 16, color: g.n ? 'var(--bad-ink)' : 'var(--muted)' }}>{g.n}</b>
               </button>
             ))}

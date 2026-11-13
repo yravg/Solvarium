@@ -7,6 +7,7 @@ import { PRESETS } from '../../../analysis/quality/metrics.js';
 import { buildRibbon, axisBlock, cellActs, ribbonOrder, ribbonCsv, ribbonMarkdown, wbsDepth, PERIODS } from '../../../analysis/quality/ribbon.js';
 import { writeXlsx, download, XLSX_MIME } from '../../../analysis/quality/xlsx.js';
 import { Stepper, schemeOf } from './Metrics.jsx';
+import { assureReadError } from './Quality.jsx';
 import { useRevisions } from '../forensics/useRevisions.js';
 import { tr } from '../../../i18n/index.js';
 import { Select } from '../../../design/ui';
@@ -23,8 +24,10 @@ const ACOLS = '58px minmax(0, 1fr) 190px 150px 100px 100px 44px';
 
 function Cell({ c, on, onClick }) {
   const k = CHIP[c.result];
-  return <span className={'chip' + (k ? ' ' + k : '')} onClick={onClick} title={c.why || undefined}
-    style={{ width: '100%', boxSizing: 'border-box', height: 18, ...(k ? {} : EMPTY), ...(on ? { outline: '2px solid var(--text)', outlineOffset: -1 } : {}), ...(onClick ? { cursor: 'pointer' } : {}) }} role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined} onKeyDown={keyActivate(onClick)}>{c.text}</span>;
+  const cls = 'chip' + (k ? ' ' + k : '');
+  const style = { width: '100%', boxSizing: 'border-box', height: 18, ...(k ? {} : EMPTY), ...(on ? { outline: '2px solid var(--text)', outlineOffset: -1 } : {}) };
+  if (!onClick) return <span className={cls} title={c.why || undefined} style={style}>{c.text}</span>;
+  return <button type="button" className={cls} onClick={onClick} title={c.why || undefined} style={style}>{c.text}</button>;
 }
 function Score({ x }) {
   return (
@@ -81,6 +84,8 @@ export default function Ribbon({ ctx }) {
     return r;
   }, [ctx.isDemo, ctx.project, ctx.cpm, axis, revCols, saved, wbsLevel, period, JSON.stringify(scheme)]);
 
+  const readErr = assureReadError(ctx, 'ribbon-read-error');
+  if (readErr) return readErr;
   if (model.blocked) {
     return <div className="anq"><div className="panel" style={{ padding: 14, fontSize: 12, color: 'var(--muted)' }} data-testid="ribbon-blocked"><b style={{ color: 'var(--bad-ink)' }}>{tr('quality.not_scored_circular_logic')}</b>{' '}{tr('quality.break_the_loop_then_the_ribbon_runs', { v0: model.blocked.ids.join(' → '), v1: model.blocked.ids[0] })}</div></div>;
   }

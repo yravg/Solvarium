@@ -57,7 +57,7 @@ export function CritPanel({ ctx, src }) {
   return (
     <div style={box} data-testid="gantt-crit-panel">
       <div style={head}>{tr('gantt.crit_title')} · {src.rc ? tr('gantt.crit_rc') : tr('gantt.crit_cpm')}</div>
-      {src.stale ? <div data-testid="gantt-crit-stale" style={{ margin: '4px 12px', padding: '6px 8px', fontSize: 11, border: '1px solid var(--bad-line)', background: '#FBF1EC', borderRadius: 6, color: 'var(--bad-ink)' }}>{tr('gantt.crit_stale')}</div> : null}
+      {src.stale ? <div data-testid="gantt-crit-stale" style={{ margin: '4px 12px', padding: '6px 8px', fontSize: 11, border: '1px solid var(--bad-line)', background: 'var(--bad-soft)', borderRadius: 6, color: 'var(--bad-ink)' }}>{tr('gantt.crit_stale')}</div> : null}
       <div style={head}>{tr('risk.near_critical_activities')}</div>
       {nc.length ? nc.map(([id, ci]) => <div key={id} style={row} data-testid={'crit-nc-' + id} onClick={() => pick(ctx, [id], id)} role="button" tabIndex={0} onKeyDown={keyActivate(() => pick(ctx, [id], id))}>
         <span style={{ flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{id} {name(id)}</span><b className="mono">{pctS(ci)}</b></div>)
