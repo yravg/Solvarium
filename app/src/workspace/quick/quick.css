@@ -1,6 +1,6 @@
 /* Quick access (W3): palette, shortcut overlay, go to, find bar, context menu, mini toolbar, strip, focus mode. Tokens from styles.css. */
 .wq-scrim { position: fixed; inset: 0; z-index: 120; background: rgba(20,40,32,.34); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; font-family: var(--font-sans); color: var(--text); }
-.wq-scrim kbd, .wq-cm kbd, .wq-mt kbd, .wq-focus-pill kbd, .wq-strip kbd { font: 600 10.5px var(--font-mono); padding: 1px 6px; border-radius: 5px; border: 1px solid var(--line-2); background: var(--card); color: var(--muted); white-space: nowrap; }
+.wq-scrim kbd, .wq-cm kbd, .wq-mt kbd, .wq-strip kbd { font: 600 10.5px var(--font-mono); padding: 1px 6px; border-radius: 5px; border: 1px solid var(--line-2); background: var(--card); color: var(--muted); white-space: nowrap; }
 .wq-pal, .wq-goto, .wq-sov { background: var(--panel); border: 1px solid var(--ink-line); border-radius: 14px; box-shadow: var(--shadow-pop); overflow: hidden; display: flex; flex-direction: column; }
 .wq-pal { width: min(680px, calc(100vw - 32px)); max-height: 70vh; }
 .wq-pal-top { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); background: var(--card); }
@@ -153,11 +153,6 @@
 html.ws-focus .gt-row, html.ws-focus .rb-row, html.ws-focus .home-mb, html.ws-focus .kpis, html.ws-focus .wq-tabs, html.ws-focus .wq-toprow, html.ws-focus .ws-status, html.ws-focus .wq-strip, html.ws-focus .ws-rail, html.ws-focus .ws-nav, html.ws-focus .ws-insp, html.ws-focus .home-body > .home-side { display: none !important; }
 /* title bar folded on its own (the chevron on the tab row); focus already hides .gt-row */
 html.ws-chrome-min:not(.ws-focus) .gt-row { display: none !important; }
-.wq-focus-pill { position: fixed; top: 10px; right: 14px; z-index: 100; display: flex; align-items: center; gap: 10px; padding: 5px 6px 5px 12px; border-radius: 999px; background: var(--ink); color: var(--on-ink-2); font: 600 11.5px var(--font-sans); box-shadow: 0 8px 22px -10px rgba(10,24,20,.7); opacity: .9; }
-html.ws-focus .wq-focus-pill { top: 40px; } /* below the tab row so it does not cover the Focus button */
-.wq-focus-pill:hover { opacity: 1; }
-.wq-focus-pill kbd { background: var(--ink-2); border-color: var(--ink-line-2); color: var(--ink-muted); }
-
 /* the shared tooltip (TipLayer) */
 .wq-tipbubble { position: fixed; z-index: 140; display: flex; align-items: center; gap: 8px; max-width: 360px; padding: 6px 9px; background: var(--ink); color: var(--on-ink-2); border: 1px solid var(--ink-line-2); border-radius: 8px; box-shadow: 0 8px 22px -10px rgba(10,24,20,.7); font: 500 12px var(--font-sans); pointer-events: none; }
 .wq-tipbubble kbd { font: 600 10.5px var(--font-mono); padding: 1px 6px; border-radius: 5px; border: 1px solid var(--ink-line-2); background: var(--ink-2); color: var(--ink-muted); white-space: nowrap; }

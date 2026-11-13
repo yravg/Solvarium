@@ -103,7 +103,7 @@ export default async function u09(h) {
 
   // focus mode
   await uclick('u09-focus');
-  await pg.waitForSelector(T('wq-focus-pill'));
+  await pg.waitForSelector(T('hdr-focus'));
   ok(await pg.locator('.gt-row').isHidden() && await pg.locator('.gtop').isVisible() && await pg.locator(T('ws-status')).isHidden() && await pg.locator(T('wq-strip')).isHidden(), 'focus mode hides the title row, KPI strip, strip and status bar; the tab row stays');
   ok(await pg.locator(T('gantt-scroll')).isVisible(), 'the chart keeps the whole window');
   await h.shot('u09-focus');
@@ -111,10 +111,10 @@ export default async function u09(h) {
   await pg.waitForFunction(() => !document.documentElement.classList.contains('ws-focus'));
   ok(await pg.locator('.gtop').isVisible() && await pg.locator(T('ws-status')).isVisible(), 'Esc brings the chrome back');
   await pg.keyboard.press('Control+Alt+f');
-  await pg.waitForSelector(T('wq-focus-pill'));
-  await pg.click(T('wq-focus-exit'));
+  await pg.waitForSelector(T('hdr-focus'));
+  await pg.click(T('hdr-focus'));
   await pg.waitForFunction(() => !document.documentElement.classList.contains('ws-focus'));
-  ok(true, 'Ctrl+Alt+F toggles focus mode; the pill has an Exit button');
+  ok(true, 'Ctrl+Alt+F toggles focus mode; the Focus button on the tab row leaves it');
   await pg.keyboard.press('F11');
   await pg.waitForTimeout(300);
   ok(!(await pg.evaluate(() => document.documentElement.classList.contains('ws-focus'))), 'F11 is the Main window command now (APP-004); focus mode keeps Ctrl+Alt+F');
