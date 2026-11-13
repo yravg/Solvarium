@@ -345,7 +345,7 @@ if (sec("F05–F07 Quality screen", 'dcma', 'guards')) {
   }
   ok(few.includes('data-testid="dcma-drill-csv"') && few.includes('data-testid="dcma-issue-report"') && few.includes('Issue report'), 'T-24-11: Issue report button and drill-down CSV button render');
   const h = render('quality', ctxOf('quality', null));
-  ok(h.includes('data-testid="quality-screen"') && h.includes('A1070 AF after A1080 AS · FS') && h.includes("Screed drying") && /9(<!-- -->)? pass/.test(h), 'demo renders the artboard values');
+  ok(h.includes('data-testid="quality-screen"') && h.includes('A1070 AF after A1080 AS · FS') && h.includes("Screed drying") && /9(<!-- -->)? pass/.test(h) && h.includes('data-testid="assure-demo-band"') && h.includes('The figures below show demo data, not the open schedule'), 'demo renders the artboard values and names them as demo');
   const p = buildConstruction();
   const r = render('quality', ctxOf('quality', p));
   ok(r.includes('DCMA 14-point · Update 1') && !r.includes('Screed drying') && (r.match(/data-testid="dcma-\d+"/g) || []).length === 14, 'real project: 14 computed rows');
@@ -359,7 +359,7 @@ if (sec("F05–F07 Quality screen", 'dcma', 'guards')) {
 
 if (sec('F08/F09 Metrics screen', 'metrics')) {
   const h = render('metrics', ctxOf('metrics', null));
-  ok(h.includes('data-testid="metrics-screen"') && h.includes('10.3% · 3/29') && h.includes('78.0') && h.includes('showing 20 of 44') && h.includes('FL1 · High float'), 'demo renders the artboard values');
+  ok(h.includes('data-testid="metrics-screen"') && h.includes('10.3% · 3/29') && h.includes('78.0') && h.includes('showing 20 of 44') && h.includes('FL1 · High float') && h.includes('data-testid="assure-demo-band"'), 'demo renders the artboard values');
   // T-26-02: filter builder and a live preview on the Riverside Depot fixture, in the demo too
   const { clauseOf } = await import('../src/analysis/quality/metrics.js');
   ok(clauseOf('crit', 'is') === 'crit' && clauseOf('ms', 'not') === 'NOT ms' && clauseOf('tf_wd', '>', ' 44 ') === 'tf_wd > 44', 'builder clauses: flag, NOT flag, field op value');
@@ -535,7 +535,7 @@ if (sec('F11 ribbon', 'ribbon')) {
     ok(md.startsWith('# Ribbon · Depot r2') && md.includes('| B1 B1 name | pass 0 | pass 0 |') && md.includes('| **Score** | 40 | 40 |') && md.includes('Across.'), 'Markdown export: table, score row and reading');
   }
   const h = renderLayout('below', 'ribbon', ctxOf('ribbon', null));
-  ok(h.includes('data-testid="ribbon-screen"') && h.includes('CN1 Hard constraints × 1.5 Services &amp; commissioning') && h.includes('MEP first fix') && h.includes('12 scored · 1 n/c'), 'demo renders the artboard values');
+  ok(h.includes('data-testid="ribbon-screen"') && h.includes('CN1 Hard constraints × 1.5 Services &amp; commissioning') && h.includes('MEP first fix') && h.includes('12 scored · 1 n/c') && h.includes('data-testid="assure-demo-band"'), 'demo renders the artboard values');
   const rr = renderLayout('below', 'ribbon', ctxOf('ribbon', buildConstruction(), { an: { quality: { scheme: presetScheme('DCMA') } } }));
   const rv = renderLayout('below', 'ribbon', ctxOf('ribbon', buildConstruction()));
   ok(rv.includes('data-testid="ribbon-EX1"') && rv.includes('data-testid="ribbon-LG3"') && !rv.includes('data-testid="ribbon-VT1"'), 'T-26-11: with no set of its own the ribbon reads the default strict DCMA 14 set');

@@ -177,7 +177,7 @@ export default function SimulateTab({ v }) {
             <div style={{ flex: 1, overflowY: 'auto', padding: '6px 12px' }}>
               {v.moves.map(m => (
                 <div key={m.key} style={{ display: 'flex', gap: 7, alignItems: 'baseline', fontSize: 11, padding: '2.5px 0', animation: 'fadeIn .25s' }}>
-                  <span style={{ color: m.color, fontWeight: 600, flex: 'none' }}>{m.mark}</span>
+                  <span style={{ color: m.mark === '✗' ? 'var(--muted)' : m.color, fontWeight: 600, flex: 'none' }}>{m.mark}</span>
                   <span style={{ color: 'var(--text-2)' }}>{m.txt}</span>
                 </div>
               ))}
