@@ -125,12 +125,13 @@ export function insertAfter(project, afterId, name = 'New activity', dur = 1) {
 
 // Delete: remove the activities; each removal bridges its predecessors to its successors (the agent's removal).
 export function removeSelected(project, ids) {
-  let p = project, n = 0;
+  let p = project, n = 0, blockedLast = false;
   for (const id of ids) {
-    if (!byId(p).has(id) || p.activities.length <= 1) continue;
+    if (!byId(p).has(id)) continue;
+    if (p.activities.length <= 1) { blockedLast = true; continue; }
     p = applyStructural(p, { type: 'remove', id }); n++;
   }
-  return n ? { project: p, changed: n, note: '' } : unchanged(project, 'none');
+  return n ? { project: p, changed: n, note: '' } : unchanged(project, blockedLast ? 'last' : 'none');
 }
 
 // Duplicate / paste: a copy of each activity right after the original (same predecessors, demand, calendar, WBS).

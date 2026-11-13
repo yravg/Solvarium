@@ -97,8 +97,12 @@ export function insertRow(app) {
 export function deleteRows(app) {
   const ids = selIds(app);
   if (!ids.length) { app.toastUndo(tr('ws.op.note_none')); return false; }
-  if (!askFirst('confirmDelete', false, tr('ws.e4.ask_delete', { n: ids.length }))) return false;
-  return runOp(app, tr('ws.op.delete', { n: ids.length }), p => S.removeSelected(p, ids)).ok;
+  const have = app.project ? app.project.activities.length : 0;
+  const hit = app.project ? ids.filter(id => app.project.activities.some(a => a.id === id)).length : 0;
+  const will = Math.min(hit, Math.max(0, have - 1));
+  if (!will) { app.toastUndo(tr('ws.op.delete', { n: ids.length }) + ': ' + tr('ws.op.note_last')); return false; }
+  if (!askFirst('confirmDelete', false, tr('ws.e4.ask_delete', { n: will }))) return false;
+  return runOp(app, tr('ws.op.delete', { n: will }), p => S.removeSelected(p, ids)).ok;
 }
 // The keyboard alternative of a row drag: the selected rows one row up (-1) or down (+1).
 export function moveRowsBy(app, dir) { const ids = selIds(app); return runOp(app, tr('ws.dnd.move_label'), p => stepRows(p, ids, dir), { keep: ids }).ok; }
