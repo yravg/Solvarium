@@ -25,6 +25,7 @@ Codes are local; commit bodies still use `PRD: T-xx-yy`. Do not run Hub CLI (`hu
 | T-CHROME-19 | done | Shell | Removed the Focus overlay pill. Exit is the Focus button on the tab row, Esc, or Ctrl+Alt+F. |
 | T-CHROME-20 | done | Home | Focus shortens the Home thread bar and hides Open in Assist so the log is taller. |
 | T-CHROME-21 | done | Home | Focus starts the Home thread composer at 88 px (still resizable) so more history is on screen. |
+| T-CHROME-22 | P2 | Ops | Production https://solvarium.yraveragehub.io is still a pre-Focus build. Deploy current `main`. |
 | T-TASTE-01 | skip | Gantt | Native `window.confirm`; treegrid `div role=row` U02; Ribbon toolbar U02. Owner skip. |
 | T-TASTE-02 | skip | Assure | Acceleration scrim U02 (SCH-08); Acumen Fuse tripwire hex; PlanLab / Simulate series colours; 8.5–9.5 px Gantt headers. Owner skip. |
 | T-TASTE-03 | done | Schedule | Crash Step / Least / Full / Undo / Reset and Candidates From-schedule / Accept / Choose name why they are off. Step log rows activate on Space as well as Enter. |
