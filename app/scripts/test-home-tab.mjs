@@ -76,6 +76,7 @@ ok(/home-thr-split/.test(src('views/HomeTab.jsx')) && /home-thread-rail/.test(sr
 ok(/pageW < 720/.test(src('views/HomeTab.jsx')) && /max-width: 719px/.test(src('views/home-page.css')), 'below 720 px the history rail gives the thread the page width');
 ok(/thread = threadOn;/.test(src('views/HomeTab.jsx')) && /home-thread-empty/.test(src('views/HomeThread.jsx')), 'an empty open chat still shows the thread and an empty line');
 ok(/\.home-thr-log \{[^}]*overflow-y: auto/.test(src('views/home-page.css')), 'the Home thread log scrolls itself, like Assist');
+ok(/\.home-thr \.home-cmp-tx \{[^}]*height: 112px/.test(src('views/home-page.css')) && /\.home-thr \.home-cmp-tx \{[^}]*resize: vertical/.test(src('views/home-page.css')), 'the Home thread composer is taller and the user can grow it');
 ok(/hdr-focus/.test(src('workspace/ShellChrome.jsx')) && /ChromeToggles where="row"/.test(src('views/Header.jsx')) && /ChromeToggles where="tabs"/.test(src('views/Header.jsx')), 'Focus sits by the window controls, and on the tab row when the title bar is hidden');
 ok(/gt-barwrap/.test(src('views/Header.jsx')) && /BarComp[\s\S]*ChromeToggles where="tabs"/.test(src('views/Header.jsx')), 'P6 and Spider menu bars keep Focus when the title bar is hidden');
 ok(/switcher-name/.test(src('views/Header.jsx')), 'the project pill shows the open name');
