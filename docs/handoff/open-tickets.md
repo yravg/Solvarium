@@ -9,6 +9,8 @@ Hub CLI (`~/.yraverage/hub.mjs`) is missing on this desk, so these sit here unti
 | T-CHROME-03 | done | Home chat | Thread rail shows a one-line snippet of the last turn under the title. |
 | T-CHROME-04 | done | Header | Project pill grows up to 280 px and ellipsizes; Level / Optimize stay (T-02-10). |
 | T-CHROME-05 | P3 | Home | 320 px keyboard and empty-thread states were not re-viewed after the split layout. |
+| T-CHROME-06 | P2 | Home chat | Archived chats can be written (`sessions.patch`) and never listed again. Need an Archived group or a restore list. |
+| T-CHROME-07 | done | Home chat | Thread log now owns `overflow-y: auto` (Assist contract). Focus also hides `.wq-toprow` and `.home-mb`. |
 | T-TASTE-01 | skip | Gantt | Native `window.confirm`; treegrid `div role=row` U02; Ribbon toolbar U02. Owner skip. |
 | T-TASTE-02 | skip | Assure | Acceleration scrim U02 (SCH-08); Acumen Fuse tripwire hex; PlanLab / Simulate series colours; 8.5–9.5 px Gantt headers. Owner skip. |
 | T-TASTE-03 | P2 | Schedule | SCH-05 / Diagnose check order; empty / keyboard states on Crash and Candidates not re-hunted this wave. |

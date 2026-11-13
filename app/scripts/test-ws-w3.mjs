@@ -183,6 +183,7 @@ eq(wd(P), 9, 'base: A2 + B3 + C4 = 9 working days');
   const css = readFileSync(fileURLToPath(new URL('../src/workspace/quick/quick.css', import.meta.url)), 'utf8');
   ok(!/html\.ws-focus \.gtop,/.test(css), 'focus no longer hides the whole header (the tab row stays)');
   ok(/html\.ws-focus \.gt-row/.test(css), 'focus hides the title row');
+  ok(/html\.ws-focus \.wq-toprow/.test(css) && /html\.ws-focus \.home-mb,/.test(css), 'focus hides the document row and the Home menu bar');
 }
 
 // ---------- the command registry ----------
