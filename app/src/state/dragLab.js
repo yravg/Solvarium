@@ -40,8 +40,7 @@ export const dragLabActions = {
       const x = placedS * dayW, w = Math.max(2, (placedF - placedS) * dayW);
       bars.push({ key: a.id, x, y, w, h, fill, op: sel ? 1 : (dd.partial && dd.current && dd.current.id === a.id ? 1 : 0.92), onClick: () => this.setState({ selection: sel ? null : a.id }) });
       if (!big) {
-        const inBar = w > a.name.length * 5.6 + 10;
-        labels.push({ key: 'L' + a.id, x: inBar ? x + 5 : x + w + 5, y: y + h / 2 + 3.5, fs: 10, fill: inBar ? '#F2F2F2' : '#6B6248', anchor: 'start', text: a.name });
+        labels.push({ key: 'L' + a.id, x: x + w + 5, y: y + h / 2 + 3.5, fs: 10, fill: 'var(--muted)', anchor: 'start', text: a.name });
       }
     }
     if (dd.current && dd.current.delayed > 0) {

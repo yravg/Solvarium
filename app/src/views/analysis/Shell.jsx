@@ -53,7 +53,7 @@ function SubStrip({ ctx, Comp, home }) {
       {/* AUD2-A1 (decision #11): no screen opens a project by itself; on the built-in sample the demo is one explicit click */}
       {ctx.isDemo && ctx.openDemo && ANALYSIS_TABS.includes(ctx.tab) ? <button type="button" className="btn ghost sm" data-testid="an-open-demo" onClick={ctx.openDemo}>{tr('projects.demo_open')}</button> : null}
       <ScoreTag ctx={ctx} />
-      <ParityTag p={ctx.parity} />
+      <ParityTag p={ctx.isDemo ? { state: 'unknown', mismatches: null, rev: (ctx.parity && ctx.parity.rev) || (ctx.meta && ctx.meta.rev) } : ctx.parity} />
       {ctx.v && ctx.v.agFabInline ? <button type="button" className="btn ghost sm" data-testid="agent-fab" aria-expanded={ctx.v.agDrawerOpen} onClick={ctx.v.onAgDrawer} aria-label={tr('agentdrawer.agent')} title={tr('agentdrawer.schedule_agent')}><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 2.5l1.3 3.7 3.7 1.3-3.7 1.3L8 12.5 6.7 8.8 3 7.5l3.7-1.3z" /></svg></button> : null}
       </>}
     </div>

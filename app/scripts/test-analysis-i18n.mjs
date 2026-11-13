@@ -103,7 +103,7 @@ for (const tab of [...ANALYSIS_TABS, 'projects']) {
     M.setLocale('en'); const h0 = render(tab, sub.key);
     M.setLocale('id'); const h1 = render(tab, sub.key);
     const leak = (h1.match(KEY) || h1.match(/>[^<]*\{[a-zA-Z]\w*\}[^<]*</) || [])[0];
-    ok(!h1.startsWith('THROW') && h1 !== h0 && !leak && h1.includes('Paritas lolos'), `${tab}/${sub.key} renders in id` + (leak ? ' · leak ' + leak.slice(0, 60) : h1.startsWith('THROW') ? ' · ' + h1.slice(0, 80) : ''));
+    ok(!h1.startsWith('THROW') && h1 !== h0 && !leak && h1.includes('Paritas belum dicek'), `${tab}/${sub.key} renders in id` + (leak ? ' · leak ' + leak.slice(0, 60) : h1.startsWith('THROW') ? ' · ' + h1.slice(0, 80) : ''));
   }
 }
 console.log('translation coverage (T-17-03)');
@@ -135,7 +135,7 @@ console.log('translation coverage (T-17-03)');
   ok(vsrc.includes('<TranslationCoverage />'), 'the Validation tab shows the coverage panel');
 }
 M.setLocale('ja');
-ok(render('assurance', 'parity').includes('Parity passed'), 'a locale without a table falls back to English');
+ok(render('assurance', 'parity').includes('Parity not checked'), 'a locale without a table falls back to English');
 M.setLocale('en');
 
 console.log('on-demand table loader (T-17-07)');
@@ -149,7 +149,7 @@ console.log('on-demand table loader (T-17-07)');
   const ru = await M.loadTable('ru', async () => { throw new Error('network down'); });
   M.setLocale('ru');
   const h = render('assurance', 'parity') + M.renderToString(M.createElement(M.LangPick, {}));
-  ok(ru === null && M.loadError('ru') === 'network down' && h.includes('table failed to load') && h.includes('network down') && h.includes('Parity passed'), 'a failed load names the reason in the picker and the screens stay in English');
+  ok(ru === null && M.loadError('ru') === 'network down' && h.includes('table failed to load') && h.includes('network down') && h.includes('Parity not checked'), 'a failed load names the reason in the picker and the screens stay in English');
   ok(await M.loadTable('ja') === null && M.loadError('ja') === null, 'a locale with no table yet is English fallback, not an error');
   delete M.TABLES.fr; M.setLocale('en');
 }
