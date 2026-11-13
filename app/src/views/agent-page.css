@@ -56,8 +56,8 @@ html {
   .ag-scen .tag[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); }
   .ag-scen .btn { margin-inline-start: auto; }
 
-  .ag-thread { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 12px; }
-  .ag-msg { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .ag-thread { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 16px 28px; font: 400 13px/20px var(--font-sans); }
+  .ag-msg { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   .ag-who { display: flex; align-items: center; gap: 6px; font: 400 11px/15px var(--font-sans); color: var(--muted); }
   .ag-who > span[aria-hidden] { background: var(--accent-soft) !important; color: var(--accent-ink) !important; }
   .ag-end { margin-inline-start: auto; }

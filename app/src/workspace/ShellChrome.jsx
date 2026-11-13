@@ -198,11 +198,14 @@ export function HeaderButtons({ app, v }) {
   );
 }
 
-// Title-bar fold and Focus sit on the tab row so they stay reachable when the title row is hidden.
-export function ChromeToggles() {
+// Title-bar fold and Focus: on the title row next to the window controls, and on the tab row when that row is hidden.
+export function ChromeToggles({ where = 'tabs' }) {
   const q = getQuick();
   useSyncExternalStore(q.subscribe, q.version, q.version);
   const { focusMode, chromeMin } = q.get();
+  const titleHidden = !!(focusMode || chromeMin);
+  if (where === 'row' && titleHidden) return null;
+  if (where === 'tabs' && !titleHidden) return null;
   return (
     <>
       <button type="button" className={'btn icon' + (chromeMin && !focusMode ? ' on' : '')} data-testid="hdr-chrome-fold"

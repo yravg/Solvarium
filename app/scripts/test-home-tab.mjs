@@ -73,7 +73,7 @@ eq(MAIN_TABS[0], 'home', 'home is the first main tab');
 eq(GROUPS[0], { id: 'home', tabs: ['home'] }, 'Home is the first group of the tab row');
 ok(/tab === 'home'/.test(src('App.jsx')), 'App renders the Home page on #tab=home');
 ok(/home-thr-split/.test(src('views/HomeTab.jsx')) && /home-thread-rail/.test(src('views/HomeTab.jsx')), 'a Home thread uses a history rail plus a full-width column');
-ok(/hdr-focus/.test(src('workspace/ShellChrome.jsx')) && /ChromeToggles/.test(src('views/Header.jsx')), 'Focus is a header button on the tab row');
+ok(/hdr-focus/.test(src('workspace/ShellChrome.jsx')) && /ChromeToggles where="row"/.test(src('views/Header.jsx')) && /ChromeToggles where="tabs"/.test(src('views/Header.jsx')), 'Focus sits by the window controls, and on the tab row when the title bar is hidden');
 ok(/switcher-name/.test(src('views/Header.jsx')), 'the project pill shows the open name');
 
 if (fails) { console.log(`\n${fails} check(s) FAILED`); process.exit(1); }
