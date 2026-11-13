@@ -24,7 +24,10 @@ html {
   .tc-page .tc-pop { position: absolute; top: 100%; right: 0; z-index: 6; width: 320px; box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); box-shadow: var(--shadow-win); }
   .tc-page .tc-pop-list { padding: 4px; gap: 0; }
   .tc-sc { display: flex; justify-content: space-between; gap: 10px; height: 26px; align-items: center; padding: 0 8px; border: 0; border-radius: var(--radius-s); background: none; color: var(--text); font: inherit; text-align: start; cursor: pointer; }
-  .tc-sc:hover { background: rgba(0,0,0,.055); }
+  .tc-sc:hover { background: color-mix(in srgb, var(--ink) 5.5%, transparent); }
+  .tc-to-layer { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; }
+  .tc-to-scrim { position: absolute; inset: 0; z-index: 0; border: 0; padding: 0; margin: 0; background: color-mix(in srgb, var(--ink) 35%, transparent); cursor: default; }
+  .tc-to-layer > .panel { position: relative; z-index: 1; }
   .tc-page .tc-gate { padding: 6px 12px; border-bottom: 1px solid var(--bad); background: var(--bad-soft); color: var(--bad-ink); }
   .tc-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-height: 28px; padding: 3px 12px; border-bottom: 1px solid var(--line); }
 

@@ -152,7 +152,7 @@ input[type="text"], input[type="search"], input[type="number"], input[type="date
 /* File: the page behind the first tab */
 .gt-tabs .rb-file { height: var(--h-tab); padding: 0 10px; border: 0; border-radius: 0; background: transparent; color: var(--accent-ink); font: 600 12.5px/16px var(--font-sans); cursor: default; }
 .gt-tabs .rb-file:hover { background: rgba(0,0,0,.055); }
-.hdr-groups .gtab.fuse-tab { color: var(--muted); }
+.hdr-groups .gtab.fuse-tab { color: var(--accent-ink); }
 .fb { position: fixed; inset: 0; z-index: 90; display: grid; grid-template-columns: 220px 1fr; background: var(--surface); color: var(--text); outline: 0; animation: fb-in var(--dur-base) var(--ease); }
 @keyframes fb-in { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
 .fb-nav { display: flex; flex-direction: column; gap: 1px; padding: 12px 8px; background: var(--panel); border-right: 1px solid var(--line); overflow: auto; }

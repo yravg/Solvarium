@@ -63,8 +63,8 @@ export default function SimulateTab({ v }) {
         <div className="sim-center">
           <div className="sim-col" style={{ flex: 1.25 }}>
             <div className="sim-head"><h3>{tr('ws.sched.schedule')}</h3><span className="sim-cap">{v.ganttCaption}</span>
-              <span className="sim-key"><i style={{ background: '#3F76A6' }} />{tr('simulatetab.activity')}</span>
-              <span className="sim-key"><i style={{ background: '#C2410C' }} />{tr('simulatetab.critical_driving')}</span>
+              <span className="sim-key"><i style={{ background: 'var(--sim-act)' }} />{tr('simulatetab.activity')}</span>
+              <span className="sim-key"><i style={{ background: 'var(--sim-crit)' }} />{tr('simulatetab.critical_driving')}</span>
             </div>
             <div style={{ flex: 1, overflow: 'auto', padding: '6px 10px 10px' }}>
               <svg width={v.gw} height={v.gh} style={{ display: 'block' }}>

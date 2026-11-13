@@ -7,7 +7,7 @@ import { buildScorecard, HEADLINE, DEFAULT_WEIGHTS, narrativeText, scorecardMark
 import { scoreTrend, sparkline } from '../../../analysis/quality/trend.js';
 import { useRevisions } from '../forensics/useRevisions.js';
 import { download } from '../../../analysis/quality/xlsx.js';
-import { thresholdsOf } from './Quality.jsx';
+import { thresholdsOf, assureReadError } from './Quality.jsx';
 import { schemeOf } from './Metrics.jsx';
 import { healthInput } from '../../../agent/dcma.js';
 import { tr } from '../../../i18n/index.js';
@@ -49,9 +49,8 @@ export default function Scorecard({ ctx }) {
       <b style={{ color: 'var(--bad-ink)', fontSize: 13 }}>{head}</b><span>{body}</span><div style={{ display: 'flex', gap: 6 }}>{actions}</div>
     </div></div>
   );
-  if (v.importError) return stateBox('scorecard-read-error', tr('quality.sc_read_error'), v.importError, <>
-    <button className="btn primary sm" type="button" onClick={importAnother}>{tr('quality.sc_import_another')}</button>
-    <button className="btn ghost sm" type="button" onClick={() => ctx.go('projects')}>{tr('quality.sc_open_projects')}</button></>);
+  const readErr = assureReadError(ctx, 'scorecard-read-error');
+  if (readErr) return readErr;
   if (model.empty) return stateBox('scorecard-not-rated', tr('quality.sc_not_rated'), tr('quality.sc_no_activities'), <button className="btn primary sm" type="button" onClick={importAnother}>{tr('quality.sc_import_another')}</button>);
   if (model.blocked) {
     return <div className="anq"><div className="panel" style={{ padding: 14, fontSize: 12, color: 'var(--muted)' }} data-testid="scorecard-blocked"><b style={{ color: 'var(--bad-ink)' }}>{tr('quality.not_scored_circular_logic')}</b>{' '}{tr('quality.fix_the_loop_on_the_quality_screen_first', { v0: model.blocked.ids.join(' → '), v1: model.blocked.ids[0] })}</div></div>;
@@ -259,7 +258,7 @@ export default function Scorecard({ ctx }) {
             <div style={{ padding: '10px 14px 4px', display: 'flex', flexDirection: 'column', gap: 7, fontSize: 12, lineHeight: 1.55, color: 'var(--text-2)' }} data-testid="scorecard-reading">
               <b style={{ fontSize: 13, lineHeight: '18px', color: 'var(--text)' }}>{model.narrative.head}</b>
               {model.narrative.lines.map((l, i) => (
-                <span key={i}>{l.text} {l.cites.map((ci, j) => <React.Fragment key={j}>{j ? ' ' : ''}<span className="cite" style={ci.no ? { cursor: 'pointer' } : undefined} onClick={ci.no ? () => openCheck(ci.no) : undefined} role={ci.no ? 'button' : undefined} tabIndex={ci.no ? 0 : undefined} onKeyDown={keyActivate(ci.no ? () => openCheck(ci.no) : undefined)}>{ci.text}</span></React.Fragment>)}</span>
+                <span key={i}>{l.text} {l.cites.map((ci, j) => <React.Fragment key={j}>{j ? ' ' : ''}{ci.no ? <button type="button" className="cite" onClick={() => openCheck(ci.no)}>{ci.text}</button> : <span className="cite">{ci.text}</span>}</React.Fragment>)}</span>
               ))}
             </div>
             <div style={{ flexGrow: 1 }} />

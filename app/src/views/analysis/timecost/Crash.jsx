@@ -275,7 +275,8 @@ function LogRow({ r, names, lc, projected, sel, onPick, fin }) {
   const label = r.acts.map(id => id + ' ' + (names[id] || '')).join(' + ') + (r.lengthen.length ? tr('timecost.give_back', { v0: r.lengthen.join(', ') }) : '');
   const manual = r.type === 'manual', m1 = (v) => (v == null ? '—' : v.toFixed(1));
   return (<>
-    <tr className={'tc-row' + (sel ? ' sel' : '') + (manual ? ' manual' : '') + (projected ? ' proj' : '')} data-testid="tc-log-row" aria-selected={!!sel} title={tr('timecost.select_step')} onClick={() => onPick && onPick(r.step)} tabIndex={0} onKeyDown={e => { if (e.key === 'Enter' && onPick) onPick(r.step); }}>
+    {/* taste-ignore U02 a cell button would shrink the full-row step pick */}
+    <tr role="button" className={'tc-row' + (sel ? ' sel' : '') + (manual ? ' manual' : '') + (projected ? ' proj' : '')} data-testid="tc-log-row" aria-selected={!!sel} title={tr('timecost.select_step')} onClick={() => onPick && onPick(r.step)} tabIndex={0} onKeyDown={e => { if (e.key === 'Enter' && onPick) onPick(r.step); }}>
       <td>{r.step}</td>
       <td>{projected ? r.kind : r.type}</td>
       <td title={label}>{label}</td>

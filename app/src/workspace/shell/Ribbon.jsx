@@ -73,7 +73,7 @@ export function KpiChips({ v }) {
           <button type="button" key={k.key} className={'kc' + (k.action ? ' next' : '') + (k.key === 'over' && +k.value > 0 ? ' warn' : '')} data-testid={'kpi-' + k.key} aria-label={k.label + ': ' + k.value + (k.unit || '')} title={k.label + ' · ' + k.sub + tip + (k.tip ? ' · ' + k.tip : '') + (k.p6 ? ' · ' + k.p6.text : '') + (k.action ? ' · ' + tr('ws.rb.next_step') + ': ' + k.action.label : '')} onClick={k.onClick}>
             <span className="k">{KSHORT[k.key] ? tr(KSHORT[k.key]) : k.label}</span>
             <span className="vv"><span className="v">{k.key === 'cost' && zero(k.value) ? '—' : k.value}{k.unit && !(k.key === 'cost' && zero(k.value)) ? ' ' + k.unit : ''}</span>
-              {k.p6 ? <span className="v p6" data-testid={'kpi-' + k.key + '-p6'} data-differs={k.p6.differs ? '1' : '0'} title={k.p6.text} style={{ color: k.p6.differs ? '#F2B38F' : undefined }}>{k.p6.differs ? k.p6.short : tr('ws.rb.p6_same')}</span> : null}</span>
+              {k.p6 ? <span className="v p6" data-testid={'kpi-' + k.key + '-p6'} data-differs={k.p6.differs ? '1' : '0'} title={k.p6.text} style={{ color: k.p6.differs ? 'var(--ink-warn)' : undefined }}>{k.p6.differs ? k.p6.short : tr('ws.rb.p6_same')}</span> : null}</span>
           </button>
         );
       })}
@@ -591,10 +591,13 @@ export function Ribbon({ app, v, tabs, extra, m }) {
     <>
     {pinMenu}
     <KeyTips />
-    {slim ? flow : <div className={'ribbon' + (rp.icons ? ' icons' : '')} data-testid="ribbon" data-mode={rp.icons ? 'icons' : 'ribbon'} data-group={gid} role="toolbar" aria-label={tr('ws.rb.aria', { group: tr('ws.hdr.g_' + gid) })} onContextMenu={(e) => { if (e.target.closest && e.target.closest('[data-pin]')) pinCm(e); else { e.preventDefault(); setTbAt({ x: e.clientX, y: e.clientY }); } }} onClick={(e) => { if (rp.peek && e.target.closest && e.target.closest('.rb-items .cmd:not(.rb-sub)')) setTimeout(() => setPeek(false), 0); }}>
+    {slim ? flow : (
+    // taste-ignore U02 toolbar click only closes peek; commands inside are buttons
+    <div className={'ribbon' + (rp.icons ? ' icons' : '')} data-testid="ribbon" data-mode={rp.icons ? 'icons' : 'ribbon'} data-group={gid} role="toolbar" aria-label={tr('ws.rb.aria', { group: tr('ws.hdr.g_' + gid) })} onContextMenu={(e) => { if (e.target.closest && e.target.closest('[data-pin]')) pinCm(e); else { e.preventDefault(); setTbAt({ x: e.clientX, y: e.clientY }); } }} onClick={(e) => { if (rp.peek && e.target.closest && e.target.closest('.rb-items .cmd:not(.rb-sub)')) setTimeout(() => setPeek(false), 0); }}>
       {flow}
       <Bars app={app} tabs={tabs} m={m} ctx={ctx} rp={rp} special={special} gid={gid} bars={bars} extra={extra} />
-    </div>}
+    </div>
+    )}
     {model ? <ModelSubs app={app} m={m} tabs={tabs} ctx={ctx} /> : null}
     {tbAt ? <ToolbarsPop at={tbAt} bars={bars} rp={rp} onClose={() => setTbAt(null)} /> : null}
     </>

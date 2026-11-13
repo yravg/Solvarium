@@ -251,7 +251,7 @@ export default function Network({ ctx }) {
           <b className="mono">{a.id}</b><span>{a.name}</span>
           <span className="mono" style={{ fontSize: 10.5 }}>{a.status === 'Complete' ? 'complete' : 'ES ' + idxDate(C.mo.day0, res.S[a.id]) + ' · EF ' + idxDate(C.mo.day0, res.F[a.id], { finish: true })}</span>
           <span className="mono" style={{ fontSize: 10.5 }}>TF {res.TF[a.id]} d{net.drv.has(a.id) ? ' · driving' : ''}</span>
-          <span className="mono" style={{ fontSize: 10.5, color: '#636363' }}>{tr('timecost.preds', { v0: (a.preds || []).map(p => p.id + ((p.type || 'FS') !== 'FS' ? ' ' + p.type : '') + (p.lag ? (p.lag > 0 ? '+' : '') + p.lag : '')).join(', ') || 'none' })}</span>
+          <span className="mono" style={{ fontSize: 10.5, color: 'var(--muted)' }}>{tr('timecost.preds', { v0: (a.preds || []).map(p => p.id + ((p.type || 'FS') !== 'FS' ? ' ' + p.type : '') + (p.lag ? (p.lag > 0 ? '+' : '') + p.lag : '')).join(', ') || 'none' })}</span>
           <span className="mono" style={{ fontSize: 10.5, color: 'var(--muted)' }} data-testid="tc-net-succs">{tr('timecost.succs', { v0: succs || '—' })}</span>
           <span className="mono" style={{ fontSize: 10.5 }} data-testid="tc-net-crew">{tr('timecost.crew', { v0: crew || '—' })}</span>
           {ctx.showInGantt ? <button className="btn ghost sm" type="button" onClick={() => ctx.showInGantt([a.id], a.id)} data-testid="tc-net-gantt">{tr('timecost.show_in_gantt')}</button> : null}

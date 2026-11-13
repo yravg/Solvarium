@@ -1,5 +1,7 @@
 /* Gantt bars and tabs (the canvas draws itself). Same rules as b1-screens.css: tokens only, nested under html so it outranks the other sheets. */
 html {
+  --gt-tl-act: #6D5DE7;
+  --gt-tl-crit: #E8636F;
   .gt-sep { width: 1px; height: 18px; margin: 0 -2px; background: var(--line); }
   .gt-toolbar.tool .seg, .gt-toolbar.tool .btn { border-radius: var(--radius-m); }
 

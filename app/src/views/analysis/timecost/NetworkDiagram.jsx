@@ -92,7 +92,7 @@ export function NodeCard({ ctx, a, res, drv, day0, resName, succs, onClose }) {
     <div data-testid="tc-net-sel" style={{ position: 'absolute', right: 14, top: 60, width: 290, boxSizing: 'border-box', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 10, boxShadow: '0 10px 30px -18px rgba(20,40,32,.55)', zIndex: 2 }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
         <b className="mono" style={{ fontSize: 11, color: MUTED }} data-testid="tc-net-card-id">{a.id}</b><b style={{ fontSize: 14, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.name}</b><div style={{ flexGrow: 1 }} />
-        {a.status === 'Complete' ? <span className="tag">{tr('timecost.nd_complete')}</span> : crit ? <span className="tag" style={{ background: '#FBE3DA', borderColor: RED, color: CRIT_TXT }}>{tr('timecost.critical')}</span> : null}
+        {a.status === 'Complete' ? <span className="tag">{tr('timecost.nd_complete')}</span> : crit ? <span className="tag" style={{ background: 'var(--bad-soft)', borderColor: RED, color: CRIT_TXT }}>{tr('timecost.critical')}</span> : null}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '90px 1fr', gap: '5px 8px', fontSize: 12 }}>
         {row(tr('timecost.nd_start'), idxDate(day0, res.S[a.id], { time: false }), true)}

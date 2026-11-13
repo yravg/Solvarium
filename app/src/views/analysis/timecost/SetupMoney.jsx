@@ -188,7 +188,7 @@ export default function SetupMoney({ ctx, left = null }) {
             }}>{tr('timecost.apply_import')}</button>
           </div>
           {preview.rows.map(r => <div key={r.status + r.id} className="tr" style={{ gridTemplateColumns: '84px 50px minmax(0, 1fr) minmax(0, 1.4fr)', fontSize: 11 }}>
-            <span><span className="cite" style={{ color: r.status === 'new' ? '#2E7D4F' : r.status === 'changed' ? '#B4451F' : r.status === 'removed' ? '#C2410C' : 'var(--muted)' }}>{tr('timecost.import_' + r.status)}</span></span>
+            <span><span className="cite" style={{ color: r.status === 'new' ? 'var(--ok-ink)' : r.status === 'changed' ? 'var(--bad-ink)' : r.status === 'removed' ? 'var(--bad)' : 'var(--muted)' }}>{tr('timecost.import_' + r.status)}</span></span>
             <span className="m">{r.id}</span><span title={r.row.name}>{r.row.name}</span>
             <span className="m" style={{ color: 'var(--muted)' }}>{r.status === 'changed' ? r.fields.map(f => f + ': ' + String(r.was[f] ?? 'n/a') + ' > ' + String(r.row[f] ?? 'n/a')).join(' · ') : ''}</span>
           </div>)}
@@ -227,7 +227,7 @@ export default function SetupMoney({ ctx, left = null }) {
           const cell = (f) => <input style={isDraft && !(ref[f] || '').trim() ? { ...inp, borderColor: 'var(--bad)' } : inp} aria-label={tr('timecost.ld_col_' + f) + ' ' + r.id} data-testid={'tc-ld-' + f + '-' + r.id} value={ref[f] ?? ''} onChange={e => editLd(r.key, { [f]: e.target.value })} />;
           return (
             <React.Fragment key={r.key}>
-              <div className="tr" data-testid={'tc-ld-row-' + r.id} style={{ gridTemplateColumns: LROW, borderBottom: bad[bk] || bad[ck] || isDraft ? 0 : undefined, ...(isDraft ? { background: '#FFF6F1' } : null) }}>
+              <div className="tr" data-testid={'tc-ld-row-' + r.id} style={{ gridTemplateColumns: LROW, borderBottom: bad[bk] || bad[ck] || isDraft ? 0 : undefined, ...(isDraft ? { background: 'var(--bad-soft)' } : null) }}>
                 <span className="m">{r.id}</span><span>{r.name || (r.whole ? tr('timecost.ld_whole_works') : tr('timecost.ld_sectional'))}{r.name && <span className="cap"> · {r.whole ? tr('timecost.ld_whole_works') : tr('timecost.ld_sectional')}</span>}</span>
                 <span><input id={'tc-f-' + fid} style={bad[bk] ? { ...inp, borderColor: 'var(--bad)' } : inp} type="number" step="0.1" min="0" placeholder={'‹' + tr('timecost.ld_col_rate') + '›'} aria-label={tr('timecost.ld_col_rate') + ' ' + r.id} data-testid={'tc-ld-rate-' + r.id} value={r.rate ?? ''} onChange={e => editLd(r.key, { rate: numOrNull(e.target.value) })} /></span>
                 <span><input id={'tc-f-' + cid} style={bad[ck] ? { ...inp, borderColor: 'var(--bad)' } : inp} type="number" step="0.1" min="0" placeholder={'‹' + tr('timecost.ld_col_cap') + '›'} aria-label={tr('timecost.ld_col_cap') + ' ' + r.id} data-testid={'tc-ld-cap-' + r.id} value={r.cap ?? ''} onChange={e => editLd(r.key, { cap: numOrNull(e.target.value) })} /></span>
@@ -235,11 +235,11 @@ export default function SetupMoney({ ctx, left = null }) {
                   <input style={{ ...inp, width: 36 }} type="number" step="1" min="0" placeholder="0" aria-label={tr('timecost.ld_col_start') + ' ' + r.id} data-testid={'tc-ld-start-' + r.id} value={r.start || ''} onChange={e => editLd(r.key, { start: e.target.value })} />
                   <span className="m" data-testid={'tc-ld-starts-' + r.id} style={r.ldDate ? null : { color: 'var(--muted)' }}>{r.ldDate ? isoDate(ldStartOn(r, cal)) + ' 17:00' : '—'}</span></span>
                 <span>{cell('exhibit')}</span><span>{cell('clause')}</span><span>{cell('page')}</span>
-                <span><span className="cite" data-testid={'tc-ld-source-' + r.id} style={r.source === 'manual' ? { background: '#FBF1DC', borderColor: '#E3CD98', color: '#9A6C12' } : null}>{r.source === 'demo' ? tr('timecost.demo_value') : r.source === 'manual' ? tr('timecost.ld_manual') : '—'}</span></span>
+                <span><span className="cite" data-testid={'tc-ld-source-' + r.id} style={r.source === 'manual' ? { background: 'var(--warn-soft)', borderColor: 'var(--warn-line)', color: 'var(--warn-ink)' } : null}>{r.source === 'demo' ? tr('timecost.demo_value') : r.source === 'manual' ? tr('timecost.ld_manual') : '—'}</span></span>
               </div>
               {errRow(bk, tr('timecost.ld_col_rate') + (r.whole ? '' : ' ' + r.id))}
               {errRow(ck, tr('timecost.ld_col_cap') + (r.whole ? '' : ' ' + r.id))}
-              {isDraft && <div data-testid={'tc-ld-draft-' + r.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 14px 5px 64px', background: '#FFF6F1', borderBottom: '1px solid var(--bad-line)' }}>
+              {isDraft && <div data-testid={'tc-ld-draft-' + r.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 14px 5px 64px', background: 'var(--bad-soft)', borderBottom: '1px solid var(--bad-line)' }}>
                 <span className="res fail">{tr('timecost.ld_draft_missing', { parts: miss.map(f => tr('timecost.ld_col_' + f)).join(', ') })}</span>
                 <span className="mono" style={{ fontSize: 10, color: 'var(--bad-ink)' }}>{tr('timecost.ld_draft_note')}</span></div>}
             </React.Fragment>);
@@ -276,7 +276,7 @@ export default function SetupMoney({ ctx, left = null }) {
               <React.Fragment key={f}>
               <div className="tr" style={{ gridTemplateColumns: ROW, borderBottom: bad[f.startsWith('sec:') ? f : 'money.' + f] ? 0 : undefined }}>
                 <span>{label}</span>
-                <span><input id={'tc-f-' + f} style={bad[f.startsWith('sec:') ? f : 'money.' + f] ? { ...inp, borderColor: '#B3261E' } : inp} type={f === 'weatherAllowance' ? 'text' : 'number'} step="0.1" placeholder={'‹' + ph + '›'} value={getMoney(f) ?? ''} onChange={e => setMoney(f, e.target.value)} /></span>
+                <span><input id={'tc-f-' + f} style={bad[f.startsWith('sec:') ? f : 'money.' + f] ? { ...inp, borderColor: 'var(--bad-ink)' } : inp} type={f === 'weatherAllowance' ? 'text' : 'number'} step="0.1" placeholder={'‹' + ph + '›'} value={getMoney(f) ?? ''} onChange={e => setMoney(f, e.target.value)} /></span>
                 {tagCell(getMoney(f))}
               </div>
               {errRow(f.startsWith('sec:') ? f : 'money.' + f, label)}
@@ -319,7 +319,7 @@ export default function SetupMoney({ ctx, left = null }) {
                   </div>);
               })}
             </div>
-            {[...check.errors.map(m => [m, '#B3261E']), ...check.warnings.map(m => [m, '#8A6D1F'])].map(([m, col], i) => (
+            {[...check.errors.map(m => [m, 'var(--bad-ink)']), ...check.warnings.map(m => [m, 'var(--warn-ink)'])].map(([m, col], i) => (
               <div key={i} data-testid="tc-crash-check" style={{ padding: '3px 14px', fontSize: 11, color: col }}>{m.msg}</div>))}
             <div style={{ padding: '6px 14px 8px', fontSize: 10.5, color: 'var(--muted)' }}>{tr('timecost.only_remaining_activities_are', { v0: (draft.crashOptions || []).length ? tr('timecost.crash_options_from_the_template', { length: draft.crashOptions.length }) : '' })}</div>
           </div>
@@ -332,7 +332,7 @@ export default function SetupMoney({ ctx, left = null }) {
         <div className="tr h" style={{ gridTemplateColumns: OROW, gap: 6 }}><span>{tr('timecost.co_col_id')}</span><span>{tr('timecost.co_col_act')}</span><span>{tr('timecost.co_col_measure')}</span><span>{tr('timecost.co_col_mode')}</span><span>{tr('timecost.co_col_days')}</span><span>{tr('timecost.co_col_cost')}</span><span>{tr('timecost.co_col_group')}</span><span>{tr('timecost.co_col_floor')}</span><span>{tr('timecost.co_col_risk')}</span><span /></div>
         {(draft.crashOptions || []).length === 0 && <div className="tr" style={{ gridTemplateColumns: '1fr', borderBottom: 0 }}><span className="cap" data-testid="tc-co-empty">{tr('timecost.co_empty')}</span></div>}
         {(draft.crashOptions || []).map((o, i) => {
-          const b = optBad[i] || {}, f = (k) => (b[k] ? { ...inp, borderColor: '#B3261E' } : inp), step = o.mode === 'STEP', row = 'tc-co-' + i;
+          const b = optBad[i] || {}, f = (k) => (b[k] ? { ...inp, borderColor: 'var(--bad-ink)' } : inp), step = o.mode === 'STEP', row = 'tc-co-' + i;
           return (
             <React.Fragment key={i}>
               <div className="tr" data-testid={row} style={{ gridTemplateColumns: OROW, gap: 6, borderBottom: Object.keys(b).length ? 0 : undefined }}>

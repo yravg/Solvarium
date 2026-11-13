@@ -68,8 +68,8 @@ function ParityBanner({ ctx }) {
   const text = p.state === 'failed' ? tr('shell.parity_banner_failed', { rev: p.rev, n: p.mismatches ?? '?' })
     : tr('shell.parity_banner_other', { rev: p.rev, state: tr('shell.parity_state_' + (['rejected', 'loop'].includes(p.state) ? p.state : 'unknown')) });
   return (
-    <div role="status" data-testid="parity-banner" style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '8px 14px 0', padding: '6px 10px', border: '1px solid var(--warn-line)', borderRadius: 6, background: 'var(--card)', fontSize: 11.5, lineHeight: 1.5, color: '#5A4A1E' }}>
-      <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#C98A1B', flex: 'none' }} />
+    <div role="status" data-testid="parity-banner" style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '8px 14px 0', padding: '6px 10px', border: '1px solid var(--warn-line)', borderRadius: 6, background: 'var(--card)', fontSize: 11.5, lineHeight: 1.5, color: 'var(--warn-ink)' }}>
+      <span style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--warn)', flex: 'none' }} />
       <span style={{ flexGrow: 1, minWidth: 0 }}>{text}</span>
       {ctx.go ? <button type="button" className="btn ghost sm" onClick={() => ctx.go('assurance', 'parity')}>{tr('shell.open_parity')}</button> : null}
     </div>
