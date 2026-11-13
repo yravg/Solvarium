@@ -1,5 +1,5 @@
 // CH01 Home side menu: chats (CHS-001..004). New chat (stays on Home), Search chats, the date groups with a pinned chat on top of its group,
-// the open chat highlighted, a dot on a chat Skedy works in, and the row menu Rename / Pin or Unpin / Archive / Delete. Delete waits 8 s
+// the open chat highlighted, a dot on a chat Skedy works in, and the row menu Rename / Pin or Unpin / Archive or Restore / Delete. Delete waits 8 s
 // with Undo before the session leaves the store. The list is agent/sessions.js (app.sessions), the one store Assist uses too;
 // the rules are chat/homeChat.js chatList. SideFold is the collapsed group of Places, Add-ins and Alerts (Decision 1).
 import React from 'react';
@@ -10,7 +10,7 @@ import * as H from '../../chat/homeChat.js';
 import * as R from '../../chat/runs.js';
 
 const UNDO_MS = 8000;
-const GROUP = { today: 'ws.chat.g_today', yesterday: 'ws.chat.g_yesterday', week: 'ws.chat.g_week', older: 'ws.chat.g_older' };
+const GROUP = { today: 'ws.chat.g_today', yesterday: 'ws.chat.g_yesterday', week: 'ws.chat.g_week', older: 'ws.chat.g_older', archived: 'ws.chat.g_archived' };
 
 export function SideFold({ id, user, label, defaultOpen = false, className = 'hc-fold', children }) {
   const key = 'solvarium.home.fold.v1:' + user + ':' + id;
@@ -104,7 +104,9 @@ export default function ChatList({ app, v, onOpen, onNew }) {
         }}>
           <button type="button" role="menuitem" autoFocus data-testid="home-chat-m-rename" onClick={() => { setMenu(null); setRenaming(r.id); }}>{tr('ws.chat.m_rename')}<kbd>{tr('ws.chat.kbd_rename')}</kbd></button>
           <button type="button" role="menuitem" data-testid="home-chat-m-pin" onClick={() => patch(r, { pinned: !r.pinned })}>{tr(r.pinned ? 'ws.chat.m_unpin' : 'ws.chat.m_pin')}</button>
-          <button type="button" role="menuitem" data-testid="home-chat-m-archive" onClick={() => patch(r, { archived: true })}>{tr('ws.chat.m_archive')}</button>
+          {r.archived
+            ? <button type="button" role="menuitem" data-testid="home-chat-m-restore" onClick={() => patch(r, { archived: false })}>{tr('ws.chat.m_restore')}</button>
+            : <button type="button" role="menuitem" data-testid="home-chat-m-archive" onClick={() => patch(r, { archived: true })}>{tr('ws.chat.m_archive')}</button>}
           <hr />
           <button type="button" role="menuitem" className="bd" data-testid="home-chat-m-delete" onClick={() => (sure ? del(r) : setSure(true))}>{tr(sure ? 'ws.chat.m_delete_sure' : 'ws.chat.m_delete')}<kbd>{tr('ws.chat.kbd_delete')}</kbd></button>
         </div>) : null}
@@ -122,7 +124,7 @@ export default function ChatList({ app, v, onOpen, onNew }) {
         <div className="hc-gl" role="status">{items.length === 1 ? tr('ws.chat.g_result1', { q: query.trim() }) : tr('ws.chat.g_results', { n: items.length, q: query.trim() })}</div>
         {items.length ? items.map(row) : <div className="hc-none">{tr('ws.chat.none_match')}<button type="button" className="home-link" onClick={() => { setQuery(''); if (v.onAgSessionNew) v.onAgSessionNew(); onNew(); }}>{tr('ws.home.side_new_chat')}</button></div>}
       </> : L.groups.map(g => (
-        <SideFold key={g.key} id={g.key} user={user} label={tr(GROUP[g.key])} defaultOpen={true} className="hc-gl">
+        <SideFold key={g.key} id={g.key} user={user} label={tr(GROUP[g.key])} defaultOpen={g.key !== 'archived'} className="hc-gl">
           {g.items.map(row)}
         </SideFold>
       ))}

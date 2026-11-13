@@ -1,8 +1,8 @@
 // Home chat pure core (docs/requirements/chat-shell.prd.md CHS-001..013, 020..030, 040..045; boards CH01-CH03). No React, no fetch:
 // the views in views/chat/ render what these return; scripts/test-home-chat.mjs pins every rule.
-//   chatList(list, { query, now, activeId, busy, runningIds, hidden }) -> { search, groups: [{ key, items: [{ id, title, snippet, pinned, active, running }] }] }
+//   chatList(list, { query, now, activeId, busy, runningIds, hidden }) -> { search, groups: [{ key, items: [{ id, title, snippet, pinned, archived, active, running }] }] }
 //       groups today / yesterday / week / older (sessions.js bucketSessions); a pinned chat sorts to the top of its own group (Decision 2);
-//       archived chats and empty ones that are not open stay out; a query gives one 'results' list (CH01 Search)
+//       archived chats sit in a trailing 'archived' group (empty ones that are not open stay out); a query gives one 'results' list (CH01 Search), including archived
 //   matchParts(text, query)             -> [{ text, hit }]   the title split around the matches, to mark them
 //   SKILL_SHORT, skillText, canSendWith  the skill menu (Decision 6) and what an offline send carries
 //   pickerRows, compareMax, compareStart, compareToggle, canCompare, modelChip, localModels   the model picker (CH02)
@@ -25,11 +25,17 @@ export function lastTurnSnippet(s) {
 export function chatList(list, { query = '', now = Date.now(), activeId = null, busy = false, runningIds = [], hidden = [] } = {}) {
   const hide = new Set(hidden), run = new Set(runningIds);
   if (busy && activeId) run.add(activeId);
-  const shown = (Array.isArray(list) ? list : []).filter(s => s && s.id && !hide.has(s.id) && !s.archived && ((s.turns || []).length || s.id === activeId));
-  const row = (s) => ({ id: s.id, title: s.title || '', snippet: lastTurnSnippet(s), pinned: !!s.pinned, active: s.id === activeId, running: run.has(s.id) });
-  const groups = bucketSessions(shown, query, now);
-  if (String(query).trim()) return { search: true, groups: [{ key: 'results', items: groups.flatMap(g => g.items).sort(pinFirst).map(row) }] };
-  return { search: false, groups: groups.map(g => ({ key: GROUP[g.label], items: [...g.items].sort(pinFirst).map(row) })) };
+  const all = (Array.isArray(list) ? list : []).filter(s => s && s.id && !hide.has(s.id) && ((s.turns || []).length || s.id === activeId));
+  const live = all.filter(s => !s.archived);
+  const archived = all.filter(s => s.archived);
+  const row = (s) => ({ id: s.id, title: s.title || '', snippet: lastTurnSnippet(s), pinned: !!s.pinned, archived: !!s.archived, active: s.id === activeId, running: run.has(s.id) });
+  if (String(query).trim()) {
+    const found = bucketSessions(all, query, now);
+    return { search: true, groups: [{ key: 'results', items: found.flatMap(g => g.items).sort(pinFirst).map(row) }] };
+  }
+  const groups = bucketSessions(live, query, now).map(g => ({ key: GROUP[g.label], items: [...g.items].sort(pinFirst).map(row) }));
+  if (archived.length) groups.push({ key: 'archived', items: [...archived].sort(pinFirst).map(row) });
+  return { search: false, groups };
 }
 
 export function matchParts(text, query) {

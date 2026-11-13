@@ -122,9 +122,17 @@ const box = (pg, sel) => pg.locator(sel).first().boundingBox();
   // pin
   await pg.locator('[data-testid=home-chat-more-c1]').click(); await pg.locator('[data-testid=home-chat-m-pin]').click();
   ok(await count(pg, '[data-testid=home-chat-c1] .hc-pin') === 1, 'Pin puts the pin icon on the row');
-  // archive
+  // archive then restore
   await pg.locator('[data-testid=home-chat-more-c6]').click(); await pg.locator('[data-testid=home-chat-m-archive]').click();
-  ok(await count(pg, '[data-testid=home-chat-c6]') === 0 && await pg.evaluate(() => window.__wsApp.sessions.get('c6').archived) === true, 'Archive takes the chat off the list, kept in the store');
+  ok(await pg.evaluate(() => window.__wsApp.sessions.get('c6').archived) === true, 'Archive keeps the chat in the store');
+  ok(await count(pg, '[data-testid=home-side-fold-archived]') === 1, 'an Archived group appears');
+  ok(await count(pg, '[data-testid=home-chat-c6]') === 0, 'the Archived group starts closed');
+  await pg.locator('[data-testid=home-side-fold-archived]').click();
+  ok(await count(pg, '[data-testid=home-chat-c6]') === 1, 'open Archived to see the chat');
+  await pg.locator('[data-testid=home-chat-more-c6]').click();
+  ok(await count(pg, '[data-testid=home-chat-m-restore]') === 1, 'the row menu offers Restore');
+  await pg.locator('[data-testid=home-chat-m-restore]').click();
+  ok(await pg.evaluate(() => window.__wsApp.sessions.get('c6').archived) === false && await count(pg, '[data-testid=home-chat-c6]') === 1, 'Restore puts it back in the date groups');
   // delete with Undo
   await pg.locator('[data-testid=home-chat-more-c4]').click(); await pg.locator('[data-testid=home-chat-m-delete]').click();
   ok(await count(pg, '[data-testid=home-chat-c4]') === 1, 'Delete needs a second click');
