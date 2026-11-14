@@ -3849,6 +3849,7 @@ export default {
   'landing.f_level_sub': "Pencarian SolvaLevel (AIRL) terhadap batas CPM",
   'landing.f_check': "Periksa",
   'landing.f_check_sub': "Kesehatan jadwal DCMA dan agen yang menjelaskannya",
+  'landing.marks': "Primavera, Oracle, Spider Project, Acumen, Deltek, Microsoft Project, dan Excel adalah merek dagang milik pemiliknya masing-masing. Solvarium membuka dan menyimpan format berkasnya serta tidak berafiliasi dengan atau didukung oleh pemilik merek tersebut.",
   'members.title': "Anggota {org}",
   'members.role': "Peran",
   'members.role_owner': "Pemilik",

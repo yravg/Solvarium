@@ -65,6 +65,7 @@ export default function Landing({ E = Engine, autoRun = true }) {
             <div key={k} className="card" style={{ padding: '10px 12px' }}><b>{tr('landing.f_' + k)}</b><span className="cap" style={{ display: 'block' }}>{tr('landing.f_' + k + '_sub')}</span></div>
           ))}
         </div>
+        <p className="cap" data-testid="landing-marks" style={{ margin: 0 }}>{tr('landing.marks')}</p>
       </div>
     </div>
   );

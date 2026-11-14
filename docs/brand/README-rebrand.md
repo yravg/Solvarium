@@ -28,3 +28,10 @@ Owner decision 2026-10-05. Brand sheet: `solvarium-brand.html`; module map: `sol
 - Tests: `test-ids` (SolvaCost label), `test-a11y-i18n` (brand words are not translated), `test-spider-ui` (calc stamp says Solvarium), `nav-lib.mjs` accepts the new tab names.
 - Not done: SolvaLook, SolvaLogic, SolvaTL, SolvaBench have no screen of their own to title (their features sit inside Gantt / Data / TL window); the remaining feature names (F01..F85) other than the eight above.
 - `docs/` history, HANDOFF and CHANGELOG entries keep the old name as a record.
+
+## Third-party names (2026-11-14, before public launch)
+Primavera, Oracle, Spider Project, Acumen, Deltek, Microsoft Project and Excel appear in the app as file-format and compatibility words. Rules for the app, the site, ads and posts:
+- Use the name only to say what Solvarium reads or writes ("opens P6 XER files", "imports Spider Project files"). Plain words, never their logos, colours or screenshots of their products.
+- No claim of partnership, certification, endorsement or replacement ("P6-certified", "official", "the P6 killer"). A benchmark names the tool and the setting it was run with, and links the method so anyone can rerun it.
+- The public pages carry the notice `landing.marks` (Landing.jsx, EN + ID): the names are their owners' trademarks and Solvarium is not affiliated with or endorsed by them.
+- Have counsel read the launch page and the first ads before money is spent on them.
