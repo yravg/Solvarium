@@ -421,9 +421,9 @@ try {
   // ---------------- U10: header ----------------
   await pg.evaluate(() => localStorage.removeItem('airl.ws.panels.v1:local'));
   await openRiverside(); await gotoTab('Gantt');
-  await pg.setViewportSize({ width: 1600, height: 900 }); await pg.waitForTimeout(250); // owner 2026-11-11: every group shows from 1600 px
-  ok(await pg.locator('[data-testid^="hdr-group-"]').count() === 14 && await pg.locator('.gt-tabs button:text-is("Gantt")').count() === 0 && await pg.locator(T('hdr-layout')).count() === 1 && await pg.locator(T('hdr-search')).count() === 1, 'default header: fourteen groups (Home, Mode, the Option A ribbon, Assure, Model, Add-ins, Community, New), with the Layout button and the search button; the flat tab row is opt-in');
-  await pg.setViewportSize({ width: 1500, height: 900 }); await pg.waitForTimeout(250); // back to the suite width: below 1600 px the rest folds into More, and the row must still fit
+  await pg.setViewportSize({ width: 1280, height: 900 }); await pg.waitForTimeout(250); // ADR 0009 / NAV-002 (R5): every group shows from 1280 px
+  ok(await pg.locator('[data-testid^="hdr-group-"]').count() === 9 && await pg.locator(T('hdr-more')).count() === 0 && await pg.locator(T('hdr-mode')).count() === 1 && await pg.locator('.gt-tabs button:text-is("Gantt")').count() === 0 && await pg.locator(T('hdr-layout')).count() === 1 && await pg.locator(T('hdr-search')).count() === 1, 'default header: nine groups, no More, the Mode switch in the top bar, with the Layout button and the search button; the flat tab row is opt-in');
+  await pg.setViewportSize({ width: 1500, height: 900 }); await pg.waitForTimeout(250); // back to the suite width
   // the tab row never overflows the header, even with a stored project (the version picker used to push past the edge)
   const rowFits = async () => pg.evaluate(() => { const r = document.querySelector('.gt-tabs'), a = r.getBoundingClientRect(); return [...r.children].every(c => { const b = c.getBoundingClientRect(); return b.width === 0 || b.right <= a.right + 1; }); });
   await pg.goto(BASE); await pg.waitForSelector(T('home-page'), { timeout: 30000 }); // a reload opens on Home (HOM-003) with the last stored project version open (DEMO-J30 from above)
@@ -461,7 +461,7 @@ try {
   await pg.keyboard.press('Escape'); await pg.keyboard.press('Escape');
   const rbReach = new Set(), screens = new Set(), clipped = [], vp0 = pg.viewportSize();
   await pg.setViewportSize({ width: 2600, height: vp0.height }); await pg.waitForTimeout(300); // every toolbar in the row, none behind More
-  for (const gid of ['plan', 'schedule', 'resources', 'analyse', 'risk', 'assist', 'report']) {
+  for (const gid of ['plan', 'schedule', 'analyse', 'assist', 'report', 'learn']) { // ADR 0009: Resources in Schedule, Risk in Analyse, help in Learn
     await pg.click(T('hdr-group-' + gid));
     // the group's Features submenu now sits in the ☰ Menus dropdown (T-02-08)
     await pg.click(T('rb-menus-btn')); await pg.hover(T('rb-feat')); await pg.waitForSelector(T('rb-menu-feat'));
@@ -485,7 +485,7 @@ try {
   await pg.setViewportSize({ width: 1500, height: 900 }); await pg.waitForTimeout(250);
   await pg.click(T('hdr-group-schedule'));
   // every screen is reachable through the groups
-  const reach = [['dash', 'plan'], ['data', 'plan'], ['gantt', 'schedule'], ['sim', 'schedule'], ['timecost', 'resources'], ['assurance', 'analyse'], ['forensics', 'analyse'], ['drag', 'analyse'], ['valid', 'analyse'], ['planlab', 'analyse'], ['risk', 'risk'], ['agent', 'assist'], ['models', 'assist'], ['how', 'assist'], ['reports', 'report']];
+  const reach = [['dash', 'plan'], ['data', 'plan'], ['gantt', 'schedule'], ['sim', 'schedule'], ['timecost', 'schedule'], ['assurance', 'analyse'], ['forensics', 'analyse'], ['drag', 'analyse'], ['valid', 'analyse'], ['planlab', 'analyse'], ['risk', 'analyse'], ['agent', 'assist'], ['models', 'assist'], ['how', 'learn'], ['reports', 'report']]; // ADR 0009 groups
   let reached = 0;
   for (const [tab, g] of reach) {
     await pg.click(T('hdr-group-' + g)); await pg.click(T('hdr-item-' + tab)); await pg.waitForTimeout(120);
@@ -501,13 +501,13 @@ try {
   await pg.keyboard.press('ArrowDown');
   await pg.waitForFunction(() => document.activeElement && document.activeElement.closest('.ribbon'), null, { timeout: 3000 }).catch(() => {}); // focus lands a frame after the ribbon renders
   ok(await pg.evaluate(() => document.activeElement.getAttribute('data-testid')) === 'hdr-item-gantt', 'Down moves focus to the first ribbon command');
-  // narrow window: at 1100 px four groups remain and the rest are under More
+  // narrow window (ADR 0009): at 1100 px six groups remain and Add-ins, Community and Learn are under More
   await pg.setViewportSize({ width: 1100, height: 900 }); await pg.waitForTimeout(300);
-  ok(await pg.locator('[data-testid^="hdr-group-"]').count() === 4 && await pg.locator(T('hdr-more')).count() === 1, 'at 1100 px: four groups and a More menu');
+  ok(await pg.locator('[data-testid^="hdr-group-"]').count() === 6 && await pg.locator(T('hdr-more')).count() === 1, 'at 1100 px: six groups and a More menu');
   await pg.click(T('hdr-more'));
-  ok(await pg.locator(T('hdr-menu-grp-more') + ' .grp-item').count() === 13 && /Reports/.test(await txt(T('hdr-menu-grp-more'))) && /PlanLab/.test(await txt(T('hdr-menu-grp-more'))) && await pg.locator(T('hdr-item-fuse')).count() === 1, 'More holds the other ten groups (13 menu rows, including Report, PlanLab and Assure)');
-  await pg.click(T('hdr-menu-grp-more') + ' ' + T('hdr-item-reports')); await pg.waitForTimeout(150);
-  ok(await app(() => window.__wsApp.state.tab) === 'reports' && await pg.getAttribute(T('hdr-more'), 'aria-selected') === 'true', 'a screen under More opens and More shows as the active group');
+  ok(await pg.locator(T('hdr-menu-grp-more') + ' .grp-item').count() === 4 && /Tutorials/.test(await txt(T('hdr-menu-grp-more'))) && /Community/.test(await txt(T('hdr-menu-grp-more'))), 'More holds the other three groups (4 menu rows: Add-ins, Community, How it works, Tutorials)');
+  await pg.click(T('hdr-menu-grp-more') + ' ' + T('hdr-item-how')); await pg.waitForTimeout(150);
+  ok(await app(() => window.__wsApp.state.tab) === 'how' && await pg.getAttribute(T('hdr-more'), 'aria-selected') === 'true', 'a screen under More opens and More shows as the active group');
   // the shell works down to 1024 px with no page-level sideways scroll; Help, Layout and Undo (Edit toolbar; Save is in the Plan File toolbar) stay on screen
   for (const [w, h] of [[1100, 800], [1024, 768]]) {
     await pg.setViewportSize({ width: w, height: h }); await pg.waitForTimeout(300);

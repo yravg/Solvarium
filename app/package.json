@@ -396,6 +396,8 @@
     "test:ws-w1-ui": "node scripts/test-ws-w1-ui.mjs",
     "test:ws-w2": "node scripts/test-ws-w2.mjs",
     "test:mode-tab": "node scripts/test-mode-tab.mjs",
+    "test:nav-ia": "node scripts/test-nav-ia.mjs",
+    "test:nav-ia-ui": "node scripts/test-nav-ia-ui.mjs",
     "test:p6mode": "node scripts/test-p6mode.mjs",
     "test:spidermode": "node scripts/test-spidermode.mjs",
     "test:spidermode-scnf": "node scripts/test-spidermode-scnf.mjs",

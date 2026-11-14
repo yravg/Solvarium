@@ -159,7 +159,7 @@ if (process.env.UI_URL) {
     ok(await pg.locator('.rb-ctx ' + T('units-switch')).count() === 0, 'the context row no longer carries the units switch');
     // one toolbar row (audit v2 decision #18): the toolbars that do not fit sit behind More
     const more = async () => { const o = pg.locator(T('rb-overflow')); if (await o.count() && (await o.getAttribute('aria-expanded')) !== 'true') { await o.click(); await pg.waitForTimeout(100); } };
-    for (const g of ['plan', 'schedule', 'analyse', 'resources']) {
+    for (const g of ['plan', 'schedule', 'analyse']) { // ADR 0009: Resources merged into Schedule
       await pg.click(T('hdr-group-' + g)); await pg.waitForTimeout(150); await more();
       ok(await pg.locator(T('hdr-undo')).count() >= 1 && await pg.locator(T('rb-cmd-link-selected')).count() >= 1, 'the Edit toolbar (Undo, Link) is in the ' + g + ' group');
     }

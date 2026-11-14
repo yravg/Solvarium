@@ -13,6 +13,7 @@
 import { registerRuntime, unregister, runtimeFeatures } from '../workspace/registry.js';
 import { canon } from '../workspace/logic/keys.js';
 import { bestEffort } from '../util/safe.js';
+import { canonGroup } from '../workspace/logic/headerNav.js';
 
 export const commandId = (key, id) => 'x:' + key + ':' + id;
 const RECORDS = new Map();
@@ -36,7 +37,7 @@ export function commandDescriptors(record, { taken = new Set() } = {}) {
 export function placedAt(features, at, { gid = null, activity = null } = {}) {
   return (features || []).filter(f => f.ext && (f.ext.command || f.ext.window) && (f.placements || []).some(p => {
     if (p.at !== at) return false;
-    if (at === 'ribbon.group') return !p.tab || p.tab === gid;
+    if (at === 'ribbon.group') return !p.tab || p.tab === gid || canonGroup(p.tab) === gid; // a placement on an old group id (risk, resources ...) shows on its new group (NAV-008)
     if (at === 'gantt.rowMenu') { const sel = p.when && p.when.selected; return !!activity && (!sel || sel === 'activity' || (sel === 'milestone' && !(activity.dur > 0))); }
     return true;
   }));

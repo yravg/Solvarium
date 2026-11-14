@@ -85,7 +85,7 @@ if (URL_) {
   await r.click(T('insp-tab-display')); await r.waitForTimeout(200); await r.click(T('insp-pane-close-display')); await r.waitForTimeout(200);
   ok(await strip(), 'the last tab left is still shown, so it can be closed');
   await r.click(T('hdr-group-schedule')); await r.waitForTimeout(600);
-  await r.click(T('insp-tab-display')); await r.waitForTimeout(200); await r.click(T('hdr-group-risk')); await r.waitForTimeout(600);
+  await r.click(T('insp-tab-display')); await r.waitForTimeout(200); await r.click(T('hdr-group-analyse')); /* ADR 0009: Risk in Analyse */ await r.waitForTimeout(600);
   ok(await strip(), 'a screen with no pick of its own: an opened tab keeps the strip');
   const h = await (await b.newContext({ viewport: { width: 1600, height: 900 } })).newPage(); h.on('pageerror', e => errs.push(e.message));
   await h.goto(URL_); await h.waitForSelector(T('ws-status'), { timeout: 60000 }); await h.waitForTimeout(800);

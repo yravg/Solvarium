@@ -58,8 +58,12 @@ export async function crawl(url, { log = () => {} } = {}) {
     await p.click(T(g), { timeout: 2000 }).catch(miss(g)); await p.waitForTimeout(250); await collect('tab ' + g);
     await popups('.ribbon', 'tab ' + g);
     const o = p.locator(T('rb-overflow')); if (await o.count()) { await o.click().catch(() => {}); await p.waitForTimeout(150); await collect('tab ' + g + ' > More'); await esc(); }
+    for (const t of ['rb-guided', 'rb-generate']) if (await p.locator(T(t)).count()) { // nav merge (ADR 0009): the Guided review and Generate toggles bring their own strips
+      await p.click(T(t)).catch(miss(t)); await p.waitForTimeout(250); await collect('tab ' + g + ' > ' + t); await p.click(T(t)).catch(() => {}); await p.waitForTimeout(100);
+    }
     await app(() => window.__wsApp.setState({ tab: 'gantt', menu: null })); await p.waitForTimeout(100);
   }
+  if (await p.locator(T('hdr-mode')).count()) { await p.click(T('hdr-mode')).catch(miss('hdr-mode')); await p.waitForTimeout(200); await collect('Mode switch'); await esc(); } // the top-bar Mode switch (NAV-003)
   // All toolbars: every group's toolbars at once, as Primavera P6, with each toolbar's button list
   if (await p.locator(T('rb-style')).count()) {
     await p.click(T('rb-style')); await p.locator(T('rb-style-menu') + ' button, ' + T('rb-style-menu') + ' [role=menuitem]').nth(1).click().catch(() => {}); await p.waitForTimeout(500);

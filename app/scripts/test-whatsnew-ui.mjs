@@ -134,10 +134,11 @@ if (process.env.VERIFY) {
 // the New tab: a period opens the window filtered, ticked updates tour on their own
 await pg.keyboard.press('Escape');
 await pg.evaluate(() => window.__wsApp.wsCloseAll()); // the tour above leaves its windows open
-await pg.locator(sel('hdr-group-new')).click();
+await pg.locator(sel('hdr-group-learn')).click(); // ADR 0009: the New tab's clusters sit on the Learn ribbon
 await pg.waitForSelector(sel('rb-new-7'));
+await pg.locator(sel('rb-new-tree')).click();
 await pg.waitForSelector(sel('wn-tree'));
-ok(await pg.locator(sel('ws-win-F102')).getAttribute('data-mode') !== 'float', 'New: clicking the tab opens the feature tree docked');
+ok(await pg.locator(sel('ws-win-F102')).count() === 1, 'Learn > Feature tree opens the What\'s new feature tree');
 await pg.screenshot({ path: SHOTS + '/new-tab.png' });
 ok(await has('rb-new-1') && await has('rb-new-3') && await has('rb-new-5') && await has('rb-new-all'), 'New: 1, 3, 5, 7 days and All');
 await pg.locator(sel('rb-new-7')).click();
@@ -156,7 +157,7 @@ ok((await text('wn-tour-sel')).includes('(1)'), 'New: ticking an update offers a
 await pg.locator(sel('wn-d-all')).check();
 ok((await text('wn-count')) !== '', 'New: All brings every release back');
 await pg.screenshot({ path: SHOTS + '/new-window.png' });
-await pg.locator(sel('hdr-group-new')).click();
+await pg.locator(sel('hdr-group-learn')).click();
 await pg.locator(sel('rb-new-newest')).click();
 await pg.locator('[data-testid^="bar-item-wn:"]').first().click();
 await pg.waitForSelector('[data-testid^="wn-card"], [data-testid^="tour"]', { timeout: 8000 }).catch(() => {});

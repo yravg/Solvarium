@@ -137,7 +137,7 @@ try {
   ok(/Risk register: Risk Register\.xlsx/.test(await pg.innerText(T('acr-workspace'))), 'Acumen Risk tab lists the restored files');
   ok(await pg.isChecked(T('acr-sc-incl')) && (await pg.inputValue(T('acr-unit'))) === 'h', 'scenario and duration unit restored');
   // the Fuse tab: S3 // Risk opens this workspace and its ribbon's Run runs it (the result is re-run after a reload, not stored)
-  await pg.click(T('hdr-group-fuse')); await pg.click(T('fuse-sub:risk:acumen'));
+  await pg.click(T('hdr-group-analyse')); await pg.click(T('rb-guided')); await pg.click(T('fuse-sub:risk:acumen')); // NAV-004: Guided review
   await pg.click(T('rb-fuse-s3-views-exposure')); await pg.click(T('rb-fuse-s3-analysis-run'));
   await pg.waitForSelector(T('acr-exposure-grid'), { timeout: 60000 });
   ok(/P100 - Worst Case/.test(await pg.innerText(T('acr-exposure-grid'))), 'Fuse ribbon Run: Risk Exposure of the new run');

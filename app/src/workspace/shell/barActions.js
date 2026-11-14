@@ -16,6 +16,9 @@ export function runAct(app, act, o = {}) {
   switch (act.do) {
     case 'open': return app.wsOpen(act.id, act.fresh ? { ...act.props, token: Date.now() } : act.props); // fresh: a deep link re-selects its tab / row on every click (Model views)
     case 'tab': return app.setState({ tab: act.tab, menu: null });
+    case 'guided': return app.setState(s => (s.fuseMode || !act.land ? { fuseMode: !s.fuseMode, menu: null } // Analyse > Guided review (NAV-004): the stepper on or off, the screen stays
+      : { fuseMode: true, menu: null, tab: act.land, sub: { ...s.sub, [act.land]: 'fuse' } })); // from Drag, Validation or PlanLab parity: Diagnose, still in Analyse
+    case 'generate': return app.setState(s => ({ modelOn: !s.modelOn, menu: null })); // Schedule > Generate (NAV-005): the Model steps on or off
     case 'pane': { const P = getPanels(); P.patchView('insp', st.tab, { tab: act.k }); return P.patch('insp', { open: true, folded: false }); }
     case 'sub': return app.setState(s => ({ tab: act.tab, menu: null, sub: { ...s.sub, [act.tab]: act.sub } }));
     case 'acumen': return app.setState(s => { // Risk > Acumen Risk on one view (AcumenRun.jsx reads view / runReq from the session bag)

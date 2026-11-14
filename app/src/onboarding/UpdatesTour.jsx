@@ -2,6 +2,7 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { openDemoProject } from '../projects/demo.js';
 import { DEMO, readSeen, markSeen, unseenCount } from '../workspace/logic/whatsNew.js';
+import { canonGroup } from '../workspace/logic/headerNav.js';
 
 // The What's new tour player (F102): a card with Back / Next / Skip tour and a spotlight ring on the control a step points at. One tour at a time, held in this module so the
 // F102 window, the View and Help menus and the palette all start it the same way (startTour). The existing Take a tour walks (state.tour) are the simulation tab's own; this one
@@ -70,7 +71,8 @@ export function startTour(app, entries) {
 }
 /** Open one recorded page directly, on the project that is open (no demo), with the ring on its control. area = the header group to show. */
 export function jumpTo(app, entry, step, area) {
-  if (area) app.setState({ ribbonGrp: { g: area, tab: app.state.tab } });
+  const g = canonGroup(area); // an old group id (risk, new ...) shows its new group (NAV-008)
+  if (g) app.setState({ ribbonGrp: { g, tab: app.state.tab } });
   st = { steps: [{ entry, step, i: 0, n: 1 }], at: 0, demo: 'ready', note: '', rect: null, refused: '', app };
   emit();
   enter(app, 0);

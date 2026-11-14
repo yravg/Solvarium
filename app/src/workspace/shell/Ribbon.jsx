@@ -6,7 +6,7 @@ import { tr } from '../../i18n/index.js';
 import * as HN from '../logic/headerNav.js';
 import { styleBars, styleOf, tbOn, allToolbars } from '../logic/styleBars.js';
 import { p6IconOf } from '../logic/p6Icons.js';
-import { ribbonModel, fuseStrip, assureFlow, fuseActive, fuseFlowTab, barOrder, moveBar, dropEdge, ribbonGroup, tbId, maintainOn, toolbarBars, CONTEXT_GROUP, hasSelection, areaSubs } from '../logic/ribbon.js';
+import { ribbonModel, fuseStrip, assureFlow, guidedActive, generateActive, fuseFlowTab, barOrder, moveBar, dropEdge, ribbonGroup, tbId, maintainOn, toolbarBars, CONTEXT_GROUP, hasSelection, areaSubs } from '../logic/ribbon.js';
 import { ANALYSIS_TABS } from '../../analysis/context.js';
 import KeyTips from './KeyTips.jsx';
 import { G, hueOf } from './glyphs.jsx';
@@ -22,10 +22,9 @@ import ToolbarList from './ToolbarList.jsx';
 import UndoMenu from '../../views/UndoMenu.jsx';
 import BackNav from '../quick/BackNav.jsx';
 import { StartDate } from '../../views/KpiStrip.jsx';
-import { useFuse } from '../logic/fusePref.js';
+import { useFuse, fuseOn } from '../logic/fusePref.js';
 import { useRibbonPref, setRibbon, setPeek } from '../logic/ribbonPref.js';
 import { getPanels } from '../logic/panels.js';
-import { MODES, DEFAULT_MODE, currentMode, setMode, modeOptions } from '../logic/modes.js';
 import { menusDropdown } from '../logic/ribbonMenus.js';
 import { reportsGroup } from '../logic/reportsMenu.js';
 import ContextMenu from '../quick/ContextMenu.jsx';
@@ -37,7 +36,7 @@ import { placedAt, placementLabel } from '../../plugins/commands.js';
 // The open group, the ribbon context and the toolbars the ribbon shows. Maintain (All toolbars) = the 20 P6-style toolbars first, then the Solvarium ones of every group.
 export function ribbonBars(app, m, tabs, rp) {
   const gid = ribbonGroup(app), base = m.ctx || { t: tr, features: new Map(), nameOf: (id) => id, role: app.wsRole ? app.wsRole() : 'planner' };
-  const ctx = { ...base, tab: app.state.tab, sub: app.state.sub, acrView: (((app.state.an || {}).risk || {}).acumen || {}).view || 'exposure' };
+  const fuseOk = fuseOn(), ctx = { ...base, tab: app.state.tab, sub: app.state.sub, acrView: (((app.state.an || {}).risk || {}).acumen || {}).view || 'exposure', fuseOk, guided: fuseOk && guidedActive(app.state), modelOn: !!app.state.modelOn };
   // PLG-011: the commands of installed extensions placed on this ribbon group; the Add-ins tab lists all of them
   const xs = gid === 'addins' ? runtimeFeatures().filter(f => f.ext && (f.ext.command || f.ext.window) && (f.placements || []).some(p => p.at === 'ribbon.group')) : placedAt(runtimeFeatures(), 'ribbon.group', { gid });
   const xbar = xs.length ? [{ id: 'x:' + gid, gid, c: { id: 'ext', label: tr('ws.rb.c_ext'), items: xs.map(f => ({ key: 'f:' + f.id, label: placementLabel(f, 'ribbon.group'), icon: 'fx', tip: f.name, act: { do: 'open', id: f.id }, testid: 'rb-x-' + f.id })) } }] : [];
@@ -85,16 +84,15 @@ export function KpiChips({ v }) {
 export function GroupTabs({ app, v, tabs }) {
   const [width, setWidth] = React.useState(() => (typeof window === 'undefined' ? 1340 : window.innerWidth));
   React.useEffect(() => { const f = () => setWidth(window.innerWidth); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
-  const fuseOk = useFuse(), vis = HN.visibleGroups(width), hide = (gid) => gid === 'fuse' && !fuseOk;
-  const shown = vis.shown.filter(g => !hide(g)), more = vis.more.filter(g => !hide(g)), cur = ribbonGroup(app), open = app.state.menu;
+  const { shown, more } = HN.visibleGroups(width), cur = ribbonGroup(app), open = app.state.menu;
   const rp = useRibbonPref();
-  // Fuse mode ends when the open screen is not one the Fuse strip leads to (palette, Project Window, a link ...)
+  // Guided review ends when the open screen is not one the Fuse strip leads to (palette, Project Window, a link ...)
   React.useEffect(() => { if (app.state.fuseMode && !fuseFlowTab(app.state.tab)) app.setState({ fuseMode: false }); }, [app.state.fuseMode, app.state.tab]);
   const pick = (gid) => {
     if (rp.collapsed) setPeek(true);
-    const fuse = gid === 'fuse', last = getPanels().get('header').last || {};
-    const next = fuse ? { g: 'fuse', tab: 'projects' } : HN.groupPick(gid, app.state.tab, last); // the Fuse tab opens S1 // Projects
-    app.setState({ ribbonGrp: { g: next.g, tab: next.tab }, fuseMode: fuse, menu: null, exportOpen: false, twOpen: false });
+    const next = HN.groupPick(gid, app.state.tab, getPanels().get('header').last || {});
+    // Guided review belongs to Analyse and Generate to Schedule: picking another group turns them off (NAV-004 / NAV-005)
+    app.setState(s => ({ ribbonGrp: { g: next.g, tab: next.tab }, fuseMode: gid === 'analyse' && !!s.fuseMode, modelOn: gid === 'schedule' && !!s.modelOn, menu: null, exportOpen: false, twOpen: false }));
     if (next.tab !== app.state.tab && tabs[next.tab]) { app._navPass = Date.now(); tabs[next.tab].onClick(); } // the screen this lands on is passed through (history.js pass)
     // Maintain: the ribbon keeps its groups; the tab marks its own, and opens the overflow list when they sit behind it
     if (maintainOn(rp)) setTimeout(() => {
@@ -111,10 +109,7 @@ export function GroupTabs({ app, v, tabs }) {
   return (
     <div className="hdr-groups" role="tablist" aria-label={tr('ws.hdr.groups')}>
       {shown.map(gid => (
-        <React.Fragment key={gid}>
-          <button type="button" data-gid={gid} role="tab" className={'gtab grp' + (gid === 'fuse' ? ' fuse-tab' : '')} aria-selected={cur === gid ? 'true' : 'false'} title={gid === 'model' ? tr('ws.model.tip') : undefined} data-testid={'hdr-group-' + gid} onClick={() => pick(gid)} onKeyDown={key}>{tr('ws.hdr.g_' + gid)}</button>
-          {gid === 'mode' ? <ModeChip /> : null}
-        </React.Fragment>
+        <button type="button" key={gid} data-gid={gid} role="tab" className="gtab grp" aria-selected={cur === gid ? 'true' : 'false'} data-testid={'hdr-group-' + gid} onClick={() => pick(gid)} onKeyDown={key}>{tr('ws.hdr.g_' + gid)}</button>
       ))}
       {hasSelection(app.state) && app.project ? <button type="button" data-gid={CONTEXT_GROUP} role="tab" className="gtab grp ctx" aria-selected={cur === CONTEXT_GROUP ? 'true' : 'false'} data-testid={'hdr-group-' + CONTEXT_GROUP} onClick={() => pick(CONTEXT_GROUP)} onKeyDown={key}>{tr('ws.hdr.g_' + CONTEXT_GROUP)}</button> : null}
       {more.length ? (
@@ -125,7 +120,6 @@ export function GroupTabs({ app, v, tabs }) {
               {more.map(gid => (
                 <React.Fragment key={gid}>
                   <div className="menu-hd">{tr('ws.hdr.g_' + gid)}</div>
-                  {!HN.GROUPS.find(x => x.id === gid).tabs.length ? <button type="button" role="menuitem" className={'export-item grp-item' + (cur === gid ? ' on' : '')} data-testid={'hdr-item-' + gid} onClick={() => pick(gid)}><b>{tr('ws.hdr.g_' + gid)}</b><small>{tr('ws.hdr.h_' + gid)}</small></button> : null}
                   {HN.GROUPS.find(x => x.id === gid).tabs.map(k => tabs[k] ? <button type="button" role="menuitem" key={k} className={'export-item grp-item' + (tabs[k].on ? ' on' : '')} data-testid={'hdr-item-' + k} onClick={tabs[k].onClick}><b>{tabs[k].label}</b><small>{tr('ws.hdr.h_' + k)}</small></button> : null)}
                 </React.Fragment>
               ))}
@@ -225,7 +219,7 @@ function Cmd({ it, app, tabs, dis, m }) {
   }
   const click = itemClick(it, app, tabs);
   return (
-    <button type="button" className={'cmd rb-cmd' + (it.on ? ' on' : '') + (it.locked ? ' locked' : '')} style={{ '--ic': hueOf(it.key) }} data-testid={it.testid} data-pin={it.key.startsWith('sub:') ? undefined : it.twin || it.key} aria-selected={it.on ? 'true' : undefined} aria-current={it.on ? 'page' : undefined} aria-disabled={it.locked ? 'true' : undefined} data-tip={it.locked ? it.reason : undefined} disabled={it.disabled || dis} title={it.disabled || it.locked ? it.reason : it.tip} aria-label={it.locked ? it.label + ' (' + (it.locked === true ? it.reason : it.locked) + ')' : it.label} onClick={click}>
+    <button type="button" className={'cmd rb-cmd' + (it.on ? ' on' : '') + (it.locked ? ' locked' : '')} style={{ '--ic': hueOf(it.key) }} data-testid={it.testid} data-pin={it.key.startsWith('sub:') ? undefined : it.twin || it.key} aria-pressed={it.pressed ? (it.on ? 'true' : 'false') : undefined} aria-selected={it.on && !it.pressed ? 'true' : undefined} aria-current={it.on && !it.pressed ? 'page' : undefined} aria-disabled={it.locked ? 'true' : undefined} data-tip={it.locked ? it.reason : undefined} disabled={it.disabled || dis} title={it.disabled || it.locked ? it.reason : it.tip} aria-label={it.locked ? it.label + ' (' + (it.locked === true ? it.reason : it.locked) + ')' : it.label} onClick={click}>
       <Ico n={iconOf(it)} /><span>{short(it.label)}</span>{it.locked ? <i className="rb-lock" data-testid="rb-lock"><G n="lock" s={9} />{it.locked === true ? null : it.locked}</i> : null}{it.hint ? <kbd>{it.hint}</kbd> : null}
     </button>
   );
@@ -300,7 +294,7 @@ function Bars({ app, tabs, m, ctx, rp, special, gid, bars, extra }) {
   }, [lim, sig]);
   const inlineIds = lim !== null ? shown.slice(0, lim) : shown, restIds = shown.slice(inlineIds.length);
   // a docked toolbar of another group still shows on its edge: its cluster comes from that group's model
-  const byId = new Map([...(Object.keys(edges).length ? HN.GROUPS.flatMap(g => ribbonModel(g.id, ctx, tabs).map(c => ({ id: tbId(g.id, c), gid: g.id, c }))) : []), ...bars].map(b => [b.id, b]));
+  const byId = new Map([...(Object.keys(edges).length ? HN.BAR_GROUPS.flatMap(g => ribbonModel(g.id, ctx, tabs).map(c => ({ id: tbId(g.id, c), gid: g.id, c }))) : []), ...bars].map(b => [b.id, b]));
   const drag = (id) => (e) => {
     if (e.button !== 0) return;
     e.preventDefault();
@@ -414,7 +408,7 @@ function ToolbarsPop({ at, bars, rp, onClose }) {
     </div>, document.body);
 }
 
-// The workflow tab template (Assure, Model): numbered steps with a caption, then groups of view buttons, each with a caption. One DOM for every workflow tab.
+// The workflow strip template (Guided review, Generate): numbered steps with a caption, then groups of view buttons, each with a caption. One DOM for every workflow tab.
 function Flow({ tid, cls = '', aria, steps, cur, cap, groups, label, sTid, onStep, vBtn }) {
   return (
     <div className={'assure' + cls} data-testid={tid} role="navigation" aria-label={aria} title={aria}>
@@ -429,14 +423,15 @@ function Flow({ tid, cls = '', aria, steps, cur, cap, groups, label, sTid, onSte
   );
 }
 
-// Assure: the workflow steps in the ribbon (the old S1 // .. S5 // names stay in the tooltips and in search). Diagnose shows its views beside the steps.
+// Guided review (NAV-004): the four Analyse steps in the ribbon (the old S1 // .. S5 // names stay in the tooltips and in search). Diagnose shows its
+// views beside the steps; the tools open on Plan and Schedule screens and say so in their tooltip.
 function AssureFlow({ app, m, tabs, ctx }) {
-  const { steps, tools } = assureFlow(fuseStrip({ ...ctx, tab: app.state.tab, sub: app.state.sub }, tabs));
+  const { steps, tools } = assureFlow(fuseStrip({ ...ctx, tab: app.state.tab, sub: app.state.sub }, tabs), tr);
   const go = (it) => runAct(app, it.act, { tabs: m.tabs });
   const btn = (it) => <button type="button" key={it.key} className={'as-v' + (it.on ? ' on' : '')} aria-current={it.on ? 'page' : undefined} title={it.tip} data-testid={'fuse-' + it.key} onClick={() => go(it)}>{it.label.replace(/^S\d \/\/ /, '')}</button>;
   return <Flow tid="fuse-strip" aria={tr('ws.rb.flow_tip')} steps={steps.map(s => ({ ...s, tip: s.views.map(x => x.tip).join('\n') }))} cur={steps.findIndex(s => s.on)} cap={tr('ws.as.flow')}
     label={s => tr('ws.as.s_' + s.id)} sTid={s => 'fuse-' + s.views[0].key} onStep={s => go(s.views[0])} vBtn={btn}
-    groups={[{ cap: tr('ws.as.diagnose'), items: steps[1].views.slice(1) }, { cap: tr('ws.as.tools'), items: tools }]} />;
+    groups={[{ cap: tr('ws.as.diagnose'), items: steps[0].views.slice(1) }, { cap: tr('ws.as.tools'), items: tools }]} />;
 }
 
 // Model: ALICE and Intelligent Scheduling in seven steps (boards IS21-IS28). A step opens its first built view; the step's views sit beside the strip and again as sub-tabs under the ribbon.
@@ -473,50 +468,6 @@ function AreaSubs({ app, tabs, ctx }) {
       <div className="seg">
         {items.map(it => <button type="button" key={it.key} className={'pill' + (it.on ? ' on' : '')} aria-current={it.on ? 'page' : undefined} title={it.tip} data-testid={'sub-' + it.act.sub} onClick={() => runAct(app, it.act, { tabs })}><G n={it.icon} s={14} />{it.label}</button>)}
       </div>
-    </div>
-  );
-}
-
-// Mode (owner, 2026-11-07): one chip beside the Mode tab while a mode other than Solvarium is in force.
-export function ModeChip() {
-  const P = getPanels();
-  React.useSyncExternalStore(P.subscribe, P.version, P.version);
-  const m = currentMode();
-  if (m === DEFAULT_MODE) return null;
-  const label = (MODES.find(x => x.id === m) || {}).label;
-  return <span className="mode-chip" data-testid="hdr-mode-chip" title={tr('ws.mode.chip_tip')}><G n="p6:checker" s={12} />{label ? tr(label) : m}</span>;
-}
-
-// Mode: the body of the Mode tab, drawn only from modeOptions() (a fifth mode needs no change here).
-function ModeBar({ app, tabs }) {
-  const P = getPanels();
-  React.useSyncExternalStore(P.subscribe, P.version, P.version);
-  const opts = modeOptions(), cur = opts.find(o => o.on) || opts[0];
-  const key = (e, i) => {
-    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
-    if (!step) return;
-    e.preventDefault();
-    const list = [...e.currentTarget.parentNode.querySelectorAll('[role="radio"]')], next = list[(i + step + list.length) % list.length];
-    setMode(next.dataset.mode); next.focus();
-  };
-  return (
-    <div className="mode-bar" data-testid="mode-bar">
-      <div className="mode-opts" role="radiogroup" aria-label={tr('ws.mode.aria')}>
-        {opts.map((o, i) => (
-          <button type="button" key={o.id} role="radio" data-mode={o.id} data-testid={'mode-' + o.id} aria-checked={o.on ? 'true' : 'false'} className={'mode-opt' + (o.on ? ' on' : '')} onClick={() => setMode(o.id)} onKeyDown={e => key(e, i)}>
-            <G n={o.icon} s={26} />
-            <b>{tr(o.label)}</b>
-            <small>{tr(o.desc)}</small>
-            {o.on ? <i className="mode-ck"><G n="p6:checker" s={12} /></i> : null}
-          </button>
-        ))}
-      </div>
-      {cur && cur.note ? <div className="mode-note" data-testid="mode-note">{tr(cur.note)}</div> : null}
-      {cur && cur.actions.length ? (
-        <div className="mode-acts">
-          {cur.actions.map(a => <button type="button" key={a.key} className="mode-act" data-testid={'mode-act-' + a.key} onClick={() => runAct(app, a.act, { tabs })}><G n={a.icon} s={16} />{tr(a.label)}</button>)}
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -574,7 +525,7 @@ export function FileTab({ app, m, tabs }) {
 }
 
 export function Ribbon({ app, v, tabs, extra, m }) {
-  const ready = m.ready, fuseOk = useFuse(), fuse = fuseOk && fuseActive(app.state), rp = useRibbonPref();
+  const ready = m.ready, fuseOk = useFuse(), guided = fuseOk && guidedActive(app.state), rp = useRibbonPref();
   const [pinCm, pinMenu] = usePinMenu();
   const [tbAt, setTbAt] = React.useState(null); // right-click on the ribbon: the Toolbars checklist, P6-style
   const { gid, ctx, bars } = ribbonBars(app, m, tabs, rp);
@@ -599,10 +550,10 @@ export function Ribbon({ app, v, tabs, extra, m }) {
       </React.Fragment>
     );
   };
-  const model = gid === 'model' && ready, mode = gid === 'mode' && ready;
+  const model = ready && generateActive(app.state); // Schedule > Generate: the Model steps and their views (NAV-005)
   // where AnalysisShell draws the screen (App.jsx): an analysis tab, or Projects once its store is up
   const area = ready && !model && (ANALYSIS_TABS.includes(app.state.tab) || (app.state.tab === 'projects' && !!app.projApi));
-  const flow = fuse ? <AssureFlow app={app} m={m} tabs={tabs} ctx={ctx} /> : model ? <ModelFlow app={app} m={m} tabs={tabs} ctx={ctx} /> : mode ? <ModeBar app={app} tabs={tabs} /> : null;
+  const flow = guided || model ? <>{guided ? <AssureFlow app={app} m={m} tabs={tabs} ctx={ctx} /> : null}{model ? <ModelFlow app={app} m={m} tabs={tabs} ctx={ctx} /> : null}</> : null;
   return (
     <>
     {pinMenu}

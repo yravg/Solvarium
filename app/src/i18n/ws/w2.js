@@ -428,6 +428,9 @@ const T = [
   ['ws.hdr.g_addins', 'Add-ins', 'Add-in'],
   ['ws.hdr.h_addins', 'Get, build and share add-ins, plugins and community work', 'Dapatkan, buat dan bagikan add-in, plugin dan karya komunitas'],
   ['ws.hdr.g_community', 'Community', 'Komunitas'],
+  ['ws.hdr.g_learn', 'Learn', 'Belajar'], // nav merge (ADR 0009): Tutorials, How it works and the What's new clusters
+  ['ws.rb.k_guided', 'Guided review', 'Tinjauan terpandu'],
+  ['ws.rb.tip_guided', 'Guided review: Diagnose, Fix logic, Risk and Compare, step by step in Analyse, with the Acumen Fuse style toolbars', 'Tinjauan terpandu: Diagnosis, Perbaiki logika, Risiko dan Bandingkan, langkah demi langkah di Analisis, dengan toolbar gaya Acumen Fuse'],
   ['ws.hdr.agent_access', 'Agent access', 'Akses agen'],
   ['ws.hdr.agent_access_tip', 'MCP relay, the WebMCP switch (off by default), read-only connections and the tools agents may use', 'Relai MCP, sakelar WebMCP (mati secara bawaan), koneksi hanya-baca dan alat yang boleh dipakai agen'],
   ['ws.hdr.h_tutorials', 'The real-user workflows as short animations, with their steps and Try it on Home', 'Alur kerja pengguna nyata sebagai animasi singkat, dengan langkahnya dan Coba di Beranda'],
@@ -451,6 +454,8 @@ const T = [
   ['ws.as.s_risk', 'Risk', 'Risiko'],
   ['ws.as.s_accelerate', 'Accelerate', 'Percepat'],
   ['ws.as.s_dashboard', 'Dashboard', 'Dasbor'],
+  ['ws.as.s_logic', 'Fix logic', 'Perbaiki logika'],
+  ['ws.as.s_compare', 'Compare', 'Bandingkan'],
   ['ws.hdr.h_fuse', 'Acumen Fuse flow: Projects, Diagnostics, Logic, Benchmarking, Risk, Acceleration, Dashboard, Forensics, Metrics, Fields', 'Alur Acumen Fuse: Proyek, Diagnostik, Logika, Benchmark, Risiko, Akselerasi, Dasbor, Forensik, Metrik, Bidang'],
   ['ws.hdr.views', 'Views', 'Tampilan'],
   ['ws.hdr.display', 'Display', 'Tampilan layar'],
