@@ -117,5 +117,29 @@ console.log('\n— P6 extensions: absent fields ⇒ identical schedules; present
   chk(sr.LF.A === 6 && sr.TF.A === -2, 'A late finish from B remaining late start 5 - lag 2 + remain 3 = 6, TF -2 (P6 gap: see test:analysis-parity; got LF ' + sr.LF.A + ', TF ' + sr.TF.A + ')');
 }
 
+console.log('\n— ALAP stays on its late start when that day is free —');
+{
+  const wk = [1, 1, 1, 1, 1, 1, 1];
+  const cal = E.makeCalendar('c7', 'All', wk, 0, 40);
+  const p = {
+    key: 't', name: 't', calendars: { c7: cal }, defaultCal: 'c7', horizon: 40, dataDate: 0,
+    resources: [{ id: 'R', name: 'R', cap: 5 }],
+    activities: [
+      { id: 'C', name: 'Long', dur: 10, preds: [], req: {}, cal: 'c7' },
+      { id: 'A', name: 'Late', dur: 1, preds: [], req: {}, cal: 'c7', cstr: { type: 'ALAP', day: 0 } },
+    ],
+  };
+  const cpm = E.solveCPM(p);
+  const lv = E.airl(p, ['C', 'A']);
+  const held = cpm.ok && cpm.ES.A === 9 && lv.ok && lv.S.A === 9;
+  if (!held) fail++;
+  console.log(`${held ? 'PASS' : 'FAIL'}  ALAP start stays at day 9 under level (CPM ${cpm.ES && cpm.ES.A}, level ${lv.S && lv.S.A})`);
+  const busy = { ...p, activities: p.activities.map(a => ({ ...a, req: { R: 1 } })) };
+  const lvB = E.airl(busy, ['C', 'A']);
+  const later = lvB.ok && lvB.S.A >= 9;
+  if (!later) fail++;
+  console.log(`${later ? 'PASS' : 'FAIL'}  a busy late day pushes the ALAP activity later, not earlier (level start ${lvB.S && lvB.S.A})`);
+}
+
 console.log(fail ? `\n${fail} check(s) FAILED` : '\nAll checks passed');
 process.exit(fail ? 1 : 0);
