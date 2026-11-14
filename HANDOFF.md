@@ -118,3 +118,7 @@ Owner: more Home / Assist chat area, hide/expand top bar, Focus, clearer project
 
 ## 2026-11-11, tutorials, UI audit, scheduling fixes, industry demos, SchedGen
 Agent team (Antigravity Gemini 3.8 Flash workers, Claude orchestrator and reviewers). Merged to main through int/final: tutorial manifest + Tutorials gallery F201, six chat / scheduling defects, five red suites, UI abnormality crawler, 19 UI fixes, keyboard reach (a Gemini wave missed 49 imports; caught by the SSR render suites and repaired), eight industry .sprj demos with a writer, SchedGen with seven MCP tools; owner decisions: prices final, header groups from 1600 px, SchedMate renamed Solvarium in the UI. Gate on a full checkout: every red is a timing budget under load or red on origin/main too (listed in the topic file). Detail, open items and environment notes: [docs/handoff/tutorials-audit.md](docs/handoff/tutorials-audit.md).
+
+## 2026-11-14, launch blockers checked
+
+Trademark notice on the landing page, third-party name rules in the brand note, `test-no-client-codes.mjs --history`; SOLVARIS (Class 42) found, domains, Paddle and Windows signing route checked. Detail and owner list: [docs/handoff/launch-blockers-2026-11-14.md](docs/handoff/launch-blockers-2026-11-14.md).
