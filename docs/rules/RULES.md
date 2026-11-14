@@ -8,11 +8,11 @@ The kinds are `ban-call`, `ban-import`, `ratchet-count`, `require-file`, and `sc
 
 D1. Comment lines in `app/src` may not grow. The runner counts comment-only lines. A line that also has code does not count. There is no ban on comments. The frozen count is 26091. A study of the same tree counted 25454 comment lines in JavaScript and JSX only. This runner also counts TypeScript, so the numbers differ, and the ratchet uses the runner's own count.
 
-D2. A commit made on `main` needs a body line `Evidence: <command>`. The commit-msg hook checks it. Other branches do not. Merge and revert subjects do not.
+D2. A commit made on `main` needs a body line `Evidence: <command>`. The commit-msg hook checks a local commit. A GitHub squash merge does not run that hook, so `.github/workflows/auto-merge.yml` adds `Evidence: poteto gate <sha>` when the pull request body has no such line. Other branches are not asked. Merge and revert subjects are not asked.
 
 D3. The static check is this runner.
 
-D4. Agent pull requests merge when the poteto gate is green. There is no waiting period. A red gate does not merge. See `.github/workflows/auto-merge.yml` and `.github/rulesets/main.json`.
+D4. Agent pull requests merge when the poteto gate is green. There is no waiting period. A red gate does not merge. A pull request that edits the gate itself is not auto-merged. The ruleset requires the `gate` check only, because a docs-only pull request never starts the `test` workflow. See `.github/workflows/auto-merge.yml` and `.github/rulesets/main.json`.
 
 ## What the fast run checks
 

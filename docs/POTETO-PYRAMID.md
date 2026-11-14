@@ -38,9 +38,9 @@ The in-app assistant is `app/src/agent`. It already routes edits through `normal
 
 ## Merge
 
-D4. `.github/workflows/poteto-gate.yml` runs typecheck, rules, `test:engine`, `test:cpm-props`, the benchmark budget, the e2e smoke, and the 45 second Bombadil run. `.github/workflows/auto-merge.yml` turns on GitHub auto-merge after that workflow succeeds. A red run does not merge. There is no waiting period. `.github/workflows/revert-rate.yml` writes a weekly revert count into the job summary.
+D4. `.github/workflows/poteto-gate.yml` runs typecheck, rules, `test:engine`, `test:cpm-props`, the benchmark budget, the e2e smoke, and the 45 second Bombadil run. `.github/workflows/auto-merge.yml` squash-merges after that workflow succeeds, and it writes an `Evidence:` line onto the squash commit. It does not merge a pull request that edits the gate files or retargets those npm scripts. It also waits for the existing `test` check when that check exists, and it merges a docs-only pull request without it, because `test.yml` does not start for docs. A red run does not merge. There is no waiting period. `.github/workflows/revert-rate.yml` writes a weekly revert count into the job summary.
 
-`.github/rulesets/main.json` is the branch ruleset an admin still has to apply. This agent cannot change GitHub branch protection. Until that ruleset is active, a direct push to `main` is not blocked by the gate. The commit-msg hook still requires `Evidence:` on `main`.
+`.github/rulesets/main.json` requires the `gate` check only. Requiring `test` as well would leave a docs-only pull request waiting for a check that never starts. An admin still has to apply the ruleset. This agent cannot change GitHub branch protection. Until that ruleset is active, a direct push to `main` is not blocked by the gate. The commit-msg hook still requires `Evidence:` on a local `main` commit.
 
 ## Benchmark
 
