@@ -1,0 +1,451 @@
+{
+ "status": "SIGNED OFF by the owner on 14 Nov 2026. Not built in the app yet.",
+ "summary": "14 header groups become 9. Add-ins and Community stay as their own tabs (owner, 14 Nov 2026). Every existing screen and window keeps a place; nothing is removed. Names of screens are proposals.",
+ "rules": [
+  {
+   "id": "R1",
+   "rule": "One home per screen",
+   "detail": "Every screen and window sits in exactly one group and has one name. Today the health screens are reachable from both Analyse and Assure and carry five names (Assure, Assurance, SolvaHealth, Validation, Quality)."
+  },
+  {
+   "id": "R2",
+   "rule": "No silent jump",
+   "detail": "A control never moves the user to another group without saying so. A link that leaves the group shows its destination on the control (for example 'Open in Gantt') and the app shows a Back chip. Today 56 ribbon controls and 54 in-screen links change group without notice."
+  },
+  {
+   "id": "R3",
+   "rule": "A group always has screens",
+   "detail": "No group without a screen of its own. Mode becomes a switch in the top bar. Assure becomes the guided review inside Analyse. Model becomes the Generate screen in Schedule. New moves into Learn. Add-ins and Community keep their tabs."
+  },
+  {
+   "id": "R4",
+   "rule": "Tools by job, not by registry category",
+   "detail": "Windows are listed under the screen they work on. Today 97 of 191 windows are reachable only through one group's Features menu, placed by registry category (the TIA wizard sits under Report)."
+  },
+  {
+   "id": "R5",
+   "rule": "All groups visible on a laptop",
+   "detail": "Nine short labels fit from 1280 px with the search field beside them. Today 1440 px shows 8 groups and folds 6 into More; 1100 px shows 4 and folds 10."
+  }
+ ],
+ "groups": [
+  {
+   "id": "home",
+   "label": "Home",
+   "from": [
+    "home"
+   ],
+   "screens": [
+    {
+     "key": "home",
+     "label": "Home",
+     "from": [
+      "home"
+     ],
+     "shot": "home.jpg"
+    }
+   ]
+  },
+  {
+   "id": "plan",
+   "label": "Plan",
+   "from": [
+    "plan"
+   ],
+   "screens": [
+    {
+     "key": "projects",
+     "label": "Projects",
+     "from": [
+      "projects"
+     ],
+     "shot": "projects.jpg",
+     "subs": [
+      "Projects",
+      "Portfolio",
+      "Setup",
+      "Plan & limits",
+      "Admin · Plans"
+     ]
+    },
+    {
+     "key": "dash",
+     "label": "Dashboard",
+     "from": [
+      "dash"
+     ],
+     "shot": "dash.jpg"
+    },
+    {
+     "key": "data",
+     "label": "Data",
+     "from": [
+      "data"
+     ],
+     "shot": "data.jpg"
+    },
+    {
+     "key": "contract",
+     "label": "Contract",
+     "from": [
+      "contract"
+     ],
+     "shot": "contract.jpg"
+    }
+   ]
+  },
+  {
+   "id": "schedule",
+   "label": "Schedule",
+   "from": [
+    "schedule",
+    "resources",
+    "model"
+   ],
+   "screens": [
+    {
+     "key": "gantt",
+     "label": "Gantt",
+     "from": [
+      "gantt"
+     ],
+     "shot": "gantt.jpg"
+    },
+    {
+     "key": "timecost",
+     "label": "Resources & cost",
+     "from": [
+      "timecost (group Resources, screen SolvaCost)"
+     ],
+     "shot": "timecost.jpg",
+     "subs": [
+      "Crash",
+      "Candidates",
+      "Network"
+     ]
+    },
+    {
+     "key": "generate",
+     "label": "Generate",
+     "from": [
+      "group Model: Scope, Zones, Methods, Generate, Optimize, Compare, 4D"
+     ],
+     "shot": null,
+     "note": "Today a group with no screen; its seven steps open floating windows. Proposed as one screen with the seven steps as a stepper. Not drawn from a real screen."
+    },
+    {
+     "key": "sim",
+     "label": "Placement tour",
+     "from": [
+      "sim (today named Simulate)"
+     ],
+     "shot": "sim.jpg",
+     "note": "Renamed because 'Simulate' also names the Monte Carlo button in Analyse."
+    }
+   ]
+  },
+  {
+   "id": "analyse",
+   "label": "Analyse",
+   "from": [
+    "analyse",
+    "fuse (Assure)",
+    "risk"
+   ],
+   "screens": [
+    {
+     "key": "health",
+     "label": "Health",
+     "from": [
+      "assurance > Quality, Scorecard, Metrics, Ribbon, Fuse",
+      "valid (Validation)",
+      "window F85"
+     ],
+     "shot": "valid.jpg",
+     "subs": [
+      "Checks",
+      "Scorecard",
+      "Metrics"
+     ],
+     "note": "One screen, one metric-set picker (DCMA 14, Solvarium, Fuse). Today three calculation paths show on 10+ surfaces. The three engines stay; the picker chooses which one scores."
+    },
+    {
+     "key": "logic",
+     "label": "Logic",
+     "from": [
+      "assurance > Cleanse",
+      "window F191 Logic review",
+      "Schedule ribbon 'Logic'"
+     ],
+     "shot": "assurance.jpg"
+    },
+    {
+     "key": "delay",
+     "label": "Delay",
+     "from": [
+      "forensics > Windows, Half-step, TIA, EoT register",
+      "windows F113 TIA wizard, F112 As-planned vs as-built"
+     ],
+     "shot": "forensics.jpg",
+     "subs": [
+      "Windows",
+      "Half-step",
+      "TIA",
+      "EoT register"
+     ]
+    },
+    {
+     "key": "compare",
+     "label": "Compare",
+     "from": [
+      "forensics > Compare, Trend",
+      "windows F36 Comparison, F62 Trend"
+     ],
+     "shot": "forensics.jpg",
+     "subs": [
+      "Versions",
+      "Trend"
+     ]
+    },
+    {
+     "key": "drag",
+     "label": "Drag & float",
+     "from": [
+      "drag (SolvaDrag)",
+      "window F06 Float, drag & criticality"
+     ],
+     "shot": "drag.jpg"
+    },
+    {
+     "key": "risk",
+     "label": "Risk",
+     "from": [
+      "group Risk, screen SolvaRisk (10 sub-screens)",
+      "Assure step 'Risk'"
+     ],
+     "shot": "risk.jpg",
+     "subs": [
+      "Inputs",
+      "Register",
+      "Results",
+      "Paths",
+      "Exposure",
+      "Cost risk",
+      "Scenarios",
+      "Weather windows",
+      "Acumen Risk"
+     ]
+    },
+    {
+     "key": "parity",
+     "label": "Parity & benchmark",
+     "from": [
+      "assurance > Parity, Benchmark",
+      "risk > Benchmark",
+      "planlab (PlanLab parity)"
+     ],
+     "shot": "planlab.jpg",
+     "subs": [
+      "Parity",
+      "Benchmark",
+      "PlanLab parity"
+     ]
+    }
+   ],
+   "guided": {
+    "label": "Guided review",
+    "from": "group Assure workflow: Projects, Diagnose, Risk, Accelerate, Dashboard",
+    "steps": [
+     {
+      "label": "Diagnose",
+      "screen": "health"
+     },
+     {
+      "label": "Fix logic",
+      "screen": "logic"
+     },
+     {
+      "label": "Risk",
+      "screen": "risk"
+     },
+     {
+      "label": "Compare",
+      "screen": "compare"
+     }
+    ],
+    "note": "A stepper that stays inside Analyse. Today clicking Assure lands on Plan > Projects and all 10 of its buttons open screens owned by other groups."
+   }
+  },
+  {
+   "id": "report",
+   "label": "Report",
+   "from": [
+    "report"
+   ],
+   "screens": [
+    {
+     "key": "reports",
+     "label": "Reports",
+     "from": [
+      "reports"
+     ],
+     "shot": "reports.jpg",
+     "subs": [
+      "Reports",
+      "Monthly",
+      "Trace"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "assist",
+   "label": "Assist",
+   "from": [
+    "assist (Agent, Models)"
+   ],
+   "screens": [
+    {
+     "key": "agent",
+     "label": "Agent",
+     "from": [
+      "agent",
+      "reports > Agent"
+     ],
+     "shot": "agent.jpg"
+    },
+    {
+     "key": "models",
+     "label": "Models",
+     "from": [
+      "models"
+     ],
+     "shot": "models.jpg"
+    }
+   ]
+  },
+  {
+   "id": "addins",
+   "label": "Add-ins",
+   "from": [
+    "addins"
+   ],
+   "screens": [
+    {
+     "key": "addins",
+     "label": "Add-ins Store",
+     "from": [
+      "addins (unchanged)"
+     ],
+     "shot": "addins.jpg"
+    }
+   ]
+  },
+  {
+   "id": "community",
+   "label": "Community",
+   "from": [
+    "community"
+   ],
+   "screens": [
+    {
+     "key": "community",
+     "label": "Community",
+     "from": [
+      "community (unchanged)"
+     ],
+     "shot": "community.jpg"
+    }
+   ]
+  },
+  {
+   "id": "learn",
+   "label": "Learn",
+   "from": [
+    "assist (How it works, Tutorials)",
+    "new"
+   ],
+   "screens": [
+    {
+     "key": "featuremap",
+     "label": "Feature map",
+     "from": [],
+     "shot": null,
+     "note": "NEW: the heatmap. Features against the project information they use, and what the open project has."
+    },
+    {
+     "key": "tutorials",
+     "label": "Tutorials",
+     "from": [
+      "tutorials"
+     ],
+     "shot": "tutorials.jpg"
+    },
+    {
+     "key": "how",
+     "label": "How it works",
+     "from": [
+      "how"
+     ],
+     "shot": "how.jpg"
+    },
+    {
+     "key": "new",
+     "label": "What's new",
+     "from": [
+      "group New (opens window F102)"
+     ],
+     "shot": null
+    }
+   ]
+  }
+ ],
+ "chrome": {
+  "mode": "The Mode group (Solvarium, Primavera P6, Spider Project, PlanLab) becomes a switch in the top bar beside the project name. It is the app type, not a place.",
+  "file": "File, Views and Menus stay where they are."
+ },
+ "ownerDecisions": [
+  {
+   "id": "Q1",
+   "question": "Merge Risk into Analyse?",
+   "recommend": "Decided by the owner on 14 Nov 2026: yes, as recommended. Risk is one screen with 10 sub-screens; the 2026-11-07 rule says no group for one window. risk and assure are the most similar pair in the data matrix (0.86).",
+   "alternative": "None: closed."
+  },
+  {
+   "id": "Q2",
+   "question": "Merge Resources into Schedule?",
+   "recommend": "Decided by the owner on 14 Nov 2026: yes, as recommended. Resources owns one screen (solvacost) and its 'resources' button already opens the gantt.",
+   "alternative": "None: closed."
+  },
+  {
+   "id": "Q3",
+   "question": "Community and Add-ins: own tabs or merged?",
+   "recommend": "Decided by the owner on 14 Nov 2026: both stay as their own header tabs. Board decision CP06 stands.",
+   "alternative": "None: closed."
+  },
+  {
+   "id": "Q4",
+   "question": "Move Mode out of the group row into the top bar?",
+   "recommend": "Decided by the owner on 14 Nov 2026: yes, as recommended. It reverses requirement m1 of the p6 mode prd (mode as a ribbon tab right after home).",
+   "alternative": "None: closed."
+  },
+  {
+   "id": "Q5",
+   "question": "Model as a Generate screen inside Schedule?",
+   "recommend": "Decided by the owner on 14 Nov 2026: yes, as recommended. It reverses the owner's 4 nov choice of model as a header tab; three of its views are not built yet.",
+   "alternative": "None: closed."
+  },
+  {
+   "id": "Q6",
+   "question": "Names: Health, Logic, Delay, Compare, Drag & float instead of SolvaHealth, SolvaForensic, SolvaDrag, Validation?",
+   "recommend": "Decided by the owner on 14 Nov 2026: yes, as recommended. Plain names in the navigation; keep the solva names as product names in titles and reports.",
+   "alternative": "None: closed."
+  },
+  {
+   "id": "Q7",
+   "question": "One Health screen with a metric-set picker, replacing Quality, Scorecard, Metrics, Ribbon, Fuse and Validation as separate places?",
+   "recommend": "Decided by the owner on 14 Nov 2026: yes, as recommended. All three engines stay and stay selectable. no check is removed.",
+   "alternative": "None: closed."
+  }
+ ]
+}
