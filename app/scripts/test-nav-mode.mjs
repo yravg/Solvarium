@@ -72,7 +72,8 @@ const tabsSeen = pl.flatMap(g => g.items.filter(i => i.type === 'tab').map(i => 
 eq([...tabsSeen].sort(), [...tabKeys].sort(), 'every screen is in exactly one group');
 eq(new Set(tabsSeen).size, tabsSeen.length);
 eq(pl.find(g => g.id === 'diagrams').items.map(i => i.icon), ['gantt', 'rgantt', 'mgantt', 'wbs', 'obs', 'network', 'tl', 'map', 'dash'], 'the diagrams of the project window');
-eq(pl.find(g => g.id === 'more').items.filter(i => i.type === 'tab').map(i => i.key), ['home', 'agent', 'models', 'how', 'tutorials', 'projects', 'contract', 'sim', 'assurance', 'forensics', 'drag', 'valid', 'planlab', 'addins', 'community'], 'a screen with no group of its own goes to More tools, in ribbon order (Home, then Assist)');
+// the ribbon order is the nine groups of ADR 0009 (Plan second, Learn last)
+eq(pl.find(g => g.id === 'more').items.filter(i => i.type === 'tab').map(i => i.key), ['home', 'projects', 'contract', 'sim', 'assurance', 'forensics', 'drag', 'valid', 'planlab', 'agent', 'models', 'addins', 'community', 'how', 'tutorials'], 'a screen with no group of its own goes to More tools, in ribbon order (Home, then Plan)');
 eq(pl.find(g => g.id === 'more').items.filter(i => i.type === 'win').map(i => i.id), ['F75', 'F78', 'F36'], 'and so do the portfolio, its expenses and the comparison');
 const wins = pl.flatMap(g => g.items.filter(i => i.type === 'win'));
 eq(new Set(wins.map(i => i.id + '|' + i.sub)).size, wins.length, 'no two launchers open the same window on the same view');

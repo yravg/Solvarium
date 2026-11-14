@@ -5588,29 +5588,33 @@
       "id": "NAV-001",
       "area": "NAV",
       "title": "GROUPS holds the nine groups in this order; every tab is in exactly one group; old group ids resolve through an alias table",
-      "status": "missing",
-      "prd": "docs/requirements/nav-merge.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/nav-merge.prd.md",
+      "date": "2026-11-14"
     },
     {
       "id": "NAV-002",
       "area": "NAV",
       "title": "All nine groups show from 1280 px (visibleGroups(1280).more is empty)",
-      "status": "missing",
-      "prd": "docs/requirements/nav-merge.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/nav-merge.prd.md",
+      "date": "2026-11-14"
     },
     {
       "id": "NAV-003",
       "area": "NAV",
       "title": "Mode is a top-bar switch, visible in every mode; no Mode header group",
-      "status": "missing",
-      "prd": "docs/requirements/nav-merge.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/nav-merge.prd.md",
+      "date": "2026-11-14"
     },
     {
       "id": "NAV-004",
       "area": "NAV",
       "title": "Assure is a Guided review stepper inside Analyse (Diagnose, Fix logic, Risk, Compare); the header always shows the true group; the other Assure buttons stay as ",
-      "status": "missing",
-      "prd": "docs/requirements/nav-merge.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/nav-merge.prd.md",
+      "date": "2026-11-14"
     },
     {
       "id": "NAV-005",
@@ -5630,15 +5634,17 @@
       "id": "NAV-007",
       "area": "NAV",
       "title": "Resources ribbon and Risk ribbon commands are reachable from Schedule and Analyse; no ribbon item is dropped (ribbon map, 0 dropped)",
-      "status": "missing",
-      "prd": "docs/requirements/nav-merge.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/nav-merge.prd.md",
+      "date": "2026-11-14"
     },
     {
       "id": "NAV-008",
       "area": "NAV",
       "title": "Every old #tab= name, old group name and G+letter key resolves",
-      "status": "missing",
-      "prd": "docs/requirements/nav-merge.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/nav-merge.prd.md",
+      "date": "2026-11-14"
     },
     {
       "id": "NAV-010",

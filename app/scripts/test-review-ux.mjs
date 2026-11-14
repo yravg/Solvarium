@@ -51,7 +51,7 @@ for (const [w, h, min] of [[1440, 900, 11], [1280, 800, 8], [1024, 768, 6]]) {
   const top = await pg.evaluate(() => Math.round(document.querySelector('[data-testid^="gt-row-"]').getBoundingClientRect().top));
   const n = await visibleRows(pg);
   ok(n >= min, 'at least ' + min + ' rows visible (' + n + ', first row at y=' + top + ')');
-  ok(await pg.locator('[data-testid="fuse-strip"]').count() === 0 && await pg.locator('[data-testid="hdr-group-fuse"], [data-testid="hdr-more"]').count() >= 1, 'the Fuse strip shows only in Fuse mode; the Fuse group tab is on by default (under More when the window is narrow)');
+  ok(await pg.locator('[data-testid="fuse-strip"]').count() === 0, 'the Fuse strip shows only with Guided review on (Analyse > rb-guided, ADR 0009)');
   ok(await pg.locator('[data-testid="gantt-playbar"]').count() === 0 && await pg.locator('[data-testid="gantt-play-strip"]').count() === 1, 'Playback is a closed strip until opened');
   const hdr = await pg.evaluate(() => { const ks = [...document.querySelectorAll('[data-testid="kpi-chips"] .kc')].filter(e => e.offsetWidth), lv = document.querySelector('[data-testid="level-airl"]'); const last = ks[ks.length - 1]; return { n: ks.length, gap: last && lv ? Math.round(lv.getBoundingClientRect().left - last.getBoundingClientRect().right) : null, clip: ks.filter(e => e.scrollWidth > e.clientWidth + 1).length }; });
   ok(hdr.n >= (w >= 1280 ? 3 : 1) && hdr.clip === 0, 'UX-09: ' + hdr.n + ' KPI cells in the status bar, none clipped');

@@ -41,7 +41,7 @@ import AnalysisShell from './views/analysis/Shell.jsx';
 import { LazyBody } from './workspace/shell/LazyBody.jsx';
 import { ANALYSIS_TABS } from './analysis/context.js';
 import { MAIN_TABS, LAB_TABS } from './workspace/logic/headerNav.js';
-import { ribbonGroup } from './workspace/logic/ribbon.js';
+import { generateActive } from './workspace/logic/ribbon.js';
 import { calcState, staleNote } from './workspace/logic/calcState.js';
 import { tabLabelKey } from './ids.js';
 import { visibleTab, checksName } from './workspace/logic/tenantConfig.js';
@@ -744,7 +744,7 @@ export default class App extends React.Component {
           <React.Suspense fallback={<div className="ws-loading" data-testid="tab-loading"><Skeleton lines={6} label={tr('shell.tab_loading')} /></div>}>
           {this.state.tab === 'home' ? <HomeTab app={this} v={v} /> : null}
           {this.state.tab === 'projects' && pv ? <AnalysisShell ctx={this.analysisCtx(v)} home={<ProjectsHome pv={pv} />} /> : null}
-          {ANALYSIS_TABS.includes(this.state.tab) ? <AnalysisShell ctx={this.analysisCtx(v)} noStrip={ribbonGroup(this) === 'model'} /> : null}
+          {ANALYSIS_TABS.includes(this.state.tab) ? <AnalysisShell ctx={this.analysisCtx(v)} noStrip={generateActive(this.state)} /> : null}
           {this.state.tab === 'contract' ? <div className="ws-page" style={{ height: '100%', overflow: 'auto' }}><F189Window api={this.wsApi()} props={{ page: true }} /></div> : null}
           {this.state.tab === 'planlab' ? <F90Window api={this.wsApi()} /> : null}
           {this.state.tab === 'addins' ? <div className="ws-page" style={{ height: '100%', overflow: 'auto' }}><F171Window api={this.wsApi()} props={{ page: true }} /></div> : null}

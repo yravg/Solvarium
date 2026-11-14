@@ -15,7 +15,8 @@ const feats = (await loadFeatures()).map(x => x.d), features = new Map(feats.map
 const t = (k, v) => Object.entries(v || {}).reduce((s, [a, b]) => s.replace('{' + a + '}', b), w2.en[k] || k);
 const ctx = { t, features, nameOf: (id) => (features.get(id) ? features.get(id).name : id), role: 'admin', tab: 'gantt', canUndo: true, canRedo: true, windows: [], panels: {} };
 
-ok(GROUPS.some(g => g.id === 'model' && !g.tabs.length) && BAR_GROUPS.some(g => g.id === 'model'), 'Model is a header group with no screen of its own, and carries toolbars');
+// ADR 0009 / NAV-005: Model is no header group any more; it stays a command set (toolbars), shown by Schedule > Generate
+ok(!GROUPS.some(g => g.id === 'model') && BAR_GROUPS.some(g => g.id === 'model' && !g.tabs.length), 'Model is a toolbar set with no screen, not a header group');
 const bars = ribbonModel('model', ctx, {}), { steps, tools } = bars.flow;
 ok(steps.map(s => s.id).join() === 'scope,zones,methods,generate,optimize,compare,fourd', 'seven steps: Scope, Zones, Methods, Generate, Optimize, Compare, 4D / Dashboard');
 ok(t('ws.model.s_generate') === 'Generate' && t('ws.model.tip') === 'Model-based scheduling: ALICE and Intelligent Scheduling', 'step 4 is "Generate"; the tab tooltip names ALICE and Intelligent Scheduling');

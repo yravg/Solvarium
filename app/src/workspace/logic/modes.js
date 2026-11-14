@@ -1,10 +1,12 @@
-// The Mode tab (owner, 2026-11-07): one plug-in point for the app type a user works in. The ribbon draws MODES and runs each action through
+// Mode (owner, 2026-11-07; a top-bar switch since ADR 0009): one plug-in point for the app type a user works in. The Mode switch draws MODES and runs each action through
 // barActions, so a later wave adds a mode by adding one entry here. Per user, in the shell's panel store (header.mode); no project data changes.
 //   MODES entry = { id, label, icon, desc, actions, note?, menuBar, layoutGroup }
 //   action      = { key, label, icon, act }   (act = a barActions action: { do: 'layout-open' } | { do: 'open', id } | { do: 'tab', tab } | { do: 'gantt-style', style })
 // menuBar: the P6 / Spider Mode bars land here (PM-002 / SM-003); layoutGroup: the Open Layout group (P6BP-232).
 // The panel store registers itself (bindModeStore) so this module never imports panels.js: panels.js reads DEFAULT_MODE / MODE_IDS from here.
 export const DEFAULT_MODE = 'solvarium';
+// the top-bar Mode switch (shell/ModeSwitch.jsx) is open while app.state.menu holds this id; the P6 / Spider "Solvarium > Mode..." routes open it
+export const MODE_MENU = 'hdr-mode';
 
 const P6_ACTIONS = [
   { key: 'layout', label: 'ws.mode.a_layout', icon: 'p6:layout-open', act: { do: 'layout-open' } },

@@ -48,7 +48,8 @@ for (const tab of tabs) {
   const ctx = makeAnalysisContext({ tab: 'forensics', subState: { forensics: 'compare' }, go: () => {}, v: {}, E: null, project: null, datasetKey: 'construction', an: {}, setAn: () => {}, toast: () => {} });
   const h = M.renderToString(M.createElement(M.Shell, { ctx, noStrip: true }));
   ok(!h.includes('data-testid="analysis-strip"') && h.includes('an-body'), 'noStrip (Model ribbon open) drops the screen sub-tab strip, the screen still renders');
-  ok(/noStrip=\{ribbonGroup\(this\) === 'model'\}/.test(appSource()), 'App passes noStrip while the Model ribbon is open');
+  // ADR 0009 / NAV-005: the Model ribbon is now Schedule > Generate (ribbon.js generateActive)
+  ok(/noStrip=\{generateActive\(this\.state\)\}/.test(appSource()), 'App passes noStrip while Schedule > Generate shows the Model steps');
   // the sub-tabs sit in their own row under the ribbon (Ribbon.jsx AreaSubs), as the Model tab draws its views; the screen strip keeps caption and tags
   const s = M.renderToString(M.createElement(M.Shell, { ctx }));
   ok(s.includes('data-testid="analysis-strip"') && !s.includes('data-testid="sub-compare"'), 'the screen strip no longer draws the sub-tab pills');

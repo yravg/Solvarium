@@ -21,6 +21,13 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'nav-1114', date: '2026-11-14', title: 'Easier navigation', entries: [
+    e('NAV-001', 'improved', 'Nine header groups', 'The header has nine groups that all fit from 1280 px: Home, Plan, Schedule, Analyse, Report, Assist, Add-ins, Community and Learn. Resources and cost is in Schedule, Risk in Analyse; Mode is a switch in the top bar; Analyse > Guided review walks Diagnose, Fix logic, Risk and Compare without leaving Analyse; Schedule > Generate shows the Model steps. Old links and G keys still work.',
+      t('gantt', 'hdr-group-analyse', 'All nine groups fit the tab row.'),
+      t('assurance', 'rb-guided', 'Guided review: four steps inside Analyse.'),
+      t('gantt', 'rb-generate', 'Generate: the Model steps in Schedule.'),
+      t('gantt', 'hdr-mode', 'Mode is a switch in the top bar.')),
+  ] },
   { id: 'chrome-1114', date: '2026-11-14', title: 'Sub-tabs under the ribbon', entries: [
     e('T-SUBS-RIB', 'improved', 'Analysis sub-tabs under the ribbon', 'Assurance, Forensics, Risk, Time-Cost, Reports and Projects show their sub-tabs in a row under the ribbon, with an icon each, the way the Model tab shows its views. The Model tab no longer shows a second strip from the screen behind it.',
       t('forensics', 'area-subs', 'The sub-tabs of the open screen sit in this row under the ribbon.')),
@@ -363,7 +370,7 @@ export const RELEASES = [
   ] },
   { id: 'model-11', date: '2026-11-04', title: 'Model tab', entries: [
     gap(e('SOLIS-MT', 'new', 'Model tab: ALICE and Intelligent Scheduling', 'A new Model tab beside Assure walks the work in seven steps: Scope, Zones, Methods, Generate, Optimize, Compare, 4D / Dashboard. Each step shows its views beside the strip and as sub-tabs under the ribbon; a view opens its window (Recipes on its tab, PlanLab parity on its row, the IFC 4D window). Views not built yet stay greyed with the stage that brings them. The same screens sit on the Import, IFC, Methods, Generate, Optimize and Export toolbars.',
-      t('gantt', 'hdr-group-model', 'Open the Model tab.'),
+      t('gantt', 'rb-generate', 'Turn on Schedule > Generate.'), // the Model tab became the Generate toggle of Schedule (ADR 0009, NAV-005)
       t('gantt', 'model-s-methods', 'Pick a step; its views show beside the strip and as sub-tabs.')), 'Zone editor, methodology editor, generate from template and the other Intelligent Scheduling screens arrive in stages S3 to S7.'),
     e('AD-80', 'new', 'Recreate a dashboard from a picture', 'Add a page and use Recreate from… to drop a screenshot, a short video or a public link of a dashboard you like. Skedy reads its layout, chart forms and titles, never its numbers, fills every tile from your project and shows how close it gets; nothing changes before Accept.',
       t('dash', 'dash-add-page', 'Add a page, then drop a picture under Recreate from….')),

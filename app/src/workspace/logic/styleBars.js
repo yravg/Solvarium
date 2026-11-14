@@ -4,6 +4,7 @@
 import { canOpen } from '../registry.js';
 import { lockOf } from './editions.js';
 import { P6_BARS, p6Key, slugOf, twinOf } from './p6Toolbars.js';
+import { canonGroup } from './headerNav.js';
 
 export const STYLES = [
   { id: 'p6', label: 'P6 style', tip: 'P6-style toolbars' },
@@ -26,7 +27,7 @@ const BARS = [
   ['sp', 'risk', 'risk', 'Spider Risk', [['Analyze risks', 'alert', 'f:F43'], ['Monte Carlo', 'play', 'f:F66'], ['Three scenarios', 'layers', 'f:F60'], ['Targets', 'flag', 'f:F63']]],
   // Deltek Acumen Fuse & Risk (Acumen 8.11 help, Ribbon Commands pages): one toolbar per ribbon group of each Acumen tab, captioned as Acumen
   // names it, each button on the SchedMate screen that does that job (Acumen commands with no SchedMate screen are left out). A bar id starts
-  // with its Acumen tab (s1 = S1 // Projects ... fi = Fields); 'file' = the application menu, on every tab. Home 'fuse' only: Maintain never carries them.
+  // with its Acumen tab (s1 = S1 // Projects ... fi = Fields); 'file' = the application menu, on every tab. Home 'fuse': shown while Guided review is on (styleBars).
   ['fuse', 'file', 'fuse', 'Application Menu', [['New', 'plus', 'act:new-project', 'New workbook'], ['Open', 'folder', 'cmd:open-storage'], ['Save', 'save', 'act:save'], ['Print', 'print', 'cmd:print-preview'], ['Options', 'sliders', 'f:F40', 'Deltek Acumen Options']]],
   ['fuse', 's1-data', 'fuse', 'Get External Data From', [['Primavera', 'dl', 'f:F16', 'Oracle Primavera (P6 XER / XML)'], ['Excel', 'dl', 'f:F16', 'Microsoft Excel'], ['MS Project', 'dl', 'f:F16', 'Microsoft Project (XML)']]],
   ['fuse', 's1-import', 'fuse', 'Import', [['Import All', 'dl', 'f:F16', 'Import All Projects'], ['Projects', 'folder', 'tab:projects', 'Projects pane']]],
@@ -94,7 +95,7 @@ const fuseStep = (id, ctx) => id === 'file' || id.split('-')[0] === fuseTab(ctx)
 
 // One P6-style toolbar. Off-by-default buttons carry dOff; a command with no Solvarium function is disabled, says so and has no action.
 function p6Bar([id, home, caption, rows], ctx, tabs) {
-  return { id: 'p6.' + id, gid: home, style: 'p6', c: { id, label: ctx.t(p6Key(caption)), labelKey: p6Key(caption), items: rows.map(([label, on, spec, icon, was, hint]) => {
+  return { id: 'p6.' + id, gid: canonGroup(home), style: 'p6', c: { id, label: ctx.t(p6Key(caption)), labelKey: p6Key(caption), items: rows.map(([label, on, spec, icon, was, hint]) => {
     const labelKey = p6Key(label), text = ctx.t(labelKey), r = spec ? resolve(spec, ctx, tabs) : { disabled: true, reason: ctx.t('ws.rb.p6_na') };
     return { key: 'p6:' + id + ':' + slugOf(label), label: text, labelKey, icon: 'p6:' + icon, testid: 'rb-p6-' + (was || id + '-' + slugOf(label)), spec, twin: twinOf(spec), ...(on ? {} : { dOff: true }), ...(hint ? { hint } : {}), ...r, tip: text + (hint ? ' (' + hint + ')' : '') };
   }) } };
@@ -111,12 +112,13 @@ export function allToolbars(p6, rest, rp) {
   return [...p6, ...left];
 }
 
-// The style toolbars of the ribbon as { id, gid, style, c }. maintain on = all of them; off = the ones whose home group is `gid`.
-// The Fuse tab always shows its own (Fuse home) toolbars only, those of the open step, and Maintain leaves them out of every other group.
+// The style toolbars of the ribbon as { id, gid, style, c }. maintain on = all of them; off = the ones whose home group is `gid` (an old home such as
+// 'resources' or 'risk' reads as its new group). The Fuse style toolbars (home 'fuse', ids fuse.*) show only while Guided review is on (ctx.guided,
+// NAV-004), those of the open step, on whatever group the open screen belongs to.
 export function styleBars(gid, ctx, tabs, maintain) {
-  const show = (home) => (gid === 'fuse' || home === 'fuse' ? home === gid : maintain || home === gid);
+  const show = (home) => (home === 'fuse' ? !!ctx.guided : maintain || canonGroup(home) === gid);
   return [...P6_BARS.filter(b => show(b[1])).map(b => p6Bar(b, ctx, tabs)), ...BARS.filter(([, id, home]) => show(home) && (home !== 'fuse' || fuseStep(id, ctx))).map(([style, id, home, label, items]) => ({
-    id: style + '.' + id, gid: home, style,
+    id: style + '.' + id, gid: home === 'fuse' ? home : canonGroup(home), style,
     c: { id, label, items: items.map(([l, icon, spec, full, was]) => ({ key: style + ':' + id + ':' + slug(l), label: l, icon, tip: full || l, testid: was || 'rb-' + style + '-' + id + '-' + slug(l), spec, ...resolve(spec, ctx, tabs) })) },
   }))];
 }

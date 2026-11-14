@@ -92,13 +92,14 @@ try {
   eq(W.recentEntries(7, now, R).map(x => x.id), ['A1', 'B1', 'C1'], 'New lists shipped work: a coming-soon entry stays out');
   const { ribbonModel } = await import('../src/workspace/logic/ribbon.js');
   const HN = await import('../src/workspace/logic/headerNav.js');
-  ok(HN.GROUPS.some(g => g.id === 'new') && HN.BAR_GROUPS.some(g => g.id === 'new'), 'New is a header tab, and a toolbar when the ribbon keeps its groups (Maintain)');
-  const m = ribbonModel('new', { t: (k) => k, features: new Map(), nameOf: (x) => x, role: 'planner', tab: 'gantt', now }, {});
+  // ADR 0009: the New tab became the What's new clusters of Learn (NAV-006 brings its own screen in stage 1b)
+  ok(!HN.GROUPS.some(g => g.id === 'new') && HN.canonGroup('new') === 'learn' && HN.BAR_GROUPS.some(g => g.id === 'learn'), 'New lives on the Learn ribbon, and a toolbar when the ribbon keeps its groups (Maintain)');
+  const m = ribbonModel('learn', { t: (k) => k, features: new Map(), nameOf: (x) => x, role: 'planner', tab: 'gantt', now }, {});
   const since = m.find(c => c.id === 'since'), top = m.find(c => c.id === 'newest');
   eq(since.items.map(i => i.act.props.days), [1, 3, 5, 7, null], 'the ribbon offers 1, 3, 5, 7 days and everything');
   ok(since.items.every(i => i.act.do === 'open' && i.act.id === 'F102'), 'each one opens the What\'s new window');
   ok(top && top.items[0].rows.length === 6 && top.items[0].rows.every(i => i.act.props.play), 'the six newest are in one menu, full titles, one click each');
-  ok(!m.some(c => c.id === 'edit'), 'New carries no Edit toolbar');
+  ok(!m.some(c => c.id === 'edit'), 'Learn (with the New clusters) carries no Edit toolbar');
   for (const k of ['ws.hdr.g_new', 'ws.wn.c_since', 'ws.wn.c_newest', 'ws.wn.d_1', 'ws.wn.d_n', 'ws.wn.d_all', 'ws.wn.d_tip', 'ws.wn.tour_sel', 'ws.wn.pick_of']) ok(wn.en[k] && wn.id[k], 'string ' + k);
 }
 

@@ -1,7 +1,7 @@
 // The ribbon (Option A): the commands of the active header group in labelled clusters. Pure data; Ribbon.jsx draws it and runs `act` through
 // barActions.runAct (or `onClick` when the item brings its own). Every screen of the group is a button in the first cluster, so no tab can be dropped.
 //   item = { key, label, icon, tip, hint?, act?, onClick?, testid?, on?, disabled?, reason?, special?: 'undo' | 'redo' | 'save' | 'dock' }
-import { GROUPS, BAR_GROUPS, GO_KEYS, groupOf } from './headerNav.js';
+import { GROUPS, BAR_GROUPS, GO_KEYS, groupOf, canonGroup } from './headerNav.js';
 import { canOpen, CATEGORIES } from '../registry.js';
 import { lockOf } from './editions.js';
 import { CALC, buildMenuBar, calcOff } from './menuBar.js';
@@ -34,9 +34,8 @@ const EXTRA = {
   plan: [['project', ['f:F05', 'f:F182', 'm:project', 'm:action', 'm:filter']]],
   // the mock's Schedule toolbars: Edit (below), Calculate, Layout, Display; the Gantt Menus entry stays in the Menus dropdown
   schedule: [['calc', [...CALC.map(([c]) => 'calc:' + c), 'm:calc', 'reset', 'cmd:optimize']], ['layout', ['cols', 'gp:rows', 'cmd:sort', 'cmd:filter', 'gp:show', 'gp:time', 'gp:layouts']], ['display', ['gv:act', 'gv:tl', 'gv:res', 'gv:mat', 'f:F03', 'f:F59', 'sub:logic', 'gtopts']]],
-  resources: [['views', ['gv:res']], ['calc', ['calc:level', 'calc:peaks', 'calc:costs']]],
-  analyse: [['compare', ['f:F36', 'f:F62', 'f:F54']]],
-  risk: [['run', ['f:F43', 'f:F66', 'f:F60', 'f:F63', 'f:F61', 'm:risk']]],
+  // the old Resources ribbon (gv:res, Level / Peaks / Costs) is already on Schedule (display, calc); the old Risk ribbon is Analyse's run toolbar (NAV-007)
+  analyse: [['compare', ['f:F36', 'f:F62', 'f:F54']], ['run', ['f:F43', 'f:F66', 'f:F60', 'f:F63', 'f:F61', 'm:risk']]],
   assist: [['help', ['m:help', 'f:F174', 'f:F183']]],
   report: [['output', ['f:F47', 'f:F55', 'f:F72', 'f:F53', 'f:F46', 'f:F144']], ['layouts', ['f:U02', 'm:view', 'm:window']]],
   // everything for add-ins and plugins, one tab: get them, build your own (with AI or by hand), share them, ask the community, run them under company rules
@@ -45,7 +44,7 @@ const EXTRA = {
   addins: [['store', ['f:F171', 'f:F180']], ['build', ['f:F170', 'f:F179', 'f:F173']], ['community', ['f:F174', 'f:F176', 'f:F178']], ['admin', ['f:F172', 'f:F177']]],
 };
 // Every registry feature is one click from its group: the "Features" submenu lists the registry categories mapped here (all ten are covered, test:ws-w2).
-export const CAT_GROUP = { exchange: 'plan', plan: 'schedule', resources: 'resources', cost: 'resources', control: 'analyse', risk: 'risk', automation: 'assist', workspace: 'assist', help: 'assist', compare: 'report' };
+export const CAT_GROUP = { exchange: 'plan', plan: 'schedule', resources: 'schedule', cost: 'schedule', control: 'analyse', risk: 'analyse', automation: 'assist', workspace: 'assist', help: 'learn', compare: 'report' };
 // short ribbon labels (the full registry name stays the tooltip) for the long feature names
 const SHORT = new Set(['F183', 'F03', 'F59', 'F05', 'F62', 'F54', 'F43', 'F66', 'F60', 'F63', 'F61', 'F47', 'U02', 'F170', 'F171', 'F172', 'F173', 'F174', 'F176', 'F177', 'F178', 'F179', 'F180']);
 // The Fuse strip under the ribbon: buttons carry the tab names of Deltek Acumen Fuse (product names, not translated), each on the SchedMate screen that does that job: [Fuse tab, tab, sub?].
@@ -73,17 +72,19 @@ export function areaSubs(ctx, tabs, t) {
 // The contextual tab: it shows after the groups only while activities are selected, and is not one of the GROUPS (no screen, no slot, no Alt+Shift number).
 export const CONTEXT_GROUP = 'activity';
 export const hasSelection = (st) => (Array.isArray(st.selection) ? st.selection.length > 0 : st.selection != null && st.selection !== '');
-// The group whose ribbon shows: the one picked on the tab row (valid while you stay on that screen), else the active screen's group.
+// The group whose ribbon shows: the one picked on the tab row (valid while you stay on that screen), else the active screen's group. An old group id
+// (a pick from before the merge, a tour, an add-in) reads as its new group; Guided review never changes it, so the header shows the true group (R2, NAV-004).
 export const ribbonGroup = (app) => {
-  const r = app.state.ribbonGrp, cur = app.state.tab;
-  if (fuseActive(app.state)) return 'fuse';
-  const live = r && r.tab === cur && (r.g !== CONTEXT_GROUP || hasSelection(app.state));
-  return live ? r.g : groupOf(cur) || 'plan';
+  const st = app.state, r = st.ribbonGrp, cur = st.tab;
+  const picked = r && r.tab === cur ? (r.g === CONTEXT_GROUP ? (hasSelection(st) ? r.g : null) : canonGroup(r.g)) : null;
+  return picked || groupOf(cur) || 'plan';
 };
 
-// Fuse mode (sticky, set by the Fuse tab): on while the open screen is one the Fuse strip leads to; any other group tab, or a screen outside the strip, ends it.
+// Guided review (sticky, the rb-guided toggle; state field fuseMode): on while the open screen is one the Fuse strip leads to; a screen outside it ends it.
 export const fuseFlowTab = (tab) => FLOW.some(f => f[1] === tab);
-export const fuseActive = (st) => !!st.fuseMode && fuseFlowTab(st.tab);
+export const guidedActive = (st) => !!st.fuseMode && fuseFlowTab(st.tab);
+// Schedule > Generate (state field modelOn): the Model steps and views show on the Schedule screens.
+export const generateActive = (st) => !!st.modelOn && groupOf(st.tab) === 'schedule';
 
 export function fuseStrip(ctx, tabs) {
   const { t } = ctx;
@@ -92,13 +93,14 @@ export function fuseStrip(ctx, tabs) {
     : { key: 'tab:' + tab, label: fuse, tip: fuse + (tabs[tab] ? ' · ' + tabs[tab].label : ''), act: { do: 'tab', tab }, on: ctx.tab === tab });
 }
 
-// Assure: the five steps of the workflow; Diagnose has three views. Tools sit beside the steps. Keys are the fuseStrip keys.
-const ASSURE = [['projects', ['tab:projects']], ['diagnose', ['sub:assurance:fuse', 'sub:assurance:cleanse', 'sub:assurance:benchmark']], ['risk', ['sub:risk:acumen']], ['accelerate', ['sub:timecost:crash']], ['dashboard', ['tab:dash']]];
-const ASSURE_TOOLS = ['sub:forensics:compare', 'sub:assurance:metrics', 'tab:data'];
-export function assureFlow(strip) {
+// Guided review (NAV-004): the four steps that stay in Analyse; Diagnose has three views. The other Fuse strip buttons work on Plan and Schedule screens,
+// so they sit beside the steps as tools whose tooltip names the group they open in. Keys are the fuseStrip keys.
+const ASSURE = [['diagnose', ['sub:assurance:fuse', 'sub:assurance:metrics', 'sub:assurance:benchmark']], ['logic', ['sub:assurance:cleanse']], ['risk', ['sub:risk:acumen']], ['compare', ['sub:forensics:compare']]];
+const ASSURE_TOOLS = ['tab:projects', 'sub:timecost:crash', 'tab:dash', 'tab:data'];
+export function assureFlow(strip, t = (k) => k) {
   const by = new Map(strip.map(it => [it.key, it]));
   const steps = ASSURE.map(([id, keys], i) => ({ id, n: i + 1, views: keys.map(k => by.get(k)), on: keys.some(k => by.get(k).on) }));
-  return { steps, tools: ASSURE_TOOLS.map(k => by.get(k)) };
+  return { steps, tools: ASSURE_TOOLS.map(k => by.get(k)).map(it => ({ ...it, tip: it.tip + ' · ' + t('ws.hdr.g_' + groupOf(it.act.tab)) })) };
 }
 
 // Model (owner, 4 Nov; boards IS21-IS28 in docs/design/is-canvas): ALICE and Intelligent Scheduling as one workflow tab, built like Assure.
@@ -125,7 +127,7 @@ export const MODEL_BARS = [['import', ['boq', 'ifcscope', 'matrix']], ['ifc', ['
 const MODEL_BY = new Map([...MODEL.flatMap(([, v]) => v), ...MODEL_TOOLS, MODEL_P6].map(e => [e[0], e]));
 
 export function ribbonModel(gid, ctx, tabs) {
-  const { t } = ctx, g = GROUPS.find(x => x.id === gid) || (gid === CONTEXT_GROUP ? { id: gid, tabs: [] } : GROUPS[0]);
+  const { t } = ctx, g = BAR_GROUPS.find(x => x.id === gid) || GROUPS.find(x => x.id === gid) || (gid === CONTEXT_GROUP ? { id: gid, tabs: [] } : GROUPS[0]);
   const feature = (id) => {
     const f = ctx.features.get(id), name = ctx.nameOf(id);
     const base = { key: 'f:' + id, label: SHORT.has(id) ? t('ws.rb.s_' + id) : name, icon: FEATURE_ICON[id] || 'fx', tip: name, act: { do: 'open', id }, testid: 'rb-f-' + id };
@@ -190,17 +192,10 @@ export function ribbonModel(gid, ctx, tabs) {
   const NAME = { 'cmd:insert-row': 'add', 'cmd:link-selected': 'link', 'cmd:unlink-selected': 'unlink', 'calc:cpm': 'cpm', 'calc:level': 'level', 'm:calc': 'options', reset: 'back', 'gp:rows': 'group', 'gp:show': 'bars', 'sub:logic': 'logic', 'f:F03': 'calendar', 'f:F59': 'materials' };
   const item = (spec) => { const r = item0(spec), n = NAME[spec]; return n ? { ...r, tip: t('ws.rb.n_' + n) + (r.hint ? ' (' + r.hint + ')' : '') } : r; };
   const featItem = { key: 'feat', label: t('ws.rb.features'), tip: t('ws.rb.features_tip'), rows: featureRows(), testid: 'rb-feat' };
-  if (gid === 'mode') return Object.assign([], { featItem }); // the Mode tab draws its own body from logic/modes.js (Ribbon.jsx)
   const screens = g.tabs.filter(k => tabs[k]).map(k => ({
     key: 'tab:' + k, label: tabs[k].label, icon: SCREEN_ICON[k] || 'fx', tip: tabs[k].label + ' · ' + t('ws.hdr.h_' + k) + (GO_KEYS[k] ? ' (G ' + GO_KEYS[k] + ')' : ''),
     onClick: tabs[k].onClick, testid: k === 'projects' ? 'hdr-home' : 'hdr-item-' + k, on: ctx.tab === k,
   }));
-  if (gid === 'new') { // the What's new window on a period, or one update played straight away
-    const now = ctx.now || Date.now(), open = (props) => ({ do: 'open', id: 'F102', props });
-    const since = [1, 3, 5, 7, null].map(days => ({ key: 'new:' + days, label: (days ? t(days === 1 ? 'ws.wn.d_1' : 'ws.wn.d_n', { n: days }) : t('ws.wn.d_all')) + ' (' + recentEntries(days, now).length + ')', icon: 'clock', tip: t('ws.wn.d_tip'), act: open({ days, view: 'tree' }), testid: 'rb-new-' + (days || 'all') }));
-    const rows = recentEntries(null, now).slice(0, 6).map(x => ({ key: 'wn:' + x.id, label: x.title, tip: x.summary, act: open({ days: null, play: x.id }) }));
-    return Object.assign([{ id: 'since', label: t('ws.wn.c_since'), items: since }, { id: 'newest', label: t('ws.wn.play'), items: [{ key: 'new:newest', label: t('ws.wn.c_newest'), icon: 'history', tip: t('ws.wn.c_newest'), rows, testid: 'rb-new-newest' }, { key: 'new:tree', label: t('ws.wn.wbs'), icon: 'views', tip: t('ws.wn.tree_note'), act: open({ days: null, view: 'tree' }), testid: 'rb-new-tree' }] }], { featItem });
-  }
   if (gid === 'model') { // a built view opens its window (F185 on its tab, F90 on its row); `flow` is the step strip Ribbon.jsx draws
     const view = ([k, opens, stage, icon], tid) => {
       const label = t('ws.model.v_' + k), base = { key: 'model:' + k, label, icon: 'p6:' + icon, tip: label, testid: tid + k };
@@ -212,16 +207,25 @@ export function ribbonModel(gid, ctx, tabs) {
     const bars = MODEL_BARS.map(([id, keys]) => ({ id, label: t('ws.model.tb_' + id), items: keys.map(k => view(MODEL_BY.get(k), 'rb-model-')) }));
     return Object.assign(bars, { featItem, flow: { steps: MODEL.map(([id, v], i) => ({ id, n: i + 1, views: v.map(e => view(e, 'model-v-')) })), tools: MODEL_TOOLS.map(e => view(e, 'model-v-')) } });
   }
+  // the two toggles of the merge (NAV-004, NAV-005): Guided review in Analyse (hidden by the Layout menu switch, fusePref), Generate in Schedule
+  if (gid === 'analyse' && ctx.fuseOk !== false) screens.push({ key: 'guided', label: t('ws.rb.k_guided'), icon: 'p6:integrity', tip: t('ws.rb.tip_guided'), act: { do: 'guided', land: fuseFlowTab(ctx.tab) ? null : 'assurance' }, testid: 'rb-guided', on: !!ctx.guided, pressed: true });
+  if (gid === 'schedule') screens.push({ key: 'generate', label: t('ws.model.s_generate'), icon: 'p6:project-new', tip: t('ws.model.tip'), act: { do: 'generate' }, testid: 'rb-generate', on: !!ctx.modelOn, pressed: true });
   const clusters = [{ id: 'screens', label: t('ws.rb.c_screens'), items: screens }];
   // the sub-screens of the open analysis screen (the pill strip of the screen, one level up)
   const subs = g.tabs.includes(ctx.tab) ? areaSubs(ctx, tabs, t) : null;
   if (subs) clusters.push({ id: 'subs', label: t('ws.rb.c_subs'), items: subs.map(x => ({ ...x, testid: 'rb-sub-' + x.act.sub })) });
   for (const [id, specs] of EXTRA[gid] || []) clusters.push({ id, label: t('ws.rb.c_' + id), items: specs.filter(s => s !== 'gtopts' || ctx.tab === 'gantt').map(item) });
+  if (gid === 'learn') { // the old New tab: the What's new window on a period, or one update played straight away (test ids kept)
+    const now = ctx.now || Date.now(), open = (props) => ({ do: 'open', id: 'F102', props });
+    const since = [1, 3, 5, 7, null].map(days => ({ key: 'new:' + days, label: (days ? t(days === 1 ? 'ws.wn.d_1' : 'ws.wn.d_n', { n: days }) : t('ws.wn.d_all')) + ' (' + recentEntries(days, now).length + ')', icon: 'clock', tip: t('ws.wn.d_tip'), act: open({ days, view: 'tree' }), testid: 'rb-new-' + (days || 'all') }));
+    const rows = recentEntries(null, now).slice(0, 6).map(x => ({ key: 'wn:' + x.id, label: x.title, tip: x.summary, act: open({ days: null, play: x.id }) }));
+    clusters.push({ id: 'since', label: t('ws.wn.c_since'), items: since }, { id: 'newest', label: t('ws.wn.play'), items: [{ key: 'new:newest', label: t('ws.wn.c_newest'), icon: 'history', tip: t('ws.wn.c_newest'), rows, testid: 'rb-new-newest' }, { key: 'new:tree', label: t('ws.wn.wbs'), icon: 'views', tip: t('ws.wn.tree_note'), act: open({ days: null, view: 'tree' }), testid: 'rb-new-tree' }] });
+  }
   // the same on every group: Undo / Redo / Save / Dock (the toolbar of the old menu-bar row)
   const base = [{ key: 'undo', special: 'undo' }, { key: 'redo', special: 'redo' }, { key: 'save', special: 'save' }, { key: 'dock', special: 'dock' }];
   // the mock's Edit toolbar is the same in every group (Fill down runs the column command of the grid's context menu on the clicked cell); Save stays in Menus > Project, Dock is the Panes button of the tool row
   const edit = { id: 'edit', label: t('ws.rb.c_edit'), items: [...['insert-row', 'delete-rows', 'link-selected', 'unlink-selected'].map(c => item('cmd:' + c)), ...base.slice(0, 2), item('fill-down'), item('cmd:select-all')] };
-  if (gid === 'addins' || gid === 'community' || gid === CONTEXT_GROUP) return Object.assign(clusters.filter(c => c.items.length), { featItem });
+  if (gid === 'addins' || gid === 'community' || gid === 'learn' || gid === CONTEXT_GROUP) return Object.assign(clusters.filter(c => c.items.length), { featItem }); // reading pages: no Edit toolbar (as the old New tab)
   if (gid === 'plan') clusters.push({ id: 'file', label: t('ws.rb.c_file'), items: [item('cmd:open-storage'), base[2], ...['versions', 'baseline', 'export'].map(k => item('file:' + k)), item('cmd:print-preview'), item('file:share')] });
   if (gid === 'schedule') clusters.splice(clusters.findIndex(c => c.id === 'subs') + 1 || 1, 0, edit); else clusters.push(edit);
   if (gid === 'analyse') clusters.push({ id: 'analyse', label: t('ws.rb.c_analyse'), items: ['crit', 'drag', 'sim', 'risk', 'dcma', 'float'].map(k => item('an:' + k)) });
@@ -261,7 +265,6 @@ export const maintainOn = (rp) => !!rp.maintain;
 // The toolbars of the ribbon as { id, gid, c }. Maintain on: every group's clusters in the fixed group order (Edit once, the Schedule one with the row commands;
 // the sub-screen cluster only for the open screen); off: the clusters of the open group, as before.
 export function toolbarBars(gid, ctx, tabs, maintain) {
-  if (gid === 'fuse') return []; // the Fuse tab keeps its own Acumen Fuse & Risk toolbars (styleBars), Maintain or not
   if (!maintain || gid === CONTEXT_GROUP) return ribbonModel(gid, ctx, tabs).map(c => ({ id: tbId(gid, c), gid, c }));
   return BAR_GROUPS.flatMap(g => ribbonModel(g.id, ctx, tabs).filter(c => c.id !== 'edit' || g.id === 'schedule').map(c => ({ id: tbId(g.id, c), gid: g.id, c })));
 }

@@ -1,6 +1,6 @@
 // Header Quick strip logic (pure): which ribbon commands can be pinned, the defaults, the list edits.
 // A pin is the `key` of a ribbon item (ribbonModel); the item itself is looked up in the catalog every time, so a command that no longer exists is skipped.
-import { GROUPS, GO_KEYS } from './headerNav.js';
+import { GROUPS, BAR_GROUPS, GO_KEYS } from './headerNav.js';
 import { ribbonModel } from './ribbon.js';
 import { MAX_PINS } from './ribbonPref.js';
 
@@ -19,7 +19,7 @@ const pinnable = (it) => !!it && !it.special && !it.rows && !String(it.key).star
 // Every pinnable command of every group, in ribbon order: Map key -> { item, gid }. The first group that has the command wins.
 export function pinCatalog(ctx, tabs) {
   const out = new Map();
-  for (const g of GROUPS) for (const c of ribbonModel(g.id, ctx, tabs)) for (const it of c.items) if (pinnable(it) && !out.has(it.key)) out.set(it.key, { item: it, gid: g.id });
+  for (const g of [...GROUPS, ...BAR_GROUPS.filter(b => !GROUPS.includes(b))]) for (const c of ribbonModel(g.id, ctx, tabs)) for (const it of c.items) if (pinnable(it) && !out.has(it.key)) out.set(it.key, { item: it, gid: g.id }); // + the Model command set (model:* pins)
   // Two commands the ribbon has no button for: the built-in Critical path layout and the Gantt's "from data date" view.
   const extra = (key, name, icon, act) => out.set(key, { gid: 'schedule', item: { key, label: ctx.t('ws.v3q.' + name), icon, tip: ctx.t('ws.v3q.' + name), act, testid: 'pin-' + name } });
   extra('cmd:critical-path', 'pin_crit', 'flag', { do: 'cmd', id: 'critical-path' });

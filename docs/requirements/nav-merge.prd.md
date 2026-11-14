@@ -38,14 +38,14 @@ Mode (Solvarium / P6 / Spider / PlanLab) becomes a switch in the top bar.
 ## Rows
 | ID | Requirement | Stage | Status |
 |---|---|---|---|
-| NAV-001 | `GROUPS` holds the nine groups in this order; every tab is in exactly one group; old group ids resolve through an alias table | 1 | missing |
-| NAV-002 | All nine groups show from 1280 px (`visibleGroups(1280).more` is empty) | 1 | missing |
-| NAV-003 | Mode is a top-bar switch, visible in every mode; no Mode header group | 1 | missing |
-| NAV-004 | Assure is a Guided review stepper inside Analyse (Diagnose, Fix logic, Risk, Compare); the header always shows the true group; the other Assure buttons stay as labelled tools | 1 | missing |
-| NAV-005 | Model is a Generate screen in Schedule holding the seven steps; the windows stay windows | 1 | missing |
-| NAV-006 | What's new is a screen in Learn; Learn also holds Tutorials and How it works | 1 | missing |
-| NAV-007 | Resources ribbon and Risk ribbon commands are reachable from Schedule and Analyse; no ribbon item is dropped (ribbon map, 0 dropped) | 1 | missing |
-| NAV-008 | Every old `#tab=` name, old group name and `G`+letter key resolves | 1 | missing |
+| NAV-001 | `GROUPS` holds the nine groups in this order; every tab is in exactly one group; old group ids resolve through an alias table | 1 | done |
+| NAV-002 | All nine groups show from 1280 px (`visibleGroups(1280).more` is empty) | 1 | done |
+| NAV-003 | Mode is a top-bar switch, visible in every mode; no Mode header group | 1 | done |
+| NAV-004 | Assure is a Guided review stepper inside Analyse (Diagnose, Fix logic, Risk, Compare); the header always shows the true group; the other Assure buttons stay as labelled tools | 1 | done |
+| NAV-005 | Model is a Generate screen in Schedule holding the seven steps; the windows stay windows | 1 | partial (Generate toggle in Schedule shows the Model steps; the page tab is built, not wired) |
+| NAV-006 | What's new is a screen in Learn; Learn also holds Tutorials and How it works | 1 | partial (What's new clusters on the Learn ribbon; the page tab is built, not wired) |
+| NAV-007 | Resources ribbon and Risk ribbon commands are reachable from Schedule and Analyse; no ribbon item is dropped (ribbon map, 0 dropped) | 1 | done |
+| NAV-008 | Every old `#tab=` name, old group name and `G`+letter key resolves | 1 | done |
 | NAV-010 | Feature map screen (Learn): features against 18 kinds of project information, what the open project has, gaps per feature; pure core `featureMap.js` | 2 | missing |
 | NAV-011 | Feature map: by-group view, cell opens the list of features and goes to one directly | 2 | missing |
 | NAV-012 | Local feature-usage counter (per browser, no telemetry) so the map can show "not used yet" | 2 | missing |
