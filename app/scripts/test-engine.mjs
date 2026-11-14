@@ -134,11 +134,11 @@ console.log('\n— ALAP stays on its late start when that day is free —');
   const held = cpm.ok && cpm.ES.A === 9 && lv.ok && lv.S.A === 9;
   if (!held) fail++;
   console.log(`${held ? 'PASS' : 'FAIL'}  ALAP start stays at day 9 under level (CPM ${cpm.ES && cpm.ES.A}, level ${lv.S && lv.S.A})`);
-  const busy = { ...p, activities: p.activities.map(a => ({ ...a, req: { R: 1 } })) };
+  const busy = { ...p, resources: [{ id: 'R', name: 'R', cap: 1 }], activities: p.activities.map(a => ({ ...a, req: { R: 1 } })) };
   const lvB = E.airl(busy, ['C', 'A']);
-  const later = lvB.ok && lvB.S.A >= 9;
+  const later = lvB.ok && lvB.S.A === 10 && lvB.overloads.length === 0;
   if (!later) fail++;
-  console.log(`${later ? 'PASS' : 'FAIL'}  a busy late day pushes the ALAP activity later, not earlier (level start ${lvB.S && lvB.S.A})`);
+  console.log(`${later ? 'PASS' : 'FAIL'}  a busy late day pushes the ALAP activity to day 10, not earlier (level start ${lvB.S && lvB.S.A})`);
 }
 
 console.log(fail ? `\n${fail} check(s) FAILED` : '\nAll checks passed');

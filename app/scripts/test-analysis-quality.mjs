@@ -75,7 +75,7 @@ if (sec('F05 integrity guards', 'guards')) {
     ['C', 4, 'B', { status: 'Complete', actStart: 3, actFinish: 7 }], ['D', 4, 'C', { status: 'Active', actStart: 9 }], ['E', 3, 'D', { status: 'Active', actStart: 10 }], ['F', 0, 'E']], { dataDate: 12 });
   const gp = runGuards(prog);
   ok(gp.reverse.length === 1 && gp.reverse[0].note === 'B AF after C AS · FS', 'reverse logic: C started before B finished');
-  ok(gp.oos.length === 1 && gp.oos[0].to === 'E' && gp.oos[0].from === 'D', 'out of sequence: E began before D done');
+  ok(gp.oos.map(o => o.from + '>' + o.to).join() === 'B>C,D>E', 'out of sequence: C started before B finished, and E began before D done');
   const dd = (d, rows) => findOutOfSequence(mk(rows, { dataDate: d }));
   const late = [['A', 4, '', { status: 'Active', actStart: 0 }], ['B', 3, 'A', { status: 'Active', actStart: 10 }], ['C', 3, 'A:SS', { status: 'Active', actStart: 2 }], ['D', 2, 'B', { status: 'NotStart' }]];
   ok(dd(12, late).map(o => o.to + o.type).join() === 'BFS' && dd(8, late).length === 0, 'out of sequence against the data date: a start after the data date is not progress yet');
@@ -313,7 +313,8 @@ if (sec('F05 guard finding format and fixture networks', 'guards')) {
   for (const [k, p] of Object.entries(FIX)) {
     const f = guardFindings(runGuards(p));
     const kinds = [...new Set(f.map(x => x.guard))].join();
-    ok(f.every(shape) && kinds === (k === 'clean' ? '' : k), `fixture ${k}: findings use one format and name only ${k === 'clean' ? 'nothing' : k}`, kinds);
+    const want = k === 'clean' ? '' : k === 'reverse' ? 'reverse,oos' : k;
+    ok(f.every(shape) && kinds === want, `fixture ${k}: findings use one format and name ${want || 'nothing'}`, kinds);
   }
   const fl = guardFindings(runGuards(FIX.loops));
   ok(fl.length === 1 && fl[0].status === 'Blocked' && fl[0].ids.join() === 'B,C,D' && fl[0].text === 'B → C → D → B', 'loop finding is Blocked and closes on its first activity');

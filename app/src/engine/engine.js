@@ -673,9 +673,9 @@ function findOverloads(project, usage, makespan) {
 // resources for their remaining window only, starting at max(data date, retained
 // logic)); not-started work never starts before the data date; SNET/FNET/SO/FO
 // and mandatory dates push the precedence start like in solveCPM; LOE activities
-// are placed last, spanning their neighbours, and consume no resources; ALAP is
-// treated as ASAP for placement (pushing work late inside a resource-levelled
-// plan is not cheap to do safely — the CPM result still reports ALAP dates).
+// are placed last, spanning their neighbours, and consume no resources. An ALAP
+// activity starts at its CPM late start and moves only later, when logic or a
+// resource is in the way. The CPM result still reports the ALAP dates.
 export function airl(project, priority, opts = {}) {
   const durOv = opts.durOverride || {};
   const capOv = opts.capOverride || {};
@@ -699,6 +699,11 @@ export function airl(project, priority, opts = {}) {
   const splitOpt = interruptOpt(project), splitOn = !!splitOpt, pieces = {}; // P1: pieces[id] only for an activity that really paused
   const dayFree = (req, t) => { for (const [rid, units] of Object.entries(req)) { if (!units || !usage[rid]) continue; const lim = capDay && capDay[rid] ? capDay[rid][t] : cap[rid]; if (usage[rid][t] + units > lim) return false; } return true; };
   const list = priority.slice();
+  let alapLS = null;
+  if (acts.some(a => !isLOE(a) && statusOf(a) === 'NotStart' && hasCstr(a, 'ALAP'))) {
+    const cpm = solveCPM(project, { outOfSequence: oos, durOverride: durOv });
+    if (cpm.ok && cpm.LS) alapLS = cpm.LS;
+  }
   const loes = acts.filter(isLOE).map(a => a.id);
   const nDriving = acts.length - loes.length;
   for (const id of loes) placed.add(id); // LOE never gates a successor; placed at the end
@@ -728,6 +733,7 @@ export function airl(project, priority, opts = {}) {
       }
       if (DD > 0 || active) es = Math.max(es, DD);
       if (!active) es = applyForwardCstr(a, cal, d, es, violations).es;
+      if (!active && alapLS && hasCstr(a, 'ALAP') && alapLS[id] > es) es = alapLS[id];
       const mand = !active && hasCstr(a, 'MSO', 'MFO');
       const whole = !active && d > 0 && noSplit(a) && isWhole(cal, wholeStart(cal, es, d), d);
       if (whole) es = wholeStart(cal, es, d);
