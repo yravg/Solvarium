@@ -4,6 +4,7 @@ import { makeCalendar, solveCPM, buildConstruction } from '../src/engine/engine.
 import { unzipSync, strFromU8 } from 'fflate';
 import { scheduleOf } from '../src/analysis/quality/schedule.js';
 import { runGuards, findLoops, findOutOfSequence } from '../src/analysis/quality/integrity.js';
+import { outOfSequence } from '../src/analysis/forensics/oos.js';
 import { runDcma14, constraintMap, drillRows, dcmaReportHtml, dcmaMarkdown, dcmaReportCsv, drillCsv, THRESHOLD_SET, DEFAULT_THRESHOLDS, THRESHOLD_ROWS, gaoRef, gaoTip, thresholdSetText } from '../src/analysis/quality/dcma14.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 import { LIBRARY, CATEGORIES, validateDef, validateFields, SCHEME_FORMAT, evaluate, libraryByCode, DCMA_MAP, presetScheme, exportScheme, importScheme, runScheme, composite, compile, schemeMarkdown } from '../src/analysis/quality/metrics.js';
@@ -79,7 +80,13 @@ if (sec('F05 integrity guards', 'guards')) {
   const late = [['A', 4, '', { status: 'Active', actStart: 0 }], ['B', 3, 'A', { status: 'Active', actStart: 10 }], ['C', 3, 'A:SS', { status: 'Active', actStart: 2 }], ['D', 2, 'B', { status: 'NotStart' }]];
   ok(dd(12, late).map(o => o.to + o.type).join() === 'BFS' && dd(8, late).length === 0, 'out of sequence against the data date: a start after the data date is not progress yet');
   const fin = [['A', 4, '', { status: 'Complete', actStart: 0, actFinish: 11 }], ['B', 3, 'A', { status: 'Active', actStart: 9 }]];
-  ok(dd(10, fin).length === 1 && dd(12, fin).length === 0, 'a predecessor finishing after the data date still counts as not done');
+  ok(dd(10, fin).length === 1 && dd(12, fin).length === 1, 'a start before the predecessor finish stays out of sequence after that predecessor has finished');
+  const rows9 = [['P', 5, '', { status: 'Complete', actStart: 0, actFinish: 10 }]];
+  for (let i = 1; i <= 9; i++) rows9.push(['S' + i, 2, 'P', { status: 'Active', actStart: 4 }]);
+  const nine = mk(rows9, { dataDate: 20 });
+  const viewN = outOfSequence(nine).length;
+  const healthN = evaluate(libraryByCode.get('PR4'), scheduleOf(nine, solveCPM(nine))).num;
+  ok(viewN === 9 && healthN === 9, 'Health counts the same 9 early links the Out-of-sequence view lists (view ' + viewN + ', health ' + healthN + ')');
   ok(dd(5, [['A', 4, ''], ['B', 3, 'A:SS', { status: 'Active', actStart: 1 }]])[0].note === 'B began before A started', 'SS successor started before its predecessor started');
   ok(gp.openEnds.start === 'A' && gp.openEnds.finish === 'F' && gp.openEnds.n === 0, 'open ends: project start and finish are exempt');
   const oe = runGuards(mk([['S', 0, ''], ['X', 3, ''], ['B', 2, 'S'], ['Y', 2, 'B'], ['C', 2, 'B,X'], ['F', 0, 'C']])).openEnds;
