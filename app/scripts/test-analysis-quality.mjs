@@ -88,6 +88,8 @@ if (sec('F05 integrity guards', 'guards')) {
   const healthN = evaluate(libraryByCode.get('PR4'), scheduleOf(nine, solveCPM(nine))).num;
   ok(viewN === 9 && healthN === 9, 'Health counts the same 9 early links the Out-of-sequence view lists (view ' + viewN + ', health ' + healthN + ')');
   ok(dd(5, [['A', 4, ''], ['B', 3, 'A:SS', { status: 'Active', actStart: 1 }]])[0].note === 'B began before A started', 'SS successor started before its predecessor started');
+  ok(dd(12, [['A', 4, '', { status: 'Active', actStart: 0 }], ['B', 3, 'A:FF', { status: 'Complete', actFinish: 2 }]])[0].note === 'B finished before A done', 'FF successor finished before its predecessor finished');
+  ok(dd(12, [['A', 4, ''], ['B', 3, 'A:SF', { status: 'Complete', actFinish: 2 }]])[0].note === 'B finished before A started', 'SF successor finished before its predecessor started');
   ok(gp.openEnds.start === 'A' && gp.openEnds.finish === 'F' && gp.openEnds.n === 0, 'open ends: project start and finish are exempt');
   const oe = runGuards(mk([['S', 0, ''], ['X', 3, ''], ['B', 2, 'S'], ['Y', 2, 'B'], ['C', 2, 'B,X'], ['F', 0, 'C']])).openEnds;
   ok(oe.start === 'S' && oe.finish === 'F' && oe.noPred.join() === 'X' && oe.noSucc.join() === 'Y' && oe.n === 2, 'open ends: dangling X (no predecessor) and Y (no successor) listed, start/finish milestones exempt');
