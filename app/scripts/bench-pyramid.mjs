@@ -490,6 +490,35 @@ function git(args) {
   return (r.stdout || '').trim();
 }
 
+export function budgetFails(beforeMetrics, afterMetrics, { timeFactor = 3, bundleFactor = 1.05 } = {}) {
+  const fails = [];
+  const byId = new Map(afterMetrics.map(m => [m.id, m]));
+  for (const b of beforeMetrics) {
+    if (!/^(cpm_|level_|xer_|bundle_)/.test(b.id)) continue;
+    const a = byId.get(b.id);
+    if (!a || a.errors || a.median == null) { fails.push(b.id + ' did not complete'); continue; }
+    if (b.median == null) continue;
+    const factor = b.unit === 'bytes' ? bundleFactor : timeFactor;
+    const gap = a.median - b.median;
+    const spread = Math.max(0, (b.max ?? b.median) - (b.min ?? b.median));
+    if (b.unit === 'ms' && b.n > 1 && gap <= spread) continue;
+    if (a.median > b.median * factor) fails.push(b.id + ' ' + Math.round(b.median) + ' -> ' + Math.round(a.median) + ' exceeds x' + factor);
+  }
+  return fails;
+}
+
+function selfTestBudget() {
+  const before = [{ id: 'bundle_js_css', median: 100, min: 100, max: 100, n: 1, unit: 'bytes', errors: 0 }];
+  const broken = budgetFails(before, [{ id: 'bundle_js_css', median: null, errors: 1, unit: 'bytes' }]);
+  const held = budgetFails(before, [{ id: 'bundle_js_css', median: 104, errors: 0, unit: 'bytes', n: 1, min: 104, max: 104 }]);
+  const over = budgetFails(before, [{ id: 'bundle_js_css', median: 200, errors: 0, unit: 'bytes', n: 1, min: 200, max: 200 }]);
+  if (broken.length !== 1 || held.length !== 0 || over.length !== 1) {
+    console.error('budget self-test failed', { broken, held, over });
+    process.exit(1);
+  }
+  console.log('budget self-test passed');
+}
+
 async function main() {
   if (flag('--compare')) {
     const files = argv.filter(a => a.endsWith('.json'));
@@ -530,24 +559,16 @@ async function main() {
   if (bad.length) { console.error('CPM work did not complete'); process.exit(1); }
   if (argv.includes('--gate')) {
     const before = JSON.parse(readFileSync(opt('--gate', join(repoDir, 'docs', 'benchmarks', 'before.json')), 'utf8'));
-    const timeFactor = Number(opt('--time-factor', '3'));
-    const bundleFactor = Number(opt('--bundle-factor', '1.05'));
-    const byId = new Map(doc.metrics.map(m => [m.id, m]));
-    const fails = [];
-    for (const b of before.metrics) {
-      if (!/^(cpm_|level_|xer_|bundle_)/.test(b.id)) continue;
-      const a = byId.get(b.id);
-      if (!a || b.median == null || a.median == null) continue;
-      if (a.errors) { fails.push(b.id + ' errored'); continue; }
-      const factor = b.unit === 'bytes' ? bundleFactor : timeFactor;
-      const gap = a.median - b.median;
-      const spread = Math.max(0, (b.max ?? b.median) - (b.min ?? b.median));
-      if (b.unit === 'ms' && b.n > 1 && gap <= spread) continue;
-      if (a.median > b.median * factor) fails.push(b.id + ' ' + Math.round(b.median) + ' -> ' + Math.round(a.median) + ' exceeds x' + factor);
-    }
+    const fails = budgetFails(before.metrics, doc.metrics, {
+      timeFactor: Number(opt('--time-factor', '3')),
+      bundleFactor: Number(opt('--bundle-factor', '1.05')),
+    });
     if (fails.length) { console.error('benchmark budget exceeded\n' + fails.join('\n')); process.exit(1); }
-    console.log('benchmark budget held (time x' + timeFactor + ', bundle x' + bundleFactor + ')');
+    console.log('benchmark budget held');
   }
 }
 
-main();
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  if (flag('--self-test')) selfTestBudget();
+  else main();
+}
