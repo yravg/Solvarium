@@ -563,6 +563,9 @@ jobs:
       # build gate: every src file parses with esbuild (a module nothing imports can still break the build)
       - run: npm run test:parse-gate
       - run: npm run test:ids
+      - run: npm run test:rules
+      - run: npm run test:cpm-props
+      - run: npm run typecheck
       - run: npm run test:safe
       - run: npm run test:generative
       - run: npm run test:gen
@@ -887,6 +890,12 @@ jobs:
       - name: "extensions: QA walk of the seven extension and community boards (test:extensions-ui)"
         if: ${{ !cancelled() }}
         run: npm run test:extensions-ui
+      - name: "e2e: shell smoke (test:e2e-smoke)"
+        if: ${{ !cancelled() }}
+        run: npm run test:e2e-smoke
+      - name: "e2e: Bombadil seeded run (test:ui-props)"
+        if: ${{ !cancelled() }}
+        run: npm run test:ui-props
       - name: "e2e: projects UI (test-projects-ui.mjs)"
         if: ${{ !cancelled() }}
         run: node scripts/test-projects-ui.mjs
