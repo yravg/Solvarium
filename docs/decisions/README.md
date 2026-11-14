@@ -13,5 +13,6 @@ Older owner decision logs stay where they are: [../plans/decisions-2026-10-03.md
 | [0006](0006-payments-xendit-paddle.md) | Xendit (Indonesia) and Paddle (international) | decided, not built |
 | [0007](0007-spider-in-app-separate-engine.md) | Spider engine runs beside AIRL, per-version calculation profile | accepted |
 | [0008](0008-client-data-stays-local.md) | Client schedules and fixture names never enter the repo | accepted |
+| [0009](0009-nine-header-groups.md) | Nine header groups; Mode, Assure, Model and New stop being groups | accepted |
 
 Template: [0000-template.md](0000-template.md).
