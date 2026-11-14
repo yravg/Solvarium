@@ -1,0 +1,24 @@
+---
+title: "Fill Down on the Edit menu"
+---
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: ok
+    lg1: bad
+    lg2: Breaks FillFollowsTheCell
+    lg3: Path to the FillFollowsTheCell bug
+  }
+  class lg0 teal
+  class lg1 orange
+  class lg2 breaks
+  class lg3 bugPath
+  s0: No cell
+  s1: Cell ready, Fill Down off
+  [*] --> s0
+  s0 --> s1: you click a Gantt cell
+  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
+  class s0 teal
+  class s0 bugPath
+  class s1 orange
+  class s1 breaks
+  class s1 bugPath
