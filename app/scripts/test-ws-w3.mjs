@@ -121,6 +121,8 @@ eq(wd(P), 9, 'base: A2 + B3 + C4 = 9 working days');
   ok(dp.ids.length === 1 && dp.project.activities[2].id === dp.ids[0] && dp.project.activities[2].name === 'Bravo (copy)' && dp.project.activities[2].preds[0].id === 'A' && dp.project.activities[2].req.LAB === 3, 'duplicate B: copy after B with the same predecessor and demand');
   const pst = S.pasteRows(rm.project, [P.activities[1]], 'A');
   ok(pst.changed === 1 && pst.project.activities[1].name === 'Bravo' && pst.project.activities[1].preds.map(l => l.id).join() === 'A' && pst.ids.length === 1, 'paste a cut row back after A, predecessor A kept');
+  const onto = S.pasteRows(P, [P.activities.find(a => a.id === 'B')], 'C');
+  ok(onto.project.activities.find(a => a.id === onto.ids[0]).wbs === 'Ph2', 'paste after a row in another phase takes that phase');
   ok(S.pasteRows(P, [], 'A').note === 'clipempty', 'paste with an empty clipboard');
   eq(S.sumDuration(P, ['B', 'C']), { n: 2, wd: 7 }, 'sum chip: 3 + 4 = 7 wd over 2 rows');
   eq(S.findMatches(P, 'ra'), ['B'], 'find in names: Bravo');
