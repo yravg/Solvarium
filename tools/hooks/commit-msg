@@ -9,4 +9,9 @@ cd "$root/app" || exit 0
 node scripts/test-no-client-codes.mjs --commit "$msg" > /dev/null || exit 1
 # New tab rule: a feat or perf commit records a What's new entry, or says "What's new: none (<reason>)" (scripts/check-whatsnew-commit.mjs)
 [ -f scripts/check-whatsnew-commit.mjs ] || exit 0
-exec node scripts/check-whatsnew-commit.mjs --commit "$msg"
+node scripts/check-whatsnew-commit.mjs --commit "$msg" || exit 1
+# D2. Evidence is required only when the commit is made on main.
+branch=$(git -C "$root" rev-parse --abbrev-ref HEAD 2>/dev/null || echo '')
+if [ "$branch" = "main" ]; then
+  node scripts/check-evidence-commit.mjs --commit "$msg" || exit 1
+fi
