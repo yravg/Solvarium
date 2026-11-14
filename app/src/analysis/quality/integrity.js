@@ -1,5 +1,6 @@
 // F05 logic integrity guards: loops, reverse logic, redundant links, out-of-sequence progress, open ends.
 // Runs on the raw project (no CPM needed except for open-end ranking), so a looped network is still reported.
+import { outOfSequence } from '../forensics/oos.js';
 
 function succMap(project) {
   const ids = new Set(project.activities.map(a => a.id));
@@ -95,26 +96,14 @@ export function findRedundant(project, cap = 20000) {
   return out;
 }
 
-/** Out-of-sequence progress as of the version data date: by the data date the successor has started while an FS
- * predecessor has not finished (or an SS predecessor has not started). Actual dates after the data date do not count
- * as progress yet; an activity without actual dates falls back to its status. */
+/** The same links as the Out-of-sequence view (forensics/oos.js). Health PR4 counts the successors. */
 export function findOutOfSequence(project) {
-  const dd = project.dataDate;
-  const by = new Map(project.activities.map(a => [a.id, a]));
-  const at = x => (x != null ? dd == null || x <= dd : null);
-  const started = a => at(a.actStart) ?? ((a.status || 'NotStart') !== 'NotStart');
-  const finished = a => at(a.actFinish) ?? (a.status === 'Complete');
-  const out = [];
-  for (const b of project.activities) {
-    if (!started(b)) continue;
-    for (const p of b.preds || []) {
-      const a = by.get(p.id), type = p.type || 'FS';
-      if (!a) continue;
-      if (type === 'FS' && !finished(a)) out.push({ from: a.id, to: b.id, type, note: `${b.id} began before ${a.id} done` });
-      else if (type === 'SS' && !started(a)) out.push({ from: a.id, to: b.id, type, note: `${b.id} began before ${a.id} started` });
-    }
-  }
-  return out;
+  return outOfSequence(project).map(r => ({
+    from: r.from, to: r.to, type: r.type,
+    note: r.reason === 'notFinished' ? `${r.to} began before ${r.from} done`
+      : r.reason === 'notStarted' ? `${r.to} began before ${r.from} started`
+      : `${r.to} is ${r.early == null ? '' : r.early + ' wd '}early on ${r.type} from ${r.from}`,
+  }));
 }
 
 /** Open ends. The project start (a zero-duration no-predecessor activity, else the first in file order) and the

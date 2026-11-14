@@ -29,6 +29,8 @@ Path. Not checked. Successors started before the predecessor finished. View list
 
 The model leaves out calendars, lags, FF and SF links, levels of effort, and the data date. It also leaves out that Health counts activities and the view counts links. The 9 is the count reproduced on a nine-link schedule whose predecessor is already complete.
 
+The code fix gives Health that same list. A recorded date after the data date is not progress. Status counts only when that date was never recorded.
+
 ## Levelling an ALAP activity
 
 Files: `alap-level/`.

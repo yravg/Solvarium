@@ -14,10 +14,13 @@ const calOf = (p, a) => p.calendars[(a && a.cal) || p.defaultCal] || p.calendars
 export function outOfSequence(project) {
   const dd = project.dataDate;
   const by = new Map(project.activities.map(a => [a.id, a]));
-  const seen = (x) => (x != null && (dd == null || x <= dd) ? x : null);
-  // { at: day or null, on: bool } for the start / finish of an activity
-  const st = (a) => { const at = seen(a.actStart); return { at, on: at != null || (a.status || 'NotStart') !== 'NotStart' }; };
-  const fi = (a) => { const at = seen(a.actFinish); return { at, on: at != null || a.status === 'Complete' }; };
+  // A recorded date after the data date is not progress yet. Status is the fallback only when that date was never recorded.
+  const point = (raw, whenUndated) => {
+    if (raw != null) { const at = dd == null || raw <= dd ? raw : null; return { at, on: at != null }; }
+    return { at: null, on: whenUndated };
+  };
+  const st = (a) => point(a.actStart, (a.status || 'NotStart') !== 'NotStart');
+  const fi = (a) => point(a.actFinish, a.status === 'Complete');
   const out = [];
   for (const b of project.activities) {
     if (b.kind === 'LOE' || b.kind === 'WBS') continue;
