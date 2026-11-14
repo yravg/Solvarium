@@ -127,6 +127,9 @@
     "MODEL": {
       "prd": "docs/requirements/chat-shell.prd.md"
     },
+    "NAV": {
+      "prd": "docs/requirements/nav-merge.prd.md"
+    },
     "NFR": {
       "prd": "docs/requirements/planlabai.prd.md"
     },
@@ -5580,6 +5583,167 @@
       "date": "2026-11-10",
       "commit": "3b473857a",
       "note": "gate + autoApply off; owner decides autoApply and autoresearch side"
+    },
+    {
+      "id": "NAV-001",
+      "area": "NAV",
+      "title": "GROUPS holds the nine groups in this order; every tab is in exactly one group; old group ids resolve through an alias table",
+      "status": "missing",
+      "prd": "docs/requirements/nav-merge.prd.md"
+    },
+    {
+      "id": "NAV-002",
+      "area": "NAV",
+      "title": "All nine groups show from 1280 px (visibleGroups(1280).more is empty)",
+      "status": "missing",
+      "prd": "docs/requirements/nav-merge.prd.md"
+    },
+    {
+      "id": "NAV-003",
+      "area": "NAV",
+      "title": "Mode is a top-bar switch, visible in every mode; no Mode header group",
+      "status": "missing",
+      "prd": "docs/requirements/nav-merge.prd.md"
+    },
+    {
+      "id": "NAV-004",
+      "area": "NAV",
+      "title": "Assure is a Guided review stepper inside Analyse (Diagnose, Fix logic, Risk, Compare); the header always shows the true group; the other Assure buttons stay as ",
+      "status": "missing",
+      "prd": "docs/requirements/nav-merge.prd.md"
+    },
+    {
+      "id": "NAV-005",
+      "area": "NAV",
+      "title": "Model is a Generate screen in Schedule holding the seven steps; the windows stay windows",
+      "status": "missing",
+      "prd": "docs/requirements/nav-merge.prd.md"
+    },
+    {
+      "id": "NAV-006",
+      "area": "NAV",
+      "title": "What's new is a screen in Learn; Learn also holds Tutorials and How it works",
+      "status": "missing",
+      "prd": "docs/requirements/nav-merge.prd.md"
+    },
+    {
+      "id": "NAV-007",
+      "area": "NAV",
+      "title": "Resources ribbon and Risk ribbon commands are reachable from Schedule and Analyse; no ribbon item is dropped (ribbon map, 0 dropped)",
+      "status": "missing",
+      "prd": "docs/requirements/nav-merge.prd.md"
+    },
+    {
+      "id": "NAV-008",
+      "area": "NAV",
+      "title": "Every old #tab= name, old group name and G+letter key resolves",
+      "status": "missing",
+      "prd": "docs/requirements/nav-merge.prd.md"
+    },
+    {
+      "id": "NAV-010",
+      "area": "NAV",
+      "title": "Feature map screen (Learn): features against 18 kinds of project information, what the open project has, gaps per feature; pure core featureMap.js",
+      "status": "missing",
+      "prd": "docs/requirements/nav-merge.prd.md"
+    },
+    {
+      "id": "NAV-011",
+      "area": "NAV",
+      "title": "Feature map: by-group view, cell opens the list of features and goes to one directly",
+      "status": "missing",
+      "prd": "docs/requirements/nav-merge.prd.md"
+    },
+    {
+      "id": "NAV-012",
+      "area": "NAV",
+      "title": "Local feature-usage counter (per browser, no telemetry) so the map can show \"not used yet\"",
+      "status": "missing",
+      "prd": "docs/requirements/nav-merge.prd.md"
+    },
+    {
+      "id": "NAV-013",
+      "area": "NAV",
+      "title": "\"Ask Skedy to set this up\" from a feature row: opens the Agent with the request filled in; Skedy proposes, never edits",
+      "status": "missing",
+      "prd": "docs/requirements/nav-merge.prd.md"
+    },
+    {
+      "id": "NAV-014",
+      "area": "NAV",
+      "title": "Feature template pack (50 templates, one per job); overlap with the 142 planner-job templates checked first",
+      "status": "missing",
+      "prd": "docs/requirements/nav-merge.prd.md"
+    },
+    {
+      "id": "NAV-020",
+      "area": "NAV",
+      "title": "Plain names in the navigation (Health, Logic, Delay, Compare, Drag & float, Risk, Parity & benchmark, Resources & cost, Placement tour); Solva names stay in tit",
+      "status": "missing",
+      "prd": "docs/requirements/nav-merge.prd.md"
+    },
+    {
+      "id": "NAV-030",
+      "area": "NAV",
+      "title": "One Health screen with a metric-set picker (DCMA 14, Solvarium, Fuse) and views Checks, Scorecard, Metrics; all three engines stay",
+      "status": "missing",
+      "prd": "docs/requirements/nav-merge.prd.md"
+    },
+    {
+      "id": "NAV-031",
+      "area": "NAV",
+      "title": "Logic screen (Cleanse + Logic review F191)",
+      "status": "missing",
+      "prd": "docs/requirements/nav-merge.prd.md"
+    },
+    {
+      "id": "NAV-032",
+      "area": "NAV",
+      "title": "Delay (Windows, Half-step, TIA, EoT register) and Compare (Versions, Trend) as two screens",
+      "status": "missing",
+      "prd": "docs/requirements/nav-merge.prd.md"
+    },
+    {
+      "id": "NAV-033",
+      "area": "NAV",
+      "title": "Parity & benchmark screen (Parity, Benchmark with both engines named apart, PlanLab parity)",
+      "status": "missing",
+      "prd": "docs/requirements/nav-merge.prd.md"
+    },
+    {
+      "id": "NAV-034",
+      "area": "NAV",
+      "title": "Every old (tab, sub) pair redirects to its new place (navRoutes.canonRoute)",
+      "status": "missing",
+      "prd": "docs/requirements/nav-merge.prd.md"
+    },
+    {
+      "id": "NAV-040",
+      "area": "NAV",
+      "title": "Ribbon items that leave the group carry the destination in label / tip",
+      "status": "missing",
+      "prd": "docs/requirements/nav-merge.prd.md"
+    },
+    {
+      "id": "NAV-041",
+      "area": "NAV",
+      "title": "One Back chip for every cross-group jump",
+      "status": "missing",
+      "prd": "docs/requirements/nav-merge.prd.md"
+    },
+    {
+      "id": "NAV-042",
+      "area": "NAV",
+      "title": "In-screen cross-group links labelled; allow-list that may only shrink",
+      "status": "missing",
+      "prd": "docs/requirements/nav-merge.prd.md"
+    },
+    {
+      "id": "NAV-050",
+      "area": "NAV",
+      "title": "Top bar: Level now with a Run menu (Optimize, Back to CPM, Search settings), Share with Export, Focus with Hide title bar, account menu (Settings, Language, Mod",
+      "status": "missing",
+      "prd": "docs/requirements/nav-merge.prd.md"
     },
     {
       "id": "NFR-001",
