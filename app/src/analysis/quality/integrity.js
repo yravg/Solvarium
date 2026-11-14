@@ -98,12 +98,15 @@ export function findRedundant(project, cap = 20000) {
 
 /** The same links as the Out-of-sequence view (forensics/oos.js). Health PR4 counts the successors. */
 export function findOutOfSequence(project) {
-  return outOfSequence(project).map(r => ({
-    from: r.from, to: r.to, type: r.type,
-    note: r.reason === 'notFinished' ? `${r.to} began before ${r.from} done`
-      : r.reason === 'notStarted' ? `${r.to} began before ${r.from} started`
-      : `${r.to} is ${r.early == null ? '' : r.early + ' wd '}early on ${r.type} from ${r.from}`,
-  }));
+  return outOfSequence(project).map(r => {
+    const verb = r.type === 'FF' || r.type === 'SF' ? 'finished' : 'began';
+    return {
+      from: r.from, to: r.to, type: r.type,
+      note: r.reason === 'notFinished' ? `${r.to} ${verb} before ${r.from} done`
+        : r.reason === 'notStarted' ? `${r.to} ${verb} before ${r.from} started`
+        : `${r.to} is ${r.early == null ? '' : r.early + ' wd '}early on ${r.type} from ${r.from}`,
+    };
+  });
 }
 
 /** Open ends. The project start (a zero-duration no-predecessor activity, else the first in file order) and the
