@@ -99,6 +99,20 @@ if (COMMIT) {
   if (hits.size) console.error(`commit-msg: client data in the message or staged lines, commit refused: ${[...hits].map(([c, k]) => `${k} ${c}`).join(', ')}`);
   process.exit(hits.size ? 1 : 0);
 }
+// `--history`: every commit message and every changed file path on all refs, before a repo or a copy of it is shared. File contents
+// of old commits are not read. Hits name the commit (console only).
+if (process.argv.includes('--history')) {
+  const log = execFileSync('git', ['-C', repo, 'log', '--all', '--name-only', '--format=%x00%h%x01%B'], { encoding: 'utf8', maxBuffer: 4e9 });
+  let bad = 0, n = 0;
+  for (const entry of log.split('\0').slice(1)) {
+    n++;
+    const [sha, text] = entry.split('\x01');
+    const hits = hitsOf([text]);
+    if (hits.size) { bad++; console.log(`FAIL ${sha}: ${[...hits].map(([c, k]) => `${k} ${c}`).join(', ')}`); }
+  }
+  console.log(bad ? `FAIL test-no-client-codes --history: client data in ${bad} of ${n} commits` : `PASS test-no-client-codes --history: ${n} commits clean`);
+  process.exit(bad ? 1 : 0);
+}
 const files = execFileSync('git', ['-C', repo, 'ls-files'], { encoding: 'utf8', maxBuffer: 1e8 }).split('\n').filter(Boolean);
 const SKIP_EXT = /\.(jpg|jpeg|png|gif|webp|woff2?|ttf|otf|ico|pdf|wasm|gz|zip|tgz|sm)$/i; // images and archives: only the path is read
 // the text of a tracked file: its path, its content (Office files: the XML parts), JSON / JS escapes ('\n') read as spaces
