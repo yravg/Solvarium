@@ -1,0 +1,10 @@
+{
+  "commit": "de89deac",
+  "measuredBy": "app/scripts/rules/metrics.mjs",
+  "note": "commentLines counts comment-only lines in app/src js, jsx, ts and tsx. A line that also has code does not count. The study count of 25454 was js and jsx only. analysisClocks counts Date.now and Math.random outside comments and strings. The study count was 40. This file freezes what the runner counts, and the count may not grow.",
+  "metrics": {
+    "commentLines": 26091,
+    "analysisClocks": 44,
+    "engineClocks": 0
+  }
+}
