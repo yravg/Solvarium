@@ -6,7 +6,8 @@ import { tr } from '../../i18n/index.js';
 import * as HN from '../logic/headerNav.js';
 import { styleBars, styleOf, tbOn, allToolbars } from '../logic/styleBars.js';
 import { p6IconOf } from '../logic/p6Icons.js';
-import { ribbonModel, fuseStrip, assureFlow, fuseActive, fuseFlowTab, barOrder, moveBar, dropEdge, ribbonGroup, tbId, maintainOn, toolbarBars, CONTEXT_GROUP, hasSelection } from '../logic/ribbon.js';
+import { ribbonModel, fuseStrip, assureFlow, fuseActive, fuseFlowTab, barOrder, moveBar, dropEdge, ribbonGroup, tbId, maintainOn, toolbarBars, CONTEXT_GROUP, hasSelection, areaSubs } from '../logic/ribbon.js';
+import { ANALYSIS_TABS } from '../../analysis/context.js';
 import KeyTips from './KeyTips.jsx';
 import { G, hueOf } from './glyphs.jsx';
 import { dockItems } from '../logic/menuBar.js';
@@ -463,6 +464,19 @@ function ModelSubs({ app, m, tabs, ctx }) {
   );
 }
 
+// the same row for an analysis screen (owner, 2026-11-14): its sub-tabs sit under the ribbon as the Model views do; the screen's strip keeps caption and tags
+function AreaSubs({ app, tabs, ctx }) {
+  const tab = app.state.tab, items = areaSubs({ ...ctx, tab, sub: app.state.sub }, tabs, tr);
+  if (!items) return null;
+  return (
+    <div className="an-strip model-subs" data-testid="area-subs" role="navigation" aria-label={tr('shell.area_' + tab)}>
+      <div className="seg">
+        {items.map(it => <button type="button" key={it.key} className={'pill' + (it.on ? ' on' : '')} aria-current={it.on ? 'page' : undefined} title={it.tip} data-testid={'sub-' + it.act.sub} onClick={() => runAct(app, it.act, { tabs })}><G n={it.icon} s={14} />{it.label}</button>)}
+      </div>
+    </div>
+  );
+}
+
 // Mode (owner, 2026-11-07): one chip beside the Mode tab while a mode other than Solvarium is in force.
 export function ModeChip() {
   const P = getPanels();
@@ -586,6 +600,8 @@ export function Ribbon({ app, v, tabs, extra, m }) {
     );
   };
   const model = gid === 'model' && ready, mode = gid === 'mode' && ready;
+  // where AnalysisShell draws the screen (App.jsx): an analysis tab, or Projects once its store is up
+  const area = ready && !model && (ANALYSIS_TABS.includes(app.state.tab) || (app.state.tab === 'projects' && !!app.projApi));
   const flow = fuse ? <AssureFlow app={app} m={m} tabs={tabs} ctx={ctx} /> : model ? <ModelFlow app={app} m={m} tabs={tabs} ctx={ctx} /> : mode ? <ModeBar app={app} tabs={tabs} /> : null;
   return (
     <>
@@ -599,6 +615,7 @@ export function Ribbon({ app, v, tabs, extra, m }) {
     </div>
     )}
     {model ? <ModelSubs app={app} m={m} tabs={tabs} ctx={ctx} /> : null}
+    {area ? <AreaSubs app={app} tabs={tabs} ctx={ctx} /> : null}
     {tbAt ? <ToolbarsPop at={tbAt} bars={bars} rp={rp} onClose={() => setTbAt(null)} /> : null}
     </>
   );

@@ -62,6 +62,14 @@ const PANEL_ITEM = { rows: ['tree', 'group'], show: ['display', 'bars'], time: [
 const PANE_ICON = { props: 'sliders', why: 'route', notes: 'note', loading: 'bars', tags: 'tag', expect: 'check' };
 export const FEATURE_ICON = { F183: 'tree', F182: 'data', F170: 'spark', F171: 'layers', F172: 'shield', F173: 'route', F174: 'users', F176: 'note', F177: 'flag', F178: 'trend', F179: 'calc', F180: 'share', U01: 'all', F05: 'restore', F03: 'cal', F59: 'layers', F36: 'exchange', F62: 'peaks', F54: 'flag', F43: 'alert', F66: 'play', F60: 'layers', F63: 'peaks', F61: 'route', F47: 'note', F55: 'org', F72: 'clock', F53: 'search', F46: 'dollar', U02: 'views' };
 
+// The sub-screens of an analysis screen, one item each: the ribbon's Sub-screens cluster and the sub-tab row under the ribbon (Ribbon.jsx AreaSubs). null without sub-tabs.
+export function areaSubs(ctx, tabs, t) {
+  const area = tabs[ctx.tab] ? AREAS[ctx.tab] : null;
+  if (!area || area.subs.length < 2) return null;
+  const cur = (ctx.sub || {})[ctx.tab] || area.subs[0].key;
+  return area.subs.map(x => ({ key: 'sub:' + ctx.tab + ':' + x.key, label: t('shell.sub_' + ctx.tab + '_' + x.key), icon: SUB_ICON[ctx.tab + ':' + x.key] || SCREEN_ICON[ctx.tab] || 'fx', tip: tabs[ctx.tab].label + ' · ' + t('shell.sub_' + ctx.tab + '_' + x.key), act: { do: 'sub', tab: ctx.tab, sub: x.key }, on: x.key === cur }));
+}
+
 // The contextual tab: it shows after the groups only while activities are selected, and is not one of the GROUPS (no screen, no slot, no Alt+Shift number).
 export const CONTEXT_GROUP = 'activity';
 export const hasSelection = (st) => (Array.isArray(st.selection) ? st.selection.length > 0 : st.selection != null && st.selection !== '');
@@ -206,11 +214,8 @@ export function ribbonModel(gid, ctx, tabs) {
   }
   const clusters = [{ id: 'screens', label: t('ws.rb.c_screens'), items: screens }];
   // the sub-screens of the open analysis screen (the pill strip of the screen, one level up)
-  const area = g.tabs.includes(ctx.tab) && tabs[ctx.tab] ? AREAS[ctx.tab] : null;
-  if (area && area.subs.length > 1) {
-    const cur = (ctx.sub || {})[ctx.tab] || area.subs[0].key;
-    clusters.push({ id: 'subs', label: t('ws.rb.c_subs'), items: area.subs.map(x => ({ key: 'sub:' + ctx.tab + ':' + x.key, label: t('shell.sub_' + ctx.tab + '_' + x.key), icon: SUB_ICON[ctx.tab + ':' + x.key] || SCREEN_ICON[ctx.tab] || 'fx', tip: tabs[ctx.tab].label + ' · ' + t('shell.sub_' + ctx.tab + '_' + x.key), act: { do: 'sub', tab: ctx.tab, sub: x.key }, testid: 'rb-sub-' + x.key, on: x.key === cur })) });
-  }
+  const subs = g.tabs.includes(ctx.tab) ? areaSubs(ctx, tabs, t) : null;
+  if (subs) clusters.push({ id: 'subs', label: t('ws.rb.c_subs'), items: subs.map(x => ({ ...x, testid: 'rb-sub-' + x.act.sub })) });
   for (const [id, specs] of EXTRA[gid] || []) clusters.push({ id, label: t('ws.rb.c_' + id), items: specs.filter(s => s !== 'gtopts' || ctx.tab === 'gantt').map(item) });
   // the same on every group: Undo / Redo / Save / Dock (the toolbar of the old menu-bar row)
   const base = [{ key: 'undo', special: 'undo' }, { key: 'redo', special: 'redo' }, { key: 'save', special: 'save' }, { key: 'dock', special: 'dock' }];

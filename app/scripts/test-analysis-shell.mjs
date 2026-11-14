@@ -1,7 +1,7 @@
 // Analysis shell: every sub-tab in AREAS resolves to a registry component that renders with the demo context.
 import { appSource } from './appSource.mjs';
 import { build } from 'esbuild';
-import { mkdtempSync, writeFileSync, rmSync } from 'fs';
+import { mkdtempSync, writeFileSync, rmSync, readFileSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { AREAS, ANALYSIS_TABS, makeAnalysisContext } from '../src/analysis/context.js';
@@ -49,6 +49,16 @@ for (const tab of tabs) {
   const h = M.renderToString(M.createElement(M.Shell, { ctx, noStrip: true }));
   ok(!h.includes('data-testid="analysis-strip"') && h.includes('an-body'), 'noStrip (Model ribbon open) drops the screen sub-tab strip, the screen still renders');
   ok(/noStrip=\{ribbonGroup\(this\) === 'model'\}/.test(appSource()), 'App passes noStrip while the Model ribbon is open');
+  // the sub-tabs sit in their own row under the ribbon (Ribbon.jsx AreaSubs), as the Model tab draws its views; the screen strip keeps caption and tags
+  const s = M.renderToString(M.createElement(M.Shell, { ctx }));
+  ok(s.includes('data-testid="analysis-strip"') && !s.includes('data-testid="sub-compare"'), 'the screen strip no longer draws the sub-tab pills');
+  const { areaSubs } = await import('../src/workspace/logic/ribbon.js');
+  const tabs = Object.fromEntries([...ANALYSIS_TABS, 'projects'].map(k => [k, { label: k }]));
+  const items = areaSubs({ tab: 'forensics', sub: { forensics: 'tia' } }, tabs, k => k) || [];
+  ok(items.map(x => x.key).join() === AREAS.forensics.subs.map(x => 'sub:forensics:' + x.key).join() && items.every(x => x.icon && x.act.do === 'sub') && items.filter(x => x.on).map(x => x.act.sub).join() === 'tia', 'areaSubs: one pill per Forensics sub-tab, each with an icon, TIA on');
+  ok(areaSubs({ tab: 'gantt', sub: {} }, tabs, k => k) === null, 'areaSubs: none on a screen without sub-tabs');
+  const rb = readFileSync(join(here, '../src/workspace/shell/Ribbon.jsx'), 'utf8');
+  ok(/function AreaSubs\(/.test(rb) && /data-testid=\{'sub-' \+/.test(rb) && /\{area \? <AreaSubs /.test(rb), 'Ribbon draws the sub-tab row under the ribbon, keeping the sub-<key> test ids');
 }
 
 console.log('context');
@@ -105,7 +115,6 @@ console.log('show in Gantt');
   const c = makeAnalysisContext({ tab: 'forensics', subState: {}, project: { activities: [] }, datasetKey: 'custom', an: {}, setAn: () => {}, showInGantt: (ids, label) => calls.push([ids, label]) });
   c.showInGantt(['A1', 'A2'], 'rev 1 → rev 2');
   ok(calls.length === 1 && calls[0][0].length === 2 && calls[0][1] === 'rev 1 → rev 2', 'ctx.showInGantt passes ids and label through');
-  const { readFileSync } = await import('fs');
   const app = appSource(), gt = readFileSync(join(here, '../src/views/GanttTab.jsx'), 'utf8');
   ok(/showInGantt: this\.showInGantt/.test(app) && /focusIds \? p\.activities\.filter/.test(app) && /const \{ all: gtActs0, kept: gtKept, selSet \} = rowsInView\(\)/.test(app), 'App wires showInGantt and filters the activity rows');
   ok(/gantt-focus-chip/.test(gt) && /gtFocus\.onClear/.test(gt), 'Gantt shows a clear-filter chip');

@@ -34,19 +34,14 @@ function ScoreTag({ ctx }) {
   return <span className={'tag ' + (h.score >= 65 ? 'ok' : h.score >= 40 ? 'warn' : 'bad')} data-testid="score-tag"><span className="dot" />{tr('shell.score_tag', { score: h.score.toFixed(1), level: h.level || '—' })}</span>;
 }
 
-// Sub-tab strip as every analysis artboard draws it: [area label] · cream seg · caption · spacer · tags · parity badge.
+// Strip under the screen's sub-tabs: caption · spacer · tags · parity badge. The sub-tab pills sit under the ribbon
+// (Ribbon.jsx AreaSubs, owner 2026-11-14), so the Projects home, which has only those, draws no strip.
 // A screen customises the middle with static `Comp.caption = ctx => node` and `Comp.tags = ctx => node`.
 function SubStrip({ ctx, Comp, home }) {
-  const area = AREAS[ctx.tab];
-  const sub = area.subs.find(x => x.key === ctx.sub);
   const m = ctx.meta;
+  if (home) return null;
   return (
     <div className="an-strip" data-testid="analysis-strip">
-      {sub.lbl ? <span className="lbl">{tr('shell.area_' + ctx.tab)}</span> : null}
-      <div className="seg">
-        {area.subs.map(x => <button key={x.key} onClick={() => ctx.go(ctx.tab, x.key)} className={'pill' + (x.key === ctx.sub ? ' on' : '')} data-testid={'sub-' + x.key}>{tr('shell.sub_' + ctx.tab + '_' + x.key)}</button>)}
-      </div>
-      {home ? null : <>
       {Comp && Comp.caption ? Comp.caption(ctx) : <span className="mono" title={tr('shell.data_date_2', { rev: m.rev, dataDate: m.dataDate, source: m.source })} style={{ fontSize: 10.5, color: 'var(--muted)' }}>{tr('shell.data_date_2', { rev: m.rev, dataDate: m.dataDate, source: m.source })}</span>}
       <div style={{ flexGrow: 1 }} />
       {Comp && Comp.tags ? Comp.tags(ctx) : null}
@@ -55,7 +50,6 @@ function SubStrip({ ctx, Comp, home }) {
       <ScoreTag ctx={ctx} />
       <ParityTag p={ctx.isDemo ? { state: 'unknown', mismatches: null, rev: (ctx.parity && ctx.parity.rev) || (ctx.meta && ctx.meta.rev) } : ctx.parity} />
       {ctx.v && ctx.v.agFabInline ? <button type="button" className="btn ghost sm" data-testid="agent-fab" aria-expanded={ctx.v.agDrawerOpen} onClick={ctx.v.onAgDrawer} aria-label={tr('agentdrawer.agent')} title={tr('agentdrawer.schedule_agent')}><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 2.5l1.3 3.7 3.7 1.3-3.7 1.3L8 12.5 6.7 8.8 3 7.5l3.7-1.3z" /></svg></button> : null}
-      </>}
     </div>
   );
 }
