@@ -265,6 +265,8 @@ jobs:
       - run: npm run test:ws-w1
       - run: npm run test:ws-w2
       - run: npm run test:mode-tab
+      # navigation merge stage 1a (docs/requirements/nav-merge.prd.md NAV-001..008): nine groups, aliases, guided review, Mode switch
+      - run: npm run test:nav-ia
       - run: npm run test:p6mode
       - run: npm run test:spidermode
       - run: npm run test:spidermode-scnf

@@ -24,8 +24,10 @@ for (const scheme of ['light', 'dark']) {
   try {
     await pg.goto(BASE + '#p=SP-ROAD-5&v=Update+1&tab=gantt');
     await pg.waitForSelector('.gtop', { timeout: 90000 }); await pg.waitForTimeout(3000);
-    ok((await pg.getAttribute('[data-testid="hdr-group-model"]', 'title')) === 'Model-based scheduling: ALICE and Intelligent Scheduling', 'Model tab with its tooltip');
-    await click('hdr-group-model');
+    // ADR 0009 / NAV-005: the Model tab became the Generate toggle of Schedule
+    await click('hdr-group-schedule');
+    ok((await pg.getAttribute('[data-testid="rb-generate"]', 'title')) === 'Model-based scheduling: ALICE and Intelligent Scheduling', 'Schedule > Generate with its tooltip');
+    await click('rb-generate');
     ok(await seen('model-strip'), 'Model strip shows');
     // dark is the app's html filter (logic/a11y.js DARK), so the computed colours stay light: check the filter instead
     const filt = await pg.evaluate(() => getComputedStyle(document.documentElement).filter);
@@ -43,17 +45,17 @@ for (const scheme of ['light', 'dark']) {
     await click('model-s-fourd'); ok(await seen('f12'), 'step 7 opens 4D in the IFC window (F12)');
     // BIM entries (IFC / BIM 3D board BM11, BIM-100): appended to steps 1, 2 and 7, nothing moved
     await click('model-v-bim4d'); ok(await seen('f187') && (await pg.getAttribute('[data-testid="bim-view-schedule-viewer"]', 'aria-selected')) === 'true' && (await pg.getAttribute('[data-testid="bim-dock-schedule-animation"]', 'aria-selected')) === 'true', 'Model viewer: 4D opens the BIM window on the Schedule Viewer with Schedule Animation');
-    await click('hdr-group-model'); await click('model-s-fourd'); await click('model-v-bimlink'); ok((await pg.getAttribute('[data-testid="bim-dock-schedule-editor"]', 'aria-selected')) === 'true', 'Link schedule to elements opens the Schedule Editor dock');
+    await click('model-s-fourd'); await click('model-v-bimlink'); ok((await pg.getAttribute('[data-testid="bim-dock-schedule-editor"]', 'aria-selected')) === 'true', 'Link schedule to elements opens the Schedule Editor dock');
     await click('bim-tab-schedule'); await click('bim-cmd-zone-editor');
     ok(await seen('f185') && /Zone Editor opens in Recipes/.test(await pg.textContent('[data-testid="bim-msg"]')), 'the BIM Schedule tab Zone Editor opens the ALICE zones (BIM-181)');
-    await click('hdr-group-model'); await click('model-s-zones');
+    await click('model-s-zones');
     ok(await pg.isDisabled('[data-testid="model-v-bimzones"]') && (await pg.getAttribute('[data-testid="model-v-bimzones"]', 'title')) === 'Coming in B2', 'Zones from levels (not built) is disabled with its stage');
-    await click('hdr-group-model'); await click('model-s-compare'); await click('model-v-whatif'); ok(await seen('f185'), 'What If opens Recipes again');
+    await click('model-s-compare'); await click('model-v-whatif'); ok(await seen('f185'), 'What If opens Recipes again');
     await click('model-s-fourd'); await click('model-v-fourd'); ok(await seen('f12'), 'a second click on the same view reopens its window (token taken at click time)');
     await click('model-s-scope'); await pg.waitForTimeout(800);
     if (SHOT) await pg.screenshot({ path: SHOT + '/model-' + scheme + '.png' });
-    await click('hdr-group-fuse');
-    ok(await seen('fuse-strip') && (await pg.locator('[data-testid="fuse-strip"] .as-step').count()) === 5 && !(await vis('model-subs')), 'Assure still draws its five steps; the Model sub-tabs leave');
+    await click('hdr-group-analyse'); await click('rb-guided');
+    ok(await seen('fuse-strip') && (await pg.locator('[data-testid="fuse-strip"] .as-step').count()) === 4 && !(await vis('model-subs')), 'Guided review draws its four steps (NAV-004); the Model sub-tabs leave');
     if (SHOT) await pg.screenshot({ path: SHOT + '/assure-' + scheme + '.png', clip: { x: 0, y: 0, width: 1528, height: 200 } });
   } catch (e) { ok(false, 'run: ' + e.message.split('\n')[0]); }
   ok(!errors.length, 'no page or console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));

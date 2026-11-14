@@ -1,4 +1,4 @@
-// Fuse tab ribbon smoke (dev server, UI_URL): each Fuse strip step (Acumen tab) shows the application menu + that tab's Acumen ribbon groups, in Ribbon and Icons style, Maintain on
+// Guided review ribbon smoke (dev server, UI_URL; ADR 0009 / NAV-004: the Fuse tab became Analyse > Guided review): each Fuse strip step (Acumen tab) shows the application menu + that tab's Acumen ribbon groups, in Ribbon and Icons style, Maintain on
 // and off (set from the ribbon right-click menu); the other groups never carry Fuse toolbars; labels are not clipped; each step and an Acumen Risk button open their screen.
 import { chromium } from 'playwright';
 const URL = process.env.UI_URL || 'http://localhost:33033/';
@@ -28,23 +28,25 @@ for (const [mode, icons] of [['ribbon', false], ['icons', true]]) for (const mai
   await pg.click('[data-testid="hdr-group-plan"]'); await pg.waitForTimeout(300);
   const plan = await pg.$$eval('[data-testid="ribbon"] .tbx', bs => bs.map(b => b.dataset.tb));
   ok(!plan.some(x => x.startsWith('fuse.')), `Plan tab: no Fuse toolbars (${plan.length} bars)`);
-  await pg.click('[data-testid="hdr-group-fuse"]'); await pg.waitForTimeout(400);
+  await pg.click('[data-testid="hdr-group-analyse"]'); await pg.waitForTimeout(300); await pg.click('[data-testid="rb-guided"]'); await pg.waitForTimeout(400);
+  const home = { projects: 'plan', dash: 'plan', data: 'plan', timecost: 'schedule' }; // the tools open on Plan and Schedule screens; the steps stay in Analyse
   for (const [tid, exp] of Object.entries(want)) {
     await pg.click(`[data-testid="${tid}"]`); await pg.waitForTimeout(400);
     const grp = await pg.getAttribute('[data-testid="ribbon"]', 'data-group');
     const over = pg.locator('[data-testid="rb-overflow"]'); // what does not fit beside the workflow steps sits behind More, in the same order
     if (await over.count()) { await over.click(); await pg.waitForSelector('[data-testid="rb-overflow-pop"]'); }
-    const bars = await pg.$$eval('[data-testid="ribbon"] .tbx, [data-testid="rb-overflow-pop"] .tbx', bs => bs.map(b => b.dataset.tb));
+    const bars = await pg.$$eval('[data-testid="ribbon"] .tbx, [data-testid="rb-overflow-pop"] .tbx', bs => bs.map(b => b.dataset.tb).filter(id => id.startsWith('fuse.'))); // the open group's own bars sit beside them
     if (await over.count()) await over.click();
     const cut = await pg.$$eval('[data-testid="ribbon"] .tbx[data-style="fuse"] .rb-cmd > span', ss => ss.filter(x => x.scrollWidth > x.clientWidth + 1 || x.getBoundingClientRect().width < 4).map(x => x.textContent));
     if (!icons) ok(!cut.length, `${tid}: no clipped label ${cut.join(',')}`);
-    ok(grp === 'fuse' && JSON.stringify(bars) === JSON.stringify(exp), `${tid}: ${bars.join(', ')}`);
+    const tab = tid.replace(/^fuse-(tab|sub):/, '').split(':')[0];
+    ok(grp === (home[tab] || 'analyse') && JSON.stringify(bars) === JSON.stringify(exp), `${tid}: header group ${grp}, ${bars.join(', ')}`); // R2: the header shows the true group
     if (screen[tid] && !icons && maintain) ok(await pg.locator(screen[tid]).count() > 0, `${tid}: opens its screen (${screen[tid]})`);
   }
   // a Fuse button works: Acumen Risk > Register opens the Acumen Risk workspace on its Risk Register view and stays in Fuse
   await pg.click('[data-testid="fuse-sub:risk:acumen"]'); await pg.waitForTimeout(300);
   await pg.click('[data-testid="rb-fuse-s3-views-register"]'); await pg.waitForTimeout(500);
-  ok((await pg.getAttribute('[data-testid="ribbon"]', 'data-group')) === 'fuse' && await pg.locator('[data-testid="acr-workspace"] [data-testid="acr-view-register"][aria-selected="true"]').count() === 1, 'Register button: Acumen Risk workspace on Risk Register, ribbon stays Fuse');
+  ok((await pg.getAttribute('[data-testid="ribbon"]', 'data-group')) === 'analyse' && await pg.locator('[data-testid="fuse-strip"]').count() === 1 && await pg.locator('[data-testid="acr-workspace"] [data-testid="acr-view-register"][aria-selected="true"]').count() === 1, 'Register button: Acumen Risk workspace on Risk Register, still in Analyse with the guided stepper');
   ok(/on|true/.test(await pg.$eval('[data-testid="rb-fuse-s3-views-register"]', b => b.className + ' ' + (b.getAttribute('aria-pressed') || ''))), 'Register button shows pressed');
   await pg.click('[data-testid="rb-fuse-s3-templates-matrix"]'); await pg.waitForTimeout(300);
   ok(await pg.locator('[data-testid="acr-view-matrix"][aria-pressed="true"]').count() === 1, 'Matrix button: Risk Matrix view');

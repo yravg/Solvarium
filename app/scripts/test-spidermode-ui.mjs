@@ -23,7 +23,7 @@ const openDemo = async () => {
 try {
   await pg.goto(BASE); await openDemo();
   if (await pg.locator(T('sp-bar')).count()) { await pg.click(T('sp-menu-btn-solvarium')); await pg.click(T('bar-item-sp-mode')); } // a stored Spider Mode from an earlier run
-  await pg.click(T('hdr-group-mode')); await pg.click(T('mode-spider'));
+  await pg.click(T('hdr-mode')); await pg.click(T('mode-spider')); // NAV-003: the top-bar Mode switch
   await pg.waitForSelector(T('sp-bar'), { timeout: 5000 });
   ok(await pg.locator(T('sp-bar')).isVisible(), 'Spider Project on the Mode tab puts the Spider bar in the tab row');
   ok(!(await pg.locator(T('hdr-group-plan')).count()), 'the ribbon tab row steps aside');
@@ -80,7 +80,7 @@ try {
   ok(await pg.locator(T('sp-bar')).isVisible(), 'a reload keeps Spider Mode (per user)');
   await pg.click(T('sp-menu-btn-solvarium')); await pg.click(T('bar-item-sp-mode'));
   await pg.waitForSelector(T('hdr-group-plan'), { timeout: 5000 });
-  ok(!(await pg.locator(T('sp-bar')).count()) && await pg.locator(T('mode-bar')).isVisible(), 'Solvarium > Mode leaves Spider Mode and shows the Mode tab');
+  ok(!(await pg.locator(T('sp-bar')).count()) && await pg.locator(T('mode-bar')).isVisible(), 'Solvarium > Mode leaves Spider Mode and opens the Mode switch');
   await pg.evaluate(() => document.activeElement && document.activeElement.blur());
   const invS = !!(await pg.evaluate(() => (window.__wsApp.state.gantt || {}).invertFilter)), inspS = await pg.locator('[data-testid^=insp-pane-]').count();
   await pg.keyboard.press('Alt+I'); await pg.waitForTimeout(150);

@@ -289,12 +289,14 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   const mt = HN.mappingTable();
   ok(mt.rows.length === 21 && mt.missing.length === 0, 'every one of the 21 tabs and Lab entries has a place (nothing missing)');
   ok(new Set(HN.GROUPS.flatMap(g => g.tabs)).size === HN.GROUPS.flatMap(g => g.tabs).length && HN.GROUPS.flatMap(g => g.tabs).length === 21, 'and each is in exactly one group (21: Home is its own group, Projects sits first in Plan)');
-  eq(HN.GROUPS.map(g => g.id), ['home', 'mode', 'assist', 'plan', 'schedule', 'resources', 'analyse', 'risk', 'report', 'fuse', 'model', 'addins', 'community', 'new'], 'fourteen groups (Home, the Mode tab, Option A ribbon with PlanLab parity in Analyse, the Assure tab, the Model tab, the Add-ins tab, the Community tab, the New tab)');
-  eq(['dash', 'gantt', 'timecost', 'risk', 'forensics', 'reports', 'sim', 'agent', 'projects'].map(HN.groupOf), ['plan', 'schedule', 'resources', 'risk', 'analyse', 'report', 'schedule', 'assist', 'plan'], 'group of each tab');
+  // nav merge (ADR 0009, NAV-001): 14 groups became 9; Resources folded into Schedule, Risk into Analyse, Tutorials and How it works into Learn
+  eq(HN.GROUPS.map(g => g.id), ['home', 'plan', 'schedule', 'analyse', 'report', 'assist', 'addins', 'community', 'learn'], 'nine groups (Home, Plan, Schedule, Analyse, Report, Assist, Add-ins, Community, Learn)');
+  eq(['dash', 'gantt', 'timecost', 'risk', 'forensics', 'reports', 'sim', 'agent', 'projects'].map(HN.groupOf), ['plan', 'schedule', 'schedule', 'analyse', 'analyse', 'report', 'schedule', 'assist', 'plan'], 'group of each tab');
   eq(HN.breadcrumb('gantt'), [{ kind: 'home' }, { kind: 'group', id: 'schedule' }, { kind: 'tab', key: 'gantt' }], 'breadcrumb Schedule > Gantt');
   eq(HN.breadcrumb('projects'), [{ kind: 'home' }], 'Projects is the home');
   ok(HN.mappingTable([...all, 'zzz']).missing[0] === 'zzz', 'a tab with no group would be reported');
-  ok(HN.visibleGroups(1100).shown.length === 4 && HN.visibleGroups(1100).more.length === 10 && HN.visibleGroups(1600).more.length === 0 && HN.visibleGroups(1920).shown.length === 14 && HN.visibleGroups(1599).more.length > 0 && HN.visibleGroups(1440).more.length > 0, 'narrow window: 1100 px shows four groups and folds ten into More; every width from 1600 px shows all fourteen (1440 folds some into More)');
+  // NAV-002 (R5, ADR 0009 replaces the 1600 px rule of 2026-11-11): all nine from 1280 px
+  ok(HN.visibleGroups(1100).shown.length === 6 && HN.visibleGroups(1100).more.length === 3 && HN.visibleGroups(1280).more.length === 0 && HN.visibleGroups(1920).shown.length === 9 && HN.visibleGroups(1279).more.length > 0 && HN.visibleGroups(1440).more.length === 0, 'narrow window: 1100 px shows six groups and folds three into More; every width from 1280 px shows all nine');
   ok(HN.visibleGroups(400).shown.length === 2, 'never fewer than two groups');
   // App.jsx builds its tabs from the same lists
   const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
@@ -393,7 +395,8 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   eq([HN.GO_KEYS.dash, HN.GO_KEYS.gantt, HN.GO_KEYS.data, HN.GO_KEYS.agent, HN.GO_KEYS.models], ['D', 'G', 'T', 'A', 'M'], 'the board keys: G D Dashboard, G G Gantt, G T Data, G A Agent, G M Models');
   ok(new Set(Object.values(HN.GO_KEYS)).size === Object.keys(HN.GO_KEYS).length, 'go-to keys are unique');
   eq([HN.goTab('d'), HN.goTab('G'), HN.goTab('z')], ['dash', 'gantt', null], 'the letter after G finds the screen (any case)');
-  eq(HN.groupByNumber(1), 'home', 'Alt+Shift+1 = the first group, Home'); eq(HN.groupByNumber(2), 'mode', 'the second is Mode'); eq(HN.groupByNumber(8), 'risk', 'the eighth'); eq(HN.groupByNumber(9), 'report', 'the ninth'); eq(HN.groupByNumber(10), 'fuse', 'the tenth is Fuse'); eq(HN.groupByNumber(11), 'model', 'the eleventh is Model'); eq(HN.groupByNumber(13), 'community', 'the thirteenth is Community'); eq(HN.groupByNumber(14), 'new', 'the fourteenth is New'); eq(HN.groupByNumber(15), null, 'no fifteenth');
+  // ADR 0009: the numbers follow the nine visible groups
+  eq(HN.groupByNumber(1), 'home', 'Alt+Shift+1 = the first group, Home'); eq(HN.groupByNumber(2), 'plan', 'the second is Plan'); eq(HN.groupByNumber(4), 'analyse', 'the fourth'); eq(HN.groupByNumber(5), 'report', 'the fifth'); eq(HN.groupByNumber(6), 'assist', 'the sixth is Assist'); eq(HN.groupByNumber(8), 'community', 'the eighth is Community'); eq(HN.groupByNumber(9), 'learn', 'the ninth is Learn'); eq(HN.groupByNumber(10), null, 'no tenth');
   eq(layoutPatch('today').ribbon.collapsed, false, 'Today leaves the ribbon open');
   eq(layoutPatch('planner').nav.open && layoutPatch('planner').bottom.open && layoutPatch('planner').insp.panes.join(), true && 'props,agent', 'Planner opens the navigator, activity details, Properties and Agent');
   eq(layoutPatch('reviewer').insp.panes, ['props', 'why', 'notes'], 'Reviewer opens Properties, Why and Notes');
@@ -433,7 +436,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   eq(HN.groupPick('plan', 'gantt', { plan: 'data' }), { g: 'plan', tab: 'data' }, 'a group click returns to the last screen of that group');
   eq(HN.groupTarget('plan', {}), 'projects', 'no memory: the first screen of the group');
   eq(HN.groupTarget('plan', { plan: 'data' }), 'data', 'opens the last used screen of the group'); eq(HN.groupTarget('plan', { plan: 'risk' }), 'projects', 'a remembered screen of another group is ignored');
-  eq(HN.rememberLast({ plan: 'dash' }, 'timecost'), { plan: 'dash', resources: 'timecost' }, 'the screen you open is remembered under its group'); eq(HN.rememberLast({ plan: 'dash' }, 'projects'), { plan: 'projects' }, 'the home is the first screen of Plan');
+  eq(HN.rememberLast({ plan: 'dash' }, 'timecost'), { plan: 'dash', schedule: 'timecost' }, 'the screen you open is remembered under its group (Resources folded into Schedule, ADR 0009)'); eq(HN.rememberLast({ plan: 'dash' }, 'projects'), { plan: 'projects' }, 'the home is the first screen of Plan');
   const st = mem(), p = P.createPanels(st, 'last'); p.patch('header', { last: { plan: 'data', zz: 'x', analyse: 'bogus' } });
   eq(p.get('header').last, { plan: 'data' }, 'stored last-used screens are validated against the groups');
 }
@@ -570,7 +573,8 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   eq(flow.rows.filter(r => r.on).map(r => r.label), ['Metrics'], 'the strip marks the open screen');
   ok(flow.rows[9].tip === 'Fields · Data' && flow.rows[1].tip.startsWith('S2 // Diagnostics · '), 'the tooltip names the SchedMate screen');
   ok(flow.rows.every(r => r.act.do === 'tab' || AREAS[r.act.tab].subs.some(x => x.key === r.act.sub)), 'every flow row opens a real screen');
-  eq(barOrder(['risk', 'nope', 'risk']), ['risk', 'mode', 'assist', 'plan', 'schedule', 'resources', 'analyse', 'report', 'model', 'addins', 'community', 'new', 'edit'], 'toolbar order: unknown dropped, the rest follow, Edit last');
+  // ADR 0009: the toolbar sets follow the nine groups (the Model set beside Schedule); 'risk' is no group any more, so it is dropped as unknown
+  eq(barOrder(['analyse', 'nope', 'risk', 'analyse']), ['analyse', 'plan', 'schedule', 'model', 'report', 'assist', 'addins', 'community', 'learn', 'edit'], 'toolbar order: unknown dropped, the rest follow, Edit last');
   eq(moveBar(['plan', 'schedule'], 'analyse', 'plan', false)[0], 'analyse', 'dragging a toolbar drops it before the target');
   eq(moveBar(barOrder([]), 'edit', 'edit', true), barOrder([]), 'dragging a toolbar onto itself changes nothing');
   const { dropEdge } = await import('../src/workspace/logic/ribbon.js');
@@ -605,19 +609,23 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   eq(readRibbon(rst).maintain, null, 'anything but true / false means "the mode default"');
   const mAll = (tab, g) => toolbarBars(g || 'plan', { ...ctx, tab }, {}, true).map(b => b.id);
   eq(mAll('gantt'), mAll('dash'), 'Maintain: the same toolbars on every screen');
-  eq(mAll('gantt', 'plan'), mAll('gantt', 'risk'), 'Maintain: the open group does not change the toolbars');
-  const mIds = mAll('gantt'), gi = (id) => (id === 'edit' ? HN.GROUPS.findIndex(g => g.id === 'schedule') : HN.GROUPS.findIndex(g => g.id === id.split('.')[0]));
+  eq(mAll('gantt', 'plan'), mAll('gantt', 'analyse'), 'Maintain: the open group does not change the toolbars');
+  // the Model set is a toolbar set beside Schedule (ADR 0009): it sorts with Schedule
+  const mIds = mAll('gantt'), gi = (id) => (id === 'edit' ? HN.GROUPS.findIndex(g => g.id === 'schedule') : HN.GROUPS.findIndex(g => g.id === HN.canonGroup(id.split('.')[0])));
   ok(mIds.every((id, i) => !i || gi(mIds[i - 1]) <= gi(id)) && new Set(mIds).size === mIds.length && mIds.filter(id => id === 'edit').length === 1, 'Maintain: groups in the fixed order (Plan, Schedule, Resources, ...), no duplicate toolbar, one Edit');
   ok(toolbarBars('plan', ctx, {}, true).find(b => b.id === 'edit').c.items.some(i => i.key === 'cmd:insert-row'), 'Maintain: the Edit toolbar is the Schedule one (insert / delete rows, link)');
   eq(toolbarBars('schedule', ctx, {}, false).map(b => b.id), ribbonModel('schedule', ctx, {}).map(c => (c.id === 'edit' ? 'edit' : 'schedule.' + c.id)), 'Maintain off: the ribbon as before, the clusters of the active group only');
   { const keys = new Set(toolbarBars('plan', ctx, {}, true).flatMap(b => b.c.items.map(i => i.key))), want = HN.GROUPS.flatMap(g => ribbonModel(g.id, ctx, {}).filter(c => c.id !== 'edit').flatMap(c => c.items.map(i => i.key)));
     eq(want.filter(k => !keys.has(k)), [], 'Maintain keeps every command of every group'); }
-  eq(toolbarBars('fuse', ctx, {}, true).concat(toolbarBars('fuse', ctx, {}, false)), [], 'Fuse tab: no generic toolbars, Maintain or not (its Acumen Fuse & Risk toolbars come from styleBars)');
-  eq(ribbonGroup({ state: { ribbonGrp: { g: 'risk', tab: 'gantt' }, tab: 'gantt' } }), 'risk', 'the group picked on the tab row still marks the open group');
-  { const { fuseActive, fuseFlowTab } = await import('../src/workspace/logic/ribbon.js');
+  // ADR 0009 / NAV-004: no Fuse group any more; its toolbars come from styleBars while Guided review is on (test-style-bars, test-nav-ia)
+  ok(!HN.BAR_GROUPS.some(g => g.id === 'fuse') && toolbarBars('analyse', { ...ctx, guided: true }, {}, false).every(b => !b.id.startsWith('fuse.')), 'no Fuse group: the generic toolbars never carry the Fuse style ones');
+  eq(ribbonGroup({ state: { ribbonGrp: { g: 'report', tab: 'gantt' }, tab: 'gantt' } }), 'report', 'the group picked on the tab row still marks the open group');
+  { const { guidedActive, fuseFlowTab } = await import('../src/workspace/logic/ribbon.js');
     ok(fuseFlowTab('projects') && fuseFlowTab('forensics') && !fuseFlowTab('gantt'), 'Fuse flow targets are the strip tabs only');
-    ok(fuseActive({ fuseMode: true, tab: 'projects' }) && !fuseActive({ fuseMode: true, tab: 'gantt' }) && !fuseActive({ tab: 'projects' }), 'Fuse is active only in fuseMode on a flow tab');
-    eq(ribbonGroup({ state: { fuseMode: true, tab: 'projects' } }), 'fuse', 'Fuse mode marks the fuse group');
+    ok(guidedActive({ fuseMode: true, tab: 'projects' }) && !guidedActive({ fuseMode: true, tab: 'gantt' }) && !guidedActive({ tab: 'projects' }), 'Guided review is active only in fuseMode on a flow tab');
+    // R2 (the header never lies): guided keeps the group of the open screen
+    eq(ribbonGroup({ state: { fuseMode: true, tab: 'projects' } }), 'plan', 'Guided review on Projects marks Plan, its true group');
+    eq(ribbonGroup({ state: { fuseMode: true, tab: 'assurance' } }), 'analyse', 'and on a health screen, Analyse');
     eq(ribbonGroup({ state: { fuseMode: true, tab: 'gantt' } }), 'schedule', 'leaving the flow falls back to the tab group'); }
   const QP = await import('../src/workspace/logic/quickPins.js');
   const cat = QP.pinCatalog(ctx, { gantt: { label: 'Gantt' } });

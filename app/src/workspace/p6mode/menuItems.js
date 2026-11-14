@@ -5,7 +5,7 @@ import { MENUS, enabledIn } from './menu.js';
 import { ACTIONS } from './actions.js';
 import { PRESETS } from './actionsView.js';
 import { keyOf, REASONS, groupOf, pickOf, liveCheck, SPLIT, RECENT_MAX, prefsOf, noteUsed, shortOn, setShort } from './mechanics.js';
-import { setMode } from '../logic/modes.js';
+import { setMode, MODE_MENU } from '../logic/modes.js';
 import { getPanels } from '../logic/panels.js';
 import { tr } from '../../i18n/index.js';
 import { runAct } from '../shell/barActions.js';
@@ -114,7 +114,7 @@ export function getSolvariumMenuItems(app, onClose) {
       run: () => {
         if (onClose) onClose();
         setMode('solvarium');
-        if (app && app.setState) app.setState({ tab: 'mode', menu: null });
+        if (app && app.setState) app.setState({ menu: MODE_MENU, ribbonGrp: null }); // the top-bar Mode switch opens (NAV-003); the open screen stays (was tab 'mode': an empty page)
       },
     },
     {
