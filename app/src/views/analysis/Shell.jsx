@@ -90,7 +90,8 @@ function DemoInputsError({ ctx }) {
 }
 
 // Analysis tab body. `home` renders instead of a registry entry for Projects → Projects (the existing home).
-export default function AnalysisShell({ ctx, home }) {
+// `noStrip`: the Model ribbon is open and draws its own sub-tab strip (Ribbon.jsx ModelSubs), so this one stays out.
+export default function AnalysisShell({ ctx, home, noStrip }) {
   setExportStamp(ctx.meta, ctx.parity);
   setCalcStamp(ctx.calc);
   useLocale(); // re-render every screen when the language changes
@@ -105,7 +106,7 @@ export default function AnalysisShell({ ctx, home }) {
       : <div className="ws-loading" data-testid="an-loading"><Skeleton lines={6} label={tr('shell.area_loading', { name: tr('shell.area_' + ctx.tab) })} /></div>) : home || null;
   return (
     <div className="an">
-      <SubStrip ctx={ctx} Comp={Comp} home={body === home && !!home} />
+      {noStrip ? null : <SubStrip ctx={ctx} Comp={Comp} home={body === home && !!home} />}
       {Comp && Comp.stripRow ? Comp.stripRow(ctx) : null}
       {body === home && home ? null : <ParityBanner ctx={ctx} />}
       <div className="an-body"><LazyBody key={ctx.tab + ':' + ctx.sub} name={tr('shell.sub_' + ctx.tab + '_' + ctx.sub)}>{body}</LazyBody></div>
