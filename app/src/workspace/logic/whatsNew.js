@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'chrome-1114', date: '2026-11-14', title: 'Sub-tabs under the ribbon', entries: [
+    e('T-SUBS-RIB', 'improved', 'Analysis sub-tabs under the ribbon', 'Assurance, Forensics, Risk, Time-Cost, Reports and Projects show their sub-tabs in a row under the ribbon, with an icon each, the way the Model tab shows its views. The Model tab no longer shows a second strip from the screen behind it.',
+      t('forensics', 'area-subs', 'The sub-tabs of the open screen sit in this row under the ribbon.')),
+  ] },
   { id: 'chrome-1113', date: '2026-11-13', title: 'Focus and Home chat space', entries: [
     e('T-13-14', 'improved', 'Focus button and a wider Home chat', 'Focus (Ctrl+Alt+F) is a button on the tab row and it remembers your choice. It hides the title bar, ribbon and side panels; the tabs stay. A separate chevron hides just the title bar. Home chat opens full width with the chat list as a history rail, and the project pill shows the open name.',
       t('home', 'hdr-focus', 'Press Focus to hide the title bar, ribbon and side panels. Tabs stay. Esc or the button brings them back.'),
