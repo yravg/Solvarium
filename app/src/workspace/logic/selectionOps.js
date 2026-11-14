@@ -156,12 +156,13 @@ export function pasteRows(project, rows, afterId) {
   if (!rows || !rows.length) return { ...unchanged(project, 'clipempty'), ids: [] };
   let acts = project.activities.slice();
   const made = [];
+  const anchor = afterId ? acts.find(x => x.id === afterId) : null;
   let at = afterId ? acts.findIndex(x => x.id === afterId) : acts.length - 1;
   if (at < 0) at = acts.length - 1;
   for (const r of rows) {
     const id = nextActivityId({ ...project, activities: acts });
     const have = new Set(acts.map(x => x.id));
-    const copy = { ...r, id, preds: (r.preds || []).filter(l => have.has(l.id)).map(l => ({ ...l })), req: { ...(r.req || {}) }, codes: r.codes ? [...r.codes] : undefined };
+    const copy = { ...r, id, preds: (r.preds || []).filter(l => have.has(l.id)).map(l => ({ ...l })), req: { ...(r.req || {}) }, codes: r.codes ? [...r.codes] : undefined, ...(anchor ? { wbs: anchor.wbs } : {}) };
     acts = [...acts.slice(0, at + 1), copy, ...acts.slice(at + 1)];
     at++; made.push(id);
   }

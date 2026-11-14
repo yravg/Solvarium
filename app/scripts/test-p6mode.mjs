@@ -327,7 +327,13 @@ const editP = toContextMenuItems(MENUS.find(m => m.name === 'Edit').items, 'P', 
 const spell = editP.find(it => it.label === 'Spell Check');
 eq(spell.disabled, true, 'Spell Check stays grey where its letter would allow it');
 const editA = toContextMenuItems(MENUS.find(m => m.name === 'Edit').items, 'A', app, () => {});
-eq(editA.find(it => it.label === 'Fill Down').disabled, true, 'Fill Down stays grey under the crawl letters');
+eq(editA.find(it => it.label === 'Fill Down').disabled, true, 'Fill Down stays grey until a Gantt cell is ready');
+const readyApp = { ...app, gtFillReady: () => true };
+const editReady = toContextMenuItems(MENUS.find(m => m.name === 'Edit').items, 'A', readyApp, () => {});
+const fillItem = editReady.find(it => it.label === 'Fill Down');
+eq(fillItem.disabled, false, 'Fill Down turns on when a Gantt cell is ready');
+fillItem.run();
+ok(calls.filter(c => c[0] === 'fill').length >= 2, 'the enabled Fill Down runs the fill');
 const res = editA.find(it => it.label === 'Assign').sub.find(it => it.label === 'Resources...');
 eq(res.disabled, false, 'Assign Resources is enabled in Activities');
 res.run();
