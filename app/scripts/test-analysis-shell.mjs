@@ -43,6 +43,13 @@ for (const tab of tabs) {
     ok(html.includes('data-testid="analysis-strip"') && html.includes('Parity not checked') && !html.includes('Parity passed ·') && html.includes('Score 78.0 · L3'), `${tab}/${sub.key} renders with demo ctx (parity not checked, demo score in the header)`);
   }
 }
+{
+  // the Model ribbon draws its own sub-tab strip (Ribbon.jsx ModelSubs): the screen's strip stays out so only one shows
+  const ctx = makeAnalysisContext({ tab: 'forensics', subState: { forensics: 'compare' }, go: () => {}, v: {}, E: null, project: null, datasetKey: 'construction', an: {}, setAn: () => {}, toast: () => {} });
+  const h = M.renderToString(M.createElement(M.Shell, { ctx, noStrip: true }));
+  ok(!h.includes('data-testid="analysis-strip"') && h.includes('an-body'), 'noStrip (Model ribbon open) drops the screen sub-tab strip, the screen still renders');
+  ok(/noStrip=\{ribbonGroup\(this\) === 'model'\}/.test(appSource()), 'App passes noStrip while the Model ribbon is open');
+}
 
 console.log('context');
 const real = makeAnalysisContext({ tab: 'risk', subState: {}, go: () => {}, v: {}, project: { activities: [] }, datasetKey: 'custom', realMeta: { name: 'X', rev: 'Update 2' }, an: {}, setAn: () => {} });
