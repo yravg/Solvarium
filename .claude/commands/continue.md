@@ -1,8 +1,8 @@
 ---
-description: Continue SchedMate work from STATE.md and open tickets (new or resumed session)
+description: Continue Solvarium work from STATE.md and open tickets (new or resumed session)
 argument-hint: "[optional PRD id or focus, e.g. NFR-003]"
 ---
-Continue SchedMate from the repo, not from memory. Focus (optional): $ARGUMENTS
+Continue Solvarium from the repo, not from memory. Focus (optional): $ARGUMENTS
 
 1. Read `STATE.md`, the tail of `HANDOFF.md`, and `docs/handoff/open-tickets.md`.
 2. Pick the next work. If a focus is given, take it. Otherwise: leftover tickets, then partial or missing rows in `docs/requirements/planlabai.prd.md`, highest priority first (P0, then P1). Take only items no other session has claimed; if another session is active, use a worktree, never the same checkout.
