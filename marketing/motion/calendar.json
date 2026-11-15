@@ -1,4 +1,5 @@
 {
+  "note": "This is the plan. Once a day is built, posts/<post>/POST.md is the source of truth for its words, captions and files; status \"final\" names that folder.",
   "start": "2026-11-16",
   "timezone": "Asia/Jakarta (WIB): posts ready by 07:30 per LEARNINGS.md; owner to confirm",
   "days": [
@@ -171,7 +172,8 @@
         "#ProjectControls"
       ],
       "cta": "Save this carousel for your next tender.",
-      "status": "planned"
+      "status": "final",
+      "post": "2026-11-17-fidic-8-3-first-programme"
     },
     {
       "date": "2026-11-18",
@@ -257,7 +259,8 @@
         "#Construction"
       ],
       "cta": "Follow for one planning fix a day.",
-      "status": "planned"
+      "status": "final",
+      "post": "2026-11-18-dcma-3-lags"
     },
     {
       "date": "2026-11-19",
@@ -342,7 +345,8 @@
         "#Scheduling"
       ],
       "cta": "Comment or DM for early access.",
-      "status": "planned"
+      "status": "final",
+      "post": "2026-11-19-agent-proposes-you-accept"
     },
     {
       "date": "2026-11-20",
@@ -429,7 +433,8 @@
         "#ProjectControls"
       ],
       "cta": "Ikuti untuk satu perbaikan jadwal setiap hari.",
-      "status": "planned"
+      "status": "final",
+      "post": "2026-11-20-na-bukan-lulus"
     },
     {
       "date": "2026-11-21",
@@ -541,7 +546,8 @@
         "#ProjectControls"
       ],
       "cta": "Vote in the poll or answer with the check number in the comments.",
-      "status": "planned"
+      "status": "final",
+      "post": "2026-11-22-poll-which-dcma-check-fails"
     },
     {
       "date": "2026-11-23",
