@@ -1,0 +1,11 @@
+.vendor/
+posts/*/out/
+posts/*/.om/
+posts/*/assets/fonts/
+posts/*/assets/sound.wav
+*.mp4
+*.webm
+*.gif
+*.mov
+review/
+posts/*/vendor/

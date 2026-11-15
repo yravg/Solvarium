@@ -1,0 +1,21 @@
+/* Solvarium film tokens. Copied into each post as assets/brand/brand.css by tools/prep.sh; edit here, never in a post.
+   Type is the app's own (Inter, from `om fonts add Inter`); colours are the app's and the mark's (app/src/styles.css, app/public/favicon.svg). */
+:root {
+  --sv-ink: #0f172a;        /* text on light, dark grounds */
+  --sv-ink-2: #1e293b;      /* raised dark surface */
+  --sv-paper: #f2f2f2;      /* the app's light chrome ground */
+  --sv-white: #ffffff;
+  --sv-accent: #0a7473;     /* the app's accent: buttons, links, focus */
+  --sv-teal: #0ea5a4;       /* mark gradient start, solver highlights on dark */
+  --sv-indigo: #4f46e5;     /* mark gradient end, solver results */
+  --sv-teal-soft: #99d9d8;  /* CPM bound bar on the landing page */
+  --sv-indigo-soft: #a5b4fc;/* first pass bar on the landing page */
+  --sv-wash: #e6f6f6;
+  --sv-line: #d5e0e0;
+  --sv-muted: #52627a;      /* secondary text on light (6:1) */
+  --sv-muted-dark: #9aabc4; /* secondary text on dark */
+  --sv-crit: #dc2626;       /* critical path only */
+  --sv-grad: linear-gradient(135deg, #0ea5a4, #4f46e5); /* the mark only, never a background wash */
+  --sv-font: 'Inter', 'Segoe UI', system-ui, sans-serif;
+}
+.sv-num { font-variant-numeric: tabular-nums; }
