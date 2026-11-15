@@ -1,0 +1,811 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-15T07:12:50Z",
+  "title": "Design System: Solvarium public site",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#0f172a",
+        "tonalRamp": [
+          "#080b13",
+          "#1e2430",
+          "#384050",
+          "#545e73",
+          "#768097",
+          "#9ba5b8",
+          "#c3cbdb",
+          "#e9effb"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Ink 2",
+        "canonical": "#273449",
+        "tonalRamp": [
+          "#070b13",
+          "#1d2430",
+          "#364051",
+          "#515e73",
+          "#738198",
+          "#99a5b9",
+          "#c1cbdb",
+          "#e7effc"
+        ]
+      },
+      "ink-hover": {
+        "role": "neutral",
+        "displayName": "Ink Hover",
+        "canonical": "#1d2a40",
+        "tonalRamp": [
+          "#070b14",
+          "#1d2431",
+          "#364052",
+          "#515e75",
+          "#72819a",
+          "#99a5bb",
+          "#c1cbdd",
+          "#e7effd"
+        ]
+      },
+      "mut": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "#4a5464",
+        "tonalRamp": [
+          "#080b11",
+          "#1f242d",
+          "#39404c",
+          "#555e6d",
+          "#778191",
+          "#9ca5b3",
+          "#c4cbd6",
+          "#e9eff8"
+        ]
+      },
+      "board": {
+        "role": "neutral",
+        "displayName": "Board Enamel",
+        "canonical": "#f1f3f2",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#232424",
+          "#3f403f",
+          "#5c5e5d",
+          "#7f8180",
+          "#a3a5a4",
+          "#cacbca",
+          "#eeefee"
+        ]
+      },
+      "board-lo": {
+        "role": "neutral",
+        "displayName": "Board Low",
+        "canonical": "#e4e8e6",
+        "tonalRamp": [
+          "#0a0b0b",
+          "#232424",
+          "#3e403f",
+          "#5b5e5d",
+          "#7e817f",
+          "#a2a5a4",
+          "#c9cbca",
+          "#edefee"
+        ]
+      },
+      "perf": {
+        "role": "neutral",
+        "displayName": "Perforation",
+        "canonical": "rgba(15, 23, 42, 0.085)",
+        "tonalRamp": [
+          "#080b13",
+          "#1e2430",
+          "#384050",
+          "#545e73",
+          "#768097",
+          "#9ba5b8",
+          "#c3cbdb",
+          "#e9effb"
+        ],
+        "note": "Ink at 8.5% alpha; ramp is the ink hue."
+      },
+      "tag": {
+        "role": "neutral",
+        "displayName": "Tag Paper",
+        "canonical": "#fbfaf5",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#242422",
+          "#40403d",
+          "#5e5e5a",
+          "#81807c",
+          "#a5a5a1",
+          "#cbcac8",
+          "#efeeec"
+        ]
+      },
+      "tag-edge": {
+        "role": "neutral",
+        "displayName": "Tag Edge",
+        "canonical": "#d8d4c7",
+        "tonalRamp": [
+          "#0c0b07",
+          "#26241e",
+          "#424038",
+          "#615e53",
+          "#848075",
+          "#a7a59b",
+          "#cdcac3",
+          "#f0eee8"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "canonical": "#cdd1c9",
+        "tonalRamp": [
+          "#0a0c09",
+          "#232521",
+          "#3e413c",
+          "#5c5f59",
+          "#7e827b",
+          "#a3a6a0",
+          "#c9cbc7",
+          "#edefeb"
+        ]
+      },
+      "window": {
+        "role": "neutral",
+        "displayName": "Stage Window",
+        "canonical": "#f9faf8",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242423",
+          "#3f403f",
+          "#5d5e5c",
+          "#80807f",
+          "#a4a5a3",
+          "#cacbc9",
+          "#eeeeee"
+        ]
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#808080",
+          "#a4a4a4",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "teal": {
+        "role": "secondary",
+        "displayName": "Teal",
+        "canonical": "#0ea5a4",
+        "tonalRamp": [
+          "#000e0e",
+          "#002b2a",
+          "#014a49",
+          "#026c6b",
+          "#019392",
+          "#5eb5b4",
+          "#97d9d7",
+          "#c9faf8"
+        ]
+      },
+      "teal-ink": {
+        "role": "secondary",
+        "displayName": "Teal Ink",
+        "canonical": "#0a7271",
+        "tonalRamp": [
+          "#000e0e",
+          "#002b2a",
+          "#014a49",
+          "#176b6a",
+          "#3f8f8d",
+          "#74b2b0",
+          "#a5d5d4",
+          "#d2f7f6"
+        ]
+      },
+      "indigo": {
+        "role": "secondary",
+        "displayName": "Signature Indigo",
+        "canonical": "#4f46e5",
+        "tonalRamp": [
+          "#070031",
+          "#1a0e65",
+          "#302898",
+          "#4842cf",
+          "#6669fc",
+          "#8e9aff",
+          "#bdc7fe",
+          "#eaeefe"
+        ]
+      },
+      "yellow": {
+        "role": "primary",
+        "displayName": "Station Yellow",
+        "canonical": "#ffc61a",
+        "tonalRamp": [
+          "#110a00",
+          "#2f2200",
+          "#513c01",
+          "#755905",
+          "#9f7a07",
+          "#c89e31",
+          "#e8c77a",
+          "#ffedc5"
+        ]
+      },
+      "yellow-soft": {
+        "role": "primary",
+        "displayName": "Yellow Soft",
+        "canonical": "#fff1bf",
+        "tonalRamp": [
+          "#0f0b00",
+          "#2a240b",
+          "#483f1f",
+          "#685d35",
+          "#8c8055",
+          "#afa581",
+          "#d3cbae",
+          "#f5efd8"
+        ]
+      },
+      "red": {
+        "role": "tertiary",
+        "displayName": "Danger Red",
+        "canonical": "#d2261b",
+        "tonalRamp": [
+          "#1f0000",
+          "#4b0100",
+          "#7c0201",
+          "#af130b",
+          "#dc4233",
+          "#f87968",
+          "#feb5aa",
+          "#ffe9e5"
+        ]
+      },
+      "red-ink": {
+        "role": "tertiary",
+        "displayName": "Red Ink",
+        "canonical": "#a91c13",
+        "tonalRamp": [
+          "#1f0000",
+          "#4b0000",
+          "#77150d",
+          "#a52b20",
+          "#d05042",
+          "#ed8172",
+          "#feb6aa",
+          "#ffe9e5"
+        ]
+      },
+      "steel": {
+        "role": "neutral",
+        "displayName": "Steel",
+        "canonical": "#8a9099",
+        "tonalRamp": [
+          "#090b0e",
+          "#212429",
+          "#3c4046",
+          "#595e65",
+          "#7b8189",
+          "#a0a5ac",
+          "#c7cbd1",
+          "#eceff3"
+        ]
+      },
+      "steel-dk": {
+        "role": "neutral",
+        "displayName": "Steel Dark",
+        "canonical": "#4b525c",
+        "tonalRamp": [
+          "#090b0f",
+          "#21242a",
+          "#3b4047",
+          "#585e67",
+          "#7a818b",
+          "#9fa5ae",
+          "#c6cbd2",
+          "#ebeff4"
+        ]
+      },
+      "steel-lt": {
+        "role": "neutral",
+        "displayName": "Steel Light",
+        "canonical": "#c8ccd1",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222426",
+          "#3d4043",
+          "#5b5e62",
+          "#7d8085",
+          "#a2a5a8",
+          "#c8cbce",
+          "#edeff1"
+        ]
+      }
+    },
+    "gradients": [
+      {
+        "name": "lock",
+        "value": "linear-gradient(135deg, #0ea5a4 0%, #2f7fd0 55%, #4f46e5 100%)",
+        "purpose": "Solvarium's own presence: the Solvarium race bar, risk columns. CSS token --lock."
+      },
+      {
+        "name": "lock-body",
+        "value": "linear-gradient(to bottom right, #14b3b1 0%, #2f7fd0 55%, #4f46e5 100%)",
+        "purpose": "Padlock bodies (hero and final lock SVGs)."
+      },
+      {
+        "name": "mark",
+        "value": "linear-gradient(to bottom right, #0ea5a4, #4f46e5)",
+        "purpose": "Brand mark, favicon, hasp padlocks, Skedy body."
+      },
+      {
+        "name": "lockhead",
+        "value": "linear-gradient(135deg, #0b7f86, #3b4fd8)",
+        "purpose": "Head band of the recommended price tag; darkened so white text holds 4.8:1."
+      },
+      {
+        "name": "hazard-tape",
+        "value": "repeating-linear-gradient(-45deg, #0f172a 0 9px, #ffc61a 9px 18px)",
+        "purpose": "Under the station band (7px, 4px scrolled); swapped colours atop the footer."
+      },
+      {
+        "name": "perforation",
+        "value": "radial-gradient(circle, rgba(15,23,42,.085) 1.15px, transparent 1.7px) 11px 11px / 22px 22px",
+        "purpose": "Board texture on alternating sections (.perf)."
+      },
+      {
+        "name": "hero-glow",
+        "value": "radial-gradient(60% 55% at 50% 12%, rgba(255,255,255,.85), rgba(255,255,255,0) 70%)",
+        "purpose": "Soft light behind the hero padlock."
+      },
+      {
+        "name": "paper-weave",
+        "value": "repeating-linear-gradient(90deg, rgba(120,110,80,.035) 0 1px, transparent 1px 5px), repeating-linear-gradient(0deg, rgba(120,110,80,.03) 0 1px, transparent 1px 7px)",
+        "purpose": "Faint card-stock texture on tag paper at 50% opacity."
+      }
+    ],
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Hero H1 only.",
+        "fluid": "clamp(2.4rem, 1.3rem + 4.2vw, 4.25rem)"
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section H2s, max 19ch, text-wrap balance.",
+        "fluid": "clamp(2rem, 1.15rem + 3.1vw, 3.6rem)"
+      },
+      "headline-step": {
+        "displayName": "Headline Step",
+        "purpose": "Engine step headings.",
+        "fluid": "clamp(1.6rem, 1.15rem + 1.5vw, 2.45rem)"
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "H3s on tags, certificate rows, proof items.",
+        "fluid": "clamp(1.2rem, 1.05rem + 0.5vw, 1.4rem)"
+      },
+      "amount": {
+        "displayName": "Amount",
+        "purpose": "Prices, tabular figures.",
+        "fluid": "clamp(2rem, 1.6rem + 1.2vw, 2.6rem)"
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "Under every section headline, max 60ch.",
+        "fluid": "clamp(1.125rem, 1.05rem + 0.35vw, 1.3125rem)"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running copy, max 64ch, text-wrap pretty."
+      },
+      "field-value": {
+        "displayName": "Field Value",
+        "purpose": "dd values on tags."
+      },
+      "input": {
+        "displayName": "Input",
+        "purpose": "Form controls."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Notes, evidence lines; fine print at 0.8125rem."
+      },
+      "button": {
+        "displayName": "Button",
+        "purpose": "All buttons."
+      },
+      "nav": {
+        "displayName": "Nav",
+        "purpose": "Station band links."
+      },
+      "label-band": {
+        "displayName": "Band Label",
+        "purpose": "Tag head band text, uppercase."
+      },
+      "label-field": {
+        "displayName": "Field Label",
+        "purpose": "dt, form labels, certificate column heads, uppercase, muted. Smallest size in the system."
+      },
+      "stencil": {
+        "displayName": "Stencil",
+        "purpose": "Lockbox plate, uppercase."
+      },
+      "data": {
+        "displayName": "Data",
+        "purpose": "Identifiers and measured values."
+      },
+      "data-sm": {
+        "displayName": "Data Small",
+        "purpose": "Chart marks, chips, DCMA numbers."
+      },
+      "tag-number": {
+        "displayName": "Tag Number",
+        "purpose": "TAG 0001, PTW-0142, SOL-ISO-01."
+      }
+    },
+    "shadows": [
+      {
+        "name": "tag",
+        "value": "0 1px 1px rgba(15,23,42,.06), 0 10px 22px -10px rgba(15,23,42,.28), 0 30px 46px -30px rgba(15,23,42,.32)",
+        "purpose": "Every hanging tag and the certificate (--shadow-tag)."
+      },
+      {
+        "name": "tag-feature",
+        "value": "0 1px 1px rgba(15,23,42,.06), 0 18px 32px -14px rgba(15,23,42,.38), 0 40px 60px -36px rgba(15,23,42,.4)",
+        "purpose": "Recommended price tag."
+      },
+      {
+        "name": "sm",
+        "value": "0 1px 1px rgba(15,23,42,.06), 0 6px 12px -6px rgba(15,23,42,.22)",
+        "purpose": "Evidence cards, DCMA tags, under-sheets, phone step cards, pilot band (--shadow-sm)."
+      },
+      {
+        "name": "button",
+        "value": "inset 0 1px 0 rgba(255,255,255,.08), 0 8px 16px -8px rgba(15,23,42,.55)",
+        "purpose": "Buttons at rest; hover 0 12px 20px -10px .6, pressed 0 3px 8px -4px .5."
+      },
+      {
+        "name": "lockbox",
+        "value": "inset 0 0 0 2px #0f172a, 0 26px 44px -26px rgba(15,23,42,.55), 0 10px 18px -12px rgba(15,23,42,.35)",
+        "purpose": "The group lockbox."
+      },
+      {
+        "name": "rail",
+        "value": "0 6px 10px -6px rgba(15,23,42,.45)",
+        "purpose": "Steel rail."
+      },
+      {
+        "name": "ink-rim",
+        "value": "inset 0 0 0 2px #0f172a",
+        "purpose": "Hardware edges: lockbox, pilot band; 0 0 0 2px outside on the stage window; 1.5px on line buttons."
+      },
+      {
+        "name": "recess",
+        "value": "inset 0 2px 3px rgba(15,23,42,.12)",
+        "purpose": "Tear-line notches."
+      },
+      {
+        "name": "focus",
+        "value": "outline: 2.5px solid #0f172a; outline-offset: 3px; box-shadow: 0 0 0 7px #ffc61a",
+        "purpose": "Global :focus-visible; buttons keep their own shadow (outline only); fields use a yellow wash instead."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Default for transitions, reveals, swings settling."
+      },
+      {
+        "name": "ease-in",
+        "value": "cubic-bezier(0.55, 0, 1, 0.45)",
+        "purpose": "The falling shackle only."
+      },
+      {
+        "name": "ease-io",
+        "value": "cubic-bezier(0.65, 0, 0.35, 1)",
+        "purpose": "Gantt bars, float lines, finish lines, the signature stroke."
+      },
+      {
+        "name": "lock-snap",
+        "value": "shackle translateY(-26px) held to 70% of 1350ms, ease-in to +2px at 86%, seat at 0; jolt 3px at 1160ms (220ms); cable pays out 260px over 900ms",
+        "purpose": "The one authored focal moment (hero on load; final lock on form success, 260ms ease-in)."
+      },
+      {
+        "name": "mark-assemble",
+        "value": "bars translateX(-16px)→0, 700ms, 180ms + 90ms stagger; dot scale 0→1.25→1, 520ms at 640ms",
+        "purpose": "Hero padlock face assembling during the snap."
+      },
+      {
+        "name": "tag-swing",
+        "value": "damped pendulum: stiffness 26 (wide) / 46, damping 3.6 / 4.4, limit 1.4deg / 4.5deg, scroll gain 0.0016 / 0.0055, restitution -0.35; wide = over 480px",
+        "purpose": "Every [data-swing] tag; held still while focused; off under reduced motion."
+      },
+      {
+        "name": "cable-draw",
+        "value": "mask stroke-dashoffset follows scroll to y = scrollY + 0.82 * innerHeight",
+        "purpose": "The one steel cable threading every section."
+      },
+      {
+        "name": "reveal",
+        "value": "opacity 0 + translateY(16px) → none; 620ms opacity / 760ms transform; l2 +90ms, l3 +180ms with blur(4px)→0",
+        "purpose": "Section reveal grammar: ground, colour, key ink last."
+      },
+      {
+        "name": "hasp-lock",
+        "value": "opacity 0 + translateY(-7px) → none, 260ms / 420ms",
+        "purpose": "One padlock per engine step."
+      },
+      {
+        "name": "data",
+        "value": "gantt 900ms ease-io; race 1400ms ease-out, 160ms stagger, quartic count-up; step cross-fade 420/520ms; signature 1100ms ease-io",
+        "purpose": "Information-carrying transitions (shortened to 180ms under reduced motion)."
+      },
+      {
+        "name": "micro",
+        "value": "button 160ms transform / 220ms colour; nav underline 240ms; station shrink 260ms; FAQ icon 260ms, answer 320ms; pulse 2.4s",
+        "purpose": "Interface feedback."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "form-row",
+        "value": "560px"
+      },
+      {
+        "name": "hooks-2",
+        "value": "600px"
+      },
+      {
+        "name": "phone",
+        "value": "720px"
+      },
+      {
+        "name": "footer",
+        "value": "760px"
+      },
+      {
+        "name": "stack-md",
+        "value": "860px"
+      },
+      {
+        "name": "security",
+        "value": "900px"
+      },
+      {
+        "name": "nav-engine",
+        "value": "920px"
+      },
+      {
+        "name": "pricing-final",
+        "value": "960px"
+      },
+      {
+        "name": "hooks-3",
+        "value": "1020px"
+      },
+      {
+        "name": "hero-skedy",
+        "value": "1060px"
+      },
+      {
+        "name": "permit",
+        "value": "1080px"
+      }
+    ],
+    "constraints": {
+      "thirdPartyRequests": 0,
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; upgrade-insecure-requests",
+      "guard": "node site/check.mjs: no external origins, no inline style/script/on* handlers, every data-i18n key has a Bahasa Indonesia string, every shipped font is used.",
+      "fonts": "Self-hosted OFL latin subsets in assets/fonts (Space Grotesk 300-700, IBM Plex Sans 400-600, IBM Plex Mono 400 and 500).",
+      "runtimeStyling": "Only CSSOM custom properties / transforms from site.js and the Web Animations API."
+    },
+    "skedy": {
+      "source": "assets/skedy.svg (inline <style> stripped at load) + assets/skedy.css",
+      "poses": [
+        {
+          "name": "pose-key",
+          "where": "Hero, at the tag foot",
+          "what": "Holds the yellow lockout key up."
+        },
+        {
+          "name": "pose-think",
+          "where": "Empty hook in the problem section",
+          "what": "Tilted, eyes up."
+        },
+        {
+          "name": "pose-plan",
+          "where": "Beside the AI permit",
+          "what": "Holds a clipboard, glances down."
+        },
+        {
+          "name": "pose-secure",
+          "where": "Security section",
+          "what": "Holds a shield with a sheen."
+        },
+        {
+          "name": "pose-wave",
+          "where": "Final section",
+          "what": "Waves."
+        },
+        {
+          "name": "pose-cheer",
+          "where": "Transient: 2.6s after signing the permit, 3.2s after the form is sent",
+          "what": "Hops, happy eyes, both arms up."
+        }
+      ],
+      "idle": "No class: float 4px, blink, gem glow. Modifier no-helmet.",
+      "ownPalette": "Hat band #f97316 and cheeks #fb7185 belong to the mascot only."
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ink button for the main action on a tag stub, the pilot band and the form.",
+      "html": "<button class=\"ds-btn\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4.5\" y=\"10\" width=\"15\" height=\"11\" rx=\"2.5\"/><path d=\"M8 10V7.5a4 4 0 0 1 8 0V10\"/><path d=\"M12 14.5v2.5\"/></g></svg>Book a private demo</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:.6rem;min-height:52px;padding:0 1.4rem;border:0;border-radius:10px;cursor:pointer;font:600 1rem/1 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;letter-spacing:-.005em;text-decoration:none;white-space:nowrap;transition:transform 160ms cubic-bezier(0.16, 1, 0.3, 1),box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),background-color 220ms cubic-bezier(0.16, 1, 0.3, 1);background:var(--ink,#0f172a);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 8px 16px -8px rgba(15,23,42,.55)}.ds-btn svg{width:18px;height:18px;flex:none}.ds-btn:hover{transform:translateY(-1px);background:#1d2a40;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 12px 20px -10px rgba(15,23,42,.6)}.ds-btn:active{transform:translateY(1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 3px 8px -4px rgba(15,23,42,.5)}.ds-btn:focus-visible{outline:2.5px solid var(--ink,#0f172a);outline-offset:3px}.ds-btn[disabled]{opacity:.6;cursor:progress;transform:none}"
+    },
+    {
+      "name": "Line Button",
+      "kind": "button",
+      "refersTo": "button-line",
+      "description": "Secondary action: transparent with a 1.5px ink rim.",
+      "html": "<button class=\"ds-btn-line\">Start a paid pilot</button>",
+      "css": ".ds-btn-line{display:inline-flex;align-items:center;justify-content:center;gap:.6rem;min-height:52px;padding:0 1.4rem;border:0;border-radius:10px;cursor:pointer;font:600 1rem/1 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;letter-spacing:-.005em;text-decoration:none;white-space:nowrap;transition:transform 160ms cubic-bezier(0.16, 1, 0.3, 1),box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),background-color 220ms cubic-bezier(0.16, 1, 0.3, 1);background:transparent;color:var(--ink,#0f172a);box-shadow:inset 0 0 0 1.5px var(--ink,#0f172a)}.ds-btn-line:hover{transform:translateY(-1px);background:rgba(15,23,42,.05)}.ds-btn-line:active{transform:translateY(1px)}.ds-btn-line:focus-visible{outline:2.5px solid var(--ink,#0f172a);outline-offset:3px}"
+    },
+    {
+      "name": "Station Band",
+      "kind": "nav",
+      "refersTo": "station",
+      "description": "Sticky yellow header band with hazard tape, brand, nav with growing underline, EN / ID switch.",
+      "html": "<header class=\"ds-station\"><div class=\"ds-station-in\"><a class=\"ds-brand\" href=\"#\"><svg viewBox=\"0 0 64 64\" aria-hidden=\"true\"><defs><linearGradient id=\"ds-mk\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#0ea5a4\"/><stop offset=\"1\" stop-color=\"#4f46e5\"/></linearGradient></defs><rect width=\"64\" height=\"64\" rx=\"15\" fill=\"url(#ds-mk)\"/><rect x=\"11\" y=\"15\" width=\"22\" height=\"7\" rx=\"3.5\" fill=\"#fff\" opacity=\".95\"/><rect x=\"19\" y=\"28.5\" width=\"22\" height=\"7\" rx=\"3.5\" fill=\"#fff\" opacity=\".8\"/><rect x=\"27\" y=\"42\" width=\"22\" height=\"7\" rx=\"3.5\" fill=\"#fff\" opacity=\".65\"/><path d=\"M33 18.5h6a4 4 0 0 1 4 4v2M41 32h6a4 4 0 0 1 4 4v2\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.2\" stroke-linecap=\"round\"/><circle cx=\"51\" cy=\"44\" r=\"4\" fill=\"#fff\"/></svg>Solvarium</a><nav class=\"ds-nav\" aria-label=\"Main\"><a href=\"#\" aria-current=\"true\">Engine</a><a href=\"#\">Proof</a><a href=\"#\">Pricing</a></nav><div class=\"ds-lang\" role=\"group\" aria-label=\"Language\"><button type=\"button\" aria-pressed=\"true\">EN</button><button type=\"button\" aria-pressed=\"false\">ID</button></div></div></header>",
+      "css": ".ds-station{position:relative;background:var(--yellow,#ffc61a);color:var(--ink,#0f172a);margin-bottom:7px}.ds-station::after{content:\"\";position:absolute;left:0;right:0;top:100%;height:7px;background:repeating-linear-gradient(-45deg,#0f172a 0 9px,#ffc61a 9px 18px)}.ds-station-in{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;min-height:64px;padding:10px 24px}.ds-brand{display:inline-flex;align-items:center;gap:10px;color:inherit;text-decoration:none;font:700 1.25rem/1 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;letter-spacing:-.025em}.ds-brand svg{width:30px;height:30px}.ds-nav{display:flex;flex-wrap:wrap;gap:4px 22px;margin-left:auto}.ds-nav a{color:inherit;text-decoration:none;font:500 .9375rem/1 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;padding:8px 0;background:linear-gradient(#0f172a,#0f172a) 0 100%/0 2px no-repeat;transition:background-size 240ms cubic-bezier(0.16, 1, 0.3, 1)}.ds-nav a:hover,.ds-nav a[aria-current=\"true\"]{background-size:100% 2px}.ds-lang{display:inline-flex;padding:3px;border-radius:9px;background:rgba(15,23,42,.1)}.ds-lang button{border:0;background:transparent;padding:7px 10px;border-radius:6px;font:600 .8125rem/1 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;letter-spacing:.06em;color:#0f172a;cursor:pointer}.ds-lang button[aria-pressed=\"true\"]{background:#0f172a;color:#ffc61a}.ds-station a:focus-visible,.ds-station button:focus-visible{outline:2.5px solid var(--ink,#0f172a);outline-offset:3px;border-radius:6px}"
+    },
+    {
+      "name": "Hanging Tag",
+      "kind": "card",
+      "refersTo": "tag",
+      "description": "The signature container: card stock with a chamfered crown, a punched grommet hole, an ink head band, fields and a tear-off stub for the action.",
+      "html": "<article class=\"ds-tag\"><div class=\"ds-tag-paper\"><div class=\"ds-tag-head\"><span>Locked by your team</span><span class=\"ds-tag-no\">TAG 0001 · DO NOT REMOVE</span></div><dl class=\"ds-tag-body\"><div><dt>Runs on</dt><dd>Your laptop · your server</dd></div><div><dt>Schedule data sent to us</dt><dd>None</dd></div></dl><div class=\"ds-tear\"><button class=\"ds-tag-btn\">Book a private demo</button></div></div><span class=\"ds-grommet\" aria-hidden=\"true\"></span></article>",
+      "css": ".ds-tag{position:relative;width:min(360px,100%);margin:8px auto;border-radius:26px 26px 12px 12px;corner-shape:bevel bevel round round;box-shadow:0 1px 1px rgba(15,23,42,.06),0 10px 22px -10px rgba(15,23,42,.28),0 30px 46px -30px rgba(15,23,42,.32);transform-origin:50% 28px;transition:transform 900ms cubic-bezier(0.16, 1, 0.3, 1)}.ds-tag:hover{transform:rotate(-1.4deg)}.ds-tag-paper{border-radius:inherit;corner-shape:inherit;background:var(--tag,#fbfaf5);overflow:hidden;-webkit-mask:radial-gradient(circle at 50% 28px,#0000 9px,#000 9.5px);mask:radial-gradient(circle at 50% 28px,#0000 9px,#000 9.5px)}.ds-grommet{position:absolute;left:50%;top:28px;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,transparent 0 9px,#9aa1aa 9.5px 13.6px,transparent 14.2px)}.ds-tag-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:4px 12px;padding:58px 20px 12px;background:var(--ink,#0f172a);color:var(--yellow,#ffc61a);font:600 .75rem/1.2 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;letter-spacing:.14em;text-transform:uppercase}.ds-tag-no{font:400 .6875rem/1.2 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;letter-spacing:.04em;text-transform:none;color:rgba(255,255,255,.66);white-space:nowrap}.ds-tag-body{display:grid;gap:12px;margin:0;padding:20px}.ds-tag-body div{display:grid;gap:2px;padding-top:10px;border-top:1.5px solid var(--rule,#cdd1c9)}.ds-tag-body dt{font:600 .6875rem/1.2 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;letter-spacing:.13em;text-transform:uppercase;color:var(--mut,#4a5464)}.ds-tag-body dd{margin:0;font:500 .9375rem/1.4 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;color:var(--ink,#0f172a)}.ds-tear{position:relative;border-top:2px dashed var(--tag-edge,#d8d4c7);padding:18px 20px 22px}.ds-tear::before,.ds-tear::after{content:\"\";position:absolute;top:-12px;width:22px;height:22px;border-radius:50%;background:var(--board,#f1f3f2);box-shadow:inset 0 2px 3px rgba(15,23,42,.12)}.ds-tear::before{left:-11px}.ds-tear::after{right:-11px}.ds-tag-btn{display:inline-flex;align-items:center;justify-content:center;gap:.6rem;min-height:52px;padding:0 1.4rem;border:0;border-radius:10px;cursor:pointer;font:600 1rem/1 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;letter-spacing:-.005em;text-decoration:none;white-space:nowrap;transition:transform 160ms cubic-bezier(0.16, 1, 0.3, 1),box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),background-color 220ms cubic-bezier(0.16, 1, 0.3, 1);width:100%;background:#0f172a;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 8px 16px -8px rgba(15,23,42,.55)}.ds-tag-btn:hover{transform:translateY(-1px);background:#1d2a40}.ds-tag-btn:focus-visible{outline:2.5px solid var(--ink,#0f172a);outline-offset:3px}"
+    },
+    {
+      "name": "Underline Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Form control on the form tag: caps label over a 1.5px ink underline; yellow wash on focus; red underline and red-ink message on error.",
+      "html": "<div class=\"ds-form\"><div class=\"ds-inp\"><label for=\"ds-email\">Work email</label><input id=\"ds-email\" type=\"email\" placeholder=\"nama@perusahaan.co.id\"></div><div class=\"ds-inp ds-bad\"><label for=\"ds-co\">Company</label><input id=\"ds-co\" aria-invalid=\"true\" aria-describedby=\"ds-co-err\"><span class=\"ds-err\" id=\"ds-co-err\">Please add your company.</span></div></div>",
+      "css": ".ds-form{display:grid;gap:18px;max-width:420px;padding:20px;background:var(--tag,#fbfaf5)}.ds-inp{display:grid;gap:6px}.ds-inp label{font:600 .6875rem/1.2 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;letter-spacing:.13em;text-transform:uppercase;color:var(--mut,#4a5464)}.ds-inp input{width:100%;min-height:46px;border:0;border-bottom:1.5px solid var(--ink,#0f172a);border-radius:0;background:transparent;padding:8px 2px;font:500 1rem/1.4 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;color:var(--ink,#0f172a);transition:border-color 200ms,background-color 200ms}.ds-inp input::placeholder{color:#5f6876}.ds-inp input:focus{outline:none;background-color:rgba(255,198,26,.18);border-color:var(--teal-ink,#0a7271)}.ds-err{display:none;font:400 .8125rem/1.4 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;color:var(--red-ink,#a91c13)}.ds-bad input{border-color:var(--red,#d2261b)}.ds-bad .ds-err{display:block}"
+    },
+    {
+      "name": "DCMA Check Tags",
+      "kind": "chip",
+      "refersTo": "check-pass",
+      "description": "Miniature tags for the fourteen DCMA checks: paper with a teal tick, red with a white cross on failure, board-low with a dash for N/A.",
+      "html": "<div class=\"ds-checks\"><span class=\"ds-chk\" title=\"1 Logic\">1</span><span class=\"ds-chk\" title=\"2 Leads\">2</span><span class=\"ds-chk ds-fail\" title=\"5 Hard constraints\">5</span><span class=\"ds-chk\" title=\"6 High float\">6</span><span class=\"ds-chk ds-na\" title=\"11 Missed tasks\">11</span><span class=\"ds-chk ds-na\" title=\"14 BEI\">14</span></div>",
+      "css": ".ds-checks{display:flex;gap:6px;padding:12px;max-width:360px}.ds-chk{flex:1;min-width:0;height:66px;border-radius:9px 9px 4px 4px;corner-shape:bevel bevel round round;background:var(--tag,#fbfaf5);box-shadow:0 1px 1px rgba(15,23,42,.06),0 6px 12px -6px rgba(15,23,42,.22);display:grid;place-items:end center;padding-bottom:6px;position:relative;font:500 .6875rem 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;color:var(--ink-2,#273449);transition:transform 260ms cubic-bezier(0.16, 1, 0.3, 1)}.ds-chk:hover{transform:translateY(-2px)}.ds-chk::before{content:\"\";position:absolute;top:7px;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--board-lo,#e4e8e6);box-shadow:inset 0 1px 2px rgba(15,23,42,.35)}.ds-chk::after{content:\"\";position:absolute;top:24px;left:50%;width:13px;height:8px;margin-left:-6.5px;border-left:2.5px solid var(--teal,#0ea5a4);border-bottom:2.5px solid var(--teal,#0ea5a4);transform:rotate(-45deg)}.ds-fail{background:var(--red,#d2261b);color:#fff}.ds-fail::after{border:0;width:12px;height:12px;margin-left:-6px;top:23px;transform:none;background:linear-gradient(45deg,transparent 43%,#fff 43% 57%,transparent 57%),linear-gradient(-45deg,transparent 43%,#fff 43% 57%,transparent 57%)}.ds-na{background:var(--board-lo,#e4e8e6);color:var(--mut,#4a5464)}.ds-na::after{border:0;height:2.5px;width:12px;margin-left:-6px;top:28px;transform:none;background:var(--mut,#4a5464)}"
+    },
+    {
+      "name": "Group Lockbox",
+      "kind": "custom",
+      "refersTo": "lockbox",
+      "description": "The yellow engine stage: ink-rimmed box, a hasp that gains one padlock per step, the stencil plate, and the screen window holding demonstration data.",
+      "html": "<svg class=\"ds-defs\" aria-hidden=\"true\"><defs><linearGradient id=\"ds-lock\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#0ea5a4\"/><stop offset=\"1\" stop-color=\"#4f46e5\"/></linearGradient></defs></svg><div class=\"ds-lockbox\"><div class=\"ds-lid\"><div class=\"ds-hasp\"><i class=\"ds-slot ds-on\"><svg viewBox=\"0 0 20 26\" aria-hidden=\"true\"><path d=\"M5 11V7a5 5 0 0 1 10 0v4\" fill=\"none\" stroke=\"#c8ccd1\" stroke-width=\"2.6\"/><rect x=\"1\" y=\"10\" width=\"18\" height=\"15\" rx=\"4\" fill=\"url(#ds-lock)\"/><rect x=\"8.6\" y=\"14.5\" width=\"2.8\" height=\"5.5\" rx=\"1.4\" fill=\"#0f172a\"/></svg></i><i class=\"ds-slot ds-on\"><svg viewBox=\"0 0 20 26\" aria-hidden=\"true\"><path d=\"M5 11V7a5 5 0 0 1 10 0v4\" fill=\"none\" stroke=\"#c8ccd1\" stroke-width=\"2.6\"/><rect x=\"1\" y=\"10\" width=\"18\" height=\"15\" rx=\"4\" fill=\"url(#ds-lock)\"/><rect x=\"8.6\" y=\"14.5\" width=\"2.8\" height=\"5.5\" rx=\"1.4\" fill=\"#0f172a\"/></svg></i><i class=\"ds-slot ds-on\"><svg viewBox=\"0 0 20 26\" aria-hidden=\"true\"><path d=\"M5 11V7a5 5 0 0 1 10 0v4\" fill=\"none\" stroke=\"#c8ccd1\" stroke-width=\"2.6\"/><rect x=\"1\" y=\"10\" width=\"18\" height=\"15\" rx=\"4\" fill=\"url(#ds-lock)\"/><rect x=\"8.6\" y=\"14.5\" width=\"2.8\" height=\"5.5\" rx=\"1.4\" fill=\"#0f172a\"/></svg></i><i class=\"ds-slot\"><svg viewBox=\"0 0 20 26\" aria-hidden=\"true\"><path d=\"M5 11V7a5 5 0 0 1 10 0v4\" fill=\"none\" stroke=\"#c8ccd1\" stroke-width=\"2.6\"/><rect x=\"1\" y=\"10\" width=\"18\" height=\"15\" rx=\"4\" fill=\"url(#ds-lock)\"/><rect x=\"8.6\" y=\"14.5\" width=\"2.8\" height=\"5.5\" rx=\"1.4\" fill=\"#0f172a\"/></svg></i><i class=\"ds-slot\"><svg viewBox=\"0 0 20 26\" aria-hidden=\"true\"><path d=\"M5 11V7a5 5 0 0 1 10 0v4\" fill=\"none\" stroke=\"#c8ccd1\" stroke-width=\"2.6\"/><rect x=\"1\" y=\"10\" width=\"18\" height=\"15\" rx=\"4\" fill=\"url(#ds-lock)\"/><rect x=\"8.6\" y=\"14.5\" width=\"2.8\" height=\"5.5\" rx=\"1.4\" fill=\"#0f172a\"/></svg></i><i class=\"ds-slot\"><svg viewBox=\"0 0 20 26\" aria-hidden=\"true\"><path d=\"M5 11V7a5 5 0 0 1 10 0v4\" fill=\"none\" stroke=\"#c8ccd1\" stroke-width=\"2.6\"/><rect x=\"1\" y=\"10\" width=\"18\" height=\"15\" rx=\"4\" fill=\"url(#ds-lock)\"/><rect x=\"8.6\" y=\"14.5\" width=\"2.8\" height=\"5.5\" rx=\"1.4\" fill=\"#0f172a\"/></svg></i><i class=\"ds-slot\"><svg viewBox=\"0 0 20 26\" aria-hidden=\"true\"><path d=\"M5 11V7a5 5 0 0 1 10 0v4\" fill=\"none\" stroke=\"#c8ccd1\" stroke-width=\"2.6\"/><rect x=\"1\" y=\"10\" width=\"18\" height=\"15\" rx=\"4\" fill=\"url(#ds-lock)\"/><rect x=\"8.6\" y=\"14.5\" width=\"2.8\" height=\"5.5\" rx=\"1.4\" fill=\"#0f172a\"/></svg></i></div><span class=\"ds-stencil\">Group lockbox · engine inside</span></div><div class=\"ds-window\"><div class=\"ds-wtop\"><span class=\"ds-demo\">Demonstration data</span><span class=\"ds-fin\">Finish <b>day 35</b></span></div><div class=\"ds-rows\"><i class=\"ds-bar ds-b1\"></i><i class=\"ds-bar ds-b2 ds-crit\"></i><i class=\"ds-bar ds-b3 ds-crit\"></i><i class=\"ds-ms\"></i></div></div></div>",
+      "css": ".ds-defs{position:absolute;width:0;height:0}.ds-lockbox{position:relative;max-width:440px;background:var(--yellow,#ffc61a);border-radius:16px;padding:15px 16px 16px;color:var(--ink,#0f172a);box-shadow:inset 0 0 0 2px #0f172a,0 26px 44px -26px rgba(15,23,42,.55),0 10px 18px -12px rgba(15,23,42,.35)}.ds-lid{display:flex;align-items:center;gap:10px;margin-bottom:9px}.ds-hasp{display:flex;gap:4px;padding:5px 8px;border-radius:9px;background:#0f172a}.ds-slot{width:18px;height:24px;display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,#4b5568 0 3.2px,transparent 3.7px)}.ds-slot svg{width:15px;height:20px;opacity:0;transform:translateY(-7px);transition:opacity 260ms cubic-bezier(0.16, 1, 0.3, 1),transform 420ms cubic-bezier(0.16, 1, 0.3, 1)}.ds-slot.ds-on svg,.ds-lockbox:hover .ds-slot svg{opacity:1;transform:none}.ds-stencil{margin-left:auto;min-width:0;text-align:right;font:700 .75rem/1.2 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;letter-spacing:.18em;text-transform:uppercase}.ds-window{background:var(--window,#f9faf8);border-radius:8px;overflow:hidden;box-shadow:0 0 0 2px #0f172a}.ds-wtop{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--rule,#cdd1c9);font-size:.8125rem}.ds-demo{font:600 .6875rem/1.2 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mut,#4a5464);border:1px solid var(--rule,#cdd1c9);border-radius:4px;padding:4px 6px}.ds-fin{font:500 .8125rem 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;white-space:nowrap}.ds-fin b{font-weight:500;background:var(--yellow-soft,#fff1bf);padding:2px 6px;border-radius:4px}.ds-rows{position:relative;height:100px;background-image:linear-gradient(90deg,rgba(15,23,42,.06) 1px,transparent 1px);background-size:40px 100%}.ds-bar{position:absolute;height:13px;border-radius:4px;background:var(--teal,#0ea5a4);transition:transform 900ms cubic-bezier(.65,0,.35,1)}.ds-crit{background:var(--red,#d2261b)}.ds-b1{left:6%;top:12px;width:30%}.ds-b2{left:14%;top:37px;width:38%}.ds-b3{left:52%;top:62px;width:30%}.ds-lockbox:hover .ds-b1{transform:translateX(24px)}.ds-ms{position:absolute;left:82%;top:82px;width:12px;height:12px;margin-left:-6px;border-radius:2px;background:#0f172a;transform:rotate(45deg)}"
+    },
+    {
+      "name": "Isolation Certificate",
+      "kind": "card",
+      "refersTo": "certificate",
+      "description": "Paper sheet on two rotated under-sheets: certificate number, isolation rows with mono points, and a yellow-washed sign-off strip.",
+      "html": "<div class=\"ds-cstack\"><div class=\"ds-cert\"><div class=\"ds-ctop\"><span>Isolation certificate · schedule data</span><span class=\"ds-cno\">SOL-ISO-01</span></div><div class=\"ds-crow\"><span class=\"ds-ip\">IP-2</span><div><h3><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4\" y=\"4\" width=\"16\" height=\"7\" rx=\"1.5\"/><rect x=\"4\" y=\"13\" width=\"16\" height=\"7\" rx=\"1.5\"/><path d=\"M8 7.5h.01M8 16.5h.01M12 7.5h4M12 16.5h4\"/></g></svg>On your server <small>self-hosted</small></h3><p>Self-hosted Docker on your hardware: your sign-on, your backups, an append-only audit log.</p></div></div><div class=\"ds-csign\"><span>Telemetry sent to Solvarium</span>None. The app has no tracking code.</div></div></div>",
+      "css": ".ds-cstack{position:relative;max-width:460px;margin:12px}.ds-cstack::before,.ds-cstack::after{content:\"\";position:absolute;inset:0;border-radius:10px;box-shadow:0 1px 1px rgba(15,23,42,.06),0 6px 12px -6px rgba(15,23,42,.22)}.ds-cstack::before{background:var(--yellow-soft,#fff1bf);transform:rotate(-1.4deg) translate(-6px,12px)}.ds-cstack::after{background:#f3f1e8;transform:rotate(.8deg) translate(8px,6px)}.ds-cert{position:relative;z-index:1;background:var(--tag,#fbfaf5);border-radius:10px;overflow:hidden;box-shadow:0 1px 1px rgba(15,23,42,.06),0 10px 22px -10px rgba(15,23,42,.28),0 30px 46px -30px rgba(15,23,42,.32);color:var(--ink,#0f172a)}.ds-ctop{display:flex;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:2px solid #0f172a;font:600 .75rem/1.2 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;letter-spacing:.14em;text-transform:uppercase}.ds-cno{font:400 .8125rem 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;letter-spacing:0;color:var(--mut,#4a5464)}.ds-crow{display:grid;grid-template-columns:44px 1fr;gap:14px;padding:20px;border-bottom:1.5px solid var(--rule,#cdd1c9)}.ds-ip{font:500 .875rem/1.2 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;color:var(--mut,#4a5464);padding-top:4px}.ds-crow h3{display:flex;align-items:center;gap:10px;margin:0 0 6px;font:600 1.2rem/1.2 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;letter-spacing:-.015em}.ds-crow h3 svg{width:24px;height:24px}.ds-crow small{font:500 .6875rem/1 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;background:var(--yellow-soft,#fff1bf);border-radius:4px;padding:4px 6px}.ds-crow p{margin:0;font:400 .98rem/1.6 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;color:var(--ink-2,#273449)}.ds-csign{display:grid;gap:6px;padding:18px 20px 22px;background:rgba(255,198,26,.12);border-top:2px solid #0f172a;font:500 .9375rem/1.4 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif}.ds-csign span{font:600 .6875rem/1.2 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;letter-spacing:.13em;text-transform:uppercase;color:var(--mut,#4a5464)}"
+    },
+    {
+      "name": "Race Bars",
+      "kind": "custom",
+      "refersTo": "race-bar-ours",
+      "description": "Benchmark bars: reference products in dark steel, Solvarium in the lock gradient, a dashed ink best-known marker; values in mono.",
+      "html": "<div class=\"ds-race\"><div class=\"ds-rrow\"><div class=\"ds-who\">Primavera P6<small>published figure</small></div><div class=\"ds-track\"><div class=\"ds-rbar ds-v312\">312 d</div></div></div><div class=\"ds-rrow\"><div class=\"ds-who\">Solvarium<small>replayed on every test run</small></div><div class=\"ds-track\"><div class=\"ds-rbar ds-us ds-v227\">227 d</div><div class=\"ds-best\"><span>best known 220 d</span></div></div></div></div>",
+      "css": ".ds-race{display:grid;gap:16px;max-width:560px;padding:8px 0 30px}.ds-rrow{display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:center}.ds-who{font:600 1rem/1.2 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;color:var(--ink,#0f172a)}.ds-who small{display:block;font:400 .8125rem/1.3 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;color:var(--mut,#4a5464);margin-top:2px}.ds-track{position:relative;height:46px;border-radius:8px;background:var(--board-lo,#e4e8e6)}.ds-rbar{position:absolute;inset:0 auto 0 0;width:calc(var(--v)/320*100%);border-radius:8px;background:#59606a;display:flex;align-items:center;justify-content:flex-end;padding-right:12px;color:#fff;font:500 1rem 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;transform-origin:left;transition:transform 1400ms cubic-bezier(0.16, 1, 0.3, 1)}.ds-race:hover .ds-rbar{transform:scaleX(1.02)}.ds-us{background:linear-gradient(135deg,#0ea5a4 0%,#2f7fd0 55%,#4f46e5 100%)}.ds-v312{--v:312}.ds-v227{--v:227}.ds-best{position:absolute;top:calc(100% + 4px);height:22px;left:calc(220/320*100%);border-left:2px dashed #0f172a}.ds-best span{position:absolute;top:4px;left:8px;font:500 .75rem/1 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;white-space:nowrap;color:#0f172a}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Isolation Board",
+    "overview": "The page is a white-enamel lockout board in a plant room. Everything on it is hardware or card stock: a yellow station band with hazard tape across the top, a perforated board behind, card-stock tags hung by their grommets from padlocks and J-hooks on a steel rail, an isolation certificate on a stack of sheets, a yellow group lockbox with a hasp, and one braided steel cable that runs from the first padlock to the last. Content does not sit in cards; it hangs. The padlock is the Solvarium mark with a shackle, and the visitor's team holds the key.\n\nDensity is low and physical: few objects per viewport, each with weight, a punched hole, and something to hang from. Light only (`color-scheme: light`; there is no dark theme). Motion is physical too: tags swing on their grommets, the cable draws itself as the page scrolls, and exactly one moment is authored, a shackle snapping shut. The category default of a dark SaaS hero with a glowing product screenshot, a logo bar and three feature cards does not appear anywhere in the build.\n\nThe page proves its own privacy claim. Fonts, mascot and scripts are same-origin files, the footer and hero count third-party requests live from the browser's resource log, and the CSP (`default-src 'self'`, no `'unsafe-inline'`) means every style lives in `site.css` and every behaviour in `site.js`.",
+    "keyCharacteristics": [
+      "Four inks on enamel and card stock: ink, lock (teal to indigo), safety yellow, danger red.",
+      "Everything hangs: tags from padlocks and hooks, hooks from a rail, the whole page from one cable.",
+      "Space Grotesk for the printed parts of hardware, IBM Plex Sans for reading, IBM Plex Mono only for identifiers and measured values.",
+      "Soft, downward, layered shadows for paper; 2px ink rims for hardware.",
+      "One authored focal moment (the lock snaps shut); everything else is physics or a three-layer reveal.",
+      "Zero third-party requests and no inline code, both enforced by `check.mjs` and `_headers`."
+    ],
+    "rules": [
+      {
+        "name": "The Four-Ink Rule",
+        "body": "Ink, lock, yellow and red are the only inks. Everything else is board, paper, rule or steel; a fifth hue needs a reason the world can explain.",
+        "section": "colors"
+      },
+      {
+        "name": "The Red Means Stop Rule",
+        "body": "Red marks failure or zero float and nothing else: never emphasis, price, urgency or decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Lock Is Ours Rule",
+        "body": "The teal-to-indigo gradient marks Solvarium itself: the padlock, Skedy, our numbers, our recommended tier. Anything that is not ours stays steel.",
+        "section": "colors"
+      },
+      {
+        "name": "The Teal Speaks In Ink Rule",
+        "body": "Teal (#0ea5a4) is a fill. Any teal text uses teal-ink.",
+        "section": "colors"
+      },
+      {
+        "name": "The Printed Hardware Rule",
+        "body": "Wide-tracked caps appear only where hardware is printed: tag head bands, field labels, the lockbox stencil. A section headline never has a caps line above it.",
+        "section": "typography"
+      },
+      {
+        "name": "The Mono Is Data Rule",
+        "body": "Plex Mono only for identifiers and measured values, always with tabular figures. Headings, buttons and prose never use it.",
+        "section": "typography"
+      },
+      {
+        "name": "The Label Floor Rule",
+        "body": "0.6875rem (11px) is the smallest text size in the system.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hanging Weight Rule",
+        "body": "Depth is gravity. Shadows fall straight down, grow with the object's weight, and never offset sideways or glow.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Rim Not Border Rule",
+        "body": "Hardware edges are 2px ink rims drawn with box-shadow; paper edges are shadows. The only hard cast shadow is the cable's own (a 14% ink stroke offset 2px, 5px), part of the cable drawing.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** hang new content: a tag from a padlock or a hook on the rail, with a grommet hole at its pivot, an ink or caution head band, and a tear-off stub for its action.",
+      "**Do** keep to the four inks; every other surface is board, tag paper, rule or steel.",
+      "**Do** reserve red for failure or zero float, and pair it with text or screen-reader text so colour is never the only signal.",
+      "**Do** use teal-ink (#0a7271) for teal text; teal (#0ea5a4) is a fill.",
+      "**Do** set identifiers and measured values in Plex Mono with tabular figures, and nothing else.",
+      "**Do** give every claim an evidence card (tag paper, small shadow, evidence icon, caption).",
+      "**Do** put decorative motion behind the `.motion` class and render the final state without it; keep every word visible without JavaScript.",
+      "**Do** keep every request same-origin and run `node site/check.mjs` before each commit that touches `site/`.",
+      "**Do** keep styles in `site.css`; set runtime values through CSS custom properties from script (`el.style.setProperty('--s', n)`) or the Web Animations API.",
+      "**Do** fit the Bahasa Indonesia string in every container you add."
+    ],
+    "donts": [
+      "**Don't** add a second authored focal moment; the shackle snap is the only one. New motion is physics (swing, cable) or the three-layer reveal.",
+      "**Don't** use zero-blur offset shadows on tags, cards or buttons; shadows fall softly straight down.",
+      "**Don't** put a caps line above a section headline; tracked caps belong on tag bands, field labels and stencils.",
+      "**Don't** use the lock gradient for decoration or for anything that is not Solvarium's.",
+      "**Don't** add `style=\"\"` attributes, `<style>` blocks, inline `<script>` or `on*` handlers; the CSP blocks them and `check.mjs` fails.",
+      "**Don't** load anything from another origin (fonts, images, icons, analytics, embeds); the page shows its third-party request count live and it must stay 0.",
+      "**Don't** set text below 0.6875rem (11px).",
+      "**Don't** use Skedy's hat orange or cheek pink on page surfaces."
+    ]
+  }
+}
