@@ -117,5 +117,5 @@ Owner step O2 (between Run B and Run C): import each generated file into P6 25.1
 - `node tools/coord.mjs claim --as <run> --area "T-DEMO-02 ..." --files "..."` before editing; `check` before each commit; release at the end.
 - Commit each finished unit; stage only your own files; body ends with `PRD: T-DEMO-02`; on `main` add `Evidence: <command>`.
 - No client or vendor names, codes or IDs in any tracked file or commit message (commit-msg hook; never `--no-verify`).
-- `engine.js` untouched. New suites go into CI in the same commit. Report a finished run or a failing gate to the manager
+- `engine.js` untouched. No GitHub Actions: a new suite goes on `NOT_IN_CI` in `app/scripts/ci-suites.mjs` (reason: owner 2026-11-15, run locally); the gate is the local run. Report a finished run or a failing gate to the manager
   (`FROM=<run> bash tools/manager.sh "<message>"`).
