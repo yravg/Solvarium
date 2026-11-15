@@ -50,7 +50,7 @@
         {
           "t": "8.5-12.5",
           "shot": "Hero: the bar is pulled back in one long, decelerating move to 226 and turns solid --sv-indigo; the digits change once by mask wipe (267 to 226, nothing readable in between); OM.sfx hit as it lands. Setting line fades in under it, 30 px or more.",
-          "on_screen": "Solvarium's search: 226 days · small: warm start from the stored 227 d order · seed 12 · 20,000 evaluations",
+          "on_screen": "Solvarium's search: 226 days · small: warm start from the stored 227 d order · seed 12 · 21,000 evaluations",
           "read": "The search brings it down to 226, and here is exactly how it was run."
         },
         {
@@ -73,11 +73,11 @@
         }
       ],
       "captions": {
-        "linkedin": "Every resource-loaded schedule has two finish dates: the one the critical path promises, and the one the resources can deliver.\n\nI test Solvarium on public schedules so anyone can check the numbers. PSPLIB instance j12051_2: 120 activities, 4 shared resources.\n\n• Critical path, no resource limits: 92 days\n• One pass of serial levelling: 267 days\n• Solvarium's search: 226 days (warm start from our stored 227-day order, seed 12, 20,000 evaluations)\n• Best known on PSPLIB: 220 days, posted in 2020\n\nSo we are 6 days above the best known answer. I would rather show you that gap than a chart with no reference line.\n\nSame file, same seed, same evaluation budget: the same schedule, every run.\n\nI'm building Solvarium in public: a second opinion on the P6 and Spider files you already have. Follow along for one planning fix a day.",
+        "linkedin": "Every resource-loaded schedule has two finish dates: the one the critical path promises, and the one the resources can deliver.\n\nI test Solvarium on public schedules so anyone can check the numbers. PSPLIB instance j12051_2: 120 activities, 4 shared resources.\n\n• Critical path, no resource limits: 92 days\n• One pass of serial levelling: 267 days\n• Solvarium's search: 226 days (warm start from our stored 227-day order, seed 12, 21,000 evaluations)\n• Best known on PSPLIB: 220 days, posted in 2020\n\nSo we are 6 days above the best known answer. I would rather show you that gap than a chart with no reference line.\n\nSame file, same seed, same evaluation budget: the same schedule, every run.\n\nI'm building Solvarium in public: a second opinion on the P6 and Spider files you already have. Follow along for one planning fix a day.",
         "x": "PSPLIB j12051_2 (120 activities, 4 resources):\nCritical path: 92 d\nOne levelling pass: 267 d\nSolvarium search: 226 d\nBest known: 220 d\n\n6 days off the best known, and we say so. Seed 12, rerun it.",
         "instagram": "The critical path said 92 days.\nThe resources said no.\n\nPSPLIB j12051_2\n120 activities · 4 shared resources\n\nOne levelling pass: 267 days\nSolvarium's search: 226 days\nBest known answer: 220 days\n\n6 days off the best.\nWe show that too.\n\nFollow for one planning fix a day.",
         "tiktok": "92 days on paper.\n226 with the resources.\nBest known: 220.\n\nPublic test schedule, seed 12.\nRerun it yourself.\n\nFollow for one planning fix a day.",
-        "facebook": "On the public test schedule PSPLIB j12051_2 (120 activities, 4 shared resources), the critical path says 92 days. One pass of serial levelling gives 267. Solvarium's search reaches 226 (warm start from our stored 227-day order, seed 12, 20,000 evaluations). The best known answer on PSPLIB is 220, so we are 6 days off it, and we would rather say so. Follow for one planning fix a day."
+        "facebook": "On the public test schedule PSPLIB j12051_2 (120 activities, 4 shared resources), the critical path says 92 days. One pass of serial levelling gives 267. Solvarium's search reaches 226 (warm start from our stored 227-day order, seed 12, 21,000 evaluations). The best known answer on PSPLIB is 220, so we are 6 days off it, and we would rather say so. Follow for one planning fix a day."
       },
       "hashtags": [
         "#ProjectControls",

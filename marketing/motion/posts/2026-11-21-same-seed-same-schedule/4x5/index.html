@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en" data-composition-variables='[
+  {"id":"h1a","type":"string","label":"Hook line 1","default":"Every test run","group":"words"},
+  {"id":"h1b","type":"string","label":"Hook line 2","default":"replays it","group":"words"},
+  {"id":"h2a","type":"string","label":"Burst line 1","default":"It must land on","group":"words"},
+  {"id":"h2b","type":"string","label":"Burst line 2","default":"227 days. Exactly","group":"words"},
+  {"id":"k3","type":"string","label":"Seed kicker","default":"In the tests:","group":"words"},
+  {"id":"h3a","type":"string","label":"Seed line","default":"one seed,","group":"words"},
+  {"id":"h3b","type":"string","label":"Budget line 1","default":"a fixed number","group":"words"},
+  {"id":"h3c","type":"string","label":"Budget line 2","default":"of evaluations,","group":"words"},
+  {"id":"h3d","type":"string","label":"Clock line","default":"no time limit","group":"words"},
+  {"id":"h4a","type":"string","label":"Pow line 1","default":"Math.pow calls during","group":"words"},
+  {"id":"h4b","type":"string","label":"Pow line 2","default":"the search: 0","group":"words"},
+  {"id":"s4","type":"string","label":"Pow reason","default":"pow can differ by one bit between platforms","group":"words"},
+  {"id":"h5a","type":"string","label":"End line 1","default":"Same file. Same seed.","group":"words"},
+  {"id":"h5b","type":"string","label":"End line 2","default":"Same schedule.","group":"words"},
+  {"id":"label","type":"string","label":"Run label","default":"j12051_2 · stored order · run","group":"words"},
+  {"id":"receipt","type":"string","label":"Test receipt","default":"makespan 227 (stored 227) · audit clean","group":"words"},
+  {"id":"seed","type":"number","label":"Seed","default":12,"min":0,"max":999,"step":1,"group":"data"}
+]'>
+<head>
+<meta charset="utf-8">
+<title>Solvarium · same seed, same schedule</title>
+<link rel="stylesheet" href="assets/brand/brand.css">
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/om.js"></script>
+<script src="assets/data.js"></script>
+<style id="om-fonts">
+@font-face { font-family: "Inter"; src: url("assets/fonts/Inter-var.woff") format("woff"); font-weight: 100 900; font-style: normal; }
+</style>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--sv-ink); }
+  #film { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--sv-ink); color: var(--sv-white); font-family: var(--sv-font); font-feature-settings: "tnum" 1; }
+  .scene { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; }
+  .hl { position: absolute; left: 0; top: 0; }
+  .hl .ln { display: block; overflow: hidden; padding: .12em 0 .16em; margin: -.12em 0 -.16em; white-space: nowrap; }
+  .hl .in { display: block; font-weight: 800; letter-spacing: -.025em; }
+  .k-teal { color: var(--sv-teal); }
+  .small { position: absolute; font-weight: 500; color: var(--sv-muted-dark); white-space: nowrap; }
+  .abs { position: absolute; left: 0; top: 0; white-space: nowrap; }
+  #big { font-weight: 900; letter-spacing: -.045em; line-height: .76; font-variant-numeric: tabular-nums; }
+  #bigUnit { font-weight: 700; color: var(--sv-muted-dark); }
+  #receipt b, #receipt2 b { color: var(--sv-teal); font-weight: 800; margin-right: .7em; }
+  #receipt, #receipt2 { font-weight: 500; color: var(--sv-white); }
+  #seedTile { border: 4px solid var(--sv-teal); border-radius: 22px; background: var(--sv-ink-2); display: flex; align-items: center; justify-content: center; font-weight: 800; }
+  #pow { font-weight: 600; letter-spacing: -.02em; }
+  #zero { font-weight: 900; color: var(--sv-teal); line-height: 1; }
+  #lock { display: flex; align-items: center; gap: 18px; }
+  #lock .word { font-weight: 700; letter-spacing: -.02em; }
+</style>
+</head>
+<body>
+<div id="film" data-composition-id="sameseed" data-width="1080" data-height="1350">
+  <audio id="om-sound" src="assets/sound.wav" data-start="0" data-duration="15.5" data-track-index="8" data-volume="1"></audio>
+
+  <!-- scene A: the replay (opening, and again at the end: the loop point) -->
+  <div class="scene" id="sA" data-om-id="scene-replay">
+    <div class="abs" id="big" data-om-id="makespan">227</div>
+    <div class="abs" id="bigUnit" data-om-id="makespan-unit">days</div>
+    <div class="small" id="runLabel" data-om-id="run-label"></div>
+    <svg class="abs" id="gantt" data-om-id="schedule" width="1080" height="1920"></svg>
+    <div id="axisLabels"></div>
+    <svg class="abs" id="checks" data-om-id="checks" width="1080" height="80"></svg>
+    <div class="abs" id="receipt" data-om-id="receipt"><b>PASS</b><span data-var-text="receipt"></span></div>
+  </div>
+
+  <!-- scene B: why it repeats -->
+  <div class="scene" id="sB" data-om-id="scene-seed">
+    <div class="abs" id="seedTile" data-om-id="seed-tile"></div>
+    <svg class="abs" id="arrow" width="1080" height="1920"></svg>
+    <svg class="abs" id="tray" data-om-id="evaluations" width="1080" height="1920"></svg>
+    <svg class="abs" id="watch" data-om-id="stopwatch" width="200" height="220" viewBox="0 0 200 220">
+      <circle cx="100" cy="122" r="80" fill="none" stroke="#ffffff" stroke-width="12"/>
+      <rect x="82" y="10" width="36" height="22" rx="6" fill="#ffffff"/>
+      <rect x="94" y="28" width="12" height="16" fill="#ffffff"/>
+      <line x1="100" y1="122" x2="100" y2="72" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+      <line x1="156" y1="50" x2="170" y2="36" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+      <line id="strikeW" x1="22" y1="210" x2="186" y2="30" stroke="#ffffff" stroke-width="14" stroke-linecap="round"/>
+    </svg>
+  </div>
+
+  <!-- scene C: Math.pow -->
+  <div class="scene" id="sC" data-om-id="scene-pow">
+    <div class="abs" id="pow" data-om-id="math-pow">Math.pow</div>
+    <svg class="abs" id="strikeP" width="1080" height="1920"><line id="strikePl" stroke="#9aabc4" stroke-width="12" stroke-linecap="round"/></svg>
+    <div class="abs" id="zero" data-om-id="pow-count">0</div>
+  </div>
+
+  <div id="hls"></div>
+  <div class="small" id="powWhy" data-om-id="pow-reason" data-var-text="s4"></div>
+  <div class="abs" id="receipt2" data-om-id="pow-receipt"><b>PASS</b><span>Math.pow calls during the j30 search: 0</span></div>
+  <div class="abs" id="lock" data-om-id="lockup"><img id="mark" src="assets/brand/solvarium-mark.svg" alt="Solvarium mark"><span class="word">Solvarium</span></div>
+</div>
+
+<script type="text/vnd.abc" id="om-score">
+X:1
+T:Solvarium · same seed, same schedule
+M:4/4
+L:1/8
+Q:1/4=120
+K:Am
+V:KK inst=drums kit=808 gain=0.9
+[M:10/8] !mark:hook! !mf! C,,2 C,,2 C,,2 C,,2 C,,2 | [M:10/8] !mark:burst! !f! C,,2 C,,2 C,,2 C,,2 C,, z | [M:14/8] !mark:seed! !p! C,,2 z2 C,,2 z2 C,,2 z2 C,,2 | [M:14/8] !mark:pow! !ff! C,,2 C,,2 C,,2 C,,2 C,,2 C,,2 C,,2 | [M:14/8] !mark:fold! !mp! C,,2 C,,2 C,,2 C,,2 z6 |
+V:HT inst=drums kit=808 gain=0.55
+[M:10/8] !mf! z ^A,, z ^A,, z ^A,, z ^A,, z ^A,, | [M:10/8] !f! z ^A,, z ^A,, z ^A,, z ^A,, z z | [M:14/8] !p! z ^F,, z ^F,, z ^F,, z ^F,, z ^F,, z ^F,, z ^F,, | [M:14/8] !ff! z ^A,, z ^A,, z ^A,, z ^A,, z ^A,, z ^A,, z ^A,, | [M:14/8] !mp! z ^A,, z ^A,, z ^A,, z ^A,, z6 |
+V:CL inst=drums kit=808 gain=0.6
+[M:10/8] !mf! z10 | [M:10/8] !f! z2 ^D,,2 z2 ^D,,2 z2 | [M:14/8] !p! z14 | [M:14/8] !ff! z2 ^D,,2 z2 ^D,,2 z2 ^D,,2 z2 | [M:14/8] !mp! z14 |
+V:BS inst=synbass gain=0.75
+[M:10/8] !mf! z10 | [M:10/8] !f! A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ A,,/A,,/ z | [M:14/8] !p! A,,2 A,,2 A,,2 A,,2 A,,2 A,,2 A,,2 | [M:14/8] !ff! A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ | [M:14/8] !mp! A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ z10 |
+V:ST inst=sqlead gain=0.32
+[M:10/8] !mf! z2 [Ace]/z/z z6 | [M:10/8] !f! [Ace]/z/z [Ace]/z/z [Ace]/z/z [Ace]/z/z [Ace]/z/ z | [M:14/8] !p! !filter(! [Ace]12 !filter)! z2 | [M:14/8] !ff! !accent! [Ace]/z/z [Ace]/z/z [Ace]/z/z [GBd]/z/z [GBd]/z/z [GBd]/z/z [GBd]/z/z | [M:14/8] !mp! [Ace]14 |
+</script>
+
+<script>
+(function () {
+  const V = OM.vars();
+  const D = window.SV_DATA;
+  const root = document.getElementById('film');
+  const W = 1080, H = +root.dataset.height, TALL = H > 1500;
+  const L = TALL ? {
+    mx: 64, hlTop: 290, hlSize: 80, bigTop: 500, bigSize: 224, unitSize: 60, labelTop: 746, smSize: 34,
+    gx0: 64, gx1: 920, axTop: 806, axY: 852, rowTop: 868, pitch: 4.2, barH: 3.7,
+    checksTop: 1384, receiptTop: 1440, checkSize: 40, driftA: 1.03, punch: .045, driftB: .08, driftC: .1,
+    seedTile: { x: 64, y: 760, w: 380, h: 170, fs: 80 }, watch: { x: 700, y: 735, s: 1.0 }, tray: { x: 64, y: 1060, cols: 20, rows: 9, cell: 36, gap: 8 },
+    pow: { x: 64, y: 760, fs: 168 }, zero: { x: 64, y: 1000, fs: 400 }, powWhyTop: 486,
+    lock: { x: 520, y: 1400, mark: 72, fs: 46 }, anchorA: { x: 500, y: 900 },
+  } : {
+    mx: 72, hlTop: 84, hlSize: 76, bigTop: 284, bigSize: 240, unitSize: 60, labelTop: 536, smSize: 32,
+    gx0: 72, gx1: 1000, axTop: 590, axY: 636, rowTop: 652, pitch: 4.4, barH: 3.8,
+    checksTop: 1194, receiptTop: 1248, checkSize: 38, driftA: 1.05, punch: .03, driftB: .07, driftC: .1,
+    seedTile: { x: 72, y: 560, w: 380, h: 170, fs: 80 }, watch: { x: 780, y: 536, s: 1.0 }, tray: { x: 72, y: 830, cols: 22, rows: 8, cell: 34, gap: 8 },
+    pow: { x: 72, y: 470, fs: 168 }, zero: { x: 72, y: 700, fs: 420 }, powWhyTop: 268,
+    lock: { x: 694, y: 1240, mark: 72, fs: 46 }, anchorA: { x: 540, y: 487 },
+  };
+  const C = { teal: '#0ea5a4', soft: '#a5b4fc', indigo: '#4f46e5', muted: '#9aabc4', white: '#ffffff', ink2: '#1e293b' };
+  const $ = (id) => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.appendChild(e); return e; };
+  const E = (n) => gsap.parseEase(n);
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const prog = (t, t0, d, ease) => E(ease || 'none')(clamp((t - t0) / d));
+  const lerp = (a, b, p) => a + (b - a) * p;
+  const mix = (c1, c2, p) => { const a = parseInt(c1.slice(1), 16), b = parseInt(c2.slice(1), 16); const ch = (s) => Math.round(lerp((a >> s) & 255, (b >> s) & 255, p)); return '#' + ((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1); };
+  const MK = D.mk, AX = 240;
+  const X = (d) => L.gx0 + d * (L.gx1 - L.gx0) / AX;
+
+  // ---------- timing (120 BPM, beat = 0.5 s) ----------
+  OM.music({ bpm: 120 });
+  const T = { hook: 0, burst: 2.5, seed: 5.0, budget: 5.8, clock: 6.9, pow: 8.5, strike: 9.35, zero: 9.9, why: 10.0, fold: 12.0, mark: 13.75, end: 15.5 };
+  // runs: lock time and replay length; run 1 is already done on frame 0
+  const RUNS = [{ lock: 0, dur: 0 }, { lock: 1.0, dur: .6 }, { lock: 2.85, dur: 1.0 }, { lock: 3.25, dur: .3 }, { lock: 3.6, dur: .28 }, { lock: 3.9, dur: .26 }, { lock: 4.2, dur: .25 }, { lock: 4.5, dur: .25 }, { lock: 4.8, dur: .25 }];
+
+  // ---------- static layout ----------
+  const HL = {
+    h1: { at: 0, out: T.burst, lines: [V.h1a, V.h1b] },
+    h2: { at: T.burst, out: T.seed, lines: [V.h2a, V.h2b], word: '227 days', cls: 'k-teal' },
+    h4: { at: T.pow, out: T.fold, lines: [V.h4a, V.h4b], word: ': 0', cls: 'k-teal' },
+    h5: { at: T.fold, out: T.end, lines: [V.h5a, V.h5b] },
+  };
+  const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  const paint = (s, word, cls) => word && s.includes(word) ? esc(s).replace(word, `<span class="${cls}">${word}</span>`) : esc(s);
+  const mkHl = (id, lines, top, size, word, cls) => {
+    const d = document.createElement('div'); d.className = 'hl'; d.id = id; d.setAttribute('data-om-id', 'headline-' + id);
+    d.style.left = L.mx + 'px'; d.style.top = top + 'px'; d.style.fontSize = size + 'px'; d.style.lineHeight = 1.06;
+    d.innerHTML = lines.map((s) => `<span class="ln"><span class="in">${paint(s, word, cls)}</span></span>`).join('');
+    $('hls').appendChild(d); return d;
+  };
+  for (const [id, h] of Object.entries(HL)) mkHl(id, h.lines, L.hlTop, L.hlSize, h.word, h.cls);
+  // scene B words: a kicker and four lines that build as their pictures land
+  const k3 = mkHl('k3', [V.k3], L.hlTop, Math.round(L.hlSize * .55)); k3.querySelector('.in').style.color = C.muted; k3.querySelector('.in').style.fontWeight = 700;
+  const b3 = mkHl('h3', [V.h3a, V.h3b, V.h3c, V.h3d], L.hlTop + L.hlSize * .78, L.hlSize);
+  $('powWhy').style.left = L.mx + 'px'; $('powWhy').style.top = (L.powWhyTop) + 'px'; $('powWhy').style.fontSize = L.smSize + 'px';
+
+  // scene A
+  const big = $('big'); big.style.fontSize = L.bigSize + 'px'; big.style.transform = `translate(${L.mx - L.bigSize * .04}px, ${L.bigTop + L.bigSize * .12}px)`;
+  const unit = $('bigUnit'); unit.style.fontSize = L.unitSize + 'px';
+  const runLabel = $('runLabel'); runLabel.style.left = L.mx + 'px'; runLabel.style.top = L.labelTop + 'px'; runLabel.style.fontSize = L.smSize + 'px';
+  const gantt = $('gantt'); gantt.setAttribute('height', H);
+  const g = el('g', {}, gantt);
+  el('line', { x1: X(0), x2: X(AX), y1: L.axY, y2: L.axY, stroke: C.muted, 'stroke-opacity': .45, 'stroke-width': 2 }, g);
+  for (let d = 0; d <= 200; d += 50) {
+    el('line', { x1: X(d), x2: X(d), y1: L.axY, y2: L.axY + 10, stroke: C.muted, 'stroke-opacity': .7, 'stroke-width': 2 }, g);
+    const t = document.createElement('div'); t.className = 'small'; t.textContent = d; t.style.top = L.axTop + 'px'; t.style.fontSize = '30px';
+    t.style.left = X(d) + 'px'; t.style.transform = d ? 'translateX(-50%)' : 'none'; $('axisLabels').appendChild(t);
+  }
+  const rows = D.rows;
+  const bars = rows.map((r, i) => el('rect', { x: X(r.s), y: L.rowTop + i * L.pitch, width: Math.max(2, X(r.s + r.d) - X(r.s)), height: L.barH, rx: 1, fill: C.soft }, g));
+  const rowsBot = L.rowTop + rows.length * L.pitch;
+  const finish = el('line', { x1: X(MK), x2: X(MK), y1: L.axY - 4, y2: rowsBot + 8, stroke: C.white, 'stroke-width': 4 }, g);
+  const flashF = el('line', { x1: X(MK), x2: X(MK), y1: L.axY - 4, y2: rowsBot + 8, stroke: C.teal, 'stroke-width': 14, 'stroke-linecap': 'round' }, g);
+  // checks, one per run
+  const checksSvg = $('checks'); checksSvg.style.transform = `translate(${L.mx}px, ${L.checksTop}px)`;
+  const CK = RUNS.map((r, i) => {
+    const s = L.checkSize, x = i * (s + 14) + s / 2, y = s / 2 + 4;
+    const gg = el('g', { transform: `translate(${x},${y})` }, checksSvg);
+    const inner = el('g', {}, gg);
+    el('circle', { r: s / 2, fill: C.teal }, inner);
+    el('path', { d: `M${-s * .24},${s * .02}l${s * .15},${s * .15}l${s * .3},${-s * .32}`, fill: 'none', stroke: '#fff', 'stroke-width': s * .1, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, inner);
+    return inner;
+  });
+  const receipt = $('receipt'); receipt.style.fontSize = L.smSize + 'px'; receipt.style.transform = `translate(${L.mx}px, ${L.receiptTop}px)`;
+
+  // scene B
+  const st = $('seedTile'); Object.assign(st.style, { width: L.seedTile.w + 'px', height: L.seedTile.h + 'px', fontSize: L.seedTile.fs + 'px' });
+  st.style.left = L.seedTile.x + 'px'; st.style.top = L.seedTile.y + 'px'; st.textContent = 'seed ' + V.seed;
+  const watch = $('watch'); watch.style.left = L.watch.x + 'px'; watch.style.top = L.watch.y + 'px';
+  const strikeW = $('strikeW'); const swLen = Math.hypot(164, 180); strikeW.style.strokeDasharray = swLen;
+  const tr = L.tray, tray = $('tray'); tray.setAttribute('height', H);
+  const cells = [];
+  for (let r = 0; r < tr.rows; r++) for (let c = 0; c < tr.cols; c++) {
+    const x = tr.x + c * (tr.cell + tr.gap), y = tr.y + r * (tr.cell + tr.gap);
+    el('rect', { x, y, width: tr.cell, height: tr.cell, rx: 6, fill: 'none', stroke: C.muted, 'stroke-opacity': .5, 'stroke-width': 2 }, tray);
+    cells.push(el('rect', { x, y, width: tr.cell, height: tr.cell, rx: 6, fill: C.teal, opacity: 0 }, tray));
+  }
+  // the order the slots fill is drawn from the seed: the same order every time
+  const rnd = OM.random(V.seed); const order = cells.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  const rank = new Array(cells.length); order.forEach((ci, k) => { rank[ci] = k; });
+  const trayW = tr.cols * (tr.cell + tr.gap) - tr.gap, trayH = tr.rows * (tr.cell + tr.gap) - tr.gap;
+  const trayFrame = el('rect', { x: tr.x - 12, y: tr.y - 12, width: trayW + 24, height: trayH + 24, rx: 14, fill: 'none', stroke: C.white, 'stroke-width': 4 }, tray);
+  const arrow = $('arrow'); arrow.setAttribute('height', H);
+  const ax0 = L.seedTile.x + L.seedTile.w / 2, ay0 = L.seedTile.y + L.seedTile.h + 10, ay1 = tr.y - 22;
+  const arrowLine = el('path', { d: `M${ax0},${ay0}V${ay1}`, stroke: C.teal, 'stroke-width': 5, fill: 'none', 'stroke-linecap': 'round' }, arrow);
+  const arrowHead = el('path', { d: `M${ax0 - 14},${ay1 - 16}L${ax0},${ay1}L${ax0 + 14},${ay1 - 16}`, stroke: C.teal, 'stroke-width': 5, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, arrow);
+  const arrowLen = ay1 - ay0; arrowLine.style.strokeDasharray = arrowLen;
+
+  // scene C
+  const pow = $('pow'); pow.style.fontSize = L.pow.fs + 'px'; pow.style.transform = `translate(${L.pow.x}px, ${L.pow.y}px)`;
+  const zero = $('zero'); zero.style.fontSize = L.zero.fs + 'px';
+  const r2 = $('receipt2'); r2.style.fontSize = L.smSize + 'px'; r2.style.left = L.mx + 'px'; r2.style.top = L.receiptTop + 'px';
+  const spl = $('strikePl'); $('strikeP').setAttribute('height', H);
+
+  // lockup
+  $('mark').style.width = $('mark').style.height = L.lock.mark + 'px';
+  document.querySelector('#lock .word').style.fontSize = L.lock.fs + 'px';
+  $('lock').style.left = L.lock.x + 'px'; $('lock').style.top = L.lock.y + 'px';
+
+  // measure after fonts: unit sits on the big number's baseline; strike spans the word
+  const place = () => {
+    const bw = big.offsetWidth;
+    unit.style.transform = `translate(${L.mx + bw + 18}px, ${L.bigTop + L.bigSize * .735 - L.unitSize * .74}px)`;
+    const pw = pow.offsetWidth;
+    const py = L.pow.y + L.pow.fs * .6;
+    spl.setAttribute('x1', L.pow.x - 10); spl.setAttribute('x2', L.pow.x + pw + 10); spl.setAttribute('y1', py); spl.setAttribute('y2', py);
+    spl.style.strokeDasharray = pw + 20;
+    zero.style.transform = `translate(${L.zero.x - L.zero.fs * .05}px, ${L.zero.y}px)`;
+  };
+  place();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { place(); draw(lastT); });
+
+  // ---------- one clock draws everything that is a function of the runs ----------
+  let lastT = 0;
+  const runAt = (t) => { let k = 0; for (let i = 0; i < RUNS.length; i++) if (t >= RUNS[i].lock) k = i; return k; };
+  const atEnd = (t) => t >= T.fold;
+  function draw(t) {
+    lastT = t;
+    // which run is on screen; at the fold the stored order is replayed once more as run 1 (the loop point)
+    const endA = T.fold + .4, endB = T.fold + 1.6;
+    let k, replaying, p, lockAt;
+    if (atEnd(t)) { k = 0; lockAt = endB; replaying = t < endB; p = clamp((t - endA) / (endB - endA)); }
+    else {
+      k = runAt(Math.min(t, T.seed - .001)); lockAt = RUNS[k].lock;
+      const next = t < T.seed ? RUNS[k + 1] : null;
+      replaying = !!(next && t >= next.lock - next.dur); p = replaying ? clamp((t - (next.lock - next.dur)) / next.dur) : 1;
+    }
+    for (let i = 0; i < rows.length; i++) {
+      const placed = !replaying || (rows[i].o + 1) / rows.length <= p;
+      const justNow = replaying && placed && p - (rows[i].o + 1) / rows.length < .14;
+      bars[i].setAttribute('fill', justNow ? C.white : C.soft);
+      bars[i].setAttribute('opacity', placed ? 1 : .08);
+    }
+    // the finish line and the number re-lock at every run
+    const sinceLock = t - lockAt, locked = (k > 0 || atEnd(t)) && t >= lockAt;
+    const lockFlash = locked ? 1 - clamp(sinceLock / .3) : 0;
+    flashF.setAttribute('opacity', lockFlash * .9);
+    finish.setAttribute('opacity', replaying ? .35 : 1);
+    const blur = replaying ? 7 * clamp((p - .55) / .45) : 0;
+    big.style.filter = blur > .05 ? `blur(${blur.toFixed(2)}px)` : 'none';
+    big.style.opacity = replaying ? lerp(1, .55, clamp((p - .55) / .45)) : 1;
+    const relock = locked ? E('back.out(3)')(clamp(sinceLock / .22)) : 1;
+    big.style.transform = `translate(${L.mx - L.bigSize * .04}px, ${L.bigTop + L.bigSize * .12 + (1 - relock) * -10}px)`;
+    runLabel.textContent = `${V.label} ${k + 1}`;
+    // checks: one more per run
+    CK.forEach((c, i) => {
+      const on = atEnd(t) ? (i === 0 && t >= endB ? 1 : 0) : (t >= RUNS[i].lock ? 1 : 0);
+      const pop = atEnd(t) ? E('back.out(2.5)')(clamp((t - endB) / .2)) : i > 0 ? E('back.out(2.5)')(clamp((t - RUNS[i].lock) / .2)) : 1;
+      c.setAttribute('opacity', on); c.setAttribute('transform', `scale(${on ? pop : 0})`);
+    });
+    // scene B: arrow, slots, stopwatch
+    const ar = prog(t, T.seed + .3, .4, 'power2.out');
+    arrowLine.style.strokeDashoffset = arrowLen * (1 - ar); arrowHead.setAttribute('opacity', ar > .95 ? 1 : 0);
+    const again = t >= T.clock + .45;
+    const fill = again ? prog(t, T.clock + .55, .8, 'power1.in') : prog(t, T.budget, 1.0, 'power1.in');
+    const n = Math.floor(fill * cells.length + 1e-6);
+    cells.forEach((c, i) => c.setAttribute('opacity', rank[i] < n ? (rank[i] > n - 6 && fill < 1 ? 1 : .85) : 0));
+    const full = again ? prog(t, T.clock + 1.37, .3, 'power2.out') : prog(t, T.budget + 1.02, .3, 'power2.out') * (1 - prog(t, T.clock + .4, .1, 'none'));
+    trayFrame.setAttribute('stroke', mix(C.muted, C.white, full)); trayFrame.setAttribute('stroke-opacity', lerp(.35, 1, full));
+    strikeW.style.strokeDashoffset = swLen * (1 - prog(t, T.clock + .1, .3, 'power3.out'));
+    const wIn = prog(t, T.clock - .35, .45, 'expo.out'), wDim = prog(t, T.clock + .3, .4, 'none');
+    watch.style.opacity = wIn; watch.style.transform = `scale(${lerp(.7, 1, wIn)})`;
+    for (const c of watch.children) if (c.id !== 'strikeW') c.style.opacity = lerp(1, .4, wDim);
+    // scene C: the strike, the zero
+    spl.style.strokeDashoffset = (+spl.style.strokeDasharray || 1) * (1 - prog(t, T.strike, .32, 'power3.out'));
+    pow.style.color = mix(C.white, C.muted, prog(t, T.strike + .1, .4, 'none'));
+    const zp = prog(t, T.zero, .45, 'expo.out');
+    zero.style.opacity = t >= T.zero ? 1 - prog(t, T.fold, .15, 'none') : 0;
+    zero.style.scale = lerp(1.5, 1, zp); zero.style.transformOrigin = '0 0';
+    // scenes: cuts and the fold back
+    // hard cuts sit half a frame in, so a motion-blurred render never blends two shots
+    const cut = (x) => (Math.floor(x * 30) + .5) / 30, cS = cut(T.seed), cP = cut(T.pow);
+    const showA = t < cS || t >= T.fold, showB = t >= cS && t < cP, showC = t >= cP && t < T.fold;
+    const fold = prog(t, T.fold, .55, 'expo.out');
+    const sA = $('sA'), sB = $('sB'), sC = $('sC');
+    sA.style.opacity = showA ? 1 : 0; sB.style.opacity = showB ? 1 : 0; sC.style.opacity = showC ? 1 - prog(t, T.fold - .14, .12, 'none') : 0;
+    const r2in = prog(t, T.zero + .55, .45, 'expo.out'); r2.style.opacity = r2in * (1 - prog(t, T.fold - .16, .14, 'none')); r2.style.transform = `translateY(${(1 - r2in) * 14}px)`;
+    // camera per scene (each enters already moving; each hold drifts)
+    const camA = t < T.seed
+      ? 1 + (L.driftA - 1) * (.5 * prog(t, 0, T.burst, 'power1.out') + .5 * prog(t, T.burst, T.seed - T.burst, 'none')) + (k > 1 && locked ? L.punch * (1 - E('power2.out')(clamp(sinceLock / .28))) : 0)
+      : 1 + (L.driftA - 1) * prog(t, T.fold + .55, T.end - T.fold - .55, 'none');
+    const foldY = t >= T.fold ? (1 - fold) * H * .55 : 0, ax = L.anchorA.x, ay = L.anchorA.y;
+    sA.style.transform = `translate(${ax}px, ${ay + foldY}px) scale(${camA}) translate(${-ax}px, ${-ay}px)`;
+    const camB = lerp(1.1, 1, prog(t, T.seed, .7, 'expo.out')) + L.driftB * prog(t, T.seed + .7, T.pow - T.seed - .7, 'none');
+    sB.style.transform = `translate(${W / 2}px, ${H * .62}px) scale(${camB}) translate(${-W / 2}px, ${-H * .62}px)`;
+    const pull = prog(t, T.pow, .85, 'expo.inOut');
+    const fx = L.pow.x + 120, fy = L.pow.y + L.pow.fs * .5;
+    const camC = (t < T.fold ? lerp(2.3, 1, pull) + L.driftC * prog(t, T.pow + .85, T.fold - T.pow - .85, 'none') : 1 + L.driftC - .1 * fold);
+    sC.style.transform = `translate(${fx}px, ${fy - (t >= T.fold ? fold * H * .45 : 0)}px) scale(${camC}) translate(${-fx}px, ${-fy}px)`;
+  }
+
+  // ---------- timeline: words ----------
+  const tl = gsap.timeline({ paused: true });
+  const show = (sel, a, b) => {
+    tl.fromTo(sel, { opacity: a === 0 ? 1 : 0 }, { opacity: 1, duration: .001, immediateRender: true }, a);
+    tl.fromTo(sel, { opacity: 1 }, { opacity: 0, duration: .001, immediateRender: false }, b + .02);
+  };
+  for (const [id, h] of Object.entries(HL)) {
+    const lines = `#${id} .in`;
+    if (h.at === 0) tl.set(lines, { yPercent: 0 }, 0);
+    else tl.fromTo(lines, { yPercent: 140 }, { yPercent: 0, duration: .5, ease: 'expo.out', stagger: .07, immediateRender: true }, h.at);
+    if (h.out < T.end) tl.fromTo(lines, { yPercent: 0 }, { yPercent: -140, duration: .18, ease: 'power2.in', stagger: .03, immediateRender: false }, h.out - .2);
+    if (h.out < T.end) show('#' + id, h.at, h.out); else tl.fromTo('#' + id, { opacity: 0 }, { opacity: 1, duration: .001, immediateRender: true }, h.at);
+  }
+  // scene B words build as their pictures land
+  tl.fromTo('#k3 .in', { yPercent: 140 }, { yPercent: 0, duration: .4, ease: 'expo.out', immediateRender: true }, T.seed);
+  const b3l = gsap.utils.toArray('#h3 .in');
+  [[0, T.seed + .05], [1, T.budget], [2, T.budget + .07], [3, T.clock]].forEach(([i, at]) => {
+    tl.fromTo(b3l[i], { yPercent: 140 }, { yPercent: 0, duration: .45, ease: 'expo.out', immediateRender: true }, at);
+    tl.fromTo(b3l[i].parentNode, { opacity: 0 }, { opacity: 1, duration: .001, immediateRender: true }, at);
+  });
+  tl.fromTo(['#k3 .in', '#h3 .in'], { yPercent: 0 }, { yPercent: -140, duration: .18, ease: 'power2.in', stagger: .02, immediateRender: false }, T.pow - .2);
+  show('#k3', T.seed, T.pow); show('#h3', T.seed, T.pow);
+  tl.fromTo('#seedTile', { scale: .6, opacity: 0 }, { scale: 1, opacity: 1, duration: .5, ease: OM.spring(.12), immediateRender: true }, T.seed);
+  // scene C reason line
+  tl.fromTo('#powWhy', { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: .5, ease: 'expo.out', immediateRender: true }, T.why);
+  tl.fromTo('#powWhy', { opacity: 1 }, { opacity: 0, duration: .2, ease: 'power2.in', immediateRender: false }, T.fold - .2);
+  // the receipt steps aside for the lockup at the end; the run label stays (run 1: the loop point)
+  tl.fromTo('#receipt', { opacity: 1 }, { opacity: 0, duration: .25, immediateRender: false }, T.fold);
+  tl.fromTo('#lock', { opacity: 0, x: 24 }, { opacity: 1, x: 0, duration: .6, ease: 'expo.out', immediateRender: true }, T.mark);
+  tl.fromTo('#mark', { scale: .6 }, { scale: 1, duration: .6, ease: OM.spring(.12), immediateRender: true }, T.mark);
+
+  tl.addLabel('scene:hook', 0).addLabel('scene:burst', T.burst).addLabel('scene:seed', T.seed).addLabel('scene:pow', T.pow).addLabel('scene:fold', T.fold);
+
+  // sound: a tick on every re-lock, rising; hits on the cuts; the zero
+  RUNS.forEach((r, i) => { if (i) OM.sfx('tick', r.lock, { gain: .45, pitch: 1 + i * .04 }); });
+  OM.sfx('pop', RUNS[1].lock + .02, { gain: .35, note: 1 });
+  OM.sfx('hit', T.seed, { gain: .5 });
+  OM.sfx('pop', T.seed + .1, { gain: .35, note: 3 });
+  OM.sfx('count', T.budget, { dur: 1.0, gain: .25 });
+  OM.sfx('thud', T.budget + 1.05, { gain: .4 });
+  OM.sfx('count', T.clock + .55, { dur: .8, gain: .2 });
+  OM.sfx('thud', T.clock + 1.4, { gain: .35 });
+  OM.sfx('draw', T.clock + .1, { dur: .3, gain: .35 });
+  OM.sfx('hit', T.pow, { gain: .5 });
+  OM.sfx('whoosh', T.pow + .1, { gain: .3 });
+  OM.sfx('draw', T.strike, { dur: .32, gain: .35 });
+  OM.sfx('impact', T.zero + .05, { gain: .55 });
+  OM.sfx('tick', T.zero + .6, { gain: .4, pitch: 1.2 });
+  OM.sfx('whoosh', T.fold, { gain: .3 });
+  OM.sfx("tick", T.fold + 1.6, { gain: .5 });
+  OM.sfx('chime', T.mark + .1, { gain: .4 });
+
+  tl.to({}, { duration: Math.max(0, T.end - tl.duration()) }, tl.duration());
+  OM.clock(tl, draw, T.end);
+  window.__timelines['sameseed'] = tl;
+})();
+</script>
+</body>
+</html>
