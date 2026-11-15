@@ -1,0 +1,4 @@
+# Deploy this folder as its own site (Netlify base directory: site; only site/public is published). No build step.
+# Headers come from _headers; the demo form is a Netlify Form (data-netlify on #demo-form).
+[build]
+  publish = "public"
