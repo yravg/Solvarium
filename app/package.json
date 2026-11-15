@@ -566,6 +566,8 @@
     "test:sprj": "node scripts/test-sprj.mjs",
     "test:industry-demos": "node scripts/test-industry-demos.mjs",
     "test:demos-spec": "node scripts/test-demos-spec.mjs",
+    "test:demos-clean": "node scripts/test-demos-clean.mjs",
+    "demos:build": "node scripts/demos-build.mjs",
     "test:sprj-assign-pools": "node scripts/test-sprj-assign-pools.mjs",
     "test:sprj-enum-scan": "node scripts/test-sprj-enum-scan.mjs",
     "test:sprj-structures": "node scripts/test-sprj-structures.mjs",
