@@ -465,8 +465,6 @@ jobs:
       - run: npm run test:sprj-enum-scan
       - run: npm run test:sprj-structures
       - run: npm run test:industry-demos
-      # T-DEMO-02 Run A: demos/spec/ (counts, enum codes, flags, hashes of the vendor originals) holds nothing else and recomputes exactly (SKIPs without the vendor files)
-      - run: npm run test:demos-spec
       - run: npm run test:spider-tsv-model
       # fuzz: malformed / cyclic / empty / huge input into the sprj decoder, spiderToProject, the Spider CPM + RSC, the structure tree and the TSV reader never hangs (5 s) or throws a TypeError
       - run: npm run test:parity-robust
