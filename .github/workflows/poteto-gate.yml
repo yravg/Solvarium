@@ -1,0 +1,45 @@
+name: poteto gate
+
+# The checks that must pass before an agent pull request merges.
+# A failing job blocks auto-merge. See .github/workflows/auto-merge.yml.
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      long:
+        description: Run the 5 minute Bombadil exploration
+        type: boolean
+        default: false
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    env:
+      NODE_OPTIONS: --max-old-space-size=8192
+      UI_URL: http://127.0.0.1:33033
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:rules
+      - run: npm run test:engine
+      - run: npm run test:cpm-props
+      - run: npm run bench:gate
+      - run: npx playwright install --with-deps chromium
+      - name: dev server
+        run: |
+          nohup npx vite --port 33033 --strictPort --host 127.0.0.1 > /tmp/vite.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf "$UI_URL" > /dev/null && exit 0; sleep 1; done
+          echo "dev server did not start"; tail -n 40 /tmp/vite.log; exit 1
+      - run: npm run test:e2e-smoke
+      - name: Bombadil
+        run: |
+          if [ "${{ inputs.long }}" = "true" ]; then npm run test:ui-props:long; else npm run test:ui-props; fi

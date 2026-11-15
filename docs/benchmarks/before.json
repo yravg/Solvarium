@@ -1,0 +1,441 @@
+{
+  "label": "before",
+  "commit": "de89deac",
+  "node": "v22.23.4",
+  "cores": "4",
+  "load": "22:12:44 up 15 min,  0 user,  load average: 0.84, 0.75, 0.34",
+  "runs": 5,
+  "smoke": false,
+  "generated": true,
+  "metrics": [
+    {
+      "id": "cpm_100",
+      "title": "Recalculate, 100 activities",
+      "n": 5,
+      "median": 0.528737999999997,
+      "min": 0.38156000000000034,
+      "max": 1.1404179999999968,
+      "p90": 1.1404179999999968,
+      "errors": 0,
+      "work": {
+        "ok": true,
+        "makespan": 15,
+        "activities": 100
+      },
+      "limiter": "under 20 ms total, shorter than the CPU timer",
+      "unit": "ms",
+      "higherBetter": false,
+      "note": "solveCPM on a generated layered network. This is the calculation F9 runs in JS, not the Gantt repaint."
+    },
+    {
+      "id": "level_100",
+      "title": "Level, 100 activities",
+      "n": 5,
+      "median": 0.7628209999999953,
+      "min": 0.5897429999999986,
+      "max": 1.488042,
+      "p90": 1.488042,
+      "errors": 0,
+      "work": {
+        "ok": true,
+        "makespan": 15,
+        "activities": 100
+      },
+      "limiter": "under 20 ms total, shorter than the CPU timer",
+      "unit": "ms",
+      "higherBetter": false,
+      "note": "airl given an LST order from the CPM above. One pass, not the search."
+    },
+    {
+      "id": "cpm_1000",
+      "title": "Recalculate, 1000 activities",
+      "n": 5,
+      "median": 5.075699999999998,
+      "min": 2.632884000000004,
+      "max": 7.600688000000005,
+      "p90": 7.600688000000005,
+      "errors": 0,
+      "work": {
+        "ok": true,
+        "makespan": 96,
+        "activities": 1000
+      },
+      "limiter": "one JS thread, cpu/wall 3.30 across 5 runs",
+      "unit": "ms",
+      "higherBetter": false,
+      "note": "solveCPM on a generated layered network. This is the calculation F9 runs in JS, not the Gantt repaint."
+    },
+    {
+      "id": "level_1000",
+      "title": "Level, 1000 activities",
+      "n": 5,
+      "median": 7.746507000000008,
+      "min": 7.171053999999998,
+      "max": 35.96472399999999,
+      "p90": 35.96472399999999,
+      "errors": 0,
+      "work": {
+        "ok": true,
+        "makespan": 96,
+        "activities": 1000
+      },
+      "limiter": "one JS thread, cpu/wall 1.96 across 5 runs",
+      "unit": "ms",
+      "higherBetter": false,
+      "note": "airl given an LST order from the CPM above. One pass, not the search."
+    },
+    {
+      "id": "cpm_10000",
+      "title": "Recalculate, 10000 activities",
+      "n": 5,
+      "median": 23.168844000000036,
+      "min": 20.731018000000006,
+      "max": 29.98678700000002,
+      "p90": 29.98678700000002,
+      "errors": 0,
+      "work": {
+        "ok": true,
+        "makespan": 873,
+        "activities": 10000
+      },
+      "limiter": "one JS thread, cpu/wall 1.50 across 5 runs",
+      "unit": "ms",
+      "higherBetter": false,
+      "note": "solveCPM on a generated layered network. This is the calculation F9 runs in JS, not the Gantt repaint."
+    },
+    {
+      "id": "level_10000",
+      "title": "Level, 10000 activities",
+      "n": 3,
+      "median": 872.857387,
+      "min": 859.3107009999999,
+      "max": 905.9914350000001,
+      "p90": 905.9914350000001,
+      "errors": 0,
+      "work": {
+        "ok": true,
+        "makespan": 873,
+        "activities": 10000
+      },
+      "limiter": "one JS thread, cpu/wall 1.01 across 3 runs",
+      "unit": "ms",
+      "higherBetter": false,
+      "note": "airl given an LST order from the CPM above. One pass, not the search."
+    },
+    {
+      "id": "xer_export_100",
+      "title": "XER export, 100 activities",
+      "n": 5,
+      "median": 0.5610280000000785,
+      "min": 0.4941309999999248,
+      "max": 1.1747959999997875,
+      "p90": 1.1747959999997875,
+      "errors": 0,
+      "work": {
+        "ok": true,
+        "bytes": 24327
+      },
+      "limiter": "under 20 ms total, shorter than the CPU timer",
+      "unit": "ms",
+      "higherBetter": false
+    },
+    {
+      "id": "xer_import_100",
+      "title": "XER import, 100 activities",
+      "n": 5,
+      "median": 1.9303930000000946,
+      "min": 1.8615960000001905,
+      "max": 2.170697999999902,
+      "p90": 2.170697999999902,
+      "errors": 0,
+      "work": {
+        "ok": true,
+        "activities": 100
+      },
+      "limiter": "under 20 ms total, shorter than the CPU timer",
+      "unit": "ms",
+      "higherBetter": false
+    },
+    {
+      "id": "xer_export_1000",
+      "title": "XER export, 1000 activities",
+      "n": 5,
+      "median": 4.946183000000019,
+      "min": 4.7421089999998,
+      "max": 6.36868800000002,
+      "p90": 6.36868800000002,
+      "errors": 0,
+      "work": {
+        "ok": true,
+        "bytes": 244422
+      },
+      "limiter": "one JS thread, cpu/wall 1.24 across 5 runs",
+      "unit": "ms",
+      "higherBetter": false
+    },
+    {
+      "id": "xer_import_1000",
+      "title": "XER import, 1000 activities",
+      "n": 5,
+      "median": 15.016939999999522,
+      "min": 14.465976999999839,
+      "max": 15.708145999999942,
+      "p90": 15.708145999999942,
+      "errors": 0,
+      "work": {
+        "ok": true,
+        "activities": 1000
+      },
+      "limiter": "one JS thread, cpu/wall 1.36 across 5 runs",
+      "unit": "ms",
+      "higherBetter": false
+    },
+    {
+      "id": "test_scripts",
+      "title": "npm test:* scripts",
+      "n": 1,
+      "median": 745,
+      "min": 745,
+      "max": 745,
+      "p90": 745,
+      "errors": 0,
+      "unit": "count",
+      "higherBetter": true,
+      "limiter": "package.json keys",
+      "work": {
+        "ok": true,
+        "count": 745
+      }
+    },
+    {
+      "id": "explicit_any",
+      "title": "Explicit any annotations",
+      "n": 1,
+      "median": 6,
+      "min": 6,
+      "max": 6,
+      "p90": 6,
+      "errors": 0,
+      "unit": "count",
+      "higherBetter": false,
+      "limiter": "text scan of src after comments and strings are blanked",
+      "work": {
+        "ok": true,
+        "count": 6
+      },
+      "note": "A JS file has no any type. The count is annotations, not untyped variables."
+    },
+    {
+      "id": "rules_configured",
+      "title": "Rule runner present",
+      "n": 1,
+      "median": 0,
+      "min": 0,
+      "max": 0,
+      "p90": 0,
+      "errors": 0,
+      "unit": "bool",
+      "higherBetter": true,
+      "limiter": "docs/rules/rules.json",
+      "work": {
+        "configured": false
+      }
+    },
+    {
+      "id": "types_configured",
+      "title": "Strict TypeScript project present",
+      "n": 1,
+      "median": 0,
+      "min": 0,
+      "max": 0,
+      "p90": 0,
+      "errors": 0,
+      "unit": "bool",
+      "higherBetter": true,
+      "limiter": "app/tsconfig.json",
+      "work": {
+        "configured": false
+      }
+    },
+    {
+      "id": "dup_windows",
+      "title": "Duplicated 12-line windows",
+      "n": 1,
+      "median": 30,
+      "min": 30,
+      "max": 30,
+      "p90": 30,
+      "errors": 0,
+      "unit": "count",
+      "higherBetter": false,
+      "limiter": "hash of non-import lines, step 6",
+      "work": {
+        "ok": true,
+        "count": 30
+      },
+      "note": "Overlapping windows, so the count is a ceiling, not a clone-tool score."
+    },
+    {
+      "id": "bundle_js_css",
+      "title": "JS and CSS bundle",
+      "n": 1,
+      "median": 27250305,
+      "min": 27250305,
+      "max": 27250305,
+      "p90": 27250305,
+      "errors": 0,
+      "unit": "bytes",
+      "higherBetter": false,
+      "limiter": "sum of dist/assets js and css after vite build",
+      "work": {
+        "ok": true,
+        "files": 668,
+        "bytes": 27250305
+      }
+    },
+    {
+      "id": "ui_load",
+      "title": "Cold load",
+      "n": 5,
+      "median": 319.19999999995343,
+      "min": 317.19999999995343,
+      "max": 378.60000000009313,
+      "p90": 378.60000000009313,
+      "errors": 0,
+      "unit": "ms",
+      "higherBetter": false,
+      "work": {
+        "ok": true,
+        "samples": 5
+      },
+      "note": "Navigation loadEventEnd on a fresh context, built-in demo.",
+      "limiter": "Playwright on vite preview of the production build"
+    },
+    {
+      "id": "ui_paint",
+      "title": "First contentful paint",
+      "n": 5,
+      "median": 436,
+      "min": 436,
+      "max": 508,
+      "p90": 508,
+      "errors": 0,
+      "unit": "ms",
+      "higherBetter": false,
+      "work": {
+        "ok": true,
+        "samples": 5
+      },
+      "note": "PerformancePaintTiming on the same load.",
+      "limiter": "Playwright on vite preview of the production build"
+    },
+    {
+      "id": "ui_open",
+      "title": "Open the J30 demo",
+      "n": 5,
+      "median": 643.9617050000015,
+      "min": 614.5580300000001,
+      "max": 703.4251310000036,
+      "p90": 703.4251310000036,
+      "errors": 0,
+      "unit": "ms",
+      "higherBetter": false,
+      "work": {
+        "ok": true,
+        "samples": 5
+      },
+      "note": "Click the catalog card and Just open, until the version picker or the Gantt.",
+      "limiter": "Playwright on vite preview of the production build"
+    },
+    {
+      "id": "ui_scroll",
+      "title": "Gantt scroll frame",
+      "n": 5,
+      "median": 16.699999999999818,
+      "min": 16.699999999999818,
+      "max": 16.699999999999818,
+      "p90": 16.699999999999818,
+      "errors": 0,
+      "unit": "ms",
+      "higherBetter": false,
+      "work": {
+        "ok": true,
+        "samples": 5
+      },
+      "note": "Median frame gap while scrolling gantt-scroll. One number per gesture.",
+      "limiter": "Playwright on vite preview of the production build"
+    },
+    {
+      "id": "ui_zoom",
+      "title": "Gantt zoom click",
+      "n": 5,
+      "median": 90.77808799999912,
+      "min": 81.24217700000008,
+      "max": 91.61248600000545,
+      "p90": 91.61248600000545,
+      "errors": 0,
+      "unit": "ms",
+      "higherBetter": false,
+      "work": {
+        "ok": true,
+        "samples": 5
+      },
+      "note": "Click the enabled zoom control, then two frames. Zoom in starts disabled at the closest step.",
+      "limiter": "Playwright on vite preview of the production build"
+    },
+    {
+      "id": "ui_type",
+      "title": "Type into a duration cell",
+      "n": 5,
+      "median": 1.3000000000465661,
+      "min": 1.1999999999534339,
+      "max": 9.099999999976717,
+      "p90": 9.099999999976717,
+      "errors": 0,
+      "unit": "ms",
+      "higherBetter": false,
+      "work": {
+        "ok": true,
+        "samples": 5
+      },
+      "note": "Median and p90 are on the samples. Includes Playwright key delivery.",
+      "limiter": "Playwright on vite preview of the production build"
+    },
+    {
+      "id": "ui_view",
+      "title": "Switch to the Gantt",
+      "n": 5,
+      "median": 51.300000000046566,
+      "min": 50.79999999993015,
+      "max": 64.19999999995343,
+      "p90": 64.19999999995343,
+      "errors": 0,
+      "unit": "ms",
+      "higherBetter": false,
+      "work": {
+        "ok": true,
+        "samples": 5
+      },
+      "note": "Hash change until gantt-scroll is in the document.",
+      "limiter": "Playwright on vite preview of the production build"
+    },
+    {
+      "id": "ui_heap",
+      "title": "JS heap after load",
+      "n": 5,
+      "median": 42100000,
+      "min": 42100000,
+      "max": 42100000,
+      "p90": 42100000,
+      "errors": 0,
+      "unit": "bytes",
+      "higherBetter": false,
+      "work": {
+        "ok": true,
+        "samples": 5
+      },
+      "note": "performance.memory.usedJSHeapSize when Chromium exposes it.",
+      "limiter": "Playwright on vite preview of the production build"
+    }
+  ]
+}

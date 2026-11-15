@@ -1,0 +1,27 @@
+---
+title: "Out-of-sequence view and Health"
+---
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: ok
+    lg1: bad
+    lg2: Breaks CountsAgree
+    lg3: Path to the CountsAgree bug
+  }
+  class lg0 teal
+  class lg1 orange
+  class lg2 breaks
+  class lg3 bugPath
+  s0: Not checked
+  s1: Both say none
+  s2: View lists 9 links, Health says 0
+  [*] --> s0
+  s0 --> s1: you check a schedule that is in sequence
+  s0 --> s2: successors started before the predecessor finished
+  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
+  class s0 teal
+  class s0 bugPath
+  class s1 teal
+  class s2 orange
+  class s2 breaks
+  class s2 bugPath

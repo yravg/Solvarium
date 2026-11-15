@@ -1,0 +1,24 @@
+---
+title: "Paste an activity into another phase"
+---
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: ok
+    lg1: bad
+    lg2: Breaks WbsFollowsPaste
+    lg3: Path to the WbsFollowsPaste bug
+  }
+  class lg0 teal
+  class lg1 orange
+  class lg2 breaks
+  class lg3 bugPath
+  s0: Cut, still in the source phase
+  s1: Pasted, WBS still the source phase
+  [*] --> s0
+  s0 --> s1: you paste after a row in the other phase
+  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
+  class s0 teal
+  class s0 bugPath
+  class s1 orange
+  class s1 breaks
+  class s1 bugPath
