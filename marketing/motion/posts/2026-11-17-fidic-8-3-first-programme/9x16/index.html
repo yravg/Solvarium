@@ -1,9 +1,12 @@
 <!doctype html>
 <html lang="en" data-composition-variables='[
   {"id":"kicker","type":"string","label":"Header","default":"FIDIC 2017 Red and Yellow Books · Sub-Clause 8.3","group":"Words"},
+  {"id":"kickerCap","type":"string","label":"Header over the DCMA scene","default":"Before you submit","group":"Words"},
   {"id":"hook1","type":"string","label":"Hook line 1","default":"The Engineer’s","group":"Words"},
   {"id":"hook2","type":"string","label":"Hook line 2 (teal)","default":"silence counts","group":"Words"},
   {"id":"hookSub","type":"string","label":"Hook sub","default":"Two clocks on your first programme","group":"Words"},
+  {"id":"youFrom","type":"string","label":"Your clock starts","default":"from receiving the Notice of commencement","group":"Words"},
+  {"id":"engFrom","type":"string","label":"The Engineer’s clock starts","default":"from receiving your programme","group":"Words"},
   {"id":"engKick","type":"string","label":"Engineer kicker","default":"The Engineer has","group":"Words"},
   {"id":"engLine","type":"string","label":"Engineer line","default":"to give a Notice that it does not comply","group":"Words"},
   {"id":"q","type":"string","label":"Payoff question","default":"No Notice in 21 days?","group":"Words"},
@@ -27,11 +30,13 @@
   html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--sv-paper); }
   #film { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--sv-paper); color: var(--sv-ink); font-family: var(--sv-font); font-weight: 500; }
   .abs { position: absolute; }
-  .hdr { position: absolute; left: 72px; top: 262px; font-size: 30px; font-weight: 600; color: var(--sv-muted); white-space: nowrap; }
+  .lock { position: absolute; left: 72px; top: 246px; display: flex; align-items: center; gap: 12px; font-size: 32px; font-weight: 700; letter-spacing: -0.01em; }
+  .hdr { position: absolute; left: 72px; top: 312px; font-size: 30px; font-weight: 600; color: var(--sv-muted); white-space: nowrap; }
   .strip { position: absolute; left: 72px; transform-origin: 0 0; }
   .cell { position: absolute; top: 0; border-radius: 6px; }
   .dash { position: absolute; inset: 0; border: 4px dashed var(--sv-ink); border-radius: 6px; box-sizing: border-box; opacity: 0; }
-  .lbl { position: absolute; font-size: 34px; font-weight: 700; white-space: nowrap; }
+  .lbl { position: absolute; font-size: 34px; font-weight: 700; white-space: nowrap; line-height: 1.22; }
+  .lbl small { display: block; font-size: 31px; font-weight: 600; }
   .h { position: absolute; left: 72px; width: 864px; margin: 0; font-weight: 800; letter-spacing: -0.03em; line-height: 1.04; text-wrap: balance; }
   .big { position: absolute; left: 60px; font-weight: 900; letter-spacing: -0.06em; line-height: .78; font-variant-numeric: tabular-nums; white-space: nowrap; transform-origin: 0% 60%; }
   .unit { font-size: 84px; font-weight: 800; letter-spacing: -0.02em; margin-left: 18px; }
@@ -41,7 +46,8 @@
   .tag { position: absolute; border-radius: 999px; background: var(--sv-ink); color: var(--sv-white); font-weight: 600; font-size: 32px; padding: 8px 24px; }
   .panel { position: absolute; left: 72px; width: 864px; background: var(--sv-white); border-radius: 16px; box-shadow: inset 0 0 0 2px var(--sv-line), 0 24px 50px rgba(15,23,42,.08); overflow: hidden; }
   .cap { position: relative; background-image: url("assets/captures/dcma14-checks.png"); background-repeat: no-repeat; }
-  .caprow { position: relative; border-top: 2px solid var(--sv-line); padding: 8px 0 14px 20px; }
+  .caprow { position: relative; border-top: 2px solid var(--sv-line); padding: 12px 0 14px 20px; }
+  .ring { position: absolute; border: 6px solid var(--sv-accent); border-radius: 20px; opacity: 0; }
   .center { position: absolute; left: 108px; width: 864px; text-align: center; text-wrap: balance; }
   .pill { position: relative; display: inline-block; }
   .pill b { position: absolute; inset: 0; border-radius: 34px; background: var(--sv-accent); transform-origin: 0 50%; }
@@ -50,7 +56,7 @@
 </head>
 <body>
 <div id="film" data-composition-id="film" data-width="1080" data-height="1920">
-  <audio id="om-sound" src="assets/sound.wav" data-start="0" data-duration="16.5" data-track-index="8" data-volume="1"></audio></div>
+  <audio id="om-sound" src="assets/sound.wav" data-start="0" data-duration="17.5" data-track-index="8" data-volume="1"></audio></div>
 
 <script>
 (function () {
@@ -58,74 +64,82 @@
   const film = document.getElementById('film');
   const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
   const world = document.createElement('div'); world.id = 'world';
-  Object.assign(world.style, { position: 'absolute', inset: '0', transformOrigin: '504px 760px' }); film.appendChild(world);
-  const el = (tag, cls, style, html, id) => { const e = document.createElement(tag); if (cls) e.className = cls; if (style) Object.assign(e.style, style); if (html != null) e.innerHTML = html; if (id) e.setAttribute('data-om-id', id); world.appendChild(e); return e; };
+  Object.assign(world.style, { position: 'absolute', inset: '0', transformOrigin: '504px 820px' }); film.appendChild(world);
+  const make = (parent, tag, cls, style, html, id) => { const e = document.createElement(tag); if (cls) e.className = cls; if (style) Object.assign(e.style, style); if (html != null) e.innerHTML = html; if (id) e.setAttribute('data-om-id', id); parent.appendChild(e); return e; };
+  const el = (...a) => make(world, ...a);
 
-  // one cell width for every clock: 28 cells fill the column, 21 take 75 %, 14 take 50 %
+  // one cell width for every clock: 28 cells fill the column, 21 take 75 %
   const L = 72, COL = 864, GAP = 6, P = (COL + GAP) / 28, CW = P - GAP;
   const cells = (n, h, empty) => { let s = ''; for (let i = 0; i < n; i++) s += `<div class="cell" style="left:${(i * P).toFixed(2)}px;width:${CW.toFixed(2)}px;height:${h}px;${empty}">${n === 21 && i === 20 ? '<div class="dash"></div>' : ''}</div>`; return s; };
   const TEAL = 'rgb(10,116,115)', INK = 'rgb(15,23,42)';
   const E28 = 'background:#fff;box-shadow:inset 0 0 0 3px rgba(10,116,115,.35)', E21 = 'background:#fff;box-shadow:inset 0 0 0 3px rgba(15,23,42,.35)';
 
-  el('div', 'hdr', null, esc(V.kicker), 'header').setAttribute('data-var-text', 'kicker');
+  // ---- header, steady (outside the camera): the small lockup from frame 0, and what the scene is under ----
+  const lock = make(film, 'div', 'lock', null, '<img src="assets/brand/solvarium-mark.svg" width="46" height="46" alt=""><span>Solvarium</span>', 'header-lockup');
+  const hdrA = make(film, 'div', 'hdr', null, esc(V.kicker), 'header');
+  hdrA.setAttribute('data-var-text', 'kicker');
+  const hdrB = make(film, 'div', 'hdr', { opacity: 0 }, esc(V.kickerCap), 'header-capture');
+  hdrB.setAttribute('data-var-text', 'kickerCap');
 
-  // ---- hook: the surprise over both clocks, drawn to scale ----
-  const hook = el('h1', 'h', { top: '340px', fontSize: '116px', fontWeight: 900, letterSpacing: '-0.04em', lineHeight: 1.0 }, `${esc(V.hook1)}<br><span class="acc">${esc(V.hook2)}</span>`, 'hook');
+  // ---- hook: the surprise over both clocks, drawn to scale, each with what starts it ----
+  const hook = el('h1', 'h', { top: '372px', fontSize: '116px', fontWeight: 900, letterSpacing: '-0.04em', lineHeight: 1.0 }, `${esc(V.hook1)}<br><span class="acc">${esc(V.hook2)}</span>`, 'hook');
   hook.setAttribute('data-om-var', 'hook1');
-  const lYou = el('div', 'lbl', { left: L + 'px', top: '640px', color: 'var(--sv-accent)' }, 'You · 28 days', 'label-you');
-  const lDay28 = el('div', 'lbl', { right: '144px', top: '640px', color: 'var(--sv-accent)', opacity: 0 }, 'Day 28', 'label-day28');
-  const s28 = el('div', 'strip', { top: '690px', width: COL + 'px', height: '130px' }, cells(28, 130, E28), 'strip-28');
+  const lYou = el('div', 'lbl', { left: L + 'px', top: '652px', color: 'var(--sv-accent)' }, `You · 28 days<small>${esc(V.youFrom)}</small>`, 'label-you');
+  const lDay28 = el('div', 'lbl', { right: '144px', top: '652px', color: 'var(--sv-accent)', opacity: 0 }, 'Day 28', 'label-day28');
+  const s28 = el('div', 'strip', { top: '748px', width: COL + 'px', height: '130px' }, cells(28, 130, E28), 'strip-28');
   const c28 = [...s28.children];
   c28.forEach((c, i) => { if (i < 9) { c.style.background = TEAL; c.style.boxShadow = 'none'; } });
-  const lEng = el('div', 'lbl', { left: L + 'px', top: '870px', color: 'var(--sv-ink)' }, 'Engineer · 21 days', 'label-engineer');
-  const s21 = el('div', 'strip', { top: '920px', width: (21 * P - GAP).toFixed(1) + 'px', height: '220px' }, cells(21, 220, E21), 'strip-21');
+  const lEng = el('div', 'lbl', { left: L + 'px', top: '914px', color: 'var(--sv-ink)' }, `Engineer · 21 days<small style="color:var(--sv-muted)">${esc(V.engFrom)}</small>`, 'label-engineer');
+  const s21 = el('div', 'strip', { top: '1010px', width: (21 * P - GAP).toFixed(1) + 'px', height: '260px' }, cells(21, 260, E21), 'strip-21');
   const c21 = [...s21.children], dash21 = c21[20].firstChild;
-  const sub = el('div', 'abs', { left: L + 'px', top: '1196px', fontSize: '48px', fontWeight: 600, color: 'var(--sv-ink)' }, esc(V.hookSub), 'hook-sub');
+  const sub = el('div', 'abs', { left: L + 'px', top: '1312px', fontSize: '48px', fontWeight: 600, color: 'var(--sv-ink)' }, esc(V.hookSub), 'hook-sub');
   sub.setAttribute('data-var-text', 'hookSub');
 
-  // ---- the Engineer's clock ----
-  const rider = el('div', 'lbl', { left: '0px', top: '756px', color: 'var(--sv-ink)', fontWeight: 600, opacity: 0 }, 'Day 1', 'day-rider');
-  const kick = el('div', 'abs', { left: L + 'px', top: '822px', fontSize: '56px', fontWeight: 700, opacity: 0 }, esc(V.engKick), 'engineer-kicker');
+  // ---- the Engineer's clock (positions after the move: strip 630-890) ----
+  const rider = el('div', 'lbl', { left: '0px', top: '904px', fontSize: '36px', color: 'var(--sv-ink)', opacity: 0 }, 'Day 1', 'day-rider');
+  const kick = el('div', 'abs', { left: L + 'px', top: '964px', fontSize: '56px', fontWeight: 700, opacity: 0 }, esc(V.engKick), 'engineer-kicker');
   kick.setAttribute('data-var-text', 'engKick');
-  const big21 = el('div', 'big', { top: '898px', fontSize: '300px', opacity: 0 }, '21<span class="unit">days</span>', 'big-21');
-  const eLine = el('h2', 'h', { top: '1166px', fontSize: '68px', opacity: 0 }, esc(V.engLine), 'engineer-line');
+  const big21 = el('div', 'big', { top: '1040px', fontSize: '300px', opacity: 0 }, '21<span class="unit">days</span>', 'big-21');
+  const eLine = el('h2', 'h', { top: '1304px', fontSize: '68px', opacity: 0 }, esc(V.engLine), 'engineer-line');
   eLine.setAttribute('data-var-text', 'engLine');
 
   // ---- the payoff ----
-  const q = el('h2', 'h', { top: '830px', fontSize: '72px', opacity: 0 }, esc(V.q), 'payoff-question');
+  const q = el('h2', 'h', { top: '964px', fontSize: '72px', opacity: 0 }, esc(V.q), 'payoff-question');
   q.setAttribute('data-var-text', 'q');
-  const punch = el('h1', 'h acc', { top: '942px', fontSize: '116px', fontWeight: 900, letterSpacing: '-0.045em', lineHeight: 1.0, opacity: 0 }, esc(V.punch).replace(' ', '<br>'), 'payoff-punch');
+  const punch = el('h1', 'h acc', { top: '1070px', fontSize: '116px', fontWeight: 900, letterSpacing: '-0.045em', lineHeight: 1.0, opacity: 0 }, esc(V.punch).replace(' ', '<br>'), 'payoff-punch');
   punch.setAttribute('data-om-var', 'punch');
-  const pl = el('h2', 'h', { top: '1210px', fontSize: '72px', opacity: 0 }, esc(V.pline).replace(/the Programme\.?$/, (m) => `<span class="ul acc">${m}<i id="ul"></i></span>`), 'payoff-line');
+  const pl = el('h2', 'h', { top: '1322px', fontSize: '72px', opacity: 0 }, esc(V.pline).replace(/the Programme\.?$/, (m) => `<span class="ul acc">${m}<i id="ul"></i></span>`), 'payoff-line');
   pl.setAttribute('data-om-var', 'pline');
   const ul = document.getElementById('ul');
 
-  // ---- the product: the strict DCMA 14 rows #11, #13, #14 (real capture, sample project) ----
-  const S = 1.45, IW = 2036, IH = 872;
+  // ---- the product: the strict DCMA 14, rows #11, #13, #14 cut to the N/A pill and the check name (real capture, sample project) ----
+  const S = 2.2, IW = 2036, IH = 872;
   const cap = (x, y, w, h) => `<div class="cap" style="width:${Math.round(w * S)}px;height:${Math.round(h * S)}px;background-size:${IW * S}px ${IH * S}px;background-position:${-x * S}px ${-y * S}px"></div>`;
-  const dHead = el('h2', 'h', { top: '350px', fontSize: '72px', opacity: 0 }, esc(V.dHead), 'capture-headline');
+  const dHead = el('h2', 'h', { top: '380px', fontSize: '72px', opacity: 0 }, esc(V.dHead), 'capture-headline');
   dHead.setAttribute('data-var-text', 'dHead');
-  const tag = el('div', 'tag', { right: '144px', top: '596px', opacity: 0 }, 'Sample project', 'sample-tag');
-  const panel = el('div', 'panel', { top: '676px', opacity: 0 }, `<div class="caphead">${cap(0, 50, COL / S, 44)}</div>` +
-    [[11, 656], [13, 764], [14, 818]].map(([n, y]) => `<div class="caprow" data-om-id="row-${n}">${cap(18, y + 1, 374, 49)}${cap(960, y + 10, 562, 32)}</div>`).join(''), 'capture');
-  const rows = [panel.firstChild, ...panel.querySelectorAll('.caprow')];
-  const dLine = el('h2', 'h', { top: '1232px', fontSize: '84px', opacity: 0 }, 'N/A, <span class="acc">not a pass</span>', 'capture-line');
+  const tag = el('div', 'tag', { right: '144px', top: '590px', opacity: 0 }, 'Sample project', 'sample-tag');
+  // ring box measured on the v14 render: the pill sits at x 34-231, y 23-111 inside each row; 10 px of air, 6 px border
+  const ringBox = 'left:24px;top:13px;width:205px;height:96px';
+  const panel = el('div', 'panel', { top: '668px', opacity: 0 }, `<div class="caphead">${cap(0, 50, COL / S, 44)}</div>` +
+    [[11, 656], [13, 764], [14, 818]].map(([n, y]) => `<div class="caprow" data-om-id="row-${n}">${cap(18, y + 1, 374, 49)}<div class="ring" style="${ringBox}"></div></div>`).join(''), 'capture');
+  const rings = [...panel.querySelectorAll('.ring')];
+  const dLine = el('h2', 'h', { top: '1232px', fontSize: '100px', fontWeight: 900, letterSpacing: '-0.04em', opacity: 0 }, 'N/A, <span class="acc">not a pass</span>', 'capture-line');
 
   // ---- end ----
-  const caveat = el('div', 'center', { top: '372px', fontSize: '46px', fontWeight: 600, lineHeight: 1.22, color: 'var(--sv-ink)', opacity: 0 }, esc(V.caveat), 'caveat');
+  const caveat = el('div', 'center', { top: '400px', fontSize: '46px', fontWeight: 600, lineHeight: 1.22, color: 'var(--sv-ink)', opacity: 0 }, esc(V.caveat), 'caveat');
   caveat.setAttribute('data-var-text', 'caveat');
-  const end = el('div', 'abs', { left: '0', right: '0', top: '560px', display: 'flex', flexDirection: 'column', alignItems: 'center' }, `<img src="assets/brand/solvarium-mark.svg" width="170" height="170" alt="" data-om-id="mark">
+  const end = el('div', 'abs', { left: '0', right: '0', top: '596px', display: 'flex', flexDirection: 'column', alignItems: 'center' }, `<img src="assets/brand/solvarium-mark.svg" width="170" height="170" alt="" data-om-id="mark">
     <div style="font-size:108px;font-weight:700;letter-spacing:-0.03em;line-height:1;margin-top:38px" data-om-id="wordmark">Solvarium</div>
     <div style="font-size:36px;font-weight:500;color:var(--sv-muted);margin-top:22px" data-om-id="tagline">Scheduling &amp; Planning Intelligence</div>`);
   const endKids = [...end.children]; endKids.forEach((c) => { c.style.opacity = 0; }); end.style.opacity = 0;
   const askWords = esc(V.ask).replace(/ (Notice of commencement)$/, '<br>$1');
-  const askBox = el('div', 'center', { top: '1128px' }, `<div class="pill" data-om-id="ask"><b></b><span data-om-var="ask">${askWords}</span></div>`);
+  const askBox = el('div', 'center', { top: '1180px' }, `<div class="pill" data-om-id="ask"><b></b><span data-om-var="ask">${askWords}</span></div>`);
   const askBg = askBox.querySelector('b'), askTxt = askBox.querySelector('span');
   askBg.style.transform = 'scaleX(0)'; askTxt.style.opacity = 0; askBox.style.opacity = 0;
 
   // ================= timeline, 120 BPM (one beat = 0.5 s) =================
-  const T = { eng: 2.0, clock: 4.0, nil: 6.5, pay: 7.0, cap: 10.5, end: 13.0 };
-  T.ask = T.end + 0.5; T.mark = T.end + 1.5;
+  const T = { eng: 2.0, clock: 4.0, nil: 6.5, pay: 7.0, cap: 10.0, end: 14.0 };
+  T.ask = T.end + 0.5; T.mark = T.end + 1.0;
   const TOTAL = T.ask + V.endHold;
   OM.music({ product: 'data', variant: 0, bpm: 120, drop: 'payoff', ending: 'button', energy: { hook: 0.45, engineer: 0.8, clock: 0.5, payoff: 1, capture: 0.7, end: 0.4 } });
   const tl = gsap.timeline({ paused: true, defaults: { ease: 'expo.out', immediateRender: false } });
@@ -133,7 +147,7 @@
   // hook 0.0-2.0: push in while the Contractor's 28 days fill, "Day 28", pull back
   tl.addLabel('scene:hook', 0);
   tl.fromTo(world, { scale: 1 }, { scale: 1.08, duration: 1.3, ease: 'power1.inOut' }, 0.05)
-    .fromTo(world, { scale: 1.07 }, { scale: 1, duration: 0.5, ease: 'expo.inOut' }, 1.45);
+    .fromTo(world, { scale: 1.08 }, { scale: 1, duration: 0.5, ease: 'expo.inOut' }, 1.45);
   OM.sfx('whoosh', 0.12, { gain: 0.3 });
   c28.forEach((c, i) => {
     if (i < 9) return;
@@ -144,21 +158,21 @@
   tl.fromTo(lDay28, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.35 }, 1.35);
   OM.sfx('pop', 1.37, { note: 5, gain: 0.55 });
 
-  // engineer 2.0-4.5: the words leave whole; the 28 strip becomes the band, the Engineer's 21 rise; "21 days" slams
+  // engineer 2.0-4.0: the words leave whole; the 28 strip becomes the band, the Engineer's 21 rise; "21 days" slams
   tl.addLabel('scene:engineer', T.eng);
   tl.fromTo([hook, sub, lDay28], { opacity: 1, y: 0 }, { opacity: 0, y: -24, duration: 0.22, ease: 'power2.in' }, T.eng)
-    .fromTo([lYou], { y: 0 }, { y: -290, duration: 0.5, ease: 'expo.inOut' }, T.eng)
-    .fromTo(s28, { y: 0, scaleY: 1 }, { y: -290, scaleY: 28 / 130, duration: 0.5, ease: 'expo.inOut' }, T.eng)
-    .fromTo([lEng, s21], { y: 0 }, { y: -400, duration: 0.55, ease: 'expo.inOut' }, T.eng + 0.05)
+    .fromTo(lYou, { y: 0 }, { y: -280, duration: 0.5, ease: 'expo.inOut' }, T.eng)
+    .fromTo(s28, { y: 0, scaleY: 1 }, { y: -280, scaleY: 28 / 130, duration: 0.5, ease: 'expo.inOut' }, T.eng)
+    .fromTo([lEng, s21], { y: 0 }, { y: -380, duration: 0.55, ease: 'expo.inOut' }, T.eng + 0.05)
     .fromTo(kick, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.4 }, T.eng + 0.3)
     .fromTo(big21, { opacity: 0, scale: 1.3 }, { opacity: 1, scale: 1, duration: 0.5 }, T.eng + 0.5)
-    .fromTo(big21, { scale: 1 }, { scale: 1.03, duration: 3.8, ease: 'sine.inOut' }, T.eng + 1.1)
+    .fromTo(big21, { scale: 1 }, { scale: 1.03, duration: 3.6, ease: 'sine.inOut' }, T.eng + 1.1)
     .fromTo(eLine, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5 }, T.eng + 0.95);
   OM.sfx('whip', T.eng + 0.08, { gain: 0.45 });
   OM.sfx('impact', T.eng + 0.52, { gain: 0.8 });
   OM.sfx('pop', T.eng + 0.97, { note: 3, gain: 0.4 });
 
-  // clock 4.5-6.5: the Engineer's days pass, one cell a step; the rider label is computed from the filled cells
+  // clock 4.0-6.5: the Engineer's days pass, one cell a step; the rider label is computed from the filled cells
   tl.addLabel('scene:clock', T.clock);
   const fillAt = (i) => T.clock + 0.1 + i * 0.115;
   for (let i = 0; i < 20; i++) {
@@ -171,17 +185,17 @@
     .fromTo(dash21, { opacity: 0 }, { opacity: 1, duration: 0.15, ease: 'power1.out' }, T.nil);
   OM.sfx('pop', T.nil + 0.02, { note: 1, gain: 0.4 });
 
-  // payoff 7.0: the sentence leaves whole (the strips stay, so no frame is empty); three lines slam on the beat
+  // payoff 7.0: the sentence fades out whole over 0.25 s (the strips stay, so no frame is empty); three lines land on the beat
   tl.addLabel('scene:payoff', T.pay);
-  tl.fromTo([kick, big21, eLine], { opacity: 1 }, { opacity: 0, duration: 0.1, ease: 'power2.in' }, T.pay - 0.1)
+  tl.fromTo([kick, big21, eLine], { opacity: 1 }, { opacity: 0, duration: 0.25, ease: 'power1.inOut' }, T.pay - 0.25)
     .fromTo(q, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.4 }, T.pay)
     .fromTo(punch, { opacity: 0, scale: 1.18 }, { opacity: 1, scale: 1, duration: 0.5 }, T.pay + 0.35)
     .fromTo(pl, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.45 }, T.pay + 0.7)
     .fromTo(world, { scale: 1.05 }, { scale: 1, duration: 0.5 }, T.pay)
     .fromTo(ul, { scaleX: 0 }, { scaleX: 1, duration: 0.3, ease: 'power3.out' }, T.pay + 0.95)
-    .fromTo([q, punch, pl], { x: 0 }, { x: 10, duration: 2.4, ease: 'sine.inOut' }, T.pay + 1.1)
-    .fromTo([lYou, s28, lEng, s21, rider], { opacity: 1 }, { opacity: 0, duration: 0.4, ease: 'power1.in' }, T.pay + 2.0)   // the clocks have done their job: the payoff stands alone
-    .fromTo([q, punch, pl], { y: 0 }, { y: -150, duration: 0.9, ease: 'power2.inOut' }, T.pay + 2.1);
+    .fromTo([q, punch, pl], { x: 0 }, { x: 10, duration: 2.0, ease: 'sine.inOut' }, T.pay + 1.1)
+    .fromTo([lYou, s28, lEng, s21, rider], { opacity: 1 }, { opacity: 0, duration: 0.4, ease: 'power1.in' }, T.pay + 1.6)   // the clocks have done their job: the payoff stands alone
+    .fromTo([q, punch, pl], { y: 0 }, { y: -290, duration: 0.9, ease: 'power2.inOut' }, T.pay + 1.7);
   punch.style.transformOrigin = '0% 50%';
   OM.sfx('impact', T.pay + 0.01, { gain: 0.85 });
   OM.sfx('subdrop', T.pay + 0.01, { gain: 0.5 });
@@ -189,29 +203,30 @@
   OM.sfx('hit', T.pay + 0.71, { gain: 0.45 });
   OM.sfx('draw', T.pay + 0.96, { dur: 0.28, gain: 0.4 });
 
-  // capture 10.5: hard cut on the beat to the real DCMA rows
+  // capture 10.0-14.0: hard cut on the beat; the header says what this is; the capture slides in as one piece
   tl.addLabel('scene:capture', T.cap);
-  tl.set([lYou, s28, lEng, s21, rider, q, punch, pl], { opacity: 0 }, T.cap)
-    .set([dHead, panel], { opacity: 1 }, T.cap)
+  tl.set([lYou, s28, lEng, s21, rider, q, punch, pl, hdrA], { opacity: 0 }, T.cap)
+    .set([dHead, hdrB, tag], { opacity: 1 }, T.cap)
     .fromTo(dHead, { y: 36 }, { y: 0, duration: 0.5 }, T.cap)
-    .fromTo(panel, { y: 60 }, { y: 0, duration: 0.6 }, T.cap);
-  // the rows are readable from the cut frame and slide into place one after another (never an empty panel, never a row that shows and vanishes)
-  rows.forEach((r, i) => { tl.fromTo(r, { x: 60 + i * 30 }, { x: 0, duration: 0.45 + i * 0.08 }, T.cap); if (i) OM.sfx('tick', T.cap + 0.1 + i * 0.08, { gain: 0.35 }); });
-  tl.fromTo(tag, { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.3, ease: OM.spring(0.1) }, T.cap)
-    .fromTo(dLine, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.45 }, T.cap + 1.0)
-    .fromTo(panel, { scale: 1 }, { scale: 1.015, duration: 2.3, ease: 'sine.inOut' }, T.cap + 0.6);
+    .fromTo(panel, { opacity: 0, y: 140 }, { opacity: 1, y: 0, duration: 0.6 }, T.cap)
+    .fromTo(tag, { scale: 0.8 }, { scale: 1, duration: 0.3, ease: OM.spring(0.1) }, T.cap)
+    .fromTo(dLine, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.45 }, T.cap + 0.9);
+  // the three N/A pills ringed one after another, on eighths
+  rings.forEach((r, i) => { tl.fromTo(r, { opacity: 0, scale: 1.9 }, { opacity: 1, scale: 1, duration: 0.5 }, T.cap + 2.0 + i * 0.25); OM.sfx('tick', T.cap + 2.0 + i * 0.25, { gain: 0.4 }); });
+  // the instruction has been read: it steps back so the eye stays on the result
+  tl.fromTo(dHead, { color: 'rgb(15,23,42)' }, { color: 'rgb(82,98,122)', duration: 0.2, ease: 'power2.out' }, T.cap + 2.0);
   OM.sfx('whip', T.cap + 0.01, { gain: 0.4 });
-  OM.sfx('pop', T.cap + 1.02, { note: 4, gain: 0.5 });
+  OM.sfx('pop', T.cap + 0.92, { note: 4, gain: 0.5 });
 
-  // end 13.0: hard cut; the caveat and the ask (pill first, its words after, on the beat), then the lockup lands on the button
+  // end 14.0: hard cut; the caveat and the ask (pill first, its words after, on the beat), then the lockup lands on the button
   tl.addLabel('scene:end', T.end);
-  tl.set([dHead, panel, tag, dLine], { opacity: 0 }, T.end)
-    .set([caveat, end], { opacity: 1 }, T.end)
+  tl.set([dHead, panel, tag, dLine, hdrB, lock], { opacity: 0 }, T.end)
+    .set([caveat, end, hdrA], { opacity: 1 }, T.end)
     .set(askBox, { opacity: 1 }, T.ask - 0.25)
     .fromTo(caveat, { y: 30 }, { y: 0, duration: 0.5 }, T.end)
     .fromTo(endKids[0], { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.6, ease: OM.spring(0.1) }, T.mark)
-    .fromTo(endKids[1], { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5 }, T.mark + 0.25)
-    .fromTo(endKids[2], { opacity: 0 }, { opacity: 1, duration: 0.45, ease: 'power1.out' }, T.mark + 0.5)
+    .fromTo(endKids[1], { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.5 }, T.mark + 0.5)
+    .fromTo(endKids[2], { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power2.out' }, T.mark + 0.75)
     .fromTo(askBg, { scaleX: 0 }, { scaleX: 1, duration: 0.25, ease: 'power3.out' }, T.ask - 0.25)
     .fromTo(askTxt, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: 'power1.out' }, T.ask);
   OM.sfx('whoosh', T.end + 0.02, { gain: 0.3 });
@@ -222,13 +237,10 @@
   // the rider: "Day n" under the cell filling now, from the same schedule as the cells; day 21 says "no Notice"
   OM.clock(tl, (t) => {
     let n = 0; for (let i = 0; i < 20; i++) if (t >= fillAt(i) + 0.04) n = i + 1;
-    let txt, x;
-    if (t >= T.nil) { txt = 'Day 21 · no Notice'; }
-    else { txt = 'Day ' + Math.max(1, n); }
+    const txt = t >= T.nil ? 'Day 21 · no Notice' : 'Day ' + Math.max(1, n);
     if (rider.textContent !== txt) rider.textContent = txt;
     const w = rider.offsetWidth;
-    if (t >= T.nil) x = L + 21 * P - GAP - w;
-    else x = Math.max(L, L + (Math.max(1, n) - 1) * P + CW / 2 - w / 2);
+    const x = t >= T.nil ? L + 21 * P - GAP - w : Math.max(L, L + (Math.max(1, n) - 1) * P + CW / 2 - w / 2);
     rider.style.transform = `translateX(${x.toFixed(1)}px)`;
   }, TOTAL, 0);
 
