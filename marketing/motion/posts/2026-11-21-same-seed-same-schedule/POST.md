@@ -1,20 +1,20 @@
 # POST: 2026-11-21 · Same stored order, 227 days (Saturday behind-the-build film)
 
-Round 3 (2026-11-15, after the second fresh review): the film is now one idea, the stored-order replay (C04). The seeded search and Math.pow cards are cut, so the captions no longer carry them either: the Math.pow line ("pow can differ by one bit between platforms, and one bit can change which order is drawn") went beyond `claims.md` and read as "the same on every machine". The search appears once, in the LinkedIn caption only, marked as a separate test, in C13's words. Delivered as 4:5 instead of the calendar's 1:1, so one file serves LinkedIn, X, Instagram feed and Facebook. The YouTube Shorts title and description are new (the calendar has none).
+Final (2026-11-15, after the third and last fresh review; the film ships with the scores stated in `review.md`): the hook now says "One stored order." first, the film is 14.75 s, and the captions are unchanged in substance. Round 3 (after the second fresh review): the film is now one idea, the stored-order replay (C04). The seeded search and Math.pow cards are cut, so the captions no longer carry them either: the Math.pow line ("pow can differ by one bit between platforms, and one bit can change which order is drawn") went beyond `claims.md` and read as "the same on every machine". The search appears once, in the LinkedIn caption only, marked as a separate test, in C13's words. Delivered as 4:5 instead of the calendar's 1:1, so one file serves LinkedIn, X, Instagram feed and Facebook. The YouTube Shorts title and description are new (the calendar has none).
 
 ## Files
 
 | Platform | File | Frame |
 |---|---|---|
-| LinkedIn (feed video) | `4x5/out/4x5-v19.mp4` | 1080 x 1350, 15.25 s |
-| X | `4x5/out/4x5-v19.mp4` | 1080 x 1350, 15.25 s |
-| Instagram feed | `4x5/out/4x5-v19.mp4` | 1080 x 1350, 15.25 s |
-| Facebook feed | `4x5/out/4x5-v19.mp4` | 1080 x 1350, 15.25 s |
-| Instagram Reels, Stories | `9x16/out/9x16-v21.mp4` | 1080 x 1920, 15.25 s |
-| TikTok | `9x16/out/9x16-v21.mp4` | 1080 x 1920, 15.25 s |
-| YouTube Shorts | `9x16/out/9x16-v21.mp4` | 1080 x 1920, 15.25 s |
+| LinkedIn (feed video) | `4x5/out/4x5-v19.mp4` | 1080 x 1350, 14.75 s |
+| X | `4x5/out/4x5-v19.mp4` | 1080 x 1350, 14.75 s |
+| Instagram feed | `4x5/out/4x5-v19.mp4` | 1080 x 1350, 14.75 s |
+| Facebook feed | `4x5/out/4x5-v19.mp4` | 1080 x 1350, 14.75 s |
+| Instagram Reels, Stories | `9x16/out/9x16-v21.mp4` | 1080 x 1920, 14.75 s |
+| TikTok | `9x16/out/9x16-v21.mp4` | 1080 x 1920, 14.75 s |
+| YouTube Shorts | `9x16/out/9x16-v21.mp4` | 1080 x 1920, 14.75 s |
 
-Renders live in `out/` (gitignored). Cover frame: frame 0 (the Solvarium lockup, "Every test run must land on 227 days.", the replayed schedule with its 227 d finish line, the PSPLIB lines and the PASS line).
+Renders live in `out/` (gitignored). Cover frame: frame 0, held 0.5 s (the Solvarium lockup, "One stored order. Every test run must land on 227 days.", the replayed schedule with its 227 d finish line, the PSPLIB lines and the PASS line).
 
 ## LinkedIn
 
