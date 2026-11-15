@@ -8,12 +8,12 @@ const CH = {
 };
 // name, dynamics, chords [[chord, eighths]], which voices play, special
 const SEG = [
-  ['hook', '!mp!', [['Am', 4]], { MA: 1 }],
-  ['hit', '!mf!', [['Am', 6], ['F', 10]], { MA: 1, MB: 1, PN: 1, ST: 1, PZ: 1 }],
-  ['onepass', '!f!', [['Am', 8], ['F', 6]], { MA: 1, MB: 1, PN: 1, ST: 1, PZ: 1 }],
-  ['search', '!ff!', [['C', 8], ['F', 8]], { MA: 1, MB: 1, PN: 1, ST: 1, PZ: 1 }],
+  ['hook', '!mp!', [['Am', 8]], { MA: 1, PN: 'late6' }],
+  ['hit', '!mf!', [['Am', 4], ['F', 8]], { MA: 1, MB: 1, PN: 1, ST: 1, PZ: 1 }],
+  ['onepass', '!f!', [['Am', 6], ['F', 6]], { MA: 1, MB: 1, PN: 1, ST: 1, PZ: 1 }],
+  ['search', '!ff!', [['C', 8], ['F', 6]], { MA: 1, MB: 1, PN: 1, ST: 1, PZ: 1 }],
   ['stop', '', [['C', 2]], {}],
-  ['best', '!mp!', [['C', 8]], { MA: 'motif', PN: 1 }],
+  ['best', '!mp!', [['C', 12]], { MA: 'motif', PN: 1 }],
   ['gap', '!mf!', [['G', 10]], { MA: 1, MB: 1, PN: 1, ST: 1, PZ: 1 }],
   ['poster', '!mp!', [['F', 6], ['G', 6]], { MA: 1, PN: 1, ST: 1 }],
   ['end', '!mf!', [['C', 10]], { MA: 'logo', PN: 1, ST: 1, PZ: 'one' }],
