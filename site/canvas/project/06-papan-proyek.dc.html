@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>06 Papan Proyek</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&amp;family=Plus+Jakarta+Sans:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap">
+<style>
+body{margin:0;background:#eeebe3}
+a{color:#123a63}a:hover{color:#0a2443}
+.posts{display:none}
+@media (min-width:900px){.posts{display:flex;justify-content:space-around;padding:0 18%}}
+</style>
+</helmet>
+<div style="background:#eeebe3;color:#1d1b17;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:16px;line-height:1.55">
+
+<header style="background:#ffffff;border-bottom:3px solid #123a63">
+<div style="max-width:1280px;margin:0 auto;padding:0 clamp(16px,4vw,64px);min-height:64px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 22px">
+<a href="#atas" style="min-height:44px;display:inline-flex;align-items:center;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:24px;letter-spacing:.04em;color:#123a63;text-decoration:none">SOLVARIUM</a>
+<nav aria-label="Navigasi utama" style="display:flex;flex-wrap:wrap;gap:0 18px;font-size:15px;font-weight:600">
+<a href="#layar" style="min-height:44px;display:inline-flex;align-items:center;color:#1d1b17;text-decoration:none">Layar asli</a>
+<a href="#skedy" style="min-height:44px;display:inline-flex;align-items:center;color:#1d1b17;text-decoration:none">Skedy</a>
+<a href="#harga" style="min-height:44px;display:inline-flex;align-items:center;color:#1d1b17;text-decoration:none">Harga</a>
+<a href="#tanya" style="min-height:44px;display:inline-flex;align-items:center;color:#1d1b17;text-decoration:none">Tanya jawab</a>
+</nav>
+<a href="#demo" style="margin-left:auto;min-height:44px;display:inline-flex;align-items:center;padding:0 18px;border-radius:4px;background:#123a63;color:#ffffff;font-weight:700;text-decoration:none">Pesan demo privat</a>
+</div>
+</header>
+
+<main style="max-width:1280px;margin:0 auto;padding:0 clamp(16px,4vw,64px)">
+
+<section id="atas" aria-labelledby="h1" style="padding-top:36px">
+<div style="border:10px solid #3a3d40;background:#ffffff;box-shadow:0 2px 0 #2a2c2e">
+<div style="background:#123a63;color:#ffffff;padding:20px clamp(16px,3vw,32px) 22px;text-align:center">
+<p style="margin:0;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:18px;letter-spacing:.18em;color:#f2c230">PAPAN NAMA PROYEK · SOLVARIUM</p>
+<h1 id="h1" style="margin:6px 0 4px;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:clamp(30px,4.2vw,54px);line-height:1.02;text-transform:uppercase">Jadwal Anda tidak pernah keluar dari jaringan Anda</h1>
+<p lang="en" style="margin:0;font-style:italic;color:#d6e2ef">Your schedule never leaves your network.</p>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:24px;padding:24px clamp(16px,3vw,32px)">
+<dl style="flex:1 1 420px;min-width:0;margin:0;display:grid;grid-template-columns:minmax(104px,34%) 12px minmax(0,1fr);gap:12px 6px;align-content:start">
+<sc-for list="{{board}}" as="b" hint-placeholder-count="7">
+<dt style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:19px;text-transform:uppercase;letter-spacing:.03em">{{b.k}}</dt><dd aria-hidden="true" style="margin:0;font-weight:700">:</dd><dd style="margin:0"><span style="font-weight:600">{{b.v}}</span><span lang="en" style="display:block;font-size:14px;font-style:italic;color:#5b5548">{{b.en}}</span></dd>
+</sc-for>
+</dl>
+<figure style="flex:1.25 1 480px;min-width:0;margin:0">
+<p style="margin:0 0 6px;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;letter-spacing:.08em">GAMBAR: TAMPILAN APLIKASI ASLI · DATA CONTOH</p>
+<img src="/_blob/506b01a411907f6c04b39b375df3908d" alt="Dasbor Solvarium untuk data contoh offshore: tanggal selesai 03-Mar-20 dengan margin 22 hari ke tenggat, 19 aktivitas kritis, 6 sumber daya melebihi kapasitas, BAC USD 19,52 juta, daftar jalur kritis dan milestone." style="display:block;width:100%;height:auto;border:1px solid #b9b2a3">
+<figcaption style="margin-top:6px;font-size:14px;color:#4f4a40">Dasbor proyek, layar asli aplikasi. <span lang="en" style="font-style:italic">Real project dashboard, sample data.</span></figcaption>
+</figure>
+</div>
+<p style="margin:0;padding:10px clamp(16px,3vw,32px);border-top:1px solid #d8d2c4;font-size:14px;color:#4f4a40">Data contoh: "Offshore installation campaign (sample)", jadwal sintetis bawaan aplikasi, 80 aktivitas. Bukan data klien. <span lang="en" style="font-style:italic">Sample data, not client data.</span></p>
+<div aria-hidden="true" style="height:18px;background:repeating-linear-gradient(-45deg,#f2c230 0 14px,#1d1b17 14px 28px)"></div>
+</div>
+<div class="posts" aria-hidden="true"><span style="width:18px;height:56px;background:#6b6f73"></span><span style="width:18px;height:56px;background:#6b6f73"></span></div>
+<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;margin-top:20px">
+<a href="#demo" style="min-height:52px;display:inline-flex;flex-direction:column;justify-content:center;padding:4px 26px;border-radius:4px;background:#123a63;color:#ffffff;text-decoration:none;font-weight:700;text-align:center">Pesan demo privat<span lang="en" style="font-size:13px;font-weight:400;font-style:italic;color:#d6e2ef">Book a private demo</span></a>
+<a href="#demo" style="min-height:52px;display:inline-flex;flex-direction:column;justify-content:center;padding:4px 26px;border-radius:4px;border:2px solid #123a63;color:#123a63;text-decoration:none;font-weight:700;text-align:center">Mulai pilot berbayar<span lang="en" style="font-size:13px;font-weight:400;font-style:italic">Start a paid pilot</span></a>
+</div>
+<p style="margin:10px 0 0;text-align:center;font-size:14px;color:#4f4a40">Demo dengan data contoh, atau dengan file Anda sendiri berdasarkan NDA.</p>
+</section>
+
+<section aria-labelledby="h-info" style="padding-top:80px">
+<div style="border:6px solid #3a3d40;background:#ffffff">
+<div style="background:#123a63;color:#ffffff;padding:14px 20px"><h2 id="h-info" style="margin:0;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:clamp(24px,2.6vw,32px);text-transform:uppercase;letter-spacing:.03em">Papan informasi · Pilih isolasinya, pegang kuncinya</h2><p lang="en" style="margin:0;font-style:italic;color:#d6e2ef">Pick your isolation. Keep the key.</p></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr))">
+<sc-for list="{{iso}}" as="r" hint-placeholder-count="4">
+<div style="padding:18px 20px;border-right:1px solid #d8d2c4;border-bottom:1px solid #d8d2c4">
+<p style="margin:0;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:22px;text-transform:uppercase">{{r.h}}</p>
+<p style="margin:4px 0 8px">{{r.p}}</p>
+<p style="margin:0;font-size:14px"><b>Pemegang kunci:</b> {{r.k}} <span lang="en" style="display:block;font-style:italic;color:#5b5548">{{r.en}}</span></p>
+</div>
+</sc-for>
+</div>
+<p style="margin:0;padding:12px 20px;font-size:14px;color:#4f4a40">Telemetri ke Solvarium: tidak ada. Aplikasi tidak mengandung kode pelacak. <span lang="en" style="font-style:italic">No telemetry; the app has no tracking code.</span></p>
+</div>
+</section>
+
+<section id="layar" aria-labelledby="h-layar" style="padding-top:80px">
+<h2 id="h-layar" style="margin:0;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:clamp(30px,3.4vw,44px);line-height:1.05;text-transform:uppercase">Lihat layar aslinya, bukan gambar tiruan</h2>
+<p lang="en" style="margin:2px 0 20px;font-style:italic;color:#5b5548">The real screens, not drawings. Sample data throughout.</p>
+<div role="tablist" aria-label="Layar asli" style="display:flex;flex-wrap:wrap;gap:8px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="7">
+<button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="min-height:44px;padding:0 16px;border:2px solid #123a63;border-radius:4px;font:inherit;font-weight:700;cursor:pointer;{{t.look}}">{{t.label}}</button>
+</sc-for>
+</div>
+<figure style="margin:16px 0 0;border:8px solid #3a3d40;background:#ffffff">
+<img src="{{cur.url}}" alt="{{cur.alt}}" style="display:block;width:100%;height:auto">
+<figcaption style="padding:12px 16px;border-top:1px solid #d8d2c4">{{cur.cap}}<span lang="en" style="display:block;font-size:14px;font-style:italic;color:#5b5548">{{cur.en}}</span></figcaption>
+</figure>
+</section>
+
+<section aria-labelledby="h-cmp" style="padding-top:80px">
+<h2 id="h-cmp" style="margin:0;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:clamp(30px,3.4vw,44px);line-height:1.05;text-transform:uppercase">Layar yang sama, sebelum dan sesudah perataan</h2>
+<p lang="en" style="margin:2px 0 8px;font-style:italic;color:#5b5548">Same screen, before and after levelling.</p>
+<p style="margin:0 0 18px;max-width:72ch">Jendela Resource loading yang sama, bucket mingguan, skala yang sama. Tekan Level now: kelebihan beban hilang, dan tanggal selesai jujur bergeser ke April.</p>
+<div style="border:8px solid #3a3d40;background:#ffffff">
+<div style="position:relative">
+<img src="/_blob/3cf1e033f0ac8255e5bbbb24202a060f" alt="Sesudah Level now: setiap kapal dan kru di bawah garis kapasitas; status DUR 100 d, OVERLOAD 0, FINISH 09-Apr-20." style="display:block;width:100%;height:auto">
+<img src="/_blob/6cf1a436b96b40a902a4648cb005dc07" alt="Sebelum perataan: batang merah di mana kebutuhan melebihi kapasitas; status DUR 63 d, OVERLOAD 48, FINISH 03-Mar-20." style="position:absolute;inset:0;width:100%;height:100%;clip-path:{{clip}}">
+<div aria-hidden="true" style="position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#123a63;{{edge}}"></div>
+</div>
+</div>
+<label for="cmp-a" style="display:block;margin:14px 0 2px;font-weight:600">Geser untuk membandingkan: sebelum ↔ sesudah perataan <span lang="en" style="font-weight:400;font-style:italic;color:#5b5548">(drag to compare: before ↔ after levelling)</span></label>
+<input id="cmp-a" type="range" min="0" max="100" value="{{cmp}}" onChange="{{onCmp}}" onInput="{{onCmp}}" style="width:100%;min-height:44px;accent-color:#123a63">
+<dl style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:12px;margin:8px 0 0">
+<div style="background:#ffffff;border:1px solid #b9b2a3;padding:14px 16px"><dt style="font-weight:700">Sebelum (CPM)</dt><dd style="margin:0">48 hari-sumber daya berlebih · 63 hari · selesai 03-Mar-20</dd></div>
+<div style="background:#ffffff;border:1px solid #b9b2a3;padding:14px 16px"><dt style="font-weight:700">Sesudah Level now</dt><dd style="margin:0">0 berlebih · 100 hari · selesai 09-Apr-20</dd></div>
+<div style="background:#ffffff;border:2px solid #123a63;padding:13px 15px"><dt style="font-weight:700">Lalu Optimize</dt><dd style="margin:0">100 → 85 hari, tetap 0 berlebih, sekitar 3 detik, 600 solusi. Pada contoh ini saja.</dd></div>
+</dl>
+</section>
+
+<section id="skedy" aria-labelledby="h-sk" style="padding-top:80px">
+<div style="display:flex;align-items:center;gap:14px"><img src="/_blob/d186b40e87e1612430bfdfbcc4e62df1" alt="Skedy, asisten perencanaan Solvarium" style="display:block;width:56px;height:auto"><h2 id="h-sk" style="margin:0;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:clamp(30px,3.4vw,44px);line-height:1.05;text-transform:uppercase">Skedy mengusulkan. Anda yang memutuskan.</h2></div>
+<p lang="en" style="margin:2px 0 18px;font-style:italic;color:#5b5548">Skedy proposes. A person approves every change.</p>
+<div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+<div style="flex:1 1 380px;min-width:0">
+<p style="margin:0 0 10px">Permintaan yang diketik: <b>Shorten #P3J30 by 2 days</b>. Kutipan apa adanya dari layar (antarmuka berbahasa Inggris):</p>
+<blockquote lang="en" style="margin:0 0 14px;padding:14px 16px;background:#ffffff;border:1px solid #b9b2a3;font-size:15px">"I will subtract 2 days from the duration of #P3J30 Tow jacket 3 to field. Nothing is written until you accept."<br><br>"Project duration 63d to 61d (−2d) · Finish 01-Mar-20 · Overloaded resource-days 48 to 49 (+1)"<br><br>"Accept commits 1 changes. Reject writes nothing."</blockquote>
+<ul style="margin:0;padding-left:20px;display:grid;gap:8px">
+<li><b>Hanya usulan.</b> Model hanya punya satu alat: mengusulkan perubahan. Hanya tombol Accept dari Anda yang menerapkannya.</li>
+<li><b>Berbasis aturan secara bawaan.</b> Jawaban di layar ini dari aturan ("Rules · 0.1 s"), tanpa model AI. Nyalakan model lokal (Ollama, LM Studio) atau pakai kunci API Anda sendiri bila mau.</li>
+<li><b>Jujur soal dampaknya.</b> Usulan ini memendekkan jadwal 2 hari, tetapi menambah 1 hari-sumber daya berlebih. Skedy menampilkannya.</li>
+</ul>
+</div>
+<figure style="flex:1.3 1 480px;min-width:0;margin:0;border:8px solid #3a3d40;background:#ffffff">
+<img src="/_blob/b9bf75c74e2ffea11980f1d470b1e6f0" alt="Kartu usulan Skedy: selesai 01-Mar-20, biaya 45027000 ke 43796000, hari-sumber daya berlebih 48 ke 49, durasi P3J30 Tow jacket 3 to field 7d dicoret menjadi 5d, tombol Reject dan Accept." style="display:block;width:100%;height:auto">
+<figcaption style="padding:10px 14px;border-top:1px solid #d8d2c4;font-size:14px">Kartu usulan asli: belum ada yang ditulis sampai Anda menekan Accept. <span lang="en" style="font-style:italic;color:#5b5548">The real proposal card.</span></figcaption>
+</figure>
+</div>
+</section>
+
+<section aria-labelledby="h-bukti" style="padding-top:80px">
+<h2 id="h-bukti" style="margin:0;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:clamp(30px,3.4vw,44px);line-height:1.05;text-transform:uppercase">Bukti, bukan sekadar kata-kata</h2>
+<p lang="en" style="margin:2px 0 20px;font-style:italic;color:#5b5548">Proof, not adjectives.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:12px">
+<sc-for list="{{proof}}" as="p" hint-placeholder-count="6">
+<div style="background:#ffffff;border-top:6px solid #123a63;padding:16px 18px">
+<p style="margin:0;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:44px;line-height:1;color:#123a63">{{p.n}}</p>
+<p style="margin:8px 0 4px;font-weight:600">{{p.id}}</p>
+<p lang="en" style="margin:0;font-size:14px;font-style:italic;color:#5b5548">{{p.en}}</p>
+</div>
+</sc-for>
+</div>
+<p style="margin:12px 0 0;font-size:14px;color:#4f4a40">Angka P6 dan Spider adalah referensi AIRL yang dipublikasikan PlanLab, bukan hasil pengukuran kami.</p>
+</section>
+
+<section id="harga" aria-labelledby="h-harga" style="padding-top:80px">
+<h2 id="h-harga" style="margin:0;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:clamp(30px,3.4vw,44px);line-height:1.05;text-transform:uppercase">Satu daftar harga, dalam dolar AS atau rupiah</h2>
+<p lang="en" style="margin:2px 0 20px;font-style:italic;color:#5b5548">One price list, in US dollars or rupiah.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px">
+<sc-for list="{{tiers}}" as="t" hint-placeholder-count="3">
+<div style="background:#ffffff;border:6px solid #3a3d40;display:flex;flex-direction:column">
+<p style="margin:0;padding:10px 18px;background:#123a63;color:#ffffff;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:22px;text-transform:uppercase">{{t.n}} <span lang="en" style="font-size:16px;font-weight:600;color:#d6e2ef">{{t.en}}</span></p>
+<div style="padding:16px 18px;display:flex;flex-direction:column;gap:6px;flex:1">
+<p style="margin:0;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:38px;line-height:1">{{t.usd}}</p>
+<p style="margin:0;font-weight:700;color:#123a63">{{t.idr}}</p>
+<p style="margin:0;font-size:15px">{{t.u}}</p>
+<p style="margin:4px 0 12px;font-size:15px;color:#4f4a40">{{t.f}}</p>
+<a href="#demo" style="margin-top:auto;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border:2px solid #123a63;border-radius:4px;color:#123a63;text-decoration:none;font-weight:700">Pesan demo privat</a>
+</div>
+</div>
+</sc-for>
+</div>
+<div style="margin-top:16px;padding:18px 20px;background:#ffffff;border:2px solid #123a63;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between">
+<p style="margin:0;flex:1 1 520px"><b>Pilot berbayar: 6 sampai 8 minggu, satu proyek berjalan, USD 6.000 (≈ Rp99 juta).</b> Kami mengimpor XER Anda, membuktikan round trip pada file Anda sendiri, dan meninjau jadwal bersama tim Anda setiap minggu. Jika Anda berlangganan dalam 60 hari, seluruh biaya pilot dikreditkan ke tahun pertama. <span lang="en" style="display:block;font-size:14px;font-style:italic;color:#5b5548">Paid pilot: 6 to 8 weeks, one live project, USD 6,000, credited to year one if you convert within 60 days.</span></p>
+<a href="#demo" style="min-height:52px;display:inline-flex;flex-direction:column;justify-content:center;padding:4px 22px;border-radius:4px;background:#123a63;color:#ffffff;text-decoration:none;font-weight:700;text-align:center">Mulai pilot berbayar<span lang="en" style="font-size:13px;font-weight:400;font-style:italic;color:#d6e2ef">Start a paid pilot</span></a>
+</div>
+<p style="margin:12px 0 0;font-size:14px;color:#4f4a40">Harga indikatif, belum termasuk pajak. Rupiah dihitung pada USD 1 = Rp16.500; tagihan dalam rupiah sesuai penawaran. Ketentuan akhir sesuai kontrak. <span lang="en" style="font-style:italic">Indicative list prices, excluding taxes.</span></p>
+</section>
+
+<section id="tanya" aria-labelledby="h-tanya" style="padding-top:80px">
+<h2 id="h-tanya" style="margin:0;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:clamp(30px,3.4vw,44px);line-height:1.05;text-transform:uppercase">Pertanyaan pertama dari procurement dan IT</h2>
+<p lang="en" style="margin:2px 0 16px;font-style:italic;color:#5b5548">Questions procurement and IT ask first.</p>
+<div style="max-width:960px;background:#ffffff;border:1px solid #b9b2a3">
+<sc-for list="{{faq}}" as="f" hint-placeholder-count="5">
+<details style="border-bottom:1px solid #d8d2c4;padding:0 18px"><summary style="min-height:52px;display:flex;align-items:center;cursor:pointer;font-weight:700">{{f.q}}</summary><p style="margin:0 0 16px">{{f.a}}<span lang="en" style="display:block;margin-top:4px;font-size:14px;font-style:italic;color:#5b5548">{{f.en}}</span></p></details>
+</sc-for>
+</div>
+</section>
+
+<section id="demo" aria-labelledby="h-demo" style="padding:80px 0 56px">
+<div style="border:10px solid #3a3d40;background:#ffffff">
+<div style="background:#123a63;color:#ffffff;padding:16px 24px"><h2 id="h-demo" style="margin:0;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:clamp(28px,3vw,40px);text-transform:uppercase">Pesan demo privat</h2><p lang="en" style="margin:0;font-style:italic;color:#d6e2ef">Book a private demo.</p></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr));gap:28px;padding:24px">
+<div>
+<p style="margin:0 0 10px">Ceritakan proyek Anda. Kami siapkan demo privat dengan jadwal contoh, atau dengan salinan jadwal Anda yang sudah disamarkan, berdasarkan NDA.</p>
+<p style="margin:0 0 10px;color:#4f4a40">Dibuat dan didemonstrasikan oleh para planner yang mengelola jadwal EPCI di Indonesia.</p>
+<a href="#demo" style="min-height:44px;display:inline-flex;align-items:center;font-weight:700">Atau mulai pilot berbayar <span lang="en" style="margin-left:6px;font-weight:400;font-style:italic">(start a paid pilot)</span></a>
+</div>
+<div style="display:grid;gap:12px">
+<sc-for list="{{fields}}" as="f" hint-placeholder-count="3">
+<label for="{{f.id}}" style="font-weight:600">{{f.label}} <span lang="en" style="font-weight:400;font-style:italic;color:#5b5548">{{f.en}}</span><input id="{{f.id}}" type="{{f.type}}" autocomplete="{{f.ac}}" style="display:block;width:100%;box-sizing:border-box;min-height:44px;margin-top:4px;padding:0 12px;border:2px solid #8a8375;border-radius:4px;background:#ffffff;color:#1d1b17;font:inherit"></label>
+</sc-for>
+<button type="button" onClick="{{send}}" style="min-height:52px;border:0;border-radius:4px;background:#123a63;color:#ffffff;font:inherit;font-weight:700;cursor:pointer">Pesan demo privat · <span lang="en" style="font-weight:400;font-style:italic">Book a private demo</span></button>
+<p role="status" aria-live="polite" style="margin:0;font-size:14px;color:#4f4a40">{{sentMsg}}</p>
+</div>
+</div>
+</div>
+<p style="margin:24px 0 0;font-size:13px;color:#4f4a40">© 2026 Solvarium. Harga bersifat indikatif. Primavera dan P6 adalah merek dagang Oracle. Microsoft Project adalah merek dagang Microsoft. Spider Project adalah merek dagang pemiliknya. Solvarium tidak berafiliasi dengan mereka.</p>
+</section>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":7600}}'>
+class Component extends DCLogic {
+  screens() {
+    return [
+      { id: 'jadwal', label: 'Jadwal', url: '/_blob/1e1be43352b3e85bee7c590ce6696b21', alt: 'Gantt yang disaring ke 19 aktivitas kritis data contoh offshore, setiap baris total float 0 hari, dengan garis tenggat wd85.', cap: 'Jalur kritis saja: 19 aktivitas dengan total float 0 hari, dari Notice to proceed sampai Handover to operations. Tanggal CPM, sebelum perataan.', en: 'Critical path only: 19 activities at zero float, CPM dates.' },
+      { id: 'impor', label: 'Impor P6', url: '/_blob/68a93a672a1097870853c5d62d760ab5', alt: 'Wizard impor membaca file demo P6 publik dari Oracle: 3 dari 3 pemeriksaan file lulus, 131 aktivitas, 212 relasi, 24 sumber daya, 3 kalender, pratinjau, belum ada yang ditulis.', cap: 'File XER demo publik dari Oracle diperiksa dan dihitung dulu: 131 aktivitas, 212 relasi, 24 sumber daya, 3 kalender. Pratinjau, belum ada yang ditulis.', en: 'Oracle\'s public P6 demo file, counted before anything is written.' },
+      { id: 'perataan', label: 'Perataan', url: '/_blob/3cf1e033f0ac8255e5bbbb24202a060f', alt: 'Resource loading sesudah Level now: semua sumber daya di bawah kapasitas; status DUR 100 d, OVERLOAD 0, FINISH 09-Apr-20.', cap: 'Sesudah Level now: 48 hari-sumber daya berlebih menjadi 0. Tanggal selesai bergeser dari 63 ke 100 hari.', en: 'After Level now: 48 overloaded resource-days to 0; 63 d to 100 d.' },
+      { id: 'optimasi', label: 'Optimasi', url: '/_blob/a92dceb99cba1bfe118bfc880a0f3651', alt: 'Optimize pada rencana yang sudah diratakan: 420 dari 600 solusi dicoba, 5 perbaikan, terbaik 85 hari; status FINISH 25-Mar-20.', cap: 'Optimize mencari urutan aktivitas pada rencana yang sudah diratakan: 100 menjadi 85 hari, kelebihan tetap 0, sekitar 3 detik dengan 600 solusi. Satu contoh sintetis; hasil di jadwal Anda bisa berbeda.', en: '100 d to 85 d on this sample, overload still 0.' },
+      { id: 'dcma', label: 'DCMA 14', url: '/_blob/9176afe4813337d80df9b433b58b95d6', alt: 'Tabel DCMA 14: 9 lulus, 0 peringatan, 1 gagal pada #3 Lags, 3 tidak dapat dihitung, ambang batas DCMA-EA PAM 200.1.', cap: 'DCMA 14: 9 lulus, 0 peringatan, 1 gagal, 3 tidak dapat dihitung. Tanpa baseline, 3 pemeriksaan memang tidak dapat dihitung, dan tabel menyatakannya.', en: '9 pass, 0 warn, 1 fail; 3 not computable without a baseline.' },
+      { id: 'risiko', label: 'Risiko', url: '/_blob/bf7a963baf1b09ed6d925ce983278831', alt: 'Hasil Monte Carlo untuk D020 Compile as-built dossier: P50 05/04, P80 11/04, P90 14/04; 10.000 iterasi, seed 42.', cap: 'Monte Carlo 10.000 iterasi dengan seed 42: P50 05/04, P80 11/04 (tahun 2020, hari/bulan). Seed yang sama menghasilkan kurva yang sama.', en: '10,000 iterations, seed 42: P50 05/04, P80 11/04.' },
+      { id: 'skedy', label: 'Skedy', url: '/_blob/1d69618ab14b0d5b21aa48add5548b04', alt: 'Gantt lengkap dengan panel Skedy yang menjelaskan kelebihan kapasitas: kapal heavy-lift berkapasitas 1 per hari, kebutuhan puncak 5.', cap: 'Skedy di samping Gantt menjelaskan kelebihan kapasitas dengan bahasa sederhana. Dari aturan, tanpa model AI; tidak ada yang diubah.', en: 'Skedy beside the Gantt, from the rules. Nothing changed.' }
+    ];
+  }
+  renderVals() {
+    const st = this.state || {};
+    const tab = st.tab || 'jadwal';
+    const all = this.screens();
+    const tabs = all.map((t) => ({ ...t, pick: () => this.setState({ tab: t.id }), on: t.id === tab ? 'true' : 'false', look: t.id === tab ? 'background:#123a63;color:#ffffff' : 'background:#ffffff;color:#123a63' }));
+    const cmp = st.cmp == null ? 50 : st.cmp;
+    return {
+      tabs, cur: all.find((t) => t.id === tab), cmp,
+      clip: 'inset(0 ' + (100 - cmp) + '% 0 0)', edge: 'left:' + cmp + '%',
+      onCmp: (e) => this.setState({ cmp: Number(e.target.value) }),
+      send: () => this.setState({ sent: true }),
+      sentMsg: st.sent ? 'Ini papan desain: tidak ada yang terkirim. (Design board only: nothing was sent.)' : '',
+      board: [
+        { k: 'Pekerjaan', v: 'Penjadwalan proyek EPCI: CPM, perataan sumber daya, optimasi, DCMA 14, risiko Monte Carlo, analisis keterlambatan', en: 'EPCI project scheduling' },
+        { k: 'Lokasi', v: 'Laptop atau server Anda sendiri', en: 'Your own laptop or server' },
+        { k: 'Sumber data', v: 'Jadwal Anda tidak keluar dari jaringan Anda. Data jadwal yang dikirim ke kami: tidak ada, kecuali Anda menyalakan kredit Solvarium', en: 'Your schedule stays on your network; none of it is sent to us unless you turn on Solvarium credits' },
+        { k: 'Waktu pelaksanaan', v: 'Pilot berbayar 6 sampai 8 minggu, satu proyek berjalan', en: 'Paid pilot, 6 to 8 weeks, one live project' },
+        { k: 'Pelaksana', v: 'Planner Anda. Skedy hanya mengusulkan; setiap perubahan disetujui orang', en: 'Your planners; Skedy only proposes' },
+        { k: 'Format berkas', v: 'XER Primavera P6, P6 XML, MS Project XML, masuk dan keluar', en: 'P6 XER, P6 XML, MS Project XML in and out' },
+        { k: 'Nilai (indikatif)', v: 'Mulai USD 1.200 per pengguna / tahun (≈ Rp19,8 juta)', en: 'From USD 1,200 per user / year' }
+      ],
+      iso: [
+        { h: 'Di browser Anda', p: 'Local-first. Proyek tersimpan di penyimpanan browser pada satu mesin itu, dijalankan dari localhost tanpa server kami di jalurnya.', k: 'Planner', en: 'In your browser; key: the planner' },
+        { h: 'Di server Anda', p: 'Docker self-hosted di perangkat atau private cloud Anda: single sign-on Anda, backup Anda, kontainer read-only, log audit yang hanya bisa ditambah.', k: 'Tim IT Anda', en: 'On your server; key: your IT team' },
+        { h: 'Offline, satu file', p: 'Satu file HTML yang terbuka tanpa jaringan, untuk laptop lapangan dan ruang tertutup. Edisi ringan: beberapa jendela tidak tersedia.', k: 'Pemegang laptop', en: 'Offline, one file; key: whoever holds the laptop' },
+        { h: 'Aplikasi desktop (prarilis)', p: 'Mesin hanya terikat ke 127.0.0.1. Tersedia atas permintaan selama pilot; installer belum code-signed.', k: 'Planner', en: 'Desktop app, pre-release; key: the planner' }
+      ],
+      proof: [
+        { n: '227 hari', id: 'PSPLIB j12051_2 diratakan, dijalankan ulang di setiap uji. P6 312 dan Spider 249 adalah angka terpublikasi; terbaik diketahui 220.', en: 'j12051_2 levelled; P6 and Spider figures are PlanLab\'s.' },
+        { n: '436 / 480', id: 'Instans PSPLIB j30 mencapai optimum terbukti (AIRL, 1.500 evaluasi).', en: 'j30 instances at the proven optimum.' },
+        { n: '52 / 52', id: 'Proyek P6 nyata, round trip persis, pada pustaka proyek kami sendiri.', en: 'Real P6 projects round-tripped exact, our own library.' },
+        { n: '46 ms', id: 'CPM untuk 2.880 aktivitas, diukur pada file proyek nyata.', en: 'CPM for 2,880 activities.' },
+        { n: '131 / 131', id: 'Pemeriksaan CPM Spider persis, deviasi terbesar 0,0006 jam.', en: 'Spider CPM checks exact.' },
+        { n: '204 / 204', id: 'Pemeriksaan acuan DCMA cocok dengan Acumen Fuse.', en: 'DCMA reference checks agree with Acumen Fuse.' }
+      ],
+      tiers: [
+        { n: 'Planner', en: 'Planner', usd: 'USD 1.200', idr: '≈ Rp19,8 juta', u: 'per pengguna / tahun', f: 'CPM, perataan, optimasi; P6 XER, P6 XML, MS Project XML; DCMA 14; Excel; asisten berbasis aturan, model lokal, atau kunci Anda sendiri.' },
+        { n: 'Tim proyek', en: 'Project team', usd: 'USD 9.000', idr: '≈ Rp148,5 juta', u: 'per tahun · hingga 10 pengguna', f: 'Semua fitur Planner, plus risiko Monte Carlo, analisis keterlambatan (TIA, windows, collapsed as-built, EOT), review dengan jejak audit, instalasi self-hosted.' },
+        { n: 'Enterprise', en: 'Enterprise', usd: 'mulai USD 48.000', idr: '≈ Rp792 juta', u: 'per tahun · hingga 40 pengguna', f: 'Semua fitur Tim proyek, plus on-premise atau private cloud, SSO OIDC, kuesioner keamanan, NDA dan DPA, dukungan prioritas.' }
+      ],
+      faq: [
+        { q: 'Bisakah berjalan sepenuhnya on-premise?', a: 'Bisa: Docker self-hosted di server Anda, atau edisi offline satu file untuk laptop lapangan. Membangun image kontainer butuh jaringan sekali; menjalankannya tidak.', en: 'Yes: self-hosted Docker, or the offline single file.' },
+        { q: 'Apa yang dilihat AI, dan ke mana datanya pergi?', a: 'Tidak ada, sampai Anda menyalakannya. Dengan model lokal, proyek tetap di mesin. Dengan kunci cloud Anda sendiri, penyedia pilihan Anda menerima ringkasan proyek, aktivitas beserta tanggal dan float, serta kutipan yang Anda lampirkan. Asisten hanya bisa mengusulkan.', en: 'Nothing until you switch it on; it only proposes.' },
+        { q: 'Apakah TKDN berlaku untuk perangkat lunak seperti ini?', a: 'Aturan TKDN menghitung perangkat lunak sebagai bagian dari produk elektronika dan telematika (Permenperin 22/2020); penilaiannya bergantung pada tender. Saat ini kami belum memiliki sertifikat TKDN.', en: 'Depends on the tender; we hold no TKDN certificate today.' },
+        { q: 'Apakah Anda memiliki sertifikasi ISO 27001 atau SOC 2?', a: 'Saat ini belum, dan kami tidak akan berpura-pura. Sebagai gantinya Anda mendapat arsitektur keamanan, bukti pengujian, dan jawaban tertulis.', en: 'Not today; you get written answers and test evidence instead.' },
+        { q: 'Apakah aplikasinya tersedia dalam bahasa Indonesia?', a: 'Ya. Antarmukanya tersedia dalam bahasa Inggris dan bahasa Indonesia.', en: 'Yes, English and Bahasa Indonesia.' }
+      ],
+      fields: [
+        { id: 'd-nama', label: 'Nama', en: 'Name', type: 'text', ac: 'name' },
+        { id: 'd-pt', label: 'Perusahaan', en: 'Company', type: 'text', ac: 'organization' },
+        { id: 'd-email', label: 'Email kantor', en: 'Work email', type: 'email', ac: 'email' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
