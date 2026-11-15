@@ -1,30 +1,30 @@
-# POST: 2026-11-21 · Same seed, same schedule (Saturday behind-the-build film)
+# POST: 2026-11-21 · Same stored order, 227 days (Saturday behind-the-build film)
 
-Captions are copied from `calendar.json`, with one factual fix made in round 2 (2026-11-15, after the fresh review): the Instagram, TikTok, Facebook and Shorts lines "Same file. Same seed. Same schedule." / "same seed: 227 days" tied the seed to the stored-order replay, which uses no seed and no search (C04). They now say "Same stored order. 227 days. Every run."; the seed stays only where the search is meant (C13). The YouTube Shorts title and description are new (the calendar has none). Delivered as 4:5 instead of the calendar's 1:1, so one file serves LinkedIn, X, Instagram feed and Facebook.
+Round 3 (2026-11-15, after the second fresh review): the film is now one idea, the stored-order replay (C04). The seeded search and Math.pow cards are cut, so the captions no longer carry them either: the Math.pow line ("pow can differ by one bit between platforms, and one bit can change which order is drawn") went beyond `claims.md` and read as "the same on every machine". The search appears once, in the LinkedIn caption only, marked as a separate test, in C13's words. Delivered as 4:5 instead of the calendar's 1:1, so one file serves LinkedIn, X, Instagram feed and Facebook. The YouTube Shorts title and description are new (the calendar has none).
 
 ## Files
 
 | Platform | File | Frame |
 |---|---|---|
-| LinkedIn (feed video) | `4x5/out/4x5-v15.mp4` | 1080 x 1350, 15.5 s |
-| X | `4x5/out/4x5-v15.mp4` | 1080 x 1350, 15.5 s |
-| Instagram feed | `4x5/out/4x5-v15.mp4` | 1080 x 1350, 15.5 s |
-| Facebook feed | `4x5/out/4x5-v15.mp4` | 1080 x 1350, 15.5 s |
-| Instagram Reels, Stories | `9x16/out/9x16-v19.mp4` | 1080 x 1920, 15.5 s |
-| TikTok | `9x16/out/9x16-v19.mp4` | 1080 x 1920, 15.5 s |
-| YouTube Shorts | `9x16/out/9x16-v19.mp4` | 1080 x 1920, 15.5 s |
+| LinkedIn (feed video) | `4x5/out/4x5-v19.mp4` | 1080 x 1350, 15.25 s |
+| X | `4x5/out/4x5-v19.mp4` | 1080 x 1350, 15.25 s |
+| Instagram feed | `4x5/out/4x5-v19.mp4` | 1080 x 1350, 15.25 s |
+| Facebook feed | `4x5/out/4x5-v19.mp4` | 1080 x 1350, 15.25 s |
+| Instagram Reels, Stories | `9x16/out/9x16-v21.mp4` | 1080 x 1920, 15.25 s |
+| TikTok | `9x16/out/9x16-v21.mp4` | 1080 x 1920, 15.25 s |
+| YouTube Shorts | `9x16/out/9x16-v21.mp4` | 1080 x 1920, 15.25 s |
 
-Renders live in `out/` (gitignored). Cover frame: frame 0 (the Solvarium lockup, "A public benchmark schedule. Every test run must replay it to 227 days.", the replayed schedule, the PASS line). The film ends on the opening frame, so it loops.
+Renders live in `out/` (gitignored). Cover frame: frame 0 (the Solvarium lockup, "Every test run must land on 227 days.", the replayed schedule with its 227 d finish line, the PSPLIB lines and the PASS line).
 
 ## LinkedIn
 
-If a tool gives a different finish date every time you press the button, you cannot defend that date.
+A finish date you cannot reproduce is a finish date you cannot defend.
 
-So Solvarium's engine is built to repeat itself:
-• One seeded random number generator. Same project, same seed, same evaluation budget: the same schedule.
-• In the engine tests and the benchmark harness the search runs a fixed number of evaluations, never a time limit.
-• Every engine test run replays a stored order for the public benchmark PSPLIB j12051_2. It must land on exactly 227 days, with a clean resource audit.
-• A test counts Math.pow calls during the search and fails on any: pow can differ by one bit between platforms, and one bit can change which order is drawn.
+So one of Solvarium's engine tests does no searching at all. It takes a stored activity order for the public benchmark PSPLIB j12051_2 (120 activities, 4 shared resources) and puts it through the plain levelling engine.
+
+Every test run, it must land on exactly 227 days, with a clean audit: precedence kept, and no resource above its capacity (14, 15, 15 and 15 units a day). A change that moves the finish by a single day fails the test.
+
+The search is tested separately: same project, same seed, same evaluation budget gives the same schedule, and in the engine tests it runs a fixed number of evaluations, never a time limit.
 
 It is the least visible part of the build, and the one a planner relies on without knowing it.
 
@@ -34,16 +34,15 @@ Follow along for one planning fix a day.
 
 ## X
 
-Every Solvarium engine test replays a stored order for PSPLIB j12051_2. It must land on exactly 227 days, every run.
-One seeded generator, a fixed evaluation budget, and a test that fails if Math.pow is called in the search.
+Every Solvarium engine test puts a stored activity order for the public benchmark PSPLIB j12051_2 through the plain levelling engine. No search. It must land on exactly 227 days, with a clean audit, every test run.
 
 ## Instagram
 
-Run 1: 227 days.
-Run 2: 227 days.
-Every run: 227 days.
+No search. One stored order.
+Every test run: 227 days, exactly.
+A clean audit: precedence and resource capacity.
 
-Same stored order. 227 days. Every run.
+Same stored order. 227 days. Every test run.
 
 Behind the build of Solvarium.
 Follow for one planning fix a day.
@@ -52,13 +51,13 @@ Follow for one planning fix a day.
 
 ## Facebook
 
-Behind the build: every Solvarium engine test replays a stored order for the public benchmark PSPLIB j12051_2 and must land on exactly 227 days. The engine has one seeded random generator, the engine tests run the search with one seed and a fixed evaluation budget rather than a time limit, and a test fails if Math.pow is called during the search. Same stored order, 227 days, every run.
+Behind the build: one of Solvarium's engine tests puts a stored activity order for the public benchmark PSPLIB j12051_2 (120 activities, 4 resources) through the plain levelling engine, with no search. Every test run must land on exactly 227 days, with a clean audit of precedence and resource capacity. Same stored order, 227 days, every test run.
 
 ## TikTok
 
 We test that our scheduler repeats itself.
-Same stored order: 227 days.
-Every run.
+Same stored order, no search: 227 days.
+Every test run.
 
 Follow for one planning fix a day.
 
@@ -66,14 +65,14 @@ Follow for one planning fix a day.
 
 ## YouTube Shorts
 
-Title: Same stored order, 227 days, every run
+Title: Same stored order, 227 days, every test run
 
-Description: Every Solvarium engine test replays a stored order for the public benchmark PSPLIB j12051_2 and must land on exactly 227 days. The search in the tests: one seed, a fixed evaluation budget, no time limit, and no Math.pow. Follow for one planning fix a day. #BuildInPublic #Scheduling
+Description: Every Solvarium engine test puts a stored activity order for the public benchmark PSPLIB j12051_2 through the plain levelling engine, with no search. It must land on exactly 227 days, with a clean audit (precedence and resource capacity). Follow for one planning fix a day. #BuildInPublic #Scheduling
 
 ## Claims used
 
-C01 (PSPLIB j12051_2: public benchmark, 120 activities, 4 resources), C04 (the stored order replays to exactly 227 days with a clean audit on every engine test run; on screen "PASS · finish 227 d (stored 227 d) · audit clean"), C08 (seed 12 is the engine tests' seed), C13 (the search in the tests: one seed, a fixed evaluation budget, no time limit; "run 2 · same seed · same budget" on the illustrated slot grid), C14 (the search uses no Math.pow; pow can differ by one bit between platforms; "PASS · Math.pow calls during the search: 0").
+C01 (PSPLIB j12051_2: public benchmark, 120 activities, 4 resources with capacities 14, 15, 15, 15 a day; on screen as "R1 · capacity 14" to "R4 · capacity 15"), C04 (the stored order replays to exactly 227 days through the plain levelling engine, with a clean audit of precedence and resource capacity, on every engine test run; on screen: "No search here: the stored order goes through the plain levelling engine.", "PASS · finish 227 d (stored 227 d) · audit clean", "Same stored order. 227 days. Every test run."), C13 (LinkedIn caption only, as a separate test).
 
-Kept apart on purpose (round 2): the replay (C04: no seed, no search) and the seeded search (C13) are separate cards; the film ends on the replay's own truth. No run numbers on screen (only a row of checks). Not said: "the same on every machine" (C13, C14: not shown), "the Optimize window always gives the same result" (C13 do-not-say). The slot grid is an illustration of a fixed budget filled in a seeded order (176 slots, not the real count).
+Not said, on screen or in a caption: a seed or evaluation count, Math.pow, "the same on every machine" (C13, C14), "227 is optimal" or "Solvarium finds 227 from scratch" (C04), any third-party comparison. The checks on screen illustrate repeated test runs; they are not a count. The axis numbers (0, 50, 100, 150, 200) are the day scale of the replay.
 
 Sample project: not applicable (PSPLIB is a public benchmark).
