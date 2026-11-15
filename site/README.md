@@ -12,6 +12,14 @@ node site/serve.mjs
 
 Serves `site/public/` on http://127.0.0.1:33140 with the same CSP and headers as production (`public/_headers`), so a CSP mistake shows up locally. `POST /` stands in for Netlify Forms: it logs the field names and answers 200, nothing is stored. In the Claude desktop app the preview entry is `solvarium-site`.
 
+## One file to open or send
+
+```bash
+node site/bundle.mjs
+```
+
+Writes `site/out/solvarium.html` (about 300 KB) and `site/out/solvarium-privacy.html` (gitignored). CSS, scripts, fonts, favicon and Skedy are inlined, so the page opens with a double-click from disk or an email attachment, and still makes no request. Keep the two files in one folder for the privacy link. Opened from disk the form sends nothing and says so; demo requests come only through the hosted site.
+
 ## Check it
 
 ```bash
@@ -51,7 +59,7 @@ Only `public/` deploys.
 | `public/assets/site.css` | the lockout-board world: tokens, tags, cable, lockbox, all sections |
 | `public/assets/site.js` | language switch, live privacy meter, lock intro, tag physics, scroll cable, engine stage, permit demo, race, form |
 | `public/assets/i18n.js` | Bahasa Indonesia strings and the strings built in JS |
-| `public/assets/skedy.svg`, `skedy.css` | Skedy the mascot and its five poses (wave, think, plan, secure, cheer) |
+| `public/assets/skedy.svg`, `skedy.css` | Skedy the mascot and its six poses (wave, key, think, plan, secure, cheer) |
 | `public/assets/og.png` | share image (a screenshot of the hero; provenance embedded) |
 | `public/assets/fonts/` | Space Grotesk, IBM Plex Sans and Mono, the app's own OFL subsets |
 | `public/privacy.html` | privacy notice for the demo form, EN + ID |
