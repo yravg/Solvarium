@@ -83,3 +83,86 @@ Carousel:
 - **Untracked capture:** `materials/riverside-gantt-lags-before-4x.png`, used on slide 4, is untracked in git (another session's capture run). It must be committed with `materials/` for `tools/prep.sh` to restore slide 4 in a fresh session.
 - **Notice clock:** no capture of the contract notice clock (C42) exists. Capturing one would need a `tools/capture.mjs` group, which is outside this builder's folder.
 - **Teaser length:** 16.5 s, against the "about 15 s" asked. The extra 1.5 s holds the ask for 3.0 s and keeps every still stretch under 2 s.
+
+## Round 2 review and round 3 changes
+
+### Round 2 (fresh reviewer): RETURN, close
+
+Scores: hook 8, readability 7, motion 7, variety 8, composition 7, accuracy 7, brand 8, sound 8. The reviewer said "the carousel alone would pass" once the wording was fixed.
+
+The reviewer's three worst problems:
+1. **Slide 5 left out the main duty in C56.** "no later than 28 days after becoming aware of the event" drops "as soon as practicable".
+2. **What starts the clocks.** Slide 1 said "due 28 days after the Notice of commencement"; C55 says "within 28 days after receiving" it. The teaser never said what starts either clock. On slide 1 both bars started at the same x, as if the periods ran at the same time.
+3. **The teaser's DCMA scene (10.5 to 13.0 s) could not be read.**
+   - About 30 words in 2.5 s.
+   - The reason lines were 10 px at 360 px wide.
+   - "N/A, not a pass" was up only 1.5 s.
+   - The entrance sliced the capture and clipped its right edge.
+
+Also asked for:
+- **Slide 6:** C18's wording ("need a baseline"), not "On a first programme".
+- **Teaser fade at 6.97 s:** fade the outgoing "21 days" block over at least 6 frames.
+- **Teaser layout:** scale the Engineer clock and the DCMA panel up toward y 1480, and put the small lockup in the header from frame 0.
+- **Headers:** the 8.3 header sat over the 20.2.1 slide and over the DCMA slide.
+
+### Round 3 changes (exactly these, nothing else)
+
+1. **C56 in full.**
+   - **Slide 5:** "A claim for time still needs its own Notice of Claim: as soon as practicable, and no later than 28 days after becoming aware of the event (Sub-Clause 20.2.1)".
+   - **Slide 5 header:** "FIDIC 2017 Red and Yellow Books · Sub-Clauses 8.3 and 20.2.1".
+   - **POST.md:** the LinkedIn and Facebook captions carry the same wording.
+2. **What starts the clocks.**
+   - **Slide 1 body:** "Your first programme is due within 28 days after you receive the Notice of commencement".
+   - **Slide 1 clocks:** they now run one after the other on one 49-day scale. Your 28 teal cells start at the left; the Engineer's 21 ink cells start where yours end. Slide 1's cells are therefore narrower than those on slides 2 and 3, which keep the 28-cell scale.
+   - **Teaser labels** (34 px plus a 31 px second line): "You · 28 days / from receiving the Notice of commencement" and "Engineer · 21 days / from receiving your programme".
+   - **Slide 2's label:** "Engineer · 21 days from receiving your programme".
+   - **Captions:** they now say "after receiving" for both clocks.
+3. **Slide 6:** "With no baseline yet, #11, #13 and #14 are N/A, not a pass" (C18). Its header is now "Before you submit".
+4. **The teaser's DCMA scene now runs 4.0 s (10.0 to 14.0).**
+   - **Where the time came from:** 0.5 s from the payoff hold, which ends at 10.0 instead of 10.5 so the cut stays on the beat. About 0.7 s from the end card's still frame: the lockup now lands 0.5 s after the ask's words, not 1.0 s, so that frame lasts about 0.3 s. That still frame was 13.55 to 14.57 s in the round-2 cut.
+   - **Crop:** only the group header and, for rows #11, #13 and #14, the N/A pill and the check name, at 2.2x (check names about 48 px). The grey reason lines are gone.
+   - **Entrance:** the capture slides up as one piece, with no offset slices and no clipped edge.
+   - **The line:** "N/A, not a pass" lands at 10.9 s and holds 3.1 s.
+   - **Over the scene:** the teaser's header reads "Before you submit".
+5. **Teaser motion and layout.**
+   - **The fade:** the outgoing "The Engineer has / 21 days / to give a Notice…" block fades over 0.25 s (6.75 to 7.0 s, 7.5 frames).
+   - **Engineer clock:** now 260 px tall (strip 630 to 890 after its move), with the sentence down to y 1450.
+   - **DCMA panel:** 668 to 1173, with "N/A, not a pass" at 100 px down to about 1340.
+   - **Lockup:** the small lockup (mark and "Solvarium") sits in the header from frame 0. It hides at the end card, where the large lockup lands. The signature corner (bottom right) stays clear.
+6. **Headers.**
+   - Slides 1 to 4 and 7: "FIDIC 2017 Red and Yellow Books · Sub-Clause 8.3".
+   - Slide 5: "… · Sub-Clauses 8.3 and 20.2.1".
+   - Slide 6, and the teaser's DCMA scene: "Before you submit".
+   - The page counter moved to the foot (right), so the longer header fits on one line.
+
+### Builder's own three notes (round 3)
+
+1. **The teal rings drawn round the N/A pills sat off-centre** (10 px air on one side, 21 on the other). Now they are set from the render: 10 px air all round.
+2. **`om qa` marked two still stretches over 2 s:** the DCMA reading hold (11.0 to 13.97 s; the first rings were too thin to count as motion) and the end card (15.37 to 17.47 s). The rings now draw in from 1.9x. At 12.0 s the headline, already read, steps back to muted so the eye stays on "N/A, not a pass". The wordmark lands on 15.5 s.
+3. **The small header lockup doubled the large one on the end card.** It now hides on the end-card cut.
+
+### Checks after the changes
+
+- `om check 9x16` and `om check slides`: 0 errors, 0 warnings.
+- `om sound 9x16`:
+  - 17.50 s, -14.5 LUFS, peak -1.5 dBFS.
+  - Drop at 7.00 s after a 0.50 s breath; ending button at 14.00 s.
+  - Energy: hook -18.6 · engineer -15.0 · clock -20.0 · payoff -14.4 · capture -16.1 · end -21.9 dB RMS.
+  - 34 hits.
+- `om render 9x16` produced `out/9x16-v15.mp4`: 1080×1920, 30 fps, 17.50 s, 3,039,890 bytes.
+- `om qa 9x16 --sheet` (v15) found no ✗:
+  - ✓ no single-frame pops.
+  - · still for ≥1 s: 11–12, 12.6–13.97 and 15.63–17.47 s. Each is a reading hold or the end card, and each is under 2 s.
+  - · 1 hard cut at 10 s.
+  - Motion contrast 1.2.
+- The MP4 itself was sampled at 30 fps around 6.7 to 7.0 s (the fade spans 7 frames) and around 10.0 s (the capture enters whole). Every beat and every slide was read at full size and at 360 px wide.
+- Carousel: 7 stills (byte-identical to the stills reviewed), then `tools/pdf.mjs` made a 7-page, 1080×1350 PDF of 751,899 bytes. I read every page.
+
+### Open
+
+- **C55 needs the Engineer's start:** C55 should spell out "within 21 days after receiving a programme". It is now on screen ("Engineer · 21 days from receiving your programme") at the coordinator's request. A builder may not edit `claims.md`.
+- **Teaser length:** 17.5 s. The 4 s DCMA scene and a 3.0 s ask hold set the length.
+- **Still open from round 2:**
+  - The `calendar.json` captions carry round-1 wording.
+  - `materials/riverside-gantt-lags-before-4x.png` is untracked in git.
+  - No capture of the C42 notice clock exists.
