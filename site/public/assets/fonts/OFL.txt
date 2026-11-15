@@ -1,0 +1,5 @@
+The font files in this folder are subsets of the Google Fonts releases of
+IBM Plex Sans and IBM Plex Mono (Copyright IBM Corp.), Plus Jakarta Sans
+(Copyright The Plus Jakarta Sans Project Authors) and Space Grotesk
+(Copyright The Space Grotesk Project Authors). All are licensed under the
+SIL Open Font License, Version 1.1: https://openfontlicense.org

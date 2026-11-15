@@ -1,0 +1,170 @@
+/* Skedy, the Solvarium mascot: poses and motion.
+   Usage: inline assets/skedy.svg and put one pose class on the <svg class="skedy">:
+     pose-wave | pose-key | pose-secure | pose-plan | pose-cheer | pose-think   (none = idle)
+   Optional modifier: no-helmet.
+   Motion runs only under prefers-reduced-motion: no-preference; otherwise each pose
+   is shown as a still. Pose selectors use two classes so they beat the SVG's own
+   one-class defaults wherever the inline <style> lands in the page. */
+
+.skedy { overflow: visible; }
+
+/* Pivots (mirrors the SVG's own <style>, so a copy without it still works) */
+.sk-root, .sk-shadow, .sk-antenna, .sk-gem, .sk-gem-glow, .sk-arm-l, .sk-arm-r,
+.sk-eyes, .sk-eye-l, .sk-eye-r, .sk-mouth, .sk-cheeks, .sk-shield, .sk-clipboard, .sk-sheen {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.sk-root, .sk-antenna { transform-origin: 50% 100%; }   /* feet / antenna base */
+.sk-arm-l { transform-origin: 100% 0; }                  /* left shoulder (56,137) */
+.sk-arm-r { transform-origin: 0 0; }                     /* right shoulder (184,137) */
+.sk-antenna { transform: translateY(var(--sk-antenna-y, 0px)); }
+.sk-shield, .sk-clipboard, .sk-key { display: none; }
+.sk-eyes-happy { opacity: 0; }
+
+/* Optional: bare head, antenna drops to the body */
+.no-helmet .sk-helmet { display: none; }
+.no-helmet { --sk-antenna-y: 28px; }
+
+/* ---------- Static poses (also the reduced-motion picture) ---------- */
+
+.pose-wave .sk-arm-r { transform: rotate(-128deg); }
+
+/* pose-key: holds the lockout key up beside the tag (the key travels inside .sk-arm-r) */
+.pose-key .sk-key { display: inline; }
+.pose-key .sk-arm-r { transform: rotate(-112deg); }
+.pose-key .sk-mouth { transform: scale(1.1); }
+.pose-wave .sk-mouth { transform: scale(1.12); }
+
+.pose-secure .sk-shield { display: inline; }
+.pose-secure .sk-arm-l { transform: rotate(-34deg); }
+.pose-secure .sk-arm-r { transform: rotate(34deg); }
+.pose-secure .sk-eyes { transform: scaleY(.9); }
+.pose-secure .sk-mouth { transform: rotate(-5deg) scale(1.16, 1); }
+
+.pose-plan .sk-clipboard { display: inline; }
+.pose-plan .sk-arm-l { transform: rotate(-30deg); }
+.pose-plan .sk-eyes { transform: translate(-4px, 5px); }
+
+.pose-cheer .sk-arm-l { transform: rotate(140deg); }
+.pose-cheer .sk-arm-r { transform: rotate(-140deg); }
+.pose-cheer .sk-eye-l, .pose-cheer .sk-eye-r { opacity: 0; }
+.pose-cheer .sk-eyes-happy { opacity: 1; }
+.pose-cheer .sk-mouth { transform: scale(1.3); }
+.pose-cheer .sk-cheeks { opacity: 1; }
+
+.pose-think .sk-root { transform: rotate(-5deg); }
+.pose-think .sk-eyes { transform: translate(6px, -7px); }
+.pose-think .sk-mouth { transform: translate(5px, 1px) scale(.55, .6); }
+
+/* ---------- Motion ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Always on */
+  .sk-root { animation: sk-float 4s ease-in-out infinite; }
+  .sk-shadow { animation: sk-shadow 4s ease-in-out infinite; }
+  .sk-eye-l, .sk-eye-r { animation: sk-blink 5s ease-in-out infinite; }
+  .sk-gem-glow { animation: sk-glow 2.6s ease-in-out infinite; }
+
+  /* Wave */
+  .pose-wave .sk-arm-r { animation: sk-wave 1.3s ease-in-out infinite; }
+  .pose-key .sk-arm-r { animation: sk-key-hold 3.2s ease-in-out infinite; }
+  .pose-wave .sk-antenna { animation: sk-sway 2.6s ease-in-out infinite; }
+
+  /* Secure */
+  .pose-secure .sk-shield { animation: sk-raise 4s ease-in-out infinite; }
+  .pose-secure .sk-sheen { animation: sk-sheen 3.6s ease-in-out infinite; }
+  .pose-secure .sk-gem-glow { animation: sk-glow-steady 3s ease-in-out infinite; }
+
+  /* Plan */
+  .pose-plan .sk-eyes { animation: sk-glance 6s ease-in-out infinite; }
+  .pose-plan .sk-clipboard { animation: sk-board 6s ease-in-out infinite; }
+
+  /* Cheer */
+  .pose-cheer .sk-root { animation: sk-hop 1.1s cubic-bezier(.33, 0, .3, 1) infinite; }
+  .pose-cheer .sk-shadow { animation: sk-hop-shadow 1.1s cubic-bezier(.33, 0, .3, 1) infinite; }
+  .pose-cheer .sk-arm-l { animation: sk-cheer-l .55s ease-in-out infinite alternate; }
+  .pose-cheer .sk-arm-r { animation: sk-cheer-r .55s ease-in-out infinite alternate; }
+  .pose-cheer .sk-antenna { animation: sk-sway 1.1s ease-in-out infinite; }
+
+  /* Think */
+  .pose-think .sk-root { animation: sk-think 4s ease-in-out infinite; }
+  .pose-think .sk-eyes { animation: sk-ponder 5s ease-in-out infinite; }
+  .pose-think .sk-gem-glow { animation-duration: 1.1s; }
+}
+
+@keyframes sk-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes sk-shadow {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(.9); opacity: .75; }
+}
+@keyframes sk-blink {
+  0%, 91%, 97%, 100% { transform: scaleY(1); }
+  94% { transform: scaleY(.08); }
+}
+@keyframes sk-glow {
+  0%, 100% { opacity: .3; transform: scale(.82); }
+  50% { opacity: .9; transform: scale(1.18); }
+}
+@keyframes sk-glow-steady {
+  0%, 100% { opacity: .75; transform: scale(1.05); }
+  50% { opacity: .95; transform: scale(1.2); }
+}
+@keyframes sk-sway {
+  0%, 100% { transform: translateY(var(--sk-antenna-y, 0px)) rotate(-4deg); }
+  50% { transform: translateY(var(--sk-antenna-y, 0px)) rotate(4deg); }
+}
+@keyframes sk-wave {
+  0%, 100% { transform: rotate(-112deg); }
+  50% { transform: rotate(-146deg); }
+}
+@keyframes sk-raise {
+  0%, 100% { transform: translateY(2px); }
+  50% { transform: translateY(-2px); }
+}
+@keyframes sk-sheen {
+  0%, 20% { transform: translateX(0); }
+  55%, 100% { transform: translateX(92px); }
+}
+@keyframes sk-glance {
+  0%, 8% { transform: translate(0, 0); }
+  16%, 46% { transform: translate(-4px, 5px); }
+  54%, 100% { transform: translate(0, 0); }
+}
+@keyframes sk-board {
+  0%, 8%, 54%, 100% { transform: translateY(0); }
+  16%, 46% { transform: translateY(-3px); }
+}
+@keyframes sk-hop {
+  0%, 100% { transform: translateY(0) scale(1.04, .96); }
+  14% { transform: translateY(0) scale(1, 1); }
+  45% { transform: translateY(-14px) scale(.98, 1.02); }
+  76% { transform: translateY(0) scale(1, 1); }
+  86% { transform: translateY(0) scale(1.04, .96); }
+}
+@keyframes sk-hop-shadow {
+  0%, 14%, 76%, 100% { transform: scale(1); opacity: 1; }
+  45% { transform: scale(.72); opacity: .5; }
+}
+@keyframes sk-cheer-l {
+  from { transform: rotate(128deg); }
+  to { transform: rotate(152deg); }
+}
+@keyframes sk-cheer-r {
+  from { transform: rotate(-128deg); }
+  to { transform: rotate(-152deg); }
+}
+@keyframes sk-think {
+  0%, 100% { transform: translateY(0) rotate(-5deg); }
+  50% { transform: translateY(-4px) rotate(-6.5deg); }
+}
+@keyframes sk-ponder {
+  0%, 100% { transform: translate(6px, -7px); }
+  45%, 60% { transform: translate(3px, -8px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes sk-key-hold { 0%, 100% { transform: rotate(-112deg); } 50% { transform: rotate(-120deg); } }
+}

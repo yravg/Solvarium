@@ -35,6 +35,16 @@
         "dev"
       ],
       "port": 33033
+    },
+    {
+      "name": "solvarium-site",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "site/serve.mjs",
+        "33140"
+      ],
+      "port": 33140,
+      "url": "http://127.0.0.1:33140"
     }
   ]
 }
