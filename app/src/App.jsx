@@ -16,6 +16,7 @@ const F189Window = React.lazy(() => import('./workspace/windows/F189Window.jsx')
 const F171Window = React.lazy(() => import('./workspace/windows/F171Window.jsx')); // CPA CP01: the Add-ins tab's page is the Store
 const F201Window = React.lazy(() => import('./workspace/windows/F201Window.jsx')); // F201: the Tutorials tab
 const F174Window = React.lazy(() => import('./workspace/windows/F174Window.jsx')); // CPA CP06: the Community tab // PlanLab parity tab (F90), lazy like the other tabs
+const TeamChatWindow = React.lazy(() => import('./workspace/windows/TeamChatWindow.jsx')); // ADR 0010: the Teams group's empty page
 const MobileDigest = React.lazy(() => import('./views/MobileDigest.jsx')); // FEAT-10 /#tab=mobile
 const loadHome = () => import('./views/HomeTab.jsx');
 const HomeTab = React.lazy(loadHome); // Home tab (docs/requirements/home-tab.prd.md), the first screen
@@ -278,7 +279,7 @@ export default class App extends React.Component {
 
     if (!ready) {
       return {
-        ...chrome, kpis: [], stages: [], kpiVisible: !['home', 'projects', 'how', 'valid', 'models', 'settings', 'team', 'planlab', 'contract', 'addins', 'community', 'tutorials', ...ANALYSIS_TABS].includes(st.tab), statusText: 'LOADING ENGINE…', statusBg: '#EBEBEB', statusColor: '#636363', refChip: '', engineStatus: 'loading engine.js…',
+        ...chrome, kpis: [], stages: [], kpiVisible: !['home', 'projects', 'how', 'valid', 'models', 'settings', 'team', 'planlab', 'contract', 'addins', 'community', 'tutorials', 'teamchat', ...ANALYSIS_TABS].includes(st.tab), statusText: 'LOADING ENGINE…', statusBg: '#EBEBEB', statusColor: '#636363', refChip: '', engineStatus: 'loading engine.js…',
         smFileRef: this.smFileRef, importError: '', onImportFile: this.onImportFile, onExportCSV: () => {}, onExportXER: () => {}, exportItems: [], exportOpen: false, onExportToggle: () => {},
         simVisible: true, dragVisible: false, dataVisible: false, validVisible: false, ganttVisible: false, prioRows: [], prioH: 10, ruleLabel: '', gw: 968, gh: 200,
         gBands: [], gGrid: [], gLinks: [], gBars: [], gMilestones: [], gLabels: [], gGhosts: [], hasDeadline: false, dlX: 0, dlLabel: '', showLinks: false,
@@ -597,7 +598,7 @@ export default class App extends React.Component {
 
     return {
       // chrome
-      ...chrome, kpis, playChip: playback ? { label: (playback.playing ? '▶ ' : '⏸ ') + 'Playback ' + playback.date, onClick: goTimecost } : null, stages, kpiVisible: !['home', 'projects', 'how', 'valid', 'models', 'settings', 'team', 'planlab', 'contract', 'addins', 'community', 'tutorials', ...ANALYSIS_TABS].includes(st.tab), statusText, statusBg, statusColor, refChip, domainBadge,
+      ...chrome, kpis, playChip: playback ? { label: (playback.playing ? '▶ ' : '⏸ ') + 'Playback ' + playback.date, onClick: goTimecost } : null, stages, kpiVisible: !['home', 'projects', 'how', 'valid', 'models', 'settings', 'team', 'planlab', 'contract', 'addins', 'community', 'tutorials', 'teamchat', ...ANALYSIS_TABS].includes(st.tab), statusText, statusBg, statusColor, refChip, domainBadge,
       onScenSetBaseline: this.setChangeBaselineNow,
       startDate: st.startDate, startLabel: this.fmtDate(0), onStartDate: (e) => this.setState({ startDate: e.target.value || '2024-07-15' }),
       smFileRef: this.smFileRef, importError: st.importError || '', onImportFile: this.onImportFile, onExportCSV: this.onExportCSV, onExportXER: this.onExportXER,
@@ -749,6 +750,7 @@ export default class App extends React.Component {
           {this.state.tab === 'planlab' ? <F90Window api={this.wsApi()} /> : null}
           {this.state.tab === 'addins' ? <div className="ws-page" style={{ height: '100%', overflow: 'auto' }}><F171Window api={this.wsApi()} props={{ page: true }} /></div> : null}
           {this.state.tab === 'community' ? <div className="ws-page" style={{ height: '100%', overflow: 'auto' }}><F174Window api={this.wsApi()} props={{}} /></div> : null}
+          {this.state.tab === 'teamchat' ? <div className="ws-page" style={{ height: '100%', overflow: 'auto' }}><TeamChatWindow /></div> : null}
           {this.state.tab === 'tutorials' ? <div className="ws-page" style={{ height: '100%', overflow: 'auto' }}><F201Window api={this.wsApi()} props={{ page: true }} /></div> : null}
           {this.state.tab === 'notfound' ? <NotFound name={this.state.notFound} tabs={[...v.mainTabs, ...v.labTabs]} /> : null}
           {v.simVisible ? <SimulateTab v={v} /> : null}

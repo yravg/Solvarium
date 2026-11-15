@@ -107,7 +107,7 @@ const maxOf = (m) => (m && typeof m === 'object' ? { nav: !!m.nav, insp: !!m.ins
 // U10: the screen last used in each header group (Alt+Shift+n opens it); only known groups and screens survive. A literal copy of headerNav.js GROUPS
 // (importing it would pull analysis/context.js into the panel store); scripts/test-nav-ia.mjs checks the two agree.
 const GROUP_TABS = { home: ['home'], plan: ['projects', 'dash', 'data', 'contract'], schedule: ['gantt', 'timecost', 'sim'], analyse: ['assurance', 'forensics', 'drag', 'valid', 'risk', 'planlab'],
-  report: ['reports'], assist: ['agent', 'models'], addins: ['addins'], community: ['community'], learn: ['how', 'tutorials'] };
+  report: ['reports'], assist: ['agent', 'models'], addins: ['addins'], community: ['community'], teams: ['teamchat'], learn: ['how', 'tutorials'] };
 const lastOf = (m) => { const o = {}; if (m && typeof m === 'object') for (const [g, t] of Object.entries(m)) if (GROUP_TABS[g] && GROUP_TABS[g].includes(t)) o[g] = t; return o; };
 
 // The inspector is a dock of tabs in one column (tabbed, the default) or, from the Panes menu, a Power-BI-style row: any number of panes (the INSP_TABS) open side by side. panes = open order (oldest first), fold = the

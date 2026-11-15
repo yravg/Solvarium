@@ -1,4 +1,4 @@
-// Navigation merge, Stage 1a (docs/requirements/nav-merge.prd.md NAV-001..004, NAV-007, NAV-008; ADR 0009): 14 header groups become 9.
+// Navigation merge, Stage 1a (docs/requirements/nav-merge.prd.md NAV-001..004, NAV-007, NAV-008; ADR 0009), plus Teams as the tenth group (ADR 0010).
 // Every expected value is written out by hand from the signed-off spec (docs/plans/nav-merge/ia.json) and from main at 576ffbd96 (the old
 // routes, group ids and go-keys). Pure, no browser. Run from app/: node scripts/test-nav-ia.mjs
 import assert from 'node:assert/strict';
@@ -17,18 +17,19 @@ const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
 const src = (p) => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
 
-// ---- NAV-001: nine groups in the signed-off order; every tab in exactly one group; each group owns a screen (R3)
+// ---- NAV-001: ten groups; Teams after Community (ADR 0010 amends the nine-group sign-off). Every tab in exactly one group; each group owns a screen (R3)
 const NINE = ['home', 'plan', 'schedule', 'analyse', 'report', 'assist', 'addins', 'community', 'learn'];
-eq(HN.GROUPS.map(g => g.id), NINE, 'nine header groups in the ia.json order');
+const TEN = ['home', 'plan', 'schedule', 'analyse', 'report', 'assist', 'addins', 'community', 'teams', 'learn'];
+eq(HN.GROUPS.map(g => g.id), TEN, 'ten header groups; Teams after Community (ADR 0010)');
 const ia = new URL('../../docs/plans/nav-merge/ia.json', import.meta.url);
-if (existsSync(ia)) eq(JSON.parse(readFileSync(ia, 'utf8')).groups.map(g => g.id), NINE, 'the same order as the signed-off spec file');
+if (existsSync(ia)) eq(JSON.parse(readFileSync(ia, 'utf8')).groups.map(g => g.id), NINE, 'ia.json stays the 14 Nov nine-group sign-off');
 const WHERE = { home: 'home', projects: 'plan', dash: 'plan', data: 'plan', contract: 'plan', gantt: 'schedule', timecost: 'schedule', sim: 'schedule',
   assurance: 'analyse', forensics: 'analyse', drag: 'analyse', valid: 'analyse', risk: 'analyse', planlab: 'analyse', reports: 'report',
-  agent: 'assist', models: 'assist', addins: 'addins', community: 'community', tutorials: 'learn', how: 'learn' };
-eq(Object.keys(WHERE).sort(), [...HN.MAIN_TABS, ...HN.LAB_TABS].sort(), 'the hand table covers the 21 tabs (no tab key added or renamed in 1a)');
+  agent: 'assist', models: 'assist', addins: 'addins', community: 'community', tutorials: 'learn', how: 'learn', teamchat: 'teams' };
+eq(Object.keys(WHERE).sort(), [...HN.MAIN_TABS, ...HN.LAB_TABS].sort(), 'the hand table covers the 22 tabs');
 for (const [tab, g] of Object.entries(WHERE)) eq(HN.groupOf(tab), g, 'groupOf(' + tab + ') = ' + g);
 const placed = HN.GROUPS.flatMap(g => g.tabs);
-ok(placed.length === 21 && new Set(placed).size === 21, 'each of the 21 tabs sits in exactly one group');
+ok(placed.length === 22 && new Set(placed).size === 22, 'each of the 22 tabs sits in exactly one group');
 ok(HN.GROUPS.every(g => g.tabs.length >= 1), 'R3: every group has a screen of its own');
 eq(HN.GROUPS.find(g => g.id === 'learn').tabs, ['how', 'tutorials'], 'Learn holds How it works and Tutorials; How first, since Tutorials is a focus page with no ribbon (the New clusters would not show)');
 eq(HN.mappingTable().missing, [], 'the mapping table has no missing tab');
@@ -36,15 +37,16 @@ eq(HN.mappingTable().missing, [], 'the mapping table has no missing tab');
 // ---- NAV-001 alias table for old group ids
 const ALIAS = { resources: 'schedule', risk: 'analyse', fuse: 'analyse', model: 'schedule', new: 'learn', mode: null };
 for (const [g, to] of Object.entries(ALIAS)) eq(HN.canonGroup(g), to, 'canonGroup(' + g + ') = ' + to);
-for (const g of NINE) eq(HN.canonGroup(g), g, 'canonGroup keeps the live group ' + g);
+for (const g of TEN) eq(HN.canonGroup(g), g, 'canonGroup keeps the live group ' + g);
 eq([HN.canonGroup('zzz'), HN.canonGroup(''), HN.canonGroup(null)], [null, null, null], 'an unknown group id is null');
 
-// ---- NAV-002 (R5): all nine from 1280 px; the narrow row folds into More
-eq(HN.visibleGroups(1280), { shown: NINE, more: [] }, 'all nine groups show at 1280 px');
+// ---- NAV-002, amended by ADR 0010: all ten from 1360 px (80 px a group; Community does not fit a 72 px slot). 1280 px leaves Learn under More.
+eq(HN.visibleGroups(1360), { shown: TEN, more: [] }, 'all ten groups show at 1360 px');
 eq(HN.visibleGroups(1440).more, [], 'and at 1440 px');
-eq(HN.visibleGroups(1100), { shown: NINE.slice(0, 6), more: NINE.slice(6) }, '1100 px: six shown, three under More ((1100 - 560) / 80 = 6.75)');
+eq(HN.visibleGroups(1280), { shown: TEN.slice(0, 9), more: ['learn'] }, '1280 px: nine shown, Learn under More ((1280 - 560) / 80 = 9)');
+eq(HN.visibleGroups(1100), { shown: TEN.slice(0, 6), more: TEN.slice(6) }, '1100 px: six shown, four under More ((1100 - 560) / 80 = 6.75)');
 eq(HN.visibleGroups(400).shown.length, 2, 'never fewer than two');
-eq([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(HN.groupByNumber), [...NINE, null], 'Alt+Shift+1..9 follow the visible row; 10 is nothing');
+eq([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(HN.groupByNumber), [...TEN, null], 'Alt+Shift+1..9 and position 10 follow the row; 11 is nothing');
 
 // ---- NAV-008: every old #tab= name, old group name and G+letter keeps working
 const OLD_TABS = ['home', 'projects', 'dash', 'gantt', 'data', 'agent', 'models', 'settings', 'team', 'sim', 'how', 'drag', 'valid', 'assurance', 'forensics', 'risk', 'timecost', 'reports', 'planlab', 'contract', 'addins', 'community', 'tutorials', 'mobile'];
@@ -55,6 +57,8 @@ for (const [k, t] of Object.entries(OLD_ALIAS)) eq(resolveTab(k), { tab: t }, '#
 for (const [k, [t, s]] of Object.entries({ portfolio: ['projects', 'portfolio'], weather: ['risk', 'weather'], network: ['timecost', 'network'], compare: ['forensics', 'compare'], tia: ['forensics', 'tia'] })) eq(resolveTab(k), { tab: t, sub: s }, '#tab=' + k + ' opens its sub-screen');
 const OLD_GO = { home: 'O', dash: 'D', gantt: 'G', data: 'T', agent: 'A', models: 'M', timecost: 'C', assurance: 'U', risk: 'R', forensics: 'F', reports: 'P', planlab: 'B', sim: 'I', how: 'H', drag: 'L', valid: 'V', addins: 'E', community: 'K', contract: 'N', tutorials: 'W' };
 for (const [t, k] of Object.entries(OLD_GO)) eq([HN.GO_KEYS[t], HN.goTab(k)], [k, t], 'G ' + k + ' still opens ' + t);
+eq([HN.GO_KEYS.teamchat, HN.goTab('S')], ['S', 'teamchat'], 'G S opens Team chat (ADR 0010)');
+eq(resolveTab('teamchat'), { tab: 'teamchat' }, '#tab=teamchat');
 
 // ---- the ribbon: never an old group; the header always shows the true group (NAV-004, R2)
 const feats = (await loadFeatures()).map(x => x.d), features = new Map(feats.map(f => [f.id, f]));
@@ -114,7 +118,7 @@ const learn = ribbonModel('learn', { ...ctx, tab: 'how', now: Date.UTC(2026, 10,
 eq(['rb-new-1', 'rb-new-3', 'rb-new-5', 'rb-new-7', 'rb-new-all', 'rb-new-newest', 'rb-new-tree'].filter(t => !learn.includes(t)), [], 'the New clusters sit on the Learn ribbon with their test ids');
 eq(['sp.resources', 'sp.cost', 'p6.assign', 'p6.dictionaries'].filter(id => !styleBars('schedule', ctx, tabs, false).some(b => b.id === id)), [], 'the style toolbars of the old Resources group show on Schedule');
 ok(styleBars('analyse', ctx, tabs, false).some(b => b.id === 'sp.risk'), 'the Spider Risk toolbar shows on Analyse');
-eq(barOrder([]), ['plan', 'schedule', 'model', 'analyse', 'report', 'assist', 'addins', 'community', 'learn', 'edit'], 'toolbar sets: the groups, the Model set beside Schedule, Edit last');
+eq(barOrder([]), ['plan', 'schedule', 'model', 'analyse', 'report', 'assist', 'addins', 'community', 'teams', 'learn', 'edit'], 'toolbar sets: the groups, the Model set beside Schedule, Teams before Learn, Edit last');
 ok(toolbarBars('schedule', ctx, tabs, true).some(b => b.id.startsWith('model.')), 'Maintain still carries the Model toolbars');
 
 // ---- compatibility for stored and plugin data

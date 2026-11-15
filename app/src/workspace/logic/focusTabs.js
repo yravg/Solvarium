@@ -6,7 +6,7 @@ export const isFocusTab = (tab) => FOCUS_TABS.includes(tab);
 
 // T-UI-AUDIT F05: a page screen has no activity to show, so the Activity Details dock steps aside there (`away`) and comes back on a
 // schedule screen. Opening the dock on a page screen is the user's choice and is kept for that screen (`pages`).
-export const PAGE_TABS = ['agent', 'contract', 'community', 'reports', 'planlab', 'how'];
+export const PAGE_TABS = ['agent', 'contract', 'community', 'reports', 'planlab', 'how', 'teamchat']; // teamchat: the Teams page has no activity to show (ADR 0010)
 /** The bottom-panel patch on arriving at `tab` (null: nothing to change). b: the stored bottom state. */
 export function dockOnTab(b, tab) {
   const page = PAGE_TABS.includes(tab);
