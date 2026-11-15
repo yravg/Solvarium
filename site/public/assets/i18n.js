@@ -14,6 +14,7 @@ window.SOLV_I18N = {
     'js.sent': "Tag hung. We'll reply by email to set a time.",
     'js.failed': "Couldn't send just now. Check your connection and try again.",
     'js.orEmail': 'Or email {email}.',
+    'js.offline': 'This is an offline copy of the page, so nothing was sent.',
     'js.steps': 'Engine steps, swipe for the next one',
   },
   id: {
@@ -303,6 +304,7 @@ window.SOLV_I18N = {
     'js.sent': 'Tag sudah digantung. Kami akan membalas lewat email untuk mengatur waktu.',
     'js.failed': 'Belum bisa terkirim. Periksa koneksi Anda lalu coba lagi.',
     'js.orEmail': 'Atau kirim email ke {email}.',
+    'js.offline': 'Ini salinan offline halaman ini, jadi tidak ada yang terkirim.',
     'js.steps': 'Langkah mesin, geser untuk langkah berikutnya',
   },
 };
