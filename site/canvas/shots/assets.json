@@ -1,0 +1,221 @@
+{
+ "note": "Uploaded to the Design canvas https://claude.ai/artifact/5N27dLtduPHHAt7KQEv5cu. Use url verbatim in <img src>. w,h are pixels at 2x (show at half or smaller).",
+ "shots": {
+  "01-home-skedy-crop.webp": {
+   "url": "/_blob/bf8dc687f11a4c7c54d1c3f7c906b15f",
+   "w": 1800,
+   "h": 1260
+  },
+  "01-home-skedy.webp": {
+   "url": "/_blob/9eaeda28b92409cee556f946bffe5f04",
+   "w": 3200,
+   "h": 2000
+  },
+  "02-gantt-critical.webp": {
+   "url": "/_blob/1e1be43352b3e85bee7c590ce6696b21",
+   "w": 3200,
+   "h": 2000
+  },
+  "02b-gantt-skedy-dock.webp": {
+   "url": "/_blob/1d69618ab14b0d5b21aa48add5548b04",
+   "w": 3200,
+   "h": 2000
+  },
+  "03-histogram-overload-crop.webp": {
+   "url": "/_blob/76405b2cc925939bbf3e0158960b3883",
+   "w": 3200,
+   "h": 1280
+  },
+  "03-histogram-overload.webp": {
+   "url": "/_blob/a8f462b927045ed292fce009ab5f4866",
+   "w": 3200,
+   "h": 2000
+  },
+  "03b-histogram-overload-week.webp": {
+   "url": "/_blob/6cf1a436b96b40a902a4648cb005dc07",
+   "w": 3200,
+   "h": 2000
+  },
+  "04-levelled-crop.webp": {
+   "url": "/_blob/9daf87ec52ec94fb08113ab85d41d25e",
+   "w": 3200,
+   "h": 1280
+  },
+  "04-levelled.webp": {
+   "url": "/_blob/652b4a30043954d1b792c949c4bd1f9e",
+   "w": 3200,
+   "h": 2000
+  },
+  "04b-levelled-week.webp": {
+   "url": "/_blob/3cf1e033f0ac8255e5bbbb24202a060f",
+   "w": 3200,
+   "h": 2000
+  },
+  "05-optimize-crop.webp": {
+   "url": "/_blob/befa11247f3938d3a04856021bc50c18",
+   "w": 2080,
+   "h": 1080
+  },
+  "05-optimize-f1.webp": {
+   "url": "/_blob/18ead63c6706ac832c71c3cd80994578",
+   "w": 3200,
+   "h": 2000
+  },
+  "05-optimize-f2.webp": {
+   "url": "/_blob/04c4405fd6ba72e06702c493a9947f6c",
+   "w": 3200,
+   "h": 2000
+  },
+  "05-optimize-f3.webp": {
+   "url": "/_blob/5b15062b0101610e4c48bb403932c8f0",
+   "w": 3200,
+   "h": 2000
+  },
+  "05-optimize-f4.webp": {
+   "url": "/_blob/002cc789e5a03b7605eec237cbe9f5dc",
+   "w": 3200,
+   "h": 2000
+  },
+  "05-optimize.webp": {
+   "url": "/_blob/a92dceb99cba1bfe118bfc880a0f3651",
+   "w": 3200,
+   "h": 2000
+  },
+  "06-dcma-crop.webp": {
+   "url": "/_blob/9176afe4813337d80df9b433b58b95d6",
+   "w": 3088,
+   "h": 1016
+  },
+  "06-dcma.webp": {
+   "url": "/_blob/4e967420afbcdd2c70d84b24d25ff8be",
+   "w": 3200,
+   "h": 2000
+  },
+  "07-risk-crop.webp": {
+   "url": "/_blob/bf7a963baf1b09ed6d925ce983278831",
+   "w": 3092,
+   "h": 1080
+  },
+  "07-risk-f1.webp": {
+   "url": "/_blob/6f6c154aeda8e95b03d564b070499a25",
+   "w": 3200,
+   "h": 2000
+  },
+  "07-risk-f2.webp": {
+   "url": "/_blob/ae0310a145e7984c0579184e9d94f0a8",
+   "w": 3200,
+   "h": 2000
+  },
+  "07-risk.webp": {
+   "url": "/_blob/9ec356dfe839a6b356623a41adb72116",
+   "w": 3200,
+   "h": 2000
+  },
+  "08-import-xer.webp": {
+   "url": "/_blob/68a93a672a1097870853c5d62d760ab5",
+   "w": 3200,
+   "h": 2000
+  },
+  "08b-import-check.webp": {
+   "url": "/_blob/ad0c6bc75eee72e24ffa53f824da83ea",
+   "w": 3200,
+   "h": 2000
+  },
+  "08c-import-gantt.webp": {
+   "url": "/_blob/717eb73bcf9e6f2dbc6f8d39f4fd5b1b",
+   "w": 3200,
+   "h": 2000
+  },
+  "09-skedy-proposal-crop.webp": {
+   "url": "/_blob/b9bf75c74e2ffea11980f1d470b1e6f0",
+   "w": 2448,
+   "h": 1136
+  },
+  "09-skedy-proposal-f1.webp": {
+   "url": "/_blob/bfe5a144faf0caed1bd88813c2691f92",
+   "w": 3200,
+   "h": 2000
+  },
+  "09-skedy-proposal-f2.webp": {
+   "url": "/_blob/b326cc64f7375deda05fc5620f565868",
+   "w": 3200,
+   "h": 2000
+  },
+  "09-skedy-proposal-f3.webp": {
+   "url": "/_blob/59ab738761028b80ce9d70024476f367",
+   "w": 3200,
+   "h": 2000
+  },
+  "09-skedy-proposal-f4.webp": {
+   "url": "/_blob/dd5c452267cf7d8358a979d3794b35be",
+   "w": 3200,
+   "h": 2000
+  },
+  "09-skedy-proposal.webp": {
+   "url": "/_blob/9c3e1ecfe4e18df904a16473039240bc",
+   "w": 3200,
+   "h": 2000
+  },
+  "09b-skedy-answer.webp": {
+   "url": "/_blob/7b6fb3db6b0715e874dd3898f22ea4c2",
+   "w": 3200,
+   "h": 2000
+  },
+  "10-network-crop.webp": {
+   "url": "/_blob/7ac18a32cb11379caa563a89cdc62c96",
+   "w": 2748,
+   "h": 680
+  },
+  "10-network.webp": {
+   "url": "/_blob/1a33ed36c9da030c8e7564d3a66a4b59",
+   "w": 3200,
+   "h": 2000
+  },
+  "11-tia-crop.webp": {
+   "url": "/_blob/42072ba5bc69e0359577923391822cf7",
+   "w": 2064,
+   "h": 1148
+  },
+  "11-tia.webp": {
+   "url": "/_blob/cdf2186c22e19db70d9549a65219312e",
+   "w": 3200,
+   "h": 2000
+  },
+  "12-dashboard-crop.webp": {
+   "url": "/_blob/506b01a411907f6c04b39b375df3908d",
+   "w": 2036,
+   "h": 1176
+  },
+  "12-dashboard.webp": {
+   "url": "/_blob/2f8d0c212628be55bef45fb159827244",
+   "w": 3200,
+   "h": 2000
+  },
+  "13-scenarios-crop.webp": {
+   "url": "/_blob/b9210292bc9005be1d842be2a7a8b813",
+   "w": 3200,
+   "h": 720
+  },
+  "13-scenarios.webp": {
+   "url": "/_blob/f98df2caae6a9ba0234f176615c6e784",
+   "w": 3200,
+   "h": 2000
+  },
+  "14-drag-crop.webp": {
+   "url": "/_blob/8049da7b81a326bf676ea98ed9d71871",
+   "w": 2580,
+   "h": 900
+  },
+  "14-drag.webp": {
+   "url": "/_blob/a17c6699b0b52a75cf90c525afc65c98",
+   "w": 3200,
+   "h": 2000
+  },
+  "skedy-wave.png": {
+   "url": "/_blob/d186b40e87e1612430bfdfbcc4e62df1",
+   "w": 480,
+   "h": 480,
+   "note": "Skedy mascot waving, transparent PNG (render of site/public/assets/skedy.svg)"
+  }
+ }
+}
