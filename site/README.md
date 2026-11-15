@@ -51,7 +51,7 @@ Only `public/` deploys.
 | `public/assets/site.css` | the lockout-board world: tokens, tags, cable, lockbox, all sections |
 | `public/assets/site.js` | language switch, live privacy meter, lock intro, tag physics, scroll cable, engine stage, permit demo, race, form |
 | `public/assets/i18n.js` | Bahasa Indonesia strings and the strings built in JS |
-| `public/assets/skedy.svg`, `skedy.css` | Skedy the mascot and its five poses (wave, think, plan, secure, cheer) |
+| `public/assets/skedy.svg`, `skedy.css` | Skedy the mascot and its six poses (wave, key, think, plan, secure, cheer) |
 | `public/assets/og.png` | share image (a screenshot of the hero; provenance embedded) |
 | `public/assets/fonts/` | Space Grotesk, IBM Plex Sans and Mono, the app's own OFL subsets |
 | `public/privacy.html` | privacy notice for the demo form, EN + ID |

@@ -116,7 +116,7 @@ window.SOLV_I18N = {
     's5.e': 'SolvaHealth: cocok dengan Acumen Fuse pada 204 dari 204 pemeriksaan acuan.',
     's6.h': 'P50 atau P80. Anda yang memutuskan, dengan angka.',
     's6.p': 'Monte Carlo ber-seed di worker pool. Seed yang sama menghasilkan kurva yang sama di mesin mana pun, jadi angka di laporan sama dengan angka di ruang rapat.',
-    's6.e': 'SolvaRisk, dan di sebelahnya SolvaForensic: time-impact analysis dengan fragnet, windows, collapsed as-built, dan EOT.',
+    's6.e': 'SolvaRisk: seed yang sama memberi hash hasil yang sama pada 1, 4, atau 8 worker, diperiksa oleh uji risiko kami.',
 
     'ai.h': 'Skedy boleh mengajukan izin. Hanya Anda yang bisa menandatanganinya.',
     'ai.lead': 'Asisten Solvarium bekerja layaknya permit to work: ia membaca jadwal, menuliskan perubahan yang ia sarankan, lalu menunggu. Tidak ada yang bergeser sampai ada orang yang menandatanganinya.',
