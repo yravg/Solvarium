@@ -43,14 +43,13 @@
   .nums .ln { display: block; overflow: hidden; padding: .04em 0 .12em; margin: -.04em 0 -.12em; }
   .nums .in { display: block; }
   .nums .k { color: var(--sv-accent); }
-  .lock { display: flex; align-items: center; gap: 16px; font-size: 32px; font-weight: 600; color: var(--sv-muted); white-space: nowrap; }
-  .lock img { width: 64px; height: 64px; }
-  .tag { font-size: 32px; font-weight: 700; color: var(--sv-white); background: var(--sv-accent); border-radius: 999px; padding: 6px 22px 8px; white-space: nowrap; }
+  .lock { display: flex; align-items: center; gap: 12px; font-size: 36px; font-weight: 600; color: var(--sv-muted); white-space: nowrap; }
+  .lock img { width: 56px; height: 56px; }
+  .tag { font-size: 30px; font-weight: 700; color: var(--sv-white); background: var(--sv-accent); border-radius: 999px; padding: 5px 16px 7px; white-space: nowrap; }
   /* every proof piece is its own rounded card on the paper: real plate pixels inside, nothing behind them */
   .card { position: absolute; left: 0; top: 0; overflow: hidden; border-radius: 22px; box-shadow: 0 16px 44px rgba(15, 23, 42, .13), 0 2px 6px rgba(15, 23, 42, .07); display: flex; }
   .seg { position: relative; overflow: hidden; flex: none; }
   .seg img { position: absolute; left: 0; top: 0; display: block; }
-  .seg + .seg { box-shadow: -1px 0 0 rgba(15, 23, 42, .06); }
   .lay { position: absolute; inset: 0; display: flex; }
   /* the composer, traced from skedy-composer-typed-4x.png at its own size (4x of the app) */
   #composer { position: absolute; left: 0; top: 0; width: 1152px; height: 256px; transform-origin: 0 0; }
@@ -61,6 +60,7 @@
   #csend { position: absolute; left: 992px; top: 40px; width: 126px; height: 182px; border-radius: 26px; background: #0a7473; box-shadow: 0 16px 44px rgba(15, 23, 42, .13); }
   #csend svg { position: absolute; left: 39px; top: 67px; }
   .lit { position: absolute; background: rgba(14, 165, 164, .16); border-left: 8px solid var(--sv-teal); transform-origin: 0 50%; }
+  .ring { position: absolute; box-sizing: border-box; border: 6px solid var(--sv-teal); border-radius: 14px; transform-origin: 50% 50%; }
   #cursor { position: absolute; left: 0; top: 0; width: 46px; height: 66px; transform-origin: 0 0; filter: drop-shadow(0 4px 6px rgba(0,0,0,.25)); }
   .endWord { font-size: 100px; font-weight: 700; letter-spacing: -.03em; white-space: nowrap; }
   .tagline { font-size: 38px; font-weight: 500; color: var(--sv-muted); white-space: nowrap; }
@@ -70,7 +70,7 @@
 </head>
 <body>
 <div id="film" data-composition-id="skedy" data-width="1080" data-height="1350">
-  <audio id="om-sound" src="assets/sound.wav" data-start="0" data-duration="21.8" data-track-index="8" data-volume="1"></audio>
+  <audio id="om-sound" src="assets/sound.wav" data-start="0" data-duration="22.3" data-track-index="8" data-volume="1"></audio>
   <div id="lock" class="abs lock" data-om-id="skedy-lockup"><img src="assets/brand/skedy-head.svg" alt="Skedy"><span data-var-text="skedy">Skedy, Solvarium’s planning assistant</span></div>
   <div id="tag" class="abs tag" data-om-id="sample" data-var-text="sample">Sample project</div>
 
@@ -94,13 +94,12 @@
     <div id="stage"></div>
     <svg id="cursor" viewBox="0 0 23 33" data-om-id="cursor"><path d="M1.5 1.5 L1.5 26 L7.6 20.4 L11.6 30.2 L15.6 28.5 L11.7 18.9 L19.8 18.9 Z" fill="#111827" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>
   </div></div>
-  <div id="chrome"></div>
 
   <section id="end" class="abs" style="width:1080px;height:100%" data-om-id="end">
     <img id="endMark" class="abs" src="assets/brand/solvarium-mark.svg" alt="Solvarium" style="width:150px;height:150px">
     <div id="endWord" class="abs endWord" style="width:1080px;text-align:center">Solvarium</div>
     <div id="endTag" class="abs tagline" style="width:1080px;text-align:center" data-var-text="tagline">Scheduling &amp; Planning Intelligence</div>
-    <img id="endSkedy" class="abs" src="assets/brand/skedy.svg" alt="Skedy" style="width:190px;height:190px">
+    <img id="endSkedy" class="abs" src="assets/brand/skedy.svg" alt="Skedy" style="width:220px;height:220px">
     <div id="endRule" class="abs rule" data-om-id="rule" data-var-text="rule">Skedy proposes. You decide.</div>
     <div id="endCta" class="abs cta" data-om-id="cta" data-var-text="cta">Comment or DM for early access</div>
   </section>
@@ -113,9 +112,9 @@
   const $ = (s) => document.querySelector(s);
   const C = 'assets/captures/', M = 64;
 
-  // A card cut from a real plate: segments [x0, x1] (plate px) side by side, rows [y0, y1], shown at scale s. Layers: more plates
-  // of the same geometry (other states), stacked in the same card. Returns the card element.
-  function card(id, segs, y0, y1, s, plates, parent = '#stage', radius = 22) {
+  // A card cut from a real plate: segments [x0, x1] (plate px) side by side, rows [y0, y1], shown at scale s. Each extra plate
+  // of the same geometry (another state of the app) is a layer stacked in the same card.
+  function card(id, segs, y0, y1, s, plates, radius = 22) {
     const d = document.createElement('div'); d.className = 'card'; d.id = id; d.dataset.omId = id; d.style.borderRadius = radius + 'px';
     const h = (y1 - y0) * s, w = segs.reduce((a, [x0, x1]) => a + (x1 - x0) * s, 0);
     Object.assign(d.style, { width: w + 'px', height: h + 'px' });
@@ -128,214 +127,245 @@
       }
       d.appendChild(lay);
     });
-    $(parent).appendChild(d); d.w = w; d.h = h; return d;
+    $('#stage').appendChild(d); d.w = w; d.h = h; return d;
   }
   const place = (el, x, y) => gsap.set(el, { x, y });
+  const deco = (cls, id, parent, x, y, w, h) => { const d = document.createElement('div'); d.className = cls; d.id = id; Object.assign(d.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); parent.appendChild(d); return d; };
 
-  // ---------- scales and layout (4:5 value, 9:16 value) ----------
-  const S = { bub: PV(0.85, 0.78), reply: PV(0.88, 0.77), table: 0.885, fin: PV(0.95, 1.2), acc: PV(0.8, 1.0), grid: 0.92, bars: PV(0.82, 0.8), dur: PV(1.2, 1.5), toast: PV(0.66, 0.6), undo: PV(1.3, 1.5), comp: 0.82 };
-  // real plates (plate px): the card on the Agent page (3268 x 1000), the docked thread (1152 x 1572), the Gantt rows A7 and A8 (4252 x 1372)
+  // ---------- scales (4:5, 9:16) ----------
+  const S = { bub: PV(0.85, 0.72), bub2: PV(0.85, 0.78), reply: PV(0.88, 0.77), tableH: 0.8, table: 0.84, finH: PV(1.15, 1.35), fin: PV(1.35, 1.4),
+              acc: PV(1.0, 1.2), grid: 0.97, bars: 0.92, dur: PV(1.4, 1.5), toast: PV(0.75, 0.9), undo: 1.5, comp: 0.82 };
+  // real plates (plate px): the proposal on the Agent page (3268 x 1000), the docked thread (1152 x 1572), the Gantt rows A7 and A8 (4252 x 1372)
   const CARD = ['skedy-card-4x.png', 3268], THREAD = ['skedy-thread-4x.png', 1152];
-  const bubble = card('request', [[152, 1112]], 32, 236, S.bub, [THREAD], '#stage', 36 * S.bub);
-  const reply = card('reply', [[38, 1116]], 432, 868, S.reply, [THREAD], '#stage', 30 * S.reply);
-  const tableSegs = [[0, 512], [2704, 3268]];                          // "A7 Piling — zone A" | "9wd 11wd": the empty Field column cut out
-  const tableH = card('table-hook', tableSegs, PV(340, 436), 644, S.table, [CARD]);   // 9:16 hook: rows only (no header) so it ends above y 900
-  const table = card('table', tableSegs, 340, 644, S.table, [CARD]);
-  const finH = card('finish-hook', [[4, 600]], 648, 828, S.fin, [CARD], '#stage', 18);
-  const fin = card('finish', [[4, 600]], 648, 828, S.fin, [CARD], '#stage', 18);
-  const accSegs = [[4, 312], [768, 1032]];                             // Accept | Reject ("Into current draft" between them cut out)
-  const accH = card('accept-hook', accSegs, 832, 992, S.acc, [CARD], '#stage', 20);
-  const acc = card('accept', accSegs, 832, 992, S.acc, [CARD], '#stage', 20);
+  const bubH = card('request-hook', [[152, 1112]], 32, 236, S.bub, [THREAD], 36 * S.bub);
+  const bubble = card('request', [[152, 1112]], 32, 236, S.bub2, [THREAD], 36 * S.bub2);
+  const reply = card('reply', [[38, 1116]], 432, 868, S.reply, [THREAD], 30 * S.reply);
+  // "A7 Piling — zone A" | "9wd 11wd": the empty Field column cut out; two blank slivers of the After cell give the numbers air
+  const tSegs = [[0, 512], [2704, 3264], [3236, 3264], [3236, 3264]];
+  const tableH = card('table-hook', tSegs, 340, 644, S.tableH, [CARD]);          // with its Activity / Before / After header
+  const table = card('table', tSegs, 436, 644, S.table, [CARD]);                // rows only, larger: a new framing for the proposal beat
+  const finH = card('finish-hook', [[4, 600]], 648, 828, S.finH, [CARD], 18);
+  const fin = card('finish', [[4, 600]], 648, 828, S.fin, [CARD], 20);
+  const accSegs = [[4, 312], [768, 1032]];                                       // Accept | Reject ("Into current draft" cut out)
+  const accH = card('accept-hook', accSegs, 832, 992, S.acc, [CARD], 20);
+  const acc = card('accept', accSegs, 832, 992, S.acc, [CARD], 20);
   const G = (n) => ['skedy-gantt-piling-' + n + '-4x.png', 4252];
-  const grid = card('gantt-rows', [[0, 720], [1232, 1424]], 936, 1144, S.grid, [G('before'), G('after'), G('undone')]);
-  const bars = card('gantt-bars', [[1912, 2860]], 936, 1144, S.bars, [G('before'), G('after'), G('undone')]);
-  const dur = card('dur-chip', [[6, 326]], 0, 92, S.dur, [['skedy-kpi-dur-93-4x.png', 336], ['skedy-kpi-dur-95-4x.png', 332], ['skedy-kpi-dur-93-4x.png', 336]], '#stage', 18);
-  const undo = card('undo', [[56, 306]], 16, 152, S.undo, [['skedy-ribbon-undo-4x.png', 428]], '#stage', 22);
-  const toast = card('toast', [[2, 1382]], 2, 178, S.toast, [['skedy-toast-accepted-4x.png', 1384]], '#chrome', 64 * S.toast);
+  const grid = card('gantt-rows', [[0, 720], [1232, 1424], [1000, 1060]], 936, 1144, S.grid, [G('before'), G('after'), G('undone')]); // ID + name | DUR | blank air
+  const bars = card('gantt-bars', [[1924, 2830]], 958, 1144, S.bars, [G('before'), G('after'), G('undone')]);  // starts under the cut link lines
+  const dur = card('dur-chip', [[6, 326]], 0, 92, S.dur, [['skedy-kpi-dur-93-4x.png', 336], ['skedy-kpi-dur-95-4x.png', 332], ['skedy-kpi-dur-93-4x.png', 336]], 18);
+  const undo = card('undo', [[56, 306]], 16, 152, S.undo, [['skedy-ribbon-undo-4x.png', 428]], 22);
+  const toast = card('toast', [[2, 900]], 2, 178, S.toast, [['skedy-toast-accepted-4x.png', 1384]], 56 * S.toast); // "Accepted · 93 → 95 wd [Undo]"
 
+  // ---------- layout (4:5, 9:16) ----------
   const L = {
-    lock: [M, PV(52, 250)], tag: PV([1016, 54], [716, 254]), head: [M, PV(140, 340)], headHook: [M, PV(140, 332)],
-    comp: { x: 68, y: PV(560, 760) },
-    hook: { bub: [1016 - bubble.w, PV(340, 508)], table: [M, PV(540, 682)], fin: [M, PV(845, 905)], acc: [M, PV(1050, 1160)] },
-    bub: [1016 - bubble.w, PV(360, 560)], reply: [M, PV(560, 740)],
-    nums: [M, PV(130, 340)], table: [M, PV(380, 570)], fin: [M, PV(690, 880)],
-    grid: [M, PV(350, 540)], bars: [M, PV(570, 760)], dur: [M, PV(770, 975)], acc: [M, PV(910, 1145)], toast: [M, PV(1075, 1340)], undo: [M, PV(910, 1145)],
-    endMark: [465, PV(330, 520)], endWord: PV(500, 690), endTag: PV(615, 805), endSkedy: [445, PV(720, 910)], endRule: PV(940, 1130), endCta: PV(1045, 1235),
+    lock: [M, PV(52, 250)], tag: PV([1016, 57], [765, 255]), head: [M, PV(140, 340)], headHook: [M, PV(140, 322)],
+    comp: { x: 68, y: PV(600, 640) },
+    hook: { bub: [1016 - bubH.w, PV(352, 478)], table: [M, PV(548, 640)], fin: [M, PV(818, 915)], acc: [M, PV(1052, 1185)] },
+    bub: [1016 - bubble.w, PV(400, 560)], reply: [M, PV(610, 740)],
+    nums: [M, PV(130, 340)], table: [M, PV(470, 580)], fin: [M, PV(690, 800)],
+    grid: [M, PV(350, 545)], bars: [M, PV(578, 775)], dur: [M, PV(776, 975)], acc: [M, PV(932, 1140)], toast: [M, PV(1118, 1140)], undo: [M, PV(932, 1140)],
+    endMark: [465, PV(300, 500)], endWord: PV(470, 670), endTag: PV(585, 785), endSkedy: [430, PV(680, 880)], endRule: PV(930, 1130), endCta: PV(1035, 1235),
   };
   place('#lock', ...L.lock); place('#tag', L.tag[0], L.tag[1]); if (!TALL) gsap.set('#tag', { xPercent: -100 });
   for (const h of ['#h1', '#h2', '#h4', '#h5', '#h6']) place(h, ...L.head);
-  place('#h0', ...L.headHook); gsap.set('#h0', { fontSize: PV(84, 76) });
+  place('#h0', ...L.headHook); gsap.set('#h0', { fontSize: PV(84, 68) });
   place('#nums', ...L.nums);
   for (const id of ['n1', 'n2', 'n3']) { const [a, b] = V[id].split(/\s{2,}/); document.getElementById(id).innerHTML = b ? `${a}&nbsp;&nbsp;<span class="k">${b}</span>` : a; }
   gsap.set('#composer', { x: L.comp.x, y: L.comp.y, scale: S.comp });
-  place(bubble, ...L.hook.bub); place(reply, ...L.reply); place(tableH, ...L.hook.table); place(finH, ...L.hook.fin); place(accH, ...L.hook.acc);
-  place(table, ...L.table); place(fin, ...L.fin); place(grid, ...L.grid); place(bars, ...L.bars); place(dur, ...L.dur); place(acc, ...L.acc); place(undo, ...L.undo); place(toast, ...L.toast);
+  place(bubH, ...L.hook.bub); place(tableH, ...L.hook.table); place(finH, ...L.hook.fin); place(accH, ...L.hook.acc);
+  place(bubble, ...L.bub); place(reply, ...L.reply); place(table, ...L.table); place(fin, ...L.fin);
+  place(grid, ...L.grid); place(bars, ...L.bars); place(dur, ...L.dur); place(acc, ...L.acc); place(undo, ...L.undo); place(toast, ...L.toast);
 
-  // highlights over real rows
-  const lit = (id, parent, x, y, w, h) => { const d = document.createElement('div'); d.className = 'lit'; d.id = id; Object.assign(d.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); parent.appendChild(d); return d; };
-  lit('litFound', reply, 0, 140 * S.reply, reply.w, 130 * S.reply);
-  lit('litA7', table, 0, (436 - 340) * S.table, table.w, 104 * S.table);
-  lit('litA8', table, 0, (540 - 340) * S.table, table.w, 104 * S.table);
+  // highlights over the real pixels
+  deco('lit', 'litFound', reply, 0, 140 * S.reply, reply.w, 130 * S.reply);
+  deco('lit', 'litInc', reply, 0, 272 * S.reply, reply.w, 130 * S.reply);
+  deco('lit', 'litA7', table, 0, 0, table.w, 104 * S.table);
+  deco('lit', 'litA8', table, 0, 104 * S.table, table.w, 104 * S.table);
+  const durCol = [720 * S.grid, 192 * S.grid];                                    // the DUR column inside the Gantt rows card
+  deco('ring', 'ringGrid', grid, durCol[0] - 4, 4, durCol[1] + 8, grid.h - 8);
+  deco('ring', 'ringDur', dur, 4, 4, dur.w - 8, dur.h - 8);
+  deco('ring', 'ringFin', finH, 4, 4, finH.w - 8, finH.h - 8);
 
   // the composer's text, one span per character (the line break is one too), shown by the timeline
   const full = V.req1 + '\n' + V.req2;
   $('#ctext').innerHTML = [...full].map((c) => c === '\n' ? '<span class="c"><br></span>' : `<span class="c">${c.replace('&', '&amp;').replace('<', '&lt;')}</span>`).join('') + '<span id="caret"></span>';
   const chars = [...document.querySelectorAll('#ctext .c')];
 
+  // the end card: every element starts hidden, so nothing is drawn before it enters (no blink)
   gsap.set('#endMark', { x: L.endMark[0], y: L.endMark[1] }); gsap.set('#endWord', { y: L.endWord }); gsap.set('#endTag', { y: L.endTag });
   gsap.set('#endSkedy', { x: L.endSkedy[0], y: L.endSkedy[1] });
   gsap.set('#endRule', { x: 0, y: L.endRule, width: W, textAlign: 'center' }); gsap.set('#endCta', { x: 0, y: L.endCta, width: W, textAlign: 'center' });
+  const END = ['#endMark', '#endWord', '#endTag', '#endSkedy', '#endRule', '#endCta'];
+  gsap.set(END, { opacity: 0 });
 
   // ---------- timeline (120 BPM) ----------
-  OM.music({ product: 'devtool', bpm: 120, drop: 'accept', ending: 'ring', energy: { hook: 0.7, type: 0.55, send: 0.7, proposal: 0.85, stop: 0.3, accept: 1, undo: 0.75, end: 0.45 } });
+  OM.music({ product: 'devtool', bpm: 120, drop: 'accept', ending: 'ring', energy: { hook: 0.75, type: 0.55, send: 0.7, proposal: 0.85, stop: 0.35, accept: 1, undo: 0.75, end: 0.45 } });
   const tl = gsap.timeline({ paused: true, defaults: { ease: 'expo.out' } });
   window.__timelines = window.__timelines || {}; window.__timelines.skedy = tl;
-  const T = { type: 1.9, send: 3.0, proposal: 6.0, stop: 9.6, accept: 12.6, undo: 15.6, end: 19.0 };
+  const SK = PV(18, 40);                                      // how far the Gantt cards sink while a hold is read
+  const T = { type: 1.9, send: 3.0, proposal: 6.5, stop: 10.1, accept: 13.1, undo: 16.1, end: 19.5 };
   const rise = (sel, at, d = 0.5) => tl.set(sel, { opacity: 1 }, at).fromTo(sel + ' .in', { yPercent: 112 }, { yPercent: 0, duration: d, stagger: 0.12, ease: 'expo.out', immediateRender: false }, at);
   const leave = (sel, at, d = 0.2) => tl.fromTo(sel + ' .in', { yPercent: 0 }, { yPercent: -112, duration: d, ease: 'power3.in', immediateRender: false }, at).set(sel, { opacity: 0 }, at + d);
   const show = (el, at, v = 1) => tl.set(el, { opacity: v }, at);
   const xy = (el) => [gsap.getProperty(el, 'x'), gsap.getProperty(el, 'y')];
-  // a card springs in from below (already moving), or leaves upward; both ≥ 0.3 s
-  const inCard = (el, at, dy = PV(90, 140), d = 0.5) => { const [, y] = xy(el); show(el, at); return tl.fromTo(el, { opacity: 0, y: y + dy, scale: 0.94 }, { opacity: 1, y, scale: 1, duration: d, ease: 'back.out(1.3)', transformOrigin: '50% 50%', immediateRender: false }, at); };
-  const outCard = (el, at, dy = -50, d = 0.32) => { const [, y] = xy(el); return tl.fromTo(el, { opacity: 1, y }, { opacity: 0, y: y + dy, duration: d, ease: 'power2.in', immediateRender: false }, at); };
-  const layer = (el, n, at, d = 0.2) => { show('#' + el.id + '-' + n, at); return tl.fromTo('#' + el.id + '-' + n, { opacity: 0 }, { opacity: 1, duration: d, ease: 'none', immediateRender: false }, at); };
+  // a card springs in from below (already moving), or leaves downward, away from the headline; both ≥ 0.3 s, both from explicit positions
+  const inCard = (el, at, dy = PV(90, 220), d = 0.5) => { const [, y] = xy(el); show(el, at); return tl.fromTo(el, { opacity: 0, y: y + dy, scale: 0.94 }, { opacity: 1, y, scale: 1, duration: d, ease: 'back.out(1.3)', transformOrigin: '50% 50%', immediateRender: false }, at); };
+  const outCard = (el, at, y0, d = 0.32) => tl.fromTo(el, { opacity: 1, y: y0 }, { opacity: 0, y: y0 + PV(60, 140), duration: d, ease: 'power2.in', immediateRender: false }, at);
+  const drift = (el, at, d, dy = 30) => { const [, y] = xy(el); return tl.fromTo(el, { y }, { y: y + dy, duration: d, ease: 'none', immediateRender: false }, at); };
+  const ringIn = (sel, at) => { show(sel, at); tl.fromTo(sel, { opacity: 0, scale: 1.12 }, { opacity: 1, scale: 1, duration: 0.4, ease: 'back.out(1.6)', immediateRender: false }, at); };
 
   // the poster (frame 0): the proposal itself
-  gsap.set([reply, table, fin, acc, grid, bars, dur, undo, toast, '#composer', '#end', '#h1', '#h2', '#h4', '#h5', '#h6', '#nums', '#litFound', '#litA7', '#litA8'], { opacity: 0 });
+  gsap.set([bubble, reply, table, fin, acc, grid, bars, dur, undo, toast, '#composer', '#h1', '#h2', '#h4', '#h5', '#h6', '#nums', '#litFound', '#litInc', '#litA7', '#litA8', '#ringGrid', '#ringDur', '#ringFin'], { opacity: 0 });
   for (const el of [grid, bars, dur]) gsap.set(['#' + el.id + '-1', '#' + el.id + '-2'], { opacity: 0 });
   gsap.set(['#h1 .in', '#h2 .in', '#h4 .in', '#h5 .in', '#h6 .in', '#nums .in'], { yPercent: 112 });
 
-  // the camera: #cam scaled about a fixed point (fx, fy); the cursor rides inside it
+  // the camera: only the poster settles (0.97 → 1); every other move is the cards' own
   const P = (k, fx, fy) => ({ x: fx * (1 - k), y: fy * (1 - k), scale: k });
   const I = P(1, 0, 0);
-  const cam = (at, a, b, d, ease = 'power3.inOut') => tl.fromTo('#cam', a, { ...b, duration: d, ease, immediateRender: false }, at);
-  gsap.set('#cam', { transformOrigin: '0 0', ...P(0.97, 540, PV(700, 860)) });
+  const c0 = P(PV(0.97, 0.92), 540, PV(700, 860));
+  gsap.set('#cam', { transformOrigin: '0 0', ...c0 });
+  tl.fromTo('#cam', c0, { ...I, duration: 1.2, ease: 'power2.out', immediateRender: false }, 0);
 
-  // cursor targets (film px at identity)
+  // cursor targets (film px)
+  const accHXY = [L.hook.acc[0] + 100 * S.acc, L.hook.acc[1] + 84 * S.acc];
   const sendXY = [L.comp.x + 1055 * S.comp, L.comp.y + 131 * S.comp];
   const accXY = [L.acc[0] + 104 * S.acc, L.acc[1] + 80 * S.acc];
   const undoXY = [L.undo[0] + 50 * S.undo, L.undo[1] + 70 * S.undo];
-  gsap.set('#cursor', { x: L.hook.acc[0] + 100 * S.acc, y: L.hook.acc[1] + 84 * S.acc });
+  const park = PV([W + 60, 900], [-80, 1000]);                 // off-frame; in 9:16 off the left edge, so it never crosses the button rail
+  gsap.set('#cursor', { x: accHXY[0], y: accHXY[1] });
 
-  // HOOK 0 – 1.9: the proposal on frame 0, the camera settles, then a rewind to the request
+  // HOOK 0 – 1.9: the proposal on frame 0; the cursor presses Accept, the finish lands on a hit; then a rewind to the request
   tl.addLabel('scene:hook', 0);
-  cam(0, P(0.97, 540, PV(700, 860)), I, 1.3, 'power2.out');
-  tl.fromTo(accH, { scale: 1 }, { scale: 1.04, duration: 0.18, yoyo: true, repeat: 1, transformOrigin: '20% 50%', immediateRender: false }, 0.9);
   OM.sfx('pop', 0.05, { note: 3, gain: 0.5 });
-  OM.sfx('reverse', 1.9, { dur: 0.45, gain: 0.55 });
+  tl.fromTo('#cursor', { scale: 1 }, { scale: 0.86, duration: 0.08, yoyo: true, repeat: 1, ease: 'power2.out', immediateRender: false }, OM.sfx('click', 0.75));
+  tl.fromTo(accH, { scale: 1 }, { scale: 0.96, duration: 0.08, yoyo: true, repeat: 1, transformOrigin: '20% 50%', immediateRender: false }, 0.75);
+  OM.sfx('hit', 0.85, { gain: 0.55 });
+  ringIn('#ringFin', 0.85);
+  tl.fromTo(finH, { scale: 1 }, { scale: 1.05, duration: 0.16, yoyo: true, repeat: 1, ease: 'power2.out', transformOrigin: '0% 50%', immediateRender: false }, 0.85);
+  OM.sfx('reverse', T.type, { dur: 0.45, gain: 0.55 });
   leave('#h0', 1.45);
-  [accH, finH, tableH, bubble].forEach((el, i) => { const [, y] = xy(el); tl.fromTo(el, { opacity: 1, y, scale: 1 }, { opacity: 0, y: y + 90, scale: 0.94, duration: 0.3, ease: 'power2.in', transformOrigin: '50% 50%', immediateRender: false }, 1.45 + i * 0.07); });
-  tl.fromTo('#cursor', { x: L.hook.acc[0] + 100 * S.acc, y: L.hook.acc[1] + 84 * S.acc }, { x: W + 40, y: sendXY[1] + 200, duration: 0.45, ease: 'power2.in', immediateRender: false }, 1.45);
+  [accH, finH, tableH, bubH].forEach((el, i) => { const [, y] = xy(el); tl.fromTo(el, { opacity: 1, y, scale: 1 }, { opacity: 0, y: y + PV(90, 220), scale: 0.94, duration: 0.3, ease: 'power2.in', transformOrigin: '50% 50%', immediateRender: false }, 1.45 + i * 0.07); });
+  tl.fromTo('#cursor', { x: accHXY[0], y: accHXY[1] }, { x: park[0], y: park[1], duration: 0.45, ease: 'power2.in', immediateRender: false }, 1.45);
 
-  // TYPE 1.9 – 3.0: under a second of typing
+  // TYPE 1.9 – 3.0: the input springs in once and stays; under a second of typing
   tl.addLabel('scene:type', T.type);
   rise('#h1', T.type);
-  show('#composer', T.type); tl.fromTo('#composer', { opacity: 0, y: L.comp.y + 50 }, { opacity: 1, y: L.comp.y, duration: 0.35, ease: 'expo.out', immediateRender: false }, T.type);
+  show('#composer', T.type); tl.fromTo('#composer', { opacity: 0, y: L.comp.y + PV(60, 160) }, { opacity: 1, y: L.comp.y, duration: 0.45, ease: 'back.out(1.3)', immediateRender: false }, T.type);
   const N0 = V.req1.indexOf('#Pil') + 4;                       // "Add 20% to the duration of all #Pil" when it appears
   chars.slice(0, N0).forEach((c) => gsap.set(c, { display: 'inline' }));
   let tt = T.type + 0.25;
   chars.slice(N0).forEach((c) => { tl.set(c, { display: 'inline' }, tt); tt += 0.05; });
-  tl.fromTo('#composer', { scale: S.comp }, { scale: S.comp * 1.03, duration: 0.8, ease: 'none', transformOrigin: '50% 50%', immediateRender: false }, T.type + 0.35);
   OM.sfx('type', T.type + 0.25, { dur: tt - T.type - 0.25, gain: 0.5 });
-  tl.fromTo('#cursor', { x: W + 40, y: sendXY[1] + 200 }, { x: sendXY[0], y: sendXY[1], duration: 0.55, ease: 'power3.out', immediateRender: false }, T.type + 0.3);
+  tl.fromTo('#cursor', { x: park[0], y: park[1] }, { x: sendXY[0], y: sendXY[1], duration: 0.55, ease: 'power3.out', immediateRender: false }, T.type + 0.3);
   tl.fromTo('#cursor', { scale: 1 }, { scale: 0.85, duration: 0.07, yoyo: true, repeat: 1, ease: 'power2.out', immediateRender: false }, OM.sfx('click', T.send - 0.12));
   tl.fromTo('#csend', { scale: 1 }, { scale: 0.92, duration: 0.07, yoyo: true, repeat: 1, transformOrigin: '50% 50%', immediateRender: false }, T.send - 0.12);
 
-  // SEND 3.0 – 6.0: the box closes, the request springs up out of it as a bubble; Skedy's reply streams
+  // SEND 3.0 – 6.5: the box closes, the request springs up out of it as a bubble; Skedy's reply streams and holds 2.5 s
   tl.addLabel('scene:send', T.send);
   tl.fromTo('#composer', { opacity: 1, scaleY: S.comp, y: L.comp.y }, { opacity: 0, scaleY: S.comp * 0.4, y: L.comp.y + 60, duration: 0.18, ease: 'power2.in', immediateRender: false }, T.send);
   show(bubble, T.send + 0.1); OM.sfx('pop', T.send + 0.1, { note: 4 });
-  tl.fromTo(bubble, { opacity: 0, x: L.bub[0], y: L.comp.y - 40, scale: 0.9 }, { opacity: 1, x: L.bub[0], y: L.bub[1], scale: 1, duration: 0.3, ease: 'back.out(1.6)', transformOrigin: '80% 100%', immediateRender: false }, T.send + 0.1);
-  tl.fromTo('#cursor', { x: sendXY[0], y: sendXY[1] }, { x: W + 60, y: PV(900, 1200), duration: 0.6, ease: 'power2.inOut', immediateRender: false }, T.send + 0.1);
+  tl.fromTo(bubble, { opacity: 0, y: L.comp.y + 30, scale: 0.9 }, { opacity: 1, y: L.bub[1], scale: 1, duration: 0.3, ease: 'back.out(1.6)', transformOrigin: '80% 100%', immediateRender: false }, T.send + 0.1);
+  tl.fromTo('#cursor', { x: sendXY[0], y: sendXY[1] }, { x: park[0], y: park[1], duration: 0.6, ease: 'power2.inOut', immediateRender: false }, T.send + 0.1);
   leave('#h1', T.send + 0.15); rise('#h2', T.send + 0.4);
-  // stream: line by line (boundaries between the real lines, so no descender is cut)
+  // stream: line by line, the boundaries between the real lines (no descender cut)
   const RB = [0, 71, 132, 205, 271, 337, 436].map((v) => v * S.reply), RH = 436 * S.reply;
-  show(reply, 3.4);
+  show(reply, 3.35);
   for (let i = 0; i < 6; i++) {
-    tl.fromTo(reply, { clipPath: `inset(0px 0px ${RH - RB[i]}px 0px round ${30 * S.reply}px)` }, { clipPath: `inset(0px 0px ${RH - RB[i + 1]}px 0px round ${30 * S.reply}px)`, duration: 0.18, ease: 'none', immediateRender: false }, 3.4 + i * 0.22);
-    OM.sfx('tick', 3.4 + i * 0.22, { gain: 0.35 });
+    tl.fromTo(reply, { clipPath: `inset(0px 0px ${RH - RB[i]}px 0px round ${30 * S.reply}px)` }, { clipPath: `inset(0px 0px ${RH - RB[i + 1]}px 0px round ${30 * S.reply}px)`, duration: 0.09, ease: 'none', immediateRender: false }, 3.35 + i * 0.1);
+    OM.sfx('tick', 3.35 + i * 0.1, { gain: 0.3 });
   }
-  show('#litFound', 4.85); OM.sfx('ding', 4.85, { note: 5, gain: 0.6 });
-  tl.fromTo('#litFound', { scaleX: 0 }, { scaleX: 1, duration: 0.45, immediateRender: false }, 4.85);
-  const drift = { x: 0, y: PV(-36, 110), scale: 1 };                    // a slow drift, no scale: every card keeps its side margins (down in 9:16, where the headline sits close above)
-  cam(3.4, I, drift, 2.35, 'none');
+  show('#litFound', 4.1); OM.sfx('ding', 4.1, { note: 5, gain: 0.6 });
+  tl.fromTo('#litFound', { scaleX: 0 }, { scaleX: 1, duration: 0.45, immediateRender: false }, 4.1);
+  show('#litInc', 5.25); OM.sfx('tick', 5.25, { gain: 0.5 });
+  tl.fromTo('#litInc', { scaleX: 0 }, { scaleX: 1, duration: 0.45, immediateRender: false }, 5.25);
+  drift(bubble, 3.45, 2.95, PV(30, 70)); drift(reply, 3.45, 2.95, PV(30, 70));       // a slow drift down, away from the headline
 
-  // PROPOSAL 6.0 – 9.6: before and after, per activity, and the finish (a line lands on the cut)
+  // PROPOSAL 6.5 – 10.1: the headline leaves first, then the captures leave downward; a number line lands with a hit
   tl.addLabel('scene:proposal', T.proposal);
-  OM.sfx('hit', T.proposal, { gain: 0.5 });
   leave('#h2', T.proposal - 0.2);
-  outCard(bubble, T.proposal - 0.3, -50, 0.26); outCard(reply, T.proposal - 0.28, -50, 0.26);
-  cam(T.proposal - 0.25, drift, I, 0.3, 'power2.in');
+  outCard(bubble, T.proposal - 0.05, L.bub[1] + PV(30, 70)); outCard(reply, T.proposal - 0.05, L.reply[1] + PV(30, 70));
   tl.set('#nums', { opacity: 1 }, T.proposal);
-  const numIn = (sel, at, n) => { tl.fromTo(sel, { yPercent: 112 }, { yPercent: 0, duration: 0.45, immediateRender: false }, at); if (n) OM.sfx('pop', at, { note: n }); };
+  const numIn = (sel, at, n) => { tl.fromTo(sel, { yPercent: 112 }, { yPercent: 0, duration: 0.45, immediateRender: false }, at); OM.sfx(n ? 'pop' : 'hit', at, n ? { note: n } : { gain: 0.5 }); };
   numIn('#n1', T.proposal, 0);
-  inCard(table, T.proposal, 90, 0.5);
-  show('#litA7', T.proposal + 0.35); tl.fromTo('#litA7', { scaleX: 0 }, { scaleX: 1, duration: 0.4, immediateRender: false }, T.proposal + 0.35);
-  numIn('#n2', 6.75, 3); show('#litA8', 6.75); tl.fromTo('#litA8', { scaleX: 0 }, { scaleX: 1, duration: 0.4, immediateRender: false }, 6.75);
-  numIn('#n3', 7.5, 6); inCard(fin, 7.5, 80, 0.5); OM.sfx('thud', 7.55, { gain: 0.6 });
-  const drift2 = { x: 0, y: PV(-36, 120), scale: 1 };
-  cam(7.6, I, drift2, 1.85, 'none');
+  inCard(table, T.proposal + 0.25, PV(90, 140), 0.5);
+  show('#litA7', T.proposal + 0.55); tl.fromTo('#litA7', { scaleX: 0 }, { scaleX: 1, duration: 0.4, immediateRender: false }, T.proposal + 0.55);
+  numIn('#n2', 7.3, 3); show('#litA8', 7.3); tl.fromTo('#litA8', { scaleX: 0 }, { scaleX: 1, duration: 0.4, immediateRender: false }, 7.3);
+  numIn('#n3', 8.05, 6); inCard(fin, 8.05, 80, 0.5); OM.sfx('thud', 8.1, { gain: 0.6 });
+  drift(table, 8.6, 1.35, PV(24, 60)); drift(fin, 8.6, 1.35, PV(24, 60));
+  const push = (el, at, d, k, origin) => tl.fromTo(el, { scale: 1 }, { scale: k, duration: d, ease: 'sine.inOut', transformOrigin: origin, immediateRender: false }, at);
+  const unpush = (el, at, k, origin) => tl.fromTo(el, { scale: k }, { scale: 1, duration: 0.33, ease: 'power2.inOut', transformOrigin: origin, immediateRender: false }, at);
+  push(fin, 8.6, 1.35, 1.08, '0% 0%');
 
-  // STOP 9.6 – 12.6: the schedule as it was; the cursor rests on Accept (eased change, with a hit)
+  // STOP 10.1 – 13.1: the schedule as it was; a ring on the durations and the DUR chip; the cursor rests on Accept
   tl.addLabel('scene:stop', T.stop);
   OM.sfx('hit', T.stop, { gain: 0.55 });
-  tl.fromTo('#nums', { opacity: 1, y: L.nums[1] }, { opacity: 0, y: L.nums[1] - 40, duration: 0.3, ease: 'power2.in', immediateRender: false }, T.stop - 0.15);
-  tl.fromTo([table, fin], { opacity: 1, scale: 1 }, { opacity: 0, scale: 0.96, duration: 0.32, ease: 'power2.in', transformOrigin: '50% 0%', immediateRender: false }, T.stop - 0.15);
-  cam(T.stop - 0.15, drift2, I, 0.35, 'power2.inOut');
-  rise('#h4', T.stop + 0.15);
-  inCard(grid, T.stop + 0.1); inCard(bars, T.stop + 0.2); inCard(dur, T.stop + 0.3); inCard(acc, T.stop + 0.4);
-  tl.fromTo('#cursor', { x: W + 60, y: PV(900, 1200) }, { x: accXY[0], y: accXY[1], duration: 1.0, ease: 'power3.inOut', immediateRender: false }, T.stop + 0.6);
+  tl.fromTo('#nums', { opacity: 1 }, { opacity: 0, duration: 0.25, ease: 'power2.in', immediateRender: false }, T.stop - 0.12);
+  outCard(table, T.stop - 0.12, L.table[1] + PV(24, 60), 0.3); outCard(fin, T.stop - 0.12, L.fin[1] + PV(24, 60), 0.3);
+  rise('#h4', T.stop + 0.2);
+  inCard(grid, T.stop + 0.12); inCard(bars, T.stop + 0.22); inCard(dur, T.stop + 0.32); inCard(acc, T.stop + 0.42);
+  tl.fromTo('#cursor', { x: park[0], y: park[1] }, { x: accXY[0], y: accXY[1], duration: 1.0, ease: 'power3.inOut', immediateRender: false }, T.stop + 0.6);
   tl.fromTo('#cursor', { scale: 1 }, { scale: 1.12, duration: 0.25, immediateRender: false }, T.stop + 1.6);
-  const cHold = { ...P(PV(1.08, 1.1), M, L.grid[1]), y: L.grid[1] * (1 - PV(1.08, 1.1)) + PV(0, 40) };                       // push in on the durations and the DUR chip
-  cam(10.3, I, cHold, 2.1, 'none');
+  ringIn('#ringGrid', 11.0); OM.sfx('tick', 11.0, { gain: 0.5 });
+  ringIn('#ringDur', 11.45); OM.sfx('tick', 11.45, { gain: 0.5 });
+  const sink = (els, at, d) => els.forEach((el) => { const y = xy(el)[1]; tl.fromTo(el, { y }, { y: y + SK, duration: d, ease: 'none', immediateRender: false }, at); }); // build-time positions
+  sink([grid, bars, dur], 11.0, 1.9);
+  tl.fromTo(['#ringGrid', '#ringDur'], { opacity: 1 }, { opacity: 0, duration: 0.25, immediateRender: false }, 12.75);
+  push(dur, 11.45, 1.3, 1.1, '0% 50%'); unpush(dur, 12.75, 1.1, '0% 50%');
   OM.sfx('reverse', T.accept, { dur: 0.7, gain: 0.5 });
 
-  // ACCEPT 12.6 – 15.6: one click applies it
+  // ACCEPT 13.1 – 16.1: one click applies it; the ring comes back on the new durations
   tl.addLabel('scene:accept', T.accept);
-  cam(T.accept, cHold, I, 0.45, 'expo.out');
   tl.fromTo('#cursor', { scale: 1.12 }, { scale: 0.95, duration: 0.08, yoyo: true, repeat: 1, immediateRender: false }, OM.sfx('click', T.accept));
   tl.fromTo(acc, { scale: 1 }, { scale: 0.97, duration: 0.08, yoyo: true, repeat: 1, transformOrigin: '20% 50%', immediateRender: false }, T.accept);
   leave('#h4', T.accept); rise('#h5', T.accept + 0.2);
   OM.sfx('impact', T.accept + 0.05, { gain: 0.45 });
-  layer(grid, 1, T.accept + 0.08, 0.25);
+  for (const el of [grid, bars, dur]) tl.fromTo(el, { y: xy(el)[1] + SK }, { y: xy(el)[1], duration: 0.4, ease: 'power2.out', immediateRender: false }, T.accept);
+  show('#' + grid.id + '-1', T.accept + 0.08); tl.fromTo('#' + grid.id + '-1', { opacity: 0 }, { opacity: 1, duration: 0.25, ease: 'none', immediateRender: false }, T.accept + 0.08);
   show('#' + bars.id + '-1', T.accept + 0.08); tl.fromTo('#' + bars.id + '-1', { clipPath: 'inset(0px 100% 0px 0px)' }, { clipPath: 'inset(0px 0% 0px 0px)', duration: 0.6, ease: 'power2.inOut', immediateRender: false }, T.accept + 0.08);
-  layer(dur, 1, T.accept + 0.15);
-  tl.fromTo(dur, { scale: 1 }, { scale: 1.1, duration: 0.18, yoyo: true, repeat: 1, transformOrigin: '0% 50%', immediateRender: false }, T.accept + 0.15);
-  inCard(toast, T.accept + 0.3, 80, 0.5); OM.sfx('ding', T.accept + 0.35, { note: 5 });
-  tl.fromTo(acc, { opacity: 1 }, { opacity: 0.35, duration: 0.3, immediateRender: false }, T.accept + 0.4);
-  tl.fromTo('#cursor', { x: accXY[0], y: accXY[1] }, { x: L.acc[0] + 640, y: L.acc[1] - 40, duration: 0.9, ease: 'power2.inOut', immediateRender: false }, T.accept + 0.6);
-  cam(13.1, I, cHold, 2.4, 'none');
+  show('#' + dur.id + '-1', T.accept + 0.15); tl.fromTo('#' + dur.id + '-1', { opacity: 0 }, { opacity: 1, duration: 0.2, ease: 'none', immediateRender: false }, T.accept + 0.15);
+  tl.fromTo(dur, { scale: 1 }, { scale: 1.08, duration: 0.18, yoyo: true, repeat: 1, transformOrigin: '0% 50%', immediateRender: false }, T.accept + 0.15);
+  inCard(toast, T.accept + PV(0.3, 0.45), 80, 0.5); OM.sfx('ding', T.accept + 0.35, { note: 5 });
+  tl.fromTo(acc, { opacity: 1 }, { opacity: PV(0.35, 0), duration: 0.3, immediateRender: false }, T.accept + 0.3);   // 9:16: the toast takes the panel's place
+  tl.fromTo('#cursor', { x: accXY[0], y: accXY[1] }, { x: park[0], y: park[1], duration: 0.9, ease: 'power2.inOut', immediateRender: false }, T.accept + 0.6);
+  ringIn('#ringGrid', 13.75); OM.sfx('tick', 13.75, { gain: 0.5 });
+  ringIn('#ringDur', 14.2); OM.sfx('tick', 14.2, { gain: 0.5 });
+  sink([grid, bars, dur], 13.75, 2.0);
+  tl.fromTo(['#ringGrid', '#ringDur'], { opacity: 1 }, { opacity: 0, duration: 0.25, immediateRender: false }, 15.75);
+  push(dur, 14.2, 1.55, 1.1, '0% 50%'); unpush(dur, 15.75, 1.1, '0% 50%'); push(toast, 14.1, 1.9, 1.08, '0% 50%');
 
-  // UNDO 15.6 – 19.0: one step takes it back (the result on the click frame)
+  // UNDO 16.1 – 19.5: one step takes it back (the result on the click frame), the ring marks it
   tl.addLabel('scene:undo', T.undo);
-  cam(T.undo, cHold, I, 0.45, 'power2.inOut');
   leave('#h5', T.undo); rise('#h6', T.undo + 0.2);
-  outCard(toast, T.undo, 60, 0.3);
-  tl.fromTo(acc, { opacity: 0.35 }, { opacity: 0, duration: 0.3, ease: 'power2.in', immediateRender: false }, T.undo);
-  inCard(undo, T.undo + 0.3, 50);
-  tl.fromTo('#cursor', { x: L.acc[0] + 640, y: L.acc[1] - 40 }, { x: undoXY[0], y: undoXY[1], duration: 0.8, ease: 'power3.inOut', immediateRender: false }, T.undo + 0.55);
+  for (const el of [grid, bars, dur]) tl.fromTo(el, { y: xy(el)[1] + SK }, { y: xy(el)[1], duration: 0.4, ease: 'power2.out', immediateRender: false }, T.undo);
+  outCard(toast, T.undo, L.toast[1], 0.3);
+  tl.fromTo(acc, { opacity: PV(0.35, 0) }, { opacity: 0, duration: 0.3, ease: 'power2.in', immediateRender: false }, T.undo);
+  inCard(undo, T.undo + 0.35, 50);
+  tl.fromTo('#cursor', { x: park[0], y: park[1] }, { x: undoXY[0], y: undoXY[1], duration: 0.8, ease: 'power3.inOut', immediateRender: false }, T.undo + 0.55);
   tl.fromTo('#cursor', { scale: 1 }, { scale: 1.12, duration: 0.2, immediateRender: false }, T.undo + 1.2);
-  const UC = 17.0;
+  const UC = 17.5;
   tl.fromTo('#cursor', { scale: 1.12 }, { scale: 0.95, duration: 0.08, yoyo: true, repeat: 1, immediateRender: false }, OM.sfx('click', UC));
   OM.sfx('pop', UC, { note: 1, gain: 0.6 });
   tl.fromTo(undo, { scale: 1 }, { scale: 0.96, duration: 0.08, yoyo: true, repeat: 1, transformOrigin: '30% 50%', immediateRender: false }, UC);
   for (const el of [grid, bars, dur]) show('#' + el.id + '-2', UC);          // back on the click frame
-  tl.fromTo(dur, { scale: 1 }, { scale: 1.1, duration: 0.18, yoyo: true, repeat: 1, transformOrigin: '0% 50%', immediateRender: false }, UC);
-  cam(17.2, I, { ...P(PV(1.06, 1.08), M, L.grid[1]), y: L.grid[1] * (1 - PV(1.06, 1.08)) + PV(0, 40) }, 1.45, 'none');
+  tl.fromTo(dur, { scale: 1 }, { scale: 1.08, duration: 0.18, yoyo: true, repeat: 1, transformOrigin: '0% 50%', immediateRender: false }, UC);
+  ringIn('#ringGrid', 17.75); ringIn('#ringDur', 18.1); OM.sfx('tick', 17.75, { gain: 0.5 });
+  sink([grid, bars, dur, undo], 17.75, 1.7);
+  push(dur, 18.1, 1.4, 1.1, '0% 50%'); push(undo, 17.75, 1.75, 1.1, '0% 50%');
 
-  // END 19.0: a clean fade to the rule, the name, the next step
+  // END 19.5: the scene fades out over 0.3 s (pill included) and is gone as the mark lands on the beat; then each line enters once, on springs
   tl.addLabel('scene:end', T.end);
-  tl.fromTo(['#h6', '#view', '#lock'], { opacity: 1 }, { opacity: 0, duration: 0.35, ease: 'power2.in', immediateRender: false }, T.end - 0.35);
-  show('#end', T.end); OM.sfx('chime', T.end + 0.05);
-  tl.fromTo('#endMark', { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.7, transformOrigin: '50% 50%', immediateRender: false }, T.end);
-  tl.fromTo('#endWord', { y: L.endWord + 30, opacity: 0 }, { y: L.endWord, opacity: 1, duration: 0.55, immediateRender: false }, T.end + 0.15);
-  tl.fromTo('#endTag', { opacity: 0 }, { opacity: 1, duration: 0.5, immediateRender: false }, T.end + 0.35);
-  tl.fromTo('#endSkedy', { y: L.endSkedy[1] + 50, opacity: 0, rotation: -6 }, { y: L.endSkedy[1], opacity: 1, rotation: 0, duration: 0.7, ease: 'back.out(1.6)', transformOrigin: '50% 100%', immediateRender: false }, T.end + 0.5);
-  OM.sfx('sparkle', T.end + 0.6, { gain: 0.35 });
-  tl.fromTo('#endRule', { y: L.endRule + 30, opacity: 0 }, { y: L.endRule, opacity: 1, duration: 0.5, immediateRender: false }, T.end + 0.75);
-  tl.fromTo('#endCta', { opacity: 0 }, { opacity: 1, duration: 0.5, immediateRender: false }, T.end + 1.0);
-  tl.fromTo('#endSkedy', { rotation: 0 }, { rotation: 4, duration: 0.6, yoyo: true, repeat: 1, ease: 'sine.inOut', transformOrigin: '50% 100%', immediateRender: false }, T.end + 1.3);
-  tl.fromTo('#end', { scale: 1 }, { scale: PV(1.06, 1.1), duration: V.endHold - 0.6, ease: 'none', transformOrigin: '50% 45%', immediateRender: false }, T.end + 0.8);
+  tl.fromTo(['#h6', '#view', '#lock', '#tag'], { opacity: 1 }, { opacity: 0, duration: 0.3, ease: 'power1.inOut', immediateRender: false }, T.end - 0.3); // fully out when the mark lands: no overlap
+  OM.sfx('hit', T.end, { gain: 0.6 }); OM.sfx('chime', T.end + 0.05);
+  tl.fromTo('#endMark', { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.6, ease: 'back.out(1.7)', transformOrigin: '50% 50%', immediateRender: false }, T.end);
+  tl.fromTo('#endWord', { opacity: 0, y: L.endWord + 40 }, { opacity: 1, y: L.endWord, duration: 0.55, ease: 'back.out(1.4)', immediateRender: false }, T.end + 0.15);
+  tl.fromTo('#endTag', { opacity: 0, y: L.endTag + 24 }, { opacity: 1, y: L.endTag, duration: 0.5, ease: 'back.out(1.3)', immediateRender: false }, T.end + 0.3);
+  tl.fromTo('#endSkedy', { opacity: 0, y: L.endSkedy[1] + 60, rotation: -6 }, { opacity: 1, y: L.endSkedy[1], rotation: 0, duration: 0.6, ease: 'back.out(1.6)', transformOrigin: '50% 100%', immediateRender: false }, T.end + 0.45);
+  OM.sfx('sparkle', T.end + 0.5, { gain: 0.35 });
+  tl.fromTo('#endRule', { opacity: 0, y: L.endRule + 36 }, { opacity: 1, y: L.endRule, duration: 0.5, ease: 'back.out(1.4)', immediateRender: false }, T.end + 0.6);
+  tl.fromTo('#endCta', { opacity: 0, y: L.endCta + 24 }, { opacity: 1, y: L.endCta, duration: 0.5, ease: 'back.out(1.3)', immediateRender: false }, T.end + 0.75);
+  tl.fromTo('#endSkedy', { rotation: 0 }, { rotation: 4, duration: 0.6, yoyo: true, repeat: 1, ease: 'sine.inOut', transformOrigin: '50% 100%', immediateRender: false }, T.end + 1.2);
+  tl.fromTo('#endSkedy', { rotation: 0 }, { rotation: -4, duration: 0.5, yoyo: true, repeat: 1, ease: 'sine.inOut', transformOrigin: '50% 100%', immediateRender: false }, T.end + 1.8);
+  tl.fromTo('#end', { scale: 1 }, { scale: PV(1.06, 1.18), duration: V.endHold - 0.6, ease: 'none', transformOrigin: '50% 45%', immediateRender: false }, T.end + 0.8);
   tl.to({}, { duration: V.endHold }, T.end + 0.2);
 </script>
 </body>
