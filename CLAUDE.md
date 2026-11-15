@@ -6,6 +6,10 @@ only — do not edit). Full session history and decisions: `HANDOFF.md`.
 
 **Start here: [docs/00-START.md](docs/00-START.md)** (one-page map: where truth lives, folders, how to find a feature, session start/finish). Process: [docs/WORKFLOW.md](docs/WORKFLOW.md).
 
+## Proof
+
+From `app/`: `npm run test:rules`, `npm run typecheck`, `npm run test:cpm-props`, `npm run test:engine`, `npm run test:ui-props`, `npm run bench:gate`. The rule list is `docs/rules/RULES.md`. The pyramid note is `docs/POTETO-PYRAMID.md`. A commit on `main` needs `Evidence: <command>`. Comment lines may not grow. There is no comment ban.
+
 ## Commands (hot ones; the full suite catalogue is [docs/architecture/suites.md](docs/architecture/suites.md))
 
 

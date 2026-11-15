@@ -1,0 +1,28 @@
+---
+title: "Levelling an ALAP activity"
+---
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: ok
+    lg1: bad
+    lg2: Breaks AlapNotEarlier
+    lg3: Path to the AlapNotEarlier bug
+  }
+  class lg0 teal
+  class lg1 orange
+  class lg2 breaks
+  class lg3 bugPath
+  s0: Not scheduled
+  s1: ALAP sits on its late start
+  s2: ALAP moved earlier
+  [*] --> s0
+  s0 --> s1: you calculate
+  s1 --> s2: you level, and the late day is free
+  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
+  class s0 teal
+  class s0 bugPath
+  class s1 teal
+  class s1 bugPath
+  class s2 orange
+  class s2 breaks
+  class s2 bugPath

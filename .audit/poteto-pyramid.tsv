@@ -1,0 +1,5 @@
+ts	phase	decision	why	evidence	result
+2026-11-14T22:03:58Z	start	started the poteto pyramid run on de89deac	Enrico wants the app and its agents trusted by code, checks, and proof before a person reviews	commit de89deac	open
+2026-11-14T22:27:34Z	gate	froze comment lines at 26091 and required Evidence only on main	D1 and D2 are decided	docs/rules/RULES.md	npm run test:rules passed
+2026-11-14T22:27:34Z	verify	ran Bombadil for 45 seconds with no violation	the spec covers the grid, Gantt, menus, a bad XER, and opening a demo	app/bombadil/specification.ts	test:ui-props exit 0
+2026-11-14T22:27:34Z	merge	auto-merge waits for the poteto gate	D4 is decided, no waiting period, a red gate does not merge	.github/workflows/auto-merge.yml	ruleset file is not applied on GitHub from this agent
