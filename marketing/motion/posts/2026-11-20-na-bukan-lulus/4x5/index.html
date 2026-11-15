@@ -9,11 +9,11 @@
   {"id":"sample","type":"string","label":"Sample badge","default":"Proyek contoh · Riverside Depot","group":"Words"},
   {"id":"uiLabel","type":"string","label":"App sentence label","default":"Teks di aplikasi:","group":"Words"},
   {"id":"uiSentence","type":"string","label":"App sentence (quality.sc_how_nc, ID)","default":"Pemeriksaan yang tidak dapat dihitung (misalnya tanpa baseline) dikeluarkan dari skor, bukan dianggap lulus.","group":"Words"},
-  {"id":"q1","type":"string","label":"Advice 1 question","default":"Jadwal pertama?","group":"Words"},
+  {"id":"q1","type":"string","label":"Advice 1 question","default":"Masih jadwal awal?","group":"Words"},
   {"id":"a1","type":"string","label":"Advice 1 answer","default":"N/A itu wajar","group":"Words"},
-  {"id":"q2","type":"string","label":"Advice 2 question","default":"Jadwal sudah di-update?","group":"Words"},
+  {"id":"q2","type":"string","label":"Advice 2 question","default":"Sudah ada update progres?","group":"Words"},
   {"id":"a2","type":"string","label":"Advice 2 answer","default":"Muat baseline-nya dulu","group":"Words"},
-  {"id":"follow","type":"string","label":"Follow line","default":"Ikuti untuk satu perbaikan jadwal setiap hari","group":"Words"},
+  {"id":"follow","type":"string","label":"Follow line","default":"Ikuti kami: satu perbaikan jadwal setiap hari","group":"Words"},
   {"id":"endHold","type":"number","label":"End hold (s)","default":2.9,"min":2,"max":6,"step":0.1,"group":"Timing"}
 ]'>
 <head>
@@ -124,7 +124,7 @@
     cardH: pv(214, 196), cardY: pv([600, 844, 1088], [380, 600, 820]),
     slamY: pv(560, 300), slamBig: pv(300, 270), slamRow: pv(118, 112),
     proofY: pv(300, 80), proofSize: pv(78, 72), proofLines: ['Di Solvarium:', 'ditandai N/A, lengkap', 'dengan alasannya'],
-    tagY: pv(574, 344), panelY: pv(646, 412), capS: 2.0,
+    tagY: pv(600, 360), panelY: pv(692, 452), capS: pv(1.96, 2.0),
     lblY: pv(600, 250), sqY: pv(668, 320), sq: 116, sqGap: 8,
     dotY: pv(690, 330), cntY: pv(732, 372), cntN: pv(180, 150), qlY: pv(1036, 642), quoteY: pv(1090, 692), quoteSize: pv(50, 48),
     adv1Y: pv(560, 330), adv2Y: pv(960, 700), advA: pv(94, 96), advQ: pv(54, 50),
@@ -221,7 +221,7 @@
   // ================= timeline, 120 BPM (one beat = 0.5 s) =================
   const T = { cards: 2.0, flips: [2.8, 3.6, 4.4], slam: 6.0, proof: 7.95, count: 11.65, morph: 12.2, sent: 12.7, hlq: 14.85, advice: 17.15, adv2: 18.05, end: 20.1, ik: 21.88 };
   const TOTAL = 20.1 + V.endHold;
-  OM.music({ product: 'data', variant: 0, bpm: 120, drop: 'slam', ending: 'button', energy: { hook: 0.55, cards: 0.7, slam: 1, proof: 0.75, count: 0.8, advice: 0.62, end: 0.5 } });
+  OM.music({ product: 'data', variant: 0, bpm: 120, drop: 'slam', ending: 'ring', energy: { hook: 0.55, cards: 0.7, slam: 1, proof: 0.75, count: 0.8, advice: 0.62, end: 0.5 } });
   const tl = gsap.timeline({ paused: true, defaults: { ease: 'expo.out', immediateRender: false } });
   const SPR = OM.spring(0.12);
 
@@ -255,11 +255,11 @@
   });
   cards.forEach((c, k) => {
     const at = T.flips[k], f = c.el.querySelector('.flip');
-    tl.fromTo(f, { scale: 1 }, { scale: 1.035, duration: 0.35, ease: 'power3.out' }, at - 0.2)
-      .fromTo(f, { scale: 1.035 }, { scale: 1, duration: 0.35, ease: 'power3.inOut' }, k < 2 ? T.flips[k + 1] - 0.2 : 5.35)
-      .fromTo(f, { rotationX: 0 }, { rotationX: 90, transformPerspective: 1400, duration: 0.14, ease: 'power2.in' }, at)
-      .set(f.querySelector('.front'), { opacity: 0 }, at + 0.14).set(f.querySelector('.back'), { opacity: 1 }, at + 0.14)
-      .fromTo(f, { rotationX: -90 }, { rotationX: 0, transformPerspective: 1400, duration: 0.42 }, at + 0.14);
+    tl.fromTo(f, { scale: 1 }, { scale: 1.02, duration: 0.35, ease: 'power3.out' }, at - 0.2)
+      .fromTo(f, { scale: 1.02 }, { scale: 1, duration: 0.35, ease: 'power3.inOut' }, k < 2 ? T.flips[k + 1] - 0.2 : 5.35)
+      .fromTo(f, { rotationX: 0 }, { rotationX: 90, transformPerspective: 5200, duration: 0.16, ease: 'power2.inOut' }, at)
+      .set(f.querySelector('.front'), { opacity: 0 }, at + 0.16).set(f.querySelector('.back'), { opacity: 1 }, at + 0.16)
+      .fromTo(f, { rotationX: -90 }, { rotationX: 0, transformPerspective: 5200, duration: 0.42 }, at + 0.16);
     OM.sfx('pop', at + 0.18, { note: 5 + k, gain: 0.55 });
   });
 
@@ -269,17 +269,17 @@
     .fromTo(slam.querySelector('.big'), { scale: 1.5, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.55, ease: SPR }, T.slam)
     .fromTo(slamRows, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.55, ease: SPR, stagger: 0.08 }, T.slam + 0.17)
     .fromTo(slam.querySelector('.pillw'), { backgroundColor: 'rgba(14,165,164,0)', color: 'rgb(255,255,255)' }, { backgroundColor: 'rgba(14,165,164,1)', color: 'rgb(15,23,42)', duration: 0.25, ease: 'power2.out' }, T.slam + 0.5)
-    .fromTo(stage, { x: 0, y: 0 }, { x: 6, y: -4, duration: 0.04, ease: 'none' }, T.slam + 0.05)
-    .fromTo(stage, { x: 6, y: -4 }, { x: -5, y: 3, duration: 0.04, ease: 'none' }, T.slam + 0.09)
-    .fromTo(stage, { x: -5, y: 3 }, { x: 3, y: -1, duration: 0.04, ease: 'none' }, T.slam + 0.13)
-    .fromTo(stage, { x: 3, y: -1 }, { x: 0, y: 0, duration: 0.06, ease: 'none' }, T.slam + 0.17)
+    .fromTo(slam, { x: 0, y: 0 }, { x: 6, y: -4, duration: 0.04, ease: 'none' }, T.slam + 0.05)
+    .fromTo(slam, { x: 6, y: -4 }, { x: -5, y: 3, duration: 0.04, ease: 'none' }, T.slam + 0.09)
+    .fromTo(slam, { x: -5, y: 3 }, { x: 3, y: -1, duration: 0.04, ease: 'none' }, T.slam + 0.13)
+    .fromTo(slam, { x: 3, y: -1 }, { x: 0, y: 0, duration: 0.06, ease: 'none' }, T.slam + 0.17)
     .fromTo(slam, { scale: 1, transformOrigin: '0% 50%' }, { scale: 1.025, duration: 1.8, ease: 'sine.inOut' }, T.slam + 0.15);
   OM.sfx('impact', T.slam + 0.03, { gain: 0.9 });
   OM.sfx('subdrop', T.slam + 0.03, { gain: 0.6, dur: 1.2 });
   OM.sfx('pop', T.slam + 0.52, { note: 8, gain: 0.5 });
 
   // proof 7.95-11.6: the ink field lifts; the product's own three rows, held 3 s, the focus stepping row to row
-  tl.addLabel('scene:proof', T.proof);
+  tl.addLabel('scene:proof', 8.0);   // labels on the 0.5 s grid so the music never bends; the pictures keep their own times
   tl.fromTo([flood, slam], { y: 0 }, { y: -H, duration: 0.45, ease: 'expo.inOut' }, T.proof).set([flood, slam], { opacity: 0 }, T.proof + 0.47);
   OM.sfx('whip', T.proof + 0.15, { gain: 0.45 });
   tl.set(proof, { opacity: 1 }, T.proof + 0.44)
@@ -302,7 +302,7 @@
   tl.fromTo([proof, panel, tag], { opacity: 1 }, { opacity: 0, duration: 0.12, ease: 'power2.in' }, 11.46);
 
   // count 11.65-17.0: Riverside Depot's 14 results, collapsed into the count line; the app's own sentence, whole, for 4 s
-  tl.addLabel('scene:count', T.count);
+  tl.addLabel('scene:count', 11.5);
   tl.fromTo(cLabel, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.4 }, T.count);
   sqs.forEach((s, i) => tl.fromTo(s, { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.4, ease: OM.spring(0.1) }, T.count + i * 0.02));
   OM.sfx('hit', T.count + 0.02, { gain: 0.5 });
@@ -327,7 +327,7 @@
   tl.fromTo([cLabel, ...cnts, qLabel, quote], { opacity: 1 }, { opacity: 0, duration: 0.12, ease: 'power2.in' }, 16.9);
 
   // advice 17.15-20.0
-  tl.addLabel('scene:advice', T.advice);
+  tl.addLabel('scene:advice', 17.0);
   tl.set([...adv1.querySelectorAll('.q > span, .a > span'), ...adv2.querySelectorAll('.q > span, .a > span')], { yPercent: 115 }, 0.001)
     .set(adv1, { opacity: 1 }, T.advice - 0.02).set(adv2, { opacity: 1 }, T.adv2 - 0.02)
     .fromTo(adv1.querySelectorAll('.q > span, .a > span'), { yPercent: 115 }, { yPercent: 0, duration: 0.55, stagger: 0.08 }, T.advice)
@@ -337,13 +337,14 @@
   OM.sfx('pop', T.adv2 + 0.12, { note: 5, gain: 0.5 });
 
   // end 20.1-23.0: the mark, whole; then the follow line, then its pill
-  tl.addLabel('scene:end', T.end);
+  tl.addLabel('scene:end', 20.0);
   const img = end.querySelector('img');
   tl.set(end, { opacity: 1 }, T.end - 0.01)
     .fromTo(img, { scale: 0.5, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, ease: OM.spring(0.1) }, T.end)
     .fromTo(end.querySelector('.word'), { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 }, T.end + 0.2)
     .fromTo(end.querySelector('.tagline'), { opacity: 0 }, { opacity: 1, duration: 0.5, ease: 'power1.out' }, T.end + 0.35)
     .fromTo(end.querySelector('.follow'), { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.55 }, T.end + 0.5);
+  OM.sfx('reverse', 20.0, { dur: 0.45, gain: 0.3 });   // a soft swell through the breath under the empty frame, landing on the end card's downbeat
   OM.sfx('chime', T.end + 0.15, { gain: 0.6 });
   OM.sfx('pop', T.ik + 0.07, { note: 8, gain: 0.45 });
   tl.to({}, { duration: TOTAL - (T.end + 1.05) }, T.end + 1.05);

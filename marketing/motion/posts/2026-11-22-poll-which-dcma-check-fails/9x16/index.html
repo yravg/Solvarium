@@ -2,7 +2,7 @@
 <html lang="en" data-composition-variables='[
   {"id":"eyebrow","type":"string","label":"Eyebrow","default":"DCMA 14 · 14 checks · pick one","group":"Words"},
   {"id":"question","type":"string","label":"Question","default":"Which DCMA check fails most on the schedules you review?","group":"Words"},
-  {"id":"options","type":"string","label":"Options (JSON: number, name, the DCMA limit in claim C16 words)","default":"[[1,\"Missing logic\",\"At most 5 % of incomplete activities\"],[3,\"Lags\",\"At most 5 % of relationships\"],[5,\"Hard constraints\",\"At most 5 %\"],[6,\"High float\",\"TF over 44 working days on at most 5 %\"]]","group":"Words"},
+  {"id":"options","type":"string","label":"Options (JSON: number, name, the DCMA limit in claim C16 words)","default":"[[1,\"Missing logic\",\"At most 5 % of incomplete activities\"],[3,\"Lags\",\"At most 5 % of relationships\"],[5,\"Hard constraints\",\"At most 5 % of incomplete activities\"],[6,\"High float\",\"TF over 44 working days on at most 5 %\"]]","group":"Words"},
   {"id":"giveback","type":"string","label":"Give-back line","default":"The top answer gets its own Wednesday fix.","group":"Words"},
   {"id":"ask","type":"string","label":"Ask","default":"Comment 1, 3, 5 or 6, or your own number","group":"Words"}
 ]'>
@@ -45,16 +45,17 @@
   const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
   const el = (cls, style, html, id, tag) => { const e = document.createElement(tag || 'div'); e.className = cls; Object.assign(e.style, style); e.innerHTML = html; if (id) e.setAttribute('data-om-id', id); film.appendChild(e); return e; };
   const px = (n) => n + 'px';
-  const ASK = ['Comment 1, 3, 5 or 6,', 'or your own number'];
+  // Stories are answered by reply, feed posts by comment
+  const ASK = H === 1920 ? ['Reply 1, 3, 5 or 6,', 'or your own number'] : ['Comment 1, 3, 5 or 6,', 'or your own number'];
   // three compositions on one source (a recompose per frame, not a crop); 72 px margins on every side
   // 1:1 drops the index strip and the limits (no room); 4:5 and 9:16 carry both
   const L = {
     1080: { strip: null, ey: [72, 32], q: [124, 76, ['Which DCMA check', 'fails most on the', 'schedules you review?']],
             opts: { mode: 'grid', y: 400, h: 148, gap: 18, no: 52, nm: 40 }, give: [750, 40], ask: [834, 48], lock: 886 },
-    1350: { strip: [72, 60], ey: [158, 34], q: [208, 84, ['Which DCMA check', 'fails most on the', 'schedules you review?']],
-            opts: { mode: 'rows', y: 498, h: 116, gap: 12, no: 60, nm: 44, lim: 33 }, give: [1040, 40], ask: [1120, 48], lock: 1172 },
+    1350: { strip: [72, 60], ey: [156, 36], q: [206, 84, ['Which DCMA check', 'fails most on the', 'schedules you review?']],
+            opts: { mode: 'rows', y: 494, h: 128, gap: 12, no: 60, nm: 44, lim: 40 }, give: [1060, 40], ask: [1140, 48], lock: 1192 },
     1920: { strip: [250, 80], ey: [356, 36], q: [418, 104, ['Which DCMA', 'check fails most', 'on the schedules', 'you review?']],
-            opts: { mode: 'rows', y: 880, h: 124, gap: 14, no: 64, nm: 46, lim: 34 }, give: [1466, 42], ask: [1552, 48], lock: 1606 }
+            opts: { mode: 'rows', y: 878, h: 130, gap: 14, no: 64, nm: 46, lim: 40 }, give: [1476, 42], ask: [1558, 48], lock: 1612 }
   }[H];
   const X0 = 72, W0 = 936;
   const OPTS = JSON.parse(V.options);
@@ -77,7 +78,7 @@
       inner = `<div class="no" style="left:28px;top:24px;font-size:${O.no}px">#${n}</div><div class="nm" style="left:28px;bottom:24px;font-size:${O.nm}px">${esc(name)}</div>`;
     } else {
       w = W0; x = X0; y = O.y + k * (O.h + O.gap);
-      const tx = 36 + 128, gapL = 8, block = O.nm * 1.1 + gapL + O.lim * 1.15, top = (O.h - block) / 2;
+      const tx = 36 + 100, gapL = 6, block = O.nm * 1.1 + gapL + O.lim * 1.15, top = (O.h - block) / 2;
       inner = `<div class="no" style="left:36px;top:50%;transform:translateY(-50%);font-size:${O.no}px">#${n}</div>
         <div class="nm" style="left:${tx}px;top:${top.toFixed(1)}px;font-size:${O.nm}px">${esc(name)}</div>
         <div class="lim" style="left:${tx}px;top:${(top + O.nm * 1.1 + gapL).toFixed(1)}px;font-size:${O.lim}px">${esc(lim)}</div>`;
