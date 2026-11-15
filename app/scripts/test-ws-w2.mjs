@@ -285,18 +285,18 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
 // ---------- header navigation (U10) ----------
 {
   const all = [...HN.MAIN_TABS, ...HN.LAB_TABS];
-  eq(HN.MAIN_TABS, ['home', 'projects', 'dash', 'gantt', 'data', 'contract', 'agent', 'models', 'tutorials', 'assurance', 'forensics', 'risk', 'timecost', 'reports', 'planlab', 'addins', 'community'], 'the 17 main tabs of the header today (Home first, Tutorials in Assist (F201), then PlanLab parity, the Add-ins Store and Community: CPA CP01, CP06)');
+  eq(HN.MAIN_TABS, ['home', 'projects', 'dash', 'gantt', 'data', 'contract', 'agent', 'models', 'tutorials', 'assurance', 'forensics', 'risk', 'timecost', 'reports', 'planlab', 'addins', 'community', 'teamchat'], 'the 18 main tabs of the header today (Home first, Tutorials in Assist (F201), then PlanLab parity, the Add-ins Store, Community and Team chat: CPA CP01, CP06, ADR 0010)');
   const mt = HN.mappingTable();
-  ok(mt.rows.length === 21 && mt.missing.length === 0, 'every one of the 21 tabs and Lab entries has a place (nothing missing)');
-  ok(new Set(HN.GROUPS.flatMap(g => g.tabs)).size === HN.GROUPS.flatMap(g => g.tabs).length && HN.GROUPS.flatMap(g => g.tabs).length === 21, 'and each is in exactly one group (21: Home is its own group, Projects sits first in Plan)');
-  // nav merge (ADR 0009, NAV-001): 14 groups became 9; Resources folded into Schedule, Risk into Analyse, Tutorials and How it works into Learn
-  eq(HN.GROUPS.map(g => g.id), ['home', 'plan', 'schedule', 'analyse', 'report', 'assist', 'addins', 'community', 'learn'], 'nine groups (Home, Plan, Schedule, Analyse, Report, Assist, Add-ins, Community, Learn)');
+  ok(mt.rows.length === 22 && mt.missing.length === 0, 'every one of the 22 tabs and Lab entries has a place (nothing missing)');
+  ok(new Set(HN.GROUPS.flatMap(g => g.tabs)).size === HN.GROUPS.flatMap(g => g.tabs).length && HN.GROUPS.flatMap(g => g.tabs).length === 22, 'and each is in exactly one group (22: Home is its own group, Projects sits first in Plan, Team chat is Teams)');
+  // nav merge (ADR 0009, NAV-001) plus Teams (ADR 0010): Resources folded into Schedule, Risk into Analyse, Tutorials and How it works into Learn
+  eq(HN.GROUPS.map(g => g.id), ['home', 'plan', 'schedule', 'analyse', 'report', 'assist', 'addins', 'community', 'teams', 'learn'], 'ten groups (Home, Plan, Schedule, Analyse, Report, Assist, Add-ins, Community, Teams, Learn)');
   eq(['dash', 'gantt', 'timecost', 'risk', 'forensics', 'reports', 'sim', 'agent', 'projects'].map(HN.groupOf), ['plan', 'schedule', 'schedule', 'analyse', 'analyse', 'report', 'schedule', 'assist', 'plan'], 'group of each tab');
   eq(HN.breadcrumb('gantt'), [{ kind: 'home' }, { kind: 'group', id: 'schedule' }, { kind: 'tab', key: 'gantt' }], 'breadcrumb Schedule > Gantt');
   eq(HN.breadcrumb('projects'), [{ kind: 'home' }], 'Projects is the home');
   ok(HN.mappingTable([...all, 'zzz']).missing[0] === 'zzz', 'a tab with no group would be reported');
-  // NAV-002 (R5, ADR 0009 replaces the 1600 px rule of 2026-11-11): all nine from 1280 px
-  ok(HN.visibleGroups(1100).shown.length === 6 && HN.visibleGroups(1100).more.length === 3 && HN.visibleGroups(1280).more.length === 0 && HN.visibleGroups(1920).shown.length === 9 && HN.visibleGroups(1279).more.length > 0 && HN.visibleGroups(1440).more.length === 0, 'narrow window: 1100 px shows six groups and folds three into More; every width from 1280 px shows all nine');
+  // NAV-002 amended by ADR 0010: 80 px a group, all ten from 1360 px. 1280 px shows nine and folds Learn into More. 1100 px still shows six.
+  ok(HN.visibleGroups(1100).shown.length === 6 && HN.visibleGroups(1100).more.length === 4 && HN.visibleGroups(1280).more.join() === 'learn' && HN.visibleGroups(1360).more.length === 0 && HN.visibleGroups(1920).shown.length === 10 && HN.visibleGroups(1279).more.length > 0 && HN.visibleGroups(1440).more.length === 0, 'narrow window: 1100 px shows six groups and folds four into More; 1280 px folds Learn; every width from 1360 px shows all ten');
   ok(HN.visibleGroups(400).shown.length === 2, 'never fewer than two groups');
   // App.jsx builds its tabs from the same lists
   const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
@@ -396,7 +396,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   ok(new Set(Object.values(HN.GO_KEYS)).size === Object.keys(HN.GO_KEYS).length, 'go-to keys are unique');
   eq([HN.goTab('d'), HN.goTab('G'), HN.goTab('z')], ['dash', 'gantt', null], 'the letter after G finds the screen (any case)');
   // ADR 0009: the numbers follow the nine visible groups
-  eq(HN.groupByNumber(1), 'home', 'Alt+Shift+1 = the first group, Home'); eq(HN.groupByNumber(2), 'plan', 'the second is Plan'); eq(HN.groupByNumber(4), 'analyse', 'the fourth'); eq(HN.groupByNumber(5), 'report', 'the fifth'); eq(HN.groupByNumber(6), 'assist', 'the sixth is Assist'); eq(HN.groupByNumber(8), 'community', 'the eighth is Community'); eq(HN.groupByNumber(9), 'learn', 'the ninth is Learn'); eq(HN.groupByNumber(10), null, 'no tenth');
+  eq(HN.groupByNumber(1), 'home', 'Alt+Shift+1 = the first group, Home'); eq(HN.groupByNumber(2), 'plan', 'the second is Plan'); eq(HN.groupByNumber(4), 'analyse', 'the fourth'); eq(HN.groupByNumber(5), 'report', 'the fifth'); eq(HN.groupByNumber(6), 'assist', 'the sixth is Assist'); eq(HN.groupByNumber(8), 'community', 'the eighth is Community'); eq(HN.groupByNumber(9), 'teams', 'the ninth is Teams'); eq(HN.groupByNumber(10), 'learn', 'Alt+Shift+0 = the tenth, Learn'); eq(HN.groupByNumber(11), null, 'no eleventh');
   eq(layoutPatch('today').ribbon.collapsed, false, 'Today leaves the ribbon open');
   eq(layoutPatch('planner').nav.open && layoutPatch('planner').bottom.open && layoutPatch('planner').insp.panes.join(), true && 'props,agent', 'Planner opens the navigator, activity details, Properties and Agent');
   eq(layoutPatch('reviewer').insp.panes, ['props', 'why', 'notes'], 'Reviewer opens Properties, Why and Notes');
@@ -574,7 +574,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   ok(flow.rows[9].tip === 'Fields · Data' && flow.rows[1].tip.startsWith('S2 // Diagnostics · '), 'the tooltip names the SchedMate screen');
   ok(flow.rows.every(r => r.act.do === 'tab' || AREAS[r.act.tab].subs.some(x => x.key === r.act.sub)), 'every flow row opens a real screen');
   // ADR 0009: the toolbar sets follow the nine groups (the Model set beside Schedule); 'risk' is no group any more, so it is dropped as unknown
-  eq(barOrder(['analyse', 'nope', 'risk', 'analyse']), ['analyse', 'plan', 'schedule', 'model', 'report', 'assist', 'addins', 'community', 'learn', 'edit'], 'toolbar order: unknown dropped, the rest follow, Edit last');
+  eq(barOrder(['analyse', 'nope', 'risk', 'analyse']), ['analyse', 'plan', 'schedule', 'model', 'report', 'assist', 'addins', 'community', 'teams', 'learn', 'edit'], 'toolbar order: unknown dropped, the rest follow, Teams before Learn, Edit last');
   eq(moveBar(['plan', 'schedule'], 'analyse', 'plan', false)[0], 'analyse', 'dragging a toolbar drops it before the target');
   eq(moveBar(barOrder([]), 'edit', 'edit', true), barOrder([]), 'dragging a toolbar onto itself changes nothing');
   const { dropEdge } = await import('../src/workspace/logic/ribbon.js');
