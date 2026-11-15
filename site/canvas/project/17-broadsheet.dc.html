@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>17 Broadsheet</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&amp;family=Playfair+Display:ital,wght@0,700;0,900;1,700&amp;family=PT+Serif:ital,wght@0,400;0,700;1,400&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#111}a:hover{color:#7a1f1f}
+</style>
+</helmet>
+<div style="background:#f4f1ea;color:#111;font-family:'PT Serif',Georgia,serif;font-size:17px;line-height:1.55">
+<div style="max-width:1280px;margin:0 auto;padding:16px clamp(16px,4vw,64px) 64px">
+
+<div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;font-size:13px">
+<p style="margin:0;padding:6px 10px;border:1px solid #111;max-width:260px">Sample-data edition. Every picture in this paper is a real Solvarium screen.</p>
+<a href="#demo" style="min-height:44px;display:inline-flex;align-items:center;padding:0 16px;background:#111;color:#f4f1ea;text-decoration:none;font-weight:700">Book a private demo</a>
+</div>
+<h1 style="margin:10px 0 0;text-align:center;font:400 clamp(44px,8.4vw,112px)/1 'UnifrakturMaguntia',serif">The Planner's Gazette</h1>
+<div style="margin-top:10px;border-top:3px double #111;border-bottom:1px solid #111;padding:6px 0;display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:space-between;font-size:13px;text-transform:uppercase;letter-spacing:.06em">
+<span>Sunday, 15 November 2026</span><span>Screens captured that day from the running app</span><span>Built in Indonesia</span>
+</div>
+<nav aria-label="Sections" style="display:flex;flex-wrap:wrap;justify-content:center;gap:0 6px;border-bottom:3px double #111;font-size:14px">
+<a href="#front" style="min-height:44px;display:inline-flex;align-items:center;padding:0 10px">Front page</a><a href="#pictures" style="min-height:44px;display:inline-flex;align-items:center;padding:0 10px">Pictures</a><a href="#skedy" style="min-height:44px;display:inline-flex;align-items:center;padding:0 10px">Skedy</a><a href="#security" style="min-height:44px;display:inline-flex;align-items:center;padding:0 10px">Security</a><a href="#figures" style="min-height:44px;display:inline-flex;align-items:center;padding:0 10px">Figures</a><a href="#classifieds" style="min-height:44px;display:inline-flex;align-items:center;padding:0 10px">Classifieds</a>
+</nav>
+
+<section id="front" aria-labelledby="h-front" style="padding-top:20px;display:flex;flex-wrap:wrap;gap:24px 32px">
+<article style="flex:999 1 640px;min-width:0">
+<h2 id="h-front" style="margin:0;font:900 clamp(36px,5.2vw,68px)/1.02 'Playfair Display',Georgia,serif;letter-spacing:-0.01em">Vessel clash cleared on the planner's own machine</h2>
+<p style="margin:12px 0 14px;font:italic 400 clamp(19px,1.8vw,23px)/1.4 'PT Serif',Georgia,serif;color:#333">One press of Level now took 48 overloaded resource-days to zero on Solvarium's offshore sample. The schedule never left the network it sits on.</p>
+<figure style="margin:0 0 14px">
+<div style="position:relative;border:1px solid #111">
+<img src="/_blob/3cf1e033f0ac8255e5bbbb24202a060f" alt="After Level now, week buckets: every resource at or under capacity, overloads 0, plan runs into April, 100 d, finish 09-Apr-20" style="display:block;width:100%;height:auto">
+<img src="/_blob/6cf1a436b96b40a902a4648cb005dc07" alt="Before levelling, same window: red bars above capacity, heavy-lift vessel peak 5 against 1, 48 overloaded resource-days, 63 d, finish 03-Mar-20" style="position:absolute;inset:0;width:100%;height:100%;clip-path:{{clip}}">
+<div aria-hidden="true" style="position:absolute;top:0;bottom:0;left:{{cmpPct}};width:3px;margin-left:-1px;background:#111"></div>
+</div>
+<label for="cmp-n" style="display:block;margin-top:10px;font-weight:700;font-size:15px">Drag to compare: before levelling ↔ after Level now</label>
+<input id="cmp-n" type="range" min="0" max="100" value="{{cmp}}" onChange="{{onCmp}}" onInput="{{onCmp}}" style="width:100%;min-height:44px;accent-color:#111">
+<figcaption style="font:italic 15px/1.45 'PT Serif',Georgia,serif;color:#333">Same window, same week scale. Left of the line, the CPM dates: red where the heavy-lift vessel (capacity 1, peak 5) and five other resources are over their limit. Right, after Level now: 0 overloads, finish 03-Mar-20 → 09-Apr-20. <span style="font-style:normal;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#4a4a4a">Screen: Solvarium, sample data</span></figcaption>
+</figure>
+<p style="margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#4a4a4a">From the Solvarium product desk</p>
+<div style="columns:2 17rem;column-gap:28px;column-rule:1px solid #b9b1a0">
+<p style="margin:0 0 12px"><b>Offshore sample —</b> The CPM dates said 03-Mar-20. They also wanted the heavy-lift vessel five times on the same days. Skedy's first look, worked out from the rules, put a number on it before anyone touched the plan: 48 overloaded resource-days across 6 resources.</p>
+<p style="margin:0 0 12px">Level now moved the work until every resource sat under its line. Being feasible cost 37 days: the finish went to 09-Apr-20. Optimize then searched 600 activity orders in about three seconds and brought the levelled plan back from 100 to 85 days, with no overload.</p>
+<p style="margin:0 0 12px">None of it left the machine. Solvarium runs on the planner's laptop or the company's own server, with no vendor cloud in the path and no telemetry sent home.</p>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:6px"><a href="#demo" style="min-height:48px;display:inline-flex;align-items:center;padding:0 20px;background:#111;color:#f4f1ea;text-decoration:none;font-weight:700">Book a private demo</a><a href="#demo" style="min-height:48px;display:inline-flex;align-items:center;padding:0 18px;border:2px solid #111;text-decoration:none;font-weight:700">Start a paid pilot</a></div>
+</article>
+<aside aria-labelledby="h-brief" style="flex:1 1 280px;border-left:1px solid #111;padding-left:24px">
+<h2 id="h-brief" style="margin:0 0 8px;font:700 22px/1.2 'Playfair Display',Georgia,serif;border-bottom:3px double #111;padding-bottom:6px">In brief</h2>
+<p style="margin:0 0 12px;padding-bottom:12px;border-bottom:1px solid #b9b1a0"><b>Import.</b> Oracle's public P6 demo file read as 131 activities, 212 links, 24 resources and 3 calendars, shown as a preview with nothing written.</p>
+<p style="margin:0 0 12px;padding-bottom:12px;border-bottom:1px solid #b9b1a0"><b>Health.</b> DCMA 14 on the sample: 9 pass, 0 warn, 1 fail, 3 not computable. The fail is lags, 9 of 110 links.</p>
+<p style="margin:0 0 12px;padding-bottom:12px;border-bottom:1px solid #b9b1a0"><b>Scenarios.</b> Key critical work 10 % shorter finishes 29-Feb-20; 20 % longer, 07-Mar-20.</p>
+<div style="border:2px solid #111;padding:12px 14px">
+<p style="margin:0 0 6px;font:700 18px/1.2 'Playfair Display',Georgia,serif">Finish forecast</p>
+<p style="margin:0 0 8px;font-size:14px;color:#4a4a4a">Compile as-built dossier, 10,000 runs, seed 42. Sample dates, 2020.</p>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;font-size:15px">
+<span>P10 <b>30/03</b></span><span>P50 <b>05/04</b></span><span>P80 <b>11/04</b></span><span>P90 <b>14/04</b></span>
+</div>
+</div>
+</aside>
+</section>
+
+<section id="pictures" aria-labelledby="h-pic" style="margin-top:36px;border-top:3px double #111;padding-top:16px">
+<h2 id="h-pic" style="margin:0 0 4px;font:900 clamp(28px,3.4vw,44px)/1.1 'Playfair Display',Georgia,serif">Picture desk: the whole screens</h2>
+<p style="margin:0 0 12px;color:#333">Six pages of the real app, unretouched. Pick one.</p>
+<div role="tablist" aria-label="Real screens" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+<button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="min-height:44px;padding:0 16px;border:1px solid #111;font:700 15px 'PT Serif',Georgia,serif;cursor:pointer;{{t.look}}">{{t.label}}</button>
+</sc-for>
+</div>
+<figure style="margin:0">
+<img src="{{cur.url}}" alt="{{cur.alt}}" style="display:block;width:100%;height:auto;border:1px solid #111">
+<figcaption style="margin-top:8px;font:italic 15px/1.45 'PT Serif',Georgia,serif;color:#333">{{cur.caption}} <span style="font-style:normal;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#4a4a4a">Screen: Solvarium, sample data</span></figcaption>
+</figure>
+</section>
+
+<div style="margin-top:36px;border-top:3px double #111;padding-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:28px">
+<section id="skedy" aria-labelledby="h-sk">
+<h2 id="h-sk" style="margin:0 0 8px;font:900 clamp(26px,2.8vw,36px)/1.1 'Playfair Display',Georgia,serif">Assistant proposes, planner decides</h2>
+<figure style="margin:0 0 10px">
+<img src="/_blob/b9bf75c74e2ffea11980f1d470b1e6f0" alt="Skedy proposal card: finish 01-Mar-20, overloaded resource-days 48 to 49; P3J30 duration 7d struck through, 5d proposed; Reject and Accept buttons" style="display:block;width:100%;height:auto;border:1px solid #111">
+<figcaption style="margin-top:6px;font:italic 14px/1.45 'PT Serif',Georgia,serif;color:#333">The card after “Shorten #P3J30 by 2 days”. <span style="font-style:normal;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#4a4a4a">Screen: Solvarium, sample data</span></figcaption>
+</figure>
+<p style="margin:0 0 10px">Asked to shorten the tow of jacket 3, the assistant did not touch the plan. It wrote the change up, showed the impact, 63d to 61d and a finish of 01-Mar-20, and said what got worse: overloaded resource-days 48 to 49. Then it waited.</p>
+<blockquote style="margin:0 0 10px;padding:10px 0;border-top:2px solid #111;border-bottom:2px solid #111;font:italic 700 21px/1.35 'Playfair Display',Georgia,serif">“Nothing is written until you accept.”<span style="display:block;margin-top:4px;font:400 13px/1.4 'PT Serif',Georgia,serif;font-style:normal;color:#4a4a4a">On the proposal card, verbatim. Parsed by the rules; no AI model was connected.</span></blockquote>
+<p style="margin:0">Accept replanned it: “1 Edits accepted. CPM schedule replanned.” Undo sat beside it. A person approves every change.</p>
+</section>
+<section aria-labelledby="h-imp">
+<h2 id="h-imp" style="margin:0 0 8px;font:900 clamp(26px,2.8vw,36px)/1.1 'Playfair Display',Georgia,serif">Import lists what it drops</h2>
+<figure style="margin:0 0 10px">
+<img src="/_blob/ad0c6bc75eee72e24ffa53f824da83ea" alt="Import wizard dry run, nothing loaded yet: TASK 131 read and created; TASKRSRC 417 read, 315 created, 102 dropped; validator 0 findings" style="display:block;width:100%;height:auto;border:1px solid #111">
+<figcaption style="margin-top:6px;font:italic 14px/1.45 'PT Serif',Georgia,serif;color:#333">Dry run on Oracle's public P6 demo file. <span style="font-style:normal;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#4a4a4a">Screen: Solvarium, public demo file</span></figcaption>
+</figure>
+<p style="margin:0 0 10px">Before a single row is loaded, the wizard prints a ledger per table: read, created, dropped. On this file, all 131 tasks and 212 links came across; 102 of 417 resource assignments did not, and the screen says so.</p>
+<p style="margin:0">The file was written by a P6 version outside the supported range, so read this as a preview of the process, not a parity result. Parity on our own library: see Figures.</p>
+</section>
+</div>
+
+<section id="security" aria-labelledby="h-sec" style="margin-top:36px;border-top:3px double #111;padding-top:16px">
+<h2 id="h-sec" style="margin:0 0 10px;font:900 clamp(28px,3.4vw,44px)/1.1 'Playfair Display',Georgia,serif">Where the schedule goes: nowhere</h2>
+<div style="columns:3 16rem;column-gap:28px;column-rule:1px solid #b9b1a0">
+<p style="margin:0 0 12px"><b>On your hardware.</b> A laptop served from localhost, a single offline file for site laptops, or a self-hosted install on your server. No vendor cloud.</p>
+<p style="margin:0 0 12px"><b>Nothing sent home.</b> The app ships without tracking libraries. Crash reports are off by default and copy-only.</p>
+<p style="margin:0 0 12px"><b>AI off by default.</b> Skedy works from rules out of the box. Plug in a local model and the project stays on the machine, or your own key and you pick the provider. Its one tool is to propose an edit.</p>
+<p style="margin:0 0 12px"><b>Self-hosted means it.</b> Read-only containers with every Linux capability dropped, no published app port, the database bound to localhost, OIDC sign-in with roles checked by the server, an audit log that refuses edits.</p>
+</div>
+<div style="border:2px solid #111;padding:12px 16px;margin-top:6px">
+<p style="margin:0 0 4px;font:700 18px/1.2 'Playfair Display',Georgia,serif">Corrections and clarifications</p>
+<p style="margin:0;font-size:15px">This paper does not claim ISO 27001 or SOC 2; there is none today. The app does not encrypt its own database or browser storage. Single sign-on is OIDC; SAML is not built. The 100 → 85 day gain is one synthetic sample at a 600-solution budget, not a guarantee.</p>
+</div>
+</section>
+
+<section id="figures" aria-labelledby="h-fig" style="margin-top:36px;border-top:3px double #111;padding-top:16px">
+<h2 id="h-fig" style="margin:0 0 10px;font:900 clamp(28px,3.4vw,44px)/1.1 'Playfair Display',Georgia,serif">The figures</h2>
+<div style="overflow-x:auto">
+<table style="width:100%;min-width:560px;border-collapse:collapse;font-size:15px">
+<thead><tr style="border-bottom:2px solid #111;text-align:left"><th scope="col" style="padding:6px 8px 6px 0">Measure</th><th scope="col" style="padding:6px 8px">Result</th><th scope="col" style="padding:6px 0 6px 8px">Basis</th></tr></thead>
+<tbody>
+<tr style="border-bottom:1px solid #b9b1a0"><td style="padding:8px 8px 8px 0">PSPLIB j12051_2, levelled</td><td style="padding:8px;font-weight:700">227 d</td><td style="padding:8px 0 8px 8px">P6 312 d and Spider 249 d are PlanLab's published figures; best known 220 d</td></tr>
+<tr style="border-bottom:1px solid #b9b1a0"><td style="padding:8px 8px 8px 0">PSPLIB j30 at the proven optimum</td><td style="padding:8px;font-weight:700">436 / 480</td><td style="padding:8px 0 8px 8px">1,500 evaluations per instance</td></tr>
+<tr style="border-bottom:1px solid #b9b1a0"><td style="padding:8px 8px 8px 0">CPM, 2,880 activities</td><td style="padding:8px;font-weight:700">46 ms</td><td style="padding:8px 0 8px 8px">Measured on a real project file</td></tr>
+<tr style="border-bottom:1px solid #b9b1a0"><td style="padding:8px 8px 8px 0">Real P6 projects round-tripped exact</td><td style="padding:8px;font-weight:700">52 / 52</td><td style="padding:8px 0 8px 8px">Our own project library; in a pilot we run it on your files</td></tr>
+<tr style="border-bottom:1px solid #b9b1a0"><td style="padding:8px 8px 8px 0">DCMA checks agreeing with Acumen Fuse</td><td style="padding:8px;font-weight:700">204 / 204</td><td style="padding:8px 0 8px 8px">Reference checks</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section id="classifieds" aria-labelledby="h-cl" style="margin-top:36px;border-top:3px double #111;padding-top:16px">
+<h2 id="h-cl" style="margin:0 0 10px;font:900 clamp(28px,3.4vw,44px)/1.1 'Playfair Display',Georgia,serif">Classifieds</h2>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:12px;font-size:15px;line-height:1.45">
+<div style="border:1px solid #111;padding:12px"><b style="text-transform:uppercase;letter-spacing:.04em">Planner seat.</b> USD 1,200 per user / year (≈ IDR 19.8 million). CPM, levelling, optimisation, DCMA 14, P6 XER in and out. Assistant on rules, a local model or your own key.</div>
+<div style="border:1px solid #111;padding:12px"><b style="text-transform:uppercase;letter-spacing:.04em">Project team.</b> USD 9,000 per year, up to 10 users (≈ IDR 148.5 million). Monte Carlo risk, delay analysis, reviews with an audit trail, self-hosted on your server.</div>
+<div style="border:1px solid #111;padding:12px"><b style="text-transform:uppercase;letter-spacing:.04em">Enterprise.</b> From USD 48,000 per year, up to 40 users (≈ IDR 792 million). On-premise or private cloud, OIDC single sign-on, NDA and DPA.</div>
+<div style="border:3px double #111;padding:12px"><b style="text-transform:uppercase;letter-spacing:.04em">Pilot wanted.</b> One live project, 6 to 8 weeks, USD 6,000. Credited to the first year if converted within 60 days. <a href="#demo" style="display:inline-flex;align-items:center;min-height:44px;font-weight:700">Start a paid pilot</a></div>
+</div>
+<p style="margin:8px 0 0;font-size:13px;color:#4a4a4a">Indicative list prices, excluding taxes.</p>
+<div style="margin-top:20px;display:flex;flex-wrap:wrap;gap:20px 32px">
+<div style="flex:1 1 360px">
+<p style="margin:0 0 6px;font:700 20px/1.2 'Playfair Display',Georgia,serif">Questions buyers ask</p>
+<p style="margin:0 0 8px"><b>Q. Will you sign an NDA first?</b> Yes, always before any schedule is shared. Until then we demo on samples like these.</p>
+<p style="margin:0 0 8px"><b>Q. How close is it to P6?</b> It reads and writes XER, P6 XML and MS Project XML; where your client mandates P6, it works alongside it.</p>
+<p style="margin:0"><b>Q. Fully on-premise?</b> Yes: self-hosted Docker, or the offline single file, a lighter edition.</p>
+</div>
+<div id="demo" style="flex:1 1 360px;border:3px solid #111;padding:16px;background:#fff">
+<p style="margin:0 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#4a4a4a">Reply coupon</p>
+<p style="margin:0 0 8px;font:900 26px/1.15 'Playfair Display',Georgia,serif">Private demo, your terms.</p>
+<p style="margin:0 0 14px">On a sample schedule, or on a sanitised copy of yours under NDA. Demoed by planners who run EPCI schedules in Indonesia.</p>
+<div style="display:flex;flex-wrap:wrap;gap:10px"><a href="#demo" style="min-height:48px;display:inline-flex;align-items:center;padding:0 20px;background:#111;color:#f4f1ea;text-decoration:none;font-weight:700">Book a private demo</a><a href="#demo" style="min-height:48px;display:inline-flex;align-items:center;padding:0 18px;border:2px solid #111;text-decoration:none;font-weight:700">Start a paid pilot</a></div>
+</div>
+</div>
+</section>
+
+<p style="margin:32px 0 0;padding-top:8px;border-top:1px solid #111;font-size:13px;color:#4a4a4a">Pictures: Solvarium screens captured 15 Nov 2026 on the built-in offshore installation sample and Oracle's public P6 demo file. Primavera and P6 are trademarks of Oracle. Spider Project is a trademark of its owner. No people are quoted in this paper.</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":6000}}'>
+class Component extends DCLogic {
+  screens() {
+    return [
+      { id: 'gantt', label: 'Schedule', url: '/_blob/1e1be43352b3e85bee7c590ce6696b21', alt: 'Gantt filtered to the 19 critical activities of the offshore sample: red bars from Notice to proceed on 01-Jan-20 to Handover on 03-Mar-20; 63d', caption: 'The critical path, 19 activities, 63 days.' },
+      { id: 'lev', label: 'Levelling', url: '/_blob/652b4a30043954d1b792c949c4bd1f9e', alt: 'Resource loading after Level now, day buckets: every resource at or under capacity, overloads 0; status bar 100 d, finish 09-Apr-20', caption: 'Resource loading after Level now: no red left.' },
+      { id: 'dcma', label: 'DCMA 14', url: '/_blob/9176afe4813337d80df9b433b58b95d6', alt: 'DCMA 14-point table: 9 pass, 0 warn, 1 fail, 3 not computable; #3 Lags 9 of 110, 8.2 percent, fail; thresholds at DCMA-EA PAM 200.1 defaults', caption: 'DCMA 14: three checks need a baseline and say so.' },
+      { id: 'risk', label: 'Risk', url: '/_blob/bf7a963baf1b09ed6d925ce983278831', alt: 'Monte Carlo histogram and S-curve for the as-built dossier: P10 30/03, P50 05/04, P80 11/04, P90 14/04; 10,000 iterations, seed 42, converged', caption: 'Monte Carlo, 10,000 runs, seed 42.' },
+      { id: 'tia', label: 'Delay analysis', url: '/_blob/42072ba5bc69e0359577923391822cf7', alt: 'Time impact analysis: delay event EV-01 Late approval of jacket 3 sea-fastening design, fragnet F-01 of 8 days tied in after P3J10; days of impact P3T99 +8, L099 +8, finish +8, not saved', caption: 'A time impact analysis with a fragnet. The delay event was typed in for this picture; it is not part of the sample.' },
+      { id: 'drag', label: 'Drag', url: '/_blob/8049da7b81a326bf676ea98ed9d71871', alt: 'Drag calculator, CPM: P3J10 Load out jacket 3 and four more activities at +4d and USD 160k each; acceleration what-if with net payoff +USD 60k', caption: 'Critical-path drag in days and dollars, with an acceleration what-if.' }
+    ];
+  }
+  renderVals() {
+    const st = this.state || {};
+    const tab = st.tab || 'gantt';
+    const all = this.screens();
+    const tabs = all.map((t) => ({ ...t, pick: () => this.setState({ tab: t.id }), on: t.id === tab ? 'true' : 'false', look: t.id === tab ? 'background:#111;color:#f4f1ea' : 'background:transparent;color:#111' }));
+    const cmp = st.cmp == null ? 50 : st.cmp;
+    return { tabs, cur: all.find((t) => t.id === tab), cmp, cmpPct: cmp + '%', clip: 'inset(0 ' + (100 - cmp) + '% 0 0)', onCmp: (e) => this.setState({ cmp: Number(e.target.value) }) };
+  }
+}
+</script>
+</body>
+</html>

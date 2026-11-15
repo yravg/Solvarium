@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>07 Swiss Plates</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#0a0a0a}a:hover{color:#d0021b}
+@media (max-width: 760px){.sp{grid-column:1 / -1 !important}.gk{display:none !important}}
+</style>
+</helmet>
+<div style="background: #ffffff; color: #0a0a0a; font-family: 'Inter Tight', 'Helvetica Neue', Arial, sans-serif; font-variant-numeric: tabular-nums; line-height: 1.45">
+
+<header style="max-width: 1280px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 64px)">
+<div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 8px; align-items: center; padding: 16px 0; border-bottom: 2px solid #0a0a0a">
+<a href="#top" class="sp" style="grid-column: span 3; display: inline-flex; align-items: center; min-height: 44px; font-size: 22px; font-weight: 800; letter-spacing: -0.03em; text-decoration: none">Solvarium</a>
+<nav aria-label="Sections" class="sp" style="grid-column: span 6; display: flex; flex-wrap: wrap; column-gap: 24px; font-size: 15px; font-weight: 500">
+<a href="#plates" style="display: inline-flex; align-items: center; min-height: 44px; text-decoration: none">Plates</a>
+<a href="#privacy" style="display: inline-flex; align-items: center; min-height: 44px; text-decoration: none">Privacy</a>
+<a href="#proof" style="display: inline-flex; align-items: center; min-height: 44px; text-decoration: none">Proof</a>
+<a href="#price" style="display: inline-flex; align-items: center; min-height: 44px; text-decoration: none">Price</a>
+<a href="#faq" style="display: inline-flex; align-items: center; min-height: 44px; text-decoration: none">Questions</a>
+</nav>
+<div class="sp" style="grid-column: span 3; display: flex; justify-content: flex-end">
+<a href="#demo" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; background: #d0021b; color: #ffffff; font-weight: 600; text-decoration: none">Book a private demo</a>
+</div>
+</div>
+<div class="gk" aria-hidden="true" style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; font-size: 11px; font-weight: 500; color: #4a4a4a">
+<sc-for list="{{cols}}" as="c" hint-placeholder-count="12"><span style="border-left: 1px solid #0a0a0a; padding: 4px 6px">{{c}}</span></sc-for>
+</div>
+</header>
+
+<section id="top" style="max-width: 1280px; margin: 0 auto; padding: 40px clamp(16px, 4vw, 64px) 0">
+<div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 28px; align-items: end">
+<div class="sp" style="grid-column: span 8">
+<p style="margin: 0 0 18px; font-size: 14px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase">Scheduling engine for EPCI planners</p>
+<h1 style="margin: 0; font-size: clamp(40px, 5.2vw, 76px); line-height: 0.98; letter-spacing: -0.035em; font-weight: 700">The engine comes to the schedule. Not the other way round.</h1>
+</div>
+<div class="sp" style="grid-column: span 4; display: flex; flex-direction: column; gap: 20px">
+<p style="margin: 0; font-size: 18px">Your schedule never leaves your network. Solvarium levels, optimises and checks Primavera P6 schedules on your own laptop or your own server: no upload, no vendor cloud. The assistant is off until you switch it on, and it only proposes.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<a href="#demo" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; background: #d0021b; color: #ffffff; font-weight: 600; text-decoration: none">Book a private demo</a>
+<a href="#demo" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border: 2px solid #0a0a0a; font-weight: 600; text-decoration: none">Start a paid pilot</a>
+</div>
+</div>
+</div>
+<figure style="margin: 40px 0 0; padding-top: 14px; border-top: 2px solid #0a0a0a">
+<img src="/_blob/1e1be43352b3e85bee7c590ce6696b21" alt="Solvarium Gantt filtered to the 19 critical activities of the offshore installation sample: red bars cascade from notice to proceed on 01-Jan-20 to handover on 03-Mar-20, with the data date and the wd85 deadline line; status bar DUR 63 d, OVERLOAD 48, FINISH 03-Mar-20" style="display: block; width: 100%; height: auto; border: 1px solid #0a0a0a">
+<figcaption style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; padding-top: 12px; font-size: 15px">
+<span class="sp" style="grid-column: span 2; color: #d0021b; font-weight: 700">Plate 01</span>
+<span class="sp" style="grid-column: span 10">Schedule, critical activities only. Offshore installation campaign, sample data: 19 critical activities, 63 d, finish 03-Mar-20, deadline line at wd 85. The real app, not a drawing.</span>
+</figcaption>
+</figure>
+</section>
+
+<section id="privacy" style="max-width: 1280px; margin: 0 auto; padding: 96px clamp(16px, 4vw, 64px) 0">
+<div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 24px; border-top: 2px solid #0a0a0a; padding-top: 16px">
+<p class="sp" style="grid-column: span 3; margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase">02 / Privacy</p>
+<div class="sp" style="grid-column: span 9">
+<h2 style="margin: 0; font-size: clamp(32px, 4vw, 56px); line-height: 1; letter-spacing: -0.03em; font-weight: 700">Four places it runs. None of them is ours.</h2>
+<p style="margin: 20px 0 0; max-width: 680px; font-size: 18px">Schedule data sent to us: none, unless you turn on Solvarium credits. Telemetry: none, the app has no tracking code. Our hosted demo is for sample projects only; real schedules run on your hardware.</p>
+</div>
+</div>
+<ol style="list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 24px">
+<sc-for list="{{places}}" as="pl" hint-placeholder-count="4">
+<li style="border-top: 1px solid #0a0a0a; padding-top: 12px"><span style="display: block; font-size: 64px; font-weight: 700; line-height: 1; letter-spacing: -0.04em">{{pl.n}}</span><strong style="display: block; margin-top: 12px; font-size: 18px">{{pl.h}}</strong><span style="display: block; margin-top: 6px; color: #4a4a4a">{{pl.t}}</span></li>
+</sc-for>
+</ol>
+</section>
+
+<section id="plates" style="max-width: 1280px; margin: 0 auto; padding: 96px clamp(16px, 4vw, 64px) 0">
+<div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 24px; border-top: 2px solid #0a0a0a; padding-top: 16px">
+<p class="sp" style="grid-column: span 3; margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase">03 / Plates</p>
+<div class="sp" style="grid-column: span 9">
+<h2 style="margin: 0; font-size: clamp(32px, 4vw, 56px); line-height: 1; letter-spacing: -0.03em; font-weight: 700">Six whole screens. One sample schedule.</h2>
+<p style="margin: 20px 0 0; max-width: 680px; font-size: 18px">Each plate is a screenshot of the running app on its built-in offshore sample, or on Oracle's public P6 demo file. Pick a plate.</p>
+</div>
+</div>
+<div role="tablist" aria-label="Real screens" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 32px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+<button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="min-height: 44px; padding: 0 16px; border: 1px solid #0a0a0a; border-radius: 0; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; {{t.look}}">{{t.no}} {{t.label}}</button>
+</sc-for>
+</div>
+<figure role="tabpanel" aria-label="{{cur.title}}" style="margin: 24px 0 0">
+<img src="{{cur.url}}" alt="{{cur.alt}}" style="display: block; width: 100%; height: auto; border: 1px solid #0a0a0a">
+<figcaption style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 12px; padding-top: 16px; align-items: start">
+<span class="sp" style="grid-column: span 2; color: #d0021b; font-size: clamp(64px, 8vw, 120px); font-weight: 700; line-height: 0.85; letter-spacing: -0.05em">{{cur.no}}</span>
+<strong class="sp" style="grid-column: span 3; font-size: 20px; line-height: 1.2">Plate {{cur.no}}. {{cur.title}}</strong>
+<span class="sp" style="grid-column: span 7; font-size: 16px">{{cur.caption}}</span>
+</figcaption>
+</figure>
+</section>
+
+<section id="compare" style="max-width: 1280px; margin: 0 auto; padding: 96px clamp(16px, 4vw, 64px) 0">
+<div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 24px; border-top: 2px solid #0a0a0a; padding-top: 16px">
+<p class="sp" style="grid-column: span 3; margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase">04 / Before, after</p>
+<div class="sp" style="grid-column: span 9">
+<h2 style="margin: 0; font-size: clamp(32px, 4vw, 56px); line-height: 1; letter-spacing: -0.03em; font-weight: 700">Plate 08. Same window, before and after Level now.</h2>
+<p style="margin: 20px 0 0; max-width: 680px; font-size: 18px">Resource loading, day buckets, same scale. Left of the cut: the unlevelled CPM plan, red where demand passes the dashed capacity line. Right of the cut: after levelling.</p>
+</div>
+</div>
+<div style="position: relative; margin-top: 32px; border: 1px solid #0a0a0a">
+<img src="/_blob/9daf87ec52ec94fb08113ab85d41d25e" alt="Resource loading after Level now: every vessel and crew sits at or under its dashed capacity line, after levelling 0 overloaded resource-days" style="display: block; width: 100%; height: auto">
+<img src="/_blob/76405b2cc925939bbf3e0158960b3883" alt="The same resource loading before levelling: red bars above the dashed lines, heavy-lift vessel peak 5 against 1 available, 48 overloaded resource-days" style="position: absolute; inset: 0; width: 100%; height: 100%; clip-path: {{clip}}">
+<div aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: {{cut}}; width: 3px; margin-left: -1px; background: #d0021b"></div>
+</div>
+<label for="cmp-swiss" style="display: block; margin-top: 16px; font-size: 15px; font-weight: 600">Drag to compare: before levelling, left; after, right</label>
+<input id="cmp-swiss" type="range" min="0" max="100" value="{{cmp}}" onChange="{{onCmp}}" onInput="{{onCmp}}" style="display: block; width: 100%; min-height: 44px; accent-color: #d0021b">
+<dl style="margin: 32px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 24px">
+<sc-for list="{{nums}}" as="nm" hint-placeholder-count="4">
+<div style="border-top: 1px solid #0a0a0a; padding-top: 10px"><dt style="font-size: 15px; color: #4a4a4a">{{nm.l}}</dt><dd style="margin: 0; font-size: clamp(64px, 8vw, 120px); font-weight: 700; line-height: 1; letter-spacing: -0.05em; color: {{nm.c}}">{{nm.v}}</dd></div>
+</sc-for>
+</dl>
+<p style="margin: 20px 0 0; max-width: 760px; font-size: 16px">A buildable plan costs days. Optimize then searched activity orders on the levelled plan: 100 d to 85 d on this sample, overload still 0.</p>
+</section>
+
+<section id="skedy" style="max-width: 1280px; margin: 0 auto; padding: 96px clamp(16px, 4vw, 64px) 0">
+<div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 24px; border-top: 2px solid #0a0a0a; padding-top: 16px">
+<p class="sp" style="grid-column: span 3; margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase">05 / Skedy</p>
+<div class="sp" style="grid-column: span 9">
+<h2 style="margin: 0; font-size: clamp(32px, 4vw, 56px); line-height: 1; letter-spacing: -0.03em; font-weight: 700">Plate 09. Skedy proposes. A person approves every change.</h2>
+<blockquote style="margin: 28px 0 0; padding: 0; font-size: clamp(22px, 2.4vw, 32px); line-height: 1.25; font-weight: 500; letter-spacing: -0.01em">“I will subtract 2 days from the duration of #P3J30 Tow jacket 3 to field. Nothing is written until you accept.”</blockquote>
+<p style="margin: 12px 0 0; font-size: 15px; color: #4a4a4a">Skedy, verbatim, answering the typed request “Shorten #P3J30 by 2 days”. Rules · 0.1 s, no AI model connected.</p>
+</div>
+</div>
+<figure style="margin: 32px 0 0">
+<img src="/_blob/b9bf75c74e2ffea11980f1d470b1e6f0" alt="Skedy's proposal card: finish 01-Mar-20, cost 45027000 to 43796000, overloaded resource-days 48 to 49, 1 change in 1 activity; P3J30 Tow jacket 3 to field, duration 7d struck through and 5d new; Accept this proposal with Reject and Accept buttons; auto-apply off" style="display: block; width: 100%; height: auto; border: 1px solid #0a0a0a">
+<figcaption style="padding-top: 12px; font-size: 15px"><span style="color: #d0021b; font-weight: 700">Plate 09</span> The proposal card. Accept commits 1 change; Reject writes nothing.</figcaption>
+</figure>
+<dl style="margin: 32px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 24px">
+<sc-for list="{{eff}}" as="ef" hint-placeholder-count="3">
+<div style="border-top: 1px solid #0a0a0a; padding-top: 10px"><dt style="font-size: 15px; color: #4a4a4a">{{ef.l}}</dt><dd style="margin: 4px 0 0; font-size: 28px; font-weight: 700">{{ef.v}}</dd></div>
+</sc-for>
+</dl>
+<p style="margin: 24px 0 0; max-width: 760px; font-size: 17px">Skedy works from rules out of the box. Plug in a local model or your own key if you want; it still has one tool: propose.</p>
+</section>
+
+<section id="proof" style="max-width: 1280px; margin: 0 auto; padding: 96px clamp(16px, 4vw, 64px) 0">
+<div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 24px; border-top: 2px solid #0a0a0a; padding-top: 16px">
+<p class="sp" style="grid-column: span 3; margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase">06 / Proof</p>
+<h2 class="sp" style="grid-column: span 9; margin: 0; font-size: clamp(32px, 4vw, 56px); line-height: 1; letter-spacing: -0.03em; font-weight: 700">Numbers you can rerun.</h2>
+</div>
+<dl style="margin: 40px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); column-gap: 24px; row-gap: 40px">
+<sc-for list="{{proof}}" as="pr" hint-placeholder-count="6">
+<div style="display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 10px; border-top: 1px solid #0a0a0a; padding-top: 10px"><dt style="font-size: 16px">{{pr.t}}</dt><dd style="margin: 0; font-size: clamp(56px, 7vw, 104px); font-weight: 700; line-height: 1; letter-spacing: -0.05em; color: {{pr.c}}">{{pr.n}}</dd></div>
+</sc-for>
+</dl>
+<p style="margin: 40px 0 0; padding-top: 12px; border-top: 1px solid #0a0a0a; max-width: 900px; font-size: 16px"><strong>On the plates above, sample data:</strong> 48 to 0 overloaded resource-days; 100 d to 85 d after Optimize, about 3 s, 600 solutions, on this sample only; DCMA 14: 9 pass · 0 warn · 1 fail · 3 not computable, because without a baseline 3 checks are not computable; Monte Carlo 10,000 iterations, seed 42: P50 05/04, P80 11/04.</p>
+</section>
+
+<section id="price" style="max-width: 1280px; margin: 0 auto; padding: 96px clamp(16px, 4vw, 64px) 0">
+<div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 24px; border-top: 2px solid #0a0a0a; padding-top: 16px">
+<p class="sp" style="grid-column: span 3; margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase">07 / Price</p>
+<h2 class="sp" style="grid-column: span 9; margin: 0; font-size: clamp(32px, 4vw, 56px); line-height: 1; letter-spacing: -0.03em; font-weight: 700">One list. Every tier stays on your hardware.</h2>
+</div>
+<div style="margin-top: 32px; overflow-x: auto">
+<table style="width: 100%; min-width: 640px; border-collapse: collapse; font-size: 17px; text-align: left">
+<thead><tr style="border-bottom: 2px solid #0a0a0a"><th scope="col" style="padding: 10px 12px 10px 0; font-weight: 600">Tier</th><th scope="col" style="padding: 10px 12px; font-weight: 600">Users</th><th scope="col" style="padding: 10px 12px; font-weight: 600">USD per year</th><th scope="col" style="padding: 10px 0 10px 12px; font-weight: 600">≈ IDR</th></tr></thead>
+<tbody>
+<tr style="border-bottom: 1px solid #0a0a0a"><th scope="row" style="padding: 16px 12px 16px 0; font-size: 24px; font-weight: 700">Planner</th><td style="padding: 16px 12px">1</td><td style="padding: 16px 12px; font-size: 24px; font-weight: 700">1,200 per user</td><td style="padding: 16px 0 16px 12px">19.8 million</td></tr>
+<tr style="border-bottom: 1px solid #0a0a0a"><th scope="row" style="padding: 16px 12px 16px 0; font-size: 24px; font-weight: 700">Project team</th><td style="padding: 16px 12px">up to 10</td><td style="padding: 16px 12px; font-size: 24px; font-weight: 700">9,000</td><td style="padding: 16px 0 16px 12px">148.5 million</td></tr>
+<tr style="border-bottom: 1px solid #0a0a0a"><th scope="row" style="padding: 16px 12px 16px 0; font-size: 24px; font-weight: 700">Enterprise</th><td style="padding: 16px 12px">up to 40</td><td style="padding: 16px 12px; font-size: 24px; font-weight: 700">from 48,000</td><td style="padding: 16px 0 16px 12px">792 million</td></tr>
+</tbody>
+</table>
+</div>
+<div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 16px; margin-top: 32px; align-items: center">
+<p class="sp" style="grid-column: span 8; margin: 0; font-size: 18px"><strong style="color: #d0021b">Paid pilot.</strong> 6 to 8 weeks, one live project, USD 6,000. Credited to your first year if you convert within 60 days.</p>
+<div class="sp" style="grid-column: span 4; display: flex; justify-content: flex-end"><a href="#demo" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border: 2px solid #0a0a0a; font-weight: 600; text-decoration: none">Start a paid pilot</a></div>
+</div>
+<p style="margin: 16px 0 0; font-size: 14px; color: #4a4a4a">Indicative list prices, excluding taxes. Rupiah at USD 1 = IDR 16,500; final terms by contract.</p>
+</section>
+
+<section id="faq" style="max-width: 1280px; margin: 0 auto; padding: 96px clamp(16px, 4vw, 64px) 0">
+<div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 24px; border-top: 2px solid #0a0a0a; padding-top: 16px">
+<p class="sp" style="grid-column: span 3; margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase">08 / Questions</p>
+<h2 class="sp" style="grid-column: span 9; margin: 0; font-size: clamp(32px, 4vw, 56px); line-height: 1; letter-spacing: -0.03em; font-weight: 700">What IT and procurement ask first.</h2>
+</div>
+<div style="margin-top: 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); column-gap: 24px; row-gap: 32px">
+<div style="border-top: 1px solid #0a0a0a; padding-top: 12px"><h3 style="margin: 0; font-size: 20px">Q1 What does the AI see?</h3><p style="margin: 8px 0 0">Nothing until you switch it on. With a local model the project stays on the machine. With your own cloud key, the provider you picked receives the project summary, activities with dates and float, and any excerpts you attach. Either way it can only propose.</p></div>
+<div style="border-top: 1px solid #0a0a0a; padding-top: 12px"><h3 style="margin: 0; font-size: 20px">Q2 How close is it to Primavera P6?</h3><p style="margin: 8px 0 0">It reads and writes XER, P6 XML and MS Project XML. On our own library of 52 real P6 projects the round trip is exact. In a pilot we run the same check on your files. Where your client mandates P6, it works alongside P6.</p></div>
+<div style="border-top: 1px solid #0a0a0a; padding-top: 12px"><h3 style="margin: 0; font-size: 20px">Q3 Do you hold ISO 27001 or SOC 2?</h3><p style="margin: 8px 0 0">Not today. You get our security architecture, test evidence and written answers to your questionnaire instead.</p></div>
+</div>
+</section>
+
+<section id="demo" style="margin-top: 96px; background: #0a0a0a; color: #ffffff">
+<div style="max-width: 1280px; margin: 0 auto; padding: 72px clamp(16px, 4vw, 64px)">
+<div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 28px; align-items: end">
+<h2 class="sp" style="grid-column: span 8; margin: 0; font-size: clamp(44px, 6.4vw, 96px); line-height: 0.95; letter-spacing: -0.035em; font-weight: 700">Book a private demo.</h2>
+<div class="sp" style="grid-column: span 4; display: flex; flex-direction: column; gap: 18px">
+<p style="margin: 0; font-size: 18px">On a sample schedule, or on a sanitised copy of yours under NDA. Built and demoed by planners who run EPCI schedules in Indonesia.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<a href="#demo" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; background: #d0021b; color: #ffffff; font-weight: 600; text-decoration: none">Book a private demo</a>
+<a href="#demo" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border: 2px solid #ffffff; color: #ffffff; font-weight: 600; text-decoration: none">Start a paid pilot</a>
+</div>
+</div>
+</div>
+<p style="margin: 64px 0 0; padding-top: 14px; border-top: 1px solid #ffffff; font-size: 13px; color: #d4d4d4">Plates: the running Solvarium app on its built-in synthetic sample and on Oracle's public P6 demo file, captured 15 Nov 2026. Primavera and P6 are trademarks of Oracle. Spider Project is a trademark of its owner. Solvarium is not affiliated with either.</p>
+</div>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":8200}}'>
+class Component extends DCLogic {
+screens() {
+return [
+{ id: 'import', no: '02', label: 'Import', title: 'P6 XER import, detect step', url: '/_blob/68a93a672a1097870853c5d62d760ab5', alt: "SolvaImport wizard on Oracle's public P6 demo file EC00610.xer: file checks 3 of 3 passed, then 131 activities, 212 links, 24 resources and 3 calendars, with the badge preview, nothing written", caption: "Oracle's public P6 demo file, read before anything is loaded: 3 of 3 file checks passed; 131 activities, 212 links, 24 resources, 3 calendars. The badge says it plainly: preview, nothing written." },
+{ id: 'opt', no: '03', label: 'Optimise', title: 'Optimize on the levelled plan', url: '/_blob/befa11247f3938d3a04856021bc50c18', alt: 'Optimiser progress card over the levelled resource histogram: solutions tried 420 of 600, improvements found 5, best so far 85 d; status bar DUR 85 d, OVERLOAD 0, FINISH 25-Mar-20', caption: 'The search reorders activities on the already levelled plan. On this sample: 100 d down to 85 d with overload still 0, in about 3 seconds and 600 solutions. It never hands back a longer schedule than it was given.' },
+{ id: 'dcma', no: '04', label: 'DCMA 14', title: 'DCMA 14-point check', url: '/_blob/9176afe4813337d80df9b433b58b95d6', alt: 'DCMA 14-point table for Update 1: 9 pass, 0 warn, 1 fail, 3 not computable, with numerator, denominator, threshold and GAO reference per check, beside the thresholds panel set to DCMA-EA PAM 200.1 defaults', caption: '9 pass · 0 warn · 1 fail · 3 not computable. Lags fail: 9 of 110 links, 8.2 % against 5 %. Without a baseline, checks 11, 13 and 14 are not computable, and the table says so instead of passing them. Thresholds: PAM 200.1 defaults, editable per project.' },
+{ id: 'risk', no: '05', label: 'Risk', title: 'Monte Carlo, P50 and P80', url: '/_blob/bf7a963baf1b09ed6d925ce983278831', alt: 'SolvaRisk results for D020 Compile as-built dossier: finish histogram with cumulative curve, P10 30/03, P50 05/04, P80 11/04, P90 14/04, and a P10 to P90 table for three milestones; 10,000 iterations, seed 42, converged', caption: '10,000 iterations, seed 42, sampled on the levelled plan. As-built dossier: P50 05/04, P80 11/04 (dates in 2020). The CPM finish 03/03 sits at P0, and the merge-bias note under the chart says why.' },
+{ id: 'net', no: '06', label: 'Network', title: 'Activity network', url: '/_blob/7ac18a32cb11379caa563a89cdc62c96', alt: 'Layered activity-on-node network of the offshore sample: boxes with ID, name, duration and start; the critical chain from M010 through P3J10, P3J20, P3J30 and P3J50 in red; SS links dashed with their lag', caption: '80 of 80 activities, ranked by their longest predecessor chain. Critical nodes and links in red; dashed links are SS, FF or SF with the lag shown. Captured after Skedy’s accepted edit, so P3J30 reads 5 wd.' },
+{ id: 'tia', no: '07', label: 'Delay', title: 'Time impact analysis', url: '/_blob/42072ba5bc69e0359577923391822cf7', alt: 'Fragnet editor: delay event EV-01 Late approval of jacket 3 sea-fastening design, fragnet F-01 Wait for sea-fastening design approval 8 d, links P3J10 to F-01 and F-01 to P3J20, and a days-of-impact table with +8 at P3T99, L099 and the finish', caption: 'One delay event, typed in for this capture: an 8-day fragnet tied in after P3J10. Sequential method (MIP 3.7): +8 working days at the finish. It stays a proposal until saved; this one was not saved.' }
+];
+}
+places() {
+return [
+{ n: '1', h: 'In your browser', t: 'Local-first, served from localhost. No server of ours anywhere in the path.' },
+{ n: '2', h: 'On your server', t: 'Self-hosted Docker: your single sign-on, your backups, read-only containers, an append-only audit log.' },
+{ n: '3', h: 'Offline, one file', t: 'One HTML file that opens with no network at all. A lighter edition: some windows stay closed.' },
+{ n: '4', h: 'Desktop app, pre-release', t: 'Engine bound to 127.0.0.1. On request during a pilot; installers are not code-signed yet.' }
+];
+}
+proof() {
+const k = '#0a0a0a';
+return [
+{ n: '46 ms', c: k, t: 'Critical path for 2,880 activities, forward and backward pass. Measured on a real project file.' },
+{ n: '227 d', c: '#d0021b', t: "PSPLIB j12051_2 levelled, replayed on every test run. PlanLab's published figures: P6 312 d, Spider 249 d. Best known 220 d." },
+{ n: '436/480', c: k, t: 'PSPLIB j30 instances where levelling reaches the proven optimum, at 1,500 evaluations.' },
+{ n: '52/52', c: k, t: 'Real P6 projects round-tripped exact, on our own project library. In a pilot we run the same check on your files.' },
+{ n: '204/204', c: k, t: 'DCMA reference checks that agree with Acumen Fuse.' },
+{ n: '1, 4, 8', c: k, t: 'Workers. The same Monte Carlo seed gives the same result hash on each.' }
+];
+}
+renderVals() {
+const st = this.state || {};
+const tab = st.tab || 'import';
+const all = this.screens();
+const tabs = all.map((t) => ({ ...t, pick: () => this.setState({ tab: t.id }), on: t.id === tab ? 'true' : 'false', look: t.id === tab ? 'background:#0a0a0a;color:#ffffff' : 'background:#ffffff;color:#0a0a0a' }));
+const cmp = st.cmp == null ? 50 : st.cmp;
+const k = '#0a0a0a';
+const nums = [{ l: 'Overloaded resource-days, CPM', v: '48', c: k }, { l: 'After Level now', v: '0', c: '#d0021b' }, { l: 'Duration, CPM', v: '63 d', c: k }, { l: 'Levelled, finish 09-Apr-20', v: '100 d', c: k }];
+const eff = [{ l: 'Project duration', v: '63d to 61d (\u22122d)' }, { l: 'Finish', v: '01-Mar-20' }, { l: 'Overloaded resource-days', v: '48 to 49 (+1)' }];
+return { nums, eff, places: this.places(), proof: this.proof(), cols: ['01','02','03','04','05','06','07','08','09','10','11','12'], tabs, cur: all.find((t) => t.id === tab), cmp, cut: cmp + '%', clip: 'inset(0 ' + (100 - cmp) + '% 0 0)', onCmp: (e) => this.setState({ cmp: Number(e.target.value) }) };
+}
+}
+</script>
+</body>
+</html>

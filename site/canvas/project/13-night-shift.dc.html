@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>13 Night Shift</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&amp;family=Barlow+Condensed:wght@600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#12161d}
+a{color:#eef1f4}a:hover{color:#ffd23f}
+</style>
+</helmet>
+<div style="background: #12161d; color: #eef1f4; font-family: 'Barlow', system-ui, sans-serif; font-size: 17px; line-height: 1.5">
+
+<header style="max-width: 1280px; margin: 0 auto; padding: 16px clamp(16px, 4vw, 64px); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; border-bottom: 1px solid #2b323d">
+<a href="#top" style="display: inline-flex; align-items: center; gap: 12px; min-height: 44px; text-decoration: none"><strong style="font-family: 'Barlow Condensed', sans-serif; font-size: 26px; letter-spacing: 0.02em">SOLVARIUM</strong><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #a7b0bc">NIGHT SHIFT · SITE OFFICE</span></a>
+<nav aria-label="Sections" style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; font-size: 16px">
+<a href="#screens" style="display: inline-flex; align-items: center; min-height: 44px">Screens</a>
+<a href="#skedy" style="display: inline-flex; align-items: center; min-height: 44px">Skedy</a>
+<a href="#log" style="display: inline-flex; align-items: center; min-height: 44px">Proof</a>
+<a href="#price" style="display: inline-flex; align-items: center; min-height: 44px">Price</a>
+<a href="#demo" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; background: #ffd23f; color: #12161d; font-weight: 600; text-decoration: none; border-radius: 4px">Book a private demo</a>
+</nav>
+</header>
+
+<section id="top" style="max-width: 1280px; margin: 0 auto; padding: 56px clamp(16px, 4vw, 64px) 0; display: flex; flex-wrap: wrap; align-items: center; gap: 48px">
+<div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 22px">
+<p style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 13px; letter-spacing: 0.06em; color: #a7b0bc">EVENING SHIFT · UPDATE 1 · OFFSHORE INSTALLATION CAMPAIGN (SAMPLE)</p>
+<h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: clamp(40px, 4vw, 60px); line-height: 1; font-weight: 700">The update is due at 07:00. Your schedule never leaves your network.</h1>
+<p style="margin: 0; color: #c9d0d8; font-size: 19px">Solvarium levels, optimises and health-checks Primavera P6 schedules on the planner's laptop or your own server. No upload, no vendor cloud. The assistant is off until you switch it on, and it only proposes.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<a href="#demo" style="display: inline-flex; align-items: center; min-height: 52px; padding: 0 24px; background: #ffd23f; color: #12161d; font-size: 18px; font-weight: 600; text-decoration: none; border-radius: 4px">Book a private demo</a>
+<a href="#demo" style="display: inline-flex; align-items: center; min-height: 52px; padding: 0 24px; border: 1px solid #8b95a3; font-size: 18px; font-weight: 500; text-decoration: none; border-radius: 4px">Start a paid pilot</a>
+</div>
+<p style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #a7b0bc">Every screen on this page is the running app on its built-in sample data, captured on the evening of 15 Nov 2026.</p>
+</div>
+<figure style="flex: 1.5 1 560px; min-width: 0; margin: 0">
+<div style="background: #07090c; padding: 10px; border-radius: 10px; box-shadow: 0 0 0 1px #2b323d, 0 48px 110px -36px rgba(214, 228, 255, 0.34)">
+<img src="/_blob/506b01a411907f6c04b39b375df3908d" alt="Plan dashboard of the offshore installation sample before any edit: finish date 03-Mar-20 with 22 d margin to the deadline, 19 critical activities, budget at completion USD 19.52m, then the health checks, critical path and milestone lists" style="display: block; width: 100%; height: auto; border-radius: 3px">
+</div>
+<div aria-hidden="true" style="width: 18%; height: 18px; margin: 0 auto; background: #1f252e"></div>
+<div aria-hidden="true" style="width: 34%; height: 6px; margin: 0 auto; border-radius: 3px; background: #2b323d"></div>
+<figcaption style="margin-top: 14px; font-size: 15px; color: #c9d0d8"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #a7b0bc">MON-01 · PLAN › DASHBOARD</span><br>Before any edit: finish 03-Mar-20, 22 d margin to the deadline, 19 critical activities, BAC USD 19.52m.</figcaption>
+</figure>
+</section>
+
+<section style="max-width: 1280px; margin: 0 auto; padding: 112px clamp(16px, 4vw, 64px) 0">
+<h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: clamp(34px, 4vw, 54px); line-height: 1.02; font-weight: 700">What leaves your network tonight: nothing.</h2>
+<dl style="margin: 32px 0 0; border-top: 1px solid #2b323d">
+<sc-for list="{{lights}}" as="lt" hint-placeholder-count="5">
+<div style="display: flex; flex-wrap: wrap; gap: 4px 32px; padding: 16px 0; border-bottom: 1px solid #2b323d">
+<dt style="flex: 0 1 280px; font-family: 'IBM Plex Mono', monospace; font-size: 14px; color: #a7b0bc; padding-top: 3px">{{lt.k}}</dt>
+<dd style="flex: 1 1 420px; margin: 0; font-size: 18px"><strong style="font-weight: 600">{{lt.v}}</strong> <span style="color: #c9d0d8">{{lt.d}}</span></dd>
+</div>
+</sc-for>
+</dl>
+</section>
+
+<section id="screens" style="max-width: 1280px; margin: 0 auto; padding: 112px clamp(16px, 4vw, 64px) 0">
+<div style="display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 32px">
+<h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: clamp(34px, 4vw, 54px); line-height: 1.02; font-weight: 700">One monitor. Six real screens.</h2>
+<p style="margin: 0; max-width: 520px; color: #c9d0d8">Switch the input. Each screen is the app as captured, with the figures it showed.</p>
+</div>
+<figure style="margin: 32px 0 0">
+<div style="background: #07090c; padding: 12px; border-radius: 12px; box-shadow: 0 0 0 1px #2b323d, 0 56px 120px -40px rgba(214, 228, 255, 0.3)">
+<img src="{{cur.url}}" alt="{{cur.alt}}" style="display: block; width: 100%; height: auto; border-radius: 3px">
+</div>
+<div role="tablist" aria-label="Real screens" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+<button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="min-height: 44px; padding: 0 16px; border: 1px solid #4a5361; border-radius: 4px; font-family: 'IBM Plex Mono', monospace; font-size: 14px; cursor: pointer; {{t.look}}">{{t.label}}</button>
+</sc-for>
+</div>
+<figcaption style="margin: 18px auto 0; max-width: 820px; text-align: center; font-size: 17px; color: #c9d0d8"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #a7b0bc">{{cur.tag}}</span><br>{{cur.caption}}</figcaption>
+</figure>
+</section>
+
+<section style="max-width: 1280px; margin: 0 auto; padding: 112px clamp(16px, 4vw, 64px) 0">
+<div style="display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 32px">
+<h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: clamp(34px, 4vw, 54px); line-height: 1.02; font-weight: 700">Same screen. Before and after Level now.</h2>
+<p style="margin: 0; max-width: 520px; color: #c9d0d8">Resource loading in week buckets. Red is demand above the dashed capacity line.</p>
+</div>
+<div style="margin-top: 32px; background: #07090c; padding: 12px; border-radius: 12px; box-shadow: 0 0 0 1px #2b323d, 0 56px 120px -40px rgba(214, 228, 255, 0.3)">
+<div style="position: relative">
+<img src="/_blob/3cf1e033f0ac8255e5bbbb24202a060f" alt="Resource loading after Level now, week buckets: every vessel and crew at or under its dashed capacity line, after levelling 0, status bar DUR 100 d, OVERLOAD 0, FINISH 09-Apr-20" style="display: block; width: 100%; height: auto; border-radius: 3px">
+<img src="/_blob/6cf1a436b96b40a902a4648cb005dc07" alt="The same window before levelling: red blocks above the dashed lines, heavy-lift vessel peak 5 against 1 available, 48 overloaded resource-days, status bar DUR 63 d, FINISH 03-Mar-20" style="position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 3px; clip-path: {{clip}}">
+<div aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: {{cut}}; width: 2px; margin-left: -1px; background: #ffd23f"></div>
+</div>
+</div>
+<label for="cmp-night" style="display: block; margin-top: 18px; font-family: 'IBM Plex Mono', monospace; font-size: 14px; color: #c9d0d8">Drag to compare: before levelling, left · after, right</label>
+<input id="cmp-night" type="range" min="0" max="100" value="{{cmp}}" onChange="{{onCmp}}" onInput="{{onCmp}}" style="display: block; width: 100%; min-height: 44px; accent-color: #ffd23f">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 24px; margin-top: 24px">
+<p style="margin: 0"><span style="display: block; font-family: 'Barlow Condensed', sans-serif; font-size: 64px; line-height: 1; font-weight: 700; color: #ffd23f">48 → 0</span><span style="color: #c9d0d8">overloaded resource-days</span></p>
+<p style="margin: 0"><span style="display: block; font-family: 'Barlow Condensed', sans-serif; font-size: 64px; line-height: 1; font-weight: 700">63 → 100 d</span><span style="color: #c9d0d8">the honest price of a buildable plan; finish 09-Apr-20</span></p>
+<p style="margin: 0"><span style="display: block; font-family: 'Barlow Condensed', sans-serif; font-size: 64px; line-height: 1; font-weight: 700">100 → 85 d</span><span style="color: #c9d0d8">after Optimize, overload still 0, on this sample</span></p>
+</div>
+</section>
+
+<section id="skedy" style="max-width: 1280px; margin: 0 auto; padding: 112px clamp(16px, 4vw, 64px) 0">
+<h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: clamp(34px, 4vw, 54px); line-height: 1.02; font-weight: 700">Skedy works the shift with you. It proposes. You sign.</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 40px; margin-top: 32px; align-items: start">
+<figure style="flex: 1.8 1 560px; min-width: 0; margin: 0">
+<div style="background: #07090c; padding: 10px; border-radius: 10px; box-shadow: 0 0 0 1px #2b323d, 0 48px 110px -36px rgba(214, 228, 255, 0.3)">
+<img src="/_blob/59ab738761028b80ce9d70024476f367" alt="Skedy chat in the app for the request Shorten #P3J30 by 2 days: a What changes if you accept table with project duration 63d to 61d, finish 01-Mar-20, cost 45027000 to 43796000, overloaded resource-days 48 to 49; the change P3J30 duration 7d to 5d; Accept this proposal, low impact" style="display: block; width: 100%; height: auto; border-radius: 3px">
+</div>
+<figcaption style="margin-top: 14px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #a7b0bc">MON-02 · HOME › SKEDY · RULES, NO AI MODEL CONNECTED</figcaption>
+</figure>
+<div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<blockquote style="margin: 0; padding: 0; font-size: 22px; line-height: 1.35">“I will subtract 2 days from the duration of #P3J30 Tow jacket 3 to field. Nothing is written until you accept.”</blockquote>
+<p style="margin: 0; color: #c9d0d8">Skedy's reply, verbatim, to the typed request “Shorten #P3J30 by 2 days”.</p>
+<dl style="margin: 0; border-top: 1px solid #2b323d">
+<div style="display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid #2b323d"><dt style="color: #c9d0d8">Project duration</dt><dd style="margin: 0; font-weight: 600; color: #ffd23f">63d to 61d (−2d)</dd></div>
+<div style="display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid #2b323d"><dt style="color: #c9d0d8">Finish</dt><dd style="margin: 0; font-weight: 600">01-Mar-20</dd></div>
+<div style="display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid #2b323d"><dt style="color: #c9d0d8">Overloaded resource-days</dt><dd style="margin: 0; font-weight: 600">48 to 49 (+1)</dd></div>
+</dl>
+<p style="margin: 0">After Accept the app said: <q>1 Edits accepted. CPM schedule replanned.</q> Reject writes nothing. A person approves every change.</p>
+<p style="margin: 0; color: #c9d0d8">Out of the box Skedy works from rules. Plug in a local model or your own key if you want.</p>
+</div>
+</div>
+</section>
+
+<section id="log" style="max-width: 1280px; margin: 0 auto; padding: 112px clamp(16px, 4vw, 64px) 0">
+<h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: clamp(34px, 4vw, 54px); line-height: 1.02; font-weight: 700">Shift log. Real numbers only.</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 48px; margin-top: 32px">
+<div style="flex: 1 1 420px; min-width: 0">
+<h3 style="margin: 0 0 8px; font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 500; color: #a7b0bc">TONIGHT, ON THE SAMPLE</h3>
+<ol style="list-style: none; margin: 0; padding: 0">
+<sc-for list="{{log}}" as="lg" hint-placeholder-count="6">
+<li style="display: flex; gap: 16px; padding: 12px 0; border-bottom: 1px solid #2b323d"><span style="flex: 0 0 64px; font-family: 'IBM Plex Mono', monospace; font-size: 14px; color: #a7b0bc; padding-top: 2px">{{lg.k}}</span><span>{{lg.t}}</span></li>
+</sc-for>
+</ol>
+</div>
+<div style="flex: 1 1 420px; min-width: 0">
+<h3 style="margin: 0 0 8px; font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 500; color: #a7b0bc">THE ENGINE'S RECORD</h3>
+<dl style="margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 24px">
+<sc-for list="{{proof}}" as="pr" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 6px; border-top: 1px solid #2b323d; padding-top: 12px"><dt style="color: #c9d0d8; font-size: 16px">{{pr.t}}</dt><dd style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: 56px; line-height: 1; font-weight: 700; color: #ffd23f">{{pr.n}}</dd></div>
+</sc-for>
+</dl>
+</div>
+</div>
+</section>
+
+<section id="price" style="max-width: 1280px; margin: 0 auto; padding: 112px clamp(16px, 4vw, 64px) 0">
+<h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: clamp(34px, 4vw, 54px); line-height: 1.02; font-weight: 700">Indicative price list.</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 20px; margin-top: 32px">
+<div style="padding: 28px; background: #1a1f28; border: 1px solid #2b323d; border-radius: 8px"><h3 style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 500; color: #a7b0bc">PLANNER</h3><p style="margin: 12px 0 0; font-family: 'Barlow Condensed', sans-serif; font-size: 44px; line-height: 1; font-weight: 700">USD 1,200</p><p style="margin: 6px 0 0">per user / year · ≈ IDR 19.8 million</p><p style="margin: 14px 0 0; color: #c9d0d8">CPM, levelling and optimisation, P6 XER in and out, DCMA 14, the assistant on rules, a local model or your own key.</p></div>
+<div style="padding: 28px; background: #1a1f28; border: 1px solid #2b323d; border-radius: 8px"><h3 style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 500; color: #a7b0bc">PROJECT TEAM</h3><p style="margin: 12px 0 0; font-family: 'Barlow Condensed', sans-serif; font-size: 44px; line-height: 1; font-weight: 700">USD 9,000</p><p style="margin: 6px 0 0">per year, up to 10 users · ≈ IDR 148.5 million</p><p style="margin: 14px 0 0; color: #c9d0d8">Everything in Planner, plus Monte Carlo risk, delay analysis, reviews with an audit trail, self-hosted install.</p></div>
+<div style="padding: 28px; background: #1a1f28; border: 1px solid #2b323d; border-radius: 8px"><h3 style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 500; color: #a7b0bc">ENTERPRISE</h3><p style="margin: 12px 0 0; font-family: 'Barlow Condensed', sans-serif; font-size: 44px; line-height: 1; font-weight: 700">from USD 48,000</p><p style="margin: 6px 0 0">per year, up to 40 users · ≈ IDR 792 million</p><p style="margin: 14px 0 0; color: #c9d0d8">On-premise or private cloud, OIDC single sign-on, security questionnaire, NDA and DPA.</p></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 20px; padding: 24px 28px; border: 1px solid #4a5361; border-radius: 8px">
+<p style="margin: 0; max-width: 760px"><strong>Paid pilot:</strong> 6 to 8 weeks, one live project, USD 6,000. Credited to your first year if you convert within 60 days.</p>
+<a href="#demo" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border: 1px solid #8b95a3; font-weight: 500; text-decoration: none; border-radius: 4px">Start a paid pilot</a>
+</div>
+<p style="margin: 14px 0 0; font-size: 14px; color: #a7b0bc">Indicative list prices, excluding taxes. Rupiah at USD 1 = IDR 16,500.</p>
+</section>
+
+<section style="max-width: 1280px; margin: 0 auto; padding: 112px clamp(16px, 4vw, 64px) 0">
+<h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: clamp(34px, 4vw, 54px); line-height: 1.02; font-weight: 700">Questions from the morning meeting.</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 28px 48px; margin-top: 32px">
+<div><h3 style="margin: 0; font-size: 19px; font-weight: 600">Does the AI call out?</h3><p style="margin: 6px 0 0; color: #c9d0d8">Not until you switch it on. With a local model the project stays on the machine. With your own cloud key, the provider you picked receives the project summary, activities with dates and float, and any excerpts you attach.</p></div>
+<div><h3 style="margin: 0; font-size: 19px; font-weight: 600">Can it run on a site laptop with no network?</h3><p style="margin: 6px 0 0; color: #c9d0d8">Yes, as one offline HTML file. It is a lighter edition: some windows stay closed. The full app runs self-hosted on your server.</p></div>
+<div><h3 style="margin: 0; font-size: 19px; font-weight: 600">How close is it to Primavera P6?</h3><p style="margin: 6px 0 0; color: #c9d0d8">It reads and writes XER, P6 XML and MS Project XML. On our own library of 52 real P6 projects the round trip is exact; in a pilot we run the same check on your files before you rely on it.</p></div>
+<div><h3 style="margin: 0; font-size: 19px; font-weight: 600">ISO 27001 or SOC 2?</h3><p style="margin: 6px 0 0; color: #c9d0d8">Not today. You get our security architecture, test evidence and written answers instead.</p></div>
+</div>
+</section>
+
+<section id="demo" style="max-width: 1280px; margin: 0 auto; padding: 112px clamp(16px, 4vw, 64px) 72px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 28px; padding: 48px clamp(20px, 4vw, 56px); background: #1a1f28; border: 1px solid #2b323d; border-radius: 12px">
+<div style="flex: 1 1 420px; min-width: 0">
+<h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: clamp(36px, 4.4vw, 60px); line-height: 1; font-weight: 700">Bring tonight's schedule. It stays with you.</h2>
+<p style="margin: 14px 0 0; color: #c9d0d8">A private demo on our sample, or on a sanitised copy of yours under NDA. Built by planners who run EPCI schedules in Indonesia.</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<a href="#demo" style="display: inline-flex; align-items: center; min-height: 52px; padding: 0 24px; background: #ffd23f; color: #12161d; font-size: 18px; font-weight: 600; text-decoration: none; border-radius: 4px">Book a private demo</a>
+<a href="#demo" style="display: inline-flex; align-items: center; min-height: 52px; padding: 0 24px; border: 1px solid #8b95a3; font-size: 18px; text-decoration: none; border-radius: 4px">Start a paid pilot</a>
+</div>
+</div>
+<p style="margin: 40px 0 0; font-size: 13px; color: #a7b0bc">Screens: the running Solvarium app on its built-in synthetic sample and on Oracle's public P6 demo file. Primavera and P6 are trademarks of Oracle. Solvarium is not affiliated with Oracle.</p>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":7000}}'>
+class Component extends DCLogic {
+screens() {
+return [
+{ id: 'gantt', label: 'Schedule', tag: 'SCHEDULE › GANTT · CRITICAL ONLY', url: '/_blob/1e1be43352b3e85bee7c590ce6696b21', alt: 'Gantt filtered to the 19 critical activities of the offshore sample: red bars from notice to proceed on 01-Jan-20 to handover on 03-Mar-20, the data date and the wd85 deadline line; status bar DUR 63 d, OVERLOAD 48', caption: '19 of 80 activities on the critical path, from notice to proceed to handover on 03-Mar-20. Status bar: DUR 63 d, OVERLOAD 48: short, and not yet buildable.' },
+{ id: 'import', label: 'Import', tag: 'FILE › SOLVAIMPORT · STEP 3, DRY RUN', url: '/_blob/ad0c6bc75eee72e24ffa53f824da83ea', alt: "Import wizard dry run on Oracle's public P6 demo file: TASK 131 read and created, TASKPRED 212 and 212, RSRC 29 read and 24 created, TASKRSRC 417 read, 315 created, 102 dropped; validator 0 findings; nothing loaded yet", caption: "Oracle's public P6 demo file, dry run before anything loads: 131 activities and 212 links carried, and the losses listed, not hidden: 102 resource assignments dropped. Validator: 0 findings." },
+{ id: 'opt', label: 'Optimise', tag: 'PLAN › OPTIMIZE · ON THE LEVELLED PLAN', url: '/_blob/befa11247f3938d3a04856021bc50c18', alt: 'Optimiser progress card over the levelled histogram: solutions tried 420 of 600, improvements found 5, best so far 85 d; status bar DUR 85 d, OVERLOAD 0, FINISH 25-Mar-20', caption: 'The search reorders work on the levelled plan: 100 d down to 85 d, overload still 0, about 3 seconds and 600 solutions, on this sample. It keeps the best order and never returns a longer schedule.' },
+{ id: 'dcma', label: 'DCMA 14', tag: 'ANALYSE › SOLVAHEALTH › QUALITY', url: '/_blob/9176afe4813337d80df9b433b58b95d6', alt: 'DCMA 14-point table: 9 pass, 0 warn, 1 fail, 3 not computable, with numerator, denominator, threshold and GAO reference per check, beside thresholds set to DCMA-EA PAM 200.1 defaults', caption: 'Check it before the client does: 9 pass · 0 warn · 1 fail · 3 not computable. Lags fail at 8.2 % of 110 links. Without a baseline, 3 checks are not computable, and the table says so.' },
+{ id: 'risk', label: 'Risk', tag: 'ANALYSE › SOLVARISK › RESULTS', url: '/_blob/bf7a963baf1b09ed6d925ce983278831', alt: 'Monte Carlo results for D020 Compile as-built dossier: histogram with cumulative curve, P10 30/03, P50 05/04, P80 11/04, P90 14/04; 10,000 iterations, seed 42, converged', caption: '10,000 iterations, seed 42, on the levelled plan: P50 05/04, P80 11/04 for the as-built dossier (2020 dates). Same seed, same answer in the morning.' },
+{ id: 'drag', label: 'Drag', tag: 'ANALYSE › SOLVADRAG', url: '/_blob/8049da7b81a326bf676ea98ed9d71871', alt: 'Drag calculator: P3J10, P3J30, P3T50, P3T80 and P3T90 each add 4 d and USD 160k to the finish; acceleration what-if on P1J50 with time plus LD saving USD 130k, crash cost USD 70k, net payoff +USD 60k', caption: 'Which activity holds the finish: P3J10 Load out jacket 3 adds 4 days, USD 160k at the sample’s USD 40k a day. The what-if weighs a 1-day crash on P1J50: net payoff +USD 60k.' }
+];
+}
+renderVals() {
+const st = this.state || {};
+const tab = st.tab || 'gantt';
+const all = this.screens();
+const tabs = all.map((t) => ({ ...t, pick: () => this.setState({ tab: t.id }), on: t.id === tab ? 'true' : 'false', look: t.id === tab ? 'background:#eef1f4;color:#12161d' : 'background:#12161d;color:#eef1f4' }));
+const cmp = st.cmp == null ? 50 : st.cmp;
+const lights = [
+{ k: 'SCHEDULE DATA SENT TO US', v: 'None.', d: 'It runs on the planner’s machine or on your own server. Solvarium credits, if you turn them on, send your question and schedule facts to a model.' },
+{ k: 'TELEMETRY', v: 'None.', d: 'The app has no tracking code; crash reports are off by default and copy-only.' },
+{ k: 'NO NETWORK ON SITE', v: 'One offline file.', d: 'A lighter edition for site laptops: some windows stay closed.' },
+{ k: 'THE ASSISTANT', v: 'Off by default.', d: 'Rules out of the box; a local model or your own key if you choose. It can only propose.' },
+{ k: 'OUR HOSTED DEMO', v: 'Sample projects only.', d: 'Real schedules run on your hardware.' }
+];
+const log = [
+{ k: 'IMPORT', t: 'Dry run on the P6 file first: 131 activities, 212 links, nothing written.' },
+{ k: 'LEVEL', t: '48 overloaded resource-days to 0. Finish moves 63 d to 100 d.' },
+{ k: 'OPTIMISE', t: '100 d to 85 d, overload still 0, about 3 s, on this sample.' },
+{ k: 'CHECK', t: 'DCMA 14: 9 pass, 1 fail; without a baseline 3 checks are not computable.' },
+{ k: 'RISK', t: '10,000 iterations, seed 42: P50 05/04, P80 11/04.' },
+{ k: 'SKEDY', t: 'Proposed 63 d to 61 d. Nothing written until a person accepts.' }
+];
+const proof = [
+{ n: '46 ms', t: 'Critical path for 2,880 activities, measured on a real project file.' },
+{ n: '227 d', t: 'PSPLIB j12051_2 levelled. PlanLab’s published figures: P6 312 d, Spider 249 d.' },
+{ n: '52 / 52', t: 'Real P6 projects round-tripped exact, on our own library.' },
+{ n: '131 / 131', t: 'Spider CPM checks exact, largest deviation 0.0006 h.' }
+];
+return { tabs, cur: all.find((t) => t.id === tab), lights, log, proof, cmp, cut: cmp + '%', clip: 'inset(0 ' + (100 - cmp) + '% 0 0)', onCmp: (e) => this.setState({ cmp: Number(e.target.value) }) };
+}
+}
+</script>
+</body>
+</html>
