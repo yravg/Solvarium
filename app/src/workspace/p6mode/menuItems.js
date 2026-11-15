@@ -65,7 +65,9 @@ export function toContextMenuItems(items, L, app, onClose, ctx = {}) {
   const rp = ctx.rp || readRibbon();
   return items.map((n, i) => {
     if (n.id === 'dxBarSubItemRecentProjects') return recentItem(n, L, app, onClose);
-    const dis = !enabledIn(n, L);
+    // The crawl mask for Fill Down is all dashes. A ready Gantt cell turns the row on.
+    const fillOn = n.id === 'dxBarButton3' && !!(app && app.gtFillReady && app.gtFillReady());
+    const dis = fillOn ? false : !enabledIn(n, L);
     const hasKids = n.kids && n.kids.length > 0;
     const key = keyOf(n, path);
     const act = key ? ACTIONS[key] : null;

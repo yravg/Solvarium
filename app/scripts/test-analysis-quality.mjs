@@ -4,6 +4,7 @@ import { makeCalendar, solveCPM, buildConstruction } from '../src/engine/engine.
 import { unzipSync, strFromU8 } from 'fflate';
 import { scheduleOf } from '../src/analysis/quality/schedule.js';
 import { runGuards, findLoops, findOutOfSequence } from '../src/analysis/quality/integrity.js';
+import { outOfSequence } from '../src/analysis/forensics/oos.js';
 import { runDcma14, constraintMap, drillRows, dcmaReportHtml, dcmaMarkdown, dcmaReportCsv, drillCsv, THRESHOLD_SET, DEFAULT_THRESHOLDS, THRESHOLD_ROWS, gaoRef, gaoTip, thresholdSetText } from '../src/analysis/quality/dcma14.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 import { LIBRARY, CATEGORIES, validateDef, validateFields, SCHEME_FORMAT, evaluate, libraryByCode, DCMA_MAP, presetScheme, exportScheme, importScheme, runScheme, composite, compile, schemeMarkdown } from '../src/analysis/quality/metrics.js';
@@ -74,13 +75,21 @@ if (sec('F05 integrity guards', 'guards')) {
     ['C', 4, 'B', { status: 'Complete', actStart: 3, actFinish: 7 }], ['D', 4, 'C', { status: 'Active', actStart: 9 }], ['E', 3, 'D', { status: 'Active', actStart: 10 }], ['F', 0, 'E']], { dataDate: 12 });
   const gp = runGuards(prog);
   ok(gp.reverse.length === 1 && gp.reverse[0].note === 'B AF after C AS · FS', 'reverse logic: C started before B finished');
-  ok(gp.oos.length === 1 && gp.oos[0].to === 'E' && gp.oos[0].from === 'D', 'out of sequence: E began before D done');
+  ok(gp.oos.map(o => o.from + '>' + o.to).join() === 'B>C,D>E', 'out of sequence: C started before B finished, and E began before D done');
   const dd = (d, rows) => findOutOfSequence(mk(rows, { dataDate: d }));
   const late = [['A', 4, '', { status: 'Active', actStart: 0 }], ['B', 3, 'A', { status: 'Active', actStart: 10 }], ['C', 3, 'A:SS', { status: 'Active', actStart: 2 }], ['D', 2, 'B', { status: 'NotStart' }]];
   ok(dd(12, late).map(o => o.to + o.type).join() === 'BFS' && dd(8, late).length === 0, 'out of sequence against the data date: a start after the data date is not progress yet');
   const fin = [['A', 4, '', { status: 'Complete', actStart: 0, actFinish: 11 }], ['B', 3, 'A', { status: 'Active', actStart: 9 }]];
-  ok(dd(10, fin).length === 1 && dd(12, fin).length === 0, 'a predecessor finishing after the data date still counts as not done');
+  ok(dd(10, fin).length === 1 && dd(12, fin).length === 1, 'a start before the predecessor finish stays out of sequence after that predecessor has finished');
+  const rows9 = [['P', 5, '', { status: 'Complete', actStart: 0, actFinish: 10 }]];
+  for (let i = 1; i <= 9; i++) rows9.push(['S' + i, 2, 'P', { status: 'Active', actStart: 4 }]);
+  const nine = mk(rows9, { dataDate: 20 });
+  const viewN = outOfSequence(nine).length;
+  const healthN = evaluate(libraryByCode.get('PR4'), scheduleOf(nine, solveCPM(nine))).num;
+  ok(viewN === 9 && healthN === 9, 'Health counts the same 9 early links the Out-of-sequence view lists (view ' + viewN + ', health ' + healthN + ')');
   ok(dd(5, [['A', 4, ''], ['B', 3, 'A:SS', { status: 'Active', actStart: 1 }]])[0].note === 'B began before A started', 'SS successor started before its predecessor started');
+  ok(dd(12, [['A', 4, '', { status: 'Active', actStart: 0 }], ['B', 3, 'A:FF', { status: 'Complete', actFinish: 2 }]])[0].note === 'B finished before A done', 'FF successor finished before its predecessor finished');
+  ok(dd(12, [['A', 4, ''], ['B', 3, 'A:SF', { status: 'Complete', actFinish: 2 }]])[0].note === 'B finished before A started', 'SF successor finished before its predecessor started');
   ok(gp.openEnds.start === 'A' && gp.openEnds.finish === 'F' && gp.openEnds.n === 0, 'open ends: project start and finish are exempt');
   const oe = runGuards(mk([['S', 0, ''], ['X', 3, ''], ['B', 2, 'S'], ['Y', 2, 'B'], ['C', 2, 'B,X'], ['F', 0, 'C']])).openEnds;
   ok(oe.start === 'S' && oe.finish === 'F' && oe.noPred.join() === 'X' && oe.noSucc.join() === 'Y' && oe.n === 2, 'open ends: dangling X (no predecessor) and Y (no successor) listed, start/finish milestones exempt');
@@ -306,7 +315,8 @@ if (sec('F05 guard finding format and fixture networks', 'guards')) {
   for (const [k, p] of Object.entries(FIX)) {
     const f = guardFindings(runGuards(p));
     const kinds = [...new Set(f.map(x => x.guard))].join();
-    ok(f.every(shape) && kinds === (k === 'clean' ? '' : k), `fixture ${k}: findings use one format and name only ${k === 'clean' ? 'nothing' : k}`, kinds);
+    const want = k === 'clean' ? '' : k === 'reverse' ? 'reverse,oos' : k;
+    ok(f.every(shape) && kinds === want, `fixture ${k}: findings use one format and name ${want || 'nothing'}`, kinds);
   }
   const fl = guardFindings(runGuards(FIX.loops));
   ok(fl.length === 1 && fl[0].status === 'Blocked' && fl[0].ids.join() === 'B,C,D' && fl[0].text === 'B → C → D → B', 'loop finding is Blocked and closes on its first activity');

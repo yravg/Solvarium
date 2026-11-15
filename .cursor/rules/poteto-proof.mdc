@@ -1,0 +1,16 @@
+---
+description: Commands that prove a Solvarium change, and the rules that sit above a review
+alwaysApply: true
+---
+
+Prove a change with a command before you call it done.
+
+- `npm run test:rules` from `app/`. Comment lines may not grow. There is no comment ban.
+- `npm run typecheck` checks `app/bombadil` with strict TypeScript.
+- `npm run test:cpm-props` checks early start, float, a second recalculation, and an XER round trip on generated schedules.
+- `npm run test:engine` is the engine gate.
+- `npm run test:ui-props` is the 45 second Bombadil run. `npm run test:ui-props:long` is the 5 minute run.
+- `npm run bench:gate` fails when a timed engine metric is more than 3 times the committed before number, or the bundle is more than 5 percent larger.
+- `npm run feature-map` rewrites `docs/FEATURE-MAP.md`.
+
+P6 parity matters. Do not add filler copy. Copy a feature's behaviour, not a competitor's source. A commit on `main` needs an `Evidence:` line. Do not edit `docs/statecharts/`.

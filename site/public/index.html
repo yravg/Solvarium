@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title data-i18n="meta.title">Solvarium · Scheduling that never leaves your network</title>
+<meta name="description" data-i18n-attr="content:meta.desc" content="Planning engine for EPCI project controls. CPM, resource levelling, optimisation, DCMA 14, Monte Carlo risk and delay analysis on your own laptop or server. Reads and writes Primavera P6 XER.">
+<meta name="theme-color" content="#ffc61a">
+<meta name="referrer" content="no-referrer">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Solvarium · Your schedule never leaves your network">
+<meta property="og:description" content="CPM, levelling, DCMA 14, risk and delay analysis for EPCI planners. Runs on your machine or your server. Reads and writes P6 XER.">
+<meta property="og:image" content="assets/og.png">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/skedy.css">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/i18n.js" defer></script>
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="nav.skip">Skip to content</a>
+
+<svg width="0" height="0" class="sr-only" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="mk-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0ea5a4"/><stop offset="1" stop-color="#4f46e5"/></linearGradient>
+    <symbol id="mark" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="15" fill="url(#mk-g)"/>
+      <rect x="11" y="15" width="22" height="7" rx="3.5" fill="#fff" opacity=".95"/>
+      <rect x="19" y="28.5" width="22" height="7" rx="3.5" fill="#fff" opacity=".8"/>
+      <rect x="27" y="42" width="22" height="7" rx="3.5" fill="#fff" opacity=".65"/>
+      <path d="M33 18.5h6a4 4 0 0 1 4 4v2M41 32h6a4 4 0 0 1 4 4v2" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="51" cy="44" r="4" fill="#fff"/>
+    </symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10" width="15" height="11" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/><path d="M12 14.5v2.5"/></g></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-laptop" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></g></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/><path d="M8 7.5h.01M8 16.5h.01M12 7.5h4M12 16.5h4"/></g></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13.5l4 4M14 13.5l-4 4"/></g></symbol>
+    <symbol id="i-desktop" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M9 20h6M12 16v4"/></g></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2"/></g></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></g></symbol>
+    <symbol id="i-eyeoff" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4.5 9.5 6-.5.8-1.6 2.3-3.2 3.6M6.4 7.4C4.6 8.7 3.3 10.6 2.5 12c1 1.5 4.5 6 9.5 6 1.6 0 3-.4 4.3-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></g></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.5-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.8.7 3 2.6 3.5 5.2"/></g></symbol>
+    <symbol id="i-log" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3.5"/></g></symbol>
+    <symbol id="i-backup" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4h4"/><path d="M12 8v4l2.8 1.8"/></g></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-padlock" viewBox="0 0 20 26"><path d="M5 11V7a5 5 0 0 1 10 0v4" fill="none" stroke="#c8ccd1" stroke-width="2.6"/><rect x="1" y="10" width="18" height="15" rx="4" fill="url(#mk-g)"/><rect x="8.6" y="14.5" width="2.8" height="5.5" rx="1.4" fill="#0f172a"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-evidence" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M9.5 14l2 2 4-4.5"/></g></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="hook" viewBox="0 0 26 46"><path d="M13 0v34a6 6 0 0 1-12 0" fill="none" stroke="#7a818a" stroke-width="3.5" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<header class="station" id="top">
+  <div class="wrap station-in">
+    <a class="brand" href="#top" aria-label="Solvarium"><svg aria-hidden="true"><use href="#mark"/></svg>Solvarium</a>
+    <nav class="nav" id="nav" aria-label="Main">
+      <a href="#isolation" data-i18n="nav.isolation">Isolation</a>
+      <a href="#engine" data-i18n="nav.engine">Engine</a>
+      <a href="#permit" data-i18n="nav.ai">AI permit</a>
+      <a href="#proof" data-i18n="nav.proof">Proof</a>
+      <a href="#security" data-i18n="nav.security">Security</a>
+      <a href="#pricing" data-i18n="nav.pricing">Pricing</a>
+      <a href="#faq" data-i18n="nav.faq">FAQ</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Language / Bahasa">
+      <button type="button" data-lang="en" aria-pressed="true" lang="en">EN</button>
+      <button type="button" data-lang="id" aria-pressed="false" lang="id">ID</button>
+    </div>
+    <a class="btn btn-sm" href="#demo" data-i18n="nav.cta">Book a demo</a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav" data-i18n-attr="aria-label:nav.menu" aria-label="Menu"><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
+  </div>
+</header>
+
+<main id="main">
+  <svg class="cable-layer" aria-hidden="true" focusable="false"><path class="cable-shadow"/><path class="cable-core"/><path class="cable-braid"/></svg>
+
+  <section class="hero perf" aria-labelledby="h1">
+    <div class="wrap hero-in">
+      <div class="lock" id="hero-lock" data-anchor="center-top" aria-hidden="true">
+        <svg viewBox="0 0 120 172">
+          <defs>
+            <linearGradient id="lk-body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14b3b1"/><stop offset=".55" stop-color="#2f7fd0"/><stop offset="1" stop-color="#4f46e5"/></linearGradient>
+          </defs>
+          <g class="shackle"><path d="M30 70V40a30 30 0 0 1 60 0v30" fill="none" stroke="#6b727b" stroke-width="13"/></g>
+          <g transform="translate(0 52) scale(1.875)">
+            <rect width="64" height="64" rx="15" fill="url(#lk-body)"/>
+            
+            <rect class="bar b1" x="11" y="15" width="22" height="7" rx="3.5" fill="#fff" opacity=".95"/>
+            <rect class="bar b2" x="19" y="28.5" width="22" height="7" rx="3.5" fill="#fff" opacity=".8"/>
+            <rect class="bar b3" x="27" y="42" width="22" height="7" rx="3.5" fill="#fff" opacity=".65"/>
+            <path class="bar links" d="M33 18.5h6a4 4 0 0 1 4 4v2M41 32h6a4 4 0 0 1 4 4v2" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+            <circle class="dot" cx="51" cy="44" r="4" fill="#fff"/>
+          </g>
+        </svg>
+      </div>
+
+      <article class="tag hero-tag" id="hero-tag" data-swing>
+        <div class="tag-paper">
+          <div class="tag-head">
+            <span class="caps" data-i18n="hero.band">Locked by your team</span>
+            <span class="mono" data-i18n="hero.tagno">TAG 0001 · DO NOT REMOVE</span>
+          </div>
+          <div class="hero-body">
+            <h1 id="h1" data-i18n="hero.h1">Your schedule never leaves your network.</h1>
+            <p class="lead" data-i18n="hero.lead">Solvarium levels, optimises and health-checks Primavera P6 schedules on your own laptop or your own server. No upload, no vendor cloud. Your team holds the key.</p>
+            <dl class="hero-fields">
+              <div class="field"><dt data-i18n="hero.f1k">Runs on</dt><dd data-i18n="hero.f1v">Your laptop · your server</dd></div>
+              <div class="field"><dt data-i18n="hero.f2k">Schedule data sent to us</dt><dd data-i18n="hero.f2v">None</dd></div>
+              <div class="field live"><dt data-i18n="hero.f3k">Third-party requests</dt><dd><span class="pulse" aria-hidden="true"></span><b class="js-3p">0</b> · <span data-i18n="hero.f3v">this page, live</span></dd></div>
+            </dl>
+          </div>
+          <div class="tear hero-stub">
+            <a class="btn" href="#demo" data-interest="demo"><svg aria-hidden="true"><use href="#i-lock"/></svg><span data-i18n="cta.demo">Book a private demo</span></a>
+            <a class="btn btn-line" href="#demo" data-interest="pilot" data-i18n="cta.pilot">Start a paid pilot</a>
+            <p class="note" data-i18n="hero.note">Demo on sample data, or on your own file under NDA.</p>
+          </div>
+        </div>
+        <span class="grommet" aria-hidden="true"></span>
+      </article>
+
+      <div class="sk-wrap hero-skedy" data-pose="pose-key" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <section class="section perf" id="problem" aria-labelledby="h-problem" data-reveal>
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="h-problem" class="l1" data-i18n="prob.h">Your schedule is evidence. Today it travels.</h2>
+        <p class="lead l2" data-i18n="prob.lead">It carries your bid strategy, your claim position and your client's scope. Every copy outside your network is a copy you can no longer account for.</p>
+      </div>
+      <div class="rail" data-anchor="left-mid" aria-hidden="true"></div>
+      <ul class="hooks" role="list">
+        <li class="hook l3"><svg class="hook-j" preserveAspectRatio="none" aria-hidden="true"><use href="#hook"/></svg>
+          <article class="tag" data-swing><div class="tag-paper"><div class="tag-head caution"><span class="caps" data-i18n="prob.tag">Uncontrolled copy</span></div><div class="hook-body"><h3 data-i18n="prob.t1">Email attachment</h3><p data-i18n="prob.p1">Forwarded, re-forwarded, saved to desktops nobody will audit.</p></div></div><span class="grommet" aria-hidden="true"></span></article></li>
+        <li class="hook l3"><svg class="hook-j" preserveAspectRatio="none" aria-hidden="true"><use href="#hook"/></svg>
+          <article class="tag" data-swing><div class="tag-paper"><div class="tag-head caution"><span class="caps" data-i18n="prob.tag">Uncontrolled copy</span></div><div class="hook-body"><h3 data-i18n="prob.t2">Shared-drive link</h3><p data-i18n="prob.p2">Synced to personal laptops, open to anyone the link reaches.</p></div></div><span class="grommet" aria-hidden="true"></span></article></li>
+        <li class="hook l3"><svg class="hook-j" preserveAspectRatio="none" aria-hidden="true"><use href="#hook"/></svg>
+          <article class="tag" data-swing><div class="tag-paper"><div class="tag-head caution"><span class="caps" data-i18n="prob.tag">Uncontrolled copy</span></div><div class="hook-body"><h3 data-i18n="prob.t3">Vendor cloud</h3><p data-i18n="prob.p3">Stored in a region your client never approved.</p></div></div><span class="grommet" aria-hidden="true"></span></article></li>
+        <li class="hook l3"><svg class="hook-j" preserveAspectRatio="none" aria-hidden="true"><use href="#hook"/></svg>
+          <article class="tag" data-swing><div class="tag-paper"><div class="tag-head caution"><span class="caps" data-i18n="prob.tag">Uncontrolled copy</span></div><div class="hook-body"><h3 data-i18n="prob.t4">Public AI chat</h3><p data-i18n="prob.p4">Pasted in to check the logic, kept by a service nobody vetted.</p></div></div><span class="grommet" aria-hidden="true"></span></article></li>
+        <li class="hook l3"><svg class="hook-j" preserveAspectRatio="none" aria-hidden="true"><use href="#hook"/></svg>
+          <article class="tag" data-swing><div class="tag-paper"><div class="tag-head caution"><span class="caps" data-i18n="prob.tag">Uncontrolled copy</span></div><div class="hook-body"><h3 data-i18n="prob.t5">Consultant's laptop</h3><p data-i18n="prob.p5">Leaves the project the day the consultant does.</p></div></div><span class="grommet" aria-hidden="true"></span></article></li>
+        <li class="hook empty l3"><svg class="hook-j" preserveAspectRatio="none" aria-hidden="true"><use href="#hook"/></svg>
+          <div class="absence">
+            <div class="sk-wrap" data-pose="pose-think" aria-hidden="true"></div>
+            <h3 data-i18n="prob.t6">Solvarium</h3>
+            <p data-i18n="prob.p6">Nothing on this hook. The engine comes to the schedule, not the other way round.</p>
+          </div></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" id="isolation" aria-labelledby="h-iso" data-reveal>
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="h-iso" class="l1" data-i18n="iso.h">Pick your isolation. Keep the key.</h2>
+        <p class="lead l2" data-i18n="iso.lead">Every option keeps the schedule on hardware your company controls. Choose the one that fits the project, the client and the site.</p>
+      </div>
+      <div class="cert-stack l3" data-anchor="left-top">
+        <div class="cert">
+          <div class="cert-top"><span class="caps" data-i18n="iso.title">Isolation certificate · schedule data</span><span class="mono">SOL-ISO-01</span></div>
+          <div class="cert-head" aria-hidden="true"><span data-i18n="iso.c1">Point</span><span data-i18n="iso.c2">Isolation</span><span data-i18n="iso.c3">Method</span><span data-i18n="iso.c4">Key held by</span></div>
+          <div class="cert-row">
+            <span class="ip">IP-1</span>
+            <h3><svg aria-hidden="true"><use href="#i-laptop"/></svg><span data-i18n="iso.r1h">In your browser</span></h3>
+            <p class="body" data-i18n="iso.r1b">Local-first. The project lives in the browser storage of that one machine, served from localhost with no server of ours anywhere in the path.</p>
+            <p class="key"><span class="k" data-i18n="iso.c4">Key held by</span><span data-i18n="iso.r1k">The planner</span></p>
+          </div>
+          <div class="cert-row">
+            <span class="ip">IP-2</span>
+            <h3><svg aria-hidden="true"><use href="#i-server"/></svg><span data-i18n="iso.r2h">On your server</span></h3>
+            <p class="body" data-i18n="iso.r2b">Self-hosted Docker on your hardware or private cloud: your single sign-on, your backups, TLS 1.3, read-only containers and an append-only audit log.</p>
+            <p class="key"><span class="k" data-i18n="iso.c4">Key held by</span><span data-i18n="iso.r2k">Your IT team</span></p>
+          </div>
+          <div class="cert-row">
+            <span class="ip">IP-3</span>
+            <h3><svg aria-hidden="true"><use href="#i-file"/></svg><span data-i18n="iso.r3h">Offline, one file</span></h3>
+            <p class="body" data-i18n="iso.r3b">A single HTML file that opens with no network at all, for site laptops and closed rooms. A lighter edition: some windows stay closed.</p>
+            <p class="key"><span class="k" data-i18n="iso.c4">Key held by</span><span data-i18n="iso.r3k">Whoever holds the laptop</span></p>
+          </div>
+          <div class="cert-row">
+            <span class="ip">IP-4</span>
+            <h3><svg aria-hidden="true"><use href="#i-desktop"/></svg><span data-i18n="iso.r4h">Desktop app</span> <small data-i18n="iso.pre">pre-release</small></h3>
+            <p class="body" data-i18n="iso.r4b">Windows, macOS and Linux builds with the engine bound to 127.0.0.1. Available on request during a pilot; installers are not code-signed yet.</p>
+            <p class="key"><span class="k" data-i18n="iso.c4">Key held by</span><span data-i18n="iso.r1k">The planner</span></p>
+          </div>
+          <div class="cert-sign">
+            <div class="line"><span class="caps" data-i18n="iso.s1k">Isolation verified by</span><span data-i18n="iso.s1v">Your IT, during the pilot</span></div>
+            <div class="line"><span class="caps" data-i18n="iso.s2k">Telemetry sent to Solvarium</span><span data-i18n="iso.s2v">None. The app has no tracking code.</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="cert-note l3" data-i18n="iso.note">Our hosted demo is for sample projects only. Real schedules run on yours.</p>
+    </div>
+  </section>
+
+  <section class="section engine" id="engine" aria-labelledby="h-engine">
+    <div class="wrap" data-reveal>
+      <div class="section-head">
+        <h2 id="h-engine" class="l1" data-i18n="eng.h">Inside the box, the engine does the work.</h2>
+        <p class="lead l2" data-i18n="eng.lead">One schedule, start to finish. Scroll through what Solvarium does to it while the file stays in the lockbox.</p>
+      </div>
+    </div>
+    <div class="engine-scroll" id="engine-scroll">
+      <div class="wrap engine-sticky">
+        <div class="steps" id="steps">
+          <div class="step on" data-step="0"><h3 data-i18n="s0.h">Open the XER you already have.</h3><p data-i18n="s0.p">Activities, WBS, calendars, relationships, lags and constraints, read in place. P6 XML and MS Project XML too.</p><p class="proof" data-i18n="s0.e">SolvaImport: round trip exact on 52 real P6 projects.</p></div>
+          <div class="step" data-step="1"><h3 data-i18n="s1.h">The critical path, in milliseconds.</h3><p data-i18n="s1.p">Forward and backward pass with FS, SS, FF and SF links, lags and working calendars. Same data and seed, same answer, every run.</p><p class="proof" data-i18n="s1.e">SolvaCPM: 46 ms for 2,880 activities, measured on a real project file.</p></div>
+          <div class="step" data-step="2"><h3 data-i18n="s2.h">The CPM date your crews can't keep.</h3><p data-i18n="s2.p">The offshore crew limit is three. CPM says day 34, but on seven of those days the plan needs four people on the water.</p><p class="proof" data-i18n="s2.e">Red columns are days over the crew limit.</p></div>
+          <div class="step" data-step="3"><h3 data-i18n="s3.h">Level it the usual way: day 41.</h3><p data-i18n="s3.p">Push clashing work to the right, one priority rule at a time. Feasible, and a week later than the CPM date.</p><p class="proof" data-i18n="s3.e">Longest-first priority, the way a quick manual levelling goes.</p></div>
+          <div class="step" data-step="4"><h3 data-i18n="s4.h">Let the engine search: day 35.</h3><p data-i18n="s4.p">SolvaLevel searches activity orders under the same crew limit and keeps the best it finds. It never hands back a longer schedule than it was given.</p><p class="proof" data-i18n="s4.e">SolvaLevel (AIRL): reaches the proven optimum on 436 of 480 PSPLIB j30 instances.</p></div>
+          <div class="step" data-step="5"><h3 data-i18n="s5.h">Fourteen checks before your client runs them.</h3><p data-i18n="s5.p">DCMA-EA PAM 200.1 thresholds, editable, counted over incomplete work. Checks that need a baseline say N/A instead of pretending to pass.</p><p class="proof" data-i18n="s5.e">SolvaHealth: agrees with Acumen Fuse on 204 of 204 reference checks.</p></div>
+          <div class="step" data-step="6"><h3 data-i18n="s6.h">P50 or P80. Your call, with numbers.</h3><p data-i18n="s6.p">Seeded Monte Carlo on a worker pool. The same seed draws the same curve on any machine, so the number in the report is the number in the room.</p><p class="proof" data-i18n="s6.e">SolvaRisk, and beside it SolvaForensic: time-impact analysis with fragnets, windows, collapsed as-built and EOT.</p></div>
+          <div class="step-dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+
+        <div class="stage-wrap">
+          <div class="lockbox" data-anchor="left-top">
+            <div class="lockbox-lid" aria-hidden="true">
+              <div class="lid-hasp"><i class="slot"><svg><use href="#i-padlock"/></svg></i><i class="slot"><svg><use href="#i-padlock"/></svg></i><i class="slot"><svg><use href="#i-padlock"/></svg></i><i class="slot"><svg><use href="#i-padlock"/></svg></i><i class="slot"><svg><use href="#i-padlock"/></svg></i><i class="slot"><svg><use href="#i-padlock"/></svg></i><i class="slot"><svg><use href="#i-padlock"/></svg></i></div>
+              <span class="stencil" data-i18n="eng.plate">Group lockbox · engine inside</span>
+            </div>
+            <div class="window stage" id="stage" data-step="0" role="img" data-i18n-attr="aria-label:eng.aria" aria-label="Demonstration schedule of an offshore jacket installation that changes as you scroll: import, critical path, crew over-allocation, levelling, optimisation, DCMA 14 checks and Monte Carlo risk.">
+              <div class="gantt-top"><span class="demo-label" data-i18n="eng.demo">Demonstration data · offshore jacket install</span><span class="finish"><span data-i18n="eng.finish">Finish</span> <b id="finish-val">—</b></span></div>
+              <div class="gantt" id="gantt"></div>
+              <div class="under">
+                <div class="hist" id="hist"><div class="lbl" data-i18n="eng.crew">Offshore crew per day</div><div class="cols"></div></div>
+                <div class="dcma" id="dcma"></div>
+                <div class="risk" id="risk"><div class="lbl" data-i18n="eng.risk">Finish date, 1,000 runs</div><div class="cols"></div></div>
+              </div>
+            </div>
+            <div class="stage-caption"><span data-i18n="eng.cap1">Nothing in this box talks to the internet.</span><span class="mono" id="step-count">1 / 7</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section perf" id="permit" aria-labelledby="h-permit" data-reveal>
+    <div class="wrap permit-grid">
+      <div>
+        <div class="section-head flush">
+          <h2 id="h-permit" class="l1" data-i18n="ai.h">Skedy can ask for a permit. Only you can sign it.</h2>
+          <p class="lead l2" data-i18n="ai.lead">Solvarium's assistant works the way a permit to work does. It reads the schedule, writes up the change it recommends, and waits. Nothing moves until a person signs.</p>
+        </div>
+        <ul class="truths l3">
+          <li><svg aria-hidden="true"><use href="#i-key"/></svg><div><b data-i18n="ai.t1h">Proposals only.</b><span data-i18n="ai.t1p">The model has exactly one tool: propose an edit. Your Accept is the only thing that applies it.</span></div></li>
+          <li><svg aria-hidden="true"><use href="#i-eyeoff"/></svg><div><b data-i18n="ai.t2h">Off until you switch it on.</b><span data-i18n="ai.t2p">Out of the box the assistant runs on rules. Turn on a local model (Ollama, LM Studio) and nothing leaves the machine. Bring your own cloud key and you choose the provider.</span></div></li>
+          <li><svg aria-hidden="true"><use href="#i-backup"/></svg><div><b data-i18n="ai.t3h">Every change is a version.</b><span data-i18n="ai.t3p">Undo, compare, restore. A signed change records who, when and what.</span></div></li>
+        </ul>
+      </div>
+      <div class="permit l3">
+        <div class="sk-wrap permit-skedy" data-pose="pose-plan" aria-hidden="true"></div>
+        <article class="tag" id="permit-tag" data-swing data-anchor="center-top">
+          <div class="tag-paper">
+            <div class="tag-head"><span class="caps" data-i18n="ai.band">Permit to work · schedule change</span><span class="mono">PTW-0142</span></div>
+            <div class="permit-body">
+              <dl>
+                <div class="field"><dt data-i18n="ai.k1">Requested by</dt><dd data-i18n="ai.v1">Skedy, planning assistant</dd></div>
+                <div class="field"><dt data-i18n="ai.k2">Reason</dt><dd data-i18n="ai.v2">Crew over limit, days 12 to 19</dd></div>
+                <div class="field wide"><dt data-i18n="ai.k3">Proposed change</dt><dd data-i18n="ai.v3">Start A110 Pipeline tie-in once hook-up frees the crew: day 12 → day 28</dd></div>
+                <div class="field"><dt data-i18n="ai.k4">Effect on finish</dt><dd data-i18n="ai.v4">Day 34 → day 35, buildable</dd></div>
+                <div class="field"><dt data-i18n="ai.k5">DCMA 14</dt><dd data-i18n="ai.v5">No new failures</dd></div>
+              </dl>
+              <div class="mini"><div class="gantt" id="mini"></div></div>
+            </div>
+            <div class="tear permit-sign" id="permit-sign">
+              <div class="sigline"><svg viewBox="0 0 220 56" aria-hidden="true"><path pathLength="1" d="M8 40c10-18 16-28 22-24 7 5-12 26-4 27 9 1 14-24 22-22 6 2-2 20 5 20 6 0 9-14 15-14 5 0 3 12 9 12 7 0 9-10 16-10 8 0 4 9 12 9 9 0 13-6 22-8 10-2 24 0 40-4"/></svg><span class="who" data-i18n="ai.who">Authorised by: you</span></div>
+              <div class="permit-actions">
+                <button type="button" class="btn" id="sign-btn"><svg aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="ai.sign">Sign permit</span></button>
+                <button type="button" class="btn btn-line" id="reject-btn" data-i18n="ai.reject">Reject</button>
+                <button type="button" class="btn btn-line" id="undo-btn" hidden data-i18n="ai.undo">Undo</button>
+              </div>
+              <p class="permit-status" id="permit-status" role="status" aria-live="polite" data-i18n="ai.wait">Waiting for a signature. Nothing has changed.</p>
+            </div>
+          </div>
+          <span class="grommet" aria-hidden="true"></span>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="proof" aria-labelledby="h-proof" data-reveal>
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="h-proof" class="l1" data-i18n="pf.h">Proof, not adjectives.</h2>
+        <p class="lead l2" data-i18n="pf.lead">A benchmark anyone can rerun: PSPLIB j12051_2, 120 activities competing for four resources. Shorter is better.</p>
+      </div>
+      <div class="race-wrap l3" data-anchor="left-top">
+        <div class="race" id="race">
+          <div class="race-row"><div class="who">Primavera P6<small data-i18n="pf.pub">levelled · published figure</small></div><div class="race-track"><div class="race-bar v312"><span aria-hidden="true"><span class="js-count" data-to="312">312</span>&nbsp;d</span><span class="sr-only" data-i18n="pf.sr312">312 days</span></div></div></div>
+          <div class="race-row"><div class="who">Spider Project<small data-i18n="pf.pub">levelled · published figure</small></div><div class="race-track"><div class="race-bar v249"><span aria-hidden="true"><span class="js-count" data-to="249">249</span>&nbsp;d</span><span class="sr-only" data-i18n="pf.sr249">249 days</span></div></div></div>
+          <div class="race-row"><div class="who">Solvarium<small data-i18n="pf.us">SolvaLevel · replayed on every test run</small></div><div class="race-track"><div class="race-bar us v227"><span aria-hidden="true"><span class="js-count" data-to="227">227</span>&nbsp;d</span><span class="sr-only" data-i18n="pf.sr227">227 days</span></div><div class="race-best"><span data-i18n="pf.best">best known 220 d</span></div></div></div>
+        </div>
+        <p class="evidence"><svg aria-hidden="true"><use href="#i-evidence"/></svg><span data-i18n="pf.ev">The P6 and Spider figures are PlanLab's published AIRL reference, not our measurement. Solvarium's 227 days is a standing test in our engine suite; the PSPLIB best-known solution is 220. Ask us to rerun it in front of you.</span></p>
+      </div>
+      <div class="proof-pair">
+        <article class="l3"><h3><span class="num">52 / 52</span> <span data-i18n="pf.a1h">real P6 projects round-tripped exact</span></h3><p class="body" data-i18n="pf.a1p">Each over 300 KB, 51 of them past 200 activities. Activities, links, durations, lags, WBS names and order, and the CPM finish all match.</p><p class="evidence"><svg aria-hidden="true"><use href="#i-evidence"/></svg><span data-i18n="pf.a1e">Our own project library. In a pilot we run the same check on your files.</span></p></article>
+        <article class="l3"><h3><span class="num">276 s → 56 s</span> <span data-i18n="pf.a2h">to import those 52 files</span></h3><p class="body" data-i18n="pf.a2p">Four and a half minutes down to under one, after we rebuilt the task lookup. Fast enough to reopen the whole library on a Monday morning.</p><p class="evidence"><svg aria-hidden="true"><use href="#i-evidence"/></svg><span data-i18n="pf.a2e">Measured on the same 52 files, same machine.</span></p></article>
+        <article class="l3"><h3><span class="num">131 / 131</span> <span data-i18n="pf.a3h">Spider CPM checks exact</span></h3><p class="body" data-i18n="pf.a3p">Five Spider projects, largest deviation 0.0006 hours. Resource-constrained exports match on 11 of 11.</p><p class="evidence"><svg aria-hidden="true"><use href="#i-evidence"/></svg><span data-i18n="pf.a3e">Golden comparison against Spider's own exports.</span></p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section perf" id="security" aria-labelledby="h-sec" data-reveal>
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="h-sec" class="l1" data-i18n="sec.h">Built for the security review you will run anyway.</h2>
+        <p class="lead l2" data-i18n="sec.lead">Your IT team will ask where the data goes, who can reach it and what happens when something fails. Here are the answers we can show, and the ones we can't show yet.</p>
+      </div>
+      <div class="sec-grid">
+        <ul class="checklist l3">
+          <li><svg aria-hidden="true"><use href="#i-eyeoff"/></svg><div><b data-i18n="sec.c1h">No telemetry, no analytics.</b><span data-i18n="sec.c1p">The app ships without tracking libraries. Crash reports are off by default and copy-only: nothing is sent.</span><em class="ev" data-i18n="sec.c1e">Evidence: a static scan in our test suite fails on any tracking library.</em></div></li>
+          <li><svg aria-hidden="true"><use href="#i-server"/></svg><div><b data-i18n="sec.c2h">Self-hosted means self-hosted.</b><span data-i18n="sec.c2p">Read-only containers with every Linux capability dropped, no published app port, the database bound to localhost.</span><em class="ev" data-i18n="sec.c2e">Evidence: the compose files in our deploy kit; we walk your IT team through them.</em></div></li>
+          <li><svg aria-hidden="true"><use href="#i-users"/></svg><div><b data-i18n="sec.c3h">Your identity provider, your roles.</b><span data-i18n="sec.c3p">OIDC single sign-on (Microsoft Entra ID, Google) or magic link, invite-only by default. Owner, editor, approver and viewer roles are checked by the server.</span><em class="ev" data-i18n="sec.c3e">Evidence: our sign-in and role tests.</em></div></li>
+          <li><svg aria-hidden="true"><use href="#i-log"/></svg><div><b data-i18n="sec.c4h">An audit log that refuses edits.</b><span data-i18n="sec.c4p">Append-only, with database triggers that reject UPDATE and DELETE.</span><em class="ev" data-i18n="sec.c4e">Evidence: our audit-log test.</em></div></li>
+          <li><svg aria-hidden="true"><use href="#i-backup"/></svg><div><b data-i18n="sec.c5h">Backups you can restore.</b><span data-i18n="sec.c5p">Daily, encrypted with AES-256-GCM, kept 30 days, restore-tested every week.</span><em class="ev" data-i18n="sec.c5e">Evidence: our backup and restore test.</em></div></li>
+          <li><svg aria-hidden="true"><use href="#i-key"/></svg><div><b data-i18n="sec.c6h">Keys sealed, calls fenced.</b><span data-i18n="sec.c6p">AI provider keys are sealed with AES-256-GCM on the server. Model calls go only to hosts you allow; cloud-metadata and link-local addresses are always refused.</span><em class="ev" data-i18n="sec.c6e">Evidence: our security test suite (outbound host guard).</em></div></li>
+        </ul>
+        <div class="notclaim l3">
+          <div class="sk-wrap sec-skedy" data-pose="pose-secure" aria-hidden="true"></div>
+          <article class="tag" data-swing data-anchor="center-top">
+            <div class="tag-paper">
+              <div class="tag-head"><span class="caps" data-i18n="sec.nh">What we don't claim</span><span class="sub" data-i18n="sec.nn">Read this first</span></div>
+              <div class="notclaim-body">
+                <ul>
+                  <li><svg aria-hidden="true"><use href="#i-x"/></svg><span data-i18n="sec.n1">No ISO 27001 or SOC 2 certificate today. We answer your questionnaire in writing instead.</span></li>
+                  <li><svg aria-hidden="true"><use href="#i-x"/></svg><span data-i18n="sec.n2">The app does not encrypt its own database or browser storage. Use your disk encryption; exports can be passphrase-encrypted.</span></li>
+                  <li><svg aria-hidden="true"><use href="#i-x"/></svg><span data-i18n="sec.n3">Review signatures are recorded approvals bound to the file's SHA-256 hash, not certified e-signatures.</span></li>
+                  <li><svg aria-hidden="true"><use href="#i-x"/></svg><span data-i18n="sec.n4">Single sign-on is OIDC. SAML is not built yet.</span></li>
+                </ul>
+              </div>
+            </div>
+            <span class="grommet" aria-hidden="true"></span>
+          </article>
+          <div class="law">
+            <p><b data-i18n="sec.l1h">Indonesia, personal data.</b> <span data-i18n="sec.l1p">UU PDP No. 27/2022 is in force; its implementing regulation, PP 33/2026, takes effect on 16 January 2027. Self-hosted, the names and accounts inside your schedules stay on your infrastructure.</span></p>
+            <p><b data-i18n="sec.l2h">Upstream oil and gas.</b> <span data-i18n="sec.l2p">Permen ESDM 7/2019 treats upstream data as state property and restricts sending it offshore. Where your project data falls under it, planning on your own servers keeps it in-country by design.</span></p>
+            <small data-i18n="sec.l3">A summary for orientation, not legal advice.</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="pricing" aria-labelledby="h-price" data-reveal>
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="h-price" class="l1" data-i18n="pr.h">One price list. Every lock stays yours.</h2>
+        <p class="lead l2" data-i18n="pr.lead">Start with one planner or one project. Every tier keeps the schedule on hardware you control. Annual billing, in US dollars or rupiah.</p>
+      </div>
+      <div class="rail price-rail" data-anchor="left-mid" aria-hidden="true"></div>
+      <div class="prices">
+        <div class="price l3"><svg class="hook-j" preserveAspectRatio="none" aria-hidden="true"><use href="#hook"/></svg>
+          <article class="tag" data-swing><div class="tag-paper">
+            <div class="tag-head"><span class="caps" data-i18n="pr.t1k">Personal lock</span><span class="sub" data-i18n="pr.t1n">Planner</span></div>
+            <div class="price-body">
+              <div class="amount"><b data-i18n="pr.a1">USD 1,200</b><span data-i18n="pr.peruser">per user / year</span></div>
+              <p class="idr" data-i18n="pr.t1i">≈ IDR 19.8 million</p>
+              <ul>
+                <li><svg aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="pr.f1">CPM, levelling and schedule optimisation</span></li>
+                <li><svg aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="pr.f2">P6 XER, P6 XML and MS Project XML in and out</span></li>
+                <li><svg aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="pr.f3">DCMA 14 health check</span></li>
+                <li><svg aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="pr.f4">Excel import, export and templates</span></li>
+                <li><svg aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="pr.f5">Assistant on rules, a local model or your own key</span></li>
+              </ul>
+              <a class="btn btn-line" href="#demo" data-interest="demo" data-i18n="cta.demoShort">Book a demo</a>
+            </div>
+          </div><span class="grommet" aria-hidden="true"></span></article></div>
+        <div class="price feature l3"><svg class="hook-j" preserveAspectRatio="none" aria-hidden="true"><use href="#hook"/></svg>
+          <article class="tag" data-swing><div class="tag-paper">
+            <div class="tag-head lockhead"><span class="caps" data-i18n="pr.t2k">Group lockbox</span><span class="sub" data-i18n="pr.t2n">Project team</span></div>
+            <div class="price-body">
+              <div class="amount"><b data-i18n="pr.a2">USD 9,000</b><span data-i18n="pr.t2u">per year · up to 10 users</span></div>
+              <p class="idr" data-i18n="pr.t2i">≈ IDR 148.5 million</p>
+              <ul>
+                <li><svg aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="pr.g0">Everything in Planner, for the whole team</span></li>
+                <li><svg aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="pr.g1">Monte Carlo schedule risk</span></li>
+                <li><svg aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="pr.g2">Delay analysis: TIA, windows, collapsed as-built, EOT</span></li>
+                <li><svg aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="pr.g3">Reviews and sign-off with an audit trail</span></li>
+                <li><svg aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="pr.g4">Self-hosted install on your server</span></li>
+              </ul>
+              <a class="btn" href="#demo" data-interest="demo" data-i18n="cta.demoShort">Book a demo</a>
+            </div>
+          </div><span class="grommet" aria-hidden="true"></span></article></div>
+        <div class="price l3"><svg class="hook-j" preserveAspectRatio="none" aria-hidden="true"><use href="#hook"/></svg>
+          <article class="tag" data-swing><div class="tag-paper">
+            <div class="tag-head"><span class="caps" data-i18n="pr.t3k">Site isolation</span><span class="sub" data-i18n="pr.t3n">Enterprise</span></div>
+            <div class="price-body">
+              <div class="amount"><small data-i18n="pr.from">from</small><b data-i18n="pr.a3">USD 48,000</b><span data-i18n="pr.t3u">per year · up to 40 users</span></div>
+              <p class="idr" data-i18n="pr.t3i">≈ IDR 792 million</p>
+              <ul>
+                <li><svg aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="pr.e0">Everything in Project team</span></li>
+                <li><svg aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="pr.e1">On-premise or private-cloud deployment</span></li>
+                <li><svg aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="pr.e2">OIDC single sign-on and server-enforced roles</span></li>
+                <li><svg aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="pr.e3">Security questionnaire, NDA and DPA</span></li>
+                <li><svg aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="pr.e4">Architecture review and priority support</span></li>
+              </ul>
+              <a class="btn btn-line" href="#demo" data-interest="security" data-i18n="cta.talk">Talk to us</a>
+            </div>
+          </div><span class="grommet" aria-hidden="true"></span></article></div>
+      </div>
+      <div class="pilot l3">
+        <div>
+          <h3 data-i18n="pr.ph">Paid pilot: 6 to 8 weeks, one live project, USD 6,000.</h3>
+          <p data-i18n="pr.pp">We import your XER, prove the round trip on your own file and review the schedule with your team every week. Convert within 60 days and the full fee is credited to your first year.</p>
+        </div>
+        <a class="btn" href="#demo" data-interest="pilot" data-i18n="cta.pilot">Start a paid pilot</a>
+      </div>
+      <p class="fine" data-i18n="pr.fine">Indicative list prices, excluding taxes. Rupiah shown at USD 1 = IDR 16,500; invoicing in IDR by quote. Final terms by contract.</p>
+    </div>
+  </section>
+
+  <section class="section perf" id="faq" aria-labelledby="h-faq" data-reveal>
+    <div class="wrap faq">
+      <div class="section-head">
+        <h2 id="h-faq" class="l1" data-i18n="faq.h">Questions procurement and IT ask first.</h2>
+      </div>
+      <div class="faq-list l2">
+        <details><summary><span data-i18n="faq.q1">Will you complete our security questionnaire?</span><svg aria-hidden="true"><use href="#i-plus"/></svg></summary><div class="ans"><p data-i18n="faq.a1">Yes. Send it before the demo. We answer in writing, walk your team through the architecture, and say plainly what we hold and what we don't.</p></div></details>
+        <details><summary><span data-i18n="faq.q2">Will you sign an NDA before we share a schedule?</span><svg aria-hidden="true"><use href="#i-plus"/></svg></summary><div class="ans"><p data-i18n="faq.a2">Yes, always before any schedule is shared. Until then we demo on sample projects.</p></div></details>
+        <details><summary><span data-i18n="faq.q3">Do you offer a data processing agreement?</span><svg aria-hidden="true"><use href="#i-plus"/></svg></summary><div class="ans"><p data-i18n="faq.a3">Yes. Where names or user accounts are processed, a DPA sets the roles and the handling. In a self-hosted deployment we never receive them in the first place.</p></div></details>
+        <details><summary><span data-i18n="faq.q4">Can it run fully on-premise?</span><svg aria-hidden="true"><use href="#i-plus"/></svg></summary><div class="ans"><p data-i18n="faq.a4">Yes: self-hosted Docker on your server, or the offline single-file edition for site laptops. Building the container image needs a network once; running it does not.</p></div></details>
+        <details><summary><span data-i18n="faq.q5">How close is it to Primavera P6?</span><svg aria-hidden="true"><use href="#i-plus"/></svg></summary><div class="ans"><p data-i18n="faq.a5">Solvarium reads and writes XER, P6 XML and MS Project XML. On our own library of 52 real P6 projects the round trip is exact. In a pilot we run the same check on your files before you rely on it. Where your client mandates P6, Solvarium works alongside it, not instead of it.</p></div></details>
+        <details><summary><span data-i18n="faq.q6">What does the AI see, and where does it go?</span><svg aria-hidden="true"><use href="#i-plus"/></svg></summary><div class="ans"><p data-i18n="faq.a6">Nothing until you switch it on. With a local model the project stays on the machine. With your own cloud key, the provider you picked receives the project summary, activities with dates and float, and any excerpts you attach. Either way the assistant can only propose edits.</p></div></details>
+        <details><summary><span data-i18n="faq.q7">Do you hold ISO 27001 or SOC 2?</span><svg aria-hidden="true"><use href="#i-plus"/></svg></summary><div class="ans"><p data-i18n="faq.a7">Not today, and we won't pretend otherwise. You get our security architecture, test evidence and written answers instead.</p></div></details>
+        <details><summary><span data-i18n="faq.q8">Does TKDN apply to software like this?</span><svg aria-hidden="true"><use href="#i-plus"/></svg></summary><div class="ans"><p data-i18n="faq.a8">TKDN rules count software as part of electronic and telematics products (Permenperin 22/2020); how stand-alone software is assessed depends on the tender. Tell us your procurement requirement and we'll work through it with you. We hold no TKDN certificate today.</p></div></details>
+        <details><summary><span data-i18n="faq.q9">Is the app available in Bahasa Indonesia?</span><svg aria-hidden="true"><use href="#i-plus"/></svg></summary><div class="ans"><p data-i18n="faq.a9">Yes. The interface ships in English and Bahasa Indonesia, and so does this page.</p></div></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="section final" id="demo" aria-labelledby="h-demo" data-reveal>
+    <div class="wrap final-grid">
+      <div>
+        <div class="section-head flush">
+          <h2 id="h-demo" class="l1" data-i18n="fin.h">Hang your tag. We'll bring the engine.</h2>
+          <p class="lead l2" data-i18n="fin.lead">Tell us about the project. We'll set up a private demo on a sample schedule, or on a sanitised copy of yours under NDA.</p>
+        </div>
+        <ul class="final-points l3">
+          <li><svg aria-hidden="true"><use href="#i-users"/></svg><span data-i18n="fin.p1">Built and demoed by planners who run EPCI schedules in Indonesia.</span></li>
+          <li><svg aria-hidden="true"><use href="#i-lock"/></svg><span data-i18n="fin.p2">Your details are used only to reply to this request.</span></li>
+          <li><svg aria-hidden="true"><use href="#i-shield"/></svg><span data-i18n="fin.p3">This page sets no cookies and loads nothing from other domains.</span></li>
+        </ul>
+        <div class="sk-wrap final-skedy" id="final-skedy" data-pose="pose-wave" aria-hidden="true"></div>
+      </div>
+      <div class="final-hang">
+        <div class="final-lock" id="final-lock" data-anchor="center-top" aria-hidden="true">
+          <svg viewBox="0 0 120 172">
+            <defs>
+              <linearGradient id="lk2-body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14b3b1"/><stop offset=".55" stop-color="#2f7fd0"/><stop offset="1" stop-color="#4f46e5"/></linearGradient>
+            </defs>
+            <g class="shackle"><path d="M30 70V40a30 30 0 0 1 60 0v30" fill="none" stroke="#6b727b" stroke-width="13"/></g>
+            <g transform="translate(0 52) scale(1.875)"><rect width="64" height="64" rx="15" fill="url(#lk2-body)"/><rect x="11" y="15" width="22" height="7" rx="3.5" fill="#fff" opacity=".95"/><rect x="19" y="28.5" width="22" height="7" rx="3.5" fill="#fff" opacity=".8"/><rect x="27" y="42" width="22" height="7" rx="3.5" fill="#fff" opacity=".65"/><path d="M33 18.5h6a4 4 0 0 1 4 4v2M41 32h6a4 4 0 0 1 4 4v2" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="51" cy="44" r="4" fill="#fff"/></g>
+          </svg>
+        </div>
+        <form class="tag form-tag" id="demo-form" name="demo" method="POST" action="/" data-netlify="true" netlify-honeypot="company_url" data-swing>
+          <input type="hidden" name="form-name" value="demo">
+          <div class="tag-paper">
+            <div class="tag-head"><span class="caps" data-i18n="fin.band">Book a private demo</span><span class="mono" data-i18n="fin.tagno">TAG ____ · YOURS</span></div>
+            <div class="form-body">
+              <div class="form-row">
+                <div class="inp"><label for="f-name" data-i18n="fin.name">Name</label><input id="f-name" name="name" autocomplete="name" required maxlength="120"><span class="err" id="err-name" data-i18n="fin.errName">Please add your name.</span></div>
+                <div class="inp"><label for="f-company" data-i18n="fin.company">Company</label><input id="f-company" name="company" autocomplete="organization" required maxlength="160"><span class="err" id="err-company" data-i18n="fin.errCompany">Please add your company.</span></div>
+              </div>
+              <div class="inp"><label for="f-email" data-i18n="fin.email">Work email</label><input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="200" placeholder="nama@perusahaan.co.id"><span class="err" id="err-email" data-i18n="fin.errEmail">Please use a valid email address.</span></div>
+              <div class="form-row">
+                <div class="inp"><label for="f-role" data-i18n="fin.role">Your role</label>
+                  <select id="f-role" name="role">
+                    <option value="project-controls" data-i18n="fin.r1">Project controls manager</option>
+                    <option value="planner" data-i18n="fin.r2">Planning lead or planner</option>
+                    <option value="it-security" data-i18n="fin.r3">IT or information security</option>
+                    <option value="procurement" data-i18n="fin.r4">Procurement or commercial</option>
+                    <option value="other" data-i18n="fin.r5">Other</option>
+                  </select></div>
+                <div class="inp"><label for="f-interest" data-i18n="fin.want">What you'd like</label>
+                  <select id="f-interest" name="interest">
+                    <option value="demo" data-i18n="fin.w1">Private demo on sample data</option>
+                    <option value="pilot" data-i18n="fin.w2">Paid pilot on a live project</option>
+                    <option value="security" data-i18n="fin.w3">Security review call</option>
+                  </select></div>
+              </div>
+              <div class="inp"><label for="f-msg" data-i18n="fin.msg">About the project (optional)</label><textarea id="f-msg" name="message" maxlength="2000" data-i18n-attr="placeholder:fin.msgPh" placeholder="Project type, schedule size, the deadline you're working to"></textarea></div>
+              <p class="hp" aria-hidden="true"><label>Leave empty <input name="company_url" tabindex="-1" autocomplete="off"></label></p>
+              <label class="check" id="consent-wrap"><input type="checkbox" name="consent" id="f-consent" required value="yes"><span><span data-i18n="fin.consent">I agree that Solvarium may contact me about this request.</span> <a href="privacy.html" data-i18n="fin.privacy">Privacy notice</a><span class="err" id="err-consent" data-i18n="fin.errConsent">Please tick the box so we may reply.</span></span></label>
+            </div>
+            <div class="tear form-stub">
+              <button class="btn" type="submit" id="submit-btn"><svg aria-hidden="true"><use href="#i-lock"/></svg><span data-i18n="fin.submit">Hang my tag</span></button>
+              <p class="form-msg" id="form-msg" role="status" aria-live="polite"></p>
+            </div>
+          </div>
+          <span class="grommet" aria-hidden="true"></span>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="brand" href="#top"><svg aria-hidden="true"><use href="#mark"/></svg>Solvarium</a>
+        <p data-i18n="ft.tag">Scheduling and planning intelligence for EPCI project controls. Built in Indonesia.</p>
+        <p class="meter"><span><span data-i18n="ft.page">This page</span>:</span><span><b class="js-cookies">0</b> <span data-i18n="ft.cookies">cookies</span></span><span><b class="js-3p">0</b> <span data-i18n="ft.3p">third-party requests</span></span><span><b>0</b> <span data-i18n="ft.trackers">trackers</span></span></p>
+      </div>
+      <div>
+        <h3 data-i18n="ft.product">Product</h3>
+        <ul><li><a href="#engine" data-i18n="nav.engine">Engine</a></li><li><a href="#isolation" data-i18n="nav.isolation">Isolation</a></li><li><a href="#security" data-i18n="nav.security">Security</a></li><li><a href="#pricing" data-i18n="nav.pricing">Pricing</a></li></ul>
+      </div>
+      <div>
+        <h3 data-i18n="ft.talk">Talk to us</h3>
+        <ul><li><a href="#demo" data-interest="demo" data-i18n="cta.demo">Book a private demo</a></li><li><a href="#demo" data-interest="pilot" data-i18n="cta.pilot">Start a paid pilot</a></li><li><a href="privacy.html" data-i18n="fin.privacy">Privacy notice</a></li></ul>
+      </div>
+    </div>
+    <div class="legal">
+      <p data-i18n="ft.l1">© 2026 Solvarium. Prices are indicative. Benchmark figures for other products are published third-party figures.</p>
+      <p data-i18n="ft.l2">Primavera and P6 are trademarks of Oracle. Microsoft Project and Excel are trademarks of Microsoft. Spider Project is a trademark of its owner. Solvarium is not affiliated with any of them.</p>
+    </div>
+  </div>
+</footer>
+
+<template id="skedy-tpl"></template>
+</body>
+</html>
