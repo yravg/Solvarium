@@ -85,11 +85,11 @@
   .ov { position: absolute; left: 0; top: 0; overflow: visible; }
   .lagChip { position: absolute; font-size: 11px; padding: 2px 3px; font-weight: 800; color: var(--sv-ink); background: var(--sv-teal); border-radius: 4px; white-space: nowrap; line-height: 1; transform-origin: 50% 50%; }
   .newbar { position: absolute; left: 707px; top: 110px; width: 14px; height: 14px; background: var(--sv-teal); border-radius: 2px; transform-origin: 0 0; }
-  .barChip { position: absolute; left: 726px; top: 109px; font-size: 10px; padding: 2px 3px; font-weight: 800; color: var(--sv-ink); background: var(--sv-teal); border-radius: 4px; white-space: nowrap; line-height: 1; transform-origin: 0 50%; }
+  .barChip { position: absolute; left: 725px; top: 107.5px; font-size: 10px; padding: 4px 4px; font-weight: 800; color: var(--sv-ink); background: var(--sv-teal); border-radius: 4px; white-space: nowrap; line-height: 1; transform-origin: 0 50%; }
   .ring { position: absolute; left: 703px; top: 106px; width: 22px; height: 22px; box-sizing: border-box; border: 1.6px solid var(--sv-teal); border-radius: 5px; transform-origin: 50% 50%; }
-  .co { font-size: 40px; font-weight: 700; color: var(--sv-teal); white-space: nowrap; letter-spacing: -.01em; }
+  .co { font-size: 40px; font-weight: 600; color: var(--sv-teal); white-space: nowrap; letter-spacing: -.03em; }
   .pair { font-size: 40px; font-weight: 700; color: var(--sv-teal); white-space: nowrap; }
-  .keepTag { font-size: 38px; font-weight: 600; color: var(--sv-teal-soft); white-space: nowrap; }
+  .keepTag { font-size: 40px; font-weight: 600; color: var(--sv-teal-soft); white-space: nowrap; letter-spacing: -.01em; }
   /* end */
   .endMark { position: absolute; width: 200px; height: 200px; }
   .word { font-size: 104px; font-weight: 700; letter-spacing: -.03em; white-space: nowrap; }
@@ -162,8 +162,8 @@
           <g id="lagI2" fill="none" stroke="#0ea5a4" stroke-width="2.4" stroke-linecap="round">
             <path d="M693 98 V169" stroke-dasharray="3 3"/><path id="span2" d="M693 169 H721"/><path d="M717.5 165.5 L721 169 L717.5 172.5" stroke-linejoin="round"/></g>
           <g id="snap" fill="none" stroke="#0ea5a4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <path id="snap1" d="M693 91 H699 V117 H705"/><path id="snap1h" d="M702 114 L705.5 117 L702 120"/>
-            <path id="snap2" d="M721 124 V185"/><path id="snap2h" d="M717.5 181.5 L721 185 L724.5 181.5"/></g>
+            <path id="snap1" d="M693 91 H698.5 V106.5 H706"/><path id="snap1h" d="M704.6 106.8 L707 109.6 L709.4 106.8"/>
+            <path id="snap2" d="M721 116.5 H726 V184 H721 V186"/><path id="snap2h" d="M718.6 184.8 L721 187.8 L723.4 184.8"/></g>
           <g id="lagK" fill="none" stroke="#0ea5a4" stroke-width="2.4" stroke-linecap="round">
             <path d="M560 72 V143" stroke-dasharray="3 3"/><path d="M560 143 H581"/><path d="M577.5 139.5 L581 143 L577.5 146.5" stroke-linejoin="round"/></g>
         </svg>
@@ -201,11 +201,11 @@
   const place = (sel, x, y) => gsap.set(sel, { x, y });
 
   // ---------- Gantt camera: a view is a rectangle of the app's chart in css px; k fills the card width ----------
-  // 9:16 cards span x 44-904, so every bar label in view (each ends at least 3 css px inside a view's right edge) ends left of x 900.
-  const CX = PV(48, 44), CW = PV(984, 860);
+  // 9:16 cards bleed off the left edge (x 0-900): every bar label in view (each ends at least 3 css px inside a view's right edge) ends left of x 900.
+  const CX = PV(48, 0), CW = PV(984, 900);
   const view = (x, y, w) => ({ x, y, k: CW / w });
   const pose = (c) => ({ x: -c.x * c.k, y: -c.y * c.k, scale: c.k });
-  const vX = view(435, 48, 300), hX = 86 * vX.k;                 // A4 to A6: Bulk excavation → Drainage trenching
+  const vX = view(430, 48, 305), hX = 86 * vX.k;                 // A4 to A6: Bulk excavation → Drainage trenching
   const vI0 = view(553, 48, 300), hI0 = 136 * vI0.k;             // A23 to A27: both Internals lags
   const vI1 = view(622, 0, 231), hI1 = 184 * vI1.k;              // ask: A21 to A27, the FS +2 gap in the middle
   const kB = CW / 224, vI1b = { x: 853 - 224, y: (184 - hI1 / kB) / 2, k: kB };   // ask, slow push (right edge fixed)
@@ -223,11 +223,11 @@
     // the pass state has its own layout: a label on top, the reason for 42 under the share
     P: { after: PV(132, 320), cnt: PV(245, 455), pct: PV(515, 730), sub: PV(655, 880), gauge: PV(865, 1100), row: PV(1095, 1312) },
     head: [72, PV(150, 340)],
-    slotX: PV(360, 580), askY: PV(365, 580),
+    slotX: PV(360, 570), askY: PV(365, 580),
     endMark: [440, PV(300, 540)], word: PV(540, 780), tagline: PV(670, 910), cta: PV(820, 1080),
   };
   L.slotI = L.slotX + hX + PV(30, 36);
-  L.coY = L.slotI + hI0 + PV(28, 34); L.coStep = PV(48, 52);
+  L.coY = L.slotI + hI0 + PV(28, 32); L.coStep = PV(48, 52);
   L.pairY = L.askY + hI1 + PV(36, 36);
   L.tagY = L.askY + hK + PV(40, 48);
 
@@ -239,13 +239,14 @@
   place('#after', 72, L.P.after); place('#sub', 72, L.P.sub);
   place('#gauge', ...L.gauge); place('#row', ...L.row); gsap.set('#row', { scale: L.rowK });
   for (const h of ['#h2', '#h3', '#h4', '#h5']) place(h, ...L.head);
-  // 9:16: 38 px from x 60 so the longest name ends left of x 900 (the button rail); 4:5: 40 px
-  gsap.set(['#co1', '#co2', '#co3'], { fontSize: PV(40, 38) });
-  ['#co1', '#co2', '#co3'].forEach((s, i) => place(s, PV(72, 60), L.coY + i * L.coStep));
+  // 40 px, weight 600, tight tracking: the longest name ends left of x 900 in 9:16 (the button rail)
+  ['#co1', '#co2', '#co3'].forEach((s, i) => place(s, 72, L.coY + i * L.coStep));
   place('#pair', 72, L.pairY); place('#keepTag', 72, L.tagY);
   gsap.set('#cardX', { x: CX, y: L.slotX, width: CW, height: hX });
   gsap.set('#cardI', { x: CX, y: L.slotI, width: CW, height: hI2 });
-  const clipH = (h) => `inset(0px 0px ${hI2 - h}px 0px round 22px)`;
+  const RAD = PV('22px', '0px 22px 22px 0px');                   // 9:16: square where the card leaves the frame
+  gsap.set(['#cardX', '#cardI'], { borderRadius: RAD });
+  const clipH = (h) => `inset(0px 0px ${hI2 - h}px 0px round ${RAD})`;
   gsap.set('#pwX', pose(vX)); gsap.set('#pwI', pose(vI0)); gsap.set('#cardI', { clipPath: clipH(hI0) });
   gsap.set('#endMark', { x: L.endMark[0], y: L.endMark[1] });
   for (const k of ['word', 'tagline', 'cta']) gsap.set('#' + k, { x: 0, y: L[k], width: 1080, textAlign: 'center' });
@@ -259,15 +260,25 @@
   OM.music({ product: 'data', variant: 0, bpm: 120, drop: 'fix', ending: 'ring', energy: { hook: 0.6, lags: 0.85, ask: 0.4, fix: 1, pass: 0.7, keep: 0.5, end: 0.4 } });
   const tl = gsap.timeline({ paused: true, defaults: { ease: 'expo.out' } });
   window.__timelines = window.__timelines || {}; window.__timelines.dcma3 = tl;
-  const T = { lags: 2.5, ask: 5.5, fix: 8.0, pass: 11.5, keep: 15.1, end: 18.3 };
+  const T = { lags: 2.5, ask: 5.5, fix: 8.0, pass: 11.2, keep: 15.0, end: 18.3 };
   const rise = (sel, at, d = 0.5) => tl.set(sel, { opacity: 1 }, at).fromTo(sel + ' .in', { yPercent: 105 }, { yPercent: 0, duration: d, stagger: 0.12, ease: 'expo.out', immediateRender: false }, at);
   const leave = (sel, at, d = 0.22) => tl.fromTo(sel + ' .in', { yPercent: 0 }, { yPercent: -105, duration: d, ease: 'power3.in', immediateRender: false }, at).set(sel, { opacity: 0 }, at + d);
   const show = (sel, at, v = 1) => tl.set(sel, { opacity: v }, at);
   // hard switches sit half a frame after their beat: motion-blur subframes (±1/4 frame) never straddle them
   const SW = (t) => t + 0.5 / 30;
   // the one scene change of this film: the old scene whips up and out inside its clip band, the new one rises from below
-  const WHIP = PV(700, 900);
-  const whipOut = (sel, at) => tl.fromTo(sel, { y: 0, opacity: 1 }, { y: -WHIP, opacity: 0, duration: 0.26, ease: 'power3.in', immediateRender: false }, at - 0.24);
+  const OUT = PV(360, 460), IN = PV(440, 580);
+  // fade < 1: the old scene is gone after that share of its move, and the new one starts on that frame (no overlap, no empty frame)
+  const whipOut = (sel, at, d = 0.26, ease = 'power2.in', fade = 1) => {
+    const t0 = at - d + 0.02;
+    tl.fromTo(sel, { y: 0, filter: 'blur(0px)' }, { y: -OUT, filter: 'blur(12px)', duration: d, ease, immediateRender: false }, t0);
+    tl.fromTo(sel, { opacity: 1 }, { opacity: 0, duration: d * fade, ease: fade < 1 ? 'power1.in' : ease, immediateRender: false }, t0);
+    return t0 + d * fade;
+  };
+  const enter = (sel, y, at, d = 0.6) => {
+    tl.fromTo(sel, { y: y + IN }, { y, duration: d, ease: 'power3.out', immediateRender: false }, at);
+    tl.fromTo(sel, { filter: 'blur(12px)' }, { filter: 'blur(0px)', duration: 0.3, ease: 'power1.out', immediateRender: false }, at);
+  };
 
   // initial state at t = 0 (the poster): header + sample tag, count, hook line, gauge track, real row
   gsap.set(['#sB', '#sE', '#chipP', '#limit', '#limitLbl', '#mark', '#fillA', '#after', '#sub'], { opacity: 0 });
@@ -295,11 +306,10 @@
   // LAGS 2.5 – 5.5: the whip down to the app's Gantt; two cards in fixed slots, top first; three lags land, each named
   tl.addLabel('scene:lags', T.lags);
   OM.sfx('whip', T.lags - 0.05);
-  whipOut('#sA', T.lags);
-  show('#sB', T.lags);
-  tl.set('#cardX', { y: L.slotX + 900 }, T.lags); tl.set('#cardI', { y: L.slotI + 900 }, T.lags);
-  tl.to('#cardX', { y: L.slotX, duration: 0.6, ease: 'expo.out' }, T.lags);
-  tl.to('#cardI', { y: L.slotI, duration: 0.6, ease: 'expo.out' }, T.lags + 5 / 30);
+  const LE = SW(whipOut('#sA', T.lags, 0.26, 'power2.in', 0.6) - 0.5 / 30);   // 2.417 s: the count is gone, the cards are already rising
+  show('#sB', LE);
+  tl.set('#cardI', { y: L.slotI + IN, filter: 'blur(12px)' }, LE);
+  enter('#cardX', L.slotX, LE); enter('#cardI', L.slotI, LE + 5 / 30);
   rise('#h2', T.lags + 0.3);
   const lagIn = (g, chip, co, at, n) => {
     OM.sfx('pop', at, { note: n, gain: 0.7 });
@@ -309,7 +319,7 @@
     const y = +gsap.getProperty(co, 'y');
     tl.fromTo(co, { opacity: 0, y: y + 22 }, { opacity: 1, y, duration: 0.4, ease: 'expo.out', immediateRender: false }, at + 0.04);
   };
-  lagIn('#lagX', '#chipX', '#co1', 3.0, 1); lagIn('#lagI1', '#chipI1', '#co2', 3.4, 3); lagIn('#lagI2', '#chipI2', '#co3', 3.8, 5);
+  lagIn('#lagX', '#chipX', '#co1', 3.0, 1); lagIn('#lagI1', '#chipI1', '#co2', 3.2, 3); lagIn('#lagI2', '#chipI2', '#co3', 3.4, 5);
   tl.fromTo('#cards', { y: 0 }, { y: -26, duration: 2.6, ease: 'sine.inOut', immediateRender: false }, 2.9);
 
   // ASK 5.5 – 8.0: into Plastering & linings → Decorations, the gap breathes
@@ -347,32 +357,37 @@
   tl.fromTo('#newbar', { x: -14, y: 84, scaleX: 2, scaleY: 0.3 }, { x: 0, y: 0, scaleX: 1, scaleY: 1, duration: 0.7, ease: 'expo.inOut', immediateRender: false }, T.fix + 0.55);
   tl.to(['#lagI2', '#chipI2'], { opacity: 0, duration: 0.25 }, T.fix + 0.5);
   show('#barChip', T.fix + 1.15); tl.fromTo('#barChip', { scale: 0.5 }, { scale: 1, duration: 0.4, ease: 'back.out(2)', immediateRender: false }, T.fix + 1.15);
+  OM.sfx('hit', T.fix + 1.15, { gain: 0.7 }); OM.sfx('tick', T.fix + 1.15, { gain: 0.8 });
+  // the app's own after-plate replaces the before-plate under the overlay as the links draw: the old FS +2 link is gone,
+  // the teal bar and the chip cover the real bar and its label until they step aside
+  show('#afterP', T.fix + 1.25); tl.fromTo('#afterP', { opacity: 0 }, { opacity: 1, duration: 0.2, ease: 'power1.inOut', immediateRender: false }, T.fix + 1.25);
   show('#snap', OM.sfx('thud', T.fix + 1.3, { gain: 0.9 }));
   tl.fromTo('#snap path', { opacity: 0 }, { opacity: 1, duration: 0.12, immediateRender: false }, T.fix + 1.3);
   tl.fromTo('#snap', { filter: 'drop-shadow(0 0 6px #0ea5a4)' }, { filter: 'drop-shadow(0 0 1px #0ea5a4)', duration: 0.6, immediateRender: false }, T.fix + 1.3);
-  // the app's own drawing of it: the code chip leaves, then the real after-plate (same boxes) fades in under the overlay
-  tl.to('#barChip', { opacity: 0, duration: 0.25, ease: 'power1.in' }, T.fix + 2.0);
-  show('#afterP', T.fix + 2.2); tl.fromTo('#afterP', { opacity: 0 }, { opacity: 1, duration: 0.5, ease: 'power1.inOut', immediateRender: false }, T.fix + 2.2);
-  tl.to(['#newbar', '#snap', '#lagI1', '#chipI1'], { opacity: 0, duration: 0.5, ease: 'power1.inOut' }, T.fix + 2.5);
+  // the app's own drawing of it: the chip steps aside (the real label), then the teal bar and links (the real bar and links)
+  tl.to('#barChip', { opacity: 0, duration: 0.25, ease: 'power1.in' }, T.fix + 1.9);
+  tl.to(['#newbar', '#snap', '#lagI1', '#chipI1'], { opacity: 0, duration: 0.3, ease: 'power1.inOut' }, T.fix + 2.05);
   tl.fromTo('#pwI', pose(vI1b), { ...pose(vI2b), duration: T.pass - T.fix, ease: 'sine.inOut', immediateRender: false }, T.fix);
-  show('#ring', T.fix + 2.75);
-  tl.fromTo('#ring', { scale: 2.2, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: 'expo.out', immediateRender: false }, OM.sfx('tick', T.fix + 2.75, { gain: 0.5, note: 5 }));
-  tl.fromTo('#ring', { filter: 'drop-shadow(0 0 0px #0ea5a4)' }, { filter: 'drop-shadow(0 0 3px #0ea5a4)', duration: 0.3, yoyo: true, repeat: 1, ease: 'sine.inOut', immediateRender: false }, T.fix + 3.0);
-  tl.fromTo('#cards', { y: 0 }, { y: -24, duration: T.pass - T.fix - 2.2, ease: 'sine.inOut', immediateRender: false }, T.fix + 2.2);
+  show('#ring', T.fix + 2.4);
+  tl.fromTo('#ring', { scale: 2.2, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: 'expo.out', immediateRender: false }, OM.sfx('tick', T.fix + 2.4, { gain: 0.5, note: 5 }));
+  tl.fromTo('#ring', { filter: 'drop-shadow(0 0 0px #0ea5a4)' }, { filter: 'drop-shadow(0 0 3px #0ea5a4)', duration: 0.3, yoyo: true, repeat: 1, ease: 'sine.inOut', immediateRender: false }, T.fix + 2.6);
+  tl.fromTo('#cards', { y: 0 }, { y: -24, duration: T.pass - T.fix - 2.0, ease: 'sine.inOut', immediateRender: false }, T.fix + 2.0);
 
-  // PASS 11.5 – 15.1: the Gantt whips up, the count rises from below already rolling, with its own layout and a label;
+  // PASS 11.2 – 15.0: the Gantt whips up, the count rises from below already rolling, with its own layout and a label;
   // the share slides from the first frame of the scene and everything flips on the frame it crosses the limit
   tl.addLabel('scene:pass', T.pass);
   OM.sfx('whip', T.pass - 0.05);
-  whipOut('#sB', T.pass);
+  whipOut('#sB', T.pass, 0.26, 'power2.in', 0.6);   // gone at 11.116 s, the count rises from 11.117 s
   // the share accelerates into 4.8 % (power3.in): it is never seen resting on the limit tick while Fail still shows
-  const R = SW(T.pass), RD = 0.4, rollEase = 'power3.in';
-  tl.set('#h1', { opacity: 0 }, R); show('#after', R);
+  // R sits half a frame after the beat, so the film's frames fall at R + (k + 0.5)/30: the slide lasts 11.5 frames and ends on a frame
+  const R = SW(T.pass), RD = 11.5 / 30, rollEase = 'power3.in';
+  tl.set('#h1', { opacity: 0 }, R);
   tl.set('#cnt', { y: L.P.cnt }, R); tl.set('#pctRow', { y: L.P.pct }, R); tl.set('#gauge', { y: L.P.gauge }, R); tl.set('#row', { y: L.P.row }, R);
-  tl.fromTo('#sA', { y: WHIP, opacity: 1 }, { y: 0, opacity: 1, duration: 0.55, ease: 'expo.out', immediateRender: false }, R);
+  tl.set('#sA', { opacity: 1 }, R - 0.1); enter('#sA', 0, R - 0.1, 0.65);   // rises while the Gantt is still leaving: no empty frame
   tl.fromTo('#sA', { scale: 1 }, { scale: 1.03, duration: T.keep - T.pass - 0.3, ease: 'sine.inOut', transformOrigin: '50% 40%', immediateRender: false }, R);
-  const ez = gsap.parseEase(rollEase); let tc = R + RD;
-  for (let f = 0; f <= Math.round(RD * 30); f++) { const v = V.vA + (V.vB - V.vA) * ez(f / (RD * 30)); if (v <= V.limit) { tc = R + f / 30; break; } }
+  // the flip sits half a frame before the first frame whose share is at or under the limit (the frame before it shows 5.4 %, clear of the tick)
+  const ez = gsap.parseEase(rollEase); let tc = R + RD - 0.5 / 30;
+  for (let k = 0; k <= 12; k++) { const u = (k + 0.5) / 30, v = V.vA + (V.vB - V.vA) * ez(Math.min(1, u / RD)); if (v <= V.limit) { tc = R + u - 0.5 / 30; break; } }
   tl.fromTo('#mark', { x: gx(V.vA) }, { x: gx(V.vB), duration: RD, ease: rollEase, immediateRender: false }, R);
   tl.fromTo('#fillA', { scaleX: 1 }, { scaleX: V.vB / V.vA, duration: RD, ease: rollEase, immediateRender: false }, R);
   tl.fromTo(['#cnt .a', '#pct .a'], { yPercent: 0 }, { yPercent: -150, duration: 0.2, ease: 'power3.in', immediateRender: false }, tc - 0.2).set(['#cnt .a', '#pct .a'], { opacity: 0 }, tc);
@@ -380,23 +395,25 @@
   tl.fromTo(['#cnt .b', '#pct .b'], { yPercent: 150 }, { yPercent: 0, duration: 0.5, ease: 'expo.out', immediateRender: false }, tc - 1 / 30);
   OM.sfx('ding', tc, { note: 5, gain: 1 }); OM.sfx('pop', tc, { note: 5, gain: 0.6 });
   tl.set('#chipF', { opacity: 0 }, tc); show('#chipP', tc);
+  show('#after', tc); tl.fromTo('#after', { y: L.P.after + 14 }, { y: L.P.after, duration: 0.35, ease: 'expo.out', immediateRender: false }, tc);
   tl.fromTo('#chipP', { scale: 0.7 }, { scale: 1, duration: 0.4, ease: 'back.out(2.4)', immediateRender: false }, tc);
   const TEAL = getComputedStyle(document.documentElement).getPropertyValue('--sv-teal').trim();
   tl.set(['#fillA', '#mark'], { backgroundColor: TEAL }, tc);
   tl.set('#row .r0', { opacity: 0 }, tc); tl.set('#row .r1', { opacity: 1 }, tc);
-  rise('#sub', tc - 1 / 30);
+  rise('#sub', tc);   // nothing that states the result shows before the flip frame
 
-  // KEEP 15.1 – 18.3: the count whips up; the after-chart rises from below, close on the named wait (its teal ring carried
+  // KEEP 15.0 – 18.3: the count lifts and whips up; the after-chart rises from below, close on the named wait (its teal ring carried
   // over from the fix), the headline arrives with it; the camera pulls out to the lag that stays
   tl.addLabel('scene:keep', T.keep);
   OM.sfx('whip', T.keep - 0.05);
-  whipOut('#sA', T.keep);
+  whipOut('#sA', T.keep, 0.84, 'power3.in');   // lifts off on the score's fill (14.18 / 14.43 / 14.68 s), readable until about 14.5 s, then whips away
   const K = SW(T.keep);
-  tl.set('#sB', { y: 0, opacity: 1 }, K);
-  tl.set('#h4 .in', { yPercent: 105 }, K); tl.set('#h4', { opacity: 0 }, K);
-  tl.set('#cardX', { opacity: 0 }, K); tl.set('#cards', { y: 0 }, K);
-  tl.set('#cardI', { clipPath: clipH(hK) }, K); tl.set('#pwI', pose(vK0), K);
-  tl.fromTo('#cardI', { y: L.askY + 900 }, { y: L.askY, duration: 0.6, ease: 'expo.out', immediateRender: false }, K);
+  const KE = K - 0.1;   // the chart rises while the count is still leaving: no empty frame
+  tl.set('#sB', { y: 0, opacity: 1, filter: 'blur(0px)' }, KE);
+  tl.set('#h4 .in', { yPercent: 105 }, KE); tl.set('#h4', { opacity: 0 }, KE);
+  tl.set('#cardX', { opacity: 0 }, KE); tl.set('#cards', { y: 0 }, KE);
+  tl.set('#cardI', { clipPath: clipH(hK) }, KE); tl.set('#pwI', pose(vK0), KE);
+  enter('#cardI', L.askY, KE);
   rise('#h5', K + 0.04);
   OM.sfx('whoosh', T.keep + 0.55, { gain: 0.35 });
   tl.fromTo('#pwI', pose(vK0), { ...pose(vK1), duration: 0.9, ease: 'expo.inOut', immediateRender: false }, T.keep + 0.55);

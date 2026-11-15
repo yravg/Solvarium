@@ -111,3 +111,48 @@ Also: the settled pass screen first measured about 2.45 s; moving keep to 15.1 s
 - In the 9:16 overview, the app's grey bar labels are still about 29 px (2.5–5.5 s and 16.5–18.3 s). The named-link callouts carry the 2.5–5.5 s scene; the keep wide shot is read through its headline, the SS +3 chip and the caption.
 - The first callout is 38 px in 9:16 (40 px asked) to stay left of x 900.
 - The follow line holds 2.1 s on the end card; a longer hold needs a moving end card (qa fails an end card that is still for more than 2 s).
+
+## Round 3 review and final changes (cap reached; ships with the scores stated)
+
+**Round 3 (fresh reviewer, the cap): RETURN.** Hook 8, readability 7, motion 8, variety 8, composition 8, accuracy 7, brand 9, sound 7. Reviewed files: `9x16-v11.mp4`, `4x5-v5.mp4`. It found:
+- two accuracy faults: "After: Plaster drying added" over "3 / 41 (7.3%) Fail" at 11.70–11.87 s, and the old orange FS +2 link still drawn after the teal links at 9.2–10.3 s
+- 29 px Gantt labels in the 9:16 wide shots
+- 36–37 px lag list and caption
+- no accent when Plaster drying enters (9.17 s), and late hits on a static card (14.46 / 14.71 s)
+- stepped ghost copies in the whips
+
+**Final changes (builder E):** `9x16/out/9x16-v14.mp4`, `4x5/out/4x5-v8.mp4`. No further review; the film ships with the round-3 scores stated.
+
+1. **"After" label (accuracy).** The count card now rises with no label.
+   - The share slides 7.3 → 4.8 % in exactly 11.5 frames (it starts half a frame after the beat), and the flip sits half a frame before the first frame at or under 5 %.
+   - At 30 fps: frames 345–347 (11.500–11.567 s) show 3 / 41 leaving, Fail, the red dot at 5.4 % (clear of the tick) and no label.
+   - From frame 348 (11.600 s), these appear on the same frame: "After: Plaster drying added", the Pass chip, the teal bar and dot, the real row reading Pass, the new count rising, and "+1 activity, +1 link / Finish: 93 wd, unchanged".
+   - Checked in both renders (`select=between(n,345,349)`).
+2. **Old FS +2 link (accuracy).** As the teal links snap (9.3 s), the app's own after-plate fades in under the overlay (9.25–9.45 s). Once the rows have slid, it matches the before-plate everywhere except the edited links, so the old Plastering & linings → Decorations link is gone from 9.45 s.
+   - The teal links are re-traced onto the app's new links: A24 → (698.5, 106.5) → ▼ into the bar at 707, and the bar's end → x 726 → ▼ at 721 into Decorations.
+   - The chip "Plaster drying · 2 d" is enlarged to cover the app's own label until it steps aside at 9.9 s. The teal bar covers the app's orange bar until 10.05 s.
+3. **Readability (9:16).**
+   - The cards bleed off the left edge (x 0–900, square where they leave the frame). Overview labels go from 29 to 30 px; ask and fix 39–41 px; keep start 52 px.
+   - ≥ 34 px in the wide shots was **not reached**. "MEP second fix" ends 296 css px right of the SS +3 bracket, so with every label whole and left of x 900, 3.0x is the limit of these plates. 34 px needs a new capture at a narrower Gantt time scale and every overlay re-traced; that is not done.
+   - The lag list is now 40 px (weight 600, −0.03 em; it ends at x 895), and "SS +3: real overlap. Keep, with a reason" is 40 px.
+   - All three lags land by 3.4 s (3.0 / 3.2 / 3.4), so the third lag line is on screen 2.0 s.
+4. **Sound.**
+   - A hit plus a tick land at 9.15 s with the "Plaster drying · 2 d" chip; measured onset at 9.13 s.
+   - The pass scene now starts at 11.2 s and the keep scene at 15.0 s. The count lifts off on the score's fill: the exit starts at 14.18 s (power3.in over 0.84 s, readable until about 14.5 s), so the fill hits (measured at 14.18 / 14.43 / 14.68 s) land on its motion, and the whip lands at 14.95 s.
+5. **Whips.**
+   - Travel is shorter (460 / 580 px in 9:16), with a 12 px blur ramp on the leaving and the entering scene.
+   - The leaving scene is gone after 60 % of its move, and the next one starts on that frame (2.417 s, 11.117 s). At 14.92 s the chart rises from below while the count leaves above.
+   - No stepped copies, no double exposure and no empty frame, stepped frame by frame in both renders.
+
+### Gates (final)
+- `om check`: 0 errors, 0 warnings (9:16 and 4:5).
+- Stills at full size and at 360 px: 2.4–2.5, 3.5–3.6, 9.2–10.6, 11.1–11.63, 12.4, 14.6, 15.2, 16.6 s. Frames stepped: 345–349 (the flip) and 276–312 (the fix) in both renders.
+- `om sound`: drop at 8.00 s after a 0.5 s breath, 22 hits, −14.2 LUFS, true peak −1.5 dBFS. Energy: hook −17.3 · lags −16.3 · ask −19.9 · fix −15.2 (loudest) · pass −16.3 · keep −20.2 · end −16.5 dB RMS.
+- `om qa --sheet`, 9:16 v14: ✓ no single-frame pops; · still 18.8–20.77 s (end card); "hard cuts" at 2.43 and 14.93 s (the two whips: the new scene starts on the frame the old one is gone) and 18.27–18.3 s (the fade into the end card); contrast 1.62.
+- `om qa --sheet`, 4:5 v8: ✓ no single-frame pops; · still 18.83–20.77 s (end card); "hard cuts" at 2.43, 8.03 (the rows snap open on the drop), 14.93 and 18.27–18.3 s; contrast 1.45.
+- `framecheck`, with no `--cuts` listed: 9:16 v14 `FREEZE 19.03-20.80 s (1.8 s)` (the end card) → PASS; 4:5 v8 `no spikes, blinks or freezes` → PASS.
+
+### Open at ship
+- 9:16 wide-shot Gantt labels are 30 px, not 34 (see 3).
+- The 9:16 end card is still for 1.8 s at the end (the end hold, under qa's 2 s line).
+- "SS +3: real overlap. Keep, with a reason" is the film's advice about the sample, not a claims row (round 3 accepted it as advice).
