@@ -1,0 +1,281 @@
+[
+  {
+    "file": "01-home-skedy.webp",
+    "crop": "01-home-skedy-crop.webp",
+    "title": "Home with Skedy's first look",
+    "shows": "Home on the offshore sample: the Skedy composer, suggested questions and analyses, and Skedy's rule-based first look at the schedule.",
+    "dataset": "Offshore installation campaign (sample), SMP-OFF, built-in synthetic sample (app/src/projects/samples.js)",
+    "steps": "Fresh profile, opened http://localhost:33033/?demo, opened 'Offshore installation campaign' from Recent schedules, Home tab, closed toasts.",
+    "figures": [
+      "Offshore installation campaign (sample) · 80 activities · data date 2026-11-15",
+      "Critical path and finish date 19 critical activities (CPM zero float). Project duration 63d, finish 03-Mar-20.",
+      "Schedule health (metric set: DCMA 14, score 90/100): 12 pass · 1 warn · 1 fail.",
+      "Highest removal-based drag (CPM): P3J10 Load out jacket 3: +4d (USD 160k)",
+      "Resource over-capacity 48 overloaded resource-days across 6 resources: Heavy-lift vessel: 8 over-capacity days",
+      "Read-only: nothing in the schedule was changed."
+    ],
+    "notes": "First look is labelled 'From the rules' (no AI model connected). Composer shows 'Use Solvarium credits / Use my API key / Sign in to use Solvarium credits'. The avatar 'SM' is a fixed label in Header.jsx, not an account."
+  },
+  {
+    "file": "02-gantt-critical.webp",
+    "title": "Gantt, critical path only",
+    "shows": "Schedule tab Gantt filtered to the 19 critical activities, red bars cascading from notice to proceed to handover, with the data date and the wd85 deadline line.",
+    "dataset": "Offshore installation campaign (sample), SMP-OFF",
+    "steps": "Schedule tab > Gantt; folded the navigator, closed the bottom and right panels; right rail Filters > 'Critical activities only'; Week scale.",
+    "figures": [
+      "Filter: Filters on this view · 19 activities · 61 rows hidden",
+      "Offshore installation campaign (sample) 63d 01-Jan-20 03-Mar-20",
+      "Jacket platform 3 26d 04-Jan-20 29-Jan-20; Topsides platform 3 28d 30-Jan-20 26-Feb-20",
+      "Status bar: DUR 63 d · BAC USD 19.52m · OVERLOAD 48 · FINISH 03-Mar-20",
+      "deadline wd85"
+    ],
+    "notes": "CPM dates (before levelling). Every critical row shows TF 0d."
+  },
+  {
+    "file": "02b-gantt-skedy-dock.webp",
+    "title": "Gantt with Skedy beside it",
+    "shows": "Full WBS Gantt (all activities) with the Skedy dock open on the right explaining the resource over-capacity in plain words.",
+    "dataset": "Offshore installation campaign (sample), SMP-OFF",
+    "steps": "Schedule tab > Gantt, navigator folded, Properties closed so the Agent dock shows.",
+    "figures": [
+      "48 overloaded resource-days across 6 resources",
+      "Heavy-lift vessel (HLV): capacity 1/day at USD 195k/day, assigned to 18 activities, peak demand 5 on the current schedule.",
+      "Anchor-handling tug (AHT): capacity 3 /day at USD 45k/day, assigned to 17 activities, peak demand 13",
+      "Start here: fix \"Lags\", the worst failing health check",
+      "Skedy 09:06 PM GENERATED"
+    ],
+    "notes": "Dock text is the rule-based Insights chat, not an AI model answer. The dock is scrolled, so its first line is cut at the top."
+  },
+  {
+    "file": "03-histogram-overload.webp",
+    "crop": "03-histogram-overload-crop.webp",
+    "alt": "03b-histogram-overload-week.webp",
+    "title": "Resource histogram before levelling",
+    "shows": "Resource loading window: required vs available per vessel and crew, red where demand exceeds capacity, on the unlevelled CPM plan.",
+    "dataset": "Offshore installation campaign (sample), SMP-OFF",
+    "steps": "Search (Ctrl+K) 'Resource loading' > Enter (window F14), maximised, Show: Unleveled (CPM), Bucket: Day (03b: Week).",
+    "figures": [
+      "OVERLOADED RES-DAYS 48 · AFTER LEVELLING — · LARGEST DEFICIT 12 · PEAK FLAG 7 / 7 · Overloads 7",
+      "Heavy-lift vessel HLV avail 1 peak 5 def 4; Pipelay vessel PLV 1/1/0; Anchor-handling AHT 3/13/10; Dive support DSV 1/3/2; Hook-up crew HUC 6/12/6; Commissioning COM 4/6/2; Fabrication yard YRD 6/18/12",
+      "Status bar: DUR 63 d · OVERLOAD 48 · FINISH 03-Mar-20"
+    ],
+    "notes": "Pair with 04-levelled.webp (Day) or 03b/04b (Week): same window, same buckets, same pixel scale per day."
+  },
+  {
+    "file": "04-levelled.webp",
+    "crop": "04-levelled-crop.webp",
+    "alt": "04b-levelled-week.webp",
+    "frames": ["03-histogram-overload.webp", "04-levelled.webp"],
+    "title": "Same histogram after Level now",
+    "shows": "After pressing Level now (AIRL levelling) every resource sits at or under its dashed capacity line; the plan stretches to April.",
+    "dataset": "Offshore installation campaign (sample), SMP-OFF",
+    "steps": "In the Resource loading window pressed 'Level now'; view switched to Leveled (chip 'AIRL levelled'). 04b: Bucket Week.",
+    "figures": [
+      "AFTER LEVELLING 0 · Overloads 0",
+      "HLV 1/1/0; PLV 1/1/0; AHT 3/3/0; DSV 1/1/0; HUC 6/6/0; COM 4/4/0; YRD 6/6/0",
+      "Status bar: DUR 100 d · OVERLOAD 0 · Δ CPM +37 d · FINISH 09-Apr-20",
+      "Before: DUR 63 d · FINISH 03-Mar-20 · OVERLOAD 48"
+    ],
+    "notes": "Levelling is instant (no in-between frames). In the Day view the levelled bars run past the right edge (finish 09-Apr-20); the Week pair 03b/04b shows the whole range on one scale."
+  },
+  {
+    "file": "05-optimize.webp",
+    "crop": "05-optimize-crop.webp",
+    "frames": ["05-optimize-f1.webp", "05-optimize-f2.webp", "05-optimize-f3.webp", "05-optimize-f4.webp"],
+    "title": "Optimiser shortening the levelled plan",
+    "shows": "Optimize (memetic search over activity orders) running on the levelled plan, with its progress card and the finish date dropping in the status bar.",
+    "dataset": "Offshore installation campaign (sample), SMP-OFF",
+    "steps": "From the levelled state: header Optimize > 'Optimize the order (memetic search)'. Frames at 0, 0.5, 1.5 and 18 s.",
+    "figures": [
+      "f1 (levelled, before): DUR 100 d · FINISH 09-Apr-20",
+      "f2: Optimising · Solutions tried: 54 of 600 · Improvements found: 3 · Best so far: 87 d · status DUR 89 d · Δ CPM +26 d · FINISH 29-Mar-20 · SEARCHING 204/600",
+      "f3/main: Solutions tried: 420 of 600 · Improvements found: 5 · Best so far: 85 d · status DUR 85 d · Δ CPM +22 d · FINISH 25-Mar-20 · SEARCHING 564/600",
+      "f4 (done): DUR 85 d · OVERLOAD 0 · Δ CPM +22 d · FINISH 25-Mar-20 · SolvaOpt · AIRL ✓"
+    ],
+    "notes": "Real numbers on this synthetic sample only: levelled 100 d -> optimised 85 d, overload stays 0. The search finished within about 3 s. The card counter (420 of 600) lags the status bar counter (564/600) in the same frame."
+  },
+  {
+    "file": "06-dcma.webp",
+    "crop": "06-dcma-crop.webp",
+    "title": "DCMA 14-point check",
+    "shows": "SolvaHealth > Quality: the DCMA 14 table with numerator, denominator, threshold, GAO reference and pass/fail per check, plus the editable thresholds.",
+    "dataset": "Offshore installation campaign (sample), SMP-OFF",
+    "steps": "Analyse tab > SolvaHealth > Quality sub-tab.",
+    "figures": [
+      "DCMA 14-point · Update 1 · 9 pass · 0 warn · 1 fail · 3 not computable",
+      "Score 90.0 · L5",
+      "denominators: 80 activities · 80 incomplete → 80 normal + milestones (LOE / WBS summary 0 excluded) · #2–4: 110 links",
+      "#3 Lags 9 / 110 8.2% ≤ 5% fail; #4 FS share 101 / 110 91.8% ≥ 90% pass; #10 Resources 3 / 80 3.8% informational; #12 Critical path test +10 pass; #11, #13, #14 n/c (no baseline)",
+      "Thresholds: DCMA-EA PAM 200.1 defaults",
+      "Loops 0 · Reverse logic 0 · Redundant links 3 · Out of sequence 0 · Open ends 0 · Long lags 0"
+    ],
+    "notes": "Full window shows the amber banner 'Parity not passed on Update 1 (not checked)' and '2 unsaved edits' (levelled/optimised state at capture time). The crop leaves both out. Dashboard and first look use another count (12 pass · 1 warn · 1 fail, score 90/100): do not mix the two."
+  },
+  {
+    "file": "07-risk.webp",
+    "crop": "07-risk-crop.webp",
+    "frames": ["07-risk-f1.webp", "07-risk-f2.webp", "07-risk.webp"],
+    "title": "Monte Carlo risk: P50 / P80",
+    "shows": "SolvaRisk Results: finish histogram with cumulative S-curve for the as-built dossier milestone, P10–P90 table for three milestones and the merge-bias note.",
+    "dataset": "Offshore installation campaign (sample), SMP-OFF; duration ranges from the built-in templates (44 modelled, 30 unmodelled)",
+    "steps": "Analyse > SolvaRisk > Results > Re-run (10,000 iterations, seed 42). f1 no run yet, f2 running 6,750 / 10,000, then result.",
+    "figures": [
+      "P80 · D020 Compile as-built dossier 11/04 17:00 · P50 05/04 · P90 14/04 · P10 30/03",
+      "Deterministic 03/03 17:00 sits at P0",
+      "D030 Handover: P50 07/04 17:00 · P80 11/04 17:00; P3T99 Platform 3: P50 29/03 17:00 · P80 03/04 17:00",
+      "10,000 it · seed 42 · converged · P80 ±0 wd · last 2,000",
+      "Merge bias. The deterministic finish 03/03 17:00 sits at P0. P50 lands +33 wd later and P80 +39 wd",
+      "P(meet) D030 CPM 0% · P(meet) P3T99 CPM 0%"
+    ],
+    "notes": "Dates are 2020, dd/mm. The run sampled the levelled plan ('Sampled: levelled plan (AIRL day grid)') while 'Deterministic' is the CPM date, which is why it sits at P0. Banners 'parity not passed' and '30 unmodelled · deterministic' are visible."
+  },
+  {
+    "file": "08-import-xer.webp",
+    "title": "P6 XER import: detect step",
+    "shows": "SolvaImport wizard reading Oracle's public P6 demo XER: file checks, what the file is, counts, and a preview that writes nothing.",
+    "dataset": "Oracle P6 24.12 public demo file EC00610.xer (app/public/uploads/demo-files/p6-24.12/)",
+    "steps": "File > SolvaImport · Import wizard, maximised, file set on the wizard's file input (f16-drop-input).",
+    "figures": [
+      "FILE CHECKS BEFORE PARSING: 3 OF 3 PASSED (258 KB · limit 50 MB; .xer · known; ERMHDR matches .xer)",
+      "EC00610.xer 258 KB cp1252 · CRLF",
+      "131 activities · 212 links · 24 resources · 3 calendars · data date 2011-05-01T00:00",
+      "Task types: TT_FinMile 11, TT_Mile 3, TT_Task 117",
+      "preview, nothing written"
+    ],
+    "notes": "The Detect line reads 'into Offshore installation campaign (sample)' because that project was open; 'Re-import into the open schedule' was unticked and the import created a new project."
+  },
+  {
+    "file": "08b-import-check.webp",
+    "title": "P6 XER import: dry run",
+    "shows": "Check-and-import step: per-table rows read, created and dropped, validator findings, before anything is loaded.",
+    "dataset": "Oracle P6 24.12 public demo file EC00610.xer",
+    "steps": "Import wizard > 3 · Check and import.",
+    "figures": [
+      "TASK 131 / 131 / 0 · TASKPRED 212 / 212 / 0 · RSRC 29 / 24 / 5 · TASKRSRC 417 / 315 / 102 · CALENDAR 3 / 3 / 0 · PROJWBS 17 / 17 / 0",
+      "VALIDATOR: 0 FINDINGS",
+      "CARRIED, NOT SCHEDULED (5) · LOST (30)"
+    ],
+    "notes": "Honest about losses: 102 resource assignments dropped and 30 tables not read."
+  },
+  {
+    "file": "08c-import-gantt.webp",
+    "title": "Imported P6 project beside P6's own dates",
+    "shows": "The imported Oracle demo project in the Gantt with P6 Start, P6 Finish and Δ P6 columns next to Solvarium's own dates.",
+    "dataset": "Oracle P6 24.12 public demo file EC00610.xer (imported, unsaved)",
+    "steps": "After Import: Schedule > Gantt, workload pane closed, timescale zoomed out to Year.",
+    "figures": [
+      "EC00610 1484d 01-Sep-10 23-Sep-14 · 131 activities",
+      "Status bar: DUR 1484 d · BAC USD 6.36m · OVERLOAD 3797 · FINISH 23-Sep-14 · P6 24-Sep-14 10:40 (+1d)",
+      "Δ P6 column: 0 on the first five activities, +1d / +3d on later ones",
+      "Banner: P6 unchecked: the Gantt shows day-grid dates, the health checks read the dates and floats P6 stored in the file"
+    ],
+    "notes": "Not exact P6 parity on this file. Import summary listed 'WARNINGS · 11', first: 'XER written by P6 v25.12, outside the supported v7–v23 range'. Mode 'Resource loading' colours bars by trade resource (Concrete-Sub, GenLabor ...); no person names shown."
+  },
+  {
+    "file": "09-skedy-proposal.webp",
+    "crop": "09-skedy-proposal-crop.webp",
+    "frames": ["09-skedy-proposal-f1.webp", "09-skedy-proposal-f2.webp", "09-skedy-proposal-f3.webp", "09-skedy-proposal-f4.webp"],
+    "title": "Skedy proposes, the planner approves",
+    "shows": "A typed request becomes a proposal card: impact on duration, finish, cost and overloads, the struck-through change, and Accept / Reject; nothing is written until Accept.",
+    "dataset": "Offshore installation campaign (sample), SMP-OFF",
+    "steps": "Home > New chat, typed 'Shorten #P3J30 by 2 days', Send. f1 typed, f2 proposal card, f3 'What changes if you accept', f4 after Accept.",
+    "figures": [
+      "Project duration 63d to 61d (−2d) · Finish 01-Mar-20 · Cost 45027000 to 43796000 (−1231000) · Overloaded resource-days 48 to 49 (+1) · Size 1 changes in 1 activities",
+      "P3J30 Tow jacket 3 to field · duration 7d → 5d · Low impact",
+      "T2 commit Accept commits 1 changes. Reject writes nothing.",
+      "f4: 1 Edits accepted. CPM schedule replanned. Time impact: 63d → 61d (−2d), finish 01-Mar-20. · toast 'Accepted · 63 → 61 d · Undo'",
+      "Rules · 0.1 s"
+    ],
+    "notes": "No API key and not signed in: the request was parsed by the rule-based pipeline ('Rules'), not by an AI model. The chat list shows one earlier attempt 'Proposal rejected — schedule unchanged.' from this session. Chips like 'typically −8 % on the finish [best practice]' are in-app generic hints."
+  },
+  {
+    "file": "09b-skedy-answer.webp",
+    "title": "Skedy answers a planning question",
+    "shows": "Answer to 'Which activity is causing the most delay?' with the tool trace (q:drag), sources and the drag list, produced in 0.2 s by the rules.",
+    "dataset": "Offshore installation campaign (sample), SMP-OFF",
+    "steps": "Home > suggested question 'What causes the most delay?'; thread scrolled to the top.",
+    "figures": [
+      "Highest removal-based drag (CPM): P3J10 Load out jacket 3: +4d (USD 160k), P3J30 Tow jacket 3 to field: +4d (USD 160k), P3T50 Bolt up and weld deck 3: +4d (USD 160k), P3T80 Pre-commissioning platform 3: +4d (USD 160k), P3T90 Commissioning platform 3: +4d (USD 160k)",
+      "1 tool call · 0.2 s · q:drag · Answered from 5 sources · Rules · 0.2 s"
+    ],
+    "notes": "Rule-based answer, no AI model."
+  },
+  {
+    "file": "10-network.webp",
+    "crop": "10-network-crop.webp",
+    "title": "Activity network (AON)",
+    "shows": "Layered activity-on-node network with the critical chain in red, SS links with lags dashed, each box with ID, name, duration and start.",
+    "dataset": "Offshore installation campaign (sample), SMP-OFF",
+    "steps": "Search 'Activity network' > Diagrams window (F55), maximised, Network · Layered · AON, zoom 69%.",
+    "figures": [
+      "80 of 80 activities shown",
+      "rank = longest predecessor chain · critical node and link · dashed: SS / FF / SF, lag shown"
+    ],
+    "notes": "Captured after the Skedy edit was accepted, so P3J30 shows 5 wd (the sample has 7 wd)."
+  },
+  {
+    "file": "11-tia.webp",
+    "crop": "11-tia-crop.webp",
+    "title": "Time impact analysis with a fragnet",
+    "shows": "Forensics > TIA: a delay event with its fragnet, tie-in links, and the days of impact per milestone (AACE MIP 3.6/3.7).",
+    "dataset": "Offshore installation campaign (sample), SMP-OFF, plus one delay event typed in for this capture",
+    "steps": "Search 'Forensics' > Forensics › TIA; + New event; named event and fragnet activity (8 d); links P3J10 → F-01 FS and F-01 → P3J20 FS; Insert & reschedule.",
+    "figures": [
+      "EV-01 Late approval of jacket 3 sea-fastening design · tag: employer · F-01 Wait for sea-fastening design approval 8 d",
+      "Days of impact (Sequential 3.7): P2T99 0 · P3T99 +8 · L099 +8 · Σ finish +8 · not saved",
+      "Observed finish movement Update 1 → Update 1: — wd · events explain +8 wd",
+      "Contract / EoT register: 0 milestones · EoT claimed 0 wd · EoT awarded 0 wd"
+    ],
+    "notes": "The event is illustrative, typed by the capture, not part of the sample. The first Insert failed with 'Fragnet not inserted: No tie-in from an existing activity drives the fragnet.' until the P3J10 → F-01 link was added. The result was not saved as a revision. Captured on the 'Agent edits / 2020-01-01' scenario (P3J30 at 5 d)."
+  },
+  {
+    "file": "12-dashboard.webp",
+    "crop": "12-dashboard-crop.webp",
+    "title": "Project dashboard",
+    "shows": "Dashboard of the offshore campaign: finish, critical count, health score, over-capacity, budget, critical path list, milestones and float distribution.",
+    "dataset": "Offshore installation campaign (sample), SMP-OFF",
+    "steps": "Opened the sample from Recent schedules (lands on Plan > Dashboard), before any edit.",
+    "figures": [
+      "Finish date 03-Mar-20 · 22 d margin to the deadline · Finish signal · G",
+      "Critical 19 act · 24% of activities · zero float",
+      "Health score 90 /100 · 12 pass · 1 warn · 1 fail",
+      "Over capacity 6 res · Scenarios 2",
+      "Budget at completion (BAC) USD 19.52m · schedule cost USD 45.03m = time-related overhead USD 2.52m · idle USD 42.51m",
+      "Health checks 12/18 pass · Critical path 19 activities · 63d",
+      "Milestones: Pipelines ready 06-Feb-20 21d · Platform 1 ready for first oil 21-Feb-20 7d · Platform 2 24-Feb-20 4d · Platform 3 27-Feb-20 1d · Handover to operations 04-Mar-20 0d",
+      "Float distribution: < 0d 0 · 0d (critical) 19 · 1–10d 41"
+    ],
+    "notes": "Full window has an empty Activity Details bottom panel; use the crop. SPI, CPI, success probability and buffer show '—' (no progress, no Monte Carlo yet)."
+  },
+  {
+    "file": "13-scenarios.webp",
+    "crop": "13-scenarios-crop.webp",
+    "title": "Scenario compare",
+    "shows": "The open schedule against the sample's acceleration and downside scenarios and the scenario created by accepting Skedy's edit: finish, vessel days, sequence breaks.",
+    "dataset": "Offshore installation campaign (sample), SMP-OFF; 'Agent edits' scenario created during this capture",
+    "steps": "Search 'Scenario compare' > window F153, maximised.",
+    "figures": [
+      "Open schedule 03-Mar-20 baseline",
+      "Acceleration: shorten the critical work · Key critical activities 10 % shorter · 29-Feb-20 −3 d",
+      "Downside: critical work runs long · Key critical activities 20 % longer · 07-Mar-20 +4 d",
+      "Agent edits 01-Mar-20 −2 d",
+      "Vessel days 168 d · 152 d −16 d · 187 d +19 d · 156 d −12 d · Sequence breaks 0"
+    ],
+    "notes": "Dates are the CPM of each scenario (no levelling). The window also offers 'Write to workbook' (Excel add-in path), not exercised."
+  },
+  {
+    "file": "14-drag.webp",
+    "crop": "14-drag-crop.webp",
+    "title": "Critical path drag and acceleration payoff",
+    "shows": "Drag lab on the current dataset: days and dollars each activity adds to the finish, and a what-if that weighs crash cost against time-related cost and LDs.",
+    "dataset": "Offshore installation campaign (sample), SMP-OFF (sample carries USD 40k/day time-related cost, LDs 90k/day past wd 85, crash data)",
+    "steps": "Analyse > SolvaDrag > Current dataset > Run all.",
+    "figures": [
+      "P3J10 Load out jacket 3 · 63d → 59d · +4d · USD 160k (same for P3J30, P3T50, P3T80, P3T90)",
+      "M020, P3J70, P3T60 +3d · USD 120k; P3J20, P3J50, P3J64, P3T40 +2d · USD 80k; D020, P3J80 +1d · USD 40k",
+      "Drag cost = drag × USD 40k/day time-related cost",
+      "Acceleration what-if P1J50 Upend and launch jacket 1 · −1d max @ USD 70k/d: new duration, levelled 99d · levelled now · CPM without crews 100d · 63d · time saved 1d · time + LD saving USD 130k · crash cost −USD 70k · Net payoff +USD 60k"
+    ],
+    "notes": "CPM drag (logic-only) selected; an AIRL resource-constrained drag mode is offered but was not run."
+  }
+]
