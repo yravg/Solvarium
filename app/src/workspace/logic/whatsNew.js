@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'pricing-1115', date: '2026-11-15', title: 'Every way to pay', entries: [
+    e('PRC-01', 'new', 'Contract and Cloud options on the plans sheet', 'Below Free, Plus and Pro, Compare plans now lists the yearly contract plans (Planner, Project team, Enterprise and a paid pilot, at draft prices) and the Solvarium Cloud add-ons. They are bought by quote, not in the app. Talk to us stays off until the contact details are set.',
+      t('gantt', 'settings-toggle', 'Open Settings, then Billing & credits, then Compare plans.')),
+  ] },
   { id: 'nav-1114', date: '2026-11-14', title: 'Easier navigation', entries: [
     e('NAV-001', 'improved', 'Nine header groups', 'The header has nine groups that all fit from 1280 px: Home, Plan, Schedule, Analyse, Report, Assist, Add-ins, Community and Learn. Resources and cost is in Schedule, Risk in Analyse; Mode is a switch in the top bar; Analyse > Guided review walks Diagnose, Fix logic, Risk and Compare without leaving Analyse; Schedule > Generate shows the Model steps. Old links and G keys still work.',
       t('gantt', 'hdr-group-analyse', 'All nine groups fit the tab row.'),
