@@ -78,3 +78,31 @@
   - 4:5 chart above y 1290.
   - 9:16 above y 1480, and nothing right of x 900 between y 900 and 1500.
   - The only crossings are deliberate: the gap close-up crops the bar at the left edge (15.5-17.75 s), the 0.2 s pull-back at 18.0 s, and the signature on the end frame.
+
+## Round 3 review and final changes (cap reached; ships with the scores stated)
+
+**Round 3 (fresh reviewer, 2026-11-15): RETURN at the cap.** Composition 6, sound sync 6, hook 7, readability 7, motion 7, brand 7, variety 8, accuracy 9 (every number checks out). Full report: `review-packs/proof-r3/review-round3.md` in the lead's scratchpad. There are no more reviews: the film ships with these scores stated, after the lead's objective fixes below. Not changed, on the lead's instruction:
+- The review's "headline words under the rail" point (its brief gave x > 900 without the y 900-1500 band; the 9:16 headlines sit above that band, and the band rule is kept).
+- The taste points (an earlier conflict in the hook, a product capture).
+
+| Fix | Change |
+|---|---|
+| 1. The 92 on the axis rule | The hook 92's digits now start below the axis ticks in both frames: 19 px in 4:5 and 18 px in 9:16, measured on frame 0. It no longer covers the 9:16 axis rule or the 150 tick. |
+| 2. Camera lurch at 11.53 s | Every return to rest now eases in and out (`power2.inOut`), and the drifts end on `sine.inOut`. Per-frame difference at 11.40-11.73 s in 4:5 goes 0.12 to 0.52 smoothly (was a 7.25 jump at 11.533 s). The sideways drift now moves the chart only: the header mark, wordmark, headline and the line under it stay fixed. In 9:16 the 220 beat and the reprise breathe toward the rail line (scale 0.95 about x 900) instead of drifting into it. |
+| 3. The +6 close-up | The close-up is now a zoom of the day axis, not of the picture. About 40 days fill the frame: 4:5 days 203-243 at 23.4 px a day, 9:16 days 206-245 at 23 px a day. The six hatched days are about 140 px wide. "Solvarium's search", the 190 px "226" (170 px in 9:16), "+6 d" and "Best known 220" keep readable sizes. The group sits in the middle of the chart area on a 96 px bar. The 267 line is gone before the axis starts to stretch. |
+| 4. Sound | A hit on every landing frame, measured on the final `sound.wav` over the median of the 0.15-0.6 s before it: 267 at 5.45 s (+4.1 dB); 226 at 8.62 s (+4.9 dB; the search bar now lands in 1.0 s, with its digits); the 220 line at 13.5 s (+6.2 dB; it now drops with its tag); runs at 18.70, 19.30 and 19.90 s (+6.9, +5.1, +7.7 dB). The pulse, piano and strings carry on softly under the 220 beat: 13.0-14.9 s now reads -16.8 to -20.7 dB RMS (was -23 to -31). `om sound`: -14.0 LUFS, peak -1.5 dBFS. |
+| 5. Readability | The qualifier lines are now 44 px: the line under the headline (C01 subtitle, setting line, the 220's facts), "Best known 220", "run 1 · 226" to "run 3 · 226" and the legend. Their grey is the brand's `--sv-muted-dark` #9aabc4, 7.65:1 on the navy #0f172a (it already was; the brand token is the lightest muted grey). |
+
+**Gates on the final renders** (`4x5/out/4x5-v15.mp4` 7,587,012 bytes, `9x16/out/9x16-v17.mp4` 7,578,476 bytes; 1080 wide, 30 fps, 23.0 s, `--blur`):
+- `om check`: 0 errors, 0 warnings in both frames.
+- `om qa --sheet`: no ✗ in either frame.
+  - 4:5: motion per second 0.4 0.4 2.7 0.3 1.1 2.3 0.5 0.9 1.9 0.4 0.9 1.1 1.7 0.6 0.9 2.2 0.2 2.2 0.7 0.9 2.7 0.1 0; only the end card is still.
+  - 9:16: 0.2 0.3 1.8 0.2 0.7 1.5 0.2 0.5 1.1 0.2 0.6 0.7 1.1 0.3 0.6 1.5 0.1 1.6 0.4 0.4 1.6 0.1 0 (mean 0.68, opening peak 1.8). Stills (·) 6.73-7.8, 12.43-13.47, 15.67-17.3 and 21.13-22.97 s, none over 2 s.
+- `framecheck` (no --cuts), both: "690 frames at 30 fps / no spikes, blinks or freezes / PASS framecheck".
+- 30 fps strips at 11.40-11.67 s and 14.95-15.95 s in both frames: no jump at 11.5 s; the axis stretches into the close-up with no overlapping layouts.
+- Bounds on stills every 0.25 s, both frames:
+  - Text stays inside the margins.
+  - 4:5 chart stays above y 1290.
+  - 9:16 chart content stays at x ≤ 893 and above y 1480.
+  - Only deliberate crossings remain: the close-up's bar runs off the left edge, the 0.2 s returns from it, and the signature on the end frame.
+- An interrupted render left an empty `4x5/out/4x5-v13.mp4`; it was deleted.

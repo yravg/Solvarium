@@ -6,15 +6,15 @@ Round 3: the captions are rewritten from the export, not the calendar list. Wher
 
 | Platform | File | Frame |
 |---|---|---|
-| LinkedIn (feed video) | `4x5/out/4x5-v12.mp4` | 1080 x 1350, 23.0 s |
-| X | `4x5/out/4x5-v12.mp4` | 1080 x 1350, 23.0 s |
-| Instagram feed | `4x5/out/4x5-v12.mp4` | 1080 x 1350, 23.0 s |
-| Facebook feed | `4x5/out/4x5-v12.mp4` | 1080 x 1350, 23.0 s |
-| Instagram Reels, Stories | `9x16/out/9x16-v15.mp4` | 1080 x 1920, 23.0 s |
-| TikTok | `9x16/out/9x16-v15.mp4` | 1080 x 1920, 23.0 s |
-| YouTube Shorts | `9x16/out/9x16-v15.mp4` | 1080 x 1920, 23.0 s |
+| LinkedIn (feed video) | `4x5/out/4x5-v15.mp4` | 1080 x 1350, 23.0 s |
+| X | `4x5/out/4x5-v15.mp4` | 1080 x 1350, 23.0 s |
+| Instagram feed | `4x5/out/4x5-v15.mp4` | 1080 x 1350, 23.0 s |
+| Facebook feed | `4x5/out/4x5-v15.mp4` | 1080 x 1350, 23.0 s |
+| Instagram Reels, Stories | `9x16/out/9x16-v17.mp4` | 1080 x 1920, 23.0 s |
+| TikTok | `9x16/out/9x16-v17.mp4` | 1080 x 1920, 23.0 s |
+| YouTube Shorts | `9x16/out/9x16-v17.mp4` | 1080 x 1920, 23.0 s |
 
-Renders live in `out/` (gitignored). Round 3 renders (after fresh review round 2). Cover frame: frame 0 (lockup, "The critical path says 92 days", the C01 subtitle, the 92 bar and the hatched overload on R1-R4 with the legend).
+Renders live in `out/` (gitignored). Final renders (round 3 reviewed; the lead's objective fixes after the cap). Cover frame: frame 0 (lockup, "The critical path says 92 days", the C01 subtitle, the 92 bar and the hatched overload on R1-R4 with the legend).
 
 ## LinkedIn
 
