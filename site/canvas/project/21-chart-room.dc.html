@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>21 Chart Room</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,600;1,400&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#e3edf2}
+a{color:#17324d}a:hover{color:#a3195b}
+.wpl{display:none}
+@media (min-width:960px){.wpl{display:block}}
+</style>
+</helmet>
+<div style="background:#e3edf2;color:#17324d;font-family:'Source Sans 3',system-ui,sans-serif;font-size:17px;line-height:1.55">
+
+<header style="max-width:1340px;margin:0 auto;padding:0 clamp(16px,3vw,48px);min-height:64px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px">
+<a href="#chart" style="min-height:44px;display:inline-flex;align-items:center;font-family:'Spectral',serif;font-weight:600;font-size:22px;color:#17324d;text-decoration:none">Solvarium</a>
+<nav aria-label="Main" style="display:flex;flex-wrap:wrap;gap:0 18px;font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase">
+<a href="#insets" style="min-height:44px;display:inline-flex;align-items:center;text-decoration:none">Insets</a>
+<a href="#skedy" style="min-height:44px;display:inline-flex;align-items:center;text-decoration:none">Skedy</a>
+<a href="#aboard" style="min-height:44px;display:inline-flex;align-items:center;text-decoration:none">Kept aboard</a>
+<a href="#pricing" style="min-height:44px;display:inline-flex;align-items:center;text-decoration:none">Pricing</a>
+</nav>
+<a href="#demo" style="margin-left:auto;min-height:44px;display:inline-flex;align-items:center;padding:0 18px;border-radius:3px;background:#17324d;color:#ffffff;font-weight:700;text-decoration:none">Book a private demo</a>
+</header>
+
+<section id="chart" aria-labelledby="h1" style="max-width:1340px;margin:0 auto;padding:12px clamp(16px,3vw,48px) 0">
+<div style="border:2px solid #17324d;padding:5px;background:#f6f3ea">
+<div style="border:1px solid #17324d;background:#dbe8ef">
+<div aria-hidden="true" style="height:8px;background:repeating-linear-gradient(90deg,#17324d 0 2.5%,#f6f3ea 2.5% 5%)"></div>
+<div style="display:flex;flex-wrap:wrap;gap:20px;padding:20px clamp(12px,2vw,24px)">
+<div style="flex:1 1 400px;min-width:0;padding:22px 24px;background:#f6f3ea;border:3px double #17324d;text-align:center">
+<p style="margin:0;font-size:13px;font-weight:700;letter-spacing:.16em">SOLVARIUM · CHART 21</p>
+<p style="margin:2px 0 0;font-family:'Spectral',serif;font-style:italic;font-size:16px">Offshore installation campaign (sample) · critical path passage</p>
+<h1 id="h1" style="margin:14px 0 12px;font-family:'Spectral',serif;font-weight:600;font-size:clamp(32px,3.6vw,48px);line-height:1.08">Plot the critical path on your own chart table.</h1>
+<p style="margin:0 0 18px;text-align:left">Solvarium levels, optimises and health-checks Primavera P6 schedules on your own laptop or server. The schedule never leaves your network: no upload, no vendor cloud. Every inset on this chart is the real app on its built-in offshore sample.</p>
+<div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">
+<a href="#demo" style="min-height:48px;display:inline-flex;align-items:center;padding:0 22px;border-radius:3px;background:#17324d;color:#ffffff;font-weight:700;text-decoration:none">Book a private demo</a>
+<a href="#demo" style="min-height:48px;display:inline-flex;align-items:center;padding:0 22px;border-radius:3px;border:2px solid #17324d;color:#17324d;font-weight:700;text-decoration:none">Start a paid pilot</a>
+</div>
+</div>
+<figure style="flex:1.7 1 560px;min-width:0;margin:0;border:2px solid #17324d;background:#ffffff">
+<figcaption style="padding:6px 10px;border-bottom:1px solid #17324d;font-size:13px;font-weight:700;letter-spacing:.1em;background:#f6f3ea">INSET A · CRITICAL PATH · SCHEDULE TAB, ENLARGED</figcaption>
+<div style="position:relative;overflow:hidden;aspect-ratio:2464/1220">
+<img src="/_blob/1e1be43352b3e85bee7c590ce6696b21" alt="Solvarium Gantt, enlarged: the 19 critical activities of the offshore sample, from M010 Notice to proceed on 01-Jan-20 through P3J10 Load out jacket 3, P3J30 Tow jacket 3 to field and the topsides work to D030 Handover to operations on 03-Mar-20, every row at total float 0d, with the deadline wd85 line." style="position:absolute;left:-2.6%;top:-46.72%;width:129.87%;max-width:none;height:auto">
+</div>
+</figure>
+</div>
+<div style="padding:0 clamp(12px,2vw,24px) 18px">
+<div aria-hidden="true" style="position:relative;height:22px;font-size:12px;font-weight:700;letter-spacing:.08em">
+<sc-for list="{{scale}}" as="g" hint-placeholder-count="5"><span style="position:absolute;bottom:2px;transform:translateX(-50%);{{g.s}}">{{g.t}}</span></sc-for>
+</div>
+<div role="img" aria-label="Plotted course: the critical path of the sample as a route from the fabrication yard on 01 January 2020 to handover on 03 March 2020, with eight named waypoints and the full passage plan listed below." style="position:relative;aspect-ratio:3.2/1;border:1px solid #17324d;background:#d6e6ee;overflow:hidden">
+<div aria-hidden="true" style="position:absolute;left:0;top:0;bottom:0;width:4.5%;background:#efe2bf;border-right:2px solid #8a7a4e;border-radius:0 60% 40% 0 / 0 22% 30% 0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;font-size:11px;font-weight:700;letter-spacing:.06em;color:#4a3f1f">YARD</div>
+<svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
+<g stroke="#93afc1" stroke-width="0.8" vector-effect="non-scaling-stroke"><line x1="10.7" y1="17" x2="100" y2="0" vector-effect="non-scaling-stroke" /><line x1="10.7" y1="17" x2="100" y2="45" vector-effect="non-scaling-stroke" /><line x1="10.7" y1="17" x2="100" y2="100" vector-effect="non-scaling-stroke" /><line x1="10.7" y1="17" x2="62" y2="100" vector-effect="non-scaling-stroke" /><line x1="10.7" y1="17" x2="30" y2="100" vector-effect="non-scaling-stroke" /><line x1="10.7" y1="17" x2="0" y2="100" vector-effect="non-scaling-stroke" /><line x1="10.7" y1="17" x2="45" y2="0" vector-effect="non-scaling-stroke" /></g>
+<polyline points="6,70 10.26,58 21.61,52 31.55,40 47.16,56 55.68,66 78.39,52 94,36" fill="none" stroke="#a3195b" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+</svg>
+<svg aria-hidden="true" viewBox="0 0 100 100" width="92" height="92" fill="none" stroke="#17324d" style="position:absolute;left:7%;top:5%">
+<circle cx="50" cy="50" r="46" stroke-width="1" /><circle cx="50" cy="50" r="38" stroke-width=".6" />
+<path d="M50 6L56 44L94 50L56 56L50 94L44 56L6 50L44 44Z" stroke-width="1" />
+<path d="M50 50L24 24M50 50L76 24M50 50L76 76M50 50L24 76" stroke-width=".6" />
+<text x="50" y="21" text-anchor="middle" font-size="10" font-weight="700" fill="#17324d" stroke="none">N</text>
+</svg>
+<sc-for list="{{soundings}}" as="s" hint-placeholder-count="20"><span aria-hidden="true" style="position:absolute;transform:translate(-50%,-50%);font-family:'Spectral',serif;font-style:italic;font-size:14px;color:#3d5a73;{{s.s}}">{{s.v}}</span></sc-for>
+<sc-for list="{{dots}}" as="d" hint-placeholder-count="19"><span aria-hidden="true" style="position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#a3195b;{{d.s}}"></span></sc-for>
+<sc-for list="{{wps}}" as="w" hint-placeholder-count="8">
+<span aria-hidden="true" style="position:absolute;width:12px;height:12px;margin:-8px 0 0 -8px;border:2px solid #a3195b;border-radius:50%;background:#f6f3ea;{{w.dot}}"></span>
+<span class="wpl" style="position:absolute;max-width:172px;padding:3px 7px;background:#f6f3ea;border:1px solid #17324d;font-size:12.5px;line-height:1.3;{{w.lab}}"><b style="color:#a3195b">{{w.id}}</b> {{w.n}}<br><span style="color:#3d5a73">{{w.when}}</span></span>
+</sc-for>
+</div>
+<p style="margin:10px 0 0;font-size:14px;color:#3d5a73">Diagram drawn from the sample's real dates. <b style="color:#a3195b">Magenta course</b>: the critical path, 19 activities at zero float, 01-Jan-20 to 03-Mar-20; the scale runs in calendar days. <i style="font-family:'Spectral',serif">Soundings</i>: total float in days of 20 off-course activities (mobilisation and platform 1), placed at their start dates.</p>
+<h2 style="margin:18px 0 8px;font-size:14px;font-weight:700;letter-spacing:.14em">PASSAGE PLAN · 19 WAYPOINTS FROM INSET A</h2>
+<ol style="margin:0;padding:0;list-style:none;columns:3 300px;column-gap:28px;font-size:14px;font-variant-numeric:tabular-nums">
+<sc-for list="{{plan}}" as="p" hint-placeholder-count="19"><li style="break-inside:avoid;padding:3px 0;border-bottom:1px dotted #93afc1"><b style="color:#a3195b">{{p.wp}}</b> {{p.id}} {{p.n}} · {{p.when}}</li></sc-for>
+</ol>
+</div>
+<div aria-hidden="true" style="height:8px;background:repeating-linear-gradient(90deg,#f6f3ea 0 2.5%,#17324d 2.5% 5%)"></div>
+</div>
+</div>
+</section>
+
+<main style="max-width:1340px;margin:0 auto;padding:0 clamp(16px,3vw,48px)">
+
+<section id="aboard" aria-labelledby="h-ab" style="padding-top:80px">
+<p style="margin:0;font-size:13px;font-weight:700;letter-spacing:.16em;color:#a3195b">KEPT ABOARD</p>
+<h2 id="h-ab" style="margin:4px 0 20px;font-family:'Spectral',serif;font-weight:600;font-size:clamp(30px,3.2vw,42px);line-height:1.1">The chart never leaves the ship.</h2>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px">
+<sc-for list="{{iso}}" as="r" hint-placeholder-count="4">
+<div style="padding:16px 18px;background:#f6f3ea;border:1px solid #17324d"><p style="margin:0;font-family:'Spectral',serif;font-weight:600;font-size:21px">{{r.h}}</p><p style="margin:4px 0 8px">{{r.p}}</p><p style="margin:0;font-size:14px;color:#3d5a73">Key held by: {{r.k}}</p></div>
+</sc-for>
+</div>
+<p style="margin:12px 0 0;color:#3d5a73">Schedule data sent to us: none, unless you turn on Solvarium credits. No telemetry; the app has no tracking code. Our hosted demo runs sample projects only.</p>
+</section>
+
+<section id="insets" aria-labelledby="h-in" style="padding-top:80px">
+<p style="margin:0;font-size:13px;font-weight:700;letter-spacing:.16em;color:#a3195b">CHART INSETS · REAL SCREENS</p>
+<h2 id="h-in" style="margin:4px 0 20px;font-family:'Spectral',serif;font-weight:600;font-size:clamp(30px,3.2vw,42px);line-height:1.1">Every inset is the real app, not a drawing.</h2>
+<div role="tablist" aria-label="Chart insets" style="display:flex;flex-wrap:wrap;gap:8px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="7">
+<button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="min-height:44px;padding:0 14px;border:2px solid #17324d;border-radius:3px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;{{t.look}}">{{t.label}}</button>
+</sc-for>
+</div>
+<figure style="margin:14px 0 0;border:2px solid #17324d;padding:5px;background:#f6f3ea">
+<div style="border:1px solid #17324d;background:#ffffff"><img src="{{cur.url}}" alt="{{cur.alt}}" style="display:block;width:100%;height:auto"></div>
+<figcaption style="padding:10px 6px 4px"><b>{{cur.label}}.</b> {{cur.caption}}</figcaption>
+</figure>
+</section>
+
+<section aria-labelledby="h-cmp" style="padding-top:80px">
+<p style="margin:0;font-size:13px;font-weight:700;letter-spacing:.16em;color:#a3195b">SAME WATERS · BEFORE AND AFTER</p>
+<h2 id="h-cmp" style="margin:4px 0 10px;font-family:'Spectral',serif;font-weight:600;font-size:clamp(30px,3.2vw,42px);line-height:1.1">One heavy-lift vessel. Five jobs wanting it.</h2>
+<p style="margin:0 0 18px;max-width:72ch">The sample's heavy-lift vessel has capacity 1 and peak demand 5. Level now plots a passage the fleet can sail: same window, week buckets, same scale.</p>
+<div style="border:2px solid #17324d;padding:5px;background:#f6f3ea"><div style="position:relative;border:1px solid #17324d">
+<img src="/_blob/3cf1e033f0ac8255e5bbbb24202a060f" alt="After Level now: every vessel and crew at or under its dashed capacity line, the plan runs into April; status bar DUR 100 d, OVERLOAD 0, FINISH 09-Apr-20." style="display:block;width:100%;height:auto">
+<img src="/_blob/6cf1a436b96b40a902a4648cb005dc07" alt="Before levelling: red bars where demand exceeds capacity, heavy-lift vessel peak 5 against 1; status bar DUR 63 d, OVERLOAD 48, FINISH 03-Mar-20." style="position:absolute;inset:0;width:100%;height:100%;clip-path:{{clip}}">
+<div aria-hidden="true" style="position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#a3195b;{{edge}}"></div>
+</div></div>
+<label for="cmp-a" style="display:block;margin:14px 0 2px;font-weight:600">Drag to compare: before levelling ↔ after</label>
+<input id="cmp-a" type="range" min="0" max="100" value="{{cmp}}" onChange="{{onCmp}}" onInput="{{onCmp}}" style="width:100%;min-height:44px;accent-color:#a3195b">
+<p style="margin:6px 0 0">Before: 48 overloaded resource-days, 63 d, arrival 03-Mar-20. After Level now: 0, 100 d, arrival 09-Apr-20. Then Optimize on the levelled plan: 85 d, overload still 0, about 3 s at 600 solutions, on this sample.</p>
+</section>
+
+<section id="skedy" aria-labelledby="h-sk" style="padding-top:80px">
+<p style="margin:0;font-size:13px;font-weight:700;letter-spacing:.16em;color:#a3195b">COURSE CORRECTION · SKEDY</p>
+<h2 id="h-sk" style="margin:4px 0 20px;font-family:'Spectral',serif;font-weight:600;font-size:clamp(30px,3.2vw,42px);line-height:1.1">Skedy proposes a shorter tow. A person decides.</h2>
+<div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+<div style="flex:1 1 380px;min-width:0">
+<div style="display:flex;gap:12px;align-items:center;margin-bottom:12px"><img src="/_blob/d186b40e87e1612430bfdfbcc4e62df1" alt="Skedy, Solvarium's planning assistant" style="display:block;width:52px;height:auto"><p style="margin:0">The planner typed <b>Shorten #P3J30 by 2 days</b>: the tow leg on the course above.</p></div>
+<blockquote style="margin:0 0 14px;padding:14px 18px;background:#f6f3ea;border:1px solid #17324d;font-family:'Spectral',serif;font-style:italic;font-size:18px">"I will subtract 2 days from the duration of #P3J30 Tow jacket 3 to field. Nothing is written until you accept."</blockquote>
+<p style="margin:0 0 8px">Its impact, as shown: project duration 63d to 61d (−2d), finish 01-Mar-20, overloaded resource-days 48 to 49 (+1). The trade-off is on the card, not hidden.</p>
+<p style="margin:0">Skedy works from rules out of the box (this answer: "Rules · 0.1 s"). Plug in a local model or your own key if you want. It has one tool, propose; only Accept applies it.</p>
+</div>
+<figure style="flex:1.3 1 480px;min-width:0;margin:0;border:2px solid #17324d;padding:5px;background:#f6f3ea">
+<div style="border:1px solid #17324d;background:#ffffff"><img src="/_blob/b9bf75c74e2ffea11980f1d470b1e6f0" alt="Skedy's proposal card: finish 01-Mar-20, cost 45027000 to 43796000, overloaded resource-days 48 to 49, P3J30 Tow jacket 3 to field 7d struck through to 5d, auto-apply off, Reject and Accept." style="display:block;width:100%;height:auto"></div>
+<figcaption style="padding:8px 4px 2px;font-size:15px">Inset H · the real proposal card. "Accept commits 1 changes. Reject writes nothing."</figcaption>
+</figure>
+</div>
+</section>
+
+<section aria-labelledby="h-pf" style="padding-top:80px">
+<p style="margin:0;font-size:13px;font-weight:700;letter-spacing:.16em;color:#a3195b">SEA TRIALS · ENGINE PROOF</p>
+<h2 id="h-pf" style="margin:4px 0 20px;font-family:'Spectral',serif;font-weight:600;font-size:clamp(30px,3.2vw,42px);line-height:1.1">Measured runs, logged.</h2>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));border-top:2px solid #17324d">
+<sc-for list="{{proof}}" as="p" hint-placeholder-count="6">
+<div style="padding:16px 4px;border-bottom:1px solid #93afc1"><p style="margin:0;font-family:'Spectral',serif;font-weight:600;font-size:38px;line-height:1.1;color:#a3195b">{{p.n}}</p><p style="margin:4px 0 0">{{p.what}}</p></div>
+</sc-for>
+</div>
+</section>
+
+<section id="pricing" aria-labelledby="h-pr" style="padding-top:80px">
+<p style="margin:0;font-size:13px;font-weight:700;letter-spacing:.16em;color:#a3195b">PRICING · INDICATIVE</p>
+<h2 id="h-pr" style="margin:4px 0 20px;font-family:'Spectral',serif;font-weight:600;font-size:clamp(30px,3.2vw,42px);line-height:1.1">One price list. The charts stay aboard.</h2>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px">
+<sc-for list="{{tiers}}" as="t" hint-placeholder-count="3">
+<div style="padding:20px;background:#f6f3ea;border:3px double #17324d;display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font-size:13px;font-weight:700;letter-spacing:.14em">{{t.name}}</p>
+<p style="margin:0;font-family:'Spectral',serif;font-weight:600;font-size:34px">{{t.price}}</p>
+<p style="margin:0;color:#3d5a73">{{t.unit}}</p>
+<p style="margin:4px 0 12px">{{t.gets}}</p>
+<a href="#demo" style="margin-top:auto;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border:2px solid #17324d;border-radius:3px;text-decoration:none;font-weight:700">Book a private demo</a>
+</div>
+</sc-for>
+</div>
+<div style="margin-top:16px;padding:18px 20px;border:2px solid #a3195b;background:#f6f3ea;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between">
+<p style="margin:0;flex:1 1 520px"><b>Paid pilot: 6 to 8 weeks, one live project, USD 6,000.</b> We import your XER, prove the round trip on your own file and review the schedule with your team every week. Convert within 60 days and the fee is credited to your first year.</p>
+<a href="#demo" style="min-height:48px;display:inline-flex;align-items:center;padding:0 22px;border-radius:3px;border:2px solid #17324d;text-decoration:none;font-weight:700">Start a paid pilot</a>
+</div>
+<p style="margin:12px 0 0;font-size:14px;color:#3d5a73">Indicative list prices, excluding taxes. Rupiah at USD 1 = IDR 16,500; final terms by contract.</p>
+</section>
+
+<section aria-labelledby="h-faq" style="padding-top:80px">
+<p style="margin:0;font-size:13px;font-weight:700;letter-spacing:.16em;color:#a3195b">BEFORE YOU SAIL</p>
+<h2 id="h-faq" style="margin:4px 0 16px;font-family:'Spectral',serif;font-weight:600;font-size:clamp(30px,3.2vw,42px);line-height:1.1">Questions IT and procurement ask first.</h2>
+<div style="max-width:960px;border-top:2px solid #17324d">
+<sc-for list="{{faq}}" as="f" hint-placeholder-count="5">
+<details style="border-bottom:1px solid #93afc1"><summary style="min-height:52px;display:flex;align-items:center;cursor:pointer;font-weight:700">{{f.q}}</summary><p style="margin:0 0 16px">{{f.a}}</p></details>
+</sc-for>
+</div>
+</section>
+
+<section id="demo" aria-labelledby="h-demo" style="padding:80px 0 56px">
+<div style="border:2px solid #17324d;padding:5px;background:#f6f3ea"><div style="border:1px solid #17324d;padding:26px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:28px">
+<div>
+<h2 id="h-demo" style="margin:0 0 12px;font-family:'Spectral',serif;font-weight:600;font-size:clamp(30px,3.2vw,42px);line-height:1.1">Book a private demo.</h2>
+<p style="margin:0 0 10px">We plot this course with you on the sample schedule, or on a sanitised copy of yours under NDA. Built and demoed by planners who run EPCI schedules in Indonesia.</p>
+<a href="#demo" style="min-height:44px;display:inline-flex;align-items:center;font-weight:700">Or start a paid pilot on a live project</a>
+</div>
+<div style="display:grid;gap:12px">
+<sc-for list="{{fields}}" as="f" hint-placeholder-count="3">
+<label for="{{f.id}}" style="font-size:15px;font-weight:600">{{f.label}}<input id="{{f.id}}" type="{{f.type}}" autocomplete="{{f.ac}}" style="display:block;width:100%;box-sizing:border-box;min-height:44px;margin-top:4px;padding:0 12px;border:2px solid #17324d;border-radius:3px;background:#ffffff;color:#17324d;font:inherit;font-weight:400"></label>
+</sc-for>
+<button type="button" onClick="{{send}}" style="min-height:48px;border:0;border-radius:3px;background:#17324d;color:#ffffff;font:inherit;font-weight:700;cursor:pointer">Book a private demo</button>
+<p role="status" aria-live="polite" style="margin:0;font-size:14px;color:#3d5a73">{{sentMsg}}</p>
+</div>
+</div></div>
+<p style="margin:24px 0 0;font-size:13px;color:#3d5a73">© 2026 Solvarium. Prices are indicative. Benchmark figures for other products are published third-party figures. Primavera and P6 are trademarks of Oracle; Spider Project is a trademark of its owner. Solvarium is not affiliated with them.</p>
+</section>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":7600}}'>
+class Component extends DCLogic {
+  screens() {
+    return [
+      { id: 'a', label: 'Inset A · Critical path', url: '/_blob/1e1be43352b3e85bee7c590ce6696b21', alt: 'Gantt filtered to the 19 critical activities of the offshore sample, every row at total float 0d, with the data date and deadline wd85 lines.', caption: 'The whole Schedule tab behind the plotted course: 19 activities, 61 rows hidden, 63 d, finish 03-Mar-20. CPM dates, before levelling.' },
+      { id: 'b', label: 'Inset B · Network', url: '/_blob/7ac18a32cb11379caa563a89cdc62c96', alt: 'Activity-on-node network, layered, with the critical chain M010, M020, P3J10, P3J20, P3J30, P3J50 and the drive piles in red; SS links with lags dashed.', caption: 'The same course as an activity network. Captured after Skedy\'s edit was accepted, so P3J30 shows 5 wd here; the sample has 7.' },
+      { id: 'c', label: 'Inset C · Drag', url: '/_blob/8049da7b81a326bf676ea98ed9d71871', alt: 'Drag calculator: P3J10, P3J30, P3T50, P3T80 and P3T90 each +4d, USD 160k; acceleration what-if on P1J50 with net payoff +USD 60k.', caption: 'Removal-based drag: five waypoints each hold the arrival back 4 d (USD 160k at the sample\'s USD 40k/day). A what-if weighs crash cost against time and LDs.' },
+      { id: 'd', label: 'Inset D · Arrival window', url: '/_blob/bf7a963baf1b09ed6d925ce983278831', alt: 'Monte Carlo results for D020 Compile as-built dossier: P50 05/04, P80 11/04, P90 14/04; 10,000 iterations, seed 42, converged.', caption: 'Seeded Monte Carlo on the levelled plan, 10,000 iterations, seed 42: P50 05/04, P80 11/04 (2020, dd/mm).' },
+      { id: 'e', label: 'Inset E · Alternatives', url: '/_blob/b9210292bc9005be1d842be2a7a8b813', alt: 'Scenario compare: open schedule 03-Mar-20; acceleration 29-Feb-20 −3 d; downside 07-Mar-20 +4 d; agent edits 01-Mar-20 −2 d; vessel days 168, 152, 187, 156.', caption: 'Alternative passages, CPM per scenario: acceleration −3 d, downside +4 d, Skedy\'s accepted edit −2 d, and the vessel days each one costs.' },
+      { id: 'f', label: 'Inset F · DCMA 14', url: '/_blob/9176afe4813337d80df9b433b58b95d6', alt: 'DCMA 14-point table: 9 pass, 0 warn, 1 fail on #3 Lags, 3 not computable, thresholds from DCMA-EA PAM 200.1 defaults.', caption: '9 pass, 0 warn, 1 fail, 3 not computable: without a baseline, 3 checks cannot be computed, and the table says so.' },
+      { id: 'g', label: 'Inset G · P6 import', url: '/_blob/68a93a672a1097870853c5d62d760ab5', alt: 'Import wizard reading Oracle\'s public P6 demo file: 3 of 3 file checks passed, 131 activities, 212 links, 24 resources, 3 calendars, preview, nothing written.', caption: 'Charts come aboard from P6: Oracle\'s public demo XER, checked and counted before anything is written.' }
+    ];
+  }
+  renderVals() {
+    const st = this.state || {};
+    const tab = st.tab || 'a';
+    const all = this.screens();
+    const tabs = all.map((t) => ({ ...t, pick: () => this.setState({ tab: t.id }), on: t.id === tab ? 'true' : 'false', look: t.id === tab ? 'background:#17324d;color:#ffffff' : 'background:#f6f3ea;color:#17324d' }));
+    const cmp = st.cmp == null ? 50 : st.cmp;
+    const X = (d) => 6 + d * 88 / 62;
+    const wp = [
+      { id: 'M010', n: 'Notice to proceed', when: '01 Jan', d: 0, y: 70, up: false, a: 'start' },
+      { id: 'P3J10', n: 'Load out jacket 3', when: '04–09 Jan · 6 d', d: 3, y: 58, up: true },
+      { id: 'P3J30', n: 'Tow jacket 3 to field', when: '12–18 Jan · 7 d', d: 11, y: 52, up: false },
+      { id: 'P3J50', n: 'Upend and launch jacket 3', when: '19–20 Jan · 2 d', d: 18, y: 40, up: true },
+      { id: 'P3T40', n: 'Lift topsides 3 onto jacket', when: '30–31 Jan · 2 d', d: 29, y: 56, up: true },
+      { id: 'P3T60', n: 'Hook-up mechanical platform 3', when: '05–15 Feb · 11 d', d: 35, y: 66, up: false },
+      { id: 'P3T90', n: 'Commissioning platform 3', when: '21–26 Feb · 6 d', d: 51, y: 52, up: false },
+      { id: 'D030', n: 'Handover to operations', when: '03 Mar', d: 62, y: 36, up: true, a: 'end' }
+    ];
+    const yAt = (d) => { for (let i = 0; i < wp.length - 1; i++) { const p = wp[i], q = wp[i + 1]; if (d >= p.d && d <= q.d) return q.d === p.d ? p.y : p.y + (q.y - p.y) * (d - p.d) / (q.d - p.d); } return wp[wp.length - 1].y; };
+    const pos = (d, y) => 'left:' + X(d).toFixed(2) + '%;top:' + y.toFixed(2) + '%';
+    const plan = [
+      ['M010', 'Notice to proceed', '01-Jan-20 · 0d', 0], ['M020', 'Fabrication yard readiness review', '01–03 Jan · 3d', 0], ['P3J10', 'Load out jacket 3', '04–09 Jan · 6d', 3],
+      ['P3J20', 'Sea-fasten jacket 3', '10–11 Jan · 2d', 9], ['P3J30', 'Tow jacket 3 to field', '12–18 Jan · 7d', 11], ['P3J50', 'Upend and launch jacket 3', '19–20 Jan · 2d', 18],
+      ['P3J61', 'Drive pile 1 platform 3', '21–22 Jan · 2d', 20], ['P3J62', 'Drive pile 2 platform 3', '22–23 Jan · 2d', 21], ['P3J63', 'Drive pile 3 platform 3', '23–24 Jan · 2d', 22],
+      ['P3J64', 'Drive pile 4 platform 3', '24–25 Jan · 2d', 23], ['P3J70', 'Grout piles platform 3', '26–28 Jan · 3d', 25], ['P3J80', 'As-built survey jacket 3', '29 Jan · 1d', 28],
+      ['P3T40', 'Lift topsides 3 onto jacket', '30–31 Jan · 2d', 29], ['P3T50', 'Bolt up and weld deck 3', '01–04 Feb · 4d', 31], ['P3T60', 'Hook-up mechanical platform 3', '05–15 Feb · 11d', 35],
+      ['P3T80', 'Pre-commissioning platform 3', '16–20 Feb · 5d', 46], ['P3T90', 'Commissioning platform 3', '21–26 Feb · 6d', 51], ['D020', 'Compile as-built dossier', '27 Feb–03 Mar · 6d', 57],
+      ['D030', 'Handover to operations', '03-Mar-20 · 0d', 62]
+    ];
+    const snd = [[4, 0, 92], [30, 0, 40], [7, 3, 94], [18, 3, 32], [7, 7, 88], [5, 7, 24], [18, 8, 93], [7, 9, 38], [18, 10, 80], [7, 14, 86], [7, 16, 14], [7, 17, 74], [7, 18, 90], [7, 19, 62], [7, 21, 80], [7, 24, 20], [7, 25, 70], [7, 27, 88], [7, 31, 24], [8, 31, 92]];
+    return {
+      tabs, cur: all.find((t) => t.id === tab), cmp,
+      clip: 'inset(0 ' + (100 - cmp) + '% 0 0)', edge: 'left:' + cmp + '%',
+      onCmp: (e) => this.setState({ cmp: Number(e.target.value) }),
+      send: () => this.setState({ sent: true }),
+      sentMsg: st.sent ? 'Design board only: nothing was sent.' : '',
+      scale: [['01 JAN', 0], ['15 JAN', 14], ['01 FEB', 31], ['15 FEB', 45], ['01 MAR', 60]].map(([t, d]) => ({ t, s: 'left:' + X(d).toFixed(2) + '%' })),
+      wps: wp.map((w) => ({ ...w, dot: pos(w.d, w.y), lab: pos(w.d, w.y) + ';width:max-content;transform:translate(' + (w.a === 'start' ? '-12px' : w.a === 'end' ? 'calc(-100% + 12px)' : '-50%') + ',' + (w.up ? 'calc(-100% - 12px)' : '12px') + ')' })),
+      dots: plan.map((p) => ({ s: pos(p[3], yAt(p[3])) })),
+      soundings: snd.map(([v, d, y]) => ({ v, s: pos(d, y) })),
+      plan: plan.map((p, i) => ({ wp: 'WP' + String(i + 1).padStart(2, '0'), id: p[0], n: p[1], when: p[2] })),
+      iso: [
+        { h: 'In your browser', p: 'Local-first: the project lives in that machine\'s browser storage, served from localhost, no server of ours in the path.', k: 'the planner' },
+        { h: 'On your server', p: 'Self-hosted Docker: your single sign-on, your backups, read-only containers, an append-only audit log.', k: 'your IT team' },
+        { h: 'Offline, one file', p: 'One HTML file that opens with no network, for site laptops and closed rooms. A lighter edition: some windows stay closed.', k: 'whoever holds the laptop' },
+        { h: 'Desktop app (pre-release)', p: 'Engine bound to 127.0.0.1. On request during a pilot; installers are not code-signed yet.', k: 'the planner' }
+      ],
+      proof: [
+        { n: '227 d', what: 'PSPLIB j12051_2 levelled, a standing engine test. P6 312 d and Spider 249 d are PlanLab\'s published figures, not ours; best known 220 d.' },
+        { n: '436 / 480', what: 'PSPLIB j30 instances at the proven optimum (AIRL, 1,500 evaluations).' },
+        { n: '52 / 52', what: 'Real P6 projects round-tripped exact, on our own library. In a pilot, on your files.' },
+        { n: '46 ms', what: 'CPM for 2,880 activities, measured on a real project file.' },
+        { n: '131 / 131', what: 'Spider CPM checks exact, largest deviation 0.0006 h.' },
+        { n: '204 / 204', what: 'DCMA reference checks that agree with Acumen Fuse.' }
+      ],
+      tiers: [
+        { name: 'PLANNER', price: 'USD 1,200', unit: 'per user / year · ≈ IDR 19.8 million', gets: 'CPM, levelling, optimisation; P6 XER / XML and MS Project XML in and out; DCMA 14; Excel; assistant on rules, a local model or your own key.' },
+        { name: 'PROJECT TEAM', price: 'USD 9,000', unit: 'per year, up to 10 users · ≈ IDR 148.5 million', gets: 'Planner for the team, plus Monte Carlo risk, delay analysis (TIA, windows, collapsed as-built, EOT), reviews with an audit trail, self-hosted install.' },
+        { name: 'ENTERPRISE', price: 'from USD 48,000', unit: 'per year, up to 40 users · ≈ IDR 792 million', gets: 'On-premise or private cloud, OIDC single sign-on, server-enforced roles, security questionnaire, NDA and DPA, priority support.' }
+      ],
+      faq: [
+        { q: 'Will you sign an NDA before we share a schedule?', a: 'Yes, always before any schedule is shared. Until then we demo on sample projects, like every inset on this page.' },
+        { q: 'Can it run fully on-premise, even offshore with no link?', a: 'Yes: self-hosted Docker on your server, or the offline single-file edition for site laptops. Building the container image needs a network once; running it does not.' },
+        { q: 'How close is it to Primavera P6?', a: 'It reads and writes XER, P6 XML and MS Project XML. On our own library of 52 real P6 projects the round trip is exact; in a pilot we run the same check on your files. Where your client mandates P6, it works alongside P6.' },
+        { q: 'What does the AI see, and where does it go?', a: 'Nothing until you switch it on. A local model keeps the project on the machine. With your own cloud key, the provider you picked receives the project summary, activities with dates and float, and excerpts you attach. It only proposes.' },
+        { q: 'Do you hold ISO 27001 or SOC 2?', a: 'Not today, and we won\'t pretend otherwise. You get our security architecture, test evidence and written answers instead.' }
+      ],
+      fields: [
+        { id: 'd-name', label: 'Name', type: 'text', ac: 'name' },
+        { id: 'd-co', label: 'Company', type: 'text', ac: 'organization' },
+        { id: 'd-mail', label: 'Work email', type: 'email', ac: 'email' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

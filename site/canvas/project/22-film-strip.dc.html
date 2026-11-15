@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>22 Film Strip</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&amp;family=Inter:wght@400;600&amp;family=DM+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#0a0a0a}
+a{color:#f5f5f4}a:hover{color:#f59e0b}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+</style>
+</helmet>
+<div style="background:#0a0a0a;color:#f5f5f4;font-family:'Inter',system-ui,sans-serif;font-size:16px;line-height:1.55">
+
+<div style="max-width:1280px;margin:0 auto;padding:12px clamp(16px,4vw,64px);display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;border-bottom:1px solid #27272a">
+<a href="#top" style="min-height:44px;display:inline-flex;align-items:center;font:400 28px/1 'Bebas Neue',sans-serif;letter-spacing:.06em;text-decoration:none">Solvarium</a>
+<nav aria-label="Reels" style="display:flex;flex-wrap:wrap;gap:2px;font:500 14px/1 'DM Mono',monospace">
+<a href="#reel-a" style="min-height:44px;display:inline-flex;align-items:center;padding:0 10px">A · Optimiser</a><a href="#reel-b" style="min-height:44px;display:inline-flex;align-items:center;padding:0 10px">B · Skedy</a><a href="#reel-c" style="min-height:44px;display:inline-flex;align-items:center;padding:0 10px">C · Risk</a><a href="#price" style="min-height:44px;display:inline-flex;align-items:center;padding:0 10px">Pricing</a>
+</nav>
+<a href="#demo" style="min-height:44px;display:inline-flex;align-items:center;padding:0 18px;border-radius:4px;background:#f59e0b;color:#0a0a0a;text-decoration:none;font-weight:600">Book a private demo</a>
+</div>
+
+<section id="top" aria-labelledby="h-top" style="max-width:1280px;margin:0 auto;padding:28px clamp(16px,4vw,64px) 0">
+<div style="display:flex;flex-wrap:wrap;gap:12px 48px;align-items:end">
+<h1 id="h-top" style="flex:999 1 520px;margin:0;font:400 clamp(48px,7.4vw,104px)/.92 'Bebas Neue',sans-serif;letter-spacing:.01em">Watch the engine work, frame by frame.</h1>
+<div style="flex:1 1 320px">
+<p style="margin:0 0 14px;color:#d6d3d1">Real frames from the running app on sample data, shot on a local run. Nothing here was drawn. Your schedule never leaves your network: your laptop or your own server, no vendor cloud.</p>
+<div style="display:flex;flex-wrap:wrap;gap:10px"><a href="#demo" style="min-height:48px;display:inline-flex;align-items:center;padding:0 20px;border-radius:4px;background:#f59e0b;color:#0a0a0a;text-decoration:none;font-weight:600">Book a private demo</a><a href="#demo" style="min-height:48px;display:inline-flex;align-items:center;padding:0 18px;border-radius:4px;border:2px solid #f5f5f4;text-decoration:none;font-weight:600">Start a paid pilot</a></div>
+</div>
+</div>
+</section>
+
+<section id="reel-a" aria-labelledby="h-a" style="max-width:1280px;margin:0 auto;padding:28px clamp(16px,4vw,64px) 0">
+<p style="margin:0;font:500 13px/1.4 'DM Mono',monospace;color:#f59e0b;letter-spacing:.08em">REEL A · OPTIMISER · 4 FRAMES</p>
+<h2 id="h-a" style="margin:2px 0 12px;font:400 clamp(30px,3.6vw,48px)/1 'Bebas Neue',sans-serif;letter-spacing:.02em">Optimize on the levelled plan: 100 days to 85.</h2>
+<div style="background:#161616;padding:0 clamp(8px,2vw,20px);border-radius:3px">
+<div aria-hidden="true" style="height:12px;padding:6px 0;background:repeating-linear-gradient(90deg,#d6d3cc 0 16px,transparent 16px 34px) content-box"></div>
+<p aria-hidden="true" style="margin:0 0 4px;font:500 11px/1.4 'DM Mono',monospace;color:#f59e0b;letter-spacing:.12em">SOLVARIUM ▸ {{a.cur.code}} ▸ {{a.cur.t}}</p>
+<img src="{{a.cur.url}}" alt="{{a.cur.alt}}" style="display:block;width:100%;height:auto">
+<div style="margin-top:8px;aspect-ratio:20/1;overflow:hidden;border:1px solid #f59e0b;background:#fff"><img src="{{a.cur.url}}" alt="{{a.cur.zoom}}" style="display:block;width:312.5%;max-width:none;height:auto;margin-left:-137.5%;margin-top:-190.31%"></div>
+<div aria-hidden="true" style="height:12px;padding:6px 0;background:repeating-linear-gradient(90deg,#d6d3cc 0 16px,transparent 16px 34px) content-box"></div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:12px">
+<button type="button" onClick="{{a.prev}}" style="min-height:44px;padding:0 16px;border:2px solid #f5f5f4;border-radius:4px;background:transparent;color:#f5f5f4;font:600 15px 'Inter',sans-serif;cursor:pointer"><span aria-hidden="true">←</span> Prev</button>
+<p aria-live="polite" style="margin:0;min-width:120px;font:500 16px/1 'DM Mono',monospace">{{a.count}}</p>
+<button type="button" onClick="{{a.next}}" style="min-height:44px;padding:0 16px;border:2px solid #f59e0b;border-radius:4px;background:#f59e0b;color:#0a0a0a;font:600 15px 'Inter',sans-serif;cursor:pointer">Next <span aria-hidden="true">→</span></button>
+<p style="margin:0;flex:1 1 360px"><b style="font:500 18px 'DM Mono',monospace;color:#f59e0b">{{a.cur.t}}</b> <b>{{a.cur.title}}.</b> <span style="color:#d6d3d1">{{a.cur.facts}}</span></p>
+</div>
+<div role="group" aria-label="Reel A frames" style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px">
+<sc-for list="{{a.thumbs}}" as="t" hint-placeholder-count="4">
+<button type="button" aria-pressed="{{t.on}}" onClick="{{t.go}}" style="padding:4px;border:2px solid;border-radius:3px;background:#161616;color:#f5f5f4;cursor:pointer;text-align:left;{{t.look}}"><img src="{{t.url}}" alt="{{t.thumb}}" style="display:block;width:100%;height:auto"><span style="display:block;padding:4px 2px 0;font:500 12px/1.3 'DM Mono',monospace">{{t.code}} · {{t.t}}</span></button>
+</sc-for>
+</div>
+<p style="margin:10px 0 0;font-size:14px;color:#a8a29e">One synthetic sample at a 600-solution budget: read the 15 days as what happened here, not a promise. The optimiser keeps the best order it finds and never hands back a longer schedule.</p>
+</section>
+
+<section aria-labelledby="h-sp" style="max-width:1280px;margin:0 auto;padding:64px clamp(16px,4vw,64px) 0">
+<p style="margin:0;font:500 13px/1.4 'DM Mono',monospace;color:#f59e0b;letter-spacing:.08em">THE SPLICE · BEFORE REEL A</p>
+<h2 id="h-sp" style="margin:2px 0 12px;font:400 clamp(30px,3.6vw,48px)/1 'Bebas Neue',sans-serif;letter-spacing:.02em">Same window, two takes: before and after Level now.</h2>
+<div style="position:relative;border:6px solid #161616">
+<img src="/_blob/3cf1e033f0ac8255e5bbbb24202a060f" alt="After Level now, week buckets: every resource at or under capacity, overloads 0, plan runs into April, 100 d, finish 09-Apr-20" style="display:block;width:100%;height:auto">
+<img src="/_blob/6cf1a436b96b40a902a4648cb005dc07" alt="Before levelling, same window: red bars above capacity, heavy-lift vessel peak 5 against 1, 48 overloaded resource-days, 63 d, finish 03-Mar-20" style="position:absolute;inset:0;width:100%;height:100%;clip-path:{{clip}}">
+<div aria-hidden="true" style="position:absolute;top:0;bottom:0;left:{{cmpPct}};width:4px;margin-left:-2px;background:#f59e0b"></div>
+</div>
+<label for="cmp-f" style="display:block;margin-top:12px;font:500 14px/1.4 'DM Mono',monospace">Drag to compare: before levelling ↔ after Level now</label>
+<input id="cmp-f" type="range" min="0" max="100" value="{{cmp}}" onChange="{{onCmp}}" onInput="{{onCmp}}" style="width:100%;min-height:44px;accent-color:#f59e0b">
+<p style="margin:4px 0 0;color:#d6d3d1">Overloaded resource-days 48 → 0. Duration 63 d → 100 d, finish 03-Mar-20 → 09-Apr-20. The heavy-lift vessel had a capacity of 1 and a peak demand of 5.</p>
+</section>
+
+<section id="reel-b" aria-labelledby="h-b" style="max-width:1280px;margin:0 auto;padding:64px clamp(16px,4vw,64px) 0">
+<p style="margin:0;font:500 13px/1.4 'DM Mono',monospace;color:#f59e0b;letter-spacing:.08em">REEL B · SKEDY · 4 FRAMES</p>
+<h2 id="h-b" style="margin:2px 0 12px;font:400 clamp(30px,3.6vw,48px)/1 'Bebas Neue',sans-serif;letter-spacing:.02em">Skedy proposes. A person presses Accept.</h2>
+<div style="background:#161616;padding:0 clamp(8px,2vw,20px);border-radius:3px">
+<div aria-hidden="true" style="height:12px;padding:6px 0;background:repeating-linear-gradient(90deg,#d6d3cc 0 16px,transparent 16px 34px) content-box"></div>
+<p aria-hidden="true" style="margin:0 0 4px;font:500 11px/1.4 'DM Mono',monospace;color:#f59e0b;letter-spacing:.12em">SOLVARIUM ▸ {{b.cur.code}} ▸ {{b.cur.t}}</p>
+<img src="{{b.cur.url}}" alt="{{b.cur.alt}}" style="display:block;width:100%;height:auto">
+<div aria-hidden="true" style="height:12px;padding:6px 0;background:repeating-linear-gradient(90deg,#d6d3cc 0 16px,transparent 16px 34px) content-box"></div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:12px">
+<button type="button" onClick="{{b.prev}}" style="min-height:44px;padding:0 16px;border:2px solid #f5f5f4;border-radius:4px;background:transparent;color:#f5f5f4;font:600 15px 'Inter',sans-serif;cursor:pointer"><span aria-hidden="true">←</span> Prev</button>
+<p aria-live="polite" style="margin:0;min-width:120px;font:500 16px/1 'DM Mono',monospace">{{b.count}}</p>
+<button type="button" onClick="{{b.next}}" style="min-height:44px;padding:0 16px;border:2px solid #f59e0b;border-radius:4px;background:#f59e0b;color:#0a0a0a;font:600 15px 'Inter',sans-serif;cursor:pointer">Next <span aria-hidden="true">→</span></button>
+<p style="margin:0;flex:1 1 360px"><b>{{b.cur.title}}.</b> <span style="color:#d6d3d1">{{b.cur.facts}}</span></p>
+</div>
+<div role="group" aria-label="Reel B frames" style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px">
+<sc-for list="{{b.thumbs}}" as="t" hint-placeholder-count="4">
+<button type="button" aria-pressed="{{t.on}}" onClick="{{t.go}}" style="padding:4px;border:2px solid;border-radius:3px;background:#161616;color:#f5f5f4;cursor:pointer;text-align:left;{{t.look}}"><img src="{{t.url}}" alt="{{t.thumb}}" style="display:block;width:100%;height:auto"><span style="display:block;padding:4px 2px 0;font:500 12px/1.3 'DM Mono',monospace">{{t.code}} · {{t.t}}</span></button>
+</sc-for>
+</div>
+<p style="margin:10px 0 0;font-size:14px;color:#a8a29e">Shot with no AI model connected: the request was parsed by the rules. Skedy works from rules out of the box; plug in a local model or your own key if you want. Its only tool is to propose.</p>
+</section>
+
+<section id="reel-c" aria-labelledby="h-c" style="max-width:1280px;margin:0 auto;padding:64px clamp(16px,4vw,64px) 0">
+<p style="margin:0;font:500 13px/1.4 'DM Mono',monospace;color:#f59e0b;letter-spacing:.08em">REEL C · RISK · 3 FRAMES</p>
+<h2 id="h-c" style="margin:2px 0 12px;font:400 clamp(30px,3.6vw,48px)/1 'Bebas Neue',sans-serif;letter-spacing:.02em">Monte Carlo, 10,000 runs, seed 42.</h2>
+<div style="background:#161616;padding:0 clamp(8px,2vw,20px);border-radius:3px">
+<div aria-hidden="true" style="height:12px;padding:6px 0;background:repeating-linear-gradient(90deg,#d6d3cc 0 16px,transparent 16px 34px) content-box"></div>
+<p aria-hidden="true" style="margin:0 0 4px;font:500 11px/1.4 'DM Mono',monospace;color:#f59e0b;letter-spacing:.12em">SOLVARIUM ▸ {{c.cur.code}} ▸ {{c.cur.t}}</p>
+<div style="aspect-ratio:3200/1277;overflow:hidden"><img src="{{c.cur.url}}" alt="{{c.cur.alt}}" style="display:block;width:100%;height:auto;margin-top:-22.6%"></div>
+<div aria-hidden="true" style="height:12px;padding:6px 0;background:repeating-linear-gradient(90deg,#d6d3cc 0 16px,transparent 16px 34px) content-box"></div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:12px">
+<button type="button" onClick="{{c.prev}}" style="min-height:44px;padding:0 16px;border:2px solid #f5f5f4;border-radius:4px;background:transparent;color:#f5f5f4;font:600 15px 'Inter',sans-serif;cursor:pointer"><span aria-hidden="true">←</span> Prev</button>
+<p aria-live="polite" style="margin:0;min-width:120px;font:500 16px/1 'DM Mono',monospace">{{c.count}}</p>
+<button type="button" onClick="{{c.next}}" style="min-height:44px;padding:0 16px;border:2px solid #f59e0b;border-radius:4px;background:#f59e0b;color:#0a0a0a;font:600 15px 'Inter',sans-serif;cursor:pointer">Next <span aria-hidden="true">→</span></button>
+<p style="margin:0;flex:1 1 360px"><b>{{c.cur.title}}.</b> <span style="color:#d6d3d1">{{c.cur.facts}}</span></p>
+</div>
+<div role="group" aria-label="Reel C frames" style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px">
+<sc-for list="{{c.thumbs}}" as="t" hint-placeholder-count="3">
+<button type="button" aria-pressed="{{t.on}}" onClick="{{t.go}}" style="padding:4px;border:2px solid;border-radius:3px;background:#161616;color:#f5f5f4;cursor:pointer;text-align:left;{{t.look}}"><span style="display:block;aspect-ratio:3200/1277;overflow:hidden"><img src="{{t.url}}" alt="{{t.thumb}}" style="display:block;width:100%;height:auto;margin-top:-22.6%"></span><span style="display:block;padding:4px 2px 0;font:500 12px/1.3 'DM Mono',monospace">{{t.code}} · {{t.t}}</span></button>
+</sc-for>
+</div>
+<p style="margin:10px 0 0;font-size:14px;color:#a8a29e">Dates are the sample's, 2020, day/month. The same seed draws the same curve again, on 1, 4 or 8 workers.</p>
+</section>
+
+<section aria-labelledby="h-cut" style="max-width:1280px;margin:0 auto;padding:64px clamp(16px,4vw,64px) 0">
+<p style="margin:0;font:500 13px/1.4 'DM Mono',monospace;color:#f59e0b;letter-spacing:.08em">THE CUTTING ROOM · WHOLE SCREENS</p>
+<h2 id="h-cut" style="margin:2px 0 12px;font:400 clamp(30px,3.6vw,48px)/1 'Bebas Neue',sans-serif;letter-spacing:.02em">Six more screens, uncut.</h2>
+<div role="tablist" aria-label="Real screens" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+<button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="min-height:44px;padding:0 16px;border:2px solid #f5f5f4;border-radius:4px;font:500 14px 'DM Mono',monospace;cursor:pointer;{{t.look}}">{{t.label}}</button>
+</sc-for>
+</div>
+<img src="{{cur.url}}" alt="{{cur.alt}}" style="display:block;width:100%;height:auto;border:6px solid #161616">
+<p style="margin:8px 0 0;color:#d6d3d1">{{cur.caption}}</p>
+</section>
+
+<section aria-labelledby="h-loc" style="max-width:1280px;margin:0 auto;padding:64px clamp(16px,4vw,64px) 0">
+<h2 id="h-loc" style="margin:0 0 12px;font:400 clamp(30px,3.6vw,48px)/1 'Bebas Neue',sans-serif;letter-spacing:.02em">Shot on location: your machine.</h2>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px">
+<p style="margin:0;padding:16px;border:1px solid #3f3f46;border-radius:4px"><b style="color:#f59e0b">No vendor cloud.</b> Your laptop served from localhost, an offline single file, or your own server.</p>
+<p style="margin:0;padding:16px;border:1px solid #3f3f46;border-radius:4px"><b style="color:#f59e0b">Nothing sent home.</b> No telemetry, no tracking code; crash reports off and copy-only.</p>
+<p style="margin:0;padding:16px;border:1px solid #3f3f46;border-radius:4px"><b style="color:#f59e0b">AI off by default.</b> Rules out of the box. A local model keeps the project on the machine.</p>
+<p style="margin:0;padding:16px;border:1px solid #3f3f46;border-radius:4px"><b style="color:#f59e0b">Not claimed.</b> No ISO 27001 or SOC 2 today; the app does not encrypt its own database.</p>
+</div>
+</section>
+
+<section aria-labelledby="h-cr" style="max-width:1280px;margin:0 auto;padding:64px clamp(16px,4vw,64px) 0;text-align:center">
+<h2 id="h-cr" style="margin:0 0 16px;font:400 clamp(30px,3.6vw,48px)/1 'Bebas Neue',sans-serif;letter-spacing:.04em">End credits: the numbers</h2>
+<div style="max-width:760px;margin:0 auto;display:grid;gap:10px;font:500 15px/1.5 'DM Mono',monospace">
+<p style="margin:0"><span style="color:#a8a29e">PSPLIB j12051_2, levelled</span><br><b style="font-size:20px">Solvarium 227 d</b> · P6 312 d and Spider 249 d are PlanLab's published figures · best known 220 d</p>
+<p style="margin:0"><span style="color:#a8a29e">PSPLIB j30 at the proven optimum</span><br><b style="font-size:20px">436 of 480</b> · 1,500 evaluations</p>
+<p style="margin:0"><span style="color:#a8a29e">Real P6 projects round-tripped exact</span><br><b style="font-size:20px">52 of 52</b> · our own project library</p>
+<p style="margin:0"><span style="color:#a8a29e">DCMA checks agreeing with Acumen Fuse</span><br><b style="font-size:20px">204 of 204</b></p>
+</div>
+</section>
+
+<section id="price" aria-labelledby="h-pr" style="max-width:1280px;margin:0 auto;padding:64px clamp(16px,4vw,64px) 0">
+<h2 id="h-pr" style="margin:0 0 12px;font:400 clamp(30px,3.6vw,48px)/1 'Bebas Neue',sans-serif;letter-spacing:.02em">Pricing</h2>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px">
+<div style="padding:18px;background:#161616;border-radius:4px"><p style="margin:0;font:500 13px 'DM Mono',monospace;color:#a8a29e">PLANNER</p><p style="margin:6px 0 0;font:400 38px/1 'Bebas Neue',sans-serif;color:#f59e0b">USD 1,200</p><p style="margin:2px 0 8px;font-size:14px;color:#a8a29e">per user / year · ≈ IDR 19.8 million</p><p style="margin:0;font-size:15px">CPM, levelling, optimisation, DCMA 14, P6 XER in and out.</p></div>
+<div style="padding:18px;background:#161616;border-radius:4px;border:2px solid #f59e0b"><p style="margin:0;font:500 13px 'DM Mono',monospace;color:#a8a29e">PROJECT TEAM</p><p style="margin:6px 0 0;font:400 38px/1 'Bebas Neue',sans-serif;color:#f59e0b">USD 9,000</p><p style="margin:2px 0 8px;font-size:14px;color:#a8a29e">per year · up to 10 users · ≈ IDR 148.5 million</p><p style="margin:0;font-size:15px">Plus Monte Carlo risk, delay analysis, self-hosted install.</p></div>
+<div style="padding:18px;background:#161616;border-radius:4px"><p style="margin:0;font:500 13px 'DM Mono',monospace;color:#a8a29e">ENTERPRISE</p><p style="margin:6px 0 0;font:400 38px/1 'Bebas Neue',sans-serif;color:#f59e0b">from USD 48,000</p><p style="margin:2px 0 8px;font-size:14px;color:#a8a29e">per year · up to 40 users · ≈ IDR 792 million</p><p style="margin:0;font-size:15px">On-premise or private cloud, OIDC single sign-on, NDA and DPA.</p></div>
+</div>
+<div style="margin-top:12px;padding:18px;border:1px solid #3f3f46;border-radius:4px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between">
+<p style="margin:0;flex:1 1 420px"><b>Paid pilot: 6 to 8 weeks, one live project, USD 6,000.</b> Convert within 60 days and the fee is credited to your first year.</p>
+<a href="#demo" style="min-height:48px;display:inline-flex;align-items:center;padding:0 18px;border-radius:4px;border:2px solid #f5f5f4;text-decoration:none;font-weight:600">Start a paid pilot</a>
+</div>
+<p style="margin:8px 0 0;font-size:14px;color:#a8a29e">Indicative list prices, excluding taxes.</p>
+</section>
+
+<section id="demo" aria-labelledby="h-demo" style="max-width:1280px;margin:0 auto;padding:64px clamp(16px,4vw,64px) 56px">
+<div style="background:#161616;padding:0 clamp(16px,3vw,40px);border-radius:3px">
+<div aria-hidden="true" style="height:12px;padding:6px 0;background:repeating-linear-gradient(90deg,#d6d3cc 0 16px,transparent 16px 34px) content-box"></div>
+<div style="padding:24px 0;display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;justify-content:space-between">
+<div style="flex:1 1 420px"><h2 id="h-demo" style="margin:0 0 6px;font:400 clamp(36px,4.4vw,60px)/1 'Bebas Neue',sans-serif;letter-spacing:.02em">Next showing: your own file.</h2><p style="margin:0;color:#d6d3d1">A private demo on a sample schedule, or on a sanitised copy of yours under NDA. Run by planners who work EPCI schedules in Indonesia.</p></div>
+<div style="display:flex;flex-wrap:wrap;gap:10px"><a href="#demo" style="min-height:48px;display:inline-flex;align-items:center;padding:0 20px;border-radius:4px;background:#f59e0b;color:#0a0a0a;text-decoration:none;font-weight:600">Book a private demo</a><a href="#demo" style="min-height:48px;display:inline-flex;align-items:center;padding:0 18px;border-radius:4px;border:2px solid #f5f5f4;text-decoration:none;font-weight:600">Start a paid pilot</a></div>
+</div>
+<div aria-hidden="true" style="height:12px;padding:6px 0;background:repeating-linear-gradient(90deg,#d6d3cc 0 16px,transparent 16px 34px) content-box"></div>
+</div>
+<p style="margin:16px 0 0;font-size:13px;color:#a8a29e">Frames captured 15 Nov 2026 from the running app on sample data. Primavera and P6 are trademarks of Oracle; Spider Project is a trademark of its owner.</p>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":8200}}'>
+class Component extends DCLogic {
+  opt() {
+    return [
+      { url: '/_blob/18ead63c6706ac832c71c3cd80994578', code: '05-F1', t: '0 s', title: 'Levelled, before the search', facts: 'DUR 100 d · OVERLOAD 0 · FINISH 09-Apr-20.', alt: 'Frame 1, full window: levelled resource histogram before Optimize; status bar 100 d, overload 0, finish 09-Apr-20', zoom: 'Status bar enlarged: DUR 100 d, BAC USD 19.52m, OVERLOAD 0, delta CPM +37 d, FINISH 09-Apr-20' },
+      { url: '/_blob/04c4405fd6ba72e06702c493a9947f6c', code: '05-F2', t: '0.5 s', title: 'Searching', facts: 'Solutions tried 54 of 600 · improvements found 3 · best so far 87 d. Status bar: DUR 89 d, FINISH 29-Mar-20.', alt: 'Frame 2: Optimising card, solutions tried 54 of 600, improvements 3, best so far 87 d; status bar 89 d, finish 29-Mar-20, searching 204 of 600', zoom: 'Status bar enlarged: DUR 89 d, OVERLOAD 0, delta CPM +26 d, FINISH 29-Mar-20' },
+      { url: '/_blob/5b15062b0101610e4c48bb403932c8f0', code: '05-F3', t: '1.5 s', title: 'Still searching', facts: 'Solutions tried 420 of 600 · improvements 5 · best so far 85 d. Status bar: FINISH 25-Mar-20, 564/600 (the card counter lags it).', alt: 'Frame 3: card solutions tried 420 of 600, improvements 5, best so far 85 d; status bar 85 d, finish 25-Mar-20, searching 564 of 600', zoom: 'Status bar enlarged: DUR 85 d, OVERLOAD 0, delta CPM +22 d, FINISH 25-Mar-20' },
+      { url: '/_blob/002cc789e5a03b7605eec237cbe9f5dc', code: '05-F4', t: 'done', title: 'Done, best order applied', facts: 'DUR 85 d · OVERLOAD 0 · FINISH 25-Mar-20 · SolvaOpt · AIRL ✓. Frame taken at 18 s; the search had finished within about 3 s.', alt: 'Frame 4: optimiser finished, histogram bars now end in March; status bar 85 d, overload 0, finish 25-Mar-20, SolvaOpt, AIRL tick', zoom: 'Status bar enlarged: DUR 85 d, OVERLOAD 0, delta CPM +22 d, FINISH 25-Mar-20' }
+    ];
+  }
+  sk() {
+    return [
+      { url: '/_blob/bfe5a144faf0caed1bd88813c2691f92', code: '09-F1', t: 'typed', title: 'The request', facts: '“Shorten #P3J30 by 2 days”, typed into the composer. Skedy’s read-only first look sits below.', alt: 'Frame 1: Home with the composer holding Shorten #P3J30 by 2 days and the Send button; Skedy first look below, from the rules' },
+      { url: '/_blob/b326cc64f7375deda05fc5620f565868', code: '09-F2', t: 'proposal', title: 'The proposal card', facts: '“I will subtract 2 days from the duration of #P3J30 Tow jacket 3 to field. Nothing is written until you accept.” · “Accept commits 1 changes. Reject writes nothing.”', alt: 'Frame 2: proposed change P3J30 Tow jacket 3 to field, duration 7d struck through, 5d; Accept this proposal; Reject and Accept buttons' },
+      { url: '/_blob/59ab738761028b80ce9d70024476f367', code: '09-F3', t: 'impact', title: 'What changes if you accept', facts: 'Project duration 63d to 61d (−2d) · Finish 01-Mar-20 · Overloaded resource-days 48 to 49 (+1). CPM dates, before levelling.', alt: 'Frame 3: What changes if you accept: 63d to 61d, finish 01-Mar-20, overloaded resource-days 48 to 49; nothing is written until you accept' },
+      { url: '/_blob/dd5c452267cf7d8358a979d3794b35be', code: '09-F4', t: 'accepted', title: 'Accepted, with Undo', facts: '“1 Edits accepted. CPM schedule replanned.” Toast: “Accepted · 63 → 61 d”, Undo beside it.', alt: 'Frame 4: Skedy reply 1 Edits accepted, CPM schedule replanned, 63d to 61d, finish 01-Mar-20; toast Accepted 63 to 61 d with Undo' }
+    ];
+  }
+  risk() {
+    return [
+      { url: '/_blob/6f6c154aeda8e95b03d564b070499a25', code: '07-F1', t: 'ready', title: 'Ready', facts: 'Iterations 10000 · seed 42 · no run yet.', alt: 'Frame 1, cropped: SolvaRisk results with iterations 10000 and seed 42, Re-run button, No run yet' },
+      { url: '/_blob/ae0310a145e7984c0579184e9d94f0a8', code: '07-F2', t: 'running', title: 'Running', facts: '6,750 / 10,000 iterations, Cancel at hand.', alt: 'Frame 2, cropped: progress bar at 6,750 of 10,000 iterations with Cancel' },
+      { url: '/_blob/9ec356dfe839a6b356623a41adb72116', code: '07-F3', t: 'result', title: 'Result', facts: 'Compile as-built dossier: P50 05/04 · P80 11/04 · P90 14/04 · converged. The CPM date 03/03 sits at P0: the run sampled the levelled plan.', alt: 'Frame 3, cropped: P80 11/04 for the as-built dossier, P50 05/04, P90 14/04; histogram with S-curve; confidence table; converged' }
+    ];
+  }
+  screens() {
+    return [
+      { id: 'gantt', label: 'Schedule', url: '/_blob/1e1be43352b3e85bee7c590ce6696b21', alt: 'Gantt filtered to the 19 critical activities of the offshore sample, red bars from 01-Jan-20 to 03-Mar-20, 63d', caption: 'The critical path, 19 activities, 63 days. Screen: Solvarium, sample data.' },
+      { id: 'imp', label: 'Import', url: '/_blob/68a93a672a1097870853c5d62d760ab5', alt: 'Import wizard on Oracle public P6 demo EC00610.xer: file checks 3 of 3 passed; 131 activities, 212 links, 24 resources, 3 calendars; preview, nothing written', caption: 'Import: what the file is, before anything is written. Screen: Solvarium, Oracle public P6 demo file.' },
+      { id: 'dcma', label: 'DCMA 14', url: '/_blob/9176afe4813337d80df9b433b58b95d6', alt: 'DCMA 14-point table: 9 pass, 0 warn, 1 fail, 3 not computable; #3 Lags 9 of 110, 8.2 percent, fail', caption: 'DCMA 14: without a baseline, 3 checks are not computable, and it says so. Screen: Solvarium, sample data.' },
+      { id: 'dash', label: 'Dashboard', url: '/_blob/506b01a411907f6c04b39b375df3908d', alt: 'Project dashboard: finish 03-Mar-20, 22 d margin to the deadline, 19 critical activities, BAC USD 19.52m, critical path and milestones', caption: 'Dashboard, before any edit. Screen: Solvarium, sample data.' },
+      { id: 'scn', label: 'Scenarios', url: '/_blob/b9210292bc9005be1d842be2a7a8b813', alt: 'Scenario compare: open schedule 03-Mar-20, acceleration 29-Feb-20, downside 07-Mar-20, agent edits 01-Mar-20; vessel days 168, 152, 187, 156', caption: 'Scenarios side by side, CPM dates. Screen: Solvarium, sample data.' },
+      { id: 'net', label: 'Network', url: '/_blob/7ac18a32cb11379caa563a89cdc62c96', alt: 'Activity-on-node network with the critical chain in red from Notice to proceed through jacket 3 load out, sea-fastening and tow', caption: 'Activity network, critical chain in red. Shot after Reel B, so P3J30 shows 5 wd. Screen: Solvarium, sample data.' }
+    ];
+  }
+  reel(key, frames) {
+    const st = this.state || {};
+    const n = frames.length;
+    const i = Math.min(st[key] || 0, n - 1);
+    const go = (j) => () => this.setState({ [key]: (j + n) % n });
+    return {
+      cur: frames[i],
+      count: 'Frame ' + (i + 1) + ' of ' + n,
+      prev: go(i - 1),
+      next: go(i + 1),
+      thumbs: frames.map((f, j) => ({ ...f, thumb: 'Frame ' + (j + 1) + ': ' + f.title, go: go(j), on: j === i ? 'true' : 'false', look: j === i ? 'border-color:#f59e0b' : 'border-color:#3f3f46;opacity:.8' }))
+    };
+  }
+  renderVals() {
+    const st = this.state || {};
+    const tab = st.tab || 'gantt';
+    const all = this.screens();
+    const tabs = all.map((t) => ({ ...t, pick: () => this.setState({ tab: t.id }), on: t.id === tab ? 'true' : 'false', look: t.id === tab ? 'background:#f5f5f4;color:#0a0a0a' : 'background:transparent;color:#f5f5f4' }));
+    const cmp = st.cmp == null ? 50 : st.cmp;
+    return {
+      a: this.reel('ra', this.opt()),
+      b: this.reel('rb', this.sk()),
+      c: this.reel('rc', this.risk()),
+      tabs, cur: all.find((t) => t.id === tab),
+      cmp, cmpPct: cmp + '%', clip: 'inset(0 ' + (100 - cmp) + '% 0 0)', onCmp: (e) => this.setState({ cmp: Number(e.target.value) })
+    };
+  }
+}
+</script>
+</body>
+</html>
