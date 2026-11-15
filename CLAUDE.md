@@ -107,6 +107,7 @@ Cursor, Claude Code and Hermes bots edit this repo at the same time. Before edit
 - Keep AUTH-MODE internal-only for now; accounts may open only the demo project and their own projects unless the owner/admin grants permission.
 - For this repo, commit changes directly to main and push to live instead of opening new branches or PRs; if the user doesn't reply within 10 minutes, do so without waiting.
 - Use colored icons for all submenu bar icons at the top of the app, not monochrome ones.
+- No GitHub Actions (owner, 2026-11-15): never use, trigger, wait on or fix GitHub Actions; ignore their red/green. The gate is our own local run of the suites (`npm test`, the suites of the area touched). A new suite goes on `NOT_IN_CI` in `app/scripts/ci-suites.mjs` with the reason "owner 2026-11-15: GitHub Actions not used; run locally" instead of a `.github/workflows/` step.
 <!-- end claude-reflect -->
 
 ## GridCraft upstream (shared with yraverageMilestone)
