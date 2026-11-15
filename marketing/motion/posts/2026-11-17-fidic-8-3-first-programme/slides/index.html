@@ -1,9 +1,11 @@
 <!doctype html>
 <html lang="en" data-composition-variables='[
   {"id":"kicker","type":"string","label":"Running header","default":"FIDIC 2017 Red and Yellow Books · Sub-Clause 8.3","group":"Words"},
+  {"id":"kicker5","type":"string","label":"Header, slide 5","default":"FIDIC 2017 Red and Yellow Books · Sub-Clauses 8.3 and 20.2.1","group":"Words"},
+  {"id":"kicker6","type":"string","label":"Header, slide 6","default":"Before you submit","group":"Words"},
   {"id":"s1a","type":"string","label":"Slide 1 hook line 1","default":"The Engineer’s","group":"Words"},
   {"id":"s1b","type":"string","label":"Slide 1 hook line 2 (teal)","default":"silence counts","group":"Words"},
-  {"id":"s1","type":"string","label":"Slide 1 body","default":"Your first programme is due 28 days after the Notice of commencement","group":"Words"},
+  {"id":"s1","type":"string","label":"Slide 1 body","default":"Your first programme is due within 28 days after you receive the Notice of commencement","group":"Words"},
   {"id":"caveat","type":"string","label":"Caveat (slide 1 footnote)","default":"Particular Conditions can change these periods","group":"Words"},
   {"id":"s2","type":"string","label":"Slide 2 headline","default":"Then the Engineer has 21 days to give a Notice that it does not comply","group":"Words"},
   {"id":"s2small","type":"string","label":"Slide 2 small","default":"14 days for a revised programme","group":"Words"},
@@ -11,9 +13,9 @@
   {"id":"s3b","type":"string","label":"Slide 3 body","default":"The Engineer is deemed to have given a Notice of No-objection","group":"Words"},
   {"id":"s3c","type":"string","label":"Slide 3 punch","default":"Your programme becomes the Programme","group":"Words"},
   {"id":"s5a","type":"string","label":"Slide 5 headline","default":"A programme is not a Notice","group":"Words"},
-  {"id":"s5b","type":"string","label":"Slide 5 line","default":"A claim for time still needs its own Notice of Claim: no later than 28 days after becoming aware of the event (Sub-Clause 20.2.1)","group":"Words"},
+  {"id":"s5b","type":"string","label":"Slide 5 line","default":"A claim for time still needs its own Notice of Claim: as soon as practicable, and no later than 28 days after becoming aware of the event (Sub-Clause 20.2.1)","group":"Words"},
   {"id":"s6a","type":"string","label":"Slide 6 headline","default":"Before you send it, run the strict DCMA 14","group":"Words"},
-  {"id":"s6b","type":"string","label":"Slide 6 line","default":"On a first programme, #11, #13 and #14 are N/A, not a pass","group":"Words"},
+  {"id":"s6b","type":"string","label":"Slide 6 line","default":"With no baseline yet, #11, #13 and #14 are N/A, not a pass","group":"Words"},
   {"id":"s7a","type":"string","label":"Slide 7 line","default":"Read your Particular Conditions: they can change these periods","group":"Words"},
   {"id":"s7b","type":"string","label":"Slide 7 ask","default":"Save this before your next Notice of commencement","group":"Words"}
 ]'>
@@ -29,14 +31,14 @@
 <style>
   html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--sv-paper); }
   #film { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--sv-paper); color: var(--sv-ink); font-family: var(--sv-font); font-weight: 500; }
-  .big, .hdr .n { font-variant-numeric: tabular-nums; }
+  .big { font-variant-numeric: tabular-nums; }
   .slide { position: absolute; inset: 0; opacity: 0; }
   .slide.first { opacity: 1; }
   .abs { position: absolute; }
-  .hdr { position: absolute; left: 72px; right: 72px; top: 60px; display: flex; justify-content: space-between; align-items: baseline; font-size: 30px; white-space: nowrap; }
+  .hdr { position: absolute; left: 72px; right: 72px; top: 60px; font-size: 30px; white-space: nowrap; }
   .hdr .k { font-weight: 600; color: var(--sv-muted); }
-  .hdr .n { font-weight: 700; color: var(--sv-ink); letter-spacing: .02em; }
-  .hdr .n i { font-style: normal; color: var(--sv-muted); font-weight: 600; }
+  .n { position: absolute; right: 72px; bottom: 70px; font-size: 32px; font-weight: 700; color: var(--sv-ink); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+  .n i { font-style: normal; color: var(--sv-muted); font-weight: 600; }
   .rule { position: absolute; left: 72px; right: 72px; top: 112px; height: 2px; background: var(--sv-line); }
   .foot { position: absolute; left: 72px; bottom: 64px; display: flex; align-items: center; gap: 16px; }
   .foot span { font-size: 32px; font-weight: 700; letter-spacing: -0.01em; }
@@ -73,8 +75,11 @@
     const s = document.createElement('section');
     s.className = 'slide' + (k === 1 ? ' first' : '');
     s.setAttribute('data-om-id', 'slide-' + k);
-    s.innerHTML = `<div class="hdr"><span class="k" data-var-text="kicker">${esc(V.kicker)}</span><span class="n">0${k} <i>/ 0${N}</i></span></div><div class="rule"></div>` + inner +
-      (opts.noFoot ? '' : `<div class="foot"><img src="assets/brand/solvarium-mark.svg" width="48" height="48" alt=""><span>Solvarium</span></div>`);
+    const kv = opts.kicker || 'kicker';
+    s.innerHTML = `<div class="hdr"><span class="k">${esc(V[kv])}</span></div><div class="rule"></div>` + inner +
+      (opts.noFoot ? '' : `<div class="foot"><img src="assets/brand/solvarium-mark.svg" width="48" height="48" alt=""><span>Solvarium</span></div>`) +
+      `<div class="n">0${k} <i>/ 0${N}</i></div>`;
+    s.querySelector('.hdr .k').setAttribute('data-var-text', kv);
     film.appendChild(s); slides.push(s); return s;
   };
   // one cell width for every clock: 28 cells fill the 936 px column, 21 take 75 %, 14 take 50 %, all left-aligned
@@ -82,23 +87,26 @@
   const strip = (n, y, h, style, last) => { let html = ''; for (let i = 0; i < n; i++) html += `<div class="cell" style="left:${(L + i * P).toFixed(2)}px;top:${y}px;width:${CW.toFixed(2)}px;height:${h}px;${last && i === n - 1 ? last : style}"></div>`; return html; };
   const endX = (n) => L + n * P - GAP;   // right edge of an n-cell strip
   const TEAL = 'background:var(--sv-accent)', INK = 'background:var(--sv-ink)';
+  // slide 1 only: the two clocks one after the other on one day scale (28 + 21 = 49 days across the column)
+  const G1 = 4, P1 = (COL + G1) / 49;
+  const seq = (from, n, y, h, style) => { let html = ''; for (let i = from; i < from + n; i++) html += `<div class="cell" style="left:${(L + i * P1).toFixed(2)}px;top:${y}px;width:${(P1 - G1).toFixed(2)}px;height:${h}px;border-radius:4px;${style}"></div>`; return html; };
 
   // ---------- 1 · the hook: the surprise over both clocks, to scale ----------
   frame(1, `
     <h1 class="h" style="top:150px;font-size:136px;font-weight:900;letter-spacing:-0.045em;line-height:1.0" data-om-id="s1-hook" data-om-var="s1a">${esc(V.s1a)}<br><span class="acc">${esc(V.s1b)}</span></h1>
-    <div class="lbl" style="left:72px;top:478px;color:var(--sv-accent);font-weight:700">You · 28 days</div>
-    ${strip(28, 524, 120, TEAL)}
-    <div class="lbl" style="left:72px;top:676px;color:var(--sv-ink);font-weight:700">Engineer · 21 days</div>
-    ${strip(21, 722, 120, INK)}
-    <p class="b" style="top:888px;font-size:50px;font-weight:600" data-om-id="s1-body" data-var-text="s1">${esc(V.s1)}</p>
-    <div class="lbl" style="left:72px;top:1060px;color:var(--sv-muted);font-weight:500" data-om-id="s1-caveat" data-var-text="caveat">${esc(V.caveat)}</div>`);
+    <div class="lbl" style="left:72px;top:470px;color:var(--sv-accent);font-weight:700">You · 28 days</div>
+    ${seq(0, 28, 514, 110, TEAL)}
+    <div class="lbl" style="left:${(L + 28 * P1).toFixed(0)}px;top:652px;color:var(--sv-ink);font-weight:700">Engineer · 21 days</div>
+    ${seq(28, 21, 696, 110, INK)}
+    <p class="b" style="top:852px;font-size:48px;font-weight:600" data-om-id="s1-body" data-var-text="s1">${esc(V.s1)}</p>
+    <div class="lbl" style="left:72px;top:1084px;color:var(--sv-muted);font-weight:500" data-om-id="s1-caveat" data-var-text="caveat">${esc(V.caveat)}</div>`);
 
   // ---------- 2 · the Engineer's clock ----------
   frame(2, `
     <div class="lbl" style="left:72px;top:128px;color:var(--sv-accent);font-weight:700">You · 28 days</div>
     ${strip(28, 174, 22, TEAL)}
     ${strip(21, 236, 150, INK)}
-    <div class="lbl" style="left:72px;top:400px;color:var(--sv-ink);font-weight:700">Engineer · 21 days</div>
+    <div class="lbl" style="left:72px;top:400px;color:var(--sv-ink);font-weight:700">Engineer · 21 days <span style="font-weight:600;color:var(--sv-muted)">from receiving your programme</span></div>
     <div class="big" style="top:482px;font-size:320px" data-om-id="s2-21" data-layout-allow-overlap>21<span class="unit">days</span></div>
     <h1 class="h" style="top:776px;font-size:72px" data-om-id="s2-head" data-var-text="s2">${esc(V.s2)}</h1>
     <div class="b" style="top:1036px;font-size:42px;font-weight:600" data-om-id="s2-small" data-var-text="s2small">${esc(V.s2small)}</div>
@@ -148,18 +156,18 @@
 
   // ---------- 5 · a programme is not a Notice (of Claim) ----------
   frame(5, `
-    <div class="doc" style="left:72px;top:170px;width:380px;height:480px" data-om-id="s5-programme">
+    <div class="doc" style="left:72px;top:160px;width:380px;height:440px" data-om-id="s5-programme">
       <div style="position:absolute;left:36px;top:32px;font-size:46px;font-weight:800;letter-spacing:-0.02em">Programme</div>
       <div style="position:absolute;left:36px;right:36px;top:106px;height:2px;background:var(--sv-line)"></div>
-      ${[[0, 120, 1], [120, 100, 0], [120, 150, 1], [270, 38, 0], [220, 88, 1], [70, 140, 0], [270, 38, 1]].map(([l, w, c], i) => `<div style="position:absolute;left:${36 + l}px;top:${134 + i * 46}px;width:${w}px;height:24px;border-radius:6px;background:${c ? 'var(--sv-crit)' : 'var(--sv-ink-2)'}"></div>`).join('')}
+      ${[[0, 120, 1], [120, 100, 0], [120, 150, 1], [270, 38, 0], [220, 88, 1], [70, 140, 0], [270, 38, 1]].map(([l, w, c], i) => `<div style="position:absolute;left:${36 + l}px;top:${130 + i * 41}px;width:${w}px;height:24px;border-radius:6px;background:${c ? 'var(--sv-crit)' : 'var(--sv-ink-2)'}"></div>`).join('')}
     </div>
-    <div class="abs" style="left:470px;top:330px;width:110px;text-align:center;font-size:140px;font-weight:800;line-height:1" data-om-id="s5-neq">≠</div>
-    <div class="abs" style="left:598px;top:300px;transform:rotate(-6deg);transform-origin:50% 50%;border:6px solid var(--sv-ink);border-radius:14px;padding:20px 26px;text-align:center;line-height:1" data-om-id="s5-notice" data-layout-allow-overlap>
+    <div class="abs" style="left:470px;top:306px;width:110px;text-align:center;font-size:140px;font-weight:800;line-height:1" data-om-id="s5-neq">≠</div>
+    <div class="abs" style="left:598px;top:276px;transform:rotate(-6deg);transform-origin:50% 50%;border:6px solid var(--sv-ink);border-radius:14px;padding:20px 26px;text-align:center;line-height:1" data-om-id="s5-notice" data-layout-allow-overlap>
       <div style="font-size:70px;font-weight:900;letter-spacing:.06em">NOTICE</div>
       <div style="font-size:40px;font-weight:800;letter-spacing:.14em;margin-top:12px">OF CLAIM</div>
     </div>
-    <h1 class="h" style="top:730px;font-size:92px" data-om-id="s5-head" data-var-text="s5a">${esc(V.s5a)}</h1>
-    <p class="b" style="top:960px;font-size:40px;font-weight:600;line-height:1.3;text-wrap:wrap" data-om-id="s5-line" data-om-var="s5b">${esc(V.s5b).replace(/(Notice of Claim:?|\(Sub-Clause [0-9.]+\))/g, '<span style="white-space:nowrap">$1</span>')}</p>`);
+    <h1 class="h" style="top:668px;font-size:92px" data-om-id="s5-head" data-var-text="s5a">${esc(V.s5a)}</h1>
+    <p class="b" style="top:892px;font-size:40px;font-weight:600;line-height:1.3;text-wrap:wrap" data-om-id="s5-line" data-om-var="s5b">${esc(V.s5b).replace(/(Notice of Claim:?|as soon as practicable,?|\(Sub-Clause [0-9.]+\))/g, '<span style="white-space:nowrap">$1</span>')}</p>`, { kicker: 'kicker5' });
 
   // ---------- 6 · the strict DCMA 14 (the real capture, rows #11, #13, #14 only) ----------
   const S = 1.55, IW = 2036, IH = 872;
@@ -170,7 +178,7 @@
     <h1 class="h" style="top:160px;font-size:76px" data-om-id="s6-head" data-var-text="s6a">${esc(V.s6a)}</h1>
     <div class="tag" style="right:72px;top:388px" data-om-id="s6-sample">Sample project</div>
     <div class="panel" style="top:460px" data-om-id="s6-capture">${rows}</div>
-    <p class="b" style="top:1010px;font-size:48px;font-weight:600" data-om-id="s6-line" data-om-var="s6b">${esc(V.s6b).replace(/not a pass$/, '<span class="acc" style="font-weight:800">not a pass</span>')}</p>`);
+    <p class="b" style="top:1010px;font-size:48px;font-weight:600" data-om-id="s6-line" data-om-var="s6b">${esc(V.s6b).replace(/not a pass$/, '<span class="acc" style="font-weight:800">not a pass</span>')}</p>`, { kicker: 'kicker6' });
 
   // ---------- 7 · read your own; save this; who made it ----------
   frame(7, `
