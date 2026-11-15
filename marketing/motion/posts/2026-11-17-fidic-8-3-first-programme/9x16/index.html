@@ -4,7 +4,6 @@
   {"id":"kickerCap","type":"string","label":"Header over the DCMA scene","default":"Before you submit","group":"Words"},
   {"id":"hook1","type":"string","label":"Hook line 1","default":"The Engineer’s","group":"Words"},
   {"id":"hook2","type":"string","label":"Hook line 2 (teal)","default":"silence counts","group":"Words"},
-  {"id":"hookSub","type":"string","label":"Hook sub","default":"Two clocks on your first programme","group":"Words"},
   {"id":"youFrom","type":"string","label":"Your clock starts","default":"from receiving the Notice of commencement","group":"Words"},
   {"id":"engFrom","type":"string","label":"The Engineer’s clock starts","default":"from receiving your programme","group":"Words"},
   {"id":"engKick","type":"string","label":"Engineer kicker","default":"The Engineer has","group":"Words"},
@@ -56,7 +55,7 @@
 </head>
 <body>
 <div id="film" data-composition-id="film" data-width="1080" data-height="1920">
-  <audio id="om-sound" src="assets/sound.wav" data-start="0" data-duration="17.5" data-track-index="8" data-volume="1"></audio></div>
+  <audio id="om-sound" src="assets/sound.wav" data-start="0" data-duration="18.5" data-track-index="8" data-volume="1"></audio></div>
 
 <script>
 (function () {
@@ -84,16 +83,14 @@
   // ---- hook: the surprise over both clocks, drawn to scale, each with what starts it ----
   const hook = el('h1', 'h', { top: '372px', fontSize: '116px', fontWeight: 900, letterSpacing: '-0.04em', lineHeight: 1.0 }, `${esc(V.hook1)}<br><span class="acc">${esc(V.hook2)}</span>`, 'hook');
   hook.setAttribute('data-om-var', 'hook1');
-  const lYou = el('div', 'lbl', { left: L + 'px', top: '652px', color: 'var(--sv-accent)' }, `You · 28 days<small>${esc(V.youFrom)}</small>`, 'label-you');
+  const lYou = el('div', 'lbl', { left: L + 'px', top: '652px', color: 'var(--sv-accent)' }, `Contractor (you) · 28 days<small>${esc(V.youFrom)}</small>`, 'label-you');
   const lDay28 = el('div', 'lbl', { right: '144px', top: '652px', color: 'var(--sv-accent)', opacity: 0 }, 'Day 28', 'label-day28');
   const s28 = el('div', 'strip', { top: '748px', width: COL + 'px', height: '130px' }, cells(28, 130, E28), 'strip-28');
   const c28 = [...s28.children];
-  c28.forEach((c, i) => { if (i < 9) { c.style.background = TEAL; c.style.boxShadow = 'none'; } });
   const lEng = el('div', 'lbl', { left: L + 'px', top: '914px', color: 'var(--sv-ink)' }, `Engineer · 21 days<small style="color:var(--sv-muted)">${esc(V.engFrom)}</small>`, 'label-engineer');
   const s21 = el('div', 'strip', { top: '1010px', width: (21 * P - GAP).toFixed(1) + 'px', height: '260px' }, cells(21, 260, E21), 'strip-21');
   const c21 = [...s21.children], dash21 = c21[20].firstChild;
-  const sub = el('div', 'abs', { left: L + 'px', top: '1312px', fontSize: '48px', fontWeight: 600, color: 'var(--sv-ink)' }, esc(V.hookSub), 'hook-sub');
-  sub.setAttribute('data-var-text', 'hookSub');
+  [lYou, s28, lEng, s21].forEach((e) => { e.style.opacity = 0; });   // frame 0 is the headline alone; the clocks arrive at 1.2 s
 
   // ---- the Engineer's clock (positions after the move: strip 630-890) ----
   const rider = el('div', 'lbl', { left: '0px', top: '904px', fontSize: '36px', color: 'var(--sv-ink)', opacity: 0 }, 'Day 1', 'day-rider');
@@ -123,7 +120,7 @@
   const panel = el('div', 'panel', { top: '668px', opacity: 0 }, `<div class="caphead">${cap(0, 50, COL / S, 44)}</div>` +
     [[11, 656], [13, 764], [14, 818]].map(([n, y]) => `<div class="caprow" data-om-id="row-${n}">${cap(18, y + 1, 374, 49)}<div class="ring" style="${ringBox}"></div></div>`).join(''), 'capture');
   const rings = [...panel.querySelectorAll('.ring')];
-  const dLine = el('h2', 'h', { top: '1232px', fontSize: '100px', fontWeight: 900, letterSpacing: '-0.04em', opacity: 0 }, 'N/A, <span class="acc">not a pass</span>', 'capture-line');
+  const dLine = el('h2', 'h', { top: '1232px', fontSize: '92px', fontWeight: 900, letterSpacing: '-0.04em', lineHeight: 1.04, opacity: 0 }, 'No baseline yet:<br>N/A, <span class="acc">not a pass</span>', 'capture-line');
 
   // ---- end ----
   const caveat = el('div', 'center', { top: '400px', fontSize: '46px', fontWeight: 600, lineHeight: 1.22, color: 'var(--sv-ink)', opacity: 0 }, esc(V.caveat), 'caveat');
@@ -138,29 +135,37 @@
   askBg.style.transform = 'scaleX(0)'; askTxt.style.opacity = 0; askBox.style.opacity = 0;
 
   // ================= timeline, 120 BPM (one beat = 0.5 s) =================
-  const T = { eng: 2.0, clock: 4.0, nil: 6.5, pay: 7.0, cap: 10.0, end: 14.0 };
+  const T = { rise: 1.2, clocks: 1.65, day28: 2.5, eng: 3.0, clock: 5.0, nil: 7.5, pay: 8.0, cap: 11.0, end: 15.0 };
   T.ask = T.end + 0.5; T.mark = T.end + 1.0;
   const TOTAL = T.ask + V.endHold;
-  OM.music({ product: 'data', variant: 0, bpm: 120, drop: 'payoff', ending: 'button', energy: { hook: 0.45, engineer: 0.8, clock: 0.5, payoff: 1, capture: 0.7, end: 0.4 } });
+  OM.music({ product: 'data', variant: 0, bpm: 120, drop: 'payoff', ending: 'ring', energy: { hook: 0.45, engineer: 0.8, clock: 0.5, payoff: 1, capture: 0.7, end: 0.4 } });
   const tl = gsap.timeline({ paused: true, defaults: { ease: 'expo.out', immediateRender: false } });
 
-  // hook 0.0-2.0: push in while the Contractor's 28 days fill, "Day 28", pull back
+  // hook 0.0-3.0: the headline alone (read once, then again); at 1.2 the two clocks arrive and the Contractor's 28 days fill
+  // under a push-in; "Day 28" lands on a hit at 2.5; pull back into the change at 3.0
   tl.addLabel('scene:hook', 0);
-  tl.fromTo(world, { scale: 1 }, { scale: 1.08, duration: 1.3, ease: 'power1.inOut' }, 0.05)
-    .fromTo(world, { scale: 1.08 }, { scale: 1, duration: 0.5, ease: 'expo.inOut' }, 1.45);
-  OM.sfx('whoosh', 0.12, { gain: 0.3 });
+  // frame 0 (the poster): the headline large and centred; it rises into place at 1.2 and the clocks arrive once it has cleared them
+  tl.fromTo(hook, { y: 358, scale: 1.1 }, { y: 358, scale: 1.12, duration: T.rise, ease: 'sine.inOut' }, 0)
+    .fromTo(hook, { y: 358, scale: 1.12 }, { y: 0, scale: 1, duration: 0.5, ease: 'expo.inOut' }, T.rise)
+    .fromTo([lYou, s28], { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.4 }, T.clocks)
+    .fromTo([lEng, s21], { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.4 }, T.clocks + 0.15)
+    .fromTo(world, { scale: 1 }, { scale: 1.06, duration: 0.8, ease: 'power1.inOut' }, T.clocks + 0.05)
+    .fromTo(world, { scale: 1.06 }, { scale: 1, duration: 0.45, ease: 'expo.inOut' }, T.day28 + 0.05);
+  hook.style.transformOrigin = '0% 0%';
+  hook.style.transform = 'translateY(358px) scale(1.1)';
+  OM.sfx('whoosh', T.rise + 0.05, { gain: 0.3 });
   c28.forEach((c, i) => {
-    if (i < 9) return;
-    const at = 0.15 + (i - 9) * 0.06;
-    tl.fromTo(c, { backgroundColor: 'rgb(255,255,255)', boxShadow: 'inset 0 0 0 3px rgba(10,116,115,0.35)', scaleY: 0.85 }, { backgroundColor: TEAL, boxShadow: 'inset 0 0 0 3px rgba(10,116,115,0)', scaleY: 1, duration: 0.28, ease: 'power3.out' }, at);
-    if (i % 3 === 0) OM.sfx('tick', at, { gain: 0.28, pan: -0.6 + i / 23 });
+    const at = T.clocks + 0.1 + i * 0.024;
+    tl.fromTo(c, { backgroundColor: 'rgb(255,255,255)', boxShadow: 'inset 0 0 0 3px rgba(10,116,115,0.35)', scaleY: 0.85 }, { backgroundColor: TEAL, boxShadow: 'inset 0 0 0 3px rgba(10,116,115,0)', scaleY: 1, duration: 0.25, ease: 'power3.out' }, at);
+    if (i % 4 === 0) OM.sfx('tick', at, { gain: 0.26, pan: -0.6 + i / 23 });
   });
-  tl.fromTo(lDay28, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.35 }, 1.35);
-  OM.sfx('pop', 1.37, { note: 5, gain: 0.55 });
+  tl.fromTo(lDay28, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.35 }, T.day28);
+  OM.sfx('hit', T.day28 + 0.01, { gain: 0.6 });
+  OM.sfx('pop', T.day28 + 0.02, { note: 5, gain: 0.55 });
 
-  // engineer 2.0-4.0: the words leave whole; the 28 strip becomes the band, the Engineer's 21 rise; "21 days" slams
+  // engineer 3.0-5.0: the words leave whole; the 28 strip becomes the band, the Engineer's 21 rise; "21 days" slams
   tl.addLabel('scene:engineer', T.eng);
-  tl.fromTo([hook, sub, lDay28], { opacity: 1, y: 0 }, { opacity: 0, y: -24, duration: 0.22, ease: 'power2.in' }, T.eng)
+  tl.fromTo([hook, lDay28], { opacity: 1, y: 0 }, { opacity: 0, y: -24, duration: 0.22, ease: 'power2.in' }, T.eng)
     .fromTo(lYou, { y: 0 }, { y: -280, duration: 0.5, ease: 'expo.inOut' }, T.eng)
     .fromTo(s28, { y: 0, scaleY: 1 }, { y: -280, scaleY: 28 / 130, duration: 0.5, ease: 'expo.inOut' }, T.eng)
     .fromTo([lEng, s21], { y: 0 }, { y: -380, duration: 0.55, ease: 'expo.inOut' }, T.eng + 0.05)
@@ -172,7 +177,7 @@
   OM.sfx('impact', T.eng + 0.52, { gain: 0.8 });
   OM.sfx('pop', T.eng + 0.97, { note: 3, gain: 0.4 });
 
-  // clock 4.0-6.5: the Engineer's days pass, one cell a step; the rider label is computed from the filled cells
+  // clock 5.0-7.5: the Engineer's days pass, one cell a step; the rider label is computed from the filled cells
   tl.addLabel('scene:clock', T.clock);
   const fillAt = (i) => T.clock + 0.1 + i * 0.115;
   for (let i = 0; i < 20; i++) {
@@ -185,7 +190,7 @@
     .fromTo(dash21, { opacity: 0 }, { opacity: 1, duration: 0.15, ease: 'power1.out' }, T.nil);
   OM.sfx('pop', T.nil + 0.02, { note: 1, gain: 0.4 });
 
-  // payoff 7.0: the sentence fades out whole over 0.25 s (the strips stay, so no frame is empty); three lines land on the beat
+  // payoff 8.0: the sentence fades out whole over 0.25 s (the strips stay, so no frame is empty); three lines land on the beat
   tl.addLabel('scene:payoff', T.pay);
   tl.fromTo([kick, big21, eLine], { opacity: 1 }, { opacity: 0, duration: 0.25, ease: 'power1.inOut' }, T.pay - 0.25)
     .fromTo(q, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.4 }, T.pay)
@@ -199,11 +204,11 @@
   punch.style.transformOrigin = '0% 50%';
   OM.sfx('impact', T.pay + 0.01, { gain: 0.85 });
   OM.sfx('subdrop', T.pay + 0.01, { gain: 0.5 });
-  OM.sfx('hit', T.pay + 0.36, { gain: 0.55 });
-  OM.sfx('hit', T.pay + 0.71, { gain: 0.45 });
+  OM.sfx('stamp', T.pay + 0.36, { gain: 0.85 });   // "Deemed No-objection." gets its own accent
+  OM.sfx('thud', T.pay + 0.71, { gain: 0.8 });      // "Your programme becomes the Programme." too
   OM.sfx('draw', T.pay + 0.96, { dur: 0.28, gain: 0.4 });
 
-  // capture 10.0-14.0: hard cut on the beat; the header says what this is; the capture slides in as one piece
+  // capture 11.0-15.0: hard cut on the beat; the header says what this is; the capture slides in as one piece
   tl.addLabel('scene:capture', T.cap);
   tl.set([lYou, s28, lEng, s21, rider, q, punch, pl, hdrA], { opacity: 0 }, T.cap)
     .set([dHead, hdrB, tag], { opacity: 1 }, T.cap)
@@ -218,7 +223,7 @@
   OM.sfx('whip', T.cap + 0.01, { gain: 0.4 });
   OM.sfx('pop', T.cap + 0.92, { note: 4, gain: 0.5 });
 
-  // end 14.0: hard cut; the caveat and the ask (pill first, its words after, on the beat), then the lockup lands on the button
+  // end 15.0: hard cut; the caveat and the ask (pill first, its words after, on the beat), then the lockup lands on the button
   tl.addLabel('scene:end', T.end);
   tl.set([dHead, panel, tag, dLine, hdrB, lock], { opacity: 0 }, T.end)
     .set([caveat, end, hdrA], { opacity: 1 }, T.end)

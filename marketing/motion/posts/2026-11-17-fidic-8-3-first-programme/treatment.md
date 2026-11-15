@@ -1,8 +1,8 @@
-# Treatment · 2026-11-17 · FIDIC 2017, Sub-Clause 8.3: the first programme
+# Treatment · 2026-11-17 · FIDIC 2017, Sub-Clause 8.3: the initial programme
 
 **One takeaway:** under FIDIC 2017 the programme clock runs both ways: 28 days for you, 21 days for the Engineer, and the Engineer's silence counts.
 **Audience:** planners, project-controls leads, contract and claims people; LinkedIn document readers who swipe, Instagram carousel savers; a 9:16 teaser for Reels / TikTok / Shorts / Stories.
-**Deliverables:** `slides/` (one om project, 1080 x 1350, seven slides at known times → seven PNGs + one PDF); `9x16/` (1080 x 1920 motion teaser, 17.5 s).
+**Deliverables:** `slides/` (one om project, 1080 x 1350, seven slides at known times → seven PNGs + one PDF); `9x16/` (1080 x 1920 motion teaser, 18.5 s).
 **Claims:** C55 (every FIDIC 8.3 number and phrase: 28, 21, 14 days, deemed Notice of No-objection, the Programme, 8.3(g), a programme is not a Notice, Particular Conditions can change these periods; Red and Yellow Books only), C56 (Notice of Claim, Sub-Clause 20.2.1, no later than 28 days after becoming aware of the event), C15 (strict DCMA 14), C18 (#11, #13, #14 N/A without a baseline, never a pass), C52 (1km road #5 DCMA capture cleared), C65 (DCMA-EA PAM 200.1 in the capture header), C22 (Riverside Depot is a synthetic sample: the Gantt capture on slide 4), C48 (no availability words: "save this" only).
 
 ## Round 2 (after the round-1 review): what changes and why
@@ -28,39 +28,43 @@ Look: `--sv-paper` ground, `--sv-ink` type, `--sv-accent` the Contractor's clock
 
 The round-2 reviewer returned it close (hook 8, readability 7, motion 7, variety 8, composition 7, accuracy 7, brand 8, sound 8). Round 3 makes these changes and nothing else: C56 in full on slide 5; what starts each clock (slide 1, slide 2's label, the teaser labels); C18's wording on slide 6; the teaser's DCMA scene at 4 s; a fuller teaser layout with the lockup from frame 0; headers that match each slide. The page counter moved from the header to the foot so the longer headers fit.
 
+## Final changes (after the round-3 review, the cap)
+
+Terms: "initial programme" (FIDIC 8.3's word) everywhere; the clocks are "Contractor (you) · 28 days" and "Engineer · 21 days". Slide 2 is rebuilt on slide 1's time axis with no giant numeral. The teaser opens on the headline alone, says why the rows are N/A, and gives the two payoff lines their own hits. Drawn programme cards use the app's critical-bar colour #c2410c (`app/src/views/timelineLayout.js` CRIT), the colour of the real Gantt on slide 4.
+
 ## Slides (times are the still times in `slides/`)
 
 | slide | t | header | visual | on screen |
 |---|---|---|---|---|
-| 1 | 0.5 | FIDIC 2017 Red and Yellow Books · Sub-Clause 8.3 | headline over the two clocks one after the other on one 49-day scale: "You · 28 days" 28 teal cells from the left, "Engineer · 21 days" 21 ink cells starting where yours end | The Engineer's silence counts · Your first programme is due within 28 days after you receive the Notice of commencement · small: Particular Conditions can change these periods |
-| 2 | 1.5 | (same) | thin 28 band on top; 21 ink cells at 75 %; "21 days" 320 px; 14 outlined cells at 50 % with "Revision · 14" | Engineer · 21 days from receiving your programme · Then the Engineer has 21 days to give a Notice that it does not comply · 14 days for a revised programme |
-| 3 | 2.5 | (same) | 21 cells at 75 %: 20 ink and a dashed last cell; "Day 1" under the left end, "Day 21 · no Notice" over the dashed cell; arrow to a Programme tile | No Notice in time? · The Engineer is deemed to have given a Notice of No-objection · Your programme becomes the Programme |
-| 4 | 3.5 | (same) | the real Gantt crop (Riverside Depot sample, rows A22 to A27, chart only); badges 1 to 4 on a link, a bar, its float tail, the critical chain; "Sample project" | 8.3(g) · What the programme must show · 1 Activities logically linked · 2 Earliest and latest start and finish · 3 Float · 4 The critical path(s) |
-| 5 | 4.5 | FIDIC 2017 Red and Yellow Books · Sub-Clauses 8.3 and 20.2.1 | Programme tile ≠ a "Notice of Claim" stamp | A programme is not a Notice · A claim for time still needs its own Notice of Claim: as soon as practicable, and no later than 28 days after becoming aware of the event (Sub-Clause 20.2.1) |
-| 6 | 5.5 | Before you submit | the real capture `dcma14-checks.png`, group header and rows #11, #13, #14 only; "Sample project" | Before you send it, run the strict DCMA 14 · With no baseline yet, #11, #13 and #14 are N/A, not a pass |
+| 1 | 0.5 | FIDIC 2017 Red and Yellow Books · Sub-Clause 8.3 | headline over the two clocks one after the other on one 49-day scale: "Contractor (you) · 28 days" teal from the left, "Engineer · 21 days" ink starting where yours end | The Engineer's silence counts · Your initial programme is due within 28 days after you receive the Notice of commencement · small: Particular Conditions can change these periods |
+| 2 | 1.5 | (same) | the same 49-day scale: a thin teal 28-day row; a dashed "Programme received" mark where it ends; from that mark the Engineer's 21 ink cells (tall) and 14 outlined cells, labelled to their left | Contractor (you) · 28 days · Programme received · Engineer · 21 days · 14 days for a revised programme · Then the Engineer has 21 days to give a Notice that it does not comply |
+| 3 | 2.5 | (same) | 21 cells at 75 %: 20 ink and a dashed last cell; "Day 1" under the left end, "Day 21 · no Notice" over the dashed cell; arrow to a Programme tile (critical bars #c2410c) | No Notice in time? · The Engineer is deemed to have given a Notice of No-objection · Your programme becomes the Programme |
+| 4 | 3.5 | (same) | the real Gantt crop (Riverside Depot sample, rows A22 to A27, chart only); badges 1 to 4 beside a link, a bar, on its float tail, beside the critical chain; "Sample project" | 8.3(g) · What the programme must show · 1 Activities logically linked · 2 Earliest and latest start and finish · 3 Float · 4 The critical path(s) |
+| 5 | 4.5 | FIDIC 2017 Red and Yellow Books · Sub-Clauses 8.3 and 20.2.1 | Programme tile (critical bars #c2410c) ≠ a "Notice of Claim" stamp | A programme is not a Notice · A claim for time still needs its own Notice of Claim: as soon as practicable, and no later than 28 days after becoming aware of the event (Sub-Clause 20.2.1) |
+| 6 | 5.5 | Before you submit | the real capture `dcma14-checks.png`, group header and rows #11, #13, #14 with their reasons; "Sample project" | Before you send it, run the strict DCMA 14 · With no baseline yet, #11, #13 and #14 are N/A, not a pass |
 | 7 | 6.5 | FIDIC 2017 Red and Yellow Books · Sub-Clause 8.3 | the caveat, the ask pill, the lockup | Read your Particular Conditions: they can change these periods · Save this before your next Notice of commencement · Solvarium |
 
 Type: headlines 72 to 136 px, body 40 to 52 px, labels 30 to 34 px; nothing under 30 px except inside a capture (about 33 px there). Page counter at the foot, right.
 
-## The 9:16 teaser (17.5 s, 120 BPM, one beat = 0.5 s)
+## The 9:16 teaser (18.5 s, 120 BPM, one beat = 0.5 s)
 
-Column x 72 to 936 (864 px), essentials inside y 246 to 1480. Header (steady, outside the camera): the small lockup at y 246 from frame 0 to 14.0 s, then the kicker at y 312 ("FIDIC 2017 Red and Yellow Books · Sub-Clause 8.3", or "Before you submit" over the DCMA scene). Cell pitch (864 + 6) / 28 = 31.07 px; 21 cells = 646 px.
+Column x 72 to 936 (864 px), essentials inside y 246 to 1480. Header (steady, outside the camera): the small lockup at y 246 from frame 0 to 15.0 s, then the kicker at y 312 ("FIDIC 2017 Red and Yellow Books · Sub-Clause 8.3", or "Before you submit" over the DCMA scene). Cell pitch (864 + 6) / 28 = 31.07 px; 21 cells = 646 px.
 
 | stretch | time | energy | moves | words (on screen) | sound |
 |---|---|---|---|---|---|
-| hook | 0.0-2.0 | 6 | frame 0 = poster: headline, "You · 28 days / from receiving the Notice of commencement" over the 28 strip a third filled, "Engineer · 21 days / from receiving your programme" over 21 empty slots (75 %, 260 px tall); push in 1.0 → 1.08 while the 28 days fill, "Day 28" pops at 1.35, pull back 1.45-1.95 | The Engineer's silence counts · You · 28 days from receiving the Notice of commencement · Engineer · 21 days from receiving your programme · Two clocks on your first programme | ticks, pop |
-| engineer (burst) | 2.0-4.0 | 8 | headline and sub leave whole; the 28 strip becomes a band at the top, the Engineer's clock rises under it (630-890); "The Engineer has" 2.3 / "21 days" slams 2.5 / "to give a Notice that it does not comply" 2.95 (to y 1450) | The Engineer has 21 days to give a Notice that it does not comply | whip, impact on 21 |
-| clock | 4.0-6.5 | 6 | 20 cells fill one by one (4.1-6.4), a "Day n" label (36 px) rides under the filling cell; day 21 turns dashed at 6.5, "Day 21 · no Notice" | (sentence stays) · Day 1 … Day 21 · no Notice | tick every third day |
-| stop | 6.5-6.75 | 1 | nothing moves | (same) | breath |
-| payoff (drop) | 6.75-10.0 | 10 → 3 | the sentence fades out whole over 0.25 s (7.5 frames, 6.75-7.0); a 1.05 → 1 camera punch on the hit; three lines land 7.0 / 7.35 / 7.7; teal underline at 7.95; at 8.6 the clocks fade and the payoff lifts 290 px to the centre | No Notice in 21 days? · Deemed No-objection. · Your programme becomes the Programme. | impact + subdrop, hits, draw |
-| capture | 10.0-14.0 | 7 | hard cut on the beat; header "Before you submit"; headline and "Sample project" on the cut frame; the capture (group header, and for #11, #13, #14 only the N/A pill and check name, 2.2x, no reason lines) slides up as one piece; "N/A, not a pass" lands 10.9 (held 3.1 s); 12.0-12.5 teal rings round the three N/A pills and the read headline steps back to muted | Before you send it, run the strict DCMA 14 · Sample project · N/A #11 Missed tasks · N/A #13 CPLI · N/A #14 BEI · N/A, not a pass | whip, pop, three ticks |
-| end | 14.0-17.5 | 4 | hard cut: the caveat; the ask's pill draws 14.25-14.5, its words at 14.5 (held 3.0 s); the lockup lands on the button: mark 15.0, wordmark 15.5, tagline 15.75; signature in the free bottom-right corner for the last 1.2 s | Particular Conditions can change these periods · Save this before your next Notice of commencement · Solvarium · Scheduling & Planning Intelligence | whoosh, draw, pop, chime |
+| hook | 0.0-3.0 | 6 | frame 0 = poster: the headline alone, large (1.1x) and centred, creeping; 1.2 it rises into place; 1.65 the two clocks arrive under it (labels with what starts each); 1.75-2.4 the 28 days fill under a push-in; "Day 28" lands on a hit at 2.5; pull back | The Engineer's silence counts · Contractor (you) · 28 days from receiving the Notice of commencement · Engineer · 21 days from receiving your programme · Day 28 | whoosh, ticks, hit + pop |
+| engineer (burst) | 3.0-5.0 | 8 | headline leaves whole; the 28 strip becomes a band at the top, the Engineer's clock rises under it; "The Engineer has" 3.3 / "21 days" slams 3.5 / "to give a Notice that it does not comply" 3.95 | The Engineer has 21 days to give a Notice that it does not comply | whip, impact on 21 |
+| clock | 5.0-7.5 | 6 | 20 cells fill one by one (5.1-7.4), a "Day n" label rides under the filling cell; day 21 turns dashed at 7.5, "Day 21 · no Notice" | (sentence stays) · Day 1 … Day 21 · no Notice | tick every third day |
+| stop | 7.5-7.75 | 1 | nothing moves | (same) | breath |
+| payoff (drop) | 7.75-11.0 | 10 → 3 | the sentence fades out whole over 0.25 s; camera punch on the hit; "No Notice in 21 days?" 8.0 / "Deemed No-objection." 8.35 / "Your programme becomes the Programme." 8.7; underline 8.95; at 9.6 the clocks fade and the payoff lifts to the centre | No Notice in 21 days? · Deemed No-objection. · Your programme becomes the Programme. | impact + subdrop; a stamp on "Deemed No-objection."; a thud on "Your programme becomes the Programme."; draw |
+| capture | 11.0-15.0 | 7 | hard cut on the beat; header "Before you submit"; headline and "Sample project" on the cut frame; the capture (group header, N/A pill and check name for #11, #13, #14, 2.2x) slides up as one piece; "No baseline yet: / N/A, not a pass" lands 11.9 (held 3.1 s); 13.0-13.5 rings round the three N/A pills, the read headline steps back to muted | Before you send it, run the strict DCMA 14 · Sample project · N/A #11 Missed tasks · N/A #13 CPLI · N/A #14 BEI · No baseline yet: N/A, not a pass | whip, pop, three ticks |
+| end | 15.0-18.5 | 4 | hard cut: the caveat; the ask's pill draws 15.25-15.5, its words at 15.5 (held 3.0 s); the lockup lands: mark 16.0, wordmark 16.5, tagline 16.75; the music rings out under it (no silent tail); signature in the free bottom-right corner for the last 1.2 s | Particular Conditions can change these periods · Save this before your next Notice of commencement · Solvarium · Scheduling & Planning Intelligence | whoosh, draw, pop, chime |
 
-Reads: the Engineer sentence (14 words) is up 2.3 to 7.0 s. The payoff (12 words) is fully up from 8.15 s and holds to 10.0 s; 3.0 s after the hit. "N/A, not a pass" holds 3.1 s. The caveat holds 3.5 s, the ask 3.0 s. The revision clock (14 days) is left to the carousel.
+Reads: the headline alone 0 to 1.2 s (then on screen to 3.0 s). The clock labels from 1.65 s, and they stay to 9.6 s. The Engineer sentence is up 3.3 to 8.0 s. The payoff holds to 11.0 s, 3.0 s after the hit. "No baseline yet: N/A, not a pass" holds 3.1 s. The caveat holds 3.5 s and the ask 3.0 s.
 
 ## Four stills (teaser)
 
-hook 0.0 · hero 3.4 ("21 days" under the two strips) · densest 8.0 (the strips, three payoff lines) · capture 12.9 · end 16.8.
+hook 0.0 · hero 4.4 ("21 days" under the two strips) · densest 9.0 (the strips, three payoff lines) · capture 13.9 · end 17.8.
 
 ## Round-1 record (the first build, kept for the history)
 
