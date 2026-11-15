@@ -57,3 +57,37 @@
 - `framecheck --cuts 3.53,4.03,4.53,5.03,9.53`: PASS in both; no freeze.
 
 **Open, stated plainly:** no real Solvarium screen (brand); the first 2.4 s are the lowest-energy stretch (qa 0.1-0.6 a second); the 9:16 opening peak is exactly at qa's 1.5 line.
+
+## Round 3 review and final changes (cap reached; ships with the scores stated)
+
+**Round 3 (fresh reviewer, 2026-11-15): RETURN.** Hook 6, readability 7, motion 5, variety 7, composition 6, accuracy 9, brand 7, sound sync 8. Full report: `review-packs/seed-r3/review-round3.md` in the lead's scratchpad. Accuracy and sound pass. This was the last review: the film ships with these scores stated, after the objective fixes below. No reviewer has scored the final cut.
+
+| Lead's point (from the round 3 report) | Final change |
+|---|---|
+| 1. Pops at 3.53, 4.03, 4.53, 5.03 and 9.53 s; `--cuts` hid them | Each zoom into the finish corner is now eased over 7 frames and lands on its lock (3.5, 4.0, 4.5). The scene changes at 5.0 and 9.5 are hand-offs on the beat. The outgoing scene (chart, finish line, checks, words) fades, rises 40 px and recedes 4 % over 8 frames ending on the beat. The incoming one fades in and settles from 40 px below, starting one frame before it. No frame shows two scenes. `framecheck` with no `--cuts`: PASS on both renders ("no spikes, blinks or freezes"). |
+| 2. Composition | "Exactly." is no longer a headline line. It stands in the chart's empty upper-right corner beside the finish line and never touches a bar. The checks are drawn at screen size beside the finish line, wherever the camera puts it, so none is ever clipped (7 fit at every zoom). Every chart sits in a window clipped at the side gutters: 72 px in 4:5; 64 px and x 904 in 9:16. A tick number fades as it reaches the window edge, so no half number shows. The end holds the opening scale (no drift). The leftover teal gate tick fades with the queue's label once the queue is empty (8.2-8.45 s). The stored-order strip stops at the right gutter. The finish line and its flash keep their screen width at any zoom. |
+| 3. Hook | Frame 0 reads "One stored order. / Every test run must / land on 227 days." (subject and qualifier first, C04), with "PSPLIB j12051_2 / public benchmark / 120 activities, 4 resources" (C01) in the chart's corner. The poster holds 0.5 s. The first replay dims it to 40 %, never to black; later resets go to 25 %. |
+| 4. Readability | "stored order" is 40 px for the whole engine scene. It rides 50 px above the queue and keeps 22 px (9:16) to 36 px (4:5) of air under the headline at every camera scale. In-flight bars are soft at 85 % instead of white, so the motion-blur trails are short and dim; a bar turns white only as it lands. |
+| 5. Sound | A tick (plus the pop) on each resource check, 11.22-11.37 s. Whoosh and hit on each hand-off, a hit where each corner zoom lands, a sparkle when the at-capacity days light. |
+
+**Also changed in this pass:**
+- The end lines land on the hits at 12.5, 13.0 and 13.5. "Every test run." lands with the final lock, and the film ends 1.25 s later at 14.75 s (score and audio shortened to match).
+- Beat punches (6 %, back to scale in 0.55 s) on the 1.0 and 2.0 locks and on the final lock.
+- In 9:16 the corner framings go to 1.9, 2.5, 3.4 and 4.4x, so that `om qa` registers the burst in the squeezed tall frame. "200", "227 d", the last bar, the checks and "Exactly." stay inside x 900 at 4.4x.
+- After the audit verdict, the days on which the replay uses a resource to its full capacity light teal on the dashed limit lines: at the limit, never over it.
+
+**Gates on the final renders:**
+- `om check`: 4:5 0 errors, 0 warnings. 9:16 0 errors, 1 warning (the two-line PASS line's box; the frame is clean).
+- `om sound`: -14.1 LUFS (render: -14.2 LUFS integrated, -1.3 dBFS peak); 51 hits.
+- `om render --blur`: `4x5/out/4x5-v21.mp4` (3,070,952 bytes) and `9x16/out/9x16-v23.mp4` (2,952,170 bytes), 14.77 s, 30 fps, AAC.
+- `framecheck` (no `--cuts`): 4:5 PASS, 9:16 PASS, "no spikes, blinks or freezes".
+- `om qa --sheet`: no ✗ in either frame; no pops; no still second; 0 hard cuts.
+  - 4:5 motion per second: 0.2 0.4 0.6 1.4 1.8 0.9 0.9 0.7 0.3 1.4 0.8 0.4 2.6 0.7 0.
+  - 9:16 motion per second: 0.1 0.3 0.5 1.1 1.5 0.7 0.8 0.4 0.2 0.8 0.5 0.2 1.5 0.4 0. Its opening peak (1.5) and mean (0.60) are exactly on qa's pass lines: qa squeezes the tall frame to 96x54.
+- `om qa --loop`: the seam differs from frame 0 (diff 7.5 / 3.97) by design: the end card is not the poster.
+- 30 fps strips stepped around the poster hold and dim, the 1.0 lock and punch, the 3.0 landing and "Exactly.", the 3.5 zoom, the 5.0 hand-off, the 8.5 lock and 8.6 PASS, the 9.5 hand-off, the resource checks and stamp, the 12.5 fold, the 13.5 end lock and the last frames. Each lock is drawn before its flash, check or PASS. Under motion blur a hand-off frame can carry a faint trace (under 10 %) of the scene leaving.
+
+**Scores it ships with:** the round 3 scores above (hook 6, readability 7, motion 5, variety 7, composition 6, accuracy 9, brand 7, sound sync 8), not re-scored after these fixes. **Still open:**
+- No real Solvarium screen; the brand is the header lockup.
+- Scenes 1 and 4 share the Gantt (the loop).
+- The 9:16 qa margins are nil.
