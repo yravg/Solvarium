@@ -26,7 +26,7 @@
   {"id":"keepTag","type":"string","label":"Keep tag","default":"SS +3: real overlap. Keep, with a reason","group":"words"},
   {"id":"tagline","type":"string","label":"Tagline","default":"Scheduling & Planning Intelligence","group":"end"},
   {"id":"cta","type":"string","label":"Follow line","default":"Follow for one planning fix a day","group":"end"},
-  {"id":"endHold","type":"number","label":"End hold (s)","default":2.4,"min":1.5,"max":6,"step":0.1,"group":"timing"}
+  {"id":"endHold","type":"number","label":"End hold (s)","default":2.3,"min":1.5,"max":6,"step":0.1,"group":"timing"}
 ]'>
 <head>
 <meta charset="utf-8">
@@ -39,62 +39,70 @@
 </style>
 <style>
   html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--sv-ink); }
+  /* one form of every letter: Inter's defaults (double-storey a), tabular figures */
   #film { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--sv-ink); color: var(--sv-white);
-          font-family: var(--sv-font); font-feature-settings: "tnum" 1, "cv11" 1; }
+          font-family: var(--sv-font); font-feature-settings: "tnum" 1; }
   .abs { position: absolute; left: 0; top: 0; }
   section { position: absolute; inset: 0; }
   .lbl { font-size: 40px; font-weight: 600; color: var(--sv-muted-dark); white-space: nowrap; display: flex; align-items: center; gap: 18px; }
+  .bug { display: flex; align-items: center; gap: 12px; font-size: 34px; font-weight: 700; color: var(--sv-white); letter-spacing: -.01em; white-space: nowrap; }
+  .bug img { width: 46px; height: 46px; }
   .tag { font-size: 34px; font-weight: 600; color: var(--sv-ink); background: var(--sv-teal-soft); border-radius: 999px; padding: 6px 20px; }
   .hl { font-weight: 800; letter-spacing: -.025em; line-height: 1.08; white-space: nowrap; }
   .hl .ln { display: block; overflow: hidden; padding: .06em 0 .1em; margin: -.06em 0 -.1em; }
   .hl .in { display: block; }
   .big { font-weight: 900; letter-spacing: -.045em; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .mask { overflow: hidden; display: block; padding: .1em 0 .16em; margin: -.1em 0 -.16em; position: relative; }
+  /* the roll: each count lives in its own clip band; nothing outside the band, ever */
+  .mask { overflow: hidden; display: block; padding: .14em 0 .14em; margin: -.14em 0 -.14em; position: relative; }
   .mask > div { display: block; }
-  .mask .b { position: absolute; left: 0; top: .1em; }
+  .mask .b { position: absolute; left: 0; top: .14em; }
   .chip { font-size: 46px; font-weight: 700; border-radius: 999px; padding: 8px 30px 10px; display: inline-flex; align-items: center; gap: 14px; white-space: nowrap; }
   .chip i { width: 18px; height: 18px; border-radius: 50%; background: currentColor; display: inline-block; }
-  .fail { background: #3a1620; color: #ff6b6b; }
-  .pass { background: #0b3b3b; color: #5eead4; }
-  /* gauge */
-  .gauge { position: absolute; left: 0; top: 0; width: 860px; height: 200px; }
-  .track { position: absolute; left: 0; top: 80px; width: 860px; height: 14px; border-radius: 7px; background: #24324a; transform-origin: 0 50%; }
-  .fill { position: absolute; left: 0; top: 80px; height: 14px; border-radius: 7px; background: #ff6b6b; transform-origin: 0 50%; }
-  .ax { position: absolute; top: 112px; font-size: 34px; font-weight: 500; color: var(--sv-muted-dark); transform: translateX(-50%); white-space: nowrap; }
+  .fail { background: var(--sv-crit); color: var(--sv-white); }
+  .pass { background: var(--sv-teal); color: var(--sv-ink); }
+  /* gauge: the share against the limit tick (no axis numbers: only the limit is a claim) */
+  .gauge { position: absolute; left: 0; top: 0; width: 820px; height: 150px; }
+  .track { position: absolute; left: 0; top: 80px; width: 820px; height: 14px; border-radius: 7px; background: var(--sv-ink-2); box-shadow: inset 0 0 0 2px var(--sv-muted); transform-origin: 0 50%; }
+  .fill { position: absolute; left: 0; top: 80px; height: 14px; border-radius: 7px; background: var(--sv-crit); transform-origin: 0 50%; }
   .limit { position: absolute; top: 46px; width: 8px; height: 82px; border-radius: 4px; background: var(--sv-white); margin-left: -4px; transform-origin: 50% 100%; }
   .limitLbl { position: absolute; top: -10px; font-size: 40px; font-weight: 700; color: var(--sv-white); transform: translateX(-50%); white-space: nowrap; }
-  .mark { position: absolute; top: 69px; width: 36px; height: 36px; margin-left: -18px; border-radius: 50%; background: #ff6b6b; box-shadow: 0 0 0 6px var(--sv-ink); }
-  /* the real Validation row, tightened: Result + Check · Count · Activities */
+  .mark { position: absolute; top: 69px; width: 36px; height: 36px; margin-left: -18px; border-radius: 50%; background: var(--sv-crit); box-shadow: 0 0 0 6px var(--sv-ink); }
+  /* the real Validation row, tightened: Result + Check · Count */
   .row { position: absolute; left: 0; top: 0; height: 26px; transform-origin: 0 0; display: flex; gap: 14px; }
   .seg { position: relative; height: 26px; overflow: hidden; background: #fff; border-radius: 6px; }
   .seg img { position: absolute; top: 0; height: 26px; width: 1017px; }
   .fin { font-size: 60px; font-weight: 700; white-space: nowrap; display: flex; flex-direction: column; align-items: flex-start; gap: 22px; }
-  .fin img { height: 64px; border-radius: 10px; background: #fff; }
+  .fin img { height: 84px; border-radius: 12px; background: #fff; }
   /* Gantt cards: the app's chart (plates at 4x) in css px of the app, scaled by the camera */
-  .card { position: absolute; left: 0; top: 0; overflow: hidden; background: #f8f8f8; border-radius: 22px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+  .card { position: absolute; left: 0; top: 0; overflow: hidden; background: #f8f8f8; border-radius: 22px; }
   .pw { position: absolute; left: 0; top: 0; transform-origin: 0 0; background: #f8f8f8; }
   .pw img { position: absolute; left: 0; top: 0; display: block; }
   .slice { position: absolute; left: 0; overflow: hidden; width: 853px; }
   .ov { position: absolute; left: 0; top: 0; overflow: visible; }
-  .lagChip { position: absolute; font-weight: 800; color: var(--sv-ink); background: var(--sv-teal); border-radius: 6px; white-space: nowrap; line-height: 1; transform-origin: 50% 50%; }
+  .lagChip { position: absolute; font-size: 11px; padding: 2px 3px; font-weight: 800; color: var(--sv-ink); background: var(--sv-teal); border-radius: 4px; white-space: nowrap; line-height: 1; transform-origin: 50% 50%; }
   .newbar { position: absolute; left: 707px; top: 110px; width: 14px; height: 14px; background: var(--sv-teal); border-radius: 2px; transform-origin: 0 0; }
-  .barChip { position: absolute; left: 727px; top: 108px; font-weight: 800; color: var(--sv-ink); background: var(--sv-teal); border-radius: 5px; white-space: nowrap; line-height: 1; transform-origin: 0 50%; }
+  .barChip { position: absolute; left: 726px; top: 109px; font-size: 10px; padding: 2px 3px; font-weight: 800; color: var(--sv-ink); background: var(--sv-teal); border-radius: 4px; white-space: nowrap; line-height: 1; transform-origin: 0 50%; }
+  .ring { position: absolute; left: 703px; top: 106px; width: 22px; height: 22px; box-sizing: border-box; border: 1.6px solid var(--sv-teal); border-radius: 5px; transform-origin: 50% 50%; }
   .pair { font-size: 40px; font-weight: 700; color: var(--sv-teal); white-space: nowrap; }
   .keepTag { font-size: 38px; font-weight: 600; color: var(--sv-teal-soft); white-space: nowrap; }
   /* end */
   .endMark { position: absolute; width: 200px; height: 200px; }
   .word { font-size: 104px; font-weight: 700; letter-spacing: -.03em; white-space: nowrap; }
   .tagline { font-size: 40px; font-weight: 500; color: var(--sv-muted-dark); white-space: nowrap; }
-  .cta { font-size: 52px; font-weight: 700; white-space: nowrap; }
+  .cta { font-size: 48px; font-weight: 700; white-space: nowrap; }
 </style>
 </head>
 <body>
 <div id="film" data-composition-id="dcma3" data-width="1080" data-height="1920">
   <audio id="om-sound" src="assets/sound.wav" data-start="0" data-duration="20.8" data-track-index="8" data-volume="1"></audio>
 
-  <!-- A · the count -->
+  <!-- the subject and the sample tag stay on screen through every product shot -->
+  <div id="hdr" class="abs lbl" data-om-id="label"><span data-var-text="label">DCMA #3 Lags</span><span class="tag" data-om-id="sample-tag" data-var-text="sample">Sample project</span></div>
+  <div id="bug" class="abs bug" data-om-id="brand-bug"><img src="assets/brand/solvarium-mark.svg" alt="">Solvarium</div>
+
+  <!-- A · the count (inside a fixed clip band that ends under the header: the whip and the roll never cross it) -->
+  <div id="bandA" class="abs" style="width:100%;height:100%">
   <section id="sA" data-om-id="count-scene">
-    <div id="lbl" class="abs lbl" data-om-id="label"><span data-var-text="label">DCMA #3 Lags</span><span class="tag" data-var-text="sample">Sample project</span></div>
     <div id="cnt" class="abs big" data-om-id="count"><div class="mask"><div class="a" data-var-text="cntA">3 / 41</div><div class="b" data-var-text="cntB">2 / 42</div></div></div>
     <div id="pctRow" class="abs" style="display:flex;align-items:center;gap:30px">
       <div class="big" id="pct" data-om-id="share" style="font-size:100px;font-weight:800"><div class="mask"><div class="a" data-var-text="pctA">(7.3%)</div><div class="b" data-var-text="pctB">(4.8%)</div></div></div>
@@ -104,10 +112,10 @@
       </div>
     </div>
     <div id="h1" class="abs hl" data-om-id="hook-line"><span class="ln"><span class="in" data-var-text="h1a">3 of 41 links</span></span><span class="ln"><span class="in" data-var-text="h1b">carry a lag</span></span></div>
+    <div id="fin" class="abs fin" data-om-id="finish"><span data-var-text="fin">Finish: 93 wd, unchanged</span><img src="assets/captures/riverside-kpi-dur-93-4x.png" alt=""></div>
     <div id="gauge" class="gauge" data-om-id="gauge">
       <div class="track" id="track"></div>
       <div class="fill" id="fillA"></div>
-      <div class="ax" id="ax0">0%</div><div class="ax" id="ax10">10%</div>
       <div class="limit" id="limit"></div>
       <div class="limitLbl" id="limitLbl" data-var-text="limitLbl">Limit: 5%</div>
       <div class="mark" id="mark"></div>
@@ -115,10 +123,9 @@
     <div id="row" class="row" data-om-id="real-row">
       <div class="seg" style="width:140px"><img class="r0" src="assets/captures/riverside-dcma3-row-before-4x.png" style="left:0"><img class="r1" src="assets/captures/riverside-dcma3-row-after-4x.png" style="left:0;opacity:0"></div>
       <div class="seg" style="width:96px"><img class="r0" src="assets/captures/riverside-dcma3-row-before-4x.png" style="left:-352px"><img class="r1" src="assets/captures/riverside-dcma3-row-after-4x.png" style="left:-352px;opacity:0"></div>
-      <div class="seg" style="width:84px" id="seg3"><img class="r0" src="assets/captures/riverside-dcma3-row-before-4x.png" style="left:-820px"></div>
     </div>
-    <div id="fin" class="abs fin" data-om-id="finish"><span data-var-text="fin">Finish: 93 wd, unchanged</span><img src="assets/captures/riverside-kpi-dur-93-4x.png" alt=""></div>
   </section>
+  </div>
 
   <!-- B · the lags on the app's Gantt -->
   <section id="sB" data-om-id="gantt-scene">
@@ -132,8 +139,8 @@
       <div class="pw" id="pwX" style="width:1063px;height:182px">
         <img src="assets/captures/riverside-gantt-excavation-4x.png" style="width:1063px">
         <svg class="ov" width="1063" height="182" viewBox="0 0 1063 182"><g id="lagX" fill="none" stroke="#0ea5a4" stroke-width="2.4" stroke-linecap="round">
-          <path class="v" d="M461 72 V117" stroke-dasharray="3 3"/><path class="h" d="M461 117 H482"/><path d="M478.5 113.5 L482 117 L478.5 120.5" stroke-linejoin="round"/></g></svg>
-        <div class="lagChip" id="chipX" style="left:409px;top:108px;font-size:14px;padding:3px 4px">SS +3</div>
+          <path d="M461 72 V108" stroke-dasharray="3 3"/><path d="M475 117 H482"/><path d="M478.5 113.5 L482 117 L478.5 120.5" stroke-linejoin="round"/></g></svg>
+        <div class="lagChip" id="chipX" style="left:438px;top:110px">SS +3</div>
       </div>
     </div>
 
@@ -153,11 +160,12 @@
           <g id="lagK" fill="none" stroke="#0ea5a4" stroke-width="2.4" stroke-linecap="round">
             <path d="M560 72 V143" stroke-dasharray="3 3"/><path d="M560 143 H581"/><path d="M577.5 139.5 L581 143 L577.5 146.5" stroke-linejoin="round"/></g>
         </svg>
-        <div class="lagChip" id="chipI1" style="left:540px;top:131px;font-size:14px;padding:3px 4px">SS +3</div>
-        <div class="lagChip" id="chipI2" style="left:633px;top:160px;font-size:14px;padding:3px 4px">FS +2</div>
-        <div class="lagChip" id="chipK" style="left:522px;top:155px;font-size:14px;padding:3px 4px">SS +3</div>
+        <div class="lagChip" id="chipI1" style="left:564px;top:84px">SS +3</div>
+        <div class="lagChip" id="chipI2" style="left:651px;top:161px">FS +2</div>
+        <div class="lagChip" id="chipK" style="left:564px;top:84px">SS +3</div>
         <div class="newbar" id="newbar"></div>
-        <div class="barChip" id="barChip" data-var-text="barLbl" style="font-size:11px;padding:3px 4px">Plaster drying · 2 d</div>
+        <div class="barChip" id="barChip" data-var-text="barLbl">Plaster drying · 2 d</div>
+        <div class="ring" id="ring"></div>
       </div>
     </div>
     </div>
@@ -178,177 +186,215 @@
   const V = OM.vars();
   const H = +document.getElementById('film').dataset.height, TALL = H > 1500;
   const PV = (a, b) => TALL ? b : a;            // (4:5 value, 9:16 value)
-  const $ = (s) => document.querySelector(s);
   const place = (sel, x, y) => gsap.set(sel, { x, y });
+
+  // ---------- Gantt camera: a view is a rectangle of the app's chart in css px; k fills the card width ----------
+  // 9:16 cards stay inside x 56-940 (clear of the apps' button rail); every bar label in view is whole.
+  const CX = PV(48, 56), CW = PV(984, 884);
+  const view = (x, y, w) => ({ x, y, k: CW / w });
+  const pose = (c) => ({ x: -c.x * c.k, y: -c.y * c.k, scale: c.k });
+  const vX = view(435, 48, 300), hX = 86 * vX.k;                 // A4 to A6: Bulk excavation → Drainage trenching
+  const vI0 = view(553, 22, 300), hI0 = 162 * vI0.k;             // A22 to A27: both Internals lags
+  const vI1 = view(622, 0, 231), hI1 = 184 * vI1.k;              // ask: A21 to A27, the FS +2 gap in the middle
+  const kB = CW / 224, vI1b = { x: 853 - 224, y: (184 - hI1 / kB) / 2, k: kB };   // ask, slow push (right edge fixed)
+  const hI2 = hI1 + 26 * kB;                                     // fix: one row taller
+  const kC = CW / 221, vI2b = { x: 853 - 221, y: vI1b.y + (hI2 / kB - hI2 / kC) / 2, k: kC };
+  const vK1 = view(553, 0, 300), hK = 208 * vK1.k;               // keep, wide: the after plate, A21 to A27
+  // keep, macro: a window on the A31 row only (x 690-800, y 102-132), centred in the card, that opens into vK1
+  const kM = 6.4, winW = 110 * kM, winH = 30 * kM, winL = (CW - winW) / 2, winT = (hK - winH) / 2;
+  const vK0 = { x: 690 - winL / kM, y: 102 - winT / kM, k: kM }, vK0a = { ...vK0, y: vK0.y + 1.5 };
 
   // ---------- layout (two frames, one timeline) ----------
   const L = {
-    lbl: [96, PV(70, 250)], cnt: [90, PV(140, 330)], cntSize: PV(230, 236),
-    pct: [96, PV(400, 590)], h1: [96, PV(570, 760)], gauge: [110, PV(830, 1040)],
-    row: [96, PV(1080, 1290)], rowK: 2.4, fin: [96, PV(570, 790)],
-    head: [96, PV(70, 250)],
-    // Gantt cards: viewport size and position; camera poses {x, y, k} in app css px
-    cardX: { x: 75, y: PV(300, 560), w: 930, h: 252 }, camX: { x: 404, y: 46, k: 2.8 },
-    cardI: { x: 75, y: PV(600, 870), w: 930, h: PV(580, 600) },
-    camI0: { x: 528, y: 46, k: 2.9, h: 406 },             // overview: rows A23 to A27
-    camI1: { x: 610, y: 72, k: 4.0, h: 456 },             // ask: A24 → A27
-    camI1b: { x: 614, y: 71, k: 4.08, h: 456 },          // ask, slow push while it is read
-    camI2: { x: 614, y: 71, k: 4.08, h: 560 },            // fix: A24, the new row, A27
-    camI2b: { x: 618, y: 70, k: 4.16, h: 560 },           // fix, slow push to the end of the shot
-    camI3: { x: 518, y: 46, k: 2.75, h: 456 },            // keep: the whole after plate, A23 to A27
-    cardIask: PV(330, 620), cardIkeep: PV(570, 860), cardXkeep: PV(290, 560),
-    pair: [96, PV(830, 1130)], keepTag: [96, PV(1110, 1410)],
-    endMark: [440, PV(330, 560)], word: [0, PV(570, 800)], tagline: [0, PV(700, 930)], cta: [0, PV(860, 1130)],
+    hdr: [72, PV(60, 250)],
+    cnt: [60, PV(150, 350)], cntSize: PV(230, 236),
+    pct: [72, PV(420, 630)], h1: [72, PV(570, 780)], fin: [72, PV(570, 780)],
+    gauge: [96, PV(830, 1050)], row: [72, PV(1070, 1270)], rowK: 3.2,
+    head: [72, PV(150, 340)],
+    slotX: PV(380, 590), askY: PV(365, 580),
+    endMark: [440, PV(300, 540)], word: PV(540, 780), tagline: PV(670, 910), cta: PV(820, 1080),
   };
-  place('#lbl', ...L.lbl); place('#cnt', ...L.cnt); gsap.set('#cnt', { fontSize: L.cntSize });
-  place('#pctRow', ...L.pct); place('#h1', ...L.h1); gsap.set('.hl', { fontSize: 76 });
-  place('#gauge', ...L.gauge); place('#row', ...L.row); gsap.set('#row', { scale: L.rowK }); place('#fin', ...L.fin);
-  for (const h of ['#h2', '#h3', '#h4', '#h5']) place(h, ...L.head);
-  place('#pair', ...L.pair); place('#keepTag', ...L.keepTag);
-  gsap.set('#cardX', { x: L.cardX.x, y: L.cardX.y, width: L.cardX.w, height: L.cardX.h });
-  gsap.set('#cardI', { x: L.cardI.x, y: L.cardI.y, width: L.cardI.w, height: L.cardI.h });
-  const pose = (c) => ({ x: -c.x * c.k, y: -c.y * c.k, scale: c.k });
-  const clipH = (h) => `inset(0px 0px ${L.cardI.h - h}px 0px round 22px)`;
-  gsap.set('#pwX', pose(L.camX)); gsap.set('#pwI', pose(L.camI0)); gsap.set('#cardI', { clipPath: clipH(L.camI0.h) });
-  gsap.set('#endMark', { x: L.endMark[0], y: L.endMark[1] });
-  for (const [s, k] of [['#word', 'word'], ['#tagline', 'tagline'], ['#cta', 'cta']]) gsap.set(s, { x: 0, y: L[k][1], width: 1080, textAlign: 'center' });
+  L.slotI = L.slotX + hX + PV(36, 44);
+  L.pairY = L.askY + hI1 + PV(36, 44);
+  L.tagY = L.askY + hK + PV(40, 48);
 
-  // gauge geometry: 0–10 % over 860 px
-  const gx = (v) => v / 10 * 860;
-  gsap.set('#ax0', { left: 0 }); gsap.set('#ax10', { left: 860 });
+  place('#hdr', ...L.hdr); gsap.set('#bug', { left: 'auto', right: 1080 - PV(1008, 940), y: L.hdr[1] + 2 }); gsap.set('#bandA', { clipPath: `inset(${PV(120, 314)}px 0px 0px 0px)` });
+  place('#cnt', ...L.cnt); gsap.set('#cnt', { fontSize: L.cntSize });
+  place('#pctRow', ...L.pct); place('#h1', ...L.h1); place('#fin', ...L.fin); gsap.set('.hl', { fontSize: 76 });
+  place('#gauge', ...L.gauge); place('#row', ...L.row); gsap.set('#row', { scale: L.rowK });
+  for (const h of ['#h2', '#h3', '#h4', '#h5']) place(h, ...L.head);
+  place('#pair', 72, L.pairY); place('#keepTag', 72, L.tagY);
+  gsap.set('#cardX', { x: CX, y: L.slotX, width: CW, height: hX });
+  gsap.set('#cardI', { x: CX, y: L.slotI, width: CW, height: hI2 });
+  const clipH = (h) => `inset(0px 0px ${hI2 - h}px 0px round 22px)`;
+  const clipWin = `inset(${winT}px ${CW - winL - winW}px ${hI2 - winT - winH}px ${winL}px round 16px)`;
+  const clipBar = `inset(${winT}px ${CW - winL - 34 * kM}px ${hI2 - winT - winH}px ${winL + 7 * kM}px round 16px)`;   // css 697 → 724: the bar alone
+  gsap.set('#pwX', pose(vX)); gsap.set('#pwI', pose(vI0)); gsap.set('#cardI', { clipPath: clipH(hI0) });
+  gsap.set('#endMark', { x: L.endMark[0], y: L.endMark[1] });
+  for (const k of ['word', 'tagline', 'cta']) gsap.set('#' + k, { x: 0, y: L[k], width: 1080, textAlign: 'center' });
+
+  // gauge geometry: the share over 820 px (0 to 10 %), the limit tick at V.limit
+  const gx = (v) => v / 10 * 820;
   gsap.set('#limit', { left: gx(V.limit) }); gsap.set('#limitLbl', { left: gx(V.limit) });
   gsap.set('#fillA', { width: gx(V.vA) });
 
-  // ---------- timeline (120 BPM: a beat is 0.5 s) ----------
-  OM.music({ product: 'data', variant: 0, bpm: 120, drop: 'fix', ending: 'ring', energy: { hook: 0.65, lags: 0.85, ask: 0.5, fix: 1, pass: 0.9, keep: 0.6, end: 0.45 } });
+  // ---------- timeline (120 BPM: a beat is 0.5 s, a bar 2 s) ----------
+  OM.music({ product: 'data', variant: 0, bpm: 120, drop: 'fix', ending: 'ring', energy: { hook: 0.6, lags: 0.85, ask: 0.4, fix: 1, pass: 0.7, keep: 0.5, end: 0.4 } });
   const tl = gsap.timeline({ paused: true, defaults: { ease: 'expo.out' } });
   window.__timelines = window.__timelines || {}; window.__timelines.dcma3 = tl;
-  const T = { lags: 2.5, ask: 5.5, fix: 9.0, pass: 13.0, keep: 16.0, end: 18.2 };
+  const T = { lags: 2.5, ask: 5.5, fix: 8.0, pass: 11.5, roll: 12.0, keep: 14.5, end: 18.3 };
   const rise = (sel, at, d = 0.5) => tl.set(sel, { opacity: 1 }, at).fromTo(sel + ' .in', { yPercent: 105 }, { yPercent: 0, duration: d, stagger: 0.12, ease: 'expo.out', immediateRender: false }, at);
   const leave = (sel, at, d = 0.22) => tl.fromTo(sel + ' .in', { yPercent: 0 }, { yPercent: -105, duration: d, ease: 'power3.in', immediateRender: false }, at).set(sel, { opacity: 0 }, at + d);
   const show = (sel, at, v = 1) => tl.set(sel, { opacity: v }, at);
+  // hard switches sit half a frame after their beat: motion-blur subframes (±1/4 frame) never straddle them
+  const SW = (t) => t + 0.5 / 30;
 
-  // initial state at t = 0 (the poster): count, label, hook line, gauge track, real row
+  // initial state at t = 0 (the poster): header + sample tag, count, hook line, gauge track, real row
   gsap.set(['#sB', '#sE', '#fin', '#chipP', '#limit', '#limitLbl', '#mark', '#fillA'], { opacity: 0 });
+  gsap.set(['#endMark', '#word', '#tagline', '#cta'], { opacity: 0 });
   gsap.set(['#h2 .in', '#h3 .in', '#h4 .in', '#h5 .in'], { yPercent: 105 }); gsap.set(['#h2', '#h3', '#h4', '#h5'], { opacity: 0 });
-  gsap.set('#cnt .b, #pct .b', { yPercent: 110 });
-  gsap.set(['#newbar', '#barChip', '#snap', '#afterP', '#lagK', '#chipK', '#pair', '#keepTag'], { opacity: 0 });
+  gsap.set('#cnt .b, #pct .b', { yPercent: 150, opacity: 0 });
+  gsap.set(['#newbar', '#barChip', '#snap', '#afterP', '#lagK', '#chipK', '#pair', '#keepTag', '#ring'], { opacity: 0 });
+  gsap.set(['#lagX path', '#lagI1 path', '#lagI2 path'], { opacity: 0 }); gsap.set(['#chipX', '#chipI1', '#chipI2'], { opacity: 0 });
 
-  // HOOK 0 – 2.5
+  // HOOK 0 – 2.5: the share overshoots, the limit slams down on it
   tl.addLabel('scene:hook', 0);
-  tl.fromTo('#sA', { scale: 1.07 }, { scale: 1, duration: 1.1, ease: 'power2.out', transformOrigin: '50% 30%', immediateRender: false }, 0);
-  tl.fromTo('#cnt', { scale: 1 }, { scale: 1.04, duration: 1.5, ease: 'none', transformOrigin: '0% 100%', immediateRender: false }, 1.0);
-  tl.fromTo('#track', { scaleX: 0.2 }, { scaleX: 1, duration: 0.6, immediateRender: false }, 0.3);
-  show('#fillA', 0.25); tl.fromTo('#fillA', { scaleX: 0 }, { scaleX: 1, duration: 1.0, ease: 'power3.out', immediateRender: false }, 0.25);
-  show('#limit', OM.sfx('impact', 1.5, { gain: 0.55 }));
-  tl.fromTo('#limit', { scaleY: 2.2, y: -40 }, { scaleY: 1, y: 0, duration: 0.28, ease: 'power4.out', immediateRender: false }, 1.5);
-  show('#limitLbl', 1.5); tl.fromTo('#limitLbl', { y: -20 }, { y: 0, duration: 0.3, immediateRender: false }, 1.5);
-  show('#mark', OM.sfx('tick', 1.75)); tl.fromTo('#mark', { x: gx(V.vA), scale: 0 }, { x: gx(V.vA), scale: 1, duration: 0.35, ease: 'back.out(2)', immediateRender: false }, 1.75);
-  tl.fromTo('#chipF', { scale: 1 }, { scale: 1.08, duration: 0.12, yoyo: true, repeat: 1, ease: 'power2.out', immediateRender: false }, 1.75);
+  gsap.set('#sA', { scale: 1.06, transformOrigin: '30% 30%' }); gsap.set('#track', { scaleX: 0.2 }); gsap.set('#fillA', { scaleX: 0 });   // frame 0 = the first state
+  tl.fromTo('#sA', { scale: 1.06 }, { scale: 1, duration: 1.1, ease: 'power2.out', transformOrigin: '30% 30%', immediateRender: false }, 0);
+  tl.fromTo('#cnt', { scale: 1 }, { scale: 1.04, duration: 1.3, ease: 'sine.inOut', transformOrigin: '0% 100%', immediateRender: false }, 1.0);
+  tl.fromTo('#track', { scaleX: 0.2 }, { scaleX: 1, duration: 0.6, immediateRender: false }, 0);
+  show('#fillA', 0.2); tl.fromTo('#fillA', { scaleX: 0 }, { scaleX: 1, duration: 0.8, ease: 'power3.out', immediateRender: false }, 0.2);
+  show('#limit', OM.sfx('impact', 1.0, { gain: 0.55 }));
+  tl.fromTo('#limit', { scaleY: 2.2, y: -40 }, { scaleY: 1, y: 0, duration: 0.28, ease: 'power4.out', immediateRender: false }, 1.0);
+  show('#limitLbl', 1.0); tl.fromTo('#limitLbl', { y: -20 }, { y: 0, duration: 0.3, immediateRender: false }, 1.0);
+  show('#mark', OM.sfx('tick', 1.25)); tl.fromTo('#mark', { x: gx(V.vA), scale: 0 }, { x: gx(V.vA), scale: 1, duration: 0.35, ease: 'back.out(2)', immediateRender: false }, 1.25);
+  tl.fromTo('#chipF', { scale: 1 }, { scale: 1.08, duration: 0.12, yoyo: true, repeat: 1, ease: 'power2.out', immediateRender: false }, 1.25);
+  tl.fromTo('#gauge', { y: L.gauge[1] }, { y: L.gauge[1] - 10, duration: 1.0, ease: 'sine.inOut', immediateRender: false }, 1.4);
+  tl.fromTo('#sA', { scale: 1 }, { scale: 1.04, duration: 0.96, ease: 'sine.in', transformOrigin: `400px ${L.gauge[1] + 90}px`, immediateRender: false }, 1.3);
 
-  // LAGS 2.5 – 5.5: the whip down to the app's Gantt, three lags land
+  // LAGS 2.5 – 5.5: the whip down to the app's Gantt; two cards in fixed slots, top first; three lags land
   tl.addLabel('scene:lags', T.lags);
   OM.sfx('whip', T.lags - 0.05);
   tl.fromTo('#sA', { y: 0, opacity: 1 }, { y: -PV(700, 900), opacity: 0, duration: 0.26, ease: 'power3.in', immediateRender: false }, T.lags - 0.24);
   show('#sB', T.lags);
-  tl.fromTo('#cardX', { y: L.cardX.y + 900 }, { y: L.cardX.y, duration: 0.6, ease: 'expo.out', immediateRender: false }, T.lags);
-  tl.fromTo('#cardI', { y: L.cardI.y + 1000 }, { y: L.cardI.y, duration: 0.7, ease: 'expo.out', immediateRender: false }, T.lags + 0.06);
+  tl.set('#cardX', { y: L.slotX + 900 }, T.lags); tl.set('#cardI', { y: L.slotI + 900 }, T.lags);
+  tl.to('#cardX', { y: L.slotX, duration: 0.6, ease: 'expo.out' }, T.lags);
+  tl.to('#cardI', { y: L.slotI, duration: 0.6, ease: 'expo.out' }, T.lags + 5 / 30);
   rise('#h2', T.lags + 0.3);
   const lagIn = (g, chip, at, n) => {
     OM.sfx('pop', at, { note: n, gain: 0.7 });
-    tl.fromTo(g + ' path', { strokeDashoffset: 0, opacity: 0 }, { opacity: 1, duration: 0.18, ease: 'none', immediateRender: false }, at);
+    tl.fromTo(g + ' path', { opacity: 0 }, { opacity: 1, duration: 0.18, ease: 'none', immediateRender: false }, at);
     tl.fromTo(g, { filter: 'drop-shadow(0 0 0px #0ea5a4)' }, { filter: 'drop-shadow(0 0 3px #0ea5a4)', duration: 0.4, immediateRender: false }, at);
     tl.fromTo(chip, { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.35, ease: 'back.out(2.2)', immediateRender: false }, at);
   };
-  gsap.set(['#lagX path', '#lagI1 path', '#lagI2 path'], { opacity: 0 }); gsap.set(['#chipX', '#chipI1', '#chipI2'], { opacity: 0 });
   lagIn('#lagX', '#chipX', 3.0, 1); lagIn('#lagI1', '#chipI1', 3.5, 3); lagIn('#lagI2', '#chipI2', 4.0, 5);
-  tl.fromTo('#cards', { y: 0, scale: 1 }, { y: -40, scale: 1.05, duration: 2.6, ease: 'none', transformOrigin: '50% 45%', immediateRender: false }, 2.9);
-  tl.fromTo('#cards', { y: -40, scale: 1.05 }, { y: 0, scale: 1, duration: 0.8, ease: 'expo.inOut', transformOrigin: '50% 45%', immediateRender: false }, T.ask);
+  tl.fromTo('#cards', { y: 0 }, { y: -26, duration: 2.6, ease: 'sine.inOut', immediateRender: false }, 2.9);
 
-  // ASK 5.5 – 9.0: into Plastering & linings → Decorations
+  // ASK 5.5 – 8.0: into Plastering & linings → Decorations, the gap breathes
   tl.addLabel('scene:ask', T.ask);
   leave('#h2', T.ask - 0.05);
-  tl.fromTo('#cardX', { y: L.cardX.y, opacity: 1 }, { y: L.cardX.y - 300, opacity: 0, duration: 0.5, ease: 'power3.in', immediateRender: false }, T.ask);
-  OM.sfx('whoosh', T.ask + 0.4, { gain: 0.5 });
-  tl.fromTo('#cardI', { y: L.cardI.y }, { y: L.cardIask, duration: 0.8, ease: 'expo.inOut', immediateRender: false }, T.ask);
-  tl.fromTo('#pwI', pose(L.camI0), { ...pose(L.camI1), duration: 0.8, ease: 'expo.inOut', immediateRender: false }, T.ask);
-  tl.fromTo('#cardI', { clipPath: clipH(L.camI0.h) }, { clipPath: clipH(L.camI1.h), duration: 0.8, ease: 'expo.inOut', immediateRender: false }, T.ask);
-  tl.to(['#chipX'], { opacity: 0, duration: 0.2 }, T.ask);
-  tl.fromTo(['#lagI1', '#chipI1'], { opacity: 1 }, { opacity: 0.25, duration: 0.4, immediateRender: false }, T.ask + 0.3);
-  tl.fromTo('#pwI', pose(L.camI1), { ...pose(L.camI1b), duration: 2.2, ease: 'none', immediateRender: false }, T.ask + 0.8);
-  rise('#h3', T.ask + 0.5);
-  show('#pair', T.ask + 0.9); tl.fromTo('#pair', { y: L.pair[1] + 30 }, { y: L.pair[1], duration: 0.5, immediateRender: false }, T.ask + 0.9);
+  tl.to('#cards', { y: 0, duration: 0.8, ease: 'expo.inOut' }, T.ask);
+  tl.fromTo('#cardX', { opacity: 1, y: L.slotX }, { opacity: 0, y: L.slotX - 40, duration: 0.3, ease: 'power2.in', immediateRender: false }, T.ask);
+  OM.sfx('whoosh', T.ask + 0.1, { gain: 0.5 });
+  tl.fromTo('#cardI', { y: L.slotI }, { y: L.askY, duration: 0.8, ease: 'expo.inOut', immediateRender: false }, T.ask);
+  tl.fromTo('#pwI', pose(vI0), { ...pose(vI1), duration: 0.8, ease: 'expo.inOut', immediateRender: false }, T.ask);
+  tl.fromTo('#cardI', { clipPath: clipH(hI0) }, { clipPath: clipH(hI1), duration: 0.8, ease: 'expo.inOut', immediateRender: false }, T.ask);
+  tl.fromTo('#pwI', pose(vI1), { ...pose(vI1b), duration: T.fix - T.ask - 0.8, ease: 'sine.inOut', immediateRender: false }, T.ask + 0.8);
+  rise('#h3', T.ask + 0.1);
+  show('#pair', T.ask + 0.7); tl.fromTo('#pair', { y: L.pairY + 30 }, { y: L.pairY, duration: 0.5, immediateRender: false }, T.ask + 0.7);
   tl.fromTo('#chipI2', { scale: 1 }, { scale: 1.35, duration: 0.18, yoyo: true, repeat: 1, ease: 'power2.out', immediateRender: false }, OM.sfx('tick', 7.0, { gain: 0.8 }));
   tl.fromTo('#lagI2', { filter: 'drop-shadow(0 0 3px #0ea5a4)' }, { filter: 'drop-shadow(0 0 6px #0ea5a4)', duration: 0.18, yoyo: true, repeat: 1, immediateRender: false }, 7.0);
-  // the stop: 8.5 – 9.0 nothing moves
+  // the gap itself (693 → 721 on Decorations' row) lights up: the thing that will become the bar
+  show('#newbar', 7.3);
+  tl.fromTo('#newbar', { x: -14, y: 58, scaleX: 2, scaleY: 0.18 }, { x: -14, y: 54, scaleX: 2, scaleY: 0.75, duration: 0.3, ease: 'power2.out', immediateRender: false }, 7.3);
+  tl.to('#newbar', { y: 58, scaleY: 0.3, duration: 0.35, ease: 'power2.inOut' }, 7.62);
   OM.sfx('reverse', T.fix, { dur: 0.6, gain: 0.5 });
 
-  // FIX 9.0 – 13.0: the wait becomes an activity
+  // FIX 8.0 – 11.5: the wait becomes an activity
   tl.addLabel('scene:fix', T.fix);
   leave('#h3', T.fix - 0.1);
-  tl.to('#pair', { opacity: 0, duration: 0.2 }, T.fix);
-  tl.fromTo('#cardI', { clipPath: clipH(L.camI1.h) }, { clipPath: clipH(L.camI2.h), duration: 0.45, ease: 'expo.out', immediateRender: false }, T.fix);
-  OM.sfx('whoosh', T.fix + 0.1, { gain: 0.4 });
+  tl.to('#pair', { opacity: 0, duration: 0.2 }, T.fix - 0.1);
+  tl.fromTo('#cardI', { clipPath: clipH(hI1) }, { clipPath: clipH(hI2), duration: 0.45, ease: 'expo.out', immediateRender: false }, T.fix);
+  OM.sfx('whoosh', T.fix + 0.05, { gain: 0.4 });
   tl.fromTo('#botS', { y: 0 }, { y: 26, duration: 0.45, ease: 'expo.out', immediateRender: false }, T.fix);   // rows below A24 make room
   tl.fromTo(['#lagI2', '#chipI2'], { y: 0 }, { y: 26, duration: 0.45, ease: 'expo.out', immediateRender: false }, T.fix);
+  tl.fromTo('#newbar', { y: 58 }, { y: 84, duration: 0.45, ease: 'expo.out', immediateRender: false }, T.fix);
   rise('#h4', T.fix + 0.25);
-  // the FS +2 gap (693 → 721 on Decorations' row) rises into the opened row and becomes the 2-day bar (707 → 721: the weekend drops out)
-  show('#newbar', T.fix + 0.55);
-  tl.fromTo('#newbar', { x: -14, y: 59, scaleX: 2, scaleY: 0.18 }, { x: 0, y: 0, scaleX: 1, scaleY: 1, duration: 0.7, ease: 'expo.inOut', immediateRender: false }, T.fix + 0.55);
-  tl.to(['#lagI2', '#chipI2'], { opacity: 0, duration: 0.25 }, T.fix + 0.55);
+  // the gap rises into the opened row and becomes the 2-day bar (707 → 721: the weekend drops out)
+  tl.fromTo('#newbar', { x: -14, y: 84, scaleX: 2, scaleY: 0.3 }, { x: 0, y: 0, scaleX: 1, scaleY: 1, duration: 0.7, ease: 'expo.inOut', immediateRender: false }, T.fix + 0.55);
+  tl.to(['#lagI2', '#chipI2'], { opacity: 0, duration: 0.25 }, T.fix + 0.5);
   show('#barChip', T.fix + 1.15); tl.fromTo('#barChip', { scale: 0.5 }, { scale: 1, duration: 0.4, ease: 'back.out(2)', immediateRender: false }, T.fix + 1.15);
-  show('#snap', OM.sfx('thud', 10.3, { gain: 0.9 }));
-  tl.fromTo('#snap path', { opacity: 0 }, { opacity: 1, duration: 0.12, immediateRender: false }, 10.3);
-  tl.fromTo('#snap', { filter: 'drop-shadow(0 0 6px #0ea5a4)' }, { filter: 'drop-shadow(0 0 1px #0ea5a4)', duration: 0.6, immediateRender: false }, 10.3);
-  // the app's own drawing of it: crossfade to the real after-plate (same boxes), the code overlay leaves
-  show('#afterP', 11.3); tl.fromTo('#afterP', { opacity: 0 }, { opacity: 1, duration: 0.5, ease: 'power1.inOut', immediateRender: false }, 11.3);
-  tl.to('#barChip', { opacity: 0, duration: 0.25, ease: 'power1.in' }, 11.0);
-  tl.to(['#newbar', '#snap', '#lagI1', '#chipI1'], { opacity: 0, duration: 0.5, ease: 'power1.inOut' }, 11.6);
-  tl.fromTo('#pwI', pose(L.camI2), { ...pose(L.camI2b), duration: 4.0, ease: 'none', immediateRender: false }, T.fix);
+  show('#snap', OM.sfx('thud', T.fix + 1.3, { gain: 0.9 }));
+  tl.fromTo('#snap path', { opacity: 0 }, { opacity: 1, duration: 0.12, immediateRender: false }, T.fix + 1.3);
+  tl.fromTo('#snap', { filter: 'drop-shadow(0 0 6px #0ea5a4)' }, { filter: 'drop-shadow(0 0 1px #0ea5a4)', duration: 0.6, immediateRender: false }, T.fix + 1.3);
+  // the app's own drawing of it: the code chip leaves, then the real after-plate (same boxes) fades in under the overlay
+  tl.to('#barChip', { opacity: 0, duration: 0.25, ease: 'power1.in' }, T.fix + 2.0);
+  show('#afterP', T.fix + 2.2); tl.fromTo('#afterP', { opacity: 0 }, { opacity: 1, duration: 0.5, ease: 'power1.inOut', immediateRender: false }, T.fix + 2.2);
+  tl.to(['#newbar', '#snap', '#lagI1', '#chipI1'], { opacity: 0, duration: 0.5, ease: 'power1.inOut' }, T.fix + 2.5);
+  tl.fromTo('#pwI', pose(vI1b), { ...pose(vI2b), duration: T.pass - T.fix, ease: 'sine.inOut', immediateRender: false }, T.fix);
+  show('#ring', T.fix + 2.75);
+  tl.fromTo('#ring', { scale: 2.2, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: 'expo.out', immediateRender: false }, OM.sfx('tick', T.fix + 2.75, { gain: 0.5, note: 5 }));
+  tl.fromTo('#ring', { filter: 'drop-shadow(0 0 0px #0ea5a4)' }, { filter: 'drop-shadow(0 0 3px #0ea5a4)', duration: 0.3, yoyo: true, repeat: 1, ease: 'sine.inOut', immediateRender: false }, T.fix + 3.0);
+  tl.fromTo('#cards', { y: 0 }, { y: -24, duration: T.pass - T.fix - 2.2, ease: 'sine.inOut', immediateRender: false }, T.fix + 2.2);
 
-  // PASS 13.0 – 16.0: cut back to the count
+  // PASS 11.5 – 14.5: cut back to the count; the roll and the verdict switch on the frame the share crosses the limit
   tl.addLabel('scene:pass', T.pass);
   OM.sfx('hit', T.pass, { gain: 0.6 });
-  tl.set('#sB', { opacity: 0 }, T.pass); tl.set('#sA', { y: 0, opacity: 1 }, T.pass);
-  tl.set(['#h1'], { opacity: 0 }, T.pass);
-  tl.fromTo(['#cnt .a', '#pct .a'], { yPercent: 0 }, { yPercent: -110, duration: 0.4, ease: 'power3.in', immediateRender: false }, 13.3);
-  tl.fromTo(['#cnt .b', '#pct .b'], { yPercent: 110 }, { yPercent: 0, duration: 0.5, ease: 'expo.out', immediateRender: false }, 13.66);
-  OM.sfx('ding', 13.6, { note: 5 });
-  tl.set('#chipF', { opacity: 0 }, 13.6); show('#chipP', 13.6);
-  tl.fromTo('#chipP', { scale: 0.6 }, { scale: 1, duration: 0.45, ease: 'back.out(2.4)', immediateRender: false }, 13.6);
-  tl.fromTo('#mark', { x: gx(V.vA) }, { x: gx(V.vB), duration: 0.6, ease: 'expo.inOut', immediateRender: false }, 13.45);
-  tl.fromTo('#fillA', { scaleX: 1, backgroundColor: '#ff6b6b' }, { scaleX: V.vB / V.vA, backgroundColor: '#5eead4', duration: 0.6, ease: 'expo.inOut', immediateRender: false }, 13.45);
-  tl.fromTo('#mark', { backgroundColor: '#ff6b6b' }, { backgroundColor: '#5eead4', duration: 0.3, immediateRender: false }, 13.6);
-  tl.set('#row .r0', { opacity: 0 }, 13.6); tl.set('#row .r1', { opacity: 1 }, 13.6); tl.set('#seg3', { opacity: 0 }, 13.6);
-  tl.fromTo('#sA', { scale: 1 }, { scale: 1.05, duration: 3.0, ease: 'none', transformOrigin: '50% 30%', immediateRender: false }, T.pass);
-  show('#fin', 14.2); tl.fromTo('#fin', { y: L.fin[1] + 30 }, { y: L.fin[1], duration: 0.5, immediateRender: false }, 14.2);
+  tl.set('#sB', { opacity: 0 }, SW(T.pass)); tl.set('#sA', { y: 0, opacity: 1 }, SW(T.pass));
+  tl.fromTo('#sA', { scale: 1 }, { scale: 1.04, duration: T.keep - T.pass, ease: 'sine.inOut', transformOrigin: '50% 30%', immediateRender: false }, SW(T.pass));
+  // the share slides down from R; on the frame it crosses the limit (to the frame, at 30 fps) everything flips at once:
+  // the old count has just left its band, the new one starts rising, the chip says Pass, the bar and dot turn teal, the real row reads Pass
+  const R = T.roll, RD = 0.6, rollEase = 'expo.inOut';
+  const ez = gsap.parseEase(rollEase); let tc = R;
+  for (let f = 0; f <= RD * 30; f++) { const v = V.vA + (V.vB - V.vA) * ez(f / (RD * 30)); if (v <= V.limit) { tc = R + f / 30; break; } }
+  tl.fromTo('#mark', { x: gx(V.vA) }, { x: gx(V.vB), duration: RD, ease: rollEase, immediateRender: false }, R);
+  tl.fromTo('#fillA', { scaleX: 1 }, { scaleX: V.vB / V.vA, duration: RD, ease: rollEase, immediateRender: false }, R);
+  leave('#h1', tc - 0.22, 0.22);
+  tl.fromTo(['#cnt .a', '#pct .a'], { yPercent: 0 }, { yPercent: -150, duration: 0.22, ease: 'power3.in', immediateRender: false }, tc - 0.22).set(['#cnt .a', '#pct .a'], { opacity: 0 }, tc);
+  tl.set(['#cnt .b', '#pct .b'], { opacity: 1 }, tc);
+  tl.fromTo(['#cnt .b', '#pct .b'], { yPercent: 150 }, { yPercent: 0, duration: 0.5, ease: 'expo.out', immediateRender: false }, tc);
+  OM.sfx('ding', tc, { note: 5 });
+  tl.set('#chipF', { opacity: 0 }, SW(tc)); show('#chipP', SW(tc));
+  tl.fromTo('#chipP', { scale: 0.7 }, { scale: 1, duration: 0.4, ease: 'back.out(2.4)', immediateRender: false }, SW(tc));
+  const TEAL = getComputedStyle(document.documentElement).getPropertyValue('--sv-teal').trim();
+  tl.set(['#fillA', '#mark'], { backgroundColor: TEAL }, SW(tc));
+  tl.set('#row .r0', { opacity: 0 }, SW(tc)); tl.set('#row .r1', { opacity: 1 }, SW(tc));
+  show('#fin', tc + 0.08); tl.fromTo('#fin', { y: L.fin[1] + 30 }, { y: L.fin[1], duration: 0.5, immediateRender: false }, tc + 0.08);
 
-  // KEEP 16.0 – 18.2: not every lag is wrong
+  // KEEP 14.5 – 18.3: a new shot: macro on the named wait, pull out to the lag that stays
   tl.addLabel('scene:keep', T.keep);
   OM.sfx('whoosh', T.keep, { gain: 0.4 });
-  tl.set('#sA', { opacity: 0 }, T.keep); tl.set('#sB', { opacity: 1 }, T.keep);
-  tl.set(['#h4 .in'], { yPercent: 105 }, T.keep); tl.set('#h4', { opacity: 0 }, T.keep);
-  tl.set(['#cardX'], { opacity: 1 }, T.keep); tl.set(['#chipX'], { opacity: 1 }, T.keep); tl.set(['#lagX path'], { opacity: 1 }, T.keep);
-  tl.fromTo('#cardX', { y: L.cardXkeep + 120 }, { y: L.cardXkeep, duration: 0.6, immediateRender: false }, T.keep);
-  tl.fromTo('#cardI', { y: L.cardIkeep + 160 }, { y: L.cardIkeep, duration: 0.7, immediateRender: false }, T.keep + 0.05);
-  tl.set('#pwI', pose(L.camI3), T.keep); tl.set('#cardI', { clipPath: clipH(L.camI3.h) }, T.keep);
-  show('#lagK', T.keep + 0.4); show('#chipK', T.keep + 0.4);
-  tl.fromTo(['#lagX', '#lagK'], { filter: 'drop-shadow(0 0 0px #0ea5a4)' }, { filter: 'drop-shadow(0 0 4px #0ea5a4)', duration: 0.9, yoyo: true, repeat: 1, ease: 'sine.inOut', immediateRender: false }, T.keep + 0.4);
-  tl.fromTo('#cards', { y: 0, scale: 1 }, { y: -36, scale: 1.05, duration: 2.2, ease: 'none', transformOrigin: '50% 45%', immediateRender: false }, T.keep + 0.6);
-  rise('#h5', T.keep + 0.25);
-  show('#keepTag', T.keep + 0.7); tl.fromTo('#keepTag', { y: L.keepTag[1] + 24 }, { y: L.keepTag[1], duration: 0.5, immediateRender: false }, T.keep + 0.7);
+  const K = SW(T.keep);
+  tl.set('#sA', { opacity: 0 }, K); tl.set('#sB', { opacity: 1 }, K);
+  tl.set('#h4 .in', { yPercent: 105 }, K); tl.set('#h4', { opacity: 0 }, K);
+  tl.set('#cardX', { opacity: 0 }, K); tl.set('#ring', { opacity: 0 }, K); tl.set('#cards', { y: 0 }, K);
+  tl.set('#cardI', { y: L.askY, clipPath: clipBar }, K);
+  tl.fromTo('#cardI', { clipPath: clipBar }, { clipPath: clipWin, duration: 0.42, ease: 'power3.out', immediateRender: false }, T.keep + 0.03);
+  tl.fromTo('#pwI', pose(vK0a), { ...pose(vK0), duration: 0.45, ease: 'sine.out', immediateRender: false }, K);
+  rise('#h5', T.keep + 0.1);
+  OM.sfx('whoosh', T.keep + 0.45, { gain: 0.35 });
+  tl.fromTo('#pwI', pose(vK0), { ...pose(vK1), duration: 0.9, ease: 'expo.inOut', immediateRender: false }, T.keep + 0.45);
+  tl.fromTo('#cardI', { clipPath: clipWin }, { clipPath: clipH(hK), duration: 0.9, ease: 'expo.inOut', immediateRender: false }, T.keep + 0.45);
+  show('#keepTag', T.keep + 0.7); tl.fromTo('#keepTag', { y: L.tagY + 24 }, { y: L.tagY, duration: 0.5, immediateRender: false }, T.keep + 0.7);
+  show('#lagK', T.keep + 0.95); show('#chipK', T.keep + 0.95);
+  OM.sfx('pop', T.keep + 0.95, { note: 3, gain: 0.6 });
+  tl.fromTo('#lagK path', { opacity: 0 }, { opacity: 1, duration: 0.18, ease: 'none', immediateRender: false }, T.keep + 0.95);
+  tl.fromTo('#chipK', { scale: 0.4 }, { scale: 1, duration: 0.35, ease: 'back.out(2.2)', immediateRender: false }, T.keep + 0.95);
+  tl.fromTo('#lagK', { filter: 'drop-shadow(0 0 0px #0ea5a4)' }, { filter: 'drop-shadow(0 0 4px #0ea5a4)', duration: 0.9, yoyo: true, repeat: 1, ease: 'sine.inOut', immediateRender: false }, T.keep + 1.1);
+  tl.fromTo('#chipK', { scale: 1 }, { scale: 1.35, duration: 0.18, yoyo: true, repeat: 1, ease: 'power2.out', immediateRender: false }, OM.sfx('tick', T.keep + 1.9, { gain: 0.6 }));
+  tl.fromTo('#chipK', { scale: 1 }, { scale: 1.25, duration: 0.16, yoyo: true, repeat: 1, ease: 'power2.out', immediateRender: false }, T.keep + 2.9);
+  tl.fromTo('#cards', { y: 0 }, { y: -36, duration: T.end - T.keep - 1.35, ease: 'sine.inOut', immediateRender: false }, T.keep + 1.35);
 
-  // END 18.2: the mark
+  // END 18.3: the mark (every element fades in once and stays)
   tl.addLabel('scene:end', T.end);
-  tl.to('#sB', { opacity: 0, duration: 0.25, ease: 'power2.in' }, T.end - 0.15);
+  tl.to(['#sB', '#hdr', '#bug'], { opacity: 0, duration: 0.25, ease: 'power2.in' }, T.end - 0.25);
   show('#sE', T.end);
   OM.sfx('chime', T.end + 0.1);
   tl.fromTo('#endMark', { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.7, ease: 'expo.out', immediateRender: false }, T.end);
-  tl.fromTo('#word', { y: L.word[1] + 40, opacity: 0 }, { y: L.word[1], opacity: 1, duration: 0.6, immediateRender: false }, T.end + 0.2);
-  tl.fromTo('#tagline', { opacity: 0 }, { opacity: 1, duration: 0.5, immediateRender: false }, T.end + 0.45);
-  tl.fromTo('#cta', { y: L.cta[1] + 30, opacity: 0 }, { y: L.cta[1], opacity: 1, duration: 0.5, immediateRender: false }, T.end + 0.7);
-  tl.fromTo('#endMark', { scale: 1 }, { scale: 1.07, duration: V.endHold - 0.5, ease: 'none', transformOrigin: '50% 50%', immediateRender: false }, T.end + 0.7);
-  tl.fromTo(['#word', '#tagline'], { scale: 1 }, { scale: 1.05, duration: V.endHold - 0.5, ease: 'none', transformOrigin: '540px 50%', immediateRender: false }, T.end + 0.7);
+  tl.fromTo('#word', { y: L.word + 40, opacity: 0 }, { y: L.word, opacity: 1, duration: 0.6, immediateRender: false }, T.end + 0.15);
+  tl.fromTo('#tagline', { opacity: 0 }, { opacity: 1, duration: 0.5, immediateRender: false }, T.end + 0.35);
+  tl.fromTo('#cta', { y: L.cta + 30, opacity: 0 }, { y: L.cta, opacity: 1, duration: 0.5, immediateRender: false }, T.end + 0.4);
+  tl.fromTo('#endMark', { scale: 1 }, { scale: 1.06, duration: V.endHold - 0.5, ease: 'sine.inOut', transformOrigin: '50% 50%', immediateRender: false }, T.end + 0.7);
   tl.to({}, { duration: V.endHold }, T.end + 0.2);
 </script>
 </body>
