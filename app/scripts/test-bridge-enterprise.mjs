@@ -134,11 +134,12 @@ try {
 
     const rr = await token({ grant_type: 'refresh_token', refresh_token: tk.refresh_token, client_id: client.client_id }), tk2 = await rr.json();
     ok(rr.status === 200 && tk2.access_token !== tk.access_token && tk2.refresh_token !== tk.refresh_token, 'refresh gives a new pair');
-    ok((await token({ grant_type: 'refresh_token', refresh_token: tk.refresh_token, client_id: client.client_id })).status === 400, 'refresh tokens rotate: the old one is dead');
     ok((await post(tk.access_token, rpc(6, 'ping'))).status === 401 && (await post(tk2.access_token, rpc(6, 'ping'))).status === 200, 'refreshing revokes the old access token');
     ok(!readFileSync(join(dir, 'oauth.json'), 'utf8').includes(tk2.access_token), 'only token hashes are stored');
     await fetch(base + '/revoke', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ token: tk2.access_token }) });
     ok((await post(tk2.access_token, rpc(7, 'ping'))).status === 401, 'POST /revoke (RFC 7009) kills a token');
+    ok((await token({ grant_type: 'refresh_token', refresh_token: tk.refresh_token, client_id: client.client_id })).status === 400, 'refresh tokens rotate: the old one is dead');
+    ok((await token({ grant_type: 'refresh_token', refresh_token: tk2.refresh_token, client_id: client.client_id })).status === 400, 'replaying a used refresh token revokes the whole sign-in (its newer refresh token too)');
 
     const rid = await post(B.key, rpc(8, 'ping'), { 'x-request-id': 'trace-123' });
     ok(rid.headers.get('x-request-id') === 'trace-123' && /^[0-9a-f]{16}$/.test((await post(B.key, rpc(8, 'ping'))).headers.get('x-request-id')), 'x-request-id is echoed, or one is made');
@@ -148,6 +149,9 @@ try {
     ok(tl && tl.status === 'ok' && tl.key === A.id && typeof tl.ms === 'number' && !JSON.stringify(lines).includes('Crane'), 'access log: one JSON line per request with key, tool, status, ms, never the arguments');
     ok((await fetch(base + '/metrics')).status === 401, '/metrics needs the metrics token');
     const met = await (await fetch(base + '/metrics', { headers: { authorization: 'Bearer m-secret' } })).text();
+    await post(B.key, rpc(9, 'tools/call', { name: 'x",status="ok"} 9\nsolv_fake 1', arguments: {} }));
+    const met2 = await (await fetch(base + '/metrics', { headers: { authorization: 'Bearer m-secret' } })).text();
+    ok(!met2.includes('solv_fake') && /tool="unknown",status="unknown_tool"\} 1/.test(met2), 'an unknown tool name is counted as "unknown": no label injection, no unbounded label set');
     ok(/solv_tool_calls_total\{tool="solv.plan.stage",status="ok"\} 1/.test(met) && /solv_tool_calls_total\{tool="solv.schedule.cpm",status="forbidden"\} 1/.test(met) && met.includes('solv_tool_duration_seconds_sum'), '/metrics: Prometheus counters per tool and status, duration sums');
 
     console.log('— BRG-17 client SDK —');
@@ -163,6 +167,11 @@ try {
     let n = 0; const flaky = async (u2, o) => (++n === 1 ? new Response('{}', { status: 429, headers: { 'retry-after': '0' } }) : fetch(u2, o));
     ok((await createSolvClient({ url, token: B.key, fetch: flaky }).call('solv.datasets.list')).datasets && n === 3, 'the client retries a 429 after retry-after (429, initialize, call)');
     await new Promise(r => srv.close(r));
+    const pubSrv = createHttpServer({ bridge: b, keys: ks, env: { SOLV_HTTP_PUBLIC: '1', SOLV_ACCESS_LOG: join(dir, 'access2.log'), SOLV_OAUTH_FILE: join(dir, 'oauth2.json') } });
+    await new Promise(r => pubSrv.listen(0, '127.0.0.1', r));
+    const pb = 'http://127.0.0.1:' + pubSrv.address().port;
+    ok((await fetch(pb + '/.well-known/oauth-authorization-server', { headers: { host: 'localhost' } })).status === 404 && !(await fetch(pb + '/mcp', { method: 'POST', body: '{}' })).headers.get('www-authenticate').includes('resource_metadata'), 'a public bind without SOLV_PUBLIC_URL serves no OAuth, whatever the Host header says');
+    await new Promise(r => pubSrv.close(r));
   }
 } catch (e) { fail++; console.log('FAIL  thrown: ' + (e && e.stack || e)); }
 
