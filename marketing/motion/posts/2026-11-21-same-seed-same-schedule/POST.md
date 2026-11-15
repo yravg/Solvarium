@@ -6,13 +6,13 @@ Final (2026-11-15, after the third and last fresh review; the film ships with th
 
 | Platform | File | Frame |
 |---|---|---|
-| LinkedIn (feed video) | `4x5/out/4x5-v19.mp4` | 1080 x 1350, 14.75 s |
-| X | `4x5/out/4x5-v19.mp4` | 1080 x 1350, 14.75 s |
-| Instagram feed | `4x5/out/4x5-v19.mp4` | 1080 x 1350, 14.75 s |
-| Facebook feed | `4x5/out/4x5-v19.mp4` | 1080 x 1350, 14.75 s |
-| Instagram Reels, Stories | `9x16/out/9x16-v21.mp4` | 1080 x 1920, 14.75 s |
-| TikTok | `9x16/out/9x16-v21.mp4` | 1080 x 1920, 14.75 s |
-| YouTube Shorts | `9x16/out/9x16-v21.mp4` | 1080 x 1920, 14.75 s |
+| LinkedIn (feed video) | `4x5/out/4x5-v21.mp4` | 1080 x 1350, 14.75 s |
+| X | `4x5/out/4x5-v21.mp4` | 1080 x 1350, 14.75 s |
+| Instagram feed | `4x5/out/4x5-v21.mp4` | 1080 x 1350, 14.75 s |
+| Facebook feed | `4x5/out/4x5-v21.mp4` | 1080 x 1350, 14.75 s |
+| Instagram Reels, Stories | `9x16/out/9x16-v23.mp4` | 1080 x 1920, 14.75 s |
+| TikTok | `9x16/out/9x16-v23.mp4` | 1080 x 1920, 14.75 s |
+| YouTube Shorts | `9x16/out/9x16-v23.mp4` | 1080 x 1920, 14.75 s |
 
 Renders live in `out/` (gitignored). Cover frame: frame 0, held 0.5 s (the Solvarium lockup, "One stored order. Every test run must land on 227 days.", the replayed schedule with its 227 d finish line, the PSPLIB lines and the PASS line).
 

@@ -202,19 +202,19 @@ V:ST inst=sqlead gain=0.32
 
   // ---------- shared: a day axis with the finish line and its label ----------
   const axis = (holder, svg, axisY, top) => {
-    const g = el('g', {}, svg);
+    const g = el('g', {}, svg), ticks = [];
     el('line', { x1: X(0), x2: XF, y1: axisY, y2: axisY, stroke: C.muted, 'stroke-opacity': .5, 'stroke-width': 2 }, g);
     for (let d = 0; d <= 200; d += 50) {
       el('line', { x1: X(d), x2: X(d), y1: axisY, y2: axisY + 10, stroke: C.muted, 'stroke-opacity': .7, 'stroke-width': 2 }, g);
       const t = document.createElement('div'); t.className = 'tick'; t.textContent = d; t.style.top = axisY + 12 + 'px'; t.style.fontSize = L.axFs + 'px';
-      t.style.left = X(d) + 'px'; t.style.transform = d ? 'translateX(-50%)' : 'none'; holder.appendChild(t);
+      t.style.left = X(d) + 'px'; t.style.transform = d ? 'translateX(-50%)' : 'none'; holder.appendChild(t); ticks.push({ d, t });
     }
     const fin = el('line', { x1: XF, x2: XF, y1: top - 8, y2: axisY + 10, stroke: C.white, 'stroke-width': 4 }, g);
     const flash = el('line', { x1: XF, x2: XF, y1: top - 8, y2: axisY + 10, stroke: C.teal, 'stroke-width': 14, 'stroke-linecap': 'round', opacity: 0 }, g);
     const lab = document.createElement('div'); lab.className = 'abs fin'; lab.textContent = MK + ' d'; lab.style.fontSize = L.finFs + 'px';
     lab.style.top = axisY + 12 - (L.finFs - L.axFs) * .55 + 'px'; lab.style.left = XF + 'px'; lab.style.transform = 'translateX(-50%)';
     lab.setAttribute('data-om-id', 'finish-label'); holder.appendChild(lab);
-    return { fin, flash, lab };
+    return { fin, flash, lab, ticks };
   };
 
   // ---------- scene A: the replay of the stored order (120 real activities, placed in stored order) ----------
@@ -352,6 +352,8 @@ V:ST inst=sqlead gain=0.32
     $('sA').style.transform = `translate(${pushAx}px, ${pushAy + foldY + aY}px) scale(${camA}) translate(${-pushAx}px, ${-pushAy}px)`;
     const finX = pushAx - camA * (pushAx - XF), axY = pushAy - camA * (pushAy - A.axisY) + foldY + aY;
     // the finish line and its flash keep their screen width at any zoom (the checks sit just beside them)
+    // a tick number fades as its box reaches the chart window's edge, so no half number is ever on screen
+    axA.ticks.forEach(({ d, t: e }) => { const w = e.offsetWidth * camA, cx = pushAx - camA * (pushAx - X(d)), left = d ? cx - w / 2 : cx; e.style.opacity = clamp((left - L.winL + 12) / 12); });
     axA.flash.setAttribute('stroke-width', 14 / camA); axA.fin.setAttribute('stroke-width', 4 * Math.min(camA, 1.5) / camA);
     // checks beside the line: run 1 on frame 0, one more at every lock; at the end they climb after the last lock
     chk.style.left = (finX + 10) + 'px'; chk.style.top = (axY - 6 - NCK * ckStep) + 'px'; chk.style.opacity = showA ? (t >= T.fold ? 1 : aOut) : 0;
