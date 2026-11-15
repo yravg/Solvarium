@@ -12,7 +12,7 @@ export { defaultActions } from "@antithesishq/bombadil/browser/defaults";
 
 type Act = { id: string; dur: unknown };
 type Host = {
-  project?: { key?: string; activities?: Act[] };
+  project?: { key?: string; name?: string; activities?: Act[] };
   undo?: () => void;
 };
 
