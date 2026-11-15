@@ -4,8 +4,14 @@
 "05-tender-response.dc.html":{"x":1520,"y":9400,"w":1440,"h":7200,"title":"05 Tender Response","expand":"fill","is_interactive":true},
 "10-benchmark-paper.dc.html":{"x":3040,"y":9400,"w":1440,"h":7400,"title":"10 Benchmark Paper","expand":"fill","is_interactive":true},
 "11-annual-report.dc.html":{"x":4560,"y":9400,"w":1440,"h":8400,"title":"11 Annual Report","expand":"fill","is_interactive":true},
-"12-datasheet.dc.html":{"x":6080,"y":9400,"w":1440,"h":7000,"title":"12 Datasheet","expand":"fill","is_interactive":true}
-},"order":["Main.dc.html","04-drawing-sheet.dc.html","05-tender-response.dc.html","10-benchmark-paper.dc.html","11-annual-report.dc.html","12-datasheet.dc.html"],"notes":{
+"12-datasheet.dc.html":{"x":6080,"y":9400,"w":1440,"h":7000,"title":"12 Datasheet","expand":"fill","is_interactive":true},
+"15-permit-to-work.dc.html":{"x":7600,"y":9400,"w":1440,"h":6000,"title":"15 Permit to Work","expand":"fill","is_interactive":true},
+"18-skedy-storyboard.dc.html":{"x":4560,"y":18800,"w":1440,"h":7000,"title":"18 Skedy Storyboard","expand":"fill","is_interactive":true},
+"07-swiss-plates.dc.html":{"x":7600,"y":18800,"w":1440,"h":8200,"title":"07 Swiss Plates","expand":"fill","is_interactive":true},
+"13-night-shift.dc.html":{"x":1520,"y":28200,"w":1440,"h":7000,"title":"13 Night Shift","expand":"fill","is_interactive":true}
+},"order":["Main.dc.html","04-drawing-sheet.dc.html","05-tender-response.dc.html","10-benchmark-paper.dc.html","11-annual-report.dc.html","12-datasheet.dc.html","15-permit-to-work.dc.html","18-skedy-storyboard.dc.html","07-swiss-plates.dc.html","13-night-shift.dc.html"],"notes":{
 "rowA":{"x":0,"y":-320,"text":"Product first: the real app carries the page","kind":"title1","maxW":9040},
-"rowB":{"x":0,"y":9080,"text":"Documents EPCI buyers already trust","kind":"title1","maxW":9040}
+"rowB":{"x":0,"y":9080,"text":"Documents EPCI buyers already trust","kind":"title1","maxW":9040},
+"rowC":{"x":0,"y":18480,"text":"Stories told through the real screens","kind":"title1","maxW":9040},
+"rowD":{"x":0,"y":27880,"text":"Place and mood: where planners work","kind":"title1","maxW":7520}
 },"designSystems":[]}
