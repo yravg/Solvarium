@@ -1,0 +1,1425 @@
+{
+  "start": "2026-11-16",
+  "timezone": "Asia/Jakarta (WIB): posts ready by 07:30 per LEARNINGS.md; owner to confirm",
+  "days": [
+    {
+      "date": "2026-11-16",
+      "id": "2026-11-16-j12051-92-to-226",
+      "pillar": "proof",
+      "format": "video",
+      "frames": [
+        "1080x1350",
+        "1080x1920"
+      ],
+      "length_s": 22,
+      "language": "en",
+      "motion_language": "data-story",
+      "idea": "On the public PSPLIB instance j12051_2 the critical path promises 92 days, one levelling pass needs 267, Solvarium's search reaches 226 and the best known answer is 220: we show the 6-day gap and the setting to rerun it.",
+      "hook": "Frame 0 is the poster: on the ink ground a teal bar on a day axis ends at a huge \"92\" and the line \"The critical path says 92 days\" is already on screen. At 1.6 s four resource lanes drop in under the bar and its end cracks: \"With 4 shared resources, it can't.\"",
+      "takeaway": "A resource-free critical path is a promise; the levelled finish is the date, and an honest benchmark shows how far it is from the best known answer.",
+      "claims": [
+        "C01",
+        "C02",
+        "C03",
+        "C05",
+        "C06",
+        "C13",
+        "C48",
+        "C53"
+      ],
+      "captures": [],
+      "storyboard": [
+        {
+          "t": "0.0-2.5",
+          "shot": "Dark film: --sv-ink ground, white type. A day axis 0 to 280 across the frame. A teal bar (--sv-teal) already runs 0 to 92 with \"92\" at its end in Inter 900, about 220 px, tabular. Small label top left in --sv-muted-dark. At 1.6 s four thin resource lanes drop in under the bar on a hard ease-out.",
+          "on_screen": "The critical path says 92 days · small: PSPLIB j12051_2 · 120 activities · 4 resources",
+          "read": "This is a public test schedule, and 92 is the number with no resource limits."
+        },
+        {
+          "t": "2.5-5.0",
+          "shot": "Hit on 2.5 s: the blocks over capacity in the lanes flash white with a hatch (no red: --sv-crit is for the critical path only), the end of the teal bar cracks; the camera pushes 1.3x into the bar end.",
+          "on_screen": "With 4 shared resources, it can't",
+          "read": "92 is impossible once resources count."
+        },
+        {
+          "t": "5.0-8.5",
+          "shot": "Burst: a second bar in --sv-indigo-soft grows from 0 past the teal one to 267 in 0.8 s (power4 out); its number swaps in with a vertical mask wipe, no readable values in between; label snaps under it.",
+          "on_screen": "One levelling pass: 267 days",
+          "read": "Plain levelling is far longer than the promise."
+        },
+        {
+          "t": "8.5-12.5",
+          "shot": "Hero: the bar is pulled back in one long, decelerating move to 226 and turns solid --sv-indigo; the digits change once by mask wipe (267 to 226, nothing readable in between); OM.sfx hit as it lands. Setting line fades in under it, 30 px or more.",
+          "on_screen": "Solvarium's search: 226 days · small: warm start from the stored 227 d order · seed 12 · 20,000 evaluations",
+          "read": "The search brings it down to 226, and here is exactly how it was run."
+        },
+        {
+          "t": "12.5-16.5",
+          "shot": "Stop: 0.6 s of near silence, nothing moves. Then a thin dashed white line drops at 220 with its label; a bracket between 220 and the 226 bar end reads \"+6 d\".",
+          "on_screen": "Best known (PSPLIB, 2020): 220 days · then: +6 days. We show that too",
+          "read": "We are close to the best known answer, not at it, and we say so."
+        },
+        {
+          "t": "16.5-19.5",
+          "shot": "All bars held as one poster: 92 teal, 267 indigo-soft, 226 indigo, the 220 line. A source line fades in at the bottom.",
+          "on_screen": "Rerun it: PSPLIB j12051_2 · seed 12",
+          "read": "Anyone can check the numbers."
+        },
+        {
+          "t": "19.5-22.0",
+          "shot": "The bars slide out left. End card: the real mark tile (brand/logo/solvarium-mark.svg) scales in whole, lockup \"Solvarium\" in Inter 700 with the tagline \"Scheduling & Planning Intelligence\"; the huashu-motion signature takes the last second.",
+          "on_screen": "Solvarium · Scheduling & Planning Intelligence · Follow for one planning fix a day",
+          "read": "Who made this and what to do next."
+        }
+      ],
+      "captions": {
+        "linkedin": "Every resource-loaded schedule has two finish dates: the one the critical path promises, and the one the resources can deliver.\n\nI test Solvarium on public schedules so anyone can check the numbers. PSPLIB instance j12051_2: 120 activities, 4 shared resources.\n\n• Critical path, no resource limits: 92 days\n• One pass of serial levelling: 267 days\n• Solvarium's search: 226 days (warm start from our stored 227-day order, seed 12, 20,000 evaluations)\n• Best known on PSPLIB: 220 days, posted in 2020\n\nSo we are 6 days above the best known answer. I would rather show you that gap than a chart with no reference line.\n\nSame file, same seed, same evaluation budget: the same schedule, every run.\n\nI'm building Solvarium in public: a second opinion on the P6 and Spider files you already have. Follow along for one planning fix a day.",
+        "x": "PSPLIB j12051_2 (120 activities, 4 resources):\nCritical path: 92 d\nOne levelling pass: 267 d\nSolvarium search: 226 d\nBest known: 220 d\n\n6 days off the best known, and we say so. Seed 12, rerun it.",
+        "instagram": "The critical path said 92 days.\nThe resources said no.\n\nPSPLIB j12051_2\n120 activities · 4 shared resources\n\nOne levelling pass: 267 days\nSolvarium's search: 226 days\nBest known answer: 220 days\n\n6 days off the best.\nWe show that too.\n\nFollow for one planning fix a day.",
+        "tiktok": "92 days on paper.\n226 with the resources.\nBest known: 220.\n\nPublic test schedule, seed 12.\nRerun it yourself.\n\nFollow for one planning fix a day.",
+        "facebook": "On the public test schedule PSPLIB j12051_2 (120 activities, 4 shared resources), the critical path says 92 days. One pass of serial levelling gives 267. Solvarium's search reaches 226 (warm start from our stored 227-day order, seed 12, 20,000 evaluations). The best known answer on PSPLIB is 220, so we are 6 days off it, and we would rather say so. Follow for one planning fix a day."
+      },
+      "hashtags": [
+        "#ProjectControls",
+        "#PlanningAndScheduling",
+        "#ResourceLeveling",
+        "#PSPLIB",
+        "#ConstructionPlanning"
+      ],
+      "cta": "Follow for one planning fix a day.",
+      "status": "planned"
+    },
+    {
+      "date": "2026-11-17",
+      "id": "2026-11-17-fidic-8-3-first-programme",
+      "pillar": "contract",
+      "format": "carousel",
+      "frames": [
+        "1080x1350"
+      ],
+      "length_s": 0,
+      "language": "en",
+      "motion_language": "kinetic-type",
+      "idea": "FIDIC 2017 Sub-Clause 8.3 as two clocks: 28 days for the Contractor to submit the initial programme, 21 days for the Engineer to object, silence becomes a Notice of No-objection, plus what 8.3(g) says the programme must show.",
+      "hook": "Slide 1: a 28-cell day strip in teal and a giant \"28\": \"Your first programme is due 28 days after the Notice of commencement\".",
+      "takeaway": "Under FIDIC 2017 the programme clock runs both ways: 28 days for you, 21 days for the Engineer, and the Engineer's silence counts.",
+      "claims": [
+        "C55",
+        "C15",
+        "C18",
+        "C48",
+        "C52"
+      ],
+      "captures": [
+        "dcma14-checks.png"
+      ],
+      "storyboard": [
+        {
+          "t": "slide 1",
+          "shot": "Paper ground, ink type. A strip of 28 day cells, all filled --sv-accent (the Contractor's clock), across the upper third; \"28\" in Inter 900 at about 360 px below it. Source line small at the bottom.",
+          "on_screen": "Your first programme is due 28 days after the Notice of commencement · small: FIDIC 2017 Red and Yellow Books · Sub-Clause 8.3",
+          "read": "There is a hard deadline for the first programme."
+        },
+        {
+          "t": "slide 2",
+          "shot": "The 28-cell strip shrinks to the top edge; a second strip of 21 cells in --sv-ink (the Engineer's clock) fills the slide with \"21\" large.",
+          "on_screen": "Then the Engineer has 21 days to give a Notice that it does not comply · small: 14 days for a revised programme",
+          "read": "The Engineer has a clock too."
+        },
+        {
+          "t": "slide 3",
+          "shot": "The 21-cell strip ends on an empty cell marked \"no Notice\"; an arrow runs to a document tile labelled \"Programme\" in ink.",
+          "on_screen": "No Notice in time? The Engineer is deemed to have given a Notice of No-objection. Your programme becomes the Programme",
+          "read": "Silence counts as no objection."
+        },
+        {
+          "t": "slide 4",
+          "shot": "A five-bar mini network drawn as lines: links, early and late date ticks, a float tail, and the critical chain in --sv-crit, each with its label.",
+          "on_screen": "8.3(g): activities logically linked · earliest and latest start and finish · float · the critical path(s)",
+          "read": "What the programme must show."
+        },
+        {
+          "t": "slide 5",
+          "shot": "A programme sheet tile; a \"NOTICE\" label beside it with a clean strike-through.",
+          "on_screen": "A programme is not a Notice. A delay still needs its own Notice",
+          "read": "Do not rely on the programme to notify a delay."
+        },
+        {
+          "t": "slide 6",
+          "shot": "Real capture crop from materials/dcma14-checks.png: only rows #11 Missed tasks, #13 CPLI and #14 BEI (N/A, \"no baseline dates\", \"no baseline finish · strict CPLI is against the baseline\"), set large on paper with a 2 px --sv-line frame. No other row, no project data (C52).",
+          "on_screen": "Before you send it, run the strict DCMA 14. On a first programme, #11, #13 and #14 are N/A, not a pass",
+          "read": "Solvarium checks it the strict way."
+        },
+        {
+          "t": "slide 7",
+          "shot": "The mark tile and the lockup centred; the two lines above it.",
+          "on_screen": "Read your Particular Conditions: they can change these periods · Save this for your next tender · Solvarium",
+          "read": "Check your own contract; save the post; who made it."
+        }
+      ],
+      "captions": {
+        "linkedin": "The first programme under FIDIC 2017 runs on two clocks, and they are easy to mix up.\n\nSub-Clause 8.3 (Red and Yellow Books):\n• You submit the initial programme within 28 days after receiving the Notice of commencement.\n• The Engineer has 21 days to give a Notice that it does not comply (14 days for a revised programme).\n• No Notice in time, and the Engineer is deemed to have given a Notice of No-objection: your programme becomes the Programme.\n• 8.3(g) says what it must show: logically linked activities, earliest and latest start and finish dates, float, and the critical path(s).\n• A programme is not a Notice. A delay still needs its own.\n\nYour Particular Conditions can change these periods, so read them first.\n\nI'm building Solvarium to run the check before you send it: the strict DCMA 14, with #11, #13 and #14 shown as N/A on a first programme, never as a pass.\n\nSave this for your next tender.",
+        "x": "FIDIC 2017, Sub-Clause 8.3:\nInitial programme due 28 days after the Notice of commencement.\nThe Engineer has 21 days to object (14 for a revision).\nNo Notice in time = deemed No-objection.\nSave this.",
+        "instagram": "28 days to submit.\n21 days to object.\nSilence counts.\n\nFIDIC 2017, Sub-Clause 8.3, in 7 slides.\n\nRead your Particular Conditions too.\nSave this for your next tender.",
+        "tiktok": "FIDIC 2017, 8.3:\n28 days to submit your first programme.\n21 days for the Engineer to object.\nSilence = no objection.\n\nSave this.",
+        "facebook": "FIDIC 2017, Sub-Clause 8.3 (Red and Yellow Books): the initial programme is due within 28 days after the Notice of commencement. The Engineer has 21 days to give a Notice that it does not comply (14 days for a revised programme); if it does not, it is deemed to have given a Notice of No-objection. 8.3(g) lists what the programme must show, and a programme is never a substitute for a Notice. Check your Particular Conditions, and save this for your next tender."
+      },
+      "hashtags": [
+        "#FIDIC",
+        "#ConstructionContracts",
+        "#PlanningEngineer",
+        "#ProjectControls"
+      ],
+      "cta": "Save this carousel for your next tender.",
+      "status": "planned"
+    },
+    {
+      "date": "2026-11-18",
+      "id": "2026-11-18-dcma-3-lags",
+      "pillar": "tip",
+      "format": "video",
+      "frames": [
+        "1080x1920",
+        "1080x1350"
+      ],
+      "length_s": 20,
+      "language": "en",
+      "motion_language": "mechanism",
+      "idea": "DCMA #3 allows lags on at most 5 % of relationships; on the Riverside Depot sample 3 of 41 carry one (7.3 %, fail); turning the 2-day wait after plastering into a named \"Plaster drying\" activity gives 2 of 42 (4.8 %, pass) and the finish does not move.",
+      "hook": "Frame 0: \"3 / 41 (7.3%)\" huge with a red Fail chip and the label \"DCMA #3 Lags · Sample project\". At 1.5 s a 5 % limit tick slams onto a gauge and the 7.3 marker sits past it.",
+      "takeaway": "A lag hides what you are waiting for; name the wait as an activity and the check, and the reviewer, can see it.",
+      "claims": [
+        "C15",
+        "C16",
+        "C17",
+        "C22",
+        "C23",
+        "C24",
+        "C34"
+      ],
+      "captures": [],
+      "storyboard": [
+        {
+          "t": "0.0-2.5",
+          "shot": "Dark film: --sv-ink ground. \"3 / 41\" in white Inter 900 about 200 px, \"(7.3%)\" beside it, a Fail chip in --sv-crit. Label top. At 1.5 s a horizontal gauge 0-10 % appears under it; a white limit tick at 5 % slams in; the 7.3 marker sits past it. Screen needed (not captured yet): the Validation tab on Riverside Depot, row \"#3 Lags 3 / 41 (7.3%) Fail\"; rebuild traced from that capture.",
+          "on_screen": "3 of 41 links carry a lag · Limit: 5% · small: DCMA #3 Lags · Sample project",
+          "read": "The sample fails #3: too many lags."
+        },
+        {
+          "t": "2.5-5.5",
+          "shot": "Whip down to a network strip of bars; three links glow --sv-teal with their lag labels \"SS +3\", \"SS +3\", \"FS +2\".",
+          "on_screen": "Each lag is a wait with no name",
+          "read": "These are the three lags."
+        },
+        {
+          "t": "5.5-9.0",
+          "shot": "Macro 2x on \"Plastering & linings → Decorations · FS +2\". The \"+2\" pulses once.",
+          "on_screen": "What are we waiting 2 days for?",
+          "read": "Ask what the lag stands for."
+        },
+        {
+          "t": "9.0-13.0",
+          "shot": "Hero: the \"+2\" stretches into a teal activity bar \"Plaster drying · 2 d\" between the two bars; both links snap to FS 0 with OM.sfx on the snap. Screen needed: the Gantt or Data tab after the edit (new activity between Plastering & linings and Decorations).",
+          "on_screen": "Name the wait: Plaster drying, 2 days",
+          "read": "The fix is an activity, not a deleted lag."
+        },
+        {
+          "t": "13.0-16.0",
+          "shot": "Back to the counter: the digits mask-wipe to \"2 / 42 (4.8%)\", the chip flips to a teal Pass; a line under it.",
+          "on_screen": "2 / 42 (4.8%) · Pass · Finish: 93 wd, unchanged",
+          "read": "It passes and the finish does not move."
+        },
+        {
+          "t": "16.0-18.0",
+          "shot": "The two SS +3 links glow softly with a small tag \"real overlap: keep, with a reason\".",
+          "on_screen": "Keep a lag only when you can say why",
+          "read": "Not every lag is wrong."
+        },
+        {
+          "t": "18.0-20.0",
+          "shot": "End card: the real mark tile (brand/logo/solvarium-mark.svg) scales in whole, lockup \"Solvarium\" in Inter 700 with the tagline \"Scheduling & Planning Intelligence\"; the huashu-motion signature takes the last second.",
+          "on_screen": "Solvarium · Follow for one planning fix a day",
+          "read": "Who made this and what to do next."
+        }
+      ],
+      "captions": {
+        "linkedin": "DCMA #3 allows lags on at most 5 % of relationships. The reason is simple: a lag is a wait with no name, and a reviewer cannot ask about what they cannot see.\n\nOn our Riverside Depot sample project, 3 of 41 links carry a lag: 7.3 %, a fail.\n\nTwo are SS +3 overlaps (excavation to drainage, partitions to MEP second fix). One is FS +2 between plastering and decorations, and that one is an activity in disguise: the plaster drying.\n\nMake it an activity, 2 days, FS 0 on both sides:\n• #3 goes to 2 / 42 (4.8 %), a pass\n• the finish stays at 93 working days\n• the next person who reads the programme knows why there is a gap\n\nThat edit was mine, not the software's: Solvarium's Cleanse only proposes it for lags over 5 working days. What Solvarium does on every check is show n / N, so you see exactly which links you are judged on.\n\nFollow along for one planning fix a day.",
+        "x": "DCMA #3: lags on at most 5 % of links.\nSample project: 3 / 41 (7.3 %), fail.\nTurn the FS +2 after plastering into a 2-day \"Plaster drying\" activity: 2 / 42 (4.8 %), pass. Finish unchanged.",
+        "instagram": "3 of 41 links carry a lag.\nDCMA #3 allows 5 %.\n\nThe fix is not deleting lags.\nIt is naming the wait.\n\nFS +2 → Plaster drying, 2 days\n2 / 42 (4.8 %) · pass\nFinish unchanged\n\n(Sample project)\nFollow for one planning fix a day.",
+        "tiktok": "A lag is a wait with no name.\nDCMA #3 allows lags on 5 % of links.\nName the wait, pass the check.\n\n(Sample project)\nFollow for one planning fix a day.",
+        "facebook": "DCMA #3 allows lags on at most 5 % of relationships. On our Riverside Depot sample project 3 of 41 links carry one (7.3 %, a fail). Turning the 2-day wait after plastering into a \"Plaster drying\" activity gives 2 of 42 (4.8 %, a pass), and the finish stays at 93 working days. Keep a lag only when you can say why. Follow for one planning fix a day."
+      },
+      "hashtags": [
+        "#DCMA",
+        "#PlanningEngineer",
+        "#ScheduleQuality",
+        "#ProjectControls",
+        "#Construction"
+      ],
+      "cta": "Follow for one planning fix a day.",
+      "status": "planned"
+    },
+    {
+      "date": "2026-11-19",
+      "id": "2026-11-19-agent-proposes-you-accept",
+      "pillar": "demo",
+      "format": "video",
+      "frames": [
+        "1080x1350",
+        "1920x1080"
+      ],
+      "length_s": 22,
+      "language": "en",
+      "motion_language": "cursor-demo",
+      "idea": "Ask Skedy in plain words to add 20 % to the piling durations on the sample project: it finds the two piling activities, shows before and after and the finish moving 93 → 95 working days, changes nothing until Accept, and Undo takes it back.",
+      "hook": "Frame 0: the chat composer, large, with \"Add 20% to the duration of all #Piling activities\" half typed and the #Piling chip already formed; the words \"Ask in plain words\" above it.",
+      "takeaway": "The agent proposes, you decide, and every accepted change is one Undo away.",
+      "claims": [
+        "C22",
+        "C26",
+        "C30",
+        "C31",
+        "C48",
+        "C50",
+        "C54"
+      ],
+      "captures": [],
+      "storyboard": [
+        {
+          "t": "0.0-2.5",
+          "shot": "Code rebuild traced from a capture (screen needed, not captured yet: the agent chat on Riverside Depot, composer with the request, then the proposal card, the Accept toast and the top-strip Undo). The composer fills the frame centre; the text types on; \"#Piling\" forms as a chip. \"Sample project\" tag top right. Crop out the account avatar and the ribbon (C50).",
+          "on_screen": "Ask in plain words · small: Sample project",
+          "read": "You type a normal request."
+        },
+        {
+          "t": "2.5-5.5",
+          "shot": "Send. The reply streams three short lines under the request.",
+          "on_screen": "It finds the activities first · reply text as captured: \"Found 2 activities by filtering activities with name piling.\"",
+          "read": "It shows how it chose what to change."
+        },
+        {
+          "t": "5.5-9.5",
+          "shot": "The proposal card slides up; macro 2x on its two rows, then on the impact line.",
+          "on_screen": "Piling — zone A 9 → 11 · Piling — zone B 8 → 10 · Finish 93 → 95 wd",
+          "read": "Before and after, per activity, and the finish impact."
+        },
+        {
+          "t": "9.5-12.5",
+          "shot": "Stop: the cursor rests on Accept; nothing else moves; the schedule behind the card stays as it was.",
+          "on_screen": "Nothing changes until you press Accept",
+          "read": "The agent has not touched the schedule."
+        },
+        {
+          "t": "12.5-15.5",
+          "shot": "Click Accept (OM.sfx). The toast appears as captured.",
+          "on_screen": "Accepted · 93 → 95 wd",
+          "read": "One click applies it."
+        },
+        {
+          "t": "15.5-19.0",
+          "shot": "The cursor moves to Undo in the top strip and clicks. Show the finish back at 93 only if the capture shows it; otherwise show the undo list entry \"Accept\".",
+          "on_screen": "One step to take it back",
+          "read": "Every accepted change can be undone."
+        },
+        {
+          "t": "19.0-22.0",
+          "shot": "End card: the real mark tile (brand/logo/solvarium-mark.svg) scales in whole, lockup \"Solvarium\" in Inter 700 with the tagline \"Scheduling & Planning Intelligence\"; the huashu-motion signature takes the last second.",
+          "on_screen": "The agent proposes. You decide. · Solvarium · Comment or DM for early access",
+          "read": "The rule, the name, the next step."
+        }
+      ],
+      "captions": {
+        "linkedin": "One rule shapes Skedy: it never edits the schedule. It proposes.\n\nOn the Riverside Depot sample project I typed: \"Add 20% to the duration of all #Piling activities\".\n• It found the two piling activities and said how it found them.\n• It showed before and after: zone A 9 → 11 days, zone B 8 → 10 days.\n• It showed the finish moving from 93 to 95 working days.\n• Nothing changed until I pressed Accept, and the Accept is one step on the undo list.\n\nEvery request passes fixed rules before anything is proposed, and a language model is optional.\n\nIf you want to try it on your own schedule while we build, comment or DM for early access.",
+        "x": "Typed: \"Add 20% to the duration of all #Piling activities\".\nSkedy found 2 activities, showed 9 → 11 and 8 → 10 days and the finish 93 → 95 wd.\nNothing changed until Accept. Undo takes it back.\n(Sample project)",
+        "instagram": "It proposes.\nYou decide.\n\n\"Add 20% to all #Piling activities\"\n→ 2 activities found\n→ 9 → 11 d, 8 → 10 d\n→ finish 93 → 95 working days\n\nNothing changes until Accept.\nOne Undo takes it back.\n\n(Sample project)\nComment or DM for early access.",
+        "tiktok": "Asked the agent to stretch the piling by 20 %.\nIt showed before and after.\nIt changed nothing until I pressed Accept.\n\n(Sample project)\nComment for early access.",
+        "facebook": "Skedy never edits your schedule; it proposes. On our Riverside Depot sample project, \"Add 20% to the duration of all #Piling activities\" found two activities, showed 9 → 11 and 8 → 10 days and the finish moving from 93 to 95 working days. Nothing changed until Accept, and one Undo takes it back. Comment or DM for early access."
+      },
+      "hashtags": [
+        "#ProjectControls",
+        "#PlanningAndScheduling",
+        "#ConstructionTech",
+        "#Scheduling"
+      ],
+      "cta": "Comment or DM for early access.",
+      "status": "planned"
+    },
+    {
+      "date": "2026-11-20",
+      "id": "2026-11-20-na-bukan-lulus",
+      "pillar": "field",
+      "format": "video",
+      "frames": [
+        "1080x1920",
+        "1080x1350"
+      ],
+      "length_s": 23,
+      "language": "id",
+      "motion_language": "modular-grid",
+      "idea": "For planners in Indonesia, in Bahasa Indonesia: without a baseline, DCMA checks #11, #13 and #14 cannot be computed; Solvarium shows them as N/A with the reason and leaves them out of the score instead of calling them a pass.",
+      "hook": "Frame 0: a grid of 14 numbered tiles; 11, 13 and 14 are dark with \"N/A\"; the line \"Tanpa baseline, 3 dari 14 cek DCMA tidak bisa dihitung\" is already on screen. At 1.2 s the three N/A tiles lift forward.",
+      "takeaway": "N/A bukan lulus: on a first programme it is normal, on an update load the baseline first.",
+      "claims": [
+        "C15",
+        "C17",
+        "C18",
+        "C23",
+        "C45",
+        "C52"
+      ],
+      "captures": [
+        "dcma14-checks.png"
+      ],
+      "storyboard": [
+        {
+          "t": "0.0-2.5",
+          "shot": "Paper ground. 14 numbered tiles in rows of 4-4-4-2; tiles 1-10 and 12 in a light --sv-line outline; 11, 13 and 14 filled --sv-ink with \"N/A\" in white. At 1.2 s the three N/A tiles scale to 1.08 and lift.",
+          "on_screen": "Tanpa baseline, 3 dari 14 cek DCMA tidak bisa dihitung",
+          "read": "Three of the 14 checks cannot be computed without a baseline."
+        },
+        {
+          "t": "2.5-6.5",
+          "shot": "The camera steps along the three lifted tiles, one per 1.3 s; each tile flips to show what it needs.",
+          "on_screen": "#11 Missed tasks · perlu tanggal baseline / #13 CPLI · perlu tanggal selesai baseline / #14 BEI · perlu tanggal baseline",
+          "read": "Why each one needs the baseline."
+        },
+        {
+          "t": "6.5-8.5",
+          "shot": "Stop: everything holds; the line lands large on a single beat (OM.sfx).",
+          "on_screen": "N/A bukan lulus",
+          "read": "Not computable is not a pass."
+        },
+        {
+          "t": "8.5-11.5",
+          "shot": "Real capture crop from materials/dcma14-checks.png: only rows #11, #13 and #14 (N/A with the English reasons), large, slow push-in. No other row, no project data (C52).",
+          "on_screen": "Di Solvarium: tertulis N/A, dengan alasannya",
+          "read": "The product shows it this way."
+        },
+        {
+          "t": "11.5-16.5",
+          "shot": "The 14 tiles collapse into one count line; under it the app's own Indonesian sentence types on (it is the UI string quality.sc_how_nc), held long enough to read twice.",
+          "on_screen": "Proyek contoh: 9 lulus · 1 gagal · 1 info · 3 N/A / \"Pemeriksaan yang tidak dapat dihitung (misalnya tanpa baseline) dikeluarkan dari skor, bukan dianggap lulus.\"",
+          "read": "The score leaves them out instead of passing them."
+        },
+        {
+          "t": "16.5-20.0",
+          "shot": "Two lines stack in place, the second rising from behind its lower edge.",
+          "on_screen": "Jadwal pertama? N/A itu wajar. / Jadwal update? Muat baseline-nya dulu.",
+          "read": "What to do in each case."
+        },
+        {
+          "t": "20.0-23.0",
+          "shot": "End card: the real mark tile (brand/logo/solvarium-mark.svg) scales in whole, lockup \"Solvarium\" in Inter 700 with the tagline \"Scheduling & Planning Intelligence\"; the huashu-motion signature takes the last second.",
+          "on_screen": "Solvarium · Ikuti untuk satu perbaikan jadwal setiap hari",
+          "read": "Who made this and what to do next."
+        }
+      ],
+      "captions": {
+        "linkedin": "Tiga dari 14 cek DCMA butuh baseline: #11 Missed tasks, #13 CPLI dan #14 BEI. Tanpa baseline, ketiganya tidak bisa dihitung.\n\nYang penting: tidak bisa dihitung itu bukan lulus.\n\nDi Solvarium, ketiganya tampil sebagai N/A beserta alasannya dan dikeluarkan dari skor. Pada proyek contoh kami (Riverside Depot): 9 lulus, 1 gagal, 1 info, 3 N/A.\n\n• Jadwal pertama yang dikirim? N/A itu wajar, karena baseline-nya belum ada.\n• Jadwal update? Muat baseline-nya dulu sebelum menilai.\n\nSaya sedang membangun Solvarium untuk perencana jadwal di proyek konstruksi dan offshore, dan antarmukanya juga tersedia dalam Bahasa Indonesia. Ikuti untuk satu perbaikan jadwal setiap hari.",
+        "x": "Tanpa baseline, cek DCMA #11, #13 dan #14 tidak bisa dihitung. Hasilnya N/A, bukan lulus. Solvarium menampilkannya sebagai N/A dan mengeluarkannya dari skor. (Proyek contoh)",
+        "instagram": "Tanpa baseline,\n3 dari 14 cek DCMA tidak bisa dihitung.\n\n#11 Missed tasks\n#13 CPLI\n#14 BEI\n\nHasilnya N/A.\nN/A bukan lulus.\n\nJadwal pertama? Wajar.\nJadwal update? Muat baseline-nya dulu.\n\n(Proyek contoh)\nIkuti untuk satu perbaikan jadwal setiap hari.",
+        "tiktok": "N/A bukan lulus.\n3 cek DCMA butuh baseline: #11, #13, #14.\n\n(Proyek contoh)\nIkuti untuk satu perbaikan jadwal setiap hari.",
+        "facebook": "Tanpa baseline, cek DCMA #11 Missed tasks, #13 CPLI dan #14 BEI tidak bisa dihitung. Di Solvarium ketiganya tampil sebagai N/A beserta alasannya dan dikeluarkan dari skor, bukan dianggap lulus. Untuk jadwal pertama itu wajar; untuk jadwal update, muat baseline-nya dulu. Ikuti untuk satu perbaikan jadwal setiap hari."
+      },
+      "hashtags": [
+        "#PerencanaanProyek",
+        "#ManajemenKonstruksi",
+        "#Penjadwalan",
+        "#DCMA",
+        "#ProjectControls"
+      ],
+      "cta": "Ikuti untuk satu perbaikan jadwal setiap hari.",
+      "status": "planned"
+    },
+    {
+      "date": "2026-11-21",
+      "id": "2026-11-21-same-seed-same-schedule",
+      "pillar": "build",
+      "format": "video",
+      "frames": [
+        "1080x1080",
+        "1080x1920"
+      ],
+      "length_s": 14,
+      "language": "en",
+      "motion_language": "mechanism",
+      "idea": "Behind the build: every engine test run replays the stored order for PSPLIB j12051_2 and must land on exactly 227 days; the search is seeded, runs a fixed number of evaluations in the engine tests, and a test fails if Math.pow is called during it.",
+      "hook": "Frame 0: \"227\" huge with \"j12051_2 · stored order · run 1\" under it; at 1.0 s the digits blur and re-lock on the same 227 as \"run 2\".",
+      "takeaway": "Same file, same seed, same evaluation budget: the same schedule, and the tests check it every run.",
+      "claims": [
+        "C01",
+        "C04",
+        "C13",
+        "C14"
+      ],
+      "captures": [],
+      "storyboard": [
+        {
+          "t": "0.0-2.5",
+          "shot": "--sv-ink ground. \"227\" in white Inter 900 about 260 px, tabular; a label under it. At 1.0 s the digits blur-swap and re-lock on 227 as the label turns to \"run 2\" (OM.sfx tick).",
+          "on_screen": "Every test run replays it · small: j12051_2 · stored order · run 1, run 2",
+          "read": "The same stored order is replayed again and again."
+        },
+        {
+          "t": "2.5-5.0",
+          "shot": "Re-runs accelerate (run 3, 4, 5...), each re-locking on 227; a --sv-teal check stacks in a row per run, one per 0.35 s.",
+          "on_screen": "It must land on 227 days. Exactly",
+          "read": "The test demands the identical result."
+        },
+        {
+          "t": "5.0-8.0",
+          "shot": "Hard cut: a tile \"seed 12\" feeds an evaluation counter; a stopwatch icon is struck through.",
+          "on_screen": "In the tests: one seed, a fixed number of evaluations, no time limit",
+          "read": "Why it repeats: nothing in the test depends on the clock."
+        },
+        {
+          "t": "8.0-11.0",
+          "shot": "Macro on the word \"Math.pow\" set in Inter 600, struck through in --sv-muted-dark; a counter beside it reads 0 in --sv-teal.",
+          "on_screen": "Math.pow calls during the search: 0 · small: pow can differ by one bit between platforms",
+          "read": "Even one-bit differences are guarded against."
+        },
+        {
+          "t": "11.0-14.0",
+          "shot": "Everything folds back into the opening \"227 · run 1\" frame (the loop point); the mark tile small bottom right; the huashu-motion signature over the last second.",
+          "on_screen": "Same file. Same seed. Same schedule.",
+          "read": "The point, then the loop."
+        }
+      ],
+      "captions": {
+        "linkedin": "If a tool gives a different finish date every time you press the button, you cannot defend that date.\n\nSo Solvarium's engine is built to repeat itself:\n• One seeded random number generator. Same project, same seed, same evaluation budget: the same schedule.\n• In the engine tests and the benchmark harness the search runs a fixed number of evaluations, never a time limit.\n• Every engine test run replays a stored order for the public benchmark PSPLIB j12051_2. It must land on exactly 227 days, with a clean resource audit.\n• A test counts Math.pow calls during the search and fails on any: pow can differ by one bit between platforms, and one bit can change which order is drawn.\n\nIt is the least visible part of the build, and the one a planner relies on without knowing it.\n\nFollow along for one planning fix a day.",
+        "x": "Every Solvarium engine test replays a stored order for PSPLIB j12051_2. It must land on exactly 227 days, every run.\nOne seeded generator, a fixed evaluation budget, and a test that fails if Math.pow is called in the search.",
+        "instagram": "Run 1: 227 days.\nRun 2: 227 days.\nEvery run: 227 days.\n\nSame file. Same seed. Same schedule.\n\nBehind the build of Solvarium.\nFollow for one planning fix a day.",
+        "tiktok": "We test that our scheduler repeats itself.\nSame file, same seed: 227 days.\nEvery run.\n\nFollow for one planning fix a day.",
+        "facebook": "Behind the build: every Solvarium engine test replays a stored order for the public benchmark PSPLIB j12051_2 and must land on exactly 227 days. The engine has one seeded random generator, the engine tests run a fixed number of evaluations rather than a time limit, and a test fails if Math.pow is called during the search. Same file, same seed, same schedule."
+      },
+      "hashtags": [
+        "#BuildInPublic",
+        "#ProjectControls",
+        "#SoftwareTesting",
+        "#Scheduling"
+      ],
+      "cta": "Follow for one planning fix a day.",
+      "status": "planned"
+    },
+    {
+      "date": "2026-11-22",
+      "id": "2026-11-22-poll-which-dcma-check-fails",
+      "pillar": "question",
+      "format": "still",
+      "frames": [
+        "1080x1080",
+        "1080x1350"
+      ],
+      "length_s": 0,
+      "language": "en",
+      "motion_language": "kinetic-type",
+      "idea": "Ask the community which DCMA check fails most often on the schedules they review, as a four-option poll; the answers shape the next Wednesday tips.",
+      "hook": "The question fills the still: \"Which DCMA check fails most on the schedules you review?\" with four option chips under it.",
+      "takeaway": "Tell us which check hurts most; the answers shape the next tips.",
+      "claims": [
+        "C15"
+      ],
+      "captures": [],
+      "storyboard": [
+        {
+          "t": "still",
+          "shot": "Paper ground; the question in Inter 800 at 72 px or more, left-aligned; four chips in a 2 x 2 grid with a --sv-accent outline; the mark tile small bottom right. No numbers other than the check numbers.",
+          "on_screen": "Which DCMA check fails most on the schedules you review? · #1 Missing logic · #3 Lags · #5 Hard constraints · #6 High float · small: Vote or comment",
+          "read": "A question I can answer in one tap."
+        }
+      ],
+      "captions": {
+        "linkedin": "Which DCMA check fails most on the schedules you review?\n\n(Poll options: #1 Missing logic · #3 Lags · #5 Hard constraints · #6 High float)\n\nYour answers shape the next Wednesday tips. If your answer is not one of the four, tell me which check in the comments.",
+        "x": "Which DCMA check fails most on the schedules you review?\n(Poll: #1 Missing logic / #3 Lags / #5 Hard constraints / #6 High float)",
+        "instagram": "Which DCMA check fails most on the schedules you review?\n\n#1 Missing logic\n#3 Lags\n#5 Hard constraints\n#6 High float\n\nAnswer with the number in the comments.",
+        "tiktok": "Planners: which DCMA check fails most on the schedules you review?\n1, 3, 5 or 6?\nAnswer in the comments.",
+        "facebook": "Which DCMA check fails most on the schedules you review: #1 Missing logic, #3 Lags, #5 Hard constraints or #6 High float? Answer with the number in the comments; the answers shape our next Wednesday tips."
+      },
+      "hashtags": [
+        "#DCMA",
+        "#PlanningEngineer",
+        "#ProjectControls"
+      ],
+      "cta": "Vote in the poll or answer with the check number in the comments.",
+      "status": "planned"
+    },
+    {
+      "date": "2026-11-23",
+      "id": "2026-11-23-j30-436-of-480",
+      "pillar": "proof",
+      "format": "video",
+      "frames": [
+        "1080x1350",
+        "1080x1920"
+      ],
+      "length_s": 20,
+      "language": "en",
+      "motion_language": "data-story",
+      "idea": "480 public PSPLIB j30 schedules have proven optimal finishes; at 1,500 evaluations and seed 12 Solvarium reached the optimum on 436, averaged 0.26 % above it, and the 44 misses stay on screen.",
+      "hook": "Frame 0: a 480-dot grid, all outlined; at 0.8 s the dots flip teal in a fast sweep while a counter counts the flipped dots up to 436; 44 stay outlined.",
+      "takeaway": "Benchmarks with a proven answer are the fair ones: 436 of 480 at the optimum, the misses in plain view.",
+      "claims": [
+        "C08",
+        "C09",
+        "C13"
+      ],
+      "captures": [],
+      "storyboard": [],
+      "captions": {
+        "linkedin": "",
+        "x": "",
+        "instagram": "",
+        "tiktok": "",
+        "facebook": ""
+      },
+      "hashtags": [
+        "#PSPLIB",
+        "#ResourceLeveling",
+        "#ProjectControls",
+        "#Scheduling"
+      ],
+      "cta": "Follow for one planning fix a day.",
+      "status": "planned"
+    },
+    {
+      "date": "2026-11-24",
+      "id": "2026-11-24-nec4-50-5-first-programme",
+      "pillar": "contract",
+      "format": "video",
+      "frames": [
+        "1080x1920",
+        "1080x1350"
+      ],
+      "length_s": 16,
+      "language": "en",
+      "motion_language": "kinetic-type",
+      "idea": "NEC4 ECC 50.5: with no programme identified in the Contract Data, one quarter of the Price for Work Done to Date is retained until the Contractor submits a first programme showing what the contract requires.",
+      "hook": "Frame 0: a payment bar with its last quarter cut away and greyed, and the words \"No first programme? A quarter of the Price for Work Done to Date waits.\"",
+      "takeaway": "Under NEC4 a missing first programme costs cash flow, not just goodwill.",
+      "claims": [
+        "C58",
+        "C48"
+      ],
+      "captures": [],
+      "storyboard": [],
+      "captions": {
+        "linkedin": "",
+        "x": "",
+        "instagram": "",
+        "tiktok": "",
+        "facebook": ""
+      },
+      "hashtags": [
+        "#NEC4",
+        "#ConstructionContracts",
+        "#PlanningEngineer",
+        "#ProjectControls"
+      ],
+      "cta": "Save this and share it with your commercial team.",
+      "status": "planned"
+    },
+    {
+      "date": "2026-11-25",
+      "id": "2026-11-25-dcma-1-missing-logic",
+      "pillar": "tip",
+      "format": "carousel",
+      "frames": [
+        "1080x1350"
+      ],
+      "length_s": 0,
+      "language": "en",
+      "motion_language": "system-diagram",
+      "idea": "DCMA #1: at most 5 % of incomplete activities may lack a predecessor or a successor; why an open end makes float untrustworthy, and the fix with real links (Cleanse offers up to 5 candidate links per open end and re-runs DCMA). The Riverside Depot sample passes with 0 / 30.",
+      "hook": "Slide 1: one activity bar with a dangling finish and the words \"An activity with no successor has float you cannot trust\".",
+      "takeaway": "Every activity needs a predecessor and a successor, except the project start and finish.",
+      "claims": [
+        "C15",
+        "C16",
+        "C17",
+        "C22",
+        "C23",
+        "C34"
+      ],
+      "captures": [],
+      "storyboard": [],
+      "captions": {
+        "linkedin": "",
+        "x": "",
+        "instagram": "",
+        "tiktok": "",
+        "facebook": ""
+      },
+      "hashtags": [
+        "#DCMA",
+        "#ScheduleQuality",
+        "#PlanningEngineer",
+        "#ProjectControls"
+      ],
+      "cta": "Save this carousel for your next submission.",
+      "status": "planned"
+    },
+    {
+      "date": "2026-11-26",
+      "id": "2026-11-26-drop-a-file-ask",
+      "pillar": "demo",
+      "format": "video",
+      "frames": [
+        "1080x1350",
+        "1920x1080"
+      ],
+      "length_s": 22,
+      "language": "en",
+      "motion_language": "cursor-demo",
+      "idea": "Drop a schedule file on Home and type \"Analyze this schedule\" in the same message: Solvarium imports it and answers with a first review (size, DCMA health, critical path, finish against the data date, top issues) and changes nothing. Use the 1km road captures only if the owner clears C52; otherwise capture the same flow on a synthetic sample exported to XER.",
+      "hook": "Frame 0: a file chip already sitting in the Home composer next to the typed words \"Analyze this schedule\", the cursor on Send.",
+      "takeaway": "One drop, one question, a first review you can check line by line.",
+      "claims": [
+        "C33",
+        "C31",
+        "C35",
+        "C15",
+        "C48",
+        "C50",
+        "C52"
+      ],
+      "captures": [
+        "home-first-look.png",
+        "home-first-look-card.png"
+      ],
+      "storyboard": [],
+      "captions": {
+        "linkedin": "",
+        "x": "",
+        "instagram": "",
+        "tiktok": "",
+        "facebook": ""
+      },
+      "hashtags": [
+        "#ProjectControls",
+        "#PlanningAndScheduling",
+        "#ConstructionTech"
+      ],
+      "cta": "Comment or DM for early access.",
+      "status": "planned"
+    },
+    {
+      "date": "2026-11-27",
+      "id": "2026-11-27-one-heavy-lift-vessel",
+      "pillar": "field",
+      "format": "video",
+      "frames": [
+        "1080x1920",
+        "1080x1350"
+      ],
+      "length_s": 20,
+      "language": "en",
+      "motion_language": "data-story",
+      "idea": "Offshore, sample campaign with 80 activities and one heavy-lift vessel: the critical path says 63 days; with the vessels shared, one levelling pass needs 100 days and Solvarium's search 95, still past the sample's 85-day deadline.",
+      "hook": "Frame 0: a 63-day teal bar over a single vessel lane, with \"The critical path says 63 days. You have one heavy-lift vessel.\"",
+      "takeaway": "When the vessel is the constraint, the resource-free critical path is not your finish date.",
+      "claims": [
+        "C27",
+        "C13",
+        "C48"
+      ],
+      "captures": [],
+      "storyboard": [],
+      "captions": {
+        "linkedin": "",
+        "x": "",
+        "instagram": "",
+        "tiktok": "",
+        "facebook": ""
+      },
+      "hashtags": [
+        "#Offshore",
+        "#MarineConstruction",
+        "#ProjectControls",
+        "#PlanningEngineer"
+      ],
+      "cta": "Follow for one planning fix a day.",
+      "status": "planned"
+    },
+    {
+      "date": "2026-11-28",
+      "id": "2026-11-28-xer-round-trip-52",
+      "pillar": "build",
+      "format": "carousel",
+      "frames": [
+        "1080x1350"
+      ],
+      "length_s": 0,
+      "language": "en",
+      "motion_language": "system-diagram",
+      "idea": "How the P6 round trip is tested: 52 real-world P6 schedules go import, export, import through Solvarium's reader and writer; eight things must come back exact and all 52 did; the slide that shows the gap: no exported file has been opened in P6 itself yet. Close on the Export to P6 dialog's own \"Check round trip\" and fidelity warnings (xer-export-dialog.png only if the owner clears C52, else capture the dialog on a synthetic sample). Needs the owner's yes on saying \"real-world schedules\" (C36).",
+      "hook": "Slide 1: \"Import → export → import. 52 real P6 schedules. 0 failed.\"",
+      "takeaway": "A round trip is only proven for what you compare, so we list it, gap included.",
+      "claims": [
+        "C35",
+        "C36",
+        "C44",
+        "C66",
+        "C52"
+      ],
+      "captures": [
+        "xer-export-dialog.png"
+      ],
+      "storyboard": [],
+      "captions": {
+        "linkedin": "",
+        "x": "",
+        "instagram": "",
+        "tiktok": "",
+        "facebook": ""
+      },
+      "hashtags": [
+        "#BuildInPublic",
+        "#ProjectControls",
+        "#SoftwareTesting",
+        "#Scheduling"
+      ],
+      "cta": "Save this carousel.",
+      "status": "needs-rewrite",
+      "note": "Owner 2026-11-15: counts from client files (C36, C37) stay internal. Replace this post with one on public or synthetic data before its weekly batch."
+    },
+    {
+      "date": "2026-11-29",
+      "id": "2026-11-29-poll-who-owns-float",
+      "pillar": "question",
+      "format": "still",
+      "frames": [
+        "1080x1080",
+        "1080x1350"
+      ],
+      "length_s": 0,
+      "language": "en",
+      "motion_language": "kinetic-type",
+      "idea": "Poll: who owns float on the viewer's current project (Contractor, Employer, Shared, The contract is silent).",
+      "hook": "The question fills the still: \"Who owns the float on your current project?\" with four option chips.",
+      "takeaway": "Float ownership is a contract question before it is a scheduling one.",
+      "claims": [],
+      "captures": [],
+      "storyboard": [],
+      "captions": {
+        "linkedin": "",
+        "x": "",
+        "instagram": "",
+        "tiktok": "",
+        "facebook": ""
+      },
+      "hashtags": [
+        "#ConstructionContracts",
+        "#PlanningEngineer",
+        "#ProjectControls"
+      ],
+      "cta": "Vote in the poll or name your contract form in the comments.",
+      "status": "planned"
+    },
+    {
+      "date": "2026-11-30",
+      "id": "2026-11-30-where-we-lose",
+      "pillar": "proof",
+      "format": "carousel",
+      "frames": [
+        "1080x1350"
+      ],
+      "length_s": 0,
+      "language": "en",
+      "motion_language": "data-story",
+      "idea": "The misses, published: at 1,500 evaluations Solvarium reaches the best-known answer on 436 of 480 j30, 372 of 478 j60 and 229 of 598 j120 instances, 2.65 % above on average on the large set; j12051_2 still sits 6 days above its best known.",
+      "hook": "Slide 1: \"Where Solvarium loses\" over one bar: 229 of 598.",
+      "takeaway": "A benchmark that only shows wins is an advert; this one shows where the large schedules still lose.",
+      "claims": [
+        "C05",
+        "C06",
+        "C09",
+        "C10",
+        "C13"
+      ],
+      "captures": [],
+      "storyboard": [],
+      "captions": {
+        "linkedin": "",
+        "x": "",
+        "instagram": "",
+        "tiktok": "",
+        "facebook": ""
+      },
+      "hashtags": [
+        "#PSPLIB",
+        "#ResourceLeveling",
+        "#BuildInPublic",
+        "#ProjectControls"
+      ],
+      "cta": "Save this carousel.",
+      "status": "planned"
+    },
+    {
+      "date": "2026-12-01",
+      "id": "2026-12-01-fidic-20-2-1-28-days",
+      "pillar": "contract",
+      "format": "still",
+      "frames": [
+        "1080x1080",
+        "1080x1350"
+      ],
+      "length_s": 0,
+      "language": "en",
+      "motion_language": "kinetic-type",
+      "idea": "FIDIC 2017 20.2.1: the Notice of Claim is due no later than 28 days after becoming aware of the event, not after the delay ends; miss it and the other Party is discharged (20.2.5 lets the Engineer consider a waiver); the fully detailed claim follows within 84 days.",
+      "hook": "\"28 days from awareness. Not from the end of the delay.\"",
+      "takeaway": "Start the 28-day clock the day you know, and log it.",
+      "claims": [
+        "C56",
+        "C42"
+      ],
+      "captures": [],
+      "storyboard": [],
+      "captions": {
+        "linkedin": "",
+        "x": "",
+        "instagram": "",
+        "tiktok": "",
+        "facebook": ""
+      },
+      "hashtags": [
+        "#FIDIC",
+        "#ConstructionClaims",
+        "#ConstructionContracts",
+        "#PlanningEngineer"
+      ],
+      "cta": "Save this.",
+      "status": "planned"
+    },
+    {
+      "date": "2026-12-02",
+      "id": "2026-12-02-dcma-6-high-float",
+      "pillar": "tip",
+      "format": "video",
+      "frames": [
+        "1080x1920",
+        "1080x1350"
+      ],
+      "length_s": 20,
+      "language": "en",
+      "motion_language": "mechanism",
+      "idea": "DCMA #6 flags incomplete activities with total float over 44 working days; high float usually means a missing successor, which Solvarium's Cleanse flags (and tags level-of-effort candidates) instead of hiding.",
+      "hook": "Frame 0: an activity bar whose float tail runs off the frame edge past a post marked \"44 wd\".",
+      "takeaway": "Huge float is a question: what is this activity really meant to feed?",
+      "claims": [
+        "C15",
+        "C16",
+        "C17",
+        "C34"
+      ],
+      "captures": [],
+      "storyboard": [],
+      "captions": {
+        "linkedin": "",
+        "x": "",
+        "instagram": "",
+        "tiktok": "",
+        "facebook": ""
+      },
+      "hashtags": [
+        "#DCMA",
+        "#ScheduleQuality",
+        "#PlanningEngineer",
+        "#ProjectControls"
+      ],
+      "cta": "Follow for one planning fix a day.",
+      "status": "planned"
+    },
+    {
+      "date": "2026-12-03",
+      "id": "2026-12-03-drag-lab",
+      "pillar": "demo",
+      "format": "video",
+      "frames": [
+        "1080x1350",
+        "1920x1080"
+      ],
+      "length_s": 20,
+      "language": "en",
+      "motion_language": "mechanism",
+      "idea": "Drag is how many days an activity adds to the finish: on the four-activity teaching example, B is 5 days long but drags the finish by 3, and D, running beside it, by 0 (screen needed: Drag Lab on that example).",
+      "hook": "Frame 0: four bars A, B, C, D on a 10-day axis, B marked \"5 d long · drag ?\".",
+      "takeaway": "Duration tells you how long; drag tells you how much the finish cares.",
+      "claims": [
+        "C28",
+        "C48"
+      ],
+      "captures": [],
+      "storyboard": [],
+      "captions": {
+        "linkedin": "",
+        "x": "",
+        "instagram": "",
+        "tiktok": "",
+        "facebook": ""
+      },
+      "hashtags": [
+        "#CriticalPath",
+        "#PlanningEngineer",
+        "#ProjectControls",
+        "#Scheduling"
+      ],
+      "cta": "Comment or DM for early access.",
+      "status": "planned"
+    },
+    {
+      "date": "2026-12-04",
+      "id": "2026-12-04-senin-sabtu",
+      "pillar": "field",
+      "format": "video",
+      "frames": [
+        "1080x1920",
+        "1080x1350"
+      ],
+      "length_s": 18,
+      "language": "id",
+      "motion_language": "data-story",
+      "idea": "In Bahasa Indonesia: the same 30 sample activities and 93 working days finish 129 calendar days after the start on a Monday-Friday week and 108 on Monday-Saturday; the work calendar is an assumption that belongs in the schedule.",
+      "hook": "Frame 0: two calendar strips, \"Senin–Jumat\" and \"Senin–Sabtu\", both labelled \"93 hari kerja\", their ends not lined up.",
+      "takeaway": "Kalender kerja adalah asumsi: tulis di jadwal, jangan di kepala.",
+      "claims": [
+        "C22",
+        "C25"
+      ],
+      "captures": [],
+      "storyboard": [],
+      "captions": {
+        "linkedin": "",
+        "x": "",
+        "instagram": "",
+        "tiktok": "",
+        "facebook": ""
+      },
+      "hashtags": [
+        "#PerencanaanProyek",
+        "#Konstruksi",
+        "#Penjadwalan",
+        "#ManajemenProyek"
+      ],
+      "cta": "Ikuti untuk satu perbaikan jadwal setiap hari.",
+      "status": "planned"
+    },
+    {
+      "date": "2026-12-05",
+      "id": "2026-12-05-two-engines-one-answer",
+      "pillar": "build",
+      "format": "video",
+      "frames": [
+        "1080x1080",
+        "1080x1920"
+      ],
+      "length_s": 14,
+      "language": "en",
+      "motion_language": "system-diagram",
+      "idea": "The browser runs Solvarium's Rust engine compiled to WebAssembly by default, and it must equal the JS engine on golden files for CPM, levelling, costs, drag and the search.",
+      "hook": "Frame 0: two engine blocks, \"Rust → WebAssembly\" and \"JS\", feeding one \"=\" sign.",
+      "takeaway": "Two engines, one answer: the second engine exists to catch the first.",
+      "claims": [
+        "C40",
+        "C13"
+      ],
+      "captures": [],
+      "storyboard": [],
+      "captions": {
+        "linkedin": "",
+        "x": "",
+        "instagram": "",
+        "tiktok": "",
+        "facebook": ""
+      },
+      "hashtags": [
+        "#BuildInPublic",
+        "#Rust",
+        "#WebAssembly",
+        "#ProjectControls"
+      ],
+      "cta": "Follow for one planning fix a day.",
+      "status": "planned"
+    },
+    {
+      "date": "2026-12-06",
+      "id": "2026-12-06-poll-first-programme",
+      "pillar": "question",
+      "format": "still",
+      "frames": [
+        "1080x1080",
+        "1080x1350"
+      ],
+      "length_s": 0,
+      "language": "en",
+      "motion_language": "kinetic-type",
+      "idea": "Poll: how long did the viewer's last first programme take to be accepted (Within 21 days, 1-2 months, Longer, Still waiting), with FIDIC's 21-day review window as the reference.",
+      "hook": "\"How long did your last first programme take to get accepted?\"",
+      "takeaway": "Hearing how long acceptance takes in practice, against the 21 days FIDIC 2017 gives the Engineer.",
+      "claims": [
+        "C55"
+      ],
+      "captures": [],
+      "storyboard": [],
+      "captions": {
+        "linkedin": "",
+        "x": "",
+        "instagram": "",
+        "tiktok": "",
+        "facebook": ""
+      },
+      "hashtags": [
+        "#FIDIC",
+        "#PlanningEngineer",
+        "#ProjectControls"
+      ],
+      "cta": "Vote in the poll or tell us your story in the comments.",
+      "status": "planned"
+    },
+    {
+      "date": "2026-12-07",
+      "id": "2026-12-07-p6-dates-62-projects",
+      "pillar": "proof",
+      "format": "video",
+      "frames": [
+        "1080x1350",
+        "1080x1920"
+      ],
+      "length_s": 20,
+      "language": "en",
+      "motion_language": "data-story",
+      "idea": "On 62 real-world P6 projects, Solvarium's CPM matches the early start P6 stored on 132,873 of 132,885 activities, and each of the other 12 carries a written certificate. Needs the owner's yes on saying \"real-world projects\" (C37).",
+      "hook": "Frame 0: \"132,873 / 132,885\" huge, with \"early starts equal to the dates P6 stored\".",
+      "takeaway": "Parity means every difference has a reason you can read.",
+      "claims": [
+        "C37",
+        "C44",
+        "C50"
+      ],
+      "captures": [],
+      "storyboard": [],
+      "captions": {
+        "linkedin": "",
+        "x": "",
+        "instagram": "",
+        "tiktok": "",
+        "facebook": ""
+      },
+      "hashtags": [
+        "#ProjectControls",
+        "#PlanningAndScheduling",
+        "#BuildInPublic"
+      ],
+      "cta": "Follow for one planning fix a day.",
+      "status": "needs-rewrite",
+      "note": "Owner 2026-11-15: counts from client files (C36, C37) stay internal. Replace this post with one on public or synthetic data before its weekly batch."
+    },
+    {
+      "date": "2026-12-08",
+      "id": "2026-12-08-lds-where-the-number-lives",
+      "pillar": "contract",
+      "format": "carousel",
+      "frames": [
+        "1080x1350"
+      ],
+      "length_s": 0,
+      "language": "en",
+      "motion_language": "kinetic-type",
+      "idea": "Where liquidated damages live: FIDIC 2017 8.8 (rate in the Contract Data as a % of the final Contract Price, may be capped), NEC4 Option X7 (rate per day in the Contract Data), a 10 % cap common in the UAE and Saudi Arabia; and in Solvarium's EoT register the LD date = contract date + EoT awarded, time-barred claims excluded.",
+      "hook": "Slide 1: \"Your LD exposure is one line in the Contract Data. Find it.\"",
+      "takeaway": "Know where your LD rate and cap are written before the first delay, not after.",
+      "claims": [
+        "C57",
+        "C60",
+        "C61",
+        "C41"
+      ],
+      "captures": [],
+      "storyboard": [],
+      "captions": {
+        "linkedin": "",
+        "x": "",
+        "instagram": "",
+        "tiktok": "",
+        "facebook": ""
+      },
+      "hashtags": [
+        "#LiquidatedDamages",
+        "#ConstructionContracts",
+        "#FIDIC",
+        "#NEC4"
+      ],
+      "cta": "Save this carousel.",
+      "status": "planned"
+    },
+    {
+      "date": "2026-12-09",
+      "id": "2026-12-09-dcma-12-critical-path-test",
+      "pillar": "tip",
+      "format": "video",
+      "frames": [
+        "1080x1350",
+        "1080x1920"
+      ],
+      "length_s": 20,
+      "language": "en",
+      "motion_language": "mechanism",
+      "idea": "DCMA #12: delay one critical activity by 10 working days and the finish must move 10; on the Riverside Depot sample it does, in a network with a finish-no-later-than constraint it moves only +2, which means the critical path is not telling the truth.",
+      "hook": "Frame 0: a critical chain in --sv-crit with a \"+10 wd\" weight dropping onto its first bar.",
+      "takeaway": "If a 10-day delay does not move your finish 10 days, your critical path is not the real one.",
+      "claims": [
+        "C21",
+        "C22",
+        "C23",
+        "C29"
+      ],
+      "captures": [],
+      "storyboard": [],
+      "captions": {
+        "linkedin": "",
+        "x": "",
+        "instagram": "",
+        "tiktok": "",
+        "facebook": ""
+      },
+      "hashtags": [
+        "#DCMA",
+        "#CriticalPath",
+        "#PlanningEngineer",
+        "#ProjectControls"
+      ],
+      "cta": "Follow for one planning fix a day.",
+      "status": "planned"
+    },
+    {
+      "date": "2026-12-10",
+      "id": "2026-12-10-cleanse-before-after",
+      "pillar": "demo",
+      "format": "video",
+      "frames": [
+        "1080x1350",
+        "1920x1080"
+      ],
+      "length_s": 22,
+      "language": "en",
+      "motion_language": "cursor-demo",
+      "idea": "Cleanse turns quality findings into rule-based proposals on a draft copy, logs every change and re-runs DCMA before and after; negative float is listed, never relaxed for you (screen needed: Cleanse on a synthetic sample with findings).",
+      "hook": "Frame 0: a findings list with tags \"open end\", \"lead\", \"lag\", \"constraint\" and a \"Before\" score.",
+      "takeaway": "Fixes are proposals with a before and after, never silent edits.",
+      "claims": [
+        "C34",
+        "C15",
+        "C30"
+      ],
+      "captures": [],
+      "storyboard": [],
+      "captions": {
+        "linkedin": "",
+        "x": "",
+        "instagram": "",
+        "tiktok": "",
+        "facebook": ""
+      },
+      "hashtags": [
+        "#ScheduleQuality",
+        "#DCMA",
+        "#ProjectControls",
+        "#ConstructionTech"
+      ],
+      "cta": "Comment or DM for early access.",
+      "status": "planned"
+    },
+    {
+      "date": "2026-12-11",
+      "id": "2026-12-11-spider-file-field-by-field",
+      "pillar": "field",
+      "format": "video",
+      "frames": [
+        "1080x1920",
+        "1080x1350"
+      ],
+      "length_s": 20,
+      "language": "en",
+      "motion_language": "card-montage",
+      "idea": "For teams on Spider Project files: Solvarium opens them, computes 206 of the 212 Select fields, and on our test exports matched Spider's CPM on 131 of 131 checks and its levelled dates on 11 of 11 exports within 0.5 h (a small sample, said on screen). level-result-menu.png only if the owner clears C52.",
+      "hook": "Frame 0: \"206 / 212\" with real Select-field names flipping as cards behind it.",
+      "takeaway": "Your Spider file keeps its fields, and the numbers are checked against Spider's own exports.",
+      "claims": [
+        "C35",
+        "C38",
+        "C39",
+        "C50",
+        "C53",
+        "C52"
+      ],
+      "captures": [
+        "level-result-menu.png"
+      ],
+      "storyboard": [],
+      "captions": {
+        "linkedin": "",
+        "x": "",
+        "instagram": "",
+        "tiktok": "",
+        "facebook": ""
+      },
+      "hashtags": [
+        "#SpiderProject",
+        "#ProjectControls",
+        "#PlanningEngineer",
+        "#ResourceLeveling"
+      ],
+      "cta": "Follow for one planning fix a day.",
+      "status": "planned"
+    },
+    {
+      "date": "2026-12-12",
+      "id": "2026-12-12-the-model-never-edits",
+      "pillar": "build",
+      "format": "video",
+      "frames": [
+        "1080x1350"
+      ],
+      "length_s": 18,
+      "language": "en",
+      "motion_language": "system-diagram",
+      "idea": "How a chat request becomes a change: fixed rules first (normalizeArgs, resolveEditIntent), then a proposal with before and after, then the planner's Accept as one undo step; the rule parser must pass 37 planner requests in its tests.",
+      "hook": "Frame 0: a chat bubble entering a pipe of three gates; the last gate reads \"You: Accept\".",
+      "takeaway": "The model can suggest; by default only your Accept changes the schedule.",
+      "claims": [
+        "C30",
+        "C31",
+        "C32",
+        "C54"
+      ],
+      "captures": [],
+      "storyboard": [],
+      "captions": {
+        "linkedin": "",
+        "x": "",
+        "instagram": "",
+        "tiktok": "",
+        "facebook": ""
+      },
+      "hashtags": [
+        "#BuildInPublic",
+        "#AIagents",
+        "#ProjectControls"
+      ],
+      "cta": "Follow for one planning fix a day.",
+      "status": "planned"
+    },
+    {
+      "date": "2026-12-13",
+      "id": "2026-12-13-poll-second-opinion",
+      "pillar": "question",
+      "format": "still",
+      "frames": [
+        "1080x1080",
+        "1080x1350"
+      ],
+      "length_s": 0,
+      "language": "en",
+      "motion_language": "kinetic-type",
+      "idea": "Poll: before you submit, what do you most want a second opinion on (Logic, Resources, Critical path, Float)?",
+      "hook": "\"Before you submit, what do you most want a second opinion on?\"",
+      "takeaway": "The community tells us where a second opinion is worth most.",
+      "claims": [],
+      "captures": [],
+      "storyboard": [],
+      "captions": {
+        "linkedin": "",
+        "x": "",
+        "instagram": "",
+        "tiktok": "",
+        "facebook": ""
+      },
+      "hashtags": [
+        "#PlanningEngineer",
+        "#ProjectControls",
+        "#Scheduling"
+      ],
+      "cta": "Vote in the poll or tell us in the comments.",
+      "status": "planned"
+    },
+    {
+      "date": "2026-12-14",
+      "id": "2026-12-14-every-number-this-month",
+      "pillar": "proof",
+      "format": "carousel",
+      "frames": [
+        "1080x1350"
+      ],
+      "length_s": 0,
+      "language": "en",
+      "motion_language": "data-story",
+      "idea": "Recap: every number posted since 16 November, one per slide, with its setting and how to rerun or check it (only numbers that were actually posted; drop the C36 / C37 slides if the owner said no to them).",
+      "hook": "Slide 1: \"Every number we posted this month, and how to check it.\"",
+      "takeaway": "If you cannot rerun a number, do not trust it, ours included.",
+      "claims": [
+        "C02",
+        "C05",
+        "C06",
+        "C09",
+        "C10",
+        "C23",
+        "C24",
+        "C27"
+      ],
+      "captures": [],
+      "storyboard": [],
+      "captions": {
+        "linkedin": "",
+        "x": "",
+        "instagram": "",
+        "tiktok": "",
+        "facebook": ""
+      },
+      "hashtags": [
+        "#BuildInPublic",
+        "#ProjectControls",
+        "#PSPLIB",
+        "#DCMA"
+      ],
+      "cta": "Save this carousel.",
+      "status": "planned"
+    },
+    {
+      "date": "2026-12-15",
+      "id": "2026-12-15-nec4-61-3-eight-weeks",
+      "pillar": "contract",
+      "format": "video",
+      "frames": [
+        "1080x1920",
+        "1080x1350"
+      ],
+      "length_s": 16,
+      "language": "en",
+      "motion_language": "kinetic-type",
+      "idea": "NEC4 ECC 61.3: notify a compensation event within 8 weeks of becoming aware of the event or lose the extra time and money, unless it is one the Project Manager should have notified; Solvarium's contract tab keeps that notice clock.",
+      "hook": "Frame 0: an 8-week strip filling in --sv-accent towards its last cell, with \"8 weeks from when you became aware of the event\".",
+      "takeaway": "Notify early: the NEC4 clock runs from awareness of the event, not from your conclusion about it.",
+      "claims": [
+        "C59",
+        "C42"
+      ],
+      "captures": [],
+      "storyboard": [],
+      "captions": {
+        "linkedin": "",
+        "x": "",
+        "instagram": "",
+        "tiktok": "",
+        "facebook": ""
+      },
+      "hashtags": [
+        "#NEC4",
+        "#CompensationEvents",
+        "#ConstructionContracts",
+        "#PlanningEngineer"
+      ],
+      "cta": "Follow for one planning fix a day.",
+      "status": "planned"
+    }
+  ]
+}

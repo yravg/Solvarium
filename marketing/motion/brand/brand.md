@@ -8,7 +8,7 @@ Solvarium is scheduling and planning software for construction and offshore proj
 ## Mark and lockup
 - The mark is the real file `brand/logo/solvarium-mark.svg` (teal-to-indigo tile, three cascading bars, a link curve, an end dot). Never redraw, recolour, stretch or animate its inner shapes apart; animate the whole tile (scale, fade, position).
 - Lockup: mark + the word "Solvarium" in Inter 700, ink on light, white on dark. Tagline when room allows: "Scheduling & Planning Intelligence".
-- Module names keep their form: SolvaCPM, SolvaLevel (AIRL), SolvaOpt, SolvaSpider (RSC), SolvaRisk, SolvaForensic, SolvaHealth, SolvaCost, SolvaDrag, SolvaAgent. First mention carries the descriptor ("SolvaRisk, schedule risk analysis").
+- Module names keep their form: SolvaCPM, SolvaLevel (AIRL), SolvaOpt, SolvaSpider (RSC), SolvaRisk, SolvaForensic, SolvaHealth, SolvaCost, SolvaDrag. The AI assistant is **Skedy** in posts (owner decision 2026-11-15). First mention carries the descriptor ("SolvaRisk, schedule risk analysis"; "Skedy, Solvarium's planning assistant").
 
 ## Colour (tokens in `brand/brand.css`)
 - Light films: `--sv-paper` ground, `--sv-ink` text, `--sv-accent` for the one action. Dark films: `--sv-ink` ground, white text, `--sv-teal` / `--sv-indigo` for solver results.
@@ -21,14 +21,15 @@ Solvarium is scheduling and planning software for construction and offshore proj
 
 ## Voice: proof, not promises
 - Plain, specific, a planner talking to planners. Real units: days, working days, TF, data date, n / N (%).
-- Yes: "312 days in P6. 226 in Solvarium. Same activities, same resources." · "14 checks. 3 failed. Here is the fix for each."
+- Yes: "Critical path 92 days. One levelling pass 267. Solvarium's search 226. Best known 220: we show the gap." · "14 checks. 3 failed. Here is the fix for each."
+- Never PlanLab's "P6 312 · Spider 249" figures or any "P6 is X % longer" line: they are not reproduced (claims C07, C11).
 - No: "revolutionary", "AI-powered", "game-changer", "unlock", "seamless", "supercharge", rocket or fire emoji, any claim not in `claims.md`.
 
 ## Claims and names
 - Every number, feature and contract reference comes from `claims.md`, with its source. A sample project on screen says "Sample project" on screen.
 - Third-party names (Primavera P6, Oracle, Spider Project, Acumen, Deltek, Microsoft Project, Excel) only to say which files Solvarium opens or writes. No logos, no "certified", no "replaces". A benchmark names the setting and how to rerun it. Rules: `docs/brand/README-rebrand.md`, "Third-party names".
 - No web address on any visual until the owner picks the domain; captions say "link in comments" only when the owner gives the link.
-- Never client data: captures come only from the demo and sample projects listed in `materials/materials.md`.
+- Never client data: captures come only from the demo and sample projects listed in `materials/materials.md`. The 1km road #5 demo and the bundled P6 demo files are cleared for posts (owner, 2026-11-15). Counts measured on client files (the 52 round-tripped schedules, the 62 date-matched projects) stay internal.
 
 ## Formats
 | Where | Frame | Length |
