@@ -9,8 +9,8 @@ import { incrementalOf } from '../workspace/logic/calcState.js';
 import { cpmWithCalc } from '../workspace/logic/calcEngine.js';
 import { editRefusal, noteCapRefusal } from '../workspace/logic/editions.js'; // W-58: the edition's cap / Free Viewer rule, off unless an edition is chosen
 
-/** Derived fields of the App that every edit drops (a fresh object per call: the caches are mutated in place elsewhere). */
-export const CLEARED_ON_EDIT = () => ({ _opt: null, conv: [], log: [], _dragCache: {}, _critCache: null, _bk: null });
+/** Fields of the App that every edit drops: derived caches and the Data tab working draft (a fresh object per call: the caches are mutated in place elsewhere). */
+export const CLEARED_ON_EDIT = () => ({ _opt: null, conv: [], log: [], _dragCache: {}, _critCache: null, _bk: null, _draft: null });
 
 /** The view after an edit: back to the CPM, animation idle, selection / draft / Drag Lab results cleared, revisions bumped. */
 export const editedView = (s) => ({
