@@ -1,0 +1,108 @@
+# Treatment: 92 to 226 on j12051_2 (Monday proof film, hero of the week)
+
+**One thing it leaves behind:** a critical path with no resource limits is a promise; the levelled finish is the date, and an honest benchmark shows how far it is from the best known answer.
+
+**Frames:** 4:5 (1080 x 1350) for LinkedIn, X, Instagram feed, Facebook; 9:16 (1080 x 1920) for Reels, Stories, TikTok, Shorts. Same timeline, two layouts (one `L` layout object chosen by frame height; the 9:16 keeps essentials in x 56-940, y 250-1480). Length 23.0 s (calendar: 22; one extra second so every line can be read twice, see "Words").
+
+## Material (the product is the star)
+
+The film is the engine's own output on the public instance, not an illustration:
+
+- `data/make-data.mjs` runs the repo engine and writes `assets/data.js`: `solveCPM` (92 d), `airl` with the LST order (267 d), `runBenchSearch` warm-started from `app/public/best-order-227.json`, seed 12, 21,000 evaluations (226 d, audit clean). It throws if any number moves.
+- The four resource lanes are the real per-day usage of R1 to R4 (capacity 14, 15, 15, 15) in each of the three schedules. The critical-path schedule needs up to 49 / 55 / 57 / 57 units a day against those capacities: the white hatched overload in the hook is that real overload, day by day. Both levelled profiles sit at or under the line.
+- The bar chart keeps the product's own levelling-chart vocabulary (CPM bound teal, first pass indigo-soft, solver result indigo: the token comments in `brand/brand.css`).
+- No app capture: the subject is a number on a public file, and no screen shows j12051_2 (the landing captures are C51, not allowed). `captures.txt` is not needed.
+
+## Direction
+
+- **Language:** data-story (bars from zero, one label per landing, source line on screen) with mechanism inside it: the same lane objects transform from the CPM pile to the levelled profile (colour carries identity: teal = critical path, indigo-soft = one pass, indigo = Solvarium's search). Chart-morph with x-stretch: the pile is spread over the longer finish while the heights fall under the capacity line.
+- **Personality:** precise, energetic in cut, premium, technical, new. Linear-changelog precision with a keynote stop.
+- **Route:** continuous (one chart world, one camera), broken by a burst of four lane hits at 2.5-3.25 s and the 267 slam at 5.0 s. Departure from the storyboard, on purpose: the 267 bar and the 226 bar are ONE row (the search pulls the levelled bar back and leaves the one-pass length as a ghost), so the poster has two rows that read at once instead of three; every value the storyboard lists stays on screen.
+- **Ground:** `--sv-ink`, white type, `--sv-muted-dark` for small lines. No gradients, no glow. `--sv-crit` not used (nothing here is the critical path drawn in a Gantt).
+- **Music:** pulse minimalism (Reich): marimba eighths in two interlocking voices, piano and a held string chord, pizzicato bass, 120 BPM in 4/4, A minor to C major at the hero. No drums: the hits come from `OM.sfx`. Reason: a search that iterates is a pulse; the tracker films of the week use techno (Saturday), so the week does not sound alike.
+
+## Rhythm sheet (120 BPM, beat = 0.5 s)
+
+```
+stretch     time        beats   energy  events/bar  moves                                                     music
+hook        0.0-2.5     1-5     5       3           poster 92 on frame 0; lanes drop on beat 3 (1.5 s)        marimba motif alone, piano enters 1.5
+hit/burst   2.5-5.0     5-10    8       6           R1-R4 overload flash on eighths, bar end cracks, push 1.3x  strings + pizz, hit on each lane
+burst       5.0-8.5     10-17   9       4           267 slams 0->267 in 0.8 s, lanes spread under the line     full pulse, impact on 5.0
+hero        8.5-12.5    17-25   7       3           bar pulled back to 226, digits wipe once, setting line     lift to C major, hit at landing
+stop        12.5-13.0   25-26   1       0           nothing moves                                              band out, reverse swell
+best known  13.0-15.0   26-30   6       2           220 line drops, label                                      motif back, thin
+gap         15.0-17.5   30-35   6       2           push 2.4x into 220-226, "+6 d" bracket                       pulse returns
+poster      17.5-20.5   35-41   4       1           pull back to the whole chart, "Rerun it" line              held chord
+landing     20.5-23.0   41-46   3       1           chart exits left, mark + lockup + follow line              motif as the sonic logo, ring
+```
+
+Hook within 3 s: frame 0 already shows the 92 bar and the line; lanes land at 1.5 s, the hit at 2.5 s. Burst before 5 s: four lane hits and the crack between 2.5 and 3.25 s. Stop: 12.5-13.0. Peak: the 226 landing at about 9.6 s. Landing on the brand: 20.5 s.
+
+## Beat map
+
+| beat | time | what happens | move | sound |
+|---|---|---|---|---|
+| 1 | 0.00 | poster: headline, source line, 92 bar, huge "92", empty axis | (still, drift 1 %) | motif |
+| 3 | 1.50 | four lanes drop in under the bar (CPM usage, under-cap part teal) | y 40 -> 0, power4.out 0.4 s | thud |
+| 5 | 2.50 | headline -> "With 4 shared / resources, it can't"; R1 overload flashes white, hatch | flash 0.12 s, hatch stays | hit |
+| 5.5-6.5 | 2.75-3.25 | R2, R3, R4 flash in turn; bar end cracks (zig-zag draws, shard drops) | camera pushes 1.3x to the bar end over 1.5 s | hit x3, glitch on the crack |
+| 10 | 5.00 | headline -> "One levelling pass: / 267 days"; bar B grows 0 -> 267 in 0.8 s; lanes stretch to 267 and fall under the line; camera back to 1x; 92 shrinks to row size | power4.out | impact, whoosh |
+| 11.2 | 5.60 | "267" rises in its mask at the bar end | mask wipe | pop |
+| 17 | 8.50 | headline -> "Solvarium's search: / 226 days"; bar B pulled back to 226 over 1.6 s, turns indigo, leaves the 267 ghost; lanes compress to 226 | expo.out (long decelerating) | riser into the landing |
+| 19.2 | 9.60 | digits wipe 267 -> 226 once, at the landing | mask wipe | hit + chime |
+| 19.6 | 9.80 | setting line fades in under the headline | fade + rise | - |
+| 25 | 12.50 | stop: nothing moves | - | band out, reverse swell into 13.0 |
+| 26 | 13.00 | 220 dashed line drops through both rows, label "Best known 220"; headline "Best known: 220 days" | draw-on 0.3 s | thud |
+| 30 | 15.00 | camera pushes 2.4x into 220-226; bracket "+6 d" draws; headline "+6 days. / We show that too" | expo.inOut 0.9 s | draw, pop |
+| 35 | 17.50 | pull back to the whole chart (the poster); headline "Rerun it: PSPLIB / j12051_2 · seed 12" | expo.inOut 0.9 s | whoosh |
+| 41 | 20.50 | chart slides out left; mark tile scales in whole; "Solvarium", tagline, follow line | power2.in out 0.35 s; mark spring | chime |
+| 46 | 23.00 | end (signature in a free corner over the last 1.2 s) | - | ring |
+
+## Words (on screen, with times; 0.3 s a word + 0.5 s)
+
+| time | headline (Inter 800, 76 px, 2 lines) | small line (Inter 500, >= 32 px) | need | has |
+|---|---|---|---|---|
+| 0.0-2.5 | The critical path / says 92 days | PSPLIB j12051_2 · 120 activities · 4 resources | 2.3 s | 2.5 s (small line stays to 8.5) |
+| 2.5-5.0 | With 4 shared / resources, it can't | (same) | 2.3 s | 2.5 s |
+| 5.0-8.5 | One levelling pass: / 267 days | (same) | 2.0 s | 3.5 s |
+| 8.5-13.0 | Solvarium’s search: / 226 days | warm start from the stored 227 d order / seed 12 · 21,000 evaluations (from 9.5 to 20.5) | 1.7 s + 4.4 s | 4.5 s + 11 s |
+| 13.0-15.0 | Best known: / 220 days | (PSPLIB, 2020) beside the line label | 1.7 s | 2.0 s |
+| 15.0-17.5 | +6 days. / We show that too | | 2.3 s | 2.5 s |
+| 17.5-20.5 | Rerun it: PSPLIB / j12051_2 · seed 12 | | 2.6 s | 3.0 s |
+| 20.5-23.0 | Solvarium / Scheduling & Planning Intelligence / Follow for one planning fix a day | | 2.6 s | 2.5 s + the held lockup |
+
+Chart labels (Inter 600, 32 px): "Critical path" (row A), "One levelling pass" then "Solvarium's search" (row B), ghost tag "one pass 267", line tag "Best known 220 (PSPLIB, 2020)", axis "0 50 100 150 200 250 days", lane tags "R1 14" ... "R4 15", "capacity".
+
+Word changes against the storyboard: "Best known (PSPLIB, 2020): 220 days" is set as the headline "Best known: 220 days" with "(PSPLIB, 2020)" on the 220 line's tag, because the full line is 35 characters and breaks badly at 76 px. Same words, split in two places.
+
+## Claims on screen
+
+92 (C02), 267 (C03), 226 + setting line (C05), 227 inside the setting line (C04/C05), 220 and 2020 (C06), +6 days (C06: 226 is 6 days above 220), 120 activities and 4 resources (C01), seed 12 (C05). No PlanLab figure, no P6 or Spider number, no percentage.
+
+## Four stills
+
+- **hook** 0.0 s: the 92 bar, huge "92", the line and the source line; the lanes not yet in (they arrive at 1.5).
+- **hero** 9.8 s: the indigo 226 bar with its digits, the 267 ghost, lanes levelled, the setting line.
+- **densest** 3.4 s: four overloaded lanes in white hatch, the cracked bar end, pushed in.
+- **end** 22.0 s: mark, lockup, tagline, follow line; one corner free for the signature.
+
+## Continuity chain
+
+92 bar (frame 0) -> the lanes drop under it (same x axis) -> overload marks on the same lanes -> the camera pull-back carries into the 267 bar growing on the same axis; the lanes stretch with it -> the same bar is pulled back to 226 (one object, ghost left behind) -> the 220 line drops through the same rows -> push into the gap -> pull back to the same chart -> the chart slides out left as the mark scales in (the mark's three cascading bars answer the chart's bars).
+
+## As built (changes against the plan above)
+
+- The hook push snaps out of frame 0 (expo) and keeps drifting; the hit push is 0.6 s (expo) instead of 1.5 s; every hold drifts (2-6 %) about an anchor that keeps the whole chart inside the frame. Reason: `om qa` flagged a flat opening and dead holds on v1 (still 0-1.5 s, 5.8-8.3 s, 10-12.8 s).
+- The 267 digits leave as the pull-back starts and 226 rises as the bar lands, so "Solvarium's search" never sits beside 267.
+- The 220 tag, the six-day mark and "one pass 267" share one band under row B; the gap shot is a 1.75x push (1.6x in 9:16) that frames the tag, the hatched six days and the 226 digits together; what is out of that shot fades.
+- 9:16 has its own, more compact layout and its own camera track. Holds are slow vertical pans (up to 70 px) instead of zoom drifts, and the hit push is 1.22x drifting to 1.29x, anchored so the 92 and the four lanes stay inside y 590-1478. Every word and the lanes stay above y 1480 (the Reels/TikTok caption zone) and left of x 940 at every pose; measured on 18 stills from 0 to 20.4 s (2026-11-15, after the coordinator's note). The lane labels and the lanes title clear before the push, not during it.
+- The crack at 3.5 s lands with a short shake (6 px in 4:5, 9 px in 9:16, 0.3 s, a pure function of time).
+- Setting line corrected to "seed 12 · 21,000 evaluations" (claim C05 as corrected 2026-11-15); it now enters at 9.5 s so the hero still at 9.8 s carries it.
+
+## Director's notes (gate 6), after watching v3 (4:5) at speed and on the contact sheet
+
+1. **10.4-15 s is a slide**: one layout held five seconds with only a drift. Fixed: an audit playhead walks the levelled lanes day by day (10.3-12.2 s) and lands "audit clean" (claim C05: the 226 order passes the audit), with a count tick and a ding; the 220 line then drops on the next beat.
+2. **The opening second barely moves** (0.2 in `om qa`). Fixed: the hook push now snaps out of frame 0 on an expo ease; frame 0 itself is unchanged (the poster).
+3. **The six-day bracket reads as a glitch**: a 15 px glyph under the bar. Fixed: no bracket; the six days are hatched on the bar (the same hatch as the overload: one mark for "more than") and the "+6 d" label points at them with a leader.
+
+Left as is, on purpose: the end card is a still lockup for 2.5 s (a landing, `om qa` lists it as an end-card hold).
