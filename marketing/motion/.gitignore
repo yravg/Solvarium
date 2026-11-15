@@ -9,3 +9,5 @@ posts/**/assets/sound.wav
 *.mov
 review/
 posts/**/vendor/
+posts/**/assets/brand/
+posts/**/assets/captures/

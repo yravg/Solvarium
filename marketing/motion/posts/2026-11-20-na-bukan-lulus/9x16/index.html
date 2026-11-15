@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="id" data-composition-variables='[
+  {"id":"hook","type":"string","label":"Hook line","default":"Tanpa baseline, 3 dari 14 cek DCMA tidak bisa dihitung","group":"Words"},
+  {"id":"hook2","type":"string","label":"Hook tension line","default":"N/A ≠ lulus","group":"Words"},
+  {"id":"slamA","type":"string","label":"Slam (big)","default":"N/A","group":"Words"},
+  {"id":"slamB","type":"string","label":"Slam (pill words)","default":"bukan berarti","group":"Words"},
+  {"id":"slamC","type":"string","label":"Slam (last word)","default":"lulus","group":"Words"},
+  {"id":"proof","type":"string","label":"Proof line","default":"Di Solvarium: ditandai N/A, lengkap dengan alasannya","group":"Words"},
+  {"id":"sample","type":"string","label":"Sample badge","default":"Proyek contoh · Riverside Depot","group":"Words"},
+  {"id":"uiLabel","type":"string","label":"App sentence label","default":"Teks di aplikasi:","group":"Words"},
+  {"id":"uiSentence","type":"string","label":"App sentence (quality.sc_how_nc, ID)","default":"Pemeriksaan yang tidak dapat dihitung (misalnya tanpa baseline) dikeluarkan dari skor, bukan dianggap lulus.","group":"Words"},
+  {"id":"q1","type":"string","label":"Advice 1 question","default":"Jadwal pertama?","group":"Words"},
+  {"id":"a1","type":"string","label":"Advice 1 answer","default":"N/A itu wajar","group":"Words"},
+  {"id":"q2","type":"string","label":"Advice 2 question","default":"Jadwal sudah di-update?","group":"Words"},
+  {"id":"a2","type":"string","label":"Advice 2 answer","default":"Muat baseline-nya dulu","group":"Words"},
+  {"id":"follow","type":"string","label":"Follow line","default":"Ikuti untuk satu perbaikan jadwal setiap hari","group":"Words"},
+  {"id":"endHold","type":"number","label":"End hold (s)","default":2.9,"min":2,"max":6,"step":0.1,"group":"Timing"}
+]'>
+<head>
+<meta charset="utf-8">
+<title>N/A bukan berarti lulus</title>
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/om.js"></script>
+<link rel="stylesheet" href="assets/brand/brand.css">
+<style id="om-fonts">
+@font-face { font-family: "Inter"; src: url("assets/fonts/Inter-var.woff") format("woff"); font-weight: 100 900; font-style: normal; }
+</style>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--sv-paper); }
+  #film { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--sv-paper); color: var(--sv-ink); font-family: var(--sv-font); font-weight: 500; }
+  .cnt .n, .tile .no, .card .fno { font-variant-numeric: tabular-nums; }
+  .abs { position: absolute; }
+  #stage { position: absolute; inset: 0; }
+
+  .head { position: absolute; margin: 0; font-weight: 800; letter-spacing: -0.025em; line-height: 1.08; }
+  .head .ln { display: block; overflow: hidden; padding: .04em 0 .18em; margin-bottom: -.16em; }
+  .head .ln > span { display: inline-block; white-space: nowrap; }
+  .hook2 { position: absolute; margin: 0; font-weight: 900; letter-spacing: -0.03em; line-height: 1; opacity: 0; white-space: nowrap; }
+  .hook2 b { color: var(--sv-accent); font-weight: 900; }
+
+  .tile { position: absolute; border-radius: 18px; background: var(--sv-white); box-shadow: inset 0 0 0 2px var(--sv-line); }
+  .tile .no { position: absolute; left: 22px; top: 18px; font-weight: 700; letter-spacing: -0.02em; color: var(--sv-ink); }
+  .tile .sig { position: absolute; inset: 0; border-radius: 18px; box-shadow: inset 0 0 0 6px var(--sv-teal); background: var(--sv-teal-soft); opacity: 0; }
+  .tile.na { background: var(--sv-ink); box-shadow: none; }
+  .tile.na .no { color: var(--sv-white); }
+  .tile.na .sig { background: transparent; }
+  .tile .na-t { position: absolute; left: 22px; bottom: 18px; font-weight: 800; color: var(--sv-white); letter-spacing: -0.01em; }
+  .tile .shadow { position: absolute; inset: 0; border-radius: 18px; box-shadow: 0 22px 40px rgba(15,23,42,.28); opacity: 0; }
+  .lock { position: absolute; display: flex; align-items: center; gap: 22px; }
+  .lock span { font-weight: 700; letter-spacing: -0.02em; color: var(--sv-ink); }
+
+  .card { position: absolute; transform-origin: 0 0; }
+  .card .flip { position: absolute; inset: 0; transform-origin: 50% 50%; }
+  .card .face { position: absolute; inset: 0; border-radius: 22px; }
+  .card .front { background: var(--sv-ink); color: var(--sv-white); }
+  .card .front > div { opacity: 0; }
+  .card .back { background: var(--sv-white); box-shadow: inset 0 0 0 2px var(--sv-line), 0 18px 36px rgba(15,23,42,.10); opacity: 0; }
+  .card .bar { position: absolute; left: 0; top: 0; bottom: 0; width: 12px; border-radius: 22px 0 0 22px; background: var(--sv-ink); }
+  .card .fno { position: absolute; left: 40px; top: 50%; transform: translateY(-50%); font-weight: 800; letter-spacing: -0.02em; }
+  .card .fna { position: absolute; right: 40px; top: 50%; transform: translateY(-50%); font-weight: 800; }
+  .card .t1 { position: absolute; left: 44px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
+  .card .t2 { position: absolute; left: 44px; font-weight: 500; color: var(--sv-muted); white-space: nowrap; }
+  .card .t2 b { font-weight: 700; color: var(--sv-accent); }
+  .card .pill { position: absolute; right: 28px; border-radius: 999px; background: var(--sv-ink); color: var(--sv-white); font-weight: 700; padding: 8px 22px; }
+
+  .flood { position: absolute; inset: 0; background: var(--sv-ink); opacity: 0; }
+  .slam { position: absolute; font-weight: 900; letter-spacing: -0.045em; line-height: .92; color: var(--sv-white); opacity: 0; }
+  .slam .big { display: block; transform-origin: 0% 60%; }
+  .slam .row { display: block; margin-top: .14em; white-space: nowrap; opacity: 0; }
+  .slam .pillw { display: inline-block; background: rgba(14,165,164,0); color: #ffffff; border-radius: .2em; padding: .02em .14em .08em; margin: 0 .04em 0 -.14em; }
+
+  .panel { position: absolute; background: var(--sv-white); border-radius: 18px; box-shadow: inset 0 0 0 2px var(--sv-line), 0 24px 50px rgba(15,23,42,.10); overflow: hidden; transform-origin: 50% 0; opacity: 0; }
+  .cap { position: relative; background-image: url("assets/captures/riverside-dcma14-id-checks.png"); background-repeat: no-repeat; }
+  .caprow { position: relative; border-top: 2px solid var(--sv-line); }
+  .tag { position: absolute; border-radius: 999px; background: var(--sv-ink); color: var(--sv-white); font-weight: 600; letter-spacing: .01em; padding: 9px 24px; opacity: 0; white-space: nowrap; }
+  .focus { position: absolute; left: 10px; top: 0; border-radius: 14px; box-shadow: inset 0 0 0 5px var(--sv-teal); opacity: 0; }
+
+  .lbl { position: absolute; font-weight: 600; color: var(--sv-muted); letter-spacing: .01em; opacity: 0; white-space: nowrap; }
+  .sq { position: absolute; border-radius: 16px; color: var(--sv-white); font-weight: 700; display: flex; align-items: center; justify-content: center; letter-spacing: -0.02em; opacity: 0; }
+  .cnt { position: absolute; opacity: 0; }
+  .cnt .n { display: block; font-weight: 800; letter-spacing: -0.04em; line-height: 1; opacity: 0; }
+  .cnt .w { display: block; font-weight: 600; color: var(--sv-ink); margin-top: 6px; opacity: 0; }
+  .cnt .dot { position: absolute; left: 0; border-radius: 10px; }
+  .quote { position: absolute; margin: 0; font-weight: 500; line-height: 1.32; color: var(--sv-ink); opacity: 0; }
+  .hlp { border-radius: .18em; padding: 0 .1em; margin: 0 -.1em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+
+  .adv { position: absolute; opacity: 0; }
+  .adv .q { display: block; font-weight: 600; color: var(--sv-accent); overflow: hidden; }
+  .adv .a { display: block; font-weight: 800; letter-spacing: -0.02em; line-height: 1.04; overflow: hidden; padding-bottom: .08em; }
+  .adv .q > span, .adv .a > span { display: inline-block; white-space: nowrap; }
+
+  .end { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; text-align: center; opacity: 0; }
+  .end > * { opacity: 0; }
+  .end img { display: block; }
+  .end .word { font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+  .end .tagline { font-weight: 500; color: var(--sv-muted); letter-spacing: .01em; }
+  .end .follow { font-weight: 600; line-height: 1.32; }
+</style>
+</head>
+<body>
+<div id="film" data-composition-id="film" data-width="1080" data-height="1920">
+  <audio id="om-sound" src="assets/sound.wav" data-start="0" data-duration="23" data-track-index="8" data-volume="1"></audio>
+  <div id="stage"></div>
+</div>
+
+<script>
+(function () {
+  const V = OM.vars();
+  const root = document.getElementById('film');
+  const H = Number(root.getAttribute('data-height'));
+  const P = H > 1600;                       // 9:16 when true, 4:5 otherwise: one timeline, two layouts
+  const pv = (p, f) => (P ? p : f);
+  const stage = document.getElementById('stage');
+  const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  const el = (tag, cls, style, html, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; if (style) Object.assign(e.style, style); if (html != null) e.innerHTML = html; (parent || stage).appendChild(e); return e; };
+  const px = (n) => n + 'px';
+  const id = (e, name) => { e.setAttribute('data-om-id', name); return e; };
+
+  // ---------- layout (9:16 | 4:5) ----------
+  const L = {
+    x: 72, w: pv(864, 936),
+    headY: pv(252, 72), headSize: pv(80, 72),
+    tile: pv(184, 184), gap: 14, gridY: pv(568, 336), hook2Y: pv(1372, 1146), hook2S: pv(80, 76),
+    cardH: pv(214, 196), cardY: pv([600, 844, 1088], [380, 600, 820]),
+    slamY: pv(560, 300), slamBig: pv(300, 270), slamRow: pv(118, 112),
+    proofY: pv(300, 80), proofSize: pv(78, 72), proofLines: ['Di Solvarium:', 'ditandai N/A, lengkap', 'dengan alasannya'],
+    tagY: pv(574, 344), panelY: pv(646, 412), capS: 2.0,
+    lblY: pv(600, 250), sqY: pv(668, 320), sq: 116, sqGap: 8,
+    dotY: pv(690, 330), cntY: pv(732, 372), cntN: pv(180, 150), qlY: pv(1036, 642), quoteY: pv(1090, 692), quoteSize: pv(50, 48),
+    adv1Y: pv(560, 330), adv2Y: pv(960, 700), advA: pv(94, 96), advQ: pv(54, 50),
+    endY: pv(560, 300)
+  };
+
+  // ---------- hook: the line, the 14 modules (rows of 4-4-4-2), the tension line, the lockup in the free slot ----------
+  const head = id(el('h1', 'head', { left: px(L.x), top: px(L.headY), width: px(L.w), fontSize: px(L.headSize) },
+    ['Tanpa baseline,', '3 dari 14 cek DCMA', 'tidak bisa dihitung'].map((s) => `<span class="ln"><span>${esc(s)}</span></span>`).join('')), 'hook');
+  head.setAttribute('data-om-var', 'hook');
+  const NA = [11, 13, 14];
+  const tiles = [], tileBox = {};
+  for (let i = 1; i <= 14; i++) {
+    const r = Math.floor((i - 1) / 4), c = (i - 1) % 4, x = L.x + c * (L.tile + L.gap), y = L.gridY + r * (L.tile + L.gap), na = NA.includes(i);
+    const t = id(el('div', 'tile' + (na ? ' na' : ''), { left: px(x), top: px(y), width: px(L.tile), height: px(L.tile) },
+      `<div class="shadow"></div><div class="sig"></div><div class="no" style="font-size:52px">#${i}</div>` + (na ? `<div class="na-t" style="font-size:50px">N/A</div>` : '')), 'tile-' + i);
+    tiles.push(t); tileBox[i] = { x, y, w: L.tile, h: L.tile };
+  }
+  const slotX = L.x + 2 * (L.tile + L.gap), slotY = L.gridY + 3 * (L.tile + L.gap);
+  const lock = id(el('div', 'lock', { left: px(slotX + 8), top: px(slotY + L.tile / 2 - 40) }, `<img src="assets/brand/solvarium-mark.svg" width="80" height="80" alt=""><span style="font-size:44px">Solvarium</span>`), 'lockup-hook');
+  const hook2 = id(el('p', 'hook2', { left: px(L.x), top: px(L.hook2Y), fontSize: px(L.hook2S) }, esc(V.hook2).replace('≠', '<b>≠</b>')), 'hook2');
+
+  // ---------- the three cards (the app's own check names, which it keeps in English) ----------
+  const CARDS = [{ no: 11, name: 'Missed tasks', need: 'perlu tanggal baseline' }, { no: 13, name: 'CPLI', need: 'perlu tanggal selesai baseline' }, { no: 14, name: 'BEI', need: 'perlu tanggal baseline' }];
+  const cards = CARDS.map((c, k) => {
+    const y = L.cardY[k], h = L.cardH;
+    const card = id(el('div', 'card', { left: px(L.x), top: px(y), width: px(L.w), height: px(h), opacity: 0 },
+      `<div class="flip">
+         <div class="face front"><div class="fno" style="font-size:${pv(84, 80)}px">#${c.no}</div><div class="fna" style="font-size:${pv(64, 60)}px">N/A</div></div>
+         <div class="face back"><div class="bar"></div>
+           <div class="t1" style="font-size:${pv(60, 58)}px;top:${pv(38, 32)}px">#${c.no} ${esc(c.name)}</div>
+           <div class="t2" style="font-size:44px;top:${pv(122, 112)}px">${esc(c.need).replace('baseline', '<b>baseline</b>')}</div>
+           <div class="pill" style="font-size:36px;top:${pv(34, 28)}px">N/A</div>
+         </div>
+       </div>`), 'card-' + c.no);
+    return { el: card, y, h, no: c.no };
+  });
+
+  // ---------- slam on an ink field ----------
+  const flood = el('div', 'flood', {});
+  const slam = id(el('div', 'slam', { left: px(L.x), top: px(L.slamY) },
+    `<span class="big" style="font-size:${L.slamBig}px">${esc(V.slamA)}</span>
+     <span class="row" style="font-size:${L.slamRow}px"><span class="pillw">${esc(V.slamB)}</span></span>
+     <span class="row" style="font-size:${L.slamRow}px">${esc(V.slamC)}</span>`), 'slam');
+  const slamRows = slam.querySelectorAll('.row');
+
+  // ---------- proof: the real capture (Riverside Depot, app in Bahasa Indonesia), rows #11, #13, #14 cut and laid large ----------
+  const proof = id(el('h2', 'head', { left: px(L.x), top: px(L.proofY), width: px(L.w), fontSize: px(L.proofSize), opacity: 0 }, L.proofLines.map((s) => `<span class="ln"><span>${esc(s)}</span></span>`).join('')), 'proof');
+  proof.setAttribute('data-om-var', 'proof');
+  const S = L.capS, IW = 2034, IH = 848;
+  const cap = (x, y, w, h, extra) => `<div class="cap" style="width:${Math.round(w * S)}px;height:${Math.round(h * S)}px;background-size:${IW * S}px ${IH * S}px;background-position:${-x * S}px ${-y * S}px;${extra || ''}"></div>`;
+  let rowsHtml = cap(0, 0, L.w / S, 46) + cap(0, 48, L.w / S, 44);   // the app's column headers ("Hasil", "Cek") and the "DCMA 14 (DCMA-EA PAM 200.1)" band
+  const ROWY = { 11: 634, 13: 742, 14: 796 };
+  for (const n of [11, 13, 14]) {
+    const y = ROWY[n];
+    const reason = n === 13 ? cap(965, y + 10, 200, 32) + cap(1166, y + 10, 352, 32) : cap(965, y + 10, 200, 32);   // #13's reason on two lines, cut at its "·"
+    rowsHtml += `<div class="caprow" data-om-id="caprow-${n}" style="padding:8px 0 14px 22px">${cap(18, y + 1, 374, 49)}${reason}</div>`;
+  }
+  const panel = id(el('div', 'panel', { left: px(L.x), top: px(L.panelY), width: px(L.w) }, rowsHtml), 'capture');
+  const focus = id(el('div', 'focus', { width: px(L.w - 20) }, '', panel), 'capture-focus');
+  const tag = id(el('div', 'tag', { left: px(L.x), top: px(L.tagY), fontSize: px(34) }, esc(V.sample)), 'sample-badge');
+
+  // ---------- count (Riverside Depot, C23) and the app's own sentence ----------
+  const RES = { 1: 'p', 2: 'p', 3: 'f', 4: 'p', 5: 'p', 6: 'p', 7: 'p', 8: 'p', 9: 'p', 10: 'i', 11: 'n', 12: 'p', 13: 'n', 14: 'n' };
+  const COL = { p: 'var(--sv-accent)', f: 'var(--sv-crit)', i: 'var(--sv-muted)', n: 'var(--sv-ink)' };
+  const cLabel = id(el('div', 'lbl', { left: px(L.x), top: px(L.lblY), fontSize: px(36) }, esc(V.sample)), 'count-label');
+  const sqs = [];
+  for (let i = 1; i <= 14; i++) {
+    const r = Math.floor((i - 1) / 7), c = (i - 1) % 7;
+    sqs.push(el('div', 'sq', { left: px(L.x + c * (L.sq + L.sqGap)), top: px(L.sqY + r * (L.sq + L.sqGap)), width: px(L.sq), height: px(L.sq), background: COL[RES[i]], fontSize: px(42) }, '#' + i));
+  }
+  const GROUPS = [{ k: 'p', n: 9, w: 'lulus' }, { k: 'f', n: 1, w: 'gagal' }, { k: 'i', n: 1, w: 'info' }, { k: 'n', n: 3, w: 'N/A' }];
+  const colW = L.w / 4, dot = 32;
+  const cnts = GROUPS.map((g, k) => id(el('div', 'cnt', { left: px(L.x + k * colW), top: px(L.cntY), width: px(colW) },
+    `<span class="dot" style="top:${L.dotY - L.cntY}px;width:${dot}px;height:${dot}px;background:${COL[g.k]}"></span><span class="n" style="font-size:${L.cntN}px">${g.n}</span><span class="w" style="font-size:${pv(44, 42)}px">${g.w}</span>`), 'count-' + g.w));
+  const qLabel = id(el('div', 'lbl', { left: px(L.x), top: px(L.qlY), fontSize: px(36) }, esc(V.uiLabel)), 'ui-label');
+  const SENT = String(V.uiSentence), HL = 'bukan dianggap lulus', hlAt = SENT.indexOf(HL);
+  const quote = id(el('p', 'quote', { left: px(L.x), top: px(L.quoteY), width: px(L.w), fontSize: px(L.quoteSize) },
+    '“' + (hlAt >= 0 ? esc(SENT.slice(0, hlAt)) + `<span class="hlp" id="hlq" style="font-weight:700">${esc(HL)}</span>` + esc(SENT.slice(hlAt + HL.length)) : esc(SENT)) + '”'), 'ui-sentence');
+  quote.setAttribute('data-om-var', 'uiSentence');
+
+  // ---------- advice ----------
+  const adv = (q, aHtml, y, name) => id(el('div', 'adv', { left: px(L.x), top: px(y), width: px(L.w) }, `<span class="q" style="font-size:${L.advQ}px"><span>${esc(q)}</span></span><span class="a" style="font-size:${L.advA}px"><span>${aHtml}</span></span>`), name);
+  const adv1 = adv(V.q1, esc(V.a1), L.adv1Y, 'advice-1');
+  const adv2 = adv(V.q2, esc(V.a2).replace('baseline-nya ', 'baseline-nya<br>'), L.adv2Y, 'advice-2');
+
+  // ---------- end ----------
+  const end = el('div', 'end', { top: px(L.endY) },
+    `<img src="assets/brand/solvarium-mark.svg" width="${pv(176, 160)}" height="${pv(176, 160)}" alt="" data-om-id="mark">
+     <div class="word" style="font-size:${pv(108, 100)}px;margin-top:${pv(44, 36)}px" data-om-id="wordmark">Solvarium</div>
+     <div class="tagline" style="font-size:${pv(36, 34)}px;margin-top:${pv(22, 18)}px" data-om-id="tagline">Scheduling &amp; Planning Intelligence</div>
+     <div class="follow" style="font-size:${pv(50, 48)}px;margin-top:${pv(120, 84)}px" data-om-id="follow"><span class="hlp" id="ik">${esc(V.follow).replace('perbaikan ', 'perbaikan<br>')}</span></div>`);
+
+  // ================= timeline, 120 BPM (one beat = 0.5 s) =================
+  const T = { cards: 2.0, flips: [2.8, 3.6, 4.4], slam: 6.0, proof: 7.95, count: 11.65, morph: 12.2, sent: 12.7, hlq: 14.85, advice: 17.15, adv2: 18.05, end: 20.1, ik: 21.88 };
+  const TOTAL = 20.1 + V.endHold;
+  OM.music({ product: 'data', variant: 0, bpm: 120, drop: 'slam', ending: 'button', energy: { hook: 0.55, cards: 0.7, slam: 1, proof: 0.75, count: 0.8, advice: 0.62, end: 0.5 } });
+  const tl = gsap.timeline({ paused: true, defaults: { ease: 'expo.out', immediateRender: false } });
+  const SPR = OM.spring(0.12);
+
+  // hook 0.0-2.0: the poster; a teal signal scans 1 -> 14; "N/A ≠ lulus" rises under the grid at 1.0; the three N/A modules lift
+  tl.addLabel('scene:hook', 0);
+  tiles.forEach((t, i) => {
+    const at = 0.04 + i * 0.07, sig = t.querySelector('.sig');
+    tl.fromTo(sig, { opacity: 0 }, { opacity: 1, duration: 0.06, ease: 'power2.out' }, at).fromTo(sig, { opacity: 1 }, { opacity: 0, duration: 0.4, ease: 'power2.in' }, at + 0.14);
+    OM.sfx('tick', at, { gain: NA.includes(i + 1) ? 0.5 : 0.28, pan: -0.5 + (i / 13) });
+  });
+  tl.fromTo(hook2, { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.55, ease: SPR }, 1.0);
+  OM.sfx('pop', 1.04, { note: 2, gain: 0.55 });
+  NA.forEach((n, k) => {
+    const t = tiles[n - 1], at = 1.25 + k * 0.06;
+    tl.fromTo(t, { scale: 1, y: 0 }, { scale: 1.08, y: -8, duration: 0.5, ease: SPR }, at).fromTo(t.querySelector('.shadow'), { opacity: 0 }, { opacity: 1, duration: 0.4, ease: 'power2.out' }, at);
+    OM.sfx('pop', at + 0.08, { note: k + 4, gain: 0.5 });
+  });
+  tiles.forEach((t, i) => { if (!NA.includes(i + 1)) tl.fromTo(t, { opacity: 1 }, { opacity: 0.35, duration: 0.5, ease: 'power2.out' }, 1.35); });
+
+  // cards 2.0-6.0: the three modules fly out into full-width cards; the focus steps 11 -> 13 -> 14 and each card flips
+  tl.addLabel('scene:cards', T.cards);
+  OM.sfx('whoosh', T.cards + 0.22, { gain: 0.5 });
+  tiles.forEach((t, i) => { if (!NA.includes(i + 1)) tl.fromTo(t, { opacity: 0.35, scale: 1 }, { opacity: 0, scale: 0.9, duration: 0.4, ease: 'power3.out' }, T.cards + (i % 4) * 0.03); });
+  tl.fromTo([lock, hook2], { opacity: 1, y: 0 }, { opacity: 0, y: 30, duration: 0.25, ease: 'power2.in' }, T.cards);
+  cards.forEach((c, k) => {
+    const b = tileBox[c.no], at = T.cards + k * 0.12, s = 1.08;
+    tl.set(tiles[c.no - 1], { opacity: 0 }, at).set(c.el, { opacity: 1 }, at)
+      .fromTo(c.el, { x: b.x - b.w * (s - 1) / 2 - L.x, y: b.y - 8 - b.h * (s - 1) / 2 - c.y, scaleX: b.w * s / L.w, scaleY: b.h * s / c.h }, { x: 0, y: 0, scaleX: 1, scaleY: 1, duration: 0.55 }, at)
+      .fromTo(c.el.querySelectorAll('.front > div'), { opacity: 0 }, { opacity: 1, duration: 0.2, ease: 'power1.out' }, at + 0.22);
+    OM.sfx('thud', at + 0.2, { gain: 0.55, pan: -0.3 + k * 0.3 });
+  });
+  cards.forEach((c, k) => {
+    const at = T.flips[k], f = c.el.querySelector('.flip');
+    tl.fromTo(f, { scale: 1 }, { scale: 1.035, duration: 0.35, ease: 'power3.out' }, at - 0.2)
+      .fromTo(f, { scale: 1.035 }, { scale: 1, duration: 0.35, ease: 'power3.inOut' }, k < 2 ? T.flips[k + 1] - 0.2 : 5.35)
+      .fromTo(f, { rotationX: 0 }, { rotationX: 90, transformPerspective: 1400, duration: 0.14, ease: 'power2.in' }, at)
+      .set(f.querySelector('.front'), { opacity: 0 }, at + 0.14).set(f.querySelector('.back'), { opacity: 1 }, at + 0.14)
+      .fromTo(f, { rotationX: -90 }, { rotationX: 0, transformPerspective: 1400, duration: 0.42 }, at + 0.14);
+    OM.sfx('pop', at + 0.18, { note: 5 + k, gain: 0.55 });
+  });
+
+  // stop 5.5-6.0, then the drop at 6.0: the ink field, "N/A" on the hit, the subline 170 ms later on the same spring
+  tl.addLabel('scene:slam', T.slam);
+  tl.set(flood, { opacity: 1 }, T.slam).set([head, ...cards.map((c) => c.el)], { opacity: 0 }, T.slam).set(slam, { opacity: 1 }, T.slam)
+    .fromTo(slam.querySelector('.big'), { scale: 1.5, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.55, ease: SPR }, T.slam)
+    .fromTo(slamRows, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.55, ease: SPR, stagger: 0.08 }, T.slam + 0.17)
+    .fromTo(slam.querySelector('.pillw'), { backgroundColor: 'rgba(14,165,164,0)', color: 'rgb(255,255,255)' }, { backgroundColor: 'rgba(14,165,164,1)', color: 'rgb(15,23,42)', duration: 0.25, ease: 'power2.out' }, T.slam + 0.5)
+    .fromTo(stage, { x: 0, y: 0 }, { x: 6, y: -4, duration: 0.04, ease: 'none' }, T.slam + 0.05)
+    .fromTo(stage, { x: 6, y: -4 }, { x: -5, y: 3, duration: 0.04, ease: 'none' }, T.slam + 0.09)
+    .fromTo(stage, { x: -5, y: 3 }, { x: 3, y: -1, duration: 0.04, ease: 'none' }, T.slam + 0.13)
+    .fromTo(stage, { x: 3, y: -1 }, { x: 0, y: 0, duration: 0.06, ease: 'none' }, T.slam + 0.17)
+    .fromTo(slam, { scale: 1, transformOrigin: '0% 50%' }, { scale: 1.025, duration: 1.8, ease: 'sine.inOut' }, T.slam + 0.15);
+  OM.sfx('impact', T.slam + 0.03, { gain: 0.9 });
+  OM.sfx('subdrop', T.slam + 0.03, { gain: 0.6, dur: 1.2 });
+  OM.sfx('pop', T.slam + 0.52, { note: 8, gain: 0.5 });
+
+  // proof 7.95-11.6: the ink field lifts; the product's own three rows, held 3 s, the focus stepping row to row
+  tl.addLabel('scene:proof', T.proof);
+  tl.fromTo([flood, slam], { y: 0 }, { y: -H, duration: 0.45, ease: 'expo.inOut' }, T.proof).set([flood, slam], { opacity: 0 }, T.proof + 0.47);
+  OM.sfx('whip', T.proof + 0.15, { gain: 0.45 });
+  tl.set(proof, { opacity: 1 }, T.proof + 0.44)
+    .fromTo(proof.querySelectorAll('.ln > span'), { yPercent: 110 }, { yPercent: 0, duration: 0.6, stagger: 0.07 }, T.proof + 0.45)
+    .fromTo(panel, { opacity: 0, y: 70 }, { opacity: 1, y: 0, duration: 0.6 }, T.proof + 0.5)
+    .fromTo(panel.querySelectorAll('.caprow'), { opacity: 0, x: -36 }, { opacity: 1, x: 0, duration: 0.5, stagger: 0.14 }, T.proof + 0.65)
+    .fromTo(tag, { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.45, ease: SPR }, T.proof + 0.95)
+    .fromTo(panel, { scale: 1 }, { scale: 1.03, duration: 2.6, ease: 'sine.inOut' }, T.proof + 0.9);
+  tl.set(proof.querySelectorAll('.ln > span'), { yPercent: 110 }, 0.001);
+  const rowEls = [...panel.querySelectorAll('.caprow')];
+  const rowBox = rowEls.map((r) => ({ y: r.offsetTop + 4, h: r.offsetHeight - 6 }));
+  const F0 = T.proof + 1.45;
+  // one box, sized for the first row; a taller row is reached with scaleY (transforms only)
+  focus.style.height = px(rowBox[0].h); focus.style.transformOrigin = '50% 0%';
+  tl.set(focus, { y: rowBox[0].y }, 0.001).fromTo(focus, { opacity: 0, scale: 1.06 }, { opacity: 1, scale: 1, duration: 0.3 }, F0);
+  [1, 2].forEach((k) => tl.fromTo(focus, { y: rowBox[k - 1].y, scaleY: rowBox[k - 1].h / rowBox[0].h }, { y: rowBox[k].y, scaleY: rowBox[k].h / rowBox[0].h, duration: 0.32, ease: 'expo.inOut' }, F0 + k * 0.7));
+  OM.sfx('shutter', T.proof + 0.55, { gain: 0.5 });
+  [0, 1, 2].forEach((k) => OM.sfx('tick', F0 + 0.05 + k * 0.7, { gain: 0.5 }));
+  // out by 11.6: nothing of the proof is left when the count's first word enters at 11.65
+  tl.fromTo([proof, panel, tag], { opacity: 1 }, { opacity: 0, duration: 0.12, ease: 'power2.in' }, 11.46);
+
+  // count 11.65-17.0: Riverside Depot's 14 results, collapsed into the count line; the app's own sentence, whole, for 4 s
+  tl.addLabel('scene:count', T.count);
+  tl.fromTo(cLabel, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.4 }, T.count);
+  sqs.forEach((s, i) => tl.fromTo(s, { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.4, ease: OM.spring(0.1) }, T.count + i * 0.02));
+  OM.sfx('hit', T.count + 0.02, { gain: 0.5 });
+  const dotPos = {}; GROUPS.forEach((g, k) => { dotPos[g.k] = { x: L.x + k * colW, y: L.dotY }; });
+  sqs.forEach((s, i) => {
+    const k = RES[i + 1], r = Math.floor(i / 7), c = i % 7, sx = L.x + c * (L.sq + L.sqGap), sy = L.sqY + r * (L.sq + L.sqGap), d = dotPos[k];
+    tl.fromTo(s, { color: 'rgba(255,255,255,1)' }, { color: 'rgba(255,255,255,0)', duration: 0.12, ease: 'power1.in' }, T.morph - 0.12)
+      .fromTo(s, { x: 0, y: 0, scale: 1 }, { x: d.x - sx - (L.sq - dot) / 2, y: d.y - sy - (L.sq - dot) / 2, scale: dot / L.sq, duration: 0.45, ease: 'expo.inOut' }, T.morph + c * 0.012)
+      .set(s, { opacity: 0 }, T.morph + 0.62);
+  });
+  OM.sfx('whoosh', T.morph + 0.15, { gain: 0.35 });
+  cnts.forEach((c, k) => {
+    tl.set(c, { opacity: 1 }, T.morph + 0.4)
+      .fromTo(c.querySelector('.n'), { yPercent: 40, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.45 }, T.morph + 0.4 + k * 0.05)
+      .fromTo(c.querySelector('.w'), { opacity: 0 }, { opacity: 1, duration: 0.3, ease: 'power1.out' }, T.morph + 0.45 + k * 0.05);
+    OM.sfx('tick', T.morph + 0.45 + k * 0.05, { gain: 0.5, pan: -0.45 + k * 0.3 });
+  });
+  tl.fromTo(qLabel, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.35 }, T.sent)
+    .fromTo(quote, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45 }, T.sent + 0.05);
+  OM.sfx('pop', T.sent + 0.1, { note: 3, gain: 0.4 });
+  OM.sfx('draw', T.hlq + 0.02, { dur: 0.22, gain: 0.4 });
+  tl.fromTo([cLabel, ...cnts, qLabel, quote], { opacity: 1 }, { opacity: 0, duration: 0.12, ease: 'power2.in' }, 16.9);
+
+  // advice 17.15-20.0
+  tl.addLabel('scene:advice', T.advice);
+  tl.set([...adv1.querySelectorAll('.q > span, .a > span'), ...adv2.querySelectorAll('.q > span, .a > span')], { yPercent: 115 }, 0.001)
+    .set(adv1, { opacity: 1 }, T.advice - 0.02).set(adv2, { opacity: 1 }, T.adv2 - 0.02)
+    .fromTo(adv1.querySelectorAll('.q > span, .a > span'), { yPercent: 115 }, { yPercent: 0, duration: 0.55, stagger: 0.08 }, T.advice)
+    .fromTo(adv2.querySelectorAll('.q > span, .a > span'), { yPercent: 115 }, { yPercent: 0, duration: 0.55, stagger: 0.08 }, T.adv2)
+    .fromTo([adv1, adv2], { opacity: 1 }, { opacity: 0, duration: 0.12, ease: 'power2.in' }, 19.86);
+  OM.sfx('pop', T.advice + 0.12, { note: 3, gain: 0.5 });
+  OM.sfx('pop', T.adv2 + 0.12, { note: 5, gain: 0.5 });
+
+  // end 20.1-23.0: the mark, whole; then the follow line, then its pill
+  tl.addLabel('scene:end', T.end);
+  const img = end.querySelector('img');
+  tl.set(end, { opacity: 1 }, T.end - 0.01)
+    .fromTo(img, { scale: 0.5, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, ease: OM.spring(0.1) }, T.end)
+    .fromTo(end.querySelector('.word'), { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 }, T.end + 0.2)
+    .fromTo(end.querySelector('.tagline'), { opacity: 0 }, { opacity: 1, duration: 0.5, ease: 'power1.out' }, T.end + 0.35)
+    .fromTo(end.querySelector('.follow'), { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.55 }, T.end + 0.5);
+  OM.sfx('chime', T.end + 0.15, { gain: 0.6 });
+  OM.sfx('pop', T.ik + 0.07, { note: 8, gain: 0.45 });
+  tl.to({}, { duration: TOTAL - (T.end + 1.05) }, T.end + 1.05);
+
+  // computed every frame: the two teal pills (pure functions of t)
+  const wipe = (t, t0) => { const p = Math.min(1, Math.max(0, (t - t0) / 0.22)); return 1 - Math.pow(1 - p, 3); };
+  const pill = (e) => e <= 0 ? 'none' : `linear-gradient(90deg, #0ea5a4 ${(e * 100).toFixed(2)}%, rgba(14,165,164,0) ${(e * 100).toFixed(2)}%)`;
+  const hlq = document.getElementById('hlq'), ik = document.getElementById('ik');
+  OM.clock(tl, (t) => { if (hlq) hlq.style.backgroundImage = pill(wipe(t, T.hlq)); ik.style.backgroundImage = pill(wipe(t, T.ik)); }, TOTAL, 0);
+  window.__timelines['film'] = tl;
+})();
+</script>
+</body>
+</html>
