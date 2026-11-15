@@ -1,0 +1,100 @@
+{
+  "week_of": "2026-11-16",
+  "timezone": "Asia/Jakarta",
+  "ready_by": "07:30",
+  "canvas": "https://claude.ai/artifact/Lpoqzjy4VfzFAKHxkmVzyH",
+  "how_to_fetch": "Artifact tool: action read, url = canvas, path = asset_id; it saves the file locally. Captions: posts/<post>/POST.md.",
+  "days": {
+    "2026-11-17": {
+      "post": "2026-11-17-fidic-8-3-first-programme",
+      "status": "final",
+      "review": "3 fresh reviews (cap): readability 7, variety 7; hook, motion, composition, accuracy, brand, sound >= 8",
+      "files": [
+        {
+          "name": "2026-11-17_fidic-8-3_carousel-4x5.pdf",
+          "asset_id": "7b8a022df8e1039e95204faa6962120c",
+          "use": "LinkedIn document post (PDF carousel)"
+        },
+        {
+          "name": "2026-11-17_fidic-8-3_slide-01-4x5.png",
+          "asset_id": "9b18552c298fc3164fb3c53f256dd20b",
+          "use": "Instagram / Facebook carousel, in order"
+        },
+        {
+          "name": "2026-11-17_fidic-8-3_slide-02-4x5.png",
+          "asset_id": "dfe25df4880feef3578eac5693011f96",
+          "use": "Instagram / Facebook carousel, in order"
+        },
+        {
+          "name": "2026-11-17_fidic-8-3_slide-03-4x5.png",
+          "asset_id": "6f23842be75c598c2bd48e56c90a28c5",
+          "use": "Instagram / Facebook carousel, in order"
+        },
+        {
+          "name": "2026-11-17_fidic-8-3_slide-04-4x5.png",
+          "asset_id": "a2492e3ba01b75f48bb7df7a7f921a3d",
+          "use": "Instagram / Facebook carousel, in order"
+        },
+        {
+          "name": "2026-11-17_fidic-8-3_slide-05-4x5.png",
+          "asset_id": "0095c688eff749b83ba904833c3ffd2c",
+          "use": "Instagram / Facebook carousel, in order"
+        },
+        {
+          "name": "2026-11-17_fidic-8-3_slide-06-4x5.png",
+          "asset_id": "1ea006ab72f91d43d2706cd7d1c97857",
+          "use": "Instagram / Facebook carousel, in order"
+        },
+        {
+          "name": "2026-11-17_fidic-8-3_slide-07-4x5.png",
+          "asset_id": "6d566fdfa484beee9ecc2aeb8e090420",
+          "use": "Instagram / Facebook carousel, in order"
+        },
+        {
+          "name": "2026-11-17_fidic-8-3_teaser-9x16.mp4",
+          "asset_id": "73d2fb282f3404fd9dd19d2ac6f4e4a1",
+          "use": "Reels, TikTok, YouTube Shorts, Stories; X"
+        }
+      ]
+    },
+    "2026-11-20": {
+      "post": "2026-11-20-na-bukan-lulus",
+      "status": "final",
+      "review": "PASS in round 2 (every axis >= 8); polish checked by the lead",
+      "files": [
+        {
+          "name": "2026-11-20_na-bukan-lulus_4x5.mp4",
+          "asset_id": "3dfcc92d8b8acab37b78c71d2fd006c3",
+          "use": "LinkedIn, Instagram / Facebook feed, X"
+        },
+        {
+          "name": "2026-11-20_na-bukan-lulus_9x16.mp4",
+          "asset_id": "d015c0f40ee426f13c4f849f277d4340",
+          "use": "Reels, TikTok, YouTube Shorts, Stories"
+        }
+      ]
+    },
+    "2026-11-22": {
+      "post": "2026-11-22-poll-which-dcma-check-fails",
+      "status": "final",
+      "review": "3 fresh reviews (cap): hook 7; readability, composition, brand 8; accuracy 9",
+      "files": [
+        {
+          "name": "2026-11-22_poll-dcma_4x5.png",
+          "asset_id": "71570d769dd8dc9bcaf8f44fab9cfcc1",
+          "use": "LinkedIn, Instagram feed"
+        },
+        {
+          "name": "2026-11-22_poll-dcma_1x1.png",
+          "asset_id": "88a2dff0ee831994e10f99029f637f17",
+          "use": "X, Facebook, Instagram feed"
+        },
+        {
+          "name": "2026-11-22_poll-dcma_9x16.png",
+          "asset_id": "6f057838e3422628794e63aa7c6fb2dc",
+          "use": "Stories (ask: Reply)"
+        }
+      ]
+    }
+  }
+}
