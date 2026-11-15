@@ -78,3 +78,6 @@ docs/design/home-tab-canvas/renders/
 /app/schedgen.local/
 # real-app tutorial videos (app/scripts/record-tutorials.mjs output copied for the Tutorials window; large binaries, never committed)
 /app/public/tutorials/
+
+# one-file offline copy of the landing site (node site/bundle.mjs)
+site/out/

@@ -541,8 +541,8 @@
       btn.setAttribute('aria-busy', 'true'); btn.disabled = true;
       msg.textContent = tr('js.sending');
       const data = new FormData(form);
-      const done = () => {
-        msg.textContent = tr('js.sent'); msg.classList.add('ok');
+      const done = (text) => {
+        msg.textContent = text || tr('js.sent'); msg.classList.add('ok');
         if (finalLock) finalLock.classList.add('shut');
         if (formTag) { formTag.hold = false; kick(formTag, 6); }
         setPose($('#final-skedy'), 'pose-cheer', 3200);
@@ -550,6 +550,7 @@
       };
       try {
         if (data.get('company_url')) { done(); return; } // honeypot: pretend, send nothing
+        if (location.protocol === 'file:') { done(tr('js.offline') + (CONFIG.contactEmail ? ' ' + tr('js.orEmail', { email: CONFIG.contactEmail }) : '')); return; } // one-file copy opened from disk: no server, say so
         let res;
         if (CONFIG.formEndpoint) res = await fetch(CONFIG.formEndpoint, { method: 'POST', body: data, headers: { Accept: 'application/json' } });
         else res = await fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(data).toString() });
