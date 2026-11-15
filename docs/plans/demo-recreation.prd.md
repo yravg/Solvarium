@@ -32,6 +32,8 @@ and in Solvarium, so a buyer can check the claim themselves.
 | `solvarium-cloud` | private | The paid layer, like ArtCraft's: hosted AI credits, signed installers and updates, sync, the owner gate, hosted Team / Enterprise. |
 | `solvarium-internal` | private | Vendor originals, client fixtures, release keys, owner notes. Never mirrored. |
 
+Prices of the paid layer and every other buyable option: [pricing-catalogue.md](pricing-catalogue.md) (`app/src/billing/catalog.js`).
+
 This repo (`yravg/yravgSolvarium`) stays the working repo until the owner splits it; the split is not part of this card.
 
 ## 4. Inventory (counts only)
