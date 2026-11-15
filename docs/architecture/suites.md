@@ -126,6 +126,10 @@ Moved verbatim from CLAUDE.md "Commands" on 2026-10-16. The hot commands (test:e
   sheet), MCP protocol versions, stdio, the browser console (`solv console`: token, Host, Origin, loopback), Streamable HTTP (401 / 403 / 405 / 413 / 429, quota, tenants), CLI = MCP = core on the golden
   calls, `bridge.contract.json`. With `YRA_MCP_CMD` set it replays against yraverageMilestone (schema hashes, `yra.chart.create` /
   `yra.chart.render`); without it prints "skipped (YRA_MCP_CMD unset)".
+- `npm run test:bridge-enterprise` — bridge enterprise layer (BRG-13..17, docs/handoff/solv-bridge.md): `solv.plan.solve` / `stage` on a hand-computed
+  plan (holiday, crane cap 1: CPM 2027-01-08, levelled 2027-01-12; SS / FF lags, SNET, cycle / unknown refusals, determinism), toolset-scoped
+  keys, OAuth 2.1 (RFC 9728 / 8414 / 7591 metadata, PKCE S256, single-use code and nonce, rotating refresh, RFC 7009 revoke, hashes only),
+  x-request-id, JSON access log without arguments, token-guarded `/metrics`, and the client SDK (`server/bridge/client.mjs`).
 - `test:contract-agreement` (CT-07): Contract tab Agreement + Milestones. Sample agreement seed (`makeAgreement`: every pack and library form valid, notice periods and schedule defaults from forms.js, blank real create) and every UI string key present in English and Indonesian.
 - `test:contract-data` (CT-04): Contract tab data. Every library contract has a forms row with unconfirmed clauses listed in `verify`, Exhibit C defaults run as an excChecks pack for every form, Exhibit A (6-12 unique items) for each of the 12 industry packs, default form is a valid library id.
 - `test:contract-exhibits` (CT-07): Contract tab Exhibit A scope view (seed, link coverage, validation, filter, CSV) and Exhibit C live run (schedule facts, form-default overrides, evidence and ticks, submission calendar).

@@ -1,6 +1,6 @@
 {
   "app": "solvarium",
-  "bridgeVersion": "1.3.0",
+  "bridgeVersion": "1.4.0",
   "peer": {
     "app": "yraverageMilestone",
     "uses": [
