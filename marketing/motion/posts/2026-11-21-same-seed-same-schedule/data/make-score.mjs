@@ -1,28 +1,16 @@
 // The om-score (ABC) for the film: minimal techno at 120 BPM, every stretch exactly the picture's length in eighths.
 // usage: node data/apply-score.mjs (writes it into both index.html files)
-// name, eighths, voices on, and the bar's character
+// Round 3: hook 0-3 s, burst 3-5 (stops half a beat early), engine 5-8.5 (half-time build, clap roll into the drop),
+// lock 8.5-9.5 (the drop), audit 9.5-12.5, fold 12.5-15.25 (kick on the end lines, then the ring).
 const SEG = [
-  ['hook', 10, 'hook'], ['burst', 10, 'full'], ['seed', 16, 'half'], ['pow', 12, 'drop'], ['fold', 14, 'out'],
+  ['hook', 12, '!mf!', { KK: 'C,,2 C,,2 C,,2 C,,2 C,,2 C,,2', HT: 'z ^A,, z ^A,, z ^A,, z ^A,, z ^A,, z ^A,,', CL: 'z12', BS: 'z12', ST: 'z4 [Ace]/z/z z2 [Ace]/z/z z2' }],
+  ['burst', 8, '!f!', { KK: 'C,,2 C,,2 C,,2 C,, z', HT: 'z ^A,, z ^A,, z ^A,, z z', CL: 'z2 ^D,,2 z2 ^D,, z', BS: 'A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ A,,/A,,/ z', ST: '[Ace]/z/z [Ace]/z/z [Ace]/z/z [Ace]/z/ z' }],
+  ['engine', 14, '!p!', { KK: 'C,,2 z2 C,,2 z2 C,,2 z2 C,,2', HT: 'z ^F,, z ^F,, z ^F,, z ^F,, z ^F,, z ^F,, z ^F,,', CL: 'z8 ^D,,/^D,,/^D,,/^D,,/ ^D,,/^D,,/^D,,/^D,,/ ^D,,2', BS: 'A,,2 A,,2 A,,2 A,,2 A,,2 A,,2 A,,2', ST: '!filter(! [Ace]12 !filter)! z2' }],
+  ['lock', 4, '!ff!', { KK: 'C,,2 C,,2', HT: 'z ^A,, z ^A,,', CL: 'z2 ^D,,2', BS: 'A,,/A,,/z/A,,/ A,,/A,,/z/A,,/', ST: '!accent! [Ace]/z/z [Ace]/z/z' }],
+  ['audit', 12, '!f!', { KK: 'C,,2 C,,2 C,,2 C,,2 C,,2 C,,2', HT: 'z ^A,, z ^A,, z ^A,, z ^A,, z ^A,, z ^A,,', CL: 'z2 ^D,,2 z2 ^D,,2 z2 ^D,,2', BS: 'A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ A,,/A,,/z/A,,/', ST: '[Ace]/z/z [Ace]/z/z [Ace]/z/z [GBd]/z/z [GBd]/z/z [GBd]/z/z' }],
+  ['fold', 11, '!mp!', { KK: 'C,,2 C,,2 C,,2 C,,2 z3', HT: 'z ^A,, z ^A,, z ^A,, z ^A,, z3', CL: 'z11', BS: 'A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ z7', ST: '[Ace]11' }],
 ];
-const beats = (n) => n / 2;
-const V = { KK: [], HT: [], CL: [], BS: [], ST: [] };
-for (const [name, n, mode] of SEG) {
-  const m = `[M:${n}/8]`, b = beats(n);
-  const rep = (s, k) => Array.from({ length: k }, () => s).join(' ');
-  const kick = mode === 'half' ? Array.from({ length: b }, (_, i) => (i % 2 ? 'z2' : 'C,,2')).join(' ')
-    : mode === 'out' ? 'C,,2 C,,2 C,,2 C,,2 z6' : rep('C,,2', b);
-  const hats = mode === 'out' ? `z ^A,, z ^A,, z ^A,, z ^A,, z6` : mode === 'half' ? rep('z ^F,,', b) : rep('z ^A,,', b);
-  const claps = mode === 'full' || mode === 'drop' ? Array.from({ length: b }, (_, i) => (i % 2 ? '^D,,2' : 'z2')).join(' ') : `z${n}`;
-  const bass = mode === 'hook' ? `z${n}` : mode === 'out' ? 'A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ z10'
-    : mode === 'half' ? rep('A,,2', b) : rep('A,,/A,,/z/A,,/', b);
-  const stab = mode === 'hook' ? 'z2 [Ace]/z/z z6' : mode === 'full' ? rep('[Ace]/z/z', b) : mode === 'drop' ? '!accent! [Ace]/z/z [Ace]/z/z [Ace]/z/z ' + rep('[GBd]/z/z', b - 3)
-    : mode === 'half' ? `!filter(! [Ace]${n - 2} !filter)! z2` : `[Ace]${n}`;
-  const dyn = { hook: '!mf!', full: '!f!', half: '!p!', drop: '!ff!', out: '!mp!' }[mode];
-  // the burst stops half a beat before the cut: the held breath before "why"
-  const cut = (x) => (mode === 'full' ? x.replace(/\s*\S+$/, ' z') : x);
-  V.KK.push(`${m} !mark:${name}! ${dyn} ${mode === 'full' ? 'C,,2 C,,2 C,,2 C,,2 C,, z' : kick}`); V.HT.push(`${m} ${dyn} ${cut(hats)}`); V.CL.push(`${m} ${dyn} ${claps}`); V.BS.push(`${m} ${dyn} ${mode === 'full' ? 'A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ A,,/A,,/ z' : bass}`); V.ST.push(`${m} ${dyn} ${mode === 'full' ? '[Ace]/z/z [Ace]/z/z [Ace]/z/z [Ace]/z/z [Ace]/z/ z' : stab}`);
-}
 const head = { KK: 'inst=drums kit=808 gain=0.9', HT: 'inst=drums kit=808 gain=0.55', CL: 'inst=drums kit=808 gain=0.6', BS: 'inst=synbass gain=0.75', ST: 'inst=sqlead gain=0.32' };
-let out = 'X:1\nT:Solvarium · same seed, same schedule\nM:4/4\nL:1/8\nQ:1/4=120\nK:Am\n';
-for (const v of Object.keys(V)) out += `V:${v} ${head[v]}\n${V[v].join(' | ')} |\n`;
+let out = 'X:1\nT:Solvarium · same stored order, 227 days\nM:4/4\nL:1/8\nQ:1/4=120\nK:Am\n';
+for (const v of Object.keys(head)) out += `V:${v} ${head[v]}\n` + SEG.map(([name, n, dyn, b]) => `[M:${n}/8] ${v === 'KK' ? `!mark:${name}! ` : ''}${dyn} ${b[v]}`).join(' | ') + ' |\n';
 process.stdout.write(out);
