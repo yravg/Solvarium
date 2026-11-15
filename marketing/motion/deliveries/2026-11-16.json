@@ -125,6 +125,23 @@
         }
       ]
     },
+    "2026-11-21": {
+      "post": "2026-11-21-same-seed-same-schedule",
+      "status": "final",
+      "review": "3 fresh reviews (cap), then objective fixes checked by the lead: hook 6, readability 7, motion 5, variety 7, composition 6, brand 7; accuracy 9, sound 8 (round 3 scores, given before the fixes)",
+      "files": [
+        {
+          "name": "2026-11-21_same-seed_4x5.mp4",
+          "asset_id": "747f5ea27a9805f0de0906349ad814b3",
+          "use": "LinkedIn, Instagram / Facebook feed, X"
+        },
+        {
+          "name": "2026-11-21_same-seed_9x16.mp4",
+          "asset_id": "b22b73cb67d0058f6d1ce3b2dcc6d865",
+          "use": "Reels, TikTok, YouTube Shorts, Stories"
+        }
+      ]
+    },
     "2026-11-22": {
       "post": "2026-11-22-poll-which-dcma-check-fails",
       "status": "final",
