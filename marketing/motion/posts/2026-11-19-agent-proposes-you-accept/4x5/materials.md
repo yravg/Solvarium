@@ -1,0 +1,17 @@
+# Materials
+
+Every product pixel after the typing is a real capture of Solvarium on the Riverside Depot sample (the engine's own synthetic project), with Skedy docked beside the Gantt, answering from its built-in rules. Taken by `marketing/motion/tools/capture.mjs skedy-piling` at deviceScaleFactor 4; listed in `marketing/motion/materials/materials.md`; copied here by `tools/prep.sh` from `../captures.txt`. Recording of the same session: `materials/skedy-piling.mp4`.
+
+| File | Used for |
+|---|---|
+| `assets/captures/skedy-composer-typed-4x.png` | traced for the composer the film types into (same box, border, radius, 12 px Inter at 4x, same line break, the teal send button) |
+| `assets/captures/skedy-thread-4x.png` | the request bubble with its #Piling pill; Skedy's reply (cropped below its first line, whose "3 edits" is not a claim) |
+| `assets/captures/skedy-edits-4x.png` | rows A7 9wd → 11wd, A8 8wd → 10wd; the Finish 93wd → 95wd (+2) cell (cost and overload cells left out) |
+| `assets/captures/skedy-proposal-4x.png` | the Accept / Reject row (cropped below the line with a calendar date) |
+| `assets/captures/skedy-gantt-piling-before-4x.png`, `-after-`, `-undone-` | Gantt rows A7 and A8 (grid to DUR; bars) before, after Accept, after Undo |
+| `assets/captures/skedy-kpi-dur-93-4x.png`, `skedy-kpi-dur-95-4x.png` | status-bar DUR chip |
+| `assets/captures/skedy-toast-accepted-4x.png` | the toast "Accepted · 93 → 95 wd" |
+| `assets/captures/skedy-ribbon-undo-4x.png` | the ribbon's Undo |
+| `assets/brand/skedy-head.svg`, `skedy.svg`, `solvarium-mark.svg` | Skedy's real mascot files and the mark, as they are |
+
+Code adds the composer and its typing, the cursor, the highlights, the camera, the words and the sound.
