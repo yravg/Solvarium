@@ -166,3 +166,72 @@ Also asked for:
   - The `calendar.json` captions carry round-1 wording.
   - `materials/riverside-gantt-lags-before-4x.png` is untracked in git.
   - No capture of the C42 notice clock exists.
+
+## Round 3 review and final changes (cap reached; ships with readability 7 / variety 7 stated)
+
+### Round 3 (fresh reviewer): RETURN
+
+Scores: hook 8, readability 7, motion 8, variety 7, composition 8, accuracy 8, brand 8, sound 8. On the carousel alone only variety missed.
+
+The reviewer's three worst problems:
+1. **The teaser's hook (0.0 to 2.1 s) left before it could be read.** About 25 words were on screen at once and all cleared at 2.1 s.
+2. **The teaser's DCMA scene showed "N/A" with no reason** (C18's point is "N/A with the reason").
+3. **Slide 2 repeated slide 1's clocks**, printed "21 days" three times, and drew the Engineer's 21 days under yours from the same left edge.
+
+Smaller notes:
+- FIDIC 8.3 says "initial programme".
+- "You" and "Engineer" name one side by pronoun and the other by role.
+- Slide 4's marker 1 hid the link it labels.
+- The two payoff lines had no hit of their own.
+- There were two reds: the drawn cards used #dc2626, while the product's critical bars are #c2410c.
+
+### Final changes (only the coordinator's objective list; no further review)
+
+1. **Terms.**
+   - "Initial programme" replaces "first programme" in this post's slides, teaser and captions. The teaser's only use was its cut sub-line.
+   - The clocks are labelled "Contractor (you) · 28 days" and "Engineer · 21 days" on slides 1 and 2 and in the teaser. The teaser keeps its second lines: "from receiving the Notice of commencement" and "from receiving your programme".
+2. **Slide 2, rebuilt on slide 1's 49-day time axis.**
+   - A thin teal row for your 28 days.
+   - A dashed "Programme received" mark where it ends.
+   - From that mark: the Engineer's 21 ink cells (tall), and the 14 outlined cells for a revised programme. Each row is labelled to its left: "Engineer · 21 days" and "14 days for a revised programme".
+   - The giant "21 days" numeral is gone, and the headline stays. "21 days" now appears twice on the slide (the row label and the headline), not three times.
+3. **Teaser DCMA scene.** The line is now "No baseline yet: / N/A, not a pass" (C18's reason). It lands at 11.9 s and holds 3.1 s; the panel stays cropped large.
+4. **Teaser opening.**
+   - The line "Two clocks on your first programme" is cut.
+   - Frame 0 is the headline alone, large and centred (the poster). It rises into place at 1.2 s.
+   - The two clocks arrive at 1.65 s, and the 28 days fill from 1.75 to 2.4 s.
+   - "Day 28" lands on a hit at 2.5 s, and the scene changes at 3.0 s. That is on the beat, a little earlier than the suggested 3.3 s, so the film stays inside 18.7 s without shortening the ask.
+   - Everything after moves 1.0 s later.
+   - The film is 18.5 s. The ask still holds 3.0 s.
+   - The music now rings out under the end card (`ending: 'ring'`), so the silent tail is gone.
+5. **Cheap ones.**
+   - **Slide 4:** marker 1 moved beside the red link, which is now visible.
+   - **Payoff hits:** "Deemed No-objection." gets a stamp (8.36 s) and "Your programme becomes the Programme." a thud (8.71 s).
+   - **Critical red:** I picked the product's colour. The drawn programme cards on slides 3 and 5 use #c2410c, the app's critical-bar colour (`app/src/views/timelineLayout.js` CRIT), the same as the real Gantt on slide 4. The brand token `--sv-crit` is #dc2626, which differs from the app. brand.md says "when this page and the product disagree, the product wins: fix this page", so the owner should update the token. I did not edit brand.css.
+
+### Checks after the changes
+
+- `om check 9x16` and `om check slides`: 0 errors, 0 warnings.
+- `om sound 9x16`:
+  - 18.50 s, -14.4 LUFS, peak -1.5 dBFS.
+  - Drop at 8.00 s after a 0.50 s breath; ending ring.
+  - Energy: hook -19.4 · engineer -15.0 · clock -19.9 · payoff -14.1 · capture -16.5 · end -18.6 dB RMS.
+  - 35 hits, including stamp ×1 and thud ×1.
+- `om render 9x16` produced `out/9x16-v16.mp4`: 1080×1920, 30 fps, 18.50 s, 3,054,717 bytes.
+- `om qa 9x16 --sheet` (v16) found no ✗:
+  - ✓ no single-frame pops.
+  - · still for ≥1 s: 0–1.27 s (the headline-alone read asked for), 13.6–14.97 s (the capture reading hold) and 16.63–18.47 s (the end card), each under 2 s.
+  - · 1 hard cut at 11 s.
+  - Motion contrast 1.18.
+- Stills: the new opening (0 to 3.2 s) and every later beat, at full size and at 360 px; both contact sheets.
+- Carousel: 7 stills, byte-identical to those reviewed at full size and 360 px. `tools/pdf.mjs` made a 7-page PDF of 748,061 bytes. I read pages 1 and 2, the changed ones; the other pages are the same reviewed stills.
+
+### Ships with
+
+- **Scores as reviewed:** readability 7 and variety 7, from the round-3 review. These final changes were not re-scored: the cap was reached.
+- **Still open:**
+  - C55 should spell out "within 21 days after receiving a programme".
+  - The `calendar.json` captions carry round-1 wording.
+  - `materials/riverside-gantt-lags-before-4x.png` is untracked in git.
+  - `--sv-crit` differs from the app's #c2410c.
+  - No capture of the C42 notice clock exists.

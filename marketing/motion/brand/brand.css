@@ -14,7 +14,7 @@
   --sv-line: #d5e0e0;
   --sv-muted: #52627a;      /* secondary text on light (6:1) */
   --sv-muted-dark: #9aabc4; /* secondary text on dark */
-  --sv-crit: #dc2626;       /* critical path only */
+  --sv-crit: #c2410c;       /* critical path only: the app's own CRIT (app/src/views/timelineLayout.js) */
   --sv-grad: linear-gradient(135deg, #0ea5a4, #4f46e5); /* the mark only, never a background wash */
   --sv-font: 'Inter', 'Segoe UI', system-ui, sans-serif;
 }
