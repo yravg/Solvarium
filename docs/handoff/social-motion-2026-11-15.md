@@ -14,7 +14,7 @@ Owner asks: marketing, branding, posts and animation for social media; motion gr
 ## Week 1 (16-22 Nov), each scored by fresh reviewers
 | Day | Post | Result |
 |---|---|---|
-| Mon 16 | j12051_2: 92 -> 267 (Level button) -> 226, best known 220, three runs | see the Monday line below |
+| Mon 16 | j12051_2: 92 -> 267 (Level button) -> 226, best known 220, three runs | final at the cap: composition 6, sound 6; hook, readability, motion, brand 7; variety 8; accuracy 9 |
 | Tue 17 | FIDIC 2017 8.3 carousel + 9:16 teaser | final at the cap: readability 7, variety 7 |
 | Wed 18 | DCMA #3 lags tip | final at the cap: readability, accuracy, sound 7 |
 | Thu 19 | Skedy proposes, you accept | final at the cap: six axes 7; accuracy 9, brand 9 |
@@ -22,7 +22,7 @@ Owner asks: marketing, branding, posts and animation for social media; motion gr
 | Sat 21 | Same stored order, 227 days | final at the cap: motion 5, hook 6, composition 6, readability / variety / brand 7, sound 8, accuracy 9 |
 | Sun 22 | Poll: which DCMA check fails most | final at the cap: hook 7 |
 
-Monday: round 1 and round 2 RETURN (round 2: the 267 was not named as Solvarium's own Level button, which C03 requires; the 220 beat carried the 226 setting line). Round 3 (4x5 v12, 9x16 v15, framecheck PASS with no cuts) is the cap.
+Monday: round 1 and round 2 RETURN (round 2: the 267 was not named as Solvarium's own Level button, which C03 requires; the 220 beat carried the 226 setting line). Round 3 was the cap (RETURN: composition and sound 6); objective fixes after it (92 clear of the axis, an 11.5 s camera jump eased, a readable +6 close-up, a hit on every landing, 44 px qualifiers) give the shipped files 4x5 v15 and 9x16 v17, framecheck PASS with no cuts.
 
 ## Corrections that matter (all in claims.md)
 - PlanLab's 312 / 249 is not reproduced: NOT ALLOWED. No "P6 X% longer".
