@@ -33,6 +33,8 @@
 qa-artifacts/
 # c8 report (npm run coverage)
 /app/coverage/
+# Bombadil traces from a local or CI run. Saved regressions under app/bombadil/regressions stay tracked.
+/app/bombadil/out/
 
 # agent checkpoints and nested worktrees (local state)
 /.checkpoints/
