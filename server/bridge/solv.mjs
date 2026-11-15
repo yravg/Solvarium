@@ -9,7 +9,7 @@
 //   solv mcp                                    MCP server on stdio
 //   solv serve [--port 55190] [--host 127.0.0.1] MCP over Streamable HTTP
 //   solv console [--port 55191]                 the workflow and every tool in a browser (loopback only)
-//   solv key add <label> [--plan free|pro] | list | revoke <id> | plan <id> <plan>
+//   solv key add <label> [--plan free|pro] [--toolsets plan,schedule,...] | list | revoke <id> | plan <id> <plan>
 //   solv manifest [--write]   ·   solv contract [--write]   ·   solv registry [--write] (server/bridge/registry.json)
 // Exit codes: 0 ok, 1 usage, 2 invalid_input, 3 forbidden, 4 not_found, 5 unknown_tool, 6 unavailable, 7 quota_exceeded.
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
@@ -94,12 +94,12 @@ export async function main(argv = process.argv.slice(2), io = { out: s => proces
     }
     if (cmd === 'key') {
       const { keyStore } = await import('./http.mjs'), ks = keyStore(process.env.SOLV_KEYS_FILE || join(bridge.ws.root, 'keys.json')), [sub, a1, a2] = rest;
-      const planAt = rest.indexOf('--plan');
-      if (sub === 'add') { const k = ks.add(a1 || 'key', planAt > 0 ? rest[planAt + 1] : 'free'); print(k, true); io.err('Store the key now: only its hash is kept.\n'); return 0; }
+      const planAt = rest.indexOf('--plan'), setsAt = rest.indexOf('--toolsets');
+      if (sub === 'add') { const k = ks.add(a1 || 'key', planAt > 0 ? rest[planAt + 1] : 'free', setsAt > 0 ? String(rest[setsAt + 1] || '').split(',').filter(Boolean) : ['*']); print(k, true); io.err('Store the key now: only its hash is kept.\n'); return 0; }
       if (sub === 'list' || sub === 'usage') { print(ks.list(), true); return 0; }
       if (sub === 'revoke') { print(ks.revoke(a1), true); return 0; }
       if (sub === 'plan') { print(ks.plan(a1, a2), true); return 0; }
-      throw new BridgeError('invalid_input', 'solv key add <label> [--plan free|pro] | list | revoke <id> | plan <id> <free|pro>');
+      throw new BridgeError('invalid_input', 'solv key add <label> [--plan free|pro] [--toolsets plan,schedule,...] | list | revoke <id> | plan <id> <free|pro>');
     }
     if (cmd === 'manifest') {
       const m = bridge.manifest();

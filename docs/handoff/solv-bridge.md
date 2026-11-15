@@ -20,7 +20,14 @@ Roadmap: [../roadmap/solv-bridge.md](../roadmap/solv-bridge.md). Peer standard: 
 | BRG-11 extension, store and book tools (1.1.0) | done | `solv.ext.check/new/test`, `solv.store.search/get` (URL and token from env only), `solv.book.inspect/compare`; `test:ext-bridge` 23, `test:bridge` 79; owner: extensions session |
 | BRG-12 browser console | done | `solv console` on http://127.0.0.1:55191: workflow (import, plan, health, risk, scenario study, Excel book, milestone chart), every tool with CLI / MCP equivalents; token + Host + Origin checks, loopback only; `test:bridge` 85 |
 
+| BRG-13 portable plan API (1.4.0) | done | `solv.plan.solve` (stateless CPM + resource-constrained AIRL, optional seeded optimise) and `solv.plan.stage`; hand-computed crane plan in `test:bridge-enterprise` |
+| BRG-14 toolsets | done | keys carry `toolsets` (`*` or nouns: plan, schedule, project ...); `tools/list` and `tools/call` both enforce them |
+| BRG-15 OAuth 2.1 | done | RFC 9728 / 8414 / 7591, PKCE S256 only, consent with a `solv_` key, rotating refresh, RFC 7009 revoke, hashes only (`server/bridge/oauth.mjs`) |
+| BRG-16 operations | done | `x-request-id` echo, JSON access log (no arguments), `GET /metrics` behind `SOLV_METRICS_TOKEN` |
+| BRG-17 client SDK | done | `server/bridge/client.mjs`: `createSolvClient`, `SolvError`, retries on 429 / 5xx / network |
+
 `node app/scripts/test-bridge.mjs`: 85 passed (90 with `YRA_MCP_CMD`).
+`node app/scripts/test-bridge-enterprise.mjs`: 56 passed.
 
 See it: `./solv console` (or `node server/bridge/solv.mjs console`), then open http://127.0.0.1:55191. Claude desktop: launch config `solv-console` in `.claude/launch.json`.
 
@@ -51,6 +58,39 @@ CLI: `./solv tools`, `./solv help scenario study`, `./solv project import --data
 
 Env: `SOLV_BRIDGE_DIR` (workspace, default `.solv-bridge/`), `SOLV_BRIDGE_WRITE=1`, `SOLV_BRIDGE_LOG`, `SOLV_FREE_QUOTA`,
 `SOLV_RATE_LIMIT`, `SOLV_HTTP_MAX_BODY`, `SOLV_ALLOWED_ORIGINS`, `SOLV_HTTP_PUBLIC=1`, `SOLV_KEYS_FILE`.
+
+## Use Solvarium from another yravg app (BRG-13..17, 2026-11-15)
+
+One call, no import step: send a portable plan, get CPM and resource-constrained dates back.
+
+```js
+import { createSolvClient } from '<path to Solvarium>/server/bridge/client.mjs'; // or copy the file: no dependencies
+const solv = createSolvClient({ url: 'http://127.0.0.1:55190/mcp', token: process.env.SOLV_TOKEN });
+const r = await solv.plan({
+  start: '2027-01-04', calendar: { workweek: [1, 1, 1, 1, 1, 0, 0], holidays: ['2027-01-06'] },
+  resources: [{ id: 'CRANE', capacity: 1 }],
+  tasks: [{ id: 'A', duration: 2, resources: { CRANE: 1 } }, { id: 'B', duration: 3, resources: { CRANE: 1 } }, { id: 'C', duration: 1, depends: ['A', 'B'] }],
+});
+// r.cpm.finish, r.levelled.finish, r.critical, r.tasks[i].{start, finish, totalFloat, levelledStart, levelledFinish}, r.resources[i].{peakCpm, peakLevelled, overloads}
+```
+
+Links: `"A"` (FS), `"A:SS"`, `"A:FF+2"`, `"A:+3"` (FS lag 3), or `{ on, type, lag }`. Durations and lags are whole working days. A 0-day
+task is a milestone; after an FS / FF link it is dated on its predecessor's finish. Constraints: `{ type: SNET | SNLT | FNET | FNLT | SO | FO | MSO | MFO | ALAP, date }`.
+`options: { rule: LST | LFT | SLK | ES | MTS, optimize: { iterations, seed } }`. `solv.plan.stage` keeps the plan for health, drag, Monte Carlo, scenarios and XER / MSPDI / Excel export.
+
+Least privilege per app: `./solv key add milestone --plan pro --toolsets plan,schedule,chart`. Toolsets are the `<noun>` of `solv.<noun>.<verb>`; `*` = all.
+
+Connector hosts (claude.ai custom connector, ChatGPT, Cursor): point them at `<SOLV_PUBLIC_URL>/mcp`. They discover OAuth from the 401
+(`resource_metadata`), register themselves, and the person approves on the consent page by pasting a `solv_` key. The connection then acts
+with that key's projects, plan and toolsets, cut to the scopes asked for; `solv key revoke <id>` ends every token behind it. Public deploy:
+`SOLV_HTTP_PUBLIC=1`, TLS in front, and `SOLV_PUBLIC_URL=https://...` (without it a public bind serves no OAuth, so metadata never comes from a Host header).
+
+Operations: send `x-request-id` (or read the one the server makes); `<workspace>/access.log` (or `SOLV_ACCESS_LOG`) has one JSON line per request
+(key id, JSON-RPC method, tool, status, ms; never arguments); `GET /metrics` with `Authorization: Bearer $SOLV_METRICS_TOKEN` gives Prometheus counters
+`solv_tool_calls_total{tool,status}` and `solv_tool_duration_seconds_sum{tool,status}`. OAuth store: `SOLV_OAUTH_FILE` (default `<workspace>/oauth.json`).
+
+Not built yet: SSE streaming and progress notifications for long calls (optimise, Monte Carlo, scenario study), async jobs, per-tenant usage
+billing beyond the monthly quota, an organisation identity provider as the consent step (today: a `solv_` key), and an MCP registry `server.json`.
 
 ## Changing a tool
 
