@@ -14,7 +14,7 @@ fs.mkdirSync(p.join(post,"vendor"),{recursive:true});fs.copyFileSync(p.join(pkg,
 ' "$here/.vendor/huashu-motion" "$tpl" "$post"
 mkdir -p "$post/assets/brand"
 cp "$here/brand/brand.css" "$post/assets/brand/brand.css"
-cp "$here/brand/logo/solvarium-mark.svg" "$post/assets/brand/solvarium-mark.svg"
+cp "$here/brand/logo/"*.svg "$post/assets/brand/"
 [ -f "$post/assets/fonts/Inter-400.woff2" ] || [ -n "$(ls "$post/assets/fonts" 2>/dev/null | grep -i inter)" ] || bash "$here/tools/om.sh" fonts add Inter "$post" >/dev/null
 # captures: one file name per line in <post>/captures.txt, copied from materials/
 if [ -f "$post/captures.txt" ]; then

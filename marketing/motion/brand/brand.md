@@ -10,6 +10,13 @@ Solvarium is scheduling and planning software for construction and offshore proj
 - Lockup: mark + the word "Solvarium" in Inter 700, ink on light, white on dark. Tagline when room allows: "Scheduling & Planning Intelligence".
 - Module names keep their form: SolvaCPM, SolvaLevel (AIRL), SolvaOpt, SolvaSpider (RSC), SolvaRisk, SolvaForensic, SolvaHealth, SolvaCost, SolvaDrag. The AI assistant is **Skedy** in posts (owner decision 2026-11-15). First mention carries the descriptor ("SolvaRisk, schedule risk analysis"; "Skedy, Solvarium's planning assistant").
 
+## Skedy, the mascot
+- Skedy is Solvarium's assistant and mascot. The real files are `brand/logo/skedy.svg` (full figure) and `brand/logo/skedy-head.svg`, copied from the public site (`site/public/assets/`; pose sheet `docs/brand/skedy-sheet.html`). Use them as they are; never redraw Skedy or invent poses. Animate the whole figure (position, scale, a small tilt), not its parts.
+- Skedy appears when the post is about the assistant, and as a sign-off at most; the product's screens stay the star.
+
+## The public site (site/, another session, 2026-11-15)
+The landing site is privacy-led for Indonesian and EPCI buyers, in a lock-out / tag-out world, set in Space Grotesk + IBM Plex with a tag yellow `#ffc61a`. Films keep the app's Inter until the owner chooses one type system for both. Claims on the site are listed in `docs/handoff/public-site.md`; where it and `claims.md` disagree, `claims.md` and the owner's decisions win for posts (2026-11-15: client-file counts stay internal; PlanLab's figures are not used).
+
 ## Colour (tokens in `brand/brand.css`)
 - Light films: `--sv-paper` ground, `--sv-ink` text, `--sv-accent` for the one action. Dark films: `--sv-ink` ground, white text, `--sv-teal` / `--sv-indigo` for solver results.
 - `--sv-grad` lives in the mark only. No gradient washes, no glow fields, no colours from outside this list.
