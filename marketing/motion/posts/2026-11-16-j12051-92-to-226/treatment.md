@@ -148,3 +148,63 @@ end         20.5-23.0   chart exits left; mark, "Solvarium", tagline, "Follow: o
 2. **Two headlines stated numbers before their bars reached them** ("267 days" at 4.94 s with the bar at 0; "226 days" at 8.44 s with the bar at 267). Fixed: the second lines wait for the bars (5.5 s and 9.45 s), and "audit clean" moved from 12.15 to 12.22 s, after the playhead's last day.
 3. **Three things crossed a safe line**: the scene-3 push carried "267" to x 1040 in 4:5; the 9:16 gap close-up put the bottom of "226" right of x 900 below y 900; the 9:16 follow line ran to x 929. Fixed: scene 3 eases out instead of in, the 9:16 gap shot is framed 100 px higher and 17 px further left (4:5: 14 px left), and the 9:16 follow line breaks after its comma.
 
+
+## Round 3 build (after fresh review round 2, 2026-11-15; the last round)
+
+Same 23.0 s and 120 BPM grid; the scenes are re-timed so the hook and the 220 beat can be read.
+
+```
+stretch     time        what happens
+hook        0.0-2.0     poster: lockup, "The critical path / says 92 days", C01 subtitle, the 92 bar, the CPM resource
+                        profile with its hatched overload; R1..R4 flash one after another (0.5-1.25 s) under the hook
+hit         2.0-5.0     "With 4 shared resources, / 92 days can't hold" (92 in --sv-crit); the bar and "92" turn --sv-crit
+                        and stay so until the headline leaves (4.8 s); recoil + jolt; all four lanes flash; 2.75 the
+                        dotted capacity lines light up, "dotted line = capacity" turns white
+level       5.0-8.0     "Solvarium's Level button," then "one pass: 267 days" with the bar (5.5 s); bar label
+                        "Level (one pass)"; 6.2 the capacity lines light along the levelled lanes
+search      8.0-11.5    "Solvarium's search:" then "226 days" with the digits (8.95 s); the setting line lands with the
+                        226 (9.1 s); the thin 267 line is left behind with "Level, one pass 267" directly under it;
+                        audit playhead 9.5-11.0, "audit clean" at 11.05
+stop        11.5-12.0   nothing new
+best        12.0-15.0   "Best known on PSPLIB: / 220 days, posted 2020"; the subtitle becomes the 220's own facts,
+                        "PSPLIB's best-known upper bound / not proven optimal"; the 220 line drops; nothing new until the
+                        tag "Best known 220" lands on its line at 13.2 s
+gap         15.0-17.5   "+6 days. / We show that too"; push into 220-226; hatch and "+6 d"; the setting line is back
+reprise     17.5-20.5   "Same seed, same budget: / 226 days, every run."; where the lanes were, run 1, run 2 and run 3
+                        are drawn from day 0 one after another (18.25, 18.85, 19.45 s) and each lands on 226
+                        ("run 1 · 226" ...) on the same dashed day line
+end         20.5-23.0   mark, "Solvarium", tagline, "Follow: one benchmark, tip or fix a day"
+```
+
+- **Owner of 267 (C03):** the headline, the bar label and the marker all name Solvarium's Level button. The marker sits 7 px under the thin 267 line, at its start.
+- **The setting line belongs to 226 (C05):** it is the subtitle while the headline is about 226 (search, gap, reprise). In the 220 beat the subtitle is the 220's own facts (C06).
+- **Band under row B:** the Level marker is on the left. Right of the 220 line, "+6 d" is on row 1 and "Best known 220" on row 2, so the two sides never read as one label.
+- **Lanes:**
+  - Each lane has its own 32 px headroom above its capacity line, and an overload taller than that stops flat at the headroom, the same for all four lanes (the round 2 R2-R4 hatch was hidden by the lane above).
+  - The lanes leave at the gap shot and do not come back; the three runs take their place.
+- **9:16 numbers:**
+  - k = 2.2 px a day (was 2.5), so every number stays at x ≤ 900: "267" at 888.
+  - The close-up "226" is framed further left (camGap cx 495).
+- **Camera:**
+  - The chart fills its frame, so there is no push past 1.
+  - The holds breathe out about the centre.
+  - The whole frame (words and chart together, `#cam`) drifts right in the holds: up to 56 px, 44 px in the 9:16 reprise, 26-44 px in the 220 beat. This keeps the text margins and the 9:16 rail.
+  - The gap shot slides the chart only, by 40 px.
+- **Type:**
+  - Proportional figures in prose lines ("227-day", no longer "227 - day").
+  - `--sv-crit` is the brand token #c2410c (round 2 used #dc2626 by mistake).
+- **Signature:** om pins it only to one of four corners at a fixed 38 px inset (`data-om-signature`). On 9:16 every corner sits under some platform UI: status bar and header at the top, captions bottom left, audio badge bottom right. It is left in om's automatic corner (bottom right, clear of the film's own content). It is not moved with CSS.
+- **No product capture:** no app screen shows j12051_2, and a capture of another project would imply the wrong instance.
+
+### Director's notes (gate 6), round 3
+
+1. **The new layout lost the opening burst and the 9:16 average.** The chart now fills its frame, so the camera cannot push. Measured without blur: 9:16 film mean 0.67, a 2.4 s still in the 220 beat.
+   - Fixed with motion that cuts nothing: a whole-frame lateral drift in the holds, the chart-only slide in the gap shot, a flash as each run lands, and the break's all-lane flash.
+   - 9:16 without blur is now 0.88 mean, 2.3 in the break second.
+2. **Labels sat on their bars in 9:16** ("Critical path", "Level (one pass)" touching the bar tops), and the shrunk 92 crowded the row-B label.
+   - Labels now sit 54 px above their bars.
+   - The row-size 92 sits on its bar, like 267 and 226.
+3. **Two places crossed the 9:16 rail:**
+   - The best-known tag reached x 903 in the 220 beat, and the reprise reached x 912.
+   - Fixed: per-frame drift limits (9:16 26 px in the 220 beat, 44 px in the reprise).
+   - The first whole-frame drift also pulled the headline past the left margin in the gap shot; the gap slide now moves the chart only.
