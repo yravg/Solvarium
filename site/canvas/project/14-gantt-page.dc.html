@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>14 Gantt Page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&amp;family=IBM+Plex+Mono:wght@400;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#0f172a}a:hover{color:#c2410c}
+@media (max-width:760px){.gb{margin-left:0!important}.gl{left:14px!important;width:0!important;height:32px!important;border-bottom:0!important}.gt{display:none!important}.gc{background-image:none!important}}
+</style>
+</helmet>
+<div style="background:#fff;color:#0f172a;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:16px;line-height:1.55">
+
+<div style="border-bottom:1px solid #cbd5e1;background:#f8fafc">
+<div style="max-width:1280px;margin:0 auto;padding:10px clamp(16px,4vw,64px);display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between">
+<a href="#top" style="display:inline-flex;align-items:center;gap:10px;min-height:44px;text-decoration:none;font-weight:700;font-size:20px"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#c2410c" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M3 6h8M8 13h8M13 20h6"/><circle cx="23" cy="20" r="1.5"/></svg>Solvarium</a>
+<nav aria-label="Sections" style="display:flex;flex-wrap:wrap;gap:2px;font:14px/1 'IBM Plex Mono',monospace">
+<a href="#a020" style="min-height:44px;display:inline-flex;align-items:center;padding:0 10px">Privacy</a>
+<a href="#a030" style="min-height:44px;display:inline-flex;align-items:center;padding:0 10px">Screens</a>
+<a href="#a080" style="min-height:44px;display:inline-flex;align-items:center;padding:0 10px">Skedy</a>
+<a href="#a100" style="min-height:44px;display:inline-flex;align-items:center;padding:0 10px">Pricing</a>
+</nav>
+<a href="#demo" style="min-height:44px;display:inline-flex;align-items:center;padding:0 18px;border-radius:6px;background:#c2410c;color:#fff;text-decoration:none;font-weight:600">Book a private demo</a>
+</div>
+</div>
+
+<div class="gc" style="max-width:1280px;margin:0 auto;padding:0 clamp(16px,4vw,64px) 64px;background-image:repeating-linear-gradient(to right,#e2e8f0 0 1px,transparent 1px 3.6%);background-origin:content-box;background-clip:content-box">
+
+<div style="background:#fff;border-bottom:2px solid #0f172a;font:600 12px/1.3 'IBM Plex Mono',monospace;color:#334155">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:10px 0 6px;text-transform:uppercase;letter-spacing:.06em"><span>This page, scheduled</span><span>11 rows · one critical path · finish: a private demo</span></div>
+<div class="gt" style="display:flex;border-top:1px solid #cbd5e1">
+<sc-for list="{{ticks}}" as="k" hint-placeholder-count="11"><span style="width:3.6%;padding:6px 0 6px 4px;border-right:1px solid #cbd5e1">{{k.n}}</span></sc-for>
+<span style="flex:1;padding:6px 8px;font-weight:400">Each bar starts one step after the last. Bars: real screens. Labels: real figures. <b style="color:#b91c1c">Red line: the critical path.</b></span>
+</div>
+</div>
+
+<section id="top" aria-labelledby="h-top" style="padding-top:24px">
+<div class="gb" style="border:2px solid #c2410c;border-radius:8px;overflow:hidden;background:#fff">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:8px 14px;background:#c2410c;color:#fff;font:600 13px/1.4 'IBM Plex Mono',monospace"><span>Start · data date 01-Jan-20</span><span>A010 · real app</span><span>Finish · 03-Mar-20 · 63 d</span></div>
+<div style="padding:clamp(18px,3vw,32px)">
+<div style="display:flex;flex-wrap:wrap;gap:16px 48px;align-items:end;margin-bottom:20px">
+<h1 id="h-top" style="flex:999 1 520px;margin:0;font-size:clamp(36px,5.4vw,68px);line-height:1.02;letter-spacing:-0.02em;font-weight:700">Your schedule never leaves your network.</h1>
+<div style="flex:1 1 320px">
+<p style="margin:0 0 14px">Solvarium levels, optimises and checks Primavera P6 schedules on your own laptop or your own server. This page is laid out like the work it does: every section is a bar, joined by one critical path to a private demo.</p>
+<div style="display:flex;flex-wrap:wrap;gap:10px"><a href="#demo" style="min-height:48px;display:inline-flex;align-items:center;padding:0 20px;border-radius:6px;background:#c2410c;color:#fff;text-decoration:none;font-weight:600">Book a private demo</a><a href="#demo" style="min-height:48px;display:inline-flex;align-items:center;padding:0 18px;border-radius:6px;border:2px solid #0f172a;text-decoration:none;font-weight:600">Start a paid pilot</a></div>
+</div>
+</div>
+<img src="/_blob/1e1be43352b3e85bee7c590ce6696b21" alt="Solvarium Gantt filtered to the 19 critical activities of the offshore installation sample: red bars cascading from Notice to proceed on 01-Jan-20 to Handover on 03-Mar-20; project 63d; status bar overload 48" style="display:block;width:100%;height:auto;border:1px solid #cbd5e1;border-radius:4px">
+<p style="margin:8px 0 0;font-size:14px;color:#475569">The real Gantt, filtered to its 19 critical activities: 63 d, 01-Jan-20 → 03-Mar-20. Screen: Solvarium, sample data.</p>
+</div>
+</div>
+</section>
+
+<section id="a020" aria-labelledby="h-a020" style="position:relative;padding-top:32px">
+<span class="gl" aria-hidden="true" style="position:absolute;top:0;left:14px;width:calc(3.6% - 14px);height:52px;border-left:2px solid #dc2626;border-bottom:2px solid #dc2626"></span>
+<div class="gb" style="margin-left:3.6%;border:2px solid #c2410c;border-radius:8px;overflow:hidden;background:#fff">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:8px 14px;background:#c2410c;color:#fff;font:600 13px/1.4 'IBM Plex Mono',monospace"><span>Start · your laptop</span><span>A020 · where it runs</span><span>Finish · your server</span></div>
+<div style="padding:clamp(18px,3vw,32px)">
+<h2 id="h-a020" style="margin:0 0 16px;font-size:clamp(26px,3vw,36px);line-height:1.1">The engine comes to the schedule.</h2>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px">
+<p style="margin:0;padding:14px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px"><b>No vendor cloud.</b> A laptop served from localhost, or your own server.</p>
+<p style="margin:0;padding:14px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px"><b>Sent to us: nothing, unless you turn on Solvarium credits.</b> No telemetry; the app ships without tracking code.</p>
+<p style="margin:0;padding:14px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px"><b>AI off by default.</b> Skedy works from rules; add a local model or your own key if you want.</p>
+<p style="margin:0;padding:14px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px"><b>Self-hosted means it.</b> Read-only containers, no published app port, an audit log that refuses edits.</p>
+</div>
+<p style="margin:14px 0 0;font-size:14px;color:#475569">What we don't claim: no ISO 27001 or SOC 2 today; the app does not encrypt its own database, so use your disk encryption.</p>
+</div>
+</div>
+</section>
+
+<section id="a030" aria-labelledby="h-a030" style="position:relative;padding-top:32px">
+<span class="gl" aria-hidden="true" style="position:absolute;top:0;left:calc(3.6% + 14px);width:calc(3.6% - 14px);height:52px;border-left:2px solid #dc2626;border-bottom:2px solid #dc2626"></span>
+<div class="gb" style="margin-left:7.2%;border:2px solid #c2410c;border-radius:8px;overflow:hidden;background:#fff">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:8px 14px;background:#c2410c;color:#fff;font:600 13px/1.4 'IBM Plex Mono',monospace"><span>Start · import</span><span>A030 · whole screens</span><span>Finish · network</span></div>
+<div style="padding:clamp(18px,3vw,32px)">
+<h2 id="h-a030" style="margin:0 0 14px;font-size:clamp(26px,3vw,36px);line-height:1.1">Six real screens. Pick one.</h2>
+<div role="tablist" aria-label="Real screens" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+<button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="min-height:44px;padding:0 16px;border:1px solid #0f172a;border-radius:6px;font:600 14px 'IBM Plex Mono',monospace;cursor:pointer;{{t.look}}">{{t.label}}</button>
+</sc-for>
+</div>
+<img src="{{cur.url}}" alt="{{cur.alt}}" style="display:block;width:100%;height:auto;border:1px solid #cbd5e1;border-radius:4px">
+<p style="margin:8px 0 0;font-size:14px;color:#475569">{{cur.caption}}</p>
+</div>
+</div>
+</section>
+
+<section id="a040" aria-labelledby="h-a040" style="position:relative;padding-top:32px">
+<span class="gl" aria-hidden="true" style="position:absolute;top:0;left:calc(7.2% + 14px);width:calc(3.6% - 14px);height:52px;border-left:2px solid #dc2626;border-bottom:2px solid #dc2626"></span>
+<div class="gb" style="margin-left:10.8%;border:2px solid #c2410c;border-radius:8px;overflow:hidden;background:#fff">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:8px 14px;background:#c2410c;color:#fff;font:600 13px/1.4 'IBM Plex Mono',monospace"><span>Start · 63 d · 48 overloaded</span><span>A040 · level</span><span>Finish · 100 d · 0 overloaded</span></div>
+<div style="padding:clamp(18px,3vw,32px)">
+<h2 id="h-a040" style="margin:0 0 8px;font-size:clamp(26px,3vw,36px);line-height:1.1">Level the vessel clash. Same screen, before and after.</h2>
+<p style="margin:0 0 14px;color:#334155">The heavy-lift vessel has a capacity of 1; on the CPM dates it is wanted 5 times on the same day. Level now: overloaded resource-days 48 → 0, finish 03-Mar-20 → 09-Apr-20. Feasible costs 37 days.</p>
+<div style="position:relative;border:1px solid #cbd5e1;border-radius:4px;overflow:hidden">
+<img src="/_blob/3cf1e033f0ac8255e5bbbb24202a060f" alt="After Level now, week buckets: every resource at or under capacity, overloads 0, plan into April, 100 d, finish 09-Apr-20" style="display:block;width:100%;height:auto">
+<img src="/_blob/6cf1a436b96b40a902a4648cb005dc07" alt="Before levelling, same window: red bars above capacity, heavy-lift vessel peak 5 against 1, 48 overloaded resource-days, 63 d" style="position:absolute;inset:0;width:100%;height:100%;clip-path:{{clip}}">
+<div aria-hidden="true" style="position:absolute;top:0;bottom:0;left:{{cmpPct}};width:3px;margin-left:-1px;background:#dc2626"></div>
+</div>
+<label for="cmp-g" style="display:block;margin-top:12px;font:600 14px/1.4 'IBM Plex Mono',monospace">Drag to compare: before levelling ↔ after Level now</label>
+<input id="cmp-g" type="range" min="0" max="100" value="{{cmp}}" onChange="{{onCmp}}" onInput="{{onCmp}}" style="width:100%;min-height:44px;accent-color:#c2410c">
+</div>
+</div>
+</section>
+
+<section id="a050" aria-labelledby="h-a050" style="position:relative;padding-top:32px">
+<span class="gl" aria-hidden="true" style="position:absolute;top:0;left:calc(10.8% + 14px);width:calc(3.6% - 14px);height:52px;border-left:2px solid #dc2626;border-bottom:2px solid #dc2626"></span>
+<div class="gb" style="margin-left:14.4%;border:2px solid #c2410c;border-radius:8px;overflow:hidden;background:#fff">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:8px 14px;background:#c2410c;color:#fff;font:600 13px/1.4 'IBM Plex Mono',monospace"><span>Start · 100 d</span><span>A050 · optimise</span><span>Finish · 85 d · overload 0</span></div>
+<div style="padding:clamp(18px,3vw,32px);display:flex;flex-wrap:wrap;gap:20px 32px">
+<div style="flex:1 1 260px">
+<h2 id="h-a050" style="margin:0 0 8px;font-size:clamp(26px,3vw,36px);line-height:1.1">Then let it search.</h2>
+<p style="margin:0;color:#334155">Optimize tries activity orders under the same limits and keeps the best. On this sample: 100 d → 85 d, overload still 0, about 3 s, 600 solutions. It never hands back a longer schedule than it was given.</p>
+</div>
+<figure style="flex:999 1 480px;min-width:0;margin:0"><img src="/_blob/befa11247f3938d3a04856021bc50c18" alt="Optimiser card: solutions tried 420 of 600, improvements 5, best so far 85 d; status bar 85 d, overload 0, finish 25-Mar-20" style="display:block;width:100%;height:auto;border:1px solid #cbd5e1;border-radius:4px"><figcaption style="margin-top:8px;font-size:14px;color:#475569">Mid-search. Screen: Solvarium, sample data.</figcaption></figure>
+</div>
+</div>
+</section>
+
+<section id="a060" aria-labelledby="h-a060" style="position:relative;padding-top:32px">
+<span class="gl" aria-hidden="true" style="position:absolute;top:0;left:calc(14.4% + 14px);width:calc(3.6% - 14px);height:52px;border-left:2px solid #dc2626;border-bottom:2px solid #dc2626"></span>
+<div class="gb" style="margin-left:18%;border:2px solid #c2410c;border-radius:8px;overflow:hidden;background:#fff">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:8px 14px;background:#c2410c;color:#fff;font:600 13px/1.4 'IBM Plex Mono',monospace"><span>Start · 80 activities · 110 links</span><span>A060 · DCMA 14</span><span>Finish · 9 pass · 1 fail · 3 n/c</span></div>
+<div style="padding:clamp(18px,3vw,32px)">
+<h2 id="h-a060" style="margin:0 0 8px;font-size:clamp(26px,3vw,36px);line-height:1.1">Fourteen checks before your client runs them.</h2>
+<p style="margin:0 0 14px;color:#334155">The fail is #3 Lags: 9 of 110 links, 8.2 % against 5 %. Without a baseline, 3 checks are not computable, and the table says n/c instead of passing them. Thresholds: DCMA-EA PAM 200.1 defaults, editable. Score 90.0.</p>
+<img src="/_blob/9176afe4813337d80df9b433b58b95d6" alt="DCMA 14-point table: 9 pass, 0 warn, 1 fail, 3 not computable; #3 Lags 9 of 110, 8.2 percent, fail; thresholds at DCMA-EA PAM 200.1 defaults" style="display:block;width:100%;height:auto;border:1px solid #cbd5e1;border-radius:4px">
+</div>
+</div>
+</section>
+
+<section id="a070" aria-labelledby="h-a070" style="position:relative;padding-top:32px">
+<span class="gl" aria-hidden="true" style="position:absolute;top:0;left:calc(18% + 14px);width:calc(3.6% - 14px);height:52px;border-left:2px solid #dc2626;border-bottom:2px solid #dc2626"></span>
+<div class="gb" style="margin-left:21.6%;border:2px solid #c2410c;border-radius:8px;overflow:hidden;background:#fff">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:8px 14px;background:#c2410c;color:#fff;font:600 13px/1.4 'IBM Plex Mono',monospace"><span>Start · CPM 03/03</span><span>A070 · risk</span><span>Finish · P80 11/04</span></div>
+<div style="padding:clamp(18px,3vw,32px)">
+<h2 id="h-a070" style="margin:0 0 8px;font-size:clamp(26px,3vw,36px);line-height:1.1">P50 or P80, with numbers.</h2>
+<p style="margin:0 0 14px;color:#334155">10,000 iterations, seed 42: the same seed draws the same curve again. Compile as-built dossier: P50 05/04, P80 11/04, sample dates in 2020. The CPM date sits at P0 because the run sampled the levelled plan.</p>
+<img src="/_blob/bf7a963baf1b09ed6d925ce983278831" alt="Monte Carlo histogram and S-curve for the as-built dossier: P10 30/03, P50 05/04, P80 11/04, P90 14/04; 10,000 iterations, seed 42, converged" style="display:block;width:100%;height:auto;border:1px solid #cbd5e1;border-radius:4px">
+</div>
+</div>
+</section>
+
+<section id="a080" aria-labelledby="h-a080" style="position:relative;padding-top:32px">
+<span class="gl" aria-hidden="true" style="position:absolute;top:0;left:calc(21.6% + 14px);width:calc(3.6% - 14px);height:52px;border-left:2px solid #dc2626;border-bottom:2px solid #dc2626"></span>
+<div class="gb" style="margin-left:25.2%;border:2px solid #c2410c;border-radius:8px;overflow:hidden;background:#fff">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:8px 14px;background:#c2410c;color:#fff;font:600 13px/1.4 'IBM Plex Mono',monospace"><span>Start · 63 d</span><span>A080 · Skedy</span><span>Finish · 61 d, after Accept</span></div>
+<div style="padding:clamp(18px,3vw,32px)">
+<div style="display:flex;gap:14px;align-items:center;margin-bottom:10px"><img src="/_blob/d186b40e87e1612430bfdfbcc4e62df1" alt="Skedy, the assistant's mascot" style="width:44px;height:44px"><h2 id="h-a080" style="margin:0;font-size:clamp(26px,3vw,36px);line-height:1.1">Skedy proposes. A person accepts.</h2></div>
+<p style="margin:0 0 6px;color:#334155">Typed: “Shorten #P3J30 by 2 days”. Skedy's card, word for word:</p>
+<blockquote style="margin:0 0 10px;padding:12px 16px;background:#fff7ed;border:1px solid #fdba74;border-radius:6px;font-size:18px">“I will subtract 2 days from the duration of #P3J30 Tow jacket 3 to field. Nothing is written until you accept.”</blockquote>
+<p style="margin:0 0 14px;color:#334155">Impact first: 63d to 61d, finish 01-Mar-20, and what gets worse: overloaded resource-days 48 to 49. After Accept: “1 Edits accepted. CPM schedule replanned.” With Undo. Parsed by the rules; no AI model was connected.</p>
+<img src="/_blob/b9bf75c74e2ffea11980f1d470b1e6f0" alt="Skedy proposal card: finish 01-Mar-20, overloaded resource-days 48 to 49; P3J30 duration 7d struck through, 5d proposed; Reject and Accept buttons" style="display:block;width:100%;height:auto;border:1px solid #cbd5e1;border-radius:4px">
+</div>
+</div>
+</section>
+
+<section id="a090" aria-labelledby="h-a090" style="position:relative;padding-top:32px">
+<span class="gl" aria-hidden="true" style="position:absolute;top:0;left:calc(25.2% + 14px);width:calc(3.6% - 14px);height:52px;border-left:2px solid #dc2626;border-bottom:2px solid #dc2626"></span>
+<div class="gb" style="margin-left:28.8%;border:2px solid #c2410c;border-radius:8px;overflow:hidden;background:#fff">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:8px 14px;background:#c2410c;color:#fff;font:600 13px/1.4 'IBM Plex Mono',monospace"><span>Start · P6 312 d, published</span><span>A090 · proof</span><span>Finish · Solvarium 227 d</span></div>
+<div style="padding:clamp(18px,3vw,32px)">
+<h2 id="h-a090" style="margin:0 0 6px;font-size:clamp(26px,3vw,36px);line-height:1.1">A benchmark anyone can rerun.</h2>
+<p style="margin:0 0 14px;color:#334155">PSPLIB j12051_2: 120 activities, four resources, levelled. Shorter is better.</p>
+<div role="img" aria-label="Bar chart: Primavera P6 312 days and Spider Project 249 days, both PlanLab's published figures; Solvarium 227 days; best known 220 days" style="display:grid;gap:8px;font:600 14px/1 'IBM Plex Mono',monospace">
+<div style="width:100%;background:#94a3b8;color:#0f172a;padding:10px 12px;border-radius:3px">P6 · 312 d (published)</div>
+<div style="width:79.8%;background:#94a3b8;color:#0f172a;padding:10px 12px;border-radius:3px">Spider · 249 d (published)</div>
+<div style="width:72.8%;background:#c2410c;color:#fff;padding:10px 12px;border-radius:3px">Solvarium · 227 d</div>
+</div>
+<p style="margin:10px 0 18px;font-size:14px;color:#475569">P6 and Spider figures are PlanLab's published AIRL reference, not our measurement. Best known solution: 220 d. Solvarium's 227 d is a standing test in our engine suite.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px;font-size:15px">
+<p style="margin:0"><b style="display:block;font:600 24px/1.2 'IBM Plex Mono',monospace">436 / 480</b>PSPLIB j30 at the proven optimum, 1,500 evaluations</p>
+<p style="margin:0"><b style="display:block;font:600 24px/1.2 'IBM Plex Mono',monospace">52 / 52</b>real P6 projects round-tripped exact, our own library</p>
+<p style="margin:0"><b style="display:block;font:600 24px/1.2 'IBM Plex Mono',monospace">204 / 204</b>DCMA reference checks agree with Acumen Fuse</p>
+</div>
+</div>
+</div>
+</section>
+
+<section id="a100" aria-labelledby="h-a100" style="position:relative;padding-top:32px">
+<span class="gl" aria-hidden="true" style="position:absolute;top:0;left:calc(28.8% + 14px);width:calc(3.6% - 14px);height:52px;border-left:2px solid #dc2626;border-bottom:2px solid #dc2626"></span>
+<div class="gb" style="margin-left:32.4%;border:2px solid #c2410c;border-radius:8px;overflow:hidden;background:#fff">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:8px 14px;background:#c2410c;color:#fff;font:600 13px/1.4 'IBM Plex Mono',monospace"><span>Start · USD 1,200</span><span>A100 · pricing</span><span>Finish · from USD 48,000</span></div>
+<div style="padding:clamp(18px,3vw,32px)">
+<h2 id="h-a100" style="margin:0 0 14px;font-size:clamp(26px,3vw,36px);line-height:1.1">One price list. The schedule stays on your hardware.</h2>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px">
+<div style="padding:16px;border:1px solid #cbd5e1;border-radius:6px"><b>Planner</b><p style="margin:6px 0 0;font:600 22px/1.2 'IBM Plex Mono',monospace">USD 1,200</p><p style="margin:0 0 8px;font-size:14px;color:#475569">per user / year · ≈ IDR 19.8 million</p><p style="margin:0;font-size:15px">CPM, levelling, optimisation, DCMA 14, P6 XER in and out.</p></div>
+<div style="padding:16px;border:2px solid #c2410c;border-radius:6px"><b>Project team</b><p style="margin:6px 0 0;font:600 22px/1.2 'IBM Plex Mono',monospace">USD 9,000</p><p style="margin:0 0 8px;font-size:14px;color:#475569">per year · up to 10 users · ≈ IDR 148.5 million</p><p style="margin:0;font-size:15px">Plus Monte Carlo risk, delay analysis, self-hosted install.</p></div>
+<div style="padding:16px;border:1px solid #cbd5e1;border-radius:6px"><b>Enterprise</b><p style="margin:6px 0 0;font:600 22px/1.2 'IBM Plex Mono',monospace">from USD 48,000</p><p style="margin:0 0 8px;font-size:14px;color:#475569">per year · up to 40 users · ≈ IDR 792 million</p><p style="margin:0;font-size:15px">On-premise or private cloud, OIDC single sign-on, NDA and DPA.</p></div>
+</div>
+<div style="margin-top:16px;padding:16px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px">
+<p style="margin:0 0 10px"><b>Paid pilot: 6 to 8 weeks, one live project, USD 6,000.</b> Convert within 60 days and the fee is credited to your first year.</p>
+<div role="img" aria-label="Pilot duration bar: 6 weeks firm, up to 2 more weeks" style="display:flex;gap:3px;margin-bottom:12px;font:600 12px/1 'IBM Plex Mono',monospace">
+<sc-for list="{{weeks}}" as="w" hint-placeholder-count="8"><span style="flex:1;padding:6px 0 6px 6px;border:2px solid #c2410c;{{w.look}}">{{w.n}}</span></sc-for>
+</div>
+<a href="#demo" style="min-height:48px;display:inline-flex;align-items:center;padding:0 18px;border-radius:6px;border:2px solid #0f172a;text-decoration:none;font-weight:600">Start a paid pilot</a>
+</div>
+<p style="margin:10px 0 0;font-size:14px;color:#475569">Indicative list prices, excluding taxes.</p>
+</div>
+</div>
+</section>
+
+<section id="demo" aria-labelledby="h-demo" style="position:relative;padding-top:32px">
+<span class="gl" aria-hidden="true" style="position:absolute;top:0;left:calc(32.4% + 14px);width:calc(3.6% - 14px);height:52px;border-left:2px solid #dc2626;border-bottom:2px solid #dc2626"></span>
+<div class="gb" style="margin-left:36%;display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center;padding:12px 0 0">
+<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true" style="flex:none"><path d="M20 3l17 17-17 17L3 20z" fill="#c2410c" stroke="#7c2d12" stroke-width="2"/></svg>
+<div style="flex:1 1 300px">
+<p style="margin:0;font:600 13px/1.4 'IBM Plex Mono',monospace;color:#9a3412">MS-120 · finish milestone</p>
+<h2 id="h-demo" style="margin:2px 0 6px;font-size:clamp(28px,3.4vw,44px);line-height:1.05">Book a private demo.</h2>
+<p style="margin:0 0 14px;color:#334155">On a sample schedule, or on a sanitised copy of yours under NDA. Built and demoed by planners who run EPCI schedules in Indonesia.</p>
+<div style="display:flex;flex-wrap:wrap;gap:10px"><a href="#demo" style="min-height:48px;display:inline-flex;align-items:center;padding:0 20px;border-radius:6px;background:#c2410c;color:#fff;text-decoration:none;font-weight:600">Book a private demo</a><a href="#demo" style="min-height:48px;display:inline-flex;align-items:center;padding:0 18px;border-radius:6px;border:2px solid #0f172a;text-decoration:none;font-weight:600">Start a paid pilot</a></div>
+</div>
+</div>
+<p style="margin:40px 0 0;font-size:13px;color:#475569">Screens captured 15 Nov 2026 from the running app on sample data. Primavera and P6 are trademarks of Oracle; Spider Project is a trademark of its owner.</p>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":8200}}'>
+class Component extends DCLogic {
+  screens() {
+    return [
+      { id: 'imp', label: 'Import', url: '/_blob/68a93a672a1097870853c5d62d760ab5', alt: 'Import wizard on Oracle public P6 demo EC00610.xer: file checks 3 of 3 passed; 131 activities, 212 links, 24 resources, 3 calendars; preview, nothing written', caption: 'Import: what the file is, before anything is written. Screen: Solvarium, Oracle public P6 demo file.' },
+      { id: 'lev', label: 'Levelling', url: '/_blob/652b4a30043954d1b792c949c4bd1f9e', alt: 'Resource loading after Level now, day buckets: every resource at or under capacity, overloads 0; status bar 100 d, finish 09-Apr-20', caption: 'Levelling, day buckets: 0 overloads after Level now. Screen: Solvarium, sample data.' },
+      { id: 'opt', label: 'Optimise', url: '/_blob/002cc789e5a03b7605eec237cbe9f5dc', alt: 'Levelled histogram after the optimiser finished: bars end in March; status bar 85 d, overload 0, finish 25-Mar-20, SolvaOpt and AIRL tick', caption: 'Optimiser done: 85 d, overload 0, on this sample. Screen: Solvarium, sample data.' },
+      { id: 'sk', label: 'Skedy', url: '/_blob/9c3e1ecfe4e18df904a16473039240bc', alt: 'Skedy proposal: Shorten #P3J30 by 2 days; finish 01-Mar-20; overloaded resource-days 48 to 49; 7d struck through, 5d proposed; Reject and Accept', caption: 'Skedy proposal: nothing is written until you accept. Screen: Solvarium, sample data.' },
+      { id: 'dash', label: 'Dashboard', url: '/_blob/506b01a411907f6c04b39b375df3908d', alt: 'Project dashboard: finish 03-Mar-20, 22 d margin to the deadline, 19 critical activities, BAC USD 19.52m, critical path and milestones', caption: 'Dashboard, before any edit. Screen: Solvarium, sample data.' },
+      { id: 'net', label: 'Network', url: '/_blob/7ac18a32cb11379caa563a89cdc62c96', alt: 'Activity-on-node network: boxes with ID, name, duration and start; the critical chain in red from Notice to proceed through jacket 3 load out, sea-fastening and tow', caption: 'Activity network, critical chain in red. Captured after the Skedy edit, so P3J30 shows 5 wd. Screen: Solvarium, sample data.' }
+    ];
+  }
+  renderVals() {
+    const st = this.state || {};
+    const tab = st.tab || 'imp';
+    const all = this.screens();
+    const tabs = all.map((t) => ({ ...t, pick: () => this.setState({ tab: t.id }), on: t.id === tab ? 'true' : 'false', look: t.id === tab ? 'background:#0f172a;color:#fff' : 'background:#fff;color:#0f172a' }));
+    const cmp = st.cmp == null ? 50 : st.cmp;
+    const ticks = ['01','02','03','04','05','06','07','08','09','10','◆'].map((x) => ({ n: x }));
+    const weeks = [1, 2, 3, 4, 5, 6, 7, 8].map((x) => ({ n: 'W' + x, look: x <= 6 ? 'background:#c2410c;color:#fff' : 'border-style:dashed;color:#9a3412' }));
+    return { ticks, weeks, tabs, cur: all.find((t) => t.id === tab), cmp, cmpPct: cmp + '%', clip: 'inset(0 ' + (100 - cmp) + '% 0 0)', onCmp: (e) => this.setState({ cmp: Number(e.target.value) }) };
+  }
+}
+</script>
+</body>
+</html>

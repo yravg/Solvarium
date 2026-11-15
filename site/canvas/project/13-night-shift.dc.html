@@ -203,7 +203,7 @@ const all = this.screens();
 const tabs = all.map((t) => ({ ...t, pick: () => this.setState({ tab: t.id }), on: t.id === tab ? 'true' : 'false', look: t.id === tab ? 'background:#eef1f4;color:#12161d' : 'background:#12161d;color:#eef1f4' }));
 const cmp = st.cmp == null ? 50 : st.cmp;
 const lights = [
-{ k: 'SCHEDULE DATA SENT TO US', v: 'None.', d: 'It runs on the planner’s machine or on your own server.' },
+{ k: 'SCHEDULE DATA SENT TO US', v: 'None.', d: 'It runs on the planner’s machine or on your own server. Solvarium credits, if you turn them on, send your question and schedule facts to a model.' },
 { k: 'TELEMETRY', v: 'None.', d: 'The app has no tracking code; crash reports are off by default and copy-only.' },
 { k: 'NO NETWORK ON SITE', v: 'One offline file.', d: 'A lighter edition for site laptops: some windows stay closed.' },
 { k: 'THE ASSISTANT', v: 'Off by default.', d: 'Rules out of the box; a local model or your own key if you choose. It can only propose.' },
