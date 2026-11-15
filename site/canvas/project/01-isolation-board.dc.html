@@ -246,7 +246,7 @@ class Component extends DCLogic {
       tabs, cmp, cur: tabs[at],
       clip: 'inset(0 ' + (100 - cmp) + '% 0 0)',
       onCmp: (e) => this.setState({ cmp: Number(e.target.value) }),
-      heroFields: [{ k: 'Runs on', v: 'Your laptop · your server' }, { k: 'Schedule data sent to us', v: 'None' }, { k: 'Assistant', v: 'Off until you switch it on. Proposes only.' }],
+      heroFields: [{ k: 'Runs on', v: 'Your laptop · your server' }, { k: 'Schedule data sent to us', v: 'None, unless you turn on Solvarium credits' }, { k: 'Assistant', v: 'Off until you switch it on. Proposes only.' }],
       points: [
         { ip: 'IP-1', name: 'In your browser', how: 'Local-first: the project lives in that machine’s browser storage, served from localhost.', key: 'The planner' },
         { ip: 'IP-2', name: 'On your server', how: 'Self-hosted Docker: your single sign-on, your backups, read-only containers, an append-only audit log.', key: 'Your IT team' },

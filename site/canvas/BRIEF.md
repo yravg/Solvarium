@@ -53,6 +53,7 @@ Do NOT claim from these shots:
 - That the optimiser always gains 15 d: it is one synthetic sample at a 600-solution budget. Say "on this sample".
 - Probability of finishing on time from the risk shot.
 - One DCMA count across screens: quote the DCMA table (9 pass, 1 fail, 3 not computable) and say "without a baseline, 3 checks are not computable".
+- "Schedule data sent to us: none" without its condition: the composer's "Use Solvarium credits" mode sends the question plus schedule facts (`server/chat/routes.mjs` body.context) to a model through Solvarium's key. Write "none, unless you turn on Solvarium credits".
 - The in-app hint chips ("typically −8 % …"). Crop out the amber "Parity not passed" banner (the crops already do).
 
 ## Format: Design canvas artboards (`.dc.html`)
