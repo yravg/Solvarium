@@ -2,10 +2,10 @@
 <html lang="en" data-composition-variables='[
   {"id":"h1a","type":"string","label":"Hook line 1","default":"The critical path","group":"words"},
   {"id":"h1b","type":"string","label":"Hook line 2","default":"says 92 days","group":"words"},
-  {"id":"h2a","type":"string","label":"Hit line 1","default":"With 4 shared","group":"words"},
-  {"id":"h2b","type":"string","label":"Hit line 2","default":"resources, it can’t","group":"words"},
-  {"id":"h3a","type":"string","label":"One pass line 1","default":"One levelling pass:","group":"words"},
-  {"id":"h3b","type":"string","label":"One pass line 2","default":"267 days","group":"words"},
+  {"id":"h2a","type":"string","label":"Hit line 1","default":"With 4 shared resources,","group":"words"},
+  {"id":"h2b","type":"string","label":"Hit line 2","default":"92 days can’t hold","group":"words"},
+  {"id":"h3a","type":"string","label":"Level line 1","default":"Solvarium’s Level button,","group":"words"},
+  {"id":"h3b","type":"string","label":"Level line 2","default":"one pass: 267 days","group":"words"},
   {"id":"h4a","type":"string","label":"Search line 1","default":"Solvarium’s search:","group":"words"},
   {"id":"h4b","type":"string","label":"Search line 2","default":"226 days","group":"words"},
   {"id":"h5a","type":"string","label":"Best known line 1","default":"Best known on PSPLIB:","group":"words"},
@@ -18,6 +18,8 @@
   {"id":"src2","type":"string","label":"Subtitle 2","default":"120 activities · 4 shared resources","group":"words"},
   {"id":"set1","type":"string","label":"Setting line 1","default":"warm start from a saved 227-day schedule","group":"words"},
   {"id":"set2","type":"string","label":"Setting line 2","default":"seed 12 · 21,000 evaluations","group":"words"},
+  {"id":"best1","type":"string","label":"Best known subtitle 1","default":"PSPLIB’s best-known upper bound","group":"words"},
+  {"id":"best2","type":"string","label":"Best known subtitle 2","default":"not proven optimal","group":"words"},
   {"id":"bestKnown","type":"number","label":"Best known (PSPLIB)","default":220,"min":1,"max":400,"step":1,"group":"data"},
   {"id":"tagline","type":"string","label":"Tagline","default":"Scheduling & Planning Intelligence","group":"end"},
   {"id":"cta","type":"string","label":"Follow line","default":"Follow: one benchmark, tip or fix a day","group":"end"},
@@ -42,9 +44,12 @@
   .hl .in { display: block; font-weight: 800; letter-spacing: -.025em; }
   .hl .k-teal { color: var(--sv-teal); }
   .hl .k-soft { color: var(--sv-indigo-soft); }
+  .hl .k-crit { color: var(--sv-crit); }
+  .hl, .small { font-feature-settings: "cv11" 1; }   /* proportional figures in prose: "227-day", not "227 - day" */
   .small { position: absolute; font-weight: 500; color: var(--sv-muted-dark); white-space: nowrap; }
   .small .ln { display: block; overflow: hidden; padding: .1em 0 .12em; margin: -.1em 0 -.12em; }
   .small .in { display: block; }
+  #cam { position: absolute; inset: 0; }   /* the camera's sideways drift moves the whole frame, words and chart together */
   #vp { position: absolute; left: 0; right: 0; bottom: 0; overflow: hidden; }
   #world { position: absolute; left: 0; top: 0; width: 1080px; transform-origin: 0 0; will-change: transform; }
   #chart { position: absolute; left: 0; top: 0; overflow: visible; }
@@ -72,6 +77,7 @@
 <div id="film" data-composition-id="j12051" data-width="1080" data-height="1920">
   <audio id="om-sound" src="assets/sound.wav" data-start="0" data-duration="23" data-track-index="8" data-volume="1"></audio>
 
+  <div id="cam">
   <div id="vp" data-om-id="chart-viewport" data-layout-allow-overflow>
     <div id="world">
       <svg id="chart" data-om-id="chart" width="1080" height="1920" viewBox="0 0 1080 1920">
@@ -84,27 +90,31 @@
         <g id="lanesOver"></g>
         <g id="lanes"></g>
         <g id="rows"></g>
+        <g id="runs"></g>
         <g id="best"></g>
       </svg>
       <div id="axisLabels" data-om-id="axis"></div>
       <div class="lbl" id="lblA" data-om-id="label-cpm">Critical path</div>
-      <div class="lbl" id="lblB1" data-om-id="label-onepass">One levelling pass</div>
+      <div class="lbl" id="lblB1" data-om-id="label-level">Level (one pass)</div>
       <div class="lbl" id="lblB2" data-om-id="label-search">Solvarium’s search</div>
       <div class="num" id="numA" data-om-id="num-cpm"><span class="dg">92</span></div>
       <div class="num" id="numB" data-om-id="num-levelled"><span class="mask"><span class="dg" id="numB1">267</span><span class="dg" id="numB2">226</span></span></div>
-      <div class="tag" id="tag267" data-om-id="tag-onepass">one pass 267</div>
-      <div class="tag right" id="tagBest" data-om-id="tag-best"><span id="tagBest1"></span><br><span id="tagBest2">not proven optimal</span></div>
+      <div class="tag" id="tag267" data-om-id="tag-level">Level, one pass 267</div>
+      <div class="tag" id="tagBest" data-om-id="tag-best"></div>
       <div class="tag" id="tagGap" data-om-id="tag-gap">+6 d</div>
       <div id="laneTags" data-om-id="lane-tags"></div>
+      <div id="runTags" data-om-id="run-tags"></div>
       <div class="tag" id="tagAudit" data-om-id="tag-audit"><svg width="36" height="36" viewBox="0 0 34 34"><circle cx="17" cy="17" r="16" fill="#0ea5a4"/><path d="M9.5 17.5l5 5 10-11" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>audit clean</span></div>
       <div class="tag" id="tagOver" data-om-id="tag-over-capacity"><svg width="34" height="34" viewBox="0 0 30 30"><rect width="30" height="30" fill="url(#hatch)"/></svg>over capacity</div>
     </div>
   </div>
 
   <div id="hls"></div>
-  <div class="small" id="smallSrc" data-om-id="source-line"><span class="ln"><span class="in" data-var-text="src1"></span></span><span class="ln"><span class="in" data-var-text="src2"></span></span></div>
-  <div class="small" id="smallSet" data-om-id="setting-line"><span class="ln"><span class="in" data-var-text="set1"></span></span><span class="ln"><span class="in" data-var-text="set2"></span></span></div>
+  <div class="small" id="smallSrc" data-om-id="source-line"></div>
+  <div class="small" id="smallSet" data-om-id="setting-line"></div>
+  <div class="small" id="smallBest" data-om-id="best-known-line"></div>
   <div id="lockH" data-om-id="lockup-header"><img id="markH" src="assets/brand/solvarium-mark.svg" alt="Solvarium mark"><span class="word">Solvarium</span></div>
+  </div>
 
   <div id="end" data-om-id="end-card">
     <div class="lock"><img id="mark" src="assets/brand/solvarium-mark.svg" alt="Solvarium mark" data-om-id="mark"><span class="word" data-om-id="wordmark">Solvarium</span></div>
@@ -121,15 +131,15 @@ L:1/8
 Q:1/4=120
 K:Am
 V:MA inst=marimba gain=0.7
-[M:4/8] !mark:hook! !mp! A,CEA | [M:16/8] !mark:hit! !mf! A,CEAEC F,A,CFCA,F,A,F,A, | [M:14/8] !mark:onepass! !f! A,CEAECA,C F,A,CFCA, | [M:16/8] !mark:search! !ff! CEGcGECE F,A,CFCA,F,A, | [M:2/8] !mark:stop! z2 | [M:8/8] !mark:best! !mp! CEGc z4 | [M:10/8] !mark:gap! !mf! G,B,DGDB,G,B,G,B, | [M:12/8] !mark:poster! !mp! F,A,CFCA, G,B,DGDB, | [M:10/8] !mark:end! !mf! CEGc gecG [CEGc]2 |
+[M:8/8] !mark:hook! !mp! A,CEAECA,C | [M:12/8] !mark:hit! !mf! A,CEA F,A,CFCA,F,A, | [M:12/8] !mark:onepass! !f! A,CEAEC F,A,CFCA, | [M:14/8] !mark:search! !ff! CEGcGECE F,A,CFCA, | [M:2/8] !mark:stop! z2 | [M:12/8] !mark:best! !mp! CEGc z8 | [M:10/8] !mark:gap! !mf! G,B,DGDB,G,B,G,B, | [M:12/8] !mark:poster! !mp! F,A,CFCA, G,B,DGDB, | [M:10/8] !mark:end! !mf! CEGc gecG [CEGc]2 |
 V:MB inst=marimba gain=0.5
-[M:4/8] z4 | [M:16/8] zEzAzE zCzFzCzFzC | [M:14/8] zEzAzEzA zCzFzC | [M:16/8] zGzczGzc zCzFzCzF | [M:2/8] z2 | [M:8/8] z8 | [M:10/8] zDzGzDzGzD | [M:12/8] z12 | [M:10/8] z10 |
+[M:8/8] z8 | [M:12/8] zEzA zCzFzCzF | [M:12/8] zEzAzE zCzFzC | [M:14/8] zGzczGzc zCzFzC | [M:2/8] z2 | [M:12/8] z12 | [M:10/8] zDzGzDzGzD | [M:12/8] z12 | [M:10/8] z10 |
 V:PN inst=piano gain=0.5
-[M:4/8] z4 | [M:16/8] [A,,E,A,]6 [F,,C,F,]10 | [M:14/8] [A,,E,A,]8 [F,,C,F,]6 | [M:16/8] [C,G,C]8 [F,,C,F,]8 | [M:2/8] z2 | [M:8/8] [C,G,C]8 | [M:10/8] [G,,D,G,]10 | [M:12/8] [F,,C,F,]6 [G,,D,G,]6 | [M:10/8] [C,G,C]10 |
+[M:8/8] z6 [A,,E,A,]2 | [M:12/8] [A,,E,A,]4 [F,,C,F,]8 | [M:12/8] [A,,E,A,]6 [F,,C,F,]6 | [M:14/8] [C,G,C]8 [F,,C,F,]6 | [M:2/8] z2 | [M:12/8] [C,G,C]12 | [M:10/8] [G,,D,G,]10 | [M:12/8] [F,,C,F,]6 [G,,D,G,]6 | [M:10/8] [C,G,C]10 |
 V:ST inst=strings gain=0.35
-[M:4/8] z4 | [M:16/8] [Ace]6 [Acf]10 | [M:14/8] [Ace]8 [Acf]6 | [M:16/8] [ceg]8 [Acf]8 | [M:2/8] z2 | [M:8/8] z8 | [M:10/8] [Bdg]10 | [M:12/8] [Acf]6 [Bdg]6 | [M:10/8] [ceg]10 |
+[M:8/8] z8 | [M:12/8] [Ace]4 [Acf]8 | [M:12/8] [Ace]6 [Acf]6 | [M:14/8] [ceg]8 [Acf]6 | [M:2/8] z2 | [M:12/8] z12 | [M:10/8] [Bdg]10 | [M:12/8] [Acf]6 [Bdg]6 | [M:10/8] [ceg]10 |
 V:PZ inst=pizz gain=0.6
-[M:4/8] z4 | [M:16/8] A,,2 A,,2 A,,2 F,,2 F,,2 F,,2 F,,2 F,,2 | [M:14/8] A,,2 A,,2 A,,2 A,,2 F,,2 F,,2 F,,2 | [M:16/8] C,2 C,2 C,2 C,2 F,,2 F,,2 F,,2 F,,2 | [M:2/8] z2 | [M:8/8] z8 | [M:10/8] G,,2 G,,2 G,,2 G,,2 G,,2 | [M:12/8] z12 | [M:10/8] C,2 z8 |
+[M:8/8] z8 | [M:12/8] A,,2 A,,2 F,,2 F,,2 F,,2 F,,2 | [M:12/8] A,,2 A,,2 A,,2 F,,2 F,,2 F,,2 | [M:14/8] C,2 C,2 C,2 C,2 F,,2 F,,2 F,,2 | [M:2/8] z2 | [M:12/8] z12 | [M:10/8] G,,2 G,,2 G,,2 G,,2 G,,2 | [M:12/8] z12 | [M:10/8] C,2 z8 |
 </script>
 
 <script>
@@ -139,25 +149,25 @@ V:PZ inst=pizz gain=0.6
   const root = document.getElementById('film');
   const W = 1080, H = +root.dataset.height, TALL = H > 1500;
   // One layout per frame; the timeline is shared. Every small line is 40 px or more.
-  // 9:16 keeps everything that matters in y 250-1480 and, below y 900, left of x 900.
+  // 9:16 keeps everything that matters in y 250-1480 and, below y 900, left of x 900 (numbers included).
   const L = TALL ? {
     mx: 64, lockY: 262, lockMark: 44, lockFs: 32, hlTop: 318, hlSize: 76, smTop: 494, smSize: 40, vpTop: 604,
-    axTop: 612, axY: 668, x0: 64, k: 2.5, axMax: 270,
-    A: { lblTop: 680, barTop: 726, barH: 56 }, B: { lblTop: 788, barTop: 840, barH: 56 },
-    lanes: { base0: 1100, pitch: 80, capH: 58 }, numBig: 236, numSmall: 120, txt: 40, gapFs: 48,
-    tag267Right: 900, auditX: 520,
-    anc: { fx: 64, fy: 837 }, sMax: 1.035, ctr: { fx: 540, fy: 1035 }, sOut: .96, shake: { base: 8, A: 7 }, recoil: .8, camGap: { s: 1.36, cx: 465, cy: 890 },
+    axTop: 612, axY: 668, x0: 64, k: 2.2, axMax: 270,
+    A: { lblTop: 672, barTop: 726, barH: 56 }, B: { lblTop: 786, barTop: 840, barH: 56 },
+    lanes: { base0: 1108, pitch: 84, capH: 46, head: 32 }, numBig: 236, numSmall: 120, txt: 40, gapFs: 48,
+    auditX: 520, runs: { h: 56, pitch: 100 }, drift: { best: 26, poster: 44 },
+    ctr: { fx: 540, fy: 1044 }, sOut: .955, shake: { A: 14 }, recoil: .78, camGap: { s: 1.36, cx: 495, cy: 900 },
     endMark: 176, endWord: 112, endTag: 42, endCta: 44, endShift: -40,
   } : {
     mx: 72, lockY: 30, lockMark: 44, lockFs: 32, hlTop: 88, hlSize: 76, smTop: 262, smSize: 40, vpTop: 380,
     axTop: 392, axY: 448, x0: 72, k: 2.5, axMax: 280,
-    A: { lblTop: 466, barTop: 514, barH: 56 }, B: { lblTop: 596, barTop: 644, barH: 56 },
-    lanes: { base0: 920, pitch: 74, capH: 50 }, numBig: 220, numSmall: 132, txt: 40, gapFs: 48,
-    tag267Right: 1008, auditX: 600,
-    anc: { fx: 72, fy: 640 }, sMax: 1.045, ctr: { fx: 540, fy: 826 }, sOut: .975, shake: { base: 12, A: 11 }, recoil: .85, camGap: { s: 1.4, cx: 526, cy: 860 },
+    A: { lblTop: 460, barTop: 514, barH: 56 }, B: { lblTop: 590, barTop: 644, barH: 56 },
+    lanes: { base0: 912, pitch: 84, capH: 46, head: 32 }, numBig: 220, numSmall: 132, txt: 40, gapFs: 48,
+    auditX: 600, runs: { h: 52, pitch: 90 }, drift: { best: 44, poster: 56 },
+    ctr: { fx: 540, fy: 837 }, sOut: .975, shake: { A: 14 }, recoil: .85, camGap: { s: 1.4, cx: 520, cy: 860 },
     endMark: 168, endWord: 104, endTag: 40, endCta: 42, endShift: -20,
   };
-  const C = { teal: '#0ea5a4', soft: '#a5b4fc', indigo: '#4f46e5', tealSoft: '#99d9d8', muted: '#9aabc4', white: '#ffffff', ink: '#0f172a', crit: '#dc2626' };
+  const C = { teal: '#0ea5a4', soft: '#a5b4fc', indigo: '#4f46e5', tealSoft: '#99d9d8', muted: '#9aabc4', white: '#ffffff', ink: '#0f172a', crit: '#c2410c' };
   const MK = D.mk, BEST = V.bestKnown, AXMAX = L.axMax;
   const X = (d) => L.x0 + d * L.k;
   const NS = 'http://www.w3.org/2000/svg';
@@ -174,7 +184,13 @@ V:PZ inst=pizz gain=0.6
   // ---------- the score of the picture (120 BPM, a beat is 0.5 s) ----------
   OM.music({ bpm: 120 });
   const B = (n) => n * 0.5;
-  const T = { flip: B(2), hit: B(2), onepass: B(10), search: B(17), land: B(19.2), set: B(19), stop: B(25), best: B(26), gap: B(30), poster: B(35), end: B(41) };
+  // the hook reads alone for 2 s; the break, the music turn and "92 days can't hold" land together on beat 4
+  const T = { flip: B(4), hit: B(4), onepass: B(10), search: B(16), stop: B(23), best: B(24), gap: B(30), poster: B(35), end: B(41) };
+  T.land = T.search + 1.1;                       // the search bar lands on 226
+  T.scan = T.search + 1.5;                       // the audit playhead walks the 226 schedule for 1.5 s
+  T.audit = T.scan + 1.55;                       // "audit clean" after the playhead's last day
+  T.bestTag = T.best + 1.2;                      // the 220 beat reads for a full second before its tag arrives
+  T.runs = [T.poster + .75, T.poster + 1.35, T.poster + 1.95];   // three runs, one after another
   T.endAll = T.end + V.endHold;
 
   // ---------- static layout ----------
@@ -185,7 +201,7 @@ V:PZ inst=pizz gain=0.6
   $('markH').style.width = $('markH').style.height = L.lockMark + 'px'; lockH.querySelector('.word').style.fontSize = L.lockFs + 'px';
 
   const HL = [
-    ['h1', V.h1a, V.h1b, '92', 'k-teal'], ['h2', V.h2a, V.h2b], ['h3', V.h3a, V.h3b, '267', 'k-soft'], ['h4', V.h4a, V.h4b],
+    ['h1', V.h1a, V.h1b, '92', 'k-teal'], ['h2', V.h2a, V.h2b, '92', 'k-crit'], ['h3', V.h3a, V.h3b, '267', 'k-soft'], ['h4', V.h4a, V.h4b],
     ['h5', V.h5a, V.h5b], ['h6', V.h6a, V.h6b], ['h7', V.h7a, V.h7b],
   ];
   const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
@@ -196,7 +212,12 @@ V:PZ inst=pizz gain=0.6
     d.innerHTML = `<span class="ln"><span class="in">${paint(a, word, cls)}</span></span><span class="ln"><span class="in">${paint(b, word, cls)}</span></span>`;
     $('hls').appendChild(d);
   }
-  for (const s of ['smallSrc', 'smallSet']) { const e = $(s); e.style.left = L.mx + 'px'; e.style.top = L.smTop + 'px'; e.style.fontSize = L.smSize + 'px'; e.style.lineHeight = 1.2; }
+  // the line under the headline belongs to its beat: the benchmark, then the 226's setting, then the 220's own facts
+  const SMALL = { smallSrc: [V.src1, V.src2], smallSet: [V.set1, V.set2], smallBest: [V.best1, V.best2] };
+  for (const s in SMALL) {
+    const e = $(s); e.style.left = L.mx + 'px'; e.style.top = L.smTop + 'px'; e.style.fontSize = L.smSize + 'px'; e.style.lineHeight = 1.2;
+    e.innerHTML = SMALL[s].map((x) => `<span class="ln"><span class="in">${esc(x)}</span></span>`).join('');
+  }
 
   // axis (a Gantt timescale at the top of the chart), 40 px
   const axG = $('axis');
@@ -209,17 +230,18 @@ V:PZ inst=pizz gain=0.6
   }
   { const t = document.createElement('div'); t.className = 'ax'; t.textContent = 'days'; t.style.transform = 'none'; t.style.left = (X(AXMAX) + 12) + 'px'; t.style.top = L.axTop + 'px'; t.style.fontSize = L.txt + 'px'; $('axisLabels').appendChild(t); }
 
-  // rows: a clean critical-path bar that ends exactly at 92; the levelled bar with the one-pass length kept as a thin line
+  // rows: a clean critical-path bar that ends exactly at 92; the levelled bar, with the Level pass's length kept as a thin line
   const rowsG = $('rows');
   const barA = el('rect', { x: X(0), y: L.A.barTop, height: L.A.barH, rx: 6, fill: C.teal, width: X(MK.cpm) - X(0) }, rowsG);
-  const thinB = el('rect', { x: X(0), y: L.B.barTop + L.B.barH + 8, height: 7, rx: 3.5, fill: C.soft }, rowsG);
+  const thinY = L.B.barTop + L.B.barH + 8;
+  const thinB = el('rect', { x: X(0), y: thinY, height: 7, rx: 3.5, fill: C.soft }, rowsG);
   const barB = el('rect', { x: X(0), y: L.B.barTop, height: L.B.barH, rx: 6, fill: C.soft }, rowsG);
-  const capEnd = el('rect', { y: L.B.barTop + L.B.barH + 4, width: 3, height: 15, fill: C.soft }, rowsG);
-  const sheen = el('rect', { x: X(0), y: L.B.barTop, height: L.B.barH, rx: 6, fill: C.white, opacity: 0 }, rowsG);
-  const RP = [T.poster + 1.15, T.poster + 2.0];   // every run: the 226 schedule is drawn again from day 0 and lands on the same day
+  const capEnd = el('rect', { y: thinY - 4, width: 3, height: 15, fill: C.soft }, rowsG);
+  // the band under row B: the Level marker under its own line (left); right of the 220 line, "+6 d" (row 1) and the
+  // best-known tag (row 2), so the two sides never read as one label
+  const band = thinY + 14, row = L.txt * 1.15;
+  const bestBot = band + 2 * row + 10;
   const bestG = $('best');
-  const band = L.B.barTop + L.B.barH + (TALL ? 12 : 22);
-  const bestBot = band + 2 * L.txt * 1.15 + 14;
   const bestLine = el('line', { x1: X(BEST), x2: X(BEST), y1: L.A.barTop - 18, y2: bestBot, stroke: C.white, 'stroke-width': 3, 'stroke-dasharray': '10 8' }, bestG);
   const gapHatch = el('rect', { y: L.B.barTop, height: L.B.barH, fill: 'url(#hatch)' }, bestG);
   const gapBr = el('path', { fill: 'none', stroke: C.white, 'stroke-width': 2.5, 'stroke-linecap': 'round' }, bestG);
@@ -231,13 +253,16 @@ V:PZ inst=pizz gain=0.6
   numB.style.fontSize = L.numSmall + 'px';
   $('numB1').style.color = C.soft; $('numB2').style.color = C.white;
   const tag267 = $('tag267'); tag267.style.fontSize = L.txt + 'px'; tag267.style.color = C.soft;
-  const tagBest = $('tagBest'); tagBest.style.fontSize = L.txt + 'px'; tagBest.style.lineHeight = 1.15; $('tagBest1').textContent = `Best known ${BEST}`; $('tagBest2').style.color = C.muted; $('tagBest2').style.fontWeight = 500;
+  const tagBest = $('tagBest'); tagBest.style.fontSize = L.txt + 'px'; tagBest.textContent = `Best known ${BEST}`;
   const tagGap = $('tagGap'); tagGap.style.fontSize = L.gapFs + 'px'; tagGap.style.color = C.white; tagGap.style.fontWeight = 800;
   const tagOver = $('tagOver'); tagOver.style.fontSize = L.txt + 'px'; tagOver.style.color = C.white; tagOver.style.fontWeight = 700;
   const tagAudit = $('tagAudit'); tagAudit.style.fontSize = L.txt + 'px'; tagAudit.style.color = C.white; tagAudit.style.fontWeight = 700;
 
-  // lanes: R1-R4, the real per-day use of each resource in the schedule on screen; the CPM pile and its overload are there on frame 0
+  // lanes: R1-R4, the real per-day use of each resource in the schedule on screen; the CPM pile and its overload are there
+  // on frame 0. Each lane has its own headroom (L.lanes.head) above its capacity line: an overload taller than that is drawn
+  // to the headroom and stops flat, the same for every lane, so no lane's overload hides behind the lane above.
   const lanesG = $('lanes');
+  const HEAD = L.lanes.head / L.lanes.capH;
   const LANES = D.resources.map((r, i) => {
     const base = L.lanes.base0 + i * L.lanes.pitch;
     const sc = el('g', {}, lanesG), g = el('g', {}, lanesG), hi = el('g', {}, lanesG), go = el('g', {}, $('lanesOver'));
@@ -253,13 +278,26 @@ V:PZ inst=pizz gain=0.6
     $('laneTags').appendChild(tg);
     return { r, tg, base, g, go, fill, over, flash, capHi, cpm: D.prof.cpm[r.id], lst: D.prof.lst[r.id], srch: D.prof.search[r.id] };
   });
-  const lanesTop = L.lanes.base0 - L.lanes.capH - 10, lanesBot = L.lanes.base0 + 3 * L.lanes.pitch + 4;
+  const lanesTop = L.lanes.base0 - L.lanes.capH - L.lanes.head - 4, lanesBot = L.lanes.base0 + 3 * L.lanes.pitch + 4;
   const legend = document.createElement('div'); legend.className = 'tag'; legend.setAttribute('data-om-id', 'legend');
   legend.style.fontSize = L.txt + 'px'; legend.style.color = C.muted; legend.style.fontWeight = 500; legend.style.lineHeight = 1.2;
   legend.innerHTML = 'Resource use per day<br><span id="legCap">dotted line = capacity</span>';
-  legend.style.left = L.x0 + 'px'; legend.style.top = (lanesBot + 18) + 'px';
+  legend.style.left = L.x0 + 'px'; legend.style.top = (lanesBot + 14) + 'px';
   $('laneTags').appendChild(legend);
   const scan = el('line', { y1: lanesTop, y2: lanesBot, stroke: C.white, 'stroke-width': 3 }, lanesG);
+
+  // every run: three runs of the search (same seed, same budget) drawn one after another where the lanes were
+  const runsG = $('runs');
+  const runY = (i) => lanesTop + 28 + i * L.runs.pitch;
+  const RUNS = [0, 1, 2].map((i) => {
+    const bar = el('rect', { x: X(0), y: runY(i), height: L.runs.h, rx: 5, fill: C.indigo, width: 0 }, runsG);
+    const lb = document.createElement('div'); lb.className = 'tag'; lb.setAttribute('data-om-id', `run-${i + 1}`);
+    lb.style.fontSize = L.txt + 'px'; lb.style.color = C.white; lb.style.fontWeight = 600;
+    lb.innerHTML = `run ${i + 1} · <b>${MK.search}</b>`;
+    $('runTags').appendChild(lb);
+    return { bar, lb, y: runY(i) };
+  });
+  const runGuide = el('line', { x1: X(MK.search), x2: X(MK.search), y1: L.B.barTop + L.B.barH, y2: runY(2) + L.runs.h + 12, stroke: C.white, 'stroke-width': 2.5, 'stroke-dasharray': '6 7', opacity: 0 }, runsG);
 
   // end card
   $('mark').style.width = $('mark').style.height = L.endMark + 'px';
@@ -273,7 +311,7 @@ V:PZ inst=pizz gain=0.6
   // ---------- one clock draws the chart: everything below is a pure function of t ----------
   const pathFor = (heights, extentPx, base, capH, part) => {
     const n = Math.max(1, Math.round(extentPx)), x0 = X(0), pts = [];
-    for (let i = 0; i < n; i++) { const v = heights((i + .5) / n); pts.push(part === 'under' ? Math.min(v, 1) : part === 'full' ? v : Math.max(v - 1, 0)); }
+    for (let i = 0; i < n; i++) { const v = heights((i + .5) / n); pts.push(part === 'under' ? Math.min(v, 1) : part === 'full' ? Math.min(v, 1 + HEAD) : clamp(v - 1, 0, HEAD)); }
     let d = `M${x0},${base - (part === 'over' ? capH : 0)}`;
     for (let i = 0; i < n; i++) {
       const y = part === 'over' ? base - capH - pts[i] * capH : base - pts[i] * capH;
@@ -287,8 +325,8 @@ V:PZ inst=pizz gain=0.6
     const p1 = prog(t, T.onepass, .8, 'power4.out');
     const p2 = prog(t, T.search, 1.6, 'expo.out');
     const lenB = lerp(0, MK.lst, p1) - (t >= T.search ? (MK.lst - MK.search) * p2 : 0);
-    // the promise breaks for a moment: the critical path turns critical red on the hit, then settles
-    const crit = prog(t, T.hit, .12, 'power2.out') * (1 - prog(t, T.hit + 2.1, .4, 'power2.inOut'));   // clean teal again by 3.5 s
+    // the promise breaks on beat 4 and stays broken while "92 days can't hold" is on screen
+    const crit = prog(t, T.hit, .12, 'power2.out') * (1 - prog(t, T.onepass - .2, .4, 'power2.inOut'));
     barA.setAttribute('fill', mix(C.teal, C.crit, crit));
     numA.style.color = mix(C.teal, C.crit, crit);
     barB.setAttribute('width', Math.max(0, X(lenB) - X(0)));
@@ -300,39 +338,35 @@ V:PZ inst=pizz gain=0.6
     // numbers ride the bar ends; 92 shrinks from the hook size to row size as row B arrives
     const shrink = prog(t, T.onepass, .7, 'expo.out');
     const sA = lerp(1, L.numSmall / L.numBig, shrink);
-    const baseA = lerp(L.A.barTop + L.A.barH / 2 + L.numBig * .36, L.A.barTop + L.A.barH + 2, shrink);
+    const baseA = lerp(L.A.barTop + L.A.barH / 2 + L.numBig * .36, L.A.barTop + L.A.barH - 8, shrink);   // row size: on its bar, like 267 and 226
     numA.style.transform = `translate(${X(MK.cpm) + 36}px, ${baseA - L.numBig * .745}px) scale(${sA})`;
-    let rpW = 0, rpOp = 0, rpPulse = 0;
-    for (const r0 of RP) { if (t < r0) continue; const q = prog(t, r0, .45, 'power2.in'), f = 1 - prog(t, r0 + .45, .35, 'power2.out');
-      if (t < r0 + .8) { rpW = q; rpOp = .38 * (q < 1 ? 1 : f); rpPulse = prog(t, r0 + .45, .08, 'power2.out') * (1 - prog(t, r0 + .53, .35, 'power2.out')); } }
-    sheen.setAttribute('width', Math.max(0, (X(MK.search) - X(0)) * rpW)); sheen.setAttribute('opacity', rpOp);
-    numB.style.transform = `translate(${X(lenB) + 22}px, ${L.B.barTop + L.B.barH - 8 - L.numSmall * .745}px) scale(${1 + .08 * rpPulse})`;
+    numB.style.transform = `translate(${X(lenB) + 22}px, ${L.B.barTop + L.B.barH - 8 - L.numSmall * .745}px)`;
     const inB = prog(t, T.onepass + .55, .35, 'expo.out');
     const wipeOut = prog(t, T.search, .22, 'power2.in'), wipe = prog(t, T.land - .18, .3, 'expo.out');
     gsap.set('#numB1', { yPercent: t < T.search ? lerp(110, 0, inB) : lerp(0, -110, wipeOut) });
     gsap.set('#numB2', { yPercent: lerp(110, 0, wipe), opacity: t < T.land - .18 ? 0 : 1 });
     $('numB1').style.opacity = t > T.search + .25 ? 0 : 1;
     numB.style.opacity = t < T.onepass + .5 ? 0 : 1;
-    // the band under row B: best known (left of its line), +6 d, one pass 267 (right)
-    const tagIn = prog(t, T.land + .25, .45, 'expo.out');
-    tag267.style.transform = `translate(${L.tag267Right}px, ${band + L.txt * 1.15 + 4 + (1 - tagIn) * 12}px) translateX(-100%)`;
+    // the Level marker sits under its own line, from the moment the line is left behind
+    const tagIn = prog(t, T.search + .3, .45, 'expo.out');
+    tag267.style.transform = `translate(${L.x0}px, ${band + (1 - tagIn) * 10}px)`;
     const bestIn = prog(t, T.best, .32, 'power4.out');
     bestLine.setAttribute('y2', lerp(L.A.barTop - 18, bestBot, bestIn)); bestLine.setAttribute('opacity', bestIn > 0 ? 1 : 0);
-    const bestTag = prog(t, T.best + .2, .45, 'expo.out');
-    tagBest.style.transform = `translate(${X(BEST) - 14}px, ${band + 4 + (1 - bestTag) * 10}px) translateX(-100%)`;
+    const bestTag = prog(t, T.bestTag, .45, 'expo.out');
+    tagBest.style.transform = `translate(${X(BEST) + 14}px, ${band + row + 4 + (1 - bestTag) * 10}px)`;
     const gapP = prog(t, T.gap + .35, .35, 'power3.out');
     const gx0 = X(BEST), gx1 = X(MK.search);
-    const lx = gx1 + 12, ly = band + 4 + L.gapFs * .6, hx = (gx0 + gx1) / 2, hy = L.B.barTop + L.B.barH + 2;
+    const lx = gx1 + 12, ly = band + L.gapFs * .6, hx = (gx0 + gx1) / 2, hy = L.B.barTop + L.B.barH + 2;
     gapBr.setAttribute('d', `M${lx},${ly}L${lerp(lx, hx, gapP)},${lerp(ly, hy, gapP)}`); gapBr.setAttribute('opacity', t < T.gap + .35 ? 0 : 1);
     const gapTag = prog(t, T.gap + .6, .4, 'expo.out');
-    tagGap.style.transform = `translate(${gx1 + 16}px, ${band + (1 - gapTag) * 10}px)`;
+    tagGap.style.transform = `translate(${gx1 + 16}px, ${band - 4 + (1 - gapTag) * 10}px)`;
     const gh = prog(t, T.gap + .35, .3, 'power2.out');
     gapHatch.setAttribute('x', gx0); gapHatch.setAttribute('width', (gx1 - gx0) * gh); gapHatch.setAttribute('opacity', gh > 0 ? .9 : 0);
-    // labels of row B: one pass, then the search
+    // labels of row B: the Level pass, then the search
     const lb = prog(t, T.onepass + .3, .4, 'expo.out'), lbOut = prog(t, T.search, .2, 'power2.in'), lb2 = prog(t, T.search + .15, .45, 'expo.out');
     lblB1.style.opacity = lb * (1 - lbOut); lblB1.style.transform = `translateY(${(1 - lb) * 12 - lbOut * 10}px)`;
     lblB2.style.transform = `translateY(${(1 - lb2) * 12}px)`;
-    // lanes: the CPM pile (frame 0) -> one pass -> the search, the overload white and hatched
+    // lanes: the CPM pile (frame 0) -> the Level pass -> the search, the overload hatched
     const e1 = lerp(MK.cpm, MK.lst, p1), e2 = lerp(MK.lst, MK.search, p2);
     const ext = t < T.search ? e1 : e2;
     const col = t < T.search ? mix(C.teal, C.soft, p1) : mix(C.soft, C.indigo, p2);
@@ -344,74 +378,85 @@ V:PZ inst=pizz gain=0.6
       const px = X(ext) - X(0);
       ln.fill.setAttribute('d', pathFor(fn, px, ln.base, L.lanes.capH, 'under'));
       ln.fill.setAttribute('fill', col);
-      const od = pathFor(fn, px, ln.base, L.lanes.capH, 'over');
-      ln.over.setAttribute('d', od);
-      const tf = T.flip + .25 + i * .25;                 // R1..R4 light up on the eighths after "it can't" lands
-      const fl = t >= tf && t < tf + .5 ? 1 - prog(t, tf, .4, 'power2.out') : 0;
+      ln.over.setAttribute('d', pathFor(fn, px, ln.base, L.lanes.capH, 'over'));
+      // R1..R4 light up one after another under the hook; on the break all four flash together
+      const tf = .5 + i * .25;
+      const fl = Math.max(t >= tf && t < tf + .5 ? 1 - prog(t, tf, .4, 'power2.out') : 0,
+        t >= T.hit && t < T.hit + .6 ? .9 * (1 - prog(t, T.hit, .5, 'power2.out')) : 0);
       ln.flash.setAttribute('d', fl > 0 ? pathFor(fn, px, ln.base, L.lanes.capH, 'full') : ''); ln.flash.setAttribute('opacity', fl);
       ln.tg.style.color = mix(C.muted, C.white, Math.min(1, fl * 1.6));
     });
-    // the dotted capacity line lights up: under the overload, under the one-pass schedule, then behind the audit playhead
+    // the dotted capacity line lights up: under the overload, under the Level pass, then behind the audit playhead
     let hiExt = 0, hiOp = 0;
-    if (t < T.onepass) { const h = prog(t, T.hit + 1.75, .5, 'expo.out'); hiExt = AXMAX * h; hiOp = h > 0 ? 1 - prog(t, T.hit + 2.7, .4, 'power2.in') : 0; }
-    else if (t < T.search) { const h = prog(t, T.onepass + 1.4, .8, 'power2.inOut'); hiExt = MK.lst * h; hiOp = h > 0 ? 1 - prog(t, T.onepass + 2.7, .45, 'power2.in') : 0; }
-    else { hiExt = MK.search * prog(t, T.search + 1.8, 1.9, 'power1.inOut'); hiOp = t >= T.search + 1.8 ? 1 - prog(t, T.search + 3.9, .4, 'power2.in') : 0; }
+    if (t < T.onepass) { const h = prog(t, T.hit + .75, .5, 'expo.out'); hiExt = AXMAX * h; hiOp = h > 0 ? 1 - prog(t, T.hit + 2, .4, 'power2.in') : 0; }
+    else if (t < T.search) { const h = prog(t, T.onepass + 1.2, .7, 'power2.inOut'); hiExt = MK.lst * h; hiOp = h > 0 ? 1 - prog(t, T.onepass + 2.3, .45, 'power2.in') : 0; }
+    else { hiExt = MK.search * prog(t, T.scan, 1.5, 'power1.inOut'); hiOp = t >= T.scan ? 1 - prog(t, T.scan + 1.75, .4, 'power2.in') : 0; }
     LANES.forEach((ln) => { ln.capHi.setAttribute('x2', X(hiExt)); ln.capHi.setAttribute('opacity', hiOp); });
     $('legCap').style.color = mix(C.muted, C.white, hiOp);
-    // the over-capacity tag: on screen for the whole overload scene
+    // the over-capacity tag: on screen for the whole overload stretch
     const ov = 1 - prog(t, T.onepass, .2, 'power2.in');
     const ovPulse = 1 + .06 * prog(t, T.flip, .06, 'power2.out') * (1 - prog(t, T.flip + .06, .4, 'power2.out'));
-    tagOver.style.opacity = ov; tagOver.style.transform = `translate(${X(MK.cpm) + 26}px, ${L.lanes.base0 - L.lanes.capH * 3.4}px) scale(${ovPulse})`;
-    // the audit: a playhead walks the levelled schedule day by day, then the verdict lands in the legend row
-    const sc = prog(t, T.search + 1.8, 1.9, 'power1.inOut'), scOn = t >= T.search + 1.8 && t < T.search + 3.9;
+    tagOver.style.opacity = ov; tagOver.style.transform = `translate(${X(MK.cpm) + 26}px, ${lanesTop - L.txt * 1.3}px) scale(${ovPulse})`;
+    // the audit: a playhead walks the 226 schedule day by day, then the verdict lands in the legend row
+    const sc = prog(t, T.scan, 1.5, 'power1.inOut'), scOn = t >= T.scan && t < T.scan + 1.75;
     scan.setAttribute('x1', X(MK.search * sc)); scan.setAttribute('x2', X(MK.search * sc));
-    scan.setAttribute('opacity', scOn ? (sc < .98 ? 1 : 1 - prog(t, T.search + 3.7, .2, 'none')) : 0);
-    const au = prog(t, T.search + 3.72, .45, 'expo.out');   // after the playhead reaches the last day (3.7 s)
-    tagAudit.style.transform = `translate(${L.auditX}px, ${lanesBot + 18 + (1 - au) * 10}px)`;
-    // what is out of the gap shot fades
-    const away = prog(t, T.gap, .3, 'power2.in') * (1 - prog(t, T.poster + .6, .35, 'power2.out'));   // back once the camera is home
+    scan.setAttribute('opacity', scOn ? (sc < .98 ? 1 : 1 - prog(t, T.scan + 1.55, .2, 'none')) : 0);
+    const au = prog(t, T.audit, .45, 'expo.out');
+    tagAudit.style.transform = `translate(${L.auditX}px, ${lanesBot + 14 + (1 - au) * 10}px)`;
+    // the gap shot: what is out of it fades; the axis, row A and the markers come back after it, the lanes do not
+    // (the three runs take their place)
+    const goneIn = prog(t, T.gap, .3, 'power2.in');
+    const away = goneIn * (1 - prog(t, T.poster + .6, .35, 'power2.out'));
     $('axisLabels').style.opacity = 1 - away;
-    for (const e of [$('laneTags'), lblA, numA]) e.style.opacity = 1 - away;
+    for (const e of [lblA, numA]) e.style.opacity = 1 - away;
+    $('laneTags').style.opacity = 1 - goneIn;
     lblB2.style.opacity = lb2 * (1 - away); tag267.style.opacity = tagIn * (1 - away);
-    tagBest.style.opacity = bestTag; tagGap.style.opacity = gapTag; tagAudit.style.opacity = au * (1 - away);
-    for (const id of ['lanes', 'lanesOver', 'axis']) $(id).setAttribute('opacity', 1 - away);
+    tagBest.style.opacity = bestTag; tagGap.style.opacity = gapTag; tagAudit.style.opacity = au * (1 - goneIn);
+    for (const id of ['lanes', 'lanesOver']) $(id).setAttribute('opacity', 1 - goneIn);
+    $('axis').setAttribute('opacity', 1 - away);
     barA.style.opacity = 1 - away;
+    // three runs: each bar is drawn from day 0 and its label appears when it lands, on the same day as the others
+    RUNS.forEach((r, i) => {
+      const q = prog(t, T.runs[i], .45, 'power2.inOut'), lin = prog(t, T.runs[i] + .45, .3, 'expo.out');
+      const land = t >= T.runs[i] + .45 ? 1 - prog(t, T.runs[i] + .45, .3, 'power2.out') : 0;   // each run flashes as it lands
+      r.bar.setAttribute('width', (X(MK.search) - X(0)) * q); r.bar.setAttribute('opacity', q > 0 ? 1 : 0); r.bar.setAttribute('fill', mix(C.indigo, C.white, land * .8));
+      r.lb.style.opacity = lin; r.lb.style.transform = `translate(${X(MK.search) + 16 + (1 - lin) * 12}px, ${r.y + L.runs.h / 2 - L.txt * .62}px)`;
+    });
+    runGuide.setAttribute('opacity', prog(t, T.runs[0] + .45, .25, 'none') * .8);
     // camera
     const cam = camAt(t);
     const rc = recoil(t);
     world.style.transform = `translate(${L.ctr.fx}px, ${L.ctr.fy}px) scale(${rc}) translate(${-L.ctr.fx}px, ${-L.ctr.fy}px) `
-      + `translate(${cam.fx + cam.tx + jolt(t)}px, ${cam.fy}px) scale(${cam.s}) translate(${-cam.fx}px, ${-cam.fy}px)`;
+      + `translate(${cam.fx + (cam.wx || 0) + jolt(t)}px, ${cam.fy}px) scale(${cam.s}) translate(${-cam.fx}px, ${-cam.fy}px)`;
+    $('cam').style.transform = `translateX(${cam.tx}px)`;
     const out = prog(t, T.end - .35, .35, 'power2.in');
     vp.style.transform = `translateX(${-W * 1.1 * out}px)`;
   }
-  // camera poses [time, pose, ease into it, duration]. Pushes stay at or under L.sMax about L.anc, which keeps the axis,
-  // R4 and the legend inside the frame (4:5: above y 1290; 9:16: above y 1480 and left of x 900); holds breathe out
-  // about the centre (never past the margins); tx moves the chart right only.
-  const PA = (s, tx = 0) => ({ s, fx: L.anc.fx, fy: L.anc.fy, tx });
-  const PC = (s) => ({ s, fx: L.ctr.fx, fy: L.ctr.fy, tx: 0 });
-  const gapFx = (() => { const s = L.camGap.s, cx = (X(BEST) - 14 - L.txt * 9.5 + X(MK.search) + 22 + L.numSmall * 1.85) / 2; return (s * cx - L.camGap.cx) / (s - 1); })();
+  // camera poses [time, pose, ease into it, duration]. The chart fills its frame, so the camera never pushes past 1:
+  // it breathes out about the centre (zooming out never cuts anything), drifts right only (tx, inside the margins and
+  // left of the 9:16 rail) and pushes into the gap shot.
+  const P = (s, tx = 0) => ({ s, fx: L.ctr.fx, fy: L.ctr.fy, tx });
+  const gapFx = (() => { const s = L.camGap.s, cx = (X(BEST) - 160 + X(MK.search) + 22 + L.numSmall * 1.8) / 2; return (s * cx - L.camGap.cx) / (s - 1); })();
   const gapFy = (() => { const s = L.camGap.s, cy = (L.B.lblTop + bestBot) / 2; return (s * cy - L.camGap.cy) / (s - 1); })();
-  const SM = L.sMax, SO = L.sOut, SB = L.shake.base;
+  const SO = L.sOut;
   const KEYS = [
-    [0, PA(1)],
-    [T.flip, PA(1.012), 'expo.out', T.flip],                              // out of the poster frame
-    [T.flip + .6, PA(SM), 'expo.out', .6],                                 // push in as "it can't" lands
-    [T.flip + 1.7, PA(SM, SB), 'power1.inOut', 1.1],                      // drifts right under the lane flashes
-    [T.flip + 2.4, PA(SM, SB), 'none', .7],
-    [T.flip + 3.2, PA(1), 'power2.inOut', .8],                             // settled by 4.2 s
-    [T.onepass, PC(1 - (1 - SO) * .5), 'none', T.onepass - T.flip - 3.2],
-    [T.onepass + .8, PA(1), 'expo.out', .8],
-    [T.onepass + 1.4, PA(1), 'none', .6],
-    [T.onepass + 2.2, PC(.955), 'expo.inOut', .8],                         // eases back to show the long schedule as the sweep runs
-    [T.search, PC(.965), 'none', T.search - T.onepass - 2.2],
-    [T.search + 1.6, PA(1), 'expo.out', 1.6],
-    [T.stop, PC(SO), 'none', T.stop - T.search - 1.6],
-    [T.best + .5, PC(1), 'expo.out', T.best + .5 - T.stop],
-    [T.gap, PC(1 - (1 - SO) * .8), 'none', T.gap - T.best - .5],
-    [T.gap + .9, { s: L.camGap.s, fx: gapFx, fy: gapFy, tx: 0 }, 'expo.inOut', .9],
-    [T.poster, { s: L.camGap.s * 1.05, fx: gapFx, fy: gapFy, tx: 0 }, 'none', T.poster - T.gap - .9],
-    [T.poster + .9, PA(1), 'expo.inOut', .9],
-    [T.end, PC(SO), 'none', T.end - T.poster - .9],
+    [0, P(1)],
+    [T.flip, P(.975, 24), 'power1.inOut', T.flip],                          // the hook drifts back and right while the lanes flash
+    [T.flip + 1.2, P(.975, 56), 'none', 1.2],                               // the break (recoil + jolt) rides on this drift
+    [T.onepass, P(1), 'power2.inOut', T.onepass - T.flip - 1.2],
+    [T.onepass + 1.2, P(1), 'none', 1.2],
+    [T.onepass + 2.0, P(.955), 'expo.inOut', .8],                           // eases back to show the long schedule as the sweep runs
+    [T.search, P(.965), 'none', T.search - T.onepass - 2.0],
+    [T.search + 1.4, P(1), 'expo.out', 1.4],
+    [T.stop, P(SO, 56), 'none', T.stop - T.search - 1.4],                  // drifts right while the audit walks the days
+    [T.best + .5, P(1), 'expo.out', T.best + .5 - T.stop],
+    [T.bestTag, P(1), 'none', T.bestTag - T.best - .5],
+    [T.bestTag + .8, P(1, L.drift.best * .8), 'expo.inOut', .8],                           // turns toward the 220 line once its tag lands
+    [T.gap, P(.985, L.drift.best), 'none', T.gap - T.bestTag - .8],
+    [T.gap + .9, { s: L.camGap.s, fx: gapFx, fy: gapFy, tx: 0, wx: 0 }, 'expo.inOut', .9],
+    [T.poster, { s: L.camGap.s * 1.05, fx: gapFx, fy: gapFy, tx: 0, wx: -40 }, 'none', T.poster - T.gap - .9],   // the chart slides toward the bar
+    [T.poster + .9, P(1), 'expo.inOut', .9],
+    [T.end, P(SO, L.drift.poster), 'none', T.end - T.poster - .9],
   ];
   function camAt(t) {
     let prev = KEYS[0][1];
@@ -422,13 +467,13 @@ V:PZ inst=pizz gain=0.6
       if (t < t0) return prev;
       const p = E(ease)(clamp((t - t0) / dur));
       const s = Math.exp(lerp(Math.log(prev.s), Math.log(pose.s), p));
-      return { s, fx: lerp(prev.fx, pose.fx, p), fy: lerp(prev.fy, pose.fy, p), tx: lerp(prev.tx || 0, pose.tx || 0, p) };
+      return { s, fx: lerp(prev.fx, pose.fx, p), fy: lerp(prev.fy, pose.fy, p), tx: lerp(prev.tx || 0, pose.tx || 0, p), wx: lerp(prev.wx || 0, pose.wx || 0, p) };
     }
     return prev;
   }
-  // the jolt on the hit: the chart is knocked right and rings out in 0.6 s, always inside the margins
+  // the jolt on the break: the chart is knocked sideways and rings out in 0.6 s, always inside the margins
   const jolt = (t) => { const u = t - T.hit; return u < 0 || u > .7 ? 0 : L.shake.A * Math.exp(-u / .16) * Math.sin(2 * Math.PI * 6 * u); };
-  // and it recoils: a 0.09 s pull-back about the chart's centre, then back in (zooming out never cuts anything)
+  // and it recoils: a 0.09 s pull-back about the chart's centre, then back in
   const recoil = (t) => { const u = t - T.hit; if (u < 0 || u > .75) return 1;
     return u < .09 ? lerp(1, L.recoil, E('power2.out')(u / .09)) : lerp(L.recoil, 1, E('expo.out')((u - .09) / .66)); };
 
@@ -436,27 +481,31 @@ V:PZ inst=pizz gain=0.6
   const tl = gsap.timeline({ paused: true });
   const lines = (id) => `#${id} .in`;
   const SW = [['h1', 0], ['h2', T.flip], ['h3', T.onepass], ['h4', T.search], ['h5', T.best], ['h6', T.gap], ['h7', T.poster]];
+  // a number in a headline arrives with its bar, never before it (267 and 226 land on their bars)
   const LATE = { h3: T.onepass + .5, h4: T.land - .15 };
   SW.forEach(([id, at], i) => {
-    // each beat whips in from the right and out to the left, inside its own band above the chart
+    // each beat whips in from the right and out to the left, inside its own band above the chart; old and new never overlap
+    const inAt = id === 'h2' ? at + .02 : at - .06;
     if (i === 0) tl.set(lines(id), { x: 0 }, 0);
-    // a number in a headline arrives with its bar, never before it (267 and 226 land on their bars)
     else document.querySelectorAll(lines(id)).forEach((e, j) => {
-      const late = j === 1 && LATE[id] ? LATE[id] : (id === 'h2' ? at + .02 : at - .06) + j * .06;   // h2 follows h1 out on the turn
-      tl.fromTo(e, { x: W * .95 }, { x: 0, duration: .55, ease: 'expo.out', immediateRender: true }, late);
+      tl.fromTo(e, { x: W * .95 }, { x: 0, duration: .55, ease: 'expo.out', immediateRender: true }, j === 1 && LATE[id] ? LATE[id] : inAt + j * .06);
     });
     const next = SW[i + 1] ? SW[i + 1][1] : T.end;
-    const out = i === 0 ? next - .03 : next - .2;   // the hook holds to the turn (1.0 s), then leaves with the break
+    const out = i === 0 ? next - .03 : next - .2;   // the hook holds to the break, then leaves with it
     tl.fromTo(lines(id), { x: 0 }, { x: -W * 1.05, duration: i === 0 ? .18 : .2, ease: 'power2.in', stagger: .03, immediateRender: false }, out);
-    tl.fromTo('#' + id, { opacity: i === 0 ? 1 : 0 }, { opacity: 1, duration: .001, immediateRender: true }, Math.max(0, id === 'h2' ? at + .02 : at - .06));
+    tl.fromTo('#' + id, { opacity: i === 0 ? 1 : 0 }, { opacity: 1, duration: .001, immediateRender: true }, Math.max(0, inAt));
     tl.fromTo('#' + id, { opacity: 1 }, { opacity: 0, duration: .001, immediateRender: false }, i === 0 ? next + .2 : next + .02);
   });
-  tl.fromTo('#smallSrc .in', { yPercent: 0 }, { yPercent: -120, duration: .2, ease: 'power2.in', immediateRender: false }, T.search - .2);
-  tl.fromTo('#smallSrc', { opacity: 1 }, { opacity: 0, duration: .001, immediateRender: false }, T.search + .02);
-  tl.fromTo('#smallSet', { opacity: 0 }, { opacity: 1, duration: .001, immediateRender: true }, T.set);
-  tl.fromTo('#smallSet .in', { yPercent: 120 }, { yPercent: 0, duration: .55, ease: 'expo.out', stagger: .08, immediateRender: true }, T.set);
-  tl.fromTo('#smallSet .in', { yPercent: 0 }, { yPercent: -120, duration: .2, ease: 'power2.in', immediateRender: false }, T.end - .2);
-  tl.fromTo('#smallSet', { opacity: 1 }, { opacity: 0, duration: .001, immediateRender: false }, T.end + .02);
+  // the line under the headline: [id, in, out]; it slides up in its mask, and is hidden, not only masked, when off
+  const SUB = [['smallSrc', 0, T.search], ['smallSet', T.land, T.best], ['smallBest', T.best, T.gap], ['smallSet', T.gap, T.end]];
+  SUB.forEach(([id, a, b], i) => {
+    if (a > 0) {
+      tl.fromTo('#' + id, { opacity: 0 }, { opacity: 1, duration: .001, immediateRender: i === SUB.findIndex((s) => s[0] === id) }, a);
+      tl.fromTo(`#${id} .in`, { yPercent: 120 }, { yPercent: 0, duration: .55, ease: 'expo.out', stagger: .08, immediateRender: i === SUB.findIndex((s) => s[0] === id) }, a);
+    }
+    tl.fromTo(`#${id} .in`, { yPercent: 0 }, { yPercent: -120, duration: .2, ease: 'power2.in', immediateRender: false }, b - .2);
+    tl.fromTo('#' + id, { opacity: 1 }, { opacity: 0, duration: .001, immediateRender: false }, b + .02);
+  });
   tl.fromTo('#lockH', { opacity: 1 }, { opacity: 0, duration: .25, ease: 'power2.in', immediateRender: false }, T.end - .3);
   tl.fromTo('#end', { opacity: 0 }, { opacity: 1, duration: .25, ease: 'none', immediateRender: true }, T.end);
   tl.fromTo('#mark', { scale: .55, rotation: -8 }, { scale: 1, rotation: 0, duration: .7, ease: OM.spring(.12), immediateRender: true }, T.end);
@@ -469,24 +518,25 @@ V:PZ inst=pizz gain=0.6
     .addLabel('scene:stop', T.stop).addLabel('scene:best', T.best).addLabel('scene:gap', T.gap).addLabel('scene:poster', T.poster).addLabel('scene:end', T.end);
 
   // sound on the landings
-  for (let i = 0; i < 4; i++) OM.sfx('hit', T.flip + .25 + i * .25, { gain: .42 + i * .05, pan: -.3 + i * .2, pitch: 1 + i * .05 });
-  OM.sfx('impact', T.hit + .05, { gain: .45 });
+  for (let i = 0; i < 4; i++) OM.sfx('hit', .5 + i * .25, { gain: .36 + i * .04, pan: -.3 + i * .2, pitch: 1 + i * .05 });
+  OM.sfx('impact', T.hit + .05, { gain: .55 });
+  OM.sfx('draw', T.hit + .75, { gain: .25, dur: .5 });
   OM.sfx('impact', T.onepass + .12, { gain: .6 });
   OM.sfx('whoosh', T.onepass, { gain: .35 });
   OM.sfx('pop', T.onepass + .6, { gain: .4, note: 3 });
-  OM.sfx('riser', T.land, { dur: 1.0, gain: .3 });
+  OM.sfx('draw', T.onepass + 1.2, { gain: .25, dur: .7 });
+  OM.sfx('riser', T.search + .1, { dur: 1.0, gain: .3 });
   OM.sfx('hit', T.land, { gain: .55 });
   OM.sfx('chime', T.land + .05, { gain: .35 });
-  OM.sfx('count', T.search + 1.8, { dur: 1.8, gain: .18 });
-  OM.sfx('ding', T.search + 3.72, { gain: .35, note: 5 });
-  OM.sfx('draw', T.hit + 1.75, { gain: .25, dur: .5 });
-  OM.sfx('draw', T.onepass + 1.4, { gain: .25, dur: .8 });
-  for (const r0 of [T.poster + 1.15, T.poster + 2.0]) { OM.sfx('draw', r0, { gain: .25, dur: .45 }); OM.sfx('tick', r0 + .45, { gain: .45 }); }
-  OM.sfx('reverse', T.best, { dur: .5, gain: .3 });
-  OM.sfx('thud', T.best + .3, { gain: .5 });
+  OM.sfx('count', T.scan, { dur: 1.5, gain: .18 });
+  OM.sfx('ding', T.audit, { gain: .35, note: 5 });
+  OM.sfx('reverse', T.best - .5, { dur: .5, gain: .3 });
+  OM.sfx('thud', T.best + .1, { gain: .5 });
+  OM.sfx('pop', T.bestTag, { gain: .3, note: 2 });
   OM.sfx('draw', T.gap + .4, { gain: .35, dur: .35 });
   OM.sfx('pop', T.gap + .7, { gain: .4, note: 5 });
   OM.sfx('whoosh', T.poster + .1, { gain: .3 });
+  T.runs.forEach((r0, i) => { OM.sfx('draw', r0, { gain: .22, dur: .45 }); OM.sfx('tick', r0 + .45, { gain: .5, pitch: 1 + i * .06 }); });
   OM.sfx('whoosh', T.end - .3, { gain: .35 });
   OM.sfx('chime', T.end + .15, { gain: .45 });
 

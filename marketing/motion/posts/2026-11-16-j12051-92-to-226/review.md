@@ -35,3 +35,46 @@
 - `framecheck` (no intended hard cuts, so no `--cuts`): PASS in both, "no spikes, blinks or freezes".
 - 30 fps strips looked at around 0.95-1.35 (turn), 3.05-3.55 (settle), 4.75-5.2 (one pass), 8.35-8.75 (search), 9.35-9.75 (226 landing), 12.1-12.4 (audit clean), 12.9-13.3 (best known), 14.9-15.3 (gap), 17.4-17.8 (poster), 19.05-19.3 (replay landing), 20.1-20.6 (end): old and new headlines never overlap, no label before its state.
 - Bounds on stills every 0.25 s (0-22.75 s): 4:5 chart content inside x 64-1016 and above y 1290; 9:16 above y 1480 and clear of x 900 between y 900 and 1500. Deliberate crossings only: the gap close-up crops bar B at the left edge (15.5-17.75 s), the 0.2 s pull-back (18.0 s), the chart's exit left (20.25 s) and the signature in the end frame's bottom-right corner.
+
+## Round 2 review and round 3 changes
+
+**Round 2 (fresh reviewer, 2026-11-15): RETURN.** Hook 8, readability 7, motion 8, variety 8, composition 7, accuracy 7, brand 7, sound sync 8. Full report: `review-packs/proof-r2/review-round2.md` in the lead's scratchpad. The three worst problems:
+1. The 267 had no owner ("One levelling pass" reads as the planner's own tool; C03 forbids that).
+2. The 226's setting line sat under the 220 headline.
+3. The hook headline and the 220 beat left before they could be read.
+
+**Round 3 changes (builder A), both frames.** Same 23.0 s; re-timed: hook 0-2.0, hit 2.0-5.0, Level 5.0-8.0, search 8.0-11.5, stop 11.5-12.0, best 12.0-15.0, gap 15.0-17.5, reprise 17.5-20.5, end 20.5-23.0 (`treatment.md`, "Round 3 build").
+
+| Point | Change |
+|---|---|
+| 1. 267 owner (C03) | Headline "Solvarium's Level button, / one pass: 267 days" (second line arrives with the bar, 5.5 s). Bar label "Level (one pass)". Marker "Level, one pass 267" sits 7 px under the thin 267 line, at its start, from 8.3 s to the end. |
+| 2. 220 beat (C06, C05) | Under "Best known on PSPLIB: / 220 days, posted 2020" the subtitle is "PSPLIB's best-known upper bound / not proven optimal" (12.0-14.8 s). The setting line is the subtitle only while the headline is about 226: search (from the 226 landing, 9.1 s), gap and reprise. |
+| 3. Hook readability | "The critical path / says 92 days" holds alone 0-2.0 s while R1-R4 flash one after another (0.5-1.25 s) and the frame drifts. The break, the all-lane flash, the recoil and the music turn land at 2.0 s. The second line stands alone: "With 4 shared resources, / 92 days can't hold" ("92" in `--sv-crit`). The bar and "92" stay `--sv-crit` while that headline is on screen (to 4.8 s), then return to teal with the Level bar. |
+| 4. 220 beat time | 3.0 s (12.0-15.0), taken from the search scene and the stop. Headline, subtitle and line arrive together at 12.0 s; nothing new until the tag "Best known 220" lands on its line at 13.2 s. The headline is sharp from about 12.3 to 14.8 s. |
+| 5. "Every run" with proof (C13) | The shimmer is gone. Where the lanes were, three runs are drawn from day 0 one after another (18.25, 18.85, 19.45 s). Each flashes and gets its label as it lands: "run 1 · 226", "run 2 · 226", "run 3 · 226", on one dashed day line from the 226 bar. The end card follows at 20.5 s. |
+| 6. 9:16 safe zones | 9:16 axis is 2.2 px a day, so the number column moved left: "267" now ends at x 888 and the close-up "226" at x 887. The largest x of any chart pixel in the 9:16 film, transitions included, is 889. Nothing below y 1480 but the signature. Signature: om pins it only to one of four corners at a fixed 38 px inset, and on 9:16 every corner sits under some platform UI, so it stays in om's automatic corner (bottom right, clear of the film's content). I did not move it with CSS. |
+| "227 - day" | Prose lines use proportional figures: "227-day". |
+| R2-R4 hatch clipped | Each lane has its own 32 px headroom above its capacity line; an overload taller than that stops flat at the headroom, the same for all four lanes, so no lane's overload hides behind the lane above. |
+| Captions | Rewritten from the export: the Level button is named wherever 267 appears (LinkedIn, X, Instagram, Facebook, TikTok, Shorts). The three-run proof is in every caption. No "rerun it", no P6 or Spider number, no percentage. |
+| Product capture | Still none: no app screen shows j12051_2, and a capture of another project would imply the wrong instance. |
+
+**Also changed:**
+- `--sv-crit` is now the brand token #c2410c. Round 2 used #dc2626 by mistake.
+- Row labels sit 54 px above their bars (they touched the bars in 9:16). The row-size 92 sits on its bar.
+- The camera never pushes past 1 (the chart fills its frame). Holds breathe out about the centre, and the whole frame (words and chart together) drifts right inside the margins. The gap shot slides the chart only.
+
+**Gates on the round 3 renders** (`4x5/out/4x5-v12.mp4`, `9x16/out/9x16-v15.mp4`, 1080 wide, 30 fps, 23.0 s, `--blur`):
+- `om check`: 0 errors, 0 warnings in both frames.
+- `om sound`: -14.0 LUFS, peak -1.5 dBFS.
+- `om qa --sheet`: no ✗ in either frame.
+  - 4:5: motion per second 0.5 0.6 2.9 0.7 1.7 2.3 0.5 0.8 1.4 1 1 2.2 1.3 1.2 1.1 3.2 0.5 3.4 0.9 1.1 2.8 0.1 0. The only still is the end card (21.17-22.97 s).
+  - 9:16: motion per second 0.3 0.4 1.9 0.5 1.1 1.4 0.2 0.5 0.8 0.7 0.7 1.4 0.8 0.5 0.7 1.5 0.2 1.6 0.5 0.7 1.7 0.1 0 (mean 0.79). Stills (· only): 6.73-7.8, 12.43-13.43, 13.77-14.8, 15.7-17.3 and 21.13-22.97 s, none over 2 s.
+- `framecheck` (no --cuts): PASS in both, "690 frames at 30 fps / no spikes, blinks or freezes".
+- 30 fps strips: 1.9-2.3, 4.75-5.15, 7.85-8.25, 8.85-9.25, 10.95-11.15, 11.95-12.35, 13.1-13.3, 14.9-15.3, 17.4-17.8, 18.6-18.8, 19.8-20.0 and 20.1-20.6 s (4:5); 1.95-2.25, 8.9-9.2 and 19.3-19.55 s (9:16).
+  - Old and new headlines never overlap.
+  - "226" and its headline line arrive with the bar, the setting line after the landing, "audit clean" after the playhead's last day, and each run label as its bar lands.
+- Bounds on stills every 0.25 s (0-22.75 s), both frames.
+  - Text inside the 64/72 px margins at every hold.
+  - 4:5 chart above y 1290.
+  - 9:16 above y 1480, and nothing right of x 900 between y 900 and 1500.
+  - The only crossings are deliberate: the gap close-up crops the bar at the left edge (15.5-17.75 s), the 0.2 s pull-back at 18.0 s, and the signature on the end frame.
