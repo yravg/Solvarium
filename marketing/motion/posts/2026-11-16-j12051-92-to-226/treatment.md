@@ -208,3 +208,28 @@ end         20.5-23.0   mark, "Solvarium", tagline, "Follow: one benchmark, tip 
    - The best-known tag reached x 903 in the 220 beat, and the reprise reached x 912.
    - Fixed: per-frame drift limits (9:16 26 px in the 220 beat, 44 px in the reprise).
    - The first whole-frame drift also pulled the headline past the left margin in the gap shot; the gap slide now moves the chart only.
+
+## Final changes after round 3 (cap reached; objective fixes only)
+
+- **Hook 92:** its digits start 18-19 px under the axis ticks in both frames (measured on frame 0); it no longer sits on the 9:16 axis rule or the 150 tick.
+- **Camera:**
+  - The sideways drift moves the chart only; the header mark, wordmark, headline and the line under it stay fixed.
+  - Every return to rest eases in and out (`power2.inOut`), and the drifts end on `sine.inOut`, so no frame jumps (the 12 px lurch at 11.53 s is gone).
+  - In 9:16 the 220 beat and the reprise breathe toward the rail line (scale 0.95 about x 900) instead of drifting into it.
+- **The +6 close-up (15.0-17.5 s)** is a zoom of the day axis, not of the picture.
+  - About 40 days fill the frame: 4:5 days 203-243 at 23.4 px a day, 9:16 days 206-245 at 23 px a day. The six days are about 140 px wide.
+  - The words keep their size. The bar grows to 96 px and the group sits in the middle of the chart area.
+  - "Solvarium's search" stays above the bar, "226" grows to 190 px (170 px in 9:16), and "+6 d" and "Best known 220" sit under it.
+  - The 267 line is gone before the axis starts to stretch.
+- **Sound:** a hit on every landing frame, 4-8 dB above the bed:
+  - 267 at 5.45 s;
+  - 226 at 8.62 s (the search bar now lands in 1.0 s, with its digits);
+  - the 220 line at 13.5 s (it now drops with its tag);
+  - the runs at 18.70, 19.30 and 19.90 s.
+  The marimba pulse, piano and strings carry on softly under the 220 beat, so 12.0-15.0 s is no longer near-silent.
+- **Qualifier lines** are 44 px:
+  - the line under the headline (subtitle, setting line, 220 facts);
+  - "Best known 220";
+  - "run N · 226";
+  - the legend.
+  Their grey is the brand's `--sv-muted-dark` #9aabc4, about 7.5:1 on the navy.

@@ -13,7 +13,7 @@ const SEG = [
   ['onepass', '!f!', [['Am', 6], ['F', 6]], { MA: 1, MB: 1, PN: 1, ST: 1, PZ: 1 }],
   ['search', '!ff!', [['C', 8], ['F', 6]], { MA: 1, MB: 1, PN: 1, ST: 1, PZ: 1 }],
   ['stop', '', [['C', 2]], {}],
-  ['best', '!mp!', [['C', 12]], { MA: 'motif', PN: 1 }],
+  ['best', '!mp!', [['C', 12]], { MA: 1, MB: 1, PN: 1, ST: 1 }],   // the pulse carries on softly under the 220 beat (no near-silent stretch)
   ['gap', '!mf!', [['G', 10]], { MA: 1, MB: 1, PN: 1, ST: 1, PZ: 1 }],
   ['poster', '!mp!', [['F', 6], ['G', 6]], { MA: 1, PN: 1, ST: 1 }],
   ['end', '!mf!', [['C', 10]], { MA: 'logo', PN: 1, ST: 1, PZ: 'one' }],
