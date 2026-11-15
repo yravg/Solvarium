@@ -12,6 +12,14 @@ node site/serve.mjs
 
 Serves `site/public/` on http://127.0.0.1:33140 with the same CSP and headers as production (`public/_headers`), so a CSP mistake shows up locally. `POST /` stands in for Netlify Forms: it logs the field names and answers 200, nothing is stored. In the Claude desktop app the preview entry is `solvarium-site`.
 
+## One file to open or send
+
+```bash
+node site/bundle.mjs
+```
+
+Writes `site/out/solvarium.html` (about 300 KB) and `site/out/solvarium-privacy.html` (gitignored). CSS, scripts, fonts, favicon and Skedy are inlined, so the page opens with a double-click from disk or an email attachment, and still makes no request. Keep the two files in one folder for the privacy link. Opened from disk the form sends nothing and says so; demo requests come only through the hosted site.
+
 ## Check it
 
 ```bash
