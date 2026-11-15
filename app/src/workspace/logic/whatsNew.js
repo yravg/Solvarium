@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'teams-1115', date: '2026-11-15', title: 'Teams', entries: [
+    e('C02', 'new', 'Teams in the header', 'Teams is a header group after Community. It opens project team chat. All ten groups fit from 1360 px. Alt+Shift+9 opens Teams, and Learn moves to Alt+Shift+0.',
+      t('teamchat', 'teamchat-page', 'Project team chat for the open project opens on this page.')),
+  ] },
   { id: 'nav-1114', date: '2026-11-14', title: 'Easier navigation', entries: [
     e('NAV-001', 'improved', 'Nine header groups', 'The header has nine groups that all fit from 1280 px: Home, Plan, Schedule, Analyse, Report, Assist, Add-ins, Community and Learn. Resources and cost is in Schedule, Risk in Analyse; Mode is a switch in the top bar; Analyse > Guided review walks Diagnose, Fix logic, Risk and Compare without leaving Analyse; Schedule > Generate shows the Model steps. Old links and G keys still work.',
       t('gantt', 'hdr-group-analyse', 'All nine groups fit the tab row.'),

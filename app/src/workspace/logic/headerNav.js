@@ -1,15 +1,16 @@
-// Header navigation (U10): the main tabs and the Lab entries sorted into nine named groups, the breadcrumb of the active screen,
+// Header navigation (U10): the main tabs and the Lab entries sorted into ten named groups, the breadcrumb of the active screen,
 // the mapping table "where did every tab go" and the narrow-window split into visible groups and a More menu. Pure.
 // MAIN_TABS / LAB_TABS are the lists App.jsx builds its tabs from, so the groups can never miss a tab (scripts/test-ws-w2.mjs).
 import { ANALYSIS_TABS } from '../../analysis/context.js';
 
 export const HOME = 'projects';
-export const MAIN_TABS = ['home', 'projects', 'dash', 'gantt', 'data', 'contract', 'agent', 'models', 'tutorials', ...ANALYSIS_TABS, 'planlab', 'addins', 'community'];
+export const MAIN_TABS = ['home', 'projects', 'dash', 'gantt', 'data', 'contract', 'agent', 'models', 'tutorials', ...ANALYSIS_TABS, 'planlab', 'addins', 'community', 'teamchat'];
 export const LAB_TABS = ['sim', 'how', 'drag', 'valid'];
 
-// Nine header groups (owner sign-off 14 Nov 2026, ADR 0009, docs/requirements/nav-merge.prd.md NAV-001): every screen is in exactly one group and every group owns a screen (R3).
+// Ten header groups (ADR 0009, amended by ADR 0010 on 15 Nov 2026): every screen is in exactly one group and every group owns a screen (R3).
 // Resources folded into Schedule, Risk into Analyse; Mode is the top-bar switch (shell/ModeSwitch.jsx), Assure the Guided review toggle of Analyse,
 // Model the Generate toggle of Schedule, New the What's new clusters of Learn. Projects (the home) sits first in Plan; PlanLab parity F90 in Analyse.
+// Teams (tab teamchat) sits after Community. It is project team chat, not the billing plan, the crew view, F74 or Settings > Team.
 export const GROUPS = [
   { id: 'home', tabs: ['home'] }, // the Home page (docs/requirements/home-tab.prd.md HOM-001): first at every width, its own menu bar instead of the ribbon
   { id: 'plan', tabs: ['projects', 'dash', 'data', 'contract'] },
@@ -19,6 +20,7 @@ export const GROUPS = [
   { id: 'assist', tabs: ['agent', 'models'] },
   { id: 'addins', tabs: ['addins'] }, // CPA board CP01: the Add-ins page is the Store (F171 as a page); the other add-in windows stay on its ribbon
   { id: 'community', tabs: ['community'] }, // CPA board CP06: Community as its own top tab (F174 as a page), as zzTakeOff puts it
+  { id: 'teams', tabs: ['teamchat'] }, // ADR 0010: project team chat, after Community. The page is TeamChatWindow. Alt+Shift+9.
   { id: 'learn', tabs: ['how', 'tutorials'] }, // How it works and Tutorials (F201); the What's new clusters ride on its ribbon (ribbon.js). How first: Tutorials is a
   // focus page that draws no ribbon (focusTabs.js), so landing there would hide How it works and the What's new clusters
 ];
@@ -44,18 +46,20 @@ export function mappingTable(tabs = [...MAIN_TABS, ...LAB_TABS]) {
   return { rows, missing: rows.filter(r => !r.group).map(r => r.tab) };
 }
 
-// Narrow windows: how many groups the row shows before the rest fold into More. All nine show from 1280 px (R5, NAV-002); below that 80 px a group after 560 px of chrome (1100 px shows six).
-export const slotsFor = (width) => width >= 1280 ? GROUPS.length : Math.max(2, Math.min(GROUPS.length, Math.floor((width - 560) / 80)));
+// Narrow windows: how many groups the row shows before the rest fold into More. All ten show from 1360 px (ADR 0010).
+// 80 px is the measured width of the longest label (Community, Inter 12.5 px, 6 px padding each side). A 72 px slot does not hold it.
+// Below 1360 px: 80 px a group after 560 px of chrome. 1280 px shows nine (Learn under More). 1100 px shows six.
+export const slotsFor = (width) => width >= 1360 ? GROUPS.length : Math.max(2, Math.min(GROUPS.length, Math.floor((width - 560) / 80)));
 export function visibleGroups(width, groups = GROUPS) {
   const n = slotsFor(width);
   return n >= groups.length ? { shown: groups.map(g => g.id), more: [] } : { shown: groups.slice(0, n).map(g => g.id), more: groups.slice(n).map(g => g.id) };
 }
 
 // "G" then a letter opens a screen (the key column of the grouped menus). Letters are unique across the screens.
-export const GO_KEYS = { home: 'O', dash: 'D', gantt: 'G', data: 'T', agent: 'A', models: 'M', timecost: 'C', assurance: 'U', risk: 'R', forensics: 'F', reports: 'P', planlab: 'B', sim: 'I', how: 'H', drag: 'L', valid: 'V', addins: 'E', community: 'K', contract: 'N', tutorials: 'W' };
+export const GO_KEYS = { home: 'O', dash: 'D', gantt: 'G', data: 'T', agent: 'A', models: 'M', timecost: 'C', assurance: 'U', risk: 'R', forensics: 'F', reports: 'P', planlab: 'B', sim: 'I', how: 'H', drag: 'L', valid: 'V', addins: 'E', community: 'K', contract: 'N', tutorials: 'W', teamchat: 'S' };
 export const goTab = (letter) => { const L = String(letter || '').toUpperCase(); const e = Object.entries(GO_KEYS).find(([, k]) => k === L); return e ? e[0] : null; };
 
-// Alt+Shift+1..9: the group by position, and the screen it opens (the last used one when it still belongs to the group).
+// Alt+Shift+1..9, and Alt+Shift+0 for position 10 (Learn): the group by position, and the screen it opens (the last used one when it still belongs to the group).
 export const groupByNumber = (n) => (GROUPS[n - 1] ? GROUPS[n - 1].id : null);
 export function groupTarget(gid, last = {}) {
   const g = GROUPS.find(x => x.id === gid);
