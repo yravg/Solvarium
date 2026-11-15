@@ -1,0 +1,98 @@
+{
+  "rules": [
+    {
+      "id": "comment-lines",
+      "kind": "ratchet-count",
+      "metric": "commentLines",
+      "note": "D1, decided. Comment lines may not grow. There is no ban on comments."
+    },
+    {
+      "id": "analysis-clocks",
+      "kind": "ratchet-count",
+      "metric": "analysisClocks",
+      "note": "Date.now and Math.random in src/analysis may not grow. Existing clocks stay."
+    },
+    {
+      "id": "engine-clocks",
+      "kind": "ban-call",
+      "path": "src/engine",
+      "calls": ["Math.random", "Date.now"],
+      "note": "The day-grid CPM does not read the wall clock or an unseeded random source."
+    },
+    {
+      "id": "engine-no-react",
+      "kind": "ban-import",
+      "path": "src/engine",
+      "modules": ["react", "react-dom"],
+      "note": "The engine stays free of the UI."
+    },
+    {
+      "id": "analysis-no-react",
+      "kind": "ban-import",
+      "path": "src/analysis",
+      "modules": ["react", "react-dom"],
+      "note": "Analysis logic stays free of the UI."
+    },
+    {
+      "id": "whatsnew-decide",
+      "kind": "script",
+      "check": "whatsnew",
+      "note": "Learned rule: a feat or perf commit records a New tab entry, or says why not."
+    },
+    {
+      "id": "evidence-decide",
+      "kind": "script",
+      "check": "evidence",
+      "note": "D2, decided. A commit made on main carries an Evidence line."
+    },
+    {
+      "id": "commit-hook",
+      "kind": "script",
+      "check": "hook",
+      "note": "The commit-msg hook still runs the client-code check, the New tab check, and Evidence on main."
+    },
+    {
+      "id": "feature-map",
+      "kind": "script",
+      "check": "feature-map",
+      "note": "docs/FEATURE-MAP.md matches the registry and the surface map."
+    },
+    {
+      "id": "guard-engine-diff",
+      "kind": "script",
+      "check": "engine-diff",
+      "note": "engineGuard.mjs: engine.js changes only with the sanctioned float fix, or not at all."
+    },
+    {
+      "id": "guard-dead",
+      "kind": "script",
+      "tier": "suite",
+      "command": ["node", "scripts/check-dead.mjs"],
+      "note": "Existing dead-module guard. The fast gate runs it as test:dead. npm run test:rules -- --all runs it here too."
+    },
+    {
+      "id": "guard-ids",
+      "kind": "script",
+      "tier": "suite",
+      "command": ["node", "scripts/test-ids.mjs"],
+      "note": "Existing id guard. The fast gate runs it as test:ids."
+    },
+    {
+      "id": "guard-agent-ratchet",
+      "kind": "script",
+      "tier": "suite",
+      "command": ["node", "scripts/test-agent-ratchet.mjs"],
+      "note": "Existing in-app agent eval ratchet."
+    },
+    {
+      "id": "features-registry",
+      "kind": "require-file",
+      "path": "docs/registry/features.json"
+    },
+    {
+      "id": "commit-msg-hook",
+      "kind": "require-file",
+      "path": "tools/hooks/commit-msg"
+    }
+  ]
+}

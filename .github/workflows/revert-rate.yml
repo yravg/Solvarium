@@ -1,0 +1,43 @@
+name: revert rate
+
+# Weekly count of revert commits on main. A report only. It does not merge or deploy.
+on:
+  schedule:
+    - cron: '0 12 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: main
+      - name: Count reverts in the last 7 days
+        run: |
+          since=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          total=$(git rev-list --count --since="$since" origin/main)
+          reverts=$(git log origin/main --since="$since" --grep='^Revert ' --pretty='%h %s')
+          n=$(printf '%s\n' "$reverts" | sed '/^$/d' | wc -l)
+          if [ -z "$reverts" ]; then n=0; fi
+          {
+            echo "## Revert rate"
+            echo
+            echo "Window: the 7 days ending $(date -u +%Y-%m-%d)."
+            echo
+            echo "Commits on main: $total"
+            echo
+            echo "Revert commits: $n"
+            if [ "$total" -gt 0 ]; then
+              echo
+              echo "Share: $(python3 -c "print(round(100*$n/$total, 1))") percent"
+            fi
+            echo
+            echo '```'
+            echo "$reverts"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
