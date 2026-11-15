@@ -71,3 +71,16 @@ Structure now:
 - 19.0–21.8 s: end.
 
 Every proof piece is its own rounded card cut from the real plates, with durations at 46 px or more. The new plate is `skedy-card-4x.png`, from the full Agent page. Details and gates are in `review.md`.
+
+## Round 3 (2026-11-15)
+Same structure, retimed after the reply:
+- hook 0–1.9 s: Accept is pressed on the poster at 0.75 s and the Finish lands at 0.85 s;
+- type 1.9–3.0 s;
+- reply 3.0–6.5 s: the full trace held 2.55 s;
+- proposal 6.5–10.1 s;
+- stop 10.1–13.1 s;
+- accept 13.1–16.1 s;
+- undo 16.1–19.5 s;
+- end 19.5–22.3 s.
+
+There are no hard cuts and no camera snaps. Every move is a card's own eased move, or a highlight ring, and nothing moves toward a headline. Gates and the round-3 list are in `review.md`.
