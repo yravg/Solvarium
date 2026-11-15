@@ -424,7 +424,7 @@ const vldBox = (p, label, fromHeader) => p.evaluate(({ label, fromHeader }) => {
   return { x: r.x, y: top, width: r.width, height: r.bottom - top };
 }, { label, fromHeader });
 // the Validation tab's "Acumen Fuse's DCMA 14 Point ... is under Assurance › Fuse" sentence and its right rail (its "Tool comparison ·
-// j12051_2 (PLANLAB.ai 2024)" row, upper case, slips past guard()'s /PlanLab/): third-party names stay off the captures (claims C50, C07)
+// j12051_2 (PLANLAB.ai 2024)" row): third-party names stay off the captures (claims C50, C07)
 const VLD_MASK = ['[data-testid="valid-lead"]', '.vld-rail'];
 async function validation(p) {
   p.extraMask = VLD_MASK;
@@ -568,6 +568,33 @@ Object.assign(GROUPS, {
       await crop(p, p.locator('[data-testid="kpi-dur"]'), 'skedy-kpi-dur-93-4x.png');
       console.log('    after Undo: ' + await textOf(p, '[data-testid="kpi-dur"]'));
       writeJson('skedy-gantt-bars.json', { note: 'css px inside the skedy-gantt-piling-*-4x.png plates (multiply by 4 for the PNG); taken by tools/capture.mjs skedy-piling', ...bars });
+      await ctx.close();
+    },
+  },
+  'skedy-piling-card': {
+    files: ['skedy-card-4x.png', 'skedy-card-boxes.json'],
+    async run(browser) {
+      // the same request on the full Agent page (Assist > Agent): its proposal card is 750 px wide, so the activity names show in full
+      const { ctx, p } = await openRiverside(browser, HI);
+      await tab(p, 'agent'); await tidy(p); await foldNav(p);
+      await p.locator('[data-testid="agent-input"]').first().click(); await p.keyboard.type(PILING); await p.keyboard.press('Escape');
+      await p.click('[data-testid="ag-send-pill"]'); await p.waitForSelector('[data-testid="agent-accept"]', { timeout: 60000 }); await p.waitForTimeout(1200);
+      const card = p.locator('[data-testid="agent-proposal"]').first();
+      await card.scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+      await crop(p, card, 'skedy-card-4x.png');
+      console.log('    card: ' + (await card.innerText()).replace(/\s+/g, ' '));
+      // boxes of the pieces a film cuts out of the card (css px from the card's top left; multiply by 4 for the PNG)
+      const boxes = await card.evaluate((c) => {
+        const cb = c.getBoundingClientRect(), rel = (e) => { const r = e.getBoundingClientRect(); return { x: +(r.x - cb.x).toFixed(1), y: +(r.y - cb.y).toFixed(1), w: +r.width.toFixed(1), h: +r.height.toFixed(1) }; };
+        const cell = (t) => [...c.querySelectorAll('td, th')].find(e => e.textContent.trim() === t);
+        const text = (t) => [...c.querySelectorAll('*')].find(e => e.children.length === 0 && e.textContent.trim() === t);
+        const ink = (e) => { const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return { x: +(b.x - cb.x).toFixed(1), y: +(b.y - cb.y).toFixed(1), w: +b.width.toFixed(1), h: +b.height.toFixed(1) }; };
+        const out = { card: rel(c), impact: rel(c.querySelector('[data-testid="agent-impact-table"]')), accept: rel(c.querySelector('[data-testid="agent-accept"]')), reject: rel(text('Reject').closest('button')) };
+        for (const t of ['A7 Piling — zone A', 'A8 Piling — zone B', '9wd', '11wd', '8wd', '10wd', 'Activity', 'Before', 'After']) { const e = cell(t); if (e) out[t] = { cell: rel(e), ink: ink(e) }; }
+        const fin = text('Finish'); out.finish = { label: ink(fin), box: rel(fin.parentElement) };
+        return out;
+      });
+      writeJson('skedy-card-boxes.json', { note: 'css px inside skedy-card-4x.png (multiply by 4); taken by tools/capture.mjs skedy-piling-card', ...boxes });
       await ctx.close();
     },
   },

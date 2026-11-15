@@ -58,3 +58,16 @@ composer text → (Send) the same words as the dark bubble → reply lines under
 2. **The rows macro cut the activity column off, so "9wd → 11wd" floated without its row.** → A gentler push centred on the card (1.12 → 1.15); the push to the Finish cell is centred too, so the AFTER column stays in frame.
 3. **During the push to Accept the unchanged DUR column (9wd / 8wd), the one proof that nothing changed, slid out of frame and under the headline.** → The Gantt rows crop is narrower (0.6), and every push in the stop, accept and undo beats is anchored on the Gantt rows' top edge, so they never leave the frame.
 Open: the hook is quieter than the DCMA film (the composer is the only object); the reviewer may ask for more in the first 2 s.
+
+## Round 2 (after the fresh review, 2026-11-15)
+Structure now:
+- 0–1.9 s: the proposal is the poster. Request bubble, before/after rows, Finish 93 → 95 wd, Accept with the cursor on it, under "Skedy proposes. You press Accept.". It ends in a rewind.
+- 1.9–3.0 s: "Type the change", under a second of typing, Send.
+- 3.0–6.0 s: the bubble springs out of the closing box; the reply streams and holds.
+- 6.0–9.6 s: the number lines land with the table and the Finish card.
+- 9.6–12.6 s: stop.
+- 12.6–15.6 s: Accept.
+- 15.6–19.0 s: Undo.
+- 19.0–21.8 s: end.
+
+Every proof piece is its own rounded card cut from the real plates, with durations at 46 px or more. The new plate is `skedy-card-4x.png`, from the full Agent page. Details and gates are in `review.md`.
