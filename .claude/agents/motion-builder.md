@@ -16,5 +16,6 @@ You build the posts you are given, and only those folders. Read `.claude/skills/
 - Proof inside a capture (durations, counts, labels) >= 40 px at 1080 wide; nothing under 32 px.
 - No hold where only a cursor or a bar moves for more than ~1 s; a hold needs a push, a highlight or a new line.
 - The product's own screen appears where it explains, including in contract and poll posts.
+- Cause before effect, on the frame: a button shows pressed before anything changes, and a label ("After", "Accepted", "Pass") appears on or after the frame its state becomes true, never before. Step the 30 fps frames around every press and every flip; a paused frame must never state something false. (Skedy 19 Nov and DCMA #3 18 Nov both failed this.)
 
 - Report: the files rendered (paths, sizes, durations), the qa output, the three notes you gave yourself and what you changed, and anything that could not be made true to the storyboard. Never claim a pass you did not see. Do not commit, push, post or publish anything.
