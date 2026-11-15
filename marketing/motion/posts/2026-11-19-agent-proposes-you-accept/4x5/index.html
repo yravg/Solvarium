@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en" data-composition-variables='[
+  {"id":"skedy","type":"string","label":"Skedy descriptor","default":"Skedy, Solvarium’s planning assistant","group":"words"},
+  {"id":"sample","type":"string","label":"Sample tag","default":"Sample project","group":"words"},
+  {"id":"req1","type":"string","label":"Request line 1 (as typed, as wrapped)","default":"Add 20% to the duration of all #Piling","group":"words"},
+  {"id":"req2","type":"string","label":"Request line 2","default":"activities","group":"words"},
+  {"id":"w1","type":"string","label":"Hook","default":"Ask in plain words","group":"words"},
+  {"id":"w2a","type":"string","label":"Finds line 1","default":"It finds the","group":"words"},
+  {"id":"w2b","type":"string","label":"Finds line 2","default":"activities first","group":"words"},
+  {"id":"n1","type":"string","label":"Row 1","default":"Piling — zone A  9 → 11","group":"words"},
+  {"id":"n2","type":"string","label":"Row 2","default":"Piling — zone B  8 → 10","group":"words"},
+  {"id":"n3","type":"string","label":"Finish","default":"Finish  93 → 95 wd","group":"words"},
+  {"id":"w4a","type":"string","label":"Stop line 1","default":"Nothing changes until","group":"words"},
+  {"id":"w4b","type":"string","label":"Stop line 2","default":"you press Accept","group":"words"},
+  {"id":"w5","type":"string","label":"Accepted","default":"Accepted · 93 → 95 wd","group":"words"},
+  {"id":"w6a","type":"string","label":"Undo line 1","default":"One step to","group":"words"},
+  {"id":"w6b","type":"string","label":"Undo line 2","default":"take it back","group":"words"},
+  {"id":"rule","type":"string","label":"End rule","default":"Skedy proposes. You decide.","group":"end"},
+  {"id":"tagline","type":"string","label":"Tagline","default":"Scheduling & Planning Intelligence","group":"end"},
+  {"id":"cta","type":"string","label":"Ask","default":"Comment or DM for early access","group":"end"},
+  {"id":"endHold","type":"number","label":"End hold (s)","default":2.4,"min":1.5,"max":6,"step":0.1,"group":"timing"}
+]'>
+<head>
+<meta charset="utf-8">
+<title>Solvarium · Skedy proposes, you accept</title>
+<link rel="stylesheet" href="assets/brand/brand.css">
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/om.js"></script>
+<style id="om-fonts">
+@font-face { font-family: "Inter"; src: url("assets/fonts/Inter-var.woff") format("woff"); font-weight: 100 900; font-style: normal; }
+</style>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--sv-paper); }
+  #film { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--sv-paper); color: var(--sv-ink);
+          font-family: var(--sv-font); font-feature-settings: "tnum" 1, "cv11" 1; }
+  .abs { position: absolute; left: 0; top: 0; }
+  .hl { font-weight: 800; letter-spacing: -.028em; line-height: 1.06; white-space: nowrap; font-size: 84px; }
+  .hl .ln { display: block; overflow: hidden; padding: .06em 0 .12em; margin: -.06em 0 -.12em; }
+  .hl .in { display: block; }
+  .nums { font-size: 56px; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; line-height: 1.22; }
+  .nums .k { color: var(--sv-accent); }
+  .lock { display: flex; align-items: center; gap: 16px; font-size: 32px; font-weight: 600; color: var(--sv-muted); white-space: nowrap; }
+  .lock img { width: 64px; height: 64px; }
+  .tag { font-size: 32px; font-weight: 700; color: var(--sv-white); background: var(--sv-accent); border-radius: 999px; padding: 6px 22px 8px; white-space: nowrap; }
+  .crop { position: absolute; left: 0; top: 0; overflow: hidden; }
+  .crop img { position: absolute; left: 0; top: 0; display: block; }
+  .shadow { box-shadow: 0 18px 50px rgba(15, 23, 42, .14), 0 2px 6px rgba(15, 23, 42, .08); }
+  /* the composer, traced from skedy-composer-typed-4x.png at its own size (4x of the app) */
+  #composer { position: absolute; left: 0; top: 0; width: 1152px; height: 256px; transform-origin: 0 0; background: #f8f8f8; border-radius: 28px; }
+  #cbox { position: absolute; left: 34px; top: 42px; width: 932px; height: 180px; box-sizing: border-box; background: #fff; border: 4px solid #dedede; border-radius: 30px; }
+  #ctext { position: absolute; left: 38px; top: 20px; font-size: 48px; line-height: 64px; color: #171717; white-space: pre; font-weight: 400; letter-spacing: 0; }
+  #ctext .c { display: none; }
+  #caret { display: inline-block; width: 4px; height: 52px; background: #171717; vertical-align: -10px; margin-left: 2px; }
+  #csend { position: absolute; left: 992px; top: 40px; width: 126px; height: 182px; border-radius: 26px; background: #0a7473; }
+  #csend svg { position: absolute; left: 39px; top: 67px; }
+  .lit { position: absolute; background: rgba(14, 165, 164, .16); border-left: 8px solid var(--sv-teal); border-radius: 6px; transform-origin: 0 50%; }
+  #cursor { position: absolute; left: 0; top: 0; width: 46px; height: 66px; transform-origin: 0 0; filter: drop-shadow(0 4px 6px rgba(0,0,0,.25)); }
+  .endWord { font-size: 100px; font-weight: 700; letter-spacing: -.03em; white-space: nowrap; }
+  .tagline { font-size: 38px; font-weight: 500; color: var(--sv-muted); white-space: nowrap; }
+  .rule { font-size: 64px; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; }
+  .cta { font-size: 42px; font-weight: 600; color: var(--sv-accent); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="film" data-composition-id="skedy" data-width="1080" data-height="1350">
+  <audio id="om-sound" src="assets/sound.wav" data-start="0" data-duration="21.6" data-track-index="8" data-volume="1"></audio>
+  <div id="lock" class="abs lock" data-om-id="skedy-lockup"><img src="assets/brand/skedy-head.svg" alt="Skedy"><span data-var-text="skedy">Skedy, Solvarium’s planning assistant</span></div>
+  <div id="tag" class="abs tag" data-om-id="sample" data-var-text="sample">Sample project</div>
+
+  <div id="h1" class="abs hl" data-om-id="hook-line"><span class="ln"><span class="in" data-var-text="w1">Ask in plain words</span></span></div>
+  <div id="h2" class="abs hl" data-om-id="finds-line"><span class="ln"><span class="in" data-var-text="w2a">It finds the</span></span><span class="ln"><span class="in" data-var-text="w2b">activities first</span></span></div>
+  <div id="nums" class="abs nums" data-om-id="numbers">
+    <span class="ln" style="display:block;overflow:hidden"><span class="in" style="display:block" id="n1" data-var-text="n1">Piling — zone A  9 → 11</span></span>
+    <span class="ln" style="display:block;overflow:hidden"><span class="in" style="display:block" id="n2" data-var-text="n2">Piling — zone B  8 → 10</span></span>
+    <span class="ln" style="display:block;overflow:hidden"><span class="in" style="display:block" id="n3" data-var-text="n3">Finish  93 → 95 wd</span></span>
+  </div>
+  <div id="h4" class="abs hl" data-om-id="stop-line" style="font-size:76px"><span class="ln"><span class="in" data-var-text="w4a">Nothing changes until</span></span><span class="ln"><span class="in" data-var-text="w4b">you press Accept</span></span></div>
+  <div id="h5" class="abs hl" data-om-id="accepted-line"><span class="ln"><span class="in" data-var-text="w5">Accepted · 93 → 95 wd</span></span></div>
+  <div id="h6" class="abs hl" data-om-id="undo-line"><span class="ln"><span class="in" data-var-text="w6a">One step to</span></span><span class="ln"><span class="in" data-var-text="w6b">take it back</span></span></div>
+
+  <div id="view" class="abs" style="width:1080px;height:100%"><div id="cam" class="abs" style="width:1080px;height:100%">
+  <div id="composer" class="shadow" data-om-id="composer">
+    <div id="cbox"><div id="ctext"></div></div>
+    <div id="csend"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15l7-7 7 7"/></svg></div>
+  </div>
+  <div id="stage"></div>
+  <svg id="cursor" viewBox="0 0 23 33" data-om-id="cursor"><path d="M1.5 1.5 L1.5 26 L7.6 20.4 L11.6 30.2 L15.6 28.5 L11.7 18.9 L19.8 18.9 Z" fill="#111827" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>
+  </div></div>
+
+  <section id="end" class="abs" style="width:1080px;height:100%" data-om-id="end">
+    <img id="endMark" class="abs" src="assets/brand/solvarium-mark.svg" alt="Solvarium" style="width:150px;height:150px">
+    <div id="endWord" class="abs endWord" style="width:1080px;text-align:center">Solvarium</div>
+    <div id="endTag" class="abs tagline" style="width:1080px;text-align:center" data-var-text="tagline">Scheduling &amp; Planning Intelligence</div>
+    <img id="endSkedy" class="abs" src="assets/brand/skedy.svg" alt="Skedy" style="width:190px;height:190px">
+    <div id="endRule" class="abs rule" data-om-id="rule" data-var-text="rule">Skedy proposes. You decide.</div>
+    <div id="endCta" class="abs cta" data-om-id="cta" data-var-text="cta">Comment or DM for early access</div>
+  </section>
+
+</div>
+
+<script>
+  const V = OM.vars();
+  const W = 1080, H = +document.getElementById('film').dataset.height, TALL = H > 1500;
+  const PV = (a, b) => TALL ? b : a;
+  const $ = (s) => document.querySelector(s);
+  const C = 'assets/captures/';
+
+  // a crop of a real plate: rect in plate px, shown at scale s (≤ 1.15 on a 4x plate stays sharp)
+  function crop(id, src, plateW, r, s, extra = '') {
+    const d = document.createElement('div'); d.className = 'crop ' + extra; d.id = id; d.dataset.omId = id;
+    d.style.width = (r.w * s) + 'px'; d.style.height = (r.h * s) + 'px';
+    const im = document.createElement('img'); im.src = C + src; im.style.width = (plateW * s) + 'px'; im.style.left = (-r.x * s) + 'px'; im.style.top = (-r.y * s) + 'px';
+    d.appendChild(im); $('#stage').appendChild(d); return d;
+  }
+  const layer = (parent, id, src, plateW, r, s) => { const im = document.createElement('img'); im.id = id; im.src = C + src; im.style.width = (plateW * s) + 'px'; im.style.left = (-r.x * s) + 'px'; im.style.top = (-r.y * s) + 'px'; parent.appendChild(im); return im; };
+
+  // ---------- layout (4:5 value, 9:16 value) ----------
+  const L = {
+    lock: [96, PV(52, 250)], tag: PV([782, 56], [96, 1430]), head: [96, PV(150, 380)],
+    composer: { x: 14, y: PV(470, 760), s: 0.92 },
+    bubble: { x: PV(90, 72), y: PV(350, 640), s: PV(0.9, 0.86) }, reply: { x: PV(57, 64), y: PV(600, 880), s: PV(0.9, 0.82) },
+    nums: [96, PV(130, 360)], rows: { x: PV(31, 60), y: PV(420, 690), s: PV(0.95, 0.82) }, fin: { x: 96, y: PV(715, 990), s: 1.3 },
+    g1: { x: 70, y: PV(375, 640), s: 0.6 }, g2: { x: 70, y: PV(520, 790), s: 0.66 }, dur: { x: 96, y: PV(705, 975), s: 1.1 },
+    acc: { x: 31, y: PV(860, 1150), s: 0.95 }, toast: { x: 56, y: PV(1050, 1260), s: PV(0.7, 0.64) }, undo: { x: 96, y: PV(860, 1150), s: 1.3 },
+    endMark: [465, PV(330, 520)], endWord: PV(500, 690), endTag: PV(615, 805), endSkedy: [445, PV(720, 910)], endRule: PV(940, 1130), endCta: PV(1045, 1235),
+  };
+  gsap.set('#lock', { x: L.lock[0], y: L.lock[1] }); gsap.set('#tag', { x: L.tag[0], y: L.tag[1] });
+  for (const h of ['#h1', '#h2', '#h4', '#h5', '#h6']) gsap.set(h, { x: L.head[0], y: L.head[1] });
+  gsap.set('#nums', { x: L.nums[0], y: L.nums[1] });
+  for (const id of ['n1', 'n2', 'n3']) { const [a, b] = V[id].split(/\s{2,}/); document.getElementById(id).innerHTML = b ? `${a}&nbsp;&nbsp;<span class="k">${b}</span>` : a; }
+  gsap.set('#composer', { x: L.composer.x, y: L.composer.y, scale: L.composer.s });
+
+  // real plates
+  const bubble = crop('request', 'skedy-thread-4x.png', 1152, { x: 140, y: 20, w: 1000, h: 232 }, L.bubble.s);
+  const reply = crop('reply', 'skedy-thread-4x.png', 1152, { x: 36, y: 432, w: 1080, h: 442 }, L.reply.s);
+  const rows = crop('edit-rows', 'skedy-edits-4x.png', 1072, { x: 0, y: 690, w: 1072, h: 262 }, L.rows.s, 'shadow');
+  const fin = crop('finish-cell', 'skedy-edits-4x.png', 1072, { x: 4, y: 952, w: 356, h: 254 }, L.fin.s, 'shadow');
+  const gr = { x: 0, y: 936, w: 1424, h: 208 }, gb = { x: 1880, y: 936, w: 960, h: 208 };
+  const g1 = crop('gantt-rows', 'skedy-gantt-piling-before-4x.png', 4252, gr, L.g1.s, 'shadow');
+  layer(g1, 'g1a', 'skedy-gantt-piling-after-4x.png', 4252, gr, L.g1.s); layer(g1, 'g1u', 'skedy-gantt-piling-undone-4x.png', 4252, gr, L.g1.s);
+  const g2 = crop('gantt-bars', 'skedy-gantt-piling-before-4x.png', 4252, gb, L.g2.s, 'shadow');
+  layer(g2, 'g2a', 'skedy-gantt-piling-after-4x.png', 4252, gb, L.g2.s); layer(g2, 'g2u', 'skedy-gantt-piling-undone-4x.png', 4252, gb, L.g2.s);
+  const dur = crop('dur-chip', 'skedy-kpi-dur-93-4x.png', 336, { x: 0, y: 0, w: 336, h: 92 }, L.dur.s, 'shadow');
+  layer(dur, 'dur95', 'skedy-kpi-dur-95-4x.png', 332, { x: 0, y: 0, w: 332, h: 92 }, L.dur.s); layer(dur, 'dur93b', 'skedy-kpi-dur-93-4x.png', 336, { x: 0, y: 0, w: 336, h: 92 }, L.dur.s);
+  const acc = crop('accept-row', 'skedy-proposal-4x.png', 1072, { x: 0, y: 512, w: 1072, h: 132 }, L.acc.s);
+  const toast = crop('toast', 'skedy-toast-accepted-4x.png', 1384, { x: 6, y: 6, w: 1372, h: 168 }, L.toast.s, 'shadow');
+  const undo = crop('undo', 'skedy-ribbon-undo-4x.png', 428, { x: 56, y: 16, w: 250, h: 136 }, L.undo.s, 'shadow');
+  for (const [el, p] of [[bubble, L.bubble], [reply, L.reply], [rows, L.rows], [fin, L.fin], [g1, L.g1], [g2, L.g2], [dur, L.dur], [acc, L.acc], [toast, L.toast], [undo, L.undo]]) gsap.set(el, { x: p.x, y: p.y });
+  gsap.set([toast, fin, rows, g1, g2, dur, undo], { borderRadius: 18 }); gsap.set(acc, { borderRadius: '0 0 22px 22px' });
+  gsap.set([undo], { background: '#f8f8f8' });
+  // highlights on the real rows (plate px × scale)
+  const lit = (id, parent, x, y, w, h) => { const d = document.createElement('div'); d.className = 'lit'; d.id = id; Object.assign(d.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); parent.appendChild(d); return d; };
+  lit('litA7', rows, 0, 82 * L.rows.s, 1072 * L.rows.s, 88 * L.rows.s);
+  lit('litA8', rows, 0, 172 * L.rows.s, 1072 * L.rows.s, 88 * L.rows.s);
+  lit('litFound', reply, 0, 134 * L.reply.s, 1080 * L.reply.s, 132 * L.reply.s);
+
+  // the composer's text, one span per character, shown by the timeline
+  const T1 = V.req1, T2 = V.req2, full = T1 + '\n' + T2;
+  $('#ctext').innerHTML = [...full].map((c) => c === '\n' ? '<span class="c"><br></span>' : `<span class="c">${c.replace('&', '&amp;').replace('<', '&lt;')}</span>`).join('') + '<span id="caret"></span>';
+  const chars = [...document.querySelectorAll('#ctext .c')];
+
+  // end
+  gsap.set('#endMark', { x: L.endMark[0], y: L.endMark[1] });
+  gsap.set('#endWord', { y: L.endWord }); gsap.set('#endTag', { y: L.endTag });
+  gsap.set('#endSkedy', { x: L.endSkedy[0], y: L.endSkedy[1] });
+  gsap.set('#endRule', { x: 0, y: L.endRule, width: W, textAlign: 'center' }); gsap.set('#endCta', { x: 0, y: L.endCta, width: W, textAlign: 'center' });
+
+  // ---------- timeline (120 BPM) ----------
+  OM.music({ product: 'devtool', bpm: 120, drop: 'accept', ending: 'ring', energy: { hook: 0.55, send: 0.7, proposal: 0.8, stop: 0.25, accept: 1, undo: 0.75, end: 0.45 } });
+  const tl = gsap.timeline({ paused: true, defaults: { ease: 'expo.out' } });
+  window.__timelines = window.__timelines || {}; window.__timelines.skedy = tl;
+  const T = { send: 2.5, proposal: 5.5, stop: 9.5, accept: 12.5, undo: 15.5, end: 19.0 };
+  const rise = (sel, at, d = 0.5) => tl.set(sel, { opacity: 1 }, at).fromTo(sel + ' .in', { yPercent: 108 }, { yPercent: 0, duration: d, stagger: 0.12, ease: 'expo.out', immediateRender: false }, at);
+  const leave = (sel, at, d = 0.22) => tl.fromTo(sel + ' .in', { yPercent: 0 }, { yPercent: -108, duration: d, ease: 'power3.in', immediateRender: false }, at).set(sel, { opacity: 0 }, at + d);
+  const show = (el, at, v = 1) => tl.set(el, { opacity: v }, at);
+  const popIn = (el, at, dy = 40, s0 = 0.97) => { const y0 = gsap.getProperty(el, 'y'); show(el, at); return tl.fromTo(el, { opacity: 0, y: y0 + dy, scale: s0 }, { opacity: 1, y: y0, scale: 1, duration: 0.55, immediateRender: false }, at); };
+
+  // poster state
+  gsap.set(['#h2', '#h4', '#h5', '#h6', '#nums', bubble, reply, rows, fin, g1, g2, dur, acc, toast, undo, '#end', '#g1a', '#g1u', '#g2a', '#g2u', '#dur95', '#dur93b', '#litA7', '#litA8', '#litFound'], { opacity: 0 });
+  gsap.set(['#h2 .in', '#h4 .in', '#h5 .in', '#h6 .in', '#nums .in'], { yPercent: 108 });
+
+  // cursor path: { at, x, y, press } in film px (tip of the arrow)
+  const sendXY = [L.composer.x + 1055 * L.composer.s, L.composer.y + 131 * L.composer.s];
+  const accXY = [L.acc.x + 154 * L.acc.s, L.acc.y + 52 * L.acc.s];
+  const undoXY = [L.undo.x + 52 * L.undo.s, L.undo.y + 74 * L.undo.s];
+  gsap.set('#cursor', { x: W + 40, y: sendXY[1] + 260, opacity: 1 });
+
+  // the camera: #cam scaled about a fixed point (fx, fy) of the film; the cursor rides inside it and scales with it
+  const P = (k, fx, fy) => ({ x: fx * (1 - k), y: fy * (1 - k), scale: k });
+  const I = P(1, 0, 0);
+  const cam = (at, a, b, d, ease = 'power3.inOut') => tl.fromTo('#cam', a, { ...b, duration: d, ease, immediateRender: false }, at);
+  gsap.set('#view', { clipPath: `inset(${PV(345, 580)}px 0px 0px 0px)` });
+  const fy0 = L.composer.y + 98 * L.composer.s, c0 = P(1.55, L.composer.x + 76 * L.composer.s, fy0);
+  const cSend = P(1.03, sendXY[0], sendXY[1]), cReply = P(PV(1.07, 1.13), 540, L.reply.y + 150);
+  const rowsY = L.rows.y + 131 * L.rows.s, cRows = P(1.12, 540, rowsY), cRows2 = P(1.15, 540, rowsY);
+  const finF = [540, L.fin.y + 150], cFin = P(1.08, ...finF), cFin2 = P(1.12, ...finF);
+  const cAcc = P(1.12, accXY[0], L.g1.y), cG = P(PV(1.06, 1.13), 540, L.g1.y), cUndo = P(1.1, undoXY[0], L.g1.y);
+  gsap.set('#cam', { transformOrigin: '0 0', ...c0 });
+  cam(0.35, c0, I, 1.1); cam(1.45, I, cSend, 1.0, 'none'); cam(2.45, cSend, I, 0.35, 'power2.out'); cam(3.0, I, cReply, 2.4, 'none');
+  tl.set('#cam', I, T.proposal); cam(6.1, I, cRows, 0.6, 'expo.inOut'); cam(6.7, cRows, cRows2, 0.8, 'none'); cam(7.55, cRows2, cFin, 0.6, 'expo.inOut'); cam(8.15, cFin, cFin2, 1.25, 'none');
+  tl.set('#cam', I, T.stop); cam(T.stop + 0.4, I, cAcc, 2.1, 'none');
+  cam(T.accept, cAcc, I, 0.5, 'expo.out'); cam(T.accept + 0.7, I, cG, 2.2, 'none');
+  cam(T.undo, cG, I, 0.5, 'power2.inOut'); cam(T.undo + 0.5, I, cUndo, 0.8); cam(17.1, cUndo, I, 1.8, 'power1.inOut');
+
+  // HOOK 0 – 2.5: typing (frame 0 is half typed)
+  tl.addLabel('scene:hook', 0);
+  const N0 = T1.indexOf('duration') + 8; // "Add 20% to the duration" on frame 0
+  chars.slice(0, N0).forEach((c) => gsap.set(c, { display: 'inline' }));
+  let tt = 0.12;
+  chars.slice(N0).forEach((c, i) => { tl.set(c, { display: 'inline' }, tt); tt += (c.textContent === ' ' ? 0.07 : 0.045) + ((i * 7) % 5) * 0.004; });
+  const typedAt = tt;
+  OM.sfx('type', 0.1, { dur: typedAt - 0.1, gain: 0.5 });
+  tl.fromTo('#caret', { opacity: 1 }, { opacity: 0, duration: 0.3, repeat: 3, yoyo: true, ease: 'steps(1)', immediateRender: false }, typedAt);
+  tl.fromTo('#cursor', { x: W + 40, y: sendXY[1] + 260 }, { x: sendXY[0], y: sendXY[1], duration: 0.7, ease: 'power3.out', immediateRender: false }, 1.6);
+  tl.fromTo('#cursor', { scale: 1 }, { scale: 0.85, duration: 0.08, yoyo: true, repeat: 1, ease: 'power2.out', immediateRender: false }, OM.sfx('click', 2.38));
+  tl.fromTo('#csend', { scale: 1 }, { scale: 0.92, duration: 0.08, yoyo: true, repeat: 1, transformOrigin: '50% 50%', immediateRender: false }, 2.38);
+
+  // SEND 2.5 – 5.5: the request goes up as a bubble (the #Piling pill is the app's), the reply streams
+  tl.addLabel('scene:send', T.send);
+  tl.fromTo('#composer', { opacity: 1, y: L.composer.y }, { opacity: 0, y: L.composer.y + 80, duration: 0.3, ease: 'power2.in', immediateRender: false }, T.send);
+  show(bubble, T.send); OM.sfx('pop', T.send + 0.05, { note: 3 });
+  tl.fromTo(bubble, { y: L.composer.y + 30, scale: 1.04 }, { y: L.bubble.y, scale: 1, duration: 0.6, ease: 'expo.out', immediateRender: false }, T.send);
+  tl.fromTo('#cursor', { x: sendXY[0], y: sendXY[1] }, { x: W - 140, y: H - 260, duration: 0.6, ease: 'power2.inOut', immediateRender: false }, T.send + 0.1);
+  leave('#h1', T.send + 0.3); rise('#h2', T.send + 0.52);
+  show(reply, 3.0);
+  // stream: the reply plate revealed line by line (6 lines of 70 px at 4x)
+  const lineH = 70 * L.reply.s;
+  tl.fromTo(reply, { clipPath: 'inset(0px 0px 100% 0px)' }, { clipPath: `inset(0px 0px ${(442 * L.reply.s) - lineH}px 0px)`, duration: 0.2, ease: 'none', immediateRender: false }, 3.0);
+  for (let i = 1; i < 6; i++) tl.fromTo(reply, { clipPath: `inset(0px 0px ${(442 * L.reply.s) - lineH * i}px 0px)` }, { clipPath: `inset(0px 0px ${i === 5 ? 0 : (442 * L.reply.s) - lineH * (i + 1)}px 0px)`, duration: 0.18, ease: 'none', immediateRender: false }, 3.0 + i * 0.26);
+  for (let i = 0; i < 6; i++) OM.sfx('tick', 3.0 + i * 0.26, { gain: 0.35 });
+  show('#litFound', 4.6); OM.sfx('ding', 4.6, { note: 5, gain: 0.6 });
+  tl.fromTo('#litFound', { scaleX: 0 }, { scaleX: 1, duration: 0.45, ease: 'expo.out', immediateRender: false }, 4.6);
+  tl.fromTo([bubble, reply], { y: (i, el) => el === bubble ? L.bubble.y : L.reply.y }, { y: (i, el) => (el === bubble ? L.bubble.y : L.reply.y) - 24, duration: 1.0, ease: 'none', immediateRender: false }, 4.5);
+
+  // PROPOSAL 5.5 – 9.5: before and after, per activity, and the finish
+  tl.addLabel('scene:proposal', T.proposal);
+  tl.set('#h2', { opacity: 0 }, T.proposal);
+  tl.set([bubble, reply], { opacity: 0 }, T.proposal); // hard cut on the beat
+  show(rows, T.proposal); OM.sfx('hit', T.proposal, { gain: 0.5 });
+  tl.fromTo(rows, { y: L.rows.y + 70, scale: 1.06 }, { y: L.rows.y, scale: 1, duration: 0.55, ease: 'expo.out', transformOrigin: '50% 0%', immediateRender: false }, T.proposal);
+  tl.set('#nums', { opacity: 1 }, T.proposal + 0.4);
+  const numIn = (sel, at, lit, n) => { tl.fromTo(sel, { yPercent: 108 }, { yPercent: 0, duration: 0.45, immediateRender: false }, at); OM.sfx('pop', at, { note: n }); if (lit) { show(lit, at); tl.fromTo(lit, { scaleX: 0 }, { scaleX: 1, duration: 0.4, immediateRender: false }, at); } };
+  numIn('#n1', 6.2, '#litA7', 2); numIn('#n2', 6.9, '#litA8', 4);
+  show(fin, 7.7); tl.fromTo(fin, { y: L.fin.y + 60, scale: 0.9 }, { y: L.fin.y, scale: 1, duration: 0.55, transformOrigin: '0% 0%', immediateRender: false }, 7.7);
+  numIn('#n3', 7.8, null, 6); OM.sfx('thud', 7.75, { gain: 0.7 });
+  tl.fromTo(rows, { scale: 1 }, { scale: 1.025, duration: 3.0, ease: 'none', transformOrigin: '50% 0%', immediateRender: false }, 6.4);
+
+  // STOP 9.5 – 12.5: the cursor rests on Accept; the schedule is as it was
+  tl.addLabel('scene:stop', T.stop);
+  tl.fromTo(['#nums', rows, fin], { opacity: 1 }, { opacity: 0, duration: 0.25, ease: 'power2.in', immediateRender: false }, T.stop - 0.1);
+  rise('#h4', T.stop + 0.1);
+  popIn(g1, T.stop + 0.2); popIn(g2, T.stop + 0.35); popIn(dur, T.stop + 0.5); popIn(acc, T.stop + 0.65);
+  OM.sfx('pop', T.stop + 0.2, { note: 1, gain: 0.5 });
+  tl.fromTo('#cursor', { x: W - 140, y: H - 260 }, { x: accXY[0], y: accXY[1], duration: 1.1, ease: 'power3.inOut', immediateRender: false }, T.stop + 0.6);
+  tl.fromTo('#cursor', { scale: 1 }, { scale: 1.12, duration: 0.25, immediateRender: false }, T.stop + 1.7); // hover growth
+  tl.fromTo([g1, g2], { scale: 1 }, { scale: 1.02, duration: 2.3, ease: 'none', transformOrigin: '0% 50%', immediateRender: false }, T.stop + 0.7);
+  OM.sfx('reverse', T.accept, { dur: 0.7, gain: 0.5 });
+
+  // ACCEPT 12.5 – 15.5: one click applies it
+  tl.addLabel('scene:accept', T.accept);
+  tl.fromTo('#cursor', { scale: 1.12 }, { scale: 0.95, duration: 0.08, yoyo: true, repeat: 1, immediateRender: false }, OM.sfx('click', T.accept));
+  tl.fromTo(acc, { scale: 1 }, { scale: 0.985, duration: 0.08, yoyo: true, repeat: 1, transformOrigin: '15% 50%', immediateRender: false }, T.accept);
+  leave('#h4', T.accept); rise('#h5', T.accept + 0.2);
+  OM.sfx('impact', T.accept + 0.05, { gain: 0.45 });
+  show('#g1a', T.accept + 0.1); tl.fromTo('#g1a', { opacity: 0 }, { opacity: 1, duration: 0.25, ease: 'none', immediateRender: false }, T.accept + 0.1);
+  show('#g2a', T.accept + 0.1); tl.fromTo('#g2a', { clipPath: 'inset(0px 100% 0px 0px)' }, { clipPath: 'inset(0px 0% 0px 0px)', duration: 0.6, ease: 'power2.inOut', immediateRender: false }, T.accept + 0.1);
+  show('#dur95', T.accept + 0.2); tl.fromTo('#dur95', { opacity: 0 }, { opacity: 1, duration: 0.2, ease: 'none', immediateRender: false }, T.accept + 0.2);
+  tl.fromTo(dur, { scale: 1 }, { scale: 1.12, duration: 0.18, yoyo: true, repeat: 1, transformOrigin: '0% 50%', immediateRender: false }, T.accept + 0.2);
+  popIn(toast, T.accept + 0.3, 80, 0.94); OM.sfx('ding', T.accept + 0.35, { note: 5 });
+  tl.fromTo(acc, { opacity: 1 }, { opacity: 0.35, duration: 0.3, immediateRender: false }, T.accept + 0.4);
+  tl.fromTo('#cursor', { x: accXY[0], y: accXY[1] }, { x: W - 160, y: L.acc.y - 40, duration: 0.9, ease: 'power2.inOut', immediateRender: false }, T.accept + 0.6);
+  tl.fromTo([g1, g2], { scale: 1.02 }, { scale: 1.05, duration: 2.6, ease: 'none', transformOrigin: '0% 50%', immediateRender: false }, T.accept + 0.3);
+
+  // UNDO 15.5 – 19.0: one step takes it back
+  tl.addLabel('scene:undo', T.undo);
+  leave('#h5', T.undo); rise('#h6', T.undo + 0.2);
+  tl.fromTo(acc, { opacity: 0.35 }, { opacity: 0, duration: 0.3, ease: 'power2.in', immediateRender: false }, T.undo);
+  tl.fromTo(toast, { opacity: 1 }, { opacity: 0, duration: 0.3, ease: 'power2.in', immediateRender: false }, T.undo);
+  popIn(undo, T.undo + 0.3, 50, 0.9);
+  tl.fromTo('#cursor', { x: W - 160, y: L.acc.y - 40 }, { x: undoXY[0], y: undoXY[1], duration: 0.8, ease: 'power3.inOut', immediateRender: false }, T.undo + 0.6);
+  tl.fromTo('#cursor', { scale: 1 }, { scale: 1.12, duration: 0.2, immediateRender: false }, T.undo + 1.2);
+  tl.fromTo('#cursor', { scale: 1.12 }, { scale: 0.95, duration: 0.08, yoyo: true, repeat: 1, immediateRender: false }, OM.sfx('click', 16.9));
+  tl.fromTo(undo, { scale: 1 }, { scale: 0.96, duration: 0.08, yoyo: true, repeat: 1, transformOrigin: '30% 50%', immediateRender: false }, 16.9);
+  show('#g1u', 17.0); tl.fromTo('#g1u', { opacity: 0 }, { opacity: 1, duration: 0.25, ease: 'none', immediateRender: false }, 17.0);
+  show('#g2u', 17.0); tl.fromTo('#g2u', { clipPath: 'inset(0px 0% 0px 100%)' }, { clipPath: 'inset(0px 0% 0px 0%)', duration: 0.5, ease: 'power2.inOut', immediateRender: false }, 17.0);
+  show('#dur93b', 17.05); tl.fromTo('#dur93b', { opacity: 0 }, { opacity: 1, duration: 0.2, ease: 'none', immediateRender: false }, 17.05);
+  tl.fromTo(dur, { scale: 1 }, { scale: 1.12, duration: 0.18, yoyo: true, repeat: 1, transformOrigin: '0% 50%', immediateRender: false }, 17.05);
+  OM.sfx('pop', 17.05, { note: 1 });
+  tl.fromTo([g1, g2], { scale: 1.05 }, { scale: 1.0, duration: 1.8, ease: 'power1.inOut', transformOrigin: '0% 50%', immediateRender: false }, 17.1);
+
+  // END 19.0: the rule, the name, the next step
+  tl.addLabel('scene:end', T.end);
+  tl.fromTo(['#h6', '#view', '#lock'], { opacity: 1 }, { opacity: 0, duration: 0.3, ease: 'power2.in', immediateRender: false }, T.end - 0.25);
+  show('#end', T.end); OM.sfx('chime', T.end + 0.1);
+  tl.fromTo('#endMark', { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.7, transformOrigin: '50% 50%', immediateRender: false }, T.end);
+  tl.fromTo('#endWord', { y: L.endWord + 30, opacity: 0 }, { y: L.endWord, opacity: 1, duration: 0.55, immediateRender: false }, T.end + 0.15);
+  tl.fromTo('#endTag', { opacity: 0 }, { opacity: 1, duration: 0.5, immediateRender: false }, T.end + 0.35);
+  tl.fromTo('#endSkedy', { y: L.endSkedy[1] + 50, opacity: 0, rotation: -6 }, { y: L.endSkedy[1], opacity: 1, rotation: 0, duration: 0.7, ease: 'back.out(1.6)', transformOrigin: '50% 100%', immediateRender: false }, T.end + 0.5);
+  tl.fromTo('#endRule', { y: L.endRule + 30, opacity: 0 }, { y: L.endRule, opacity: 1, duration: 0.5, immediateRender: false }, T.end + 0.7);
+  tl.fromTo('#endCta', { opacity: 0 }, { opacity: 1, duration: 0.5, immediateRender: false }, T.end + 0.95);
+  tl.fromTo('#endSkedy', { rotation: 0 }, { rotation: 4, duration: 0.6, yoyo: true, repeat: 1, ease: 'sine.inOut', transformOrigin: '50% 100%', immediateRender: false }, T.end + 1.3);
+  tl.fromTo('#end', { scale: 1 }, { scale: 1.05, duration: V.endHold - 0.6, ease: 'none', transformOrigin: '50% 45%', immediateRender: false }, T.end + 0.8);
+  tl.to({}, { duration: V.endHold }, T.end + 0.2);
+</script>
+</body>
+</html>

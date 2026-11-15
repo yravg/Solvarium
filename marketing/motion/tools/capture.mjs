@@ -19,7 +19,7 @@
 // ImageMagick `convert` (optional) to bring a PNG over 800 KB under it with a 256-colour palette.
 // Stills: viewport 1440x900 at deviceScaleFactor 2, so a full-window PNG is 2880x1800. The recording is 1440x900.
 import { createRequire } from 'node:module';
-import { mkdirSync, statSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, statSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -59,19 +59,21 @@ function note(file) {
 // Masks (lead's rule, 2026-11-15): no user avatar or initials, no user / account label, no PlanLab ribbon button (nor the PlanLab card of
 // the Mode picker). Hidden with visibility, so nothing else moves. guard() refuses a capture whose area still shows one of them.
 const MASK = ['[data-testid="settings-toggle"]', '[data-testid="ws-sb-p6-user"]', '[data-testid="hdr-item-planlab"]', '[data-testid="mode-planlab"]'];
+// a group may hide more on its own page (p.extraMask), e.g. the Validation tab's "Acumen Fuse" sentence (claims C50)
+const masks = (p) => MASK.concat(p.extraMask || []);
 async function mask(p) {
   await p.evaluate((sel) => {
     if (document.getElementById('cap-mask')) return;
     const st = document.createElement('style'); st.id = 'cap-mask'; st.textContent = sel.join(',') + '{visibility:hidden !important}'; document.head.appendChild(st);
-  }, MASK);
+  }, masks(p));
 }
 async function guard(p, box) {
   const hits = await p.evaluate(({ box, sel }) => {
     const shown = (e) => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && r.right > box.x && r.x < box.x + box.width && r.bottom > box.y && r.y < box.y + box.height; };
     const out = [...document.querySelectorAll(sel.join(','))].filter(shown).map(e => e.getAttribute('data-testid'));
-    for (const e of document.querySelectorAll('body *')) if (e.children.length === 0 && /PlanLab|@[\w-]+\.\w/.test(e.textContent) && shown(e)) out.push('text: ' + e.textContent.trim().slice(0, 40));
+    for (const e of document.querySelectorAll('body *')) if (e.children.length === 0 && /PlanLab|@[\w-]+\.\w/i.test(e.textContent) && shown(e)) out.push('text: ' + e.textContent.trim().slice(0, 40));
     return out;
-  }, { box, sel: MASK });
+  }, { box, sel: masks(p) });
   if (hits.length) throw new Error('mask check failed: ' + hits.join(' | '));
 }
 async function settle(p, ms = 700) {
@@ -367,6 +369,256 @@ const GROUPS = {
     },
   },
 };
+
+// ---------- Riverside Depot inside the app: DCMA #3 and Skedy (2026-11-18 and 2026-11-19 films) ----------
+// Data: the engine's own sample, Riverside Depot — new build (buildConstruction: 30 activities, 41 links, 6 crews), opened with ?start=sample on a
+// fresh profile (workspace/logic/startOpen.js). Skedy is the assistant docked in the right panel (the inspector's Agent tab) and answers with the
+// built-in rules, no API key. Edits are made in the page and lost with it: nothing is saved, nothing is downloaded.
+// Crops are taken at deviceScaleFactor 4 (a 268 px dock becomes 1072 px) because the films zoom into them 3 to 4x. Recordings are 1440x900 at
+// scale 1: Playwright's recorder writes CSS pixels, so a 2x context only fills the top-left quarter of a 2880x1800 video.
+const HI = { deviceScaleFactor: 4 };
+async function openRiverside(browser, extra) {
+  const { ctx, p } = await newCtx(browser, extra);
+  await p.goto(BASE + '/?start=sample', { waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => !!document.querySelector('[data-testid="ws-sb-calc"]') && /Riverside Depot — new build/.test(document.body.innerText), null, { timeout: 180000 });
+  await p.waitForTimeout(1500);
+  return { ctx, p };
+}
+// the Gantt with Skedy beside it: bottom panel closed, navigator folded, the inspector on its Agent tab
+async function ganttWithSkedy(p) {
+  await tab(p, 'gantt'); await tidy(p); await foldNav(p);
+  await p.click('[data-testid="insp-tab-agent"]');
+  await p.waitForSelector('[data-testid="insp-pane-agent"] [data-testid="agent-input"]'); await p.waitForTimeout(800);
+}
+// grid cut right of DUR (start / finish dates and float stay off the plates); rows scrolled so `first` sits under the header (null: the top),
+// the chart scrolled so bar `bar` starts `lead` px right of the splitter
+async function ganttFrame(p, first, bar, lead = 60) {
+  const dur = await boxOf(p, '[data-testid="gt-head-dur"]');
+  await splitTo(p, dur.x + dur.width);
+  await p.evaluate(({ first, bar, lead }) => {
+    const s = document.querySelector('[data-testid="gantt-scroll"]'), head = document.querySelector('[data-testid="gt-head-id"]').getBoundingClientRect();
+    s.scrollTop = first ? s.scrollTop + document.querySelector('[data-aid="' + first + '"]').getBoundingClientRect().top - head.bottom : 0;
+    const split = document.querySelector('[data-testid="gantt-splitter"]').getBoundingClientRect();
+    s.scrollLeft += document.querySelector('[data-testid="gt-bar-' + bar + '"]').getBoundingClientRect().left - (split.right + lead);
+  }, { first, bar, lead });
+  await p.waitForTimeout(600);
+}
+// the plate: grid's left edge to the chart's right edge (or `right` css px), from row `first` (null: under the header) to the bottom of row `last`
+const rowsBox = (p, first, last, right) => p.evaluate(({ first, last, right }) => {
+  const s = document.querySelector('[data-testid="gantt-scroll"]').getBoundingClientRect(), head = document.querySelector('[data-testid="gt-head-id"]').getBoundingClientRect();
+  const top = first ? document.querySelector('[data-aid="' + first + '"]').getBoundingClientRect().top : head.bottom;
+  return { x: s.x, y: top, width: Math.min(right || Infinity, s.right - 12) - s.x, height: document.querySelector('[data-aid="' + last + '"]').getBoundingClientRect().bottom - top };
+}, { first, last, right });
+// bar boxes relative to a plate (css px), for a film that rebuilds the bars in code over the plate
+const barsIn = (p, box, ids) => p.evaluate(({ box, ids }) => Object.fromEntries(ids.map(id => {
+  const e = document.querySelector('[data-testid="gt-bar-' + id + '"]'); if (!e) return [id, null];
+  const r = e.getBoundingClientRect(), cs = getComputedStyle(e), row = document.querySelector('[data-aid="' + id + '"]');
+  return [id, { x: +(r.x - box.x).toFixed(1), y: +(r.y - box.y).toFixed(1), w: +r.width.toFixed(1), h: +r.height.toFixed(1), fill: cs.backgroundColor !== 'rgba(0, 0, 0, 0)' ? cs.backgroundColor : e.getAttribute('fill'), row: row ? +(row.getBoundingClientRect().y - box.y).toFixed(1) : null }];
+})), { box, ids });
+function writeJson(name, data) { const f = path.join(OUT, name); writeFileSync(f, JSON.stringify(data, null, 1) + '\n'); written.push(f); console.log('  ✓ ' + path.relative(ROOT, f)); }
+// Validation tab: one check row by its label ('#3 Lags'), or from the column header row down to that row
+const vldBox = (p, label, fromHeader) => p.evaluate(({ label, fromHeader }) => {
+  const b = [...document.querySelectorAll('[data-testid="dcma-rule"]')].find(e => e.textContent.trim() === label);
+  const row = b && b.closest('.vld-tr'); if (!row) return null;
+  const r = row.getBoundingClientRect(), top = fromHeader ? document.querySelector('[data-testid="valid-health"] .vld-th').getBoundingClientRect().top : r.top;
+  return { x: r.x, y: top, width: r.width, height: r.bottom - top };
+}, { label, fromHeader });
+// the Validation tab's "Acumen Fuse's DCMA 14 Point ... is under Assurance › Fuse" sentence and its right rail (its "Tool comparison ·
+// j12051_2 (PLANLAB.ai 2024)" row, upper case, slips past guard()'s /PlanLab/): third-party names stay off the captures (claims C50, C07)
+const VLD_MASK = ['[data-testid="valid-lead"]', '.vld-rail'];
+async function validation(p) {
+  p.extraMask = VLD_MASK;
+  await tab(p, 'valid'); await tidy(p); await foldNav(p);
+  await p.waitForFunction(() => [...document.querySelectorAll('[data-testid="dcma-rule"]')].some(e => e.textContent.trim() === '#3 Lags'), null, { timeout: 60000 });
+  await p.waitForTimeout(800);
+}
+const textOf = (p, sel) => p.locator(sel).first().innerText().then(t => t.replace(/\s+/g, ' ').trim());
+// Skedy (docked): type the request, send it, wait for the proposal
+async function askSkedy(p, text, delay = 0) {
+  await p.locator('[data-testid="insp-pane-agent"] [data-testid="agent-input"]').click();
+  await p.keyboard.type(text, { delay });
+  await p.keyboard.press('Escape'); // the # picker, if still open
+  await p.click('[data-testid="insp-pane-agent"] [data-testid="agent-send"]');
+  await p.waitForSelector('[data-testid="insp-pane-agent"] [data-testid="agent-accept"]', { timeout: 60000 });
+  await p.waitForTimeout(1200);
+}
+const DRYING = 'Add a new activity "Plaster drying" of 2 days between #A24 and #A27';
+const PILING = 'Add 20% to the duration of all #Piling activities';
+// a recording at 1440x900, the masks in place from the first frame; rec.mark(what) notes a time, rec.save(name) trims from rec.start() and encodes
+async function recorder(browser, extraMask = []) {
+  const tmp = path.join(os.tmpdir(), 'solv-capture-rec-' + process.pid + '-' + Date.now()); mkdirSync(tmp, { recursive: true });
+  const ctx = await browser.newContext({ viewport: VIEW, deviceScaleFactor: 1, recordVideo: { dir: tmp, size: VIEW } });
+  await ctx.addInitScript((css) => {
+    const add = () => { if (document.getElementById('cap-mask')) return; const st = document.createElement('style'); st.id = 'cap-mask'; st.textContent = css; (document.head || document.documentElement).appendChild(st); };
+    add(); document.addEventListener('DOMContentLoaded', add);
+  }, MASK.concat(extraMask).join(',') + '{visibility:hidden !important}');
+  const p = await ctx.newPage(); const t0 = Date.now(); let t1 = 0; const marks = [];
+  p.extraMask = extraMask; p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('dialog', d => d.dismiss().catch(() => {}));
+  const now = () => (Date.now() - t0) / 1000;
+  return {
+    p, start() { t1 = now(); }, mark(what) { marks.push([now(), what]); },
+    async save(name) {
+      const vid = p.video(); await ctx.close(); const webm = await vid.path(), f = path.join(OUT, name), end = now();
+      execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', t1.toFixed(2), '-i', webm, '-t', (end - t1).toFixed(2), '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', f]);
+      written.push(f); console.log('  ✓ ' + path.relative(ROOT, f) + '  ' + (end - t1).toFixed(1) + ' s  ' + Math.round(statSync(f).size / 1024) + ' KB');
+      for (const [t, w] of marks) console.log('    ' + Math.max(0, t - t1).toFixed(1).padStart(5) + ' s  ' + w);
+      rmSync(tmp, { recursive: true, force: true });
+    },
+  };
+}
+// mouse glides to an element's centre (the recording shows no pointer; the glide keeps hover states natural), then clicks
+async function glide(p, sel, steps = 18) { const l = p.locator(sel).first(); await l.scrollIntoViewIfNeeded(); await p.waitForTimeout(200); const b = await l.boundingBox(); await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps }); await p.waitForTimeout(250); await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2); }
+
+Object.assign(GROUPS, {
+  'riverside-dcma3': {
+    files: ['riverside-dcma3-rows-before-4x.png', 'riverside-dcma3-row-before-4x.png', 'riverside-dcma3-head-4x.png', 'riverside-gantt-lags-before-4x.png', 'riverside-gantt-excavation-4x.png',
+      'riverside-dcma3-edit-4x.png', 'riverside-gantt-lags-after-4x.png', 'riverside-dcma3-row-after-4x.png', 'riverside-kpi-dur-93-4x.png', 'riverside-gantt-bars.json'],
+    async run(browser) {
+      const { ctx, p } = await openRiverside(browser, HI);
+      await validation(p);
+      console.log('    before: ' + await textOf(p, '[data-testid="valid-health"] .vld-head') + ' · score ' + await textOf(p, '[data-testid="valid-score"]'));
+      await clip(p, 'riverside-dcma3-rows-before-4x.png', await vldBox(p, '#4 FS relationship share', true)); // header, #1 to #4: every count here is in claims C23
+      await clip(p, 'riverside-dcma3-row-before-4x.png', await vldBox(p, '#3 Lags'));
+      const head = await p.locator('[data-testid="valid-health"] .vld-th').boundingBox();
+      await clip(p, 'riverside-dcma3-head-4x.png', head);
+      const row3 = (await p.locator('.vld-tr', { has: p.locator('[data-testid="dcma-rule"]', { hasText: /^#3 Lags$/ }) }).innerText()).replace(/\s+/g, ' ');
+      console.log('    #3 row before: ' + row3);
+      // the three lags on the Gantt: A23 → A25 SS +3 and A24 → A27 FS +2 (Internals & MEP); A4 → A6 SS +3 (Groundworks)
+      p.extraMask = [];
+      await ganttWithSkedy(p);
+      await ganttFrame(p, 'A21', 'A21');
+      const deadline = await p.evaluate(() => { const e = [...document.querySelectorAll('[data-testid="gantt-scroll"] *')].find(e => e.children.length === 0 && /^deadline/.test(e.textContent.trim())); return e ? e.getBoundingClientRect().x - 8 : null; }); // its date is not a claim
+      let box = await rowsBox(p, 'A21', 'A27', deadline);
+      await clip(p, 'riverside-gantt-lags-before-4x.png', box);
+      const before = await barsIn(p, box, ['A21', 'A22', 'A23', 'A24', 'A25', 'A26', 'A27']);
+      await ganttFrame(p, 'A3', 'A3');
+      const boxX = await rowsBox(p, 'A3', 'A8');
+      await clip(p, 'riverside-gantt-excavation-4x.png', boxX);
+      const excavation = await barsIn(p, boxX, ['A3', 'A4', 'A5', 'A6', 'A7', 'A8']);
+      // the planner's edit, typed to Skedy: a 2-day activity in place of the FS +2 lag (claims C24); Skedy proposes, the planner accepts
+      await askSkedy(p, DRYING);
+      await crop(p, p.locator('[data-testid="insp-pane-agent"] [data-testid="agent-proposal"]'), 'riverside-dcma3-edit-4x.png');
+      console.log('    proposal: ' + await textOf(p, '[data-testid="insp-pane-agent"] [data-testid="agent-proposal"]'));
+      await p.click('[data-testid="insp-pane-agent"] [data-testid="agent-accept"]'); await p.waitForTimeout(1500);
+      console.log('    toast: ' + await textOf(p, '[data-testid="toast"]'));
+      await clickAll(p, '[data-testid="toast"] button.x');
+      await ganttFrame(p, 'A21', 'A21');
+      box = await rowsBox(p, 'A21', 'A27', deadline);
+      await clip(p, 'riverside-gantt-lags-after-4x.png', box);
+      const after = await barsIn(p, box, ['A21', 'A22', 'A23', 'A24', 'A31', 'A25', 'A26', 'A27']);
+      await crop(p, p.locator('[data-testid="kpi-dur"]'), 'riverside-kpi-dur-93-4x.png');
+      console.log('    finish after the edit: ' + await textOf(p, '[data-testid="kpi-dur"]'));
+      writeJson('riverside-gantt-bars.json', { note: 'css px inside the plate of the same name (multiply by 4 for the PNG); taken by tools/capture.mjs riverside-dcma3', 'riverside-gantt-lags-before-4x.png': before, 'riverside-gantt-excavation-4x.png': excavation, 'riverside-gantt-lags-after-4x.png': after });
+      await validation(p);
+      await clip(p, 'riverside-dcma3-row-after-4x.png', await vldBox(p, '#3 Lags'));
+      console.log('    #3 row after: ' + (await p.locator('.vld-tr', { has: p.locator('[data-testid="dcma-rule"]', { hasText: /^#3 Lags$/ }) }).innerText()).replace(/\s+/g, ' ') + ' · score ' + await textOf(p, '[data-testid="valid-score"]'));
+      await ctx.close();
+    },
+  },
+  'skedy-piling': {
+    files: ['skedy-dock-empty-4x.png', 'skedy-composer-typed-4x.png', 'skedy-gantt-piling-before-4x.png', 'skedy-thread-4x.png', 'skedy-proposal-4x.png', 'skedy-edits-4x.png',
+      'skedy-gantt-piling-pending-4x.png', 'skedy-toast-accepted-4x.png', 'skedy-gantt-piling-after-4x.png', 'skedy-kpi-dur-95-4x.png', 'skedy-ribbon-undo-4x.png', 'skedy-undo-list-4x.png', 'skedy-gantt-piling-undone-4x.png', 'skedy-kpi-dur-93-4x.png', 'skedy-gantt-bars.json'],
+    async run(browser) {
+      const { ctx, p } = await openRiverside(browser, HI);
+      await ganttWithSkedy(p);
+      await ganttFrame(p, null, 'A4');
+      const box = await rowsBox(p, null, 'A10');
+      const pane = p.locator('[data-testid="insp-pane-agent"]');
+      await crop(p, pane, 'skedy-dock-empty-4x.png');
+      await clip(p, 'skedy-gantt-piling-before-4x.png', box);
+      const bars = { before: await barsIn(p, box, ['A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'A10']) };
+      await pane.locator('[data-testid="agent-input"]').click(); await p.keyboard.type(PILING); await p.keyboard.press('Escape');
+      await crop(p, pane.locator('[data-testid="agent-composer"]'), 'skedy-composer-typed-4x.png');
+      await p.click('[data-testid="insp-pane-agent"] [data-testid="agent-send"]');
+      await p.waitForSelector('[data-testid="insp-pane-agent"] [data-testid="agent-accept"]', { timeout: 60000 }); await p.waitForTimeout(1200);
+      // the request (its #Piling pill), Skedy's reply and the Proposal card with Accept / Reject, from the request bubble down
+      const q = await p.evaluate(() => { const e = [...document.querySelectorAll('[data-testid="insp-pane-agent"] *')].find(e => e.children.length === 0 && /^Add 20% to the duration of all/.test(e.textContent.trim())); if (!e) return null; const b = e.parentElement; b.scrollIntoView({ block: 'start' }); return true; });
+      if (!q) throw new Error('request bubble not found');
+      await p.waitForTimeout(400);
+      const th = await p.evaluate(() => { const pane = document.querySelector('[data-testid="insp-pane-agent"]').getBoundingClientRect(); const e = [...document.querySelectorAll('[data-testid="insp-pane-agent"] *')].find(e => e.children.length === 0 && /^Add 20% to the duration of all/.test(e.textContent.trim())).parentElement.getBoundingClientRect(); const pr = document.querySelector('[data-testid="insp-pane-agent"] [data-testid="agent-proposal"]').getBoundingClientRect(); return { x: pane.x, y: e.top - 8, width: pane.width, height: Math.min(pr.bottom + 8, pane.bottom) - (e.top - 8) }; });
+      await clip(p, 'skedy-thread-4x.png', th);
+      await crop(p, pane.locator('[data-testid="agent-proposal"]'), 'skedy-proposal-4x.png');
+      console.log('    proposal: ' + await textOf(p, '[data-testid="insp-pane-agent"] [data-testid="agent-proposal"]'));
+      // "2 Edits proposed", opened: the rows A7 9wd → 11wd, A8 8wd → 10wd and the impact cells
+      await pane.getByText('2 Edits proposed').first().click(); await p.waitForTimeout(600);
+      const card = pane.locator('[data-testid="agent-impact-table"]').locator('xpath=ancestor::*[.//text()[contains(., "Edits proposed")]][1]');
+      await card.scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+      await crop(p, card, 'skedy-edits-4x.png');
+      console.log('    edits: ' + (await card.innerText()).replace(/\s+/g, ' '));
+      await clip(p, 'skedy-gantt-piling-pending-4x.png', box); // nothing has changed yet
+      bars.pending = await barsIn(p, box, ['A7', 'A8']);
+      await p.click('[data-testid="insp-pane-agent"] [data-testid="agent-accept"]'); await p.waitForTimeout(700);
+      await crop(p, p.locator('[data-testid="toast"]').first(), 'skedy-toast-accepted-4x.png');
+      console.log('    toast: ' + await textOf(p, '[data-testid="toast"]'));
+      await clickAll(p, '[data-testid="toast"] button.x');
+      await clip(p, 'skedy-gantt-piling-after-4x.png', box);
+      bars.after = await barsIn(p, box, ['A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'A10']);
+      await crop(p, p.locator('[data-testid="kpi-dur"]'), 'skedy-kpi-dur-95-4x.png');
+      const ub = await boxOf(p, '[data-testid="hdr-undo"]'), uc = await boxOf(p, '[data-testid="hdr-undo-caret"]'); // the ribbon's Undo, enabled by the Accept
+      await clip(p, 'skedy-ribbon-undo-4x.png', { x: ub.x - 10, y: ub.y - 8, width: uc.x + uc.width - ub.x + 20, height: ub.height + 16 });
+      console.log('    after Accept: ' + await textOf(p, '[data-testid="kpi-dur"]'));
+      await p.click('[data-testid="hdr-undo-caret"]'); await p.waitForTimeout(600);
+      const menu = p.locator('[role="menu"]').filter({ hasText: 'Accept' }).first();
+      if (await menu.count()) { await crop(p, menu, 'skedy-undo-list-4x.png'); console.log('    undo list: ' + (await menu.innerText()).replace(/\s+/g, ' ')); }
+      else console.log('    undo list: menu not found, skipped');
+      await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+      await p.click('[data-testid="hdr-undo"]'); await p.waitForTimeout(1200);
+      await clip(p, 'skedy-gantt-piling-undone-4x.png', box);
+      bars.undone = await barsIn(p, box, ['A7', 'A8']);
+      await crop(p, p.locator('[data-testid="kpi-dur"]'), 'skedy-kpi-dur-93-4x.png');
+      console.log('    after Undo: ' + await textOf(p, '[data-testid="kpi-dur"]'));
+      writeJson('skedy-gantt-bars.json', { note: 'css px inside the skedy-gantt-piling-*-4x.png plates (multiply by 4 for the PNG); taken by tools/capture.mjs skedy-piling', ...bars });
+      await ctx.close();
+    },
+  },
+  'riverside-dcma3-video': {
+    files: ['riverside-dcma3.mp4'],
+    async run(browser) {
+      const rec = await recorder(browser, VLD_MASK), p = rec.p;
+      await p.goto(BASE + '/?start=sample', { waitUntil: 'domcontentloaded' });
+      await p.waitForFunction(() => !!document.querySelector('[data-testid="ws-sb-calc"]') && /Riverside Depot — new build/.test(document.body.innerText), null, { timeout: 180000 });
+      await p.waitForTimeout(1500);
+      await validation(p); await settle(p, 300); await guard(p, { x: 0, y: 0, ...VIEW });
+      rec.start(); rec.mark('Validation: #3 Lags 3 / 41 (7.3%) Fail'); await p.waitForTimeout(3000);
+      await glide(p, '[data-testid="hdr-group-schedule"]'); await glide(p, '[data-testid="hdr-item-gantt"]'); await p.waitForTimeout(1500); await tidy(p);
+      await glide(p, '[data-testid="insp-tab-agent"]'); await p.waitForTimeout(600);
+      await ganttFrame(p, 'A21', 'A21'); rec.mark('Gantt, Internals & MEP: Plastering & linings, then Decorations 2 days later'); await p.waitForTimeout(2000);
+      await glide(p, '[data-testid="insp-pane-agent"] [data-testid="agent-input"]'); rec.mark('typing to Skedy');
+      await p.keyboard.type(DRYING, { delay: 45 }); await p.keyboard.press('Escape'); await p.waitForTimeout(500);
+      await glide(p, '[data-testid="insp-pane-agent"] [data-testid="agent-send"]'); rec.mark('send');
+      await p.waitForSelector('[data-testid="insp-pane-agent"] [data-testid="agent-accept"]', { timeout: 60000 }); rec.mark('proposal: insert A31 "Plaster drying" (2d) between A24 and A27'); await p.waitForTimeout(3000);
+      await glide(p, '[data-testid="insp-pane-agent"] [data-testid="agent-accept"]'); rec.mark('Accept'); await p.waitForTimeout(800);
+      await ganttFrame(p, 'A21', 'A21'); rec.mark('Gantt: A31 Plaster drying between A24 and A27, finish unchanged'); await p.waitForTimeout(3000);
+      await guard(p, { x: 0, y: 0, ...VIEW });
+      await glide(p, '[data-testid="hdr-group-analyse"]'); await glide(p, '[data-testid="hdr-item-valid"]'); await p.waitForTimeout(1200); await tidy(p);
+      rec.mark('Validation: #3 Lags 2 / 42 (4.8%) Pass'); await p.waitForTimeout(3500);
+      await guard(p, { x: 0, y: 0, ...VIEW });
+      await rec.save('riverside-dcma3.mp4');
+    },
+  },
+  'skedy-piling-video': {
+    files: ['skedy-piling.mp4'],
+    async run(browser) {
+      const rec = await recorder(browser), p = rec.p;
+      await p.goto(BASE + '/?start=sample', { waitUntil: 'domcontentloaded' });
+      await p.waitForFunction(() => !!document.querySelector('[data-testid="ws-sb-calc"]') && /Riverside Depot — new build/.test(document.body.innerText), null, { timeout: 180000 });
+      await p.waitForTimeout(1500);
+      await ganttWithSkedy(p); await ganttFrame(p, null, 'A4'); await settle(p, 300); await guard(p, { x: 0, y: 0, ...VIEW });
+      rec.start(); rec.mark('Gantt + Skedy docked; Piling — zone A 9wd, zone B 8wd, project 93wd'); await p.waitForTimeout(1500);
+      await glide(p, '[data-testid="insp-pane-agent"] [data-testid="agent-input"]'); rec.mark('typing');
+      await p.keyboard.type(PILING, { delay: 55 }); await p.keyboard.press('Escape'); await p.waitForTimeout(500);
+      await glide(p, '[data-testid="insp-pane-agent"] [data-testid="agent-send"]'); rec.mark('send');
+      await p.waitForSelector('[data-testid="insp-pane-agent"] [data-testid="agent-accept"]', { timeout: 60000 }); rec.mark('proposal shown (nothing changed yet)'); await p.waitForTimeout(2500);
+      await p.locator('[data-testid="insp-pane-agent"]').getByText('2 Edits proposed').first().click(); rec.mark('2 Edits proposed opened: A7 9wd → 11wd, A8 8wd → 10wd, finish 93wd → 95wd'); await p.waitForTimeout(3000);
+      await glide(p, '[data-testid="insp-pane-agent"] [data-testid="agent-accept"]'); rec.mark('Accept: toast "Accepted · 93 → 95 wd", bars grow'); await p.waitForTimeout(3000);
+      await glide(p, '[data-testid="hdr-undo-caret"]'); rec.mark('undo list: Accept'); await p.waitForTimeout(1800);
+      await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+      await glide(p, '[data-testid="hdr-undo"]'); rec.mark('Undo: back to 93 wd'); await p.waitForTimeout(3000);
+      await guard(p, { x: 0, y: 0, ...VIEW });
+      await rec.save('skedy-piling.mp4');
+    },
+  },
+});
 
 // ---------- main ----------
 const args = process.argv.slice(2);
