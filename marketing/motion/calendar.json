@@ -504,7 +504,8 @@
         "#Scheduling"
       ],
       "cta": "Follow for one planning fix a day.",
-      "status": "planned"
+      "status": "final",
+      "post": "2026-11-21-same-seed-same-schedule"
     },
     {
       "date": "2026-11-22",
