@@ -84,3 +84,14 @@ Same structure, retimed after the reply:
 - end 19.5–22.3 s.
 
 There are no hard cuts and no camera snaps. Every move is a card's own eased move, or a highlight ring, and nothing moves toward a headline. Gates and the round-3 list are in `review.md`.
+
+## Final (after round 3, 2026-11-15)
+Retimed:
+- hook 0–1.8 s: After column lights up on the 0.5 s beat; Finish ring at 1.0 s;
+- hard cut on the beat to "Type the change" at 1.8 s;
+- send 2.9 s; one reply line held 2.85 s;
+- proposal 6.6–9.0 s;
+- stop 9.0–12.0 s;
+- Accept press at 12.00 s (frame 360): values change on frame 363, toast from frame 366;
+- undo 15.0–18.4 s: press at 16.50 s (frame 495), values back on frame 498;
+- end 18.4–21.2 s.

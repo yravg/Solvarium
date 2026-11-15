@@ -1,12 +1,12 @@
 # 2026-11-19 · Skedy proposes, you accept (product demo, Thursday)
 
 **Files** (renders in `out/`, gitignored; rebuild with `bash ../../tools/prep.sh <frame>` then `bash ../../tools/om.sh render <frame>`):
-- `4x5/out/4x5-v19.mp4` · 1080x1350 · 22.3 s → LinkedIn, X, Instagram feed, Facebook feed
-- `9x16/out/9x16-v20.mp4` · 1080x1920 · 22.3 s → Instagram Reels and Stories, TikTok, YouTube Shorts
+- `4x5/out/4x5-v24.mp4` · 1080x1350 · 21.2 s → LinkedIn, X, Instagram feed, Facebook feed
+- `9x16/out/9x16-v25.mp4` · 1080x1920 · 21.2 s → Instagram Reels and Stories, TikTok, YouTube Shorts
 - 16:9 (listed in the calendar) not built: the brief made it optional and there was no time.
 
 **Claims used:** C22, C26, C30, C31, C48, C50, C54. Sample project: on screen throughout and in every caption.
-**Review:** round 1 and round 2 RETURN; round 3 changes made (see `review.md`), awaiting the last reviewer.
+**Review:** three fresh reviews, cap reached. Last scores: hook 7, readability 7, motion 7, variety 7, composition 7, sound 7, accuracy 9, brand 9 (RETURN). Final fixes after it, not re-scored: see `review.md`.
 
 **Changed from the calendar, and why:**
 - LinkedIn and Facebook: "it never edits the schedule" → "by default it never edits the schedule". C30 lists "the AI can never change your schedule" under Do not say (an opt-in Auto setting applies proposals through the same Accept path).
