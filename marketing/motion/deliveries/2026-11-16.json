@@ -5,6 +5,23 @@
   "canvas": "https://claude.ai/artifact/Lpoqzjy4VfzFAKHxkmVzyH",
   "how_to_fetch": "Artifact tool: action read, url = canvas, path = asset_id; it saves the file locally. Captions: posts/<post>/POST.md.",
   "days": {
+    "2026-11-16": {
+      "post": "2026-11-16-j12051-92-to-226",
+      "status": "in review",
+      "review": "Round 2 under fresh review (round 1 RETURN). Not final: deliver only once this says final.",
+      "files": [
+        {
+          "name": "2026-11-16_j12051-proof_4x5.mp4",
+          "asset_id": "4ec2070b6566ecf65cdf29155fb8e790",
+          "use": "LinkedIn, Instagram / Facebook feed, X"
+        },
+        {
+          "name": "2026-11-16_j12051-proof_9x16.mp4",
+          "asset_id": "0c1d7ab97b393991245b675af0b6d1fb",
+          "use": "Reels, TikTok, YouTube Shorts, Stories"
+        }
+      ]
+    },
     "2026-11-17": {
       "post": "2026-11-17-fidic-8-3-first-programme",
       "status": "final",
