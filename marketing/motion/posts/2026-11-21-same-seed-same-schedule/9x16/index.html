@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-composition-variables='[
-  {"id":"h1","type":"string","label":"Hook (frame 0)","default":"Every test run must land on 227 days.","group":"words"},
-  {"id":"h1x","type":"string","label":"Hook, third line (3.0 s)","default":"Exactly.","group":"words"},
+  {"id":"h1","type":"string","label":"Hook (frame 0; a slash between spaces breaks a line)","default":"One stored order. / Every test run must / land on 227 days.","group":"words"},
+  {"id":"h1x","type":"string","label":"Beside the finish line (3.0 s)","default":"Exactly.","group":"words"},
   {"id":"meta1","type":"string","label":"Meta line 1","default":"PSPLIB j12051_2","group":"words"},
   {"id":"meta2","type":"string","label":"Meta line 2","default":"public benchmark","group":"words"},
   {"id":"meta3","type":"string","label":"Meta line 3","default":"120 activities, 4 resources","group":"words"},
@@ -51,21 +51,22 @@
 </head>
 <body>
 <div id="film" data-composition-id="sameseed" data-width="1080" data-height="1920">
-  <audio id="om-sound" src="assets/sound.wav" data-start="0" data-duration="15.25" data-track-index="8" data-volume="1"></audio>
+  <audio id="om-sound" src="assets/sound.wav" data-start="0" data-duration="14.75" data-track-index="8" data-volume="1"></audio>
 
   <!-- scene A: the stored-order replay (the opening and the end: the loop) -->
   <div class="win" id="winA" data-layout-allow-overflow data-layout-allow-occlusion><div class="scene" id="sA" data-om-id="scene-replay">
     <svg class="abs" id="ganttA" data-om-id="schedule" width="1080" height="1920"></svg>
     <div id="axisA" data-om-id="axis"></div>
-    <svg class="abs" id="checks" data-om-id="checks" width="60" height="600"></svg>
   </div></div>
+  <svg class="abs" id="checks" data-om-id="checks" width="60" height="600"></svg>
+  <div class="abs fin" id="exactly" data-om-id="exactly" data-var-text="h1x"></div>
 
   <!-- scene M: no search, the stored order goes through the plain levelling engine -->
   <div class="win" id="winM" data-layout-allow-overflow data-layout-allow-occlusion><div class="scene" id="sM" data-om-id="scene-engine">
-    <div class="abs plab" id="laneLab" data-om-id="queue-label" data-var-text="lane"></div>
     <svg class="abs" id="ganttM" data-om-id="queue-and-schedule" width="1080" height="1920"></svg>
     <div id="axisM"></div>
   </div></div>
+  <div class="abs plab" id="laneLab" data-om-id="queue-label" data-var-text="lane"></div>
 
   <!-- scene R: a clean audit, precedence and resource capacity -->
   <div class="win" id="winR" data-layout-allow-overflow data-layout-allow-occlusion><div class="scene" id="sR" data-om-id="scene-audit">
@@ -90,15 +91,15 @@ L:1/8
 Q:1/4=120
 K:Am
 V:KK inst=drums kit=808 gain=0.9
-[M:12/8] !mark:hook! !mf! C,,2 C,,2 C,,2 C,,2 C,,2 C,,2 | [M:8/8] !mark:burst! !f! C,,2 C,,2 C,,2 C,, z | [M:14/8] !mark:engine! !p! C,,2 z2 C,,2 z2 C,,2 z2 C,,2 | [M:4/8] !mark:lock! !ff! C,,2 C,,2 | [M:12/8] !mark:audit! !f! C,,2 C,,2 C,,2 C,,2 C,,2 C,,2 | [M:11/8] !mark:fold! !mp! C,,2 C,,2 C,,2 C,,2 z3 |
+[M:12/8] !mark:hook! !mf! C,,2 C,,2 C,,2 C,,2 C,,2 C,,2 | [M:8/8] !mark:burst! !f! C,,2 C,,2 C,,2 C,, z | [M:14/8] !mark:engine! !p! C,,2 z2 C,,2 z2 C,,2 z2 C,,2 | [M:4/8] !mark:lock! !ff! C,,2 C,,2 | [M:12/8] !mark:audit! !f! C,,2 C,,2 C,,2 C,,2 C,,2 C,,2 | [M:9/8] !mark:fold! !mp! C,,2 C,,2 C,,2 z3 |
 V:HT inst=drums kit=808 gain=0.55
-[M:12/8] !mf! z ^A,, z ^A,, z ^A,, z ^A,, z ^A,, z ^A,, | [M:8/8] !f! z ^A,, z ^A,, z ^A,, z z | [M:14/8] !p! z ^F,, z ^F,, z ^F,, z ^F,, z ^F,, z ^F,, z ^F,, | [M:4/8] !ff! z ^A,, z ^A,, | [M:12/8] !f! z ^A,, z ^A,, z ^A,, z ^A,, z ^A,, z ^A,, | [M:11/8] !mp! z ^A,, z ^A,, z ^A,, z ^A,, z3 |
+[M:12/8] !mf! z ^A,, z ^A,, z ^A,, z ^A,, z ^A,, z ^A,, | [M:8/8] !f! z ^A,, z ^A,, z ^A,, z z | [M:14/8] !p! z ^F,, z ^F,, z ^F,, z ^F,, z ^F,, z ^F,, z ^F,, | [M:4/8] !ff! z ^A,, z ^A,, | [M:12/8] !f! z ^A,, z ^A,, z ^A,, z ^A,, z ^A,, z ^A,, | [M:9/8] !mp! z ^A,, z ^A,, z ^A,, z3 |
 V:CL inst=drums kit=808 gain=0.6
-[M:12/8] !mf! z12 | [M:8/8] !f! z2 ^D,,2 z2 ^D,, z | [M:14/8] !p! z8 ^D,,/^D,,/^D,,/^D,,/ ^D,,/^D,,/^D,,/^D,,/ ^D,,2 | [M:4/8] !ff! z2 ^D,,2 | [M:12/8] !f! z2 ^D,,2 z2 ^D,,2 z2 ^D,,2 | [M:11/8] !mp! z11 |
+[M:12/8] !mf! z12 | [M:8/8] !f! z2 ^D,,2 z2 ^D,, z | [M:14/8] !p! z8 ^D,,/^D,,/^D,,/^D,,/ ^D,,/^D,,/^D,,/^D,,/ ^D,,2 | [M:4/8] !ff! z2 ^D,,2 | [M:12/8] !f! z2 ^D,,2 z2 ^D,,2 z2 ^D,,2 | [M:9/8] !mp! z9 |
 V:BS inst=synbass gain=0.75
-[M:12/8] !mf! z12 | [M:8/8] !f! A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ A,,/A,,/ z | [M:14/8] !p! A,,2 A,,2 A,,2 A,,2 A,,2 A,,2 A,,2 | [M:4/8] !ff! A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ | [M:12/8] !f! A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ | [M:11/8] !mp! A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ z7 |
+[M:12/8] !mf! z12 | [M:8/8] !f! A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ A,,/A,,/ z | [M:14/8] !p! A,,2 A,,2 A,,2 A,,2 A,,2 A,,2 A,,2 | [M:4/8] !ff! A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ | [M:12/8] !f! A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ | [M:9/8] !mp! A,,/A,,/z/A,,/ A,,/A,,/z/A,,/ z5 |
 V:ST inst=sqlead gain=0.32
-[M:12/8] !mf! z4 [Ace]/z/z z2 [Ace]/z/z z2 | [M:8/8] !f! [Ace]/z/z [Ace]/z/z [Ace]/z/z [Ace]/z/ z | [M:14/8] !p! !filter(! [Ace]12 !filter)! z2 | [M:4/8] !ff! !accent! [Ace]/z/z [Ace]/z/z | [M:12/8] !f! [Ace]/z/z [Ace]/z/z [Ace]/z/z [GBd]/z/z [GBd]/z/z [GBd]/z/z | [M:11/8] !mp! [Ace]11 |
+[M:12/8] !mf! z4 [Ace]/z/z z2 [Ace]/z/z z2 | [M:8/8] !f! [Ace]/z/z [Ace]/z/z [Ace]/z/z [Ace]/z/ z | [M:14/8] !p! !filter(! [Ace]12 !filter)! z2 | [M:4/8] !ff! !accent! [Ace]/z/z [Ace]/z/z | [M:12/8] !f! [Ace]/z/z [Ace]/z/z [Ace]/z/z [GBd]/z/z [GBd]/z/z [GBd]/z/z | [M:9/8] !mp! [Ace]9 |
 </script>
 
 <script>
@@ -107,29 +108,30 @@ V:ST inst=sqlead gain=0.32
   const D = window.SV_DATA;
   const root = document.getElementById('film');
   const W = 1080, H = +root.dataset.height, TALL = H > 1500;
-  // one timeline, two layouts. 9:16: essentials in x 64-900 from y 900 down and above y 1480; the staircase uses the height,
-  // its empty lower-left triangle holds the small lines.
+  // one timeline, two layouts. Every chart sits in a window clipped at the side gutters (4:5: 72 px each side; 9:16: 64 px on the
+  // left and x 904 on the right, clear of the apps' button rail). 9:16 uses the height for the staircase; its empty lower-left
+  // triangle holds the small lines.
   const L = TALL ? {
-    mx: 64, lockY: 262, mark: 52, lockFs: 34, gx0: 64, gx1: 884, finFs: 40, axFs: 32, txt: 40, ck: 40,
-    hook: { top: 336, size: 72, chars: 19 },
-    A: { winTop: 588, winBot: 1478, rowTop: 610, pitch: 6.6, barH: 5.4, axisY: 1410 },
+    mx: 64, winL: 64, winR: 904, lockY: 262, mark: 52, lockFs: 34, gx0: 64, gx1: 884, finFs: 40, axFs: 32, txt: 40, ck: 40, exFs: 72,
+    hook: { top: 336, size: 72 },
+    A: { winTop: 590, winBot: 1478, rowTop: 606, pitch: 6.6, barH: 5.4, axisY: 1408 },
     meta: { x: 64, y: 1088 }, status: { x: 64, y: 1262 }, fadeStatus: true,
-    push: { s: 1.6, steps: [2.2, 3.0, 3.8] },
+    push: { s: 1.9, steps: [2.5, 3.4, 4.4], slow: .15 },
     eng: { kTop: 336, top: 400, size: 72, chars: 19 },
-    M: { winTop: 718, winBot: 1478, labY: 724, laneY: 768, laneH: 16, rowTop: 814, pitch: 4.9, barH: 4.0, axisY: 1410, cam0: 2.2 },
+    M: { winTop: 742, winBot: 1478, laneY: 792, laneH: 16, rowTop: 838, pitch: 4.7, barH: 3.9, axisY: 1410, cam0: 2.8 },
     statusM: { x: 64, y: 1236 },
     aud: { kTop: 336, top: 394, size: 72, chars: 19 },
     R: { winTop: 624, winBot: 1478, top: 640, labH: 52, plotH: 130, gap: 16, axisY: 1418 },
     stampR: { x: 64, y: 566 },
     end: { top: 336, size: 72 },
   } : {
-    mx: 72, lockY: 40, mark: 52, lockFs: 34, gx0: 72, gx1: 1000, finFs: 46, axFs: 32, txt: 40, ck: 40,
-    hook: { top: 116, size: 80, chars: 20 },
-    A: { winTop: 388, winBot: 1252, rowTop: 404, pitch: 6.4, barH: 5.2, axisY: 1184 },
+    mx: 72, winL: 72, winR: 1008, lockY: 40, mark: 52, lockFs: 34, gx0: 72, gx1: 990, finFs: 46, axFs: 32, txt: 40, ck: 40, exFs: 72,
+    hook: { top: 116, size: 80 },
+    A: { winTop: 408, winBot: 1252, rowTop: 424, pitch: 6.2, barH: 5.0, axisY: 1180 },
     meta: { x: 72, y: 990 }, status: { x: 72, y: 1268 }, fadeStatus: false,
-    push: { s: 1.5, steps: [2.0, 2.5, 3.0] },
+    push: { s: 1.5, steps: [2.0, 2.5, 3.0], slow: .08 },
     eng: { kTop: 116, top: 180, size: 72, chars: 22 },
-    M: { winTop: 418, winBot: 1252, labY: 426, laneY: 470, laneH: 16, rowTop: 520, pitch: 5.45, barH: 4.4, axisY: 1184, cam0: 2.2 },
+    M: { winTop: 436, winBot: 1252, laneY: 500, laneH: 16, rowTop: 548, pitch: 5.2, barH: 4.2, axisY: 1182, cam0: 2.2 },
     statusM: { x: 72, y: 1268 },
     aud: { kTop: 116, top: 172, size: 80, chars: 20 },
     R: { winTop: 352, winBot: 1262, top: 384, labH: 52, plotH: 136, gap: 18, axisY: 1192 },
@@ -151,14 +153,19 @@ V:ST inst=sqlead gain=0.32
 
   // ---------- timing: 120 BPM, a beat is 0.5 s ----------
   OM.music({ bpm: 120 });
-  const T = { burst: 3.0, engine: 5.0, lock: 8.5, audit: 9.5, fold: 12.5, end: 15.25 };
-  const cut = (x) => (Math.floor(x * 30) + .5) / 30;   // hard cuts half a frame in (no blended frame under --blur)
-  const cE = cut(T.engine), cR = cut(T.audit);
-  const STEPS = [3.5, 4.0, 4.5].map((at, i) => ({ at: cut(at), s: 0 }));   // step cuts into the finish corner, one frame after each lock
-  // scene A: run 1 is the poster (frame 0); run 2 starts on frame 1 and locks on 1.0; then 2.0, 3.0, and on every beat to 4.5
-  const RUNS = [{ lock: 0 }, { from: 1 / 30, lock: 1.0 }, { from: 1.1, lock: 2.0 }, { from: 2.1, lock: 3.0 }, { from: 3.1, lock: 3.5 }, { from: 3.6, lock: 4.0 }, { from: 4.1, lock: 4.5 }];
-  const ENDRUN = { from: T.fold + .45, lock: T.fold + 1.5 };   // the end replays once more and locks with "Every test run."
-  const LINES5 = [T.fold, T.fold + .75, T.fold + 1.5];
+  const T = { burst: 3.0, engine: 5.0, lock: 8.5, audit: 9.5, fold: 12.5, end: 14.75 };
+  // scene changes are hand-offs, not cuts: the outgoing scene fades, rises 40 px and recedes 4 % over 8 frames ending on the beat, the incoming one
+  // fades in and settles from 40 px below from one frame before it; no frame shows both
+  const OUT = .27, IN = .3, SLIDE = 40;
+  const outOf = (t, at) => 1 - E('power2.in')(clamp((t - (at - OUT)) / OUT));
+  const into = (t, at) => E('power2.out')(clamp((t - (at - 1 / 30)) / IN));
+  // scene A: run 1 is the poster, held 0.5 s; run 2 dims it to 40 % and replays it, locking on 1.0; then 2.0, 3.0, and every beat to 4.5.
+  // From 3.0 each beat's replay is met by a zoom into the finish corner, eased over 7 frames and landing on the lock.
+  const RUNS = [{ lock: 0 }, { from: .5, lock: 1.0 }, { from: 1.1, lock: 2.0 }, { from: 2.1, lock: 3.0 }, { from: 3.1, lock: 3.5 }, { from: 3.6, lock: 4.0 }, { from: 4.1, lock: 4.5 }];
+  const STEPS = [3.5, 4.0, 4.5].map((lock, i) => ({ lock, s: L.push.steps[i] })), STEP = 7 / 30;
+  const ENDRUN = { from: T.fold + .12, lock: T.fold + 1.0 };   // the end replays once more and locks with "Every test run." on the 13.5 hit
+  const LINES5 = [T.fold, T.fold + .5, T.fold + 1.0];   // on the hits 12.5, 13.0, 13.5
+  const GHOST = .4, GHOST2 = .25;   // the poster's first dim (run 2) and every later reset
 
   // ---------- words ----------
   const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
@@ -171,9 +178,9 @@ V:ST inst=sqlead gain=0.32
     $('hls').appendChild(d); return d;
   };
   const kicker = (id, text, top, size = 44, color = C.muted) => { const k = mkHl(id, [text], top, size); const i = k.querySelector('.in'); i.style.color = color; i.style.fontWeight = size > 44 ? 800 : 700; return k; };
-  mkHl('h1', [...wrap(V.h1, L.hook.chars), V.h1x], L.hook.top, L.hook.size, '227 days', 'k-teal pill');
-  kicker('k2', V.k2, L.eng.kTop, 54, C.white);
-  mkHl('h2', wrap(V.h2, L.eng.chars), L.eng.top, L.eng.size);
+  const h1el = mkHl('h1', wrap(V.h1, 20), L.hook.top, L.hook.size, '227 days', 'k-teal pill');
+  const k2el = kicker('k2', V.k2, L.eng.kTop, 54, C.white);
+  const h2el = mkHl('h2', wrap(V.h2, L.eng.chars), L.eng.top, L.eng.size);
   kicker('k3', V.k3, L.aud.kTop);
   mkHl('h3', wrap(V.h3, L.aud.chars), L.aud.top, L.aud.size);
   mkHl('h5', [V.h5a, V.h5b, V.h5c], L.end.top, L.end.size, '227 days', 'k-teal pill');
@@ -191,6 +198,7 @@ V:ST inst=sqlead gain=0.32
   $('mark').style.width = $('mark').style.height = L.mark + 'px';
   document.querySelector('#lock .word').style.fontSize = L.lockFs + 'px';
   place('lock', L.mx, L.lockY);
+  const win = (id, top, bot, sc) => { const w = $(id); Object.assign(w.style, { left: L.winL + 'px', right: (W - L.winR) + 'px', top: top + 'px', height: (bot - top) + 'px' }); Object.assign($(sc).style, { left: -L.winL + 'px', top: -top + 'px' }); };
 
   // ---------- shared: a day axis with the finish line and its label ----------
   const axis = (holder, svg, axisY, top) => {
@@ -210,71 +218,79 @@ V:ST inst=sqlead gain=0.32
   };
 
   // ---------- scene A: the replay of the stored order (120 real activities, placed in stored order) ----------
-  const A = L.A, winA = $('winA');
-  winA.style.top = A.winTop + 'px'; winA.style.height = (A.winBot - A.winTop) + 'px'; $('sA').style.top = -A.winTop + 'px';
+  const A = L.A;
+  win('winA', A.winTop, A.winBot, 'sA');
   const ganttA = $('ganttA'); ganttA.setAttribute('height', H);
   const rows = D.rows, rowYA = (i) => A.rowTop + i * A.pitch;
   const barsA = rows.map((r, i) => el('rect', { x: X(r.s), y: rowYA(i), width: Math.max(2, r.d * KX), height: A.barH, rx: 1, fill: C.soft }, ganttA));
   const axA = axis($('axisA'), ganttA, A.axisY, A.rowTop);
-  // checks: one per passed run, climbing the finish line on its right side from the axis up
+  const pushAx = XF + (TALL ? 56 : 62), pushAy = A.axisY + 12 + L.axFs * 1.25;   // every scene-A camera move is anchored on the finish corner
+  // checks: one per passed run, climbing the finish line on its right side, drawn at screen size beside the line wherever the camera
+  // puts it, so a check is never cut by the chart window
   const CKS = L.ck, ckStep = CKS + 10, NCK = RUNS.length, chk = $('checks');
   chk.setAttribute('width', CKS + 8); chk.setAttribute('height', NCK * ckStep + 8);
-  chk.style.left = XF + 10 + 'px'; chk.style.top = (A.axisY - 6 - NCK * ckStep) + 'px';
   const CK = Array.from({ length: NCK }, (_, k) => {
     const gg = el('g', { transform: `translate(${CKS / 2 + 4},${NCK * ckStep - k * ckStep - CKS / 2 + 4})` }, chk), inner = el('g', {}, gg);
     el('circle', { r: CKS / 2, fill: C.teal }, inner);
     el('path', { d: `M${-CKS * .24},${CKS * .02}l${CKS * .15},${CKS * .15}l${CKS * .3},${-CKS * .32}`, fill: 'none', stroke: '#fff', 'stroke-width': CKS * .1, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, inner);
     return inner;
   });
-  STEPS.forEach((st, i) => { st.s = L.push.steps[i]; });
-  const pushAx = XF + 62, pushAy = A.axisY + 12 + L.axFs * 1.25;   // the push is anchored on the finish corner: label, ticks and last bar stay in
+  // "Exactly." stands in the chart's empty upper-right corner, beside the finish line, never on a bar
+  const exactly = $('exactly'); exactly.style.fontSize = L.exFs + 'px'; exactly.style.top = (A.winTop + 26) + 'px'; exactly.style.transformOrigin = '100% 60%';
 
   // ---------- scene M: the stored order as a queue, each activity through the engine into its place ----------
-  const M = L.M, winM = $('winM');
-  winM.style.top = M.winTop + 'px'; winM.style.height = (M.winBot - M.winTop) + 'px'; $('sM').style.top = -M.winTop + 'px';
+  const M = L.M;
+  win('winM', M.winTop, M.winBot, 'sM');
   const ganttM = $('ganttM'); ganttM.setAttribute('height', H);
-  place('laneLab', L.gx0, M.labY, 32);
+  const laneLab = place('laneLab', L.gx0, M.laneY - 50, L.txt);   // at text size for the whole scene, riding 50 px above the queue (outside the camera)
   const byRank = rows.map((r, i) => ({ ...r, i })).sort((a, b) => a.o - b.o);
   const rowYM = (i) => M.rowTop + i * M.pitch;
   byRank.forEach((r) => el('rect', { x: X(r.s), y: rowYM(r.i), width: Math.max(2, r.d * KX), height: M.barH, rx: 1, fill: C.soft, opacity: .14 }, ganttM));   // the places
   const axM = axis($('axisM'), ganttM, M.axisY, M.rowTop);
-  const gateX = L.gx0, gapQ = 4;
-  el('line', { x1: gateX - 7, x2: gateX - 7, y1: M.laneY - 8, y2: M.laneY + M.laneH + 8, stroke: C.teal, 'stroke-width': 5, 'stroke-linecap': 'round' }, ganttM);
+  const gateX = L.gx0 + 12, gapQ = 4;
+  const gate = el('line', { x1: L.gx0 + 4, x2: L.gx0 + 4, y1: M.laneY - 3, y2: M.laneY + M.laneH + 3, stroke: C.teal, 'stroke-width': 5, 'stroke-linecap': 'round' }, ganttM);
   const qW = byRank.map((r) => Math.max(2, r.d * KX)), cum = [0];
   for (let k = 0; k < N; k++) cum.push(cum[k] + qW[k] + gapQ);
   const barsM = byRank.map((r, k) => el('rect', { x: gateX + cum[k], y: M.laneY, width: qW[k], height: M.laneH, rx: 2, fill: C.soft }, ganttM));
   // launch times: five slow, so the move can be read, then accelerating; the last lands on the drop
-  const SLOW = 5, t0 = T.engine + .25, slowStep = .3, fastFrom = T.engine + 1.6, fEnd = .3, fastTo = T.lock - fEnd;
+  const SLOW = 5, t0 = T.engine + .25, slowStep = .3, fastFrom = T.engine + 1.6, fEnd = .36, fastTo = T.lock - fEnd;
   const aR = (1 / slowStep) * (fastTo - fastFrom) / (N - 1 - SLOW);
   const tL = byRank.map((_, k) => {
     if (k < SLOW) return t0 + k * slowStep;
     const j = (k - SLOW) / (N - 1 - SLOW), q = (-aR + Math.sqrt(aR * aR + 4 * (1 - aR) * j)) / (2 * (1 - aR));
     return fastFrom + (fastTo - fastFrom) * q;
   });
-  const fl = byRank.map((_, k) => (k < SLOW ? .36 : lerp(.42, fEnd, clamp((k - SLOW) / 40))));
+  const fl = byRank.map((_, k) => (k < SLOW ? .36 : lerp(.5, fEnd, clamp((k - SLOW) / 40))));
   const landM = byRank.map((_, k) => tL[k] + fl[k]);
 
   // ---------- scene R: the replay's daily use of the 4 resources, each under its capacity ----------
-  const R = L.R, winR = $('winR');
-  winR.style.top = R.winTop + 'px'; winR.style.height = (R.winBot - R.winTop) + 'px'; $('sR').style.top = -R.winTop + 'px';
+  const R = L.R;
+  win('winR', R.winTop, R.winBot, 'sR');
   const prof = $('prof'); prof.setAttribute('height', H);
   const capMax = Math.max(...D.res.map((r) => r.cap)), stride = R.labH + R.plotH + R.gap;
-  const defs = el('defs', {}, prof), clip = el('clipPath', { id: 'rv' }, defs);
+  const defs = el('defs', {}, prof), clip = el('clipPath', { id: 'rv' }, defs), clip2 = el('clipPath', { id: 'hc' }, defs);
   const rvRect = el('rect', { x: X(0) - 2, y: R.top - 10, width: 0, height: D.res.length * stride + 20 }, clip);
-  const pChecks = [];
+  const hcRect = el('rect', { x: X(0) - 2, y: R.top - 10, width: 0, height: D.res.length * stride + 20 }, clip2);
+  const pChecks = [], capPaths = [], areas = [];
   D.res.forEach((r, j) => {
     const y0 = R.top + j * stride + R.labH, y1 = y0 + R.plotH, yU = (u) => y1 - u / capMax * R.plotH;
     const lab = document.createElement('div'); lab.className = 'abs plab'; lab.style.fontSize = L.txt + 'px';
     lab.style.left = L.gx0 + 'px'; lab.style.top = (R.top + j * stride) + 'px';
     lab.innerHTML = `<b>${esc(r.id)}</b>· ${esc(V.capWord)} ${r.cap}`; lab.setAttribute('data-om-id', 'resource-' + r.id); $('profLabs').appendChild(lab);
     el('line', { x1: X(0), x2: XF, y1: y1, y2: y1, stroke: C.muted, 'stroke-opacity': .35, 'stroke-width': 2 }, prof);
-    let area = `M${X(0)},${y1}`, line = '';
-    r.u.forEach((u, d) => { area += `L${X(d)},${yU(u)}L${X(d + 1)},${yU(u)}`; line += `${d ? 'L' : 'M'}${X(d)},${yU(u)}L${X(d + 1)},${yU(u)}`; });
+    let area = `M${X(0)},${y1}`, line = '', atCap = '';
+    r.u.forEach((u, d) => {
+      area += `L${X(d)},${yU(u)}L${X(d + 1)},${yU(u)}`; line += `${d ? 'L' : 'M'}${X(d)},${yU(u)}L${X(d + 1)},${yU(u)}`;
+      if (u === r.cap) atCap += `M${X(d)},${yU(u)}H${X(d + 1)}`;
+    });
     area += `L${XF},${y1}Z`;
     const g = el('g', { 'clip-path': 'url(#rv)' }, prof);
     el('path', { d: area, fill: C.soft, 'fill-opacity': .38 }, g);
     el('path', { d: line, fill: 'none', stroke: C.soft, 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, g);
     el('line', { x1: X(0), x2: XF, y1: yU(r.cap), y2: yU(r.cap), stroke: C.white, 'stroke-width': 3, 'stroke-dasharray': '10 7' }, prof);
+    // the days the replay uses a resource to its full capacity, lit after the verdict: at the limit, never over it
+    capPaths.push(el('path', { d: atCap, fill: 'none', stroke: C.teal, 'stroke-width': 6, 'clip-path': 'url(#hc)' }, prof));
+    areas.push(g.firstChild);
     const cg = el('g', { transform: `translate(${XF - 34},${R.top + j * stride + 24})` }, prof), ci = el('g', {}, cg);
     el('circle', { r: 20, fill: C.teal }, ci);
     el('path', { d: 'M-9.6,.4l6,6l12,-12.8', fill: 'none', stroke: '#fff', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, ci);
@@ -282,7 +298,7 @@ V:ST inst=sqlead gain=0.32
   });
   const scan = el('line', { x1: 0, x2: 0, y1: R.top - 6, y2: R.top + D.res.length * stride - R.gap + 6, stroke: C.teal, 'stroke-width': 4, opacity: 0 }, prof);
   const axR = axis($('axisR'), prof, R.axisY, R.top);
-  const sweep0 = T.audit + .25, sweepD = 1.4, sweepEnd = sweep0 + sweepD;
+  const sweep0 = T.audit + .25, sweepD = 1.4, sweepEnd = sweep0 + sweepD, ckAt = (j) => sweepEnd + .05 + j * .05, capHi = sweepEnd + .4;
 
   // ---------- one clock draws what depends on the runs and the scenes ----------
   const runAt = (t) => {
@@ -291,7 +307,15 @@ V:ST inst=sqlead gain=0.32
     for (const r of RUNS) { if (r.from != null && t >= r.from && t < r.lock) run = r; if (t >= r.lock) last = r.lock; }
     return { run, last, end: false };
   };
+  const slide = (e, op, y, extra = '') => { e.style.opacity = op; e.style.transform = `translateY(${y}px)${extra}`; };
   function draw(t) {
+    // ---- scene visibility: hand-offs on the beat (no frame shows two scenes), the fold back to the opening layout ----
+    const showA = t < T.engine || t >= T.fold, showM = t >= T.engine - 1 / 30 && t < T.audit, showR = t >= T.audit - 1 / 30 && t < T.fold;
+    const aOut = t < T.fold ? outOf(t, T.engine) : 1, aY = -SLIDE * (1 - aOut);
+    const mOp = showM ? into(t, T.engine) * outOf(t, T.audit) : 0, mY = showM ? SLIDE * (1 - into(t, T.engine)) - SLIDE * (1 - outOf(t, T.audit)) : 0;
+    const rIn = into(t, T.audit), rOp = showR ? rIn * (1 - prog(t, T.fold - .14, .12, 'none')) : 0, rY = SLIDE * (1 - rIn);
+    const fold = prog(t, T.fold, .55, 'expo.out'), foldY = t >= T.fold ? (1 - fold) * H * .5 : 0;
+
     // ---- scene A ----
     const rs = runAt(t);
     let unp = 0, p = 1, active = false;
@@ -305,23 +329,48 @@ V:ST inst=sqlead gain=0.32
       const on = !active || (p == null ? f <= 1 - unp + 1e-9 : f <= p + 1e-9);
       const fresh = active && p != null && on && p - f < .2;
       barsA[i].setAttribute('fill', fresh ? C.white : C.soft);
-      barsA[i].setAttribute('opacity', on ? 1 : .08);
+      barsA[i].setAttribute('opacity', on ? 1 : (rs.run === RUNS[1] ? GHOST : GHOST2));
     }
     const since = rs.last != null ? t - rs.last : 9, locked = rs.last != null && rs.last > 0;
     const fA = locked ? 1 - clamp(since / .3) : 0;
-    axA.flash.setAttribute('opacity', .9 * fA); axA.fin.setAttribute('opacity', active ? .35 : 1);
+    axA.flash.setAttribute('opacity', .9 * fA); axA.fin.setAttribute('opacity', active ? .45 : 1);
     axA.lab.style.color = mix(C.white, C.teal, fA);
-    // checks: run 1 on frame 0, one more at every lock; at the end they climb after the last lock
-    CK.forEach((c, k) => {
-      let at;
-      if (rs.end) at = ENDRUN.lock + k * .06; else at = k === 0 ? 0 : RUNS[k].lock;
-      const on = t >= at && (rs.end || t < cE);
-      const pop = on ? (at === 0 ? 1 : E('back.out(2.6)')(clamp((t - at) / .24))) : 0;
-      c.setAttribute('transform', `scale(${pop})`); c.setAttribute('opacity', on ? 1 : 0);
-    });
     const pl = rs.end ? prog(t, ENDRUN.lock + .05, .3, 'power3.out') : prog(t, RUNS[1].lock + .1, .3, 'power3.out');
     document.querySelectorAll('#h1 .pill, #h5 .pill').forEach((e) => { e.style.backgroundSize = `${pl * 100}% 86%`; e.style.color = mix(C.teal, '#0f172a', pl); });
     status.querySelector('b').style.transform = `scale(${1 + .18 * fA})`;
+    // camera A: a slow push from frame 1, a push to 1.5 landing on 3.0, then a 7-frame zoom into the corner landing on each lock;
+    // at the end the opening scale, held
+    let camA = 1;
+    if (t < T.engine) {
+      camA = 1 + L.push.slow * prog(t, 1 / 30, 2.42, 'sine.inOut') + (L.push.s - 1 - L.push.slow) * prog(t, 2.45, .55, 'expo.inOut');
+      for (const st of STEPS) camA = lerp(camA, st.s, prog(t, st.lock - STEP, STEP, 'power2.inOut'));
+    }
+    const punch = (at) => .06 * (E('power2.out')(clamp((t - at) / .1)) - E('power2.inOut')(clamp((t - at - .1) / .45)));
+    camA *= 1 + punch(RUNS[1].lock) + punch(RUNS[2].lock) + (t >= T.fold ? punch(ENDRUN.lock) * 1.35 : 0);
+    $('sA').style.opacity = showA ? (t >= T.fold ? 1 : aOut) : 0;
+    if (t < T.fold) camA *= 1 - .04 * (1 - aOut);
+    $('sA').style.transform = `translate(${pushAx}px, ${pushAy + foldY + aY}px) scale(${camA}) translate(${-pushAx}px, ${-pushAy}px)`;
+    const finX = pushAx - camA * (pushAx - XF), axY = pushAy - camA * (pushAy - A.axisY) + foldY + aY;
+    // the finish line and its flash keep their screen width at any zoom (the checks sit just beside them)
+    axA.flash.setAttribute('stroke-width', 14 / camA); axA.fin.setAttribute('stroke-width', 4 * Math.min(camA, 1.5) / camA);
+    // checks beside the line: run 1 on frame 0, one more at every lock; at the end they climb after the last lock
+    chk.style.left = (finX + 10) + 'px'; chk.style.top = (axY - 6 - NCK * ckStep) + 'px'; chk.style.opacity = showA ? (t >= T.fold ? 1 : aOut) : 0;
+    CK.forEach((c, k) => {
+      const at = rs.end ? ENDRUN.lock + k * .06 : (k === 0 ? 0 : RUNS[k].lock);
+      const on = t >= at && (rs.end || t < T.engine);
+      const pop = on ? (at === 0 ? 1 : E('back.out(2.6)')(clamp((t - at) / .24))) : 0;
+      c.setAttribute('transform', `scale(${pop})`); c.setAttribute('opacity', on ? 1 : 0);
+    });
+    const ex = prog(t, T.burst, .4, 'back.out(1.7)');
+    exactly.style.left = (finX - 26) + 'px';
+    exactly.style.opacity = t >= T.burst && t < T.engine ? aOut * clamp(ex * 3) : 0;
+    exactly.style.transform = `translate(-100%, ${aY}px) scale(${lerp(1.35, 1, ex)})`;
+    // small lines of scene A: on at frame 0 and after the fold; they step aside while the push fills their corner
+    const smallPush = !rs.end ? 1 - prog(t, 2.4, .15, 'none') : 1;
+    const aOn = showA ? (t >= T.fold ? fold : aOut) : 0;
+    slide(meta, aOn * smallPush, aY); slide(status, aOn * (L.fadeStatus ? smallPush : 1), aY);
+    slide(h1el, showA && !rs.end ? aOut : 0, aY);
+
     // ---- scene M ----
     let k0 = -1; for (let k = 0; k < N; k++) if (t >= tL[k]) k0 = k;
     let off = 0;
@@ -329,55 +378,39 @@ V:ST inst=sqlead gain=0.32
     else if (k0 === N - 1) off = cum[N];
     byRank.forEach((r, k) => {
       const b = barsM[k];
-      if (t < tL[k]) { b.setAttribute('x', gateX + cum[k] - off); b.setAttribute('y', M.laneY); b.setAttribute('height', M.laneH); b.setAttribute('fill', C.soft); return; }
-      const q = E('power2.inOut')(clamp((t - tL[k]) / fl[k]));
+      if (t < tL[k]) { b.setAttribute('x', gateX + cum[k] - off); b.setAttribute('y', M.laneY); b.setAttribute('height', M.laneH); b.setAttribute('fill', C.soft); b.setAttribute('opacity', 1); return; }
+      const q = E('power2.inOut')(clamp((t - tL[k]) / fl[k])), landed = t >= landM[k];
       b.setAttribute('x', lerp(gateX, X(r.s), q)); b.setAttribute('y', lerp(M.laneY, rowYM(r.i), q)); b.setAttribute('height', lerp(M.laneH, M.barH, q));
-      b.setAttribute('fill', t < landM[k] ? C.white : mix(C.white, C.soft, clamp((t - landM[k]) / .35)));
+      // in flight a soft, slightly see-through bar (short trails under motion blur); white for an instant as it lands
+      b.setAttribute('fill', landed ? mix(C.white, C.soft, clamp((t - landM[k]) / .3)) : C.soft);
+      b.setAttribute('opacity', landed ? 1 : .85);
     });
     const fM = t >= T.lock ? 1 - clamp((t - T.lock) / .35) : 0;
     axM.flash.setAttribute('opacity', .9 * fM); axM.fin.setAttribute('opacity', t >= T.lock ? 1 : .35);
     axM.lab.style.color = mix(C.white, C.teal, fM);
+    const qGone = 1 - prog(t, T.lock - .3, .25, 'none');   // the queue is empty: its label and its gate go
+    gate.setAttribute('opacity', qGone);
+    const pull = prog(t, T.engine + 1.4, 1.2, 'expo.inOut'), camM = lerp(M.cam0, 1, pull) * (1 - .04 * (1 - outOf(t, T.audit)));
+    $('sM').style.opacity = mOp;
+    $('sM').style.transform = `translate(${L.winL}px, ${M.winTop + mY}px) scale(${camM}) translate(${-L.winL}px, ${-M.winTop}px)`;
+    slide(laneLab, mOp * qGone, mY + (camM - 1) * (M.laneY - M.winTop)); slide(k2el, mOp, mY); slide(h2el, mOp, mY);
     const sM = prog(t, T.lock + .1, .4, 'back.out(1.8)');
-    statusM.style.opacity = t >= T.lock + .1 ? 1 : 0; statusM.style.transform = `scale(${lerp(1.18, 1, sM)})`; statusM.style.transformOrigin = '0 50%';
+    slide(statusM, t >= T.lock + .1 ? mOp : 0, mY, ` scale(${lerp(1.18, 1, sM)})`); statusM.style.transformOrigin = '0 50%';
+
     // ---- scene R ----
     const sw = prog(t, sweep0, sweepD, 'power1.inOut'), sx = lerp(X(0), XF, sw);
     rvRect.setAttribute('width', sx - X(0) + 2);
+    hcRect.setAttribute('width', lerp(0, XF - X(0) + 4, prog(t, capHi, .7, 'power1.inOut')));
+    const glow = prog(t, capHi, T.fold - .14 - capHi, 'sine.inOut');
+    areas.forEach((a) => a.setAttribute('fill-opacity', lerp(.38, .7, glow))); capPaths.forEach((c) => c.setAttribute('stroke-width', lerp(6, 9, glow)));
     scan.setAttribute('x1', sx); scan.setAttribute('x2', sx); scan.setAttribute('opacity', t > sweep0 && t < sweepEnd ? 1 : 0);
     const fR = t >= sweepEnd ? 1 - clamp((t - sweepEnd) / .35) : 0;
     axR.flash.setAttribute('opacity', .9 * fR); axR.fin.setAttribute('opacity', t >= sweepEnd ? 1 : .35); axR.lab.style.color = mix(C.white, C.teal, fR);
-    pChecks.forEach((c, j) => { const at = sweepEnd + .05 + j * .05, on = t >= at; c.setAttribute('transform', `scale(${on ? E('back.out(2.6)')(clamp((t - at) / .24)) : 0})`); });
+    pChecks.forEach((c, j) => { const on = t >= ckAt(j); c.setAttribute('transform', `scale(${on ? E('back.out(2.6)')(clamp((t - ckAt(j)) / .24)) : 0})`); });
+    $('sR').style.opacity = rOp;
+    $('sR').style.transform = `translateY(${rY}px)`;
     const sR = prog(t, sweepEnd + .25, .4, 'back.out(1.8)');
-    stampR.style.opacity = t >= sweepEnd + .25 ? 1 : 0; stampR.style.transform = `scale(${lerp(1.18, 1, sR)})`; stampR.style.transformOrigin = '0 50%';
-    // ---- scenes: hard cuts on the beat, the fold back to the opening layout ----
-    const showA = t < cE || t >= T.fold, showM = t >= cE && t < cR, showR = t >= cR && t < T.fold;
-    const fold = prog(t, T.fold, .55, 'expo.out');
-    $('sA').style.opacity = showA ? 1 : 0; $('sM').style.opacity = showM ? 1 : 0;
-    $('sR').style.opacity = showR ? 1 - prog(t, T.fold - .14, .12, 'none') : 0;
-    stampR.style.opacity *= showR ? 1 - prog(t, T.fold - .14, .12, 'none') : 0;
-    statusM.style.opacity *= showM ? 1 : 0;
-    // small lines of scene A: on at frame 0 and after the fold; in 9:16 they step aside while the push fills their corner
-    const smallPush = !rs.end ? 1 - prog(t, 2.4, .15, 'none') : 1;
-    const aOn = showA ? (t >= T.fold ? fold : 1) : 0;
-    meta.style.opacity = aOn * smallPush; status.style.opacity = aOn * (L.fadeStatus ? smallPush : 1);
-    // cameras. A: the push into the finish corner on the burst; at the end a slow drift in, never a still frame
-    let camA = 1;
-    if (t < cE) {
-      camA = 1 + .08 * prog(t, 1 / 30, 2.42, 'sine.inOut') + (L.push.s - 1.08) * prog(t, 2.45, .55, 'expo.inOut');   // a slow push from frame 1, then the push lands on 3.0
-      let at = 3.0; STEPS.forEach((st, i) => { if (t >= st.at) { camA = st.s; at = st.at; } });
-      if (t >= 3.0) camA *= 1 + .035 * E('power2.out')(clamp((t - at) / .5));
-    } else if (t >= T.fold) camA = 1 + .07 * prog(t, ENDRUN.lock, T.end - ENDRUN.lock, 'power1.inOut');
-    const foldY = t >= T.fold ? (1 - fold) * H * .5 : 0;
-    $('sA').style.transform = `translate(${pushAx}px, ${pushAy + foldY}px) scale(${camA}) translate(${-pushAx}px, ${-pushAy}px)`;
-    // M: macro on the gate, then the pull back as the replay accelerates; a small drift after the lock
-    // (the pull ends at exactly 1 before the lock, so the drift can take the bottom corner as its anchor without a jump)
-    const pull = prog(t, T.engine + 1.4, 1.2, 'expo.inOut'), late = t >= T.lock;
-    const camM = late ? 1 + .05 * prog(t, T.lock, T.audit - T.lock, 'power1.out') : lerp(M.cam0, 1, pull);
-    const mAx = late ? XF + 62 : gateX, mAy = late ? M.axisY + 12 + L.axFs * 1.25 : M.winTop;
-    $('sM').style.transform = `translate(${mAx}px, ${mAy}px) scale(${camM}) translate(${-mAx}px, ${-mAy}px)`;
-    // R: enters already moving (1.06 to 1), drifts in after the stamp
-    const camR = lerp(1.04, 1, prog(t, T.audit, .6, 'expo.out')) + .025 * prog(t, sweepEnd + .25, T.fold - sweepEnd - .25, 'power1.inOut');
-    const rAx = W / 2, rAy = (R.top + R.axisY) / 2;   // one anchor at the middle of the panels: neither the first label nor the axis leaves the window
-    $('sR').style.transform = `translate(${rAx}px, ${rAy}px) scale(${camR}) translate(${-rAx}px, ${-rAy}px)`;
+    stampR.style.opacity = t >= sweepEnd + .25 ? rOp : 0; stampR.style.transform = `scale(${lerp(1.18, 1, sR)})`; stampR.style.transformOrigin = '0 50%';
   }
 
   // ---------- timeline: headlines ----------
@@ -388,39 +421,31 @@ V:ST inst=sqlead gain=0.32
   };
   const enter = (sel, at, stagger = .06) => tl.fromTo(sel, { yPercent: 140 }, { yPercent: 0, duration: .5, ease: 'expo.out', stagger, immediateRender: true }, at);
   const leave = (sel, at) => tl.fromTo(sel, { yPercent: 0, opacity: 1 }, { yPercent: -140, opacity: 0, duration: .15, ease: 'power2.in', stagger: .02, immediateRender: false }, at);
-  // hook: on frame 0; "Exactly." lands with the push on 3.0; out during the stop
-  const h1 = gsap.utils.toArray('#h1 .in'), h1x = h1[h1.length - 1];
-  tl.set(h1.slice(0, -1), { yPercent: 0 }, 0);
-  tl.fromTo(h1x, { yPercent: 140 }, { yPercent: 0, duration: .45, ease: 'expo.out', immediateRender: true }, T.burst);
-  tl.fromTo(h1x.parentNode, { opacity: 0 }, { opacity: 1, duration: .001, immediateRender: true }, T.burst);
-  vis('#h1', 0, cE); leave('#h1 .in', T.engine - .22);
-  // the engine words land on the cut itself (after the stop), settling in as the shot starts
-  vis('#k2', cE, cR); leave('#k2 .in', T.audit - .22);
-  vis('#h2', cE, cR); leave('#h2 .in', T.audit - .22);
-  tl.fromTo(['#k2', '#h2'], { scale: 1.06, x: -10 }, { scale: 1, x: 0, duration: .45, ease: 'expo.out', transformOrigin: '0% 0%', immediateRender: false }, cE);
+  // the hook (#h1) and the engine words (#k2, #h2) move with their scenes in draw(); the audit and end words rise line by line
+  const cR = T.audit + 1 / 60;
   enter('#k3 .in', cR); vis('#k3', cR, T.fold); leave('#k3 .in', T.fold - .2);
   enter('#h3 .in', cR + .06); vis('#h3', cR, T.fold); leave('#h3 .in', T.fold - .2);
   const h5 = gsap.utils.toArray('#h5 .in');
   LINES5.forEach((at, i) => { tl.fromTo(h5[i], { yPercent: 140 }, { yPercent: 0, duration: .5, ease: 'expo.out', immediateRender: true }, at); tl.fromTo(h5[i].parentNode, { opacity: 0 }, { opacity: 1, duration: .001, immediateRender: true }, at); });
   vis('#h5', T.fold, null);
-  tl.fromTo('#laneLab', { opacity: 0 }, { opacity: 1, duration: .001, immediateRender: true }, cE);
-  tl.fromTo('#laneLab', { opacity: 1 }, { opacity: 0, duration: .25, immediateRender: false }, T.lock - .3);   // the queue is empty: its label goes
 
   tl.addLabel('scene:hook', 0).addLabel('scene:burst', T.burst).addLabel('scene:engine', T.engine).addLabel('scene:lock', T.lock).addLabel('scene:audit', T.audit).addLabel('scene:fold', T.fold);
 
-  // sound: a tick and a pop on every lock, hits on the cuts, ticks on the first placements, a riser into the drop
+  // sound: a tick and a pop on every lock, a hit where each corner zoom lands, a whoosh and a hit on each hand-off, ticks on the
+  // first placements, a riser into the drop, a tick on each resource check
   RUNS.slice(1).forEach((r, i) => { OM.sfx('tick', r.lock, { gain: .45, pitch: 1 + i * .05 }); OM.sfx('pop', r.lock + .03, { gain: .3, note: 1 + i }); });
   OM.sfx('thud', T.burst, { gain: .35 });
-  STEPS.forEach((st) => OM.sfx('hit', st.at, { gain: .32 }));
-  OM.sfx('hit', T.engine, { gain: .5 });
+  STEPS.forEach((st) => OM.sfx('hit', st.lock, { gain: .3 }));
+  OM.sfx('whoosh', T.engine, { gain: .28 }); OM.sfx('hit', T.engine, { gain: .4 });
   for (let k = 0; k < SLOW; k++) OM.sfx('tick', landM[k], { gain: .4, pitch: 1 + k * .06 });
   OM.sfx('riser', T.lock, { dur: 1.5, gain: .3 });
   OM.sfx('impact', T.lock, { gain: .45 }); OM.sfx('subdrop', T.lock, { dur: .8, gain: .4 }); OM.sfx('tick', T.lock, { gain: .5 });
   OM.sfx('stamp', T.lock + .12, { gain: .45 });
-  OM.sfx('hit', T.audit, { gain: .5 });
+  OM.sfx('whoosh', T.audit, { gain: .28 }); OM.sfx('hit', T.audit, { gain: .4 });
   OM.sfx('draw', sweep0, { dur: sweepD, gain: .25 });
-  D.res.forEach((_, j) => OM.sfx('pop', sweepEnd + .05 + j * .05, { gain: .3, note: 2 + j }));
+  D.res.forEach((_, j) => { OM.sfx('tick', ckAt(j) + .02, { gain: .42, pitch: 1.05 + j * .05 }); OM.sfx('pop', ckAt(j) + .03, { gain: .26, note: 2 + j }); });
   OM.sfx('stamp', sweepEnd + .27, { gain: .45 });
+  OM.sfx('sparkle', capHi, { gain: .16 });
   OM.sfx('whoosh', T.fold, { gain: .3 });
   OM.sfx('thud', LINES5[1], { gain: .3 });
   OM.sfx('tick', ENDRUN.lock, { gain: .5 }); OM.sfx('thud', ENDRUN.lock, { gain: .35 });
