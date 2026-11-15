@@ -69,7 +69,13 @@ export const dialogFocusTrap = always(() => focusTrapped.current);
 
 const taskSeconds = extract((state) => state.resources.task_duration || 0);
 
-export const staysResponsive = always(() => taskSeconds.current < 15);
+// task_duration is the page's main-thread time since it loaded (it only grows; a Reload starts it again), so the 15 s budget is per step, not per run
+export const staysResponsive = always(
+  now(() => {
+    const t = taskSeconds.current;
+    return next(() => taskSeconds.current - t < 15);
+  }),
+);
 
 const undoCheck = extract((state) => {
   const flag = (state.window as Window & { __undoCheck?: boolean | null }).__undoCheck;
