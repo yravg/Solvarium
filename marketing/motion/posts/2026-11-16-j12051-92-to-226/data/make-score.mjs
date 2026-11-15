@@ -8,8 +8,8 @@ const CH = {
 };
 // name, dynamics, chords [[chord, eighths]], which voices play, special
 const SEG = [
-  ['hook', '!mp!', [['Am', 10]], { MA: 1, PN: 'late6' }],
-  ['hit', '!mf!', [['Am', 4], ['F', 6]], { MA: 1, MB: 1, PN: 1, ST: 1, PZ: 1 }],
+  ['hook', '!mp!', [['Am', 4]], { MA: 1 }],
+  ['hit', '!mf!', [['Am', 6], ['F', 10]], { MA: 1, MB: 1, PN: 1, ST: 1, PZ: 1 }],
   ['onepass', '!f!', [['Am', 8], ['F', 6]], { MA: 1, MB: 1, PN: 1, ST: 1, PZ: 1 }],
   ['search', '!ff!', [['C', 8], ['F', 8]], { MA: 1, MB: 1, PN: 1, ST: 1, PZ: 1 }],
   ['stop', '', [['C', 2]], {}],
