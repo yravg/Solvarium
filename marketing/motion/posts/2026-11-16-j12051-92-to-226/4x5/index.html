@@ -146,7 +146,7 @@ V:PZ inst=pizz gain=0.6
     A: { lblTop: 680, barTop: 726, barH: 56 }, B: { lblTop: 788, barTop: 840, barH: 56 },
     lanes: { base0: 1100, pitch: 80, capH: 58 }, numBig: 236, numSmall: 120, txt: 40, gapFs: 48,
     tag267Right: 900, auditX: 520,
-    anc: { fx: 64, fy: 837 }, sMax: 1.035, ctr: { fx: 540, fy: 1035 }, sOut: .975, shake: { base: 8, A: 7 }, recoil: .85, camGap: { s: 1.36, cx: 465, cy: 890 },
+    anc: { fx: 64, fy: 837 }, sMax: 1.035, ctr: { fx: 540, fy: 1035 }, sOut: .96, shake: { base: 8, A: 7 }, recoil: .8, camGap: { s: 1.36, cx: 465, cy: 890 },
     endMark: 176, endWord: 112, endTag: 42, endCta: 44, endShift: -40,
   } : {
     mx: 72, lockY: 30, lockMark: 44, lockFs: 32, hlTop: 88, hlSize: 76, smTop: 262, smSize: 40, vpTop: 380,
@@ -347,7 +347,7 @@ V:PZ inst=pizz gain=0.6
       const od = pathFor(fn, px, ln.base, L.lanes.capH, 'over');
       ln.over.setAttribute('d', od);
       const tf = T.flip + .25 + i * .25;                 // R1..R4 light up on the eighths after "it can't" lands
-      const fl = t >= tf && t < tf + .5 ? .9 * (1 - prog(t, tf, .4, 'power2.out')) : 0;
+      const fl = t >= tf && t < tf + .5 ? 1 - prog(t, tf, .4, 'power2.out') : 0;
       ln.flash.setAttribute('d', fl > 0 ? pathFor(fn, px, ln.base, L.lanes.capH, 'full') : ''); ln.flash.setAttribute('opacity', fl);
       ln.tg.style.color = mix(C.muted, C.white, Math.min(1, fl * 1.6));
     });
@@ -442,13 +442,14 @@ V:PZ inst=pizz gain=0.6
     if (i === 0) tl.set(lines(id), { x: 0 }, 0);
     // a number in a headline arrives with its bar, never before it (267 and 226 land on their bars)
     else document.querySelectorAll(lines(id)).forEach((e, j) => {
-      const late = j === 1 && LATE[id] ? LATE[id] : at - .06 + j * .06;
+      const late = j === 1 && LATE[id] ? LATE[id] : (id === 'h2' ? at + .02 : at - .06) + j * .06;   // h2 follows h1 out on the turn
       tl.fromTo(e, { x: W * .95 }, { x: 0, duration: .55, ease: 'expo.out', immediateRender: true }, late);
     });
     const next = SW[i + 1] ? SW[i + 1][1] : T.end;
-    tl.fromTo(lines(id), { x: 0 }, { x: -W * 1.05, duration: .2, ease: 'power2.in', stagger: .03, immediateRender: false }, next - .2);
-    tl.fromTo('#' + id, { opacity: i === 0 ? 1 : 0 }, { opacity: 1, duration: .001, immediateRender: true }, Math.max(0, at - .06));
-    tl.fromTo('#' + id, { opacity: 1 }, { opacity: 0, duration: .001, immediateRender: false }, next + .02);
+    const out = i === 0 ? next - .03 : next - .2;   // the hook holds to the turn (1.0 s), then leaves with the break
+    tl.fromTo(lines(id), { x: 0 }, { x: -W * 1.05, duration: i === 0 ? .18 : .2, ease: 'power2.in', stagger: .03, immediateRender: false }, out);
+    tl.fromTo('#' + id, { opacity: i === 0 ? 1 : 0 }, { opacity: 1, duration: .001, immediateRender: true }, Math.max(0, id === 'h2' ? at + .02 : at - .06));
+    tl.fromTo('#' + id, { opacity: 1 }, { opacity: 0, duration: .001, immediateRender: false }, i === 0 ? next + .2 : next + .02);
   });
   tl.fromTo('#smallSrc .in', { yPercent: 0 }, { yPercent: -120, duration: .2, ease: 'power2.in', immediateRender: false }, T.search - .2);
   tl.fromTo('#smallSrc', { opacity: 1 }, { opacity: 0, duration: .001, immediateRender: false }, T.search + .02);

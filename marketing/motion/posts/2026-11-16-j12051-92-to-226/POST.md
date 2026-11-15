@@ -6,13 +6,13 @@ Captions are copied from `calendar.json` (no factual change needed). The YouTube
 
 | Platform | File | Frame |
 |---|---|---|
-| LinkedIn (feed video) | `4x5/out/4x5-v10.mp4` | 1080 x 1350, 23.0 s |
-| X | `4x5/out/4x5-v10.mp4` | 1080 x 1350, 23.0 s |
-| Instagram feed | `4x5/out/4x5-v10.mp4` | 1080 x 1350, 23.0 s |
-| Facebook feed | `4x5/out/4x5-v10.mp4` | 1080 x 1350, 23.0 s |
-| Instagram Reels, Stories | `9x16/out/9x16-v13.mp4` | 1080 x 1920, 23.0 s |
-| TikTok | `9x16/out/9x16-v13.mp4` | 1080 x 1920, 23.0 s |
-| YouTube Shorts | `9x16/out/9x16-v13.mp4` | 1080 x 1920, 23.0 s |
+| LinkedIn (feed video) | `4x5/out/4x5-v11.mp4` | 1080 x 1350, 23.0 s |
+| X | `4x5/out/4x5-v11.mp4` | 1080 x 1350, 23.0 s |
+| Instagram feed | `4x5/out/4x5-v11.mp4` | 1080 x 1350, 23.0 s |
+| Facebook feed | `4x5/out/4x5-v11.mp4` | 1080 x 1350, 23.0 s |
+| Instagram Reels, Stories | `9x16/out/9x16-v14.mp4` | 1080 x 1920, 23.0 s |
+| TikTok | `9x16/out/9x16-v14.mp4` | 1080 x 1920, 23.0 s |
+| YouTube Shorts | `9x16/out/9x16-v14.mp4` | 1080 x 1920, 23.0 s |
 
 Renders live in `out/` (gitignored). Round 2 renders (after fresh review round 1). Cover frame: frame 0 (lockup, "The critical path says 92 days", the C01 subtitle, the 92 bar and the hatched overload on R1-R4 with the legend).
 
@@ -43,7 +43,7 @@ One levelling pass: 267 d
 Solvarium search: 226 d
 Best known: 220 d
 
-6 days off the best known, and we say so. Seed 12, rerun it.
+6 days off the best known, and we say so. Same seed, same budget: 226 days, every run.
 
 ## Instagram
 
@@ -75,7 +75,7 @@ On the public test schedule PSPLIB j12051_2 (120 activities, 4 shared resources)
 Best known: 220.
 
 Public test schedule, seed 12.
-Rerun it yourself.
+Same seed, same budget: 226 days, every run.
 
 Follow for one planning fix a day.
 
@@ -85,7 +85,7 @@ Follow for one planning fix a day.
 
 Title: 92 days on paper, 226 with the resources
 
-Description: Public test schedule PSPLIB j12051_2, 120 activities, 4 shared resources. Critical path 92 days, one levelling pass 267, Solvarium's search 226 (seed 12), best known 220. Rerun it yourself. Follow for one planning fix a day. #ProjectControls #ResourceLeveling #PSPLIB
+Description: Public test schedule PSPLIB j12051_2, 120 activities, 4 shared resources. Critical path 92 days, one levelling pass 267, Solvarium's search 226 (seed 12), best known 220. Same seed, same budget: 226 days, every run. Follow for one planning fix a day. #ProjectControls #ResourceLeveling #PSPLIB
 
 ## Claims used
 

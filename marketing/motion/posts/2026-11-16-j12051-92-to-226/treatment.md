@@ -117,11 +117,12 @@ Same 23.0 s, same 120 BPM grid, same eight scenes. What changed is the opening, 
 stretch     time        what happens                                                                 camera
 hook        0.0-1.0     poster: lockup, "The critical path / says 92 days", C01 subtitle, axis,        1.000 -> 1.012 (snaps out of frame 0)
                         92 bar + "92", the CPM resource profile with its hatched overload, legend
-hit         1.0-5.0     1.0 "With 4 shared / resources, it can't" whips in; the 92 bar breaks: crit red,  push to 1.045 (4:5) / 1.035 (9:16) about the
+hit         1.0-5.0     1.0 the hook whips out left and "With 4 shared / resources, it can't" in from the
+                        right (readable about 1.2 s); the 92 bar breaks: crit red,  push to 1.045 (4:5) / 1.035 (9:16) about the
                         a 0.09 s recoil about the chart centre and a jolt to the right                   left margin; recoil to 0.85 and back; jolt
                         1.25-2.0 R1..R4 flash white on the eighths, each lane tag lights with it         drift right (12 / 8 px)
                         2.75 the dotted capacity lines light up left to right, "dotted line = capacity"  settles to 1.0 by 4.2
-                        turns white; 3.5 the bar is the clean teal rectangle again
+                        turns white; 3.1-3.5 the bar goes back to the clean teal rectangle
 onepass     5.0-8.5     "One levelling pass:" whips in; bar B grows to 267; "267 days" whips in at 5.5   back to 1.0, then 6.4-7.2 eases out to 0.955
                         with the digits; 6.4 the capacity lines light along the levelled lanes           about the centre (the long schedule)
 search      8.5-12.5    "Solvarium's search:"; bar pulled back to 226; "226 days" whips in at 9.45 with  back to 1.0, then breathes out to 0.975
@@ -136,14 +137,14 @@ end         20.5-23.0   chart exits left; mark, "Solvarium", tagline, "Follow: o
                         fix a day" (9:16: broken after the comma, left of the rail)
 ```
 
-- Headlines whip in from the right and out to the left inside their band above the chart (the old vertical masks are gone). A number in a headline arrives with its bar, never before it: the second lines of the 267 and 226 headlines wait for the bars.
+- Headlines whip in from the right and out to the left inside their band above the chart (the old vertical masks are gone); old and new never overlap (checked on the 30 fps strip at 0.93-1.27 s). The replay pulse on "226" and the over-capacity tag pulse rise over 2-3 frames, not in one, so the blurred export does not double them; the red-to-teal settle takes 0.4 s, so no muddy mid-tone sits on screen. A number in a headline arrives with its bar, never before it: the second lines of the 267 and 226 headlines wait for the bars.
 - The hook number box now hugs the digits (line-height 0.76), so it no longer covers the axis labels in `om check`.
 - Pushes never pass L.sMax about L.anc: 4:5 keeps the axis inside y 380 and R4 and the legend above y 1290 (measured 1286 at the deepest push); 9:16 keeps everything above y 1480 and left of x 900 between y 900 and 1500. Holds breathe out about the centre, which never crosses a margin. Bounds measured on stills every 0.25 s (0-22.75 s) in both frames; the only crossings are the deliberate ones: the gap close-up crops bar B at the left edge (15.5-17.75 s), the chart exits left at 20.25 s, the 0.2 s pull-back from the gap shot (18.0 s), and the signature in the end frame's bottom-right corner.
 - Score: the hook is 4 eighths (marimba alone) and the hit 16 eighths, so the music turns at 1.0 s with the picture.
 
 ### Director's notes (gate 6), round 2, after the stills at every beat and the first no-blur renders
 
-1. **The opening still had no burst** (`om qa`: strongest second of the first 5 s 0.5 in 4:5, 0.4 in 9:16; 9:16 still 2.6-4.8 s and the whole film at 0.48). The 1.3x push the review removed had been the only big move. Fixed without cutting anything: the break now lands with "it can't" at 1.0 s as a recoil (zooming out never cuts) and a jolt, the lanes flash whole on the eighths, and the headlines whip sideways. Now 2.6 (4:5) and 1.8 (9:16) in the 1-2 s second before blur.
+1. **The opening still had no burst** (`om qa`: strongest second of the first 5 s 0.5 in 4:5, 0.4 in 9:16; 9:16 still 2.6-4.8 s and the whole film at 0.48). The 1.3x push the review removed had been the only big move. Fixed without cutting anything: the break now lands with "it can't" at 1.0 s as a recoil (zooming out never cuts) and a jolt, the lanes flash whole on the eighths, and the headlines whip sideways. The hook now holds to the turn and leaves with the break, so the whole turn lands in one second. 9:16 also got a deeper recoil (0.8) and breath (0.96) for margin. Final renders (with blur): strongest opening second 2.8 (4:5 v11) and 2.0 (9:16 v14); 9:16 film mean 0.63; no ✗ in either.
 2. **Two headlines stated numbers before their bars reached them** ("267 days" at 4.94 s with the bar at 0; "226 days" at 8.44 s with the bar at 267). Fixed: the second lines wait for the bars (5.5 s and 9.45 s), and "audit clean" moved from 12.15 to 12.22 s, after the playhead's last day.
 3. **Three things crossed a safe line**: the scene-3 push carried "267" to x 1040 in 4:5; the 9:16 gap close-up put the bottom of "226" right of x 900 below y 900; the 9:16 follow line ran to x 929. Fixed: scene 3 eases out instead of in, the 9:16 gap shot is framed 100 px higher and 17 px further left (4:5: 14 px left), and the 9:16 follow line breaks after its comma.
 
