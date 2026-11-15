@@ -598,6 +598,38 @@ Object.assign(GROUPS, {
       await ctx.close();
     },
   },
+  'skedy-piling-narrow': {
+    files: ['skedy-reply-narrow-4x.png', 'skedy-reply-narrow.json'],
+    async run(browser) {
+      // the same request with the docked panel at its narrowest (240 px, dragged by its own separator): the reply wraps short, so the
+      // line "Found 2 activities by filtering activities with name piling." can be shown large without re-flowing it
+      const { ctx, p } = await openRiverside(browser, HI);
+      await ganttWithSkedy(p);
+      const sp = await boxOf(p, '[data-testid="insp-split"]');
+      await p.mouse.move(sp.x + 3, sp.y + 200); await p.mouse.down(); await p.mouse.move(sp.x + 113, sp.y + 200, { steps: 10 }); await p.mouse.up(); await p.waitForTimeout(600);
+      console.log('    dock width: ' + Math.round((await boxOf(p, '[data-testid="insp-pane-agent"]')).width) + ' css px');
+      await askSkedy(p, PILING);
+      // the smallest element that holds the whole sentence (its "2" is a span of its own), outside the Proposal card; the reply box is the
+      // first ancestor wider than 150 px
+      const box = await p.evaluate(() => {
+        const want = 'Found 2 activities by filtering activities with name piling.';
+        const pane = document.querySelector('[data-testid="insp-pane-agent"]');
+        const els = [...pane.querySelectorAll('*')].filter((e) => !e.closest('[data-testid="agent-proposal"]') && e.textContent.replace(/\s+/g, ' ').includes(want));
+        const line = els.filter((e) => ![...e.children].some((c) => c.textContent.replace(/\s+/g, ' ').includes(want))).pop();
+        if (!line) return null;
+        let reply = line; while (reply && reply.getBoundingClientRect().width < 200) reply = reply.parentElement;
+        reply.scrollIntoView({ block: 'center' });
+        const rb = reply.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(line);
+        return { box: { x: rb.x, y: rb.y, width: rb.width, height: rb.height }, text: line.textContent.replace(/\s+/g, ' ').trim(), lines: [...r.getClientRects()].filter((q) => q.width > 4).map((q) => ({ x: +(q.x - rb.x).toFixed(1), y: +(q.y - rb.y).toFixed(1), w: +q.width.toFixed(1), h: +q.height.toFixed(1) })) };
+      });
+      if (!box) throw new Error('reply line not found');
+      await p.waitForTimeout(300);
+      await clip(p, 'skedy-reply-narrow-4x.png', box.box);
+      console.log('    line: "' + box.text + '" in ' + box.lines.length + ' line boxes');
+      writeJson('skedy-reply-narrow.json', { note: 'css px inside skedy-reply-narrow-4x.png (multiply by 4); taken by tools/capture.mjs skedy-piling-narrow', text: box.text, lines: box.lines });
+      await ctx.close();
+    },
+  },
   'riverside-dcma3-video': {
     files: ['riverside-dcma3.mp4'],
     async run(browser) {
