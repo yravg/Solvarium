@@ -1,7 +1,6 @@
 skedy-composer-typed-4x.png
 skedy-thread-4x.png
-skedy-edits-4x.png
-skedy-proposal-4x.png
+skedy-card-4x.png
 skedy-gantt-piling-before-4x.png
 skedy-gantt-piling-after-4x.png
 skedy-gantt-piling-undone-4x.png
@@ -10,3 +9,4 @@ skedy-kpi-dur-93-4x.png
 skedy-kpi-dur-95-4x.png
 skedy-ribbon-undo-4x.png
 skedy-gantt-bars.json
+skedy-card-boxes.json

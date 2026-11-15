@@ -5,9 +5,8 @@ Every product pixel after the typing is a real capture of Solvarium on the River
 | File | Used for |
 |---|---|
 | `assets/captures/skedy-composer-typed-4x.png` | traced for the composer the film types into (same box, border, radius, 12 px Inter at 4x, same line break, the teal send button) |
-| `assets/captures/skedy-thread-4x.png` | the request bubble with its #Piling pill; Skedy's reply (cropped below its first line, whose "3 edits" is not a claim) |
-| `assets/captures/skedy-edits-4x.png` | rows A7 9wd → 11wd, A8 8wd → 10wd; the Finish 93wd → 95wd (+2) cell (cost and overload cells left out) |
-| `assets/captures/skedy-proposal-4x.png` | the Accept / Reject row (cropped below the line with a calendar date) |
+| `assets/captures/skedy-thread-4x.png` | the request bubble with its #Piling pill (masked to its own shape); Skedy's reply (cropped below its first line, whose "3 edits" is not a claim) |
+| `assets/captures/skedy-card-4x.png` | the proposal on the full Agent page: rows A7 Piling — zone A 9wd 11wd and A8 Piling — zone B 8wd 10wd (the empty Field column cut out), the Finish 93wd → 95wd (+2) cell, Accept and Reject ("Into current draft" cut out); its date line, cost and overload cells are left out |
 | `assets/captures/skedy-gantt-piling-before-4x.png`, `-after-`, `-undone-` | Gantt rows A7 and A8 (grid to DUR; bars) before, after Accept, after Undo |
 | `assets/captures/skedy-kpi-dur-93-4x.png`, `skedy-kpi-dur-95-4x.png` | status-bar DUR chip |
 | `assets/captures/skedy-toast-accepted-4x.png` | the toast "Accepted · 93 → 95 wd" |
