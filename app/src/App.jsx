@@ -687,7 +687,7 @@ export default class App extends React.Component {
       dActsCaption: (dEditable ? 'edit cells, then Apply — the engine re-solves everything' : p.activities.length + ' activities') + ' · dates: ' + schedName + ', day 0 = ' + this.fmtDate(0),
       dReadonlyNote: 'This benchmark instance is read-only to keep it a controlled reference. Switch to Riverside Depot to edit freely.',
       dHasErrors: st.draftErrors.length > 0, dErrors: st.draftErrors.map((e2, i) => ({ ...e2, key: 'e' + i })),
-      onApply: this.applyDraft, onRevert: () => this.setState({ draft: null, draftErrors: [], editRev: st.editRev + 1 }),
+      onApply: this.applyDraft, onRevert: this.revertDraft,
       onAddAct: () => this.setDraft(d => {
         let n = d.activities.length + 1; while (d.activities.some(a => a.id === 'A' + n)) n++;
         d.activities.push({ id: 'A' + n, name: 'New activity', dur: 5, cal: p.defaultCal, preds: '', req: {} });
