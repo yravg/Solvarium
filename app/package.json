@@ -622,6 +622,7 @@
     "test:server-mail": "node --no-warnings scripts/test-server-mail.mjs",
     "test:server-releases": "node --no-warnings scripts/test-server-releases.mjs",
     "test:billing-providers": "node --no-warnings scripts/test-billing-providers.mjs",
+    "test:pricing-catalog": "node --no-warnings scripts/test-pricing-catalog.mjs",
     "test:help": "node scripts/test-help.mjs",
     "test:locale-parity": "node scripts/test-locale-parity.mjs",
     "test:jsx-literals": "node scripts/test-jsx-literals.mjs",
