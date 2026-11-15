@@ -8,3 +8,5 @@
 | Type | Inter (`om fonts add Inter`), brand tokens `assets/brand/brand.css` |
 | Score | `../data/make-score.mjs` (pulse minimalism, 120 BPM), effects from `OM.sfx` |
 No screen capture: no app screen shows j12051_2, and the landing captures are not allowed (claim C51).
+
+Setting line on screen (round 2): "warm start from a saved 227-day schedule" / "seed 12 · 21,000 evaluations". It says C05's "the stored 227 d order" in plain words (the stored order is a saved schedule that replays to 227 days, C04); the numbers are C05's.
