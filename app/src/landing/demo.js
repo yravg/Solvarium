@@ -2,11 +2,11 @@
 // Read-only: it builds its own copy of the sample and never touches a store, so no sign-in is needed.
 // Pure (engine passed in), so node tests run exactly what the page runs.
 
-// { cpm, first, best, iter, total, step(n) } — step(n) runs n optimizer iterations and returns the state.
+// { cpm, first, best, iter, total, step(n) } in working days (makespanWd, as the KPI strip); step(n) runs n optimizer iterations.
 export function createDemo(E, { seed = 7, iters = 1500 } = {}) {
   const p = E.buildConstruction();
-  const cpm = E.solveCPM(p).makespan;                    // resource-free lower bound
-  const first = E.airl(p, E.makeOrder(p, 'LST')).makespan; // plain serial levelling, one pass
+  const cpm = E.solveCPM(p).makespanWd;                    // resource-free lower bound
+  const first = E.airl(p, E.makeOrder(p, 'LST')).makespanWd; // plain serial levelling, one pass
   const opt = E.createOptimizer(p, { objective: 'time', seed, iters });
   const d = {
     name: p.name, unit: p.unit, activities: p.activities.length, resources: p.resources.length,
@@ -14,7 +14,7 @@ export function createDemo(E, { seed = 7, iters = 1500 } = {}) {
     done: false,
     step(n = 50) {
       for (let i = 0; i < n && opt.iter < iters; i++) opt.step();
-      const mk = opt.best && opt.best.res ? Math.min(first, opt.best.res.makespan) : first;
+      const mk = opt.best && opt.best.res ? Math.min(first, opt.best.res.makespanWd) : first;
       if (mk < d.best) d.trace.push({ iter: opt.iter, makespan: mk });
       d.best = mk; d.iter = opt.iter; d.done = opt.iter >= iters || mk === cpm;
       return d;
