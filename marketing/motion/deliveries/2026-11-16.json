@@ -57,6 +57,40 @@
         }
       ]
     },
+    "2026-11-18": {
+      "post": "2026-11-18-dcma-3-lags",
+      "status": "final",
+      "review": "3 fresh reviews (cap): readability 7, accuracy 7, sound 7; hook, motion, variety, composition 8; brand 9. The two accuracy faults were fixed after the last score and checked frame by frame by the lead.",
+      "files": [
+        {
+          "name": "2026-11-18_dcma-3-lags_4x5.mp4",
+          "asset_id": "976879f614b53b5e7e9a65c0b4d5279a",
+          "use": "LinkedIn, Instagram / Facebook feed, X"
+        },
+        {
+          "name": "2026-11-18_dcma-3-lags_9x16.mp4",
+          "asset_id": "a08f7891e788a8b0aa0921f1b302d629",
+          "use": "Reels, TikTok, YouTube Shorts, Stories"
+        }
+      ]
+    },
+    "2026-11-19": {
+      "post": "2026-11-19-agent-proposes-you-accept",
+      "status": "final",
+      "review": "3 fresh reviews (cap): hook, readability, motion, variety, composition, sound 7; accuracy 9, brand 9. Accept order (press, then change) fixed after the last score and checked frame by frame by the lead.",
+      "files": [
+        {
+          "name": "2026-11-19_skedy-proposes_4x5.mp4",
+          "asset_id": "474cae052da65064d0b93f580816e51e",
+          "use": "LinkedIn, Instagram / Facebook feed, X"
+        },
+        {
+          "name": "2026-11-19_skedy-proposes_9x16.mp4",
+          "asset_id": "beaf70fcc7df01d2c45b8d9abb23f7dd",
+          "use": "Reels, TikTok, YouTube Shorts, Stories"
+        }
+      ]
+    },
     "2026-11-20": {
       "post": "2026-11-20-na-bukan-lulus",
       "status": "final",
