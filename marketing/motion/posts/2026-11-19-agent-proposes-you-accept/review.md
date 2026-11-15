@@ -117,3 +117,55 @@ Round 3 renders: `4x5/out/4x5-v19.mp4` and `9x16/out/9x16-v20.mp4`, 22.3 s each.
 **Known limits:**
 - The plates are upscaled at most 1.5x (Finish, DUR and Undo in 9:16), so they are slightly soft there.
 - The signature stays in the 9:16 caption zone.
+
+## Round 3 review and final changes (cap reached; ships with the scores stated)
+
+**Round 3 (fresh reviewer, the last): RETURN.**
+- Scores: hook 7, readability 7, motion 7, variety 7, composition 7, sound 7; accuracy 9, brand 9.
+- Report: the coordinator's `review-round3.md`.
+- No further review: the film ships with these scores stated. The fixes below were made afterwards and **have not been re-scored**.
+
+Final renders: `4x5/out/4x5-v24.mp4` and `9x16/out/9x16-v25.mp4`, both 21.2 s at 30 fps.
+
+1. **Nothing changes before Accept (the must-fix).** One press time, TP = 12.00 s = frame 360:
+   - Frame 360: the click, the impact and the music's drop (`om sound`: "drop at 12.00s") all land, and the press shows:
+     - a dark shade over the Accept button on frames 360–362;
+     - the panel dips to 0.96 and springs back;
+     - the cursor dips.
+   - Frame 363 (3 frames later): rows, bars and DUR change at once, as the app redraws (9 → 11 wd, 8 → 10 wd, DUR 93 → 95 wd).
+   - Frame 365: the button fades to its disabled state.
+   - Frame 366 (6 frames after TP): the "Accepted · 93 → 95 wd" toast and the new headline start.
+   - The old headline is gone by frame 366, so the two never share the band.
+   - Undo uses the same order. UC = 16.50 s = frame 495: click and pop; the shade over Undo on frames 495–497, fading from frame 498; rows, bars and DUR go back at once on frame 498.
+   - All timed steps sit half a frame in, so each lands on its intended frame.
+   - Cursor: on Accept and on Undo it rests at the button's lower right, never on the label.
+   - After the press, the 4:5 cursor leaves to the right and the 9:16 cursor leaves up and left, away from the toast, which in 9:16 now sits lower (y 1310–1460, right edge ≤ 888 px).
+   - Checked frame by frame in both renders.
+2. **Hook.**
+   - Accept is no longer pressed or paled in the hook.
+   - On the 0.5 s beat (frame 15) the After column (11wd / 10wd) lights up with a hit.
+   - At 1.0 s the Finish card gets a ring and a pop.
+   - At 1.8 s (frame 54) a hard cut on the beat to "Type the change", with the request already typed to "…#Pil". No fade through an empty frame.
+3. **Skedy's reply.**
+   - New real capture `materials/skedy-reply-narrow-4x.png` (group `skedy-piling-narrow`): the same request with the docked panel dragged to its narrowest (240 px), so the reply wraps short.
+   - The film crops that capture to the one sentence "Found 2 activities by filtering / activities with name piling." Not retyped.
+   - Font size: 62 px (4:5) and 58 px (9:16).
+   - Fully on screen from about 3.6 s to 6.45 s (2.85 s), highlighted from 3.95 s.
+   - The time came from the restated proposal beat, now 6.6–9.0 s.
+4. **Smaller fixes.**
+   - The "Type the change" input runs from the 64 px margin to 1016 px (88 % of the width).
+   - Gantt rows crop starts below the row line above, and the DUR column is cut before its separator.
+   - The bars crop is wider, so arrowheads at the edges are whole.
+   - The bar labels never garble: the bars swap whole on frames 363 and 498 (a wipe or crossfade printed half labels, or "19wd").
+
+**Gates:**
+- `om check`: 0 errors on both frames.
+- `om qa --sheet`:
+  - 4:5: ✓ no pops; one still stretch, 10.5–11.63 s (the "Nothing changes" reading hold); 1 hard cut at 1.8 s.
+  - 9:16: ✓ no pops; ✓ no still stretch; 1 hard cut at 1.8 s.
+  - No ✗ on either frame.
+- `node tools/framecheck.mjs <render> --cuts 1.8`, both renders: "636 frames at 30 fps · cut 1.80 s (listed) · PASS framecheck". No spikes, blinks or freezes.
+
+**Known limits:**
+- The product's own reply says "all 2 piling activities"; that line is no longer shown.
+- The signature stays in the 9:16 caption zone: the runtime only offers corners.
