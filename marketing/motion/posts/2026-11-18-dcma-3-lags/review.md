@@ -59,3 +59,55 @@
 - In the 9:16 two-card overview (2.5–5.5 s) and the keep wide shot (15.4–18.3 s), the app's grey bar labels are about 30 px: roughly 10 px on a 360 px phone. That is geometry: the cards must stay clear of the button rail and keep every label whole. The story in those shots is carried by the 76 px headline and the teal SS +3 / FS +2 chips; the ask, fix and loupe shots carry the names large.
 - The end card holds 2.1 s for the CTA; a longer hold needs a moving end card (qa fails an end card still for more than 2 s).
 - Not yet seen by a fresh reviewer (round 2 of 3).
+
+## Round 2 review and round 3 changes
+
+**Round 2 (fresh reviewer): RETURN.** Hook 8, readability 7, motion 7, variety 8, composition 8, accuracy 9, brand 8, sound 8. Reviewed files: `9x16-v9.mp4`, `4x5-v3.mp4`. Worst problems: the 11.53 s hard cut back to an unchanged copy of the poster (it reads as the loop restarting); the pass screen settled only about 1.8 s, with a duplicate DUR chip and 41 → 42 unexplained; the 14.53 s hard cut to a near-empty frame with a half-wiped "Plast…" chip. Smaller: the Fail red was not the Gantt's critical red, "MEP second fix" reached x 931 in 9:16, and the dot sat at the limit while Fail still showed.
+
+**Round 3 (builder E, the last round):** `9x16/out/9x16-v11.mp4`, `4x5/out/4x5-v5.mp4`, 20.80 s, 30 fps, `--blur`. One composition, as before.
+
+### What changed, by the lead's numbered points
+1. **11.53 s.** No hard cut: the Gantt whips up and out inside a clip band under the fixed header (the same move as at 2.5 s), and the count rises from below already rolling. The pass state has its own layout, with "After: Plaster drying added" (teal, 44 px) on top, so it never looks like the poster.
+   - The share dot starts on the 11.5 s whip and accelerates into 4.8 % (power3.in, 0.4 s).
+   - On the frame it lands (11.92 s), everything flips together: count, Pass chip, teal bar and dot, real row. One frame earlier it is 30 px clear of the limit tick and still red, with Fail.
+   - The old count leaves only in the 0.2 s before the flip, and the new count starts rising one frame early, so no frame is without a count.
+2. **Payoff.**
+   - The DUR chip is dropped.
+   - The subline now reads "+1 activity, +1 link / Finish: 93 wd, unchanged". C24: the FS +2 link becomes two FS 0 links through the new activity (41 → 42 links, 30 → 31 activities).
+   - The keep scene starts at 15.1 s (it was 14.5) and the subline rises with the count. Measured on the 9:16 render, the settled pass screen runs 12.27–14.90 s (2.63 s).
+3. **14.53 s.** No hard cut: the count whips up and out, and the after-chart rises from below in the same eased move, close on the real "Plaster drying" bar with its teal ring carried over from the fix. "Keep a lag only when you can say why" rises with it. Then the camera pulls out to the whole chart (15.65–16.55 s) and the kept SS +3 lands (16.05 s). The empty loupe window is gone.
+4. **Colour.**
+   - `prep.sh` was run on both frames; `--sv-crit` is now #c2410c, the app's own critical colour.
+   - The Fail pill, the gauge fill and the dot use the token (`var(--sv-crit)`), not a literal, so they match the Gantt's critical bars.
+5. **9:16 right edge.**
+   - Cards now span x 44–904 (scale 2.87x in the overview), and every bar label in view ends left of x 900. Measured on stills: callouts end at x 892; card edges at 903–904 (the light panel, not text).
+   - The slider dot moves only with the digits and never rests at the limit while Fail shows (see 1).
+6. **Readability, 2.5–5.5 s.**
+   - The overview cannot be enlarged without cutting "MEP second fix" or crossing x 900. Instead, each lagged link is named in teal under the cards as its bracket lands (3.0 / 3.4 / 3.8 s): "Bulk excavation — zone A → Drainage trenching", "Internal partitions → MEP second fix", "Plastering & linings → Decorations".
+   - The callouts are 40 px in 4:5. In 9:16 they are 38 px from x 60: at 40 px the first name ends at x 948, inside the rail.
+   - The Internals card now shows A23–A27 (one row fewer) to make room.
+
+### Builder's own three director's notes (round 3) and the fixes
+1. **At 11.80 s the dot rested on the limit tick in red while Fail showed and the count was nearly blank** (the round-2 complaint in a new place). An ease-out creeps through the last 0.3 % before 4.8 %. Fixed with the accelerating roll and the frame-exact flip described in 1.
+2. **The first callout ran to x 948 in 9:16.** Now 38 px from x 60, ending at x 892.
+3. **In the pass layout the "After" label sat on the band the rolling digits pass through** (the two touched at 11.75 s). The pass layout now leaves a 40 px gap between the label and the count's clip band.
+
+Also: the settled pass screen first measured about 2.45 s; moving keep to 15.1 s and the subline brought it to 2.63 s, and the keep caption still holds 2.5 s (15.55–18.05).
+
+### Gates (round 3)
+- `om check`: 0 errors, 0 warnings (9:16 and 4:5).
+- Stills looked at full size and at 360 px:
+  - 9:16: 0, 1.4, 4.4, 5.2, 7.45, 10.9, 11.45–12.6, 14.0, 14.85–16.6, 19.6.
+  - 4:5: 0, 1.4, 4.4, 5.2, 7.45, 10.9, 11.45–12.6, 14.0, 14.85–16.6, 19.6.
+  - The two new transitions were stepped frame by frame in both renders: 11.2–12.1 and 14.7–15.6 s.
+- `om sound`: drop at 8.00 s after a 0.5 s breath, 20 hits (whip on each of the three scene changes, ding plus pop on the flip), −14.2 LUFS, true peak −1.3 dBFS.
+- `om qa --sheet`, 9:16 v11: ✓ no single-frame pops; · still 13.57–14.9 s (the pass reading hold) and 18.8–20.77 s (end card); hard cuts at 18.27 and 18.3 s only (the fade into the end card); contrast 1.76.
+- `om qa --sheet`, 4:5 v5: ✓ no single-frame pops; · still 18.83–20.77 s (end card); hard cuts at 8.03 s (the rows snapping open on the drop) and 18.27–18.3 s (the end fade); contrast 1.59.
+- `framecheck` with no `--cuts`:
+  - 9:16 v11: `FREEZE 19.03-20.80 s (1.8 s)` (the end card) → PASS.
+  - 4:5 v5: `no spikes, blinks or freezes` → PASS.
+
+### Open
+- In the 9:16 overview, the app's grey bar labels are still about 29 px (2.5–5.5 s and 16.5–18.3 s). The named-link callouts carry the 2.5–5.5 s scene; the keep wide shot is read through its headline, the SS +3 chip and the caption.
+- The first callout is 38 px in 9:16 (40 px asked) to stay left of x 900.
+- The follow line holds 2.1 s on the end card; a longer hold needs a moving end card (qa fails an end card that is still for more than 2 s).
