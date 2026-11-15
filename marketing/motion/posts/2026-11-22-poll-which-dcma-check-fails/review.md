@@ -97,3 +97,32 @@ Fresh reviewer, round 2: RETURN. Scores: hook 7, readability 7; composition 8, a
   - `1x1/out/poll-1x1.png` (1080 x 1080, 143 KB)
   - `4x5/out/poll-4x5.png` (1080 x 1350, 204 KB)
   - `9x16/out/poll-9x16.png` (1080 x 1920, 238 KB)
+
+## Round 3 review and final changes (cap reached; ships with hook 7 stated)
+
+Fresh reviewer, round 3: RETURN on hook only. Scores: hook 7; readability 8, composition 8, accuracy 9, brand 8. Three rounds is the cap, so there is no further review. Only the coordinator's objective fixes were applied. **The post ships with its hook scored 7, below the bar of 8.**
+
+### Fixes
+
+1. **Stories ask (9:16 only):** "Reply 1, 3, 5 or 6, or your own number", because Stories are answered by reply. The 1:1 and 4:5 keep "Comment …".
+2. **Sizes (4:5 and 9:16):**
+   - The limit lines are now 40 px (were 33 to 34). The rows grew to 128 px (4:5) and 130 px (9:16), and the text column moved 28 px left.
+   - The longest limit line ends at x 917, 90 px inside the card edge at 1007 (measured on both).
+   - The eyebrow is 36 px on both.
+   - 9:16 content still ends at y 1664, inside the 1670 band.
+3. **#5's limit:** "At most 5 % of incomplete activities". That is C16's "at most 5 %" for #5 with C17's counting base (incomplete work).
+4. **POST.md:**
+   - The LinkedIn caption lists all 14 check names in C15's words, so "your own number" can be answered.
+   - The claims line records the #5 wording.
+   - The "how people vote" note separates comments (feed) from replies (Stories).
+
+The strip and the Wednesday line are unchanged, as instructed.
+
+### Checks
+
+- `om check`: 0 errors and 0 warnings on all three.
+- I looked at all three PNGs at full size.
+- **Files:**
+  - `1x1/out/poll-1x1.png` (1080 x 1080, 143 KB; unchanged from round 2, because the round 3 fixes apply only to 4:5 and 9:16)
+  - `4x5/out/poll-4x5.png` (1080 x 1350, 219 KB)
+  - `9x16/out/poll-9x16.png` (1080 x 1920, 250 KB)
