@@ -2,7 +2,7 @@
 // usage: node data/apply-score.mjs (writes it into both index.html files)
 // name, eighths, voices on, and the bar's character
 const SEG = [
-  ['hook', 10, 'hook'], ['burst', 10, 'full'], ['seed', 14, 'half'], ['pow', 14, 'drop'], ['fold', 14, 'out'],
+  ['hook', 10, 'hook'], ['burst', 10, 'full'], ['seed', 16, 'half'], ['pow', 12, 'drop'], ['fold', 14, 'out'],
 ];
 const beats = (n) => n / 2;
 const V = { KK: [], HT: [], CL: [], BS: [], ST: [] };

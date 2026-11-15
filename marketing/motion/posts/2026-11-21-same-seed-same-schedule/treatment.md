@@ -70,3 +70,13 @@ run 1 schedule -> the same bars replayed (ghosts relight in stored order) -> the
 1. **The replay reads as a flicker at phone size**: 3 px bars, ghosts at 16 %. Fixed: bars 3.7-3.8 px, ghosts at 8 %, each newly placed bar stays white longer, so the stored order visibly sweeps down the cascade.
 2. **The stopwatch is on screen before its line, and the grey strike reads as a disabled icon.** Cause: the clock function overwrote the timeline's entrance. Fixed: the entrance moved into the clock (arrives 0.35 s before "no time limit"), the strike is white, the body dims to 40 %.
 3. **The Math.pow scene is one generic layout for 2.5 s, and the fold catches two texts on top of each other.** Fixed: the engine test's own line `PASS  Math.pow calls during the j30 search: 0` lands under the 0 (it rhymes with the opening receipt); scene C, its reason line and the receipt leave in 0.12-0.16 s before the opening frame rises.
+
+## Round 2 (after the fresh review, 2026-11-15)
+
+The structure above is replaced as follows (details and reasons in `review.md`).
+- **Hook, 0-2.5 s:** the lockup in the header, then "A public benchmark schedule. / Every test run must / replay it to 227 days." (72 px), the meta lines and the status line (40 px). Run 2 replays and locks at 1.0 s; a teal highlight lands on "227 days".
+- **Montage, 2.5-5.0 s:** the line is pushed out left as "It must land on / 227 days. / Exactly." (96 px) slides in from the right. The chart window punches in 1.4x on the "227 d" label (2.0-2.6 s). The runs lock on 3.0, 3.5, 4.0 and 4.5 s with a check each.
+- **Search card, 5.0-9.0 s:** "The search in the tests: / one seed, / a fixed evaluation / budget, / no time limit". The run-1 fill marks its first 24 slots; the 7.5 s hit wipes the tray; the run-2 refill lands in the same marks ("run 2 · same seed · same budget").
+- **Math.pow card, 9.0-12.0 s:** "The search uses / no Math.pow", the macro pull-back, the strike, "pow can differ by one bit between platforms", then the stamp "PASS · Math.pow calls during the search: 0".
+- **End, 12.0-15.5 s:** the opening frame rises back. "Same stored order." (12.0), "227 days." (12.8) and "Every run." (13.6) each land; the stored order replays and locks at 13.6 s. Scale 1, as on frame 0 (the loop seam).
+- **Score:** the same techno world with the stretches re-timed (hook 10, burst 10, seed 16, pow 12, fold 14 eighths).
