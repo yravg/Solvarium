@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>05 Tender Response</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1f3864}a:hover{color:#0f1f3d}
+.pri:hover{background:#0f1f3d !important}
+</style>
+</helmet>
+<div style="background:#e8e6e1; color:#1c1c1c; font-family:'Source Serif 4', Georgia, 'Times New Roman', serif; padding:clamp(0px, 3vw, 48px) 0; line-height:1.55; font-size:17px">
+<article style="max-width:1160px; margin:0 auto; background:#ffffff; border:1px solid #c9c6bd; padding:clamp(20px, 5vw, 72px); display:flex; flex-direction:column; gap:44px">
+
+<header style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:24px; border-bottom:3px double #1c1c1c; padding-bottom:20px">
+<div style="display:flex; flex-direction:column; gap:4px">
+<p style="margin:0; font-size:26px; font-weight:700; letter-spacing:.14em">SOLVARIUM</p>
+<p style="margin:0; font-size:15px; color:#444444">Scheduling and planning engine for EPCI project controls · built in Indonesia</p>
+</div>
+<dl style="margin:0; display:grid; grid-template-columns:auto auto; gap:2px 16px; font-size:15px">
+<dt>Nomor</dt><dd style="margin:0">SOL/TP/2026/001 · Rev. 0</dd>
+<dt>Tanggal</dt><dd style="margin:0">15 November 2026</dd>
+<dt>Perihal</dt><dd style="margin:0">Technical proposal, project scheduling software</dd>
+<dt>Lampiran</dt><dd style="margin:0">A to H, screenshots of the running app</dd>
+</dl>
+</header>
+
+<section aria-labelledby="h1" style="display:flex; flex-wrap:wrap; gap:36px">
+<div style="flex:1 1 340px; display:flex; flex-direction:column; gap:16px">
+<p style="margin:0; font-size:15px">Kepada Yth. the project-controls and IT security team</p>
+<p style="margin:0; font-weight:700; font-size:15px; letter-spacing:.06em">PASAL 1 · OFFER SUMMARY</p>
+<h1 id="h1" style="margin:0; font-size:clamp(30px, 3.2vw, 42px); line-height:1.15; font-weight:700; color:#1f3864">Your schedule never leaves your network.</h1>
+<p style="margin:0"><b>1.1</b> Solvarium levels, optimises and health-checks Primavera P6 schedules on your own laptop or your own server. No upload, no vendor cloud.</p>
+<p style="margin:0"><b>1.2</b> Every exhibit in this response is a screenshot of the running application on sample data, not a drawing of it. Lampiran A is the first.</p>
+<p style="margin:0"><b>1.3</b> Where we do not comply, Pasal 2 says so.</p>
+<div style="display:flex; flex-wrap:wrap; gap:12px; padding-top:4px">
+<a class="pri" href="#demo" style="min-height:48px; display:inline-flex; align-items:center; padding:0 22px; background:#1f3864; color:#ffffff; text-decoration:none; font-weight:600; border-radius:2px">Book a private demo</a>
+<a href="#demo" style="min-height:48px; display:inline-flex; align-items:center; padding:0 22px; color:#1f3864; font-weight:600; border:1px solid #1f3864; border-radius:2px">Start a paid pilot</a>
+</div>
+</div>
+<figure style="flex:999 1 600px; min-width:0; margin:0; display:flex; flex-direction:column; gap:8px">
+<img src="/_blob/1e1be43352b3e85bee7c590ce6696b21" alt="Lampiran A: Solvarium Schedule tab, Gantt of the offshore installation sample filtered to its 19 critical activities, red bars from 01-Jan-20 to handover on 03-Mar-20, status bar DUR 63 d, OVERLOAD 48" style="display:block; width:100%; height:auto; border:1px solid #9a978e">
+<figcaption style="font-size:15px"><b>Lampiran A.</b> Schedule, critical activities only. Offshore installation campaign (sample): 19 critical activities, 63 d, finish 03-Mar-20.</figcaption>
+</figure>
+</section>
+
+<section aria-labelledby="h-p2" style="display:flex; flex-direction:column; gap:14px">
+<p style="margin:0; font-weight:700; font-size:15px; letter-spacing:.06em">PASAL 2 · MATRIKS KEPATUHAN</p>
+<h2 id="h-p2" style="margin:0; font-size:clamp(24px, 2.2vw, 30px); color:#1f3864">Compliance matrix</h2>
+<p style="margin:0; max-width:820px">The requirements a security reviewer and a planning lead usually raise, each with our response, the evidence you can check, and the exhibit that shows it on screen. Select an exhibit to open it in Pasal 3.</p>
+<div style="overflow-x:auto; border:1px solid #9a978e">
+<div role="table" aria-label="Compliance matrix" style="min-width:900px; font-size:15px">
+<div role="row" style="display:grid; grid-template-columns:52px minmax(0,1.1fr) 150px minmax(0,2fr) minmax(0,1.3fr) 120px; background:#d9e2f3; font-weight:700; border-bottom:1px solid #9a978e">
+<span role="columnheader" style="padding:10px">No.</span><span role="columnheader" style="padding:10px">Requirement</span><span role="columnheader" style="padding:10px">Status</span><span role="columnheader" style="padding:10px">Solvarium response</span><span role="columnheader" style="padding:10px">Evidence</span><span role="columnheader" style="padding:10px">Exhibit</span>
+</div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="15">
+<div role="row" style="display:grid; grid-template-columns:52px minmax(0,1.1fr) 150px minmax(0,2fr) minmax(0,1.3fr) 120px; border-top:1px solid #c9c6bd">
+<span role="cell" style="padding:10px; font-variant-numeric:tabular-nums">{{r.no}}</span>
+<span role="cell" style="padding:10px; font-weight:600">{{r.req}}</span>
+<span role="cell" style="padding:10px"><span style="display:inline-block; padding:2px 8px; border:1px solid; font-size:14px; font-weight:700; {{r.look}}">{{r.st}}</span></span>
+<span role="cell" style="padding:10px">{{r.resp}}</span>
+<span role="cell" style="padding:10px; color:#3d3d3d">{{r.ev}}</span>
+<span role="cell" style="padding:10px">
+<sc-if value="{{r.hasEx}}" hint-placeholder-val="{{true}}"><a href="{{r.href}}" onClick="{{r.go}}" style="display:inline-flex; align-items:center; min-height:44px; font-weight:600">{{r.exLabel}}</a></sc-if>
+<sc-if value="{{r.noEx}}" hint-placeholder-val="{{false}}"><span>None</span></sc-if>
+</span>
+</div>
+</sc-for>
+</div>
+</div>
+<p style="margin:0; font-size:15px">Evidence lives in our test suite and deploy kit; we walk your IT team through it. Sample figures come from the built-in synthetic sample.</p>
+</section>
+
+<section id="lampiran" aria-labelledby="h-p3" style="display:flex; flex-direction:column; gap:14px">
+<p style="margin:0; font-weight:700; font-size:15px; letter-spacing:.06em">PASAL 3 · LAMPIRAN</p>
+<h2 id="h-p3" style="margin:0; font-size:clamp(24px, 2.2vw, 30px); color:#1f3864">Exhibits: whole screens of the running app</h2>
+<div role="tablist" aria-label="Lampiran" style="display:flex; gap:8px; flex-wrap:wrap">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="8">
+<button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="min-height:44px; padding:0 14px; border:1px solid #1f3864; border-radius:2px; font:inherit; font-size:15px; cursor:pointer; {{t.look}}">{{t.label}}</button>
+</sc-for>
+</div>
+<figure role="tabpanel" aria-label="{{cur.label}}" style="margin:0; display:flex; flex-direction:column; gap:8px">
+<img src="{{cur.url}}" alt="{{cur.alt}}" style="display:block; width:100%; height:auto; border:1px solid #9a978e">
+<figcaption style="font-size:15px"><b>{{cur.label}}.</b> {{cur.caption}}</figcaption>
+</figure>
+</section>
+
+<section id="pasal-4" aria-labelledby="h-p4" style="display:flex; flex-direction:column; gap:12px">
+<p style="margin:0; font-weight:700; font-size:15px; letter-spacing:.06em">PASAL 4 · RESOURCE LEVELLING · LAMPIRAN G</p>
+<h2 id="h-p4" style="margin:0; font-size:clamp(24px, 2.2vw, 30px); color:#1f3864">The same window, before and after Level now</h2>
+<p style="margin:0; max-width:820px"><b>4.1</b> On the sample, one press of Level now takes overloaded resource-days from 48 to 0. The finish moves from 63 d to 100 d, because that is what the vessels and crews can actually build. Left of the line is before; right is after.</p>
+<div style="position:relative; border:1px solid #9a978e">
+<img src="/_blob/3cf1e033f0ac8255e5bbbb24202a060f" alt="Resource loading window after Level now: every vessel and crew at or under its dashed capacity line, overloads 0, status bar DUR 100 d, finish 09-Apr-20" style="display:block; width:100%; height:auto">
+<img src="/_blob/6cf1a436b96b40a902a4648cb005dc07" alt="The same window before levelling: red bars above capacity, heavy-lift vessel peak 5 against capacity 1, 48 overloaded resource-days, status bar DUR 63 d" style="position:absolute; inset:0; width:100%; height:100%; clip-path:{{clip}}">
+<div aria-hidden="true" style="position:absolute; top:0; bottom:0; left:{{edge}}; width:2px; background:#1f3864"></div>
+</div>
+<label for="cmp-a" style="font-size:15px; font-weight:600">Drag to compare: before levelling ↔ after</label>
+<input id="cmp-a" type="range" min="0" max="100" value="{{cmp}}" onChange="{{onCmp}}" onInput="{{onCmp}}" style="width:100%; min-height:44px; accent-color:#1f3864">
+<p style="margin:0; font-size:15px"><b>4.2</b> Then Optimize on the levelled plan: 100 d to 85 d with overload still 0, about 3 s, 600 solutions. On this sample; not a promise for every schedule.</p>
+</section>
+
+<section aria-labelledby="h-p5" style="display:flex; flex-wrap:wrap; gap:32px">
+<div style="flex:1 1 320px; display:flex; flex-direction:column; gap:12px">
+<p style="margin:0; font-weight:700; font-size:15px; letter-spacing:.06em">PASAL 5 · ASSISTANT · LAMPIRAN D</p>
+<h2 id="h-p5" style="margin:0; font-size:clamp(24px, 2.2vw, 30px); color:#1f3864">Skedy proposes. A person approves every change.</h2>
+<p style="margin:0"><b>5.1</b> Asked to <q>Shorten #P3J30 by 2 days</q>, Skedy replied, word for word:</p>
+<blockquote style="margin:0; padding:12px 18px; border:1px solid #9a978e; background:#f6f5f1; font-style:italic">I will subtract 2 days from the duration of #P3J30 Tow jacket 3 to field. Nothing is written until you accept.</blockquote>
+<p style="margin:0"><b>5.2</b> The card shows the cost of the change too: finish 01-Mar-20, but overloaded resource-days 48 to 49 (+1). <q>Accept commits 1 changes. Reject writes nothing.</q></p>
+<p style="margin:0"><b>5.3</b> Skedy works from rules out of the box; plug in a local model or your own key if you want.</p>
+</div>
+<figure style="flex:999 1 520px; min-width:0; margin:0; display:flex; flex-direction:column; gap:8px">
+<img src="/_blob/b9bf75c74e2ffea11980f1d470b1e6f0" alt="Skedy proposal card: finish 01-Mar-20, cost 45027000 to 43796000, overloaded resource-days 48 to 49, P3J30 Tow jacket 3 to field duration 7d struck through to 5d, Accept this proposal, Reject and Accept buttons" style="display:block; width:100%; height:auto; border:1px solid #9a978e">
+<figcaption style="font-size:15px; display:flex; align-items:center; gap:10px"><img src="/_blob/d186b40e87e1612430bfdfbcc4e62df1" alt="Skedy, the planning assistant" style="display:block; width:40px; height:40px"><span><b>Lampiran D (detail).</b> Proposal card, from the rules, 0.1 s.</span></figcaption>
+</figure>
+</section>
+
+<section aria-labelledby="h-p6" style="display:flex; flex-direction:column; gap:10px">
+<p style="margin:0; font-weight:700; font-size:15px; letter-spacing:.06em">PASAL 6 · BUKTI KINERJA</p>
+<h2 id="h-p6" style="margin:0; font-size:clamp(24px, 2.2vw, 30px); color:#1f3864">Performance evidence</h2>
+<ol style="margin:0; padding-left:0; list-style:none; display:grid; grid-template-columns:repeat(auto-fit, minmax(min(460px, 100%), 1fr)); gap:10px 40px">
+<li><b>6.1</b> PSPLIB j30: the optimiser reaches the proven optimum on 436 of 480 instances at 1,500 evaluations.</li>
+<li><b>6.2</b> PSPLIB j12051_2: Solvarium levels to 227 d, a standing engine test (best known 220 d). PlanLab publishes P6 at 312 d and Spider at 249 d; those are third-party figures, not our measurement.</li>
+<li><b>6.3</b> P6 round trip exact on 52 / 52 real projects in our own library. In a pilot we run the same check on your files.</li>
+<li><b>6.4</b> Spider CPM: 131 / 131 checks exact against Spider's own exports, largest deviation 0.0006 h.</li>
+<li><b>6.5</b> DCMA 14 on the sample: 9 pass, 0 warn, 1 fail, 3 not computable; score 90.0. Without a baseline, 3 checks are not computable.</li>
+<li><b>6.6</b> Monte Carlo on the sample, 10,000 iterations, seed 42: P50 05/04, P80 11/04.</li>
+</ol>
+</section>
+
+<section aria-labelledby="h-p7" style="display:flex; flex-direction:column; gap:12px">
+<p style="margin:0; font-weight:700; font-size:15px; letter-spacing:.06em">PASAL 7 · HARGA</p>
+<h2 id="h-p7" style="margin:0; font-size:clamp(24px, 2.2vw, 30px); color:#1f3864">Price schedule</h2>
+<div style="overflow-x:auto; border:1px solid #9a978e">
+<table style="border-collapse:collapse; width:100%; min-width:640px; font-size:15px">
+<thead style="background:#d9e2f3"><tr><th scope="col" style="padding:10px; text-align:left">Item</th><th scope="col" style="padding:10px; text-align:left">Scope</th><th scope="col" style="padding:10px; text-align:right">Indicative price</th></tr></thead>
+<tbody>
+<tr style="border-top:1px solid #c9c6bd; vertical-align:top"><td style="padding:10px; font-weight:600">7.1 Planner</td><td style="padding:10px">CPM, levelling and optimisation; P6 XER, P6 XML and MS Project XML in and out; DCMA 14; assistant on rules, a local model or your own key</td><td style="padding:10px; text-align:right">USD 1,200 per user / year<br>≈ IDR 19.8 million</td></tr>
+<tr style="border-top:1px solid #c9c6bd; vertical-align:top"><td style="padding:10px; font-weight:600">7.2 Project team</td><td style="padding:10px">Up to 10 users. Everything in Planner, plus Monte Carlo risk, delay analysis, reviews and sign-off, self-hosted install</td><td style="padding:10px; text-align:right">USD 9,000 per year<br>≈ IDR 148.5 million</td></tr>
+<tr style="border-top:1px solid #c9c6bd; vertical-align:top"><td style="padding:10px; font-weight:600">7.3 Enterprise</td><td style="padding:10px">Up to 40 users. On-premise or private cloud, OIDC single sign-on, security questionnaire, NDA and DPA, architecture review</td><td style="padding:10px; text-align:right">from USD 48,000 per year<br>≈ IDR 792 million</td></tr>
+<tr style="border-top:1px solid #c9c6bd; vertical-align:top"><td style="padding:10px; font-weight:600">7.4 Paid pilot</td><td style="padding:10px">6 to 8 weeks, one live project. Credited to the first year if converted within 60 days</td><td style="padding:10px; text-align:right">USD 6,000</td></tr>
+</tbody>
+</table>
+</div>
+<p style="margin:0; font-size:15px">Indicative list prices, excluding taxes. Final terms by contract.</p>
+</section>
+
+<section aria-labelledby="h-p8" style="display:flex; flex-direction:column; gap:10px">
+<p style="margin:0; font-weight:700; font-size:15px; letter-spacing:.06em">PASAL 8 · KLARIFIKASI</p>
+<h2 id="h-p8" style="margin:0; font-size:clamp(24px, 2.2vw, 30px); color:#1f3864">Clarifications</h2>
+<dl style="margin:0; display:grid; grid-template-columns:repeat(auto-fit, minmax(min(460px, 100%), 1fr)); gap:16px 40px">
+<div><dt style="font-weight:700">8.1 Will you complete our security questionnaire?</dt><dd style="margin:4px 0 0">Yes. Send it before the demo; we answer in writing.</dd></div>
+<div><dt style="font-weight:700">8.2 Will you sign an NDA before we share a schedule?</dt><dd style="margin:4px 0 0">Yes, always. Until then we demo on sample projects.</dd></div>
+<div><dt style="font-weight:700">8.3 Do you offer a data processing agreement?</dt><dd style="margin:4px 0 0">Yes, where names or accounts are processed. Self-hosted, we never receive them.</dd></div>
+<div><dt style="font-weight:700">8.4 Does TKDN apply?</dt><dd style="margin:4px 0 0">It depends on your tender. We hold no TKDN certificate today; tell us your requirement and we work through it with you.</dd></div>
+</dl>
+</section>
+
+<section id="demo" aria-labelledby="h-p9" style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:28px; border-top:3px double #1c1c1c; padding-top:24px">
+<div style="flex:1 1 420px; display:flex; flex-direction:column; gap:12px">
+<p style="margin:0; font-weight:700; font-size:15px; letter-spacing:.06em">PASAL 9 · PENUTUP</p>
+<h2 id="h-p9" style="margin:0; font-size:clamp(24px, 2.2vw, 30px); color:#1f3864">Next step: a private demo</h2>
+<p style="margin:0">On the sample schedule, or on a sanitised copy of yours under NDA. Built and demoed by planners who run EPCI schedules in Indonesia.</p>
+<div style="display:flex; flex-wrap:wrap; gap:12px">
+<a class="pri" href="#demo" style="min-height:48px; display:inline-flex; align-items:center; padding:0 22px; background:#1f3864; color:#ffffff; text-decoration:none; font-weight:600; border-radius:2px">Book a private demo</a>
+<a href="#demo" style="min-height:48px; display:inline-flex; align-items:center; padding:0 22px; color:#1f3864; font-weight:600; border:1px solid #1f3864; border-radius:2px">Start a paid pilot</a>
+</div>
+</div>
+<div style="flex:0 1 280px; display:flex; flex-direction:column; gap:6px; font-size:15px">
+<p style="margin:0">Hormat kami,</p>
+<p style="margin:0; font-weight:700; letter-spacing:.14em; padding-top:40px; border-bottom:1px solid #1c1c1c">SOLVARIUM</p>
+<p style="margin:0; color:#444444">SOL/TP/2026/001 · Halaman 1 dari 1</p>
+</div>
+</section>
+
+</article>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":7200}}'>
+class Component extends DCLogic {
+  screens() {
+    return [
+      { id: 'A', label: 'Lampiran A', url: '/_blob/1e1be43352b3e85bee7c590ce6696b21', alt: 'Gantt of the offshore installation sample filtered to its 19 critical activities, red bars from 01-Jan-20 to handover on 03-Mar-20, status bar DUR 63 d, OVERLOAD 48', caption: 'Schedule, critical activities only (sample data): 63 d, finish 03-Mar-20, 48 overloaded resource-days on the CPM dates.' },
+      { id: 'B', label: 'Lampiran B', url: '/_blob/68a93a672a1097870853c5d62d760ab5', alt: 'Import wizard detect step on Oracle public P6 demo file EC00610.xer: 3 of 3 file checks passed, 131 activities, 212 links, 24 resources, 3 calendars, marked preview, nothing written', caption: 'P6 XER import, detect step, on Oracle’s public demo file: 3 of 3 file checks, 131 activities, 212 links, 24 resources, 3 calendars. Preview, nothing written.' },
+      { id: 'C', label: 'Lampiran C', url: '/_blob/ad0c6bc75eee72e24ffa53f824da83ea', alt: 'Import check step: dry run table of rows read, created and dropped per P6 table, TASK 131 131 0, TASKRSRC 417 315 102, validator 0 findings, carried not scheduled 5, lost 30', caption: 'Dry run before anything is loaded: rows read, created and dropped per table, including 102 resource assignments dropped and 30 tables not read.' },
+      { id: 'D', label: 'Lampiran D', url: '/_blob/9c3e1ecfe4e18df904a16473039240bc', alt: 'Skedy chat: proposal to shorten P3J30 Tow jacket 3 to field from 7d to 5d, finish 01-Mar-20, overloaded resource-days 48 to 49, Nothing is written until you accept, Reject and Accept buttons', caption: 'Skedy’s proposal card from a typed request. Nothing is written until a person presses Accept.' },
+      { id: 'E', label: 'Lampiran E', url: '/_blob/bf8dc687f11a4c7c54d1c3f7c906b15f', alt: 'Home screen with Skedy first look labelled From the rules: 19 critical activities, 63d, finish 03-Mar-20, 48 overloaded resource-days across 6 resources; read-only, nothing changed', caption: 'Skedy’s first look, labelled From the rules: no AI model connected. Read-only: nothing in the schedule was changed.' },
+      { id: 'F', label: 'Lampiran F', url: '/_blob/9176afe4813337d80df9b433b58b95d6', alt: 'DCMA 14-point table: 9 pass, 0 warn, 1 fail, 3 not computable; check 3 Lags fails at 8.2 percent; editable thresholds at DCMA-EA PAM 200.1 defaults', caption: 'DCMA 14 at PAM 200.1 defaults, thresholds editable: 9 pass, 0 warn, 1 fail, 3 not computable, score 90.0.' },
+      { id: 'G', label: 'Lampiran G', url: '/_blob/3cf1e033f0ac8255e5bbbb24202a060f', alt: 'Resource loading after Level now: every resource at or under its dashed capacity line, overloads 0, DUR 100 d, finish 09-Apr-20', caption: 'Resource loading after Level now: overloads 0. Before and after side by side in Pasal 4.' },
+      { id: 'H', label: 'Lampiran H', url: '/_blob/bf7a963baf1b09ed6d925ce983278831', alt: 'Monte Carlo results: finish histogram and cumulative curve over 10,000 iterations, P50 05/04, P80 11/04, P90 14/04, with a P10 to P90 table for three milestones', caption: 'Seeded Monte Carlo, 10,000 iterations, seed 42: P50 05/04, P80 11/04 for the as-built dossier milestone.' }
+    ];
+  }
+  matrix() {
+    const C = 'Memenuhi · Comply', P = 'Sebagian · Partial', N = 'Tidak · Not offered';
+    return [
+      ['2.1', 'Schedule data stays on our network', C, 'Runs in the browser from localhost, on your own server (self-hosted Docker), as one offline file, or as a desktop app (pre-release). Schedule data sent to Solvarium: none.', 'Deploy kit compose files, walked through with your IT', ''],
+      ['2.2', 'No telemetry or analytics', C, 'No tracking code. Crash reports are off by default and copy-only.', 'Static scan in our test suite fails on any tracking library', ''],
+      ['2.3', 'P6 import writes nothing before review', C, 'File checks and a full preview come first; nothing is written until you import.', 'Detect step on Oracle’s public P6 demo', 'B'],
+      ['2.4', 'Import losses are disclosed', C, 'A dry run lists rows read, created and dropped for every table.', 'Oracle demo: 102 assignments dropped, 30 tables not read, shown on screen', 'C'],
+      ['2.5', 'The AI cannot change the schedule on its own', C, 'The model has one tool: propose an edit. Only a person’s Accept applies it.', 'Proposal card reads: Nothing is written until you accept', 'D'],
+      ['2.6', 'AI off by default; we choose where project data goes', C, 'Rules out of the box. A local model keeps the project on the machine; with your own key, the provider you picked receives what the assistant sends.', 'First look labelled From the rules', 'E'],
+      ['2.7', 'Schedule quality to DCMA 14', C, '14 checks at DCMA-EA PAM 200.1 thresholds, editable. Checks that need a baseline say not computable.', 'Sample: 9 pass, 0 warn, 1 fail, 3 not computable', 'F'],
+      ['2.8', 'Feasible resource levelling', C, 'Level now removes over-allocation against each resource’s capacity.', 'Sample: 48 to 0 overloaded resource-days', 'G'],
+      ['2.9', 'Reproducible schedule risk', C, 'Seeded Monte Carlo: the same seed gives the same result hash on 1, 4 or 8 workers.', 'Sample: 10,000 iterations, seed 42', 'H'],
+      ['2.10', 'Single sign-on and roles', P, 'OIDC (Microsoft Entra ID, Google) or magic link; roles checked by the server. SAML is not built.', 'Sign-in and role tests', ''],
+      ['2.11', 'Tamper-evident audit trail', C, 'Append-only audit log; database triggers reject UPDATE and DELETE.', 'Audit-log test', ''],
+      ['2.12', 'Backups', C, 'Daily, AES-256-GCM, kept 30 days, restore-tested every week.', 'Backup and restore test', ''],
+      ['2.13', 'Encryption by the application itself', N, 'The app does not encrypt its own database or browser storage. Use your disk encryption; exports can be passphrase-encrypted.', 'Stated, not claimed', ''],
+      ['2.14', 'Certified e-signature', P, 'Review signatures are recorded approvals bound to the file’s SHA-256 hash, not certified e-signatures.', 'Stated, not claimed', ''],
+      ['2.15', 'ISO 27001 or SOC 2 certificate', N, 'Not held today. We answer your questionnaire in writing instead.', 'Stated, not claimed', '']
+    ];
+  }
+  renderVals() {
+    const st = this.state || {};
+    const tab = st.tab || 'B';
+    const all = this.screens();
+    const tabs = all.map((t) => ({ ...t, pick: () => this.setState({ tab: t.id }), on: t.id === tab ? 'true' : 'false', look: t.id === tab ? 'background:#1f3864;color:#ffffff' : 'background:#ffffff;color:#1f3864' }));
+    const looks = { M: 'color:#1d5130;background:#eef5f0', S: 'color:#7a4b00;background:#fbf3e2', T: 'color:#8a1c1c;background:#f9eaea' };
+    const rows = this.matrix().map(([no, req, stt, resp, ev, ex]) => ({
+      no, req, st: stt, resp, ev, look: looks[stt[0]],
+      hasEx: !!ex, noEx: !ex, exLabel: ex ? 'Lampiran ' + ex : '',
+      href: ex === 'G' ? '#pasal-4' : '#lampiran',
+      go: () => { if (ex && ex !== 'G') this.setState({ tab: ex }); }
+    }));
+    const cmp = st.cmp == null ? 50 : st.cmp;
+    return { tabs, rows, cur: all.find((t) => t.id === tab), cmp, edge: cmp + '%', clip: 'inset(0 ' + (100 - cmp) + '% 0 0)', onCmp: (e) => this.setState({ cmp: Number(e.target.value) }) };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>10 Benchmark Paper</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1a4fa0}a:hover{color:#0d2f66}
+.pri:hover{background:#333333 !important}
+</style>
+</helmet>
+<div style="background:#dcdcd7; color:#111111; font-family:'STIX Two Text', 'Times New Roman', Georgia, serif; padding:clamp(0px, 3vw, 48px) 0; font-size:16.5px; line-height:1.5">
+<article style="max-width:1120px; margin:0 auto; background:#ffffff; padding:clamp(20px, 5vw, 72px); display:flex; flex-direction:column; gap:28px; box-shadow:0 1px 3px rgba(0,0,0,.18)">
+
+<p style="margin:0; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; font-size:13px; color:#444444; border-bottom:1px solid #bbbbbb; padding-bottom:8px"><span>Solvarium technical note · 15 November 2026</span><span>All screenshots: the running app, sample data</span></p>
+
+<header style="text-align:center; display:flex; flex-direction:column; gap:10px; max-width:860px; margin:0 auto">
+<h1 style="margin:0; font-size:clamp(26px, 2.6vw, 34px); line-height:1.2; font-weight:700">Planning on your own machine: levelling, optimising and checking EPCI schedules without the schedule leaving the network</h1>
+<p style="margin:0; font-size:17px">The Solvarium team</p>
+<p style="margin:0; font-size:14px; font-style:italic; color:#333333">Planners who run EPCI schedules in Indonesia</p>
+</header>
+
+<section aria-label="Abstract" style="max-width:860px; margin:0 auto; display:flex; flex-direction:column; gap:12px; font-size:15.5px; text-align:justify; hyphens:auto">
+<p style="margin:0"><b><i>Abstract</i>—</b>EPCI schedules carry bid strategy, claim positions and client scope, yet the usual way to level, optimise or check one is to copy it somewhere else. We describe Solvarium, a scheduling engine that runs in the browser from localhost, on the company's own server, or as one offline file, so the schedule never leaves hardware the company controls. It computes CPM with FS, SS, FF and SF links, lags and calendars; levels resources; searches activity orders for shorter feasible schedules; runs the DCMA 14-point check and seeded Monte Carlo risk; and includes an assistant, Skedy, whose only tool is to propose an edit that a person accepts. On PSPLIB j30 the optimiser reaches the proven optimum on 436 of 480 instances at 1,500 evaluations. On a synthetic offshore sample, levelling takes overloaded resource-days from 48 to 0, and the optimiser shortens the levelled plan from 100 d to 85 d.</p>
+<p style="margin:0"><b><i>Index terms</i>—</b>resource-constrained scheduling, CPM, DCMA 14, Monte Carlo, on-premise software.</p>
+<div style="display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding-top:4px">
+<span style="font-size:14px; font-style:italic">Correspondence and demonstrations:</span>
+<a class="pri" href="#demo" style="min-height:44px; display:inline-flex; align-items:center; padding:0 18px; background:#111111; color:#ffffff; text-decoration:none; font-weight:600">Book a private demo</a>
+<a href="#demo" style="min-height:44px; display:inline-flex; align-items:center; padding:0 18px; color:#111111; border:1px solid #111111; font-weight:600">Start a paid pilot</a>
+</div>
+</section>
+
+<figure style="margin:0; display:flex; flex-direction:column; gap:8px">
+<img src="/_blob/1e1be43352b3e85bee7c590ce6696b21" alt="Solvarium Schedule tab: Gantt of the offshore installation sample filtered to its 19 critical activities, red bars from notice to proceed on 01-Jan-20 to handover on 03-Mar-20, status bar DUR 63 d, OVERLOAD 48" style="display:block; width:100%; height:auto; border:1px solid #cccccc">
+<figcaption style="font-size:14px"><b>Fig. 1.</b> The Schedule tab on the offshore installation campaign (sample), filtered to its 19 critical activities. CPM duration 63 d, finish 03-Mar-20; the status bar reports 48 overloaded resource-days (OVERLOAD 48).</figcaption>
+</figure>
+
+<div style="columns:2 340px; column-gap:44px; text-align:justify; hyphens:auto">
+<h2 style="margin:0 0 8px; font-size:18px">1 Introduction</h2>
+<p style="margin:0 0 10px">A schedule is evidence. Every copy outside the company network, whether an email attachment, a shared-drive link, a vendor cloud in a region the client never approved or a public chat pasted in to check the logic, is a copy nobody can account for.</p>
+<p style="margin:0 0 10px">Our constraint is therefore that the engine comes to the schedule. Solvarium runs (a) in the browser, local-first, served from localhost; (b) on the company's own server as self-hosted Docker with read-only containers and no published app port; (c) as a single HTML file that opens with no network, a lighter edition; (d) as a desktop app, pre-release and not yet code-signed. The app carries no tracking code. Schedule data sent to us: none.</p>
+<p style="margin:0 0 10px"><i>Contributions.</i> With screenshots of the running system, we report levelling and optimisation on PSPLIB and on a synthetic sample (§4.1, §4.2), quality and risk checks (§4.3), and an assistant restricted to proposals (§4.4). Section 5 lists what the evidence does not show.</p>
+<h2 style="margin:16px 0 8px; font-size:18px">2 System</h2>
+<p style="margin:0 0 10px">One application, one engine. The CPM is deterministic: the same data and seed give the same answer on every run; 46 ms for 2,880 activities on a real project file. Imports read Primavera P6 XER, P6 XML and MS Project XML and show a preview before anything is written (Fig. 2f). Levelling is AIRL. The optimiser is a memetic search over activity orders that keeps the best order found, so it never hands back a longer schedule than it was given. Delay analysis covers time impact analysis with fragnets (MIP 3.6 / 3.7 [5]), windows, collapsed as-built and EOT.</p>
+<h2 style="margin:16px 0 8px; font-size:18px">3 Data and method</h2>
+<p style="margin:0 0 10px"><i>PSPLIB</i> [1]: j30 (480 instances, proven optima [2]), j60 (478) and j120 (598) against best-known upper bounds. Seed 12, 1,500 evaluations per instance, never wall-clock, so every machine reaches the same makespan. j12051_2 is the instance of PlanLab's benchmark [3].</p>
+<p style="margin:0"><i>Sample</i>: the app's built-in synthetic <q>Offshore installation campaign (sample)</q>, 80 activities with a heavy-lift vessel, anchor-handling tugs, a dive support vessel, hook-up crew, commissioning and a yard. It is not client data. The import shots use Oracle's public P6 demo file EC00610 [6].</p>
+</div>
+
+<section aria-labelledby="fig2" style="display:flex; flex-direction:column; gap:10px">
+<div role="tablist" aria-label="Real screens" style="display:flex; gap:8px; flex-wrap:wrap">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+<button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="min-height:44px; padding:0 14px; border:1px solid #111111; border-radius:0; font:inherit; font-size:15px; cursor:pointer; {{t.look}}">{{t.label}}</button>
+</sc-for>
+</div>
+<figure role="tabpanel" aria-label="{{cur.label}}" style="margin:0; display:flex; flex-direction:column; gap:8px">
+<img src="{{cur.url}}" alt="{{cur.alt}}" style="display:block; width:100%; height:auto; border:1px solid #cccccc">
+<figcaption id="fig2" style="font-size:14px"><b>Fig. 2.</b> Whole screens of the running system; select a panel. <b>{{cur.label}}</b> {{cur.caption}}</figcaption>
+</figure>
+</section>
+
+<div style="columns:2 340px; column-gap:44px; text-align:justify; hyphens:auto">
+<h2 style="margin:0 0 8px; font-size:18px">4 Results</h2>
+<h3 style="margin:0 0 6px; font-size:16.5px; font-style:italic; font-weight:400">4.1 PSPLIB</h3>
+<p style="margin:0 0 10px">Table 1 counts instances where the optimiser matches the best-known makespan. Table 2 places j12051_2 beside the figures PlanLab publishes; only the Solvarium row is our measurement.</p>
+<table style="width:100%; border-collapse:collapse; border-top:2px solid #111111; border-bottom:2px solid #111111; font-size:14.5px; margin:0 0 6px; break-inside:avoid; text-align:left">
+<caption style="caption-side:top; text-align:left; font-size:14px; padding-bottom:6px"><b>Table 1.</b> Optimiser on PSPLIB, seed 12, 1,500 evaluations (measured 5 October 2026).</caption>
+<thead><tr style="border-bottom:1px solid #111111"><th scope="col" style="padding:4px 6px">Set</th><th scope="col" style="padding:4px 6px; text-align:right">Instances</th><th scope="col" style="padding:4px 6px; text-align:right">At best-known</th><th scope="col" style="padding:4px 6px; text-align:right">Over best-known</th></tr></thead>
+<tbody>
+<tr><td style="padding:4px 6px">j30</td><td style="padding:4px 6px; text-align:right">480</td><td style="padding:4px 6px; text-align:right">436 (optimal)</td><td style="padding:4px 6px; text-align:right">0.26 %</td></tr>
+<tr><td style="padding:4px 6px">j60</td><td style="padding:4px 6px; text-align:right">478</td><td style="padding:4px 6px; text-align:right">372</td><td style="padding:4px 6px; text-align:right">0.60 %</td></tr>
+<tr><td style="padding:4px 6px">j120</td><td style="padding:4px 6px; text-align:right">598</td><td style="padding:4px 6px; text-align:right">229</td><td style="padding:4px 6px; text-align:right">2.65 %</td></tr>
+</tbody>
+</table>
+<p style="margin:0 0 14px; font-size:13.5px">j60 and j120 compare with heuristic upper bounds, not proven optima.</p>
+<table style="width:100%; border-collapse:collapse; border-top:2px solid #111111; border-bottom:2px solid #111111; font-size:14.5px; margin:0 0 14px; break-inside:avoid; text-align:left">
+<caption style="caption-side:top; text-align:left; font-size:14px; padding-bottom:6px"><b>Table 2.</b> PSPLIB j12051_2: 120 activities, four resources. Shorter is better.</caption>
+<thead><tr style="border-bottom:1px solid #111111"><th scope="col" style="padding:4px 6px">Method</th><th scope="col" style="padding:4px 6px; text-align:right">Days</th><th scope="col" style="padding:4px 6px">Source</th></tr></thead>
+<tbody>
+<tr><td style="padding:4px 6px"><b>Solvarium (AIRL)</b></td><td style="padding:4px 6px; text-align:right"><b>227</b></td><td style="padding:4px 6px">replayed on every test run</td></tr>
+<tr><td style="padding:4px 6px">PlanLab</td><td style="padding:4px 6px; text-align:right">227</td><td style="padding:4px 6px">published [3], third-party</td></tr>
+<tr><td style="padding:4px 6px">Spider Project, levelled</td><td style="padding:4px 6px; text-align:right">249</td><td style="padding:4px 6px">PlanLab's published figure [3]</td></tr>
+<tr><td style="padding:4px 6px">Primavera P6, levelled</td><td style="padding:4px 6px; text-align:right">312</td><td style="padding:4px 6px">PlanLab's published figure [3]</td></tr>
+<tr style="border-top:1px solid #111111"><td style="padding:4px 6px">Best known</td><td style="padding:4px 6px; text-align:right">220</td><td style="padding:4px 6px">PSPLIB [1]</td></tr>
+</tbody>
+</table>
+<h3 style="margin:0 0 6px; font-size:16.5px; font-style:italic; font-weight:400">4.2 The offshore sample</h3>
+<p style="margin:0 0 10px">On the CPM dates the heavy-lift vessel, capacity 1, is asked for 5 at its peak. Level now removes every overload; the finish moves out to what the fleet can build (Fig. 3). Optimize then searches orders on the levelled plan (Fig. 4).</p>
+<table style="width:100%; border-collapse:collapse; border-top:2px solid #111111; border-bottom:2px solid #111111; font-size:14.5px; margin:0 0 6px; break-inside:avoid; text-align:left">
+<caption style="caption-side:top; text-align:left; font-size:14px; padding-bottom:6px"><b>Table 3.</b> Offshore installation campaign (sample), 80 activities.</caption>
+<thead><tr style="border-bottom:1px solid #111111"><th scope="col" style="padding:4px 6px">Step</th><th scope="col" style="padding:4px 6px; text-align:right">Duration</th><th scope="col" style="padding:4px 6px; text-align:right">Finish</th><th scope="col" style="padding:4px 6px; text-align:right">Overload</th></tr></thead>
+<tbody>
+<tr><td style="padding:4px 6px">CPM</td><td style="padding:4px 6px; text-align:right">63 d</td><td style="padding:4px 6px; text-align:right">03-Mar-20</td><td style="padding:4px 6px; text-align:right">48</td></tr>
+<tr><td style="padding:4px 6px">Level now</td><td style="padding:4px 6px; text-align:right">100 d</td><td style="padding:4px 6px; text-align:right">09-Apr-20</td><td style="padding:4px 6px; text-align:right">0</td></tr>
+<tr><td style="padding:4px 6px">Optimize, 600 solutions</td><td style="padding:4px 6px; text-align:right">85 d</td><td style="padding:4px 6px; text-align:right">25-Mar-20</td><td style="padding:4px 6px; text-align:right">0</td></tr>
+</tbody>
+</table>
+<p style="margin:0 0 10px; font-size:13.5px">Overload in resource-days. The search finished within about 3 s. One sample at one budget: the 15 d gain is on this sample, not a general result.</p>
+</div>
+
+<section aria-labelledby="fig3" style="display:flex; flex-direction:column; gap:8px">
+<div style="position:relative; border:1px solid #cccccc">
+<img src="/_blob/3cf1e033f0ac8255e5bbbb24202a060f" alt="Resource loading window after Level now: every resource at or under its dashed capacity line, overloads 0, status bar DUR 100 d, finish 09-Apr-20" style="display:block; width:100%; height:auto">
+<img src="/_blob/6cf1a436b96b40a902a4648cb005dc07" alt="The same window before levelling: red bars above capacity, heavy-lift vessel peak 5 against capacity 1, 48 overloaded resource-days, status bar DUR 63 d" style="position:absolute; inset:0; width:100%; height:100%; clip-path:{{clip}}">
+<div aria-hidden="true" style="position:absolute; top:0; bottom:0; left:{{edge}}; width:2px; background:#111111"></div>
+</div>
+<label for="cmp-a" style="font-size:14px; font-weight:600">Drag to compare: before levelling ↔ after</label>
+<input id="cmp-a" type="range" min="0" max="100" value="{{cmp}}" onChange="{{onCmp}}" onInput="{{onCmp}}" style="width:100%; min-height:44px; accent-color:#111111">
+<p id="fig3" style="margin:0; font-size:14px"><b>Fig. 3.</b> The same Resource loading window, week buckets, before (left of the line) and after (right) Level now. Red: demand above capacity; dashed: capacity. Before: DUR 63 d, OVERLOAD 48. After: DUR 100 d, OVERLOAD 0.</p>
+</section>
+
+<div style="columns:2 340px; column-gap:44px; text-align:justify; hyphens:auto">
+<figure style="margin:0 0 14px; break-inside:avoid; display:flex; flex-direction:column; gap:6px">
+<img src="/_blob/befa11247f3938d3a04856021bc50c18" alt="Optimiser progress card over the levelled resource chart: Solutions tried 420 of 600, Improvements found 5, Best so far 85 d; status bar DUR 85 d, OVERLOAD 0, finish 25-Mar-20, SEARCHING 564/600" style="display:block; width:100%; height:auto; border:1px solid #cccccc">
+<figcaption style="font-size:13.5px; text-align:left"><b>Fig. 4.</b> The optimiser mid-run: 420 of 600 solutions tried, 5 improvements, best so far 85 d. The card counter lags the status bar (564/600) in the same frame.</figcaption>
+</figure>
+<h3 style="margin:0 0 6px; font-size:16.5px; font-style:italic; font-weight:400">4.3 Quality and risk</h3>
+<p style="margin:0 0 10px">DCMA 14 at PAM 200.1 defaults [4] (Fig. 2d): 9 pass, 0 warn, 1 fail, 3 not computable, score 90.0. Without a baseline, 3 checks are not computable, and the table says so instead of passing them. Monte Carlo (Fig. 2e): 10,000 iterations, seed 42, P50 05/04 and P80 11/04 for the as-built dossier. The same seed gives the same result hash on 1, 4 or 8 workers.</p>
+<p style="margin:0 0 10px">Further checks: Spider CPM 131 / 131 exact against Spider's own exports, largest deviation 0.0006 h, and resource-constrained exports 11 / 11 within 0.5 h; DCMA agreement with Acumen Fuse on 204 / 204 reference checks; P6 round trip exact on 52 / 52 real projects of our own library, whose import time fell from 276 s to 56 s.</p>
+<h3 style="margin:0 0 6px; font-size:16.5px; font-style:italic; font-weight:400">4.4 An assistant that only proposes</h3>
+<p style="margin:0 0 10px">Skedy has one tool: propose an edit. Asked to <q>Shorten #P3J30 by 2 days</q>, it answered from the rules in 0.1 s: <q>I will subtract 2 days from the duration of #P3J30 Tow jacket 3 to field. Nothing is written until you accept.</q> The card reports the side effect with the gain, 63 d to 61 d but overloaded resource-days 48 to 49 (Fig. 5). <q>Accept commits 1 changes. Reject writes nothing.</q> Skedy works from rules out of the box; plug in a local model or your own key if you want.</p>
+</div>
+
+<figure style="margin:0; display:flex; flex-direction:column; gap:8px">
+<img src="/_blob/9c3e1ecfe4e18df904a16473039240bc" alt="Skedy chat in Solvarium: proposal to shorten P3J30 Tow jacket 3 to field from 7d to 5d, finish 01-Mar-20, cost 45027000 to 43796000, overloaded resource-days 48 to 49, Nothing is written until you accept, with Reject and Accept buttons" style="display:block; width:100%; height:auto; border:1px solid #cccccc">
+<figcaption style="font-size:14px"><b>Fig. 5.</b> A typed request becomes a proposal card. A person approves every change; Reject writes nothing.</figcaption>
+</figure>
+
+<div style="columns:2 340px; column-gap:44px; text-align:justify; hyphens:auto">
+<h2 style="margin:0 0 8px; font-size:18px">5 Limitations</h2>
+<p style="margin:0 0 8px">(i) One synthetic sample at one budget. (ii) The P6 exports in our PSPLIB dataset were scheduled but not resource-levelled in P6, so a <q>P6 is n % longer</q> figure cannot be measured from them; we report none. (iii) Table 2's third-party rows are PlanLab's, not ours. (iv) The 52 / 52 round trip is our own library; Oracle's demo in Fig. 2f was written by P6 v25.12, outside the supported v7 to v23 range, and the app flags it. (v) No ISO 27001 or SOC 2 certificate; the app does not encrypt its own database or browser storage; single sign-on is OIDC, SAML is not built.</p>
+<h2 style="margin:16px 0 8px; font-size:18px">6 Availability</h2>
+<table style="width:100%; border-collapse:collapse; border-top:2px solid #111111; border-bottom:2px solid #111111; font-size:14.5px; margin:0 0 6px; break-inside:avoid; text-align:left">
+<caption style="caption-side:top; text-align:left; font-size:14px; padding-bottom:6px"><b>Table 4.</b> Indicative list prices, excluding taxes.</caption>
+<tbody>
+<tr><td style="padding:5px 6px; vertical-align:top">Planner</td><td style="padding:5px 6px">USD 1,200 per user / year (≈ IDR 19.8 million)</td></tr>
+<tr><td style="padding:5px 6px; vertical-align:top">Project team</td><td style="padding:5px 6px">USD 9,000 per year, up to 10 users (≈ IDR 148.5 million)</td></tr>
+<tr><td style="padding:5px 6px; vertical-align:top">Enterprise</td><td style="padding:5px 6px">from USD 48,000 per year, up to 40 users (≈ IDR 792 million)</td></tr>
+<tr style="border-top:1px solid #111111"><td style="padding:5px 6px; vertical-align:top">Paid pilot</td><td style="padding:5px 6px">6 to 8 weeks, one live project, USD 6,000, credited to the first year if converted within 60 days</td></tr>
+</tbody>
+</table>
+<h2 style="margin:16px 0 8px; font-size:18px">Appendix A: questions reviewers ask</h2>
+<p style="margin:0 0 8px"><i>Will you complete our security questionnaire?</i> Yes, in writing, before the demo. <i>An NDA before we share a schedule?</i> Always; until then we demo on sample projects. <i>Fully on-premise?</i> Yes: self-hosted Docker, or the offline single file. <i>What does the AI see?</i> Nothing until you switch it on; with a local model the project stays on the machine.</p>
+<h2 style="margin:16px 0 8px; font-size:18px">References</h2>
+<ol style="margin:0; padding-left:28px; font-size:14px; text-align:left; display:flex; flex-direction:column; gap:4px">
+<li>R. Kolisch and A. Sprecher, <q>PSPLIB, a project scheduling problem library,</q> <i>European Journal of Operational Research</i>, vol. 96, pp. 205–216, 1997.</li>
+<li>E. Demeulemeester and W. Herroelen, optimal makespans for the j30 set, distributed with PSPLIB (j30opt.sm).</li>
+<li>PlanLab, <q>Resource scheduling benchmarks,</q> blog post, planlab.ai/blog/resource-scheduling-benchmarks.</li>
+<li>Defense Contract Management Agency, DCMA-EA PAM 200.1, 14-point schedule assessment thresholds.</li>
+<li>AACE International, Recommended Practice 29R-03, Forensic Schedule Analysis.</li>
+<li>Oracle, Primavera P6 public demo project EC00610 (XER).</li>
+</ol>
+</div>
+
+<section id="demo" aria-labelledby="h-demo" style="border-top:2px solid #111111; border-bottom:2px solid #111111; padding:20px 0; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:20px">
+<div style="display:flex; flex-direction:column; gap:6px; max-width:620px">
+<h2 id="h-demo" style="margin:0; font-size:20px">Rerun it in front of you</h2>
+<p style="margin:0">A private demo on the sample, or on a sanitised copy of your schedule under NDA. We run j12051_2 live if you ask.</p>
+</div>
+<div style="display:flex; flex-wrap:wrap; gap:12px">
+<a class="pri" href="#demo" style="min-height:48px; display:inline-flex; align-items:center; padding:0 20px; background:#111111; color:#ffffff; text-decoration:none; font-weight:600">Book a private demo</a>
+<a href="#demo" style="min-height:48px; display:inline-flex; align-items:center; padding:0 20px; color:#111111; border:1px solid #111111; font-weight:600">Start a paid pilot</a>
+</div>
+</section>
+
+</article>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":7400}}'>
+class Component extends DCLogic {
+  screens() {
+    return [
+      { id: 'a', label: '(a) Home.', url: '/_blob/bf8dc687f11a4c7c54d1c3f7c906b15f', alt: 'Solvarium Home on the offshore sample: Ask Skedy suggestions and Skedy first look labelled From the rules, 19 critical activities, 63d, finish 03-Mar-20, 48 overloaded resource-days across 6 resources; read-only', caption: 'Skedy’s first look, labelled From the rules: 19 critical activities, 63 d, 48 overloaded resource-days across 6 resources. Read-only.' },
+      { id: 'b', label: '(b) Resource loading.', url: '/_blob/6cf1a436b96b40a902a4648cb005dc07', alt: 'Resource loading window on the unlevelled CPM plan, week buckets: red bars above capacity, heavy-lift vessel peak 5 against capacity 1, 48 overloaded resource-days', caption: 'Unlevelled CPM plan: heavy-lift vessel capacity 1, peak demand 5; 48 overloaded resource-days.' },
+      { id: 'c', label: '(c) Network.', url: '/_blob/7ac18a32cb11379caa563a89cdc62c96', alt: 'Activity-on-node network of the sample: boxes with ID, name, duration and start, critical chain in red, SS links dashed with lag', caption: 'Layered activity-on-node network, critical chain in red, SS links dashed with lag.' },
+      { id: 'd', label: '(d) DCMA 14.', url: '/_blob/9176afe4813337d80df9b433b58b95d6', alt: 'DCMA 14-point table: 9 pass, 0 warn, 1 fail, 3 not computable; check 3 Lags fails at 8.2 percent against 5 percent; editable thresholds at PAM 200.1 defaults', caption: '9 pass, 0 warn, 1 fail, 3 not computable; score 90.0; thresholds editable.' },
+      { id: 'e', label: '(e) Risk.', url: '/_blob/bf7a963baf1b09ed6d925ce983278831', alt: 'Monte Carlo results: finish histogram and cumulative curve over 10,000 iterations, P50 05/04, P80 11/04, P90 14/04, and a P10 to P90 table for three milestones', caption: '10,000 iterations, seed 42: P50 05/04, P80 11/04 for the as-built dossier.' },
+      { id: 'f', label: '(f) P6 import.', url: '/_blob/68a93a672a1097870853c5d62d760ab5', alt: 'Import wizard detect step on Oracle public P6 demo file EC00610.xer: 3 of 3 file checks passed, 131 activities, 212 links, 24 resources, 3 calendars, preview, nothing written', caption: 'Oracle’s public demo EC00610: 131 activities, 212 links, 24 resources, 3 calendars; preview, nothing written.' }
+    ];
+  }
+  renderVals() {
+    const st = this.state || {};
+    const tab = st.tab || 'a';
+    const all = this.screens();
+    const tabs = all.map((t) => ({ ...t, pick: () => this.setState({ tab: t.id }), on: t.id === tab ? 'true' : 'false', look: t.id === tab ? 'background:#111111;color:#ffffff' : 'background:#ffffff;color:#111111' }));
+    const cmp = st.cmp == null ? 50 : st.cmp;
+    return { tabs, cur: all.find((t) => t.id === tab), cmp, edge: cmp + '%', clip: 'inset(0 ' + (100 - cmp) + '% 0 0)', onCmp: (e) => this.setState({ cmp: Number(e.target.value) }) };
+  }
+}
+</script>
+</body>
+</html>
