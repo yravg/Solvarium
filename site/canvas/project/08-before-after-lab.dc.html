@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>08 Before / After Lab</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#e6ebef}a:hover{color:#22d3ee}
+</style>
+</helmet>
+<div id="top" style="--m:'JetBrains Mono',monospace; background:#111418; color:#e6ebef; font-family:'Archivo',sans-serif; font-size:16px; line-height:1.55">
+
+<header style="border-bottom:1px solid #2b323a">
+<div style="max-width:1280px; margin:0 auto; padding:10px clamp(16px,4vw,64px); display:flex; align-items:center; flex-wrap:wrap; gap:8px 24px; font:500 13px var(--m)">
+<a href="#top" style="display:inline-flex; align-items:center; gap:10px; min-height:44px; text-decoration:none; font:800 19px 'Archivo',sans-serif; letter-spacing:-0.01em">Solvarium <span style="font:400 12px var(--m); color:#22d3ee; border:1px solid #22d3ee; border-radius:4px; padding:3px 7px">BEFORE / AFTER LAB</span></a>
+<nav aria-label="Experiments" style="display:flex; flex-wrap:wrap; gap:0 20px; margin-left:auto">
+<a href="#exp1" style="display:inline-flex; align-items:center; min-height:44px; text-decoration:none">EXP-01</a>
+<a href="#exp2" style="display:inline-flex; align-items:center; min-height:44px; text-decoration:none">EXP-02</a>
+<a href="#exp3" style="display:inline-flex; align-items:center; min-height:44px; text-decoration:none">EXP-03</a>
+<a href="#pricing" style="display:inline-flex; align-items:center; min-height:44px; text-decoration:none">Access</a>
+</nav>
+<a href="#demo" style="display:inline-flex; align-items:center; min-height:44px; padding:0 16px; border-radius:6px; background:#22d3ee; color:#0b1215; text-decoration:none; font:600 15px 'Archivo',sans-serif">Book a private demo</a>
+</div>
+</header>
+
+<section id="exp1" aria-labelledby="h1" style="max-width:1280px; margin:0 auto; padding:clamp(32px,4vw,56px) clamp(16px,4vw,64px) 0">
+<div style="display:flex; flex-wrap:wrap; gap:20px 48px; align-items:flex-end; margin-bottom:24px">
+<div style="flex:1.4 1 520px">
+<h1 id="h1" style="margin:0; font:800 clamp(38px,4.4vw,66px)/1 'Archivo',sans-serif; letter-spacing:-0.035em">Before and after, on your own machine.</h1>
+<p style="margin:16px 0 0; font-size:18px; color:#c3ccd5; max-width:56ch">Each experiment is two real Solvarium screens of the same window. Drag the line. The schedule stays on your laptop or your own server the whole time; no upload, no vendor cloud.</p>
+<div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:20px; font-weight:600"><a href="#demo" style="display:inline-flex; align-items:center; min-height:48px; padding:0 20px; border-radius:6px; background:#22d3ee; color:#0b1215; text-decoration:none">Book a private demo</a><a href="#demo" style="display:inline-flex; align-items:center; min-height:48px; padding:0 20px; border-radius:6px; box-shadow:inset 0 0 0 1.5px #22d3ee; text-decoration:none">Start a paid pilot</a></div>
+</div>
+<dl style="flex:1 1 340px; margin:0; display:grid; grid-template-columns:max-content 1fr; gap:6px 16px; padding:16px 18px; border:1px solid #2b323a; border-radius:8px; background:#191d22; font:400 13px/1.5 var(--m)">
+<dt style="color:#22d3ee; grid-column:1 / -1; font-weight:600">EXP-01 · LEVEL NOW</dt>
+<dt style="color:#a3afbb">specimen</dt><dd style="margin:0">Offshore installation campaign (sample), 80 activities</dd>
+<dt style="color:#a3afbb">window</dt><dd style="margin:0">F14 Resource loading · day buckets</dd>
+<dt style="color:#a3afbb">action</dt><dd style="margin:0">Level now (AIRL), one press</dd>
+</dl>
+</div>
+<div style="position:relative; border:1px solid #2b323a; border-radius:8px; overflow:hidden; background:#f7f7f7">
+<img src="/_blob/9daf87ec52ec94fb08113ab85d41d25e" alt="Resource loading by day after Level now: tiles read overloaded resource-days 48, after levelling 0; every vessel and crew at or under its dashed capacity line, overloads 0." style="display:block; width:100%; height:auto">
+<img src="/_blob/76405b2cc925939bbf3e0158960b3883" alt="The same window before levelling: overloaded resource-days 48, after levelling not run, largest deficit 12; red where demand exceeds capacity, heavy-lift vessel peak 5 against 1." style="position:absolute; inset:0; width:100%; height:100%; clip-path:{{c1clip}}">
+<div aria-hidden="true" style="position:absolute; top:0; bottom:0; width:2px; margin-left:-1px; background:#22d3ee; left:{{c1pos}}"></div>
+<span style="position:absolute; top:10px; left:10px; padding:4px 8px; border-radius:4px; background:#111418; color:#fbbf24; font:600 12px var(--m)">BEFORE · CPM</span>
+<span style="position:absolute; top:10px; right:10px; padding:4px 8px; border-radius:4px; background:#111418; color:#22d3ee; font:600 12px var(--m)">AFTER · LEVELLED</span>
+</div>
+<label for="cmp-a" style="display:block; margin-top:12px; font:600 12px var(--m); color:#a3afbb">DRAG TO COMPARE: BEFORE LEVELLING ↔ AFTER</label>
+<input id="cmp-a" type="range" min="0" max="100" value="{{c1}}" onChange="{{onC1}}" onInput="{{onC1}}" style="width:100%; min-height:44px; accent-color:#22d3ee">
+<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr)); border:1px solid #2b323a; border-radius:8px">
+<sc-for list="{{r1}}" as="r" hint-placeholder-count="4"><div style="padding:12px 16px; border-right:1px solid #2b323a"><p style="margin:0; font:400 11px var(--m); letter-spacing:.06em; color:#a3afbb">{{r.k}}</p><p style="margin:4px 0 0; font:600 20px var(--m)"><span style="color:#fbbf24">{{r.a}}</span> → <span style="color:#22d3ee">{{r.b}}</span></p></div></sc-for>
+</div>
+</section>
+
+<section aria-labelledby="h-cond" style="max-width:1280px; margin:0 auto; padding:clamp(80px,9vw,128px) clamp(16px,4vw,64px) 0; display:flex; flex-wrap:wrap; gap:24px 48px">
+<div style="flex:1 1 300px"><h2 id="h-cond" style="margin:0; font:800 clamp(28px,3vw,44px)/1.05 'Archivo',sans-serif; letter-spacing:-0.03em">Test conditions</h2><p style="margin:12px 0 0; color:#c3ccd5; max-width:44ch">Every experiment here ran in the app on one machine, served from localhost. Your schedule gets the same conditions.</p></div>
+<dl style="flex:2 1 560px; margin:0; border-top:1px solid #2b323a; font:400 14px/1.5 var(--m)">
+<sc-for list="{{cond}}" as="c" hint-placeholder-count="5"><div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr)); gap:4px 24px; padding:12px 0; border-bottom:1px solid #2b323a"><dt style="color:#22d3ee">{{c.k}}</dt><dd style="margin:0; color:#e6ebef">{{c.v}}</dd></div></sc-for>
+</dl>
+</section>
+
+<section id="exp2" aria-labelledby="h-e2" style="max-width:1280px; margin:0 auto; padding:clamp(80px,9vw,128px) clamp(16px,4vw,64px) 0">
+<p style="margin:0; font:600 13px var(--m); color:#22d3ee">EXP-02 · OPTIMIZE, FOUR FRAMES</p>
+<h2 id="h-e2" style="margin:8px 0 0; font:800 clamp(28px,3vw,44px)/1.05 'Archivo',sans-serif; letter-spacing:-0.03em">Shorter, still inside every limit.</h2>
+<p style="margin:12px 0 22px; color:#c3ccd5; max-width:64ch">Optimize searches activity orders on the levelled plan and keeps the best it finds. Scrub the four captured frames; watch the status bar.</p>
+<div style="border:1px solid #2b323a; border-radius:8px; overflow:hidden"><img src="{{fr.url}}" alt="{{fr.alt}}" style="display:block; width:100%; height:auto"></div>
+<label for="scrub" style="display:block; margin-top:12px; font:600 12px var(--m); color:#a3afbb">SCRUB FRAMES: {{fr.t}}</label>
+<input id="scrub" type="range" min="0" max="3" step="1" value="{{f}}" onChange="{{onF}}" onInput="{{onF}}" style="width:100%; min-height:44px; accent-color:#22d3ee">
+<div role="tablist" aria-label="Optimiser frames" style="display:flex; flex-wrap:wrap; gap:8px">
+<sc-for list="{{frames}}" as="x" hint-placeholder-count="4"><button type="button" role="tab" aria-selected="{{x.on}}" onClick="{{x.pick}}" style="min-height:44px; padding:0 14px; border:0; border-radius:6px; cursor:pointer; font:600 13px var(--m); {{x.look}}">{{x.label}}</button></sc-for>
+</div>
+<p style="margin:14px 0 0; padding:14px 16px; border:1px solid #2b323a; border-radius:8px; background:#191d22; font:400 14px/1.6 var(--m)">{{fr.read}}</p>
+<p style="margin:10px 0 0; font-size:14px; color:#a3afbb">Lab notes: on this sample only, levelled 100 d became 85 d with overloads still 0. The search finished within about 3 s; F4 was captured later. In F3 the card counter (420 of 600) trails the status-bar counter (564/600); both are as captured.</p>
+</section>
+
+<section id="exp3" aria-labelledby="h-e3" style="max-width:1280px; margin:0 auto; padding:clamp(80px,9vw,128px) clamp(16px,4vw,64px) 0">
+<p style="margin:0; font:600 13px var(--m); color:#22d3ee">EXP-03 · SKEDY PROPOSES, A PERSON ACCEPTS</p>
+<h2 id="h-e3" style="margin:8px 0 0; font:800 clamp(28px,3vw,44px)/1.05 'Archivo',sans-serif; letter-spacing:-0.03em">Nothing moves until you press Accept.</h2>
+<p style="margin:12px 0 22px; color:#c3ccd5; max-width:64ch">Request typed into Skedy: "Shorten #P3J30 by 2 days". Left: the proposal, nothing written. Right: the same chat after Accept.</p>
+<div style="position:relative; border:1px solid #2b323a; border-radius:8px; overflow:hidden">
+<img src="/_blob/dd5c452267cf7d8358a979d3794b35be" alt="After Accept: 1 edit accepted, CPM schedule replanned, time impact 63d to 61d, finish 01-Mar-20; a toast reads Accepted, 63 to 61 d, with Undo." style="display:block; width:100%; height:auto">
+<img src="/_blob/59ab738761028b80ce9d70024476f367" alt="Before Accept: Skedy's proposal, project duration 63d to 61d, finish 01-Mar-20, cost 45027000 to 43796000, overloaded resource-days 48 to 49; P3J30 Tow jacket 3 to field 7d struck through, 5d proposed." style="position:absolute; inset:0; width:100%; height:100%; clip-path:{{c3clip}}">
+<div aria-hidden="true" style="position:absolute; top:0; bottom:0; width:2px; margin-left:-1px; background:#22d3ee; left:{{c3pos}}"></div>
+<span style="position:absolute; bottom:44px; left:10px; padding:4px 8px; border-radius:4px; background:#111418; color:#fbbf24; font:600 12px var(--m)">PROPOSED · NOTHING WRITTEN</span>
+<span style="position:absolute; bottom:44px; right:10px; padding:4px 8px; border-radius:4px; background:#111418; color:#22d3ee; font:600 12px var(--m)">ACCEPTED · UNDO AVAILABLE</span>
+</div>
+<label for="cmp-c" style="display:block; margin-top:12px; font:600 12px var(--m); color:#a3afbb">DRAG TO COMPARE: PROPOSAL ↔ AFTER ACCEPT</label>
+<input id="cmp-c" type="range" min="0" max="100" value="{{c3}}" onChange="{{onC3}}" onInput="{{onC3}}" style="width:100%; min-height:44px; accent-color:#22d3ee">
+<div style="display:flex; flex-wrap:wrap; gap:16px 32px; align-items:center">
+<div style="flex:3 1 560px; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr)); border:1px solid #2b323a; border-radius:8px">
+<sc-for list="{{r3}}" as="r" hint-placeholder-count="4"><div style="padding:12px 16px; border-right:1px solid #2b323a"><p style="margin:0; font:400 11px var(--m); letter-spacing:.06em; color:#a3afbb">{{r.k}}</p><p style="margin:4px 0 0; font:600 18px var(--m)"><span style="color:#fbbf24">{{r.a}}</span> → <span style="color:#22d3ee">{{r.b}}</span></p></div></sc-for>
+</div>
+<div style="flex:1 1 300px; display:flex; gap:14px; align-items:center"><img src="/_blob/d186b40e87e1612430bfdfbcc4e62df1" alt="Skedy, Solvarium's planning assistant mascot, waving" style="display:block; width:56px; height:auto"><p style="margin:0; font-size:14px; color:#c3ccd5">No model was connected: the rules read the request (Rules · 0.1 s). Plug in a local model or your own key if you want; it still only proposes.</p></div>
+</div>
+</section>
+
+<section aria-labelledby="h-dr" style="max-width:1280px; margin:0 auto; padding:clamp(80px,9vw,128px) clamp(16px,4vw,64px) 0">
+<p style="margin:0; font:600 13px var(--m); color:#22d3ee">SPECIMEN DRAWER · 6 MORE REAL SCREENS</p>
+<h2 id="h-dr" style="margin:8px 0 22px; font:800 clamp(28px,3vw,44px)/1.05 'Archivo',sans-serif; letter-spacing:-0.03em">The instruments behind the numbers.</h2>
+<div role="tablist" aria-label="Real screens" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="6"><button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="min-height:44px; padding:0 14px; border:0; border-radius:6px; cursor:pointer; font:600 13px var(--m); {{t.look}}">{{t.label}}</button></sc-for>
+</div>
+<div role="tabpanel" style="border:1px solid #2b323a; border-radius:8px; overflow:hidden; background:#f7f7f7"><img src="{{cur.url}}" alt="{{cur.alt}}" style="display:block; width:100%; height:auto"></div>
+<p style="margin:12px 0 0; font:400 14px/1.6 var(--m); color:#c3ccd5">{{cur.caption}}</p>
+</section>
+
+<section aria-labelledby="h-rep" style="max-width:1280px; margin:0 auto; padding:clamp(80px,9vw,128px) clamp(16px,4vw,64px) 0">
+<h2 id="h-rep" style="margin:0 0 20px; font:800 clamp(28px,3vw,44px)/1.05 'Archivo',sans-serif; letter-spacing:-0.03em">Reproducibility</h2>
+<div style="border-top:1px solid #2b323a">
+<sc-for list="{{rep}}" as="r" hint-placeholder-count="5"><div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr)); gap:4px 24px; padding:14px 0; border-bottom:1px solid #2b323a"><p style="margin:0; font:600 14px var(--m); color:#22d3ee">{{r.k}}</p><p style="margin:0; font:600 20px var(--m)">{{r.v}}</p><p style="margin:0; font-size:14px; color:#a3afbb">{{r.src}}</p></div></sc-for>
+</div>
+</section>
+
+<section id="pricing" aria-labelledby="h-price" style="max-width:1280px; margin:0 auto; padding:clamp(80px,9vw,128px) clamp(16px,4vw,64px) 0">
+<h2 id="h-price" style="margin:0 0 20px; font:800 clamp(28px,3vw,44px)/1.05 'Archivo',sans-serif; letter-spacing:-0.03em">Lab access, indicative prices</h2>
+<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr)); gap:16px">
+<sc-for list="{{tiers}}" as="t" hint-placeholder-count="3">
+<div style="border-radius:8px; padding:20px; background:#191d22; display:flex; flex-direction:column; gap:8px; {{t.box}}">
+<p style="margin:0; font:600 13px var(--m); color:#22d3ee">{{t.name}}</p>
+<p style="margin:0"><span style="color:#a3afbb">{{t.from}}</span><b style="font:600 30px var(--m)">{{t.usd}}</b></p>
+<p style="margin:0; font:400 13px var(--m); color:#a3afbb">{{t.unit}} · {{t.idr}}</p>
+<p style="margin:0; font-size:15px; color:#c3ccd5; flex:1">{{t.inc}}</p>
+<a href="#demo" style="display:inline-flex; justify-content:center; align-items:center; min-height:48px; border-radius:6px; text-decoration:none; font-weight:600; {{t.btn}}">Book a private demo</a>
+</div>
+</sc-for>
+</div>
+<div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 32px; margin-top:16px; padding:18px 20px; border:1px dashed #22d3ee; border-radius:8px">
+<p style="margin:0"><b>Paid pilot: 6 to 8 weeks, one live project, USD 6,000.</b> <span style="color:#c3ccd5">Credited to your first year if you convert within 60 days.</span></p>
+<a href="#demo" style="display:inline-flex; align-items:center; min-height:48px; padding:0 20px; border-radius:6px; box-shadow:inset 0 0 0 1.5px #22d3ee; text-decoration:none; font-weight:600">Start a paid pilot</a>
+</div>
+<p style="margin:12px 0 0; font-size:14px; color:#a3afbb">Indicative list prices, excluding taxes.</p>
+</section>
+
+<section aria-labelledby="h-faq" style="max-width:1280px; margin:0 auto; padding:clamp(80px,9vw,128px) clamp(16px,4vw,64px) 0; display:flex; flex-wrap:wrap; gap:20px 48px">
+<h2 id="h-faq" style="flex:1 1 280px; margin:0; font:800 clamp(28px,3vw,44px)/1.05 'Archivo',sans-serif; letter-spacing:-0.03em">Open questions</h2>
+<div style="flex:2 1 560px; border-top:1px solid #2b323a">
+<sc-for list="{{faq}}" as="f" hint-placeholder-count="3"><details style="border-bottom:1px solid #2b323a"><summary style="cursor:pointer; min-height:52px; display:flex; align-items:center; font-weight:600">{{f.q}}</summary><p style="margin:0 0 16px; color:#c3ccd5">{{f.a}}</p></details></sc-for>
+</div>
+</section>
+
+<section id="demo" aria-labelledby="h-demo" style="max-width:1280px; margin:0 auto; padding:clamp(80px,9vw,128px) clamp(16px,4vw,64px)">
+<div style="border:1px solid #22d3ee; border-radius:10px; padding:clamp(24px,4vw,48px); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:20px 40px">
+<div><h2 id="h-demo" style="margin:0; font:800 clamp(28px,3vw,44px)/1.05 'Archivo',sans-serif; letter-spacing:-0.03em">Run the experiment on your own file.</h2><p style="margin:10px 0 0; color:#c3ccd5; max-width:56ch">A private demo on sample data, or on a sanitised copy of your schedule under NDA.</p></div>
+<div style="display:flex; flex-wrap:wrap; gap:10px; font-weight:600"><a href="#demo" style="display:inline-flex; align-items:center; min-height:48px; padding:0 20px; border-radius:6px; background:#22d3ee; color:#0b1215; text-decoration:none">Book a private demo</a><a href="#demo" style="display:inline-flex; align-items:center; min-height:48px; padding:0 20px; border-radius:6px; box-shadow:inset 0 0 0 1.5px #22d3ee; text-decoration:none">Start a paid pilot</a></div>
+</div>
+<p style="margin:18px 0 0; font:400 12px var(--m); color:#a3afbb">All frames captured 15 Nov 2026 from the running app on its built-in "Offshore installation campaign (sample)" and Oracle's public P6 demo file. No client data.</p>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":7600}}'>
+class Component extends DCLogic {
+  frames() {
+    return [
+      { label: 'F1 · 0 s', t: 'F1 · 0 s · LEVELLED, BEFORE OPTIMIZE', url: '/_blob/18ead63c6706ac832c71c3cd80994578', alt: 'Frame 1: levelled plan by week, overloads 0; status bar DUR 100 d, FINISH 09-Apr-20.', read: 'DUR 100 d · OVERLOAD 0 · Δ CPM +37 d · FINISH 09-Apr-20' },
+      { label: 'F2 · 0.5 s', t: 'F2 · 0.5 s · SEARCHING', url: '/_blob/04c4405fd6ba72e06702c493a9947f6c', alt: 'Frame 2: Optimising card reads Solutions tried 54 of 600, Improvements found 3, Best so far 87 d; status bar DUR 89 d, FINISH 29-Mar-20, SEARCHING 204/600.', read: 'Solutions tried 54 of 600 · improvements 3 · best so far 87 d · status DUR 89 d · FINISH 29-Mar-20 · SEARCHING 204/600' },
+      { label: 'F3 · 1.5 s', t: 'F3 · 1.5 s · SEARCHING', url: '/_blob/5b15062b0101610e4c48bb403932c8f0', alt: 'Frame 3: Optimising card reads Solutions tried 420 of 600, Improvements found 5, Best so far 85 d; status bar DUR 85 d, FINISH 25-Mar-20, SEARCHING 564/600.', read: 'Solutions tried 420 of 600 · improvements 5 · best so far 85 d · status DUR 85 d · FINISH 25-Mar-20 · SEARCHING 564/600' },
+      { label: 'F4 · done', t: 'F4 · DONE', url: '/_blob/002cc789e5a03b7605eec237cbe9f5dc', alt: 'Frame 4, search done: every resource at or under its line, work packed into March; status bar DUR 85 d, OVERLOAD 0, FINISH 25-Mar-20.', read: 'DUR 85 d · OVERLOAD 0 · Δ CPM +22 d · FINISH 25-Mar-20 · SolvaOpt · AIRL ✓' }
+    ];
+  }
+  screens() {
+    return [
+      { id: 'dcma', label: 'DCMA 14', url: '/_blob/9176afe4813337d80df9b433b58b95d6', alt: 'DCMA 14-point table: 9 pass, 0 warn, 1 fail (check 3, Lags, 9 of 110 links, 8.2 percent against 5), 3 not computable without a baseline; thresholds DCMA-EA PAM 200.1 defaults.', caption: 'DCMA 14 · 9 pass · 0 warn · 1 fail · 3 not computable (no baseline) · score 90.0 · thresholds PAM 200.1 defaults, editable' },
+      { id: 'risk', label: 'Monte Carlo', url: '/_blob/bf7a963baf1b09ed6d925ce983278831', alt: 'Monte Carlo for D020 Compile as-built dossier over 10,000 iterations: histogram and cumulative curve, P10 30/03, P50 05/04, P80 11/04, P90 14/04.', caption: '10,000 iterations · seed 42 · converged · D020 P50 05/04 · P80 11/04 (2020)' },
+      { id: 'import', label: 'P6 import', url: '/_blob/68a93a672a1097870853c5d62d760ab5', alt: 'Import wizard on Oracle’s public P6 demo file EC00610.xer: 3 of 3 file checks passed; 131 activities, 212 links, 24 resources, 3 calendars; labelled preview, nothing written.', caption: 'Oracle’s public P6 demo · 131 activities · 212 links · 24 resources · 3 calendars · "preview, nothing written"' },
+      { id: 'tia', label: 'Delay TIA', url: '/_blob/42072ba5bc69e0359577923391822cf7', alt: 'Fragnet editor for delay event EV-01, late approval of jacket 3 sea-fastening design, fragnet F-01 of 8 days tied in between P3J10 and P3J20; days of impact P3T99 +8, L099 +8, total finish +8, not saved.', caption: 'TIA, AACE MIP 3.6/3.7 · fragnet F-01 8 d · Σ finish +8 wd · the delay event was typed in for this capture' },
+      { id: 'scen', label: 'Scenarios', url: '/_blob/b9210292bc9005be1d842be2a7a8b813', alt: 'Scenario compare: open schedule 03-Mar-20; acceleration 29-Feb-20, minus 3 d; downside 07-Mar-20, plus 4 d; agent edits 01-Mar-20, minus 2 d; vessel days 168, 152, 187, 156.', caption: 'Scenarios · acceleration −3 d · downside +4 d · Skedy’s accepted edit −2 d · vessel days 168 / 152 / 187 / 156' },
+      { id: 'net', label: 'Network', url: '/_blob/7ac18a32cb11379caa563a89cdc62c96', alt: 'Layered activity-on-node network of the sample: the critical chain from M010 through P3J10, P3J20 and P3J30 in red; SS links dashed with lag +1.', caption: 'Activity network · 80 of 80 activities · critical chain in red · SS / FF / SF dashed, lag shown' }
+    ];
+  }
+  renderVals() {
+    const st = this.state || {};
+    const on = 'background:#22d3ee;color:#0b1215', off = 'background:#191d22;color:#e6ebef;box-shadow:inset 0 0 0 1px #2b323a';
+    const c1 = st.c1 == null ? 50 : st.c1;
+    const c3 = st.c3 == null ? 50 : st.c3;
+    const f = st.f == null ? 0 : st.f;
+    const fr = this.frames();
+    const tab = st.tab || 'dcma';
+    const all = this.screens();
+    const tabs = all.map((t) => ({ ...t, pick: () => this.setState({ tab: t.id }), on: t.id === tab ? 'true' : 'false', look: t.id === tab ? on : off }));
+    return {
+      c1, c3, f,
+      c1clip: 'inset(0 ' + (100 - c1) + '% 0 0)', c1pos: c1 + '%',
+      c3clip: 'inset(0 ' + (100 - c3) + '% 0 0)', c3pos: c3 + '%',
+      onC1: (e) => this.setState({ c1: Number(e.target.value) }),
+      onC3: (e) => this.setState({ c3: Number(e.target.value) }),
+      onF: (e) => this.setState({ f: Number(e.target.value) }),
+      fr: fr[f],
+      frames: fr.map((x, i) => ({ label: x.label, pick: () => this.setState({ f: i }), on: i === f ? 'true' : 'false', look: i === f ? on : off })),
+      tabs, cur: tabs.find((t) => t.id === tab),
+      r1: [
+        { k: 'OVERLOADED RES-DAYS', a: '48', b: '0' },
+        { k: 'DURATION', a: '63 d', b: '100 d' },
+        { k: 'FINISH', a: '03-Mar-20', b: '09-Apr-20' },
+        { k: 'HEAVY-LIFT PEAK / CAP', a: '5 / 1', b: '1 / 1' }
+      ],
+      r3: [
+        { k: 'PROJECT DURATION', a: '63d', b: '61d' },
+        { k: 'FINISH', a: '03-Mar-20', b: '01-Mar-20' },
+        { k: 'OVERLOADED RES-DAYS', a: '48', b: '49' },
+        { k: 'CHANGES WRITTEN', a: '0', b: '1' }
+      ],
+      cond: [
+        { k: 'host', v: 'The planner’s laptop, or your own server' },
+        { k: 'schedule data sent to us', v: 'None' },
+        { k: 'telemetry', v: 'None. Crash reports off by default, copy-only' },
+        { k: 'assistant', v: 'Off until switched on. Rules out of the box; proposes only' },
+        { k: 'specimens on this page', v: 'Built-in synthetic sample and Oracle’s public P6 demo. No client data' }
+      ],
+      rep: [
+        { k: 'PSPLIB j12051_2', v: '227 d', src: 'Replayed on every test run. P6 312 d and Spider 249 d are PlanLab’s published figures; best known 220 d.' },
+        { k: 'PSPLIB j30', v: '436 / 480', src: 'Proven optimum reached at 1,500 evaluations.' },
+        { k: 'Monte Carlo', v: '1 = 4 = 8 workers', src: 'Same seed, same result hash on any worker count.' },
+        { k: 'P6 round trip', v: '52 / 52', src: 'Real projects, exact; our own library. A pilot runs it on yours.' },
+        { k: 'Spider CPM', v: '131 / 131', src: 'Exact, largest deviation 0.0006 hours.' }
+      ],
+      tiers: [
+        { name: 'PLANNER', from: '', usd: 'USD 1,200', unit: 'per user / year', idr: '≈ IDR 19.8 million', inc: 'CPM, levelling, optimisation, XER and XML in and out, DCMA 14, the assistant on rules.', box: 'border:1px solid #2b323a', btn: 'box-shadow:inset 0 0 0 1.5px #22d3ee;color:#e6ebef' },
+        { name: 'PROJECT TEAM', from: '', usd: 'USD 9,000', unit: 'per year · up to 10 users', idr: '≈ IDR 148.5 million', inc: 'Everything in Planner, plus Monte Carlo risk, delay analysis and a self-hosted install.', box: 'border:1px solid #22d3ee', btn: 'background:#22d3ee;color:#0b1215' },
+        { name: 'ENTERPRISE', from: 'from ', usd: 'USD 48,000', unit: 'per year · up to 40 users', idr: '≈ IDR 792 million', inc: 'On-premise or private cloud, OIDC single sign-on, server-enforced roles, NDA and DPA.', box: 'border:1px solid #2b323a', btn: 'box-shadow:inset 0 0 0 1.5px #22d3ee;color:#e6ebef' }
+      ],
+      faq: [
+        { q: 'Will my schedule give the same results as on these samples?', a: 'Not the same numbers: every figure here is one sample. In a pilot we run the same experiments on your file, on your machine.' },
+        { q: 'Does the P6 import match exactly?', a: 'On our own library of 52 real P6 projects, yes. The demo file shown was written by P6 v25.12, outside the supported v7 to v23 range, so the wizard lists its differences before writing anything.' },
+        { q: 'Do you hold ISO 27001 or SOC 2?', a: 'Not today. We answer your security questionnaire in writing and show the test evidence.' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
