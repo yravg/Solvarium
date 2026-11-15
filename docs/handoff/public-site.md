@@ -15,7 +15,7 @@ Built 2026-11-15. The page sells Solvarium to Indonesian and top-tier EPCI proje
 | 52 / 52 real P6 projects round-tripped exact; import 276 s to 56 s | `test:xer-roundtrip-real` (owner files, skips in CI) | proven on the owner's library only (page says so) |
 | Spider CPM 131 / 131, max 0.0006 h; RSC 11 / 11 within 0.5 h | Spider golden gates | proven |
 | DCMA 14, PAM 200.1 thresholds, editable; N/A without baseline; Fuse 204 / 204 | `app/src/analysis/quality/dcma14.js`, `test:dcma-strict` | proven |
-| Seeded Monte Carlo, same curve on any machine | `app/src/analysis/risk/mcPool.js` | code + tests |
+| Seeded Monte Carlo: same result hash on 1, 4 or 8 workers | `app/src/analysis/risk/mcPool.js`, `app/scripts/test-pl3-risk.mjs:100` | proven |
 | TIA with fragnets, windows, collapsed as-built, EOT | `app/src/analysis/forensics/` | code + tests |
 | AI has one tool (propose), only Accept applies it; off by default; local Ollama / LM Studio or own key | `app/src/agent/CLAUDE.md`, `app/src/agent/models.js` | code |
 | No telemetry; crash report off, copy-only | `workspace/logic/about.js`, test-ws-c10 | proven |

@@ -9,7 +9,6 @@
 :root {
   color-scheme: light;
   --board: #f1f3f2;
-  --board-hi: #f8f9f8;
   --board-lo: #e4e8e6;
   --perf: rgba(15, 23, 42, 0.085);
   --tag: #fbfaf5;
@@ -237,7 +236,7 @@ main > section > .wrap { position: relative; z-index: 2; }
 .cert-row .body { font-size: 0.98rem; }
 .cert-row .key { margin: 0; font: 600 0.9375rem/1.4 var(--f-body); }
 .cert-sign { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 40px; padding: 22px clamp(18px, 3vw, 32px) 26px; background: rgba(255, 198, 26, 0.12); border-top: 2px solid var(--ink); }
-.cert-sign .line { flex: 1 1 220px; border-bottom: 1.5px solid var(--ink); padding-bottom: 6px; font: 500 0.9375rem var(--f-mono); }
+.cert-sign .line { flex: 1 1 220px; border-bottom: 1.5px solid var(--ink); padding-bottom: 6px; font: 500 0.9375rem/1.4 var(--f-body); }
 .cert-sign .caps { color: var(--mut); display: block; margin-bottom: 8px; }
 .cert-note { margin-top: 28px; font-size: 0.875rem; color: var(--mut); max-width: 80ch; }
 @media (max-width: 860px) { .cert-head { display: none; } .cert-row { grid-template-columns: 1fr; gap: 10px; } .cert-row .ip { padding-top: 0; } .cert-row .key .k { display: inline; font-family: var(--f-display); font-weight: 600; font-size: 0.6875rem; letter-spacing: 0.13em; text-transform: uppercase; color: var(--mut); margin-right: 6px; } }
@@ -336,11 +335,11 @@ html:not(.js) .engine-sticky { grid-template-columns: minmax(0, 760px); }
   .g-names div .nm { display: none; }
   .lockbox { padding: 42px 8px 8px; border-radius: 14px; }
   .lockbox-lid { top: 10px; left: 10px; right: 10px; }
-  .stencil { font-size: 0.5625rem; letter-spacing: 0.1em; }
+  .stencil { display: none; } /* under the 11 px floor on phones; the hasp and the box say it */
   .lid-hasp .slot { width: 15px; }
   .under { height: 74px; }
   .dcma { gap: 3px; padding: 0 6px; }
-  .dcma .dt { height: 54px; font-size: 0.5625rem; }
+  .dcma .dt { height: 54px; font-size: 0.6875rem; }
   .stage-caption { font-size: 0.75rem; }
 }
 
@@ -394,7 +393,7 @@ html:not(.js) .engine-sticky { grid-template-columns: minmax(0, 760px); }
 .proof-pair { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(24px, 3.5vw, 48px); margin-top: clamp(56px, 7vw, 96px); }
 .proof-pair article { border-top: 2px solid var(--ink); padding-top: 18px; display: grid; gap: 10px; align-content: start; }
 .proof-pair h3 .mono { font-weight: 500; }
-@media (max-width: 860px) { .race-row { grid-template-columns: 1fr; gap: 6px; } .proof-pair { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { .race-best span { left: auto; right: 8px; } .race-row { grid-template-columns: 1fr; gap: 6px; } .proof-pair { grid-template-columns: 1fr; } }
 
 /* security review */
 .sec-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: clamp(28px, 4vw, 64px); align-items: start; }
@@ -545,5 +544,5 @@ html:not(.js) .engine-sticky { grid-template-columns: minmax(0, 760px); }
   .form-tag .tag-head { padding-top: calc(var(--lw, 112px) * 0.8 + 18px); }
   .gantt-top { flex-wrap: wrap; row-gap: 6px; }
   .demo-label { white-space: normal; }
-  .under .lbl { font-size: 0.5rem; line-height: 1.25; padding: 6px 4px; }
+  .under .lbl { font-size: 0; padding: 0; } /* phones: no room for an 11 px label in the 52 px column; the chart keeps its own labels */
 }

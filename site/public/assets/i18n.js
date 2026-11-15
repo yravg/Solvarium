@@ -14,6 +14,7 @@ window.SOLV_I18N = {
     'js.sent': "Tag hung. We'll reply by email to set a time.",
     'js.failed': "Couldn't send just now. Check your connection and try again.",
     'js.orEmail': 'Or email {email}.',
+    'js.offline': 'This is an offline copy of the page, so nothing was sent.',
     'js.steps': 'Engine steps, swipe for the next one',
   },
   id: {
@@ -116,7 +117,7 @@ window.SOLV_I18N = {
     's5.e': 'SolvaHealth: cocok dengan Acumen Fuse pada 204 dari 204 pemeriksaan acuan.',
     's6.h': 'P50 atau P80. Anda yang memutuskan, dengan angka.',
     's6.p': 'Monte Carlo ber-seed di worker pool. Seed yang sama menghasilkan kurva yang sama di mesin mana pun, jadi angka di laporan sama dengan angka di ruang rapat.',
-    's6.e': 'SolvaRisk, dan di sebelahnya SolvaForensic: time-impact analysis dengan fragnet, windows, collapsed as-built, dan EOT.',
+    's6.e': 'SolvaRisk: seed yang sama memberi hash hasil yang sama pada 1, 4, atau 8 worker, diperiksa oleh uji risiko kami.',
 
     'ai.h': 'Skedy boleh mengajukan izin. Hanya Anda yang bisa menandatanganinya.',
     'ai.lead': 'Asisten Solvarium bekerja layaknya permit to work: ia membaca jadwal, menuliskan perubahan yang ia sarankan, lalu menunggu. Tidak ada yang bergeser sampai ada orang yang menandatanganinya.',
@@ -303,6 +304,7 @@ window.SOLV_I18N = {
     'js.sent': 'Tag sudah digantung. Kami akan membalas lewat email untuk mengatur waktu.',
     'js.failed': 'Belum bisa terkirim. Periksa koneksi Anda lalu coba lagi.',
     'js.orEmail': 'Atau kirim email ke {email}.',
+    'js.offline': 'Ini salinan offline halaman ini, jadi tidak ada yang terkirim.',
     'js.steps': 'Langkah mesin, geser untuk langkah berikutnya',
   },
 };
