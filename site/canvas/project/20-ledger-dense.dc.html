@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>20 Ledger Dense</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&amp;family=Source+Code+Pro:wght@400;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1d4ed8}a:hover{color:#14171a}
+</style>
+</helmet>
+<div id="top" style="--m:'Source Code Pro',monospace; background:#fbfbfa; color:#14171a; font-family:'Source Sans 3',sans-serif; font-size:13px; line-height:1.45; font-variant-numeric:tabular-nums">
+
+<header style="border-bottom:1px solid #d8dce0; background:#ffffff">
+<div style="max-width:1360px; margin:0 auto; padding:0 clamp(12px,2vw,24px); display:flex; align-items:center; flex-wrap:wrap; gap:0 18px">
+<a href="#top" style="display:inline-flex; align-items:center; min-height:44px; text-decoration:none; color:#14171a; font-weight:700; font-size:15px">Solvarium</a>
+<span style="font:400 12px var(--m); color:#59616b">scheduling engine · EPCI · ledger</span>
+<nav aria-label="Sections" style="display:flex; flex-wrap:wrap; gap:0 14px; margin-left:auto; font:400 12px var(--m)">
+<a href="#s1" style="display:inline-flex; align-items:center; min-height:44px">§1 Screens</a>
+<a href="#s2" style="display:inline-flex; align-items:center; min-height:44px">§2 Levelling</a>
+<a href="#s3" style="display:inline-flex; align-items:center; min-height:44px">§3 Skedy</a>
+<a href="#s6" style="display:inline-flex; align-items:center; min-height:44px">§6 Security</a>
+<a href="#s8" style="display:inline-flex; align-items:center; min-height:44px">§8 Prices</a>
+</nav>
+<a href="#demo" style="display:inline-flex; align-items:center; min-height:44px; padding:0 14px; background:#14171a; color:#ffffff; text-decoration:none; font-weight:600">Book a private demo</a>
+</div>
+</header>
+
+<div style="max-width:1360px; margin:0 auto; padding:0 clamp(12px,2vw,24px) 40px">
+
+<section aria-labelledby="h1" style="display:flex; flex-wrap:wrap; gap:20px 28px; padding-top:24px">
+<div style="flex:1 1 400px; min-width:0">
+<p style="margin:0; font:400 12px var(--m); color:#59616b">§0 Summary</p>
+<h1 id="h1" style="margin:4px 0 0; font-size:30px; line-height:1.1; letter-spacing:-0.01em">Your schedule never leaves your network.</h1>
+<p style="margin:10px 0 0; font-size:14px; color:#3a4048; max-width:62ch">Scheduling and project controls for EPCI planners: P6 XER in and out, CPM, levelling, optimisation, DCMA 14, Monte Carlo, delay analysis. Every figure below is read off a real screen of the app, on sample data.</p>
+<div style="display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 16px; font-weight:600"><a href="#demo" style="display:inline-flex; align-items:center; min-height:44px; padding:0 16px; background:#14171a; color:#ffffff; text-decoration:none">Book a private demo</a><a href="#s8" style="display:inline-flex; align-items:center; min-height:44px; padding:0 16px; box-shadow:inset 0 0 0 1px #14171a; color:#14171a; text-decoration:none">Start a paid pilot</a></div>
+<dl style="margin:0; border-top:1px solid #14171a">
+<sc-for list="{{facts0}}" as="r" hint-placeholder-count="6"><div style="display:grid; grid-template-columns:minmax(110px,36%) 1fr; gap:10px; padding:5px 0; border-bottom:1px solid #e1e4e7"><dt style="color:#59616b">{{r.k}}</dt><dd style="margin:0">{{r.v}}</dd></div></sc-for>
+</dl>
+</div>
+<figure style="flex:1.7 1 560px; min-width:0; margin:0">
+<img src="/_blob/506b01a411907f6c04b39b375df3908d" alt="Project dashboard of the offshore sample: finish 03-Mar-20 with 22 days margin to the deadline; 19 critical activities, 24 percent, zero float; 6 resources over capacity; budget at completion USD 19.52m; health checks, critical path list, milestones and float distribution." style="display:block; width:100%; height:auto; border:1px solid #d8dce0">
+<figcaption style="display:flex; flex-wrap:wrap; gap:2px 16px; padding:6px 0; border-bottom:1px solid #e1e4e7; font:400 12px var(--m); color:#3a4048"><span>Fig. 0 · Dashboard · sample data</span><span>finish 03-Mar-20</span><span>margin 22 d</span><span>critical 19 act (24%)</span><span>over capacity 6 res</span><span>BAC USD 19.52m</span><span>float 0d: 19 · 1–10d: 41</span></figcaption>
+</figure>
+</section>
+
+<section id="s1" aria-labelledby="h-s1" style="padding-top:40px">
+<div style="display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 14px; border-top:2px solid #14171a; padding-top:8px; margin-bottom:10px"><span style="font:600 13px var(--m)">§1</span><h2 id="h-s1" style="margin:0; font-size:18px">Whole screens</h2><span style="color:#59616b">Six full windows of the running app.</span><span style="margin-left:auto; color:#59616b">In the app, <kbd style="padding:0 5px; border:1px solid #c4c9cf; border-bottom-width:2px; border-radius:4px; background:#ffffff; font:600 11px/16px var(--m)">Ctrl</kbd>+<kbd style="padding:0 5px; border:1px solid #c4c9cf; border-bottom-width:2px; border-radius:4px; background:#ffffff; font:600 11px/16px var(--m)">K</kbd> opens any window by name</span></div>
+<div style="display:flex; flex-wrap:wrap; gap:16px">
+<div role="tablist" aria-label="Real screens" style="flex:0 1 190px; display:flex; flex-direction:column; border-top:1px solid #d8dce0">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="6"><button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="min-height:44px; padding:0 10px; border:0; border-bottom:1px solid #d8dce0; text-align:left; cursor:pointer; font:inherit; font-size:13px; {{t.look}}"><span style="font:400 11px var(--m)">{{t.no}}</span> {{t.label}}</button></sc-for>
+</div>
+<img src="{{cur.url}}" alt="{{cur.alt}}" style="flex:3 1 560px; min-width:0; display:block; width:100%; height:auto; border:1px solid #d8dce0">
+<dl role="tabpanel" style="flex:1 1 260px; margin:0; border-top:1px solid #14171a">
+<sc-for list="{{cur.facts}}" as="r" hint-placeholder-count="6"><div style="padding:5px 0; border-bottom:1px solid #e1e4e7"><dt style="color:#59616b">{{r.k}}</dt><dd style="margin:0; font-family:var(--m); font-size:12px">{{r.v}}</dd></div></sc-for>
+</dl>
+</div>
+</section>
+
+<section id="s2" aria-labelledby="h-s2" style="padding-top:40px">
+<div style="display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 14px; border-top:2px solid #14171a; padding-top:8px; margin-bottom:10px"><span style="font:600 13px var(--m)">§2</span><h2 id="h-s2" style="margin:0; font-size:18px">Levelling: same window, before and after</h2><span style="color:#59616b">F14 Resource loading, day buckets.</span><span style="margin-left:auto; color:#59616b">Calculate peaks <kbd style="padding:0 5px; border:1px solid #c4c9cf; border-bottom-width:2px; border-radius:4px; background:#ffffff; font:600 11px/16px var(--m)">Ctrl</kbd>+<kbd style="padding:0 5px; border:1px solid #c4c9cf; border-bottom-width:2px; border-radius:4px; background:#ffffff; font:600 11px/16px var(--m)">F8</kbd></span></div>
+<div style="position:relative; border:1px solid #d8dce0">
+<img src="/_blob/9daf87ec52ec94fb08113ab85d41d25e" alt="After Level now: overloaded resource-days 48, after levelling 0; every resource at or under its dashed capacity line; peaks HLV 1, PLV 1, AHT 3, DSV 1, HUC 6, COM 4, YRD 6." style="display:block; width:100%; height:auto">
+<img src="/_blob/76405b2cc925939bbf3e0158960b3883" alt="Before levelling: overloaded resource-days 48, largest deficit 12, peak flag 7 of 7; red where demand exceeds capacity; peaks HLV 5, AHT 13, DSV 3, HUC 12, COM 6, YRD 18." style="position:absolute; inset:0; width:100%; height:100%; clip-path:{{clip}}">
+</div>
+<label for="cmp-a" style="display:block; margin-top:8px; font:600 12px var(--m)">Drag to compare: before levelling ↔ after · {{cmpTxt}}</label>
+<input id="cmp-a" type="range" min="0" max="100" value="{{cmp}}" onChange="{{onCmp}}" onInput="{{onCmp}}" style="width:100%; min-height:44px; accent-color:#14171a">
+<div style="display:flex; flex-wrap:wrap; gap:16px 28px">
+<div role="table" aria-label="Resources before and after levelling" style="flex:1.4 1 520px; min-width:0; border-top:1px solid #14171a; overflow-x:auto">
+<div role="row" style="display:grid; grid-template-columns:52px minmax(120px,1fr) repeat(5,58px); gap:8px; padding:5px 0; border-bottom:1px solid #14171a; font-weight:600"><span role="columnheader">Code</span><span role="columnheader">Resource</span><span role="columnheader" style="text-align:right">Avail</span><span role="columnheader" style="text-align:right">Peak</span><span role="columnheader" style="text-align:right">Def.</span><span role="columnheader" style="text-align:right">Peak'</span><span role="columnheader" style="text-align:right">Def.'</span></div>
+<sc-for list="{{res}}" as="r" hint-placeholder-count="7"><div role="row" style="display:grid; grid-template-columns:52px minmax(120px,1fr) repeat(5,58px); gap:8px; padding:4px 0; border-bottom:1px solid #e1e4e7; font-family:var(--m); font-size:12px"><span role="cell">{{r.c}}</span><span role="cell" style="font-family:'Source Sans 3',sans-serif; font-size:13px">{{r.n}}</span><span role="cell" style="text-align:right">{{r.a}}</span><span role="cell" style="text-align:right">{{r.pb}}</span><span role="cell" style="text-align:right; {{r.dl}}">{{r.db}}</span><span role="cell" style="text-align:right">{{r.pa}}</span><span role="cell" style="text-align:right">{{r.da}}</span></div></sc-for>
+<p style="margin:4px 0 0; color:#59616b">' = after Level now. Source: the AVAIL / PEAK / DEF. columns of both screens.</p>
+</div>
+<dl style="flex:1 1 360px; margin:0; border-top:1px solid #14171a">
+<sc-for list="{{tot}}" as="r" hint-placeholder-count="6"><div style="display:grid; grid-template-columns:minmax(120px,44%) 1fr; gap:10px; padding:5px 0; border-bottom:1px solid #e1e4e7"><dt style="color:#59616b">{{r.k}}</dt><dd style="margin:0; font-family:var(--m); font-size:12px">{{r.v}}</dd></div></sc-for>
+</dl>
+</div>
+</section>
+
+<section id="s3" aria-labelledby="h-s3" style="padding-top:40px">
+<div style="display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; border-top:2px solid #14171a; padding-top:8px; margin-bottom:10px"><span style="font:600 13px var(--m)">§3</span><img src="/_blob/d186b40e87e1612430bfdfbcc4e62df1" alt="Skedy, Solvarium's planning assistant mascot, waving" style="display:block; width:28px; height:auto"><h2 id="h-s3" style="margin:0; font-size:18px">Skedy: one proposal, one person to accept it</h2><span style="margin-left:auto; color:#59616b">Accept <kbd style="padding:0 5px; border:1px solid #c4c9cf; border-bottom-width:2px; border-radius:4px; background:#ffffff; font:600 11px/16px var(--m)">Enter</kbd> · Reject <kbd style="padding:0 5px; border:1px solid #c4c9cf; border-bottom-width:2px; border-radius:4px; background:#ffffff; font:600 11px/16px var(--m)">Esc</kbd></span></div>
+<div style="display:flex; flex-wrap:wrap; gap:16px 28px; align-items:flex-start">
+<dl style="flex:1 1 380px; margin:0; border-top:1px solid #14171a">
+<sc-for list="{{prop}}" as="r" hint-placeholder-count="10"><div style="display:grid; grid-template-columns:minmax(120px,36%) 1fr; gap:10px; padding:5px 0; border-bottom:1px solid #e1e4e7"><dt style="color:#59616b">{{r.k}}</dt><dd style="margin:0">{{r.v}}</dd></div></sc-for>
+</dl>
+<figure style="flex:1.5 1 520px; min-width:0; margin:0"><img src="/_blob/b9bf75c74e2ffea11980f1d470b1e6f0" alt="Skedy's proposal card: finish 01-Mar-20; cost 45027000 to 43796000; overloaded resource-days 48 to 49; P3J30 Tow jacket 3 to field, duration 7d struck through, 5d proposed; Low impact; Reject Esc and Accept Enter; Accept commits 1 changes, Reject writes nothing." style="display:block; width:100%; height:auto; border:1px solid #d8dce0"><figcaption style="padding:6px 0; border-bottom:1px solid #e1e4e7; color:#3a4048">Fig. 3 · Proposal card, crop. Skedy works from rules out of the box; plug in a local model or your own key if you want. The model gets one tool, propose an edit; only Accept applies it.</figcaption></figure>
+</div>
+</section>
+
+<section aria-labelledby="h-s4" style="padding-top:40px">
+<div style="display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 14px; border-top:2px solid #14171a; padding-top:8px; margin-bottom:10px"><span style="font:600 13px var(--m)">§4</span><h2 id="h-s4" style="margin:0; font-size:18px">Schedule health and risk</h2><span style="color:#59616b">DCMA 14 over incomplete work; Monte Carlo, seeded.</span></div>
+<img src="/_blob/9176afe4813337d80df9b433b58b95d6" alt="DCMA 14-point table, Update 1: 9 pass, 0 warn, 1 fail, 3 not computable; denominators 80 activities and 110 links; check 3 Lags fails at 9 of 110, 8.2 percent; thresholds panel DCMA-EA PAM 200.1 defaults." style="display:block; width:100%; height:auto; border:1px solid #d8dce0">
+<div style="display:flex; flex-wrap:wrap; gap:16px 28px; margin-top:10px">
+<div role="table" aria-label="DCMA 14 key rows" style="flex:1.4 1 520px; min-width:0; border-top:1px solid #14171a; overflow-x:auto">
+<div role="row" style="display:grid; grid-template-columns:30px minmax(150px,1fr) 46px 50px 56px 74px 52px; gap:8px; padding:5px 0; border-bottom:1px solid #14171a; font-weight:600"><span role="columnheader">#</span><span role="columnheader">Check</span><span role="columnheader" style="text-align:right">Num</span><span role="columnheader" style="text-align:right">Denom</span><span role="columnheader" style="text-align:right">Value</span><span role="columnheader">Threshold</span><span role="columnheader">Result</span></div>
+<sc-for list="{{dcma}}" as="r" hint-placeholder-count="7"><div role="row" style="display:grid; grid-template-columns:30px minmax(150px,1fr) 46px 50px 56px 74px 52px; gap:8px; padding:4px 0; border-bottom:1px solid #e1e4e7; font-family:var(--m); font-size:12px"><span role="cell">{{r.n}}</span><span role="cell" style="font-family:'Source Sans 3',sans-serif; font-size:13px">{{r.c}}</span><span role="cell" style="text-align:right">{{r.num}}</span><span role="cell" style="text-align:right">{{r.den}}</span><span role="cell" style="text-align:right">{{r.v}}</span><span role="cell">{{r.t}}</span><span role="cell" style="font-weight:600; {{r.col}}">{{r.res}}</span></div></sc-for>
+</div>
+<p style="flex:1 1 360px; margin:0; padding-top:6px; border-top:1px solid #14171a">9 pass · 0 warn · 1 fail · 3 not computable · score 90.0. Without a baseline, checks 11, 13 and 14 are not computable and are not scored. Thresholds: DCMA-EA PAM 200.1 defaults, editable per project. Logic counts: loops 0 · reverse logic 0 · redundant links 3 · out of sequence 0 · open ends 0 · long lags 0.</p>
+</div>
+<img src="/_blob/bf7a963baf1b09ed6d925ce983278831" alt="Monte Carlo results for D020 Compile as-built dossier: histogram and cumulative curve over 10,000 iterations, P10 30/03, P50 05/04, P80 11/04, P90 14/04; confidence-date table P10 to P90 for D020, D030 and P3T99." style="display:block; width:100%; height:auto; margin-top:20px; border:1px solid #d8dce0">
+<div style="display:flex; flex-wrap:wrap; gap:16px 28px; margin-top:10px">
+<div role="table" aria-label="Confidence dates, 2020, dd/mm" style="flex:1 1 420px; border-top:1px solid #14171a">
+<div role="row" style="display:grid; grid-template-columns:44px repeat(3,1fr); gap:8px; padding:5px 0; border-bottom:1px solid #14171a; font-weight:600"><span role="columnheader">P</span><span role="columnheader">D020 dossier</span><span role="columnheader">D030 handover</span><span role="columnheader">P3T99 platform 3</span></div>
+<sc-for list="{{pct}}" as="r" hint-placeholder-count="4"><div role="row" style="display:grid; grid-template-columns:44px repeat(3,1fr); gap:8px; padding:4px 0; border-bottom:1px solid #e1e4e7; font-family:var(--m); font-size:12px"><span role="cell">{{r.p}}</span><span role="cell">{{r.a}}</span><span role="cell">{{r.b}}</span><span role="cell">{{r.c}}</span></div></sc-for>
+</div>
+<p style="flex:1 1 420px; margin:0; padding-top:6px; border-top:1px solid #14171a">10,000 iterations · seed 42 · converged, P80 ±0 wd over the last 2,000. The run sampled the levelled plan; "deterministic" 03/03 is the CPM date, so it sits at P0 (merge bias: P50 +33 wd, P80 +39 wd). Same seed, same result hash on 1, 4 or 8 workers.</p>
+</div>
+</section>
+
+<section aria-labelledby="h-s5" style="padding-top:40px">
+<div style="display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 14px; border-top:2px solid #14171a; padding-top:8px; margin-bottom:10px"><span style="font:600 13px var(--m)">§5</span><h2 id="h-s5" style="margin:0; font-size:18px">Delay and drag</h2><span style="color:#59616b">Time impact analysis with a fragnet; critical-path drag in days and dollars.</span></div>
+<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(520px,100%),1fr)); gap:16px 28px">
+<div><img src="/_blob/42072ba5bc69e0359577923391822cf7" alt="Fragnet editor for delay event EV-01, late approval of jacket 3 sea-fastening design: fragnet F-01, 8 days, tied in from P3J10 and into P3J20; days of impact P2T99 0, P3T99 +8, L099 +8, total finish +8, not saved." style="display:block; width:100%; height:auto; border:1px solid #d8dce0">
+<dl style="margin:8px 0 0; border-top:1px solid #14171a"><sc-for list="{{tia}}" as="r" hint-placeholder-count="5"><div style="display:grid; grid-template-columns:minmax(100px,30%) 1fr; gap:10px; padding:5px 0; border-bottom:1px solid #e1e4e7"><dt style="color:#59616b">{{r.k}}</dt><dd style="margin:0">{{r.v}}</dd></div></sc-for></dl></div>
+<div><img src="/_blob/8049da7b81a326bf676ea98ed9d71871" alt="Drag calculator, removal-based CPM: P3J10, P3J30, P3T50, P3T80 and P3T90 each +4d, USD 160k; acceleration what-if for P1J50, time and LD saving USD 130k, crash cost USD 70k, net payoff plus USD 60k." style="display:block; width:100%; height:auto; border:1px solid #d8dce0">
+<dl style="margin:8px 0 0; border-top:1px solid #14171a"><sc-for list="{{drag}}" as="r" hint-placeholder-count="5"><div style="display:grid; grid-template-columns:minmax(100px,30%) 1fr; gap:10px; padding:5px 0; border-bottom:1px solid #e1e4e7"><dt style="color:#59616b">{{r.k}}</dt><dd style="margin:0; font-family:var(--m); font-size:12px">{{r.v}}</dd></div></sc-for></dl></div>
+</div>
+</section>
+
+<section id="s6" aria-labelledby="h-s6" style="padding-top:40px">
+<div style="display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 14px; border-top:2px solid #14171a; padding-top:8px; margin-bottom:10px"><span style="font:600 13px var(--m)">§6</span><h2 id="h-s6" style="margin:0; font-size:18px">Security ledger, including what we don't have</h2><span style="color:#59616b">Hosting: your laptop, your server, or one offline file. Our hosted demo is for sample projects only.</span></div>
+<div role="table" aria-label="Security controls" style="border-top:1px solid #14171a; overflow-x:auto">
+<div role="row" style="display:grid; grid-template-columns:minmax(150px,1fr) minmax(240px,2.2fr) minmax(160px,1.2fr); gap:12px; padding:5px 0; border-bottom:1px solid #14171a; font-weight:600"><span role="columnheader">Control</span><span role="columnheader">State</span><span role="columnheader">Evidence</span></div>
+<sc-for list="{{sec}}" as="r" hint-placeholder-count="10"><div role="row" style="display:grid; grid-template-columns:minmax(150px,1fr) minmax(240px,2.2fr) minmax(160px,1.2fr); gap:12px; padding:5px 0; border-bottom:1px solid #e1e4e7"><span role="cell" style="font-weight:600">{{r.c}}</span><span role="cell" style="{{r.col}}">{{r.s}}</span><span role="cell" style="color:#59616b">{{r.e}}</span></div></sc-for>
+</div>
+</section>
+
+<section aria-labelledby="h-s7" style="padding-top:40px">
+<div style="display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 14px; border-top:2px solid #14171a; padding-top:8px; margin-bottom:10px"><span style="font:600 13px var(--m)">§7</span><h2 id="h-s7" style="margin:0; font-size:18px">Benchmarks and gates</h2><span style="color:#59616b">Ask us to rerun any row in front of you.</span></div>
+<div role="table" aria-label="Benchmarks" style="border-top:1px solid #14171a; overflow-x:auto">
+<div role="row" style="display:grid; grid-template-columns:minmax(150px,1fr) minmax(110px,0.8fr) minmax(260px,2fr); gap:12px; padding:5px 0; border-bottom:1px solid #14171a; font-weight:600"><span role="columnheader">Test</span><span role="columnheader">Result</span><span role="columnheader">Reference and basis</span></div>
+<sc-for list="{{bench}}" as="r" hint-placeholder-count="9"><div role="row" style="display:grid; grid-template-columns:minmax(150px,1fr) minmax(110px,0.8fr) minmax(260px,2fr); gap:12px; padding:5px 0; border-bottom:1px solid #e1e4e7"><span role="cell">{{r.t}}</span><span role="cell" style="font-family:var(--m); font-size:12px; font-weight:600">{{r.r}}</span><span role="cell" style="color:#3a4048">{{r.b}}</span></div></sc-for>
+</div>
+</section>
+
+<section id="s8" aria-labelledby="h-s8" style="padding-top:40px">
+<div style="display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 14px; border-top:2px solid #14171a; padding-top:8px; margin-bottom:10px"><span style="font:600 13px var(--m)">§8</span><h2 id="h-s8" style="margin:0; font-size:18px">Price list</h2><span style="color:#59616b">Indicative list prices, excluding taxes. Annual billing in USD or IDR.</span></div>
+<div role="table" aria-label="Price list" style="border-top:1px solid #14171a; overflow-x:auto">
+<div role="row" style="display:grid; grid-template-columns:minmax(110px,0.8fr) minmax(130px,0.9fr) minmax(130px,0.9fr) minmax(280px,2.4fr); gap:12px; padding:5px 0; border-bottom:1px solid #14171a; font-weight:600"><span role="columnheader">Tier</span><span role="columnheader">USD</span><span role="columnheader">IDR, approx.</span><span role="columnheader">Scope</span></div>
+<sc-for list="{{price}}" as="r" hint-placeholder-count="4"><div role="row" style="display:grid; grid-template-columns:minmax(110px,0.8fr) minmax(130px,0.9fr) minmax(130px,0.9fr) minmax(280px,2.4fr); gap:12px; padding:6px 0; border-bottom:1px solid #e1e4e7"><span role="cell" style="font-weight:600">{{r.t}}</span><span role="cell" style="font-family:var(--m); font-size:12px">{{r.u}}</span><span role="cell" style="font-family:var(--m); font-size:12px">{{r.i}}</span><span role="cell" style="color:#3a4048">{{r.s}}</span></div></sc-for>
+</div>
+<div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; font-weight:600"><a href="#demo" style="display:inline-flex; align-items:center; min-height:44px; padding:0 16px; background:#14171a; color:#ffffff; text-decoration:none">Book a private demo</a><a href="#demo" style="display:inline-flex; align-items:center; min-height:44px; padding:0 16px; box-shadow:inset 0 0 0 1px #14171a; color:#14171a; text-decoration:none">Start a paid pilot</a></div>
+</section>
+
+<section aria-labelledby="h-s9" style="padding-top:40px">
+<div style="display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 14px; border-top:2px solid #14171a; padding-top:8px; margin-bottom:10px"><span style="font:600 13px var(--m)">§9</span><h2 id="h-s9" style="margin:0; font-size:18px">Questions procurement and IT ask first</h2></div>
+<dl style="margin:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr)); gap:0 28px">
+<sc-for list="{{faq}}" as="f" hint-placeholder-count="6"><div style="padding:8px 0; border-bottom:1px solid #e1e4e7"><dt style="font-weight:700">{{f.q}}</dt><dd style="margin:2px 0 0; color:#3a4048">{{f.a}}</dd></div></sc-for>
+</dl>
+</section>
+
+<section id="demo" aria-labelledby="h-demo" style="margin-top:40px; padding:16px; background:#14171a; color:#ffffff; display:flex; flex-wrap:wrap; align-items:center; gap:10px 24px">
+<h2 id="h-demo" style="margin:0; font-size:18px">Private demo on sample data, or on your file under NDA.</h2>
+<div style="display:flex; flex-wrap:wrap; gap:8px; margin-left:auto; font-weight:600"><a href="#demo" style="display:inline-flex; align-items:center; min-height:44px; padding:0 16px; background:#ffffff; color:#14171a; text-decoration:none">Book a private demo</a><a href="#demo" style="display:inline-flex; align-items:center; min-height:44px; padding:0 16px; box-shadow:inset 0 0 0 1px #ffffff; color:#ffffff; text-decoration:none">Start a paid pilot</a></div>
+</section>
+<p style="margin:10px 0 0; font:400 11px var(--m); color:#59616b">Figures read off screens captured 15 Nov 2026 from the running app: built-in "Offshore installation campaign (sample)", 80 activities; Oracle's public P6 demo file EC00610. Dates on sample screens are 2020. No client data.</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":7400}}'>
+class Component extends DCLogic {
+  kv(rows) { return rows.map(([k, v]) => ({ k, v })); }
+  screens() {
+    const kv = (r) => this.kv(r);
+    return [
+      { id: 'gantt', label: 'Schedule · critical', url: '/_blob/1e1be43352b3e85bee7c590ce6696b21', alt: 'Gantt filtered to the 19 critical activities of the sample, red bars from 01-Jan-20 to handover on 03-Mar-20, deadline line at working day 85; status bar DUR 63 d, BAC USD 19.52m, OVERLOAD 48, FINISH 03-Mar-20.', facts: kv([['Filter', '19 activities · 61 rows hidden'], ['Project', '63d · 01-Jan-20 → 03-Mar-20'], ['Jacket platform 3', '26d · 04-Jan-20 → 29-Jan-20'], ['Topsides platform 3', '28d · 30-Jan-20 → 26-Feb-20'], ['Status bar', 'DUR 63 d · BAC USD 19.52m · OVERLOAD 48'], ['Deadline line', 'wd85']]) },
+      { id: 'ans', label: 'Skedy · answer', url: '/_blob/7b6fb3db6b0715e874dd3898f22ea4c2', alt: 'Skedy answers Which activity is causing the most delay: 1 tool call q:drag in 0.2 s, answered from 5 sources; highest removal-based drag P3J10, P3J30, P3T50, P3T80 and P3T90, each +4d, USD 160k.', facts: kv([['Question', 'Which activity is causing the most delay?'], ['Trace', '1 tool call · q:drag · 0.2 s'], ['Sources', '5'], ['Top drag', 'P3J10 Load out jacket 3 · +4d · USD 160k'], ['Also +4d', 'P3J30 · P3T50 · P3T80 · P3T90'], ['Engine', 'Rules, no model connected']]) },
+      { id: 'det', label: 'Import · detect', url: '/_blob/68a93a672a1097870853c5d62d760ab5', alt: 'Import wizard step 1 on Oracle’s public P6 demo file EC00610.xer, 258 KB: 3 of 3 file checks passed; 131 activities, 212 links, 24 resources, 3 calendars, data date 2011-05-01; preview, nothing written.', facts: kv([['File', 'EC00610.xer · 258 KB · cp1252 · CRLF'], ['Checks', '3 of 3 passed'], ['Counts', '131 act · 212 links · 24 res · 3 cal'], ['Task types', 'FinMile 11 · Mile 3 · Task 117'], ['Data date', '2011-05-01'], ['State', 'preview, nothing written']]) },
+      { id: 'dry', label: 'Import · dry run', url: '/_blob/ad0c6bc75eee72e24ffa53f824da83ea', alt: 'Import wizard step 3, dry run, nothing loaded yet: per-table rows read, created and dropped; validator 0 findings; carried, not scheduled 5; lost 30.', facts: kv([['TASK', '131 / 131 / 0'], ['TASKPRED', '212 / 212 / 0'], ['RSRC', '29 / 24 / 5'], ['TASKRSRC', '417 / 315 / 102'], ['CALENDAR · PROJWBS', '3 / 3 / 0 · 17 / 17 / 0'], ['Validator', '0 findings · carried 5 · lost 30']]) },
+      { id: 'drag', label: 'Drag lab', url: '/_blob/a17c6699b0b52a75cf90c525afc65c98', alt: 'SolvaDrag on the current dataset with its definition panel, the drag table sorted by drag, and the acceleration what-if with net payoff plus USD 60k.', facts: kv([['Mode', 'CPM drag, removal-based'], ['Cost basis', 'drag × USD 40k/day'], ['+4d each', 'P3J10 · P3J30 · P3T50 · P3T80 · P3T90'], ['+3d each', 'M020 · P3J70 · P3T60'], ['What-if', 'P1J50 −1d · net +USD 60k'], ['Not run', 'AIRL drag (offered)']]) },
+      { id: 'net', label: 'Network · AON', url: '/_blob/7ac18a32cb11379caa563a89cdc62c96', alt: 'Layered activity-on-node network of the sample: the critical chain from M010 through P3J10, P3J20 and P3J30 in red; SS links dashed with lag +1.', facts: kv([['Shown', '80 of 80 activities'], ['Layout', 'layered AON'], ['Rank', 'longest predecessor chain'], ['Critical', 'node and link in red'], ['Dashed', 'SS / FF / SF, lag shown'], ['Note', 'P3J30 at 5 wd: after Skedy edit']]) }
+    ];
+  }
+  renderVals() {
+    const st = this.state || {};
+    const kv = (r) => this.kv(r);
+    const tab = st.tab || 'gantt';
+    const tabs = this.screens().map((t, i) => ({ ...t, no: '1.' + (i + 1), pick: () => this.setState({ tab: t.id }), on: t.id === tab ? 'true' : 'false', look: t.id === tab ? 'background:#14171a;color:#ffffff' : 'background:#ffffff;color:#14171a' }));
+    const cmp = st.cmp == null ? 50 : st.cmp;
+    const pass = 'color:#067647', fail = 'color:#b42318', mut = 'color:#59616b';
+    return {
+      tabs, cmp,
+      cur: tabs.find((t) => t.id === tab),
+      clip: 'inset(0 ' + (100 - cmp) + '% 0 0)',
+      cmpTxt: cmp + '% before',
+      onCmp: (e) => this.setState({ cmp: Number(e.target.value) }),
+      facts0: kv([['Runs on', 'Your laptop (served from localhost) · your server (self-hosted) · one offline file'], ['Schedule data sent to us', 'None'], ['Telemetry', 'None. Crash reports off by default, copy-only'], ['Assistant', 'Off until switched on · rules out of the box · proposes only'], ['Formats', 'XER · P6 XML · MS Project XML, in and out'], ['Languages', 'English · Bahasa Indonesia']]),
+      res: [['HLV', 'Heavy-lift vessel', 1, 5, 4, 1, 0], ['PLV', 'Pipelay vessel', 1, 1, 0, 1, 0], ['AHT', 'Anchor-handling tug', 3, 13, 10, 3, 0], ['DSV', 'Dive support vessel', 1, 3, 2, 1, 0], ['HUC', 'Hook-up crew', 6, 12, 6, 6, 0], ['COM', 'Commissioning', 4, 6, 2, 4, 0], ['YRD', 'Fabrication yard', 6, 18, 12, 6, 0]].map(([c, n, a, pb, db, pa, da]) => ({ c, n, a, pb, db, pa, da, dl: db > 0 ? fail : '' })),
+      tot: kv([['Overloaded res-days', '48 → 0'], ['Overload flags', '7 → 0'], ['Duration', '63 d → 100 d (Δ CPM +37 d)'], ['Finish', '03-Mar-20 → 09-Apr-20'], ['Then Optimize', '100 d → 85 d · overload 0 · 25-Mar-20'], ['Search', '600 solutions · about 3 s · this sample only']]),
+      prop: kv([['Typed', '"Shorten #P3J30 by 2 days"'], ['Read by', 'Rules · 0.1 s (no model connected)'], ['Project duration', '63d to 61d (−2d)'], ['Finish', '01-Mar-20'], ['Cost', '45027000 to 43796000 (−1231000)'], ['Overloaded res-days', '48 to 49 (+1)'], ['Change', 'P3J30 Tow jacket 3 to field · duration 7d → 5d'], ['Status', '"Nothing is written until you accept."'], ['Commit rule', '"Accept commits 1 changes. Reject writes nothing."'], ['After Accept', '"Accepted · 63 → 61 d · Undo"']]),
+      dcma: [['1', 'Logic', '0', '80', '0.0%', '≤ 5%', 'pass'], ['2', 'Leads', '0', '110', '0.0%', '= 0%', 'pass'], ['3', 'Lags', '9', '110', '8.2%', '≤ 5%', 'fail'], ['4', 'Relationship types · FS share', '101', '110', '91.8%', '≥ 90%', 'pass'], ['10', 'Resources', '3', '80', '3.8%', 'info only', 'info'], ['12', 'Critical path test', '+10', '—', '+10', 'finish moves', 'pass'], ['11 13 14', 'Missed tasks · CPLI · BEI', '—', '—', '—', 'no baseline', 'n/c']].map(([n, c, num, den, v, t, res]) => ({ n, c, num, den, v, t, res, col: res === 'pass' ? pass : res === 'fail' ? fail : mut })),
+      pct: [['P10', '30/03', '01/04', '23/03'], ['P50', '05/04', '07/04', '29/03'], ['P80', '11/04', '11/04', '03/04'], ['P90', '14/04', '14/04', '06/04']].map(([p, a, b, c]) => ({ p, a, b, c })),
+      tia: kv([['Event', 'EV-01 Late approval of jacket 3 sea-fastening design, typed in for this capture'], ['Fragnet', 'F-01 Wait for sea-fastening design approval · 8 d'], ['Tie-ins', 'P3J10 → F-01 FS · F-01 → P3J20 FS'], ['Method', 'AACE MIP 3.6 / 3.7, sequential 3.7'], ['Impact', 'P3T99 +8 · L099 +8 · Σ finish +8 wd · not saved']]),
+      drag: kv([['+4d · USD 160k', 'P3J10 · P3J30 · P3T50 · P3T80 · P3T90'], ['+3d · USD 120k', 'M020 · P3J70 · P3T60'], ['+2d · USD 80k', 'P3J20 · P3J50 · P3J64 · P3T40'], ['+1d · USD 40k', 'D020 · P3J80'], ['What-if P1J50', 'time + LD USD 130k − crash USD 70k = +USD 60k']]),
+      sec: [['No telemetry', 'Yes. No tracking libraries in the app', 'Static scan in our test suite'], ['Crash reports', 'Off by default, copy-only; nothing is sent', 'Our test suite'], ['Self-hosted containers', 'Read-only, all Linux capabilities dropped, no published app port, database on 127.0.0.1', 'Our deploy compose files'], ['Sign-in', 'OIDC single sign-on (Microsoft Entra ID, Google) or magic link; invite-only', 'Sign-in tests'], ['Roles', 'Owner, editor, approver, viewer, checked by the server', 'Role tests'], ['Audit log', 'Append-only; triggers refuse UPDATE and DELETE', 'Audit-log test'], ['Backups', 'Daily, AES-256-GCM, kept 30 days, restore-tested weekly', 'Backup and restore test'], ['AI keys and calls', 'Keys sealed with AES-256-GCM on the server; calls only to hosts you allow', 'Outbound host guard tests'], ['ISO 27001 / SOC 2', 'Not held', 'We answer your questionnaire in writing'], ['App storage encryption', 'Not done by the app: use your disk encryption', '—'], ['Review signatures', 'Recorded approvals bound to a SHA-256 hash, not certified e-signatures', '—'], ['SAML', 'Not built; single sign-on is OIDC', '—']].map(([c, s, e], i) => ({ c, s, e, col: i >= 8 ? fail : '' })),
+      bench: [['PSPLIB j12051_2', '227 d', 'Replayed on every test run. P6 312 d, Spider 249 d: PlanLab’s published figures. Best known 220 d'], ['PSPLIB j30', '436 / 480', 'Proven optimum reached, 1,500 evaluations'], ['CPM speed', '46 ms', '2,880 activities, real project file'], ['P6 round trip', '52 / 52', 'Real P6 projects, exact; our own library'], ['P6 import time', '276 s → 56 s', 'The same 52 files, same machine'], ['Spider CPM', '131 / 131', 'Exact, max deviation 0.0006 h'], ['Spider RSC', '11 / 11', 'Within 0.5 h of Spider’s exports'], ['DCMA vs Acumen Fuse', '204 / 204', 'Reference checks agree'], ['Monte Carlo', 'same hash', 'Same seed on 1, 4 or 8 workers']].map(([t, r, b]) => ({ t, r, b })),
+      price: [['Planner', '1,200 / user / yr', '19.8 million', 'CPM, levelling, optimisation, XER and XML in and out, DCMA 14, assistant on rules, a local model or your own key'], ['Project team', '9,000 / yr', '148.5 million', 'Up to 10 users. Everything in Planner, plus Monte Carlo, delay analysis, reviews and sign-off, self-hosted install'], ['Enterprise', 'from 48,000 / yr', '792 million', 'Up to 40 users. On-premise or private cloud, OIDC SSO, server-enforced roles, questionnaire, NDA and DPA'], ['Paid pilot', '6,000 once', '—', '6 to 8 weeks, one live project; credited to the first year if converted within 60 days']].map(([t, u, i, s]) => ({ t, u, i, s })),
+      faq: [
+        { q: 'Will you complete our security questionnaire?', a: 'Yes, in writing, before the demo if you like. We say plainly what we hold and what we don’t.' },
+        { q: 'Will you sign an NDA before we share a schedule?', a: 'Yes, always first. Until then we demo on sample projects.' },
+        { q: 'Can it run fully on-premise?', a: 'Yes: self-hosted Docker on your server, or the offline single-file edition for site laptops.' },
+        { q: 'How close is it to Primavera P6?', a: 'Exact round trip on our own 52 real P6 projects. The demo file in §1 was written by P6 v25.12, outside the supported v7 to v23 range; the wizard lists the differences first.' },
+        { q: 'What does the AI see?', a: 'Nothing until you switch it on. A local model keeps the project on the machine; with your own key, the provider you chose receives what you send.' },
+        { q: 'Is the app in Bahasa Indonesia?', a: 'Yes. The interface ships in English and Bahasa Indonesia.' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
