@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Skedy">
+  <title>Skedy</title>
+  <defs>
+    <linearGradient id="skg-h-body" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0ea5a4"/>
+      <stop offset="1" stop-color="#4f46e5"/>
+    </linearGradient>
+    <linearGradient id="skg-h-hl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".3"/>
+      <stop offset=".45" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="skg-h-screen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c2850"/>
+      <stop offset="1" stop-color="#0a0f24"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#skg-h-body)"/>
+  <rect width="64" height="64" rx="15" fill="url(#skg-h-hl)"/>
+  <rect x="7.5" y="17.5" width="49" height="38" rx="11.5" fill="#0b1240" fill-opacity=".3"/>
+  <rect x="8" y="18" width="48" height="37" rx="11" fill="url(#skg-h-screen)"/>
+  <rect x="20" y="25" width="8" height="14" rx="4" fill="#fff"/>
+  <rect x="36" y="25" width="8" height="14" rx="4" fill="#fff"/>
+  <path d="M27 45Q32 49 37 45" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/>
+  <rect x="28.5" y="5.5" width="7" height="7" rx="1.6" transform="rotate(45 32 9)" fill="#fff"/>
+</svg>
