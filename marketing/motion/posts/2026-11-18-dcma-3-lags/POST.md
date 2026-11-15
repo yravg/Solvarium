@@ -1,11 +1,11 @@
 # 2026-11-18 · DCMA #3: name the wait (tip, Wednesday)
 
 **Files** (renders in `out/`, gitignored; rebuild with `bash ../../tools/prep.sh <frame>` then `bash ../../tools/om.sh render <frame>`):
-- `4x5/out/4x5-v2.mp4` · 1080x1350 · 20.8 s → LinkedIn, X, Instagram feed, Facebook feed
-- `9x16/out/9x16-v4.mp4` · 1080x1920 · 20.8 s → Instagram Reels and Stories, TikTok, YouTube Shorts
+- `4x5/out/4x5-v3.mp4` · 1080x1350 · 20.8 s → LinkedIn, X, Instagram feed, Facebook feed
+- `9x16/out/9x16-v9.mp4` · 1080x1920 · 20.8 s → Instagram Reels and Stories, TikTok, YouTube Shorts
 
-**Claims used:** C15, C16, C17, C22, C23, C24, C34 (caption only). Sample project: on screen ("Sample project" tag) and in every caption.
-**Review:** not yet reviewed by a fresh reviewer (gate 7 is the lead's).
+**Claims used:** C15, C16, C17, C22, C23, C24, C64 (numbers inside the real captures), C34 (caption only). Sample project: on screen for the whole film (the "Sample project" tag in the fixed header row) and in every caption.
+**Review:** round 1 RETURN (see `review.md`); round 2 rebuilt from its notes, waiting for a new fresh reviewer (gate 7 is the lead's).
 
 ## LinkedIn
 DCMA #3 allows lags on at most 5 % of relationships. The reason is simple: a lag is a wait with no name, and a reviewer cannot ask about what they cannot see.
