@@ -6,15 +6,15 @@ Captions are copied from `calendar.json` (no factual change needed). The YouTube
 
 | Platform | File | Frame |
 |---|---|---|
-| LinkedIn (feed video) | `4x5/out/4x5-v7.mp4` | 1080 x 1350, 23.0 s |
-| X | `4x5/out/4x5-v7.mp4` | 1080 x 1350, 23.0 s |
-| Instagram feed | `4x5/out/4x5-v7.mp4` | 1080 x 1350, 23.0 s |
-| Facebook feed | `4x5/out/4x5-v7.mp4` | 1080 x 1350, 23.0 s |
-| Instagram Reels, Stories | `9x16/out/9x16-v11.mp4` | 1080 x 1920, 23.0 s |
-| TikTok | `9x16/out/9x16-v11.mp4` | 1080 x 1920, 23.0 s |
-| YouTube Shorts | `9x16/out/9x16-v11.mp4` | 1080 x 1920, 23.0 s |
+| LinkedIn (feed video) | `4x5/out/4x5-v10.mp4` | 1080 x 1350, 23.0 s |
+| X | `4x5/out/4x5-v10.mp4` | 1080 x 1350, 23.0 s |
+| Instagram feed | `4x5/out/4x5-v10.mp4` | 1080 x 1350, 23.0 s |
+| Facebook feed | `4x5/out/4x5-v10.mp4` | 1080 x 1350, 23.0 s |
+| Instagram Reels, Stories | `9x16/out/9x16-v13.mp4` | 1080 x 1920, 23.0 s |
+| TikTok | `9x16/out/9x16-v13.mp4` | 1080 x 1920, 23.0 s |
+| YouTube Shorts | `9x16/out/9x16-v13.mp4` | 1080 x 1920, 23.0 s |
 
-Renders live in `out/` (gitignored). Cover frame: frame 0 (the 92 bar, the line, the source line).
+Renders live in `out/` (gitignored). Round 2 renders (after fresh review round 1). Cover frame: frame 0 (lockup, "The critical path says 92 days", the C01 subtitle, the 92 bar and the hatched overload on R1-R4 with the legend).
 
 ## LinkedIn
 
@@ -89,6 +89,6 @@ Description: Public test schedule PSPLIB j12051_2, 120 activities, 4 shared reso
 
 ## Claims used
 
-C01 (j12051_2: 120 activities, 4 resources), C02 (critical path 92), C03 (one serial levelling pass 267), C04 (the stored 227 d order, in the setting line), C05 (226, warm start, seed 12, 21,000 evaluations, as corrected in claims.md; the order passes the audit: "audit clean" on screen), C06 (best known 220, posted 2020; 6 days above), C13 (same seed, same schedule: LinkedIn), C48 (building in public, follow), C53 (second opinion: LinkedIn). No PlanLab, P6 or Spider number; no percentage.
+C01 (j12051_2: a public benchmark schedule, 120 activities, 4 shared resources; lane tags R1 14, R2-R4 15), C02 (critical path 92), C03 (one serial levelling pass 267), C04 (the stored order, on screen in plain words: "warm start from a saved 227-day schedule"), C05 (226, seed 12, 21,000 evaluations; "audit clean" after the playhead), C06 (best known 220, posted 2020, "not proven optimal"; +6 days), C13 (on screen: "Same seed, same budget: 226 days, every run."; LinkedIn), C48 (follow line on the end card and in captions), C53 (second opinion: LinkedIn). No PlanLab, P6 or Spider number; no percentage.
 
 Sample project: not applicable (PSPLIB is a public benchmark, claim C01 "Sample: No").

@@ -8,18 +8,19 @@
   {"id":"h3b","type":"string","label":"One pass line 2","default":"267 days","group":"words"},
   {"id":"h4a","type":"string","label":"Search line 1","default":"Solvarium’s search:","group":"words"},
   {"id":"h4b","type":"string","label":"Search line 2","default":"226 days","group":"words"},
-  {"id":"h5a","type":"string","label":"Best known line 1","default":"Best known:","group":"words"},
-  {"id":"h5b","type":"string","label":"Best known line 2","default":"220 days","group":"words"},
+  {"id":"h5a","type":"string","label":"Best known line 1","default":"Best known on PSPLIB:","group":"words"},
+  {"id":"h5b","type":"string","label":"Best known line 2","default":"220 days, posted 2020","group":"words"},
   {"id":"h6a","type":"string","label":"Gap line 1","default":"+6 days.","group":"words"},
   {"id":"h6b","type":"string","label":"Gap line 2","default":"We show that too","group":"words"},
-  {"id":"h7a","type":"string","label":"Rerun line 1","default":"Rerun it: PSPLIB","group":"words"},
-  {"id":"h7b","type":"string","label":"Rerun line 2","default":"j12051_2 · seed 12","group":"words"},
-  {"id":"src","type":"string","label":"Source line","default":"PSPLIB j12051_2 · 120 activities · 4 resources","group":"words"},
-  {"id":"set1","type":"string","label":"Setting line 1","default":"warm start from the stored 227 d order","group":"words"},
+  {"id":"h7a","type":"string","label":"Repeat line 1","default":"Same seed, same budget:","group":"words"},
+  {"id":"h7b","type":"string","label":"Repeat line 2","default":"226 days, every run.","group":"words"},
+  {"id":"src1","type":"string","label":"Subtitle 1","default":"PSPLIB j12051_2 · a public benchmark schedule","group":"words"},
+  {"id":"src2","type":"string","label":"Subtitle 2","default":"120 activities · 4 shared resources","group":"words"},
+  {"id":"set1","type":"string","label":"Setting line 1","default":"warm start from a saved 227-day schedule","group":"words"},
   {"id":"set2","type":"string","label":"Setting line 2","default":"seed 12 · 21,000 evaluations","group":"words"},
   {"id":"bestKnown","type":"number","label":"Best known (PSPLIB)","default":220,"min":1,"max":400,"step":1,"group":"data"},
   {"id":"tagline","type":"string","label":"Tagline","default":"Scheduling & Planning Intelligence","group":"end"},
-  {"id":"cta","type":"string","label":"Follow line","default":"Follow for one planning fix a day","group":"end"},
+  {"id":"cta","type":"string","label":"Follow line","default":"Follow: one benchmark, tip or fix a day","group":"end"},
   {"id":"endHold","type":"number","label":"End hold (s)","default":2.5,"min":1.5,"max":6,"step":0.1,"group":"timing"}
 ]'>
 <head>
@@ -37,7 +38,7 @@
   #film { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--sv-ink); color: var(--sv-white);
           font-family: var(--sv-font); font-feature-settings: "tnum" 1, "cv11" 1; }
   .hl { position: absolute; left: 0; top: 0; }
-  .hl .ln { display: block; overflow: hidden; padding: .12em 0 .16em; margin: -.12em 0 -.16em; white-space: nowrap; }
+  .hl .ln { display: block; white-space: nowrap; }
   .hl .in { display: block; font-weight: 800; letter-spacing: -.025em; }
   .hl .k-teal { color: var(--sv-teal); }
   .hl .k-soft { color: var(--sv-indigo-soft); }
@@ -47,24 +48,24 @@
   #vp { position: absolute; left: 0; right: 0; bottom: 0; overflow: hidden; }
   #world { position: absolute; left: 0; top: 0; width: 1080px; transform-origin: 0 0; will-change: transform; }
   #chart { position: absolute; left: 0; top: 0; overflow: visible; }
-  .num { position: absolute; left: 0; top: 0; font-weight: 900; line-height: 1; letter-spacing: -.04em; white-space: nowrap;
+  .num { position: absolute; left: 0; top: 0; font-weight: 900; line-height: .76; letter-spacing: -.04em; white-space: nowrap;
          font-variant-numeric: tabular-nums; transform-origin: 0 100%; }
-  .num .mask { display: block; overflow: hidden; height: 1em; }
-  .num .dg { display: block; height: 1em; }
-  .num .mask { position: relative; }
+  .num .mask { display: block; overflow: hidden; height: .76em; position: relative; }
+  .num .dg { display: block; height: .76em; }   /* the box hugs the digits: baseline .745 em below its top */
   #numB2 { position: absolute; left: 0; top: 0; }
-  #tagBest { text-align: right; }
-  #tagOver svg { vertical-align: -4px; margin-right: 12px; }
+  .lbl, .tag { position: absolute; left: 0; top: 0; font-weight: 600; white-space: nowrap; }
+  .right { text-align: right; }
+  #tagOver svg { vertical-align: -5px; margin-right: 12px; }
   #tagAudit { display: flex; align-items: center; gap: 12px; }
-  .lbl { position: absolute; left: 0; top: 0; font-weight: 600; white-space: nowrap; }
-  .tag { position: absolute; left: 0; top: 0; font-weight: 600; white-space: nowrap; }
   .ax { position: absolute; top: 0; font-weight: 500; color: var(--sv-muted-dark); white-space: nowrap; transform: translateX(-50%); }
+  #lockH { position: absolute; display: flex; align-items: center; gap: 12px; }
+  #lockH .word { font-weight: 700; letter-spacing: -.02em; }
   #end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; }
   #end .lock { display: flex; align-items: center; gap: 30px; }
   #end img { display: block; }
   #end .word { font-weight: 700; letter-spacing: -.02em; }
   #end .tag2 { color: var(--sv-muted-dark); font-weight: 500; margin-top: 26px; }
-  #end .cta { color: var(--sv-teal-soft); font-weight: 600; margin-top: 64px; }
+  #end .cta { color: var(--sv-teal-soft); font-weight: 600; margin-top: 64px; text-align: center; line-height: 1.25; }
 </style>
 </head>
 <body>
@@ -85,29 +86,30 @@
         <g id="rows"></g>
         <g id="best"></g>
       </svg>
-      <div id="axisLabels"></div>
+      <div id="axisLabels" data-om-id="axis"></div>
       <div class="lbl" id="lblA" data-om-id="label-cpm">Critical path</div>
       <div class="lbl" id="lblB1" data-om-id="label-onepass">One levelling pass</div>
       <div class="lbl" id="lblB2" data-om-id="label-search">Solvarium’s search</div>
-      <div class="num" id="numA" data-om-id="num-cpm"><span class="dg" id="numAtxt">92</span></div>
+      <div class="num" id="numA" data-om-id="num-cpm"><span class="dg">92</span></div>
       <div class="num" id="numB" data-om-id="num-levelled"><span class="mask"><span class="dg" id="numB1">267</span><span class="dg" id="numB2">226</span></span></div>
       <div class="tag" id="tag267" data-om-id="tag-onepass">one pass 267</div>
-      <div class="tag" id="tagBest" data-om-id="tag-best"><span id="tagBest1">Best known 220</span><br><span id="tagBest2">PSPLIB, 2020</span></div>
+      <div class="tag right" id="tagBest" data-om-id="tag-best"><span id="tagBest1"></span><br><span id="tagBest2">not proven optimal</span></div>
       <div class="tag" id="tagGap" data-om-id="tag-gap">+6 d</div>
-      <div id="laneTags"></div>
-      <div class="tag" id="tagAudit" data-om-id="tag-audit"><svg width="34" height="34" viewBox="0 0 34 34"><circle cx="17" cy="17" r="16" fill="#0ea5a4"/><path d="M9.5 17.5l5 5 10-11" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>audit clean</span></div>
-      <div class="tag" id="tagOver" data-om-id="tag-over-capacity"><svg width="30" height="30" viewBox="0 0 30 30"><rect width="30" height="30" fill="url(#hatch)"/></svg>over capacity</div>
+      <div id="laneTags" data-om-id="lane-tags"></div>
+      <div class="tag" id="tagAudit" data-om-id="tag-audit"><svg width="36" height="36" viewBox="0 0 34 34"><circle cx="17" cy="17" r="16" fill="#0ea5a4"/><path d="M9.5 17.5l5 5 10-11" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>audit clean</span></div>
+      <div class="tag" id="tagOver" data-om-id="tag-over-capacity"><svg width="34" height="34" viewBox="0 0 30 30"><rect width="30" height="30" fill="url(#hatch)"/></svg>over capacity</div>
     </div>
   </div>
 
   <div id="hls"></div>
-  <div class="small" id="smallSrc" data-om-id="source-line"><span class="ln"><span class="in" data-var-text="src"></span></span></div>
+  <div class="small" id="smallSrc" data-om-id="source-line"><span class="ln"><span class="in" data-var-text="src1"></span></span><span class="ln"><span class="in" data-var-text="src2"></span></span></div>
   <div class="small" id="smallSet" data-om-id="setting-line"><span class="ln"><span class="in" data-var-text="set1"></span></span><span class="ln"><span class="in" data-var-text="set2"></span></span></div>
+  <div id="lockH" data-om-id="lockup-header"><img id="markH" src="assets/brand/solvarium-mark.svg" alt="Solvarium mark"><span class="word">Solvarium</span></div>
 
   <div id="end" data-om-id="end-card">
     <div class="lock"><img id="mark" src="assets/brand/solvarium-mark.svg" alt="Solvarium mark" data-om-id="mark"><span class="word" data-om-id="wordmark">Solvarium</span></div>
     <div class="tag2" data-om-id="tagline" data-var-text="tagline"></div>
-    <div class="cta" data-om-id="cta" data-var-text="cta"></div>
+    <div class="cta" data-om-id="cta"></div>
   </div>
 </div>
 
@@ -119,15 +121,15 @@ L:1/8
 Q:1/4=120
 K:Am
 V:MA inst=marimba gain=0.7
-[M:10/8] !mark:hook! !mp! A,CEAECA,CA,C | [M:10/8] !mark:hit! !mf! A,CEA F,A,CFCA, | [M:14/8] !mark:onepass! !f! A,CEAECA,C F,A,CFCA, | [M:16/8] !mark:search! !ff! CEGcGECE F,A,CFCA,F,A, | [M:2/8] !mark:stop! z2 | [M:8/8] !mark:best! !mp! CEGc z4 | [M:10/8] !mark:gap! !mf! G,B,DGDB,G,B,G,B, | [M:12/8] !mark:poster! !mp! F,A,CFCA, G,B,DGDB, | [M:10/8] !mark:end! !mf! CEGc gecG [CEGc]2 |
+[M:4/8] !mark:hook! !mp! A,CEA | [M:16/8] !mark:hit! !mf! A,CEAEC F,A,CFCA,F,A,F,A, | [M:14/8] !mark:onepass! !f! A,CEAECA,C F,A,CFCA, | [M:16/8] !mark:search! !ff! CEGcGECE F,A,CFCA,F,A, | [M:2/8] !mark:stop! z2 | [M:8/8] !mark:best! !mp! CEGc z4 | [M:10/8] !mark:gap! !mf! G,B,DGDB,G,B,G,B, | [M:12/8] !mark:poster! !mp! F,A,CFCA, G,B,DGDB, | [M:10/8] !mark:end! !mf! CEGc gecG [CEGc]2 |
 V:MB inst=marimba gain=0.5
-[M:10/8] z10 | [M:10/8] zEzA zCzFzC | [M:14/8] zEzAzEzA zCzFzC | [M:16/8] zGzczGzc zCzFzCzF | [M:2/8] z2 | [M:8/8] z8 | [M:10/8] zDzGzDzGzD | [M:12/8] z12 | [M:10/8] z10 |
+[M:4/8] z4 | [M:16/8] zEzAzE zCzFzCzFzC | [M:14/8] zEzAzEzA zCzFzC | [M:16/8] zGzczGzc zCzFzCzF | [M:2/8] z2 | [M:8/8] z8 | [M:10/8] zDzGzDzGzD | [M:12/8] z12 | [M:10/8] z10 |
 V:PN inst=piano gain=0.5
-[M:10/8] z6 [A,,E,A,]4 | [M:10/8] [A,,E,A,]4 [F,,C,F,]6 | [M:14/8] [A,,E,A,]8 [F,,C,F,]6 | [M:16/8] [C,G,C]8 [F,,C,F,]8 | [M:2/8] z2 | [M:8/8] [C,G,C]8 | [M:10/8] [G,,D,G,]10 | [M:12/8] [F,,C,F,]6 [G,,D,G,]6 | [M:10/8] [C,G,C]10 |
+[M:4/8] z4 | [M:16/8] [A,,E,A,]6 [F,,C,F,]10 | [M:14/8] [A,,E,A,]8 [F,,C,F,]6 | [M:16/8] [C,G,C]8 [F,,C,F,]8 | [M:2/8] z2 | [M:8/8] [C,G,C]8 | [M:10/8] [G,,D,G,]10 | [M:12/8] [F,,C,F,]6 [G,,D,G,]6 | [M:10/8] [C,G,C]10 |
 V:ST inst=strings gain=0.35
-[M:10/8] z10 | [M:10/8] [Ace]4 [Acf]6 | [M:14/8] [Ace]8 [Acf]6 | [M:16/8] [ceg]8 [Acf]8 | [M:2/8] z2 | [M:8/8] z8 | [M:10/8] [Bdg]10 | [M:12/8] [Acf]6 [Bdg]6 | [M:10/8] [ceg]10 |
+[M:4/8] z4 | [M:16/8] [Ace]6 [Acf]10 | [M:14/8] [Ace]8 [Acf]6 | [M:16/8] [ceg]8 [Acf]8 | [M:2/8] z2 | [M:8/8] z8 | [M:10/8] [Bdg]10 | [M:12/8] [Acf]6 [Bdg]6 | [M:10/8] [ceg]10 |
 V:PZ inst=pizz gain=0.6
-[M:10/8] z10 | [M:10/8] A,,2 A,,2 F,,2 F,,2 F,,2 | [M:14/8] A,,2 A,,2 A,,2 A,,2 F,,2 F,,2 F,,2 | [M:16/8] C,2 C,2 C,2 C,2 F,,2 F,,2 F,,2 F,,2 | [M:2/8] z2 | [M:8/8] z8 | [M:10/8] G,,2 G,,2 G,,2 G,,2 G,,2 | [M:12/8] z12 | [M:10/8] C,2 z8 |
+[M:4/8] z4 | [M:16/8] A,,2 A,,2 A,,2 F,,2 F,,2 F,,2 F,,2 F,,2 | [M:14/8] A,,2 A,,2 A,,2 A,,2 F,,2 F,,2 F,,2 | [M:16/8] C,2 C,2 C,2 C,2 F,,2 F,,2 F,,2 F,,2 | [M:2/8] z2 | [M:8/8] z8 | [M:10/8] G,,2 G,,2 G,,2 G,,2 G,,2 | [M:12/8] z12 | [M:10/8] C,2 z8 |
 </script>
 
 <script>
@@ -136,25 +138,27 @@ V:PZ inst=pizz gain=0.6
   const D = window.SV_DATA;
   const root = document.getElementById('film');
   const W = 1080, H = +root.dataset.height, TALL = H > 1500;
-  // One layout per frame; the timeline below is shared. 9:16 keeps essentials in x 56-940, y 250-1480.
+  // One layout per frame; the timeline is shared. Every small line is 40 px or more.
+  // 9:16 keeps everything that matters in y 250-1480 and, below y 900, left of x 900.
   const L = TALL ? {
-    mx: 64, hlTop: 290, hlSize: 80, smTop: 486, smSize: 34, vpTop: 590,
-    axTop: 600, axY: 650, x0: 64, k: 2.2,
-    A: { lblTop: 676, barTop: 726, barH: 64 }, B: { lblTop: 850, barTop: 900, barH: 64 },
-    lanes: { base0: 1150, pitch: 64, capH: 38 }, numBig: 236, numSmall: 120, lblSize: 34, tagSize: 32, axSize: 30,
-    camHit: { s: 1.22, fx: 64, fy: 905 }, dropDy: 320, camHero: { s: 1 }, drift: { fx: 122, fy: 689, max: 1.06 }, hook: { fx: 122, s1: 1.04, s2: 1.06 }, hitDrift: 1.06, camGap: { s: 1.5, cx: 480, cy: 1030 },
-    shake: 9, pan: true, dropAll: true, punch: .08,
+    mx: 64, lockY: 262, lockMark: 44, lockFs: 32, hlTop: 318, hlSize: 76, smTop: 494, smSize: 40, vpTop: 604,
+    axTop: 612, axY: 668, x0: 64, k: 2.5, axMax: 270,
+    A: { lblTop: 680, barTop: 726, barH: 56 }, B: { lblTop: 788, barTop: 840, barH: 56 },
+    lanes: { base0: 1100, pitch: 80, capH: 58 }, numBig: 236, numSmall: 120, txt: 40, gapFs: 48,
+    tag267Right: 900, auditX: 520,
+    anc: { fx: 64, fy: 837 }, sMax: 1.035, ctr: { fx: 540, fy: 1035 }, sOut: .975, shake: { base: 8, A: 7 }, recoil: .85, camGap: { s: 1.36, cx: 465, cy: 890 },
     endMark: 176, endWord: 112, endTag: 42, endCta: 44, endShift: -40,
   } : {
-    mx: 72, hlTop: 84, hlSize: 76, smTop: 268, smSize: 32, vpTop: 372,
-    axTop: 388, axY: 434, x0: 72, k: 2.5,
-    A: { lblTop: 452, barTop: 496, barH: 60 }, B: { lblTop: 612, barTop: 668, barH: 60 },
-    lanes: { base0: 960, pitch: 78, capH: 46 }, numBig: 220, numSmall: 132, lblSize: 32, tagSize: 32, axSize: 30,
-    camHit: { s: 1.3, fx: 72, fy: 650 }, dropDy: 150, shake: 6, pan: false, punch: 0, camHero: { s: 1.10 }, drift: { fx: 500, fy: 475, max: 1.10 }, hook: { fx: null, s1: 1.07, s2: 1.10 }, hitDrift: 1.06, camGap: { s: 1.75, cx: 540, cy: 861 },
+    mx: 72, lockY: 30, lockMark: 44, lockFs: 32, hlTop: 88, hlSize: 76, smTop: 262, smSize: 40, vpTop: 380,
+    axTop: 392, axY: 448, x0: 72, k: 2.5, axMax: 280,
+    A: { lblTop: 466, barTop: 514, barH: 56 }, B: { lblTop: 596, barTop: 644, barH: 56 },
+    lanes: { base0: 920, pitch: 74, capH: 50 }, numBig: 220, numSmall: 132, txt: 40, gapFs: 48,
+    tag267Right: 1008, auditX: 600,
+    anc: { fx: 72, fy: 640 }, sMax: 1.045, ctr: { fx: 540, fy: 826 }, sOut: .975, shake: { base: 12, A: 11 }, recoil: .85, camGap: { s: 1.4, cx: 526, cy: 860 },
     endMark: 168, endWord: 104, endTag: 40, endCta: 42, endShift: -20,
   };
-  const C = { teal: '#0ea5a4', soft: '#a5b4fc', indigo: '#4f46e5', tealSoft: '#99d9d8', muted: '#9aabc4', white: '#ffffff', ink: '#0f172a', ink2: '#1e293b' };
-  const MK = D.mk, BEST = V.bestKnown, AXMAX = 280;
+  const C = { teal: '#0ea5a4', soft: '#a5b4fc', indigo: '#4f46e5', tealSoft: '#99d9d8', muted: '#9aabc4', white: '#ffffff', ink: '#0f172a', crit: '#dc2626' };
+  const MK = D.mk, BEST = V.bestKnown, AXMAX = L.axMax;
   const X = (d) => L.x0 + d * L.k;
   const NS = 'http://www.w3.org/2000/svg';
   const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.appendChild(e); return e; };
@@ -167,92 +171,95 @@ V:PZ inst=pizz gain=0.6
     const ch = (s) => Math.round(lerp((a >> s) & 255, (b >> s) & 255, p));
     return '#' + ((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1); };
 
+  // ---------- the score of the picture (120 BPM, a beat is 0.5 s) ----------
+  OM.music({ bpm: 120 });
+  const B = (n) => n * 0.5;
+  const T = { flip: B(2), hit: B(2), onepass: B(10), search: B(17), land: B(19.2), set: B(19), stop: B(25), best: B(26), gap: B(30), poster: B(35), end: B(41) };
+  T.endAll = T.end + V.endHold;
+
   // ---------- static layout ----------
   const vp = $('vp'); vp.style.top = L.vpTop + 'px';
   const world = $('world'); world.style.top = -L.vpTop + 'px'; world.style.height = H + 'px';
   const svg = $('chart'); svg.setAttribute('height', H); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const lockH = $('lockH'); lockH.style.left = L.mx + 'px'; lockH.style.top = L.lockY + 'px';
+  $('markH').style.width = $('markH').style.height = L.lockMark + 'px'; lockH.querySelector('.word').style.fontSize = L.lockFs + 'px';
 
-  // headlines: each block two masked lines; the number word gets its series colour
   const HL = [
     ['h1', V.h1a, V.h1b, '92', 'k-teal'], ['h2', V.h2a, V.h2b], ['h3', V.h3a, V.h3b, '267', 'k-soft'], ['h4', V.h4a, V.h4b],
     ['h5', V.h5a, V.h5b], ['h6', V.h6a, V.h6b], ['h7', V.h7a, V.h7b],
   ];
   const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
-  const paint = (s, word, cls) => word ? esc(s).replace(word, `<span class="${cls}">${word}</span>`) : esc(s);
+  const paint = (s, word, cls) => word && s.includes(word) ? esc(s).replace(word, `<span class="${cls}">${word}</span>`) : esc(s);
   for (const [id, a, b, word, cls] of HL) {
     const d = document.createElement('div'); d.className = 'hl'; d.id = id; d.setAttribute('data-om-id', 'headline-' + id);
     d.style.left = L.mx + 'px'; d.style.top = L.hlTop + 'px'; d.style.fontSize = L.hlSize + 'px'; d.style.lineHeight = 1.06;
     d.innerHTML = `<span class="ln"><span class="in">${paint(a, word, cls)}</span></span><span class="ln"><span class="in">${paint(b, word, cls)}</span></span>`;
     $('hls').appendChild(d);
   }
-  for (const s of ['smallSrc', 'smallSet']) { const e = $(s); e.style.left = L.mx + 'px'; e.style.top = L.smTop + 'px'; e.style.fontSize = L.smSize + 'px'; e.style.lineHeight = 1.3; }
+  for (const s of ['smallSrc', 'smallSet']) { const e = $(s); e.style.left = L.mx + 'px'; e.style.top = L.smTop + 'px'; e.style.fontSize = L.smSize + 'px'; e.style.lineHeight = 1.2; }
 
-  // axis (a Gantt timescale, at the top of the chart)
+  // axis (a Gantt timescale at the top of the chart), 40 px
   const axG = $('axis');
   el('line', { x1: X(0), x2: X(AXMAX), y1: L.axY, y2: L.axY, stroke: C.muted, 'stroke-opacity': .45, 'stroke-width': 2 }, axG);
   for (let d = 0; d <= 250; d += 50) {
     el('line', { x1: X(d), x2: X(d), y1: L.axY, y2: L.axY + 10, stroke: C.muted, 'stroke-opacity': .7, 'stroke-width': 2 }, axG);
-    const t = document.createElement('div'); t.className = 'ax'; t.textContent = d; t.style.left = X(d) + 'px'; t.style.top = L.axTop + 'px'; t.style.fontSize = L.axSize + 'px';
+    const t = document.createElement('div'); t.className = 'ax'; t.textContent = d; t.style.left = X(d) + 'px'; t.style.top = L.axTop + 'px'; t.style.fontSize = L.txt + 'px';
     if (d === 0) t.style.transform = 'none';
     $('axisLabels').appendChild(t);
   }
-  { const t = document.createElement('div'); t.className = 'ax'; t.textContent = 'days'; t.style.transform = 'none'; t.style.left = (X(AXMAX) + 14) + 'px'; t.style.top = L.axTop + 'px'; t.style.fontSize = L.axSize + 'px'; $('axisLabels').appendChild(t); }
-  $('axisLabels').setAttribute('data-om-id', 'axis');
+  { const t = document.createElement('div'); t.className = 'ax'; t.textContent = 'days'; t.style.transform = 'none'; t.style.left = (X(AXMAX) + 12) + 'px'; t.style.top = L.axTop + 'px'; t.style.fontSize = L.txt + 'px'; $('axisLabels').appendChild(t); }
 
-  // rows
+  // rows: a clean critical-path bar that ends exactly at 92; the levelled bar with the one-pass length kept as a thin line
   const rowsG = $('rows');
   const barA = el('rect', { x: X(0), y: L.A.barTop, height: L.A.barH, rx: 6, fill: C.teal, width: X(MK.cpm) - X(0) }, rowsG);
-  const mainA = el('path', { fill: C.teal }, rowsG), tipA = el('path', { fill: C.teal }, rowsG);
-  { // the crack: a zig-zag a few days before the bar end; the two pieces fit exactly until it breaks
-    const x0 = X(0), xe = X(MK.cpm), top = L.A.barTop, h = L.A.barH, bot = top + h, cx = xe - 20 * L.k / 2.5, r = 6;
-    const zz = [[cx + 4, top], [cx - 6, top + h * .3], [cx + 6, top + h * .62], [cx - 3, bot]];
-    mainA.setAttribute('d', `M${x0 + r},${top}H${zz[0][0]}L${zz[1][0]},${zz[1][1]}L${zz[2][0]},${zz[2][1]}L${zz[3][0]},${bot}H${x0 + r}Q${x0},${bot} ${x0},${bot - r}V${top + r}Q${x0},${top} ${x0 + r},${top}Z`);
-    tipA.setAttribute('d', `M${zz[0][0]},${top}H${xe - r}Q${xe},${top} ${xe},${top + r}V${bot - r}Q${xe},${bot} ${xe - r},${bot}H${zz[3][0]}L${zz[2][0]},${zz[2][1]}L${zz[1][0]},${zz[1][1]}Z`);
-  }
   const thinB = el('rect', { x: X(0), y: L.B.barTop + L.B.barH + 8, height: 7, rx: 3.5, fill: C.soft }, rowsG);
   const barB = el('rect', { x: X(0), y: L.B.barTop, height: L.B.barH, rx: 6, fill: C.soft }, rowsG);
   const capEnd = el('rect', { y: L.B.barTop + L.B.barH + 4, width: 3, height: 15, fill: C.soft }, rowsG);
-  // best known line + gap bracket
+  const sheen = el('rect', { x: X(0), y: L.B.barTop, height: L.B.barH, rx: 6, fill: C.white, opacity: 0 }, rowsG);
+  const RP = [T.poster + 1.15, T.poster + 2.0];   // every run: the 226 schedule is drawn again from day 0 and lands on the same day
   const bestG = $('best');
-  const bestLine = el('line', { x1: X(BEST), x2: X(BEST), y1: L.A.barTop - 18, y2: L.B.barTop + L.B.barH + 112, stroke: C.white, 'stroke-width': 3, 'stroke-dasharray': '10 8' }, bestG);
+  const band = L.B.barTop + L.B.barH + (TALL ? 12 : 22);
+  const bestBot = band + 2 * L.txt * 1.15 + 14;
+  const bestLine = el('line', { x1: X(BEST), x2: X(BEST), y1: L.A.barTop - 18, y2: bestBot, stroke: C.white, 'stroke-width': 3, 'stroke-dasharray': '10 8' }, bestG);
   const gapHatch = el('rect', { y: L.B.barTop, height: L.B.barH, fill: 'url(#hatch)' }, bestG);
   const gapBr = el('path', { fill: 'none', stroke: C.white, 'stroke-width': 2.5, 'stroke-linecap': 'round' }, bestG);
 
   const lblA = $('lblA'), lblB1 = $('lblB1'), lblB2 = $('lblB2');
-  for (const [e, r, col] of [[lblA, L.A, C.tealSoft], [lblB1, L.B, C.soft], [lblB2, L.B, C.white]]) { e.style.left = L.x0 + 'px'; e.style.top = r.lblTop + 'px'; e.style.fontSize = L.lblSize + 'px'; e.style.color = col; }
+  for (const [e, r, col] of [[lblA, L.A, C.tealSoft], [lblB1, L.B, C.soft], [lblB2, L.B, C.white]]) { e.style.left = L.x0 + 'px'; e.style.top = r.lblTop + 'px'; e.style.fontSize = L.txt + 'px'; e.style.color = col; }
   const numA = $('numA'), numB = $('numB');
   numA.style.fontSize = L.numBig + 'px'; numA.style.color = C.teal;
   numB.style.fontSize = L.numSmall + 'px';
   $('numB1').style.color = C.soft; $('numB2').style.color = C.white;
-  const tag267 = $('tag267'); tag267.style.fontSize = L.tagSize + 'px'; tag267.style.color = C.soft;
-  const tagBest = $('tagBest'); tagBest.style.fontSize = L.tagSize + 'px'; tagBest.style.lineHeight = 1.15; $('tagBest2').style.color = C.muted; $('tagBest2').style.fontWeight = 500;
-  const tagGap = $('tagGap'); tagGap.style.fontSize = (L.tagSize + 10) + 'px'; tagGap.style.color = C.white; tagGap.style.fontWeight = 800;
+  const tag267 = $('tag267'); tag267.style.fontSize = L.txt + 'px'; tag267.style.color = C.soft;
+  const tagBest = $('tagBest'); tagBest.style.fontSize = L.txt + 'px'; tagBest.style.lineHeight = 1.15; $('tagBest1').textContent = `Best known ${BEST}`; $('tagBest2').style.color = C.muted; $('tagBest2').style.fontWeight = 500;
+  const tagGap = $('tagGap'); tagGap.style.fontSize = L.gapFs + 'px'; tagGap.style.color = C.white; tagGap.style.fontWeight = 800;
+  const tagOver = $('tagOver'); tagOver.style.fontSize = L.txt + 'px'; tagOver.style.color = C.white; tagOver.style.fontWeight = 700;
+  const tagAudit = $('tagAudit'); tagAudit.style.fontSize = L.txt + 'px'; tagAudit.style.color = C.white; tagAudit.style.fontWeight = 700;
 
-  // lanes: R1-R4, the real per-day use of each resource in the schedule on screen
+  // lanes: R1-R4, the real per-day use of each resource in the schedule on screen; the CPM pile and its overload are there on frame 0
   const lanesG = $('lanes');
   const LANES = D.resources.map((r, i) => {
     const base = L.lanes.base0 + i * L.lanes.pitch;
-    const sc = el('g', {}, lanesG), g = el('g', {}, lanesG), go = el('g', {}, $('lanesOver'));
+    const sc = el('g', {}, lanesG), g = el('g', {}, lanesG), hi = el('g', {}, lanesG), go = el('g', {}, $('lanesOver'));
     const fill = el('path', { fill: C.teal }, g);
     const over = el('path', { fill: 'url(#hatch)' }, go);
-    const flash = el('path', { fill: C.white }, go);
-    const capLine = el('line', { x1: X(0), x2: X(AXMAX), y1: base - L.lanes.capH, y2: base - L.lanes.capH, stroke: C.white, 'stroke-opacity': .55, 'stroke-width': 2, 'stroke-dasharray': '2 6', 'stroke-linecap': 'round' }, sc);
+    const flash = el('path', { fill: C.white }, hi);
+    el('line', { x1: X(0), x2: X(AXMAX), y1: base - L.lanes.capH, y2: base - L.lanes.capH, stroke: C.white, 'stroke-opacity': .6, 'stroke-width': 2.5, 'stroke-dasharray': '2 7', 'stroke-linecap': 'round' }, sc);
+    const capHi = el('line', { x1: X(0), x2: X(0), y1: base - L.lanes.capH, y2: base - L.lanes.capH, stroke: C.white, 'stroke-width': 4.5, 'stroke-dasharray': '2 7', 'stroke-linecap': 'round', opacity: 0 }, hi);
     el('line', { x1: X(0), x2: X(AXMAX), y1: base, y2: base, stroke: C.muted, 'stroke-opacity': .35, 'stroke-width': 2 }, sc);
-    const tg = document.createElement('div'); tg.className = 'tag'; tg.style.fontSize = L.axSize + 'px'; tg.style.color = C.muted; tg.style.fontWeight = 600;
-    tg.innerHTML = `${r.id} <span style="font-weight:500">cap ${r.cap}</span>`; tg.style.left = (X(AXMAX) + 18) + 'px'; tg.style.top = (base - L.lanes.capH - 18) + 'px';
+    const tg = document.createElement('div'); tg.className = 'tag'; tg.style.fontSize = L.txt + 'px'; tg.style.color = C.muted; tg.style.fontWeight = 600;
+    tg.textContent = `${r.id} ${r.cap}`; tg.style.left = (X(AXMAX) + 12) + 'px'; tg.style.top = (base - L.lanes.capH - L.txt * .62) + 'px';
     tg.setAttribute('data-om-id', 'lane-' + r.id);
     $('laneTags').appendChild(tg);
-    return { r, base, sc, g, go, fill, over, flash, capLine, tg, cpm: D.prof.cpm[r.id], lst: D.prof.lst[r.id], srch: D.prof.search[r.id] };
+    return { r, tg, base, g, go, fill, over, flash, capHi, cpm: D.prof.cpm[r.id], lst: D.prof.lst[r.id], srch: D.prof.search[r.id] };
   });
-  const tagOver = $('tagOver'); tagOver.style.fontSize = (L.axSize + 2) + 'px'; tagOver.style.color = C.white; tagOver.style.fontWeight = 700;
-  const tagAudit = $('tagAudit'); tagAudit.style.fontSize = (L.axSize + 2) + 'px'; tagAudit.style.color = C.white; tagAudit.style.fontWeight = 700;
   const lanesTop = L.lanes.base0 - L.lanes.capH - 10, lanesBot = L.lanes.base0 + 3 * L.lanes.pitch + 4;
+  const legend = document.createElement('div'); legend.className = 'tag'; legend.setAttribute('data-om-id', 'legend');
+  legend.style.fontSize = L.txt + 'px'; legend.style.color = C.muted; legend.style.fontWeight = 500; legend.style.lineHeight = 1.2;
+  legend.innerHTML = 'Resource use per day<br><span id="legCap">dotted line = capacity</span>';
+  legend.style.left = L.x0 + 'px'; legend.style.top = (lanesBot + 18) + 'px';
+  $('laneTags').appendChild(legend);
   const scan = el('line', { y1: lanesTop, y2: lanesBot, stroke: C.white, 'stroke-width': 3 }, lanesG);
-  const lanesTitle = document.createElement('div'); lanesTitle.className = 'tag'; lanesTitle.setAttribute('data-om-id', 'lanes-title');
-  lanesTitle.style.fontSize = L.axSize + 'px'; lanesTitle.style.color = C.muted; lanesTitle.style.fontWeight = 500;
-  lanesTitle.textContent = 'Resource use per day · dotted line = capacity';
-  lanesTitle.style.left = L.x0 + 'px'; lanesTitle.style.top = (L.lanes.base0 + 3 * L.lanes.pitch + 22) + 'px';
-  $('laneTags').appendChild(lanesTitle);
 
   // end card
   $('mark').style.width = $('mark').style.height = L.endMark + 'px';
@@ -260,85 +267,72 @@ V:PZ inst=pizz gain=0.6
   document.querySelector('#end .tag2').style.fontSize = L.endTag + 'px';
   document.querySelector('#end .cta').style.fontSize = L.endCta + 'px';
   $('end').style.transform = `translateY(${L.endShift}px)`;
-
-  // ---------- the score of the picture (beats at 120 BPM) ----------
-  OM.music({ bpm: 120 });
-  const B = (n) => n * 0.5;
-  const T = { lanes: B(3), hit: B(5), crack: B(7), onepass: B(10), search: B(17), land: B(19.2), set: B(19.0), stop: B(25), best: B(26), gap: B(30), poster: B(35), end: B(41) };
-  T.endAll = T.end + V.endHold;
+  // 9:16: the follow line breaks after its comma so it stays left of the button rail (x 900)
+  document.querySelector('#end .cta').innerHTML = TALL ? esc(V.cta).replace(', ', ',<br>') : esc(V.cta);
 
   // ---------- one clock draws the chart: everything below is a pure function of t ----------
   const pathFor = (heights, extentPx, base, capH, part) => {
-    // heights: function(xpx) -> units / cap ; part 'under' (0..1 of cap) or 'over' (above 1)
-    let dTop = '', n = Math.max(1, Math.round(extentPx));
-    const x0 = X(0);
-    const pts = [];
-    for (let i = 0; i < n; i++) {
-      const v = heights((i + .5) / n);
-      const h = part === 'under' ? Math.min(v, 1) : Math.max(v - 1, 0);
-      pts.push(h);
-    }
+    const n = Math.max(1, Math.round(extentPx)), x0 = X(0), pts = [];
+    for (let i = 0; i < n; i++) { const v = heights((i + .5) / n); pts.push(part === 'under' ? Math.min(v, 1) : part === 'full' ? v : Math.max(v - 1, 0)); }
     let d = `M${x0},${base - (part === 'over' ? capH : 0)}`;
     for (let i = 0; i < n; i++) {
-      const y = part === 'under' ? base - pts[i] * capH : base - capH - pts[i] * capH;
+      const y = part === 'over' ? base - capH - pts[i] * capH : base - pts[i] * capH;
       d += `V${y.toFixed(1)}H${(x0 + (i + 1) * extentPx / n).toFixed(1)}`;
     }
-    d += `V${base - (part === 'over' ? capH : 0)}Z`;
-    return d;
+    return d + `V${base - (part === 'over' ? capH : 0)}Z`;
   };
   const sample = (arr, f) => arr[Math.min(arr.length - 1, Math.floor(f * arr.length))] || 0;
 
   function draw(t) {
-    // --- schedule state: p1 CPM -> one pass, p2 one pass -> search
     const p1 = prog(t, T.onepass, .8, 'power4.out');
     const p2 = prog(t, T.search, 1.6, 'expo.out');
-    const lanesIn = prog(t, T.lanes, .4, 'power4.out');
-    // bars
-    const lenA = MK.cpm;
-    const growB = p1, lenB = lerp(0, MK.lst, growB) - (t >= T.search ? (MK.lst - MK.search) * p2 : 0);
-    const crackP = prog(t, T.crack, .22, 'power2.out');
-    barA.setAttribute('opacity', crackP > 0 ? 0 : 1);
-    mainA.setAttribute('opacity', crackP > 0 ? 1 : 0);
-    tipA.setAttribute('opacity', crackP > 0 ? lerp(1, .38, crackP) : 0);
-    tipA.setAttribute('transform', `translate(${12 * crackP},${16 * crackP}) rotate(${12 * crackP},${X(lenA)},${L.A.barTop + L.A.barH})`);
+    const lenB = lerp(0, MK.lst, p1) - (t >= T.search ? (MK.lst - MK.search) * p2 : 0);
+    // the promise breaks for a moment: the critical path turns critical red on the hit, then settles
+    const crit = prog(t, T.hit, .12, 'power2.out') * (1 - prog(t, T.hit + 1.75, .75, 'power2.inOut'));   // clean teal again by 3.5 s
+    barA.setAttribute('fill', mix(C.teal, C.crit, crit));
+    numA.style.color = mix(C.teal, C.crit, crit);
     barB.setAttribute('width', Math.max(0, X(lenB) - X(0)));
     barB.setAttribute('fill', mix(C.soft, C.indigo, p2));
     barB.setAttribute('opacity', t < T.onepass ? 0 : 1);
-    thinB.setAttribute('width', X(MK.lst) - X(0)); thinB.setAttribute('opacity', t < T.search ? 0 : prog(t, T.search + .15, .5, 'power2.out'));
-    capEnd.setAttribute('x', X(MK.lst) - 3); capEnd.setAttribute('opacity', thinB.getAttribute('opacity'));
+    const thinIn = t < T.search ? 0 : prog(t, T.search + .15, .5, 'power2.out');
+    thinB.setAttribute('width', X(MK.lst) - X(0)); thinB.setAttribute('opacity', thinIn);
+    capEnd.setAttribute('x', X(MK.lst) - 3); capEnd.setAttribute('opacity', thinIn);
     // numbers ride the bar ends; 92 shrinks from the hook size to row size as row B arrives
     const shrink = prog(t, T.onepass, .7, 'expo.out');
     const sA = lerp(1, L.numSmall / L.numBig, shrink);
     const baseA = lerp(L.A.barTop + L.A.barH / 2 + L.numBig * .36, L.A.barTop + L.A.barH + 2, shrink);
-    numA.style.transform = `translate(${X(lenA) + 36}px, ${baseA - L.numBig * .86}px) scale(${sA})`;
-    const nbX = X(lenB) + 22, nbY = L.B.barTop + L.B.barH - 8 - L.numSmall * .86;
-    numB.style.transform = `translate(${nbX}px, ${nbY}px)`;
-    const inB = prog(t, T.onepass + .55, .35, 'expo.out');        // 267 rises in its mask as the bar lands
-    const wipeOut = prog(t, T.search, .22, 'power2.in'), wipe = prog(t, T.land - .18, .3, 'expo.out'); // 267 leaves as the bar is pulled back, 226 rises as it lands
+    numA.style.transform = `translate(${X(MK.cpm) + 36}px, ${baseA - L.numBig * .745}px) scale(${sA})`;
+    let rpW = 0, rpOp = 0, rpPulse = 0;
+    for (const r0 of RP) { if (t < r0) continue; const q = prog(t, r0, .45, 'power2.in'), f = 1 - prog(t, r0 + .45, .35, 'power2.out');
+      if (t < r0 + .8) { rpW = q; rpOp = .38 * (q < 1 ? 1 : f); rpPulse = q < 1 ? 0 : f; } }
+    sheen.setAttribute('width', Math.max(0, (X(MK.search) - X(0)) * rpW)); sheen.setAttribute('opacity', rpOp);
+    numB.style.transform = `translate(${X(lenB) + 22}px, ${L.B.barTop + L.B.barH - 8 - L.numSmall * .745}px) scale(${1 + .08 * rpPulse})`;
+    const inB = prog(t, T.onepass + .55, .35, 'expo.out');
+    const wipeOut = prog(t, T.search, .22, 'power2.in'), wipe = prog(t, T.land - .18, .3, 'expo.out');
     gsap.set('#numB1', { yPercent: t < T.search ? lerp(110, 0, inB) : lerp(0, -110, wipeOut) });
     gsap.set('#numB2', { yPercent: lerp(110, 0, wipe), opacity: t < T.land - .18 ? 0 : 1 });
     $('numB1').style.opacity = t > T.search + .25 ? 0 : 1;
     numB.style.opacity = t < T.onepass + .5 ? 0 : 1;
-    // one-pass tag and best-known
+    // the band under row B: best known (left of its line), +6 d, one pass 267 (right)
     const tagIn = prog(t, T.land + .25, .45, 'expo.out');
-    tag267.style.opacity = tagIn; tag267.style.transform = `translate(${X(MK.lst) + 12}px, ${L.B.barTop + L.B.barH + 16 + (1 - tagIn) * 12}px)`;
+    tag267.style.transform = `translate(${L.tag267Right}px, ${band + L.txt * 1.15 + 4 + (1 - tagIn) * 12}px) translateX(-100%)`;
     const bestIn = prog(t, T.best, .32, 'power4.out');
-    bestLine.setAttribute('y2', lerp(L.A.barTop - 18, L.B.barTop + L.B.barH + 112, bestIn)); bestLine.setAttribute('opacity', bestIn > 0 ? 1 : 0);
+    bestLine.setAttribute('y2', lerp(L.A.barTop - 18, bestBot, bestIn)); bestLine.setAttribute('opacity', bestIn > 0 ? 1 : 0);
     const bestTag = prog(t, T.best + .2, .45, 'expo.out');
-    const band = L.B.barTop + L.B.barH + 22;
-    tagBest.style.opacity = bestTag; tagBest.style.transform = `translate(${X(BEST) - 14}px, ${band + 4 + (1 - bestTag) * 10}px) translateX(-100%)`;
+    tagBest.style.transform = `translate(${X(BEST) - 14}px, ${band + 4 + (1 - bestTag) * 10}px) translateX(-100%)`;
     const gapP = prog(t, T.gap + .35, .35, 'power3.out');
-    const gy = band + 10, gx0 = X(BEST), gx1 = X(MK.search);
-    const lx = gx1 + 6, ly = gy + 34 + L.tagSize * .62, hx = (gx0 + gx1) / 2, hy = L.B.barTop + L.B.barH + 2;
-    gapBr.setAttribute('d', `M${lx},${ly}L${lerp(lx, hx, gapP)},${lerp(ly, hy, gapP)}`);
-    gapBr.setAttribute('opacity', t < T.gap + .35 ? 0 : 1);
+    const gx0 = X(BEST), gx1 = X(MK.search);
+    const lx = gx1 + 12, ly = band + 4 + L.gapFs * .6, hx = (gx0 + gx1) / 2, hy = L.B.barTop + L.B.barH + 2;
+    gapBr.setAttribute('d', `M${lx},${ly}L${lerp(lx, hx, gapP)},${lerp(ly, hy, gapP)}`); gapBr.setAttribute('opacity', t < T.gap + .35 ? 0 : 1);
     const gapTag = prog(t, T.gap + .6, .4, 'expo.out');
-    tagGap.style.opacity = gapTag; tagGap.style.transform = `translate(${gx1 + 14}px, ${gy + 34 + (1 - gapTag) * 10}px)`;
+    tagGap.style.transform = `translate(${gx1 + 16}px, ${band + (1 - gapTag) * 10}px)`;
+    const gh = prog(t, T.gap + .35, .3, 'power2.out');
+    gapHatch.setAttribute('x', gx0); gapHatch.setAttribute('width', (gx1 - gx0) * gh); gapHatch.setAttribute('opacity', gh > 0 ? .9 : 0);
     // labels of row B: one pass, then the search
     const lb = prog(t, T.onepass + .3, .4, 'expo.out'), lbOut = prog(t, T.search, .2, 'power2.in'), lb2 = prog(t, T.search + .15, .45, 'expo.out');
     lblB1.style.opacity = lb * (1 - lbOut); lblB1.style.transform = `translateY(${(1 - lb) * 12 - lbOut * 10}px)`;
-    lblB2.style.opacity = lb2; lblB2.style.transform = `translateY(${(1 - lb2) * 12}px)`;
-    // --- lanes
+    lblB2.style.transform = `translateY(${(1 - lb2) * 12}px)`;
+    // lanes: the CPM pile (frame 0) -> one pass -> the search, the overload white and hatched
     const e1 = lerp(MK.cpm, MK.lst, p1), e2 = lerp(MK.lst, MK.search, p2);
     const ext = t < T.search ? e1 : e2;
     const col = t < T.search ? mix(C.teal, C.soft, p1) : mix(C.soft, C.indigo, p2);
@@ -351,93 +345,74 @@ V:PZ inst=pizz gain=0.6
       ln.fill.setAttribute('d', pathFor(fn, px, ln.base, L.lanes.capH, 'under'));
       ln.fill.setAttribute('fill', col);
       const od = pathFor(fn, px, ln.base, L.lanes.capH, 'over');
-      ln.over.setAttribute('d', od); ln.flash.setAttribute('d', od);
-      const tf = T.hit + i * .25;                       // R1..R4 flash on eighths
-      const hit = t >= tf;
-      ln.over.setAttribute('fill', hit ? 'url(#hatch)' : col);
-      ln.flash.setAttribute('opacity', hit ? 1 - prog(t, tf, .35, 'power2.out') : 0);
-      const dy = (1 - lanesIn) * L.dropDy;
-      for (const gg of (L.dropAll ? [ln.g, ln.go, ln.sc] : [ln.g, ln.go])) { gg.setAttribute('transform', `translate(0,${-dy})`); gg.setAttribute('opacity', lanesIn); }
+      ln.over.setAttribute('d', od);
+      const tf = T.flip + .25 + i * .25;                 // R1..R4 light up on the eighths after "it can't" lands
+      const fl = t >= tf && t < tf + .5 ? .9 * (1 - prog(t, tf, .4, 'power2.out')) : 0;
+      ln.flash.setAttribute('d', fl > 0 ? pathFor(fn, px, ln.base, L.lanes.capH, 'full') : ''); ln.flash.setAttribute('opacity', fl);
+      ln.tg.style.color = mix(C.muted, C.white, Math.min(1, fl * 1.6));
     });
-    // the audit: a playhead walks the levelled schedule day by day, then the verdict lands
-    const sc = prog(t, T.search + 1.8, 1.9, 'power1.inOut'), scOn = t >= T.search + 1.8 && t < T.search + 1.8 + 2.1;
+    // the dotted capacity line lights up: under the overload, under the one-pass schedule, then behind the audit playhead
+    let hiExt = 0, hiOp = 0;
+    if (t < T.onepass) { const h = prog(t, T.hit + 1.75, .5, 'expo.out'); hiExt = AXMAX * h; hiOp = h > 0 ? 1 - prog(t, T.hit + 2.7, .4, 'power2.in') : 0; }
+    else if (t < T.search) { const h = prog(t, T.onepass + 1.4, .8, 'power2.inOut'); hiExt = MK.lst * h; hiOp = h > 0 ? 1 - prog(t, T.onepass + 2.7, .45, 'power2.in') : 0; }
+    else { hiExt = MK.search * prog(t, T.search + 1.8, 1.9, 'power1.inOut'); hiOp = t >= T.search + 1.8 ? 1 - prog(t, T.search + 3.9, .4, 'power2.in') : 0; }
+    LANES.forEach((ln) => { ln.capHi.setAttribute('x2', X(hiExt)); ln.capHi.setAttribute('opacity', hiOp); });
+    $('legCap').style.color = mix(C.muted, C.white, hiOp);
+    // the over-capacity tag: on screen for the whole overload scene
+    const ov = 1 - prog(t, T.onepass, .2, 'power2.in');
+    const ovPulse = t >= T.flip && t < T.flip + 1 ? 1 + .06 * (1 - prog(t, T.flip, .4, 'power2.out')) : 1;
+    tagOver.style.opacity = ov; tagOver.style.transform = `translate(${X(MK.cpm) + 26}px, ${L.lanes.base0 - L.lanes.capH * 3.4}px) scale(${ovPulse})`;
+    // the audit: a playhead walks the levelled schedule day by day, then the verdict lands in the legend row
+    const sc = prog(t, T.search + 1.8, 1.9, 'power1.inOut'), scOn = t >= T.search + 1.8 && t < T.search + 3.9;
     scan.setAttribute('x1', X(MK.search * sc)); scan.setAttribute('x2', X(MK.search * sc));
     scan.setAttribute('opacity', scOn ? (sc < .98 ? 1 : 1 - prog(t, T.search + 3.7, .2, 'none')) : 0);
-    const au = prog(t, T.search + 3.65, .45, 'expo.out');
-    tagAudit.style.opacity = au; tagAudit.style.transform = `translate(${L.x0}px, ${lanesTop - 50 + (1 - au) * 10}px)`;
-    // over-capacity tag, beside R1's pile while the overload is on screen
-    const ov = prog(t, T.hit + .1, .35, 'expo.out') * (1 - prog(t, T.onepass, .2, 'power2.in'));
-    tagOver.style.opacity = ov; tagOver.style.transform = `translate(${X(MK.cpm) + 26}px, ${L.lanes.base0 - L.lanes.capH * 3.2 + (1 - ov) * 10}px)`;
-    // --- camera: hook drift, push into the bar end, back out with the burst, small push on the hero, push into the gap, back
-    const cam = camAt(t);
-    // 9:16: a punch on each overload hit (R1-R4 on the eighths), growing right and down inside the safe band
-    if (L.punch) for (let i = 0; i < 4; i++) { const tp = T.hit + i * .25; if (t >= tp && t < tp + .25) cam.s *= 1 + L.punch * (1 - E('power2.out')((t - tp) / .25)) * (cam.s < 1.24 ? 1 : .2); }
-    const sh = t >= T.crack && t < T.crack + .3 ? L.shake * (1 - (t - T.crack) / .3) : 0;
-    const shx = sh * Math.sin(t * 97), shy = sh * Math.cos(t * 71);
-    world.style.transform = `translate(${cam.fx + shx}px, ${cam.fy + (cam.ty || 0) + shy}px) scale(${cam.s}) translate(${-cam.fx}px, ${-cam.fy}px)`;
-    const away = prog(t, T.gap, .3, 'power2.in') * (1 - prog(t, T.poster + .3, .4, 'power2.out'));
+    const au = prog(t, T.search + 3.72, .45, 'expo.out');   // after the playhead reaches the last day (3.7 s)
+    tagAudit.style.transform = `translate(${L.auditX}px, ${lanesBot + 18 + (1 - au) * 10}px)`;
+    // what is out of the gap shot fades
+    const away = prog(t, T.gap, .3, 'power2.in') * (1 - prog(t, T.poster + .6, .35, 'power2.out'));   // back once the camera is home
     $('axisLabels').style.opacity = 1 - away;
-    tagAudit.style.opacity = au * (1 - away);
-    for (const e of [$('laneTags'), lblA, numA, lblB2, tag267]) e.style.opacity = (e === tag267 ? tagIn : e === lblB2 ? lb2 : 1) * (1 - away);
-    if (L.dropAll) { $('laneTags').style.opacity *= prog(t, T.lanes + .3, .25, 'power2.out'); $('laneTags').style.transform = `translateY(${-(1 - lanesIn) * L.dropDy}px)`; }
+    for (const e of [$('laneTags'), lblA, numA]) e.style.opacity = 1 - away;
+    lblB2.style.opacity = lb2 * (1 - away); tag267.style.opacity = tagIn * (1 - away);
+    tagBest.style.opacity = bestTag; tagGap.style.opacity = gapTag; tagAudit.style.opacity = au * (1 - away);
     for (const id of ['lanes', 'lanesOver', 'axis']) $(id).setAttribute('opacity', 1 - away);
-    for (const e of [barA, mainA, tipA]) e.style.opacity = 1 - away;
-    // lane tags step aside while the camera is pushed into the overload (they would leave the frame)
-    const aside = prog(t, T.hit - .3, .3, 'power2.in') * (1 - prog(t, T.onepass + .4, .4, 'power2.out'));
-    for (const ln of LANES) ln.tg.style.opacity = 1 - aside;
-    lanesTitle.style.opacity = 1 - aside; $('axisLabels').style.opacity = (1 - away) * (1 - aside);
-    // the six days over the best known, hatched like the overload: the same mark for "more than"
-    const gh = prog(t, T.gap + .35, .3, 'power2.out');
-    gapHatch.setAttribute('x', X(BEST)); gapHatch.setAttribute('width', (X(MK.search) - X(BEST)) * gh); gapHatch.setAttribute('opacity', gh > 0 ? .9 : 0);
-    // chart leaves left for the end card
+    barA.style.opacity = 1 - away;
+    // camera
+    const cam = camAt(t);
+    const rc = recoil(t);
+    world.style.transform = `translate(${L.ctr.fx}px, ${L.ctr.fy}px) scale(${rc}) translate(${-L.ctr.fx}px, ${-L.ctr.fy}px) `
+      + `translate(${cam.fx + cam.tx + jolt(t)}px, ${cam.fy}px) scale(${cam.s}) translate(${-cam.fx}px, ${-cam.fy}px)`;
     const out = prog(t, T.end - .35, .35, 'power2.in');
     vp.style.transform = `translateX(${-W * 1.1 * out}px)`;
   }
-  // camera poses: [time, scale, focus x, focus y] with the ease into each pose
-  const P0 = { s: 1, fx: W / 2, fy: (L.vpTop + H) / 2 };
-  const gapFx = (() => { const s = L.camGap.s, cx = (X(BEST) - 14 - 250 + X(MK.search) + 22 + L.numSmall * 2) / 2; return (s * cx - L.camGap.cx) / (s - 1); })();
-  const gapFy = (() => { const s = L.camGap.s, cy = (L.B.barTop - 30 + L.B.barTop + L.B.barH + 100) / 2; return (s * cy - L.camGap.cy) / (s - 1); })();
-  const herofx = X(MK.search), herofy = L.vpTop;
-  // every hold drifts (a slow push), every turn moves fast: rhythm is the contrast between the two
-  const DA = { fx: L.drift.fx, fy: L.drift.fy }, DM = L.drift.max;
-  const rowAfy = L.A.barTop + L.A.barH / 2, numAfx = L.hook.fx != null ? L.hook.fx : X(MK.cpm) + 36 + L.numBig * .6;
-  const KEYS4 = [
-    [0, { ...P0 }],
-    [T.lanes, { s: L.hook.s1, fx: numAfx, fy: rowAfy }, 'expo.out', T.lanes],
-    [T.hit, { s: L.hook.s2, fx: numAfx, fy: rowAfy }, 'none', T.hit - T.lanes],
-    [T.hit + .6, { s: L.camHit.s, fx: L.camHit.fx, fy: L.camHit.fy }, 'expo.out', .6],
-    [T.onepass, { s: L.camHit.s * L.hitDrift, fx: L.camHit.fx, fy: L.camHit.fy }, 'none', T.onepass - T.hit - .6],
-    [T.onepass + .8, { s: 1, ...DA }, 'expo.out', .8],
-    [T.search, { s: 1 + (DM - 1) * .7, ...DA }, 'none', T.search - T.onepass - .8],
-    [T.search + 1.6, { s: 1, ...DA }, 'expo.out', 1.6],
-    [T.stop, { s: 1 + (DM - 1) * .65, ...DA }, 'none', T.stop - T.search - 1.6],
-    [T.best, { s: 1 + (DM - 1) * .65, ...DA }, 'none', T.best - T.stop],
-    [T.gap, { s: DM, ...DA }, 'none', T.gap - T.best],
-    [T.gap + .9, { s: L.camGap.s, fx: gapFx, fy: gapFy }, 'expo.inOut', .9],
-    [T.poster, { s: L.camGap.s * 1.07, fx: gapFx, fy: gapFy }, 'none', T.poster - T.gap - .9],
-    [T.poster + .9, { s: 1, ...DA }, 'expo.inOut', .9],
-    [T.end, { s: 1 + (DM - 1) * .7, ...DA }, 'none', T.end - T.poster - .9],
+  // camera poses [time, pose, ease into it, duration]. Pushes stay at or under L.sMax about L.anc, which keeps the axis,
+  // R4 and the legend inside the frame (4:5: above y 1290; 9:16: above y 1480 and left of x 900); holds breathe out
+  // about the centre (never past the margins); tx moves the chart right only.
+  const PA = (s, tx = 0) => ({ s, fx: L.anc.fx, fy: L.anc.fy, tx });
+  const PC = (s) => ({ s, fx: L.ctr.fx, fy: L.ctr.fy, tx: 0 });
+  const gapFx = (() => { const s = L.camGap.s, cx = (X(BEST) - 14 - L.txt * 9.5 + X(MK.search) + 22 + L.numSmall * 1.85) / 2; return (s * cx - L.camGap.cx) / (s - 1); })();
+  const gapFy = (() => { const s = L.camGap.s, cy = (L.B.lblTop + bestBot) / 2; return (s * cy - L.camGap.cy) / (s - 1); })();
+  const SM = L.sMax, SO = L.sOut, SB = L.shake.base;
+  const KEYS = [
+    [0, PA(1)],
+    [T.flip, PA(1.012), 'expo.out', T.flip],                              // out of the poster frame
+    [T.flip + .6, PA(SM), 'expo.out', .6],                                 // push in as "it can't" lands
+    [T.flip + 1.7, PA(SM, SB), 'power1.inOut', 1.1],                      // drifts right under the lane flashes
+    [T.flip + 2.4, PA(SM, SB), 'none', .7],
+    [T.flip + 3.2, PA(1), 'power2.inOut', .8],                             // settled by 4.2 s
+    [T.onepass, PC(1 - (1 - SO) * .5), 'none', T.onepass - T.flip - 3.2],
+    [T.onepass + .8, PA(1), 'expo.out', .8],
+    [T.onepass + 1.4, PA(1), 'none', .6],
+    [T.onepass + 2.2, PC(.955), 'expo.inOut', .8],                         // eases back to show the long schedule as the sweep runs
+    [T.search, PC(.965), 'none', T.search - T.onepass - 2.2],
+    [T.search + 1.6, PA(1), 'expo.out', 1.6],
+    [T.stop, PC(SO), 'none', T.stop - T.search - 1.6],
+    [T.best + .5, PC(1), 'expo.out', T.best + .5 - T.stop],
+    [T.gap, PC(1 - (1 - SO) * .8), 'none', T.gap - T.best - .5],
+    [T.gap + .9, { s: L.camGap.s, fx: gapFx, fy: gapFy, tx: 0 }, 'expo.inOut', .9],
+    [T.poster, { s: L.camGap.s * 1.05, fx: gapFx, fy: gapFy, tx: 0 }, 'none', T.poster - T.gap - .9],
+    [T.poster + .9, PA(1), 'expo.inOut', .9],
+    [T.end, PC(SO), 'none', T.end - T.poster - .9],
   ];
-  const H0 = { s: 1, fx: L.drift.fx, fy: L.drift.fy, ty: 0 };
-  const KEYS9 = [
-    [0, { ...H0 }],
-    [T.lanes, { s: 1.25, fx: L.x0, fy: L.vpTop + 10, ty: 0 }, 'expo.out', T.lanes],   // push into the promise
-    [T.lanes + .45, { ...H0, ty: 65 }, 'power3.out', .45],          // pull back: the lanes drop in under it
-    [T.hit, { ...H0, ty: 75 }, 'none', T.hit - T.lanes - .45],
-    [T.hit + .6, { s: L.camHit.s, fx: L.camHit.fx, fy: L.camHit.fy, ty: 0 }, 'expo.out', .6],
-    [T.onepass, { s: L.camHit.s * L.hitDrift, fx: L.camHit.fx, fy: L.camHit.fy, ty: 0 }, 'none', T.onepass - T.hit - .6],
-    [T.onepass + .8, { ...H0 }, 'expo.out', .8],
-    [T.search, { ...H0, ty: 60 }, 'none', T.search - T.onepass - .8],
-    [T.search + 1.6, { s: 1.04, fx: L.x0, fy: L.vpTop + 10, ty: 0 }, 'expo.out', 1.6],      // the hero grows right and down only
-    [T.stop, { s: 1.04, fx: L.x0, fy: L.vpTop + 10, ty: 35 }, 'none', T.stop - T.search - 1.6],
-    [T.best, { s: 1.04, fx: L.x0, fy: L.vpTop + 10, ty: 35 }, 'none', T.best - T.stop],
-    [T.gap, { s: 1.04, fx: L.x0, fy: L.vpTop + 10, ty: -5 }, 'none', T.gap - T.best],
-    [T.gap + .9, { s: L.camGap.s, fx: gapFx, fy: gapFy, ty: 0 }, 'expo.inOut', .9],
-    [T.poster, { s: L.camGap.s, fx: gapFx, fy: gapFy, ty: 50 }, 'none', T.poster - T.gap - .9],
-    [T.poster + .9, { ...H0 }, 'expo.inOut', .9],
-    [T.end, { ...H0, ty: 60 }, 'none', T.end - T.poster - .9],
-  ];
-  const KEYS = L.pan ? KEYS9 : KEYS4;
   function camAt(t) {
     let prev = KEYS[0][1];
     for (let i = 1; i < KEYS.length; i++) {
@@ -446,34 +421,42 @@ V:PZ inst=pizz gain=0.6
       const t0 = tk - dur;
       if (t < t0) return prev;
       const p = E(ease)(clamp((t - t0) / dur));
-      // zoom in log space, focus follows
       const s = Math.exp(lerp(Math.log(prev.s), Math.log(pose.s), p));
-      return { s, fx: lerp(prev.fx, pose.fx, p), fy: lerp(prev.fy, pose.fy, p), ty: lerp(prev.ty || 0, pose.ty || 0, p) };
+      return { s, fx: lerp(prev.fx, pose.fx, p), fy: lerp(prev.fy, pose.fy, p), tx: lerp(prev.tx || 0, pose.tx || 0, p) };
     }
     return prev;
   }
+  // the jolt on the hit: the chart is knocked right and rings out in 0.6 s, always inside the margins
+  const jolt = (t) => { const u = t - T.hit; return u < 0 || u > .7 ? 0 : L.shake.A * Math.exp(-u / .16) * Math.sin(2 * Math.PI * 6 * u); };
+  // and it recoils: a 0.09 s pull-back about the chart's centre, then back in (zooming out never cuts anything)
+  const recoil = (t) => { const u = t - T.hit; if (u < 0 || u > .75) return 1;
+    return u < .09 ? lerp(1, L.recoil, E('power2.out')(u / .09)) : lerp(L.recoil, 1, E('expo.out')((u - .09) / .66)); };
 
-  // ---------- timeline: words, labels, end card ----------
+  // ---------- timeline: words, end card ----------
   const tl = gsap.timeline({ paused: true });
   const lines = (id) => `#${id} .in`;
-  // headlines in, out: the old one leaves in 0.18 s, then the new one rises
-  const SW = [['h1', 0], ['h2', T.hit], ['h3', T.onepass], ['h4', T.search], ['h5', T.best], ['h6', T.gap], ['h7', T.poster]];
+  const SW = [['h1', 0], ['h2', T.flip], ['h3', T.onepass], ['h4', T.search], ['h5', T.best], ['h6', T.gap], ['h7', T.poster]];
+  const LATE = { h3: T.onepass + .5, h4: T.land - .15 };
   SW.forEach(([id, at], i) => {
-    if (i === 0) tl.set(lines(id), { yPercent: 0 }, 0);
-    else tl.fromTo(lines(id), { yPercent: 140 }, { yPercent: 0, duration: .5, ease: 'expo.out', stagger: .07, immediateRender: true }, at - .06);
+    // each beat whips in from the right and out to the left, inside its own band above the chart
+    if (i === 0) tl.set(lines(id), { x: 0 }, 0);
+    // a number in a headline arrives with its bar, never before it (267 and 226 land on their bars)
+    else document.querySelectorAll(lines(id)).forEach((e, j) => {
+      const late = j === 1 && LATE[id] ? LATE[id] : at - .06 + j * .06;
+      tl.fromTo(e, { x: W * .95 }, { x: 0, duration: .55, ease: 'expo.out', immediateRender: true }, late);
+    });
     const next = SW[i + 1] ? SW[i + 1][1] : T.end;
-    tl.fromTo(lines(id), { yPercent: 0 }, { yPercent: -140, duration: .18, ease: 'power2.in', stagger: .03, immediateRender: false }, next - .2);
-    // a block that is not on screen is hidden, not only masked
+    tl.fromTo(lines(id), { x: 0 }, { x: -W * 1.05, duration: .2, ease: 'power2.in', stagger: .03, immediateRender: false }, next - .2);
     tl.fromTo('#' + id, { opacity: i === 0 ? 1 : 0 }, { opacity: 1, duration: .001, immediateRender: true }, Math.max(0, at - .06));
     tl.fromTo('#' + id, { opacity: 1 }, { opacity: 0, duration: .001, immediateRender: false }, next + .02);
   });
   tl.fromTo('#smallSrc .in', { yPercent: 0 }, { yPercent: -120, duration: .2, ease: 'power2.in', immediateRender: false }, T.search - .2);
   tl.fromTo('#smallSrc', { opacity: 1 }, { opacity: 0, duration: .001, immediateRender: false }, T.search + .02);
   tl.fromTo('#smallSet', { opacity: 0 }, { opacity: 1, duration: .001, immediateRender: true }, T.set);
-  tl.fromTo('#smallSet', { opacity: 1 }, { opacity: 0, duration: .001, immediateRender: false }, T.end + .02);
   tl.fromTo('#smallSet .in', { yPercent: 120 }, { yPercent: 0, duration: .55, ease: 'expo.out', stagger: .08, immediateRender: true }, T.set);
   tl.fromTo('#smallSet .in', { yPercent: 0 }, { yPercent: -120, duration: .2, ease: 'power2.in', immediateRender: false }, T.end - .2);
-  // end card: the mark scales in whole, then the words
+  tl.fromTo('#smallSet', { opacity: 1 }, { opacity: 0, duration: .001, immediateRender: false }, T.end + .02);
+  tl.fromTo('#lockH', { opacity: 1 }, { opacity: 0, duration: .25, ease: 'power2.in', immediateRender: false }, T.end - .3);
   tl.fromTo('#end', { opacity: 0 }, { opacity: 1, duration: .25, ease: 'none', immediateRender: true }, T.end);
   tl.fromTo('#mark', { scale: .55, rotation: -8 }, { scale: 1, rotation: 0, duration: .7, ease: OM.spring(.12), immediateRender: true }, T.end);
   tl.fromTo('#end .word', { x: -30, opacity: 0 }, { x: 0, opacity: 1, duration: .6, ease: 'expo.out', immediateRender: true }, T.end + .12);
@@ -481,14 +464,12 @@ V:PZ inst=pizz gain=0.6
   tl.fromTo('#end .cta', { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: .55, ease: 'expo.out', immediateRender: true }, T.end + .6);
   tl.fromTo('#end .lock', { scale: 1 }, { scale: 1.03, duration: V.endHold, ease: 'none', immediateRender: true }, T.end);
 
-  // scenes (the score's marks land on these)
   tl.addLabel('scene:hook', 0).addLabel('scene:hit', T.hit).addLabel('scene:onepass', T.onepass).addLabel('scene:search', T.search)
     .addLabel('scene:stop', T.stop).addLabel('scene:best', T.best).addLabel('scene:gap', T.gap).addLabel('scene:poster', T.poster).addLabel('scene:end', T.end);
 
   // sound on the landings
-  OM.sfx('thud', T.lanes + .12, { gain: .5 });
-  for (let i = 0; i < 4; i++) OM.sfx('hit', T.hit + i * .25, { gain: .45 + i * .05, pan: -.3 + i * .2, pitch: 1 + i * .05 });
-  OM.sfx('glitch', T.crack + .05, { gain: .35 });
+  for (let i = 0; i < 4; i++) OM.sfx('hit', T.flip + .25 + i * .25, { gain: .42 + i * .05, pan: -.3 + i * .2, pitch: 1 + i * .05 });
+  OM.sfx('impact', T.hit + .05, { gain: .45 });
   OM.sfx('impact', T.onepass + .12, { gain: .6 });
   OM.sfx('whoosh', T.onepass, { gain: .35 });
   OM.sfx('pop', T.onepass + .6, { gain: .4, note: 3 });
@@ -496,7 +477,10 @@ V:PZ inst=pizz gain=0.6
   OM.sfx('hit', T.land, { gain: .55 });
   OM.sfx('chime', T.land + .05, { gain: .35 });
   OM.sfx('count', T.search + 1.8, { dur: 1.8, gain: .18 });
-  OM.sfx('ding', T.search + 3.7, { gain: .35, note: 5 });
+  OM.sfx('ding', T.search + 3.72, { gain: .35, note: 5 });
+  OM.sfx('draw', T.hit + 1.75, { gain: .25, dur: .5 });
+  OM.sfx('draw', T.onepass + 1.4, { gain: .25, dur: .8 });
+  for (const r0 of [T.poster + 1.15, T.poster + 2.0]) { OM.sfx('draw', r0, { gain: .25, dur: .45 }); OM.sfx('tick', r0 + .45, { gain: .45 }); }
   OM.sfx('reverse', T.best, { dur: .5, gain: .3 });
   OM.sfx('thud', T.best + .3, { gain: .5 });
   OM.sfx('draw', T.gap + .4, { gain: .35, dur: .35 });
