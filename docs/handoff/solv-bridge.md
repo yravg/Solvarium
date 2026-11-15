@@ -27,7 +27,7 @@ Roadmap: [../roadmap/solv-bridge.md](../roadmap/solv-bridge.md). Peer standard: 
 | BRG-17 client SDK | done | `server/bridge/client.mjs`: `createSolvClient`, `SolvError`, retries on 429 / 5xx / network |
 
 `node app/scripts/test-bridge.mjs`: 85 passed (90 with `YRA_MCP_CMD`).
-`node app/scripts/test-bridge-enterprise.mjs`: 56 passed.
+`node app/scripts/test-bridge-enterprise.mjs`: 59 passed.
 
 See it: `./solv console` (or `node server/bridge/solv.mjs console`), then open http://127.0.0.1:55191. Claude desktop: launch config `solv-console` in `.claude/launch.json`.
 
@@ -88,6 +88,14 @@ with that key's projects, plan and toolsets, cut to the scopes asked for; `solv 
 Operations: send `x-request-id` (or read the one the server makes); `<workspace>/access.log` (or `SOLV_ACCESS_LOG`) has one JSON line per request
 (key id, JSON-RPC method, tool, status, ms; never arguments); `GET /metrics` with `Authorization: Bearer $SOLV_METRICS_TOKEN` gives Prometheus counters
 `solv_tool_calls_total{tool,status}` and `solv_tool_duration_seconds_sum{tool,status}`. OAuth store: `SOLV_OAUTH_FILE` (default `<workspace>/oauth.json`).
+Behind a reverse proxy set `SOLV_TRUST_PROXY=1` so the per-IP limits (consent pages 60 a minute, 10 wrong keys per 15 min, 20 registrations
+an hour) use the last `x-forwarded-for` hop. The access log rotates to `.1` past `SOLV_ACCESS_LOG_MAX` (50 MB) and skips unauthenticated 404s.
+
+Security review (2026-11-15, independent reviewer, before shipping): no high finding. Fixed: Prometheus label injection and unbounded
+labels (unknown tool names count as `unknown`), uncapped consent nonces / limiter maps, Host-header OAuth on a public bind, proxy IPs,
+evicted clients keeping tokens, refresh replay (now revokes the whole sign-in), redirect URI length, the consent page now shows the full
+redirect URI and says the app name is unverified. Known, by design: `solv.project.call` sits in the `project` toolset but runs read-only
+`sol_*` analysis methods (CPM, DCMA, risk), so a `project`-only key can analyse; give `project` only to apps that may.
 
 Not built yet: SSE streaming and progress notifications for long calls (optimise, Monte Carlo, scenario study), async jobs, per-tenant usage
 billing beyond the monthly quota, an organisation identity provider as the consent step (today: a `solv_` key), and an MCP registry `server.json`.

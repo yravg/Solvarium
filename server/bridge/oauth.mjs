@@ -17,17 +17,20 @@ const rnd = (prefix, n = 32) => prefix + randomBytes(n).toString('base64url');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LOOP = /^(localhost|127\.0\.0\.1|\[::1\])$/;
 export function redirectOk(u) {
-  try { const x = new URL(u); return !x.hash && !x.username && !x.password && (x.protocol === 'https:' || (x.protocol === 'http:' && LOOP.test(x.hostname))); } catch { return false; }
+  try { if (String(u).length > 2048) return false; const x = new URL(u); return !x.hash && !x.username && !x.password && (x.protocol === 'https:' || (x.protocol === 'http:' && LOOP.test(x.hostname))); } catch { return false; }
 }
 const VERIFIER = /^[A-Za-z0-9\-._~]{43,128}$/;
 const notice = t => '<!doctype html><html lang="en"><meta charset="utf-8"><title>Solvarium</title><p>' + esc(t) + '</p></html>';
 
 export function oauthServer({ file, keys, toolsets, now = () => Date.now(), accessTtl = 3600, refreshTtl = 30 * 86400, maxClients = 500 }) {
-  const load = () => { try { const j = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}; return { clients: j.clients || [], tokens: j.tokens || [] }; } catch { return { clients: [], tokens: [] }; } };
-  const save = s => { s.tokens = s.tokens.filter(t => t.exp > now()); writeFileSync(file + '.tmp', JSON.stringify(s)); renameSync(file + '.tmp', file); };
+  // read once, kept in memory (one process owns the file); used = consumed refresh hashes, so a replay revokes its whole sign-in (OAuth 2.1 reuse detection)
+  let state = null;
+  const load = () => { if (!state) { try { const j = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}; state = { clients: j.clients || [], tokens: j.tokens || [], used: j.used || [] }; } catch { state = { clients: [], tokens: [], used: [] }; } } return state; };
+  const save = s => { s.tokens = s.tokens.filter(t => t.exp > now()); s.used = s.used.filter(t => t.exp > now()); state = s; writeFileSync(file + '.tmp', JSON.stringify(s)); renameSync(file + '.tmp', file); };
   const pending = new Map(), codes = new Map(), fails = new Map(), regs = new Map(); // consent nonces, auth codes, failed consents / registrations per IP
+  const views = new Map(), MAX_PENDING = 1000; // consent page views per IP
   const sweep = m => { for (const [k, v] of m) if (v.exp <= now()) m.delete(k); };
-  const tooMany = (m, ip, cap, ms) => { const h = m.get(ip); if (!h || h.exp <= now()) { m.set(ip, { n: 1, exp: now() + ms }); return false; } return ++h.n > cap; };
+  const tooMany = (m, ip, cap, ms) => { sweep(m); const h = m.get(ip); if (!h || h.exp <= now()) { m.set(ip, { n: 1, exp: now() + ms }); return false; } return ++h.n > cap; };
 
   const scopesOf = (want, key) => { // granted = asked ∩ the key's toolsets; nothing asked = the key's own toolsets
     const all = key.toolsets.includes('*'), asked = String(want || '').split(/\s+/).filter(Boolean);
@@ -54,7 +57,8 @@ export function oauthServer({ file, keys, toolsets, now = () => Date.now(), acce
       + '<style>body{font:15px/1.5 system-ui,sans-serif;max-width:420px;margin:48px auto;padding:0 16px;color:#1d2433}h1{font-size:20px}code{background:#eef1f6;padding:1px 4px;border-radius:3px}'
       + 'input{width:100%;box-sizing:border-box;padding:8px;font:inherit;border:1px solid #9aa4b5;border-radius:6px}button{padding:8px 16px;font:inherit;border-radius:6px;border:1px solid #1d4ed8;margin-right:8px;cursor:pointer}'
       + '.go{background:#1d4ed8;color:#fff}.no{background:#fff;color:#1d4ed8}.err{color:#b42318}</style></head><body><main><h1>Connect ' + esc(client.name) + ' to Solvarium</h1>'
-      + '<p><b>' + esc(client.name) + '</b> asks to use the Solvarium scheduling tools for: <code>' + esc(scope) + '</code>. It will be sent back to <code>' + esc(new URL(q.redirect_uri).host) + '</code>.</p>'
+      + '<p><b>' + esc(client.name) + '</b> asks to use the Solvarium scheduling tools for: <code>' + esc(scope) + '</code>. After you allow it, your browser goes to <code>' + esc(q.redirect_uri) + '</code>.</p>'
+      + '<p><b>Solvarium did not check this app\'s name.</b> Allow only if you started this sign-in yourself from that app and the address above is its own.</p>'
       + (error ? '<p class="err" role="alert">' + esc(error) + '</p>' : '')
       + '<form method="post" action="/authorize"><input type="hidden" name="nonce" value="' + nonce + '"><label for="key">Your Solvarium key (<code>solv_…</code>, from <code>solv key add</code>)</label>'
       + '<p><input id="key" name="key" type="password" autocomplete="off" required></p><button class="go" name="action" value="allow">Allow</button><button class="no" name="action" value="deny" formnovalidate>Deny</button></form>'
@@ -83,7 +87,7 @@ export function oauthServer({ file, keys, toolsets, now = () => Date.now(), acce
     if (bad.length) return 'unknown scope ' + bad.join(', ');
     return client;
   }
-  function newNonce(q) { sweep(pending); const nonce = rnd('', 18); pending.set(nonce, { q, exp: now() + 600000 }); return nonce; }
+  function newNonce(q) { sweep(pending); while (pending.size >= MAX_PENDING) pending.delete(pending.keys().next().value); const nonce = rnd('', 18); pending.set(nonce, { q, exp: now() + 600000 }); return nonce; }
 
   /** Handles an OAuth path and returns true; false when the path is not one. base = public origin (no trailing slash). */
   async function route(req, res, base, ip) {
@@ -98,12 +102,13 @@ export function oauthServer({ file, keys, toolsets, now = () => Date.now(), acce
       if (!uris.length || uris.length > 10 || !uris.every(redirectOk)) return oerr(res, 400, 'invalid_redirect_uri', 'redirect_uris: 1 to 10 https URLs, or http on localhost / 127.0.0.1');
       if (b.token_endpoint_auth_method && b.token_endpoint_auth_method !== 'none') return oerr(res, 400, 'invalid_client_metadata', 'only public clients (token_endpoint_auth_method none) with PKCE');
       const s = load();
-      if (s.clients.length >= maxClients) s.clients.shift(); // the oldest registration goes first
+      if (s.clients.length >= maxClients) { const old = s.clients.shift(); s.tokens = s.tokens.filter(t => t.clientId !== old.id); } // the oldest registration goes, with its tokens
       const c = { id: rnd('solvc_', 12), name: String(b.client_name || 'MCP client').slice(0, 100), redirects: uris, created: now() };
       s.clients.push(c); save(s);
       return json(res, 201, { client_id: c.id, client_id_issued_at: Math.floor(c.created / 1000), client_name: c.name, redirect_uris: uris, grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'], token_endpoint_auth_method: 'none' });
     }
     if (p === '/authorize' && req.method === 'GET') {
+      if (tooMany(views, ip, 60, 60000)) return html(res, 429, notice('Too many sign-in pages from this address. Wait a minute.'));
       const q = { ...Object.fromEntries(url.searchParams), base }, c = checkAuthorize(q, load());
       if (typeof c === 'string') return html(res, 400, notice('This sign-in link is not valid: ' + c + '.'));
       return html(res, 200, page(q, c, newNonce(q)));
@@ -121,7 +126,6 @@ export function oauthServer({ file, keys, toolsets, now = () => Date.now(), acce
       if (tooMany(fails, ip, 10, 900000)) return html(res, 429, notice('Too many wrong keys. Wait 15 minutes.'));
       const key = keys.check(String(b.key || '').trim());
       if (!key) return html(res, 401, page(q, client, newNonce(q), 'That key is not valid, or it was revoked.'));
-      fails.delete(ip);
       const scope = scopesOf(q.scope, key);
       if (!scope.length) return back({ error: 'invalid_scope', error_description: 'this key allows none of the scopes asked for', state: q.state, iss: base });
       sweep(codes); const code = rnd('solvac_');
@@ -138,9 +142,11 @@ export function oauthServer({ file, keys, toolsets, now = () => Date.now(), acce
         return json(res, 200, issue(s, c));
       }
       if (b.grant_type === 'refresh_token') {
-        const h = sha(b.refresh_token || ''), t = s.tokens.find(x => x.hash === h && x.kind === 'refresh');
+        const h = sha(b.refresh_token || ''), t = s.tokens.find(x => x.hash === h && x.kind === 'refresh'), replay = !t && s.used.find(x => x.hash === h);
+        if (replay) { s.tokens = s.tokens.filter(x => x.family !== replay.family); save(s); return oerr(res, 400, 'invalid_grant', 'this refresh token was already used: the sign-in is revoked, sign in again'); }
         if (!t || t.exp <= now() || t.clientId !== b.client_id || !keys.get(t.keyId)) return oerr(res, 400, 'invalid_grant', 'the refresh token is unknown, expired, already used or revoked');
         s.tokens = s.tokens.filter(x => x.family !== t.family); // rotation: the old refresh and access tokens of this sign-in die
+        s.used.push({ hash: h, family: t.family, exp: t.exp });
         return json(res, 200, issue(s, t));
       }
       return oerr(res, 400, 'unsupported_grant_type', 'authorization_code or refresh_token');
