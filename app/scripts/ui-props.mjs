@@ -1,6 +1,6 @@
 // Short Bombadil run for CI, and a longer run for a manual or nightly job.
 // A failing trace is copied to bombadil/regressions and later runs reproduce it.
-// Bombadil 0.7.10 has no numeric seed. The trace file is the seed.
+// Bombadil 0.7.10 has no numeric seed. The trace file is the seed. Each spec in bombadil/scripted (one fixed action order) runs first.
 import { spawn, spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -40,6 +40,13 @@ for (const name of readdirSync(regressions)) {
   if (!name.endsWith('.trace')) continue;
   console.log('reproduce ' + name);
   const r = bombadil(['browser', 'test', '--headless', '--no-sandbox', '--reproduce', join(regressions, name), base, 'bombadil/specification.ts']);
+  if (r.status !== 0) failed++;
+}
+
+for (const name of readdirSync(join(appDir, 'bombadil', 'scripted'))) {
+  if (!name.endsWith('.ts')) continue;
+  console.log('scripted ' + name);
+  const r = bombadil(['browser', 'test', '--headless', '--no-sandbox', '--exit-on-violation', '--time-limit', '50s', '--output-path', join(outDir, name.replace(/\.ts$/, '.trace')), '--output-path-overwrite', base, 'bombadil/scripted/' + name]);
   if (r.status !== 0) failed++;
 }
 
