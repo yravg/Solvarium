@@ -1,0 +1,168 @@
+{
+  "week_of": "2026-11-16",
+  "timezone": "Asia/Jakarta",
+  "ready_by": "07:30",
+  "canvas": "https://claude.ai/artifact/Lpoqzjy4VfzFAKHxkmVzyH",
+  "how_to_fetch": "Artifact tool: action read, url = canvas, path = asset_id; it saves the file locally. Captions: posts/<post>/POST.md.",
+  "days": {
+    "2026-11-16": {
+      "post": "2026-11-16-j12051-92-to-226",
+      "status": "final",
+      "review": "3 fresh reviews (cap), then objective fixes checked by the lead: composition 6, sound sync 6; hook, readability, motion, brand 7; variety 8; accuracy 9 (round 3 scores, given before the fixes). Files: 4x5 v15, 9x16 v17.",
+      "files": [
+        {
+          "name": "2026-11-16_j12051-proof_4x5.mp4",
+          "asset_id": "91935d7920e50d412e2cec15a201d294",
+          "use": "LinkedIn, Instagram / Facebook feed, X"
+        },
+        {
+          "name": "2026-11-16_j12051-proof_9x16.mp4",
+          "asset_id": "081f28e6079f8d27c9470fae3cdea317",
+          "use": "Reels, TikTok, YouTube Shorts, Stories"
+        }
+      ]
+    },
+    "2026-11-17": {
+      "post": "2026-11-17-fidic-8-3-first-programme",
+      "status": "final",
+      "review": "3 fresh reviews (cap): readability 7, variety 7; hook, motion, composition, accuracy, brand, sound >= 8",
+      "files": [
+        {
+          "name": "2026-11-17_fidic-8-3_carousel-4x5.pdf",
+          "asset_id": "7b8a022df8e1039e95204faa6962120c",
+          "use": "LinkedIn document post (PDF carousel)"
+        },
+        {
+          "name": "2026-11-17_fidic-8-3_slide-01-4x5.png",
+          "asset_id": "9b18552c298fc3164fb3c53f256dd20b",
+          "use": "Instagram / Facebook carousel, in order"
+        },
+        {
+          "name": "2026-11-17_fidic-8-3_slide-02-4x5.png",
+          "asset_id": "dfe25df4880feef3578eac5693011f96",
+          "use": "Instagram / Facebook carousel, in order"
+        },
+        {
+          "name": "2026-11-17_fidic-8-3_slide-03-4x5.png",
+          "asset_id": "6f23842be75c598c2bd48e56c90a28c5",
+          "use": "Instagram / Facebook carousel, in order"
+        },
+        {
+          "name": "2026-11-17_fidic-8-3_slide-04-4x5.png",
+          "asset_id": "a2492e3ba01b75f48bb7df7a7f921a3d",
+          "use": "Instagram / Facebook carousel, in order"
+        },
+        {
+          "name": "2026-11-17_fidic-8-3_slide-05-4x5.png",
+          "asset_id": "0095c688eff749b83ba904833c3ffd2c",
+          "use": "Instagram / Facebook carousel, in order"
+        },
+        {
+          "name": "2026-11-17_fidic-8-3_slide-06-4x5.png",
+          "asset_id": "1ea006ab72f91d43d2706cd7d1c97857",
+          "use": "Instagram / Facebook carousel, in order"
+        },
+        {
+          "name": "2026-11-17_fidic-8-3_slide-07-4x5.png",
+          "asset_id": "6d566fdfa484beee9ecc2aeb8e090420",
+          "use": "Instagram / Facebook carousel, in order"
+        },
+        {
+          "name": "2026-11-17_fidic-8-3_teaser-9x16.mp4",
+          "asset_id": "73d2fb282f3404fd9dd19d2ac6f4e4a1",
+          "use": "Reels, TikTok, YouTube Shorts, Stories; X"
+        }
+      ]
+    },
+    "2026-11-18": {
+      "post": "2026-11-18-dcma-3-lags",
+      "status": "final",
+      "review": "3 fresh reviews (cap): readability 7, accuracy 7, sound 7; hook, motion, variety, composition 8; brand 9. The two accuracy faults were fixed after the last score and checked frame by frame by the lead.",
+      "files": [
+        {
+          "name": "2026-11-18_dcma-3-lags_4x5.mp4",
+          "asset_id": "976879f614b53b5e7e9a65c0b4d5279a",
+          "use": "LinkedIn, Instagram / Facebook feed, X"
+        },
+        {
+          "name": "2026-11-18_dcma-3-lags_9x16.mp4",
+          "asset_id": "a08f7891e788a8b0aa0921f1b302d629",
+          "use": "Reels, TikTok, YouTube Shorts, Stories"
+        }
+      ]
+    },
+    "2026-11-19": {
+      "post": "2026-11-19-agent-proposes-you-accept",
+      "status": "final",
+      "review": "3 fresh reviews (cap): hook, readability, motion, variety, composition, sound 7; accuracy 9, brand 9. Accept order (press, then change) fixed after the last score and checked frame by frame by the lead.",
+      "files": [
+        {
+          "name": "2026-11-19_skedy-proposes_4x5.mp4",
+          "asset_id": "474cae052da65064d0b93f580816e51e",
+          "use": "LinkedIn, Instagram / Facebook feed, X"
+        },
+        {
+          "name": "2026-11-19_skedy-proposes_9x16.mp4",
+          "asset_id": "beaf70fcc7df01d2c45b8d9abb23f7dd",
+          "use": "Reels, TikTok, YouTube Shorts, Stories"
+        }
+      ]
+    },
+    "2026-11-20": {
+      "post": "2026-11-20-na-bukan-lulus",
+      "status": "final",
+      "review": "PASS in round 2 (every axis >= 8); polish checked by the lead",
+      "files": [
+        {
+          "name": "2026-11-20_na-bukan-lulus_4x5.mp4",
+          "asset_id": "3dfcc92d8b8acab37b78c71d2fd006c3",
+          "use": "LinkedIn, Instagram / Facebook feed, X"
+        },
+        {
+          "name": "2026-11-20_na-bukan-lulus_9x16.mp4",
+          "asset_id": "d015c0f40ee426f13c4f849f277d4340",
+          "use": "Reels, TikTok, YouTube Shorts, Stories"
+        }
+      ]
+    },
+    "2026-11-21": {
+      "post": "2026-11-21-same-seed-same-schedule",
+      "status": "final",
+      "review": "3 fresh reviews (cap), then objective fixes checked by the lead: hook 6, readability 7, motion 5, variety 7, composition 6, brand 7; accuracy 9, sound 8 (round 3 scores, given before the fixes)",
+      "files": [
+        {
+          "name": "2026-11-21_same-seed_4x5.mp4",
+          "asset_id": "747f5ea27a9805f0de0906349ad814b3",
+          "use": "LinkedIn, Instagram / Facebook feed, X"
+        },
+        {
+          "name": "2026-11-21_same-seed_9x16.mp4",
+          "asset_id": "b22b73cb67d0058f6d1ce3b2dcc6d865",
+          "use": "Reels, TikTok, YouTube Shorts, Stories"
+        }
+      ]
+    },
+    "2026-11-22": {
+      "post": "2026-11-22-poll-which-dcma-check-fails",
+      "status": "final",
+      "review": "3 fresh reviews (cap): hook 7; readability, composition, brand 8; accuracy 9",
+      "files": [
+        {
+          "name": "2026-11-22_poll-dcma_4x5.png",
+          "asset_id": "71570d769dd8dc9bcaf8f44fab9cfcc1",
+          "use": "LinkedIn, Instagram feed"
+        },
+        {
+          "name": "2026-11-22_poll-dcma_1x1.png",
+          "asset_id": "88a2dff0ee831994e10f99029f637f17",
+          "use": "X, Facebook, Instagram feed"
+        },
+        {
+          "name": "2026-11-22_poll-dcma_9x16.png",
+          "asset_id": "6f057838e3422628794e63aa7c6fb2dc",
+          "use": "Stories (ask: Reply)"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "note": "Upstream tools, read-only. tools/setup.sh clones these exact commits into .vendor/ (gitignored). Never commit or edit upstream source; bump a pin only after its new version renders the week's posts cleanly.",
+  "huashu-motion": { "repo": "https://github.com/alchaincyf/huashu-motion", "commit": "0272906902c33c796a81637545905ea7f2b81c5a", "date": "2026-11-09", "license": "MIT", "use": "engine: om new / check / still / render / qa / sound" },
+  "take-one": { "repo": "https://github.com/talsiach/take-one", "commit": "43fd27b8878241deb50a5884a154b173272b858f", "date": "2026-11-09", "license": "MIT", "use": "method: timing, text-audit, fresh-reviewer rubric, captions" }
+}

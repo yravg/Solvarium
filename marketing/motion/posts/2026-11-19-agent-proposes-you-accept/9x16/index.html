@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en" data-composition-variables='[
+  {"id":"skedy","type":"string","label":"Skedy descriptor","default":"Skedy, Solvarium’s planning assistant","group":"words"},
+  {"id":"sample","type":"string","label":"Sample tag","default":"Sample project","group":"words"},
+  {"id":"req1","type":"string","label":"Request line 1 (as typed, as wrapped)","default":"Add 20% to the duration of all #Piling","group":"words"},
+  {"id":"req2","type":"string","label":"Request line 2","default":"activities","group":"words"},
+  {"id":"w0a","type":"string","label":"Poster line 1","default":"Skedy proposes.","group":"words"},
+  {"id":"w0b","type":"string","label":"Poster line 2","default":"You press Accept.","group":"words"},
+  {"id":"w1","type":"string","label":"Type line","default":"Type the change","group":"words"},
+  {"id":"w2a","type":"string","label":"Finds line 1","default":"It finds the","group":"words"},
+  {"id":"w2b","type":"string","label":"Finds line 2","default":"activities first","group":"words"},
+  {"id":"n1","type":"string","label":"Row 1","default":"Piling — zone A  9 → 11","group":"words"},
+  {"id":"n2","type":"string","label":"Row 2","default":"Piling — zone B  8 → 10","group":"words"},
+  {"id":"n3","type":"string","label":"Finish","default":"Finish  93 → 95 wd","group":"words"},
+  {"id":"w4a","type":"string","label":"Stop line 1","default":"Nothing changes until","group":"words"},
+  {"id":"w4b","type":"string","label":"Stop line 2","default":"you press Accept","group":"words"},
+  {"id":"w5","type":"string","label":"Accepted","default":"Accepted · 93 → 95 wd","group":"words"},
+  {"id":"w6a","type":"string","label":"Undo line 1","default":"One step to","group":"words"},
+  {"id":"w6b","type":"string","label":"Undo line 2","default":"take it back","group":"words"},
+  {"id":"rule","type":"string","label":"End rule","default":"Skedy proposes. You decide.","group":"end"},
+  {"id":"tagline","type":"string","label":"Tagline","default":"Scheduling & Planning Intelligence","group":"end"},
+  {"id":"cta","type":"string","label":"Ask","default":"Comment or DM for early access","group":"end"},
+  {"id":"endHold","type":"number","label":"End hold (s)","default":2.6,"min":1.5,"max":6,"step":0.1,"group":"timing"}
+]'>
+<head>
+<meta charset="utf-8">
+<title>Solvarium · Skedy proposes, you accept</title>
+<link rel="stylesheet" href="assets/brand/brand.css">
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/om.js"></script>
+<style id="om-fonts">
+@font-face { font-family: "Inter"; src: url("assets/fonts/Inter-var.woff") format("woff"); font-weight: 100 900; font-style: normal; }
+</style>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--sv-paper); }
+  #film { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--sv-paper); color: var(--sv-ink);
+          font-family: var(--sv-font); font-feature-settings: "tnum" 1, "cv11" 1; }
+  .abs { position: absolute; left: 0; top: 0; }
+  .hl { font-weight: 800; letter-spacing: -.028em; line-height: 1.06; white-space: nowrap; font-size: 84px; }
+  .hl .ln { display: block; overflow: hidden; padding: .06em 0 .14em; margin: -.06em 0 -.14em; }
+  .hl .in { display: block; }
+  .nums { font-size: 56px; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; line-height: 1.22; }
+  .nums .ln { display: block; overflow: hidden; padding: .04em 0 .12em; margin: -.04em 0 -.12em; }
+  .nums .in { display: block; }
+  .nums .k { color: var(--sv-accent); }
+  .lock { display: flex; align-items: center; gap: 12px; font-size: 36px; font-weight: 600; color: var(--sv-muted); white-space: nowrap; }
+  .lock img { width: 56px; height: 56px; }
+  .tag { font-size: 30px; font-weight: 700; color: var(--sv-white); background: var(--sv-accent); border-radius: 999px; padding: 5px 16px 7px; white-space: nowrap; }
+  /* every proof piece is its own rounded card on the paper: real plate pixels inside, nothing behind them */
+  .card { position: absolute; left: 0; top: 0; overflow: hidden; border-radius: 22px; box-shadow: 0 16px 44px rgba(15, 23, 42, .13), 0 2px 6px rgba(15, 23, 42, .07); display: flex; }
+  .seg { position: relative; overflow: hidden; flex: none; }
+  .seg img { position: absolute; left: 0; top: 0; display: block; }
+  .lay { position: absolute; inset: 0; display: flex; }
+  /* the composer, traced from skedy-composer-typed-4x.png at its own size (4x of the app) */
+  #composer { position: absolute; left: 0; top: 0; width: 1152px; height: 256px; transform-origin: 0 0; }
+  #cbox { position: absolute; left: 34px; top: 42px; width: 932px; height: 180px; box-sizing: border-box; background: #fff; border: 4px solid #dedede; border-radius: 30px; box-shadow: 0 16px 44px rgba(15, 23, 42, .13); }
+  #ctext { position: absolute; left: 38px; top: 20px; font-size: 48px; line-height: 64px; color: #171717; white-space: pre; font-weight: 400; }
+  #ctext .c { display: none; }
+  #caret { display: inline-block; width: 4px; height: 52px; background: #171717; vertical-align: -10px; margin-left: 2px; }
+  #csend { position: absolute; left: 992px; top: 40px; width: 126px; height: 182px; border-radius: 26px; background: #0a7473; box-shadow: 0 16px 44px rgba(15, 23, 42, .13); }
+  #csend svg { position: absolute; left: 39px; top: 67px; }
+  .lit { position: absolute; background: rgba(14, 165, 164, .16); border-left: 8px solid var(--sv-teal); transform-origin: 0 50%; }
+  .shade { position: absolute; background: rgba(15, 23, 42, .28); }
+  .ring { position: absolute; box-sizing: border-box; border: 6px solid var(--sv-teal); border-radius: 14px; transform-origin: 50% 50%; }
+  #cursor { position: absolute; left: 0; top: 0; width: 46px; height: 66px; transform-origin: 0 0; filter: drop-shadow(0 4px 6px rgba(0,0,0,.25)); }
+  .endWord { font-size: 100px; font-weight: 700; letter-spacing: -.03em; white-space: nowrap; }
+  .tagline { font-size: 38px; font-weight: 500; color: var(--sv-muted); white-space: nowrap; }
+  .rule { font-size: 64px; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; }
+  .cta { font-size: 42px; font-weight: 600; color: var(--sv-accent); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="film" data-composition-id="skedy" data-width="1080" data-height="1920">
+  <audio id="om-sound" src="assets/sound.wav" data-start="0" data-duration="21.2" data-track-index="8" data-volume="1"></audio>
+  <div id="lock" class="abs lock" data-om-id="skedy-lockup"><img src="assets/brand/skedy-head.svg" alt="Skedy"><span data-var-text="skedy">Skedy, Solvarium’s planning assistant</span></div>
+  <div id="tag" class="abs tag" data-om-id="sample" data-var-text="sample">Sample project</div>
+
+  <div id="h0" class="abs hl" data-om-id="poster-line"><span class="ln"><span class="in" data-var-text="w0a">Skedy proposes.</span></span><span class="ln"><span class="in" data-var-text="w0b">You press Accept.</span></span></div>
+  <div id="h1" class="abs hl" data-om-id="type-line"><span class="ln"><span class="in" data-var-text="w1">Type the change</span></span></div>
+  <div id="h2" class="abs hl" data-om-id="finds-line"><span class="ln"><span class="in" data-var-text="w2a">It finds the</span></span><span class="ln"><span class="in" data-var-text="w2b">activities first</span></span></div>
+  <div id="nums" class="abs nums" data-om-id="numbers">
+    <span class="ln"><span class="in" id="n1">Piling — zone A  9 → 11</span></span>
+    <span class="ln"><span class="in" id="n2">Piling — zone B  8 → 10</span></span>
+    <span class="ln"><span class="in" id="n3">Finish  93 → 95 wd</span></span>
+  </div>
+  <div id="h4" class="abs hl" data-om-id="stop-line" style="font-size:76px"><span class="ln"><span class="in" data-var-text="w4a">Nothing changes until</span></span><span class="ln"><span class="in" data-var-text="w4b">you press Accept</span></span></div>
+  <div id="h5" class="abs hl" data-om-id="accepted-line"><span class="ln"><span class="in" data-var-text="w5">Accepted · 93 → 95 wd</span></span></div>
+  <div id="h6" class="abs hl" data-om-id="undo-line"><span class="ln"><span class="in" data-var-text="w6a">One step to</span></span><span class="ln"><span class="in" data-var-text="w6b">take it back</span></span></div>
+
+  <div id="view" class="abs" style="width:1080px;height:100%"><div id="cam" class="abs" style="width:1080px;height:100%">
+    <div id="composer" data-om-id="composer">
+      <div id="cbox"><div id="ctext"></div></div>
+      <div id="csend"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15l7-7 7 7"/></svg></div>
+    </div>
+    <div id="stage"></div>
+    <svg id="cursor" viewBox="0 0 23 33" data-om-id="cursor"><path d="M1.5 1.5 L1.5 26 L7.6 20.4 L11.6 30.2 L15.6 28.5 L11.7 18.9 L19.8 18.9 Z" fill="#111827" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>
+  </div></div>
+
+  <section id="end" class="abs" style="width:1080px;height:100%" data-om-id="end">
+    <img id="endMark" class="abs" src="assets/brand/solvarium-mark.svg" alt="Solvarium" style="width:150px;height:150px">
+    <div id="endWord" class="abs endWord" style="width:1080px;text-align:center">Solvarium</div>
+    <div id="endTag" class="abs tagline" style="width:1080px;text-align:center" data-var-text="tagline">Scheduling &amp; Planning Intelligence</div>
+    <img id="endSkedy" class="abs" src="assets/brand/skedy.svg" alt="Skedy" style="width:220px;height:220px">
+    <div id="endRule" class="abs rule" data-om-id="rule" data-var-text="rule">Skedy proposes. You decide.</div>
+    <div id="endCta" class="abs cta" data-om-id="cta" data-var-text="cta">Comment or DM for early access</div>
+  </section>
+</div>
+
+<script>
+  const V = OM.vars();
+  const W = 1080, H = +document.getElementById('film').dataset.height, TALL = H > 1500;
+  const PV = (a, b) => TALL ? b : a;            // (4:5 value, 9:16 value)
+  const $ = (s) => document.querySelector(s);
+  const C = 'assets/captures/', M = 64;
+
+  // A card cut from a real plate: segments [x0, x1] (plate px) side by side, rows [y0, y1], shown at scale s. Each extra plate
+  // of the same geometry (another state of the app) is a layer stacked in the same card.
+  function card(id, segs, y0, y1, s, plates, radius = 22) {
+    const d = document.createElement('div'); d.className = 'card'; d.id = id; d.dataset.omId = id; d.style.borderRadius = radius + 'px';
+    const h = (y1 - y0) * s, w = segs.reduce((a, [x0, x1]) => a + (x1 - x0) * s, 0);
+    Object.assign(d.style, { width: w + 'px', height: h + 'px' });
+    plates.forEach(([src, plateW], li) => {
+      const lay = document.createElement('div'); lay.className = 'lay'; lay.id = id + '-' + li;
+      for (const [x0, x1] of segs) {
+        const sg = document.createElement('div'); sg.className = 'seg'; Object.assign(sg.style, { width: (x1 - x0) * s + 'px', height: h + 'px' });
+        const im = document.createElement('img'); im.src = C + src; Object.assign(im.style, { width: plateW * s + 'px', left: -x0 * s + 'px', top: -y0 * s + 'px' });
+        sg.appendChild(im); lay.appendChild(sg);
+      }
+      d.appendChild(lay);
+    });
+    $('#stage').appendChild(d); d.w = w; d.h = h; return d;
+  }
+  const place = (el, x, y) => gsap.set(el, { x, y });
+  const deco = (cls, id, parent, x, y, w, h) => { const d = document.createElement('div'); d.className = cls; d.id = id; Object.assign(d.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); parent.appendChild(d); return d; };
+
+  // ---------- scales (4:5, 9:16) ----------
+  const S = { bub: PV(0.85, 0.72), bub2: PV(0.85, 0.78), found: PV(1.3, 1.2), tableH: 0.8, table: 0.84, finH: PV(1.15, 1.35), fin: PV(1.35, 1.4),
+              acc: PV(1.0, 1.2), grid: 0.97, bars: 0.92, dur: PV(1.4, 1.5), toast: PV(0.75, 0.85), undo: 1.5, comp: 0.878 };
+  // real plates (plate px): the proposal on the Agent page (3268 x 1000), the docked thread (1152 x 1572), the reply in the dock at its
+  // narrowest (880 x 604), the Gantt rows A7 and A8 (4252 x 1372; the rows sit at y 956-1164)
+  const CARD = ['skedy-card-4x.png', 3268], THREAD = ['skedy-thread-4x.png', 1152], NARROW = ['skedy-reply-narrow-4x.png', 880];
+  const bubH = card('request-hook', [[152, 1112]], 32, 236, S.bub, [THREAD], 36 * S.bub);
+  const bubble = card('request', [[152, 1112]], 32, 236, S.bub2, [THREAD], 36 * S.bub2);
+  const found = card('found-line', [[24, 720]], 293, 432, S.found, [NARROW], 22);   // "Found 2 activities by filtering / activities with name piling."
+  // "A7 Piling — zone A" | "9wd 11wd": the empty Field column cut out; two blank slivers of the After cell give the numbers air
+  const tSegs = [[0, 512], [2704, 3264], [3236, 3264], [3236, 3264]];
+  const tableH = card('table-hook', tSegs, 340, 644, S.tableH, [CARD]);          // with its Activity / Before / After header
+  const table = card('table', tSegs, 436, 644, S.table, [CARD]);                // rows only, larger: a new framing for the proposal beat
+  const finH = card('finish-hook', [[4, 600]], 648, 828, S.finH, [CARD], 18);
+  const fin = card('finish', [[4, 600]], 648, 828, S.fin, [CARD], 20);
+  const accSegs = [[4, 312], [768, 1032]];                                       // Accept | Reject ("Into current draft" cut out)
+  const accH = card('accept-hook', accSegs, 832, 992, S.acc, [CARD], 20);
+  const acc = card('accept', accSegs, 832, 992, S.acc, [CARD], 20);
+  const G = (n) => ['skedy-gantt-piling-' + n + '-4x.png', 4252];
+  const grid = card('gantt-rows', [[0, 720], [1232, 1416], [1000, 1060]], 956, 1164, S.grid, [G('before'), G('after'), G('undone')]); // ID + name | DUR (its separator left out) | blank air
+  const bars = card('gantt-bars', [[1898, 2830]], 956, 1164, S.bars, [G('before'), G('after'), G('undone')]);  // whole links and arrowheads at the edges
+  const dur = card('dur-chip', [[6, 326]], 0, 92, S.dur, [['skedy-kpi-dur-93-4x.png', 336], ['skedy-kpi-dur-95-4x.png', 332], ['skedy-kpi-dur-93-4x.png', 336]], 18);
+  const undo = card('undo', [[56, 306]], 16, 152, S.undo, [['skedy-ribbon-undo-4x.png', 428]], 22);
+  const toast = card('toast', [[2, 900]], 2, 178, S.toast, [['skedy-toast-accepted-4x.png', 1384]], 56 * S.toast); // "Accepted · 93 → 95 wd [Undo]"
+
+  // ---------- layout (4:5, 9:16) ----------
+  const L = {
+    lock: [M, PV(52, 250)], tag: PV([1016, 57], [765, 255]), head: [M, PV(140, 340)], headHook: [M, PV(140, 322)],
+    comp: { x: M - 34 * S.comp, y: PV(590, 630) },                               // the input box starts on the margin; send ends at 1016
+    hook: { bub: [1016 - bubH.w, PV(352, 478)], table: [M, PV(548, 640)], fin: [M, PV(818, 915)], acc: [M, PV(1052, 1185)] },
+    bub: [1016 - bubble.w, PV(400, 560)], found: [M, PV(640, 790)],
+    nums: [M, PV(130, 340)], table: [M, PV(470, 580)], fin: [M, PV(690, 800)],
+    grid: [M, PV(350, 545)], bars: [M, PV(578, 775)], dur: [M, PV(776, 975)], acc: [M, PV(932, 1140)], toast: [M, PV(1118, 1310)], undo: [M, PV(932, 1140)],
+    endMark: [465, PV(300, 500)], endWord: PV(470, 670), endTag: PV(585, 785), endSkedy: [430, PV(680, 880)], endRule: PV(930, 1130), endCta: PV(1035, 1235),
+  };
+  place('#lock', ...L.lock); place('#tag', L.tag[0], L.tag[1]); if (!TALL) gsap.set('#tag', { xPercent: -100 });
+  for (const h of ['#h1', '#h2', '#h4', '#h5', '#h6']) place(h, ...L.head);
+  place('#h0', ...L.headHook); gsap.set('#h0', { fontSize: PV(84, 68) });
+  place('#nums', ...L.nums);
+  for (const id of ['n1', 'n2', 'n3']) { const [a, b] = V[id].split(/\s{2,}/); document.getElementById(id).innerHTML = b ? `${a}&nbsp;&nbsp;<span class="k">${b}</span>` : a; }
+  gsap.set('#composer', { x: L.comp.x, y: L.comp.y, scale: S.comp });
+  place(bubH, ...L.hook.bub); place(tableH, ...L.hook.table); place(finH, ...L.hook.fin); place(accH, ...L.hook.acc);
+  place(bubble, ...L.bub); place(found, ...L.found); place(table, ...L.table); place(fin, ...L.fin);
+  place(grid, ...L.grid); place(bars, ...L.bars); place(dur, ...L.dur); place(acc, ...L.acc); place(undo, ...L.undo); place(toast, ...L.toast);
+
+  // highlights over the real pixels, and the press shade of the two buttons (the app's own pressed state is darker)
+  deco('lit', 'litFound', found, 0, 0, found.w, found.h);
+  deco('lit', 'litAfter', tableH, (512 + 240) * S.tableH, 96 * S.tableH, (320 + 56) * S.tableH, 208 * S.tableH);   // the After column, both rows
+  deco('lit', 'litA7', table, 0, 0, table.w, 104 * S.table);
+  deco('lit', 'litA8', table, 0, 104 * S.table, table.w, 104 * S.table);
+  const durCol = [720 * S.grid, 184 * S.grid];                                    // the DUR column inside the Gantt rows card
+  deco('ring', 'ringGrid', grid, durCol[0] - 4, 4, durCol[1] + 8, grid.h - 8);
+  deco('ring', 'ringDur', dur, 4, 4, dur.w - 8, dur.h - 8);
+  deco('ring', 'ringFin', finH, 4, 4, finH.w - 8, finH.h - 8);
+  const shade = (id, parent, x, y, w, h, r) => { const d = deco('shade', id, parent, x, y, w, h); d.style.borderRadius = r + 'px'; return d; };
+  shade('pressAcc', acc, 40 * S.acc, 24 * S.acc, 244 * S.acc, 112 * S.acc, 18 * S.acc);   // the Accept button inside the panel
+  shade('pressUndo', undo, 0, 0, undo.w, undo.h, 22);
+
+  // the composer's text, one span per character (the line break is one too), shown by the timeline
+  const full = V.req1 + '\n' + V.req2;
+  $('#ctext').innerHTML = [...full].map((c) => c === '\n' ? '<span class="c"><br></span>' : `<span class="c">${c.replace('&', '&amp;').replace('<', '&lt;')}</span>`).join('') + '<span id="caret"></span>';
+  const chars = [...document.querySelectorAll('#ctext .c')];
+
+  // the end card: every element starts hidden, so nothing is drawn before it enters (no blink)
+  gsap.set('#endMark', { x: L.endMark[0], y: L.endMark[1] }); gsap.set('#endWord', { y: L.endWord }); gsap.set('#endTag', { y: L.endTag });
+  gsap.set('#endSkedy', { x: L.endSkedy[0], y: L.endSkedy[1] });
+  gsap.set('#endRule', { x: 0, y: L.endRule, width: W, textAlign: 'center' }); gsap.set('#endCta', { x: 0, y: L.endCta, width: W, textAlign: 'center' });
+  const END = ['#endMark', '#endWord', '#endTag', '#endSkedy', '#endRule', '#endCta'];
+  gsap.set(END, { opacity: 0 });
+
+  // ---------- timeline (120 BPM) ----------
+  OM.music({ product: 'devtool', bpm: 120, drop: 'accept', ending: 'ring', energy: { hook: 0.75, type: 0.6, send: 0.7, proposal: 0.85, stop: 0.35, accept: 1, undo: 0.75, end: 0.45 } });
+  const tl = gsap.timeline({ paused: true, defaults: { ease: 'expo.out' } });
+  window.__timelines = window.__timelines || {}; window.__timelines.skedy = tl;
+  const SK = PV(18, 64);                                      // how far the Gantt cards sink while a hold is read
+  const F = 1 / 30;                                           // one frame
+  const fr = (t0, n) => t0 + (n - 0.5) * F;                   // the n-th frame after t0: half a frame in, so the step lands on that frame
+  // TP: the Accept press. On that frame the button shades and dips, the click and the music's drop land; the values change 3 frames later,
+  // the toast comes 6 frames later. UC: the Undo press, the same order.
+  const T = { cut: 1.8, send: 2.9, proposal: 6.6, stop: 9.0, accept: 12.0, undo: 15.0, end: 18.4 };
+  const TP = T.accept, UC = 16.5;
+  const rise = (sel, at, d = 0.5) => tl.set(sel, { opacity: 1 }, at).fromTo(sel + ' .in', { yPercent: 112 }, { yPercent: 0, duration: d, stagger: 0.12, ease: 'expo.out', immediateRender: false }, at);
+  const leave = (sel, at, d = 0.2) => tl.fromTo(sel + ' .in', { yPercent: 0 }, { yPercent: -112, duration: d, ease: 'power3.in', immediateRender: false }, at).set(sel, { opacity: 0 }, at + d);
+  const show = (el, at, v = 1) => tl.set(el, { opacity: v }, at);
+  const xy = (el) => [gsap.getProperty(el, 'x'), gsap.getProperty(el, 'y')];
+  // a card springs in from below (already moving), or leaves downward, away from the headline; both ≥ 0.3 s, both from explicit positions
+  const inCard = (el, at, dy = PV(90, 220), d = 0.5) => { const [, y] = xy(el); show(el, at); return tl.fromTo(el, { opacity: 0, y: y + dy, scale: 0.94 }, { opacity: 1, y, scale: 1, duration: d, ease: 'back.out(1.3)', transformOrigin: '50% 50%', immediateRender: false }, at); };
+  const outCard = (el, at, y0, d = 0.32) => tl.fromTo(el, { opacity: 1, y: y0 }, { opacity: 0, y: y0 + PV(60, 140), duration: d, ease: 'power2.in', immediateRender: false }, at);
+  const drift = (el, at, d, dy = 30) => { const [, y] = xy(el); return tl.fromTo(el, { y }, { y: y + dy, duration: d, ease: 'none', immediateRender: false }, at); };
+  const ringIn = (sel, at) => { show(sel, at); tl.fromTo(sel, { opacity: 0, scale: 1.12 }, { opacity: 1, scale: 1, duration: 0.4, ease: 'back.out(1.6)', immediateRender: false }, at); };
+  const sweep = (sel, at, d = 0.4) => { show(sel, at); tl.fromTo(sel, { scaleX: 0 }, { scaleX: 1, duration: d, immediateRender: false }, at); };
+  const push = (el, at, d, k, origin) => tl.fromTo(el, { scale: 1 }, { scale: k, duration: d, ease: 'sine.inOut', transformOrigin: origin, immediateRender: false }, at);
+  const unpush = (el, at, k, origin) => tl.fromTo(el, { scale: k }, { scale: 1, duration: 0.33, ease: 'power2.inOut', transformOrigin: origin, immediateRender: false }, at);
+  const sink = (els, at, d) => els.forEach((el) => { const y = xy(el)[1]; tl.fromTo(el, { y }, { y: y + SK, duration: d, ease: 'none', immediateRender: false }, at); }); // build-time positions
+  const unsink = (els, at) => els.forEach((el) => { const y = xy(el)[1]; tl.fromTo(el, { y: y + SK }, { y, duration: 0.4, ease: 'power2.out', immediateRender: false }, at); });
+
+  // the poster (frame 0): the proposal itself
+  gsap.set([bubble, found, table, fin, acc, grid, bars, dur, undo, toast, '#composer', '#h1', '#h2', '#h4', '#h5', '#h6', '#nums', '#litFound', '#litAfter', '#litA7', '#litA8', '#ringGrid', '#ringDur', '#ringFin', '#pressAcc', '#pressUndo'], { opacity: 0 });
+  for (const el of [grid, bars, dur]) gsap.set(['#' + el.id + '-1', '#' + el.id + '-2'], { opacity: 0 });
+  gsap.set(['#h1 .in', '#h2 .in', '#h4 .in', '#h5 .in', '#h6 .in', '#nums .in'], { yPercent: 112 });
+
+  // the camera: only the poster settles; every other move is the cards' own
+  const P = (k, fx, fy) => ({ x: fx * (1 - k), y: fy * (1 - k), scale: k });
+  const I = P(1, 0, 0);
+  const c0 = P(PV(0.97, 0.92), 540, PV(700, 860));
+  gsap.set('#cam', { transformOrigin: '0 0', ...c0 });
+  tl.fromTo('#cam', c0, { ...I, duration: 1.2, ease: 'power2.out', immediateRender: false }, 0);
+
+  // cursor targets (film px): on a button, the tip rests at its lower right, so it never covers the label
+  const accHXY = [L.hook.acc[0] + 270 * S.acc, L.hook.acc[1] + 126 * S.acc];
+  const sendXY = [L.comp.x + 1090 * S.comp, L.comp.y + 200 * S.comp];
+  const accXY = [L.acc[0] + 270 * S.acc, L.acc[1] + 126 * S.acc];
+  const undoXY = [L.undo[0] + 236 * S.undo, L.undo[1] + 120 * S.undo];
+  const park = PV([W + 60, 900], [-80, 1000]);                 // off-frame; in 9:16 off the left edge, so it never crosses the button rail
+  const away = PV([W + 60, 1000], [-80, 1000]);                // after Accept: in 9:16 up and left, away from the toast below
+  gsap.set('#cursor', { x: accHXY[0], y: accHXY[1] });
+
+  // HOOK 0 – 1.8: the proposal on frame 0; on the 0.5 s beat the After column lights up (9 → 11, 8 → 10), then the finish (+2);
+  // a hard cut on the beat to the request being typed
+  tl.addLabel('scene:hook', 0);
+  OM.sfx('hit', 0.5, { gain: 0.6 }); sweep('#litAfter', 0.5, 0.35);
+  OM.sfx('pop', 1.0, { note: 5, gain: 0.6 }); ringIn('#ringFin', 1.0);
+  tl.fromTo(finH, { scale: 1 }, { scale: 1.04, duration: 0.16, yoyo: true, repeat: 1, ease: 'power2.out', transformOrigin: '0% 50%', immediateRender: false }, 1.0);
+
+  // TYPE 1.8 – 2.9: the cut; under a second of typing
+  tl.addLabel('scene:type', T.cut);
+  OM.sfx('hit', T.cut, { gain: 0.5 });
+  tl.set(['#h0', bubH, tableH, finH, accH], { opacity: 0 }, T.cut);
+  tl.set(['#h1', '#composer'], { opacity: 1 }, T.cut); tl.set('#h1 .in', { yPercent: 0 }, T.cut);
+  tl.set('#cursor', { x: park[0], y: park[1] }, T.cut);
+  tl.fromTo('#composer', { scale: S.comp * 0.97 }, { scale: S.comp, duration: 0.5, ease: 'power2.out', immediateRender: false }, T.cut);   // enters already moving
+  const N0 = V.req1.indexOf('#Pil') + 4;                       // "Add 20% to the duration of all #Pil" on the cut
+  chars.slice(0, N0).forEach((c) => gsap.set(c, { display: 'inline' }));
+  let tt = T.cut + 0.15;
+  chars.slice(N0).forEach((c) => { tl.set(c, { display: 'inline' }, tt); tt += 0.05; });
+  OM.sfx('type', T.cut + 0.15, { dur: tt - T.cut - 0.15, gain: 0.5 });
+  tl.fromTo('#cursor', { x: park[0], y: park[1] }, { x: sendXY[0], y: sendXY[1], duration: 0.55, ease: 'power3.out', immediateRender: false }, T.cut + 0.2);
+  tl.fromTo('#cursor', { scale: 1 }, { scale: 0.85, duration: 0.07, yoyo: true, repeat: 1, ease: 'power2.out', immediateRender: false }, OM.sfx('click', T.send - 0.12));
+  tl.fromTo('#csend', { scale: 1 }, { scale: 0.92, duration: 0.07, yoyo: true, repeat: 1, transformOrigin: '50% 50%', immediateRender: false }, T.send - 0.12);
+
+  // SEND 2.9 – 6.6: the box closes, the request springs up as a bubble; the one line that proves it, from Skedy's real reply, held 2.5 s
+  tl.addLabel('scene:send', T.send);
+  tl.fromTo('#composer', { opacity: 1, scaleY: S.comp, y: L.comp.y }, { opacity: 0, scaleY: S.comp * 0.4, y: L.comp.y + 60, duration: 0.18, ease: 'power2.in', immediateRender: false }, T.send);
+  show(bubble, T.send + 0.1); OM.sfx('pop', T.send + 0.1, { note: 4 });
+  tl.fromTo(bubble, { opacity: 0, y: L.comp.y + 30, scale: 0.9 }, { opacity: 1, y: L.bub[1], scale: 1, duration: 0.3, ease: 'back.out(1.6)', transformOrigin: '80% 100%', immediateRender: false }, T.send + 0.1);
+  tl.fromTo('#cursor', { x: sendXY[0], y: sendXY[1] }, { x: park[0], y: park[1], duration: 0.6, ease: 'power2.inOut', immediateRender: false }, T.send + 0.1);
+  leave('#h1', T.send + 0.15); rise('#h2', T.send + 0.4);
+  inCard(found, 3.4, PV(90, 160)); OM.sfx('pop', 3.4, { note: 2, gain: 0.5 });
+  sweep('#litFound', 3.95, 0.45); OM.sfx('ding', 3.95, { note: 5, gain: 0.6 });
+  drift(bubble, 3.45, 2.95, PV(30, 100)); drift(found, 3.95, 2.45, PV(30, 100));     // a slow drift down, away from the headline
+
+  // PROPOSAL 6.6 – 9.0: the headline leaves first, then the captures leave downward; a number line lands with a hit
+  tl.addLabel('scene:proposal', T.proposal);
+  leave('#h2', T.proposal - 0.2);
+  outCard(bubble, T.proposal - 0.05, L.bub[1] + PV(30, 100)); outCard(found, T.proposal - 0.15, L.found[1] + PV(30, 100));
+  tl.set('#nums', { opacity: 1 }, T.proposal);
+  const numIn = (sel, at, n) => { tl.fromTo(sel, { yPercent: 112 }, { yPercent: 0, duration: 0.45, immediateRender: false }, at); OM.sfx(n ? 'pop' : 'hit', at, n ? { note: n } : { gain: 0.5 }); };
+  numIn('#n1', T.proposal, 0);
+  inCard(table, T.proposal + 0.2, PV(90, 140), 0.5); sweep('#litA7', T.proposal + 0.45);
+  numIn('#n2', 7.2, 3); sweep('#litA8', 7.2);
+  numIn('#n3', 7.75, 6); inCard(fin, 7.75, 80, 0.5); OM.sfx('thud', 7.8, { gain: 0.6 });
+  drift(table, 8.3, 0.6, PV(12, 30)); drift(fin, 8.3, 0.6, PV(12, 30)); push(fin, 8.3, 0.6, 1.04, '0% 0%');
+
+  // STOP 9.0 – 12.0: the schedule as it was; a ring on the durations and the DUR chip; the cursor rests by Accept
+  tl.addLabel('scene:stop', T.stop);
+  OM.sfx('hit', T.stop, { gain: 0.55 });
+  tl.fromTo('#nums', { opacity: 1 }, { opacity: 0, duration: 0.25, ease: 'power2.in', immediateRender: false }, T.stop - 0.12);
+  outCard(table, T.stop - 0.12, L.table[1] + PV(12, 30), 0.3); outCard(fin, T.stop - 0.12, L.fin[1] + PV(12, 30), 0.3);
+  rise('#h4', T.stop + 0.2);
+  inCard(grid, T.stop + 0.12); inCard(bars, T.stop + 0.22); inCard(dur, T.stop + 0.32); inCard(acc, T.stop + 0.42);
+  tl.fromTo('#cursor', { x: park[0], y: park[1] }, { x: accXY[0], y: accXY[1], duration: 1.0, ease: 'power3.inOut', immediateRender: false }, T.stop + 0.6);
+  ringIn('#ringGrid', 9.9); OM.sfx('tick', 9.9, { gain: 0.5 });
+  ringIn('#ringDur', 10.35); OM.sfx('tick', 10.35, { gain: 0.5 });
+  sink([grid, bars, dur], 9.9, 1.9);
+  tl.fromTo(['#ringGrid', '#ringDur'], { opacity: 1 }, { opacity: 0, duration: 0.25, immediateRender: false }, 11.65);
+  push(dur, 10.35, 1.3, 1.1, '0% 50%'); unpush(dur, 11.65, 1.1, '0% 50%');
+  OM.sfx('reverse', TP, { dur: 0.7, gain: 0.5 });
+
+  // ACCEPT at TP (frame 360): press first, then the change
+  tl.addLabel('scene:accept', TP);
+  OM.sfx('click', TP); OM.sfx('impact', TP, { gain: 0.45 });
+  tl.set('#pressAcc', { opacity: 1 }, TP); tl.set('#pressAcc', { opacity: 0 }, fr(TP, 3));
+  tl.fromTo(acc, { scale: 0.96 }, { scale: 1, duration: 0.15, ease: 'power2.out', transformOrigin: '20% 50%', immediateRender: false }, TP);
+  tl.set(acc, { scale: 0.96, transformOrigin: '20% 50%' }, TP);
+  tl.fromTo('#cursor', { scale: 0.88 }, { scale: 1, duration: 0.12, immediateRender: false }, TP);
+  unsink([grid, bars, dur], fr(TP, 3));
+  for (const el of [grid, bars, dur]) show('#' + el.id + '-1', fr(TP, 3));   // the app redraws at once: rows, bars and DUR swap on one frame, 3 after the press
+  tl.fromTo(dur, { scale: 1 }, { scale: 1.08, duration: 0.18, yoyo: true, repeat: 1, transformOrigin: '0% 50%', immediateRender: false }, fr(TP, 3));
+  leave('#h4', fr(TP, 3), 0.1); rise('#h5', fr(TP, 6));             // the old line is gone (frame 366) before the new one rises
+  inCard(toast, fr(TP, 6), 80, 0.5); OM.sfx('ding', fr(TP, 6), { note: 5 });
+  tl.fromTo(acc, { opacity: 1 }, { opacity: PV(0.35, 0), duration: 0.2, immediateRender: false }, fr(TP, 5));   // the disabled state; 9:16: the toast takes its place
+  tl.fromTo('#cursor', { x: accXY[0], y: accXY[1] }, { x: away[0], y: away[1], duration: 0.35, ease: 'power2.in', immediateRender: false }, fr(TP, 4));
+  ringIn('#ringGrid', 12.65); OM.sfx('tick', 12.65, { gain: 0.5 });
+  ringIn('#ringDur', 13.1); OM.sfx('tick', 13.1, { gain: 0.5 });
+  sink([grid, bars, dur], 12.65, 2.0);
+  tl.fromTo(['#ringGrid', '#ringDur'], { opacity: 1 }, { opacity: 0, duration: 0.25, immediateRender: false }, 14.65);
+  push(dur, 13.1, 1.55, 1.1, '0% 50%'); unpush(dur, 14.65, 1.1, '0% 50%'); push(toast, TP + 0.7, 2.25, 1.08, '0% 50%');
+
+  // UNDO 15.0 – 18.4: press first (UC, frame 495), the values go back 3 frames later; the ring marks them
+  tl.addLabel('scene:undo', T.undo);
+  leave('#h5', T.undo); rise('#h6', T.undo + 0.2);
+  unsink([grid, bars, dur], T.undo);
+  outCard(toast, T.undo, L.toast[1], 0.3);
+  tl.fromTo(acc, { opacity: PV(0.35, 0) }, { opacity: 0, duration: 0.3, ease: 'power2.in', immediateRender: false }, T.undo);
+  inCard(undo, T.undo + 0.35, 50);
+  tl.fromTo('#cursor', { x: away[0], y: away[1] }, { x: undoXY[0], y: undoXY[1], duration: 0.8, ease: 'power3.inOut', immediateRender: false }, T.undo + 0.55);
+  OM.sfx('click', UC); OM.sfx('pop', UC, { note: 1, gain: 0.6 });
+  tl.set('#pressUndo', { opacity: 0.7 }, UC); tl.fromTo('#pressUndo', { opacity: 0.7 }, { opacity: 0, duration: 0.1, ease: 'none', immediateRender: false }, fr(UC, 3));
+  tl.set(undo, { scale: 0.96, transformOrigin: '30% 50%' }, UC);
+  tl.fromTo(undo, { scale: 0.96 }, { scale: 1, duration: 0.15, ease: 'power2.out', transformOrigin: '30% 50%', immediateRender: false }, UC);
+  tl.fromTo('#cursor', { scale: 0.88 }, { scale: 1, duration: 0.12, immediateRender: false }, UC);
+  for (const el of [grid, bars, dur]) show('#' + el.id + '-2', fr(UC, 3));  // back at once, 3 frames after the press, as the app redraws (a crossfade ghosts "11wd" under "9wd")
+  tl.fromTo(dur, { scale: 1 }, { scale: 1.08, duration: 0.18, yoyo: true, repeat: 1, transformOrigin: '0% 50%', immediateRender: false }, fr(UC, 3));
+  ringIn('#ringGrid', fr(UC, 3)); ringIn('#ringDur', 16.95); OM.sfx('tick', 16.95, { gain: 0.5 });
+  sink([grid, bars, dur], 16.75, 1.65);
+  push(dur, 17.1, 1.3, 1.1, '0% 50%'); push(undo, 16.75, 1.65, 1.1, '0% 50%');
+  tl.fromTo('#cursor', { x: undoXY[0], y: undoXY[1] }, { x: away[0], y: away[1], duration: 0.4, ease: 'power2.in', immediateRender: false }, fr(UC, 3));
+
+  // END 18.4: the scene fades out over 0.3 s (pill included) and is gone as the mark lands on the beat; then each line enters once, on springs
+  tl.addLabel('scene:end', T.end);
+  tl.fromTo(['#h6', '#view', '#lock', '#tag'], { opacity: 1 }, { opacity: 0, duration: 0.3, ease: 'power1.inOut', immediateRender: false }, T.end - 0.3); // fully out when the mark lands: no overlap
+  OM.sfx('hit', T.end, { gain: 0.6 }); OM.sfx('chime', T.end + 0.05);
+  tl.fromTo('#endMark', { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.6, ease: 'back.out(1.7)', transformOrigin: '50% 50%', immediateRender: false }, T.end);
+  tl.fromTo('#endWord', { opacity: 0, y: L.endWord + 40 }, { opacity: 1, y: L.endWord, duration: 0.55, ease: 'back.out(1.4)', immediateRender: false }, T.end + 0.15);
+  tl.fromTo('#endTag', { opacity: 0, y: L.endTag + 24 }, { opacity: 1, y: L.endTag, duration: 0.5, ease: 'back.out(1.3)', immediateRender: false }, T.end + 0.3);
+  tl.fromTo('#endSkedy', { opacity: 0, y: L.endSkedy[1] + 60, rotation: -6 }, { opacity: 1, y: L.endSkedy[1], rotation: 0, duration: 0.6, ease: 'back.out(1.6)', transformOrigin: '50% 100%', immediateRender: false }, T.end + 0.45);
+  OM.sfx('sparkle', T.end + 0.5, { gain: 0.35 });
+  tl.fromTo('#endRule', { opacity: 0, y: L.endRule + 36 }, { opacity: 1, y: L.endRule, duration: 0.5, ease: 'back.out(1.4)', immediateRender: false }, T.end + 0.6);
+  tl.fromTo('#endCta', { opacity: 0, y: L.endCta + 24 }, { opacity: 1, y: L.endCta, duration: 0.5, ease: 'back.out(1.3)', immediateRender: false }, T.end + 0.75);
+  tl.fromTo('#endSkedy', { rotation: 0 }, { rotation: 4, duration: 0.6, yoyo: true, repeat: 1, ease: 'sine.inOut', transformOrigin: '50% 100%', immediateRender: false }, T.end + 1.2);
+  tl.fromTo('#endSkedy', { rotation: 0 }, { rotation: -4, duration: 0.5, yoyo: true, repeat: 1, ease: 'sine.inOut', transformOrigin: '50% 100%', immediateRender: false }, T.end + 1.8);
+  tl.fromTo('#end', { scale: 1 }, { scale: PV(1.06, 1.18), duration: V.endHold - 0.6, ease: 'none', transformOrigin: '50% 45%', immediateRender: false }, T.end + 0.8);
+  tl.to({}, { duration: V.endHold }, T.end + 0.2);
+</script>
+</body>
+</html>
