@@ -8,7 +8,6 @@
    layer back as an inert copy marked data-mo-exit and these rules play the enter keyframes in reverse (:root + doubled
    attribute outranks a component's own class animation, no !important, so the Appearance switch still stops it).
    Tab ink: the underline util/motion.js adds to each tablist. Reduced motion: nothing here runs. */
-@import "./tutorials/stage/kit/motion/WorkflowScenarios.css";
 
 @media (prefers-reduced-motion: no-preference) {
   @keyframes mo-fade { from { opacity: 0; } }

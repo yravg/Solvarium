@@ -1,5 +1,4 @@
 // Site-canvas data colours. Hex lives only in this token layer (and tokens.css).
-// Same greys / amber / green as the Gantt percent rule (analysis/gantt/colors.js).
 export const SC_HEX = {
   done: '#2F6B4F',
   progress: '#E0A02D',

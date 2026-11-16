@@ -1,7 +1,4 @@
-// Team Chat page (ADR 0010, ADR 0011). Sprint S0 is the empty shell of the tenth header group.
-// Input: none. The page does not read a project, a channel or a message.
-// Output: the title and the empty line, both from i18n (ws.tc.*). Nothing is sent.
-// Later sprints fill this page. This file stays out of server/chat/ (the AI ledger) and out of the billing plan id "team".
+// Team Chat page (ADR 0010, ADR 0011): sprint S0 empty shell of the tenth header group; reads no project, sends nothing, stays out of server/chat/.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 

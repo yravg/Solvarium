@@ -8,6 +8,7 @@ import './design/b1.css';
 import './design/b1-screens.css';
 import './design/ui/ui.css';
 import './motion.css';
+import './tutorials/stage/kit/motion/WorkflowScenarios.css';
 import { registerFonts } from './i18n/fonts.js';
 import { installColResize } from './util/colResize.js';
 import { installModalFocus } from './util/modalFocus.js';
