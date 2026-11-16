@@ -50,6 +50,7 @@ RUN --mount=type=cache,target=/root/.npm --mount=type=secret,id=cacert,required=
 COPY app/ ./
 # src/help/HelpHost.jsx imports ../../../CHANGELOG.md?raw: the one file the app build reads from outside app/
 COPY CHANGELOG.md /src/CHANGELOG.md
+COPY NOTICE-ai-capabilities.md /src/NOTICE-ai-capabilities.md
 # src/landing/LoginPage.jsx imports ../../../server/passwordRule.mjs (the shared password rule, no imports of its own)
 COPY server/passwordRule.mjs /src/server/passwordRule.mjs
 COPY deploy/serve.mjs /src/deploy/serve.mjs
