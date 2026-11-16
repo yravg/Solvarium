@@ -144,7 +144,7 @@ export const scenarioActions = {
     const b = this._scenarioBase; if (!b || !this.activeScenarioId) return false;
     this.project = b.project; this.order = b.order; this.orderRule = b.orderRule || 'LST'; this.changeBaseline = b.changeBaseline;
     this.baseline = cpmWithCalc(this.project, this.E.solveCPM);
-    this.leveled = null; this.levelEvents = null; this._opt = null; this._dragCache = {}; this._critCache = null;
+    this.leveled = null; this.levelEvents = null; this._opt = null; this._dragCache = {}; this._critCache = null; this._draft = null;
     this.activeScenarioId = null; this._scenarioBase = null;
     this.stopLoop();
     this.setState(s => ({ display: 'cpm', anim: { ...s.anim, phase: 'idle', playing: false, cursor: 0 }, editRev: s.editRev + 1, selection: null, draft: null, draftErrors: [],

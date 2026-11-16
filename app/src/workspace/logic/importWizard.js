@@ -362,7 +362,7 @@ export function captureAppState(app) {
 export function restoreAppState(app, snap) {
   app.stopLoop && app.stopLoop(); app._opt = null;
   Object.assign(app, { _custom: snap._custom, _customText: snap._customText, _customName: snap._customName, project: snap.project, baseline: snap.baseline, order: snap.order, orderRule: snap.orderRule, leveled: snap.leveled, levelEvents: snap.levelEvents,
-    changeBaseline: snap.changeBaseline, _undo: snap._undo, scenarios: snap.scenarios, activeScenarioId: snap.activeScenarioId, _dragCache: {}, _critCache: null, _spDrag: null, _spStale: null, _spCpm: null });
+    changeBaseline: snap.changeBaseline, _undo: snap._undo, scenarios: snap.scenarios, activeScenarioId: snap.activeScenarioId, _dragCache: {}, _critCache: null, _spDrag: null, _spStale: null, _spCpm: null, _draft: null });
   app.setState(s => ({ ...snap.st, tab: s.tab, editRev: (s.editRev || 0) + 1, convRev: (s.convRev || 0) + 1, selection: null, toast: null, draft: null, draftErrors: [], lastMove: null }));
   if (app.calcRestore) app.calcRestore();
   if (app.pushUpdate) app.pushUpdate('reset', 'Undo import', snap.project ? snap.project.name : '');
