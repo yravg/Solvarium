@@ -25,7 +25,7 @@ import { addStrings } from '../../i18n/index.js';
 import boards from '../../i18n/ws/boards.js';
 
 addStrings(boards);
-const BUDGET_S = 1.5; // the run time before S13: same seed and budget, same result
+const BUDGET_S = 1.5; // the run time before S13, wall clock: the result can differ between machines
 
 const when = (ms) => (ms ? new Date(ms).toISOString().slice(0, 16).replace('T', ' ') : '');
 
