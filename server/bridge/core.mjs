@@ -11,7 +11,7 @@ import { mkdirSync, appendFileSync, readFileSync, writeFileSync, existsSync, rea
 import { join, resolve, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const APP = 'solvarium', BRIDGE_VERSION = '1.3.0';
+export const APP = 'solvarium', BRIDGE_VERSION = '1.4.0';
 export const ERROR_CODES = ['invalid_input', 'forbidden', 'not_found', 'unknown_tool', 'unavailable', 'quota_exceeded'];
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -115,7 +115,10 @@ export function createBridge(tools, opts = {}) {
     byName.set(t.name, t);
   }
   const ws = opts.ws || workspace(), log = opts.log || process.env.SOLV_BRIDGE_LOG || join(ws.root, 'bridge.log');
-  const visible = ctx => [...byName.values()].filter(t => !t.write || ctx.write);
+  // toolsets (BRG-14): the <noun> of solv.<noun>.<verb>; a key or OAuth token limited to some sees and runs only those (solv.server.info always)
+  const setOf = t => t.name.split('.')[1], toolsets = [...new Set([...byName.values()].map(setOf))].sort();
+  const inSets = (t, ctx) => !ctx.toolsets || ctx.toolsets.includes('*') || t.name === 'solv.server.info' || ctx.toolsets.includes(setOf(t));
+  const visible = ctx => [...byName.values()].filter(t => (!t.write || ctx.write) && inSets(t, ctx));
   const describe = t => ({ name: t.name, title: t.title, description: t.description, inputSchema: t.input, outputSchema: t.output, annotations: t.annotations || {} });
   async function call(name, args = {}, ctx = {}) {
     const t = byName.get(name);
@@ -123,6 +126,7 @@ export function createBridge(tools, opts = {}) {
       if (!t) fail('unknown_tool', 'no tool ' + name + ' (solv tools lists them)');
       if (t.write && !ctx.write) fail('forbidden', name + ' changes files; it needs SOLV_BRIDGE_WRITE=1 on a local connection');
       if (t.local && ctx.remote) fail('forbidden', name + ' is local only');
+      if (!inSets(t, ctx)) fail('forbidden', name + ' is outside the toolsets of this key (' + ctx.toolsets.join(', ') + ')');
       if (ctx.quota) ctx.quota(name);
       const input = validate(t.input, args ?? {});
       const result = await t.run(input, { ws, ...ctx, bridge: api }); // ctx.ws: a tenant's own workspace (http.mjs)
@@ -135,7 +139,7 @@ export function createBridge(tools, opts = {}) {
     }
   }
   const api = {
-    ws, call, describe,
+    ws, call, describe, toolsets,
     tool: name => byName.get(name),
     list: (ctx = {}) => visible(ctx).map(describe),
     manifest: () => ({ app: APP, bridgeVersion: BRIDGE_VERSION, tools: [...byName.values()].map(t => ({ name: t.name, since: t.since, hash: schemaHash(t) })).sort((a, b) => (a.name < b.name ? -1 : 1)) }),
