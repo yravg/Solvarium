@@ -20,8 +20,9 @@ eq(HN.groupOf('planlab'), 'analyse', "groupOf('planlab') is 'analyse'");
 ok(HN.GROUPS.find(g => g.id === 'analyse').tabs.includes('planlab'), 'Analyse lists the PlanLab parity screen');
 ok(HN.MAIN_TABS.includes('planlab'), 'the planlab tab id stays (links, agent intents and #tab=planlab keep working)');
 eq(HN.mappingTable().missing, [], 'where did every tab go: no missing entry');
-eq(HN.visibleGroups(1280).more, [], 'every group still fits the tab row at 1280 px');
-eq(HN.GROUPS.map(g => g.id), ['home', 'plan', 'schedule', 'analyse', 'report', 'assist', 'addins', 'community', 'learn'], 'nine groups (ADR 0009)');
+eq(HN.visibleGroups(1360).more, [], 'every group fits the tab row from 1360 px (ADR 0010)');
+eq(HN.visibleGroups(1280).more, ['learn'], 'at 1280 px Learn is the one group under More');
+eq(HN.GROUPS.map(g => g.id), ['home', 'plan', 'schedule', 'analyse', 'report', 'assist', 'addins', 'community', 'teams', 'learn'], 'ten groups (ADR 0009 amended by ADR 0010)');
 
 // ---- four modes, each with the fields the ribbon body reads
 eq(M.MODES.map(m => m.id), ['solvarium', 'p6', 'spider', 'planlab'], 'the four app types, in the owner order');
