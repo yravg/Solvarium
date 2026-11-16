@@ -21,7 +21,7 @@ export const ICONS = {
   m_project: 'M2 4h5l1 2h6v7H2z', m_gantt: 'M2 4h6M5 8h7M3 12h5', m_action: 'M3 13l1-3 7-7 2 2-7 7z', m_filter: 'M2 3h12l-4 5v5l-2-1V8z', m_risk: 'M8 2l5 2v4c0 3-2 5-5 6-3-1-5-3-5-6V4z', m_calc: 'M3 2h10v12H3zM5 4h6M5 8h2M9 8h2M5 11h2M9 11h2',
   m_view: 'M1 8s3-5 7-5 7 5 7 5-3 5-7 5-7-5-7-5zM8 6a2 2 0 100 4 2 2 0 000-4', m_window: 'M2 3h12v10H2zM2 6h12', m_help: 'M6 6a2 2 0 114 0c0 1.5-2 1.5-2 3M8 12v.5',
 };
-const SCREEN_ICON = { projects: 'proj', dash: 'dash', data: 'data', gantt: 'predin', sim: 'sim', timecost: 'clock', assurance: 'shield', forensics: 'cmp', drag: 'drag', valid: 'valid', risk: 'mc', agent: 'ag', models: 'mod', how: 'how', reports: 'rep', planlab: 'flag', addins: 'layers', community: 'users', tutorials: 'how' };
+const SCREEN_ICON = { projects: 'proj', dash: 'dash', data: 'data', gantt: 'predin', sim: 'sim', timecost: 'clock', assurance: 'shield', forensics: 'cmp', drag: 'drag', valid: 'valid', risk: 'mc', agent: 'ag', models: 'mod', how: 'how', reports: 'rep', planlab: 'flag', addins: 'layers', community: 'users', tutorials: 'how', teamchat: 'ag' };
 // one glyph per sub-screen, none shared with the screens, features or global buttons of the same group
 const SUB_ICON = { 'assurance:parity': 'eye', 'assurance:quality': 'tag', 'assurance:scorecard': 'bars', 'assurance:metrics': 'calc', 'assurance:ribbon': 'display', 'assurance:cleanse': 'route', 'assurance:benchmark': 'search',
   'forensics:compare': 'views', 'forensics:windows': 'max', 'forensics:halfstep': 'predin', 'forensics:tia': 'alert', 'forensics:trend': 'level', 'forensics:eot': 'clock',
@@ -225,7 +225,7 @@ export function ribbonModel(gid, ctx, tabs) {
   const base = [{ key: 'undo', special: 'undo' }, { key: 'redo', special: 'redo' }, { key: 'save', special: 'save' }, { key: 'dock', special: 'dock' }];
   // the mock's Edit toolbar is the same in every group (Fill down runs the column command of the grid's context menu on the clicked cell); Save stays in Menus > Project, Dock is the Panes button of the tool row
   const edit = { id: 'edit', label: t('ws.rb.c_edit'), items: [...['insert-row', 'delete-rows', 'link-selected', 'unlink-selected'].map(c => item('cmd:' + c)), ...base.slice(0, 2), item('fill-down'), item('cmd:select-all')] };
-  if (gid === 'addins' || gid === 'community' || gid === 'learn' || gid === CONTEXT_GROUP) return Object.assign(clusters.filter(c => c.items.length), { featItem }); // reading pages: no Edit toolbar (as the old New tab)
+  if (gid === 'addins' || gid === 'community' || gid === 'teams' || gid === 'learn' || gid === CONTEXT_GROUP) return Object.assign(clusters.filter(c => c.items.length), { featItem }); // reading pages: no Edit toolbar (as the old New tab)
   if (gid === 'plan') clusters.push({ id: 'file', label: t('ws.rb.c_file'), items: [item('cmd:open-storage'), base[2], ...['versions', 'baseline', 'export'].map(k => item('file:' + k)), item('cmd:print-preview'), item('file:share')] });
   if (gid === 'schedule') clusters.splice(clusters.findIndex(c => c.id === 'subs') + 1 || 1, 0, edit); else clusters.push(edit);
   if (gid === 'analyse') clusters.push({ id: 'analyse', label: t('ws.rb.c_analyse'), items: ['crit', 'drag', 'sim', 'risk', 'dcma', 'float'].map(k => item('an:' + k)) });
