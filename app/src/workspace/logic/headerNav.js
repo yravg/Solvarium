@@ -10,7 +10,6 @@ export const LAB_TABS = ['sim', 'how', 'drag', 'valid'];
 // Ten header groups (ADR 0009, amended by ADR 0010 on 15 Nov 2026): every screen is in exactly one group and every group owns a screen (R3).
 // Resources folded into Schedule, Risk into Analyse; Mode is the top-bar switch (shell/ModeSwitch.jsx), Assure the Guided review toggle of Analyse,
 // Model the Generate toggle of Schedule, New the What's new clusters of Learn. Projects (the home) sits first in Plan; PlanLab parity F90 in Analyse.
-// Teams (tab teamchat) sits after Community. It is project team chat, not the billing plan, the crew view, F74 or Settings > Team.
 export const GROUPS = [
   { id: 'home', tabs: ['home'] }, // the Home page (docs/requirements/home-tab.prd.md HOM-001): first at every width, its own menu bar instead of the ribbon
   { id: 'plan', tabs: ['projects', 'dash', 'data', 'contract'] },
@@ -47,7 +46,6 @@ export function mappingTable(tabs = [...MAIN_TABS, ...LAB_TABS]) {
 }
 
 // Narrow windows: how many groups the row shows before the rest fold into More. All ten show from 1360 px (ADR 0010).
-// 80 px is the measured width of the longest label (Community, Inter 12.5 px, 6 px padding each side). A 72 px slot does not hold it.
 // Below 1360 px: 80 px a group after 560 px of chrome. 1280 px shows nine (Learn under More). 1100 px shows six.
 export const slotsFor = (width) => width >= 1360 ? GROUPS.length : Math.max(2, Math.min(GROUPS.length, Math.floor((width - 560) / 80)));
 export function visibleGroups(width, groups = GROUPS) {
