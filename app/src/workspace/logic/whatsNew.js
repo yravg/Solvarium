@@ -29,6 +29,10 @@ export const RELEASES = [
     e('C02', 'new', 'Teams in the header', 'Teams is a header group after Community. It opens project team chat. All ten groups fit from 1360 px. Alt+Shift+9 opens Teams, and Learn moves to Alt+Shift+0.',
       t('teamchat', 'teamchat-page', 'Project team chat for the open project opens on this page.')),
   ] },
+  { id: 'units-1115', date: '2026-11-15', title: 'Correct units and wording', entries: [
+    e('T-15-01-wd', 'improved', 'Working days on the welcome page', 'The welcome page sample now shows its finishes in working days of the project calendar: CPM bound 93 wd, serial levelling 107 wd, SolvaLevel 105 wd, 2 wd saved. Before, calendar days were labelled wd. The Optimize runtime tip now says the runtime is clock time, so the same seed can give a different result on another machine.',
+      s('F80', 'f80-runtime', 'The runtime is clock seconds: a faster or less busy machine searches further.')),
+  ] },
   { id: 'nav-1114', date: '2026-11-14', title: 'Easier navigation', entries: [
     e('NAV-001', 'improved', 'Nine header groups', 'The header has nine groups that all fit from 1280 px: Home, Plan, Schedule, Analyse, Report, Assist, Add-ins, Community and Learn. Resources and cost is in Schedule, Risk in Analyse; Mode is a switch in the top bar; Analyse > Guided review walks Diagnose, Fix logic, Risk and Compare without leaving Analyse; Schedule > Generate shows the Model steps. Old links and G keys still work.',
       t('gantt', 'hdr-group-analyse', 'All nine groups fit the tab row.'),
