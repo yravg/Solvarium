@@ -12,6 +12,7 @@ import { checkUrlShape, cleanLocalHost, guardFetch } from './netguard.mjs';
 import { askSystemOne } from './src/agent/systemOne.js';
 import { claudeStatus, claudeLogin, claudeChat, isLoopback, isHostOwner, WIN_LOGIN_MSG, defaultLoginRun, defaultLoginAccount, defaultLoginRemove } from './claudeCli.mjs';
 import { createProviderAccounts, handleAccountsRequest } from './providerAccounts.mjs';
+import { createManagedAccounts, activeClaudeEnv, ALREADY_RUNNING } from './managedAccounts.mjs';
 import { mcpMiddleware } from './mcpserver.mjs';
 
 const FILE = fileURLToPath(new URL('./model-setup.local.json', import.meta.url));
@@ -22,7 +23,8 @@ export function loadSetup(file = FILE) {
   let raw = {};
   try { raw = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}; } catch { raw = {}; }
   return { on: !!raw.on, providerId: chatDefault(raw.providerId) ? raw.providerId : 'ollama', providers: raw.providers || {},
-    localHosts: Array.isArray(raw.localHosts) ? raw.localHosts : [], agents: raw.agents || {}, orchestration: { fallback: ((raw.orchestration || {}).fallback || []).filter(chatDefault) } };
+    localHosts: Array.isArray(raw.localHosts) ? raw.localHosts : [], agents: raw.agents || {}, orchestration: { fallback: ((raw.orchestration || {}).fallback || []).filter(chatDefault) },
+    accounts: raw.accounts && typeof raw.accounts === 'object' ? raw.accounts : {} };
 }
 
 /** AI Capabilities > Agents: which LOCAL_AGENTS binaries are on PATH. Only found / not found leaves: never a path (it names the user). */
@@ -161,7 +163,7 @@ const WAIT_MS = 20000;
 const CANCEL_WAIT_MS = 10000;
 const MAX_ERR = 600;
 
-function loginFlows({ run, platform = process.platform, onSignedIn }) {
+function loginFlows({ run, platform = process.platform, onSignedIn, busy }) {
   let active = null;
   let last = null;
   const pub = (f) => ({ phase: f.phase, provider: f.provider, ...(f.email ? { email: f.email } : {}), ...(f.error ? { error: f.error } : {}), revision: f.revision });
@@ -176,12 +178,13 @@ function loginFlows({ run, platform = process.platform, onSignedIn }) {
     start(provider) {
       if (platform === 'win32') throw new Error(WIN_LOGIN_MSG);
       if (!LOGIN_OK.has(provider)) throw new Error('unknown provider ' + provider);
-      if (active && !SETTLED.has(active.phase) && !active.stop) {
-        throw new Error('Another account sign-in is already running on this host. Finish or cancel it first.');
+      if ((busy && busy.current) || (active && !SETTLED.has(active.phase) && !active.stop)) {
+        throw new Error(ALREADY_RUNNING + '. Another account sign-in is already running on this host. Finish or cancel it first.');
       }
       const flow = { provider, phase: 'starting', revision: 1, email: undefined, error: undefined, listeners: new Set(), stop: null, ended: new AbortController() };
       active = flow;
       last = flow;
+      if (busy) busy.current = 'login';
       flow.done = (async () => {
         try {
           bump(flow, { phase: 'waiting' });
@@ -195,6 +198,7 @@ function loginFlows({ run, platform = process.platform, onSignedIn }) {
             : { phase: 'failed', error: msg });
         } finally {
           end(flow);
+          if (busy && busy.current === 'login') busy.current = null;
           if (active === flow) active = null;
         }
       })();
@@ -224,8 +228,8 @@ function loginFlows({ run, platform = process.platform, onSignedIn }) {
   };
 }
 
-/** opts: { lookup, detect, now, platform, loginRunner, loginAccount, loginRemove, accountsDeps }. */
-export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, cli = CLI, { lookup, detect = detectAgents, now = Date.now, platform = process.platform, loginRunner = defaultLoginRun, loginAccount = defaultLoginAccount, loginRemove = defaultLoginRemove, accountsDeps } = {}) {
+/** opts: { lookup, detect, now, platform, loginRunner, loginAccount, loginRemove, accountsDeps, managedDeps }. */
+export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, cli = CLI, { lookup, detect = detectAgents, now = Date.now, platform = process.platform, loginRunner = defaultLoginRun, loginAccount = defaultLoginAccount, loginRemove = defaultLoginRemove, accountsDeps, managedDeps } = {}) {
   const health = modelHealth(now);
   const pub = (cfg) => ({ ...publicSetup(cfg), paused: health.list() });
   const markLogin = (cfg, vendor, { connected, email }) => {
@@ -234,12 +238,21 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
     const models = vendor === 'codex' ? CODEX_LOGIN_MODELS : CLAUDE_LOGIN_MODELS;
     return applyPatch(cfg, { provider: { id, connected, ...(connected ? { models, email: email || '' } : { email: '' }) } });
   };
+  const signInBusy = { current: null };
   const flows = loginFlows({
     run: loginRunner,
     platform,
+    busy: signInBusy,
     onSignedIn: (vendor, email) => { saveSetup(markLogin(loadSetup(file), vendor, { connected: true, email }), file); },
   });
   const accounts = createProviderAccounts({ loginAccount, ...(accountsDeps || {}) });
+  const managedRoot = (managedDeps && managedDeps.rootDir) || undefined;
+  const managed = createManagedAccounts({
+    platform,
+    busy: signInBusy,
+    loginRun: loginRunner,
+    ...(managedDeps || {}),
+  });
   return async function serve(req, res, next) {
     const url = new URL(req.url, 'http://local');
     if (!url.pathname.startsWith('/api/model-setup') && url.pathname !== '/api/llm/chat' && url.pathname !== '/api/llm/decide') return next();
@@ -259,7 +272,9 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
         const handled = await handleAccountsRequest(req, res, {
           url, body, cfg, send, isLoopback: isHostOwner,
           saveSetup: (next) => saveSetup(next, file),
+          loadCfg: () => loadSetup(file),
           accounts,
+          managed,
         });
         if (handled) return;
       }
@@ -349,7 +364,8 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
         if (p.kind === 'claude-cli') { // the whole answer at once: the CLI call is not streamed
           if (!isHostOwner(req)) return send(403, { error: NOT_LOCAL });
           if (!agentOn(cfg, 'claude-code')) return send(400, { error: 'Claude Code is switched off under AI Capabilities > Agents.' });
-          return send(200, await cli.chat(String(body.model || p.model), String(body.system || ''), Array.isArray(body.messages) ? body.messages : []));
+          const env = activeClaudeEnv(cfg, managedRoot);
+          return send(200, await cli.chat(String(body.model || p.model), String(body.system || ''), Array.isArray(body.messages) ? body.messages : [], { env }));
         }
         if (p.kind === 'codex-cli') {
           if (!isHostOwner(req)) return send(403, { error: NOT_LOCAL_CODEX });

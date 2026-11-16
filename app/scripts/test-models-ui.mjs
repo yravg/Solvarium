@@ -117,8 +117,16 @@ else {
   ok(!!(await page.$('[data-testid=acct-minimax-key]')), 'MiniMax: API key field');
   ok(!!(await page.$('[data-testid=acct-glm-key]')), 'GLM: API key field');
   ok(!!(await page.$('[data-testid=acct-gemini-cli-key]')), 'Gemini: credentials switch');
+  const claudeAdd = await page.$('[data-testid=acct-claude-add]');
+  ok(!!claudeAdd, 'Claude: Add account button');
+  if (claudeAdd) ok(!(await claudeAdd.isDisabled()), 'Claude: Add account enabled');
+  const codexAdd = await page.$('[data-testid=acct-codex-add]');
+  ok(!!codexAdd, 'Codex: Add account button');
+  if (codexAdd) ok(!(await codexAdd.isDisabled()), 'Codex: Add account enabled');
+  ok(!!(await page.$('[data-testid=acct-claude-row-system]')), 'Claude: system default row');
+  ok(!!(await page.$('[data-testid=acct-codex-row-system]')), 'Codex: system default row');
   const shot = process.env.ACCOUNTS_SHOT || '/tmp/accounts-shot.png';
-  await page.locator('[data-testid=acct-signin]').scrollIntoViewIfNeeded();
+  await page.locator('[data-testid=acct-claude]').scrollIntoViewIfNeeded();
   await page.screenshot({ path: shot, fullPage: false });
   ok(true, 'screenshot: ' + shot);
 }
