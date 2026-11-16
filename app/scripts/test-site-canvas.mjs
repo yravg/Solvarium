@@ -34,7 +34,7 @@ const dirty = cleanCanvas({ blocks: [{ id: 'a', name: 'X', shape: 'star', x: 500
 const b0 = dirty.blocks[0];
 ok(dirty.blocks.length === 1, 'duplicate ids and non objects are dropped');
 ok(b0.shape === 'rect' && b0.x === 990 && b0.y === 0 && b0.w === 10 && b0.h === 10, 'unknown shape = rect, coordinates clamp to the 1000 x 700 board, size at least 10');
-ok(b0.text.size === 48 && b0.text.value === 'hi', 'text size clamps to 8..48');
+ok(b0.text.size === 48 && b0.text.value === 'hi', 'text size clamps to 12..48');
 ok(eq(b0.tasks, ['T1']), 'tasks: duplicates, numbers and empty strings dropped');
 ok(dirty.by === 'crew' && dirty.days === 'working' && eq(dirty.seq, []), 'unknown colour / days fall back; a sequence to itself or to a missing block is dropped');
 
@@ -67,7 +67,7 @@ ok(eq(setPoints(c, 'b1', [[0, 0], [1, 1]]).blocks[0].pts, [[0, 0], [1, 0], [0.5,
 c = setText(c, 'b1', 'Stand here', 14);
 ok(c.blocks[0].text.value === 'Stand here' && c.blocks[0].text.size === 14, 'text with a size');
 c = setText(c, 'b1', 'Stand here', 2);
-ok(c.blocks[0].text.size === 8, 'text size at least 8');
+ok(c.blocks[0].text.size === 12, 'text size at least 12');
 c = renameBlock(c, 'b1', '  Crane pad  ');
 ok(c.blocks[0].name === 'Crane pad', 'rename trims');
 
