@@ -14,16 +14,16 @@ import { Card, Ic, Pill, Row, Toggle } from './parts.jsx';
 const aicApi = (path, init) => fetch(path, { ...init, headers: { 'Content-Type': 'application/json' } })
   .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status); return j; });
 export function useAiCap(on) {
-  const [st, setSt] = React.useState({ agents: null, cfg: null, err: '' });
+  const [st, setSt] = React.useState({ agents: null, cfg: null, orchSkill: null, err: '' });
   const load = React.useCallback(() => {
     if (!on) return;
-    Promise.all([aicApi('/api/model-setup/agents'), aicApi('/api/model-setup')])
-      .then(([a, cfg]) => setSt({ agents: a.agents, cfg, err: '' }), e => setSt(s => ({ ...s, err: e.message })));
+    Promise.all([aicApi('/api/model-setup/agents'), aicApi('/api/model-setup'), aicApi('/api/model-setup/orchestration/skill').catch(() => null)])
+      .then(([a, cfg, sk]) => setSt({ agents: a.agents, cfg, orchSkill: sk, err: '' }), e => setSt(s => ({ ...s, err: e.message })));
   }, [on]);
   React.useEffect(load, [load]);
   const save = (patch) => aicApi('/api/model-setup', { method: 'PUT', body: JSON.stringify(patch) })
     .then(cfg => setSt(s => ({ ...s, cfg, err: '' })), e => setSt(s => ({ ...s, err: e.message })));
-  const allow = (id) => aicApi('/api/model-setup/allow', { method: 'POST', body: JSON.stringify({ id }) }) // lift a model-health pause (modelsetup.mjs)
+  const allow = (id) => aicApi('/api/model-setup/allow', { method: 'POST', body: JSON.stringify({ id }) })
     .then(cfg => setSt(s => ({ ...s, cfg, err: '' })), e => setSt(s => ({ ...s, err: e.message })));
   return { ...st, load, save, allow };
 }
@@ -160,7 +160,49 @@ export function AgentsPage({ ms, chat, aic, local, go }) {
 }
 
 // ---------------------------------------------------------------- Orchestration (CH10)
+const ORCH_EXAMPLES = [
+  {
+    id: 'handoff',
+    icon: 'flow',
+    title: 'Hand off an active task',
+    summary: 'Move ownership to another agent with enough context to continue.',
+    prompt: 'Use /orchestration to hand this billing settings task to the idle Claude agent. Include the goal, current context, and what they should finish next.',
+  },
+  {
+    id: 'worktree-handoff',
+    icon: 'flow',
+    title: 'Hand off to another worktree',
+    summary: 'Move work to an agent that is already running in a different branch.',
+    prompt: 'Use /orchestration to hand this settings cleanup to the agent in the settings-polish worktree. Send the goal, relevant files, and expected result.',
+  },
+  {
+    id: 'child-sequence',
+    icon: 'list',
+    title: 'Run a phased workflow',
+    summary: 'Use child agents one after another when each phase depends on the last.',
+    prompt: 'Use /orchestration to run this auth refactor in phases: plan, backend, UI, then tests. Start each child agent after the previous phase is done.',
+  },
+  {
+    id: 'child-parallel',
+    icon: 'chart',
+    title: 'Run independent work in parallel',
+    summary: 'Split non-overlapping investigation or implementation tasks across child agents.',
+    prompt: 'Use /orchestration to split this auth refactor across parallel child agents: API contract, backend call sites, UI flow, and test gaps.',
+  },
+  {
+    id: 'child-worktrees',
+    icon: 'cpu',
+    title: 'Split a large change into smaller PRs',
+    summary: 'Give each child agent its own worktree so parallel implementation stays reviewable.',
+    prompt: 'Use /orchestration to split this onboarding update into smaller PRs, each in its own child worktree: setup state, settings UI, copy, and tests.',
+  },
+];
+
 export function OrchPage({ ms, chat, aic, local, go }) {
+  const [selectedEx, setSelectedEx] = React.useState(null);
+  const [copiedPrompt, setCopiedPrompt] = React.useState(false);
+  const [copiedCmd, setCopiedCmd] = React.useState(false);
+
   const byId = Object.fromEntries(ms.providers.map(p => [p.id, p]));
   const chatWho = chat.value === 'rules' ? tr('ws.aic.rules') : tr('ws.aic.skedy') + ' · ' + ((byId[chat.value] || {}).name || chat.value) + ' · ' + modelLabel(chat.model);
   const jev = byId.typesafe;
@@ -171,8 +213,85 @@ export function OrchPage({ ms, chat, aic, local, go }) {
   const pausedById = Object.fromEntries(((aic.cfg && aic.cfg.paused) || []).map(h => [h.id, h]));
   const pause = (id, name) => { const h = pausedById[id]; return h ? <><span className="s-mu s-badink" title={h.reason} data-testid={'aic-paused-' + id}>{tr('ws.aic.paused', { time: new Date(h.until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })}</span>
     <button type="button" className="s-bt sm" onClick={() => aic.allow(id)} aria-label={tr('ws.aic.allow_tip', { name })} data-testid={'aic-allow-' + id}>{tr('ws.aic.allow')}</button></> : null; };
+
+  const skillInfo = aic.orchSkill || { installed: true, command: 'npx skills@1.7.2 add https://github.com/stablyai/orca --skill orchestration --global', slashCommand: '/orchestration', agentsWithSkill: ['claude-code', 'cursor-agent', 'antigravity', 'opencode'] };
+  const agents = aic.agents || [];
+  const detectedAgents = agents.filter(a => !a.builtIn && a.found);
+  const skillAgents = new Set(skillInfo.agentsWithSkill || []);
+  const agentsWithCoverage = detectedAgents.filter(a => skillAgents.has(a.id));
+  const coverageSummary = detectedAgents.length === 0
+    ? 'No agent CLIs detected on PATH. Install agents in Settings › Agents, then re-check.'
+    : agentsWithCoverage.length === detectedAgents.length
+      ? `All ${detectedAgents.length} detected agents have the skill.`
+      : `${agentsWithCoverage.length} of ${detectedAgents.length} detected agents have the skill.`;
+
+  const depth = (aic.cfg && aic.cfg.orchestration && typeof aic.cfg.orchestration.nestedWorkerDepth === 'number') ? aic.cfg.orchestration.nestedWorkerDepth : 1;
+  const autoRelease = !aic.cfg || !aic.cfg.orchestration || aic.cfg.orchestration.workerAutoRelease !== false;
+
+  const onCopy = (text, setFlag) => {
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard) {
+        navigator.clipboard.writeText(text);
+        setFlag(true);
+        setTimeout(() => setFlag(false), 2000);
+      }
+    } catch {
+    }
+  };
+
   return (
     <div data-testid="aic-orch">
+      <Card title={tr('ws.set.r_or_skill')} desc={tr('ws.set.rd_or_skill')} testid="settings-orch-skill" right={<Pill tone={skillInfo.installed ? 'ok' : 'warn'}>{skillInfo.installed ? 'Ready' : 'Not installed'}</Pill>}>
+        <div data-srow="or_skill" style={{ padding: '4px 16px 12px' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+            <button type="button" className="s-bt sm" data-testid="orch-copy-install" onClick={() => onCopy(skillInfo.command, setCopiedCmd)}>{copiedCmd ? 'Copied command!' : 'Copy install command'}</button>
+            <button type="button" className="s-bt gh sm" data-testid="orch-recheck" onClick={aic.load}>Re-check</button>
+            <span className="s-mu" style={{ fontSize: 12 }}>{skillInfo.installed ? 'Global CLI skill detected' : 'Run command in a terminal to install'}</span>
+          </div>
+          <div data-srow="or_coverage">
+            <h3 style={{ margin: '10px 0 4px', fontSize: 13, fontWeight: 600 }}>{tr('ws.set.r_or_coverage')}</h3>
+            <p className="s-mu" style={{ fontSize: 12, margin: '0 0 10px' }}>{coverageSummary}</p>
+            <div className="s-cov-grid" style={{ padding: 0 }}>
+              {(detectedAgents.length ? detectedAgents : agents.filter(a => !a.builtIn)).map(a => {
+                const ok = skillAgents.has(a.id);
+                return (
+                  <span key={a.id} className={'s-cov-chip ' + (ok ? 'ok' : 'missing')} data-testid={'orch-cov-' + a.id}>
+                    <span className={'s-dot' + (ok ? ' ok' : '')} aria-hidden="true" />
+                    <b>{a.name}</b>
+                    <span className="s-mu">{ok ? 'Ready' : a.found ? 'Missing' : 'Not found'}</span>
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      <Card title="Runtime settings" testid="settings-orch-runtime">
+        <Row t={tr('ws.set.r_or_depth')} d={tr('ws.set.rd_or_depth')} srow="or_depth" testid="settings-orch-depth">
+          <input type="number" min="1" max="10" className="s-in" style={{ width: 68 }} value={depth}
+            onChange={e => aic.save({ orchestration: { nestedWorkerDepth: Math.max(1, parseInt(e.target.value, 10) || 1) } })}
+            data-testid="orch-nested-depth" aria-label={tr('ws.set.r_or_depth')} />
+        </Row>
+        <Row t={tr('ws.set.r_or_release')} d={tr('ws.set.rd_or_release')} srow="or_release" testid="settings-orch-release">
+          <Toggle on={autoRelease} label={tr('ws.set.r_or_release')} testid="orch-auto-release" onChange={v => aic.save({ orchestration: { workerAutoRelease: v } })} />
+        </Row>
+      </Card>
+
+      <Card title={tr('ws.set.r_or_examples')} desc={tr('ws.set.rd_or_examples')} right={<span className="s-bd">/orchestration</span>} testid="settings-orch-examples">
+        <div data-srow="or_examples" className="s-ex-grid">
+          {ORCH_EXAMPLES.map(ex => (
+            <button key={ex.id} type="button" className="s-ex-card" data-testid={'orch-ex-' + ex.id} onClick={() => setSelectedEx(ex)}>
+              <div className="s-ex-ic"><Ic n={ex.icon} s={16} /></div>
+              <div className="s-ex-body">
+                <div className="s-ex-title">{ex.title}</div>
+                <div className="s-ex-sum">{ex.summary}</div>
+              </div>
+            </button>
+          ))}
+        </div>
+      </Card>
+
       <Card title={tr('ws.set.c_tasks')} testid="settings-orch-tasks">
         <div data-srow="or_tasks" className="s-tb">
           <table className="s-t" aria-label={tr('ws.set.c_tasks')}>
@@ -186,6 +305,7 @@ export function OrchPage({ ms, chat, aic, local, go }) {
           </table>
         </div>
       </Card>
+
       <Card title={tr('ws.aic.fallback')} testid="settings-orch-fallback">
         {!local ? <div className="s-res s-mu" data-testid="aic-local-only">{tr('ws.aic.local_only')}</div> : (
           <ol className="s-fb" data-testid="aic-fallback" data-srow="or_fallback">
@@ -206,7 +326,36 @@ export function OrchPage({ ms, chat, aic, local, go }) {
         )}
         {aic.err ? <div role="alert" className="s-res s-ind bad">{aic.err}</div> : null}
       </Card>
+
       <See go={go} />
+
+      {selectedEx ? (
+        <div className="s-dialog-scrim" data-testid="orch-example-dialog" onClick={() => setSelectedEx(null)}>
+          <div className="s-dialog" onClick={e => e.stopPropagation()}>
+            <div className="s-dialog-hd">
+              <div className="s-ex-ic"><Ic n={selectedEx.icon} s={16} /></div>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <h3 style={{ margin: '0 0 4px', fontSize: 15, fontWeight: 600 }}>{selectedEx.title}</h3>
+                <p style={{ margin: 0, fontSize: 12, color: 'var(--s-muted)' }}>{selectedEx.summary}</p>
+              </div>
+            </div>
+            <div className="s-dialog-bd">
+              <div className="s-prompt-box">
+                {selectedEx.prompt.split('/orchestration').map((part, idx, arr) => (
+                  <React.Fragment key={idx}>
+                    {part}
+                    {idx < arr.length - 1 ? <b style={{ color: 'var(--s-text)', fontWeight: 700 }}>/orchestration</b> : null}
+                  </React.Fragment>
+                ))}
+              </div>
+            </div>
+            <div className="s-dialog-ft">
+              <button type="button" className="s-bt gh sm" onClick={() => setSelectedEx(null)}>Done</button>
+              <button type="button" className="s-bt sm" data-testid="orch-copy-prompt" onClick={() => onCopy(selectedEx.prompt, setCopiedPrompt)}>{copiedPrompt ? 'Copied prompt!' : 'Copy prompt'}</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

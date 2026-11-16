@@ -85,6 +85,7 @@ export const LOCAL_AGENTS = [
   { id: 'gemini-cli', name: 'Gemini CLI', bin: 'gemini' },
   { id: 'opencode', name: 'OpenCode', bin: 'opencode' },
   { id: 'cursor-agent', name: 'Cursor Agent', bin: 'cursor-agent' },
+  { id: 'antigravity', name: 'Antigravity', bin: 'agy' },
   { id: 'copilot', name: 'GitHub Copilot CLI', bin: 'copilot' },
   { id: 'aider', name: 'Aider', bin: 'aider' },
   { id: 'goose', name: 'Goose', bin: 'goose' },
