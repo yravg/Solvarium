@@ -119,6 +119,10 @@ Owner: more Home / Assist chat area, hide/expand top bar, Focus, clearer project
 ## 2026-11-11, tutorials, UI audit, scheduling fixes, industry demos, SchedGen
 Agent team (Antigravity Gemini 3.8 Flash workers, Claude orchestrator and reviewers). Merged to main through int/final: tutorial manifest + Tutorials gallery F201, six chat / scheduling defects, five red suites, UI abnormality crawler, 19 UI fixes, keyboard reach (a Gemini wave missed 49 imports; caught by the SSR render suites and repaired), eight industry .sprj demos with a writer, SchedGen with seven MCP tools; owner decisions: prices final, header groups from 1600 px, SchedMate renamed Solvarium in the UI. Gate on a full checkout: every red is a timing budget under load or red on origin/main too (listed in the topic file). Detail, open items and environment notes: [docs/handoff/tutorials-audit.md](docs/handoff/tutorials-audit.md).
 
+## 2026-11-14, launch blockers checked
+
+Trademark notice on the landing page, third-party name rules in the brand note, `test-no-client-codes.mjs --history`; SOLVARIS (Class 42) found, domains, Paddle and Windows signing route checked. Detail and owner list: [docs/handoff/launch-blockers-2026-11-14.md](docs/handoff/launch-blockers-2026-11-14.md).
+
 ## 2026-11-15, public landing site (site/)
 Owner brief: an Apple-grade animated landing page that sells Solvarium to Indonesian and top-tier EPCI contractors, led by privacy and data security, with a mascot (Skedy); target USD 200k ARR.
 - Built: `site/` is a static site with no build step and no third-party request (only `site/public/` deploys; docs, design contract and tools stay out of it). World: lock-out / tag-out (the mark becomes the padlock, a steel cable threads the page and draws with scroll, tags swing on a spring, a sticky lockbox runs one synthetic offshore schedule through import, CPM, crew overload, serial levelling 41 d, SolvaLevel 35 d, DCMA 14 and Monte Carlo, an AI "permit to work" the visitor signs, a benchmark race, and a demo form that is a lockout tag). EN + Bahasa Indonesia, live counter of third-party requests, strict CSP in `_headers`, Netlify Forms. Skedy (`site/public/assets/skedy.svg`, five poses) matches the in-app assistant name.
@@ -156,3 +160,7 @@ Found while fixing the Bombadil spec (yravg/yravgSolvarium#30). `setDraft` mutat
 - F80 runtime tip (`ws.opt.runtime_tip`, EN + ID): the run stops on a wall-clock `budgetMs` with no `maxEvals` (`workspace/logic/optRun.js`), so the same seed can give another result on another machine or under load; the tip now says so.
 - Tests: `test:help` landing block (working days against the engine, rendered page), `test:ws-pls` S13 (tip against the wall-clock budget). What's new `T-15-01-wd`.
 - Open, not checked: F44 `ws.lev.det_note` says "same dataset, seed and budget give an identical schedule"; true only if that run's budget is an evaluation count (F19's is: `iters`).
+
+
+## 2026-11-15, social posts (Solvarium Motion, week 1)
+A post every day, built in a Sunday batch by an agent team (strategist, builders, a new fresh reviewer per round) on huashu-motion with take-one's review method; every number maps to `marketing/motion/claims.md`; finals are assets on the Social Kit canvas and a scheduled task delivers each morning at 07:11 WIB (files and captions only, never posts). Week 1 (16-22 Nov) is built; scores per day, open owner items and the corrections: [docs/handoff/social-motion-2026-11-15.md](docs/handoff/social-motion-2026-11-15.md).

@@ -1,0 +1,14 @@
+skedy-composer-typed-4x.png
+skedy-thread-4x.png
+skedy-card-4x.png
+skedy-gantt-piling-before-4x.png
+skedy-gantt-piling-after-4x.png
+skedy-gantt-piling-undone-4x.png
+skedy-toast-accepted-4x.png
+skedy-kpi-dur-93-4x.png
+skedy-kpi-dur-95-4x.png
+skedy-ribbon-undo-4x.png
+skedy-gantt-bars.json
+skedy-card-boxes.json
+skedy-reply-narrow-4x.png
+skedy-reply-narrow.json

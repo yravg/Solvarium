@@ -1,0 +1,36 @@
+{
+ "note": "css px inside skedy-reply-narrow-4x.png (multiply by 4); taken by tools/capture.mjs skedy-piling-narrow",
+ "text": "Found 2 activities by filtering activities with name piling.",
+ "lines": [
+  {
+   "x": 11,
+   "y": 74.8,
+   "w": 38.7,
+   "h": 15
+  },
+  {
+   "x": 49.7,
+   "y": 74.8,
+   "w": 7.3,
+   "h": 17.2
+  },
+  {
+   "x": 49.7,
+   "y": 74.8,
+   "w": 7.3,
+   "h": 15
+  },
+  {
+   "x": 57,
+   "y": 74.8,
+   "w": 117.5,
+   "h": 15
+  },
+  {
+   "x": 11,
+   "y": 91.9,
+   "w": 149.4,
+   "h": 15
+  }
+ ]
+}

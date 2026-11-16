@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en" data-composition-variables='[
+  {"id":"eyebrow","type":"string","label":"Eyebrow","default":"DCMA 14 · 14 checks · pick one","group":"Words"},
+  {"id":"question","type":"string","label":"Question","default":"Which DCMA check fails most on the schedules you review?","group":"Words"},
+  {"id":"options","type":"string","label":"Options (JSON: number, name, the DCMA limit in claim C16 words)","default":"[[1,\"Missing logic\",\"At most 5 % of incomplete activities\"],[3,\"Lags\",\"At most 5 % of relationships\"],[5,\"Hard constraints\",\"At most 5 % of incomplete activities\"],[6,\"High float\",\"TF over 44 working days on at most 5 %\"]]","group":"Words"},
+  {"id":"giveback","type":"string","label":"Give-back line","default":"The top answer gets its own Wednesday fix.","group":"Words"},
+  {"id":"ask","type":"string","label":"Ask","default":"Comment 1, 3, 5 or 6, or your own number","group":"Words"}
+]'>
+<head>
+<meta charset="utf-8">
+<title>DCMA poll</title>
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/om.js"></script>
+<link rel="stylesheet" href="assets/brand/brand.css">
+<style id="om-fonts">
+@font-face { font-family: "Inter"; src: url("assets/fonts/Inter-var.woff") format("woff"); font-weight: 100 900; font-style: normal; }
+</style>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--sv-paper); }
+  #film { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--sv-paper); color: var(--sv-ink); font-family: var(--sv-font); font-weight: 500; }
+  .abs { position: absolute; }
+  /* a neutral index of the 14 checks: every chip outlined, none filled */
+  .cell { position: absolute; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 600; font-variant-numeric: tabular-nums; background: transparent; box-shadow: inset 0 0 0 2px var(--sv-line); color: var(--sv-muted); }
+  .eyebrow { position: absolute; font-weight: 600; color: var(--sv-muted); letter-spacing: .01em; white-space: nowrap; }
+  .q { position: absolute; margin: 0; font-weight: 800; letter-spacing: -0.035em; line-height: 1.04; }
+  .q span { display: block; white-space: nowrap; }
+  .opt { position: absolute; background: var(--sv-white); border-radius: 22px; box-shadow: inset 0 0 0 2px var(--sv-line), 0 12px 28px rgba(15,23,42,.06); }
+  .opt .no { position: absolute; font-weight: 900; color: var(--sv-accent); letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .opt .nm { position: absolute; font-weight: 700; color: var(--sv-ink); letter-spacing: -0.01em; line-height: 1.1; white-space: nowrap; }
+  .opt .lim { position: absolute; font-weight: 500; color: var(--sv-muted); line-height: 1.15; white-space: nowrap; }
+  .give { position: absolute; margin: 0; font-weight: 600; color: var(--sv-ink); line-height: 1.2; letter-spacing: -0.01em; white-space: nowrap; }
+  .ask { position: absolute; margin: 0; font-weight: 700; color: var(--sv-accent); line-height: 1.12; letter-spacing: -0.01em; }
+  .ask span { display: block; white-space: nowrap; }
+  .lock { position: absolute; display: flex; align-items: center; gap: 14px; }
+  .lock span { font-weight: 700; letter-spacing: -0.02em; color: var(--sv-ink); }
+</style>
+</head>
+<body>
+<div id="film" data-composition-id="film" data-width="1080" data-height="1920"></div>
+<script>
+(function () {
+  const V = OM.vars();
+  const film = document.getElementById('film');
+  const H = Number(film.getAttribute('data-height'));
+  const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  const el = (cls, style, html, id, tag) => { const e = document.createElement(tag || 'div'); e.className = cls; Object.assign(e.style, style); e.innerHTML = html; if (id) e.setAttribute('data-om-id', id); film.appendChild(e); return e; };
+  const px = (n) => n + 'px';
+  // Stories are answered by reply, feed posts by comment
+  const ASK = H === 1920 ? ['Reply 1, 3, 5 or 6,', 'or your own number'] : ['Comment 1, 3, 5 or 6,', 'or your own number'];
+  // three compositions on one source (a recompose per frame, not a crop); 72 px margins on every side
+  // 1:1 drops the index strip and the limits (no room); 4:5 and 9:16 carry both
+  const L = {
+    1080: { strip: null, ey: [72, 32], q: [124, 76, ['Which DCMA check', 'fails most on the', 'schedules you review?']],
+            opts: { mode: 'grid', y: 400, h: 148, gap: 18, no: 52, nm: 40 }, give: [750, 40], ask: [834, 48], lock: 886 },
+    1350: { strip: [72, 60], ey: [156, 36], q: [206, 84, ['Which DCMA check', 'fails most on the', 'schedules you review?']],
+            opts: { mode: 'rows', y: 494, h: 128, gap: 12, no: 60, nm: 44, lim: 40 }, give: [1060, 40], ask: [1140, 48], lock: 1192 },
+    1920: { strip: [250, 80], ey: [356, 36], q: [418, 104, ['Which DCMA', 'check fails most', 'on the schedules', 'you review?']],
+            opts: { mode: 'rows', y: 878, h: 130, gap: 14, no: 64, nm: 46, lim: 40 }, give: [1476, 42], ask: [1558, 48], lock: 1612 }
+  }[H];
+  const X0 = 72, W0 = 936;
+  const OPTS = JSON.parse(V.options);
+
+  if (L.strip) {
+    const g = 6, cw = (W0 - 13 * g) / 14;
+    let cells = '';
+    for (let i = 1; i <= 14; i++) cells += `<div class="cell" style="left:${(X0 + (i - 1) * (cw + g)).toFixed(2)}px;top:${L.strip[0]}px;width:${cw.toFixed(2)}px;height:${L.strip[1]}px;font-size:32px">${i}</div>`;
+    el('abs', { inset: 0 }, cells, 'dcma-index');
+  }
+  el('eyebrow', { left: px(X0), top: px(L.ey[0]), fontSize: px(L.ey[1]) }, esc(V.eyebrow), 'eyebrow').setAttribute('data-var-text', 'eyebrow');
+  el('q', { left: px(X0), top: px(L.q[0]), width: px(W0), fontSize: px(L.q[1]) }, L.q[2].map((s) => `<span>${esc(s)}</span>`).join(''), 'question', 'h1').setAttribute('data-om-var', 'question');
+
+  // the four answers: 2 x 2 cards on 1:1; full-width rows with each check's DCMA limit (claim C16) on 4:5 and 9:16
+  const O = L.opts;
+  OPTS.forEach(([n, name, lim], k) => {
+    let x, y, w, inner;
+    if (O.mode === 'grid') {
+      w = (W0 - O.gap) / 2; x = X0 + (k % 2) * (w + O.gap); y = O.y + Math.floor(k / 2) * (O.h + O.gap);
+      inner = `<div class="no" style="left:28px;top:24px;font-size:${O.no}px">#${n}</div><div class="nm" style="left:28px;bottom:24px;font-size:${O.nm}px">${esc(name)}</div>`;
+    } else {
+      w = W0; x = X0; y = O.y + k * (O.h + O.gap);
+      const tx = 36 + 100, gapL = 6, block = O.nm * 1.1 + gapL + O.lim * 1.15, top = (O.h - block) / 2;
+      inner = `<div class="no" style="left:36px;top:50%;transform:translateY(-50%);font-size:${O.no}px">#${n}</div>
+        <div class="nm" style="left:${tx}px;top:${top.toFixed(1)}px;font-size:${O.nm}px">${esc(name)}</div>
+        <div class="lim" style="left:${tx}px;top:${(top + O.nm * 1.1 + gapL).toFixed(1)}px;font-size:${O.lim}px">${esc(lim)}</div>`;
+    }
+    el('opt', { left: px(x), top: px(y), width: px(w), height: px(O.h) }, inner, 'option-' + n);
+  });
+
+  el('give', { left: px(X0), top: px(L.give[0]), fontSize: px(L.give[1]) }, esc(V.giveback), 'giveback', 'p').setAttribute('data-var-text', 'giveback');
+  el('ask', { left: px(X0), top: px(L.ask[0]), fontSize: px(L.ask[1]) }, ASK.map((s) => `<span>${esc(s)}</span>`).join(''), 'ask', 'p').setAttribute('data-om-var', 'ask');
+  el('lock', { right: px(72), top: px(L.lock) }, `<img src="assets/brand/solvarium-mark.svg" width="60" height="60" alt=""><span style="font-size:36px">Solvarium</span>`, 'lockup');
+
+  // a still: one paused timeline, shorter than 4 s (no signature on a still)
+  const tl = gsap.timeline({ paused: true });
+  tl.addLabel('scene:still', 0).to({}, { duration: 1 });
+  window.__timelines['film'] = tl;
+})();
+</script>
+</body>
+</html>
