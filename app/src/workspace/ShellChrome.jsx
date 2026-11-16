@@ -28,6 +28,8 @@ import { runAct } from './shell/barActions.js';
 import { KpiChips, kpiFive, MetaBar } from './shell/Ribbon.jsx';
 import TourLaunch from '../onboarding/TourLaunch.jsx';
 import { bestEffort } from '../util/safe.js';
+import { openSettings } from '../views/settings/open.js';
+import { openHelp } from '../help/open.js';
 
 // SolvaMods (home-hub MOD-001 statusItem): loaded only once a mod is installed (plugins/boot.js sets app._xModsAny)
 const ModStatus = React.lazy(() => import('../views/mods/ModSlots.jsx').then(m => ({ default: m.ModStatus })));
@@ -261,6 +263,12 @@ export function StatusBar({ app, v }) {
   const filterText = filter ? (filter.label || (filter.chips && filter.chips[0] && filter.chips[0].label) || tr('ws.sb.filter')) : '';
   return (
     <div className="ws-status" data-testid="ws-status" aria-label={tr('ws.sb.aria')}>
+      <button type="button" className="it sb-icon-btn" data-testid="ws-sb-settings" title={tr('shell.settings')} aria-label={tr('shell.settings')} onClick={() => openSettings(app, 'general')}>
+        <G n="gear" s={13} />
+      </button>
+      <button type="button" className="it sb-icon-btn" data-testid="ws-sb-help" title={tr('help.help')} aria-label={tr('help.help')} onClick={() => openHelp('help')}>
+        <G n="help" s={13} />
+      </button>
       <span className="it" data-testid="ws-sb-project" title={i.name}><b>{i.code ? i.code + (i.version ? ' [' + i.version + ']' : '') : i.name}</b>{i.code ? <span>{i.name}</span> : null}</span>
       <span className="it" data-testid="ws-sb-date">{i.dataDate ? tr('ws.sb.data_date', { d: i.dataDate }) : tr('ws.sb.start', { d: i.start })}</span>
       {p6Segments(barContext(app, p6Env(app)), tr).map(s => <span key={s.id} className="it" data-testid={'ws-sb-p6-' + s.id}>{s.text}</span>)}
