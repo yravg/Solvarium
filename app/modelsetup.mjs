@@ -11,6 +11,7 @@ import { PROVIDER_PRESETS, CLAUDE_LOGIN_MODELS, CODEX_LOGIN_MODELS, LOCAL_AGENTS
 import { checkUrlShape, cleanLocalHost, guardFetch } from './netguard.mjs';
 import { askSystemOne } from './src/agent/systemOne.js';
 import { claudeStatus, claudeLogin, claudeChat, isLoopback, WIN_LOGIN_MSG, defaultLoginRun, defaultLoginAccount, defaultLoginRemove } from './claudeCli.mjs';
+import { createProviderAccounts, handleAccountsRequest } from './providerAccounts.mjs';
 import { mcpMiddleware } from './mcpserver.mjs';
 
 const FILE = fileURLToPath(new URL('./model-setup.local.json', import.meta.url));
@@ -223,8 +224,8 @@ function loginFlows({ run, platform = process.platform, onSignedIn }) {
   };
 }
 
-/** opts: { lookup, detect, now, platform, loginRunner, loginAccount, loginRemove }. */
-export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, cli = CLI, { lookup, detect = detectAgents, now = Date.now, platform = process.platform, loginRunner = defaultLoginRun, loginAccount = defaultLoginAccount, loginRemove = defaultLoginRemove } = {}) {
+/** opts: { lookup, detect, now, platform, loginRunner, loginAccount, loginRemove, accountsDeps }. */
+export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, cli = CLI, { lookup, detect = detectAgents, now = Date.now, platform = process.platform, loginRunner = defaultLoginRun, loginAccount = defaultLoginAccount, loginRemove = defaultLoginRemove, accountsDeps } = {}) {
   const health = modelHealth(now);
   const pub = (cfg) => ({ ...publicSetup(cfg), paused: health.list() });
   const markLogin = (cfg, vendor, { connected, email }) => {
@@ -238,6 +239,7 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
     platform,
     onSignedIn: (vendor, email) => { saveSetup(markLogin(loadSetup(file), vendor, { connected: true, email }), file); },
   });
+  const accounts = createProviderAccounts({ loginAccount, ...(accountsDeps || {}) });
   return async function serve(req, res, next) {
     const url = new URL(req.url, 'http://local');
     if (!url.pathname.startsWith('/api/model-setup') && url.pathname !== '/api/llm/chat' && url.pathname !== '/api/llm/decide') return next();
@@ -251,6 +253,15 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
         if (!isLoopback(req)) return send(403, { error: 'Agent detection answers only on this computer.' });
         const found = new Map(detect().map(a => [a.id, !!a.found]));
         return send(200, { agents: [{ id: 'skedy', name: 'Skedy', builtIn: true, found: true, runs: true }, ...LOCAL_AGENTS.map(a => ({ id: a.id, name: a.name, bin: a.bin, found: !!found.get(a.id), runs: !!a.providerId }))] });
+      }
+      if (url.pathname.startsWith('/api/model-setup/accounts')) {
+        const body = (req.method === 'GET') ? {} : await readBody(req);
+        const handled = await handleAccountsRequest(req, res, {
+          url, body, cfg, send, isLoopback,
+          saveSetup: (next) => saveSetup(next, file),
+          accounts,
+        });
+        if (handled) return;
       }
       const body = await readBody(req);
       if (url.pathname === '/api/model-setup/login/start' && req.method === 'POST') {

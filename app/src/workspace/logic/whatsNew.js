@@ -26,6 +26,8 @@ export const RELEASES = [
       s('F173', null, 'Agents and MCP lists how outside agents connect to Solvarium.')),
     gap(e('MS-login', 'new', 'Sign in with Claude and ChatGPT', 'Connect and Disconnect for Claude and ChatGPT (Codex) now sit on the Models tab and in the provider menu. Sign-in runs through the vendor CLI on this computer; no API key is stored.',
       t('models', null, 'Open a provider card and press Connect.')), 'Chat through the ChatGPT (Codex) sign-in is not wired yet; Claude chat works.'),
+    gap(e('MS-accounts', 'new', 'Every provider account in one place', 'AI Provider Accounts now lists OpenCode, Devin, Claude, Codex, Gemini CLI, Antigravity, OpenCode Go, MiniMax, Grok, Cursor and GLM Coding Plan, in the same order as Orca, with real sign-in status read from the tools on this computer.',
+      t('models', null, 'Scroll to Sign-in accounts.')), 'Usage meters for OpenCode Go, MiniMax, Grok, Cursor and GLM, and several saved Claude and Codex accounts, are not built yet.'),
   ] },
   { id: 'teams-1115', date: '2026-11-15', title: 'Teams', entries: [
     e('C02', 'new', 'Teams in the header', 'Teams is a header group after Community. It opens project team chat. All ten groups fit from 1360 px. Alt+Shift+9 opens Teams, and Learn moves to Alt+Shift+0.',
