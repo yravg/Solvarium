@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { PROVIDER_PRESETS, CLAUDE_LOGIN_MODELS, CODEX_LOGIN_MODELS, LOCAL_AGENTS, LOGIN_PRESET, presetById, providerFor, providerHealth, providerReady, pickModel, callModel, keyHint, isDecisionProvider, isCliLoginKind } from './src/agent/models.js';
 import { checkUrlShape, cleanLocalHost, guardFetch } from './netguard.mjs';
 import { askSystemOne } from './src/agent/systemOne.js';
-import { claudeStatus, claudeLogin, claudeChat, isLoopback, WIN_LOGIN_MSG, defaultLoginRun, defaultLoginAccount, defaultLoginRemove } from './claudeCli.mjs';
+import { claudeStatus, claudeLogin, claudeChat, isLoopback, isHostOwner, WIN_LOGIN_MSG, defaultLoginRun, defaultLoginAccount, defaultLoginRemove } from './claudeCli.mjs';
 import { createProviderAccounts, handleAccountsRequest } from './providerAccounts.mjs';
 import { mcpMiddleware } from './mcpserver.mjs';
 
@@ -250,14 +250,14 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
       const safeFetch = guardFetch(fetchImpl, cfg.localHosts, lookup); // every provider call: base URL checked again with DNS, no redirect followed
       if (url.pathname === '/api/model-setup' && req.method === 'GET') return send(200, pub(cfg));
       if (url.pathname === '/api/model-setup/agents' && req.method === 'GET') { // installed software of this computer: told only to this computer
-        if (!isLoopback(req)) return send(403, { error: 'Agent detection answers only on this computer.' });
+        if (!isHostOwner(req)) return send(403, { error: 'Agent detection answers only on this computer.' });
         const found = new Map(detect().map(a => [a.id, !!a.found]));
         return send(200, { agents: [{ id: 'skedy', name: 'Skedy', builtIn: true, found: true, runs: true }, ...LOCAL_AGENTS.map(a => ({ id: a.id, name: a.name, bin: a.bin, found: !!found.get(a.id), runs: !!a.providerId }))] });
       }
       if (url.pathname.startsWith('/api/model-setup/accounts')) {
         const body = (req.method === 'GET') ? {} : await readBody(req);
         const handled = await handleAccountsRequest(req, res, {
-          url, body, cfg, send, isLoopback,
+          url, body, cfg, send, isLoopback: isHostOwner,
           saveSetup: (next) => saveSetup(next, file),
           accounts,
         });
@@ -265,14 +265,14 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
       }
       const body = await readBody(req);
       if (url.pathname === '/api/model-setup/login/start' && req.method === 'POST') {
-        if (!isLoopback(req)) return send(403, { error: 'Sign-in runs only on this computer.' });
+        if (!isHostOwner(req)) return send(403, { error: 'Sign-in runs only on this computer.' });
         try {
           const st = flows.start(String(body.provider || ''));
           return send(200, st);
         } catch (e) { return send(400, { error: e.message }); }
       }
       if (url.pathname === '/api/model-setup/login/status' && req.method === 'POST') {
-        if (!isLoopback(req)) return send(403, { error: 'Sign-in runs only on this computer.' });
+        if (!isHostOwner(req)) return send(403, { error: 'Sign-in runs only on this computer.' });
         const st = await flows.wait(Number(body.afterRevision) || 0);
         if (st.phase === 'signedIn' && LOGIN_OK.has(st.provider)) {
           const saved = markLogin(loadSetup(file), st.provider, { connected: true, email: st.email });
@@ -282,11 +282,11 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
         return send(200, { phase: st.phase, ...(st.email ? { email: st.email } : {}), ...(st.error ? { error: st.error } : {}), revision: st.revision });
       }
       if (url.pathname === '/api/model-setup/login/cancel' && req.method === 'POST') {
-        if (!isLoopback(req)) return send(403, { error: 'Sign-in runs only on this computer.' });
+        if (!isHostOwner(req)) return send(403, { error: 'Sign-in runs only on this computer.' });
         return send(200, await flows.cancel());
       }
       if (url.pathname === '/api/model-setup/login/remove' && req.method === 'POST') {
-        if (!isLoopback(req)) return send(403, { error: 'Sign-in runs only on this computer.' });
+        if (!isHostOwner(req)) return send(403, { error: 'Sign-in runs only on this computer.' });
         const vendor = String(body.provider || '');
         if (!LOGIN_OK.has(vendor)) return send(400, { error: 'unknown provider ' + vendor });
         try { await loginRemove(vendor); } catch { /* still clear local flag */ }
@@ -315,12 +315,12 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
         if (kind === 'claude-cli' && !agentOn(cfg, 'claude-code')) h = { ok: false, detail: 'Claude Code is switched off under AI Capabilities > Agents.' };
         else if (kind === 'codex-cli' && !agentOn(cfg, 'codex')) h = { ok: false, detail: 'Codex is switched off under AI Capabilities > Agents.' };
         else if (kind === 'claude-cli') { // installed and signed in; `login` (the Connect button) starts the CLI's own browser login
-          h = !isLoopback(req) ? { ok: false, detail: NOT_LOCAL } : await cli.status();
-          if (!h.ok && rest.login && isLoopback(req) && /sign/i.test(h.detail || '')) h = await cli.login();
+          h = !isHostOwner(req) ? { ok: false, detail: NOT_LOCAL } : await cli.status();
+          if (!h.ok && rest.login && isHostOwner(req) && /sign/i.test(h.detail || '')) h = await cli.login();
           if (h.ok) h = { ...h, models: CLAUDE_LOGIN_MODELS };
         } else if (kind === 'codex-cli') {
-          h = !isLoopback(req) ? { ok: false, detail: NOT_LOCAL_CODEX } : await (cli.codexStatus ? cli.codexStatus() : loginAccount('codex').then(a => a.email ? { ok: true, account: a.email, email: a.email } : { ok: false, detail: 'Not signed in.' }));
-          if (!h.ok && rest.login && isLoopback(req) && /sign/i.test(h.detail || '')) {
+          h = !isHostOwner(req) ? { ok: false, detail: NOT_LOCAL_CODEX } : await (cli.codexStatus ? cli.codexStatus() : loginAccount('codex').then(a => a.email ? { ok: true, account: a.email, email: a.email } : { ok: false, detail: 'Not signed in.' }));
+          if (!h.ok && rest.login && isHostOwner(req) && /sign/i.test(h.detail || '')) {
             await loginRunner('codex', { signal: new AbortController().signal });
             h = await loginAccount('codex').then(a => a.email ? { ok: true, account: a.email, email: a.email, models: CODEX_LOGIN_MODELS } : { ok: false, detail: 'Not signed in.' });
           }
@@ -347,12 +347,12 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
         if (isDecisionProvider(p)) return send(400, { error: p.name + ' is a decision model: it cannot chat.' });
         if (p.needsKey && !p.apiKey) return send(400, { error: p.name + ' has no API key — add one on the Models tab.' });
         if (p.kind === 'claude-cli') { // the whole answer at once: the CLI call is not streamed
-          if (!isLoopback(req)) return send(403, { error: NOT_LOCAL });
+          if (!isHostOwner(req)) return send(403, { error: NOT_LOCAL });
           if (!agentOn(cfg, 'claude-code')) return send(400, { error: 'Claude Code is switched off under AI Capabilities > Agents.' });
           return send(200, await cli.chat(String(body.model || p.model), String(body.system || ''), Array.isArray(body.messages) ? body.messages : []));
         }
         if (p.kind === 'codex-cli') {
-          if (!isLoopback(req)) return send(403, { error: NOT_LOCAL_CODEX });
+          if (!isHostOwner(req)) return send(403, { error: NOT_LOCAL_CODEX });
           return send(400, { error: 'ChatGPT (Codex login) chat through the CLI is not wired yet; use an OpenAI API key on the OpenAI card, or sign in to connect the account.' });
         }
         const system = String(body.system || ''), messages = Array.isArray(body.messages) ? body.messages : [];

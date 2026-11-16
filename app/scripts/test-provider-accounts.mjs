@@ -91,6 +91,18 @@ async function withServer(opts, fn) {
 }
 
 await withServer({}, async ({ call }) => {
+  { const TS = { remoteAddress: '100.108.253.30' }, OUT = { remoteAddress: '100.63.0.5' }, PUB = { remoteAddress: '8.8.8.8' };
+    delete process.env.SOLV_ACCOUNTS_TAILNET;
+    let r = await call('GET', '/api/model-setup/accounts', null, {}, TS);
+    check(r.status === 403, 'tailnet: refused while SOLV_ACCOUNTS_TAILNET is off', String(r.status));
+    process.env.SOLV_ACCOUNTS_TAILNET = '1';
+    r = await call('GET', '/api/model-setup/accounts', null, {}, TS);
+    check(r.status === 200, 'tailnet: a Tailscale address is allowed when the flag is on', String(r.status));
+    r = await call('GET', '/api/model-setup/accounts', null, {}, OUT);
+    check(r.status === 403, 'tailnet: 100.63.x (outside 100.64/10) stays refused', String(r.status));
+    r = await call('GET', '/api/model-setup/accounts', null, {}, PUB);
+    check(r.status === 403, 'tailnet: a public address stays refused', String(r.status));
+    delete process.env.SOLV_ACCOUNTS_TAILNET; }
   let r = await call('GET', '/api/model-setup/accounts', null, { 'sec-fetch-site': 'cross-site' });
   check(r.status === 403 && r.json.error === 'cross-site', 'list: cross-site → 403');
 
