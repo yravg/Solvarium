@@ -89,6 +89,39 @@ else {
   await page.waitForFunction(() => /37\/37/.test(document.querySelector('[data-testid=models-bench]').innerText), null, { timeout: 30000 });
   ok(true, 'Run fills the results table');
 }
+// Sign-in accounts (Orca Phase A): all 11 headings, copy buttons, credential forms
+{
+  await page.click('[data-testid=models-tab-conn]').catch(() => {});
+  await page.waitForSelector('[data-testid=acct-signin]', { timeout: 15000 });
+  const headings = [
+    ['acct-opencode', 'OpenCode'],
+    ['acct-devin', 'Devin'],
+    ['acct-claude', 'Claude'],
+    ['acct-codex', 'Codex'],
+    ['acct-gemini-cli', 'Gemini CLI'],
+    ['acct-antigravity', 'Antigravity'],
+    ['acct-opencode-go', 'OpenCode Go'],
+    ['acct-minimax', 'MiniMax'],
+    ['acct-grok', 'Grok'],
+    ['acct-cursor', 'Cursor'],
+    ['acct-glm', 'GLM'],
+  ];
+  for (const [tid, label] of headings) {
+    const el = await page.$('[data-testid=' + tid + ']');
+    ok(!!el, 'sign-in section present: ' + label);
+    if (el) ok(new RegExp(label, 'i').test(await el.innerText()), 'sign-in heading: ' + label);
+  }
+  ok(!!(await page.$('[data-testid=acct-opencode-copy]')), 'OpenCode: Copy button');
+  ok(!!(await page.$('[data-testid=acct-devin-copy]')), 'Devin: Copy button');
+  ok(!!(await page.$('[data-testid=acct-opencode-go-key]')), 'OpenCode Go: API key field');
+  ok(!!(await page.$('[data-testid=acct-minimax-key]')), 'MiniMax: API key field');
+  ok(!!(await page.$('[data-testid=acct-glm-key]')), 'GLM: API key field');
+  ok(!!(await page.$('[data-testid=acct-gemini-cli-key]')), 'Gemini: credentials switch');
+  const shot = process.env.ACCOUNTS_SHOT || '/tmp/accounts-shot.png';
+  await page.locator('[data-testid=acct-signin]').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: shot, fullPage: false });
+  ok(true, 'screenshot: ' + shot);
+}
 ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 await browser.close();
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');
