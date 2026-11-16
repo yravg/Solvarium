@@ -188,3 +188,18 @@ A post every day, built in a Sunday batch by an agent team (strategist, builders
 - Access: endpoints answer to loopback, or to a Tailscale 100.64.0.0/10 address only when `SOLV_ACCOUNTS_TAILNET=1` (off by default; localHosts keeps strict loopback). The :33102 preview is hand-started with that flag: `SOLV_ACCOUNTS_TAILNET=1 setsid nohup npx vite preview --host 100.108.253.30 --port 33102 --strictPort`. Server code needs a restart after every merge (Node does not reload it). The :33033 dev unit (systemd, no sudo) does not have the flag, so its account calls answer 403 over Tailscale.
 - Open (not built, no fake data): usage meters for OpenCode Go, MiniMax, Grok, Cursor, GLM (Orca reads vendor usage APIs); Antigravity saves a label only (agy gives no email); Codex chat through the CLI; Devin, Codex, Gemini, Grok are not installed on the VPS so only their "not installed / not signed in" paths were exercised; no real browser `claude auth login` round trip was run.
 - Worker notes: Cursor (cursor-agent, `--model auto`) built both phases from briefs; it once stopped because it took the lead's claim for another agent's: tell it the claim is the lead's. Lead review found and fixed: opencode parser vs ANSI output, card padding CSS, Tailscale 403, comment churn from wave 1.
+
+## 2026-11-16, settings orchestration (Orca parity) & status bar launchers
+- On `main` (`8c0866092`, `9d3519bbf`, `45903b308`):
+  - Bottom-left status bar launchers: added Settings gear and Help `?` buttons at the left of the workspace status bar (`div.ws-status`, `data-testid="ws-sb-settings"` and `data-testid="ws-sb-help"`), styled with `.sb-icon-btn` and SVG glyphs (`gear`, `question-circle`), opening the settings modal (`general` tab) and help modal (`help` tab). Matches design feedback and Orca layout.
+  - Orchestration settings pane full Orca parity:
+    - Orchestration skill panel: detects if orchestration skill is installed across user agent dirs (`.claude`, `.agents`, `.cursor`, `.gemini`), displays `Ready` or `Not installed`, copyable global install command (`npx skills@1.7.2 add https://github.com/stablyai/orca --skill orchestration --global`), and re-check button.
+    - Agent coverage: scans detected agent CLIs (`claude`, `codex`, `cursor`, `opencode`, `devin`, `gemini`, `antigravity`), displays coverage summary chip and status chips for each CLI (`Ready`, `Missing`, `Not found`).
+    - Runtime settings: nested worker depth (`or_depth`, min 1) and auto-close finished workers toggle (`or_release`), persisted via `/api/model-setup` schema patch and `aic.save`.
+    - How to use it: 5 Orca usage example cards ("Hand off an active task", "Hand off to another worktree", "Run a phased workflow", "Run independent work in parallel", "Split a large change into smaller PRs") with an interactive prompt viewer modal dialog (`.s-prompt-box`) with prompt copying.
+    - Preserved existing task assignment routing and fallback chain sections (`settings-orch-tasks`, `settings-orch-fallback`).
+  - Models: registered Antigravity (`bin: 'agy'`) into `LOCAL_AGENTS` in `app/src/agent/models.js`.
+  - Backend: `detectOrchestrationSkill` in `app/modelsetup.mjs`, endpoint `/api/model-setup/orchestration/skill`, persisted `nestedWorkerDepth` and `workerAutoRelease`.
+  - i18n: Added English and Indonesian translations for all new orchestration settings keys in `app/src/i18n/ws/settings.js`.
+- Verified: `test:settings-shell` (87/87), `test:shell` (App.jsx 787 lines <= 800), `test:rules` (26091 comment lines), `test:provider-accounts`, `test:managed-accounts`, `test:model-login`, `test:agent`, Vite production build (`npm run build`).
+
