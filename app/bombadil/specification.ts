@@ -2,6 +2,7 @@
 import { always, eventually, next, now } from "@antithesishq/bombadil";
 import { CharSet } from "@antithesishq/bombadil/actions";
 import { actions, extract, registerCustomAction } from "@antithesishq/bombadil/browser";
+import { fillDown, focusDuration, hostOf, pasteGrid, pressRedo, pressUndo } from "./grid.ts";
 
 export {
   noUncaughtExceptions,
@@ -9,17 +10,6 @@ export {
   noConsoleErrors,
 } from "@antithesishq/bombadil/browser/defaults/properties";
 export { defaultActions } from "@antithesishq/bombadil/browser/defaults";
-
-type Act = { id: string; dur: unknown };
-type Host = {
-  project?: { key?: string; activities?: Act[] };
-  undo?: () => void;
-};
-
-function hostOf(win: Window): Host | null {
-  const app = (win as Window & { __wsApp?: Host }).__wsApp;
-  return app && app.project ? app : null;
-}
 
 const shellUp = extract((state) => {
   const el = state.document.querySelector(".gtop");
@@ -49,15 +39,17 @@ const schedule = extract((state) => {
     key: String(host.project.key || ""),
     name: String(host.project.name || ""),
     ids: host.project.activities.map((a) => a.id),
+    steps: host._hist ? host._hist.seq + "." + host._hist.cursor : "",
   };
 });
 
+// An activity leaves only through the undo timeline: a new step (a delete), an Undo or a Redo moves seq.cursor. A drop with the timeline still is a silent loss.
 export const noActivityLoss = always(
   now(() => {
     const old = schedule.current;
     return next(() => {
       const cur = schedule.current;
-      if (!old || !cur || old.key !== cur.key || old.name !== cur.name) return true;
+      if (!old || !cur || old.key !== cur.key || old.name !== cur.name || old.steps !== cur.steps) return true;
       return old.ids.every((id) => cur.ids.includes(id));
     });
   }),
@@ -77,7 +69,13 @@ export const dialogFocusTrap = always(() => focusTrapped.current);
 
 const taskSeconds = extract((state) => state.resources.task_duration || 0);
 
-export const staysResponsive = always(() => taskSeconds.current < 15);
+// task_duration is the page's main-thread time since it loaded (it only grows; a Reload starts it again), so the 15 s budget is per step, not per run
+export const staysResponsive = always(
+  now(() => {
+    const t = taskSeconds.current;
+    return next(() => taskSeconds.current - t < 15);
+  }),
+);
 
 const undoCheck = extract((state) => {
   const flag = (state.window as Window & { __undoCheck?: boolean | null }).__undoCheck;
@@ -85,57 +83,6 @@ const undoCheck = extract((state) => {
 });
 
 export const undoRestores = always(() => undoCheck.current !== false);
-
-const focusDuration = registerCustomAction("focusDuration", async (document) => {
-  const el = document.querySelector("[data-testid^='dur-']");
-  if (!(el instanceof HTMLInputElement)) return;
-  el.focus();
-  el.select();
-});
-
-const pasteGrid = registerCustomAction("pasteGrid", async (document, _window, text: string) => {
-  const el = document.querySelector("[data-testid^='dur-']");
-  if (!(el instanceof HTMLInputElement)) return;
-  el.focus();
-  el.setRangeText(text, 0, el.value.length, "end");
-  el.dispatchEvent(new InputEvent("input", { bubbles: true, data: text }));
-  el.dispatchEvent(new Event("blur", { bubbles: true }));
-});
-
-const fillDown = registerCustomAction("fillDown", async (document) => {
-  const btn = document.querySelector("[data-testid='rb-fill-down']");
-  if (!(btn instanceof HTMLButtonElement) || btn.disabled) return;
-  btn.click();
-});
-
-const pressUndo = registerCustomAction("pressUndo", async (document, win) => {
-  const marked = win as Window & { __undoCheck?: boolean | null };
-  const host = hostOf(win);
-  if (!host || !host.project || !host.project.activities || !host.undo) return;
-  const before = host.project.activities.map((a) => a.dur);
-  const el = document.querySelector("[data-testid^='dur-']");
-  if (!(el instanceof HTMLInputElement)) {
-    location.hash = "#tab=data";
-    return;
-  }
-  el.focus();
-  el.value = String((typeof before[0] === "number" ? before[0] : 0) + 1);
-  el.dispatchEvent(new Event("input", { bubbles: true }));
-  el.dispatchEvent(new Event("blur", { bubbles: true }));
-  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined))));
-  const btn = document.querySelector("[data-testid='bp-undo']");
-  if (btn instanceof HTMLButtonElement && !btn.disabled) btn.click();
-  else host.undo();
-  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined))));
-  const after = host.project.activities.map((a) => a.dur);
-  marked.__undoCheck = before.length === after.length && before.every((d, i) => d === after[i]);
-});
-
-const pressRedo = registerCustomAction("pressRedo", async (document) => {
-  const btn = document.querySelector("[data-testid='bp-redo']");
-  if (!(btn instanceof HTMLButtonElement) || btn.disabled) return;
-  btn.click();
-});
 
 const clickId = registerCustomAction("clickId", async (document, _window, id: string) => {
   const el = document.querySelector("[data-testid='" + id + "']");
