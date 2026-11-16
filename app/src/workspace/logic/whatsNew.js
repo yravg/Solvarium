@@ -24,6 +24,8 @@ export const RELEASES = [
   { id: 'mcp-1115', date: '2026-11-15', title: 'Solvarium MCP for other apps', entries: [
     e('BRG-13', 'new', 'Solvarium as an MCP server for your other apps', 'Other apps and AI agents can now send a plain plan (tasks, links, resources, holidays) and get back the critical path and the resource-levelled dates in one call. They connect with a scoped key or a normal sign-in (OAuth), and each request can be traced by its id.',
       s('F173', null, 'Agents and MCP lists how outside agents connect to Solvarium.')),
+    gap(e('MS-login', 'new', 'Sign in with Claude and ChatGPT', 'Connect and Disconnect for Claude and ChatGPT (Codex) now sit on the Models tab and in the provider menu. Sign-in runs through the vendor CLI on this computer; no API key is stored.',
+      t('models', null, 'Open a provider card and press Connect.')), 'Chat through the ChatGPT (Codex) sign-in is not wired yet; Claude chat works.'),
   ] },
   { id: 'teams-1115', date: '2026-11-15', title: 'Teams', entries: [
     e('C02', 'new', 'Teams in the header', 'Teams is a header group after Community. It opens project team chat. All ten groups fit from 1360 px. Alt+Shift+9 opens Teams, and Learn moves to Alt+Shift+0.',
