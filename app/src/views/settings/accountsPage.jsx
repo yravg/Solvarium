@@ -1,15 +1,83 @@
 // Sign-in accounts (Orca Phase A): /api/model-setup/accounts/*; secrets write-only; no fake usage.
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { tr } from '../../i18n/index.js';
 import { Card, Toggle } from './parts.jsx';
+
+const SETTLED = new Set(['signedIn', 'failed', 'cancelled']);
+const api = (path, init) => fetch(path, { ...init, headers: { 'Content-Type': 'application/json', ...(init && init.headers) } })
+  .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status); return j; });
+const managedApi = (action, body) => api('/api/model-setup/accounts/managed/' + action, { method: 'POST', body: JSON.stringify(body || {}) });
+
+function formatAdded(iso) {
+  if (!iso) return '';
+  try { return new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }); }
+  catch { return String(iso).slice(0, 10); }
+}
+
+function RemoveDialog({ testid, onConfirm, onClose }) {
+  const first = React.useRef(null);
+  React.useEffect(() => {
+    const prev = document.activeElement;
+    if (first.current) first.current.focus();
+    const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); onClose(); } };
+    window.addEventListener('keydown', esc, true);
+    return () => { window.removeEventListener('keydown', esc, true); if (prev && prev.focus) prev.focus(); };
+  }, [onClose]);
+  return createPortal(
+    <div className="ws-modal-scrim" data-testid={testid + '-scrim'} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="ws-modal" role="dialog" aria-modal="true" aria-labelledby={testid + '-t'} aria-describedby={testid + '-b'} data-testid={testid}>
+        <h3 id={testid + '-t'}>{tr('ws.acct.remove_title')}</h3>
+        <p id={testid + '-b'}>{tr('ws.acct.remove_body')}</p>
+        <div className="acts">
+          <button type="button" ref={first} className="s-bt sm" data-testid={testid + '-cancel'} onClick={onClose}>{tr('ws.acct.cancel')}</button>
+          <button type="button" className="s-bt sm bad" data-testid={testid + '-ok'} onClick={onConfirm}>{tr('ws.acct.remove')}</button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+function useManaged(vendor, refresh) {
+  const [st, setSt] = React.useState({ phase: '', error: '', busy: false });
+  const [removeId, setRemoveId] = React.useState(null);
+  const run = async (action, body) => {
+    setSt(s => ({ ...s, busy: true, error: '', phase: action === 'start' ? 'starting' : s.phase }));
+    try {
+      let r = await managedApi(action, body);
+      if (action === 'start') {
+        let n = 0;
+        while (!SETTLED.has(r.phase) && n++ < 60) {
+          setSt({ phase: r.phase, error: r.error || '', busy: true });
+          r = await managedApi('status', { afterRevision: r.revision || 0, vendor });
+        }
+        setSt({ phase: r.phase, error: r.error || '', busy: false });
+        if (r.phase === 'signedIn') await refresh(vendor);
+        return r;
+      }
+      setSt({ phase: '', error: '', busy: false });
+      await refresh(vendor);
+      return r;
+    } catch (e) {
+      setSt({ phase: 'failed', error: e.message, busy: false });
+      throw e;
+    }
+  };
+  return {
+    ...st, removeId, setRemoveId,
+    add: () => run('start', { vendor }),
+    again: (accountId) => run('start', { vendor, accountId }),
+    select: (accountId) => run('select', { vendor, accountId }),
+    remove: (accountId) => run('remove', { vendor, accountId }),
+    cancel: () => managedApi('cancel', {}).then(() => setSt({ phase: 'cancelled', error: '', busy: false })),
+  };
+}
 
 const ACCOUNT_IDS = [
   'opencode', 'devin', 'claude', 'codex', 'gemini-cli', 'antigravity',
   'opencode-go', 'minimax', 'grok', 'cursor', 'glm',
 ];
-
-const api = (path, init) => fetch(path, { ...init, headers: { 'Content-Type': 'application/json', ...(init && init.headers) } })
-  .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status); return j; });
 
 function useAccounts(local) {
   const [st, setSt] = React.useState({ byId: {}, err: '', busy: '' });
@@ -91,17 +159,62 @@ function DevinSec({ a, refresh, busy }) {
   );
 }
 
-function ClaudeSec({ a, put, busy, ms }) {
-  const login = (ms.providers || []).find(p => p.id === 'claude-login') || {};
+function ManagedRows({ vendor, a, refresh, ms }) {
+  const m = useManaged(vendor, refresh);
+  const rows = a.rows || [{ id: 'system', label: 'System default', email: a.email, active: true, host: 'host' }];
+  const waiting = m.busy && (m.phase === 'starting' || m.phase === 'waiting');
+  const tid = (kind, id) => 'acct-' + vendor + '-' + kind + (id != null ? '-' + id : '');
+  return (
+    <>
+      <div className="s-acts">
+        <b className="s-mu">{tr('ws.acct.accounts_card')}</b>
+        <button type="button" className="s-bt sm" data-testid={tid('add')} disabled={m.busy} onClick={() => m.add().catch(() => {})}>{tr('ws.acct.add')}</button>
+        {waiting ? <button type="button" className="s-bt sm gh" data-testid={tid('cancel')} onClick={() => m.cancel()}>{tr('ws.acct.cancel')}</button> : null}
+      </div>
+      {waiting ? <div className="s-ind" role="status" data-testid={tid('waiting')}>{tr('ws.acct.waiting')}</div> : null}
+      {m.error ? <div role="alert" className="s-ind bad" data-testid={tid('err')}>{m.error}</div> : null}
+      {rows.map(r => {
+        const isSys = r.id === 'system';
+        const meta = [r.org, formatAdded(r.addedAt)].filter(Boolean).join(' · ');
+        return (
+          <div key={r.id} className={'s-r' + (r.active ? ' on' : '')} data-testid={tid('row', r.id)}>
+            <div className="s-rt">
+              <b>{isSys ? (a.email || r.email ? tr('ws.acct.system_default') + ': ' + (a.email || r.email) : tr('ws.acct.system_default')) : (r.email || r.label)}</b>
+              <span>{isSys ? (vendor === 'claude' ? tr('ws.acct.claude_current') : (a.empty || '—')) : meta}</span>
+            </div>
+            <div className="s-rc">
+              {r.host ? <span className="s-pl">{tr('ws.acct.host')}</span> : null}
+              {r.active ? <span className="s-pl ok">{tr('ws.acct.active')}</span>
+                : <button type="button" className="s-bt sm" data-testid={tid('select', r.id)} disabled={m.busy} onClick={() => m.select(r.id).catch(() => {})}>{tr('ws.acct.select')}</button>}
+              {!isSys ? (
+                <>
+                  <button type="button" className="s-bt sm" data-testid={tid('again', r.id)} disabled={m.busy} onClick={() => m.again(r.id).catch(() => {})}>{tr('ws.set.login_again')}</button>
+                  <button type="button" className="s-bt sm gh bad" data-testid={tid('remove', r.id)} disabled={m.busy} onClick={() => m.setRemoveId(r.id)}>{tr('ws.acct.remove')}</button>
+                </>
+              ) : (
+                <>
+                  {((ms.providers || []).find(p => p.id === (vendor === 'claude' ? 'claude-login' : 'codex-login')) || {}).onLogin
+                    ? <button type="button" className="s-bt sm" data-testid={tid('again')} onClick={() => ms.providers.find(p => p.id === (vendor === 'claude' ? 'claude-login' : 'codex-login')).onLogin(vendor)}>{tr('ws.set.login_again')}</button>
+                    : null}
+                </>
+              )}
+            </div>
+          </div>
+        );
+      })}
+      {m.removeId ? (
+        <RemoveDialog testid={tid('remove-dlg')}
+          onClose={() => m.setRemoveId(null)}
+          onConfirm={() => { const id = m.removeId; m.setRemoveId(null); m.remove(id).catch(() => {}); }} />
+      ) : null}
+    </>
+  );
+}
+
+function ClaudeSec({ a, put, busy, ms, refresh }) {
   return (
     <Sec id="claude" title={tr('ws.acct.claude')} desc={tr('ws.acct.claude_d')} status={a.status}>
-      <div className="s-r"><div className="s-rt"><b>{tr('ws.acct.system_default')}</b><span>{a.email || tr('ws.acct.claude_current')}</span></div>
-        <div className="s-rc"><span className="s-pl ok">{tr('ws.acct.active')}</span></div></div>
-      <div className="s-acts">
-        {login.onLogin ? <button type="button" className="s-bt sm" data-testid="acct-claude-again" onClick={() => login.onLogin('claude')}>{tr('ws.set.login_again')}</button> : null}
-        {login.onLogout ? <button type="button" className="s-bt sm gh bad" data-testid="acct-claude-remove" onClick={() => login.onLogout('claude')}>{tr('ws.set.login_remove')}</button> : null}
-        <button type="button" className="s-bt sm" disabled title={tr('ws.acct.multi_tip')} data-testid="acct-claude-add">{tr('ws.acct.add')}</button>
-      </div>
+      <ManagedRows vendor="claude" a={a} refresh={refresh} ms={ms} />
       <div className="s-r" data-srow="ac_claude_poll">
         <div className="s-rt"><b>{tr('ws.acct.claude_poll')}</b><span>{tr('ws.acct.claude_poll_d')}</span></div>
         <div className="s-rc"><Toggle on={!!a.usagePolling} label={tr('ws.acct.claude_poll')} testid="acct-claude-poll"
@@ -120,18 +233,12 @@ function ClaudeSec({ a, put, busy, ms }) {
   );
 }
 
-function CodexSec({ a, ms }) {
-  const login = (ms.providers || []).find(p => p.id === 'codex-login') || {};
+function CodexSec({ a, ms, refresh }) {
   return (
     <Sec id="codex" title={tr('ws.acct.codex')} desc={tr('ws.acct.codex_d')} status={a.status || a.empty}>
-      <div className="s-r"><div className="s-rt"><b>{tr('ws.acct.system_default')}</b><span>{a.email || '—'}</span></div>
-        <div className="s-rc"><span className="s-pl ok">{tr('ws.acct.active')}</span></div></div>
-      {!a.email && a.empty ? <div className="s-mu">{a.empty}</div> : null}
-      <div className="s-acts">
-        {login.onLogin ? <button type="button" className="s-bt sm" data-testid="acct-codex-again" onClick={() => login.onLogin('codex')}>{tr('ws.set.login_again')}</button> : null}
-        {login.onLogout ? <button type="button" className="s-bt sm gh bad" data-testid="acct-codex-remove" onClick={() => login.onLogout('codex')}>{tr('ws.set.login_remove')}</button> : null}
-        <button type="button" className="s-bt sm" disabled title={tr('ws.acct.multi_tip')} data-testid="acct-codex-add">{tr('ws.acct.add')}</button>
-      </div>
+      <ManagedRows vendor="codex" a={a} refresh={refresh} ms={ms} />
+      {!(a.rows || []).some(r => r.id !== 'system') && a.empty ? <div className="s-mu" data-testid="acct-codex-empty">{a.empty}</div> : null}
+      <div className="s-mu" data-testid="acct-codex-store">{tr('ws.acct.codex_store')}</div>
     </Sec>
   );
 }

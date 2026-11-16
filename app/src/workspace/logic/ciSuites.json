@@ -5,6 +5,7 @@
   "test:agent",
   "test:model-login",
   "test:provider-accounts",
+  "test:managed-accounts",
   "test:timeline",
   "test:xer",
   "test:xer-sync",

@@ -4,6 +4,7 @@ import { delimiter, join } from 'node:path';
 import { homedir } from 'node:os';
 import { keyHint } from './src/agent/models.js';
 import { runBin } from './claudeCli.mjs';
+import { managedSlice, handleManagedRequest } from './managedAccounts.mjs';
 
 export const ACCOUNT_IDS = [
   'opencode', 'devin', 'claude', 'codex', 'gemini-cli', 'antigravity',
@@ -67,12 +68,14 @@ function defaultAccounts() {
     opencodeGo: { apiKey: '', cookie: '', workspaceId: '' },
     minimax: { endpoint: MINIMAX_ENDPOINTS[0], cookie: '', apiKey: '', groupId: '', usageModels: 'general' },
     glm: { site: 'zai', apiKey: '' },
+    managed: { claude: { activeId: null, rows: [] }, codex: { activeId: null, rows: [] } },
   };
 }
 
 export function mergeAccounts(raw) {
   const d = defaultAccounts();
   const a = raw && typeof raw === 'object' ? raw : {};
+  const dm = d.managed, am = (a.managed && typeof a.managed === 'object') ? a.managed : {};
   return {
     ...d,
     ...a,
@@ -80,6 +83,10 @@ export function mergeAccounts(raw) {
     opencodeGo: { ...d.opencodeGo, ...(a.opencodeGo || {}) },
     minimax: { ...d.minimax, ...(a.minimax || {}) },
     glm: { ...d.glm, ...(a.glm || {}) },
+    managed: {
+      claude: { ...dm.claude, ...(am.claude || {}), rows: Array.isArray((am.claude || {}).rows) ? am.claude.rows : (dm.claude.rows || []) },
+      codex: { ...dm.codex, ...(am.codex || {}), rows: Array.isArray((am.codex || {}).rows) ? am.codex.rows : (dm.codex.rows || []) },
+    },
   };
 }
 
@@ -120,13 +127,24 @@ export function createProviderAccounts(deps = {}) {
     try { email = (await loginAccount('claude')).email || ''; } catch { /* none */ }
     const claudeLogin = (cfg.providers || {})['claude-login'] || {};
     if (!email) email = claudeLogin.email || '';
+    const slice = managedSlice(cfg, 'claude');
+    const activeId = slice.activeId || 'system';
+    const rows = [
+      { id: 'system', label: 'System default', email: email || null, active: activeId === 'system', host: 'host' },
+      ...slice.rows.map(r => ({
+        id: r.id, label: r.label || r.email || r.id, email: r.email || null, org: r.org || '',
+        addedAt: r.addedAt || null, host: 'host', active: activeId === r.id,
+      })),
+    ];
     return {
       id: 'claude',
       email: email || null,
       status: email ? 'System default · ' + email : 'Use your current Claude login.',
       usagePolling: a.claudeUsagePolling !== false,
       switchSessions: CLAUDE_SWITCH.includes(a.claudeSwitchSessions) ? a.claudeSwitchSessions : 'ask',
-      multiAccount: false,
+      multiAccount: true,
+      activeId,
+      rows,
     };
   }
 
@@ -135,12 +153,25 @@ export function createProviderAccounts(deps = {}) {
     try { email = (await loginAccount('codex')).email || ''; } catch { /* none */ }
     const row = (cfg.providers || {})['codex-login'] || {};
     if (!email) email = row.email || '';
+    const empty = 'No managed Codex accounts. Solvarium will use this environment\'s system default Codex login until you add one here.';
+    const slice = managedSlice(cfg, 'codex');
+    const activeId = slice.activeId || 'system';
+    const rows = [
+      { id: 'system', label: 'System default', email: email || null, active: activeId === 'system', host: 'host' },
+      ...slice.rows.map(r => ({
+        id: r.id, label: r.label || r.email || r.id, email: r.email || null, org: r.org || '',
+        addedAt: r.addedAt || null, host: 'host', active: activeId === r.id,
+      })),
+    ];
     return {
       id: 'codex',
       email: email || null,
-      status: email ? 'System default · ' + email : 'No managed Codex accounts. Solvarium will use this environment\'s system default Codex login until you add one here.',
-      empty: email ? '' : 'No managed Codex accounts. Solvarium will use this environment\'s system default Codex login until you add one here.',
-      multiAccount: false,
+      status: email ? 'System default · ' + email : empty,
+      empty: slice.rows.length ? '' : empty,
+      multiAccount: true,
+      activeId,
+      rows,
+      storeOnly: true,
     };
   }
 
@@ -344,9 +375,12 @@ export function createProviderAccounts(deps = {}) {
 }
 
 /** Handle /api/model-setup/accounts* ; returns true if handled. */
-export async function handleAccountsRequest(req, res, { url, body, cfg, saveSetup, send, isLoopback, accounts }) {
+export async function handleAccountsRequest(req, res, { url, body, cfg, saveSetup, loadCfg, send, isLoopback, accounts, managed }) {
   const path = url.pathname;
   if (!path.startsWith('/api/model-setup/accounts')) return false;
+  if (path.startsWith('/api/model-setup/accounts/managed/') && managed) {
+    return handleManagedRequest(req, res, { url, body, cfg, saveSetup, loadCfg, send, isOwner: isLoopback, managed });
+  }
   if (!isLoopback(req)) return send(403, { error: 'Sign-in accounts answer only on this computer.' }), true;
   const m = path.match(/^\/api\/model-setup\/accounts(?:\/([^/]+)(?:\/(refresh|save))?)?$/);
   if (!m) return send(404, { error: 'not found' }), true;

@@ -8,6 +8,7 @@
 # Model provider keys (Models tab) stay on the dev server only.
 /app/model-setup.local.json
 /app/model-setup.local.json.tmp
+/app/.accounts/
 /app/storage-targets.local.json
 /app/storage-targets.local.json.tmp
 /app/web-viewer.local.json

@@ -29,9 +29,9 @@ export const isHostOwner = (req) => isLoopback(req) || (process.env.SOLV_ACCOUNT
 export const WIN_LOGIN_MSG = 'Signing in from the Models tab is not available on Windows yet. Run the vendor login in a terminal on this computer (`claude auth login` or `codex login`).';
 
 /** Runs `<bin> <args>` with `input` on stdin. -> { code, out, err }. */
-export function runBin(bin, args, input = '', { timeout = 120000, cwd = tmpdir(), spawnImpl = spawn, envStrip = [] } = {}) {
+export function runBin(bin, args, input = '', { timeout = 120000, cwd = tmpdir(), spawnImpl = spawn, envStrip = [], env: envPatch = null } = {}) {
   return new Promise((resolve, reject) => {
-    const env = { ...process.env };
+    const env = { ...process.env, ...(envPatch && typeof envPatch === 'object' ? envPatch : {}) };
     for (const k of envStrip) delete env[k]; // the login, never a key that happens to be in the environment
     let ch;
     try { // Windows: claude is an npm .cmd shim, which only a shell starts; the line is built here from fixed flags, a checked model id and our own path
@@ -64,7 +64,8 @@ export async function claudeStatus(opt) {
   let j = null; try { j = JSON.parse(r.out); } catch { /* older CLI prints text */ }
   if (!j || !j.loggedIn) return { ok: false, detail: 'Not signed in. Press Connect: a browser tab opens for the Claude login. Or run "claude auth login" in a terminal.' };
   const email = j.email || j.account || [j.subscriptionType, j.authMethod].filter(Boolean).join(' · ') || '';
-  return { ok: true, account: email, email: j.email || '' };
+  const org = j.organizationName || j.organization || j.org || j.subscriptionType || '';
+  return { ok: true, account: email, email: j.email || '', org };
 }
 
 export async function claudeLogin(opt) {
@@ -85,7 +86,8 @@ export async function codexStatus(opt) {
   const in_ = j && (j.logged_in || j.loggedIn);
   if (!in_) return { ok: false, detail: 'Not signed in. Press Connect: a browser tab opens for the Codex login. Or run "codex login" in a terminal.' };
   const email = (j && (j.email || j.account_id)) || '';
-  return { ok: true, account: email, email: (j && j.email) || '' };
+  const org = (j && (j.organizationName || j.organization || j.org)) || '';
+  return { ok: true, account: email, email: (j && j.email) || '', org };
 }
 
 export async function codexLogin(opt) {
@@ -98,17 +100,17 @@ export async function codexLogout(opt) {
   return codexStatus(opt);
 }
 
-/** Default host login runner for modelsetup: credentials stay on the host; only email is returned. */
-export async function defaultLoginRun(provider, { signal } = {}) {
+/** Default host login runner for modelsetup: credentials stay on the host; only email/org are returned. */
+export async function defaultLoginRun(provider, { signal, env } = {}) {
   const run = provider === 'codex' ? codexLogin : claudeLogin;
   const abort = new Promise((_, rej) => {
     if (!signal) return;
     if (signal.aborted) rej(new Error(provider === 'codex' ? 'Codex sign-in was cancelled.' : 'Claude sign-in was cancelled.'));
     signal.addEventListener('abort', () => rej(new Error(provider === 'codex' ? 'Codex sign-in was cancelled.' : 'Claude sign-in was cancelled.')), { once: true });
   });
-  const r = await Promise.race([run(), abort]);
+  const r = await Promise.race([run({ env }), abort]);
   if (!r.ok) throw new Error(r.detail || 'Sign-in failed');
-  return { email: r.email || r.account || '' };
+  return { email: r.email || r.account || '', org: r.org || '' };
 }
 
 export async function defaultLoginAccount(provider) {
