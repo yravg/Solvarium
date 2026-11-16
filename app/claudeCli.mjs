@@ -22,6 +22,9 @@ const TOOL_AS_TEXT = '\n\nYou have no tool calling here. To call propose_edits, 
 const FLAGS = ['-p', '--output-format', 'json', '--restricted', '--strict-mcp-config', '--tools', '', '--disable-slash-commands', '--no-session-persistence'];
 
 export const isLoopback = (req) => /^(::1|::ffff:127\.|127\.)/.test((req.socket && req.socket.remoteAddress) || '');
+const TAILNET = /^(::ffff:)?100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./;
+/** This computer, or (only when SOLV_ACCOUNTS_TAILNET=1, for a VPS reached over Tailscale) a Tailscale address. Never used for localHosts. */
+export const isHostOwner = (req) => isLoopback(req) || (process.env.SOLV_ACCOUNTS_TAILNET === '1' && TAILNET.test((req.socket && req.socket.remoteAddress) || ''));
 
 export const WIN_LOGIN_MSG = 'Signing in from the Models tab is not available on Windows yet. Run the vendor login in a terminal on this computer (`claude auth login` or `codex login`).';
 
