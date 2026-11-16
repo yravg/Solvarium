@@ -76,7 +76,7 @@ export const historyActions = {
   histRestore(snap, text) {
     this.stopLoop(); this._opt = null;
     Object.assign(this, { project: snap.project, baseline: snap.baseline, order: snap.order.slice(), orderRule: snap.orderRule, leveled: snap.leveled, levelEvents: snap.levelEvents, changeBaseline: snap.changeBaseline });
-    this._dragCache = {}; this._critCache = null;
+    this._dragCache = {}; this._critCache = null; this._draft = null;
     if (this.wsBigCatchUp) this.wsBigCatchUp(); // IMP-007: a large project restored before its CPM came back
     clearTimeout(this._toastT);
     this.setState(s => ({

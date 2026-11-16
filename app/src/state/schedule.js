@@ -42,7 +42,7 @@ export const scheduleActions = {
     if (solvable !== this.project) this.baseline = cpmWithCalc(solvable, E.solveCPM);
     this.orderRule = this.tw().rule || 'LST';
     this.order = E.makeOrder(solvable, this.orderRule);
-    this.leveled = null; this.levelEvents = null; this._opt = null;
+    this.leveled = null; this.levelEvents = null; this._opt = null; this._draft = null;
     this.conv = []; this.log = []; this._dragCache = {}; this._critCache = null;
     this.scenarios = this.loadScenarios().map(s => (s.project.calendars ? s : { ...s, project: { ...s.project, calendars: this.project.calendars } })); this.activeScenarioId = null; this.changeBaseline = null; // stored scenarios drop their calendars: a project on any other calendar than wd5 and all7 needs its own back
     this._undo = null;
@@ -250,7 +250,7 @@ export const scheduleActions = {
     if (u.run) { this._undo = null; clearTimeout(this._toastT); this.setState({ toast: null }); u.run().catch(e => this.projErr(e)); return; } // AI builder open
     this.stopLoop(); this._opt = null; this._undo = null; // stop a running search before restoring
     Object.assign(this, { project: u.project, baseline: u.baseline, order: u.order, orderRule: u.orderRule, leveled: u.leveled, levelEvents: u.levelEvents, changeBaseline: u.changeBaseline });
-    this._dragCache = {}; this._critCache = null;
+    this._dragCache = {}; this._critCache = null; this._draft = null;
     clearTimeout(this._toastT);
     this.setState(s => ({
       display: u.display, anim: { ...s.anim, phase: 'idle', playing: false, cursor: u.levelEvents ? u.levelEvents.length : 0 },

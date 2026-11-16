@@ -137,14 +137,14 @@ eq(applyProps(P0, 'A4', f0, ctx).changed, [], 'an untouched form changes nothing
 }
 
 { // SP-05-53: the Data tab's Apply writes only the cells that changed; every other activity and calendar field rides along
-  const { dataTabActions, draftOf } = await import('../src/state/dataTab.js');
+  const { dataTabActions } = await import('../src/state/dataTab.js');
   const rich = applyProps(P0, 'A4', { ...f0, shortName: 'EXC-A', priority: '500', volume: '6400', volUnit: 'm3', color: '#C2410C', notes: 'n', scalable: true, snet: '2024-07-29' }, ctx).project;
   const holiday = { ...rich, calendars: { ...rich.calendars, wd5: E.makeCalendar('wd5', '5-day week', [1, 1, 1, 1, 1, 0, 0], 0, rich.horizon, { nonWorkDays: [24] }) } };
   const app = { E, project: holiday, state: { draft: null, anim: {}, dragLab: {}, editRev: 0, convRev: 0, datasetKey: 'construction' }, _undo: { before: 0 },
     setState(o) { Object.assign(this.state, typeof o === 'function' ? o(this.state) : o); }, snapUndo() {}, toastUndo() {}, span: (r) => r.makespanWd, unit: () => 'wd',
     spiderRunOf: () => null, spiderSyncEdit: (p) => p, stopLoop() {}, parityStale() {}, spiderOn: () => false, pushUpdate() {} };
   Object.assign(app, dataTabActions);
-  const d = draftOf(holiday); d.activities.find(a => a.id === 'A5').dur = '9'; app.state.draft = d;
+  app.setDraft(d => { d.activities.find(a => a.id === 'A5').dur = '9'; });
   app.applyDraft();
   const a4 = app.project.activities.find(a => a.id === 'A4');
   ok(app.project.activities.find(a => a.id === 'A5').dur === 9, 'Data Apply wrote the edited cell');
