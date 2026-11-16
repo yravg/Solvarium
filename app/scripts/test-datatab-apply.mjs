@@ -187,5 +187,50 @@ console.log('Unchanged predecessor cells are kept as they are, even for ids the 
   ok(JSON.stringify(app.project.activities.map(a => a.preds)) === JSON.stringify(odd.activities.map(a => a.preds)), 'every link kept, extra link fields included');
 }
 
+// React 18 batches setState until a microtask: this stub queues the updates the same way (an updater sees the ones before it)
+function batched(app) {
+  let q = null;
+  app.setState = (u) => {
+    if (!q) { q = []; queueMicrotask(() => { const list = q; q = null; for (const x of list) app.state = { ...app.state, ...(typeof x === 'function' ? x(app.state) : x) }; }); }
+    q.push(u);
+  };
+  return app;
+}
+const tick = () => new Promise(r => setTimeout(r, 0));
+const durOf = (app, id) => app.project.activities.find(a => a.id === id).dur;
+
+console.log('React 18 batching: an Apply in the same tick as the cell blur keeps the edit');
+{
+  const app = batched(makeApp(src));
+  app.ensureDraft(); // the Data tab render
+  app.setDraft(d => { d.activities.find(a => a.id === 'A1050').dur = 9; }); // the cell's onBlur
+  run('Apply', () => app.applyDraft()); // the Apply click, before React flushes
+  await tick();
+  ok(durOf(app, 'A1050') === 9, 'the typed duration is applied (got ' + durOf(app, 'A1050') + ')');
+  ok(fieldLoss(src, app.project).join() === 'dur', 'only "dur" changed (got: ' + fieldLoss(src, app.project).join() + ')');
+  ok(app.state.draft === null && app.ensureDraft().activities.find(a => a.id === 'A1050').dur === 9, 'after the commit the draft is the new project');
+}
+
+console.log('React 18 batching: two cell edits in one tick both reach Apply');
+{
+  const app = batched(makeApp(src));
+  app.setDraft(d => { d.activities.find(a => a.id === 'A1020').name = 'B renamed'; });
+  app.setDraft(d => { d.activities.find(a => a.id === 'A1050').dur = 9; });
+  await tick();
+  run('Apply', () => app.applyDraft());
+  ok(fieldLoss(src, app.project).join() === 'dur,name', 'both edits applied (got: ' + fieldLoss(src, app.project).join() + ')');
+}
+
+console.log('React 18 batching: Revert then Apply in the same tick applies nothing');
+{
+  const app = batched(makeApp(src));
+  app.setDraft(d => { d.activities.find(a => a.id === 'A1050').dur = 9; });
+  await tick();
+  run('Revert', () => app.revertDraft());
+  run('Apply', () => app.applyDraft());
+  await tick();
+  ok(durOf(app, 'A1050') === 2, 'the reverted edit is not applied (got ' + durOf(app, 'A1050') + ')');
+}
+
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall datatab-apply checks passed');
 process.exit(fails ? 1 : 0);

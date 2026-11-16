@@ -50,12 +50,8 @@ export const dataTabActions = {
     else if (anim.phase === 'searching') this.finishSearch();
   },
   // ---------- data tab ----------
-  ensureDraft() {
-    if (this.state.draft) return this.state.draft;
-    const draft = draftOf(this.project);
-    this._draftHold = draft;
-    return draft;
-  },
+  ensureDraft() { return this._draft || draftOf(this.project); }, // this._draft is the working draft, set at once by setDraft: state.draft (batched by React 18) only re-renders, so an Apply in a blur's tick sees the edit
+  revertDraft() { this._draft = null; this.setState(s => ({ draft: null, draftErrors: [], editRev: s.editRev + 1 })); },
   // Gantt table column drag: gantt.colW[key] = width in px; ganttView sums the columns into the table width.
   gtColDown(key, w0, e) {
     e.preventDefault(); e.stopPropagation();
@@ -90,11 +86,11 @@ export const dataTabActions = {
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
   },
-  setDraft(fn) { const d = this.state.draft || this.ensureDraft(); fn(d); this.setState({ draft: { ...d } }); },
+  setDraft(fn) { const d = this.ensureDraft(); fn(d); this._draft = d; this.setState(() => ({ draft: { ...d } })); },
   predPrefix() { return this.state.datasetKey === 'construction' ? 'A' : 'J'; },
   // T-32-05: a contract milestone is a zero-duration activity with a typed contract date (YYYY-MM-DD)
   applyDraft() {
-    const d = this.state.draft || this.ensureDraft();
+    const d = this.ensureDraft();
     const E = this.E; const p = this.project;
     const errors = [];
     const prefix = this.predPrefix();
