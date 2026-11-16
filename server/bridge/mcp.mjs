@@ -6,7 +6,7 @@ import { APP, BRIDGE_VERSION, BridgeError } from './core.mjs';
 import { PROTOCOLS } from './tools.mjs';
 
 const STRUCTURED = '2025-06-18'; // outputSchema, structuredContent and title exist from this version on
-const INSTRUCTIONS = 'Solvarium scheduling engine. Stage a schedule with solv.project.import (P6 XER, MS Project XML, Excel, CSV, Spider, PSPLIB, or a demo dataset), '
+const INSTRUCTIONS = 'Solvarium scheduling engine. From any app, the quickest call is solv.plan.solve: one JSON plan (start, tasks, links, resources, calendar) in, the CPM and the resource-constrained schedule out, nothing stored (solv.plan.stage keeps it for the tools below). Or stage a schedule with solv.project.import (P6 XER, MS Project XML, Excel, CSV, Spider, PSPLIB, or a demo dataset), '
   + 'then analyse it by its project id: solv.schedule.cpm / level / optimize / drag / health, solv.risk.montecarlo, solv.changeset.preview. '
   + 'For many what-if scenarios: solv.scenario.generate (factors x options) then run / rank / book, or solv.scenario.study in one call; the book is an Excel workbook with one vessel-Gantt sheet per scenario. '
   + 'Generative scheduling: solv.gen.generate builds a realistic project for an industry, solv.gen.enrich proposes what a sparse one is missing, solv.gen.evaluate scores realism. '
@@ -30,6 +30,7 @@ const PROMPTS = [
 ];
 
 const GUIDE = `# Solvarium bridge (solv.*)\n\nBridge ${BRIDGE_VERSION}. Every tool takes ids, inline text or an inbox file name, never a path.\n\n` +
+  '0. One call from any app: `solv.plan.solve { plan: { start: "2027-01-04", resources: [{ id: "CRANE", capacity: 1 }], tasks: [{ id: "A", duration: 2, resources: { CRANE: 1 } }, { id: "B", duration: 1, depends: ["A:SS+1"] }] } }`.\n' +
   '1. Stage: `solv.project.import { dataset: "offshore" }` or `{ text: "<XER>" }` or `{ base64: "<xlsx>", name: "plan.xlsx" }`.\n2. Analyse: `solv.schedule.cpm`, `solv.schedule.level`, `solv.schedule.health`, `solv.risk.montecarlo`.\n' +
   '3. What-if: `solv.changeset.preview { changes: [{ text: "add 5 days to A12" }] }`.\n4. Scenarios: `solv.scenario.study { project, factors: [{ name, options: [{ name, changes }] }], weather }`: ranking + Excel book.\n5. Export: `solv.project.export { format: xer | mspdi | csv | xlsx | json }`.\n';
 

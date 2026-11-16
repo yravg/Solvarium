@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'mcp-1115', date: '2026-11-15', title: 'Solvarium MCP for other apps', entries: [
+    e('BRG-13', 'new', 'Solvarium as an MCP server for your other apps', 'Other apps and AI agents can now send a plain plan (tasks, links, resources, holidays) and get back the critical path and the resource-levelled dates in one call. They connect with a scoped key or a normal sign-in (OAuth), and each request can be traced by its id.',
+      s('F173', null, 'Agents and MCP lists how outside agents connect to Solvarium.')),
+  ] },
   { id: 'nav-1114', date: '2026-11-14', title: 'Easier navigation', entries: [
     e('NAV-001', 'improved', 'Nine header groups', 'The header has nine groups that all fit from 1280 px: Home, Plan, Schedule, Analyse, Report, Assist, Add-ins, Community and Learn. Resources and cost is in Schedule, Risk in Analyse; Mode is a switch in the top bar; Analyse > Guided review walks Diagnose, Fix logic, Risk and Compare without leaving Analyse; Schedule > Generate shows the Model steps. Old links and G keys still work.',
       t('gantt', 'hdr-group-analyse', 'All nine groups fit the tab row.'),
