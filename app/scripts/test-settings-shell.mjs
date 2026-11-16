@@ -77,8 +77,8 @@ eq(M.markParts('a.b a.b', '.'), [['a', false], ['.', true], ['b a', false], ['.'
 
 console.log('provider groups (CHS-220, D9, D10)');
 const P = (id, extra) => ({ id, name: id, ...extra });
-const all = ['ollama', 'claude-login', 'claude', 'openrouter', 'deepseek', '9router', 'andalai', 'lmstudio', 'openai', 'gemini', 'custom', 'typesafe'].map(id => P(id));
-eq(M.groupProviders(all).map(g => [g.id, g.list.map(p => p.id)]), [['popular', ['claude', 'openai', 'gemini', 'openrouter']], ['more', ['deepseek', '9router', 'typesafe', 'custom']], ['local', ['ollama', 'lmstudio']], ['login', ['claude-login']]], 'four sections in the board order; andalai.com is left out (D9)');
+const all = ['ollama', 'claude-login', 'codex-login', 'claude', 'openrouter', 'deepseek', '9router', 'andalai', 'lmstudio', 'openai', 'gemini', 'custom', 'typesafe'].map(id => P(id));
+eq(M.groupProviders(all).map(g => [g.id, g.list.map(p => p.id)]), [['popular', ['claude', 'openai', 'gemini', 'openrouter']], ['more', ['deepseek', '9router', 'typesafe', 'custom']], ['local', ['ollama', 'lmstudio']], ['login', ['claude-login', 'codex-login']]], 'four sections in the board order; andalai.com is left out (D9)');
 eq(M.groupProviders([...all.filter(p => p.id !== 'andalai'), P('andalai', { keySet: true })]).find(g => g.id === 'more').list.map(p => p.id), ['deepseek', '9router', 'typesafe', 'custom', 'andalai'], 'andalai with a saved key stays reachable (no control lost)');
 eq(M.groupProviders([P('newone')]).map(g => [g.id, g.list.map(p => p.id)]), [['more', ['newone']]], 'a provider the board does not name lands in More providers; empty sections are dropped');
 eq(M.statusOf({ ready: true }), 'connected', 'status: ready → Connected');

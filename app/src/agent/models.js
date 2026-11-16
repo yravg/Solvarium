@@ -37,12 +37,16 @@ export const CLAUDE_MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-fa
 
 /** Claude (login): the model aliases of the Claude Code CLI, then the full ids. */
 export const CLAUDE_LOGIN_MODELS = ['sonnet', 'opus', 'haiku', ...CLAUDE_MODELS];
+export const CODEX_LOGIN_MODELS = ['gpt-5', 'o3', 'o4-mini', 'gpt-4.1'];
 /** A Claude model id as a name for a picker ('claude-sonnet-5-5' -> 'Claude Sonnet 5.5', CLI alias 'opus' -> 'Claude Opus (latest)'); any other id unchanged. */
 export function modelLabel(id) {
   const s = String(id || ''), cap = (w) => w[0].toUpperCase() + w.slice(1), m = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/.exec(s);
   return m ? 'Claude ' + cap(m[1]) + ' ' + m[2] + (m[3] ? '.' + m[3] : '') : /^(sonnet|opus|haiku)$/.test(s) ? 'Claude ' + cap(s) + ' (latest)' : s;
 }
 const LOGIN_LOCAL_ONLY = 'Claude (login) uses the Claude Code sign-in of this computer. Open Solvarium from start.bat on this computer (http://localhost:33033); it is not available on a hosted or single-file copy.';
+const CODEX_LOCAL_ONLY = 'ChatGPT (Codex login) uses the Codex CLI sign-in of this computer. Open Solvarium from start.bat on this computer (http://localhost:33033); it is not available on a hosted or single-file copy.';
+export const isCliLoginKind = (kind) => kind === 'claude-cli' || kind === 'codex-cli';
+export const LOGIN_PRESET = { claude: 'claude-login', codex: 'codex-login' };
 
 /** Built-in provider presets. `kind` decides the wire protocol. */
 export const PROVIDER_PRESETS = [
@@ -50,8 +54,10 @@ export const PROVIDER_PRESETS = [
     note: 'Runs on this machine. The fine-tuned scheduling-agent-3b tag is preferred. In a static build start Ollama with OLLAMA_ORIGINS set to this page\'s origin.' },
   { id: 'claude-login', name: 'Claude (login)', kind: 'claude-cli', baseUrl: '', model: 'sonnet', needsKey: false, local: true,
     note: 'No API key: answers through Claude Code on this computer, signed in with your Claude account (Pro or Max). Connect opens the Claude login in the browser when you are not signed in yet.' },
+  { id: 'codex-login', name: 'ChatGPT (Codex login)', kind: 'codex-cli', baseUrl: '', model: 'gpt-5', needsKey: false, local: true,
+    note: 'No API key: answers through the Codex CLI on this computer, signed in with your ChatGPT account. Connect opens the Codex login when you are not signed in yet. Sign-in only for now: chat through Codex is not wired, so use an OpenAI API key for chat.' },
   { id: 'claude', name: 'Claude (Anthropic API)', kind: 'anthropic', baseUrl: 'https://api.anthropic.com/v1', model: 'claude-sonnet-5-5', needsKey: true,
-    note: 'Paste an API key from console.anthropic.com → API keys. Sonnet 5.5 is the default (quality and speed); Opus 5.5 is the most accurate; Haiku 4.5 is the fastest.' },
+    note: 'Paste an API key from console.anthropic.com → API keys. Sonnet 5.5 is the default (quality and speed); Opus 5.5 is the most accurate; Haiku 4.5 is the fastest. Or sign in with Claude Code on this computer.' },
   { id: 'openrouter', name: 'OpenRouter', kind: 'openai', baseUrl: 'https://openrouter.ai/api/v1', model: 'anthropic/claude-sonnet-5.5', needsKey: true,
     note: 'Any OpenRouter model id. Paste an OpenRouter key.' },
   { id: 'deepseek', name: 'DeepSeek', kind: 'openai', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat', needsKey: true,
@@ -75,7 +81,7 @@ export const PROVIDER_PRESETS = [
 /** AI Capabilities > Agents: coding agents the local server looks for on PATH. `providerId` = Solvarium can run it (through that provider); the others are only listed. */
 export const LOCAL_AGENTS = [
   { id: 'claude-code', name: 'Claude Code', bin: 'claude', providerId: 'claude-login' },
-  { id: 'codex', name: 'Codex', bin: 'codex' },
+  { id: 'codex', name: 'Codex', bin: 'codex', providerId: 'codex-login' },
   { id: 'gemini-cli', name: 'Gemini CLI', bin: 'gemini' },
   { id: 'opencode', name: 'OpenCode', bin: 'opencode' },
   { id: 'cursor-agent', name: 'Cursor Agent', bin: 'cursor-agent' },
@@ -134,9 +140,10 @@ function pageSession() { const o = {}; return { getItem: (k) => (k in o ? o[k] :
 export function providerFor(cfg, id) {
   const preset = presetById(id);
   const ov = (cfg.providers || {})[preset.id] || {};
+  const models = ov.models || (preset.kind === 'anthropic' ? CLAUDE_MODELS : preset.kind === 'claude-cli' ? CLAUDE_LOGIN_MODELS : preset.kind === 'codex-cli' ? CODEX_LOGIN_MODELS : []);
   return {
     ...preset, baseUrl: ov.baseUrl || preset.baseUrl, apiKey: ov.apiKey || '', model: ov.model || preset.model,
-    connected: !!ov.connected, models: ov.models || (preset.kind === 'anthropic' ? CLAUDE_MODELS : preset.kind === 'claude-cli' ? CLAUDE_LOGIN_MODELS : []),
+    connected: !!ov.connected, models, email: ov.email || '',
     keySet: !!(ov.apiKey || ov.keySet), keyHint: ov.keyHint || keyHint(ov.apiKey), keyStore: ov.keyStore === 'session' ? 'session' : 'remember',
   };
 }
@@ -161,6 +168,7 @@ function headersFor(p) {
 /** Probe the provider's model list; errors read as instructions. */
 export async function providerHealth(p, fetchImpl = globalThis.fetch) {
   if (p.kind === 'claude-cli') return { ok: false, detail: LOGIN_LOCAL_ONLY }; // the local server answers for it (modelsetup.mjs + claudeCli.mjs)
+  if (p.kind === 'codex-cli') return { ok: false, detail: CODEX_LOCAL_ONLY };
   if (!p.baseUrl) return { ok: false, detail: 'Set a base URL ending in /v1.' };
   if (p.needsKey && !p.apiKey) return { ok: false, detail: 'Paste an API key, then Test.' };
   if (p.kind === 'systemone') { // one cheap noul question proves the key and the route
@@ -414,6 +422,7 @@ const withStop = (signal, ms) => (signal && AbortSignal.any ? AbortSignal.any([s
 /** One model call. With onDelta the reply is streamed: onDelta(text) for each piece, the same { toolArgs, text } at the end. `signal` (Stop, agent/turn.js) aborts it. */
 export async function callModel(p, system, messages, fetchImpl = globalThis.fetch, onDelta = null, signal = null) {
   if (p.kind === 'claude-cli') throw new Error(LOGIN_LOCAL_ONLY);
+  if (p.kind === 'codex-cli') throw new Error(CODEX_LOCAL_ONLY);
   if (isDecisionProvider(p)) throw new Error(p.name + ' is a decision model: it cannot chat.');
   const req = chatRequest(p, system, messages, !!onDelta);
   const r = await fetchImpl(req.url, { method: 'POST', headers: req.headers, body: JSON.stringify(req.body), signal: withStop(signal, 90000) });
@@ -561,7 +570,8 @@ export async function openModelStore(storage, session = null) {
   }
 }
 
-const DEV_API = { mode: 'server', setup: '/api/model-setup', test: '/api/model-setup/test', chat: '/api/llm/chat', decide: '/api/llm/decide' };
+const DEV_API = { mode: 'server', setup: '/api/model-setup', test: '/api/model-setup/test', chat: '/api/llm/chat', decide: '/api/llm/decide',
+  loginStart: '/api/model-setup/login/start', loginStatus: '/api/model-setup/login/status', loginCancel: '/api/model-setup/login/cancel', loginRemove: '/api/model-setup/login/remove' };
 export const HOSTED_API = { mode: 'hosted', setup: '/api/ai/setup', test: '/api/ai/setup/test', chat: '/api/ai/chat', usage: '/api/ai/usage' };
 function serverStore(initial, P = DEV_API) {
   return {
@@ -569,6 +579,12 @@ function serverStore(initial, P = DEV_API) {
     save: (patch) => api(P.setup, { method: 'PUT', body: JSON.stringify(patch) }),
     test: (id, patch) => api(P.test, { method: 'POST', body: JSON.stringify({ id, ...(patch || {}) }) }),
     chat: (id, model, system, messages, onDelta, signal) => api(P.chat, { method: 'POST', body: JSON.stringify({ id, model, system, messages, ...(onDelta ? { stream: true } : {}) }), ...(signal ? { signal } : {}) }, onDelta),
+    ...(P.loginStart ? {
+      loginStart: (provider) => api(P.loginStart, { method: 'POST', body: JSON.stringify({ provider }) }),
+      loginStatus: (body) => api(P.loginStatus, { method: 'POST', body: JSON.stringify(body || {}) }),
+      loginCancel: () => api(P.loginCancel, { method: 'POST', body: '{}' }),
+      loginRemove: (provider) => api(P.loginRemove, { method: 'POST', body: JSON.stringify({ provider }) }),
+    } : {}),
     ...(P.usage ? { usage: () => api(P.usage) } : {}),
     ...(P.decide ? { decide: (id, state, questions) => api(P.decide, { method: 'POST', body: JSON.stringify({ id, state, questions }) }) } : {}), // System One: hosted has no endpoint, so no route
   };

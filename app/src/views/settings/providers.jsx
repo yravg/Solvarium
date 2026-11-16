@@ -5,7 +5,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { modelLabel } from '../../agent/models.js';
-import { groupProviders, statusOf, toneOf } from './model.js';
+import { groupProviders, statusOf, toneOf, loginVendorOf, isCliLoginKind } from './model.js';
 import { Banner, Ic, Pill } from './parts.jsx';
 import anthropic from './marks/vendor-anthropic.svg';
 import openai from './marks/vendor-openai.svg';
@@ -15,7 +15,7 @@ import deepseek from './marks/vendor-deepseek.svg';
 
 const CUSTOM = '__custom__';
 // D12: the real vendor mark in a white tile; no official mark = a plain glyph or the first letter, never an invented logo
-const MARK = { claude: [anthropic, 'Anthropic'], 'claude-login': [anthropic, 'Anthropic'], openai: [openai, 'OpenAI'], gemini: [gemini, 'Google Gemini'], openrouter: [openrouter, 'OpenRouter'], deepseek: [deepseek, 'DeepSeek'] };
+const MARK = { claude: [anthropic, 'Anthropic'], 'claude-login': [anthropic, 'Anthropic'], 'codex-login': [openai, 'OpenAI'], openai: [openai, 'OpenAI'], gemini: [gemini, 'Google Gemini'], openrouter: [openrouter, 'OpenRouter'], deepseek: [deepseek, 'DeepSeek'] };
 const GLYPH = { '9router': 'globe', typesafe: 'check', custom: 'key' };
 function Mark({ p }) {
   const m = MARK[p.id];
@@ -28,8 +28,9 @@ function ProviderCard({ p, hidden }) {
     const fd = new FormData(form);
     return { baseUrl: String(fd.get('baseUrl') || ''), apiKey: String(fd.get('apiKey') || ''), model: String(fd.get('model') || '') };
   };
-  const t = p.test || {}, ping = t.ping || {}, cli = p.kind === 'claude-cli'; // Claude (login): no base URL and no key, Connect instead of Save & test
   // Model: a real dropdown of the models the provider listed (the saved one always included); pick one and it is saved at once. "Custom id…" opens a free field.
+  const t = p.test || {}, ping = t.ping || {}, cli = isCliLoginKind(p.kind); // login provider: no base URL and no key, Connect instead of Save & test
+  const vendor = loginVendorOf(p.id), login = p.login || {};
   const models = [...new Set([p.model, ...(p.models || [])].filter(Boolean))];
   const [custom, setCustom] = React.useState(false);
   const keyField = p.kind !== 'ollama' && !cli;
@@ -79,6 +80,7 @@ function ProviderCard({ p, hidden }) {
         : t.ok === false ? <Banner tone="bad" icon="x"><span>{t.detail}</span></Banner> : null}
       {ping.busy ? <div role="status" className="s-ind">{tr('modelsetuptab.testing')}</div>
         : 'ok' in ping ? <div role={ping.ok ? 'status' : 'alert'} data-testid={'model-ping-msg-' + p.id} data-ok={ping.ok ? '1' : '0'} className={'s-ind ' + (ping.ok ? 'ok' : 'bad')}>{ping.ok ? tr('modelsetuptab.chat_ok', { model: modelLabel(p.model), s: ping.s, text: ping.text }) : ping.detail}</div> : null}
+      {vendor && p.onLogin ? <LoginActions p={p} vendor={vendor} login={login} /> : null}
       <div className="s-acts">
         <button type="submit" className="s-bt pri" disabled={t.busy} data-testid={'model-connect-' + p.id}>{tr(cli ? 'modelsetuptab.connect' : 'modelsetuptab.save_test')}</button>
         <button type="button" className="s-bt gh" data-testid={'model-save-' + p.id} onClick={e => p.onSave(fields(e.currentTarget.form))}>{tr('modelsetuptab.save')}</button>
@@ -91,17 +93,53 @@ function ProviderCard({ p, hidden }) {
   );
 }
 
+function LoginActions({ p, vendor, login }) {
+  const email = login.email || p.email || '';
+  const busy = !!login.busy || login.phase === 'starting' || login.phase === 'waiting';
+  const signed = !!(email && (p.connected || login.phase === 'signedIn' || (isCliLoginKind(p.kind) && p.ready)));
+  return (
+    <div className="s-acts" data-testid={'model-login-row-' + p.id}>
+      {busy ? <div role="status" className="s-ind">{tr('ws.set.login_waiting')}</div> : null}
+      {login.error ? <div role="alert" className="s-ind bad">{login.error}</div> : null}
+      {!busy && email ? <div role="status" className="s-ind ok">{tr('ws.set.login_signed_in', { email })}</div> : null}
+      {!signed ? (
+        <button type="button" className="s-bt pri" disabled={busy} data-testid={'model-login-' + p.id}
+          aria-label={tr('ws.set.login_aria_connect', { name: p.name })} onClick={() => p.onLogin(vendor)}>{tr('ws.set.login_connect')}</button>
+      ) : (
+        <>
+          <button type="button" className="s-bt gh" disabled={busy} data-testid={'model-login-' + p.id}
+            aria-label={tr('ws.set.login_aria_again', { name: p.name })} onClick={() => p.onLogin(vendor)}>{tr('ws.set.login_again')}</button>
+          <button type="button" className="s-bt gh bad" disabled={busy} data-testid={'model-logout-' + p.id}
+            aria-label={tr('ws.set.login_aria_disconnect', { name: p.name })} onClick={() => p.onLogout(vendor)}>{tr('ws.set.login_disconnect')}</button>
+        </>
+      )}
+    </div>
+  );
+}
+
 // One provider row. The pill is the role=img status the header readout and models-health tests read (data-on).
 function ProviderRow({ p, open, onToggle }) {
   const st = statusOf(p), label = p.name + ' — ' + tr(p.ready ? 'modelsetuptab.connected' : 'modelsetuptab.not_connected');
   const act = open ? 'ws.set.close' : st === 'connected' || st === 'not_tested' ? 'ws.set.manage' : 'ws.set.connect';
   const line = tr('ws.set.pv_' + p.id);
+  const vendor = loginVendorOf(p.id), login = p.login || {};
+  const email = login.email || p.email || '';
+  const busy = !!login.busy || login.phase === 'starting' || login.phase === 'waiting';
+  const signed = !!(email && (p.connected || p.ready || login.phase === 'signedIn'));
   return (
     <div className={'s-r s-pvr' + (open ? ' open' : '')}>
       <Mark p={p} />
-      <div className="s-rt"><b>{p.name}{p.active ? <> <Pill tone="ok">{tr('modelsetuptab.chat_default')}</Pill></> : null}</b>{line !== 'ws.set.pv_' + p.id ? <span>{line}</span> : null}</div>
+      <div className="s-rt"><b>{p.name}{p.active ? <> <Pill tone="ok">{tr('modelsetuptab.chat_default')}</Pill></> : null}</b>{line !== 'ws.set.pv_' + p.id ? <span>{line}</span> : null}{email ? <span>{email}</span> : null}</div>
       <div className="s-rc">
         <span role="img" aria-label={label} title={label} data-on={p.ready ? '1' : '0'} className={'s-pl ' + toneOf[st]}>{tr('modelsetuptab.' + st)}</span>
+        {!open && vendor && p.onLogin && !signed ? (
+          <button type="button" className="s-bt sm pri" disabled={busy} data-testid={'model-login-' + p.id}
+            aria-label={tr('ws.set.login_aria_connect', { name: p.name })} onClick={() => p.onLogin(vendor)}>{tr('ws.set.login_connect')}</button>
+        ) : null}
+        {!open && vendor && p.onLogout && signed ? (
+          <button type="button" className="s-bt sm gh" disabled={busy} data-testid={'model-logout-' + p.id}
+            aria-label={tr('ws.set.login_aria_disconnect', { name: p.name })} onClick={() => p.onLogout(vendor)}>{tr('ws.set.login_disconnect')}</button>
+        ) : null}
         <button type="button" className={'s-bt sm' + (act === 'ws.set.connect' ? ' pri' : '')} aria-expanded={open ? 'true' : 'false'} aria-controls={'pv-' + p.id}
           aria-label={tr(act) + ' ' + p.name} data-testid={'model-row-' + p.id} onClick={onToggle}>{tr(act)}{act === 'ws.set.connect' ? null : <Ic n={open ? 'up' : 'chev'} s={12} />}</button>
       </div>
@@ -131,9 +169,9 @@ export function HostsPanel({ aic }) {
 }
 
 export function AccountsPage({ ms, aic, local, go }) {
-  const shown = ms.providers.filter(p => p.kind === 'claude-cli' || p.connected || p.keySet || p.active);
+  const shown = ms.providers.filter(p => isCliLoginKind(p.kind) || p.connected || p.keySet || p.active);
   const [pick, setPick] = React.useState(undefined); // undefined = the default row open, null = every row closed
-  const def = shown.find(p => p.active) || shown.find(p => p.kind !== 'claude-cli') || shown[0] || ms.providers[0];
+  const def = shown.find(p => p.active) || shown.find(p => !isCliLoginKind(p.kind)) || shown[0] || ms.providers[0];
   const openId = pick === undefined ? (def && def.id) : pick;
   const groups = groupProviders(ms.providers);
   return (

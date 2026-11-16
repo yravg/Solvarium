@@ -7,10 +7,10 @@
 import { existsSync, readFileSync, writeFileSync, renameSync, statSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PROVIDER_PRESETS, CLAUDE_LOGIN_MODELS, LOCAL_AGENTS, presetById, providerFor, providerHealth, providerReady, pickModel, callModel, keyHint, isDecisionProvider } from './src/agent/models.js';
+import { PROVIDER_PRESETS, CLAUDE_LOGIN_MODELS, CODEX_LOGIN_MODELS, LOCAL_AGENTS, LOGIN_PRESET, presetById, providerFor, providerHealth, providerReady, pickModel, callModel, keyHint, isDecisionProvider, isCliLoginKind } from './src/agent/models.js';
 import { checkUrlShape, cleanLocalHost, guardFetch } from './netguard.mjs';
 import { askSystemOne } from './src/agent/systemOne.js';
-import { claudeStatus, claudeLogin, claudeChat, isLoopback } from './claudeCli.mjs';
+import { claudeStatus, claudeLogin, claudeChat, isLoopback, WIN_LOGIN_MSG, defaultLoginRun, defaultLoginAccount, defaultLoginRemove } from './claudeCli.mjs';
 import { mcpMiddleware } from './mcpserver.mjs';
 
 const FILE = fileURLToPath(new URL('./model-setup.local.json', import.meta.url));
@@ -90,13 +90,14 @@ export function applyPatch(cfg, patch, checkUrl = null) { // checkUrl: the local
   if (p) {
     if (!known(p.id)) throw new Error('unknown provider ' + p.id);
     const cur = out.providers[p.id] || {};
-    if (p.disconnect) out.providers[p.id] = { ...cur, apiKey: '', connected: false };
+    if (p.disconnect) out.providers[p.id] = { ...cur, apiKey: '', connected: false, email: '' };
     else {
       const next = { ...cur };
       if (checkUrl && typeof p.baseUrl === 'string' && p.baseUrl.trim()) checkUrl(p.baseUrl.trim(), out.localHosts); // blank = the preset's
       for (const k of ['baseUrl', 'model']) if (typeof p[k] === 'string') next[k] = p[k].trim();
       if (typeof p.connected === 'boolean') next.connected = p.connected;
       if (Array.isArray(p.models)) next.models = p.models.slice(0, 500).map(String);
+      if (typeof p.email === 'string') next.email = p.email.trim().slice(0, 200);
       if (typeof p.apiKey === 'string' && p.apiKey.trim()) { next.apiKey = p.apiKey.trim(); next.connected = false; }
       if (typeof p.baseUrl === 'string' && p.baseUrl.trim() !== (cur.baseUrl || '')) next.connected = false;
       out.providers[p.id] = next;
@@ -152,11 +153,91 @@ function modelHealth(now) {
 
 const CLI = { status: claudeStatus, login: claudeLogin, chat: claudeChat };
 const NOT_LOCAL = 'Claude (login) answers only on this computer: open Solvarium at http://localhost:33033 on the computer that runs it.';
+const NOT_LOCAL_CODEX = 'ChatGPT (Codex login) answers only on this computer: open Solvarium at http://localhost:33033 on the computer that runs it.';
+const LOGIN_OK = new Set(['claude', 'codex']);
+const SETTLED = new Set(['signedIn', 'failed', 'cancelled']);
+const WAIT_MS = 20000;
+const CANCEL_WAIT_MS = 10000;
+const MAX_ERR = 600;
 
-/** opts: { lookup, detect, now }: DNS, PATH detection and the clock of the pauses, all swappable in tests. */
-export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, cli = CLI, { lookup, detect = detectAgents, now = Date.now } = {}) {
+function loginFlows({ run, platform = process.platform, onSignedIn }) {
+  let active = null;
+  let last = null;
+  const pub = (f) => ({ phase: f.phase, provider: f.provider, ...(f.email ? { email: f.email } : {}), ...(f.error ? { error: f.error } : {}), revision: f.revision });
+  const bump = (f, patch) => {
+    if (SETTLED.has(f.phase)) return;
+    Object.assign(f, patch);
+    f.revision += 1;
+    for (const fn of f.listeners) fn();
+  };
+  const end = (f) => { f.ended.abort(); };
+  return {
+    start(provider) {
+      if (platform === 'win32') throw new Error(WIN_LOGIN_MSG);
+      if (!LOGIN_OK.has(provider)) throw new Error('unknown provider ' + provider);
+      if (active && !SETTLED.has(active.phase) && !active.stop) {
+        throw new Error('Another account sign-in is already running on this host. Finish or cancel it first.');
+      }
+      const flow = { provider, phase: 'starting', revision: 1, email: undefined, error: undefined, listeners: new Set(), stop: null, ended: new AbortController() };
+      active = flow;
+      last = flow;
+      flow.done = (async () => {
+        try {
+          bump(flow, { phase: 'waiting' });
+          const result = await run(provider, { signal: flow.ended.signal });
+          bump(flow, { phase: 'signedIn', email: (result && result.email) || '', error: undefined });
+          if (onSignedIn) onSignedIn(provider, flow.email);
+        } catch (e) {
+          const msg = String((e && e.message) || e).trim().slice(0, MAX_ERR);
+          bump(flow, flow.stop === 'cancelled'
+            ? { phase: 'cancelled', error: undefined }
+            : { phase: 'failed', error: msg });
+        } finally {
+          end(flow);
+          if (active === flow) active = null;
+        }
+      })();
+      return pub(flow);
+    },
+    async wait(afterRevision = 0) {
+      const flow = active || (last && SETTLED.has(last.phase) ? last : null);
+      if (!flow) return { phase: 'cancelled', error: 'This sign-in is no longer active in this client.', revision: 0 };
+      if (flow.revision > afterRevision || SETTLED.has(flow.phase)) return pub(flow);
+      await new Promise((resolve) => {
+        const done = () => { clearTimeout(t); flow.listeners.delete(done); resolve(); };
+        const t = setTimeout(done, WAIT_MS);
+        flow.listeners.add(done);
+      });
+      return pub(flow);
+    },
+    async cancel() {
+      const flow = active;
+      if (!flow) return { phase: 'cancelled', revision: 0 };
+      if (!SETTLED.has(flow.phase)) {
+        flow.stop = 'cancelled';
+        end(flow);
+        await Promise.race([flow.done, new Promise(r => setTimeout(r, CANCEL_WAIT_MS))]);
+      }
+      return pub(flow);
+    },
+  };
+}
+
+/** opts: { lookup, detect, now, platform, loginRunner, loginAccount, loginRemove }. */
+export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, cli = CLI, { lookup, detect = detectAgents, now = Date.now, platform = process.platform, loginRunner = defaultLoginRun, loginAccount = defaultLoginAccount, loginRemove = defaultLoginRemove } = {}) {
   const health = modelHealth(now);
   const pub = (cfg) => ({ ...publicSetup(cfg), paused: health.list() });
+  const markLogin = (cfg, vendor, { connected, email }) => {
+    const id = LOGIN_PRESET[vendor];
+    if (!id) return cfg;
+    const models = vendor === 'codex' ? CODEX_LOGIN_MODELS : CLAUDE_LOGIN_MODELS;
+    return applyPatch(cfg, { provider: { id, connected, ...(connected ? { models, email: email || '' } : { email: '' }) } });
+  };
+  const flows = loginFlows({
+    run: loginRunner,
+    platform,
+    onSignedIn: (vendor, email) => { saveSetup(markLogin(loadSetup(file), vendor, { connected: true, email }), file); },
+  });
   return async function serve(req, res, next) {
     const url = new URL(req.url, 'http://local');
     if (!url.pathname.startsWith('/api/model-setup') && url.pathname !== '/api/llm/chat' && url.pathname !== '/api/llm/decide') return next();
@@ -172,6 +253,36 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
         return send(200, { agents: [{ id: 'skedy', name: 'Skedy', builtIn: true, found: true, runs: true }, ...LOCAL_AGENTS.map(a => ({ id: a.id, name: a.name, bin: a.bin, found: !!found.get(a.id), runs: !!a.providerId }))] });
       }
       const body = await readBody(req);
+      if (url.pathname === '/api/model-setup/login/start' && req.method === 'POST') {
+        if (!isLoopback(req)) return send(403, { error: 'Sign-in runs only on this computer.' });
+        try {
+          const st = flows.start(String(body.provider || ''));
+          return send(200, st);
+        } catch (e) { return send(400, { error: e.message }); }
+      }
+      if (url.pathname === '/api/model-setup/login/status' && req.method === 'POST') {
+        if (!isLoopback(req)) return send(403, { error: 'Sign-in runs only on this computer.' });
+        const st = await flows.wait(Number(body.afterRevision) || 0);
+        if (st.phase === 'signedIn' && LOGIN_OK.has(st.provider)) {
+          const saved = markLogin(loadSetup(file), st.provider, { connected: true, email: st.email });
+          saveSetup(saved, file);
+          return send(200, { phase: st.phase, email: st.email, revision: st.revision, cfg: pub(saved) });
+        }
+        return send(200, { phase: st.phase, ...(st.email ? { email: st.email } : {}), ...(st.error ? { error: st.error } : {}), revision: st.revision });
+      }
+      if (url.pathname === '/api/model-setup/login/cancel' && req.method === 'POST') {
+        if (!isLoopback(req)) return send(403, { error: 'Sign-in runs only on this computer.' });
+        return send(200, await flows.cancel());
+      }
+      if (url.pathname === '/api/model-setup/login/remove' && req.method === 'POST') {
+        if (!isLoopback(req)) return send(403, { error: 'Sign-in runs only on this computer.' });
+        const vendor = String(body.provider || '');
+        if (!LOGIN_OK.has(vendor)) return send(400, { error: 'unknown provider ' + vendor });
+        try { await loginRemove(vendor); } catch { /* still clear local flag */ }
+        const saved = markLogin(loadSetup(file), vendor, { connected: false, email: '' });
+        saveSetup(saved, file);
+        return send(200, { phase: 'removed', email: null, cfg: pub(saved) });
+      }
       if (url.pathname === '/api/model-setup' && req.method === 'PUT') {
         if (body.localHosts != null && !isLoopback(req)) return send(403, { error: 'Local hosts can be changed only on this computer.' }); // they open the private network to this server
         let next;
@@ -189,16 +300,25 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
         let next;
         try { next = applyPatch(cfg, { provider: { id, ...rest } }, checkUrlShape); } catch (e) { return send(400, { error: e.message }); }
         let h;
-        if (presetById(id).kind === 'claude-cli' && !agentOn(cfg, 'claude-code')) h = { ok: false, detail: 'Claude Code is switched off under AI Capabilities > Agents.' };
-        else if (presetById(id).kind === 'claude-cli') { // installed and signed in; `login` (the Connect button) starts the CLI's own browser login
+        const kind = presetById(id).kind;
+        if (kind === 'claude-cli' && !agentOn(cfg, 'claude-code')) h = { ok: false, detail: 'Claude Code is switched off under AI Capabilities > Agents.' };
+        else if (kind === 'codex-cli' && !agentOn(cfg, 'codex')) h = { ok: false, detail: 'Codex is switched off under AI Capabilities > Agents.' };
+        else if (kind === 'claude-cli') { // installed and signed in; `login` (the Connect button) starts the CLI's own browser login
           h = !isLoopback(req) ? { ok: false, detail: NOT_LOCAL } : await cli.status();
           if (!h.ok && rest.login && isLoopback(req) && /sign/i.test(h.detail || '')) h = await cli.login();
           if (h.ok) h = { ...h, models: CLAUDE_LOGIN_MODELS };
+        } else if (kind === 'codex-cli') {
+          h = !isLoopback(req) ? { ok: false, detail: NOT_LOCAL_CODEX } : await (cli.codexStatus ? cli.codexStatus() : loginAccount('codex').then(a => a.email ? { ok: true, account: a.email, email: a.email } : { ok: false, detail: 'Not signed in.' }));
+          if (!h.ok && rest.login && isLoopback(req) && /sign/i.test(h.detail || '')) {
+            await loginRunner('codex', { signal: new AbortController().signal });
+            h = await loginAccount('codex').then(a => a.email ? { ok: true, account: a.email, email: a.email, models: CODEX_LOGIN_MODELS } : { ok: false, detail: 'Not signed in.' });
+          }
+          if (h.ok) h = { ...h, models: CODEX_LOGIN_MODELS };
         } else h = await providerHealth(providerFor(next, id), guardFetch(fetchImpl, next.localHosts, lookup));
         if (!h.ok && keepOld === true) return send(200, { ...h, cfg: pub(cfg) });
         const cur = next.providers[id] || {};
-        const model = h.ok && !cur.model && h.models.length ? pickModel(presetById(id).model, h.models, '') : cur.model;
-        next = applyPatch(next, { provider: { id, connected: h.ok, ...(h.ok ? { models: h.models } : {}), ...(model ? { model } : {}) } });
+        const model = h.ok && !cur.model && h.models && h.models.length ? pickModel(presetById(id).model, h.models, '') : cur.model;
+        next = applyPatch(next, { provider: { id, connected: h.ok, ...(h.ok ? { models: h.models, ...(h.email ? { email: h.email } : {}) } : {}), ...(model ? { model } : {}) } });
         saveSetup(next, file);
         if (h.ok) health.clear(id);
         return send(200, { ...h, cfg: pub(next) });
@@ -220,9 +340,13 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
           if (!agentOn(cfg, 'claude-code')) return send(400, { error: 'Claude Code is switched off under AI Capabilities > Agents.' });
           return send(200, await cli.chat(String(body.model || p.model), String(body.system || ''), Array.isArray(body.messages) ? body.messages : []));
         }
+        if (p.kind === 'codex-cli') {
+          if (!isLoopback(req)) return send(403, { error: NOT_LOCAL_CODEX });
+          return send(400, { error: 'ChatGPT (Codex login) chat through the CLI is not wired yet; use an OpenAI API key on the OpenAI card, or sign in to connect the account.' });
+        }
         const system = String(body.system || ''), messages = Array.isArray(body.messages) ? body.messages : [];
         // Orchestration: the asked provider first, then the fallback order (ready ones that speak over HTTP), paused ones skipped; `via` names the one that answered
-        const all = [{ ...p, ...(body.model ? { model: String(body.model) } : {}) }, ...cfg.orchestration.fallback.filter(f => f !== p.id).map(f => providerFor(cfg, f)).filter(f => providerReady(f) && f.kind !== 'claude-cli')];
+        const all = [{ ...p, ...(body.model ? { model: String(body.model) } : {}) }, ...cfg.orchestration.fallback.filter(f => f !== p.id).map(f => providerFor(cfg, f)).filter(f => providerReady(f) && !isCliLoginKind(f.kind))];
         const order = all.filter(f => !health.paused(f.id));
         if (!order.length) { // every one failed lately: answer at once so the page goes to the rules without waiting on a timeout
           const min = Math.ceil((Math.min(...health.list().map(h => h.until)) - now()) / 60e3);

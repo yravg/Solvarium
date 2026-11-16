@@ -61,7 +61,7 @@ function ModelReadout({ c, onSetup, short }) {
           : <span key={i} data-on={o ? '1' : '0'} aria-hidden="true" title={o ? o.label : undefined} style={{ display: 'inline-block', width: 7, height: 7, borderRadius: '50%', marginRight: 4, background: o ? '#3FB27F' : 'transparent', boxShadow: o ? undefined : 'inset 0 0 0 1.5px #7D8F86' }} />)}
         {short ? <> <span className="hdr-model-t">{(model || full).replace(/^Claude\s+/, '').replace(/\s*\(.*\)$/, '')}</span></> : model || full}</button>
       {open ? (
-        <div className="export-menu" role="dialog" aria-label={tr('modelsetuptab.readout_title')} data-testid="model-readout-panel" style={{ width: 260 }}>
+        <div className="export-menu" role="dialog" aria-label={tr('modelsetuptab.readout_title')} data-testid="model-readout-panel" style={{ width: 280 }}>
           <div className="menu-hd">{tr('modelsetuptab.readout_title')}</div>
           <div style={{ padding: '2px 10px 4px' }}>
             <label style={fld}>{tr('modelsetuptab.provider')}
@@ -76,6 +76,18 @@ function ModelReadout({ c, onSetup, short }) {
                 </select>
               </label>
             ) : null}
+            {c.options.filter(o => o.canLogin).map(o => (
+              <div key={'login-' + o.id} style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6, fontSize: 11 }}>
+                <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.label}{o.email ? ' · ' + o.email : ''}</span>
+                {!(o.signedIn ?? o.ok) || !o.email ? (
+                  <button type="button" className="btn ghost" style={{ fontSize: 11, padding: '2px 6px' }} data-testid={'model-login-' + o.id}
+                    aria-label={tr('ws.set.login_aria_connect', { name: o.label.replace(/ — .*/, '') })} onClick={() => o.onLogin && o.onLogin()}>{tr('ws.set.login_connect')}</button>
+                ) : (
+                  <button type="button" className="btn ghost" style={{ fontSize: 11, padding: '2px 6px' }} data-testid={'model-logout-' + o.id}
+                    aria-label={tr('ws.set.login_aria_disconnect', { name: o.label.replace(/ — .*/, '') })} onClick={() => o.onLogout && o.onLogout()}>{tr('ws.set.login_disconnect')}</button>
+                )}
+              </div>
+            ))}
             <div style={{ fontSize: 10.5, opacity: .7, lineHeight: 1.4 }}>{tr('modelsetuptab.readout_hint')}</div>
           </div>
           <button type="button" className="export-item" data-testid="model-readout-setup" onClick={() => { setOpen(false); onSetup(); }}>{tr('modelsetuptab.open_setup')}</button>
