@@ -1,8 +1,10 @@
 # PRD: our own P6 and Spider demo projects (T-DEMO-02)
 
 Card: `T-DEMO-02` (follows T-DEMO-01, the eight industry `.sprj` demos, `docs/handoff/industry-demos.md`). Commit footer: `PRD: T-DEMO-02`.
-Status: written 2026-11-15. This file was first drafted in a chat session whose copy was never pushed; it was rebuilt from that
-session's summary of decisions, runs, gates and owner steps. Nothing in it comes from a vendor file.
+Status: written 2026-11-15. Rebuilt from the chat session's summary, then merged on 2026-11-16 with that session's original draft
+(found unpushed in a local clone; its vendor file names were left out). Nothing in it comes from a vendor file.
+Research context: the "Solvarium: research and path to US$1M ARR" doc, sections "Open source on GitHub", "Repositories and the paid
+service" and "Vendor originals and our recreations, side by side".
 
 ## 1. Why
 
@@ -15,11 +17,13 @@ and in Solvarium, so a buyer can check the claim themselves.
 
 | # | Question | Decision |
 |---|---|---|
-| D1 | Licence of the public app | FSL (Functional Source License), as recorded in the chat session. The future-licence variant is the owner's (section 7). |
+| D1 | Licences | App FSL-1.1-Apache-2.0, `libs/` Apache-2.0, enterprise `ee/` commercial. Demo data we create: CC BY 4.0; generator code: Apache-2.0 (original draft). |
 | D2 | Vendor originals | Nothing is deleted. The vendor files stay in the private repo for our own gates. They leave the public live site (section 7, Q3). |
 | D3 | Demo shelves | Two shelves on the Demos screen: "Solvarium demos" (ours, free to share) and "Vendor originals" (the user opens their own copy). |
 | D4 | Vendor originals shelf | The user picks their own copy of an original; the app checks it is genuine (SHA-256 from `demos/spec/`) and shows it side by side with our recreation (counts, coverage, dates). We never ship the original. |
 | D5 | Redistributing originals | Only with the written permission of both vendors. Until then, not in any public repo or site. |
+| D7 | What we publish | Only our recreations. Users compare by opening their own copy of each original ("bring your own original"). |
+| D8 | Standard of a recreation | Feature coverage equal or greater, table by table; 100 % working in P6 25.12 and Spider; 100 % ours (no names, codes, text or structure from the original). |
 | D6 | Repos and service | Five repos on the storytold pattern (section 3). Solvarium Cloud is the paid layer. |
 
 ## 3. Repos and service (storytold pattern)
@@ -40,6 +44,11 @@ This repo (`yravg/yravgSolvarium`) stays the working repo until the owner splits
 
 - P6: 14 files: 13 single-project XER files from P6 24.12 and one compiled XER from P6 25.12 holding 48 projects and 2,254 activities.
 - Spider: 38 `.sprj` files (base projects, progress versions `.001`-`.005`, and `_opt` / `_exp` / `_pes` risk scenario files).
+- Feature spread across the P6 originals: steps, expenses, risks, activity codes and UDFs all appear; the single files range from 15 to
+  132 activities and from 39 to 51 non-empty tables; the compiled file uses 57 tables. Spider originals decode with `io/sprj.js`; some
+  families decode with warnings.
+- Also in scope: the `T-DEMO-01` industry `.sprj` files, which `io/sprjWrite.js` built on a vendor sample as template; they are rebuilt on
+  `demos/templates/spider-blank.sprj` (DEMO-R-005).
 - Names, codes, IDs and text of these files are never written into this repo. `demos/spec/` records only what section 6, Run A allows.
 
 ## 5. Definition of "100 % working"
@@ -49,7 +58,7 @@ A recreated file passes all four:
 | Test | Means | Who proves it |
 |---|---|---|
 | T1 Imports cleanly | Opens in P6 25.12 (XER) or Spider (`.sprj`) with zero errors and zero warnings about the file's content. | Owner (O2), licensed tools |
-| T2 Same dates | After scheduling in P6 / Spider, every activity's start and finish equal Solvarium's (P6: ±1 min; Spider: equal minute). | Owner exports (O2) + `test:demos-parity` |
+| T2 Same dates | After scheduling in P6 / Spider, every activity's start and finish equal Solvarium's (P6: ±1 min; Spider: equal minute), or a mismatch certificate in the repo's existing format explains it. Fix the generator or the engine path, never the expected numbers. | Owner exports (O2) + `test:demos-parity` |
 | T3 Same standard | At least the original's feature coverage, table by table: every table the original fills is filled; every enumeration value it uses is used; row counts per table >= the original's. | `test:demos-clean` against `demos/spec/` |
 | T4 Fully ours | None of the original's text or structure: no string of the original (hash match) and no WBS tree or logic network with the same fingerprint. | `test:demos-clean` |
 
@@ -92,10 +101,14 @@ makes our Spider files ours.
   per activity are written to `demos/out/expected/<slot>.dates.json` (the T2 reference).
 - DEMO-R-005 gate `test:demos-clean`: T3 against `demos/spec/`, T4 against `strings` and `shape`, determinism (pinned SHA-256 per output),
   `test:no-client-codes` clean; and `demos/owner-checks/CHECKLIST.md`: the O2 steps per file, with the export to drop back.
+- Invented names only: new company, project, place and person names, no real ones, no stems or file names of the originals
+  (suggested: `SOLV-P6-01` ..., `SOLV-P6-COMPILED`). A theme may echo an original's sector; its structure may not.
+- Also write each P6 project as MS Project XML (`io/mspxml.js`) and P6 XML (`io/p6xmlWrite.js`) where those writers cover it.
 - Generated files go to `demos/out/` (gitignored); `npm run demos:build` rebuilds them. They are published in `solvarium-demos` later.
 
 Owner step O2 (between Run B and Run C): import each generated file into P6 25.12 and Spider, schedule it, export the result (XER /
-`.sprj`) and any import log into `demos/owner-checks/<slot>/`. Report errors as they are.
+`.sprj`) and any import log into `demos/owner-checks/<slot>/`. Report errors as they are. If P6 24.12 is available, repeat the import for
+the 13 single-project files and tick that column in `CHECKLIST.md`.
 
 ### Run C, switch-over agent (DEMO-R-006 to DEMO-R-010)
 
@@ -104,7 +117,10 @@ Owner step O2 (between Run B and Run C): import each generated file into P6 25.1
 - DEMO-R-007 Demos screen: two shelves, "Solvarium demos" and "Vendor originals" (D3), keyboard reachable, labelled, i18n keys.
 - DEMO-R-008 "Open my copy": the user picks a file; the app hashes it, matches it to a slot or says it is not a known original; side by
   side with our recreation (table coverage, counts, finish date). The original never leaves the user's browser.
-- DEMO-R-009 Never delete vendor files. Every gate that reads them skips when they are absent (CI runs without them).
+- DEMO-R-009 Never delete vendor files. Every gate that reads them skips when they are absent (CI runs without them). Demo shelf, What's
+  new tour, benchmarks and examples move to our files; vendor-parity gates (Spider CPM, RSC, fields golden, EVA, Fuse) stay on the
+  originals and skip when absent. `tools/public-export.json` lists the paths a public repo excludes (vendor demo folders, `spider-demo/`,
+  client tooling, `ee/`), with a test that the fast gate passes without them; `test-no-client-codes` finds zero vendor names in that tree.
 - DEMO-R-010 What's new entry (`node scripts/whatsnew-add.mjs`), `docs/architecture/suites.md`, `.github/workflows/test.yml` and
   `scripts/ci-suites.mjs` for each new suite, `HANDOFF.md` and `STATE.md`.
 
@@ -112,7 +128,11 @@ Owner step O2 (between Run B and Run C): import each generated file into P6 25.1
 
 1. Is P6 24.12 available for a second import check (T1 on the version the 13 single files came from), or is P6 25.12 enough?
 2. Which Spider version do O1 and O2 use? The blank template is tied to it.
-3. When do the vendor files leave the public live site (`app/public/uploads/` is served today)? Also: the FSL future-licence variant (Apache 2.0 or MIT).
+3. When do the vendor files leave the public live site (`app/public/uploads/` is served today)? (The FSL future-licence variant is settled as Apache-2.0, D1.)
+4. Any sectors you want the invented projects to cover (offshore T&I, EPCI, plant shutdown, building, IT)?
+
+Out of scope: public repo creation and history clean-up, LICENSE files (own card), permission letters to the vendors (owner), taking
+the originals off the public live site (owner, deploy).
 
 ## 8. Working rules for every run
 
