@@ -1,0 +1,4 @@
+---
+description: Build and review the next 7 days of Solvarium social posts (the Sunday batch)
+---
+Run the weekly batch from `.claude/skills/solvarium-motion/SKILL.md` for the seven days starting tomorrow (Asia/Jakarta). Setup first (`bash marketing/motion/tools/setup.sh`). Then, as a team: a `motion-strategist` completes the week's storyboards and captions in `marketing/motion/calendar.json` (and writes the next 30 days if fewer than 7 remain); `motion-builder` agents in parallel, two or three posts each, run gates 2 to 6; one fresh `motion-reviewer` per post per round runs gate 7 (bar 8 on every axis, at most three rounds). Then upload the finals to the Social Kit canvas, write `LEARNINGS.md`, commit the sources (never renders) on the session branch, and report each day's post with its score. $ARGUMENTS

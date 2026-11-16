@@ -3849,6 +3849,7 @@ export default {
   'landing.f_level_sub': "SolvaLevel (AIRL) search against the CPM bound",
   'landing.f_check': "Check",
   'landing.f_check_sub': "DCMA schedule health and an agent that explains it",
+  'landing.marks': "Primavera, Oracle, Spider Project, Acumen, Deltek, Microsoft Project and Excel are trademarks of their respective owners. Solvarium opens and saves their file formats and is not affiliated with or endorsed by them.",
   'members.title': "Members of {org}",
   'members.role': "Role",
   'members.role_owner': "Owner",
