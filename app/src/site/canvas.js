@@ -13,7 +13,7 @@ export const BOARD = { w: 1000, h: 700 };
 export const SHAPES = ['rect', 'circle', 'custom'];
 export const COLOUR_BY = ['crew', 'equipment', 'material', 'status'];
 export const DAYS = ['working', 'calendar'];
-export const TEXT_MIN = 8, TEXT_MAX = 48, TEXT_DEFAULT = 14, MIN_SIZE = 10;
+export const TEXT_MIN = 12, TEXT_MAX = 48, TEXT_DEFAULT = 14, MIN_SIZE = 10;
 export const MAX_BLOCKS = 500;
 export const IMAGE_KINDS = ['png', 'jpg', 'svg', 'pdf'];
 export const MAX_PAGES = 10;
