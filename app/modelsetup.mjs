@@ -22,8 +22,14 @@ const chatDefault = (id) => known(id) && !isDecisionProvider(presetById(id)); //
 export function loadSetup(file = FILE) {
   let raw = {};
   try { raw = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}; } catch { raw = {}; }
+  const rawOrch = (raw && typeof raw.orchestration === 'object' && raw.orchestration) || {};
   return { on: !!raw.on, providerId: chatDefault(raw.providerId) ? raw.providerId : 'ollama', providers: raw.providers || {},
-    localHosts: Array.isArray(raw.localHosts) ? raw.localHosts : [], agents: raw.agents || {}, orchestration: { fallback: ((raw.orchestration || {}).fallback || []).filter(chatDefault) },
+    localHosts: Array.isArray(raw.localHosts) ? raw.localHosts : [], agents: raw.agents || {},
+    orchestration: {
+      fallback: ((rawOrch.fallback || []).filter(chatDefault)),
+      nestedWorkerDepth: typeof rawOrch.nestedWorkerDepth === 'number' && rawOrch.nestedWorkerDepth >= 1 ? Math.floor(rawOrch.nestedWorkerDepth) : 1,
+      workerAutoRelease: rawOrch.workerAutoRelease !== false,
+    },
     accounts: raw.accounts && typeof raw.accounts === 'object' ? raw.accounts : {} };
 }
 
@@ -32,6 +38,28 @@ export function detectAgents(env = process.env, isFile = (f) => { try { return s
   const dirs = String(env.PATH || '').split(delimiter).filter(Boolean);
   const exts = process.platform === 'win32' ? ['', ...String(env.PATHEXT || '.EXE;.CMD;.BAT').toLowerCase().split(';').filter(Boolean)] : [''];
   return LOCAL_AGENTS.map(a => ({ id: a.id, found: dirs.some(d => exts.some(e => isFile(join(d, a.bin + e)))) }));
+}
+export function detectOrchestrationSkill(env = process.env) {
+  const home = env.HOME || env.USERPROFILE || '';
+  const paths = [
+    join(home, '.claude', 'skills', 'orchestration', 'SKILL.md'),
+    join(home, '.agents', 'skills', 'orchestration', 'SKILL.md'),
+    join(home, '.cursor', 'skills', 'orchestration', 'SKILL.md'),
+    join(home, '.gemini', 'config', 'skills', 'orchestration', 'SKILL.md'),
+  ];
+  const installed = paths.some(p => { try { return statSync(p).isFile(); } catch { return false; } });
+  const has = (p) => { try { return statSync(p).isFile(); } catch { return false; } };
+  const agentsWithSkill = [];
+  if (has(join(home, '.claude', 'skills', 'orchestration', 'SKILL.md')) || has(join(home, '.agents', 'skills', 'orchestration', 'SKILL.md'))) agentsWithSkill.push('claude-code');
+  if (has(join(home, '.cursor', 'skills', 'orchestration', 'SKILL.md')) || has(join(home, '.agents', 'skills', 'orchestration', 'SKILL.md'))) agentsWithSkill.push('cursor-agent');
+  if (has(join(home, '.gemini', 'config', 'skills', 'orchestration', 'SKILL.md')) || has(join(home, '.agents', 'skills', 'orchestration', 'SKILL.md'))) agentsWithSkill.push('antigravity');
+  if (has(join(home, '.agents', 'skills', 'orchestration', 'SKILL.md'))) agentsWithSkill.push('opencode');
+  return {
+    installed,
+    command: 'npx skills@1.7.2 add https://github.com/stablyai/orca --skill orchestration --global',
+    slashCommand: '/orchestration',
+    agentsWithSkill,
+  };
 }
 const agentOn = (cfg, id) => ((cfg.agents || {})[id] || {}).on !== false;
 
@@ -79,10 +107,21 @@ export function applyPatch(cfg, patch, checkUrl = null) { // checkUrl: the local
     out.agents = agents;
   }
   if (patch.orchestration != null) {
-    const fb = (patch.orchestration || {}).fallback;
-    if (!Array.isArray(fb)) throw new Error('orchestration.fallback must be a list of provider ids.');
-    for (const id of fb) if (!chatDefault(id)) throw new Error(known(id) ? presetById(id).name + ' is a decision model: it cannot answer the chat.' : 'unknown provider ' + id);
-    out.orchestration = { fallback: [...new Set(fb)] };
+    const cur = out.orchestration || { fallback: [], nestedWorkerDepth: 1, workerAutoRelease: true };
+    const nextOrch = { ...cur };
+    if (patch.orchestration.fallback != null) {
+      const fb = patch.orchestration.fallback;
+      if (!Array.isArray(fb)) throw new Error('orchestration.fallback must be a list of provider ids.');
+      for (const id of fb) if (!chatDefault(id)) throw new Error(known(id) ? presetById(id).name + ' is a decision model: it cannot answer the chat.' : 'unknown provider ' + id);
+      nextOrch.fallback = [...new Set(fb)];
+    }
+    if (typeof patch.orchestration.nestedWorkerDepth === 'number') {
+      nextOrch.nestedWorkerDepth = Math.max(1, Math.floor(patch.orchestration.nestedWorkerDepth));
+    }
+    if (typeof patch.orchestration.workerAutoRelease === 'boolean') {
+      nextOrch.workerAutoRelease = patch.orchestration.workerAutoRelease;
+    }
+    out.orchestration = nextOrch;
   }
   if (patch.providerId != null) {
     if (!known(patch.providerId)) throw new Error('unknown provider ' + patch.providerId);
@@ -266,6 +305,10 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
         if (!isHostOwner(req)) return send(403, { error: 'Agent detection answers only on this computer.' });
         const found = new Map(detect().map(a => [a.id, !!a.found]));
         return send(200, { agents: [{ id: 'skedy', name: 'Skedy', builtIn: true, found: true, runs: true }, ...LOCAL_AGENTS.map(a => ({ id: a.id, name: a.name, bin: a.bin, found: !!found.get(a.id), runs: !!a.providerId }))] });
+      }
+      if (url.pathname === '/api/model-setup/orchestration/skill' && req.method === 'GET') {
+        if (!isHostOwner(req)) return send(403, { error: 'Skill detection answers only on this computer.' });
+        return send(200, detectOrchestrationSkill());
       }
       if (url.pathname.startsWith('/api/model-setup/accounts')) {
         const body = (req.method === 'GET') ? {} : await readBody(req);
