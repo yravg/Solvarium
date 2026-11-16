@@ -7,7 +7,8 @@ import { BROAD_CASES } from '../agent/evalset.broad.js';
 import AR_BEST from '../../autoresearch/best.json'; // autoresearch best score, bundled at build
 import { LIVE_TRAIN_VERSION, writeLiveTrainOn } from '../agent/trainMeta.js';
 import { PRESETS, buildPrompt } from '../agent/presets.js';
-import { PROVIDER_PRESETS, activeProvider, buildGrounding, chatHistory, normalizeArgs, providerFor, providerReady, readModelConfig, generativeFromModel, isDecisionProvider } from '../agent/models.js';
+import { PROVIDER_PRESETS, LOGIN_PRESET, activeProvider, buildGrounding, chatHistory, normalizeArgs, providerFor, providerReady, readModelConfig, generativeFromModel, isDecisionProvider } from '../agent/models.js';
+import { loginVendorOf } from '../views/settings/model.js';
 import { jevEdit } from '../agent/jevEdit.js';
 import { openTurn, turnRefs } from '../agent/turn.js';
 import { memoryLine } from '../agent/memory/index.js';
@@ -544,7 +545,49 @@ export const agentChatActions = {
     });
   },
   // Claude (login) runs the Claude Code CLI of this computer: only the local dev / preview server offers it
-  modelPresets() { return PROVIDER_PRESETS.filter(x => x.kind !== 'claude-cli' || this.state.agent.modelMode === 'server'); },
+  modelPresets() { return PROVIDER_PRESETS.filter(x => (x.kind !== 'claude-cli' && x.kind !== 'codex-cli') || this.state.agent.modelMode === 'server'); },
+  async agentModelLogin(vendor) {
+    const store = this.modelStore;
+    if (!store || !store.loginStart) return;
+    const setLogin = (patch) => this.setState(s => ({ agent: { ...s.agent, modelLogin: { ...(s.agent.modelLogin || {}), [vendor]: { ...(s.agent.modelLogin || {})[vendor], ...patch } } } }));
+    setLogin({ busy: true, phase: 'starting', error: '' });
+    try {
+      let st = await store.loginStart(vendor);
+      setLogin({ phase: st.phase, email: st.email || '', error: st.error || '', busy: st.phase === 'starting' || st.phase === 'waiting' });
+      const settled = new Set(['signedIn', 'failed', 'cancelled']);
+      let n = 0;
+      while (!settled.has(st.phase) && n++ < 60) {
+        st = await store.loginStatus({ afterRevision: st.revision || 0, provider: vendor });
+        setLogin({ phase: st.phase, email: st.email || '', error: st.error || '', busy: !settled.has(st.phase) });
+        if (st.cfg) this.setState(s => ({ agent: { ...s.agent, model: st.cfg } }));
+      }
+      if (st.cfg) this.setState(s => ({ agent: { ...s.agent, model: st.cfg } }));
+      if (st.phase === 'signedIn') {
+        const preset = LOGIN_PRESET[vendor];
+        if (preset && vendor === 'claude' && st.cfg && !st.cfg.on) await this.agentModelSet({ on: true, providerId: preset });
+      }
+      setLogin({ busy: false, phase: st.phase, email: st.email || '', error: st.error || '' });
+      return st;
+    } catch (e) {
+      setLogin({ busy: false, phase: 'failed', error: e.message });
+      return { phase: 'failed', error: e.message };
+    }
+  },
+  async agentModelLogout(vendor) {
+    const store = this.modelStore;
+    if (!store || !store.loginRemove) return;
+    const setLogin = (patch) => this.setState(s => ({ agent: { ...s.agent, modelLogin: { ...(s.agent.modelLogin || {}), [vendor]: { ...(s.agent.modelLogin || {})[vendor], ...patch } } } }));
+    setLogin({ busy: true });
+    try {
+      const st = await store.loginRemove(vendor);
+      if (st.cfg) this.setState(s => ({ agent: { ...s.agent, model: st.cfg } }));
+      setLogin({ busy: false, phase: 'removed', email: '', error: '' });
+      return st;
+    } catch (e) {
+      setLogin({ busy: false, phase: 'failed', error: e.message });
+      return { phase: 'failed', error: e.message };
+    }
+  },
   agentVals(st, ready) {
     const ag = st.agent;
     const out = {
@@ -560,7 +603,17 @@ export const agentChatActions = {
           models: [...new Set([prov.model, ...(prov.models || [])].filter(Boolean))],
           options: [{ id: 'rules', label: tr('ws.ag.rules_builtin'), ok: true }, ...PROVIDER_PRESETS.filter(x => !isDecisionProvider(x)).map(x => { // a decision model cannot chat: it has a card on the Models tab, not a place in this picker
             const ok = providerReady(providerFor(cfg, x.id));
-            return { id: x.id, label: x.name + (ok ? '' : ' — not connected'), ok };
+            const vendor = loginVendorOf(x.id);
+            const loginPreset = vendor ? LOGIN_PRESET[vendor] : '';
+            const loginP = loginPreset ? providerFor(cfg, loginPreset) : null;
+            const email = (loginP && loginP.email) || ((ag.modelLogin || {})[vendor] || {}).email || '';
+            const signOnly = x.kind === 'codex-cli'; // Codex signs in but chat through it is not wired: shown, never selectable
+            return {
+              id: x.id, label: x.name + (signOnly && ok ? ' — sign-in only' : ok ? '' : ' — not connected'), ok: ok && !signOnly, signedIn: ok,
+              canLogin: !!vendor, vendor, email,
+              onLogin: vendor ? () => this.agentModelLogin(vendor) : undefined,
+              onLogout: vendor ? () => this.agentModelLogout(vendor) : undefined,
+            };
           })],
           onProvider: (id) => this.agentModelSet(id === 'rules' ? { on: false } : { on: true, providerId: id }),
           onModel: (model) => this.agentModelSet({ provider: { id: prov.id, model } }),
@@ -574,18 +627,29 @@ export const agentChatActions = {
         const cfg = ag.model || readModelConfig({ getItem: () => null });
         const providers = this.modelPresets().map(x => {
           const p = providerFor(cfg, x.id);
+          const vendor = loginVendorOf(p.id);
+          const loginPreset = vendor ? LOGIN_PRESET[vendor] : '';
+          const linked = loginPreset ? providerFor(cfg, loginPreset) : null;
+          const loginState = (ag.modelLogin || {})[vendor] || {};
           return {
             id: p.id, name: p.name, kind: p.kind, note: p.note, baseUrl: p.baseUrl, model: p.model,
-            models: p.models || [], needsKey: p.needsKey, keySet: p.keySet, keyHint: p.keyHint, connected: p.connected, storedIn: ag.modelMode === 'server' || ag.modelMode === 'hosted' ? ag.modelMode : 'browser', keyStore: p.keyStore,
+            models: p.models || [], needsKey: p.needsKey, keySet: p.keySet, keyHint: p.keyHint, connected: p.connected, email: p.email || (linked && linked.email) || loginState.email || '',
+            storedIn: ag.modelMode === 'server' || ag.modelMode === 'hosted' ? ag.modelMode : 'browser', keyStore: p.keyStore,
             ready: providerReady(p), active: !!cfg.on && cfg.providerId === p.id, test: (ag.modelTests || {})[p.id], saved: (ag.modelSaved || {})[p.id],
-            rev: [p.baseUrl, p.model, p.keyHint, p.connected, p.keyStore].join('|'),
+            login: vendor ? { ...loginState, email: loginState.email || p.email || (linked && linked.email) || '' } : undefined,
+            rev: [p.baseUrl, p.model, p.keyHint, p.connected, p.keyStore, p.email].join('|'),
             onSave: (f) => this.agentModelSet({ provider: { id: p.id, ...f } }),
-            onTest: (f) => this.agentModelTest(p.id, f), onPing: isDecisionProvider(p) ? undefined : () => this.agentModelPing(p.id), // a decision model cannot chat: no Test chat, no "use for chat"
             // Claude (login): checks the sign-in of Claude Code (starts its browser login when signed out); the first connected model becomes the chat default
-            onConnect: async (f) => { const r = await this.agentModelTest(p.id, { ...f, login: true }); if (r.ok && r.cfg && !r.cfg.on) this.agentModelSet({ on: true, providerId: p.id }); },
+            onTest: (f) => this.agentModelTest(p.id, f), onPing: isDecisionProvider(p) || p.kind === 'codex-cli' ? undefined : () => this.agentModelPing(p.id), // a decision model cannot chat: no Test chat, no "use for chat"
+            onConnect: async (f) => {
+              if (vendor && this.modelStore && this.modelStore.loginStart) { await this.agentModelLogin(vendor); return; }
+              const r = await this.agentModelTest(p.id, { ...f, login: true }); if (r.ok && r.cfg && !r.cfg.on) this.agentModelSet({ on: true, providerId: p.id });
+            },
             onDisconnect: () => this.agentModelSet({ provider: { id: p.id, disconnect: true }, ...(cfg.providerId === p.id ? { on: false } : {}) }),
-            onUse: isDecisionProvider(p) ? undefined : () => this.agentModelSet({ on: true, providerId: p.id }), // make this connection the chat default from its own card
+            onUse: isDecisionProvider(p) || p.kind === 'codex-cli' ? undefined : () => this.agentModelSet({ on: true, providerId: p.id }), // make this connection the chat default from its own card
             onForget: () => this.agentModelSet({ provider: { id: p.id, forget: true }, ...(cfg.providerId === p.id ? { on: false } : {}) }), // QA-07: drop the browser-held key, keep the remember / session choice
+            onLogin: vendor ? (v) => this.agentModelLogin(v || vendor) : undefined,
+            onLogout: vendor ? (v) => this.agentModelLogout(v || vendor) : undefined,
           };
         });
         const ready = providers.filter(p => p.ready);

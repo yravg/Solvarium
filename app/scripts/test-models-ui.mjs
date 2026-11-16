@@ -57,6 +57,16 @@ else {
   const rows = await page.$$('[data-testid^=model-row-]');
   ok(rows.length === pills.length, 'Connections lists every provider as a row (' + rows.length + ')');
   ok((await page.$$eval('form[data-testid^=model-card-]:not([hidden])', f => f.length)) === 1, 'one provider form shows');
+  // Popular Claude (Anthropic API) and CLI login cards expose Connect / Disconnect for host CLI sign-in
+  await page.click('[data-testid=model-row-claude]');
+  await page.waitForSelector('[data-testid=model-card-claude]');
+  ok(!!(await page.$('[data-testid=model-login-claude]')), 'Popular Claude card: CLI sign-in Connect (model-login-claude)');
+  const loginRow = await page.$('[data-testid=model-row-claude-login]');
+  if (loginRow) {
+    await page.click('[data-testid=model-row-claude-login]');
+    ok(!!(await page.$('[data-testid=model-login-claude-login]')) || !!(await page.$('[data-testid=model-logout-claude-login]')),
+      'Claude login row: Connect or Disconnect for CLI sign-in');
+  }
   await page.click('[data-testid=model-row-custom]');
   await page.waitForSelector('[data-testid=model-card-custom]');
   const url = page.locator('[data-testid=model-card-custom] input[name=baseUrl]'), was = await url.inputValue();

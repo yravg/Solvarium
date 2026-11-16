@@ -85,8 +85,15 @@ export const PROVIDER_GROUPS = [
   { id: 'popular', ids: ['claude', 'openai', 'gemini', 'openrouter'] },
   { id: 'more', ids: ['deepseek', '9router', 'typesafe', 'custom'] },
   { id: 'local', ids: ['ollama', 'lmstudio'] },
-  { id: 'login', ids: ['claude-login'] },
+  { id: 'login', ids: ['claude-login', 'codex-login'] },
 ];
+export const LOGIN_VENDORS = { claude: 'claude', codex: 'codex' };
+const LOGIN_BY_ID = {
+  claude: 'claude', 'claude-login': 'claude',
+  openai: 'codex', 'codex-login': 'codex',
+};
+export const loginVendorOf = (id) => LOGIN_BY_ID[id] || '';
+export const isCliLoginKind = (kind) => kind === 'claude-cli' || kind === 'codex-cli';
 const HIDDEN = ['andalai'];
 const inUse = (p) => !!(p.keySet || p.connected || p.active || p.ready);
 export function groupProviders(providers) {
@@ -95,8 +102,7 @@ export function groupProviders(providers) {
   const extra = (providers || []).filter(p => !known.has(p.id) && (!HIDDEN.includes(p.id) || inUse(p)));
   return PROVIDER_GROUPS.map(g => ({ id: g.id, list: [...g.ids.map(id => by[id]).filter(Boolean), ...(g.id === 'more' ? extra : [])] })).filter(g => g.list.length);
 }
-/** A provider's status word (modelsetuptab.<word>): the pill on its row. */
-export const statusOf = (p) => (p.ready ? 'connected' : p.kind === 'claude-cli' ? 'not_connected' : p.keySet || !p.needsKey ? 'not_tested' : 'no_key');
+export const statusOf = (p) => (p.ready ? 'connected' : isCliLoginKind(p.kind) ? 'not_connected' : p.keySet || !p.needsKey ? 'not_tested' : 'no_key');
 export const toneOf = { connected: 'ok', not_connected: 'warn', not_tested: 'warn', no_key: '' };
 
 // ---------------------------------------------------------------- updates
