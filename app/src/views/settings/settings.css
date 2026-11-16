@@ -121,6 +121,11 @@
 .s-acts.end { justify-content: flex-end; }
 .s-hosts { background: var(--s-surface); border: 1px solid var(--s-line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; margin: 0 0 6px; }
 .s-hosts .s-pg { padding: 0; }
+.s-acct-sec > [data-srow] { padding: 4px 16px 14px; display: flex; flex-direction: column; gap: 10px; }
+.s-acct-sec .s-r { padding-left: 0; padding-right: 0; }
+.s-acct-sec .s-in.w, .s-acct-sec .s-sl { width: 100%; max-width: none; box-sizing: border-box; }
+.s-acct-sec .s-acts { padding-top: 0; }
+.s-acct-sec .s-fb { margin: 0; padding-left: 18px; }
 .s-host { display: flex; justify-content: space-between; align-items: center; }
 /* onboarding checklist (CH08, D11) */
 .s-ovw { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; font-size: 13px; flex-wrap: wrap; } .s-ovw b { white-space: nowrap; }

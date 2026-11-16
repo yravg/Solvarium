@@ -7,6 +7,7 @@ import { tr } from '../../i18n/index.js';
 import { modelLabel } from '../../agent/models.js';
 import { groupProviders, statusOf, toneOf, loginVendorOf, isCliLoginKind } from './model.js';
 import { Banner, Ic, Pill } from './parts.jsx';
+import { SignInAccounts } from './accountsPage.jsx';
 import anthropic from './marks/vendor-anthropic.svg';
 import openai from './marks/vendor-openai.svg';
 import gemini from './marks/vendor-gemini.svg';
@@ -194,6 +195,7 @@ export function AccountsPage({ ms, aic, local, go }) {
           </React.Fragment>
         ))}
       </div>
+      <SignInAccounts ms={ms} local={local} />
     </div>
   );
 }
