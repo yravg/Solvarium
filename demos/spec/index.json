@@ -1,0 +1,265 @@
+{
+ "card": "T-DEMO-02",
+ "slots": [
+  {
+   "slot": "p6-01",
+   "kind": "p6",
+   "sha256": "1775debccffc0ba22089a1ea00d19b080da811e103736daa8302b32fe77a00a9"
+  },
+  {
+   "slot": "p6-02",
+   "kind": "p6",
+   "sha256": "48c99dc6a1c8cb6b372285901ec42376ab20fdaf6627bae72a8a7186abfa1a15"
+  },
+  {
+   "slot": "p6-03",
+   "kind": "p6",
+   "sha256": "561dcb2f33c48cc41e166090882e59395b709286dd119afdec6d4adc333d8c3d"
+  },
+  {
+   "slot": "p6-04",
+   "kind": "p6",
+   "sha256": "6b8f56a4a274a76c37510cfef8b5d623af01b3424c5f8b069724b4f67fdf7b09"
+  },
+  {
+   "slot": "p6-05",
+   "kind": "p6",
+   "sha256": "7847b3d791579d1bf248bff09b45a79daa3eed9455eeace52df9b1f10ba8cbf3"
+  },
+  {
+   "slot": "p6-06",
+   "kind": "p6",
+   "sha256": "8c5292e9ec595726a3a80eec9958f6f35fe5ecaf4633d70fa3e19ba7f52b7f6c"
+  },
+  {
+   "slot": "p6-07",
+   "kind": "p6",
+   "sha256": "a628b2ac7ace18aefdcff69ac937745094ad4625ecd821b3e5fc8244cd301645"
+  },
+  {
+   "slot": "p6-08",
+   "kind": "p6",
+   "sha256": "caea88075dd88c30bfa2b03716609a59c726d7b3b1144329c723ea3500be69a3"
+  },
+  {
+   "slot": "p6-09",
+   "kind": "p6",
+   "sha256": "db3ea876eaa7f777b5804547d618a7d4f9b66f43d72fffe435cc844df9c6fede"
+  },
+  {
+   "slot": "p6-10",
+   "kind": "p6",
+   "sha256": "de30fa10d181801ee2951ef754aa50ce02092e28cf162af455d3dcf88f8cac69"
+  },
+  {
+   "slot": "p6-11",
+   "kind": "p6",
+   "sha256": "ea81743b8552294af1fe320f0c0ba40c7144330c78bfe63ccb33b0ade30b3f48"
+  },
+  {
+   "slot": "p6-12",
+   "kind": "p6",
+   "sha256": "f841e5a6acd3cd0b45ac24e8962ad2921cb49a7c955b7115b3049afc57ce2127"
+  },
+  {
+   "slot": "p6-13",
+   "kind": "p6",
+   "sha256": "fb7514d37a283368d3396954a90eeb5d329badad97683e83ef760f4dbedb5e18"
+  },
+  {
+   "slot": "p6-14",
+   "kind": "p6",
+   "sha256": "fe6392c8e3dd53a3f946ea65a11151fe7657c7d34419f9a49d9362b1d262ad54"
+  },
+  {
+   "slot": "sp-01",
+   "kind": "spider",
+   "sha256": "0167c4ab6abf36b731884bd37f9a54e582cbe34852a0f4dc4d00465422b7e6f5"
+  },
+  {
+   "slot": "sp-02",
+   "kind": "spider",
+   "sha256": "05a25a75498c11916d5727ab6747f4c78e7a4c61c849aa046f43f6669805aafc"
+  },
+  {
+   "slot": "sp-03",
+   "kind": "spider",
+   "sha256": "19b7d5d429a3a7861ee017c6da6d440a40541df83c6d84273578352d84e7456b"
+  },
+  {
+   "slot": "sp-04",
+   "kind": "spider",
+   "sha256": "1a504a915be408de1d55a6a35c3929a2e2ca6d2dbc8170c69ddf7fb217ebeb07"
+  },
+  {
+   "slot": "sp-05",
+   "kind": "spider",
+   "sha256": "1b15aade8eb48013995810f62d9ebecd61ae6ababf3b0601d3d07d118230d81e"
+  },
+  {
+   "slot": "sp-06",
+   "kind": "spider",
+   "sha256": "21317a583016f996740d50fe6a68a2b810635ad7414956b5f4b3ce76b96b04fb"
+  },
+  {
+   "slot": "sp-07",
+   "kind": "spider",
+   "sha256": "21a2a16e5148320eb54924eff32f28b085e702795bb20b677a88206b857e6b85"
+  },
+  {
+   "slot": "sp-08",
+   "kind": "spider",
+   "sha256": "23cb77dd2d4689c02fa2ad17abdd2b3921c291ea9c6f38ae1d450f46317e4377"
+  },
+  {
+   "slot": "sp-09",
+   "kind": "spider",
+   "sha256": "276e8cba00c1593bc73d07cdc06151ac4278a52c74beb2d13becda660b5d1d23"
+  },
+  {
+   "slot": "sp-10",
+   "kind": "spider",
+   "sha256": "27a22f10891a8cdcd2861bdd04868061177e5df0c78e059a4b4b313ac710a7f6"
+  },
+  {
+   "slot": "sp-11",
+   "kind": "spider",
+   "sha256": "2aedc08e952b09b58b635834732d8d289cd94b732a538b507925790139ad433d"
+  },
+  {
+   "slot": "sp-12",
+   "kind": "spider",
+   "sha256": "2cd23158c3b051f4c042bf0a5b1f31f421fbea6ddbbe46cc2a4783828b08fecd"
+  },
+  {
+   "slot": "sp-13",
+   "kind": "spider",
+   "sha256": "30a3d659949dd9958e67d9c244545608a32fe9dabfb14df1c8e6182f90b6c67c"
+  },
+  {
+   "slot": "sp-14",
+   "kind": "spider",
+   "sha256": "3325e81042167319f5f55763fcb59279ba458afb192fbf12de2ecdacae249809"
+  },
+  {
+   "slot": "sp-15",
+   "kind": "spider",
+   "sha256": "338a0f7240f2eccf330193947bf7e5d5f16ecd9f1400862e07b99dc413753023"
+  },
+  {
+   "slot": "sp-16",
+   "kind": "spider",
+   "sha256": "388dacf646bd1f45e1b881d31b13b270cc29f44ae2896ef9fdc6d1991251e49b"
+  },
+  {
+   "slot": "sp-17",
+   "kind": "spider",
+   "sha256": "48f7db1bb45ac7f575a7bb8c0843f7d94c1f69989bd850602199ffb7d9abe3af"
+  },
+  {
+   "slot": "sp-18",
+   "kind": "spider",
+   "sha256": "4f3b13c38e45b169ed11ffdfe00e1c014456395297a24e01912029ee2b3b9e66"
+  },
+  {
+   "slot": "sp-19",
+   "kind": "spider",
+   "sha256": "51a5b1aea76105befa3038af09058253abc53a628fedd20ac56e7afe80646746"
+  },
+  {
+   "slot": "sp-20",
+   "kind": "spider",
+   "sha256": "7c2148a62fc4f5e57a0918057b83dc7e7e43ec7ec08c22e111ccfab89f4edfb2"
+  },
+  {
+   "slot": "sp-21",
+   "kind": "spider",
+   "sha256": "83598834fc8bb6003dd88b6d297cd6ca6c9fc4cba47ec3b296bc85a8e8b781cd"
+  },
+  {
+   "slot": "sp-22",
+   "kind": "spider",
+   "sha256": "87f8978751280738b81289d831795886d45466206515e4774f28e12472626555"
+  },
+  {
+   "slot": "sp-23",
+   "kind": "spider",
+   "sha256": "8ead4874a496c6f8c6b086ef17b87be5e905ec5ec4a0df3bbe2c94d5650abcd0"
+  },
+  {
+   "slot": "sp-24",
+   "kind": "spider",
+   "sha256": "9100f5ba1a15a9e7fb68987279e9d329096615af71b257690b76739fba084d84"
+  },
+  {
+   "slot": "sp-25",
+   "kind": "spider",
+   "sha256": "9ce0ef30cf9e53f6ff9ec7d65eedd889339f204644b73caa986e09aca2dc7680"
+  },
+  {
+   "slot": "sp-26",
+   "kind": "spider",
+   "sha256": "9fbea82947484a89180f9ce5f24c9b2003114e10dd334e8131e190e3ce63df8c"
+  },
+  {
+   "slot": "sp-27",
+   "kind": "spider",
+   "sha256": "aada1c71e4bb02cd94198d1e0c6e3bdae9086c478c62e7109796060cc1aad5c5"
+  },
+  {
+   "slot": "sp-28",
+   "kind": "spider",
+   "sha256": "b64d07699af7aec8cfc54c1f34f3d361d400e399923f3899050afd36961be8d8"
+  },
+  {
+   "slot": "sp-29",
+   "kind": "spider",
+   "sha256": "bcb5ae33c87e84a1fefde56e0a1e6fa4ca8e770decc4826ce52711dbe8228a61"
+  },
+  {
+   "slot": "sp-30",
+   "kind": "spider",
+   "sha256": "c5b79aebd251516adf77b7b11f56a77239a799954b3dc0a5bcf4f33d3718264e"
+  },
+  {
+   "slot": "sp-31",
+   "kind": "spider",
+   "sha256": "c7d81f4de140b355f160d16d6188d06d95b14fdf36bdfd6af10d37e0dce4d1da"
+  },
+  {
+   "slot": "sp-32",
+   "kind": "spider",
+   "sha256": "ce4d34843070d424eb7d80b602366a85dcb90edcd4101eebed2aee73fec4623f"
+  },
+  {
+   "slot": "sp-33",
+   "kind": "spider",
+   "sha256": "d016f4e6a798be22d914488695c19ad60d20e043b59fcc5e8803ea8b65485dcc"
+  },
+  {
+   "slot": "sp-34",
+   "kind": "spider",
+   "sha256": "d2351c090bb248ef03c78c6ffd7855b498f947511b12732e30a08fb951ed7bbf"
+  },
+  {
+   "slot": "sp-35",
+   "kind": "spider",
+   "sha256": "d5fa16cbf26c2a3e435628c8a3bf4c896cfca957457257a5a1316290d7305f27"
+  },
+  {
+   "slot": "sp-36",
+   "kind": "spider",
+   "sha256": "dfffcab0dd58e2d8c8308fcee648012966d7cde68cfd77a20aa6917fa295d159"
+  },
+  {
+   "slot": "sp-37",
+   "kind": "spider",
+   "sha256": "f5490021558d843008c07d4356f8972262272bf23037dbe300b13374c753fd66"
+  },
+  {
+   "slot": "sp-38",
+   "kind": "spider",
+   "sha256": "f6351f1bb1c83130b7d2f51802ec43f78d3389cea7c0f704e3d2628b971bd80c"
+  }
+ ]
+}

@@ -1,0 +1,384 @@
+{
+ "card": "T-DEMO-02",
+ "seed": 1,
+ "slots": {
+  "p6-01": {
+   "sha256": "c0c5054c959040a9127c89a841255c10a02d1f2d686fdc51bdc4c147f909d0dc",
+   "bytes": 253319,
+   "activities": 131,
+   "projects": [
+    {
+     "short": "HOL-HOSPIT-01",
+     "finish": "2028-12-01 17:00"
+    }
+   ]
+  },
+  "p6-02": {
+   "sha256": "82fa0a414926ab6790a09e21c8d6fbecbfb8332ef216c1af89e2bb9639fa3c98",
+   "bytes": 50250,
+   "activities": 15,
+   "projects": [
+    {
+     "short": "ITT-ITROLL-02",
+     "finish": "2026-04-16 17:00"
+    }
+   ]
+  },
+  "p6-03": {
+   "sha256": "e0627b7887a07204414e829328be29e163b7ce9418a71c22cdece2c095fbdd0d",
+   "bytes": 113998,
+   "activities": 80,
+   "projects": [
+    {
+     "short": "RAL01-RAIL",
+     "finish": "2026-06-04 17:00"
+    },
+    {
+     "short": "RAL02-RAIL",
+     "finish": "2026-05-13 17:00"
+    },
+    {
+     "short": "RAL03-RAIL",
+     "finish": "2027-05-21 17:00"
+    }
+   ]
+  },
+  "p6-04": {
+   "sha256": "a6155b5e030e8ae7430b731add302994f7f9d9672ba39c82bf152715a790dcc1",
+   "bytes": 48848,
+   "activities": 15,
+   "projects": [
+    {
+     "short": "FIT-FITOUT-04",
+     "finish": "2026-03-31 17:00"
+    }
+   ]
+  },
+  "p6-05": {
+   "sha256": "5d1da325722636cd2a020ebc0befb68571fc20f9e18f30e9b78f7b4286fbe589",
+   "bytes": 44616,
+   "activities": 15,
+   "projects": [
+    {
+     "short": "SHN-SHUTDO-05",
+     "finish": "2026-05-07 17:00"
+    }
+   ]
+  },
+  "p6-06": {
+   "sha256": "a2c114bdefb702b7fb73b46450e2455ea7dae58d61987a09a101dd63678f2e2f",
+   "bytes": 245837,
+   "activities": 132,
+   "projects": [
+    {
+     "short": "WID-WIND-06",
+     "finish": "2028-03-09 17:00"
+    }
+   ]
+  },
+  "p6-07": {
+   "sha256": "987a865676caf4f9a75aea7418959ede35b78a0fe6b1c5bf16ea971b6343d0df",
+   "bytes": 62424,
+   "activities": 15,
+   "projects": [
+    {
+     "short": "SCL-SCHOOL-07",
+     "finish": "2026-04-30 17:00"
+    }
+   ]
+  },
+  "p6-08": {
+   "sha256": "add6a4a3aa74bc9380ed0ac7d6c01d1fd11535a4d23867bc07907241042cf39b",
+   "bytes": 116586,
+   "activities": 80,
+   "projects": [
+    {
+     "short": "PIE01-PIPELI",
+     "finish": "2026-07-21 17:00"
+    },
+    {
+     "short": "PIE02-PIPELI",
+     "finish": "2026-08-17 17:00"
+    },
+    {
+     "short": "PIE03-PIPELI",
+     "finish": "2027-05-14 17:00"
+    }
+   ]
+  },
+  "p6-09": {
+   "sha256": "6be424ae2bf33b71d0a844e36b73acfac34e299272a3b5fa1ea36df6cb121a01",
+   "bytes": 234148,
+   "activities": 132,
+   "projects": [
+    {
+     "short": "WAR-WATER-09",
+     "finish": "2028-11-20 17:00"
+    }
+   ]
+  },
+  "p6-10": {
+   "sha256": "fe7f9bff803817bbf24694b432cf51637a3a963a5f394ef9f505cac130af29dd",
+   "bytes": 49907,
+   "activities": 15,
+   "projects": [
+    {
+     "short": "DAE-DATACE-10",
+     "finish": "2026-04-17 17:00"
+    }
+   ]
+  },
+  "p6-11": {
+   "sha256": "71a91a51f0ffcf713af632a5eb296db09d68de068c171c8d0ffde7dfe451d5f0",
+   "bytes": 133846,
+   "activities": 60,
+   "projects": [
+    {
+     "short": "ITT01-ITROLL",
+     "finish": "2026-06-25 17:00"
+    },
+    {
+     "short": "ITT02-ITROLL",
+     "finish": "2026-04-08 17:00"
+    },
+    {
+     "short": "ITT03-ITROLL",
+     "finish": "2026-07-31 17:00"
+    },
+    {
+     "short": "ITT04-ITROLL",
+     "finish": "2026-09-24 17:00"
+    }
+   ]
+  },
+  "p6-12": {
+   "sha256": "f4f6cfb0073919ae3f8c7620ad4089bd5d0501b6fa5812ec07d624435e603cb5",
+   "bytes": 50420,
+   "activities": 15,
+   "projects": [
+    {
+     "short": "BRE-BRIDGE-12",
+     "finish": "2026-04-22 17:00"
+    }
+   ]
+  },
+  "p6-13": {
+   "sha256": "92cc253a86b31dc03d7a84bf1c336604f8b3fd2f73d396389b0c0a7cbedb9fcc",
+   "bytes": 3626236,
+   "activities": 2254,
+   "projects": [
+    {
+     "short": "HOL01-HOSPIT",
+     "finish": "2028-08-11 17:00"
+    },
+    {
+     "short": "WID02-WIND",
+     "finish": "2026-10-14 17:00"
+    },
+    {
+     "short": "WAR03-WATER",
+     "finish": "2027-02-01 17:00"
+    },
+    {
+     "short": "ITT04-ITROLL",
+     "finish": "2026-11-06 17:00"
+    },
+    {
+     "short": "SHN05-SHUTDO",
+     "finish": "2026-06-12 17:00"
+    },
+    {
+     "short": "FIT06-FITOUT",
+     "finish": "2026-06-23 17:00"
+    },
+    {
+     "short": "BRE07-BRIDGE",
+     "finish": "2026-08-24 17:00"
+    },
+    {
+     "short": "RAL08-RAIL",
+     "finish": "2026-07-23 17:00"
+    },
+    {
+     "short": "SCL09-SCHOOL",
+     "finish": "2026-06-21 18:00"
+    },
+    {
+     "short": "PIE10-PIPELI",
+     "finish": "2026-04-14 17:00"
+    },
+    {
+     "short": "DAE11-DATACE",
+     "finish": "2026-06-20 17:00"
+    },
+    {
+     "short": "ROD12-ROAD",
+     "finish": "2026-04-01 17:00"
+    },
+    {
+     "short": "HOL13-HOSPIT",
+     "finish": "2026-08-03 17:00"
+    },
+    {
+     "short": "WID14-WIND",
+     "finish": "2026-09-22 18:00"
+    },
+    {
+     "short": "WAR15-WATER",
+     "finish": "2026-08-20 17:00"
+    },
+    {
+     "short": "ITT16-ITROLL",
+     "finish": "2026-04-09 17:00"
+    },
+    {
+     "short": "SHN17-SHUTDO",
+     "finish": "2026-09-09 17:30"
+    },
+    {
+     "short": "FIT18-FITOUT",
+     "finish": "2026-06-17 17:00"
+    },
+    {
+     "short": "BRE19-BRIDGE",
+     "finish": "2026-09-02 17:30"
+    },
+    {
+     "short": "RAL20-RAIL",
+     "finish": "2026-09-14 17:30"
+    },
+    {
+     "short": "SCL21-SCHOOL",
+     "finish": "2026-09-23 17:30"
+    },
+    {
+     "short": "PIE22-PIPELI",
+     "finish": "2026-06-16 17:30"
+    },
+    {
+     "short": "DAE23-DATACE",
+     "finish": "2026-07-11 17:00"
+    },
+    {
+     "short": "ROD24-ROAD",
+     "finish": "2026-07-21 18:00"
+    },
+    {
+     "short": "HOL25-HOSPIT",
+     "finish": "2026-03-24 18:00"
+    },
+    {
+     "short": "WID26-WIND",
+     "finish": "2026-04-06 17:00"
+    },
+    {
+     "short": "WAR27-WATER",
+     "finish": "2026-06-01 17:00"
+    },
+    {
+     "short": "ITT28-ITROLL",
+     "finish": "2026-08-20 17:00"
+    },
+    {
+     "short": "SHN29-SHUTDO",
+     "finish": "2026-07-31 17:00"
+    },
+    {
+     "short": "FIT30-FITOUT",
+     "finish": "2026-08-24 17:00"
+    },
+    {
+     "short": "BRE31-BRIDGE",
+     "finish": "2026-06-01 18:00"
+    },
+    {
+     "short": "RAL32-RAIL",
+     "finish": "2026-04-20 17:30"
+    },
+    {
+     "short": "SCL33-SCHOOL",
+     "finish": "2026-03-14 17:00"
+    },
+    {
+     "short": "PIE34-PIPELI",
+     "finish": "2026-08-13 17:30"
+    },
+    {
+     "short": "DAE35-DATACE",
+     "finish": "2028-12-09 17:00"
+    },
+    {
+     "short": "ROD36-ROAD",
+     "finish": "2029-07-19 17:30"
+    },
+    {
+     "short": "HOL37-HOSPIT",
+     "finish": "2028-10-14 17:00"
+    },
+    {
+     "short": "WID38-WIND",
+     "finish": "2028-06-08 17:00"
+    },
+    {
+     "short": "WAR39-WATER",
+     "finish": "2028-01-24 17:00"
+    },
+    {
+     "short": "ITT40-ITROLL",
+     "finish": "2028-01-25 17:00"
+    },
+    {
+     "short": "SHN41-SHUTDO",
+     "finish": "2028-09-20 17:00"
+    },
+    {
+     "short": "FIT42-FITOUT",
+     "finish": "2028-02-24 18:00"
+    },
+    {
+     "short": "BRE43-BRIDGE",
+     "finish": "2027-11-23 18:00"
+    },
+    {
+     "short": "RAL44-RAIL",
+     "finish": "2028-04-05 17:00"
+    },
+    {
+     "short": "SCL45-SCHOOL",
+     "finish": "2028-02-09 18:00"
+    },
+    {
+     "short": "PIE46-PIPELI",
+     "finish": "2027-09-08 17:30"
+    },
+    {
+     "short": "DAE47-DATACE",
+     "finish": "2027-07-10 18:00"
+    },
+    {
+     "short": "ROD48-ROAD",
+     "finish": "2027-02-26 18:00"
+    }
+   ]
+  },
+  "p6-14": {
+   "sha256": "7a0b526a21cdb41493c60fc79d905d4e480b771493d92eeca0cc2fcd7c19ef75",
+   "bytes": 135245,
+   "activities": 83,
+   "projects": [
+    {
+     "short": "ROD01-ROAD",
+     "finish": "2026-05-27 17:00"
+    },
+    {
+     "short": "ROD02-ROAD",
+     "finish": "2026-03-12 17:00"
+    },
+    {
+     "short": "ROD03-ROAD",
+     "finish": "2027-09-10 17:00"
+    }
+   ]
+  }
+ }
+}

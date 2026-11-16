@@ -81,3 +81,4 @@ docs/design/home-tab-canvas/renders/
 
 # one-file offline copy of the landing site (node site/bundle.mjs)
 site/out/
+demos/out/

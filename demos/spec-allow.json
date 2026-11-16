@@ -1,0 +1,6 @@
+{
+  "note": "T-DEMO-02 T4 allowances: generic strings our own files share with a slot's `strings` because P6 or the app's own XER writer emits them. Each entry: the SHA-256 of the normalised string, the string, and where app/src writes it. test:demos-clean checks every entry.",
+  "allow": [
+    { "sha256": "72cc666d35e604ce16938c7a934607c600babe16584bc572e966e88e0007c825", "string": "(#1.1)", "where": "app/src/engine/engine.js:1844", "why": "P6 negative-currency format code (CURRTYPE.neg_curr_fmt_type), the P6 schema default the app's toXER writes" }
+  ]
+}

@@ -7,6 +7,8 @@ import { getLocale } from '../../../i18n/index.js';
 import { tr, useLocale, Sheet, useMe, refreshMe, useSignIn } from './base.jsx';
 import { PACKS, packOf, METHODS, methodsFor, fixMethod, formatRp, formatPackCredits, formatCredits, walletOf, split, PLAN_ORDER, PLAN_LINES, planPrice } from './logic.js';
 import { bestEffort } from '../../../util/safe.js';
+import { groupOf, contactLink } from '../../../billing/catalog.js';
+import { formatMoney } from '../../../billing/plans.js';
 
 const POLL_MS = 2000;
 const pad = (n) => String(n).padStart(2, '0');
@@ -203,7 +205,31 @@ function PlansView({ me, onClose, onBack, onUpgrade }) {
       })}
       <p className="c-plf"><b>{tr('ws.cbill.pl_every_b')}</b> {tr('ws.cbill.pl_every')}</p>
       <p className="c-plf"><b>{tr('ws.cbill.pl_nolimit_b')}</b> {tr('ws.cbill.pl_nolimit')}</p>
+      {['contract', 'cloud'].map(g => (
+        <section key={g} className="c-cat" aria-labelledby={'cbill-cat-h-' + g} data-testid={'cbill-cat-' + g}>
+          <h3 id={'cbill-cat-h-' + g}>{tr('ws.cbill.cat_' + g + '_h')}</h3>
+          <p className="c-small">{tr('ws.cbill.cat_' + g + '_note')}</p>
+          {groupOf(g).map(o => <CatalogCard key={o.id} o={o} />)}
+        </section>))}
+      {contactLink('planner') ? null : <p className="c-small" id="cbill-contact-soon" data-testid="cbill-contact-soon">{tr('ws.cbill.cat_contact_soon')}</p>}
     </Sheet>);
+}
+
+// Contract and Solvarium Cloud options (billing/catalog.js): shown, never checked out. "Talk to us" opens mail once SALES_CONTACT is set.
+const PERIOD = { year: 'ws.cbill.cat_a_year', 'one-off': 'ws.cbill.cat_one_off' };
+function CatalogCard({ o }) {
+  const nm = tr(o.nameKey), usd = o.prices && o.prices.USD, idr = o.prices && o.prices.IDR, link = contactLink(o.id);
+  const cta = o.checkout === 'quote' ? tr(o.id === 'pilot' ? 'ws.cbill.cat_pilot_cta' : 'ws.cbill.cat_talk') : null;
+  const price = usd ? (o.from ? tr('ws.cbill.cat_from', { price: formatMoney(usd.amount, 'USD') }) : formatMoney(usd.amount, 'USD')) : tr(o.status === 'packs' ? 'ws.cbill.cat_by_packs' : 'ws.cbill.cat_unpriced');
+  return (
+    <div className="c-pl" role="group" aria-label={tr('ws.cbill.plan_aria', { name: nm })} data-testid={'cbill-opt-' + o.id}>
+      <div className="h"><b>{nm}</b>{o.draft ? <em>{tr('ws.cbill.cat_draft')}</em> : null}
+        <span className="pz">{price}<small>{usd ? tr(o.perSeat ? 'ws.cbill.cat_per_user_year' : PERIOD[o.period]) : ''}</small></span></div>
+      {idr && idr.approx ? <span className="c-small">{tr('ws.cbill.cat_approx', { price: formatMoney(idr.amount, 'IDR') })}</span> : null}
+      <ul>{o.seats > 1 ? <li>{tr('ws.cbill.cat_up_to', { n: o.seats })}</li> : null}{o.lines.map(k => <li key={k}>{tr(k)}</li>)}</ul>
+      {!cta ? null : link ? <a className="bt" href={link} data-testid={'cbill-talk-' + o.id}>{cta}</a>
+        : <button type="button" className="bt" aria-disabled="true" aria-describedby="cbill-contact-soon" onClick={e => e.preventDefault()} data-testid={'cbill-talk-' + o.id}>{cta}</button>}
+    </div>);
 }
 
 // ---------------------------------------------------------------- usage

@@ -221,6 +221,9 @@ const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs tes
 const RUNNER = 'group alias of scripts/run-tests.mjs (CODE-15); every suite of the group is a CI step or listed here';
 const UI = 'browser smoke against a dev server on UI_URL; run locally (CLAUDE.md UI smoke list)';
 export const NOT_IN_CI = {
+  'test:demos-spec': 'owner 2026-11-15: GitHub Actions not used; run locally',
+  'test:demos-clean': 'owner 2026-11-15: GitHub Actions not used; run locally',
+  'test:pricing-catalog': 'owner 2026-11-15: GitHub Actions not used; run locally',
   'test:ui-props:long': 'the 5 minute Bombadil run. .github/workflows/poteto-gate.yml runs the 45 second seeded run. This one is manual or nightly (workflow_dispatch on that workflow with a long job).',
   'test:chat-billing-ui': 'browser suite, starts its own vite (port 33152) and Chromium; run locally',
   'test:home-chat-ui': UI,
