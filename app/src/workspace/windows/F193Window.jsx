@@ -7,7 +7,7 @@ import { Root, Strip, Panel, Btn, Seg, Check, Note, Tag } from './c02ui.jsx';
 import { clearFilter } from '../logic/appOps.js';
 import { cleanCanvas, addBlock, moveBlock, resizeBlock, setShape, setText, renameBlock, removeBlock, tieTasks, untieTasks, blocksOf, addSequence, removeSequence,
   sequenceChains, setImage, setLock, setPage, setSnap, blocksFromProperty, BOARD, GRID, TEXT_MIN, TEXT_MAX, MIN_SIZE } from '../../site/canvas.js';
-import { blockPaint, readable, stepDay, groupByBlock, filterByBlocks, staleTies, applySequence } from '../../site/paint.js';
+import { blockPaint, readable, stepDay, groupByBlock, filterByBlocks, staleTies, applySequence, STATUS_COLOURS } from '../../site/paint.js';
 import { extOf, computeTable, display } from '../logic/userFields.js';
 import { solutionLapse } from '../../site/lapse.js';
 import { checkUpload, MAX_PAGES } from '../../site/upload.js';
@@ -76,7 +76,7 @@ export default function F193Window({ api }) {
     return () => clearInterval(id);
   }, [playing, unit, last]);
 
-  if (!project) return <Root testid="f193"><div style={{ padding: 16 }}>{t('none')}</div></Root>;
+  if (!project) return <Root testid="f193"><div className="sc-none">{t('none')}</div></Root>;
 
   const paint = blockPaint(lapseProject, lapseCpm, view, { by: lapse ? 'status' : view.by, day });
   const paintOf = (id) => paint.blocks.find(p => p.id === id);
@@ -157,7 +157,6 @@ export default function F193Window({ api }) {
       return { id: 't-' + id, label: id + ' ' + ((acts.get(id) || {}).name || '') + (other.length ? ' · ' + t('also_on', { names: other.map(nameOf).join(', ') }) : ''), run: () => api.select([id]) };
     });
     if (b.tasks.length) items.push({ id: 'zoom', label: t('zoom'), run: () => showOnGantt(b.tasks.filter(x => known.has(x)), b.name || b.id) });
-    else items.push({ id: 'none', label: t('no_tasks'), run: () => {} });
     api.contextMenu({ x: e.clientX, y: e.clientY, title: b.name || b.id, items });
   };
 
@@ -229,7 +228,7 @@ export default function F193Window({ api }) {
 
   return (
     <Root testid="f193">
-      <div className="sc" style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+      <div className="sc">
         <Strip title={t('title')} sub={t('sub')}>
           {img && img.name === SAMPLE_NAME ? <Tag testid="sc-sample">{t('sample')}</Tag> : null}
           <input ref={fileRef} type="file" hidden data-testid="sc-file" accept=".png,.jpg,.jpeg,.svg,.pdf,image/png,image/jpeg,image/svg+xml,application/pdf" onChange={(e) => { upload(e.target.files[0]); e.target.value = ''; }} />
@@ -279,7 +278,7 @@ export default function F193Window({ api }) {
                   return <line key={s.from + s.to} className="sc-seq" markerEnd="url(#sc-ar)" x1={x1 + dx / n * cut(a, 1)} y1={y1 + dy / n * cut(a, 1)} x2={x2 - dx / n * (cut(b, 1) + 3)} y2={y2 - dy / n * (cut(b, 1) + 3)} />;
                 })}
                 {view.blocks.map(b => {
-                  const p = paintOf(b.id) || { colour: '#A3A3A3' }, { fill, fg } = readable(p.colour), [cx, cy] = center(b);
+                  const p = paintOf(b.id) || { colour: STATUS_COLOURS.none }, { fill, fg } = readable(p.colour), [cx, cy] = center(b);
                   const label = (b.name || b.id) + (p.label ? ', ' + p.label : '') + ', ' + t('wd', { n: p.working == null ? 0 : p.working });
                   return (
                     <g key={b.id} className={'sc-blk' + (sel === b.id ? ' on' : '')} tabIndex={0} role="button" aria-pressed={sel === b.id} aria-label={label} data-testid={'sc-block-' + b.id}
@@ -289,7 +288,7 @@ export default function F193Window({ api }) {
                         : b.shape === 'custom' ? <polygon className="sc-shape" fill={fill} points={b.pts.map(([u, v]) => (b.x + u * b.w) + ',' + (b.y + v * b.h)).join(' ')} />
                           : <rect className="sc-shape" x={b.x} y={b.y} width={b.w} height={b.h} rx="4" fill={fill} />}
                       <text className="sc-txt" x={cx} y={cy - 6} fontSize={b.text.size} fill={fg}>{fit(b.text.value || b.name, b.w, b.text.size)}</text>
-                      {p.working != null ? <text className="sc-txt sc-days" x={cx} y={cy + 6 + b.text.size / 2} fill={fg}>{fit(dayText(p, lead) + ' · ' + dayText(p, other), b.w, 11)}</text> : null}
+                      {p.working != null ? <text className="sc-txt sc-days" x={cx} y={cy + 6 + b.text.size / 2} fill={fg}>{fit(dayText(p, lead) + ' · ' + dayText(p, other), b.w, 12)}</text> : null}
                     </g>
                   );
                 })}
@@ -332,14 +331,14 @@ export default function F193Window({ api }) {
           <div className="sc-side">
             <Panel testid="sc-inspector" title={t('block')}>
               {!blk ? <span className="sc-muted">{t('pick')}</span> : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div className="sc-stack">
                   <label className="sc-field"><span>{t('name')}</span><input type="text" data-testid="sc-name" disabled={dis} defaultValue={blk.name} key={blk.id + blk.name} onBlur={(e) => e.target.value !== blk.name && save(renameBlock(canvas, blk.id, e.target.value), 'edit')} /></label>
                   <div className="sc-field"><span>{t('shape')}</span><Seg testid="sc-shape" value={blk.shape} disabled={dis} onChange={(k) => save(setShape(canvas, blk.id, k), 'edit')} options={['rect', 'circle', 'custom'].map(k => ({ k, label: t('sh_' + k) }))} /></div>
                   <label className="sc-field"><span>{t('text')}</span><input type="text" data-testid="sc-text" disabled={dis} defaultValue={blk.text.value} key={blk.id + 'x' + blk.text.value} onBlur={(e) => e.target.value !== blk.text.value && save(setText(canvas, blk.id, e.target.value, blk.text.size), 'edit')} /></label>
                   <div className="sc-row">
-                    <label className="sc-field" style={{ width: 70 }}><span>{t('size')}</span><input type="number" data-testid="sc-size" min={TEXT_MIN} max={TEXT_MAX} disabled={dis} value={blk.text.size} onChange={(e) => save(setText(canvas, blk.id, blk.text.value, +e.target.value || TEXT_MIN), 'edit')} /></label>
-                    <label className="sc-field" style={{ width: 80 }}><span>{t('width')}</span><input type="number" data-testid="sc-w" step={GRID} min={MIN_SIZE} disabled={dis} value={blk.w} onChange={(e) => save(resizeBlock(canvas, blk.id, +e.target.value, blk.h), 'edit')} /></label>
-                    <label className="sc-field" style={{ width: 80 }}><span>{t('height')}</span><input type="number" data-testid="sc-h" step={GRID} min={MIN_SIZE} disabled={dis} value={blk.h} onChange={(e) => save(resizeBlock(canvas, blk.id, blk.w, +e.target.value), 'edit')} /></label>
+                    <label className="sc-field sc-field-size"><span>{t('size')}</span><input type="number" data-testid="sc-size" min={TEXT_MIN} max={TEXT_MAX} disabled={dis} value={blk.text.size} onChange={(e) => save(setText(canvas, blk.id, blk.text.value, +e.target.value || TEXT_MIN), 'edit')} /></label>
+                    <label className="sc-field sc-field-dim"><span>{t('width')}</span><input type="number" data-testid="sc-w" step={GRID} min={MIN_SIZE} disabled={dis} value={blk.w} onChange={(e) => save(resizeBlock(canvas, blk.id, +e.target.value, blk.h), 'edit')} /></label>
+                    <label className="sc-field sc-field-dim"><span>{t('height')}</span><input type="number" data-testid="sc-h" step={GRID} min={MIN_SIZE} disabled={dis} value={blk.h} onChange={(e) => save(resizeBlock(canvas, blk.id, blk.w, +e.target.value), 'edit')} /></label>
                   </div>
                   <div className="sc-field"><span>{t('tasks')}</span>
                     {blk.tasks.length ? <ul className="sc-list" data-testid="sc-tasks">{blk.tasks.map(id => (
@@ -360,20 +359,20 @@ export default function F193Window({ api }) {
                   <li key={s.from + s.to}><b>{nameOf(s.from)}</b>→<b>{nameOf(s.to)}</b>
                     <button type="button" className="sc-x" disabled={dis} aria-label={t('seq_remove', { from: nameOf(s.from), to: nameOf(s.to) })} onClick={() => save(removeSequence(canvas, s.from, s.to), 'seq')}>×</button></li>))}</ul>
               ) : <span className="sc-muted">{t('seq_none')}</span>}
-              <div className="sc-row" style={{ marginTop: 8 }}><Btn testid="sc-apply" kind="primary" disabled={dis || !canvas.seq.length} onClick={apply}>{t('seq_apply')}</Btn></div>
+              <div className="sc-row sc-mt"><Btn testid="sc-apply" kind="primary" disabled={dis || !canvas.seq.length} onClick={apply}>{t('seq_apply')}</Btn></div>
             </Panel>
             <Panel testid="sc-group" title={t('group_t')}>
               {groups.groups.length ? (
                 <ul className="sc-list" data-testid="sc-group-list">{groups.groups.map(g => (
-                  <li key={g.id}><Check testid={'sc-tick-' + g.id} checked={ticked.includes(g.id)} onChange={(v) => setTicked(v ? [...ticked, g.id] : ticked.filter(x => x !== g.id))}>{g.name}</Check><span className="sc-muted" style={{ marginLeft: 'auto' }}>{t('group_n', { n: g.ids.length })}</span></li>))}</ul>
+                  <li key={g.id}><Check testid={'sc-tick-' + g.id} checked={ticked.includes(g.id)} onChange={(v) => setTicked(v ? [...ticked, g.id] : ticked.filter(x => x !== g.id))}>{g.name}</Check><span className="sc-muted sc-push">{t('group_n', { n: g.ids.length })}</span></li>))}</ul>
               ) : <span className="sc-muted">{t('group_none')}</span>}
               {groups.groups.length ? <span className="sc-muted">{t('ungrouped', { n: groups.ungrouped.length })}</span> : null}
-              {stale.length ? <Note kind="warn" testid="sc-stale" style={{ marginTop: 6 }}>{t('stale', { n: stale.length })}</Note> : null}
-              <div className="sc-row" style={{ marginTop: 8 }}>
+              {stale.length ? <div className="sc-stale"><Note kind="warn" testid="sc-stale">{t('stale', { n: stale.length })}</Note></div> : null}
+              <div className="sc-row sc-mt">
                 <Btn testid="sc-group-gantt" disabled={!groups.groups.length} onClick={() => groupGantt('block')}>{t('group_gantt')}</Btn>
                 <Btn testid="sc-group-wbs" onClick={() => groupGantt('wbs')}>{t('group_wbs')}</Btn>
               </div>
-              <div className="sc-row" style={{ marginTop: 8 }}>
+              <div className="sc-row sc-mt">
                 <Btn testid="sc-filter" kind="primary" disabled={!filterIds || !filterIds.size} title={!filterIds ? t('filter_none') : ''} onClick={() => showOnGantt([...filterIds], ticked.map(nameOf).join(', '))}>{t('filter_show')}</Btn>
                 <Btn testid="sc-filter-all" onClick={() => api.app && clearFilter(api.app)}>{t('filter_all')}</Btn>
               </div>

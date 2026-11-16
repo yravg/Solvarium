@@ -1,7 +1,9 @@
-/* G36 site canvas pane (docs/design/site-canvas). Tokens from styles.css only; block fills are data colours set inline. */
-.sc { container-type: inline-size; }
+/* G36 site canvas pane (docs/design/site-canvas). Chrome tokens from styles.css; block fills are data colours from site/tokens.css. */
+@import '../../site/tokens.css';
+.sc { container-type: inline-size; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.sc-none { padding: 16px; }
 .sc-bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); }
-.sc-bar .sc-lbl { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.sc-bar .sc-lbl { font-family: var(--font-mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .sc-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 10px; padding: 10px; overflow: auto; }
 .sc-left { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .sc-side { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -14,7 +16,7 @@
 .sc-blk:hover .sc-shape { stroke-width: 2.5; }
 .sc-blk:focus-visible .sc-shape, .sc-blk.on .sc-shape { stroke: var(--accent); stroke-width: 3.5; }
 .sc-txt { font-family: var(--font-sans); font-weight: 600; pointer-events: none; text-anchor: middle; dominant-baseline: central; }
-.sc-days { font-family: var(--font-mono); font-size: 11px; font-weight: 500; }
+.sc-days { font-family: var(--font-mono); font-size: 12px; font-weight: 500; }
 .sc-seq { stroke: var(--text); stroke-width: 2.5; fill: none; }
 .sc-arrow { fill: var(--text); }
 .sc-draw { fill: var(--accent); fill-opacity: .15; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 4; }
@@ -23,21 +25,27 @@
 .sc-empty b { color: var(--text); font-size: 13px; }
 .sc-empty .sc-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
 .sc-drop { outline: 2px dashed var(--accent); outline-offset: -4px; }
-.sc-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 11.5px; color: var(--text); }
+.sc-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; color: var(--text); }
 .sc-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; border: 1px solid var(--line-2); }
 .sc-tl { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 .sc-tl input[type=range] { flex: 1 1 140px; min-width: 100px; accent-color: var(--accent); }
-.sc-tl .sc-date { font-family: var(--font-mono); font-size: 11.5px; color: var(--text); min-width: 80px; }
+.sc-tl .sc-date { font-family: var(--font-mono); font-size: 12px; color: var(--text); min-width: 80px; }
 .sc-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.sc-field > span { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.sc-field > span { font-family: var(--font-mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .sc-field input[type=text], .sc-field input[type=number] { height: 26px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--panel); color: var(--text); padding: 0 7px; font-family: var(--font-mono); font-size: 12px; min-width: 0; }
+.sc-field-size { width: 70px; }
+.sc-field-dim { width: 80px; }
+.sc-stack { display: flex; flex-direction: column; gap: 8px; }
+.sc-mt { margin-top: 8px; }
+.sc-stale { margin-top: 6px; }
+.sc-push { margin-left: auto; }
 .sc-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .sc-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
 .sc-list li { display: flex; gap: 8px; align-items: center; padding: 2px 4px; border-radius: 4px; }
 .sc-list li b { font-family: var(--font-mono); font-weight: 600; }
 .sc-x { margin-left: auto; border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1; padding: 2px 6px; border-radius: 4px; }
 .sc-x:hover, .sc-x:focus-visible { color: var(--bad-ink); background: var(--card-2); }
-.sc-muted { color: var(--muted); font-size: 11.5px; }
+.sc-muted { color: var(--muted); font-size: 12px; }
 @container (max-width: 700px) {
   .sc-main { grid-template-columns: minmax(0, 1fr); }
 }

@@ -1,11 +1,13 @@
 // Builds the chat-shell canvas: boards CH01-CH06 (worker A), B's CH07-CH14 when their modules load, cover, Index, canvas.json and the PRD matrix.
 // Run: node build.mjs (from this folder). Boards of worker B come from boards-settings*.mjs; a missing or throwing file is skipped with a warning.
 import { writeFileSync, mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { page } from './chat-ui.mjs';
 import { ROWS, BOARD_NAMES } from './chat-rows.mjs';
 import { boards as aBoards } from './boards-chat.mjs';
 
-const R = 'project';
+const HERE = fileURLToPath(new URL('.', import.meta.url));
+const R = HERE + 'project';
 const W = 1640, gx = 80;
 mkdirSync(R, { recursive: true });
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -84,5 +86,5 @@ const sec = Object.keys(BOARD_NAMES).map(id => {
   const bd = boards.find(x => x.id === id);
   return `## ${id} ${BOARD_NAMES[id]}${bd ? ` (\`${bd.file}\`)` : ''}\n\n| Row | Status | Story | Source | Exists | Missing | How checked |\n|---|---|---|---|---|---|---|\n` + ROWS.filter(r => r[1] === id).map(r => `| ${r[0]} | ${ST[r[2]]} | ${cell(r[3])} | ${cell(r[4])} | ${cell(r[5])} | ${cell(r[6])} | ${cell(r[7])} |`).join('\n');
 }).join('\n\n');
-writeFileSync('../../requirements/chat-shell.prd.md', head + sec + '\n');
+writeFileSync(HERE + '../../requirements/chat-shell.prd.md', head + sec + '\n');
 console.log(`${boards.length} boards, ${stories.length} stories, ${Object.keys(b).length} canvas entries`);
