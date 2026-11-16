@@ -1,6 +1,6 @@
 // Browser smoke for the nine-group navigation (PRD nav-merge, rows NAV-001 .. NAV-008), written against the signed-off spec
 // docs/plans/nav-merge/ia.json and docs/plans/nav-merge-blueprint.md "Stage 1". It FAILS on today's 14-group header on purpose.
-// Contract: reads UI_URL (default http://localhost:33033/), opens one clean browser profile per width (1440, 1280), prints one
+// Contract: reads UI_URL (default http://localhost:33033/), opens one clean browser profile per width (1440, 1360), prints one
 // PASS / FAIL / SKIP line per check with what was seen, then a summary. Exit code 1 on any FAIL. A SKIP is never counted as a pass
 // (the summary lists it apart) and the suite uses none unless a precondition outside the app is missing.
 // Server convention (as test-ws-w2-ui / test-fuse-ribbon-ui): a dev server started with SOLV_API_URL pointing nowhere, so no sign-in page:
@@ -13,7 +13,8 @@ import { fileURLToPath } from 'node:url';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033/';
 const IA = JSON.parse(readFileSync(fileURLToPath(new URL('../../docs/plans/nav-merge/ia.json', import.meta.url)), 'utf8'));
-const GROUPS = IA.groups.map(g => g.id); // ia.json order: home plan schedule analyse report assist addins community learn
+const SIGNED = IA.groups.map(g => g.id); // ia.json stays the 14 Nov nine-group sign-off
+const GROUPS = [...SIGNED.slice(0, SIGNED.indexOf('learn')), 'teams', 'learn']; // ADR 0010 inserts Teams before Learn
 const REMOVED = ['mode', 'fuse', 'resources', 'risk', 'model', 'new'];
 // the URL names a screen as its label does (state/viewUrl.js HASH_NAME); per group, every #tab= value that belongs to it (internal key, label name, spec key)
 const HASH_OF = {
@@ -25,6 +26,7 @@ const HASH_OF = {
   assist: ['agent', 'models'],
   addins: ['addins'],
   community: ['community'],
+  teams: ['teamchat'],
   learn: ['featuremap', 'tutorials', 'how-it-works', 'how', 'new', 'whatsnew'],
 };
 // every old route and the screen that must still open (any hash that names a screen of that group is fine, a 404 or a blank is not)
@@ -106,9 +108,9 @@ async function suite(browser, width) {
   const W = width + 'px';
   const { ctx, pg } = await open(browser, width);
 
-  // 1. exactly nine header groups, ia.json order, no More menu
+  // 1. exactly ten header groups, Teams after Community, no More menu (both widths are at or above 1360 px, ADR 0010)
   const gb = await groupButtons(pg), ids = gb.map(b => b.id);
-  check(ids.length === 9 && ids.every((x, i) => x === GROUPS[i]), `${W} header: exactly nine group buttons in ia.json order`, `saw ${ids.length}: ${ids.join(' ')}`);
+  check(ids.length === GROUPS.length && ids.every((x, i) => x === GROUPS[i]), `${W} header: exactly ten group buttons, Teams after Community`, `saw ${ids.length}: ${ids.join(' ')}`);
   const more = await pg.locator(T('hdr-more')).count();
   check(more === 0, `${W} header: no More menu`, more ? 'hdr-more exists' : 'none');
   const past = gb.filter(b => b.box[1] > width);
@@ -194,7 +196,7 @@ async function suite(browser, width) {
 }
 
 const browser = await chromium.launch();
-try { for (const w of [1440, 1280]) { console.log(`\n== ${w}px ==`); await suite(browser, w); } }
+try { for (const w of [1440, 1360]) { console.log(`\n== ${w}px ==`); await suite(browser, w); } }
 catch (e) { line('FAIL', 'suite ran to the end', 'crashed: ' + String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')); }
 await browser.close();
 console.log(`\n${pass} PASS, ${fail} FAIL, ${skip} SKIP (a SKIP is not a pass)`);

@@ -114,6 +114,37 @@ console.log('migrations');
   }
 }
 
+console.log('team chat schema (044)');
+{
+  const org = await acct(db, 'teamchat org');
+  await db.run("INSERT INTO users (id, email, created_at) VALUES ('tc-u', 'tc@example.com', ?)", NOW);
+  const team = await db.get("INSERT INTO tc_teams (id, org_id, app, scope_ref, name, created_at) VALUES ('tm1', ?, 'solvarium', 'project:p1', 'Project one', ?) RETURNING id", org, NOW);
+  ok(team && team.id === 'tm1', 'tc_teams accepts one project team');
+  const again = await failsWith(() => db.run("INSERT INTO tc_teams (id, org_id, app, scope_ref, name, created_at) VALUES ('tm2', ?, 'solvarium', 'project:p1', 'Project one again', ?)", org, NOW));
+  ok(!!again && db.isUnique(again), 'one team per project: (org, app, scope_ref) is unique');
+  await db.run("INSERT INTO tc_channels (id, team_id, kind, name, created_by, created_at) VALUES ('ch1', 'tm1', 'public', 'general', 'tc-u', ?)", NOW);
+  await db.run("INSERT INTO tc_channel_members (channel_id, user_id, role) VALUES ('ch1', 'tc-u', 'admin')");
+  await db.run("INSERT INTO tc_posts (id, channel_id, user_id, body, client_msg_id, created_at) VALUES ('post1', 'ch1', 'tc-u', 'hello', 'client-1', ?)", NOW);
+  const dup = await failsWith(() => db.run("INSERT INTO tc_posts (id, channel_id, user_id, body, client_msg_id, created_at) VALUES ('post2', 'ch1', 'tc-u', 'again', 'client-1', ?)", NOW));
+  ok(!!dup && db.isUnique(dup), 'client_msg_id is unique per channel and user');
+  const replay = await db.get('SELECT id FROM tc_posts WHERE channel_id = ? AND user_id = ? AND client_msg_id = ?', 'ch1', 'tc-u', 'client-1');
+  ok(replay && replay.id === 'post1', 'the first post is the one a replay finds');
+  const blank = await db.run("INSERT INTO tc_posts (id, channel_id, user_id, body, created_at) VALUES ('post3', 'ch1', 'tc-u', 'no client id', ?)", NOW);
+  ok(blank.changes === 1, 'a post with no client_msg_id is stored');
+  const long = await failsWith(() => db.run("INSERT INTO tc_posts (id, channel_id, user_id, body, created_at) VALUES ('post4', 'ch1', 'tc-u', ?, ?)", 'x'.repeat(4001), NOW));
+  ok(!!long && /check/i.test(long.message), 'a post body over 4,000 characters is refused');
+  const badKind = await failsWith(() => db.run("INSERT INTO tc_channels (id, team_id, kind, created_at) VALUES ('ch-bad', 'tm1', 'room', ?)", NOW));
+  ok(!!badKind && /check/i.test(badKind.message), 'a channel kind outside public, private, dm and gdm is refused');
+  await db.run("INSERT INTO tc_guests (id, org_id, email, external_org, invited_by, expires_at, status, created_at) VALUES ('g1', ?, 'guest@example.com', 'Vendor: Example', 'tc-u', ?, 'invited', ?)", org, '2027-02-13T00:00:00.000Z', NOW);
+  await db.run("INSERT INTO tc_push_subscriptions (id, user_id, endpoint, p256dh, auth, created_at) VALUES ('ps1', 'tc-u', 'https://push.example/1', 'k', 'a', ?)", NOW);
+  await db.run("INSERT INTO tc_hosting (org_id, mode, updated_at) VALUES (?, 'A', ?)", org, NOW);
+  const badMode = await failsWith(() => db.run("UPDATE tc_hosting SET mode = 'D' WHERE org_id = ?", org));
+  ok(!!badMode && /check/i.test(badMode.message), 'a hosting mode outside A, B and C is refused');
+  await db.run("INSERT INTO tc_bridge_map (id, org_id, local_kind, local_id, direction) VALUES ('b1', ?, 'channel', 'ch1', 'notify')", org);
+  const tables = await db.tables();
+  ok(['tc_teams', 'tc_channels', 'tc_channel_members', 'tc_posts', 'tc_thread_follow', 'tc_reactions', 'tc_files', 'tc_pins', 'tc_saves', 'tc_guests', 'tc_push_subscriptions', 'tc_hosting', 'tc_bridge_map'].every(n => tables.includes(n)), 'every tc_ table from the migration is present');
+}
+
 console.log('append-only tables');
 {
   const ac = await acct(db, 'audit');
