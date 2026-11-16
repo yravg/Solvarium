@@ -48,6 +48,8 @@ docs
 *.md
 # the Help screen imports it at build time (app/src/help/HelpHost.jsx ?raw)
 !CHANGELOG.md
+# UpdatesPage.jsx imports it at build time (?raw)
+!NOTICE-ai-capabilities.md
 # Rust engine build output (the wasm stage of deploy/Dockerfile builds engine-rs/ itself)
 engine-rs/target
 engine-rs/crates/solvarium-desktop/target
