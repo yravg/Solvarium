@@ -10,6 +10,7 @@ const INSTRUCTIONS = 'Solvarium scheduling engine. From any app, the quickest ca
   + 'then analyse it by its project id: solv.schedule.cpm / level / optimize / drag / health, solv.risk.montecarlo, solv.changeset.preview. '
   + 'For many what-if scenarios: solv.scenario.generate (factors x options) then run / rank / book, or solv.scenario.study in one call; the book is an Excel workbook with one vessel-Gantt sheet per scenario. '
   + 'Generative scheduling: solv.gen.generate builds a realistic project for an industry, solv.gen.enrich proposes what a sparse one is missing, solv.gen.evaluate scores realism. '
+  + 'Product knowledge for other apps: solv.catalog.summary / regions / search / get / shell expose the feature registry, UI surface map, and the full workspace shell atlas (rail, menus, ribbon, left/right/bottom panels, docks). '
   + 'solv.chart.items gives items for yra.chart.create (yraverageMilestone). Nothing here changes a source file; staged copies live in the bridge workspace.';
 
 const PROMPTS = [
@@ -27,6 +28,9 @@ const PROMPTS = [
   { name: 'milestone-chart', title: 'Milestone chart in yraverageMilestone', description: 'Send a Solvarium schedule to yraverageMilestone as a milestone chart.',
     arguments: [{ name: 'project', description: 'staged project id', required: true }, { name: 'engine', description: 'cpm or airl', required: false }],
     text: a => `Call solv.chart.items { project: "${a.project}", engine: "${a.engine || 'cpm'}" }. Pass its items and today to yra.chart.create (yraverageMilestone MCP server), then call yra.chart.render { project: <the new chart project>, style: "auto" } and give the user the result.` },
+  { name: 'product-catalog', title: 'Solvarium UI and feature catalog', description: 'Map Solvarium features and shell UI (menu, ribbon, panels, rail, docks) for another app or a monitoring agent.',
+    arguments: [{ name: 'q', description: 'optional search text (feature id, title, control testid)', required: false }, { name: 'region', description: 'optional UI region: menu_ribbon | left_panel | right_panel | bottom_panel | screen | window | context_menu | switcher | other', required: false }],
+    text: a => `Use the Solvarium product catalog to copy or monitor Solvarium UI.\n1. solv.catalog.summary for counts.\n2. solv.catalog.regions for shell layout and region control counts.\n3. solv.catalog.shell { section: "ux" } for left/top/right/bottom behaviours; "navigation" for act flows; "features" for every feature how-to-open; "style" for CSS tokens; "panels"|"menu"|"ribbon"|"full" for structure.\n4. solv.catalog.search${a.q || a.region ? ' with ' + [a.q && ('q: "' + a.q + '"'), a.region && ('region: "' + a.region + '"')].filter(Boolean).join(', ') : ''} for matching features and controls.\n5. solv.catalog.get { id } for one feature or control.\nFollow docs/reference/solvarium-latest/COPY-PLAYBOOK.md when rebuilding chrome in another app.` },
 ];
 
 const GUIDE = `# Solvarium bridge (solv.*)\n\nBridge ${BRIDGE_VERSION}. Every tool takes ids, inline text or an inbox file name, never a path.\n\n` +
@@ -42,11 +46,17 @@ export function createMcpHandler(bridge, ctx = {}) {
     { uri: 'solv://guide', name: 'guide', title: 'How to use the Solvarium bridge', mimeType: 'text/markdown' },
     { uri: 'solv://manifest', name: 'manifest', title: 'Tool manifest (names, versions, schema hashes)', mimeType: 'application/json' },
     { uri: 'solv://projects', name: 'projects', title: 'Staged projects', mimeType: 'application/json' },
+    { uri: 'solv://catalog/summary', name: 'catalog-summary', title: 'Feature and UI catalog summary', mimeType: 'application/json' },
+    { uri: 'solv://catalog/regions', name: 'catalog-regions', title: 'UI regions and shell layout', mimeType: 'application/json' },
+    { uri: 'solv://catalog/shell', name: 'catalog-shell', title: 'Workspace shell atlas (rail, menus, ribbon, panels, docks)', mimeType: 'application/json' },
   ];
   async function read(uri) {
     if (uri === 'solv://guide') return { uri, mimeType: 'text/markdown', text: GUIDE };
     if (uri === 'solv://manifest') return { uri, mimeType: 'application/json', text: JSON.stringify(bridge.manifest(), null, 2) };
     if (uri === 'solv://projects') return { uri, mimeType: 'application/json', text: JSON.stringify(await bridge.call('solv.project.list', {}, ctx)) };
+    if (uri === 'solv://catalog/summary') return { uri, mimeType: 'application/json', text: JSON.stringify(await bridge.call('solv.catalog.summary', {}, ctx)) };
+    if (uri === 'solv://catalog/regions') return { uri, mimeType: 'application/json', text: JSON.stringify(await bridge.call('solv.catalog.regions', {}, ctx)) };
+    if (uri === 'solv://catalog/shell') return { uri, mimeType: 'application/json', text: JSON.stringify(await bridge.call('solv.catalog.shell', { section: 'summary' }, ctx)) };
     const m = /^solv:\/\/project\/(p-[0-9a-f]{8})$/.exec(uri);
     if (m) return { uri, mimeType: 'application/json', text: JSON.stringify(await bridge.call('solv.project.get', { project: m[1], limit: 50 }, ctx)) };
     throw new BridgeError('not_found', 'no resource ' + uri);

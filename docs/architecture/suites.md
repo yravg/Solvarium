@@ -130,6 +130,12 @@ Moved verbatim from CLAUDE.md "Commands" on 2026-10-16. The hot commands (test:e
   plan (holiday, crane cap 1: CPM 2027-01-08, levelled 2027-01-12; SS / FF lags, SNET, cycle / unknown refusals, determinism), toolset-scoped
   keys, OAuth 2.1 (RFC 9728 / 8414 / 7591 metadata, PKCE S256, single-use code and nonce, rotating refresh, RFC 7009 revoke, hashes only),
   x-request-id, JSON access log without arguments, token-guarded `/metrics`, and the client SDK (`server/bridge/client.mjs`).
+- `npm run test:bridge-catalog` — bridge catalog layer (BRG-18 / BRG-19): `solv.catalog.summary` / `regions` / `search` / `get` / `shell` over `docs/registry/features.json`
+  and `surface.json` plus the workspace shell atlas (rail, menus, ribbon, panels, docks), MCP resources `solv://catalog/*`, prompt `product-catalog`, toolset `catalog`.
+- `npm run test:shell-map` — shell atlas (`server/bridge/shellMap.mjs`) and committed `docs/reference/solvarium-latest/shell.json` / explorer (`tools/shell-map.mjs --check`).
+- `npm run test:solvarium-plugin` — `/solvarium` plugin (`plugins/solvarium/`): CLI routes to catalog MCP tools and skill paths, Cursor/Claude skill and command files present, `.mcp.json` registers stdio.
+- `npm run test:skills-map` — interactive skills explorer (`docs/snapshots/skills-map.html`, `node tools/skills-map.mjs`): heatmap of every Claude/Cursor/plugin skill, slash commands and MCP tools; `--check` stays in sync.
+- `npm run test:solvarium-mcp-pkg` — SolvariumMCP zip/out package (`build-solvarium-mcp.mjs`): plugin root, ONE_SHOT/INSTALL, install-session lists catalog tools.
 - `test:contract-agreement` (CT-07): Contract tab Agreement + Milestones. Sample agreement seed (`makeAgreement`: every pack and library form valid, notice periods and schedule defaults from forms.js, blank real create) and every UI string key present in English and Indonesian.
 - `test:contract-data` (CT-04): Contract tab data. Every library contract has a forms row with unconfirmed clauses listed in `verify`, Exhibit C defaults run as an excChecks pack for every form, Exhibit A (6-12 unique items) for each of the 12 industry packs, default form is a valid library id.
 - `test:contract-exhibits` (CT-07): Contract tab Exhibit A scope view (seed, link coverage, validation, filter, CSV) and Exhibit C live run (schedule facts, form-default overrides, evidence and ticks, submission calendar).
