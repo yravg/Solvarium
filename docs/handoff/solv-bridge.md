@@ -25,9 +25,13 @@ Roadmap: [../roadmap/solv-bridge.md](../roadmap/solv-bridge.md). Peer standard: 
 | BRG-15 OAuth 2.1 | done | RFC 9728 / 8414 / 7591, PKCE S256 only, consent with a `solv_` key, rotating refresh, RFC 7009 revoke, hashes only (`server/bridge/oauth.mjs`) |
 | BRG-16 operations | done | `x-request-id` echo, JSON access log (no arguments), `GET /metrics` behind `SOLV_METRICS_TOKEN` |
 | BRG-17 client SDK | done | `server/bridge/client.mjs`: `createSolvClient`, `SolvError`, retries on 429 / 5xx / network |
+| BRG-18 feature + UI catalog (1.5.0) | done | `solv.catalog.summary` / `regions` / `search` / `get` over `docs/registry/features.json` + `surface.json`; shell layout from headerNav/panels; resources `solv://catalog/*`; prompt `product-catalog`; `test:bridge-catalog` |
+| BRG-19 workspace shell atlas (1.6.0) | done | `solv.catalog.shell` sections summary/chrome/menu/ribbon/panels/docks/**ux**/**navigation**/**features**/**style**/full; 482 features with how-to-open; panel UX behaviours; style tokens; `COPY-PLAYBOOK.md` + `shell-map.html`; `test:shell-map` + `test:bridge-catalog` |
 
 `node app/scripts/test-bridge.mjs`: 85 passed (90 with `YRA_MCP_CMD`).
 `node app/scripts/test-bridge-enterprise.mjs`: 59 passed.
+`node app/scripts/test-bridge-catalog.mjs`: catalog tools + MCP resources + shell atlas.
+`node app/scripts/test-shell-map.mjs`: shell atlas vs committed reference.
 
 See it: `./solv console` (or `node server/bridge/solv.mjs console`), then open http://127.0.0.1:55191. Claude desktop: launch config `solv-console` in `.claude/launch.json`.
 
@@ -58,6 +62,63 @@ CLI: `./solv tools`, `./solv help scenario study`, `./solv project import --data
 
 Env: `SOLV_BRIDGE_DIR` (workspace, default `.solv-bridge/`), `SOLV_BRIDGE_WRITE=1`, `SOLV_BRIDGE_LOG`, `SOLV_FREE_QUOTA`,
 `SOLV_RATE_LIMIT`, `SOLV_HTTP_MAX_BODY`, `SOLV_ALLOWED_ORIGINS`, `SOLV_HTTP_PUBLIC=1`, `SOLV_KEYS_FILE`.
+
+## Feature and UI catalog for other apps (BRG-18, 2026-11-16)
+
+Other apps (Clausarium, connectors) and monitoring agents read product knowledge without scraping the UI:
+
+```bash
+claude mcp add solvarium -- node /path/to/yravgSolvarium/server/bridge/stdio.mjs
+# or Cursor .mcp.json already points at server/bridge/stdio.mjs
+./solv catalog summary
+./solv catalog regions
+./solv catalog search --q "Gantt" --region menu_ribbon
+./solv key add clausarium --plan free --toolsets catalog
+```
+
+Tools: `solv.catalog.summary`, `solv.catalog.regions` (shell layout + region counts), `solv.catalog.search`, `solv.catalog.get`.
+Sources: `docs/registry/features.json`, `docs/registry/surface.json` (same as `npm run feature-map`). Bridge 1.5.0. Proof: `npm run test:bridge-catalog`.
+
+## `/solvarium` plugin (2026-11-16)
+
+Installable front door for agents and other apps: `plugins/solvarium/` (Claude plugin), mirrored into `.claude/commands/solvarium.md`, `.claude/skills/solvarium/`, `.cursor/skills/solvarium/`.
+
+```bash
+claude --plugin-dir plugins/solvarium
+/solvarium catalog summary
+/solvarium skills
+/solvarium skill coordinate
+node plugins/solvarium/scripts/solvarium.mjs call catalog get --id F01 --pretty
+# from Clausarium: SOLVARIUM_ROOT=/path/to/yravgSolvarium node …/solvarium.mjs …
+```
+
+Proof: `npm run test:solvarium-plugin`.
+
+## SolvariumMCP private package (2026-11-16)
+
+Installable plugin zip + folder for ORCA / Claude Code / Cursor / npm:
+
+```bash
+cd app && npm run build:solvarium-mcp
+# → /home/user/dev/Solvarium/SolvariumMCP
+# → dist/SolvariumMCP.zip
+SOLVARIUM_ROOT=$PWD/.. node ../SolvariumMCP/scripts/install-session.mjs
+claude --plugin-dir /home/user/dev/Solvarium/SolvariumMCP
+```
+
+One-shot agent prompt: `SolvariumMCP/ONE_SHOT.md`. Proof: `npm run test:solvarium-mcp-pkg`.
+Private GitHub `yravg/SolvariumMCP`: needs a PAT (`GH_TOKEN=… SolvariumMCP/scripts/publish-github.sh`). Deploy keys on this VPS only cover yravgSolvarium.
+
+## Skills map board (2026-11-16)
+
+Interactive heatmap of every Claude / Cursor / plugin skill, slash commands and MCP tools (development board, Clausarium `/live/` style):
+
+```bash
+node tools/skills-map-serve.mjs
+# http://127.0.0.1:33116/live/  or  docs/snapshots/skills-map.html
+```
+
+Rebuild: `node tools/skills-map.mjs`. Proof: `npm run test:skills-map`.
 
 ## Use Solvarium from another yravg app (BRG-13..17, 2026-11-15)
 

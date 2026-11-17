@@ -3,6 +3,13 @@
     "yraverage-hub": {
       "type": "http",
       "url": "http://localhost:49099/api/mcp"
+    },
+    "solvarium": {
+      "command": "node",
+      "args": ["server/bridge/stdio.mjs"],
+      "env": {
+        "SOLV_BRIDGE_WRITE": "0"
+      }
     }
   }
 }

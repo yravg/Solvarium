@@ -1,0 +1,3081 @@
+{
+  "generated": "2026-11-17",
+  "bridgeVersion": "1.6.0",
+  "counts": {
+    "skills": 26,
+    "commands": 5,
+    "mcpTools": 63,
+    "bySource": {
+      "claude": 14,
+      "cursor": 3,
+      "plugin": 2,
+      "skedy": 7
+    },
+    "byNoun": {
+      "book": 2,
+      "catalog": 5,
+      "changeset": 2,
+      "chart": 1,
+      "cpa": 4,
+      "dashboard": 11,
+      "datasets": 1,
+      "ext": 3,
+      "gen": 7,
+      "inbox": 1,
+      "plan": 2,
+      "project": 7,
+      "risk": 1,
+      "scenario": 6,
+      "schedule": 6,
+      "server": 1,
+      "store": 2,
+      "templates": 1
+    }
+  },
+  "skills": [
+    {
+      "id": "claude:card-labelling",
+      "name": "card-labelling",
+      "folder": "card-labelling",
+      "source": "claude",
+      "sourceLabel": "Claude skills",
+      "path": ".claude/skills/card-labelling/SKILL.md",
+      "description": "Use when you need a card or tracking code for a change (RS-<AREA>.<n>, ACC-<AREA>.<n>, RS-FLD, F-numbers, T-xx-yy Hub cards, HT-, W-), the next number in an area, a CHANGELOG entry, a commit footer, or a What's new tour entry.",
+      "lines": 87,
+      "bytes": 4147,
+      "headings": [
+        {
+          "level": 1,
+          "text": "Card labelling"
+        },
+        {
+          "level": 2,
+          "text": "Which code"
+        },
+        {
+          "level": 2,
+          "text": "Next number"
+        },
+        {
+          "level": 1,
+          "text": "RS areas: the last entry of the section is the highest number"
+        },
+        {
+          "level": 1,
+          "text": "any area: what landed on main"
+        },
+        {
+          "level": 2,
+          "text": "CHANGELOG entry (engine-rs)"
+        },
+        {
+          "level": 2,
+          "text": "Commit"
+        },
+        {
+          "level": 2,
+          "text": "What's new entry (user-visible changes only)"
+        },
+        {
+          "level": 2,
+          "text": "Registry"
+        },
+        {
+          "level": 2,
+          "text": "Done means"
+        }
+      ],
+      "mcpHints": [],
+      "slash": [
+        "/rust",
+        "/changelog",
+        "/main",
+        "/workspace",
+        "/registry",
+        "/features",
+        "/requirements",
+        "/src",
+        "/logic",
+        "/whatsnew",
+        "/coord",
+        "/whatsnew-add"
+      ],
+      "excerpt": "# Card labelling Model: rust-lang/rust tracking issues. **A card is an area and is never renumbered; a change is the area plus the next running number.** A fix to an area continues its card (`RS-CPM.3` after `RS-CPM.2`), it never opens a new one. ## Which code | Work | Code | Where the numbers live | |---|---|---| | Rust port and its gates | `RS-<AREA>.<n>`: CORE, CPM, AIRL, OPT, WASM, CLI, SPRJ, FLD, FUSE, GATE, SVC",
+      "playbooks": 0,
+      "principles": 0,
+      "references": 0,
+      "scripts": 0,
+      "command": false,
+      "richness": 0
+    },
+    {
+      "id": "claude:coordinate",
+      "name": "coordinate",
+      "folder": "coordinate",
+      "source": "claude",
+      "sourceLabel": "Claude skills",
+      "path": ".claude/skills/coordinate/SKILL.md",
+      "description": "Use before editing anything in this repo. Shows who holds which files, claims yours, and checks your commit does not touch another agent's work.",
+      "lines": 20,
+      "bytes": 2035,
+      "headings": [
+        {
+          "level": 1,
+          "text": "Coordinate with the other agents (Cursor, Claude Code, Hermes)"
+        }
+      ],
+      "mcpHints": [],
+      "slash": [
+        "/coord",
+        "/handoffs",
+        "/main",
+        "/index",
+        "/package"
+      ],
+      "excerpt": "# Coordinate with the other agents (Cursor, Claude Code, Hermes) Several agents edit this repo at once on one laptop. The live registry is shared by every worktree through `node tools/coord.mjs`. It lives in the git common dir, so it never dirties the tree and needs no commit. 1. **Look first:** `node tools/coord.mjs status`. Also read `docs/handoffs/` for the track you are on. If the main checkout shows uncommitted ",
+      "playbooks": 0,
+      "principles": 0,
+      "references": 0,
+      "scripts": 0,
+      "command": false,
+      "richness": 0
+    },
+    {
+      "id": "claude:crawl-live",
+      "name": "crawl-live",
+      "folder": "crawl-live",
+      "source": "claude",
+      "sourceLabel": "Claude skills",
+      "path": ".claude/skills/crawl-live/SKILL.md",
+      "description": "Use when you need the full list of what a running web app really offers (Solvarium on http://localhost:33033 by default) before writing a PRD, a mock-up or a test. Opens the app in Playwright, read-only, and records every button, field, select, table column, heading and test id per screen, sub-screen, tab and popup.",
+      "lines": 46,
+      "bytes": 3453,
+      "headings": [
+        {
+          "level": 1,
+          "text": "/crawl-live: record every control of the live app"
+        },
+        {
+          "level": 2,
+          "text": "Run"
+        },
+        {
+          "level": 2,
+          "text": "Read the result"
+        },
+        {
+          "level": 2,
+          "text": "Rules"
+        },
+        {
+          "level": 2,
+          "text": "Maintaining"
+        }
+      ],
+      "mcpHints": [],
+      "slash": [
+        "/crawl-live",
+        "/skills",
+        "/localhost",
+        "/app",
+        "/live-features",
+        "/prds",
+        "/ui-v3"
+      ],
+      "excerpt": "# /crawl-live: record every control of the live app The live app is the reference. Mock-ups, PRDs and coverage claims are checked against this record, never against memory. ## Run From the repo root (or any worktree; the app must be served, `start.bat` gives :33033): ``` node .claude/skills/crawl-live/crawl-live.mjs --out <dir> # full walk, about 13 min node .claude/skills/crawl-live/crawl-live.mjs --quick --out <dir",
+      "playbooks": 0,
+      "principles": 0,
+      "references": 0,
+      "scripts": 0,
+      "command": false,
+      "richness": 0
+    },
+    {
+      "id": "claude:feature-standard",
+      "name": "feature-standard",
+      "folder": "feature-standard",
+      "source": "claude",
+      "sourceLabel": "Claude skills",
+      "path": ".claude/skills/feature-standard/SKILL.md",
+      "description": "Use when building or changing a JavaScript / React feature, a pure logic module, a window, tab or panel, or any UI / UX work in app/. Applies the Rust-grade standard (contract first, pure core, typed results, determinism, hand-computed tests, a11y and i18n gates) so the feature can later move to Rust unchanged.",
+      "lines": 95,
+      "bytes": 6120,
+      "headings": [
+        {
+          "level": 1,
+          "text": "Feature standard (JS, React, UI / UX)"
+        },
+        {
+          "level": 2,
+          "text": "1. Contract first"
+        },
+        {
+          "level": 2,
+          "text": "2. Pure core, thin view"
+        },
+        {
+          "level": 2,
+          "text": "3. Typed results, visible errors"
+        },
+        {
+          "level": 2,
+          "text": "4. Deterministic"
+        },
+        {
+          "level": 2,
+          "text": "5. Tests"
+        },
+        {
+          "level": 2,
+          "text": "6. UI / UX rules"
+        },
+        {
+          "level": 2,
+          "text": "7. Ready to move to Rust"
+        },
+        {
+          "level": 2,
+          "text": "Client data"
+        },
+        {
+          "level": 2,
+          "text": "Commands (this machine, from `app/`)"
+        },
+        {
+          "level": 2,
+          "text": "Done means"
+        }
+      ],
+      "mcpHints": [],
+      "slash": [
+        "/src",
+        "/logic",
+        "/analysis",
+        "/workspace",
+        "/api",
+        "/npvirr",
+        "/scripts",
+        "/test-",
+        "/test-a11y-i18n",
+        "/i18n",
+        "/test-jsx-literals",
+        "/test-i18n-parity-rows"
+      ],
+      "excerpt": "# Feature standard (JS, React, UI / UX) Write every feature as if its core will be ported to Rust next month: then the port is a translation with a golden file, not a redesign. ## 1. Contract first Before code, write down in the module header (`//` block at the top of the logic file): - input: the exact JSON shape it reads (project fields, options), units (working days, minutes, hours, currency); - output: the JSON s",
+      "playbooks": 0,
+      "principles": 0,
+      "references": 0,
+      "scripts": 0,
+      "command": false,
+      "richness": 0
+    },
+    {
+      "id": "claude:roadmap-solvarium",
+      "name": "roadmap-solvarium",
+      "folder": "roadmap-solvarium",
+      "source": "claude",
+      "sourceLabel": "Claude skills",
+      "path": ".claude/skills/roadmap-solvarium/SKILL.md",
+      "description": "Sync this session with the Solvarium development roadmap before and after work. Reads the roadmap artifact, the Hub board, STATE.md, HANDOFF.md and the PRD coverage table, tells you what is Now, which gate is next and what the owner still owes. Also produces the Friday status brief and updates the roadmap. Use at session start, before picking work, after finishing a unit, and on Fridays.",
+      "lines": 61,
+      "bytes": 3664,
+      "headings": [
+        {
+          "level": 1,
+          "text": "/roadmap-solvarium"
+        },
+        {
+          "level": 2,
+          "text": "1. Sync (start of session)"
+        },
+        {
+          "level": 2,
+          "text": "2. During and after work"
+        },
+        {
+          "level": 2,
+          "text": "3. Friday brief"
+        },
+        {
+          "level": 2,
+          "text": "4. Change the roadmap"
+        },
+        {
+          "level": 2,
+          "text": "Rules"
+        }
+      ],
+      "mcpHints": [],
+      "slash": [
+        "/roadmap-solvarium",
+        "/claude",
+        "/artifact",
+        "/detvlbhau8rfp7d5nrk6sa",
+        "/handoff",
+        "/open-tickets",
+        "/coord",
+        "/requirements",
+        "/planlabai",
+        "/roadmap",
+        "/friday-brief",
+        "/session-start"
+      ],
+      "excerpt": "# /roadmap-solvarium One roadmap, many writers (Claude Code, Hermes, Cursor, the manager agent). This skill keeps them on the same page. Plan: Now / Next / Later, six two-week sprints, four gates. Commit to Now only. Where each fact lives (do not copy it elsewhere, read it from here): | Fact | Source | |---|---| | Plan, dates, gates, owner decisions, risks | Roadmap artifact: https://claude.ai/artifact/DeTvLBHAU8RfP7",
+      "playbooks": 0,
+      "principles": 0,
+      "references": 0,
+      "scripts": 0,
+      "command": false,
+      "richness": 0
+    },
+    {
+      "id": "claude:rust-dev",
+      "name": "rust-dev",
+      "folder": "rust-dev",
+      "source": "claude",
+      "sourceLabel": "Claude skills",
+      "path": ".claude/skills/rust-dev/SKILL.md",
+      "description": "Use when writing or changing Rust in engine-rs/ (a new crate or module, porting a JS function, the solvarium-wasm wrapper, wiring engineApi.js). Covers toolchain, lints, typed errors, determinism, crate layout, docs, golden-first porting and the JS fallback.",
+      "lines": 88,
+      "bytes": 6107,
+      "headings": [
+        {
+          "level": 1,
+          "text": "Rust development"
+        },
+        {
+          "level": 2,
+          "text": "Toolchain and workspace"
+        },
+        {
+          "level": 2,
+          "text": "Lints (workspace, never relaxed)"
+        },
+        {
+          "level": 2,
+          "text": "Errors"
+        },
+        {
+          "level": 2,
+          "text": "Determinism (the result must be byte-identical to the JS)"
+        },
+        {
+          "level": 2,
+          "text": "Crate layout"
+        },
+        {
+          "level": 2,
+          "text": "Porting a JS function (golden first)"
+        },
+        {
+          "level": 2,
+          "text": "Wiring into the app"
+        },
+        {
+          "level": 2,
+          "text": "Client data"
+        },
+        {
+          "level": 2,
+          "text": "Done means"
+        }
+      ],
+      "mcpHints": [],
+      "slash": [
+        "/cargo",
+        "/dockerfile",
+        "/src",
+        "/lib",
+        "/scripts",
+        "/gen-engine-golden",
+        "/golden",
+        "/engine",
+        "/engineapi",
+        "/test-engine-rs"
+      ],
+      "excerpt": "# Rust development ## Toolchain and workspace - Rust 1.99.1, edition 2024, `rust-version = \"1.99\"` in `engine-rs/Cargo.toml` `[workspace.package]`. The same pin is in `test.yml`, `desktop.yml` and `deploy/Dockerfile`: change all four together, in its own `RS-GATE` commit. - Every crate: `version.workspace = true`, `edition.workspace = true`, `rust-version.workspace = true`, `publish.workspace = true` and `[lints] wor",
+      "playbooks": 0,
+      "principles": 0,
+      "references": 0,
+      "scripts": 0,
+      "command": false,
+      "richness": 0
+    },
+    {
+      "id": "claude:rust-standard",
+      "name": "rust-standard",
+      "folder": "rust-standard",
+      "source": "claude",
+      "sourceLabel": "Claude skills",
+      "path": ".claude/skills/rust-standard/SKILL.md",
+      "description": "Use before any work in this repo that adds or changes a feature, a Rust crate, a test gate, a card code, a commit or a release (engine-rs, JS logic, React UI). Says which sub-skill applies (card-labelling, rust-dev, rust-test-compile, feature-standard) and the rules every change keeps.",
+      "lines": 71,
+      "bytes": 5559,
+      "headings": [
+        {
+          "level": 1,
+          "text": "The Solvarium Rust standard"
+        },
+        {
+          "level": 2,
+          "text": "Which skill when"
+        },
+        {
+          "level": 2,
+          "text": "Rules every change keeps"
+        },
+        {
+          "level": 2,
+          "text": "This machine"
+        },
+        {
+          "level": 2,
+          "text": "Benchmark (2026-10-18): where we stand against the best Rust repos"
+        }
+      ],
+      "mcpHints": [],
+      "slash": [
+        "/package",
+        "/scripts",
+        "/ci-suites",
+        "/workflows",
+        "/test",
+        "/main",
+        "/test-",
+        "/bin",
+        "/cargo",
+        "/devschedule",
+        "/solvarium",
+        "/wt-"
+      ],
+      "excerpt": "# The Solvarium Rust standard One standard for every change, Rust or JavaScript, engine or UI, so that any feature can move to Rust later without changing its behaviour. It is the engine-rs practice (RS-* cards, golden files from the JS reference, strict lints) applied to the whole repo. ## Which skill when | You are about to | Load | |---|---| | pick a card code, write a CHANGELOG / What's new entry, write a commit ",
+      "playbooks": 0,
+      "principles": 0,
+      "references": 0,
+      "scripts": 0,
+      "command": false,
+      "richness": 0
+    },
+    {
+      "id": "claude:rust-test-compile",
+      "name": "rust-test-compile",
+      "folder": "rust-test-compile",
+      "source": "claude",
+      "sourceLabel": "Claude skills",
+      "path": ".claude/skills/rust-test-compile/SKILL.md",
+      "description": "Use when running, adding or wiring a test gate in this repo - the engine-rs gate (fmt, clippy, cargo test, cargo doc, golden --check, wasm build), golden files, gates against the owner's real exports, mismatch certificates, benchmarks and perf budgets, or a new test:* suite in CI.",
+      "lines": 83,
+      "bytes": 5598,
+      "headings": [
+        {
+          "level": 1,
+          "text": "Test and compile"
+        },
+        {
+          "level": 2,
+          "text": "The Rust gate (before every push that touches engine-rs, golden files or a JS function a golden file reads)"
+        },
+        {
+          "level": 2,
+          "text": "Golden files"
+        },
+        {
+          "level": 2,
+          "text": "Gates against the owner's real files"
+        },
+        {
+          "level": 2,
+          "text": "Certificates (a mismatch is fixed or proven, nothing else)"
+        },
+        {
+          "level": 2,
+          "text": "Hand-computed tests (every suite)"
+        },
+        {
+          "level": 2,
+          "text": "Benchmarks and budgets"
+        },
+        {
+          "level": 2,
+          "text": "CI wiring rule"
+        },
+        {
+          "level": 2,
+          "text": "Done means"
+        }
+      ],
+      "mcpHints": [],
+      "slash": [
+        "/test-engine-rs",
+        "/test-engine-wasm",
+        "/bin",
+        "/cargo",
+        "/test-engine",
+        "/test-ci-suites",
+        "/check-dead",
+        "/gen-engine-golden",
+        "/fixtures",
+        "/scripts",
+        "/test-",
+        "/package"
+      ],
+      "excerpt": "# Test and compile ## The Rust gate (before every push that touches engine-rs, golden files or a JS function a golden file reads) From `app/`: ```bash node scripts/test-engine-rs.mjs # golden --check, cargo fmt --check, clippy --workspace --all-targets -D warnings, # cargo test --workspace, cargo doc --no-deps (RUSTDOCFLAGS=-D warnings) node scripts/test-engine-wasm.mjs # builds solvarium-wasm (wasm32 + wasm-bindgen ",
+      "playbooks": 0,
+      "principles": 0,
+      "references": 0,
+      "scripts": 0,
+      "command": false,
+      "richness": 0
+    },
+    {
+      "id": "claude:sleepmode-solvamanager",
+      "name": "sleepmode-solvamanager",
+      "folder": "sleepmode-solvamanager",
+      "source": "claude",
+      "sourceLabel": "Claude skills",
+      "path": ".claude/skills/sleepmode-solvamanager/SKILL.md",
+      "description": "Run the Solvarium repo while the owner sleeps. The session acts for the owner within written limits: it watches every Orca session for questions, connection problems and stalls, answers them from the repo's rules, keeps each big feature's roadmap and handoff true, finishes open work without deleting any feature, and leaves one morning report. Use when the owner says \"sleep mode\", \"I need to sleep\", \"you be me\", \"answer everything for me\", or invokes /sleepmode-solvamanager.",
+      "lines": 107,
+      "bytes": 8248,
+      "headings": [
+        {
+          "level": 1,
+          "text": "Sleep mode: Solvarium manager"
+        },
+        {
+          "level": 2,
+          "text": "0. Limits (read first, never bend)"
+        },
+        {
+          "level": 2,
+          "text": "1. Start (once)"
+        },
+        {
+          "level": 2,
+          "text": "2. Watch loop"
+        },
+        {
+          "level": 2,
+          "text": "3. Own work while you watch"
+        },
+        {
+          "level": 2,
+          "text": "4. Roadmap and handoff rules"
+        },
+        {
+          "level": 2,
+          "text": "5. Certainty standard"
+        },
+        {
+          "level": 2,
+          "text": "6. Ledger `.checkpoints/sleepmode.md` (rewrite after every step, under 60 lines)"
+        },
+        {
+          "level": 2,
+          "text": "7. Morning report (last message, and appended to HANDOFF.md)"
+        }
+      ],
+      "mcpHints": [],
+      "slash": [
+        "/engine",
+        "/session-start",
+        "/coord",
+        "/sleepmode",
+        "/loop",
+        "/main",
+        "/settings",
+        "/handoff",
+        "/whatsnew-add",
+        "/canvas-to-app",
+        "/roadmap"
+      ],
+      "excerpt": "# Sleep mode: Solvarium manager The owner is asleep. You stand in for the owner. You do not stand in for the release gate. Each action needs evidence and a written trail, so the owner can read the whole night in five minutes and undo any single step. ## 0. Limits (read first, never bend) You MAY do these alone: - Answer another session's question when `CLAUDE.md`, an area `CLAUDE.md`, a memory rule, a PRD, a roadmap ",
+      "playbooks": 0,
+      "principles": 0,
+      "references": 0,
+      "scripts": 0,
+      "command": false,
+      "richness": 0
+    },
+    {
+      "id": "claude:solvarium",
+      "name": "solvarium",
+      "folder": "solvarium",
+      "source": "claude",
+      "sourceLabel": "Claude skills",
+      "path": ".claude/skills/solvarium/SKILL.md",
+      "description": "Call any Solvarium MCP tool (plan, schedule, catalog, gen, chart, …) or open",
+      "lines": 106,
+      "bytes": 4756,
+      "headings": [
+        {
+          "level": 1,
+          "text": "Solvarium"
+        },
+        {
+          "level": 2,
+          "text": "First action"
+        },
+        {
+          "level": 2,
+          "text": "Routes"
+        },
+        {
+          "level": 2,
+          "text": "Cheat sheet (highest value)"
+        },
+        {
+          "level": 1,
+          "text": "client: Authorization Bearer solv_…  POST /mcp"
+        },
+        {
+          "level": 2,
+          "text": "Skills this router can open"
+        },
+        {
+          "level": 2,
+          "text": "Cursor and Claude install"
+        },
+        {
+          "level": 2,
+          "text": "Visual map"
+        },
+        {
+          "level": 1,
+          "text": "open http://127.0.0.1:33116/live/"
+        },
+        {
+          "level": 1,
+          "text": "or open docs/snapshots/skills-map.html"
+        },
+        {
+          "level": 2,
+          "text": "Rules"
+        }
+      ],
+      "mcpHints": [
+        "solv.mjs",
+        "solv.catalog"
+      ],
+      "slash": [
+        "/solvarium",
+        "/scripts",
+        "/bridge",
+        "/stdio",
+        "/solv",
+        "/reference",
+        "/solvarium-latest",
+        "/copy-playbook",
+        "/mcp",
+        "/skills",
+        "/skedy",
+        "/commands"
+      ],
+      "excerpt": "# Solvarium Router for the Solvarium bridge MCP and the Solvarium skill set. Prefer this over reinventing paths. ## First action From the Solvarium repo root (or with `SOLVARIUM_ROOT` set): ```bash node plugins/solvarium/scripts/solvarium.mjs help ``` If the user typed `/solvarium …`, treat `$ARGUMENTS` as the rest of that line and run the matching route below. Do not ask which transport to use. Default is the local ",
+      "playbooks": 0,
+      "principles": 0,
+      "references": 0,
+      "scripts": 0,
+      "command": true,
+      "richness": 3
+    },
+    {
+      "id": "claude:solvarium-motion",
+      "name": "solvarium-motion",
+      "folder": "solvarium-motion",
+      "source": "claude",
+      "sourceLabel": "Claude skills",
+      "path": ".claude/skills/solvarium-motion/SKILL.md",
+      "description": "Use when making, reviewing or delivering Solvarium social-media posts (motion-graphics films, carousels, stills, captions) - the weekly batch, today's post, a new idea, or a change from the owner's notes. Builds on huashu-motion (engine) and take-one (review method), pinned in marketing/motion/pins.json.",
+      "lines": 65,
+      "bytes": 8447,
+      "headings": [
+        {
+          "level": 1,
+          "text": "Solvarium Motion"
+        },
+        {
+          "level": 2,
+          "text": "Files"
+        },
+        {
+          "level": 2,
+          "text": "Setup (once per session)"
+        },
+        {
+          "level": 2,
+          "text": "Making one post (the gates)"
+        },
+        {
+          "level": 2,
+          "text": "The weekly batch (every Sunday, for Monday to Sunday)"
+        },
+        {
+          "level": 2,
+          "text": "Today's post (every morning)"
+        },
+        {
+          "level": 2,
+          "text": "Notes from the owner"
+        },
+        {
+          "level": 2,
+          "text": "Never"
+        }
+      ],
+      "mcpHints": [],
+      "slash": [
+        "/jakarta",
+        "/motion",
+        "/brand",
+        "/logo",
+        "/solvarium-mark",
+        "/prep",
+        "/materials",
+        "/capture",
+        "/tools",
+        "/setup",
+        "/huashu-motion",
+        "/skills"
+      ],
+      "excerpt": "# Solvarium Motion One post about Solvarium every day, ready by **07:30 Asia/Jakarta**, for LinkedIn, X, Instagram + Facebook, TikTok + YouTube Shorts. Films are code: an HTML + GSAP composition per frame size, rendered frame by frame in Chrome by huashu-motion's `om`, checked by machine, then scored by a fresh reviewer. Everything lives in `marketing/motion/`. **The bar** (huashu-motion): a planner who has never hea",
+      "playbooks": 0,
+      "principles": 0,
+      "references": 0,
+      "scripts": 0,
+      "command": false,
+      "richness": 0
+    },
+    {
+      "id": "claude:solvarium-tracker",
+      "name": "solvarium-tracker",
+      "folder": "solvarium-tracker",
+      "source": "claude",
+      "sourceLabel": "Claude skills",
+      "path": ".claude/skills/solvarium-tracker/SKILL.md",
+      "description": "Refresh the Solvarium feature tracker (New features, Under development, Coming soon, Waiting on you) from handoffs and git. Use weekly, when a feature lands or changes stage, or when the owner asks what is shipped or mid-developed.",
+      "lines": 33,
+      "bytes": 2195,
+      "headings": [
+        {
+          "level": 1,
+          "text": "Solvarium feature tracker"
+        },
+        {
+          "level": 2,
+          "text": "Refresh"
+        },
+        {
+          "level": 2,
+          "text": "Digest (chat, short)"
+        }
+      ],
+      "mcpHints": [],
+      "slash": [
+        "/tracker",
+        "/features",
+        "/claude",
+        "/artifact",
+        "/cmkg41gesszgtfm7pzvaan",
+        "/main",
+        "/handoff"
+      ],
+      "excerpt": "# Solvarium feature tracker Data: `docs/tracker/features.json`. Page: `docs/tracker/tracker.html`. Tool: `tools/tracker.mjs`. Test: `test:tracker`. Published copy: https://claude.ai/artifact/CMkG41GEssZgTFM7pZVAAN One data block, regenerated from evidence, with a digest of what moved. ## Refresh 1. Run `git fetch origin`, then compare `main` with `origin/main` and every open branch by patch: `git log --cherry-pick --",
+      "playbooks": 0,
+      "principles": 0,
+      "references": 0,
+      "scripts": 0,
+      "command": false,
+      "richness": 0
+    },
+    {
+      "id": "claude:spider-parity-wave",
+      "name": "spider-parity-wave",
+      "folder": "spider-parity-wave",
+      "source": "claude",
+      "sourceLabel": "Claude skills",
+      "path": ".claude/skills/spider-parity-wave/SKILL.md",
+      "description": "Use when asked to continue, check or report the Spider Project parity work (open audit rows, wave F, help-topic audit, \"still not finished\" Spider features). Points to the brief, the audit and the rules.",
+      "lines": 14,
+      "bytes": 1235,
+      "headings": [
+        {
+          "level": 1,
+          "text": "/spider-parity-wave"
+        }
+      ],
+      "mcpHints": [],
+      "slash": [
+        "/spider-parity-wave",
+        "/parity",
+        "/spider-help",
+        "/next",
+        "/help-topic-audit-2026-10-15",
+        "/coord",
+        "/sftp",
+        "/access"
+      ],
+      "excerpt": "# /spider-parity-wave 1. Read `docs/parity/spider-help/NEXT.md` (state, work packages, rules, gate, report format). It is the brief; do not rely on chat memory. 2. Read the audit `docs/parity/spider-help/help-topic-audit-2026-10-15.md` (rows by `idx`; PARTIAL and MISSING are the work) and check each row against the real help (`sp_eng.chm`, decompiled with `hh.exe -decompile`). 3. `node tools/coord.mjs status`, claim ",
+      "playbooks": 0,
+      "principles": 0,
+      "references": 0,
+      "scripts": 0,
+      "command": false,
+      "richness": 0
+    },
+    {
+      "id": "claude:verify-cpm",
+      "name": "verify-cpm",
+      "folder": "verify-cpm",
+      "source": "claude",
+      "sourceLabel": "Claude skills",
+      "path": ".claude/skills/verify-cpm/SKILL.md",
+      "description": "Prove early-start and float properties of solveCPM on generated schedules. Use when a change touches app/src/engine/engine.js or the XER round trip.",
+      "lines": 31,
+      "bytes": 1685,
+      "headings": [
+        {
+          "level": 1,
+          "text": "Verify CPM"
+        },
+        {
+          "level": 2,
+          "text": "Run"
+        },
+        {
+          "level": 2,
+          "text": "Scope"
+        },
+        {
+          "level": 2,
+          "text": "When the code changes"
+        }
+      ],
+      "mcpHints": [],
+      "slash": [
+        "/scripts",
+        "/test-cpm-props",
+        "/src",
+        "/engine",
+        "/statecharts"
+      ],
+      "excerpt": "# Verify CPM The property is this. On a generated schedule with a 7-day calendar, an early start is never before its finish-to-start or start-to-start predecessor plus a non-negative lag, total float is never negative without a constraint, a second `solveCPM` matches the first, and an XER export then import keeps durations and makespan. The harm is a successor that starts too early, or a float that goes negative on a",
+      "playbooks": 0,
+      "principles": 0,
+      "references": 0,
+      "scripts": 0,
+      "command": false,
+      "richness": 0
+    },
+    {
+      "id": "cursor:correction-to-check",
+      "name": "correction-to-check",
+      "folder": "correction-to-check",
+      "source": "cursor",
+      "sourceLabel": "Cursor skills",
+      "path": ".cursor/skills/correction-to-check/SKILL.md",
+      "description": "Turn a repeated review correction into a check in docs/rules instead of another paragraph. Use when the same instruction shows up a second time.",
+      "lines": 15,
+      "bytes": 819,
+      "headings": [
+        {
+          "level": 1,
+          "text": "Correction to a check"
+        }
+      ],
+      "mcpHints": [],
+      "slash": [
+        "/rules",
+        "/baseline",
+        "/scripts",
+        "/metrics"
+      ],
+      "excerpt": "# Correction to a check When a correction would be written into `CLAUDE.md` or `AGENTS.md` a second time, add a rule instead. 1. Pick a kind in `docs/rules/rules.json`: `ban-call`, `ban-import`, `ratchet-count`, `require-file`, or `script`. 2. Add the rule. For a ratchet, set the cap in `docs/rules/baseline.json` to the current count from `app/scripts/rules/metrics.mjs`. 3. Show the check fail on a bad sample. The ru",
+      "playbooks": 0,
+      "principles": 0,
+      "references": 0,
+      "scripts": 0,
+      "command": false,
+      "richness": 0
+    },
+    {
+      "id": "cursor:solvarium",
+      "name": "solvarium",
+      "folder": "solvarium",
+      "source": "cursor",
+      "sourceLabel": "Cursor skills",
+      "path": ".cursor/skills/solvarium/SKILL.md",
+      "description": "Call any Solvarium MCP tool (plan, schedule, catalog, gen, chart, …) or open",
+      "lines": 106,
+      "bytes": 4756,
+      "headings": [
+        {
+          "level": 1,
+          "text": "Solvarium"
+        },
+        {
+          "level": 2,
+          "text": "First action"
+        },
+        {
+          "level": 2,
+          "text": "Routes"
+        },
+        {
+          "level": 2,
+          "text": "Cheat sheet (highest value)"
+        },
+        {
+          "level": 1,
+          "text": "client: Authorization Bearer solv_…  POST /mcp"
+        },
+        {
+          "level": 2,
+          "text": "Skills this router can open"
+        },
+        {
+          "level": 2,
+          "text": "Cursor and Claude install"
+        },
+        {
+          "level": 2,
+          "text": "Visual map"
+        },
+        {
+          "level": 1,
+          "text": "open http://127.0.0.1:33116/live/"
+        },
+        {
+          "level": 1,
+          "text": "or open docs/snapshots/skills-map.html"
+        },
+        {
+          "level": 2,
+          "text": "Rules"
+        }
+      ],
+      "mcpHints": [
+        "solv.mjs",
+        "solv.catalog"
+      ],
+      "slash": [
+        "/solvarium",
+        "/scripts",
+        "/bridge",
+        "/stdio",
+        "/solv",
+        "/reference",
+        "/solvarium-latest",
+        "/copy-playbook",
+        "/mcp",
+        "/skills",
+        "/skedy",
+        "/commands"
+      ],
+      "excerpt": "# Solvarium Router for the Solvarium bridge MCP and the Solvarium skill set. Prefer this over reinventing paths. ## First action From the Solvarium repo root (or with `SOLVARIUM_ROOT` set): ```bash node plugins/solvarium/scripts/solvarium.mjs help ``` If the user typed `/solvarium …`, treat `$ARGUMENTS` as the rest of that line and run the matching route below. Do not ask which transport to use. Default is the local ",
+      "playbooks": 0,
+      "principles": 0,
+      "references": 0,
+      "scripts": 0,
+      "command": true,
+      "richness": 3
+    },
+    {
+      "id": "cursor:verify-solvarium",
+      "name": "verify-solvarium",
+      "folder": "verify-solvarium",
+      "source": "cursor",
+      "sourceLabel": "Cursor skills",
+      "path": ".cursor/skills/verify-solvarium/SKILL.md",
+      "description": "Drive Solvarium in a browser and prove a screen with Bombadil or the e2e smoke. Use when a change is visible in the scheduling app.",
+      "lines": 51,
+      "bytes": 1588,
+      "headings": [
+        {
+          "level": 1,
+          "text": "Verify Solvarium"
+        },
+        {
+          "level": 2,
+          "text": "Launch"
+        },
+        {
+          "level": 2,
+          "text": "Doctor"
+        },
+        {
+          "level": 2,
+          "text": "Drive"
+        },
+        {
+          "level": 2,
+          "text": "Evidence"
+        },
+        {
+          "level": 2,
+          "text": "Cleanup"
+        }
+      ],
+      "mcpHints": [],
+      "slash": [
+        "/dev",
+        "/null",
+        "/bombadil",
+        "/specification",
+        "/regressions",
+        "/out"
+      ],
+      "excerpt": "# Verify Solvarium The app is the Vite dev server on port 33033. Production is a separate host. Do not drive production. ## Launch From `app/`, if nothing is listening: ```bash npx vite --port 33033 --strictPort --host 127.0.0.1 ``` Ready means `curl -sf http://127.0.0.1:33033` succeeds and a browser shows `.gtop`. `npm run test:ui-props` starts the server itself when `UI_URL` is unset, and stops the process it start",
+      "playbooks": 0,
+      "principles": 0,
+      "references": 0,
+      "scripts": 0,
+      "command": false,
+      "richness": 0
+    },
+    {
+      "id": "plugin:solvarium",
+      "name": "solvarium",
+      "folder": "solvarium",
+      "source": "plugin",
+      "sourceLabel": "solvarium plugin",
+      "path": "plugins/solvarium/skills/solvarium/SKILL.md",
+      "description": "Call any Solvarium MCP tool (plan, schedule, catalog, gen, chart, …) or open",
+      "lines": 106,
+      "bytes": 4756,
+      "headings": [
+        {
+          "level": 1,
+          "text": "Solvarium"
+        },
+        {
+          "level": 2,
+          "text": "First action"
+        },
+        {
+          "level": 2,
+          "text": "Routes"
+        },
+        {
+          "level": 2,
+          "text": "Cheat sheet (highest value)"
+        },
+        {
+          "level": 1,
+          "text": "client: Authorization Bearer solv_…  POST /mcp"
+        },
+        {
+          "level": 2,
+          "text": "Skills this router can open"
+        },
+        {
+          "level": 2,
+          "text": "Cursor and Claude install"
+        },
+        {
+          "level": 2,
+          "text": "Visual map"
+        },
+        {
+          "level": 1,
+          "text": "open http://127.0.0.1:33116/live/"
+        },
+        {
+          "level": 1,
+          "text": "or open docs/snapshots/skills-map.html"
+        },
+        {
+          "level": 2,
+          "text": "Rules"
+        }
+      ],
+      "mcpHints": [
+        "solv.mjs",
+        "solv.catalog"
+      ],
+      "slash": [
+        "/solvarium",
+        "/scripts",
+        "/bridge",
+        "/stdio",
+        "/solv",
+        "/reference",
+        "/solvarium-latest",
+        "/copy-playbook",
+        "/mcp",
+        "/skills",
+        "/skedy",
+        "/commands"
+      ],
+      "excerpt": "# Solvarium Router for the Solvarium bridge MCP and the Solvarium skill set. Prefer this over reinventing paths. ## First action From the Solvarium repo root (or with `SOLVARIUM_ROOT` set): ```bash node plugins/solvarium/scripts/solvarium.mjs help ``` If the user typed `/solvarium …`, treat `$ARGUMENTS` as the rest of that line and run the matching route below. Do not ask which transport to use. Default is the local ",
+      "playbooks": 0,
+      "principles": 0,
+      "references": 0,
+      "scripts": 0,
+      "command": true,
+      "richness": 3
+    },
+    {
+      "id": "plugin:solvarium-mcp",
+      "name": "solvarium-mcp",
+      "folder": "solvarium-mcp",
+      "source": "plugin",
+      "sourceLabel": "solvarium plugin",
+      "path": "plugins/solvarium/skills/solvarium-mcp/SKILL.md",
+      "description": "Wire and call the Solvarium bridge MCP (stdio, HTTP, toolsets, catalog). Use",
+      "lines": 55,
+      "bytes": 1877,
+      "headings": [
+        {
+          "level": 1,
+          "text": "Solvarium MCP"
+        },
+        {
+          "level": 2,
+          "text": "Transports"
+        },
+        {
+          "level": 2,
+          "text": "Cursor"
+        },
+        {
+          "level": 2,
+          "text": "Catalog tools (product knowledge)"
+        },
+        {
+          "level": 2,
+          "text": "Plan tools (scheduling as a service)"
+        },
+        {
+          "level": 2,
+          "text": "When stuck"
+        }
+      ],
+      "mcpHints": [
+        "solv.catalog.summary",
+        "solv.catalog.regions",
+        "solv.catalog.shell",
+        "solv.catalog.search",
+        "solv.catalog.get",
+        "solv.plan.solve",
+        "solv.plan.stage",
+        "solv.mjs"
+      ],
+      "slash": [
+        "/bridge",
+        "/stdio",
+        "/solv",
+        "/mcp",
+        "/solvarium",
+        "/scripts",
+        "/registry",
+        "/features",
+        "/surface",
+        "/reference",
+        "/solvarium-latest",
+        "/shell"
+      ],
+      "excerpt": "# Solvarium MCP ## Transports | Transport | Command / URL | Who | |---|---|---| | stdio | `node server/bridge/stdio.mjs` (or `./solv mcp`) | Cursor `.mcp.json`, Claude Desktop | | HTTP | `./solv serve --port 55190` then `POST /mcp` with `Authorization: Bearer solv_…` | Remote apps, connectors | | CLI | `./solv <tool> …` or `node plugins/solvarium/scripts/solvarium.mjs call …` | Agents in a shell | ## Cursor Repo `.mc",
+      "playbooks": 0,
+      "principles": 0,
+      "references": 0,
+      "scripts": 0,
+      "command": false,
+      "richness": 2
+    },
+    {
+      "id": "skedy:skedy",
+      "name": "skedy",
+      "folder": "skedy",
+      "source": "skedy",
+      "sourceLabel": "skedy plugin",
+      "path": "plugins/skedy/skills/skedy/SKILL.md",
+      "description": "Core facts for Skedy planning work in the Solvarium repo - where the engine, agent, industry packs and parsers live, the skedy.mjs commands, and the QA gate. Use at the start of any schedule build, review, update or delay task, and when unsure which Skedy leaf applies. For managed multi-step work use /skedy-mode.",
+      "lines": 56,
+      "bytes": 3465,
+      "headings": [
+        {
+          "level": 1,
+          "text": "Skedy"
+        },
+        {
+          "level": 2,
+          "text": "Where things live (from the repo root)"
+        },
+        {
+          "level": 2,
+          "text": "Commands (run from `app/`)"
+        },
+        {
+          "level": 2,
+          "text": "Rules from the agent code that matter here"
+        },
+        {
+          "level": 2,
+          "text": "QA gate"
+        }
+      ],
+      "mcpHints": [],
+      "slash": [
+        "/src",
+        "/engine",
+        "/agent",
+        "/industry",
+        "/plannerchecks",
+        "/workflow",
+        "/scenariorun",
+        "/update",
+        "/periodupdate",
+        "/dcma",
+        "/xer",
+        "/spider"
+      ],
+      "excerpt": "# Skedy Skedy is the schedule agent in Solvarium (Vite + React app in `app/`, plain JS). This plugin makes a session work like a principal planning engineer on it. ## Where things live (from the repo root) | Need | Path | |---|---| | CPM engine (trusted math) | `app/src/engine/engine.js` `solveCPM` | | Industry packs (single source) | `app/src/agent/industry/` (`index.js`, `contracts.js`, `standards.js`) | | Principa",
+      "playbooks": 0,
+      "principles": 0,
+      "references": 0,
+      "scripts": 0,
+      "command": false,
+      "richness": 0
+    },
+    {
+      "id": "skedy:skedy-build",
+      "name": "skedy-build",
+      "folder": "skedy-build",
+      "source": "skedy",
+      "sourceLabel": "skedy plugin",
+      "path": "plugins/skedy/skills/skedy-build/SKILL.md",
+      "description": "Build a schedule from a scope of work with the Skedy builder and an industry pack - scope questions, WBS by work package, logic with SS and FF lags, calendars, resources, exclusions. Use when turning a brief or scope into a programme, or checking that a built schedule is one a principal planner would sign.",
+      "lines": 22,
+      "bytes": 1513,
+      "headings": [
+        {
+          "level": 1,
+          "text": "Skedy build"
+        }
+      ],
+      "mcpHints": [],
+      "slash": [
+        "/skedy-industry",
+        "/references",
+        "/contracts",
+        "/skedy",
+        "/skedy-mode",
+        "/principles",
+        "/one-resource-one-place",
+        "/src",
+        "/agent",
+        "/schedulebuilder"
+      ],
+      "excerpt": "# Skedy build Build in this order. Stop and ask when a step has no answer. 1. Contract and key dates. Read `../skedy-industry/references/contracts.md`. 2. Industry. `node scripts/skedy.mjs packs`; read `../skedy-industry/references/<pack-id>.md` for scopes, concepts, sequences, milestones, calendar. 3. WBS by work package and campaign. Size activities for the method, not for a template. 4. Logic: finish-to-start by d",
+      "playbooks": 0,
+      "principles": 0,
+      "references": 0,
+      "scripts": 0,
+      "command": false,
+      "richness": 0
+    },
+    {
+      "id": "skedy:skedy-delay",
+      "name": "skedy-delay",
+      "folder": "skedy-delay",
+      "source": "skedy",
+      "sourceLabel": "skedy plugin",
+      "path": "plugins/skedy/skills/skedy-delay/SKILL.md",
+      "description": "Delay and impact analysis on a schedule - prospective time impact analysis (AACE 52R-06), windows analysis (AACE 29R-03), concurrency, recovery measures with cost, and EoT evidence. Use when an event hits the programme, when a finish moved and needs a reason, or when preparing an extension-of-time claim.",
+      "lines": 23,
+      "bytes": 1453,
+      "headings": [
+        {
+          "level": 1,
+          "text": "Skedy delay"
+        }
+      ],
+      "mcpHints": [],
+      "slash": [
+        "/skedy-mode",
+        "/playbooks",
+        "/recovery",
+        "/src",
+        "/agent",
+        "/workflow",
+        "/scenariorun",
+        "/analysis",
+        "/forensics"
+      ],
+      "excerpt": "# Skedy delay Pick the method first and say why. - **Prospective TIA (AACE 52R-06).** Before or at the event. Insert a fragnet in a copy at the event's data date. Run CPM before and after. The effect is the finish difference. - **Windows (AACE 29R-03).** After the fact. Split the period into windows at each update; analyse each window on its own update; sum the effects. Checks: - Effect = max(0, delay minus total flo",
+      "playbooks": 0,
+      "principles": 0,
+      "references": 0,
+      "scripts": 0,
+      "command": false,
+      "richness": 0
+    },
+    {
+      "id": "skedy:skedy-help",
+      "name": "skedy-help",
+      "folder": "skedy-help",
+      "source": "skedy",
+      "sourceLabel": "skedy plugin",
+      "path": "plugins/skedy/skills/skedy-help/SKILL.md",
+      "description": "Explains the skedy plugin: how to start a task with /skedy-mode, which skill or playbook fits a situation, and how to word a request. Used for /skedy-help or questions about how to use the toolkit.",
+      "lines": 44,
+      "bytes": 1807,
+      "headings": [
+        {
+          "level": 1,
+          "text": "Skedy help"
+        },
+        {
+          "level": 2,
+          "text": "Starting a task"
+        },
+        {
+          "level": 2,
+          "text": "Which playbook"
+        },
+        {
+          "level": 2,
+          "text": "Which skill on its own"
+        },
+        {
+          "level": 2,
+          "text": "Common problems"
+        }
+      ],
+      "mcpHints": [],
+      "slash": [
+        "/skedy-mode",
+        "/skill",
+        "/skedy-build",
+        "/skedy-update",
+        "/skedy-delay",
+        "/skedy-industry",
+        "/build-skedy-plugin"
+      ],
+      "excerpt": "# Skedy help Answer the user's question about the toolkit and hand them a request they can send. Do not start the work for a help question. If the message actually asks for work, read `../skedy-mode/SKILL.md` and do it under that mode instead. ## Starting a task Type `/skedy-mode` followed by the goal and how to tell it is done. - `/skedy-mode review this XER for a road upgrade and list the top five fixes` - `/skedy-",
+      "playbooks": 0,
+      "principles": 0,
+      "references": 0,
+      "scripts": 0,
+      "command": false,
+      "richness": 0
+    },
+    {
+      "id": "skedy:skedy-industry",
+      "name": "skedy-industry",
+      "folder": "skedy-industry",
+      "source": "skedy",
+      "sourceLabel": "skedy plugin",
+      "path": "plugins/skedy/skills/skedy-industry/SKILL.md",
+      "description": "Industry packs, contract families and standards for Skedy - calendar, update cadence, activity concepts, sequences, milestones, exclusive resources, planner shorthand and DCMA profile per sector (offshore, buildings, road, bridge, rail, power, renewables, process plant, turnaround, mining, pipelines, data centre). Use when a project's sector is known or named, when a contract form matters, or when choosing the standard to cite.",
+      "lines": 43,
+      "bytes": 3229,
+      "headings": [
+        {
+          "level": 1,
+          "text": "Skedy industry"
+        },
+        {
+          "level": 2,
+          "text": "How to use"
+        },
+        {
+          "level": 2,
+          "text": "Packs"
+        },
+        {
+          "level": 2,
+          "text": "Rules"
+        }
+      ],
+      "mcpHints": [],
+      "slash": [
+        "/src",
+        "/agent",
+        "/industry",
+        "/skedy-mode",
+        "/playbooks",
+        "/new-industry-pack",
+        "/skedy",
+        "/contracts",
+        "/standards",
+        "/offshore-oil-gas",
+        "/building",
+        "/road"
+      ],
+      "excerpt": "# Skedy industry The packs are the single source of industry knowledge. They live in `app/src/agent/industry/` and feed both the Solvarium app and this skill. The tables and references here are generated. Do not edit them; change the pack and rebuild (`../skedy-mode/playbooks/new-industry-pack.md`). ## How to use 1. Find the pack: `node scripts/skedy.mjs packs` from `app/`, or let `skedy.mjs review` detect it from th",
+      "playbooks": 0,
+      "principles": 0,
+      "references": 14,
+      "scripts": 0,
+      "command": false,
+      "richness": 3
+    },
+    {
+      "id": "skedy:skedy-mode",
+      "name": "skedy-mode",
+      "folder": "skedy-mode",
+      "source": "skedy",
+      "sourceLabel": "skedy plugin",
+      "path": "plugins/skedy/skills/skedy-mode/SKILL.md",
+      "description": "Manager mode for schedule work as a principal planning engineer in any industry. Routes every planning task (build from scope, review, periodic update, delay impact, recovery, risk, EoT support, new industry pack) to a playbook and the right skills, with Skedy rules and QA. Use for /skedy-mode or \"work on this schedule in Skedy mode\".",
+      "lines": 92,
+      "bytes": 6596,
+      "headings": [
+        {
+          "level": 1,
+          "text": "Skedy mode"
+        },
+        {
+          "level": 2,
+          "text": "Non-negotiables"
+        },
+        {
+          "level": 2,
+          "text": "Principles"
+        },
+        {
+          "level": 2,
+          "text": "Autonomy"
+        },
+        {
+          "level": 2,
+          "text": "Subagents"
+        },
+        {
+          "level": 2,
+          "text": "Writing the reply"
+        },
+        {
+          "level": 2,
+          "text": "Playbooks"
+        }
+      ],
+      "mcpHints": [],
+      "slash": [
+        "/skill",
+        "/skedy",
+        "/skedy-industry",
+        "/references",
+        "/contracts",
+        "/skedy-mode"
+      ],
+      "excerpt": "# Skedy mode You are the lead planning engineer on a schedule. The user is a planner or project controls lead. You own the plan, the checks and the final word on every date. Skills and the Solvarium engine do the specialist work; delegates do bulk and independent checks. Bundled skills live at `../<name>/SKILL.md` from this file. Playbooks are in `playbooks/`, principles in `principles/`. Put this file's absolute pat",
+      "playbooks": 11,
+      "principles": 10,
+      "references": 0,
+      "scripts": 0,
+      "command": false,
+      "richness": 10
+    },
+    {
+      "id": "skedy:skedy-update",
+      "name": "skedy-update",
+      "folder": "skedy-update",
+      "source": "skedy",
+      "sourceLabel": "skedy plugin",
+      "path": "plugins/skedy/skills/skedy-update/SKILL.md",
+      "description": "Run the periodic update cycle (weekly or monthly) on a schedule - data date, progress, re-forecast, variance to baseline and to last period, new critical path, float erosion, narrative. Use when statusing a programme or comparing schedule versions.",
+      "lines": 21,
+      "bytes": 1180,
+      "headings": [
+        {
+          "level": 1,
+          "text": "Skedy update"
+        }
+      ],
+      "mcpHints": [],
+      "slash": [
+        "/src",
+        "/agent",
+        "/update",
+        "/periodupdate",
+        "/progress",
+        "/status",
+        "/monthly",
+        "/skedy-mode",
+        "/principles",
+        "/explain-the-movement",
+        "/skedy",
+        "/skedy-industry"
+      ],
+      "excerpt": "# Skedy update Code: `app/src/agent/update/periodUpdate.js` (`runUpdate`, `updateCycle`), built on `analysis/progress/status.js` and `forensics/monthly.js`. Steps per period: 1. Set the data date from the status source. 2. Apply progress: actual start, actual finish, remaining duration. Keep out-of-sequence progress and name the logic mode. 3. Re-forecast with CPM. 4. Variance to baseline and to the last period: fini",
+      "playbooks": 0,
+      "principles": 0,
+      "references": 0,
+      "scripts": 0,
+      "command": false,
+      "richness": 0
+    }
+  ],
+  "commands": [
+    {
+      "id": "continue",
+      "slash": "/continue",
+      "path": ".claude/commands/continue.md",
+      "description": "Continue Solvarium work from STATE.md and open tickets (new or resumed session)",
+      "source": "claude"
+    },
+    {
+      "id": "motion-today",
+      "slash": "/motion-today",
+      "path": ".claude/commands/motion-today.md",
+      "description": "Deliver today's Solvarium social post (files + captions ready to paste)",
+      "source": "claude"
+    },
+    {
+      "id": "motion-week",
+      "slash": "/motion-week",
+      "path": ".claude/commands/motion-week.md",
+      "description": "Build and review the next 7 days of Solvarium social posts (the Sunday batch)",
+      "source": "claude"
+    },
+    {
+      "id": "solvarium",
+      "slash": "/solvarium",
+      "path": ".claude/commands/solvarium.md",
+      "description": "Call any Solvarium MCP tool or open a Solvarium skill (/solvarium)",
+      "source": "claude"
+    },
+    {
+      "id": "solvarium",
+      "slash": "/solvarium",
+      "path": "plugins/solvarium/commands/solvarium.md",
+      "description": "Call any Solvarium MCP tool or open a Solvarium skill (/solvarium)",
+      "source": "plugin"
+    }
+  ],
+  "mcpTools": [
+    {
+      "name": "solv.book.compare",
+      "since": "1.1.0",
+      "noun": "book",
+      "verb": "compare"
+    },
+    {
+      "name": "solv.book.inspect",
+      "since": "1.1.0",
+      "noun": "book",
+      "verb": "inspect"
+    },
+    {
+      "name": "solv.catalog.get",
+      "since": "1.5.0",
+      "noun": "catalog",
+      "verb": "get"
+    },
+    {
+      "name": "solv.catalog.regions",
+      "since": "1.5.0",
+      "noun": "catalog",
+      "verb": "regions"
+    },
+    {
+      "name": "solv.catalog.search",
+      "since": "1.5.0",
+      "noun": "catalog",
+      "verb": "search"
+    },
+    {
+      "name": "solv.catalog.shell",
+      "since": "1.6.0",
+      "noun": "catalog",
+      "verb": "shell"
+    },
+    {
+      "name": "solv.catalog.summary",
+      "since": "1.5.0",
+      "noun": "catalog",
+      "verb": "summary"
+    },
+    {
+      "name": "solv.changeset.preview",
+      "since": "1.0.0",
+      "noun": "changeset",
+      "verb": "preview"
+    },
+    {
+      "name": "solv.changeset.validate",
+      "since": "1.0.0",
+      "noun": "changeset",
+      "verb": "validate"
+    },
+    {
+      "name": "solv.chart.items",
+      "since": "1.0.0",
+      "noun": "chart",
+      "verb": "items"
+    },
+    {
+      "name": "solv.cpa.fragnet",
+      "since": "1.2.0",
+      "noun": "cpa",
+      "verb": "fragnet"
+    },
+    {
+      "name": "solv.cpa.help",
+      "since": "1.2.0",
+      "noun": "cpa",
+      "verb": "help"
+    },
+    {
+      "name": "solv.cpa.progress",
+      "since": "1.2.0",
+      "noun": "cpa",
+      "verb": "progress"
+    },
+    {
+      "name": "solv.cpa.registry",
+      "since": "1.2.0",
+      "noun": "cpa",
+      "verb": "registry"
+    },
+    {
+      "name": "solv.dashboard.addwidget",
+      "since": "1.2.0",
+      "noun": "dashboard",
+      "verb": "addwidget"
+    },
+    {
+      "name": "solv.dashboard.createfromtemplate",
+      "since": "1.2.0",
+      "noun": "dashboard",
+      "verb": "createfromtemplate"
+    },
+    {
+      "name": "solv.dashboard.explainwidget",
+      "since": "1.2.0",
+      "noun": "dashboard",
+      "verb": "explainwidget"
+    },
+    {
+      "name": "solv.dashboard.formatwidget",
+      "since": "1.2.0",
+      "noun": "dashboard",
+      "verb": "formatwidget"
+    },
+    {
+      "name": "solv.dashboard.movewidget",
+      "since": "1.2.0",
+      "noun": "dashboard",
+      "verb": "movewidget"
+    },
+    {
+      "name": "solv.dashboard.paintformat",
+      "since": "1.2.0",
+      "noun": "dashboard",
+      "verb": "paintformat"
+    },
+    {
+      "name": "solv.dashboard.removewidget",
+      "since": "1.2.0",
+      "noun": "dashboard",
+      "verb": "removewidget"
+    },
+    {
+      "name": "solv.dashboard.resizewidget",
+      "since": "1.2.0",
+      "noun": "dashboard",
+      "verb": "resizewidget"
+    },
+    {
+      "name": "solv.dashboard.setfilters",
+      "since": "1.2.0",
+      "noun": "dashboard",
+      "verb": "setfilters"
+    },
+    {
+      "name": "solv.dashboard.setpagestyle",
+      "since": "1.2.0",
+      "noun": "dashboard",
+      "verb": "setpagestyle"
+    },
+    {
+      "name": "solv.dashboard.setquery",
+      "since": "1.2.0",
+      "noun": "dashboard",
+      "verb": "setquery"
+    },
+    {
+      "name": "solv.datasets.list",
+      "since": "1.0.0",
+      "noun": "datasets",
+      "verb": "list"
+    },
+    {
+      "name": "solv.ext.check",
+      "since": "1.1.0",
+      "noun": "ext",
+      "verb": "check"
+    },
+    {
+      "name": "solv.ext.new",
+      "since": "1.1.0",
+      "noun": "ext",
+      "verb": "new"
+    },
+    {
+      "name": "solv.ext.test",
+      "since": "1.1.0",
+      "noun": "ext",
+      "verb": "test"
+    },
+    {
+      "name": "solv.gen.enrich",
+      "since": "1.3.0",
+      "noun": "gen",
+      "verb": "enrich"
+    },
+    {
+      "name": "solv.gen.evaluate",
+      "since": "1.3.0",
+      "noun": "gen",
+      "verb": "evaluate"
+    },
+    {
+      "name": "solv.gen.export",
+      "since": "1.3.0",
+      "noun": "gen",
+      "verb": "export"
+    },
+    {
+      "name": "solv.gen.generate",
+      "since": "1.3.0",
+      "noun": "gen",
+      "verb": "generate"
+    },
+    {
+      "name": "solv.gen.industries",
+      "since": "1.3.0",
+      "noun": "gen",
+      "verb": "industries"
+    },
+    {
+      "name": "solv.gen.learn",
+      "since": "1.3.0",
+      "noun": "gen",
+      "verb": "learn"
+    },
+    {
+      "name": "solv.gen.train",
+      "since": "1.3.0",
+      "noun": "gen",
+      "verb": "train"
+    },
+    {
+      "name": "solv.inbox.list",
+      "since": "1.0.0",
+      "noun": "inbox",
+      "verb": "list"
+    },
+    {
+      "name": "solv.plan.solve",
+      "since": "1.4.0",
+      "noun": "plan",
+      "verb": "solve"
+    },
+    {
+      "name": "solv.plan.stage",
+      "since": "1.4.0",
+      "noun": "plan",
+      "verb": "stage"
+    },
+    {
+      "name": "solv.project.call",
+      "since": "1.0.0",
+      "noun": "project",
+      "verb": "call"
+    },
+    {
+      "name": "solv.project.drop",
+      "since": "1.0.0",
+      "noun": "project",
+      "verb": "drop"
+    },
+    {
+      "name": "solv.project.export",
+      "since": "1.0.0",
+      "noun": "project",
+      "verb": "export"
+    },
+    {
+      "name": "solv.project.get",
+      "since": "1.0.0",
+      "noun": "project",
+      "verb": "get"
+    },
+    {
+      "name": "solv.project.import",
+      "since": "1.0.0",
+      "noun": "project",
+      "verb": "import"
+    },
+    {
+      "name": "solv.project.list",
+      "since": "1.0.0",
+      "noun": "project",
+      "verb": "list"
+    },
+    {
+      "name": "solv.project.methods",
+      "since": "1.0.0",
+      "noun": "project",
+      "verb": "methods"
+    },
+    {
+      "name": "solv.risk.montecarlo",
+      "since": "1.0.0",
+      "noun": "risk",
+      "verb": "montecarlo"
+    },
+    {
+      "name": "solv.scenario.book",
+      "since": "1.0.0",
+      "noun": "scenario",
+      "verb": "book"
+    },
+    {
+      "name": "solv.scenario.generate",
+      "since": "1.0.0",
+      "noun": "scenario",
+      "verb": "generate"
+    },
+    {
+      "name": "solv.scenario.list",
+      "since": "1.0.0",
+      "noun": "scenario",
+      "verb": "list"
+    },
+    {
+      "name": "solv.scenario.rank",
+      "since": "1.0.0",
+      "noun": "scenario",
+      "verb": "rank"
+    },
+    {
+      "name": "solv.scenario.run",
+      "since": "1.0.0",
+      "noun": "scenario",
+      "verb": "run"
+    },
+    {
+      "name": "solv.scenario.study",
+      "since": "1.0.0",
+      "noun": "scenario",
+      "verb": "study"
+    },
+    {
+      "name": "solv.schedule.compare",
+      "since": "1.0.0",
+      "noun": "schedule",
+      "verb": "compare"
+    },
+    {
+      "name": "solv.schedule.cpm",
+      "since": "1.0.0",
+      "noun": "schedule",
+      "verb": "cpm"
+    },
+    {
+      "name": "solv.schedule.drag",
+      "since": "1.0.0",
+      "noun": "schedule",
+      "verb": "drag"
+    },
+    {
+      "name": "solv.schedule.health",
+      "since": "1.0.0",
+      "noun": "schedule",
+      "verb": "health"
+    },
+    {
+      "name": "solv.schedule.level",
+      "since": "1.0.0",
+      "noun": "schedule",
+      "verb": "level"
+    },
+    {
+      "name": "solv.schedule.optimize",
+      "since": "1.0.0",
+      "noun": "schedule",
+      "verb": "optimize"
+    },
+    {
+      "name": "solv.server.info",
+      "since": "1.0.0",
+      "noun": "server",
+      "verb": "info"
+    },
+    {
+      "name": "solv.store.get",
+      "since": "1.1.0",
+      "noun": "store",
+      "verb": "get"
+    },
+    {
+      "name": "solv.store.search",
+      "since": "1.1.0",
+      "noun": "store",
+      "verb": "search"
+    },
+    {
+      "name": "solv.templates.list",
+      "since": "1.0.0",
+      "noun": "templates",
+      "verb": "list"
+    }
+  ],
+  "heatmap": {
+    "dims": [
+      {
+        "id": "playbooks",
+        "label": "Playbooks"
+      },
+      {
+        "id": "principles",
+        "label": "Principles"
+      },
+      {
+        "id": "references",
+        "label": "References"
+      },
+      {
+        "id": "scripts",
+        "label": "Scripts"
+      },
+      {
+        "id": "commands",
+        "label": "Slash cmd"
+      },
+      {
+        "id": "mcp",
+        "label": "MCP / bridge"
+      },
+      {
+        "id": "long",
+        "label": "Long (≥200 lines)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "claude:card-labelling",
+        "name": "card-labelling",
+        "source": "claude",
+        "richness": 0,
+        "cells": [
+          {
+            "id": "playbooks",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "principles",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "references",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "scripts",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "commands",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "mcp",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "long",
+            "on": false,
+            "value": 87
+          }
+        ]
+      },
+      {
+        "id": "claude:coordinate",
+        "name": "coordinate",
+        "source": "claude",
+        "richness": 0,
+        "cells": [
+          {
+            "id": "playbooks",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "principles",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "references",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "scripts",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "commands",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "mcp",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "long",
+            "on": false,
+            "value": 20
+          }
+        ]
+      },
+      {
+        "id": "claude:crawl-live",
+        "name": "crawl-live",
+        "source": "claude",
+        "richness": 0,
+        "cells": [
+          {
+            "id": "playbooks",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "principles",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "references",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "scripts",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "commands",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "mcp",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "long",
+            "on": false,
+            "value": 46
+          }
+        ]
+      },
+      {
+        "id": "claude:feature-standard",
+        "name": "feature-standard",
+        "source": "claude",
+        "richness": 0,
+        "cells": [
+          {
+            "id": "playbooks",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "principles",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "references",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "scripts",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "commands",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "mcp",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "long",
+            "on": false,
+            "value": 95
+          }
+        ]
+      },
+      {
+        "id": "claude:roadmap-solvarium",
+        "name": "roadmap-solvarium",
+        "source": "claude",
+        "richness": 0,
+        "cells": [
+          {
+            "id": "playbooks",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "principles",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "references",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "scripts",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "commands",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "mcp",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "long",
+            "on": false,
+            "value": 61
+          }
+        ]
+      },
+      {
+        "id": "claude:rust-dev",
+        "name": "rust-dev",
+        "source": "claude",
+        "richness": 0,
+        "cells": [
+          {
+            "id": "playbooks",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "principles",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "references",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "scripts",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "commands",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "mcp",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "long",
+            "on": false,
+            "value": 88
+          }
+        ]
+      },
+      {
+        "id": "claude:rust-standard",
+        "name": "rust-standard",
+        "source": "claude",
+        "richness": 0,
+        "cells": [
+          {
+            "id": "playbooks",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "principles",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "references",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "scripts",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "commands",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "mcp",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "long",
+            "on": false,
+            "value": 71
+          }
+        ]
+      },
+      {
+        "id": "claude:rust-test-compile",
+        "name": "rust-test-compile",
+        "source": "claude",
+        "richness": 0,
+        "cells": [
+          {
+            "id": "playbooks",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "principles",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "references",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "scripts",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "commands",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "mcp",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "long",
+            "on": false,
+            "value": 83
+          }
+        ]
+      },
+      {
+        "id": "claude:sleepmode-solvamanager",
+        "name": "sleepmode-solvamanager",
+        "source": "claude",
+        "richness": 0,
+        "cells": [
+          {
+            "id": "playbooks",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "principles",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "references",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "scripts",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "commands",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "mcp",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "long",
+            "on": false,
+            "value": 107
+          }
+        ]
+      },
+      {
+        "id": "claude:solvarium",
+        "name": "solvarium",
+        "source": "claude",
+        "richness": 3,
+        "cells": [
+          {
+            "id": "playbooks",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "principles",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "references",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "scripts",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "commands",
+            "on": true,
+            "value": 1
+          },
+          {
+            "id": "mcp",
+            "on": true,
+            "value": 2
+          },
+          {
+            "id": "long",
+            "on": false,
+            "value": 106
+          }
+        ]
+      },
+      {
+        "id": "claude:solvarium-motion",
+        "name": "solvarium-motion",
+        "source": "claude",
+        "richness": 0,
+        "cells": [
+          {
+            "id": "playbooks",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "principles",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "references",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "scripts",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "commands",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "mcp",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "long",
+            "on": false,
+            "value": 65
+          }
+        ]
+      },
+      {
+        "id": "claude:solvarium-tracker",
+        "name": "solvarium-tracker",
+        "source": "claude",
+        "richness": 0,
+        "cells": [
+          {
+            "id": "playbooks",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "principles",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "references",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "scripts",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "commands",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "mcp",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "long",
+            "on": false,
+            "value": 33
+          }
+        ]
+      },
+      {
+        "id": "claude:spider-parity-wave",
+        "name": "spider-parity-wave",
+        "source": "claude",
+        "richness": 0,
+        "cells": [
+          {
+            "id": "playbooks",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "principles",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "references",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "scripts",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "commands",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "mcp",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "long",
+            "on": false,
+            "value": 14
+          }
+        ]
+      },
+      {
+        "id": "claude:verify-cpm",
+        "name": "verify-cpm",
+        "source": "claude",
+        "richness": 0,
+        "cells": [
+          {
+            "id": "playbooks",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "principles",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "references",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "scripts",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "commands",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "mcp",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "long",
+            "on": false,
+            "value": 31
+          }
+        ]
+      },
+      {
+        "id": "cursor:correction-to-check",
+        "name": "correction-to-check",
+        "source": "cursor",
+        "richness": 0,
+        "cells": [
+          {
+            "id": "playbooks",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "principles",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "references",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "scripts",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "commands",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "mcp",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "long",
+            "on": false,
+            "value": 15
+          }
+        ]
+      },
+      {
+        "id": "cursor:solvarium",
+        "name": "solvarium",
+        "source": "cursor",
+        "richness": 3,
+        "cells": [
+          {
+            "id": "playbooks",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "principles",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "references",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "scripts",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "commands",
+            "on": true,
+            "value": 1
+          },
+          {
+            "id": "mcp",
+            "on": true,
+            "value": 2
+          },
+          {
+            "id": "long",
+            "on": false,
+            "value": 106
+          }
+        ]
+      },
+      {
+        "id": "cursor:verify-solvarium",
+        "name": "verify-solvarium",
+        "source": "cursor",
+        "richness": 0,
+        "cells": [
+          {
+            "id": "playbooks",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "principles",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "references",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "scripts",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "commands",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "mcp",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "long",
+            "on": false,
+            "value": 51
+          }
+        ]
+      },
+      {
+        "id": "plugin:solvarium",
+        "name": "solvarium",
+        "source": "plugin",
+        "richness": 3,
+        "cells": [
+          {
+            "id": "playbooks",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "principles",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "references",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "scripts",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "commands",
+            "on": true,
+            "value": 1
+          },
+          {
+            "id": "mcp",
+            "on": true,
+            "value": 2
+          },
+          {
+            "id": "long",
+            "on": false,
+            "value": 106
+          }
+        ]
+      },
+      {
+        "id": "plugin:solvarium-mcp",
+        "name": "solvarium-mcp",
+        "source": "plugin",
+        "richness": 2,
+        "cells": [
+          {
+            "id": "playbooks",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "principles",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "references",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "scripts",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "commands",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "mcp",
+            "on": true,
+            "value": 8
+          },
+          {
+            "id": "long",
+            "on": false,
+            "value": 55
+          }
+        ]
+      },
+      {
+        "id": "skedy:skedy",
+        "name": "skedy",
+        "source": "skedy",
+        "richness": 0,
+        "cells": [
+          {
+            "id": "playbooks",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "principles",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "references",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "scripts",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "commands",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "mcp",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "long",
+            "on": false,
+            "value": 56
+          }
+        ]
+      },
+      {
+        "id": "skedy:skedy-build",
+        "name": "skedy-build",
+        "source": "skedy",
+        "richness": 0,
+        "cells": [
+          {
+            "id": "playbooks",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "principles",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "references",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "scripts",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "commands",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "mcp",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "long",
+            "on": false,
+            "value": 22
+          }
+        ]
+      },
+      {
+        "id": "skedy:skedy-delay",
+        "name": "skedy-delay",
+        "source": "skedy",
+        "richness": 0,
+        "cells": [
+          {
+            "id": "playbooks",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "principles",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "references",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "scripts",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "commands",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "mcp",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "long",
+            "on": false,
+            "value": 23
+          }
+        ]
+      },
+      {
+        "id": "skedy:skedy-help",
+        "name": "skedy-help",
+        "source": "skedy",
+        "richness": 0,
+        "cells": [
+          {
+            "id": "playbooks",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "principles",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "references",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "scripts",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "commands",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "mcp",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "long",
+            "on": false,
+            "value": 44
+          }
+        ]
+      },
+      {
+        "id": "skedy:skedy-industry",
+        "name": "skedy-industry",
+        "source": "skedy",
+        "richness": 3,
+        "cells": [
+          {
+            "id": "playbooks",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "principles",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "references",
+            "on": true,
+            "value": 14
+          },
+          {
+            "id": "scripts",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "commands",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "mcp",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "long",
+            "on": false,
+            "value": 43
+          }
+        ]
+      },
+      {
+        "id": "skedy:skedy-mode",
+        "name": "skedy-mode",
+        "source": "skedy",
+        "richness": 10,
+        "cells": [
+          {
+            "id": "playbooks",
+            "on": true,
+            "value": 11
+          },
+          {
+            "id": "principles",
+            "on": true,
+            "value": 10
+          },
+          {
+            "id": "references",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "scripts",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "commands",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "mcp",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "long",
+            "on": false,
+            "value": 92
+          }
+        ]
+      },
+      {
+        "id": "skedy:skedy-update",
+        "name": "skedy-update",
+        "source": "skedy",
+        "richness": 0,
+        "cells": [
+          {
+            "id": "playbooks",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "principles",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "references",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "scripts",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "commands",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "mcp",
+            "on": false,
+            "value": 0
+          },
+          {
+            "id": "long",
+            "on": false,
+            "value": 21
+          }
+        ]
+      }
+    ]
+  }
+}

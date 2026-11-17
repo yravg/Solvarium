@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Solvarium skills map</title>
+<style>
+:root{--bg:#f4f5f7;--panel:#fff;--card:#f7f8fa;--ink:#14171c;--mute:#586174;--line:#e3e6eb;--accent:#0b7f62;--accent-ink:#fff;--off:#dfe3ea;--sel:#e8f6f2;--hot1:#c9ebe1;--hot2:#7dcfb8;--hot3:#0b7f62;--warn:#b54708}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b0e13;--panel:#141a21;--card:#10151b;--ink:#e6eaf0;--mute:#9aa4b5;--line:#252c37;--accent:#2dd4a6;--accent-ink:#06261d;--off:#2a3340;--sel:#12302a;--hot1:#1a3d34;--hot2:#1f6b56;--hot3:#2dd4a6;--warn:#f0a04b}}
+:root[data-theme=dark]{--bg:#0b0e13;--panel:#141a21;--card:#10151b;--ink:#e6eaf0;--mute:#9aa4b5;--line:#252c37;--accent:#2dd4a6;--accent-ink:#06261d;--off:#2a3340;--sel:#12302a;--hot1:#1a3d34;--hot2:#1f6b56;--hot3:#2dd4a6;--warn:#f0a04b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,Segoe UI,sans-serif}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{position:sticky;top:0;z-index:6;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:17px;flex:1;min-width:180px}
+.btn{border:1px solid var(--line);background:var(--card);padding:5px 12px;border-radius:8px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}.btn[aria-pressed=true],.btn.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+#q{padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);min-width:220px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:0;max-width:1500px;margin:0 auto;min-height:calc(100vh - 54px)}
+main{padding:16px 18px 48px;min-width:0}
+aside{border-left:1px solid var(--line);background:var(--panel);padding:14px 16px;position:sticky;top:54px;height:calc(100vh - 54px);overflow:auto}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi b{display:block;font-size:22px;line-height:1.1}.kpi span{color:var(--mute);font-size:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:16px}
+.panel h2{margin:0 0 8px;font-size:15px}.panel p.lead{margin:0 0 10px;color:var(--mute)}
+.heat{overflow:auto;border:1px solid var(--line);border-radius:10px}
+table.hm{border-collapse:separate;border-spacing:0;width:100%;min-width:720px}
+table.hm th,table.hm td{padding:0;border-bottom:1px solid var(--line);border-right:1px solid var(--line);font-size:12px}
+table.hm th{position:sticky;top:0;background:var(--card);z-index:2;padding:8px 6px;text-align:center;font-weight:600}
+table.hm th.row{text-align:left;left:0;z-index:3;min-width:160px}
+table.hm td.row{position:sticky;left:0;background:var(--panel);padding:6px 8px;z-index:1;max-width:220px}
+table.hm td.row b{display:block;font-size:12px}table.hm td.row span{color:var(--mute);font-size:11px}
+table.hm td.cell{width:54px;height:34px;text-align:center;cursor:pointer;background:var(--off)}
+table.hm td.cell.on0{background:var(--off)}
+table.hm td.cell.on1{background:var(--hot1)}
+table.hm td.cell.on2{background:var(--hot2);color:var(--accent-ink)}
+table.hm td.cell.on3{background:var(--hot3);color:var(--accent-ink);font-weight:700}
+table.hm tr:hover td.row,table.hm tr.active td.row{background:var(--sel)}
+table.hm tr.active td.cell{outline:2px solid var(--accent);outline-offset:-2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--card);font-size:12px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.list{display:grid;gap:6px}
+.card{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--card);cursor:pointer;text-align:left;width:100%}
+.card:hover,.card.active{border-color:var(--accent);background:var(--sel)}
+.card b{display:block}.card .meta{color:var(--mute);font-size:12px;margin-top:2px}
+.muted{color:var(--mute)}
+.heads{margin:8px 0 0;padding-left:18px}.heads li{margin:2px 0}
+code,pre{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-height:220px;overflow:auto}
+.bar{display:flex;align-items:center;gap:8px;margin:4px 0}
+.bar i{display:block;height:10px;border-radius:99px;background:var(--accent);min-width:2px}
+.bar span{color:var(--mute);font-size:12px;min-width:70px}
+.empty{color:var(--mute);padding:20px;text-align:center}
+@media (max-width:980px){.layout{grid-template-columns:1fr}aside{position:static;height:auto;border-left:0;border-top:1px solid var(--line)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Solvarium skills map</h1>
+  <input id="q" type="search" placeholder="Search skills, commands, MCP tools" aria-label="Search"/>
+  <div class="tabs" role="tablist">
+    <button class="btn on" data-tab="heatmap" role="tab" aria-selected="true">Heatmap</button>
+    <button class="btn" data-tab="skills" role="tab" aria-selected="false">Skills</button>
+    <button class="btn" data-tab="mcp" role="tab" aria-selected="false">MCP tools</button>
+    <button class="btn" data-tab="commands" role="tab" aria-selected="false">Commands</button>
+  </div>
+  <button class="btn" id="theme">Theme: Auto</button>
+</header>
+<div class="layout">
+  <main>
+    <div class="kpis" id="kpis"></div>
+    <div id="view"></div>
+  </main>
+  <aside id="detail" aria-live="polite"><p class="muted">Click a skill cell or card to read what it means and what is inside.</p></aside>
+</div>
+<script>
+const DATA = null /*__SKILLS_MAP_DATA__*/;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = s => document.querySelector(s);
+let tab = 'heatmap', q = '', sourceFilter = 'all', selected = null;
+
+function skillById(id){ return DATA.skills.find(s => s.id === id); }
+
+function filteredSkills(){
+  const qq = q.trim().toLowerCase();
+  return DATA.skills.filter(s => {
+    if (sourceFilter !== 'all' && s.source !== sourceFilter) return false;
+    if (!qq) return true;
+    const hay = [s.name,s.folder,s.description,s.path,s.excerpt,(s.headings||[]).map(h=>h.text).join(' '), (s.mcpHints||[]).join(' ')].join(' ').toLowerCase();
+    return hay.includes(qq);
+  });
+}
+
+function level(v){
+  if (!v) return 0;
+  if (v === true) return 2;
+  if (v >= 5) return 3;
+  if (v >= 2) return 2;
+  return 1;
+}
+
+function renderKpis(){
+  const c = DATA.counts;
+  $('#kpis').innerHTML = [
+    ['Skills', c.skills],
+    ['Commands', c.commands],
+    ['MCP tools', c.mcpTools],
+    ['Bridge', DATA.bridgeVersion || '—'],
+  ].map(([k,v]) => `<div class="kpi"><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('');
+}
+
+function sourceChips(){
+  const counts = DATA.counts.bySource || {};
+  const keys = ['all', ...Object.keys(counts)];
+  return `<div class="chips">${keys.map(k => {
+    const label = k === 'all' ? 'All sources' : k;
+    const n = k === 'all' ? DATA.skills.length : counts[k];
+    return `<button class="chip" data-src="${esc(k)}" aria-pressed="${sourceFilter===k}">${esc(label)} (${n})</button>`;
+  }).join('')}</div>`;
+}
+
+function renderHeatmap(){
+  const rows = DATA.heatmap.rows.filter(r => filteredSkills().some(s => s.id === r.id));
+  const dims = DATA.heatmap.dims;
+  if (!rows.length) return `<div class="panel">${sourceChips()}<div class="empty">No skills match.</div></div>`;
+  return `<div class="panel"><h2>Capability heatmap</h2><p class="lead">Rows are skills. Columns are what is inside (playbooks, principles, references, scripts, slash command, MCP mentions, long body). Colour is density. Generated ${esc(DATA.generated)}.</p>${sourceChips()}<div class="heat"><table class="hm" role="grid" aria-label="Skills capability heatmap"><thead><tr><th class="row">Skill</th>${dims.map(d=>`<th title="${esc(d.label)}">${esc(d.label)}</th>`).join('')}<th>Score</th></tr></thead><tbody>${rows.map(r=>{
+    const s = skillById(r.id);
+    return `<tr data-id="${esc(r.id)}" class="${selected===r.id?'active':''}"><td class="row"><b>${esc(r.name)}</b><span>${esc(r.source)} · ${esc(s?.lines||0)} lines</span></td>${r.cells.map(c=>{
+      const lv = level(c.on ? (c.value || 1) : 0);
+      const label = c.on ? (c.value || 'yes') : '—';
+      return `<td class="cell on${lv}" data-id="${esc(r.id)}" title="${esc(r.name)} · ${esc(dims.find(d=>d.id===c.id)?.label||c.id)}: ${esc(label)}" role="gridcell">${c.on && c.value > 1 ? esc(c.value) : (c.on ? '●' : '')}</td>`;
+    }).join('')}<td class="cell on${level(r.richness)}" data-id="${esc(r.id)}">${esc(r.richness)}</td></tr>`;
+  }).join('')}</tbody></table></div></div>`;
+}
+
+function renderSkills(){
+  const list = filteredSkills();
+  return `<div class="panel"><h2>Skills</h2><p class="lead">${list.length} shown. Open one for headings, folders and MCP hints.</p>${sourceChips()}<div class="list">${list.map(s=>`<button class="card ${selected===s.id?'active':''}" data-id="${esc(s.id)}"><b>${esc(s.name)}</b><div class="meta">${esc(s.sourceLabel)} · ${esc(s.lines)} lines · score ${esc(s.richness)}</div><div class="meta">${esc(s.description||'No description in frontmatter')}</div></button>`).join('')||'<div class="empty">No skills match.</div>'}</div></div>`;
+}
+
+function renderMcp(){
+  const qq = q.trim().toLowerCase();
+  const tools = DATA.mcpTools.filter(t => !qq || t.name.toLowerCase().includes(qq) || t.noun.includes(qq));
+  const nouns = Object.entries(DATA.counts.byNoun||{}).sort((a,b)=>b[1]-a[1]);
+  const max = Math.max(1, ...nouns.map(x=>x[1]));
+  return `<div class="panel"><h2>MCP tools by noun</h2><p class="lead">solv.&lt;noun&gt;.&lt;verb&gt; from bridge.manifest.json. Catalog tools expose UI/feature knowledge for other apps.</p>${nouns.map(([n,c])=>`<div class="bar"><span>${esc(n)}</span><i style="width:${Math.round(c/max*100)}%"></i><span>${c}</span></div>`).join('')}</div>
+  <div class="panel"><h2>Tools (${tools.length})</h2><div class="list">${tools.map(t=>`<div class="card" style="cursor:default"><b>${esc(t.name)}</b><div class="meta">since ${esc(t.since||'—')} · noun ${esc(t.noun)}</div></div>`).join('')}</div></div>`;
+}
+
+function renderCommands(){
+  const qq = q.trim().toLowerCase();
+  const cmds = DATA.commands.filter(c => !qq || (c.slash+' '+c.description+' '+c.path).toLowerCase().includes(qq));
+  return `<div class="panel"><h2>Slash commands</h2><p class="lead">/solvarium routes to MCP tools and skills. Other commands stay in .claude/commands and plugins.</p><div class="list">${cmds.map(c=>`<div class="card" style="cursor:default"><b>${esc(c.slash)}</b><div class="meta">${esc(c.source)} · ${esc(c.path)}</div><div class="meta">${esc(c.description||'')}</div></div>`).join('')||'<div class="empty">No commands.</div>'}</div></div>`;
+}
+
+function renderDetail(id){
+  const s = skillById(id);
+  if (!s) { $('#detail').innerHTML = '<p class="muted">Click a skill cell or card to read what it means and what is inside.</p>'; return; }
+  selected = id;
+  $('#detail').innerHTML = `
+    <p class="muted">${esc(s.sourceLabel)}</p>
+    <h2 style="margin:0 0 6px;font-size:18px">${esc(s.name)}</h2>
+    <p>${esc(s.description||'No frontmatter description.')}</p>
+    <p class="muted"><code>${esc(s.path)}</code> · ${esc(s.lines)} lines · score ${esc(s.richness)}</p>
+    <div class="chips">
+      <span class="chip" style="cursor:default">playbooks ${esc(s.playbooks)}</span>
+      <span class="chip" style="cursor:default">principles ${esc(s.principles)}</span>
+      <span class="chip" style="cursor:default">references ${esc(s.references)}</span>
+      <span class="chip" style="cursor:default">scripts ${esc(s.scripts)}</span>
+      <span class="chip" style="cursor:default">${s.command ? 'has slash command' : 'no slash command'}</span>
+    </div>
+    <h3 style="margin:14px 0 6px;font-size:13px">Inside (headings)</h3>
+    ${s.headings?.length ? `<ol class="heads">${s.headings.map(h=>`<li style="margin-left:${(h.level-1)*10}px">${esc(h.text)}</li>`).join('')}</ol>` : '<p class="muted">No headings.</p>'}
+    <h3 style="margin:14px 0 6px;font-size:13px">MCP mentions</h3>
+    <p>${(s.mcpHints||[]).length ? s.mcpHints.map(m=>`<code>${esc(m)}</code>`).join(' ') : '<span class="muted">None in SKILL.md</span>'}</p>
+    <h3 style="margin:14px 0 6px;font-size:13px">Slash mentions</h3>
+    <p>${(s.slash||[]).length ? s.slash.map(m=>`<code>${esc(m)}</code>`).join(' ') : '<span class="muted">None</span>'}</p>
+    <h3 style="margin:14px 0 6px;font-size:13px">Excerpt</h3>
+    <pre>${esc(s.excerpt||'')}</pre>
+    <p class="muted">Open with <code>/solvarium skill ${esc(s.folder)}</code> or <code>node plugins/solvarium/scripts/solvarium.mjs skill ${esc(s.folder)}</code>.</p>`;
+}
+
+function render(){
+  renderKpis();
+  const view = $('#view');
+  if (tab === 'heatmap') view.innerHTML = renderHeatmap();
+  else if (tab === 'skills') view.innerHTML = renderSkills();
+  else if (tab === 'mcp') view.innerHTML = renderMcp();
+  else view.innerHTML = renderCommands();
+  if (selected) renderDetail(selected);
+  else $('#detail').innerHTML = '<p class="muted">Click a skill cell or card to read what it means and what is inside.</p>';
+}
+
+document.querySelectorAll('[data-tab]').forEach(btn => btn.onclick = () => {
+  tab = btn.dataset.tab;
+  document.querySelectorAll('[data-tab]').forEach(b => { const on = b === btn; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  render();
+});
+$('#q').oninput = e => { q = e.target.value; render(); };
+document.body.addEventListener('click', e => {
+  const chip = e.target.closest('[data-src]');
+  if (chip) { sourceFilter = chip.dataset.src; render(); return; }
+  const cell = e.target.closest('[data-id]');
+  if (cell) { renderDetail(cell.dataset.id); document.querySelectorAll('tr.active, .card.active').forEach(n => n.classList.remove('active')); document.querySelectorAll(`[data-id="${CSS.escape(cell.dataset.id)}"]`).forEach(n => { if (n.matches('tr, .card')) n.classList.add('active'); }); }
+});
+
+let th = 'auto'; try { th = localStorage.getItem('skills-map-theme') || 'auto'; } catch {}
+const setTh = t => { th = t; if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = t; $('#theme').textContent = 'Theme: ' + t[0].toUpperCase() + t.slice(1); try { localStorage.setItem('skills-map-theme', t); } catch {} };
+setTh(th);
+$('#theme').onclick = () => setTh({ auto: 'light', light: 'dark', dark: 'auto' }[th]);
+render();
+</script>
+</body>
+</html>

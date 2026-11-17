@@ -36,6 +36,7 @@ Monte Carlo), build many what-if scenarios from option factors, rank them, and w
 | 8 | BRG-8 | CLI `solv`: tool calls by `--json` or flags coerced from the schema, `--out` for files, `help <tool>`, `tools`, `mcp`, `serve`, `key` | CLI result deep-equals MCP `structuredContent` for every golden call |
 | 9 | BRG-9 | Cross-app: `bridge.contract.json`, replay against yra (`YRA_MCP_CMD`), `solv.chart.items` in the yra item shape | replay passes when the peer is set, prints "skipped" when not |
 | 10 | BRG-10 | CI and docs: suite in test.yml, `docs/architecture/suites.md`, install snippets | `test:ci-suites` green |
+| 18 | BRG-18 | Feature + UI catalog MCP (`solv.catalog.*`) over registry features/surface for other apps and monitoring | `test:bridge-catalog` green; toolset `catalog`; resources `solv://catalog/*` |
 
 ## Rules (enforced in the core)
 
