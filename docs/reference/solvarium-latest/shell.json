@@ -38890,15 +38890,17 @@
           "ux.right.chrome — ws-insp icon rail, coloured p6i, insp-split resize/hide",
           "ux.home.workPane — ws-dock.hpane / ws-dock-home on Home",
           "ux.home.sessionRail — srail inside right host on Home",
+          "ux.settings — full Settings page (Orca pattern: nav + Ctrl+F + Card/Row + updates)",
           "ux.bottom — bottom dock chrome",
           "Coloured icons (glyphs.jsx / p6Icons.js)"
         ],
         "differOnly": [
           "Navigator body = main-pane catalog (not WBS/OBS/views/recent)",
           "Favourite strip opens main pane + auto-appears that Navigator (not Solvarium dock-left feature tools)",
-          "Cross-pane navScope pin allowed"
+          "Cross-pane navScope pin allowed",
+          "Settings page bodies / ROWS = Clausarium product domains (shell stays Orca-pattern)"
         ],
-        "agentRule": "Clone Solvarium chrome from ux.alwaysVisible + ux.windows + ux.right + ux.home first. Only navigation/favourites use ux.clausarium. Never leave Home without work pane + session/inspector rail."
+        "agentRule": "Clone Solvarium chrome from ux.alwaysVisible + ux.windows + ux.right + ux.home + ux.settings first. Only navigation/favourites use ux.clausarium. Never leave Home without work pane + session/inspector rail."
       }
     },
     "right": {
@@ -39308,6 +39310,260 @@
         ]
       },
       "clausariumParity": "Home = always-visible left rail + work pane (hpane) + right session/inspector host. Do not strip side chrome on Home."
+    },
+    "settings": {
+      "id": "settings-page",
+      "pattern": "Orca settings shell (read for pattern only; no Orca code copied)",
+      "notice": "NOTICE-ai-capabilities.md",
+      "upstream": {
+        "name": "Orca",
+        "repo": "https://github.com/stablyai/orca",
+        "pin": "153d6d0",
+        "rule": "Copy behaviour + IA, never paste Orca source"
+      },
+      "sources": [
+        "app/src/views/settings/SettingsTab.jsx",
+        "app/src/views/settings/model.js",
+        "app/src/views/settings/open.js",
+        "app/src/views/settings/parts.jsx",
+        "app/src/views/settings/settings.css",
+        "app/src/views/settings/aiPages.jsx",
+        "app/src/views/settings/providers.jsx",
+        "app/src/views/settings/setupPages.jsx",
+        "app/src/views/settings/UpdatesPage.jsx",
+        "app/src/views/settings/UpdatePopup.jsx",
+        "app/src/i18n/ws/settings.js",
+        "docs/requirements/chat-shell.settings-rows.md"
+      ],
+      "route": {
+        "hash": "#tab=settings",
+        "legacyAlias": "#tab=models → AI Provider Accounts (accounts) or handed-over AIC section",
+        "openApi": "openSettings(app, page, detail?) → setState({ tab:\"settings\" }) + CustomEvent solv:settings-open",
+        "event": "solv:settings-open",
+        "storageKeys": {
+          "page": "airl.settings.page",
+          "aicSection": "airl.aic.sec"
+        },
+        "back": "settings-back returns to last non-settings tab in navHistory (home if none)"
+      },
+      "chrome": {
+        "host": {
+          "class": "s-win",
+          "testid": "settings-page"
+        },
+        "layout": "left nav column + right main column (full page, not a dialog)",
+        "nav": {
+          "class": "s-nav",
+          "back": {
+            "testid": "settings-back",
+            "class": "s-back"
+          },
+          "search": {
+            "testid": "settings-search",
+            "keys": "Ctrl+F / Cmd+F focuses search while Settings is open",
+            "escape": "clears query",
+            "index": "ROWS in model.js (title + description + keywords + page title)",
+            "results": {
+              "testid": "settings-results",
+              "highlight": "data-srow + .s-hl scroll into view"
+            },
+            "nomatch": "settings-nomatch"
+          },
+          "list": {
+            "testid": "aic-nav",
+            "item": "settings-nav-<pageId> (legacy Models ids kept for agents/accounts/orch/bench/solvers)"
+          },
+          "badges": [
+            "optional",
+            "new",
+            "beta"
+          ],
+          "updateDot": {
+            "testid": "settings-update-dot",
+            "when": "updateDecision().dot"
+          }
+        },
+        "main": {
+          "class": "s-main",
+          "testid": "models-tab",
+          "scopeBar": {
+            "testid": "settings-scope",
+            "default": "Personal"
+          },
+          "pageWrap": {
+            "testid": "settings-p-<pageId>"
+          },
+          "widePages": [
+            "accounts",
+            "agents",
+            "orch"
+          ],
+          "ownHeadPages": [
+            "lab",
+            "bench",
+            "solvers",
+            "ready"
+          ],
+          "accountsStayMounted": true
+        }
+      },
+      "nav": {
+        "groups": [
+          {
+            "id": "caps",
+            "items": [
+              "chat",
+              "agents",
+              "lab",
+              "accounts",
+              "orch"
+            ]
+          },
+          {
+            "id": "quality",
+            "items": [
+              "bench",
+              "solvers",
+              "ready"
+            ]
+          },
+          {
+            "id": "setup",
+            "items": [
+              "general",
+              "onboard",
+              "integ",
+              "team"
+            ]
+          },
+          {
+            "id": "account",
+            "items": [
+              "billing",
+              "updates"
+            ]
+          }
+        ],
+        "pageIds": [
+          "chat",
+          "agents",
+          "lab",
+          "accounts",
+          "orch",
+          "bench",
+          "solvers",
+          "ready",
+          "general",
+          "onboard",
+          "integ",
+          "team",
+          "billing",
+          "updates"
+        ],
+        "startPage": "startPage({ tab, aicSection, page }) — models→accounts; unknown→general"
+      },
+      "parts": {
+        "source": "app/src/views/settings/parts.jsx",
+        "css": "app/src/views/settings/settings.css",
+        "primitives": [
+          {
+            "id": "Card",
+            "class": "s-card",
+            "note": "section with title/desc + rows"
+          },
+          {
+            "id": "Row",
+            "class": "s-r",
+            "attrs": "data-srow for search highlight"
+          },
+          {
+            "id": "Toggle",
+            "class": "s-tg",
+            "role": "switch"
+          },
+          {
+            "id": "Seg",
+            "class": "s-sg",
+            "role": "radiogroup"
+          },
+          {
+            "id": "Pill",
+            "class": "s-pl"
+          },
+          {
+            "id": "Banner",
+            "class": "s-bn"
+          },
+          {
+            "id": "PageHead",
+            "classes": "s-h + s-d"
+          },
+          {
+            "id": "Ic",
+            "note": "16px stroke nav icons (ni), not shell p6i"
+          }
+        ]
+      },
+      "entryPoints": [
+        {
+          "from": "Avatar SettingsMenu",
+          "testid": "settings-open-page",
+          "opens": "general"
+        },
+        {
+          "from": "Avatar menu AI / agent rows",
+          "opens": "agents / F173 / team hash"
+        },
+        {
+          "from": "Update pop-up",
+          "opens": "updates"
+        },
+        {
+          "from": "Skill Lab / Quality cross-links",
+          "via": "SETTINGS_OPEN detail"
+        },
+        {
+          "from": "openSettings(app, page, detail)",
+          "where": "any module"
+        }
+      ],
+      "updates": {
+        "model": "updateDecision({ current, desktop, health, dismissed }) in model.js",
+        "desktop": "sidecar GET /api/desktop/update → popup when newer (sticky while downloading/error/installing)",
+        "web": "GET /health commit ≠ page commit → quiet Reload banner (D7), no popup",
+        "later": "dismissKey stores version (desktop) or commit (web); sticky states ignore Later",
+        "navDot": "settings-update-dot on Updates nav item when decision.dot"
+      },
+      "orcaParity": {
+        "copy100": [
+          "Full-page Settings (not only a header popover)",
+          "Grouped left nav with OPTIONAL / NEW / BETA badges",
+          "Ctrl+F search over every row; results group by page; pick scrolls + highlights data-srow",
+          "Scope bar (Personal / …)",
+          "Back to app",
+          "Update card rules: popup vs web Reload banner vs nav dot (updateDecision)",
+          "AI caps group: Agents PATH detect, provider accounts (key saved/not saved, never echo secret), Orchestration",
+          "Card + Row primitives; one page at a time"
+        ],
+        "solvariumOwn": [
+          "Page set and ROWS are Solvarium product (scheduling, Spider, DCMA, credits, …)",
+          "Accounts page stays mounted so typed keys survive nav/search",
+          "Legacy #tab=models + Models-tab testids for agents/accounts/orch/bench/solvers",
+          "i18n via app/src/i18n/ws/settings.js"
+        ],
+        "agentRule": "Clone Settings shell from ux.settings (Orca IA + behaviours). Domain pages/rows are product-specific; do not paste Orca source — follow NOTICE-ai-capabilities.md."
+      },
+      "acceptance": [
+        "#tab=settings shows s-win / settings-page with left nav + main",
+        "Ctrl+F focuses settings-search; typing filters nav; Escape clears",
+        "Search hit click opens page and highlights [data-srow=…]",
+        "settings-back leaves Settings to prior tab",
+        "openSettings(app,\"orch\") lands on Orchestration with nav current",
+        "#tab=models opens accounts (or LEGACY_SECTION handoff)",
+        "Update available → nav dot; desktop newer → popup; web new commit → Reload banner",
+        "Provider keys never re-displayed after save (saved / not saved only)"
+      ],
+      "clausariumParity": "Copy Settings shell 100% from ux.settings (route, nav groups shape, search, Card/Row, openSettings event, updateDecision). Replace page bodies/ROWS with Clausarium domains; keep Orca-pattern chrome."
     },
     "copyStyle": {
       "tokensFile": "app/src/styles.css (:root)",
@@ -39828,6 +40084,15 @@
           "act { do:calc, cmd:cpm|level|peaks|costs }",
           "Shortcuts F9 / Ctrl+F9 / Ctrl+F8 / F8"
         ]
+      },
+      {
+        "name": "Open Settings (Orca-pattern page)",
+        "steps": [
+          "Avatar SettingsMenu → All settings… OR openSettings(app, page) OR #tab=settings",
+          "CustomEvent solv:settings-open { page, …detail }",
+          "Full page s-win: left grouped nav + Ctrl+F search + Card/Row body",
+          "Back via settings-back → prior tab; updates via updateDecision (popup / Reload banner / nav dot)"
+        ]
       }
     ],
     "actVocabulary": [
@@ -39905,8 +40170,9 @@
   "howToCopy": [
     "Start with COPY-PLAYBOOK.md in docs/reference/solvarium-latest/.",
     "Copy ux.copyStyle.defaultTokens into :root CSS variables; load shell-*.css in left→right→bottom→top order.",
-    "Agents: start with plugins/solvarium/PARITY-QUICKSTART.md then ux.alwaysVisible + ux.windows + ux.right + ux.home.",
+    "Agents: start with plugins/solvarium/PARITY-QUICKSTART.md then ux.alwaysVisible + ux.windows + ux.right + ux.home + ux.settings.",
     "Read ux.left for Solvarium favs→dock-left; ux.clausarium for Clausarium favs→main+nav. Home needs work pane + session rail.",
+    "Settings: read ux.settings (Orca-pattern full page). Clone shell + search + updates; swap page bodies for the product. NOTICE-ai-capabilities.md — no Orca source paste.",
     "Solvarium favs → dock-left. Clausarium favs → setTab(main) + open that main's Navigator. Do not mix the two.",
     "Read navigation.flows + actVocabulary + clausariumNotes (+ ux.clausarium.acceptance).",
     "Read features.items for every F/U/HT id with how[] (open/rail/ribbon/palette) and surface reach[].",
