@@ -7,6 +7,8 @@ Do **not** scrape the live app. Query the catalog once, then build.
 
 ```bash
 export SOLVARIUM_ROOT=/path/to/yravgSolvarium
+# LEFT NAV is the failure magnet — read this BEFORE ux.left:
+#   plugins/solvarium/LEFT-NAV.md
 node $SOLVARIUM_ROOT/plugins/solvarium/scripts/solvarium.mjs catalog shell --section ux --pretty
 node $SOLVARIUM_ROOT/plugins/solvarium/scripts/solvarium.mjs catalog shell --section navigation --pretty
 ```
@@ -15,13 +17,14 @@ Read only these atlas keys (skip the rest until needed):
 
 | Key | What it gives you |
 |---|---|
+| **`LEFT-NAV.md` + `ux.clausarium`** | **Clausarium left nav (tricky).** Fav → main+nav auto-appear. **Ignore** `ux.left.navigator` / Solvarium WBS tabs. |
 | `ux.alwaysVisible` | Left + right **icon rails always on** (never unmount when panels fold) |
-| `ux.windows` + `ux.left.leftDock` | `ws-dock.left` tabbed feature windows (title, tabs, FavStar, Dock/Float/Max/Close, split) |
+| `ux.windows` + `ux.left.leftDock` | `ws-dock.left` tabbed **feature tool** windows (not Clausarium fav navigation) |
 | `ux.right.chrome` + `ux.right.icons` | `ws-insp` / `ws-insp-icons` / `insp-split` resize+hide, coloured `p6i` icons |
 | `ux.home.workPane` | Home `ws-dock.hpane` / `ws-dock-home` (Work pane) |
 | `ux.home.sessionRail` | Home Session rail (`srail`) inside the right host |
 | `ux.settings` | Full Settings page (**Orca pattern**): `#tab=settings`, grouped nav, Ctrl+F row search, Card/Row, `openSettings` / `solv:settings-open`, `updateDecision` |
-| `ux.clausarium` | **Only** place Clausarium differs: main-pane Navigator + favourite auto-appear |
+| `ux.left` | **Solvarium-only** left semantics (warningForClones). Rail chrome ok to copy; nav body + fav click are NOT for Clausarium. |
 | `ux.clausarium.parityWithSolvarium` | copy100 vs differOnly + agentRule one-liner |
 
 ## Build order (do not invent)
@@ -31,7 +34,7 @@ Read only these atlas keys (skip the rest until needed):
 3. **Inspector** — closed = icons only; open = tabs + `insp-split`; coloured icons.
 4. **Home** — Work pane (`hpane`) + Session rail on the right host.
 5. **Settings (Orca)** — full page `s-win` / `settings-page`: Back, Ctrl+F search over ROWS, grouped nav + badges, scope bar, Card/Row pages, `openSettings` + update pop-up/Reload banner. Pattern from Orca @153d6d0 — **read, do not copy Orca source** (`NOTICE-ai-capabilities.md`). Swap page bodies for your product; keep the shell.
-6. **Clausarium Navigator** — dedicated `ws-nav` host; body = `navCatalog(navScope)`; fav click = `setTab` + auto-open nav.
+6. **Clausarium Navigator (do this from LEFT-NAV.md)** — dedicated `ws-nav` host; body = `navCatalog(navScope)`; fav click = `openFavouriteNav` / `setTab` + auto-open nav. **FAIL** if you ship Solvarium WBS/Views/Recent tabs or fav→`dock-left`+`navAside`.
 
 ## Acceptance (fail the PR if any miss)
 
@@ -41,6 +44,8 @@ Read only these atlas keys (skip the rest until needed):
 - [ ] Inspector resizes via `insp-split` and hides without removing the icon rail  
 - [ ] Home shows Work pane + Session/inspector rail  
 - [ ] Favourite opens its main pane **and** its Navigator (Clausarium)  
+- [ ] Clausarium `ws-nav-body` has **no** WBS/OBS/views/recent tablist  
+- [ ] Clausarium main-pane favs do **not** use `dock-left` + `navAside`  
 - [ ] Icons are coloured (`ic p6i`), not monochrome  
 - [ ] Settings is a **full page** (`#tab=settings` / `settings-page`), not only a header popover  
 - [ ] Settings Ctrl+F searches rows; pick highlights `data-srow`  
@@ -50,11 +55,13 @@ Read only these atlas keys (skip the rest until needed):
 ## Anti-patterns (token burn)
 
 - Scraping https://solvarium.yraveragehub.io HTML instead of `solv.catalog.shell`
-- Forcing Solvarium WBS/OBS into Clausarium Navigator
+- Reading `ux.left` for Clausarium Navigator (use `LEFT-NAV.md` + `ux.clausarium`)
+- Forcing Solvarium WBS/OBS into Clausarium Navigator / porting `NavBody.jsx`
+- Fav → `wsOpen(…,"dock-left")` + closing nav for main-pane shortcuts
 - Hiding side rails when panels close
 - Putting feature editors inside the Navigator host
 - Re-deriving dock chrome from memory — use `ux.left.leftDock.chrome`
 - Pasting Orca source into the repo — follow `ux.settings` + `NOTICE-ai-capabilities.md`
 - Shipping Settings as avatar-menu-only (must be full page + search)
 
-Detail: `docs/reference/solvarium-latest/COPY-PLAYBOOK.md`. Skill: `solvarium-mcp`.
+Detail: `LEFT-NAV.md` (left pane), `docs/reference/solvarium-latest/COPY-PLAYBOOK.md`. Skill: `solvarium-mcp`.

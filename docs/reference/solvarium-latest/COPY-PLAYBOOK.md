@@ -78,14 +78,16 @@ Live Solvarium references agents must not invent around:
 6. **Coloured icons** — `ic p6i`, never monochrome.
 7. **Settings (Orca pattern)** — full page `#tab=settings` / `settings-page`: Back, grouped nav + badges, Ctrl+F over ROWS, scope bar, Card/Row, `openSettings` + `solv:settings-open`, `updateDecision` (desktop popup / web Reload banner / nav dot). Atlas: `ux.settings`. Pattern from Orca @153d6d0 — **do not paste Orca source** (`NOTICE-ai-capabilities.md`). Clone the shell; swap page bodies for the product.
 
-Clausarium Navigator (only difference):
+Clausarium Navigator (only difference) — **read `plugins/solvarium/LEFT-NAV.md` first**:
 
 | Piece | Behaviour |
 |---|---|
 | **Navigator host** | Always `ws-nav`. Never a feature editor. |
 | **Nav body** | `navCatalog(navScope)` — COP / Letters / Assist / … |
-| **Favourites** | `setTab(main)` + `navOpen` + `navScope=main` (auto-appear) |
+| **Favourites** | `openFavouriteNav` / `setTab(main)` + `navOpen` + `navScope=main` (auto-appear) |
 | **Cross-pane** | Nav catalog for X usable while main is Y (pin) |
+
+**Hard fails agents keep shipping:** Solvarium `NavBody` WBS/Views/Recent tabs; fav → `dock-left` + `navAside`. Those are Solvarium (`ux.left`) — not Clausarium.
 
 `ux.clausarium.parityWithSolvarium.agentRule` is the one-liner for agents.
 
