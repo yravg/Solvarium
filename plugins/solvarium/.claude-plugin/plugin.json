@@ -1,7 +1,7 @@
 {
   "name": "solvarium",
-  "version": "0.1.6",
-  "description": "Solvarium MCP for yravg app clones. LEFT-NAV.md + ux.clausarium (hard left pane) + PARITY-QUICKSTART + settings(Orca) so agents reach UI/UX parity without scraping the live desk.",
+  "version": "0.1.7",
+  "description": "Solvarium MCP for yravg app clones. LEFT-NAV threeConcepts: Navigation C→N, Navigation Favourite, Favourite=Solvarium dock-left 100%. PARITY-QUICKSTART + settings(Orca).",
   "author": { "name": "Enrico D. Marlon" },
   "license": "Proprietary",
   "keywords": ["solvarium", "mcp", "catalog", "scheduling", "bridge", "clausarium"]

@@ -50,7 +50,7 @@ node plugins/solvarium/scripts/solvarium.mjs call catalog search --q "Gantt" --r
 node plugins/solvarium/scripts/solvarium.mjs call catalog get --id F01 --pretty
 ```
 
-UI clone parity (Clausarium): `PARITY-QUICKSTART.md`; left nav hard part → `LEFT-NAV.md` + `ux.clausarium` (ignore `ux.left.navigator` / no WBS tabs / fav≠dock-left). Then `ux.alwaysVisible`, `ux.windows`, `ux.right`, `ux.home`, `ux.settings`.
+UI clone parity (Clausarium): `LEFT-NAV.md` threeConcepts — Navigation C→N, Navigation Favourite (Clausarium-only), Favourite = Solvarium dock-left keep-main (Option B). Then `ux.alwaysVisible`, `ux.windows`, `ux.right`, `ux.home`, `ux.settings`.
 
 Copy playbook: `docs/reference/solvarium-latest/COPY-PLAYBOOK.md` (`shell.json`, `shell-map.html`).
 
