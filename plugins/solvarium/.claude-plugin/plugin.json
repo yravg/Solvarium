@@ -1,7 +1,7 @@
 {
   "name": "solvarium",
-  "version": "0.1.4",
-  "description": "Solvarium MCP for yravg app clones. PARITY-QUICKSTART + ux.alwaysVisible/home/windows/right/clausarium so agents reach UI/UX parity without scraping the live desk.",
+  "version": "0.1.5",
+  "description": "Solvarium MCP for yravg app clones. PARITY-QUICKSTART + ux.alwaysVisible/home/windows/right/settings(Orca)/clausarium so agents reach UI/UX parity without scraping the live desk.",
   "author": { "name": "Enrico D. Marlon" },
   "license": "Proprietary",
   "keywords": ["solvarium", "mcp", "catalog", "scheduling", "bridge", "clausarium"]

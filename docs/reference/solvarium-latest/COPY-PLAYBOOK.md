@@ -7,7 +7,7 @@ Use this when cloning Solvarium chrome (Clausarium, a sold MCP client, a monitor
 **Agents cloning into another app:** start with `plugins/solvarium/PARITY-QUICKSTART.md` (token-cheap checklist). Then:
 
 ```bash
-# Panel behaviours (alwaysVisible, left dock, right insp, home work pane, clausarium)
+# Panel behaviours (alwaysVisible, left dock, right insp, home, settings/Orca, clausarium)
 node plugins/solvarium/scripts/solvarium.mjs catalog shell --section ux --pretty
 
 # How navigation works (screens, acts, flows)
@@ -76,6 +76,7 @@ Live Solvarium references agents must not invent around:
 4. **`div.ws-insp-icons` + Home `srail`** — right rail always on; on Home the Session rail fills the right host even when insp panes are closed. Atlas: `ux.right.chrome` + `ux.home.sessionRail`.
 5. **`aside.ws-insp`** — open column with `ws-dtabs`, **`insp-split`** resize; hide without removing icons.
 6. **Coloured icons** — `ic p6i`, never monochrome.
+7. **Settings (Orca pattern)** — full page `#tab=settings` / `settings-page`: Back, grouped nav + badges, Ctrl+F over ROWS, scope bar, Card/Row, `openSettings` + `solv:settings-open`, `updateDecision` (desktop popup / web Reload banner / nav dot). Atlas: `ux.settings`. Pattern from Orca @153d6d0 — **do not paste Orca source** (`NOTICE-ai-capabilities.md`). Clone the shell; swap page bodies for the product.
 
 Clausarium Navigator (only difference):
 

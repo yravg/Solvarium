@@ -65,8 +65,9 @@ node plugins/solvarium/scripts/solvarium.mjs catalog shell --section navigation 
 | `ws-insp-icons` + `insp-split` | `ux.right.chrome` + `ux.right.icons` |
 | Home Work pane `ws-dock.hpane` | `ux.home.workPane` |
 | Home Session rail `srail` | `ux.home.sessionRail` |
+| Settings full page (Orca pattern) | `ux.settings` |
 
-Only Navigator / favourite-navigation differ (`ux.clausarium`).  
+Only Navigator / favourite-navigation differ (`ux.clausarium`). Settings page *bodies* are product-specific; the Orca-pattern shell is copy100.  
 
 Playbook: `docs/reference/solvarium-latest/COPY-PLAYBOOK.md`.
 
