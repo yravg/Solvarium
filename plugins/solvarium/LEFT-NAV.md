@@ -1,93 +1,88 @@
-# Left Navigation pane — the hard part (read this first)
+# Left pane: Navigation · Navigation Favourite · Favourite
 
-Agents fail here when they copy **Solvarium** `ux.left` into **Clausarium**.  
-Those two products share the **rail chrome**, but **Navigator body + favourites click** are different.
+Three different things. Agents fail when they merge them.
 
 ```bash
 export SOLVARIUM_ROOT=/path/to/yravgSolvarium
-# Then ONLY this key for Clausarium left nav behaviour:
+# Read this file, then:
 node $SOLVARIUM_ROOT/plugins/solvarium/scripts/solvarium.mjs catalog shell --section ux --pretty
-# → read atlas.clausarium  (NOT atlas.left.navigator / NOT atlas.left.favourites.onClick)
+# → atlas.clausarium.threeConcepts  (+ atlas.left for Favourite = Solvarium 100%)
 ```
+
+## Codes (Clausarium)
+
+| Code | Meaning |
+|---|---|
+| **C\<n\>** | Main page / screen (center). Example: C73 |
+| **N\<n\>** | **Navigation** left pane for that same screen. Example: main C73 → nav host body is **N73** |
+
+Always pair them: open C73 ⇒ Navigation shows N73. Never invent a floating “generic” nav body.
+
+## The three concepts
+
+| # | Name | What it is | Click / change does | Exists in Solvarium? |
+|---|---|---|---|---|
+| 1 | **Navigation** | Left `ws-nav` tree/list for the **current** main page | Follows main: menu / ribbon / button changes main C\<n\> ⇒ Navigation becomes N\<n\> | Yes (fixed WBS/OBS there; Clausarium body is pane catalog N\<n\>) |
+| 2 | **Navigation Favourite** | Shortcut to open **another screen’s Navigation** (N\<m\>) while staying able to work from any main | Opens / pins Navigation catalog N\<m\> (may keep or switch main — product rule); host stays `ws-nav` | **No** — Clausarium-only |
+| 3 | **Favourite** | Rail ★ strip item = **simplified screen as left dock window** | **Keep main page.** `wsOpen(…, "dock-left")`. Nav steps aside if needed. Same fav again closes that dock tab | **Yes — copy Solvarium 100%** (`ux.left.favourites`) |
 
 ## One picture
 
 ```
-┌─ ALWAYS ON (both products) ─┐   ┌─ WIDE LEFT PANEL ─────────────────────────────┐
-│ ws-rail2 (25px)              │   │ Clausarium: ALWAYS host class = ws-nav         │
-│  [Navigator toggle]          │   │   body = navCatalog(navScope)                  │
-│  [★ fav icons]  ← strip      │   │   e.g. COP tree / Letters / Assist presets     │
-│  [pins / All]                │   │                                                │
-└──────────────────────────────┘   │ Solvarium ONLY mutex (do not copy for Clau):   │
-                                   │   ws-nav (WBS/OBS)  XOR  ws-dock.left (tools)   │
-                                   └────────────────────────────────────────────────┘
+┌ rail (always on) ─────────┐  ┌ wide left (mutex-ish) ──────────────────────────┐
+│ [Nav toggle]              │  │ Navigation host = always ws-nav                  │
+│ ★ Favourites strip  ──┐   │  │   body = N<activeMain>   e.g. C73 → N73          │
+│   (Favourite #3)      │   │  │   Navigation Favourite #2 can show N<other>      │
+│ pins / All            │   │  │                                                  │
+└───────────────────────┼───┘  │ Favourite #3 → ws-dock.left (blue tool window)   │
+                        │      │   main page UNCHANGED (Solvarium Option B)         │
+                        └──────│   NOT a main-page jump                             │
+                               └──────────────────────────────────────────────────┘
 ```
 
-## Decision (30 seconds)
+## Rules (do not invent)
 
-| If you are building… | Read | Favourites click does | Navigator body is |
-|---|---|---|---|
-| **Clausarium** | `ux.clausarium` | `setTab(main)` + **open that main’s Navigator** | Catalog for `navScope` (COP / Letters / …) |
-| **Solvarium** | `ux.left` | `wsOpen(…, "dock-left")` tool window | Fixed **WBS / OBS / views / recent** |
+### 1. Navigation
+- Host class always `ws-nav`.
+- Body id / catalog key = **N\<n\>** where **C\<n\>** is the open main page (unless a Navigation Favourite or pin holds another N).
+- When user changes main via **menu bar, ribbon, rail pin that means “open main”, Back/Forward, deep link** → set `activeTab=C\<n\>` and `navScope=N\<n\>` (default follow).
+- Body = that screen’s tree/list (COP tree, Letters tree, …). **Not** a second copy of the full main editor.
+- Clausarium must **not** ship Solvarium WBS/OBS/views/recent as the Navigation body (Solvarium’s body content differs; host chrome can still match).
 
-**Rule:** On Clausarium, **never** implement Solvarium `NavBody` tabs (WBS/OBS/views/recent).  
-If you see those tabs in Clausarium, the left pane is wrong.
+### 2. Navigation Favourite (Clausarium-only)
+- A list / strip entry that means “open Navigation N\<m\>” (another screen’s nav catalog).
+- Use when you need another pane’s tree **as navigation**, not as a docked Favourite window.
+- Does **not** replace Favourite (#3). Different control, different intent.
+- Optional: pin so N\<m\> stays while main is C\<n\> (cross-pane). `navScope` may then ≠ `N(activeTab)`.
 
-## Minimal state (Clausarium)
+### 3. Favourite = Solvarium 100%
+Verified in Solvarium `Favs.jsx` `runItem`:
+1. Main page **stays** (except rare `tab:*` items that only switch tab).
+2. Feature/screen opens with `wsOpen(id, props, "dock-left")`.
+3. If Navigator was open → it **steps aside** (`navAside`); left room goes to the dock window.
+4. Second click on the active fav closes that dock; when left dock empties, nav may restore.
 
-```js
-{
-  activeTab: 'cop',   // center main pane
-  navOpen: true,      // ws-nav host visible
-  navScope: 'cop',    // which catalog fills the host (may ≠ activeTab if pinned / cross-pane)
-}
-```
+Clausarium Favourite strip must do the same. Mockup Option B on `/mockups/favourites-options.html` is this rule.  
+**Option A (fav → jump main + swap nav) is NOT Favourite** — that conflates Favourite with Navigation / Navigation Favourite.
 
-Favourite click (default hard open):
+## What agents keep getting wrong
 
-```js
-// Pure helper contract (ux.clausarium.favouriteNavApi)
-openFavouriteNav('letter')
-// → { tab: 'letter', navOpen: true, navScope: 'letter' }
+| Wrong | Right |
+|---|---|
+| Fav click changes main page to COP/Letters | That’s Navigation change, not Favourite |
+| Fav click = “auto-appear Navigator for that screen” as the ★ behaviour | That’s **Navigation Favourite** or plain Navigation follow — not Favourite |
+| Port Solvarium WBS NavBody into Clausarium | Navigation body = N\<n\> catalog for Clausarium screens |
+| No dock-left for ★ strip | Favourite **must** dock-left like Solvarium |
+| One “left panel” mode that morphs | Keep Navigation host vs Favourite dock as separate surfaces |
 
-openFavouriteNav('home', { homeKey: 'home' })
-// → { tab: 'home', navOpen: false, navScope: null, skipNav: true }
-```
+## Acceptance
 
-Wire:
+- [ ] Open main C73 (menu/ribbon) → left Navigation shows **N73**
+- [ ] Switch main C73 → C1 → Navigation becomes **N1**
+- [ ] ★ Favourite click → main still C73; left shows `ws-dock.left` window for that screen; nav may step aside
+- [ ] Second click same Favourite closes that dock tab
+- [ ] Navigation Favourite (if shipped) can open N\<m\> without pretending to be a Favourite dock window
+- [ ] No WBS/OBS/views/recent tablist required in Clausarium Navigation body
+- [ ] Left rail always visible when nav folded (`ux.alwaysVisible`)
 
-1. `setTab(tab)`
-2. if not `skipNav`: `setNavOpen(true)` + `setNavScope(navScope)`
-3. Render `<aside class="ws-nav">` body from `navCatalog(navScope)` — screen `<NavPanel>` or SharedNav fallback
-
-## What Antigravity / clone agents keep getting wrong
-
-| Fail mode | Why it happens | Fix |
-|---|---|---|
-| Nav shows **WBS / Sections / Views / Recent** | Ported Solvarium `NavBody.jsx` | Delete those tabs. Body = main-pane catalog only |
-| Fav click docks a **tool window** left and **closes** nav (`navAside`) | Copied Solvarium `Favs.runItem` → `dock-left` | Favs that name a **main pane** use `openFavouriteNav` — do not `wsOpen(…,'dock-left')` for those |
-| Fav icons do nothing | Fav handler missing / only Solvarium feature ids | Map each fav → main key; call `setTab` + auto-appear nav |
-| Nav empty / wrong tree after fav | `navScope` not set / still bound to old screen | Set `navScope = main` on fav open |
-| “Navigator morphs” treated as bug | Confused with Solvarium fixed nav | On Clausarium, body **should** change with `navScope` |
-| Feature editors inside `ws-nav` | Put register UI in nav host | Editors stay in **center** or `ws-dock.left`; nav is catalog only |
-| Hide left **rail** when nav folds | Treated nav host and rail as one | Rail (`ws-rail2`) always visible (`ux.alwaysVisible`) |
-
-## Solvarium left (reference only — do not copy into Clausarium nav)
-
-- Navigator = fixed WBS/OBS/views/recent (`ux.left.navigator.contentFixed = true`)
-- Favourites = feature tools → `ws-dock.left`; Navigator **steps aside** (closes), content unchanged
-- Mutex: one of `ws-nav` | `ws-dock.left` | `ws-favpane`
-
-Clausarium **may** still have `ws-dock.left` for real feature tools (parity with Solvarium docks) — but **favourite strip items that mean “go to COP / Letters / …” are navigation, not dock-left tools**.
-
-## Acceptance (Clausarium)
-
-- [ ] Click COP favourite → center = COP Register **and** left `ws-nav` = COP tree (auto-appear)
-- [ ] Click Letters favourite → center + nav both switch to Letters (not stuck on COP)
-- [ ] Navigator toggle alone opens/closes host; body still a pane catalog (never WBS tabs)
-- [ ] Left rail still visible when nav folded
-- [ ] No Solvarium WBS/OBS/views/recent tablist in `ws-nav-body`
-- [ ] Feature tool windows (if any) use `ws-dock.left`, not the Navigator host
-
-Atlas detail: `ux.clausarium` (eli5, traps, stateMachine, favouriteNavApi, acceptance).  
-Shell chrome copy100: `ux.alwaysVisible`, `ux.windows`, `ux.right`, `ux.home` — separate from this doc.
+Atlas: `ux.clausarium.threeConcepts`. Solvarium Favourite detail: `ux.left.favourites`.

@@ -65,7 +65,7 @@ const readme = `# SolvariumMCP
 
 Private package: Claude Code / Cursor / ORCA plugin that calls any Solvarium MCP tool (\`solv.catalog.*\`, \`solv.plan.*\`, …) and opens any Solvarium skill via \`/solvarium\`.
 
-**Cloning Solvarium UI into another app (Clausarium):** read \`PARITY-QUICKSTART.md\`. For the left Navigator (common failure): read \`LEFT-NAV.md\` then \`ux.clausarium\` only — do not copy Solvarium WBS NavBody or fav→dock-left. Then \`catalog shell --section ux\`. Do not scrape the live desk.
+**Cloning Solvarium UI into another app (Clausarium):** read \`LEFT-NAV.md\` (Navigation C→N, Navigation Favourite, Favourite=Solvarium dock-left Option B). Then \`PARITY-QUICKSTART.md\` + \`catalog shell --section ux\`. Do not scrape the live desk.
 
 ## One-shot (Claude Code / ORCA)
 
