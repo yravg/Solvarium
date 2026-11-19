@@ -3,7 +3,9 @@ name: solvarium-mcp
 description: >-
   Wire and call the Solvarium bridge MCP (stdio, HTTP, toolsets, catalog). Use
   when installing Solvarium as an MCP server in Cursor, Claude, ChatGPT, or
-  another yravg app, or when debugging tools/list and tools/call.
+  another yravg app, or when debugging tools/list and tools/call. For Clausarium
+  left chrome, always pull solv.catalog.shell ux.clausarium (dedicated Navigator
+  scoped by main pane; favourite navigation auto-appears).
 ---
 
 # Solvarium MCP
@@ -34,11 +36,39 @@ Reload MCP servers after a pull. Prefer toolset-scoped keys for sold access: `./
 
 - `solv.catalog.summary`
 - `solv.catalog.regions` (shell layout + UI regions)
-- `solv.catalog.shell` (rail, menus, ribbon, panels, docks, **ux**, **navigation**, **features**, **style** — for copying Solvarium chrome into another app)
+- `solv.catalog.shell` (rail, menus, ribbon, panels, docks, **ux**, **navigation**, **features**, **style**)
 - `solv.catalog.search`
 - `solv.catalog.get`
 
 Sources: `docs/registry/features.json`, `docs/registry/surface.json`, `docs/reference/solvarium-latest/shell.json`. Suites: `npm run test:bridge-catalog` and `npm run test:shell-map` from `app/`.
+
+### Left / right panes — two products
+
+```bash
+node plugins/solvarium/scripts/solvarium.mjs catalog shell --section ux --pretty
+node plugins/solvarium/scripts/solvarium.mjs catalog shell --section navigation --pretty
+```
+
+| Product | Atlas | Favourites do | Navigator body |
+|---|---|---|---|
+| **Solvarium** | `ux.left` | `wsOpen(…, "dock-left")`; nav may step aside | Fixed WBS / OBS / views / recent |
+| **Clausarium** | `ux.clausarium` | `setTab(main)` + **auto-appear** that pane’s Navigator | Dedicated host; body = catalog for `navScope` |
+
+**Token-cheap path for clone agents:** read `PARITY-QUICKSTART.md` in this plugin, then `catalog shell --section ux`.
+
+**Copy Solvarium 100%** (`ux.clausarium.parityWithSolvarium.copy100`):
+
+| Live chrome | Atlas |
+|---|---|
+| Always-visible left + right rails | `ux.alwaysVisible` |
+| `ws-dock.left` tabbed tools | `ux.left.leftDock` + `ux.windows` |
+| `ws-insp-icons` + `insp-split` | `ux.right.chrome` + `ux.right.icons` |
+| Home Work pane `ws-dock.hpane` | `ux.home.workPane` |
+| Home Session rail `srail` | `ux.home.sessionRail` |
+
+Only Navigator / favourite-navigation differ (`ux.clausarium`).  
+
+Playbook: `docs/reference/solvarium-latest/COPY-PLAYBOOK.md`.
 
 ## Plan tools (scheduling as a service)
 

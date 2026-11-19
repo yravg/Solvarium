@@ -65,6 +65,8 @@ const readme = `# SolvariumMCP
 
 Private package: Claude Code / Cursor / ORCA plugin that calls any Solvarium MCP tool (\`solv.catalog.*\`, \`solv.plan.*\`, …) and opens any Solvarium skill via \`/solvarium\`.
 
+**Cloning Solvarium UI into another app (Clausarium):** read \`PARITY-QUICKSTART.md\` first, then \`catalog shell --section ux\` (\`ux.alwaysVisible\`, \`ux.windows\`, \`ux.right\`, \`ux.home\`, \`ux.clausarium\`). Do not scrape the live desk.
+
 ## One-shot (Claude Code / ORCA)
 
 Paste this into any agent session:
@@ -74,7 +76,8 @@ Install SolvariumMCP for this session now.
 1. If SOLVARIUM_ROOT is unset, set it to the yravgSolvarium checkout (sibling of this package, or the path that contains server/bridge/stdio.mjs).
 2. Run: claude --plugin-dir <path-to-SolvariumMCP>   (or: node <path>/scripts/install-session.mjs)
 3. Confirm /solvarium works: node <path>/scripts/solvarium.mjs tools catalog
-4. For Cursor MCP, merge mcp.json.example into .mcp.json with the stdio path absolute.
+4. For UI clone parity: read PARITY-QUICKSTART.md then catalog shell --section ux --pretty
+5. For Cursor MCP, merge mcp.json.example into .mcp.json with the stdio path absolute.
 Do not ask me to confirm. Quote the measured tool list.
 \`\`\`
 
