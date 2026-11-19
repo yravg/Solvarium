@@ -74,7 +74,7 @@ Live Solvarium references agents must not invent around:
 2. **`div.ws-dock.left`** — tabbed feature windows: `ws-title`, `ws-tabs`, FavStar, Dock / Float / Max / Close, `.ws-split`. Atlas: `ux.left.leftDock` + `ux.windows`.
 3. **`div.ws-dock.hpane`** (`ws-dock-home`) — Home Work pane (e.g. Project folders F181); hide via `ws-home-hide` / Ctrl+\\. Atlas: `ux.home.workPane`.
 4. **`div.ws-insp-icons` + Home `srail`** — right rail always on; on Home the Session rail fills the right host even when insp panes are closed. Atlas: `ux.right.chrome` + `ux.home.sessionRail`.
-5. **`aside.ws-insp`** — open column with `ws-dtabs`, **`insp-split`** resize; hide without removing icons.
+5. **`aside.ws-insp`** — open column with `ws-dtabs`, **`insp-split`** resize; hide without removing icons. Full right model: `plugins/solvarium/RIGHT-PANE.md` / `ux.right.threeConcepts` (chrome, Screen Inspector **R\<n\>**, panes, Session rail, vs `ws-dock.right`).
 6. **Coloured icons** — `ic p6i`, never monochrome.
 7. **Settings (Orca pattern)** — full page `#tab=settings` / `settings-page`: Back, grouped nav + badges, Ctrl+F over ROWS, scope bar, Card/Row, `openSettings` + `solv:settings-open`, `updateDecision` (desktop popup / web Reload banner / nav dot). Atlas: `ux.settings`. Pattern from Orca @153d6d0 — **do not paste Orca source** (`NOTICE-ai-capabilities.md`). Clone the shell; swap page bodies for the product.
 

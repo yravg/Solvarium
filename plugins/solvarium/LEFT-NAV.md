@@ -15,8 +15,9 @@ node $SOLVARIUM_ROOT/plugins/solvarium/scripts/solvarium.mjs catalog shell --sec
 |---|---|
 | **C\<n\>** | Main page / screen (center). Example: C73 |
 | **N\<n\>** | **Navigation** left pane for that same screen. Example: main C73 → nav host body is **N73** |
+| **R\<n\>** | **Screen Inspector** right body for that screen (see `RIGHT-PANE.md`) |
 
-Always pair them: open C73 ⇒ Navigation shows N73. Never invent a floating “generic” nav body.
+Always pair them: open C73 ⇒ Navigation shows N73 (and Screen Inspector R73 when the screen declares insp). Never invent a floating “generic” nav body.
 
 ## The three concepts
 
