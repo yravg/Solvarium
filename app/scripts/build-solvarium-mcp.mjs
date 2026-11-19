@@ -54,7 +54,7 @@ const packageJson = {
     'solvarium-mcp': './scripts/solvarium.mjs',
     solvarium: './scripts/solvarium.mjs',
   },
-  files: ['.claude-plugin', 'commands', 'skills', 'scripts', 'INSTALL.md', 'ONE_SHOT.md', 'README.md', 'PARITY-QUICKSTART.md', 'LEFT-NAV.md', 'mcp.json.example', 'package.json'],
+  files: ['.claude-plugin', 'commands', 'skills', 'scripts', 'INSTALL.md', 'ONE_SHOT.md', 'README.md', 'PARITY-QUICKSTART.md', 'LEFT-NAV.md', 'RIGHT-PANE.md', 'mcp.json.example', 'package.json'],
   engines: { node: '>=18' },
   license: 'Proprietary',
   repository: { type: 'git', url: 'git+https://github.com/yravg/SolvariumMCP.git' },

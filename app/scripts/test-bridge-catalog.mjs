@@ -61,6 +61,7 @@ console.log('— catalog tools —');
   ok(shellUx.atlas.settings?.chrome?.host?.testid === 'settings-page' && /Orca/i.test(shellUx.atlas.settings?.pattern || '') && shellUx.atlas.settings?.nav?.pageIds?.includes('accounts'), 'shell ux: settings Orca-pattern page');
   ok(shellUx.atlas.clausarium?.threeConcepts?.favourite?.keepMainPage && shellUx.atlas.clausarium?.threeConcepts?.navigationFavourite?.clausariumOnly && shellUx.atlas.clausarium?.traps?.some(t => t.id === 'fav-as-main-jump'), 'shell ux: threeConcepts Favourite keep-main + NavFav');
   ok(shellUx.atlas.clausarium?.coding?.mainPage === 'C<n> (e.g. C73)' && shellUx.atlas.clausarium?.favourites?.copySolvarium === true, 'shell ux: C/N coding + Favourite copy Solvarium');
+  ok(shellUx.atlas.right?.threeConcepts?.screenInspector?.code === 'R<n>' && shellUx.atlas.right?.threeConcepts?.sessionRail && shellUx.atlas.right?.traps?.some(t => t.id === 'nav-tree-on-right'), 'shell ux: right R<code> + sessionRail + traps');
   ok(shellUx.atlas.right.paneRoles && shellUx.atlas.right.paneRoles.props && shellUx.atlas.right.rule, 'shell ux: right pane roles and independence rule');
   const shellNav = await call('solv.catalog.shell', { section: 'navigation' });
   ok(shellNav.atlas.flows.length >= 6 && shellNav.atlas.actVocabulary.some(a => a.do === 'open'), 'shell navigation flows and acts');

@@ -62,7 +62,7 @@ node plugins/solvarium/scripts/solvarium.mjs catalog shell --section navigation 
 |---|---|
 | Always-visible left + right rails | `ux.alwaysVisible` |
 | `ws-dock.left` tabbed tools | `ux.left.leftDock` + `ux.windows` |
-| `ws-insp-icons` + `insp-split` | `ux.right.chrome` + `ux.right.icons` |
+| `ws-insp-icons` + `insp-split` + R\<n\> / session | `RIGHT-PANE.md` + `ux.right.threeConcepts` |
 | Home Work pane `ws-dock.hpane` | `ux.home.workPane` |
 | Home Session rail `srail` | `ux.home.sessionRail` |
 | Settings full page (Orca pattern) | `ux.settings` |

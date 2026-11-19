@@ -39037,12 +39037,14 @@
           "Navigation Favourite exists (Clausarium-only)",
           "Settings page bodies / ROWS = Clausarium domains"
         ],
-        "agentRule": "Read LEFT-NAV.md. Favourite = Solvarium Option B (dock-left). Navigation = C→N follow. Navigation Favourite ≠ Favourite. Then copy100 chrome from alwaysVisible/windows/right/home/settings."
+        "agentRule": "Read LEFT-NAV.md + RIGHT-PANE.md. Favourite = Solvarium Option B (dock-left). Navigation = C→N. Screen Inspector = C→R. Navigation Favourite ≠ Favourite. Then copy100 chrome from alwaysVisible/windows/right/home/settings."
       }
     },
     "right": {
       "id": "inspector",
-      "description": "Right inspector dock (U04): a vertical icon rail of panes + optional open pane column(s). Independent of the left favourites/Navigator mutex.",
+      "agentDoc": "plugins/solvarium/RIGHT-PANE.md",
+      "readFirst": true,
+      "description": "Right inspector dock (U04): always-on icon rail + optional open column. Independent of left Navigation / Favourite. See RIGHT-PANE.md for Screen Inspector R<n>, Session rail, vs ws-dock.right.",
       "class": "ws-insp",
       "testid": "insp-panel",
       "featureId": "U04",
@@ -39099,14 +39101,108 @@
         ],
         "tabbed": true
       },
+      "eli5": "Right side always shows a thin icon rail. Opening a pane (or Screen Inspector R<n>) fills the column; closing hides the column but never the rail. Home adds Session rail in the same host. Feature windows that dock right use ws-dock.right — a different surface.",
+      "coding": {
+        "mainPage": "C<n>",
+        "screenInspector": "R<n> for the same n (Clausarium screen-owned right panel)",
+        "rule": "Main C73 ⇒ default Screen Inspector R73 when the screen declares insp. Icon-rail panes may override until the screen changes."
+      },
+      "threeConcepts": {
+        "inspectorChrome": {
+          "id": "inspector-chrome",
+          "copySolvarium": "100%",
+          "surface": "ws-insp + ws-insp-icons",
+          "meaning": "Always-visible icon rail; open column with tabbed/side, insp-split, hide without unmounting rail"
+        },
+        "screenInspector": {
+          "id": "screen-inspector",
+          "code": "R<n>",
+          "pairsWith": "C<n>",
+          "clausarium": "Screen registers sp.insp / insp-tab-screen; follows main like N follows C on the left",
+          "solvarium": "No R-codes — fixed pane set; pane *content* follows selection",
+          "meaning": "That main page's own right support panel (details/graph/links/…), not Navigation, not a second main editor"
+        },
+        "inspectorPanes": {
+          "id": "inspector-panes",
+          "solvariumIds": [
+            "filters",
+            "display",
+            "props",
+            "why",
+            "notes",
+            "agent",
+            "loading",
+            "tags",
+            "expect"
+          ],
+          "clausariumExampleIds": [
+            "details",
+            "graph",
+            "links",
+            "tables",
+            "attention",
+            "clocks",
+            "project"
+          ],
+          "meaning": "Icon-rail pane bodies. Copy chrome; pane ids/content may be product-domain"
+        },
+        "sessionRail": {
+          "id": "session-rail",
+          "atlas": "ux.home.sessionRail",
+          "when": "Home only",
+          "meaning": "srail inside right host; icons remain; panes open under/beside session"
+        },
+        "rightDock": {
+          "id": "right-dock",
+          "surface": "ws-dock.right",
+          "atlas": "ux.windows",
+          "meaning": "WindowHost feature windows docked right — NOT the Inspector host",
+          "notInspector": true
+        }
+      },
       "rule": {
-        "summary": "Right pane is selection/context chrome for the main screen — not a mirror of left favourites. Opening a left favourite must not swap right-pane identity.",
+        "summary": "Right pane is selection/context chrome for the main screen — not a mirror of left favourites or Navigation trees. Opening a left Favourite must not swap right-pane identity. Keep Inspector chrome separate from ws-dock.right.",
         "doNot": [
           "Do not reuse left-favourite icons as the right inspector rail.",
           "Do not close the right inspector when Navigator steps aside for a favourite.",
-          "Do not put WBS/OBS navigator trees on the right."
+          "Do not put WBS/OBS or N<code> Navigation trees on the right.",
+          "Do not unmount ws-insp-icons when the open column closes.",
+          "Do not implement Favourite or feature tools by replacing the Inspector host.",
+          "Do not leave Home without Session rail in the right host."
         ]
       },
+      "traps": [
+        {
+          "id": "empty-right-when-closed",
+          "symptom": "No icons when inspector \"closed\"",
+          "cause": "Unmounted ws-insp-icons",
+          "fix": "Always render icon rail (ws-insp-closed still has icons)."
+        },
+        {
+          "id": "nav-tree-on-right",
+          "symptom": "COP/Letters Navigation tree on the right",
+          "cause": "Confused N<code> with R<code>",
+          "fix": "Trees left (N); Screen Inspector / panes right (R)."
+        },
+        {
+          "id": "no-session-rail",
+          "symptom": "Home right gutter blank",
+          "cause": "Skipped ux.home.sessionRail",
+          "fix": "Ship srail in insp-home on Home."
+        },
+        {
+          "id": "merged-dock-and-insp",
+          "symptom": "Feature windows replace icon rail",
+          "cause": "Treated ws-dock.right as Inspector",
+          "fix": "Inspector = U04 chrome; dock-right = WindowHost zone."
+        },
+        {
+          "id": "no-r-follow",
+          "symptom": "Right body stuck after main screen change",
+          "cause": "No C→R pairing for Screen Inspector",
+          "fix": "Main C<n> ⇒ default R<n> when screen declares insp."
+        }
+      ],
       "chrome": {
         "host": {
           "class": "ws-insp | ws-insp-closed",
@@ -39169,6 +39265,10 @@
             {
               "testid": "srail-slot",
               "role": "Session rail on Home only"
+            },
+            {
+              "testid": "insp-tab-screen",
+              "role": "Clausarium Screen Inspector R<n> toggle"
             }
           ]
         },
@@ -39184,6 +39284,10 @@
             "testid": "insp-pane-<k>",
             "header": "ws-pan-hd",
             "body": "ws-insp-body"
+          },
+          "screenPane": {
+            "testid": "insp-pane-screen",
+            "note": "Clausarium R<n> body when screen owns insp"
           },
           "resize": {
             "class": "ws-insp-split",
@@ -39235,7 +39339,9 @@
         "Ctrl+Alt+P/W/N/A/L opens props/why/notes/agent/loading. Inside dock, Alt+1..9 toggles panes by index.",
         "Per-view tab memory via byView (SP-UX-04-06).",
         "pinId pins to a selection; View menu / Alt+I toggles open state.",
-        "Panes menu (insp-panes): side-by-side, fold all, close all, pin, detach to floating U04."
+        "Panes menu (insp-panes): side-by-side, fold all, close all, pin, detach to floating U04.",
+        "Home: Session rail heads the right host (insp-home); pane pick may set homeOn so panes show under/beside session.",
+        "Clausarium: Screen Inspector R<n> (insp-tab-screen) is default when the screen declares insp; icon panes override until screen change."
       ],
       "paneRoles": {
         "filters": "Filter set for the active grid/Gantt",
@@ -39257,7 +39363,15 @@
           "sec": "insp"
         }
       },
-      "clausariumParity": "Copy inspector chrome 100% (icon rail, coloured icons, tabs/side mode, insp-split resize, hide/close). Pane body content may be Clausarium-domain (COP details etc.) but the shell behaviour matches Solvarium U04."
+      "acceptance": [
+        "ws-insp-icons visible with ws-insp-closed",
+        "insp-split resizes; close body keeps icon rail",
+        "Home shows srail in right host",
+        "Left Favourite dock-left does not replace right icon rail",
+        "Clausarium: main C<n> with screen insp → R<n> (insp-pane-screen) by default",
+        "ws-dock.right is separate from Inspector"
+      ],
+      "clausariumParity": "Copy inspector chrome 100% (icon rail, coloured icons, tabs/side mode, insp-split, hide/close, Home session rail). Add Screen Inspector R<n> pairing with main C<n>. Pane body ids may be Clausarium-domain. Do not put Navigation trees on the right. Right dock windows stay on ws-dock.right."
     },
     "bottom": {
       "id": "activity-details",
@@ -40307,10 +40421,10 @@
   "howToCopy": [
     "Start with COPY-PLAYBOOK.md in docs/reference/solvarium-latest/.",
     "Copy ux.copyStyle.defaultTokens into :root CSS variables; load shell-*.css in left→right→bottom→top order.",
-    "Agents: PARITY-QUICKSTART.md + LEFT-NAV.md. Three concepts: Navigation C→N, Navigation Favourite (Clausarium-only), Favourite = Solvarium dock-left 100% (ux.left.favourites).",
-    "Then copy100 chrome: ux.alwaysVisible + ux.windows + ux.right + ux.home + ux.settings.",
-    "Settings: ux.settings (Orca-pattern). NOTICE-ai-capabilities.md — no Orca source paste.",
-    "FAIL if ★ Favourite changes main page (wrong Option A). FAIL if Navigation Favourite is implemented as dock-left.",
+    "Agents: PARITY-QUICKSTART.md + LEFT-NAV.md + RIGHT-PANE.md.",
+    "Left: Navigation C→N, Navigation Favourite, Favourite=dock-left. Right: insp chrome, Screen Inspector R<n>, session rail, ws-dock.right≠insp.",
+    "Then copy100: ux.alwaysVisible + ux.windows + ux.right + ux.home + ux.settings (Orca). NOTICE-ai-capabilities.md — no Orca paste.",
+    "FAIL: ★ Favourite jumps main; NavFav as dock-left; empty right when closed; Navigation tree on the right; no Home srail.",
     "Read navigation.flows + actVocabulary + clausariumNotes (+ ux.clausarium.acceptance).",
     "Read features.items for every F/U/HT id with how[] (open/rail/ribbon/palette) and surface reach[].",
     "Read panels.* + menuBar.groups + ribbon.extraByGroup for structure.",
