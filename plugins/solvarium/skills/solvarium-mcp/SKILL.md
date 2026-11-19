@@ -54,7 +54,7 @@ node plugins/solvarium/scripts/solvarium.mjs catalog shell --section navigation 
 | **Solvarium** | `ux.left` | `wsOpen(…, "dock-left")`; nav may step aside | Fixed WBS / OBS / views / recent |
 | **Clausarium** | `ux.clausarium` | `setTab(main)` + **auto-appear** that pane’s Navigator | Dedicated host; body = catalog for `navScope` |
 
-**Token-cheap path for clone agents:** read `PARITY-QUICKSTART.md`. For the **left Navigator** (where clones fail): read `LEFT-NAV.md` then `ux.clausarium` only — ignore `ux.left.navigator`.
+**Token-cheap path for clone agents:** `PARITY-QUICKSTART.md` + `LEFT-NAV.md`. Left pane has **three** concepts (`ux.clausarium.threeConcepts`): Navigation C→N, Navigation Favourite (Clausarium-only), Favourite = Solvarium dock-left 100% (`ux.left.favourites`). Do not merge them.
 
 **Copy Solvarium 100%** (`ux.clausarium.parityWithSolvarium.copy100`):
 
