@@ -54,7 +54,7 @@ const packageJson = {
     'solvarium-mcp': './scripts/solvarium.mjs',
     solvarium: './scripts/solvarium.mjs',
   },
-  files: ['.claude-plugin', 'commands', 'skills', 'scripts', 'INSTALL.md', 'ONE_SHOT.md', 'README.md', 'mcp.json.example', 'package.json'],
+  files: ['.claude-plugin', 'commands', 'skills', 'scripts', 'INSTALL.md', 'ONE_SHOT.md', 'README.md', 'PARITY-QUICKSTART.md', 'LEFT-NAV.md', 'mcp.json.example', 'package.json'],
   engines: { node: '>=18' },
   license: 'Proprietary',
   repository: { type: 'git', url: 'git+https://github.com/yravg/SolvariumMCP.git' },
@@ -65,7 +65,7 @@ const readme = `# SolvariumMCP
 
 Private package: Claude Code / Cursor / ORCA plugin that calls any Solvarium MCP tool (\`solv.catalog.*\`, \`solv.plan.*\`, …) and opens any Solvarium skill via \`/solvarium\`.
 
-**Cloning Solvarium UI into another app (Clausarium):** read \`PARITY-QUICKSTART.md\` first, then \`catalog shell --section ux\` (\`ux.alwaysVisible\`, \`ux.windows\`, \`ux.right\`, \`ux.home\`, \`ux.clausarium\`). Do not scrape the live desk.
+**Cloning Solvarium UI into another app (Clausarium):** read \`PARITY-QUICKSTART.md\`. For the left Navigator (common failure): read \`LEFT-NAV.md\` then \`ux.clausarium\` only — do not copy Solvarium WBS NavBody or fav→dock-left. Then \`catalog shell --section ux\`. Do not scrape the live desk.
 
 ## One-shot (Claude Code / ORCA)
 

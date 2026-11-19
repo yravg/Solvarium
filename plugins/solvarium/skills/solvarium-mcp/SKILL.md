@@ -54,7 +54,7 @@ node plugins/solvarium/scripts/solvarium.mjs catalog shell --section navigation 
 | **Solvarium** | `ux.left` | `wsOpen(…, "dock-left")`; nav may step aside | Fixed WBS / OBS / views / recent |
 | **Clausarium** | `ux.clausarium` | `setTab(main)` + **auto-appear** that pane’s Navigator | Dedicated host; body = catalog for `navScope` |
 
-**Token-cheap path for clone agents:** read `PARITY-QUICKSTART.md` in this plugin, then `catalog shell --section ux`.
+**Token-cheap path for clone agents:** read `PARITY-QUICKSTART.md`. For the **left Navigator** (where clones fail): read `LEFT-NAV.md` then `ux.clausarium` only — ignore `ux.left.navigator`.
 
 **Copy Solvarium 100%** (`ux.clausarium.parityWithSolvarium.copy100`):
 
