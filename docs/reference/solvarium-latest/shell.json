@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-17",
+  "generated": "2026-11-19",
   "source": {
     "note": "Built from app/src/workspace/logic/{headerNav,menuBar,ribbon,panels,rail,dock,themes}.js, registry, features.json, surface.json, and feature descriptor hotkeys. Live screenshots belong in docs/reference/solvarium-latest/.",
     "modules": [
@@ -10566,7 +10566,7 @@
               },
               {
                 "key": "new:3",
-                "label": "ws.wn.d_n (8)",
+                "label": "ws.wn.d_n (0)",
                 "tip": "ws.wn.d_tip",
                 "hint": null,
                 "act": {
@@ -10592,7 +10592,7 @@
               },
               {
                 "key": "new:5",
-                "label": "ws.wn.d_n (26)",
+                "label": "ws.wn.d_n (8)",
                 "tip": "ws.wn.d_tip",
                 "hint": null,
                 "act": {
@@ -10618,7 +10618,7 @@
               },
               {
                 "key": "new:7",
-                "label": "ws.wn.d_n (35)",
+                "label": "ws.wn.d_n (26)",
                 "tip": "ws.wn.d_tip",
                 "hint": null,
                 "act": {
@@ -12059,7 +12059,11 @@
         210,
         440
       ],
-      "description": "Left navigator dock (U03): WBS / OBS / views / recent"
+      "description": "Left navigator dock (U03): fixed tabs WBS / OBS / views / recent. Mutual exclusion with left-docked favourites — see ux.left.",
+      "favourites": {
+        "testid": "ws-favs",
+        "note": "Favourite icons live under the Navigator rail slot; click docks features left (not into this nav dock)."
+      }
     },
     "right": {
       "id": "insp",
@@ -12113,7 +12117,7 @@
         240,
         520
       ],
-      "description": "Right inspector dock (U04): filters, display, props, why, notes, agent, loading, tags, expect"
+      "description": "Right inspector dock (U04): filters, display, props, why, notes, agent, loading, tags, expect. Independent of left favourites — see ux.right."
     },
     "bottom": {
       "id": "bottom",
@@ -12246,7 +12250,7 @@
         "cat:workspace",
         "cat:help"
       ],
-      "description": "Left icon rail: Navigator + one slot per registry category + pins (Alt+1..9)"
+      "description": "Left icon rail: Navigator (+ favourites strip under it) + category/All features + pins (Alt+1..9). Favourites detail in ux.left.favourites."
     }
   },
   "docks": {
@@ -38318,12 +38322,46 @@
     "layout": {
       "order": [
         "rail",
-        "left-nav",
+        "favourites",
+        "left-panel",
         "main",
         "right-insp",
         "bottom",
         "top-header"
       ],
+      "leftColumn": {
+        "note": "Far-left is ONE icon column (rail + favourites under the Navigator slot). The wide left panel beside it is a single shared zone — never two side lists at once.",
+        "pieces": [
+          {
+            "id": "rail",
+            "class": "ws-rail2",
+            "widthPx": 25,
+            "owns": [
+              "nav toggle",
+              "category slots / All features",
+              "user pins",
+              "bottom-dock toggle"
+            ]
+          },
+          {
+            "id": "favourites",
+            "class": "ws-favs",
+            "testid": "ws-favs",
+            "owns": [
+              "star templates",
+              "favourite icons under Navigator"
+            ]
+          },
+          {
+            "id": "left-panel",
+            "class": "ws-nav | ws-dock-left | ws-favpane",
+            "owns": [
+              "Navigator dock OR left-docked feature windows OR optional favourites names list"
+            ],
+            "mutex": true
+          }
+        ]
+      },
       "cssLoadOrder": [
         "shell-left.css",
         "shell-right.css",
@@ -38336,10 +38374,19 @@
         "app/src/workspace/shell/shell-right.css",
         "app/src/workspace/shell/shell-bottom.css",
         "app/src/workspace/shell/shell-top.css",
+        "app/src/workspace/shell/favs.css",
         "app/src/styles.css",
         "app/src/design/b1.css"
       ],
-      "note": "LeftRail.jsx loads left→right→bottom→top→common so cascade matches the old shell.css."
+      "note": "LeftRail.jsx loads left→right→bottom→top→common so cascade matches the old shell.css. Favourites CSS is favs.css (injected by Favs.jsx).",
+      "sources": {
+        "rail": "app/src/workspace/shell/LeftRail.jsx",
+        "favourites": "app/src/workspace/shell/Favs.jsx + logic/favs.js",
+        "navigator": "app/src/workspace/shell/NavPanel.jsx (U03)",
+        "inspector": "app/src/workspace/shell/InspectorPanel.jsx (U04)",
+        "handoff": "docs/handoff/left-panel.md",
+        "roadmap": "docs/roadmap/left-panel.md"
+      }
     },
     "top": {
       "id": "header+ribbon",
@@ -38441,11 +38488,21 @@
       ]
     },
     "left": {
-      "id": "rail+nav",
-      "description": "Left chrome: narrow icon rail + optional Navigator dock (WBS/OBS/views/recent).",
+      "id": "rail+favs+nav",
+      "description": "Left chrome: one icon rail (Navigator + favourites strip + categories/pins) and ONE shared left panel (Navigator dock XOR left-docked feature windows XOR optional favourites names list).",
+      "rule": {
+        "summary": "Favourites do not replace the Navigator control. Navigator content is fixed (WBS/OBS/views/recent). Clicking a favourite docks a feature into the left panel and temporarily closes Navigator; it is not a mode switch of Navigator itself.",
+        "doNot": [
+          "Do not morph Navigator tabs/content based on which favourite is active.",
+          "Do not open favourites as a second floating list or a second icon strip.",
+          "Do not leave Navigator and a left-docked feature both open at once (Favs.runItem closes nav first).",
+          "Do not treat category flyouts as the left panel — flyouts float beside the rail."
+        ]
+      },
       "rail": {
         "widthPx": 25,
         "class": "ws-rail2",
+        "testid": "ws-rail",
         "maxSlots": 16,
         "systemKeys": [
           "nav",
@@ -38460,13 +38517,15 @@
           "cat:workspace",
           "cat:help"
         ],
+        "orderNote": "Render order in LeftRail: Navigator slot, then FavIcons under it, then user pins, then All-features fold (categories), then bottom-dock toggle.",
         "behaviours": [
-          "First slot is Navigator (nav): toggles left nav dock.",
-          "Next slots are registry categories (cat:plan, …); click opens a flyout of features in that category.",
+          "First slot is Navigator (nav): toggles the left Navigator dock only (WBS/OBS/views/recent). It does not open favourites.",
+          "Favourites icons render immediately under the Navigator slot (FavIcons), still inside the same rail column — not a second rail.",
+          "Category slots (cat:plan, …) collapse behind All features (ws-rail-all) unless panels.rail.groups is true; click opens a flyout of features in that category.",
           "User pins (features) can be added; hide/reorder via Customize rail; max 16 slots.",
-          "Alt+1..9 activates the nth hotkeyed slot (item.num).",
+          "Alt+1..9 activates the nth hotkeyed slot by item.num (Navigator is usually Alt+1). Tip/aria may say \"Navigator (Alt+0)\" from the mock — the real digit shortcut is Alt+item.num.",
           "Badges (warn/error/overload/unsaved/alerts) overlay slots.",
-          "Drag to reorder; context menu hide/show."
+          "Drag to reorder; context menu hide/show; bottom pin toggles the bottom dock (Ctrl+J)."
         ],
         "flyout": {
           "class": "ws-fly",
@@ -38474,8 +38533,125 @@
           "maxHeight": "min(470px, 70vh)"
         }
       },
+      "favourites": {
+        "id": "left-favs",
+        "class": "ws-favs",
+        "testid": "ws-favs",
+        "storageKey": "schedmate.favs",
+        "sources": [
+          "app/src/workspace/shell/Favs.jsx",
+          "app/src/workspace/logic/favs.js",
+          "docs/roadmap/left-panel.md"
+        ],
+        "defaults": {
+          "template": "spider",
+          "names": false,
+          "spiderStrip": [
+            "tab:gantt",
+            "tab:data",
+            "lk:rgantt",
+            "lk:mgantt",
+            "lk:res",
+            "lk:crews",
+            "lk:mat",
+            "lk:ccomp",
+            "lk:cal",
+            "lk:rperiods",
+            "lk:wbs",
+            "lk:links",
+            "lk:assign",
+            "lk:pinput",
+            "lk:parch",
+            "tab:timecost",
+            "lk:ccent",
+            "lk:eva",
+            "lk:filters",
+            "lk:layouts"
+          ],
+          "spiderStripCount": 20
+        },
+        "templates": {
+          "leftCount": 26,
+          "leftIds": [
+            "spider",
+            "all",
+            "daily",
+            "build",
+            "logic",
+            "linear",
+            "progress",
+            "versions",
+            "level",
+            "crews",
+            "cost",
+            "mats",
+            "risk",
+            "scen",
+            "quality",
+            "delay",
+            "reports",
+            "portfolio",
+            "p6",
+            "excel",
+            "vessels",
+            "books",
+            "field",
+            "contract",
+            "auto",
+            "admin"
+          ],
+          "quickCount": 5,
+          "quickIds": [
+            "spider",
+            "six",
+            "progress",
+            "risk",
+            "reports"
+          ]
+        },
+        "itemKinds": [
+          {
+            "prefix": "tab:",
+            "meaning": "switch main screen",
+            "open": "{ do:\"tab\", tab }"
+          },
+          {
+            "prefix": "lk:",
+            "meaning": "project-tree launcher → feature window",
+            "open": "wsOpen(id, props, \"dock-left\")"
+          },
+          {
+            "prefix": "(bare F/U id)",
+            "meaning": "feature window",
+            "open": "wsOpen(id, null, \"dock-left\")"
+          }
+        ],
+        "behaviours": [
+          "Icons-only by default under Navigator (about 20 on spider template). Hover shows ws-favcard (name + click hint); reduced motion skips the slide.",
+          "Click a win/lk favourite → app.wsOpen(id, props, \"dock-left\"). Feature appears in the left dock panel (testid ws-dock-left), NOT as a float and NOT inside Navigator.",
+          "If Navigator is open when a favourite docks left, Navigator steps aside (panels.nav.open=false, navAside=true). Navigator content does not change — it is hidden so the main area keeps width.",
+          "Second click on the same active favourite closes that left-docked window. If the left dock empties and navAside was set, Navigator reopens. Closing via the window X does NOT restore Navigator — the Navigator rail slot / View menu does.",
+          "A second favourite docks left as another tab in the same left dock group (zone=left).",
+          "Ctrl/Cmd+click opens the feature floating instead of dock-left.",
+          "tab:* favourites only switch the main tab (setState tab); they do not open a left panel.",
+          "Star button (ws-fav-tpl) opens the template picker (26 left templates + mine). Pick patches favs.left and shows a toast with Undo.",
+          "Optional names list (ws-favpane): toggled from the picker; Customise enables edit (rename, reorder, remove, Reset, Save as new).",
+          "Quick favourites live on the title row (separate from left strip); Quick templates are in the same storage key under quick/quickEdits."
+        ],
+        "testids": {
+          "strip": "ws-favs",
+          "icon": "ws-fav-<slug>",
+          "card": "ws-fav-card",
+          "templates": "ws-fav-tpl",
+          "picker": "ws-fav-picker",
+          "namesPane": "ws-fav-pane",
+          "leftDock": "ws-dock-left"
+        }
+      },
       "navigator": {
         "class": "ws-nav",
+        "testid": "nav-panel",
+        "featureId": "U03",
         "tabs": [
           "wbs",
           "obs",
@@ -38493,12 +38669,16 @@
           "tab": "wbs",
           "w": 240
         },
+        "contentFixed": true,
         "behaviours": [
-          "Default closed (open:false); pinned:true so it stays when opened.",
+          "Navigator is a FIXED panel: tabs are always wbs / obs / views / recent. It never shows favourite feature UIs.",
+          "Default closed (open:false); pinned:true so once opened it stays until toggled or a favourite steps it aside.",
+          "Rail slot active state = nav.open && !nav.folded. Favourites do not mark the Navigator slot active.",
           "folded:true draws as a strip; over state floats over the main area (left:25px).",
           "Tab remembered per main view via byView (patchView).",
-          "View menu / Alt+1 toggles nav panel (act: { do:panel, sec:nav }).",
-          "Resizable between NAV_W[210,440]; default w=240."
+          "Toggle: View menu, rail nav slot, or Alt+1 (rail digit for slot num 1). act: { do:panel, sec:nav }. Tip text may say Alt+0; use Alt+1.",
+          "Resizable between NAV_W[210,440]; default w=240.",
+          "When a favourite takes the left panel, Navigator closes temporarily; user can still reopen it from the rail (that dismisses or sits instead of the fav dock depending on layout host)."
         ],
         "toggle": {
           "menu": "view",
@@ -38509,12 +38689,224 @@
             "sec": "nav"
           }
         }
+      },
+      "leftDock": {
+        "zone": "left",
+        "class": "ws-dock left",
+        "testid": "ws-dock-left",
+        "source": "app/src/workspace/WindowHost.jsx (WinFrame + zone left)",
+        "openVia": "wsOpen(featureId, props, \"dock-left\")",
+        "defaultWidth": 320,
+        "widthRange": [
+          160,
+          640
+        ],
+        "resize": {
+          "class": "ws-split",
+          "edge": "right of dock",
+          "note": "Pointer-drag updates dock.left via wsDockSize(\"left\", px)"
+        },
+        "chrome": {
+          "win": {
+            "class": "ws-win",
+            "testid": "ws-win-<activeKey>",
+            "attrs": [
+              "data-mode=dock|max",
+              "data-zone=left",
+              "role=region"
+            ]
+          },
+          "title": {
+            "class": "ws-title",
+            "grip": true,
+            "drag": "title drag → dock hints / float",
+            "dblclick": "toggle maximise"
+          },
+          "tabs": {
+            "when": "group.keys.length > 1",
+            "class": "ws-tabs",
+            "tabTestid": "ws-tab-<key>",
+            "closeOnTab": "× / middle-click closes that window only",
+            "note": "Several favourites (or opens) stack as tabs in ONE left dock group"
+          },
+          "titleButtons": [
+            {
+              "id": "favstar",
+              "testid": "ws-fav-star-<key>",
+              "note": "toggle feature in favourites template"
+            },
+            {
+              "id": "dock",
+              "testid": "ws-dock-<key>",
+              "menu": "left|right|bottom|center|home|float"
+            },
+            {
+              "id": "float",
+              "testid": "ws-float-<key>",
+              "note": "undock to floating window"
+            },
+            {
+              "id": "max",
+              "testid": "ws-max-<key>",
+              "note": "maximise / restore over workspace"
+            },
+            {
+              "id": "close",
+              "testid": "ws-close-<key>",
+              "note": "close active window; empty group removes dock"
+            }
+          ]
+        },
+        "behaviours": [
+          "Owned by WindowHost dock zone=left. Solvarium favourites are the primary launcher into this zone.",
+          "Mutex with Navigator: Favs.runItem closes nav before docking (Solvarium only).",
+          "Multiple windows stack as tabs; active key highlights matching ws-fav (aria-pressed).",
+          "Resize via .ws-split on the dock edge; default width DOCK_DEFAULT.left=320.",
+          "Clausarium agents copying Solvarium feature tools (Resource loading, Material balance, …) MUST use this dock chrome — not the Navigator host."
+        ]
+      },
+      "cloneProfiles": [
+        "clausarium"
+      ]
+    },
+    "clausarium": {
+      "id": "clausarium-left",
+      "product": "Clausarium",
+      "sources": [
+        "Clausarium app/src/shell/panels.jsx (NavPanel portal)",
+        "Clausarium app/src/shell/Shell.jsx (Navigator / AssistNav defaults)",
+        "Clausarium app/src/canvas/panels.jsx (SharedNav)"
+      ],
+      "rule": {
+        "summary": "Dedicated Navigator host (always ws-nav). Body is the navigation catalog for a main pane (COP tree, Letters tree, Assist presets, …) — not Solvarium WBS/OBS/views/recent. Favourites open their main pane and auto-show that pane's Navigator (favourite navigation). A Navigator catalog can also be used while another main pane is active (navScope may differ from activeTab when pinned / cross-opened).",
+        "doNot": [
+          "Do not force Solvarium WBS/OBS/views/recent as Clausarium Navigator content.",
+          "Do not put favourite feature windows inside the Navigator body (that is Solvarium dock-left).",
+          "Do not leave favourites as dead icons: a fav that targets a main pane must open that pane and appear its Navigator.",
+          "Do not treat \"Navigator changed\" as a bug when the active main pane (or navScope) changed — that is intentional scoping."
+        ]
+      },
+      "navigator": {
+        "host": "dedicated",
+        "class": "ws-nav",
+        "testid": "cv-nav | shell-nav | nav-panel",
+        "fill": "screen claims via <NavPanel> portal; else shell default for that main pane / ribbon",
+        "contentScopedByMain": true,
+        "contentFixed": false,
+        "catalogExamples": [
+          {
+            "main": "cop",
+            "nav": "COP register / folders / stages tree"
+          },
+          {
+            "main": "letter",
+            "nav": "Letter register / chain / vault entries"
+          },
+          {
+            "main": "assist",
+            "nav": "Task presets or context notes"
+          },
+          {
+            "main": "contract",
+            "nav": "Contract vault tree"
+          },
+          {
+            "main": "(fallback)",
+            "nav": "Screens list for the current ribbon tab (SharedNav)"
+          }
+        ],
+        "crossPane": {
+          "allowed": true,
+          "note": "While working on main pane Y, the user may still open or keep the Navigator catalog for main pane X (pin / cross-open). navScope (which catalog is shown) is not required to equal activeTab.",
+          "pin": "Navigator pin keeps the current catalog open across main-pane switches until unpinned or replaced by a favourite open."
+        },
+        "behaviours": [
+          "Host chrome is always Navigator (ws-nav) — dedicated, never morphs into a feature editor.",
+          "Body = navCatalog(navScope). Default navScope = activeTab (or ribbon group).",
+          "Screens fill the host with <NavPanel>…</NavPanel> so state stays with the screen.",
+          "Cross-pane: user can open another pane's Navigator without losing the active main (or pin the current nav across tab changes)."
+        ]
+      },
+      "favourites": {
+        "id": "favourite-navigation",
+        "class": "ws-favs",
+        "testid": "ws-favs",
+        "meaning": "Shortcuts to dedicated main panes (and their Navigator catalogs), not Solvarium dock-left feature windows.",
+        "onClick": [
+          "Resolve favourite → main pane key (e.g. cop, letter, projects, assist).",
+          "setTab(main) — open that dedicated main pane in the center.",
+          "navOpen = true; navScope = main — favourite navigation auto-appears in the dedicated Navigator host.",
+          "If the favourite is already the active main and nav is open, second click may fold nav (toggle) — do not swap nav body into a foreign feature UI."
+        ],
+        "autoAppear": {
+          "when": "opening a favourite's own dedicated main pane",
+          "then": "show that pane's Navigator catalog automatically"
+        },
+        "behaviours": [
+          "Favourite strip stays in the rail; it does not replace the Navigator host.",
+          "Opening fav X always brings fav X's navigation with it (auto-appear).",
+          "Working on main Y: clicking fav X switches main+nav together by default (hard open).",
+          "Ctrl/Cmd+click may open the target main in a secondary surface if the desk supports it; still binds the same Navigator catalog."
+        ]
+      },
+      "componentSplit": [
+        {
+          "id": "Rail",
+          "owns": "nav toggle + ws-favs + pins",
+          "never": "main pane body"
+        },
+        {
+          "id": "NavigatorHost",
+          "owns": "ws-nav chrome, open/fold/pin, navScope",
+          "never": "feature editors"
+        },
+        {
+          "id": "NavCatalog(main)",
+          "owns": "tree/list for that main pane",
+          "fill": "<NavPanel> from the screen or SharedNav fallback"
+        },
+        {
+          "id": "MainPane",
+          "owns": "center screen for activeTab",
+          "note": "activeTab and navScope are related but not identical when cross-pane nav is pinned"
+        },
+        {
+          "id": "RightInsp",
+          "owns": "selection/details for active main",
+          "independent": true
+        }
+      ],
+      "acceptance": [
+        "Open COP favourite → main shows COP Register AND left Navigator shows COP catalog (auto-appear).",
+        "Switch to Letters favourite → main + Navigator both become Letters catalog (not COP UI stuck in nav).",
+        "Pin or cross-open COP Navigator, then switch main to Letters (if product enables cross-pane) → COP catalog can remain until unpinned; host is still Navigator.",
+        "Navigator button alone toggles the host; it never invents Solvarium WBS tabs.",
+        "Favourite icons never fail silently: each fav that names a main pane opens that pane + its nav."
+      ],
+      "parityWithSolvarium": {
+        "copy100": [
+          "ux.alwaysVisible — left + right icon rails never unmount",
+          "ux.windows + ux.left.leftDock — ws-dock.left tabbed feature windows",
+          "ux.right.chrome — ws-insp icon rail, coloured p6i, insp-split resize/hide",
+          "ux.home.workPane — ws-dock.hpane / ws-dock-home on Home",
+          "ux.home.sessionRail — srail inside right host on Home",
+          "ux.bottom — bottom dock chrome",
+          "Coloured icons (glyphs.jsx / p6Icons.js)"
+        ],
+        "differOnly": [
+          "Navigator body = main-pane catalog (not WBS/OBS/views/recent)",
+          "Favourite strip opens main pane + auto-appears that Navigator (not Solvarium dock-left feature tools)",
+          "Cross-pane navScope pin allowed"
+        ],
+        "agentRule": "Clone Solvarium chrome from ux.alwaysVisible + ux.windows + ux.right + ux.home first. Only navigation/favourites use ux.clausarium. Never leave Home without work pane + session/inspector rail."
       }
     },
     "right": {
       "id": "inspector",
-      "description": "Right inspector dock: Filters/Display + props/why/notes/agent/loading/tags/expect.",
-      "class": "ws-insp (see shell-right.css)",
+      "description": "Right inspector dock (U04): a vertical icon rail of panes + optional open pane column(s). Independent of the left favourites/Navigator mutex.",
+      "class": "ws-insp",
+      "testid": "insp-panel",
+      "featureId": "U04",
       "panes": [
         "filters",
         "display",
@@ -38568,16 +38960,155 @@
         ],
         "tabbed": true
       },
+      "rule": {
+        "summary": "Right pane is selection/context chrome for the main screen — not a mirror of left favourites. Opening a left favourite must not swap right-pane identity.",
+        "doNot": [
+          "Do not reuse left-favourite icons as the right inspector rail.",
+          "Do not close the right inspector when Navigator steps aside for a favourite.",
+          "Do not put WBS/OBS navigator trees on the right."
+        ]
+      },
+      "chrome": {
+        "host": {
+          "class": "ws-insp | ws-insp-closed",
+          "testid": "insp-panel",
+          "aria": "Inspector"
+        },
+        "iconRail": {
+          "class": "ws-insp-icons",
+          "aria": "Inspector panes",
+          "widthPx": 25,
+          "alwaysVisible": true,
+          "note": "Even when closed (ws-insp-closed), the icon rail stays — click a pane to open. Coloured p6i icons (not monochrome).",
+          "tabs": [
+            {
+              "k": "filters",
+              "testid": "insp-tab-filters"
+            },
+            {
+              "k": "display",
+              "testid": "insp-tab-display"
+            },
+            {
+              "k": "props",
+              "testid": "insp-tab-props"
+            },
+            {
+              "k": "why",
+              "testid": "insp-tab-why"
+            },
+            {
+              "k": "notes",
+              "testid": "insp-tab-notes"
+            },
+            {
+              "k": "agent",
+              "testid": "insp-tab-agent"
+            },
+            {
+              "k": "loading",
+              "testid": "insp-tab-loading"
+            },
+            {
+              "k": "tags",
+              "testid": "insp-tab-tags"
+            },
+            {
+              "k": "expect",
+              "testid": "insp-tab-expect"
+            }
+          ],
+          "extras": [
+            {
+              "testid": "insp-panes",
+              "role": "panes menu"
+            },
+            {
+              "testid": "insp-help",
+              "role": "help"
+            },
+            {
+              "testid": "srail-slot",
+              "role": "Session rail on Home only"
+            }
+          ]
+        },
+        "openColumn": {
+          "class": "ws-insp-col",
+          "tabsMode": {
+            "class": "ws-dtabs",
+            "tabTestid": "insp-dtab-<k>",
+            "default": true
+          },
+          "pane": {
+            "class": "ws-insp-pane",
+            "testid": "insp-pane-<k>",
+            "header": "ws-pan-hd",
+            "body": "ws-insp-body"
+          },
+          "resize": {
+            "class": "ws-insp-split",
+            "testid": "insp-split",
+            "role": "separator",
+            "orientation": "vertical",
+            "note": "Drag left edge to resize pane width (clamp INSP_W 240–520). Hide/close via pane × or icon toggle or panes menu Close all."
+          },
+          "foldStrip": {
+            "class": "ws-insp-fstrip",
+            "testid": "insp-fstrip-<k>",
+            "when": "side-by-side mode + folded pane"
+          }
+        },
+        "panesMenu": {
+          "testid": "insp-panes-menu",
+          "items": [
+            "toggle each pane",
+            "side-by-side",
+            "fold all",
+            "close all",
+            "pin",
+            "detach → float U04"
+          ]
+        }
+      },
+      "icons": {
+        "standard": "coloured P6-style (class ic p6i via glyphs.jsx → p6Icons.js)",
+        "map": {
+          "filters": "filter",
+          "display": "display",
+          "props": "sliders",
+          "why": "route",
+          "notes": "note",
+          "agent": "spark",
+          "loading": "bars",
+          "tags": "tag",
+          "expect": "check"
+        },
+        "rule": "Never ship monochrome inspector / rail icons when Solvarium parity is required."
+      },
       "behaviours": [
-        "Default closed; opens when a pane is requested (togglePane / ribbon pane: props).",
-        "tabbed:true (default) = one column of tabs; tabbed:false = Power-BI-style side-by-side panes.",
-        "showPane adds pane last and unfolds it; togglePane closes last pane → closes dock.",
-        "fitPanes folds oldest open panes to PANE_FOLD strips until width fits.",
-        "Ctrl+Alt+P/W/N/A/L opens props/why/notes/agent/loading.",
+        "Default closed; closed chrome STILL shows ws-insp-icons. Clicking a pane opens the dock body.",
+        "tabbed:true (default) = one column with ws-dtabs; tabbed:false = side-by-side panes with fold strips (PANE_FOLD=36).",
+        "Resize: drag ws-insp-split (testid insp-split); width clamped to INSP_W[240,520]; remembered per pane in side mode / st.w in tabbed mode.",
+        "Hide: click active icon again, pane × (insp-pane-close-<k>), or panes menu Close all (insp-close). Icon rail never disappears.",
+        "showPane adds pane last; togglePane closes last pane → closes dock body (icons remain).",
+        "fitPanes folds oldest open panes until width fits (≤40% of window beside 96px Gantt keep).",
+        "Ctrl+Alt+P/W/N/A/L opens props/why/notes/agent/loading. Inside dock, Alt+1..9 toggles panes by index.",
         "Per-view tab memory via byView (SP-UX-04-06).",
-        "pinId can pin to a selection; agentDockOn detects agent pane visible.",
-        "View menu / Alt+I toggles inspector."
+        "pinId pins to a selection; View menu / Alt+I toggles open state.",
+        "Panes menu (insp-panes): side-by-side, fold all, close all, pin, detach to floating U04."
       ],
+      "paneRoles": {
+        "filters": "Filter set for the active grid/Gantt",
+        "display": "Display options for the active view",
+        "props": "Activity / row properties for the selection (General, Dates, … cards)",
+        "why": "Why this date / float / constraint explanation",
+        "notes": "Notes on the selection",
+        "agent": "Docked agent chat for the open project",
+        "loading": "Resource / cost loading for the selection",
+        "tags": "Codes / tags on the selection",
+        "expect": "Expected finish / forecast fields"
+      },
       "toggle": {
         "menu": "view",
         "key": "p:insp",
@@ -38586,7 +39117,8 @@
           "do": "panel",
           "sec": "insp"
         }
-      }
+      },
+      "clausariumParity": "Copy inspector chrome 100% (icon rail, coloured icons, tabs/side mode, insp-split resize, hide/close). Pane body content may be Clausarium-domain (COP details etc.) but the shell behaviour matches Solvarium U04."
     },
     "bottom": {
       "id": "activity-details",
@@ -38641,7 +39173,8 @@
       }
     },
     "windows": {
-      "description": "Feature windows float or dock into left/right/bottom/center/home zones.",
+      "description": "Feature windows (U02 WindowHost): float or dock into left/right/bottom/center/home. Live example: ws-dock.left with tabbed F14/F68.",
+      "source": "app/src/workspace/WindowHost.jsx + logic/dock.js",
       "zones": [
         "left",
         "right",
@@ -38660,13 +39193,121 @@
         "mainMin": 560,
         "dockFolded": 38,
         "floatMinW": 240,
-        "floatMinH": 160
+        "floatMinH": 160,
+        "homeMin": 420,
+        "homeMaxShare": 0.6
       },
+      "testids": {
+        "left": "ws-dock-left",
+        "right": "ws-dock-right",
+        "bottom": "ws-dock-bottom",
+        "home": "ws-dock-home",
+        "win": "ws-win-<key>",
+        "tab": "ws-tab-<key>",
+        "float": "ws-float-<key>",
+        "max": "ws-max-<key>",
+        "close": "ws-close-<key>",
+        "homeHide": "ws-home-hide"
+      },
+      "titleChrome": [
+        "grip",
+        "tabs-or-name",
+        "FavStar",
+        "Dock menu",
+        "Float",
+        "Maximise",
+        "Close"
+      ],
       "behaviours": [
-        "openWin creates a window from a feature descriptor; singleton features reuse the open key.",
-        "Drag to dock hints; dockGroup / floatWin / joinGroup / cascade / tile.",
-        "Toolbar Dock menu: left/right/bottom/center/float."
+        "openWin / wsOpen(id, props, zoneHint) creates a window from a feature descriptor; singleton features reuse the open key.",
+        "Drag title: dock hints (left/right/bottom/center); drop docks or tabs into an existing group; Esc cancels.",
+        "Dock menu on title: left/right/bottom/center/home/float.",
+        "Float button undocks; Maximise toggles full workspace; Close removes active key (group dissolves when empty).",
+        "Left dock is where Solvarium favourite feature tools land (Resource loading, Material balance, Project folders, …).",
+        "Icons in window bodies and inspector use coloured P6-style glyphs (class ic p6i via glyphs.jsx / p6Icons.js) — not monochrome."
+      ],
+      "clausariumParity": "Copy WindowHost left/right/bottom/home dock chrome 100%. Do NOT put these feature windows inside Navigator — Navigator is main-pane catalog only (ux.clausarium)."
+    },
+    "alwaysVisible": {
+      "rule": "Left icon rail (ws-rail2) and right inspector icon rail (ws-insp-icons) are ALWAYS on screen. Closing a panel folds its body; the rail stays. Clausarium must not remove these rails when nav/insp is \"closed\".",
+      "leftRail": {
+        "class": "ws-rail ws-rail2",
+        "testid": "ws-rail",
+        "widthPx": 25,
+        "note": "Navigator toggle + favourites + pins; never unmount"
+      },
+      "rightRail": {
+        "class": "ws-insp-icons",
+        "widthPx": 25,
+        "note": "Even ws-insp-closed still renders the icon strip"
+      },
+      "doNot": [
+        "Do not unmount left/right rails when panels fold.",
+        "Do not leave empty gutters where Solvarium keeps coloured icon rails."
       ]
+    },
+    "home": {
+      "id": "home-hub",
+      "description": "Home tab layout: center chat/main + optional Work pane (zone=home) + Session rail inside the right inspector host.",
+      "sources": [
+        "app/src/workspace/WindowHost.jsx (HomePaneDock)",
+        "app/src/workspace/logic/homePane.js",
+        "app/src/views/SessionRail.jsx",
+        "docs/requirements/home-hub.prd.md"
+      ],
+      "workPane": {
+        "class": "ws-dock hpane",
+        "testid": "ws-dock-home",
+        "zone": "home",
+        "aria": "Work pane",
+        "defaultWidth": 560,
+        "widthRange": [
+          420,
+          "60% of host (HOME_MAX_SHARE)"
+        ],
+        "resize": {
+          "class": "ws-split",
+          "note": "Left edge of the work pane"
+        },
+        "hide": {
+          "testid": "ws-home-hide",
+          "keys": "Ctrl+\\",
+          "note": "Collapses work pane; rail/host remain"
+        },
+        "chrome": "Same WinFrame as other docks (title, FavStar, Dock/Float/Max/Close) with data-zone=home",
+        "example": "Project folders F181 docked in the Home work pane",
+        "behaviours": [
+          "Only rendered on Home (tab=home). Other screens do not show zone=home.",
+          "Opens when a feature is docked to home or opened from Home with dock-home.",
+          "Overlay mode (data-overlay=1) floats over the center when space is tight.",
+          "Clausarium Home must get an equivalent work pane for tools (vault pickers, registers, …)."
+        ]
+      },
+      "sessionRail": {
+        "class": "srl",
+        "testid": "srail",
+        "host": "Inside ws-insp on Home (insp-home / srail-slot) — right side stays occupied even when inspector panes are closed",
+        "sections": [
+          "Environment (schedule switch)",
+          "Context (facts/tools bar)",
+          "Connections",
+          "History / sessions"
+        ],
+        "testids": {
+          "toggle": "srail-toggle",
+          "switch": "srail-switch",
+          "neu": "srail-new",
+          "env": "srail-env",
+          "compact": "srail-compact"
+        },
+        "behaviours": [
+          "On Home, the right chrome shows Session rail by default (not empty).",
+          "Inspector pane icons still sit in ws-insp-icons; picking a pane opens props/agent under or beside the session rail.",
+          "Coloured folder / tool icons (p6i) in the rail rows.",
+          "Clausarium Home must ship a Session (or Assist-history) rail in the same right host — not a blank gutter."
+        ]
+      },
+      "clausariumParity": "Home = always-visible left rail + work pane (hpane) + right session/inspector host. Do not strip side chrome on Home."
     },
     "copyStyle": {
       "tokensFile": "app/src/styles.css (:root)",
@@ -39146,6 +39787,24 @@
         ]
       },
       {
+        "name": "Open from left favourites",
+        "steps": [
+          "Click ws-fav-* under Navigator (Favs.runItem)",
+          "tab:* → setState({ tab }) only; no left panel",
+          "win/lk → if nav.open then close nav (navAside); wsOpen(id, props, \"dock-left\")",
+          "Second click on active fav closes dock; restores nav only when left dock empties and navAside was set",
+          "Ctrl/Cmd+click → wsOpen float (no dock-left)"
+        ]
+      },
+      {
+        "name": "Toggle Navigator (left panel)",
+        "steps": [
+          "Rail nav slot OR View menu OR Alt+1",
+          "act { do:panel, sec:nav }",
+          "Opens U03 WBS/OBS/views/recent — never favourite feature UI"
+        ]
+      },
+      {
         "name": "Inspect selection",
         "steps": [
           "Select activity on Gantt/grid",
@@ -39159,7 +39818,7 @@
         "steps": [
           "View menu: nav / insp / bottom / status",
           "F5 maximise UI",
-          "Rail nav slot toggles left navigator"
+          "Rail nav slot toggles left navigator; favourites stay in the rail"
         ]
       },
       {
@@ -39175,7 +39834,7 @@
       {
         "do": "tab",
         "args": "tab",
-        "where": "header / ribbon screens"
+        "where": "header / ribbon screens / favourites tab:*"
       },
       {
         "do": "sub",
@@ -39185,7 +39844,7 @@
       {
         "do": "open",
         "args": "id, props?",
-        "where": "features"
+        "where": "features (rail/ribbon/palette); favourites use open+dock-left"
       },
       {
         "do": "panel",
@@ -39215,7 +39874,7 @@
       {
         "do": "dock",
         "args": "zone, key",
-        "where": "window dock menu"
+        "where": "window dock menu; favourites force zone=left"
       },
       {
         "do": "home",
@@ -39233,14 +39892,23 @@
         "where": "Schedule Generate / Model"
       }
     ],
+    "clausariumNotes": [
+      "Read ux.clausarium (not only ux.left): Clausarium Navigator is dedicated but main-pane-scoped — not Solvarium WBS/OBS.",
+      "Favourite click = open that main pane + auto-appear its Navigator (favourite navigation). Do not use Solvarium dock-left for Clausarium favs.",
+      "Cross-pane: a Navigator catalog for main X may stay usable while working on main Y (navScope pin / cross-open).",
+      "If fav icons do nothing, wire setTab(main)+navOpen+navScope=main. If nav \"changes with what opened\", that is correct when main/navScope changed — wrong only if feature UI replaced the nav host.",
+      "Right inspector stays selection chrome for the active main; independent of favourite navigation."
+    ],
     "featureCount": 482,
     "featureOpen": "{ do: \"open\", id: \"Fnn\" } — same act from rail, ribbon, menu, palette"
   },
   "howToCopy": [
     "Start with COPY-PLAYBOOK.md in docs/reference/solvarium-latest/.",
     "Copy ux.copyStyle.defaultTokens into :root CSS variables; load shell-*.css in left→right→bottom→top order.",
-    "Read ux.left / ux.top / ux.right / ux.bottom for panel behaviours, sizes, toggles and keyboard.",
-    "Read navigation.flows + actVocabulary for how screens and features open.",
+    "Agents: start with plugins/solvarium/PARITY-QUICKSTART.md then ux.alwaysVisible + ux.windows + ux.right + ux.home.",
+    "Read ux.left for Solvarium favs→dock-left; ux.clausarium for Clausarium favs→main+nav. Home needs work pane + session rail.",
+    "Solvarium favs → dock-left. Clausarium favs → setTab(main) + open that main's Navigator. Do not mix the two.",
+    "Read navigation.flows + actVocabulary + clausariumNotes (+ ux.clausarium.acceptance).",
     "Read features.items for every F/U/HT id with how[] (open/rail/ribbon/palette) and surface reach[].",
     "Read panels.* + menuBar.groups + ribbon.extraByGroup for structure.",
     "Put live screenshots under docs/reference/solvarium-latest/captures/ (from :33102)."
