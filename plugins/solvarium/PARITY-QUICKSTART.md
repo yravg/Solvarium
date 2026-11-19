@@ -20,6 +20,7 @@ Read only these atlas keys (skip the rest until needed):
 | `ux.right.chrome` + `ux.right.icons` | `ws-insp` / `ws-insp-icons` / `insp-split` resize+hide, coloured `p6i` icons |
 | `ux.home.workPane` | Home `ws-dock.hpane` / `ws-dock-home` (Work pane) |
 | `ux.home.sessionRail` | Home Session rail (`srail`) inside the right host |
+| `ux.settings` | Full Settings page (**Orca pattern**): `#tab=settings`, grouped nav, Ctrl+F row search, Card/Row, `openSettings` / `solv:settings-open`, `updateDecision` |
 | `ux.clausarium` | **Only** place Clausarium differs: main-pane Navigator + favourite auto-appear |
 | `ux.clausarium.parityWithSolvarium` | copy100 vs differOnly + agentRule one-liner |
 
@@ -29,7 +30,8 @@ Read only these atlas keys (skip the rest until needed):
 2. **WindowHost docks** — left / right / bottom / **home** with Solvarium title chrome.
 3. **Inspector** — closed = icons only; open = tabs + `insp-split`; coloured icons.
 4. **Home** — Work pane (`hpane`) + Session rail on the right host.
-5. **Clausarium Navigator** — dedicated `ws-nav` host; body = `navCatalog(navScope)`; fav click = `setTab` + auto-open nav.
+5. **Settings (Orca)** — full page `s-win` / `settings-page`: Back, Ctrl+F search over ROWS, grouped nav + badges, scope bar, Card/Row pages, `openSettings` + update pop-up/Reload banner. Pattern from Orca @153d6d0 — **read, do not copy Orca source** (`NOTICE-ai-capabilities.md`). Swap page bodies for your product; keep the shell.
+6. **Clausarium Navigator** — dedicated `ws-nav` host; body = `navCatalog(navScope)`; fav click = `setTab` + auto-open nav.
 
 ## Acceptance (fail the PR if any miss)
 
@@ -40,6 +42,10 @@ Read only these atlas keys (skip the rest until needed):
 - [ ] Home shows Work pane + Session/inspector rail  
 - [ ] Favourite opens its main pane **and** its Navigator (Clausarium)  
 - [ ] Icons are coloured (`ic p6i`), not monochrome  
+- [ ] Settings is a **full page** (`#tab=settings` / `settings-page`), not only a header popover  
+- [ ] Settings Ctrl+F searches rows; pick highlights `data-srow`  
+- [ ] `openSettings(app, page)` / `solv:settings-open` lands on the right nav item  
+- [ ] Updates: desktop popup vs web Reload banner vs nav dot (`updateDecision`)  
 
 ## Anti-patterns (token burn)
 
@@ -48,5 +54,7 @@ Read only these atlas keys (skip the rest until needed):
 - Hiding side rails when panels close
 - Putting feature editors inside the Navigator host
 - Re-deriving dock chrome from memory — use `ux.left.leftDock.chrome`
+- Pasting Orca source into the repo — follow `ux.settings` + `NOTICE-ai-capabilities.md`
+- Shipping Settings as avatar-menu-only (must be full page + search)
 
 Detail: `docs/reference/solvarium-latest/COPY-PLAYBOOK.md`. Skill: `solvarium-mcp`.

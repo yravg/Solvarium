@@ -38,7 +38,10 @@ ok(atlas.ux.right.icons && /p6i/i.test(atlas.ux.right.icons.standard) && atlas.u
 ok(atlas.ux.windows && atlas.ux.windows.testids.left === 'ws-dock-left' && /100%/.test(atlas.ux.windows.clausariumParity || ''), 'ux.windows dock testids + clausariumParity');
 ok(atlas.ux.alwaysVisible && atlas.ux.alwaysVisible.leftRail && atlas.ux.alwaysVisible.rightRail, 'ux.alwaysVisible left+right rails');
 ok(atlas.ux.home && atlas.ux.home.workPane.testid === 'ws-dock-home' && atlas.ux.home.sessionRail.testid === 'srail', 'ux.home work pane + session rail');
+ok(atlas.ux.settings && atlas.ux.settings.chrome.host.testid === 'settings-page' && atlas.ux.settings.nav.pageIds.includes('orch') && /Orca/i.test(atlas.ux.settings.pattern), 'ux.settings Orca-pattern page + orch nav');
+ok(atlas.ux.settings.orcaParity && atlas.ux.settings.orcaParity.copy100.length >= 5 && atlas.ux.settings.updates.model.includes('updateDecision'), 'ux.settings orcaParity + updateDecision');
 ok(atlas.ux.bottom.snapsPercent.includes(50) && atlas.navigation.flows.length >= 6, 'ux bottom snaps and navigation flows (incl. favourites)');
+ok(atlas.navigation.flows.some(f => /Settings/i.test(f.name)), 'navigation has Settings (Orca-pattern) flow');
 ok(atlas.navigation.flows.some(f => /favourites/i.test(f.name)) && Array.isArray(atlas.navigation.clausariumNotes) && atlas.navigation.clausariumNotes.length >= 3, 'navigation has favourites flow and clausarium notes');
 ok(atlas.ux.copyStyle.defaultTokens.accent && atlas.navigation.actVocabulary.some(a => a.do === 'open'), 'style tokens and act vocabulary');
 ok(sum.features === atlas.features.total && (sum.navigationFlows || []).length >= 6, 'summary exposes feature count and flows');

@@ -58,6 +58,7 @@ console.log('— catalog tools —');
   ok(shellUx.atlas.left.leftDock?.chrome?.titleButtons?.length >= 5 && shellUx.atlas.right.chrome?.openColumn?.resize?.testid === 'insp-split', 'shell ux: left-dock title chrome + insp-split');
   ok(shellUx.atlas.clausarium.parityWithSolvarium?.agentRule && shellUx.atlas.right.icons?.standard, 'shell ux: clausarium parity rule + coloured icons');
   ok(shellUx.atlas.alwaysVisible?.leftRail && shellUx.atlas.home?.workPane?.testid === 'ws-dock-home' && shellUx.atlas.home?.sessionRail?.testid === 'srail', 'shell ux: alwaysVisible + home work pane + session rail');
+  ok(shellUx.atlas.settings?.chrome?.host?.testid === 'settings-page' && /Orca/i.test(shellUx.atlas.settings?.pattern || '') && shellUx.atlas.settings?.nav?.pageIds?.includes('accounts'), 'shell ux: settings Orca-pattern page');
   ok(shellUx.atlas.right.paneRoles && shellUx.atlas.right.paneRoles.props && shellUx.atlas.right.rule, 'shell ux: right pane roles and independence rule');
   const shellNav = await call('solv.catalog.shell', { section: 'navigation' });
   ok(shellNav.atlas.flows.length >= 6 && shellNav.atlas.actVocabulary.some(a => a.do === 'open'), 'shell navigation flows and acts');
