@@ -1,7 +1,7 @@
 {
   "name": "solvarium",
-  "version": "0.1.0",
-  "description": "Call any Solvarium MCP tool (schedule, catalog, plan, gen, …) and open any Solvarium skill from /solvarium. For other yravg apps (Clausarium) and for in-repo agents.",
+  "version": "0.1.4",
+  "description": "Solvarium MCP for yravg app clones. PARITY-QUICKSTART + ux.alwaysVisible/home/windows/right/clausarium so agents reach UI/UX parity without scraping the live desk.",
   "author": { "name": "Enrico D. Marlon" },
   "license": "Proprietary",
   "keywords": ["solvarium", "mcp", "catalog", "scheduling", "bridge", "clausarium"]

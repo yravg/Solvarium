@@ -4,15 +4,17 @@ Use this when cloning Solvarium chrome (Clausarium, a sold MCP client, a monitor
 
 ## 1. Pull the atlas
 
-```bash
-# Compact layout + feature counts
-node plugins/solvarium/scripts/solvarium.mjs catalog shell --section summary --pretty
+**Agents cloning into another app:** start with `plugins/solvarium/PARITY-QUICKSTART.md` (token-cheap checklist). Then:
 
-# Panel behaviours (left / top / right / bottom)
+```bash
+# Panel behaviours (alwaysVisible, left dock, right insp, home work pane, clausarium)
 node plugins/solvarium/scripts/solvarium.mjs catalog shell --section ux --pretty
 
 # How navigation works (screens, acts, flows)
 node plugins/solvarium/scripts/solvarium.mjs catalog shell --section navigation --pretty
+
+# Compact layout + feature counts
+node plugins/solvarium/scripts/solvarium.mjs catalog shell --section summary --pretty
 
 # Every feature + how to open it
 node plugins/solvarium/scripts/solvarium.mjs catalog shell --section features --pretty
@@ -26,27 +28,65 @@ Or open `shell-map.html` / read `shell.json` in this folder.
 ## 2. Layout skeleton (reuse order)
 
 ```
-┌ rail(25) ┬ left-nav(210–440) ┬──────── main ────────┬ right-insp(240–520) ┐
-│          │                   │                      │                    │
-│          │                   ├────── bottom(≥130) ──┴────────────────────┤
-└──────────┴───────────────────┴───────────────────────────────────────────┘
+┌ rail(25)+favs ┬ left-panel* ┬──────── main ────────┬ right-insp(240–520) ┐
+│ Nav            │             │                      │                    │
+│ ★ templates    │  Navigator  │                      │  pane icons        │
+│ fav icons      │  OR docked  │                      │  + open pane(s)    │
+│ All / pins     │  feature    │                      │                    │
+│ bottom toggle  │  OR names   │ ├────── bottom(≥130) ─┴────────────────────┤
+└────────────────┴─────────────┴───────────────────────────────────────────┘
  top: header groups + ribbon + menus + KPI  (above main)
+
+ * left-panel is ONE shared zone (mutex): Navigator (WBS/OBS/views/recent)
+   XOR left-docked favourite windows (ws-dock-left) XOR optional ws-favpane.
+   Favourites never rewrite Navigator tabs.
 ```
 
-CSS load order (cascade): `shell-left.css` → `shell-right.css` → `shell-bottom.css` → `shell-top.css` → common. Tokens live in `app/src/styles.css` `:root`.
+CSS load order (cascade): `shell-left.css` → `shell-right.css` → `shell-bottom.css` → `shell-top.css` → common (+ `favs.css`). Tokens live in `app/src/styles.css` `:root`.
 
 ## 3. Behaviours to port (minimum)
 
 | Region | Must copy | Keys |
 |---|---|---|
 | **Top** | Header groups → ribbon; last-screen memory; GO_KEYS; F5 maximise | Alt+Shift+1..9, G+letter |
-| **Left rail** | nav + `cat:*` flyouts, Alt+1..9, max 16 slots | Alt+1..9 |
-| **Left nav** | WBS/OBS/views/recent, pinned, width clamp | Alt+1 / View menu |
-| **Right** | 9 panes, tabbed vs side-by-side, fold strips | Ctrl+Alt+P/W/N/A/L, Alt+I |
+| **Left rail** | nav + favourites under it + `cat:*`/All + pins, Alt+1..9, max 16 slots | Alt+1..9 |
+| **Left favourites** | `ws-favs` icons → `wsOpen(…, "dock-left")`; star templates; hover card; nav steps aside | click / Ctrl+click float |
+| **Left nav** | Fixed WBS/OBS/views/recent only; pinned; width clamp; not favourite content | Alt+1 / View menu |
+| **Right** | 9 panes, tabbed vs side-by-side, fold strips; selection chrome only | Ctrl+Alt+P/W/N/A/L, Alt+I |
 | **Bottom** | Activity details + snap heights | Ctrl+J, Ctrl+Shift+J |
 | **Windows** | float + dock zones left/right/bottom/center/home | Dock menu |
 
-Details: `ux.left`, `ux.top`, `ux.right`, `ux.bottom`, `ux.windows` in the atlas.
+Details: `ux.left` (incl. `rule`, `favourites`, `navigator`, `leftDock`), `ux.top`, `ux.right`, `ux.bottom`, `ux.windows`, and `navigation.clausariumNotes` in the atlas.
+
+### Clausarium vs Solvarium (agent rule)
+
+| Area | Clausarium | Solvarium |
+|---|---|---|
+| **Navigator** | Dedicated host; body = main-pane catalog (`ux.clausarium`) | Fixed WBS/OBS/views/recent |
+| **Favourites strip** | Open main pane + **auto-appear** that Navigator | `wsOpen(…, "dock-left")` feature tools |
+| **Left feature dock** `ws-dock.left` | **Copy Solvarium 100%** (`ux.windows`, `ux.left.leftDock`) | Tabbed windows, title chrome, resize |
+| **Right inspector** `ws-insp` | **Copy Solvarium 100%** (`ux.right.chrome`) | Icon rail, coloured icons, resize/hide |
+| **Icons** | Coloured `ic p6i` like Solvarium | Coloured P6-style glyphs |
+
+Live Solvarium references agents must not invent around:
+
+1. **Always-visible rails** — `ws-rail2` + `ws-insp-icons` stay mounted when panels fold (`ux.alwaysVisible`). Clausarium must not blank the gutters.
+2. **`div.ws-dock.left`** — tabbed feature windows: `ws-title`, `ws-tabs`, FavStar, Dock / Float / Max / Close, `.ws-split`. Atlas: `ux.left.leftDock` + `ux.windows`.
+3. **`div.ws-dock.hpane`** (`ws-dock-home`) — Home Work pane (e.g. Project folders F181); hide via `ws-home-hide` / Ctrl+\\. Atlas: `ux.home.workPane`.
+4. **`div.ws-insp-icons` + Home `srail`** — right rail always on; on Home the Session rail fills the right host even when insp panes are closed. Atlas: `ux.right.chrome` + `ux.home.sessionRail`.
+5. **`aside.ws-insp`** — open column with `ws-dtabs`, **`insp-split`** resize; hide without removing icons.
+6. **Coloured icons** — `ic p6i`, never monochrome.
+
+Clausarium Navigator (only difference):
+
+| Piece | Behaviour |
+|---|---|
+| **Navigator host** | Always `ws-nav`. Never a feature editor. |
+| **Nav body** | `navCatalog(navScope)` — COP / Letters / Assist / … |
+| **Favourites** | `setTab(main)` + `navOpen` + `navScope=main` (auto-appear) |
+| **Cross-pane** | Nav catalog for X usable while main is Y (pin) |
+
+`ux.clausarium.parityWithSolvarium.agentRule` is the one-liner for agents.
 
 ## 4. Navigation model
 

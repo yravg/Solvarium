@@ -50,6 +50,8 @@ node plugins/solvarium/scripts/solvarium.mjs call catalog search --q "Gantt" --r
 node plugins/solvarium/scripts/solvarium.mjs call catalog get --id F01 --pretty
 ```
 
+UI clone parity (Clausarium): read `plugins/solvarium/PARITY-QUICKSTART.md`, then `catalog shell --section ux` → `ux.alwaysVisible`, `ux.windows`, `ux.right`, `ux.home`, `ux.clausarium`. Rails always visible; Home needs work pane + session rail; only nav/favs differ.
+
 Copy playbook: `docs/reference/solvarium-latest/COPY-PLAYBOOK.md` (`shell.json`, `shell-map.html`).
 
 Scheduling from any app:
