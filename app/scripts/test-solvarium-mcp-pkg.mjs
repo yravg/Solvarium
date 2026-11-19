@@ -21,6 +21,7 @@ ok(existsSync(join(dest, 'skills', 'solvarium', 'SKILL.md')), 'out has solvarium
 ok(existsSync(join(dest, 'ONE_SHOT.md')) && existsSync(join(dest, 'INSTALL.md')), 'out has ONE_SHOT and INSTALL');
 ok(existsSync(join(dest, 'PARITY-QUICKSTART.md')), 'out has PARITY-QUICKSTART for clone agents');
 ok(existsSync(join(dest, 'LEFT-NAV.md')), 'out has LEFT-NAV for Clausarium navigator');
+ok(existsSync(join(dest, 'RIGHT-PANE.md')), 'out has RIGHT-PANE for inspector model');
 ok(existsSync(join(dest, 'scripts', 'install-session.mjs')), 'out has install-session.mjs');
 ok(existsSync(zip) && readFileSync(zip).length > 1000, 'zip is non-empty');
 
@@ -29,6 +30,7 @@ ok(unzipped['.claude-plugin/plugin.json'] && unzipped['skills/solvarium/SKILL.md
 ok(unzipped['ONE_SHOT.md'] && unzipped['package.json'], 'zip root has ONE_SHOT and package.json');
 ok(unzipped['PARITY-QUICKSTART.md'], 'zip root has PARITY-QUICKSTART');
 ok(unzipped['LEFT-NAV.md'], 'zip root has LEFT-NAV');
+ok(unzipped['RIGHT-PANE.md'], 'zip root has RIGHT-PANE');
 
 const install = spawnSync(process.execPath, [join(dest, 'scripts', 'install-session.mjs')], {
   encoding: 'utf8', env: { ...process.env, SOLVARIUM_ROOT: REPO },

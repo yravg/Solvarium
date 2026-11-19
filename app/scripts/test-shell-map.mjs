@@ -38,6 +38,8 @@ ok(atlas.ux.clausarium.vsSolvarium?.some(v => /SAME/i.test(v.clausarium)) && /LE
 ok(atlas.ux.clausarium.navigator?.codePattern === 'N<n>' && atlas.ux.clausarium.acceptance.length >= 4, 'ux.clausarium navigator N<code> + acceptance');
 ok(atlas.ux.left.leftDock && atlas.ux.left.leftDock.chrome && atlas.ux.left.leftDock.chrome.titleButtons.length >= 5, 'ux.left.leftDock documents WinFrame title chrome');
 ok(atlas.ux.right.chrome && atlas.ux.right.chrome.iconRail.alwaysVisible && atlas.ux.right.chrome.openColumn.resize.testid === 'insp-split', 'ux.right.chrome: always-on icon rail + insp-split resize');
+ok(atlas.ux.right.threeConcepts?.inspectorChrome?.copySolvarium === '100%' && atlas.ux.right.threeConcepts?.screenInspector?.code === 'R<n>' && atlas.ux.right.threeConcepts?.rightDock?.notInspector === true, 'ux.right.threeConcepts: chrome + R<n> + rightDock≠insp');
+ok(atlas.ux.right.traps?.some(t => t.id === 'empty-right-when-closed') && /RIGHT-PANE/.test(atlas.ux.right.agentDoc || '') && atlas.ux.right.coding?.screenInspector, 'ux.right: traps + RIGHT-PANE doc + R coding');
 ok(atlas.ux.right.icons && /p6i/i.test(atlas.ux.right.icons.standard) && atlas.ux.clausarium.parityWithSolvarium && atlas.ux.clausarium.parityWithSolvarium.copy100.length >= 3, 'coloured icons + clausarium parityWithSolvarium copy100');
 ok(atlas.ux.windows && atlas.ux.windows.testids.left === 'ws-dock-left' && /100%/.test(atlas.ux.windows.clausariumParity || ''), 'ux.windows dock testids + clausariumParity');
 ok(atlas.ux.alwaysVisible && atlas.ux.alwaysVisible.leftRail && atlas.ux.alwaysVisible.rightRail, 'ux.alwaysVisible left+right rails');

@@ -17,11 +17,11 @@ Read only these atlas keys:
 
 | Key | What it gives you |
 |---|---|
-| **`LEFT-NAV.md` + `ux.clausarium.threeConcepts`** | **Navigation** (C→N), **Navigation Favourite** (Clausarium-only), **Favourite** (Solvarium dock-left 100%) |
-| `ux.left.favourites` | Solvarium Favourite detail — Clausarium ★ strip copies this |
+| **`LEFT-NAV.md` + `ux.clausarium.threeConcepts`** | **Navigation** (C→N), **Navigation Favourite**, **Favourite** (dock-left) |
+| **`RIGHT-PANE.md` + `ux.right.threeConcepts`** | **Inspector chrome**, **Screen Inspector R\<n\>**, panes, **Session rail**, vs **ws-dock.right** |
+| `ux.left.favourites` | Solvarium Favourite — Clausarium ★ copies this |
 | `ux.alwaysVisible` | Left + right **icon rails always on** |
-| `ux.windows` + `ux.left.leftDock` | `ws-dock.left` tabbed windows (Favourite lands here) |
-| `ux.right.chrome` + `ux.right.icons` | Inspector chrome |
+| `ux.windows` + docks | `ws-dock.left` / `.right` / `.home` (Favourite → left; tools may → right) |
 | `ux.home.workPane` / `ux.home.sessionRail` | Home Work pane + Session rail |
 | `ux.settings` | Full Settings page (Orca pattern) |
 
@@ -35,6 +35,18 @@ Read only these atlas keys:
 
 **FAIL:** ★ Favourite changes main page (wrong Option A).  
 **FAIL:** Navigation Favourite implemented as dock-left.
+
+## Right pane (memorize)
+
+| Concept | Code / surface | Behaviour |
+|---|---|---|
+| **Inspector chrome** | `ws-insp` + `ws-insp-icons` | Rail **always on**; resize/hide body only |
+| **Screen Inspector** | body **R\<n\>** | Follows main **C\<n\>** (Clausarium screen insp) |
+| **Inspector panes** | icon → pane body | Chrome Solvarium 100%; pane ids may be domain |
+| **Session rail** | `srail` | **Home only** inside right host |
+| **Right dock** | `ws-dock.right` | Feature windows — **not** Inspector |
+
+**FAIL:** empty right when closed; Navigation tree on the right; no Home session rail.
 
 ## Build order
 
@@ -52,7 +64,9 @@ Read only these atlas keys:
 - [ ] Second ★ click closes that dock tab  
 - [ ] Navigation Favourite (if any) fills `ws-nav` with N\<m\>, not dock-left  
 - [ ] Rails visible when panels fold  
+- [ ] `ws-insp-icons` visible when insp closed; Home has `srail`  
+- [ ] Main C\<n\> → Screen Inspector R\<n\> when screen declares insp  
 - [ ] Settings full page + Ctrl+F  
 - [ ] Coloured `ic p6i` icons  
 
-Detail: `LEFT-NAV.md`, `COPY-PLAYBOOK.md`. Skill: `solvarium-mcp`.
+Detail: `LEFT-NAV.md`, `RIGHT-PANE.md`, `COPY-PLAYBOOK.md`. Skill: `solvarium-mcp`.

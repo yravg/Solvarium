@@ -1,7 +1,7 @@
 {
   "name": "solvarium",
-  "version": "0.1.7",
-  "description": "Solvarium MCP for yravg app clones. LEFT-NAV threeConcepts: Navigation C→N, Navigation Favourite, Favourite=Solvarium dock-left 100%. PARITY-QUICKSTART + settings(Orca).",
+  "version": "0.1.8",
+  "description": "Solvarium MCP for yravg app clones. LEFT-NAV (C/N/Favourite) + RIGHT-PANE (chrome/R<n>/session/dock-right) + settings(Orca).",
   "author": { "name": "Enrico D. Marlon" },
   "license": "Proprietary",
   "keywords": ["solvarium", "mcp", "catalog", "scheduling", "bridge", "clausarium"]
