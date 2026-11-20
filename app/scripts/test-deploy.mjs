@@ -32,7 +32,7 @@ const run = (cmd, args, o = {}) => spawnSync(cmd, args, { encoding: 'utf8', time
 // ---------------------------------------------------------------- 1. static
 console.log('static');
 const FILES = ['Dockerfile', 'docker-compose.yml', 'docker-compose.tls.yml', 'docker-compose.library.yml', 'docker-compose.postgres.yml', 'docker-compose.accounts.yml', 'caddy/Caddyfile.on', 'caddy/Caddyfile.off', 'caddy/Caddyfile.accounts',
-  'serve.mjs', 'deploy.sh', 'bootstrap.sh', 'set-auth.sh', 'ssh-gate.sh', 'local.sh', '.env.example', 'local.env'];
+  'serve.mjs', 'deploy.sh', 'bootstrap.sh', 'set-auth.sh', 'ssh-gate.sh', 'local.sh', 'autodeploy.sh', 'schedmate-autodeploy.service', 'schedmate-autodeploy.timer', '.env.example', 'local.env'];
 for (const f of FILES) ok(existsSync(D(f)), 'deploy/' + f + ' exists');
 for (const f of ['.dockerignore', '.github/workflows/deploy.yml', 'start-preview.bat', 'docs/ops/DEPLOY.md']) ok(existsSync(path.join(REPO, f)), f + ' exists');
 
@@ -235,7 +235,7 @@ const wf = read(WF);
   const wfY = yamlOf(WF);
   if (wfY) {
     const on = wfY.on || wfY[true];
-    ok(on.push && JSON.stringify(on.push.branches) === '["main"]' && on.workflow_dispatch, 'workflow (parsed): a push to main deploys (owner 2026-11-03), other branches only by hand');
+    ok(!on.push && !on.pull_request && !on.schedule && on.workflow_dispatch, 'workflow (parsed): manual only, no Actions minutes (owner 2026-11-20); main goes live through deploy/autodeploy.sh');
     ok(on.workflow_dispatch.inputs.instance && on.workflow_dispatch.inputs.ref, 'workflow (parsed): dispatch inputs instance + ref');
     ok(Object.keys(wfY.jobs).join() === 'plan,gate,deploy', 'workflow (parsed): plan -> gate -> deploy');
     ok(wfY.jobs.deploy.needs.includes('gate'), 'workflow (parsed): deploy needs the gate');
@@ -308,6 +308,46 @@ const wf = read(WF);
   const root = d(['main', 'main']);
   ok(root.status !== 0 && /not root|deploy user|docker|git|flock|no \.env|template/.test(root.stderr), "deploy.sh stops with a clear message (root, missing tools or no env template)");
   ok(d(['Bad_Name', 'main'], { ALLOW_ROOT: '1' }).status !== 0, 'deploy.sh refuses an odd instance name');
+}
+
+// autodeploy.sh: main goes live from the VPS (owner 2026-11-20, no GitHub Actions). A local origin, a fake deploy.sh, the gate as true / false.
+{
+  const units = read(D('schedmate-autodeploy.service')), timer = read(D('schedmate-autodeploy.timer')), bs = read(D('bootstrap.sh'));
+  has(units, /^User=deploy$/m, 'autodeploy service runs as the deploy user, not root');
+  has(units, /^ExecStart=\/opt\/schedmate\/autodeploy\.sh$/m, 'autodeploy service starts the installed script');
+  has(timer, /^OnUnitInactiveSec=5min$/m, 'autodeploy timer: 5 minutes after the last run ended (a busy run is not started twice)');
+  has(bs, /install -m 755 [^\n]*autodeploy\.sh" "\$ROOT\/autodeploy\.sh"/, 'bootstrap.sh installs autodeploy.sh');
+  has(bs, /systemctl enable schedmate-autodeploy\.timer/, 'bootstrap.sh enables the timer');
+  for (const w of ['deploy', 'test', 'bench', 'poteto-gate', 'ocr-pin', 'pdfcraft-pin', 'revert-rate', 'desktop']) {
+    const on = /^on:\n((?:[ \t].*\n|\n)*)/m.exec(read(path.join(REPO, '.github/workflows', w + '.yml')));
+    ok(on && !/^  (push|pull_request|schedule):/m.test(on[1]), 'workflow ' + w + ': no automatic trigger (Actions minutes)');
+  }
+  const git = (cwd, ...a) => run('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'init.defaultBranch=main', ...a], { cwd });
+  const tmp = mkdtempSync(path.join(tmpdir(), 'autodeploy-')), src = path.join(tmp, 'src'), root = path.join(tmp, 'root'), dir = path.join(root, 'main');
+  mkdirSync(src); mkdirSync(dir, { recursive: true });
+  git(src, 'init', '-q'); writeFileSync(path.join(src, 'a.txt'), '1'); git(src, 'add', '.'); git(src, 'commit', '-qm', 'one');
+  writeFileSync(path.join(dir, '.env'), "REPO_URL='" + src + "'\n");
+  const calls = path.join(tmp, 'calls'), fake = path.join(tmp, 'deploy.sh');
+  writeFileSync(fake, '#!/usr/bin/env bash\necho "$1 $2" >> ' + JSON.stringify(calls) + '\nprintf %s "${2:0:7}" > ' + JSON.stringify(path.join(dir, 'current')) + '\n', { mode: 0o755 });
+  const ad = (gate) => run('bash', [D('autodeploy.sh')], { env: { PATH: process.env.PATH, HOME: tmp, ALLOW_ROOT: '1', SCHEDMATE_ROOT: root, AUTODEPLOY_DEPLOY: fake, AUTODEPLOY_GATE_CMD: gate } });
+  const head = () => git(src, 'rev-parse', 'HEAD').stdout.trim(), nCalls = () => existsSync(calls) ? read(calls).trim().split('\n').length : 0;
+  let r = ad('true');
+  ok(r.status === 0 && nCalls() === 1 && read(calls).trim() === 'main ' + head(), 'autodeploy: a green new commit is deployed by its full commit: ' + (r.stdout + r.stderr).slice(-300));
+  r = ad('true');
+  ok(r.status === 0 && /already deployed/.test(r.stdout) && nCalls() === 1, 'autodeploy: the live commit is not deployed again');
+  writeFileSync(path.join(src, 'a.txt'), '2'); git(src, 'commit', '-qam', 'two');
+  r = ad('false');
+  ok(r.status === 1 && nCalls() === 1 && read(path.join(dir, 'autodeploy.red')).trim() === head(), 'autodeploy: a red gate never deploys and records the commit');
+  r = ad('true');
+  ok(r.status === 0 && /failed the gate before/.test(r.stdout) && nCalls() === 1, 'autodeploy: a red commit is skipped until main moves');
+  writeFileSync(path.join(src, 'a.txt'), '3'); git(src, 'commit', '-qam', 'three');
+  writeFileSync(path.join(dir, 'hold-autodeploy'), '');
+  r = ad('true');
+  ok(r.status === 0 && /hold/.test(r.stdout) && nCalls() === 1, 'autodeploy: the hold file stops it');
+  run('rm', [path.join(dir, 'hold-autodeploy')]);
+  r = ad('true');
+  ok(r.status === 0 && nCalls() === 2 && !existsSync(path.join(dir, 'autodeploy.red')), 'autodeploy: the next green commit goes live and clears the red mark');
+  ok(/deployed/.test(read(path.join(dir, 'autodeploy.log'))), 'autodeploy: every step is in autodeploy.log');
 }
 
 // ---------------------------------------------------------------- 2. the production server, in this process

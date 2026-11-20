@@ -7,8 +7,6 @@ name: bench
 # Engine benchmark vs P6 / Spider (OPT-022, bench-engines.mjs): the PSPLIB + P6 XER dataset is the owner's (AIRL_PSPLIB_XER_DIR,
 # secret / variable PSPLIB_XER_DIR); without it the gate step prints SKIP and passes. Spider exports: AIRL_SPIDER_BENCH_DIR, same rule.
 on:
-  pull_request:
-    paths: ['app/src/engine/**', 'app/scripts/bench-optim.*', 'app/scripts/bench-engines.*']
   workflow_dispatch:
 
 jobs:

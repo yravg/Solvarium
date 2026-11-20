@@ -10,9 +10,6 @@ name: desktop
 #     APPLE_ID + APPLE_PASSWORD + APPLE_TEAM_ID (notarization). Details: engine-rs/README.md, "Desktop app".
 on:
   workflow_dispatch:
-  push:
-    tags: ['v*']
-
 permissions:
   contents: read
 
