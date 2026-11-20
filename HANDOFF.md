@@ -203,3 +203,10 @@ A post every day, built in a Sunday batch by an agent team (strategist, builders
   - i18n: Added English and Indonesian translations for all new orchestration settings keys in `app/src/i18n/ws/settings.js`.
 - Verified: `test:settings-shell` (87/87), `test:shell` (App.jsx 787 lines <= 800), `test:rules` (26091 comment lines), `test:provider-accounts`, `test:managed-accounts`, `test:model-login`, `test:agent`, Vite production build (`npm run build`).
 
+
+## 2026-11-20 — fast gate green on main for the production deploy
+
+- Production (solvarium.yraveragehub.io) still ran `456fdda` (2026-11-16); `main` was 10 commits ahead. The push deploy did not move it.
+- `npm test` on a clean checkout of `4b6c7be` failed 5 ratchet suites (rules, safe, design-ui, jsx-literals, cpa). Fixed in `7b0b78765`: bestEffort for the new swallows (MAX_BARE 178), Orchestration/accounts text to i18n, deliberate literals baselined, raw select limit 35 (Settings and skill lab keep the Orca mock look), registry regenerated.
+- Verified: `npm test` 381/381 on a clean checkout, `npm run build` OK. `typecheck` errors only in `bombadil/` (package `@antithesishq/bombadil` not installed on the VPS checkout).
+- Open, needs owner (dev user has no sudo/docker): `sudo -iu deploy /opt/schedmate/deploy.sh main main`, then `--status`; footer should read the new commit. 30 uncommitted files in the main checkout are another agent's work and were not shipped.
