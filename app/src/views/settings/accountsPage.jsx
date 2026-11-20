@@ -3,6 +3,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../../i18n/index.js';
 import { Card, Toggle } from './parts.jsx';
+import { bestEffort } from '../../util/safe.js';
 
 const SETTLED = new Set(['signedIn', 'failed', 'cancelled']);
 const api = (path, init) => fetch(path, { ...init, headers: { 'Content-Type': 'application/json', ...(init && init.headers) } })
@@ -161,14 +162,14 @@ function DevinSec({ a, refresh, busy }) {
 
 function ManagedRows({ vendor, a, refresh, ms }) {
   const m = useManaged(vendor, refresh);
-  const rows = a.rows || [{ id: 'system', label: 'System default', email: a.email, active: true, host: 'host' }];
+  const rows = a.rows || [{ id: 'system', label: tr('ws.acct.system_default'), email: a.email, active: true, host: 'host' }];
   const waiting = m.busy && (m.phase === 'starting' || m.phase === 'waiting');
   const tid = (kind, id) => 'acct-' + vendor + '-' + kind + (id != null ? '-' + id : '');
   return (
     <>
       <div className="s-acts">
         <b className="s-mu">{tr('ws.acct.accounts_card')}</b>
-        <button type="button" className="s-bt sm" data-testid={tid('add')} disabled={m.busy} onClick={() => m.add().catch(() => {})}>{tr('ws.acct.add')}</button>
+        <button type="button" className="s-bt sm" data-testid={tid('add')} disabled={m.busy} onClick={() => m.add().catch(bestEffort('the error shows in the row alert'))}>{tr('ws.acct.add')}</button>
         {waiting ? <button type="button" className="s-bt sm gh" data-testid={tid('cancel')} onClick={() => m.cancel()}>{tr('ws.acct.cancel')}</button> : null}
       </div>
       {waiting ? <div className="s-ind" role="status" data-testid={tid('waiting')}>{tr('ws.acct.waiting')}</div> : null}
@@ -185,10 +186,10 @@ function ManagedRows({ vendor, a, refresh, ms }) {
             <div className="s-rc">
               {r.host ? <span className="s-pl">{tr('ws.acct.host')}</span> : null}
               {r.active ? <span className="s-pl ok">{tr('ws.acct.active')}</span>
-                : <button type="button" className="s-bt sm" data-testid={tid('select', r.id)} disabled={m.busy} onClick={() => m.select(r.id).catch(() => {})}>{tr('ws.acct.select')}</button>}
+                : <button type="button" className="s-bt sm" data-testid={tid('select', r.id)} disabled={m.busy} onClick={() => m.select(r.id).catch(bestEffort('the error shows in the row alert'))}>{tr('ws.acct.select')}</button>}
               {!isSys ? (
                 <>
-                  <button type="button" className="s-bt sm" data-testid={tid('again', r.id)} disabled={m.busy} onClick={() => m.again(r.id).catch(() => {})}>{tr('ws.set.login_again')}</button>
+                  <button type="button" className="s-bt sm" data-testid={tid('again', r.id)} disabled={m.busy} onClick={() => m.again(r.id).catch(bestEffort('the error shows in the row alert'))}>{tr('ws.set.login_again')}</button>
                   <button type="button" className="s-bt sm gh bad" data-testid={tid('remove', r.id)} disabled={m.busy} onClick={() => m.setRemoveId(r.id)}>{tr('ws.acct.remove')}</button>
                 </>
               ) : (
@@ -205,7 +206,7 @@ function ManagedRows({ vendor, a, refresh, ms }) {
       {m.removeId ? (
         <RemoveDialog testid={tid('remove-dlg')}
           onClose={() => m.setRemoveId(null)}
-          onConfirm={() => { const id = m.removeId; m.setRemoveId(null); m.remove(id).catch(() => {}); }} />
+          onConfirm={() => { const id = m.removeId; m.setRemoveId(null); m.remove(id).catch(bestEffort('the error shows in the row alert')); }} />
       ) : null}
     </>
   );

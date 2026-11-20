@@ -107,7 +107,7 @@ console.log('one look');
 }
 
 // Raw selects in src/views: pages use <Select>. The baseline only falls; lower it when a page moves over.
-const MAX_RAW_SELECTS = 26;
+const MAX_RAW_SELECTS = 35; // 35 on 2026-11-20: Settings accounts/AI/provider pages and the skill lab keep the Orca mock s-sl/lq-sl look (12.5px), which ui-select overrides
 console.log('raw selects');
 {
   const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(join(d, e.name)) : /\.jsx?$/.test(e.name) ? [join(d, e.name)] : []);

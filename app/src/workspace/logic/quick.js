@@ -1,16 +1,17 @@
 // The quick-access overlays as one tiny store (palette, shortcut overlay, go to, find, context menu, focus mode, hints): a command
 // opens an overlay without a reference to React, the QuickAccess component renders what the store says. Pure JS, node-testable.
-//
 //   quick.open('palette' | 'overlay' | 'goto' | 'find')   quick.close()   quick.toggle(name)   quick.get().open
 //   quick.menu({ x, y, items })  a context menu at a point (items: logic/contextMenu.js shape)   quick.closeMenu()
 //   quick.focus(on)  quick.get().focusMode        quick.find({ q, i })  the Find bar state (query, current match)
 //   quick.chromeMin(on)  hides the title row (brand, project pill, Level); the tab row stays
+import { bestEffort } from '../../util/safe.js';
+
 const OVERLAYS = ['palette', 'overlay', 'goto', 'find', 'help'];
 export const FOCUS_KEY = 'airl.ws.focus.v1';
 export const CHROME_KEY = 'airl.ws.chromeMin.v1';
 
 const readFlag = (store, key) => { try { return !!(store && store.getItem(key) === '1'); } catch { return false; } };
-const writeFlag = (store, key, v) => { try { if (store) store.setItem(key, v ? '1' : '0'); } catch { /* private mode: the flag lasts this visit */ } };
+const writeFlag = (store, key, v) => { try { if (store) store.setItem(key, v ? '1' : '0'); } catch (e) { bestEffort('private mode: the flag lasts this visit')(e); } };
 const defaultStore = () => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch { return null; } };
 
 export function createQuick(opts = {}) {
@@ -18,7 +19,7 @@ export function createQuick(opts = {}) {
   const store = persist ? (opts.storage || defaultStore()) : null;
   let s = { open: null, menu: null, focusMode: persist && readFlag(store, FOCUS_KEY), chromeMin: persist && readFlag(store, CHROME_KEY), mtOpen: null, note: null, helpCtx: null, find: { q: '', repl: '', scope: 'both', restrict: 'none', caseSensitive: false, i: 0, dir: 'fwd', from: 'all', cur: null, showRepl: false }, rev: 0 };
   const subs = new Set();
-  const set = (patch) => { s = { ...s, ...patch, rev: s.rev + 1 }; subs.forEach(f => { try { f(); } catch { /* a bad listener never breaks the others */ } }); };
+  const set = (patch) => { s = { ...s, ...patch, rev: s.rev + 1 }; subs.forEach(f => { try { f(); } catch (e) { bestEffort('a bad listener never breaks the others')(e); } }); };
   return {
     hooks: {}, // set by QuickAccess: ctx() -> { cmds, app, keymap, platform }, rowMenuAt(app), findStep(dir)
     get: () => s,
