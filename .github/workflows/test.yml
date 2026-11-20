@@ -1,14 +1,10 @@
 name: test
 
-# Pull requests only. A push to main does not start GitHub-hosted runners
-# (private Actions minutes). The same suites run locally: cd app && npm test
-# A docs-only pull request does not start a runner. The browser job and the
+# Manual only (owner 2026-11-20: Actions minutes ran out). The fast gate runs on the
+# VPS before every production deploy (deploy/autodeploy.sh) and locally: cd app && npm test
+# The browser job and the
 # PostgreSQL job start only after the unit job is green.
 on:
-  pull_request:
-    paths-ignore:
-      - '**/*.md'
-      - 'docs/**'
   workflow_dispatch:
 
 concurrency:

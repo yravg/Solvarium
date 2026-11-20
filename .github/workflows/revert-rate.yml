@@ -2,8 +2,6 @@ name: revert rate
 
 # Weekly count of revert commits on main. A report only. It does not merge or deploy.
 on:
-  schedule:
-    - cron: '0 12 * * 1'
   workflow_dispatch:
 
 permissions:

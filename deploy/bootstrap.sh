@@ -28,7 +28,7 @@ info() { printf '\n==> %s\n' "$*"; }
 # shellcheck disable=SC1091
 . /etc/os-release
 case "${ID:-}" in ubuntu|debian) ;; *) die "this script is for Ubuntu or Debian (found: ${ID:-unknown})" ;; esac
-for f in deploy.sh set-auth.sh ssh-gate.sh .env.example; do
+for f in deploy.sh set-auth.sh ssh-gate.sh autodeploy.sh schedmate-autodeploy.service schedmate-autodeploy.timer .env.example; do
   [ -f "$HERE/$f" ] || die "$HERE/$f is missing: copy the whole deploy/ folder to the VPS (scp -r deploy root@VPS:/root/schedmate-deploy)"
 done
 export DEBIAN_FRONTEND=noninteractive
@@ -85,6 +85,12 @@ install -m 755 -o "$DEPLOY_USER" -g "$DEPLOY_USER" "$HERE/deploy.sh" "$ROOT/depl
 install -m 755 -o "$DEPLOY_USER" -g "$DEPLOY_USER" "$HERE/set-auth.sh" "$ROOT/set-auth.sh"
 install -m 755 -o root -g root "$HERE/ssh-gate.sh" "$ROOT/ssh-gate.sh"   # root-owned: the deploy user cannot loosen its own gate
 install -m 644 -o "$DEPLOY_USER" -g "$DEPLOY_USER" "$HERE/.env.example" "$ROOT/env.example"
+install -m 755 -o "$DEPLOY_USER" -g "$DEPLOY_USER" "$HERE/autodeploy.sh" "$ROOT/autodeploy.sh"
+# auto-deploy of main from this VPS (no GitHub Actions): the timer starts autodeploy.sh as the deploy user every 5 minutes
+sed "s/^User=deploy$/User=$DEPLOY_USER/; s/^Group=deploy$/Group=$DEPLOY_USER/; s#/opt/schedmate/#$ROOT/#" "$HERE/schedmate-autodeploy.service" > /etc/systemd/system/schedmate-autodeploy.service
+install -m 644 "$HERE/schedmate-autodeploy.timer" /etc/systemd/system/schedmate-autodeploy.timer
+systemctl daemon-reload
+systemctl enable schedmate-autodeploy.timer >/dev/null 2>&1 || true   # starts on the next boot; step 4 below starts it now
 
 info "5/6 firewall (ufw)"
 SSH_PORT=$(sshd -T 2>/dev/null | awk '$1=="port" {print $2; exit}' || true)
@@ -122,6 +128,6 @@ Next steps (details: docs/ops/DEPLOY.md)
 
     then open http://$SELF_IP and log in.
 
- 4. For automatic deploys from GitHub: add the secrets VPS_HOST, VPS_USER, VPS_SSH_KEY (see docs/ops/DEPLOY.md).
-    If you did not pass DEPLOY_PUBKEY, run this script again with it once the key exists.
+ 4. Automatic deploys of main (gate on this VPS, no GitHub Actions):  systemctl start schedmate-autodeploy.timer
+    DEPLOY_PUBKEY (the GitHub Actions key) is only needed for a manual Actions > deploy run.
 EOF

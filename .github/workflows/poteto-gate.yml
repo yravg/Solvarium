@@ -3,7 +3,6 @@ name: poteto gate
 # The checks that must pass before an agent pull request merges.
 # A failing job blocks auto-merge. See .github/workflows/auto-merge.yml.
 on:
-  pull_request:
   workflow_dispatch:
     inputs:
       long:

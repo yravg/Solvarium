@@ -6,8 +6,6 @@ name: pdfcraft-pin
 # update; closing it skips that version. A release that fails any step changes nothing. Nothing is overwritten: a release that already
 # has its branch is left alone.
 on:
-  schedule:
-    - cron: '0 4 * * 1'
   workflow_dispatch:
 
 permissions:
