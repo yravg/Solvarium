@@ -68,7 +68,7 @@ export function FavIcons({ app }) {
           return (
             <div role="listitem" key={k}>
               <button type="button" className={'ws-fav' + (on ? ' on' : '')} data-testid={'ws-fav-' + slug(k)} aria-label={name} aria-pressed={on ? 'true' : 'false'} onClick={(e) => { hide(); runItem(app, k, e); }}
-                onPointerEnter={(e) => show(e, k)} onPointerLeave={hide} onFocus={(e) => show(e, k)} onBlur={hide}><FavIcon r={r} s={22} /></button>
+                onPointerEnter={(e) => show(e, k)} onPointerLeave={hide} onFocus={(e) => show(e, k)} onBlur={hide}><FavIcon r={r} s={18} /></button>
             </div>
           );
         })}
