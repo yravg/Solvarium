@@ -12,6 +12,18 @@ ok(F.LEFT_TEMPLATES.length >= 20, 'at least 20 templates (' + F.LEFT_TEMPLATES.l
 ok(F.SPIDER_STRIP.length === 20 && F.SPIDER_STRIP.every(k => F.resolveItem(k)), 'the Spider strip is 20 launchers that all resolve');
 const missing = F.LEFT_TEMPLATES.flatMap(t => t.items.filter(k => { const r = F.resolveItem(k); return !r || (r.type === 'win' && !ids.has(r.id)); }).map(k => t.id + ':' + k));
 ok(!missing.length, 'every template item is a real launcher or feature ' + missing.join(' '));
+const tiSrc = readFileSync(new URL('../src/workspace/shell/treeIcons.jsx', import.meta.url), 'utf8');
+const tiBlock = tiSrc.slice(tiSrc.indexOf('const ICONS = {'), tiSrc.indexOf('/** <TI'));
+const tiNames = new Set([
+  ...[...tiBlock.matchAll(/\b([a-z][a-z0-9_]*)\s*:/g)].map(m => m[1]),
+  ...[...tiBlock.matchAll(/[{,]\s*([a-z][a-z0-9_]*)\s*[,}]/g)].map(m => m[1]), // shorthand keys (undo, lock)
+]);
+const noIcon = [...new Set(F.LEFT_TEMPLATES.flatMap(t => t.items).concat(F.SPIDER_STRIP))].filter(k => {
+  const r = F.resolveItem(k); return !r || !r.icon || !tiNames.has(r.icon);
+});
+ok(!noIcon.length, 'every favourite item has a coloured tree icon ' + noIcon.join(' '));
+const quality = F.itemsOf(F.readFavs({ getItem: () => null }), 'quality', TABS).map(k => F.resolveItem(k).icon);
+ok(new Set(quality).size === quality.length && quality.every(Boolean), 'quality template icons are distinct');
 ok(F.LEFT_TEMPLATES.every(t => t.id === 'all' || (t.items.length > 0 && t.items.length <= 20)), 'templates stay short: at most 20 items');
 const src = readFileSync(new URL('../src/i18n/ws/favs.js', import.meta.url), 'utf8');
 ok(F.LEFT_TEMPLATES.every(t => src.includes("'ws.fav.t_" + t.id + "'") && src.includes("'ws.fav.u_" + t.use + "'")) && F.QUICK_TEMPLATES.every(t => src.includes("'ws.fav.q_" + t.id + "'")), 'every template has its strings');

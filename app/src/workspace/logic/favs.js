@@ -9,13 +9,29 @@ const store = () => { try { return typeof localStorage !== 'undefined' ? localSt
 const EXTRA = [{ type: 'win', id: 'F75', lk: 'portfolio', icon: 'portfolio' }, { type: 'win', id: 'F78', lk: 'pexp', icon: 'pexp' }, { type: 'win', id: 'F36', lk: 'compare', icon: 'compare' }];
 const LAUNCHERS = [...SPIDER_GROUPS.flatMap(([, items]) => items), ...EXTRA];
 export const itemKey = (l) => (l.type === 'tab' ? 'tab:' + l.key : 'lk:' + l.lk);
+// Coloured treeIcons names for feature ids that are not Spider launchers (left favourites templates).
+const FEATURE_TI = {
+  F01: 'data', F02: 'struct', F04: 'formulas', F05: 'undo', F06: 'drag', F07: 'gantt', F12: 'document', F13: 'folder',
+  F16: 'document', F18: 'rload', F30: 'scripts', F37: 'sliders', F40: 'lock', F44: 'res', F45: 'document', F53: 'forensics',
+  F54: 'trend', F56: 'teams', F60: 'risk', F63: 'trend', F65: 'genrep', F67: 'pinput', F74: 'formulas', F76: 'succ',
+  F80: 'mc', F84: 'compare', F85: 'valid', F112: 'forensics', F113: 'forensics', F114: 'table', F115: 'table',
+  F116: 'reports', F117: 'map', F118: 'books', F119: 'books', F120: 'books', F121: 'books', F122: 'books', F123: 'books',
+  F124: 'books', F125: 'books', F126: 'mat', F127: 'mat', F128: 'mat', F129: 'mat', F130: 'contract', F131: 'contract',
+  F133: 'contract', F140: 'tl', F144: 'table', F145: 'table', F146: 'table', F147: 'table', F149: 'contract',
+  F153: 'risk', F154: 'switch', F155: 'map', F156: 'map', F157: 'tl', F158: 'tl', F159: 'document', F173: 'scripts',
+  U08: 'layouts',
+};
 
-// item -> { type: 'tab', key, icon } or { type: 'win', id, props, icon, lk }; a feature id takes the icon of its plain launcher when it has one.
+// item -> { type: 'tab', key, icon } or { type: 'win', id, props, icon, lk }; a feature id takes the icon of its plain launcher when it has one,
+// else any launcher of that id (icon only; props stay null so the full window opens), else FEATURE_TI.
 export function resolveItem(k) {
   if (k.startsWith('tab:')) { const key = k.slice(4); return { type: 'tab', key, icon: key }; }
   if (k.startsWith('lk:')) return LAUNCHERS.find(l => l.lk === k.slice(3)) || null;
-  const l = LAUNCHERS.find(x => x.id === k && !x.props);
-  return l ? { ...l, lk: '' } : { type: 'win', id: k, props: null, icon: null, lk: '' };
+  const plain = LAUNCHERS.find(x => x.id === k && !x.props);
+  if (plain) return { ...plain, lk: '' };
+  const any = LAUNCHERS.find(x => x.id === k);
+  if (any) return { type: 'win', id: k, props: null, icon: any.icon, lk: '' };
+  return { type: 'win', id: k, props: null, icon: FEATURE_TI[k] || null, lk: '' };
 }
 
 // The launcher strip of the Spider Project main window, top to bottom. ASSUMED: order read from the owner's screenshot, names follow the project tree.
