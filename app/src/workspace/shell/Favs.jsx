@@ -26,7 +26,7 @@ function itemName(app, k) {
 }
 const canUse = (app, r) => !!r && (r.type === 'tab' || !!(app.wsFeature && app.wsFeature(r.id)));
 function FavIcon({ r, s }) {
-  return r.icon && ICON_NAMES.includes(r.icon) ? <TI n={r.icon} s={s} /> : <G n="doc" s={s - 4} />;
+  return <TI n={r.icon && ICON_NAMES.includes(r.icon) ? r.icon : 'table'} s={s} />;
 }
 // the left dock holds the window of this launcher: { key, active }
 function dockedKey(app, r) {
