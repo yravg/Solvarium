@@ -78,6 +78,11 @@ for (const k of ['ws.rb.menus_aria', 'ws.rb.menus_tip', 'ws.rb.c_menus']) {
 // QA (w4): the import summary card (z-index 300, top right) used to sit over the Menus dropdown and hide Project..Help until the card was closed
 const zOf = (css, sel) => +((css.split('\n').find(l => l.startsWith(sel + ' {')) || '').match(/z-index:\s*(\d+)/) || [])[1];
 ok(zOf(src('workspace/quick/quick.css'), '.wq-cm') > zOf(src('styles.css'), '.import-panel'), 'the menu dropdown stacks above the import summary card');
+const ovPop = src('design/b1.css').split('\n').find(l => l.includes('.ribbon.rb-ov-pop {')) || '';
+ok(/height:\s*auto/.test(ovPop) && /max-height:/.test(ovPop) && /overflow:\s*auto/.test(ovPop), 'More toolbars pop grows past the 98 px ribbon row and keeps every toolbar inside the dialog');
+const rbScroll = (src('design/b1.css').split('\n').find(l => l.includes('.ribbon:not(.icons) {')) || '') + (src('styles.css').split('\n').find(l => l.includes('.ribbon:not(.icons) {')) || '');
+ok(/overflow-x:\s*auto/.test(rbScroll) && /nowrap/.test(rbScroll), 'the ribbon row scrolls sideways instead of dumping toolbars into More');
+ok(/shown\.map\(id => bar/.test(src('workspace/shell/Ribbon.jsx')) && !/rb-overflow/.test(src('workspace/shell/Ribbon.jsx')), 'Bars keeps every toolbar on the scrolling row; More is gone');
 const cmds = src('workspace/logic/commands.js');
 ok(!/ribbonMenus|Ribbon\.jsx|rb-menus/.test(cmds), 'the Ctrl+K command registry is independent of the ribbon (its ids and entries are unchanged)');
 

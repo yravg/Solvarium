@@ -104,7 +104,7 @@ input[type="text"], input[type="search"], input[type="number"], input[type="date
 .ribbon { min-height: 0; flex-wrap: wrap; overflow: hidden; align-items: stretch; gap: 0; padding: 3px 6px; background: var(--panel); border-bottom: 0; }
 .ribbon .tbx, .ribbon .tbx[data-style] { border: 0; border-top: 0; border-radius: 0; background: transparent; padding: 0 4px; border-right: 1px solid var(--line); }
 .ribbon.icons .tbx .grip { opacity: .6; }
-.ribbon:not(.icons) { height: 98px; }
+.ribbon:not(.icons) { height: 98px; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; overscroll-behavior-x: contain; }
 .ribbon:not(.icons) .tbx { display: grid; grid-template: 'items tbd' 78px 'cap cap' 14px / auto 12px; gap: 0; }
 .ribbon:not(.icons) .tb-col { grid-area: items; }
 .ribbon:not(.icons) .tbd:not(.all) { grid-area: tbd; height: 16px; margin: 0; opacity: 0; transition: opacity var(--dur-fast) ease; }
@@ -198,5 +198,6 @@ input[type="text"], input[type="search"], input[type="number"], input[type="date
 .ribbon .cmd.on svg { color: var(--accent-ink); }
 .ribbon .rb-ctx { flex: none; }
 .ribbon:not(.icons) .rb-items > .cmd:not(:first-child) .rb-lock { position: static; flex: none; margin-left: 2px; } /* a short row: the chip sits after the label, not over the icon */
-.ribbon.rb-ov-pop { flex-wrap: wrap; overflow: visible; background: var(--surface); border-radius: var(--radius-xl); box-shadow: var(--shadow-pop); }
+.ribbon.rb-ov-pop { height: auto; max-height: min(70vh, calc(100vh - 120px)); flex-wrap: wrap; align-content: flex-start; overflow: auto; gap: 4px 0; padding: 6px 8px; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--radius-xl); box-shadow: var(--shadow-pop); }
+.ribbon.rb-ov-pop .tbx:last-child { border-right: 0; }
 }
