@@ -94,11 +94,10 @@ export function GroupTabs({ app, v, tabs }) {
     // Guided review belongs to Analyse and Generate to Schedule: picking another group turns them off (NAV-004 / NAV-005)
     app.setState(s => ({ ribbonGrp: { g: next.g, tab: next.tab }, fuseMode: gid === 'analyse' && !!s.fuseMode, modelOn: gid === 'schedule' && !!s.modelOn, menu: null, exportOpen: false, twOpen: false }));
     if (next.tab !== app.state.tab && tabs[next.tab]) { app._navPass = Date.now(); tabs[next.tab].onClick(); } // the screen this lands on is passed through (history.js pass)
-    // Maintain: the ribbon keeps its groups; the tab marks its own, and opens the overflow list when they sit behind it
+    // Maintain: scroll the group's toolbar into view on the sideways ribbon row
     if (maintainOn(rp)) setTimeout(() => {
-      if (document.querySelector('.ribbon .tbx[data-gid="' + next.g + '"]')) return;
-      const o = document.querySelector('[data-testid="rb-overflow"]');
-      if (o && o.getAttribute('aria-expanded') !== 'true') o.click();
+      const el = document.querySelector('.ribbon .tbx[data-gid="' + next.g + '"]');
+      if (el && el.scrollIntoView) el.scrollIntoView({ inline: 'nearest', block: 'nearest' });
     }, 60);
   };
   const key = (e) => {
@@ -278,22 +277,7 @@ function Bars({ app, tabs, m, ctx, rp, special, gid, bars, extra }) {
   }, []);
   const maintain = maintainOn(rp), edges = rp.edges || {}, ids = bars.map(b => b.id);
   const order = barOrder(rp.order, ids), shown = order.filter(id => !rp.hidden.includes(id) && !edges[id]);
-  // One row of toolbars (audit v2 F1, decision #18), the rest behind the More button. lim = how many fit (null = measuring)
-  const [lim, setLim] = React.useState(null), [vw, setVw] = React.useState(() => (typeof window === 'undefined' ? 0 : window.innerWidth));
-  React.useEffect(() => { const f = () => setVw(window.innerWidth); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
-  const sig = maintain + '|' + vw + '|' + rp.icons + '|' + shown.map(id => id + ':' + (bars.find(b => b.id === id) || { c: { items: [] } }).c.items.length).join();
-  React.useLayoutEffect(() => { setLim(null); }, [sig]);
-  React.useLayoutEffect(() => {
-    if (lim !== null) return;
-    const box = document.querySelector('[data-testid="ribbon"]');
-    if (!box) return;
-    const els = [...box.querySelectorAll(':scope > .tbx')];
-    let cut = -1, rows = 1; // a new row starts where a toolbar sits left of (or at) the one before it
-    els.forEach((el, i) => { if (i && el.offsetLeft <= els[i - 1].offsetLeft) rows++; if (rows > 1 && cut < 0) cut = i; });
-    setLim(cut < 0 || rp.icons ? els.length : Math.max(1, cut - 1)); // one more goes behind More, so the button itself never opens a second row; All toolbars wraps, every button in view, P6-style
-  }, [lim, sig]);
-  const inlineIds = lim !== null ? shown.slice(0, lim) : shown, restIds = shown.slice(inlineIds.length);
-  // a docked toolbar of another group still shows on its edge: its cluster comes from that group's model
+  // One row of toolbars; when the group is wider than the window the ribbon scrolls sideways (no More dump)
   const byId = new Map([...(Object.keys(edges).length ? HN.BAR_GROUPS.flatMap(g => ribbonModel(g.id, ctx, tabs).map(c => ({ id: tbId(g.id, c), gid: g.id, c }))) : []), ...bars].map(b => [b.id, b]));
   const drag = (id) => (e) => {
     if (e.button !== 0) return;
@@ -356,11 +340,10 @@ function Bars({ app, tabs, m, ctx, rp, special, gid, bars, extra }) {
       </React.Fragment>
     );
   };
-  const cur = menu && menu.id !== 'overflow' ? byId.get(menu.id) : null;
+  const cur = menu ? byId.get(menu.id) : null;
   return (
     <>
-      {inlineIds.map(id => bar(byId.get(id), false))}
-      {restIds.length ? <button type="button" className={'tbd all rb-overflow' + (menu && menu.id === 'overflow' ? ' on' : '')} data-testid="rb-overflow" title={tr('ws.rb.more_rows')} aria-haspopup="dialog" aria-expanded={menu && menu.id === 'overflow' ? 'true' : 'false'} onClick={openAt('overflow')}>{tr('ws.hdr.more')} <G n="chevr" s={12} /> {restIds.length}</button> : null}
+      {shown.map(id => bar(byId.get(id), false))}
       <div className="rb-sp" />
       {chips.length ? (
         <div className="rb-ctx" data-testid="rb-cl-context">
@@ -369,10 +352,6 @@ function Bars({ app, tabs, m, ctx, rp, special, gid, bars, extra }) {
         </div>
       ) : null}
       {ctxMenu ? createPortal(<div className="rb-ctx-pop" role="dialog" data-testid="rb-ctx-pop" aria-label={tr('ws.rb.chips_tip')} style={{ position: 'fixed', right: ctxMenu.right, top: ctxMenu.top, zIndex: 80 }}>{more}</div>, document.body) : null}
-      {menu && menu.id === 'overflow' ? createPortal(
-        <div className="ribbon rb-ov-pop" role="dialog" aria-label={tr('ws.rb.more_rows')} data-testid="rb-overflow-pop" style={{ position: 'fixed', right: 8, top: menu.y, zIndex: 80 }}>
-          {restIds.map(id => bar(byId.get(id), false))}
-        </div>, document.body) : null}
       {cur ? createPortal(
         <div className="export-menu rb-tb-pop" role="menu" data-testid="rb-tb-pop" style={{ position: 'fixed', left: Math.max(8, Math.min(menu.x, window.innerWidth - 330)), top: menu.y, zIndex: 80, maxHeight: 380, overflow: 'auto' }}>
           <>
