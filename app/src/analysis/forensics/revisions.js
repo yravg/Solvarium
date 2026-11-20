@@ -3,6 +3,7 @@
 // → [{ key, label, cutoff, file, project, startDate }] with .unreadable; cache keyed by project object and the open cutoff id.
 import { createStore } from '../../projects/store.js';
 import { tr } from '../../i18n/index.js';
+import { bestEffort } from '../../util/safe.js';
 
 const entries = new Map();
 const openCid = () => { try { const ss = createStore({ fetchText: async () => '' }).session(); return ss ? ss.cutoff_id : null; } catch { return null; } };
@@ -26,7 +27,7 @@ export async function loadRevisions(ctx) {
       ({ revs, unreadable } = await projectRevisions(store, p, s.cutoff_id, current, ctx.startDate));
       if (!revs.some(r => r.key === s.cutoff_id)) revs.push(current);
     }
-  } catch { /* no store (private window): the open project alone */ }
+  } catch (e) { bestEffort('no store (private window): the open project alone')(e); }
   revs.unreadable = unreadable;
   cache.set(ctx.project, revs);
   return revs;
