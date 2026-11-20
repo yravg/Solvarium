@@ -4,6 +4,12 @@ Edit locally. Publish `main` when that commit should be the production instance 
 
 Invoking `/solvarium-sync-push` is the request to commit and push. Do not force-push. Do not change git config. Do not commit `deploy/local.env`, `.env`, or a key. Do not print `VPS_SSH_KEY` or passwords.
 
+## Daily auto-push (00:00 UTC)
+
+Unless told otherwise, local `main` that is **ahead** of `origin/main` is pushed once a day at **00:00 UTC** by `tools/daily-push-main.sh` (systemd user timer `solvarium-daily-push-main.timer`). It never force-pushes and never pushes if local is behind.
+
+**Hold (skip that day / until removed):** create `.checkpoints/hold-push-main` (any content), or set `HOLD_PUSH_MAIN=1` for a one-shot run. Log: `.checkpoints/daily-push-main.log`.
+
 ## 1. Work locally
 
 Stay on `main` when the change is for production. Any other ref is deployed only when the deploy workflow is started by hand for that ref.
