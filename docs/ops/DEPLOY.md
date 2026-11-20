@@ -1,7 +1,8 @@
 # Deploying SchedMate to the VPS, and running it locally
 
 Goal: a chosen commit can be put on your Hostinger VPS, behind a password, and you can see which commit you are
-looking at. A push to `main` deploys that commit to production; other branches deploy only by hand. The same kit runs on your own
+looking at. A push to `main` goes live within minutes: a timer on the VPS runs the fast gate, then deploys (no GitHub
+Actions, owner 2026-11-20). Other branches deploy only by hand. The same kit runs on your own
 computer with one command.
 
 What you get:
@@ -10,8 +11,8 @@ What you get:
 |---|---|
 | `main` instance | production, built from the `main` branch, ports 80 and 443 (free HTTPS when you give it a domain) |
 | `preview` instance | the branch you are working on (default `claude/determined-lamport-360cmn`), port 8081, own password, own data |
-| Pull request | GitHub runs `.github/workflows/test.yml` (not on a push to `main`, and not when the pull request only changes docs). A red unit job does not start the browser job. |
-| Deploy | A push to `main` deploys production. Anything else: Actions > **deploy** > Run workflow, or `deploy.sh` on the VPS. A red gate never deploys. |
+| GitHub Actions | manual only (Actions > Run workflow); no workflow starts on a push, pull request or schedule, so no minutes are used. |
+| Deploy | `schedmate-autodeploy.timer` on the VPS (section 3a): new `main` commit -> `npm test` -> `deploy.sh`. A red gate never deploys. Anything else: `deploy.sh` on the VPS. |
 | Password | HTTP basic auth in front of everything. The app can store model API keys and has no login of its own, so this stays on. |
 | Rollback | one command; the last 3 releases are kept |
 | Footer | the bottom line of the app reads `SchedMate 1.1.0 · commit 3ea6d32`: that is the deployed commit |
@@ -66,7 +67,7 @@ A note on the firewall: Docker publishes container ports around `ufw`, so what i
 by `HTTP_PORT` / `HTTP_BIND` in each instance's settings file, not by `ufw` rules. To keep an instance private set
 `HTTP_BIND=127.0.0.1` and use an SSH tunnel (section 4).
 
-## 2. GitHub secrets
+## 2. GitHub secrets (optional: only for a manual Actions deploy)
 
 GitHub > this repository > **Settings > Secrets and variables > Actions**. Use **repository** secrets (not
 environment secrets, the workflow checks them before it picks an environment).
@@ -82,7 +83,7 @@ environment secrets, the workflow checks them before it picks an environment).
 On the **Variables** tab you can add `PREVIEW_BRANCH` to change which branch feeds the preview instance. Default:
 `claude/determined-lamport-360cmn`.
 
-A push to `main` starts this workflow; other branches do not. When it runs and `VPS_HOST`, `VPS_USER` and `VPS_SSH_KEY` are not all
+The workflow is manual only (Actions > **deploy** > Run workflow). When it runs and `VPS_HOST`, `VPS_USER` and `VPS_SSH_KEY` are not all
 set, the run ends **green** with a notice "Deploy skipped ..." and deploys nothing. Delete `schedmate-ci` and
 `schedmate-ci.pub` from your computer once the secret is saved.
 
@@ -101,8 +102,31 @@ On the VPS, as the deploy user (log in with `ssh root@YOUR_VPS_IP`, then `su - d
 It prints the URL and the commit when done. Open it, the browser asks for the user and password, and the bottom line of
 the app shows `SchedMate <version> · commit <short>`.
 
-That is also what a later deploy does. GitHub does not run it when `main` moves. Use Actions > **deploy** > Run
-workflow (instance `main`, ref `main`), or on the VPS: `/opt/schedmate/deploy.sh main main`.
+That is also what a later deploy does, by hand: `/opt/schedmate/deploy.sh main main`.
+
+## 3a. Auto-deploy of main from the VPS (no GitHub Actions)
+
+`deploy/autodeploy.sh` runs as the deploy user every 5 minutes (`schedmate-autodeploy.timer`). When `origin/main`
+has a commit that is not live, it checks it out in `/opt/schedmate/main/gate` (its own clone, never the deploy repo),
+runs `npm ci` when the lock file changed, then the fast gate `npm test`. Green: `deploy.sh main <commit>` (health check
+and automatic rollback as usual). Red: nothing is deployed, the commit goes to `/opt/schedmate/main/autodeploy.red` and is
+skipped until `main` moves. A busy run is never started twice.
+
+One-time install (bootstrap.sh does this on a new VPS), as a sudo user from a checkout of this repository:
+
+```bash
+sudo install -m 755 -o deploy -g deploy deploy/autodeploy.sh /opt/schedmate/autodeploy.sh
+sudo install -m 644 deploy/schedmate-autodeploy.service deploy/schedmate-autodeploy.timer /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now schedmate-autodeploy.timer
+```
+
+| | |
+|---|---|
+| What happened | `tail -20 /opt/schedmate/main/autodeploy.log` or `journalctl -u schedmate-autodeploy -n 50` |
+| Why a commit is red | `/opt/schedmate/main/autodeploy.gate.log` |
+| Pause / resume | `sudo -u deploy touch /opt/schedmate/main/hold-autodeploy` / `sudo -u deploy rm /opt/schedmate/main/hold-autodeploy` |
+| Run now | `sudo systemctl start schedmate-autodeploy` |
+| Next run | `systemctl list-timers schedmate-autodeploy.timer` |
 
 Optional, in `/opt/schedmate/main/.env` (edit with `nano`, then run the deploy command again):
 

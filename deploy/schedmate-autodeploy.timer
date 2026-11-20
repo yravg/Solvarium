@@ -1,0 +1,11 @@
+# Checks origin/main every 5 minutes; a run that is still busy (gate, build) is not started twice.
+[Unit]
+Description=SchedMate auto-deploy every 5 minutes
+
+[Timer]
+OnBootSec=3min
+OnUnitInactiveSec=5min
+Persistent=false
+
+[Install]
+WantedBy=timers.target

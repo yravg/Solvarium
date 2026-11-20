@@ -210,3 +210,10 @@ A post every day, built in a Sunday batch by an agent team (strategist, builders
 - `npm test` on a clean checkout of `4b6c7be` failed 5 ratchet suites (rules, safe, design-ui, jsx-literals, cpa). Fixed in `7b0b78765`: bestEffort for the new swallows (MAX_BARE 178), Orchestration/accounts text to i18n, deliberate literals baselined, raw select limit 35 (Settings and skill lab keep the Orca mock look), registry regenerated.
 - Verified: `npm test` 381/381 on a clean checkout, `npm run build` OK. `typecheck` errors only in `bombadil/` (package `@antithesishq/bombadil` not installed on the VPS checkout).
 - Open, needs owner (dev user has no sudo/docker): `sudo -iu deploy /opt/schedmate/deploy.sh main main`, then `--status`; footer should read the new commit. 30 uncommitted files in the main checkout are another agent's work and were not shipped.
+
+## 2026-11-20 — deploy without GitHub Actions
+
+- Owner: Actions minutes ran out; Actions is not needed. Every workflow is now manual-only (push / pull_request / schedule triggers removed from deploy, test, bench, poteto-gate, ocr-pin, pdfcraft-pin, revert-rate, desktop).
+- `main` goes live from the VPS: `deploy/autodeploy.sh` (deploy user, `schedmate-autodeploy.timer` every 5 min) gates origin/main with `npm test` in `/opt/schedmate/main/gate`, then `deploy.sh main <sha>`; red commits are recorded in `autodeploy.red` and skipped. Hold file, log and install: `docs/ops/DEPLOY.md` section 3a; `bootstrap.sh` installs it on a new VPS.
+- Verified: `test:deploy` (new autodeploy behaviour checks: green deploys, live skipped, red never deploys, hold, red cleared), `test:pl2-optim`, `test:ci-suites`; fast gate 339/339 before the run was stopped for low memory (no failure).
+- Open, needs owner (no sudo for dev): the one-time install in DEPLOY.md 3a, then `sudo systemctl start schedmate-autodeploy`. Until then production stays on `456fdda`.
