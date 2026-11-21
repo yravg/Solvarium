@@ -18,6 +18,7 @@ const S = {
   'ws.aic.on': ['On', 'Aktif'],
   'ws.aic.on_tip': ['Let {name} answer in Solvarium', 'Izinkan {name} menjawab di Solvarium'],
   'ws.aic.cc_note': ['Runs through Claude (login): connect it under AI Provider Accounts.', 'Berjalan lewat Claude (login): sambungkan di Akun Penyedia AI.'],
+  'ws.aic.cli_note': ['Runs through {provider}: connect or rescan under AI Provider Accounts.', 'Berjalan lewat {provider}: sambungkan atau pindai ulang di Akun Penyedia AI.'],
   'ws.aic.not_run': ['Solvarium does not run this agent yet.', 'Solvarium belum menjalankan agen ini.'],
   'ws.aic.local_only': ['Agent detection, Local hosts and the fallback order need Solvarium started from start.bat on this computer.', 'Deteksi agen, Host lokal dan urutan cadangan perlu Solvarium yang dijalankan dari start.bat di komputer ini.'],
   'ws.aic.team': ["Skedy's team", 'Tim Skedy'],
