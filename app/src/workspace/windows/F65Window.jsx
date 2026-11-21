@@ -2,6 +2,7 @@
 // target (upload, check, download notes, delete), and the way back: notes by activity id and progress proposals, reviewed before they touch the plan.
 import React from 'react';
 import { viewerHtml, publishZip, parseNotes, acceptNotes, parseProposals, applyProposals, webStore, PAGE_SIZES, PLANS, planName, PUBLISH_ACTIONS, ROLE_COLS, roleKey, canPublish } from '../logic/publish.js';
+import { mintToken, commentsApi, pageUrl } from '../logic/clientLink.js';
 import { useT, useRev, Chip, Btn, Sec, Tabs, DropZone, download, exportCtx } from './c07kit.jsx';
 import { printHtml } from './c08kit.jsx';
 import F65Targets from './F65Targets.jsx';
@@ -19,6 +20,7 @@ export default function F65Window({ api }) {
   const [preview, setPreview] = React.useState(null);
   const [web, setWeb] = React.useState({ base: prefs.get('base', ''), slug: '', token: '' });
   const [webMsg, setWebMsg] = React.useState(null);
+  const [clientMsg, setClientMsg] = React.useState(null);
   const [notes, setNotes] = React.useState(null);
   const [props, setProps] = React.useState(null);
   const role = api.role(), viewer = !canPublish(role, 'upload');
@@ -30,8 +32,25 @@ export default function F65Window({ api }) {
     progressIds: o.progressIds.split(/[\s,;]+/).filter(Boolean), notesUrl: o.notesUrl || '' });
   const setW = (patch) => { setWeb(w => ({ ...w, ...patch })); if (patch.base != null) prefs.set('base', patch.base); };
 
-  const html = () => viewerHtml(ctx(), opts());
+  const html = (extra) => viewerHtml(ctx(), { ...opts(), ...(extra || {}) });
   const dlPage = () => { const h = html(); download(api, slug + '.html', new TextEncoder().encode(h), 'text/html'); api.log('export', t('f65_title'), slug + '.html'); };
+  const mintClientLink = async () => {
+    if (viewer) return;
+    const token = mintToken();
+    const base = (typeof location !== 'undefined' && location.origin) || 'http://localhost:33033';
+    const commentsUrl = commentsApi(base, token);
+    const page = html({ clientLink: { token, commentsUrl, comments: [] } });
+    const org = api.org && api.org();
+    try {
+      if (org && api.fetch) {
+        const r = await api.fetch('/api/orgs/' + encodeURIComponent(org) + '/client-link', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ html: page, title: o.title || project.name || 'Schedule', token }) });
+        if (r && r.ok) { const j = await r.json(); setClientMsg({ kind: 'good', text: t('f65_client_ok', { url: j.url }), url: j.url }); api.log('export', t('f65_client_h'), j.url); return; }
+      }
+    } catch { /* fall through to a local page with the token */ }
+    const url = pageUrl(base, token);
+    download(api, slug + '-client.html', new TextEncoder().encode(page), 'text/html');
+    setClientMsg({ kind: 'good', text: t('f65_client_local', { url }), url });
+  };
   const dlZip = () => { const z = publishZip(ctx(), opts()); download(api, z.name, z.bytes, 'application/zip'); api.log('export', t('f65_title'), z.name); };
   const doPreview = () => setPreview(html());
   const store = () => webStore(web.base, slug, { token: web.token, fetchFn: (...a) => window.fetch(...a) });
@@ -97,6 +116,11 @@ export default function F65Window({ api }) {
               <Btn disabled={viewer} onClick={() => webDo('delete')} data-testid="f65-web-delete">{t('f65_web_delete')}</Btn>
             </div>
             {webMsg ? <Sec kind={webMsg.kind} testid="f65-web-msg"><span data-testid="f65-web-msg-text">{webMsg.text}</span>{webMsg.state ? <div className="c7-note" data-testid="f65-web-state">{webMsg.state}</div> : null}</Sec> : null}
+            <Sec title={t('f65_client_h')} testid="f65-client">
+              <div className="c7-note">{t('f65_client_n')}</div>
+              <div className="c7-row"><Btn kind="primary" disabled={viewer} onClick={mintClientLink} data-testid="f65-client-mint">{t('f65_client_mint')}</Btn></div>
+              {clientMsg ? <Sec kind={clientMsg.kind} testid="f65-client-msg"><span data-testid="f65-client-msg-text">{clientMsg.text}</span>{clientMsg.url ? <div className="c7-note" data-testid="f65-client-url">{clientMsg.url}</div> : null}</Sec> : null}
+            </Sec>
             <F65Targets api={api} html={html} name={slug} viewer={viewer} />
             <Sec title={t('f65_matrix_h')} testid="f65-matrix">
               <table className="c7-tbl"><thead><tr><th>{t('f65_matrix_action')}</th>{ROLE_COLS.map(r => <th key={r} data-testid={'f65-role-' + r} style={roleKey(role) === r ? { fontWeight: 800 } : undefined}>{t('f65_role_' + r)}{roleKey(role) === r ? ' (' + t('f65_you') + ')' : ''}</th>)}</tr></thead>

@@ -1,0 +1,88 @@
+import { parseMPPSync } from '../../vendor/tsmpp/parse-mpp.js';
+import { mspxmlToProject, isMSPXML } from './mspxml.js';
+import * as E from '../engine/engine.js';
+import { tr } from '../i18n/index.js';
+
+const LINK = { 0: 'FF', 1: 'FS', 2: 'SF', 3: 'SS', FF: 'FF', FS: 'FS', SF: 'SF', SS: 'SS' };
+const day0Of = (iso) => {
+  const s = String(iso || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+  return Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
+};
+const daysBetween = (a, b) => {
+  const A = day0Of(a), B = day0Of(b);
+  if (A == null || B == null) return 0;
+  return Math.max(0, Math.round((B - A) / 86400000));
+};
+const isoDay = (v) => String(v || '').slice(0, 10);
+
+export function isOleCompound(bytes) {
+  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
+  return b.length >= 4 && b[0] === 0xD0 && b[1] === 0xCF && b[2] === 0x11 && b[3] === 0xE0;
+}
+
+export function mppDataToProject(data, o = {}) {
+  if (!data || !Array.isArray(data.tasks)) throw new Error('The .mpp file has no tasks.');
+  const startISO = isoDay(data.startDate) || isoDay((data.tasks.find((t) => t.startDate) || {}).startDate) || '2024-07-15';
+  const day0Ms = day0Of(startISO) ?? Date.UTC(2024, 6, 15);
+  const jsDow = new Date(day0Ms).getUTCDay();
+  const day0 = jsDow === 0 ? 6 : jsDow - 1;
+  const wk5 = [true, true, true, true, true, false, false], wk7 = [true, true, true, true, true, true, true];
+  const tasks = data.tasks.filter((t) => t && (t.name || t.startDate || t.finishDate));
+  if (!tasks.length) throw new Error('The .mpp file has no dated tasks to import.');
+  const idOf = (t) => 'T' + t.id;
+  const byUid = new Map(tasks.map((t) => [t.id, t]));
+  let maxDay = 30;
+  const activities = tasks.map((t) => {
+    const start = isoDay(t.startDate) || startISO;
+    const finish = isoDay(t.finishDate) || start;
+    const sDay = Math.max(0, daysBetween(startISO, start));
+    const fDay = Math.max(sDay, daysBetween(startISO, finish));
+    maxDay = Math.max(maxDay, fDay + 30);
+    const dur = t.isMilestone || t.isSummary ? 0 : Math.max(0, Math.round(t.durationDays != null ? t.durationDays : Math.max(0, fDay - sDay)));
+    const preds = (t.predecessors || []).map((p) => {
+      const pred = byUid.get(p.taskId);
+      if (!pred) return null;
+      const type = LINK[p.type] || LINK[Number(p.type)] || 'FS';
+      return { id: idOf(pred), type, lag: 0 };
+    }).filter(Boolean);
+    const parent = t.parentId != null && byUid.has(t.parentId) ? idOf(byUid.get(t.parentId)) : 'W';
+    return { id: idOf(t), name: String(t.name || idOf(t)), dur, preds, req: {}, crash: null, cal: 'wd5', wbs: parent };
+  });
+  const horizon = Math.max(60, maxDay);
+  const project = {
+    name: String(o.name || data.name || 'MPP'),
+    activities,
+    resources: [],
+    calendars: {
+      wd5: E.makeCalendar('wd5', '5-day week', wk5, day0, horizon),
+      all7: E.makeCalendar('all7', '24/7', wk7, day0, horizon),
+    },
+    defaultCal: 'wd5',
+    horizon,
+    dayCost: 0,
+  };
+  return {
+    project,
+    meta: { kind: 'MPP', source: 'mpp', name: project.name, startISO, undatedTasks: data.undatedTasks || 0, taskCount: activities.length },
+  };
+}
+
+export function mppToProject(bytes, o = {}) {
+  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
+  const head = new TextDecoder('latin1').decode(b.subarray(0, 4096)).replace(/^\xEF\xBB\xBF/, '').trimStart();
+  if (isMSPXML(head) || /^\s*<\?xml/i.test(head) || /^\s*<Project\b/i.test(head)) {
+    return mspxmlToProject(new TextDecoder('utf-8').decode(b), o);
+  }
+  if (!isOleCompound(b)) throw new Error('Not a Microsoft Project .mpp file (expected an OLE compound document).');
+  let data;
+  try {
+    data = parseMPPSync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+  } catch (err) {
+    const msg = String(err && err.message || err);
+    if (/password|Encrypted/i.test(msg)) throw new Error('This .mpp is password-protected. Save a copy without a password, or save as XML.');
+    if (/Props14|MPP12|MPP9|Project 2010/i.test(msg)) throw new Error('This .mpp is an older Project format. Open it in Microsoft Project and save as Project 2010 or later, or as XML.');
+    throw new Error(tr('import.mpp_xml'));
+  }
+  return mppDataToProject(data, o);
+}

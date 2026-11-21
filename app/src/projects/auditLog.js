@@ -43,10 +43,11 @@ const str = (v) => (v == null || v === '' ? null : String(v));
 /** One row shape for the three lists: the local proposal log, the store's plan rows and the server rows. */
 export function normalizeRow(r) {
   if (!r) return null;
-  const known = new Set(['seq', 'id', 'at', 'user', 'action', 'kind', 'project', 'version', 'subject', 'result', 'message', 'text', 'detail', 'ref', 'before', 'after', 'changes', 'code', 'name']);
+  const known = new Set(['seq', 'id', 'at', 'user', 'action', 'kind', 'project', 'version', 'subject', 'result', 'message', 'text', 'detail', 'ref', 'before', 'after', 'changes', 'code', 'name', 'rationale']);
   const extra = Object.fromEntries(Object.entries(r).filter(([k, v]) => !known.has(k) && v !== undefined));
   const detail = { ...(r.detail && typeof r.detail === 'object' ? r.detail : {}), ...extra,
-    ...(r.before !== undefined ? { before: r.before } : {}), ...(r.after !== undefined ? { after: r.after } : {}), ...(r.changes ? { changes: r.changes } : {}) };
+    ...(r.before !== undefined ? { before: r.before } : {}), ...(r.after !== undefined ? { after: r.after } : {}), ...(r.changes ? { changes: r.changes } : {}),
+    ...(r.rationale ? { rationale: String(r.rationale) } : {}) };
   const local = r.seq != null && r.id == null; // the proposal log's own rows
   return {
     at: iso(r.at), user: str(r.user) || LOCAL_USER, action: str(r.action || r.kind) || 'other',
@@ -126,7 +127,9 @@ export function createAuditLog({ storage, clock } = {}) {
     // row: { user, project, version, action, text, before, after, changes: [{ id, field, before, after }] }
     append(row) {
       const all = read();
+      const why = row && row.rationale != null ? String(row.rationale).trim().slice(0, 500) : '';
       const out = { seq: (all.length ? all[all.length - 1].seq : 0) + 1, at: now(), action: 'accept', ...row };
+      if (why) out.rationale = why; else delete out.rationale;
       if (!out.user || out.user === LOCAL_USER) out.user = auditUser(); // the signed-in member, not the literal
       try { st && st.setItem(KEY, JSON.stringify([...all, out])); failed = false; } catch { failed = true; }
       try { mirror(out); } catch { /* the local row stands */ }
@@ -158,10 +161,10 @@ const cell = (v) => { const s = v == null ? '' : String(v); return /[",\n]/.test
 
 // One CSV line per changed value; a proposal with no value change still gets one line.
 export function auditCsv(rows) {
-  const head = ['time', 'user', 'project', 'version', 'action', 'proposal', 'finish before', 'finish after', 'activity', 'field', 'value before', 'value after'];
+  const head = ['time', 'user', 'project', 'version', 'action', 'proposal', 'finish before', 'finish after', 'rationale', 'activity', 'field', 'value before', 'value after'];
   const lines = [head.join(',')];
   for (const r of rows) {
-    const base = [new Date(r.at).toISOString(), r.user, r.project, r.version, r.action, r.text, r.before, r.after];
+    const base = [new Date(r.at).toISOString(), r.user, r.project, r.version, r.action, r.text, r.before, r.after, r.rationale || ''];
     const ch = r.changes && r.changes.length ? r.changes : [{}];
     for (const c of ch) lines.push([...base, c.id, c.field, c.before, c.after].map(cell).join(','));
   }

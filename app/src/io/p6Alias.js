@@ -5,16 +5,18 @@
 // Not mapped (no field the day grid reads): suspend / resume (engine.js starts remaining work at max(data date, logic, actual start), with no
 // floor of its own), and duration type, % complete type, physical % (P6 itself moves no date with them at a schedule run: it stores the
 // remaining duration they imply, which the import reads).
-import { solveCPM, wdBetween } from '../engine/engine.js';
+import { solveCPM, solveCPMFrom, wdBetween } from '../engine/engine.js';
 
 export function applyP6Aliases(project) {
   if (!(project.schedOptions && project.schedOptions.useExpectEnd)) return project;
   const due = (a) => a.expFinish != null && a.kind !== 'LOE' && !a.msKind && (a.status === 'Active' || ((a.status || 'NotStart') === 'NotStart' && a.dur > 0));
-  if (!project.activities.some(due)) return project;
-  let p = project;
-  // a start depends on the durations before it, so solve again until nothing moves (one round per chain of expected-finish activities)
-  for (let round = 0; round <= project.activities.length; round++) {
-    const res = solveCPM(p);
+  const dueN = project.activities.reduce((n, a) => n + (due(a) ? 1 : 0), 0);
+  if (!dueN) return project;
+  let p = project, prev = null;
+  for (let round = 0; round <= dueN; round++) {
+    const res = prev ? solveCPMFrom(prev, p) : solveCPM(p);
+    if (!res.ok) return p;
+    prev = res;
     let moved = false;
     const activities = p.activities.map((a) => {
       if (!due(a)) return a;

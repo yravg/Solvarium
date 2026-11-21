@@ -91,17 +91,15 @@ export function roundTripText(r) {
 
 // ------------------------------------------------------------------ MS Project .mpp (PLAN-04)
 export const MPP_TEXT = [
-  'Solvarium cannot read a binary MS Project **.mpp** file yet (there is no .mpp reader in the app). Two clicks turn it into a file it reads:',
-  '1. Open the .mpp in MS Project, then **File > Save As**, and choose **XML Format (*.xml)** as the file type.',
-  '2. Drop that .xml here. It is read as an MS Project XML schedule (tasks, links, calendars, actuals); with your schedule open, send "merge this into the master" to tie it in, or just ask about it.',
+  'Solvarium reads Microsoft Project **.mpp** files from Project 2010 and later — drop the file on Home or Import.',
+  'If the file is password-protected or from an older Project version, save a copy without a password as Project 2010+, or use **File > Save As > XML Format (*.xml)**.',
   '',
-  'No MS Project licence on your side? Ask the subcontractor for the XML (or a P6 .xer):',
-  '> Please send your programme as MS Project XML (File > Save As > XML Format) or as a P6 .xer, so we can read and integrate it into the master schedule. The .mpp format cannot be opened on our side.',
+  '> We open .mpp (Project 2010+), MS Project XML, and P6 .xer. Send the programme in one of those formats.',
 ].join('\n');
 
 // ------------------------------------------------------------------ subcontractor merge (PLAN-18, UPDATE-19)
 //   mergeText(plan, impact, { name, fmt }) -> string   plan / impact: agent/subMerge.js; fmt(day) -> the app's date text
-export const MERGE_HOW = 'To merge a subcontractor\'s schedule, keep the master open, drop the subcontractor\'s file here (P6 .xer, P6 XML or MS Project XML; an .mpp must be saved as XML first) and send **merge this into the master** while it waits in the import check. I file its activities under one WBS node, keep the master\'s ids unique, propose the tie-in links to matching milestones, and change nothing until you Accept.';
+export const MERGE_HOW = 'To merge a subcontractor\'s schedule, keep the master open, drop the subcontractor\'s file here (P6 .xer, P6 XML, MS Project XML or .mpp from Project 2010+) and send **merge this into the master** while it waits in the import check. I file its activities under one WBS node, keep the master\'s ids unique, propose the tie-in links to matching milestones, and change nothing until you Accept.';
 export function mergeText(plan, impact, { name, fmt = (d) => 'day ' + d } = {}) {
   const L = [], fin = (d) => (d == null ? '—' : fmt(Math.max(0, d - 1)));
   if (plan.mode === 'update') {

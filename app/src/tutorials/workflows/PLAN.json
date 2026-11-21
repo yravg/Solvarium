@@ -86,7 +86,7 @@
     "tier": "51-75",
     "title": "Subcontractor schedule received as MS Project .mpp",
     "persona": "planning engineer (main contractor)",
-    "summary": "Handle an unsupported binary .mpp file with truthful Save As XML guidance and a request draft.",
+    "summary": "Open a Project 2010+ .mpp on Home or Import; password-protected and older formats still get the Save As XML path.",
     "project": "construction",
     "files": ["samples/tutorials/plan/plan-04-subcontractor.mpp"],
     "prompt": "The subcontractor sent an .mpp file",
@@ -97,17 +97,17 @@
       { "do": "drop", "files": ["samples/tutorials/plan/plan-04-subcontractor.mpp"], "caption": "Drop the subcontractor .mpp" },
       { "do": "type", "text": "The subcontractor sent an .mpp file", "caption": "Ask how to handle the .mpp file" },
       { "do": "send" },
-      { "do": "wait", "match": "Save As|XML Format", "timeout": 30000, "caption": "Skedy explains that .mpp requires Save As XML and drafts an email" }
+      { "do": "wait", "match": "Project 2010|Save As|XML Format", "timeout": 30000, "caption": "Skedy says .mpp opens from Project 2010+ and names the Save As XML fallback" }
     ],
-    "expect": ["Save As", "XML Format", "cannot read a binary MS Project"],
+    "expect": ["Project 2010", "Save As", "XML Format"],
     "stage": {
       "file": "plan-04-subcontractor.mpp",
       "question": "The subcontractor sent an .mpp file",
-      "answer": "Use File > Save As > XML Format (.xml) in MS Project",
-      "payoff": "Clear two-click conversion path instead of a dead end"
+      "answer": "Drop the .mpp (Project 2010+); password or older formats use Save As XML",
+      "payoff": "Binary .mpp opens; fallback path remains clear"
     },
-    "status": "partial",
-    "note": "Solvarium cannot parse binary .mpp files directly; Skedy provides the Save As XML steps and draft request email."
+    "status": "works",
+    "note": "IMP-004: io/mpp.js reads Project 2010+ .mpp; password-protected and older formats still need Save As XML."
   },
   {
     "rank": 52,
