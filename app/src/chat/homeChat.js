@@ -13,6 +13,13 @@ import { PRESETS, fillPreset } from '../agent/presets.js';
 
 const GROUP = { Today: 'today', Yesterday: 'yesterday', 'Last 7 days': 'week', Older: 'older' };
 const pinFirst = (a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.updated || 0) - (a.updated || 0);
+export const OLDER_PREVIEW = 5;
+export function olderFold(items, { expanded = false, limit = OLDER_PREVIEW } = {}) {
+  const all = Array.isArray(items) ? items : [];
+  const n = Math.max(0, limit | 0);
+  if (expanded || all.length <= n) return { items: all, more: 0 };
+  return { items: all.slice(0, n), more: all.length - n };
+}
 export function lastTurnSnippet(s) {
   const turns = s.turns || [];
   for (let i = turns.length - 1; i >= 0; i--) {

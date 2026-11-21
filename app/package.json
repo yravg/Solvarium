@@ -244,6 +244,7 @@
     "test:project-folders": "node scripts/test-project-folders.mjs",
     "test:nav-window": "node scripts/test-nav-window.mjs",
     "test:save-undo": "node scripts/test-save-undo.mjs",
+    "test:focus-filters": "node scripts/test-focus-filters.mjs",
     "test:editions": "node scripts/test-editions.mjs",
     "test:edition-gating": "node scripts/test-edition-gating.mjs",
     "test:edition-gating-ui": "node scripts/test-edition-gating-ui.mjs",

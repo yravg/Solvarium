@@ -290,7 +290,7 @@ try {
   await pg.fill(T('insp-dur'), String(j5 + 2)); await pg.press(T('insp-dur'), 'Enter'); await pg.waitForTimeout(300);
   await paneOn('notes'); await pg.fill(T('insp-note-input'), 'Kept with the version'); await pg.click(T('insp-note-add'));
   ok(await app(() => window.__wsApp.project.activities.find(a => a.id === 'J5').dur) === j5 + 2 && await pg.locator(T('insp-note')).count() === 1, 'J30 version: edit and note applied');
-  await pg.click(T('version-picker') + ' button:text-is("Save version")');
+  await pg.click(T('picker-save-version'));
   await pg.waitForFunction(() => document.querySelectorAll('[data-testid="version-picker"] option').length === 2);
   const kept = await app(() => { const p = window.__wsApp.project; return { dur: p.activities.find(a => a.id === 'J5').dur, notes: ((p.ext || {}).U04 || { notes: {} }).notes.J5 }; });
   ok(kept.dur === j5 + 2 && kept.notes && kept.notes.length === 1, 'Save version keeps the edited duration and the note in Update 2');

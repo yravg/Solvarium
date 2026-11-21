@@ -61,13 +61,16 @@ export const goTab = (letter) => { const L = String(letter || '').toUpperCase();
 export const groupByNumber = (n) => (GROUPS[n - 1] ? GROUPS[n - 1].id : null);
 export function groupTarget(gid, last = {}) {
   const g = GROUPS.find(x => x.id === gid);
-  return g ? (g.tabs.includes(last[gid]) ? last[gid] : g.tabs[0]) : null;
+  if (!g) return null;
+  const remembered = g.tabs.includes(last[gid]) ? last[gid] : g.tabs[0];
+  return gid === 'assist' && remembered === 'models' ? g.tabs[0] : remembered;
 }
 
-// A header-group click. Same group stays on the open screen. Another group opens its last screen (mock: data-a="group").
+// A header-group click. Same group stays on the open screen. Another group opens its last screen (mock: data-a="group"). Assist opens the agent: Models is Settings.
 export function groupPick(gid, tab, last = {}) {
   const dest = groupOf(tab) === gid ? tab : groupTarget(gid, last);
-  return { g: gid, tab: dest || tab };
+  const screen = gid === 'assist' && dest === 'models' ? 'agent' : dest;
+  return { g: gid, tab: screen || tab };
 }
 export function rememberLast(last, tab) { const g = groupOf(tab); return g ? { ...last, [g]: tab } : last; }
 

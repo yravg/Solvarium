@@ -276,6 +276,9 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
   const [playOpen, setPlayOpen] = React.useState(false);
   const playing = !!(ctx && ctx.an && ctx.an.timecost && ctx.an.timecost.playing);
   const critPathOn = (v.gtLayoutId || '').startsWith('b:critical');
+  const q = getQuick();
+  React.useSyncExternalStore(q.subscribe, q.version, q.version);
+  const inFocus = !!q.get().focusMode;
   const toolSlot = useSlot('wq-tool-slot'); // the quick strip row; inline when it is not on screen
   const optsOpen = !!(app.state && app.state.gtOptsOpen);
   React.useEffect(() => { // the Gantt options popover (Display toolbar button / Gantt menu): closes on Esc or a click away from it
@@ -310,7 +313,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
             </button>
           ) : null}
           <div className="seg" data-testid="gantt-modes">
-            {v.gtModeChips.map(mc => <button key={mc.key} type="button" className={mc.on ? 'on' : ''} data-testid={'gantt-mode-' + mc.key} onClick={mc.onClick} title={mc.reason || mc.label} aria-label={mc.label} aria-pressed={!!mc.on} disabled={!!mc.off}>{MODE_IC[mc.key] ? <G n={MODE_IC[mc.key]} s={14} /> : null}<span className="lbl">{mc.label}</span>{mc.lock ? <G n="lock" s={11} /> : null}</button>)}
+            {v.gtModeChips.map(mc => <button key={mc.key} type="button" className={mc.on ? 'on' : ''} data-testid={'gantt-mode-' + mc.key} onClick={mc.onClick} title={mc.reason || mc.label} aria-label={mc.label} aria-pressed={!!mc.on} disabled={!!mc.off}>{MODE_IC[mc.key] ? <G n={MODE_IC[mc.key]} s={14} /> : null}{!inFocus ? <span className="lbl">{mc.label}</span> : null}{mc.lock ? <G n="lock" s={11} /> : null}</button>)}
           </div>
           {v.gtActMode ? GSEP : null}
           {v.gtActMode ? <WsEmbed app={app} kind="filters" mode="gantt" /> : null}
@@ -345,8 +348,8 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
               <button type="button" className="btn" data-testid="gantt-asg-collapse" title={tr('ws.gt.asg_collapse_t')} aria-label={tr('ws.gt.asg_collapse_t')} onClick={() => v.gtAsgAll(false)}><G n="minus" s={14} /></button>
             </>
           ) : null}
-          {v.gtActMode && app.wsFeature && app.wsFeature('F108') ? GSEP : null}
-          {v.gtActMode && app.wsFeature && app.wsFeature('F108') ? <button type="button" className="btn" data-testid="gt-formulas" title={tr('ws.e2.fm_tb_tip')} aria-label={tr('ws.e2.fm_title')} onClick={() => app.wsOpen('F108', { ids: v.gtRows.filter(r => r.isAct).map(r => r.aid) })}><G n="calc" s={14} /><span className="lbl">{tr('ws.e2.fm_title')}</span></button> : null}
+          {v.gtActMode && !inFocus && app.wsFeature && app.wsFeature('F108') ? GSEP : null}
+          {v.gtActMode && !inFocus && app.wsFeature && app.wsFeature('F108') ? <button type="button" className="btn" data-testid="gt-formulas" title={tr('ws.e2.fm_tb_tip')} aria-label={tr('ws.e2.fm_title')} onClick={() => app.wsOpen('F108', { ids: v.gtRows.filter(r => r.isAct).map(r => r.aid) })}><G n="calc" s={14} /><span className="lbl">{tr('ws.e2.fm_title')}</span></button> : null}
         </div>
   );
   // the other live controls of the Gantt: the "Gantt options" popover of the Display toolbar (the mock keeps them out of the tool row)
@@ -417,7 +420,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
   const footInfo = [v.gtCaption, v.gtFootLeft, v.gtFootRight, legend.map(l => l.label).join(', '), matTip].filter(Boolean).join(' · ');
   const body = (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', padding: '6px 12px 8px' }}>
-      {toolSlot ? createPortal(tool, toolSlot) : tool}
+      {!inFocus && toolSlot ? createPortal(tool, toolSlot) : tool}
       {app.state.gtGroupDlg ? <GroupSortDialog app={app} /> : null}
       {fieldsDlg ? <React.Suspense fallback={null}><GanttSelectFields app={app} at={fieldsDlg.at} onClose={() => setFieldsDlg(null)} /></React.Suspense> : null}
       {optsOpen ? createPortal(<div className="gt-opts-pop" role="dialog" data-testid="gantt-opts-pop" aria-label={tr('ws.rb.c_gtopts')} style={optsPos()}>{opts}</div>, document.body) : null}
@@ -469,7 +472,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
             </div> : null}
             <style>{'@keyframes gtFlash{from{background-color:var(--track)}to{background-color:transparent}}.gt-flash{animation:gtFlash 800ms ease-out}@keyframes gtGhost{from{opacity:.95}to{opacity:0}}.gt-ghostbar{border:1.5px dashed var(--line-2);background:color-mix(in srgb, var(--muted) 35%, transparent);border-radius:2px;z-index:1;pointer-events:none;animation:gtGhost 600ms ease-out forwards}@keyframes gtRowIn{from{opacity:0}to{opacity:1}}.gt-rowin{animation:gtRowIn 120ms ease-out}@media (prefers-reduced-motion:reduce){.gt-flash,.gt-ghostbar,.gt-rowin{animation:none!important}}'}</style>
 
-            <div style={{ position: 'absolute', left: v.gtTableW, top: 0, bottom: 0, width: v.gtChartW, zIndex: 0, pointerEvents: 'none' }}>
+            <div style={{ position: 'absolute', left: v.gtTableW, top: 0, bottom: 0, width: v.gtChartW, zIndex: 0, pointerEvents: 'none', overflow: 'hidden' }}>
               {v.gtBands.map(b => (
                 <div key={b.key} style={{ position: 'absolute', left: b.x, top: 0, bottom: 0, width: b.w, background: 'var(--card-2)' }} />
               ))}

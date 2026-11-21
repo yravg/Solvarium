@@ -4,6 +4,9 @@ html {
   --gt-tl-crit: #E8636F;
   .gt-sep { width: 1px; height: 18px; margin: 0 -2px; background: var(--line); }
   .gt-toolbar.tool .seg, .gt-toolbar.tool .btn { border-radius: var(--radius-m); }
+  &.ws-focus .gt-toolbar.tool { height: auto; min-height: 32px; padding: 0 2px; background: transparent; margin-bottom: 6px; flex: none; }
+  &.ws-focus [data-testid="gantt-modes"] .lbl { display: none !important; }
+  &.ws-focus [data-testid="gantt-modes"] button { padding: 5px 9px; }
 
   /* Gantt options popover: one row when it fits, two under 830 px */
   .gt-opts-pop { width: 850px; border-radius: var(--radius-l); }

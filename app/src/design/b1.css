@@ -104,7 +104,10 @@ input[type="text"], input[type="search"], input[type="number"], input[type="date
 .ribbon { min-height: 0; flex-wrap: wrap; overflow: hidden; align-items: stretch; gap: 0; padding: 3px 6px; background: var(--panel); border-bottom: 0; }
 .ribbon .tbx, .ribbon .tbx[data-style] { border: 0; border-top: 0; border-radius: 0; background: transparent; padding: 0 4px; border-right: 1px solid var(--line); }
 .ribbon.icons .tbx .grip { opacity: .6; }
-.ribbon:not(.icons) { height: 98px; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; overscroll-behavior-x: contain; }
+.ribbon:not(.icons) { height: 98px; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent; overscroll-behavior-x: contain; padding-bottom: 0; }
+.ribbon:not(.icons)::-webkit-scrollbar { height: 3px; }
+.ribbon:not(.icons)::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted) 45%, transparent); border: 0; border-radius: 3px; }
+.ribbon:not(.icons)::-webkit-scrollbar-track { background: transparent; }
 .ribbon:not(.icons) .tbx { display: grid; grid-template: 'items tbd' 78px 'cap cap' 14px / auto 12px; gap: 0; }
 .ribbon:not(.icons) .tb-col { grid-area: items; }
 .ribbon:not(.icons) .tbd:not(.all) { grid-area: tbd; height: 16px; margin: 0; opacity: 0; transition: opacity var(--dur-fast) ease; }

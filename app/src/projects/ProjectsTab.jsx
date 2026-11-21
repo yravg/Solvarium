@@ -11,6 +11,7 @@ import { isChosenDemo } from './demo.js';
 import { shapeLibrary, projectCat, samePath } from './libraryCats.js';
 import { ProfileChoice } from '../views/SpiderBits.jsx';
 import { useViewOnly, viewOnlyTitle } from '../workspace/shell/ViewerBanner.jsx';
+import { G } from '../workspace/shell/glyphs.jsx';
 import { keyActivate } from '../util/keyActivate.js';
 
 // Project folders (library.mjs): the categories, grouped by the origin of the import file. The shelf itself is FolderLibrary.jsx.
@@ -374,21 +375,20 @@ export function ProjectsDialogs({ pv }) {
   );
 }
 
-// Topbar version picker (select · Properties · Save version), shown while a saved project is open.
+// Header version strip next to the project pill: version select + Properties / Save / Export icons.
 export function VersionPicker({ pv }) {
   const ro = useViewOnly(); // F74 viewer mode
   const p = pv.activeProject, c = pv.activeCutoff;
   if (!p || !c) return null;
+  const saveWhy = viewOnlyTitle(ro, 'save-version') || tr('ws.pj.save_version');
   return (
-    <div className="ydcs cutoff-picker" data-testid="version-picker">
-      <span className="lbl">Version</span>
-      <span className="code">{p.code}</span>
-      <select value={c.id} onChange={(e) => pv.open(p, Number(e.target.value))} aria-label="Version">
+    <div className="ydcs cutoff-picker hdr-ver" data-testid="version-picker">
+      <select value={c.id} onChange={(e) => pv.open(p, Number(e.target.value))} aria-label="Version" title={p.code}>
         {sortByDate(p.cutoffs).map(x => <option key={x.id} value={x.id}>{x.label} · {fmtDate(x.cutoff_date)}</option>)}
       </select>
-      <button className="dc-btn ghost compact" onClick={() => pv.setProps(true)}>Properties</button>
-      <button className="dc-btn ghost compact" onClick={() => pv.saveVersion(c.id)} disabled={ro} title={viewOnlyTitle(ro, 'save-version') || 'Snapshot the current schedule as a new version'}>Save version</button>
-      <button className="dc-btn ghost compact" data-testid="picker-export-xer" onClick={() => pv.exportXer(c.id, p.id)}>{tr('export.p6_title')}</button>
+      <button type="button" className="btn icon" data-testid="picker-props" aria-label={tr('ws.pj.pill_props')} title={tr('ws.pj.pill_props')} onClick={() => pv.setProps(true)}><G n="note" s={14} /><span className="sr-only">Properties</span></button>
+      <button type="button" className="btn icon" data-testid="picker-save-version" aria-label={tr('ws.pj.save_version')} title={saveWhy} disabled={ro} onClick={() => pv.saveVersion(c.id)}><G n="save" s={14} /><span className="sr-only">Save version</span></button>
+      <button type="button" className="btn icon" data-testid="picker-export-xer" aria-label={tr('export.p6_title')} title={tr('export.p6_title')} onClick={() => pv.exportXer(c.id, p.id)}><G n="dl" s={14} /><span className="sr-only">{tr('export.p6_title')}</span></button>
     </div>
   );
 }

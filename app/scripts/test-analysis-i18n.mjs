@@ -130,7 +130,7 @@ console.log('translation coverage (T-17-03)');
   M.setLocale('id');
   ok(M.renderToString(M.createElement(M.LangSettings)).includes('Disimpan di perangkat ini') && !M.renderToString(M.createElement(M.LangPick, {})).includes('lang-draft-'), 'Settings panel follows the language; Indonesian shows no draft badge');
   const hsrc = readFileSync(join(here, '../src/views/Header.jsx'), 'utf8'), asrc = appSource();
-  ok(/<LangPick testid="header-lang-pick"/.test(hsrc) && /data-testid="settings-panel"[\s\S]*<LangSettings/.test(hsrc) && /onLocale\(\(\) => this\.forceUpdate\(\)\)/.test(asrc), 'main header carries the picker and the Settings panel; the app re-renders on a language change');
+  ok(!/<LangPick /.test(hsrc) && /data-testid="settings-panel"[\s\S]*<LangSettings/.test(hsrc) && /onLocale\(\(\) => this\.forceUpdate\(\)\)/.test(asrc), 'language is in the Settings panel (not the header row); the app re-renders on a language change');
   const vsrc = readFileSync(join(here, '../src/views/ValidationTab.jsx'), 'utf8');
   ok(vsrc.includes('<TranslationCoverage />'), 'the Validation tab shows the coverage panel');
 }

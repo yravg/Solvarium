@@ -21,6 +21,22 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'chrome-1121', date: '2026-11-21', title: 'Filters, plans and chrome', entries: [
+    e('T-FILTER-UNDO', 'new', 'Undo and redo a Gantt filter', 'The Filters bar now has Clear, Undo and Redo for the filter and focus set, so you can step back through filters without opening the builder.',
+      t('gantt', 'fs-f-undo', 'Clear, Undo and Redo sit next to Filters on the Gantt toolbar.')),
+    e('T-PLAN-PREVIEW', 'new', 'Try the app as each plan', 'Owners and instance admins can switch the open organisation to trial, free, Plus, Pro or Team from the account menu, so plan gates can be checked without a second account.',
+      t('home', 'plan-preview', 'Open the account menu. Try as plan lists trial, free and paid modes.')),
+    e('T-CHAT-OLDER', 'improved', 'Older chats show five, then more', 'The Older group in the Home chat list shows the five newest older chats and a Show more control for the rest.',
+      t('home', 'home-side-older-more', 'Open Older. The first five chats show; Show more reveals the rest.')),
+    e('T-ASSIST-LAND', 'improved', 'Assist opens the agent', 'Clicking Assist always opens the agent chat, even when Models or AI Provider Accounts was the last Assist screen.',
+      t('agent', 'hdr-group-assist', 'Click Assist. The agent opens, not the Models settings page.')),
+    e('T-LANG-SET', 'improved', 'Language lives in Settings', 'The EN | ID pill left the header. Pick English or Bahasa Indonesia under Settings, with the other languages.',
+      t('home', 'settings-language', 'Open Settings. Language lists English and Bahasa Indonesia.')),
+    e('T-RIBBON-SCROLL', 'improved', 'Thinner ribbon scroll bar', 'When the ribbon scrolls sideways, the scroll bar is a 3 px line under the group names so Screens and Sub-screens stay readable.',
+      t('gantt', 'ribbon', 'Scroll the ribbon sideways. The thin bar sits under the group names.')),
+    e('T-VER-STRIP', 'improved', 'Version controls next to the project', 'The open version sits next to the project pill as a compact strip: pick a version, open Properties, Save version, or Export to P6 as icons.',
+      t('gantt', 'version-picker', 'The version strip sits next to the project name.')),
+  ] },
   { id: 'mcp-1115', date: '2026-11-15', title: 'Solvarium MCP for other apps', entries: [
     e('BRG-13', 'new', 'Solvarium as an MCP server for your other apps', 'Other apps and AI agents can now send a plain plan (tasks, links, resources, holidays) and get back the critical path and the resource-levelled dates in one call. They connect with a scoped key or a normal sign-in (OAuth), and each request can be traced by its id.',
       s('F173', null, 'Agents and MCP lists how outside agents connect to Solvarium.')),

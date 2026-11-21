@@ -22,7 +22,7 @@ ok(pills.length >= 8, 'Models tab: the health strip names every provider (' + pi
 const dots = await page.$$eval('[data-testid=model-readout] [data-on]', x => x.map(e => e.dataset.on));
 ok(dots.length === Math.max(1, nOn) && dots.filter(d => d === '1').length === nOn, 'header: one green dot per connected provider, one grey dot when none (' + dots.join(',') + ')');
 const box = await (await page.$('[data-testid=model-readout]')).boundingBox();
-ok(box.width <= 190, 'header readout is compact (' + Math.round(box.width) + ' px)');
+ok(box.width <= 120, 'header readout is compact (' + Math.round(box.width) + ' px)');
 
 const on = await page.$('[data-testid^=model-ping-]');
 if (!on) console.log('  SKIP Test chat and model names: no provider is connected');

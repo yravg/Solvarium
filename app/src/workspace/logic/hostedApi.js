@@ -86,6 +86,7 @@ export const ROUTES = [
   R('POST', '/api/ops/orgs/:org/read', 'operator reads a customer workspace (reason required, audited in the customer trail)', 'session', 'operator', 'usage', [200, 400, 401, 404]),
   R('GET', '/api/orgs/:org/plan', 'plan status and the entitlement audit', 'session', 'viewer', 'plan'),
   R('POST', '/api/orgs/:org/plan/import', 'import a project (the limit check)', 'session', 'editor', 'plan', [200, 401, 402, 403, 404]),
+  R('POST', '/api/orgs/:org/plan/preview', 'owner plan preview (instance admins / owner preview emails): trial, expired, free, plus, pro, team', 'session', 'owner', 'plan', [200, 400, 401, 403, 404]),
   R('POST', '/api/orgs/:org/plan/:action', 'archive or un-archive a project', 'session', 'editor', 'plan', [200, 401, 402, 403, 404, 409]),
   R('GET', '/api/orgs/:org/billing', 'billing summary of the organisation', 'session', 'viewer', 'billing', [200, 401, 403, 404]),
   R('GET', '/api/orgs/:org/billing/quote', 'price and payment provider for a country', 'session', 'viewer', 'billing', [200, 401, 403, 404]),

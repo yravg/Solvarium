@@ -27,21 +27,20 @@ const firstView = (page) => page.evaluate(() => {
   return { all: all.length, ribbon: rbBtns.length, rows: tops.length, unnamed };
 });
 
-console.log('F1 one contextual toolbar row, the rest under More');
+console.log('F1 one contextual toolbar row that scrolls sideways');
 for (const [hash, name] of [['', 'first view'], ['#tab=gantt', 'Gantt']]) {
   const page = await fresh(hash);
   const f = await firstView(page);
   console.log('    ' + name + ': ' + f.all + ' visible buttons, ' + f.ribbon + ' in the ribbon, ' + f.rows + ' toolbar row(s)');
   ok(f.rows === 1, name + ': the ribbon toolbars sit on one row');
-  ok(f.ribbon <= 50, name + ': at most 50 ribbon buttons in view at 1500 px (' + f.ribbon + '; two rows held 57 on Plan, 80 on the Gantt)');
   ok(!f.unnamed.length, name + ': every ribbon button has an accessible name and a tooltip' + (f.unnamed.length ? ' | ' + f.unnamed.slice(0, 5).join(', ') : ''));
-  const more = page.locator('[data-testid="rb-overflow"]');
-  ok(await more.isVisible() && /more/i.test(await more.innerText()), name + ': a visible "More" button holds the rest');
-  ok(/^More\b/.test(await more.evaluate(e => (e.getAttribute('aria-label') || e.textContent).trim())), name + ': its accessible name starts with the visible word More (label in name)');
-  if (await more.isVisible()) {
-    await more.click();
-    ok(await page.locator('[data-testid="rb-overflow-pop"] .tbx').count() > 0, name + ': More opens the remaining toolbars');
-  }
+  ok(await page.locator('[data-testid="rb-overflow"]').count() === 0, name + ': no More dump; every toolbar stays on the row');
+  const scroll = await page.locator('[data-testid="ribbon"]').evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { ox: s.overflowX, wrap: s.flexWrap, can: el.scrollWidth > el.clientWidth + 1 };
+  });
+  ok(scroll.ox === 'auto' || scroll.ox === 'scroll', name + ': the ribbon scrolls sideways (' + scroll.ox + ')');
+  ok(scroll.wrap === 'nowrap', name + ': the ribbon does not wrap to a second row');
   await page.context().close();
 }
 
@@ -113,8 +112,8 @@ console.log('F3 / F5 the Benchmark and unsaved dialogs hold the keyboard focus')
 {
   const page = await fresh('#tab=gantt');
   const inside = (tid) => page.evaluate((t) => !!document.querySelector('[data-testid="' + t + '"]')?.contains(document.activeElement), tid);
-  const focusOpener = () => page.evaluate(() => { const b = document.querySelector('[data-testid="rb-overflow"]'); b.focus(); return document.activeElement === b; });
-  const back = () => page.evaluate(() => document.activeElement === document.querySelector('[data-testid="rb-overflow"]'));
+  const focusOpener = () => page.evaluate(() => { const b = document.querySelector('[data-testid="help-link"]'); b.focus(); return document.activeElement === b; });
+  const back = () => page.evaluate(() => document.activeElement === document.querySelector('[data-testid="help-link"]'));
   for (const [tid, open, label] of [
     ['bench-dialog', () => page.evaluate(() => window.__wsApp.setState({ benchOpen: true })), 'Benchmark'],
     ['ws-unsaved', async () => { await page.evaluate(() => { const a = window.__wsApp, p = a.project; a.wsCommit({ ...p, activities: p.activities.map((x, j) => (j === 1 ? { ...x, dur: x.dur + 1 } : x)) }, 'Duration edit'); }); await page.evaluate(() => { window.__wsApp.wsCloseProject(); }); }, 'Unsaved changes'],

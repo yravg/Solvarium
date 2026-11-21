@@ -104,6 +104,7 @@ export const P6_ICONS = {
   columns: R(3, 3, 18, 18, w, bd, 1.5) + R(3, 3, 6, 18, bl, bd, 1.5) + R(9, 3, 6, 18, w, bd, 0) + R(15, 3, 6, 18, bl, bd, 1.5),
   timescale: win(2, 5, 20, 14, b, bd) + L('M5 12v3M9 12v2M13 12v3M17 12v2', bd, 1.2) + R(4, 15.5, 16, 2, y, yd, .5),
   filter: P('M3 4h18l-7 8.5V20l-4-2v-5.5z', b, bd),
+  clearf: P('M3 4h18l-7 8.5V20l-4-2v-5.5z', b, bd) + P('M15 15l6 6M21 15l-6 6', null, r, 2),
   group: win() + R(3, 8, 18, 3.4, y, yd, 0) + lines(7, 14, 11, bd, 2, 3),
   'line-numbers': L('M9 4L7 20M17 4l-2 16M4.5 9h16M3.5 15h16', b, 2),
   'table-font': table(2, 3, 16, 15, g, gd) + P('M16 22l3.5-9h1l3.5 9h-2.2l-.7-2h-2.3l-.7 2zm3.4-3.6h1.3l-.6-2z', bd),

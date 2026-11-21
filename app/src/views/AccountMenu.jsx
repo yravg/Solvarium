@@ -79,12 +79,35 @@ function TrialChip({ testid = 'trial-banner' }) {
   </span>;
 }
 
+const PREVIEW_MODES = ['trial', 'expired', 'free', 'plus', 'pro', 'team'];
+function PlanPreview({ orgId, busy, setBusy, setError }) {
+  const go = (mode) => {
+    if (busy || !orgId) return;
+    setBusy(true); setError('');
+    fetch('/api/orgs/' + encodeURIComponent(orgId) + '/plan/preview', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mode }) })
+      .then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status)); reloadTo(window.location.search); })
+      .catch((e) => { setError(e.message); setBusy(false); });
+  };
+  return (
+    <div data-testid="plan-preview" style={{ padding: '4px 10px 8px', borderTop: '1px solid var(--line)' }}>
+      <div className="menu-hd" style={{ padding: '4px 0' }}>{tr('auth.plan_preview')}</div>
+      <div style={{ fontSize: 10.5, opacity: 0.7, marginBottom: 6 }}>{tr('auth.plan_preview_hint')}</div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+        {PREVIEW_MODES.map((m) => (
+          <button key={m} type="button" className="btn ghost" disabled={busy} data-testid={'plan-preview-' + m} onClick={() => go(m)} style={{ fontSize: 11, padding: '2px 7px' }}>{tr('auth.plan_preview_' + m)}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function AccountMenu({ app } = {}) {
   const [acct, setAcct] = useState({ state: 'none', me: null });
   const [open, setOpen] = useState(false);
   const [screen, setScreen] = useState(null); // null | { token }
   const [orgName, setOrgName] = useState('');
   const [error, setError] = useState('');
+  const [previewBusy, setPreviewBusy] = useState(false);
   const token = typeof window !== 'undefined' ? linkToken(window.location.search) : null;
   const wantSignup = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('signup'); // T-15-02: the landing page's "Start free trial"
 
@@ -111,6 +134,7 @@ export default function AccountMenu({ app } = {}) {
   const switchTo = (org) => { saveOrg(store(), org.id); reloadTo(window.location.search); };
   const addOrg = () => createOrg(orgName.trim()).then(switchTo).catch(e => setError(e.message));
   const out = () => signOut().catch(() => null).then(() => reloadTo(''));
+  const showPreview = !!acct.me.planPreview && cur && cur.role === 'owner';
   return (
     <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6 }}>
       <TrialChip />
@@ -118,7 +142,7 @@ export default function AccountMenu({ app } = {}) {
       <button type="button" className="btn ghost acct-out" data-testid="signout-top" title={tr('auth.sign_out')} onClick={out} style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{tr('auth.sign_out')}</button>
       {open ? <>
         <div className="menu-backdrop" onClick={() => setOpen(false)} />
-        <div className="export-menu" data-testid="account-menu" style={{ width: 260 }}>
+        <div className="export-menu" data-testid="account-menu" style={{ width: showPreview ? 300 : 260 }}>
           <div className="menu-hd">{tr('auth.signed_in_as')}</div>
           <div style={{ padding: '2px 10px 8px', fontSize: 12 }}><b>{user.name || user.email}</b>{user.name ? <div style={{ opacity: 0.7 }}>{user.email}</div> : null}</div>
           <TrialChip testid="trial-menu" />{/* F04: below 1280 px the header chip hides and the menu shows it */}
@@ -126,12 +150,14 @@ export default function AccountMenu({ app } = {}) {
           {orgs.length ? orgs.map(o => (
             <button key={o.id} type="button" className={'export-item' + (cur && cur.id === o.id ? ' on' : '')} data-testid="org-item" aria-pressed={cur && cur.id === o.id ? 'true' : 'false'} onClick={() => (cur && cur.id === o.id ? setOpen(false) : switchTo(o))}>
               {o.name} <span style={{ opacity: 0.6, fontWeight: 400 }}>· {tr('members.role_' + o.role)}</span>
+              {cur && cur.id === o.id && o.plan ? <span style={{ opacity: 0.55, fontWeight: 400 }}> · {o.plan}</span> : null}
             </button>
           )) : <div style={{ padding: '2px 10px 6px', fontSize: 11, opacity: 0.7 }}>{tr('auth.no_org')}</div>}
           <div style={{ display: 'flex', gap: 6, padding: '6px 10px' }}>
             <input value={orgName} placeholder={tr('auth.new_org')} onChange={(e) => setOrgName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && orgName.trim() && addOrg()} data-testid="org-new-name" style={{ flex: 1, minWidth: 0, fontSize: 12, padding: '4px 6px', borderRadius: 6 }} />
             <button type="button" className="export-item" disabled={!orgName.trim()} onClick={addOrg} data-testid="org-create">{tr('auth.create')}</button>
           </div>
+          {showPreview ? <PlanPreview orgId={cur.id} busy={previewBusy} setBusy={setPreviewBusy} setError={setError} /> : null}
           {error ? <div role="alert" style={{ padding: '0 10px 6px', fontSize: 11, color: 'var(--danger)' }}>{error}</div> : null}
           {app && app.wsOpen ? <>
             <button type="button" className="export-item" data-testid="account-store" onClick={() => { setOpen(false); app.wsOpen('F171'); }}>{tr('auth.store')}</button>

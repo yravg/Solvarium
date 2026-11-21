@@ -33,3 +33,18 @@ export function showTrialShelf(orgOrState, now = Date.now()) {
   if (orgOrState && typeof orgOrState.state === 'string' && orgOrState.plan == null && orgOrState.trialEndsAt == null && orgOrState.trial_ends_at == null) return orgOrState.state === 'trial';
   return trialState(orgOrState, now).state === 'trial';
 }
+
+export const TRIAL_BANNER_SNOOZE_MS = 5 * 60 * 1000;
+export const TRIAL_BANNER_SNOOZE_KEY = 'airl.viewerBanner.snoozeUntil';
+export const nextTrialBannerSnooze = (now = Date.now()) => now + TRIAL_BANNER_SNOOZE_MS;
+export const trialBannerSnoozed = (until, now = Date.now()) => Number(until) > now;
+export function readTrialBannerSnooze(store) {
+  try { return Number((store || globalThis.sessionStorage)?.getItem(TRIAL_BANNER_SNOOZE_KEY) || 0) || 0; } catch { return 0; }
+}
+export function writeTrialBannerSnooze(until, store) {
+  try {
+    const s = store || globalThis.sessionStorage;
+    if (until) s?.setItem(TRIAL_BANNER_SNOOZE_KEY, String(until));
+    else s?.removeItem(TRIAL_BANNER_SNOOZE_KEY);
+  } catch { /* ignore */ }
+}
