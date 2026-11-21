@@ -54,7 +54,7 @@ function SubStrip({ ctx, Comp, home }) {
   );
 }
 
-// The language picker lives in the main header (views/LangPick.jsx, T-17-01).
+// Language lives in Settings (views/LangPick.jsx LangSettings, T-17-01).
 
 // Amber banner on every analysis screen but P6 parity itself while the open version has not passed parity.
 function ParityBanner({ ctx }) {

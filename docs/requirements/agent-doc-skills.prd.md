@@ -1,6 +1,6 @@
 # Agent document skills: Excel, Word, PowerPoint and PDF from chat, shown step by step (ADS)
 
-- Owner: Enrico. DRAFT 21 Nov 2026. Decisions D1 to D4 below wait for the owner.
+- Owner: Enrico. DRAFT 21 Nov 2026. Decisions D1 to D4 accepted as recommended on 21 Nov 2026 (owner: finish paused WIP including ADS decisions).
 - Upstream: https://github.com/anthropics/skills, skills `xlsx`, `docx`, `pptx`, `pdf`. Owner pin `2c5958ec` (6 Nov 2026,
   "Move Office skills to the Apache 2.0 license"). Upstream has moved since: `1780c5e5` (14 Nov, all four skills) and
   `e4bb5d96` (16 Nov, unpack, validate and soffice fixes).
@@ -79,16 +79,14 @@ What it says:
 | ADS-031 | Evals: one golden case per upstream skill and one per Solvarium report (look-ahead, progress, DCMA, delay narrative); gate before a pin move | 3 | missing |
 | ADS-032 | Report to GridCraft upstream: running-total ranges 2x slower than IronCalc (bench file attached) | 3 | missing |
 
-## Open with the owner
-- D1 How the model makes a file. (a) Typed tools only (ADS-011): works with every model provider, matches R1, the model
-  cannot run arbitrary code. (b) The model writes code that runs in a sandbox, as in Claude: closest to the upstream
-  skills, needs a real sandbox. Recommended: (a) first, (b) later behind a switch.
-- D2 Anthropic-hosted skills as an option per project? Least work and always current, but Anthropic-only and files leave
-  our servers. Recommended: offer it, off by default.
-- D3 Which renderer makes the final file: warm LibreOffice (faithful, Word line breaks) for files people keep; office2pdf
-  for quick previews only. Recommended as written.
-- D4 Python on the server for the upstream scripts, or port the few checks we need to JS / Rust. Recommended: Python in
-  the document worker only, ported piece by piece where a test shows a need.
+## Decisions (accepted 21 Nov 2026)
+- D1 Typed tools first (ADS-011). Model-written code in a sandbox later, behind a switch.
+- D2 Anthropic-hosted skills offered per project, off by default (ADS-030).
+- D3 Warm LibreOffice for files people keep; office2pdf for quick previews only.
+- D4 Python in the document worker for upstream scripts; port piece by piece when a test shows a need.
+
+## Still needs the owner (ops, not product choice)
+- ADS-001: install LibreOffice headless, pandoc, qpdf, poppler and the Python/JS packages on the VPS (needs sudo / deploy user).
 
 ## Not in scope
 - Editing upstream skill text. Changes go upstream or into our layer.

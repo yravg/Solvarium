@@ -8,6 +8,7 @@ const S = {
   'ws.chat.g_yesterday': ['Yesterday', 'Kemarin'],
   'ws.chat.g_week': ['Last 7 days', '7 hari terakhir'],
   'ws.chat.g_older': ['Older', 'Lebih lama'],
+  'ws.chat.g_older_more': ['Show more older chats', 'Tampilkan lebih banyak obrolan lama'],
   'ws.chat.g_archived': ['Archived', 'Diarsipkan'],
   'ws.chat.g_results': ['{n} chats match “{q}”', '{n} obrolan cocok dengan “{q}”'],
   'ws.chat.g_result1': ['1 chat matches “{q}”', '1 obrolan cocok dengan “{q}”'],

@@ -98,6 +98,7 @@ jobs:
       - run: npm run test:project-folders
       - run: npm run test:nav-window
       - run: npm run test:save-undo
+      - run: npm run test:focus-filters
       - run: npm run test:editions
       - run: npm run test:edition-gating
       - run: npm run test:licence

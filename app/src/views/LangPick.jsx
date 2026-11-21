@@ -41,8 +41,7 @@ export function LangSettings() {
   );
 }
 
-// T-17-14 (UX-19): the header's language pill (the mock's single "EN"). It shows the language in use; one click switches between the two
-// reviewed languages (EN and ID); any other language stays in Settings.
+// T-17-14 (UX-19): EN | ID pill for surfaces that still want a one-click switch; Settings keeps the full language list.
 export function LangToggle({ testid = 'lang-toggle' }) {
   const loc = useLocale(), next = loc === 'en' ? 'id' : 'en', name = tr('ws.lang.' + next + '_full');
   return <button type="button" lang={loc} className="lang-toggle" data-testid={testid} aria-label={tr('ws.lang.toggle') + ': ' + name} title={tr('ws.lang.toggle') + ': ' + name} onClick={() => setLocale(next)}>{loc.slice(0, 2).toUpperCase()}</button>;

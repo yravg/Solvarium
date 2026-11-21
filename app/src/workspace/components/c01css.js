@@ -52,6 +52,7 @@ const CSS = `
 .c01-chip.dash { border-style: dashed; background: transparent; color: var(--muted); }
 .c01-chip.bad { background: #FBE6DF; color: var(--bad-ink); border-color: #EDBBA9; }
 .c01-chip button { border: 0; background: transparent; color: inherit; cursor: pointer; padding: 0 0 0 2px; font: inherit; }
+.fs-btn-icon { width: 24px; height: 24px; min-width: 24px; padding: 0 !important; display: inline-flex !important; align-items: center; justify-content: center; border-radius: var(--radius-m, 6px); }
 .c01-seg { display: inline-flex; background: var(--card-2); border-radius: 8px; padding: 3px; gap: 3px; }
 .c01-seg button { border: 0; background: transparent; border-radius: 6px; padding: 4px 10px; font: 600 11.5px var(--font-sans); color: var(--muted); cursor: pointer; }
 .c01-seg button.on { background: var(--ink); color: var(--on-ink-2); }

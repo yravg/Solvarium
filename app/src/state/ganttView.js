@@ -150,7 +150,8 @@ export const ganttViewActions = {
       const spW = spW0 + (p6W ? p6W.s + p6W.f + p6W.d : 0); // the table width counts the P6 columns with the reserve columns
       const mW = matx ? { lvl: cwv('m_lvl', MAT_COL_W.lvl), name: cwv('m_name', MAT_COL_W.name), code: cwv('m_code', MAT_COL_W.code), nums: matCols().map(c => ({ ...c, w: cwv('m_' + c.k, MAT_COL_W.num) })) } : null;
       const tableW = layOn ? layDefs.reduce((t, c) => t + c.w, 0) : gt.view === 'tl' ? tableW0 : matx ? mW.lvl + mW.name + mW.code + mW.nums.reduce((t, c) => t + c.w, 0) : gt.view === 'res' ? eW.rname + eW.cap + eW.peak + eW.over + eW.util + eW.qty + eW.rdur + eW.cost : eW.id + eW.name + eW.code + eW.dur + eW.sd + eW.fd + eW.tf + spW + eW.chg;
-      const chartW = Math.ceil(win * ppd) + 170;
+      const chartW = Math.max(Math.ceil(win * ppd) + 170, Math.max(0, st.gtViewW || 0));
+      const tierWin = ppd > 0 ? Math.max(win, Math.ceil(chartW / ppd)) : win;
       // Spider-style split: the table pane has its own width (gantt.paneW, dragged on the divider) and scrolls its columns (gantt.tableX) apart from the chart
       // Activity view: two table panes side by side (ID, Activity, Code | the rest), each with its own width and scroll, as in Spider Project
       const two = view === 'act' && !matx && !layOn;
@@ -183,9 +184,9 @@ export const ganttViewActions = {
       };
       const kept0 = rowsInView().kept, calShade = this.memo('gtShade', [p, kept0], () => shadingCalendar(p, kept0));
       const isWorkDay = t => (t <= calShade.horizon ? !!calShade.isWork[t] : !!calShade.week[(calShade.day0 + t) % 7]);
-      const tiers = buildTiers({ day0, win, ppd, weekNumbering: gs.weekNumbering, monthNumbering: gs.monthNumbering, dayFmt: (ms) => dayMonth(ms), monthName: mon, isWorkDay: gs.shadeNonWork ? isWorkDay : () => true, shade: gs.shadeNonWork, major: gs.timescale && gs.timescale.major, minor: gs.timescale && gs.timescale.minor });
+      const tiers = buildTiers({ day0, win: tierWin, ppd, weekNumbering: gs.weekNumbering, monthNumbering: gs.monthNumbering, dayFmt: (ms) => dayMonth(ms), monthName: mon, isWorkDay: gs.shadeNonWork ? isWorkDay : () => true, shade: gs.shadeNonWork, major: gs.timescale && gs.timescale.major, minor: gs.timescale && gs.timescale.minor });
       const months = tiers.top, t2 = tiers.bottom, vlines = tiers.vlines.slice();
-      const bands = gs.shadeNonWork ? nonWorkBands(calShade, win, ppd) : [];
+      const bands = gs.shadeNonWork ? nonWorkBands(calShade, tierWin, ppd) : [];
       const chrome = rowChrome(baseRowH), barH = chrome.barH;
       // with more than one row per cell the bar sits in the lower line and labels may sit above it
       const yPad = chrome.yPad + (gs.rowsPerCell > 1 ? rowH - baseRowH : 0);
@@ -635,7 +636,7 @@ export const ganttViewActions = {
       ];
       // ---- data-date line (SPG-05) and notes (SPG-33) ----
       const ddl0 = gs.dataDateLine ? dataDateLine(p.dataDate | 0, ppd, (t) => this.fmtDate(t)) : null, ddl = gs.dataDateLine ? { ...ddl0, ...(ddl0 ? { label: tr('ws.gt.dd_label', { d: this.fmtDate(p.dataDate | 0) }) } : {}), color: lc.dataDate, dash: lc.dash } : null; // SPG-05: drawn whenever the layer is on (day 0 when no status)
-      const gtMarkers = gs.showMarkers && p.ext && p.ext.F52 && p.ext.F52.markerTable ? markerShapes(p.ext.F52.markerTable, day0, 0, win, ppd) : []; // markers from the Marker table (F52)
+      const gtMarkers = gs.showMarkers && p.ext && p.ext.F52 && p.ext.F52.markerTable ? markerShapes(p.ext.F52.markerTable, day0, 0, tierWin, ppd) : []; // markers from the Marker table (F52)
       const notes = placeAnnotations(gs.annotations, { dayOf: (iso) => (Date.parse(iso + 'T00:00:00Z') - day0) / DAY, ppd, rowTop });
       // ---- export model (SPG-31/32): whole range, table columns, scale, legend, data date, links, notes, strip ----
       const buildModel = () => {
@@ -724,7 +725,7 @@ export const ganttViewActions = {
         gtPpdValue: +ppd.toFixed(2), gtPpdSlider: (val) => this.gtSet('ppd', val),
         // narrow host (rail + settings + agent open): under 240 px of chart beside a sticky table, the table scrolls with the chart so the scale and bars stay reachable
         gtStick: (st.gtViewW || 1000) >= (matx ? paneW + 240 : 240),
-        gtSetViewW: (w) => { if (Math.abs((this.state.gtViewW || 0) - w) > 24) this.setState({ gtViewW: w }); },
+        gtSetViewW: (w) => { if (Math.abs((this.state.gtViewW || 0) - w) > 2) this.setState({ gtViewW: w }); },
         gtScroll: gs.zoom === 'fromDD' ? { key: 'dd' + (p.dataDate | 0) + ':' + ppd.toFixed(2), x: (p.dataDate | 0) * ppd } : range.from > 0 ? { key: 'rg' + range.from + ':' + ppd.toFixed(2), x: range.from * ppd } : null,
         gtScaleMenu: gt.scaleMenu || null, gtScaleMenuOpen: (x, y) => this.setState(s => ({ gantt: { ...(s.gantt || {}), scaleMenu: { x, y } } })), gtScaleMenuClose: () => this.setState(s => ({ gantt: { ...(s.gantt || {}), scaleMenu: null } })),
         gtLegend: view === 'tl' ? [
