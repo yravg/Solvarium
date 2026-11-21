@@ -59,7 +59,7 @@ export function agentRunProps(v, m, extra = {}) {
   };
   const run = runFromAgentState(v, m, { can, plan: extra.plan, prev: extra.prev, nowMs: extra.nowMs, autonomy: extra.autonomy });
   if (!run) return { run, onSteer: () => {}, onApprove: () => {}, onReject: () => {} };
-  const onApprove = (cmd) => { const c = decide(run, 'accept'); if (c && cmd && cmd.t === c.t) v.onAgentDecide(c.t, true); };
+  const onApprove = (cmd) => { const c = decide(run, 'accept'); if (c && cmd && cmd.t === c.t) v.onAgentDecide(c.t, true, false, 'planner', undefined, cmd && cmd.rationale); };
   const onReject = (cmd) => { const c = decide(run, 'reject'); if (c && cmd && cmd.t === c.t) v.onAgentDecide(c.t, false); };
   const onSteer = (cmd) => {
     if (!cmd) return;

@@ -1,0 +1,4 @@
+tsmpp (MIT) — Microsoft Project .mpp reader
+Source: https://github.com/Tensor-Estate/tsmpp (Apache/MIT; package license MIT)
+Bundled with esbuild --platform=neutral for the browser and Node.
+Do not edit parse-mpp.js by hand; rebuild from that repo and replace.

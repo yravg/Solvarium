@@ -349,7 +349,7 @@ export const agentChatActions = {
     this.setState(s => ({ tab: 'agent', menu: null, agent: { ...s.agent, view: 'thread' } }));
     return true;
   },
-  agentDecide(msgT, accept, draft = false, by = 'planner', plan) {
+  agentDecide(msgT, accept, draft = false, by = 'planner', plan, rationale) {
     if (!toolGate(accept ? 'accept' : 'reject', by).ok) return; // AGT-002: Accept is the planner's (T2)
     const ag = this.state.agent;
     const idx = ag.msgs.findIndex(m => m.t === msgT);
@@ -377,7 +377,7 @@ export const agentChatActions = {
     }
     if (!this._stream && !plan && !prop.fix && !prop.structural && (prop.edits || []).length >= 100 && !this.agentSpider()) { // BLK-006: a large set shows up live, chunk by chunk, then Accept runs as usual
       this._stream = 1; import('../workspace/logic/editStream.js').then(m => m.streamAccept(this, prop.edits)).catch(() => true)
-        .then(go => { this._stream = go ? 2 : 0; if (go) try { this.agentDecide(msgT, true, draft, by); } finally { this._stream = 0; } });
+      .then(go => { this._stream = go ? 2 : 0; if (go) try { this.agentDecide(msgT, true, draft, by, undefined, rationale); } finally { this._stream = 0; } });
       return;
     }
     // Snapshot change baseline BEFORE accept (Gantt Δ vs this).
@@ -389,7 +389,7 @@ export const agentChatActions = {
     const spSv = this.agentSpider(); // a Spider project: the numbers are the Spider view's (working days, finish with the time), before and after
     const spBefore = spSv ? this.spiderHeadline(spSv.sd.kind) : null;
     const ctxFix = prop.fix && (prop.fix.kind === 'progress' || prop.fix.kind === 'cost'); // WF-T02 a progress proposal applies one statusUpdate; WF-T08 a cost report sets a.actCost
-    if (ctxFix && !this._ctxFix) return Promise.all([import('../agent/contextAnswer.js'), import('../agent/costActuals.js')]).then(([a, c]) => { this._ctxFix = { progress: a.applyProgressFix, cost: c.applyCostFix }; this.agentDecide(msgT, accept, draft, by, plan); });
+    if (ctxFix && !this._ctxFix) return Promise.all([import('../agent/contextAnswer.js'), import('../agent/costActuals.js')]).then(([a, c]) => { this._ctxFix = { progress: a.applyProgressFix, cost: c.applyCostFix }; this.agentDecide(msgT, accept, draft, by, plan, rationale); });
     const edited = ctxFix ? this._ctxFix[prop.fix.kind](this.project, prop.fix) : prop.fix ? cleanseApply(this.project, prop.fix.props).project : prop.structural ? Agent.applyStructural(this.project, prop.structural) : Agent.applyEdits(this.project, prop.edits);
     if (prop.calendars || (prop.project && prop.project.calendars)) edited.calendars = prop.calendars || prop.project.calendars;
     const loop = prop.fix || prop.kind === 'analysis' ? loopBlock(edited) : null;
@@ -419,7 +419,7 @@ export const agentChatActions = {
       if (this._relevel) return;
       const p0 = this.project, o0 = this.order, order = prop.structural ? S.order(proj, 'LST') : o0;
       this._relevel = 1; this.toastUndo('Levelling ' + proj.activities.length + ' activities…', 60000);
-      (this.spiderRunOf(this.leveled) && this.spiderOn() ? S.levelSpiderAsync(this.spiderSyncEdit(proj)) : S.levelAsync(order, proj).catch(() => S.level(order, proj))).then(r => { this._relevel = 0; if (this.project === p0 && this.order === o0) this.agentDecide(msgT, true, draft, by, r); });
+      (this.spiderRunOf(this.leveled) && this.spiderOn() ? S.levelSpiderAsync(this.spiderSyncEdit(proj)) : S.levelAsync(order, proj).catch(() => S.level(order, proj))).then(r => { this._relevel = 0; if (this.project === p0 && this.order === o0) this.agentDecide(msgT, true, draft, by, r, rationale); });
       return;
     }
     const auto = !!this._autoApply; // AGT-003: the same path, called by agentAutoApply instead of the Accept button
@@ -473,7 +473,7 @@ export const agentChatActions = {
     this.setState(s => {
       const msgs = s.agent.msgs.slice();
       const i = msgs.findIndex(m => m.t === msgT);
-      if (i >= 0) msgs[i] = { ...msgs[i], proposal: { ...msgs[i].proposal, status: 'accepted', scenarioName: landed, ...(auto ? { auto: true } : {}) } };
+      if (i >= 0) { const why = rationale != null ? String(rationale).trim().slice(0, 500) : ''; msgs[i] = { ...msgs[i], proposal: { ...msgs[i].proposal, status: 'accepted', scenarioName: landed, ...(why ? { rationale: why } : {}), ...(auto ? { auto: true } : {}) } }; }
       return {
         agent: { ...s.agent, msgs },
         display: wasLeveled ? 'airl' : 'cpm',
@@ -486,14 +486,10 @@ export const agentChatActions = {
     const d = Math.round((after - before) * 10) / 10;
     this.toastUndo('Accepted · ' + before + ' → ' + after + ' ' + unit);
     // Scenario line only on the accept message (not duplicated on ProposalCard).
-    this.agentPush({
-      role: 'agent',
-      text: `${editsAcceptedLine(nEdits)}. ${kind} schedule replanned.\nTime impact: ${before}${unit} → ${after}${unit} (${d >= 0 ? '+' : '−'}${Math.abs(d)}${unit}), finish ${finishText || this.fmtDate(finishDayOf(this.curSchedule().makespan))}.`,
-      chips: [], mode: 'rules', scenarioLine: landed,
-    });
+    this.agentPush({ role: 'agent', text: `${editsAcceptedLine(nEdits)}. ${kind} schedule replanned.\nTime impact: ${before}${unit} → ${after}${unit} (${d >= 0 ? '+' : '−'}${Math.abs(d)}${unit}), finish ${finishText || this.fmtDate(finishDayOf(this.curSchedule().makespan))}.`, chips: [], mode: 'rules', scenarioLine: landed });
     this.parityStale('agent proposal accepted');
     this.pushUpdate('accepted', (auto ? 'Auto · ' : '') + (draft ? 'Draft · ' : 'Scenario · ') + landed, `${prop.summary} · ${before}${unit} → ${after}${unit}`, auto ? 'auto' : undefined);
-    { const t = this.agentProjectTag(); (this.auditLog || (this.auditLog = createAuditLog())).append({ user: 'local user', project: t.project, version: t.version, text: prop.summary, before: before + unit, after: after + unit, changes: auditChanges, ...(auto ? { tag: 'auto' } : {}) }); }
+    { const t = this.agentProjectTag(); const why = rationale != null ? String(rationale).trim().slice(0, 500) : ''; (this.auditLog || (this.auditLog = createAuditLog())).append({ user: 'local user', project: t.project, version: t.version, text: prop.summary, before: before + unit, after: after + unit, changes: auditChanges, ...(why ? { rationale: why } : {}), ...(auto ? { tag: 'auto' } : {}) }); }
     let lesson = null;
     if (this.lessons) {
       const userMsg = ag.msgs.slice(0, idx).reverse().find(m => m.role === 'user');

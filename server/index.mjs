@@ -37,7 +37,7 @@ import { createCommunity, communityRoutes } from './community.mjs';
 import { createPublicApi } from './publicApi.mjs';
 import { createTenantHost, tenantRoutes } from './tenantHost.mjs';
 import { createTriggers, triggerRoutes } from './triggers.mjs';
-import { createShare, shareRoutes } from './share.mjs';
+import { createShare, shareRoutes } from './share.mjs';import { createClientLink, clientLinkRoutes } from './clientLink.mjs';
 import { createExtensions, extensionRoutes } from './extensions.mjs';
 import { createPublicStore, publicStoreRoutes, verifiedKey } from './publicStore.mjs';
 import { createConnectors, connectorRoutes } from './connectors.mjs';
@@ -102,6 +102,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
   const linkSnap = createLinkSnap({ allowPrivate: aiOpts && aiOpts.allowPrivate, lookup: aiOpts && aiOpts.lookup });
   const account = createAccount({ db, auth, now });
   const share = createShare({ db, auth, audit: null, mailer, now, appUrl });
+  const clientLink = createClientLink({ auth, now, appUrl: siteUrl || appUrl });
   const usage = createUsage({ db, auth, now, operators, backupDir });
   const audit = createAudit({ db, auth, now, publish: collab.publish });
   share.audit = audit;
@@ -245,6 +246,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ...extensionRoutes(extensions), // PLG-040 / PLG-041: org store, versions, deploy, rollback, fork, retention, policy, kill list
     ...publicStoreRoutes(publicStore), // PLG-060: /api/store authors, submissions, review queue, listings, ratings; org install and update notices
     ...shareRoutes(share), // HCK-007: share a report summary with members of the organisation by mail
+    ...clientLinkRoutes(clientLink), // G8.1: sign-in-free /r/:token page and comment thread
     ['GET', /^\/api\/ops\/security$/, ({ req, user }) => { usage.operator(user); return { posture: posture(env, req) }; }, true],
     ...collabRoutes(collab), // COL-004 / COL-006: comments, feed, access requests, presence
     ...challengeRoutes(challenge), // COM-010: /api/challenge boards and entries

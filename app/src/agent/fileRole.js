@@ -132,6 +132,6 @@ export function refusal(name, sniff = {}) {
     if (sheets.some(s => sheetKind(rowsOf(s)) === 'activity-list')) return `${n} is an activity list without dates. ${LIST_PATH}`;
     return '';
   }
-  if (role === 'unsupported') return `Solvarium cannot open .${ext || '?'} files. Schedules: P6 .xer or .xml, MS Project .xml, an .xlsx Gantt, Spider .json or .sprj, .sm. Letters, minutes and reports (.pdf, .docx, .eml, .txt) are read as context in the chat on Home.`;
+  if (role === 'unsupported') return `Solvarium cannot open .${ext || '?'} files. Schedules: P6 .xer or .xml, MS Project .mpp or .xml, an .xlsx Gantt, Spider .json or .sprj, .sm. Letters, minutes and reports (.pdf, .docx, .eml, .txt) are read as context in the chat on Home.`;
   return '';
 }

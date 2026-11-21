@@ -21,3 +21,11 @@ Go-to-market canvas (private artifact): https://claude.ai/artifact/HhuhxJHMmuqwd
 3. Paddle account, sandbox keys, test one checkout and webhook, then site review with the final domain, pricing, terms, privacy and refund pages.
 4. Pick a Windows cloud signing service; then the workflow switch is a code task.
 5. Release key: `node sidecar/release-sign.mjs keygen <file outside the repo>` (engine-rs/README.md, "Desktop app").
+
+## Code-side prep (2026-11-21)
+
+- **Paddle offline:** `npm run test:billing-providers` covers verify / parse / checkout transport with a fake host (no live account).
+- **Paddle live:** `npm run test:paddle-sandbox` with `PADDLE_API_KEY` (+ `PADDLE_ENV=sandbox`) GETs `/event-types` on sandbox-api.paddle.com; SKIPs without the key. Still need a real checkout + webhook once the owner has the dashboard payment link.
+- **Site:** `node site/check.mjs` — no external origins, no inline code, 262 keys translated.
+- **Windows signing path (when the owner picks a cloud HSM):** public CAs no longer issue exportable `.pfx` (June 2023). Keep unsigned builds in CI. Replace the `WINDOWS_CERTIFICATE` base64 import in `.github/workflows/desktop.yml` with Tauri `bundle.windows.signCommand` that calls the chosen cloud signer (SSL.com eSigner / DigiCert KeyLocker / Sectigo / Azure Trusted Signing). Until then the existing step correctly skips without the secret.
+- **macOS / release key:** unchanged; still need Apple secrets and `sidecar/release-sign.mjs keygen` outside the repo.
