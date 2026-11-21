@@ -10,6 +10,9 @@
     "ADM": {
       "prd": "docs/requirements/planlabai.prd.md"
     },
+    "ADS": {
+      "prd": "docs/requirements/agent-doc-skills.prd.md"
+    },
     "AGT": {
       "prd": "docs/requirements/planlabai.prd.md"
     },
@@ -490,6 +493,126 @@
       "title": "Single-tenant deployments and region choice (§30).",
       "status": "partial",
       "prd": "docs/requirements/planlabai.prd.md"
+    },
+    {
+      "id": "ADS-001",
+      "area": "ADS",
+      "title": "VPS agent sessions: LibreOffice headless, pandoc, qpdf, poppler, openpyxl, pypdf, pdfplum",
+      "status": "missing",
+      "prd": "docs/requirements/agent-doc-skills.prd.md",
+      "date": "2026-11-21"
+    },
+    {
+      "id": "ADS-002",
+      "area": "ADS",
+      "title": "Skill pin: upstream skills at a recorded commit with NOTICE and attribution; a sync scrip",
+      "status": "missing",
+      "prd": "docs/requirements/agent-doc-skills.prd.md",
+      "date": "2026-11-21"
+    },
+    {
+      "id": "ADS-003",
+      "area": "ADS",
+      "title": "Speed test in the repo (`tools/bench-docskills`), rerun on every pin move and LibreOffice",
+      "status": "done",
+      "prd": "docs/requirements/agent-doc-skills.prd.md",
+      "date": "2026-11-21"
+    },
+    {
+      "id": "ADS-010",
+      "area": "ADS",
+      "title": "Document worker on the server: queue, time limit, no network, its own folder per run, war",
+      "status": "missing",
+      "prd": "docs/requirements/agent-doc-skills.prd.md",
+      "date": "2026-11-21"
+    },
+    {
+      "id": "ADS-011",
+      "area": "ADS",
+      "title": "Document tools the model calls with typed input (D1): `xlsx.build`, `xlsx.recalc` (lists ",
+      "status": "missing",
+      "prd": "docs/requirements/agent-doc-skills.prd.md",
+      "date": "2026-11-21"
+    },
+    {
+      "id": "ADS-012",
+      "area": "ADS",
+      "title": "Spreadsheet values from `gridcraft-calc` (R5), LibreOffice as the check on a pin move; di",
+      "status": "missing",
+      "prd": "docs/requirements/agent-doc-skills.prd.md",
+      "date": "2026-11-21"
+    },
+    {
+      "id": "ADS-020",
+      "area": "ADS",
+      "title": "Skill Lab: a skill of kind `document` with its SKILL.md text, steps, allowed tools (`tier",
+      "status": "missing",
+      "prd": "docs/requirements/agent-doc-skills.prd.md",
+      "date": "2026-11-21"
+    },
+    {
+      "id": "ADS-021",
+      "area": "ADS",
+      "title": "Chat: \"Using skill: Excel report\" card when a skill loads, with its steps and tools ",
+      "status": "missing",
+      "prd": "docs/requirements/agent-doc-skills.prd.md",
+      "date": "2026-11-21"
+    },
+    {
+      "id": "ADS-022",
+      "area": "ADS",
+      "title": "Chat: live step cards per tool call (waiting, running, done, failed; time; short input; o",
+      "status": "missing",
+      "prd": "docs/requirements/agent-doc-skills.prd.md",
+      "date": "2026-11-21"
+    },
+    {
+      "id": "ADS-023",
+      "area": "ADS",
+      "title": "Chat: file card per result (page thumbnail, size, open, download, open in GridCraft for x",
+      "status": "missing",
+      "prd": "docs/requirements/agent-doc-skills.prd.md",
+      "date": "2026-11-21"
+    },
+    {
+      "id": "ADS-024",
+      "area": "ADS",
+      "title": "Cards built from uiux.yraveragehub.io pieces through the vendor pattern (`app/vendor/yrav",
+      "status": "missing",
+      "prd": "docs/requirements/agent-doc-skills.prd.md",
+      "date": "2026-11-21"
+    },
+    {
+      "id": "ADS-025",
+      "area": "ADS",
+      "title": "In the browser, without the server: xlsx recalc and check through the WASM build of `grid",
+      "status": "missing",
+      "prd": "docs/requirements/agent-doc-skills.prd.md",
+      "date": "2026-11-21"
+    },
+    {
+      "id": "ADS-030",
+      "area": "ADS",
+      "title": "Option D2: Anthropic-hosted skills (`container.skills`) per project, off by default, with",
+      "status": "missing",
+      "prd": "docs/requirements/agent-doc-skills.prd.md",
+      "date": "2026-11-21"
+    },
+    {
+      "id": "ADS-031",
+      "area": "ADS",
+      "title": "Evals: one golden case per upstream skill and one per Solvarium report (look-ahead, progr",
+      "status": "missing",
+      "prd": "docs/requirements/agent-doc-skills.prd.md",
+      "date": "2026-11-21"
+    },
+    {
+      "id": "ADS-032",
+      "area": "ADS",
+      "title": "Report to GridCraft upstream: running-total ranges 2x slower than IronCalc (bench file at",
+      "status": "missing",
+      "prd": "docs/requirements/agent-doc-skills.prd.md",
+      "date": "2026-11-21"
     },
     {
       "id": "AGT-001",

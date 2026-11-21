@@ -1,0 +1,18 @@
+[package]
+name = "bench-docskills"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# Standalone speed test for docs/requirements/agent-doc-skills.prd.md (not part of engine-rs).
+[workspace]
+
+[dependencies]
+gridcraft-calc = { git = "https://github.com/storytold/gridcraft", rev = "66ce6be4743f4227047f76f56815520f824e6d81", default-features = false }
+gridcraft-core = { git = "https://github.com/storytold/gridcraft", rev = "66ce6be4743f4227047f76f56815520f824e6d81", default-features = false }
+gridcraft-xlsx = { git = "https://github.com/storytold/gridcraft", rev = "66ce6be4743f4227047f76f56815520f824e6d81", default-features = false }
+ironcalc = "=0.9.1"
+office2pdf = "=0.11.0"
+
+[profile.release]
+debug = false
