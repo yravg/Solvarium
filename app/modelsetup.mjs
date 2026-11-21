@@ -7,10 +7,10 @@
 import { existsSync, readFileSync, writeFileSync, renameSync, statSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PROVIDER_PRESETS, CLAUDE_LOGIN_MODELS, CODEX_LOGIN_MODELS, LOCAL_AGENTS, LOGIN_PRESET, presetById, providerFor, providerHealth, providerReady, pickModel, callModel, keyHint, isDecisionProvider, isCliLoginKind } from './src/agent/models.js';
+import { PROVIDER_PRESETS, CLAUDE_LOGIN_MODELS, CODEX_LOGIN_MODELS, GEMINI_LOGIN_MODELS, OPENCODE_LOGIN_MODELS, LOCAL_AGENTS, LOGIN_PRESET, presetById, providerFor, providerHealth, providerReady, pickModel, callModel, keyHint, isDecisionProvider, isCliLoginKind } from './src/agent/models.js';
 import { checkUrlShape, cleanLocalHost, guardFetch } from './netguard.mjs';
 import { askSystemOne } from './src/agent/systemOne.js';
-import { claudeStatus, claudeLogin, claudeChat, isLoopback, isHostOwner, WIN_LOGIN_MSG, defaultLoginRun, defaultLoginAccount, defaultLoginRemove } from './claudeCli.mjs';
+import { claudeStatus, claudeLogin, claudeChat, codexStatus, codexChat, geminiStatus, geminiChat, opencodeStatus, opencodeChat, isLoopback, isHostOwner, WIN_LOGIN_MSG, defaultLoginRun, defaultLoginAccount, defaultLoginRemove } from './claudeCli.mjs';
 import { createProviderAccounts, handleAccountsRequest } from './providerAccounts.mjs';
 import { createManagedAccounts, activeClaudeEnv, ALREADY_RUNNING } from './managedAccounts.mjs';
 import { mcpMiddleware } from './mcpserver.mjs';
@@ -193,9 +193,11 @@ function modelHealth(now) {
   };
 }
 
-const CLI = { status: claudeStatus, login: claudeLogin, chat: claudeChat };
-const NOT_LOCAL = 'Claude (login) answers only on this computer: open Solvarium at http://localhost:33033 on the computer that runs it.';
-const NOT_LOCAL_CODEX = 'ChatGPT (Codex login) answers only on this computer: open Solvarium at http://localhost:33033 on the computer that runs it.';
+const CLI = { status: claudeStatus, login: claudeLogin, chat: claudeChat, codexStatus, codexChat, geminiStatus, geminiChat, opencodeStatus, opencodeChat };
+const NOT_LOCAL = 'Claude (login) answers only on this computer: open Solvarium Desktop or http://localhost:33033 on the computer that runs it.';
+const NOT_LOCAL_CODEX = 'ChatGPT (Codex login) answers only on this computer: open Solvarium Desktop or http://localhost:33033 on the computer that runs it.';
+const NOT_LOCAL_GEMINI = 'Gemini CLI (login) answers only on this computer: open Solvarium Desktop or http://localhost:33033 on the computer that runs it.';
+const NOT_LOCAL_OPENCODE = 'OpenCode (login) answers only on this computer: open Solvarium Desktop or http://localhost:33033 on the computer that runs it.';
 const LOGIN_OK = new Set(['claude', 'codex']);
 const SETTLED = new Set(['signedIn', 'failed', 'cancelled']);
 const WAIT_MS = 20000;
@@ -304,7 +306,31 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
       if (url.pathname === '/api/model-setup/agents' && req.method === 'GET') { // installed software of this computer: told only to this computer
         if (!isHostOwner(req)) return send(403, { error: 'Agent detection answers only on this computer.' });
         const found = new Map(detect().map(a => [a.id, !!a.found]));
-        return send(200, { agents: [{ id: 'skedy', name: 'Skedy', builtIn: true, found: true, runs: true }, ...LOCAL_AGENTS.map(a => ({ id: a.id, name: a.name, bin: a.bin, found: !!found.get(a.id), runs: !!a.providerId }))] });
+        return send(200, { agents: [{ id: 'skedy', name: 'Skedy', builtIn: true, found: true, runs: true }, ...LOCAL_AGENTS.map(a => ({ id: a.id, name: a.name, bin: a.bin, providerId: a.providerId || null, found: !!found.get(a.id), runs: !!a.providerId }))] });
+      }
+      if (url.pathname === '/api/model-setup/agents/rescan' && req.method === 'POST') {
+        if (!isHostOwner(req)) return send(403, { error: 'Agent detection answers only on this computer.' });
+        const found = new Map(detect().map(a => [a.id, !!a.found]));
+        const checks = [
+          { agentId: 'claude-code', providerId: 'claude-login', models: CLAUDE_LOGIN_MODELS, fn: () => cli.status() },
+          { agentId: 'codex', providerId: 'codex-login', models: CODEX_LOGIN_MODELS, fn: () => (cli.codexStatus ? cli.codexStatus() : loginAccount('codex').then(a => a.email ? { ok: true, account: a.email, email: a.email } : { ok: false })) },
+          { agentId: 'gemini-cli', providerId: 'gemini-login', models: GEMINI_LOGIN_MODELS, fn: () => (cli.geminiStatus ? cli.geminiStatus() : geminiStatus()) },
+          { agentId: 'opencode', providerId: 'opencode-login', models: OPENCODE_LOGIN_MODELS, fn: () => (cli.opencodeStatus ? cli.opencodeStatus() : opencodeStatus()) },
+        ];
+        let next = cfg;
+        for (const c of checks) {
+          if (!found.get(c.agentId)) {
+            next = applyPatch(next, { provider: { id: c.providerId, connected: false } });
+            continue;
+          }
+          let h = { ok: false };
+          try { h = await c.fn(); } catch { h = { ok: false }; }
+          next = applyPatch(next, { provider: { id: c.providerId, connected: !!h.ok, ...(h.ok ? { models: c.models, ...(h.email ? { email: h.email } : {}) } : {}) } });
+          if (h.ok) health.clear(c.providerId);
+        }
+        saveSetup(next, file);
+        const agents = [{ id: 'skedy', name: 'Skedy', builtIn: true, found: true, runs: true }, ...LOCAL_AGENTS.map(a => ({ id: a.id, name: a.name, bin: a.bin, providerId: a.providerId || null, found: !!found.get(a.id), runs: !!a.providerId }))];
+        return send(200, { agents, cfg: pub(next) });
       }
       if (url.pathname === '/api/model-setup/orchestration/skill' && req.method === 'GET') {
         if (!isHostOwner(req)) return send(403, { error: 'Skill detection answers only on this computer.' });
@@ -372,6 +398,8 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
         const kind = presetById(id).kind;
         if (kind === 'claude-cli' && !agentOn(cfg, 'claude-code')) h = { ok: false, detail: 'Claude Code is switched off under AI Capabilities > Agents.' };
         else if (kind === 'codex-cli' && !agentOn(cfg, 'codex')) h = { ok: false, detail: 'Codex is switched off under AI Capabilities > Agents.' };
+        else if (kind === 'gemini-cli' && !agentOn(cfg, 'gemini-cli')) h = { ok: false, detail: 'Gemini CLI is switched off under AI Capabilities > Agents.' };
+        else if (kind === 'opencode-cli' && !agentOn(cfg, 'opencode')) h = { ok: false, detail: 'OpenCode is switched off under AI Capabilities > Agents.' };
         else if (kind === 'claude-cli') { // installed and signed in; `login` (the Connect button) starts the CLI's own browser login
           h = !isHostOwner(req) ? { ok: false, detail: NOT_LOCAL } : await cli.status();
           if (!h.ok && rest.login && isHostOwner(req) && /sign/i.test(h.detail || '')) h = await cli.login();
@@ -383,6 +411,12 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
             h = await loginAccount('codex').then(a => a.email ? { ok: true, account: a.email, email: a.email, models: CODEX_LOGIN_MODELS } : { ok: false, detail: 'Not signed in.' });
           }
           if (h.ok) h = { ...h, models: CODEX_LOGIN_MODELS };
+        } else if (kind === 'gemini-cli') {
+          h = !isHostOwner(req) ? { ok: false, detail: NOT_LOCAL_GEMINI } : await (cli.geminiStatus ? cli.geminiStatus() : geminiStatus());
+          if (h.ok) h = { ...h, models: GEMINI_LOGIN_MODELS };
+        } else if (kind === 'opencode-cli') {
+          h = !isHostOwner(req) ? { ok: false, detail: NOT_LOCAL_OPENCODE } : await (cli.opencodeStatus ? cli.opencodeStatus() : opencodeStatus());
+          if (h.ok) h = { ...h, models: OPENCODE_LOGIN_MODELS };
         } else h = await providerHealth(providerFor(next, id), guardFetch(fetchImpl, next.localHosts, lookup));
         if (!h.ok && keepOld === true) return send(200, { ...h, cfg: pub(cfg) });
         const cur = next.providers[id] || {};
@@ -412,7 +446,21 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
         }
         if (p.kind === 'codex-cli') {
           if (!isHostOwner(req)) return send(403, { error: NOT_LOCAL_CODEX });
-          return send(400, { error: 'ChatGPT (Codex login) chat through the CLI is not wired yet; use an OpenAI API key on the OpenAI card, or sign in to connect the account.' });
+          if (!agentOn(cfg, 'codex')) return send(400, { error: 'Codex is switched off under AI Capabilities > Agents.' });
+          const runCodex = cli.codexChat || codexChat;
+          return send(200, await runCodex(String(body.model || p.model), String(body.system || ''), Array.isArray(body.messages) ? body.messages : []));
+        }
+        if (p.kind === 'gemini-cli') {
+          if (!isHostOwner(req)) return send(403, { error: NOT_LOCAL_GEMINI });
+          if (!agentOn(cfg, 'gemini-cli')) return send(400, { error: 'Gemini CLI is switched off under AI Capabilities > Agents.' });
+          const runGemini = cli.geminiChat || geminiChat;
+          return send(200, await runGemini(String(body.model || p.model), String(body.system || ''), Array.isArray(body.messages) ? body.messages : []));
+        }
+        if (p.kind === 'opencode-cli') {
+          if (!isHostOwner(req)) return send(403, { error: NOT_LOCAL_OPENCODE });
+          if (!agentOn(cfg, 'opencode')) return send(400, { error: 'OpenCode is switched off under AI Capabilities > Agents.' });
+          const runOpencode = cli.opencodeChat || opencodeChat;
+          return send(200, await runOpencode(String(body.model || p.model), String(body.system || ''), Array.isArray(body.messages) ? body.messages : []));
         }
         const system = String(body.system || ''), messages = Array.isArray(body.messages) ? body.messages : [];
         // Orchestration: the asked provider first, then the fallback order (ready ones that speak over HTTP), paused ones skipped; `via` names the one that answered

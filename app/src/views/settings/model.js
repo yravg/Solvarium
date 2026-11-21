@@ -95,7 +95,7 @@ export const PROVIDER_GROUPS = [
   { id: 'popular', ids: ['claude', 'openai', 'gemini', 'openrouter'] },
   { id: 'more', ids: ['deepseek', '9router', 'typesafe', 'custom'] },
   { id: 'local', ids: ['ollama', 'lmstudio'] },
-  { id: 'login', ids: ['claude-login', 'codex-login'] },
+  { id: 'login', ids: ['claude-login', 'codex-login', 'gemini-login', 'opencode-login'] },
 ];
 export const LOGIN_VENDORS = { claude: 'claude', codex: 'codex' };
 const LOGIN_BY_ID = {
@@ -103,7 +103,7 @@ const LOGIN_BY_ID = {
   openai: 'codex', 'codex-login': 'codex',
 };
 export const loginVendorOf = (id) => LOGIN_BY_ID[id] || '';
-export const isCliLoginKind = (kind) => kind === 'claude-cli' || kind === 'codex-cli';
+export const isCliLoginKind = (kind) => kind === 'claude-cli' || kind === 'codex-cli' || kind === 'gemini-cli' || kind === 'opencode-cli';
 const HIDDEN = ['andalai'];
 const inUse = (p) => !!(p.keySet || p.connected || p.active || p.ready);
 export function groupProviders(providers) {

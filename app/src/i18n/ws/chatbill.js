@@ -138,6 +138,8 @@ const S = {
   'ws.cbill.pl_every': ['all 14 skills and Skill Lab, up to 20 projects online (unlimited on the owned desktop app). Included credits are used before purchased ones; top-up packs stay for every plan.', 'semua 14 keahlian dan Skill Lab, hingga 20 proyek daring (tanpa batas di aplikasi desktop milik sendiri). Kredit bawaan dipakai sebelum kredit yang dibeli; paket isi ulang tersedia di setiap paket.'],
   'ws.cbill.pl_nolimit_b': ['Own key or desktop app: no limits.', 'Kunci sendiri atau aplikasi desktop: tanpa batas.'],
   'ws.cbill.pl_nolimit': ['No daily cap, no compare-run cap, up to 4 compare columns.', 'Tanpa batas harian, tanpa batas perbandingan, hingga 4 kolom perbandingan.'],
+  'ws.cbill.pl_cli_b': ['Local CLI on Desktop: free.', 'CLI lokal di Desktop: gratis.'],
+  'ws.cbill.pl_cli': ['Sign in with Claude Code, Codex, Gemini CLI, or OpenCode on your computer — no API key and no Solvarium credit charges.', 'Masuk dengan Claude Code, Codex, Gemini CLI, atau OpenCode di komputer Anda — tanpa kunci API dan tanpa biaya kredit Solvarium.'],
   'ws.cbill.pl_foot': ['Paid by Xendit. The plan changes only after the payment is confirmed.', 'Dibayar lewat Xendit. Paket berubah hanya setelah pembayaran dikonfirmasi.'],
   // key sheet
   'ws.cbill.key_title': ['Use my API key', 'Pakai kunci API saya'],

@@ -203,6 +203,7 @@ function PlansView({ me, onClose, onBack, onUpgrade }) {
       })}
       <p className="c-plf"><b>{tr('ws.cbill.pl_every_b')}</b> {tr('ws.cbill.pl_every')}</p>
       <p className="c-plf"><b>{tr('ws.cbill.pl_nolimit_b')}</b> {tr('ws.cbill.pl_nolimit')}</p>
+      <p className="c-plf" data-testid="cbill-plan-cli"><b>{tr('ws.cbill.pl_cli_b')}</b> {tr('ws.cbill.pl_cli')}</p>
     </Sheet>);
 }
 

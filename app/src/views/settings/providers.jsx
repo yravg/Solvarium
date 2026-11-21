@@ -16,7 +16,7 @@ import deepseek from './marks/vendor-deepseek.svg';
 
 const CUSTOM = '__custom__';
 // D12: the real vendor mark in a white tile; no official mark = a plain glyph or the first letter, never an invented logo
-const MARK = { claude: [anthropic, 'Anthropic'], 'claude-login': [anthropic, 'Anthropic'], 'codex-login': [openai, 'OpenAI'], openai: [openai, 'OpenAI'], gemini: [gemini, 'Google Gemini'], openrouter: [openrouter, 'OpenRouter'], deepseek: [deepseek, 'DeepSeek'] };
+const MARK = { claude: [anthropic, 'Anthropic'], 'claude-login': [anthropic, 'Anthropic'], 'codex-login': [openai, 'OpenAI'], 'gemini-login': [gemini, 'Google Gemini'], openai: [openai, 'OpenAI'], gemini: [gemini, 'Google Gemini'], openrouter: [openrouter, 'OpenRouter'], deepseek: [deepseek, 'DeepSeek'] };
 const GLYPH = { '9router': 'globe', typesafe: 'check', custom: 'key' };
 function Mark({ p }) {
   const m = MARK[p.id];

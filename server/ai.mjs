@@ -4,7 +4,7 @@
 // Same setup shape as the dev server's modelsetup.mjs (publicSetup: keySet + keyHint only).
 import { createCipheriv, createDecipheriv, randomBytes, createHash } from 'node:crypto';
 import { applyPatch, publicSetup } from '../app/modelsetup.mjs';
-import { providerFor, providerHealth, callModel, presetById, pickModel, keyHint } from '../app/src/agent/models.js';
+import { providerFor, providerHealth, callModel, presetById, pickModel, keyHint, isCliLoginKind } from '../app/src/agent/models.js';
 import { HttpError } from './auth.mjs';
 import { publicUrlGuard, guardedFetch } from './guard.mjs';
 
@@ -30,7 +30,7 @@ export function createAi({ db, secret = process.env.SCHEDMATE_AI_SECRET, limit =
   // SCHEDMATE_ALLOW_PRIVATE_AI=1 (or allowPrivate) lets a self-hosted model on the private network through.
   const urlGuard = publicUrlGuard({ allowPrivate, lookup, what: 'The provider address' });
   const fetchImpl = guardedFetch(rawFetch, urlGuard);
-  const checkUrl = async (p) => { if (p.kind !== 'claude-cli' && p.baseUrl) await urlGuard(p.baseUrl); };
+  const checkUrl = async (p) => { if (!isCliLoginKind(p.kind) && p.baseUrl) await urlGuard(p.baseUrl); };
   const load = async (acc) => {
     const row = await db.get('SELECT cfg_enc FROM ai_setup WHERE account_id = ?', acc);
     return row && key ? open(key, row.cfg_enc) : { ...EMPTY };
@@ -84,7 +84,7 @@ export function createAi({ db, secret = process.env.SCHEDMATE_AI_SECRET, limit =
      *  'connected' = the last Test (or call) passed; 'invalid' = a key is stored but the provider refused it; 'unset' = nothing usable. */
     async byok(acc) {
       const cfg = await load(acc), id = cfg.providerId, p = providerFor(cfg, id);
-      const usable = p.kind !== 'claude-cli' && p.kind !== 'systemone' && (!p.needsKey || !!p.apiKey);
+      const usable = !isCliLoginKind(p.kind) && p.kind !== 'systemone' && (!p.needsKey || !!p.apiKey);
       const status = !usable ? 'unset' : p.connected ? 'connected' : p.apiKey ? 'invalid' : 'unset';
       return { status, provider: status === 'unset' ? null : id, name: p.name, hint: p.apiKey ? keyHint(p.apiKey) : null, models: status === 'unset' ? [] : (p.models || []), model: p.model || null };
     },
