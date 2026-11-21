@@ -21,6 +21,16 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'improvements-2026-11-21', date: '2026-11-21', title: 'Critical improvements', entries: [
+    e('G7-1', 'new', 'Optional rationale on Accept', 'When you Accept an agent proposal you can type why. The reason is stored on the proposal, in the audit log and in the CSV export.',
+      t('agent', 'agent-rationale', 'Type an optional reason before Accept.')),
+    e('G8-1', 'new', 'Client review link with comments', 'Publish > WEB mints a sign-in-free client link. Anyone with the link can open the schedule and leave comments without an account.',
+      s('F65', 'f65-client-mint', 'Mint a client link from the WEB tab.')),
+    e('IMP-004', 'new', 'Open Microsoft Project .mpp files', 'Drop a Project 2010+ .mpp on Home or Import. Password-protected and older formats still need Save As XML.',
+      s('F16', 'f16-drop', 'Drop a .mpp file on Import.')),
+    e('QA-18-mode', 'improved', 'Mode switch keeps keyboard focus', 'Opening Mode from the header keeps focus inside the Mode dialog, including the Mode button itself.',
+      t('gantt', 'hdr-mode', 'Open Mode from the header; Tab stays in the dialog.')),
+  ] },
   { id: 'chrome-1121', date: '2026-11-21', title: 'Filters, plans and chrome', entries: [
     e('T-FILTER-UNDO', 'new', 'Undo and redo a Gantt filter', 'The Filters bar now has Clear, Undo and Redo for the filter and focus set, so you can step back through filters without opening the builder.',
       t('gantt', 'fs-f-undo', 'Clear, Undo and Redo sit next to Filters on the Gantt toolbar.')),

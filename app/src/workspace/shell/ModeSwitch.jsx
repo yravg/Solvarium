@@ -50,14 +50,14 @@ export default function ModeSwitch({ app, tabs }) {
   const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); app.setState({ menu: null }); if (btn.current) btn.current.focus(); } };
   const other = cur.id !== DEFAULT_MODE; // the old Mode chip: a mode other than the default is marked in the button itself
   return (
-    <div className="hdr-mode-box" style={{ position: 'relative' }}>
+    <div className="hdr-mode-box" style={{ position: 'relative' }} role={open ? 'dialog' : undefined} aria-modal={open ? 'true' : undefined} aria-label={open ? tr('ws.mode.aria') : undefined} data-testid={open ? 'mode-pop' : undefined} onKeyDown={open ? esc : undefined}>
       <button type="button" ref={btn} className={'btn hdr-mode' + (open ? ' on' : '')} data-testid="hdr-mode" aria-haspopup="dialog" aria-expanded={open ? 'true' : 'false'}
         title={tr('ws.hdr.h_mode')} aria-label={tr('ws.hdr.g_mode') + ': ' + tr(cur.label)} onClick={toggle}>
         <G n={cur.icon} s={14} />
         <span className={'hdr-lbl' + (other ? ' mode-chip' : '')} data-testid={other ? 'hdr-mode-chip' : undefined} title={other ? tr('ws.mode.chip_tip') : undefined}>{tr(cur.label)}</span>
         <G n="chevd" s={12} />
       </button>
-      {open ? <div className="export-menu left mode-pop" role="dialog" aria-label={tr('ws.mode.aria')} data-testid="mode-pop" onKeyDown={esc}><ModeBar app={app} tabs={tabs} /></div> : null}
+      {open ? <div className="export-menu left mode-pop"><ModeBar app={app} tabs={tabs} /></div> : null}
     </div>
   );
 }

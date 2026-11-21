@@ -7,6 +7,7 @@ import { decodeXERBytes, xerToProject, writeXER } from './xer.js';
 import { applyW4Import } from './p6Memo.js';
 import { p6xmlToProject } from './p6xml.js';
 import { mspxmlToProject, isMSPXML } from './mspxml.js';
+import { mppToProject, isOleCompound } from './mpp.js';
 import { xmlProblem, noActivities } from './importCheck.js';
 import { guardUpload } from './uploadGuard.js';
 import { spiderToProject } from './spider.js';
@@ -24,7 +25,7 @@ const extOf = (name) => (String(name || '').match(/\.([^.]+)$/) || [, ''])[1].to
 
 /**
  * The format of a file from its name and first bytes (no parsing).
- * @returns {{ kind: 'XLSX'|'CSV'|'XER'|'MSPXML'|'P6XML'|'SPJ'|'SM', ext: string }}
+ * @returns {{ kind: 'XLSX'|'CSV'|'XER'|'MSPXML'|'P6XML'|'SPJ'|'MPP'|'SM', ext: string }}
  */
 export function detectFormat(bytes, name = '') {
   const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0), ext = extOf(name);
@@ -35,6 +36,7 @@ export function detectFormat(bytes, name = '') {
   else if (ext === 'csv') kind = 'CSV';
   else if (head.startsWith('ERMHDR') || ext === 'xer') kind = 'XER';
   else if (head.startsWith('<') || ext === 'xml' || ext === 'p6xml') kind = isMSPXML(head) ? 'MSPXML' : 'P6XML';
+  else if (ext === 'mpp' || isOleCompound(b)) kind = 'MPP';
   else if (head.startsWith('{') || head.startsWith('[') || ext === 'json') kind = 'SPJ';
   else kind = 'SM';
   return { kind, ext };
@@ -96,6 +98,7 @@ const READERS = {
   },
   XER: (bytes, buf, opts) => { const xerText = decodeXERBytes(bytes); return ['XER', applyW4Import(xerToProject(xerText, opts.projId != null ? { projId: opts.projId } : {}), xerText), { xerText }]; },
   P6XML: readXml, MSPXML: readXml,
+  MPP: (bytes, buf, opts) => ['MPP', mppToProject(bytes, { name: opts.name || '' }), {}],
   SPJ: (bytes, buf, opts) => {
     if (isSprj(bytes)) {
       const j = sprjToSpiderJSON(bytes, { name: opts.name || '' });

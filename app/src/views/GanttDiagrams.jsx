@@ -34,8 +34,8 @@ export function DiagramsMenu({ v, add }) {
     if (l[n]) l[n].focus();
   };
   const shown = d.on ? d.panes : [], full = shown.filter(k => typeof k === 'string').length >= MAX_PANES;
-  const item = (role, on, testid, label, icon, onClick, disabled, title) => (
-    <button type="button" role={role} aria-checked={role === 'menuitemcheckbox' ? !!on : undefined} data-testid={testid} disabled={disabled} title={title} onClick={onClick}
+  const item = (key, role, on, testid, label, icon, onClick, disabled, title) => (
+    <button key={key} type="button" role={role} aria-checked={role === 'menuitemcheckbox' ? !!on : undefined} data-testid={testid} disabled={disabled} title={title} onClick={onClick}
       style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'start', padding: '5px 10px', border: 'none', background: 'transparent', color: disabled ? 'var(--dim)' : 'var(--text)', cursor: disabled ? 'default' : 'pointer', fontSize: 12, borderRadius: 4 }}>
       <span aria-hidden="true" style={{ width: 14, flex: 'none', fontFamily: mono, color: 'var(--accent-ink)' }}>{role === 'menuitemcheckbox' ? (on ? '✓' : '') : ''}</span>
       {icon ? <G n={icon} s={14} /> : null}<span style={{ flex: 1 }}>{label}</span>
@@ -48,13 +48,13 @@ export function DiagramsMenu({ v, add }) {
       </button>)}
       {open ? (
         <div role="menu" aria-label={tr('ws.panes.menu_t')} data-testid="gantt-diagrams-menu" style={{ position: 'absolute', insetInlineStart: 0, top: '100%', zIndex: 80, minWidth: 290, marginTop: 4, padding: 6, background: 'var(--panel)', color: 'var(--text)', border: '1px solid var(--line-2)', borderRadius: 8, boxShadow: 'var(--shadow-pop)' }}>
-          {item('menuitemcheckbox', d.on, 'gantt-diagrams-switch', tr('ws.panes.switch'), null, () => d.edit('switch', !d.on), false, tr('ws.panes.switch_t'))}
+          {item('switch', 'menuitemcheckbox', d.on, 'gantt-diagrams-switch', tr('ws.panes.switch'), null, () => d.edit('switch', !d.on), false, tr('ws.panes.switch_t'))}
           <div style={{ padding: '0 10px 6px 32px', fontSize: 10.5, color: 'var(--muted)', lineHeight: 1.35 }}>{tr('ws.panes.switch_t')}</div>
           <div role="separator" style={{ height: 1, background: 'var(--line)', margin: '2px 0 4px' }} />
-          {PANELS.map(k => item('menuitemcheckbox', shown.includes(k), 'gantt-diagrams-kind-' + k, paneLabel(k, d.spider), PANE_ICON[k], () => d.edit('toggle', k), full && !shown.includes(k), full && !shown.includes(k) ? tr('ws.panes.max', { n: MAX_PANES }) : undefined))}
+          {PANELS.map(k => item(k, 'menuitemcheckbox', shown.includes(k), 'gantt-diagrams-kind-' + k, paneLabel(k, d.spider), PANE_ICON[k], () => d.edit('toggle', k), full && !shown.includes(k), full && !shown.includes(k) ? tr('ws.panes.max', { n: MAX_PANES }) : undefined))}
           <div role="separator" style={{ height: 1, background: 'var(--line)', margin: '4px 0' }} />
-          {item('menuitem', false, 'gantt-diagrams-spider', tr('ws.panes.add_spider'), 'peaks', () => d.edit('spider'), false)}
-          {item('menuitem', false, 'gantt-diagrams-hide', tr('ws.panes.hide_all'), 'x', () => d.edit('hide'), !shown.length && !d.on)}
+          {item('spider', 'menuitem', false, 'gantt-diagrams-spider', tr('ws.panes.add_spider'), 'peaks', () => d.edit('spider'), false)}
+          {item('hide', 'menuitem', false, 'gantt-diagrams-hide', tr('ws.panes.hide_all'), 'x', () => d.edit('hide'), !shown.length && !d.on)}
         </div>
       ) : null}
     </span>

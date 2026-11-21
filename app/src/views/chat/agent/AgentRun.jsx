@@ -272,6 +272,8 @@ function Approval({ run, steer, onApprove, onReject, onKey }) {
   const p = run.proposal, rows = approvalRows(p), lvl = impactLevel(p);
   const acc = decide(run, 'accept'), rej = decide(run, 'reject'), more = (p.edits || []).length - rows.length;
   const auto = run.autonomy === 'auto';
+  const [rationale, setRationale] = React.useState('');
+  const accept = () => acc && onApprove && onApprove({ ...acc, rationale: rationale.trim() || undefined });
   return (
     <section className="agr-card agr-ap" aria-label={tr('ws.agr.approval')} data-testid="agr-approval" tabIndex={0} onKeyDown={onKey}>
       <div className="ahd"><span className="agr-ic" style={{ width: 28, height: 28 }}><G n="edit" /></span>
@@ -281,6 +283,14 @@ function Approval({ run, steer, onApprove, onReject, onKey }) {
         <React.Fragment key={r.key}><span className="adk">{r.label + (r.field ? ', ' + r.field : '')}</span><span className="adv">{tr('ws.agr.from_to', { a: r.before, b: r.after })}</span><span className={'adm' + (r.dir === 'up' ? ' up' : r.dir === 'dn' ? ' dn' : '')}>{r.delta || ''}</span></React.Fragment>
       ))}{more > 0 ? <><span className="adk">{tr('ws.agr.more_rows', { n: more })}</span><span /><span /></> : null}</div></div> : null}
       {p.planOnly ? <div className="al">{tr('ws.agr.plan_only')}</div> : p.expired ? <div className="al">{tr('ws.agr.expired')}</div> : p.held ? <div className="al">{tr('ws.agr.held', { why: p.held })}</div> : null}
+      {acc ? (
+        <label className="al" style={{ display: 'block' }}>
+          <span style={{ display: 'block', marginBottom: 2 }}>{tr('ws.agr.rationale')}</span>
+          <input type="text" value={rationale} maxLength={500} data-testid="agent-rationale" placeholder={tr('ws.agr.rationale_ph')}
+            onChange={(e) => setRationale(e.target.value)}
+            style={{ width: '100%', boxSizing: 'border-box', font: 'inherit', padding: '4px 8px', border: '1px solid var(--line)', borderRadius: 4 }} />
+        </label>
+      ) : null}
       {run.can.autonomy && !p.planOnly ? (
         <div className="al"><button type="button" role="switch" aria-checked={auto} className={'agr-ck' + (auto ? ' on' : '')} style={{ border: 0, padding: 0 }} aria-label={tr('ws.agr.auto_line', { n: AUTO_APPLY_MAX })}
           onClick={() => steer({ kind: 'autonomy', value: auto ? 'accept' : 'auto' })}>{auto ? <G n="check" s={11} /> : null}</button>
@@ -289,7 +299,7 @@ function Approval({ run, steer, onApprove, onReject, onKey }) {
       <div className="aft"><span className="ex"><Tier t="T2" /> {tr('ws.agr.ap_rule', { n: p.editCount || (p.edits || []).length })}</span>
         {run.can.edit ? <Btn label={tr('ws.agr.edit')} ico="edit" onClick={() => steer({ kind: 'edit', text: run.question })} /> : null}
         <Btn label={tr('ws.agr.reject')} kb={tr('ws.agr.k_esc')} disabled={!rej} data-testid="agent-reject" onClick={() => rej && onReject && onReject(rej)} />
-        <Btn pri label={tr('ws.agr.accept')} ico="check" kb={tr('ws.agr.k_enter')} disabled={!acc} data-testid="agent-accept" onClick={() => acc && onApprove && onApprove(acc)} />
+        <Btn pri label={tr('ws.agr.accept')} ico="check" kb={tr('ws.agr.k_enter')} disabled={!acc} data-testid="agent-accept" onClick={accept} />
       </div>
     </section>
   );

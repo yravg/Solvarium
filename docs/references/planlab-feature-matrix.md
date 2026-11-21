@@ -12,9 +12,9 @@ Every PlanLab feature the product plan lists (PRD sections 3-30, the PlanLab sit
 
 | Status | Features |
 |---|---|
-| Existing | 122 |
+| Existing | 125 |
 | Partial | 31 |
-| Missing | 18 |
+| Missing | 15 |
 | Added now | 5 |
 | **Total** | **176** |
 
@@ -22,7 +22,7 @@ Every PlanLab feature the product plan lists (PRD sections 3-30, the PlanLab sit
 |---|---|---|---|---|
 | Navigation and layout | 4 | 2 | 0 | 0 |
 | Projects, versions and baselines | 6 | 2 | 0 | 0 |
-| Import, export and connectors | 4 | 5 | 5 | 0 |
+| Import, export and connectors | 5 | 5 | 4 | 0 |
 | Schedule generation | 6 | 1 | 0 | 0 |
 | Gantt, grid and time-location | 16 | 1 | 1 | 0 |
 | AI assistant | 13 | 1 | 2 | 0 |
@@ -34,7 +34,7 @@ Every PlanLab feature the product plan lists (PRD sections 3-30, the PlanLab sit
 | Assurance and time impact | 7 | 2 | 0 | 0 |
 | Progress and reporting | 7 | 1 | 0 | 1 |
 | Knowledge base | 4 | 1 | 1 | 0 |
-| Collaboration and audit | 5 | 2 | 3 | 0 |
+| Collaboration and audit | 7 | 2 | 1 | 0 |
 | Engine and scale | 9 | 2 | 2 | 0 |
 | Security and operations | 2 | 4 | 4 | 0 |
 
@@ -77,7 +77,7 @@ Every PlanLab feature the product plan lists (PRD sections 3-30, the PlanLab sit
 | Open and edit 1,000,000 activities | IMP-007 | Partial | tab `gantt` | Gap: Opens and scrolls 1,000,000 rows; editing and the main-view CPM in a worker are not built. `app/src/workspace/logic/cpmBig.js`, `app/src/workspace/logic/offPage.js` | `test:pl6-scale` |
 | Connectors: SharePoint, Slack, Teams, email, Excel and CSV | INT-001 | Partial | window `F12` | Gap: Excel and CSV in and out work; SharePoint, Slack and Teams are not connected. `app/src/io/xlsxAiMap.js`, `app/src/io/importTemplates.js` |  |
 | Public read-only REST API and personal tokens | INT-003 | Existing | window `F30` | `app/src/workspace/logic/tokenApi.js`, `server/publicApi.mjs` | `test:plan-api` |
-| Read Microsoft Project .mpp files | IMP-004 | Missing |  | Not built. Many clients send .mpp, not XML; it needs a binary reader dependency. (effort L, value 3) |  |
+| Read Microsoft Project .mpp files | IMP-004 | Existing | window `F16` | `app/src/io/mpp.js`, `app/vendor/tsmpp/parse-mpp.js` (MIT, Project 2010+) | `test:mpp` |
 | Write Microsoft Project XML | IMP-004 | Missing |  | Not built. Round trip to Project is read-only today; teams that finish in Project cannot take the schedule back. (effort M, value 2) |  |
 | Live Oracle Primavera Cloud sync with inherited permissions | IMP-005 | Missing |  | Not built. OPC users cannot pull or push without exporting a file. (effort L, value 2) |  |
 | Import the OPC risk register with the schedule | RSK-003 | Missing |  | Not built. Risk teams re-key a register that already lives in OPC. (effort M, value 1) |  |
@@ -264,9 +264,9 @@ Every PlanLab feature the product plan lists (PRD sections 3-30, the PlanLab sit
 | Read-only publish page, offline ZIP and shareable bookmarks | COL-005 | Existing | window `F65` | `app/src/workspace/logic/publish.js`, `app/src/io/offlineHtml.js` |  |
 | Comments and @mentions on activities | COL-006 | Existing | window `F74` | `app/src/workspace/logic/collab.js`, `server/collab.mjs` |  |
 | Append-only audit of every user, agent and system action | SEC-003 | Existing | window `F74` | `server/audit.mjs`, `app/src/views/AuditLogView.jsx` | `test:server-audit` |
-| Optional rationale on each accepted change | G7.1 | Missing |  | Not built. Auditors ask why a change was made; today the proposal text says what, not the planner's reason. (effort S, value 3) |  |
+| Optional rationale on each accepted change | G7.1 | Existing | tab `agent` | `app/src/projects/auditLog.js`, `app/src/views/AgentTab.jsx`, `app/src/state/agentChat.js` | `test:rationale` |
 | Signed, hash-chained audit export | G7.2 | Missing |  | Not built. A plain download proves nothing if the file is edited; a chained log can be checked. (effort M, value 2) |  |
-| Sign-in-free client link with a comment thread | G8.1 | Missing |  | Not built. Clients review without an account; published pages are static snapshots with no way to reply. (effort M, value 3) |  |
+| Sign-in-free client link with a comment thread | G8.1 | Existing | window `F65` | `app/src/workspace/logic/clientLink.js`, `app/src/workspace/logic/publish.js`, `server/clientLink.mjs` | `test:client-link` |
 
 ### Engine and scale
 
@@ -319,21 +319,18 @@ Ordered by value (3 first), then effort (S first), then the order of the matrix.
 
 | # | Feature | Why it matters | Effort | Value |
 |---|---|---|---|---|
-| 1 | Optional rationale on each accepted change (G7.1) | Auditors ask why a change was made; today the proposal text says what, not the planner's reason. | S | 3 |
-| 2 | Sign-in-free client link with a comment thread (G8.1) | Clients review without an account; published pages are static snapshots with no way to reply. | M | 3 |
-| 3 | Read Microsoft Project .mpp files (IMP-004) | Many clients send .mpp, not XML; it needs a binary reader dependency. | L | 3 |
-| 4 | Write Microsoft Project XML (IMP-004) | Round trip to Project is read-only today; teams that finish in Project cannot take the schedule back. | M | 2 |
-| 5 | Overlay two scenarios on one timeline (REC-034) | Reviewers compare scenarios by flipping between them; no source shows the overlay, so it needs a design first. | M | 2 |
-| 6 | Cross-check numbers in a model reply against the engine (G6.2) | A model can state a date in prose that the engine never produced; buyers ask how that is caught. | M | 2 |
-| 7 | Signed, hash-chained audit export (G7.2) | A plain download proves nothing if the file is edited; a chained log can be checked. | M | 2 |
-| 8 | Measured multi-user load test (G9.2) | Buyers ask how many people can edit at once; there is no measured answer. | M | 2 |
-| 9 | Uptime SLA, monitor and status page (NFR-006) | No availability promise or public status page backs the SaaS. | M | 2 |
-| 10 | P6 migration playbook, user manual and support route (G10.2) | Implementation is scored on how a team moves off P6; the docs are engineering notes. | M | 2 |
-| 11 | Live Oracle Primavera Cloud sync with inherited permissions (IMP-005) | OPC users cannot pull or push without exporting a file. | L | 2 |
-| 12 | REST write endpoints with change-set review (INT-003) | Other tools cannot post a change; the API only reads. | L | 2 |
-| 13 | Knowledge-base ingest from PDF, SharePoint and mail (GEN-001) | Method statements and minutes live in PDFs and mail; today they must be retyped as Label: value lines. | L | 2 |
-| 14 | Server-side portfolio roll-up across thousands of projects (G9.2) | The portfolio reads member projects in the browser; a large estate needs the roll-up on the server. | L | 2 |
-| 15 | Region choice and data residency (EU, UK, US) (SEC-005) | Regulated clients ask where the data lives; there is one deployment region. | L | 2 |
-| 16 | ISO 27001, Cyber Essentials Plus and SOC 2 readiness (SEC-009) | Large buyers need a certificate before they sign; this is audit work more than code. | L | 2 |
-| 17 | Import the OPC risk register with the schedule (RSK-003) | Risk teams re-key a register that already lives in OPC. | M | 1 |
-| 18 | Chat edits for skill pools, teams and periods (G1.3) | Crew edits work from chat; pools, teams and resource periods still need the window. | M | 1 |
+| 1 | Write Microsoft Project XML (IMP-004) | Round trip to Project is read-only today; teams that finish in Project cannot take the schedule back. | M | 2 |
+| 2 | Overlay two scenarios on one timeline (REC-034) | Reviewers compare scenarios by flipping between them; no source shows the overlay, so it needs a design first. | M | 2 |
+| 3 | Cross-check numbers in a model reply against the engine (G6.2) | A model can state a date in prose that the engine never produced; buyers ask how that is caught. | M | 2 |
+| 4 | Signed, hash-chained audit export (G7.2) | A plain download proves nothing if the file is edited; a chained log can be checked. | M | 2 |
+| 5 | Measured multi-user load test (G9.2) | Buyers ask how many people can edit at once; there is no measured answer. | M | 2 |
+| 6 | Uptime SLA, monitor and status page (NFR-006) | No availability promise or public status page backs the SaaS. | M | 2 |
+| 7 | P6 migration playbook, user manual and support route (G10.2) | Implementation is scored on how a team moves off P6; the docs are engineering notes. | M | 2 |
+| 8 | Live Oracle Primavera Cloud sync with inherited permissions (IMP-005) | OPC users cannot pull or push without exporting a file. | L | 2 |
+| 9 | REST write endpoints with change-set review (INT-003) | Other tools cannot post a change; the API only reads. | L | 2 |
+| 10 | Knowledge-base ingest from PDF, SharePoint and mail (GEN-001) | Method statements and minutes live in PDFs and mail; today they must be retyped as Label: value lines. | L | 2 |
+| 11 | Server-side portfolio roll-up across thousands of projects (G9.2) | The portfolio reads member projects in the browser; a large estate needs the roll-up on the server. | L | 2 |
+| 12 | Region choice and data residency (EU, UK, US) (SEC-005) | Regulated clients ask where the data lives; there is one deployment region. | L | 2 |
+| 13 | ISO 27001, Cyber Essentials Plus and SOC 2 readiness (SEC-009) | Large buyers need a certificate before they sign; this is audit work more than code. | L | 2 |
+| 14 | Import the OPC risk register with the schedule (RSK-003) | Risk teams re-key a register that already lives in OPC. | M | 1 |
+| 15 | Chat edits for skill pools, teams and periods (G1.3) | Crew edits work from chat; pools, teams and resource periods still need the window. | M | 1 |

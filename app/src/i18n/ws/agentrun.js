@@ -109,6 +109,8 @@ const S = {
   'ws.agr.edit': ['Edit', 'Ubah'],
   'ws.agr.reject': ['Reject', 'Tolak'],
   'ws.agr.accept': ['Accept', 'Terima'],
+  'ws.agr.rationale': ['Why (optional)', 'Alasan (opsional)'],
+  'ws.agr.rationale_ph': ['Reason for accepting, shown in the audit log', 'Alasan menerima, tampil di log audit'],
   'ws.agr.accepted': ['Accepted', 'Diterima'],
   'ws.agr.rejected': ['Rejected', 'Ditolak'],
   'ws.agr.nothing_changed': ['Nothing changed. The schedule is as it was.', 'Tidak ada yang berubah. Jadwal tetap seperti semula.'],

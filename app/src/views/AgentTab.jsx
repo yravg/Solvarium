@@ -128,6 +128,7 @@ function DashProposal({ p, onDecide, bare }) {
 /** PlanLab-style proposal: collapsible "✓ N Edits proposed ▾" row, impact line, edits table, Accept/Reject + Scenario footer. */
 export function ProposalCard({ p, onDecide, onFocus, bare, flat }) { // bare: the dock shows Accept / Reject in the mock's Proposal box, this is the rest; flat: the Agent page look
   const [open, setOpen] = useState(!!flat);
+  const [rationale, setRationale] = useState('');
   const pending = p.status === 'pending';
   const viewOnly = !canEdit(useRole()); // T-12-04: a viewer sees no Accept
   if (p.dash) return <DashProposal p={p} onDecide={onDecide} bare={bare} />; // after the hooks, so their order never changes
@@ -135,6 +136,19 @@ export function ProposalCard({ p, onDecide, onFocus, bare, flat }) { // bare: th
   const impactLine = pending && p.impact ? estimatedImpactLine(p.impact, p.impact.unit || 'd') : null;
   const tone = p.status === 'accepted' ? '#2F6B4F' : p.status === 'rejected' ? '#6B6B6B' : '#171717';
   const firstId = (p.edits || []).map(e => e.activityId || e.id).find(Boolean);
+  const why = () => rationale.trim() || undefined;
+  const accept = (draft) => onDecide(p.t, true, !!draft, 'planner', undefined, why());
+  const rationaleField = pending && !p.expired && !viewOnly && !p.planOnly ? (
+    <label style={{ display: 'block', width: '100%', marginTop: flat ? 0 : 0, fontSize: 11, color: 'var(--muted)' }}>
+      <span style={{ display: 'block', marginBottom: 2 }}>{tr('agenttab.rationale')}</span>
+      <input type="text" value={rationale} maxLength={500} data-testid="agent-rationale" placeholder={tr('agenttab.rationale_ph')}
+        onChange={(e) => setRationale(e.target.value)}
+        style={{ width: '100%', boxSizing: 'border-box', font: 'inherit', fontSize: 12, padding: '4px 8px', border: '1px solid var(--line)', borderRadius: 4, background: 'var(--card)' }} />
+    </label>
+  ) : null;
+  const acceptedWhy = p.status === 'accepted' && p.rationale ? (
+    <div data-testid="agent-rationale-shown" style={{ width: '100%', fontSize: 11.5, color: 'var(--text-2)', marginTop: 4 }}>{tr('agenttab.rationale')}: {p.rationale}</div>
+  ) : null;
   if (flat) {
     const line = impactLine ? impactLine + (p.impact?.finishLabel ? tr('agenttab.finish', { finishLabel: p.impact.finishLabel }) : '') + (p.impact?.plan ? tr('agenttab.impact_vs_plan', { plan: p.impact.plan, before: p.impact.cpm.before, after: p.impact.cpm.after, delta: (p.impact.cpm.delta >= 0 ? '+' : '−') + Math.abs(p.impact.cpm.delta), unit: p.impact.unit || 'd' }) : '') : '';
     const meta = [pending && p.expired ? tr('agenttab.expired_from', { from: p.from }) : '', line].filter(Boolean).join(' · ');
@@ -157,15 +171,17 @@ export function ProposalCard({ p, onDecide, onFocus, bare, flat }) { // bare: th
           </div>
         ) : null}
         {pending && p.impact && p.impact.kpi ? <ImpactTable impact={p.impact} flat /> : null}
-        <div className="ag-prop-foot">
+        <div className="ag-prop-foot" style={{ flexWrap: 'wrap' }}>
+          {rationaleField}
           {pending && !p.expired && viewOnly ? <span className="tag" data-testid="agent-view-only" title={tr('roles.viewer_tip')}>{tr('roles.view_only')}</span> : pending && !p.expired && p.planOnly ? <span className="tag" data-testid="agent-plan-only" title={tr('agenttab.plan_only_tip')}>{tr('agenttab.plan_only')}</span> : pending && !p.expired ? (
             <>
-              <button onClick={() => onDecide(p.t, true)} className="btn primary" data-testid="agent-accept" title={tr('agenttab.accept_tip')}>{tr('agenttab.accept')}</button>
-              <button onClick={() => onDecide(p.t, true, true)} className="btn" title={tr('agenttab.accept_draft_tip')} data-testid="agent-accept-draft">{tr('agenttab.accept_draft')}</button>
+              <button onClick={() => accept(false)} className="btn primary" data-testid="agent-accept" title={tr('agenttab.accept_tip')}>{tr('agenttab.accept')}</button>
+              <button onClick={() => accept(true)} className="btn" title={tr('agenttab.accept_draft_tip')} data-testid="agent-accept-draft">{tr('agenttab.accept_draft')}</button>
               <button onClick={() => onDecide(p.t, false)} className="btn ghost">{tr('agenttab.reject')}</button>
               {p.held ? <span className="tag" data-testid="agent-held">{p.held}</span> : null}
             </>
           ) : null}
+          {acceptedWhy}
           {p.status === 'accepted' && p.auto ? <span className="tag" data-testid="agent-auto-tag" title={tr('agenttab.auto_applied')}>{tr('agenttab.auto_tag')}</span> : null}
           {firstId && onFocus ? <button type="button" onClick={() => onFocus(firstId)} className="btn ghost" title={tr('agenttab.select_the_first_edited_activity_on_the')}>{tr('agenttab.show_on_gantt')}</button> : null}
           <span className="ag-scen-name" data-testid="agent-scenario-name"><span>{tr('agenttab.scenario')}</span><b>{p.scenarioName || (pending ? tr('agenttab.pending_review') : tr('agenttab.agent_edits'))}</b></span>
@@ -208,14 +224,16 @@ export function ProposalCard({ p, onDecide, onFocus, bare, flat }) { // bare: th
       ) : null}
       {pending && p.impact && p.impact.kpi ? <ImpactTable impact={p.impact} /> : null}
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '6px 10px', borderTop: '1px solid var(--line)' }}>
+        {rationaleField}
         {pending && !p.expired && viewOnly ? <span className="tag" data-testid="agent-view-only" title={tr('roles.viewer_tip')}>{tr('roles.view_only')}</span> : pending && !p.expired && p.planOnly ? <span className="tag" data-testid="agent-plan-only" title={tr('agenttab.plan_only_tip')}>{tr('agenttab.plan_only')}</span> : pending && !p.expired ? (
           <>
-            {bare ? null : <button onClick={() => onDecide(p.t, true)} className="btn sm primary" style={{ boxShadow: 'none' }} data-testid="agent-accept" title={tr('agenttab.accept_tip')}>{tr('agenttab.accept')}</button>}
-            <button onClick={() => onDecide(p.t, true, true)} className="btn sm ghost" title={tr('agenttab.accept_draft_tip')} data-testid="agent-accept-draft">{tr('agenttab.accept_draft')}</button>
+            {bare ? null : <button onClick={() => accept(false)} className="btn sm primary" style={{ boxShadow: 'none' }} data-testid="agent-accept" title={tr('agenttab.accept_tip')}>{tr('agenttab.accept')}</button>}
+            <button onClick={() => accept(true)} className="btn sm ghost" title={tr('agenttab.accept_draft_tip')} data-testid="agent-accept-draft">{tr('agenttab.accept_draft')}</button>
             {bare ? null : <button onClick={() => onDecide(p.t, false)} className="btn sm ghost">{tr('agenttab.reject')}</button>}
             {p.held ? <span className="tag" data-testid="agent-held" style={{ fontSize: 10 }}>{p.held}</span> : null}
           </>
         ) : null}
+        {acceptedWhy}
         {p.status === 'accepted' && p.auto ? <span className="tag" data-testid="agent-auto-tag" title={tr('agenttab.auto_applied')}>{tr('agenttab.auto_tag')}</span> : null}
         {firstId && onFocus ? <button type="button" onClick={() => onFocus(firstId)} className="btn sm ghost" title={tr('agenttab.select_the_first_edited_activity_on_the')}>{tr('agenttab.show_on_gantt')}</button> : null}
         <div style={{ flex: 1 }} />

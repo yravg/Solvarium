@@ -153,8 +153,8 @@ function SearchSettings({ v, lead }) {
 
 function Menu({ items, testid, left }) {
   return (
-    <div className={'export-menu' + (left ? ' left' : '')} data-testid={testid}>
-      {items.map(it => <button key={it.key} onClick={it.onClick} disabled={it.disabled} className={'export-item' + (it.on ? ' on' : '')} data-testid={testid + '-' + it.key}>{it.label}</button>)}
+    <div className={'export-menu' + (left ? ' left' : '')} role="menu" aria-label={testid} data-testid={testid}>
+      {items.map(it => <button key={it.key} role="menuitem" onClick={it.onClick} disabled={it.disabled} className={'export-item' + (it.on ? ' on' : '')} data-testid={testid + '-' + it.key}>{it.label}</button>)}
     </div>
   );
 }

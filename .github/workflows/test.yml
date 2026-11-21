@@ -95,6 +95,9 @@ jobs:
       - run: npm run test:progress
       - run: npm run test:skedy-updates
       - run: npm run test:projects
+      - run: npm run test:rationale
+      - run: npm run test:client-link
+      - run: npm run test:mpp
       - run: npm run test:project-folders
       - run: npm run test:nav-window
       - run: npm run test:save-undo

@@ -58,10 +58,10 @@ ok(JSON.stringify(FC.laAsk('Excel look-ahead for the site team, 3 weeks, by area
 ok(JSON.stringify(FC.laAsk('3-week look-ahead for zone A as Excel for the foremen')) === JSON.stringify({ weeks: 3, resource: '', wbs: 'A', byArea: false }), 'laAsk: zone A is a WBS filter, not a resource "zone"');
 ok(FC.mergeIntent('merge this into the master') && FC.mergeIntent('integrate the steel programme with the master schedule') && !FC.mergeIntent('what is the master finish'), 'mergeIntent');
 
-// --- PLAN-04: .mpp gets the Save As XML path, in the chat and on the Home drop row
+// --- PLAN-04 / IMP-004: .mpp is readable (Project 2010+); chat and Home drop still name the Save As XML fallback
 { const r = await ask(app(), 'the subcontractor sent an .mpp file');
-  ok(/File > Save As/.test(r.text) && /XML Format/.test(r.text) && /cannot read a binary MS Project/.test(r.text) && /P6 \.xer/.test(r.text), 'mpp: the truthful Save As XML path and the request to the subcontractor', r.text); }
-ok(HD.dzText('unsupported', { ext: 'mpp' }).key === 'import.mpp_xml' && HD.dzText('unsupported', { ext: 'MPP' }).key === 'import.mpp_xml' && HD.dzText('unsupported', { ext: 'zip' }).key === 'parity.import_unsupported', 'Home drop row: an .mpp says Save As XML, another type stays generic');
+  ok(/File > Save As/.test(r.text) && /XML Format/.test(r.text) && /Project 2010/.test(r.text) && /P6 \.xer/.test(r.text), 'mpp: reads Project 2010+ with Save As XML fallback', r.text); }
+ok(HD.dzText('unsupported', { ext: 'mpp' }).key === 'import.mpp_xml' && HD.dzText('unsupported', { ext: 'MPP' }).key === 'import.mpp_xml' && HD.dzText('unsupported', { ext: 'zip' }).key === 'parity.import_unsupported', 'Home drop row: an .mpp names the password/older fallback, another type stays generic');
 
 // --- WORK-10: Excel look-ahead. Window [4, 25): B (3-5), D (4-5), M (5); A is complete. By area: Civil B, M; Supply D.
 { const a = app(); let got = null; a.downloadBlob = (name, blob) => { got = { name, blob }; }; a.exportBase = () => 'SYN';
