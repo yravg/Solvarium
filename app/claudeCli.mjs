@@ -10,8 +10,8 @@
 // propose_edits as a tool here, so the brief asks for the arguments as JSON and models.js
 // parseChatResponse reads them (the same path as a router that answers in content).
 import { spawn } from 'node:child_process';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseChatResponse, TOOL } from './src/agent/models.js';
 
@@ -55,6 +55,8 @@ export function runClaude(args, input = '', opt = {}) {
 
 const NOT_FOUND = 'Claude Code is not installed on this computer. Install it (npm install -g @anthropic-ai/claude-code), then press Connect.';
 const CODEX_NOT_FOUND = 'Codex is not installed on this computer. Install the Codex CLI, then press Connect.';
+const GEMINI_NOT_FOUND = 'Gemini CLI is not installed on this computer. Install it (npm install -g @google/gemini-cli), run "gemini" in a terminal to sign in, then press Connect or Rescan.';
+const OPENCODE_NOT_FOUND = 'OpenCode is not installed on this computer. Install OpenCode, run "opencode auth login" in a terminal, then press Connect or Rescan.';
 const missing = (r) => r.code === 127 || r.code === 9009 || /not recognized|not found|ENOENT/i.test(r.err);
 
 export async function claudeStatus(opt) {
@@ -122,17 +124,138 @@ export async function defaultLoginRemove(provider) {
   await (provider === 'codex' ? codexLogout() : claudeLogout());
 }
 
+export function buildCliPrompt(system, messages) {
+  const turns = (messages || []).filter(m => m && m.content), last = turns[turns.length - 1];
+  const conv = turns.length > 1
+    ? 'Earlier in this chat:\n' + turns.slice(0, -1).map(m => (m.role === 'assistant' ? 'Agent: ' : 'Planner: ') + m.content).join('\n') + '\n\nPlanner: ' + last.content
+    : (last || {}).content || '';
+  const sys = String(system || '') + TOOL_AS_TEXT;
+  return { sys, conv, combined: sys + '\n\n' + conv };
+}
+
 export async function claudeChat(model, system, messages, opt) {
   if (!MODEL.test(String(model || ''))) throw new Error('Claude (login): choose a model on the Models tab');
   const dir = mkdtempSync(join(tmpdir(), 'schedmate-claude-')), file = join(dir, 'system.txt');
   try {
-    writeFileSync(file, String(system || '') + TOOL_AS_TEXT);
-    const turns = (messages || []).filter(m => m && m.content), last = turns[turns.length - 1];
-    const prompt = turns.length > 1 ? 'Earlier in this chat:\n' + turns.slice(0, -1).map(m => (m.role === 'assistant' ? 'Agent: ' : 'Planner: ') + m.content).join('\n') + '\n\nPlanner: ' + last.content : (last || {}).content || '';
-    const r = await runClaude([...FLAGS, '--model', String(model), '--system-prompt-file', WIN ? '"' + file + '"' : file], prompt, { cwd: dir, ...opt });
+    const { sys, conv } = buildCliPrompt(system, messages);
+    writeFileSync(file, sys);
+    const r = await runClaude([...FLAGS, '--model', String(model), '--system-prompt-file', WIN ? '"' + file + '"' : file], conv, { cwd: dir, ...opt });
     if (missing(r)) throw new Error(NOT_FOUND);
     let j = null; try { j = JSON.parse(r.out); } catch { /* not JSON */ }
     if (!j || j.is_error || typeof j.result !== 'string') throw new Error('Claude (login): ' + String((j && j.result) || r.err || r.out || 'no answer (exit ' + r.code + ')').trim().slice(0, 200));
     return parseChatResponse('openai', { choices: [{ message: { content: j.result } }] });
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+export async function codexChat(model, system, messages, opt) {
+  const m = String(model || '').trim();
+  if (m && !MODEL.test(m)) throw new Error('ChatGPT (Codex login): choose a valid model on the Models tab');
+  const dir = mkdtempSync(join(tmpdir(), 'schedmate-codex-')), outFile = join(dir, 'last.txt');
+  try {
+    const { combined } = buildCliPrompt(system, messages);
+    const args = ['exec', '--sandbox', 'read-only', '--skip-git-repo-check', '--output-last-message', WIN ? '"' + outFile + '"' : outFile];
+    if (m) args.push('--model', m);
+    args.push('-');
+    const r = await runBin('codex', args, combined, { cwd: dir, envStrip: ['OPENAI_API_KEY'], ...opt });
+    if (missing(r)) throw new Error(CODEX_NOT_FOUND);
+    let text = '';
+    if (existsSync(outFile)) { try { text = readFileSync(outFile, 'utf8').trim(); } catch { /* fallback to stdout */ } }
+    if (!text) text = String(r.out || '').trim();
+    if (r.code !== 0 && !text) throw new Error('ChatGPT (Codex login): ' + String(r.err || r.out || 'no answer (exit ' + r.code + ')').trim().slice(0, 200));
+    if (!text) throw new Error('ChatGPT (Codex login): empty answer (exit ' + r.code + ')');
+    return parseChatResponse('openai', { choices: [{ message: { content: text } }] });
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+export async function geminiStatus(opt = {}) {
+  let r;
+  try { r = await runBin('gemini', ['--version'], '', { timeout: 15000, ...opt }); } catch (e) { return { ok: false, detail: e.code === 'ENOENT' ? GEMINI_NOT_FOUND : 'Gemini CLI could not start: ' + e.message }; }
+  if (missing(r)) return { ok: false, detail: GEMINI_NOT_FOUND };
+  const credsPath = opt.credsPath || join(opt.home || homedir(), '.gemini', 'oauth_creds.json');
+  const hasCreds = opt.existsImpl ? opt.existsImpl(credsPath) : existsSync(credsPath);
+  if (!hasCreds) return { ok: false, detail: 'Not signed in. Run "gemini" in a terminal to complete Google sign-in, then press Rescan.' };
+  return { ok: true, account: 'Google OAuth (~/.gemini)', email: '' };
+}
+
+export async function geminiChat(model, system, messages, opt) {
+  const m = String(model || '').trim();
+  if (m && !MODEL.test(m)) throw new Error('Gemini CLI (login): choose a valid model on the Models tab');
+  const dir = mkdtempSync(join(tmpdir(), 'schedmate-gemini-'));
+  try {
+    const { combined } = buildCliPrompt(system, messages);
+    const args = ['--output-format', 'json'];
+    if (m) args.push('-m', m);
+    args.push('-p', '');
+    const r = await runBin('gemini', args, combined, { cwd: dir, envStrip: ['GEMINI_API_KEY', 'GOOGLE_API_KEY'], ...opt });
+    if (missing(r)) throw new Error(GEMINI_NOT_FOUND);
+    let j = null; try { j = JSON.parse(r.out); } catch { /* plain text fallback */ }
+    const text = j ? String(j.response ?? j.result ?? j.text ?? '').trim() : String(r.out || '').trim();
+    if ((j && j.error) || (r.code !== 0 && !text)) throw new Error('Gemini CLI (login): ' + String((j && j.error && (j.error.message || j.error)) || r.err || r.out || 'no answer (exit ' + r.code + ')').trim().slice(0, 200));
+    if (!text) throw new Error('Gemini CLI (login): empty answer (exit ' + r.code + ')');
+    return parseChatResponse('openai', { choices: [{ message: { content: text } }] });
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+const OPENCODE_MODEL = /^[A-Za-z0-9._:/[\]-]{1,120}$/;
+
+function parseOpencodeCreds(text) {
+  const clean = String(text || '').replace(/\u001b\[[0-9;]*m/g, '');
+  const rows = [];
+  for (const line of clean.split(/\r?\n/)) {
+    const b = line.match(/^\s*[●•]\s+(.+?)\s+(\S+)\s*$/);
+    if (b) rows.push({ provider: b[1], type: b[2] });
+  }
+  if (rows.length) return rows;
+  let inCreds = false;
+  for (const line of clean.split(/\r?\n/)) {
+    if (/^\s*Credentials\s*$/i.test(line)) { inCreds = true; continue; }
+    if (!inCreds) continue;
+    if (!line.trim()) { if (rows.length) break; continue; }
+    const m = line.trim().match(/^(\S+)\s+(\S+)\s*$/);
+    if (m) rows.push({ provider: m[1], type: m[2] });
+  }
+  return rows;
+}
+
+export async function opencodeStatus(opt = {}) {
+  let r;
+  try { r = await runBin('opencode', ['auth', 'list'], '', { timeout: 15000, ...opt }); } catch (e) { return { ok: false, detail: e.code === 'ENOENT' ? OPENCODE_NOT_FOUND : 'OpenCode could not start: ' + e.message }; }
+  if (missing(r)) return { ok: false, detail: OPENCODE_NOT_FOUND };
+  const creds = parseOpencodeCreds(r.out || '');
+  if (!creds.length) return { ok: false, detail: 'No OpenCode credentials found. Run "opencode auth login" in a terminal, then press Rescan.' };
+  return { ok: true, account: creds.map(c => c.provider).slice(0, 3).join(', '), email: '' };
+}
+
+function parseOpencodeOutput(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  const parts = [];
+  for (const line of s.split(/\r?\n/)) {
+    const t = line.trim();
+    if (!t || !t.startsWith('{')) continue;
+    try {
+      const j = JSON.parse(t);
+      if (j.type === 'text' && j.part && typeof j.part.text === 'string') parts.push(j.part.text);
+      else if (typeof j.text === 'string') parts.push(j.text);
+      else if (typeof j.result === 'string') parts.push(j.result);
+    } catch { /* ignore non-JSON line */ }
+  }
+  return parts.length ? parts.join('').trim() : s;
+}
+
+export async function opencodeChat(model, system, messages, opt) {
+  const m = String(model || '').trim();
+  if (m && !OPENCODE_MODEL.test(m)) throw new Error('OpenCode (login): choose a valid model id on the Models tab');
+  const dir = mkdtempSync(join(tmpdir(), 'schedmate-opencode-'));
+  try {
+    const { combined } = buildCliPrompt(system, messages);
+    const args = ['run', '--format', 'json'];
+    if (m) args.push('-m', m);
+    const r = await runBin('opencode', args, combined, { cwd: dir, ...opt });
+    if (missing(r)) throw new Error(OPENCODE_NOT_FOUND);
+    const text = parseOpencodeOutput(r.out);
+    if (r.code !== 0 && !text) throw new Error('OpenCode (login): ' + String(r.err || r.out || 'no answer (exit ' + r.code + ')').trim().slice(0, 200));
+    if (!text) throw new Error('OpenCode (login): empty answer (exit ' + r.code + ')');
+    return parseChatResponse('openai', { choices: [{ message: { content: text } }] });
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }

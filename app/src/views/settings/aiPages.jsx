@@ -14,18 +14,23 @@ import { Card, Ic, Pill, Row, Toggle } from './parts.jsx';
 const aicApi = (path, init) => fetch(path, { ...init, headers: { 'Content-Type': 'application/json' } })
   .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status); return j; });
 export function useAiCap(on) {
-  const [st, setSt] = React.useState({ agents: null, cfg: null, orchSkill: null, err: '' });
+  const [st, setSt] = React.useState({ agents: null, cfg: null, orchSkill: null, err: '', rescanning: false });
   const load = React.useCallback(() => {
     if (!on) return;
     Promise.all([aicApi('/api/model-setup/agents'), aicApi('/api/model-setup'), aicApi('/api/model-setup/orchestration/skill').catch(() => null)])
-      .then(([a, cfg, sk]) => setSt({ agents: a.agents, cfg, orchSkill: sk, err: '' }), e => setSt(s => ({ ...s, err: e.message })));
+      .then(([a, cfg, sk]) => setSt({ agents: a.agents, cfg, orchSkill: sk, err: '', rescanning: false }), e => setSt(s => ({ ...s, err: e.message, rescanning: false })));
   }, [on]);
   React.useEffect(load, [load]);
+  const rescan = () => {
+    setSt(s => ({ ...s, rescanning: true, err: '' }));
+    return aicApi('/api/model-setup/agents/rescan', { method: 'POST', body: '{}' })
+      .then(r => setSt(s => ({ ...s, agents: r.agents, cfg: r.cfg, err: '', rescanning: false })), e => setSt(s => ({ ...s, err: e.message, rescanning: false })));
+  };
   const save = (patch) => aicApi('/api/model-setup', { method: 'PUT', body: JSON.stringify(patch) })
     .then(cfg => setSt(s => ({ ...s, cfg, err: '' })), e => setSt(s => ({ ...s, err: e.message })));
   const allow = (id) => aicApi('/api/model-setup/allow', { method: 'POST', body: JSON.stringify({ id }) })
     .then(cfg => setSt(s => ({ ...s, cfg, err: '' })), e => setSt(s => ({ ...s, err: e.message })));
-  return { ...st, load, save, allow };
+  return { ...st, load, rescan, save, allow };
 }
 
 const Sel = ({ value, onChange, options, testid, label, disabled }) => (
@@ -108,14 +113,15 @@ function AgentRow({ a, onMention }) {
   );
 }
 
+const AGENT_PROVIDER = { 'claude-code': 'claude-login', codex: 'codex-login', 'gemini-cli': 'gemini-login', opencode: 'opencode-login' };
 export function AgentsPage({ ms, chat, aic, local, go }) {
-  const login = ms.providers.find(p => p.kind === 'claude-cli'), found = (aic.agents || []).filter(a => !a.builtIn && a.found).length;
-  const ccOn = !aic.cfg || !aic.cfg.agents || !aic.cfg.agents['claude-code'] || aic.cfg.agents['claude-code'].on !== false;
+  const byId = Object.fromEntries((ms.providers || []).map(p => [p.id, p]));
+  const found = (aic.agents || []).filter(a => !a.builtIn && a.found).length;
   const agents = ms.agents || [];
   return (
     <div data-testid="aic-agents">
       {local ? <div className="s-top-acts" data-srow="ag_detected"><span className="s-mu" data-testid="aic-detected">{tr('ws.aic.detected', { n: found })}</span>
-        <button type="button" className="s-bt sm" onClick={aic.load} title={tr('ws.aic.refresh_tip')} data-testid="aic-refresh">{tr('ws.aic.refresh')}</button></div> : null}
+        <button type="button" className="s-bt sm" disabled={!!aic.rescanning} onClick={aic.rescan || aic.load} title={tr('ws.aic.refresh_tip')} data-testid="aic-refresh">{tr('ws.aic.refresh')}</button></div> : null}
       <Card title={tr('ws.aic.skedy')} right={<Pill tone="ok">{tr('ws.aic.built_in')}</Pill>} testid="aic-agent-skedy">
         <Row t={tr('modelsetuptab.answer_with')} srow="ag_skedy"><Sel value={chat.value} onChange={chat.onProvider} options={chatOpts(chat)} testid="models-default" label={tr('modelsetuptab.answer_with')} /></Row>
         {chat.value !== 'rules' ? <Row t={tr('modelsetuptab.model')}><Sel value={chat.model} onChange={chat.onModel} options={modelOpts(chat)} testid="models-default-model" label={tr('modelsetuptab.model')} /></Row> : null}
@@ -128,17 +134,21 @@ export function AgentsPage({ ms, chat, aic, local, go }) {
       {(aic.agents || []).some(a => !a.builtIn) ? (
         <Card title={tr('ws.set.c_coding')} testid="settings-coding-agents">
           {(aic.agents || []).filter(a => !a.builtIn).map(a => {
-            const cc = a.id === 'claude-code' && login;
+            const pid = a.providerId || AGENT_PROVIDER[a.id], prov = pid ? byId[pid] : null;
+            const on = !aic.cfg || !aic.cfg.agents || !aic.cfg.agents[a.id] || aic.cfg.agents[a.id].on !== false;
+            const modelTid = a.id === 'claude-code' ? 'aic-agent-model-claude-code' : 'aic-agent-model-' + a.id;
+            const onTid = a.id === 'claude-code' ? 'aic-agent-on-claude-code' : 'aic-agent-on-' + a.id;
+            const note = prov ? (a.id === 'claude-code' ? tr('ws.aic.cc_note') : tr('ws.aic.cli_note', { provider: prov.name })) + ' ' + tr(prov.ready ? 'modelsetuptab.connected' : 'modelsetuptab.not_connected') + '.' : tr('ws.aic.not_run');
             return (
-              <div key={a.id} className="s-r" data-testid={'aic-agent-' + a.id} data-found={a.found ? '1' : '0'} data-srow={cc ? 'ag_cc' : undefined}>
+              <div key={a.id} className="s-r" data-testid={'aic-agent-' + a.id} data-found={a.found ? '1' : '0'} data-srow={a.id === 'claude-code' ? 'ag_cc' : undefined}>
                 <span className={'s-dot' + (a.found ? ' ok' : '')} aria-hidden="true" />
                 <div className="s-rt"><b>{a.name} <code className="s-mono s-mu">{a.bin}</code></b>
-                  <span>{tr(a.found ? 'ws.aic.found' : 'ws.aic.not_found')}. {cc ? tr('ws.aic.cc_note') + ' ' + tr(login.ready ? 'modelsetuptab.connected' : 'modelsetuptab.not_connected') + '.' : tr('ws.aic.not_run')}</span></div>
-                {cc ? <div className="s-rc">
-                  <Sel value={login.model} testid="aic-agent-model-claude-code" disabled={!ccOn} label={tr('modelsetuptab.model')}
-                    onChange={m => login.onSave({ model: m })} options={[...new Set([login.model, ...(login.models || [])].filter(Boolean))].map(m => ({ value: m, label: modelLabel(m) }))} />
+                  <span>{tr(a.found ? 'ws.aic.found' : 'ws.aic.not_found')}. {note}</span></div>
+                {prov ? <div className="s-rc">
+                  <Sel value={prov.model} testid={modelTid} disabled={!on} label={tr('modelsetuptab.model')}
+                    onChange={m => prov.onSave({ model: m })} options={[...new Set([prov.model, ...(prov.models || [])].filter(Boolean))].map(m => ({ value: m, label: modelLabel(m) }))} />
                   <span className="s-mu">{tr('ws.aic.on')}</span>
-                  <Toggle on={ccOn} testid="aic-agent-on-claude-code" label={tr('ws.aic.on_tip', { name: a.name })} onChange={on => aic.save({ agents: { 'claude-code': { on } } })} />
+                  <Toggle on={on} testid={onTid} label={tr('ws.aic.on_tip', { name: a.name })} onChange={v => aic.save({ agents: { [a.id]: { on: v } } })} />
                 </div> : null}
               </div>
             );
