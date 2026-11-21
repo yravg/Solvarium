@@ -124,9 +124,31 @@ export function refusal(d) {
   return new HttpError(REFUSAL_STATUS[code] || 402, d.message, { allow: false, message: d.message, code: 'entitlement_' + code });
 }
 
-// T-14-12: the HTTP face of this module, in index.mjs's [method, pattern, handler, signedIn] shape. The org in
-// the path is the account; membership is checked per request (404 for a stranger, 403 for a viewer acting).
-export function planRoutes(db, auth) {
+const DAY_MS = 86400000;
+export const PLAN_PREVIEW_MODES = ['trial', 'expired', 'free', 'plus', 'pro', 'team'];
+export const OWNER_PLAN_PREVIEW_EMAILS = ['enrico.diofano.m@gmail.com'];
+export function canPlanPreview(email, admins = (process.env.SCHEDMATE_ADMIN_EMAILS || '').split(',')) {
+  const e = String(email || '').trim().toLowerCase();
+  if (!e) return false;
+  const ok = new Set([...OWNER_PLAN_PREVIEW_EMAILS, ...admins.map(x => String(x).trim().toLowerCase())].filter(Boolean));
+  return ok.has(e);
+}
+export async function applyPlanPreview(db, { accountId, user, mode, now = Date.now() }) {
+  if (!PLAN_PREVIEW_MODES.includes(mode)) throw new HttpError(400, 'Unknown plan preview mode.');
+  const ends = mode === 'trial' ? new Date(now + 14 * DAY_MS).toISOString()
+    : mode === 'expired' ? new Date(now - DAY_MS).toISOString()
+      : null;
+  const tier = mode === 'trial' || mode === 'expired' || mode === 'free' ? 'free' : mode;
+  return db.tx(async (t) => {
+    await t.lockAccount(accountId);
+    const out = await applyPlan(t, { accountId, user, tier, now });
+    await t.run('UPDATE accounts SET trial_ends_at = ? WHERE id = ?', ends, accountId);
+    await audit(t, accountId, user, 'plan_preview', mode, { allow: true, message: 'preview ' + mode + ' · plan ' + tier }, new Date(now).toISOString(), tier);
+    return { ...out, mode, trialEndsAt: ends, plan: tier };
+  });
+}
+
+export function planRoutes(db, auth, admins = (process.env.SCHEDMATE_ADMIN_EMAILS || '').split(',')) {
   const member = async (user, org, act) => {
     const role = await auth.roleIn(user.id, org);
     if (!role) throw new HttpError(404, 'Not found.');
@@ -140,15 +162,15 @@ export function planRoutes(db, auth) {
     ['POST', /^\/api\/orgs\/([\w-]+)\/plan\/import$/, async ({ user, m, body }) => out(await importProject(db, { accountId: await member(user, m[1], true), user: who(user), identity: body.identity || {}, name: body.name })), true],
     ['POST', /^\/api\/orgs\/([\w-]+)\/plan\/(archive|unarchive)$/, async ({ user, m, body }) =>
       out(await (m[2] === 'archive' ? archiveProject : unarchiveProject)(db, { accountId: await member(user, m[1], true), user: who(user), projectId: Number(body.projectId) })), true],
+    ['POST', /^\/api\/orgs\/([\w-]+)\/plan\/preview$/, async ({ user, m, body }) => {
+      if (!canPlanPreview(user && user.email, admins)) throw new HttpError(404, 'Not found.');
+      const accountId = await member(user, m[1]);
+      if ((await auth.roleIn(user.id, accountId)) !== 'owner') throw new HttpError(403, 'Only an owner can preview a plan on this organisation.');
+      return applyPlanPreview(db, { accountId, user: who(user), mode: body && body.mode });
+    }, true],
   ];
 }
 
-// The limits a tier means are an instance-wide setting (every account on 'free' shares one active_limit /
-// archives_per_week row), never an org's own ROLES: an org owner must not be able to change what "free" means
-// for every other customer. Gated instead by SCHEDMATE_ADMIN_EMAILS (comma-separated; empty/unset = nobody,
-// same shape as SCHEDMATE_OPERATORS in usage.mjs), checked against the signed-in user's email, 404 either way
-// so the route does not reveal itself to a non-admin. `admins` is threaded through createApp like `operators` is,
-// so tests can pass a list directly instead of mutating process.env.
 export function adminPlanRoutes(db, admins = (process.env.SCHEDMATE_ADMIN_EMAILS || '').split(',')) {
   const ok = new Set(admins.map(e => String(e).trim().toLowerCase()).filter(Boolean));
   const requireAdmin = (user) => { if (!user || !ok.has(String(user.email).toLowerCase())) throw new HttpError(404, 'Not found.'); };

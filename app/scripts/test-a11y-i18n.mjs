@@ -70,7 +70,7 @@ ok(en['ws.gt.g_activities'].includes('{n}') && id['ws.gt.g_activities'].includes
 
 // ---- UX-19: visible EN | ID toggle, palette command, bilingual search
 ok(src('views/LangPick.jsx').includes('export function LangToggle'), 'LangToggle exists');
-ok((src('views/Header.jsx').match(/<LangToggle /g) || []).length >= 1, 'the header shows the EN | ID toggle');
+ok(!(src('views/Header.jsx').match(/<LangToggle /g) || []).length && /<LangSettings/.test(src('views/Header.jsx')), 'language lives in Settings, not the header row');
 ok(CMD_LABELS['lang-id'] && /Indonesia/.test(CMD_LABELS['lang-id'][0]), 'palette has Interface language: Bahasa Indonesia');
 const cmds = src('workspace/logic/commands.js');
 ok(cmds.includes("id: 'lang-id'") && cmds.includes("'Alt+Shift+I'"), 'lang-id on Alt+Shift+I');

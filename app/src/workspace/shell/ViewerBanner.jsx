@@ -7,6 +7,7 @@ import { readEffective, bannerText, refusalText, capState, lockedTools } from '.
 import { G } from './glyphs.jsx';
 import { viewerWho, getSession, subscribe as subSession } from '../logic/loginGate.js';
 import { isViewOnly, viewerBanner, leaveViewer, subscribe } from '../logic/viewerMode.js';
+import { nextTrialBannerSnooze, trialBannerSnoozed, readTrialBannerSnooze, writeTrialBannerSnooze } from '../logic/trial.js';
 
 /** true while the app is read-only; re-renders on a role change and on View as / Back */
 export function useViewOnly() {
@@ -19,14 +20,24 @@ export const viewOnlyTitle = (off, key) => (off ? tr(trialExpired() ? 'trial.rea
 
 export default function ViewerBanner() {
   const off = useViewOnly(); const b = off ? viewerBanner() : null;
+  const expired = trialExpired();
+  const [hiddenUntil, setHiddenUntil] = React.useState(readTrialBannerSnooze);
+  React.useEffect(() => {
+    if (!trialBannerSnoozed(hiddenUntil)) { if (hiddenUntil) { setHiddenUntil(0); writeTrialBannerSnooze(0); } return undefined; }
+    const t = setTimeout(() => { setHiddenUntil(0); writeTrialBannerSnooze(0); }, Math.max(0, hiddenUntil - Date.now()));
+    return () => clearTimeout(t);
+  }, [hiddenUntil]);
   if (!b) return null;
+  if (expired && trialBannerSnoozed(hiddenUntil)) return null;
   const sess = getSession(), signed = !b.who && viewerWho(sess); // E-05: a viewer signed in at the login gate is named, with the lock
-  const text = trialExpired() ? tr('trial.banner') : b.who ? tr('ws.viewer.banner', { who: b.who }) : signed ? tr('ws.login.banner', { name: signed, role: tr('ws.login.role_viewer') }) : tr('ws.viewer.banner_anon');
+  const text = expired ? tr('trial.banner') : b.who ? tr('ws.viewer.banner', { who: b.who }) : signed ? tr('ws.login.banner', { name: signed, role: tr('ws.login.role_viewer') }) : tr('ws.viewer.banner_anon');
+  const dismiss = () => { const until = nextTrialBannerSnooze(); writeTrialBannerSnooze(until); setHiddenUntil(until); };
   return (
     <div role="status" data-testid="viewer-banner" style={{ margin: '8px 0 0', padding: '7px 14px', borderRadius: 12, background: 'var(--card-2)', color: '#3B2E0B', border: '1px solid #D9BC6E', fontSize: 12.5, display: 'flex', alignItems: 'center', gap: 10 }}>
       {signed ? <G n="lock" s={14} /> : null}
       <span style={{ flex: 1 }}>{text}</span>
       {b.who ? <button type="button" className="btn ghost" onClick={leaveViewer} data-testid="viewer-leave">{tr('ws.viewer.leave')}</button> : null}
+      {expired ? <button type="button" className="btn ghost" onClick={dismiss} aria-label={tr('ws.act.dismiss')} data-testid="viewer-banner-dismiss" style={{ padding: '2px 6px', lineHeight: 1 }}><G n="x" s={14} /></button> : null}
     </div>
   );
 }

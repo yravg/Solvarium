@@ -434,6 +434,9 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   eq(HN.groupPick('schedule', 'projects', {}), { g: 'schedule', tab: 'gantt' }, 'a group click leaves Plan and opens Gantt');
   eq(HN.groupPick('schedule', 'sim', {}), { g: 'schedule', tab: 'sim' }, 'a group click stays when that group is already open');
   eq(HN.groupPick('plan', 'gantt', { plan: 'data' }), { g: 'plan', tab: 'data' }, 'a group click returns to the last screen of that group');
+  eq(HN.groupPick('assist', 'projects', { assist: 'models' }), { g: 'assist', tab: 'agent' }, 'Assist opens the agent, not the Models settings page remembered earlier');
+  eq(HN.groupPick('assist', 'models', {}), { g: 'assist', tab: 'agent' }, 'Assist leaves AI Provider Accounts for the agent');
+  eq(HN.groupTarget('assist', { assist: 'models' }), 'agent', 'a remembered Models screen is not where Assist lands');
   eq(HN.groupTarget('plan', {}), 'projects', 'no memory: the first screen of the group');
   eq(HN.groupTarget('plan', { plan: 'data' }), 'data', 'opens the last used screen of the group'); eq(HN.groupTarget('plan', { plan: 'risk' }), 'projects', 'a remembered screen of another group is ignored');
   eq(HN.rememberLast({ plan: 'dash' }, 'timecost'), { plan: 'dash', schedule: 'timecost' }, 'the screen you open is remembered under its group (Resources folded into Schedule, ADR 0009)'); eq(HN.rememberLast({ plan: 'dash' }, 'projects'), { plan: 'projects' }, 'the home is the first screen of Plan');

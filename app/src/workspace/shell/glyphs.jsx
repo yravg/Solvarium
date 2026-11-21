@@ -10,6 +10,7 @@ const PATHS = {
   sparksync: '<path d="M12 8l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z"/><path d="M4 12a8 8 0 0 1 13.5-5.8L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.5 5.8L4 15.5M4 20v-4.5h4.5"/>',
   bars: '<path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/>',
   filter: '<path d="M3 5h18l-7 8v6l-4-2v-5z"/>',
+  clearf: '<path d="M3 4h18l-7 8.5V20l-4-2v-5.5z"/><path d="M15 15l6 6M21 15l-6 6"/>',
   display: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
   tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>',
   check: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
@@ -91,7 +92,7 @@ export const hueOf = (k) => HUES[[...String(k)].reduce((h, c) => (h * 31 + c.cha
 // owner 2026-11-04: one colour standard for every icon. A stroke glyph with a coloured twin draws the twin; window chrome (chevrons, close, panes, menu, more, max, plus/minus) stays a line.
 const COLOUR = {
   search: 'find', gantt: 'gantt', cal: 'calendar', undo: 'undo', save: 'layout-save', calc: 'schedule', level: 'level', cpm: 'trace-logic', help: 'help',
-  link: 'link', unlink: 'unlink', trash: 'delete', print: 'print', folder: 'project-open', filter: 'filter', users: 'users', doc: 'report-run', check: 'checker',
+  link: 'link', unlink: 'unlink', trash: 'delete', print: 'print', folder: 'project-open', filter: 'filter', clearf: 'clearf', users: 'users', doc: 'report-run', check: 'checker',
   tree: 'wbs', org: 'obs', views: 'layout-open', clip: 'attach', attach: 'attach', bars: 'res-profile',
   peaks: 'g-peaks', trend: 'g-trend', dollar: 'g-dollar', spark: 'g-spark', sparksync: 'g-spark', play: 'g-play', pause: 'g-pause', flag: 'g-flag', clock: 'g-clock',
   bell: 'g-bell', eye: 'g-eye', key: 'g-key', lock: 'g-lock', shield: 'g-shield', history: 'g-history', info: 'g-info', alert: 'g-alert', tag: 'g-tag', note: 'g-note',

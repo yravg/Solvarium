@@ -6,7 +6,8 @@ import { createServer } from 'node:http';
 import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
-import { setPlan, auditLog } from '../../server/plans.mjs';
+import { setPlan, auditLog, canPlanPreview, applyPlanPreview, PLAN_PREVIEW_MODES, OWNER_PLAN_PREVIEW_EMAILS } from '../../server/plans.mjs';
+import { trialState } from '../src/workspace/logic/trial.js';
 import { openRemoteStorage } from '../src/projects/remoteStorage.js';
 import * as E from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.js';
@@ -203,6 +204,28 @@ try {
   ok((await call('PUT', '/api/admin/plans/free', { activeLimit: 'x', archivesPerWeek: 2 }, admin)).status === 400, 'a non-numeric limit is refused (400)');
   ok((await call('PUT', '/api/admin/plans/bogus', { activeLimit: 1, archivesPerWeek: 1 }, admin)).status === 404, 'an unknown tier is refused (404)');
   await call('PUT', '/api/admin/plans/free', { activeLimit: 2, archivesPerWeek: 2 }, admin); // restore: the rest of this file assumes the seeded free plan
+
+  console.log('plan preview (owner email / SCHEDMATE_ADMIN_EMAILS)');
+  ok(OWNER_PLAN_PREVIEW_EMAILS.includes('enrico.diofano.m@gmail.com'), 'the owner email is always allowed to preview plans');
+  ok(canPlanPreview('enrico.diofano.m@gmail.com', []) && canPlanPreview('Admin@Example.com', ['admin@example.com']) && !canPlanPreview('ana@example.com', ['admin@example.com']), 'owner email and listed admins may preview; others may not');
+  ok((await call('POST', `/api/orgs/${org}/plan/preview`, { mode: 'expired' }, ana)).status === 404, 'a non-preview account gets 404 for plan preview');
+  const adminMe0 = await call('GET', '/api/auth/me', null, admin);
+  ok(adminMe0.status === 200 && adminMe0.body.planPreview === true, '/api/auth/me carries planPreview for an allowed email');
+  let adminOrgId = (adminMe0.body.orgs.find(o => o.role === 'owner') || {}).id;
+  if (!adminOrgId) adminOrgId = (await call('POST', '/api/orgs', { name: 'Admin Org' }, admin)).body.id;
+  const expired = await call('POST', `/api/orgs/${adminOrgId}/plan/preview`, { mode: 'expired' }, admin);
+  ok(expired.status === 200 && expired.body.plan === 'free' && expired.body.mode === 'expired', 'expired preview sets free + past trial end');
+  const orgRow = (await call('GET', '/api/auth/me', null, admin)).body.orgs.find(o => String(o.id) === String(adminOrgId));
+  ok(orgRow && trialState(orgRow).state === 'expired', 'after expired preview the org reads as trial expired');
+  const live = await call('POST', `/api/orgs/${adminOrgId}/plan/preview`, { mode: 'trial' }, admin);
+  ok(live.status === 200 && trialState({ plan: live.body.plan, trialEndsAt: live.body.trialEndsAt }).state === 'trial', 'trial preview restores an active free trial');
+  const pro = await call('POST', `/api/orgs/${adminOrgId}/plan/preview`, { mode: 'pro' }, admin);
+  ok(pro.status === 200 && pro.body.plan === 'pro' && pro.body.trialEndsAt == null, 'pro preview clears the trial end');
+  ok((await call('POST', `/api/orgs/${adminOrgId}/plan/preview`, { mode: 'bogus' }, admin)).status === 400, 'an unknown preview mode is refused');
+  ok((await call('POST', `/api/orgs/${org}/plan/preview`, { mode: 'pro' }, admin)).status === 404, 'preview on another organisation is not found');
+  ok(PLAN_PREVIEW_MODES.join(',') === 'trial,expired,free,plus,pro,team', 'six preview modes');
+  const applied = await applyPlanPreview(db, { accountId: Number(adminOrgId), user: 'admin@example.com', mode: 'plus', now: Date.parse('2026-10-05T09:00:00Z') });
+  ok(applied.plan === 'plus' && applied.trialEndsAt == null, 'plus preview clears the trial end date');
 
   console.log('who may act');
   const view = await browser(vi, org);

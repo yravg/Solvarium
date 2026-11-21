@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
-import { TRIAL_DAYS, daysLeft, isExpired, isPaid, trialState, showTrialShelf } from '../src/workspace/logic/trial.js';
+import { TRIAL_DAYS, daysLeft, isExpired, isPaid, trialState, showTrialShelf, TRIAL_BANNER_SNOOZE_MS, nextTrialBannerSnooze, trialBannerSnoozed, readTrialBannerSnooze, writeTrialBannerSnooze, TRIAL_BANNER_SNOOZE_KEY } from '../src/workspace/logic/trial.js';
 import { getRole, setRole, setTrial, getTrial, trialExpired, roleFromMe, trialFromMe } from '../src/projects/role.js';
 import { cannotEditReason } from '../src/workspace/logic/appOps.js';
 import { ROUTES } from '../src/workspace/logic/hostedApi.js';
@@ -36,6 +36,15 @@ console.log('trial.js');
   ok(showTrialShelf(org, T0 + 2 * DAY) === true, 'the Trial projects shelf shows during the free trial');
   ok(showTrialShelf({ state: 'trial', daysLeft: 12, endsAt: end }) === true, 'the shelf also reads the trial state the header already holds');
   ok(!showTrialShelf(org, T0 + 15 * DAY) && !showTrialShelf({ plan: 'pro', trialEndsAt: end }, T0) && !showTrialShelf({ plan: 'free' }, T0) && !showTrialShelf(null, T0) && !showTrialShelf({ state: 'expired', daysLeft: 0, endsAt: end }) && !showTrialShelf({ state: 'paid', daysLeft: null, endsAt: null }) && !showTrialShelf({ state: 'none', daysLeft: null, endsAt: null }), 'paid, expired, and no-trial accounts hide the shelf');
+  ok(TRIAL_BANNER_SNOOZE_MS === 5 * 60 * 1000, 'the expired-trial banner reappears after 5 minutes');
+  ok(nextTrialBannerSnooze(T0) === T0 + TRIAL_BANNER_SNOOZE_MS, 'dismiss stores now + 5 minutes');
+  ok(trialBannerSnoozed(T0 + TRIAL_BANNER_SNOOZE_MS, T0) && !trialBannerSnoozed(T0 + TRIAL_BANNER_SNOOZE_MS, T0 + TRIAL_BANNER_SNOOZE_MS) && !trialBannerSnoozed(0, T0), 'snoozed while before the deadline, visible at and after it');
+  const bag = new Map();
+  const store = { getItem: (k) => (bag.has(k) ? bag.get(k) : null), setItem: (k, v) => bag.set(k, String(v)), removeItem: (k) => bag.delete(k) };
+  writeTrialBannerSnooze(T0 + 1000, store);
+  ok(bag.get(TRIAL_BANNER_SNOOZE_KEY) === String(T0 + 1000) && readTrialBannerSnooze(store) === T0 + 1000, 'session store keeps the snooze deadline');
+  writeTrialBannerSnooze(0, store);
+  ok(!bag.has(TRIAL_BANNER_SNOOZE_KEY) && readTrialBannerSnooze(store) === 0, 'clearing the snooze removes the key');
 }
 
 console.log('role store');

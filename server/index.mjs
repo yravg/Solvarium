@@ -19,7 +19,7 @@ import { createLinkSnap } from './linkSnap.mjs';
 import { streamChat } from '../app/modelsetup.mjs';
 import { createAccount, accountRoutes } from './account.mjs';
 import { createUsage, usageRoutes } from './usage.mjs';
-import { planRoutes, adminPlanRoutes } from './plans.mjs';
+import { planRoutes, adminPlanRoutes, canPlanPreview } from './plans.mjs';
 import { billingRoutes } from './billing/routes.mjs';
 import { createAudit, auditRoutes } from './audit.mjs';
 import { createOperator, operatorRoutes } from './operator.mjs';
@@ -131,7 +131,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
   const adminSet = new Set(admins.map(e => String(e).trim().toLowerCase()).filter(Boolean));
   // the Secure flag follows the request (res.secureCookie, set per request before any route runs)
   const cookieOf = (session, res) => `${COOKIE}=${session}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${30 * 86400}${res && res.secureCookie != null ? res.secureCookie : secureFor(null, appUrl)}`;
-  const sessionPayload = async (user) => ({ user: { id: user.id, email: user.email, name: user.name }, orgs: await auth.orgsOf(user) });
+  const sessionPayload = async (user) => ({ user: { id: user.id, email: user.email, name: user.name }, orgs: await auth.orgsOf(user), planPreview: canPlanPreview(user.email, admins) });
   const routes = [
     ['GET', /^\/health$/, () => ({ ok: true, version: VERSION, commit: COMMIT })],
     ['POST', /^\/api\/auth\/link$/, async ({ body }) => auth.requestLink(body.email)],
@@ -224,7 +224,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ...folderRoutes(folders),
     ...accountRoutes(account),
     ...usageRoutes(usage),
-    ...planRoutes(db, auth), // T-14-12: slot counter, import gate, archive / un-archive
+    ...planRoutes(db, auth, admins), // T-14-12: slot counter, import gate, archive / un-archive; plan preview for owner emails
     ...adminPlanRoutes(db, admins), // instance-level: edit what a tier's numbers are (SCHEDMATE_ADMIN_EMAILS), never the per-org ROLES
     ...billingRoutes(db, auth, { now, appUrl, ledger: chat.ledger, sandboxPay: chat.sandbox, ...billingOpts }), // D3: checkout (Xendit / Paddle / sandbox by country), billing summary, provider webhooks
     ...auditRoutes(audit),   // append-only audit trail: POST / GET /api/orgs/:org/audit

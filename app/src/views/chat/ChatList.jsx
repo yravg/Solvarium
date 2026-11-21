@@ -42,6 +42,7 @@ export default function ChatList({ app, v, onOpen, onNew }) {
   const [query, setQuery] = React.useState('');
   const [menu, setMenu] = React.useState(null), [sure, setSure] = React.useState(false), [renaming, setRenaming] = React.useState(null);
   const [pending, setPending] = React.useState(null); // { id, title } waiting for its delete (Undo)
+  const [olderMore, setOlderMore] = React.useState(false);
   const [rev, setRev] = React.useState(0);
   const timer = React.useRef(null), pend = React.useRef(null);
   const runs = React.useSyncExternalStore(R.subscribe, () => R.runningSessions().join('|'), () => '');
@@ -123,11 +124,21 @@ export default function ChatList({ app, v, onOpen, onNew }) {
       {L.search ? <>
         <div className="hc-gl" role="status">{items.length === 1 ? tr('ws.chat.g_result1', { q: query.trim() }) : tr('ws.chat.g_results', { n: items.length, q: query.trim() })}</div>
         {items.length ? items.map(row) : <div className="hc-none">{tr('ws.chat.none_match')}<button type="button" className="home-link" onClick={() => { setQuery(''); if (v.onAgSessionNew) v.onAgSessionNew(); onNew(); }}>{tr('ws.home.side_new_chat')}</button></div>}
-      </> : L.groups.map(g => (
-        <SideFold key={g.key} id={g.key} user={user} label={tr(GROUP[g.key])} defaultOpen={g.key !== 'archived'} className="hc-gl">
-          {g.items.map(row)}
-        </SideFold>
-      ))}
+      </> : L.groups.map(g => {
+        const older = g.key === 'older' ? H.olderFold(g.items, {
+          expanded: olderMore || g.items.slice(H.OLDER_PREVIEW).some(r => r.active),
+        }) : null;
+        const rows = older ? older.items : g.items;
+        return (
+          <SideFold key={g.key} id={g.key} user={user} label={tr(GROUP[g.key])} defaultOpen={g.key !== 'archived'} className="hc-gl">
+            {rows.map(row)}
+            {older && older.more ? (
+              <button type="button" className="hc-more" data-testid="home-side-older-more"
+                aria-label={tr('ws.chat.g_older_more')} onClick={() => setOlderMore(true)}>…</button>
+            ) : null}
+          </SideFold>
+        );
+      })}
     </div>
     {pending ? (
       <div className="hc-toast" role="status" data-testid="home-chat-undo-toast">

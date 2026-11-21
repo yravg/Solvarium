@@ -3,7 +3,7 @@ import ParityBadge from '../projects/ParityBadge.jsx';
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import ContextMenu from '../workspace/quick/ContextMenu.jsx';
-import { LangPick, LangSettings, LangToggle } from './LangPick.jsx';
+import { LangSettings } from './LangPick.jsx';
 import { SheetAskSetting, LearnedExport } from './SheetPick.jsx';
 import AccountSettings from './AccountSettings.jsx';
 import AccountMenu from './AccountMenu.jsx';
@@ -59,7 +59,7 @@ function ModelReadout({ c, onSetup, short }) {
         {(on.length ? on : [null]).map((o, i) => short
           ? <span key={i} className="hdr-dot" data-on={o ? '1' : '0'} aria-hidden="true" title={o ? o.label : undefined}>&bull;</span> // the mock's "• Sonnet": one bullet per connected provider, green when connected
           : <span key={i} data-on={o ? '1' : '0'} aria-hidden="true" title={o ? o.label : undefined} style={{ display: 'inline-block', width: 7, height: 7, borderRadius: '50%', marginRight: 4, background: o ? '#3FB27F' : 'transparent', boxShadow: o ? undefined : 'inset 0 0 0 1.5px #7D8F86' }} />)}
-        {short ? <> <span className="hdr-model-t">{(model || full).replace(/^Claude\s+/, '').replace(/\s*\(.*\)$/, '')}</span></> : model || full}</button>
+        {short ? <> <span className="hdr-model-t">{(model || full).replace(/^Claude\s+/, '').replace(/^[^/\s]+\//, '').replace(/\s*\(.*\)$/, '')}</span></> : model || full}</button>
       {open ? (
         <div className="export-menu" role="dialog" aria-label={tr('modelsetuptab.readout_title')} data-testid="model-readout-panel" style={{ width: 280 }}>
           <div className="menu-hd">{tr('modelsetuptab.readout_title')}</div>
@@ -104,7 +104,7 @@ function SettingsMenu({ app }) {
   React.useEffect(() => open ? dismissOn(document, (t) => !!(root.current && root.current.contains(t)), (why) => { setOpen(false); if (why === 'esc' && btn.current) btn.current.focus(); }) : undefined, [open]);
   return (
     <div ref={root} style={{ position: 'relative' }}>
-      <button type="button" ref={btn} className="avatar" data-testid="settings-toggle" title={tr('shell.settings')} aria-label={tr('shell.settings')} aria-expanded={open ? 'true' : 'false'} onClick={() => setOpen(o => !o)} style={{ border: 0, cursor: 'pointer' }}>SM</button>
+      <button type="button" ref={btn} className="btn icon" data-testid="settings-toggle" title={tr('shell.settings')} aria-label={tr('shell.settings')} aria-expanded={open ? 'true' : 'false'} onClick={() => setOpen(o => !o)}><G n="gear" s={14} /></button>
       {open ? <div className="export-menu" data-testid="settings-panel" style={{ width: 260, maxHeight: 'calc(100vh - 70px)', overflowY: 'auto' }}><div className="menu-hd">{tr('shell.settings')}</div><button type="button" className="export-item" data-testid="settings-open-page" onClick={() => { setOpen(false); openSettings(app, 'general'); }}>{tr('ws.set.all')}</button><SaveSettings app={app} /><LangSettings /><SheetAskSetting /><LearnedExport /><AccountSettings /><button type="button" className="export-item" data-testid="settings-aicap" onClick={() => { setOpen(false); openSettings(app, 'agents'); }}>{tr('ws.aic.nav')}</button><button type="button" className="export-item" data-testid="settings-agent-access" title={tr('ws.hdr.agent_access_tip')} onClick={() => { setOpen(false); app.wsOpen('F173'); }}>{tr('ws.hdr.agent_access')}</button><button type="button" className="export-item" data-testid="settings-team" title={tr('team.open_tip')} onClick={() => { setOpen(false); window.location.hash = '#tab=team'; }}>{tr('team.open')}</button><button type="button" className="export-item" data-testid="settings-help" onClick={() => { setOpen(false); openHelp('help'); }}>{tr('ws.hdr.help_in_menu')}</button></div> : null}
     </div>
   );
@@ -192,8 +192,9 @@ export default function Header({ v, pv, app }) {
         <div className="gt-row">
           <BrandLogo id="sv-g-hdr" />
           <div className="vrule" />
-          <div style={{ position: 'relative', minWidth: 96, flex: '0 1 auto' }}>
+          <div className="switcher-box" style={{ position: 'relative', minWidth: 96, flex: '0 1 auto', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <button onClick={v.onSwitchToggle} className={'pill on switcher' + (v.switchOpen ? ' open' : '')} title="Switch project or dataset" data-testid="switcher">{v.switchLabel} <G n="chevd" s={12} /></button>
+            {pv && pv.activeCutoff ? <VersionPicker pv={pv} /> : null}
             {v.switchOpen ? (
               <div className="export-menu left" data-testid="switch-menu" style={{ width: 340 }}>
                 {v.switchGroups.map(g => (
@@ -247,7 +248,6 @@ export default function Header({ v, pv, app }) {
             {v.moreOpen ? <Menu items={v.moreItems} testid="more" /> : null}
           </div>
           <button type="button" onClick={() => openHelp('help')} className="btn ghost" data-testid="help-link" title={tr('help.help_link_title')}>{tr('help.help')}</button>
-          <LangPick testid="header-lang-pick" />
           <ModelReadout c={v.agChat} onSetup={v.onAgOpenModels} />
           <SettingsMenu app={app} />
           <AccountMenu app={app} />
@@ -262,7 +262,7 @@ export default function Header({ v, pv, app }) {
           </div></>}
           <div className="spacer" />
           {v.classText ? <span className="tag" title="Detected problem class">{v.classText}</span> : null}
-          {pv && pv.activeCutoff ? <VersionPicker pv={pv} /> : <span className="gt-status">{v.engineStatus}</span>}
+          {pv && pv.activeCutoff ? null : <span className="gt-status">{v.engineStatus}</span>}
           {app && app.wsOpen ? <LayoutMenu app={app} /> : null}
         </div>
       </div>
@@ -309,7 +309,6 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
     v.playChip ? <button key="play" type="button" onClick={v.playChip.onClick} className="pill on" data-testid="header-playback" title="Time–Cost playback day · open Time–Cost">{v.playChip.label}</button> : null,
     v.viewChips ? <div key="view" className="seg" title="Show / export the CPM (unleveled) or the AIRL leveled schedule" data-testid="view-chips">{v.viewChips.map(c => <button key={c.key} onClick={c.onClick} className={'pill' + (c.on ? ' on' : '')}>{c.label}</button>)}</div> : null,
     v.domainBadge ? <span key="domain" className="tag" title={v.domainBadge.sub} style={{ background: v.domainBadge.bg, color: v.domainBadge.color, borderColor: 'transparent' }}>{v.domainBadge.icon} {v.domainBadge.label}</span> : null,
-    pv && pv.activeCutoff ? <VersionPicker key="ver" pv={pv} /> : null,
     v.importError ? <div key="imperr" style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--bad-ink)', maxWidth: 230, lineHeight: 1.35 }}>{v.importError}</div> : null,
   ].filter(Boolean);
   return (
@@ -321,8 +320,9 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
       <div className="gt-island">
         <div className="gt-row" data-tauri-drag-region>
           <BrandLogo id="sv-g-hdr" />
-          <div className="switcher-box" style={{ position: 'relative', minWidth: 96, maxWidth: 280, flex: '1 1 160px' }}>
+          <div className="switcher-box" style={{ position: 'relative', minWidth: 96, maxWidth: 420, flex: '1 1 220px', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <button onClick={v.onSwitchToggle} className={'pill on switcher' + (v.switchOpen ? ' open' : '')} title={tr('ws.hdr.switch_tip') + ': ' + projPill(v.switchLabel, app)} aria-label={tr('ws.hdr.switch_tip') + ': ' + projPill(v.switchLabel, app)} onContextMenu={(e) => { if (!pv) return; e.preventDefault(); setPillMenu(true); }} data-testid="switcher"><G n="folder" s={14} /><span className="hdr-proj" data-testid="switcher-name">{projPill(v.switchLabel, app)}</span><G n="chevd" s={12} /></button>
+            {pv && pv.activeCutoff ? <VersionPicker pv={pv} /> : null}
             {pillMenu && pv ? <>
               <div className="menu-backdrop" onClick={() => setPillMenu(false)} onContextMenu={(e) => { e.preventDefault(); setPillMenu(false); }} />
               <div className="export-menu left" role="menu" data-testid="switcher-context" onClick={() => setPillMenu(false)} onKeyDown={(e) => { if (e.key === 'Escape') setPillMenu(false); }}>
@@ -378,7 +378,6 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
           </div>
           <button type="button" onClick={() => openHelp('help')} className="btn icon" data-testid="help-link" title={tr('help.help_link_title')} aria-label={tr('help.help')}><G n="help" s={14} /></button>
           <ModelReadout c={v.agChat} onSetup={v.onAgOpenModels} short />
-          <LangToggle testid="header-lang-toggle" />
           <SettingsMenu app={app} />
           <AccountMenu app={app} />
           <ChromeToggles where="row" />

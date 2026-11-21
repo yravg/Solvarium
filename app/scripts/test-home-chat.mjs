@@ -51,6 +51,17 @@ eq(H.matchParts('Delay Groundworks scenarios', 'delay'), [{ text: 'Delay', hit: 
 eq(H.matchParts('Piling start: delay by 5 days', 'DELAY'), [{ text: 'Piling start: ', hit: false }, { text: 'delay', hit: true }, { text: ' by 5 days', hit: false }], 'a match mid-title');
 eq(H.matchParts('abc', ''), [{ text: 'abc', hit: false }], 'no query: one plain part');
 
+// ---- Older side fold: first 5, then "…" for the rest (design feedback on home-side-fold-older)
+eq(H.OLDER_PREVIEW, 5, 'Older preview is 5');
+{
+  const many = [1, 2, 3, 4, 5, 6, 7].map(n => ({ id: 'o' + n }));
+  eq(H.olderFold(many), { items: many.slice(0, 5), more: 2 }, 'Older fold keeps 5 and reports the rest');
+  eq(H.olderFold(many, { expanded: true }), { items: many, more: 0 }, 'expanded Older fold shows every row');
+  eq(H.olderFold(many.slice(0, 3)), { items: many.slice(0, 3), more: 0 }, 'under the cap: no more button');
+}
+ok(src('views/chat/ChatList.jsx').includes('home-side-older-more') && src('views/chat/ChatList.jsx').includes('olderFold'), 'ChatList wires Older "…" to olderFold');
+eq(chat.en['ws.chat.g_older_more'], 'Show more older chats', 'Older "…" aria-label');
+
 // ---- CHS-003: the session store renames (kept over later saves) and archives
 {
   const mem = new Map(); const st = { getItem: k => mem.get(k) || null, setItem: (k, v) => mem.set(k, v) };

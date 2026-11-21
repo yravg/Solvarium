@@ -62,11 +62,14 @@ if (dlg) {
   ok(t === 'more-toggle', 'closing the modal returns focus to where it was: ' + t);
 } else ok(false, 'Ctrl+K opened no aria-modal dialog');
 
-// ---- UX-19 + UX-18: EN | ID toggle and Indonesian screens
-const tgl = pg.locator('[data-testid="header-lang-toggle"]');
-ok(await tgl.count() === 1 && await tgl.isVisible() && (await tgl.innerText()) === 'EN', 'the language pill (EN) is visible in the header');
-await tgl.click(); await pg.waitForTimeout(800);
-ok((await pg.locator('[data-testid="header-lang-toggle"]').innerText()) === 'ID', 'the pill reads ID after one click');
+// ---- UX-19 + UX-18: language is in Settings; Indonesian screens
+ok(await pg.locator('[data-testid="header-lang-toggle"]').count() === 0, 'the header no longer shows the EN | ID pill');
+await pg.click('[data-testid="settings-toggle"]');
+await pg.waitForSelector('[data-testid="settings-panel"]', { timeout: 5000 });
+ok(await pg.locator('[data-testid="settings-language"]').count() === 1, 'Settings carries the language list');
+await pg.click('[data-testid="settings-lang-id"]'); await pg.waitForTimeout(800);
+ok(await pg.locator('[data-testid="settings-lang-id"]').getAttribute('aria-pressed') === 'true', 'Bahasa Indonesia is selected in Settings');
+await pg.keyboard.press('Escape'); await pg.waitForTimeout(300);
 const DENY = ['Total cost', 'Optimize ▸', 'Ask agent to accelerate', 'Rules (built-in)', 'links on', 'WBS on', 'ACTIVITY', 'CHANGE', 'Activities', 'Timeline', 'Materials', 'resource-feasible', 'capacity-blind', 'Hello! Talk', 'Drag Lab', 'How it works'];
 for (const [tab, extra] of [['gantt', []], ['agent', []], ['dash', []]]) {
   await pg.goto(URL + '/#tab=' + tab); await pg.waitForTimeout(2500);
@@ -76,7 +79,9 @@ for (const [tab, extra] of [['gantt', []], ['agent', []], ['dash', []]]) {
 }
 const bantuan = await pg.evaluate(() => [...document.querySelectorAll('button,[role=tab],[role=menuitem]')].filter(x => x.getClientRects().length && x.textContent.trim() === 'Bantuan').length);
 ok(bantuan <= 1, 'only one visible control is named Bantuan (' + bantuan + ')');
-await pg.locator('[data-testid="header-lang-toggle"]').click(); await pg.waitForTimeout(500);
+await pg.click('[data-testid="settings-toggle"]');
+await pg.click('[data-testid="settings-lang-en"]'); await pg.waitForTimeout(500);
+await pg.keyboard.press('Escape'); await pg.waitForTimeout(300);
 
 // ---- UX-21 / UX-24: no text under 11px, no unnamed icon-only buttons on the Gantt screen
 await pg.goto(URL + '/#tab=gantt'); await pg.waitForTimeout(2500);
