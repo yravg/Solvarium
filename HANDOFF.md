@@ -217,3 +217,11 @@ A post every day, built in a Sunday batch by an agent team (strategist, builders
 - `main` goes live from the VPS: `deploy/autodeploy.sh` (deploy user, `schedmate-autodeploy.timer` every 5 min) gates origin/main with `npm test` in `/opt/schedmate/main/gate`, then `deploy.sh main <sha>`; red commits are recorded in `autodeploy.red` and skipped. Hold file, log and install: `docs/ops/DEPLOY.md` section 3a; `bootstrap.sh` installs it on a new VPS.
 - Verified: `test:deploy` (new autodeploy behaviour checks: green deploys, live skipped, red never deploys, hold, red cleared), `test:pl2-optim`, `test:ci-suites`; fast gate 339/339 before the run was stopped for low memory (no failure).
 - Open, needs owner (no sudo for dev): the one-time install in DEPLOY.md 3a, then `sudo systemctl start schedmate-autodeploy`. Until then production stays on `456fdda`.
+
+## 2026-11-21 — agent document skills PRD and speed test (ADS)
+
+- Owner asked to use anthropics/skills (pin `2c5958ec`) for agent doc / pdf / excel / ppt work, asked whether LibreOffice is needed or a Rust port, and wants the in-app agent to load and run skills visibly like Claude chat, with uiux.yraveragehub.io components.
+- Facts: the four Office skills are Apache 2.0 at the pin and Anthropic keeps updating them (`1780c5e5` 14 Nov, `e4bb5d96` 16 Nov). No Rust port exists; IronCalc, `gridcraft-calc` and office2pdf cover parts.
+- Speed test `tools/bench-docskills` (synthetic files, LibreOffice 26.2.2 AppImage in the session scratchpad, no sudo): warm LibreOffice recalc 449 ms vs IronCalc 1321, gridcraft-calc 2656, cold LibreOffice 2806; office2pdf renders docx / pptx in about 450 ms vs warm LibreOffice 720-805 ms, but leaves formula cells blank and wraps lines differently. All recalcs give identical values. Table and conclusions in the PRD.
+- PRD `docs/requirements/agent-doc-skills.prd.md`, rows ADS-001..032 registered in the PRD record. Open with the owner: D1 typed tools vs model-written code, D2 Anthropic-hosted skills option, D3 renderer, D4 Python in the worker.
+- Not done: LibreOffice and the skill tools are not installed system-wide (dev has no sudo; ADS-001). Code Mode set for every VPS session in `~/.claude/settings.json` (backup `settings.json.bak-codemode`); this session itself ran without it.
