@@ -10,6 +10,8 @@ This folder is linked to the yraverage Hub project `schedmate-airlschedulingengi
 
 Edit on this checkout. `start.bat` is the local desk (http://localhost:33033). Production is https://solvarium.yraveragehub.io. Invoke `/solvarium-sync-push`: it follows `docs/ops/SYNC-LIVE.md`, pushes `main`, then runs the GitHub `deploy` workflow. A push alone does not start a runner. Do not use the DCS publish commands in this repo.
 
+At the end of every finished task or session in this repo, always include clickable preview links reachable over Tailscale (check the active dev server port and Tailscale IP/MagicDNS—currently `http://100.108.253.30:33033/` and `http://yraverage-hub.tail314bf8.ts.net:33033/`—ensuring the server is bound on the Tailscale interface, not only `127.0.0.1`) along with the production URL (`https://solvarium.yraveragehub.io`).
+
 ## Trust ladder
 
 Prove a change before you ask a person to review it. The order is the code, then `npm run test:rules` and `npm run typecheck`, then `npm run test:cpm-props`, `npm run test:engine`, and `npm run test:ui-props`, then this file. P6 parity matters. Do not add filler copy. Copy a feature's behaviour, not a competitor's source. A commit on `main` needs an `Evidence:` line. Comment lines may not grow (`docs/rules/RULES.md`). Do not edit `docs/statecharts/`.
