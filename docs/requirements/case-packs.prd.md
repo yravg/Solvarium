@@ -14,7 +14,7 @@ The owner wants Solvarium to be provably state of the art on public scheduling b
 - **Reference result**: what the literature or a proof says: a proven optimum, a best-known bound, or a published makespan, each with source and date.
 - **Proof gate**: a deterministic check, same seed and budget give the same number, that compares Solvarium's result with the reference result and a stated tolerance.
 - **Claim ladder** (what the UI may say): `reproduces` (equals a published value) > `at best-known` > `within x %` > `no claim`. The UI never shows a higher rung than the gate proved.
-- **Value objective**: an `objective` extension that scores a plan by project value, not only finish date. "OPVF" is local shorthand for the idea in Aguado Quintero's article "One Project, One Value Function" (LinkedIn, 6 May 2026), which calls it Value-Based Planning. The article has no formula, algorithm or dataset and defines no OPVF acronym or standard; the maths in 5a is our own, built on NPV, drag (Devaux) and scenario expectation, with SDPM (Liberzon) as related work. See 5a.
+- **Value objective**: an `objective` extension that scores a plan by project value, not only finish date. "OPVF" is local shorthand for the idea in Aguado Quintero's article "One Project, One Value Function" (LinkedIn, 6 May 2026), which calls it Value-Based Planning. The article's images give five formulas (5a) and a solar illustration, but no algorithm, dataset or OPVF acronym or standard. Our NPV, scenario and MCDA parts are adaptations of ours, not article formulas; SDPM (Liberzon) is related work. See 5a.
 
 ## 3. Decisions
 
@@ -51,7 +51,11 @@ Later slices (not in this spec): pack #2 job-shop (public instances); industry p
 
 ## 5a. Value objective (OPVF) tickets: second slice
 
-Sources (research package supplied by the owner from Grokbot, checked 2026-11-24; its arithmetic re-derived here and equal): S1 Aguado Quintero, LinkedIn 2026 (concept only); S2 Devaux, "The Drag Efficient", Defense AT&L 2012 (drag); S3 Liberzon et al., PMI 2008 (SDPM, success probability; cite, do not reproduce); S5 HM Treasury Green Book 2026 (principles only, not commercial rates); S6 UK Analysis Function MCDA guide 2024 (optional). The package's own build prompt for a separate `opvf` plugin in yra-skills is NOT approved and not part of this spec.
+Article formulas (visual transcription of the four article images, owner-supplied private bundle v0.2, 2026-11-25; the images are private study material and never enter this repo): `DRAG_i = ΔT_i` (days); `CI_i = P(activity i is critical)`, 0 <= CI_i <= 1; `pDRAG_i = CI_i x DRAG_i` (days); `V_d` = money impact per day; `ΔV_i = pDRAG_i x V_d`. The article's own solar illustration at V_d = 250,000 per day (currency not stated, so no "USD"): A has DRAG 10 d, CI 0.70, pDRAG 7 d, ΔV 1,750,000; B has DRAG 5 d, CI 0.20, pDRAG 1 d, ΔV 250,000. These are the author's illustrative numbers, not measured results. This session read the transcription, not the images themselves.
+
+Reading rule (from the bundle's audit): `CI x DRAG x V_d` is an article-defined screening exposure, not proven equal to expected delay, recoverable savings or incremental NPV. If DRAG already is an unconditional expected impact, multiplying by CI weights the probability twice. Exposures of different activities overlap and are never summed as savings or added to an NPV that already holds the same time effect. CI is not the probability that an intervention succeeds.
+
+Sources (research package supplied by the owner from Grokbot, checked 2026-11-24; its arithmetic re-derived here and equal): S1 Aguado Quintero, LinkedIn 2026 (the formulas above, in images); S2 Devaux, "The Drag Efficient", Defense AT&L 2012 (drag); S3 Liberzon et al., PMI 2008 (SDPM, success probability; cite, do not reproduce); S5 HM Treasury Green Book 2026 (principles only, not commercial rates); S6 UK Analysis Function MCDA guide 2024 (optional). The package's own build prompt for a separate `opvf` plugin in yra-skills is NOT approved and not part of this spec.
 
 Rules the value objective follows: dated cash-flow ledger, explicit rate and day-count, `NPV = sum(CF_k / (1+r)^((date_k - valuation_date)/Y))`; recompute schedule and economics per scenario before weighting (never value the average schedule); joint success = all targets in the same scenario, not a product of marginals; never add a delay charge on top of an NPV that already shifts the receipts; drag is a diagnostic from network recomputation, never summed as total savings; no invented rates, weights or capacities (a gap list instead); a resource conflict excludes an alternative.
 
@@ -63,12 +67,15 @@ Rules the value objective follows: dated cash-flow ledger, explicit rate and day
 | CASE-204 | Two-state risk (p 0.7 / 0.3, C 10 / 14) | E[V] base 81.6, C-only 94.2, B-only 72.6, both 96.6; P(T <= 16) = 0, 0.7, 0, 0.7; no alternative reaches a required 0.8 |
 | CASE-205 | `objective` extension "value" for the Case board and generative strategies (Pareto of value vs finish) | the board shows value, finish and the unmet-target flag; the order still replays through plain `airl()` |
 | CASE-206 | Invariance tests: zero rate = cash sum; scaling money scales value not schedule; input order irrelevant; internal transfers cancel only inside a declared boundary | all pass in Rust and equal the JS twin |
+| CASE-207 | Article formulas in `solvarium-value`: `pDRAG = CI x DRAG`, `ΔV = pDRAG x V_d`, always labelled "screening exposure" | the article's solar example gives pDRAG 7 d / 1,750,000 for A and 1 d / 250,000 for B; CI outside 0..1, negative or non-finite DRAG or V_d, missing currency or day unit are refused |
+| CASE-208 | Expectation-versus-proxy counterexample, synthetic, on the toy network (C = 10 normal, 14 delayed, p 0.7 / 0.3) | C has CI 1; drag 2 d normal and 6 d delayed, so E[drag] = 3.2 d versus the baseline-DRAG proxy 1 x 2 = 2 d; at 12 kUSD/day that is 38.4 versus 24 kUSD; the tool shows both and says they differ |
+| CASE-209 | Overlap guard: summing activity exposures is refused unless independence is declared with a reason; the sum is labelled "not savings" | summing A and B without the declaration is an error with a visible message |
 
 Honest limit: these fixtures are synthetic teaching cases, so they prove the arithmetic, not that value-based planning improves real projects. A real-case claim needs a pack with a reference result (section 4) and the claim ladder.
 
 ## 6. Open questions
 
-- OPVF: resolved enough to build (5a). The article itself was never read by this session (403); its content is known only through the Grokbot summary, so quote nothing from it. Owner decides whether a real case (not synthetic) should drive the first value pack, and whether SDPM success-probability trends join CASE-205.
+- OPVF: specified enough to build (5a). Open: whether a real case (not synthetic) should drive the first value pack, and whether SDPM success-probability trends join CASE-205. The separate OPVF plugin in yra-skills is being built by Cursor (owner, 2026-11-25); this repo does not build it.
 - Which published algorithms to list as the "state of the art" table for j30 / j60 / j120, and from which papers (needs a cited survey; not from memory).
 - Where case data lives: the repo already tracks j30 / j60 .sm under `app/public/uploads`; j120 is partial there.
 - Pass bars (tolerancePct) are first guesses; set after the first run.
@@ -79,6 +86,7 @@ A case pack may also ship a view, so a case can be seen as well as scored: a 3D 
 - Fits the manifest as is: a `windows` entry (sandboxed frame, placed in a ribbon group or the Case board) reads the project through scopes such as `schedule:read`; it never writes. Existing 3D work to reuse before building any: [ifc-bim-3d.prd.md](ifc-bim-3d.prd.md) (BIM / IFC).
 - Same rules as any pack: synthetic or public data only (D5), seeded and deterministic where it computes, accessible (keyboard, labels), and a visual claim never shows a result the gate did not prove.
 - Formats (owner, 2026-11-24): IFC (BIM), GIS, glTF (3D), and 2D maritime-style maps like HiFleet. Parsing, geometry and any heavy computation run in Rust (D7); the browser only draws. Each format is an `import.format` plus a view, one ticket each (CASE-1xx), IFC first because it exists already.
+- Reference (owner, 2026-11-25): github.com/bilawalsidhu/gods-eye-view, an MIT-licensed browser 3D globe of live public feeds (CesiumJS, Vite, Vue 3); renders behind real time with interpolation and dead reckoning, aircraft and ships by true heading. Unverified, from a model summary of its README: some of its data terms are restrictive (Cesium ion personal non-commercial, Google 3D tiles metered, some feeds non-commercial), so borrow patterns and read each source's licence before using any data. Open data to check first: OpenStreetMap, Natural Earth, Esri open data (owner mentioned ArcGIS open data).
 - Open: the 3D / map drawing library (it must take Rust-produced buffers), licence and source of HiFleet-style vessel data (AIS data is not free to redistribute; use synthetic or licensed data only, D5), and whether the Case board shows a thumbnail per pack.
 
 ## 7. Non-goals
