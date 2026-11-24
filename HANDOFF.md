@@ -230,3 +230,12 @@ A post every day, built in a Sunday batch by an agent team (strategist, builders
 - Uncommitted batches from earlier sessions claimed and finished: Gantt filter Clear/Undo/Redo (`filterHistory.js`, `test:focus-filters`), Home Older fold (5 + more), owner plan preview modes, trial banner 5‑minute snooze, Assist lands on agent not Models, language only in Settings, compact version strip next to the project pill, thin 3 px ribbon scrollbar.
 - Live already auto-deploys: `schedmate-autodeploy.timer` active; production was on `85467fd` before this push (T-CHROME-22 closed for deploy path).
 - Evidence: `node scripts/test-focus-filters.mjs`, `test-whatsnew`, `test-home-chat`, `test-trial`, `test-plan-api`, `test-ws-w2`, `test-ci-suites`, `test-i18n-parity-rows`.
+
+## 2026-11-24 — autodeploy unblocked, main live on fa7cc5d
+
+- Prod sat on 85467fd since 2026-11-21: autodeploy refused 3b1e3b240, 3a2a2fba2, 849c35a5d (gate red: test:shell ganttView.js 801 lines, test:safe 182 empty catches > 178, test:jsx-literals stale baseline entry).
+- 6b911d65f fixes the three gate reds (bestEffort with reasons in filterHistory, trial snooze, F65 client-link fallback; one blank line; baseline --update).
+- Gate then went green but the api container was unhealthy twice: 4a7550d03 made src/io/mpp.js import app/vendor/tsmpp, which the api/run images never copied (ERR_MODULE_NOT_FOUND). fa7cc5dab adds COPY app/vendor to both stages.
+- Verified: autodeploy log "deployed fa7cc5dab", /opt/schedmate/main/current = fa7cc5d, :8090/healthz commit fa7cc5d.
+- Open: preview :33102 not rebuilt (main checkout holds another agent's uncommitted engine-rs / hourKernel WIP). server/plans.mjs (from 4a7550d03) hard-codes an owner e-mail in a tracked file; owner to decide.
+
