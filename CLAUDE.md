@@ -74,6 +74,18 @@ Karpathy's four principles lead; the ponytail ladder serves them; terse prose is
 Never cut: input validation at trust boundaries, undo / version save, security checks, accessibility, errors the user can see.
 Prose: short and direct in commits and reports; never compress code, commands, paths, errors, security or irreversible warnings. UI strings stay normal product English. Before reporting, review your own diff for bloat (unused option, duplicate helper, speculative abstraction) and delete it.
 
+## Spec and architecture: mattpo practice (owner, 2026-11-25; applies to every session and subagent)
+
+Source: the `mattpo` plugin in `yravg/yra-skills` (pinned Matt Pocock skills plus a manager; PR #1, install `/plugin install mattpo@yra-skills`, run `/mattpo:mattpo-mode <outcome>`). Not Matt Pocock's own plugin and not an endorsement. Until it is installed in the session, follow the order below by hand and say so in the report.
+
+1. Clarify first (grill): one consequential question at a time with a recommended answer; do not ask what the repo, the PRD or a decision already answers.
+2. Spec before code for any new feature, add-in or architecture change: `docs/requirements/<name>.prd.md` with problem, glossary, decisions, tickets, open questions, non-goals. Glossary (domain words), decisions (ADR in `docs/decisions/`) and standards (this file, area `CLAUDE.md`) stay in separate places; a spec never restates a standard.
+3. Tickets are vertical slices, each ending in something a person can see or a command that proves it, in dependency order, with blockers named.
+4. Architecture work (deep modules, a hotspot report, a refactor) is proposed as a report; the owner picks. No scheduled or unrequested refactor.
+5. Implement test-first (failing test, then pass), review against a pinned diff base with standards and spec judged separately, hand off with a context packet (`STATE.md` and `HANDOFF.md` as today).
+6. Publishing, commit to main, merge, deploy, hook install and snapshot apply stay off until the owner asks. Report what was not checked.
+First spec written under this rule: `docs/requirements/case-packs.prd.md`.
+
 ## Session sync (sessions do not share memory — the repo does)
 
 - Start of a session: run `bash tools/session-start.sh` (branch vs origin, last commits, `STATE.md`, builds the Graft graph in the background), then read `STATE.md`, the newest sections of `HANDOFF.md` and `docs/WORKSPACE.md` (workspace contract: one descriptor per screen, lazy windows, `makeApi`). A session sees only what is pushed on its branch: check out `claude/determined-lamport-360cmn` (or the default branch once it is merged).
