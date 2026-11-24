@@ -20,7 +20,7 @@ Status: PROPOSAL. No canonical document (CLAUDE.md, AGENTS.md, STATE.md, docs/ar
 | `npx tsc --pretty false --noEmit -p tsconfig.json` (`typecheck`) | exit 0 |
 | Every `test:*`, `bench:*`, `typecheck`, `coverage` name mentioned in CLAUDE.md, AGENTS.md, STATE.md, docs/WORKFLOW.md, docs/architecture/*, area CLAUDE.md files | all exist in `app/package.json` (`test:ws-` in two files is a prefix, not a script) |
 | Every backticked path and markdown link in those files | all exist except gitignored local files (`*.local.json`, `app/coverage/`, build outputs) and two real issues in section 3 |
-| Fast gate `node scripts/run-suites.mjs` | see the report in chat (running when this file was written) |
+| Fast gate `node scripts/run-suites.mjs` (= `npm test`) | exit 1 after 299 s: 383 of 385 suites pass, 2 fail: `test:engine-rs` and `test:rust-check`. Cause, from the log: `rustc 1.97.0 is not supported ... requires rustc 1.99` (engine-rs pins `rust-version = "1.99"`; CI and the Dockerfile use 1.99.1). An environment gap, not a code regression; the two suites need Rust 1.99.1. Run while two benchmark jobs shared the CPU |
 
 Not verified: `npm run test:ui-props` and `bench:gate` (browser and long runs), AGENTS.md live URLs and the Tailscale address, behaviour claims inside docs/architecture/*.md beyond file existence, and anything needing the owner's real client files (`AIRL_P6_DIR`).
 
@@ -33,7 +33,7 @@ Not verified: `npm run test:ui-props` and `bench:gate` (browser and long runs), 
 4. CLAUDE.md "CI rule" reads as if `.github/workflows/test.yml` always runs. It is `workflow_dispatch` only (owner 2026-11-20, Actions minutes ran out); the real gate is `deploy/autodeploy.sh` (runs `npm test` before a production deploy) and local runs.
 5. CLAUDE.md "GridCraft upstream" names `tools/build-crafts.mjs`; it does not exist in this repo (it lives in the other repo). Reads as a path here.
 6. `docs/ARCHITECTURE.md` is titled "SchedMate architecture" and `docs/architecture/README.md` calls it "older material kept in place". Naming differs across docs (SchedMate / Solvarium); the brand note exists (`docs/brand/README-rebrand.md`) but a reader has no glossary to settle it.
-7. Setup commands are machine-specific: `start.bat`, `stop.bat`, `E:\devSchedule\wt-*`, `$HOME/AppData/Local/ms-playwright`, "the npm shim is broken: run node scripts/...". Nothing states the Node version (CI uses 24; I verified on 22.23.5) or the install command (`npm ci`) for a Linux or fresh session.
+7. Setup commands are machine-specific: `start.bat`, `stop.bat`, `E:\devSchedule\wt-*`, `$HOME/AppData/Local/ms-playwright`, "the npm shim is broken: run node scripts/...". Nothing states the Node version (CI uses 24; I verified on 22.23.5), the install command (`npm ci`), or that two fast-gate suites need Rust 1.99.1 (this container has 1.97.0 and they fail on it) for a Linux or fresh session.
 
 **Contradictions**
 1. CLAUDE.md "Learned rules": commit directly to main and push to live, without PRs, and do it after 10 minutes without a reply. The mattpo rule I added on 2026-11-25 (item 6: "commit to main ... stay off until the owner asks") **contradicts it**. My edit is on the PR branch only; I recommend rewording mine to defer to that rule (section 7, step 2).
