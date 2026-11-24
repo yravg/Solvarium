@@ -38,3 +38,5 @@ Watch, do not build yet: Wheatley (job-shop GNN).
 ## Handwired study (2026-10-31)
 
 Studied `chenglou/handwired` for the surface map. Skip the runtime: it is a research Float32 relu and matrix runtime in a private package and has no DOM fit. The link to quran.oyenza.com is unconfirmed (the site answers 403, its metrics are unverified). Two ideas were adopted in the surface map: an independent oracle (exact id match) and every limit reports its fallback. Worth measuring only: `:has()` cost (about 19 rules, `.ws-center:has(.ws-bottom.max)` in `shell-bottom.css`) with a Gantt scroll trace, alternating before and after, medians.
+
+Spec for benchmark and industry add-ins: `docs/requirements/case-packs.prd.md` (CASE-001 to 006). Step 2 here failed its gate on 2026-11-24; see docs/handoff/learning-models.md.
