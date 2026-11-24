@@ -33,3 +33,5 @@ Related plans: [../plans/phases-0-3.plan.md](../plans/phases-0-3.plan.md), [../p
 New PRD: copy the structure of an existing one, give rows stable ids (`AREA-NNN`), add it to this table and add its features to the registry. See [../WORKFLOW.md](../WORKFLOW.md).
 
 **Record and numbers.** The record of every PRD row is [prd-record.json](prd-record.json) (overview: [PRD-RECORD.md](PRD-RECORD.md), generated). Work with it through `node tools/prd.mjs`: `new <AREA> "<title>" [--prd <md>]` takes the next free number (never a number used in the record, a PRD table or a `PRD:` footer), `set <ID> <status> [--commit <sha>]` records progress, `list`, `counts`, `render`, `seed` (imports the ids of the PRD tables, idempotent) and `check` (validates the record; warnings only for footer ids the record does not know). Hub numbers (`T-xx-yy`) are not needed: the record and the generator work offline, and the Hub keeps its own cards.
+
+- Case packs (industries and public research as add-ins, DRAFT 2026-11-24): [case-packs.prd.md](case-packs.prd.md)

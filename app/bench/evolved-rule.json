@@ -1,0 +1,79 @@
+{
+ "updated": "2026-11-24",
+ "seed": 12,
+ "gens": 150,
+ "sample": 350,
+ "features": [
+  "LST",
+  "LFT",
+  "TF",
+  "ES",
+  "negTransSucc",
+  "dur",
+  "work",
+  "nSucc"
+ ],
+ "weights": [
+  1,
+  0.658278,
+  0.13538,
+  0.271415,
+  0.329566,
+  0.042081,
+  -0.010387,
+  -0.03688
+ ],
+ "baselineRule": "LST",
+ "trainRuleMeans": {
+  "LST": 73.763,
+  "LFT": 74.042,
+  "MTS": 74.182,
+  "SLK": 77.233,
+  "ES": 77.568
+ },
+ "dataHash": "4cb8ab15c051",
+ "split": {
+  "train": 709,
+  "holdout": 251,
+  "rule": "sha1(id)[0] < 64"
+ },
+ "train": {
+  "n": 709,
+  "baselineRule": "LST",
+  "baselineMean": 73.763,
+  "evolvedMean": 73.432,
+  "gainPct": 0.449,
+  "wins": 144,
+  "losses": 100,
+  "ties": 465,
+  "p": 0.005797052264521862,
+  "infeasible": 0,
+  "devBestKnownBaselinePct": 5.153,
+  "devBestKnownEvolvedPct": 4.751
+ },
+ "holdout": {
+  "n": 251,
+  "baselineRule": "LST",
+  "baselineMean": 72.972,
+  "evolvedMean": 72.904,
+  "gainPct": 0.093,
+  "wins": 40,
+  "losses": 42,
+  "ties": 169,
+  "p": 0.9121566075526032,
+  "infeasible": 0,
+  "devBestKnownBaselinePct": 4.835,
+  "devBestKnownEvolvedPct": 4.725
+ },
+ "gate": "FAIL",
+ "history": [
+  5.10284452394472,
+  4.8107,
+  4.6478,
+  4.6136,
+  4.608,
+  4.6045,
+  4.5897,
+  4.5897
+ ]
+}
