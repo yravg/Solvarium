@@ -10,7 +10,7 @@ The owner wants Solvarium to be provably state of the art on public scheduling b
 
 ## 2. Glossary (domain terms, kept apart from standards)
 
-- **Case pack**: an add-in (extension kind `case.pack`) made of data, a reference result and a proof gate. Installing it adds a case to the Case board; uninstalling removes exactly it.
+- **Case pack**: an add-in (an extension whose data lives in the `cases` asset kind) made of data, a reference result and a proof gate. Installing it adds a case to the Case board; uninstalling removes exactly it.
 - **Reference result**: what the literature or a proof says: a proven optimum, a best-known bound, or a published makespan, each with source and date.
 - **Proof gate**: a deterministic check, same seed and budget give the same number, that compares Solvarium's result with the reference result and a stated tolerance.
 - **Claim ladder** (what the UI may say): `reproduces` (equals a published value) > `at best-known` > `within x %` > `no claim`. The UI never shows a higher rung than the gate proved.
@@ -26,21 +26,23 @@ The owner wants Solvarium to be provably state of the art on public scheduling b
 - D6 Seeded and budgeted: a gate fixes seed and evaluation count, never wall-clock time.
 - D7 Rust first (owner, 2026-11-24): every pack computation (gates, value objective, geometry processing) is a Rust crate in `engine-rs/`, run as WASM in the browser and native on the server, with a JS twin only as the fallback the repo already uses. A Rust result must equal its JS twin on the golden files (the RS-* method).
 
-## 4. Pack manifest (extends 6.1; additions only)
+## 4. Pack format (decision: [ADR 0012](../decisions/0012-case-packs-are-extension-data.md))
+
+The manifest validator is a closed schema (unknown top-level keys are rejected), so a pack is an ordinary extension with one new asset kind, `cases`: `"assets": { "cases": ["cases/psplib-rcpsp.json"] }`. Views are `windows`; rules are `engine` entries at the existing points. The case file is:
 
 ```json
-{ "kind": "case.pack", "id": "psplib-rcpsp", "version": "0.1.0",
+{ "id": "psplib-rcpsp", "version": "0.1.0",
   "data":      { "files": ["j30.sm.zip"], "source": "PSPLIB, TUM", "licence": "owner-confirmed 2026-11-24" },
   "reference": { "kind": "optimum", "file": "j30opt.json", "date": "2026-11-24" },
   "gate":      { "metric": "meanGapPct", "tolerancePct": 0.5, "seed": 12, "evaluations": 1500 } }
 ```
-The validator rejects a pack with no `reference`, no `gate.seed`, or a gate that reads the clock.
+The validator rejects a case file with no `reference`, no `gate.seed`, no data licence, or a gate that reads the clock. Related: [ADR 0013](../decisions/0013-pack-computation-rust-first.md) (Rust first; third-party `.wasm` stays `priority.rule` only), [ADR 0014](../decisions/0014-claim-ladder-honest-numbers.md) (claim ladder).
 
 ## 5. Tickets (vertical slices, in order; each ends in something a person can see)
 
 | Code | Slice | Observable acceptance |
 |---|---|---|
-| CASE-001 | Manifest kind `case.pack` plus validator rules | a pack missing reference, seed or licence is refused with a visible message; a valid one installs and uninstalls cleanly |
+| CASE-001 | Asset kind `cases` in `ASSET_KINDS` plus the case-file validator | a pack missing reference, seed or licence is refused with a visible message; a valid one installs and uninstalls cleanly |
 | CASE-002 | Pack runner: runs a gate headless, returns `{ measured, reference, gap, p, rung }` | same seed twice gives the same row; the order replays through plain `airl()`; j301_1 stays 43 |
 | CASE-003 | Case board (extends F178 Solver challenge): one row per pack with the claim-ladder rung | board shows j30, j60, j120 rows with the numbers in D3; no row shows a rung above its proof |
 | CASE-004 | Pack #1 PSPLIB j30 / j60 / j120 as a pack (data pointer, reference, gate) | the board row equals `bench/engines-summary.json` for the same seed |
