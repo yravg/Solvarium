@@ -5,6 +5,7 @@ import { viewerHtml, publishZip, parseNotes, acceptNotes, parseProposals, applyP
 import { mintToken, commentsApi, pageUrl } from '../logic/clientLink.js';
 import { useT, useRev, Chip, Btn, Sec, Tabs, DropZone, download, exportCtx } from './c07kit.jsx';
 import { printHtml } from './c08kit.jsx';
+import { bestEffort } from '../../util/safe.js';
 import F65Targets from './F65Targets.jsx';
 import { addStrings } from '../../i18n/index.js';
 import pl3c from '../../i18n/ws/pl3c.js';
@@ -46,7 +47,7 @@ export default function F65Window({ api }) {
         const r = await api.fetch('/api/orgs/' + encodeURIComponent(org) + '/client-link', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ html: page, title: o.title || project.name || 'Schedule', token }) });
         if (r && r.ok) { const j = await r.json(); setClientMsg({ kind: 'good', text: t('f65_client_ok', { url: j.url }), url: j.url }); api.log('export', t('f65_client_h'), j.url); return; }
       }
-    } catch { /* fall through to a local page with the token */ }
+    } catch (e) { bestEffort('client-link server unreachable: falling back to a local page with the token')(e); }
     const url = pageUrl(base, token);
     download(api, slug + '-client.html', new TextEncoder().encode(page), 'text/html');
     setClientMsg({ kind: 'good', text: t('f65_client_local', { url }), url });

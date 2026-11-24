@@ -1,6 +1,8 @@
 // The 14-day trial (T-15-02 / T-15-03), pure: how many days are left, whether it is over, and the one state the
 // header chip and the trial-expired screen read. An organisation row carries `plan` ('free' | 'plus' | 'pro' | 'team') and
 // `trialEndsAt` (ISO, null for an organisation made before trials or from the account menu).
+import { bestEffort } from '../../util/safe.js';
+
 export const TRIAL_DAYS = 14;
 const DAY = 86400000;
 export const PAID_PLANS = ['plus', 'pro', 'team'];
@@ -46,5 +48,5 @@ export function writeTrialBannerSnooze(until, store) {
     const s = store || globalThis.sessionStorage;
     if (until) s?.setItem(TRIAL_BANNER_SNOOZE_KEY, String(until));
     else s?.removeItem(TRIAL_BANNER_SNOOZE_KEY);
-  } catch { /* ignore */ }
+  } catch (e) { bestEffort('storage blocked: the banner snooze lasts this page only')(e); }
 }

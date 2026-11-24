@@ -56,7 +56,6 @@ import { asgTree, asgExpenses, asgVolume, isAsgOpen, fmtAmount } from '../analys
 
 const T = (k, v) => tr('gs.' + k, v);
 const DAYMS = 86400000;
-
 export const ganttViewActions = {
   ...ganttViewHelpers,
   ganttVals({ crash, dd, geom, overN, p, playback, spanShown, st, unit, sdv }) {
