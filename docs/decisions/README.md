@@ -16,5 +16,8 @@ Older owner decision logs stay where they are: [../plans/decisions-2026-10-03.md
 | [0009](0009-nine-header-groups.md) | Nine header groups; Mode, Assure, Model and New stop being groups | accepted; group count and the 1,280 px rule amended by 0010 |
 | [0010](0010-teams-tenth-header-group.md) | Teams as the tenth header group | accepted |
 | [0011](0011-chat-hosting-modes.md) | Chat hosting modes A, B and C | accepted |
+| [0012](0012-case-packs-are-extension-data.md) | Case packs are data on the existing extension points (new asset kind `cases`) | proposed |
+| [0013](0013-pack-computation-rust-first.md) | Pack computation is Rust first; third-party WASM stays priority.rule only | proposed |
+| [0014](0014-claim-ladder-honest-numbers.md) | The UI never claims more than its proof gate shows | proposed |
 
 Template: [0000-template.md](0000-template.md).
