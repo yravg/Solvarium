@@ -20,7 +20,7 @@ The owner wants Solvarium to be provably state of the art on public scheduling b
 
 - D1 No new engine. A pack uses the existing points (`priority.rule`, `objective`, `duration.model`, `risk.model`, `import.format`). `engine.js` stays trusted and untouched.
 - D2 A pack never edits a project. It runs on a copy and reports; any change goes through proposal and Accept as today.
-- D3 Honest numbers: the proof gate prints the measured gap, win/loss and the sign-test p. A pack that fails its gate is shown as failed, never hidden. Evidence today (bench-engines, 1,500 evaluations): j30 +0.26 % over optimum, j60 +0.60 % over best-known, j120 +2.65 % over best-known.
+- D3 Honest numbers: the proof gate prints the measured gap, win/loss and the sign-test p. A pack that fails its gate is shown as failed, never hidden. Evidence today (bench-engines, 1,500 evaluations): j30 +0.26 % over optimum, j60 +0.60 % over best-known, j120 +2.65 % over best-known. At 50,000 iterations (measured 2026-11-25): j60 +0.33 % and j120 +1.62 % over best-known, 10.87 % and 31.54 % over the CPM bound, against 10.48 % and 30.42 % for the best published row we could read, so Solvarium is not state of the art yet on either set. Detail and caveats: [rcpsp-state-of-the-art.md](../references/rcpsp-state-of-the-art.md).
 - D4 Data licence: PSPLIB and DSLIB use in the commercial product confirmed by the owner (2026-11-24, no licence text found). Each pack records its data source and licence in the manifest; a pack without one cannot be listed.
 - D5 Client data never enters a pack. Industry packs use synthetic or public data only.
 - D6 Seeded and budgeted: a gate fixes seed and evaluation count, never wall-clock time.
