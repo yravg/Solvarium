@@ -89,6 +89,24 @@ A case pack may also ship a view, so a case can be seen as well as scored: a 3D 
 - Reference (owner, 2026-11-25): github.com/bilawalsidhu/gods-eye-view, an MIT-licensed browser 3D globe of live public feeds (CesiumJS, Vite, Vue 3); renders behind real time with interpolation and dead reckoning, aircraft and ships by true heading. Unverified, from a model summary of its README: some of its data terms are restrictive (Cesium ion personal non-commercial, Google 3D tiles metered, some feeds non-commercial), so borrow patterns and read each source's licence before using any data. Open data to check first: OpenStreetMap, Natural Earth, Esri open data (owner mentioned ArcGIS open data).
 - Open: the 3D / map drawing library (it must take Rust-produced buffers), licence and source of HiFleet-style vessel data (AIS data is not free to redistribute; use synthetic or licensed data only, D5), and whether the Case board shows a thumbnail per pack.
 
+## 6b. Open-source and open-data restrictions (checked 2026-11-24 from official or primary pages; recheck before shipping, not legal advice)
+
+| Item | Licence | What is restricted |
+|---|---|---|
+| OpenStreetMap data | ODbL | Commercial use allowed. Attribution when a produced work (a map) is used publicly. Share-alike applies to a derivative or collective database: keep OSM as a separate layer, never merged into a pack database shipped under other terms. Incompatible with CC BY-SA / BY-NC / BY-ND data. |
+| Natural Earth | public domain | Nothing; credit "Made with Natural Earth" is suggested, not required. |
+| Esri open data | per dataset | Each publisher sets its own licence: read the licence field of every dataset; nothing is assumed. (Not verified.) |
+| CesiumJS | Apache-2.0 | Free for commercial use. Cesium ion assets (default terrain, imagery) need an ion account; the free Community tier is non-commercial or exploratory only. Bing assets from ion may not be combined with non-Bing imagery, including Google 3D Tiles. |
+| Google Photorealistic 3D Tiles | Google terms | No caching, extraction or offline use. Google logo and data attribution must be shown. Different terms for EEA billing addresses. So: online display only, never inside a pack file. |
+| MapLibre GL JS | BSD-3-Clause | Fine. Do not copy code from Mapbox GL JS v2 or later (non-open licence). Whether v2 needs a token: not verified. |
+| web-ifc (IFC) | MPL-2.0 | Commercial use allowed. Weak copyleft: changes to its own files must be shared. Keep our code in separate files. |
+| OR-Tools (CP-SAT), HiGHS | Apache-2.0, MIT | Commercial use allowed. |
+| Timefold Solver | Community Apache-2.0, Enterprise proprietary | Multithreaded solving and nearby selection are Enterprise only, with a licence key from Enterprise 2.0. |
+| PSPLIB instances | no terms page found | Owner confirmed commercial use (2026-11-24). Cite Kolisch and Sprecher, EJOR 96(1) 205-216, 1997. |
+| AIS vessel feeds | per provider | AISStream terms not found. Comparable services restrict commercial use (Global Fishing Watch: not for commercial advantage; VesselFinder free access: no resale or redistribution). Synthetic or licensed data only (D5). |
+
+Not checked: Gurobi and CPLEX (proprietary, licence per seat or server), three.js, deck.gl, glTF loaders, Mapbox GL JS v2 token terms.
+
 ## 7. Non-goals
 
 A neural scheduler; changing `engine.js`; auto-applying learned changes; client data; claiming state of the art before a gate proves it.
