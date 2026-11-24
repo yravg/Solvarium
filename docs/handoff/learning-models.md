@@ -48,3 +48,11 @@ Next step: owner decisions above (autoApply, side of autoresearch). Step 2 needs
 - Train: -0.45 % makespan, 144 wins / 100 losses, p = 0.006. Holdout: -0.09 %, 40 / 42, p = 0.91. Gate (>= 1 %, p < 0.05): FAIL. A 60-generation run: holdout +0.02 % worse. Overfits the train sample; no gain that transfers.
 - Reference gap (bench-engines, 1,500 evaluations of the search, not this rule): j30 +0.26 % over optimum, j60 +0.60 %, j120 +2.65 % over best-known.
 - Next: richer rule space (genetic programming trees, or a rule per resource-tightness band) and a better serial/parallel generator choice, judged on the same holdout. Not wired into the app.
+
+## 2026-11-25 spec and ADR wave (PR #33, draft)
+
+- Done: `docs/requirements/case-packs.prd.md` (case packs: industries and public research as add-ins; CASE-001..006 framework + PSPLIB, CASE-201..209 value objective incl. the article's `pDRAG = CI x DRAG`, `dV = pDRAG x V_d` as a screening exposure; section 6b open-source licence table). ADR 0012 (packs are data under a new asset kind `cases`), 0013 (Rust first, third-party `.wasm` stays `priority.rule`), 0014 (claim ladder). All proposed, not accepted by the owner.
+- Found while checking the code: the manifest validator (`app/src/plugins/manifest.js`) rejects unknown top-level keys and `.wasm` for any point but `priority.rule`; the first draft of the spec assumed a top-level `kind` and was corrected.
+- Not built: no Rust crate, no validator change, no Case board. Nothing here changes the app.
+- Owner decisions open: accept or change ADR 0012-0014; real case or synthetic for the first value pack; whether SDPM success-probability trends join CASE-205; Esri open-data licences per dataset; AIS data source.
+- State-of-the-art evidence: see docs/references/rcpsp-state-of-the-art.md when present (benchmark runs at 50,000 evaluations were still running at the time of this entry).
