@@ -55,6 +55,13 @@ Later slices (not in this spec): pack #2 job-shop (public instances); industry p
 - Where case data lives: the repo already tracks j30 / j60 .sm under `app/public/uploads`; j120 is partial there.
 - Pass bars (tolerancePct) are first guesses; set after the first run.
 
+## 6a. Incoming scope: visualization add-ins (owner, 2026-11-24; not in slice 1)
+
+A case pack may also ship a view, so a case can be seen as well as scored: a 3D map (site, vessel, aircraft, hospital floor), a network or Gantt variant, a value or risk chart.
+- Fits the manifest as is: a `windows` entry (sandboxed frame, placed in a ribbon group or the Case board) reads the project through scopes such as `schedule:read`; it never writes. Existing 3D work to reuse before building any: [ifc-bim-3d.prd.md](ifc-bim-3d.prd.md) (BIM / IFC).
+- Same rules as any pack: synthetic or public data only (D5), seeded and deterministic where it computes, accessible (keyboard, labels), and a visual claim never shows a result the gate did not prove.
+- Open: which 3D map engine and data format (IFC only, or also GIS / glTF), and whether the Case board shows a thumbnail per pack. Decide when this slice is picked up; it needs its own tickets (CASE-1xx).
+
 ## 7. Non-goals
 
 A neural scheduler; changing `engine.js`; auto-applying learned changes; client data; claiming state of the art before a gate proves it.
