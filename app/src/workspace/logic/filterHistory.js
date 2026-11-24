@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { bus } from './viewBus.js';
+import { bestEffort } from '../../util/safe.js';
 
 let history = [];
 let cursor = -1;
@@ -10,7 +11,7 @@ const listeners = new Set();
 
 const notify = () => {
   for (const fn of listeners) {
-    try { fn(); } catch { /* ignore */ }
+    try { fn(); } catch (e) { bestEffort('filter history listener failed: the other listeners still run')(e); }
   }
 };
 
