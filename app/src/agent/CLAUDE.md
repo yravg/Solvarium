@@ -9,6 +9,7 @@ Invariants
 - `evalset.js`: the rule parser must pass every case (37 planner requests on the construction demo). Health checks default to the strict DCMA 14 (14 numbered checks plus 4 Solvarium extras); the Validation tab set keeps its 13.
 - On a Spider project the answers come from `spiderAnswers.js` (same rows and formatters as the Gantt); every other project stays byte-identical (golden hashes). `crash_advice` and "Level" from chat stay day-grid / AIRL.
 - A team specialist in `roster.js` must name real tools of `tiers.js`, and each chat example must route back to it (`test:agent-roster`). No label for work that does not run.
+- Dates and float come from the CPM engine, never from a model (RULES.md D5, rule `model-dates`).
 - `templates.js` classification is display only, never drives edits. `brain.js` never calls the engine.
 
 Tests to run (from app/): `npm run test:agent`, `test:agent-sessions`, `test:agent-spider`, `test:generative`, `test:agent-insights`, `test:agent-dock-ui` (needs a dev server). Gate: `npm test`.
