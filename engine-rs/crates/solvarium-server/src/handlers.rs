@@ -1,14 +1,13 @@
 //! The ported route handlers of `server/index.mjs` (the `routes` array): health and auth config (slice 0); sign-in by link, code,
 //! password and sign-up, password reset, sign-out, me, the front-door gate, Google start / callback, organisations, members,
 //! invites and the sign-off (slice 1). Each reads the body like the JS (`body.x` of a `null` body throws, 500) and answers the
-//! same JSON, Set-Cookie and headers. The Google callback stops before the token exchange (no outbound HTTPS in Rust yet): with
-//! Google configured, a valid state and a code it goes back to `/login?gerr=token` and logs why.
+//! same JSON, Set-Cookie and headers. The Google callback exchanges the code through `crate::google` (outbound HTTPS).
 
 use crate::auth::{self, AuditRow, AuthError, Session, User};
 use crate::pipeline::{App, Ctx, Fail, Reply};
 use crate::routes::Port;
 use crate::session::COOKIE;
-use crate::{crypto, js, migrate};
+use crate::{crypto, google, js, migrate};
 use serde_json::{Value, json};
 
 /// SHA-256 of each address in `OWNER_PLAN_PREVIEW_EMAILS` (plans.mjs); the list itself stays in the Node file only.
@@ -94,6 +93,21 @@ async fn signed_in(app: &App, ctx: &Ctx, s: Result<Session, AuthError>) -> Resul
     })
 }
 
+/// A 302 of the Google callback to `location`, clearing the state cookie, plus the extra cookies.
+fn redirect(location: String, ctx: &Ctx, more: &[String]) -> Reply {
+    let clear = format!(
+        "sm_gstate=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0{}",
+        ctx.secure_cookie
+    );
+    let mut headers = vec![("location", location), ("set-cookie", clear)];
+    headers.extend(more.iter().map(|c| ("set-cookie", c.clone())));
+    Reply {
+        status: 302,
+        body: None,
+        headers,
+    }
+}
+
 /// The `/login` redirect of the Google callback (`back(why)`).
 fn back(why: &str, ctx: &Ctx) -> Reply {
     let location = if why.is_empty() {
@@ -101,15 +115,7 @@ fn back(why: &str, ctx: &Ctx) -> Reply {
     } else {
         format!("/login?gerr={why}")
     };
-    let clear = format!(
-        "sm_gstate=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0{}",
-        ctx.secure_cookie
-    );
-    Reply {
-        status: 302,
-        body: None,
-        headers: vec![("location", location), ("set-cookie", clear)],
-    }
+    redirect(location, ctx, &[])
 }
 
 /// `/sm_gstate=([^;]+)/.exec(cookie)[1] || ''`: the first `sm_gstate=` (anywhere) with a non-empty value.
@@ -169,26 +175,46 @@ fn google_start(app: &App, ctx: &Ctx) -> Result<Reply, Fail> {
     })
 }
 
-fn google_callback(app: &App, ctx: &Ctx) -> Reply {
+async fn google_callback(app: &App, ctx: &Ctx) -> Result<Reply, Fail> {
     let q = &ctx.query;
     let sent = query(q, "state").unwrap_or("");
     let held = held_state(&ctx.cookie);
     if query(q, "error").is_some_and(|e| !e.is_empty()) {
-        return back("", ctx);
+        return Ok(back("", ctx));
     }
     if !app.config.google {
-        return back("config", ctx);
+        return Ok(back("config", ctx));
     }
     if sent.is_empty() || sent != held {
-        return back("state", ctx);
+        return Ok(back("state", ctx));
     }
-    if query(q, "code").is_none_or(str::is_empty) {
-        return back("exchange", ctx);
-    }
-    eprintln!(
-        "Google token exchange is not ported to Rust yet (run the Node API for Google sign-in)"
+    let Some(code) = query(q, "code").filter(|c| !c.is_empty()) else {
+        return Ok(back("exchange", ctx));
+    };
+    let c = &app.config;
+    let redirect_uri = format!("{}/api/auth/google/callback", site_url(app));
+    let form = google::token_form(
+        code,
+        &c.google_client_id,
+        &c.google_client_secret,
+        &redirect_uri,
     );
-    back("token", ctx)
+    let claims = google::exchange(&c.google_token_url, &form).await;
+    let Some(claims) =
+        claims.filter(|x| google::accepted(x, &c.google_client_id, migrate::now_ms()))
+    else {
+        return Ok(back("token", ctx));
+    };
+    let name = claims.get("name").filter(|n| js::truthy(n));
+    match app
+        .auth
+        .sign_in_with_email(&app.db, claims.get("email"), name)
+        .await
+    {
+        Ok(s) => Ok(redirect("/".into(), ctx, &[cookie_of(&s.session, ctx)])),
+        Err(AuthError::Http(..)) => Ok(back("signup", ctx)),
+        Err(e) => Err(e.into()),
+    }
 }
 
 async fn signoff(app: &App, ctx: &Ctx, org: &str) -> Result<Reply, Fail> {
@@ -268,7 +294,7 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
             signed_in(app, ctx, s).await?
         }
         Port::GoogleStart => google_start(app, ctx)?,
-        Port::GoogleCallback => google_callback(app, ctx),
+        Port::GoogleCallback => google_callback(app, ctx).await?,
         Port::PasswordReset => json_reply(a.request_password_reset(db, field(b, "email")?).await?),
         Port::PasswordSet => {
             let s = a
