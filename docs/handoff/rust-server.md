@@ -3,30 +3,59 @@
 ## Continue prompt
 
 ```
-Repo: SchedMate_AIRLSchedulingEngine (Solvarium). Branch: yravg/rust-server (slice 0 = 1152f31f, slice 1 = 7a28b528; merge
-to main first, or branch from main once merged).
+Repo: SchedMate_AIRLSchedulingEngine (Solvarium). Branch: main (every finished slice is merged; slices 4, 6, 7, 8 are in
+progress on worker branches yravg/rust-server, yravg/rs-s3, yravg/rs-s5, yravg/rs-s2 and land on main one at a time).
 Read first: CLAUDE.md, server/CLAUDE.md, docs/roadmap/rust-server.md, this file, .claude/skills/rust-dev/SKILL.md,
-engine-rs/crates/solvarium-server/src/pipeline.rs, src/handlers.rs, src/auth.rs, src/routes.rs, app/scripts/test-server-rs.mjs,
-app/scripts/server-rs/01-auth.mjs.
-Next step: slice 2 (card: the next free RS-SVC.<n>, RS-SVC.4 unless taken): records + folders (server/records.mjs,
-server/folders.mjs), the 13 routes listed for slice 2 in the roadmap. Give each a Port in routes.rs and an arm in
-handlers::answer, add app/scripts/server-rs/02-records.mjs (success, every refusal, another organisation's 404, one gzip step
-over 1024 characters), and port the records publish hook (collab change event) only as far as a route needs it.
+engine-rs/crates/solvarium-server/src/pipeline.rs, src/handlers.rs, src/routes.rs, src/jsvalue.rs, src/outbound.rs,
+app/scripts/test-server-rs.mjs, app/scripts/server-rs/*.mjs.
+Next step: the first open slice in the roadmap table that no worker holds (node tools/coord.mjs status shows the claims):
+today slice 9 (ai + chat + recreate), then 10 (pdf), 11 (scripts + sandbox), 12 (mcp + engine + spider + transport + cli),
+13 (PostgreSQL backend), 14 (bridge/). Per slice: a Port per route in routes.rs, one arm per module at the end of
+handlers::answer, the module in its own file, a scenario file app/scripts/server-rs/<nn>-<area>.mjs (happy path, every
+refusal, a cross read through the shared database), JSON through crate::jsvalue, calls out through crate::outbound.
 Checks that must pass: from engine-rs/: cargo fmt -p solvarium-server --check, cargo clippy -p solvarium-server
 --all-targets -- -D warnings, cargo test -p solvarium-server, RUSTDOCFLAGS="-D warnings" cargo doc -p solvarium-server --no-deps;
-from app/: node scripts/test-server-rs.mjs (0 FAIL, no GAP on the slice's routes, "not ported" down by 13 to 167 of 204),
-node scripts/test-ci-suites.mjs, node scripts/test-server.mjs.
+from app/: node scripts/test-server-rs.mjs (0 FAIL, also SERVER_RS_STRICT=1; "not ported" down by the slice's routes),
+node scripts/test-ci-suites.mjs, and the Node suites of the modules touched (node scripts/test-server*.mjs).
 ```
 
-Plain-tool note: every step above is shell / cargo / node; nothing needs a Claude-only tool.
+Plain-tool note: every step above is shell / cargo / node; nothing needs a Claude-only tool. The work was coordinated as an
+Orca run (run_941209dfd51e); the run is a convenience, the repo holds every fact.
 
 ## Status
 
 | Slice | State | Commit | Evidence |
 |---|---|---|---|
-| 0 foundation (RS-SVC.2): pipeline, db layer, shared migrations, GET /health, GET /api/auth/config, parity gate, api:rs | done, on branch yravg/rust-server, not pushed | 1152f31f | test:server-rs 55 PASS / 0 FAIL / 5 GAP (3 runs); cargo test 30 passed; clippy and doc clean |
-| 1 auth, sessions, orgs, members, invites, signoff (RS-SVC.3): 22 routes on a port of auth.mjs, passwordRule, mail (console / unset), audit systemAdd, usage.track, demoUsers | done, on branch yravg/rust-server, not pushed | 7a28b528 | test:server-rs 190 of 190 compared equal, 0 GAP, 0 FAIL, also with SERVER_RS_STRICT=1; not ported 180 of 204; cross check both ways 4 PASS; cargo test 37 passed; clippy, fmt, doc clean; test-ci-suites and test-server passed |
-| 2 to 14 | open | | docs/roadmap/rust-server.md |
+| 0 foundation (RS-SVC.2): pipeline, db layer, shared migrations, GET /health, GET /api/auth/config, parity gate, api:rs | done, on main | 1152f31f, 94a8f1d9 | test:server-rs 55 PASS / 0 FAIL / 5 GAP (3 runs); cargo test 30 passed; clippy and doc clean |
+| 1 auth, sessions, orgs, members, invites, signoff (RS-SVC.3): 22 routes on a port of auth.mjs, passwordRule, mail (console / unset), audit systemAdd, usage.track, demoUsers | done, on main | 7a28b528, 10ed62a7 | test:server-rs 190 of 190 compared equal, 0 GAP, 0 FAIL, also with SERVER_RS_STRICT=1; not ported 180 of 204; cross check both ways 4 PASS; cargo test 37 passed |
+| 1b outbound HTTPS (RS-SVC.3b): outbound.rs (tokio + rustls/ring, Mozilla roots, hyper http1; fetch with redirects and 10 s / 300 s / 300 s timeouts, pinnedFetch without), publicUrlGuard / isPrivateAddress, Google token exchange, resend and postmark mail | done, on main | 406cab95 | gate 17 outbound PASS against app/scripts/server-rs/outbound.json (Node's real code and Rust against the same fake); TLS to a local private CA; 190 of 190 compared; cargo test 47 |
+| 3 account + usage + audit (RS-SVC.4): export ZIP, delete member, usage report, ops usage JSON / CSV, audit list / add | done, on main | 0e23f3f9 | test:server-rs 277 of 277 compared, 0 FAIL, also strict; crossRead 4 PASS; not ported 173 of 204 |
+| 5 operator + releases + licence + ops (RS-SVC.5): operator read, support GET / PUT, licence status / check (ed25519-dalek), release feed, GET /api/ops/security, GET /ops (usage page through ops::html_reply) | done, on main | c2f9d59b | test:server-rs 403 of 403 compared, 0 FAIL, also strict; not ported 165 of 204; cargo test 62; Node suites server, operator, releases (26), licence (32), usage, audit, account green |
+| 2 records + project access + folders (RS-SVC.6): 13 routes; Fail::Refused keeps 402 / 409 refusals out of usage_daily (a parity bug the combined gate found) | done, on main | 40d5e9a0 | test:server-rs 544 steps, 599 PASS, 0 FAIL, also strict; 10 records cross reads; not ported 152 of 204; cargo test 66 |
+| JSON fold (RS-SVC.7): ojson.rs, jsval.rs and routes/jsvalue.rs folded into src/jsvalue.rs | done, on main | 0d61e620 | gate unchanged (544 steps, 599 PASS, 0 FAIL); cargo test 67 |
+| 4 plans + billing; Node guard fix for IPv4-compatible / -mapped IPv6 (::7f00:1) | in progress (worker, branch yravg/rust-server) | | |
+| 6 sso + inbound + connectors + triggers + webhooks | in progress (worker, branch yravg/rs-s3) | | |
+| 7 collab + community + challenge (37 of 39; community sync routes stay 501, see Open decisions) | in progress (worker, branch yravg/rs-s5) | | crossRead fix 61b04b86 on that branch |
+| 8 share + clientLink + extensions + publicStore + tenantHost | in progress (worker, branch yravg/rs-s2) | | |
+| 9 to 14 | open | | docs/roadmap/rust-server.md |
+
+## Open decisions (owner)
+
+- Community sync routes (POST /api/community/sync, POST /api/community/release-notes/sync) read RELEASES from
+  app/src/workspace/logic/whatsNew.js. Options: keep them on Node; a generated, git-ignored JSON exported from whatsNew.js at
+  build time that both servers read; or move the data to JSON (the What's-new commit hook stages whatsNew.js today).
+  Recommendation from the lead: the generated JSON, no change to the What's-new workflow.
+- Cut-over: the desktop app's Tauri sidecar is already called solvarium-server and runs the Node server
+  (engine-rs/crates/solvarium-desktop/sidecar); swapping it for this binary is the owner's call, after the VPS cut-over.
+
+## Known differences added by slices 1b to 7 (by design, each tested)
+
+- outbound: Rust judges the hex IPv4-compatible loopback (::7f00:1) private; Node judged it public. A Node fix is in slice 4.
+  Pinned requests send header names in lower case.
+- account export ZIP: deflate bytes differ from fflate; the gate compares entries. Audit stream events and webhook deliveries
+  wait for slices 6 and 7 (answers unchanged).
+- Dates: Date.parse legacy forms and times without an offset are read as UTC. JSON: a lone surrogate in a stored record reads
+  as U+FFFD; nesting above 512 is refused (request bodies stop at 128). Ed25519 edge encodings follow ed25519-dalek.
 
 Gate output of slice 1 (about 15 s): `00-pipeline.mjs` 40 steps and `01-auth.mjs` 115 steps (every route of the slice: success
 and each refusal reachable under open sign-up: 400 / 401 / 403 / 404 / 409 / 429 and the 500 of a `null` body), 4 mail texts equal
