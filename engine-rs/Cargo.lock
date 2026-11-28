@@ -295,6 +295,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "solvarium-rcpsp"
+version = "0.1.0"
+dependencies = [
+ "solvarium-core",
+]
+
+[[package]]
 name = "solvarium-rule-priority"
 version = "0.1.0"
 dependencies = [
