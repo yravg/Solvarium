@@ -45,7 +45,7 @@ From `app/`:
 - CI rule: `.github/workflows/test.yml` runs every suite + build with `AIRL_P6_DIR` pointing nowhere, so fixture checks skip there. `npm run test:ci-suites` fails when a `test:*` script is neither a CI step nor on `NOT_IN_CI` (with its reason) in `scripts/ci-suites.mjs`: a new suite goes into test.yml in the same commit. Every other suite in suites.md must stay green too (`test:timeline`, `test:xer`, `test:spider`, `test:xlsx`, `test:progress`, `test:projects`, `test:arcl`, `test:shell`, the `test:server*` family, `test:registry`).
 - Client fixtures: `test:xer`, `test:xlsx`, `scripts/test-io-ui.mjs` read real P6/Excel files from `AIRL_P6_DIR` and SKIP what is missing; fixtures are never copied into the repo; client file names live in the gitignored `app/scripts/fixtures.local.json`.
 
-## Where things are (details moved out on 2026-10-16, nothing dropped)
+## Where things are
 
 - [docs/architecture/architecture.md](docs/architecture/architecture.md): engine, ARCL, App.jsx, views, Gantt/Timeline parity, Rail, Projects store, client data policy, Monte Carlo, deploy, server/DB (decision D1), io, scenarios, warm starts.
 - [docs/architecture/agent.md](docs/architecture/agent.md): `src/agent/` (normalizeArgs, providers, evalset, DCMA, sessions, presets, templates, brain), Models tab, composer, drawer.
@@ -61,13 +61,13 @@ From `app/`:
 - Chat agent: args ALWAYS pass through `normalizeArgs` then `agent.resolveEditIntent`; the model can never edit directly.
 - Durations/lags are integer working days on the engine's day grid; day 0 = project start (KPI date picker, default 2024-07-15).
 - Client data policy: client schedules stay in their own folders (`app/library.local.json`, gitignored); never commit client schedules or copy P6 fixtures into the repo.
-- Client codes, IDs, project / file names never go in a tracked file or a commit message. Run `bash tools/install-hooks.sh` once per clone: the commit-msg hook (`test-no-client-codes.mjs --commit`) refuses such a commit; never `--no-verify`. History was rewritten on 2026-10-18 for this.
+- Client codes, IDs, project / file names never go in a tracked file or a commit message. Run `bash tools/install-hooks.sh` once per clone: the commit-msg hook (`test-no-client-codes.mjs --commit`) refuses such a commit; never `--no-verify`.
 - Spider engine, AIRL and `engine.js` stay separate: the day-grid engine and the agent are untouched by Spider work; every day-grid edit passes through `spiderSyncEdit`.
 
 ## Working discipline (every session, every subagent)
 
 Karpathy's four principles lead; the ponytail ladder serves them; terse prose is only a tool. Accuracy is never traded for brevity.
-1. Think before coding: state assumptions and the smallest verifiable plan; if two readings exist, say so, do not pick silently.
+1. State assumptions first; if two readings exist, say so, do not pick silently.
 2. Simplicity first: least code that passes. Ladder before writing any: skip it → reuse it from this repo → stdlib → native browser feature → installed dependency → one line → minimum viable code. Read the real code flow first.
 3. Surgical changes: touch only what the task needs; match surrounding style; mention unrelated findings, do not fix them.
 4. Goal-driven loops: failing test first, then pass, then stop. Run the suites of the areas touched while iterating, the full gate once at the end.
@@ -76,7 +76,7 @@ Prose: short and direct in commits and reports; never compress code, commands, p
 
 ## Session sync (sessions do not share memory — the repo does)
 
-- Start of a session: run `bash tools/session-start.sh` (branch vs origin, last commits, `STATE.md`, builds the Graft graph in the background), then read `STATE.md`, the newest sections of `HANDOFF.md` and `docs/WORKSPACE.md` (workspace contract: one descriptor per screen, lazy windows, `makeApi`). A session sees only what is pushed on its branch: check out `claude/determined-lamport-360cmn` (or the default branch once it is merged).
+- Start of a session: run `bash tools/session-start.sh` (branch vs origin, last commits, `STATE.md`, builds the Graft graph in the background), then read `STATE.md`, the newest sections of `HANDOFF.md` and `docs/WORKSPACE.md` (workspace contract: one descriptor per screen, lazy windows, `makeApi`). A session sees only what is pushed: work from `main`.
 - `STATE.md` is the one short page (under 40 lines): replace its facts at the end of every session or wave, then append the detail to `HANDOFF.md`. Commit and push both.
 - Graft (`graft/`, gitignored): `npx -y @nanonets/graft ask "<question>"` and `skeleton <file>` locate code cheaply; the match is lexical, so confirm with Grep before editing. Do not run `graft init` (it rewrites instruction files and hooks).
 - End of a session or wave: append a dated section to `HANDOFF.md` (what merged, what is open, how it was verified), commit and push the branch. Anything not in the repo is lost to the next session.
@@ -101,7 +101,7 @@ Cursor, Claude Code and Hermes bots edit this repo at the same time. Before edit
 <!-- claude-reflect: learned rules (saved from the band; edit freely) -->
 ## Learned rules
 - New tab rule (owner, 2026-11-02): every new feature or improvement gets a What's new entry (the New tab) in the same commit: `node scripts/whatsnew-add.mjs` (from `app/`), then `node scripts/test-whatsnew.mjs`. The commit-msg hook refuses a `feat` or `perf` commit that does not stage `app/src/workspace/logic/whatsNew.js`, unless its body has the line `What's new: none (<reason>)`. Subagents that cannot touch `whatsNew.js` report the entry text; the lead records it. Re-run `bash tools/install-hooks.sh` in each clone to get the updated hook.
-- Worktrees: keep at most ~5 live under `E:\devSchedule\wt-*`. Create sparse: `git worktree add --no-checkout <path> -b <branch>` then `git -C <path> sparse-checkout set app server tools` and `git -C <path> checkout` (skip `chats/`, `project/`, `docs/`, `hub-project/` unless the task touches them). Never make a plain folder copy of the repo. Remove the worktree (`git worktree remove <path>`) once its branch is merged; the branch stays.
+- Worktrees: keep at most ~5 live. Create sparse: `git worktree add --no-checkout <path> -b <branch>` then `git -C <path> sparse-checkout set app server tools` and `git -C <path> checkout` (skip `chats/`, `project/`, `docs/`, `hub-project/` unless the task touches them). Never make a plain folder copy of the repo. Remove the worktree (`git worktree remove <path>`) once its branch is merged; the branch stays.
 - When implementing UI from the design mock, match its font families and sizes exactly, even where this conflicts with existing styles or test thresholds.
 - Missing-feature audits must check against the Spider help files as well as the PRD and PARITY_RESUME.md.
 - Keep AUTH-MODE internal-only for now; accounts may open only the demo project and their own projects unless the owner/admin grants permission.
