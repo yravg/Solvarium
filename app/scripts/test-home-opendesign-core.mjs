@@ -1,0 +1,216 @@
+// HOD Phase 1 pure cores: homeSide.js, homeWorkTabs.js, homeCli.js (cases ported from Clausarium test-home-side / test-home-cli, plus Solvarium rules).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { initialSide, sideOnChat, sideOnHide, sideOnShow, sideSaved } from '../src/workspace/logic/homeSide.js';
+import { parseAnsi, cliProviderId, parseCliProviderId, cliAuthBadge, buildEngineMenu, resolveCurrentEngine, slashCommandsFor, mergeTermBuffer, stripAnsiPlain, formatTermSelectionForChat, cliStudioVisible } from '../src/workspace/logic/homeCli.js';
+import { FILES_TAB, QUICK_SCREENS, tabForScreen, tabForFile, fileKindOf, fileMatches, normalizeBrowserUrl, tabForBrowser, openWorkTab, closeWorkTab, clampSplitPct, popOutTarget, workPaneMode, shouldAutoOpenWork } from '../src/workspace/logic/homeWorkTabs.js';
+import { CATALOG } from '../src/workspace/catalog.js';
+import fs from 'node:fs';
+
+test('initialSide: only a remembered manual hide starts hidden', () => {
+  assert.deepEqual(initialSide('1'), { hidden: true, auto: false, dismissed: false });
+  assert.deepEqual(initialSide('0'), { hidden: false, auto: false, dismissed: false });
+  assert.deepEqual(initialSide(undefined), { hidden: false, auto: false, dismissed: false });
+});
+
+test('sideOnChat: the first chat use hides the menu automatically, and keeps it hidden while the thread stays', () => {
+  const a = sideOnChat(initialSide('0'), true);
+  assert.deepEqual(a, { hidden: true, auto: true, dismissed: false });
+  assert.deepEqual(sideOnChat(a, true), a);
+});
+
+test('sideOnChat: idle undoes an automatic hide only', () => {
+  const auto = { hidden: true, auto: true, dismissed: false };
+  assert.deepEqual(sideOnChat(auto, false), { hidden: false, auto: false, dismissed: false });
+  const manual = { hidden: true, auto: false, dismissed: false };
+  assert.deepEqual(sideOnChat(manual, false), manual);
+});
+
+test('sideOnChat: a menu opened during the chat stays open for that chat, then the mark clears', () => {
+  const shown = sideOnShow(initialSide('1'), true);
+  assert.deepEqual(shown, { hidden: false, auto: false, dismissed: true });
+  assert.deepEqual(sideOnChat(shown, true), shown);
+  assert.deepEqual(sideOnChat(shown, false), { hidden: false, auto: false, dismissed: false });
+});
+
+test('sideOnShow: opened while the chat is idle, the next chat still hides it', () => {
+  const shown = sideOnShow(initialSide('1'), false);
+  assert.deepEqual(shown, { hidden: false, auto: false, dismissed: false });
+  assert.deepEqual(sideOnChat(shown, true), { hidden: true, auto: true, dismissed: false });
+});
+
+test('sideOnHide / sideOnShow: a person beats the automatic rule', () => {
+  assert.deepEqual(sideOnHide(), { hidden: true, auto: false, dismissed: false });
+  assert.deepEqual(sideOnShow(initialSide('0'), false), { hidden: false, auto: false, dismissed: false });
+  const hidden = sideOnHide();
+  assert.deepEqual(sideOnChat(hidden, true), hidden, 'a manual hide is never reopened by chat use');
+});
+
+test('sideSaved: remember manual choices only, never an automatic hide', () => {
+  assert.equal(sideSaved({ hidden: true, auto: false, dismissed: false }), '1');
+  assert.equal(sideSaved({ hidden: false, auto: false, dismissed: true }), '0');
+  assert.equal(sideSaved({ hidden: true, auto: true, dismissed: false }), '0');
+  assert.equal(sideSaved(null), '0');
+});
+test('parseAnsi maps SGR colors and styles to token classes without raw hex', () => {
+  const lines = parseAnsi('\u001b[1;32mOK\u001b[0m plain \u001b[31mERR\u001b[0m\nnext');
+  assert.equal(lines.length, 2);
+  assert.deepEqual(lines[0].spans, [
+    { text: 'OK', cls: 't-fg-ok t-bold' },
+    { text: ' plain ', cls: '' },
+    { text: 'ERR', cls: 't-fg-bad' },
+  ]);
+  assert.deepEqual(lines[1].spans, [{ text: 'next', cls: '' }]);
+});
+
+test('parseAnsi handles carriage return overwrite, backspace, and OSC hyperlinks', () => {
+  const lines = parseAnsi('Working...\rDone!     \n\u001b]8;;https://example.com\u0007Link\u001b]8;;\u0007\nabc\bX');
+  assert.equal(lines.length, 3);
+  assert.equal(lines[0].spans.map((s) => s.text).join('').trim(), 'Done!');
+  assert.equal(lines[1].spans.map((s) => s.text).join(''), 'Link');
+  assert.equal(lines[2].spans.map((s) => s.text).join(''), 'abX');
+});
+
+test('parseAnsi handles Ink cursor-forward spaces (ESC[nC), cursor-down (ESC[nB+CR), and 3-byte charset (ESC(B)', () => {
+  const raw = 'Accessing\u001b[1Cworkspace:\u001b[1C/tmp/proj\u001b[1B\r\u001b(BReady\u001b[2Cnow';
+  const plain = stripAnsiPlain(raw);
+  assert.equal(plain, 'Accessing workspace: /tmp/proj\nReady  now');
+});
+
+test('parseAnsi 2D VT100 grid handles cursor-up redraws, absolute positioning, and alt screen buffer', () => {
+  // Cursor up redraw (spinner frame replaced in place)
+  const redraw = 'Line 1\nSpinning...\u001b[1A\rLine 1 (updated)\nDone!      ';
+  assert.equal(stripAnsiPlain(redraw), 'Line 1 (updated)\nDone!');
+
+  // Absolute row;col positioning
+  const positioned = '\u001b[1;1HTop\u001b[2;3HIndented';
+  assert.equal(stripAnsiPlain(positioned), 'Top\n  Indented');
+
+  // Alternate screen buffer isolates TUI and restores main screen on ?1049l
+  const alt = 'Before\n\u001b[?1049hTUI Screen\u001b[?1049lAfter';
+  assert.equal(stripAnsiPlain(alt), 'Before\nAfter');
+});
+
+test('cli provider ids round-trip; badges are i18n keys', () => {
+  assert.equal(cliProviderId('claude'), 'cli:claude');
+  assert.equal(cliProviderId(''), '');
+  assert.equal(parseCliProviderId('cli:codex'), 'codex');
+  assert.equal(parseCliProviderId('openrouter'), '');
+  assert.deepEqual(cliAuthBadge(null), { tone: 'mute', key: 'ws.home.od.cli_not_installed' });
+  assert.deepEqual(cliAuthBadge({ installed: true, auth: 'required' }), { tone: 'warn', key: 'ws.home.od.cli_sign_in' });
+});
+
+test('buildEngineMenu: runner first, installed before not installed, unavailable API providers dropped', () => {
+  const m = buildEngineMenu([{ id: 'a', available: true }, { id: 'b', available: false }],
+    [{ id: 'gemini', installed: false }, { id: 'codex', installed: true }, { id: 'claude', installed: true }], { runner: 'claude' });
+  assert.deepEqual(m.localClis.map(c => c.id), ['claude', 'codex', 'gemini']);
+  assert.deepEqual(m.apiProviders.map(p => p.id), ['a']);
+  assert.equal(m.installedCount, 2);
+  assert.equal(m.localClis[2].canTerminal, false);
+});
+
+test('resolveCurrentEngine: cli, then api, then an installed cli, then Skedy Rules (offline fallback, never none)', () => {
+  const clis = [{ id: 'codex', name: 'Codex', installed: true }];
+  assert.equal(resolveCurrentEngine('cli:codex', [], clis).kind, 'cli');
+  assert.equal(resolveCurrentEngine('x', [{ id: 'p', available: true }], clis).id, 'p');
+  assert.equal(resolveCurrentEngine('', [], clis).cliId, 'codex');
+  const off = resolveCurrentEngine('', [], []);
+  assert.equal(off.kind, 'rules');
+  assert.equal(off.ready, true);
+});
+
+test('slashCommandsFor: Solvarium chips /health /critical Inspect, every send ends in CR, Ctrl+C is SIGINT', () => {
+  const c = slashCommandsFor('claude', 'Demo tower');
+  const ids = c.map(x => x.id);
+  for (const id of ['help', 'model', 'compact', 'status', 'clear', 'ctrlc', 'health', 'critical', 'inspect']) assert.ok(ids.includes(id), id);
+  assert.equal(c.find(x => x.id === 'ctrlc').send, '\u0003');
+  for (const x of c) if (x.id !== 'ctrlc') assert.ok(x.send.endsWith('\r'), x.id);
+  assert.equal(c.find(x => x.id === 'inspect').label, 'Inspect Demo tower');
+  assert.ok(!slashCommandsFor('aider', '').some(x => x.id === 'model'));
+  assert.ok(!slashCommandsFor('claude', '').map(x => x.send).join('').includes('COP'));
+});
+
+test('terminal buffer, plain text and Send to Chat quote', () => {
+  assert.equal(mergeTermBuffer('abc', 'def', 4), 'cdef');
+  assert.equal(formatTermSelectionForChat('Claude', '/w', '\u001b[31m'), '');
+  const q = formatTermSelectionForChat('Claude', '/w', 'line1\nline2');
+  assert.ok(q.startsWith('From Claude terminal (/w):\n\n```text\nline1\nline2\n```'));
+  assert.ok(formatTermSelectionForChat('C', '', 'x'.repeat(50), 10).includes('…\n' + 'x'.repeat(10)));
+});
+
+test('cliStudioVisible (OD-Q2): only a 200 from the local probe shows the CLI Terminal; 501 local_only and errors hide it', () => {
+  assert.equal(cliStudioVisible(200), true);
+  for (const s of [501, 404, 0, undefined, null, 'x']) assert.equal(cliStudioVisible(s), false);
+});
+
+test('parseAnsi emits token classes only (no raw hex) and every class exists in the token-class set', () => {
+  const src = fs.readFileSync(new URL('../src/workspace/logic/homeCli.js', import.meta.url), 'utf8');
+  assert.ok(!/#[0-9a-f]{3,8}\b/i.test(src));
+  const cls = new Set(parseAnsi('\u001b[30ma\u001b[91mb\u001b[1;2;3;4mc').flatMap(l => l.spans.map(s => s.cls)).join(' ').split(' ').filter(Boolean));
+  for (const c of cls) assert.ok(/^t-(fg-[a-z]+|bold|dim|italic|ul)$/.test(c), c);
+});
+
+test('screens: only permanent F<n> codes; every quick screen exists in the catalog with a descriptor', () => {
+  assert.equal(tabForScreen('gantt'), null);
+  assert.equal(tabForScreen(''), null);
+  assert.deepEqual(tabForScreen('f07', { a: 1 }), { id: 'screen:F07', kind: 'screen', screenId: 'F07', props: { a: 1 }, label: 'F07' });
+  const ids = new Set(CATALOG.map(c => c.id));
+  for (const id of QUICK_SCREENS) {
+    assert.ok(ids.has(id), id);
+    assert.ok(fs.existsSync(new URL('../src/workspace/features/' + id + '.js', import.meta.url)), id + ' descriptor');
+  }
+});
+
+test('files: kinds and Files-view filters', () => {
+  assert.equal(fileKindOf('a.XER'), 'schedule');
+  assert.equal(fileKindOf('b.sprj'), 'schedule');
+  assert.equal(fileKindOf('c.csv'), 'excel');
+  assert.equal(fileKindOf('d.pdf'), 'pdf');
+  assert.equal(fileKindOf('e.docx'), 'doc');
+  assert.equal(fileKindOf('noext'), 'other');
+  assert.ok(fileMatches('all', 'x.pdf') && fileMatches('pdf', 'x.pdf') && !fileMatches('excel', 'x.pdf'));
+  assert.deepEqual(tabForFile({ path: '/d/plan.xer' }), { id: 'file:/d/plan.xer', kind: 'file', fileKind: 'schedule', label: 'plan.xer', path: '/d/plan.xer', url: '' });
+  assert.equal(tabForFile({}), null);
+});
+
+test('WEB tab: http(s) only; javascript:, data:, file: are refused', () => {
+  assert.equal(normalizeBrowserUrl('example.com'), 'https://example.com/');
+  assert.equal(normalizeBrowserUrl('localhost:33033'), 'http://localhost:33033/');
+  assert.equal(normalizeBrowserUrl('http://127.0.0.1:5173/x'), 'http://127.0.0.1:5173/x');
+  for (const bad of ['javascript:alert(1)', 'data:text/html,x', 'file:///etc/passwd', '', '   ']) assert.equal(normalizeBrowserUrl(bad), '', bad);
+  assert.deepEqual(tabForBrowser('example.com'), { id: 'web:https://example.com/', kind: 'web', url: 'https://example.com/', label: 'example.com' });
+  assert.equal(tabForBrowser('javascript:x'), null);
+});
+
+test('openWorkTab / closeWorkTab: Files pinned first, dedupe, evict oldest unpinned, pinned never closes', () => {
+  let s = openWorkTab({ tabs: [], active: '' }, tabForScreen('F07'));
+  assert.deepEqual(s.tabs.map(t => t.id), [FILES_TAB.id, 'screen:F07']);
+  s = openWorkTab(s, tabForScreen('F07', { x: 1 }));
+  assert.equal(s.tabs.length, 2);
+  assert.deepEqual(s.tabs[1].props, { x: 1 });
+  for (const id of ['F14', 'F16', 'F66']) s = openWorkTab(s, tabForScreen(id), 4);
+  assert.deepEqual(s.tabs.map(t => t.id), [FILES_TAB.id, 'screen:F14', 'screen:F16', 'screen:F66']);
+  assert.equal(s.active, 'screen:F66');
+  s = closeWorkTab(s, 'screen:F66');
+  assert.equal(s.active, 'screen:F16');
+  assert.equal(closeWorkTab(s, FILES_TAB.id).tabs.length, 3);
+  assert.equal(closeWorkTab(s, 'screen:F14').active, 'screen:F16');
+  assert.deepEqual(openWorkTab(s, null), s);
+});
+
+test('split, pop-out, pane mode, auto-open (OD-Q4)', () => {
+  assert.equal(clampSplitPct(undefined), 42);
+  assert.equal(clampSplitPct(10), 28);
+  assert.equal(clampSplitPct(90), 62);
+  assert.equal(clampSplitPct(45.26), 45.3);
+  assert.deepEqual(popOutTarget(tabForScreen('F85')), { open: 'F85', props: null });
+  assert.deepEqual(popOutTarget(tabForBrowser('example.com')), { url: 'https://example.com/' });
+  assert.equal(popOutTarget(FILES_TAB), null);
+  assert.equal(workPaneMode(1099), 'drawer');
+  assert.equal(workPaneMode(1100), 'split');
+  assert.equal(shouldAutoOpenWork({ width: 1280, chatStarted: true }), true);
+  assert.equal(shouldAutoOpenWork({ width: 1279, chatStarted: true }), false);
+  assert.equal(shouldAutoOpenWork({ width: 1528, chatStarted: true, dismissed: true }), false);
+  assert.equal(shouldAutoOpenWork({ width: 1528, chatStarted: true, open: true }), false);
+  assert.equal(shouldAutoOpenWork({ width: 1528, chatStarted: false }), false);
+});

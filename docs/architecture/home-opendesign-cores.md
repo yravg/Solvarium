@@ -1,0 +1,58 @@
+# Home Open-Design pure cores (HOD Phase 1)
+
+Contracts for the three pure modules behind the Home Open-Design work (PRD `docs/requirements/home-opendesign.prd.md`, boards HM19–HM24). They were ported from Clausarium `app/src/core/home-side.js`, `home-work-tabs.js` and `home-cli.js`. They live here and not in the source files because of the repo's comment-line ratchet (`test:rules`). Test: `npm run test:home-od-core`.
+
+## homeSide.js
+
+```text
+Contract: the Home side menu's hide/show state (HOD-005, board HM19; ported from Clausarium core/home-side.js).
+  initialSide(saved) -> { hidden, auto, dismissed }   saved = the last manual choice ('1' hidden, anything else shown).
+  sideOnChat(state, inUse) -> state   inUse = the Home chat has messages or is streaming: hide the menu automatically,
+    unless the person hid it or opened it during this chat (then leave it). When the chat is idle again, undo only the
+    automatic hide, and clear the "opened during this chat" mark.
+  sideOnHide(state) -> state   a person pressed Hide: hidden, and it stays hidden across chats and reloads.
+  sideOnShow(state, inUse) -> state   a person pressed Show: shown; opening it during a chat keeps it open for that
+    chat, opening it while the chat is idle leaves the automatic rule on for the next chat.
+  sideSaved(state) -> '1' | '0'   what to remember in the browser for the next visit (manual choice only).
+Units: booleans only; an automatic hide never overrides a manual one. Source of rule: owner feedback 23-Nov-2026
+("enable open & hide button ... when the chat is being used, to autohide this panel").
+```
+
+## homeWorkTabs.js
+
+```text
+Contract: pure state helpers for the Home right-side Work Area (HOD, boards HM21 / HM22; ported from Clausarium core/home-work-tabs.js).
+  FILES_TAB   the pinned Files tab; it is always first and never closes.
+  QUICK_SCREENS   the `+` picker's screen rows: permanent F<n> codes only (OD-Q5: rendered natively in the WindowHost dock).
+  tabForScreen(id, props, label) -> { id, kind: 'screen', screenId, props, label } | null   id must be F<n>.
+  tabForFile({ name, path, url }) -> { id, kind: 'file', fileKind, label, path, url } | null
+  fileKindOf(name) -> 'schedule' | 'excel' | 'pdf' | 'doc' | 'other'; fileMatches(filter, name) for the Files view filters.
+  normalizeBrowserUrl(raw) -> http(s) URL | ''   only http and https; anything else (javascript:, data:, file:) is ''.
+  tabForBrowser(rawUrl, label) -> { id, kind: 'web', url, label } | null   the WEB tab (the only <iframe> kind, OD-Q5).
+  openWorkTab(state, tab, maxTabs = 8) -> { tabs, active }   dedupes by id, evicts the oldest unpinned tab past the cap.
+  closeWorkTab(state, id) -> { tabs, active }
+  clampSplitPct(pct) -> 28..62 (default 42)   the chat / work split, percent of the width taken by the chat.
+  popOutTarget(tab) -> { open, props } | { url } | null   Pop-out: the real F<n> window (r=F<n> link) or the web URL.
+  workPaneMode(width) -> 'split' | 'drawer'   below RAIL_NARROW the Work Area is a drawer.
+  shouldAutoOpenWork({ width, chatStarted, dismissed, open }) -> boolean   OD-Q4: only at >= 1280 px, never after a dismiss.
+Pure: no DOM, fetch, storage or clock.
+```
+
+## homeCli.js
+
+```text
+Contract: pure cores for the Home CLI Terminal Studio and the unified engine picker (HOD, boards HM20 / HM23; ported from Clausarium core/home-cli.js).
+  parseAnsi(raw, { rows, cols }) -> Array<{ spans: Array<{ text, cls }> }>   2D VT100 cell grid: SGR to token classes (never raw hex),
+    \r overwrites, \b, cursor moves, erase, alt screen (?1049h / ?1049l), OSC / charset stripped.
+  cliProviderId('claude') -> 'cli:claude'; parseCliProviderId('cli:claude') -> 'claude'.
+  cliAuthBadge(cli) -> { tone, key }   key is an i18n key (ws.home.od.*).
+  buildEngineMenu(providers, clis, activeCli) -> { localClis, apiProviders, installedCount, runner }
+  resolveCurrentEngine(currentProvider, providers, clis) -> { kind: 'cli' | 'api' | 'rules', id, cliId, short, ready }
+    with nothing connected the engine is Skedy · Rules (offline fallback, HOM-012), never 'none'.
+  slashCommandsFor(cliId, scheduleLabel) -> chips { id, label, send, titleKey }   Solvarium chips: /health, /critical, Inspect <schedule>.
+  mergeTermBuffer(prev, chunk, maxChars) -> bounded string; stripAnsiPlain(raw) -> plain text.
+  formatTermSelectionForChat(cliName, cwd, output, maxChars) -> a fenced quote for the chat composer (Send to Chat).
+  cliStudioVisible(probeStatus) -> boolean   OD-Q2: the CLI Terminal segment shows only when the local
+    /api/agents/cli probe answered 200 (localhost, Tailscale desk, Tauri); hosted SaaS answers 501 local_only and it hides.
+Pure: no DOM, fetch, storage or clock.
+```
