@@ -8,9 +8,9 @@
 //! answer differs); `webhooks.around` on `PUT .../records/version/:id` (INT-003 deliveries over outbound HTTPS, only when the
 //! organisation has webhook rows) waits for the webhooks slice and never changes the answer.
 
-use super::jsvalue::{self, JsValue, Obj};
 use crate::auth::{self, User};
 use crate::db::{DbError, Row, SqlValue, Tx};
+use crate::jsvalue::{self, JsValue};
 use crate::pipeline::{App, Ctx, Fail, Reply};
 use crate::{js, migrate};
 use serde_json::json;
@@ -397,17 +397,18 @@ impl Scope {
         }
         let v = parse_text(&r.data)?;
         let x = loose(&v);
-        let Some(JsValue::Obj(xo)) = x.as_ref().filter(|x| x.truthy()) else {
+        let Some(xv @ JsValue::Obj(xo)) = x.as_ref().filter(|x| x.truthy()) else {
             return Ok(Some(r));
         };
-        let Some(ps) = xo.get("projects").and_then(JsValue::as_arr) else {
+        let Some(ps) = xv.get("projects").and_then(JsValue::as_arr) else {
             return Ok(Some(r));
         };
         if ps.iter().all(|p| self.can(p)) {
             return Ok(Some(r));
         }
         let mut cut = xo.clone();
-        cut.set(
+        jsvalue::set(
+            &mut cut,
             "projects",
             JsValue::Arr(ps.iter().filter(|p| self.can(p)).cloned().collect()),
         );
@@ -426,10 +427,10 @@ impl Scope {
             .filter(|p| !self.can(p))
             .collect();
         let next = loose(data);
-        let Some(JsValue::Obj(no)) = next.as_ref() else {
+        let Some(nv @ JsValue::Obj(no)) = next.as_ref() else {
             return Ok(data.clone());
         };
-        let Some(nps) = no.get("projects").and_then(JsValue::as_arr) else {
+        let Some(nps) = nv.get("projects").and_then(JsValue::as_arr) else {
             return Ok(data.clone());
         };
         if hidden.is_empty() {
@@ -442,14 +443,18 @@ impl Scope {
         };
         let old_seq = self.idx.as_ref().and_then(|i| i.get("seq"));
         let mut out = no.clone();
-        out.set("seq", JsValue::Num(n(no.get("seq")).max(n(old_seq))));
+        jsvalue::set(
+            &mut out,
+            "seq",
+            JsValue::Num(n(nv.get("seq")).max(n(old_seq))),
+        );
         let mut rows: Vec<JsValue> = nps
             .iter()
             .filter(|p| !p.truthy() || !hid.contains(&str_of(p.get("id"))))
             .cloned()
             .collect();
         rows.extend(hidden.into_iter().cloned());
-        out.set("projects", JsValue::Arr(rows));
+        jsvalue::set(&mut out, "projects", JsValue::Arr(rows));
         let out = JsValue::Obj(out);
         Ok(if matches!(data, JsValue::Str(_)) {
             JsValue::Str(out.stringify())
@@ -574,7 +579,7 @@ fn sql_string(v: Option<&SqlValue>) -> String {
     match v {
         Some(SqlValue::Text(s)) => s.clone(),
         Some(SqlValue::Integer(i)) => i.to_string(),
-        Some(SqlValue::Real(f)) => jsvalue::num_text(*f),
+        Some(SqlValue::Real(f)) => jsvalue::to_js_string(Some(&JsValue::Num(*f))),
         _ => "null".into(),
     }
 }
@@ -1012,7 +1017,7 @@ pub(crate) fn grant_in(
 /// The request body as JS reads it (`{}` when there is none).
 pub(crate) fn body_of(ctx: &Ctx) -> Result<JsValue, Fail> {
     if ctx.raw_body.is_empty() {
-        return Ok(JsValue::Obj(Obj::new()));
+        return Ok(JsValue::Obj(vec![]));
     }
     jsvalue::parse(&ctx.raw_body).map_err(|e| Fail::Internal(e.to_string()))
 }

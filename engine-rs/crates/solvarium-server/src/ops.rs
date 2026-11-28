@@ -3,14 +3,14 @@
 //! release feed ([`crate::releases`]) and the licence routes ([`crate::licence`]).
 //! The operators are SCHEDMATE_OPERATORS (`usage.operator`: anyone else 404). Every operator read writes an `operator-access` row to
 //! the customer's audit trail; a project whose owner set `allow_support` 0 answers 403 with a `denied` row. Stored JSON (the project
-//! index, a record's data) is read and written back with [`crate::jsval`], so key order and number spelling are Node's.
+//! index, a record's data) is read and written back with [`crate::jsvalue`], so key order and number spelling are Node's.
 //! The env is read once per process (Node reads `process.env`; nothing changes it while the server runs).
 
 use crate::auth::{self, AuditRow, User, audit_append};
 use crate::config::{self, Env};
 use crate::db::{Row, SqlValue};
 use crate::js;
-use crate::jsval::{self, JsValue};
+use crate::jsvalue::{self, JsValue};
 use crate::pipeline::{App, Ctx, Fail, Reply};
 use crate::routes::Port;
 use crate::{hardening, licence, migrate, releases};
@@ -162,7 +162,7 @@ fn col_string(v: Option<&SqlValue>) -> String {
         None => "undefined".into(),
         Some(SqlValue::Null) => "null".into(),
         Some(SqlValue::Integer(i)) => i.to_string(),
-        Some(SqlValue::Real(f)) => jsval::to_js_string(Some(&JsValue::Num(*f))),
+        Some(SqlValue::Real(f)) => jsvalue::to_js_string(Some(&JsValue::Num(*f))),
         Some(SqlValue::Text(s)) => s.clone(),
         Some(SqlValue::Blob(_)) => String::new(),
     }
@@ -173,15 +173,15 @@ fn col_json(r: &Row, k: &str) -> String {
 }
 
 /// `JSON.parse(row.data)` (a NULL column parses as `null`).
-fn parse_col(v: Option<&SqlValue>) -> Result<JsValue, jsval::ParseError> {
-    jsval::parse(&col_string(v))
+fn parse_col(v: Option<&SqlValue>) -> Result<JsValue, jsvalue::ParseError> {
+    jsvalue::parse(&col_string(v))
 }
 
 /// `loadIndex(db, orgId)`: the stored project index (one more parse when it was stored as a JSON string), or `None`.
 fn index_of(row: Option<Row>) -> Option<JsValue> {
     let mut v = parse_col(row?.get("data")).ok()?;
     if let JsValue::Str(s) = &v {
-        v = jsval::parse(s).ok()?;
+        v = jsvalue::parse(s).ok()?;
     }
     v.is_object().then_some(v)
 }
@@ -199,7 +199,7 @@ async fn load_index(app: &App, org: SqlValue) -> Result<Option<JsValue>, Fail> {
 }
 
 fn id_of(p: &JsValue) -> String {
-    jsval::to_js_string(p.get("id"))
+    jsvalue::to_js_string(p.get("id"))
 }
 
 /// `blockedProject(rec, blocked, index)`; `Err` where the JS throws (a `projects` that is not an array, a `null` cutoff).
@@ -266,7 +266,7 @@ fn hide_projects(data: JsValue, blocked: &HashSet<String>) -> JsValue {
         return data;
     }
     let (wrapped, v) = match &data {
-        JsValue::Str(s) => match jsval::parse(s) {
+        JsValue::Str(s) => match jsvalue::parse(s) {
             Ok(v) => (true, v),
             Err(_) => return data,
         },
@@ -284,10 +284,10 @@ fn hide_projects(data: JsValue, blocked: &HashSet<String>) -> JsValue {
         .into_iter()
         .filter(|p| !p.truthy() || !blocked.contains(&id_of(p)))
         .collect();
-    jsval::set(&mut o, "projects", JsValue::Arr(kept));
+    jsvalue::set(&mut o, "projects", JsValue::Arr(kept));
     let next = JsValue::Obj(o);
     if wrapped {
-        JsValue::Str(jsval::stringify(&next))
+        JsValue::Str(jsvalue::stringify(&next))
     } else {
         next
     }
@@ -392,7 +392,7 @@ async fn read(app: &App, ctx: &Ctx, org_id: &str) -> Result<Reply, Fail> {
             ("id".into(), col_json(&r, "id")),
             ("project".into(), col_json(&r, "project")),
             ("updated_at".into(), col_json(&r, "updated_at")),
-            ("data".into(), jsval::stringify(&data)),
+            ("data".into(), jsvalue::stringify(&data)),
         ]);
         js::object_raw(vec![("org".into(), oid.json()), ("record".into(), record)])
     } else {
@@ -687,9 +687,10 @@ mod tests {
     #[test]
     fn hides_blocked_projects() {
         let blocked: HashSet<String> = ["p1".to_string()].into();
-        let v = jsval::parse(r#"{"z":1,"projects":[{"id":"p1"},null,{"id":"p2"}],"a":2}"#).unwrap();
+        let v =
+            jsvalue::parse(r#"{"z":1,"projects":[{"id":"p1"},null,{"id":"p2"}],"a":2}"#).unwrap();
         assert_eq!(
-            jsval::stringify(&hide_projects(v, &blocked)),
+            jsvalue::stringify(&hide_projects(v, &blocked)),
             r#"{"z":1,"projects":[null,{"id":"p2"}],"a":2}"#
         );
         let wrapped = JsValue::Str(r#"{"projects":[{"id":"p1"}]}"#.into());
@@ -697,7 +698,7 @@ mod tests {
             hide_projects(wrapped, &blocked),
             JsValue::Str(r#"{"projects":[]}"#.into())
         );
-        let idx = jsval::parse(r#"{"projects":[{"id":"p1","cutoffs":[{"id":"c9"}]}]}"#).unwrap();
+        let idx = jsvalue::parse(r#"{"projects":[{"id":"p1","cutoffs":[{"id":"c9"}]}]}"#).unwrap();
         assert_eq!(
             blocked_project("version", "live.c9", None, &blocked, Some(&idx)).unwrap(),
             Some("p1".into())
@@ -706,7 +707,7 @@ mod tests {
             blocked_project("project", "index", None, &blocked, Some(&idx)).unwrap(),
             None
         );
-        let bad = jsval::parse(r#"{"projects":"x"}"#).unwrap();
+        let bad = jsvalue::parse(r#"{"projects":"x"}"#).unwrap();
         assert!(blocked_project("version", "c9", None, &blocked, Some(&bad)).is_err());
         assert!(
             project_id("index").is_err()

@@ -1,11 +1,18 @@
-//! JS values for the ported routes that read stored JSON and must write it back as Node does: [`JsValue`] keeps the key order of
-//! `JSON.parse` (array-index keys first, ascending, then the others in insertion order; a repeated key keeps its first place and takes
-//! the last value), [`stringify()`] writes like `JSON.stringify` (no spaces), [`to_js_string`] is `String(v)`, and [`date_parse`] /
-//! [`to_iso`] are `Date.parse` / `toISOString` for the ECMAScript date-time format.
-//! Known differences: a lone surrogate escape (`"\ud800"`) reads as U+FFFD; nesting deeper than [`MAX_DEPTH`] is refused (Node reads
-//! it); `Date.parse` reads only the ECMAScript format (Node's legacy forms such as `2026/01/01` give NaN here) and a date-time without
-//! an offset as UTC (Node reads it in the server's time zone: equal under TZ=UTC, as on the VPS and CI).
+//! The one order-keeping JSON value of the Rust API: `JSON.parse` / `JSON.stringify` (also `JSON.stringify(v, null, 2)`) as V8
+//! does them, for every route that reads a body or a stored text and writes it back (records, folders, audit, account export,
+//! usage, ops, licence, release feed). serde_json's `Map` sorts keys and its `preserve_order` feature stays off for the whole
+//! workspace, so these go through [`JsValue`] instead. Object key order: array-index keys (`"0"` to `"4294967294"`) ascending
+//! first, then the other keys in insertion order; a repeated key keeps its first position and takes the last value. Also
+//! `String(v)` ([`to_js_string`], [`JsValue::string`]), `Number(v)`, truthiness, property reads, object spread, the node:sqlite
+//! row shape, and `Date.parse` / `toISOString` for the ECMAScript date-time format ([`date_parse`], [`to_iso`]).
+//! Known differences: a lone surrogate escape (`"\ud800"`) reads as U+FFFD (Node keeps it); nesting deeper than [`MAX_DEPTH`]
+//! is refused (Node reads it); `Date.parse` reads only the ECMAScript format (Node's legacy forms such as `2026/01/01` give NaN
+//! here) and a date-time without an offset as UTC (Node reads it in the server's time zone: equal under TZ=UTC, as on the VPS
+//! and CI).
 
+use crate::db::{Row, SqlValue};
+use crate::js;
+use serde_json::Value;
 use std::fmt;
 
 /// Deeper nesting is refused (the tokio worker stack is small; Node's parser has no such limit).
@@ -66,13 +73,120 @@ pub fn set(o: &mut Vec<(String, JsValue)>, k: &str, v: JsValue) {
 }
 
 impl JsValue {
-    /// `v[k]` of an object; `None` (undefined) for anything else.
+    /// `o[k] = v` on an object ([`set`] with an owned key).
+    pub fn set(pairs: &mut Vec<(String, JsValue)>, k: String, v: JsValue) {
+        set(pairs, &k, v);
+    }
+
+    /// `o[k]` (`None` = undefined; anything but an object has no own keys here).
     pub fn get(&self, k: &str) -> Option<&JsValue> {
         match self {
-            JsValue::Obj(o) => o.iter().find(|(n, _)| n == k).map(|(_, v)| v),
+            JsValue::Obj(p) => p.iter().find(|(n, _)| n == k).map(|(_, v)| v),
             _ => None,
         }
     }
+
+    /// The same value as serde_json (object order lost: only for `String(v)`, truthiness and type tests).
+    pub fn value(&self) -> Value {
+        match self {
+            JsValue::Null => Value::Null,
+            JsValue::Bool(b) => Value::Bool(*b),
+            JsValue::Num(n) => serde_json::Number::from_f64(*n).map_or(Value::Null, Value::Number),
+            JsValue::Str(s) => Value::String(s.clone()),
+            JsValue::Arr(a) => Value::Array(a.iter().map(JsValue::value).collect()),
+            JsValue::Obj(p) => {
+                Value::Object(p.iter().map(|(k, v)| (k.clone(), v.value())).collect())
+            }
+        }
+    }
+
+    /// A row as node:sqlite gives it: columns in SELECT order, integers and reals as numbers, a blob as a Uint8Array.
+    pub fn row(r: &Row) -> JsValue {
+        JsValue::Obj(
+            r.columns
+                .iter()
+                .zip(&r.values)
+                .map(|(c, v)| (c.clone(), JsValue::sql(v)))
+                .collect(),
+        )
+    }
+
+    /// One SQL value as JS sees it.
+    pub fn sql(v: &SqlValue) -> JsValue {
+        match v {
+            SqlValue::Null => JsValue::Null,
+            SqlValue::Integer(i) => JsValue::Num(*i as f64),
+            SqlValue::Real(f) => JsValue::Num(*f),
+            SqlValue::Text(s) => JsValue::Str(s.clone()),
+            SqlValue::Blob(b) => JsValue::Obj(
+                b.iter()
+                    .enumerate()
+                    .map(|(i, x)| (i.to_string(), JsValue::Num(f64::from(*x))))
+                    .collect(),
+            ),
+        }
+    }
+
+    /// `JSON.stringify(v)`.
+    pub fn stringify(&self) -> String {
+        let mut out = String::new();
+        self.write(&mut out, None, 0);
+        out
+    }
+
+    /// `JSON.stringify(v, null, 2)`.
+    pub fn pretty(&self) -> String {
+        let mut out = String::new();
+        self.write(&mut out, Some(2), 0);
+        out
+    }
+
+    fn write(&self, out: &mut String, indent: Option<usize>, depth: usize) {
+        let nl = |out: &mut String, d: usize| {
+            if let Some(n) = indent {
+                out.push('\n');
+                out.push_str(&" ".repeat(n * d));
+            }
+        };
+        match self {
+            JsValue::Null => out.push_str("null"),
+            JsValue::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
+            JsValue::Num(n) => out.push_str(&js::number_json(*n)),
+            JsValue::Str(s) => out.push_str(&Value::String(s.clone()).to_string()),
+            JsValue::Arr(a) if a.is_empty() => out.push_str("[]"),
+            JsValue::Arr(a) => {
+                out.push('[');
+                for (i, v) in a.iter().enumerate() {
+                    if i > 0 {
+                        out.push(',');
+                    }
+                    nl(out, depth + 1);
+                    v.write(out, indent, depth + 1);
+                }
+                nl(out, depth);
+                out.push(']');
+            }
+            JsValue::Obj(p) if p.is_empty() => out.push_str("{}"),
+            JsValue::Obj(p) => {
+                out.push('{');
+                for (i, (k, v)) in ordered(p).into_iter().enumerate() {
+                    if i > 0 {
+                        out.push(',');
+                    }
+                    nl(out, depth + 1);
+                    out.push_str(&Value::String(k.clone()).to_string());
+                    out.push(':');
+                    if indent.is_some() {
+                        out.push(' ');
+                    }
+                    v.write(out, indent, depth + 1);
+                }
+                nl(out, depth);
+                out.push('}');
+            }
+        }
+    }
+
     /// JS truthiness.
     pub fn truthy(&self) -> bool {
         match self {
@@ -94,6 +208,95 @@ impl JsValue {
             _ => None,
         }
     }
+    /// `v[k]` where `v` may be `null`: a TypeError there, as JS throws.
+    pub fn prop(&self, k: &str) -> Result<Option<&JsValue>, String> {
+        match self {
+            JsValue::Null => Err(format!(
+                "TypeError: Cannot read properties of null (reading '{k}')"
+            )),
+            other => Ok(other.get(k)),
+        }
+    }
+    /// The array items, when it is one (`Array.isArray`).
+    pub fn as_arr(&self) -> Option<&Vec<JsValue>> {
+        match self {
+            JsValue::Arr(a) => Some(a),
+            _ => None,
+        }
+    }
+    /// `v === s` for a string `s`.
+    pub fn is_str(&self, s: &str) -> bool {
+        matches!(self, JsValue::Str(x) if x == s)
+    }
+    /// `String(v)` ([`to_js_string`] of a defined value).
+    pub fn string(&self) -> String {
+        to_js_string(Some(self))
+    }
+    /// `Number(v)`.
+    pub fn number(&self) -> f64 {
+        match self {
+            JsValue::Null => 0.0,
+            JsValue::Bool(b) => f64::from(u8::from(*b)),
+            JsValue::Num(f) => *f,
+            JsValue::Str(s) => js::number_of_str(s),
+            JsValue::Arr(_) => js::number_of_str(&self.string()),
+            JsValue::Obj(_) => f64::NAN,
+        }
+    }
+    /// `JSON.stringify(({ ...keys, ...rest }) => rest)` with `keys` left out: the object spread of any value (a string spreads
+    /// its UTF-16 units under index keys, an array its items, a number or boolean nothing).
+    pub fn rest_text(&self, keys: &[&str]) -> String {
+        let without = |o: &[(String, JsValue)]| {
+            JsValue::Obj(
+                o.iter()
+                    .filter(|(k, _)| !keys.contains(&k.as_str()))
+                    .cloned()
+                    .collect(),
+            )
+            .stringify()
+        };
+        match self {
+            JsValue::Obj(o) => without(o),
+            JsValue::Arr(a) => {
+                let o: Vec<(String, JsValue)> = a
+                    .iter()
+                    .enumerate()
+                    .map(|(i, x)| (i.to_string(), x.clone()))
+                    .collect();
+                without(&o)
+            }
+            JsValue::Str(s) => {
+                let parts: Vec<String> = s
+                    .encode_utf16()
+                    .enumerate()
+                    .filter(|(i, _)| !keys.contains(&i.to_string().as_str()))
+                    .map(|(i, u)| {
+                        let v = if (0xD800..=0xDFFF).contains(&u) {
+                            format!("\"\\u{u:04x}\"")
+                        } else {
+                            Value::String(String::from_utf16_lossy(&[u])).to_string()
+                        };
+                        format!("\"{i}\":{v}")
+                    })
+                    .collect();
+                format!("{{{}}}", parts.join(","))
+            }
+            _ => "{}".into(),
+        }
+    }
+}
+
+/// An object's keys in JS order (array indices first, ascending), whatever order the vector holds them in.
+fn ordered(p: &[(String, JsValue)]) -> Vec<&(String, JsValue)> {
+    let mut idx: Vec<(u32, &(String, JsValue))> = p
+        .iter()
+        .filter_map(|e| index_key(&e.0).map(|n| (n, e)))
+        .collect();
+    idx.sort_by_key(|(n, _)| *n);
+    idx.into_iter()
+        .map(|(_, e)| e)
+        .chain(p.iter().filter(|e| index_key(&e.0).is_none()))
+        .collect()
 }
 
 /// `String(v)`; `None` is `undefined`.
@@ -106,7 +309,7 @@ pub fn to_js_string(v: Option<&JsValue>) -> String {
         Some(JsValue::Num(n)) if n.is_infinite() => {
             if *n > 0.0 { "Infinity" } else { "-Infinity" }.to_string()
         }
-        Some(JsValue::Num(n)) => crate::js::number_json(*n),
+        Some(JsValue::Num(n)) => js::number_json(*n),
         Some(JsValue::Str(s)) => s.clone(),
         Some(JsValue::Arr(items)) => items
             .iter()
@@ -122,40 +325,7 @@ pub fn to_js_string(v: Option<&JsValue>) -> String {
 
 /// `JSON.stringify(v)` without spaces.
 pub fn stringify(v: &JsValue) -> String {
-    let mut out = String::new();
-    write(v, &mut out);
-    out
-}
-
-fn write(v: &JsValue, out: &mut String) {
-    match v {
-        JsValue::Null => out.push_str("null"),
-        JsValue::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
-        JsValue::Num(n) => out.push_str(&crate::js::number_json(*n)),
-        JsValue::Str(s) => out.push_str(&serde_json::Value::String(s.clone()).to_string()),
-        JsValue::Arr(items) => {
-            out.push('[');
-            for (i, x) in items.iter().enumerate() {
-                if i > 0 {
-                    out.push(',');
-                }
-                write(x, out);
-            }
-            out.push(']');
-        }
-        JsValue::Obj(o) => {
-            out.push('{');
-            for (i, (k, x)) in o.iter().enumerate() {
-                if i > 0 {
-                    out.push(',');
-                }
-                out.push_str(&serde_json::Value::String(k.clone()).to_string());
-                out.push(':');
-                write(x, out);
-            }
-            out.push('}');
-        }
-    }
+    v.stringify()
 }
 
 /// `JSON.parse(text)`.
@@ -568,5 +738,118 @@ mod tests {
         assert_eq!(to_iso(1_767_261_600_123.0), "2026-01-01T10:00:00.123Z");
         assert_eq!(to_iso(8.64e15), "+275760-09-13T00:00:00.000Z");
         assert_eq!(to_iso(-8.64e15), "-271821-04-20T00:00:00.000Z");
+    }
+
+    #[test]
+    fn order_like_v8() {
+        let v = parse(r#"{"b":1,"2":0,"a":{"z":[1,2.5,-0,1e21]},"b":3,"10":1,"01":2}"#).unwrap();
+        assert_eq!(
+            v.stringify(),
+            r#"{"2":0,"10":1,"b":3,"a":{"z":[1,2.5,0,1e+21]},"01":2}"#
+        );
+        assert_eq!(
+            parse(r#"{"a":[],"b":{},"c":[1,{"d":null}]}"#)
+                .unwrap()
+                .pretty(),
+            "{\n  \"a\": [],\n  \"b\": {},\n  \"c\": [\n    1,\n    {\n      \"d\": null\n    }\n  ]\n}"
+        );
+    }
+
+    #[test]
+    fn strings_and_refusals() {
+        let v = parse(r#""é\/😀\u0001\"""#).unwrap();
+        assert_eq!(v, JsValue::Str("\u{e9}/\u{1f600}\u{1}\"".into()));
+        assert_eq!(v.stringify(), "\"\u{e9}/\u{1f600}\\u0001\\\"\"");
+        for bad in [
+            "",
+            "01",
+            "1.",
+            "[1,]",
+            "{\"a\" 1}",
+            "tru",
+            "\"\u{1}\"",
+            "1 2",
+            "-",
+        ] {
+            assert!(parse(bad).is_err(), "{bad}");
+        }
+        assert_eq!(parse(" 1e400 ").unwrap().stringify(), "null");
+    }
+
+    #[test]
+    fn records_round_trip() {
+        let round = |s: &str| parse(s).unwrap().stringify();
+        assert_eq!(round(r#"{"b":1,"a":2}"#), r#"{"b":1,"a":2}"#);
+        assert_eq!(
+            round(r#"{"b":1,"2":0,"a":2,"1":3}"#),
+            r#"{"1":3,"2":0,"b":1,"a":2}"#
+        );
+        assert_eq!(round(r#"{"a":1,"b":2,"a":3}"#), r#"{"a":3,"b":2}"#);
+        assert_eq!(round(r#"{"01":1,"0":2}"#), r#"{"0":2,"01":1}"#);
+        assert_eq!(
+            round(r#"{"4294967295":1,"4294967294":2}"#),
+            r#"{"4294967294":2,"4294967295":1}"#
+        );
+    }
+
+    #[test]
+    fn numbers_and_strings_like_js() {
+        let round = |s: &str| parse(s).unwrap().stringify();
+        assert_eq!(
+            round("[1.0,-0,1e21,1e400,0.1,5e-7]"),
+            "[1,0,1e+21,null,0.1,5e-7]"
+        );
+        assert_eq!(
+            round(r#""\u00e9\ud83d\ude00\n\u0001/""#),
+            "\"\u{e9}\u{1F600}\\n\\u0001/\""
+        );
+        assert_eq!(
+            parse(r#""\ud800""#).unwrap(),
+            JsValue::Str("\u{FFFD}".into())
+        );
+        assert!(parse(" {} x").is_err());
+    }
+
+    #[test]
+    fn string_number_truthy() {
+        let v = parse(r#"[null,1,"a",[2,3],{}]"#).unwrap();
+        assert_eq!(v.string(), ",1,a,2,3,[object Object]");
+        assert_eq!(JsValue::Str(" 12 ".into()).number(), 12.0);
+        assert!(JsValue::Arr(vec![]).number() == 0.0);
+        assert!(JsValue::Obj(vec![]).number().is_nan());
+        assert!(!JsValue::Num(-0.0).truthy());
+        assert!(JsValue::Null.prop("id").is_err());
+        assert_eq!(JsValue::Num(5.0).prop("id"), Ok(None));
+    }
+
+    #[test]
+    fn set_keeps_js_order() {
+        let mut o = vec![];
+        set(&mut o, "b", JsValue::Null);
+        set(&mut o, "7", JsValue::Null);
+        set(&mut o, "3", JsValue::Null);
+        assert_eq!(
+            JsValue::Obj(o).stringify(),
+            r#"{"3":null,"7":null,"b":null}"#
+        );
+    }
+
+    #[test]
+    fn rest_like_object_spread() {
+        let o = parse(r#"{"archived_at":1,"x":2,"updated_at":3}"#).unwrap();
+        assert_eq!(o.rest_text(&["archived_at", "updated_at"]), r#"{"x":2}"#);
+        assert_eq!(
+            JsValue::Str("ab".into()).rest_text(&[]),
+            r#"{"0":"a","1":"b"}"#
+        );
+        assert_eq!(
+            JsValue::Arr(vec![JsValue::Num(1.0)]).rest_text(&[]),
+            r#"{"0":1}"#
+        );
+        assert_eq!(JsValue::Bool(true).rest_text(&[]), "{}");
+        assert_eq!(
+            JsValue::Str("\u{1F600}".into()).rest_text(&[]),
+            r#"{"0":"\ud83d","1":"\ude00"}"#
+        );
     }
 }

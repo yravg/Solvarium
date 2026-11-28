@@ -4,12 +4,12 @@
 //! `audit_log` row as `audit.add` does (`folderName` of `app/src/projects/folders.js` checks the name). The audit row's COL-001
 //! stream event (`publish(org, 'audit', ...)`) waits for slice 7: no stream in Rust, so no answer differs.
 
-use super::jsvalue::JsValue;
 use super::records::{
     Caller, Oops, R, TRIAL_OVER, body_of, http, in_tx, index_of, member, reply, str_of,
     trial_expired,
 };
 use crate::db::{Row, SqlValue, Tx};
+use crate::jsvalue::JsValue;
 use crate::pipeline::{App, Ctx, Fail, Reply};
 use crate::{crypto, js};
 use serde_json::json;

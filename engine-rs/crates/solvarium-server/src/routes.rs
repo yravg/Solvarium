@@ -10,7 +10,6 @@ use crate::hardening::js_regex;
 use regex::bytes::Regex;
 
 pub mod folders;
-pub mod jsvalue;
 pub mod records;
 
 /// The routes answered in Rust.
