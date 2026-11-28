@@ -26,6 +26,8 @@ import { mergeIntent } from '../agent/filesChat.js';
 import { useChatShell } from './chat/useChatShell.js';
 import ModelPicker from './chat/ModelPicker.jsx';
 import SkillMenu from './chat/SkillMenu.jsx';
+import { LocalCliSection, FolderPick, SolvMcpChip } from './HomeDeskChips.jsx';
+import { useDesk } from './homeDesk.js';
 import { persistRun } from './chat/CompareColumns.jsx';
 import { BillingSwitch, BalanceChip, KeyChip, GateCard, LowBalanceBanner, OutOfCredits, PlansSheet, KeySheet, TopUpSheet, WalletSheet } from './chat/billing/index.js';
 import './chat/chat.css';
@@ -123,6 +125,7 @@ export default function HomeComposer({ app, v, top, onSent, askRef, open }) { //
   const turn = React.useRef(null), last = React.useRef(''), why = React.useRef(null), lastFrom = React.useRef(-1); // the question on its way ({ text, from }); the last one sent, for Retry; why the model failed
   const fileRef = React.useRef(null), slash = React.useRef(null);
   const shell = useChatShell(), online = shell.status === 'online', pick = shell.pick;
+  const desk = useDesk(); // HOD-010: Local CLIs, folder grants and solv.* MCP only on the local desk
   const api = React.useMemo(() => makeApi(app), [app]);
   const [skill, setSkill] = React.useState(null), [web, setWeb] = React.useState(false);
   const [gate, setGate] = React.useState(null), [sheet, setSheet] = React.useState(null), [live, setLive] = React.useState(null); // live: the server turn on its way
@@ -270,8 +273,11 @@ export default function HomeComposer({ app, v, top, onSent, askRef, open }) { //
           <ScheduleChip app={app} name={name} />
           <ModelPicker models={models} online={online} mode={shell.mode} byok={shell.me && shell.me.byok} max={max} pick={pick}
             onLocal={(r) => { if (v.agChat && v.agChat.onProvider) v.agChat.onProvider(r.provider); }}
-            onSetup={() => (v.onAgOpenModels ? v.onAgOpenModels() : app.setState({ tab: 'models' }))} onPlans={() => setSheet('plans')} onKey={() => setSheet('key')} />
+            onSetup={() => (v.onAgOpenModels ? v.onAgOpenModels() : app.setState({ tab: 'models' }))} onPlans={() => setSheet('plans')} onKey={() => setSheet('key')}
+            extra={desk.local ? (close) => <LocalCliSection clis={desk.clis} agChat={v.agChat} close={close} onSetup={() => (v.onAgOpenModels ? v.onAgOpenModels() : app.setState({ tab: 'models' }))} /> : null} />
           {pick.compare ? null : <SkillMenu skill={skill} onSkill={setSkill} />}
+          {pick.compare ? null : <FolderPick />}
+          {pick.compare ? null : <SolvMcpChip app={app} />}
           {pick.compare ? null : (
             <button type="button" className={'home-cmp-ib' + (webLive && web ? ' on' : '')} aria-pressed={webLive && web} aria-disabled={!webLive || undefined}
               aria-label={tr(webLock ? 'ws.chat.web_locked' : 'ws.chat.web')} title={tr(webLock ? 'ws.chat.web_locked' : webLive ? 'ws.chat.web' : 'ws.chat.web_off')}

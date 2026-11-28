@@ -25,6 +25,9 @@ export const RELEASES = [
     e('HOD-005', 'new', 'Home overview tabs', 'Under the composer, Home now has four tabs: Recent schedules, Milestones and KPIs, Pending proposals (Accept or Review without leaving Home) and Demos and templates. The side menu hides itself while you chat and comes back after.',
       t('home', 'home-strip-tab-ms', 'Milestones of the open schedule, with float and the health checks.'),
       t('home', 'home-strip-tab-props', 'Proposals waiting for your Accept.')),
+    e('HOD-010', 'new', 'Local CLIs, folders and solv.* tools on Home', 'On this computer, the model list on Home shows your local CLIs (Claude Code, Codex, Gemini CLI, OpenCode) with their sign-in state. Folders grants folders to Skedy and the terminal, and the solv.* MCP chip shows the scheduling tools a local CLI can use and copies their config.',
+      t('home', 'home-cmp-folders', 'Grant a folder of this computer.'),
+      t('home', 'home-cmp-mcp', 'The solv.* scheduling tools for a local CLI.')),
   ] },
   { id: 'improvements-2026-11-21', date: '2026-11-21', title: 'Critical improvements', entries: [
     e('G7-1', 'new', 'Optional rationale on Accept', 'When you Accept an agent proposal you can type why. The reason is stored on the proposal, in the audit log and in the CSV export.',

@@ -7,8 +7,9 @@ const BASE = process.env.UI_URL || 'http://127.0.0.1:33033';
 let n = 0, bad = 0;
 const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? '  ok  ' : '  FAIL ') + m); };
 const b = await chromium.launch();
+const perms = ['clipboard-read', 'clipboard-write'];
 const fresh = async (width, height) => {
-  const ctx = await b.newContext({ viewport: { width, height } });
+  const ctx = await b.newContext({ viewport: { width, height }, permissions: perms });
   await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
   const pg = await ctx.newPage(), errs = [], cons = [];
   pg.on('pageerror', e => errs.push(e.message));
@@ -81,6 +82,44 @@ for (const [W, H] of [[1528, 900], [1024, 768]]) {
     ok(await pg.locator('[data-testid=home-props-none]').count() === 1, 'and the list is empty again');
     await pg.locator('[data-testid=home-side-toggle]').click();
     ok(await pg.locator('[data-testid=home-side]').count() === 0 && await pg.evaluate(() => localStorage.getItem('solvarium.home.side.v1:' + (window.__wsApp.wsUser ? window.__wsApp.wsUser() : 'local'))) === '0', 'a manual Hide closes the menu and is remembered');
+  }
+  if (W === 1528) { // HOD P3 (board HM20): Local CLIs in the picker, folder grants, solv.* MCP chip, on the local desk
+    const desk = await pg.evaluate(() => fetch('/api/agents/cli').then(r => r.status));
+    if (desk === 200) {
+      await pg.locator('[data-testid=home-cmp-model]').click();
+      ok(await pg.locator('[data-testid=hc-pk-clis]').count() === 1, 'the model picker has the Local CLIs section');
+      const clis = await pg.evaluate(() => fetch('/api/agents/cli').then(r => r.json()).then(j => j.clis));
+      ok(await pg.locator('[data-testid^=hc-pk-cli-badge-]').count() === clis.length, `one row per CLI with a badge (${clis.length})`);
+      const none = clis.find(c => !c.installed);
+      if (none) ok(await pg.locator('[data-testid=hc-pk-cli-badge-' + none.id + ']').innerText() === 'Not installed' && await pg.locator('[data-testid=hc-pk-cli-' + none.id + ']').getAttribute('aria-disabled') === 'true', 'a CLI that is not installed says so and does nothing');
+      await pg.keyboard.press('Escape');
+      const tmp = await pg.evaluate(() => fetch('/api/fs/grants').then(r => r.json()));
+      await pg.locator('[data-testid=home-cmp-folders]').click();
+      ok(await pg.locator('[data-testid=home-folders]').count() === 1, 'Folders opens Folder access');
+      await pg.locator('[data-testid=home-folder-paste]').fill('relative/path'); await pg.locator('[data-testid=home-folder-grant]').click();
+      await pg.waitForSelector('[data-testid=home-folder-msg]', { timeout: 5000 }).catch(() => {});
+      ok(/full path/i.test(await pg.locator('[data-testid=home-folder-msg]').innerText().catch(() => '')), 'a relative path is refused with a reason');
+      const dir = process.env.HOD_GRANT_DIR || '/tmp';
+      await pg.locator('[data-testid=home-folder-paste]').fill(dir); await pg.locator('[data-testid=home-folder-grant]').click();
+      await pg.waitForFunction((n) => document.querySelectorAll('[data-testid=home-folder-row]').length > n, tmp.grants.length, { timeout: 5000 }).catch(() => {});
+      ok(await pg.locator('[data-testid=home-folder-row]').count() === tmp.grants.length + 1, 'Grant adds the folder to the list');
+      await pg.locator('[data-testid=home-folder-revoke]').last().click();
+      await pg.waitForFunction((n) => document.querySelectorAll('[data-testid=home-folder-row]').length === n, tmp.grants.length, { timeout: 5000 }).catch(() => {});
+      ok(await pg.locator('[data-testid=home-folder-row]').count() === tmp.grants.length, 'Revoke removes it again');
+      await pg.keyboard.press('Escape');
+      await pg.waitForFunction(() => /\d/.test((document.querySelector('[data-testid=home-cmp-mcp]') || {}).textContent || ''), null, { timeout: 8000 }).catch(() => {});
+      ok(/solv\.\* MCP · \d+/.test(await pg.locator('[data-testid=home-cmp-mcp]').innerText()), 'the solv.* MCP chip shows the bridge tool count');
+      await pg.locator('[data-testid=home-cmp-mcp]').click();
+      await pg.locator('[data-testid=home-mcp-switch]').click();
+      ok(await pg.evaluate(() => localStorage.getItem('solvarium.home.mcp.v1')) === '0', 'the Give to local CLIs switch is remembered');
+      await pg.locator('[data-testid=home-mcp-switch]').click();
+      await pg.locator('[data-testid=home-mcp-copy]').click();
+      await pg.waitForSelector('[data-testid=home-mcp-note]', { timeout: 3000 }).catch(() => {});
+      ok((await pg.locator('[data-testid=home-mcp-note]').innerText().catch(() => '')) === 'Copied.', 'Copy MCP config copies');
+      await pg.keyboard.press('Escape');
+      const geo = await pg.evaluate(() => { const r = [...document.querySelectorAll('[data-testid=home-cmp-folders],[data-testid=home-cmp-mcp],[data-testid=home-cmp-send]')].map(e => e.getBoundingClientRect()); return { inRow: r.every(x => x.right <= innerWidth && x.width > 0), sw: document.documentElement.scrollWidth, iw: innerWidth }; });
+      ok(geo.inRow && geo.sw <= geo.iw + 2, 'the composer chips fit the page (no sideways scroll)');
+    } else ok(await pg.locator('[data-testid=home-cmp-folders]').count() === 0 && await pg.locator('[data-testid=home-cmp-mcp]').count() === 0, 'no local desk: no folder or MCP chip (zero dead controls)');
   }
   await pg.waitForTimeout(300);
   ok(errs.length === 0, '0 page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));

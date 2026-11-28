@@ -288,3 +288,21 @@ body:has(.home) [data-testid=agent-fab] { display: none; } /* on Home, Skedy is 
 .home-strip-btn.pri { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .home-strip-btn:disabled { opacity: .5; cursor: default; }
 .home-strip-em { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
+.hc-cli { border-top: 1px solid var(--line); padding: 6px 8px 8px; display: flex; flex-direction: column; gap: 4px; }
+.hc-pk:has(.hc-cli) { overflow-y: auto; }
+.hc-pk:has(.hc-cli) > * { flex-shrink: 0; }
+.hc-cli-h { display: flex; align-items: center; justify-content: space-between; padding: 2px 2px 4px; }
+.hc-cli-n { font-size: 11px; font-weight: 600; color: var(--ok-ink); }
+.hc-cli-r { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 8px; border: 1px solid transparent; border-radius: var(--radius-m); background: transparent; font-family: var(--font-sans); font-size: 12.5px; color: var(--text); text-align: left; cursor: pointer; }
+.hc-cli-r:hover, .hc-cli-r.on { background: var(--accent-soft); }
+.hc-cli-r[aria-disabled="true"] { color: var(--muted); cursor: default; background: transparent; }
+.hc-cli-r:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.hc-desk { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 6px; }
+.hc-desk-ls { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.hc-desk-ls li { display: flex; align-items: center; gap: 8px; min-height: 30px; font-size: 12.5px; }
+.hc-desk-mu { color: var(--muted); font-size: 12px; min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hc-desk-paste { display: flex; gap: 6px; }
+.hc-desk-paste input { flex: 1; min-width: 0; height: 26px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: var(--radius-s); background: var(--card); font-family: var(--font-mono); font-size: 12px; color: var(--text); }
+.hc-desk-p { margin: 0; font-size: 12.5px; color: var(--text-2); }
+.hc-desk-err { margin: 0; font-size: 12px; color: var(--bad-ink); }
+.home-cmp-ch.hc-mcp.on { background: var(--ok-soft); color: var(--ok-ink); }
