@@ -109,6 +109,17 @@ One section per tracking card (see README.md, "Tracking codes"). Newest entry la
   (32 bytes base64url), codes and user ids (UUID v4) in Node's formats: an account and a session made by either server work on
   the other (gate cross check both ways). `test:server-rs` (scenario `01-auth.mjs`): 190 of 190 compared steps equal, 0 GAP, also
   under `SERVER_RS_STRICT=1`; not ported 180 of 204; 37 Rust tests.
+- RS-SVC.3b (2026-11-28): outbound HTTPS for the Rust API (`outbound.rs`): one request per call over tokio + rustls (ring, the
+  Mozilla roots of webpki-roots) + hyper's HTTP/1.1 client, in two flavours: global fetch (undici's wire headers and order,
+  gzip / deflate decoding, redirects followed as fetch does, connect 10 s / head 300 s / body 300 s and an optional total) and
+  `pinnedFetch` (node:http to the address the guard checked, no redirect followed); `publicUrlGuard` and `isPrivateAddress` of
+  `server/guard.mjs` for the later AI / link / connector slices. With it: the Google token exchange of GET
+  /api/auth/google/callback (10 s, the id_token read like `Buffer.from(.., 'base64url')`, the same claim checks, then
+  `signInWithEmail`) and the resend / postmark mail providers (`callJson` request, `mail: POST /emails answered <n>` and a 500 on
+  a refusal). Node hardcodes the three provider URLs with no override, so the proof is a shared fixture
+  (`app/scripts/server-rs/outbound.json`): the gate runs Node's real code in-process against a local fake and checks it, `cargo
+  test --test outbound` checks Rust's wire requests and 13 callback outcomes against the same file; plus TLS to a local private-CA
+  server (verified, pinned, SNI, refused with the Mozilla roots or a wrong name) and the timeouts. 47 Rust tests.
 
 ## RS-AIRL: serial placement and priority rules
 

@@ -41,6 +41,8 @@ pub enum AuthError {
     Db(DbError),
     /// The random generator failed.
     Random(RandomError),
+    /// The mailer could not hand the message over (Node rethrows: 500).
+    Mail(String),
 }
 
 impl From<DbError> for AuthError {
@@ -61,6 +63,7 @@ impl std::fmt::Display for AuthError {
             AuthError::Http(s, m) => write!(f, "HttpError {s}: {m}"),
             AuthError::Db(e) => write!(f, "{e}"),
             AuthError::Random(e) => write!(f, "{e}"),
+            AuthError::Mail(e) => write!(f, "mail: {e}"),
         }
     }
 }
@@ -349,7 +352,7 @@ impl Auth {
                 "Your {b} sign-in code: {code}\nIt works once, for {LINK_MIN} minutes.\n\nOr sign in with this link: {}/login?signin={t}\nThe link works once, for {LINK_MIN} minutes.",
                 self.app_url
             ),
-        );
+        ).await.map_err(AuthError::Mail)?;
         Ok(r#"{"sent":true}"#.into())
     }
 
@@ -430,6 +433,22 @@ impl Auth {
             })
             .await?;
         r.or_else(|m| http(401, m))
+    }
+
+    /// `signInWithEmail(email, name)`: a verified address (Google) for a session; the first sign-in creates the account.
+    pub async fn sign_in_with_email(
+        self: &std::sync::Arc<Self>,
+        db: &Db,
+        email: Option<&Value>,
+        name: Option<&Value>,
+    ) -> R<Session> {
+        let e = norm_email(email);
+        if !valid_email(&e) {
+            return http(400, BAD_EMAIL);
+        }
+        let name = js::string_or_empty(name);
+        let me = self.clone();
+        db.tx(move |t| me.start_session(t, &e, &name)).await
     }
 
     /// `signUp({ email, password, orgName, name })`: user, organisation on a 14-day trial, owner membership, session.
@@ -543,7 +562,7 @@ impl Auth {
             &e,
             &format!("Reset your {b} password"),
             &format!("Set a new {b} password: {}/login?reset={t}\nThe link works once, for {RESET_MIN} minutes.", self.app_url),
-        );
+        ).await.map_err(AuthError::Mail)?;
         Ok(r#"{"sent":true}"#.into())
     }
 
@@ -726,11 +745,12 @@ impl Auth {
         let org = db
             .get("SELECT name FROM accounts WHERE id = ?", vec![text(org_id)])
             .await?;
-        self.mail_invite(&e, &org.map(|o| o.text("name")).unwrap_or_default(), &t);
+        self.mail_invite(&e, &org.map(|o| o.text("name")).unwrap_or_default(), &t)
+            .await?;
         Ok(invited(&e, role, &t))
     }
 
-    fn mail_invite(&self, e: &str, org_name: &str, t: &str) {
+    async fn mail_invite(&self, e: &str, org_name: &str, t: &str) -> R<()> {
         let b = &self.brand;
         self.mailer.send(
             e,
@@ -739,7 +759,7 @@ impl Auth {
                 "Join {org_name}: {}/login?invite={t}\nThe invite works for {INVITE_DAYS} days.",
                 self.app_url
             ),
-        );
+        ).await.map_err(AuthError::Mail)
     }
 
     /// `resendInvite(user, orgId, email)`: the pending invite gets a new token and is mailed again.
@@ -787,7 +807,8 @@ impl Auth {
         let org = db
             .get("SELECT name FROM accounts WHERE id = ?", vec![num(org_id)])
             .await?;
-        self.mail_invite(&e, &org.map(|o| o.text("name")).unwrap_or_default(), &t);
+        self.mail_invite(&e, &org.map(|o| o.text("name")).unwrap_or_default(), &t)
+            .await?;
         let (u, o, ee, at) = (user.clone(), num(org_id), e.clone(), self.iso(0));
         db.call(move |h| {
             audit_append(

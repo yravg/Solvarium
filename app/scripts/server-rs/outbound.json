@@ -1,0 +1,410 @@
+{
+  "note": "RS-SVC.3b shared fixture: the wire requests Node sends to resend, postmark and the Google token endpoint, and the callback outcomes. Inputs by hand; request, error, status, location, cookies and hops written from Node by WRITE_OUTBOUND=1 node scripts/test-server-rs.mjs. The gate checks Node against it, cargo test --test outbound checks Rust against it.",
+  "mailKey": "test-key-not-a-secret",
+  "mailFrom": "Solvarium <mail@solvarium.test>",
+  "message": {
+    "to": "a.user@auth.test",
+    "subject": "Your Solvarium sign-in code",
+    "text": "Your Solvarium sign-in code: 123456\nIt works once, for 15 minutes.\n\nÜmlaut \"quoted\" <tag> & done"
+  },
+  "google": {
+    "clientId": "cid.apps.test",
+    "clientSecret": "secret&not=real",
+    "appUrl": "http://localhost:33033",
+    "code": "4/0Ab c&d=e",
+    "cases": [
+      {
+        "name": "signed in",
+        "token": {
+          "status": 200,
+          "claims": {
+            "aud": "cid.apps.test",
+            "exp": 4102444800,
+            "email": "G-User@Auth.test",
+            "email_verified": true,
+            "name": "Gee"
+          }
+        },
+        "status": 302,
+        "location": "/",
+        "cookies": [
+          "sm_gstate=; HttpOnly; Max-Age=0; Path=/; SameSite=Lax",
+          "sm_session=<v>; HttpOnly; Max-Age=2592000; Path=/; SameSite=Lax"
+        ],
+        "hops": [
+          "POST /token host,connection,content-type,accept,accept-language,sec-fetch-mode,user-agent,accept-encoding,content-length"
+        ]
+      },
+      {
+        "name": "the same user again",
+        "token": {
+          "status": 200,
+          "claims": {
+            "aud": "cid.apps.test",
+            "exp": 4102444800,
+            "email": "g-user@auth.test",
+            "name": "Other"
+          }
+        },
+        "status": 302,
+        "location": "/",
+        "cookies": [
+          "sm_gstate=; HttpOnly; Max-Age=0; Path=/; SameSite=Lax",
+          "sm_session=<v>; HttpOnly; Max-Age=2592000; Path=/; SameSite=Lax"
+        ],
+        "hops": [
+          "POST /token host,connection,content-type,accept,accept-language,sec-fetch-mode,user-agent,accept-encoding,content-length"
+        ]
+      },
+      {
+        "name": "no exp passes",
+        "token": {
+          "status": 200,
+          "claims": {
+            "aud": "cid.apps.test",
+            "email": "g-noexp@auth.test"
+          }
+        },
+        "status": 302,
+        "location": "/",
+        "cookies": [
+          "sm_gstate=; HttpOnly; Max-Age=0; Path=/; SameSite=Lax",
+          "sm_session=<v>; HttpOnly; Max-Age=2592000; Path=/; SameSite=Lax"
+        ],
+        "hops": [
+          "POST /token host,connection,content-type,accept,accept-language,sec-fetch-mode,user-agent,accept-encoding,content-length"
+        ]
+      },
+      {
+        "name": "followed 307",
+        "token": {
+          "status": 200,
+          "redirect": 307,
+          "claims": {
+            "aud": "cid.apps.test",
+            "exp": 4102444800,
+            "email": "g-redirect@auth.test"
+          }
+        },
+        "status": 302,
+        "location": "/",
+        "cookies": [
+          "sm_gstate=; HttpOnly; Max-Age=0; Path=/; SameSite=Lax",
+          "sm_session=<v>; HttpOnly; Max-Age=2592000; Path=/; SameSite=Lax"
+        ],
+        "hops": [
+          "POST /token host,connection,content-type,accept,accept-language,sec-fetch-mode,user-agent,accept-encoding,content-length",
+          "POST /token2 host,connection,content-type,accept,accept-language,sec-fetch-mode,user-agent,accept-encoding,content-length"
+        ]
+      },
+      {
+        "name": "302 turns the POST into a GET",
+        "token": {
+          "status": 200,
+          "redirect": 302,
+          "claims": {
+            "aud": "cid.apps.test",
+            "exp": 4102444800,
+            "email": "g-get@auth.test"
+          }
+        },
+        "status": 302,
+        "location": "/",
+        "cookies": [
+          "sm_gstate=; HttpOnly; Max-Age=0; Path=/; SameSite=Lax",
+          "sm_session=<v>; HttpOnly; Max-Age=2592000; Path=/; SameSite=Lax"
+        ],
+        "hops": [
+          "POST /token host,connection,content-type,accept,accept-language,sec-fetch-mode,user-agent,accept-encoding,content-length",
+          "GET /token2 host,connection,accept,accept-language,sec-fetch-mode,user-agent,accept-encoding"
+        ]
+      },
+      {
+        "name": "other audience",
+        "token": {
+          "status": 200,
+          "claims": {
+            "aud": "someone-else",
+            "exp": 4102444800,
+            "email": "g-x@auth.test"
+          }
+        },
+        "status": 302,
+        "location": "/login?gerr=token",
+        "cookies": [
+          "sm_gstate=; HttpOnly; Max-Age=0; Path=/; SameSite=Lax"
+        ],
+        "hops": [
+          "POST /token host,connection,content-type,accept,accept-language,sec-fetch-mode,user-agent,accept-encoding,content-length"
+        ]
+      },
+      {
+        "name": "expired",
+        "token": {
+          "status": 200,
+          "claims": {
+            "aud": "cid.apps.test",
+            "exp": 1,
+            "email": "g-x@auth.test"
+          }
+        },
+        "status": 302,
+        "location": "/login?gerr=token",
+        "cookies": [
+          "sm_gstate=; HttpOnly; Max-Age=0; Path=/; SameSite=Lax"
+        ],
+        "hops": [
+          "POST /token host,connection,content-type,accept,accept-language,sec-fetch-mode,user-agent,accept-encoding,content-length"
+        ]
+      },
+      {
+        "name": "email not verified",
+        "token": {
+          "status": 200,
+          "claims": {
+            "aud": "cid.apps.test",
+            "exp": 4102444800,
+            "email": "g-x@auth.test",
+            "email_verified": false
+          }
+        },
+        "status": 302,
+        "location": "/login?gerr=token",
+        "cookies": [
+          "sm_gstate=; HttpOnly; Max-Age=0; Path=/; SameSite=Lax"
+        ],
+        "hops": [
+          "POST /token host,connection,content-type,accept,accept-language,sec-fetch-mode,user-agent,accept-encoding,content-length"
+        ]
+      },
+      {
+        "name": "token endpoint 400",
+        "token": {
+          "status": 400,
+          "claims": {
+            "aud": "cid.apps.test",
+            "exp": 4102444800,
+            "email": "g-x@auth.test"
+          }
+        },
+        "status": 302,
+        "location": "/login?gerr=token",
+        "cookies": [
+          "sm_gstate=; HttpOnly; Max-Age=0; Path=/; SameSite=Lax"
+        ],
+        "hops": [
+          "POST /token host,connection,content-type,accept,accept-language,sec-fetch-mode,user-agent,accept-encoding,content-length"
+        ]
+      },
+      {
+        "name": "answer not JSON",
+        "token": {
+          "status": 200,
+          "raw": "<html>oops</html>"
+        },
+        "status": 302,
+        "location": "/login?gerr=token",
+        "cookies": [
+          "sm_gstate=; HttpOnly; Max-Age=0; Path=/; SameSite=Lax"
+        ],
+        "hops": [
+          "POST /token host,connection,content-type,accept,accept-language,sec-fetch-mode,user-agent,accept-encoding,content-length"
+        ]
+      },
+      {
+        "name": "no id_token",
+        "token": {
+          "status": 200,
+          "raw": "{\"access_token\":\"at\"}"
+        },
+        "status": 302,
+        "location": "/login?gerr=token",
+        "cookies": [
+          "sm_gstate=; HttpOnly; Max-Age=0; Path=/; SameSite=Lax"
+        ],
+        "hops": [
+          "POST /token host,connection,content-type,accept,accept-language,sec-fetch-mode,user-agent,accept-encoding,content-length"
+        ]
+      },
+      {
+        "name": "payload not JSON",
+        "token": {
+          "status": 200,
+          "raw": "{\"id_token\":\"h.bm90IGpzb24.s\"}"
+        },
+        "status": 302,
+        "location": "/login?gerr=token",
+        "cookies": [
+          "sm_gstate=; HttpOnly; Max-Age=0; Path=/; SameSite=Lax"
+        ],
+        "hops": [
+          "POST /token host,connection,content-type,accept,accept-language,sec-fetch-mode,user-agent,accept-encoding,content-length"
+        ]
+      },
+      {
+        "name": "not an email address",
+        "token": {
+          "status": 200,
+          "claims": {
+            "aud": "cid.apps.test",
+            "exp": 4102444800,
+            "email": "not-an-email"
+          }
+        },
+        "status": 302,
+        "location": "/login?gerr=signup",
+        "cookies": [
+          "sm_gstate=; HttpOnly; Max-Age=0; Path=/; SameSite=Lax"
+        ],
+        "hops": [
+          "POST /token host,connection,content-type,accept,accept-language,sec-fetch-mode,user-agent,accept-encoding,content-length"
+        ]
+      }
+    ],
+    "request": {
+      "method": "POST",
+      "path": "/token",
+      "headers": [
+        [
+          "host",
+          "<host>"
+        ],
+        [
+          "connection",
+          "keep-alive"
+        ],
+        [
+          "content-type",
+          "application/x-www-form-urlencoded"
+        ],
+        [
+          "accept",
+          "*/*"
+        ],
+        [
+          "accept-language",
+          "*"
+        ],
+        [
+          "sec-fetch-mode",
+          "cors"
+        ],
+        [
+          "user-agent",
+          "node"
+        ],
+        [
+          "accept-encoding",
+          "gzip, deflate"
+        ],
+        [
+          "content-length",
+          "187"
+        ]
+      ],
+      "body": "code=4%2F0Ab+c%26d%3De&client_id=cid.apps.test&client_secret=secret%26not%3Dreal&redirect_uri=http%3A%2F%2Flocalhost%3A33033%2Fapi%2Fauth%2Fgoogle%2Fcallback&grant_type=authorization_code"
+    }
+  },
+  "mail": {
+    "resend": {
+      "request": {
+        "method": "POST",
+        "path": "/emails",
+        "headers": [
+          [
+            "host",
+            "<host>"
+          ],
+          [
+            "connection",
+            "keep-alive"
+          ],
+          [
+            "accept",
+            "application/json"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "authorization",
+            "Bearer test-key-not-a-secret"
+          ],
+          [
+            "accept-language",
+            "*"
+          ],
+          [
+            "sec-fetch-mode",
+            "cors"
+          ],
+          [
+            "user-agent",
+            "node"
+          ],
+          [
+            "accept-encoding",
+            "gzip, deflate"
+          ],
+          [
+            "content-length",
+            "220"
+          ]
+        ],
+        "body": "{\"from\":\"Solvarium <mail@solvarium.test>\",\"to\":[\"a.user@auth.test\"],\"subject\":\"Your Solvarium sign-in code\",\"text\":\"Your Solvarium sign-in code: 123456\\nIt works once, for 15 minutes.\\n\\nÜmlaut \\\"quoted\\\" <tag> & done\"}"
+      },
+      "error": "POST /emails answered 422"
+    },
+    "postmark": {
+      "request": {
+        "method": "POST",
+        "path": "/email",
+        "headers": [
+          [
+            "host",
+            "<host>"
+          ],
+          [
+            "connection",
+            "keep-alive"
+          ],
+          [
+            "accept",
+            "application/json"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "x-postmark-server-token",
+            "test-key-not-a-secret"
+          ],
+          [
+            "accept-language",
+            "*"
+          ],
+          [
+            "sec-fetch-mode",
+            "cors"
+          ],
+          [
+            "user-agent",
+            "node"
+          ],
+          [
+            "accept-encoding",
+            "gzip, deflate"
+          ],
+          [
+            "content-length",
+            "222"
+          ]
+        ],
+        "body": "{\"From\":\"Solvarium <mail@solvarium.test>\",\"To\":\"a.user@auth.test\",\"Subject\":\"Your Solvarium sign-in code\",\"TextBody\":\"Your Solvarium sign-in code: 123456\\nIt works once, for 15 minutes.\\n\\nÜmlaut \\\"quoted\\\" <tag> & done\"}"
+      },
+      "error": "POST /email answered 422"
+    }
+  }
+}

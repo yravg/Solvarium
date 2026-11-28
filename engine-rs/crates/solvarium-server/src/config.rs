@@ -43,8 +43,12 @@ pub struct Config {
     pub trust_proxy: bool,
     /// Google sign-in configured: both `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` set
     pub google: bool,
-    /// `GOOGLE_CLIENT_ID` (the consent URL of /api/auth/google/start)
+    /// `GOOGLE_CLIENT_ID` (the consent URL of /api/auth/google/start, the `aud` of the id token)
     pub google_client_id: String,
+    /// `GOOGLE_CLIENT_SECRET` (the token exchange)
+    pub google_client_secret: String,
+    /// The Google token endpoint (`crate::google::TOKEN_URL`; not read from the env, as Node hardcodes it; tests set it)
+    pub google_token_url: String,
     /// `SCHEDMATE_BASE_DOMAIN`
     pub base_domain: String,
     /// `SCHEDMATE_SIGNUP === 'invite'`
@@ -71,6 +75,8 @@ impl Config {
             google: !var(env, "GOOGLE_CLIENT_ID").is_empty()
                 && !var(env, "GOOGLE_CLIENT_SECRET").is_empty(),
             google_client_id: var(env, "GOOGLE_CLIENT_ID").to_string(),
+            google_client_secret: var(env, "GOOGLE_CLIENT_SECRET").to_string(),
+            google_token_url: crate::google::TOKEN_URL.to_string(),
             base_domain: var(env, "SCHEDMATE_BASE_DOMAIN").to_string(),
             signup_invite: var(env, "SCHEDMATE_SIGNUP") == "invite",
             admins: var(env, "SCHEDMATE_ADMIN_EMAILS")

@@ -13,13 +13,18 @@
 //         path, headers and body may use {mail:code|signin|reset|invite:<address>} (from that server's last mail to the address),
 //         {uid:<address>}, {org:<account name>} (from that server's database) and {session:<label>} (that jar's sm_session), so
 //         each server gets its own secrets and ids.
+// Outbound HTTPS (RS-SVC.3b): Node hardcodes the resend / postmark / Google token URLs and has no override, so neither server can be
+// pointed at a fake from outside. Instead app/scripts/server-rs/outbound.json holds the exact wire requests and the callback outcomes:
+// here Node's own code (mail.mjs over fetchTransport, the Google callback of createApp over global fetch) runs in-process against a
+// local fake with only the provider host swapped, and must equal the file (WRITE_OUTBOUND=1 rewrites it from Node); then
+// `cargo test --release --test outbound` sends Rust's requests to its own local fake and checks them against the same file.
 // A scenario may export `cross` = [{ as, email, password }]: after the run, the other server opens each database file, signs in
 // with that password and reads /api/auth/me with the session the first server issued (formats equal byte for byte).
 // Every step gets its own X-Forwarded-For (the gate runs with SCHEDMATE_TRUST_PROXY=1) unless it sets one, so the address limits
 // trip only where a step means them to. Mail goes to the server log (MAIL_PROVIDER=console); the logs are kept per server.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
-import { request } from 'node:http';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer as createHttpServer, request } from 'node:http';
 import { createServer } from 'node:net';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -219,6 +224,78 @@ async function step(st, nodeS, rsS) {
     const diff = differences(view(a, keys), view(b, keys));
     ok(diff.length === 0, `${name}: ${a.status}` + (diff.length ? ' -- Node / Rust differ: ' + diff.join(' | ') : ''));
   }
+}
+
+// ---- outbound requests: Node's side of the shared fixture, then Rust's (cargo test)
+console.log('\n— outbound HTTPS (shared fixture) —');
+const fixtureFile = join(here, 'server-rs', 'outbound.json');
+const b64url = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+async function captureNode(fx) {
+  const seen = [];
+  let answer = () => ({ status: 200, body: '{"id":"x"}' });
+  const fake = createHttpServer((req, res) => {
+    let body = '';
+    req.on('data', (d) => { body += d; });
+    req.on('end', () => {
+      const headers = [];
+      for (let i = 0; i < req.rawHeaders.length; i += 2) headers.push([req.rawHeaders[i], req.rawHeaders[i] === 'host' ? '<host>' : req.rawHeaders[i + 1]]);
+      seen.push({ method: req.method, path: req.url, headers, body });
+      const a = answer(req.url);
+      res.writeHead(a.status, { 'content-type': 'application/json', connection: 'close', ...(a.location ? { location: a.location } : {}) });
+      res.end(a.body || '');
+    });
+  });
+  await new Promise((r) => fake.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${fake.address().port}`;
+  const out = { mail: {}, google: { request: null, cases: [] } };
+  try {
+    const { mailerFromEnv } = await import(pathToFileURL(join(root, 'server', 'mail.mjs')).href);
+    const { fetchTransport } = await import(pathToFileURL(join(root, 'server', 'billing', 'common.mjs')).href);
+    const viaFake = (url, init) => fetchTransport()(base + new URL(url).pathname, init);
+    const m = fx.message;
+    for (const provider of ['resend', 'postmark']) {
+      const mailer = mailerFromEnv({ MAIL_PROVIDER: provider, MAIL_API_KEY: fx.mailKey, MAIL_FROM: fx.mailFrom }, { transport: viaFake });
+      seen.length = 0; answer = () => ({ status: 200, body: '{"id":"x"}' });
+      await mailer.send(m);
+      const request = seen[0];
+      answer = () => ({ status: 422, body: '{"message":"bad"}' });
+      const quiet = console.error; console.error = () => {};
+      let error = null;
+      try { await mailer.send(m); } catch (e) { error = e.message; } finally { console.error = quiet; }
+      out.mail[provider] = { request, error };
+    }
+    const g = fx.google;
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (url, init) => realFetch(String(url) === 'https://oauth2.googleapis.com/token' ? base + '/token' : url, init);
+    const db = await openDb(':memory:');
+    const app = createApp({ db, appUrl: g.appUrl, googleClientId: g.clientId, googleClientSecret: g.clientSecret, signup: 'open' });
+    const srv = createHttpServer(app);
+    await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+    try {
+      for (const c of g.cases) {
+        const t = c.token;
+        const body = t.raw !== undefined ? t.raw : JSON.stringify({ access_token: 'at', id_token: `h.${b64url(t.claims)}.sig` });
+        answer = (path) => (t.redirect && path === '/token' ? { status: t.redirect, location: '/token2' } : { status: t.status, body });
+        seen.length = 0;
+        const r = await send({ host: `127.0.0.1:${srv.address().port}`, port: srv.address().port }, { method: 'GET', path: `/api/auth/google/callback?state=s&code=${encodeURIComponent(g.code)}`, headers: { cookie: 'sm_gstate=s' } });
+        if (!out.google.request) out.google.request = seen[0];
+        out.google.cases.push({ ...c, status: r.status, location: r.headers.location, cookies: cookieShape(r.headers['set-cookie']), hops: seen.map((x) => `${x.method} ${x.path} ${x.headers.map((h) => h[0]).join(',')}`) });
+      }
+    } finally { globalThis.fetch = realFetch; await new Promise((r) => srv.close(r)); await db.close(); }
+  } finally { await new Promise((r) => fake.close(r)); }
+  return out;
+}
+{
+  const fx = JSON.parse(readFileSync(fixtureFile, 'utf8'));
+  const node = await captureNode(fx);
+  if (process.env.WRITE_OUTBOUND === '1') { writeFileSync(fixtureFile, JSON.stringify({ ...fx, ...node, google: { ...fx.google, ...node.google } }, null, 2) + '\n'); console.log('wrote ' + fixtureFile); }
+  const want = JSON.parse(readFileSync(fixtureFile, 'utf8'));
+  for (const p of ['resend', 'postmark']) ok(JSON.stringify(node.mail[p]) === JSON.stringify(want.mail[p]), `outbound ${p}: Node's request and error equal the fixture` + (JSON.stringify(node.mail[p]) === JSON.stringify(want.mail[p]) ? '' : `\n${JSON.stringify(node.mail[p])}`));
+  ok(JSON.stringify(node.google.request) === JSON.stringify(want.google.request), "outbound google: Node's token request equals the fixture");
+  for (const [i, c] of node.google.cases.entries()) ok(JSON.stringify(c) === JSON.stringify(want.google.cases[i]), `outbound google callback, ${c.name}: Node ${c.status} ${c.location}` + (JSON.stringify(c) === JSON.stringify(want.google.cases[i]) ? '' : ` -- fixture: ${JSON.stringify(want.google.cases[i])}`));
+  const rt = spawnSync(cargo, ['test', '--release', '--quiet', '-p', 'solvarium-server', '--test', 'outbound', '--manifest-path', join(engine, 'Cargo.toml')], { encoding: 'utf8' });
+  const summary = (rt.stdout.match(/test result: .*$/m) || [rt.stderr.trim().split('\n').slice(-3).join(' ')])[0];
+  ok(rt.status === 0, `outbound: Rust's requests and callback outcomes equal the fixture (cargo test --test outbound: ${summary})` + (rt.status === 0 ? '' : '\n' + rt.stdout.slice(-3000)));
 }
 
 const nodeS = start('node', process.execPath, ['--no-warnings', join(root, 'server', 'index.mjs'), nodeDb], await freePort());
