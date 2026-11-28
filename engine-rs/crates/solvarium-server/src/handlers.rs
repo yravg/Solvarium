@@ -376,6 +376,29 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
         | Port::ReleaseInfo
         | Port::OpsSecurity) => crate::ops::answer(app, p, ctx, m).await?,
         Port::Records(op) => crate::routes::records::answer(app, op, ctx, m).await?,
+        Port::SsoGet
+        | Port::SsoSet
+        | Port::SsoTest
+        | Port::SsoRemove
+        | Port::SsoStart
+        | Port::SsoCallback => crate::sso::answer(app, port, ctx, m).await?,
+        Port::InboundMail | Port::InboundInbox | Port::InboundTake => {
+            crate::inbound::answer(app, port, ctx, m).await?
+        }
+        Port::ConnectorList | Port::ConnectorSave | Port::ConnectorRemove => {
+            crate::connectors::answer(app, port, ctx, m).await?
+        }
+        Port::TriggerFire | Port::TriggerList | Port::TriggerTake => {
+            crate::triggers::answer(app, port, ctx, m).await?
+        }
+        Port::V1Schedules
+        | Port::V1Schedule
+        | Port::V1Alerts
+        | Port::V1ChangeSets
+        | Port::V1Reports
+        | Port::HookList
+        | Port::HookAdd
+        | Port::HookDelete => crate::publicapi::answer(app, port, ctx, m).await?,
         Port::Folders(op) => crate::routes::folders::answer(app, op, ctx, m).await?,
         p @ (Port::PlanGet
         | Port::PlanImport

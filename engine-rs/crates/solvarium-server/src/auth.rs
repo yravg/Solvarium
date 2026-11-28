@@ -88,7 +88,7 @@ pub struct User {
 }
 
 impl User {
-    fn of(r: &Row) -> User {
+    pub(crate) fn of(r: &Row) -> User {
         User {
             id: r.text("id"),
             email: r.text("email"),
@@ -226,7 +226,7 @@ impl Auth {
     }
 
     /// `noteSignIn(h, userId)`: refuses a member deactivated in every organisation, else stamps `last_login_at`.
-    fn note_sign_in(&self, t: &Tx<'_>, user_id: &str) -> R<()> {
+    pub fn note_sign_in(&self, t: &Tx<'_>, user_id: &str) -> R<()> {
         let rows = t.all(
             "SELECT deactivated_at FROM members WHERE user_id = ?",
             &[text(user_id)],

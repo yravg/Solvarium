@@ -13,7 +13,7 @@ use serde_json::json;
 
 /// The error of the slice-3 modules (account, usage, audit): a refusal, a database failure or anything else (500).
 #[derive(Debug)]
-pub(crate) enum E {
+pub enum E {
     /// `HttpError(status, message)`
     Http(u16, String),
     /// Anything else: 500, the text goes to the log.
@@ -44,7 +44,7 @@ impl From<E> for Fail {
     }
 }
 
-pub(crate) type R<T> = Result<T, E>;
+pub type R<T> = Result<T, E>;
 
 pub(crate) fn text(s: &str) -> SqlValue {
     SqlValue::Text(s.to_string())

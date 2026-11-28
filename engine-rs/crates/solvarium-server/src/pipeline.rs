@@ -113,8 +113,15 @@ pub struct Ctx {
     pub raw_body: String,
     /// `req.headers['x-forwarded-proto']` (the posture line of GET /api/ops/security).
     pub forwarded_proto: Option<String>,
-    /// `req.headers` (the billing webhooks read their provider's signature header).
+    /// `req.headers` (the billing webhooks read their provider's signature header; [`Ctx::header`] reads one as Node does).
     pub headers: axum::http::HeaderMap,
+}
+
+impl Ctx {
+    /// `req.headers[name]` as Node gives it (repeated headers joined), `None` when absent.
+    pub fn header(&self, name: &str) -> Option<String> {
+        js::node_header(&self.headers, name)
+    }
 }
 
 /// A refusal (`HttpError`) or a failure (anything else: 500).
@@ -394,7 +401,12 @@ async fn run(app: &App, req: Request<Body>, remote: Option<String>) -> Result<Re
         return Err(http(501, NOT_PORTED));
     };
     let captures = route.captures(path);
+    // webhooks.around (INT-003): the deliveries a version save or an audit post causes, after the answer, never changing it
+    let around = crate::publicapi::before(app, method, path).await?;
     let out = crate::handlers::answer(app, port, &ctx, &captures).await?;
+    if let Some(b) = around {
+        crate::publicapi::after(app, b, &ctx.raw_body).await;
+    }
     // webhooks.around fires only on record-version and audit paths, and the ORG_WRITE change event only reaches open event
     // streams: neither has a ported route or a stream yet (slices 2, 6, 7). usage.track counts here; it never fails a request.
     if let Some(u) = &ctx.user {

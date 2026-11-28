@@ -122,6 +122,17 @@ fn append(t: &Tx<'_>, account: &SqlValue, user: &User, row: &JsValue, at: &str) 
     Ok(r.and_then(|r| r.get("id").and_then(SqlValue::as_i64))) // None: the same ref was stored before
 }
 
+/// `audit.systemAdd` / one row of `audit.add` after its member check: the stored id, `None` when the same ref was stored before.
+pub(crate) fn add_row(
+    t: &Tx<'_>,
+    user: &User,
+    org: &SqlValue,
+    row: &JsValue,
+    at: &str,
+) -> R<Option<i64>> {
+    append(t, org, user, row, at)
+}
+
 fn member(t: &Tx<'_>, user: &User, org: &SqlValue) -> R<()> {
     match Auth::role_in(t, &user.id, org)? {
         Some(_) => Ok(()),
@@ -182,7 +193,7 @@ fn add(t: &Tx<'_>, user: &User, org: &SqlValue, body: &JsValue, clock: fn() -> i
 }
 
 /// `parseInt(v, 10)`: leading space, a sign and the digits; `None` for NaN.
-fn parse_int(v: &str) -> Option<f64> {
+pub(crate) fn parse_int(v: &str) -> Option<f64> {
     let s = v.trim_start_matches(js::is_space);
     let (neg, s) = match s.as_bytes().first() {
         Some(b'-') => (true, &s[1..]),
@@ -194,7 +205,7 @@ fn parse_int(v: &str) -> Option<f64> {
     Some(if neg { -n } else { n })
 }
 
-fn out(r: &crate::db::Row) -> R<JsValue> {
+pub(crate) fn out(r: &crate::db::Row) -> R<JsValue> {
     let col = |k: &str| r.get(k).map_or(JsValue::Null, JsValue::sql);
     let detail = match r.get("detail") {
         Some(SqlValue::Text(s)) if !s.is_empty() => {
