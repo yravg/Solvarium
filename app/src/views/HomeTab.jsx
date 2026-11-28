@@ -31,7 +31,9 @@ import { SetupBox } from './chat/billing/index.js';
 import { getQuick } from '../workspace/logic/quick.js';
 import Rail from './Rail.jsx';
 import './home-page.css';
+import './home-cli.css';
 
+const HomeCliTerminal = React.lazy(() => import('./HomeCliTerminal.jsx')); // HOD-035 (board HM23): the terminal loads on the first switch to CLI Terminal
 const HomeThread = React.lazy(() => import('./HomeThread.jsx')); // home chat inline: the Assist message pieces load with the first thread
 
 addStrings(home);
@@ -231,6 +233,7 @@ export default function HomeTab({ app, v }) {
   const msgs = v.agMsgs || [], thread = threadOn; // empty open chats still show the thread (composer + empty log)
   React.useEffect(() => { setSideSt(s => sideOnChat(s, thread)); }, [thread]); // auto-hide is never saved; a manual Hide or Show wins
   const desk = useDesk(), autoWork = React.useRef(false), wsNow = app.state.ws;
+  const [mode, setMode] = React.useState('chat'), [termRun, setTermRun] = React.useState(null);
   const hg = wsNow && (wsNow.groups || []).find(g => g.mode === 'dock' && g.zone === 'home'), paneOpen = !!(hg && !hg.min && hg.keys.length);
   React.useEffect(() => {
     if (desk.local && app.wsOpen && shouldAutoOpenWork({ width, chatStarted: thread, dismissed: workGone(user), open: paneOpen })) { autoWork.current = true; app.wsOpen('F202'); }
@@ -245,8 +248,17 @@ export default function HomeTab({ app, v }) {
   }, [thread]); // eslint-disable-line react-hooks/exhaustive-deps
   const leave = () => { refocus.current = true; setThreadOn(false); };
   const first = msgs.find(m => m.role === 'user');
+  const cli = desk.local && mode === 'cli';
+  const modeBar = desk.local ? (
+    <div className="home-mode" data-testid="home-mode">
+      <span className="home-seg" role="group" aria-label={tr('ws.home.od.mode')}>
+        <button type="button" aria-pressed={!cli} data-testid="home-mode-chat" onClick={() => setMode('chat')}><G n="spark" s={13} />{tr('ws.home.od.mode_chat')}</button>
+        <button type="button" aria-pressed={cli} data-testid="home-mode-cli" onClick={() => setMode('cli')}><G n="term" s={13} />{tr('ws.home.od.mode_cli')}{termRun ? <i className="hct-dot on" aria-hidden="true" /> : null}</button>
+      </span>
+      {termRun ? <span className="home-strip-pill ok" role="status" data-testid="home-mode-running">{tr('ws.home.od.term_running', { name: termRun })}</span> : null}
+    </div>) : null;
   const col = (
-    <div className={'home-col' + (thread ? ' home-thr' : '')}>
+    <div className={'home-col' + (thread ? ' home-thr' : '') + (cli ? ' home-cli' : '')}>
       {app._xModsAny ? <React.Suspense fallback={null}><ModBands app={app} /></React.Suspense> : null}
       {thread ? (
         <div className="home-thr-bar">
@@ -262,14 +274,16 @@ export default function HomeTab({ app, v }) {
           : tr('ws.home.no_schedule')}</p>
         {ctx ? <HomeKpiWarn app={app} ask={(q) => { if (askRef.current) askRef.current(q); }} /> : null}
       </>}
-      {thread ? <React.Suspense fallback={null}><HomeThread v={v} app={app} /></React.Suspense> : null}
+      {thread && !cli ? <React.Suspense fallback={null}><HomeThread v={v} app={app} /></React.Suspense> : null}
+      {modeBar}
+      {desk.local && (cli || termRun) ? <React.Suspense fallback={null}><div hidden={!cli}><HomeCliTerminal app={app} scheduleName={ctx ? ctx.name : ''} onRunning={setTermRun} onToChat={() => setMode('chat')} /></div></React.Suspense> : null}
       <HomeComposer app={app} v={down ? { ...v, agChat: { ...v.agChat, value: 'rules' } } : v} top={<HomeImport app={app} v={v} slot={iv.slot} />} onSent={() => setThreadOn(true)} askRef={askRef} open={ctx} />
-      {thread ? null : <>
+      {thread || cli ? null : <>
         {msgs.length ? <p className="home-thr-resume"><button type="button" className="home-link" data-testid="home-thread-resume" onClick={() => setThreadOn(true)}>{tr('ws.hub.thread_resume', { n: msgs.length })}</button></p> : null}
         <HomeFirstLook app={app} />
       </>}
       {down ? <p className="home-cmp-down" role="status" data-testid="home-cmp-down">{tr('ws.home.cmp_model_down', { model: v.agChat.model || v.agChat.value })}</p> : null}
-      {thread ? null : <>
+      {thread || cli ? null : <>
         <HomeDrop app={app} v={v} />
         <HomeStarts app={app} v={v} />
         {iv.recent ? <HomeLowerStrip app={app} v={v} open={open} ask={(q) => { if (askRef.current) askRef.current(q); }} onReview={() => setThreadOn(true)} /> : null}

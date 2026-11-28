@@ -132,6 +132,7 @@ struct Session {
     cols: u16,
     state: &'static str,
     exit_code: Option<u32>,
+    mcp: bool,
     ring: Ring,
     run: Option<Running>,
 }
@@ -139,7 +140,7 @@ struct Session {
 impl Session {
     fn summary(&self) -> Value {
         json!({ "sid": self.id, "cli": self.cli, "name": self.name, "cwd": self.cwd, "rows": self.rows, "cols": self.cols,
-                "state": self.state, "exit_code": self.exit_code, "seq": self.ring.seq })
+                "state": self.state, "exit_code": self.exit_code, "seq": self.ring.seq, "mcp": self.mcp })
     }
 }
 
@@ -148,11 +149,29 @@ pub struct Allowed {
     pub bin: PathBuf,
 }
 
+/// OD-Q6: the solv.* MCP server a CLI is started with when the request asks for it. Only Claude Code and Codex take it on the
+/// command line; the program and script come from the sidecar's own environment, never from a request.
+pub fn mcp_args(cli: &str, node: &str, script: &str) -> Vec<String> {
+    let cfg = json!({ "mcpServers": { "solv": { "command": node, "args": [script, "mcp"] } } })
+        .to_string();
+    match cli {
+        "claude" | "fake" => vec!["--mcp-config".into(), cfg],
+        "codex" => vec![
+            "-c".into(),
+            format!("mcp_servers.solv.command={}", json!(node)),
+            "-c".into(),
+            format!("mcp_servers.solv.args={}", json!([script, "mcp"])),
+        ],
+        _ => Vec::new(),
+    }
+}
+
 pub struct Manager {
     sessions: HashMap<String, Arc<Mutex<Session>>>,
     allow: HashMap<String, Allowed>,
     next: u64,
     out: Sender<String>,
+    mcp: Option<(String, String)>,
 }
 
 fn fail(re: &Value, status: u16, msg: impl Into<String>) -> Value {
@@ -166,6 +185,7 @@ impl Manager {
             allow,
             next: 1,
             out,
+            mcp: None,
         }
     }
 
@@ -214,17 +234,23 @@ impl Manager {
         let n = |k: &str| req.get(k).and_then(Value::as_u64).unwrap_or(0);
         match s("op").as_str() {
             "clis" => {
-                let list: Vec<Value> = CLIS
+                let mut list: Vec<Value> = CLIS
                     .iter()
                     .map(|(id, name, _)| json!({ "id": id, "name": name, "installed": self.allow.contains_key(*id) }))
                     .collect();
+                if let Some(f) = self.allow.get("fake") {
+                    list.push(json!({ "id": "fake", "name": f.name, "installed": true }));
+                }
                 json!({ "re": re, "ok": true, "clis": list })
             }
             "list" => {
                 let list: Vec<Value> = self.sessions.values().map(|x| lock(x).summary()).collect();
                 json!({ "re": re, "ok": true, "sessions": list })
             }
-            "spawn" => self.spawn(&re, &s("cli"), &s("cwd"), n("rows"), n("cols")),
+            "spawn" => {
+                let mcp = req.get("mcp").and_then(Value::as_bool).unwrap_or(false);
+                self.spawn(&re, &s("cli"), &s("cwd"), (n("rows"), n("cols")), mcp)
+            }
             "input" => {
                 let data = s("data");
                 if data.len() > MAX_INPUT_BYTES {
@@ -289,7 +315,14 @@ impl Manager {
         }
     }
 
-    fn spawn(&mut self, re: &Value, cli: &str, cwd: &str, rows: u64, cols: u64) -> Value {
+    /// The solv.* MCP server (node binary, solv.mjs) a spawn with `mcp: true` passes to Claude Code or Codex.
+    pub fn with_mcp(mut self, mcp: Option<(String, String)>) -> Self {
+        self.mcp = mcp.filter(|(n, s)| !n.is_empty() && Path::new(s).is_file());
+        self
+    }
+
+    fn spawn(&mut self, re: &Value, cli: &str, cwd: &str, size: (u64, u64), mcp: bool) -> Value {
+        let (rows, cols) = size;
         let Some(allowed) = self.allow.get(cli) else {
             return fail(re, 404, format!("{cli} is not an installed CLI"));
         };
@@ -325,6 +358,12 @@ impl Manager {
         } else {
             CommandBuilder::new(&bin)
         };
+        let extra = match (&self.mcp, mcp) {
+            (Some((node, script)), true) => mcp_args(cli, node, script),
+            _ => Vec::new(),
+        };
+        let mcp_on = !extra.is_empty();
+        cmd.args(&extra);
         cmd.cwd(&dir);
         for k in STRIP_ENV {
             cmd.env_remove(k);
@@ -351,6 +390,7 @@ impl Manager {
             cols,
             state: "running",
             exit_code: None,
+            mcp: mcp_on,
             ring: Ring::default(),
             run: Some(Running {
                 child,
@@ -475,6 +515,26 @@ mod tests {
                 .as_array()
                 .is_some_and(|a| a.iter().all(|c| c["installed"] == false))
         );
+    }
+
+    #[test]
+    fn mcp_args_only_for_claude_and_codex() {
+        let c = mcp_args("claude", "/usr/bin/node", "/r/server/bridge/solv.mjs");
+        assert_eq!(c[0], "--mcp-config");
+        let v: Value = serde_json::from_str(&c[1]).unwrap_or(Value::Null);
+        assert_eq!(v["mcpServers"]["solv"]["args"][1], "mcp");
+        let x = mcp_args("codex", "/usr/bin/node", "/r/s.mjs");
+        assert_eq!(
+            x,
+            vec![
+                "-c",
+                "mcp_servers.solv.command=\"/usr/bin/node\"",
+                "-c",
+                "mcp_servers.solv.args=[\"/r/s.mjs\",\"mcp\"]"
+            ]
+        );
+        assert!(mcp_args("gemini", "n", "s").is_empty());
+        assert!(mcp_args("opencode", "n", "s").is_empty());
     }
 
     #[test]

@@ -158,3 +158,56 @@ fn at_most_six_sessions_run_at_once() {
     );
     m.kill_all();
 }
+
+#[test]
+fn mcp_flag_passes_the_solv_server_only_from_the_sidecar_env() {
+    let script = std::env::current_dir().unwrap().join("Cargo.toml");
+    let mut child = Command::new(env!("CARGO_BIN_EXE_solvarium-cli-pty"))
+        .env("SOLV_CLI_PTY_FAKE", "/bin/echo")
+        .env("SOLV_CLI_PTY_MCP_NODE", "/usr/bin/node")
+        .env("SOLV_CLI_PTY_MCP_SCRIPT", &script)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let rx = lines_of(&mut child);
+    let mut stdin = child.stdin.take().unwrap();
+    writeln!(
+        stdin,
+        "{}",
+        json!({ "re": 1, "op": "spawn", "cli": "fake", "mcp": true })
+    )
+    .unwrap();
+    let sp = wait_for(&rx, "spawn", |v| v["re"] == 1);
+    assert_eq!(sp["session"]["mcp"], true);
+    let sid = sp["session"]["sid"].as_str().unwrap().to_string();
+    wait_for(&rx, "exit", |v| {
+        v["ev"] == "exit" && v["sid"] == sid.as_str()
+    });
+    writeln!(
+        stdin,
+        "{}",
+        json!({ "re": 9, "op": "snapshot", "sid": sid, "after": 0 })
+    )
+    .unwrap();
+    let all = wait_for(&rx, "snapshot", |v| v["re"] == 9)["data"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    assert!(
+        all.contains("--mcp-config") && all.contains("solv") && all.contains("mcp"),
+        "{all}"
+    );
+    writeln!(
+        stdin,
+        "{}",
+        json!({ "re": 2, "op": "spawn", "cli": "fake", "mcp": false })
+    )
+    .unwrap();
+    assert_eq!(
+        wait_for(&rx, "spawn 2", |v| v["re"] == 2)["session"]["mcp"],
+        false
+    );
+    drop(stdin);
+    let _ = child.wait();
+}
