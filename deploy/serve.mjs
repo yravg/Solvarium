@@ -106,6 +106,7 @@ const privateIp = (ip) => {
   if (/^\d+\.\d+\.\d+\.\d+$/.test(a)) { const [x, y] = a.split('.').map(Number); return x === 127 || x === 10 || (x === 172 && y >= 16 && y <= 31) || (x === 192 && y === 168); }
   return a === '::1' || /^f[cd]/.test(a);
 };
+export const LOCAL_ONLY = /^\/api\/(agents\/cli(\/|$)|fs\/pick-folder$)/;
 export function modelSetupWriteAllowed(req, env = process.env) {
   if (req.method === 'GET' || req.method === 'HEAD') return true;
   if (env.SCHEDMATE_ADMIN_TOKEN) {
@@ -239,6 +240,10 @@ export async function createApp(opts = {}) {
     try {
       if (opts.hostPattern && !opts.hostPattern.test(req.headers.host || '')) return sendJson(res, 403, { error: 'bad host' }); // desktop: no DNS rebinding
       if (pathname === '/healthz') return sendJson(res, 200, { ok: true, version: info.version, commit: info.commit });
+      if (LOCAL_ONLY.test(pathname)) { // HOD OD-Q2: terminals and folder pickers run only on this computer; the desktop hands its own cliApi in
+        if (opts.cliApi) return Promise.resolve(opts.cliApi(req, res, () => sendJson(res, 404, { error: 'not found' }))).catch(fail);
+        return sendJson(res, 501, { error: 'local_only', detail: 'The CLI Terminal and folder picker run in Solvarium Desktop or on this computer (start.bat), not on a hosted server.' });
+      }
       if (pathname.startsWith('/api/library')) {
         if (!libraryApi) return sendJson(res, 404, { error: 'folder library is off on this server' });
         return libraryApi(req, res, () => sendJson(res, 404, { error: 'not found' }));
