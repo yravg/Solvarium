@@ -27,10 +27,11 @@ continue prompt: `docs/handoff/rust-server.md`.
 |---|---|---|---|---|---|
 | 0 | RS-SVC.2 | foundation: pipeline of index.mjs, db layer, shared migrations, GET /health, GET /api/auth/config | 2 | 202 of 204 | done (see handoff) |
 | 1 | RS-SVC.3 | auth, sessions, orgs, members, invites, signoff (index.mjs, auth.mjs, passwordRule, mail, audit systemAdd, usage track, demoUsers) | 22 | 180 | done (see handoff); `signin-ticket.mjs` is not mounted by index.mjs (none of the 204 routes): its ticket format is ported when a route mounts it |
-| 2 | | records + folders (records.mjs, folders.mjs) | 13 | 167 | the records publish hook (collab change event) and the ENG-004 trigger |
-| 3 | | account + usage + audit (account.mjs, usage.mjs, audit.mjs) | 8 | 159 | `usage.track` after every route; audit append-only |
+| 1b | RS-SVC.3b | outbound HTTPS (outbound.rs), Google token exchange, resend / postmark mail | 0 | 180 | done (see handoff) |
+| 2 | RS-SVC.6 | records + folders (records.mjs, folders.mjs) | 13 | 167 | the records publish hook (collab change event) and the ENG-004 trigger; done (see handoff) |
+| 3 | RS-SVC.4 | account + usage + audit (account.mjs, usage.mjs, audit.mjs) | 8 | 159 | `usage.track` after every route; audit append-only; done (see handoff) |
 | 4 | | plans + billing (plans.mjs, billing/) | 12 | 147 | webhook signatures over the raw body |
-| 5 | | operator + releases + licence + ops (operator.mjs, releases.mjs, licence.mjs, GET /api/ops/security) | 7 | 140 | HTML operations page reply, `posture` |
+| 5 | RS-SVC.5 | operator + releases + licence + ops (operator.mjs, releases.mjs, licence.mjs, GET /api/ops/security) | 7 | 140 | HTML operations page reply, `posture`; done (see handoff) |
 | 6 | | sso + inbound + connectors + triggers + webhooks (sso.mjs, inbound.mjs, connectors.mjs, triggers.mjs, publicApi.mjs) | 26 | 114 | `webhooks.around` wraps every route from here on |
 | 7 | | collab + community + challenge (collab.mjs, community.mjs, challenge.mjs) | 38 | 76 | server-sent event streams |
 | 8 | | share + clientLink + extensions + publicStore + tenantHost (GET /api/tenant, PUT subdomain) | 38 | 38 | the tenant guard is already in the pipeline |
