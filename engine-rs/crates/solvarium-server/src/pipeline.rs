@@ -111,6 +111,8 @@ pub struct Ctx {
     pub cookie: String,
     /// `req.rawBody`: the body text as read (`""` when none was read), for answers that keep JS key order ([`crate::ojson`]).
     pub raw_body: String,
+    /// `req.headers['x-forwarded-proto']` (the posture line of GET /api/ops/security).
+    pub forwarded_proto: Option<String>,
 }
 
 /// A refusal (`HttpError`) or a failure (anything else: 500).
@@ -381,6 +383,7 @@ async fn run(app: &App, req: Request<Body>, remote: Option<String>) -> Result<Re
         query,
         cookie: js::node_header(headers, "cookie").unwrap_or_default(),
         raw_body,
+        forwarded_proto: js::node_header(headers, "x-forwarded-proto"),
     };
     let Some(port) = route.port else {
         return Err(http(501, NOT_PORTED));
@@ -424,6 +427,8 @@ pub(crate) fn file_reply(name: &str, content_type: &str, bytes: &[u8]) -> Reply 
 }
 
 /// `send(res, status, data, headers)`: JSON, `no-store`, the security headers, gzip over 1024 UTF-16 units when accepted.
+/// A reply whose headers carry `content-type` is raw (the route wrote its own headers, as `res.writeHead` in Node or the `out.html`
+/// page): those headers only, no gzip.
 /// A [`file_reply`] (Node's `out.file` branch) goes out as written instead.
 fn send(app: &App, accept_encoding: &str, r: Reply) -> Response<Body> {
     let mut b = Response::builder()
@@ -440,6 +445,14 @@ fn send(app: &App, accept_encoding: &str, r: Reply) -> Response<Body> {
         return b
             .body(Body::from(bytes))
             .unwrap_or_else(|_| Response::new(Body::empty()));
+    }
+    if r.headers.iter().any(|(k, _)| *k == "content-type") {
+        for (k, v) in r.headers {
+            b = b.header(k, v);
+        }
+        return b
+            .body(Body::from(r.body.unwrap_or_default()))
+            .unwrap_or_else(|_| Response::new(Body::from(r#"{"error":"Server error."}"#)));
     }
     if r.body.is_some() {
         b = b
