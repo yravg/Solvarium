@@ -507,8 +507,42 @@ export function Ribbon({ app, v, tabs, extra, m }) {
   const ready = m.ready, fuseOk = useFuse(), guided = fuseOk && guidedActive(app.state), rp = useRibbonPref();
   const [pinCm, pinMenu] = usePinMenu();
   const [tbAt, setTbAt] = React.useState(null); // right-click on the ribbon: the Toolbars checklist, P6-style
+  const ribbonRef = React.useRef(null);
+  const [scrollNav, setScrollNav] = React.useState({ left: false, right: false });
   const { gid, ctx, bars } = ribbonBars(app, m, tabs, rp);
   const slim = rp.collapsed && !rp.peek;
+  React.useEffect(() => {
+    const el = ribbonRef.current;
+    if (!el || slim || rp.icons) { setScrollNav({ left: false, right: false }); return undefined; }
+    const sync = () => {
+      const left = el.scrollLeft > 1;
+      const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+      setScrollNav(s => (s.left === left && s.right === right ? s : { left, right }));
+    };
+    const onWheel = (e) => {
+      if (el.scrollWidth <= el.clientWidth + 1) return;
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && e.deltaY !== 0) {
+        e.preventDefault();
+        el.scrollLeft += e.deltaY;
+      }
+    };
+    sync();
+    el.addEventListener('scroll', sync, { passive: true });
+    el.addEventListener('wheel', onWheel, { passive: false });
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(sync) : null;
+    if (ro) ro.observe(el);
+    return () => {
+      el.removeEventListener('scroll', sync);
+      el.removeEventListener('wheel', onWheel);
+      if (ro) ro.disconnect();
+    };
+  }, [gid, rp.icons, slim, bars.length]);
+  const scrollRibbon = (dir) => {
+    const el = ribbonRef.current;
+    if (!el) return;
+    const step = Math.max(240, Math.round(el.clientWidth * 0.4));
+    el.scrollBy({ left: dir * step, behavior: 'smooth' });
+  };
   React.useEffect(() => {
     if (!rp.peek) return undefined;
     const away = (e) => { if (!e.target.closest || !e.target.closest('.ribbon, .hdr-groups, .pop, [role=menu]')) setPeek(false); };
@@ -539,9 +573,13 @@ export function Ribbon({ app, v, tabs, extra, m }) {
     <KeyTips />
     {slim ? flow : (
     // taste-ignore U02 toolbar click only closes peek; commands inside are buttons
-    <div className={'ribbon' + (rp.icons ? ' icons' : '')} data-testid="ribbon" data-mode={rp.icons ? 'icons' : 'ribbon'} data-group={gid} role="toolbar" aria-label={tr('ws.rb.aria', { group: tr('ws.hdr.g_' + gid) })} onContextMenu={(e) => { if (e.target.closest && e.target.closest('[data-pin]')) pinCm(e); else { e.preventDefault(); setTbAt({ x: e.clientX, y: e.clientY }); } }} onClick={(e) => { if (rp.peek && e.target.closest && e.target.closest('.rb-items .cmd:not(.rb-sub)')) setTimeout(() => setPeek(false), 0); }}>
-      {flow}
-      <Bars app={app} tabs={tabs} m={m} ctx={ctx} rp={rp} special={special} gid={gid} bars={bars} extra={extra} />
+    <div className="rb-scroll-wrap">
+      {scrollNav.left ? <button type="button" className="rb-scroll-btn left" data-testid="rb-scroll-left" aria-label="Scroll ribbon left" title="Scroll ribbon left" onClick={() => scrollRibbon(-1)}><G n="chevl" s={14} /></button> : null}
+      <div ref={ribbonRef} className={'ribbon' + (rp.icons ? ' icons' : '')} data-testid="ribbon" data-mode={rp.icons ? 'icons' : 'ribbon'} data-group={gid} role="toolbar" aria-label={tr('ws.rb.aria', { group: tr('ws.hdr.g_' + gid) })} onContextMenu={(e) => { if (e.target.closest && e.target.closest('[data-pin]')) pinCm(e); else { e.preventDefault(); setTbAt({ x: e.clientX, y: e.clientY }); } }} onClick={(e) => { if (rp.peek && e.target.closest && e.target.closest('.rb-items .cmd:not(.rb-sub)')) setTimeout(() => setPeek(false), 0); }}>
+        {flow}
+        <Bars app={app} tabs={tabs} m={m} ctx={ctx} rp={rp} special={special} gid={gid} bars={bars} extra={extra} />
+      </div>
+      {scrollNav.right ? <button type="button" className="rb-scroll-btn right" data-testid="rb-scroll-right" aria-label="Scroll ribbon right" title="Scroll ribbon right" onClick={() => scrollRibbon(1)}><G n="chevr" s={14} /></button> : null}
     </div>
     )}
     {model ? <ModelSubs app={app} m={m} tabs={tabs} ctx={ctx} /> : null}
