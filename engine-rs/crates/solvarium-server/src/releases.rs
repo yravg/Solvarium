@@ -5,7 +5,7 @@
 //! Same JS failure kept: a `sha256` that passes the test but is not a string (an array) throws in Node (`toLowerCase`), here 500 too.
 
 use crate::js;
-use crate::jsval::{self, JsValue};
+use crate::jsvalue::{self, JsValue};
 
 const MAX_FILE: usize = 1024 * 1024;
 
@@ -73,7 +73,7 @@ fn sig_ok(s: &str) -> bool {
 
 /// `RE.test(v)`: the pattern on `String(v)` (`undefined` for a missing key).
 fn test(re: fn(&str) -> bool, v: Option<&JsValue>) -> bool {
-    re(&jsval::to_js_string(v))
+    re(&jsvalue::to_js_string(v))
 }
 
 /// `obj(x)`: a non-null object that is not an array.
@@ -110,7 +110,7 @@ fn clean_app(a: &JsValue) -> Result<Option<(String, Seen)>, String> {
     let published = a
         .get("published_at")
         .and_then(JsValue::as_str)
-        .map(jsval::date_parse)
+        .map(jsvalue::date_parse)
         .filter(|t| t.is_finite());
     let (Some(published), Some(JsValue::Obj(platforms))) = (published, a.get("platforms")) else {
         return Ok(None);
@@ -155,7 +155,7 @@ fn clean_app(a: &JsValue) -> Result<Option<(String, Seen)>, String> {
             ("size".to_string(), js::number_json(size)),
         ];
         if let Some(s) = sig.filter(|s| s.truthy()) {
-            entry.push(("sig".to_string(), jsval::stringify(s)));
+            entry.push(("sig".to_string(), jsvalue::stringify(s)));
         }
         out.push((k.clone(), js::object_raw(entry)));
     }
@@ -166,13 +166,13 @@ fn clean_app(a: &JsValue) -> Result<Option<(String, Seen)>, String> {
         None => Seen::Undefined,
         Some(JsValue::Arr(_) | JsValue::Obj(_)) => Seen::Unique,
         Some(JsValue::Num(n)) if *n == 0.0 => Seen::Prim("n:0".into()),
-        Some(v @ JsValue::Num(_)) => Seen::Prim(format!("n:{}", jsval::to_js_string(Some(v)))),
-        Some(v @ JsValue::Str(_)) => Seen::Prim(format!("s:{}", jsval::to_js_string(Some(v)))),
-        Some(v) => Seen::Prim(format!("o:{}", jsval::to_js_string(Some(v)))),
+        Some(v @ JsValue::Num(_)) => Seen::Prim(format!("n:{}", jsvalue::to_js_string(Some(v)))),
+        Some(v @ JsValue::Str(_)) => Seen::Prim(format!("s:{}", jsvalue::to_js_string(Some(v)))),
+        Some(v) => Seen::Prim(format!("o:{}", jsvalue::to_js_string(Some(v)))),
     };
     let mut fields = Vec::new();
     if let Some(id) = id {
-        fields.push(("id".to_string(), jsval::stringify(id)));
+        fields.push(("id".to_string(), jsvalue::stringify(id)));
     }
     let release_notes = https_url(a.get("release_notes_url")).map_or_else(
         || "null".to_string(),
@@ -186,11 +186,11 @@ fn clean_app(a: &JsValue) -> Result<Option<(String, Seen)>, String> {
         (
             "version".to_string(),
             a.get("version")
-                .map_or_else(|| "null".into(), jsval::stringify),
+                .map_or_else(|| "null".into(), jsvalue::stringify),
         ),
         (
             "published_at".to_string(),
-            serde_json::Value::String(jsval::to_iso(published)).to_string(),
+            serde_json::Value::String(jsvalue::to_iso(published)).to_string(),
         ),
         ("release_notes_url".to_string(), release_notes),
         ("platforms".to_string(), js::object_raw(out)),
@@ -215,7 +215,7 @@ pub fn read(data_dir: &str) -> Result<String, String> {
     };
     let text = String::from_utf8_lossy(&bytes);
     let doc = (js::utf16_len(&text) <= MAX_FILE)
-        .then(|| jsval::parse(&text).ok())
+        .then(|| jsvalue::parse(&text).ok())
         .flatten();
     let Some(JsValue::Arr(apps)) = doc
         .as_ref()

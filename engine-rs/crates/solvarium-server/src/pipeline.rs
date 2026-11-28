@@ -109,7 +109,7 @@ pub struct Ctx {
     pub query: Vec<(String, String)>,
     /// `String(req.headers.cookie || '')`.
     pub cookie: String,
-    /// `req.rawBody`: the body text as read (`""` when none was read), for answers that keep JS key order ([`crate::ojson`]).
+    /// `req.rawBody`: the body text as read (`""` when none was read), for answers that keep JS key order ([`crate::jsvalue`]).
     pub raw_body: String,
     /// `req.headers['x-forwarded-proto']` (the posture line of GET /api/ops/security).
     pub forwarded_proto: Option<String>,

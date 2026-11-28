@@ -7,7 +7,7 @@
 use crate::account::{E, R, refuse, text};
 use crate::auth::{Auth, User};
 use crate::db::{SqlValue, Tx};
-use crate::ojson::{self, JsValue};
+use crate::jsvalue::{self, JsValue};
 use crate::pipeline::{App, Ctx, Fail, Reply, file_reply};
 use crate::routes::Port;
 use crate::{auth, js, migrate};
@@ -154,7 +154,7 @@ fn backup_status(dir: &Path, now: i64) -> R<JsValue> {
     if log.exists() {
         let t = std::fs::read_to_string(&log).map_err(|e| E::Other(e.to_string()))?;
         for l in js::trim(&t).split('\n').filter(|l| !l.is_empty()) {
-            last = ojson::parse(l).map_err(E::Other)?;
+            last = jsvalue::parse(l).map_err(|e| E::Other(e.to_string()))?;
         }
     }
     let mut found: Vec<(String, String, u64)> = vec![];
@@ -218,18 +218,11 @@ fn parse_shape(d: &str) -> bool {
 
 trait Key {
     fn get_key(&self, k: &str) -> JsValue;
-    fn as_str(&self) -> Option<&str>;
 }
 
 impl Key for JsValue {
     fn get_key(&self, k: &str) -> JsValue {
         JsValue::get(self, k).cloned().unwrap_or(JsValue::Null)
-    }
-    fn as_str(&self) -> Option<&str> {
-        match self {
-            JsValue::Str(s) => Some(s),
-            _ => None,
-        }
     }
 }
 
