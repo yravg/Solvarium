@@ -79,25 +79,12 @@ pub async fn exchange(token_url: &str, form: &str) -> Option<Value> {
     a.ok().then_some(claims)
 }
 
-/// JS `Number(v)` of a JSON value.
-fn number(v: Option<&Value>) -> f64 {
-    match v {
-        None => f64::NAN,
-        Some(Value::Null) => 0.0,
-        Some(Value::Bool(b)) => f64::from(u8::from(*b)),
-        Some(Value::Number(n)) => n.as_f64().unwrap_or(f64::NAN),
-        Some(Value::String(s)) => js::number_of_str(s),
-        Some(a @ Value::Array(_)) => js::number_of_str(&js::string_of(a)),
-        Some(Value::Object(_)) => f64::NAN,
-    }
-}
-
 /// `!claims || claims.aud !== googleClientId || claims.exp * 1000 < Date.now() || claims.email_verified === false`, negated.
 pub fn accepted(claims: &Value, client_id: &str, now_ms: i64) -> bool {
     let get = |k: &str| claims.as_object().and_then(|o| o.get(k));
     js::truthy(claims)
         && get("aud").and_then(Value::as_str) == Some(client_id)
-        && (number(get("exp")) * 1000.0).partial_cmp(&(now_ms as f64))
+        && (js::number_of(get("exp")) * 1000.0).partial_cmp(&(now_ms as f64))
             != Some(std::cmp::Ordering::Less)
         && get("email_verified") != Some(&Value::Bool(false))
 }

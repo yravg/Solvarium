@@ -97,6 +97,30 @@ pub enum Port {
     Records(records::Op),
     /// project folders (`server/folders.mjs`, slice 2)
     Folders(folders::Op),
+    /// GET /api/orgs/:id/plan (plans.mjs)
+    PlanGet,
+    /// POST /api/orgs/:id/plan/import
+    PlanImport,
+    /// POST /api/orgs/:id/plan/(archive|unarchive)
+    PlanToggle,
+    /// POST /api/orgs/:id/plan/preview
+    PlanPreview,
+    /// GET /api/admin/plans
+    AdminPlans,
+    /// PUT /api/admin/plans/:tier
+    AdminPlanSet,
+    /// GET /api/orgs/:id/billing/quote (billing/routes.mjs)
+    BillingQuote,
+    /// GET /api/orgs/:id/billing
+    BillingGet,
+    /// POST /api/orgs/:id/billing/checkout
+    BillingCheckout,
+    /// POST /api/orgs/:id/billing/cancel
+    BillingCancel,
+    /// POST /api/orgs/:id/billing/resume
+    BillingResume,
+    /// POST /api/webhooks/billing/(sandbox|xendit|paddle)
+    BillingWebhook,
 }
 
 /// method, pattern source, signed in, Rust handler
@@ -145,18 +169,18 @@ pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 204] = [
     ("GET", r#"^\/ops$"#, true, Some(Port::OpsPage)),
     ("GET", r#"^\/api\/ops\/usage$"#, true, Some(Port::OpsUsage)),
     ("GET", r#"^\/api\/ops\/usage\.csv$"#, true, Some(Port::OpsCsv)),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/plan$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/plan\/import$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/plan\/(archive|unarchive)$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/plan\/preview$"#, true, None),
-    ("GET", r#"^\/api\/admin\/plans$"#, true, None),
-    ("PUT", r#"^\/api\/admin\/plans\/([\w-]+)$"#, true, None),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/billing\/quote$"#, true, None),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/billing$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/billing\/checkout$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/billing\/cancel$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/billing\/resume$"#, true, None),
-    ("POST", r#"^\/api\/webhooks\/billing\/(sandbox|xendit|paddle)$"#, false, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/plan$"#, true, Some(Port::PlanGet)),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/plan\/import$"#, true, Some(Port::PlanImport)),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/plan\/(archive|unarchive)$"#, true, Some(Port::PlanToggle)),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/plan\/preview$"#, true, Some(Port::PlanPreview)),
+    ("GET", r#"^\/api\/admin\/plans$"#, true, Some(Port::AdminPlans)),
+    ("PUT", r#"^\/api\/admin\/plans\/([\w-]+)$"#, true, Some(Port::AdminPlanSet)),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/billing\/quote$"#, true, Some(Port::BillingQuote)),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/billing$"#, true, Some(Port::BillingGet)),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/billing\/checkout$"#, true, Some(Port::BillingCheckout)),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/billing\/cancel$"#, true, Some(Port::BillingCancel)),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/billing\/resume$"#, true, Some(Port::BillingResume)),
+    ("POST", r#"^\/api\/webhooks\/billing\/(sandbox|xendit|paddle)$"#, false, Some(Port::BillingWebhook)),
     ("GET", r#"^\/api\/orgs\/([\w-]+)\/audit$"#, true, Some(Port::AuditList)),
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/audit$"#, true, Some(Port::AuditAdd)),
     ("POST", r#"^\/api\/ops\/orgs\/([\w-]+)\/read$"#, true, Some(Port::OpsRead)),
@@ -364,10 +388,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_pattern_compiles_and_52_are_ported() {
+    fn every_pattern_compiles_and_64_are_ported() {
         let r = compile().unwrap();
         assert_eq!(r.len(), 204);
-        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 52);
+        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 64);
         let set_role = r.iter().find(|x| x.port == Some(Port::SetRole)).unwrap();
         assert_eq!(
             set_role.captures("/api/orgs/7/members/u-1"),

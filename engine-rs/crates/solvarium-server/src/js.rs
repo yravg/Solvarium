@@ -140,6 +140,34 @@ pub fn string_or_empty(v: Option<&Value>) -> String {
     v.filter(|x| truthy(x)).map(string_of).unwrap_or_default()
 }
 
+/// `String(n)` of a number, NaN and the infinities included.
+pub fn number_string(f: f64) -> String {
+    if f.is_nan() {
+        "NaN".into()
+    } else if f.is_infinite() {
+        if f > 0.0 {
+            "Infinity".into()
+        } else {
+            "-Infinity".into()
+        }
+    } else {
+        number(f)
+    }
+}
+
+/// `Number(v)` of a JSON value (`None` = `undefined`).
+pub fn number_of(v: Option<&Value>) -> f64 {
+    match v {
+        None => f64::NAN,
+        Some(Value::Null) => 0.0,
+        Some(Value::Bool(b)) => f64::from(u8::from(*b)),
+        Some(Value::Number(n)) => n.as_f64().unwrap_or(f64::NAN),
+        Some(Value::String(s)) => number_of_str(s),
+        Some(a @ Value::Array(_)) => number_of_str(&string_of(a)),
+        Some(Value::Object(_)) => f64::NAN,
+    }
+}
+
 /// `Number(s)` of a string: trimmed, empty is 0, `0x` / `0o` / `0b` integers, `Infinity`, else a decimal literal; NaN otherwise.
 pub fn number_of_str(s: &str) -> f64 {
     let t = trim(s);
