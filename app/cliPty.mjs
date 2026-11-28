@@ -1,13 +1,58 @@
 // HOD P1 local proxy to the solvarium-cli-pty sidecar (OD-Q1). Contract: docs/architecture/home-opendesign-cores.md#node-proxy-appcliptymjs
-import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { spawn, execFile } from 'node:child_process';
+import { existsSync, readFileSync, writeFileSync, renameSync, statSync, realpathSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isHostOwner } from './claudeCli.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const MAX_BODY = 128 * 1024;
 const SID = /^pty-\d{1,9}$/;
+const GRANTS = fileURLToPath(new URL('./fs-grants.local.json', import.meta.url));
+export const MAX_GRANTS = 20;
+
+export function grantStore(file = GRANTS) {
+  const load = () => { try { const j = JSON.parse(readFileSync(file, 'utf8')); return Array.isArray(j.grants) ? j.grants.filter(g => g && typeof g.path === 'string') : []; } catch { return []; } };
+  const save = (grants) => { writeFileSync(file + '.tmp', JSON.stringify({ grants }, null, 1)); renameSync(file + '.tmp', file); };
+  return {
+    list: () => load().map(g => ({ path: g.path, name: path.basename(g.path) || g.path, at: g.at || null, ok: (() => { try { return statSync(g.path).isDirectory(); } catch { return false; } })() })),
+    add(raw, now = Date.now()) {
+      const p = String(raw || '').trim();
+      if (!p || !path.isAbsolute(p)) return { status: 400, error: 'Give the full path of a folder on this computer.' };
+      let real;
+      try { real = realpathSync(p); } catch { return { status: 404, error: 'No folder at that path.' }; }
+      if (!statSync(real).isDirectory()) return { status: 400, error: 'That path is a file, not a folder.' };
+      const g = load();
+      if (g.some(x => x.path === real)) return { status: 200, grants: g };
+      if (g.length >= MAX_GRANTS) return { status: 409, error: `At most ${MAX_GRANTS} folders can be granted. Revoke one first.` };
+      g.push({ path: real, at: new Date(now).toISOString() }); save(g);
+      return { status: 200, grants: g };
+    },
+    remove(p) { const g = load(), next = g.filter(x => x.path !== p); if (next.length === g.length) return { status: 404, error: 'Not a granted folder.' }; save(next); return { status: 200, grants: next }; },
+  };
+}
+
+// HOD-012: the computer's own folder dialog; resolves '' when the person cancels
+export function pickFolder({ platform = process.platform, run = execFile } = {}) {
+  const cmd = platform === 'darwin' ? ['osascript', ['-e', 'POSIX path of (choose folder with prompt "Grant a folder to Solvarium")']]
+    : platform === 'win32' ? ['powershell.exe', ['-NoProfile', '-STA', '-Command', 'Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; if ($d.ShowDialog() -eq "OK") { $d.SelectedPath }']]
+    : ['zenity', ['--file-selection', '--directory', '--title=Grant a folder to Solvarium']];
+  return new Promise((resolve) => {
+    run(cmd[0], cmd[1], { timeout: 300000, windowsHide: false }, (err, stdout) => {
+      if (err && !String(stdout || '').trim()) return resolve({ path: '', error: err.code === 'ENOENT' ? 'no folder dialog on this computer: paste the path instead' : '' });
+      resolve({ path: String(stdout || '').trim().replace(/[\\/]$/, '') || '' });
+    });
+  });
+}
+
+// HOD-014 / OD-Q6: the solv.* bridge tools and the MCP config a local CLI is started with (read-only tools; writes stay proposal-only)
+export async function mcpInfo() {
+  const root = path.join(HERE, '..', 'server', 'bridge');
+  const { TOOLS } = await import(pathToFileURL(path.join(root, 'index.mjs')).href);
+  const reg = JSON.parse(readFileSync(path.join(root, 'registry.json'), 'utf8'));
+  const names = TOOLS.map(t => t.name).filter(Boolean);
+  return { version: reg.bridgeVersion || '', tools: names.length, names, config: { mcpServers: { solv: { command: process.execPath, args: [path.join(root, 'solv.mjs'), 'mcp'] } } } };
+}
 
 export function sidecarPath(env = process.env, exists = existsSync) {
   if (env.SOLV_CLI_PTY_BIN) return exists(env.SOLV_CLI_PTY_BIN) ? env.SOLV_CLI_PTY_BIN : '';
@@ -72,15 +117,37 @@ function readJson(req) {
 
 const int = (v) => (Number.isFinite(Number(v)) ? Math.max(0, Math.trunc(Number(v))) : 0);
 
-export function cliPtyMiddleware({ bridge = null, bin = sidecarPath(), owner = isHostOwner, makeBridge = createPtyBridge } = {}) {
+export function cliPtyMiddleware({ bridge = null, bin = sidecarPath(), owner = isHostOwner, makeBridge = createPtyBridge, grants = grantStore(), pick = pickFolder, mcp = mcpInfo } = {}) {
   let br = bridge;
   return async (req, res, next) => {
     const url = new URL(req.url || '/', 'http://local');
     const p = url.pathname;
-    if (p !== '/api/agents/cli' && !p.startsWith('/api/agents/cli/')) return next();
+    const fsPath = p === '/api/fs/grants' || p === '/api/fs/pick-folder';
+    if (!fsPath && p !== '/api/agents/cli' && !p.startsWith('/api/agents/cli/')) return next();
     const send = (code, body) => { res.statusCode = code; res.setHeader('content-type', 'application/json; charset=utf-8'); res.setHeader('cache-control', 'no-store'); res.end(JSON.stringify(body)); };
     if (req.headers['sec-fetch-site'] === 'cross-site') return send(403, { error: 'cross-site' });
     if (!owner(req)) return send(403, { error: 'The terminal runs only on this computer.' });
+    let body = {};
+    if (req.method === 'POST') {
+      if (!/^application\/json/i.test(String(req.headers['content-type'] || ''))) return send(415, { error: 'send JSON' });
+      const r = await readJson(req);
+      if (r.tooBig) return send(413, { error: 'request too large' });
+      if (r.bad || typeof r.body !== 'object' || r.body === null) return send(400, { error: 'bad JSON' });
+      body = r.body;
+    }
+    if (p === '/api/fs/grants' && req.method === 'GET') return send(200, { grants: grants.list() });
+    if (p === '/api/fs/grants' && req.method === 'POST') { const r = grants.add(body.path); return r.error ? send(r.status, { error: r.error }) : send(200, { grants: grants.list() }); }
+    if (p === '/api/fs/grants' && req.method === 'DELETE') { const r = grants.remove(url.searchParams.get('path') || ''); return r.error ? send(r.status, { error: r.error }) : send(200, { grants: grants.list() }); }
+    if (p === '/api/fs/pick-folder' && req.method === 'POST') {
+      const r = await pick();
+      if (!r.path) return send(200, { cancelled: true, ...(r.error ? { error: r.error } : {}) });
+      const g = grants.add(r.path);
+      return g.error ? send(g.status, { error: g.error }) : send(200, { path: r.path, grants: grants.list() });
+    }
+    if (fsPath) return send(405, { error: 'method not allowed' });
+    if (p === '/api/agents/cli/mcp' && req.method === 'GET') {
+      try { return send(200, await mcp()); } catch (e) { return send(503, { error: 'the solv.* bridge did not load', detail: String((e && e.message) || e).slice(0, 200) }); }
+    }
     if (!br) {
       if (!bin) return send(503, { error: 'pty_unavailable', hint: 'cargo build --release -p solvarium-cli-pty (in engine-rs)' });
       br = makeBridge({ bin });
@@ -90,14 +157,6 @@ export function cliPtyMiddleware({ bridge = null, bin = sidecarPath(), owner = i
       const { re, ok, ...rest } = v;
       return send(200, rest);
     };
-    let body = {};
-    if (req.method === 'POST') {
-      if (!/^application\/json/i.test(String(req.headers['content-type'] || ''))) return send(415, { error: 'send JSON' });
-      const r = await readJson(req);
-      if (r.tooBig) return send(413, { error: 'request too large' });
-      if (r.bad || typeof r.body !== 'object' || r.body === null) return send(400, { error: 'bad JSON' });
-      body = r.body;
-    }
     const m = /^\/api\/agents\/cli\/sessions\/([^/]+)(\/(stream|input|resize))?$/.exec(p);
     if (p === '/api/agents/cli' && req.method === 'GET') return reply(await br.request('clis'));
     if (p === '/api/agents/cli/sessions' && req.method === 'GET') return reply(await br.request('list'));

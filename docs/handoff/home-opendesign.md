@@ -33,7 +33,9 @@ npm run test:home-tab; npm run test:jsx-literals; npm run test:i18n-parity-rows;
 | 7 | P1 Rust PTY sidecar `engine-rs/crates/solvarium-cli-pty` + Node proxy `app/cliPty.mjs` + 501 `local_only` guard (`deploy/serve.mjs`, `server/cli/routes.mjs`) | done | see the P1 commit after `def584c1`; `cargo test --release -p solvarium-cli-pty` 9/9 (real PTY with `/bin/cat`, `/usr/bin/env`), `cargo clippy --release --all-targets -D warnings` clean, `npm run test:cli-pty` 4/4 incl. end to end through SSE, serve.mjs 501 on 4 paths checked by hand |
 | 8 | P2 tabbed lower strip (`HomeLowerStrip.jsx` + `homeStrip.js`: Recent schedules = existing HomeRecent, Milestones & KPIs, Pending proposals with Accept through `v.onAgentDecide`, Demos & templates) + side menu auto-hide on `homeSide.js` + `ws.home.od.*` EN/ID + What's new HOD-005 | done | `npm run test:home-od-core` 24/24; `UI_URL=… node scripts/test-home-od-ui.mjs` 35/35 at 1528 and 1024 px (0 page / console errors, no sideways scroll, Accept 5 -> 7 d) |
 | 9 | `HomeModeBar` (Chat / CLI Terminal) | moved to P5 | a Terminal segment with no terminal behind it would be a dead control; it ships with `HomeCliTerminal` |
-| 10 | P3–P6 | open | next: P3 |
+| 10 | P3 Local CLIs section in the model picker (`cliPickRows`, login provider pick), Folders chip (grants file + native dialog + paste, `/api/fs/*` local, 501 hosted), `solv.*` MCP chip (bridge tool count, Give-to-local-CLIs switch, Open Connections F173, Copy MCP config) + What's new HOD-010 | done | `test:home-od-core` 24/24, `test:cli-pty` 6/6 (grants rules, dialog, real bridge 63 tools), `test-home-od-ui` 46/46 |
+| 11 | HOD-013 Agent Skills toggles, HOD-015 separate AttachTray | not built | skills wait for owner decisions D1–D4 (agent-doc-skills PRD); attach + `homeRefs` cards already cover AttachTray |
+| 12 | P4–P6 | open | next: P4 |
 
 ---
 

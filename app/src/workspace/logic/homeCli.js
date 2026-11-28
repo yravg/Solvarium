@@ -361,3 +361,13 @@ export function formatTermSelectionForChat(cliName, cwd, output, maxChars = 6000
 export function cliStudioVisible(probeStatus) {
   return Number(probeStatus) === 200;
 }
+
+export function cliPickRows(clis, options, value, preset = {}) {
+  const opts = Array.isArray(options) ? options : [];
+  return (Array.isArray(clis) ? clis : []).filter(c => c && c.id).map((c) => {
+    const provider = preset[c.id] || '', opt = opts.find(o => o && o.id === provider), ready = !!(c.installed && opt && opt.ok);
+    const badge = !c.installed ? { tone: 'mute', key: 'ws.home.od.cli_not_installed' } : ready ? { tone: 'ok', key: 'ws.home.od.cli_signed_in' } : { tone: 'warn', key: 'ws.home.od.cli_sign_in' };
+    return { id: c.id, name: c.name || c.id, installed: !!c.installed, provider, ready, active: !!provider && value === provider, badge };
+  }).sort((a, b) => (a.installed !== b.installed ? (a.installed ? -1 : 1) : 0));
+}
+

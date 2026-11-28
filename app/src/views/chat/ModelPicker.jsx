@@ -64,7 +64,7 @@ function Row({ r, id, compare, picked, act, onPick, onHover }) {
 
 // props: models (server list online, localModels offline), online, mode 'credits' | 'byok', byok (GET me), max (compareMax), pick (useChatShell),
 // onLocal(row) offline pick, onSetup() opens Models, onPlans() / onKey() the lock card's buttons
-export default function ModelPicker({ models, online, mode, byok, max, pick, onLocal, onSetup, onPlans, onKey }) {
+export default function ModelPicker({ models, online, mode, byok, max, pick, onLocal, onSetup, onPlans, onKey, extra }) {
   const [open, setOpen] = React.useState(false), [q, setQ] = React.useState(''), [act, setAct] = React.useState(0);
   const [blocked, setBlocked] = React.useState(false), [lock, setLock] = React.useState(null);
   const wrap = React.useRef(null), chip = React.useRef(null), input = React.useRef(null);
@@ -130,6 +130,7 @@ export default function ModelPicker({ models, online, mode, byok, max, pick, onL
                 : <div className="hc-mid" data-testid="hc-pk-none"><b>{tr('ws.chat.pk_none')}</b><span>{tr('ws.chat.pk_none_sub')}</span></div>}
             </div>
           </>}
+          {extra && !pick.compare ? extra(close) : null}
           {lock ? (
             <div className="hc-card" role="alertdialog" aria-label={tr('ws.chat.pk_up_title')} data-testid="hc-pk-lock">
               <b>{tr('ws.chat.pk_up_title')}</b><p>{tr('ws.chat.pk_up_body', { name: lock.name })}</p>

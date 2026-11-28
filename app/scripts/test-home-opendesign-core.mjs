@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { initialSide, sideOnChat, sideOnHide, sideOnShow } from '../src/workspace/logic/homeSide.js';
 import * as ST from '../src/workspace/logic/homeStrip.js';
-import { parseAnsi, cliProviderId, parseCliProviderId, cliAuthBadge, buildEngineMenu, resolveCurrentEngine, slashCommandsFor, mergeTermBuffer, stripAnsiPlain, formatTermSelectionForChat, cliStudioVisible } from '../src/workspace/logic/homeCli.js';
+import { parseAnsi, cliProviderId, parseCliProviderId, cliAuthBadge, buildEngineMenu, resolveCurrentEngine, slashCommandsFor, mergeTermBuffer, stripAnsiPlain, formatTermSelectionForChat, cliStudioVisible, cliPickRows } from '../src/workspace/logic/homeCli.js';
 import { FILES_TAB, QUICK_SCREENS, tabForScreen, tabForFile, fileKindOf, fileMatches, normalizeBrowserUrl, tabForBrowser, openWorkTab, closeWorkTab, clampSplitPct, popOutTarget, workPaneMode, shouldAutoOpenWork } from '../src/workspace/logic/homeWorkTabs.js';
 import { CATALOG } from '../src/workspace/catalog.js';
 import fs from 'node:fs';
@@ -226,4 +226,13 @@ test('homeStrip: tab memory, milestones by date with float, health row, pending 
   const cat = [{ key: 'blank', shelf: 'templates' }, { key: 'd1', shelf: 'demos', name: 'D1' }];
   assert.deepEqual(ST.demoRows(cat).map(r => r.key), ['d1', 'blank']);
   assert.deepEqual(ST.stripCounts({ recent: [1, 2], project, cpm, findings: [{ status: 'pass' }], msgs, catalog: cat }), { recent: 2, ms: 3, props: 2, demos: 1 });
+});
+
+test('cliPickRows (HOD-010): a CLI maps to its login provider; signed in only when that provider is ready; installed first', () => {
+  const preset = { claude: 'claude-login', codex: 'codex-login' };
+  const rows = cliPickRows([{ id: 'gemini', installed: false }, { id: 'codex', installed: true, name: 'Codex' }, { id: 'claude', installed: true, name: 'Claude Code' }],
+    [{ id: 'claude-login', ok: true }, { id: 'codex-login', ok: false }], 'claude-login', preset);
+  assert.deepEqual(rows.map(r => [r.id, r.ready, r.active, r.badge.key]), [
+    ['codex', false, false, 'ws.home.od.cli_sign_in'], ['claude', true, true, 'ws.home.od.cli_signed_in'], ['gemini', false, false, 'ws.home.od.cli_not_installed']]);
+  assert.deepEqual(cliPickRows(null, null, '', preset), []);
 });
