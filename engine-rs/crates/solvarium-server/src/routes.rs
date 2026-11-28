@@ -1,0 +1,293 @@
+//! The route table of the Node API, by hand from `server/index.mjs` and the route modules it spreads (`createApp(...).routes`, in
+//! that order, because the first route whose method and pattern match answers). Each row: method, the JS pattern source (compiled
+//! with JS meaning by [`crate::hardening::js_regex`]), signed in (the fourth element in index.mjs), and the Rust handler when the
+//! route is ported. A route Node has and Rust does not answers 501 `Not ported to Rust yet.` after the whole pipeline ran
+//! (rate limit, 404 / 405, tenant host, CSRF, per-e-mail limit, 401, body), so the parity gate shows the gap.
+//! Drift: `node scripts/test-server-rs.mjs` (from app/) compares this table with Node's `handler.routes` row by row and fails on
+//! any difference; a route added to index.mjs gets its row here in the same commit (`None` until ported).
+
+use crate::hardening::js_regex;
+use regex::bytes::Regex;
+
+/// The routes answered in Rust.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Port {
+    /// GET /health -> `{ ok, version, commit }`
+    Health,
+    /// GET /api/auth/config -> `{ google }`
+    AuthConfig,
+}
+
+/// method, pattern source, signed in, Rust handler
+#[rustfmt::skip]
+pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 204] = [
+    ("GET", r#"^\/health$"#, false, Some(Port::Health)),
+    ("POST", r#"^\/api\/auth\/link$"#, false, None),
+    ("POST", r#"^\/api\/auth\/signin$"#, false, None),
+    ("POST", r#"^\/api\/auth\/code$"#, false, None),
+    ("GET", r#"^\/api\/auth\/config$"#, false, Some(Port::AuthConfig)),
+    ("GET", r#"^\/api\/auth\/google\/start$"#, false, None),
+    ("GET", r#"^\/api\/auth\/google\/callback$"#, false, None),
+    ("POST", r#"^\/api\/auth\/password\/reset$"#, false, None),
+    ("POST", r#"^\/api\/auth\/password\/set$"#, false, None),
+    ("POST", r#"^\/api\/auth\/signup$"#, false, None),
+    ("POST", r#"^\/api\/auth\/login$"#, false, None),
+    ("POST", r#"^\/api\/auth\/signout$"#, false, None),
+    ("GET", r#"^\/api\/auth\/me$"#, true, None),
+    ("GET", r#"^\/api\/auth\/gate$"#, true, None),
+    ("POST", r#"^\/api\/orgs$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/members$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/invites$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/invites$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/invites\/resend$"#, true, None),
+    ("PUT", r#"^\/api\/orgs\/([\w-]+)\/members\/([\w-]+)$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/members\/([\w-]+)\/deactivate$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/members\/([\w-]+)\/reactivate$"#, true, None),
+    ("POST", r#"^\/api\/invites\/accept$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/signoff$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/records\/([a-z]+)$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/records\/([a-z]+)\/([\w.:-]+)$"#, true, None),
+    ("PUT", r#"^\/api\/orgs\/([\w-]+)\/records\/([a-z]+)\/([\w.:-]+)$"#, true, None),
+    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/records\/([a-z]+)\/([\w.:-]+)$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/projects\/([\w-]+)\/access$"#, true, None),
+    ("PUT", r#"^\/api\/orgs\/([\w-]+)\/projects\/([\w-]+)\/access\/([\w-]+)$"#, true, None),
+    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/projects\/([\w-]+)\/access\/([\w-]+)$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/project-folders$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/project-folders$"#, true, None),
+    ("PATCH", r#"^\/api\/orgs\/([\w-]+)\/project-folders\/([\w-]+)$"#, true, None),
+    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/project-folders\/([\w-]+)$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/project-folders\/([\w-]+)\/share$"#, true, None),
+    ("PUT", r#"^\/api\/orgs\/([\w-]+)\/projects\/([\w-]+)\/folder$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/export$"#, true, None),
+    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/members\/([\w-]+)$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/usage$"#, true, None),
+    ("GET", r#"^\/ops$"#, true, None),
+    ("GET", r#"^\/api\/ops\/usage$"#, true, None),
+    ("GET", r#"^\/api\/ops\/usage\.csv$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/plan$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/plan\/import$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/plan\/(archive|unarchive)$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/plan\/preview$"#, true, None),
+    ("GET", r#"^\/api\/admin\/plans$"#, true, None),
+    ("PUT", r#"^\/api\/admin\/plans\/([\w-]+)$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/billing\/quote$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/billing$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/billing\/checkout$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/billing\/cancel$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/billing\/resume$"#, true, None),
+    ("POST", r#"^\/api\/webhooks\/billing\/(sandbox|xendit|paddle)$"#, false, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/audit$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/audit$"#, true, None),
+    ("POST", r#"^\/api\/ops\/orgs\/([\w-]+)\/read$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/projects\/([\w-]+)\/support$"#, true, None),
+    ("PUT", r#"^\/api\/orgs\/([\w-]+)\/projects\/([\w-]+)\/support$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/reports\/pdf$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/scripts\/run$"#, false, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/workflows\/([\w.:-]+)\/run$"#, false, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/tokens$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/tokens$"#, true, None),
+    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/tokens\/([\w-]+)$"#, true, None),
+    ("GET", r#"^\/api\/openapi\.json$"#, false, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/mcp$"#, false, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/engine\/run$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/spider\/run$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/spider\/instances$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/spider\/instances$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/spider\/instances\/([\w-]+)\/run$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/spider\/instances\/([\w-]+)\/switch$"#, true, None),
+    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/spider\/instances\/([\w-]+)$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/transport\/status$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/transport\/ftp$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/transport\/sftp$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/sso$"#, true, None),
+    ("PUT", r#"^\/api\/orgs\/([\w-]+)\/sso$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/sso\/test$"#, true, None),
+    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/sso$"#, true, None),
+    ("GET", r#"^\/api\/auth\/sso\/start$"#, false, None),
+    ("POST", r#"^\/api\/auth\/sso\/callback$"#, false, None),
+    ("POST", r#"^\/api\/alerts\/inbound$"#, false, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/alerts\/inbox$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/alerts\/inbox\/take$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/connectors$"#, true, None),
+    ("PUT", r#"^\/api\/orgs\/([\w-]+)\/connectors\/([a-z0-9-]{1,40})$"#, true, None),
+    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/connectors\/([a-z0-9-]{1,40})$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/runs$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/runs\/([a-z][a-z0-9_-]{0,39})$"#, true, None),
+    ("POST", r#"^\/api\/triggers\/extensions$"#, false, None),
+    ("POST", r#"^\/api\/triggers\/([\w-]+)$"#, false, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/triggers$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/triggers\/take$"#, true, None),
+    ("GET", r#"^\/api\/licence\/status$"#, false, None),
+    ("POST", r#"^\/api\/licence\/check$"#, false, None),
+    ("GET", r#"^\/api\/(agents\/cli(\/.*)?|fs\/(pick-folder|grants|list|read))$"#, false, None),
+    ("POST", r#"^\/api\/(agents\/cli(\/.*)?|fs\/(pick-folder|grants|list|read))$"#, false, None),
+    ("PUT", r#"^\/api\/(agents\/cli(\/.*)?|fs\/(pick-folder|grants|list|read))$"#, false, None),
+    ("DELETE", r#"^\/api\/(agents\/cli(\/.*)?|fs\/(pick-folder|grants|list|read))$"#, false, None),
+    ("GET", r#"^\/v1\/apps\/release_info$"#, false, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/extensions$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/extensions\/policy$"#, true, None),
+    ("PUT", r#"^\/api\/orgs\/([\w-]+)\/extensions\/policy$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/extensions\/updates$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/versions$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/versions$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/versions\/([\w.-]+)$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/deploy$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/rollback$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/fork$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/restore$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/export$"#, true, None),
+    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/storage\/([\w.:-]{1,80})$"#, true, None),
+    ("PUT", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/storage\/([\w.:-]{1,80})$"#, true, None),
+    ("GET", r#"^\/api\/extensions\/kill-list$"#, true, None),
+    ("POST", r#"^\/api\/extensions\/kill-list$"#, true, None),
+    ("DELETE", r#"^\/api\/extensions\/kill-list\/([a-z0-9-]+\.[a-z0-9.-]+)$"#, true, None),
+    ("GET", r#"^\/api\/store\/me$"#, true, None),
+    ("PUT", r#"^\/api\/store\/me$"#, true, None),
+    ("PUT", r#"^\/api\/store\/authors\/([a-z0-9-]+)\/verified$"#, true, None),
+    ("POST", r#"^\/api\/store\/submissions$"#, true, None),
+    ("GET", r#"^\/api\/store\/submissions$"#, true, None),
+    ("GET", r#"^\/api\/store\/review$"#, true, None),
+    ("POST", r#"^\/api\/store\/submissions\/(\d+)\/review$"#, true, None),
+    ("GET", r#"^\/api\/store\/listings$"#, true, None),
+    ("GET", r#"^\/api\/store\/listings\/([a-z0-9-]+\.[a-z0-9.-]+)$"#, true, None),
+    ("GET", r#"^\/api\/store\/listings\/([a-z0-9-]+\.[a-z0-9.-]+)\/versions\/([\w.-]+)$"#, true, None),
+    ("POST", r#"^\/api\/store\/listings\/([a-z0-9-]+\.[a-z0-9.-]+)\/ratings$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/store\/install$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/store\/updates$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/reports\/share$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/client-link$"#, true, None),
+    ("GET", r#"^\/api\/client-link\/([A-Za-z0-9]+)\/comments$"#, false, None),
+    ("POST", r#"^\/api\/client-link\/([A-Za-z0-9]+)\/comments$"#, false, None),
+    ("GET", r#"^\/r\/([A-Za-z0-9]+)$"#, false, None),
+    ("GET", r#"^\/api\/ops\/security$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/comments$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/comments$"#, true, None),
+    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/comments\/(\d+)$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/feed$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/access-requests$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/access-requests$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/access-requests\/(\d+)\/(approve|refuse)$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/presence$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/presence$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/stream$"#, true, None),
+    ("GET", r#"^\/api\/challenge$"#, true, None),
+    ("GET", r#"^\/api\/challenge\/([a-z0-9]{1,20})\/board$"#, true, None),
+    ("POST", r#"^\/api\/challenge\/([a-z0-9]{1,20})\/entries$"#, true, None),
+    ("GET", r#"^\/api\/community\/me$"#, true, None),
+    ("GET", r#"^\/api\/community\/channels$"#, true, None),
+    ("GET", r#"^\/api\/community\/posts$"#, true, None),
+    ("POST", r#"^\/api\/community\/posts$"#, true, None),
+    ("GET", r#"^\/api\/community\/posts\/(\d+)$"#, true, None),
+    ("POST", r#"^\/api\/community\/posts\/(\d+)$"#, true, None),
+    ("POST", r#"^\/api\/community\/posts\/(\d+)\/comments$"#, true, None),
+    ("POST", r#"^\/api\/community\/posts\/(\d+)\/react$"#, true, None),
+    ("POST", r#"^\/api\/community\/posts\/(\d+)\/accept$"#, true, None),
+    ("PUT", r#"^\/api\/community\/posts\/(\d+)\/status$"#, true, None),
+    ("GET", r#"^\/api\/community\/subscriptions$"#, true, None),
+    ("POST", r#"^\/api\/community\/subscriptions$"#, true, None),
+    ("DELETE", r#"^\/api\/community\/subscriptions$"#, true, None),
+    ("POST", r#"^\/api\/community\/reports$"#, true, None),
+    ("GET", r#"^\/api\/community\/notifications$"#, true, None),
+    ("POST", r#"^\/api\/community\/notifications\/read$"#, true, None),
+    ("GET", r#"^\/api\/community\/mod\/reports$"#, true, None),
+    ("POST", r#"^\/api\/community\/posts\/(\d+)\/mod$"#, true, None),
+    ("POST", r#"^\/api\/community\/comments\/(\d+)\/mod$"#, true, None),
+    ("POST", r#"^\/api\/community\/reports\/(\d+)\/resolve$"#, true, None),
+    ("GET", r#"^\/api\/community\/audit$"#, true, None),
+    ("POST", r#"^\/api\/community\/sync$"#, true, None),
+    ("POST", r#"^\/api\/community\/release-notes\/sync$"#, true, None),
+    ("GET", r#"^\/api\/community\/test-it$"#, true, None),
+    ("PUT", r#"^\/api\/community\/test-it$"#, true, None),
+    ("GET", r#"^\/api\/tenant$"#, false, None),
+    ("PUT", r#"^\/api\/orgs\/([\w-]+)\/subdomain$"#, true, None),
+    ("GET", r#"^\/api\/v1\/orgs\/([\w-]+)\/schedules$"#, false, None),
+    ("GET", r#"^\/api\/v1\/orgs\/([\w-]+)\/schedules\/([\w.:-]+)$"#, false, None),
+    ("GET", r#"^\/api\/v1\/orgs\/([\w-]+)\/schedules\/([\w.:-]+)\/alerts$"#, false, None),
+    ("GET", r#"^\/api\/v1\/orgs\/([\w-]+)\/change-sets$"#, false, None),
+    ("GET", r#"^\/api\/v1\/orgs\/([\w-]+)\/reports$"#, false, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/webhooks$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/webhooks$"#, true, None),
+    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/webhooks\/(\d+)$"#, true, None),
+    ("GET", r#"^\/api\/ai\/shell\/me$"#, true, None),
+    ("PUT", r#"^\/api\/ai\/shell\/me$"#, true, None),
+    ("GET", r#"^\/api\/ai\/shell\/models$"#, true, None),
+    ("POST", r#"^\/api\/ai\/shell\/turn$"#, true, None),
+    ("GET", r#"^\/api\/ai\/shell\/wallet$"#, true, None),
+    ("POST", r#"^\/api\/ai\/shell\/topup$"#, true, None),
+    ("GET", r#"^\/api\/ai\/shell\/topup\/([\w-]+)$"#, true, None),
+    ("GET", r#"^\/api\/ai\/shell\/usage$"#, true, None),
+    ("GET", r#"^\/api\/ai\/shell\/usage\/runs$"#, true, None),
+    ("GET", r#"^\/api\/ai\/shell\/usage\.csv$"#, true, None),
+    ("GET", r#"^\/api\/ai\/setup$"#, true, None),
+    ("PUT", r#"^\/api\/ai\/setup$"#, true, None),
+    ("POST", r#"^\/api\/ai\/setup\/test$"#, true, None),
+    ("POST", r#"^\/api\/recreate\/link$"#, true, None),
+    ("GET", r#"^\/api\/ai\/usage$"#, true, None),
+    ("POST", r#"^\/api\/ai\/chat$"#, true, None),
+];
+
+/// One compiled route.
+#[derive(Debug)]
+pub struct Route {
+    /// HTTP method, upper case.
+    pub method: &'static str,
+    /// The JS pattern source.
+    pub pattern: &'static str,
+    re: Regex,
+    /// The route needs a signed-in user (401 `Sign in first.` without one).
+    pub signed_in: bool,
+    /// The Rust handler, `None` while the route answers 501.
+    pub port: Option<Port>,
+}
+
+impl Route {
+    /// True when the pattern matches the path (`re.exec(path)`).
+    pub fn matches(&self, path: &str) -> bool {
+        self.re.is_match(path.as_bytes())
+    }
+}
+
+/// Compiles [`NODE_ROUTES`]; an error names a pattern the regex engine refuses.
+pub fn compile() -> Result<Vec<Route>, regex::Error> {
+    NODE_ROUTES
+        .iter()
+        .map(|&(method, pattern, signed_in, port)| {
+            Ok(Route {
+                method,
+                pattern,
+                re: js_regex(pattern)?,
+                signed_in,
+                port,
+            })
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_pattern_compiles_and_two_are_ported() {
+        let r = compile().unwrap();
+        assert_eq!(r.len(), 204);
+        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 2);
+        let first = |m: &str, p: &str| {
+            r.iter()
+                .find(|x| x.method == m && x.matches(p))
+                .map(|x| x.pattern)
+        };
+        assert_eq!(first("GET", "/health"), Some(r"^\/health$"));
+        assert_eq!(first("GET", "/health/"), None);
+        assert_eq!(
+            first("GET", "/api/orgs/a-1/members"),
+            Some(r"^\/api\/orgs\/([\w-]+)\/members$")
+        );
+        assert_eq!(
+            first("GET", "/api/orgs/\u{e9}/members"),
+            None,
+            "JS \\w is ASCII"
+        );
+    }
+}
