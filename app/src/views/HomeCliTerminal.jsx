@@ -1,0 +1,104 @@
+import React from 'react'; // HOD-035..040 (board HM23): the CLI Terminal Studio; a real PTY through app/cliPty.mjs, drawn by homeCli.parseAnsi
+import { tr } from '../i18n/index.js';
+import { G } from '../workspace/shell/glyphs.jsx';
+import { parseAnsi, slashCommandsFor, formatTermSelectionForChat, stripAnsiPlain } from '../workspace/logic/homeCli.js';
+import { useDesk, deskJson, copyText } from './homeDesk.js';
+import { useCliTerminal } from './useCliTerminal.js';
+
+const INSTALL = { claude: 'npm install -g @anthropic-ai/claude-code', codex: 'npm install -g @openai/codex', gemini: 'npm install -g @google/gemini-cli', opencode: 'npm install -g opencode-ai' };
+const KEYS = { Enter: '\r', Backspace: '\x7f', Tab: '\t', Escape: '\x1b', ArrowUp: '\x1b[A', ArrowDown: '\x1b[B', ArrowRight: '\x1b[C', ArrowLeft: '\x1b[D', Home: '\x1b[H', End: '\x1b[F', Delete: '\x1b[3~', PageUp: '\x1b[5~', PageDown: '\x1b[6~' };
+
+export function keyToPty(e) {
+  if (e.ctrlKey && !e.altKey && !e.metaKey && /^[a-z]$/i.test(e.key)) return String.fromCharCode(e.key.toUpperCase().charCodeAt(0) - 64);
+  if (KEYS[e.key]) return KEYS[e.key];
+  return !e.ctrlKey && !e.metaKey && e.key.length === 1 ? e.key : '';
+}
+
+export default function HomeCliTerminal({ app, scheduleName, onRunning, onToChat }) {
+  const desk = useDesk(), t = useCliTerminal({ enabled: desk.local });
+  const [cli, setCli] = React.useState(''), [cwd, setCwd] = React.useState(''), [grants, setGrants] = React.useState([]), [line, setLine] = React.useState(''), [note, setNote] = React.useState('');
+  const hist = React.useRef([]), hi = React.useRef(-1), screen = React.useRef(null), probe = React.useRef(null);
+  const installed = desk.clis.filter(c => c.installed);
+  React.useEffect(() => { if (!cli && installed.length) setCli(installed[0].id); }, [installed.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { if (desk.local) deskJson('/api/fs/grants').then(j => setGrants((j.grants || []).filter(g => g.ok))).catch(() => setGrants([])); }, [desk.local]);
+  const running = t.cur && t.cur.state === 'running' ? t.cur : null;
+  React.useEffect(() => { if (onRunning) onRunning(running ? running.name : null); }, [running && running.sid]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => {
+    const el = screen.current, m = probe.current;
+    if (!el || !m || typeof ResizeObserver === 'undefined') return undefined;
+    const fit = () => { const r = m.getBoundingClientRect(); if (!r.width) return; t.resize(Math.max(5, Math.floor((el.clientHeight - 16) / r.height)), Math.max(20, Math.floor((el.clientWidth - 20) / r.width))); };
+    const ro = new ResizeObserver(fit); ro.observe(el); fit();
+    return () => ro.disconnect();
+  }, [t.sid]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { const el = screen.current; if (el) el.scrollTop = el.scrollHeight; }, [t.buf]);
+  const lines = React.useMemo(() => parseAnsi(t.buf, t.size.current), [t.buf]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!desk.local) return null;
+  const rescan = () => deskJson('/api/agents/cli/rescan', { method: 'POST', body: '{}' }).then(() => desk.refresh()).catch(e => setNote(e.message));
+  if (!installed.length) {
+    return (
+      <section className="hct hct-none" aria-label={tr('ws.home.od.term_title')} data-testid="hct-none">
+        <b>{tr('ws.home.od.term_none')}</b><p>{tr('ws.home.od.term_none_body')}</p>
+        <ul>{desk.clis.map(c => <li key={c.id}><span>{c.name}</span><code>{INSTALL[c.id] || ''}</code>
+          <button type="button" className="home-strip-btn" data-testid={'hct-copy-install-' + c.id} onClick={() => copyText(INSTALL[c.id] || '').then(ok => setNote(tr(ok ? 'ws.home.od.copied' : 'ws.home.od.copy_failed')))}>{tr('ws.home.od.term_copy')}</button></li>)}</ul>
+        <button type="button" className="home-strip-btn pri" data-testid="hct-rescan" onClick={rescan}>{tr('ws.home.od.term_rescan')}</button>
+        {note ? <p className="hc-desk-p" role="status">{note}</p> : null}
+      </section>
+    );
+  }
+  const chips = slashCommandsFor(t.cur ? t.cur.cli : cli, scheduleName);
+  const submit = (e) => { e.preventDefault(); if (!running) return; hist.current = [line, ...hist.current.filter(x => x !== line)].slice(0, 50); hi.current = -1; t.send(line + '\r'); setLine(''); };
+  const lineKey = (e) => {
+    if (e.key === 'c' && e.ctrlKey) { e.preventDefault(); t.send('\x03'); return; }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); t.send('\x1b'); return; }
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      const h = hist.current; if (!h.length) return;
+      e.preventDefault(); hi.current = Math.max(-1, Math.min(h.length - 1, hi.current + (e.key === 'ArrowUp' ? 1 : -1))); setLine(hi.current < 0 ? '' : h[hi.current]);
+    }
+  };
+  const screenKey = (e) => { if (!running) return; const d = keyToPty(e); if (d) { e.preventDefault(); e.stopPropagation(); t.send(d); } };
+  const toChat = () => { const q = formatTermSelectionForChat(t.cur ? t.cur.name : '', t.cur ? t.cur.cwd : '', t.buf); if (q) { app.setState(() => ({ homePrefill: q })); if (onToChat) onToChat(); } };
+  return (
+    <section className="hct" aria-label={tr('ws.home.od.term_title')} data-testid="hct">
+      <div className="hct-head">
+        {t.sessions.length ? (
+          <span className="hct-sess" role="group" aria-label={tr('ws.home.od.term_sessions')}>
+            {t.sessions.map(x => <button key={x.sid} type="button" aria-pressed={x.sid === t.sid} data-testid={'hct-sess-' + x.sid} onClick={() => t.pick(x.sid)}>{x.name}<i className={'hct-dot ' + (x.state === 'running' ? 'on' : '')} />{x.mcp ? <em>MCP</em> : null}</button>)}
+          </span>) : null}
+        <span className="hc-sp" />
+        {running ? <>
+          <button type="button" className="home-strip-btn" data-testid="hct-stop" onClick={t.stop}>{tr('ws.home.od.term_stop')}</button>
+          <button type="button" className="home-strip-btn" data-testid="hct-clear" onClick={t.clear}>{tr('ws.home.od.term_clear')}</button>
+        </> : t.cur ? <button type="button" className="home-strip-btn" data-testid="hct-close" onClick={t.stop}>{tr('ws.home.od.term_close')}</button> : null}
+        {t.cur ? <>
+          <button type="button" className="home-strip-btn" data-testid="hct-copy" onClick={() => copyText(stripAnsiPlain(t.buf)).then(ok => setNote(tr(ok ? 'ws.home.od.copied' : 'ws.home.od.copy_failed')))}>{tr('ws.home.od.term_copy')}</button>
+          <button type="button" className="home-strip-btn pri" disabled={!t.buf} data-testid="hct-to-chat" onClick={toChat}>{tr('ws.home.od.term_to_chat')}</button>
+        </> : null}
+      </div>
+      <div className="hct-start">
+        <select value={cli} onChange={e => setCli(e.target.value)} aria-label={tr('ws.home.od.term_cli')} data-testid="hct-cli">{installed.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+        <span className="hct-cwd"><G n="folder" s={13} />
+          <select value={cwd} onChange={e => setCwd(e.target.value)} aria-label={tr('ws.home.od.term_cwd')} data-testid="hct-cwd">
+            <option value="">{tr('ws.home.od.term_home')}</option>{grants.map(g => <option key={g.path} value={g.path}>{g.path}</option>)}
+          </select></span>
+        <button type="button" className="home-strip-btn pri" disabled={t.busy || !cli} data-testid="hct-new" onClick={() => t.start(cli, cwd)}>{tr(t.sessions.length ? 'ws.home.od.term_new' : 'ws.home.od.term_start')}</button>
+      </div>
+      {t.cur ? <p className="hct-path" data-testid="hct-path" title={t.cur.cwd}><G n="folder" s={12} />{t.cur.cwd}</p> : null}
+      {running ? <div className="hct-chips" role="group" aria-label={tr('ws.home.od.term_chips')}>
+        {chips.map(c => <button key={c.id} type="button" title={tr(c.titleKey)} data-testid={'hct-chip-' + c.id} onClick={() => t.send(c.send)}>{c.label}</button>)}
+      </div> : null}
+      <div className="hct-screen" ref={screen} tabIndex={0} role="log" aria-live="off" aria-label={tr('ws.home.od.term_screen')} data-testid="hct-screen" onKeyDown={screenKey}
+        onPaste={e => { if (running) { e.preventDefault(); t.send(e.clipboardData.getData('text')); } }}>
+        <span className="hct-probe" ref={probe} aria-hidden="true">M</span>
+        {t.cur ? lines.map((l, i) => <div key={i} className="hct-ln">{l.spans.map((s, k) => <span key={k} className={s.cls || undefined}>{s.text}</span>)}</div>)
+          : <p className="hct-em">{tr('ws.home.od.term_empty')}</p>}
+        {t.cur && !running ? <p className="hct-em" data-testid="hct-ended">{tr('ws.home.od.term_ended', { code: t.cur.exit_code == null ? '-' : t.cur.exit_code })}</p> : null}
+      </div>
+      <form className="hct-in" onSubmit={submit}>
+        <span aria-hidden="true">&gt;</span>
+        <input value={line} onChange={e => setLine(e.target.value)} onKeyDown={lineKey} disabled={!running} placeholder={tr('ws.home.od.term_type')} aria-label={tr('ws.home.od.term_type')} data-testid="hct-line" spellCheck={false} />
+        <button type="submit" className="home-strip-btn pri" disabled={!running} data-testid="hct-send">{tr('ws.home.od.term_send')}</button>
+      </form>
+      {t.err || note ? <p className={t.err ? 'hc-desk-err' : 'hc-desk-p'} role={t.err ? 'alert' : 'status'} data-testid="hct-msg">{t.err || note}</p> : null}
+    </section>
+  );
+}

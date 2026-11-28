@@ -16,10 +16,18 @@ fn main() {
     });
     let path = std::env::var_os("PATH");
     let fake = std::env::var("SOLV_CLI_PTY_FAKE").ok();
+    let mcp = match (
+        std::env::var("SOLV_CLI_PTY_MCP_NODE"),
+        std::env::var("SOLV_CLI_PTY_MCP_SCRIPT"),
+    ) {
+        (Ok(n), Ok(s)) => Some((n, s)),
+        _ => None,
+    };
     let mut m = Manager::new(
         tx.clone(),
         Manager::default_allow(path.as_deref(), fake.as_deref()),
-    );
+    )
+    .with_mcp(mcp);
     for line in std::io::stdin().lock().lines() {
         let Ok(line) = line else { break };
         if line.trim().is_empty() {

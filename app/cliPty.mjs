@@ -80,10 +80,11 @@ export function sidecarPath(env = process.env, exists = existsSync) {
   return exists(bin) ? bin : '';
 }
 
-export function createPtyBridge({ bin, env = process.env, spawnImpl = spawn, timeoutMs = 10000 }) {
+export function createPtyBridge({ bin, env = { ...process.env, SOLV_CLI_PTY_MCP_NODE: process.execPath, SOLV_CLI_PTY_MCP_SCRIPT: path.join(HERE, '..', 'server', 'bridge', 'solv.mjs') }, spawnImpl = spawn, timeoutMs = 10000 }) {
   let child = null, buf = '', seq = 0;
   const pending = new Map(), subs = new Map();
-  const lost = () => {
+  const lost = (c) => {
+    if (c && c !== child) return;
     child = null;
     for (const resolve of pending.values()) resolve({ ok: false, status: 503, error: 'the terminal service stopped' });
     pending.clear();
@@ -100,8 +101,9 @@ export function createPtyBridge({ bin, env = process.env, spawnImpl = spawn, tim
     child = spawnImpl(bin, [], { stdio: ['pipe', 'pipe', 'ignore'], env, windowsHide: true });
     child.stdout.setEncoding('utf8');
     child.stdout.on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { onLine(buf.slice(0, i)); buf = buf.slice(i + 1); } });
-    child.on('exit', lost);
-    child.on('error', lost);
+    const c = child;
+    c.on('exit', () => lost(c));
+    c.on('error', () => lost(c));
     child.stdin.on('error', () => {});
   };
   return {
@@ -119,7 +121,7 @@ export function createPtyBridge({ bin, env = process.env, spawnImpl = spawn, tim
       subs.get(sid).add(fn);
       return () => { const s = subs.get(sid); if (s) { s.delete(fn); if (!s.size) subs.delete(sid); } };
     },
-    stop() { if (child) child.stdin.end(); },
+    stop() { if (child) { const c = child; lost(c); c.stdin.end(); } },
   };
 }
 
@@ -190,9 +192,16 @@ export function cliPtyMiddleware({ bridge = null, bin = sidecarPath(), owner = i
     };
     const m = /^\/api\/agents\/cli\/sessions\/([^/]+)(\/(stream|input|resize))?$/.exec(p);
     if (p === '/api/agents/cli' && req.method === 'GET') return reply(await br.request('clis'));
+    if (p === '/api/agents/cli/rescan' && req.method === 'POST') { // the sidecar reads PATH when it starts: a restart finds a CLI installed since, unless a session runs
+      const l = await br.request('list');
+      if (l.ok && !(l.sessions || []).some(x => x.state === 'running')) br.stop();
+      return reply(await br.request('clis'));
+    }
     if (p === '/api/agents/cli/sessions' && req.method === 'GET') return reply(await br.request('list'));
     if (p === '/api/agents/cli/sessions' && req.method === 'POST') {
-      return reply(await br.request('spawn', { cli: String(body.cli || ''), cwd: String(body.cwd || ''), rows: int(body.rows), cols: int(body.cols) }));
+      const cwd = String(body.cwd || '');
+      if (cwd && !insideGrant(cwd, grants.list().map(g => g.path))) return send(403, { error: 'The working folder must be a granted folder.' });
+      return reply(await br.request('spawn', { cli: String(body.cli || ''), cwd, rows: int(body.rows), cols: int(body.cols), mcp: body.mcp === true }));
     }
     if (!m) return send(404, { error: 'not found' });
     const sid = m[1], action = m[3] || '';

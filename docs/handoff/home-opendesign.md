@@ -37,7 +37,8 @@ npm run test:home-tab; npm run test:jsx-literals; npm run test:i18n-parity-rows;
 | 11 | HOD-013 Agent Skills toggles, HOD-015 separate AttachTray | not built | skills wait for owner decisions D1–D4 (agent-doc-skills PRD); attach + `homeRefs` cards already cover AttachTray |
 | 12 | P4 work area: Files screen F202 (granted folders, kind filters, Import check -> `app.importFile(file, { preview: true })`), Web preview F203 (http(s) only, sandboxed frame, Full/1280/820/390, zoom, reload, open in new tab), `+` in the existing Home pane (create new, F<n> search, Files), auto-open of F202 on the first chat at >= 1280 px unless the user hid it (OD-Q4), `/api/fs/list` + `/api/fs/read` inside grants only + What's new HOD-021 | done | `test:home-od-core` 23/23, `test:cli-pty` 7/7 (no `..` / symlink escape), `test-home-od-ui` 60/60 |
 | 13 | P4 deviations | noted | the work pane is the existing HUB-001 dock zone (its width, Hide, overlay < 1100 px, Pop out = Float are kept), not a new 42/58 split; Files is closable (closing counts as dismissing the auto-open); the P1 tab-model helpers duplicated the dock and were removed |
-| 14 | P5–P6 | open | next: P5 |
+| 14 | P5 CLI Terminal: Chat / CLI Terminal switch (local desk only, lazy `HomeCliTerminal.jsx` + `useCliTerminal.js` + `home-cli.css`), CLI + granted working folder (spawn refuses a cwd outside the grants, 403), sessions switcher, reconnect after reload (sessionStorage sid + SSE replay), slash chips, keys to the PTY, Copy, Send to Chat (`homePrefill`, never sends), no-CLI card with install commands + Rescan (`POST /api/agents/cli/rescan` restarts the idle sidecar), OD-Q6 `mcp: true` adds `--mcp-config` (Claude Code) / `-c mcp_servers.solv.*` (Codex) from the sidecar env only + What's new HOD-035 | done | cargo test 11/11 + clippy clean, `test:cli-pty` 7/7, `test-home-od-ui` 90/90 at 1528 and 1024 px with `SOLV_CLI_PTY_FAKE=/bin/cat` |
+| 15 | P6 audit matrix (EN/ID, dark/light, keyboard, offline, hosted 501) | open | next |
 
 ---
 
@@ -75,6 +76,8 @@ npm run test:home-tab; npm run test:jsx-literals; npm run test:i18n-parity-rows;
 - `test:deploy` stops at the autodeploy case on macOS (`flock: command not found`) before the serve.mjs block, so the new 501 lines in it ran only by hand here; CI (ubuntu) has flock.
 - `test:home-tab-ui`: 26 ok, then FAIL "leaving Home brings the ribbon row back" and a timeout on `home-cmp-open-assist`; the same on the code before P2 (checked by swapping the files back).
 - `test:home-drop` 3 FAIL on the accepted extensions (.mpp / .spp, from the .mpp reader commit `4a7550d03`); `test:surface`: `header-lang-toggle`, `rb-overflow` ids gone since the ribbon commit `4b6c7be9`.
+- `test-home-od-ui` P5 block needs the dev server started with `SOLV_CLI_PTY_FAKE=/bin/cat`; without it the block skips (says so).
+- Gemini CLI and OpenCode get no MCP injection (no command-line flag for it); the chip still copies the config.
 - `test:perf-budget`: initial JS 1674 KB gzip before this session (91d8b8764, measured in a temp worktree), 1679 KB after P2–P4; budget 1300 KB.
 - `test:rules` comment-lines reads 26212 while `src/engine/wasm/pkg/` (generated, gitignored, 123 comment lines) exists after `test:engine-wasm`; without it 26089 <= 26091.
 
