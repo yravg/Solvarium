@@ -56,7 +56,7 @@ README crate table cell for the crate (keep other agents' text; on a rebase conf
 ```
 PRD: RS-GATE.8
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Co-Authored-By: <the attribution line your session instructions give>
 ```
 
 - `node tools/coord.mjs check --as <you>` first; `git add <named files>`; never `git add -A`, never stash.

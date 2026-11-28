@@ -1,4 +1,4 @@
-# src/workspace — feature screens (F01..F102, U01..U12) (area rules)
+# src/workspace — feature screens (F<n>, U<n>) (area rules)
 
 Purpose: one descriptor plus one lazy window per screen. Contract and builder rules: docs/WORKSPACE.md (read it before building a feature). Feature registry: docs/registry/README.md.
 

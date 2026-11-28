@@ -7,7 +7,7 @@ description: Use before editing anything in this repo. Shows who holds which fil
 
 Several agents edit this repo at once on one laptop. The live registry is shared by every worktree through `node tools/coord.mjs`. It lives in the git common dir, so it never dirties the tree and needs no commit.
 
-1. **Look first:** `node tools/coord.mjs status`. Also read `docs/handoffs/` for the track you are on. If the main checkout shows uncommitted files, they belong to someone. Do not revert, stash or reformat them.
+1. **Look first:** `node tools/coord.mjs status`. Also read `docs/handoff/` for the track you are on. If the main checkout shows uncommitted files, they belong to someone. Do not revert, stash or reformat them.
 2. **Claim before editing:** `node tools/coord.mjs claim --as <you> --area "<what>" --files "path/a.js,dir/*" --card T-xx-yy`. Name yourself the same way every time (`cursor`, `claude-orca`, `hermes-psb`). One claim per agent. A refusal names the owner: pick other files or ask the user. Never take over a claim yourself, not even a STALE one.
 3. **Work in your own worktree**, never in a checkout another agent has dirty. `git worktree add <path> -b <branch> origin/main`.
 4. **Before each commit:** `node tools/coord.mjs check --as <you>`. Stage named files only (`git add <path>`), never `git add -A`, never `git stash`.
