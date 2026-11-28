@@ -446,3 +446,14 @@ async fn timeouts_and_bad_urls() {
         Err(OutboundError::BadUrl(_))
     ));
 }
+
+#[test]
+fn guard_verdicts_equal_the_fixture() {
+    let fx = fixture();
+    for (list, private) in [("private", true), ("public", false)] {
+        for a in fx["guard"][list].as_array().unwrap() {
+            let ip: IpAddr = a.as_str().unwrap().parse().unwrap();
+            assert_eq!(outbound::is_private_address(ip), private, "{a}");
+        }
+    }
+}

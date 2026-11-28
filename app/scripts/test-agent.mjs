@@ -807,7 +807,7 @@ const p = E.buildConstruction();
     [new Error('x'), Object.assign(new Error('t'), { name: 'TimeoutError' }), ...[401, 403, 408, 429, 500, 503].map(status => Object.assign(new Error('h'), { status }))].every(MS.providerFault)
     && ![Object.assign(new Error('a'), { name: 'AbortError' }), ...[400, 404, 422].map(status => Object.assign(new Error('h'), { status }))].some(MS.providerFault));
   const NG = await import('../netguard.mjs'), SG = await import('../../server/guard.mjs');
-  const addrs = ['127.0.0.1', '10.1.2.3', '172.16.0.1', '172.32.0.1', '192.168.1.1', '169.254.169.254', '100.64.0.1', '0.0.0.0', '224.0.0.1', '8.8.8.8', '::1', 'fd00::1', 'fe80::1', '::ffff:10.0.0.1', '::ffff:a00:1', '2606:4700::1111', 'nonsense'];
+  const addrs = ['127.0.0.1', '10.1.2.3', '172.16.0.1', '172.32.0.1', '192.168.1.1', '169.254.169.254', '100.64.0.1', '0.0.0.0', '224.0.0.1', '8.8.8.8', '::1', 'fd00::1', 'fe80::1', '::ffff:10.0.0.1', '::ffff:a00:1', '::7f00:1', '::a00:1', '0:0:0:0:0:ffff:a00:1', '::808:808', '2606:4700::1111', 'nonsense'];
   check('aicap: netguard and server/guard.mjs classify private addresses the same', addrs.every(a => NG.isPrivateAddress(a) === SG.isPrivateAddress(a)), addrs.filter(a => NG.isPrivateAddress(a) !== SG.isPrivateAddress(a)).join());
   const sep = path.delimiter, bins = new Set([path.join('/bin1', 'claude'), path.join('/bin2', 'codex.cmd')]);
   const det = MS.detectAgents({ PATH: ['/bin1', '/bin2'].join(sep), PATHEXT: '.EXE;.CMD' }, (f) => bins.has(f.toLowerCase()) || bins.has(f));
