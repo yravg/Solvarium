@@ -102,10 +102,10 @@ Cursor, Claude Code and Hermes bots edit this repo at the same time. Before edit
 ## Learned rules
 - New tab rule (owner, 2026-11-02): every new feature or improvement gets a What's new entry (the New tab) in the same commit: `node scripts/whatsnew-add.mjs` (from `app/`), then `node scripts/test-whatsnew.mjs`. The commit-msg hook refuses a `feat` or `perf` commit that does not stage `app/src/workspace/logic/whatsNew.js`, unless its body has the line `What's new: none (<reason>)`. Subagents that cannot touch `whatsNew.js` report the entry text; the lead records it. Re-run `bash tools/install-hooks.sh` in each clone to get the updated hook.
 - Worktrees: keep at most ~5 live. Create sparse: `git worktree add --no-checkout <path> -b <branch>` then `git -C <path> sparse-checkout set app server tools` and `git -C <path> checkout` (skip `chats/`, `project/`, `docs/`, `hub-project/` unless the task touches them). Never make a plain folder copy of the repo. Remove the worktree (`git worktree remove <path>`) once its branch is merged; the branch stays.
-- When implementing UI from the design mock, match its font families and sizes exactly, even where this conflicts with existing styles or test thresholds.
+- When implementing UI from the design mock, match its font families and sizes exactly, even where this conflicts with existing styles or test thresholds. Do it through the design tokens (`app/src/design/DESIGN.md`): add a token when the mock needs a size the tokens lack.
 - Missing-feature audits must check against the Spider help files as well as the PRD and PARITY_RESUME.md.
 - Keep AUTH-MODE internal-only for now; accounts may open only the demo project and their own projects unless the owner/admin grants permission.
-- For this repo, commit changes directly to main and push to live instead of opening new branches or PRs; if the user doesn't reply within 10 minutes, do so without waiting.
+- For this repo, commit changes to main and push to live instead of opening PRs. A worktree branch is fine while you work; land each finished unit with `git push origin HEAD:main` (fast-forward only). If the user doesn't reply within 10 minutes, do so without waiting.
 - Use colored icons for all submenu bar icons at the top of the app, not monochrome ones.
 <!-- end claude-reflect -->
 

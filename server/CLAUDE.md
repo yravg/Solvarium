@@ -3,6 +3,7 @@
 Purpose: accounts, organisations, records, plans, audit trail, report PDF, AI proxy, backup, usage, tenants. The app is local-first; this server backs the signed-in mode. Overview: docs/architecture/architecture.md (server and DB bullet); deploy: docs/ops/DEPLOY.md.
 
 Invariants
+- Rust-first (owner, 2026-11-28): new server and data logic goes in Rust under `engine-rs/`. The Node modules here are the reference backend: a route moves to Rust only with a parity gate that proves the same responses, and a fix to a route not yet ported lands here.
 - Decision D1 (docs/decisions/0001-postgres-or-sqlite.md): PostgreSQL when `DATABASE_URL` is `postgres://` (VPS), else SQLite (`node:sqlite`; local, single-file build, CI). One async layer `db/index.mjs` (`openDb`, `all / get / run / exec / tx`, `?` placeholders); every module uses it.
 - Inside `db.tx`, call `t.lockAccount(id)` first for a read-check-write (`BEGIN IMMEDIATE` on SQLite, `SELECT ... FOR UPDATE` on PostgreSQL).
 - Migrations: one list `db/migrations/NNN-name.sql`, plus a `NNN-name.pg.sql` twin only where PostgreSQL SQL differs; quote `"user"`.
