@@ -1,0 +1,16 @@
+//! Rust port of the Solvarium Node API (`server/`), RS-SVC.2 slice 0: the request pipeline of `server/index.mjs`, the SQLite layer of
+//! `server/db/` with the shared migration files, the rate limits and headers of `server/hardening.mjs`, the CSRF guard of
+//! `server/guard.mjs`, the tenant host of `server/tenantHost.mjs`, and two routes (GET /health, GET /api/auth/config). Every other
+//! route of the Node table answers 501 `Not ported to Rust yet.` until its slice lands (plan: docs/roadmap/rust-server.md).
+//! The Node modules stay the reference: `app/scripts/test-server-rs.mjs` runs both servers side by side and compares the answers.
+
+pub mod config;
+pub mod db;
+pub mod guard;
+pub mod hardening;
+pub mod js;
+pub mod migrate;
+pub mod pipeline;
+pub mod routes;
+pub mod session;
+pub mod tenant;

@@ -134,6 +134,8 @@ jobs:
       - run: npm run test:engine-rs
       # Audit v2 W8: the Rust CLI (solvarium check) as an independent calculator of the two built-in demos vs the JS engine and the values Spider stored
       - run: npm run test:rust-check
+      # RS-SVC.2: the Rust API (engine-rs/crates/solvarium-server) and the Node API side by side on SQLite: same answers, route table, shared migrations
+      - run: npm run test:server-rs
       # HOD P1 (OD-Q1): the CLI terminal sidecar (solvarium-cli-pty) built, then the local proxy + hosted 501 guard + end to end against /bin/cat
       - run: cargo build --release --locked --manifest-path ../engine-rs/Cargo.toml -p solvarium-cli-pty && npm run test:cli-pty
       # RS-WASM.1: the Rust CPM built to WASM against solveCPM; wasm-bindgen release binary at the crate's exact version (engine-rs/crates/solvarium-wasm/Cargo.toml)
