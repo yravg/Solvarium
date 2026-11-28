@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-19",
+  "generated": "2026-11-28",
   "source": {
     "note": "Built from app/src/workspace/logic/{headerNav,menuBar,ribbon,panels,rail,dock,themes}.js, registry, features.json, surface.json, and feature descriptor hotkeys. Live screenshots belong in docs/reference/solvarium-latest/.",
     "modules": [
@@ -2742,7 +2742,7 @@
             "reason": "ws.shell.not_available",
             "on": false,
             "sep": false,
-            "badge": "409",
+            "badge": "424",
             "note": null,
             "hd": null,
             "special": null,
@@ -9636,7 +9636,7 @@
                     "reason": "ws.shell.not_available",
                     "on": false,
                     "sep": false,
-                    "badge": "409",
+                    "badge": "424",
                     "note": null,
                     "hd": null,
                     "special": null,
@@ -10540,7 +10540,7 @@
             "items": [
               {
                 "key": "new:1",
-                "label": "ws.wn.d_1 (0)",
+                "label": "ws.wn.d_1 (4)",
                 "tip": "ws.wn.d_tip",
                 "hint": null,
                 "act": {
@@ -10566,7 +10566,7 @@
               },
               {
                 "key": "new:3",
-                "label": "ws.wn.d_n (0)",
+                "label": "ws.wn.d_n (4)",
                 "tip": "ws.wn.d_tip",
                 "hint": null,
                 "act": {
@@ -10592,7 +10592,7 @@
               },
               {
                 "key": "new:5",
-                "label": "ws.wn.d_n (8)",
+                "label": "ws.wn.d_n (4)",
                 "tip": "ws.wn.d_tip",
                 "hint": null,
                 "act": {
@@ -10618,7 +10618,7 @@
               },
               {
                 "key": "new:7",
-                "label": "ws.wn.d_n (26)",
+                "label": "ws.wn.d_n (15)",
                 "tip": "ws.wn.d_tip",
                 "hint": null,
                 "act": {
@@ -10644,7 +10644,7 @@
               },
               {
                 "key": "new:null",
-                "label": "ws.wn.d_all (409)",
+                "label": "ws.wn.d_all (424)",
                 "tip": "ws.wn.d_tip",
                 "hint": null,
                 "act": {
@@ -10694,16 +10694,16 @@
                 "pressed": false,
                 "rows": [
                   {
-                    "key": "wn:BRG-13",
-                    "label": "Solvarium as an MCP server for your other apps",
-                    "tip": "Other apps and AI agents can now send a plain plan (tasks, links, resources, holidays) and get back the critical path and the resource-levelled dates in one call. They connect with a scoped key or a normal sign-in (OAuth), and each request can be traced by its id.",
+                    "key": "wn:HOD-005",
+                    "label": "Home overview tabs",
+                    "tip": "Under the composer, Home now has four tabs: Recent schedules, Milestones and KPIs, Pending proposals (Accept or Review without leaving Home) and Demos and templates. The side menu hides itself while you chat and comes back after.",
                     "hint": null,
                     "act": {
                       "do": "open",
                       "id": "F102",
                       "props": {
                         "days": null,
-                        "play": "BRG-13"
+                        "play": "HOD-005"
                       }
                     },
                     "testid": null,
@@ -10720,16 +10720,16 @@
                     "pressed": false
                   },
                   {
-                    "key": "wn:MS-login",
-                    "label": "Sign in with Claude and ChatGPT",
-                    "tip": "Connect and Disconnect for Claude and ChatGPT (Codex) now sit on the Models tab and in the provider menu. Sign-in runs through the vendor CLI on this computer; no API key is stored.",
+                    "key": "wn:HOD-010",
+                    "label": "Local CLIs, folders and solv.* tools on Home",
+                    "tip": "On this computer, the model list on Home shows your local CLIs (Claude Code, Codex, Gemini CLI, OpenCode) with their sign-in state. Folders grants folders to Skedy and the terminal, and the solv.* MCP chip shows the scheduling tools a local CLI can use and copies their config.",
                     "hint": null,
                     "act": {
                       "do": "open",
                       "id": "F102",
                       "props": {
                         "days": null,
-                        "play": "MS-login"
+                        "play": "HOD-010"
                       }
                     },
                     "testid": null,
@@ -10746,16 +10746,16 @@
                     "pressed": false
                   },
                   {
-                    "key": "wn:MS-accounts",
-                    "label": "Every provider account in one place",
-                    "tip": "AI Provider Accounts now lists OpenCode, Devin, Claude, Codex, Gemini CLI, Antigravity, OpenCode Go, MiniMax, Grok, Cursor and GLM Coding Plan, in the same order as Orca, with real sign-in status read from the tools on this computer.",
+                    "key": "wn:HOD-021",
+                    "label": "Work area: Files, Web preview and +",
+                    "tip": "When you start a chat on a wide screen, the work area on the right opens Files: the folders you granted, filtered by kind, and a schedule goes to the import check. The + in the work area opens any screen by its F number, a Web preview or a new sheet.",
                     "hint": null,
                     "act": {
                       "do": "open",
                       "id": "F102",
                       "props": {
                         "days": null,
-                        "play": "MS-accounts"
+                        "play": "HOD-021"
                       }
                     },
                     "testid": null,
@@ -10772,16 +10772,16 @@
                     "pressed": false
                   },
                   {
-                    "key": "wn:MS-multiacct",
-                    "label": "Several Claude and ChatGPT accounts",
-                    "tip": "Add account, switch the active account, Sign in again and Remove now work for Claude and Codex on AI Provider Accounts. Each account keeps its own private sign-in folder on the host.",
+                    "key": "wn:HOD-035",
+                    "label": "CLI Terminal on Home",
+                    "tip": "On this computer, Home has a Chat / CLI Terminal switch. The terminal runs Claude Code, Codex, Gemini CLI or OpenCode in a granted folder, with quick commands, several sessions, reconnect after a reload and Send to Chat, which drafts the output in the composer without sending it.",
                     "hint": null,
                     "act": {
                       "do": "open",
                       "id": "F102",
                       "props": {
                         "days": null,
-                        "play": "MS-multiacct"
+                        "play": "HOD-035"
                       }
                     },
                     "testid": null,
@@ -10798,16 +10798,16 @@
                     "pressed": false
                   },
                   {
-                    "key": "wn:C02",
-                    "label": "Teams in the header",
-                    "tip": "Teams is a header group after Community. It opens project team chat. All ten groups fit from 1360 px. Alt+Shift+9 opens Teams, and Learn moves to Alt+Shift+0.",
+                    "key": "wn:G7-1",
+                    "label": "Optional rationale on Accept",
+                    "tip": "When you Accept an agent proposal you can type why. The reason is stored on the proposal, in the audit log and in the CSV export.",
                     "hint": null,
                     "act": {
                       "do": "open",
                       "id": "F102",
                       "props": {
                         "days": null,
-                        "play": "C02"
+                        "play": "G7-1"
                       }
                     },
                     "testid": null,
@@ -10824,16 +10824,16 @@
                     "pressed": false
                   },
                   {
-                    "key": "wn:T-15-01-wd",
-                    "label": "Working days on the welcome page",
-                    "tip": "The welcome page sample now shows its finishes in working days of the project calendar: CPM bound 93 wd, serial levelling 107 wd, SolvaLevel 105 wd, 2 wd saved. Before, calendar days were labelled wd. The Optimize runtime tip now says the runtime is clock time, so the same seed can give a different result on another machine.",
+                    "key": "wn:G8-1",
+                    "label": "Client review link with comments",
+                    "tip": "Publish > WEB mints a sign-in-free client link. Anyone with the link can open the schedule and leave comments without an account.",
                     "hint": null,
                     "act": {
                       "do": "open",
                       "id": "F102",
                       "props": {
                         "days": null,
-                        "play": "T-15-01-wd"
+                        "play": "G8-1"
                       }
                     },
                     "testid": null,
@@ -12459,13 +12459,13 @@
     }
   },
   "features": {
-    "total": 482,
+    "total": 484,
     "byKind": {
-      "window": 156,
+      "window": 158,
       "help-topic": 326
     },
     "byStatus": {
-      "partial": 270,
+      "partial": 272,
       "done": 192,
       "missing": 20
     },
@@ -12630,7 +12630,7 @@
         ]
       },
       "workspace": {
-        "count": 23,
+        "count": 25,
         "ids": [
           "F02",
           "F28",
@@ -12654,7 +12654,9 @@
           "U09",
           "U10",
           "U11",
-          "U12"
+          "U12",
+          "F202",
+          "F203"
         ]
       },
       "help": {
@@ -37531,6 +37533,112 @@
         "reach": []
       },
       {
+        "id": "F202",
+        "kind": "window",
+        "title": "Files",
+        "area": "workspace",
+        "category": "workspace",
+        "ribbonGroup": "assist",
+        "status": "partial",
+        "windowId": "F202",
+        "hotkey": null,
+        "dock": null,
+        "size": {
+          "w": 720,
+          "h": 640
+        },
+        "tests": [
+          "test:cli-pty",
+          "test:home-od-core"
+        ],
+        "code": [
+          "app/src/workspace/features/F202.js",
+          "app/src/workspace/windows/F202Window.jsx",
+          "app/cliPty.mjs",
+          "app/src/workspace/logic/homeWorkTabs.js"
+        ],
+        "how": [
+          {
+            "via": "open",
+            "act": {
+              "do": "open",
+              "id": "F202"
+            }
+          },
+          {
+            "via": "rail",
+            "slot": "cat:workspace",
+            "note": "Left rail category flyout → feature"
+          },
+          {
+            "via": "ribbon",
+            "group": "assist",
+            "note": "Features submenu (feat) on that header group"
+          },
+          {
+            "via": "palette",
+            "note": "Command palette / Project window U01"
+          },
+          {
+            "via": "menu",
+            "note": "Classic menu bar when the feature is listed under Project/Gantt/Action/…"
+          }
+        ],
+        "reach": []
+      },
+      {
+        "id": "F203",
+        "kind": "window",
+        "title": "Web preview",
+        "area": "workspace",
+        "category": "workspace",
+        "ribbonGroup": "assist",
+        "status": "partial",
+        "windowId": "F203",
+        "hotkey": null,
+        "dock": null,
+        "size": {
+          "w": 960,
+          "h": 700
+        },
+        "tests": [
+          "test:home-od-core"
+        ],
+        "code": [
+          "app/src/workspace/features/F203.js",
+          "app/src/workspace/windows/F203Window.jsx",
+          "app/src/workspace/logic/homeWorkTabs.js"
+        ],
+        "how": [
+          {
+            "via": "open",
+            "act": {
+              "do": "open",
+              "id": "F203"
+            }
+          },
+          {
+            "via": "rail",
+            "slot": "cat:workspace",
+            "note": "Left rail category flyout → feature"
+          },
+          {
+            "via": "ribbon",
+            "group": "assist",
+            "note": "Features submenu (feat) on that header group"
+          },
+          {
+            "via": "palette",
+            "note": "Command palette / Project window U01"
+          },
+          {
+            "via": "menu",
+            "note": "Classic menu bar when the feature is listed under Project/Gantt/Action/…"
+          }
+        ],
+        "reach": []
+      },
+      {
         "id": "F200",
         "kind": "window",
         "title": "Reviews and sign-off",
@@ -40415,7 +40523,7 @@
       "Navigation Favourite opens N<m> in ws-nav from any main — not a Favourite dock window. Solvarium has no Navigation Favourite.",
       "Right inspector stays selection chrome for the active main; independent of Favourite dock."
     ],
-    "featureCount": 482,
+    "featureCount": 484,
     "featureOpen": "{ do: \"open\", id: \"Fnn\" } — same act from rail, ribbon, menu, palette"
   },
   "howToCopy": [

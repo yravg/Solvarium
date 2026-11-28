@@ -246,3 +246,9 @@ A post every day, built in a Sunday batch by an agent team (strategist, builders
 - Evidence: `test:home-od-core` 23/23, `test:cli-pty` 4/4, `cargo test --release` (workspace green), clippy `-D warnings` clean, `test:dead`, `test:ci-suites`, `test:server`, `test:desktop-config`, typecheck.
 - Open: P2–P6; known reds not from this work are listed in docs/handoff/home-opendesign.md.
 
+
+## 2026-11-28 · Home Open-Design + CLI Terminal Studio (HOD) P4-P6 (claude-cuskeel)
+
+- Merged to main: 82c0bba8 P4 (Files F202, Web preview F203, + in the HUB-001 pane, OD-Q4 auto-open, /api/fs/list + read inside grants), 6ffb83f7 P5 (CLI Terminal, sessions, reconnect, Send to Chat, OD-Q6 solv.* MCP injection, Rescan), P6 audit commit (ID / keyboard / hosted 501 / offline checks, shell-map regenerated, docs).
+- Verified: cargo test 11/11 + clippy clean; test:cli-pty 7/7; test:home-od-core 23/23; browser suite test-home-od-ui 104/104 at 1528 / 1280 / 1024 px with SOLV_CLI_PTY_FAKE=/bin/cat, 0 page / console errors; build; perf budget unchanged by P4-P5 (1679 KB vs 1674 KB before the HOD work; the budget was already exceeded).
+- Open: HOD-013 Skills toggles (owner D1-D4), a real Claude Code / Codex run with the MCP, Windows .cmd shims, Tauri. 18 fast-gate suites were already red before this session (list in docs/handoff/home-opendesign.md).
