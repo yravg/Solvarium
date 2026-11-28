@@ -329,6 +329,115 @@ async function captureNode(fx) {
   ok(rt.status === 0, `outbound: Rust's requests and callback outcomes equal the fixture (cargo test --test outbound: ${summary})` + (rt.status === 0 ? '' : '\n' + rt.stdout.slice(-3000)));
 }
 
+// ---- RS-SVC slice 6: SSO sign-in and webhook deliveries against local fakes (shared fixture sso-webhooks.json). Node refuses http and
+// private provider / hook hosts when started from env, so Node's own code runs in-process (createApp with sso.allowHttp and an
+// injected fetch, webhooks with a hand lookup and no retry waits) and must equal the file; then cargo test --test sso_webhooks.
+console.log('\n— SSO sign-in and webhook deliveries (shared fixture) —');
+const swFile = join(here, 'server-rs', 'sso-webhooks.json');
+async function swTokens(fx) {
+  const { generateKeyPairSync, sign } = await import('node:crypto');
+  const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const jwk = publicKey.export({ format: 'jwk' });
+  const head = b64url({ alg: 'RS256', kid: 'k1', typ: 'JWT' });
+  const jwt = (claims) => { const p = `${head}.${b64url(claims)}`; return `${p}.${sign('sha256', Buffer.from(p), privateKey).toString('base64url')}`; };
+  const base = { iss: fx.issuer, aud: fx.sso.clientId, nonce: 'nonce-1', exp: 4102444800, iat: 1767225600, sub: 'u-1', email: 'Ana.Bell@Fixture.test', email_verified: true, name: 'Ana Bell' };
+  const good = jwt(base), [h, , s] = good.split('.');
+  return {
+    jwks: { keys: [{ kty: 'RSA', kid: 'k1', alg: 'RS256', use: 'sig', n: jwk.n, e: jwk.e }] },
+    tokens: { good, otherAudience: jwt({ ...base, aud: 'client-2' }), unverified: jwt({ ...base, email_verified: false }),
+      otherDomain: jwt({ ...base, email: 'eve@elsewhere.test' }), badSignature: `${h}.${b64url({ ...base, email: 'mallory@fixture.test' })}.${s}`, expired: jwt({ ...base, exp: 1700000000 }) },
+  };
+}
+async function captureSw(fx) {
+  const { createHash } = await import('node:crypto');
+  const seen = [], queue = [];
+  let token = { status: 200, body: '' };
+  const disco = JSON.stringify({ issuer: fx.issuer, authorization_endpoint: `${fx.issuer}/auth`, token_endpoint: `${fx.issuer}/token`, jwks_uri: `${fx.issuer}/jwks` });
+  const fake = createHttpServer((req, res) => {
+    let body = '';
+    req.on('data', (d) => { body += d; });
+    req.on('end', () => {
+      const headers = [];
+      for (let i = 0; i < req.rawHeaders.length; i += 2) headers.push([req.rawHeaders[i], req.rawHeaders[i] === 'host' ? '<host>' : req.rawHeaders[i + 1]]);
+      seen.push({ method: req.method, path: req.url, headers, body });
+      const a = req.url === '/in' ? { status: queue.shift() ?? 200, body: '{}' } : req.url === '/token' ? token
+        : { status: 200, body: req.url === '/jwks' ? JSON.stringify(fx.jwks) : disco };
+      res.writeHead(a.status, { 'content-type': 'application/json', connection: 'close', ...(a.status === 302 ? { location: '/elsewhere' } : {}) });
+      res.end(a.body || '');
+    });
+  });
+  await new Promise((r) => fake.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${fake.address().port}`;
+  const hookBase = 'https://hooks.fixture.test';
+  const viaFake = (url, init) => fetch(String(url).startsWith(fx.issuer) ? base + String(url).slice(fx.issuer.length) : String(url).startsWith(hookBase) ? base + String(url).slice(hookBase.length) : url, init);
+  const lookup = async (host) => { if (host === 'hooks.fixture.test') return [{ address: '93.184.216.34', family: 4 }]; if (host === 'private.fixture.test') return [{ address: '10.0.0.1', family: 4 }]; throw new Error('ENOTFOUND'); };
+  const db = await openDb(':memory:');
+  const app = createApp({ db, now: () => fx.now, appUrl: fx.appUrl, signup: 'open', sso: { allowHttp: true, fetchImpl: viaFake }, webhooks: { lookup, fetchImpl: viaFake, retryMs: [0, 0, 0] } });
+  const srv = createHttpServer(app);
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const s = { host: `127.0.0.1:${srv.address().port}`, port: srv.address().port };
+  const out = { settings: [], callbacks: [], deliveries: [], rows: {} };
+  const hop = (x) => ({ method: x.method, path: x.path, headers: x.headers, body: x.body });
+  const answer = (r) => { let b = r.raw.toString('utf8'); try { const j = JSON.parse(b); if (j && j.user && j.user.id) j.user.id = '<id>'; b = JSON.stringify(j); } catch { /* not JSON */ } return b; };
+  try {
+    const su = await send(s, { method: 'POST', path: '/api/auth/signup', body: { email: fx.owner.email, password: fx.owner.password, orgName: fx.owner.orgName, name: fx.owner.name } });
+    const cookie = (su.headers['set-cookie'] || []).map((c) => c.split(';')[0]).join('; ');
+    const org = (await db.get('SELECT id FROM accounts WHERE name = ?', fx.owner.orgName)).id;
+    await db.exec(fx.setup);
+    const steps = [
+      { name: 'set the SSO settings', method: 'PUT', path: `/api/orgs/${org}/sso`, body: { issuer: fx.issuer, clientId: fx.sso.clientId, clientSecret: fx.sso.clientSecret, domains: [fx.sso.domain], defaultRole: 'editor' } },
+      { name: 'test the stored issuer', method: 'POST', path: `/api/orgs/${org}/sso/test`, body: {} },
+      { name: 'start a sign-in', method: 'GET', path: `/api/auth/sso/start?org=${org}&redirect=${encodeURIComponent(fx.sso.redirect)}` },
+    ];
+    for (const st of steps) {
+      seen.length = 0;
+      const r = await send(s, { ...st, headers: { cookie } });
+      let body = answer(r);
+      if (st.method === 'GET') body = body.replace(/(state|nonce|code_challenge)=[\w-]+/g, '$1=<v>');
+      out.settings.push({ name: st.name, status: r.status, body, hops: seen.map(hop) });
+    }
+    for (const c of fx.ssoCases) {
+      await db.run("INSERT INTO sso_state (state, account_id, verifier, nonce, redirect, expires_at) VALUES (?, ?, 'ver-1', 'nonce-1', ?, '2999-01-01T00:00:00.000Z')", createHash('sha256').update(c.state).digest('hex'), org, fx.sso.redirect);
+      token = { status: c.status, body: JSON.stringify({ access_token: 'at', token_type: 'Bearer', id_token: fx.tokens[c.token] }) };
+      seen.length = 0;
+      const r = await send(s, { method: 'POST', path: '/api/auth/sso/callback', body: { state: c.state, code: fx.sso.code } });
+      out.callbacks.push({ name: c.name, status: r.status, body: answer(r), cookies: cookieShape(r.headers['set-cookie']), hops: seen.map(hop) });
+    }
+    for (const c of fx.hookCases) {
+      await db.run('UPDATE webhooks SET last_status = NULL, last_at = NULL');
+      seen.length = 0; queue.length = 0; queue.push(...c.answers);
+      const r = await send(s, { method: c.method, path: c.path.replace('{org}', org), body: c.body, headers: { cookie } });
+      for (let i = 0; i < 200; i++) {
+        const left = (await db.get('SELECT COUNT(*) AS n FROM webhooks WHERE last_status IS NULL')).n;
+        if (seen.length >= c.tries && (left === 0 || (c.method === 'POST' && left === 1))) break;
+        await new Promise((ok2) => setTimeout(ok2, 25));
+      }
+      await new Promise((ok2) => setTimeout(ok2, 100));
+      const tries = seen.map(hop).sort((a, b) => String(a.headers.find((h) => h[0] === 'x-schedmate-event')?.[1]).localeCompare(String(b.headers.find((h) => h[0] === 'x-schedmate-event')?.[1])));
+      out.deliveries.push({ name: c.name, status: r.status, tries, hooks: await db.all('SELECT id, url, last_status, last_at FROM webhooks ORDER BY id') });
+    }
+    out.rows.users = await db.all('SELECT email, name FROM users ORDER BY email');
+    out.rows.members = await db.all('SELECT u.email, m.role FROM members m JOIN users u ON u.id = m.user_id ORDER BY u.email');
+    out.rows.sessions = await db.all('SELECT u.email, COUNT(*) AS n FROM sessions s JOIN users u ON u.id = s.user_id GROUP BY u.email ORDER BY u.email');
+    out.rows.sso = await db.all('SELECT issuer, client_id, client_secret, domains, default_role, enabled, updated_at FROM sso_config');
+    out.rows.state = await db.all('SELECT COUNT(*) AS n FROM sso_state');
+    out.rows.audit = await db.all('SELECT action, subject, result, message, detail, at FROM audit_log ORDER BY id');
+  } finally { await new Promise((r) => srv.close(r)); await db.close(); await new Promise((r) => fake.close(r)); }
+  return out;
+}
+{
+  let fx = JSON.parse(readFileSync(swFile, 'utf8'));
+  if (!fx.tokens) fx = { ...fx, ...(await swTokens(fx)) };
+  const node = await captureSw(fx);
+  if (process.env.WRITE_SSO_WEBHOOKS === '1' || !fx.results) { writeFileSync(swFile, JSON.stringify({ ...fx, results: node }, null, 2) + '\n'); console.log('wrote ' + swFile); }
+  const want = JSON.parse(readFileSync(swFile, 'utf8')).results;
+  for (const part of ['settings', 'callbacks', 'deliveries']) for (const [i, c] of node[part].entries()) ok(JSON.stringify(c) === JSON.stringify(want[part][i]), `slice 6 ${part}, ${c.name}: Node ${c.status}` + (JSON.stringify(c) === JSON.stringify(want[part][i]) ? '' : `\n${JSON.stringify(c)}\n${JSON.stringify(want[part][i])}`));
+  ok(JSON.stringify(node.rows) === JSON.stringify(want.rows), "slice 6 rows: Node's database equals the fixture");
+  const rt = spawnSync(cargo, ['test', '--release', '--quiet', '-p', 'solvarium-server', '--test', 'sso_webhooks', '--manifest-path', join(engine, 'Cargo.toml')], { encoding: 'utf8' });
+  const summary = (rt.stdout.match(/test result: .*$/m) || [rt.stderr.trim().split('\n').slice(-3).join(' ')])[0];
+  ok(rt.status === 0, `slice 6: Rust's sign-ins and deliveries equal the fixture (cargo test --test sso_webhooks: ${summary})` + (rt.status === 0 ? '' : '\n' + rt.stdout.slice(-3000)));
+}
+
 const nodeS = start('node', process.execPath, ['--no-warnings', join(root, 'server', 'index.mjs'), nodeDb], await freePort());
 const rsS = start('rust', bin, [rsDb], await freePort());
 if (!(await ready(nodeS)) || !(await ready(rsS))) await shutdown(1);

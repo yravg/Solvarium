@@ -95,6 +95,52 @@ pub enum Port {
     OpsSecurity,
     /// records and project access (`server/records.mjs`, slice 2)
     Records(records::Op),
+    /// GET /api/orgs/:id/sso (slice 6, sso.rs)
+    SsoGet,
+    /// PUT /api/orgs/:id/sso
+    SsoSet,
+    /// POST /api/orgs/:id/sso/test
+    SsoTest,
+    /// DELETE /api/orgs/:id/sso
+    SsoRemove,
+    /// GET /api/auth/sso/start
+    SsoStart,
+    /// POST /api/auth/sso/callback
+    SsoCallback,
+    /// POST /api/alerts/inbound (inbound.rs)
+    InboundMail,
+    /// GET /api/orgs/:id/alerts/inbox
+    InboundInbox,
+    /// POST /api/orgs/:id/alerts/inbox/take
+    InboundTake,
+    /// GET /api/orgs/:id/connectors (connectors.rs)
+    ConnectorList,
+    /// PUT /api/orgs/:id/connectors/:name
+    ConnectorSave,
+    /// DELETE /api/orgs/:id/connectors/:name
+    ConnectorRemove,
+    /// POST /api/triggers/:kind (triggers.rs)
+    TriggerFire,
+    /// GET /api/orgs/:id/triggers
+    TriggerList,
+    /// POST /api/orgs/:id/triggers/take
+    TriggerTake,
+    /// GET /api/v1/orgs/:id/schedules (publicapi.rs)
+    V1Schedules,
+    /// GET /api/v1/orgs/:id/schedules/:version
+    V1Schedule,
+    /// GET /api/v1/orgs/:id/schedules/:version/alerts
+    V1Alerts,
+    /// GET /api/v1/orgs/:id/change-sets
+    V1ChangeSets,
+    /// GET /api/v1/orgs/:id/reports
+    V1Reports,
+    /// GET /api/orgs/:id/webhooks
+    HookList,
+    /// POST /api/orgs/:id/webhooks
+    HookAdd,
+    /// DELETE /api/orgs/:id/webhooks/:id
+    HookDelete,
     /// project folders (`server/folders.mjs`, slice 2)
     Folders(folders::Op),
     /// GET /api/orgs/:id/plan (plans.mjs)
@@ -204,24 +250,24 @@ pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 204] = [
     ("GET", r#"^\/api\/orgs\/([\w-]+)\/transport\/status$"#, true, None),
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/transport\/ftp$"#, true, None),
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/transport\/sftp$"#, true, None),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/sso$"#, true, None),
-    ("PUT", r#"^\/api\/orgs\/([\w-]+)\/sso$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/sso\/test$"#, true, None),
-    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/sso$"#, true, None),
-    ("GET", r#"^\/api\/auth\/sso\/start$"#, false, None),
-    ("POST", r#"^\/api\/auth\/sso\/callback$"#, false, None),
-    ("POST", r#"^\/api\/alerts\/inbound$"#, false, None),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/alerts\/inbox$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/alerts\/inbox\/take$"#, true, None),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/connectors$"#, true, None),
-    ("PUT", r#"^\/api\/orgs\/([\w-]+)\/connectors\/([a-z0-9-]{1,40})$"#, true, None),
-    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/connectors\/([a-z0-9-]{1,40})$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/sso$"#, true, Some(Port::SsoGet)),
+    ("PUT", r#"^\/api\/orgs\/([\w-]+)\/sso$"#, true, Some(Port::SsoSet)),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/sso\/test$"#, true, Some(Port::SsoTest)),
+    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/sso$"#, true, Some(Port::SsoRemove)),
+    ("GET", r#"^\/api\/auth\/sso\/start$"#, false, Some(Port::SsoStart)),
+    ("POST", r#"^\/api\/auth\/sso\/callback$"#, false, Some(Port::SsoCallback)),
+    ("POST", r#"^\/api\/alerts\/inbound$"#, false, Some(Port::InboundMail)),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/alerts\/inbox$"#, true, Some(Port::InboundInbox)),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/alerts\/inbox\/take$"#, true, Some(Port::InboundTake)),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/connectors$"#, true, Some(Port::ConnectorList)),
+    ("PUT", r#"^\/api\/orgs\/([\w-]+)\/connectors\/([a-z0-9-]{1,40})$"#, true, Some(Port::ConnectorSave)),
+    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/connectors\/([a-z0-9-]{1,40})$"#, true, Some(Port::ConnectorRemove)),
     ("GET", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/runs$"#, true, None),
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/runs\/([a-z][a-z0-9_-]{0,39})$"#, true, None),
     ("POST", r#"^\/api\/triggers\/extensions$"#, false, None),
-    ("POST", r#"^\/api\/triggers\/([\w-]+)$"#, false, None),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/triggers$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/triggers\/take$"#, true, None),
+    ("POST", r#"^\/api\/triggers\/([\w-]+)$"#, false, Some(Port::TriggerFire)),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/triggers$"#, true, Some(Port::TriggerList)),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/triggers\/take$"#, true, Some(Port::TriggerTake)),
     ("GET", r#"^\/api\/licence\/status$"#, false, Some(Port::LicenceStatus)),
     ("POST", r#"^\/api\/licence\/check$"#, false, Some(Port::LicenceCheck)),
     ("GET", r#"^\/api\/(agents\/cli(\/.*)?|fs\/(pick-folder|grants|list|read))$"#, false, None),
@@ -306,14 +352,14 @@ pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 204] = [
     ("PUT", r#"^\/api\/community\/test-it$"#, true, None),
     ("GET", r#"^\/api\/tenant$"#, false, None),
     ("PUT", r#"^\/api\/orgs\/([\w-]+)\/subdomain$"#, true, None),
-    ("GET", r#"^\/api\/v1\/orgs\/([\w-]+)\/schedules$"#, false, None),
-    ("GET", r#"^\/api\/v1\/orgs\/([\w-]+)\/schedules\/([\w.:-]+)$"#, false, None),
-    ("GET", r#"^\/api\/v1\/orgs\/([\w-]+)\/schedules\/([\w.:-]+)\/alerts$"#, false, None),
-    ("GET", r#"^\/api\/v1\/orgs\/([\w-]+)\/change-sets$"#, false, None),
-    ("GET", r#"^\/api\/v1\/orgs\/([\w-]+)\/reports$"#, false, None),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/webhooks$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/webhooks$"#, true, None),
-    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/webhooks\/(\d+)$"#, true, None),
+    ("GET", r#"^\/api\/v1\/orgs\/([\w-]+)\/schedules$"#, false, Some(Port::V1Schedules)),
+    ("GET", r#"^\/api\/v1\/orgs\/([\w-]+)\/schedules\/([\w.:-]+)$"#, false, Some(Port::V1Schedule)),
+    ("GET", r#"^\/api\/v1\/orgs\/([\w-]+)\/schedules\/([\w.:-]+)\/alerts$"#, false, Some(Port::V1Alerts)),
+    ("GET", r#"^\/api\/v1\/orgs\/([\w-]+)\/change-sets$"#, false, Some(Port::V1ChangeSets)),
+    ("GET", r#"^\/api\/v1\/orgs\/([\w-]+)\/reports$"#, false, Some(Port::V1Reports)),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/webhooks$"#, true, Some(Port::HookList)),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/webhooks$"#, true, Some(Port::HookAdd)),
+    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/webhooks\/(\d+)$"#, true, Some(Port::HookDelete)),
     ("GET", r#"^\/api\/ai\/shell\/me$"#, true, None),
     ("PUT", r#"^\/api\/ai\/shell\/me$"#, true, None),
     ("GET", r#"^\/api\/ai\/shell\/models$"#, true, None),
@@ -388,10 +434,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_pattern_compiles_and_64_are_ported() {
+    fn every_pattern_compiles_and_87_are_ported() {
         let r = compile().unwrap();
         assert_eq!(r.len(), 204);
-        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 64);
+        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 87);
         let set_role = r.iter().find(|x| x.port == Some(Port::SetRole)).unwrap();
         assert_eq!(
             set_role.captures("/api/orgs/7/members/u-1"),

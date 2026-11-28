@@ -1409,6 +1409,7 @@ dependencies = [
  "jiff",
  "rcgen",
  "regex",
+ "ring",
  "rusqlite",
  "rustls",
  "scrypt",

@@ -6,7 +6,7 @@
 //! The record publish hook of `index.mjs`: the ENG-004 `schedule-update` trigger event of a saved version is written here (one
 //! INSERT, the same row Node writes); the COL-001 event stream (`collab.publish`) waits for slice 7 (no stream in Rust, so no
 //! answer differs); `webhooks.around` on `PUT .../records/version/:id` (INT-003 deliveries over outbound HTTPS, only when the
-//! organisation has webhook rows) waits for the webhooks slice and never changes the answer.
+//! organisation has webhook rows) is `crate::publicapi` (slice 6), run around the route by the pipeline; it never changes the answer.
 
 use crate::auth::{self, User};
 use crate::db::{DbError, Row, SqlValue, Tx};
@@ -377,7 +377,7 @@ impl Scope {
         self.mine.contains(&id) || (self.owner && !self.owned.contains(&id))
     }
     /// `canCut(versionId)`
-    fn can_cut(&self, id: &str) -> R<bool> {
+    pub(crate) fn can_cut(&self, id: &str) -> R<bool> {
         let cid = id.strip_prefix("live.").unwrap_or(id);
         let mut claim = Vec::new();
         for p in projects(self.idx.as_ref())? {
