@@ -56,3 +56,54 @@ Contract: pure cores for the Home CLI Terminal Studio and the unified engine pic
     /api/agents/cli probe answered 200 (localhost, Tailscale desk, Tauri); hosted SaaS answers 501 local_only and it hides.
 Pure: no DOM, fetch, storage or clock.
 ```
+
+## solvarium-cli-pty
+
+Rust crate `engine-rs/crates/solvarium-cli-pty` (OD-Q1, `portable-pty` =0.9.0, the same pin as Clausarium `cli_term.rs`). It is a library (`Manager`) plus a sidecar binary. Requests come in one JSON object per stdin line; replies and events go out one JSON object per stdout line. Closing stdin stops every session.
+
+| op | args | reply |
+|---|---|---|
+| `clis` | none | `{ clis: [{ id, name, installed }] }` |
+| `spawn` | `cli, cwd, rows, cols` | `{ session }`, or `404` (not an installed CLI), `429` (6 running) |
+| `input` | `sid, data` | `{}`, or `404`, `409` (ended), `413` (over 64 KiB) |
+| `resize` | `sid, rows, cols` | `{ rows, cols }` (clamped to 5..200 × 20..500, default 30 × 110) |
+| `snapshot` | `sid, after` | `{ data, session }`: the scrollback after seq `after` (ring of 512 KiB) |
+| `kill` | `sid` | `{}`; the session leaves the list |
+| `list` | none | `{ sessions }` |
+
+Every reply echoes `re`. A failed reply is `{ ok: false, status, error }`. Events: `{ ev: 'out', sid, seq, data }` and `{ ev: 'exit', sid, state, exit_code }`.
+
+Security rules:
+- Only the allowlisted programs start: `claude`, `codex`, `gemini`, `opencode`, each found on PATH.
+- `SOLV_CLI_PTY_FAKE=<absolute file>` adds a `fake` CLI. Only the tests use it.
+- No argv comes from the request.
+- `cwd` must be an absolute, existing folder; otherwise the home folder is used.
+- API-key variables (`STRIP_ENV`) are removed from the environment, so the CLI runs on the person's own sign-in.
+- `TERM=xterm-256color` is set.
+
+Tests: `cargo test --release -p solvarium-cli-pty` (unit tests, plus `tests/fake_cli.rs`, which drives `/bin/cat` and `/usr/bin/env` in a real PTY).
+
+## Node proxy (app/cliPty.mjs)
+
+The local dev and preview server mounts it as the `cliPty` vite plugin. It starts the sidecar lazily: `SOLV_CLI_PTY_BIN`, or else `engine-rs/target/release/solvarium-cli-pty`.
+
+Routes:
+- `GET /api/agents/cli`: the probe. `200` shows the CLI Terminal (`cliStudioVisible`).
+- `GET` / `POST /api/agents/cli/sessions`
+- `GET` / `DELETE /api/agents/cli/sessions/:sid`
+- `POST .../input`, `POST .../resize`
+- `GET .../stream?after=n`: SSE. A `snapshot` event comes first, then `out` / `exit`. It subscribes before taking the snapshot, so no chunk is lost between the two.
+
+Guards:
+- `sec-fetch-site: cross-site` gets 403.
+- A caller that is not this computer (`isHostOwner`) gets 403.
+- POST bodies must be JSON (415 otherwise) and at most 128 KiB (413).
+- `sid` must match `pty-<n>`.
+- Only `cli, cwd, rows, cols` / `data` / `rows, cols` reach the sidecar.
+- No sidecar built: `503 pty_unavailable`, so the terminal stays hidden.
+
+Test: `npm run test:cli-pty`. Its end-to-end case skips when the sidecar is not built.
+
+## Local-only guard
+
+The hosted web server (`deploy/serve.mjs`, `LOCAL_ONLY`) and the hosted API (`server/cli/routes.mjs`, `localOnlyRoutes()`) answer `501 { error: 'local_only' }` for `/api/agents/cli*` and `/api/fs/pick-folder`. The desktop sidecar can pass its own `opts.cliApi` to serve.mjs (P5).

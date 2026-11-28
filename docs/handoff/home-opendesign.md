@@ -3,17 +3,19 @@
 ## Continue prompt (paste into any agent)
 
 ```
-Repo: https://github.com/yravg/yravgSolvarium (branch: yravg/yravgsolvarium-agent-task; or latest main after Phase 0 merges).
+Repo: https://github.com/yravg/yravgSolvarium (branch main; this worktree pushes yravg/yravgsolvarium-agent-task to main).
 Read AGENTS.md, then:
 1. docs/handoff/home-opendesign.md (this file)
-2. docs/requirements/home-opendesign.prd.md
-3. docs/roadmap/home-opendesign.md
-4. docs/design/home-tab-canvas/README.md (boards HM19–HM24 in project/ and renders/)
-
-Phase 0 is approved (2026-11-28, every OD-Q takes its recommendation).
-- Run `node tools/coord.mjs status` and claim Phase 1 files.
-- Start Phase 1 of docs/roadmap/home-opendesign.md (test-first pure cores: homeSide.js, homeWorkTabs.js, homeCli.js + Rust PTY crate / Node proxy contract).
-Checks before any commit: `node tools/coord.mjs check --as <you>`, `npm run test:rules`, `npm run typecheck`, `npm run test:design-tokens`, and phase-specific tests.
+2. docs/requirements/home-opendesign.prd.md (approved 2026-11-28; every OD-Q1..OD-Q6 takes its recommendation)
+3. docs/roadmap/home-opendesign.md (P0 + P1 done; next P2)
+4. docs/architecture/home-opendesign-cores.md (contracts of the P1 cores, the PTY sidecar, the proxy and the 501 guard)
+Next step: Phase 2 (Open-Design landing, HomeModeBar, HomeLowerStrip 4 tabs, homeSide.js auto-hide wired into HomeTab.jsx,
+ws.home.od.* strings EN + ID incl. the keys homeCli.js already returns). Remove the three homeSide/homeWorkTabs/homeCli KEEP rows in
+app/scripts/check-dead.mjs as each module gets its first import.
+Run `node tools/coord.mjs status`, claim P2 files, failing test first.
+Checks before any commit: node tools/coord.mjs check --as <you>; npm run test:rules; npm run typecheck; npm run test:design-tokens;
+npm run test:home-od-core; npm run test:cli-pty (build the sidecar first: cargo build --release -p solvarium-cli-pty in engine-rs);
+npm run test:home-tab; npm run test:jsx-literals; npm run test:i18n-parity-rows; Playwright landing check at 1528 px and 1024 px.
 ```
 
 ---
@@ -27,7 +29,9 @@ Checks before any commit: `node tools/coord.mjs check --as <you>`, `npm run test
 | 3 | Draft Roadmap (`docs/roadmap/home-opendesign.md`, `P0`–`P6`) | done | Test-first phases, Rust `portable-pty` + Node proxy architecture note, dependency graph |
 | 4 | Canvas boards `HM19`–`HM24` in `docs/design/home-tab-canvas/build.mjs` + `Index.dc.html` | done | `build.mjs` (`26` boards) + `render.mjs`: `errs []`, `0` horizontal/vertical overflow (`pg`, `notes`, `cf` all clean), `0` broken images, PNGs visually verified in `docs/design/home-tab-canvas/renders/` |
 | 5 | Owner approval of PRD, `OD-Q1`–`OD-Q6`, and `HM19`–`HM24` PNGs | done | 2026-11-28 owner: "CONTINUE with all recommendation" — every OD takes its recommendation |
-| 6 | Phases P1–P6 implementation | open | P1 started 2026-11-28 |
+| 6 | P1 pure cores `homeSide.js`, `homeWorkTabs.js`, `homeCli.js` | done | `def584c1`; `npm run test:home-od-core` 23/23 |
+| 7 | P1 Rust PTY sidecar `engine-rs/crates/solvarium-cli-pty` + Node proxy `app/cliPty.mjs` + 501 `local_only` guard (`deploy/serve.mjs`, `server/cli/routes.mjs`) | done | see the P1 commit after `def584c1`; `cargo test --release -p solvarium-cli-pty` 9/9 (real PTY with `/bin/cat`, `/usr/bin/env`), `cargo clippy --release --all-targets -D warnings` clean, `npm run test:cli-pty` 4/4 incl. end to end through SSE, serve.mjs 501 on 4 paths checked by hand |
+| 8 | P2–P6 | open | next: P2 |
 
 ---
 
@@ -57,6 +61,19 @@ Checks before any commit: `node tools/coord.mjs check --as <you>`, `npm run test
 - Owner artifact view (publish when on owner machine): `https://claude.ai/artifact/2inNPz1osskDWQDcGsmsuA`
 
 ---
+
+## Known failures (not from this work, seen 2026-11-28 on macOS)
+
+- `npm test`: `test:engine-rs` (goldens `airl.json`, `fields-finance.json`, `fields-risk.json` STALE: "the JS engine output changed") and `test:engine-wasm` (risk golden a20/pert/97.5). Engine code untouched here.
+- `test:run-tests`: "every single-file test:* npm script is a runner suite: test:ui-props" (script from 2026-11-15).
+- `test:deploy` stops at the autodeploy case on macOS (`flock: command not found`) before the serve.mjs block, so the new 501 lines in it ran only by hand here; CI (ubuntu) has flock.
+- `test:rules` comment-lines reads 26212 while `src/engine/wasm/pkg/` (generated, gitignored, 123 comment lines) exists after `test:engine-wasm`; without it 26089 <= 26091.
+
+## What was not checked (P1)
+
+- The sidecar on Windows (ConPTY, `.cmd` shims through `cmd.exe /c`) and inside Tauri; the end-to-end proxy test skips on Windows.
+- A real `claude` / `codex` session through the proxy (only `/bin/cat` and `/usr/bin/env` as the fake CLI).
+- No UI uses the P1 modules yet (P2–P5).
 
 ## What Was Not Checked (Phase 0)
 

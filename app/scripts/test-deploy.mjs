@@ -398,6 +398,11 @@ ok(safeJoin(SR, '/../etc/passwd') === path.join(SR, 'etc', 'passwd') && safeJoin
     ok(r.status === 404, 'encoded ../ cannot read outside dist');
     r = await get('/', {}, { method: 'POST' });
     ok(r.status === 405, 'POST on a static path: 405');
+    for (const [m, p] of [['GET', '/api/agents/cli'], ['POST', '/api/agents/cli/sessions'], ['DELETE', '/api/agents/cli/sessions/pty-1'], ['POST', '/api/fs/pick-folder']]) {
+      r = await get(p, {}, { method: m });
+      ok(r.status === 501 && (await r.json()).error === 'local_only', `HOD OD-Q2: ${m} ${p} answers 501 local_only on the hosted server`);
+    }
+    ok((await get('/api/agents/client')).status !== 501, 'the local-only guard matches /api/agents/cli exactly, not a prefix');
     r = await get('/healthz');
     const hz = await r.json();
     ok(hz.ok === true && /^\d+\.\d+/.test(hz.version) && typeof hz.commit === 'string', '/healthz: ok + version + commit');

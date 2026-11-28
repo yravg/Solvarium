@@ -239,3 +239,10 @@ A post every day, built in a Sunday batch by an agent team (strategist, builders
 - Verified: autodeploy log "deployed fa7cc5dab", /opt/schedmate/main/current = fa7cc5d, :8090/healthz commit fa7cc5d.
 - Open: preview :33102 not rebuilt (main checkout holds another agent's uncommitted engine-rs / hourKernel WIP). server/plans.mjs (from 4a7550d03) hard-codes an owner e-mail in a tracked file; owner to decide.
 
+## 2026-11-28 — Home Open-Design P0 approved, P1 on main
+
+- The owner approved the PRD, boards HM19–HM24 and every OD-Q1..OD-Q6 recommendation ("CONTINUE with all recommendation").
+- P0 docs `df16b9be`; P1 pure cores `def584c1`; P1 Rust PTY sidecar `engine-rs/crates/solvarium-cli-pty`, proxy `app/cliPty.mjs` (vite plugin `cliPty`), 501 `local_only` guard in `deploy/serve.mjs` and `server/cli/routes.mjs`.
+- Evidence: `test:home-od-core` 23/23, `test:cli-pty` 4/4, `cargo test --release` (workspace green), clippy `-D warnings` clean, `test:dead`, `test:ci-suites`, `test:server`, `test:desktop-config`, typecheck.
+- Open: P2–P6; known reds not from this work are listed in docs/handoff/home-opendesign.md.
+
