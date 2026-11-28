@@ -1703,6 +1703,24 @@ export const CATALOG = [
   "cluster": "c10"
  },
  {
+  "id": "F202",
+  "name": "Files: the granted folders of this computer in the Home work pane, filtered by kind, a schedule sent to the import check",
+  "short": "Files",
+  "category": "workspace",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "w1"
+ },
+ {
+  "id": "F203",
+  "name": "Web preview: an http(s) page in a sandboxed frame of the Home work pane, with viewport widths, zoom, reload and open in a new tab",
+  "short": "Web preview",
+  "category": "workspace",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "w1"
+ },
+ {
   "id": "F199",
   "name": "PdfCraft PDF editor: open a PDF, read, comment, fill, sign, redact or OCR it, every save kept as a version",
   "short": "PdfCraft PDF editor",

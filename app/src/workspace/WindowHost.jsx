@@ -21,6 +21,7 @@ import UnsavedPrompt from './shell/UnsavedPrompt.jsx';
 import UnsavedBanner from './quick/UnsavedBanner.jsx';
 import BenchmarkDialog from '../views/BenchmarkDialog.jsx';
 import { runAct } from './shell/barActions.js';
+const HomePanePlus = React.lazy(() => import('./HomePanePlus.jsx')); // HOD-023: loads with the first work pane
 import { getPanels, toggleMaximise } from './logic/panels.js';
 import * as HN from './logic/headerNav.js';
 import { onRuntimeChange } from './registry.js';
@@ -108,6 +109,7 @@ function WinFrame({ app, ws, g, style, cls = '', strip = true, dragging, onTitle
         ) : (
           <><span className="nm">{name(g.active)}</span><span className="fid">{act.id}</span></>
         )}
+        {g.zone === 'home' ? <React.Suspense fallback={null}><HomePanePlus app={app} /></React.Suspense> : null}
         <span className="sp" />
         <FavStar app={app} item={act.id} name={name(g.active)} testid={'ws-fav-star-' + g.active} />
         <div style={{ position: 'relative', display: 'flex' }}>

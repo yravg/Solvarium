@@ -51,7 +51,7 @@ export function FolderPick() {
   return (
     <span className="hc-anchor">
       <button type="button" ref={chip} className="home-cmp-ch" aria-haspopup="dialog" aria-expanded={open} title={tr('ws.home.od.folders_tip')} data-testid="home-cmp-folders" onClick={() => setOpen(o => !o)}>
-        <G n="folder" s={14} /><span className="home-cmp-nm">{list.length ? tr('ws.home.od.folders_n', { n: list.length }) : tr('ws.home.od.folders')}</span>
+        <G n="folder" s={14} /><span className="home-cmp-nm">{list.length === 1 ? tr('ws.home.od.folders_1') : list.length ? tr('ws.home.od.folders_n', { n: list.length }) : tr('ws.home.od.folders')}</span>
       </button>
       <Pop open={open} setOpen={setOpen} chip={chip} label={tr('ws.home.od.folders_title')} testid="home-folders">
         <div className="hc-pkh"><span className="hc-cap">{tr('ws.home.od.folders_title')}</span><span className="hc-cli-n">{tr('ws.home.od.folders_granted', { n: list.length })}</span></div>

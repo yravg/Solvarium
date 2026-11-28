@@ -9921,6 +9921,60 @@
    "basis": "descriptor + window + #tab=tutorials in the Assist group; pure rules in tutorials/gallery.js; one data-driven stageshow stage per manifest entry (answer, proposal, draft, window), poster = payoff frame, reduced motion shows the poster"
   },
   {
+   "id": "F202",
+   "kind": "window",
+   "title": "Files",
+   "area": "workspace",
+   "code": [
+    "app/src/workspace/features/F202.js",
+    "app/src/workspace/windows/F202Window.jsx",
+    "app/cliPty.mjs",
+    "app/src/workspace/logic/homeWorkTabs.js"
+   ],
+   "tests": [
+    "test:cli-pty",
+    "test:home-od-core"
+   ],
+   "windowId": "F202",
+   "gaps": [
+    "not pinned: closing the Files tab closes it (it counts as dismissing the auto-open)",
+    "local desk only: a hosted server answers 501 local_only and the window says so"
+   ],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/requirements/home-opendesign.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window; /api/fs/list and /api/fs/read only inside a granted folder (real path); a file the upload guard accepts goes to app.importFile(file, { preview: true })"
+  },
+  {
+   "id": "F203",
+   "kind": "window",
+   "title": "Web preview",
+   "area": "workspace",
+   "code": [
+    "app/src/workspace/features/F203.js",
+    "app/src/workspace/windows/F203Window.jsx",
+    "app/src/workspace/logic/homeWorkTabs.js"
+   ],
+   "tests": [
+    "test:home-od-core"
+   ],
+   "windowId": "F203",
+   "gaps": [
+    "a site that forbids framing (X-Frame-Options / frame-ancestors) shows blank: Open in new tab is the way out",
+    "no Export of the page"
+   ],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/requirements/home-opendesign.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window; normalizeBrowserUrl keeps http(s) only; iframe sandbox allow-scripts allow-same-origin allow-forms allow-popups, no referrer"
+  },
+  {
    "id": "F200",
    "kind": "window",
    "title": "Reviews and sign-off",
