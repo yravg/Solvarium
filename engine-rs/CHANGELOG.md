@@ -100,6 +100,15 @@ One section per tracking card (see README.md, "Tracking codes"). Newest entry la
   `schema_migrations` bookkeeping, GET /health and GET /api/auth/config; the other 202 of 204 Node routes answer 501 `Not ported to
   Rust yet.`; `test:server-rs` runs Node and Rust side by side: 47 of 47 compared steps equal (5 GAP), route table 204 / 204 rows
   equal, 127 schema objects equal, 0 of 39 migrations re-applied Node -> Rust and Rust -> Node; 30 Rust tests.
+- RS-SVC.3 (2026-11-28): slice 1 of the Rust API: the 22 auth and organisation routes of `server/index.mjs` on a port of
+  `server/auth.mjs` (sessions table with expiry, cookie and Bearer, link, 6-digit code, password sign-up / login / reset, sign-out,
+  me, gate with x-solv-admin, Google start and callback up to the token exchange, organisations, members, roles, invites, resend,
+  accept, deactivate / reactivate, sign-off with its audit row), `passwordRule.mjs`, the console / unset mailers of `mail.mjs`,
+  `systemAdd` of `audit.mjs`, `usage.track` after every signed-in route and the demo users of `demoUsers.mjs` with the same
+  refusals. Password hashes (scrypt N=16384 r=8 p=1, `<salt>:<hex>`), session / link / code / invite hashes (SHA-256 hex), tokens
+  (32 bytes base64url), codes and user ids (UUID v4) in Node's formats: an account and a session made by either server work on
+  the other (gate cross check both ways). `test:server-rs` (scenario `01-auth.mjs`): 190 of 190 compared steps equal, 0 GAP, also
+  under `SERVER_RS_STRICT=1`; not ported 180 of 204; 37 Rust tests.
 
 ## RS-AIRL: serial placement and priority rules
 

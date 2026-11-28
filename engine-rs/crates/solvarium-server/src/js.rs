@@ -130,6 +130,67 @@ fn number(f: f64) -> String {
     }
 }
 
+/// `String(v)` of an argument that may be `undefined` (`None`).
+pub fn string_opt(v: Option<&Value>) -> String {
+    v.map_or_else(|| "undefined".to_string(), string_of)
+}
+
+/// `String(v || '')`.
+pub fn string_or_empty(v: Option<&Value>) -> String {
+    v.filter(|x| truthy(x)).map(string_of).unwrap_or_default()
+}
+
+/// `Number(s)` of a string: trimmed, empty is 0, `0x` / `0o` / `0b` integers, `Infinity`, else a decimal literal; NaN otherwise.
+pub fn number_of_str(s: &str) -> f64 {
+    let t = trim(s);
+    if t.is_empty() {
+        return 0.0;
+    }
+    let radix = |p: &str, r: u32| {
+        t.get(2..)
+            .filter(|d| {
+                t.len() > 2
+                    && t.get(..2).is_some_and(|x| x.eq_ignore_ascii_case(p))
+                    && d.chars().all(|c| c.is_digit(r))
+            })
+            .map(|d| {
+                d.chars().fold(0f64, |acc, c| {
+                    acc * f64::from(r) + f64::from(c.to_digit(r).unwrap_or(0))
+                })
+            })
+    };
+    if let Some(v) = radix("0x", 16)
+        .or_else(|| radix("0o", 8))
+        .or_else(|| radix("0b", 2))
+    {
+        return v;
+    }
+    match t {
+        "Infinity" | "+Infinity" => return f64::INFINITY,
+        "-Infinity" => return f64::NEG_INFINITY,
+        _ => {}
+    }
+    let body = t.strip_prefix(['+', '-']).unwrap_or(t);
+    let (mantissa, exp) = match body.find(['e', 'E']) {
+        Some(i) => (&body[..i], Some(&body[i + 1..])),
+        None => (body, None),
+    };
+    let digits_ok = |d: &str| d.bytes().all(|b| b.is_ascii_digit());
+    let m_ok = match mantissa.split_once('.') {
+        Some((a, b)) => digits_ok(a) && digits_ok(b) && !(a.is_empty() && b.is_empty()),
+        None => !mantissa.is_empty() && digits_ok(mantissa),
+    };
+    let e_ok = exp.is_none_or(|e| {
+        let d = e.strip_prefix(['+', '-']).unwrap_or(e);
+        !d.is_empty() && digits_ok(d)
+    });
+    if m_ok && e_ok {
+        t.parse::<f64>().unwrap_or(f64::NAN)
+    } else {
+        f64::NAN
+    }
+}
+
 /// The `URIError` of `decodeURIComponent`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct UriError;
@@ -185,11 +246,25 @@ pub fn decode_uri_component(s: &str) -> Result<String, UriError> {
     Ok(out)
 }
 
+/// `JSON.stringify(n)` of a number: integers without a fraction, non-finite as `null`.
+pub fn number_json(f: f64) -> String {
+    if f.is_finite() {
+        number(f)
+    } else {
+        "null".to_string()
+    }
+}
+
 /// A JSON object text with its keys in the order given, as `JSON.stringify({ ... })` writes an object literal; a repeated key keeps its
 /// first position and takes the last value (`{ error, ...extra }` where `extra` also carries `error`).
 pub fn object(pairs: Vec<(String, Value)>) -> String {
+    object_raw(pairs.into_iter().map(|(k, v)| (k, v.to_string())).collect())
+}
+
+/// [`object`] with values that are JSON text already (nested objects and arrays built in order).
+pub fn object_raw(pairs: Vec<(String, String)>) -> String {
     let mut keys: Vec<String> = Vec::new();
-    let mut vals: Vec<Value> = Vec::new();
+    let mut vals: Vec<String> = Vec::new();
     for (k, v) in pairs {
         match keys.iter().position(|x| *x == k) {
             Some(i) => {
@@ -251,6 +326,26 @@ mod tests {
                 && !truthy(&json!(null))
         );
         assert!(truthy(&json!([])) && truthy(&json!({})) && truthy(&json!("0")));
+    }
+
+    #[test]
+    fn number_of_str_matches_js() {
+        for (s, n) in [
+            ("12", 12.0),
+            (" 7 ", 7.0),
+            ("", 0.0),
+            ("0x1F", 31.0),
+            ("1e3", 1000.0),
+            (".5", 0.5),
+            ("5.", 5.0),
+            ("-3", -3.0),
+        ] {
+            assert_eq!(number_of_str(s), n, "{s}");
+        }
+        for s in ["abc", "1-2", "inf", "nan", "0x", "1e", ".", "1_0", "--1"] {
+            assert!(number_of_str(s).is_nan(), "{s}");
+        }
+        assert_eq!(number_of_str("-Infinity"), f64::NEG_INFINITY);
     }
 
     #[test]
