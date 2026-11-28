@@ -464,6 +464,7 @@ const readBack = new Map();
 for (const st of crossRead) {
   const extra = (s) => ({ 'x-forwarded-for': '10.251.0.' + crossRead.indexOf(st), ...(jarOf(s, st.as) ? { cookie: jarOf(s, st.as) } : {}) });
   readBack.set(st, { node: await send(nodeS, await filled(nodeS, st), extra(nodeS)), rust: await send(rsS, await filled(rsS, st), extra(rsS)) });
+  if (st.expect !== undefined) for (const [k, r] of Object.entries(readBack.get(st))) ok(r.status === st.expect, `crossRead ${st.name}: ${k} answered ${r.status}, the scenario expects ${st.expect}`);
 }
 async function crossReads(other, first, what) {
   for (const st of crossRead) {

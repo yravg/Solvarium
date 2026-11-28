@@ -12,8 +12,8 @@ const COUNTS = ['api-call'];
 
 // read back by the other server on the first one's database file (test-server-rs.mjs, crossRead)
 export const crossRead = [
-  { name: 'audit trail of Acct Org', method: 'GET', path: audit, as: 'o' },
-  { name: 'ops usage summary', method: 'GET', path: '/api/ops/usage?period=week', as: 'ops', mask: COUNTS },
+  { name: 'audit trail of Acct Org', method: 'GET', path: audit, as: 'o', expect: 200 },
+  { name: 'ops usage summary', method: 'GET', path: '/api/ops/usage?period=week', as: 'ops', mask: COUNTS, expect: 200 },
 ];
 
 export default [
