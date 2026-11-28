@@ -120,6 +120,13 @@ One section per tracking card (see README.md, "Tracking codes"). Newest entry la
   (`app/scripts/server-rs/outbound.json`): the gate runs Node's real code in-process against a local fake and checks it, `cargo
   test --test outbound` checks Rust's wire requests and 13 callback outcomes against the same file; plus TLS to a local private-CA
   server (verified, pinned, SNI, refused with the Mozilla roots or a wrong name) and the timeouts. 47 Rust tests.
+- RS-SVC.4 (2026-11-28): slice 3 of the Rust API: account export ZIP and member deletion, usage report and ops usage JSON / CSV,
+  audit list and add (`account.rs`, `usage.rs`, `audit.rs`, `zip.rs`); test:server-rs 277 of 277 compared, 0 FAIL, crossRead 4 PASS.
+- RS-SVC.5 (2026-11-28): slice 5: operator read, support access, licence status / check (ed25519-dalek), release feed, ops security and
+  GET /ops through `ops::html_reply`; 403 of 403 compared, 0 FAIL; cargo test 62.
+- RS-SVC.6 (2026-11-28): slice 2: records, project access and folders (13 routes); refusals no longer counted in usage_daily
+  (`Fail::Refused`); 544 steps, 599 PASS, 0 FAIL; not ported 152 of 204.
+- RS-SVC.7 (2026-11-28): one order-keeping JSON value (`jsvalue.rs`) in place of three copies; gate unchanged, cargo test 67.
 
 ## RS-AIRL: serial placement and priority rules
 
