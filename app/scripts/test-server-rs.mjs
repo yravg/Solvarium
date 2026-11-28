@@ -332,10 +332,12 @@ ok(startLine(nodeS) !== '' && startLine(nodeS) === startLine(rsS), `start line: 
 
 const dir = join(here, 'server-rs');
 const cross = [], crossRead = [];
+const pairs = []; // scenario pairs (see below)
 for (const f of readdirSync(dir).filter((x) => x.endsWith('.mjs')).sort()) {
   const mod = await import(pathToFileURL(join(dir, f)).href), scenario = mod.default;
   cross.push(...(mod.cross || []));
   crossRead.push(...(mod.crossRead || []));
+  pairs.push(...(mod.pairs || []));
   if (!ok(Array.isArray(scenario), `${f}: exports an array of steps`)) continue;
   console.log(`\n— ${f} (${scenario.length} steps) —`);
   for (const st of scenario) await step(st, nodeS, rsS);
@@ -410,6 +412,45 @@ console.log('\n— invite-only sign-up, instance admin —');
     ]) await step(st, ns, rs);
   }
   await stop(ns); await stop(rs);
+}
+
+// ---- scenario pairs: a scenario may export pairs = [{ label, env, steps, cross? }]. Each pair runs on its own Node and Rust servers
+// with the main env plus `env` ({data} in a value: the pair's own data dir). Steps as above, plus { name, write: '<file>', text }
+// (text into the data dir; null deletes it); `sql` and `query` steps use the pair's database files. `cross` steps run after the
+// steps on the swapped pair (Rust on Node's file, Node on Rust's file, each with the cookie jars of the server that wrote the file).
+{
+  const { mkdirSync, writeFileSync } = await import('node:fs');
+  for (const [pi, pair] of pairs.entries()) {
+    console.log(`\n— ${pair.label} —`);
+    const data = join(tmp, `pair-${pi}-data`);
+    mkdirSync(data, { recursive: true });
+    const more = Object.fromEntries(Object.entries(pair.env || {}).map(([k, v]) => [k, String(v).replaceAll('{data}', data)]));
+    const files = [join(tmp, `pair-${pi}-node.db`), join(tmp, `pair-${pi}-rs.db`)];
+    const run = async (list, ns, rs) => {
+      for (const st of list) {
+        if (st.write) { const f = join(data, st.write); if (st.text == null) rmSync(f, { force: true }); else writeFileSync(f, st.text); console.log(`SETUP ${st.name}`); continue; }
+        if (st.sql) { runSql(files[0], st.sql); runSql(files[1], st.sql); console.log(`SETUP ${st.name}`); continue; }
+        if (st.query) {
+          steps++;
+          const [a, b] = files.map((f) => JSON.stringify(mask(q(f, st.query), [])));
+          ok(a === b, `${st.name}: ${JSON.parse(a).length} rows` + (a === b ? '' : ` -- Node / Rust differ:\n${a}\n${b}`));
+          continue;
+        }
+        await step(st, ns, rs);
+      }
+    };
+    const [ns, rs] = [start(`node ${pair.label}`, process.execPath, ['--no-warnings', join(root, 'server', 'index.mjs'), files[0]], await freePort(), more),
+      start(`rust ${pair.label}`, bin, [files[1]], await freePort(), more)];
+    if ((await ready(ns)) && (await ready(rs))) await run(pair.steps || [], ns, rs);
+    await stop(ns); await stop(rs);
+    if (!(pair.cross || []).length) continue;
+    const [nr, rn] = [start(`node on rust file (${pair.label})`, process.execPath, ['--no-warnings', join(root, 'server', 'index.mjs'), files[1]], await freePort(), more),
+      start(`rust on node file (${pair.label})`, bin, [files[0]], await freePort(), more)];
+    nr.jars = rs.jars; rn.jars = ns.jars;
+    console.log(`  cross: Node reads the Rust file, Rust reads the Node file`);
+    if ((await ready(nr)) && (await ready(rn))) await run(pair.cross, nr, rn);
+    await stop(nr); await stop(rn);
+  }
 }
 
 // ---- demo users (SOLV_DEMO_USERS=1): the same accounts, and the same refusals

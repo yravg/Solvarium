@@ -398,7 +398,7 @@ fn num(v: &JsValue) -> f64 {
     }
 }
 
-/// `page(s)`: the operations page of GET /ops. Ported and unit-tested, not routed yet: the `{ html }` reply comes with slice 5.
+/// `page(s)`: the operations page of GET /ops (the route sends `page_html` through `ops::html_reply`).
 pub fn page(s: &Summary, now: i64) -> Result<String, String> {
     page_html(s, now).map_err(|e| match e {
         E::Http(_, m) | E::Other(m) => m,
@@ -628,6 +628,7 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
         .call(move |t| summary(t, &period, date.as_deref(), now))
         .await?;
     Ok(match port {
+        Port::OpsPage => crate::ops::html_reply(app.config.production, page_html(&s, now)?),
         Port::OpsUsage => Reply {
             status: 200,
             body: Some(json(&s)),

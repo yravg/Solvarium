@@ -66,6 +66,8 @@ pub enum Port {
     DeleteUser,
     /// POST /api/orgs/:id/usage -> `{ recorded }` (usage.rs)
     UsageReport,
+    /// GET /ops -> the operations page (usage.rs page, ops.rs html_reply)
+    OpsPage,
     /// GET /api/ops/usage -> the usage summary
     OpsUsage,
     /// GET /api/ops/usage.csv
@@ -74,6 +76,20 @@ pub enum Port {
     AuditList,
     /// POST /api/orgs/:id/audit -> `{ id, added }` / `{ added, skipped }`
     AuditAdd,
+    /// POST /api/ops/orgs/:id/read (slice 5, operator.mjs)
+    OpsRead,
+    /// GET /api/orgs/:id/projects/:pid/support
+    SupportGet,
+    /// PUT /api/orgs/:id/projects/:pid/support
+    SupportSet,
+    /// GET /api/licence/status (licence.mjs)
+    LicenceStatus,
+    /// POST /api/licence/check
+    LicenceCheck,
+    /// GET /v1/apps/release_info (releases.mjs)
+    ReleaseInfo,
+    /// GET /api/ops/security (index.mjs, hardening.mjs posture)
+    OpsSecurity,
 }
 
 /// method, pattern source, signed in, Rust handler
@@ -119,7 +135,7 @@ pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 204] = [
     ("GET", r#"^\/api\/orgs\/([\w-]+)\/export$"#, true, Some(Port::Export)),
     ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/members\/([\w-]+)$"#, true, Some(Port::DeleteUser)),
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/usage$"#, true, Some(Port::UsageReport)),
-    ("GET", r#"^\/ops$"#, true, None),
+    ("GET", r#"^\/ops$"#, true, Some(Port::OpsPage)),
     ("GET", r#"^\/api\/ops\/usage$"#, true, Some(Port::OpsUsage)),
     ("GET", r#"^\/api\/ops\/usage\.csv$"#, true, Some(Port::OpsCsv)),
     ("GET", r#"^\/api\/orgs\/([\w-]+)\/plan$"#, true, None),
@@ -136,9 +152,9 @@ pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 204] = [
     ("POST", r#"^\/api\/webhooks\/billing\/(sandbox|xendit|paddle)$"#, false, None),
     ("GET", r#"^\/api\/orgs\/([\w-]+)\/audit$"#, true, Some(Port::AuditList)),
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/audit$"#, true, Some(Port::AuditAdd)),
-    ("POST", r#"^\/api\/ops\/orgs\/([\w-]+)\/read$"#, true, None),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/projects\/([\w-]+)\/support$"#, true, None),
-    ("PUT", r#"^\/api\/orgs\/([\w-]+)\/projects\/([\w-]+)\/support$"#, true, None),
+    ("POST", r#"^\/api\/ops\/orgs\/([\w-]+)\/read$"#, true, Some(Port::OpsRead)),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/projects\/([\w-]+)\/support$"#, true, Some(Port::SupportGet)),
+    ("PUT", r#"^\/api\/orgs\/([\w-]+)\/projects\/([\w-]+)\/support$"#, true, Some(Port::SupportSet)),
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/reports\/pdf$"#, true, None),
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/scripts\/run$"#, false, None),
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/workflows\/([\w.:-]+)\/run$"#, false, None),
@@ -175,13 +191,13 @@ pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 204] = [
     ("POST", r#"^\/api\/triggers\/([\w-]+)$"#, false, None),
     ("GET", r#"^\/api\/orgs\/([\w-]+)\/triggers$"#, true, None),
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/triggers\/take$"#, true, None),
-    ("GET", r#"^\/api\/licence\/status$"#, false, None),
-    ("POST", r#"^\/api\/licence\/check$"#, false, None),
+    ("GET", r#"^\/api\/licence\/status$"#, false, Some(Port::LicenceStatus)),
+    ("POST", r#"^\/api\/licence\/check$"#, false, Some(Port::LicenceCheck)),
     ("GET", r#"^\/api\/(agents\/cli(\/.*)?|fs\/(pick-folder|grants|list|read))$"#, false, None),
     ("POST", r#"^\/api\/(agents\/cli(\/.*)?|fs\/(pick-folder|grants|list|read))$"#, false, None),
     ("PUT", r#"^\/api\/(agents\/cli(\/.*)?|fs\/(pick-folder|grants|list|read))$"#, false, None),
     ("DELETE", r#"^\/api\/(agents\/cli(\/.*)?|fs\/(pick-folder|grants|list|read))$"#, false, None),
-    ("GET", r#"^\/v1\/apps\/release_info$"#, false, None),
+    ("GET", r#"^\/v1\/apps\/release_info$"#, false, Some(Port::ReleaseInfo)),
     ("GET", r#"^\/api\/orgs\/([\w-]+)\/extensions$"#, true, None),
     ("GET", r#"^\/api\/orgs\/([\w-]+)\/extensions\/policy$"#, true, None),
     ("PUT", r#"^\/api\/orgs\/([\w-]+)\/extensions\/policy$"#, true, None),
@@ -218,7 +234,7 @@ pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 204] = [
     ("GET", r#"^\/api\/client-link\/([A-Za-z0-9]+)\/comments$"#, false, None),
     ("POST", r#"^\/api\/client-link\/([A-Za-z0-9]+)\/comments$"#, false, None),
     ("GET", r#"^\/r\/([A-Za-z0-9]+)$"#, false, None),
-    ("GET", r#"^\/api\/ops\/security$"#, true, None),
+    ("GET", r#"^\/api\/ops\/security$"#, true, Some(Port::OpsSecurity)),
     ("GET", r#"^\/api\/orgs\/([\w-]+)\/comments$"#, true, None),
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/comments$"#, true, None),
     ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/comments\/(\d+)$"#, true, None),
@@ -341,10 +357,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_pattern_compiles_and_31_are_ported() {
+    fn every_pattern_compiles_and_39_are_ported() {
         let r = compile().unwrap();
         assert_eq!(r.len(), 204);
-        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 31);
+        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 39);
         let set_role = r.iter().find(|x| x.port == Some(Port::SetRole)).unwrap();
         assert_eq!(
             set_role.captures("/api/orgs/7/members/u-1"),
