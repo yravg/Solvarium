@@ -20,6 +20,8 @@ Units: booleans only; an automatic hide never overrides a manual one. Source of 
 
 ## homeWorkTabs.js
 
+After P4 it keeps only `AUTO_OPEN_MIN`, `QUICK_SCREENS`, `FILE_FILTERS`, `fileKindOf`, `fileMatches`, `normalizeBrowserUrl`, `shouldAutoOpenWork` and `plusRows(q, catalog, openable, isOpen)`, which gives the `+` rows: create new (F203, F182), F<n> screens by code or name (at most 8), and Files. The work pane itself is the HUB-001 dock zone. The block below is the P1 history.
+
 ```text
 Contract: pure state helpers for the Home right-side Work Area (HOD, boards HM21 / HM22; ported from Clausarium core/home-work-tabs.js).
   FILES_TAB   the pinned Files tab; it is always first and never closes.

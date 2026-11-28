@@ -17,6 +17,8 @@ import HomeComposer from './HomeComposer.jsx';
 import HomeStarts from './HomeStarts.jsx';
 import HomeLowerStrip from './HomeLowerStrip.jsx';
 import { initialSide, sideOnChat, sideOnHide, sideOnShow } from '../workspace/logic/homeSide.js';
+import { shouldAutoOpenWork } from '../workspace/logic/homeWorkTabs.js';
+import { useDesk } from './homeDesk.js';
 import HomeDrop from './HomeDrop.jsx';
 import HomeImport from './HomeImport.jsx';
 import HomeSuggest from './HomeSuggest.jsx';
@@ -39,6 +41,8 @@ const ModMenuGroup = React.lazy(() => import('./mods/ModSlots.jsx').then(m => ({
 
 const SIDE_KEY = 'solvarium.home.side.v1:'; // open or closed per user (HOM-008); a narrow window starts closed (HOM-009)
 const readSide = (user, width) => { try { const v = localStorage.getItem(SIDE_KEY + user); if (v === '1' || v === '0') return v === '1'; } catch (e) { bestEffort('no storage: the side menu takes its width default')(e); } return width >= 1100; };
+const WORK_KEY = 'solvarium.home.work.dismissed.v1:'; // HOD OD-Q4: closing the auto-opened Files pane stops the auto-open for this user
+const workGone = (user) => { try { return localStorage.getItem(WORK_KEY + user) === '1'; } catch (e) { bestEffort('no storage: the Files pane may open again')(e); return false; } };
 const saveSide = (user, open) => { try { localStorage.setItem(SIDE_KEY + user, open ? '1' : '0'); } catch (e) { bestEffort('no storage: the side menu state lasts this visit only')(e); } };
 
 function useWidth() {
@@ -226,6 +230,12 @@ export default function HomeTab({ app, v }) {
   // tracking survives the switch) and moves under the thread. Back shows the hub and keeps the session; the focus goes back to the composer.
   const msgs = v.agMsgs || [], thread = threadOn; // empty open chats still show the thread (composer + empty log)
   React.useEffect(() => { setSideSt(s => sideOnChat(s, thread)); }, [thread]); // auto-hide is never saved; a manual Hide or Show wins
+  const desk = useDesk(), autoWork = React.useRef(false), wsNow = app.state.ws;
+  const hg = wsNow && (wsNow.groups || []).find(g => g.mode === 'dock' && g.zone === 'home'), paneOpen = !!(hg && !hg.min && hg.keys.length);
+  React.useEffect(() => {
+    if (desk.local && app.wsOpen && shouldAutoOpenWork({ width, chatStarted: thread, dismissed: workGone(user), open: paneOpen })) { autoWork.current = true; app.wsOpen('F202'); }
+  }, [thread, desk.local]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { if (autoWork.current && !paneOpen) { autoWork.current = false; try { localStorage.setItem(WORK_KEY + user, '1'); } catch (e) { bestEffort('no storage: the Files pane may open again')(e); } } }, [paneOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => {
     const emptyEnter = thread && !msgs.length;
     if (!refocus.current && !emptyEnter) return;

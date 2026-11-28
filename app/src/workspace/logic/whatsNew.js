@@ -28,6 +28,9 @@ export const RELEASES = [
     e('HOD-010', 'new', 'Local CLIs, folders and solv.* tools on Home', 'On this computer, the model list on Home shows your local CLIs (Claude Code, Codex, Gemini CLI, OpenCode) with their sign-in state. Folders grants folders to Skedy and the terminal, and the solv.* MCP chip shows the scheduling tools a local CLI can use and copies their config.',
       t('home', 'home-cmp-folders', 'Grant a folder of this computer.'),
       t('home', 'home-cmp-mcp', 'The solv.* scheduling tools for a local CLI.')),
+    e('HOD-021', 'new', 'Work area: Files, Web preview and +', 'When you start a chat on a wide screen, the work area on the right opens Files: the folders you granted, filtered by kind, and a schedule goes to the import check. The + in the work area opens any screen by its F number, a Web preview or a new sheet.',
+      s('F202', null, 'Your granted folders; Import check sends a schedule to the check.'),
+      s('F203', 'f203-url', 'Type a web address; it opens in a sandboxed frame.')),
   ] },
   { id: 'improvements-2026-11-21', date: '2026-11-21', title: 'Critical improvements', entries: [
     e('G7-1', 'new', 'Optional rationale on Accept', 'When you Accept an agent proposal you can type why. The reason is stored on the proposal, in the audit log and in the CSV export.',
