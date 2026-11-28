@@ -47,7 +47,11 @@ fn window(items: &[(i64, i64, i64)], cap: i64) -> i64 {
     let mut best = 0;
     for &a in &heads {
         for &b in &tails {
-            let w: i64 = items.iter().filter(|x| x.0 >= a && x.1 >= b).map(|x| x.2).sum();
+            let w: i64 = items
+                .iter()
+                .filter(|x| x.0 >= a && x.1 >= b)
+                .map(|x| x.2)
+                .sum();
             if w > 0 {
                 best = best.max(a + (w + cap - 1) / cap + b);
             }
@@ -107,5 +111,10 @@ pub fn bounds(p: &Instance) -> Bounds {
         }
     }
     let best = cpm.max(energy).max(clique);
-    Bounds { cpm, energy, clique, best }
+    Bounds {
+        cpm,
+        energy,
+        clique,
+        best,
+    }
 }

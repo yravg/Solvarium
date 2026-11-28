@@ -34,7 +34,10 @@ impl std::error::Error for SmError {}
 
 fn nums(line: &str) -> Result<Vec<i64>, SmError> {
     line.split_whitespace()
-        .map(|t| t.parse::<i64>().map_err(|_| SmError(format!("not a number: {t:?} in {line:?}"))))
+        .map(|t| {
+            t.parse::<i64>()
+                .map_err(|_| SmError(format!("not a number: {t:?} in {line:?}")))
+        })
         .collect()
 }
 
@@ -69,7 +72,10 @@ pub fn parse_sm(text: &str) -> Result<Instance, SmError> {
         }
         let j = usize::try_from(v[0] - 1).map_err(|_| err("job number"))?;
         if j >= n || v[1] != 1 {
-            return Err(SmError(format!("job {} out of range or not single-mode", v[0])));
+            return Err(SmError(format!(
+                "job {} out of range or not single-mode",
+                v[0]
+            )));
         }
         let cnt = usize::try_from(v[2]).map_err(|_| err("successor count"))?;
         if v.len() != 3 + cnt {
@@ -91,7 +97,10 @@ pub fn parse_sm(text: &str) -> Result<Instance, SmError> {
     for line in lines.iter().skip(rq + 3).take(n) {
         let v = nums(line)?;
         if v.len() != 3 + k {
-            return Err(SmError(format!("request line {line:?}: expected {} numbers", 3 + k)));
+            return Err(SmError(format!(
+                "request line {line:?}: expected {} numbers",
+                3 + k
+            )));
         }
         let j = usize::try_from(v[0] - 1).map_err(|_| err("job number"))?;
         if j >= n || v[1] != 1 || v[2] < 0 {
@@ -101,7 +110,11 @@ pub fn parse_sm(text: &str) -> Result<Instance, SmError> {
         dur[j] = v[2];
         for r in 0..k {
             if v[3 + r] < 0 || v[3 + r] > caps[r] {
-                return Err(SmError(format!("job {}: request on R{} outside 0..=capacity", v[0], r + 1)));
+                return Err(SmError(format!(
+                    "job {}: request on R{} outside 0..=capacity",
+                    v[0],
+                    r + 1
+                )));
             }
             req[j * k + r] = v[3 + r];
         }
@@ -115,7 +128,15 @@ pub fn parse_sm(text: &str) -> Result<Instance, SmError> {
             pred[s].push(i);
         }
     }
-    let inst = Instance { n, k, dur, req, cap: caps, succ, pred };
+    let inst = Instance {
+        n,
+        k,
+        dur,
+        req,
+        cap: caps,
+        succ,
+        pred,
+    };
     if topo(&inst).is_none() {
         return Err(err("precedence cycle"));
     }
@@ -125,7 +146,10 @@ pub fn parse_sm(text: &str) -> Result<Instance, SmError> {
 /// Parses the Patterson format (RCPLIB `.rcp`): `n K`, the K capacities, then per activity its duration, K requests,
 /// successor count and successors (1-based), whitespace-separated across any line breaks.
 pub fn parse_rcp(text: &str) -> Result<Instance, SmError> {
-    let mut it = text.split_whitespace().map(|t| t.parse::<i64>().map_err(|_| SmError(format!("not a number: {t:?}"))));
+    let mut it = text.split_whitespace().map(|t| {
+        t.parse::<i64>()
+            .map_err(|_| SmError(format!("not a number: {t:?}")))
+    });
     let mut next = || it.next().unwrap_or_else(|| Err(err("file ends early")));
     let n = usize::try_from(next()?).map_err(|_| err("activity count"))?;
     let k = usize::try_from(next()?).map_err(|_| err("resource count"))?;
@@ -145,7 +169,11 @@ pub fn parse_rcp(text: &str) -> Result<Instance, SmError> {
         for r in 0..k {
             let q = next()?;
             if q < 0 || q > cap[r] {
-                return Err(SmError(format!("activity {}: request on R{} outside 0..=capacity", j + 1, r + 1)));
+                return Err(SmError(format!(
+                    "activity {}: request on R{} outside 0..=capacity",
+                    j + 1,
+                    r + 1
+                )));
             }
             req[j * k + r] = q;
         }
@@ -153,7 +181,10 @@ pub fn parse_rcp(text: &str) -> Result<Instance, SmError> {
         for _ in 0..cnt {
             let s = usize::try_from(next()? - 1).map_err(|_| err("successor"))?;
             if s >= n {
-                return Err(SmError(format!("activity {}: successor out of range", j + 1)));
+                return Err(SmError(format!(
+                    "activity {}: successor out of range",
+                    j + 1
+                )));
             }
             succ[j].push(s);
         }
@@ -164,7 +195,15 @@ pub fn parse_rcp(text: &str) -> Result<Instance, SmError> {
             pred[s].push(i);
         }
     }
-    let inst = Instance { n, k, dur, req, cap, succ, pred };
+    let inst = Instance {
+        n,
+        k,
+        dur,
+        req,
+        cap,
+        succ,
+        pred,
+    };
     if topo(&inst).is_none() {
         return Err(err("precedence cycle"));
     }

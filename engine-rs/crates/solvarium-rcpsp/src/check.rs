@@ -6,8 +6,16 @@ use crate::sm::Instance;
 pub enum Violation {
     Length,
     NegativeStart(usize),
-    Precedence { from: usize, to: usize },
-    Resource { r: usize, t: i64, used: i64, cap: i64 },
+    Precedence {
+        from: usize,
+        to: usize,
+    },
+    Resource {
+        r: usize,
+        t: i64,
+        used: i64,
+        cap: i64,
+    },
 }
 
 /// Checks start times against every precedence arc and every resource at every event, by a sweep over start and
@@ -41,7 +49,12 @@ pub fn verify(p: &Instance, start: &[i64]) -> Result<i64, Violation> {
         for (t, d) in ev {
             used += d;
             if used > p.cap[r] {
-                return Err(Violation::Resource { r, t, used, cap: p.cap[r] });
+                return Err(Violation::Resource {
+                    r,
+                    t,
+                    used,
+                    cap: p.cap[r],
+                });
             }
         }
     }
