@@ -363,6 +363,11 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
             json_reply(a.accept_invite(db, user(ctx)?, field(b, "token")?).await?)
         }
         Port::Signoff => signoff(app, ctx, g(1)).await?,
+        Port::Export | Port::DeleteUser => crate::account::answer(app, port, ctx, m).await?,
+        Port::UsageReport | Port::OpsUsage | Port::OpsCsv => {
+            crate::usage::answer(app, port, ctx, m).await?
+        }
+        Port::AuditList | Port::AuditAdd => crate::audit::answer(app, port, ctx, m).await?,
     })
 }
 

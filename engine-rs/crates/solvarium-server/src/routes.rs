@@ -60,6 +60,20 @@ pub enum Port {
     InviteAccept,
     /// POST /api/orgs/:id/signoff -> `{ ok, id, role }`
     Signoff,
+    /// GET /api/orgs/:id/export -> the data export ZIP (slice 3, account.rs)
+    Export,
+    /// DELETE /api/orgs/:id/members/:user -> `{ deleted }`
+    DeleteUser,
+    /// POST /api/orgs/:id/usage -> `{ recorded }` (usage.rs)
+    UsageReport,
+    /// GET /api/ops/usage -> the usage summary
+    OpsUsage,
+    /// GET /api/ops/usage.csv
+    OpsCsv,
+    /// GET /api/orgs/:id/audit -> `{ rows, total }` (audit.rs)
+    AuditList,
+    /// POST /api/orgs/:id/audit -> `{ id, added }` / `{ added, skipped }`
+    AuditAdd,
 }
 
 /// method, pattern source, signed in, Rust handler
@@ -102,12 +116,12 @@ pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 204] = [
     ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/project-folders\/([\w-]+)$"#, true, None),
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/project-folders\/([\w-]+)\/share$"#, true, None),
     ("PUT", r#"^\/api\/orgs\/([\w-]+)\/projects\/([\w-]+)\/folder$"#, true, None),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/export$"#, true, None),
-    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/members\/([\w-]+)$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/usage$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/export$"#, true, Some(Port::Export)),
+    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/members\/([\w-]+)$"#, true, Some(Port::DeleteUser)),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/usage$"#, true, Some(Port::UsageReport)),
     ("GET", r#"^\/ops$"#, true, None),
-    ("GET", r#"^\/api\/ops\/usage$"#, true, None),
-    ("GET", r#"^\/api\/ops\/usage\.csv$"#, true, None),
+    ("GET", r#"^\/api\/ops\/usage$"#, true, Some(Port::OpsUsage)),
+    ("GET", r#"^\/api\/ops\/usage\.csv$"#, true, Some(Port::OpsCsv)),
     ("GET", r#"^\/api\/orgs\/([\w-]+)\/plan$"#, true, None),
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/plan\/import$"#, true, None),
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/plan\/(archive|unarchive)$"#, true, None),
@@ -120,8 +134,8 @@ pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 204] = [
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/billing\/cancel$"#, true, None),
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/billing\/resume$"#, true, None),
     ("POST", r#"^\/api\/webhooks\/billing\/(sandbox|xendit|paddle)$"#, false, None),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/audit$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/audit$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/audit$"#, true, Some(Port::AuditList)),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/audit$"#, true, Some(Port::AuditAdd)),
     ("POST", r#"^\/api\/ops\/orgs\/([\w-]+)\/read$"#, true, None),
     ("GET", r#"^\/api\/orgs\/([\w-]+)\/projects\/([\w-]+)\/support$"#, true, None),
     ("PUT", r#"^\/api\/orgs\/([\w-]+)\/projects\/([\w-]+)\/support$"#, true, None),
@@ -327,10 +341,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_pattern_compiles_and_24_are_ported() {
+    fn every_pattern_compiles_and_31_are_ported() {
         let r = compile().unwrap();
         assert_eq!(r.len(), 204);
-        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 24);
+        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 31);
         let set_role = r.iter().find(|x| x.port == Some(Port::SetRole)).unwrap();
         assert_eq!(
             set_role.captures("/api/orgs/7/members/u-1"),
