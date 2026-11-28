@@ -31,11 +31,10 @@ export const KEEP = {
   'src/workspace/logic/opc.js':'IMP-005 OPC connector contract + stub; partial until an OPC tenant exists (test-ws-pls)',
   'src/schedgen/eval/holdout.js': 'T-GEN-01 SchedGen holdout split and gate cases; Node-side training (scripts/schedgen-train.mjs, bridge solv.gen.train, test-schedgen)',
   'src/schedgen/learn/ingest.js': 'T-GEN-01 SchedGen corpus reader (any format -> features input); Node-side training and the bridge (scripts/lib-schedgen.mjs)',
-  'src/workspace/logic/homeWorkTabs.js': 'HOD P1 pure core landed before HomeWorkPane (P4); test-home-opendesign-core',
   'src/agent/samples/builderBriefs.js': 'SKA S5 golden builder briefs (synthetic); scripts/test-builder-accuracy.mjs and lib-builder-ratchet hold it',
 };
 // Dead exports kept on purpose ('<file>:<name>').
-export const KEEP_EXPORTS = new Set(['src/workspace/logic/homeWorkTabs.js:FILE_FILTERS']); // HOD P4 HomeFilesView filter chips
+export const KEEP_EXPORTS = new Set([]);
 
 const walk = (d) => readdirSync(d).flatMap(n => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p]; });
 const CODE = /\.(m?js|jsx)$/;

@@ -3,6 +3,9 @@
 // auto-hide on a chat and back, and at 1528 px and 1024 px: 0 page errors, 0 console errors, no sideways scroll, tabs inside the page.
 // Needs a dev server on UI_URL (default http://127.0.0.1:33033). Run from app/: node scripts/test-home-od-ui.mjs
 import { chromium } from 'playwright';
+import { mkdtempSync, copyFileSync, rmSync, realpathSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 const BASE = process.env.UI_URL || 'http://127.0.0.1:33033';
 let n = 0, bad = 0;
 const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? '  ok  ' : '  FAIL ') + m); };
@@ -122,6 +125,58 @@ for (const [W, H] of [[1528, 900], [1024, 768]]) {
     } else ok(await pg.locator('[data-testid=home-cmp-folders]').count() === 0 && await pg.locator('[data-testid=home-cmp-mcp]').count() === 0, 'no local desk: no folder or MCP chip (zero dead controls)');
   }
   await pg.waitForTimeout(300);
+  ok(errs.length === 0, '0 page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
+  ok(cons.length === 0, '0 console errors' + (cons.length ? ': ' + cons.slice(0, 3).join(' | ') : ''));
+  await ctx.close();
+}
+{ // HOD P4 (boards HM21 / HM22): Files auto-opens in the work pane on the first chat at 1528 px, + opens Web preview, Hide stops the auto-open
+  console.log('-- P4 work area at 1528 x 900');
+  const { ctx, pg, errs, cons } = await fresh(1528, 900);
+  const desk = await pg.evaluate(() => fetch('/api/agents/cli').then(r => r.status));
+  if (desk !== 200) ok(true, 'no local desk: P4 browser checks skipped');
+  else {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'hod-p4-')));
+    copyFileSync(new URL('../public/uploads/j12051_2.sm', import.meta.url), join(dir, 'bench.sm'));
+    await pg.evaluate((d) => fetch('/api/fs/grants', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path: d }) }), dir);
+    try {
+      await pg.locator('.home-cmp-tx').fill('what can you do'); await pg.keyboard.press('Enter');
+      await pg.waitForSelector('[data-testid=ws-dock-home] [data-testid^=ws-win-]', { timeout: 20000 }).catch(() => {});
+      const ids = await pg.evaluate(() => Object.values(window.__wsApp.state.ws.wins).map(w => w.id));
+      ok(ids.includes('F202'), 'OD-Q4: the first chat at 1528 px opens Files (F202) in the work pane');
+      await pg.waitForSelector('[data-testid=f202-file]', { timeout: 10000 }).catch(() => {});
+      ok(await pg.locator('[data-testid=f202-root]').count() >= 1 && await pg.locator('[data-testid=f202-file]').count() >= 1, 'Files lists the granted folder and its files');
+      await pg.locator('[data-testid=f202-filter-pdf]').click();
+      ok(await pg.locator('[data-testid=f202-file]').count() === 0, 'the PDF filter hides the schedule');
+      await pg.locator('[data-testid=f202-filter-schedule]').click();
+      await pg.locator('[data-testid=f202-import]').first().click();
+      await pg.waitForFunction(() => { const s = window.__wsApp.state; return !!(s.importPreview || (s.homeImport && s.homeImport.phase)); }, null, { timeout: 20000 }).catch(() => {});
+      ok(await pg.evaluate(() => { const s = window.__wsApp.state; return !!(s.importPreview || (s.homeImport && s.homeImport.phase)); }), 'Import check sends the file to the import check (nothing imported until Import)');
+      await pg.evaluate(() => window.__wsApp.setState({ tab: 'home', menu: null }));
+      await pg.locator('[data-testid=ws-home-plus]').click();
+      ok(await pg.locator('[data-testid=ws-home-plus-pop]').count() === 1 && await pg.locator('[data-testid=ws-home-plus-F85]').count() === 1, 'the + lists screens by their F<n> code');
+      await pg.locator('[data-testid=ws-home-plus-q]').fill('calendar');
+      ok(await pg.locator('[data-testid=ws-home-plus-F03]').count() === 1, 'search finds Calendars (F03)');
+      await pg.locator('[data-testid=ws-home-plus-q]').fill('');
+      await pg.locator('[data-testid=ws-home-plus-F203]').click();
+      await pg.waitForSelector('[data-testid=f203-url]', { timeout: 10000 }).catch(() => {});
+      await pg.locator('[data-testid=f203-url]').fill('javascript:alert(1)'); await pg.locator('[data-testid=f203-go]').click();
+      ok(await pg.locator('[data-testid=f203-bad]').count() === 1 && await pg.locator('[data-testid=f203-frame]').count() === 0, 'a javascript: address is refused');
+      await pg.locator('[data-testid=f203-url]').fill(BASE.replace(/^https?:\/\//, '') + '/healthz'); await pg.locator('[data-testid=f203-go]').click();
+      const src = await pg.locator('[data-testid=f203-frame]').getAttribute('src').catch(() => '');
+      ok(src === BASE + '/healthz', 'an address without a scheme opens over http (' + src + ')');
+      ok((await pg.locator('[data-testid=f203-frame]').getAttribute('sandbox')) === 'allow-scripts allow-same-origin allow-forms allow-popups', 'the page is sandboxed');
+      await pg.locator('[data-testid=f203-view-390]').click();
+      ok(Math.round((await pg.locator('[data-testid=f203-frame]').boundingBox()).width) === 390, 'the 390 viewport makes the frame 390 px wide');
+      const geo = await pg.evaluate(() => { const p = document.querySelector('[data-testid=ws-dock-home]').getBoundingClientRect(); return { right: p.right, iw: innerWidth, sw: document.documentElement.scrollWidth }; });
+      ok(geo.right <= geo.iw + 1 && geo.sw <= geo.iw + 2, 'the work pane stays inside the page, no sideways scroll');
+      await pg.locator('[data-testid=ws-home-hide]').click();
+      await pg.waitForTimeout(300);
+      ok(await pg.evaluate(() => localStorage.getItem('solvarium.home.work.dismissed.v1:' + (window.__wsApp.wsUser ? window.__wsApp.wsUser() : 'local'))) === '1', 'hiding the auto-opened pane stops the auto-open for this user');
+    } finally {
+      await pg.evaluate((d) => fetch('/api/fs/grants?path=' + encodeURIComponent(d), { method: 'DELETE' }), dir);
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
   ok(errs.length === 0, '0 page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   ok(cons.length === 0, '0 console errors' + (cons.length ? ': ' + cons.slice(0, 3).join(' | ') : ''));
   await ctx.close();

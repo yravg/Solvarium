@@ -106,7 +106,7 @@ const privateIp = (ip) => {
   if (/^\d+\.\d+\.\d+\.\d+$/.test(a)) { const [x, y] = a.split('.').map(Number); return x === 127 || x === 10 || (x === 172 && y >= 16 && y <= 31) || (x === 192 && y === 168); }
   return a === '::1' || /^f[cd]/.test(a);
 };
-export const LOCAL_ONLY = /^\/api\/(agents\/cli(\/|$)|fs\/(pick-folder|grants)$)/;
+export const LOCAL_ONLY = /^\/api\/(agents\/cli(\/|$)|fs\/(pick-folder|grants|list|read)$)/;
 export function modelSetupWriteAllowed(req, env = process.env) {
   if (req.method === 'GET' || req.method === 'HEAD') return true;
   if (env.SCHEDMATE_ADMIN_TOKEN) {

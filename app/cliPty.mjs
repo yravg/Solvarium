@@ -1,6 +1,6 @@
 // HOD P1 local proxy to the solvarium-cli-pty sidecar (OD-Q1). Contract: docs/architecture/home-opendesign-cores.md#node-proxy-appcliptymjs
 import { spawn, execFile } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync, renameSync, statSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, renameSync, statSync, realpathSync, readdirSync, createReadStream } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isHostOwner } from './claudeCli.mjs';
@@ -9,7 +9,27 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const MAX_BODY = 128 * 1024;
 const SID = /^pty-\d{1,9}$/;
 const GRANTS = fileURLToPath(new URL('./fs-grants.local.json', import.meta.url));
-export const MAX_GRANTS = 20;
+export const MAX_GRANTS = 20, MAX_LIST = 500, MAX_READ = 50 * 1024 * 1024;
+
+export function insideGrant(p, roots) {
+  if (!p || !path.isAbsolute(String(p))) return null;
+  let real;
+  try { real = realpathSync(String(p)); } catch { return null; }
+  const root = roots.find(r => real === r || real.startsWith(r.endsWith(path.sep) ? r : r + path.sep));
+  return root ? { real, root } : null;
+}
+
+export function listDir(dir) {
+  const out = [];
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (e.name.startsWith('.') || (!e.isDirectory() && !e.isFile())) continue;
+    let st = null;
+    try { st = statSync(path.join(dir, e.name)); } catch { continue; }
+    out.push({ name: e.name, dir: e.isDirectory(), size: e.isDirectory() ? null : st.size, mtime: st.mtimeMs });
+  }
+  out.sort((a, b) => (a.dir !== b.dir ? (a.dir ? -1 : 1) : a.name.localeCompare(b.name)));
+  return { entries: out.slice(0, MAX_LIST), more: Math.max(0, out.length - MAX_LIST) };
+}
 
 export function grantStore(file = GRANTS) {
   const load = () => { try { const j = JSON.parse(readFileSync(file, 'utf8')); return Array.isArray(j.grants) ? j.grants.filter(g => g && typeof g.path === 'string') : []; } catch { return []; } };
@@ -122,7 +142,7 @@ export function cliPtyMiddleware({ bridge = null, bin = sidecarPath(), owner = i
   return async (req, res, next) => {
     const url = new URL(req.url || '/', 'http://local');
     const p = url.pathname;
-    const fsPath = p === '/api/fs/grants' || p === '/api/fs/pick-folder';
+    const fsPath = p === '/api/fs/grants' || p === '/api/fs/pick-folder' || p === '/api/fs/list' || p === '/api/fs/read';
     if (!fsPath && p !== '/api/agents/cli' && !p.startsWith('/api/agents/cli/')) return next();
     const send = (code, body) => { res.statusCode = code; res.setHeader('content-type', 'application/json; charset=utf-8'); res.setHeader('cache-control', 'no-store'); res.end(JSON.stringify(body)); };
     if (req.headers['sec-fetch-site'] === 'cross-site') return send(403, { error: 'cross-site' });
@@ -143,6 +163,17 @@ export function cliPtyMiddleware({ bridge = null, bin = sidecarPath(), owner = i
       if (!r.path) return send(200, { cancelled: true, ...(r.error ? { error: r.error } : {}) });
       const g = grants.add(r.path);
       return g.error ? send(g.status, { error: g.error }) : send(200, { path: r.path, grants: grants.list() });
+    }
+    if ((p === '/api/fs/list' || p === '/api/fs/read') && req.method === 'GET') {
+      const at = insideGrant(url.searchParams.get('path'), grants.list().map(g => g.path));
+      if (!at) return send(403, { error: 'Not inside a granted folder.' });
+      const st = statSync(at.real);
+      if (p === '/api/fs/list') return st.isDirectory() ? send(200, { path: at.real, root: at.root, ...listDir(at.real) }) : send(400, { error: 'Not a folder.' });
+      if (!st.isFile()) return send(400, { error: 'Not a file.' });
+      if (st.size > MAX_READ) return send(413, { error: 'Files over 50 MB are not read here.' });
+      res.statusCode = 200; res.setHeader('content-type', 'application/octet-stream'); res.setHeader('content-length', String(st.size)); res.setHeader('cache-control', 'no-store');
+      createReadStream(at.real).on('error', () => res.destroy()).pipe(res);
+      return undefined;
     }
     if (fsPath) return send(405, { error: 'method not allowed' });
     if (p === '/api/agents/cli/mcp' && req.method === 'GET') {

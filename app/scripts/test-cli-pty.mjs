@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { cliPtyMiddleware, createPtyBridge, sidecarPath, grantStore, mcpInfo, MAX_GRANTS } from '../cliPty.mjs';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, realpathSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, realpathSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { LOCAL_ONLY } from '../../server/cli/routes.mjs';
@@ -73,7 +73,7 @@ test('guards: cross-site 403, not this computer 403, no sidecar 503', async () =
 });
 
 test('hosted API answers 501 local_only for every terminal and folder-picker path', async () => {
-  for (const p of ['/api/agents/cli', '/api/agents/cli/sessions', '/api/agents/cli/sessions/pty-1/stream', '/api/agents/cli/mcp', '/api/fs/pick-folder', '/api/fs/grants']) assert.ok(LOCAL_ONLY.test(p), p);
+  for (const p of ['/api/agents/cli', '/api/agents/cli/sessions', '/api/agents/cli/sessions/pty-1/stream', '/api/agents/cli/mcp', '/api/fs/pick-folder', '/api/fs/grants', '/api/fs/list', '/api/fs/read']) assert.ok(LOCAL_ONLY.test(p), p);
   for (const p of ['/api/agents/client', '/api/agents/clix', '/api/fs/pick-folder/x']) assert.ok(!LOCAL_ONLY.test(p), p);
   const db = await openTestDb();
   const s = await serve(createApp({ db, env: {} }));
@@ -116,6 +116,30 @@ test('folder grants (HOD-012): absolute existing folders only, deduped, capped, 
   } finally { await s.close(); rmSync(dir, { recursive: true, force: true }); }
   let s2 = await serve(cliPtyMiddleware({ bridge: fakeBridge(), owner: () => false, grants }));
   try { assert.equal((await fetch(s2.base + '/api/fs/grants')).status, 403, 'grants answer only this computer'); } finally { await s2.close(); }
+});
+
+test('F202 list / read (HOD-021): only inside a granted folder, no .. or symlink escape, dotfiles hidden, folders first', async () => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'solv-files-')));
+  const root = join(dir, 'granted'), out = join(dir, 'outside');
+  mkdirSync(join(root, 'sub'), { recursive: true }); mkdirSync(out);
+  writeFileSync(join(root, 'plan.xer'), 'ERMHDR\t1'); writeFileSync(join(root, '.secret'), 'x'); writeFileSync(join(out, 'private.txt'), 'nope');
+  if (process.platform !== 'win32') symlinkSync(out, join(root, 'link'));
+  const grants = grantStore(join(dir, 'g.json')); grants.add(root);
+  const s = await serve(cliPtyMiddleware({ bridge: fakeBridge(), owner: () => true, grants }));
+  const q = (p, kind = 'list') => fetch(s.base + '/api/fs/' + kind + '?path=' + encodeURIComponent(p));
+  try {
+    const l = await (await q(root)).json();
+    assert.deepEqual(l.entries.filter(e => e.name !== 'link').map(e => [e.name, e.dir]), [['sub', true], ['plan.xer', false]], 'folders first, no dotfiles');
+    assert.equal(l.root, root);
+    assert.equal(await (await q(join(root, 'plan.xer'), 'read')).text(), 'ERMHDR\t1');
+    assert.equal((await q(out)).status, 403, 'a folder outside every grant');
+    assert.equal((await q(join(root, '..', 'outside', 'private.txt'), 'read')).status, 403, '.. cannot leave the grant');
+    if (process.platform !== 'win32') assert.equal((await q(join(root, 'link', 'private.txt'), 'read')).status, 403, 'a symlink out of the grant is refused (real path)');
+    assert.equal((await q('relative')).status, 403);
+    assert.equal((await q(root, 'read')).status, 400, 'read of a folder');
+    assert.equal((await q(join(root, 'plan.xer'))).status, 400, 'list of a file');
+    assert.equal((await fetch(s.base + '/api/fs/list?path=' + encodeURIComponent(root), { method: 'DELETE' })).status, 405);
+  } finally { await s.close(); rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('solv.* MCP info (HOD-014, OD-Q6): the real bridge tool list and a stdio config for a local CLI', async () => {

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { initialSide, sideOnChat, sideOnHide, sideOnShow } from '../src/workspace/logic/homeSide.js';
 import * as ST from '../src/workspace/logic/homeStrip.js';
 import { parseAnsi, cliProviderId, parseCliProviderId, cliAuthBadge, buildEngineMenu, resolveCurrentEngine, slashCommandsFor, mergeTermBuffer, stripAnsiPlain, formatTermSelectionForChat, cliStudioVisible, cliPickRows } from '../src/workspace/logic/homeCli.js';
-import { FILES_TAB, QUICK_SCREENS, tabForScreen, tabForFile, fileKindOf, fileMatches, normalizeBrowserUrl, tabForBrowser, openWorkTab, closeWorkTab, clampSplitPct, popOutTarget, workPaneMode, shouldAutoOpenWork } from '../src/workspace/logic/homeWorkTabs.js';
+import { QUICK_SCREENS, FILE_FILTERS, fileKindOf, fileMatches, normalizeBrowserUrl, shouldAutoOpenWork, plusRows } from '../src/workspace/logic/homeWorkTabs.js';
 import { CATALOG } from '../src/workspace/catalog.js';
 import fs from 'node:fs';
 
@@ -145,16 +145,6 @@ test('parseAnsi emits token classes only (no raw hex) and every class exists in 
   for (const c of cls) assert.ok(/^t-(fg-[a-z]+|bold|dim|italic|ul)$/.test(c), c);
 });
 
-test('screens: only permanent F<n> codes; every quick screen exists in the catalog with a descriptor', () => {
-  assert.equal(tabForScreen('gantt'), null);
-  assert.equal(tabForScreen(''), null);
-  assert.deepEqual(tabForScreen('f07', { a: 1 }), { id: 'screen:F07', kind: 'screen', screenId: 'F07', props: { a: 1 }, label: 'F07' });
-  const ids = new Set(CATALOG.map(c => c.id));
-  for (const id of QUICK_SCREENS) {
-    assert.ok(ids.has(id), id);
-    assert.ok(fs.existsSync(new URL('../src/workspace/features/' + id + '.js', import.meta.url)), id + ' descriptor');
-  }
-});
 
 test('files: kinds and Files-view filters', () => {
   assert.equal(fileKindOf('a.XER'), 'schedule');
@@ -164,8 +154,7 @@ test('files: kinds and Files-view filters', () => {
   assert.equal(fileKindOf('e.docx'), 'doc');
   assert.equal(fileKindOf('noext'), 'other');
   assert.ok(fileMatches('all', 'x.pdf') && fileMatches('pdf', 'x.pdf') && !fileMatches('excel', 'x.pdf'));
-  assert.deepEqual(tabForFile({ path: '/d/plan.xer' }), { id: 'file:/d/plan.xer', kind: 'file', fileKind: 'schedule', label: 'plan.xer', path: '/d/plan.xer', url: '' });
-  assert.equal(tabForFile({}), null);
+  assert.deepEqual(FILE_FILTERS, ['all', 'schedule', 'excel', 'pdf', 'doc']);
 });
 
 test('WEB tab: http(s) only; javascript:, data:, file: are refused', () => {
@@ -173,42 +162,9 @@ test('WEB tab: http(s) only; javascript:, data:, file: are refused', () => {
   assert.equal(normalizeBrowserUrl('localhost:33033'), 'http://localhost:33033/');
   assert.equal(normalizeBrowserUrl('http://127.0.0.1:5173/x'), 'http://127.0.0.1:5173/x');
   for (const bad of ['javascript:alert(1)', 'data:text/html,x', 'file:///etc/passwd', '', '   ']) assert.equal(normalizeBrowserUrl(bad), '', bad);
-  assert.deepEqual(tabForBrowser('example.com'), { id: 'web:https://example.com/', kind: 'web', url: 'https://example.com/', label: 'example.com' });
-  assert.equal(tabForBrowser('javascript:x'), null);
 });
 
-test('openWorkTab / closeWorkTab: Files pinned first, dedupe, evict oldest unpinned, pinned never closes', () => {
-  let s = openWorkTab({ tabs: [], active: '' }, tabForScreen('F07'));
-  assert.deepEqual(s.tabs.map(t => t.id), [FILES_TAB.id, 'screen:F07']);
-  s = openWorkTab(s, tabForScreen('F07', { x: 1 }));
-  assert.equal(s.tabs.length, 2);
-  assert.deepEqual(s.tabs[1].props, { x: 1 });
-  for (const id of ['F14', 'F16', 'F66']) s = openWorkTab(s, tabForScreen(id), 4);
-  assert.deepEqual(s.tabs.map(t => t.id), [FILES_TAB.id, 'screen:F14', 'screen:F16', 'screen:F66']);
-  assert.equal(s.active, 'screen:F66');
-  s = closeWorkTab(s, 'screen:F66');
-  assert.equal(s.active, 'screen:F16');
-  assert.equal(closeWorkTab(s, FILES_TAB.id).tabs.length, 3);
-  assert.equal(closeWorkTab(s, 'screen:F14').active, 'screen:F16');
-  assert.deepEqual(openWorkTab(s, null), s);
-});
 
-test('split, pop-out, pane mode, auto-open (OD-Q4)', () => {
-  assert.equal(clampSplitPct(undefined), 42);
-  assert.equal(clampSplitPct(10), 28);
-  assert.equal(clampSplitPct(90), 62);
-  assert.equal(clampSplitPct(45.26), 45.3);
-  assert.deepEqual(popOutTarget(tabForScreen('F85')), { open: 'F85', props: null });
-  assert.deepEqual(popOutTarget(tabForBrowser('example.com')), { url: 'https://example.com/' });
-  assert.equal(popOutTarget(FILES_TAB), null);
-  assert.equal(workPaneMode(1099), 'drawer');
-  assert.equal(workPaneMode(1100), 'split');
-  assert.equal(shouldAutoOpenWork({ width: 1280, chatStarted: true }), true);
-  assert.equal(shouldAutoOpenWork({ width: 1279, chatStarted: true }), false);
-  assert.equal(shouldAutoOpenWork({ width: 1528, chatStarted: true, dismissed: true }), false);
-  assert.equal(shouldAutoOpenWork({ width: 1528, chatStarted: true, open: true }), false);
-  assert.equal(shouldAutoOpenWork({ width: 1528, chatStarted: false }), false);
-});
 
 test('homeStrip: tab memory, milestones by date with float, health row, pending proposals, demos then templates', () => {
   assert.equal(ST.stripTab('props'), 'props');
@@ -235,4 +191,32 @@ test('cliPickRows (HOD-010): a CLI maps to its login provider; signed in only wh
   assert.deepEqual(rows.map(r => [r.id, r.ready, r.active, r.badge.key]), [
     ['codex', false, false, 'ws.home.od.cli_sign_in'], ['claude', true, true, 'ws.home.od.cli_signed_in'], ['gemini', false, false, 'ws.home.od.cli_not_installed']]);
   assert.deepEqual(cliPickRows(null, null, '', preset), []);
+});
+
+test('quick screens and F202 / F203 are permanent F<n> codes in the catalog with a descriptor', () => {
+  const ids = new Set(CATALOG.map(c => c.id));
+  for (const id of [...QUICK_SCREENS, 'F202', 'F203']) {
+    assert.ok(ids.has(id), id);
+    assert.ok(fs.existsSync(new URL('../src/workspace/features/' + id + '.js', import.meta.url)), id + ' descriptor');
+  }
+  const max = Math.max(...[...ids].filter(i => /^F\d+$/.test(i)).map(i => +i.slice(1)));
+  assert.equal(max, 203, 'F203 is the newest screen number');
+});
+
+test('auto-open of the Files pane (OD-Q4) and the + picker rows (HOD-023)', () => {
+  assert.equal(shouldAutoOpenWork({ width: 1280, chatStarted: true }), true);
+  assert.equal(shouldAutoOpenWork({ width: 1279, chatStarted: true }), false);
+  assert.equal(shouldAutoOpenWork({ width: 1528, chatStarted: true, dismissed: true }), false);
+  assert.equal(shouldAutoOpenWork({ width: 1528, chatStarted: true, open: true }), false);
+  assert.equal(shouldAutoOpenWork({ width: 1528, chatStarted: false }), false);
+  const all = () => true, none = () => false;
+  let r = plusRows('', CATALOG, all, (id) => id === 'F85');
+  assert.deepEqual(r.create.map(c => c[0]), ['F203', 'F182']);
+  assert.deepEqual(r.screens.map(x => x.id), QUICK_SCREENS.filter(i => i !== 'F182' && i !== 'F203' && i !== 'F202').concat(QUICK_SCREENS.includes('F182') ? ['F182'] : []).filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => QUICK_SCREENS.indexOf(a) - QUICK_SCREENS.indexOf(b)));
+  assert.equal(r.screens.find(x => x.id === 'F85').open, true);
+  assert.equal(r.files, true);
+  r = plusRows('calendar', CATALOG, all, none);
+  assert.ok(r.screens.some(x => x.id === 'F03') && r.screens.length <= 8 && !r.create.length && !r.files);
+  r = plusRows('', CATALOG, (id) => id !== 'F203', none);
+  assert.deepEqual(r.create.map(c => c[0]), ['F182'], 'a screen that cannot open is not offered');
 });
