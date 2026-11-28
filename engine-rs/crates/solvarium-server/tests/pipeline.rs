@@ -23,6 +23,8 @@ fn cfg() -> Config {
         trust_proxy: true,
         google: false,
         base_domain: "solvarium.test".into(),
+        brand: "Solvarium".into(),
+        ..Config::default()
     }
 }
 
@@ -141,7 +143,7 @@ async fn health_and_auth_config_byte_equal() {
 }
 
 #[tokio::test]
-async fn not_found_method_not_allowed_sign_in_not_ported() {
+async fn not_found_method_not_allowed_sign_in_first() {
     let app = app_with(cfg()).await;
     let cases: [(&str, &str, u16, &str); 7] = [
         ("GET", "/nope", 404, r#"{"error":"Not found."}"#),
@@ -165,12 +167,7 @@ async fn not_found_method_not_allowed_sign_in_not_ported() {
             r#"{"error":"Method not allowed."}"#,
         ),
         ("GET", "/api/auth/me", 401, r#"{"error":"Sign in first."}"#),
-        (
-            "POST",
-            "/api/auth/signout",
-            501,
-            r#"{"error":"Not ported to Rust yet."}"#,
-        ),
+        ("POST", "/api/auth/signout", 200, r#"{"signedOut":true}"#),
     ];
     for (m, p, status, body) in cases {
         let g = call(&app, m, p, &[], vec![]).await;
@@ -246,7 +243,7 @@ async fn body_limits_json_and_malformed_cookie() {
     )
     .await;
     assert_eq!(
-        lossy.status, 501,
+        lossy.status, 200,
         "broken UTF-8 reads as U+FFFD, the JSON parses"
     );
 }
@@ -345,7 +342,7 @@ async fn address_and_email_rate_limits() {
             body.clone(),
         )
         .await;
-        assert_eq!(g.status, 501);
+        assert_eq!((g.status, g.body.as_str()), (200, r#"{"sent":true}"#));
     }
     let lower = br#"{"email":"limit@solvarium.test"}"#.to_vec();
     let g = call(

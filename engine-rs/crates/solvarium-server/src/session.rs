@@ -1,25 +1,13 @@
 //! The session of a request, from `server/index.mjs`: `sessionOf(req)` (a `Bearer` token first, else the `sm_session` cookie passed
-//! through `decodeURIComponent`, which throws on a malformed value) and the hook `auth.userFor(session)`.
-//! Slice 0: [`user_for`] is a stub that always answers "no user", so every signed-in route answers 401 `Sign in first.` until the
-//! auth slice (RS-SVC.3) reads the sessions table (`server/auth.mjs` `userFor`).
+//! through `decodeURIComponent`, which throws on a malformed value). The user of a session: `crate::auth::Auth::user_for`.
 
-use crate::db::{Db, DbError};
 use crate::{guard, js};
 use axum::http::HeaderMap;
 
 /// The session cookie name (`COOKIE` in index.mjs).
 pub const COOKIE: &str = "sm_session";
 
-/// The signed-in user a session belongs to (`{ id, email, name }` of auth.mjs).
-#[derive(Debug, Clone)]
-pub struct User {
-    /// users.id
-    pub id: i64,
-    /// users.email
-    pub email: String,
-    /// users.name
-    pub name: String,
-}
+pub use crate::auth::User;
 
 /// `sessionOf(req)`: `Ok(None)` without a session, [`js::UriError`] where JS `decodeURIComponent` throws (the API then answers 500).
 pub fn session_of(headers: &HeaderMap) -> Result<Option<String>, js::UriError> {
@@ -43,11 +31,6 @@ pub fn session_of(headers: &HeaderMap) -> Result<Option<String>, js::UriError> {
             return js::decode_uri_component(value).map(Some);
         }
     }
-    Ok(None)
-}
-
-/// `auth.userFor(session)`. Slice 0 stub: no session table is read and the answer is always `None`.
-pub async fn user_for(_db: &Db, _session: Option<&str>) -> Result<Option<User>, DbError> {
     Ok(None)
 }
 

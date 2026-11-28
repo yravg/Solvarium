@@ -31,7 +31,7 @@ fn var<'a>(env: &'a Env, name: &str) -> &'a str {
 }
 
 /// The start configuration of the pipeline.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct Config {
     /// `Number(PORT) || 33034`
     pub port: u16,
@@ -43,8 +43,18 @@ pub struct Config {
     pub trust_proxy: bool,
     /// Google sign-in configured: both `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` set
     pub google: bool,
+    /// `GOOGLE_CLIENT_ID` (the consent URL of /api/auth/google/start)
+    pub google_client_id: String,
     /// `SCHEDMATE_BASE_DOMAIN`
     pub base_domain: String,
+    /// `SCHEDMATE_SIGNUP === 'invite'`
+    pub signup_invite: bool,
+    /// `SCHEDMATE_ADMIN_EMAILS` split on `,` (raw items)
+    pub admins: Vec<String>,
+    /// `APP_NAME || 'Solvarium'`
+    pub brand: String,
+    /// `MAIL_PROVIDER`, `MAIL_API_KEY`, `MAIL_FROM` (`None` when unset)
+    pub mail: [Option<String>; 3],
 }
 
 impl Config {
@@ -60,7 +70,18 @@ impl Config {
             ),
             google: !var(env, "GOOGLE_CLIENT_ID").is_empty()
                 && !var(env, "GOOGLE_CLIENT_SECRET").is_empty(),
+            google_client_id: var(env, "GOOGLE_CLIENT_ID").to_string(),
             base_domain: var(env, "SCHEDMATE_BASE_DOMAIN").to_string(),
+            signup_invite: var(env, "SCHEDMATE_SIGNUP") == "invite",
+            admins: var(env, "SCHEDMATE_ADMIN_EMAILS")
+                .split(',')
+                .map(str::to_string)
+                .collect(),
+            brand: Some(var(env, "APP_NAME"))
+                .filter(|b| !b.is_empty())
+                .unwrap_or("Solvarium")
+                .to_string(),
+            mail: ["MAIL_PROVIDER", "MAIL_API_KEY", "MAIL_FROM"].map(|k| env.get(k).cloned()),
         }
     }
 }

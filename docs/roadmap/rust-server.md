@@ -26,7 +26,7 @@ continue prompt: `docs/handoff/rust-server.md`.
 | # | Card | Group (Node modules) | Routes | Not ported after | Notes |
 |---|---|---|---|---|---|
 | 0 | RS-SVC.2 | foundation: pipeline of index.mjs, db layer, shared migrations, GET /health, GET /api/auth/config | 2 | 202 of 204 | done (see handoff) |
-| 1 | next | auth, sessions, orgs, members, invites, signoff (index.mjs, auth.mjs, passwordRule, mail, signin-ticket, demoUsers) | 22 | 180 | session lookup replaces the `user_for` stub; scrypt and token formats equal to auth.mjs; mail through `MAIL_PROVIDER` |
+| 1 | RS-SVC.3 | auth, sessions, orgs, members, invites, signoff (index.mjs, auth.mjs, passwordRule, mail, audit systemAdd, usage track, demoUsers) | 22 | 180 | done (see handoff); `signin-ticket.mjs` is not mounted by index.mjs (none of the 204 routes): its ticket format is ported when a route mounts it |
 | 2 | | records + folders (records.mjs, folders.mjs) | 13 | 167 | the records publish hook (collab change event) and the ENG-004 trigger |
 | 3 | | account + usage + audit (account.mjs, usage.mjs, audit.mjs) | 8 | 159 | `usage.track` after every route; audit append-only |
 | 4 | | plans + billing (plans.mjs, billing/) | 12 | 147 | webhook signatures over the raw body |

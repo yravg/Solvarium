@@ -101,6 +101,19 @@ impl SqlValue {
     }
 }
 
+impl SqlValue {
+    /// A JS number as node:sqlite binds it: NaN as NULL, an integral value as INTEGER, else REAL.
+    pub fn number(f: f64) -> SqlValue {
+        if f.is_nan() {
+            SqlValue::Null
+        } else if f.fract() == 0.0 && f.abs() < 9.007_199_254_740_992e15 {
+            SqlValue::Integer(f as i64)
+        } else {
+            SqlValue::Real(f)
+        }
+    }
+}
+
 impl rusqlite::ToSql for SqlValue {
     fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
         Ok(ToSqlOutput::Borrowed(match self {
@@ -141,6 +154,50 @@ impl Row {
             .iter()
             .position(|c| c == name)
             .and_then(|i| self.values.get(i))
+    }
+}
+
+impl Row {
+    /// A column as text (`String(row[name])` for TEXT and INTEGER; empty for NULL, REAL and BLOB).
+    pub fn text(&self, name: &str) -> String {
+        match self.get(name) {
+            Some(SqlValue::Text(s)) => s.clone(),
+            Some(SqlValue::Integer(i)) => i.to_string(),
+            _ => String::new(),
+        }
+    }
+    /// JS truthiness of a column (NULL, `0` and `''` are falsy).
+    pub fn truthy(&self, name: &str) -> bool {
+        match self.get(name) {
+            Some(SqlValue::Text(s)) => !s.is_empty(),
+            Some(SqlValue::Integer(i)) => *i != 0,
+            Some(SqlValue::Real(f)) => *f != 0.0 && !f.is_nan(),
+            Some(SqlValue::Blob(_)) => true,
+            Some(SqlValue::Null) | None => false,
+        }
+    }
+    /// The row as `JSON.stringify(row)` writes node:sqlite's row object (column order; a BLOB, which Node writes as an object of
+    /// byte indexes, is written as `null` here: no ported route returns one).
+    pub fn json(&self) -> String {
+        let pairs = self
+            .columns
+            .iter()
+            .zip(&self.values)
+            .map(|(c, v)| (c.clone(), v.json()))
+            .collect();
+        crate::js::object_raw(pairs)
+    }
+}
+
+impl SqlValue {
+    /// The value as JSON text (`JSON.stringify` of node:sqlite's value).
+    pub fn json(&self) -> String {
+        match self {
+            SqlValue::Null | SqlValue::Blob(_) => "null".to_string(),
+            SqlValue::Integer(i) => i.to_string(),
+            SqlValue::Real(f) => crate::js::number_json(*f),
+            SqlValue::Text(t) => serde_json::Value::String(t.clone()).to_string(),
+        }
     }
 }
 
@@ -283,25 +340,38 @@ impl Db {
         self.with(move |c| Ok(c.execute_batch(&sql)?)).await
     }
 
-    /// `db.tx(fn)`: `BEGIN IMMEDIATE`, the body, `COMMIT`; `ROLLBACK` and the body's error when it fails.
-    pub async fn tx<T: Send + 'static>(
+    /// Statements on the connection without a transaction (each one commits on its own, as calls on Node's `db`).
+    pub async fn call<T: Send + 'static, E: From<DbError> + Send + 'static>(
         &self,
-        body: impl FnOnce(&Tx<'_>) -> Result<T, DbError> + Send + 'static,
-    ) -> Result<T, DbError> {
-        self.with(move |c| {
-            c.execute_batch("BEGIN IMMEDIATE")?;
-            match body(&Tx { conn: c }) {
-                Ok(v) => {
-                    c.execute_batch("COMMIT")?;
-                    Ok(v)
-                }
-                Err(e) => {
-                    let _rolled_back = c.execute_batch("ROLLBACK");
-                    Err(e)
-                }
-            }
-        })
-        .await
+        body: impl FnOnce(&Tx<'_>) -> Result<T, E> + Send + 'static,
+    ) -> Result<T, E> {
+        self.with(move |c| Ok(body(&Tx { conn: c })))
+            .await
+            .unwrap_or_else(|e| Err(E::from(e)))
+    }
+
+    /// `db.tx(fn)`: `BEGIN IMMEDIATE`, the body, `COMMIT`; `ROLLBACK` and the body's error when it fails. The body's error type
+    /// only has to take a [`DbError`], so a refusal (an HTTP error of the caller) rolls back like a failing statement.
+    pub async fn tx<T: Send + 'static, E: From<DbError> + Send + 'static>(
+        &self,
+        body: impl FnOnce(&Tx<'_>) -> Result<T, E> + Send + 'static,
+    ) -> Result<T, E> {
+        let r = self
+            .with(move |c| {
+                c.execute_batch("BEGIN IMMEDIATE")?;
+                Ok(match body(&Tx { conn: c }) {
+                    Ok(v) => {
+                        c.execute_batch("COMMIT")?;
+                        Ok(v)
+                    }
+                    Err(e) => {
+                        let _rolled_back = c.execute_batch("ROLLBACK");
+                        Err(e)
+                    }
+                })
+            })
+            .await;
+        r.unwrap_or_else(|e| Err(E::from(e)))
     }
 }
 
@@ -365,7 +435,7 @@ mod tests {
             .await;
         assert!(failed.is_err());
         let n = db
-            .tx(|t| Ok(t.all("SELECT * FROM t", &[])?.len()))
+            .tx(|t| Ok::<_, DbError>(t.all("SELECT * FROM t", &[])?.len()))
             .await
             .unwrap();
         assert_eq!(n, 1, "the failed transaction rolled back");
