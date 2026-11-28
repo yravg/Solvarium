@@ -375,6 +375,8 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
         | Port::LicenceCheck
         | Port::ReleaseInfo
         | Port::OpsSecurity) => crate::ops::answer(app, p, ctx, m).await?,
+        Port::Records(op) => crate::routes::records::answer(app, op, ctx, m).await?,
+        Port::Folders(op) => crate::routes::folders::answer(app, op, ctx, m).await?,
     })
 }
 

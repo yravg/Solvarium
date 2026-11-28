@@ -9,6 +9,10 @@
 use crate::hardening::js_regex;
 use regex::bytes::Regex;
 
+pub mod folders;
+pub mod jsvalue;
+pub mod records;
+
 /// The routes answered in Rust.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Port {
@@ -90,6 +94,10 @@ pub enum Port {
     ReleaseInfo,
     /// GET /api/ops/security (index.mjs, hardening.mjs posture)
     OpsSecurity,
+    /// records and project access (`server/records.mjs`, slice 2)
+    Records(records::Op),
+    /// project folders (`server/folders.mjs`, slice 2)
+    Folders(folders::Op),
 }
 
 /// method, pattern source, signed in, Rust handler
@@ -119,19 +127,19 @@ pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 204] = [
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/members\/([\w-]+)\/reactivate$"#, true, Some(Port::Reactivate)),
     ("POST", r#"^\/api\/invites\/accept$"#, true, Some(Port::InviteAccept)),
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/signoff$"#, true, Some(Port::Signoff)),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/records\/([a-z]+)$"#, true, None),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/records\/([a-z]+)\/([\w.:-]+)$"#, true, None),
-    ("PUT", r#"^\/api\/orgs\/([\w-]+)\/records\/([a-z]+)\/([\w.:-]+)$"#, true, None),
-    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/records\/([a-z]+)\/([\w.:-]+)$"#, true, None),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/projects\/([\w-]+)\/access$"#, true, None),
-    ("PUT", r#"^\/api\/orgs\/([\w-]+)\/projects\/([\w-]+)\/access\/([\w-]+)$"#, true, None),
-    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/projects\/([\w-]+)\/access\/([\w-]+)$"#, true, None),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/project-folders$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/project-folders$"#, true, None),
-    ("PATCH", r#"^\/api\/orgs\/([\w-]+)\/project-folders\/([\w-]+)$"#, true, None),
-    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/project-folders\/([\w-]+)$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/project-folders\/([\w-]+)\/share$"#, true, None),
-    ("PUT", r#"^\/api\/orgs\/([\w-]+)\/projects\/([\w-]+)\/folder$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/records\/([a-z]+)$"#, true, Some(Port::Records(records::Op::List))),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/records\/([a-z]+)\/([\w.:-]+)$"#, true, Some(Port::Records(records::Op::Get))),
+    ("PUT", r#"^\/api\/orgs\/([\w-]+)\/records\/([a-z]+)\/([\w.:-]+)$"#, true, Some(Port::Records(records::Op::Put))),
+    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/records\/([a-z]+)\/([\w.:-]+)$"#, true, Some(Port::Records(records::Op::Delete))),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/projects\/([\w-]+)\/access$"#, true, Some(Port::Records(records::Op::Access))),
+    ("PUT", r#"^\/api\/orgs\/([\w-]+)\/projects\/([\w-]+)\/access\/([\w-]+)$"#, true, Some(Port::Records(records::Op::Grant))),
+    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/projects\/([\w-]+)\/access\/([\w-]+)$"#, true, Some(Port::Records(records::Op::Revoke))),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/project-folders$"#, true, Some(Port::Folders(folders::Op::List))),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/project-folders$"#, true, Some(Port::Folders(folders::Op::Create))),
+    ("PATCH", r#"^\/api\/orgs\/([\w-]+)\/project-folders\/([\w-]+)$"#, true, Some(Port::Folders(folders::Op::Rename))),
+    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/project-folders\/([\w-]+)$"#, true, Some(Port::Folders(folders::Op::Delete))),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/project-folders\/([\w-]+)\/share$"#, true, Some(Port::Folders(folders::Op::Share))),
+    ("PUT", r#"^\/api\/orgs\/([\w-]+)\/projects\/([\w-]+)\/folder$"#, true, Some(Port::Folders(folders::Op::Move))),
     ("GET", r#"^\/api\/orgs\/([\w-]+)\/export$"#, true, Some(Port::Export)),
     ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/members\/([\w-]+)$"#, true, Some(Port::DeleteUser)),
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/usage$"#, true, Some(Port::UsageReport)),
@@ -357,10 +365,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_pattern_compiles_and_39_are_ported() {
+    fn every_pattern_compiles_and_52_are_ported() {
         let r = compile().unwrap();
         assert_eq!(r.len(), 204);
-        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 39);
+        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 52);
         let set_role = r.iter().find(|x| x.port == Some(Port::SetRole)).unwrap();
         assert_eq!(
             set_role.captures("/api/orgs/7/members/u-1"),
