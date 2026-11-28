@@ -119,3 +119,18 @@ pendingProposals(msgs) -> [{ t, summary, edits, dash }] newest first   only prop
 demoRows(catalog, limit) -> demos then templates; stripCounts({...}) -> the tab badges.
 Pure: no DOM, fetch, storage or clock. View: app/src/views/HomeLowerStrip.jsx (tab per user in localStorage solvarium.home.strip.v1:<user>).
 ```
+
+## homeDesk.js and HomeDeskChips.jsx (P3)
+
+`app/src/views/homeDesk.js` probes `GET /api/agents/cli` once per page load and shares the result. `useDesk()` returns `{ status, clis, local, refresh }`; `local` is `cliStudioVisible(status)`, so it is true only on a 200.
+
+`HomeDeskChips.jsx` renders three pieces, all hidden unless `local`:
+- **`LocalCliSection`:** the model picker's `extra` slot (HOD-010). `cliPickRows` maps a CLI to its login provider (`LOGIN_PRESET`). A ready provider is picked through `agChat.onProvider`, as the Models tab does; one that is not signed in opens Models; a CLI that is not installed is `aria-disabled`.
+- **`FolderPick`:** HOD-012. `GET` / `POST` / `DELETE /api/fs/grants` and `POST /api/fs/pick-folder`.
+- **`SolvMcpChip`:** HOD-014. `GET /api/agents/cli/mcp`, the "Give to local CLIs" switch (`solvarium.home.mcp.v1`, default on, OD-Q6; P5 reads it when it starts a CLI), Open Connections (F173), and Copy MCP config with a `textarea` + `execCommand('copy')` fallback.
+
+Folder grants live in `app/fs-grants.local.json` (gitignored). Each grant is the real path (`realpath`) of an absolute, existing directory. Grants are deduplicated, capped at 20 (409), and only this computer may use them. The native dialog is `osascript` on macOS, PowerShell `FolderBrowserDialog` on Windows and `zenity` on Linux; a cancel grants nothing.
+
+Not built in P3:
+- **Agent Skills toggles (HOD-013):** they wait for the owner's decisions D1–D4 in `docs/requirements/agent-doc-skills.prd.md`. A toggle with no skill runtime behind it would be a dead control.
+- **Separate `AttachTray` (HOD-015):** the composer's existing attach + `homeRefs` cards already cover it.

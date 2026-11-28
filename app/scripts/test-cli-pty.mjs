@@ -3,7 +3,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { cliPtyMiddleware, createPtyBridge, sidecarPath } from '../cliPty.mjs';
+import { cliPtyMiddleware, createPtyBridge, sidecarPath, grantStore, mcpInfo, MAX_GRANTS } from '../cliPty.mjs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, realpathSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { LOCAL_ONLY } from '../../server/cli/routes.mjs';
 import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
@@ -70,7 +73,7 @@ test('guards: cross-site 403, not this computer 403, no sidecar 503', async () =
 });
 
 test('hosted API answers 501 local_only for every terminal and folder-picker path', async () => {
-  for (const p of ['/api/agents/cli', '/api/agents/cli/sessions', '/api/agents/cli/sessions/pty-1/stream', '/api/fs/pick-folder']) assert.ok(LOCAL_ONLY.test(p), p);
+  for (const p of ['/api/agents/cli', '/api/agents/cli/sessions', '/api/agents/cli/sessions/pty-1/stream', '/api/agents/cli/mcp', '/api/fs/pick-folder', '/api/fs/grants']) assert.ok(LOCAL_ONLY.test(p), p);
   for (const p of ['/api/agents/client', '/api/agents/clix', '/api/fs/pick-folder/x']) assert.ok(!LOCAL_ONLY.test(p), p);
   const db = await openTestDb();
   const s = await serve(createApp({ db, env: {} }));
@@ -81,6 +84,47 @@ test('hosted API answers 501 local_only for every terminal and folder-picker pat
       assert.equal((await r.json()).error, 'local_only');
     }
   } finally { await s.close(); }
+});
+
+test('folder grants (HOD-012): absolute existing folders only, deduped, capped, revoke; the native dialog grants what it returns', async () => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'solv-grants-')));
+  const a = join(dir, 'a'), b = join(dir, 'b'); mkdirSync(a); mkdirSync(b); writeFileSync(join(dir, 'f.txt'), 'x');
+  const grants = grantStore(join(dir, 'grants.json'));
+  let picked = b;
+  const s = await serve(cliPtyMiddleware({ bridge: fakeBridge(), owner: () => true, grants, pick: async () => ({ path: picked }) }));
+  try {
+    assert.deepEqual((await (await fetch(s.base + '/api/fs/grants')).json()).grants, []);
+    assert.equal((await fetch(s.base + '/api/fs/grants', json({ path: 'relative/dir' }))).status, 400);
+    assert.equal((await fetch(s.base + '/api/fs/grants', json({ path: join(dir, 'nope') }))).status, 404);
+    assert.equal((await fetch(s.base + '/api/fs/grants', json({ path: join(dir, 'f.txt') }))).status, 400, 'a file is not a folder');
+    let r = await (await fetch(s.base + '/api/fs/grants', json({ path: a + '/' }))).json();
+    assert.deepEqual(r.grants.map(g => [g.path, g.name, g.ok]), [[a, 'a', true]]);
+    r = await (await fetch(s.base + '/api/fs/grants', json({ path: join(a, '..', 'a') }))).json();
+    assert.equal(r.grants.length, 1, 'the same folder twice stays one grant (real path)');
+    r = await (await fetch(s.base + '/api/fs/pick-folder', json({}))).json();
+    assert.equal(r.path, b);
+    assert.deepEqual(r.grants.map(g => g.path), [a, b]);
+    picked = '';
+    assert.equal((await (await fetch(s.base + '/api/fs/pick-folder', json({}))).json()).cancelled, true, 'a cancelled dialog grants nothing');
+    assert.equal((await fetch(s.base + '/api/fs/grants?path=' + encodeURIComponent(join(dir, 'x')), { method: 'DELETE' })).status, 404);
+    r = await (await fetch(s.base + '/api/fs/grants?path=' + encodeURIComponent(a), { method: 'DELETE' })).json();
+    assert.deepEqual(r.grants.map(g => g.path), [b]);
+    assert.equal((await fetch(s.base + '/api/fs/grants', { method: 'PUT' })).status, 405);
+    for (let i = 0; i < MAX_GRANTS; i++) { const d = join(dir, 'g' + i); mkdirSync(d); grants.add(d); }
+    const c = join(dir, 'over'); mkdirSync(c);
+    assert.equal((await fetch(s.base + '/api/fs/grants', json({ path: c }))).status, 409, 'at most ' + MAX_GRANTS + ' folders');
+  } finally { await s.close(); rmSync(dir, { recursive: true, force: true }); }
+  let s2 = await serve(cliPtyMiddleware({ bridge: fakeBridge(), owner: () => false, grants }));
+  try { assert.equal((await fetch(s2.base + '/api/fs/grants')).status, 403, 'grants answer only this computer'); } finally { await s2.close(); }
+});
+
+test('solv.* MCP info (HOD-014, OD-Q6): the real bridge tool list and a stdio config for a local CLI', async () => {
+  const info = await mcpInfo();
+  assert.ok(info.tools >= 30 && info.names.includes('solv.changeset.preview'), 'the bridge lists its tools (' + info.tools + ')');
+  assert.equal(info.config.mcpServers.solv.args.at(-1), 'mcp');
+  assert.match(info.config.mcpServers.solv.args[0], /server[\\/]bridge[\\/]solv\.mjs$/);
+  const s = await serve(cliPtyMiddleware({ bridge: fakeBridge(), owner: () => true }));
+  try { const r = await fetch(s.base + '/api/agents/cli/mcp'); assert.equal(r.status, 200); assert.equal((await r.json()).tools, info.tools); } finally { await s.close(); }
 });
 
 const BIN = sidecarPath();

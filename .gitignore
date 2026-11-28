@@ -15,6 +15,9 @@
 /app/web-viewer.local.json.tmp
 /app/mcp.local.json
 /app/mcp.local.json.tmp
+# Home folder grants (HOD-012): local folder paths of this computer.
+/app/fs-grants.local.json
+/app/fs-grants.local.json.tmp
 
 # Ad-hoc screenshots from UI sessions.
 /app/*.png
