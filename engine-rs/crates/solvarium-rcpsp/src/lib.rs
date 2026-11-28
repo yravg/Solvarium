@@ -7,7 +7,10 @@
 //! - [`Solver`]: serial schedule generation, forward-backward improvement and a genetic search whose budget is the
 //!   number of schedules generated, the unit the RCPSP literature reports.
 
-#![allow(clippy::needless_range_loop, reason = "index loops over activity and resource numbers read as the formulas")]
+#![allow(
+    clippy::needless_range_loop,
+    reason = "index loops over activity and resource numbers read as the formulas"
+)]
 
 mod bounds;
 mod check;
@@ -17,4 +20,4 @@ mod solve;
 pub use bounds::{Bounds, bounds};
 pub use check::{Violation, verify};
 pub use sm::{Instance, SmError, parse_rcp, parse_sm};
-pub use solve::{Solver, SolverOpts, Solution};
+pub use solve::{Solution, Solver, SolverOpts};
