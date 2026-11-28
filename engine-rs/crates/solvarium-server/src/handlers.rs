@@ -364,10 +364,17 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
         }
         Port::Signoff => signoff(app, ctx, g(1)).await?,
         Port::Export | Port::DeleteUser => crate::account::answer(app, port, ctx, m).await?,
-        Port::UsageReport | Port::OpsUsage | Port::OpsCsv => {
+        Port::UsageReport | Port::OpsPage | Port::OpsUsage | Port::OpsCsv => {
             crate::usage::answer(app, port, ctx, m).await?
         }
         Port::AuditList | Port::AuditAdd => crate::audit::answer(app, port, ctx, m).await?,
+        p @ (Port::OpsRead
+        | Port::SupportGet
+        | Port::SupportSet
+        | Port::LicenceStatus
+        | Port::LicenceCheck
+        | Port::ReleaseInfo
+        | Port::OpsSecurity) => crate::ops::answer(app, p, ctx, m).await?,
     })
 }
 
