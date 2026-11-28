@@ -4,6 +4,7 @@ import { rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { folderLibrary } from './library.mjs';
 import { modelSetup } from './modelsetup.mjs';
+import { cliPty } from './cliPty.mjs';
 import { storageTargets } from './storagetargets.mjs';
 import { recordSync } from './recordsync.mjs';
 import { webViewer } from './webviewer.mjs';
@@ -32,7 +33,7 @@ const apiProxy = (target) => ({
 });
 
 export default defineConfig({
-  plugins: [react(), dropLocalData, folderLibrary, recordSync, modelSetup, storageTargets, webViewer, perfHtml(single), previewCache],
+  plugins: [react(), dropLocalData, folderLibrary, recordSync, modelSetup, cliPty, storageTargets, webViewer, perfHtml(single), previewCache],
   resolve: { alias: perfAliases(single) },
   // T-11-02: the footer shows the deployed version and commit.
   define: { __SM_VERSION__: JSON.stringify(info.version), __SM_COMMIT__: JSON.stringify(info.commit) },

@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url';
 import { openDb, databaseTarget } from './db/index.mjs';
 import { createAuth, memoryMailer, HttpError, APPROVER_ROLES } from './auth.mjs';
 import { seedDemoUsers } from './demoUsers.mjs';
+import { localOnlyRoutes } from './cli/routes.mjs';
 import { csrfProblem } from './guard.mjs';
 import { mailerFromEnv } from './mail.mjs';
 import { createRecords, recordRoutes } from './records.mjs';
@@ -242,6 +243,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ...connectorRoutes(connectors, triggers), // PLG-063: connectors, Run now, POST /api/triggers/extensions (before the generic /api/triggers/:kind)
     ...triggerRoutes(triggers, { audit }), // ENG-004: cadence / schedule-update / email trigger events for the routines of an organisation
     ...licenceRoutes({ env, now }), // E-02: licence key check with the vendor public key (SCHEDMATE_LICENCE_PUBLIC_KEY), stateless
+    ...localOnlyRoutes(), // HOD OD-Q2: /api/agents/cli* and /api/fs/pick-folder answer 501 local_only here (server/cli/routes.mjs)
     ...releaseRoutes({ env }), // RS-SVC.1: public release feed GET /v1/apps/release_info for the desktop launcher (releases.json in SCHEDMATE_DATA_DIR)
     ...extensionRoutes(extensions), // PLG-040 / PLG-041: org store, versions, deploy, rollback, fork, retention, policy, kill list
     ...publicStoreRoutes(publicStore), // PLG-060: /api/store authors, submissions, review queue, listings, ratings; org install and update notices

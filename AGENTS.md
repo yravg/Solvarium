@@ -19,3 +19,7 @@ Prove a change before you ask a person to review it. The order is the code, then
 ## Coordination between agents (read first)
 
 Cursor, Claude Code and Hermes bots edit this repo at the same time. Before editing run `node tools/coord.mjs status`, claim your files with `node tools/coord.mjs claim --as <you> --area "..." --files "..."`, run `node tools/coord.mjs check --as <you>` before each commit, and release when done. One rule keeps claims alive: heartbeat on resume, release when done (`node tools/coord.mjs heartbeat --as <you> --done "<step>" --next "<step>"`). `--card T-xx-yy` is a local label on the claim. Never touch another agent's claimed or uncommitted files. Rules: `.claude/skills/coordinate/SKILL.md`.
+
+## Current work
+
+Home Open-Design + CLI Terminal Studio (HOD): read `docs/handoff/home-opendesign.md` first (continue prompt at the top). Full rules: `CLAUDE.md`; state: `STATE.md`.
