@@ -64,7 +64,7 @@ function Thumb({ app, p }) {
   );
 }
 
-export default function HomeRecent({ app }) {
+export default function HomeRecent({ app, bare }) {
   const width = useWidth(), user = app.wsUser ? app.wsUser() : 'local';
   const [view, setView] = React.useState(() => readView(user));
   const store = app.state.projRows;
@@ -83,7 +83,7 @@ export default function HomeRecent({ app }) {
   const cell = (r, c) => (c === 'activities' ? (r.activities != null ? r.activities : '—') : c === 'dataDate' ? fmtDate(r.dataDate) : c === 'edited' ? (r.updated ? ago(r.updated) : '—') : r[c]);
   const head = (
     <div className="home-sh">
-      <h2 className="home-cap">{tr('ws.home.recent')}</h2>
+      {bare ? <span /> : <h2 className="home-cap">{tr('ws.home.recent')}</h2>}
       {rows.length ? (
         <span className="home-shr">
           <span className="home-seg" role="group" aria-label={tr('ws.home.recent_view')}>

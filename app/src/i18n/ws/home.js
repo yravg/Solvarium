@@ -107,6 +107,14 @@ const en = {
   'ws.home.imp_activities': 'Activities', 'ws.home.imp_links': 'Links', 'ws.home.imp_dd': 'Data date', 'ws.home.imp_warn': 'Warnings',
   'ws.home.imp_warn_none': 'None', 'ws.home.imp_start': 'Start', 'ws.home.imp_finish': 'Finish (engine)', 'ws.home.imp_refused': 'Rows refused', 'ws.home.imp_map': 'Columns: {m}', 'ws.home.list_reread_failed': 'The list could not be read from that date: {err}', 'ws.home.imp_more': '+{n} more', 'ws.home.imp_drop': 'Drop to import into Solvarium', 'ws.home.imp_formats': 'Formats Solvarium reads',
   'ws.home.cmp_model_down': '{model} cannot be reached, so Skedy answers with the rules for now.',
+  'ws.home.od.strip': 'Overview', 'ws.home.od.tab_recent': 'Recent schedules', 'ws.home.od.tab_ms': 'Milestones & KPIs', 'ws.home.od.tab_props': 'Pending proposals', 'ws.home.od.tab_demos': 'Demos & templates',
+  'ws.home.od.ms_none': 'No milestones in this schedule yet.', 'ws.home.od.ms_open': 'Open a schedule to see its milestones and health.', 'ws.home.od.float': '{n} d float', 'ws.home.od.crit': 'Critical',
+  'ws.home.od.health': 'Schedule health (DCMA 14)', 'ws.home.od.health_counts': '{pass} pass · {warn} warn · {fail} fail', 'ws.home.od.health_run': 'Run health checks', 'ws.home.od.health_ask': 'Run the schedule health checks',
+  'ws.home.od.props_none': 'No proposal is waiting. Ask Skedy for a change and it shows here until you Accept or Reject it.', 'ws.home.od.props_edits': '{n} edits', 'ws.home.od.review': 'Review', 'ws.home.od.accept': 'Accept',
+  'ws.home.od.demo': 'Demo', 'ws.home.od.template': 'Template', 'ws.home.od.open_gantt': 'Open Gantt',
+  'ws.home.od.cli_not_installed': 'Not installed', 'ws.home.od.cli_signed_in': 'Signed in', 'ws.home.od.cli_sign_in': 'Sign in', 'ws.home.od.cli_installed': 'Installed',
+  'ws.home.od.slash_help': 'Show CLI help', 'ws.home.od.slash_status': 'Check session and sign-in status', 'ws.home.od.slash_clear': 'Clear the conversation', 'ws.home.od.slash_ctrlc': 'Interrupt the running command',
+  'ws.home.od.slash_model': 'Switch the model of this CLI session', 'ws.home.od.slash_compact': 'Compact the conversation', 'ws.home.od.slash_health': 'Ask for the schedule health checks', 'ws.home.od.slash_critical': 'Ask for the critical path', 'ws.home.od.slash_inspect': 'Ask for a summary of the schedule',
 };
 const id = {
   'ws.home.menu': 'Menu Beranda', 'ws.home.more': 'Lainnya', 'ws.home.more_about': 'Selengkapnya tentang tab ini', 'ws.home.about_tab': 'Tentang tab ini',
@@ -213,5 +221,13 @@ const id = {
   'ws.home.imp_activities': 'Aktivitas', 'ws.home.imp_links': 'Tautan', 'ws.home.imp_dd': 'Tanggal data', 'ws.home.imp_warn': 'Peringatan',
   'ws.home.imp_warn_none': 'Tidak ada', 'ws.home.imp_start': 'Mulai', 'ws.home.imp_finish': 'Selesai (mesin)', 'ws.home.imp_refused': 'Baris ditolak', 'ws.home.imp_map': 'Kolom: {m}', 'ws.home.list_reread_failed': 'Daftar tidak dapat dibaca dari tanggal itu: {err}', 'ws.home.imp_more': '+{n} lagi', 'ws.home.imp_drop': 'Letakkan untuk mengimpor ke Solvarium', 'ws.home.imp_formats': 'Format yang dibaca Solvarium',
   'ws.home.cmp_model_down': '{model} tidak dapat dijangkau, jadi Skedy menjawab dengan aturan untuk sementara.',
+  'ws.home.od.strip': 'Ringkasan', 'ws.home.od.tab_recent': 'Jadwal terbaru', 'ws.home.od.tab_ms': 'Milestone & KPI', 'ws.home.od.tab_props': 'Usulan tertunda', 'ws.home.od.tab_demos': 'Demo & templat',
+  'ws.home.od.ms_none': 'Belum ada milestone di jadwal ini.', 'ws.home.od.ms_open': 'Buka jadwal untuk melihat milestone dan kesehatannya.', 'ws.home.od.float': 'float {n} h', 'ws.home.od.crit': 'Kritis',
+  'ws.home.od.health': 'Kesehatan jadwal (DCMA 14)', 'ws.home.od.health_counts': '{pass} lulus · {warn} peringatan · {fail} gagal', 'ws.home.od.health_run': 'Jalankan cek kesehatan', 'ws.home.od.health_ask': 'Jalankan cek kesehatan jadwal',
+  'ws.home.od.props_none': 'Tidak ada usulan yang menunggu. Minta perubahan ke Skedy dan usulan tampil di sini sampai Anda Terima atau Tolak.', 'ws.home.od.props_edits': '{n} perubahan', 'ws.home.od.review': 'Tinjau', 'ws.home.od.accept': 'Terima',
+  'ws.home.od.demo': 'Demo', 'ws.home.od.template': 'Templat', 'ws.home.od.open_gantt': 'Buka Gantt',
+  'ws.home.od.cli_not_installed': 'Belum terpasang', 'ws.home.od.cli_signed_in': 'Sudah masuk', 'ws.home.od.cli_sign_in': 'Masuk', 'ws.home.od.cli_installed': 'Terpasang',
+  'ws.home.od.slash_help': 'Tampilkan bantuan CLI', 'ws.home.od.slash_status': 'Cek status sesi dan masuk', 'ws.home.od.slash_clear': 'Bersihkan percakapan', 'ws.home.od.slash_ctrlc': 'Hentikan perintah yang berjalan',
+  'ws.home.od.slash_model': 'Ganti model sesi CLI ini', 'ws.home.od.slash_compact': 'Ringkas percakapan', 'ws.home.od.slash_health': 'Minta cek kesehatan jadwal', 'ws.home.od.slash_critical': 'Minta lintasan kritis', 'ws.home.od.slash_inspect': 'Minta ringkasan jadwal',
 };
 export default { en, id };

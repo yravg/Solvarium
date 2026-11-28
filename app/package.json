@@ -264,6 +264,7 @@
     "test:nav-mode": "node scripts/test-nav-mode.mjs",
     "test:home-tab": "node scripts/test-home-tab.mjs",
     "test:home-od-core": "node --test scripts/test-home-opendesign-core.mjs",
+    "test:home-od-ui": "node scripts/test-home-od-ui.mjs",
     "test:cli-pty": "node --test scripts/test-cli-pty.mjs",
     "test:first-look": "node scripts/test-first-look.mjs",
     "test:home-tab-ui": "node scripts/test-home-tab-ui.mjs",
