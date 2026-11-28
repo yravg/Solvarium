@@ -391,7 +391,7 @@ table[data-cr] td, table[data-cr] th { overflow: hidden; text-overflow: ellipsis
 .hdr-meta .stages .arr { margin: 0 3px; opacity: 1; }
 .hdr-meta .ws-hbtn { background: transparent; color: var(--on-ink); border-color: var(--ink-line-2); height: 22px; font-size: 11px; padding: 0 7px; margin: 0; }
 .ribbon { min-height: 63px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 4px 10px; border-bottom: 1px solid var(--line); background: var(--card); }
-.ribbon:not(.icons) { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; overscroll-behavior-x: contain; }
+.ribbon:not(.icons) { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }
 .ribbon .tbx { display: flex; align-items: center; gap: 1px; padding: 2px 2px 1px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); flex: none; min-width: 0; position: relative; }
 .ribbon .tb-col { display: flex; flex-direction: column; justify-content: space-between; align-self: stretch; min-width: 0; }
 .ribbon .tbx.drop-before { box-shadow: -3px 0 0 var(--accent); }
