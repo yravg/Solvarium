@@ -1,0 +1,1999 @@
+{
+  "note": "RS-SVC slice 6 shared fixture: an OIDC sign-in against a fake identity provider (allowHttp, every provider URL fetched from a local fake) and webhook deliveries to a local fake (lookup by hand, fixed signing secrets, retries without waiting). Inputs by hand; jwks and tokens are made once by Node (a throwaway RSA key, only the public half kept); results written from Node by WRITE_SSO_WEBHOOKS=1 node scripts/test-server-rs.mjs. The gate checks Node against it, cargo test --test sso_webhooks checks Rust against it.",
+  "now": 1767225600000,
+  "appUrl": "http://localhost:33033",
+  "issuer": "http://idp.fixture.test",
+  "owner": {
+    "email": "owner@fixture.test",
+    "password": "Correct-Horse-9",
+    "orgName": "Fixture Org",
+    "name": "Olu"
+  },
+  "sso": {
+    "clientId": "client-1",
+    "clientSecret": "client-secret-not-a-secret",
+    "domain": "fixture.test",
+    "redirect": "https://app.fixture.test/cb",
+    "code": "code-1"
+  },
+  "setup": "INSERT INTO webhooks (account_id, url, events, secret, created_by, created_at) VALUES ((SELECT id FROM accounts WHERE name = 'Fixture Org'), 'https://hooks.fixture.test/in', 'schedule.saved,alert.raised,change_set.accepted,report.exported', 'whsec_fixture-not-a-secret-1', (SELECT id FROM users WHERE email = 'owner@fixture.test'), '2026-01-01T00:00:00.000Z'), ((SELECT id FROM accounts WHERE name = 'Fixture Org'), 'https://private.fixture.test/in', 'schedule.saved', 'whsec_fixture-not-a-secret-2', (SELECT id FROM users WHERE email = 'owner@fixture.test'), '2026-01-01T00:00:00.000Z');",
+  "ssoCases": [
+    {
+      "name": "a new user of the domain",
+      "state": "st-1",
+      "token": "good",
+      "status": 200
+    },
+    {
+      "name": "the same user again",
+      "state": "st-2",
+      "token": "good",
+      "status": 200
+    },
+    {
+      "name": "a token for another application",
+      "state": "st-3",
+      "token": "otherAudience",
+      "status": 200
+    },
+    {
+      "name": "an e-mail that is not verified",
+      "state": "st-4",
+      "token": "unverified",
+      "status": 200
+    },
+    {
+      "name": "an e-mail of another domain",
+      "state": "st-5",
+      "token": "otherDomain",
+      "status": 200
+    },
+    {
+      "name": "a wrong signature",
+      "state": "st-6",
+      "token": "badSignature",
+      "status": 200
+    },
+    {
+      "name": "an expired token",
+      "state": "st-7",
+      "token": "expired",
+      "status": 200
+    },
+    {
+      "name": "the provider refuses the code",
+      "state": "st-8",
+      "token": "good",
+      "status": 400
+    }
+  ],
+  "hookCases": [
+    {
+      "name": "version save: schedule.saved and alert.raised, the private hook refused",
+      "method": "PUT",
+      "path": "/api/orgs/{org}/records/version/v1",
+      "body": {
+        "data": {
+          "schema": 1,
+          "project": "{\"name\":\"Bridge\",\"ext\":{\"F76\":{\"alerts\":[{\"id\":\"al1\",\"title\":\"Late\",\"text\":\"Pile is late\",\"status\":\"open\",\"extra\":1}]}}}"
+        }
+      },
+      "answers": [
+        200,
+        200
+      ],
+      "tries": 2
+    },
+    {
+      "name": "accepted change set: 503 twice, then 200",
+      "method": "POST",
+      "path": "/api/orgs/{org}/audit",
+      "body": {
+        "action": "accept",
+        "subject": "CS-1",
+        "detail": {
+          "b": 1,
+          "a": 2
+        }
+      },
+      "answers": [
+        503,
+        503,
+        200
+      ],
+      "tries": 3
+    },
+    {
+      "name": "exported report: 500 every time, four tries",
+      "method": "POST",
+      "path": "/api/orgs/{org}/audit",
+      "body": {
+        "action": "export",
+        "ref": "rep-1"
+      },
+      "answers": [
+        500,
+        500,
+        500,
+        500
+      ],
+      "tries": 4
+    },
+    {
+      "name": "exported report: a redirect is not followed",
+      "method": "POST",
+      "path": "/api/orgs/{org}/audit",
+      "body": {
+        "action": "export",
+        "ref": "rep-2"
+      },
+      "answers": [
+        302
+      ],
+      "tries": 1
+    },
+    {
+      "name": "accepted change set: 404 is final",
+      "method": "POST",
+      "path": "/api/orgs/{org}/audit",
+      "body": {
+        "action": "accept",
+        "subject": "CS-2"
+      },
+      "answers": [
+        404
+      ],
+      "tries": 1
+    }
+  ],
+  "jwks": {
+    "keys": [
+      {
+        "kty": "RSA",
+        "kid": "k1",
+        "alg": "RS256",
+        "use": "sig",
+        "n": "n-bSTXb_T7lOPKNH9rC5Fg4rZY-j-fKl5Zk-bZVgScET3OYm2h_uwnjQyJGwG6UCRrgiZR9334Ecq9Y2Fa9f-1dOiAt3w3_PHJwnnkuXRON7N6DEkQt9qvg-np2OS1j111Q8IUl7sBx4OfG7yG83EkzLbTteE2-0nIsoh9TrvgKBkQZrmSLWdWDMuSrMo4jp-NfQVF_-KKhGvFta1QiyVTYsa96XfrqIJWpGJvJJpdjeGbuNU5288N12NHtcf6NAerTG-hvva41dy5ojKy7gDNnxF_fNunVOStyqO-3R8LNFeIAYK5f1rmJjSg4DLQIFOaHcyf2wCZTO9BsuSyCnlw",
+        "e": "AQAB"
+      }
+    ]
+  },
+  "tokens": {
+    "good": "eyJhbGciOiJSUzI1NiIsImtpZCI6ImsxIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwOi8vaWRwLmZpeHR1cmUudGVzdCIsImF1ZCI6ImNsaWVudC0xIiwibm9uY2UiOiJub25jZS0xIiwiZXhwIjo0MTAyNDQ0ODAwLCJpYXQiOjE3NjcyMjU2MDAsInN1YiI6InUtMSIsImVtYWlsIjoiQW5hLkJlbGxARml4dHVyZS50ZXN0IiwiZW1haWxfdmVyaWZpZWQiOnRydWUsIm5hbWUiOiJBbmEgQmVsbCJ9.LmJeOidNAyh3ntcA1sIKZkvpEHo6tYIUnm85nt7VTAkKLL6ZPqKSwnqiE1uFTVRDaGOjLQIdVQnmZ7DZQ0bGlU02OqP4j49cCRLCy_4PTNi3hUPoyLkoBks5jf-1lxxo2cGhGqdblr6afvEP0JEPmhNeCQ09JuMhjXV7HkohJ3CD-3UYQANVm-HAHem46g2UsRtYRPKFu9o5nxta_rC8F5NHO5hz5iYtzbBO308n45Qa5PGAP0WO4Zrg3uIAoSySnQhfgDdGpPuV45w8z70JjqdjopO-CfQhkJHkBjVR0Ugd8OKmoAIpaDEivXKkmGGp9nIy5mg4DyA0LCTY3rGIEw",
+    "otherAudience": "eyJhbGciOiJSUzI1NiIsImtpZCI6ImsxIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwOi8vaWRwLmZpeHR1cmUudGVzdCIsImF1ZCI6ImNsaWVudC0yIiwibm9uY2UiOiJub25jZS0xIiwiZXhwIjo0MTAyNDQ0ODAwLCJpYXQiOjE3NjcyMjU2MDAsInN1YiI6InUtMSIsImVtYWlsIjoiQW5hLkJlbGxARml4dHVyZS50ZXN0IiwiZW1haWxfdmVyaWZpZWQiOnRydWUsIm5hbWUiOiJBbmEgQmVsbCJ9.RGbpgdSuPevWVhUINSYon3WNkAWZWc7YJaSY3w1okIwN8Zaii_Y4zXdwfZDzVuWiMo27N43xa5c0phc7_lt5kX3rKw2OksztMHmBTAL_izqw56JNazPPXua8GouBHop2Z0KcvFGiVmRtojaeCqyQjUwgQURDlGPyboqywh1MfodT-6LZi2Spsd0zYQbGX8wM__bQWtKBCjxcCBvTElPuPAIP02wWepynPaFK9JwYSjkWmMNqOJIUP3JsWs_dKCbDK77phDOMo5LcT6uTTzTNsovnSQVItYZ52YAJzdurUZ44ido_DJpY8u9kpQ54f7tvBTjrUpwsUa0KQ-pxXMrcyw",
+    "unverified": "eyJhbGciOiJSUzI1NiIsImtpZCI6ImsxIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwOi8vaWRwLmZpeHR1cmUudGVzdCIsImF1ZCI6ImNsaWVudC0xIiwibm9uY2UiOiJub25jZS0xIiwiZXhwIjo0MTAyNDQ0ODAwLCJpYXQiOjE3NjcyMjU2MDAsInN1YiI6InUtMSIsImVtYWlsIjoiQW5hLkJlbGxARml4dHVyZS50ZXN0IiwiZW1haWxfdmVyaWZpZWQiOmZhbHNlLCJuYW1lIjoiQW5hIEJlbGwifQ.SlQoMxYn5NDy8lPvRBUj1hwheq8aL1a5peq9sbySUaY1ywOUyi7H-X1lQwA5q8zIsv3o5memMx8-qsPG4MNQ5fnTWhG6K6ODMNffCFpXvYhk3EdIfhWY8QSTS8hbEV0CaJxT3xeAyXSCtHIYJ20cI58L7WkJsTv2uTDBBn2lUmT1vdRJYp1dJWbEiAuU042namnu2ncDLIheSFNoxRCEPHZv1REEdABD5Lg6ckQrUU-uqff2_UBvjZh_wH97Y_qZAJ-NMVUHJefofmLAwFJesM9CdIgsT8RkRh3XmE2FmRjjqlkwmOH2hACSlum4bOhwegtaJLTP2PrYTjCTSrp7AA",
+    "otherDomain": "eyJhbGciOiJSUzI1NiIsImtpZCI6ImsxIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwOi8vaWRwLmZpeHR1cmUudGVzdCIsImF1ZCI6ImNsaWVudC0xIiwibm9uY2UiOiJub25jZS0xIiwiZXhwIjo0MTAyNDQ0ODAwLCJpYXQiOjE3NjcyMjU2MDAsInN1YiI6InUtMSIsImVtYWlsIjoiZXZlQGVsc2V3aGVyZS50ZXN0IiwiZW1haWxfdmVyaWZpZWQiOnRydWUsIm5hbWUiOiJBbmEgQmVsbCJ9.nv98d0-HnppN6GkVRzAbZdz8toiEeIsecL2Wnwwc2aMXkYnDdZCQc5apE67FZsa2zqvk0k3ZjYYVb-VMCKERDEDpby_lYZMm0Z536-Hm-YyutzyMf5PkR_UvABQ08fYxS86xuyaH6HPrblZL4_vRHuMdui5FfQrIGMCScikGyZrENBF10kOlnquUmQYi_IxRUpvj1jW9yDbfGox2ZVBhF8mQQq-qwDCMeMdvUldKQcGwbb1takzgHoVrRXy3yhm-DnOC55C_29U0D-Wnp-QeKv_yKjrNSrgPHFP4lUyn2J4qxC7_S8z0zc_2Y28_0scC3fe6Na82cZsJ1eoYggLyiw",
+    "badSignature": "eyJhbGciOiJSUzI1NiIsImtpZCI6ImsxIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwOi8vaWRwLmZpeHR1cmUudGVzdCIsImF1ZCI6ImNsaWVudC0xIiwibm9uY2UiOiJub25jZS0xIiwiZXhwIjo0MTAyNDQ0ODAwLCJpYXQiOjE3NjcyMjU2MDAsInN1YiI6InUtMSIsImVtYWlsIjoibWFsbG9yeUBmaXh0dXJlLnRlc3QiLCJlbWFpbF92ZXJpZmllZCI6dHJ1ZSwibmFtZSI6IkFuYSBCZWxsIn0.LmJeOidNAyh3ntcA1sIKZkvpEHo6tYIUnm85nt7VTAkKLL6ZPqKSwnqiE1uFTVRDaGOjLQIdVQnmZ7DZQ0bGlU02OqP4j49cCRLCy_4PTNi3hUPoyLkoBks5jf-1lxxo2cGhGqdblr6afvEP0JEPmhNeCQ09JuMhjXV7HkohJ3CD-3UYQANVm-HAHem46g2UsRtYRPKFu9o5nxta_rC8F5NHO5hz5iYtzbBO308n45Qa5PGAP0WO4Zrg3uIAoSySnQhfgDdGpPuV45w8z70JjqdjopO-CfQhkJHkBjVR0Ugd8OKmoAIpaDEivXKkmGGp9nIy5mg4DyA0LCTY3rGIEw",
+    "expired": "eyJhbGciOiJSUzI1NiIsImtpZCI6ImsxIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwOi8vaWRwLmZpeHR1cmUudGVzdCIsImF1ZCI6ImNsaWVudC0xIiwibm9uY2UiOiJub25jZS0xIiwiZXhwIjoxNzAwMDAwMDAwLCJpYXQiOjE3NjcyMjU2MDAsInN1YiI6InUtMSIsImVtYWlsIjoiQW5hLkJlbGxARml4dHVyZS50ZXN0IiwiZW1haWxfdmVyaWZpZWQiOnRydWUsIm5hbWUiOiJBbmEgQmVsbCJ9.KgiygI74itIMvLlDewdBfR--dZcaFw4ayQEDwjLxczVA9VHaflD5Se3mGgn1j_JToWVrS2AaYH8qz03ZLflOaYJ_n9-sFZhqzYvtmGdsTJT7eZkxF5uOmXOyj0cBCvnIVowmx2EiypBuYTV991ExCVfG_fKMIEwk8j_vJBUnpYwNSOilViEcYMghIdjlSsFzs5-I1HM1su7BBTJBdRSAyMjlqCyIWL9hhiTsZ6FTh6GQvf4Qzsmy5S-42TTJzThu1ugWi3WBPXkJTT4r_l-DHxLJiO271TvGphMVrsRth5V_aNC14uX66fwRQYRiBbgut85lEECZ8pAuGA05L1o9Iw"
+  },
+  "results": {
+    "settings": [
+      {
+        "name": "set the SSO settings",
+        "status": 200,
+        "body": "{\"sso\":{\"issuer\":\"http://idp.fixture.test\",\"clientId\":\"client-1\",\"domains\":[\"fixture.test\"],\"defaultRole\":\"editor\",\"enabled\":true,\"clientSecretSet\":true}}",
+        "hops": [
+          {
+            "method": "GET",
+            "path": "/.well-known/openid-configuration",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ]
+            ],
+            "body": ""
+          }
+        ]
+      },
+      {
+        "name": "test the stored issuer",
+        "status": 200,
+        "body": "{\"ok\":true,\"issuer\":\"http://idp.fixture.test\"}",
+        "hops": [
+          {
+            "method": "GET",
+            "path": "/.well-known/openid-configuration",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ]
+            ],
+            "body": ""
+          }
+        ]
+      },
+      {
+        "name": "start a sign-in",
+        "status": 200,
+        "body": "{\"url\":\"http://idp.fixture.test/auth?response_type=code&client_id=client-1&redirect_uri=https%3A%2F%2Fapp.fixture.test%2Fcb&scope=openid+email+profile&state=<v>&nonce=<v>&code_challenge=<v>&code_challenge_method=S256\"}",
+        "hops": [
+          {
+            "method": "GET",
+            "path": "/.well-known/openid-configuration",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ]
+            ],
+            "body": ""
+          }
+        ]
+      }
+    ],
+    "callbacks": [
+      {
+        "name": "a new user of the domain",
+        "status": 200,
+        "body": "{\"user\":{\"id\":\"<id>\",\"email\":\"ana.bell@fixture.test\",\"name\":\"Ana Bell\"},\"org\":1}",
+        "cookies": [
+          "sm_session=<v>; HttpOnly; Max-Age=2592000; Path=/; SameSite=Lax"
+        ],
+        "hops": [
+          {
+            "method": "GET",
+            "path": "/.well-known/openid-configuration",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ]
+            ],
+            "body": ""
+          },
+          {
+            "method": "POST",
+            "path": "/token",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "content-type",
+                "application/x-www-form-urlencoded"
+              ],
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ],
+              [
+                "content-length",
+                "170"
+              ]
+            ],
+            "body": "grant_type=authorization_code&code=code-1&redirect_uri=https%3A%2F%2Fapp.fixture.test%2Fcb&client_id=client-1&code_verifier=ver-1&client_secret=client-secret-not-a-secret"
+          },
+          {
+            "method": "GET",
+            "path": "/jwks",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ]
+            ],
+            "body": ""
+          }
+        ]
+      },
+      {
+        "name": "the same user again",
+        "status": 200,
+        "body": "{\"user\":{\"id\":\"<id>\",\"email\":\"ana.bell@fixture.test\",\"name\":\"Ana Bell\"},\"org\":1}",
+        "cookies": [
+          "sm_session=<v>; HttpOnly; Max-Age=2592000; Path=/; SameSite=Lax"
+        ],
+        "hops": [
+          {
+            "method": "GET",
+            "path": "/.well-known/openid-configuration",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ]
+            ],
+            "body": ""
+          },
+          {
+            "method": "POST",
+            "path": "/token",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "content-type",
+                "application/x-www-form-urlencoded"
+              ],
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ],
+              [
+                "content-length",
+                "170"
+              ]
+            ],
+            "body": "grant_type=authorization_code&code=code-1&redirect_uri=https%3A%2F%2Fapp.fixture.test%2Fcb&client_id=client-1&code_verifier=ver-1&client_secret=client-secret-not-a-secret"
+          },
+          {
+            "method": "GET",
+            "path": "/jwks",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ]
+            ],
+            "body": ""
+          }
+        ]
+      },
+      {
+        "name": "a token for another application",
+        "status": 401,
+        "body": "{\"error\":\"The token is for another application.\"}",
+        "cookies": [],
+        "hops": [
+          {
+            "method": "GET",
+            "path": "/.well-known/openid-configuration",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ]
+            ],
+            "body": ""
+          },
+          {
+            "method": "POST",
+            "path": "/token",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "content-type",
+                "application/x-www-form-urlencoded"
+              ],
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ],
+              [
+                "content-length",
+                "170"
+              ]
+            ],
+            "body": "grant_type=authorization_code&code=code-1&redirect_uri=https%3A%2F%2Fapp.fixture.test%2Fcb&client_id=client-1&code_verifier=ver-1&client_secret=client-secret-not-a-secret"
+          },
+          {
+            "method": "GET",
+            "path": "/jwks",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ]
+            ],
+            "body": ""
+          }
+        ]
+      },
+      {
+        "name": "an e-mail that is not verified",
+        "status": 403,
+        "body": "{\"error\":\"The provider did not give a verified e-mail address.\"}",
+        "cookies": [],
+        "hops": [
+          {
+            "method": "GET",
+            "path": "/.well-known/openid-configuration",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ]
+            ],
+            "body": ""
+          },
+          {
+            "method": "POST",
+            "path": "/token",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "content-type",
+                "application/x-www-form-urlencoded"
+              ],
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ],
+              [
+                "content-length",
+                "170"
+              ]
+            ],
+            "body": "grant_type=authorization_code&code=code-1&redirect_uri=https%3A%2F%2Fapp.fixture.test%2Fcb&client_id=client-1&code_verifier=ver-1&client_secret=client-secret-not-a-secret"
+          },
+          {
+            "method": "GET",
+            "path": "/jwks",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ]
+            ],
+            "body": ""
+          }
+        ]
+      },
+      {
+        "name": "an e-mail of another domain",
+        "status": 403,
+        "body": "{\"error\":\"This e-mail domain is not allowed for this organisation.\"}",
+        "cookies": [],
+        "hops": [
+          {
+            "method": "GET",
+            "path": "/.well-known/openid-configuration",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ]
+            ],
+            "body": ""
+          },
+          {
+            "method": "POST",
+            "path": "/token",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "content-type",
+                "application/x-www-form-urlencoded"
+              ],
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ],
+              [
+                "content-length",
+                "170"
+              ]
+            ],
+            "body": "grant_type=authorization_code&code=code-1&redirect_uri=https%3A%2F%2Fapp.fixture.test%2Fcb&client_id=client-1&code_verifier=ver-1&client_secret=client-secret-not-a-secret"
+          },
+          {
+            "method": "GET",
+            "path": "/jwks",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ]
+            ],
+            "body": ""
+          }
+        ]
+      },
+      {
+        "name": "a wrong signature",
+        "status": 401,
+        "body": "{\"error\":\"The token signature is wrong.\"}",
+        "cookies": [],
+        "hops": [
+          {
+            "method": "GET",
+            "path": "/.well-known/openid-configuration",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ]
+            ],
+            "body": ""
+          },
+          {
+            "method": "POST",
+            "path": "/token",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "content-type",
+                "application/x-www-form-urlencoded"
+              ],
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ],
+              [
+                "content-length",
+                "170"
+              ]
+            ],
+            "body": "grant_type=authorization_code&code=code-1&redirect_uri=https%3A%2F%2Fapp.fixture.test%2Fcb&client_id=client-1&code_verifier=ver-1&client_secret=client-secret-not-a-secret"
+          },
+          {
+            "method": "GET",
+            "path": "/jwks",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ]
+            ],
+            "body": ""
+          }
+        ]
+      },
+      {
+        "name": "an expired token",
+        "status": 401,
+        "body": "{\"error\":\"The token has expired.\"}",
+        "cookies": [],
+        "hops": [
+          {
+            "method": "GET",
+            "path": "/.well-known/openid-configuration",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ]
+            ],
+            "body": ""
+          },
+          {
+            "method": "POST",
+            "path": "/token",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "content-type",
+                "application/x-www-form-urlencoded"
+              ],
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ],
+              [
+                "content-length",
+                "170"
+              ]
+            ],
+            "body": "grant_type=authorization_code&code=code-1&redirect_uri=https%3A%2F%2Fapp.fixture.test%2Fcb&client_id=client-1&code_verifier=ver-1&client_secret=client-secret-not-a-secret"
+          },
+          {
+            "method": "GET",
+            "path": "/jwks",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ]
+            ],
+            "body": ""
+          }
+        ]
+      },
+      {
+        "name": "the provider refuses the code",
+        "status": 401,
+        "body": "{\"error\":\"The identity provider refused the sign-in.\"}",
+        "cookies": [],
+        "hops": [
+          {
+            "method": "GET",
+            "path": "/.well-known/openid-configuration",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ]
+            ],
+            "body": ""
+          },
+          {
+            "method": "POST",
+            "path": "/token",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "content-type",
+                "application/x-www-form-urlencoded"
+              ],
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ],
+              [
+                "content-length",
+                "170"
+              ]
+            ],
+            "body": "grant_type=authorization_code&code=code-1&redirect_uri=https%3A%2F%2Fapp.fixture.test%2Fcb&client_id=client-1&code_verifier=ver-1&client_secret=client-secret-not-a-secret"
+          }
+        ]
+      }
+    ],
+    "deliveries": [
+      {
+        "name": "version save: schedule.saved and alert.raised, the private hook refused",
+        "status": 200,
+        "tries": [
+          {
+            "method": "POST",
+            "path": "/in",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ],
+              [
+                "x-schedmate-event",
+                "alert.raised"
+              ],
+              [
+                "x-schedmate-signature",
+                "sha256=b2d3418dc431be29361a103d16283e93b4d3d034a56976ab5e7988ea6f596b98"
+              ],
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ],
+              [
+                "content-length",
+                "166"
+              ]
+            ],
+            "body": "{\"event\":\"alert.raised\",\"org\":1,\"at\":\"2026-01-01T00:00:00.000Z\",\"data\":{\"schedule\":\"v1\",\"alerts\":[{\"id\":\"al1\",\"title\":\"Late\",\"text\":\"Pile is late\",\"status\":\"open\"}]}}"
+          },
+          {
+            "method": "POST",
+            "path": "/in",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ],
+              [
+                "x-schedmate-event",
+                "schedule.saved"
+              ],
+              [
+                "x-schedmate-signature",
+                "sha256=0e2951df8df6c0fa5c0b541a0c1478c5a5267622d4f31fcef1a951e409fbd77f"
+              ],
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ],
+              [
+                "content-length",
+                "100"
+              ]
+            ],
+            "body": "{\"event\":\"schedule.saved\",\"org\":1,\"at\":\"2026-01-01T00:00:00.000Z\",\"data\":{\"id\":\"v1\",\"project\":null}}"
+          }
+        ],
+        "hooks": [
+          {
+            "id": 1,
+            "url": "https://hooks.fixture.test/in",
+            "last_status": "200",
+            "last_at": "2026-01-01T00:00:00.000Z"
+          },
+          {
+            "id": 2,
+            "url": "https://private.fixture.test/in",
+            "last_status": "refused",
+            "last_at": "2026-01-01T00:00:00.000Z"
+          }
+        ]
+      },
+      {
+        "name": "accepted change set: 503 twice, then 200",
+        "status": 200,
+        "tries": [
+          {
+            "method": "POST",
+            "path": "/in",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ],
+              [
+                "x-schedmate-event",
+                "change_set.accepted"
+              ],
+              [
+                "x-schedmate-signature",
+                "sha256=f4aa956028e449e8d7f6e0b24c116a01930c08b6775f2f722e1bc58ad8ce0529"
+              ],
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ],
+              [
+                "content-length",
+                "275"
+              ]
+            ],
+            "body": "{\"event\":\"change_set.accepted\",\"org\":1,\"at\":\"2026-01-01T00:00:00.000Z\",\"data\":{\"id\":3,\"at\":\"2026-01-01T00:00:00.000Z\",\"user\":\"owner@fixture.test\",\"action\":\"accept\",\"project\":null,\"version\":null,\"subject\":\"CS-1\",\"result\":null,\"message\":null,\"detail\":{\"b\":1,\"a\":2},\"ref\":null}}"
+          },
+          {
+            "method": "POST",
+            "path": "/in",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ],
+              [
+                "x-schedmate-event",
+                "change_set.accepted"
+              ],
+              [
+                "x-schedmate-signature",
+                "sha256=f4aa956028e449e8d7f6e0b24c116a01930c08b6775f2f722e1bc58ad8ce0529"
+              ],
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ],
+              [
+                "content-length",
+                "275"
+              ]
+            ],
+            "body": "{\"event\":\"change_set.accepted\",\"org\":1,\"at\":\"2026-01-01T00:00:00.000Z\",\"data\":{\"id\":3,\"at\":\"2026-01-01T00:00:00.000Z\",\"user\":\"owner@fixture.test\",\"action\":\"accept\",\"project\":null,\"version\":null,\"subject\":\"CS-1\",\"result\":null,\"message\":null,\"detail\":{\"b\":1,\"a\":2},\"ref\":null}}"
+          },
+          {
+            "method": "POST",
+            "path": "/in",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ],
+              [
+                "x-schedmate-event",
+                "change_set.accepted"
+              ],
+              [
+                "x-schedmate-signature",
+                "sha256=f4aa956028e449e8d7f6e0b24c116a01930c08b6775f2f722e1bc58ad8ce0529"
+              ],
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ],
+              [
+                "content-length",
+                "275"
+              ]
+            ],
+            "body": "{\"event\":\"change_set.accepted\",\"org\":1,\"at\":\"2026-01-01T00:00:00.000Z\",\"data\":{\"id\":3,\"at\":\"2026-01-01T00:00:00.000Z\",\"user\":\"owner@fixture.test\",\"action\":\"accept\",\"project\":null,\"version\":null,\"subject\":\"CS-1\",\"result\":null,\"message\":null,\"detail\":{\"b\":1,\"a\":2},\"ref\":null}}"
+          }
+        ],
+        "hooks": [
+          {
+            "id": 1,
+            "url": "https://hooks.fixture.test/in",
+            "last_status": "200",
+            "last_at": "2026-01-01T00:00:00.000Z"
+          },
+          {
+            "id": 2,
+            "url": "https://private.fixture.test/in",
+            "last_status": null,
+            "last_at": null
+          }
+        ]
+      },
+      {
+        "name": "exported report: 500 every time, four tries",
+        "status": 200,
+        "tries": [
+          {
+            "method": "POST",
+            "path": "/in",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ],
+              [
+                "x-schedmate-event",
+                "report.exported"
+              ],
+              [
+                "x-schedmate-signature",
+                "sha256=1debd996c2cd80950513190fcc81416e77ec041458862f1ec2f1e263d78f1245"
+              ],
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ],
+              [
+                "content-length",
+                "263"
+              ]
+            ],
+            "body": "{\"event\":\"report.exported\",\"org\":1,\"at\":\"2026-01-01T00:00:00.000Z\",\"data\":{\"id\":4,\"at\":\"2026-01-01T00:00:00.000Z\",\"user\":\"owner@fixture.test\",\"action\":\"export\",\"project\":null,\"version\":null,\"subject\":null,\"result\":null,\"message\":null,\"detail\":null,\"ref\":\"rep-1\"}}"
+          },
+          {
+            "method": "POST",
+            "path": "/in",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ],
+              [
+                "x-schedmate-event",
+                "report.exported"
+              ],
+              [
+                "x-schedmate-signature",
+                "sha256=1debd996c2cd80950513190fcc81416e77ec041458862f1ec2f1e263d78f1245"
+              ],
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ],
+              [
+                "content-length",
+                "263"
+              ]
+            ],
+            "body": "{\"event\":\"report.exported\",\"org\":1,\"at\":\"2026-01-01T00:00:00.000Z\",\"data\":{\"id\":4,\"at\":\"2026-01-01T00:00:00.000Z\",\"user\":\"owner@fixture.test\",\"action\":\"export\",\"project\":null,\"version\":null,\"subject\":null,\"result\":null,\"message\":null,\"detail\":null,\"ref\":\"rep-1\"}}"
+          },
+          {
+            "method": "POST",
+            "path": "/in",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ],
+              [
+                "x-schedmate-event",
+                "report.exported"
+              ],
+              [
+                "x-schedmate-signature",
+                "sha256=1debd996c2cd80950513190fcc81416e77ec041458862f1ec2f1e263d78f1245"
+              ],
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ],
+              [
+                "content-length",
+                "263"
+              ]
+            ],
+            "body": "{\"event\":\"report.exported\",\"org\":1,\"at\":\"2026-01-01T00:00:00.000Z\",\"data\":{\"id\":4,\"at\":\"2026-01-01T00:00:00.000Z\",\"user\":\"owner@fixture.test\",\"action\":\"export\",\"project\":null,\"version\":null,\"subject\":null,\"result\":null,\"message\":null,\"detail\":null,\"ref\":\"rep-1\"}}"
+          },
+          {
+            "method": "POST",
+            "path": "/in",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ],
+              [
+                "x-schedmate-event",
+                "report.exported"
+              ],
+              [
+                "x-schedmate-signature",
+                "sha256=1debd996c2cd80950513190fcc81416e77ec041458862f1ec2f1e263d78f1245"
+              ],
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ],
+              [
+                "content-length",
+                "263"
+              ]
+            ],
+            "body": "{\"event\":\"report.exported\",\"org\":1,\"at\":\"2026-01-01T00:00:00.000Z\",\"data\":{\"id\":4,\"at\":\"2026-01-01T00:00:00.000Z\",\"user\":\"owner@fixture.test\",\"action\":\"export\",\"project\":null,\"version\":null,\"subject\":null,\"result\":null,\"message\":null,\"detail\":null,\"ref\":\"rep-1\"}}"
+          }
+        ],
+        "hooks": [
+          {
+            "id": 1,
+            "url": "https://hooks.fixture.test/in",
+            "last_status": "500",
+            "last_at": "2026-01-01T00:00:00.000Z"
+          },
+          {
+            "id": 2,
+            "url": "https://private.fixture.test/in",
+            "last_status": null,
+            "last_at": null
+          }
+        ]
+      },
+      {
+        "name": "exported report: a redirect is not followed",
+        "status": 200,
+        "tries": [
+          {
+            "method": "POST",
+            "path": "/in",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ],
+              [
+                "x-schedmate-event",
+                "report.exported"
+              ],
+              [
+                "x-schedmate-signature",
+                "sha256=5e340f3387b5de4c571ba20fd1b800e432ac23a5ac71b756fa349740d93051a8"
+              ],
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ],
+              [
+                "content-length",
+                "263"
+              ]
+            ],
+            "body": "{\"event\":\"report.exported\",\"org\":1,\"at\":\"2026-01-01T00:00:00.000Z\",\"data\":{\"id\":5,\"at\":\"2026-01-01T00:00:00.000Z\",\"user\":\"owner@fixture.test\",\"action\":\"export\",\"project\":null,\"version\":null,\"subject\":null,\"result\":null,\"message\":null,\"detail\":null,\"ref\":\"rep-2\"}}"
+          }
+        ],
+        "hooks": [
+          {
+            "id": 1,
+            "url": "https://hooks.fixture.test/in",
+            "last_status": "302",
+            "last_at": "2026-01-01T00:00:00.000Z"
+          },
+          {
+            "id": 2,
+            "url": "https://private.fixture.test/in",
+            "last_status": null,
+            "last_at": null
+          }
+        ]
+      },
+      {
+        "name": "accepted change set: 404 is final",
+        "status": 200,
+        "tries": [
+          {
+            "method": "POST",
+            "path": "/in",
+            "headers": [
+              [
+                "host",
+                "<host>"
+              ],
+              [
+                "connection",
+                "keep-alive"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ],
+              [
+                "x-schedmate-event",
+                "change_set.accepted"
+              ],
+              [
+                "x-schedmate-signature",
+                "sha256=d3e6987d44935a3a50c208da6c7698024c3647fc9221a9a0cc035cb9d3a77df1"
+              ],
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-language",
+                "*"
+              ],
+              [
+                "sec-fetch-mode",
+                "cors"
+              ],
+              [
+                "user-agent",
+                "node"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate"
+              ],
+              [
+                "content-length",
+                "266"
+              ]
+            ],
+            "body": "{\"event\":\"change_set.accepted\",\"org\":1,\"at\":\"2026-01-01T00:00:00.000Z\",\"data\":{\"id\":6,\"at\":\"2026-01-01T00:00:00.000Z\",\"user\":\"owner@fixture.test\",\"action\":\"accept\",\"project\":null,\"version\":null,\"subject\":\"CS-2\",\"result\":null,\"message\":null,\"detail\":null,\"ref\":null}}"
+          }
+        ],
+        "hooks": [
+          {
+            "id": 1,
+            "url": "https://hooks.fixture.test/in",
+            "last_status": "404",
+            "last_at": "2026-01-01T00:00:00.000Z"
+          },
+          {
+            "id": 2,
+            "url": "https://private.fixture.test/in",
+            "last_status": null,
+            "last_at": null
+          }
+        ]
+      }
+    ],
+    "rows": {
+      "users": [
+        {
+          "email": "ana.bell@fixture.test",
+          "name": "Ana Bell"
+        },
+        {
+          "email": "owner@fixture.test",
+          "name": "Olu"
+        }
+      ],
+      "members": [
+        {
+          "email": "ana.bell@fixture.test",
+          "role": "editor"
+        },
+        {
+          "email": "owner@fixture.test",
+          "role": "owner"
+        }
+      ],
+      "sessions": [
+        {
+          "email": "ana.bell@fixture.test",
+          "n": 2
+        },
+        {
+          "email": "owner@fixture.test",
+          "n": 1
+        }
+      ],
+      "sso": [
+        {
+          "issuer": "http://idp.fixture.test",
+          "client_id": "client-1",
+          "client_secret": "client-secret-not-a-secret",
+          "domains": "[\"fixture.test\"]",
+          "default_role": "editor",
+          "enabled": 1,
+          "updated_at": "2026-01-01T00:00:00.000Z"
+        }
+      ],
+      "state": [
+        {
+          "n": 1
+        }
+      ],
+      "audit": [
+        {
+          "action": "sso-set",
+          "subject": "http://idp.fixture.test",
+          "result": "ok",
+          "message": null,
+          "detail": "{\"clientId\":\"client-1\",\"domains\":[\"fixture.test\"],\"clientSecretSet\":true}",
+          "at": "2026-01-01T00:00:00.000Z"
+        },
+        {
+          "action": "sso-test",
+          "subject": "http://idp.fixture.test",
+          "result": "ok",
+          "message": null,
+          "detail": null,
+          "at": "2026-01-01T00:00:00.000Z"
+        },
+        {
+          "action": "accept",
+          "subject": "CS-1",
+          "result": null,
+          "message": null,
+          "detail": "{\"b\":1,\"a\":2}",
+          "at": "2026-01-01T00:00:00.000Z"
+        },
+        {
+          "action": "export",
+          "subject": null,
+          "result": null,
+          "message": null,
+          "detail": null,
+          "at": "2026-01-01T00:00:00.000Z"
+        },
+        {
+          "action": "export",
+          "subject": null,
+          "result": null,
+          "message": null,
+          "detail": null,
+          "at": "2026-01-01T00:00:00.000Z"
+        },
+        {
+          "action": "accept",
+          "subject": "CS-2",
+          "result": null,
+          "message": null,
+          "detail": null,
+          "at": "2026-01-01T00:00:00.000Z"
+        }
+      ]
+    }
+  }
+}
