@@ -11,8 +11,9 @@ let n = 0, bad = 0;
 const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? '  ok  ' : '  FAIL ') + m); };
 const b = await chromium.launch();
 const perms = ['clipboard-read', 'clipboard-write'];
-const fresh = async (width, height) => {
+const fresh = async (width, height, setup) => {
   const ctx = await b.newContext({ viewport: { width, height }, permissions: perms });
+  if (setup) await setup(ctx);
   await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
   const pg = await ctx.newPage(), errs = [], cons = [];
   pg.on('pageerror', e => errs.push(e.message));
@@ -224,6 +225,38 @@ for (const [W, H] of [[1528, 900], [1024, 768]]) {
     }
     ok(errs.length === 0, '0 page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
     ok(cons.length === 0, '0 console errors' + (cons.length ? ': ' + cons.slice(0, 3).join(' | ') : ''));
+    await ctx.close();
+  }
+}
+{ // HOD P6 audit: Indonesian strings, keyboard path, hosted server (501 local_only) and offline: the local-only controls hide
+  console.log('-- P6 audit at 1280 x 900');
+  { const { ctx, pg, errs, cons } = await fresh(1280, 900);
+    await pg.evaluate(() => localStorage.setItem('schedmate_locale', 'id')); await pg.reload(); await pg.waitForSelector('[data-testid=home-strip]');
+    if (await pg.locator('[data-testid=home-mode]').count()) {
+      ok((await pg.locator('[data-testid=home-mode-cli]').textContent()).includes('Terminal CLI'), 'ID: the switch reads Terminal CLI');
+      await pg.locator('[data-testid=home-mode-cli]').click(); await pg.waitForSelector('[data-testid=hct]');
+      ok((await pg.locator('[data-testid=hct-new]').textContent()).trim().length > 0 && !/^(Start|New session)$/.test((await pg.locator('[data-testid=hct-new]').textContent()).trim()), 'ID: the Start button is translated');
+      await pg.locator('[data-testid=home-mode-chat]').focus(); await pg.keyboard.press('Enter');
+      ok((await pg.locator('[data-testid=home-mode-chat]').getAttribute('aria-pressed')) === 'true', 'keyboard: Enter on Chat switches back');
+    }
+    ok(await pg.locator('[data-testid=home-strip] [role=tab]').count() === 4, 'ID: the lower strip keeps its 4 tabs');
+    await pg.evaluate(() => window.__wsApp.wsOpen('F203'));
+    await pg.waitForSelector('[data-testid=ws-home-plus]', { timeout: 10000 }).catch(() => {});
+    await pg.locator('[data-testid=ws-home-plus]').focus(); await pg.keyboard.press('Enter');
+    ok(await pg.locator('[data-testid=ws-home-plus-q]').evaluate(el => el === document.activeElement).catch(() => false), 'keyboard: the + opens with the focus in its search');
+    await pg.keyboard.press('Escape');
+    ok(await pg.locator('[data-testid=ws-home-plus-pop]').count() === 0 && await pg.locator('[data-testid=ws-home-plus]').evaluate(el => el === document.activeElement), 'keyboard: Esc closes the + and gives the focus back');
+    ok(errs.length === 0, '0 page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
+    ok(cons.length === 0, '0 console errors' + (cons.length ? ': ' + cons.slice(0, 3).join(' | ') : ''));
+    await ctx.close(); }
+  for (const [label, how] of [['hosted 501 local_only', (r) => r.fulfill({ status: 501, contentType: 'application/json', body: JSON.stringify({ error: 'local_only' }) })], ['offline', (r) => r.abort('internetdisconnected')]]) {
+    const { ctx, pg, errs } = await fresh(1280, 900, async (c) => { await c.route(/\/api\/(agents\/cli|fs\/)/, how); });
+    await pg.waitForTimeout(800);
+    ok(await pg.locator('[data-testid=home-mode]').count() === 0 && await pg.locator('[data-testid=home-cmp-folders]').count() === 0 && await pg.locator('[data-testid=home-cmp-mcp]').count() === 0, label + ': no CLI Terminal switch, Folders or MCP chip');
+    await pg.evaluate(() => window.__wsApp.wsOpen('F202'));
+    await pg.waitForSelector('[data-testid=f202]', { timeout: 10000 }).catch(() => {});
+    ok(await pg.locator('[data-testid=f202-local-only]').count() === 1, label + ': Files says it works on this computer only');
+    ok(errs.length === 0, label + ': 0 page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
     await ctx.close();
   }
 }
