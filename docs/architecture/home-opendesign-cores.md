@@ -107,3 +107,15 @@ Test: `npm run test:cli-pty`. Its end-to-end case skips when the sidecar is not 
 ## Local-only guard
 
 The hosted web server (`deploy/serve.mjs`, `LOCAL_ONLY`) and the hosted API (`server/cli/routes.mjs`, `localOnlyRoutes()`) answer `501 { error: 'local_only' }` for `/api/agents/cli*` and `/api/fs/pick-folder`. The desktop sidecar can pass its own `opts.cliApi` to serve.mjs (P5).
+
+## homeStrip.js
+
+```text
+STRIP_TABS = ['recent', 'ms', 'props', 'demos']; stripTab(stored) -> a valid tab, default 'recent' (HOD-005, board HM19).
+milestoneRows(project, cpm, isoOfDay, limit = 5) -> [{ id, name, day, date, tf, crit }]   dur 0 activities the CPM solved, by early start; crit = TF <= 0.
+healthRow(findings) -> { pass, warn, fail, scored, tone } | null   the DCMA findings already run (app.state.dcma); null until a run.
+pendingProposals(msgs) -> [{ t, summary, edits, dash }] newest first   only proposal.status 'pending'. Accept in the strip calls v.onAgentDecide(t, true),
+  the same path as ProposalCard (toolGate, commit, undo); a dashboard proposal has Review only (its own card draws the diff).
+demoRows(catalog, limit) -> demos then templates; stripCounts({...}) -> the tab badges.
+Pure: no DOM, fetch, storage or clock. View: app/src/views/HomeLowerStrip.jsx (tab per user in localStorage solvarium.home.strip.v1:<user>).
+```

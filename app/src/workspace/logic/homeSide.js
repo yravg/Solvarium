@@ -20,7 +20,3 @@ export function sideOnHide() {
 export function sideOnShow(state, inUse) {
   return { hidden: false, auto: false, dismissed: !!inUse };
 }
-
-export function sideSaved(state) {
-  return state && state.hidden && !state.auto ? '1' : '0';
-}

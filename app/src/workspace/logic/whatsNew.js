@@ -21,6 +21,11 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'home-od-2026-11-28', date: '2026-11-28', title: 'Home: tabbed overview', entries: [
+    e('HOD-005', 'new', 'Home overview tabs', 'Under the composer, Home now has four tabs: Recent schedules, Milestones and KPIs, Pending proposals (Accept or Review without leaving Home) and Demos and templates. The side menu hides itself while you chat and comes back after.',
+      t('home', 'home-strip-tab-ms', 'Milestones of the open schedule, with float and the health checks.'),
+      t('home', 'home-strip-tab-props', 'Proposals waiting for your Accept.')),
+  ] },
   { id: 'improvements-2026-11-21', date: '2026-11-21', title: 'Critical improvements', entries: [
     e('G7-1', 'new', 'Optional rationale on Accept', 'When you Accept an agent proposal you can type why. The reason is stored on the proposal, in the audit log and in the CSV export.',
       t('agent', 'agent-rationale', 'Type an optional reason before Accept.')),

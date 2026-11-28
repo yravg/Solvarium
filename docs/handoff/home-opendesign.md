@@ -31,7 +31,9 @@ npm run test:home-tab; npm run test:jsx-literals; npm run test:i18n-parity-rows;
 | 5 | Owner approval of PRD, `OD-Q1`–`OD-Q6`, and `HM19`–`HM24` PNGs | done | 2026-11-28 owner: "CONTINUE with all recommendation" — every OD takes its recommendation |
 | 6 | P1 pure cores `homeSide.js`, `homeWorkTabs.js`, `homeCli.js` | done | `def584c1`; `npm run test:home-od-core` 23/23 |
 | 7 | P1 Rust PTY sidecar `engine-rs/crates/solvarium-cli-pty` + Node proxy `app/cliPty.mjs` + 501 `local_only` guard (`deploy/serve.mjs`, `server/cli/routes.mjs`) | done | see the P1 commit after `def584c1`; `cargo test --release -p solvarium-cli-pty` 9/9 (real PTY with `/bin/cat`, `/usr/bin/env`), `cargo clippy --release --all-targets -D warnings` clean, `npm run test:cli-pty` 4/4 incl. end to end through SSE, serve.mjs 501 on 4 paths checked by hand |
-| 8 | P2–P6 | open | next: P2 |
+| 8 | P2 tabbed lower strip (`HomeLowerStrip.jsx` + `homeStrip.js`: Recent schedules = existing HomeRecent, Milestones & KPIs, Pending proposals with Accept through `v.onAgentDecide`, Demos & templates) + side menu auto-hide on `homeSide.js` + `ws.home.od.*` EN/ID + What's new HOD-005 | done | `npm run test:home-od-core` 24/24; `UI_URL=… node scripts/test-home-od-ui.mjs` 35/35 at 1528 and 1024 px (0 page / console errors, no sideways scroll, Accept 5 -> 7 d) |
+| 9 | `HomeModeBar` (Chat / CLI Terminal) | moved to P5 | a Terminal segment with no terminal behind it would be a dead control; it ships with `HomeCliTerminal` |
+| 10 | P3–P6 | open | next: P3 |
 
 ---
 
@@ -67,6 +69,8 @@ npm run test:home-tab; npm run test:jsx-literals; npm run test:i18n-parity-rows;
 - `npm test`: `test:engine-rs` (goldens `airl.json`, `fields-finance.json`, `fields-risk.json` STALE: "the JS engine output changed") and `test:engine-wasm` (risk golden a20/pert/97.5). Engine code untouched here.
 - `test:run-tests`: "every single-file test:* npm script is a runner suite: test:ui-props" (script from 2026-11-15).
 - `test:deploy` stops at the autodeploy case on macOS (`flock: command not found`) before the serve.mjs block, so the new 501 lines in it ran only by hand here; CI (ubuntu) has flock.
+- `test:home-tab-ui`: 26 ok, then FAIL "leaving Home brings the ribbon row back" and a timeout on `home-cmp-open-assist`; the same on the code before P2 (checked by swapping the files back).
+- `test:home-drop` 3 FAIL on the accepted extensions (.mpp / .spp, from the .mpp reader commit `4a7550d03`); `test:surface`: `header-lang-toggle`, `rb-overflow` ids gone since the ribbon commit `4b6c7be9`.
 - `test:rules` comment-lines reads 26212 while `src/engine/wasm/pkg/` (generated, gitignored, 123 comment lines) exists after `test:engine-wasm`; without it 26089 <= 26091.
 
 ## What was not checked (P1)

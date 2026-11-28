@@ -1,7 +1,8 @@
 // HOD Phase 1 pure cores: homeSide.js, homeWorkTabs.js, homeCli.js (cases ported from Clausarium test-home-side / test-home-cli, plus Solvarium rules).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { initialSide, sideOnChat, sideOnHide, sideOnShow, sideSaved } from '../src/workspace/logic/homeSide.js';
+import { initialSide, sideOnChat, sideOnHide, sideOnShow } from '../src/workspace/logic/homeSide.js';
+import * as ST from '../src/workspace/logic/homeStrip.js';
 import { parseAnsi, cliProviderId, parseCliProviderId, cliAuthBadge, buildEngineMenu, resolveCurrentEngine, slashCommandsFor, mergeTermBuffer, stripAnsiPlain, formatTermSelectionForChat, cliStudioVisible } from '../src/workspace/logic/homeCli.js';
 import { FILES_TAB, QUICK_SCREENS, tabForScreen, tabForFile, fileKindOf, fileMatches, normalizeBrowserUrl, tabForBrowser, openWorkTab, closeWorkTab, clampSplitPct, popOutTarget, workPaneMode, shouldAutoOpenWork } from '../src/workspace/logic/homeWorkTabs.js';
 import { CATALOG } from '../src/workspace/catalog.js';
@@ -46,12 +47,6 @@ test('sideOnHide / sideOnShow: a person beats the automatic rule', () => {
   assert.deepEqual(sideOnChat(hidden, true), hidden, 'a manual hide is never reopened by chat use');
 });
 
-test('sideSaved: remember manual choices only, never an automatic hide', () => {
-  assert.equal(sideSaved({ hidden: true, auto: false, dismissed: false }), '1');
-  assert.equal(sideSaved({ hidden: false, auto: false, dismissed: true }), '0');
-  assert.equal(sideSaved({ hidden: true, auto: true, dismissed: false }), '0');
-  assert.equal(sideSaved(null), '0');
-});
 test('parseAnsi maps SGR colors and styles to token classes without raw hex', () => {
   const lines = parseAnsi('\u001b[1;32mOK\u001b[0m plain \u001b[31mERR\u001b[0m\nnext');
   assert.equal(lines.length, 2);
@@ -213,4 +208,22 @@ test('split, pop-out, pane mode, auto-open (OD-Q4)', () => {
   assert.equal(shouldAutoOpenWork({ width: 1528, chatStarted: true, dismissed: true }), false);
   assert.equal(shouldAutoOpenWork({ width: 1528, chatStarted: true, open: true }), false);
   assert.equal(shouldAutoOpenWork({ width: 1528, chatStarted: false }), false);
+});
+
+test('homeStrip: tab memory, milestones by date with float, health row, pending proposals, demos then templates', () => {
+  assert.equal(ST.stripTab('props'), 'props');
+  assert.equal(ST.stripTab('bogus'), 'recent');
+  const project = { activities: [{ id: 'M2', name: 'Finish', dur: 0 }, { id: 'A', name: 'Work', dur: 5 }, { id: 'M1', name: 'Start', dur: 0 }, { id: 'M3', name: 'Not solved', dur: 0 }] };
+  const cpm = { ES: { M1: 0, A: 0, M2: 12 }, TF: { M1: 3, A: 0, M2: 0 } };
+  const ms = ST.milestoneRows(project, cpm, (d) => 'd' + d);
+  assert.deepEqual(ms.map(r => [r.id, r.date, r.tf, r.crit]), [['M1', 'd0', 3, false], ['M2', 'd12', 0, true]]);
+  assert.deepEqual(ST.milestoneRows(project, null, null), []);
+  assert.equal(ST.milestoneRows(project, cpm, null, 1).length, 1);
+  assert.equal(ST.healthRow([]), null);
+  assert.deepEqual(ST.healthRow([{ status: 'pass' }, { status: 'fail' }, { status: 'na' }]), { pass: 1, warn: 0, fail: 1, scored: 2, tone: 'bad' });
+  const msgs = [{ role: 'user', t: 1 }, { role: 'agent', t: 2, proposal: { status: 'accepted', summary: 'x' } }, { role: 'agent', t: 3, proposal: { status: 'pending', summary: 'Delay A', edits: [1, 2] } }, { role: 'agent', t: 4, proposal: { status: 'pending', summary: 'Dash', editCount: 1, dash: {} } }];
+  assert.deepEqual(ST.pendingProposals(msgs).map(p => [p.t, p.edits, p.dash]), [[4, 1, true], [3, 2, false]]);
+  const cat = [{ key: 'blank', shelf: 'templates' }, { key: 'd1', shelf: 'demos', name: 'D1' }];
+  assert.deepEqual(ST.demoRows(cat).map(r => r.key), ['d1', 'blank']);
+  assert.deepEqual(ST.stripCounts({ recent: [1, 2], project, cpm, findings: [{ status: 'pass' }], msgs, catalog: cat }), { recent: 2, ms: 3, props: 2, demos: 1 });
 });
