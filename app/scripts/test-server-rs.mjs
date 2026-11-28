@@ -321,6 +321,9 @@ async function captureNode(fx) {
   for (const p of ['resend', 'postmark']) ok(JSON.stringify(node.mail[p]) === JSON.stringify(want.mail[p]), `outbound ${p}: Node's request and error equal the fixture` + (JSON.stringify(node.mail[p]) === JSON.stringify(want.mail[p]) ? '' : `\n${JSON.stringify(node.mail[p])}`));
   ok(JSON.stringify(node.google.request) === JSON.stringify(want.google.request), "outbound google: Node's token request equals the fixture");
   for (const [i, c] of node.google.cases.entries()) ok(JSON.stringify(c) === JSON.stringify(want.google.cases[i]), `outbound google callback, ${c.name}: Node ${c.status} ${c.location}` + (JSON.stringify(c) === JSON.stringify(want.google.cases[i]) ? '' : ` -- fixture: ${JSON.stringify(want.google.cases[i])}`));
+  const { isPrivateAddress } = await import(pathToFileURL(join(root, 'server', 'guard.mjs')).href);
+  const wrong = [...want.guard.private.filter((a) => !isPrivateAddress(a)), ...want.guard.public.filter((a) => isPrivateAddress(a))];
+  ok(wrong.length === 0, `outbound guard: Node's isPrivateAddress gives the fixture's verdict for ${want.guard.private.length + want.guard.public.length} addresses` + (wrong.length ? ': wrong for ' + wrong.join(', ') : ''));
   const rt = spawnSync(cargo, ['test', '--release', '--quiet', '-p', 'solvarium-server', '--test', 'outbound', '--manifest-path', join(engine, 'Cargo.toml')], { encoding: 'utf8' });
   const summary = (rt.stdout.match(/test result: .*$/m) || [rt.stderr.trim().split('\n').slice(-3).join(' ')])[0];
   ok(rt.status === 0, `outbound: Rust's requests and callback outcomes equal the fixture (cargo test --test outbound: ${summary})` + (rt.status === 0 ? '' : '\n' + rt.stdout.slice(-3000)));

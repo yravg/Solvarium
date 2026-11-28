@@ -6,13 +6,27 @@
 import { isIP } from 'node:net';
 import { lookup as dnsLookup } from 'node:dns/promises';
 
+// An IPv6 address as 8 numbers ('::' expanded, a dotted IPv4 tail read as two groups), or null when it is not one.
+const groups6 = (a) => {
+  const dotted = /^(.*:)(\d+\.\d+\.\d+\.\d+)$/.exec(a);
+  if (dotted) { const [p, q, r, s] = dotted[2].split('.').map(Number); a = dotted[1] + ((p << 8) | q).toString(16) + ':' + ((r << 8) | s).toString(16); }
+  const [head, tail, more] = a.split('::');
+  if (more !== undefined) return null;
+  const part = (x) => (x ? x.split(':') : []);
+  const h = part(head), t = part(tail);
+  const all = tail === undefined ? h : [...h, ...Array(8 - h.length - t.length).fill('0'), ...t];
+  return all.length === 8 && all.every((g) => /^[0-9a-f]{1,4}$/.test(g)) ? all.map((g) => parseInt(g, 16)) : null;
+};
+// IPv4-compatible (::a.b.c.d, ::7f00:1) and IPv4-mapped (::ffff:a.b.c.d, ::ffff:7f00:1) addresses, in any IPv6 spelling, as the IPv4
+// address they carry ('::' and '::1' stay IPv6).
+const embeddedV4 = (a) => {
+  const g = isIP(a) === 6 && groups6(a);
+  if (!g || g.slice(0, 5).some(Boolean) || (g[5] !== 0 && g[5] !== 0xffff) || (g[5] === 0 && g[6] === 0 && g[7] <= 1)) return null;
+  return [g[6] >> 8, g[6] & 255, g[7] >> 8, g[7] & 255].join('.');
+};
 function norm(ip) {
-  let a = String(ip || '').toLowerCase().replace(/^\[|\]$/g, '').replace(/%.*$/, '');
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(a) || /^::(\d+\.\d+\.\d+\.\d+)$/.exec(a);
-  if (mapped) a = mapped[1];
-  const hexMapped = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(a);
-  if (hexMapped) { const h = parseInt(hexMapped[1], 16), l = parseInt(hexMapped[2], 16); a = [h >> 8, h & 255, l >> 8, l & 255].join('.'); }
-  return a;
+  const a = String(ip || '').toLowerCase().replace(/^\[|\]$/g, '').replace(/%.*$/, '');
+  return embeddedV4(a) || a;
 }
 
 // shortcut: same classifier as server/guard.mjs isPrivateAddress (server/ is not in the web-app image; test-agent checks both agree), share one file once that claim is free

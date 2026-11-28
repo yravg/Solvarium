@@ -97,6 +97,10 @@ section('QA-03 SSRF guard on provider and identity-provider addresses');
   const priv = ['127.0.0.1', '10.1.2.3', '172.16.0.1', '172.31.255.255', '192.168.1.1', '169.254.169.254', '100.64.0.1', '0.0.0.0', '::1', 'fd00::1', 'fe80::1', '::ffff:127.0.0.1', '::ffff:a9fe:a9fe', '224.0.0.1'];
   ok(priv.every(isPrivateAddress), 'loopback, RFC 1918, link-local / metadata, CGNAT, ULA, mapped and multicast are private', priv.filter(a => !isPrivateAddress(a)).join());
   ok(!['93.184.216.34', '8.8.8.8', '172.32.0.1', '2606:4700::1111'].some(isPrivateAddress), 'public addresses pass');
+  // every IPv4-compatible (::/96) and IPv4-mapped (::ffff:0:0/96) form is judged by its IPv4 address, dotted or hex, canonical or not
+  const embedded = ['::7f00:1', '::127.0.0.1', '::ffff:7f00:1', '::ffff:127.0.0.1', '::a00:1', '::ffff:a9fe:a9fe', '0:0:0:0:0:ffff:a00:1', '0::ffff:c0a8:101', '::0:7f00:1', '[::7f00:1]', '::2'];
+  ok(embedded.every(isPrivateAddress), 'IPv4-compatible and IPv4-mapped forms of private addresses are private', embedded.filter(a => !isPrivateAddress(a)).join());
+  ok(!['::808:808', '::8.8.8.8', '::ffff:808:808', '0:0:0:0:0:ffff:5db8:d822'].some(isPrivateAddress), 'IPv4-compatible and IPv4-mapped forms of public addresses are public');
   const dns = { 'api.example.com': ['93.184.216.34'], 'rebind.example.com': ['93.184.216.34', '10.0.0.5'], 'meta.example.com': ['169.254.169.254'] };
   const guard = publicUrlGuard({ allowPrivate: false, lookup: async (h) => (dns[h] || []).map(address => ({ address })) });
   ok(!(await athrows(guard('https://api.example.com/v1'))), 'an https provider on a public address passes');
