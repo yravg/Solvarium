@@ -4,11 +4,15 @@
 //! route of the Node table answers 501 `Not ported to Rust yet.` until its slice lands (plan: docs/roadmap/rust-server.md).
 //! The Node modules stay the reference: `app/scripts/test-server-rs.mjs` runs both servers side by side and compares the answers.
 
+pub mod auth;
 pub mod config;
+pub mod crypto;
 pub mod db;
 pub mod guard;
+pub mod handlers;
 pub mod hardening;
 pub mod js;
+pub mod mail;
 pub mod migrate;
 pub mod pipeline;
 pub mod routes;

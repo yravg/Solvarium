@@ -16,35 +16,79 @@ pub enum Port {
     Health,
     /// GET /api/auth/config -> `{ google }`
     AuthConfig,
+    /// POST /api/auth/link -> `{ sent }`, mails a link and a code
+    AuthLink,
+    /// POST /api/auth/signin (link token) -> session
+    AuthSignin,
+    /// POST /api/auth/code (6-digit code) -> session
+    AuthCode,
+    /// GET /api/auth/google/start -> `{ url }` and the state cookie
+    GoogleStart,
+    /// GET /api/auth/google/callback -> 302
+    GoogleCallback,
+    /// POST /api/auth/password/reset -> `{ sent }`
+    PasswordReset,
+    /// POST /api/auth/password/set -> session
+    PasswordSet,
+    /// POST /api/auth/signup -> session
+    Signup,
+    /// POST /api/auth/login -> session
+    Login,
+    /// POST /api/auth/signout -> `{ signedOut }`
+    Signout,
+    /// GET /api/auth/me -> `{ user, orgs, planPreview }`
+    Me,
+    /// GET /api/auth/gate -> `{ ok }` and x-solv-admin
+    Gate,
+    /// POST /api/orgs -> `{ name, id, role }`
+    OrgCreate,
+    /// GET /api/orgs/:id/members
+    Members,
+    /// GET /api/orgs/:id/invites
+    Invites,
+    /// POST /api/orgs/:id/invites
+    Invite,
+    /// POST /api/orgs/:id/invites/resend
+    InviteResend,
+    /// PUT /api/orgs/:id/members/:user
+    SetRole,
+    /// POST /api/orgs/:id/members/:user/deactivate
+    Deactivate,
+    /// POST /api/orgs/:id/members/:user/reactivate
+    Reactivate,
+    /// POST /api/invites/accept
+    InviteAccept,
+    /// POST /api/orgs/:id/signoff -> `{ ok, id, role }`
+    Signoff,
 }
 
 /// method, pattern source, signed in, Rust handler
 #[rustfmt::skip]
 pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 204] = [
     ("GET", r#"^\/health$"#, false, Some(Port::Health)),
-    ("POST", r#"^\/api\/auth\/link$"#, false, None),
-    ("POST", r#"^\/api\/auth\/signin$"#, false, None),
-    ("POST", r#"^\/api\/auth\/code$"#, false, None),
+    ("POST", r#"^\/api\/auth\/link$"#, false, Some(Port::AuthLink)),
+    ("POST", r#"^\/api\/auth\/signin$"#, false, Some(Port::AuthSignin)),
+    ("POST", r#"^\/api\/auth\/code$"#, false, Some(Port::AuthCode)),
     ("GET", r#"^\/api\/auth\/config$"#, false, Some(Port::AuthConfig)),
-    ("GET", r#"^\/api\/auth\/google\/start$"#, false, None),
-    ("GET", r#"^\/api\/auth\/google\/callback$"#, false, None),
-    ("POST", r#"^\/api\/auth\/password\/reset$"#, false, None),
-    ("POST", r#"^\/api\/auth\/password\/set$"#, false, None),
-    ("POST", r#"^\/api\/auth\/signup$"#, false, None),
-    ("POST", r#"^\/api\/auth\/login$"#, false, None),
-    ("POST", r#"^\/api\/auth\/signout$"#, false, None),
-    ("GET", r#"^\/api\/auth\/me$"#, true, None),
-    ("GET", r#"^\/api\/auth\/gate$"#, true, None),
-    ("POST", r#"^\/api\/orgs$"#, true, None),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/members$"#, true, None),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/invites$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/invites$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/invites\/resend$"#, true, None),
-    ("PUT", r#"^\/api\/orgs\/([\w-]+)\/members\/([\w-]+)$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/members\/([\w-]+)\/deactivate$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/members\/([\w-]+)\/reactivate$"#, true, None),
-    ("POST", r#"^\/api\/invites\/accept$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/signoff$"#, true, None),
+    ("GET", r#"^\/api\/auth\/google\/start$"#, false, Some(Port::GoogleStart)),
+    ("GET", r#"^\/api\/auth\/google\/callback$"#, false, Some(Port::GoogleCallback)),
+    ("POST", r#"^\/api\/auth\/password\/reset$"#, false, Some(Port::PasswordReset)),
+    ("POST", r#"^\/api\/auth\/password\/set$"#, false, Some(Port::PasswordSet)),
+    ("POST", r#"^\/api\/auth\/signup$"#, false, Some(Port::Signup)),
+    ("POST", r#"^\/api\/auth\/login$"#, false, Some(Port::Login)),
+    ("POST", r#"^\/api\/auth\/signout$"#, false, Some(Port::Signout)),
+    ("GET", r#"^\/api\/auth\/me$"#, true, Some(Port::Me)),
+    ("GET", r#"^\/api\/auth\/gate$"#, true, Some(Port::Gate)),
+    ("POST", r#"^\/api\/orgs$"#, true, Some(Port::OrgCreate)),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/members$"#, true, Some(Port::Members)),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/invites$"#, true, Some(Port::Invites)),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/invites$"#, true, Some(Port::Invite)),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/invites\/resend$"#, true, Some(Port::InviteResend)),
+    ("PUT", r#"^\/api\/orgs\/([\w-]+)\/members\/([\w-]+)$"#, true, Some(Port::SetRole)),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/members\/([\w-]+)\/deactivate$"#, true, Some(Port::Deactivate)),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/members\/([\w-]+)\/reactivate$"#, true, Some(Port::Reactivate)),
+    ("POST", r#"^\/api\/invites\/accept$"#, true, Some(Port::InviteAccept)),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/signoff$"#, true, Some(Port::Signoff)),
     ("GET", r#"^\/api\/orgs\/([\w-]+)\/records\/([a-z]+)$"#, true, None),
     ("GET", r#"^\/api\/orgs\/([\w-]+)\/records\/([a-z]+)\/([\w.:-]+)$"#, true, None),
     ("PUT", r#"^\/api\/orgs\/([\w-]+)\/records\/([a-z]+)\/([\w.:-]+)$"#, true, None),
@@ -246,6 +290,20 @@ impl Route {
     pub fn matches(&self, path: &str) -> bool {
         self.re.is_match(path.as_bytes())
     }
+    /// `m`: the whole match and the capture groups (`''` for a group that did not take part).
+    pub fn captures(&self, path: &str) -> Vec<String> {
+        self.re
+            .captures(path.as_bytes())
+            .map_or_else(Vec::new, |c| {
+                c.iter()
+                    .map(|g| {
+                        g.map_or_else(String::new, |g| {
+                            String::from_utf8_lossy(g.as_bytes()).into_owned()
+                        })
+                    })
+                    .collect()
+            })
+    }
 }
 
 /// Compiles [`NODE_ROUTES`]; an error names a pattern the regex engine refuses.
@@ -269,10 +327,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_pattern_compiles_and_two_are_ported() {
+    fn every_pattern_compiles_and_24_are_ported() {
         let r = compile().unwrap();
         assert_eq!(r.len(), 204);
-        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 2);
+        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 24);
+        let set_role = r.iter().find(|x| x.port == Some(Port::SetRole)).unwrap();
+        assert_eq!(
+            set_role.captures("/api/orgs/7/members/u-1"),
+            vec!["/api/orgs/7/members/u-1", "7", "u-1"]
+        );
         let first = |m: &str, p: &str| {
             r.iter()
                 .find(|x| x.method == m && x.matches(p))

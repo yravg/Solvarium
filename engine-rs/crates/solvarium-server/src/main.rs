@@ -64,8 +64,8 @@ async fn serve(file: Option<String>) -> Result<(), Box<dyn std::error::Error>> {
     let build = config::build_info(&root, &env)?;
     let database = db::Db::open(&target)?;
     migrate::migrate(&database, &config::migrations_dir(&root)).await?;
-    if env.get("SOLV_DEMO_USERS").is_some_and(|v| v == "1") {
-        eprintln!("demo users refused: not ported to Rust yet (the auth slice seeds them)");
+    if let Some(refused) = solvarium_server::auth::seed_demo_users(&database, &env).await? {
+        eprintln!("demo users refused: {refused}");
     }
     let (port, version) = (cfg.port, build.version.clone());
     let app = Arc::new(pipeline::App::new(cfg, build, database)?);

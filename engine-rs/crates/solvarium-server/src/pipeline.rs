@@ -6,17 +6,20 @@
 //! an empty body); the handler; 200 through `send` (JSON, `no-store`, security headers, gzip over 1024 UTF-16 units when the client
 //! accepts it). An `HttpError` answers its status and `{ error, ...extra }`; anything else 500 `Server error.` (details in the log only).
 //! A route Node has and Rust does not answers 501 `Not ported to Rust yet.` at the handler step.
-//! Inert in slice 0 (they need data of later slices): the user lookup ([`session::user_for`] answers none, auth slice); the post-handler
-//! hooks `webhooks.around`, the `ORG_WRITE` change event and `usage.track` (no ported route writes an organisation or has a user);
-//! streamed, HTML and file replies (no ported route makes one). The tenant host and the per-e-mail limit run in full.
+//! The user of a signed-in route comes from [`crate::auth::Auth::user_for`] (the sessions table); `usage.track` counts each
+//! signed-in success. Inert until later slices: `webhooks.around` (fires on record-version and audit paths only), the `ORG_WRITE`
+//! change event (reaches open event streams only) and streamed, HTML and file replies (no ported route makes one). The tenant
+//! host and the per-e-mail limit run in full. A bodyless reply (the Google callback's 302) has the security headers only.
 //! Known differences (JSON bodies Node accepts and serde_json refuses with 400): a lone UTF-16 surrogate escape, a number beyond f64,
 //! nesting deeper than 128.
 
+use crate::auth::{self, Auth, User};
 use crate::config::{BuildInfo, Config};
 use crate::db::Db;
 use crate::hardening::{self, Limiter, Rules};
-use crate::routes::{self, Port, Route};
-use crate::session::{self, User};
+use crate::mail::Mailer;
+use crate::routes::{self, Route};
+use crate::session;
 use crate::{guard, js, migrate, tenant};
 use axum::body::Body;
 use axum::extract::{ConnectInfo, State};
@@ -47,20 +50,38 @@ pub struct App {
     rules: Rules,
     /// The limiter of the per-address and per-e-mail rules.
     pub limiter: Limiter,
+    /// Accounts, sessions, organisations (`createAuth`).
+    pub auth: Arc<Auth>,
     /// `Date.now()`; tests replace it.
     pub clock: fn() -> i64,
 }
 
 impl App {
-    /// Compiles the route table and the rules; an error names a pattern the regex engine refuses.
-    pub fn new(config: Config, build: BuildInfo, db: Db) -> Result<App, regex::Error> {
+    /// Compiles the route table and the rules and picks the mailer; an error names a pattern the regex engine refuses or the mail
+    /// setting `mailerFromEnv` refuses.
+    pub fn new(config: Config, build: BuildInfo, db: Db) -> Result<App, String> {
+        let [provider, key, from] = &config.mail;
+        let mailer = Mailer::from_env(provider.as_deref(), key.as_deref(), from.as_deref())?;
+        let site = if config.app_url.is_empty() {
+            "http://localhost:33033"
+        } else {
+            config.app_url.as_str()
+        };
+        let auth = Arc::new(Auth::new(
+            config.signup_invite,
+            &config.admins,
+            site,
+            &config.brand,
+            mailer,
+        ));
         Ok(App {
             config,
             build,
             db,
-            routes: routes::compile()?,
-            rules: Rules::compile()?,
+            routes: routes::compile().map_err(|e| e.to_string())?,
+            rules: Rules::compile().map_err(|e| e.to_string())?,
             limiter: Limiter::default(),
+            auth,
             clock: migrate::now_ms,
         })
     }
@@ -84,12 +105,18 @@ pub struct Ctx {
     pub tenant: Option<String>,
     /// `res.secureCookie`: `"; Secure"` or `""`.
     pub secure_cookie: &'static str,
+    /// `new URL(req.url).searchParams` in order.
+    pub query: Vec<(String, String)>,
+    /// `String(req.headers.cookie || '')`.
+    pub cookie: String,
 }
 
 /// A refusal (`HttpError`) or a failure (anything else: 500).
 #[derive(Debug)]
-enum Fail {
+pub(crate) enum Fail {
+    /// `HttpError(status, message)`
     Http { status: u16, message: String },
+    /// Anything else: 500 `Server error.`, the text goes to the log.
     Internal(String),
 }
 
@@ -100,17 +127,17 @@ fn http(status: u16, message: &str) -> Fail {
     }
 }
 
-/// A JSON answer before `send` (status, body text, extra headers).
-struct Reply {
-    status: u16,
-    body: String,
-    headers: Vec<(&'static str, String)>,
+/// An answer before `send`: status, the JSON body text (`None`: a bodyless redirect with the security headers only), extra headers.
+pub(crate) struct Reply {
+    pub(crate) status: u16,
+    pub(crate) body: Option<String>,
+    pub(crate) headers: Vec<(&'static str, String)>,
 }
 
 fn error(status: u16, message: &str) -> Reply {
     Reply {
         status,
-        body: js::object(vec![("error".into(), json!(message))]),
+        body: Some(js::object(vec![("error".into(), json!(message))])),
         headers: vec![],
     }
 }
@@ -220,7 +247,7 @@ async fn run(app: &App, req: Request<Body>, remote: Option<String>) -> Result<Re
             ]);
             return Ok(Reply {
                 status: 429,
-                body,
+                body: Some(body),
                 headers: vec![("retry-after", wait.to_string())],
             });
         }
@@ -307,7 +334,7 @@ async fn run(app: &App, req: Request<Body>, remote: Option<String>) -> Result<Re
             ]);
             return Ok(Reply {
                 status: 429,
-                body,
+                body: Some(body),
                 headers: vec![("retry-after", wait.to_string())],
             });
         }
@@ -318,7 +345,8 @@ async fn run(app: &App, req: Request<Body>, remote: Option<String>) -> Result<Re
     let malformed = |e: js::UriError| Fail::Internal(format!("{e} (sm_session cookie)"));
     let user = if route.signed_in {
         let s = session::session_of(headers).map_err(malformed)?;
-        session::user_for(&app.db, s.as_deref())
+        app.auth
+            .user_for(&app.db, s.as_deref())
             .await
             .map_err(|e| Fail::Internal(e.to_string()))?
     } else {
@@ -332,51 +360,61 @@ async fn run(app: &App, req: Request<Body>, remote: Option<String>) -> Result<Re
         None if method == "GET" || stream.0.is_none() => json!({}),
         None => body_of(stream.0.take()).await?,
     };
+    let query: Vec<(String, String)> = url
+        .query_pairs()
+        .map(|(k, v)| (k.into_owned(), v.into_owned()))
+        .collect();
     let ctx = Ctx {
         body,
         user,
         session: session::session_of(headers).map_err(malformed)?,
         tenant: tenant_id,
         secure_cookie,
+        query,
+        cookie: js::node_header(headers, "cookie").unwrap_or_default(),
     };
     let Some(port) = route.port else {
         return Err(http(501, NOT_PORTED));
     };
-    let out = answer(app, port, &ctx);
-    // webhooks.around, the ORG_WRITE change event and usage.track wrap here once a ported route writes an organisation or has a user
-    Ok(Reply {
-        status: 200,
-        body: out,
-        headers: vec![],
-    })
+    let captures = route.captures(path);
+    let out = crate::handlers::answer(app, port, &ctx, &captures).await?;
+    // webhooks.around fires only on record-version and audit paths, and the ORG_WRITE change event only reaches open event
+    // streams: neither has a ported route or a stream yet (slices 2, 6, 7). usage.track counts here; it never fails a request.
+    if let Some(u) = &ctx.user {
+        let day = migrate::iso_from_ms(migrate::now_ms())
+            .get(..10)
+            .unwrap_or("")
+            .to_string();
+        let org_q = query_of(&ctx.query, "org");
+        if let Err(e) = auth::track_usage(&app.db, method, path, org_q, u, &day).await {
+            eprintln!("{e}");
+        }
+    }
+    Ok(out)
 }
 
-/// The ported handlers.
-fn answer(app: &App, port: Port, _ctx: &Ctx) -> String {
-    match port {
-        Port::Health => js::object(vec![
-            ("ok".into(), json!(true)),
-            ("version".into(), json!(app.build.version)),
-            ("commit".into(), json!(app.build.commit)),
-        ]),
-        Port::AuthConfig => js::object(vec![("google".into(), json!(app.config.google))]),
-    }
+fn query_of<'a>(q: &'a [(String, String)], k: &str) -> Option<&'a str> {
+    q.iter().find(|(n, _)| n == k).map(|(_, v)| v.as_str())
 }
 
 /// `send(res, status, data, headers)`: JSON, `no-store`, the security headers, gzip over 1024 UTF-16 units when accepted.
 fn send(app: &App, accept_encoding: &str, r: Reply) -> Response<Body> {
     let mut b = Response::builder()
-        .status(StatusCode::from_u16(r.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR))
-        .header("content-type", "application/json; charset=utf-8")
-        .header("cache-control", "no-store");
+        .status(StatusCode::from_u16(r.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR));
+    if r.body.is_some() {
+        b = b
+            .header("content-type", "application/json; charset=utf-8")
+            .header("cache-control", "no-store");
+    }
     for (k, v) in hardening::security_headers(app.config.production) {
         b = b.header(k, v);
     }
     for (k, v) in r.headers {
         b = b.header(k, v);
     }
-    let long = js::utf16_len(&r.body) > 1024;
-    let mut bytes = r.body.into_bytes();
+    let text = r.body.unwrap_or_default();
+    let long = js::utf16_len(&text) > 1024;
+    let mut bytes = text.into_bytes();
     if long && accepts_gzip(accept_encoding) {
         let mut gz = GzEncoder::new(Vec::new(), Compression::default());
         if let Ok(zipped) = gz.write_all(&bytes).and_then(|()| gz.finish()) {
@@ -446,6 +484,7 @@ mod tests {
             trust_proxy: false,
             google: false,
             base_domain: String::new(),
+            ..Config::default()
         };
         let app = App::new(
             c,
@@ -459,7 +498,7 @@ mod tests {
         let text = |n: usize, ch: &str| format!("\"{}\"", ch.repeat(n - 2));
         let reply = |body: String| Reply {
             status: 200,
-            body,
+            body: Some(body),
             headers: vec![],
         };
         let parts = |r: Response<Body>| {

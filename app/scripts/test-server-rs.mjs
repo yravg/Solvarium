@@ -7,7 +7,14 @@
 // Also: the Rust route table equals Node's handler.routes row by row, "not ported: N of M routes" (informational), and the shared
 // database: same schema from the same migration files, a Node-migrated file opens in Rust with nothing re-applied, and the reverse.
 // Step: { name, method, path, headers?, body? (JSON) | raw? (string / Buffer), as? (cookie-jar label), repeat?, mask?: [keys],
-//         expect? (the status Node must give) } or { name, sql } (run on both database files). Header values may use {host}.
+//         expect? (the status Node must give) } or { name, sql } (run on both database files) or { name, query } (its rows, ISO
+//         times and uuids masked, are the same in both files) or { name, mail: '<address>' } (the
+//         last mail to that address, codes and tokens masked, is the same text on both). Header values may use {host}. Strings in
+//         path, headers and body may use {mail:code|signin|reset|invite:<address>} (from that server's last mail to the address),
+//         {uid:<address>}, {org:<account name>} (from that server's database) and {session:<label>} (that jar's sm_session), so
+//         each server gets its own secrets and ids.
+// A scenario may export `cross` = [{ as, email, password }]: after the run, the other server opens each database file, signs in
+// with that password and reads /api/auth/me with the session the first server issued (formats equal byte for byte).
 // Every step gets its own X-Forwarded-For (the gate runs with SCHEDMATE_TRUST_PROXY=1) unless it sets one, so the address limits
 // trip only where a step means them to. Mail goes to the server log (MAIL_PROVIDER=console); the logs are kept per server.
 import { spawn, spawnSync } from 'node:child_process';
@@ -65,9 +72,9 @@ const freePort = () => new Promise((res, rej) => { const s = createServer(); s.o
 const nodeDb = join(tmp, 'node.db'), rsDb = join(tmp, 'rs.db');
 const live = [];
 
-function start(label, cmd, args, port) {
-  const child = spawn(cmd, args, { cwd: root, env: { ...env, PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'] });
-  const s = { label, child, port, host: `127.0.0.1:${port}`, log: [], jars: {} };
+function start(label, cmd, args, port, more = {}) {
+  const child = spawn(cmd, args, { cwd: root, env: { ...env, PORT: String(port), ...more }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const s = { label, child, port, host: `127.0.0.1:${port}`, log: [], jars: {}, db: args[args.length - 1] };
   child.stdout.on('data', (d) => s.log.push(String(d)));
   child.stderr.on('data', (d) => s.log.push(String(d)));
   live.push(s);
@@ -156,18 +163,56 @@ function keepCookies(s, label, r) {
   }
 }
 const jarOf = (s, label) => { const jar = label && s.jars[label]; return jar && jar.size ? [...jar].map(([k, v]) => `${k}=${v}`).join('; ') : null; };
+const q = (file, sql) => { const d = new DatabaseSync(file); try { return d.prepare(sql).all(); } finally { d.close(); } };
 function runSql(file, sql) { const d = new DatabaseSync(file); try { d.exec('PRAGMA busy_timeout = 5000;'); d.exec(sql); } finally { d.close(); } }
+
+// ---- per-server secrets and ids: {mail:<kind>:<address>}, {uid:<address>}, {org:<name>}
+const MAIL = { code: /sign-in code: (\d{6})/, signin: /login\?signin=([\w-]+)/, reset: /login\?reset=([\w-]+)/, invite: /login\?invite=([\w-]+)/ };
+const lastMail = (s, to) => { const all = s.log.join(''), at = all.lastIndexOf(`mail to ${to}\n`); return at < 0 ? null : all.slice(at).split(/\n(?=mail to |mail not configured)/)[0]; };
+const one = (file, sql, arg) => { const d = new DatabaseSync(file); try { return d.prepare(sql).get(arg); } finally { d.close(); } };
+async function fill(s, v) {
+  if (typeof v === 'string') {
+    let out = v;
+    for (const [all, kind, arg] of v.matchAll(/\{(mail:\w+|uid|org|session):([^}]+)\}/g)) {
+      let got;
+      if (kind === 'session') got = s.jars[arg]?.get('sm_session');
+      else if (kind === 'uid') got = one(s.db, 'SELECT id FROM users WHERE email = ?', arg)?.id;
+      else if (kind === 'org') got = one(s.db, 'SELECT id FROM accounts WHERE name = ? ORDER BY id DESC', arg)?.id;
+      else for (let i = 0; i < 50 && got === undefined; i++) { got = (MAIL[kind.slice(5)].exec(lastMail(s, arg) || '') || [])[1]; if (got === undefined) await sleep(40); }
+      out = out.replace(all, got === undefined ? '<missing>' : String(got));
+    }
+    return out;
+  }
+  if (Array.isArray(v)) return Promise.all(v.map((x) => fill(s, x)));
+  if (v && typeof v === 'object' && !Buffer.isBuffer(v)) return Object.fromEntries(await Promise.all(Object.entries(v).map(async ([k, x]) => [k, await fill(s, x)])));
+  return v;
+}
+const filled = async (s, st) => ({ ...st, path: await fill(s, st.path), headers: await fill(s, st.headers), body: await fill(s, st.body) });
+const maskMail = (m) => m && m.replace(/\b\d{6}\b/g, '<code>').replace(/=[\w-]{24,}/g, '=<token>');
 
 let n = 0, steps = 0, gaps = 0;
 async function step(st, nodeS, rsS) {
   if (st.sql) { runSql(nodeDb, st.sql); runSql(rsDb, st.sql); console.log(`SETUP ${st.name}`); return; }
+  if (st.query) {
+    steps++;
+    const [a, b] = [nodeDb, rsDb].map((f) => JSON.stringify(mask(q(f, st.query), [])));
+    ok(a === b, `${st.name}: ${JSON.parse(a).length} rows` + (a === b ? '' : ` -- Node / Rust differ:\n${a}\n${b}`));
+    return;
+  }
+  if (st.mail) {
+    steps++;
+    let a = null, b = null;
+    for (let i = 0; i < 50 && (!a || !b); i++) { a = lastMail(nodeS, st.mail); b = lastMail(rsS, st.mail); if (!a || !b) await sleep(40); }
+    ok(!!a && maskMail(a) === maskMail(b), `${st.name}: mail text` + (a && maskMail(a) === maskMail(b) ? '' : ` -- Node / Rust differ:\n${maskMail(a)}\n---\n${maskMail(b)}`));
+    return;
+  }
   for (let i = 0; i < (st.repeat || 1); i++) {
     const name = st.name + (st.repeat ? ` #${i + 1}` : ''), keys = st.mask || [];
     n++; steps++;
     const xff = `10.${(n >> 16) & 255}.${(n >> 8) & 255}.${n & 255}`;
     const extra = (s) => ({ 'x-forwarded-for': xff, ...(jarOf(s, st.as) ? { cookie: jarOf(s, st.as) } : {}) });
     let a, b;
-    try { a = await send(nodeS, st, extra(nodeS)); b = await send(rsS, st, extra(rsS)); } catch (e) { ok(false, `${name}: request failed: ${e.message}`); continue; }
+    try { a = await send(nodeS, await filled(nodeS, st), extra(nodeS)); b = await send(rsS, await filled(rsS, st), extra(rsS)); } catch (e) { ok(false, `${name}: request failed: ${e.message}`); continue; }
     keepCookies(nodeS, st.as, a); keepCookies(rsS, st.as, b);
     if (st.expect !== undefined && a.status !== st.expect) { ok(false, `${name}: Node answered ${a.status}, the scenario expects ${st.expect}`); continue; }
     if (!STRICT && b.status === 501 && b.raw.toString('utf8') === NOT_PORTED) { gaps++; console.log(`GAP   ${name} (Node ${a.status}; route not ported to Rust yet)`); continue; }
@@ -183,8 +228,10 @@ const startLine = (s) => (s.log.join('').match(/^Solvarium API .* on :\d+ \(sqli
 ok(startLine(nodeS) !== '' && startLine(nodeS) === startLine(rsS), `start line: ${startLine(rsS) || '(none)'}`);
 
 const dir = join(here, 'server-rs');
+const cross = [];
 for (const f of readdirSync(dir).filter((x) => x.endsWith('.mjs')).sort()) {
-  const scenario = (await import(pathToFileURL(join(dir, f)).href)).default;
+  const mod = await import(pathToFileURL(join(dir, f)).href), scenario = mod.default;
+  cross.push(...(mod.cross || []));
   if (!ok(Array.isArray(scenario), `${f}: exports an array of steps`)) continue;
   console.log(`\n— ${f} (${scenario.length} steps) —`);
   for (const st of scenario) await step(st, nodeS, rsS);
@@ -193,7 +240,6 @@ for (const f of readdirSync(dir).filter((x) => x.endsWith('.mjs')).sort()) {
 // ---- the shared database
 console.log('\n— shared database —');
 await stop(nodeS); await stop(rsS);
-const q = (file, sql) => { const d = new DatabaseSync(file); try { return d.prepare(sql).all(); } finally { d.close(); } };
 const schema = (file) => JSON.stringify(q(file, "SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name"));
 const rows = (file) => JSON.stringify(q(file, 'SELECT name, at FROM schema_migrations ORDER BY name'));
 const ids = migrationIds();
@@ -201,11 +247,66 @@ const names = (file) => q(file, 'SELECT name FROM schema_migrations ORDER BY nam
 ok(JSON.stringify(names(rsDb)) === JSON.stringify(ids) && JSON.stringify(names(nodeDb)) === JSON.stringify(ids), `both recorded the same ${ids.length} migration files in schema_migrations`);
 ok(schema(nodeDb) === schema(rsDb), `same schema from the same files (${q(rsDb, "SELECT 1 FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'").length} tables, indexes and triggers)`);
 const nodeBefore = rows(nodeDb);
+// the accounts one server made work on the other: password hash (scrypt), session hash (SHA-256) and user rows
+async function crossCheck(other, first, what) {
+  for (const c of cross) {
+    const me = { method: 'GET', path: '/api/auth/me', headers: { cookie: jarOf(first, c.as) || '' } };
+    const r1 = await send(other, me), u1 = JSON.parse(r1.raw.toString('utf8') || '{}').user;
+    ok(r1.status === 200 && u1 && u1.email === c.email, `${what}: the session ${first.label} issued to ${c.email} is valid on ${other.label} (${r1.status})`);
+    const login = { method: 'POST', path: '/api/auth/login', body: { email: c.email, password: c.password }, headers: { 'x-forwarded-for': '10.250.0.' + cross.indexOf(c) } };
+    const r2 = await send(other, login), u2 = JSON.parse(r2.raw.toString('utf8') || '{}').user;
+    ok(r2.status === 200 && u2 && u2.email === c.email && u2.id === u1?.id, `${what}: ${other.label} signs ${c.email} in with the password hashed by ${first.label} (${r2.status})`);
+  }
+}
 const rsOnNode = start('rust on node.db', bin, [nodeDb], await freePort());
-if (await ready(rsOnNode)) { await stop(rsOnNode); ok(rows(nodeDb) === nodeBefore, `a database migrated by Node opens in Rust: 0 of ${ids.length} migrations re-applied`); }
+if (await ready(rsOnNode)) { await crossCheck(rsOnNode, nodeS, 'Node -> Rust'); await stop(rsOnNode); ok(rows(nodeDb) === nodeBefore, `a database migrated by Node opens in Rust: 0 of ${ids.length} migrations re-applied`); }
 const rsBefore = rows(rsDb);
 const nodeOnRs = start('node on rs.db', process.execPath, ['--no-warnings', join(root, 'server', 'index.mjs'), rsDb], await freePort());
-if (await ready(nodeOnRs)) { await stop(nodeOnRs); ok(rows(rsDb) === rsBefore, `a database migrated by Rust opens in Node: 0 of ${ids.length} migrations re-applied`); }
+if (await ready(nodeOnRs)) { await crossCheck(nodeOnRs, rsS, 'Rust -> Node'); await stop(nodeOnRs); ok(rows(rsDb) === rsBefore, `a database migrated by Rust opens in Node: 0 of ${ids.length} migrations re-applied`); }
+
+// ---- a second pair with invite-only sign-up and an instance admin: the refusals the main env cannot reach
+console.log('\n— invite-only sign-up, instance admin —');
+{
+  const more = { SCHEDMATE_SIGNUP: 'invite', SCHEDMATE_ADMIN_EMAILS: ' Admin@Auth.test ,' };
+  const [ns, rs] = [start('node invite', process.execPath, ['--no-warnings', join(root, 'server', 'index.mjs'), join(tmp, 'inv-node.db')], await freePort(), more),
+    start('rust invite', bin, [join(tmp, 'inv-rs.db')], await freePort(), more)];
+  if ((await ready(ns)) && (await ready(rs))) {
+    const PW = 'Correct-Horse-9';
+    for (const st of [
+      { name: 'invite-only: sign-up refused', method: 'POST', path: '/api/auth/signup', body: { email: 'new@auth.test', password: PW, orgName: 'N' }, expect: 403 },
+      { name: 'invite-only: link to an unknown address sends nothing', method: 'POST', path: '/api/auth/link', body: { email: 'new@auth.test' }, expect: 200 },
+    ]) await step(st, ns, rs);
+    await sleep(200);
+    ok(lastMail(ns, 'new@auth.test') === null && lastMail(rs, 'new@auth.test') === null, 'invite-only: no mail to an address that may not join');
+    for (const st of [
+      { name: 'invite-only: an admin signs up', method: 'POST', path: '/api/auth/signup', as: 'adm', body: { email: 'admin@auth.test', password: PW, orgName: 'Admin Org' }, expect: 200 },
+      { name: 'invite-only: gate says admin', method: 'GET', path: '/api/auth/gate', as: 'adm', expect: 200 },
+      { name: 'invite-only: invite new', method: 'POST', path: '/api/orgs/{org:Admin Org}/invites', as: 'adm', body: { email: 'new@auth.test' }, expect: 200 },
+      { name: 'invite-only: the invited may not sign up', method: 'POST', path: '/api/auth/signup', body: { email: 'new@auth.test', password: PW, orgName: 'N' }, expect: 403 },
+      { name: 'invite-only: the invited signs in by link', method: 'POST', path: '/api/auth/link', body: { email: 'new@auth.test' }, expect: 200 },
+      { name: 'invite-only: link sign-in creates the invited account', method: 'POST', path: '/api/auth/signin', as: 'new', body: { token: '{mail:signin:new@auth.test}' }, expect: 200 },
+      { name: 'invite-only: an uninvited code sign-in', method: 'POST', path: '/api/auth/code', body: { email: 'stranger@auth.test', code: '123456' }, expect: 401 },
+    ]) await step(st, ns, rs);
+  }
+  await stop(ns); await stop(rs);
+}
+
+// ---- demo users (SOLV_DEMO_USERS=1): the same accounts, and the same refusals
+console.log('\n— demo users —');
+for (const [why, more] of [['seeded', {}], ['NODE_ENV=production', { NODE_ENV: 'production' }], ['APP_URL is not local', { APP_URL: 'https://app.example.com' }]]) {
+  const pair = [];
+  for (const [label, cmd, pre] of [['node', process.execPath, ['--no-warnings', join(root, 'server', 'index.mjs')]], ['rust', bin, []]]) {
+    const file = join(tmp, `demo-${label}-${pair.length}-${why.replace(/\W+/g, '')}.db`);
+    const s = start(`${label} demo`, cmd, [...pre, file], await freePort(), { SOLV_DEMO_USERS: '1', ...more });
+    if (!(await ready(s))) { pair.push(null); continue; }
+    const login = await send(s, { method: 'POST', path: '/api/auth/login', body: { email: 'demo1@solvarium.test', password: 'solvarium-demo-ok' }, headers: { 'x-forwarded-for': '10.251.0.1' } });
+    const refused = (s.log.join('').match(/^demo users refused: .*$/m) || [''])[0];
+    const orgs = q(file, "SELECT a.name, m.role, a.trial_ends_at IS NOT NULL AS trial FROM accounts a JOIN members m ON m.account_id = a.id JOIN users u ON u.id = m.user_id WHERE u.email LIKE 'demo%' ORDER BY a.name");
+    pair.push(JSON.stringify({ status: login.status, refused, orgs }));
+    await stop(s);
+  }
+  ok(pair[0] && pair[0] === pair[1], `demo users, ${why}: ${pair[1]}` + (pair[0] === pair[1] ? '' : ` -- Node: ${pair[0]}`));
+}
 const cli = spawnSync(process.execPath, ['--no-warnings', join(root, 'server', 'db', 'migrate.mjs'), rsDb], { encoding: 'utf8', env });
 ok(cli.stdout.trim() === 'applied: nothing (up to date)', `node server/db/migrate.mjs on the Rust database: ${cli.stdout.trim() || cli.stderr.trim()}`);
 
