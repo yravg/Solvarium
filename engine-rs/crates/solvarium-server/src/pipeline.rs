@@ -122,6 +122,8 @@ pub(crate) enum Fail {
     Http { status: u16, message: String },
     /// Anything else: 500 `Server error.`, the text goes to the log.
     Internal(String),
+    /// `HttpError(status, message, extra)`: `body` is the `{ error, ...extra }` JSON text (thrown, so usage.track does not count it).
+    Refused { status: u16, body: String },
 }
 
 fn http(status: u16, message: &str) -> Fail {
@@ -490,6 +492,11 @@ pub async fn handle(app: &App, req: Request<Body>, remote: Option<String>) -> Re
     let reply = match run(app, req, remote).await {
         Ok(r) => r,
         Err(Fail::Http { status, message }) => error(status, &message),
+        Err(Fail::Refused { status, body }) => Reply {
+            status,
+            body: Some(body),
+            headers: vec![],
+        },
         Err(Fail::Internal(m)) => {
             eprintln!("{m}"); // details stay in the server log, never in the response
             error(500, "Server error.")
