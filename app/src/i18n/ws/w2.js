@@ -549,6 +549,8 @@ const T = [
   ['ws.rb.fewer_rows', 'Show two rows', 'Tampilkan dua baris'],
   ['ws.rb.collapse', 'Fold the ribbon (Ctrl+F1)', 'Ciutkan pita perintah (Ctrl+F1)'],
   ['ws.rb.expand', 'Show the ribbon (Ctrl+F1)', 'Tampilkan pita perintah (Ctrl+F1)'],
+  ['ws.rb.scroll_left', 'Scroll ribbon left', 'Geser pita perintah ke kiri'],
+  ['ws.rb.scroll_right', 'Scroll ribbon right', 'Geser pita perintah ke kanan'],
   ['ws.rb.menus_hide', 'Hide the menus to the right', 'Sembunyikan menu ke kanan'],
   ['ws.rb.menus_show', 'Show the menus', 'Tampilkan menu'],
   ['ws.rb.menus_aria', 'Menus: the classic menus and the Features of this group', 'Menu: menu klasik dan Fitur grup ini'],

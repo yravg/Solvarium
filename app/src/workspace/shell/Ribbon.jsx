@@ -574,12 +574,12 @@ export function Ribbon({ app, v, tabs, extra, m }) {
     {slim ? flow : (
     // taste-ignore U02 toolbar click only closes peek; commands inside are buttons
     <div className="rb-scroll-wrap">
-      {scrollNav.left ? <button type="button" className="rb-scroll-btn left" data-testid="rb-scroll-left" aria-label="Scroll ribbon left" title="Scroll ribbon left" onClick={() => scrollRibbon(-1)}><G n="chevl" s={14} /></button> : null}
+      {scrollNav.left ? <button type="button" className="rb-scroll-btn left" data-testid="rb-scroll-left" aria-label={tr('ws.rb.scroll_left')} title={tr('ws.rb.scroll_left')} onClick={() => scrollRibbon(-1)}><G n="chevl" s={14} /></button> : null}
       <div ref={ribbonRef} className={'ribbon' + (rp.icons ? ' icons' : '')} data-testid="ribbon" data-mode={rp.icons ? 'icons' : 'ribbon'} data-group={gid} role="toolbar" aria-label={tr('ws.rb.aria', { group: tr('ws.hdr.g_' + gid) })} onContextMenu={(e) => { if (e.target.closest && e.target.closest('[data-pin]')) pinCm(e); else { e.preventDefault(); setTbAt({ x: e.clientX, y: e.clientY }); } }} onClick={(e) => { if (rp.peek && e.target.closest && e.target.closest('.rb-items .cmd:not(.rb-sub)')) setTimeout(() => setPeek(false), 0); }}>
         {flow}
         <Bars app={app} tabs={tabs} m={m} ctx={ctx} rp={rp} special={special} gid={gid} bars={bars} extra={extra} />
       </div>
-      {scrollNav.right ? <button type="button" className="rb-scroll-btn right" data-testid="rb-scroll-right" aria-label="Scroll ribbon right" title="Scroll ribbon right" onClick={() => scrollRibbon(1)}><G n="chevr" s={14} /></button> : null}
+      {scrollNav.right ? <button type="button" className="rb-scroll-btn right" data-testid="rb-scroll-right" aria-label={tr('ws.rb.scroll_right')} title={tr('ws.rb.scroll_right')} onClick={() => scrollRibbon(1)}><G n="chevr" s={14} /></button> : null}
     </div>
     )}
     {model ? <ModelSubs app={app} m={m} tabs={tabs} ctx={ctx} /> : null}
