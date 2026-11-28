@@ -19,11 +19,11 @@ Explorer: `shell-map.html`. MCP: `solv.catalog.shell` (`section=ux|navigation|fe
 
 | Part | Count / ids |
 |---|---|
-| Features | 482 |
+| Features | 484 |
 | Header groups | home, plan, schedule, analyse, report, assist, addins, community, teams, learn |
 | Menu groups | project, gantt, action, filter, calc, risk, reports, compare, view, window, help |
 | Left / right / bottom | wbs, obs, views, recent · 9 panes · 12 tabs |
 | Rail | nav, cat:plan, cat:resources, cat:cost, cat:risk, cat:control, cat:compare, cat:exchange, cat:automation, cat:workspace, cat:help |
 | Nav flows | Open a main screen; Open a feature window; Open from left favourites; Toggle Navigator (left panel); Inspect selection; Toggle chrome; Calculate / level; Open Settings (Orca-pattern page) |
 
-Generated 2026-11-19.
+Generated 2026-11-28.

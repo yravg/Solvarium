@@ -1,21 +1,21 @@
-# Handoff: Home Tab Open-Design & Interactive CLI Studio (Phase 0)
+# Handoff: Home Tab Open-Design & Interactive CLI Studio (P0-P6 done 2026-11-28)
 
 ## Continue prompt (paste into any agent)
 
 ```
 Repo: https://github.com/yravg/yravgSolvarium (branch main; this worktree pushes yravg/yravgsolvarium-agent-task to main).
 Read AGENTS.md, then:
-1. docs/handoff/home-opendesign.md (this file)
+1. docs/handoff/home-opendesign.md (this file: status rows 1-16, known failures, not checked)
 2. docs/requirements/home-opendesign.prd.md (approved 2026-11-28; every OD-Q1..OD-Q6 takes its recommendation)
-3. docs/roadmap/home-opendesign.md (P0 + P1 done; next P2)
-4. docs/architecture/home-opendesign-cores.md (contracts of the P1 cores, the PTY sidecar, the proxy and the 501 guard)
-Next step: Phase 2 (Open-Design landing, HomeModeBar, HomeLowerStrip 4 tabs, homeSide.js auto-hide wired into HomeTab.jsx,
-ws.home.od.* strings EN + ID incl. the keys homeCli.js already returns). Remove the three homeSide/homeWorkTabs/homeCli KEEP rows in
-app/scripts/check-dead.mjs as each module gets its first import.
-Run `node tools/coord.mjs status`, claim P2 files, failing test first.
-Checks before any commit: node tools/coord.mjs check --as <you>; npm run test:rules; npm run typecheck; npm run test:design-tokens;
-npm run test:home-od-core; npm run test:cli-pty (build the sidecar first: cargo build --release -p solvarium-cli-pty in engine-rs);
-npm run test:home-tab; npm run test:jsx-literals; npm run test:i18n-parity-rows; Playwright landing check at 1528 px and 1024 px.
+3. docs/architecture/home-opendesign-cores.md (contracts: cores, PTY sidecar, proxy, 501 guard, useCliTerminal)
+P0-P6 are done on main. Open items (none blocks a release): HOD-013 Skills toggles wait on the agent-doc-skills owner
+decisions D1-D4; a real Claude Code / Codex session with the solv.* MCP was not driven end to end (only the fake CLI);
+Windows .cmd shims and the Tauri desktop path were not run.
+Run `node tools/coord.mjs status`, claim your files, failing test first.
+Checks before any commit: node tools/coord.mjs check --as <you>; npm run test:home-od-core; npm run test:cli-pty
+(build first: cd engine-rs && cargo build --release -p solvarium-cli-pty); cargo test --release -p solvarium-cli-pty;
+npm run typecheck; npm run test:design-tokens; npm run test:jsx-literals; npm run test:i18n-parity-rows; npm run test:dead;
+browser: SOLV_CLI_PTY_FAKE=/bin/cat npx vite --port 33121 --strictPort, then UI_URL=http://127.0.0.1:33121 node scripts/test-home-od-ui.mjs (104/104).
 ```
 
 ---
@@ -38,7 +38,8 @@ npm run test:home-tab; npm run test:jsx-literals; npm run test:i18n-parity-rows;
 | 12 | P4 work area: Files screen F202 (granted folders, kind filters, Import check -> `app.importFile(file, { preview: true })`), Web preview F203 (http(s) only, sandboxed frame, Full/1280/820/390, zoom, reload, open in new tab), `+` in the existing Home pane (create new, F<n> search, Files), auto-open of F202 on the first chat at >= 1280 px unless the user hid it (OD-Q4), `/api/fs/list` + `/api/fs/read` inside grants only + What's new HOD-021 | done | `test:home-od-core` 23/23, `test:cli-pty` 7/7 (no `..` / symlink escape), `test-home-od-ui` 60/60 |
 | 13 | P4 deviations | noted | the work pane is the existing HUB-001 dock zone (its width, Hide, overlay < 1100 px, Pop out = Float are kept), not a new 42/58 split; Files is closable (closing counts as dismissing the auto-open); the P1 tab-model helpers duplicated the dock and were removed |
 | 14 | P5 CLI Terminal: Chat / CLI Terminal switch (local desk only, lazy `HomeCliTerminal.jsx` + `useCliTerminal.js` + `home-cli.css`), CLI + granted working folder (spawn refuses a cwd outside the grants, 403), sessions switcher, reconnect after reload (sessionStorage sid + SSE replay), slash chips, keys to the PTY, Copy, Send to Chat (`homePrefill`, never sends), no-CLI card with install commands + Rescan (`POST /api/agents/cli/rescan` restarts the idle sidecar), OD-Q6 `mcp: true` adds `--mcp-config` (Claude Code) / `-c mcp_servers.solv.*` (Codex) from the sidecar env only + What's new HOD-035 | done | cargo test 11/11 + clippy clean, `test:cli-pty` 7/7, `test-home-od-ui` 90/90 at 1528 and 1024 px with `SOLV_CLI_PTY_FAKE=/bin/cat` |
-| 15 | P6 audit matrix (EN/ID, dark/light, keyboard, offline, hosted 501) | open | next |
+| 15 | P6 audit matrix: Indonesian strings, keyboard (+ opens with focus in search, Esc returns focus, Enter on the mode switch), hosted 501 `local_only` and offline (no CLI switch / Folders / MCP chip, Files says local only), 1528 + 1280 + 1024 px, 0 page / console errors; dark = the global token filter (no raw colours, `test:design-tokens`) | done | `test-home-od-ui` 104/104 |
+| 16 | Full fast gate `npm run test:fast` | 20 of 676 fail | all 20 also fail on 91d8b8764 (before this session; checked one by one in a temp worktree) except `shell-map`, regenerated here and green; list under Known failures |
 
 ---
 
@@ -69,7 +70,9 @@ npm run test:home-tab; npm run test:jsx-literals; npm run test:i18n-parity-rows;
 
 ---
 
-## Known failures (not from this work, seen 2026-11-28 on macOS)
+## Known failures
+
+- `test:fast` failures that predate this work (also red on 91d8b8764): analysis-i18n, engine-wasm, engine-rs, pl7-import, security (viewer script hash), deploy (flock on macOS), pl3-collab, ws-c11-server, pl2-collab, surface, ws-c11, ws-c07, run-tests (test:ui-props), pl2-reports, p6-dates, home-drop, context-files, key-storage. (not from this work, seen 2026-11-28 on macOS)
 
 - `npm test`: `test:engine-rs` (goldens `airl.json`, `fields-finance.json`, `fields-risk.json` STALE: "the JS engine output changed") and `test:engine-wasm` (risk golden a20/pert/97.5). Engine code untouched here.
 - `test:run-tests`: "every single-file test:* npm script is a runner suite: test:ui-props" (script from 2026-11-15).

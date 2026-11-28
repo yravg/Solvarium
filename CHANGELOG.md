@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Home Open-Design (HOD): Home lower strip with Recent, Milestones, Health, Proposals and Demos; the side menu hides while a chat is open.
+- Home Open-Design (HOD): Local CLIs in the model picker, folder grants and the solv.* MCP chip (this computer only; a hosted server answers 501 local_only).
+- Home Open-Design (HOD): Work area: Files (F202) for granted folders with an import check, Web preview (F203), and a + that opens any F<n> screen.
+- Home Open-Design (HOD): CLI Terminal on Home: a real terminal for Claude Code, Codex, Gemini CLI or OpenCode in a granted folder, with sessions, reconnect, quick commands and Send to Chat.
 - Site canvas (F193) paints from a token layer (`app/src/site/tokens.js` / `tokens.css`), chrome text is at least 12 px, and the P6BP / P6 Mode / chat-shell design canvases build from the repo root. Tutorial workflow-motion scenarios score 100 (A) on the tastemaker scan.
 - Sync button in Project folders (Projects home and the F181 window): one click runs `tools/sync-records.py both` through `POST /api/records-sync` (`app/recordsync.mjs`, a dev / preview server plugin): laptop and VPS projects, versions and sessions are merged, the newer record wins, nothing is deleted. It answers only the laptop's own loopback (the VPS copy refuses), takes `status` or `both` only, runs one sync at a time, and shows the script output or the error in the page. CHANGELOG held by another session; taken over on owner rule 2026-11-03.
 - Projects not showing on the VPS or after sign-in: the page now says when the server's projects are slow to load or did not open, instead of silently showing the empty browser copy (`chooseStorage` returns `failed`). New `tools/sync-records.py` (`status` / `pull` / `push` / `both`, `selftest`): copies account records (projects, versions, scenarios, sessions, lessons) between the laptop and VPS API databases, newest `updated_at` wins per record, replaced rows saved to `app/.sync-backup/`. CHANGELOG.md taken over from the holder with owner approval (2026-11-09).
