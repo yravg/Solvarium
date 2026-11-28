@@ -60,7 +60,7 @@ comment, assert, print `PASS` / `FAIL` lines, exit 1 on any failure. No framewor
 
 - Optimiser quality: `bench.yml` (PSPLIB j30 / j60 / j120 vs `bench-optim.best.json`, fails when 1 % worse).
 - Wall-clock and size: `test:nfr-gates` (budgets, `NFR_SLACK=3` on shared runners, `NFR_BUDGETS=off` to skip timing),
-  `test:nfr-capacity` (100,000 activities), `test:singlefile-size` (3.6 MB). CI only, not in `npm test`.
+  `test:nfr-capacity` (100,000 activities), `test:singlefile-size` (prints the size; no byte limit). CI only, not in `npm test`.
 - A Rust port must not be slower than the JS it replaces on the capacity case; measure both and put the numbers in the commit.
 - A new budget: a number with a reason, slack for shared runners, a switch to skip timing.
 

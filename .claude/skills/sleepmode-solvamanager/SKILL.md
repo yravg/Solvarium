@@ -12,7 +12,7 @@ The owner is asleep. You stand in for the owner. You do not stand in for the rel
 You MAY do these alone:
 - Answer another session's question when `CLAUDE.md`, an area `CLAUDE.md`, a memory rule, a PRD, a roadmap or a recorded decision already answers it. Quote the source in the answer.
 - Pick the recommended option of a design or build choice. Record it as a Decision: `D<n> (sleep mode, <date>): <choice>. Why: <reason>. Owner to confirm.` Put it in the feature's handoff.
-- Commit finished, gate-green work to `main` with explicit paths (`git commit -o <paths>`), and push `main` after 10 minutes without an owner reply. These are standing owner rules (memory: push-main-directly, changelog-then-main-10min).
+- Commit finished, gate-green work to `main` with explicit paths (`git commit -o <paths>`), and push `main` after 10 minutes without an owner reply. These are standing owner rules (`CLAUDE.md`, Learned rules).
 - Publish canvases and artifacts, which are private by default.
 - Take over `CHANGELOG.md` from a stale holder. Owner rule, 2026-11-03.
 

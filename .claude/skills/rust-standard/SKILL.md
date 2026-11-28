@@ -38,13 +38,13 @@ Most units need two: `card-labelling` plus one of the others. Also follow `coord
 7. **Land early.** Commit each finished unit with its card footer, `git fetch && git rebase origin/main`, re-run the gate,
    `git push origin HEAD:main`. Never force push. Stage named files only.
 
-## This machine
+## The Windows desk (E:\devSchedule)
 
-- `npm` shim is broken: run `node scripts/<file>.mjs` from `app/` (each `test:<x>` script maps to `scripts/test-<x>.mjs`).
+- There the `npm` shim is broken: run `node scripts/<file>.mjs` from `app/` (each `test:<x>` script maps to `scripts/test-<x>.mjs`).
 - Rust: `~/.cargo/bin/cargo` (1.99.1, GNU host, default), MSVC toolchain only for the desktop crate. `cargo-miri` is
   installed; `cargo-deny`, `cargo-audit`, `cargo-nextest`, `cargo-semver-checks` are not.
 - Work in your own worktree (`git -C E:/devSchedule/Solvarium worktree add -b <branch> E:/devSchedule/wt-<name> origin/main`),
-  junction `app/node_modules` to the main checkout, keep `.checkpoints/<agent>.md` (global CLAUDE.md format).
+  junction `app/node_modules` to the main checkout, keep `.checkpoints/<agent>.md` with your current step and next step.
 
 ## Benchmark (2026-10-18): where we stand against the best Rust repos
 
