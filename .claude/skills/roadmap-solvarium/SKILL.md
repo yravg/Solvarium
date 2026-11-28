@@ -12,7 +12,7 @@ Where each fact lives (do not copy it elsewhere, read it from here):
 
 | Fact | Source |
 |---|---|
-| Plan, dates, gates, owner decisions, risks | Roadmap artifact: https://claude.ai/artifact/DeTvLBHAU8RfP7d5NRk6sa (read with the Artifact tool, `action: "read"`; boards Main, Timeline, Sprint1, Cadence, Risks) |
+| Plan, dates, gates, owner decisions, risks | Roadmap artifact, owner view: https://claude.ai/artifact/DeTvLBHAU8RfP7d5NRk6sa (Claude sessions read it with the Artifact tool, `action: "read"`; boards Main, Timeline, Sprint1, Cadence, Risks). It has no repo copy yet: other agents take Now and the next gate from `STATE.md` and the PRD coverage table |
 | Live cards, claims, progress | `docs/handoff/open-tickets.md` and `node tools/coord.mjs status` |
 | Requirement status | `docs/requirements/planlabai.prd.md` coverage table. It is the one status source, not the canvas |
 | Current facts | `STATE.md` (under 40 lines) |
@@ -23,7 +23,7 @@ Where each fact lives (do not copy it elsewhere, read it from here):
 ## 1. Sync (start of session)
 
 1. `bash tools/session-start.sh`, then read `STATE.md` and the newest `HANDOFF.md` sections.
-2. Read the roadmap artifact. Note: today's sprint, the next gate, the Now list, owner decisions due.
+2. Read the roadmap artifact (agents without the Artifact tool: `STATE.md` and the PRD coverage table). Note: today's sprint, the next gate, the Now list, owner decisions due.
 3. Read `docs/handoff/open-tickets.md` for leftover work.
 4. `node tools/coord.mjs status`, then claim your files. Never touch another agent's claimed files.
 5. State in one line: sprint, next gate and date, the card you take. Work on Now only. If the task is not in Now, say so and ask the owner or the manager.
