@@ -11,15 +11,15 @@
 //         times and uuids masked, are the same in both files) or { name, mail: '<address>' } (the
 //         last mail to that address, codes and tokens masked, is the same text on both). Header values may use {host}. Strings in
 //         path, headers and body may use {mail:code|signin|reset|invite:<address>} (from that server's last mail to the address),
-//         {uid:<address>}, {org:<account name>} (from that server's database) and {session:<label>} (that jar's sm_session), so
+//         {uid:<address>}, {org:<account name>}, {sql:<query>} (first column; from that server's database) and {session:<label>} (that jar's sm_session), so
 //         each server gets its own secrets and ids.
 // Outbound HTTPS (RS-SVC.3b): Node hardcodes the resend / postmark / Google token URLs and has no override, so neither server can be
 // pointed at a fake from outside. Instead app/scripts/server-rs/outbound.json holds the exact wire requests and the callback outcomes:
 // here Node's own code (mail.mjs over fetchTransport, the Google callback of createApp over global fetch) runs in-process against a
 // local fake with only the provider host swapped, and must equal the file (WRITE_OUTBOUND=1 rewrites it from Node); then
 // `cargo test --release --test outbound` sends Rust's requests to its own local fake and checks them against the same file.
-// A scenario may export `cross` = [{ as, email, password }]: after the run, the other server opens each database file, signs in
-// with that password and reads /api/auth/me with the session the first server issued (formats equal byte for byte).
+// A scenario may export `cross` = [{ as, email, password, reads? }]: after the run, the other server opens each database file, signs in with
+// that password and reads /api/auth/me with the first server's session (equal byte for byte); reads [{ keep, path }] must equal the step with that `keep`.
 // Every step gets its own X-Forwarded-For (the gate runs with SCHEDMATE_TRUST_PROXY=1) unless it sets one, so the address limits
 // trip only where a step means them to. Mail goes to the server log (MAIL_PROVIDER=console); the logs are kept per server.
 import { spawn, spawnSync } from 'node:child_process';
@@ -142,11 +142,11 @@ function send(s, step, extra = {}) {
 // ---- comparison
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const TOKEN = /^[A-Za-z0-9_-]{24,}$/;
+const TOKEN = /^[A-Za-z0-9_-]{24,}$/, RIDS = /\b[a-z][0-9a-f]{16}\b/g, UUIDS = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 const digits = (v) => (typeof v === 'number' ? 'N' : typeof v === 'string' ? v.replace(/\d+/g, 'N') : v);
 function mask(v, keys, key) {
   if (key !== undefined && keys.includes(key)) return digits(v);
-  if (typeof v === 'string') return ISO.test(v) ? '<iso>' : UUID.test(v) ? '<uuid>' : TOKEN.test(v) ? '<token>' : v;
+  if (typeof v === 'string') return ISO.test(v) ? '<iso>' : UUID.test(v) ? '<uuid>' : TOKEN.test(v) ? '<token>' : v.replace(UUIDS, '<uuid>').replace(RIDS, '<rid>');
   if (Array.isArray(v)) return v.map((x) => mask(x, keys));
   if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, mask(x, keys, k)]));
   return v;
@@ -204,11 +204,12 @@ const one = (file, sql, arg) => { const d = new DatabaseSync(file); try { return
 async function fill(s, v) {
   if (typeof v === 'string') {
     let out = v;
-    for (const [all, kind, arg] of v.matchAll(/\{(mail:\w+|uid|org|session):([^}]+)\}/g)) {
+    for (const [all, kind, arg] of v.matchAll(/\{(mail:\w+|uid|org|session|sql):([^}]+)\}/g)) {
       let got;
       if (kind === 'session') got = s.jars[arg]?.get('sm_session');
       else if (kind === 'uid') got = one(s.db, 'SELECT id FROM users WHERE email = ?', arg)?.id;
       else if (kind === 'org') got = one(s.db, 'SELECT id FROM accounts WHERE name = ? ORDER BY id DESC', arg)?.id;
+      else if (kind === 'sql') got = Object.values(q(s.db, arg)[0] || {})[0] ?? undefined;
       else for (let i = 0; i < 50 && got === undefined; i++) { got = (MAIL[kind.slice(5)].exec(lastMail(s, arg) || '') || [])[1]; if (got === undefined) await sleep(40); }
       out = out.replace(all, got === undefined ? '<missing>' : String(got));
     }
@@ -245,6 +246,7 @@ async function step(st, nodeS, rsS) {
     let a, b;
     try { a = await send(nodeS, await filled(nodeS, st), extra(nodeS)); b = await send(rsS, await filled(rsS, st), extra(rsS)); } catch (e) { ok(false, `${name}: request failed: ${e.message}`); continue; }
     keepCookies(nodeS, st.as, a); keepCookies(rsS, st.as, b);
+    if (st.keep) { (nodeS.kept ||= {})[st.keep] = a; (rsS.kept ||= {})[st.keep] = b; }
     if (st.expect !== undefined && a.status !== st.expect) { ok(false, `${name}: Node answered ${a.status}, the scenario expects ${st.expect}`); continue; }
     if (!STRICT && b.status === 501 && b.raw.toString('utf8') === NOT_PORTED) { gaps++; console.log(`GAP   ${name} (Node ${a.status}; route not ported to Rust yet)`); continue; }
     const diff = differences(view(a, keys), view(b, keys));
@@ -379,6 +381,11 @@ async function crossCheck(other, first, what) {
     const login = { method: 'POST', path: '/api/auth/login', body: { email: c.email, password: c.password }, headers: { 'x-forwarded-for': '10.250.0.' + cross.indexOf(c) } };
     const r2 = await send(other, login), u2 = JSON.parse(r2.raw.toString('utf8') || '{}').user;
     ok(r2.status === 200 && u2 && u2.email === c.email && u2.id === u1?.id, `${what}: ${other.label} signs ${c.email} in with the password hashed by ${first.label} (${r2.status})`);
+    for (const r of c.reads || []) {
+      const got = await send(other, { method: 'GET', path: await fill(first, r.path), headers: { cookie: jarOf(first, c.as) || '' } }), was = first.kept?.[r.keep];
+      const diff = was ? differences(view(got, r.mask || []), view(was, r.mask || [])) : ['no kept answer ' + r.keep];
+      ok(diff.length === 0, `${what}: ${other.label} reads ${r.keep} as ${first.label} answered it (${got.status})` + (diff.length ? ' -- ' + diff.join(' | ') : ''));
+    }
   }
 }
 const rsOnNode = start('rust on node.db', bin, [nodeDb], await freePort());
