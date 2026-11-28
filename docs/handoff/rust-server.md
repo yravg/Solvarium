@@ -9,7 +9,7 @@ Read first: CLAUDE.md, server/CLAUDE.md, docs/roadmap/rust-server.md, this file,
 engine-rs/crates/solvarium-server/src/pipeline.rs, src/handlers.rs, src/routes.rs, src/jsvalue.rs, src/outbound.rs,
 app/scripts/test-server-rs.mjs, app/scripts/server-rs/*.mjs.
 Next step: the first open slice in the roadmap table that no worker holds (node tools/coord.mjs status shows the claims):
-today slice 9 (ai + chat + recreate), then 10 (pdf), 11 (scripts + sandbox), 12 (mcp + engine + spider + transport + cli),
+today 10 (pdf) + 11 (scripts + sandbox) + the 3 connector run routes, unless 7, 8, 9 are unfinished on their branches, 12 (mcp + engine + spider + transport + cli),
 13 (PostgreSQL backend), 14 (bridge/). Per slice: a Port per route in routes.rs, one arm per module at the end of
 handlers::answer, the module in its own file, a scenario file app/scripts/server-rs/<nn>-<area>.mjs (happy path, every
 refusal, a cross read through the shared database), JSON through crate::jsvalue, calls out through crate::outbound.
@@ -24,6 +24,9 @@ Orca run (run_941209dfd51e); the run is a convenience, the repo holds every fact
 
 ## Status
 
+Run stopped 2026-11-28 on the usage limit: slices 7, 8, 9 were in progress on branches yravg/rs-s5, yravg/rs-s2 and
+yravg/rust-server; check them for commits not yet on main before starting those slices again. Slices 10 + 11 were not started.
+
 | Slice | State | Commit | Evidence |
 |---|---|---|---|
 | 0 foundation (RS-SVC.2): pipeline, db layer, shared migrations, GET /health, GET /api/auth/config, parity gate, api:rs | done, on main | 1152f31f, 94a8f1d9 | test:server-rs 55 PASS / 0 FAIL / 5 GAP (3 runs); cargo test 30 passed; clippy and doc clean |
@@ -33,11 +36,13 @@ Orca run (run_941209dfd51e); the run is a convenience, the repo holds every fact
 | 5 operator + releases + licence + ops (RS-SVC.5): operator read, support GET / PUT, licence status / check (ed25519-dalek), release feed, GET /api/ops/security, GET /ops (usage page through ops::html_reply) | done, on main | c2f9d59b | test:server-rs 403 of 403 compared, 0 FAIL, also strict; not ported 165 of 204; cargo test 62; Node suites server, operator, releases (26), licence (32), usage, audit, account green |
 | 2 records + project access + folders (RS-SVC.6): 13 routes; Fail::Refused keeps 402 / 409 refusals out of usage_daily (a parity bug the combined gate found) | done, on main | 40d5e9a0 | test:server-rs 544 steps, 599 PASS, 0 FAIL, also strict; 10 records cross reads; not ported 152 of 204; cargo test 66 |
 | JSON fold (RS-SVC.7): ojson.rs, jsval.rs and routes/jsvalue.rs folded into src/jsvalue.rs | done, on main | 0d61e620 | gate unchanged (544 steps, 599 PASS, 0 FAIL); cargo test 67 |
-| 4 plans + billing; Node guard fix for IPv4-compatible / -mapped IPv6 (::7f00:1) | in progress (worker, branch yravg/rust-server) | | |
-| 6 sso + inbound + connectors + triggers + webhooks | in progress (worker, branch yravg/rs-s3) | | |
-| 7 collab + community + challenge (37 of 39; community sync routes stay 501, see Open decisions) | in progress (worker, branch yravg/rs-s5) | | crossRead fix 61b04b86 on that branch |
-| 8 share + clientLink + extensions + publicStore + tenantHost | in progress (worker, branch yravg/rs-s2) | | |
-| 9 to 14 | open | | docs/roadmap/rust-server.md |
+| 4 plans + billing (12 routes) and the Node guard fix for IPv4-compatible / -mapped IPv6 (::7f00:1) | done, on main | 37ea61e9, 001bdbdd | gate 686 steps, 0 FAIL, 1 GAP (Xendit chat credit-pack callback, closes with slice 9); not ported 140; cargo test 76; dev pay sandbox (SOLV_PAY_SANDBOX) off in Rust; test:security VIEWER_SCRIPT_HASH fails as on main |
+| 6 sso + inbound + connector setup + triggers + public API (/api/v1, API tokens) + webhooks.around (23 of 26) | done, on main | 481d5399 | gate 845 steps, 0 FAIL, only GAP the slice 4 callback; not ported 117 of 204; cargo test 84; connector runs / run now / tick stay 501 (need the sandbox and extension policy) |
+| 7 collab + community + challenge (37 of 39; community sync routes stay 501, see Open decisions) | in progress when the limit hit (branch yravg/rs-s5) | | crossRead fix 61b04b86 on that branch |
+| 8 share + clientLink + extensions + publicStore + tenantHost | in progress when the limit hit (branch yravg/rs-s2) | | |
+| 9 ai + chat + chat ledger + recreate, and the pay sandbox | in progress when the limit hit (branch yravg/rust-server) | | |
+| 10 + 11 pdf, scripts, sandbox, then the 3 connector run routes | not started (its worker hit the usage limit at once) | | |
+| 12 to 14 | open | | docs/roadmap/rust-server.md |
 
 ## Open decisions (owner)
 
