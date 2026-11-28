@@ -49,7 +49,7 @@ fn json_reply(body: String) -> Reply {
 }
 
 /// `canPlanPreview(email, admins)`.
-fn can_plan_preview(app: &App, email: &str) -> bool {
+pub(crate) fn can_plan_preview(app: &App, email: &str) -> bool {
     let e = js::trim(email).to_lowercase();
     !e.is_empty()
         && (app.auth.is_admin(&e)
@@ -377,6 +377,18 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
         | Port::OpsSecurity) => crate::ops::answer(app, p, ctx, m).await?,
         Port::Records(op) => crate::routes::records::answer(app, op, ctx, m).await?,
         Port::Folders(op) => crate::routes::folders::answer(app, op, ctx, m).await?,
+        p @ (Port::PlanGet
+        | Port::PlanImport
+        | Port::PlanToggle
+        | Port::PlanPreview
+        | Port::AdminPlans
+        | Port::AdminPlanSet) => crate::plans::answer(app, p, ctx, m).await?,
+        p @ (Port::BillingQuote
+        | Port::BillingGet
+        | Port::BillingCheckout
+        | Port::BillingCancel
+        | Port::BillingResume
+        | Port::BillingWebhook) => crate::billing::answer(app, p, ctx, m).await?,
     })
 }
 

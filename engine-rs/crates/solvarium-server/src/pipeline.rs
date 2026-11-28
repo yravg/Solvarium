@@ -113,6 +113,8 @@ pub struct Ctx {
     pub raw_body: String,
     /// `req.headers['x-forwarded-proto']` (the posture line of GET /api/ops/security).
     pub forwarded_proto: Option<String>,
+    /// `req.headers` (the billing webhooks read their provider's signature header).
+    pub headers: axum::http::HeaderMap,
 }
 
 /// A refusal (`HttpError`) or a failure (anything else: 500).
@@ -386,6 +388,7 @@ async fn run(app: &App, req: Request<Body>, remote: Option<String>) -> Result<Re
         cookie: js::node_header(headers, "cookie").unwrap_or_default(),
         raw_body,
         forwarded_proto: js::node_header(headers, "x-forwarded-proto"),
+        headers: headers.clone(),
     };
     let Some(port) = route.port else {
         return Err(http(501, NOT_PORTED));
