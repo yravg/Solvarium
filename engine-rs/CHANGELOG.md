@@ -94,6 +94,12 @@ One section per tracking card (see README.md, "Tracking codes"). Newest entry la
 - RS-SVC.1 (2026-10-17): `GET /v1/apps/release_info` on the Node API (`server/releases.mjs`): public release feed read from
   `releases.json` in `SCHEDMATE_DATA_DIR`, every entry validated, empty list without a file; `npm run test:server-releases`.
   Format and writer: docs/ops/DEPLOY.md section 10. No GitHub releases mirror.
+- RS-SVC.2 (2026-11-28): `solvarium-server`, slice 0 of the Rust port of the Node API (plan docs/roadmap/rust-server.md): the
+  request pipeline of `server/index.mjs` (rate limits, 404 / 405, tenant host, CSRF, per-e-mail limit, session extraction, 8 MiB
+  body, JSON errors verbatim, `no-store`, security headers, gzip), the SQLite layer and the same migration files and
+  `schema_migrations` bookkeeping, GET /health and GET /api/auth/config; the other 202 of 204 Node routes answer 501 `Not ported to
+  Rust yet.`; `test:server-rs` runs Node and Rust side by side: 47 of 47 compared steps equal (5 GAP), route table 204 / 204 rows
+  equal, 127 schema objects equal, 0 of 39 migrations re-applied Node -> Rust and Rust -> Node; 30 Rust tests.
 
 ## RS-AIRL: serial placement and priority rules
 
