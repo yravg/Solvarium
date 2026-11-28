@@ -877,18 +877,399 @@ ${swaps(views)}
   boards.push({ file: 'HM18-solvamods.dc.html', title: 'HM18 · SolvaMods: UI contribution points', code: 'HM18', name: 'SolvaMods: UI contribution points', ext: 'Band, panel and status item, slash commands, Mods screen, Safe mode, install, Make a mod, manifest and flow.', h: 1480, v5: 3 });
 }
 
-writeFileSync(R + '/Main.dc.html', page('Solvarium Home tab', `<div class="cvr"><div style="display: flex; flex-direction: column; gap: 12px"><span class="ey">Solvarium · canvas version 5 · draft for owner review · 2 Nov 2026</span><h1>Home tab</h1><p class="lead">A dedicated first tab: drop a schedule or ask Skedy one question, in a simpler form than Assist. Same structure as the Milestone home, drawn with Solvarium tokens on the real app chrome.</p></div>
-<div class="two"><div class="blk"><h2>Stays simple</h2><ul><li>Heading, composer, six starts, recent schedules</li><li>No ribbon, no panes, no modes, no model pickers</li><li>Accept works here too; Assist stays the lab for detail</li></ul></div><div class="blk"><h2>Reuses</h2><ul><li>The importers and the import check of today</li><li>The same Skedy, parser, chat session and presets</li><li>B1 pieces: Table, Section, EmptyState, .btn, .tag</li></ul></div><div class="blk"><h2>How to read a board</h2><ul><li>Before is the live app, captured 2 Nov 2026 on the demo</li><li>After uses real title row, rail and status bar captures</li><li>Each board lists its PRD rows: <span style="font-family: var(--font-code); font-size: 13px">docs/requirements/home-tab.prd.md</span></li></ul></div><div class="blk"><h2>Owner decided, 2 Nov</h2><ul><li>App opens on Home, Home is the first screen</li><li>Recent as cards with thumbnails, table as a switch</li><li>Greeting by time of day with name, funny at night</li><li>Accept on both; Assist is the lab; one shared knowledge</li><li>Most uiux B1 components go on Assist as a showcase</li></ul></div></div></div>`, 'renderVals() { return {}; }', 1640, 760));
+// ---------- Version 6: Open-Design Home & Interactive CLI Studio (docs/requirements/home-opendesign.prd.md). HM19 to HM24 ----------
+const css6 = String.raw`
+.od-mode{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.od-seg{display:inline-flex;gap:2px;padding:3px;border-radius:var(--radius-l);background:var(--card-2)}
+.od-seg button{height:28px;padding:0 12px;border:0;border-radius:var(--radius-m);background:transparent;font-size:12.5px;font-weight:500;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.od-seg button[aria-selected=true]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.08)}
+.od-live{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block;flex:none}
+.od-pill{height:24px;padding:0 10px;border:0;border-radius:12px;background:var(--ok-soft);box-shadow:inset 0 0 0 1px var(--ok-line);color:var(--ok-ink);font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.od-sub{font-size:12px;color:var(--muted)}
+.od-mcp{height:var(--h-control);padding:0 8px;border:0;border-radius:var(--radius-m);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent-ink);font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.od-bill{display:flex;align-items:center;gap:8px;padding:6px 12px 8px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted)}
+.od-bill .sp{flex:1}
+.od-strip{display:flex;flex-direction:column;gap:10px}
+.od-tabs{display:flex;align-items:center;gap:16px;border-bottom:1px solid var(--line-2);height:32px}
+.od-tab{height:32px;border:0;background:transparent;padding:0 2px;font-size:12.5px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent;display:inline-flex;align-items:center;gap:6px}
+.od-tab[aria-selected=true]{color:var(--text);font-weight:600;border-bottom-color:var(--accent)}
+.od-cnt{height:18px;padding:0 6px;border-radius:9px;background:var(--card-2);font-size:11px;line-height:18px;font-weight:600;color:var(--text-2)}
+.od-cnt.warn{background:var(--warn-soft);color:var(--warn-ink)}
+.od-cnt.bad{background:var(--bad-soft);color:var(--bad-ink)}
+.od-tab-r{margin-left:auto;display:flex;align-items:center;gap:10px}
+.od-list{display:flex;flex-direction:column;gap:6px}
+.od-row{display:flex;align-items:center;gap:10px;padding:8px 12px;border:0;border-radius:var(--radius-l);background:var(--surface);box-shadow:0 0 0 1px var(--line);font-size:12.5px;text-align:left}
+.od-row b{font-weight:600;color:var(--text)}
+.od-row .rm{flex:1;min-width:0;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.od-pop{position:relative;background:var(--surface);border-radius:var(--radius-xl);box-shadow:var(--shadow-win);padding:10px 12px;display:flex;flex-direction:column;gap:5px}
+.od-pop-hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.od-pop-hd b{font-size:13px;font-weight:600}
+.od-pop-sec{font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding-top:2px}
+.od-eng{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:var(--radius-m);font-size:12px}
+.od-eng.on{background:var(--accent-soft)}
+.od-eng .en{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}
+.od-eng .en b{font-weight:600;color:var(--text)}
+.od-eng .en span{font-size:11px;color:var(--muted)}
+.od-chat .cf{flex-wrap:wrap;row-gap:6px}
+.od-chat .tx{height:52px}
+.od-tview>div{min-height:19px}
+.od-bdg{height:18px;padding:0 6px;border-radius:9px;font-size:11px;line-height:18px;font-weight:600;background:var(--card-2);color:var(--text-2);white-space:nowrap}
+.od-bdg.ok{background:var(--ok-soft);color:var(--ok-ink);box-shadow:inset 0 0 0 1px var(--ok-line)}
+.od-bdg.warn{background:var(--warn-soft);color:var(--warn-ink);box-shadow:inset 0 0 0 1px var(--warn-line)}
+.od-bdg.info{background:var(--accent-soft);color:var(--accent-ink)}
+.od-bdg.bad{background:var(--bad-soft);color:var(--bad-ink);box-shadow:inset 0 0 0 1px var(--bad-line)}
+.od-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.od-hrail{flex:none;width:28px;background:var(--panel);border-right:1px solid var(--line-2);display:flex;flex-direction:column;align-items:center;padding-top:8px}
+.od-hrail button{width:22px;height:26px;border:0;border-radius:var(--radius-s);background:transparent;color:var(--muted);font-size:12px;font-weight:600}
+.od-split{flex:1;min-width:0;display:flex;min-height:0;overflow:hidden;background:var(--surface)}
+.od-chat{flex:none;display:flex;flex-direction:column;min-width:0;overflow:hidden;padding:14px 18px 12px;gap:12px;background:var(--surface)}
+.od-chat-log{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.od-div{flex:none;width:6px;background:var(--panel);border-left:1px solid var(--line);border-right:1px solid var(--line);display:flex;align-items:center;justify-content:center}
+.od-div i{width:2px;height:28px;border-radius:1px;background:var(--line-2);display:block}
+.od-wp{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--surface);overflow:hidden}
+.od-wbar{flex:none;height:36px;display:flex;align-items:center;gap:4px;padding:0 8px;background:var(--panel);border-bottom:1px solid var(--line-2)}
+.od-wtabs{display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden}
+.od-wtab{height:28px;padding:0 8px;border-radius:var(--radius-m);background:transparent;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap}
+.od-wtab.on{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 0 0 1px var(--line-2)}
+.od-wkind{height:16px;padding:0 4px;border-radius:3px;font-family:var(--font-code);font-size:9.5px;line-height:16px;font-weight:600;background:var(--card-2);color:var(--text-2)}
+.od-wkind.dir{background:var(--accent-soft);color:var(--accent-ink)}
+.od-wkind.web{background:var(--ok-soft);color:var(--ok-ink)}
+.od-wkind.fn{background:var(--warn-soft);color:var(--warn-ink)}
+.od-wacts{margin-left:auto;display:flex;align-items:center;gap:4px}
+.od-wsub{flex:none;height:34px;display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--surface);border-bottom:1px solid var(--line);font-size:12px}
+.od-url{flex:1;height:24px;border-radius:var(--radius-m);background:var(--panel);box-shadow:inset 0 0 0 1px var(--line-2);padding:0 8px;display:flex;align-items:center;font-family:var(--font-code);font-size:11.5px;color:var(--text-2);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.od-vp{display:inline-flex;gap:2px;padding:2px;border-radius:var(--radius-m);background:var(--card)}
+.od-vp span{height:20px;padding:0 6px;border-radius:var(--radius-s);font-size:11px;line-height:20px;color:var(--muted)}
+.od-vp span.on{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 0 0 .5px rgba(0,0,0,.08)}
+.od-files{flex:1;min-height:0;display:flex;flex-direction:column;padding:12px 14px;gap:10px;overflow:hidden}
+.od-fscopes{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.od-fscope{height:24px;padding:0 10px;border:0;border-radius:12px;background:var(--card);font-size:11.5px;font-weight:500;color:var(--text-2);display:inline-flex;align-items:center;gap:5px}
+.od-fscope.on{background:var(--accent-soft);color:var(--accent-ink);font-weight:600;box-shadow:inset 0 0 0 1px var(--accent)}
+.od-ftree{display:grid;grid-template-columns:230px minmax(0,1fr);gap:12px;flex:1;min-height:0;overflow:hidden}
+.od-tbox{background:var(--panel);border-radius:var(--radius-l);box-shadow:inset 0 0 0 1px var(--line);padding:8px;display:flex;flex-direction:column;gap:3px;overflow:hidden}
+.od-tn{display:flex;align-items:center;gap:6px;height:26px;padding:0 6px;border-radius:var(--radius-s);font-size:12px;color:var(--text)}
+.od-tn.on{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.od-tn .tc{margin-left:auto;font-family:var(--font-code);font-size:11px;color:var(--muted)}
+.od-flist{display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.od-wpop{position:absolute;top:40px;left:12px;width:360px;z-index:4;background:var(--surface);border-radius:var(--radius-xl);box-shadow:var(--shadow-win);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.od-wpop-srch{height:28px;border-radius:var(--radius-m);box-shadow:inset 0 0 0 1px var(--line-2);padding:0 8px;display:flex;align-items:center;font-size:12px;color:var(--muted)}
+.od-wpop-pills{display:flex;gap:4px;flex-wrap:wrap}
+.od-wpop-pills span{height:20px;padding:0 7px;border-radius:10px;background:var(--card);font-size:11px;line-height:20px;color:var(--text-2)}
+.od-wpop-pills span.on{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.od-wpop-it{display:flex;align-items:center;gap:8px;height:28px;padding:0 6px;border-radius:var(--radius-s);font-size:12.5px}
+.od-wpop-it.on{background:var(--accent-soft)}
+.od-wpop-it .op{margin-left:auto;font-size:11px;color:var(--accent-ink);font-weight:600}
+.od-term{flex:1;min-height:0;display:flex;flex-direction:column;border-radius:var(--radius-xl);box-shadow:var(--shadow-card);background:var(--surface);overflow:hidden}
+.od-tbar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line-2)}
+.od-tbar .acts{margin-left:auto;display:flex;align-items:center;gap:6px}
+.od-tcwd{display:flex;align-items:center;gap:6px;padding:5px 12px;background:var(--card);border-bottom:1px solid var(--line);font-family:var(--font-code);font-size:11.5px;color:var(--text-2)}
+.od-tchips{display:flex;align-items:center;gap:6px;padding:6px 12px;background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.od-tchip{height:22px;padding:0 8px;border:0;border-radius:var(--radius-s);background:var(--card);box-shadow:inset 0 0 0 1px var(--line-2);font-family:var(--font-code);font-size:11.5px;color:var(--text)}
+.od-tchip.on{background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent-ink);font-weight:600}
+.od-tview{flex:1;min-height:0;padding:12px 14px;background:var(--panel);font-family:var(--font-code);font-size:12px;line-height:19px;color:var(--text);overflow:hidden;white-space:pre-wrap}
+.od-tview .ok{color:var(--ok-ink);font-weight:600}
+.od-tview .acc{color:var(--accent-ink);font-weight:600}
+.od-tview .wrn{color:var(--warn-ink);font-weight:600}
+.od-tview .mu{color:var(--muted)}
+.od-tinp{display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--line-2);background:var(--surface)}
+.od-tinp .prp{font-family:var(--font-code);font-size:12.5px;font-weight:600;color:var(--accent-ink)}
+.od-tinp .box{flex:1;font-family:var(--font-code);font-size:12.5px;color:var(--muted)}
+.od-signin{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--warn-soft);border-bottom:1px solid var(--warn-line);font-size:12px;color:var(--warn-ink)}
+.od-web-body{flex:1;padding:18px 20px;background:var(--panel);display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.od-web-card{background:var(--surface);border-radius:var(--radius-l);box-shadow:var(--shadow-card);padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.od-att{display:flex;gap:8px;padding:8px 12px 0;flex-wrap:wrap}
+.od-att-c{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:var(--radius-m);background:var(--panel);box-shadow:inset 0 0 0 1px var(--line-2);font-size:12px}
+.od-att-c b{font-weight:600}
+.od-att-c span{font-size:11px;color:var(--muted)}
+`;
+writeFileSync(R + '/home.css', css + css5 + css6);
+
+const odModeBar = ({ mode = 'chat', running = '', count = 3 } = {}) => `<div class="od-mode" role="tablist" aria-label="Home workspace mode"><div class="od-seg"><button type="button" role="tab" aria-selected="${mode === 'chat'}">${ic('build')}Chat</button><button type="button" role="tab" aria-selected="${mode === 'term'}">${ic('crit')}CLI Terminal${running ? '<i class="od-live"></i>' : ''}</button></div><div>${running ? `<button type="button" class="od-pill"><i class="od-live"></i>${running} running</button>` : `<span class="od-sub">${count ? `${count} local CLIs ready` : 'No local CLI detected'}</span>`}</div></div>`;
+
+const odFoot = ({ none = false, engine = 'Claude Code CLI', rules = false, folder = 'Riverside_XER', skills = 'Skills · 4', mcp = true, ready = false } = {}) => `<div class="cf"><button type="button" class="ib" aria-label="Attach files">${ic('clip')}</button><button type="button" class="ch">${ic('folder')}${none ? 'No schedule' : 'Riverside Depot'}${ic('chev', 'cv')}</button><button type="button" class="ch st"><i class="dot" style="${rules ? 'background:var(--warn)' : ''}"></i>${rules ? 'Skedy · Rules' : engine}${ic('chev', 'cv')}</button><button type="button" class="ch">${ic('folder')}${folder}${ic('chev', 'cv')}</button><button type="button" class="ch">${ic('build')}${skills}</button>${mcp ? `<button type="button" class="od-mcp">solv.* MCP · 30</button>` : ''}<span class="hint"></span><button type="button" class="bt"${ready ? '' : ' disabled'}>Send</button></div><div class="od-bill"><span>Mode: <b>${rules ? 'Offline Rules' : 'Local CLI / Credits'}</b></span><span>Web search</span><span class="sp"></span><span>Enter sends · Shift+Enter new line</span></div>`;
+
+const odComposer = ({ none = false, engine = 'Claude Code CLI', rules = false, folder = 'Riverside_XER', skills = 'Skills · 4', mcp = true, ready = false, val = '', att = '' } = {}) => `<div class="cmp">${att}<textarea class="tx" aria-label="Message Skedy" placeholder="${none ? PH0 : PH}">${val}</textarea>${odFoot({ none, engine, rules, folder, skills, mcp, ready })}</div>`;
+
+const odStrip = (tab = 'recent') => {
+  const tabs = [
+    ['recent', 'Recent Schedules', '4', ''],
+    ['kpi', 'Milestones & KPIs', '3', 'warn'],
+    ['prop', 'Pending Proposals', '1', 'warn'],
+    ['demo', 'Demos & Templates', '5', ''],
+  ];
+  const body = tab === 'recent'
+    ? `<div class="cg">${CARDS.slice(0, 3).join('')}</div>`
+    : tab === 'kpi'
+      ? `<div class="od-list">${[
+          ['M-04 · Steel frame complete', 'Critical · Float 0 d · 18-Sep-24', 'bad', '0 d float'],
+          ['DCMA 14 · Missing logic', '2 activities without successors (A27, A29)', 'warn', '13 / 14 pass'],
+          ['Resource peak · Crane Crew', 'Over-allocated 140% in Wk 34', 'warn', 'Level ready'],
+        ].map(([t, s, tn, b]) => `<div class="od-row"><span class="rm"><b>${t}</b><span class="od-sub">${s}</span></span><span class="od-bdg ${tn}">${b}</span></div>`).join('')}</div>`
+      : tab === 'prop'
+        ? `<div class="od-list"><div class="od-row"><span class="rm"><b>Delay Groundworks by 10 days</b><span class="od-sub">1 edit · Finish +10 d · Waiting for Accept</span></span><button type="button" class="sbt">Review</button><button type="button" class="sbt p">Accept</button></div></div>`
+        : `<div class="cg">${CARDS.slice(1, 4).join('')}</div>`;
+  return `<section class="od-strip" aria-label="Workspace overview"><div class="od-tabs" role="tablist">${tabs.map(([id, lbl, c, tn]) => `<button type="button" role="tab" class="od-tab" aria-selected="${tab === id}">${lbl}<span class="od-cnt${tn ? ' ' + tn : ''}">${c}</span></button>`).join('')}<div class="od-tab-r">${tab === 'recent' ? '<span class="sg"><button type="button" aria-pressed="true">Cards</button><button type="button" aria-pressed="false">Table</button></span>' : ''}<button type="button" class="lnk">Go to Plan ${ic('arrow')}</button></div></div>${body}</section>`;
+};
+
+// ---- HM19 · Open-Design Landing
+{
+  const landing = (tab = 'recent') => hubV({
+    side: true,
+    page: `${helloS('Good afternoon, Enrico')}${odModeBar({ mode: 'chat', count: 3 })}${odComposer()}${starts()}${odStrip(tab)}`,
+  });
+  const views = [
+    { id: 'before', label: 'Before', html: shot('b-projects', 'Previous Solvarium landing before Open-Design Home') },
+    { id: 'after', label: 'After: Recent', html: landing('recent') },
+    { id: 'kpi', label: 'Milestones & KPIs', html: landing('kpi') },
+    { id: 'prop', label: 'Pending Proposals', html: landing('prop') },
+  ];
+  views.forEach(v => { v.first = v.id === 'after'; });
+  const body = `<div class="board tall"><div class="hd2"><div class="hdt"><span class="ey">HM19 · version 6 · Open-Design Home</span><h1 class="ttl">Open-Design Landing: ModeBar, Composer &amp; Tabbed Overview</h1><p class="ext">Calm 3-stage entry: time-of-day greeting, Chat ↔ CLI Terminal mode bar, unified composer, Start from chips, and tabbed Lower Overview Strip.</p></div><div class="vw" role="group" aria-label="Compare">${views.map(v => `<button type="button" aria-pressed="{{is_${v.id}}}" onClick="{{go_${v.id}}}">${v.label}</button>`).join('')}</div></div><div class="win">
+${swaps(views)}
+</div><div class="notes">${noteCards([
+    ['PRD rows', ['HOD-001 3-stage Home (Landing / Chat+Work Area / CLI Terminal)', 'HOD-002 HomeModeBar segmented tablist + ready CLI count', 'HOD-004 preserves greeting, context line, KPI warnings, menu bar, side menu', 'HOD-005 4-tab Lower Overview Strip with Cards|Table & Go to Plan']],
+    ['Preserved controls', ['Menu bar (6 tabs) & left side menu stay intact', 'All 6 Start from chips & Cards/Table switch remain', 'BillingSwitch, Web search, and Schedule chip stay in composer', 'Accept-proposal rule enforced on Pending Proposals tab']],
+    ['Owner decides', ['OD-Q2: hide CLI Terminal segment on multi-tenant cloud SaaS', 'OD-Q3: confirm 4 lower strip tabs (Recent, Milestones & KPIs, Pending Proposals, Demos)']],
+  ])}</div></div>`;
+  writeFileSync(`${R}/HM19-opendesign-landing.dc.html`, page('HM19 Open-Design Landing', body, logicOf(views, 'after'), 1640, 1480));
+  boards.push({ file: 'HM19-opendesign-landing.dc.html', title: 'HM19 · Open-Design Landing', code: 'HM19', name: 'Open-Design Landing', ext: 'Hero, HomeModeBar, unified composer, Start from chips, tabbed Lower Overview Strip.', h: 1480, v6: 1 });
+}
+
+// ---- HM20 · Unified Engine Picker, Folder Grants, Skills & solv.* MCP
+{
+  const enginePop = `<div class="od-pop"><div class="od-pop-hd"><b>Choose Engine (Local CLIs + API Providers)</b><span class="od-bdg info">3 local CLIs ready</span></div>
+    <div class="od-pop-sec">Local CLIs (run on this computer)</div>
+    <div class="od-eng on"><span class="en"><b>Claude Code · v2.1.4</b><span>Active runner · streaming NDJSON · --plugin-dir</span></span><span class="od-bdg ok">Signed in</span><button type="button" class="sbt p">Terminal</button></div>
+    <div class="od-eng"><span class="en"><b>Codex CLI · v0.42</b><span>OpenAI local agent · sandboxed</span></span><span class="od-bdg ok">Installed</span><button type="button" class="sbt">Terminal</button></div>
+    <div class="od-eng"><span class="en"><b>Gemini CLI · v0.18</b><span>Google local CLI</span></span><span class="od-bdg warn">Sign in</span><button type="button" class="sbt">Terminal</button></div>
+    <div class="od-eng"><span class="en"><b>OpenCode / Kimi</b><span>Not installed · copy install hint in Terminal</span></span><span class="od-bdg">Not installed</span></div>
+    <div class="od-pop-sec">Solvarium API Providers &amp; Offline</div>
+    <div class="od-eng"><span class="en"><b>Auto (Assist + Proposal Engine)</b><span>Uses connected provider or falls back to Rules</span></span><span class="od-bdg info">Credits / BYOK</span></div>
+    <div class="od-eng"><span class="en"><b>Skedy · Rules (Offline)</b><span>Deterministic schedule Q&amp;A + feature catalogue</span></span><span class="od-bdg ok">Always ready</span></div>
+  </div>`;
+
+  const folderPop = `<div class="od-pop"><div class="od-pop-hd"><b>Folder Access</b><span class="od-bdg ok">2 granted</span></div>
+    <div class="od-list">
+      <div class="od-row"><span class="rm">${ic('folder')}<b>Riverside_XER</b><span class="od-sub">/Users/planner/Schedules/Riverside_XER</span></span><button type="button" class="sbt">Revoke</button></div>
+      <div class="od-row"><span class="rm">${ic('folder')}<b>Monthly_Updates</b><span class="od-sub">/Users/planner/Schedules/Monthly_Updates</span></span><button type="button" class="sbt">Revoke</button></div>
+    </div>
+    <div class="od-pop-sec">Add Folder</div>
+    <div class="od-list">
+      <div class="od-row"><span class="rm">${ic('folder')}<b>Choose on this computer…</b><span class="od-sub">Native OS folder dialog</span></span>${ic('arrow')}</div>
+      <div class="od-row"><span class="rm">${ic('folder')}<b>Project root</b><span class="od-sub">Scope to open Solvarium project folder</span></span>${ic('arrow')}</div>
+      <div class="od-row"><span class="rm">${ic('list')}<b>Paste path…</b><span class="od-sub">/Users/… or C:\\…</span></span><button type="button" class="sbt p">Grant</button></div>
+    </div>
+  </div>`;
+
+  const skillsMcpPop = `<div class="od-grid2">
+    <div class="od-pop"><div class="od-pop-hd"><b>Skills</b><span class="od-bdg info">4 of 6 on</span></div>
+      <span class="od-sub">Toggle scheduling presets &amp; Anthropic Agent Skills (Excel, Word, PDF, PPT).</span>
+      <div class="od-list">
+        <div class="od-row"><span class="rm"><b>dcma-health</b><span class="od-sub">DCMA 14-point audit &amp; narrative</span></span><span class="od-bdg ok">ON</span></div>
+        <div class="od-row"><span class="rm"><b>xlsx</b><span class="od-sub">Scenario books &amp; look-ahead spreadsheets</span></span><span class="od-bdg ok">ON</span></div>
+        <div class="od-row"><span class="rm"><b>pdf</b><span class="od-sub">Printable schedule review &amp; EoT packs</span></span><span class="od-bdg ok">ON</span></div>
+        <div class="od-row"><span class="rm"><b>docx</b><span class="od-sub">Narrative schedule basis reports</span></span><span class="od-bdg ok">ON</span></div>
+        <div class="od-row"><span class="rm"><b>pptx</b><span class="od-sub">Executive milestone slide decks</span></span><span class="od-bdg">OFF</span></div>
+      </div>
+    </div>
+    <div class="od-pop"><div class="od-pop-hd"><b>solv.* MCP Bridge</b><span class="od-bdg ok">Connected · 30 tools</span></div>
+      <span class="od-sub">Injected into Local CLIs &amp; Assist. Reads and previews only; every schedule edit still requires Accept.</span>
+      <div class="od-list">
+        <div class="od-row"><span class="rm"><b>solv.schedule.*</b><span class="od-sub">cpm, level, optimize, drag, health</span></span><span class="od-bdg ok">Read</span></div>
+        <div class="od-row"><span class="rm"><b>solv.risk.montecarlo</b><span class="od-sub">P50 / P80 finish simulation</span></span><span class="od-bdg ok">Read</span></div>
+        <div class="od-row"><span class="rm"><b>solv.changeset.preview</b><span class="od-sub">What-if preview → ProposalCard</span></span><span class="od-bdg warn">Propose only</span></div>
+        <div class="od-row"><span class="rm"><b>solv.scenario.study</b><span class="od-sub">Matrix ranking + Excel book</span></span><span class="od-bdg ok">Read</span></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:4px"><button type="button" class="sbt">Open Connections</button><button type="button" class="sbt">Copy MCP config</button></div>
+    </div>
+  </div>`;
+
+  const attTray = `<div class="od-att"><span class="od-att-c">${ic('file')}<b>Riverside_Rev2.xer</b><span>Schedule · Import check</span></span><span class="od-att-c">${ic('file')}<b>Basis_of_Schedule.pdf</b><span>In Riverside_XER</span></span><span class="od-att-c">${ic('folder')}<b>Monthly_Updates</b><span>Folder granted</span></span></div>`;
+
+  const views = [
+    { id: 'before', label: 'Before', html: shot('b-assist', 'Previous Assist model picker without Local CLIs or Folder Grants') },
+    { id: 'engine', label: 'Engine Picker', html: hubV({ page: `<div style="display:flex;flex-direction:column;gap:12px;margin-top:-22px">${helloS()}${odModeBar({ mode: 'chat', count: 3 })}<div class="cmp">${attTray}<textarea class="tx" style="height:40px;padding-top:8px" aria-label="Message Skedy" placeholder="${PH}"></textarea>${odFoot({})}</div>${enginePop}</div>` }) },
+    { id: 'folders', label: 'Folder Grants', html: hubV({ page: `<div style="display:flex;flex-direction:column;gap:14px;margin-top:-16px">${helloS()}${odModeBar({ mode: 'chat', count: 3 })}${odComposer()}${folderPop}</div>` }) },
+    { id: 'skills', label: 'Skills & solv.* MCP', html: hubV({ page: `<div style="display:flex;flex-direction:column;gap:14px;margin-top:-16px">${helloS()}${odModeBar({ mode: 'chat', count: 3 })}${odComposer()}${skillsMcpPop}</div>` }) },
+  ];
+  views.forEach(v => { v.first = v.id === 'engine'; });
+  const body = `<div class="board tall"><div class="hd2"><div class="hdt"><span class="ey">HM20 · version 6 · Open-Design Home</span><h1 class="ttl">Unified Engine Picker, Folder Grants, Skills &amp; solv.* MCP</h1><p class="ext">Pick any Local CLI or Solvarium API provider from one menu, launch a PTY Terminal in one click, grant schedule folders, and toggle Skills + solv.* MCP.</p></div><div class="vw" role="group" aria-label="Compare">${views.map(v => `<button type="button" aria-pressed="{{is_${v.id}}}" onClick="{{go_${v.id}}}">${v.label}</button>`).join('')}</div></div><div class="win">
+${swaps(views)}
+</div><div class="notes">${noteCards([
+    ['PRD rows', ['HOD-010 unified Local CLI + API Provider engine menu', 'HOD-011 direct cli:<id> streaming into HomeThread (proposal-only edits)', 'HOD-012 FolderPick (native picker, project root, paste path, revoke)', 'HOD-013 Skills toggles; HOD-014 solv.* MCP chip; HOD-015 AttachTray']],
+    ['Safety & parity', ['Schedule files (.xer/.xml/.sprj/.sm) still run importFile preview check', 'Reference files attach as removable cards (fan-out stack > 4)', 'solv.* MCP writes are blocked; solv.changeset.preview yields a ProposalCard', 'Offline mode cleanly selects Skedy · Rules']],
+    ['Owner decides', ['OD-Q6: auto-inject solv.* MCP config into launched Claude Code / Codex sessions when the chip is ON (recommended)']],
+  ])}</div></div>`;
+  writeFileSync(`${R}/HM20-engine-grants-mcp.dc.html`, page('HM20 Engine Picker, Folder Grants, Skills & MCP', body, logicOf(views, 'engine'), 1640, 1480));
+  boards.push({ file: 'HM20-engine-grants-mcp.dc.html', title: 'HM20 · Unified Engine Picker, Folder Grants, Skills & solv.* MCP', code: 'HM20', name: 'Unified Engine Picker, Folder Grants, Skills & solv.* MCP', ext: 'Local CLIs + API Providers + 1-click Terminal launch, Folder Grants, Skills & solv.* MCP chips.', h: 1480, v6: 2 });
+}
+
+// ---- HM21 · Active Chat + Resizable Right Work Area
+{
+  const splitV = ({ chatHtml, wpTabs, wpSub = '', wpBody, railCollapsed = true }) => `<div class="v"><img src="img/c-L-top.png" width="1528" height="80" alt="Title row and tab row, Home selected">${menuBar('skedy')}<div class="mid"><img class="rail" src="img/c-L-rail.png" width="25" height="856" alt="Icon rail"><div class="od-hrail" title="Show Home side menu"><button type="button" aria-label="Show Home side menu" aria-expanded="false">&raquo;</button></div><div class="od-split"><div class="od-chat" style="width:42%"><div class="od-mode" role="tablist"><div class="od-seg"><button type="button" aria-selected="true">${ic('build')}Chat</button><button type="button" aria-selected="false">${ic('crit')}CLI Terminal</button></div><button type="button" class="lnk">← Back to Landing</button></div><div class="od-chat-log">${chatHtml}</div>${odComposer({ ready: true, val: 'Compare critical path with Update 1' })}</div><div class="od-div" role="separator" aria-label="Resize Chat and Work Area"><i></i></div><section class="od-wp" aria-label="Work area"><div class="od-wbar"><div class="od-wtabs">${wpTabs}</div><button type="button" class="ib2" aria-label="Add tab">${ic('plus')}</button><div class="od-wacts"><button type="button" class="sbt">Browser</button><button type="button" class="ib2" aria-label="Pop out to F-window">↗</button><button type="button" class="ib2" aria-label="Close Work Area">✕</button></div></div>${wpSub}${wpBody}</section></div>${railCollapsed ? railC : ''}</div><img src="img/c-L-status.png" width="1528" height="24" alt="Status bar"></div>`;
+
+  const chatMsgs = `${qa('Check DCMA 14 health on Riverside Depot and flag missing logic', 'SolvaHealth (F85) reports <b>13 / 14 passing</b>. Two activities lack successors: <b>A27 Commissioning prep</b> and <b>A29 Handover pack</b>. I prepared a proposal to add FS links to M-09 Handover.', 'Open SolvaHealth (F85)', '<div class="pp"><span class="pl">Waiting for Accept</span><span class="pt">Add 2 FS logic links (A27 → M-09, A29 → M-09)</span><div class="ana"><button type="button" class="bt">Accept</button><button type="button" class="bg">Reject</button><button type="button" class="bg">Review in Assist</button></div></div>', 'Claude Code CLI + solv.schedule.health · proposal only')}`;
+
+  const filesBody = `<div class="od-files"><div class="od-fscopes"><button type="button" class="od-fscope on">${ic('folder')}Riverside_XER (granted)</button><button type="button" class="od-fscope">${ic('folder')}Monthly_Updates</button><button type="button" class="od-fscope">Project Root</button><span class="od-sub" style="margin-left:auto">Auto-refreshed on turn end</span></div>
+    <div class="od-wpop-pills"><span class="on">All files (14)</span><span>Schedules (5)</span><span>Excel (4)</span><span>PDF (3)</span><span>Docs (2)</span></div>
+    <div class="od-ftree"><div class="od-tbox"><div class="od-tn on">− ${ic('folder')}Riverside_XER<span class="tc">14</span></div><div class="od-tn" style="padding-left:20px">+ ${ic('folder')}Baseline_BL0<span class="tc">4</span></div><div class="od-tn" style="padding-left:20px">+ ${ic('folder')}Update_01_Jul<span class="tc">6</span></div><div class="od-tn" style="padding-left:20px">  ${ic('folder')}Exports<span class="tc">4</span></div></div>
+      <div class="od-flist">${[
+        ['Riverside_Depot_BL0.xer', 'P6 XER · 142 KB · Today', 'SCH', 'Preview'],
+        ['Riverside_Depot_Upd1.xer', 'P6 XER · 148 KB · Today', 'SCH', 'Compare'],
+        ['Scenario_Ranking_Book.xlsx', 'GridCraft F182 · 84 KB', 'XLS', 'Open'],
+        ['DCMA_Health_Report.pdf', 'PDF · 312 KB · 10:42', 'DOC', 'Open'],
+        ['Basis_of_Schedule_Rev2.docx', 'Word · 96 KB', 'DOC', 'Open'],
+      ].map(([f, m, k, act]) => `<div class="od-row"><span class="od-wkind ${k === 'SCH' ? 'fn' : ''}">${k}</span><span class="rm"><b>${f}</b><span class="od-sub">${m}</span></span><button type="button" class="sbt">${act}</button></div>`).join('')}</div>
+    </div></div>`;
+
+  const subBarF85 = `<div class="od-wsub"><button type="button" class="ib2" aria-label="Reload">↻</button><span class="od-url">solvarium://F85 · SolvaHealth · Riverside Depot — new build</span><div class="od-vp"><span class="on">Full</span><span>1280</span><span>820</span><span>390</span></div><span class="od-bdg">100%</span></div>`;
+
+  const tabsFiles = `<span class="od-wtab on"><span class="od-wkind dir">DIR</span>Files</span><span class="od-wtab"><span class="od-wkind fn">F85</span>SolvaHealth ×</span><span class="od-wtab"><span class="od-wkind fn">F03</span>Calendars ×</span>`;
+  const tabsF85 = `<span class="od-wtab"><span class="od-wkind dir">DIR</span>Files</span><span class="od-wtab on"><span class="od-wkind fn">F85</span>SolvaHealth ×</span><span class="od-wtab"><span class="od-wkind fn">F03</span>Calendars ×</span>`;
+
+  const views = [
+    { id: 'before', label: 'Before', html: shot('b-proposal', 'Previous Home proposal without split Work Area') },
+    { id: 'files', label: 'Pinned Files Tab', html: splitV({ chatHtml: chatMsgs, wpTabs: tabsFiles, wpBody: filesBody }) },
+    { id: 'screen', label: 'F85 + Viewport Bar', html: splitV({ chatHtml: chatMsgs, wpTabs: tabsF85, wpSub: subBarF85, wpBody: `<div class="wpb">${capt('p-F85', 'SolvaHealth F85 inside Work Area', 820)}</div>` }) },
+  ];
+  views.forEach(v => { v.first = v.id === 'files'; });
+  const body = `<div class="board tall"><div class="hd2"><div class="hdt"><span class="ey">HM21 · version 6 · Open-Design Home</span><h1 class="ttl">Active Chat + Resizable 42/58 Right Work Area</h1><p class="ext">Side menu auto-hides to a 28 px reveal strip when chat starts; 42/58 split (clamped 28%–62%) pins Files as tab #1 alongside live F&lt;n&gt; schedule screens.</p></div><div class="vw" role="group" aria-label="Compare">${views.map(v => `<button type="button" aria-pressed="{{is_${v.id}}}" onClick="{{go_${v.id}}}">${v.label}</button>`).join('')}</div></div><div class="win">
+${swaps(views)}
+</div><div class="notes">${noteCards([
+    ['PRD rows', ['HOD-003 auto-hide side menu (home-side.js) with 28 px reveal strip', 'HOD-020 draggable 42/58 divider (28%–62% clamp, persisted)', 'HOD-021 pinned Files tab auto-opens &amp; refreshes on turn end', 'HOD-025 sub-toolbar with Reload, F&lt;n&gt; route pill, Viewport &amp; Zoom']],
+    ['Window &amp; Safety rules', ['F85 / F03 render natively via WindowHost dock zone (HUB-001)', 'Session Rail collapses to 40 px icon strip on far right (HOD-026)', 'ProposalCard Accept/Reject stays visible in left Chat column']],
+    ['Owner decides', ['OD-Q4: auto-open pinned Files tab at &gt;= 1280 px on first chat message', 'OD-Q5: native WindowHost dock for F&lt;n&gt; screens, iframe for WEB tabs only']],
+  ])}</div></div>`;
+  writeFileSync(`${R}/HM21-chat-work-area.dc.html`, page('HM21 Active Chat + Right Work Area', body, logicOf(views, 'files'), 1640, 1480));
+  boards.push({ file: 'HM21-chat-work-area.dc.html', title: 'HM21 · Active Chat + Resizable Right Work Area', code: 'HM21', name: 'Active Chat + Resizable Right Work Area', ext: 'Auto-hidden side menu, 42/58 split, pinned Files tab, F<n> schedule screen & viewport/zoom bar.', h: 1480, v6: 3 });
+}
+
+// ---- HM22 · Work Area "+" Picker, Active WEB Tab & Pop-out
+{
+  const chatShort = `${qa('Open the Solvarium docs and compare our DCMA thresholds', 'Opened <b>docs.solvarium.local</b> in a WEB tab on the right, alongside SolvaHealth (F85). Click <b>↗</b> to pop any F&lt;n&gt; screen out to a floating window.', 'Open Calendars (F03)', '', 'Skedy · grounded on feature catalogue')}`;
+  const tabsWeb = `<span class="od-wtab"><span class="od-wkind dir">DIR</span>Files</span><span class="od-wtab"><span class="od-wkind fn">F85</span>SolvaHealth ×</span><span class="od-wtab on"><span class="od-wkind web">WEB</span>docs.solvarium.local ×</span>`;
+  const subWeb = `<div class="od-wsub"><button type="button" class="ib2" aria-label="Reload">↻</button><div class="od-url">https://solvarium.yraveragehub.io/docs/dcma-14</div><button type="button" class="sbt p">Go</button><div class="od-vp"><span class="on">Full</span><span>1280</span><span>820</span><span>390</span></div><span class="od-bdg">100%</span></div>`;
+  const webBody = `<div class="od-web-body"><div class="od-web-card"><b>DCMA 14-Point Schedule Assessment Reference</b><span class="od-sub">Loaded inside sandboxed Work Area WEB tab · Viewport: Full (100%)</span><p style="margin:0;font-size:12.5px;color:var(--text-2)">1. Logic (≤ 5% incomplete tasks missing predecessor/successor) · 2. Leads (0%) · 3. Lags (≤ 5%) · 4. Relationship Types (≥ 90% FS) · 5. Hard Constraints (≤ 5%) · 6. High Float (≤ 5% &gt; 44 wd).</p></div><div class="od-web-card"><b>Pop-out Behaviour (F&lt;n&gt; Window Rule)</b><span class="od-sub">Clicking ↗ on a Solvarium F&lt;n&gt; tab pops it out via app.wsOpen(id, props) with permanent F&lt;n&gt; title, favourite star, and r=F&lt;n&gt; URL reload. Clicking ↗ on a WEB tab opens the external URL in a new browser tab.</span></div></div>`;
+
+  const plusPopover = `<div class="od-wpop" role="menu" aria-label="New tab picker">
+    <div class="od-wpop-srch">Search tabs, F&lt;n&gt; screens, or files…</div>
+    <div class="od-wpop-pills"><span class="on">All</span><span>Screens</span><span>Schedules</span><span>Excel</span><span>PDF</span><span>Docs</span></div>
+    <div class="od-pop-sec">Create New</div>
+    <div class="od-wpop-it on"><span class="od-wkind web">WEB</span><span>New Browser Tab</span></div>
+    <div class="od-wpop-it"><span class="od-wkind fn">F182</span><span>New Sheet (GridCraft)</span></div>
+    <div class="od-pop-sec">Open Screen</div>
+    <div class="od-wpop-it"><span class="od-wkind fn">F85</span><span>SolvaHealth · Health checks</span><span class="op">Open</span></div>
+    <div class="od-wpop-it"><span class="od-wkind fn">F03</span><span>Calendars &amp; Exceptions</span></div>
+    <div class="od-wpop-it"><span class="od-wkind fn">F42</span><span>Monte Carlo Risk</span></div>
+    <div class="od-wpop-it"><span class="od-wkind fn">F19</span><span>Resource Levelling</span></div>
+    <div class="od-pop-sec">Open a File</div>
+    <div class="od-wpop-it"><span class="od-wkind">SCH</span><span>Riverside_Depot_Upd1.xer</span></div>
+    <div class="od-wpop-it"><span class="od-wkind">XLS</span><span>Scenario_Ranking_Book.xlsx</span></div>
+  </div>`;
+
+  const mk = (showPop) => `<div class="v"><img src="img/c-L-top.png" width="1528" height="80" alt="Title row and tab row, Home selected">${menuBar('skedy')}<div class="mid"><img class="rail" src="img/c-L-rail.png" width="25" height="856" alt="Icon rail"><div class="od-hrail"><button type="button" aria-label="Show Home side menu">&raquo;</button></div><div class="od-split"><div class="od-chat" style="width:42%"><div class="od-mode"><div class="od-seg"><button type="button" aria-selected="true">${ic('build')}Chat</button><button type="button" aria-selected="false">${ic('crit')}CLI Terminal</button></div><button type="button" class="lnk">← Back to Landing</button></div><div class="od-chat-log">${chatShort}</div>${odComposer()}</div><div class="od-div"><i></i></div><section class="od-wp" style="position:relative" aria-label="Work area"><div class="od-wbar"><div class="od-wtabs">${tabsWeb}</div><button type="button" class="ib2 on" aria-label="Add tab" aria-expanded="${showPop}">${ic('plus')}</button><div class="od-wacts"><button type="button" class="sbt">Browser</button><button type="button" class="sbt">Export</button><button type="button" class="ib2" aria-label="Pop out">↗</button><button type="button" class="ib2" aria-label="Close Work Area">✕</button></div></div>${showPop ? plusPopover : ''}${subWeb}${webBody}</section></div>${railC}</div><img src="img/c-L-status.png" width="1528" height="24" alt="Status bar"></div>`;
+
+  const views = [
+    { id: 'before', label: 'Before', html: shot('b-new', 'Previous New tab opened in left rail without + picker or WEB tab') },
+    { id: 'picker', label: '"+" Picker Open', html: mk(true) },
+    { id: 'web', label: 'Active WEB Tab', html: mk(false) },
+  ];
+  views.forEach(v => { v.first = v.id === 'picker'; });
+  const body = `<div class="board tall"><div class="hd2"><div class="hdt"><span class="ey">HM22 · version 6 · Open-Design Home</span><h1 class="ttl">Work Area "+" Picker, Active WEB Tab &amp; F&lt;n&gt; Pop-out</h1><p class="ext">Rich "+" popover outside the scrolling tab bar searches F&lt;n&gt; screens, granted files, and new Browser tabs; Pop-out preserves Solvarium's F&lt;n&gt; window rules.</p></div><div class="vw" role="group" aria-label="Compare">${views.map(v => `<button type="button" aria-pressed="{{is_${v.id}}}" onClick="{{go_${v.id}}}">${v.label}</button>`).join('')}</div></div><div class="win">
+${swaps(views)}
+</div><div class="notes">${noteCards([
+    ['PRD rows', ['HOD-022 up to 8 tabs with kind badges (DIR, F&lt;n&gt;, SCH, XLS, DOC, WEB)', 'HOD-023 "+" popover: search, category pills, Create New, Open Screen, Open File', 'HOD-024 Browser button, Export download, Pop-out ↗, Close Work Area ✕', 'HOD-025 URL bar with normalizeBrowserUrl + Go + Viewport/Zoom controls']],
+    ['F&lt;n&gt; Pop-out contract', ['Pop-out on F85/F03 calls app.wsOpen(id, props) — permanent F&lt;n&gt; number &amp; title', 'Floating window keeps drag, resize, min/max, dock, favourite star, and r=F&lt;n&gt; URL', 'Pop-out on WEB tab opens externalUrl in a new browser tab (noopener)']],
+    ['Clean placement', ['"+" popover anchors outside .od-wtabs overflow container so it is never clipped', 'Already-open screens show an "Open" badge and focus their existing tab']],
+  ])}</div></div>`;
+  writeFileSync(`${R}/HM22-work-picker-web.dc.html`, page('HM22 Work Area Picker & WEB Tab', body, logicOf(views, 'picker'), 1640, 1480));
+  boards.push({ file: 'HM22-work-picker-web.dc.html', title: 'HM22 · Work Area "+" Picker, WEB Tab & Pop-out', code: 'HM22', name: 'Work Area "+" Picker, WEB Tab & Pop-out', ext: 'Searchable "+" picker (screens, files, Browser), active WEB tab with URL bar, F<n> Pop-out.', h: 1480, v6: 4 });
+}
+
+// ---- HM23 · Interactive CLI Terminal Studio
+{
+  const termFrame = ({ multi = false, signin = false } = {}) => `<div class="v"><img src="img/c-L-top.png" width="1528" height="80" alt="Title row and tab row, Home selected">${menuBar('skedy')}<div class="mid"><img class="rail" src="img/c-L-rail.png" width="25" height="856" alt="Icon rail"><div class="od-hrail"><button type="button" aria-label="Show Home side menu">&raquo;</button></div><main class="pg" style="padding:18px 24px 16px;display:flex;flex-direction:column;gap:12px"><div style="max-width:1160px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:12px;flex:1;min-height:0">${odModeBar({ mode: 'term', running: 'Claude Code' })}<section class="od-term" aria-label="Interactive CLI Terminal">
+    <div class="od-tbar"><span class="od-wkind fn">CLI</span><b>Claude Code · v2.1.4</b><span class="od-bdg ${signin ? 'warn' : 'ok'}">${signin ? 'Sign in' : 'Signed in'}</span><span class="od-bdg ok">Running</span><span class="od-mcp" style="height:22px;font-size:11px">solv.* MCP active</span><div class="acts"><button type="button" class="sbt">Stop</button><button type="button" class="sbt">Clear</button><button type="button" class="sbt">Copy</button><button type="button" class="sbt p">Send to Chat</button></div></div>
+    ${multi ? `<div class="od-tchips"><span class="od-sub">Active terminals:</span><button type="button" class="od-tchip on">Claude Code · a4f2</button><button type="button" class="od-tchip">Codex CLI · 91c0</button></div>` : ''}
+    <div class="od-tcwd">${ic('folder')}/Users/planner/Schedules/Riverside_XER</div>
+    ${signin ? `<div class="od-signin"><span>Claude Code is installed but not signed in on this computer.</span><button type="button" class="sbt p">Sign in with Claude Code</button><button type="button" class="sbt">Open sign-in page</button><span class="od-url" style="max-width:220px;background:var(--surface)">Paste sign-in code…</span><button type="button" class="sbt p">Send code</button></div>` : ''}
+    <div class="od-tchips"><button type="button" class="od-tchip">/help</button><button type="button" class="od-tchip">/model</button><button type="button" class="od-tchip">/compact</button><button type="button" class="od-tchip">/status</button><button type="button" class="od-tchip">/clear</button><button type="button" class="od-tchip">Ctrl+C</button><button type="button" class="od-tchip on">Inspect Riverside Depot</button></div>
+    <div class="od-tview"><div><span class="acc">╭─ Claude Code (PTY 110×28 · solv.* MCP connected)</span></div><div><span class="mu">│ cwd: /Users/planner/Schedules/Riverside_XER</span></div><div><span class="acc">╰─&gt;</span> Inspect Riverside Depot and list activities with &lt; 5 days total float</div><div> </div><div><span class="ok">● Calling solv.schedule.cpm</span> <span class="mu">{ project: "riverside-depot", criticalOnly: false }</span></div><div><span class="ok">✓ 30 activities solved</span> · Finish: <span class="wrn">20-Nov-24</span> · 15 critical · 3 near-critical (&lt; 5 wd)</div><div> </div><div>  ID   Activity                 Dur   TF    Driving Predecessor</div><div>  ──────────────────────────────────────────────────────────────</div><div>  A08  Groundworks Zone B       12 d  <span class="wrn">0 d</span>   A04 Site Clearance</div><div>  A14  Steel Frame Erection     10 d  <span class="wrn">0 d</span>   A12 Ground Slab A</div><div>  A22  Roof Cladding             8 d  <span class="ok">3 d</span>   A14 Steel Frame Erection</div><div>  A27  Commissioning Prep        5 d  <span class="wrn">2 d</span>   <span class="wrn">Missing successor (DCMA)</span></div><div> </div><div><span class="mu">Tip: click "Send to Chat" above to draft a Solvarium ProposalCard from these findings.</span></div></div>
+    <div class="od-tinp"><span class="prp">❯</span><span class="box">Type a command or prompt… (Enter sends · ↑/↓ history · Ctrl+C interrupts · Esc sends ESC)</span><button type="button" class="bt">Send</button></div>
+  </section></div></main></div><img src="img/c-L-status.png" width="1528" height="24" alt="Status bar"></div>`;
+
+  const sentToChat = hubV({
+    page: `${helloS()}${odModeBar({ mode: 'chat', running: 'Claude Code' })}${odComposer({ ready: true, val: 'From Claude Code terminal (/Users/planner/Schedules/Riverside_XER):\n\n```text\nA08 Groundworks Zone B (0 d TF), A27 Commissioning Prep (Missing successor)\n```\n\nPlease review and propose the FS logic fix for A27.' })}${starts()}`,
+  });
+
+  const views = [
+    { id: 'before', label: 'Before', html: shot('b-assist', 'Previously required switching to an external OS terminal') },
+    { id: 'pty', label: 'Active PTY', html: termFrame({ multi: false, signin: false }) },
+    { id: 'multi', label: 'Multi-Session & Sign-in', html: termFrame({ multi: true, signin: true }) },
+    { id: 'sendchat', label: 'Send to Chat', html: sentToChat },
+  ];
+  views.forEach(v => { v.first = v.id === 'pty'; });
+  const body = `<div class="board tall"><div class="hd2"><div class="hdt"><span class="ey">HM23 · version 6 · Open-Design Home</span><h1 class="ttl">Interactive CLI Terminal Studio (PTY ANSI + Send to Chat)</h1><p class="ext">Live portable-pty terminal right inside Home with 2D VT100 token-mapped colours, Solvarium slash chips, multi-session switcher, inline Claude sign-in, and Send to Chat.</p></div><div class="vw" role="group" aria-label="Compare">${views.map(v => `<button type="button" aria-pressed="{{is_${v.id}}}" onClick="{{go_${v.id}}}">${v.label}</button>`).join('')}</div></div><div class="win">
+${swaps(views)}
+</div><div class="notes">${noteCards([
+    ['PRD rows', ['HOD-035 CLI selector, auth badge, Start/Stop/Clear/Copy/Send to Chat', 'HOD-036 2D VT100 parseAnsi mapped to Solvarium CSS tokens (0 raw hex)', 'HOD-037 reload auto-reconnect + multi-session switcher bar', 'HOD-038 Solvarium slash chips; HOD-039 inline Claude sign-in; HOD-040 Send to Chat']],
+    ['Backend PTY architecture', ['Rust crate engine-rs/crates/solvarium-cli-pty (portable-pty 0.9, 6-session cap, 512 KB ring buffer)', 'Node server/cli/ proxies locally & in Tauri; returns 501 local_only on cloud SaaS', 'Copy uses navigator.clipboard + textarea execCommand fallback for plain HTTP']],
+    ['Owner decides', ['OD-Q1: Rust portable-pty crate/sidecar (recommended) vs Node node-pty', 'Send to Chat pre-fills composer draft (never auto-sends or auto-mutates schedule)']],
+  ])}</div></div>`;
+  writeFileSync(`${R}/HM23-cli-terminal-studio.dc.html`, page('HM23 Interactive CLI Terminal Studio', body, logicOf(views, 'pty'), 1640, 1480));
+  boards.push({ file: 'HM23-cli-terminal-studio.dc.html', title: 'HM23 · Interactive CLI Terminal Studio', code: 'HM23', name: 'Interactive CLI Terminal Studio', ext: 'PTY ANSI view, slash chips, session switcher, inline sign-in, Send to Chat.', h: 1480, v6: 5 });
+}
+
+// ---- HM24 · 1024 px Narrow, No-Project, Offline Rules & No-CLI-Installed
+{
+  const n1024 = `<div class="f1024"><div class="win s"><div class="v" style="position:relative"><img src="img/c-S-top.png" width="1024" height="80" alt="Title row and tab row, Home selected">${menuBar('skedy', { narrow: true })}<div class="mid" style="position:relative"><img class="rail" src="img/c-S-rail.png" width="25" height="664" alt="Icon rail"><main class="pg"><div class="col">${helloS()}${odModeBar({ mode: 'chat', count: 3 })}${odComposer({ mcp: false, skills: 'Skills' })}${starts()}</div></main><div class="scrim"></div><div class="ovl" style="width:520px"><section class="od-wp" style="height:100%"><div class="od-wbar"><div class="od-wtabs"><span class="od-wtab on"><span class="od-wkind dir">DIR</span>Files</span><span class="od-wtab"><span class="od-wkind fn">F85</span>SolvaHealth ×</span></div><div class="od-wacts"><button type="button" class="ib2" aria-label="Close drawer">✕</button></div></div><div class="od-files"><div class="od-fscopes"><button type="button" class="od-fscope on">${ic('folder')}Riverside_XER</button></div><div class="od-flist"><div class="od-row"><span class="od-wkind fn">SCH</span><span class="rm"><b>Riverside_Depot_BL0.xer</b></span><button type="button" class="sbt">Preview</button></div><div class="od-row"><span class="od-wkind">XLS</span><span class="rm"><b>Scenario_Ranking_Book.xlsx</b></span><button type="button" class="sbt">Open</button></div></div></div></section></div></div><img src="img/c-S-status.png" width="1024" height="24" alt="Status bar"></div></div><div class="side">${noteCards([
+    ['At 1024 px (HOD-050)', ['Side menu starts closed; Start from folds to 2 columns', 'Work Area slides over as a right drawer (<= 90% width, dimmed scrim)', 'Esc or clicking scrim closes drawer and returns focus', '0 horizontal overflow (scrollWidth <= innerWidth + 2)']],
+    ['Cloud SaaS degradation', ['On multi-tenant cloud SaaS, local PTY & native folder picker are disabled', 'HomeModeBar hides CLI Terminal cleanly; API + Rules stay 100% live']],
+  ])}</div></div>`;
+
+  const noProj = hubV({
+    st: 'c-L-status0',
+    page: `${hello(true)}${odModeBar({ mode: 'chat', count: 3 })}${odComposer({ none: true, folder: 'Choose folder', mcp: false })}${starts(true)}<div class="em">${ic('folder')}<div><b>No schedules yet</b><span>Drop a P6, MS Project, Spider, Excel, or PSPLIB file above, or open a built-in demo.</span></div><button type="button" class="bt">Open a demo</button></div>`,
+  });
+
+  const offlineRules = hubV({
+    page: `${helloS()}${odModeBar({ mode: 'chat', count: 0 })}${qa('Where do I check DCMA 14 health?', 'Open <b>SolvaHealth</b> (Analyse tab, <b>F85</b>). It runs all 14 checks locally in the browser with no model or network required.', 'Open SolvaHealth (F85)', '', 'From Skedy · Rules + feature catalogue · works offline')}${odComposer({ rules: true, folder: 'Riverside_XER', mcp: false })}<p class="src" role="status">Connected model unreachable — switched to <b>Skedy · Rules</b>. Local schedule Q&amp;A and F&lt;n&gt; screens keep working offline.</p>`,
+  });
+
+  const noCli = `<div class="v"><img src="img/c-L-top.png" width="1528" height="80" alt="Title row and tab row, Home selected">${menuBar('skedy')}<div class="mid"><img class="rail" src="img/c-L-rail.png" width="25" height="856" alt="Icon rail"><main class="pg"><div class="col">${odModeBar({ mode: 'term', count: 0 })}<section class="od-term"><div class="od-tbar"><span class="od-wkind">CLI</span><b>Claude Code (not installed)</b><span class="od-bdg">Not installed</span><div class="acts"><button type="button" class="sbt" disabled>Start CLI</button></div></div><div style="padding:28px 24px;display:flex;flex-direction:column;gap:12px"><div class="em">${ic('err')}<div><b>Claude Code is not installed on this computer</b><span>Install it once with your own subscription, then click Rescan CLIs to launch it right inside Solvarium.</span></div></div><div class="od-row"><span class="rm" style="font-family:var(--font-code)">npm install -g @anthropic-ai/claude-code</span><button type="button" class="sbt">Copy</button></div><div style="display:flex;gap:8px"><button type="button" class="bt">Rescan CLIs</button><button type="button" class="bg">Open Models</button><button type="button" class="bg">Switch to Chat (Skedy · Rules)</button></div></div></section></div></main></div><img src="img/c-L-status.png" width="1528" height="24" alt="Status bar"></div>`;
+
+  const views = [
+    { id: 'before', label: 'Before', html: shot('b-fail', 'Previous narrow / error states before Open-Design Home') },
+    { id: 'narrow', label: '1024 px Narrow', html: n1024 },
+    { id: 'noproj', label: 'No Project', html: noProj },
+    { id: 'offline', label: 'Offline Rules', html: offlineRules },
+    { id: 'nocli', label: 'No CLI Installed', html: noCli },
+  ];
+  views.forEach(v => { v.first = v.id === 'narrow'; });
+  const body = `<div class="board tall"><div class="hd2"><div class="hdt"><span class="ey">HM24 · version 6 · Open-Design Home</span><h1 class="ttl">Edge States: 1024 px, No Project, Offline Rules &amp; No CLI</h1><p class="ext">Global verification matrix: narrow 1024 px drawer layout, empty no-project state, offline Skedy · Rules fallback, and uninstalled-CLI guidance.</p></div><div class="vw" role="group" aria-label="Compare">${views.map(v => `<button type="button" aria-pressed="{{is_${v.id}}}" onClick="{{go_${v.id}}}">${v.label}</button>`).join('')}</div></div><div class="win">
+${swaps(views)}
+</div><div class="notes">${noteCards([
+    ['PRD rows', ['HOD-050 1024 px narrow layout + overlay Work Area drawer', 'HOD-051 no-project state (HOM-040..043) with disabled schedule starts', 'HOD-052 offline Skedy · Rules fallback (HOM-012, HOM-063)', 'HOD-053 no-CLI-installed card with copy-install, Rescan CLIs, Open Models']],
+    ['Resilience', ['No dead controls in any edge state', 'Copy install command uses HTTP-safe textarea fallback', 'Offline mode answers feature & schedule questions without network']],
+    ['Verification gate', ['All 4 edge views tested in Playwright at 1528×960 and 1024×768', '0 page errors, 0 horizontal overflow, 0 broken images']],
+  ])}</div></div>`;
+  writeFileSync(`${R}/HM24-narrow-offline-states.dc.html`, page('HM24 Narrow, No-Project, Offline & No-CLI', body, logicOf(views, 'narrow'), 1640, 1480));
+  boards.push({ file: 'HM24-narrow-offline-states.dc.html', title: 'HM24 · 1024 px, No Project, Offline Rules & No CLI', code: 'HM24', name: '1024 px, No Project, Offline Rules & No CLI', ext: '1024 px narrow drawer layout, no-project state, offline Skedy · Rules fallback, no-CLI-installed state.', h: 1480, v6: 6 });
+}
+
+writeFileSync(R + '/Main.dc.html', page('Solvarium Home tab', `<div class="cvr"><div style="display: flex; flex-direction: column; gap: 12px"><span class="ey">Solvarium · canvas version 6 · Open-Design Home + CLI Studio · 28 Nov 2026</span><h1>Home tab</h1><p class="lead">A dedicated first tab: drop a schedule, ask Skedy beside a resizable Work Area, or run a live Local CLI PTY terminal — all on Solvarium tokens and real app chrome.</p></div>
+<div class="two"><div class="blk"><h2>Stays simple &amp; safe</h2><ul><li>3-stage Home: Landing, Active Chat + Work Area, CLI Terminal</li><li>Every existing control kept; Accept-proposal rule enforced everywhere</li><li>Offline Skedy · Rules fallback always works</li></ul></div><div class="blk"><h2>Reuses</h2><ul><li>The importers and import check of today</li><li>WindowHost F&lt;n&gt; screens, solv.* MCP bridge, presets</li><li>B1 pieces: Table, Section, EmptyState, .btn, .tag</li></ul></div><div class="blk"><h2>How to read a board</h2><ul><li>Before is the live app captured on the demo</li><li>After uses real title row, rail and status bar captures (img/c-*.png)</li><li>PRD rows: <span style="font-family: var(--font-code); font-size: 13px">docs/requirements/home-opendesign.prd.md</span></li></ul></div><div class="blk"><h2>Version 6 additions (HM19–HM24)</h2><ul><li>HM19 Open-Design Landing · HM20 Engine Picker, Grants, Skills &amp; MCP</li><li>HM21 Active Chat + 42/58 Work Area · HM22 "+" Picker, WEB &amp; Pop-out</li><li>HM23 Interactive CLI Terminal Studio · HM24 1024 px, Offline &amp; Edge states</li></ul></div></div></div>`, 'renderVals() { return {}; }', 1640, 760));
 
 const IH = 300 + boards.length * 52; // the Index grows with the boards, so no row is clipped
 writeFileSync(R + '/Index.dc.html', page('Index of boards', `<div class="cvr" style="height: ${IH}px"><div style="display: flex; flex-direction: column; gap: 8px"><span class="ey">Index</span><h1>Every state and its board</h1></div><table class="idx"><thead><tr><th style="width:110px">Board</th><th style="width:560px">State</th><th>What it shows</th></tr></thead><tbody>${boards.map(b => `<tr><td><a href="${b.file}">${b.code}</a></td><td>${b.name}</td><td>${b.ext}</td></tr>`).join('')}</tbody></table></div>`, 'renderVals() { return {}; }', 1640, IH));
 
 const W = 1640, H = 1360, gx = 80;
 const b = { 'Main.dc.html': { x: 0, y: 300, w: W, h: 760, title: 'Cover: Solvarium Home tab' }, 'Index.dc.html': { x: W + gx, y: 300, w: W, h: IH, title: 'Index: every state and its board' } };
-boards.filter(x => !x.group && !x.own && !x.v5).forEach((x, i) => { const c = i < 4 ? i : i - 4, y = i < 4 ? 2020 : 3900; b[x.file] = { x: c * (W + gx), y, w: W, h: H, title: x.title, is_interactive: true }; });
+boards.filter(x => !x.group && !x.own && !x.v5 && !x.v6).forEach((x, i) => { const c = i < 4 ? i : i - 4, y = i < 4 ? 2020 : 3900; b[x.file] = { x: c * (W + gx), y, w: W, h: H, title: x.title, is_interactive: true }; });
 boards.filter(x => x.group).forEach((x, i) => { b[x.file] = { x: (i % 3) * (W + gx), y: i < 3 ? 5640 : 8200, w: W, h: x.h, title: x.title }; });
 boards.filter(x => x.own).forEach((x) => { b[x.file] = { x: 2 * (W + gx), y: 300, w: W, h: x.h, title: x.title, is_interactive: true }; });
 boards.filter(x => x.v5).forEach((x) => { b[x.file] = { x: (2 + x.v5) * (W + gx), y: 300, w: W, h: x.h, title: x.title, is_interactive: true }; }); // version 5 row, right of HM15
+boards.filter(x => x.v6).forEach((x) => { b[x.file] = { x: (x.v6 - 1) * (W + gx), y: 10900, w: W, h: x.h, title: x.title, is_interactive: true }; }); // version 6 row: Open-Design Home (HM19-HM24)
 writeFileSync(R + '/canvas.json', JSON.stringify({ v: 3, createdOnFiles: { v: 1, at: new Date().toISOString() }, title: 'Solvarium Home tab', launch: { view: 'canvas' }, pages: [], boards: b, order: Object.keys(b),
-  notes: { 'n-start': { x: 0, y: 0, text: 'Home tab: start here', kind: 'title1', maxW: 3360 }, 'n-menu': { x: 2 * (W + gx), y: 0, text: 'Version 4: Home menu bar and side menu', kind: 'title1', maxW: W }, 'n-hub': { x: 3 * (W + gx), y: 0, text: 'Version 5: Home as hub · work pane, Session rail, SolvaMods', kind: 'title1', maxW: 3 * W + 2 * gx }, 'n-drop': { x: 0, y: 1720, text: 'Open, drop, import, fail', kind: 'title1', maxW: 6800 }, 'n-ans': { x: 0, y: 3600, text: 'Answer, no project, smallest window, Assist lab', kind: 'title1', maxW: 6800 }, 'n-uix': { x: 0, y: 5340, text: 'uiux B1 components, what fills each one', kind: 'title1', maxW: 5080 } }, designSystems: [] }));
+  notes: { 'n-start': { x: 0, y: 0, text: 'Home tab: start here', kind: 'title1', maxW: 3360 }, 'n-menu': { x: 2 * (W + gx), y: 0, text: 'Version 4: Home menu bar and side menu', kind: 'title1', maxW: W }, 'n-hub': { x: 3 * (W + gx), y: 0, text: 'Version 5: Home as hub · work pane, Session rail, SolvaMods', kind: 'title1', maxW: 3 * W + 2 * gx }, 'n-drop': { x: 0, y: 1720, text: 'Open, drop, import, fail', kind: 'title1', maxW: 6800 }, 'n-ans': { x: 0, y: 3600, text: 'Answer, no project, smallest window, Assist lab', kind: 'title1', maxW: 6800 }, 'n-uix': { x: 0, y: 5340, text: 'uiux B1 components, what fills each one', kind: 'title1', maxW: 5080 }, 'n-od': { x: 0, y: 10600, text: 'Version 6: Open-Design Home & Interactive CLI Studio (HM19–HM24)', kind: 'title1', maxW: 6 * W + 5 * gx } }, designSystems: [] }));
 console.log(Object.keys(b).length);
