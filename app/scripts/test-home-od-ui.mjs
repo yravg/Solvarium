@@ -181,6 +181,52 @@ for (const [W, H] of [[1528, 900], [1024, 768]]) {
   ok(cons.length === 0, '0 console errors' + (cons.length ? ': ' + cons.slice(0, 3).join(' | ') : ''));
   await ctx.close();
 }
+{ // HOD P5 (board HM23): Chat / CLI Terminal switch, a real PTY with the test CLI (/bin/cat, SOLV_CLI_PTY_FAKE), chips, Send to Chat
+  for (const w of [1528, 1024]) {
+    console.log('-- P5 CLI Terminal at ' + w + ' x 900');
+    const { ctx, pg, errs, cons } = await fresh(w, 900);
+    const clis = await pg.evaluate(() => fetch('/api/agents/cli').then(r => (r.ok ? r.json() : { clis: [] })));
+    if (!clis.clis.some(c => c.id === 'fake')) ok(true, 'no test CLI (start vite with SOLV_CLI_PTY_FAKE=/bin/cat): P5 checks skipped');
+    else {
+      ok(await pg.locator('[data-testid=home-mode]').count() === 1, 'the Chat / CLI Terminal switch shows on the local desk');
+      await pg.locator('[data-testid=home-mode-cli]').click();
+      await pg.waitForSelector('[data-testid=hct]', { timeout: 10000 }).catch(() => {});
+      ok(await pg.locator('[data-testid=home-composer]').isHidden(), 'CLI Terminal replaces the composer');
+      ok((await pg.locator('[data-testid=home-mode-cli]').getAttribute('aria-pressed')) === 'true', 'aria-pressed follows the mode');
+      await pg.evaluate(() => localStorage.setItem('solvarium.home.mcp.v1', '0')); // /bin/cat would read --mcp-config as a file name
+      await pg.locator('[data-testid=hct-cli]').selectOption('fake');
+      await pg.locator('[data-testid=hct-new]').click();
+      await pg.waitForSelector('[data-testid=hct-line]:not([disabled])', { timeout: 10000 }).catch(() => {});
+      ok(await pg.locator('[data-testid=home-mode-running]').count() === 1, 'the running pill names the CLI');
+      await pg.locator('[data-testid=hct-line]').fill('hello pty'); await pg.keyboard.press('Enter');
+      await pg.waitForFunction(() => (document.querySelector('[data-testid=hct-screen]') || {}).textContent.includes('hello pty'), null, { timeout: 10000 }).catch(() => {});
+      ok((await pg.locator('[data-testid=hct-screen]').textContent()).includes('hello pty'), 'typed input comes back through the PTY');
+      await pg.locator('[data-testid=hct-line]').press('ArrowUp');
+      ok((await pg.locator('[data-testid=hct-line]').inputValue()) === 'hello pty', 'Up recalls the last line');
+      await pg.locator('[data-testid=hct-line]').fill('');
+      ok(await pg.locator('[data-testid=hct-chip-compact]').count() === 0 && await pg.locator('[data-testid=hct-chip-ctrlc]').count() === 1 && await pg.locator('[data-testid=hct-chip-health]').count() === 1, 'the test CLI gets the generic and solv.* chips, no Claude-only /compact');
+      await pg.reload(); await pg.waitForSelector('[data-testid=home-mode]');
+      await pg.locator('[data-testid=home-mode-cli]').click();
+      await pg.waitForFunction(() => (document.querySelector('[data-testid=hct-screen]') || {}).textContent.includes('hello pty'), null, { timeout: 10000 }).catch(() => {});
+      ok((await pg.locator('[data-testid=hct-screen]').textContent()).includes('hello pty'), 'a reload reconnects and replays the session');
+      const g = await pg.evaluate(() => { const r = document.querySelector('[data-testid=hct]').getBoundingClientRect(); return { r: r.right, iw: innerWidth, sw: document.documentElement.scrollWidth }; });
+      ok(g.r <= g.iw + 1 && g.sw <= g.iw + 2, 'the terminal stays inside the page, no sideways scroll');
+      await pg.locator('[data-testid=hct-to-chat]').click();
+      await pg.waitForFunction(() => (document.querySelector('.home-cmp-tx') || {}).value, null, { timeout: 5000 }).catch(() => {});
+      const draft = await pg.locator('.home-cmp-tx').inputValue();
+      ok(draft.includes('hello pty') && draft.startsWith('From Fake CLI terminal'), 'Send to Chat drafts the output in the composer, nothing sent');
+      ok((await pg.locator('[data-testid=home-mode-chat]').getAttribute('aria-pressed')) === 'true', 'Send to Chat goes back to Chat');
+      await pg.locator('[data-testid=home-mode-cli]').click();
+      await pg.locator('[data-testid=hct-stop]').click();
+      await pg.waitForFunction(() => !document.querySelector('[data-testid=home-mode-running]'), null, { timeout: 10000 }).catch(() => {});
+      ok(await pg.locator('[data-testid=home-mode-running]').count() === 0, 'Stop ends the session');
+      ok((await pg.evaluate(() => fetch('/api/agents/cli/sessions').then(r => r.json()))).sessions.every(x => x.state !== 'running'), 'no session is left running');
+    }
+    ok(errs.length === 0, '0 page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
+    ok(cons.length === 0, '0 console errors' + (cons.length ? ': ' + cons.slice(0, 3).join(' | ') : ''));
+    await ctx.close();
+  }
+}
 await b.close();
 console.log(`${n - bad}/${n} ok`);
 process.exit(bad ? 1 : 0);

@@ -1,0 +1,43 @@
+.home-mode { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 8px; }
+.home-mode .home-seg button { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; }
+.home-mode .home-seg button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: var(--shadow-card); }
+.home-col.home-cli .home-cmp-wrap { display: none; }
+.hct { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: var(--radius-l); background: var(--card); font-family: var(--font-sans); font-size: 12.5px; color: var(--text); min-width: 0; }
+.hct-head, .hct-start { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.hct-sess { display: inline-flex; gap: 4px; flex-wrap: wrap; min-width: 0; }
+.hct-sess button { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--card); font-family: var(--font-sans); font-size: 12px; color: var(--text-2); cursor: pointer; }
+.hct-sess button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+.hct-sess em { font-style: normal; font-size: 10px; font-weight: 700; color: var(--ok-ink); }
+.hct-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--dim); }
+.hct-dot.on { background: var(--ok); }
+.hct-start select { height: 26px; max-width: 100%; border: 1px solid var(--line-2); border-radius: var(--radius-s); background: var(--card); font-family: var(--font-sans); font-size: 12px; color: var(--text); }
+.hct-cwd { display: inline-flex; align-items: center; gap: 4px; min-width: 0; flex: 1; color: var(--muted); }
+.hct-cwd select { flex: 1; min-width: 0; font-family: var(--font-mono); }
+.hct-path { margin: 0; display: flex; align-items: center; gap: 6px; color: var(--muted); font-family: var(--font-mono); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hct-chips { display: flex; gap: 4px; flex-wrap: wrap; }
+.hct-chips button { height: 22px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: var(--radius-s); background: var(--card-2); font-family: var(--font-mono); font-size: 11.5px; color: var(--text-2); cursor: pointer; }
+.hct-chips button:hover, .hct-chips button:focus-visible { border-color: var(--accent); color: var(--accent-ink); outline: none; }
+.hct-screen { position: relative; height: clamp(180px, calc(100vh - 560px), 420px); overflow: auto; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--card-2); font-family: var(--font-mono); font-size: 12px; line-height: 1.45; color: var(--text); white-space: pre; }
+.hct-screen:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.hct-probe { position: absolute; visibility: hidden; font-family: var(--font-mono); font-size: 12px; line-height: 1.45; }
+.hct-ln { min-height: 1.45em; }
+.hct-em { margin: 6px 0; color: var(--muted); font-family: var(--font-sans); white-space: normal; }
+.hct-in { display: flex; align-items: center; gap: 6px; font-family: var(--font-mono); color: var(--muted); }
+.hct-in input { flex: 1; min-width: 0; height: 28px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: var(--radius-s); background: var(--card); font-family: var(--font-mono); font-size: 12px; color: var(--text); }
+.hct-none ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.hct-none li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.hct-none li span { min-width: 90px; font-weight: 500; }
+.hct-none code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: 11.5px; color: var(--text-2); }
+.hct-none p { margin: 0; color: var(--muted); }
+.t-fg-muted { color: var(--muted); }
+.t-fg-bad { color: var(--bad-ink); }
+.t-fg-ok { color: var(--ok-ink); }
+.t-fg-warn { color: var(--warn-ink); }
+.t-fg-accent { color: var(--accent-ink); }
+.t-fg-purple { color: var(--accent-2); }
+.t-fg-cyan { color: var(--accent); }
+.t-fg-text { color: var(--text); }
+.t-bold { font-weight: 700; }
+.t-dim { opacity: 0.7; }
+.t-italic { font-style: italic; }
+.t-ul { text-decoration: underline; }

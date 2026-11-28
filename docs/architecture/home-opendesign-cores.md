@@ -136,3 +136,12 @@ Folder grants live in `app/fs-grants.local.json` (gitignored). Each grant is the
 Not built in P3:
 - **Agent Skills toggles (HOD-013):** they wait for the owner's decisions D1–D4 in `docs/requirements/agent-doc-skills.prd.md`. A toggle with no skill runtime behind it would be a dead control.
 - **Separate `AttachTray` (HOD-015):** the composer's existing attach + `homeRefs` cards already cover it.
+
+## useCliTerminal.js / HomeCliTerminal.jsx (P5)
+
+- `useCliTerminal({ enabled })` returns `{ sessions, sid, cur, buf, err, busy, size, start(cli, cwd), send(data), resize(rows, cols), stop(), pick(sid), clear(), refresh() }`.
+- The current sid is kept in `sessionStorage['solvarium.home.pty.sid']`; on mount it reattaches if that session is still listed. The stream is SSE `/stream?after=0`: `snapshot` replaces the buffer, `out` appends (batched per animation frame through `mergeTermBuffer`), `exit` refreshes the list.
+- `start` posts `{ cli, cwd, rows, cols, mcp: mcpOn() }`. The proxy refuses a cwd outside the grants (403). The sidecar adds the solv.* MCP only when `SOLV_CLI_PTY_MCP_NODE` / `SOLV_CLI_PTY_MCP_SCRIPT` are set in its own env (the Node proxy sets them to `process.execPath` and `server/bridge/solv.mjs`): never from a request.
+- `POST /api/agents/cli/rescan` restarts the sidecar when no session runs (it reads PATH at start) and answers the CLI list.
+- `keyToPty(e)` maps keys on the focused screen: Ctrl+letter to control bytes, arrows / Home / End / Delete / PageUp / PageDown to VT sequences.
+- Send to Chat sets `app.state.homePrefill` with `formatTermSelectionForChat`; HomeComposer takes it into its box. Nothing is sent.

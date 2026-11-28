@@ -31,6 +31,10 @@ export const RELEASES = [
     e('HOD-021', 'new', 'Work area: Files, Web preview and +', 'When you start a chat on a wide screen, the work area on the right opens Files: the folders you granted, filtered by kind, and a schedule goes to the import check. The + in the work area opens any screen by its F number, a Web preview or a new sheet.',
       s('F202', null, 'Your granted folders; Import check sends a schedule to the check.'),
       s('F203', 'f203-url', 'Type a web address; it opens in a sandboxed frame.')),
+    e('HOD-035', 'new', 'CLI Terminal on Home', 'On this computer, Home has a Chat / CLI Terminal switch. The terminal runs Claude Code, Codex, Gemini CLI or OpenCode in a granted folder, with quick commands, several sessions, reconnect after a reload and Send to Chat, which drafts the output in the composer without sending it.',
+      t('home', 'home-mode-cli', 'Switch Home to CLI Terminal.'),
+      t('home', 'hct-new', 'Pick a CLI and a granted folder, then Start.'),
+      t('home', 'hct-to-chat', 'Send to Chat drafts the output in the composer.')),
   ] },
   { id: 'improvements-2026-11-21', date: '2026-11-21', title: 'Critical improvements', entries: [
     e('G7-1', 'new', 'Optional rationale on Accept', 'When you Accept an agent proposal you can type why. The reason is stored on the proposal, in the audit log and in the CSV export.',

@@ -35,16 +35,17 @@ function fakeBridge() {
 
 test('routes, argument whitelist and status mapping (stand-in bridge)', async () => {
   const br = fakeBridge();
-  const s = await serve(cliPtyMiddleware({ bridge: br, owner: () => true }));
+  const s = await serve(cliPtyMiddleware({ bridge: br, owner: () => true, grants: grantStore(join(tmpdir(), 'solv-no-grants-' + process.pid + '.json')) }));
   try {
     let r = await fetch(s.base + '/api/agents/cli');
     assert.equal(r.status, 200);
     const body = await r.json();
     assert.equal(body.re, undefined, 'internal request id is not sent to the page');
     assert.deepEqual(body.clis, [{ id: 'claude', installed: false }]);
-    r = await fetch(s.base + '/api/agents/cli/sessions', json({ cli: 'fake', rows: '24', cols: 80.7, argv: ['rm', '-rf'], op: 'kill' }));
+    r = await fetch(s.base + '/api/agents/cli/sessions', json({ cli: 'fake', rows: '24', cols: 80.7, argv: ['rm', '-rf'], op: 'kill', mcp: 'yes' }));
     assert.equal(r.status, 200);
-    assert.deepEqual(br.calls.at(-1), { op: 'spawn', cli: 'fake', cwd: '', rows: 24, cols: 80 }, 'only cli, cwd, rows, cols reach the sidecar');
+    assert.deepEqual(br.calls.at(-1), { op: 'spawn', cli: 'fake', cwd: '', rows: 24, cols: 80, mcp: false }, 'only cli, cwd, rows, cols and a true mcp reach the sidecar');
+    assert.equal((await fetch(s.base + '/api/agents/cli/sessions', json({ cli: 'fake', cwd: '/etc' }))).status, 403, 'a working folder outside the grants is refused');
     assert.equal((await fetch(s.base + '/api/agents/cli/sessions', json({ cli: 'bash' }))).status, 404);
     assert.equal((await fetch(s.base + '/api/agents/cli/sessions/pty-1/input', json({ data: 5 }))).status, 400);
     assert.equal((await fetch(s.base + '/api/agents/cli/sessions/pty-1/input', json({ data: 'ls\r' }))).status, 200);
@@ -154,11 +155,12 @@ test('solv.* MCP info (HOD-014, OD-Q6): the real bridge tool list and a stdio co
 const BIN = sidecarPath();
 test('end to end with the real sidecar and /bin/cat: spawn, stream, input echo, reconnect replay, resize, kill', { skip: !BIN || process.platform === 'win32' ? 'sidecar not built (cargo build --release -p solvarium-cli-pty) or Windows' : false }, async () => {
   const bridge = createPtyBridge({ bin: BIN, env: { ...process.env, SOLV_CLI_PTY_FAKE: '/bin/cat' } });
-  const s = await serve(cliPtyMiddleware({ bridge, owner: () => true }));
+  const gdir = realpathSync(mkdtempSync(join(tmpdir(), 'solv-e2e-'))), grants = grantStore(join(gdir, 'g.json')); grants.add(gdir);
+  const s = await serve(cliPtyMiddleware({ bridge, owner: () => true, grants }));
   try {
     const clis = await (await fetch(s.base + '/api/agents/cli')).json();
     assert.ok(Array.isArray(clis.clis));
-    let r = await fetch(s.base + '/api/agents/cli/sessions', json({ cli: 'fake', cwd: '/tmp', rows: 24, cols: 80 }));
+    let r = await fetch(s.base + '/api/agents/cli/sessions', json({ cli: 'fake', cwd: gdir, rows: 24, cols: 80 }));
     assert.equal(r.status, 200);
     const { sid } = (await r.json()).session;
     const ac = new AbortController();
@@ -180,5 +182,10 @@ test('end to end with the real sidecar and /bin/cat: spawn, stream, input echo, 
     assert.equal((await fetch(s.base + `/api/agents/cli/sessions/${sid}`, { method: 'DELETE' })).status, 200);
     assert.equal((await fetch(s.base + `/api/agents/cli/sessions/${sid}`)).status, 404);
     assert.equal((await fetch(s.base + '/api/agents/cli/sessions', json({ cli: 'bash' }))).status, 404, 'a program off the allowlist never starts');
-  } finally { bridge.stop(); await s.close(); }
+    const rs = await fetch(s.base + '/api/agents/cli/rescan', json({}));
+    assert.equal(rs.status, 200, 'Rescan restarts the idle sidecar and answers the CLI list');
+    assert.ok(Array.isArray((await rs.json()).clis));
+    const again = await fetch(s.base + '/api/agents/cli/sessions', json({ cli: 'fake', cwd: gdir }));
+    assert.equal(again.status, 200, 'the restarted sidecar starts sessions');
+  } finally { bridge.stop(); await s.close(); rmSync(gdir, { recursive: true, force: true }); }
 });
