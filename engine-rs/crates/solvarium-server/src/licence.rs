@@ -3,11 +3,11 @@
 //! (SCHEDMATE_LICENCE_PUBLIC_KEY, base64url raw Ed25519) is the only input. Base64url is read like the JS (`atob` is forgiving: the
 //! unused bits of the last character are ignored). A key that is not 32 bytes is `bad-key`; 32 bytes that are not a curve point fail
 //! the signature (`bad-signature`), as WebCrypto in Node does.
-//! Known differences: the dates of the payload go through [`crate::jsval::date_parse`] (ECMAScript format only, see there); WebCrypto
+//! Known differences: the dates of the payload go through [`crate::jsvalue::date_parse`] (ECMAScript format only, see there); WebCrypto
 //! (OpenSSL) and ed25519-dalek may disagree on crafted non-canonical point encodings, which no issued key carries.
 
 use crate::js;
-use crate::jsval::{self, JsValue};
+use crate::jsvalue::{self, JsValue};
 use ed25519_dalek::{Signature, Verifier, VerifyingKey};
 use serde_json::{Value, json};
 
@@ -117,7 +117,7 @@ pub fn verify(token: &str, public_key: &str, now: f64, machine: Option<&str>) ->
     let text = body.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&body);
     let Some(lic) = std::str::from_utf8(text)
         .ok()
-        .and_then(|t| jsval::parse(t).ok())
+        .and_then(|t| jsvalue::parse(t).ok())
     else {
         return fail("payload", "The licence key carries no readable licence.");
     };
@@ -133,17 +133,17 @@ pub fn verify(token: &str, public_key: &str, now: f64, machine: Option<&str>) ->
         );
     }
     let present = |k: &str| lic.get(k).filter(|v| **v != JsValue::Null);
-    let date = |k: &str| present(k).map(|v| jsval::date_parse(&jsval::to_js_string(Some(v))));
+    let date = |k: &str| present(k).map(|v| jsvalue::date_parse(&jsvalue::to_js_string(Some(v))));
     let (from, to) = (date("issued"), date("expires"));
     if from.is_some_and(f64::is_nan) || to.is_some_and(f64::is_nan) {
         return fail("payload", "The licence key has an unreadable date.");
     }
     if from.is_some_and(|f| now < f) {
-        let s = jsval::to_js_string(present("issued"));
+        let s = jsvalue::to_js_string(present("issued"));
         return fail("not-yet", &format!("The licence key starts on {s}."));
     }
     if to.is_some_and(|t| now >= t + DAY) {
-        let s = jsval::to_js_string(present("expires"));
+        let s = jsvalue::to_js_string(present("expires"));
         return fail("expired", &format!("The licence key expired on {s}."));
     }
     if let Some(m) = present("machine")
@@ -151,7 +151,7 @@ pub fn verify(token: &str, public_key: &str, now: f64, machine: Option<&str>) ->
     {
         return fail("machine", "The licence key is bound to another machine.");
     }
-    let or_null = |k: &str| present(k).map_or_else(|| "null".to_string(), jsval::stringify);
+    let or_null = |k: &str| present(k).map_or_else(|| "null".to_string(), jsvalue::stringify);
     js::object_raw(vec![
         ("ok".into(), "true".into()),
         ("edition".into(), json!(edition).to_string()),

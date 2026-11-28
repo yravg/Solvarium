@@ -1,13 +1,13 @@
 //! `server/audit.mjs` (PRD "Audit Trail"): the organisation's append-only log. POST appends one row or `{ rows: [...] }`, GET lists
 //! the newest rows oldest first; there is no route to edit or delete a row (the audit_log triggers refuse it even from SQL). The
-//! body is read again with JS key order ([`crate::ojson`]) because `detail` is stored as `JSON.stringify` of what was sent.
+//! body is read again with JS key order ([`crate::jsvalue`]) because `detail` is stored as `JSON.stringify` of what was sent.
 //! Not ported here: the `audit` event to the members' streams (no event streams in Rust yet) and the webhook deliveries of
 //! `webhooks.around` for `accept` / `export` rows (no outbound HTTPS here yet); neither changes the answer.
 
 use crate::account::{E, R, refuse, text};
 use crate::auth::{Auth, User};
 use crate::db::{SqlValue, Tx};
-use crate::ojson::{self, JsValue};
+use crate::jsvalue::{self, JsValue};
 use crate::pipeline::{App, Ctx, Fail, Reply};
 use crate::routes::Port;
 use crate::{auth, js, migrate};
@@ -197,7 +197,9 @@ fn parse_int(v: &str) -> Option<f64> {
 fn out(r: &crate::db::Row) -> R<JsValue> {
     let col = |k: &str| r.get(k).map_or(JsValue::Null, JsValue::sql);
     let detail = match r.get("detail") {
-        Some(SqlValue::Text(s)) if !s.is_empty() => ojson::parse(s).map_err(E::Other)?,
+        Some(SqlValue::Text(s)) if !s.is_empty() => {
+            jsvalue::parse(s).map_err(|e| E::Other(e.to_string()))?
+        }
         Some(SqlValue::Integer(i)) if *i != 0 => JsValue::Num(*i as f64),
         Some(SqlValue::Real(f)) if *f != 0.0 && !f.is_nan() => JsValue::Num(*f),
         _ => JsValue::Null,
@@ -272,7 +274,7 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
         let b = if ctx.raw_body.is_empty() {
             JsValue::Obj(vec![])
         } else {
-            ojson::parse(&ctx.raw_body).map_err(Fail::Internal)?
+            jsvalue::parse(&ctx.raw_body).map_err(|e| Fail::Internal(e.to_string()))?
         };
         // each row on its own (Node's db.get per row, no transaction)
         app.db.call(move |t| add(t, &user, &org, &b, clock)).await?

@@ -1,11 +1,11 @@
 //! `server/account.mjs` (T-12-06): the data export ZIP of an organisation (any member) and an owner deleting a member's account.
 //! The export holds the same entries with the same text as Node's (`JSON.stringify(v, null, 2)` with JS key order, through
-//! [`crate::ojson`]); the ZIP bytes differ (see [`crate::zip`]). The model key never leaves the server: `model-setup.json` says
+//! [`crate::jsvalue`]); the ZIP bytes differ (see [`crate::zip`]). The model key never leaves the server: `model-setup.json` says
 //! only whether one is set.
 
 use crate::auth::{Auth, AuthError, User};
 use crate::db::{SqlValue, Tx};
-use crate::ojson::{self, JsValue};
+use crate::jsvalue::{self, JsValue};
 use crate::pipeline::{App, Ctx, Fail, Reply, file_reply};
 use crate::routes::Port;
 use crate::{auth, js, migrate, zip};
@@ -194,7 +194,7 @@ fn export(t: &Tx<'_>, user: &User, org: &SqlValue, clock: fn() -> i64) -> R<(Str
         let col = |k: &str| r.get(k).map_or(JsValue::Null, JsValue::sql);
         let data = match r.get("data") {
             None | Some(SqlValue::Null) => JsValue::Null, // JSON.parse(null) reads "null"
-            Some(v) => ojson::parse(&sql_string(v)).map_err(E::Other)?,
+            Some(v) => jsvalue::parse(&sql_string(v)).map_err(|e| E::Other(e.to_string()))?,
         };
         let entry = JsValue::Obj(vec![
             ("id".into(), col("id")),
