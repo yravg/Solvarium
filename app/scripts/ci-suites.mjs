@@ -245,6 +245,7 @@ export const NOT_IN_CI = {
   'test:dash-format-ui': 'needs a dev server (UI_URL)',
   'test:favs-ui': 'browser suite, needs a dev server (UI_URL)',
   'test:home-tab-ui': UI,
+  'test:home-od-ui': UI,
   'test:home-pane-ui': UI,
   'test:home-thread-ui': UI,
   'test:pane-fit-ui': UI,

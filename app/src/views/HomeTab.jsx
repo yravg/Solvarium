@@ -15,7 +15,8 @@ import { G, hueOf } from '../workspace/shell/glyphs.jsx';
 import home from '../i18n/ws/home.js';
 import HomeComposer from './HomeComposer.jsx';
 import HomeStarts from './HomeStarts.jsx';
-import HomeRecent from './HomeRecent.jsx';
+import HomeLowerStrip from './HomeLowerStrip.jsx';
+import { initialSide, sideOnChat, sideOnHide, sideOnShow } from '../workspace/logic/homeSide.js';
 import HomeDrop from './HomeDrop.jsx';
 import HomeImport from './HomeImport.jsx';
 import HomeSuggest from './HomeSuggest.jsx';
@@ -198,7 +199,8 @@ export default function HomeTab({ app, v }) {
   useLocale(); // re-render on a language switch
   const width = useWidth(), user = app.wsUser ? app.wsUser() : 'local';
   const [on, setOn] = React.useState('file');
-  const [side, setSide] = React.useState(() => readSide(user, width));
+  const [sideSt, setSideSt] = React.useState(() => initialSide(readSide(user, width) ? '0' : '1')); // HOD-005: workspace/logic/homeSide.js
+  const side = !sideSt.hidden;
   const [name, setName] = React.useState('');
   const seed = React.useRef(Math.random()).current; // one greeting line per visit (HOM-006)
   const toggleRef = React.useRef(null), pageRef = React.useRef(null), refocus = React.useRef(false);
@@ -210,7 +212,7 @@ export default function HomeTab({ app, v }) {
   const askRef = React.useRef(null); // the suggestions panel asks through the composer's Send
   React.useEffect(() => { let live = true; readAccount().then(a => { if (live && a.me && a.me.user) setName(a.me.user.name || ''); }); return () => { live = false; }; }, []);
   React.useEffect(() => { if (app.projLoad && !app.state.projRows) app.projLoad().catch(bestEffort('the side menu lists no schedules until the Projects store answers')); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const setSideSaved = (open) => { setSide(open); saveSide(user, open); };
+  const setSideSaved = (open) => { setSideSt(s => (open ? sideOnShow(s, threadOn) : sideOnHide())); saveSide(user, open); };
   const close = () => { setSideSaved(false); if (toggleRef.current) toggleRef.current.focus(); }; // HOM-009: Esc closes, focus returns to the toggle
   const hi = H.greeting({ hour: new Date().getHours(), name, seed });
   let info = null; try { info = app.wsShellInfo ? app.wsShellInfo() : null; } catch { info = null; }
@@ -223,11 +225,7 @@ export default function HomeTab({ app, v }) {
   // home chat inline: after a send the centre column is the thread of the active session; the composer keeps its place in the tree (its turn
   // tracking survives the switch) and moves under the thread. Back shows the hub and keeps the session; the focus goes back to the composer.
   const msgs = v.agMsgs || [], thread = threadOn; // empty open chats still show the thread (composer + empty log)
-  const sideWas = React.useRef(false);
-  React.useEffect(() => {
-    if (thread) { if (side) { sideWas.current = true; setSideSaved(false); } }
-    else if (sideWas.current) { sideWas.current = false; setSideSaved(true); }
-  }, [thread]); // eslint-disable-line react-hooks/exhaustive-deps -- only when the thread opens or closes; opening the side during a thread is the user's choice
+  React.useEffect(() => { setSideSt(s => sideOnChat(s, thread)); }, [thread]); // auto-hide is never saved; a manual Hide or Show wins
   React.useEffect(() => {
     const emptyEnter = thread && !msgs.length;
     if (!refocus.current && !emptyEnter) return;
@@ -264,7 +262,7 @@ export default function HomeTab({ app, v }) {
       {thread ? null : <>
         <HomeDrop app={app} v={v} />
         <HomeStarts app={app} v={v} />
-        {iv.recent ? <HomeRecent app={app} /> : null}
+        {iv.recent ? <HomeLowerStrip app={app} v={v} open={open} ask={(q) => { if (askRef.current) askRef.current(q); }} onReview={() => setThreadOn(true)} /> : null}
       </>}
     </div>
   );
