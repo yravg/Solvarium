@@ -109,6 +109,8 @@ pub struct Ctx {
     pub query: Vec<(String, String)>,
     /// `String(req.headers.cookie || '')`.
     pub cookie: String,
+    /// `req.rawBody`: the body text as read (`""` when none was read), for answers that keep JS key order ([`crate::ojson`]).
+    pub raw_body: String,
 }
 
 /// A refusal (`HttpError`) or a failure (anything else: 500).
@@ -169,8 +171,13 @@ fn accepts_gzip(accept: &str) -> bool {
 /// `bodyOf(req)`: the parsed JSON body, `{}` when there is none; 413 past [`MAX_BODY`] bytes, 400 when it is not JSON. The bytes are read
 /// as UTF-8 with U+FFFD for broken sequences, as Node's `Buffer.toString('utf8')`.
 async fn body_of(body: Option<Body>) -> Result<Value, Fail> {
+    body_text(body).await.map(|(v, _)| v)
+}
+
+/// [`body_of`] and the text it parsed.
+async fn body_text(body: Option<Body>) -> Result<(Value, String), Fail> {
     let Some(mut body) = body else {
-        return Ok(json!({}));
+        return Ok((json!({}), String::new()));
     };
     let mut buf: Vec<u8> = Vec::new();
     while let Some(frame) = body.frame().await {
@@ -184,10 +191,11 @@ async fn body_of(body: Option<Body>) -> Result<Value, Fail> {
         }
     }
     if buf.is_empty() {
-        return Ok(json!({}));
+        return Ok((json!({}), String::new()));
     }
-    serde_json::from_str(&String::from_utf8_lossy(&buf))
-        .map_err(|_| http(400, "Body must be JSON."))
+    let text = String::from_utf8_lossy(&buf).into_owned();
+    let v = serde_json::from_str(&text).map_err(|_| http(400, "Body must be JSON."))?;
+    Ok((v, text))
 }
 
 /// The request body until a step reads it. Dropped unread (an early answer, a GET), it is read to the end and discarded in the
@@ -355,10 +363,10 @@ async fn run(app: &App, req: Request<Body>, remote: Option<String>) -> Result<Re
     if route.signed_in && user.is_none() {
         return Ok(error(401, "Sign in first."));
     }
-    let body = match body0.filter(js::truthy) {
-        Some(b) => b,
-        None if method == "GET" || stream.0.is_none() => json!({}),
-        None => body_of(stream.0.take()).await?,
+    let (body, raw_body) = match body0.filter(js::truthy) {
+        Some(b) => (b, String::new()),
+        None if method == "GET" || stream.0.is_none() => (json!({}), String::new()),
+        None => body_text(stream.0.take()).await?,
     };
     let query: Vec<(String, String)> = url
         .query_pairs()
@@ -372,6 +380,7 @@ async fn run(app: &App, req: Request<Body>, remote: Option<String>) -> Result<Re
         secure_cookie,
         query,
         cookie: js::node_header(headers, "cookie").unwrap_or_default(),
+        raw_body,
     };
     let Some(port) = route.port else {
         return Err(http(501, NOT_PORTED));
@@ -397,10 +406,41 @@ fn query_of<'a>(q: &'a [(String, String)], k: &str) -> Option<&'a str> {
     q.iter().find(|(n, _)| n == k).map(|(_, v)| v.as_str())
 }
 
+/// `{ file: { name, type, bytes } }` of a handler: `res.writeHead(200, { content-type, content-disposition, cache-control })` and
+/// the bytes, no security headers, no gzip. The bytes ride in `body` one char per byte ([`js::latin1`]); [`send`] undoes it.
+pub(crate) fn file_reply(name: &str, content_type: &str, bytes: &[u8]) -> Reply {
+    Reply {
+        status: 200,
+        body: Some(js::latin1(bytes)),
+        headers: vec![
+            ("content-type", content_type.to_string()),
+            (
+                "content-disposition",
+                format!("attachment; filename=\"{name}\""),
+            ),
+            ("cache-control", "no-store".into()),
+        ],
+    }
+}
+
 /// `send(res, status, data, headers)`: JSON, `no-store`, the security headers, gzip over 1024 UTF-16 units when accepted.
+/// A [`file_reply`] (Node's `out.file` branch) goes out as written instead.
 fn send(app: &App, accept_encoding: &str, r: Reply) -> Response<Body> {
     let mut b = Response::builder()
         .status(StatusCode::from_u16(r.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR));
+    if r.headers.iter().any(|(n, _)| *n == "content-disposition") {
+        for (k, v) in r.headers {
+            b = b.header(k, v);
+        }
+        let text = r.body.unwrap_or_default();
+        let bytes: Vec<u8> = text
+            .chars()
+            .map(|c| u8::try_from(u32::from(c)).unwrap_or(b'?'))
+            .collect();
+        return b
+            .body(Body::from(bytes))
+            .unwrap_or_else(|_| Response::new(Body::empty()));
+    }
     if r.body.is_some() {
         b = b
             .header("content-type", "application/json; charset=utf-8")

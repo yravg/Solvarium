@@ -23,7 +23,7 @@
 // Every step gets its own X-Forwarded-For (the gate runs with SCHEDMATE_TRUST_PROXY=1) unless it sets one, so the address limits
 // trip only where a step means them to. Mail goes to the server log (MAIL_PROVIDER=console); the logs are kept per server.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer as createHttpServer, request } from 'node:http';
 import { createServer } from 'node:net';
 import { homedir, tmpdir } from 'node:os';
@@ -31,6 +31,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { DatabaseSync } from 'node:sqlite';
+import { createRequire } from 'node:module';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..', '..');
@@ -73,6 +74,19 @@ const tmp = mkdtempSync(join(tmpdir(), 'server-rs-'));
 const base = { ...process.env };
 for (const k of ['DATABASE_URL', 'NODE_ENV', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'SOLV_DEMO_USERS', 'TRUST_PROXY', 'MAIL_API_KEY', 'MAIL_FROM', 'SCHEDMATE_DATA_DIR', 'SOLVARIUM_ROOT', 'PORT']) delete base[k];
 const env = { ...base, SCHEDMATE_SIGNUP: 'open', APP_URL: 'http://localhost:33033', MAIL_PROVIDER: 'console', SCHEDMATE_TRUST_PROXY: '1', SCHEDMATE_BASE_DOMAIN: 'solvarium.test' };
+// RS-SVC slice 3: an operator for the /api/ops usage routes, and a backup folder (two backups in the 7-day window, one older,
+// one name that is not a backup, a restore log) so the summary's `backups` (backupStatus of server/backup.mjs) is compared.
+env.SCHEDMATE_OPERATORS = ' Ops@Account.test ,';
+env.SCHEDMATE_BACKUP_DIR = join(tmp, 'backups');
+{
+  const dir = env.SCHEDMATE_BACKUP_DIR, day = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+  mkdirSync(dir);
+  writeFileSync(join(dir, `schedmate-${day(0)}.db`), Buffer.alloc(3000));
+  writeFileSync(join(dir, `schedmate-${day(1)}.dump.enc`), Buffer.alloc(70000));
+  writeFileSync(join(dir, `schedmate-${day(10)}.db`), Buffer.alloc(10));
+  writeFileSync(join(dir, 'notes.txt'), 'not a backup');
+  writeFileSync(join(dir, 'restore-tests.jsonl'), JSON.stringify({ at: day(9) + 'T01:00:00.000Z', pass: false }) + '\n' + JSON.stringify({ at: new Date().toISOString(), backup: `schedmate-${day(0)}.db`, pass: true, tables: 12 }) + '\n');
+}
 const freePort = () => new Promise((res, rej) => { const s = createServer(); s.on('error', rej); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => res(port)); }); });
 const nodeDb = join(tmp, 'node.db'), rsDb = join(tmp, 'rs.db');
 const live = [];
@@ -142,10 +156,22 @@ const cookieShape = (list) => (list || []).map((c) => {
   const name = nv.split('=')[0];
   return `${name}=${nv.slice(name.length + 1) ? '<v>' : ''}; ${attrs.sort().join('; ')}`;
 }).sort();
+// RS-SVC slice 3: a ZIP answer (the data export) is compared entry by entry (name, then the text, masked like a JSON body when the
+// entry is JSON, ISO times masked in other text): fflate and flate2 deflate the same bytes differently.
+const { unzipSync } = createRequire(join(root, 'app', 'package.json'))('fflate');
+function zipView(raw, keys) {
+  let files; try { files = unzipSync(new Uint8Array(raw)); } catch (e) { return `<broken zip: ${e.message}>`; }
+  return Object.entries(files).map(([name, bytes]) => {
+    const text = Buffer.from(bytes).toString('utf8');
+    let json; try { json = name.endsWith('.json') ? JSON.parse(text) : undefined; } catch { json = undefined; }
+    const masked = json === undefined ? text.replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z/g, '<iso>') : JSON.stringify(mask(json, keys), null, 2);
+    return `== ${name}\n${json !== undefined && masked === JSON.stringify(json, null, 2) ? text : masked}`;
+  }).join('\n');
+}
 function view(r, keys) {
   let raw = r.raw;
   if (/\bgzip\b/.test(r.headers['content-encoding'] || '')) { try { raw = gunzipSync(raw); } catch { raw = Buffer.from('<broken gzip>'); } }
-  const text = raw.toString('utf8');
+  const text = /zip/.test(r.headers['content-type'] || '') ? zipView(raw, keys) : raw.toString('utf8');
   let json; try { json = /json/.test(r.headers['content-type'] || '') && text ? JSON.parse(text) : undefined; } catch { json = undefined; }
   const masked = json === undefined ? text : JSON.stringify(mask(json, keys));
   const headers = Object.fromEntries(COMPARED.filter((h) => r.headers[h] !== undefined).map((h) => [h, keys.includes(h) ? digits(r.headers[h]) : r.headers[h]]));
@@ -305,13 +331,31 @@ const startLine = (s) => (s.log.join('').match(/^Solvarium API .* on :\d+ \(sqli
 ok(startLine(nodeS) !== '' && startLine(nodeS) === startLine(rsS), `start line: ${startLine(rsS) || '(none)'}`);
 
 const dir = join(here, 'server-rs');
-const cross = [];
+const cross = [], crossRead = [];
 for (const f of readdirSync(dir).filter((x) => x.endsWith('.mjs')).sort()) {
   const mod = await import(pathToFileURL(join(dir, f)).href), scenario = mod.default;
   cross.push(...(mod.cross || []));
+  crossRead.push(...(mod.crossRead || []));
   if (!ok(Array.isArray(scenario), `${f}: exports an array of steps`)) continue;
   console.log(`\n— ${f} (${scenario.length} steps) —`);
   for (const st of scenario) await step(st, nodeS, rsS);
+}
+
+// ---- RS-SVC slice 3, crossRead: a scenario may export `crossRead` = [request steps with `as`]. Each is answered by both servers
+// here, then again by the other server opened on the first server's database file (same session cookie), and compared with what
+// the first server answered: data one server wrote, read by the other. Keep them free of writes the next one would see (mask counts).
+const readBack = new Map();
+for (const st of crossRead) {
+  const extra = (s) => ({ 'x-forwarded-for': '10.251.0.' + crossRead.indexOf(st), ...(jarOf(s, st.as) ? { cookie: jarOf(s, st.as) } : {}) });
+  readBack.set(st, { node: await send(nodeS, await filled(nodeS, st), extra(nodeS)), rust: await send(rsS, await filled(rsS, st), extra(rsS)) });
+}
+async function crossReads(other, first, what) {
+  for (const st of crossRead) {
+    const was = readBack.get(st)[first === nodeS ? 'node' : 'rust'];
+    const now = await send(other, await filled(first, st), { 'x-forwarded-for': '10.252.0.' + crossRead.indexOf(st), ...(jarOf(first, st.as) ? { cookie: jarOf(first, st.as) } : {}) });
+    const diff = differences(view(was, st.mask || []), view(now, st.mask || []));
+    ok(diff.length === 0, `${what}: ${st.name}: ${other.label} reads what ${first.label} wrote (${now.status})` + (diff.length ? ' -- differ: ' + diff.join(' | ') : ''));
+  }
 }
 
 // ---- the shared database
@@ -336,10 +380,10 @@ async function crossCheck(other, first, what) {
   }
 }
 const rsOnNode = start('rust on node.db', bin, [nodeDb], await freePort());
-if (await ready(rsOnNode)) { await crossCheck(rsOnNode, nodeS, 'Node -> Rust'); await stop(rsOnNode); ok(rows(nodeDb) === nodeBefore, `a database migrated by Node opens in Rust: 0 of ${ids.length} migrations re-applied`); }
+if (await ready(rsOnNode)) { await crossReads(rsOnNode, nodeS, 'Node -> Rust'); await crossCheck(rsOnNode, nodeS, 'Node -> Rust'); await stop(rsOnNode); ok(rows(nodeDb) === nodeBefore, `a database migrated by Node opens in Rust: 0 of ${ids.length} migrations re-applied`); }
 const rsBefore = rows(rsDb);
 const nodeOnRs = start('node on rs.db', process.execPath, ['--no-warnings', join(root, 'server', 'index.mjs'), rsDb], await freePort());
-if (await ready(nodeOnRs)) { await crossCheck(nodeOnRs, rsS, 'Rust -> Node'); await stop(nodeOnRs); ok(rows(rsDb) === rsBefore, `a database migrated by Rust opens in Node: 0 of ${ids.length} migrations re-applied`); }
+if (await ready(nodeOnRs)) { await crossReads(nodeOnRs, rsS, 'Rust -> Node'); await crossCheck(nodeOnRs, rsS, 'Rust -> Node'); await stop(nodeOnRs); ok(rows(rsDb) === rsBefore, `a database migrated by Rust opens in Node: 0 of ${ids.length} migrations re-applied`); }
 
 // ---- a second pair with invite-only sign-up and an instance admin: the refusals the main env cannot reach
 console.log('\n— invite-only sign-up, instance admin —');
