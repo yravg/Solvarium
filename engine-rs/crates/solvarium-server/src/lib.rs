@@ -7,6 +7,7 @@
 pub mod account;
 pub mod audit;
 pub mod auth;
+pub mod billing;
 pub mod config;
 pub mod crypto;
 pub mod db;
@@ -22,6 +23,7 @@ pub mod migrate;
 pub mod ops;
 pub mod outbound;
 pub mod pipeline;
+pub mod plans;
 pub mod releases;
 pub mod routes;
 pub mod session;
