@@ -62,7 +62,15 @@ impl<'a> Solver<'a> {
         }
         let horizon = usize::try_from(p.dur.iter().sum::<i64>()).unwrap_or(0) + 1;
         let avail = vec![0; horizon * p.k];
-        Solver { p, rank, horizon, avail, count: 0, budget: 0, dirty: horizon }
+        Solver {
+            p,
+            rank,
+            horizon,
+            avail,
+            count: 0,
+            budget: 0,
+            dirty: horizon,
+        }
     }
 
     /// Serial SGS. `back = false`: forward on the precedence network, `list` must put predecessors first; returns start
@@ -72,7 +80,10 @@ impl<'a> Solver<'a> {
         let (p, k) = (self.p, self.p.k);
         // reset only the slots the previous schedule used (`dirty`); the rest still hold full capacity
         for t in 0..self.dirty.min(self.horizon) {
-            self.avail[t * k..t * k + k].iter_mut().zip(&p.cap).for_each(|(a, &c)| *a = c as i32);
+            self.avail[t * k..t * k + k]
+                .iter_mut()
+                .zip(&p.cap)
+                .for_each(|(a, &c)| *a = c as i32);
         }
         let mut st = vec![0i64; p.n];
         let mut mk = 0;
@@ -150,7 +161,11 @@ impl<'a> Solver<'a> {
             }
         }
         let mut list: Vec<usize> = (0..self.p.n).collect();
-        list.sort_by(|&a, &b| start[a].cmp(&start[b]).then(self.rank[a].cmp(&self.rank[b])));
+        list.sort_by(|&a, &b| {
+            start[a]
+                .cmp(&start[b])
+                .then(self.rank[a].cmp(&self.rank[b]))
+        });
         Ind { mk, list, start }
     }
 
@@ -162,7 +177,10 @@ impl<'a> Solver<'a> {
         let mut out = Vec::with_capacity(p.n);
         while !elig.is_empty() {
             let worst = elig.iter().map(|&i| lft[i]).max().unwrap_or(0);
-            let w: Vec<f64> = elig.iter().map(|&i| ((worst - lft[i]) as f64 + 1.0).powi(2)).collect();
+            let w: Vec<f64> = elig
+                .iter()
+                .map(|&i| ((worst - lft[i]) as f64 + 1.0).powi(2))
+                .collect();
             let mut x = rnd.next_f64() * w.iter().sum::<f64>();
             let mut pick = elig.len() - 1;
             for (ix, wi) in w.iter().enumerate() {
@@ -229,8 +247,15 @@ impl<'a> Solver<'a> {
         }
         let mut util = vec![0f64; t];
         for i in 0..p.n {
-            let w: f64 = (0..p.k).filter(|&r| p.cap[r] > 0).map(|r| p.req(i, r) as f64 / p.cap[r] as f64).sum();
-            for u in util.iter_mut().skip(m.start[i] as usize).take(p.dur[i] as usize) {
+            let w: f64 = (0..p.k)
+                .filter(|&r| p.cap[r] > 0)
+                .map(|r| p.req(i, r) as f64 / p.cap[r] as f64)
+                .sum();
+            for u in util
+                .iter_mut()
+                .skip(m.start[i] as usize)
+                .take(p.dur[i] as usize)
+            {
                 *u += w;
             }
         }
@@ -298,7 +323,9 @@ impl<'a> Solver<'a> {
         let mut best: Option<Ind> = None;
         let mut best_at = 0;
         let mut pop: Vec<Ind> = Vec::new();
-        let done = |s: &Self, b: &Option<Ind>| s.count >= s.budget || b.as_ref().is_some_and(|b| b.mk <= o.target);
+        let done = |s: &Self, b: &Option<Ind>| {
+            s.count >= s.budget || b.as_ref().is_some_and(|b| b.mk <= o.target)
+        };
         let mut note = |s: &Self, ind: &Ind, best: &mut Option<Ind>| {
             if best.as_ref().is_none_or(|b| ind.mk < b.mk) {
                 *best = Some(ind.clone());
@@ -345,7 +372,8 @@ impl<'a> Solver<'a> {
             let ind = self.decode(&mut rnd, &child);
             note(self, &ind, &mut best);
             let worst = pop.len() - 1;
-            if ind.mk <= pop[worst].mk && !pop.iter().any(|x| x.mk == ind.mk && x.list == ind.list) {
+            if ind.mk <= pop[worst].mk && !pop.iter().any(|x| x.mk == ind.mk && x.list == ind.list)
+            {
                 pop[worst] = ind;
                 pop.sort_by_key(|x| x.mk);
                 if pop[0].mk < pop_best {
@@ -354,9 +382,18 @@ impl<'a> Solver<'a> {
                 }
             }
         }
-        let b = best.unwrap_or_else(|| Ind { mk: i64::MAX, list: Vec::new(), start: vec![0; p.n] });
-        Solution { makespan: b.mk, start: b.start, schedules_to_best: best_at, schedules: self.count }
-            .checked(p)
+        let b = best.unwrap_or_else(|| Ind {
+            mk: i64::MAX,
+            list: Vec::new(),
+            start: vec![0; p.n],
+        });
+        Solution {
+            makespan: b.mk,
+            start: b.start,
+            schedules_to_best: best_at,
+            schedules: self.count,
+        }
+        .checked(p)
     }
 }
 
