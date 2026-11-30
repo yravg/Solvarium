@@ -21,7 +21,7 @@ export const FAST = [
   'test:xlg-reports',
   'test:imex', 'test:storage-targets', 'test:web-viewer',
   'test:jsx-literals', 'test:i18n-parity-rows', 'test:uia',
-  'test:ci-suites', 'test:dead', 'test:rules', 'test:cpm-props', 'test:parse-gate', 'test:ids', 'test:safe',
+  'test:ci-suites', 'test:dead', 'test:rules', 'test:cpm-props', 'test:parse-gate', 'test:product-names', 'test:licences', 'test:ids', 'test:safe',
   'test:design-ui', 'test:b1-atoms',
   'test:fin-lev',
   'test:fin-fin',
@@ -223,8 +223,6 @@ const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs tes
 const RUNNER = 'group alias of scripts/run-tests.mjs (CODE-15); every suite of the group is a CI step or listed here';
 const UI = 'browser smoke against a dev server on UI_URL; run locally (CLAUDE.md UI smoke list)';
 export const NOT_IN_CI = {
-  'test:product-names': 'E1 ratchet on third-party product names in UI text (baseline scripts/product-names.baseline.json); pure fs scan, safe for the gate: add to FAST together with a test.yml step (pm-ci owns test.yml)',
-  'test:licences': 'E2 licence list of production dependencies -> app/THIRD-PARTY-NOTICES.md; needs app/node_modules; add to FAST together with a test.yml step after npm ci (pm-ci owns test.yml)',
   'test:ui-props:long': 'the 5 minute Bombadil run. .github/workflows/poteto-gate.yml runs the 45 second seeded run. This one is manual or nightly (workflow_dispatch on that workflow with a long job).',
   'test:chat-billing-ui': 'browser suite, starts its own vite (port 33152) and Chromium; run locally',
   'test:home-chat-ui': UI,
