@@ -739,6 +739,9 @@ jobs:
       - run: npm run test:server-pg
       # RS-WASM.3: the bundle carries the Rust engine the app runs by default (toolchain installed above; fails instead of shipping JS only)
       - run: node scripts/build-engine-wasm.mjs && npm run build && ls dist/assets/*.wasm
+      # pre-mortem C1/C6: the built dist/ loads in a real browser and opens the demo project (the 9 Nov 2026 failure class)
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:built-app-smoke
       # T-62-01: the single-file build stays under its tested size budget (reuses the dist/ just built)
       # T-08-11: the web entry stays under its tested initial-JS budget (dist/ just built)
       - run: npm run test:perf-budget
