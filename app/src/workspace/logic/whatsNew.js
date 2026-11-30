@@ -37,8 +37,10 @@ export const RELEASES = [
       t('home', 'hct-to-chat', 'Send to Chat drafts the output in the composer.')),
     e('PM-FOCUS', 'new', 'Focus mode', 'Layout menu > Focus mode shows only Home, Plan, Schedule, Analyse and Report in the header (open a file, schedule and level, compare, export). Off by default; every other screen is still one search away.',
       t('projects', 'hdr-focus-mode', 'Turn Focus mode on or off here.')),
-    e('PM-PERF1', 'new', 'Faster first load', 'The Agent, the right-click menu and the P6 bar now load the first time you open them, trimming about 225 KB from the first download.',
+    e('PM-PERF1', 'new', 'Faster first load', 'The Agent, the right-click menu and the mode bar now load the first time you open them, trimming about 225 KB from the first download.',
       t('projects', null, 'Open any project: the first screen arrives sooner.')),
+    e('PM-PERF2', 'new', 'What\'s new loads on demand', 'The What\'s new list and the industry presets now load the first time you open them, so the app opens faster.',
+      t('projects', null, 'Open What\'s new: it loads now.')),
   ] },
   { id: 'improvements-2026-11-21', date: '2026-11-21', title: 'Critical improvements', entries: [
     e('G7-1', 'new', 'Optional rationale on Accept', 'When you Accept an agent proposal you can type why. The reason is stored on the proposal, in the audit log and in the CSV export.',
