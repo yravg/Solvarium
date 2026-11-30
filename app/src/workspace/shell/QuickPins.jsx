@@ -11,7 +11,7 @@ import { useBar } from './ShellBar.jsx';
 import { itemClick } from './barActions.js';
 import * as K from '../logic/keys.js';
 import { p6OwnsEvent } from '../p6mode/keys.js';
-import ContextMenu from '../quick/ContextMenu.jsx';
+import ContextMenu from '../quick/LazyContextMenu.jsx';
 import { useFavs, patchFavs, quickCur, quickPins, saveQuick, QUICK_MAX, QUICK_TEMPLATES } from '../logic/favs.js';
 import { G } from './glyphs.jsx';
 import { p6IconOf } from '../logic/p6Icons.js';

@@ -2,7 +2,7 @@ import { BrandLogo } from './BrandMark.jsx';
 import ParityBadge from '../projects/ParityBadge.jsx';
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
-import ContextMenu from '../workspace/quick/ContextMenu.jsx';
+import ContextMenu from '../workspace/quick/LazyContextMenu.jsx';
 import { LangSettings } from './LangPick.jsx';
 import { SheetAskSetting, LearnedExport } from './SheetPick.jsx';
 import AccountSettings from './AccountSettings.jsx';
@@ -29,7 +29,7 @@ import { FavTabStar } from '../workspace/shell/Favs.jsx';
 import { ToastStack } from '../workspace/shell/ActivityCentre.jsx';
 import { usePanels } from '../workspace/shell/adapter.js';
 import { MODES, currentMode, registerMenuBar } from '../workspace/logic/modes.js';
-import P6Bar from '../workspace/p6mode/Bar.jsx';
+const P6Bar = React.lazy(() => import('../workspace/p6mode/Bar.jsx')); // the P6 Mode bar (~200 KB with its menu data): loaded when that mode is first shown
 registerMenuBar('p6', P6Bar);
 import UndoMenu from './UndoMenu.jsx';
 import BackNav from '../workspace/quick/BackNav.jsx';
@@ -39,7 +39,8 @@ import ViewerBanner, { EditionBanner, useViewOnly, viewOnlyTitle } from '../work
 import LoginGate from '../workspace/shell/LoginGate.jsx';
 import WinControls from '../workspace/shell/WinControls.jsx';
 import TrialExpired from './TrialBits.jsx';
-import ResumeAsk from './ResumeAsk.jsx';
+const ResumeAsk = React.lazy(() => import('./ResumeAsk.jsx')); // the start-up prompt: its chunk (and the Home strings it adds) loads only when the prompt shows
+const ResumeAskIfAny = ({ app }) => (app && app.state && app.state.resumeAsk ? <React.Suspense fallback={null}><ResumeAsk app={app} /></React.Suspense> : null);
 import { isFocusTab } from '../workspace/logic/focusTabs.js';
 
 const RULES = [['LST', 'LST — latest start'], ['LFT', 'LFT — latest finish'], ['SLK', 'SLK — min slack'], ['ES', 'ES — earliest start'], ['MTS', 'MTS — most total successors']];
@@ -270,7 +271,7 @@ export default function Header({ v, pv, app }) {
       <EditionBanner app={app} />
       <LoginGate app={app} />
       <TrialExpired />
-      <ResumeAsk app={app} />
+      <ResumeAskIfAny app={app} />
     </div>
   );
 }
@@ -385,7 +386,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
         </div>
         {BarComp ? (
           <div className="gt-barwrap">
-            <BarComp app={app} v={v} tabs={tabMap} m={m} />
+            <React.Suspense fallback={null}><BarComp app={app} v={v} tabs={tabMap} m={m} /></React.Suspense>
             <ChromeToggles where="tabs" />
           </div>
         ) : (
@@ -407,7 +408,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
       <EditionBanner app={app} />
       <LoginGate app={app} />
       <TrialExpired />
-      <ResumeAsk app={app} />
+      <ResumeAskIfAny app={app} />
     </div>
   );
 }

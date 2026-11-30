@@ -25,18 +25,8 @@ import { draftFragnet, fragnetAnswer } from './analysisLive.js';
 import { dmy } from '../analysis/forensics/rev.js';
 import { addDays, weekday } from '../analysis/xlg/fieldUtil.js';
 
-const esc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-export function namedActs(text, project) {
-  const lo = String(text || '').toLowerCase(), out = [];
-  for (const a of (project && project.activities) || []) {
-    const id = String(a.id || '');
-    const byId = id.length >= 2 && new RegExp('(^|[^a-z0-9_-])' + esc(id.toLowerCase()) + '($|[^a-z0-9_-])').test(lo);
-    const byName = a.name && a.name.length > 5 && lo.includes(a.name.toLowerCase());
-    if (byId || byName) out.push(a);
-    if (out.length >= 12) break;
-  }
-  return out;
-}
+import { namedActs, esc } from './namedActs.js';
+export { namedActs };
 
 const WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fourteen: 14, fifteen: 15, twenty: 20, thirty: 30 };
 const DUR_RE = new RegExp('\\b(\\d{1,3}|' + Object.keys(WORDS).join('|') + ')(?:\\s*\\((\\d{1,3})\\))?\\s*(calendar\\s+|working\\s+|business\\s+)?(days?|weeks?|wd)\\b', 'gi');

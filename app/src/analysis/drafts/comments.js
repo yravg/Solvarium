@@ -9,7 +9,7 @@
 // Contract: mapComments(rows, project) -> [{ ...row, acts: [{ id, name }] }]   activities by id or full name (agent/delayEvents.js namedActs)
 //   in the activity column first, else in the comment text
 // Contract: COMMENT_ASK  the chat wording that asks to answer / respond to / address review comments
-import { namedActs } from '../../agent/delayEvents.js';
+import { namedActs } from '../../agent/namedActs.js';
 
 export const COMMENT_ASK = /\b(?:answer|respond(?:\s+to)?|reply\s+to|address|close\s+out|resolve)\b[^.?!]{0,40}\bcomments?\b|\bcomments?\b[^.?!]{0,30}\b(?:response|reply|answers?)\b|\bresponse\s+(?:sheet|table|matrix)\b|\bjawab\w*\b[^.?!]{0,30}\bkomentar\b/i;
 const COMMENT_HEAD = /\b(?:comments?|remarks?|observations?|findings?|review\s+notes?)\b/i;
