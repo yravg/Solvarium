@@ -79,7 +79,7 @@ setMode('solvarium');
 eq(p6OwnsEvent(ev({ key: 'F9' })), false, 'F9 stays Solvarium outside P6 Mode');
 eq(p6OwnsEvent(ev({ key: 'F9', ctrlKey: true })), false, 'Ctrl+F9 (Solvarium levelling) is not a P6 key');
 const bar = readFileSync(new URL('../src/workspace/p6mode/Bar.jsx', import.meta.url), 'utf8');
-ok(/if \(map\[k\] != null\) \{[\s\S]*?return;\n\s*\}\n\s*\}/.test(bar), 'an Alt key that opens no menu (Alt+F1) reaches the P6 keys');
+ok(/if \(map\[k\] != null\) \{[\s\S]*?return;\s*\}\s*\}/.test(bar), 'an Alt key that opens no menu (Alt+F1) reaches the P6 keys');
 
 console.log('--- Prompts (PM-022) ---');
 eq(promptOf('p6.closeAll').def, 'no', 'Close All: default No');
