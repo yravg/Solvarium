@@ -828,6 +828,37 @@ console.log('\n— WBS names and tree order survive an export and a round trip �
   ok(same(rt.second.project.wbsNames, p.wbsNames) && JSON.stringify(rt.second.project.wbsOrder) === JSON.stringify(p.wbsOrder), 'a round trip over that file keeps names and order');
 }
 
+console.log('\n- A4 pre-mortem: import, export, import of a 3-level WBS changes nothing -');
+{
+  const wb = [
+    'ERMHDR\t19.12\t2024-01-01\tProject\tadmin\tadmin\tAIRL\tProject Management\tUSD',
+    '%T\tCALENDAR', '%F\tclndr_id\tdefault_flag\tclndr_name\tclndr_type\tday_hr_cnt\tclndr_data',
+    '%R\t1\tY\tStd\tCA_Base\t8\t(0||CalendarData()((0||DaysOfWeek()((0||1()())(0||2()((0||0(s|08:00|f|16:00)())))(0||3()((0||0(s|08:00|f|16:00)())))(0||4()((0||0(s|08:00|f|16:00)())))(0||5()((0||0(s|08:00|f|16:00)())))(0||6()((0||0(s|08:00|f|16:00)())))(0||7()())))(0||Exceptions()())))',
+    '%T\tPROJECT', '%F\tproj_id\tproj_short_name\tclndr_id\tplan_start_date\tlast_recalc_date\texport_flag', '%R\t1\tWB\t1\t2024-01-01 00:00\t2024-01-01 00:00\tY',
+    '%T\tPROJWBS', '%F\twbs_id\tproj_id\tproj_node_flag\tseq_num\twbs_short_name\twbs_name\tparent_wbs_id',
+    '%R\t10\t1\tY\t0\tWB\tWB project\t', '%R\t11\t1\tN\t2\tENG\tEngineering design\t10', '%R\t12\t1\tN\t1\tCON\tConstruction works\t10',
+    '%R\t13\t1\tN\t1\tCIV\tCivil and structural\t12', '%R\t14\t1\tN\t1\tFND\tFoundations\t13', '%R\t15\t1\tN\t2\tEMP\tEmpty branch\t12',
+    '%T\tTASK', '%F\ttask_id\tproj_id\twbs_id\tclndr_id\ttask_code\ttask_name\ttask_type\tstatus_code\ttarget_drtn_hr_cnt\tremain_drtn_hr_cnt\tearly_start_date\tearly_end_date',
+    '%R\t100\t1\t11\t1\tA\tDesign\tTT_Task\tTK_NotStart\t40\t40\t2024-01-01 08:00\t2024-01-05 16:00',
+    '%R\t101\t1\t14\t1\tB\tPour\tTT_Task\tTK_NotStart\t24\t24\t2024-01-08 08:00\t2024-01-10 16:00',
+    '%R\t102\t1\t13\t1\tC\tCure\tTT_Task\tTK_NotStart\t16\t16\t2024-01-12 08:00\t2024-01-15 16:00',
+    '%R\t103\t1\t12\t1\tM\tHandover\tTT_FinMile\tTK_NotStart\t0\t0\t2024-01-16 16:00\t2024-01-16 16:00',
+    '%T\tTASKPRED', '%F\ttask_pred_id\ttask_id\tpred_task_id\tproj_id\tpred_proj_id\tpred_type\tlag_hr_cnt',
+    '%R\t1\t101\t100\t1\t1\tPR_FS\t0', '%R\t2\t102\t101\t1\t1\tPR_SS\t8', '%R\t3\t103\t102\t1\t1\tPR_FF\t16', '%E'].join('\r\n');
+  const rt = roundTrip(wb), out = parseXER(rt.xer).tables.PROJWBS.rows, src = parseXER(wb).tables.PROJWBS.rows;
+  const parentCode = (rows, w) => (rows.find(p => p.wbs_id === w.parent_wbs_id) || {}).wbs_short_name || '';
+  const kept = src.every(s => { const o = out.find(w => w.wbs_short_name === s.wbs_short_name); return o && o.wbs_name === s.wbs_name && parentCode(out, o) === parentCode(src, s) ; });
+  const sibs = (rows, c) => rows.filter(w => parentCode(rows, w) === c).sort((a, b) => a.seq_num - b.seq_num).map(w => w.wbs_short_name).join();
+  const kids = src.map(w => w.wbs_short_name);
+  const sameOrder = kids.every(c => sibs(src, c) === sibs(out, c));
+  ok(kept && sameOrder && out.length === src.length, 'export keeps every WBS node: short name, name, parent, sibling order (' + out.map(w => w.wbs_short_name + '=' + w.wbs_name).join(', ') + ')');
+  ok(rt.ok && rt.mismatches.wbsTree === 0, 'round trip: zero diffs incl. the WBS tree (' + JSON.stringify(rt.mismatches) + ')');
+  const bad = diffProjects(rt.first.project, { ...rt.second.project, wbsNames: { ...rt.second.project.wbsNames, CON: 'Renamed' } });
+  ok(!bad.ok && bad.mismatches.wbsTree > 0, 'diffProjects flags a changed WBS name');
+  const s1 = rt.first.project.activities, s2 = rt.second.project.activities;
+  ok(s1.every((a, i) => a.dur === s2[i].dur && JSON.stringify(a.preds) === JSON.stringify(s2[i].preds)), 'durations, calendars, link types and lags identical (calendar ids are renumbered by the export; definitions are compared in diffProjects)');
+}
+
 console.log('\n— import speed: 8,000 activities and 8,000 links import in linear time —');
 {
   // Each link and each task looked its TASK row up with myTasks.find, a scan of every task: links x tasks (a 12,000-activity client file took
