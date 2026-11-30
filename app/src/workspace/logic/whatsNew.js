@@ -35,6 +35,8 @@ export const RELEASES = [
       t('home', 'home-mode-cli', 'Switch Home to CLI Terminal.'),
       t('home', 'hct-new', 'Pick a CLI and a granted folder, then Start.'),
       t('home', 'hct-to-chat', 'Send to Chat drafts the output in the composer.')),
+    e('PM-FOCUS', 'new', 'Focus mode', 'Layout menu > Focus mode shows only Home, Plan, Schedule, Analyse and Report in the header (open a file, schedule and level, compare, export). Off by default; every other screen is still one search away.',
+      t('projects', 'hdr-focus-mode', 'Turn Focus mode on or off here.')),
   ] },
   { id: 'improvements-2026-11-21', date: '2026-11-21', title: 'Critical improvements', entries: [
     e('G7-1', 'new', 'Optional rationale on Accept', 'When you Accept an agent proposal you can type why. The reason is stored on the proposal, in the audit log and in the CSV export.',
