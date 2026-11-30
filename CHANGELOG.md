@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Fix: XER round trip keeps the project WBS root name (`project.wbsRootName`; it came back as the short code), and `diffProjects` now checks WBS names by path, tree order (`wbsTree`) and calendar definitions (`calendars`). Synthetic fixture in `test-xer.mjs` ("A4 pre-mortem"). Open: the export renumbers `clndr_id` (1 to 101) and rewrites `seq_num` as a global rank; whether P6 matches calendars by id on re-import needs a real P6 check.
 - perf: the five heavy Agent chat turns (send, roster, knowledge, analysis, decide) move to `state/agentChatTurns.js` and load on idle or first use (`#agent-turns-preload` subpath import keeps Node callers synchronous); initial JS 1,369 to 1,342 KB gzip, budget ratchet 1,347. In the browser a send before the idle load waits for the chunk.
 - perf: the release notes data (`whatsNewLazy.js`) and the industry scheme packs (`agent/industryScheme.js`) load on first use; initial JS 1,455 to 1,369 KB gzip, budget ratchet 1,374 (target 1,300).
 - perf: initial JS shrinks from 1,680 to 1,455 KB gzip: the Agent tab and drawer, bench evalsets, P6 mode bar, context menu and resume prompt load on first use, and the chat and comment routes no longer pull the fragnet, answer and analysis engines. `test:perf-budget` is now a ratchet at 1,460 KB (target 1,300 KB still open: io readers, `whatsNew.js` and `i18n/en.js` are next).
