@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 export function walk(dir, pred, acc = []) {
   for (const name of readdirSync(dir)) {
-    if (name === 'node_modules' || name === 'dist' || name === 'coverage') continue;
+    if (name === 'node_modules' || name === 'dist' || name === 'coverage' || name === 'pkg') continue;
     const p = join(dir, name);
     if (statSync(p).isDirectory()) walk(p, pred, acc);
     else if (pred(name)) acc.push(p);
