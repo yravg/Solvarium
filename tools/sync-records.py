@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Sync account records (projects, versions, scenarios, sessions, lessons) between this laptop's API database and the VPS one.
 
-  python tools/sync-records.py status            what differs, nothing written
-  python tools/sync-records.py pull              VPS -> laptop, newest updated_at wins per record
-  python tools/sync-records.py push              laptop -> VPS, same rule
-  python tools/sync-records.py both              pull, then push
+  python tools/sync-records.py status            what differs, nothing written (also the dry run: run it first)
+  python tools/sync-records.py pull --yes        VPS -> laptop, newest updated_at wins per record
+  python tools/sync-records.py push --yes        laptop -> VPS, same rule
+  python tools/sync-records.py both --yes        pull, then push
+pull / push / both print the same plan as status and write nothing without --yes.
 
 Rule: per (account_id, kind, id) the record with the newer updated_at wins; equal or missing on one side is copied across.
 Records the other side replaces are saved first to <db dir>/.sync-backup/<stamp>-<side>.json. Nothing is ever deleted.
@@ -118,11 +119,20 @@ def selftest():
     assert w == 2 and s == [9], (w, s)
     assert got == {'1': 'new', '2': 'only-b', '4': 'only-a'}, got  # newer wins, missing copied, nothing deleted, unknown account skipped
     assert any(f.endswith('-laptop.json') for f in os.listdir(os.path.join(d, '.sync-backup')))  # the replaced row is kept
+    global LOCAL_DB, ssh
+    LOCAL_DB, ssh = b, lambda mode, text=None: pack(rows_of(open_db(a)))  # fake VPS = a; laptop = b
+    before = sorted(r['id'] for r in rows_of(open_db(b)))
+    sys.argv = ['x', 'pull']; main()  # no --yes: plan only
+    assert sorted(r['id'] for r in rows_of(open_db(b))) == before, 'wrote without --yes'
+    sys.argv = ['x', 'pull', '--yes']; main()
+    assert '4' in {r['id'] for r in rows_of(open_db(b))}, 'did not write with --yes'
     print('selftest ok')
 
 
 def main():
-    mode = sys.argv[1] if len(sys.argv) > 1 else 'status'
+    args = [a for a in sys.argv[1:] if a != '--yes']
+    yes = len(args) < len(sys.argv) - 1
+    mode = args[0] if args else 'status'
     if mode == 'selftest': return selftest()
     if mode not in ('status', 'pull', 'push', 'both'): sys.exit(__doc__)
     local = rows_of(open_db(LOCAL_DB))
@@ -131,6 +141,8 @@ def main():
     pull, push = plan(remote, local), plan(local, remote)
     describe('VPS has newer or new (pull)', pull)
     describe('laptop has newer or new (push)', push)
+    if mode != 'status' and not yes:
+        print('dry run, nothing written: add --yes to %s' % mode); return
     if mode in ('pull', 'both') and pull:
         w, s = apply(LOCAL_DB, remote, 'laptop'); print('pulled %d records into the laptop database%s' % (w, ', skipped accounts %s (not in the laptop database)' % s if s else ''))
     if mode in ('push', 'both') and push:
