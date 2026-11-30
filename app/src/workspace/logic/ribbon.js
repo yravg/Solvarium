@@ -5,7 +5,7 @@ import { GROUPS, BAR_GROUPS, GO_KEYS, groupOf, canonGroup } from './headerNav.js
 import { canOpen, CATEGORIES } from '../registry.js';
 import { lockOf } from './editions.js';
 import { CALC, buildMenuBar, calcOff } from './menuBar.js';
-import { recentEntries } from './whatsNew.js';
+import { recentEntries } from './whatsNewLazy.js';
 import { AREAS } from '../../analysis/context.js';
 
 // 16x16 stroke paths (same look as the canvas icons)

@@ -25,7 +25,8 @@ import { scheduleApi } from '../scheduleApi.js';
 import { checkSpec, generate, packOf } from '../scheduleBuilder.js';
 import { plannerReview } from '../plannerChecks.js';
 import { resolveEditIntent, applyEdits, crashAdvice, compressionCandidates } from '../agent.js';
-import { runHealth, dcmaSummary, industryScheme } from '../dcma.js';
+import { runHealth, dcmaSummary } from '../dcma.js';
+import { industryScheme } from '../industryScheme.js';
 import { planWhatIfs, exploreScenarios } from './explore.js';
 
 const schedule = scheduleApi({ E });
