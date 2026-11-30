@@ -607,6 +607,7 @@
     "test:demo-logins": "node --no-warnings scripts/test-demo-logins.mjs",
     "test:server-tenants": "node --no-warnings scripts/test-server-tenants.mjs",
     "test:server-backup": "node --no-warnings scripts/test-server-backup.mjs",
+    "test:ops-backup": "node --no-warnings scripts/test-ops-backup.mjs",
     "test:server-db": "node --no-warnings scripts/test-server-db.mjs",
     "test:server-pg": "node --no-warnings scripts/test-server-pg.mjs",
     "test:server-account": "node --no-warnings scripts/test-server-account.mjs",
