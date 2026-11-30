@@ -1,4 +1,4 @@
-// Sync button of Project folders: POST /api/records-sync {mode: 'status' | 'both'} runs tools/sync-records.py (laptop API database <-> VPS one, newest
+// Sync button of Project folders (the click is the confirmation: 'both' passes --yes, the script needs it to write): POST /api/records-sync {mode: 'status' | 'both'} runs tools/sync-records.py (laptop API database <-> VPS one, newest
 // updated_at wins, nothing deleted). It runs ssh from this computer, so it answers only a loopback client with no proxy header; the VPS copy of the app refuses.
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -10,7 +10,7 @@ const TIMEOUT_MS = 180000;
 
 /** default runner: python tools/sync-records.py <mode>, output merged, killed after 3 minutes */
 export const runScript = (mode) => new Promise((resolve) => {
-  const p = spawn(process.env.SOLV_PYTHON || (process.platform === 'win32' ? 'python' : 'python3'), ['-I', SCRIPT, mode], { windowsHide: true });
+  const p = spawn(process.env.SOLV_PYTHON || (process.platform === 'win32' ? 'python' : 'python3'), ['-I', SCRIPT, mode, ...(mode === 'both' ? ['--yes'] : [])], { windowsHide: true });
   let out = '';
   const add = (d) => { out = (out + d).slice(-4000); };
   p.stdout.on('data', add); p.stderr.on('data', add);
