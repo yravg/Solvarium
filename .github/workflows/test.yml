@@ -509,6 +509,7 @@ jobs:
       - run: npm run test:chat-grounding
       - run: npm run test:server-tenants
       - run: npm run test:server-backup
+      - run: npm run test:ops-backup
       - run: npm run test:server-account
       - run: npm run test:server-usage
       - run: npm run test:server-operator
