@@ -579,6 +579,8 @@ jobs:
       - run: npm run test:dead
       # build gate: every src file parses with esbuild (a module nothing imports can still break the build)
       - run: npm run test:parse-gate
+      - run: npm run test:product-names
+      - run: npm run test:licences
       - run: npm run test:ids
       - run: npm run test:rules
       - run: npm run test:cpm-props
