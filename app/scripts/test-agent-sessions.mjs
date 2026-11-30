@@ -55,7 +55,7 @@ const PRESET_IDS = ['delay', 'accelerate', 'weather', 'weather-risk-mc', 'produc
   const found = historySections(withArch, 'PILING', now);
   check('search still finds an archived chat', found.some(g => g.items.some(i => i.id === 'e')));
   const tab = fs.readFileSync(new URL('../src/views/AgentTab.jsx', import.meta.url), 'utf8');
-  const chat = fs.readFileSync(new URL('../src/state/agentChat.js', import.meta.url), 'utf8');
+  const chat = (fs.readFileSync(new URL('../src/state/agentChat.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../src/state/agentChatTurns.js', import.meta.url), 'utf8'));
   check('Assist history Restore and Archive', /agent-hist-restore/.test(tab) && /agent-hist-archive/.test(tab) && /historySections\(list, ag\.sessQuery/.test(chat));
 }
 // storage that throws must not break

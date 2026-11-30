@@ -157,7 +157,7 @@ await t('the on / off choice (shared with Skedy\'s first look): localStorage, de
   for (const m of ['Add 2 days to #Piling', 'hello', 'analyze #A100', 'What is the P80 finish?'])
     ok(!wantsOverview(m), 'not an overview: ' + m);
   ok(JSON.stringify(OVERVIEW_PICK) === '["critical","health","drag","resources","float"]', 'overview sections: critical, health, drag, resources, float');
-  const ag = (await import('node:fs')).readFileSync(new URL('../src/state/agentChat.js', import.meta.url), 'utf8');
+  const ag = ((await import('node:fs')).readFileSync(new URL('../src/state/agentChat.js', import.meta.url), 'utf8') + (await import('node:fs')).readFileSync(new URL('../src/state/agentChatTurns.js', import.meta.url), 'utf8'));
   const iOv = ag.indexOf('IN.wantsOverview(msg)'), iHelp = ag.indexOf("text: 'I can query the schedule or propose edits.");
   ok(iOv > 0 && iHelp > iOv && ag.indexOf("if (cat) { gate('kb_answer'); await reply(cat.reply); return; }") < iOv, 'the overview sits after every other rules answer and before the help text');
 }

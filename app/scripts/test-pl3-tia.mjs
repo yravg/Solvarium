@@ -128,7 +128,7 @@ section('TIA-004 impact outputs: completion shift, float used per affected path,
   const html = render({ t: 1, raw: { role: 'agent', text: 'x', visual: v } }), none = render({ t: 2, raw: { role: 'agent', text: 'x' } });
   const n = (re) => (html.match(re) || []).length;
   ok(/data-testid="agent-visual"/.test(html) && n(/data-bar="after"/g) === v.rows.length && n(/data-bar="before"/g) === v.rows.filter(r => r.before).length && />\+\d+(<!-- -->)? d</.test(html) && !/agent-visual/.test(none), 'the agent reply draws the split bars: one impacted bar per row, the unimpacted outline above it, the shift in days', html.slice(0, 200));
-  const chat = read('../src/state/agentChat.js'), ui = read('../src/views/analysis/forensics/Tia.jsx');
+  const chat = (read('../src/state/agentChat.js') + read('../src/state/agentChatTurns.js')), ui = read('../src/views/analysis/forensics/Tia.jsx');
   ok(/visual: a\.visual/.test(chat) && /<OverlayBars /.test(ui), 'the chat keeps the visual on the message; the TIA editor and the agent share one drawing');
 }
 

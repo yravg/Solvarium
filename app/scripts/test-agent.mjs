@@ -1084,7 +1084,7 @@ const p = E.buildConstruction();
   check('modes: Ask leaves a plain answer untouched', (() => { const q = { text: 'x' }; return modeReply(q, 'ask') === q && modeReply(q, 'plan') === q; })());
   const plan = modeReply(msg, 'plan');
   check('modes: Plan only proposes (pending, review only)', plan.proposal.status === 'pending' && plan.proposal.planOnly === true && plan.text === msg.text && !msg.proposal.planOnly);
-  const chatSrc = fs.readFileSync(new URL('../src/state/agentChat.js', import.meta.url), 'utf8'), agentSrc = fs.readFileSync(new URL('../src/state/agent.js', import.meta.url), 'utf8');
+  const chatSrc = (fs.readFileSync(new URL('../src/state/agentChat.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../src/state/agentChatTurns.js', import.meta.url), 'utf8')), agentSrc = fs.readFileSync(new URL('../src/state/agent.js', import.meta.url), 'utf8');
   check('modes: every reply passes through the mode; Accept refuses a Plan proposal', agentSrc.includes('msg = modeReply(msg, this.state.agent.chatMode);') && chatSrc.includes('if (accept && prop.planOnly) return;'));
 }
 // ---- GEN-001: a CSV activity table attached in the chat is read by the Excel readers (no reader of its own)

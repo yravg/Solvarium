@@ -40,7 +40,7 @@ console.log('BLK bulk edits and what-ifs');
   ok(!zero.ok && zero.proposal === null && zero.warnings.includes('The scope matched zero activities.'), 'no proposal when the combined scope matches zero');
   const none = A.resolveEditIntent(p0, 'Add 20% to the duration of all #nosuchthing activities');
   ok(!none.ok && none.proposal === null && none.matches[0].count === 0, 'a filter that matches zero: count 0, no edit');
-  ok(/'I need a clearer scope\. ' \+ \(r\.warnings \|\| \[\]\)\.join\(' '\)/.test(src('state/agentChat.js')), 'the chat stops and asks for a clearer scope with the warning');
+  ok(/'I need a clearer scope\. ' \+ \(r\.warnings \|\| \[\]\)\.join\(' '\)/.test((src('state/agentChat.js') + src('state/agentChatTurns.js'))), 'the chat stops and asks for a clearer scope with the warning');
   // BLK-003: percent edits round to the schedule's duration precision (whole working days on the SchedMate day grid)
   const pct = A.resolveEditIntent(p0, 'Reduce the duration of all piling activities by 15%').proposal.edits;
   eq(pct.map(e => [e.before, e.after]), [[9, 8], [8, 7]], 'BLK-003: 9 x 0.85 = 7.65 -> 8, 8 x 0.85 = 6.8 -> 7');
@@ -52,7 +52,7 @@ console.log('BLK bulk edits and what-ifs');
   eq(neu.preds.map(l => l.id), ['A7'], 'BLK-004: A -> new'); ok(a9.preds.some(l => l.id === neu.id), 'new -> B'); ok(!a9.preds.some(l => l.id === 'A7'), 'A -> B removed');
   ok(E.solveCPM(withCal(after)).ok && neu.dur === 3, 'the rewired network solves');
   // BLK-005: accepting a what-if makes the scenario; the user does not clone first
-  const chat = src('state/agentChat.js');
+  const chat = (src('state/agentChat.js') + src('state/agentChatTurns.js'));
   const into = acceptInto([{ id: 's1' }], 's1', { id: 's2', name: 'What-if' }); // the default Accept (AST-005 added "into the current draft" as a choice)
   eq([into.scenarios.map(s => s.id), into.activeId], [['s1', 's2'], 's2'], 'BLK-005: Accept appends the scenario and makes it active');
   ok(/acceptInto\(this\.scenarios, this\.activeScenarioId, entry, draft\)[\s\S]{0,400}?this\.saveScenarios\(\);/.test(chat), 'the chat Accept goes through it and saves');

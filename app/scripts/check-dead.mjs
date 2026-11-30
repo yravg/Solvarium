@@ -16,6 +16,8 @@ const rel = (f) => relative(APP, f).split(sep).join('/');
 
 // Unreachable from the page on purpose. Each entry says who uses it.
 export const KEEP = {
+  'src/state/agentTurnsPreload.node.js': 'reached through the package.json "imports" map (#agent-turns-preload, node condition): Node tests load the agent turns up front',
+  'src/state/agentTurnsPreload.web.js': 'reached through the package.json "imports" map (#agent-turns-preload, default condition): the browser loads the agent turns when idle',
   'src/i18n/ws/index.js': 'the union of ws/first.js (bundled) and ws/late.js (lazy): node tests import every shell string from it (bundle plan step 2)',
   'src/plugins/shared/core.js': 'PLG-061 shared extension runtime for Hub and Milestone (README beside it); the app keeps its own host until a second app adopts it (test-plg-shared-runtime)',
   'src/plugins/shared/adapters/solvarium.js': 'PLG-061 Solvarium adapter of the shared runtime (test-plg-shared-runtime)',

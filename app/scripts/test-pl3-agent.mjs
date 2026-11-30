@@ -104,7 +104,7 @@ section('AGT-010 the link says which value it is and where it opens');
   ok(dur && /project duration/.test(dur.tip) && dur.to && dur.to[0] === 'gantt', 'the project duration links to the project value and opens the Gantt', dur && dur.tip);
   await settle(); const stored = fresh.state.agent.msgs.find(x => x.t === d.t);
   ok(stored.nums && stored.nums.length === rd.nums.length && !stored.warn && annotate(fresh, d.t) === null, 'agentPush stores the links on the message in the thread, once');
-  const bits = read('../src/views/AgentBits.jsx'), tab = read('../src/views/AgentTab.jsx'), chat = read('../src/state/agentChat.js');
+  const bits = read('../src/views/AgentBits.jsx'), tab = read('../src/views/AgentTab.jsx'), chat = (read('../src/state/agentChat.js') + read('../src/state/agentChatTurns.js'));
   ok(/<Markdown text=\{m\.text\} nums=\{m\.nums\} onNum=\{v\.onAgNum\} \/>/.test(tab) && /nums: m\.nums \|\| null/.test(chat) && /out\.onAgNum = /.test(chat) && /<button key=\{n\.at\} type="button" className="num-src"[^>]*title=\{n\.tip\} aria-label=/.test(bits),
     'the thread renders each as a button with the source as tooltip and accessible name; a click opens the activity or the screen');
 }
@@ -210,7 +210,7 @@ section('AST-013 / AGT-010 a model reply: numbers and IDs that are not in the sc
 
 section('AGT-002 every chat tool has a tier T0-T3; the gate runs before the tool');
 {
-  const rank = T.tierRank, chat = read('../src/state/agentChat.js');
+  const rank = T.tierRank, chat = (read('../src/state/agentChat.js') + read('../src/state/agentChatTurns.js'));
   const named = [...new Set([...chat.matchAll(/gate\('([a-z_:]+)'/g)].map(x => x[1]))].filter(t => t !== 'q:');
   ok(named.length >= 7 && named.every(t => T.TOOL_TIER[t]) && T.tierOf('accept') === 'T2' && T.tierOf('reject') === 'T0', `every tool agentSend names is in the tier table (${named.join(', ')}); Accept is T2`, named.filter(t => !T.TOOL_TIER[t]).join(', '));
   ok(R.TOOL_TIER === T.TOOL_TIER && R.tierOf('export_xer') === 'T3' && T.tierOf('mystery_tool') === 'T3' && !T.toolGate('mystery_tool', 'model').ok && T.toolGate('mystery_tool').ok,

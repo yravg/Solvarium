@@ -168,7 +168,7 @@ for (const [label, k, spider] of [['AIRL levelled offshore', 'offshore', false],
 { // wiring: the Agent tab and the dock fill the template prompts from the open project (v.agProject), not with {placeholders}
   const src = (p) => fs.readFileSync(new URL('../src/' + p, import.meta.url), 'utf8'), card = '<TemplatesCard compact';
   const has = (p, a) => src(p).split('\n').some(l => l.includes(card) && l.includes(a));
-  ok(src('state/agentChat.js').includes('out.agProject = this.project') && src('views/AgentTab.jsx').includes('templateGroups(project)') && has('views/AgentTab.jsx', 'project={v.agProject}') && has('views/DockAgent.jsx', 'project={v.agProject}'), 'wiring: both template cards get the open project');
+  ok((src('state/agentChat.js') + src('state/agentChatTurns.js')).includes('out.agProject = this.project') && src('views/AgentTab.jsx').includes('templateGroups(project)') && has('views/AgentTab.jsx', 'project={v.agProject}') && has('views/DockAgent.jsx', 'project={v.agProject}'), 'wiring: both template cards get the open project');
 }
 globalThis.setTimeout = realSet;
 
