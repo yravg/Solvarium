@@ -4,7 +4,8 @@
 // Run: node scripts/test-skedy-b4.mjs
 import * as E from '../src/engine/engine.js';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
-import { runHealth, industryScheme } from '../src/agent/dcma.js';
+import { runHealth } from '../src/agent/dcma.js';
+import { industryScheme } from '../src/agent/industryScheme.js';
 import { DEFAULT_SCHEME } from '../src/analysis/quality/metrics.js';
 import { generate, builderPrompt, parseReply, checkSpec } from '../src/agent/scheduleBuilder.js';
 import { plannerReview } from '../src/agent/plannerChecks.js';

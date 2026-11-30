@@ -1,7 +1,7 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { openDemoProject } from '../projects/demo.js';
-import { DEMO, readSeen, markSeen, unseenCount } from '../workspace/logic/whatsNew.js';
+import { DEMO, readSeen, markSeen, unseenCount, onWnLoad } from '../workspace/logic/whatsNewLazy.js';
 import { canonGroup } from '../workspace/logic/headerNav.js';
 
 // The What's new tour player (F102): a card with Back / Next / Skip tour and a spotlight ring on the control a step points at. One tour at a time, held in this module so the
@@ -13,6 +13,7 @@ let rev = 0;
 const subs = new Set();
 const emit = () => { rev++; subs.forEach(f => f()); };
 const set = (patch) => { st = patch ? { ...st, ...patch } : null; emit(); };
+onWnLoad(emit); // the unseen count is 0 until the release data arrives
 export const subscribe = (f) => { subs.add(f); return () => subs.delete(f); };
 
 /** Re-render when the tour or the seen marks change (the menus and the window use it for the unseen count). */
@@ -21,7 +22,7 @@ export function useTourRev() {
 }
 export const useSeen = () => { useTourRev(); return readSeen(); };
 export const useUnseen = () => { useTourRev(); return unseenCount(); };
-export const markAllSeen = (ids) => { markSeen(ids); emit(); };
+export const markAllSeen = (ids) => { markSeen(ids).then(emit); };
 
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const isDemo = (a) => !!a && new RegExp('^' + DEMO.code + '(-\\d+)?$').test((a.project && a.project.code) || '');
@@ -46,7 +47,7 @@ async function enter(app, at) {
     return;
   }
   const { entry, step } = cur;
-  markSeen([entry.id]); emit();
+  markSeen([entry.id]).then(emit);
   if (step.tab) app.setState({ tab: step.tab, tour: -1, menu: null });
   if (step.select && app.project) { const a = app.project.activities[0]; if (a) app.setState({ selection: a.id }); }
   if (step.open) {

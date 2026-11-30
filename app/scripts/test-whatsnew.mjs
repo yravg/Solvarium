@@ -90,6 +90,7 @@ try {
   eq(W.filterReleases(R, { days: 7, now }).map(r => r.id), ['a', 'b', 'c'], 'seven days reach the release on the edge');
   eq(W.filterReleases(R, { now }).length, 3, 'no days filter keeps every release');
   eq(W.recentEntries(7, now, R).map(x => x.id), ['A1', 'B1', 'C1'], 'New lists shipped work: a coming-soon entry stays out');
+  await (await import('../src/workspace/logic/whatsNewLazy.js')).wnLoad(); // the ribbon reads the release data lazily
   const { ribbonModel } = await import('../src/workspace/logic/ribbon.js');
   const HN = await import('../src/workspace/logic/headerNav.js');
   // ADR 0009: the New tab became the What's new clusters of Learn (NAV-006 brings its own screen in stage 1b)
