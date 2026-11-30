@@ -25,6 +25,8 @@ import { StartDate } from '../../views/KpiStrip.jsx';
 import { useFuse, fuseOn } from '../logic/fusePref.js';
 import { useRibbonPref, setRibbon, setPeek } from '../logic/ribbonPref.js';
 import { getPanels } from '../logic/panels.js';
+import { usePanels } from './adapter.js';
+import { focusedGroups } from '../logic/focusMode.js';
 import { menusDropdown } from '../logic/ribbonMenus.js';
 import { reportsGroup } from '../logic/reportsMenu.js';
 import ContextMenu from '../quick/ContextMenu.jsx';
@@ -84,7 +86,8 @@ export function KpiChips({ v }) {
 export function GroupTabs({ app, v, tabs }) {
   const [width, setWidth] = React.useState(() => (typeof window === 'undefined' ? 1340 : window.innerWidth));
   React.useEffect(() => { const f = () => setWidth(window.innerWidth); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
-  const { shown, more } = HN.visibleGroups(width), cur = ribbonGroup(app), open = app.state.menu;
+  const focusOn = !!usePanels().get('header').focus;
+  const { shown, more } = HN.visibleGroups(width, focusedGroups(focusOn)), cur = ribbonGroup(app), open = app.state.menu;
   const rp = useRibbonPref();
   // Guided review ends when the open screen is not one the Fuse strip leads to (palette, Project Window, a link ...)
   React.useEffect(() => { if (app.state.fuseMode && !fuseFlowTab(app.state.tab)) app.setState({ fuseMode: false }); }, [app.state.fuseMode, app.state.tab]);

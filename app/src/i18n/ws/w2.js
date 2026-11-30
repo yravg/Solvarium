@@ -538,6 +538,8 @@ const T = [
   ['ws.rb.drag', 'Drag to move the {name} toolbar', 'Seret untuk memindahkan bilah {name}'],
   ['ws.rb.buttons', 'Add or remove buttons', 'Tambah atau hapus tombol'],
   ['ws.rb.toolbars', 'Toolbars', 'Bilah alat'],
+  ['ws.hdr.focus', 'Focus mode', 'Mode fokus'],
+  ['ws.hdr.focus_tip', 'On: the header shows only the groups of the main path (open, schedule, compare, export). Other screens stay reachable by search.', 'Aktif: header hanya menampilkan grup jalur utama (buka, jadwal, bandingkan, ekspor). Layar lain tetap bisa dicari.'],
   ['ws.hdr.maintain', 'Maintain the ribbon on every screen', 'Pertahankan pita di setiap layar'],
   ['ws.hdr.maintain_tip', 'On: the ribbon keeps the same groups on every tab and screen (as Primavera P6); a tab only brings its groups into view. Off: the ribbon shows the groups of the active tab.', 'Aktif: pita menjaga grup yang sama di setiap tab dan layar (seperti Primavera P6); tab hanya membawa grupnya ke tampilan. Nonaktif: pita menampilkan grup tab yang aktif.'],
   ['ws.hdr.units', 'Units', 'Satuan'],
