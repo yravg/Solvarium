@@ -214,6 +214,7 @@
     "test:f187-ui": "node scripts/test-f187-ui.mjs",
     "test:f192-f193-ui": "node scripts/test-f192-f193-ui.mjs",
     "test:tracker": "node scripts/test-tracker.mjs",
+    "test:focus-mode": "node scripts/test-focus-mode.mjs",
     "test:signin-ticket": "node --no-warnings scripts/test-signin-ticket.mjs",
     "test:xlg-reportpanes": "node scripts/test-xlg-reportpanes.mjs",
     "test:xlg-demos": "node scripts/test-xlg-demos.mjs",

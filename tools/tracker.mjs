@@ -11,6 +11,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const DATA = join(ROOT, 'docs', 'tracker', 'features.json');
 export const PAGE = join(ROOT, 'docs', 'tracker', 'tracker.html');
 const STAGES = ['new', 'dev', 'soon'];
+const FOCUS = ['wedge', 'keep-hidden', 'park']; // docs/roadmap/wedge-triage.md (provisional)
 const SEED = /(\/\*SEED_BEGIN\*\/\r?\n)[\s\S]*?(\/\*SEED_END\*\/)/; // \r: a Windows checkout has CRLF
 
 /** Problems in the data, as strings; `has(path)` says whether a handoff file exists. Empty means valid. */
@@ -23,6 +24,7 @@ export function validate(d, has = () => true) {
     seen.add(id);
     if (!f.title) bad.push(id + ': no title');
     if (!STAGES.includes(f.stage)) bad.push(id + ': stage must be new, dev or soon');
+    if (f.focus && !FOCUS.includes(f.focus)) bad.push(id + ': focus must be wedge, keep-hidden or park');
     if ((f.done == null) !== (f.total == null)) bad.push(id + ': done and total go together');
     if (f.done > f.total) bad.push(id + ': done is above total');
     if (f.stage === 'new' && !(f.evidence || []).length) bad.push(id + ': a new feature needs a commit');
