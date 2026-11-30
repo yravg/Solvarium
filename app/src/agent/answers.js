@@ -68,39 +68,7 @@ export const ANSWER_ROUTES = [
 export const routeAnswer = (msg) => { const m = String(msg || ''); if (ASK_FOR.test(m)) return null; return (ANSWER_ROUTES.find(r => r.test(m)) || {}).key || null; };
 export const routeOf = (key) => ANSWER_ROUTES.find(r => r.key === key) || null;
 
-// ------------------------------------------------------------------ help examples with the open project's ids
-const isMs = (a) => a.dur === 0 && a.kind !== 'LOE' && a.kind !== 'WBS';
-export function examplesFor(project, cpm) {
-  const acts = (project && project.activities) || [];
-  const work = acts.filter(a => a.dur > 0 && a.kind !== 'LOE' && a.kind !== 'WBS' && a.status !== 'Complete');
-  const crit = cpm && cpm.critical instanceof Set ? work.find(a => cpm.critical.has(a.id)) : null;
-  const a = crit || work[0], ms = acts.filter(isMs), m = cpm && cpm.F ? ms.slice().sort((x, y) => (cpm.F[y.id] || 0) - (cpm.F[x.id] || 0))[0] : ms[ms.length - 1];
-  // the first example is an edit: agentSend quotes examples[0] when an edit needs a clearer scope
-  return [a && `Double the duration of #${a.id}`, 'Analyze this schedule', m && `When does #${m.id} finish?`, a && `What is the total float of #${a.id}?`, 'How many activities are critical?', 'What is the finish date?', 'What is the CPI?', 'What changed since last update?',
-    'Show the 3-week look-ahead', 'Which activities slipped against the baseline?', 'Run DCMA checks', 'Fix open ends', 'Level the schedule'].filter(Boolean);
-}
-
-// the construction demo's own examples (its WBS and codes), as state/agentChat.js agentExamples listed them
-export const CONSTRUCTION_EXAMPLES = [
-  'When is #Superstructure planned to start?',
-  'Add inspection activity 5 days after #drainage activities',
-  'Add 20% to the duration of all #Piling activities',
-  'Productivity of all #Piling is down 20%',
-  "I need to add an activity called 'Inspect equipment' to each child of the WBS #Construction. It takes 2 days, and goes between 'Bulk excavation' and 'Piling'.",
-  'Why is the start of Excavation in Building 2 starting so late?',
-  'Show the driving path',
-  'Show me #Piling activities for next month',
-  'What activities do I need to accelerate to get #A16 2 weeks earlier?',
-  'Apply modes sample',
-  'Compare critical path',
-  'Export schedule summary PDF',
-  'Show schedule summary',
-  'Show schedule assurance',
-  'Fix open ends',
-  'Show critical path',
-  'Run DCMA checks',
-  'Level resources',
-];
+export { examplesFor, CONSTRUCTION_EXAMPLES } from './answerExamples.js';
 
 // ------------------------------------------------------------------ formatting
 const n3 = (v) => (v == null || !Number.isFinite(+v) ? '—' : (+v).toFixed(3));
