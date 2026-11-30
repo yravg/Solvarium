@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- perf: the five heavy Agent chat turns (send, roster, knowledge, analysis, decide) move to `state/agentChatTurns.js` and load on idle or first use (`#agent-turns-preload` subpath import keeps Node callers synchronous); initial JS 1,369 to 1,342 KB gzip, budget ratchet 1,347. In the browser a send before the idle load waits for the chunk.
 - perf: the release notes data (`whatsNewLazy.js`) and the industry scheme packs (`agent/industryScheme.js`) load on first use; initial JS 1,455 to 1,369 KB gzip, budget ratchet 1,374 (target 1,300).
 - perf: initial JS shrinks from 1,680 to 1,455 KB gzip: the Agent tab and drawer, bench evalsets, P6 mode bar, context menu and resume prompt load on first use, and the chat and comment routes no longer pull the fragnet, answer and analysis engines. `test:perf-budget` is now a ratchet at 1,460 KB (target 1,300 KB still open: io readers, `whatsNew.js` and `i18n/en.js` are next).
 - CI: `test:built-app-smoke` serves the built `dist/` with `vite preview`, loads it in Chromium with `/api` blocked, opens the demo project and fails on a page error, console error, blank root or fewer than 10 Gantt rows (the 9 Nov 2026 class: green tests, app that does not load). Proven red with a deliberate throw in `main.jsx`, green after revert. Fast gate measured at about 20 min under load.
