@@ -27,7 +27,7 @@ import { useRibbonPref, setRibbon, setPeek } from '../logic/ribbonPref.js';
 import { getPanels } from '../logic/panels.js';
 import { menusDropdown } from '../logic/ribbonMenus.js';
 import { reportsGroup } from '../logic/reportsMenu.js';
-import ContextMenu from '../quick/ContextMenu.jsx';
+import ContextMenu from '../quick/LazyContextMenu.jsx';
 import { getQuick } from '../logic/quick.js';
 import { ProfileChip } from '../../views/SpiderBits.jsx';
 import { runtimeFeatures } from '../registry.js';

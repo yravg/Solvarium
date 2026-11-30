@@ -9,8 +9,6 @@ import { buildProcessingSteps, modeReply } from '../agent/steps.js';
 import { buildProjectSummary } from '../agent/projectSummary.js';
 import { classifyQuery } from '../agent/templates.js';
 import { compressIntro, compressReduceLine, diagnoseDrivingWording } from '../agent/wording.js';
-import { rulesAnswer, runEval } from '../agent/evalset.js';
-import { runBroad, broadRulesAnswer } from '../agent/evalset.broad.js';
 import { answerSpiderQuery } from '../agent/spiderAnswers.js';
 import { scheduleApi } from '../agent/scheduleApi.js';
 import { finishDayOf, actFinishDay, actStartDay, spanDays } from '../util/finishDay.js';
@@ -95,6 +93,7 @@ export const agentActions = {
     const cpm = this.schedule().cpm(p);
     const edit = (r) => (r && r.ok ? { kind: r.kind, value: r.value, ids: [...new Set(r.proposal.edits.map(e => e.activityId))] } : null);
     this.setState(s => ({ agent: { ...s.agent, bench: { busy: true, id } } }));
+    const [{ rulesAnswer, runEval }, { runBroad, broadRulesAnswer }] = await Promise.all([import('../agent/evalset.js'), import('../agent/evalset.broad.js')]);
     const rules = await runEval(q => rulesAnswer(p, q));
     const broad = await runBroad(c => broadRulesAnswer(p, c)); // the broad set (evalset.broad.js): rules path, scored apart from the 37 core cases
     let model = null, pipeline = null, error = '';
