@@ -11,7 +11,7 @@
 // ctx = { t, features: Map(id -> descriptor), nameOf(id), role, canUndo, canRedo, windows: [{ key, id, name, on }], panels, tab, focusKey }
 import { canOpen, ROLES } from '../registry.js';
 import { lockOf } from './editions.js';
-import { unseenCount } from './whatsNew.js';
+import { unseenCount } from './whatsNewLazy.js';
 
 export const GROUP_IDS = ['project', 'gantt', 'action', 'filter', 'calc', 'risk', 'reports', 'compare', 'view', 'window', 'help'];
 export const CALC = [['cpm', 'F9'], ['level', 'Ctrl+F9'], ['peaks', 'Ctrl+F8'], ['costs', 'F8']];
