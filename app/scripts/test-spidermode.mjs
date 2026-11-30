@@ -2,6 +2,7 @@
 // Node only: the generated data, the Mode switch entry, the per-window bar model on the real menuBar.js data, i18n en + id and the bar source.
 // The evidence gate (counts per window = menu-live.json) runs only when AIRL_SPMENU_DIR is reachable; it is outside the repo (client data policy).
 import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -20,7 +21,7 @@ const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const mem = () => { const s = new Map(); return { getItem: (k) => (s.has(k) ? s.get(k) : null), setItem: (k, v) => s.set(k, String(v)), removeItem: (k) => s.delete(k) }; };
 
 // ---- SM-002: the generated data
-execFileSync(process.execPath, [new URL('./gen-spmenu.mjs', import.meta.url).pathname, '--check'], { stdio: 'pipe' }); n++;
+execFileSync(process.execPath, [fileURLToPath(new URL('./gen-spmenu.mjs', import.meta.url)), '--check'], { stdio: 'pipe' }); n++;
 ok(['repo-seed', 'evidence'].includes(SOURCE), 'menu.js names its source');
 eq(TOTALS.expectedWindows, 17, 'the evidence has 17 window bars (PRD fact 1)');
 eq(TOTALS.windows, WINDOWS.length, 'TOTALS counts the windows');

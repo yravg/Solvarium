@@ -2,6 +2,7 @@
 // order, milestone trend, S-curve, manpower peak, KPI set, threshold rules and the chat routes, on hand-built synthetic networks with
 // hand-computed values. Usage: npm run test:control-kpis
 import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import * as K from '../src/analysis/reports/controlKpis.js';
 import { draftFacts } from '../src/analysis/drafts/facts.js';
@@ -124,7 +125,7 @@ console.log('the chat turn (agent/controlChat.js through the app mixins)');
 const mem = new Map();
 globalThis.localStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
 const { loadKit } = await import('./agent-harness.mjs');
-const here = (p) => JSON.stringify(new URL('../src/' + p, import.meta.url).pathname);
+const here = (p) => JSON.stringify(fileURLToPath(new URL('../src/' + p, import.meta.url)));
 const kit = await loadKit({ extra: `export * as CC from ${here('agent/controlChat.js')};\n` });
 const { CC } = kit;
 const appOf = (p) => kit.makeApp(p, { custom: true, startDate: '2024-07-01' });
