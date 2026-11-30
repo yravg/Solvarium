@@ -19,7 +19,7 @@ import { immutableAssets } from '../perf.config.mjs';
 // Target stays 950 KB. Step-down rule: each structural split lowers the budget to the new measured size plus about 2 %,
 // never above the old budget; the budget is never raised without the owner.
 // shortcut: ratchet at today's 1,455 KB + margin, target 1,300 (pre-mortem C3); lower it with every size cut.
-export const BUDGET_GZIP_KB = 1374;
+export const BUDGET_GZIP_KB = 1347;
 
 const app = join(dirname(fileURLToPath(import.meta.url)), '..');
 let fails = 0;

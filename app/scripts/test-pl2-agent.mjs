@@ -114,7 +114,7 @@ ok(empty.state === 'unavailable' && /No progress rows/.test(flat(empty)) && /Not
 ok(JSON.stringify(p) === snap, 'the open project is untouched by every answer above');
 
 section('wiring: live answers only on an open project, the demo says it is a demo');
-const chat = read('../src/state/agentChat.js'), tools = read('../src/agent/analysisTools.js');
+const chat = (read('../src/state/agentChat.js') + read('../src/state/agentChatTurns.js')), tools = read('../src/agent/analysisTools.js');
 const LIVE = /pdate|drivers|fragnet|progress/, four = ['pdate', 'riskdrivers', 'fragnet', 'progress'];
 const hookAt = chat.indexOf("      if (/pdate|drivers|fragnet|progress/.test(key)) await import('../agent/kbChat.js').then(k => k.live(this, key, msg, env, ctx)).catch(() => {});");
 ok(hookAt > chat.indexOf('if (!ctx.isDemo && p) {') && /^\s*\}\s*let a;/.test(chat.slice(chat.indexOf('\n', hookAt))), "agentChat loads the live answers on demand inside the open-project branch, never on the demo; a failed load (single-file build offline) falls back to the built-in answer");

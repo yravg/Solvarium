@@ -84,7 +84,7 @@ eq(I.modelDown(chat, [{ role: 'agent', down: true }, { role: 'user', text: 'q' }
 eq(I.modelDown({ value: 'rules' }, [{ role: 'agent', down: true }]), false, 'rules chosen: nothing to reach');
 eq(I.modelDown(chat, []), false, 'no reply yet: not down');
 eq(I.modelDown(null, null), false, 'no input: no throw');
-ok(/down: true/.test(read('src/state/agentChat.js')), 'HOM-063: the provider-failure reply is marked down');
+ok(/down: true/.test((read('src/state/agentChat.js') + read('src/state/agentChatTurns.js'))), 'HOM-063: the provider-failure reply is marked down');
 
 // ---- strings: every new key in en and id
 const keys = Object.keys(home.en).filter(k => k.startsWith('ws.home.imp_') || k === 'ws.home.cmp_model_down');

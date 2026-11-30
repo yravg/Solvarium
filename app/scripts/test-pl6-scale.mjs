@@ -135,7 +135,7 @@ console.log('IMP-007 values kept per project, not per render');
   app.project = dur(app.project, 'A7', 9); ok(app.actMap() !== m && app.actMap().get('A7').dur === 9, 'a new one for an edited project');
   const p = net(50), cpm = E.solveCPM(p);
   eq(currentPhase(p, cpm, 'A7', new Map(p.activities.map(a => [a.id, a]))), currentPhase(p, cpm, 'A7'), 'selector bar: the phase of the selection through the Map equals the scan');
-  const app_ = src('App.jsx'), chat = src('state/agentChat.js'), gv = src('state/ganttView.js');
+  const app_ = src('App.jsx'), chat = (src('state/agentChat.js') + src('state/agentChatTurns.js')), gv = src('state/ganttView.js');
   ok(/this\.actMap\(\)\.get\(st\.selection\)/.test(app_) && !/buildProjectSummary\(p\)\.text;\s*$/m.test(chat) && /out\.agSummary = \(\) => this\.memo\('agSum', \[p\]/.test(chat), 'the selection is one Map lookup; the agent project summary is built when the card is open, once per project');
   ok(/this\.memo\('gtRowList'/.test(gv) && /this\.memo\('gtBranch'/.test(gv), 'the lazy Gantt row list and the branch caption are kept per project');
 }

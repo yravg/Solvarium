@@ -62,7 +62,7 @@ const SAME_OK = new Set(['ws.tab.gantt', 'ws.tab.data', 'ws.gt.h_dur', 'ws.kpi.s
 for (const key of Object.keys(a11y.en)) if (!SAME_OK.has(key)) ok(a11y.en[key] !== a11y.id[key], 'translated, not copied: ' + key);
 const DENY = ['Total cost', 'Optimize ▸', 'Ask agent to accelerate', 'Rules (built-in)', "'Activities'", "'Resources'", "'Timeline'", "'Materials'", "'ACTIVITY'", "'CHANGE'",
   "'⇄ links on'", "'▦ WBS on'", 'AIRL leveled — resource-feasible', "'Overloaded res-days'", "label: 'activity'", "label: 'critical'", "'How it works'", "'Drag Lab'"];
-const viewSrc = src('App.jsx') + src('state/ganttView.js') + src('workspace/shell/HeaderNav.jsx') + src('state/agentChat.js');
+const viewSrc = src('App.jsx') + src('state/ganttView.js') + src('workspace/shell/HeaderNav.jsx') + (src('state/agentChat.js') + src('state/agentChatTurns.js'));
 for (const w of DENY) ok(!viewSrc.includes(w), 'no hard-coded English left: ' + w);
 ok(!src('views/AgentTab.jsx').includes('{greetingText()}'), 'agent greeting goes through tr()');
 ok(id['ws.hdr.g_assist'] !== id['ws.rb.c_help'], 'Assist and Help have different Indonesian names (' + id['ws.hdr.g_assist'] + ')');

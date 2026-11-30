@@ -104,7 +104,7 @@ eq(D.planBatch(null), { schedule: null, refs: [], compare: null, left: [] }, 'ba
 }
 // ---- wiring: Send imports a waiting file first; Home imports are saved as a new schedule; no task table on Home = a reference
 {
-  const cmp = read('src/views/HomeComposer.jsx'), io = read('src/state/io.js'), dz = read('src/views/HomeDrop.jsx'), ag = read('src/state/agentChat.js');
+  const cmp = read('src/views/HomeComposer.jsx'), io = read('src/state/io.js'), dz = read('src/views/HomeDrop.jsx'), ag = (read('src/state/agentChat.js') + read('src/state/agentChatTurns.js'));
   ok(/if \(v\.importPreview && v\.onPreviewConfirm\) \{ v\.onPreviewConfirm\(\); app\.setState\(s => s, \(\) => \(app\.projAfterFiling \? app\.projAfterFiling\(\(\) => ask\(typed\)\) : ask\(typed\)\)\); return; \}/.test(cmp), 'Send with an import check open: import first, then ask once it is filed (WF-T01: after the parent prompt when one opens)');
 ok(/if \(this\.state\.projUi\.parentFor\) this\._afterParent = fn; else fn\(\);/.test(read('src/state/projects.js')) && /if \(after\) after\(\);/.test(read('src/state/projects.js')), 'the held question runs after the parent prompt is answered, whatever the choice');
   ok(cmp.includes("v.onAgentSend(t, 'planner', { refs })") && !cmp.includes('refsBlock(refs)'), 'the references go with the question (rules / local model); a server turn gets them once, in its context (chat/digest.js)');

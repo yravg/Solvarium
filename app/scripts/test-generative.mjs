@@ -182,7 +182,7 @@ console.log('GEN-014 chat: a what-if lands as a scenario with the comparison tab
     return app;
   };
   // the gate is no longer a copy: agentChat.js imports the one constant from generativeGate.js, so the suite checks the import and uses that constant
-  ok(/import \{ WANTS_GENERATIVE \} from '\.\.\/workspace\/logic\/generativeGate\.js';/.test(src('state/agentChat.js')) && /\|\| WANTS_GENERATIVE\.test\(msg\)\) \{\s+const w = await import\('\.\.\/workspace\/logic\/chatWire\.js'\)/.test(src('state/agentChat.js')), 'agentSend gates the lazy chatWire load on the imported WANTS_GENERATIVE (no second copy of the regex)');
+  ok(/import \{ WANTS_GENERATIVE \} from '\.\.\/workspace\/logic\/generativeGate\.js';/.test((src('state/agentChat.js') + src('state/agentChatTurns.js'))) && /\|\| WANTS_GENERATIVE\.test\(msg\)\) \{\s+const w = await import\('\.\.\/workspace\/logic\/chatWire\.js'\)/.test((src('state/agentChat.js') + src('state/agentChatTurns.js'))), 'agentSend gates the lazy chatWire load on the imported WANTS_GENERATIVE (no second copy of the regex)');
   const gate = W.WANTS_GENERATIVE;
   for (const q of ['What if we add another piling rig?', 'tambah satu kapal PLB lagi', 'do PLTF before PLTB', 'run #A9 and #A12 in parallel', 'use the fast-track method on #Superstructure', 'assume 30% monsoon downtime for the HLV', 'Compare: another piling rig vs two steel crews', 'generate 5 strategies', 'buat 5 strategi', 'save the top 3', 'What if we delay #Roof by 5 days'])
     ok(gate.test(q) && W.WANTS_GENERATIVE.test(q), 'agentSend routes to chatWire: ' + q);
@@ -295,7 +295,7 @@ console.log('GEN-013 model path: a generative JSON answer is validated and lands
   ok(app.scenarios.length === 1 && cpmOf(app.scenarios[0].project).ok && /nearest feasible order/.test(r.text), 'a model order against hard logic: validated, no cycle, the caveat in the reply');
   const bad = W.chatIntentScenario(fakeApp(p0), { kind: 'scale_resource', res: 'NOPE', cap: 3 }, 'x');
   ok(bad.warn && /NOPE/.test(bad.text), 'an unknown resource from the model is a question, no scenario');
-  ok(/generativeFromModel\(out\.text\)/.test(src('state/agentChat.js')) && /chatIntentScenario\(this, gi, msg\)/.test(src('state/agentChat.js')), 'agentSend runs the model text through generativeFromModel -> chatIntentScenario');
+  ok(/generativeFromModel\(out\.text\)/.test((src('state/agentChat.js') + src('state/agentChatTurns.js'))) && /chatIntentScenario\(this, gi, msg\)/.test((src('state/agentChat.js') + src('state/agentChatTurns.js'))), 'agentSend runs the model text through generativeFromModel -> chatIntentScenario');
 }
 
 console.log('docs');

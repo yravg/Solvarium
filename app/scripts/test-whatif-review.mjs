@@ -124,7 +124,7 @@ console.log('FEAT-13 calendar dates in constraint prompts (EN + ID)');
   const p0 = E.buildConstruction(), r = resolveEditIntent(p0, 'Set #A16 to start no earlier than 3 Aug 2024', null, null, ctx);
   ok(r.ok && r.proposal.edits.length && r.warnings.some(w => /not a working day/.test(w)), 'a Saturday is flagged as a non-working day, the proposal still stands');
   ok(BROAD_CASES.filter(x => x.kind === 'set_constraint').length >= 4, 'eval cases for dates in EN + ID');
-  ok(src('state/agentChat.js').includes('{ startDate: this.state.startDate }'), 'the chat passes the start date of the app');
+  ok((src('state/agentChat.js') + src('state/agentChatTurns.js')).includes('{ startDate: this.state.startDate }'), 'the chat passes the start date of the app');
 }
 
 console.log('FEAT-18 export the comparison to Excel from chat');

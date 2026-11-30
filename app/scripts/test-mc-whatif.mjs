@@ -27,8 +27,8 @@ console.log('contract: intent kind, one gate');
 ok(GENERATIVE_KINDS.includes('mc_what_if') && GENERATIVE_FIELDS.mc_what_if.join() === 'pct,shape,scope', 'mc_what_if is declared in intents.js (kinds + fields)');
 ok(/\{ kind, pct, shape, scope, text \}/.test(src('agent/intents.js')), 'the JSDoc shape is documented in intents.js');
 ok(WANTS_GENERATIVE.test(OWNER) && WANTS_MC_WHATIF.test(OWNER), 'the owner sentence passes the one gate (generativeGate.js)');
-ok(!/WANTS_MC|mc_what_if|monte/i.test(src('state/agentChat.js').replace(/\/\/[^\n]*|T-04-08[^\n]*/g, '').replace(/chatWire[^\n]*mcCrit[^\n]*/g, '')) || /generativeGate/.test(src('state/agentChat.js')), 'agentChat.js carries no second regex of its own');
-ok(!/new RegExp|WANTS_MC_WHATIF\s*=/.test(src('state/agentChat.js')), 'agentChat.js defines no gate pattern');
+ok(!/WANTS_MC|mc_what_if|monte/i.test((src('state/agentChat.js') + src('state/agentChatTurns.js')).replace(/\/\/[^\n]*|T-04-08[^\n]*/g, '').replace(/chatWire[^\n]*mcCrit[^\n]*/g, '')) || /generativeGate/.test((src('state/agentChat.js') + src('state/agentChatTurns.js'))), 'agentChat.js carries no second regex of its own');
+ok(!/new RegExp|WANTS_MC_WHATIF\s*=/.test((src('state/agentChat.js') + src('state/agentChatTurns.js'))), 'agentChat.js defines no gate pattern');
 
 console.log('parser: the owner sentence, EN + ID, and what must NOT change');
 for (const [q, p, label] of [[OWNER, off, 'offshore'], [OWNER, demo, 'demo']]) {

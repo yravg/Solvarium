@@ -234,7 +234,7 @@ ok(/from '\.\/chat\/billing\/index\.js'/.test(cmp) && ['BillingSwitch', 'Balance
 ok(/from '\.\/chat\/agent\/index\.js'/.test(thr) && thr.includes('<AgentRun'), 'the thread mounts AgentRun');
 ok(tab.includes('<SetupBox') && tab.includes('<ChatList'), 'the side menu mounts the chat list and the setup box');
 ok(src('views/chat/ChatList.jsx').includes('home-chat-m-restore') && src('views/chat/ChatList.jsx').includes("defaultOpen={g.key !== 'archived'}"), 'Archived group starts closed; Restore is on the row menu');
-ok(src('views/AgentTab.jsx').includes('hist-snip') && src('state/agentChat.js').includes('lastTurnSnippet'), 'Assist history rows show the last turn');
+ok(src('views/AgentTab.jsx').includes('hist-snip') && (src('state/agentChat.js') + src('state/agentChatTurns.js')).includes('lastTurnSnippet'), 'Assist history rows show the last turn');
 ok(/-webkit-line-clamp: 2/.test(src('views/chat/chat.css')) && /-webkit-line-clamp: 2/.test(src('views/agent-page.css')), 'Home and Assist last-turn previews wrap to two lines');
 ok(/\.hc-row \.home-sr \.hc-snip/.test(src('views/chat/chat.css')), 'Home snippet nowrap from .home-sr span does not win');
 const code = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"])\/\/.*$/gm, '$1');

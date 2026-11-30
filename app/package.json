@@ -3,6 +3,7 @@
   "private": true,
   "version": "1.2.0",
   "type": "module",
+  "imports": { "#agent-turns-preload": { "node": "./src/state/agentTurnsPreload.node.js", "default": "./src/state/agentTurnsPreload.web.js" } },
   "scripts": {
     "test:coord": "node scripts/test-coord.mjs",
     "test:bridge": "node scripts/test-bridge.mjs",
