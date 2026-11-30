@@ -208,7 +208,7 @@ try {
     const cut = await mk('cut'), [c] = await send(cut, Q);
     ok(c.warn && c.mode === 'rules' && /unavailable/.test(c.text) && cut.state.agent.stream === '', 'a reply that drops mid-way is reported and the half text is cleared', c.text);
 
-    const tab = read('../src/views/AgentTab.jsx'), chat = read('../src/state/agentChat.js');
+    const tab = read('../src/views/AgentTab.jsx'), chat = (read('../src/state/agentChat.js') + read('../src/state/agentChatTurns.js'));
     ok(/v\.agStream \? <div data-testid="agent-stream" aria-live="polite"/.test(tab) && /out\.agStream = ag\.stream \|\| ''/.test(chat), 'the busy bubble of the thread renders the streamed text (announced politely to a screen reader)');
   }
 

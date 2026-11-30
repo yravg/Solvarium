@@ -143,7 +143,7 @@ console.log('dev server and hosted stay as they were');
 
 console.log('Settings › AI Provider Accounts (was the Models tab)');
 {
-  const view = src('views/settings/providers.jsx'), chat = src('state/agentChat.js'), en = src('i18n/en.js'), id = src('i18n/id.js');
+  const view = src('views/settings/providers.jsx'), chat = (src('state/agentChat.js') + src('state/agentChatTurns.js')), en = src('i18n/en.js'), id = src('i18n/id.js');
   for (const s of ["data-testid={'model-keystore-' + p.id}", "data-testid={'model-forget-' + p.id}", "p.storedIn === 'browser'", '<select className="s-sl"', "onSave({ keyStore:"])
     ok(view.includes(s), 'Settings › AI Provider Accounts: ' + s);
   for (const s of ['keyStore: p.keyStore', 'p.keyStore].join', 'forget: true'])

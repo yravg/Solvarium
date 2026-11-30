@@ -29,7 +29,7 @@ console.log('storage keys');
 const vals = Object.values(ids.STORAGE_KEYS);
 ok(new Set(vals).size === vals.length && vals.every(v => /^airl\./.test(v)), 'STORAGE_KEYS values are distinct airl.* keys');
 ok(ids.STORAGE_KEYS.projects === 'airl.projects.v1' && ids.STORAGE_KEYS.sessions === 'airl.agent.sessions.v1' && ids.STORAGE_KEYS.scenariosPrefix === 'airl.scenarios.v1:', 'values not renamed');
-const LEGACY = new Set(['src/state/shared.js', 'src/state/scenarios.js', 'src/state/agentChat.js']);
+const LEGACY = new Set(['src/state/shared.js', 'src/state/scenarios.js', 'src/state/agentChat.js', 'src/state/agentChatTurns.js']);
 const walk = (d) => readdirSync(d).flatMap(n => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p]; });
 const offenders = [];
 for (const f of walk(join(app, 'src')).filter(f => /\.(js|jsx)$/.test(f))) {

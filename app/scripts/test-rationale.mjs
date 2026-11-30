@@ -39,7 +39,7 @@ console.log('G7.1 rationale on accept');
 
 console.log('G7.1 agentDecide wires rationale');
 {
-  const src = await import('node:fs').then((fs) => fs.readFileSync(new URL('../src/state/agentChat.js', import.meta.url), 'utf8'));
+  const src = await import('node:fs').then((fs) => (fs.readFileSync(new URL('../src/state/agentChat.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../src/state/agentChatTurns.js', import.meta.url), 'utf8')));
   ok(/agentDecide\(msgT, accept, draft = false, by = 'planner', plan, rationale\)/.test(src) || /rationale/.test(src) && /auditLog[\s\S]{0,200}rationale/.test(src), 'agentDecide records rationale on the audit append');
   const ui = await import('node:fs').then((fs) => fs.readFileSync(new URL('../src/views/AgentTab.jsx', import.meta.url), 'utf8'));
   ok(ui.includes('agent-rationale') && ui.includes('rationale'), 'ProposalCard has an optional rationale field');

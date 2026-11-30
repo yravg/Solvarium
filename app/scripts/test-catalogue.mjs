@@ -96,7 +96,7 @@ const hi = K.catalogueAnswer(idCat, 'Di mana saya mengatur hari libur?');
 ok(hi && hi.reply.opens[0].feature === 'F03' && hi.reply.text.includes('Letak: ') && hi.reply.text.includes('Bagian dari Rencana'), 'ID: "hari libur" -> Calendars with the Indonesian answer', hi && hi.reply.text);
 
 // ---- 6. bundle: the catalogue loads on demand only
-const chat = src('state/agentChat.js');
+const chat = (src('state/agentChat.js') + src('state/agentChatTurns.js'));
 ok(!/^import[^\n]*catalogue/m.test(chat) && /import\('\.\.\/agent\/catalogue\.js'\)/.test(chat) && /import\('\.\.\/agent\/catalogueApp\.js'\)/.test(chat), 'agentChat.js loads the catalogue with import() only');
 
 // ---- 7. the chat (HUB-021 to HUB-023) through the headless App

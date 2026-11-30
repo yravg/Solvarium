@@ -150,7 +150,7 @@ ok(await PA.answerTurn(app(), 'Double the duration of #B') === null && await PA.
 // --- the chat turn itself (state/agentChat.js agentSend, once the WF-T03 hook is in): with a model connected the answer still comes from the rules,
 //     the model is never asked, and the help examples name the open project's ids
 import { readFileSync } from 'node:fs';
-if (readFileSync(new URL('../src/state/agentChat.js', import.meta.url), 'utf8').includes("import('../agent/answersApp.js')")) {
+if ((readFileSync(new URL('../src/state/agentChat.js', import.meta.url), 'utf8') + readFileSync(new URL('../src/state/agentChatTurns.js', import.meta.url), 'utf8')).includes("import('../agent/answersApp.js')")) {
   const a = app(); let calls = 0;
   a.agentAnalysis = async () => null; a.refreshAiUsage = () => {};
   a.state.agent.model = { on: true, providerId: 'ollama', providers: { ollama: { connected: true, model: 'test' } } };

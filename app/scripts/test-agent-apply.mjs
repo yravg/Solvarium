@@ -160,7 +160,7 @@ section('Model save clears an earlier refusal');
 
 section('Wiring');
 {
-  const chatSrc = read('../src/state/agentChat.js'), agentSrc = read('../src/state/agent.js'), tab = read('../src/views/AgentTab.jsx'), models = read('../src/views/settings/aiPages.jsx');
+  const chatSrc = (read('../src/state/agentChat.js') + read('../src/state/agentChatTurns.js')), agentSrc = read('../src/state/agent.js'), tab = read('../src/views/AgentTab.jsx'), models = read('../src/views/settings/aiPages.jsx');
   ok(agentSrc.includes('agentAutoApply(') && chatSrc.includes('agentAutoApply('), 'every chat reply passes the auto-apply check after the mode');
   ok(!/applyEdits\(|S\.commit\(/.test(chatSrc.split('agentAutoApply(t')[1] ? chatSrc.slice(chatSrc.indexOf('  agentAutoApply(t')).split('\n  },')[0] : 'applyEdits('), 'agentAutoApply has no second write path: it only calls agentDecide');
   ok(/<[sS]elect[^<]*data-testid="agent-apply-mode"/.test(tab), 'the composer has a real <select> agent-apply-mode next to the mode select');

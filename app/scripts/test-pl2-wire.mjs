@@ -25,7 +25,7 @@ const fakeApp = (project) => {
   return app;
 };
 const p0 = E.buildConstruction();
-const chatSrc = src('state/agentChat.js');
+const chatSrc = (src('state/agentChat.js') + src('state/agentChatTurns.js'));
 // the agentSend gate = compare / TL-chart wordings (kept inline in agentChat.js) OR the imported WANTS_GENERATIVE (generativeGate.js, checked in test-generative.mjs)
 const gate = { test: (m) => /^\s*(compare|what\s+if)\b.*(\svs\.?\s|\sversus\s|;)|\b(tl|time[- ]location)\s+chart\b/i.test(m) || W.WANTS_GENERATIVE.test(m) };
 
