@@ -10,6 +10,8 @@ const data = (features, actions = []) => ({ seedId: '2026-11-02', features, acti
 
 assert.deepEqual(validate(data([f()])), [], 'a good row passes');
 assert.match(validate(data([f({ stage: 'done' })]))[0], /stage/, 'unknown stage');
+assert.match(validate(data([f({ focus: 'maybe' })]))[0], /focus/, 'unknown focus');
+assert.deepEqual(validate(data([f({ focus: 'park' })])), [], 'a known focus passes');
 assert.match(validate(data([f(), f()]))[0], /duplicate/, 'duplicate slug');
 assert.match(validate(data([f({ stage: 'new' })]))[0], /commit/, 'new needs a commit');
 assert.match(validate(data([f({ next: '', blocker: '' })]))[0], /next step/, 'dev needs a next step or a blocker');
