@@ -151,6 +151,7 @@ export const FAST = [
   'test:bim-ribbon', // IFC / BIM 3D step 3: F187 ribbon list (ten reference tabs, 96 commands, own icons, matrix rows, stages) and layout cleaning
   'test:bim-engine', // IFC / BIM 3D step 2: src/bim/engine.js on synthetic IFC2X3 / IFC4 / IFC4X3 (tree, psets, qsets, meshes, schema gate; skips without the engine output)
   'test:tracker', // feature tracker: data checks, digest, seed swap
+  'test:focus-mode', // Focus mode: header groups shown on/off, panels setting default OFF
   'test:signin-ticket', // GridCraft steps 6 + 7: one-time sign-in ticket for the Milestone hand-off (issue needs project access, expiry, single use, audience, tamper)
   'test:xlg-reportpanes', // XLG-235 F116 by ribbon command, F159 Export center, F160 Activity log
   'test:xlg-demos', // XLG-238 add-in demo projects: build, save, open, solve, the windows' cores read them

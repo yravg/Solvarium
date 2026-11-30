@@ -69,6 +69,7 @@ jobs:
       - run: npm run test:bim-panes
       - run: npm run test:site-canvas
       - run: npm run test:tracker
+      - run: npm run test:focus-mode
       - run: npm run test:xlg-reportpanes
       - run: npm run test:xlg-demos
       - run: npm run test:xlg-hostview
