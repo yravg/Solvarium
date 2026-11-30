@@ -1,9 +1,7 @@
 // Agent chat: examples, send, analysis questions, proposals from analysis screens, accept/reject decisions and the Agent tab's values. Mixed into App (T-08-01).
-import { ANALYSIS_PRESETS, analysisLesson, answerAnalysis, answerRisksWithModel, compareEarlier, detectAnalysisIntent, earlierRuns, presetQuestion, riskHistoryFrom } from '../agent/analysisTools.js';
+import { ANALYSIS_PRESETS, detectAnalysisIntent, presetQuestion } from '../agent/analysisIntents.js';
 import * as Agent from '../agent/agent.js';
 import { DEMO_TAG } from '../analysis/reports/demoInputs.js';
-import { EVAL_CASES } from '../agent/evalset.js';
-import { BROAD_CASES } from '../agent/evalset.broad.js';
 import AR_BEST from '../../autoresearch/best.json'; // autoresearch best score, bundled at build
 import { LIVE_TRAIN_VERSION, writeLiveTrainOn } from '../agent/trainMeta.js';
 import { PRESETS, buildPrompt } from '../agent/presets.js';
@@ -43,7 +41,10 @@ import { routeMention, answerAsAgent, memoryLabel } from '../agent/rosterChat.js
 import { ROSTER, packInfo, rosterText } from '../agent/roster.js';
 import { getLocale } from '../i18n/index.js';
 import { readReplySpeed, writeReplySpeed } from '../agent/replySpeed.js';
-import { examplesFor, routeAnswer, CONSTRUCTION_EXAMPLES } from '../agent/answers.js';
+import { examplesFor, CONSTRUCTION_EXAMPLES } from '../agent/answerExamples.js';
+// The bench case counts need evalset (97 KB source): load it on first use, then re-render once.
+let EVAL_N = null;
+const evalCounts = (app) => EVAL_N || (Promise.all([import('../agent/evalset.js'), import('../agent/evalset.broad.js')]).then(([a, b]) => { EVAL_N = { e: a.EVAL_CASES.length, b: b.BROAD_CASES.length }; app.forceUpdate(); }), { e: 0, b: 0 });
 
 // Schedule-agent answers that have an analysis screen behind them get a chip that opens it.
 const SCREEN_OF = {
@@ -81,7 +82,7 @@ export const agentChatActions = {
         if (w) { await reply(w); return; }
       }
       { const c = await import('../agent/controlChat.js').then(m => m.controlTurn(this, msg)); if (c) { gate(c.tool); turn.mem = []; step('ans', 'Answering from the schedule', c.key); await reply(c.reply); return; } } // WF-T15: KPIs, trend over the updates, MTA, S-curve, peaks, portfolio, warning rules (agent/controlAnswers.js); not an edit, so no edit memory on its card
-      if (routeAnswer(msg)) { const pa = await import('../agent/answersApp.js').then(m => m.answerTurn(this, msg), () => null); if (pa) { gate(pa.tool); step('ans', 'Answering from the schedule', pa.key); await reply(pa.reply); return; } } // WF-T03: plain questions get the number or the analysis (agent/answers.js ANSWER_ROUTES)
+      if ((await import('../agent/answers.js')).routeAnswer(msg)) { const pa = await import('../agent/answersApp.js').then(m => m.answerTurn(this, msg), () => null); if (pa) { gate(pa.tool); step('ans', 'Answering from the schedule', pa.key); await reply(pa.reply); return; } } // WF-T03: plain questions get the number or the analysis (agent/answers.js ANSWER_ROUTES)
       { const d = await import('../agent/dashApp.js').then(m => m.dashChatTurn(this, msg)); if (d) { gate(d.tool); step('dash', 'Reading the dashboard'); await reply(d.reply); return; } } /* DSH-030..032: dashboard wording -> a proposal card for ext.DASH, a tile explained, or the code-tile refusal */ { const x = (this._xTools && this._xTools.size ? await import('../plugins/agentTools.js').then(m => m.agentExtTurn(this, msg, { by })) : null) || (/\b(make|create|build|draft|write|buat\w*)\b[^.?!]{0,20}\bmod\b/i.test(msg) ? await import('../plugins/makeModChat.js').then(m => m.makeModTurn(this, msg)) : null) || (/\b(community|forum|komunitas)\b/i.test(msg) ? await import('../community/agentSearch.js').then(m => m.agentCommunityTurn(msg)).catch(() => null) : null); if (x) { await reply(x); return; } } // PLG-052 extension agent tools, MOD-009 make a mod (a draft, plugins/makeModChat.js), then community search (read only) { const m = await import('../analysis/newschedule/intent.js'), w = this.wsOpen && m.newScheduleIntent(msg); if (w) { gate('help'); step('build', 'Opening New schedule'); this.wsOpen('F190', { prefill: w }); await reply(m.prefillReply(w)); return; } } // NS-09: "new schedule for a 12 km pipeline starting 5 Jan" opens the wizard prefilled; rules only, writes nothing
       if (/\b(?:create|build|make|generate|draft|prepare|set\s+up|buat(?:kan)?|bikin|susun)\b[^.?!]{0,40}\b(?:schedules?|programmes?|jadwal)\b[^.?!]{0,20}\b(?:of|for|untuk)\b|\bnew\s+(?:schedule|project)\s+(?:of|for)\b/i.test(msg)) { gate('help'); step('build', 'Opening the Schedule Builder'); await reply({ role: 'agent', text: 'I can build it with the **Schedule Builder**: your description is filled in, then up to six scope questions (each can be skipped), a detail level, and Generate. The engine checks the schedule before anything opens, and you choose to open it as a new project or a version.', chips: [], mode: 'rules', builder: { describe: msg } }); return; } // GEN: "create a schedule of / for X" is a new schedule, not an edit of the open one; the reply opens the builder (agent/scheduleBuilder.js)
       const q = Agent.matchQuery(p, msg, { lastDiagnoseId: this.state.agent.lastDiagnoseId }); if (q) turn.queryType = q.type;
@@ -255,6 +256,7 @@ export const agentChatActions = {
     if (key === 'trace' && !/\btrace\b/i.test(msg)) return null;
     const p = this.project;
     if (Agent.resolveEditIntent(p, msg).kind !== 'unknown') return null;
+    const { analysisLesson, answerAnalysis, answerRisksWithModel, compareEarlier, earlierRuns, riskHistoryFrom } = await import('../agent/analysisTools.js'); // the answers and the reports pack load on first use
     const ctx = this.analysisCtx(this.renderVals());
     const meta = { ...ctx.meta, startDate: ctx.startDate };
     const env = { schedule: this.schedule(), project: p, meta, parity: ctx.parity, crash: ctx.isDemo ? [] : crashSlopes(ctx), isDemo: ctx.isDemo, demo: ctx.demo, F: null, sim: null, monthly: null };
@@ -606,7 +608,7 @@ export const agentChatActions = {
         return {
           lang: getLocale(), onMention: (id) => this.agentMention(id),
           agents: ROSTER.map(a => ({ id: a.id, name: a.name, kind: a.kind, brand: a.brand, domain: a.domain, role: rosterText(a.role, getLocale()), memory: rosterText(a.memory, getLocale()), helps: a.helps, examples: a.examples, pack: packInfo(a.id), label: memoryLabel(a.id) })),
-          providers, bench: ag.bench, benchCases: EVAL_CASES.length, broadCases: BROAD_CASES.length, autoresearch: AR_BEST, onBench: (id) => this.agentBench(id),
+          providers, bench: ag.bench, benchCases: evalCounts(this).e, broadCases: evalCounts(this).b, autoresearch: AR_BEST, onBench: (id) => this.agentBench(id),
           readiness: [
             { label: 'Rule parser', ok: true, detail: 'Built in and always available; answers when no model is connected or a model call fails.' },
             { label: tr('models.key_storage'), ok: true, detail: ag.modelMode === 'hosted' ? tr('models.key_storage_hosted') : ag.modelMode === 'server' ? tr('models.key_storage_server') : tr('models.key_storage_browser') },

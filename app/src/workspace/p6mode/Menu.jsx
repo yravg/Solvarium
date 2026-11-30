@@ -1,7 +1,7 @@
 // P6 Mode dropdown menu (PM-002, PM-023..026). With "Show recently used commands first" on (M8, off by default) a menu opens in its
 // short form: the rows used recently plus the » chevron, which unfolds the full menu in place; the next open is short again.
 import React, { useState } from 'react';
-import ContextMenu from '../quick/ContextMenu.jsx';
+import ContextMenu from '../quick/LazyContextMenu.jsx';
 import { MENUS } from './menu.js';
 import { toContextMenuItems, getSolvariumMenuItems } from './menuItems.js';
 import { prefsOf, shortOn, usedOf, shortForm } from './mechanics.js';

@@ -29,7 +29,7 @@ import { usePanels } from './adapter.js';
 import { focusedGroups } from '../logic/focusMode.js';
 import { menusDropdown } from '../logic/ribbonMenus.js';
 import { reportsGroup } from '../logic/reportsMenu.js';
-import ContextMenu from '../quick/ContextMenu.jsx';
+import ContextMenu from '../quick/LazyContextMenu.jsx';
 import { getQuick } from '../logic/quick.js';
 import { ProfileChip } from '../../views/SpiderBits.jsx';
 import { runtimeFeatures } from '../registry.js';
