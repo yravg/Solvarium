@@ -8,9 +8,8 @@ import { createSessions } from './agent/sessions.js';
 import { PRESETS, fillPreset } from './agent/presets.js';
 import { createLessons, chipNodeIds } from './agent/brain.js';
 import Header from './views/Header.jsx';
-import AgentTab from './views/AgentTab.jsx';
 import NotFound from './views/NotFound.jsx';
-import { SettingsTab, TeamTab, SimulateTab, HowTab, DragLabTab, DataTab, ValidationTab, DashboardTab, ProjectsHome } from './views/tabs.lazy.js'; // T-08-11: lazy per tab (perf.config.mjs)
+import { SettingsTab, AgentTab, AgentDrawer, TeamTab, SimulateTab, HowTab, DragLabTab, DataTab, ValidationTab, DashboardTab, ProjectsHome } from './views/tabs.lazy.js'; // T-08-11: lazy per tab (perf.config.mjs)
 const F90Window = React.lazy(() => import('./workspace/windows/F90Window.jsx'));
 const F189Window = React.lazy(() => import('./workspace/windows/F189Window.jsx')); // Contract tab (docs/requirements/contract-tab.prd.md)
 const F171Window = React.lazy(() => import('./workspace/windows/F171Window.jsx')); // CPA CP01: the Add-ins tab's page is the Store
@@ -23,7 +22,7 @@ const HomeTab = React.lazy(loadHome); // Home tab (docs/requirements/home-tab.pr
 import KpiStrip from './views/KpiStrip.jsx';
 const GanttTab = React.lazy(() => import('./views/GanttTab.jsx')); // the Gantt is not the first screen (Home is): its own chunk like the other tabs
 import Footer from './views/Footer.jsx';
-import AgentDrawer from './views/AgentDrawer.jsx';
+
 import { Skeleton } from './design/ui/index.jsx';
 import { SpiderStale, SpiderDragBar, P6Unchecked } from './views/SpiderBits.jsx';
 const HelpHost = React.lazy(() => import('./help/HelpHost.jsx')); // bundle plan step 4: the help overlay is its own chunk
@@ -769,7 +768,7 @@ export default class App extends React.Component {
           {v.dashVisible ? <DashboardTab v={v} /> : null}
           </React.Suspense>
           </LazyBody>
-          {this.state.tab === 'settings' || this.state.tab === 'models' ? null : <AgentDrawer v={v} />}{/* Settings is a full page: no Skedy button over it (CH07) */}
+          {this.state.tab === 'settings' || this.state.tab === 'models' ? null : <React.Suspense fallback={null}><AgentDrawer v={v} /></React.Suspense>}{/* Settings is a full page: no Skedy button over it (CH07) */}
           <React.Suspense fallback={null}><HelpHost tab={this.state.tab} /></React.Suspense>
           <UpdatesTour />
           <React.Suspense fallback={null}><UpdatePopup app={this} /></React.Suspense>
