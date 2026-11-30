@@ -1,6 +1,7 @@
 import React from 'react'; // HOD-035..040 (board HM23): the CLI Terminal Studio; a real PTY through app/cliPty.mjs, drawn by homeCli.parseAnsi
 import { tr } from '../i18n/index.js';
 import { G } from '../workspace/shell/glyphs.jsx';
+import { Select } from '../design/ui/index.jsx';
 import { parseAnsi, slashCommandsFor, formatTermSelectionForChat, stripAnsiPlain } from '../workspace/logic/homeCli.js';
 import { useDesk, deskJson, copyText } from './homeDesk.js';
 import { useCliTerminal } from './useCliTerminal.js';
@@ -75,11 +76,11 @@ export default function HomeCliTerminal({ app, scheduleName, onRunning, onToChat
         </> : null}
       </div>
       <div className="hct-start">
-        <select value={cli} onChange={e => setCli(e.target.value)} aria-label={tr('ws.home.od.term_cli')} data-testid="hct-cli">{installed.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+        <Select value={cli} onChange={e => setCli(e.target.value)} aria-label={tr('ws.home.od.term_cli')} data-testid="hct-cli">{installed.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
         <span className="hct-cwd"><G n="folder" s={13} />
-          <select value={cwd} onChange={e => setCwd(e.target.value)} aria-label={tr('ws.home.od.term_cwd')} data-testid="hct-cwd">
+          <Select value={cwd} onChange={e => setCwd(e.target.value)} aria-label={tr('ws.home.od.term_cwd')} data-testid="hct-cwd">
             <option value="">{tr('ws.home.od.term_home')}</option>{grants.map(g => <option key={g.path} value={g.path}>{g.path}</option>)}
-          </select></span>
+          </Select></span>
         <button type="button" className="home-strip-btn pri" disabled={t.busy || !cli} data-testid="hct-new" onClick={() => t.start(cli, cwd)}>{tr(t.sessions.length ? 'ws.home.od.term_new' : 'ws.home.od.term_start')}</button>
       </div>
       {t.cur ? <p className="hct-path" data-testid="hct-path" title={t.cur.cwd}><G n="folder" s={12} />{t.cur.cwd}</p> : null}
