@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Fixed: Windows paths in the control-kpis and Spider Mode test suites (`fileURLToPath`), a line-ending-proof P6 Alt-key check, the CLI Terminal Studio selects use the shared Select, and the rules comment counter skips the gitignored wasm build output (`src/engine/wasm/pkg`). Still red on the laptop: `test:rules` comment-lines 26,111 vs cap 26,091 (today's split files), `test:spidermode` (local evidence file has a new shape).
 - Fix: XER round trip keeps the project WBS root name (`project.wbsRootName`; it came back as the short code), and `diffProjects` now checks WBS names by path, tree order (`wbsTree`) and calendar definitions (`calendars`). Synthetic fixture in `test-xer.mjs` ("A4 pre-mortem"). Open: the export renumbers `clndr_id` (1 to 101) and rewrites `seq_num` as a global rank; whether P6 matches calendars by id on re-import needs a real P6 check.
 - perf: the five heavy Agent chat turns (send, roster, knowledge, analysis, decide) move to `state/agentChatTurns.js` and load on idle or first use (`#agent-turns-preload` subpath import keeps Node callers synchronous); initial JS 1,369 to 1,342 KB gzip, budget ratchet 1,347. In the browser a send before the idle load waits for the chunk.
 - perf: the release notes data (`whatsNewLazy.js`) and the industry scheme packs (`agent/industryScheme.js`) load on first use; initial JS 1,455 to 1,369 KB gzip, budget ratchet 1,374 (target 1,300).
