@@ -259,6 +259,8 @@ export function xerToProject(textOrParsed, opts = {}) {
   const wbsRows = T('PROJWBS').filter(w => w.proj_id === PID || !w.proj_id);
   const pathOf = wbsPather(wbsRows);
   const wbs = wbsRows.map(w => ({ id: w.wbs_id, parent: w.parent_wbs_id || null, code: w.wbs_short_name || '', name: w.wbs_name || '', path: pathOf(w.wbs_id), isProjectNode: w.proj_node_flag === 'Y', seq: num(w.seq_num) }));
+  // the project node's own name (P6 shows it above the tree); the writer puts it back, the diff checks it
+  const wbsRootName = ((wbs.find(w => w.isProjectNode) || {}).name || '').trim();
   // code path -> WBS name: a.wbs stays the short-code path, the agent resolves a #mention of the name through this map
   const wbsNames = {}; for (const w of wbs) if (w.path && w.name.trim() && wbsNames[w.path] == null) wbsNames[w.path] = w.name.trim();
   const obsById = {};
@@ -593,6 +595,7 @@ export function xerToProject(textOrParsed, opts = {}) {
     dayCost: 0, deadlineWd: deadlineInfo.wd, deadlineSource: deadlineInfo.source, penaltyPerDay: 0, currency: currencyOf(px) || 'USD',
     schedOptions,
     ...(Object.keys(wbsNames).length ? { wbsNames } : {}),
+    ...(wbsRootName ? { wbsRootName } : {}),
     ...(Object.keys(wbsObs).length ? { wbsObs } : {}),
     ...(Object.keys(wbsObsId).length ? { wbsObsId } : {}),
     ...(wbsOrder.length ? { wbsOrder } : {}),
@@ -1066,14 +1069,15 @@ export function writeBackXER(xer, project, opts = {}) {
 
   // WBS names and tree order: the engine export names each node by its short code and numbers it in TASK order. The names the import
   // stored (project.wbsNames, by path) and its tree order (project.wbsOrder) go back on the rows, so the next import reads the same tree.
-  if (project.wbsNames || project.wbsOrder) {
+  if (project.wbsNames || project.wbsOrder || project.wbsRootName) {
     const WB = T('PROJWBS');
     const rows = WB.rows.filter(w => !projRow || !w.proj_id || w.proj_id === projRow.proj_id);
     const pathOf = wbsPather(rows), names = project.wbsNames || {}, rank = {};
     (project.wbsOrder || []).forEach((p, i) => { if (rank[p] == null) rank[p] = i + 1; });
     const n = (project.wbsOrder || []).length;
     rows.forEach((w, i) => {
-      const p = pathOf(w.wbs_id); if (!p) return;
+      const p = pathOf(w.wbs_id);
+      if (!p) { if (project.wbsRootName && w.proj_node_flag === 'Y') w.wbs_name = project.wbsRootName; return; }
       if (names[p] && names[p] !== w.wbs_name) w.wbs_name = names[p];
       if (project.wbsOrder) w.seq_num = rank[p] != null ? rank[p] : n + 1 + i;
     });
@@ -1231,14 +1235,21 @@ function linkSet(project) {
 }
 export function diffProjects(A, B) {
   const ma = new Map(A.activities.map(a => [a.id, a])), mb = new Map(B.activities.map(a => [a.id, a]));
-  const mism = { activities: [], links: [], durations: [], lags: [], wbs: [] };
+  const mism = { activities: [], links: [], durations: [], lags: [], wbs: [], wbsTree: [], calendars: [] };
   for (const id of ma.keys()) if (!mb.has(id)) mism.activities.push('missing in B: ' + id);
   for (const id of mb.keys()) if (!ma.has(id)) mism.activities.push('extra in B: ' + id);
   for (const [id, a] of ma) { const b = mb.get(id); if (!b) continue; if ((a.dur | 0) !== (b.dur | 0)) mism.durations.push(id + ': ' + a.dur + ' → ' + b.dur); if ((a.wbs || '') !== (b.wbs || '')) mism.wbs.push(id + ': "' + (a.wbs || '') + '" → "' + (b.wbs || '') + '"'); }
+  // WBS tree: name and place of every node (a path carries its parents), plus the project node's name; only what A names is compared (an engine-built project has no names yet). Calendars: by definition, not by id (the export renumbers ids).
+  const wn = (P) => ({ ...(P.wbsNames || {}), '': P.wbsRootName || '' });
+  const na = wn(A), nb = wn(B), ordA = (A.wbsOrder || []).join('|'), ordB = (B.wbsOrder || []).join('|');
+  for (const k of Object.keys(na)) if (na[k] && na[k] !== (nb[k] || '')) mism.wbsTree.push((k || '<project>') + ': "' + (na[k] || '') + '" → "' + (nb[k] || '') + '"');
+  if (ordA && ordA !== ordB) mism.wbsTree.push('order: ' + ordA + ' → ' + ordB);
+  const calKey = (P, id) => { const c = (P.calendars || {})[id]; return c ? JSON.stringify([c.name, c.week, c.hoursPerDay || 8, c.exceptions || []]) : String(id || ''); };
+  for (const [id, a] of ma) { const b = mb.get(id); if (b && calKey(A, a.cal) !== calKey(B, b.cal)) mism.calendars.push(id + ': ' + calKey(A, a.cal) + ' → ' + calKey(B, b.cal)); }
   const la = linkSet(A), lb = linkSet(B);
   for (const [k, lag] of la) { if (!lb.has(k)) mism.links.push('missing in B: ' + k); else if (lb.get(k) !== lag) mism.lags.push(k + ': ' + lag + ' → ' + lb.get(k)); }
   for (const k of lb.keys()) if (!la.has(k)) mism.links.push('extra in B: ' + k);
-  const counts = { activities: ma.size, links: la.size, durations: ma.size, lags: la.size, wbs: ma.size };
+  const counts = { activities: ma.size, links: la.size, durations: ma.size, lags: la.size, wbs: ma.size, wbsTree: Object.keys(na).length, calendars: ma.size };
   const mismatches = Object.fromEntries(Object.entries(mism).map(([k, v]) => [k, v.length]));
   return { counts, mismatches, details: mism, ok: Object.values(mismatches).every(n => n === 0) };
 }
