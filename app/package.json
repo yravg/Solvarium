@@ -82,6 +82,8 @@
     "test:prd-record": "node scripts/test-prd-record.mjs",
     "test:dead": "node scripts/check-dead.mjs",
     "test:parse-gate": "node scripts/test-parse-gate.mjs",
+    "test:product-names": "node scripts/test-product-names.mjs",
+    "test:licences": "node scripts/licence-list.mjs",
     "test:ids": "node scripts/test-ids.mjs",
     "test:safe": "node scripts/test-safe.mjs",
     "coverage": "npx -y c8@10 --reporter=text-summary --reporter=html --include=src/** node scripts/run-suites.mjs",
