@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Pre-mortem plan (`docs/roadmap/premortem-2026-11.md`): 30 failure modes in six groups (market, owner bottleneck, engineering, data and security, legal, money) and the safeguards against them: wedge and scope freeze, design partners, release gates (built-app browser smoke, bundle budget, XER round trip), owner queue, agent WIP limit, backups and restore test, dated checkpoints to May 2027. Docs only.
 - Home Open-Design (HOD): Home lower strip with Recent, Milestones, Health, Proposals and Demos; the side menu hides while a chat is open.
 - Home Open-Design (HOD): Local CLIs in the model picker, folder grants and the solv.* MCP chip (this computer only; a hosted server answers 501 local_only).
 - Home Open-Design (HOD): Work area: Files (F202) for granted folders with an import check, Web preview (F203), and a + that opens any F<n> screen.
