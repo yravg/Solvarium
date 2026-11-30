@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Ops: `tools/backup-db.mjs` and `tools/restore-test.mjs` (backup outside the repo, keep newest N, restore into a scratch copy with a row-count check, `test:ops-backup` in CI); `tools/sync-records.py` writes only with `--yes` and `status` is the dry run (the Sync button passes `--yes`); new `docs/runbook.md` and `docs/handoff/owner-queue.md` (10 owner items, 6 older than 30 days).
+- Server: new cross-account isolation suite (`test:server-isolation`, in CI) proves a second account cannot read, write, delete, list or export another organisation's data on 106 org routes, records, tokens or admin routes; no hole found. Six low findings left for the owner (org access-request enumeration, rate-limiter reset on key flood, org-wide v1 audit rows, webhook DNS-rebinding window and plain-text secrets, in-org grant scope, dev records-sync same-site) in docs/roadmap/premortem-2026-11.md.
 - Pre-mortem plan (`docs/roadmap/premortem-2026-11.md`): 30 failure modes in six groups (market, owner bottleneck, engineering, data and security, legal, money) and the safeguards against them: wedge and scope freeze, design partners, release gates (built-app browser smoke, bundle budget, XER round trip), owner queue, agent WIP limit, backups and restore test, dated checkpoints to May 2027. Docs only.
 - Home Open-Design (HOD): Home lower strip with Recent, Milestones, Health, Proposals and Demos; the side menu hides while a chat is open.
 - Home Open-Design (HOD): Local CLIs in the model picker, folder grants and the solv.* MCP chip (this computer only; a hosted server answers 501 local_only).

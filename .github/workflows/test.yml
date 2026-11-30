@@ -512,6 +512,7 @@ jobs:
       - run: npm run test:server-account
       - run: npm run test:server-usage
       - run: npm run test:server-operator
+      - run: npm run test:server-isolation
       - run: npm run test:server-releases
       # audit trail + records gate
       - run: npm run test:server-audit
