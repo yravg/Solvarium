@@ -405,6 +405,28 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
         Port::Ext(op) => crate::routes::extensions::answer(app, op, ctx, m).await?,
         Port::Store(op) => crate::routes::publicstore::answer(app, op, ctx, m).await?,
         Port::Tenant(op) => crate::routes::tenanthost::answer(app, op, ctx, m).await?,
+        p @ (Port::ChatMe
+        | Port::ChatMePut
+        | Port::ChatModels
+        | Port::ChatTurn
+        | Port::ChatWallet
+        | Port::ChatTopup
+        | Port::ChatTopupStatus
+        | Port::ChatUsage
+        | Port::ChatUsageRuns
+        | Port::ChatUsageCsv) => crate::routes::chat::answer(app, p, ctx, m).await?,
+        Port::ChatSandboxPayGet => {
+            crate::routes::chat::handle_sandbox_pay(app, ctx, "GET", g(1)).await?
+        }
+        Port::ChatSandboxPayPost => {
+            crate::routes::chat::handle_sandbox_pay(app, ctx, "POST", g(1)).await?
+        }
+        p @ (Port::AiSetupGet
+        | Port::AiSetupPut
+        | Port::AiSetupTest
+        | Port::AiUsage
+        | Port::AiChat) => crate::routes::ai::answer(app, p, ctx).await?,
+        Port::RecreateLink => crate::routes::linksnap::answer(app, ctx).await?,
         p @ (Port::PlanGet
         | Port::PlanImport
         | Port::PlanToggle

@@ -1469,6 +1469,19 @@ async fn checkout(
         .stringify()
     };
     if name == "sandbox" {
+        if crate::routes::chat::sandbox_enabled() {
+            let tier_s = tier.string();
+            let url = crate::routes::chat::sandbox_plan_order(
+                app,
+                user,
+                account as i64,
+                &tier_s,
+                amount * 100,
+                currency,
+            )
+            .await?;
+            return Ok(out("sandbox", s(&url), JsValue::Null));
+        }
         return Ok(out("sandbox", JsValue::Null, JsValue::Null));
     }
     let p = Provider::build(name)?;
@@ -1569,13 +1582,34 @@ fn is_credit_callback(raw: &str) -> bool {
         })
 }
 
+/// Applies a signed sandbox plan activation webhook (called by `routes/chat.rs` `apply_order`).
+pub(crate) async fn apply_sandbox_plan_webhook(
+    app: &App,
+    secret: &str,
+    raw: &str,
+    now_ms: i64,
+) -> Result<(u16, &'static str), Fail> {
+    let p = Provider::Sandbox {
+        secret: secret.to_string(),
+    };
+    let sig = hmac_hex(secret.as_bytes(), raw.as_bytes());
+    handle_webhook(app, &p, raw, Some(&sig), now_ms).await
+}
+
 async fn webhook(app: &App, ctx: &Ctx, name: &str) -> Result<String, Fail> {
     if !configured(name) {
         return Err(http(404, "Not found."));
     }
     let raw = ctx.raw_body.as_str();
     if name == "xendit" && is_credit_callback(raw) {
-        return Err(http(501, "Not ported to Rust yet."));
+        let sig = js::node_header(&ctx.headers, "x-callback-token");
+        let (status, result) =
+            crate::routes::chat::credit_callback(app, raw, sig.as_deref()).await?;
+        let r = JsValue::Str(result.into()).stringify();
+        if status != 200 {
+            return Err(plans::extra(status, result, vec![("result".into(), r)]));
+        }
+        return Ok(format!("{{\"result\":{r}}}"));
     }
     let p = Provider::build(name)?;
     let sig = js::node_header(&ctx.headers, p.signature_header());
