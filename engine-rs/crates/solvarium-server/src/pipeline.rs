@@ -74,11 +74,15 @@ impl App {
             &config.brand,
             mailer,
         ));
+        let mut routes = routes::compile().map_err(|e| e.to_string())?;
+        if crate::routes::chat::sandbox_enabled() {
+            routes.extend(routes::sandbox_routes().map_err(|e| e.to_string())?);
+        }
         Ok(App {
             config,
             build,
             db,
-            routes: routes::compile().map_err(|e| e.to_string())?,
+            routes,
             rules: Rules::compile().map_err(|e| e.to_string())?,
             limiter: Limiter::default(),
             auth,

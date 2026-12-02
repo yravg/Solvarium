@@ -1,0 +1,1614 @@
+//! Port of `server/ai.mjs` (T-12-01) with the `app/modelsetup.mjs` (`applyPatch`, `publicSetup`, `streamChat`) and
+//! `app/src/agent/models.js` (`PROVIDER_PRESETS`, `LOCAL_AGENTS`, `providerFor`, `providerHealth`, `pickModel`, `keyHint`,
+//! `modelLabel`, `hasVision`, `chatRequest`, `parseChatResponse`, `callModel`) helpers it calls.
+//! Model keys are sealed with AES-256-GCM under `SCHEDMATE_AI_SECRET` using the exact `iv.tag.data` base64 format of
+//! `server/ai.mjs` (shared with [`crate::connectors`]), so Node and Rust open each other's `ai_setup` rows seamlessly.
+
+use crate::connectors::{key_from, open, seal};
+use crate::db::{DbError, SqlValue};
+use crate::js;
+use crate::jsvalue::{self, JsValue};
+use crate::migrate;
+use crate::outbound::{self, GuardOptions, Policy};
+use crate::pipeline::{App, Ctx, Fail, Reply};
+use crate::routes::Port;
+use axum::body::{Body, Bytes};
+use regex::Regex;
+use serde_json::{Value, json};
+use std::net::IpAddr;
+use std::sync::OnceLock;
+use std::time::Duration;
+
+fn dbf(e: DbError) -> Fail {
+    Fail::Internal(e.to_string())
+}
+
+fn kv_get<'a>(kv: &'a [(String, JsValue)], k: &str) -> Option<&'a JsValue> {
+    kv.iter().find(|(n, _)| n == k).map(|(_, v)| v)
+}
+
+const DEFAULT_LIMIT_REQUESTS: i64 = 60;
+const DEFAULT_LIMIT_WINDOW_MIN: i64 = 60;
+
+/// Built-in provider preset metadata (`PROVIDER_PRESETS` of `app/src/agent/models.js`).
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Preset {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub kind: &'static str,
+    pub base_url: &'static str,
+    pub model: &'static str,
+    pub needs_key: bool,
+    pub local: bool,
+    pub decision: bool,
+}
+
+const PRESETS: &[Preset] = &[
+    Preset {
+        id: "ollama",
+        name: "Ollama (local)",
+        kind: "ollama",
+        base_url: "http://localhost:11434",
+        model: "scheduling-agent-3b",
+        needs_key: false,
+        local: true,
+        decision: false,
+    },
+    Preset {
+        id: "claude-login",
+        name: "Claude (login)",
+        kind: "claude-cli",
+        base_url: "",
+        model: "sonnet",
+        needs_key: false,
+        local: true,
+        decision: false,
+    },
+    Preset {
+        id: "codex-login",
+        name: "ChatGPT (Codex login)",
+        kind: "codex-cli",
+        base_url: "",
+        model: "gpt-5",
+        needs_key: false,
+        local: true,
+        decision: false,
+    },
+    Preset {
+        id: "gemini-login",
+        name: "Gemini CLI (login)",
+        kind: "gemini-cli",
+        base_url: "",
+        model: "gemini-2.5-pro",
+        needs_key: false,
+        local: true,
+        decision: false,
+    },
+    Preset {
+        id: "opencode-login",
+        name: "OpenCode (login)",
+        kind: "opencode-cli",
+        base_url: "",
+        model: "anthropic/claude-sonnet-5.5",
+        needs_key: false,
+        local: true,
+        decision: false,
+    },
+    Preset {
+        id: "claude",
+        name: "Claude (Anthropic API)",
+        kind: "anthropic",
+        base_url: "https://api.anthropic.com/v1",
+        model: "claude-sonnet-5-5",
+        needs_key: true,
+        local: false,
+        decision: false,
+    },
+    Preset {
+        id: "openrouter",
+        name: "OpenRouter",
+        kind: "openai",
+        base_url: "https://openrouter.ai/api/v1",
+        model: "anthropic/claude-sonnet-5.5",
+        needs_key: true,
+        local: false,
+        decision: false,
+    },
+    Preset {
+        id: "deepseek",
+        name: "DeepSeek",
+        kind: "openai",
+        base_url: "https://api.deepseek.com/v1",
+        model: "deepseek-chat",
+        needs_key: true,
+        local: false,
+        decision: false,
+    },
+    Preset {
+        id: "9router",
+        name: "9router (local router)",
+        kind: "openai",
+        base_url: "http://localhost:20128/v1",
+        model: "",
+        needs_key: false,
+        local: true,
+        decision: false,
+    },
+    Preset {
+        id: "andalai",
+        name: "andalai.com",
+        kind: "openai",
+        base_url: "https://api.andalai.com/v1",
+        model: "",
+        needs_key: true,
+        local: false,
+        decision: false,
+    },
+    Preset {
+        id: "lmstudio",
+        name: "LM Studio (local)",
+        kind: "openai",
+        base_url: "http://localhost:1234/v1",
+        model: "",
+        needs_key: false,
+        local: true,
+        decision: false,
+    },
+    Preset {
+        id: "openai",
+        name: "OpenAI",
+        kind: "openai",
+        base_url: "https://api.openai.com/v1",
+        model: "",
+        needs_key: true,
+        local: false,
+        decision: false,
+    },
+    Preset {
+        id: "gemini",
+        name: "Google Gemini",
+        kind: "openai",
+        base_url: "https://generativelanguage.googleapis.com/v1beta/openai",
+        model: "",
+        needs_key: true,
+        local: false,
+        decision: false,
+    },
+    Preset {
+        id: "custom",
+        name: "Custom OpenAI-compatible",
+        kind: "openai",
+        base_url: "",
+        model: "",
+        needs_key: false,
+        local: false,
+        decision: false,
+    },
+    Preset {
+        id: "typesafe",
+        name: "TypeSafe Jev (System One)",
+        kind: "systemone",
+        base_url: "https://api.typesafe.ai/v1",
+        model: "jev-latest",
+        needs_key: true,
+        local: false,
+        decision: true,
+    },
+];
+
+const LOCAL_AGENTS: &[(&str, &str)] = &[
+    ("claude-code", "claude-login"),
+    ("codex", "codex-login"),
+    ("gemini-cli", "gemini-login"),
+    ("opencode", "opencode-login"),
+];
+
+const CLAUDE_MODELS: &[&str] = &[
+    "claude-opus-5-5",
+    "claude-sonnet-5-5",
+    "claude-fable-5-1",
+    "claude-opus-5",
+    "claude-sonnet-5",
+    "claude-haiku-4-5",
+];
+const CLAUDE_LOGIN_MODELS: &[&str] = &[
+    "sonnet",
+    "opus",
+    "haiku",
+    "claude-opus-5-5",
+    "claude-sonnet-5-5",
+    "claude-fable-5-1",
+    "claude-opus-5",
+    "claude-sonnet-5",
+    "claude-haiku-4-5",
+];
+const CODEX_LOGIN_MODELS: &[&str] = &["gpt-5", "o3", "o4-mini", "gpt-4.1"];
+const GEMINI_LOGIN_MODELS: &[&str] = &["gemini-2.5-pro", "gemini-2.5-flash"];
+const OPENCODE_LOGIN_MODELS: &[&str] = &[
+    "anthropic/claude-sonnet-5.5",
+    "openai/gpt-5",
+    "google/gemini-2.5-pro",
+    "deepseek/deepseek-chat",
+];
+
+pub(crate) fn preset_by_id(id: &str) -> Preset {
+    PRESETS
+        .iter()
+        .copied()
+        .find(|p| p.id == id)
+        .unwrap_or(PRESETS[0])
+}
+
+fn known_provider(id: &str) -> bool {
+    PRESETS.iter().any(|p| p.id == id)
+}
+
+fn chat_default(id: &str) -> bool {
+    PRESETS.iter().any(|p| p.id == id && !p.decision)
+}
+
+pub(crate) fn is_cli_login_kind(kind: &str) -> bool {
+    matches!(
+        kind,
+        "claude-cli" | "codex-cli" | "gemini-cli" | "opencode-cli"
+    )
+}
+
+/// `keyHint(k)` of `models.js`: `abcd…wxyz` when > 8 UTF-16 units, `••••` when non-empty, else `""`.
+pub(crate) fn key_hint(k: &str) -> String {
+    let u16s: Vec<u16> = k.encode_utf16().collect();
+    if u16s.len() > 8 {
+        let a = String::from_utf16_lossy(&u16s[..4]);
+        let b = String::from_utf16_lossy(&u16s[u16s.len() - 4..]);
+        format!("{a}\u{2026}{b}")
+    } else if !u16s.is_empty() {
+        "\u{2022}\u{2022}\u{2022}\u{2022}".into()
+    } else {
+        String::new()
+    }
+}
+
+/// `modelLabel(id)` of `models.js`.
+pub(crate) fn model_label(id: &str) -> String {
+    static CL: OnceLock<Option<Regex>> = OnceLock::new();
+    let re =
+        CL.get_or_init(|| Regex::new(r"^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$").ok());
+    let cap = |w: &str| {
+        let mut c = w.chars();
+        match c.next() {
+            Some(f) => format!("{}{}", f.to_ascii_uppercase(), c.as_str()),
+            None => String::new(),
+        }
+    };
+    if let Some(c) = re.as_ref().and_then(|r| r.captures(id)) {
+        let fam = c.get(1).map_or("", |m| m.as_str());
+        let maj = c.get(2).map_or("", |m| m.as_str());
+        let min = c
+            .get(3)
+            .map(|m| format!(".{}", m.as_str()))
+            .unwrap_or_default();
+        return format!("Claude {} {maj}{min}", cap(fam));
+    }
+    if matches!(id, "sonnet" | "opus" | "haiku") {
+        return format!("Claude {} (latest)", cap(id));
+    }
+    id.to_string()
+}
+
+/// `hasVision(p)` of `models.js`.
+pub(crate) fn has_vision(kind: &str, model: &str) -> bool {
+    if kind == "anthropic" {
+        return true;
+    }
+    if kind == "claude-cli" || kind == "systemone" {
+        return false;
+    }
+    static RE: OnceLock<Option<Regex>> = OnceLock::new();
+    let re = RE.get_or_init(|| {
+        Regex::new(r"(?i)vision|[-:]vl |llava|gpt-4o|gpt-4\.1|gpt-5| o[34] |gemini|claude|pixtral|llama-?4|qwen[\d.]*-?vl|minicpm-v|moondream|gemma-?3").ok()
+    });
+    re.as_ref().is_some_and(|r| r.is_match(model))
+}
+
+fn http(status: u16, msg: impl Into<String>) -> Fail {
+    Fail::Http {
+        status,
+        message: msg.into(),
+    }
+}
+
+fn secret_key() -> Option<[u8; 32]> {
+    key_from(&std::env::var("SCHEDMATE_AI_SECRET").unwrap_or_default())
+}
+
+fn allow_private_ai() -> bool {
+    std::env::var("SCHEDMATE_ALLOW_PRIVATE_AI").as_deref() == Ok("1")
+}
+
+/// `orgFor(req, user, roles)` of `server/index.mjs`: `?org=<id>`, else tenant host, else user's first org.
+pub(crate) async fn org_for(app: &App, ctx: &Ctx, roles: Option<&[&str]>) -> Result<i64, Fail> {
+    let user = ctx
+        .user
+        .as_ref()
+        .ok_or_else(|| Fail::Internal("signed-in route without a user".into()))?;
+    let q = ctx
+        .query
+        .iter()
+        .find(|(k, _)| k == "org")
+        .map(|(_, v)| v.as_str())
+        .filter(|s| !s.is_empty())
+        .or(ctx.tenant.as_deref());
+    let uid = user.id.clone();
+    let orgs = app
+        .db
+        .call(move |t| {
+            t.all(
+                "SELECT o.id, m.role FROM members m JOIN accounts o ON o.id = m.account_id WHERE m.user_id = ? ORDER BY o.name",
+                &[SqlValue::Text(uid)],
+            )
+        })
+        .await
+        .map_err(dbf)?;
+    let hit = match q {
+        Some(want) => orgs.into_iter().find(|o| {
+            o.get("id")
+                .and_then(SqlValue::as_i64)
+                .is_some_and(|i| i.to_string() == want)
+        }),
+        None => orgs.into_iter().next(),
+    };
+    let Some(org) = hit else {
+        return Err(http(404, "Organisation not found."));
+    };
+    let role = org.text("role");
+    if let Some(allowed) = roles
+        && !allowed.contains(&role.as_str())
+    {
+        return Err(http(403, "Only an owner can change the model setup."));
+    }
+    Ok(org.get("id").and_then(SqlValue::as_i64).unwrap_or(0))
+}
+
+fn empty_cfg() -> JsValue {
+    JsValue::Obj(vec![
+        ("on".into(), JsValue::Bool(false)),
+        ("providerId".into(), JsValue::Str("ollama".into())),
+        ("providers".into(), JsValue::Obj(vec![])),
+    ])
+}
+
+/// Effective provider config (`providerFor` of `models.js`).
+#[derive(Debug, Clone)]
+pub(crate) struct EffectiveProvider {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub kind: &'static str,
+    pub base_url: String,
+    pub api_key: String,
+    pub model: String,
+    pub needs_key: bool,
+    pub local: bool,
+    pub decision: bool,
+    pub connected: bool,
+    pub models: Vec<String>,
+}
+
+pub(crate) fn provider_for(cfg: &JsValue, id: &str) -> EffectiveProvider {
+    let preset = preset_by_id(id);
+    let ov = cfg.get("providers").and_then(|p| p.get(preset.id));
+    let str_f = |k: &str| {
+        ov.and_then(|o| o.get(k))
+            .filter(|v| v.truthy())
+            .map(JsValue::string)
+    };
+    let models = match ov.and_then(|o| o.get("models")) {
+        Some(JsValue::Arr(a)) => a.iter().map(JsValue::string).collect(),
+        _ => match preset.kind {
+            "anthropic" => CLAUDE_MODELS.iter().map(|s| (*s).to_string()).collect(),
+            "claude-cli" => CLAUDE_LOGIN_MODELS
+                .iter()
+                .map(|s| (*s).to_string())
+                .collect(),
+            "codex-cli" => CODEX_LOGIN_MODELS
+                .iter()
+                .map(|s| (*s).to_string())
+                .collect(),
+            "gemini-cli" => GEMINI_LOGIN_MODELS
+                .iter()
+                .map(|s| (*s).to_string())
+                .collect(),
+            "opencode-cli" => OPENCODE_LOGIN_MODELS
+                .iter()
+                .map(|s| (*s).to_string())
+                .collect(),
+            _ => vec![],
+        },
+    };
+    EffectiveProvider {
+        id: preset.id,
+        name: preset.name,
+        kind: preset.kind,
+        base_url: str_f("baseUrl").unwrap_or_else(|| preset.base_url.to_string()),
+        api_key: str_f("apiKey").unwrap_or_default(),
+        model: str_f("model").unwrap_or_else(|| preset.model.to_string()),
+        needs_key: preset.needs_key,
+        local: preset.local,
+        decision: preset.decision,
+        connected: ov
+            .and_then(|o| o.get("connected"))
+            .is_some_and(JsValue::truthy),
+        models,
+    }
+}
+
+/// `publicSetup(cfg)` of `app/modelsetup.mjs`.
+pub(crate) fn public_setup(cfg: &JsValue) -> JsValue {
+    let mut prov_out = vec![];
+    if let Some(JsValue::Obj(ps)) = cfg.get("providers") {
+        for (id, v) in ps {
+            let mut fields = vec![];
+            let mut api_key = String::new();
+            if let JsValue::Obj(kv) = v {
+                for (k, val) in kv {
+                    if k == "apiKey" {
+                        if val.truthy() {
+                            api_key = val.string();
+                        }
+                    } else {
+                        fields.push((k.clone(), val.clone()));
+                    }
+                }
+            }
+            jsvalue::set(&mut fields, "keySet", JsValue::Bool(!api_key.is_empty()));
+            jsvalue::set(&mut fields, "keyHint", JsValue::Str(key_hint(&api_key)));
+            prov_out.push((id.clone(), JsValue::Obj(fields)));
+        }
+    }
+    let pid = cfg
+        .get("providerId")
+        .filter(|v| v.truthy())
+        .map_or_else(|| "ollama".to_string(), JsValue::string);
+    let model_of = |id: &str| {
+        cfg.get("providers")
+            .and_then(|p| p.get(id))
+            .and_then(|o| o.get("model"))
+            .filter(|v| v.truthy())
+            .map_or_else(|| preset_by_id(id).model.to_string(), JsValue::string)
+    };
+    let agent_on = |id: &str| {
+        cfg.get("agents")
+            .and_then(|a| a.get(id))
+            .and_then(|o| o.get("on"))
+            .is_none_or(|v| !matches!(v, JsValue::Bool(false)))
+    };
+    let mut agents = vec![(
+        "skedy".into(),
+        JsValue::Obj(vec![
+            ("on".into(), JsValue::Bool(true)),
+            ("providerId".into(), JsValue::Str(pid.clone())),
+            ("model".into(), JsValue::Str(model_of(&pid))),
+        ]),
+    )];
+    for &(aid, apid) in LOCAL_AGENTS {
+        agents.push((
+            aid.into(),
+            JsValue::Obj(vec![
+                ("on".into(), JsValue::Bool(agent_on(aid))),
+                ("providerId".into(), JsValue::Str(apid.into())),
+                ("model".into(), JsValue::Str(model_of(apid))),
+            ]),
+        ));
+    }
+    let local_hosts = cfg
+        .get("localHosts")
+        .filter(|v| v.truthy())
+        .cloned()
+        .unwrap_or_else(|| JsValue::Arr(vec![]));
+    let orchestration = cfg
+        .get("orchestration")
+        .filter(|v| v.truthy())
+        .cloned()
+        .unwrap_or_else(|| JsValue::Obj(vec![("fallback".into(), JsValue::Arr(vec![]))]));
+    JsValue::Obj(vec![
+        (
+            "on".into(),
+            JsValue::Bool(cfg.get("on").is_some_and(JsValue::truthy)),
+        ),
+        ("providerId".into(), JsValue::Str(pid)),
+        ("providers".into(), JsValue::Obj(prov_out)),
+        ("localHosts".into(), local_hosts),
+        ("agents".into(), JsValue::Obj(agents)),
+        ("orchestration".into(), orchestration),
+    ])
+}
+
+fn clean_local_host(raw: &JsValue) -> Result<String, String> {
+    static HOST_RE: OnceLock<Option<Regex>> = OnceLock::new();
+    let re = HOST_RE.get_or_init(|| {
+        Regex::new(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$")
+            .ok()
+    });
+    let raw_s = if matches!(raw, JsValue::Null) {
+        String::new()
+    } else {
+        raw.string()
+    };
+    let trimmed = js::trim(&raw_s);
+    let h = trimmed
+        .trim_start_matches('[')
+        .trim_end_matches(']')
+        .trim_end_matches('.')
+        .to_lowercase();
+    let is_ip = h.parse::<IpAddr>().is_ok();
+    let is_host = re.as_ref().is_some_and(|r| r.is_match(&h));
+    if h.is_empty() || (!is_ip && !is_host) {
+        return Err(format!(
+            "\"{}\" is not a host name or IP address (leave out http:// and the port).",
+            js::slice_utf16(&raw_s, 80)
+        ));
+    }
+    let link_local = match h.parse::<IpAddr>() {
+        Ok(IpAddr::V4(v4)) => v4.octets()[0] == 169 && v4.octets()[1] == 254,
+        Ok(IpAddr::V6(v6)) => (v6.segments()[0] & 0xffc0) == 0xfe80,
+        Err(_) => false,
+    };
+    if link_local || h == "metadata" || h.starts_with("metadata.") {
+        return Err(format!(
+            "{h} is a link-local (cloud metadata) address and can never be added."
+        ));
+    }
+    Ok(h)
+}
+
+/// `applyPatch(cfg, patch)` of `app/modelsetup.mjs` (hosted mode: `checkUrl = null`).
+pub(crate) fn apply_patch(cfg: &JsValue, patch: &JsValue) -> Result<JsValue, Fail> {
+    let mut out = match cfg {
+        JsValue::Obj(kv) => kv.clone(),
+        _ => match empty_cfg() {
+            JsValue::Obj(kv) => kv,
+            _ => vec![],
+        },
+    };
+    let mut providers = match kv_get(&out, "providers") {
+        Some(JsValue::Obj(kv)) => kv.clone(),
+        _ => vec![],
+    };
+    if let Some(on) = patch.get("on") {
+        jsvalue::set(&mut out, "on", JsValue::Bool(on.truthy()));
+    }
+    if let Some(lh) = patch
+        .get("localHosts")
+        .filter(|v| !matches!(v, JsValue::Null))
+    {
+        let JsValue::Arr(arr) = lh else {
+            return Err(http(400, "localHosts must be a list of at most 50 hosts."));
+        };
+        if arr.len() > 50 {
+            return Err(http(400, "localHosts must be a list of at most 50 hosts."));
+        }
+        let mut seen = vec![];
+        for item in arr {
+            let h = clean_local_host(item).map_err(|m| http(400, m))?;
+            if !seen.contains(&h) {
+                seen.push(h);
+            }
+        }
+        jsvalue::set(
+            &mut out,
+            "localHosts",
+            JsValue::Arr(seen.into_iter().map(JsValue::Str).collect()),
+        );
+    }
+    if let Some(pa) = patch.get("agents").filter(|v| !matches!(v, JsValue::Null)) {
+        let mut agents = match kv_get(&out, "agents") {
+            Some(JsValue::Obj(kv)) => kv.clone(),
+            _ => vec![],
+        };
+        if let JsValue::Obj(entries) = pa {
+            for (id, a) in entries {
+                let meta_pid = if id == "skedy" {
+                    Some("")
+                } else {
+                    LOCAL_AGENTS.iter().find(|(k, _)| *k == id).map(|(_, p)| *p)
+                };
+                let (Some(meta_pid), JsValue::Obj(_)) = (meta_pid, a) else {
+                    return Err(http(
+                        400,
+                        format!("unknown agent {id} (Solvarium runs Skedy and Claude Code)."),
+                    ));
+                };
+                if id == "skedy" && matches!(a.get("on"), Some(JsValue::Bool(false))) {
+                    return Err(http(
+                        400,
+                        "Skedy is built in and always on; pick \"Built-in rules\" as its model instead.",
+                    ));
+                }
+                if let Some(JsValue::Bool(on)) = a.get("on")
+                    && id != "skedy"
+                {
+                    let mut cur_a = match kv_get(&agents, id) {
+                        Some(JsValue::Obj(kv)) => kv.clone(),
+                        _ => vec![],
+                    };
+                    jsvalue::set(&mut cur_a, "on", JsValue::Bool(*on));
+                    jsvalue::set(&mut agents, id, JsValue::Obj(cur_a));
+                }
+                let pid = if id == "skedy" {
+                    if let Some(v) = a.get("providerId").filter(|v| !matches!(v, JsValue::Null)) {
+                        let s = v.string();
+                        if !chat_default(&s) {
+                            return Err(http(400, format!("unknown chat provider {s}")));
+                        }
+                        jsvalue::set(&mut out, "providerId", JsValue::Str(s.clone()));
+                        s
+                    } else {
+                        kv_get(&out, "providerId").map_or_else(|| "ollama".into(), JsValue::string)
+                    }
+                } else {
+                    meta_pid.to_string()
+                };
+                if let Some(JsValue::Str(m)) = a.get("model") {
+                    let tm = js::trim(m);
+                    if !tm.is_empty() {
+                        let mut cp = match kv_get(&providers, &pid) {
+                            Some(JsValue::Obj(kv)) => kv.clone(),
+                            _ => vec![],
+                        };
+                        jsvalue::set(&mut cp, "model", JsValue::Str(js::slice_utf16(tm, 200)));
+                        jsvalue::set(&mut providers, &pid, JsValue::Obj(cp));
+                    }
+                }
+            }
+        }
+        jsvalue::set(&mut out, "agents", JsValue::Obj(agents));
+    }
+    if let Some(po) = patch
+        .get("orchestration")
+        .filter(|v| !matches!(v, JsValue::Null))
+    {
+        let mut next_o = match kv_get(&out, "orchestration") {
+            Some(JsValue::Obj(kv)) => kv.clone(),
+            _ => vec![
+                ("fallback".into(), JsValue::Arr(vec![])),
+                ("nestedWorkerDepth".into(), JsValue::Num(1.0)),
+                ("workerAutoRelease".into(), JsValue::Bool(true)),
+            ],
+        };
+        if let Some(fb) = po.get("fallback").filter(|v| !matches!(v, JsValue::Null)) {
+            let JsValue::Arr(arr) = fb else {
+                return Err(http(
+                    400,
+                    "orchestration.fallback must be a list of provider ids.",
+                ));
+            };
+            let mut seen = vec![];
+            for item in arr {
+                let id = item.string();
+                if !chat_default(&id) {
+                    let msg = if known_provider(&id) {
+                        format!(
+                            "{} is a decision model: it cannot answer the chat.",
+                            preset_by_id(&id).name
+                        )
+                    } else {
+                        format!("unknown provider {id}")
+                    };
+                    return Err(http(400, msg));
+                }
+                if !seen.contains(&id) {
+                    seen.push(id);
+                }
+            }
+            jsvalue::set(
+                &mut next_o,
+                "fallback",
+                JsValue::Arr(seen.into_iter().map(JsValue::Str).collect()),
+            );
+        }
+        if let Some(JsValue::Num(d)) = po.get("nestedWorkerDepth") {
+            jsvalue::set(
+                &mut next_o,
+                "nestedWorkerDepth",
+                JsValue::Num(d.floor().max(1.0)),
+            );
+        }
+        if let Some(JsValue::Bool(b)) = po.get("workerAutoRelease") {
+            jsvalue::set(&mut next_o, "workerAutoRelease", JsValue::Bool(*b));
+        }
+        jsvalue::set(&mut out, "orchestration", JsValue::Obj(next_o));
+    }
+    if let Some(pid) = patch
+        .get("providerId")
+        .filter(|v| !matches!(v, JsValue::Null))
+    {
+        let s = pid.string();
+        if !known_provider(&s) {
+            return Err(http(400, format!("unknown provider {s}")));
+        }
+        if !chat_default(&s) {
+            return Err(http(
+                400,
+                format!(
+                    "{} is a decision model, not a chat default.",
+                    preset_by_id(&s).name
+                ),
+            ));
+        }
+        jsvalue::set(&mut out, "providerId", JsValue::Str(s));
+    }
+    if let Some(p) = patch.get("provider").filter(|v| v.truthy()) {
+        let id = p.get("id").map_or_else(String::new, JsValue::string);
+        if !known_provider(&id) {
+            return Err(http(400, format!("unknown provider {id}")));
+        }
+        let cur = match kv_get(&providers, &id) {
+            Some(JsValue::Obj(kv)) => kv.clone(),
+            _ => vec![],
+        };
+        if p.get("disconnect").is_some_and(JsValue::truthy) {
+            let mut next = cur;
+            jsvalue::set(&mut next, "apiKey", JsValue::Str(String::new()));
+            jsvalue::set(&mut next, "connected", JsValue::Bool(false));
+            jsvalue::set(&mut next, "email", JsValue::Str(String::new()));
+            jsvalue::set(&mut providers, &id, JsValue::Obj(next));
+        } else {
+            let cur_base = kv_get(&cur, "baseUrl")
+                .filter(|v| v.truthy())
+                .map_or_else(String::new, JsValue::string);
+            let mut next = cur;
+            for k in ["baseUrl", "model"] {
+                if let Some(JsValue::Str(s)) = p.get(k) {
+                    jsvalue::set(&mut next, k, JsValue::Str(js::trim(s).to_string()));
+                }
+            }
+            if let Some(JsValue::Bool(b)) = p.get("connected") {
+                jsvalue::set(&mut next, "connected", JsValue::Bool(*b));
+            }
+            if let Some(JsValue::Arr(arr)) = p.get("models") {
+                let ms: Vec<JsValue> = arr
+                    .iter()
+                    .take(500)
+                    .map(|x| JsValue::Str(x.string()))
+                    .collect();
+                jsvalue::set(&mut next, "models", JsValue::Arr(ms));
+            }
+            if let Some(JsValue::Str(em)) = p.get("email") {
+                jsvalue::set(
+                    &mut next,
+                    "email",
+                    JsValue::Str(js::slice_utf16(js::trim(em), 200)),
+                );
+            }
+            if let Some(JsValue::Str(k)) = p.get("apiKey") {
+                let tk = js::trim(k);
+                if !tk.is_empty() {
+                    jsvalue::set(&mut next, "apiKey", JsValue::Str(tk.to_string()));
+                    jsvalue::set(&mut next, "connected", JsValue::Bool(false));
+                }
+            }
+            if let Some(JsValue::Str(bu)) = p.get("baseUrl")
+                && js::trim(bu) != cur_base
+            {
+                jsvalue::set(&mut next, "connected", JsValue::Bool(false));
+            }
+            jsvalue::set(&mut providers, &id, JsValue::Obj(next));
+        }
+    }
+    jsvalue::set(&mut out, "providers", JsValue::Obj(providers));
+    Ok(JsValue::Obj(out))
+}
+
+pub(crate) async fn load_cfg(app: &App, acc: i64) -> Result<JsValue, Fail> {
+    let row = app
+        .db
+        .call(move |t| {
+            t.get(
+                "SELECT cfg_enc FROM ai_setup WHERE account_id = ?",
+                &[SqlValue::Integer(acc)],
+            )
+        })
+        .await
+        .map_err(dbf)?;
+    let Some(r) = row else {
+        return Ok(empty_cfg());
+    };
+    let Some(key) = secret_key() else {
+        return Ok(empty_cfg());
+    };
+    let plain = open(&key, &r.text("cfg_enc"))
+        .ok_or_else(|| Fail::Internal("Could not decrypt ai_setup.".into()))?;
+    jsvalue::parse(&plain).map_err(|e| Fail::Internal(e.to_string()))
+}
+
+async fn store_cfg(app: &App, acc: i64, cfg: &JsValue) -> Result<(), Fail> {
+    let Some(key) = secret_key() else {
+        return Err(http(
+            503,
+            "Model keys cannot be stored: the server has no SCHEDMATE_AI_SECRET.",
+        ));
+    };
+    let enc = seal(&key, &cfg.stringify()).map_err(Fail::Internal)?;
+    let at = migrate::iso_from_ms((app.clock)());
+    app.db
+        .call(move |t| {
+            t.run(
+                "INSERT INTO ai_setup (account_id, cfg_enc, updated_at) VALUES (?, ?, ?) ON CONFLICT (account_id) DO UPDATE SET cfg_enc = excluded.cfg_enc, updated_at = excluded.updated_at",
+                &[SqlValue::Integer(acc), SqlValue::Text(enc), SqlValue::Text(at)],
+            )
+        })
+        .await
+        .map_err(dbf)?;
+    Ok(())
+}
+
+async fn check_provider_url(p: &EffectiveProvider) -> Result<(), Fail> {
+    if !is_cli_login_kind(p.kind) && !p.base_url.is_empty() {
+        let g = GuardOptions {
+            allow_private: allow_private_ai(),
+            require_https: None,
+            what: "The provider address",
+        };
+        outbound::public_url_guard(&p.base_url, &g)
+            .await
+            .map_err(|m| http(400, m))?;
+    }
+    Ok(())
+}
+
+fn headers_for(p: &EffectiveProvider) -> Vec<(&'static str, String)> {
+    if p.kind == "anthropic" {
+        return vec![
+            ("x-api-key", p.api_key.clone()),
+            ("anthropic-version", "2023-06-01".into()),
+            ("anthropic-dangerous-direct-browser-access", "true".into()),
+        ];
+    }
+    let mut h = vec![];
+    if !p.api_key.is_empty() {
+        h.push(("authorization", format!("Bearer {}", p.api_key)));
+    }
+    if p.id == "openrouter" {
+        h.push(("http-referer", "http://localhost".into()));
+        h.push(("x-title", "Solvarium".into()));
+    }
+    h
+}
+
+fn pick_model(preferred: &str, available: &[String]) -> String {
+    let want = js::trim(preferred);
+    if !want.is_empty() {
+        if let Some(hit) = available.iter().find(|n| {
+            n.as_str() == want
+                || **n == format!("{want}:latest")
+                || n.starts_with(&format!("{want}:"))
+        }) {
+            return hit.clone();
+        }
+        return want.to_string();
+    }
+    if let Some(soft) = available
+        .iter()
+        .find(|n| n.to_ascii_lowercase().starts_with("scheduling-agent-3b"))
+        .or_else(|| {
+            available
+                .iter()
+                .find(|n| n.to_ascii_lowercase().starts_with("scheduling-agent"))
+        })
+    {
+        return soft.clone();
+    }
+    available.first().cloned().unwrap_or_default()
+}
+
+struct Health {
+    ok: bool,
+    detail: Option<String>,
+    models: Vec<String>,
+}
+
+async fn provider_health(p: &EffectiveProvider) -> Health {
+    let fail = |d: String| Health {
+        ok: false,
+        detail: Some(d),
+        models: vec![],
+    };
+    match p.kind {
+        "claude-cli" => return fail("Claude (login) uses the Claude Code sign-in of this computer. Open Solvarium Desktop or start.bat on this computer (http://localhost:33033); it is not available on a hosted or single-file copy.".into()),
+        "codex-cli" => return fail("ChatGPT (Codex login) uses the Codex CLI sign-in of this computer. Open Solvarium Desktop or start.bat on this computer (http://localhost:33033); it is not available on a hosted or single-file copy.".into()),
+        "gemini-cli" => return fail("Gemini CLI (login) uses the Gemini CLI sign-in of this computer. Open Solvarium Desktop or start.bat on this computer (http://localhost:33033); it is not available on a hosted or single-file copy.".into()),
+        "opencode-cli" => return fail("OpenCode (login) uses the OpenCode CLI sign-in of this computer. Open Solvarium Desktop or start.bat on this computer (http://localhost:33033); it is not available on a hosted or single-file copy.".into()),
+        _ => {}
+    }
+    if p.base_url.is_empty() {
+        return fail("Set a base URL ending in /v1.".into());
+    }
+    if p.needs_key && p.api_key.is_empty() {
+        return fail("Paste an API key, then Test.".into());
+    }
+    let base = p.base_url.trim_end_matches('/');
+    let url = format!(
+        "{base}{}",
+        if p.kind == "ollama" {
+            "/api/tags"
+        } else {
+            "/models"
+        }
+    );
+    let g = GuardOptions {
+        allow_private: allow_private_ai(),
+        require_https: None,
+        what: "The provider address",
+    };
+    let checked = match outbound::public_url_guard(&url, &g).await {
+        Ok(c) => c,
+        Err(m) => return fail(m),
+    };
+    let hs = headers_for(p);
+    let h_refs: Vec<(&str, &str)> = hs.iter().map(|(k, v)| (*k, v.as_str())).collect();
+    let policy = match checked.address {
+        Some(ip) => Policy::pinned(ip),
+        None => Policy::fetch(),
+    }
+    .within(Duration::from_secs(6));
+    let r = match outbound::send("GET", checked.url.as_str(), &h_refs, None, &policy).await {
+        Ok(r) => r,
+        Err(e) => {
+            return fail(format!(
+                "Could not reach {base}{} ({e})",
+                if p.local {
+                    " \u{2014} is the local server running?"
+                } else {
+                    ""
+                }
+            ));
+        }
+    };
+    if r.status == 401 || r.status == 403 {
+        return fail(format!(
+            "Key rejected (HTTP {}). Create a new key and paste it.",
+            r.status
+        ));
+    }
+    if !r.ok() {
+        return fail(format!("HTTP {} from {url}. Check the base URL.", r.status));
+    }
+    let j: Value = match serde_json::from_slice(&r.body) {
+        Ok(v) => v,
+        Err(e) => return fail(format!("Could not reach {base} ({e})")),
+    };
+    let models = if p.kind == "ollama" {
+        j.get("models")
+            .and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(|m| m.get("name").and_then(Value::as_str).map(String::from))
+                    .collect()
+            })
+            .unwrap_or_default()
+    } else {
+        j.get("data")
+            .and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(|m| m.get("id").and_then(Value::as_str).map(String::from))
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    Health {
+        ok: true,
+        detail: None,
+        models,
+    }
+}
+
+/// Error from a provider call (keeps provider HTTP status when present).
+#[derive(Debug)]
+pub(crate) struct CallError {
+    pub status: u16,
+    pub message: String,
+}
+
+/// Parsed chat reply (`{ toolArgs, text }`).
+#[derive(Debug)]
+pub(crate) struct ModelReply {
+    pub tool_args: Option<Value>,
+    pub text: String,
+}
+
+fn parse_chat_response(kind: &str, j: &Value) -> Result<ModelReply, CallError> {
+    if kind == "anthropic" {
+        if j.get("stop_reason").and_then(Value::as_str) == Some("refusal") {
+            return Err(CallError {
+                status: 0,
+                message: "the model declined this request".into(),
+            });
+        }
+        let blocks = j.get("content").and_then(Value::as_array);
+        let find_use = |name: &str| {
+            blocks.and_then(|bs| {
+                bs.iter().find(|b| {
+                    b.get("type").and_then(Value::as_str) == Some("tool_use")
+                        && b.get("name").and_then(Value::as_str) == Some(name)
+                })
+            })
+        };
+        let use_edit = find_use("propose_edits");
+        let use_wi = find_use("propose_what_if");
+        if use_edit.is_none()
+            && let Some(wi) = use_wi
+        {
+            let text = wi
+                .get("input")
+                .filter(|v| v.is_object())
+                .map(|v| v.to_string())
+                .unwrap_or_default();
+            return Ok(ModelReply {
+                tool_args: None,
+                text,
+            });
+        }
+        let text = blocks
+            .map(|bs| {
+                bs.iter()
+                    .filter(|b| b.get("type").and_then(Value::as_str) == Some("text"))
+                    .filter_map(|b| b.get("text").and_then(Value::as_str))
+                    .collect::<String>()
+            })
+            .unwrap_or_default();
+        let text = js::trim(&text).to_string();
+        return Ok(ModelReply {
+            tool_args: use_edit.map(|u| u.get("input").cloned().unwrap_or_else(|| json!({}))),
+            text,
+        });
+    }
+    let msg = if kind == "ollama" {
+        j.get("message")
+    } else {
+        j.get("choices")
+            .and_then(Value::as_array)
+            .and_then(|a| a.first())
+            .and_then(|c| c.get("message"))
+    };
+    let call = msg
+        .and_then(|m| m.get("tool_calls"))
+        .and_then(Value::as_array)
+        .and_then(|a| a.first());
+    if let Some(f) = call.and_then(|c| c.get("function")) {
+        let fname = f.get("name").and_then(Value::as_str).unwrap_or("");
+        if fname == "propose_what_if" {
+            let args = match f.get("arguments") {
+                Some(Value::String(s)) => serde_json::from_str::<Value>(s).ok(),
+                Some(v) => Some(v.clone()),
+                None => None,
+            };
+            let text = args
+                .filter(Value::is_object)
+                .map(|v| v.to_string())
+                .unwrap_or_default();
+            return Ok(ModelReply {
+                tool_args: None,
+                text,
+            });
+        }
+        if fname == "propose_edits" {
+            let args = match f.get("arguments") {
+                Some(Value::String(s)) => {
+                    serde_json::from_str::<Value>(s).unwrap_or_else(|_| json!({}))
+                }
+                Some(v) if !v.is_null() => v.clone(),
+                _ => json!({}),
+            };
+            let text = msg
+                .and_then(|m| m.get("content"))
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string();
+            return Ok(ModelReply {
+                tool_args: Some(args),
+                text,
+            });
+        }
+    }
+    let content = msg
+        .and_then(|m| m.get("content"))
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    if let Some(a) = content.find('{')
+        && let Some(b) = content.rfind('}')
+        && b > a
+        && content[a..=b].contains("\"op\"")
+        && let Ok(args) = serde_json::from_str::<Value>(&content[a..=b])
+        && args.get("op").is_some_and(js::truthy)
+    {
+        return Ok(ModelReply {
+            tool_args: Some(args),
+            text: String::new(),
+        });
+    }
+    Ok(ModelReply {
+        tool_args: None,
+        text: js::trim(content).to_string(),
+    })
+}
+
+/// Calls an external LLM provider (`callModel` of `models.js`).
+pub(crate) async fn call_model(
+    p: &EffectiveProvider,
+    system: &str,
+    messages: &[Value],
+) -> Result<ModelReply, CallError> {
+    if p.kind == "claude-cli" {
+        return Err(CallError {
+            status: 0,
+            message: "Claude (login) uses the Claude Code sign-in of this computer. Open Solvarium Desktop or start.bat on this computer (http://localhost:33033); it is not available on a hosted or single-file copy.".into(),
+        });
+    }
+    if p.kind == "codex-cli" {
+        return Err(CallError {
+            status: 0,
+            message: "ChatGPT (Codex login) uses the Codex CLI sign-in of this computer. Open Solvarium Desktop or start.bat on this computer (http://localhost:33033); it is not available on a hosted or single-file copy.".into(),
+        });
+    }
+    if p.decision {
+        return Err(CallError {
+            status: 0,
+            message: format!("{} is a decision model: it cannot chat.", p.name),
+        });
+    }
+    let base = p.base_url.trim_end_matches('/');
+    let (url, body) = if p.kind == "anthropic" {
+        let mut alt: Vec<Value> = vec![];
+        for m in messages {
+            let content = m.get("content").and_then(Value::as_str).unwrap_or("");
+            if content.is_empty() {
+                continue;
+            }
+            let role = m.get("role").and_then(Value::as_str).unwrap_or("user");
+            if let Some(last) = alt.last_mut()
+                && last.get("role").and_then(Value::as_str) == Some(role)
+            {
+                let prev = last.get("content").and_then(Value::as_str).unwrap_or("");
+                last["content"] = json!(format!("{prev}\n\n{content}"));
+            } else {
+                alt.push(json!({ "role": role, "content": content }));
+            }
+        }
+        while alt
+            .first()
+            .and_then(|m| m.get("role"))
+            .and_then(Value::as_str)
+            .is_some_and(|r| r != "user")
+        {
+            alt.remove(0);
+        }
+        (
+            format!("{base}/messages"),
+            json!({
+                "model": p.model,
+                "max_tokens": 4096,
+                "system": system,
+                "messages": alt,
+            }),
+        )
+    } else if p.kind == "ollama" {
+        let mut msgs = vec![json!({ "role": "system", "content": system })];
+        msgs.extend(messages.iter().cloned());
+        (
+            format!("{base}/api/chat"),
+            json!({
+                "model": p.model,
+                "stream": false,
+                "messages": msgs,
+                "options": { "temperature": 0 },
+            }),
+        )
+    } else {
+        let mut msgs = vec![json!({ "role": "system", "content": system })];
+        msgs.extend(messages.iter().cloned());
+        (
+            format!("{base}/chat/completions"),
+            json!({
+                "model": p.model,
+                "stream": false,
+                "messages": msgs,
+                "temperature": 0,
+            }),
+        )
+    };
+    let g = GuardOptions {
+        allow_private: allow_private_ai(),
+        require_https: None,
+        what: "The provider address",
+    };
+    let checked = outbound::public_url_guard(&url, &g)
+        .await
+        .map_err(|m| CallError {
+            status: 400,
+            message: m,
+        })?;
+    let mut hs = vec![("content-type", "application/json".to_string())];
+    hs.extend(headers_for(p));
+    let h_refs: Vec<(&str, &str)> = hs.iter().map(|(k, v)| (*k, v.as_str())).collect();
+    let payload = body.to_string();
+    let policy = match checked.address {
+        Some(ip) => Policy::pinned(ip),
+        None => Policy::fetch(),
+    }
+    .within(Duration::from_secs(90));
+    let r = outbound::send(
+        "POST",
+        checked.url.as_str(),
+        &h_refs,
+        Some(payload.into_bytes()),
+        &policy,
+    )
+    .await
+    .map_err(|e| CallError {
+        status: 0,
+        message: e.to_string(),
+    })?;
+    if !r.ok() {
+        let detail = serde_json::from_slice::<Value>(&r.body)
+            .ok()
+            .and_then(|j| {
+                j.get("error")
+                    .and_then(|e| e.get("message").or(Some(e)))
+                    .or_else(|| j.get("message"))
+                    .and_then(Value::as_str)
+                    .map(|s| js::slice_utf16(s, 200))
+            })
+            .unwrap_or_default();
+        return Err(CallError {
+            status: r.status,
+            message: format!(
+                "{} HTTP {}{}",
+                p.name,
+                r.status,
+                if detail.is_empty() {
+                    String::new()
+                } else {
+                    format!(": {detail}")
+                }
+            ),
+        });
+    }
+    let j: Value = serde_json::from_slice(&r.body).map_err(|e| CallError {
+        status: 0,
+        message: e.to_string(),
+    })?;
+    parse_chat_response(p.kind, &j)
+}
+
+/// `ai.byok(acc)` for the chat shell.
+pub(crate) struct ByokInfo {
+    pub status: &'static str,
+    pub provider: Option<String>,
+    pub name: String,
+    pub hint: Option<String>,
+    pub models: Vec<String>,
+    pub model: Option<String>,
+}
+
+pub(crate) async fn byok_of(app: &App, acc: i64) -> Result<ByokInfo, Fail> {
+    let cfg = load_cfg(app, acc).await?;
+    let id = cfg
+        .get("providerId")
+        .filter(|v| v.truthy())
+        .map_or_else(|| "ollama".to_string(), JsValue::string);
+    let p = provider_for(&cfg, &id);
+    let usable = !is_cli_login_kind(p.kind)
+        && p.kind != "systemone"
+        && (!p.needs_key || !p.api_key.is_empty());
+    let status = if !usable {
+        "unset"
+    } else if p.connected {
+        "connected"
+    } else if !p.api_key.is_empty() {
+        "invalid"
+    } else {
+        "unset"
+    };
+    Ok(ByokInfo {
+        status,
+        provider: (status != "unset").then_some(id),
+        name: p.name.to_string(),
+        hint: (!p.api_key.is_empty()).then(|| key_hint(&p.api_key)),
+        models: if status == "unset" { vec![] } else { p.models },
+        model: (!p.model.is_empty()).then_some(p.model),
+    })
+}
+
+/// `ai.byokChat(acc, ...)` for the chat shell (marks `connected: false` on 401/403).
+pub(crate) async fn byok_chat(
+    app: &App,
+    acc: i64,
+    model: Option<&str>,
+    system: &str,
+    messages: &[Value],
+) -> Result<ModelReply, CallError> {
+    let cfg = load_cfg(app, acc).await.map_err(|e| CallError {
+        status: 0,
+        message: format!("{e:?}"),
+    })?;
+    let pid = cfg
+        .get("providerId")
+        .filter(|v| v.truthy())
+        .map_or_else(|| "ollama".to_string(), JsValue::string);
+    let mut p = provider_for(&cfg, &pid);
+    if let Some(m) = model
+        && !m.is_empty()
+    {
+        p.model = m.to_string();
+    }
+    if let Err(Fail::Http { status, message }) = check_provider_url(&p).await {
+        return Err(CallError { status, message });
+    }
+    match call_model(&p, system, messages).await {
+        Ok(out) => Ok(out),
+        Err(e) => {
+            if (e.status == 401 || e.status == 403) && secret_key().is_some() {
+                let patch = JsValue::Obj(vec![(
+                    "provider".into(),
+                    JsValue::Obj(vec![
+                        ("id".into(), JsValue::Str(pid)),
+                        ("connected".into(), JsValue::Bool(false)),
+                    ]),
+                )]);
+                if let Ok(next) = apply_patch(&cfg, &patch) {
+                    let _ = store_cfg(app, acc, &next).await;
+                }
+            }
+            Err(e)
+        }
+    }
+}
+
+fn window_of(now_ms: i64) -> (String, String) {
+    let ms = DEFAULT_LIMIT_WINDOW_MIN * 60_000;
+    let start = now_ms.div_euclid(ms) * ms;
+    (
+        migrate::iso_from_ms(start),
+        migrate::iso_from_ms(start + ms),
+    )
+}
+
+fn raw_body_js(ctx: &Ctx) -> Result<JsValue, Fail> {
+    if ctx.raw_body.is_empty() {
+        Ok(JsValue::Obj(vec![]))
+    } else {
+        jsvalue::parse(&ctx.raw_body).map_err(|e| Fail::Internal(e.to_string()))
+    }
+}
+
+fn ok(body: String) -> Reply {
+    Reply {
+        status: 200,
+        body: Some(body),
+        headers: vec![],
+    }
+}
+
+/// Handles the 5 `/api/ai/*` routes (`setup`, `setup/test`, `usage`, `chat`).
+pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx) -> Result<Reply, Fail> {
+    match port {
+        Port::AiSetupGet => {
+            let acc = org_for(app, ctx, None).await?;
+            let cfg = load_cfg(app, acc).await?;
+            Ok(ok(public_setup(&cfg).stringify()))
+        }
+        Port::AiSetupPut => {
+            let acc = org_for(app, ctx, Some(&["owner"])).await?;
+            let patch = raw_body_js(ctx)?;
+            let prev = load_cfg(app, acc).await?;
+            let next = apply_patch(&prev, &patch)?;
+            store_cfg(app, acc, &next).await?;
+            Ok(ok(public_setup(&next).stringify()))
+        }
+        Port::AiSetupTest => {
+            let acc = org_for(app, ctx, Some(&["owner"])).await?;
+            let body = raw_body_js(ctx)?;
+            let id = body.get("id").map_or_else(String::new, JsValue::string);
+            let keep_old = matches!(body.get("keepOld"), Some(JsValue::Bool(true)));
+            let mut rest = vec![("id".into(), JsValue::Str(id.clone()))];
+            if let JsValue::Obj(kv) = &body {
+                for (k, v) in kv {
+                    if k != "id" && k != "keepOld" {
+                        rest.push((k.clone(), v.clone()));
+                    }
+                }
+            }
+            let prev = load_cfg(app, acc).await?;
+            let mut next = apply_patch(
+                &prev,
+                &JsValue::Obj(vec![("provider".into(), JsValue::Obj(rest))]),
+            )?;
+            let prov = provider_for(&next, &id);
+            if let Err(Fail::Http { message, .. }) = check_provider_url(&prov).await {
+                return Ok(ok(js::object_raw(vec![
+                    ("ok".into(), "false".into()),
+                    ("detail".into(), json!(message).to_string()),
+                    ("cfg".into(), public_setup(&next).stringify()),
+                ])));
+            }
+            let h = provider_health(&prov).await;
+            if !h.ok && keep_old {
+                let mut fields = vec![("ok".into(), "false".into())];
+                if let Some(d) = h.detail {
+                    fields.push(("detail".into(), json!(d).to_string()));
+                }
+                fields.push(("cfg".into(), public_setup(&prev).stringify()));
+                return Ok(ok(js::object_raw(fields)));
+            }
+            let cur_model = next
+                .get("providers")
+                .and_then(|p| p.get(&id))
+                .and_then(|o| o.get("model"))
+                .filter(|v| v.truthy())
+                .map(JsValue::string)
+                .unwrap_or_default();
+            let model = if h.ok && cur_model.is_empty() && !h.models.is_empty() {
+                pick_model(preset_by_id(&id).model, &h.models)
+            } else {
+                cur_model
+            };
+            let mut upd = vec![
+                ("id".into(), JsValue::Str(id)),
+                ("connected".into(), JsValue::Bool(h.ok)),
+            ];
+            if h.ok {
+                upd.push((
+                    "models".into(),
+                    JsValue::Arr(h.models.iter().cloned().map(JsValue::Str).collect()),
+                ));
+            }
+            if !model.is_empty() {
+                upd.push(("model".into(), JsValue::Str(model)));
+            }
+            next = apply_patch(
+                &next,
+                &JsValue::Obj(vec![("provider".into(), JsValue::Obj(upd))]),
+            )?;
+            store_cfg(app, acc, &next).await?;
+            let mut fields = vec![("ok".into(), h.ok.to_string())];
+            if let Some(d) = h.detail {
+                fields.push(("detail".into(), json!(d).to_string()));
+            } else {
+                fields.push(("models".into(), json!(h.models).to_string()));
+            }
+            fields.push(("cfg".into(), public_setup(&next).stringify()));
+            Ok(ok(js::object_raw(fields)))
+        }
+        Port::AiUsage => {
+            let acc = org_for(app, ctx, None).await?;
+            let (start, resets_at) = window_of((app.clock)());
+            let s = start.clone();
+            let row = app
+                .db
+                .call(move |t| {
+                    t.get(
+                        "SELECT count FROM ai_usage WHERE account_id = ? AND window_start = ?",
+                        &[SqlValue::Integer(acc), SqlValue::Text(s)],
+                    )
+                })
+                .await
+                .map_err(dbf)?;
+            let used = row
+                .and_then(|r| r.get("count").and_then(SqlValue::as_i64))
+                .unwrap_or(0);
+            Ok(ok(js::object(vec![
+                ("used".into(), json!(used)),
+                ("limit".into(), json!(DEFAULT_LIMIT_REQUESTS)),
+                ("windowMin".into(), json!(DEFAULT_LIMIT_WINDOW_MIN)),
+                ("resetsAt".into(), json!(resets_at)),
+            ])))
+        }
+        Port::AiChat => {
+            let acc = org_for(app, ctx, None).await?;
+            let (start, resets_at) = window_of((app.clock)());
+            let s = start.clone();
+            let counted = app
+                .db
+                .call(move |t| {
+                    t.get(
+                        "INSERT INTO ai_usage (account_id, window_start, count) VALUES (?, ?, 1) ON CONFLICT (account_id, window_start) DO UPDATE SET count = ai_usage.count + 1 WHERE ai_usage.count < ? RETURNING count",
+                        &[
+                            SqlValue::Integer(acc),
+                            SqlValue::Text(s),
+                            SqlValue::Integer(DEFAULT_LIMIT_REQUESTS),
+                        ],
+                    )
+                })
+                .await
+                .map_err(dbf)?;
+            if counted.is_none() {
+                let hhmm = resets_at.get(11..16).unwrap_or("");
+                let msg = format!("AI limit reached, resets at {hhmm} UTC.");
+                return Err(Fail::Refused {
+                    status: 429,
+                    body: js::object(vec![
+                        ("error".into(), json!(msg)),
+                        ("resetsAt".into(), json!(resets_at)),
+                    ]),
+                });
+            }
+            let b = &ctx.body;
+            let id = b
+                .get("id")
+                .filter(|v| js::truthy(v))
+                .map(js::string_of)
+                .unwrap_or_default();
+            let model_ov = b.get("model").filter(|v| js::truthy(v)).map(js::string_of);
+            let system = b
+                .get("system")
+                .filter(|v| js::truthy(v))
+                .map(js::string_of)
+                .unwrap_or_default();
+            let messages = b
+                .get("messages")
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default();
+            let stream = b.get("stream").is_some_and(js::truthy);
+            let cfg = load_cfg(app, acc).await?;
+            let mut p = provider_for(&cfg, &id);
+            if p.needs_key && p.api_key.is_empty() {
+                return Err(http(
+                    400,
+                    format!(
+                        "{} has no API key. An owner adds one on the Model setup screen.",
+                        p.name
+                    ),
+                ));
+            }
+            check_provider_url(&p).await?;
+            if let Some(m) = model_ov {
+                p.model = m;
+            }
+            let reply = call_model(&p, &system, &messages)
+                .await
+                .map_err(|e| http(502, e.message))?;
+            let out_json = js::object(vec![
+                ("toolArgs".into(), reply.tool_args.unwrap_or(Value::Null)),
+                ("text".into(), json!(reply.text)),
+            ]);
+            if stream && !reply.text.is_empty() {
+                let delta_frame = format!(
+                    "data: {}\n\ndata: {{\"done\":{out_json}}}\n\n",
+                    json!({ "delta": reply.text })
+                );
+                let sid = crate::collab::put_body(Body::from(Bytes::from(delta_frame)));
+                return Ok(Reply {
+                    status: 200,
+                    body: None,
+                    headers: vec![
+                        (crate::collab::STREAM_HEADER, sid),
+                        ("content-type", "text/event-stream".into()),
+                        ("cache-control", "no-store".into()),
+                        ("x-accel-buffering", "no".into()),
+                    ],
+                });
+            }
+            Ok(ok(out_json))
+        }
+        _ => Err(Fail::Internal("not an ai route".into())),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hints_labels_and_vision_match_js() {
+        assert_eq!(key_hint("sk-1234567890abcd"), "sk-1\u{2026}abcd");
+        assert_eq!(key_hint("short"), "\u{2022}\u{2022}\u{2022}\u{2022}");
+        assert_eq!(key_hint(""), "");
+        assert_eq!(model_label("claude-sonnet-5-5"), "Claude Sonnet 5.5");
+        assert_eq!(model_label("opus"), "Claude Opus (latest)");
+        assert_eq!(model_label("gpt-5"), "gpt-5");
+        assert!(has_vision("anthropic", "anything"));
+        assert!(has_vision("openai", "gpt-4.1-mini"));
+        assert!(!has_vision("openai", "deepseek/deepseek-chat"));
+    }
+}
