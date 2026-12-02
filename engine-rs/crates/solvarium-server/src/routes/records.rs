@@ -97,7 +97,11 @@ pub(crate) fn reply(r: R<String>) -> Result<Reply, Fail> {
 
 /// `db.tx(fn)` on the connection a route call already holds.
 pub(crate) fn in_tx<T>(t: &Tx<'_>, f: impl FnOnce(&Tx<'_>) -> R<T>) -> R<T> {
-    t.exec("BEGIN IMMEDIATE")?;
+    t.exec(if t.dialect() == "postgres" {
+        "BEGIN"
+    } else {
+        "BEGIN IMMEDIATE"
+    })?;
     match f(t) {
         Ok(v) => {
             t.exec("COMMIT")?;
@@ -922,10 +926,11 @@ fn access(t: &Tx<'_>, c: &Caller, pid: &str) -> R<(String, Option<String>, bool)
     if !p.is_some_and(|p| sc.can(p)) {
         return Err(http(404, "Not found."));
     }
-    let rows = t.all(
-        "SELECT a.user_id AS id, a.role, u.email, u.name FROM project_access a JOIN users u ON u.id = a.user_id WHERE a.account_id = ? AND a.project_id = ? ORDER BY u.email",
-        &[c.onum(), text(pid)],
-    )?;
+    let q = format!(
+        "SELECT a.user_id AS id, a.role, u.email, u.name FROM project_access a JOIN users u ON u.id = a.user_id WHERE a.account_id = ? AND a.project_id = ? ORDER BY u.email{}",
+        t.bin()
+    );
+    let rows = t.all(&q, &[c.onum(), text(pid)])?;
     let owner = rows.iter().find(|r| r.text("role") == "owner");
     let grants: Vec<String> = rows
         .iter()

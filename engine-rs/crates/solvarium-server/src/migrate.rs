@@ -1,8 +1,8 @@
-//! Port of `server/db/migrate.mjs` for SQLite: the same migration files (`server/db/migrations/NNN-name.sql`, the `.pg.sql` twins are
-//! PostgreSQL's), the same bookkeeping table `schema_migrations (name TEXT PRIMARY KEY, at TEXT NOT NULL)` holding the file names, the
-//! same order (file names sorted) and one transaction for the whole run. A database migrated by Node opens here with nothing re-applied,
-//! and the reverse (test-server-rs.mjs proves both). Not ported: the PostgreSQL advisory lock and `.pg.sql` choice (PostgreSQL slice),
-//! the `node server/db/migrate.mjs` command line.
+//! Port of `server/db/migrate.mjs` for both SQLite and PostgreSQL:
+//! the same migration list (`server/db/migrations/NNN-name.sql`), the same bookkeeping table
+//! `schema_migrations (name TEXT PRIMARY KEY, at TEXT NOT NULL)`, sorted order, one transaction for the whole run,
+//! `.pg.sql` twin selection on PostgreSQL, and `pg_advisory_xact_lock(hashtext(current_schema() || ':schedmate-migrate'))`
+//! so concurrent PostgreSQL startups cannot race on migrations.
 
 use crate::db::{Db, DbError, SqlValue};
 use std::path::{Path, PathBuf};
@@ -33,6 +33,19 @@ pub fn migration_ids(dir: &Path) -> Result<Vec<String>, DbError> {
     }
     ids.sort();
     Ok(ids)
+}
+
+/// Picks `NNN-name.pg.sql` when running on PostgreSQL and the twin exists in `dir`, else `NNN-name.sql`.
+pub fn sql_file_for(dir: &Path, id: &str, dialect: &str) -> PathBuf {
+    if dialect == "postgres"
+        && let Some(stem) = id.strip_suffix(".sql")
+    {
+        let pg = dir.join(format!("{stem}.pg.sql"));
+        if pg.exists() {
+            return pg;
+        }
+    }
+    dir.join(id)
 }
 
 /// `new Date(ms).toISOString()`: `YYYY-MM-DDTHH:MM:SS.sssZ` (UTC).
@@ -67,23 +80,38 @@ pub fn now_ms() -> i64 {
 }
 
 /// `migrate(db)`: applies, in one transaction, every migration of `dir` the database has not recorded; answers the names applied.
+/// On PostgreSQL, takes `pg_advisory_xact_lock` and prefers `.pg.sql` twins where present.
 pub async fn migrate(db: &Db, dir: &Path) -> Result<Vec<String>, DbError> {
     let ids = migration_ids(dir)?;
     let dir: PathBuf = dir.to_path_buf();
     db.tx(move |t| {
+        if t.dialect() == "postgres" {
+            let _ = t.get(
+                "SELECT pg_advisory_xact_lock(hashtext(current_schema() || ':schedmate-migrate'))",
+                &[],
+            )?;
+        }
         t.exec("CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY, at TEXT NOT NULL)")?;
-        let done: Vec<String> =
-            t.all("SELECT name FROM schema_migrations", &[])?.iter().filter_map(|r| r.get("name").map(SqlValue::to_text)).collect();
+        let done: Vec<String> = t
+            .all("SELECT name FROM schema_migrations", &[])?
+            .iter()
+            .filter_map(|r| r.get("name").map(SqlValue::to_text))
+            .collect();
         let mut applied = Vec::new();
         for f in ids {
             if done.contains(&f) {
                 continue;
             }
-            let sql = std::fs::read_to_string(dir.join(&f)).map_err(|e| DbError::Io(format!("{f}: {e}")))?;
+            let path = sql_file_for(&dir, &f, t.dialect());
+            let sql = std::fs::read_to_string(&path)
+                .map_err(|e| DbError::Io(format!("{}: {e}", path.display())))?;
             t.exec(&sql)?;
             t.run(
                 "INSERT INTO schema_migrations (name, at) VALUES (?, ?)",
-                &[SqlValue::Text(f.clone()), SqlValue::Text(iso_from_ms(now_ms()))],
+                &[
+                    SqlValue::Text(f.clone()),
+                    SqlValue::Text(iso_from_ms(now_ms())),
+                ],
             )?;
             applied.push(f);
         }
@@ -104,6 +132,16 @@ mod tests {
         assert!(!is_migration("plans.sql"));
         assert!(!is_migration("001-plans.sql.bak"));
         assert!(is_migration("10-x.y.sql"));
+    }
+
+    #[test]
+    fn pg_twin_selection_matches_migrate_mjs() {
+        let root = crate::config::find_root(&crate::config::env_now()).unwrap();
+        let dir = crate::config::migrations_dir(&root);
+        let pg = sql_file_for(&dir, "001-plans.sql", "postgres");
+        assert!(pg.ends_with("001-plans.pg.sql"));
+        let sq = sql_file_for(&dir, "001-plans.sql", "sqlite");
+        assert!(sq.ends_with("001-plans.sql"));
     }
 
     #[test]

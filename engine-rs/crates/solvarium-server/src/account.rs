@@ -142,11 +142,12 @@ fn export(t: &Tx<'_>, user: &User, org: &SqlValue, clock: fn() -> i64) -> R<(Str
         ("README.txt".into(), readme.into_bytes()),
         ("organisation.json".into(), org_json.pretty().into_bytes()),
     ];
+    let members_sql = format!(
+        "SELECT u.email, u.name, m.role, m.created_at FROM members m JOIN users u ON u.id = m.user_id WHERE m.account_id = ? ORDER BY u.email{}",
+        t.bin()
+    );
     for (file, sql) in [
-        (
-            "members.json",
-            "SELECT u.email, u.name, m.role, m.created_at FROM members m JOIN users u ON u.id = m.user_id WHERE m.account_id = ? ORDER BY u.email",
-        ),
+        ("members.json", members_sql.as_str()),
         (
             "invites.json",
             "SELECT email, role, expires_at, accepted_at FROM invites WHERE account_id = ?",

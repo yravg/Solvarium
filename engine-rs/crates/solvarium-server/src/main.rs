@@ -1,7 +1,7 @@
 //! `solvarium-server [db file]`: the Rust API on PORT (default 33034), as `node server/index.mjs [db file]`. Opens and migrates the
-//! SQLite file (default `schedmate.db`; a postgres `DATABASE_URL` is refused, PostgreSQL is a later slice), binds `[::]` dual stack
+//! SQLite file (default `schedmate.db`) or PostgreSQL (`DATABASE_URL=postgres://...`), binds `[::]` dual stack
 //! like Node (libuv clears IPV6_V6ONLY, sets SO_REUSEADDR on Unix, backlog 511; IPv4 only when IPv6 is missing) and prints
-//! `Solvarium API <version> on :<port> (sqlite)`. `solvarium-server --routes` prints the route table as JSON (the parity gate reads it).
+//! `Solvarium API <version> on :<port> (<dialect>)`. `solvarium-server --routes` prints the route table as JSON (the parity gate reads it).
 
 use socket2::{Domain, Socket, Type};
 use solvarium_server::{config, db, migrate, pipeline, routes};
@@ -67,10 +67,10 @@ async fn serve(file: Option<String>) -> Result<(), Box<dyn std::error::Error>> {
     if let Some(refused) = solvarium_server::auth::seed_demo_users(&database, &env).await? {
         eprintln!("demo users refused: {refused}");
     }
-    let (port, version) = (cfg.port, build.version.clone());
+    let (port, version, dialect) = (cfg.port, build.version.clone(), database.dialect());
     let app = Arc::new(pipeline::App::new(cfg, build, database)?);
     let l = listener(port)?;
-    println!("Solvarium API {version} on :{port} (sqlite)");
+    println!("Solvarium API {version} on :{port} ({dialect})");
     axum::serve(
         l,
         pipeline::router(app).into_make_service_with_connect_info::<SocketAddr>(),
