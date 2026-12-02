@@ -8,7 +8,10 @@
 
 use std::path::PathBuf;
 
-use solvarium_rcpsp::{Solver, SolverOpts, Violation, bounds, parse_rcp, parse_sm, verify};
+use solvarium_rcpsp::{
+    EngineKind, Solver, SolverOpts, Violation, bounds, is_disjunctive, parse_rcp, parse_sm,
+    select_engine, solve_auto, solve_jsp, verify,
+};
 
 fn uploads() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../app/public/uploads")
@@ -158,4 +161,68 @@ fn parsers_refuse_bad_input() {
     );
     assert!(parse_rcp("3 1\n1\n0 0 1").is_err(), "truncated");
     assert!(parse_sm("not a psplib file").is_err());
+}
+
+#[test]
+fn jsp_solver_and_selector_handle_disjunctive_and_cumulative_instances() {
+    // 2-job, 2-machine job shop:
+    // Job 1: op1 (dur 3, M0) -> op2 (dur 2, M1)
+    // Job 2: op3 (dur 2, M1) -> op4 (dur 3, M0)
+    // Optimal makespan is 6 (M0: op1[0..3], op4[3..6]; M1: op3[0..2], op2[3..5]).
+    let jsp = parse_rcp(
+        "6 2\n\
+         1 1\n\
+         0 0 0 2 2 4\n\
+         3 1 0 1 3\n\
+         2 0 1 1 6\n\
+         2 0 1 1 5\n\
+         3 1 0 1 6\n\
+         0 0 0 0\n",
+    )
+    .expect("parse jsp");
+    assert!(is_disjunctive(&jsp));
+    let (engine, _, feats) = select_engine(&jsp);
+    assert_eq!(engine, EngineKind::JspTabu);
+    assert!(feats.disjunctive);
+    assert!((feats.unit_cap_share - 1.0).abs() < 1e-9);
+
+    let sol = solve_jsp(
+        &jsp,
+        &SolverOpts {
+            seed: 12,
+            schedules: 200,
+            target: 0,
+        },
+    );
+    assert_eq!(sol.makespan, 6);
+    assert!(sol.schedules <= 200);
+    assert_eq!(verify(&jsp, &sol.start), Ok(6));
+
+    // Cumulative PSPLIB instance routes to RcpspDbga
+    let p = j30("j301_1.sm");
+    assert!(!is_disjunctive(&p));
+    let (eng2, _, feats2) = select_engine(&p);
+    assert_eq!(eng2, EngineKind::RcpspDbga);
+    assert!(!feats2.disjunctive);
+
+    // solve_auto is deterministic and verified on both
+    let a1 = solve_auto(
+        &jsp,
+        &SolverOpts {
+            seed: 7,
+            schedules: 50,
+            target: 0,
+        },
+    );
+    let a2 = solve_auto(
+        &jsp,
+        &SolverOpts {
+            seed: 7,
+            schedules: 50,
+            target: 0,
+        },
+    );
+    assert_eq!(a1.engine, EngineKind::JspTabu);
+    assert_eq!(a1.solution, a2.solution);
+    assert_eq!(verify(&jsp, &a1.solution.start), Ok(a1.solution.makespan));
 }
