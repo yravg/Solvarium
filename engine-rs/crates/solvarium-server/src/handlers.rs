@@ -432,6 +432,11 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
         Port::RecreateLink => crate::routes::linksnap::answer(app, ctx).await?,
         Port::ReportsPdf => crate::routes::pdf::answer(app, ctx, m).await?,
         Port::Scripts(op) => crate::routes::scripts::answer(app, op, ctx, m).await?,
+        Port::Mcp => crate::routes::mcp::answer(app, ctx, m).await?,
+        Port::EngineRun => crate::routes::engine::answer(app, ctx, m).await?,
+        Port::Spider(op) => crate::routes::spider::answer(app, op, ctx, m).await?,
+        Port::Transport(op) => crate::routes::transport::answer(app, op, ctx, m).await?,
+        Port::LocalOnly => crate::routes::localonly::answer()?,
         p @ (Port::PlanGet
         | Port::PlanImport
         | Port::PlanToggle
