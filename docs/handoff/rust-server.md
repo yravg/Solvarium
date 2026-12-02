@@ -3,17 +3,14 @@
 ## Continue prompt
 
 ```
-Repo: SchedMate_AIRLSchedulingEngine (Solvarium). Branch: main (slices 0 through 13 are landed on main; 202 of 204 routes ported, only the 2 owner-decision community sync routes remain 501).
+Repo: SchedMate_AIRLSchedulingEngine (Solvarium). Branch: main (all slices 0 through 14 are landed on main; 202 of 204 API routes ported, only the 2 owner-decision community sync routes remain 501).
 Read first: CLAUDE.md, server/CLAUDE.md, docs/roadmap/rust-server.md, this file, .claude/skills/rust-dev/SKILL.md,
-engine-rs/crates/solvarium-server/src/pipeline.rs, src/handlers.rs, src/routes.rs, src/jsvalue.rs, src/outbound.rs,
-app/scripts/test-server-rs.mjs, app/scripts/server-rs/*.mjs.
-Next step: slice 14 (bridge/) and live PostgreSQL run of app/scripts/test-server-rs-pg.mjs on a host with DATABASE_URL=postgres://... . Per slice: a Port per route in routes.rs, one arm per module at the end of
-handlers::answer, the module in its own file, a scenario file app/scripts/server-rs/<nn>-<area>.mjs (happy path, every
-refusal, a cross read through the shared database), JSON through crate::jsvalue, calls out through crate::outbound.
-Checks that must pass: from engine-rs/: cargo fmt -p solvarium-server --check, cargo clippy -p solvarium-server
---all-targets -- -D warnings, cargo test -p solvarium-server, RUSTDOCFLAGS="-D warnings" cargo doc -p solvarium-server --no-deps;
-from app/: node scripts/test-server-rs.mjs (0 FAIL, also SERVER_RS_STRICT=1; "not ported" down by the slice's routes),
-node scripts/test-ci-suites.mjs, and the Node suites of the modules touched (node scripts/test-server*.mjs).
+engine-rs/crates/solvarium-server/src/pipeline.rs, src/handlers.rs, src/routes.rs, src/db.rs, src/bridge.rs,
+app/scripts/test-server-rs.mjs, app/scripts/test-server-rs-pg.mjs, app/scripts/test-bridge-rs.mjs.
+Next step: owner decisions & cut-over checks only (all implementation slices 0-14 are done):
+1) Run `DATABASE_URL=postgres://... node --no-warnings scripts/test-server-rs-pg.mjs` (and `cargo test --release -p solvarium-server`) on a host with PostgreSQL running to verify live PG parity.
+2) Owner decision on the 2 remaining community sync routes (`POST /api/community/sync`, `POST /api/community/release-notes/sync` — recommendation: export `RELEASES` via `gen-server-rs-data.mjs`).
+3) Owner approval before switching VPS deploy (`npm run api:rs`) or the Tauri sidecar name/binary.
 ```
 
 Plain-tool note: every step above is shell / cargo / node; nothing needs a Claude-only tool. The work was coordinated as an
@@ -21,7 +18,7 @@ Orca run (run_941209dfd51e); the run is a convenience, the repo holds every fact
 
 ## Status
 
-Slices 0 through 13 are done and on `main` (202 of 204 routes ported; only the 2 owner-decision community sync routes stay 501; live PostgreSQL gate run pending a PostgreSQL host). Slice 14 (`server/bridge/`) remains open.
+All slices 0 through 14 are implemented and landed on `main` (202 of 204 API routes ported; only the 2 owner-decision community sync routes stay 501; live PostgreSQL gate run pending a PostgreSQL host).
 
 | Slice | State | Commit | Evidence |
 |---|---|---|---|
@@ -40,8 +37,8 @@ Slices 0 through 13 are done and on `main` (202 of 204 routes ported; only the 2
 | 10 pdf (1 route) | done, on main | ecb99e39d | `SERVER_RS_STRICT=1` gate 1,194 steps, 1,194 compared, 0 GAP, 0 FAIL; not ported 26 of 204; cargo test 100 passed, clippy/doc/fmt clean; `test:ci-suites` + `test:server-isolation` green |
 | 11 scripts, tokens, openapi, sandbox + 3 connector run routes (9 routes) | done, on main | 7030959ad | `SERVER_RS_STRICT=1` gate 1,245 steps, 1,245 compared, 0 GAP, 0 FAIL; not ported 17 of 204; `gen-server-rs-data.mjs --check` PASS (`openapi.json` synced); cargo test 101 passed, clippy/doc/fmt clean; `test:plg-connectors` (55/55) green |
 | 12 cli local-only + transport + engine + spider + mcp (15 routes) | done, on main | b451df552 | `SERVER_RS_STRICT=1` gate 1,307 steps, 1,307 compared, 0 GAP, 0 FAIL; not ported 2 of 204 (owner-decision community sync routes only); cargo test 103 passed, clippy/doc/fmt clean; `test-spider-server` & `test-mcp` (83/83) green |
-| 13 PostgreSQL backend (`db.rs`, `.pg.sql` twins, advisory lock, `test-server-rs-pg.mjs`) | code done, live PG run pending host | next | cargo test 105 passed (unit tests for `to_pg`, `database_target`, `is_unique`, `.pg.sql` twin selection); clippy/doc/fmt clean; `SERVER_RS_STRICT=1` SQLite gate 1,307/1,307 PASS; `test-server-rs-pg.mjs` skips cleanly without `DATABASE_URL` (not run against a live PostgreSQL instance because Docker/Postgres was not running locally) |
-| 14 bridge/ | open | | docs/roadmap/rust-server.md |
+| 13 PostgreSQL backend (`db.rs`, `.pg.sql` twins, advisory lock, `test-server-rs-pg.mjs`) | code done, live PG run pending host | ef17e2a86 | cargo test 105 passed (unit tests for `to_pg`, `database_target`, `is_unique`, `.pg.sql` twin selection); clippy/doc/fmt clean; `SERVER_RS_STRICT=1` SQLite gate 1,307/1,307 PASS; `test-server-rs-pg.mjs` skips cleanly without `DATABASE_URL` (not run against a live PostgreSQL instance because Docker/Postgres was not running locally) |
+| 14 bridge/ (`src/bridge.rs`, `solvarium-bridge`, `test-bridge-rs.mjs`) | done, on main | next | `test-bridge-rs.mjs` 21/21 PASS (HTTP security/auth/rate-limit/body-cap/quota/metrics/tenant-isolation, `keys.json` Node<->Rust interop, stdio MCP framing); `test-bridge.mjs` 85/85 PASS; `SERVER_RS_STRICT=1 test:server-rs` 1,307/1,307 PASS; cargo test 107 passed, clippy/doc/fmt clean |
 
 ## Open decisions (owner)
 
