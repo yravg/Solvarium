@@ -105,7 +105,13 @@ const running = (s) => s.child.exitCode === null && s.child.signalCode === null;
 async function stop(s) {
   for (const h of Object.values(s.sse || {})) h.close();
   s.sse = {};
-  if (running(s)) { const gone = new Promise((r) => s.child.once('exit', r)); s.child.kill(); await gone; }
+  if (running(s)) {
+    await new Promise((r) => {
+      const t = setTimeout(() => { if (running(s)) try { s.child.kill('SIGKILL'); } catch {} }, 1500);
+      s.child.once('exit', () => { clearTimeout(t); r(); });
+      s.child.kill();
+    });
+  }
 }
 async function ready(s) {
   for (let i = 0; i < 300 && running(s); i++) {
@@ -175,7 +181,9 @@ function zipView(raw, keys) {
 function view(r, keys) {
   let raw = r.raw;
   if (/\bgzip\b/.test(r.headers['content-encoding'] || '')) { try { raw = gunzipSync(raw); } catch { raw = Buffer.from('<broken gzip>'); } }
-  const text = /zip/.test(r.headers['content-type'] || '') ? zipView(raw, keys) : raw.toString('utf8');
+  const text = /zip/.test(r.headers['content-type'] || '') ? zipView(raw, keys)
+    : /application\/pdf/.test(r.headers['content-type'] || '') ? (raw.subarray(0, 5).toString('latin1') === '%PDF-' && raw.includes(Buffer.from('%%EOF')) ? '<pdf ok>' : '<bad pdf>')
+    : raw.toString('utf8');
   let json; try { json = /json/.test(r.headers['content-type'] || '') && text ? JSON.parse(text) : undefined; } catch { json = undefined; }
   const ct = r.headers['content-type'] || '';
   const masked = json !== undefined ? JSON.stringify(mask(json, keys))
