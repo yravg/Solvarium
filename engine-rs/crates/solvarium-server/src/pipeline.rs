@@ -54,6 +54,8 @@ pub struct App {
     pub auth: Arc<Auth>,
     /// `Date.now()`; tests replace it.
     pub clock: fn() -> i64,
+    /// Per-organisation in-memory Spider engine instances (`server/spiderManager.mjs`).
+    pub spider: crate::routes::spider::SpiderManager,
 }
 
 impl App {
@@ -87,6 +89,7 @@ impl App {
             limiter: Limiter::default(),
             auth,
             clock: migrate::now_ms,
+            spider: crate::routes::spider::SpiderManager::default(),
         })
     }
 
