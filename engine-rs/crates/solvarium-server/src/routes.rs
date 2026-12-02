@@ -12,16 +12,21 @@ use regex::bytes::Regex;
 pub mod ai;
 pub mod chat;
 pub mod clientlink;
+pub mod engine;
 pub mod extensions;
 pub mod folders;
 pub mod linksnap;
+pub mod localonly;
+pub mod mcp;
 pub mod pdf;
 pub mod plugins;
 pub mod publicstore;
 pub mod records;
 pub mod scripts;
 pub mod share;
+pub mod spider;
 pub mod tenanthost;
+pub mod transport;
 
 /// The routes answered in Rust.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -238,6 +243,16 @@ pub enum Port {
     ReportsPdf,
     /// hosted scripts, tokens and OpenAPI (`server/scripts.mjs`, slice 11)
     Scripts(scripts::Op),
+    /// POST /api/orgs/:org/mcp (`server/mcp.mjs`, slice 12)
+    Mcp,
+    /// POST /api/orgs/:org/engine/run (`server/engine.mjs`, slice 12)
+    EngineRun,
+    /// Spider dispatch and instances (`server/spiderDispatch.mjs`, `server/spiderManager.mjs`, slice 12)
+    Spider(spider::Op),
+    /// FTP / SFTP transport connectors (`server/transport.mjs`, slice 12)
+    Transport(transport::Op),
+    /// Local-only CLI and folder-picker guard (`server/cli/routes.mjs`, slice 12)
+    LocalOnly,
     /// client review links (`server/clientLink.mjs`, slice 8)
     ClientLink(clientlink::Op),
     /// the org extension store, policy and kill list (`server/extensions.mjs`, slice 8)
@@ -378,17 +393,17 @@ pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 204] = [
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/tokens$"#, true, Some(Port::Scripts(scripts::Op::TokensCreate))),
     ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/tokens\/([\w-]+)$"#, true, Some(Port::Scripts(scripts::Op::TokensRevoke))),
     ("GET", r#"^\/api\/openapi\.json$"#, false, Some(Port::Scripts(scripts::Op::OpenApi))),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/mcp$"#, false, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/engine\/run$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/spider\/run$"#, true, None),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/spider\/instances$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/spider\/instances$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/spider\/instances\/([\w-]+)\/run$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/spider\/instances\/([\w-]+)\/switch$"#, true, None),
-    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/spider\/instances\/([\w-]+)$"#, true, None),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/transport\/status$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/transport\/ftp$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/transport\/sftp$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/mcp$"#, false, Some(Port::Mcp)),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/engine\/run$"#, true, Some(Port::EngineRun)),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/spider\/run$"#, true, Some(Port::Spider(spider::Op::Run))),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/spider\/instances$"#, true, Some(Port::Spider(spider::Op::List))),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/spider\/instances$"#, true, Some(Port::Spider(spider::Op::Create))),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/spider\/instances\/([\w-]+)\/run$"#, true, Some(Port::Spider(spider::Op::InstanceRun))),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/spider\/instances\/([\w-]+)\/switch$"#, true, Some(Port::Spider(spider::Op::Switch))),
+    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/spider\/instances\/([\w-]+)$"#, true, Some(Port::Spider(spider::Op::Close))),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/transport\/status$"#, true, Some(Port::Transport(transport::Op::Status))),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/transport\/ftp$"#, true, Some(Port::Transport(transport::Op::Ftp))),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/transport\/sftp$"#, true, Some(Port::Transport(transport::Op::Sftp))),
     ("GET", r#"^\/api\/orgs\/([\w-]+)\/sso$"#, true, Some(Port::SsoGet)),
     ("PUT", r#"^\/api\/orgs\/([\w-]+)\/sso$"#, true, Some(Port::SsoSet)),
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/sso\/test$"#, true, Some(Port::SsoTest)),
@@ -409,10 +424,10 @@ pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 204] = [
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/triggers\/take$"#, true, Some(Port::TriggerTake)),
     ("GET", r#"^\/api\/licence\/status$"#, false, Some(Port::LicenceStatus)),
     ("POST", r#"^\/api\/licence\/check$"#, false, Some(Port::LicenceCheck)),
-    ("GET", r#"^\/api\/(agents\/cli(\/.*)?|fs\/(pick-folder|grants|list|read))$"#, false, None),
-    ("POST", r#"^\/api\/(agents\/cli(\/.*)?|fs\/(pick-folder|grants|list|read))$"#, false, None),
-    ("PUT", r#"^\/api\/(agents\/cli(\/.*)?|fs\/(pick-folder|grants|list|read))$"#, false, None),
-    ("DELETE", r#"^\/api\/(agents\/cli(\/.*)?|fs\/(pick-folder|grants|list|read))$"#, false, None),
+    ("GET", r#"^\/api\/(agents\/cli(\/.*)?|fs\/(pick-folder|grants|list|read))$"#, false, Some(Port::LocalOnly)),
+    ("POST", r#"^\/api\/(agents\/cli(\/.*)?|fs\/(pick-folder|grants|list|read))$"#, false, Some(Port::LocalOnly)),
+    ("PUT", r#"^\/api\/(agents\/cli(\/.*)?|fs\/(pick-folder|grants|list|read))$"#, false, Some(Port::LocalOnly)),
+    ("DELETE", r#"^\/api\/(agents\/cli(\/.*)?|fs\/(pick-folder|grants|list|read))$"#, false, Some(Port::LocalOnly)),
     ("GET", r#"^\/v1\/apps\/release_info$"#, false, Some(Port::ReleaseInfo)),
     ("GET", r#"^\/api\/orgs\/([\w-]+)\/extensions$"#, true, Some(Port::Ext(extensions::Op::List))),
     ("GET", r#"^\/api\/orgs\/([\w-]+)\/extensions\/policy$"#, true, Some(Port::Ext(extensions::Op::Policy))),
@@ -602,10 +617,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_pattern_compiles_and_187_are_ported() {
+    fn every_pattern_compiles_and_202_are_ported() {
         let r = compile().unwrap();
         assert_eq!(r.len(), 204);
-        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 187);
+        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 202);
         let set_role = r.iter().find(|x| x.port == Some(Port::SetRole)).unwrap();
         assert_eq!(
             set_role.captures("/api/orgs/7/members/u-1"),
