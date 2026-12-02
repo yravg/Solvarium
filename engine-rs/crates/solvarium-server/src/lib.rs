@@ -8,6 +8,7 @@ pub mod account;
 pub mod audit;
 pub mod auth;
 pub mod billing;
+pub mod bridge;
 pub mod challenge;
 pub mod collab;
 pub mod community;
