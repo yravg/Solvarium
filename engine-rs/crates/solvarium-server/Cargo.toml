@@ -20,7 +20,7 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "sync",
 serde_json = { version = "1", features = ["float_roundtrip"] }
 rusqlite = { version = "0.43", features = ["bundled"] }
 flate2 = "1"
-http-body-util = "0.1"
+http-body-util = { version = "0.1", features = ["channel"] }
 socket2 = "0.6"
 regex = "1"
 url = "2"
@@ -35,6 +35,8 @@ webpki-roots = "1"
 ed25519-dalek = { version = "3", default-features = false }
 jiff = { version = "0.2", default-features = false, features = ["std", "tzdb-bundle-always"] }
 ring = "0.17"
+solvarium-airl = { path = "../solvarium-airl" }
+solvarium-cpm = { path = "../solvarium-cpm" }
 
 [dev-dependencies]
 rcgen = { version = "0.14", default-features = false, features = ["ring"] }

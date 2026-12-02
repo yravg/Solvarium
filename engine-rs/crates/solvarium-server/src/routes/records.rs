@@ -736,7 +736,13 @@ fn get_rec(t: &Tx<'_>, c: &Caller, kind: &str, id: &str) -> R<Rec> {
     }
 }
 
-fn put(t: &Tx<'_>, c: &Caller, kind: &str, id: &str, body: &JsValue) -> R<String> {
+fn put(
+    t: &Tx<'_>,
+    c: &Caller,
+    kind: &str,
+    id: &str,
+    body: &JsValue,
+) -> R<(String, Option<String>)> {
     if *body == JsValue::Null {
         return Err(Oops::Internal(
             "TypeError: Cannot destructure property 'project' of 'object null' as it is null."
@@ -848,10 +854,29 @@ fn put(t: &Tx<'_>, c: &Caller, kind: &str, id: &str, body: &JsValue) -> R<String
             eprintln!("{e}");
         }
     }
-    saved.json()
+    let by = if c.user.name.is_empty() {
+        c.user.email.as_str()
+    } else {
+        c.user.name.as_str()
+    };
+    let ev = js::object_raw(vec![
+        ("kind".into(), json!(kind).to_string()),
+        ("id".into(), json!(saved.id).to_string()),
+        ("project".into(), JsValue::sql(&saved.project).stringify()),
+        (
+            "updatedAt".into(),
+            JsValue::sql(&saved.updated_at).stringify(),
+        ),
+        (
+            "updatedBy".into(),
+            JsValue::sql(&saved.updated_by).stringify(),
+        ),
+        ("by".into(), json!(by).to_string()),
+    ]);
+    Ok((saved.json()?, Some(ev)))
 }
 
-fn remove(t: &Tx<'_>, c: &Caller, kind: &str, id: &str) -> R<String> {
+fn remove(t: &Tx<'_>, c: &Caller, kind: &str, id: &str) -> R<(String, Option<String>)> {
     let role = writer(t, c)?;
     kind_of(kind)?;
     own_session(&c.user, kind, id)?;
@@ -872,7 +897,19 @@ fn remove(t: &Tx<'_>, c: &Caller, kind: &str, id: &str) -> R<String> {
     if r.changes == 0 {
         return Err(http(404, "Not found."));
     }
-    Ok(js::object(vec![("deleted".into(), json!(true))]))
+    let by = if c.user.name.is_empty() {
+        c.user.email.as_str()
+    } else {
+        c.user.name.as_str()
+    };
+    let ev = js::object_raw(vec![
+        ("kind".into(), json!(kind).to_string()),
+        ("id".into(), json!(id).to_string()),
+        ("deleted".into(), "true".into()),
+        ("updatedBy".into(), json!(c.user.id).to_string()),
+        ("by".into(), json!(by).to_string()),
+    ]);
+    Ok((js::object(vec![("deleted".into(), json!(true))]), Some(ev)))
 }
 
 /// `access(user, orgId, pid, h)`: the JSON, the owner's id and `canGrant`.
@@ -1039,19 +1076,29 @@ pub(crate) async fn answer(app: &App, op: Op, ctx: &Ctx, m: &[String]) -> Result
     } else {
         JsValue::Null
     };
-    reply(
-        app.db
-            .call(move |t| match op {
-                Op::List => list(t, &c, &a, project.as_deref(), q.as_deref()),
-                Op::Get => get_rec(t, &c, &a, &b)?.json(),
-                Op::Put => put(t, &c, &a, &b, &body),
-                Op::Delete => remove(t, &c, &a, &b),
-                Op::Access => Ok(access(t, &c, &a)?.0),
-                Op::Grant | Op::Revoke => {
-                    grant_in(t, &c, &a, &JsValue::Str(b), op == Op::Grant, false)?;
-                    Ok(access(t, &c, &a)?.0)
-                }
-            })
-            .await,
-    )
+    let org_id = c.onum().as_i64();
+    let res = app
+        .db
+        .call(move |t| match op {
+            Op::List => Ok((list(t, &c, &a, project.as_deref(), q.as_deref())?, None)),
+            Op::Get => Ok((get_rec(t, &c, &a, &b)?.json()?, None)),
+            Op::Put => put(t, &c, &a, &b, &body),
+            Op::Delete => remove(t, &c, &a, &b),
+            Op::Access => Ok((access(t, &c, &a)?.0, None)),
+            Op::Grant | Op::Revoke => {
+                grant_in(t, &c, &a, &JsValue::Str(b), op == Op::Grant, false)?;
+                Ok((access(t, &c, &a)?.0, None))
+            }
+        })
+        .await;
+    match res {
+        Ok((json, ev)) => {
+            if let (Some(oid), Some(ev)) = (org_id, ev) {
+                crate::collab::publish(&crate::collab::Svc::of(app), oid, "record", &ev, None)
+                    .await;
+            }
+            reply(Ok(json))
+        }
+        Err(e) => reply(Err(e)),
+    }
 }

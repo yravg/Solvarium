@@ -536,6 +536,7 @@ dependencies = [
  "http",
  "http-body",
  "pin-project-lite",
+ "tokio",
 ]
 
 [[package]]
@@ -1416,6 +1417,8 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "socket2",
+ "solvarium-airl",
+ "solvarium-cpm",
  "tokio",
  "tokio-rustls",
  "url",

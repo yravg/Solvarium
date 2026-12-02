@@ -412,6 +412,42 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
         | Port::BillingCancel
         | Port::BillingResume
         | Port::BillingWebhook) => crate::billing::answer(app, p, ctx, m).await?,
+        p @ (Port::Comments
+        | Port::CommentAdd
+        | Port::CommentRemove
+        | Port::Feed
+        | Port::AccessRequests
+        | Port::AccessRequest
+        | Port::AccessDecide
+        | Port::Presence
+        | Port::Heartbeat
+        | Port::Stream) => crate::collab::answer(app, p, ctx, m).await?,
+        p @ (Port::ChallengeList | Port::ChallengeBoard | Port::ChallengeSubmit) => {
+            crate::challenge::answer(app, p, ctx, m).await?
+        }
+        p @ (Port::CmMe
+        | Port::CmChannels
+        | Port::CmPosts
+        | Port::CmPostAdd
+        | Port::CmPost
+        | Port::CmPostEdit
+        | Port::CmComment
+        | Port::CmReact
+        | Port::CmAccept
+        | Port::CmStatus
+        | Port::CmSubs
+        | Port::CmSubscribe
+        | Port::CmUnsubscribe
+        | Port::CmReport
+        | Port::CmNotes
+        | Port::CmNotesRead
+        | Port::CmModReports
+        | Port::CmModPost
+        | Port::CmModComment
+        | Port::CmResolve
+        | Port::CmAudit
+        | Port::CmTestIt
+        | Port::CmTestItSet) => crate::community::answer(app, p, ctx, m).await?,
     })
 }
 

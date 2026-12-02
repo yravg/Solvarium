@@ -40,7 +40,7 @@ const STRICT = process.env.SERVER_RS_STRICT === '1';
 const NOT_PORTED = '{"error":"Not ported to Rust yet."}';
 const COMPARED = ['content-type', 'cache-control', 'content-encoding', 'vary', 'retry-after', 'location', 'content-disposition',
   'content-security-policy', 'x-solv-admin', 'x-content-type-options', 'x-frame-options', 'referrer-policy',
-  'cross-origin-resource-policy', 'permissions-policy', 'strict-transport-security'];
+  'cross-origin-resource-policy', 'permissions-policy', 'strict-transport-security', 'x-accel-buffering'];
 let failed = 0;
 const ok = (cond, label) => { console.log((cond ? 'PASS  ' : 'FAIL  ') + label); if (!cond) failed++; return cond; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -68,6 +68,8 @@ ok(drift === -1, `route table: Rust = Node (${nodeRoutes.length} routes, order, 
   (drift === -1 ? '' : `: first difference at #${drift}: Node ${row(nodeRoutes[drift])} / Rust ${row(rsRoutes[drift])} (engine-rs/crates/solvarium-server/src/routes.rs)`));
 const notPorted = rsRoutes.filter((r) => !r.ported);
 console.log(`not ported: ${notPorted.length} of ${rsRoutes.length} routes`);
+const genCheck = spawnSync(process.execPath, ['--no-warnings', join(here, 'gen-server-rs-data.mjs'), '--check'], { encoding: 'utf8' });
+ok(genCheck.status === 0, `server-rs data equals the JS sources (gen-server-rs-data.mjs --check)` + (genCheck.status === 0 ? '' : '\n' + (genCheck.stdout || genCheck.stderr).trim()));
 
 // ---- two servers, same env
 const tmp = mkdtempSync(join(tmpdir(), 'server-rs-'));
@@ -93,7 +95,7 @@ const live = [];
 
 function start(label, cmd, args, port, more = {}) {
   const child = spawn(cmd, args, { cwd: root, env: { ...env, PORT: String(port), ...more }, stdio: ['ignore', 'pipe', 'pipe'] });
-  const s = { label, child, port, host: `127.0.0.1:${port}`, log: [], jars: {}, db: args[args.length - 1] };
+  const s = { label, child, port, host: `127.0.0.1:${port}`, log: [], jars: {}, sse: {}, db: args[args.length - 1] };
   child.stdout.on('data', (d) => s.log.push(String(d)));
   child.stderr.on('data', (d) => s.log.push(String(d)));
   live.push(s);
@@ -101,6 +103,8 @@ function start(label, cmd, args, port, more = {}) {
 }
 const running = (s) => s.child.exitCode === null && s.child.signalCode === null;
 async function stop(s) {
+  for (const h of Object.values(s.sse || {})) h.close();
+  s.sse = {};
   if (running(s)) { const gone = new Promise((r) => s.child.once('exit', r)); s.child.kill(); await gone; }
 }
 async function ready(s) {
@@ -143,7 +147,7 @@ function send(s, step, extra = {}) {
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TOKEN = /^[A-Za-z0-9_-]{24,}$/, RIDS = /\b[a-z][0-9a-f]{16}\b/g, UUIDS = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
-const digits = (v) => (typeof v === 'number' ? 'N' : typeof v === 'string' ? v.replace(/\d+/g, 'N') : v);
+const digits = (v) => (typeof v === 'number' ? 'N' : typeof v === 'string' ? (/^[0-9a-f]{6,}$/i.test(v) ? '<hex>' : v.replace(/\d+/g, 'N')) : v);
 function mask(v, keys, key) {
   if (key !== undefined && keys.includes(key)) return digits(v);
   if (typeof v === 'string') return ISO.test(v) ? '<iso>' : UUID.test(v) ? '<uuid>' : TOKEN.test(v) ? '<token>' : v.replace(UUIDS, '<uuid>').replace(RIDS, '<rid>');
@@ -222,8 +226,71 @@ async function fill(s, v) {
 const filled = async (s, st) => ({ ...st, path: await fill(s, st.path), headers: await fill(s, st.headers), body: await fill(s, st.body) });
 const maskMail = (m) => m && m.replace(/\b\d{6}\b/g, '<code>').replace(/=[\w-]{24,}/g, '=<token>');
 
+function openSse(s, step, extra = {}) {
+  return new Promise((resolveReply, reject) => {
+    const headers = { host: s.host, ...extra };
+    for (const [k, v] of Object.entries(step.headers || {})) headers[k.toLowerCase()] = String(v).replaceAll('{host}', s.host);
+    const req = request({ host: '127.0.0.1', port: s.port, method: 'GET', path: step.path, headers, agent: false }, (res) => {
+      let buf = '', ended = false;
+      const frames = [], waiters = [];
+      const push = (f) => { const w = waiters.shift(); if (w) w(f); else frames.push(f); };
+      res.setEncoding('utf8');
+      res.on('data', (c) => {
+        buf += c;
+        for (let at = buf.indexOf('\n\n'); at >= 0; at = buf.indexOf('\n\n')) {
+          push(buf.slice(0, at));
+          buf = buf.slice(at + 2);
+        }
+      });
+      res.on('end', () => { ended = true; while (waiters.length) waiters.shift()(null); });
+      res.on('error', () => { ended = true; while (waiters.length) waiters.shift()(null); });
+      const next = (ms) => frames.length ? Promise.resolve(frames.shift()) : ended ? Promise.resolve(null) : new Promise((r) => {
+        const t = setTimeout(() => { const i = waiters.indexOf(fn); if (i >= 0) waiters.splice(i, 1); r('<timeout>'); }, ms);
+        const fn = (v) => { clearTimeout(t); r(v); };
+        waiters.push(fn);
+      });
+      resolveReply({ status: res.statusCode, headers: res.headers, next, close: () => { try { req.destroy(); res.destroy(); } catch {} } });
+    });
+    req.on('error', reject);
+    req.end();
+  });
+}
+function maskSseFrame(f, keys) {
+  if (typeof f !== 'string') return String(f);
+  return f.split('\n').map((line) => {
+    if (!line.startsWith('data: ')) return line;
+    try { return 'data: ' + JSON.stringify(mask(JSON.parse(line.slice(6)), keys)); } catch { return line; }
+  }).join('\n');
+}
+
 let n = 0, steps = 0, gaps = 0;
 async function step(st, nodeS, rsS) {
+  if (st.sseOpen) {
+    n++; steps++;
+    const xff = `10.${(n >> 16) & 255}.${(n >> 8) & 255}.${n & 255}`;
+    const extra = (s) => ({ 'x-forwarded-for': xff, ...(jarOf(s, st.as) ? { cookie: jarOf(s, st.as) } : {}) });
+    const [a, b] = await Promise.all([openSse(nodeS, await filled(nodeS, st), extra(nodeS)), openSse(rsS, await filled(rsS, st), extra(rsS))]);
+    nodeS.sse[st.sseOpen] = a; rsS.sse[st.sseOpen] = b;
+    const h = (r) => Object.fromEntries(COMPARED.filter((k) => r.headers[k] !== undefined).map((k) => [k, r.headers[k]]));
+    const same = a.status === (st.expect ?? 200) && a.status === b.status && JSON.stringify(h(a)) === JSON.stringify(h(b));
+    ok(same, `${st.name}: SSE ${a.status}` + (same ? '' : ` -- Node ${a.status} ${JSON.stringify(h(a))} / Rust ${b.status} ${JSON.stringify(h(b))}`));
+    return;
+  }
+  if (st.sseRead) {
+    steps++;
+    const count = st.count || 1, ms = st.timeoutMs || 5000, keys = st.mask || [];
+    const readN = async (h) => { const out = []; for (let i = 0; i < count; i++) out.push(maskSseFrame(await h.next(ms), keys)); return out; };
+    const [a, b] = await Promise.all([readN(nodeS.sse[st.sseRead]), readN(rsS.sse[st.sseRead])]);
+    const same = JSON.stringify(a) === JSON.stringify(b) && !a.includes('<timeout>') && !a.includes('null');
+    ok(same, `${st.name}: ${count} SSE frame(s)` + (same ? '' : ` -- Node / Rust differ:\n  N: ${JSON.stringify(a)}\n  R: ${JSON.stringify(b)}`));
+    return;
+  }
+  if (st.sseClose) {
+    nodeS.sse[st.sseClose]?.close(); rsS.sse[st.sseClose]?.close();
+    delete nodeS.sse[st.sseClose]; delete rsS.sse[st.sseClose];
+    await sleep(120);
+    return;
+  }
   if (st.sql) { runSql(nodeDb, st.sql); runSql(rsDb, st.sql); console.log(`SETUP ${st.name}`); return; }
   if (st.query) {
     steps++;

@@ -407,8 +407,8 @@ async fn run(app: &App, req: Request<Body>, remote: Option<String>) -> Result<Re
     if let Some(b) = around {
         crate::publicapi::after(app, b, &ctx.raw_body).await;
     }
-    // webhooks.around fires only on record-version and audit paths, and the ORG_WRITE change event only reaches open event
-    // streams: neither has a ported route or a stream yet (slices 2, 6, 7). usage.track counts here; it never fails a request.
+    // ORG_WRITE change event to open streams (collab.rs), then usage.track counts; neither ever fails a request.
+    crate::collab::org_write(app, method, path, ctx.user.as_ref()).await;
     if let Some(u) = &ctx.user {
         let day = migrate::iso_from_ms(migrate::now_ms())
             .get(..10)
@@ -450,6 +450,22 @@ pub(crate) fn file_reply(name: &str, content_type: &str, bytes: &[u8]) -> Reply 
 fn send(app: &App, accept_encoding: &str, r: Reply) -> Response<Body> {
     let mut b = Response::builder()
         .status(StatusCode::from_u16(r.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR));
+    let stream = r
+        .headers
+        .iter()
+        .find(|(n, _)| *n == crate::collab::STREAM_HEADER);
+    if let Some(body) = stream.and_then(|(_, id)| crate::collab::take_body(id)) {
+        for (k, v) in r
+            .headers
+            .into_iter()
+            .filter(|(n, _)| *n != crate::collab::STREAM_HEADER)
+        {
+            b = b.header(k, v);
+        }
+        return b
+            .body(body)
+            .unwrap_or_else(|_| Response::new(Body::empty()));
+    }
     if r.headers.iter().any(|(n, _)| *n == "content-disposition") {
         for (k, v) in r.headers {
             b = b.header(k, v);
