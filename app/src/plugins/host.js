@@ -9,6 +9,7 @@
 // `call` with the messages of the frame / worker; tests call it on a stub app. Reads see copies; every write goes through api.commit or
 // api.setExt (one undo step, refused for a viewer), so an extension can never touch the plan any other way. engine.js is only read.
 import { makeApi } from '../workspace/api.js';
+import { engineApi } from '../engine/engineApi.js';
 import { scheduleApi, validateChangeSet } from '../agent/scheduleApi.js';
 import { createSession, memFs } from '../workspace/logic/cmdSession.js';
 import { registry as cmdRegistry, effectOf } from '../workspace/logic/cmdRegistry.js';
@@ -217,6 +218,19 @@ export function createHost(app, record, opts = {}) {
       const S = sched(), p = S.read(), r = S.level(S.order(p, rule), p);
       need(r && r.ok !== false, 'levelling failed');
       return { ok: true, finish: r.makespan, rule, activities: p.activities.map(a => ({ id: a.id, start: r.S[a.id], finish: r.F[a.id] })) };
+    },
+    'engine.solve': (o = {}) => {
+      const eng = (o && o.engine) || 'auto';
+      need(['auto', 'rcpsp-dbga', 'jsp-tabu', 'airl'].includes(eng), 'engine is auto, rcpsp-dbga, jsp-tabu or airl');
+      const p = sched().read();
+      const r = engineApi.rcpspAuto(p, { engine: eng, schedules: o && o.schedules, seed: o && o.seed });
+      need(r && r.ok !== false, (r && r.error) || 'auto solve failed');
+      return {
+        ok: true, engine: r.engine, reason: r.reason, verified: !!r.verified,
+        finish: r.makespan, lowerBound: r.lowerBound, cpm: r.cpm, provenOptimal: !!r.provenOptimal,
+        schedules: r.schedules, schedulesToBest: r.schedulesToBest, features: r.features,
+        activities: p.activities.map(a => ({ id: a.id, start: r.start[a.id], finish: r.finish[a.id] })),
+      };
     },
     'engine.drag': (ids) => { const t = sched().drag('cpm'), want = ids ? new Set(ids) : null; return ((t && t.rows) || []).filter(r => !want || want.has(r.id)).map(r => ({ id: r.id, name: r.name || '', drag: r.drag })); },
     'engine.risk': (o = {}) => {
