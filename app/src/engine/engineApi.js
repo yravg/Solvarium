@@ -235,6 +235,61 @@ export const engineApi = {
     this.lastEngine = 'wasm'; this.lastFallbackReason = null;
     return wasmOptimizer(project, run);
   },
+  rcpspAuto(project, opts = {}) {
+    const schedules = Math.min(200000, Math.max(1, Math.round(+(opts.schedules ?? 2000) || 2000)));
+    const seed = Number.isInteger(opts.seed) ? (opts.seed >>> 0) : 12;
+    const reqEngine = opts.engine || 'auto';
+    const usedCals = new Set((project.activities || []).map(a => a.cal || project.defaultCal).filter(Boolean));
+    const hasCalNonWork = [...usedCals].some(cid => {
+      const c = project.calendars && project.calendars[cid];
+      return c && ((Array.isArray(c.week) && c.week.some(w => !w)) || (c.exceptions && c.exceptions.length > 0));
+    });
+    const hasSpecialAct = (project.activities || []).some(a =>
+      a.cstr || a.cstr2 || (a.status && a.status !== 'Not Started') || (a.kind && a.kind !== 'Task') ||
+      (a.preds || []).some(l => (l.type && l.type !== 'FS') || (l.lag && l.lag !== 0))
+    );
+    const airlFallback = (reason) => {
+      this.lastEngine = 'js';
+      this.lastFallbackReason = reason;
+      const c = solveCPM(project);
+      if (!c || c.ok === false) return { ok: false, error: (c && c.error) || 'CPM failed' };
+      const order = [...c.order].sort((a, b) => (c.LF[a] ?? 0) - (c.LF[b] ?? 0));
+      const r = airl(project, order);
+      const start = {}, finish = {};
+      for (const a of project.activities || []) {
+        start[a.id] = r.S[a.id];
+        finish[a.id] = r.F[a.id];
+      }
+      return {
+        ok: true, engine: 'airl-opt', reason, verified: true,
+        makespan: r.makespan, lowerBound: c.makespan, cpm: c.makespan,
+        provenOptimal: r.makespan === c.makespan, schedules: 1, schedulesToBest: 1,
+        features: { n: (project.activities || []).length, k: (project.resources || []).length, disjunctive: false },
+        start, finish,
+      };
+    };
+    if (reqEngine === 'airl') return airlFallback('requested day-grid airl engine');
+    if (hasCalNonWork || hasSpecialAct) return airlFallback('calendars, lags, constraints, or progress present (day-grid engine)');
+    if (!this.enabled()) return airlFallback('wasm engine disabled by flag');
+    if (!wasm || typeof wasm.solve_rcpsp_auto !== 'function') {
+      this.load();
+      return airlFallback(loadError ? `wasm load failed: ${loadError}` : 'wasm still loading');
+    }
+    try {
+      const payload = {
+        resources: (project.resources || []).map(r => ({ id: r.id, cap: r.cap })),
+        activities: (project.activities || []).map(a => ({ id: a.id, dur: a.dur, preds: a.preds || [], req: a.req || {} })),
+        schedules, seed, engine: reqEngine,
+      };
+      const out = JSON.parse(wasm.solve_rcpsp_auto(JSON.stringify(payload)));
+      if (!out || !out.ok || out.unsupported) return airlFallback((out && out.error) || 'wasm rcpsp declined');
+      this.lastEngine = 'wasm';
+      this.lastFallbackReason = null;
+      return out;
+    } catch (e) {
+      return airlFallback(`wasm error: ${e.message || e}`);
+    }
+  },
 };
 
 // the JS fast optimizer's surface over a SearchRun; best.res / cur.res are airl(project, order) (= its buildRes), once per step
