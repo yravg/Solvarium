@@ -287,6 +287,15 @@ impl Drop for Closed {
     }
 }
 
+/// Registers a streaming body for `pipeline::send` to pick up once via `STREAM_HEADER`.
+pub(crate) fn put_body(body: Body) -> String {
+    let mut s = state();
+    s.next += 1;
+    let id = s.next;
+    s.bodies.insert(id, body);
+    id.to_string()
+}
+
 /// The stream body registered under `id` by a stream handler (taken once by `pipeline::send`).
 pub(crate) fn take_body(id: &str) -> Option<Body> {
     id.parse().ok().and_then(|id| state().bodies.remove(&id))

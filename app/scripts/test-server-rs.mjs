@@ -177,7 +177,9 @@ function view(r, keys) {
   if (/\bgzip\b/.test(r.headers['content-encoding'] || '')) { try { raw = gunzipSync(raw); } catch { raw = Buffer.from('<broken gzip>'); } }
   const text = /zip/.test(r.headers['content-type'] || '') ? zipView(raw, keys) : raw.toString('utf8');
   let json; try { json = /json/.test(r.headers['content-type'] || '') && text ? JSON.parse(text) : undefined; } catch { json = undefined; }
-  const masked = json === undefined ? text : JSON.stringify(mask(json, keys));
+  const ct = r.headers['content-type'] || '';
+  const masked = json !== undefined ? JSON.stringify(mask(json, keys))
+    : /(?:event-stream|text\/csv)/.test(ct) ? text.replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z/g, '<iso>') : text;
   const headers = Object.fromEntries(COMPARED.filter((h) => r.headers[h] !== undefined).map((h) => [h, keys.includes(h) ? digits(r.headers[h]) : r.headers[h]]));
   return { status: r.status, headers, cookies: cookieShape(r.headers['set-cookie']), body: json !== undefined && masked === JSON.stringify(json) ? text : masked };
 }

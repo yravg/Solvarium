@@ -9,9 +9,12 @@
 use crate::hardening::js_regex;
 use regex::bytes::Regex;
 
+pub mod ai;
+pub mod chat;
 pub mod clientlink;
 pub mod extensions;
 pub mod folders;
+pub mod linksnap;
 pub mod plugins;
 pub mod publicstore;
 pub mod records;
@@ -231,6 +234,42 @@ pub enum Port {
     Store(publicstore::Op),
     /// the workspace address (`server/tenantHost.mjs`, slice 8)
     Tenant(tenanthost::Op),
+    /// GET /api/ai/shell/me (slice 9, chat.rs)
+    ChatMe,
+    /// PUT /api/ai/shell/me
+    ChatMePut,
+    /// GET /api/ai/shell/models
+    ChatModels,
+    /// POST /api/ai/shell/turn
+    ChatTurn,
+    /// GET /api/ai/shell/wallet
+    ChatWallet,
+    /// POST /api/ai/shell/topup
+    ChatTopup,
+    /// GET /api/ai/shell/topup/:orderId
+    ChatTopupStatus,
+    /// GET /api/ai/shell/usage
+    ChatUsage,
+    /// GET /api/ai/shell/usage/runs
+    ChatUsageRuns,
+    /// GET /api/ai/shell/usage.csv
+    ChatUsageCsv,
+    /// GET /api/ai/shell/sandbox-pay/:orderId (dev only, SOLV_PAY_SANDBOX=1)
+    ChatSandboxPayGet,
+    /// POST /api/ai/shell/sandbox-pay/:orderId (dev only, SOLV_PAY_SANDBOX=1)
+    ChatSandboxPayPost,
+    /// GET /api/ai/setup (slice 9, ai.rs)
+    AiSetupGet,
+    /// PUT /api/ai/setup
+    AiSetupPut,
+    /// POST /api/ai/setup/test
+    AiSetupTest,
+    /// POST /api/recreate/link (slice 9, linksnap.rs)
+    RecreateLink,
+    /// GET /api/ai/usage
+    AiUsage,
+    /// POST /api/ai/chat
+    AiChat,
     /// GET /api/orgs/:id/plan (plans.mjs)
     PlanGet,
     /// POST /api/orgs/:id/plan/import
@@ -448,22 +487,22 @@ pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 204] = [
     ("GET", r#"^\/api\/orgs\/([\w-]+)\/webhooks$"#, true, Some(Port::HookList)),
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/webhooks$"#, true, Some(Port::HookAdd)),
     ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/webhooks\/(\d+)$"#, true, Some(Port::HookDelete)),
-    ("GET", r#"^\/api\/ai\/shell\/me$"#, true, None),
-    ("PUT", r#"^\/api\/ai\/shell\/me$"#, true, None),
-    ("GET", r#"^\/api\/ai\/shell\/models$"#, true, None),
-    ("POST", r#"^\/api\/ai\/shell\/turn$"#, true, None),
-    ("GET", r#"^\/api\/ai\/shell\/wallet$"#, true, None),
-    ("POST", r#"^\/api\/ai\/shell\/topup$"#, true, None),
-    ("GET", r#"^\/api\/ai\/shell\/topup\/([\w-]+)$"#, true, None),
-    ("GET", r#"^\/api\/ai\/shell\/usage$"#, true, None),
-    ("GET", r#"^\/api\/ai\/shell\/usage\/runs$"#, true, None),
-    ("GET", r#"^\/api\/ai\/shell\/usage\.csv$"#, true, None),
-    ("GET", r#"^\/api\/ai\/setup$"#, true, None),
-    ("PUT", r#"^\/api\/ai\/setup$"#, true, None),
-    ("POST", r#"^\/api\/ai\/setup\/test$"#, true, None),
-    ("POST", r#"^\/api\/recreate\/link$"#, true, None),
-    ("GET", r#"^\/api\/ai\/usage$"#, true, None),
-    ("POST", r#"^\/api\/ai\/chat$"#, true, None),
+    ("GET", r#"^\/api\/ai\/shell\/me$"#, true, Some(Port::ChatMe)),
+    ("PUT", r#"^\/api\/ai\/shell\/me$"#, true, Some(Port::ChatMePut)),
+    ("GET", r#"^\/api\/ai\/shell\/models$"#, true, Some(Port::ChatModels)),
+    ("POST", r#"^\/api\/ai\/shell\/turn$"#, true, Some(Port::ChatTurn)),
+    ("GET", r#"^\/api\/ai\/shell\/wallet$"#, true, Some(Port::ChatWallet)),
+    ("POST", r#"^\/api\/ai\/shell\/topup$"#, true, Some(Port::ChatTopup)),
+    ("GET", r#"^\/api\/ai\/shell\/topup\/([\w-]+)$"#, true, Some(Port::ChatTopupStatus)),
+    ("GET", r#"^\/api\/ai\/shell\/usage$"#, true, Some(Port::ChatUsage)),
+    ("GET", r#"^\/api\/ai\/shell\/usage\/runs$"#, true, Some(Port::ChatUsageRuns)),
+    ("GET", r#"^\/api\/ai\/shell\/usage\.csv$"#, true, Some(Port::ChatUsageCsv)),
+    ("GET", r#"^\/api\/ai\/setup$"#, true, Some(Port::AiSetupGet)),
+    ("PUT", r#"^\/api\/ai\/setup$"#, true, Some(Port::AiSetupPut)),
+    ("POST", r#"^\/api\/ai\/setup\/test$"#, true, Some(Port::AiSetupTest)),
+    ("POST", r#"^\/api\/recreate\/link$"#, true, Some(Port::RecreateLink)),
+    ("GET", r#"^\/api\/ai\/usage$"#, true, Some(Port::AiUsage)),
+    ("POST", r#"^\/api\/ai\/chat$"#, true, Some(Port::AiChat)),
 ];
 
 /// One compiled route.
@@ -517,15 +556,44 @@ pub fn compile() -> Result<Vec<Route>, regex::Error> {
         .collect()
 }
 
+/// Dev-only sandbox payment routes mounted when `SOLV_PAY_SANDBOX=1` and `NODE_ENV != production`.
+pub(crate) fn sandbox_routes() -> Result<Vec<Route>, regex::Error> {
+    let rows = [
+        (
+            "GET",
+            r#"^\/api\/ai\/shell\/sandbox-pay\/([\w-]+)$"#,
+            true,
+            Some(Port::ChatSandboxPayGet),
+        ),
+        (
+            "POST",
+            r#"^\/api\/ai\/shell\/sandbox-pay\/([\w-]+)$"#,
+            true,
+            Some(Port::ChatSandboxPayPost),
+        ),
+    ];
+    rows.iter()
+        .map(|&(method, pattern, signed_in, port)| {
+            Ok(Route {
+                method,
+                pattern,
+                re: js_regex(pattern)?,
+                signed_in,
+                port,
+            })
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn every_pattern_compiles_and_161_are_ported() {
+    fn every_pattern_compiles_and_177_are_ported() {
         let r = compile().unwrap();
         assert_eq!(r.len(), 204);
-        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 161);
+        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 177);
         let set_role = r.iter().find(|x| x.port == Some(Port::SetRole)).unwrap();
         assert_eq!(
             set_role.captures("/api/orgs/7/members/u-1"),
