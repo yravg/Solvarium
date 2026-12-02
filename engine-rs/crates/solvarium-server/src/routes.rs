@@ -15,6 +15,7 @@ pub mod clientlink;
 pub mod extensions;
 pub mod folders;
 pub mod linksnap;
+pub mod pdf;
 pub mod plugins;
 pub mod publicstore;
 pub mod records;
@@ -226,6 +227,8 @@ pub enum Port {
     Folders(folders::Op),
     /// POST /api/orgs/:org/reports/share (`server/share.mjs`, slice 8)
     Share,
+    /// POST /api/orgs/:org/reports/pdf (`server/pdf.mjs`, slice 10)
+    ReportsPdf,
     /// client review links (`server/clientLink.mjs`, slice 8)
     ClientLink(clientlink::Op),
     /// the org extension store, policy and kill list (`server/extensions.mjs`, slice 8)
@@ -359,7 +362,7 @@ pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 204] = [
     ("POST", r#"^\/api\/ops\/orgs\/([\w-]+)\/read$"#, true, Some(Port::OpsRead)),
     ("GET", r#"^\/api\/orgs\/([\w-]+)\/projects\/([\w-]+)\/support$"#, true, Some(Port::SupportGet)),
     ("PUT", r#"^\/api\/orgs\/([\w-]+)\/projects\/([\w-]+)\/support$"#, true, Some(Port::SupportSet)),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/reports\/pdf$"#, true, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/reports\/pdf$"#, true, Some(Port::ReportsPdf)),
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/scripts\/run$"#, false, None),
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/workflows\/([\w.:-]+)\/run$"#, false, None),
     ("GET", r#"^\/api\/orgs\/([\w-]+)\/tokens$"#, true, None),
@@ -590,10 +593,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_pattern_compiles_and_177_are_ported() {
+    fn every_pattern_compiles_and_178_are_ported() {
         let r = compile().unwrap();
         assert_eq!(r.len(), 204);
-        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 177);
+        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 178);
         let set_role = r.iter().find(|x| x.port == Some(Port::SetRole)).unwrap();
         assert_eq!(
             set_role.captures("/api/orgs/7/members/u-1"),
