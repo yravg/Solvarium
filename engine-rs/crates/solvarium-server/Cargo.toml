@@ -11,12 +11,16 @@ publish.workspace = true
 name = "solvarium-server"
 path = "src/main.rs"
 
+[[bin]]
+name = "solvarium-bridge"
+path = "src/bin/solvarium-bridge.rs"
+
 [lints]
 workspace = true
 
 [dependencies]
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "sync", "time", "io-util", "process"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "sync", "time", "io-util", "io-std", "process"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 rusqlite = { version = "0.43", features = ["bundled"] }
 postgres = "0.19"
