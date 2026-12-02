@@ -427,6 +427,7 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
         | Port::AiUsage
         | Port::AiChat) => crate::routes::ai::answer(app, p, ctx).await?,
         Port::RecreateLink => crate::routes::linksnap::answer(app, ctx).await?,
+        Port::ReportsPdf => crate::routes::pdf::answer(app, ctx, m).await?,
         p @ (Port::PlanGet
         | Port::PlanImport
         | Port::PlanToggle
