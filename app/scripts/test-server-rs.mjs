@@ -218,12 +218,13 @@ const one = (file, sql, arg) => { const d = new DatabaseSync(file); try { return
 async function fill(s, v) {
   if (typeof v === 'string') {
     let out = v;
-    for (const [all, kind, arg] of v.matchAll(/\{(mail:\w+|uid|org|session|sql):([^}]+)\}/g)) {
+    for (const [all, kind, arg] of v.matchAll(/\{(mail:\w+|uid|org|session|sql|kept):([^}]+)\}/g)) {
       let got;
       if (kind === 'session') got = s.jars[arg]?.get('sm_session');
       else if (kind === 'uid') got = one(s.db, 'SELECT id FROM users WHERE email = ?', arg)?.id;
       else if (kind === 'org') got = one(s.db, 'SELECT id FROM accounts WHERE name = ? ORDER BY id DESC', arg)?.id;
       else if (kind === 'sql') got = Object.values(q(s.db, arg)[0] || {})[0] ?? undefined;
+      else if (kind === 'kept') { const [k, ...p] = arg.split('.'); try { got = p.reduce((o, f) => o?.[f], JSON.parse(s.kept?.[k]?.raw?.toString('utf8') || '{}')); } catch {} }
       else for (let i = 0; i < 50 && got === undefined; i++) { got = (MAIL[kind.slice(5)].exec(lastMail(s, arg) || '') || [])[1]; if (got === undefined) await sleep(40); }
       out = out.replace(all, got === undefined ? '<missing>' : String(got));
     }

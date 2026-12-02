@@ -385,9 +385,12 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
         Port::InboundMail | Port::InboundInbox | Port::InboundTake => {
             crate::inbound::answer(app, port, ctx, m).await?
         }
-        Port::ConnectorList | Port::ConnectorSave | Port::ConnectorRemove => {
-            crate::connectors::answer(app, port, ctx, m).await?
-        }
+        Port::ConnectorList
+        | Port::ConnectorSave
+        | Port::ConnectorRemove
+        | Port::ExtRuns
+        | Port::ExtRunNow
+        | Port::TriggerExtensions => crate::connectors::answer(app, port, ctx, m).await?,
         Port::TriggerFire | Port::TriggerList | Port::TriggerTake => {
             crate::triggers::answer(app, port, ctx, m).await?
         }
@@ -428,6 +431,7 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
         | Port::AiChat) => crate::routes::ai::answer(app, p, ctx).await?,
         Port::RecreateLink => crate::routes::linksnap::answer(app, ctx).await?,
         Port::ReportsPdf => crate::routes::pdf::answer(app, ctx, m).await?,
+        Port::Scripts(op) => crate::routes::scripts::answer(app, op, ctx, m).await?,
         p @ (Port::PlanGet
         | Port::PlanImport
         | Port::PlanToggle

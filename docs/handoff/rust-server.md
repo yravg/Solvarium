@@ -3,13 +3,12 @@
 ## Continue prompt
 
 ```
-Repo: SchedMate_AIRLSchedulingEngine (Solvarium). Branch: main (slices 0 through 10 are landed on main; 178 of 204 routes ported, 26 left).
+Repo: SchedMate_AIRLSchedulingEngine (Solvarium). Branch: main (slices 0 through 11 are landed on main; 187 of 204 routes ported, 17 left).
 Read first: CLAUDE.md, server/CLAUDE.md, docs/roadmap/rust-server.md, this file, .claude/skills/rust-dev/SKILL.md,
 engine-rs/crates/solvarium-server/src/pipeline.rs, src/handlers.rs, src/routes.rs, src/jsvalue.rs, src/outbound.rs,
 app/scripts/test-server-rs.mjs, app/scripts/server-rs/*.mjs.
 Next step: the first open slice in the roadmap table that no worker holds (node tools/coord.mjs status shows the claims):
-11 (scripts + sandbox + tokens + openapi + 3 connector run routes), 12 (mcp + engine + spider + transport + cli),
-13 (PostgreSQL backend), 14 (bridge/). Per slice: a Port per route in routes.rs, one arm per module at the end of
+12 (mcp + engine + spider + transport + cli), 13 (PostgreSQL backend), 14 (bridge/). Per slice: a Port per route in routes.rs, one arm per module at the end of
 handlers::answer, the module in its own file, a scenario file app/scripts/server-rs/<nn>-<area>.mjs (happy path, every
 refusal, a cross read through the shared database), JSON through crate::jsvalue, calls out through crate::outbound.
 Checks that must pass: from engine-rs/: cargo fmt -p solvarium-server --check, cargo clippy -p solvarium-server
@@ -23,7 +22,7 @@ Orca run (run_941209dfd51e); the run is a convenience, the repo holds every fact
 
 ## Status
 
-Slices 0 through 10 are done and on `main` (178 of 204 routes ported; 26 left). Slices 11 through 14 remain open.
+Slices 0 through 11 are done and on `main` (187 of 204 routes ported; 17 left). Slices 12 through 14 remain open.
 
 | Slice | State | Commit | Evidence |
 |---|---|---|---|
@@ -39,8 +38,8 @@ Slices 0 through 10 are done and on `main` (178 of 204 routes ported; 26 left). 
 | 7 collab + community + challenge (36 of 38; community sync routes stay 501, see Open decisions) | done, on main | 782073c1f | gate 999 steps, 0 FAIL, only GAP the slice 4 callback; not ported 81 of 204; cargo test 88 passed, clippy/doc/fmt clean; SSE stream + 25 s ping + live record/audit/change/comment/presence events verified; `gen-server-rs-data.mjs --check` in gate; crossRead jar-label collision fixed in `03-account.mjs` and `05-operator.mjs` |
 | 8 share + clientLink + extensions + publicStore + tenantHost (38 routes) | done, on main | 0b5f68ce4 | gate 1,117 steps, 1,116 compared, 0 FAIL, only GAP the slice 4 callback; not ported 43 of 204; cargo test 96 passed, clippy/doc/fmt clean; Node suites `test:server-tenants`, `test:server-ext`, `test:client-link`, `test:plg-public-store`, `test:plg-store-public`, `test:server-isolation` all green |
 | 9 ai + chat + chat ledger + recreate, and the pay sandbox (16 routes) | done, on main | 5bf16f30c | `SERVER_RS_STRICT=1` gate 1,189 steps, 1,189 compared, 0 GAP, 0 FAIL (closed slice 4 Xendit credit-pack GAP); not ported 27 of 204; cargo test 99 passed, clippy/doc/fmt clean; Node suites `test:server-ai`, `test:server-chat` (147/147), `test:server-isolation` green |
-| 10 pdf (1 route) | done, on main | next | `SERVER_RS_STRICT=1` gate 1,194 steps, 1,194 compared, 0 GAP, 0 FAIL; not ported 26 of 204; cargo test 100 passed, clippy/doc/fmt clean; `test:ci-suites` + `test:server-isolation` green |
-| 11 scripts, tokens, openapi, sandbox + 3 connector run routes (9 routes) | open | | |
+| 10 pdf (1 route) | done, on main | ecb99e39d | `SERVER_RS_STRICT=1` gate 1,194 steps, 1,194 compared, 0 GAP, 0 FAIL; not ported 26 of 204; cargo test 100 passed, clippy/doc/fmt clean; `test:ci-suites` + `test:server-isolation` green |
+| 11 scripts, tokens, openapi, sandbox + 3 connector run routes (9 routes) | done, on main | next | `SERVER_RS_STRICT=1` gate 1,245 steps, 1,245 compared, 0 GAP, 0 FAIL; not ported 17 of 204; `gen-server-rs-data.mjs --check` PASS (`openapi.json` synced); cargo test 101 passed, clippy/doc/fmt clean; `test:plg-connectors` (55/55) green |
 | 12 to 14 | open | | docs/roadmap/rust-server.md |
 
 ## Open decisions (owner)
