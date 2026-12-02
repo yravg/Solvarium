@@ -674,8 +674,11 @@ impl Auth {
 
     /// `orgsOf(user)`: every organisation of the user with role, plan and trial end, as a JSON array.
     pub async fn orgs_of(&self, db: &Db, user: &User) -> R<String> {
-        let q = r#"SELECT o.id, o.name, m.role, o.plan_tier AS plan, o.trial_ends_at AS "trialEndsAt" FROM members m JOIN accounts o ON o.id = m.account_id WHERE m.user_id = ? ORDER BY o.name"#;
-        Ok(array(&db.all(q, vec![text(&user.id)]).await?))
+        let q = format!(
+            r#"SELECT o.id, o.name, m.role, o.plan_tier AS plan, o.trial_ends_at AS "trialEndsAt" FROM members m JOIN accounts o ON o.id = m.account_id WHERE m.user_id = ? ORDER BY o.name{}"#,
+            db.bin()
+        );
+        Ok(array(&db.all(&q, vec![text(&user.id)]).await?))
     }
 
     /// `roleIn(userId, orgId)` with the organisation already as `Number(orgId)`.
@@ -697,8 +700,11 @@ impl Auth {
         if self.role(db, &user.id, org_id).await?.is_none() {
             return http(404, NO_ORG);
         }
-        let q = r#"SELECT u.id, u.email, u.name, m.role, u.last_login_at AS "lastLoginAt", m.deactivated_at AS "deactivatedAt" FROM members m JOIN users u ON u.id = m.user_id WHERE m.account_id = ? ORDER BY u.email"#;
-        Ok(array(&db.all(q, vec![text(org_id)]).await?))
+        let q = format!(
+            r#"SELECT u.id, u.email, u.name, m.role, u.last_login_at AS "lastLoginAt", m.deactivated_at AS "deactivatedAt" FROM members m JOIN users u ON u.id = m.user_id WHERE m.account_id = ? ORDER BY u.email{}"#,
+            db.bin()
+        );
+        Ok(array(&db.all(&q, vec![text(org_id)]).await?))
     }
 
     /// `pendingInvites(user, orgId)`.
@@ -706,9 +712,12 @@ impl Auth {
         if self.role(db, &user.id, org_id).await?.is_none() {
             return http(404, NO_ORG);
         }
-        let q = r#"SELECT email, role, expires_at AS "expiresAt" FROM invites WHERE account_id = ? AND accepted_at IS NULL AND expires_at > ? ORDER BY email"#;
+        let q = format!(
+            r#"SELECT email, role, expires_at AS "expiresAt" FROM invites WHERE account_id = ? AND accepted_at IS NULL AND expires_at > ? ORDER BY email{}"#,
+            db.bin()
+        );
         Ok(array(
-            &db.all(q, vec![num(org_id), text(&self.iso(0))]).await?,
+            &db.all(&q, vec![num(org_id), text(&self.iso(0))]).await?,
         ))
     }
 
@@ -1161,6 +1170,9 @@ pub fn demo_refusal(env: &crate::config::Env) -> Option<&'static str> {
 pub async fn seed_demo_users(db: &Db, env: &crate::config::Env) -> R<Option<&'static str>> {
     if env.get("SOLV_DEMO_USERS").map(String::as_str) != Some("1") {
         return Ok(None);
+    }
+    if db.dialect() != "sqlite" {
+        return Ok(Some("database is not SQLite"));
     }
     if let Some(r) = demo_refusal(env) {
         return Ok(Some(r));

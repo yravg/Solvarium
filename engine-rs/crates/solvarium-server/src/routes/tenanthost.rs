@@ -104,7 +104,7 @@ fn set(t: &crate::db::Tx<'_>, c: &Caller, base: &str, value: Option<&JsValue>) -
         "UPDATE accounts SET subdomain = ? WHERE id = ?",
         &[v, c.onum()],
     ) {
-        if e.to_string().contains("UNIQUE constraint failed") {
+        if e.is_unique() {
             return Err(http(409, "This workspace address is taken."));
         }
         return Err(Oops::from(e));

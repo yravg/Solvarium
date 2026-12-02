@@ -251,7 +251,8 @@ fn summary(t: &Tx<'_>, period: &str, date: Option<&str>, now: i64) -> R<Summary>
         .map_or(today, str::to_string);
     let from = add_days(&date, 1 - span)?;
     let mut tenants = vec![];
-    for a in t.all("SELECT id, name FROM accounts ORDER BY name", &[])? {
+    let q = format!("SELECT id, name FROM accounts ORDER BY name{}", t.bin());
+    for a in t.all(&q, &[])? {
         let id = a.get("id").cloned().unwrap_or(SqlValue::Null);
         let mut row = vec![
             ("id".into(), JsValue::sql(&id)),
