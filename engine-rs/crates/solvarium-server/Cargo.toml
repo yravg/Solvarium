@@ -19,6 +19,7 @@ axum = { version = "0.8", default-features = false, features = ["http1", "tokio"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "sync", "time", "io-util", "process"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 rusqlite = { version = "0.43", features = ["bundled"] }
+postgres = "0.19"
 flate2 = "1"
 http-body-util = { version = "0.1", features = ["channel"] }
 socket2 = "0.6"

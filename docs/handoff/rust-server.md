@@ -3,12 +3,11 @@
 ## Continue prompt
 
 ```
-Repo: SchedMate_AIRLSchedulingEngine (Solvarium). Branch: main (slices 0 through 12 are landed on main; 202 of 204 routes ported, only the 2 owner-decision community sync routes remain 501).
+Repo: SchedMate_AIRLSchedulingEngine (Solvarium). Branch: main (slices 0 through 13 are landed on main; 202 of 204 routes ported, only the 2 owner-decision community sync routes remain 501).
 Read first: CLAUDE.md, server/CLAUDE.md, docs/roadmap/rust-server.md, this file, .claude/skills/rust-dev/SKILL.md,
 engine-rs/crates/solvarium-server/src/pipeline.rs, src/handlers.rs, src/routes.rs, src/jsvalue.rs, src/outbound.rs,
 app/scripts/test-server-rs.mjs, app/scripts/server-rs/*.mjs.
-Next step: the first open slice in the roadmap table that no worker holds (node tools/coord.mjs status shows the claims):
-13 (PostgreSQL backend), 14 (bridge/). Per slice: a Port per route in routes.rs, one arm per module at the end of
+Next step: slice 14 (bridge/) and live PostgreSQL run of app/scripts/test-server-rs-pg.mjs on a host with DATABASE_URL=postgres://... . Per slice: a Port per route in routes.rs, one arm per module at the end of
 handlers::answer, the module in its own file, a scenario file app/scripts/server-rs/<nn>-<area>.mjs (happy path, every
 refusal, a cross read through the shared database), JSON through crate::jsvalue, calls out through crate::outbound.
 Checks that must pass: from engine-rs/: cargo fmt -p solvarium-server --check, cargo clippy -p solvarium-server
@@ -22,7 +21,7 @@ Orca run (run_941209dfd51e); the run is a convenience, the repo holds every fact
 
 ## Status
 
-Slices 0 through 12 are done and on `main` (202 of 204 routes ported; only the 2 owner-decision community sync routes stay 501). Slices 13 and 14 remain open.
+Slices 0 through 13 are done and on `main` (202 of 204 routes ported; only the 2 owner-decision community sync routes stay 501; live PostgreSQL gate run pending a PostgreSQL host). Slice 14 (`server/bridge/`) remains open.
 
 | Slice | State | Commit | Evidence |
 |---|---|---|---|
@@ -40,8 +39,8 @@ Slices 0 through 12 are done and on `main` (202 of 204 routes ported; only the 2
 | 9 ai + chat + chat ledger + recreate, and the pay sandbox (16 routes) | done, on main | 5bf16f30c | `SERVER_RS_STRICT=1` gate 1,189 steps, 1,189 compared, 0 GAP, 0 FAIL (closed slice 4 Xendit credit-pack GAP); not ported 27 of 204; cargo test 99 passed, clippy/doc/fmt clean; Node suites `test:server-ai`, `test:server-chat` (147/147), `test:server-isolation` green |
 | 10 pdf (1 route) | done, on main | ecb99e39d | `SERVER_RS_STRICT=1` gate 1,194 steps, 1,194 compared, 0 GAP, 0 FAIL; not ported 26 of 204; cargo test 100 passed, clippy/doc/fmt clean; `test:ci-suites` + `test:server-isolation` green |
 | 11 scripts, tokens, openapi, sandbox + 3 connector run routes (9 routes) | done, on main | 7030959ad | `SERVER_RS_STRICT=1` gate 1,245 steps, 1,245 compared, 0 GAP, 0 FAIL; not ported 17 of 204; `gen-server-rs-data.mjs --check` PASS (`openapi.json` synced); cargo test 101 passed, clippy/doc/fmt clean; `test:plg-connectors` (55/55) green |
-| 12 cli local-only + transport + engine + spider + mcp (15 routes) | done, on main | next | `SERVER_RS_STRICT=1` gate 1,307 steps, 1,307 compared, 0 GAP, 0 FAIL; not ported 2 of 204 (owner-decision community sync routes only); cargo test 103 passed, clippy/doc/fmt clean; `test-spider-server` & `test-mcp` (83/83) green |
-| 13 PostgreSQL backend | open | | docs/roadmap/rust-server.md |
+| 12 cli local-only + transport + engine + spider + mcp (15 routes) | done, on main | b451df552 | `SERVER_RS_STRICT=1` gate 1,307 steps, 1,307 compared, 0 GAP, 0 FAIL; not ported 2 of 204 (owner-decision community sync routes only); cargo test 103 passed, clippy/doc/fmt clean; `test-spider-server` & `test-mcp` (83/83) green |
+| 13 PostgreSQL backend (`db.rs`, `.pg.sql` twins, advisory lock, `test-server-rs-pg.mjs`) | code done, live PG run pending host | next | cargo test 105 passed (unit tests for `to_pg`, `database_target`, `is_unique`, `.pg.sql` twin selection); clippy/doc/fmt clean; `SERVER_RS_STRICT=1` SQLite gate 1,307/1,307 PASS; `test-server-rs-pg.mjs` skips cleanly without `DATABASE_URL` (not run against a live PostgreSQL instance because Docker/Postgres was not running locally) |
 | 14 bridge/ | open | | docs/roadmap/rust-server.md |
 
 ## Open decisions (owner)
