@@ -400,6 +400,11 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
         | Port::HookAdd
         | Port::HookDelete => crate::publicapi::answer(app, port, ctx, m).await?,
         Port::Folders(op) => crate::routes::folders::answer(app, op, ctx, m).await?,
+        Port::Share => crate::routes::share::answer(app, ctx, m).await?,
+        Port::ClientLink(op) => crate::routes::clientlink::answer(app, op, ctx, m).await?,
+        Port::Ext(op) => crate::routes::extensions::answer(app, op, ctx, m).await?,
+        Port::Store(op) => crate::routes::publicstore::answer(app, op, ctx, m).await?,
+        Port::Tenant(op) => crate::routes::tenanthost::answer(app, op, ctx, m).await?,
         p @ (Port::PlanGet
         | Port::PlanImport
         | Port::PlanToggle

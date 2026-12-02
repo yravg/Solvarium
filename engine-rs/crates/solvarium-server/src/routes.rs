@@ -9,8 +9,14 @@
 use crate::hardening::js_regex;
 use regex::bytes::Regex;
 
+pub mod clientlink;
+pub mod extensions;
 pub mod folders;
+pub mod plugins;
+pub mod publicstore;
 pub mod records;
+pub mod share;
+pub mod tenanthost;
 
 /// The routes answered in Rust.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -215,6 +221,16 @@ pub enum Port {
     HookDelete,
     /// project folders (`server/folders.mjs`, slice 2)
     Folders(folders::Op),
+    /// POST /api/orgs/:org/reports/share (`server/share.mjs`, slice 8)
+    Share,
+    /// client review links (`server/clientLink.mjs`, slice 8)
+    ClientLink(clientlink::Op),
+    /// the org extension store, policy and kill list (`server/extensions.mjs`, slice 8)
+    Ext(extensions::Op),
+    /// the public extension store (`server/publicStore.mjs`, slice 8)
+    Store(publicstore::Op),
+    /// the workspace address (`server/tenantHost.mjs`, slice 8)
+    Tenant(tenanthost::Op),
     /// GET /api/orgs/:id/plan (plans.mjs)
     PlanGet,
     /// POST /api/orgs/:id/plan/import
@@ -347,42 +363,42 @@ pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 204] = [
     ("PUT", r#"^\/api\/(agents\/cli(\/.*)?|fs\/(pick-folder|grants|list|read))$"#, false, None),
     ("DELETE", r#"^\/api\/(agents\/cli(\/.*)?|fs\/(pick-folder|grants|list|read))$"#, false, None),
     ("GET", r#"^\/v1\/apps\/release_info$"#, false, Some(Port::ReleaseInfo)),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/extensions$"#, true, None),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/extensions\/policy$"#, true, None),
-    ("PUT", r#"^\/api\/orgs\/([\w-]+)\/extensions\/policy$"#, true, None),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/extensions\/updates$"#, true, None),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/versions$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/versions$"#, true, None),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/versions\/([\w.-]+)$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/deploy$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/rollback$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/fork$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/restore$"#, true, None),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/export$"#, true, None),
-    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)$"#, true, None),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/storage\/([\w.:-]{1,80})$"#, true, None),
-    ("PUT", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/storage\/([\w.:-]{1,80})$"#, true, None),
-    ("GET", r#"^\/api\/extensions\/kill-list$"#, true, None),
-    ("POST", r#"^\/api\/extensions\/kill-list$"#, true, None),
-    ("DELETE", r#"^\/api\/extensions\/kill-list\/([a-z0-9-]+\.[a-z0-9.-]+)$"#, true, None),
-    ("GET", r#"^\/api\/store\/me$"#, true, None),
-    ("PUT", r#"^\/api\/store\/me$"#, true, None),
-    ("PUT", r#"^\/api\/store\/authors\/([a-z0-9-]+)\/verified$"#, true, None),
-    ("POST", r#"^\/api\/store\/submissions$"#, true, None),
-    ("GET", r#"^\/api\/store\/submissions$"#, true, None),
-    ("GET", r#"^\/api\/store\/review$"#, true, None),
-    ("POST", r#"^\/api\/store\/submissions\/(\d+)\/review$"#, true, None),
-    ("GET", r#"^\/api\/store\/listings$"#, true, None),
-    ("GET", r#"^\/api\/store\/listings\/([a-z0-9-]+\.[a-z0-9.-]+)$"#, true, None),
-    ("GET", r#"^\/api\/store\/listings\/([a-z0-9-]+\.[a-z0-9.-]+)\/versions\/([\w.-]+)$"#, true, None),
-    ("POST", r#"^\/api\/store\/listings\/([a-z0-9-]+\.[a-z0-9.-]+)\/ratings$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/store\/install$"#, true, None),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/store\/updates$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/reports\/share$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/client-link$"#, true, None),
-    ("GET", r#"^\/api\/client-link\/([A-Za-z0-9]+)\/comments$"#, false, None),
-    ("POST", r#"^\/api\/client-link\/([A-Za-z0-9]+)\/comments$"#, false, None),
-    ("GET", r#"^\/r\/([A-Za-z0-9]+)$"#, false, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/extensions$"#, true, Some(Port::Ext(extensions::Op::List))),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/extensions\/policy$"#, true, Some(Port::Ext(extensions::Op::Policy))),
+    ("PUT", r#"^\/api\/orgs\/([\w-]+)\/extensions\/policy$"#, true, Some(Port::Ext(extensions::Op::SetPolicy))),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/extensions\/updates$"#, true, Some(Port::Ext(extensions::Op::Updates))),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/versions$"#, true, Some(Port::Ext(extensions::Op::Versions))),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/versions$"#, true, Some(Port::Ext(extensions::Op::CreateVersion))),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/versions\/([\w.-]+)$"#, true, Some(Port::Ext(extensions::Op::Version))),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/deploy$"#, true, Some(Port::Ext(extensions::Op::Deploy))),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/rollback$"#, true, Some(Port::Ext(extensions::Op::Rollback))),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/fork$"#, true, Some(Port::Ext(extensions::Op::Fork))),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/restore$"#, true, Some(Port::Ext(extensions::Op::Restore))),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/export$"#, true, Some(Port::Ext(extensions::Op::Export))),
+    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)$"#, true, Some(Port::Ext(extensions::Op::Remove))),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/storage\/([\w.:-]{1,80})$"#, true, Some(Port::Ext(extensions::Op::GetData))),
+    ("PUT", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/storage\/([\w.:-]{1,80})$"#, true, Some(Port::Ext(extensions::Op::PutData))),
+    ("GET", r#"^\/api\/extensions\/kill-list$"#, true, Some(Port::Ext(extensions::Op::KillList))),
+    ("POST", r#"^\/api\/extensions\/kill-list$"#, true, Some(Port::Ext(extensions::Op::Kill))),
+    ("DELETE", r#"^\/api\/extensions\/kill-list\/([a-z0-9-]+\.[a-z0-9.-]+)$"#, true, Some(Port::Ext(extensions::Op::Unkill))),
+    ("GET", r#"^\/api\/store\/me$"#, true, Some(Port::Store(publicstore::Op::Me))),
+    ("PUT", r#"^\/api\/store\/me$"#, true, Some(Port::Store(publicstore::Op::SaveAuthor))),
+    ("PUT", r#"^\/api\/store\/authors\/([a-z0-9-]+)\/verified$"#, true, Some(Port::Store(publicstore::Op::Verify))),
+    ("POST", r#"^\/api\/store\/submissions$"#, true, Some(Port::Store(publicstore::Op::Submit))),
+    ("GET", r#"^\/api\/store\/submissions$"#, true, Some(Port::Store(publicstore::Op::Mine))),
+    ("GET", r#"^\/api\/store\/review$"#, true, Some(Port::Store(publicstore::Op::Queue))),
+    ("POST", r#"^\/api\/store\/submissions\/(\d+)\/review$"#, true, Some(Port::Store(publicstore::Op::Review))),
+    ("GET", r#"^\/api\/store\/listings$"#, true, Some(Port::Store(publicstore::Op::Listings))),
+    ("GET", r#"^\/api\/store\/listings\/([a-z0-9-]+\.[a-z0-9.-]+)$"#, true, Some(Port::Store(publicstore::Op::Listing))),
+    ("GET", r#"^\/api\/store\/listings\/([a-z0-9-]+\.[a-z0-9.-]+)\/versions\/([\w.-]+)$"#, true, Some(Port::Store(publicstore::Op::Version))),
+    ("POST", r#"^\/api\/store\/listings\/([a-z0-9-]+\.[a-z0-9.-]+)\/ratings$"#, true, Some(Port::Store(publicstore::Op::Rate))),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/store\/install$"#, true, Some(Port::Store(publicstore::Op::Install))),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/store\/updates$"#, true, Some(Port::Store(publicstore::Op::Updates))),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/reports\/share$"#, true, Some(Port::Share)),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/client-link$"#, true, Some(Port::ClientLink(clientlink::Op::Create))),
+    ("GET", r#"^\/api\/client-link\/([A-Za-z0-9]+)\/comments$"#, false, Some(Port::ClientLink(clientlink::Op::List))),
+    ("POST", r#"^\/api\/client-link\/([A-Za-z0-9]+)\/comments$"#, false, Some(Port::ClientLink(clientlink::Op::Comment))),
+    ("GET", r#"^\/r\/([A-Za-z0-9]+)$"#, false, Some(Port::ClientLink(clientlink::Op::Page))),
     ("GET", r#"^\/api\/ops\/security$"#, true, Some(Port::OpsSecurity)),
     ("GET", r#"^\/api\/orgs\/([\w-]+)\/comments$"#, true, Some(Port::Comments)),
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/comments$"#, true, Some(Port::CommentAdd)),
@@ -422,8 +438,8 @@ pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 204] = [
     ("POST", r#"^\/api\/community\/release-notes\/sync$"#, true, None),
     ("GET", r#"^\/api\/community\/test-it$"#, true, Some(Port::CmTestIt)),
     ("PUT", r#"^\/api\/community\/test-it$"#, true, Some(Port::CmTestItSet)),
-    ("GET", r#"^\/api\/tenant$"#, false, None),
-    ("PUT", r#"^\/api\/orgs\/([\w-]+)\/subdomain$"#, true, None),
+    ("GET", r#"^\/api\/tenant$"#, false, Some(Port::Tenant(tenanthost::Op::Info))),
+    ("PUT", r#"^\/api\/orgs\/([\w-]+)\/subdomain$"#, true, Some(Port::Tenant(tenanthost::Op::Set))),
     ("GET", r#"^\/api\/v1\/orgs\/([\w-]+)\/schedules$"#, false, Some(Port::V1Schedules)),
     ("GET", r#"^\/api\/v1\/orgs\/([\w-]+)\/schedules\/([\w.:-]+)$"#, false, Some(Port::V1Schedule)),
     ("GET", r#"^\/api\/v1\/orgs\/([\w-]+)\/schedules\/([\w.:-]+)\/alerts$"#, false, Some(Port::V1Alerts)),
@@ -506,10 +522,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_pattern_compiles_and_123_are_ported() {
+    fn every_pattern_compiles_and_161_are_ported() {
         let r = compile().unwrap();
         assert_eq!(r.len(), 204);
-        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 123);
+        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 161);
         let set_role = r.iter().find(|x| x.port == Some(Port::SetRole)).unwrap();
         assert_eq!(
             set_role.captures("/api/orgs/7/members/u-1"),
