@@ -30,7 +30,7 @@ Checks that must pass:
 | `docs/references/psplib-bounds.json` updated from RCPLIB v2.4 | done | 2,040 instances, 1,686 proven optima, 0 `lb > ub` |
 | CP-SAT exact proofs on j30, j60, sD and job shop | done | j30 476/480, j60 410/480, sD 72/390, JSP 48/88 proven; every proof equals the published value |
 | Competitive standing | **upgraded** | Ahead of DBGA/Valls/SS on j60 (10.67); ahead of Valls/SS/Alcaraz on j120 (31.08); ahead of GA/SS/EM on CV 50k (143.68) and sD 1k/5k/50k (99.63/95.40/93.32); behind GANS (10.48 / 30.42) |
-| MCP exposure (`solv.plan.solve engine:auto`) / wiring into app or WASM | open (not decided) | `solve_auto` is ready in `solvarium-rcpsp`; app wiring awaits owner decision |
+| MCP exposure (`sol_engine_solve`, `engine.solve`) & WASM/app wiring (`solve_rcpsp_auto`, `engineApi.rcpspAuto`) | **done** | `solvarium-wasm` 5/5 tests, `test-mcp.mjs` 84/84 pass, live Chromium WASM + `/mcp` E2E verified (0 page errors) |
 
 ## Open decisions (recommendation first)
 

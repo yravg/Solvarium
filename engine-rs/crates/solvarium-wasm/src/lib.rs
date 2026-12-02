@@ -425,6 +425,44 @@ mod tests {
         assert!(super::xlg("parseDuration", r#"["3hm"]"#).contains("not a duration: 3hm"));
         assert!(super::xlg("nope", "[]").contains(r#""unsupported":true"#));
     }
+
+    #[test]
+    fn solve_rcpsp_auto_routes_disjunctive_and_cumulative() {
+        let jsp = serde_json::json!({
+            "resources": [{"id": "M0", "cap": 1}, {"id": "M1", "cap": 1}],
+            "activities": [
+                {"id": "A1", "dur": 3, "preds": [], "req": {"M0": 1}},
+                {"id": "A2", "dur": 2, "preds": [{"id": "A1"}], "req": {"M1": 1}},
+                {"id": "B1", "dur": 2, "preds": [], "req": {"M1": 1}},
+                {"id": "B2", "dur": 3, "preds": [{"id": "B1"}], "req": {"M0": 1}}
+            ],
+            "schedules": 200,
+            "seed": 12
+        });
+        let out: serde_json::Value =
+            serde_json::from_str(&super::solve_rcpsp_auto(&jsp.to_string())).expect("json");
+        assert_eq!(out["ok"], true);
+        assert_eq!(out["engine"], "jsp-tabu");
+        assert_eq!(out["verified"], true);
+        assert_eq!(out["makespan"], 6);
+
+        let cum = serde_json::json!({
+            "resources": [{"id": "R1", "cap": 2}],
+            "activities": [
+                {"id": "T1", "dur": 3, "preds": [], "req": {"R1": 2}},
+                {"id": "T2", "dur": 3, "preds": [], "req": {"R1": 2}}
+            ],
+            "schedules": 100,
+            "seed": 12
+        });
+        let out2: serde_json::Value =
+            serde_json::from_str(&super::solve_rcpsp_auto(&cum.to_string())).expect("json");
+        assert_eq!(out2["ok"], true);
+        assert_eq!(out2["engine"], "rcpsp-dbga");
+        assert_eq!(out2["verified"], true);
+        assert_eq!(out2["makespan"], 6);
+        assert_eq!(out2["provenOptimal"], true);
+    }
 }
 
 /// RS-XLG.5: one Excel Gantt Studio core of `solvarium_xlg` by its JS name (`sequenceCheck`, `remapNames`, `evalNtp`) over the same JSON:
@@ -447,4 +485,217 @@ pub fn xlg(name: &str, input: &str) -> String {
             |out| json!({ "rows": [out] }),
         )
         .to_string()
+}
+
+#[wasm_bindgen]
+pub fn solve_rcpsp_auto(input: &str) -> String {
+    let parsed = match serde_json::from_str::<Value>(input) {
+        Ok(v) => v,
+        Err(e) => return refuse(format!("bad rcpsp input ({e})")).to_string(),
+    };
+    let Some(acts) = parsed.get("activities").and_then(Value::as_array) else {
+        return refuse("activities must be an array".to_owned()).to_string();
+    };
+    let Some(res_list) = parsed.get("resources").and_then(Value::as_array) else {
+        return refuse("resources must be an array".to_owned()).to_string();
+    };
+    if acts.is_empty() {
+        return refuse("no activities".to_owned()).to_string();
+    }
+    let k = res_list.len();
+    let mut res_idx = std::collections::HashMap::with_capacity(k);
+    let mut cap = Vec::with_capacity(k);
+    for (r, rv) in res_list.iter().enumerate() {
+        let Some(id) = rv.get("id").and_then(Value::as_str) else {
+            return refuse("resource missing id".to_owned()).to_string();
+        };
+        let Some(c) = rv.get("cap").and_then(Value::as_i64) else {
+            return refuse(format!("resource {id} cap must be an integer")).to_string();
+        };
+        if c < 0 {
+            return refuse(format!("resource {id} cap is negative")).to_string();
+        }
+        res_idx.insert(id.to_owned(), r);
+        cap.push(c);
+    }
+
+    let m = acts.len();
+    let n = m + 2;
+    let sink = n - 1;
+    let mut act_idx = std::collections::HashMap::with_capacity(m);
+    let mut act_ids = Vec::with_capacity(m);
+    let mut dur = vec![0i64; n];
+    let mut req = vec![0i64; n * k];
+    for (i, av) in acts.iter().enumerate() {
+        let Some(id) = av.get("id").and_then(Value::as_str) else {
+            return refuse("activity missing id".to_owned()).to_string();
+        };
+        let Some(d) = av.get("dur").and_then(Value::as_i64) else {
+            return refuse(format!("activity {id} dur must be an integer")).to_string();
+        };
+        if d < 0 {
+            return refuse(format!("activity {id} has negative duration")).to_string();
+        }
+        let node = i + 1;
+        act_idx.insert(id.to_owned(), node);
+        act_ids.push(id.to_owned());
+        dur[node] = d;
+        if let Some(rmap) = av.get("req").and_then(Value::as_object) {
+            for (rk, qv) in rmap {
+                let Some(&r) = res_idx.get(rk) else {
+                    continue;
+                };
+                let Some(q) = qv.as_i64() else {
+                    return refuse(format!("activity {id} req {rk} must be integer")).to_string();
+                };
+                if q < 0 || q > cap[r] {
+                    return refuse(format!("activity {id} req {rk} exceeds capacity")).to_string();
+                }
+                req[node * k + r] = q;
+            }
+        }
+    }
+
+    let mut pred = vec![Vec::new(); n];
+    let mut succ = vec![Vec::new(); n];
+    for (i, av) in acts.iter().enumerate() {
+        let node = i + 1;
+        if let Some(plist) = av.get("preds").and_then(Value::as_array) {
+            for pv in plist {
+                let pid = if let Some(s) = pv.as_str() {
+                    s
+                } else if let Some(s) = pv.get("id").and_then(Value::as_str) {
+                    if let Some(t) = pv.get("type").and_then(Value::as_str)
+                        && t != "FS"
+                    {
+                        return refuse(format!("non-FS link {t} requires day-grid engine"))
+                            .to_string();
+                    }
+                    if let Some(lag) = pv.get("lag").and_then(Value::as_i64)
+                        && lag != 0
+                    {
+                        return refuse("non-zero lag requires day-grid engine".to_owned())
+                            .to_string();
+                    }
+                    s
+                } else {
+                    continue;
+                };
+                let Some(&u) = act_idx.get(pid) else {
+                    continue;
+                };
+                if u == node {
+                    return refuse("self-loop in precedence".to_owned()).to_string();
+                }
+                if !succ[u].contains(&node) {
+                    succ[u].push(node);
+                    pred[node].push(u);
+                }
+            }
+        }
+    }
+    for node in 1..=m {
+        if pred[node].is_empty() {
+            succ[0].push(node);
+            pred[node].push(0);
+        }
+        if succ[node].is_empty() {
+            succ[node].push(sink);
+            pred[sink].push(node);
+        }
+    }
+
+    let inst = solvarium_rcpsp::Instance {
+        n,
+        k,
+        dur,
+        req,
+        cap,
+        succ,
+        pred,
+    };
+    let mut in_deg: Vec<usize> = inst.pred.iter().map(Vec::len).collect();
+    let mut q: Vec<usize> = (0..n).filter(|&i| in_deg[i] == 0).collect();
+    let mut seen = 0usize;
+    while let Some(u) = q.pop() {
+        seen += 1;
+        for &v in &inst.succ[u] {
+            in_deg[v] -= 1;
+            if in_deg[v] == 0 {
+                q.push(v);
+            }
+        }
+    }
+    if seen != n {
+        return refuse("cycle in precedence network".to_owned()).to_string();
+    }
+
+    let schedules = parsed
+        .get("schedules")
+        .and_then(Value::as_u64)
+        .unwrap_or(2_000)
+        .clamp(1, 200_000);
+    let seed = parsed.get("seed").and_then(Value::as_u64).unwrap_or(12) as u32;
+    let b = solvarium_rcpsp::bounds(&inst);
+    let opts = solvarium_rcpsp::SolverOpts {
+        seed,
+        schedules,
+        target: b.best,
+    };
+    let req_engine = parsed
+        .get("engine")
+        .and_then(Value::as_str)
+        .unwrap_or("auto");
+
+    let (engine_kind, reason, features, sol) = match req_engine {
+        "rcpsp-dbga" => (
+            solvarium_rcpsp::EngineKind::RcpspDbga,
+            "requested rcpsp-dbga engine",
+            solvarium_rcpsp::extract_features(&inst),
+            solvarium_rcpsp::Solver::new(&inst).solve(&opts),
+        ),
+        "jsp-tabu" if solvarium_rcpsp::is_disjunctive(&inst) => (
+            solvarium_rcpsp::EngineKind::JspTabu,
+            "requested jsp-tabu engine",
+            solvarium_rcpsp::extract_features(&inst),
+            solvarium_rcpsp::solve_jsp(&inst, &opts),
+        ),
+        _ => {
+            let a = solvarium_rcpsp::solve_auto(&inst, &opts);
+            (a.engine, a.reason, a.features, a.solution)
+        }
+    };
+
+    let verified = solvarium_rcpsp::verify(&inst, &sol.start) == Ok(sol.makespan);
+    let mut start_map = serde_json::Map::with_capacity(m);
+    let mut finish_map = serde_json::Map::with_capacity(m);
+    for (i, id) in act_ids.iter().enumerate() {
+        let node = i + 1;
+        let s = sol.start[node];
+        start_map.insert(id.clone(), json!(s));
+        finish_map.insert(id.clone(), json!(s + inst.dur[node]));
+    }
+    json!({
+        "ok": true,
+        "engine": engine_kind.as_str(),
+        "reason": reason,
+        "verified": verified,
+        "makespan": sol.makespan,
+        "lowerBound": b.best,
+        "cpm": b.cpm,
+        "provenOptimal": verified && sol.makespan == b.best,
+        "schedules": sol.schedules,
+        "schedulesToBest": sol.schedules_to_best,
+        "features": {
+            "n": features.n,
+            "k": features.k,
+            "networkComplexity": features.network_complexity,
+            "resourceFactor": features.resource_factor,
+            "unitCapShare": features.unit_cap_share,
+            "disjunctive": features.disjunctive,
+        },
+        "start": Value::Object(start_map),
+        "finish": Value::Object(finish_map),
+    })
+    .to_string()
 }

@@ -233,6 +233,8 @@ try {
   ok((await c('POST', M, rpc(1, 'ping'))).status === 401, 'signed out: 401');
   r = await c('POST', M + '?version=v1', rpc(2, 'tools/call', { name: 'sol_cpm_current', arguments: {} }), tok.token);
   ok(r.status === 200 && r.body.result && r.body.result.structuredContent.activities.length === N, 'a personal token reads the CPM of a saved version');
+  r = await c('POST', M + '?version=v1', rpc(201, 'tools/call', { name: 'sol_engine_solve', arguments: { opts: { engine: 'auto', schedules: 500, seed: 12 } } }), tok.token);
+  ok(r.status === 200 && r.body.result && !r.body.result.isError && r.body.result.structuredContent.verified === true && typeof r.body.result.structuredContent.engine === 'string' && r.body.result.structuredContent.activities.length === N, 'sol_engine_solve auto-selects an engine and returns a verified schedule');
   r = await c('POST', M + '?version=v1', rpc(3, 'tools/call', { name: 'sol_changes_propose', arguments: { [pArg]: { label: 'Longer drainage', edits: [{ activityId: EID, field: 'duration', after: 9 }] } } }), tok.token);
   ok(r.status === 200 && r.body.result.structuredContent.proposed, 'a planner token proposes (nothing is written on the server)');
   const rows = (await c('GET', `/api/orgs/${A}/audit?action=mcp`, null, ana)).body;

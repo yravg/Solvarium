@@ -289,6 +289,26 @@ ok(engineApi.createOptimizer(E.buildJ30(), { objective: 'time', seed: 1, iters: 
 delete globalThis.location; delete globalThis.localStorage;
 ok(engineApi.enabled(), 'Node default (no location, no localStorage): on');
 
+engineApi.flag = true;
+{
+  const jspProj = {
+    calendars: {},
+    resources: [{ id: 'M0', cap: 1 }, { id: 'M1', cap: 1 }],
+    activities: [
+      { id: 'A1', dur: 3, preds: [], req: { M0: 1 } },
+      { id: 'A2', dur: 2, preds: [{ id: 'A1', type: 'FS', lag: 0 }], req: { M1: 1 } },
+      { id: 'B1', dur: 2, preds: [], req: { M1: 1 } },
+      { id: 'B2', dur: 3, preds: [{ id: 'B1', type: 'FS', lag: 0 }], req: { M0: 1 } },
+    ],
+  };
+  const rJsp = engineApi.rcpspAuto(jspProj, { schedules: 200, seed: 12 });
+  ok(rJsp.ok && rJsp.engine === 'jsp-tabu' && rJsp.verified && rJsp.makespan === 6, `rcpspAuto disjunctive -> jsp-tabu (got ${rJsp.engine} mk=${rJsp.makespan})`);
+  const rCum = engineApi.rcpspAuto(E.buildJ30(), { schedules: 2000, seed: 12 });
+  ok(rCum.ok && rCum.engine === 'rcpsp-dbga' && rCum.verified && rCum.makespan === 43, `rcpspAuto j30 -> rcpsp-dbga optimum 43 (got ${rCum.engine} mk=${rCum.makespan})`);
+  const rCal = engineApi.rcpspAuto(E.buildConstruction(), { schedules: 500, seed: 12 });
+  ok(rCal.ok && rCal.engine === 'airl-opt' && rCal.verified && rCal.makespan > 0, `rcpspAuto calendar project -> airl-opt (got ${rCal.engine} mk=${rCal.makespan})`);
+}
+
 engineApi.flag = false;
 engineApi.cpm(E.buildConstruction());
 ok(engineApi.lastEngine === 'js' && engineApi.lastFallbackReason === null, 'flag off: JS');
