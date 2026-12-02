@@ -47,7 +47,14 @@ fn str_or_empty(v: Option<&JsValue>) -> String {
     }
 }
 
-fn append(t: &Tx<'_>, account: &SqlValue, user: &User, row: &JsValue, at: &str) -> R<Option<i64>> {
+/// `append(accountId, user, row)` (also `audit.systemAdd`): the id, `None` when the same ref was stored before.
+pub(crate) fn append(
+    t: &Tx<'_>,
+    account: &SqlValue,
+    user: &User,
+    row: &JsValue,
+    at: &str,
+) -> R<Option<i64>> {
     let lower = js::trim(&str_or_empty(action_of(row))).to_lowercase();
     let mut action = String::new();
     let mut run = false;
@@ -140,7 +147,13 @@ fn member(t: &Tx<'_>, user: &User, org: &SqlValue) -> R<()> {
     }
 }
 
-fn add(t: &Tx<'_>, user: &User, org: &SqlValue, body: &JsValue, clock: fn() -> i64) -> R<String> {
+fn add(
+    t: &Tx<'_>,
+    user: &User,
+    org: &SqlValue,
+    body: &JsValue,
+    clock: fn() -> i64,
+) -> R<(String, usize)> {
     member(t, user, org)?;
     if *body == JsValue::Null {
         return Err(E::Other(
@@ -165,13 +178,17 @@ fn add(t: &Tx<'_>, user: &User, org: &SqlValue, body: &JsValue, clock: fn() -> i
     let at = || migrate::iso_from_ms(clock());
     let Some(rows) = batch else {
         let id = append(t, org, user, body, &at())?;
-        return Ok(js::object_raw(vec![
-            (
-                "id".into(),
-                id.map_or_else(|| "null".into(), |i| i.to_string()),
-            ),
-            ("added".into(), "1".into()),
-        ]));
+        let n = usize::from(id.is_some());
+        return Ok((
+            js::object_raw(vec![
+                (
+                    "id".into(),
+                    id.map_or_else(|| "null".into(), |i| i.to_string()),
+                ),
+                ("added".into(), "1".into()),
+            ]),
+            n,
+        ));
     };
     if rows.len() > MAX_ROWS {
         return refuse(413, &format!("At most {MAX_ROWS} audit rows per request."));
@@ -186,10 +203,13 @@ fn add(t: &Tx<'_>, user: &User, org: &SqlValue, body: &JsValue, clock: fn() -> i
             None => skipped += 1,
         }
     }
-    Ok(js::object_raw(vec![
-        ("added".into(), added.to_string()),
-        ("skipped".into(), skipped.to_string()),
-    ]))
+    Ok((
+        js::object_raw(vec![
+            ("added".into(), added.to_string()),
+            ("skipped".into(), skipped.to_string()),
+        ]),
+        added,
+    ))
 }
 
 /// `parseInt(v, 10)`: leading space, a sign and the digits; `None` for NaN.
@@ -287,8 +307,16 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
         } else {
             jsvalue::parse(&ctx.raw_body).map_err(|e| Fail::Internal(e.to_string()))?
         };
+        let org_id = org.as_i64();
         // each row on its own (Node's db.get per row, no transaction)
-        app.db.call(move |t| add(t, &user, &org, &b, clock)).await?
+        let (out, added) = app.db.call(move |t| add(t, &user, &org, &b, clock)).await?;
+        if added > 0
+            && let Some(oid) = org_id
+        {
+            let ev = js::object_raw(vec![("added".into(), added.to_string())]);
+            crate::collab::publish(&crate::collab::Svc::of(app), oid, "audit", &ev, None).await;
+        }
+        out
     };
     Ok(Reply {
         status: 200,
