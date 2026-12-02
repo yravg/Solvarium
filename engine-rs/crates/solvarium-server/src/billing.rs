@@ -3,7 +3,7 @@
 //! `xendit.mjs`, `paddle.mjs`, `meta.mjs` and `common.mjs`, with the prices of `app/src/billing/plans.js`. The keys come from the
 //! environment, read on each request as Node does (`process.env`). A webhook verifies the raw body: the sandbox HMAC-SHA256 hex
 //! (`x-sandbox-signature`), the Xendit callback token (`x-callback-token`), the Paddle `ts=…;h1=…` signature over `ts:body`
-//! within 300 s (`paddle-signature`). Provider calls go through [`Transport`] (the real one is [`crate::outbound`] as fetch;
+//! within 300 s (`paddle-signature`). Provider calls go through `Transport` (the real one is [`crate::outbound`] as fetch;
 //! tests record). Not ported: the chat credit-pack callback on the Xendit URL (`chat/topup.mjs`) answers 501, and the dev pay
 //! sandbox (`SOLV_PAY_SANDBOX`, `chat/sandboxPay.mjs`) is off, so a sandbox checkout answers `checkoutUrl: null` as Node does
 //! without it.

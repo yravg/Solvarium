@@ -93,6 +93,78 @@ pub enum Port {
     ReleaseInfo,
     /// GET /api/ops/security (index.mjs, hardening.mjs posture)
     OpsSecurity,
+    /// GET /api/orgs/:id/comments (slice 7, collab.rs)
+    Comments,
+    /// POST /api/orgs/:id/comments
+    CommentAdd,
+    /// DELETE /api/orgs/:id/comments/:cid
+    CommentRemove,
+    /// GET /api/orgs/:id/feed
+    Feed,
+    /// GET /api/orgs/:id/access-requests
+    AccessRequests,
+    /// POST /api/orgs/:id/access-requests
+    AccessRequest,
+    /// POST /api/orgs/:id/access-requests/:rid/(approve|refuse)
+    AccessDecide,
+    /// GET /api/orgs/:id/presence
+    Presence,
+    /// POST /api/orgs/:id/presence
+    Heartbeat,
+    /// GET /api/orgs/:id/stream (server-sent events)
+    Stream,
+    /// GET /api/challenge (challenge.rs)
+    ChallengeList,
+    /// GET /api/challenge/:id/board
+    ChallengeBoard,
+    /// POST /api/challenge/:id/entries
+    ChallengeSubmit,
+    /// GET /api/community/me (community.rs)
+    CmMe,
+    /// GET /api/community/channels
+    CmChannels,
+    /// GET /api/community/posts
+    CmPosts,
+    /// POST /api/community/posts
+    CmPostAdd,
+    /// GET /api/community/posts/:id
+    CmPost,
+    /// POST /api/community/posts/:id
+    CmPostEdit,
+    /// POST /api/community/posts/:id/comments
+    CmComment,
+    /// POST /api/community/posts/:id/react
+    CmReact,
+    /// POST /api/community/posts/:id/accept
+    CmAccept,
+    /// PUT /api/community/posts/:id/status
+    CmStatus,
+    /// GET /api/community/subscriptions
+    CmSubs,
+    /// POST /api/community/subscriptions
+    CmSubscribe,
+    /// DELETE /api/community/subscriptions
+    CmUnsubscribe,
+    /// POST /api/community/reports
+    CmReport,
+    /// GET /api/community/notifications
+    CmNotes,
+    /// POST /api/community/notifications/read
+    CmNotesRead,
+    /// GET /api/community/mod/reports
+    CmModReports,
+    /// POST /api/community/posts/:id/mod
+    CmModPost,
+    /// POST /api/community/comments/:id/mod
+    CmModComment,
+    /// POST /api/community/reports/:id/resolve
+    CmResolve,
+    /// GET /api/community/audit
+    CmAudit,
+    /// GET /api/community/test-it
+    CmTestIt,
+    /// PUT /api/community/test-it
+    CmTestItSet,
     /// records and project access (`server/records.mjs`, slice 2)
     Records(records::Op),
     /// GET /api/orgs/:id/sso (slice 6, sso.rs)
@@ -312,44 +384,44 @@ pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 204] = [
     ("POST", r#"^\/api\/client-link\/([A-Za-z0-9]+)\/comments$"#, false, None),
     ("GET", r#"^\/r\/([A-Za-z0-9]+)$"#, false, None),
     ("GET", r#"^\/api\/ops\/security$"#, true, Some(Port::OpsSecurity)),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/comments$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/comments$"#, true, None),
-    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/comments\/(\d+)$"#, true, None),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/feed$"#, true, None),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/access-requests$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/access-requests$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/access-requests\/(\d+)\/(approve|refuse)$"#, true, None),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/presence$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/presence$"#, true, None),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/stream$"#, true, None),
-    ("GET", r#"^\/api\/challenge$"#, true, None),
-    ("GET", r#"^\/api\/challenge\/([a-z0-9]{1,20})\/board$"#, true, None),
-    ("POST", r#"^\/api\/challenge\/([a-z0-9]{1,20})\/entries$"#, true, None),
-    ("GET", r#"^\/api\/community\/me$"#, true, None),
-    ("GET", r#"^\/api\/community\/channels$"#, true, None),
-    ("GET", r#"^\/api\/community\/posts$"#, true, None),
-    ("POST", r#"^\/api\/community\/posts$"#, true, None),
-    ("GET", r#"^\/api\/community\/posts\/(\d+)$"#, true, None),
-    ("POST", r#"^\/api\/community\/posts\/(\d+)$"#, true, None),
-    ("POST", r#"^\/api\/community\/posts\/(\d+)\/comments$"#, true, None),
-    ("POST", r#"^\/api\/community\/posts\/(\d+)\/react$"#, true, None),
-    ("POST", r#"^\/api\/community\/posts\/(\d+)\/accept$"#, true, None),
-    ("PUT", r#"^\/api\/community\/posts\/(\d+)\/status$"#, true, None),
-    ("GET", r#"^\/api\/community\/subscriptions$"#, true, None),
-    ("POST", r#"^\/api\/community\/subscriptions$"#, true, None),
-    ("DELETE", r#"^\/api\/community\/subscriptions$"#, true, None),
-    ("POST", r#"^\/api\/community\/reports$"#, true, None),
-    ("GET", r#"^\/api\/community\/notifications$"#, true, None),
-    ("POST", r#"^\/api\/community\/notifications\/read$"#, true, None),
-    ("GET", r#"^\/api\/community\/mod\/reports$"#, true, None),
-    ("POST", r#"^\/api\/community\/posts\/(\d+)\/mod$"#, true, None),
-    ("POST", r#"^\/api\/community\/comments\/(\d+)\/mod$"#, true, None),
-    ("POST", r#"^\/api\/community\/reports\/(\d+)\/resolve$"#, true, None),
-    ("GET", r#"^\/api\/community\/audit$"#, true, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/comments$"#, true, Some(Port::Comments)),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/comments$"#, true, Some(Port::CommentAdd)),
+    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/comments\/(\d+)$"#, true, Some(Port::CommentRemove)),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/feed$"#, true, Some(Port::Feed)),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/access-requests$"#, true, Some(Port::AccessRequests)),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/access-requests$"#, true, Some(Port::AccessRequest)),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/access-requests\/(\d+)\/(approve|refuse)$"#, true, Some(Port::AccessDecide)),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/presence$"#, true, Some(Port::Presence)),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/presence$"#, true, Some(Port::Heartbeat)),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/stream$"#, true, Some(Port::Stream)),
+    ("GET", r#"^\/api\/challenge$"#, true, Some(Port::ChallengeList)),
+    ("GET", r#"^\/api\/challenge\/([a-z0-9]{1,20})\/board$"#, true, Some(Port::ChallengeBoard)),
+    ("POST", r#"^\/api\/challenge\/([a-z0-9]{1,20})\/entries$"#, true, Some(Port::ChallengeSubmit)),
+    ("GET", r#"^\/api\/community\/me$"#, true, Some(Port::CmMe)),
+    ("GET", r#"^\/api\/community\/channels$"#, true, Some(Port::CmChannels)),
+    ("GET", r#"^\/api\/community\/posts$"#, true, Some(Port::CmPosts)),
+    ("POST", r#"^\/api\/community\/posts$"#, true, Some(Port::CmPostAdd)),
+    ("GET", r#"^\/api\/community\/posts\/(\d+)$"#, true, Some(Port::CmPost)),
+    ("POST", r#"^\/api\/community\/posts\/(\d+)$"#, true, Some(Port::CmPostEdit)),
+    ("POST", r#"^\/api\/community\/posts\/(\d+)\/comments$"#, true, Some(Port::CmComment)),
+    ("POST", r#"^\/api\/community\/posts\/(\d+)\/react$"#, true, Some(Port::CmReact)),
+    ("POST", r#"^\/api\/community\/posts\/(\d+)\/accept$"#, true, Some(Port::CmAccept)),
+    ("PUT", r#"^\/api\/community\/posts\/(\d+)\/status$"#, true, Some(Port::CmStatus)),
+    ("GET", r#"^\/api\/community\/subscriptions$"#, true, Some(Port::CmSubs)),
+    ("POST", r#"^\/api\/community\/subscriptions$"#, true, Some(Port::CmSubscribe)),
+    ("DELETE", r#"^\/api\/community\/subscriptions$"#, true, Some(Port::CmUnsubscribe)),
+    ("POST", r#"^\/api\/community\/reports$"#, true, Some(Port::CmReport)),
+    ("GET", r#"^\/api\/community\/notifications$"#, true, Some(Port::CmNotes)),
+    ("POST", r#"^\/api\/community\/notifications\/read$"#, true, Some(Port::CmNotesRead)),
+    ("GET", r#"^\/api\/community\/mod\/reports$"#, true, Some(Port::CmModReports)),
+    ("POST", r#"^\/api\/community\/posts\/(\d+)\/mod$"#, true, Some(Port::CmModPost)),
+    ("POST", r#"^\/api\/community\/comments\/(\d+)\/mod$"#, true, Some(Port::CmModComment)),
+    ("POST", r#"^\/api\/community\/reports\/(\d+)\/resolve$"#, true, Some(Port::CmResolve)),
+    ("GET", r#"^\/api\/community\/audit$"#, true, Some(Port::CmAudit)),
     ("POST", r#"^\/api\/community\/sync$"#, true, None),
     ("POST", r#"^\/api\/community\/release-notes\/sync$"#, true, None),
-    ("GET", r#"^\/api\/community\/test-it$"#, true, None),
-    ("PUT", r#"^\/api\/community\/test-it$"#, true, None),
+    ("GET", r#"^\/api\/community\/test-it$"#, true, Some(Port::CmTestIt)),
+    ("PUT", r#"^\/api\/community\/test-it$"#, true, Some(Port::CmTestItSet)),
     ("GET", r#"^\/api\/tenant$"#, false, None),
     ("PUT", r#"^\/api\/orgs\/([\w-]+)\/subdomain$"#, true, None),
     ("GET", r#"^\/api\/v1\/orgs\/([\w-]+)\/schedules$"#, false, Some(Port::V1Schedules)),
@@ -434,10 +506,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_pattern_compiles_and_87_are_ported() {
+    fn every_pattern_compiles_and_123_are_ported() {
         let r = compile().unwrap();
         assert_eq!(r.len(), 204);
-        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 87);
+        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 123);
         let set_role = r.iter().find(|x| x.port == Some(Port::SetRole)).unwrap();
         assert_eq!(
             set_role.captures("/api/orgs/7/members/u-1"),
