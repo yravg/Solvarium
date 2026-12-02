@@ -19,6 +19,7 @@ pub mod pdf;
 pub mod plugins;
 pub mod publicstore;
 pub mod records;
+pub mod scripts;
 pub mod share;
 pub mod tenanthost;
 
@@ -201,6 +202,12 @@ pub enum Port {
     ConnectorSave,
     /// DELETE /api/orgs/:id/connectors/:name
     ConnectorRemove,
+    /// GET /api/orgs/:org/extensions/:key/runs (slice 11, connectors.rs)
+    ExtRuns,
+    /// POST /api/orgs/:org/extensions/:key/runs/:command (slice 11, connectors.rs)
+    ExtRunNow,
+    /// POST /api/triggers/extensions (slice 11, connectors.rs)
+    TriggerExtensions,
     /// POST /api/triggers/:kind (triggers.rs)
     TriggerFire,
     /// GET /api/orgs/:id/triggers
@@ -229,6 +236,8 @@ pub enum Port {
     Share,
     /// POST /api/orgs/:org/reports/pdf (`server/pdf.mjs`, slice 10)
     ReportsPdf,
+    /// hosted scripts, tokens and OpenAPI (`server/scripts.mjs`, slice 11)
+    Scripts(scripts::Op),
     /// client review links (`server/clientLink.mjs`, slice 8)
     ClientLink(clientlink::Op),
     /// the org extension store, policy and kill list (`server/extensions.mjs`, slice 8)
@@ -363,12 +372,12 @@ pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 204] = [
     ("GET", r#"^\/api\/orgs\/([\w-]+)\/projects\/([\w-]+)\/support$"#, true, Some(Port::SupportGet)),
     ("PUT", r#"^\/api\/orgs\/([\w-]+)\/projects\/([\w-]+)\/support$"#, true, Some(Port::SupportSet)),
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/reports\/pdf$"#, true, Some(Port::ReportsPdf)),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/scripts\/run$"#, false, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/workflows\/([\w.:-]+)\/run$"#, false, None),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/tokens$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/tokens$"#, true, None),
-    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/tokens\/([\w-]+)$"#, true, None),
-    ("GET", r#"^\/api\/openapi\.json$"#, false, None),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/scripts\/run$"#, false, Some(Port::Scripts(scripts::Op::Run))),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/workflows\/([\w.:-]+)\/run$"#, false, Some(Port::Scripts(scripts::Op::WorkflowRun))),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/tokens$"#, true, Some(Port::Scripts(scripts::Op::TokensList))),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/tokens$"#, true, Some(Port::Scripts(scripts::Op::TokensCreate))),
+    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/tokens\/([\w-]+)$"#, true, Some(Port::Scripts(scripts::Op::TokensRevoke))),
+    ("GET", r#"^\/api\/openapi\.json$"#, false, Some(Port::Scripts(scripts::Op::OpenApi))),
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/mcp$"#, false, None),
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/engine\/run$"#, true, None),
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/spider\/run$"#, true, None),
@@ -392,9 +401,9 @@ pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 204] = [
     ("GET", r#"^\/api\/orgs\/([\w-]+)\/connectors$"#, true, Some(Port::ConnectorList)),
     ("PUT", r#"^\/api\/orgs\/([\w-]+)\/connectors\/([a-z0-9-]{1,40})$"#, true, Some(Port::ConnectorSave)),
     ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/connectors\/([a-z0-9-]{1,40})$"#, true, Some(Port::ConnectorRemove)),
-    ("GET", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/runs$"#, true, None),
-    ("POST", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/runs\/([a-z][a-z0-9_-]{0,39})$"#, true, None),
-    ("POST", r#"^\/api\/triggers\/extensions$"#, false, None),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/runs$"#, true, Some(Port::ExtRuns)),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/extensions\/([a-z0-9-]+\.[a-z0-9.-]+)\/runs\/([a-z][a-z0-9_-]{0,39})$"#, true, Some(Port::ExtRunNow)),
+    ("POST", r#"^\/api\/triggers\/extensions$"#, false, Some(Port::TriggerExtensions)),
     ("POST", r#"^\/api\/triggers\/([\w-]+)$"#, false, Some(Port::TriggerFire)),
     ("GET", r#"^\/api\/orgs\/([\w-]+)\/triggers$"#, true, Some(Port::TriggerList)),
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/triggers\/take$"#, true, Some(Port::TriggerTake)),
@@ -593,10 +602,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_pattern_compiles_and_178_are_ported() {
+    fn every_pattern_compiles_and_187_are_ported() {
         let r = compile().unwrap();
         assert_eq!(r.len(), 204);
-        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 178);
+        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 187);
         let set_role = r.iter().find(|x| x.port == Some(Port::SetRole)).unwrap();
         assert_eq!(
             set_role.captures("/api/orgs/7/members/u-1"),
