@@ -62,7 +62,7 @@ async fn serve(file: Option<String>) -> Result<(), Box<dyn std::error::Error>> {
     let target = db::database_target(file.as_deref(), env.get("DATABASE_URL").map(String::as_str))?;
     let root = config::find_root(&env)?;
     let build = config::build_info(&root, &env)?;
-    let database = db::Db::open(&target)?;
+    let database = tokio::task::block_in_place(|| db::Db::open(&target))?;
     migrate::migrate(&database, &config::migrations_dir(&root)).await?;
     if let Some(refused) = solvarium_server::auth::seed_demo_users(&database, &env).await? {
         eprintln!("demo users refused: {refused}");
