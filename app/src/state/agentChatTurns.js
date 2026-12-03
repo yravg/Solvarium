@@ -192,8 +192,7 @@ export const agentChatTurns = {
       if (this._agentTurn === turn) { this._agentTurn = null; this.setState(s => ({ agent: { ...s.agent, busy: false, busySteps: [], stream: '' } })); } // after Stop the next turn owns busy
     }
   },
-  // @handle routing: persona + knowledge pack + project summary go to the connected model; no model = quote the pack. The model never edits:
-  // its PROPOSE line is parsed and validated by the rule engine like a typed request, and the user still has to Accept.
+  // @handle routing: persona + knowledge pack + project summary go to the connected model; no model = quote the pack. The model never edits: its PROPOSE line is parsed and validated by the rule engine like a typed request, and the user still has to Accept.
   async agentAskRoster(rt, history, reply = (m) => this.agentReply(m)) {
     const ag = this.state.agent, p = this.project;
     const prov = ag.model && ag.model.on ? activeProvider(ag.model) : null;
@@ -211,8 +210,7 @@ export const agentChatTurns = {
     }
     await reply(msg);
   },
-  // Models tab: put @handle in the composer and open the chat drawer (open first: a fresh drawer ignores a draft written in the same update)
-  // Knowledge base (KB-005) and chat-triggered skills (SKL-001): logic in agent/kbChat.js, loaded only when the user has a wiki.
+  // Models tab: put @handle in the composer and open the chat drawer (open first: a fresh drawer ignores a draft written in the same update). Knowledge base (KB-005) and chat-triggered skills (SKL-001): logic in agent/kbChat.js, loaded only when the user has a wiki.
   async agentKnowledge(msg) {
     let raw = null; try { raw = localStorage.getItem('airl.wiki.v1'); } catch { /* no storage */ }
     return raw ? (await import('../agent/kbChat.js')).kbReply(msg) : null;
@@ -253,8 +251,7 @@ export const agentChatTurns = {
     }
     let a;
     if (key === 'risks' && !ctx.isDemo && p) {
-      // Identify risks: rule rows plus history (lessons, earlier register decisions) and, when a provider is ready,
-      // model suggestions. The model only proposes; nothing reaches the register until the planner accepts a row there.
+      // Identify risks: rule rows plus history (lessons, earlier register decisions) and, when a provider is ready, model suggestions. The model only proposes; nothing reaches the register until the planner accepts a row there.
       const risk = this.state.an.risk || {};
       env.lessons = this.lessons ? this.lessons.list() : [];
       env.projectCode = this.agentProjectTag().project;
@@ -339,7 +336,6 @@ export const agentChatTurns = {
       .then(go => { this._stream = go ? 2 : 0; if (go) try { this.agentDecide(msgT, true, draft, by, undefined, rationale); } finally { this._stream = 0; } });
       return;
     }
-    // Snapshot change baseline BEFORE accept (Gantt Δ vs this).
     const preChange = this.snapshotChangeBaseline(this.project, this.curSchedule());
     const S = this.schedule(), cs = { label: String(prop.summary || prop.kind || 'Accept'), edits: prop.edits || prop.rows || [] };
     let before = this.span(this.curSchedule());
@@ -360,20 +356,17 @@ export const agentChatTurns = {
     const horizon = Math.max(this.project.horizon, Math.ceil(totalDur * 1.6) + 20);
     const baseCals = edited.calendars || this.project.calendars; // a calendar the proposal changed (rule path, prop.calendars) survives Accept
     const day0 = (baseCals[edited.defaultCal || this.project.defaultCal] || this.project.calendars[this.project.defaultCal]).day0;
-    // every calendar the project has stays (an imported schedule runs on its own, holidays included); each is rebuilt from its own
-    // week and exception days when the horizon grows, and the built-in 5-day / 24/7 ones are added only when an added activity names them
+    // every calendar the project has stays (an imported schedule runs on its own, holidays included); each is rebuilt from its own week and exception days when the horizon grows, and the built-in 5-day / 24/7 ones are added only when an added activity names them
     const proj = {
       ...edited, horizon,
       calendars: growCalendars({ makeCalendar: S.calendar }, baseCals, horizon, day0, edited.activities.some(a => a.cal === 'wd5' || a.cal === 'all7')),
     };
     const cpm = S.cpm(proj);
     if (!cpm.ok) {
-      // Leave proposal pending — do not mark accepted.
       this.agentPush({ role: 'agent', text: 'Could not apply the edits: ' + cpm.error + '\nProposal left pending — schedule unchanged.', chips: [], mode: 'rules', warn: true });
       return;
     }
-    // NFR-003: the re-level of a large levelled schedule is made in the engine worker first; Accept then runs as usual with that plan in hand
-    // (the AIRL plan in the engine worker, or the Spider RSC run of the edited project in the Spider one)
+    // NFR-003: the re-level of a large levelled schedule is made in the engine worker first; Accept then runs as usual with that plan in hand (the AIRL plan in the engine worker, or the Spider RSC run of the edited project in the Spider one)
     if (!plan && wasLeveled && proj.activities.length >= 2000) {
       if (this._relevel) return;
       const p0 = this.project, o0 = this.order, order = prop.structural ? S.order(proj, 'LST') : o0;
@@ -385,8 +378,7 @@ export const agentChatTurns = {
     const auditChanges = diffProjects(this.project, proj);
     const hadSpiderPlan = !!this.spiderRunOf(this.leveled);
     const preEdit = this.cloneProject(this.project).activities; // the scenario's base for Review edits / merge (workspace F80)
-    // the one commit path (state/commit.js); AGT-001: the plan is written through S.commit, the Spider source follows the edit (io/spiderEdit.js).
-    // The re-level, view, toast and feed are the Accept's own (below); a structural accept rebuilds the order LST in a second commit, as before.
+    // the one commit path (state/commit.js); AGT-001: the plan is written through S.commit, the Spider source follows the edit (io/spiderEdit.js). The re-level, view, toast and feed are the Accept's own (below); a structural accept rebuilds the order LST in a second commit, as before.
     const write = ({ order, orderRule, ...edit }) => { S.commit(cs, edit, by); if (order) S.commit(cs, { order, orderRule }, by); };
     const done = commitEdit(this, 'Accept', proj, { cpm, undo: auto ? 'Auto-apply' : 'Accept', order: prop.structural ? S.order(proj, 'LST') : null, write, toast: false, relevel: false, view: false, parity: false, update: false });
     if (done && done.ok === false) { // D2: commitEdit refuses edits that add an error (NaN, negative, duplicate id ...) before anything moves
@@ -444,7 +436,6 @@ export const agentChatTurns = {
     });
     const d = Math.round((after - before) * 10) / 10;
     this.toastUndo('Accepted · ' + before + ' → ' + after + ' ' + unit);
-    // Scenario line only on the accept message (not duplicated on ProposalCard).
     this.agentPush({ role: 'agent', text: `${editsAcceptedLine(nEdits)}. ${kind} schedule replanned.\nTime impact: ${before}${unit} → ${after}${unit} (${d >= 0 ? '+' : '−'}${Math.abs(d)}${unit}), finish ${finishText || this.fmtDate(finishDayOf(this.curSchedule().makespan))}.`, chips: [], mode: 'rules', scenarioLine: landed });
     this.parityStale('agent proposal accepted');
     this.pushUpdate('accepted', (auto ? 'Auto · ' : '') + (draft ? 'Draft · ' : 'Scenario · ') + landed, `${prop.summary} · ${before}${unit} → ${after}${unit}`, auto ? 'auto' : undefined);

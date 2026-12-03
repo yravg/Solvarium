@@ -1,7 +1,5 @@
-// F39 agent tools for the analysis areas. Every answer cites its source (module, revision, run
-// settings) and carries a reference chip to the screen it came from. Edits come back as proposals
-// and are never applied here. Every answer carries a record (T-61-04) and every proposal with a
-// schedule passes the logic guards (T-61-08) before it is offered.
+// F39 agent tools for the analysis areas. Every answer cites its source (module, revision, run settings) and carries a reference chip to the screen it came from.
+// Edits come back as proposals and are never applied here. Every answer carries a record (T-61-04) and every proposal with a schedule passes the logic guards (T-61-08) before it is offered.
 // env: { schedule (agent/scheduleApi.js), project, meta{name,rev,dataDate,startDate}, parity, F (pack.facts), sim (pack.simFacts),
 //        crash [{id,maxCutWd,slope}] (Time–Cost inputs), monthly (forensics runPeriod result or null),
 //        isDemo, demo (RIVERSIDE) }
@@ -232,9 +230,8 @@ function answerCore(q, env) {
   };
 }
 
-// T-61-05 / T-61-10: analysis answers are saved as lessons (kind 'analysis', with their record) so the
-// knowledge network links them to their activities and module. The next run of the same analysis on
-// the same project is compared with the latest earlier one.
+// T-61-05 / T-61-10: analysis answers are saved as lessons (kind 'analysis', with their record) so the knowledge network links them to their activities and module.
+// The next run of the same analysis on the same project is compared with the latest earlier one.
 export function analysisLesson(tag, record, session = null) {
   return { kind: 'analysis', project: tag.project, version: tag.version || record.rev, session, request: record.q, summary: record.module + ' · ' + (record.headline || record.state),
     impact: record.headline || record.state, record, nodes: [...record.ids.map(id => 'a:' + tag.project + '/' + id), 'n:' + record.module.toLowerCase()] };
