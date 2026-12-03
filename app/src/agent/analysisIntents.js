@@ -1,15 +1,12 @@
-// The intent table and the preset questions, split out of analysisTools.js: state/agentChat.js (in the entry chunk) reads them synchronously,
-// the answers themselves (analysisTools.js and the reports pack behind it) load on demand there.
-// T-61-06: one intent per delivered module (phases 4 to 9). The schedule-changing ones come first so
-// "cleanse to lift the quality score" is a cleanse, not a quality read-out.
+// The intent table and the preset questions, split out of analysisTools.js: state/agentChat.js (in the entry chunk) reads them synchronously, the answers themselves (analysisTools.js and the reports pack behind it) load on demand there.
+// T-61-06: one intent per delivered module (phases 4 to 9). The schedule-changing ones come first so "cleanse to lift the quality score" is a cleanse, not a quality read-out.
 export const ANALYSIS_INTENTS = [
   // CPA-030: a question about a CPA add-in (why / how ... fragnet, tie-in, field sheet, refused row) is help, never an edit; "fragnet: ..." stays the action
   { key: 'cpahelp', module: 'Add-ins · Help', re: /^\s*(?:why|how|what|when|which|can|does|do|is)\b(?![^?]*:)[^?]*\b(?:fragnet|tie[- ]?ins?|tied|field (?:progress|sheet)|progress sheet|refused rows?|eot notice)\b/i },
   // T-39-10: the 'Fix open ends' preset runs the cleanse open-end and lead rules, so it lands as a cleanse proposal
   { key: 'openends', module: 'Assurance · Cleanse', re: /\bfix\s+(?:the\s+)?(?:open\s+ends?|housekeeping)\b/i },
   { key: 'cleanse', module: 'Assurance · Cleanse', re: /\bcleanse\b|clean up the (?:schedule|logic)/i },
-  // WF-T03: an EoT / TIA question that is not a summary runs the fragnet engine too (it asks for the event when the question gives none);
-  // "summarise the delay analysis" / "EoT register" / "TIA result" stay the saved-findings read-out ('forensic' below)
+  // WF-T03: an EoT / TIA question that is not a summary runs the fragnet engine too (it asks for the event when the question gives none); "summarise the delay analysis" / "EoT register" / "TIA result" stay the saved-findings read-out ('forensic' below)
   { key: 'fragnet', module: 'Forensics · TIA', re: /\bfragnet|^(?!.*\b(?:summar\w*|register|findings?|half[- ]step|reports?|results?|windows?)\b).*\b(?:eot|tia|extension of time|time[- ]impact|entitle(?:ment|d)?)\b/i },
   { key: 'uncertainty', module: 'Risk · Uncertainty', re: /uncertainty|three[- ]point (?:ranges?|template)/i },
   // US-RR01: AI-assisted risk identification. "risk drivers" stays the Exposure read-out (riskdrivers below).

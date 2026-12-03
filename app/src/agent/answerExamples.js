@@ -1,5 +1,4 @@
 // Help examples, split out of answers.js so state/agentChat.js (in the entry chunk) does not carry the answer route tables; answers.js re-exports them.
-// ------------------------------------------------------------------ help examples with the open project's ids
 const isMs = (a) => a.dur === 0 && a.kind !== 'LOE' && a.kind !== 'WBS';
 export function examplesFor(project, cpm) {
   const acts = (project && project.activities) || [];
