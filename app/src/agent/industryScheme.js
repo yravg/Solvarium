@@ -3,8 +3,7 @@ import { DEFAULT_SCHEME, defOf, editableScheme } from '../analysis/quality/metri
 import { schemeLabel } from './dcma.js';
 import { packById } from './industry/index.js';
 
-/** G5: the base scheme (default: the strict DCMA 14) with an industry pack's thresholds on the real checks: criticalDensityMax -> EX2 pass band,
- *  highFloatDays -> FL1 float days, longDurationDays -> DU1 duration days. No pack, or a pack with no override, returns the base unchanged. */
+/** G5: the base scheme (default: the strict DCMA 14) with an industry pack's thresholds on the real checks: criticalDensityMax -> EX2 pass band, highFloatDays -> FL1 float days, longDurationDays -> DU1 duration days. No pack, or a pack with no override, returns the base unchanged. */
 export function industryScheme(packId, base = DEFAULT_SCHEME) {
   const o = (packById(packId) || {}).dcma || {};
   if (!(o.criticalDensityMax || o.highFloatDays || o.longDurationDays)) return base;

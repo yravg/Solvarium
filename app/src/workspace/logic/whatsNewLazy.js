@@ -1,5 +1,4 @@
-// whatsNew.js is 170 KB of release data: the shell reads only the unseen count, the recent list and the seen marks, so it loads on first use.
-// Before it arrives these answer empty (0 / [] / no marks) and onWnLoad listeners fire once it is there, so menus re-render with the real numbers.
+// whatsNew.js is 170 KB of release data: the shell reads only the unseen count, the recent list and the seen marks, so it loads on first use. Before it arrives these answer empty (0 / [] / no marks) and onWnLoad listeners fire once it is there, so menus re-render with the real numbers.
 let M = null, P = null;
 const cbs = new Set();
 export const wnLoad = () => P || (P = import('./whatsNew.js').then(m => { M = m; cbs.forEach(f => f()); return m; }));
