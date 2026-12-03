@@ -252,3 +252,11 @@ A post every day, built in a Sunday batch by an agent team (strategist, builders
 - Merged to main: 82c0bba8 P4 (Files F202, Web preview F203, + in the HUB-001 pane, OD-Q4 auto-open, /api/fs/list + read inside grants), 6ffb83f7 P5 (CLI Terminal, sessions, reconnect, Send to Chat, OD-Q6 solv.* MCP injection, Rescan), P6 audit commit (ID / keyboard / hosted 501 / offline checks, shell-map regenerated, docs).
 - Verified: cargo test 11/11 + clippy clean; test:cli-pty 7/7; test:home-od-core 23/23; browser suite test-home-od-ui 104/104 at 1528 / 1280 / 1024 px with SOLV_CLI_PTY_FAKE=/bin/cat, 0 page / console errors; build; perf budget unchanged by P4-P5 (1679 KB vs 1674 KB before the HOD work; the budget was already exceeded).
 - Open: HOD-013 Skills toggles (owner D1-D4), a real Claude Code / Codex run with the MCP, Windows .cmd shims, Tauri. 18 fast-gate suites were already red before this session (list in docs/handoff/home-opendesign.md).
+
+## 2026-12-03 — autodeploy unblocked again, main live on 19221c2; Rust API live PostgreSQL gate green
+
+- Cause: the VPS autodeploy gate refused every main commit after 82c0bba (live since 2026-11-28) on `test:rules`, comment-lines 26111 > 26091. 2ca328598 merges wrapped comments and drops three that repeat the code (no code change): 26091.
+- 19221c2d6: the Rust API panicked at startup on PostgreSQL ("Cannot start a runtime from within a runtime"); `Db::open` now runs in `block_in_place`. `test-server-rs-pg.mjs` 9/9 on docker postgres:16-alpine; SQLite parity 1307/1307; cargo test, clippy, fmt clean. Details: docs/handoff/rust-server.md.
+- Verified: autodeploy log `deployed 19221c2d6` (2026-12-03T01:14Z); https://solvarium.yraveragehub.io /login 200, bundle index-BgzxVy_q.js carries 19221c2; api and app containers healthy.
+- Laptop note: test:engine-rs and test:engine-wasm fail on Node 26 (airl / finance / risk goldens) on untouched main too; the VPS gate (Node 24) passes them.
+- Open (owner): the 2 community sync routes; approval for the VPS `npm run api:rs` / Tauri sidecar cut-over.
