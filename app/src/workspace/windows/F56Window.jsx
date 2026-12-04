@@ -53,6 +53,11 @@ export default function F56Window({ api, close }) {
   useAppRev(api);
   const project = api.project(), ext = project.ext || {};
   const [theme, setTheme] = usePref(api, 'F56', 'theme', 'light');
+  React.useEffect(() => { // the status-bar theme button (ShellChrome) writes the pref and tells this open window
+    const sync = () => setTheme(api.prefs('F56').get('theme', 'light'));
+    window.addEventListener('solvarium:f56-theme', sync);
+    return () => window.removeEventListener('solvarium:f56-theme', sync);
+  }, [api, setTheme]);
   const [crit, setCrit] = usePref(api, 'F56', 'critStyle', 'colour');
   const [aa, setAa] = usePref(api, 'F56', 'aa', true);   // A-01: AA is the default; false = the original palette
   const [contrast, setContrast] = usePref(api, 'F56', 'contrast', null);   // aa | original | system (null: the older aa switch decides)

@@ -6,7 +6,7 @@
 // existing dark theme is (a root invert + hue-rotate filter keeps the many inline colours readable), so its :root variables hold the filter's PREIMAGE
 // (darkFilter is its own inverse); `applied(id)` re-runs the filter on them and the test scores THAT, not the seeds. The dark chrome (header, menus) is
 // counter-filtered twice, so inside it the variables hold the shown colours again. Display only: the engine never reads a theme.
-import { ratio, lum, rgb, toHex, darkFilter, CHROME, NESTED, FILTER, LIFT, PLATE } from './a11y.js';
+import { ratio, lum, rgb, toHex, darkFilter, CHROME, NESTED, FILTER, LIFT, PLATE, KEEP_RULE } from './a11y.js';
 
 const mix = (a, b, t) => { const x = rgb(a), y = rgb(b); return toHex(x.map((v, i) => v + (y[i] - v) * t)); };
 /** fg moved towards black (light backgrounds) or white (dark ones) in 1 % steps until it reaches `need` on EVERY background. */
@@ -101,7 +101,7 @@ export function themeCssNamed(id) {
   // the ribbon below the header row (not counter-filtered) reads .gtop's own accent, which styles.css sets to the bright brand teal: give it the same accent as a preimage
   const pre = { accent: darkFilter(accent.accent), 'accent-2': darkFilter(accent['accent-2']), 'accent-soft': 'rgba(' + rgb(darkFilter(ca)).join(',') + ',.16)', 'accent-ink': darkFilter(accent['accent-ink']), 'on-accent': darkFilter(accent['on-accent']) };
   const own = t.shown, inkShown = Object.fromEntries(CHROME_VARS.map(k => [k, t.shown[k]]));
-  return [root, 'html .gtop { ' + decl(pre) + ' }', 'html { filter: ' + FILTER + '; background: ' + darkFilter(t.shown.panel) + '; }', CHROME + ' { filter: ' + FILTER + '; ' + decl({ ...own, ...accent }) + ' }', LIFT, WIN_SHADOW, NESTED + ' { filter: none; ' + decl({ ...NESTED_LIGHT, ...inkShown, ...accent }) + ' }', '.gtop .gt-row .export-menu, .gtop .gt-row .import-panel { ' + decl(Object.fromEntries(['accent', 'accent-2', 'accent-soft', 'accent-ink', 'on-accent'].map(k => [k, NESTED_LIGHT[k]]))) + ' }', 'img, video { filter: ' + FILTER + '; }', PLATE].join('\n');
+  return [root, 'html .gtop { ' + decl(pre) + ' }', 'html { filter: ' + FILTER + '; background: ' + darkFilter(t.shown.panel) + '; }', CHROME + ' { filter: ' + FILTER + '; ' + decl({ ...own, ...accent }) + ' }', LIFT, WIN_SHADOW, NESTED + ' { filter: none; ' + decl({ ...NESTED_LIGHT, ...inkShown, ...accent }) + ' }', '.gtop .gt-row .export-menu, .gtop .gt-row .import-panel { ' + decl(Object.fromEntries(['accent', 'accent-2', 'accent-soft', 'accent-ink', 'on-accent'].map(k => [k, NESTED_LIGHT[k]]))) + ' }', 'img, video { filter: ' + FILTER + '; }', PLATE, KEEP_RULE].join('\n');
 }
 
 // ---------------------------------------------------------------- audit

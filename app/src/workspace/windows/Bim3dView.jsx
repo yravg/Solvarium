@@ -286,7 +286,7 @@ const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, ren
   return (
     <div ref={wrap} className={'bim-3d bg-' + ((settings && settings.background) || 'Gradient').toLowerCase()} data-testid="bim-3d" data-view={view} data-render={render} data-opacity={opacity} data-tris={tris} data-mode={mode}
       data-4d={states ? [...states.values()].sort().join() : ''} data-proj={projection} data-rotate={rotateType} data-dim={dim ? dim.size : ''} data-paint={paint ? paint.colours.size + (paint.only ? ' only' : '') : ''} data-clip={clipPlanes(section).length} data-tool={tool} data-measure={mlen} data-fov={fov} data-grid={grid && grid.on ? grid.step : ''} data-aspect={aspect} data-own={own ? own.size : ''} data-tex={tex ? tex.size : ''} data-cam={camAt}>
-      <canvas ref={cv} tabIndex={0} role="img" aria-label={label} aria-describedby="bim-3d-keys" data-testid="bim-canvas" />
+      <canvas ref={cv} className="solv-keep-colours" tabIndex={0} role="img" aria-label={label} aria-describedby="bim-3d-keys" data-testid="bim-canvas" />
       <span id="bim-3d-keys" hidden>{tr('ws.bim.keys')}</span>
       {rect ? <div className={'bim-rect' + (rect.touching ? ' touch' : '')} data-testid="bim-rect" style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }} /> : null}
       {mlab && mlen ? <div className="bim-mlab" data-testid="bim-mlab" style={{ left: mlab.x, top: mlab.y }}>{fmtLen(Number(mlen))}</div> : null}

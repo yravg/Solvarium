@@ -52,7 +52,7 @@ export default function F12Ifc3d({ t, boxes, state, names, onPick }) {
 
   return (
     <div className="imx-3d" data-testid="f12-ifc-3d">
-      <canvas ref={cv} style={{ height: H }} tabIndex={0} role="img" aria-label={t('ws.imx.if_3d_label')} aria-describedby="f12-ifc-3d-help" data-testid="f12-ifc-3d-canvas"
+      <canvas ref={cv} className="solv-keep-colours" style={{ height: H }} tabIndex={0} role="img" aria-label={t('ws.imx.if_3d_label')} aria-describedby="f12-ifc-3d-help" data-testid="f12-ifc-3d-canvas"
         data-yaw={Math.round(cam.yaw)} data-pitch={Math.round(cam.pitch)} data-zoom={cam.zoom.toFixed(2)} data-drawn={sc.items.length}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; }} onPointerLeave={() => setHover('')} onKeyDown={key} />
       <div className="c7-row">
