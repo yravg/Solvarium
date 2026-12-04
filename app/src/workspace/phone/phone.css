@@ -1,0 +1,114 @@
+/* Phone shell slice 1 (port of Clausarium F313, owner D1-D5 04-Dec-2026). Applies only under html[data-phone="1"], set by PhoneShell.jsx
+   below 600 css px; desktop and tablet never match. Tokens only. Touch targets at least 44 px. The !important rules override inline
+   styles the shell sets for desktop (root min-width / height, a pane's stored width, a floating window's rect). */
+html[data-phone="1"] {
+  --phone-top-h: 46px;
+  --phone-tab-h: 56px;
+  --phone-bottom: calc(var(--phone-tab-h) + env(safe-area-inset-bottom, 0px));
+}
+
+/* Frame: one pane of content above the tab bar. */
+html[data-phone="1"] .app-root { min-width: 0 !important; height: 100dvh !important; padding-bottom: var(--phone-bottom); box-sizing: border-box; }
+
+/* Top row: Menu at the left, Panel at the right; the header's own controls scroll sideways between them. P6 / Spider mode is desktop only (D4). */
+html[data-phone="1"] .gtop .gt-row { padding-left: 44px; padding-right: 44px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+html[data-phone="1"] .gtop .gt-row::-webkit-scrollbar { display: none; }
+html[data-phone="1"] .gtop .gt-row > * { flex: none; }
+html[data-phone="1"] .hdr-mode-box { display: none; }
+.ph-btn {
+  position: fixed; top: 0; z-index: 130; width: 44px; height: var(--phone-top-h);
+  display: grid; place-items: center; padding: 0; border: 0; background: var(--panel); color: var(--text); cursor: pointer;
+}
+.ph-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.ph-btn[aria-expanded="true"] { color: var(--accent-ink); background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--panel); }
+.ph-menu { left: 0; border-right: 1px solid var(--line); }
+.ph-sheet { right: 0; border-left: 1px solid var(--line); }
+
+/* Closed: groups, ribbon, quick bar, rail, left pane and status bar live in the menu; the right pane lives in the sheet. */
+html[data-phone="1"] .gtop .gt-tabs,
+html[data-phone="1"] .gtop .rb-row,
+html[data-phone="1"] .wq-toprow,
+html[data-phone="1"] .ws-rail,
+html[data-phone="1"] .ws-nav,
+html[data-phone="1"] .ws-nav-strip,
+html[data-phone="1"] .ws-insp,
+html[data-phone="1"] .ws-status { display: none; }
+
+/* Menu open: the header rows show above the scrim, rail + left pane slide in under them, the status bar sits on the tab bar. */
+html[data-phone="1"][data-phone-menu="1"] .gtop,
+html[data-phone="1"][data-phone-menu="1"] .wq-toprow { position: relative; z-index: 125; }
+html[data-phone="1"][data-phone-menu="1"] .gtop .gt-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+html[data-phone="1"][data-phone-menu="1"] .gtop .gt-tabs > * { flex: none; }
+html[data-phone="1"][data-phone-menu="1"] .gtop .rb-row { display: flex; overflow-x: auto; }
+html[data-phone="1"][data-phone-menu="1"] .wq-toprow { display: flex; overflow-x: auto; flex-wrap: nowrap; background: var(--card); }
+html[data-phone="1"][data-phone-menu="1"] .ws-rail {
+  display: flex; position: fixed; z-index: 124; left: 0; margin: 0;
+  top: var(--phone-host-top, var(--phone-top-h)); bottom: calc(var(--phone-bottom) + 24px); background: var(--panel);
+}
+html[data-phone="1"][data-phone-menu="1"] .ws-nav,
+html[data-phone="1"][data-phone-menu="1"] .ws-nav-strip {
+  display: flex; position: fixed; z-index: 124; left: 25px; max-width: calc(100vw - 44px);
+  top: var(--phone-host-top, var(--phone-top-h)); bottom: calc(var(--phone-bottom) + 24px);
+  background: var(--panel); box-shadow: var(--shadow-pop); overflow-y: auto;
+}
+html[data-phone="1"][data-phone-menu="1"] .ws-status {
+  display: flex; position: fixed; z-index: 124; left: 0; right: 0; bottom: var(--phone-bottom); overflow-x: auto; scrollbar-width: none;
+}
+
+/* Sheet open: the right pane rises from the tab bar; its pane icons become a row of 44 px tabs on top, the width grip has no job. */
+html[data-phone="1"][data-phone-sheet="1"] .ws-insp {
+  display: flex; flex-direction: column; position: fixed; z-index: 124; left: 0; right: 0; bottom: var(--phone-bottom);
+  height: min(72dvh, 560px); width: auto !important; max-width: none;
+  border-left: 0; border-top: 1px solid var(--line); border-radius: var(--radius-l) var(--radius-l) 0 0;
+  background: var(--panel); box-shadow: var(--shadow-pop); overflow: hidden;
+}
+html[data-phone="1"][data-phone-sheet="1"] .ws-insp.ws-insp-closed { height: auto; }
+html[data-phone="1"][data-phone-sheet="1"] .ws-insp > * { min-width: 0; }
+html[data-phone="1"][data-phone-sheet="1"] .ws-insp > .ws-insp-icons {
+  order: -1; flex-direction: row; width: auto; height: 44px; flex: none; align-items: center;
+  overflow-x: auto; scrollbar-width: none; border-left: 0; border-bottom: 1px solid var(--line); padding: 0 6px;
+}
+html[data-phone="1"][data-phone-sheet="1"] .ws-insp-icons .ib { width: 44px; height: 44px; flex: none; }
+html[data-phone="1"][data-phone-sheet="1"] .ws-insp-col { flex: 1; min-height: 0; width: auto !important; max-width: none; }
+html[data-phone="1"] .ws-insp-split { display: none; }
+
+.ph-scrim {
+  position: fixed; inset: 0; z-index: 120; border: 0; padding: 0; cursor: default;
+  background: transparent; -webkit-backdrop-filter: brightness(.68); backdrop-filter: brightness(.68);
+}
+
+/* Bottom tab bar. */
+.ph-tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 128;
+  display: grid; grid-template-columns: repeat(5, 1fr);
+  height: var(--phone-bottom); padding-bottom: env(safe-area-inset-bottom, 0px); box-sizing: border-box;
+  background: var(--panel); border-top: 1px solid var(--line); font-family: var(--font-sans);
+}
+.ph-tab {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer;
+  font-family: inherit; font-size: 0.75rem; font-weight: 600;
+}
+.ph-tab span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph-tab[aria-current="page"] { color: var(--accent-ink); }
+.ph-tab[aria-current="page"] svg { background: var(--accent-soft); border-radius: var(--radius-l); }
+.ph-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+
+/* Floating windows fill the content area (they keep their number, star and r= link); docked windows are left alone. */
+html[data-phone="1"] .ws-layer > .ws-win { left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; border-radius: 0; }
+
+/* Toasts above the tab bar, full width. */
+html[data-phone="1"] .ws-toaststack { left: 8px; right: 8px; bottom: calc(var(--phone-bottom) + 8px); align-items: stretch; }
+html[data-phone="1"] .ws-toaststack > * { max-width: none; }
+
+/* Home side menu: hidden at start on a phone (homeSide.js); Show opens it over the content, Hide closes it. */
+html[data-phone="1"] #home-side {
+  position: fixed; z-index: 122; left: 0; top: var(--phone-top-h); bottom: var(--phone-bottom);
+  width: min(300px, calc(100vw - 56px)); overflow-y: auto; box-shadow: var(--shadow-pop); background: var(--panel);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-phone="1"][data-phone-menu="1"] .ws-nav,
+  html[data-phone="1"][data-phone-sheet="1"] .ws-insp { animation: ph-in .12s ease-out; }
+}
+@keyframes ph-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }

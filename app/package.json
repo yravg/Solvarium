@@ -272,6 +272,8 @@
     "test:home-tab": "node scripts/test-home-tab.mjs",
     "test:home-od-core": "node --test scripts/test-home-opendesign-core.mjs",
     "test:home-od-ui": "node scripts/test-home-od-ui.mjs",
+    "test:phone-shell": "node scripts/test-phone-shell.mjs",
+    "test:phone-shell-ui": "node scripts/test-phone-shell-ui.mjs",
     "test:cli-pty": "node --test scripts/test-cli-pty.mjs",
     "test:first-look": "node scripts/test-first-look.mjs",
     "test:home-tab-ui": "node scripts/test-home-tab-ui.mjs",
