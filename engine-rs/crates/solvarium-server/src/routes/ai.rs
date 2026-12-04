@@ -6,6 +6,7 @@
 
 use crate::connectors::{key_from, open, seal};
 use crate::db::{DbError, SqlValue};
+use crate::egress::{self, RedactMap};
 use crate::js;
 use crate::jsvalue::{self, JsValue};
 use crate::migrate;
@@ -327,6 +328,17 @@ fn allow_private_ai() -> bool {
 
 /// `orgFor(req, user, roles)` of `server/index.mjs`: `?org=<id>`, else tenant host, else user's first org.
 pub(crate) async fn org_for(app: &App, ctx: &Ctx, roles: Option<&[&str]>) -> Result<i64, Fail> {
+    let (id, role) = org_role_for(app, ctx).await?;
+    if let Some(allowed) = roles
+        && !allowed.contains(&role.as_str())
+    {
+        return Err(http(403, "Only an owner can change the model setup."));
+    }
+    Ok(id)
+}
+
+/// The organisation of the request and the user's role in it.
+async fn org_role_for(app: &App, ctx: &Ctx) -> Result<(i64, String), Fail> {
     let user = ctx
         .user
         .as_ref()
@@ -361,12 +373,89 @@ pub(crate) async fn org_for(app: &App, ctx: &Ctx, roles: Option<&[&str]>) -> Res
         return Err(http(404, "Organisation not found."));
     };
     let role = org.text("role");
-    if let Some(allowed) = roles
-        && !allowed.contains(&role.as_str())
-    {
-        return Err(http(403, "Only an owner can change the model setup."));
+    Ok((org.get("id").and_then(SqlValue::as_i64).unwrap_or(0), role))
+}
+
+// ---- AI egress (`crate::egress`, twin of server/egress.mjs) ----
+
+fn egress_policy(cfg: &JsValue) -> egress::Policy {
+    egress::policy_of(cfg.get("egress").map(JsValue::value).as_ref())
+}
+
+/// The policy as stored and shown, in the key order of `server/egress.mjs`.
+fn policy_js(p: &egress::Policy) -> JsValue {
+    let strs = |v: &[String]| JsValue::Arr(v.iter().map(|s| JsValue::Str(s.clone())).collect());
+    JsValue::Obj(vec![
+        (
+            "allowedProviders".into(),
+            p.allowed_providers.as_deref().map_or(JsValue::Null, strs),
+        ),
+        ("blockFreeModels".into(), JsValue::Bool(p.block_free_models)),
+        (
+            "redact".into(),
+            JsValue::Obj(vec![
+                ("email".into(), JsValue::Bool(p.redact.email)),
+                ("phone".into(), JsValue::Bool(p.redact.phone)),
+                ("amounts".into(), JsValue::Bool(p.redact.amounts)),
+                ("terms".into(), strs(&p.redact.terms)),
+            ]),
+        ),
+    ])
+}
+
+/// A refusal as `HttpError(status, message, { code })` answers it: `{ error, code }`.
+fn refusal(r: egress::Refusal) -> Fail {
+    Fail::Refused {
+        status: r.status,
+        body: js::object(vec![
+            ("error".into(), json!(r.message)),
+            ("code".into(), json!(r.code)),
+        ]),
     }
-    Ok(org.get("id").and_then(SqlValue::as_i64).unwrap_or(0))
+}
+
+/// What one model call sends (`prepareEgress` of `server/egress.mjs`): the gate first, then the prompt masked for a cloud provider.
+struct Outgoing {
+    system: String,
+    messages: Vec<Value>,
+    map: Option<RedactMap>,
+}
+
+fn prepare_egress(
+    cfg: &JsValue,
+    p: &EffectiveProvider,
+    system: &str,
+    messages: &[Value],
+) -> Result<Outgoing, egress::Refusal> {
+    let pol = egress_policy(cfg);
+    let local = egress::is_local_provider(p.kind, &p.base_url);
+    if let Some(r) = egress::gate_provider(&pol, p.id, &p.model, local) {
+        return Err(r);
+    }
+    if local {
+        return Ok(Outgoing {
+            system: system.to_string(),
+            messages: messages.to_vec(),
+            map: None,
+        });
+    }
+    let (system, messages, map) = egress::redact_messages(system, messages, &pol.redact);
+    Ok(Outgoing {
+        system,
+        messages,
+        map: Some(map),
+    })
+}
+
+/// The reply with every token of the request restored (text and tool arguments).
+fn restore(reply: ModelReply, map: Option<&RedactMap>) -> ModelReply {
+    match map {
+        Some(m) => ModelReply {
+            tool_args: reply.tool_args.map(|v| egress::rehydrate_deep(&v, m)),
+            text: egress::rehydrate(&reply.text, m),
+        },
+        None => reply,
+    }
 }
 
 fn empty_cfg() -> JsValue {
@@ -519,6 +608,7 @@ pub(crate) fn public_setup(cfg: &JsValue) -> JsValue {
         ("localHosts".into(), local_hosts),
         ("agents".into(), JsValue::Obj(agents)),
         ("orchestration".into(), orchestration),
+        ("egress".into(), policy_js(&egress_policy(cfg))),
     ])
 }
 
@@ -573,6 +663,12 @@ pub(crate) fn apply_patch(cfg: &JsValue, patch: &JsValue) -> Result<JsValue, Fai
         Some(JsValue::Obj(kv)) => kv.clone(),
         _ => vec![],
     };
+    if let Some(e) = patch.get("egress") {
+        let cur = kv_get(&out, "egress").map(JsValue::value);
+        let pol = egress::normalize_policy_patch(cur.as_ref(), &e.value(), known_provider)
+            .map_err(refusal)?;
+        jsvalue::set(&mut out, "egress", policy_js(&pol));
+    }
     if let Some(on) = patch.get("on") {
         jsvalue::set(&mut out, "on", JsValue::Bool(on.truthy()));
     }
@@ -1007,6 +1103,8 @@ async fn provider_health(p: &EffectiveProvider) -> Health {
 pub(crate) struct CallError {
     pub status: u16,
     pub message: String,
+    /// The egress refusal code (`provider_not_allowed`, `free_model_blocked`); chat passes it through.
+    pub code: Option<&'static str>,
 }
 
 /// Parsed chat reply (`{ toolArgs, text }`).
@@ -1021,6 +1119,7 @@ fn parse_chat_response(kind: &str, j: &Value) -> Result<ModelReply, CallError> {
         if j.get("stop_reason").and_then(Value::as_str) == Some("refusal") {
             return Err(CallError {
                 status: 0,
+                code: None,
                 message: "the model declined this request".into(),
             });
         }
@@ -1141,23 +1240,26 @@ pub(crate) async fn call_model(
     if p.kind == "claude-cli" {
         return Err(CallError {
             status: 0,
+            code: None,
             message: "Claude (login) uses the Claude Code sign-in of this computer. Open Solvarium Desktop or start.bat on this computer (http://localhost:33033); it is not available on a hosted or single-file copy.".into(),
         });
     }
     if p.kind == "codex-cli" {
         return Err(CallError {
             status: 0,
+            code: None,
             message: "ChatGPT (Codex login) uses the Codex CLI sign-in of this computer. Open Solvarium Desktop or start.bat on this computer (http://localhost:33033); it is not available on a hosted or single-file copy.".into(),
         });
     }
     if p.decision {
         return Err(CallError {
             status: 0,
+            code: None,
             message: format!("{} is a decision model: it cannot chat.", p.name),
         });
     }
     let base = p.base_url.trim_end_matches('/');
-    let (url, body) = if p.kind == "anthropic" {
+    let (url, mut body) = if p.kind == "anthropic" {
         let mut alt: Vec<Value> = vec![];
         for m in messages {
             let content = m.get("content").and_then(Value::as_str).unwrap_or("");
@@ -1216,6 +1318,7 @@ pub(crate) async fn call_model(
             }),
         )
     };
+    egress::with_zdr(&url, &mut body); // OpenRouter: zero data retention, no data collection
     let g = GuardOptions {
         allow_private: allow_private_ai(),
         require_https: None,
@@ -1225,6 +1328,7 @@ pub(crate) async fn call_model(
         .await
         .map_err(|m| CallError {
             status: 400,
+            code: None,
             message: m,
         })?;
     let mut hs = vec![("content-type", "application/json".to_string())];
@@ -1246,6 +1350,7 @@ pub(crate) async fn call_model(
     .await
     .map_err(|e| CallError {
         status: 0,
+        code: None,
         message: e.to_string(),
     })?;
     if !r.ok() {
@@ -1261,6 +1366,7 @@ pub(crate) async fn call_model(
             .unwrap_or_default();
         return Err(CallError {
             status: r.status,
+            code: None,
             message: format!(
                 "{} HTTP {}{}",
                 p.name,
@@ -1275,6 +1381,7 @@ pub(crate) async fn call_model(
     }
     let j: Value = serde_json::from_slice(&r.body).map_err(|e| CallError {
         status: 0,
+        code: None,
         message: e.to_string(),
     })?;
     parse_chat_response(p.kind, &j)
@@ -1329,6 +1436,7 @@ pub(crate) async fn byok_chat(
 ) -> Result<ModelReply, CallError> {
     let cfg = load_cfg(app, acc).await.map_err(|e| CallError {
         status: 0,
+        code: None,
         message: format!("{e:?}"),
     })?;
     let pid = cfg
@@ -1341,11 +1449,20 @@ pub(crate) async fn byok_chat(
     {
         p.model = m.to_string();
     }
+    let out = prepare_egress(&cfg, &p, system, messages).map_err(|r| CallError {
+        status: r.status,
+        message: r.message,
+        code: Some(r.code),
+    })?;
     if let Err(Fail::Http { status, message }) = check_provider_url(&p).await {
-        return Err(CallError { status, message });
+        return Err(CallError {
+            status,
+            message,
+            code: None,
+        });
     }
-    match call_model(&p, system, messages).await {
-        Ok(out) => Ok(out),
+    match call_model(&p, &out.system, &out.messages).await {
+        Ok(reply) => Ok(restore(reply, out.map.as_ref())),
         Err(e) => {
             if (e.status == 401 || e.status == 403) && secret_key().is_some() {
                 let patch = JsValue::Obj(vec![(
@@ -1504,7 +1621,41 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx) -> Result<Reply, Fa
             ])))
         }
         Port::AiChat => {
-            let acc = org_for(app, ctx, None).await?;
+            let (acc, role) = org_role_for(app, ctx).await?;
+            if !egress::ai_chat_allowed(&role) {
+                return Err(Fail::Refused {
+                    status: 403,
+                    body: js::object(vec![
+                        ("error".into(), json!(egress::MSG_ROLE_DENIED)),
+                        ("code".into(), json!("ai_role_denied")),
+                    ]),
+                });
+            }
+            let b = &ctx.body;
+            let id = b
+                .get("id")
+                .filter(|v| js::truthy(v))
+                .map(js::string_of)
+                .unwrap_or_default();
+            let model_ov = b.get("model").filter(|v| js::truthy(v)).map(js::string_of);
+            let system = b
+                .get("system")
+                .filter(|v| js::truthy(v))
+                .map(js::string_of)
+                .unwrap_or_default();
+            let messages = b
+                .get("messages")
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default();
+            let stream = b.get("stream").is_some_and(js::truthy);
+            let cfg = load_cfg(app, acc).await?;
+            let mut p = provider_for(&cfg, &id);
+            if let Some(m) = model_ov {
+                p.model = m;
+            }
+            // the allow-list / free-model gate answers 403 before the call is counted
+            let out = prepare_egress(&cfg, &p, &system, &messages).map_err(refusal)?;
             let (start, resets_at) = window_of((app.clock)());
             let s = start.clone();
             let counted = app
@@ -1532,26 +1683,6 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx) -> Result<Reply, Fa
                     ]),
                 });
             }
-            let b = &ctx.body;
-            let id = b
-                .get("id")
-                .filter(|v| js::truthy(v))
-                .map(js::string_of)
-                .unwrap_or_default();
-            let model_ov = b.get("model").filter(|v| js::truthy(v)).map(js::string_of);
-            let system = b
-                .get("system")
-                .filter(|v| js::truthy(v))
-                .map(js::string_of)
-                .unwrap_or_default();
-            let messages = b
-                .get("messages")
-                .and_then(Value::as_array)
-                .cloned()
-                .unwrap_or_default();
-            let stream = b.get("stream").is_some_and(js::truthy);
-            let cfg = load_cfg(app, acc).await?;
-            let mut p = provider_for(&cfg, &id);
             if p.needs_key && p.api_key.is_empty() {
                 return Err(http(
                     400,
@@ -1562,12 +1693,10 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx) -> Result<Reply, Fa
                 ));
             }
             check_provider_url(&p).await?;
-            if let Some(m) = model_ov {
-                p.model = m;
-            }
-            let reply = call_model(&p, &system, &messages)
+            let reply = call_model(&p, &out.system, &out.messages)
                 .await
                 .map_err(|e| http(502, e.message))?;
+            let reply = restore(reply, out.map.as_ref());
             let out_json = js::object(vec![
                 ("toolArgs".into(), reply.tool_args.unwrap_or(Value::Null)),
                 ("text".into(), json!(reply.text)),

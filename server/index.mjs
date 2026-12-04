@@ -14,7 +14,7 @@ import { csrfProblem } from './guard.mjs';
 import { mailerFromEnv } from './mail.mjs';
 import { createRecords, recordRoutes } from './records.mjs';
 import { createFolders, folderRoutes } from './folders.mjs';
-import { createAi } from './ai.mjs';
+import { createAi, assertChatRole } from './ai.mjs';
 import { createChat } from './chat/routes.mjs';
 import { createLinkSnap } from './linkSnap.mjs';
 import { streamChat } from '../app/modelsetup.mjs';
@@ -264,7 +264,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ['POST', /^\/api\/recreate\/link$/, async ({ req, user, body }) => { await orgFor(req, user); return linkSnap(body && body.url); }, true],
     ['GET', /^\/api\/ai\/usage$/, async ({ req, user }) => ai.usage(await orgFor(req, user)), true],
     // NFR-007: with `stream` the text goes out as server-sent events while the model writes it (modelsetup.mjs streamChat)
-    ['POST', /^\/api\/ai\/chat$/, async ({ req, res, user, body }) => { const org = await orgFor(req, user); return body.stream ? streamChat(res, (onDelta) => ai.chat(org, body, onDelta)) : ai.chat(org, body); }, true],
+    ['POST', /^\/api\/ai\/chat$/, async ({ req, res, user, body }) => { const org = await orgFor(req, user); assertChatRole((await auth.orgsOf(user)).find(o => String(o.id) === String(org)).role); return body.stream ? streamChat(res, (onDelta) => ai.chat(org, body, onDelta)) : ai.chat(org, body); }, true],
   ];
   // COL-001: a write of the organisation that is not a record save (records, audit rows, comments and presence publish their own event)
   // is announced here, the one place every route passes: the members' streams get `change` with the area, never the data.

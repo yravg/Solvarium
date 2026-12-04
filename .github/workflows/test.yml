@@ -507,6 +507,7 @@ jobs:
       - run: npm run test:demo-logins
       - run: npm run test:signin-ticket
       - run: npm run test:server-ai
+      - run: npm run test:egress
       - run: npm run test:server-chat
       - run: npm run test:chat-grounding
       - run: npm run test:server-tenants

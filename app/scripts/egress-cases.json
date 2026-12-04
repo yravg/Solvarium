@@ -1,0 +1,130 @@
+{
+  "_about": "AI egress controls (ported from Clausarium b3f313fb, 55805430, 1148cff3, 6598775e, 261aa6a6, ee801f06). Read by app/scripts/test-egress.mjs (server/egress.mjs) and by the tests of engine-rs/crates/solvarium-server/src/egress.rs, so the Node and Rust twins cannot drift.",
+  "messages": {
+    "free_model_blocked": "The free model '{model}' may not receive project text: free tiers may keep or train on it. Pick a paid model, or an owner turns off the free-model block on the Model setup screen.",
+    "provider_not_allowed": "The provider '{provider}' is not on this organisation's approved AI providers. An owner adds it on the Model setup screen.",
+    "empty_allow_list": "The approved AI providers cannot be an empty list: remove the list to allow every provider, or name at least one.",
+    "ai_role_denied": "Your role cannot use AI chat. Ask an owner to make you an editor."
+  },
+  "defaults": { "allowedProviders": null, "blockFreeModels": true, "redact": { "email": true, "phone": true, "amounts": false, "terms": [] } },
+  "policyOf": [
+    { "raw": null, "out": { "allowedProviders": null, "blockFreeModels": true, "redact": { "email": true, "phone": true, "amounts": false, "terms": [] } } },
+    { "raw": { "blockFreeModels": "x", "redact": { "amounts": "yes", "terms": "Acme" } }, "out": { "allowedProviders": null, "blockFreeModels": true, "redact": { "email": true, "phone": true, "amounts": false, "terms": [] } } },
+    { "raw": { "allowedProviders": ["claude"], "blockFreeModels": false, "redact": { "email": false, "amounts": true, "terms": ["Acme"] } }, "out": { "allowedProviders": ["claude"], "blockFreeModels": false, "redact": { "email": false, "phone": true, "amounts": true, "terms": ["Acme"] } } },
+    { "raw": { "allowedProviders": [] }, "out": { "allowedProviders": [], "blockFreeModels": true, "redact": { "email": true, "phone": true, "amounts": false, "terms": [] } } }
+  ],
+  "freeModel": [
+    { "model": "meta/llama:free", "free": true },
+    { "model": "vendor/x-free", "free": true },
+    { "model": "a/b-free-tier", "free": true },
+    { "model": " A/B:FREE ", "free": true },
+    { "model": "deepseek/deepseek-v4.1-flash", "free": false },
+    { "model": "anthropic/claude-sonnet-5.5", "free": false },
+    { "model": "freedom-7b", "free": false },
+    { "model": "", "free": false }
+  ],
+  "local": [
+    { "kind": "ollama", "baseUrl": "http://localhost:11434", "local": true },
+    { "kind": "openai", "baseUrl": "http://127.0.0.1:1234/v1", "local": true },
+    { "kind": "openai", "baseUrl": "http://[::1]:8080/v1", "local": true },
+    { "kind": "openai", "baseUrl": "HTTP://LocalHost:20128/v1", "local": true },
+    { "kind": "openai", "baseUrl": "http://api.localhost/v1", "local": true },
+    { "kind": "claude-cli", "baseUrl": "", "local": true },
+    { "kind": "codex-cli", "baseUrl": "", "local": true },
+    { "kind": "gemini-cli", "baseUrl": "", "local": true },
+    { "kind": "opencode-cli", "baseUrl": "", "local": true },
+    { "kind": "ollama", "baseUrl": "http://192.168.1.20:11434", "local": false },
+    { "kind": "ollama", "baseUrl": "", "local": false },
+    { "kind": "openai", "baseUrl": "http://localhost.evil.example/v1", "local": false },
+    { "kind": "openai", "baseUrl": "http://127.0.0.1.nip.io/v1", "local": false },
+    { "kind": "openai", "baseUrl": "https://user@localhost@evil.example/v1", "local": false },
+    { "kind": "openai", "baseUrl": "https://openrouter.ai/api/v1", "local": false },
+    { "kind": "anthropic", "baseUrl": "https://api.anthropic.com/v1", "local": false }
+  ],
+  "gate": [
+    { "policy": null, "provider": "openrouter", "model": "x:free", "local": false, "code": "free_model_blocked" },
+    { "policy": { "blockFreeModels": false }, "provider": "openrouter", "model": "x:free", "local": false, "code": null },
+    { "policy": null, "provider": "openrouter", "model": "paid/model", "local": false, "code": null },
+    { "policy": { "allowedProviders": ["claude"] }, "provider": "openrouter", "model": "paid/model", "local": false, "code": "provider_not_allowed" },
+    { "policy": { "allowedProviders": ["claude", "openrouter"] }, "provider": "openrouter", "model": "paid/model", "local": false, "code": null },
+    { "policy": { "allowedProviders": [] }, "provider": "claude", "model": "claude-sonnet-5-5", "local": false, "code": "provider_not_allowed" },
+    { "policy": { "allowedProviders": ["claude"] }, "provider": "openrouter", "model": "x:free", "local": false, "code": "free_model_blocked" },
+    { "policy": { "allowedProviders": ["claude"] }, "provider": "ollama", "model": "llama3:free", "local": true, "code": null },
+    { "policy": { "allowedProviders": [] }, "provider": "lmstudio", "model": "anything", "local": true, "code": null }
+  ],
+  "policyPatch": [
+    { "cur": null, "patch": { "allowedProviders": [] }, "status": 422, "code": "empty_allow_list" },
+    { "cur": { "allowedProviders": ["claude"] }, "patch": { "allowedProviders": [] }, "status": 422, "code": "empty_allow_list" },
+    { "cur": null, "patch": { "allowedProviders": ["claude", "claude", " openrouter "] }, "out": { "allowedProviders": ["claude", "openrouter"], "blockFreeModels": true, "redact": { "email": true, "phone": true, "amounts": false, "terms": [] } } },
+    { "cur": { "allowedProviders": ["claude"] }, "patch": { "allowedProviders": null }, "out": { "allowedProviders": null, "blockFreeModels": true, "redact": { "email": true, "phone": true, "amounts": false, "terms": [] } } },
+    { "cur": null, "patch": { "allowedProviders": "claude" }, "status": 400, "code": "bad_policy" },
+    { "cur": null, "patch": { "allowedProviders": ["claude", 7] }, "status": 400, "code": "bad_policy" },
+    { "cur": null, "patch": { "allowedProviders": ["nope"] }, "status": 400, "code": "unknown_provider" },
+    { "cur": null, "patch": { "blockFreeModels": "no" }, "status": 400, "code": "bad_policy" },
+    { "cur": null, "patch": { "blockFreeModels": false }, "out": { "allowedProviders": null, "blockFreeModels": false, "redact": { "email": true, "phone": true, "amounts": false, "terms": [] } } },
+    { "cur": null, "patch": { "redact": { "amounts": true, "terms": ["  Acme ", "Acme", "x", ""] } }, "out": { "allowedProviders": null, "blockFreeModels": true, "redact": { "email": true, "phone": true, "amounts": true, "terms": ["Acme"] } } },
+    { "cur": null, "patch": { "redact": { "terms": "Acme" } }, "status": 400, "code": "bad_policy" },
+    { "cur": null, "patch": { "redact": { "phone": 1 } }, "status": 400, "code": "bad_policy" },
+    { "cur": null, "patch": { "redact": { "terms": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"] } }, "status": 400, "code": "bad_policy" },
+    { "cur": null, "patch": "on", "status": 400, "code": "bad_policy" },
+    { "cur": { "allowedProviders": ["claude"], "redact": { "amounts": true, "terms": ["Acme"] } }, "patch": { "blockFreeModels": false }, "out": { "allowedProviders": ["claude"], "blockFreeModels": false, "redact": { "email": true, "phone": true, "amounts": true, "terms": ["Acme"] } } },
+    { "cur": { "redact": { "amounts": true, "terms": ["Acme"] } }, "patch": { "redact": { "email": false } }, "out": { "allowedProviders": null, "blockFreeModels": true, "redact": { "email": false, "phone": true, "amounts": true, "terms": ["Acme"] } } }
+  ],
+  "redact": [
+    {
+      "name": "default set: phones and e-mail masked, amounts, dates and references left",
+      "policy": null,
+      "texts": ["Call +62 812 3456 7890 or (021) 555-1234 or 0812-3456-7890; fax +86 20 8888 1234. Mail ana@example.com. Amount USD 1,250,000.00 on 3 November 2026, ref 2025.0616, COP-0042."],
+      "out": ["Call [PHONE_1] or [PHONE_2] or [PHONE_3]; fax [PHONE_4]. Mail [EMAIL_1]. Amount USD 1,250,000.00 on 3 November 2026, ref 2025.0616, COP-0042."],
+      "reply": "Ring [PHONE_2] and write to [EMAIL_1]; [PHONE_9] stays.",
+      "replyOut": "Ring (021) 555-1234 and write to ana@example.com; [PHONE_9] stays."
+    },
+    {
+      "name": "a compact international number",
+      "policy": null,
+      "texts": ["Site lead +6281234567890 today."],
+      "out": ["Site lead [PHONE_1] today."]
+    },
+    {
+      "name": "amounts opt-in",
+      "policy": { "redact": { "amounts": true } },
+      "texts": ["Budget USD 1,250,000.00 and IDR 1.250.000.000, also $45,000 and Rp 7.500.000."],
+      "out": ["Budget [AMOUNT_1] and [AMOUNT_2], also [AMOUNT_3] and [AMOUNT_4]."]
+    },
+    {
+      "name": "custom terms, case-insensitive, longest first; an e-mail that starts with a term stays one e-mail",
+      "policy": { "redact": { "terms": ["Acme", "Acme Offshore"] } },
+      "texts": ["Acme Offshore wrote to ACME about acme@corp.example and Acme."],
+      "out": ["[ENTITY_1] wrote to [ENTITY_2] about [EMAIL_1] and [ENTITY_3]."],
+      "reply": "Dear [ENTITY_2], see [EMAIL_1] and [UNKNOWN_1] [ENTITY_9].",
+      "replyOut": "Dear ACME, see acme@corp.example and [UNKNOWN_1] [ENTITY_9]."
+    },
+    {
+      "name": "one map across the system prompt and every message",
+      "policy": null,
+      "texts": ["Ring +62 812 3456 7890", "again +62 812 3456 7890 or bo@example.org"],
+      "out": ["Ring [PHONE_1]", "again [PHONE_1] or [EMAIL_1]"]
+    },
+    {
+      "name": "everything off: the text goes as it is",
+      "policy": { "redact": { "email": false, "phone": false } },
+      "texts": ["Mail ana@example.com or call +62 812 3456 7890."],
+      "out": ["Mail ana@example.com or call +62 812 3456 7890."]
+    }
+  ],
+  "zdr": [
+    { "url": "https://openrouter.ai/api/v1/chat/completions", "body": { "model": "m", "stream": false }, "out": { "model": "m", "stream": false, "provider": { "zdr": true, "data_collection": "deny" } } },
+    { "url": "https://EU.OpenRouter.ai/api/v1/chat/completions", "body": { "model": "m" }, "out": { "model": "m", "provider": { "zdr": true, "data_collection": "deny" } } },
+    { "url": "https://openrouter.ai/api/v1/chat/completions", "body": { "model": "m", "provider": { "order": ["x"], "data_collection": "allow", "zdr": false } }, "out": { "model": "m", "provider": { "order": ["x"], "data_collection": "deny", "zdr": true } } },
+    { "url": "https://api.deepseek.com/v1/chat/completions", "body": { "model": "m" }, "out": { "model": "m" } },
+    { "url": "https://openrouter.ai.evil.example/v1/chat/completions", "body": { "model": "m" }, "out": { "model": "m" } }
+  ],
+  "role": [
+    { "role": "owner", "allowed": true },
+    { "role": "editor", "allowed": true },
+    { "role": "approver", "allowed": false },
+    { "role": "viewer", "allowed": false },
+    { "role": "admin", "allowed": false },
+    { "role": "", "allowed": false }
+  ]
+}

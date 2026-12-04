@@ -65,8 +65,10 @@ try {
   console.log('chat through the server');
   const u0 = (await call('GET', '/api/ai/usage', null, owner)).body;
   ok(u0.used === 0 && u0.limit === 2 && !!u0.resetsAt, 'usage starts at 0 of the limit with a reset time');
-  const chat = await call('POST', '/api/ai/chat', { id: 'deepseek', system: 's', messages: [{ role: 'user', content: 'ping' }] }, viewer);
-  ok(chat.status === 200 && JSON.stringify(chat.body).includes('pong'), 'a member chats; the reply comes back from the provider');
+  const denied = await call('POST', '/api/ai/chat', { id: 'deepseek', system: 's', messages: [{ role: 'user', content: 'ping' }] }, viewer);
+  ok(denied.status === 403 && denied.body.code === 'ai_role_denied', 'a viewer cannot chat: 403 ai_role_denied, not counted');
+  const chat = await call('POST', '/api/ai/chat', { id: 'deepseek', system: 's', messages: [{ role: 'user', content: 'ping' }] }, owner);
+  ok(chat.status === 200 && JSON.stringify(chat.body).includes('pong'), 'an owner chats; the reply comes back from the provider');
   ok(calls.some(c => /api\.deepseek\.com/.test(c.url) && String(c.auth).includes(KEY)), 'the server calls the provider with the stored key');
   ok((await call('POST', '/api/ai/chat', { id: 'deepseek', messages: [] }, owner)).status === 200, 'a second call inside the limit works');
   const over = await call('POST', '/api/ai/chat', { id: 'deepseek', messages: [] }, owner);
