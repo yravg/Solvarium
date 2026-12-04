@@ -174,7 +174,7 @@ prune_images() {
   keep=$(keep_tags; current_short)
   for tag in $(docker image ls "schedmate-$INSTANCE" --format '{{.Tag}}' 2>/dev/null); do
     [ "$tag" = local ] && continue
-    printf '%s\n' "$keep" | grep -qx "$tag" || { info "removing old image schedmate-$INSTANCE:$tag"; docker rmi "schedmate-$INSTANCE:$tag" >/dev/null 2>&1 || true; }
+    grep -qx "$tag" <<< "$keep" || { info "removing old image schedmate-$INSTANCE:$tag"; docker rmi "schedmate-$INSTANCE:$tag" >/dev/null 2>&1 || true; }
   done
   docker builder prune -f --filter 'until=168h' >/dev/null 2>&1 || true
 }
