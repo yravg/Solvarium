@@ -1,0 +1,52 @@
+@media (min-width: 600px) {
+  .gtop[data-nav="groups"] .gt-tabs .ws-deck-toggle {
+    flex: none;
+    width: var(--h-field);
+    min-width: var(--h-field);
+    height: var(--h-control);
+    margin: 0;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--ink-2);
+    border: 1px solid var(--ink-line);
+    border-radius: var(--radius-s);
+    color: var(--ink-muted);
+    cursor: pointer;
+  }
+  .gtop[data-nav="groups"] .gt-tabs .ws-deck-toggle:hover {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .gtop[data-nav="groups"] .gt-tabs .ws-deck-toggle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  .gtop[data-nav="groups"] .gt-tabs[data-ws-deck-collapsed="1"] .ws-favstar,
+  .gtop[data-nav="groups"] .gt-tabs[data-ws-deck-collapsed="1"] .hdr-display,
+  .gtop[data-nav="groups"] .gt-tabs[data-ws-deck-collapsed="1"] .rb-menus-btn,
+  .gtop[data-nav="groups"] .gt-tabs[data-ws-deck-collapsed="1"] .rb-menus-hide,
+  .gtop[data-nav="groups"] .gt-tabs[data-ws-deck-collapsed="1"] .rb-menus-show,
+  .gtop[data-nav="groups"] .gt-tabs[data-ws-deck-collapsed="1"] .rb-collapse {
+    display: none;
+  }
+}
+@media (max-width: 599px) {
+  .gtop .ws-deck-toggle { display: none; }
+}
+@media (min-width: 600px) and (max-width: 1359px) {
+  .gtop[data-nav="groups"] .gt-row .hdr-model.is-narrow {
+    max-width: 92px;
+    height: var(--h-status);
+    padding: 0 5px;
+    gap: 2px;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 0.88em;
+    line-height: 1.2;
+  }
+  .gtop[data-nav="groups"] .gt-row .hdr-model.is-narrow .hdr-model-t {
+    max-width: 64px;
+  }
+}

@@ -53,10 +53,11 @@ async function phone(browser, w, h) {
 
   await pg.click(T('phone-tab-gantt'));
   await settle(pg, 1200);
-  await pg.waitForSelector(T('gantt-scroll'), { timeout: 15000 }).catch(() => {});
-  const rows = await pg.$$eval(`${T('gantt-scroll')} > div > div`, (ds) => ds.filter((d) => { const r = d.getBoundingClientRect(); return r.height >= 20 && r.height <= 40 && r.bottom > 0 && r.top < innerHeight; }).length).catch(() => 0);
-  const gs = await box(pg, T('gantt-scroll'));
-  check(rows >= 5 && gs && gs.x >= 0 && gs.r <= w, `${tag} Gantt tab shows rows inside the screen`, `${rows} rows, scroll box x${gs && gs.x} r${gs && gs.r}`);
+  await pg.waitForSelector(T('phone-gantt'), { timeout: 15000 }).catch(() => {});
+  const rows = await pg.$$eval('[data-testid^="phone-gantt-card-"]', (ds) => ds.filter((d) => { const r = d.getBoundingClientRect(); return r.height >= 20 && r.bottom > 0 && r.top < innerHeight; }).length).catch(() => 0);
+  const gs = await box(pg, T('phone-gantt'));
+  const split = await shown(pg, T('gantt-scroll'));
+  check(rows >= 5 && gs && gs.x >= 0 && gs.r <= w && !split, `${tag} Gantt tab shows the read-only list inside the screen`, `${rows} cards, list x${gs && gs.x} r${gs && gs.r}, split shown ${split}`);
   check(await pg.evaluate(() => /[#&]tab=gantt/.test(location.hash)) && await pg.getAttribute(T('phone-tab-gantt'), 'aria-current') === 'page', `${tag} URL #tab=gantt and Gantt tab lit`);
   f = await fits(pg);
   check(f.sw <= f.iw + 2, `${tag} no sideways scroll on Gantt`, `scrollWidth ${f.sw}, innerWidth ${f.iw}`);
@@ -106,8 +107,71 @@ async function phone(browser, w, h) {
   check(mk.phoneMenu === '0' && await pg.evaluate(() => /[#&]tab=dash/.test(location.hash)), `${tag} a tab tap navigates and closes the menu`, `${JSON.stringify(mk)} ${await pg.evaluate(() => location.hash)}`);
   f = await fits(pg);
   check(f.sw <= f.iw + 2, `${tag} no sideways scroll on Dashboard`, `scrollWidth ${f.sw}`);
+  if (w === 390) await keys(pg, tag);
   check(!errs.length, `${tag} 0 page errors and 0 console errors`, errs.slice(0, 3).join(' | ') || `0 (absent-API resource lines apart: ${net.length})`);
   await ctx.close();
+}
+
+async function outline(pg) {
+  return pg.evaluate(() => {
+    const el = document.activeElement;
+    const cs = el ? getComputedStyle(el) : null;
+    return { id: el && el.dataset.testid || '', style: cs && cs.outlineStyle, width: cs ? parseFloat(cs.outlineWidth) : 0 };
+  });
+}
+async function keys(pg, tag) {
+  await pg.locator(T('phone-menu')).focus();
+  await pg.keyboard.press('Tab');
+  await pg.keyboard.press('Shift+Tab');
+  let o = await outline(pg);
+  check(o.id === 'phone-menu' && o.style === 'solid' && o.width >= 2, `${tag} Menu button focus visible`, JSON.stringify(o));
+  await pg.keyboard.press('Enter');
+  await pg.waitForTimeout(200);
+  const inside = await pg.evaluate(() => {
+    const el = document.activeElement;
+    return !!(el && el.closest('.ws-nav, .ws-rail, .gtop, .ws-status, .ph-tabs, .ph-menu'));
+  });
+  check(inside, `${tag} keyboard focus moves into the menu drawer`);
+  await pg.keyboard.press('Tab');
+  o = await outline(pg);
+  check(o.style === 'solid' && o.width >= 2, `${tag} Menu drawer focus visible`, JSON.stringify(o));
+  const after = await pg.evaluate(() => {
+    const el = document.activeElement;
+    return !!(el && el.closest('.ws-nav, .ws-rail, .gtop, .ws-status, .ph-tabs, .ph-menu'));
+  });
+  check(after, `${tag} Tab stays inside the menu drawer`);
+  await pg.keyboard.press('Escape');
+  await pg.waitForTimeout(150);
+  let mk = await marks(pg);
+  const back = await pg.evaluate(() => document.activeElement && document.activeElement.dataset.testid);
+  check(mk.phoneMenu === '0' && back === 'phone-menu', `${tag} Escape closes the menu and focus returns to Menu`, back);
+
+  await pg.locator(T('phone-sheet')).focus();
+  await pg.keyboard.press('Tab');
+  await pg.keyboard.press('Shift+Tab');
+  o = await outline(pg);
+  check(o.id === 'phone-sheet' && o.style === 'solid' && o.width >= 2, `${tag} Panel button focus visible`, JSON.stringify(o));
+  await pg.keyboard.press('Enter');
+  await pg.waitForTimeout(250);
+  await pg.keyboard.press('Tab');
+  o = await outline(pg);
+  check(o.style === 'solid' && o.width >= 2, `${tag} sheet focus visible`, JSON.stringify(o));
+  await pg.keyboard.press('Escape');
+  await pg.waitForTimeout(150);
+  mk = await marks(pg);
+  const backS = await pg.evaluate(() => document.activeElement && document.activeElement.dataset.testid);
+  check(mk.phoneSheet === '0' && backS === 'phone-sheet', `${tag} Escape closes the sheet and focus returns to Panel`, backS);
+
+  await pg.locator(T('phone-tab-home')).focus();
+  await pg.keyboard.press('Tab');
+  await pg.keyboard.press('Shift+Tab');
+  o = await outline(pg);
+  check(o.id === 'phone-tab-home' && o.style === 'solid' && o.width >= 2, `${tag} tab bar focus visible`, JSON.stringify(o));
+  await pg.keyboard.press('ArrowRight');
+  await pg.locator(T('phone-tab-projects')).focus();
+  await pg.keyboard.press('Enter');
+  await settle(pg, 400);
+  check(await pg.evaluate(() => /[#&]tab=projects/.test(location.hash)), `${tag} Enter on the Projects tab navigates`);
 }
 
 async function wide(browser, w, h) {
