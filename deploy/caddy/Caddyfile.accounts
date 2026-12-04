@@ -13,8 +13,17 @@
 	# only the gate answer may set it; a copy the visitor sent is dropped before anything else runs
 	request_header -X-Solv-Admin
 
-	@api path_regexp ^/api/(auth|orgs|v1|triggers|challenge|ops|ai|openapi|licence|webhooks|tenant|store|community|alerts|feedback)(/|$)
+	@api path_regexp ^/api/(auth|orgs|v1|triggers|challenge|ops|ai|openapi\.json|licence|webhooks|tenant|store|community|alerts|feedback|invites|recreate|extensions|client-link|skills|admin|page-agent)(/|$)
 	handle @api {
+		reverse_proxy api:33034 {
+			lb_try_duration 20s
+			lb_try_interval 250ms
+		}
+	}
+
+	# the client link page is sign-in-free on purpose (G8.1): the api serves it, without the gate
+	@clientLink path /r/*
+	handle @clientLink {
 		reverse_proxy api:33034 {
 			lb_try_duration 20s
 			lb_try_interval 250ms
