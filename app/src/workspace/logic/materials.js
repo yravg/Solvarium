@@ -38,7 +38,7 @@ export function addMaterial(model, patch = {}) {
   const { id, seq } = nid(model, 'M'), code = patch.code || id;
   if (model.materials.some(x => x.code.toLowerCase() === String(code).toLowerCase())) return { ok: false, error: 'material code ' + code + ' is already used' };
   if (!(patch.name || code)) return { ok: false, error: 'a material needs a name' };
-  const mat = { id, code, name: patch.name || code, unit: 'pcs', type: 'consumable', price: 0, opening: 0, flag: '', ...patch, id, code };
+  const mat = { name: patch.name || code, unit: 'pcs', type: 'consumable', price: 0, opening: 0, flag: '', ...patch, id, code };
   if (!TYPES.includes(mat.type)) return { ok: false, error: 'type must be one of ' + TYPES.join(', ') };
   return { ok: true, id, model: { ...model, seq, materials: [...model.materials, mat] } };
 }
