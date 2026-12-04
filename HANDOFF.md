@@ -260,3 +260,9 @@ A post every day, built in a Sunday batch by an agent team (strategist, builders
 - Verified: autodeploy log `deployed 19221c2d6` (2026-12-03T01:14Z); https://solvarium.yraveragehub.io /login 200, bundle index-BgzxVy_q.js carries 19221c2; api and app containers healthy.
 - Laptop note: test:engine-rs and test:engine-wasm fail on Node 26 (airl / finance / risk goldens) on untouched main too; the VPS gate (Node 24) passes them.
 - Open (owner): the 2 community sync routes; approval for the VPS `npm run api:rs` / Tauri sidecar cut-over.
+
+## 2026-12-04 — Clausarium week port, wave 1 (lead: Claude Code; workers Opus 5.5 + Cursor Grok 4.7)
+
+- Merged to main: Home parity pass (a0a71808a, 09945c118, 745e31325), CLP-SEC-LOCAL 3392c5d9c, CLP-SEC-AI 7ac09f76e, CLP-MCP dcb263e75, CLP-PHONE 1b73b51bd, CLP-HEADER-DARK 2eb04f571, CLP-FEEDBACK 4a8e44672 + a84db8183.
+- Verified per commit (Evidence lines): test:rules, typecheck, test:dead, design tokens, ci-suites, whatsnew, build green on every slice; server-rs parity 1340 steps 0 failed; browser suites phone 66/0, home-od 63/63, home-chat 80/80, feedback 15/0, header/dark 57 pass 2 label-wording fails.
+- Open: wave 2 and owner defaults in docs/handoff/clausarium-week-port.md; F204 detail in docs/handoff/feedback-inbox.md.

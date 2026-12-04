@@ -6,7 +6,7 @@
 Repo: SchedMate_AIRLSchedulingEngine (Solvarium), branch main (landed as PRD CLP-FEEDBACK).
 Read first: docs/handoff/feedback-inbox.md, app/src/workspace/CLAUDE.md, server/CLAUDE.md,
 server/feedback.mjs, engine-rs/crates/solvarium-server/src/feedback.rs.
-Next step: decide the F204 role gate (open decision 1), then build the F308 page agent
+Next step: build the F308 page agent
 read-only slice (navigation only; Accept / Apply / Undo never clickable) and, if it needs
 its own screen, F205 People & Access (take the next free number from app/scripts/fid-lock.json).
 Checks that must pass (from app/): npm run test:feedback-capture, test:feedback-server,
@@ -30,7 +30,7 @@ cargo test -p solvarium-server, cargo clippy -p solvarium-server --all-targets -
 
 ## Open decisions (recommendation first)
 
-1. F204 has `minRole: 'admin'` while the default workspace role is `planner`, so an organisation owner cannot open the inbox until the workspace role is set to admin. Recommend `minRole: 'viewer'` and let the server decide (it already refuses anyone but the organisation owner or a server admin).
+1. DONE (a84db8183): F204 is `minRole: 'viewer'`; the server decides who reads (organisation owner or server admin).
 2. Screenshot attached to a note: needs an html-to-canvas dependency. Recommend skip for now.
 3. Page agent scope (F308): recommend navigation only; Accept, Apply, Undo, Level and Optimize are never clickable by it, so "the model never edits directly" holds.
 
