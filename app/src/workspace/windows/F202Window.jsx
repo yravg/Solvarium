@@ -1,5 +1,6 @@
 import React from 'react';
 import { tr, addStrings } from '../../i18n/index.js';
+import { bestEffort } from '../../util/safe.js';
 import home from '../../i18n/ws/home.js';
 import { G } from '../shell/glyphs.jsx';
 import { FILE_FILTERS, fileKindOf, fileMatches, filterTreeEntries } from '../logic/homeWorkTabs.js';
@@ -36,7 +37,7 @@ export default function F202Window({ api }) {
   const expandAll = () => {
     const dirs = (list ? list.entries : []).filter(e => e.dir).slice(0, 12);
     const next = {};
-    dirs.forEach(e => { const p = joinPath(dir, e.name); next[p] = true; if (!kids[p]) deskJson('/api/fs/list?path=' + encodeURIComponent(p)).then(j => setKids(m => ({ ...m, [p]: j.entries || [] }))).catch(() => {}); });
+    dirs.forEach(e => { const p = joinPath(dir, e.name); next[p] = true; if (!kids[p]) deskJson('/api/fs/list?path=' + encodeURIComponent(p)).then(j => setKids(m => ({ ...m, [p]: j.entries || [] }))).catch(bestEffort('F202: a folder that cannot be listed stays closed')); });
     setExpanded(m => ({ ...m, ...next }));
   };
   const importIt = (baseDir, e) => {

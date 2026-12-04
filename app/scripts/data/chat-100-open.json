@@ -573,12 +573,6 @@
    "ticket": "WF-T14"
   }
  },
- "WORK-12": {
-  "continued": {
-   "cls": "POINTER",
-   "ticket": "WF-T20"
-  }
- },
  "PLAN-18": {
   "continued": {
    "cls": "POINTER",

@@ -3,7 +3,7 @@
 // limit per window; over it, the call is refused with the reset time and the chat falls back to rules.
 // Same setup shape as the dev server's modelsetup.mjs (publicSetup: keySet + keyHint only).
 import { createCipheriv, createDecipheriv, randomBytes, createHash } from 'node:crypto';
-import { applyPatch, publicSetup } from '../app/modelsetup.mjs';
+import { applyPatch, publicSetup, EG_READY } from '../app/modelsetup.mjs';
 import { providerFor, providerHealth, callModel, presetById, pickModel, keyHint, isCliLoginKind } from '../app/src/agent/models.js';
 import { HttpError } from './auth.mjs';
 import { publicUrlGuard, guardedFetch } from './guard.mjs';
@@ -64,7 +64,7 @@ export function createAi({ db, secret = process.env.SCHEDMATE_AI_SECRET, limit =
 
   const ai = {
     setup: async (acc) => publicSetup(await load(acc)),
-    async save(acc, p) { const next = patch(await load(acc), p); await store(acc, next); return publicSetup(next); },
+    async save(acc, p) { await EG_READY; const next = patch(await load(acc), p); await store(acc, next); return publicSetup(next); },
     // keepOld (chat shell key sheet): a failing replacement key is not stored, so the old key stays until a new one passes.
     async test(acc, id, p = {}, { keepOld = false } = {}) {
       const prev = await load(acc);

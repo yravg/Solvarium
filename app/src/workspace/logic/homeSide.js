@@ -1,3 +1,4 @@
+import { bestEffort } from '../../util/safe.js';
 export function initialSide(saved, phone = false) { // Contract: docs/architecture/home-opendesign-cores.md#homesidejs
   if (phone && saved !== '1') return { hidden: true, auto: true, dismissed: false, phone: true }; // phone (< 600 px): an automatic hide, the saved desktop choice is kept
   return { hidden: saved === '1', auto: false, dismissed: false };
@@ -30,13 +31,13 @@ export function readHistoryDefault(storage, user = 'local') {
     const v = storage && storage.getItem(HISTORY_DEFAULT_KEY + user);
     if (v === '0') return false;
     if (v === '1') return true;
-  } catch {}
+  } catch (e) { bestEffort('history pane default: storage blocked')(e); }
   return true;
 }
 
 export function writeHistoryDefault(storage, user = 'local', open = true) {
   const next = !!open;
-  try { if (storage) storage.setItem(HISTORY_DEFAULT_KEY + user, next ? '1' : '0'); } catch {}
+  try { if (storage) storage.setItem(HISTORY_DEFAULT_KEY + user, next ? '1' : '0'); } catch (e) { bestEffort('history pane default: storage blocked')(e); }
   return next;
 }
 
