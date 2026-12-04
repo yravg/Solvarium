@@ -14,7 +14,14 @@ import { createHost } from './host.js';
 import { guardHost } from './guard.js';
 import { logAudit } from '../projects/auditLog.js';
 
-export const PROTOCOL = '2025-06-18';
+export const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
+export const PROTOCOL = PROTOCOLS[0];
+const STRUCTURED = '2025-06-18';
+const annForTier = (tier) => (tier === 'T0'
+  ? { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
+  : tier === 'T1'
+    ? { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false }
+    : { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false });
 export const SERVER_INFO = { name: 'solvarium', version: '1.0.0' };
 const WRITE_WORDS = /deploy|install|uninstall|commit|transaction|delete|remove|write|set_?prop|export|download/i;
 const toolName = (method) => 'sol_' + method.replace(/\./g, '_');
@@ -49,7 +56,16 @@ export function createMcp({ call, readOnly = false, extraTools = [], name = 'age
   const base = mcpTools().filter(t => !readOnly || tierOfMethod(METHOD_OF.get(t.name)) === 'T0');
   // extension agent tools (PLG-052): { name: 'ext_<key>_<id>', description, tier, run(args) }; a read-only connection sees T0 ones only
   const ext = (extraTools || []).filter(t => !readOnly || t.tier === 'T0');
-  const list = assertNoWrite([...base, ...ext.map(t => ({ name: t.name, description: t.description + ' (tier ' + t.tier + ')', inputSchema: t.inputSchema || { type: 'object', properties: {}, additionalProperties: true } }))]);
+  const list = assertNoWrite([...base, ...ext.map(t => ({
+    name: t.name,
+    title: t.title || String(t.description || t.name).slice(0, 72),
+    description: t.description + ' (tier ' + t.tier + ')',
+    inputSchema: t.inputSchema || { type: 'object', properties: {}, additionalProperties: true },
+    outputSchema: t.outputSchema || { type: 'object' },
+    annotations: t.annotations || annForTier(t.tier),
+  }))]);
+  let version = PROTOCOLS[0];
+  const view = (t) => (version >= STRUCTURED ? t : { name: t.name, description: t.description, inputSchema: t.inputSchema, annotations: t.annotations || {} });
   const ok = (id, result) => ({ jsonrpc: '2.0', id, result });
   const err = (id, code, message) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
   const text = (x) => { try { return typeof x === 'string' ? x : JSON.stringify(x); } catch { return String(x); } };
@@ -80,9 +96,13 @@ export function createMcp({ call, readOnly = false, extraTools = [], name = 'age
     if (method.startsWith('notifications/')) return null;
     if (note) return null; // a notification we do not know is ignored (JSON-RPC: no answer)
     try {
-      if (method === 'initialize') return ok(id, { protocolVersion: PROTOCOL, capabilities: { tools: { listChanged: false } }, serverInfo: SERVER_INFO, instructions: 'Solvarium scheduling tools for ' + name + (readOnly ? ' (read-only connection)' : '') + '. A change is a proposal the planner accepts in the app; nothing here commits, installs or deploys.' });
+      if (method === 'initialize') {
+        const want = params && params.protocolVersion;
+        version = PROTOCOLS.includes(want) ? want : PROTOCOLS[0];
+        return ok(id, { protocolVersion: version, capabilities: { tools: { listChanged: false } }, serverInfo: SERVER_INFO, instructions: 'Solvarium scheduling tools for ' + name + (readOnly ? ' (read-only connection)' : '') + '. A change is a proposal the planner accepts in the app; nothing here commits, installs or deploys.' });
+      }
       if (method === 'ping') return ok(id, {});
-      if (method === 'tools/list') return ok(id, { tools: list });
+      if (method === 'tools/list') return ok(id, { tools: list.map(view) });
       if (method === 'tools/call') { const r = await runTool(params); return r.error ? err(id, r.error[0], r.error[1]) : ok(id, r.result); }
       return err(id, -32601, 'method not found: ' + method);
     } catch (e) { return err(id, -32603, String((e && e.message) || e)); }

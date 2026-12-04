@@ -205,6 +205,7 @@ export const FAST = [
   'test:plg-devtools', // PLG-023 Dev Tools: working copies, tree, editor modes / completion / lint, frame inlining, test kit on the sandbox, Create version, AI context
   'test:plg-buildai', // PLG-050 Build with AI: scripted provider, Jev decision first, candidate checked + scanned + test kit, one repair round, unsafe answers refused
   'test:plg-store', // F171 Store: listings from catalogue + company store + installed, navs, 13 categories, search, works-with, sorts, updates, window wiring, en + id
+  'test:mcp-confirm', 'test:mcp-readonly', // CLP-MCP bridge: unknown tool is a protocol error, destructive tools need a one-time confirm, read-only tools change nothing
   'test:mcp', // PLG-051 / PLG-052 MCP: tools from the schema, no write tool, read-only T0, relay tokens + revoke + tab, headless org MCP with audit, extension agent tools
   'test:gds', // GDS Google Drive and Sheets: config gate, Drive / Sheets request shapes on a fake fetch, Sheet diff and apply
   'test:community-model', // COM-002/004/006 community model, client against server/community.mjs on SQLite, offline copy, drafts, repro pack cards, Ask drafts, installable posts

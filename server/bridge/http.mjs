@@ -110,7 +110,10 @@ export function createHttpServer({ bridge = solvBridge(), keys = keyStore(proces
       if (!tenants.has(key.id)) tenants.set(key.id, workspace(join(bridge.ws.root, 'tenants', key.id)));
       const ctx = { remote: true, write: false, key: key.id, toolsets, ws: tenants.get(key.id), quota: () => keys.count(key.id) };
       const answer = await createMcpHandler(bridge, ctx).handle(msg);
-      if (entry.tool) { const r = answer && answer.result; entry.toolStatus = !r ? 'rpc_error' : r.isError ? ((/^([a-z_]+):/.exec((r.content && r.content[0] && r.content[0].text) || '') || [])[1] || 'error') : 'ok'; }
+      if (entry.tool) {
+        const r = answer && answer.result, rpcCode = answer && answer.error && answer.error.code;
+        entry.toolStatus = !r ? (entry.tool === 'unknown' && rpcCode === -32602 ? 'unknown_tool' : 'rpc_error') : r.isError ? ((/^([a-z_]+):/.exec((r.content && r.content[0] && r.content[0].text) || '') || [])[1] || 'error') : 'ok';
+      }
       if (!answer) { res.writeHead(202); return res.end(); }
       return send(res, 200, answer);
     } catch (e) { if (!res.headersSent) send(res, 500, rpcErr(-32603, String((e && e.message) || e))); }

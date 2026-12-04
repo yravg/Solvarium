@@ -26,6 +26,8 @@ export const RELEASES = [
       t('home', 'home-mode-cli', 'The CLI Terminal answers only on this computer, never through a tunnel.')),
     e('CLP-SEC-AI', 'new', 'AI egress controls', 'Free models are blocked, owners can limit AI providers, OpenRouter calls ask for zero data retention, and phone numbers, e-mail addresses and your own terms are masked before text goes to a cloud model.',
       t('home', 'home-cmp-model', 'Pick a model: a cloud model gets the masked text, a free model is refused.')),
+    e('CLP-MCP', 'improved', 'MCP bridge asks before it destroys', 'Unknown tools now return a protocol error, destructive tools ask for a one-time confirmation, and long schedule runs report progress.',
+      t('home', 'home-cmp-mcp', 'The solv.* tools a local CLI uses; destructive ones ask to confirm first.')),
   ] },
   { id: 'home-od-2026-11-28', date: '2026-11-28', title: 'Home: tabbed overview', entries: [
     e('HOD-005', 'new', 'Home overview tabs', 'Under the composer, Home now has four tabs: Recent schedules, Milestones and KPIs, Pending proposals (Accept or Review without leaving Home) and Demos and templates. The side menu hides itself while you chat and comes back after.',

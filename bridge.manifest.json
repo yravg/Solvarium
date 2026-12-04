@@ -1,6 +1,6 @@
 {
   "app": "solvarium",
-  "bridgeVersion": "1.6.0",
+  "bridgeVersion": "1.7.0",
   "tools": [
     {
       "name": "solv.book.compare",
@@ -174,13 +174,13 @@
     },
     {
       "name": "solv.gen.learn",
-      "since": "1.3.0",
-      "hash": "a6e41ffebfe7e23c8c94cbde4f2195476c990875b059cff46a73533d2e7be6d9"
+      "since": "1.7.0",
+      "hash": "aa8f3e3e8a5397e7b2f14b48078ee9f964944d3a20f56e0115ba132f6862c061"
     },
     {
       "name": "solv.gen.train",
-      "since": "1.3.0",
-      "hash": "2e377d0a23ce6692d8bdae8ca2c268aa9ff278ef68d1b30ac386a00c251669e7"
+      "since": "1.7.0",
+      "hash": "e33d8c0df773982c58e48887f21ff54380c7a3c647d98f341e89463901bb74e7"
     },
     {
       "name": "solv.inbox.list",
@@ -199,12 +199,12 @@
     },
     {
       "name": "solv.project.call",
-      "since": "1.0.0",
-      "hash": "b6482c9cda4c07ce9e90b8708d4329cd7904c2e9fcb3fc92f4e1b7fd89693f12"
+      "since": "1.7.0",
+      "hash": "980cd6aed432075211868fa782a05c40c60e9c4b67f8918840f80bbffe551b95"
     },
     {
       "name": "solv.project.drop",
-      "since": "1.0.0",
+      "since": "1.7.0",
       "hash": "99d35b190e21ce85732325d0195ba5e3b1e6132fda54e96829e1928fbbb85596"
     },
     {
@@ -294,8 +294,8 @@
     },
     {
       "name": "solv.schedule.optimize",
-      "since": "1.0.0",
-      "hash": "84c59ba263e1cc52f4b97cfdabf12e5cade5706b8d0db4c741dbd8b9e69c4daf"
+      "since": "1.7.0",
+      "hash": "9144841bdc7669ff6e705dfc8178d8d5c7a77f1291603a3745806c9e77ebcf93"
     },
     {
       "name": "solv.server.info",

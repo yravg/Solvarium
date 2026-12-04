@@ -7,9 +7,9 @@ import { solvBridge, localCtx } from './index.mjs';
 import { createMcpHandler } from './mcp.mjs';
 
 export function serveStdio({ input = process.stdin, output = process.stdout, bridge = solvBridge(), ctx = localCtx() } = {}) {
-  const h = createMcpHandler(bridge, ctx), rl = createInterface({ input, crlfDelay: Infinity });
-  let queue = Promise.resolve();
   const send = m => { if (m) output.write(JSON.stringify(m) + '\n'); };
+  const h = createMcpHandler(bridge, ctx, { notify: send }), rl = createInterface({ input, crlfDelay: Infinity });
+  let queue = Promise.resolve();
   rl.on('line', line => {
     if (!line.trim()) return;
     queue = queue.then(async () => { // in order: a call never overtakes the initialize before it

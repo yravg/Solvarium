@@ -233,8 +233,8 @@ export const projectTools = [
     },
   },
   {
-    name: 'solv.project.drop', since: '1.0.0', title: 'Drop a staged project', annotations: { ...STAGE, destructiveHint: true, idempotentHint: true },
-    description: 'Remove a staged project from the bridge workspace (only the staged copy; no source file is touched).',
+    name: 'solv.project.drop', since: '1.7.0', title: 'Drop a staged project', annotations: { ...STAGE, destructiveHint: true, idempotentHint: true },
+    description: 'Remove a staged project from the bridge workspace (only the staged copy; no source file is touched). The first call returns a confirm_token and removes nothing; send the same arguments plus that token within 5 minutes to remove it.',
     input: obj({ project: PROJECT }, ['project']), output: out({ dropped: str('id') }, ['dropped']),
     run: (a, { ws }) => { ws.drop(a.project); return { dropped: a.project }; },
   },
@@ -245,8 +245,8 @@ export const projectTools = [
     run: () => ({ methods: cachedMethods() }),
   },
   {
-    name: 'solv.project.call', since: '1.0.0', title: 'Call an app method', annotations: RO,
-    description: 'Run one sol_* method of the app (solv.project.methods lists them: activities, links, floats, critical path, DCMA, risk, drag, dates, reports ...) on a staged project, read-only. A change comes back as a proposal; nothing is committed.',
+    name: 'solv.project.call', since: '1.7.0', title: 'Call an app method', annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    description: 'Run one sol_* method of the app (solv.project.methods lists them: activities, links, floats, critical path, DCMA, risk, drag, dates, reports ...) on a staged project. A change comes back as a proposal; nothing is committed. It dispatches into the app, so it is not a read-only call.',
     input: obj({ project: PROJECT, method: str('sol_* method name', { pattern: '^sol_[a-z_]+$' }), arguments: { type: 'object', description: 'The method\'s arguments', default: {} } }, ['project', 'method']),
     output: out({ method: str('method'), result: {} }, ['method', 'result']),
     async run(a, { ws }) {
@@ -290,13 +290,19 @@ export const scheduleTools = [
     },
   },
   {
-    name: 'solv.schedule.optimize', since: '1.0.0', title: 'Optimise the levelled finish', annotations: { ...STAGE, idempotentHint: true },
+    name: 'solv.schedule.optimize', since: '1.7.0', title: 'Optimise the levelled finish', annotations: STAGE,
     description: 'Search for the activity order that gives the earliest resource-feasible finish (seeded, deterministic: same project, seed and iterations give the same order). The best order replays through plain AIRL. save: true stores it on the staged project so airl plans and exports use it.',
     input: obj({ project: PROJECT, iterations: int('Search steps', { minimum: 1, maximum: 50000, default: 2000 }), seed: int('Random seed', { minimum: 0, maximum: 2147483647, default: 1 }), save: bool('Store the best order on the staged project', false) }, ['project']),
     output: out({ makespan: int('best levelled makespan'), finish: date('finish'), lstMakespan: int('AIRL with the LST rule'), cpmMakespan: int('CPM lower bound'), gainDays: int('LST minus best'), replayed: { type: 'boolean' }, order: arr({ type: 'string' }), saved: { type: 'boolean' } }, ['makespan', 'order', 'replayed']),
-    run(a, { ws }) {
+    run(a, { ws, onProgress }) {
       const { rec, p } = load(ws, a.project), opt = E.createOptimizer(p, { objective: 'time', seed: a.seed, iters: a.iterations });
-      for (let i = 0; i < a.iterations; i++) opt.step();
+      const total = a.iterations, stride = Math.max(1, Math.floor(total / 20));
+      if (onProgress) onProgress(0, total, 'starting');
+      for (let i = 0; i < total; i++) {
+        opt.step();
+        const done = i + 1;
+        if (onProgress && (done % stride === 0 || done === total)) onProgress(done, total, 'iteration ' + done);
+      }
       const order = [...opt.best.order], best = opt.best.res.makespan, replay = E.airl(p, order).makespan, lst = E.airl(p, E.makeOrder(p, 'LST')).makespan;
       if (a.save) { rec.order = order; ws.save(a.project, rec); }
       return { makespan: best, finish: finishOf(rec, best), lstMakespan: lst, cpmMakespan: E.solveCPM(p).makespan, gainDays: lst - best, replayed: replay === best, order, saved: !!a.save };
@@ -341,11 +347,11 @@ export const scheduleTools = [
     input: obj({ project: PROJECT, iterations: int('Iterations', { minimum: 100, maximum: 20000, default: 1000 }), seed: int('Seed', { minimum: 0, maximum: 2147483647, default: 1 }), optimistic: num('Optimistic duration factor', { minimum: 0.1, maximum: 1, default: 0.9 }), pessimistic: num('Pessimistic duration factor', { minimum: 1, maximum: 10, default: 1.3 }),
       ranges: arr(obj({ activity: str('activity id'), o: num('optimistic days', { minimum: 0 }), ml: num('most likely days', { minimum: 0 }), p: num('pessimistic days', { minimum: 0 }) }, ['activity', 'o', 'ml', 'p']), 'Per-activity ranges that replace the factors', { maxItems: 20000, default: [] }) }, ['project']),
     output: out({ iterations: int('iterations'), seed: int('seed'), deterministic: PLAN, percentiles: arr(out({ p: int('percentile'), makespan: int('days'), finish: date('finish') })), criticality: arr(out({ id: str('id'), name: str('name'), index: num('0-1') })) }, ['percentiles']),
-    run(a, { ws }) {
+    run(a, { ws, onProgress }) {
       const { rec, p } = load(ws, a.project), inputs = {};
       for (const x of p.activities) if (x.dur > 0) inputs[x.id] = { o: Math.max(0, Math.round(x.dur * a.optimistic)), ml: x.dur, p: Math.max(x.dur, Math.round(x.dur * a.pessimistic)), dist: 'tri' };
       for (const r of a.ranges) { if (!p.activities.some(x => x.id === r.activity)) fail('not_found', 'no activity ' + r.activity); if (!(r.o <= r.ml && r.ml <= r.p)) fail('invalid_input', r.activity + ': o <= ml <= p'); inputs[r.activity] = { o: r.o, ml: r.ml, p: r.p, dist: 'tri' }; }
-      const r = simulate(p, { inputs }, { iterations: a.iterations, seed: a.seed });
+      const r = simulate(p, { inputs }, { iterations: a.iterations, seed: a.seed, ...(onProgress ? { onProgress: (done, N) => onProgress(done, N, 'iteration ' + done), progressEvery: Math.max(1, Math.floor(a.iterations / 20)) } : {}) });
       if (!r || r.ok === false) fail('invalid_input', 'the risk run did not start: ' + ((r && (r.error || r.reason)) || 'no result'));
       const pc = percentiles(r, 0), names = new Map(p.activities.map(x => [x.id, x.name]));
       return { iterations: r.iterations, seed: r.seed, deterministic: planOut(rec, plan(p, 'cpm'), 'cpm'),

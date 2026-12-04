@@ -32,7 +32,7 @@ function combosOf(factors, combos) {
   return all; // the all-reference combination comes first
 }
 
-export function generate(a, ws) {
+export function generate(a, ws, onProgress) {
   const { rec, p } = load(ws, a.project), list = combosOf(a.factors, a.combos);
   const total = list.length * (a.weather ? 2 : 1);
   if (total > MAX_SCENARIOS) fail('invalid_input', total + ' scenarios; at most ' + MAX_SCENARIOS + ' (list the combos to build, or drop an option)');
@@ -48,7 +48,11 @@ export function generate(a, ws) {
     const note = opts.map(o => o.note).filter(Boolean).join('; ');
     const name = 'Scenario ' + (i + 1), options = Object.fromEntries(c.map((k, f) => [a.factors[f].name, a.factors[f].options[k].name]));
     const base = make(name, changes, { options, combo: c, variantOf: null, note });
-    if (a.weather) make(name + ' ' + a.weather.name, [...changes, ...a.weather.changes], { options, combo: c, variantOf: base, note: a.weather.note || a.weather.name });
+    if (onProgress) onProgress(scenarios.length, total, 'built ' + scenarios.length + ' of ' + total);
+    if (a.weather) {
+      make(name + ' ' + a.weather.name, [...changes, ...a.weather.changes], { options, combo: c, variantOf: base, note: a.weather.note || a.weather.name });
+      if (onProgress) onProgress(scenarios.length, total, 'built ' + scenarios.length + ' of ' + total);
+    }
   });
   const set = { name: a.name || rec.name + ' scenarios', base: a.project, created: new Date().toISOString(), factors: a.factors.map(f => ({ name: f.name, options: f.options.map(o => ({ name: o.name, note: o.note || null, changes: (o.changes || []).length })) })), weather: a.weather ? { name: a.weather.name, note: a.weather.note || null } : null, scenarios };
   ws.save(setId, set);
@@ -61,10 +65,14 @@ const costOf = (p, res) => { // direct spread cost: working days x demand x day 
   return Math.round(c);
 };
 
-export function run(a, ws) {
+export function run(a, ws, onProgress) {
   const set = ws.load(a.set), { rec: baseRec, p: baseP } = load(ws, set.base);
   const keys = keyDates(baseP, null, baseRec.startDate, addDays);
-  const entries = set.scenarios.map(s => { const { rec, p } = load(ws, s.project), res = plan(p, a.engine, rec); return { ...s, rec, p, res }; });
+  const entries = set.scenarios.map((s, i) => {
+    const { rec, p } = load(ws, s.project), res = plan(p, a.engine, rec);
+    if (onProgress) onProgress(i + 1, set.scenarios.length, 'planned ' + (i + 1) + ' of ' + set.scenarios.length);
+    return { ...s, rec, p, res };
+  });
   const done = (e, id) => { const F = e.res.F[id], S = e.res.S[id]; return F == null ? null : addDays(e.rec.startDate, Math.max(S, F - 1)); };
   const days = (x, y) => Math.round((Date.parse(x) - Date.parse(y)) / 864e5);
   const ref = entries[0];
@@ -158,9 +166,16 @@ export const scenarioTools = [
     description: 'generate + run + rank + book in one call: from a staged project and an option matrix to the ranked scenarios and the Excel scenario book.',
     input: obj({ ...GENERATE_IN, ...BOOK_IN, weights: obj({ finish: num('weight of the finish', { minimum: 0, default: 1 }), cost: num('weight of the cost', { minimum: 0, default: 1 }) }) }, ['project', 'factors']),
     output: out({ set: str('scenario set id'), scenarios: arr(RUN_ROW), ranking: arr(RANK_ROW), book: BOOK_OUT }, ['set', 'scenarios', 'ranking', 'book']),
-    run(a, { ws, remote }) {
-      const { setId } = generate(a, ws), b = { ...a, set: setId }, ran = run(b, ws);
-      return { set: setId, scenarios: ran.rows, ranking: rank(b, ws, ran), book: book(b, ws, remote) };
+    run(a, { ws, remote, onProgress }) {
+      const note = typeof onProgress === 'function' ? onProgress : null;
+      const { setId, set } = generate(a, ws, note ? (done, total, message) => note(done, total * 2 + 1, message) : undefined);
+      const n = set.scenarios.length, span = n * 2 + 1, b = { ...a, set: setId };
+      const ran = run(b, ws, note ? (done, _total, message) => note(n + done, span, message) : undefined);
+      const ranking = rank(b, ws, ran);
+      if (note) note(n * 2, span, 'writing the book');
+      const bookOut = book(b, ws, remote);
+      if (note) note(span, span, 'book');
+      return { set: setId, scenarios: ran.rows, ranking, book: bookOut };
     },
   },
 ];
