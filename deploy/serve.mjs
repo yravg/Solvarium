@@ -14,7 +14,7 @@
 // public pages under /view/<slug> with their own sign-in (behind the front door's basic auth too, unless the proxy exempts /view/).
 //
 // Environment (all optional):
-//   PORT / HOST                  listen address, default 33033 on 0.0.0.0
+//   PORT / HOST                  listen address, default 33033 on 127.0.0.1 (Docker: HOST=0.0.0.0)
 //   SCHEDMATE_APP_DIR            where app/ lives (dist/, modelsetup.mjs, library.mjs); default ../app next to this file
 //   SCHEDMATE_DATA_DIR           where model-setup.local.json (provider keys) is kept; default <app>/ (the dev place).
 //                                The container sets /data, a volume, so keys survive a restart and are never in the image.
@@ -52,7 +52,7 @@ const SECURITY_HEADERS = {
 // (an srcdoc frame inherits this policy), allowed by its hash. Styles: inline style attributes of the report HTML and Google Fonts.
 // connect-src: the static build calls model providers straight from the browser (any https host, or a local Ollama / LM Studio).
 // SCHEDMATE_CSP_SCRIPT_HASHES adds hashes ("sha256-..." separated by spaces) when the published-page script changes.
-export const VIEWER_SCRIPT_HASH = "'sha256-K90JCxqrBWq3akV0E+zAegd4t1fd0H3b0Ghrgof6aHA='"; // app/src/workspace/logic/publish.js viewerScript(); test:security checks it
+export const VIEWER_SCRIPT_HASH = "'sha256-dF66btxlfi40m79iyz0CgbEjAZn+j2tATspsA4VUIPY='"; // app/src/workspace/logic/publish.js viewerScript(); test:security checks it
 export function contentSecurityPolicy(extraHashes = process.env.SCHEDMATE_CSP_SCRIPT_HASHES || '') {
   const hashes = [VIEWER_SCRIPT_HASH, ...String(extraHashes).split(/\s+/).filter(h => /^'?sha(256|384|512)-[A-Za-z0-9+/=]+'?$/.test(h)).map(h => (h.startsWith("'") ? h : "'" + h + "'"))];
   return [
@@ -106,6 +106,8 @@ const privateIp = (ip) => {
   if (/^\d+\.\d+\.\d+\.\d+$/.test(a)) { const [x, y] = a.split('.').map(Number); return x === 127 || x === 10 || (x === 172 && y >= 16 && y <= 31) || (x === 192 && y === 168); }
   return a === '::1' || /^f[cd]/.test(a);
 };
+const loopbackIp = (ip) => { const a = String(ip || '').trim().toLowerCase().replace(/^\[|\]$/g, '').replace(/^::ffff:/, ''); return a === '::1' || /^127\./.test(a); };
+export const DEFAULT_HOST = '127.0.0.1'; // the Docker image sets HOST=0.0.0.0 (deploy/Dockerfile)
 export const LOCAL_ONLY = /^\/api\/(agents\/cli(\/|$)|fs\/(pick-folder|grants|list|read)$)/;
 export function modelSetupWriteAllowed(req, env = process.env) {
   if (req.method === 'GET' || req.method === 'HEAD') return true;
@@ -117,7 +119,8 @@ export function modelSetupWriteAllowed(req, env = process.env) {
   if (env.SCHEDMATE_FRONT_AUTH === 'accounts') return req.headers['x-solv-admin'] === '1';
   if (env.SCHEDMATE_FRONT_AUTH === 'on') return true;
   const xff = String(req.headers['x-forwarded-for'] || '').split(',').map(s => s.trim()).filter(Boolean);
-  return privateIp(xff.length ? xff[xff.length - 1] : req.socket && req.socket.remoteAddress) && (!xff.length || privateIp(req.socket && req.socket.remoteAddress));
+  if (!xff.length) return loopbackIp(req.socket && req.socket.remoteAddress); // direct (no proxy): this machine only, never a LAN neighbour
+  return privateIp(xff[xff.length - 1]) && privateIp(req.socket && req.socket.remoteAddress); // behind caddy: deploy.sh binds AUTH_MODE=off to 127.0.0.1
 }
 
 export function acceptedEncodings(header = '') {
@@ -304,7 +307,7 @@ async function main() {
     return;
   }
   process.umask(0o077); // the keys file (model-setup.local.json) is created readable by this user only
-  const port = Number(process.env.PORT || 33033), host = process.env.HOST || '0.0.0.0';
+  const port = Number(process.env.PORT || 33033), host = process.env.HOST || DEFAULT_HOST;
   const server = await createApp();
   const i = server.info;
   server.listen(port, host, () => {

@@ -1,0 +1,12 @@
+Read /private/tmp/claude-501/s/391497355806/scratchpad/worker-rules.md first and follow it exactly. Your name: w2-people.
+
+Task: port Clausarium F312/C110 "People & Access" (commits 30842169 and the per-member AI access part of 6598775e) as Solvarium screen F205 "People & Access" (number already reserved in app/scripts/fid-lock.json; add its catalog.js line yourself, append-only). Solvarium already has accounts, organisations, roles, grants, audit and an auth mode (server/auth.mjs, account.mjs, Rust auth.rs/account.rs/audit.rs; AUTH-MODE stays internal-only; accounts open only the demo project and their own projects unless owner/admin grants). F205, for organisation owners and server admins only (others: 403 server-side, the window says "Only owners can manage access"):
+ - people list: name, e-mail, role, last sign-in, projects granted; invite, change role, remove (with confirm), grant/revoke a project;
+ - per-member AI access: AI chat allowed or not, and which providers (subset of the org allow-list from wave 1 CLP-SEC-AI); enforced server-side on every AI route (Rust and Node), viewers stay without AI chat;
+ - access log: sign-ins, failed sign-ins, grants, role changes, AI access changes; 90 days kept (owner decision D5), admin only, export CSV;
+ - a status-bar person chip (who is signed in, sign out, opens F205 for owners).
+Do NOT port the passcode share gate (Clausarium 36eba28c). Rust AND Node routes under /api/admin/* (or extend existing ones), a DB migration (next number after migrations/045 for Postgres and SQLite: follow server/db and engine-rs shared migrations), parity cases.
+F205 follows the Solvarium workspace screen rules: floating window, dock/undock, favourite star, r=F205 reload (app/src/workspace/CLAUDE.md, docs/WORKSPACE.md; copy F204's descriptor shape).
+Read upstream: git -C /Users/ricodmarlon/Developer/github/yravg/Clausarium show 30842169 and 6598775e.
+You own: NEW app/src/workspace/windows/F205Window.jsx, NEW app/src/workspace/logic/peopleAccess.js, NEW app/src/views/PersonChip.jsx, NEW css for them, Rust NEW admin route file(s) + the migration, Node NEW server/peopleAccess.mjs (+ the AI-access check helper used by AI routes: report the one-line call needed in files you do not own, or add it under the shared-file rule), tests: NEW app/scripts/test-people-access.mjs, test-people-access-ui.mjs, Rust unit tests, parity cases.
+Migration number: take 046 (w2-skills takes 047).

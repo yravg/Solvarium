@@ -329,7 +329,9 @@ const wf = read(WF);
   writeFileSync(path.join(dir, '.env'), "REPO_URL='" + src + "'\n");
   const calls = path.join(tmp, 'calls'), fake = path.join(tmp, 'deploy.sh');
   writeFileSync(fake, '#!/usr/bin/env bash\necho "$1 $2" >> ' + JSON.stringify(calls) + '\nprintf %s "${2:0:7}" > ' + JSON.stringify(path.join(dir, 'current')) + '\n', { mode: 0o755 });
-  const ad = (gate) => run('bash', [D('autodeploy.sh')], { env: { PATH: process.env.PATH, HOME: tmp, ALLOW_ROOT: '1', SCHEDMATE_ROOT: root, AUTODEPLOY_DEPLOY: fake, AUTODEPLOY_GATE_CMD: gate } });
+  let adPath = process.env.PATH; // macOS has no flock: a stand-in that always gets the lock (the real lock is Linux-only, on the VPS)
+  if (run('bash', ['-c', 'command -v flock']).status !== 0) { const b = path.join(tmp, 'bin'); mkdirSync(b); writeFileSync(path.join(b, 'flock'), '#!/bin/sh\nexit 0\n', { mode: 0o755 }); adPath = b + path.delimiter + adPath; }
+  const ad = (gate) => run('bash', [D('autodeploy.sh')], { env: { PATH: adPath, HOME: tmp, ALLOW_ROOT: '1', SCHEDMATE_ROOT: root, AUTODEPLOY_DEPLOY: fake, AUTODEPLOY_GATE_CMD: gate } });
   const head = () => git(src, 'rev-parse', 'HEAD').stdout.trim(), nCalls = () => existsSync(calls) ? read(calls).trim().split('\n').length : 0;
   let r = ad('true');
   ok(r.status === 0 && nCalls() === 1 && read(calls).trim() === 'main ' + head(), 'autodeploy: a green new commit is deployed by its full commit: ' + (r.stdout + r.stderr).slice(-300));

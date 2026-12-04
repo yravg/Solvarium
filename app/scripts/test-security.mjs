@@ -204,6 +204,11 @@ section('QA-06 CSP on the page, HSTS at the front door');
     ok(serve.modelSetupWriteAllowed(req({ 'x-solv-admin': '1' }), { SCHEDMATE_FRONT_AUTH: 'accounts' }) && !serve.modelSetupWriteAllowed(req({ 'x-solv-admin': '0' }), { SCHEDMATE_FRONT_AUTH: 'accounts' }) && !serve.modelSetupWriteAllowed(req({}, '127.0.0.1'), { SCHEDMATE_FRONT_AUTH: 'accounts' }),
       'AUTH_MODE=accounts: only an admin account (x-solv-admin from the gate) may write, not any signed-in user or a private address');
     ok(serve.modelSetupWriteAllowed(req({ 'x-schedmate-admin-token': 's3cret-token' }), { SCHEDMATE_ADMIN_TOKEN: 's3cret-token' }) && !serve.modelSetupWriteAllowed(req({ 'x-schedmate-admin-token': 'nope' }, '127.0.0.1'), { SCHEDMATE_ADMIN_TOKEN: 's3cret-token' }), 'QA-22: with SCHEDMATE_ADMIN_TOKEN set only the token counts');
+    ok(!serve.modelSetupWriteAllowed(req({}, '192.168.1.5'), {}) && !serve.modelSetupWriteAllowed(req({}, '10.0.0.7'), {}) && serve.modelSetupWriteAllowed(req({}, '::1'), {}),
+      'QA-22: a direct request (no proxy) from a LAN address may not write the model setup; only this machine may');
+    ok(serve.modelSetupWriteAllowed(req({ 'x-forwarded-for': '172.18.0.1' }, '172.18.0.3'), {}) && !serve.modelSetupWriteAllowed(req({ 'x-forwarded-for': '203.0.113.9' }, '172.18.0.3'), {}),
+      'QA-22: behind the compose proxy (AUTH_MODE=off, bound to 127.0.0.1 by deploy.sh) the docker gateway still counts, a public client does not');
+    ok(serve.DEFAULT_HOST === '127.0.0.1', 'serve.mjs listens on 127.0.0.1 unless HOST says otherwise (the Docker image sets HOST=0.0.0.0)');
   } finally { srv.closeAllConnections(); srv.close(); rmSync(tmp, { recursive: true, force: true }); }
   const caddy = readFileSync(path.join(ROOT, 'deploy', 'caddy', 'Caddyfile.on'), 'utf8'), compose = readFileSync(path.join(ROOT, 'deploy', 'docker-compose.yml'), 'utf8');
   ok(/header Strict-Transport-Security "max-age=31536000"/.test(caddy), 'Caddyfile.on sends HSTS (honoured by browsers on the https site)');
