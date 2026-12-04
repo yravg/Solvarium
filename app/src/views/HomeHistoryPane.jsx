@@ -1,6 +1,7 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { G } from '../workspace/shell/glyphs.jsx';
+import { Select } from '../design/ui/index.jsx';
 import ChatList from './chat/ChatList.jsx';
 
 export default function HomeHistoryPane({ app, v, defaultOpen, onToggleDefault, onClose, onChat, onNewChat }) {
@@ -39,20 +40,20 @@ export default function HomeHistoryPane({ app, v, defaultOpen, onToggleDefault, 
         <div className="hh-row">
           <label className="hh-scope">
             <span className="hh-k">{tr('ws.home.od.hist_project')}</span>
-            <select data-testid="home-hist-project" aria-label={tr('ws.home.od.hist_project')} value={scope} onChange={e => onScope(e.target.value)}>
+            <Select data-testid="home-hist-project" aria-label={tr('ws.home.od.hist_project')} value={scope} onChange={e => onScope(e.target.value)}>
               {activeProj ? <option value={activeProj.id}>{tr('ws.home.od.hist_this_proj', { name: activeProj.name })}</option> : <option value="__cur__">{curName ? tr('ws.home.od.hist_this_proj', { name: curName }) : tr('ws.home.no_schedule')}</option>}
               {projs.filter(p => !activeProj || p.id !== activeProj.id).slice(0, 12).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
               <option value="__all__">{tr('ws.home.od.hist_all_proj')}</option>
-            </select>
+            </Select>
           </label>
           <button type="button" className="home-strip-btn" data-testid="home-hist-new" disabled={!!v.agBusy} onClick={() => { if (v.onAgSessionNew) v.onAgSessionNew(); onNewChat(); }}>{tr('ws.home.od.hist_new')}</button>
         </div>
         {models.length > 0 ? (
           <div className="hh-row">
-            <select className="hh-chip" data-testid="home-hist-model" aria-label={tr('ws.home.od.hist_model')} value={model} onChange={e => setModel(e.target.value)}>
+            <Select quiet className="hh-chip" data-testid="home-hist-model" aria-label={tr('ws.home.od.hist_model')} value={model} onChange={e => setModel(e.target.value)}>
               <option value="">{tr('ws.home.od.hist_any_model')}</option>
               {models.map(m => <option key={m} value={m}>{m}</option>)}
-            </select>
+            </Select>
           </div>
         ) : null}
         <div className="hh-sec">

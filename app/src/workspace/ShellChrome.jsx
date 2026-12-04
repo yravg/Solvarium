@@ -77,7 +77,7 @@ function ThemeToggle({ app }) { // Same F56 setter the Themes window uses (api.p
     api.prefs('F56').set('theme', t.next);
     applyAppearance();
     bump(n => n + 1);
-    try { window.dispatchEvent(new Event('solvarium:f56-theme')); } catch { /* no window */ }
+    try { window.dispatchEvent(new Event('solvarium:f56-theme')); } catch (e) { bestEffort('theme sync event: no window')(e); }
     if (app && app.forceUpdate) app.forceUpdate();
   };
   return (

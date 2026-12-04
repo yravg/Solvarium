@@ -162,9 +162,10 @@ console.log('— bridge (MCP) —');
   ok(Number.isInteger(ev.score) && ev.metrics.some(m => m.key === 'dcma'), `solv.gen.evaluate on an imported project: score ${ev.score}`);
   const lr = await call(h, 'solv.gen.learn', { project: imp.id });
   ok(lr.isError && /^forbidden:/.test(lr.content[0].text), 'solv.gen.learn without SOLV_BRIDGE_WRITE: forbidden');
-  const lw = (await call(hw, 'solv.gen.learn', { project: imp.id })).structuredContent, lw2 = (await call(hw, 'solv.gen.learn', { project: imp.id })).structuredContent;
+  const confirmed = async (name, args) => { const pre = (await call(hw, name, args)).structuredContent; return (await call(hw, name, { ...args, confirm_token: pre.confirm_token })).structuredContent; }; // bridge 1.7.0: a destructive tool runs only with its single-use token
+  const lw = await confirmed('solv.gen.learn', { project: imp.id }), lw2 = await confirmed('solv.gen.learn', { project: imp.id });
   ok(lw.added && /^L[0-9a-f]{12}$/.test(lw.id) && !lw2.added, 'solv.gen.learn: added to the local corpus under a hash id; a second time it is already there');
-  const tr = (await call(hw, 'solv.gen.train', {})).structuredContent;
+  const tr = await confirmed('solv.gen.train', {});
   ok(tr.applied === false && typeof tr.gate.ok === 'boolean', 'solv.gen.train: returns the gate verdict and applies nothing without apply');
   const pg = await h.handle({ jsonrpc: '2.0', id: 4, method: 'prompts/get', params: { name: 'generate-realistic-schedule', arguments: { brief: '18-month hospital fit-out starting 3 Feb 2027' } } });
   ok(/solv\.gen\.generate/.test(pg.result.messages[0].content.text), 'prompt generate-realistic-schedule walks through solv.gen.industries, generate, export');

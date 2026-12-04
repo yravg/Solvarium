@@ -1,6 +1,7 @@
 // Agent run in the chat thread (boards CH18 agent run, CH19 steering and approvals, CH20 answers and changes). Thin view over the pure
 // run model (./runModel.js) and transitions (./steering.js): every click becomes a command handed to onSteer / onApprove / onReject, and
 // the host maps it to a handler the app already has (steering.js agentRunProps). Nothing here writes the schedule.
+import { bestEffort } from '../../../util/safe.js';
 import React from 'react';
 import { tr, addStrings, useLocale } from '../../../i18n/index.js';
 import strings from '../../../i18n/ws/agentrun.js';
@@ -49,7 +50,7 @@ const copyText = (text) => {
   };
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(s).then(() => true, fallback);
-  } catch { /* fallback below */ }
+  } catch (e) { bestEffort('clipboard API refused: textarea fallback below')(e); }
   return Promise.resolve(fallback());
 };
 
