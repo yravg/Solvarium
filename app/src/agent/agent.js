@@ -1385,12 +1385,13 @@ export function matchQuery(project, message, ctx = {}) {
   // rc_duration must come before 'level' which also matches 'resource-constrained'
   if (/\bresource[- ]constrained\s+(duration|makespan|length)\b|\brcpsp\s+(duration|result)\b/.test(lower)) return { type: 'rc_duration' };
   // a question about the resource-constrained finish ('will the resource-constrained finish stay...') asks, it does not level: that needs a command word
+  const isHowQuestion = /^\s*(?:how\b(?!\s+(?:many|much|long)\b)|what\s+(?:is|are|does)\b|why\b|where\b|explain\b|tell\s+me\b|bagaimana\b|cara\b)/i.test(lower);
   const rcQuestion = /^\s*(?:will|would|does|do|is|are|can|could|what|how|why|when)\b|\?\s*$/.test(lower) && !/\b(?:level|run|resolve|apply)\b/.test(lower);
-  if (!rcQuestion && /\b(level\s+resources?|resource[- ]constrained|run\s+rcs|rcs\s+level|resolve\s+resource\s+(conflicts?|contention)|level\s+the\s+schedule)\b/.test(lower)) return { type: 'level' };
+  if (!rcQuestion && !isHowQuestion && /\b(level\s+resources?|resource[- ]constrained|run\s+rcs|rcs\s+level|resolve\s+resource\s+(conflicts?|contention)|level\s+the\s+schedule)\b/.test(lower)) return { type: 'level' };
   // optimize_n must come before plain 'optimize'
   const iterMatch = lower.match(/\boptimi[sz]e\s+(?:for\s+)?(\d+)\s+iter(?:ations?)?\b/);
-  if (iterMatch) return { type: 'optimize_n', iters: parseInt(iterMatch[1], 10) };
-  if (/\b(optimi[sz]e|run\s+the\s+search|search\s+orderings)\b/.test(lower)) return { type: 'optimize' };
+  if (!isHowQuestion && iterMatch) return { type: 'optimize_n', iters: parseInt(iterMatch[1], 10) };
+  if (!isHowQuestion && /\b(optimi[sz]e|run\s+the\s+search|search\s+orderings)\b/.test(lower)) return { type: 'optimize' };
   if (/\b(dcma|schedule\s+health|14[- ]point)\b/.test(lower)) return { type: 'dcma' };
   const m = lower.match(/when\s+(?:does|is|will)\s+.+?\s+(start|finish|end)/);
   if (m) {
