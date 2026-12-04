@@ -55,7 +55,7 @@ export default function F198Window({ api, props: given }) {
     : view === 'edit'
       ? <textarea value={text} onChange={(e) => { const v = e.target.value; setEdits(s => ({ ...s, [key]: v })); }} aria-label={t('ws.drafts.text')} spellCheck data-testid="f198-text"
         style={{ width: '100%', height: '100%', minHeight: 320, resize: 'none', boxSizing: 'border-box', padding: '10px 12px', border: '1px solid var(--line-2)', borderRadius: 6, font: '12px/1.55 var(--font-mono, ui-monospace, monospace)', color: 'var(--text)', background: 'var(--panel)', tabSize: 2 }} />
-      : <iframe title={t('ws.drafts.preview')} srcDoc={toHtml(toModel(text, 'doc', k.title))} data-testid="f198-preview" style={{ width: '100%', height: '100%', minHeight: 320, border: '1px solid var(--line-2)', borderRadius: 6, background: 'Canvas', colorScheme: 'light' }} />; // the printed page stays paper-white in a dark theme
+      : <iframe title={t('ws.drafts.preview')} srcDoc={toHtml(toModel(text, 'doc', k.title))} data-testid="f198-preview" className="solv-keep-colours" style={{ width: '100%', height: '100%', minHeight: 320, border: '1px solid var(--line-2)', borderRadius: 6, background: 'Canvas', colorScheme: 'light' }} />; // the printed page stays paper-white in a dark theme
 
   return (
     <div className="c4" data-testid="f198" data-help="F198" data-kind={kind} style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', gap: 12, height: '100%', minHeight: 0 }}>

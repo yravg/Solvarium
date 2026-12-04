@@ -2,8 +2,11 @@
 // (navigation, density, KPI strip, the "where did every tab go" table) and the search button. The grouped ribbon (Ribbon.jsx) is the default navigation (owner choice, Option A);
 // the flat tab row stays available; Header.jsx chooses between them from the header option 'nav'.
 import React from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr, addStrings } from '../../i18n/index.js';
+import hx from '../../i18n/ws/headerx.js';
 import { G } from './glyphs.jsx';
+import { engineView, engineCopy } from '../logic/headerChip.js';
+import HeaderNew from './HeaderNew.jsx';
 import { usePanels } from './adapter.js';
 import * as HN from '../logic/headerNav.js';
 import { getQuick } from '../logic/quick.js';
@@ -13,6 +16,8 @@ import { tabLabelKey } from '../../ids.js';
 import { useRibbonPref, setRibbon } from '../logic/ribbonPref.js';
 import { maintainOn } from '../logic/ribbon.js';
 import ToolbarList from './ToolbarList.jsx';
+
+addStrings(hx);
 
 export const tabName = (k) => tr(tabLabelKey(k));
 
@@ -58,6 +63,27 @@ export function LayoutMenu({ app, iconOnly, getBars }) {
       ) : null}
     </div>
   );
+}
+
+export function EngineChip({ app, v, variant }) { // The active AI engine, the same reading the status bar uses. Click opens Models.
+  const view = engineView(v && v.agChat);
+  const copy = engineCopy(view);
+  const full = copy.literal ? (copy.label || tr('ws.hdrx.engine_none')) : tr(copy.labelKey);
+  const short = copy.literal ? (copy.short || tr('ws.hdrx.engine_none')) : tr(copy.shortKey);
+  const status = variant === 'status';
+  const open = () => {
+    if (v && typeof v.onAgOpenModels === 'function') v.onAgOpenModels();
+    else if (app && app.setState) app.setState({ tab: 'models', menu: null });
+  };
+  return (
+    <button type="button" className={status ? 'it' : 'ws-hbtn'} data-testid={status ? 'ws-sb-ai' : 'hdr-engine'} data-kind={view.kind} data-ready={view.ready ? '1' : '0'}
+      title={full} aria-label={full} onClick={open}
+      style={status ? undefined : { maxWidth: 112, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{status ? full : short}</button>
+  );
+}
+
+export function HeaderCluster({ app, v }) { // + New and the engine chip. The grouped header mounts this from HeaderButtons; the tab header mounts it from ShellBar.
+  return (<><HeaderNew app={app} v={v} /><EngineChip app={app} v={v} /></>);
 }
 
 // Search and commands: the Ctrl+K palette (F28) when that screen is registered, otherwise the Project Window, which lists and searches every screen.

@@ -503,6 +503,8 @@
     "test:ws-c10-ui": "node scripts/test-ws-c10-ui.mjs",
     "test:ws-c12": "node scripts/test-ws-c12.mjs",
     "test:uia": "node scripts/test-uia.mjs",
+    "test:header-sync": "node scripts/test-header-sync.mjs",
+    "test:css-raw-ratchet": "node scripts/test-css-raw-ratchet.mjs",
     "test:ws-pls": "node scripts/test-ws-pls.mjs",
     "test:ui-wave": "node scripts/test-ui-wave.mjs",
     "test:scn-unlimited": "node scripts/test-scn-unlimited.mjs",

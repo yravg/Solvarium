@@ -1,0 +1,281 @@
+{
+  "about": "Per-file raw hex colours and font-size: Npx in app/src/**/*.css, excluding src/styles.css, src/site/tokens.css and any vendor path. Counts may only fall. Lower with: node scripts/test-css-raw-ratchet.mjs --write",
+  "files": {
+    "dashboard/board.css": {
+      "hex": 19,
+      "px": 46
+    },
+    "design/b1-screens.css": {
+      "hex": 0,
+      "px": 2
+    },
+    "design/b1.css": {
+      "hex": 0,
+      "px": 3
+    },
+    "design/ui/ui.css": {
+      "hex": 0,
+      "px": 6
+    },
+    "help/release-notes.css": {
+      "hex": 0,
+      "px": 5
+    },
+    "landing/login.css": {
+      "hex": 4,
+      "px": 11
+    },
+    "motion.css": {
+      "hex": 1,
+      "px": 0
+    },
+    "projects/projects-home.css": {
+      "hex": 8,
+      "px": 29
+    },
+    "projects/projects.css": {
+      "hex": 3,
+      "px": 37
+    },
+    "tutorials/stage/kit/controls/Button.css": {
+      "hex": 5,
+      "px": 3
+    },
+    "tutorials/stage/kit/cursor.css": {
+      "hex": 4,
+      "px": 0
+    },
+    "tutorials/stage/kit/keys.css": {
+      "hex": 1,
+      "px": 0
+    },
+    "tutorials/stage/kit/motion/Roll.css": {
+      "hex": 4,
+      "px": 0
+    },
+    "tutorials/stage/kit/motion/WorkflowScenarios.css": {
+      "hex": 0,
+      "px": 3
+    },
+    "tutorials/stage/kit/parts/Check.css": {
+      "hex": 2,
+      "px": 0
+    },
+    "tutorials/stage/kit/stage.css": {
+      "hex": 76,
+      "px": 1
+    },
+    "tutorials/stage/kit/window.css": {
+      "hex": 23,
+      "px": 8
+    },
+    "tutorials/stage/stage.css": {
+      "hex": 0,
+      "px": 7
+    },
+    "tutorials/tutorials.css": {
+      "hex": 0,
+      "px": 12
+    },
+    "views/GanttTab.css": {
+      "hex": 2,
+      "px": 1
+    },
+    "views/SimulateTab.css": {
+      "hex": 2,
+      "px": 1
+    },
+    "views/agent-page.css": {
+      "hex": 0,
+      "px": 2
+    },
+    "views/analysis/forensics/forensics.css": {
+      "hex": 3,
+      "px": 40
+    },
+    "views/analysis/parity/parity.css": {
+      "hex": 0,
+      "px": 3
+    },
+    "views/analysis/quality/quality.css": {
+      "hex": 0,
+      "px": 14
+    },
+    "views/analysis/reports/reports.css": {
+      "hex": 0,
+      "px": 12
+    },
+    "views/analysis/timecost/timecost.css": {
+      "hex": 0,
+      "px": 8
+    },
+    "views/chat/agent/agentRun.css": {
+      "hex": 11,
+      "px": 97
+    },
+    "views/chat/billing/billing.css": {
+      "hex": 8,
+      "px": 98
+    },
+    "views/chat/chat.css": {
+      "hex": 7,
+      "px": 45
+    },
+    "views/dashboard.css": {
+      "hex": 0,
+      "px": 3
+    },
+    "views/datatab.css": {
+      "hex": 0,
+      "px": 8
+    },
+    "views/home-cli.css": {
+      "hex": 0,
+      "px": 10
+    },
+    "views/home-first-look.css": {
+      "hex": 0,
+      "px": 4
+    },
+    "views/home-page.css": {
+      "hex": 0,
+      "px": 103
+    },
+    "views/mods/mods.css": {
+      "hex": 0,
+      "px": 18
+    },
+    "views/quality/quality.css": {
+      "hex": 19,
+      "px": 25
+    },
+    "views/session-rail.css": {
+      "hex": 0,
+      "px": 22
+    },
+    "views/settings/settings.css": {
+      "hex": 17,
+      "px": 37
+    },
+    "views/skilllab/lab.css": {
+      "hex": 45,
+      "px": 42
+    },
+    "views/validation.css": {
+      "hex": 0,
+      "px": 15
+    },
+    "workspace/p6bp/openLayout.css": {
+      "hex": 0,
+      "px": 12
+    },
+    "workspace/quick/quick.css": {
+      "hex": 4,
+      "px": 20
+    },
+    "workspace/shell/favs.css": {
+      "hex": 12,
+      "px": 5
+    },
+    "workspace/shell/shell-bottom.css": {
+      "hex": 10,
+      "px": 6
+    },
+    "workspace/shell/shell-common.css": {
+      "hex": 0,
+      "px": 16
+    },
+    "workspace/shell/shell-left.css": {
+      "hex": 9,
+      "px": 6
+    },
+    "workspace/shell/shell-right.css": {
+      "hex": 16,
+      "px": 19
+    },
+    "workspace/shell/shell-top.css": {
+      "hex": 14,
+      "px": 6
+    },
+    "workspace/windows/F192.css": {
+      "hex": 0,
+      "px": 6
+    },
+    "workspace/windows/F76Board.css": {
+      "hex": 2,
+      "px": 2
+    },
+    "workspace/windows/addinsPage.css": {
+      "hex": 8,
+      "px": 13
+    },
+    "workspace/windows/bim.css": {
+      "hex": 185,
+      "px": 43
+    },
+    "workspace/windows/c04.css": {
+      "hex": 85,
+      "px": 39
+    },
+    "workspace/windows/c06.css": {
+      "hex": 83,
+      "px": 29
+    },
+    "workspace/windows/c07.css": {
+      "hex": 53,
+      "px": 29
+    },
+    "workspace/windows/c08.css": {
+      "hex": 24,
+      "px": 9
+    },
+    "workspace/windows/c10.css": {
+      "hex": 26,
+      "px": 15
+    },
+    "workspace/windows/c11.css": {
+      "hex": 74,
+      "px": 32
+    },
+    "workspace/windows/community.css": {
+      "hex": 207,
+      "px": 40
+    },
+    "workspace/windows/f90.css": {
+      "hex": 0,
+      "px": 5
+    },
+    "workspace/windows/genBoard.css": {
+      "hex": 0,
+      "px": 2
+    },
+    "workspace/windows/imex.css": {
+      "hex": 26,
+      "px": 21
+    },
+    "workspace/windows/newschedule/ns.css": {
+      "hex": 1,
+      "px": 8
+    },
+    "workspace/windows/site.css": {
+      "hex": 0,
+      "px": 11
+    },
+    "workspace/windows/w1win.css": {
+      "hex": 6,
+      "px": 17
+    },
+    "workspace/windows/w3win.css": {
+      "hex": 8,
+      "px": 7
+    },
+    "workspace/ws.css": {
+      "hex": 19,
+      "px": 60
+    },
+    "workspace/xlhost/xlhost.css": {
+      "hex": 19,
+      "px": 8
+    }
+  }
+}
