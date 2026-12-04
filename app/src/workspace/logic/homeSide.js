@@ -1,9 +1,11 @@
-export function initialSide(saved) { // Contract: docs/architecture/home-opendesign-cores.md#homesidejs
+export function initialSide(saved, phone = false) { // Contract: docs/architecture/home-opendesign-cores.md#homesidejs
+  if (phone && saved !== '1') return { hidden: true, auto: true, dismissed: false, phone: true }; // phone (< 600 px): an automatic hide, the saved desktop choice is kept
   return { hidden: saved === '1', auto: false, dismissed: false };
 }
 
 export function sideOnChat(state, inUse) {
   const st = state || initialSide();
+  if (st.phone && st.hidden && st.auto) return st; // the phone hide is undone only by Show
   if (inUse) {
     if (st.hidden || st.dismissed) return st;
     return { hidden: true, auto: true, dismissed: false };

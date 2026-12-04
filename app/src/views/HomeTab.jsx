@@ -18,6 +18,7 @@ import HomeStarts from './HomeStarts.jsx';
 import HomeLowerStrip from './HomeLowerStrip.jsx';
 import HomeHistoryPane from './HomeHistoryPane.jsx';
 import { initialSide, sideOnChat, sideOnHide, sideOnShow, readHistoryDefault, writeHistoryDefault, historyVisible } from '../workspace/logic/homeSide.js';
+import { formFactor } from '../workspace/phone/phone-shell.js';
 import { shouldAutoOpenWork } from '../workspace/logic/homeWorkTabs.js';
 import { useDesk } from './homeDesk.js';
 import HomeDrop from './HomeDrop.jsx';
@@ -207,7 +208,7 @@ export default function HomeTab({ app, v }) {
   useLocale(); // re-render on a language switch
   const width = useWidth(), user = app.wsUser ? app.wsUser() : 'local';
   const [on, setOn] = React.useState('file');
-  const [sideSt, setSideSt] = React.useState(() => initialSide(readSide(user, width) ? '0' : '1')); // HOD-005: workspace/logic/homeSide.js
+  const [sideSt, setSideSt] = React.useState(() => initialSide(readSide(user, width) ? '0' : '1', formFactor(width) === 'phone')); // HOD-005: workspace/logic/homeSide.js
   const side = !sideSt.hidden;
   const [name, setName] = React.useState('');
   const seed = React.useRef(Math.random()).current; // one greeting line per visit (HOM-006)
