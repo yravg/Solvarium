@@ -7,6 +7,13 @@ import { applyPatch, publicSetup } from '../app/modelsetup.mjs';
 import { providerFor, providerHealth, callModel, presetById, pickModel, keyHint, isCliLoginKind } from '../app/src/agent/models.js';
 import { HttpError } from './auth.mjs';
 import { publicUrlGuard, guardedFetch } from './guard.mjs';
+import { prepareEgress, rehydrateDeep, streamRehydrator, zdrFetch, AI_CHAT_ROLES, aiChatAllowed, EGRESS_MESSAGES } from './egress.mjs';
+
+export { AI_CHAT_ROLES };
+/** POST /api/ai/chat (index.mjs): a viewer or an approver gets 403 ai_role_denied, the same answer as the Rust route. */
+export function assertChatRole(role) {
+  if (!aiChatAllowed(role)) throw new HttpError(403, EGRESS_MESSAGES.ai_role_denied, { code: 'ai_role_denied' });
+}
 
 export const DEFAULT_LIMIT = { requests: 60, windowMin: 60 };
 const EMPTY = { on: false, providerId: 'ollama', providers: {} };
@@ -29,7 +36,7 @@ export function createAi({ db, secret = process.env.SCHEDMATE_AI_SECRET, limit =
   // QA-03: an owner-chosen base URL must not make this server call its own network (cloud metadata, localhost, the database host).
   // SCHEDMATE_ALLOW_PRIVATE_AI=1 (or allowPrivate) lets a self-hosted model on the private network through.
   const urlGuard = publicUrlGuard({ allowPrivate, lookup, what: 'The provider address' });
-  const fetchImpl = guardedFetch(rawFetch, urlGuard);
+  const fetchImpl = zdrFetch(guardedFetch(rawFetch, urlGuard)); // OpenRouter: zero data retention on every call (egress.mjs)
   const checkUrl = async (p) => { if (!isCliLoginKind(p.kind) && p.baseUrl) await urlGuard(p.baseUrl); };
   const load = async (acc) => {
     const row = await db.get('SELECT cfg_enc FROM ai_setup WHERE account_id = ?', acc);
@@ -40,7 +47,19 @@ export function createAi({ db, secret = process.env.SCHEDMATE_AI_SECRET, limit =
     await db.run('INSERT INTO ai_setup (account_id, cfg_enc, updated_at) VALUES (?, ?, ?) ON CONFLICT (account_id) DO UPDATE SET cfg_enc = excluded.cfg_enc, updated_at = excluded.updated_at',
       acc, seal(key, cfg), new Date(now()).toISOString());
   };
-  const patch = (cfg, p) => { try { return applyPatch(cfg, p); } catch (e) { throw new HttpError(400, e.message); } };
+  const patch = (cfg, p) => { try { return applyPatch(cfg, p); } catch (e) { throw new HttpError(e.status || 400, e.message, e.code ? { code: e.code } : undefined); } };
+  // egress.mjs: the allow-list / free-model gate (403, before the call is counted) and, for a cloud provider, the masked prompt and reply
+  const egress = (cfg, p, model, system, messages) => {
+    const r = prepareEgress(cfg.egress, p, model, system, messages);
+    if (r.refused) throw new HttpError(r.refused.status, r.refused.message, { code: r.refused.code });
+    return r;
+  };
+  const send = async (p, model, r, onDelta, signal) => {
+    const s = onDelta && r.map ? streamRehydrator(r.map, onDelta) : null;
+    const out = await callModel({ ...p, ...(model ? { model: String(model) } : {}) }, r.system, r.messages, fetchImpl, s ? s.push : onDelta, signal);
+    if (s) s.flush();
+    return rehydrateDeep(out, r.map);
+  };
   const windowOf = () => { const ms = limit.windowMin * 60000, start = Math.floor(now() / ms) * ms; return { start: new Date(start).toISOString(), resetsAt: new Date(start + ms).toISOString() }; };
 
   const ai = {
@@ -69,15 +88,16 @@ export function createAi({ db, secret = process.env.SCHEDMATE_AI_SECRET, limit =
      *  statement (the upsert only bumps a counter that is still under the limit), so parallel requests can never
      *  pass the limit, on SQLite and on PostgreSQL alike, with no lock to hold. */
     async chat(acc, { id, model, system, messages }, onDelta = null) {
+      const cfg = await load(acc), p = providerFor(cfg, String(id || ''));
+      const r = egress(cfg, p, model ? String(model) : p.model, String(system || ''), Array.isArray(messages) ? messages : []);
       const w = windowOf();
       const counted = await db.get('INSERT INTO ai_usage (account_id, window_start, count) VALUES (?, ?, 1) ON CONFLICT (account_id, window_start) DO UPDATE SET count = ai_usage.count + 1 WHERE ai_usage.count < ? RETURNING count',
         acc, w.start, limit.requests);
       if (!counted) { const e = new HttpError(429, 'AI limit reached, resets at ' + w.resetsAt.slice(11, 16) + ' UTC.'); e.extra = { resetsAt: w.resetsAt }; throw e; }
-      const p = providerFor(await load(acc), String(id || ''));
       if (p.needsKey && !p.apiKey) throw new HttpError(400, p.name + ' has no API key. An owner adds one on the Model setup screen.');
       await checkUrl(p);
       try {
-        return await callModel({ ...p, ...(model ? { model: String(model) } : {}) }, String(system || ''), Array.isArray(messages) ? messages : [], fetchImpl, onDelta);
+        return await send(p, model, r, onDelta);
       } catch (e) { throw new HttpError(502, e.message); }
     },
     /** Chat shell key mode (chat-contract.md Byok): the organisation's chosen provider, its status and the last characters of the key.
@@ -92,9 +112,10 @@ export function createAi({ db, secret = process.env.SCHEDMATE_AI_SECRET, limit =
      *  the provider's HTTP status (e.status) so the chat shell can answer byok_key_invalid or rate_limited. */
     async byokChat(acc, { model, system = '', messages = [] }, onDelta = null, signal = null) {
       const cfg = await load(acc), p = providerFor(cfg, cfg.providerId);
+      const r = egress(cfg, p, model ? String(model) : p.model, String(system), messages);
       await checkUrl(p);
       try {
-        return await callModel({ ...p, ...(model ? { model: String(model) } : {}) }, String(system), messages, fetchImpl, onDelta, signal);
+        return await send(p, model, r, onDelta, signal);
       } catch (e) {
         if ((e.status === 401 || e.status === 403) && key) await store(acc, patch(cfg, { provider: { id: cfg.providerId, connected: false } }));
         throw e;

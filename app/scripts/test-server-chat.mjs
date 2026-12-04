@@ -319,6 +319,12 @@ try {
     const k2 = await turn(eve, { mode: 'byok', messages: msg('busy') });
     const e2 = k2.of('error')[0];
     ok(e2 && e2.code === 'rate_limited' && e2.cta.action === 'credits-once' && k2.of('done').length === 0, 'a provider 429 in key mode: rate_limited with the explicit "Use credits for this message" offer');
+    byokFault = 0;
+    await call('PUT', '/api/ai/setup', { egress: { allowedProviders: ['openai'] } }, eve);
+    const ke = await turn(eve, { mode: 'byok', messages: msg('egress') });
+    const ee = ke.of('error')[0];
+    ok(ee && ee.code === 'provider_not_allowed' && ee.cta === null && (await me(eve)).byok.status === 'connected', 'a provider outside the allow-list: provider_not_allowed, not byok_key_invalid; the key stays connected');
+    await call('PUT', '/api/ai/setup', { egress: { allowedProviders: null } }, eve);
     byokFault = 401;
     const k3 = await turn(eve, { mode: 'byok', messages: msg('bad') });
     const e3 = k3.of('error')[0];
