@@ -8,6 +8,7 @@ import { readdir, stat } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import path from 'node:path';
 import { P6_DIR } from './scripts/fixtures.mjs';
+import { isLocalRequest } from './localRequest.mjs';
 
 const LOCAL = new URL('./library.local.json', import.meta.url);
 
@@ -51,8 +52,8 @@ export function pickPath(kind, at) {
   }));
 }
 
-// Only this computer may open a dialog on its screen or change its folder list.
-const isLocal = (req) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket && req.socket.remoteAddress);
+// Only this computer may open a dialog on its screen or change its folder list: loopback peer, no proxy header, loopback Host.
+const isLocal = isLocalRequest;
 const readJson = (req) => new Promise((ok) => { let b = ''; req.on('data', c => { b += c; if (b.length > 8192) req.destroy(); }); req.on('end', () => { try { ok(JSON.parse(b || '{}')); } catch { ok({}); } }); });
 
 // Categories are shared with the browser folder picker (src/projects/libraryCats.js).

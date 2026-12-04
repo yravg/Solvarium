@@ -14,6 +14,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'no
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseChatResponse, TOOL } from './src/agent/models.js';
+import { isLocalRequest, isHostOwner as hostOwner } from './localRequest.mjs';
 
 const WIN = process.platform === 'win32';
 // the tool schema goes in the brief: without it the model has to guess the operation names and their fields
@@ -21,10 +22,10 @@ const MODEL = /^[A-Za-z0-9._[\]-]{1,60}$/; // the only request value that reache
 const TOOL_AS_TEXT = '\n\nYou have no tool calling here. To call propose_edits, answer with ONLY its arguments as one JSON object, for example {"op":"set_duration","value":5,"activity_ids":["A7"]}, and nothing else. The tool:\n' + JSON.stringify(TOOL.function);
 const FLAGS = ['-p', '--output-format', 'json', '--restricted', '--strict-mcp-config', '--tools', '', '--disable-slash-commands', '--no-session-persistence'];
 
-export const isLoopback = (req) => /^(::1|::ffff:127\.|127\.)/.test((req.socket && req.socket.remoteAddress) || '');
-const TAILNET = /^(::ffff:)?100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./;
-/** This computer, or (only when SOLV_ACCOUNTS_TAILNET=1, for a VPS reached over Tailscale) a Tailscale address. Never used for localHosts. */
-export const isHostOwner = (req) => isLoopback(req) || (process.env.SOLV_ACCOUNTS_TAILNET === '1' && TAILNET.test((req.socket && req.socket.remoteAddress) || ''));
+/** This computer: loopback peer, no proxy / tunnel header, loopback Host (localRequest.mjs). */
+export const isLoopback = (req) => isLocalRequest(req);
+/** This computer, or (only when SOLV_ACCOUNTS_TAILNET=1, a deliberate trust widening for a VPS reached over Tailscale) a direct Tailscale peer. Never used for localHosts. */
+export const isHostOwner = (req) => hostOwner(req, process.env);
 
 export const WIN_LOGIN_MSG = 'Signing in from the Models tab is not available on Windows yet. Run the vendor login in a terminal on this computer (`claude auth login` or `codex login`).';
 

@@ -82,7 +82,7 @@ COPY --from=build /src/app/autoresearch/train.mjs ./autoresearch/train.mjs
 COPY --from=build /src/app/*.mjs ./
 COPY server/ /srv/server/
 ARG COMMIT=
-ENV SCHEDMATE_COMMIT=${COMMIT} PORT=33034
+ENV SCHEDMATE_COMMIT=${COMMIT} PORT=33034 HOST=0.0.0.0
 RUN mkdir -p /data && chown node:node /data
 USER node
 WORKDIR /srv
@@ -110,7 +110,7 @@ WORKDIR /app
 COPY --from=build /src/app/dist ./dist
 COPY --from=build /src/app/src ./src
 COPY --from=build /src/app/vendor ./vendor
-COPY --from=build /src/app/package.json /src/app/modelsetup.mjs /src/app/mcpserver.mjs /src/app/claudeCli.mjs /src/app/providerAccounts.mjs /src/app/managedAccounts.mjs /src/app/netguard.mjs /src/app/library.mjs /src/app/buildinfo.mjs /src/app/storagetargets.mjs /src/app/webviewer.mjs /src/app/webviewerPage.mjs /src/app/webviewerLanding.mjs ./
+COPY --from=build /src/app/package.json /src/app/modelsetup.mjs /src/app/mcpserver.mjs /src/app/claudeCli.mjs /src/app/localRequest.mjs /src/app/providerAccounts.mjs /src/app/managedAccounts.mjs /src/app/netguard.mjs /src/app/library.mjs /src/app/buildinfo.mjs /src/app/storagetargets.mjs /src/app/webviewer.mjs /src/app/webviewerPage.mjs /src/app/webviewerLanding.mjs ./
 COPY --from=build /src/app/scripts/fixtures.mjs ./scripts/fixtures.mjs
 # agent.js and models.js import this at process start. It has no node dependencies.
 COPY --from=build /src/app/autoresearch/train.mjs ./autoresearch/train.mjs
