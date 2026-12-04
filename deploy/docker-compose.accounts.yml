@@ -29,6 +29,8 @@ services:
       - no-new-privileges:true
     environment:
       PORT: "33034"
+      # server/index.mjs binds 127.0.0.1 unless HOST says otherwise; caddy reaches it over the compose network
+      HOST: "0.0.0.0"
       APP_URL: ${APP_URL:-}
       # caddy is the only client; the limiter counts the visitor's address from X-Forwarded-For, not caddy's
       SCHEDMATE_TRUST_PROXY: "1"

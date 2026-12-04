@@ -132,7 +132,7 @@ console.log('5. modelSetupMiddleware: test, chat & agents/rescan for all 4 CLIs'
   const mw = MS.modelSetupMiddleware(file, globalThis.fetch, fakeCli, { detect });
   const call = (method, url, body, headers = {}, socket = LOCAL) => new Promise((resolve) => {
     const chunks = body !== undefined && body !== null ? [Buffer.from(JSON.stringify(body))] : [];
-    const req = { method, url, headers, socket, on(ev, fn) { if (ev === 'data') chunks.forEach(fn); if (ev === 'end') setTimeout(fn, 0); return req; }, destroy() {} };
+    const req = { method, url, headers: { host: '127.0.0.1:33033', ...headers }, socket, on(ev, fn) { if (ev === 'data') chunks.forEach(fn); if (ev === 'end') setTimeout(fn, 0); return req; }, destroy() {} };
     const res = { statusCode: 200, setHeader() {}, end(t) { resolve({ status: res.statusCode, json: JSON.parse(t || '{}'), raw: t || '' }); } };
     mw(req, res, () => resolve({ status: 'next' }));
   });
