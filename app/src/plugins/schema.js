@@ -9,7 +9,7 @@
 //   COLLECTION_METHODS the handle of storage.collection(name)
 //   EVENTS / ERROR_CODES
 //   solDts()           -> sol.d.ts text          aiGuide({ files }) -> the Copy AI context text
-//   mcpTools()         -> [{ name, description, inputSchema }]   (reads and propose only: no write, no UI, no deploy)
+//   mcpTools()         -> [{ name, title, description, inputSchema, outputSchema, annotations }]   (reads, engine runs and propose: no write, no UI, no deploy)
 //   scopeText(scopes, lang) -> [{ scope, tier, text }]   en | id, from i18n/ws/plg.js
 import PLG from '../i18n/ws/plg.js';
 import { SCOPES, scopeTier, isConnectorScope } from './manifest.js';
@@ -189,12 +189,30 @@ const jsonType = (t) => {
   if (t.endsWith('[]')) return { type: 'array', items: t === 'string[]' ? { type: 'string' } : { type: 'object' } };
   return { type: 'object' };
 };
-/** MCP tools: the reads and propose (rows marked mcp). No write, no UI, no file, no deploy tool. */
+const outputSchema = (returns) => {
+  const t = String(returns || 'object');
+  if (t === 'string' || t === 'boolean' || t === 'number') return { type: t };
+  if (t === 'string[]') return { type: 'array', items: { type: 'string' } };
+  if (t.endsWith('[]')) return { type: 'array', items: { type: 'object', description: t.slice(0, -2) } };
+  return { type: 'object', description: t };
+};
+const titleOf = (key, summary) => {
+  const s = String(summary || key).replace(/\s+/g, ' ').trim();
+  const cut = s.split('. ')[0];
+  return cut.length > 72 ? cut.slice(0, 69).trimEnd() + '...' : cut;
+};
+const annOf = (r) => (r.scope === 'schedule:propose'
+  ? { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false }
+  : { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false });
+/** MCP tools: the reads, engine runs and propose (rows marked mcp). No write, no UI, no file, no deploy tool. */
 export function mcpTools() {
   return Object.entries(METHODS).filter(([, r]) => r.mcp).map(([k, r]) => ({
     name: 'sol_' + k.replace(/\./g, '_'),
+    title: titleOf(k, r.summary),
     description: r.summary + (r.scope ? ' Needs ' + r.scope + '.' : ''),
     inputSchema: { type: 'object', properties: Object.fromEntries(r.args.filter(x => !x.type.startsWith('(')).map(x => [x.name, jsonType(x.type)])), required: r.args.filter(x => !x.optional).map(x => x.name), additionalProperties: false },
+    outputSchema: outputSchema(r.returns),
+    annotations: annOf(r),
   }));
 }
 

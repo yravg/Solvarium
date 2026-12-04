@@ -767,6 +767,8 @@
     "test:plg-buildai": "node scripts/test-plg-buildai.mjs",
     "test:plg-store": "node scripts/test-plg-store.mjs",
     "test:mcp": "node scripts/test-mcp.mjs",
+    "test:mcp-confirm": "node scripts/test-mcp-confirm.mjs",
+    "test:mcp-readonly": "node scripts/test-mcp-readonly.mjs",
     "test:motion": "node scripts/test-motion.mjs",
     "test:motion-ui": "node scripts/test-motion-ui.mjs",
     "test:aud2-nav": "node scripts/test-aud2-nav.mjs",
