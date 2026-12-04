@@ -55,6 +55,7 @@ const S = {
   'ws.agr.trace_sum': ['{s} · {n} spans', '{s} · {n} rentang'],
   'ws.agr.show_trace': ['Show trace', 'Tampilkan jejak'],
   'ws.agr.hide_trace': ['Hide trace', 'Sembunyikan jejak'],
+  'ws.agr.details': ['Details', 'Rincian'],
   'ws.agr.slowest': ['slowest', 'paling lambat'],
   'ws.agr.run_span': ['Run', 'Jalannya'],
   'ws.agr.started': ['Started', 'Mulai'],

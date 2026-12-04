@@ -73,14 +73,14 @@ export default function HomeThread({ v, app }) { // app: the server answers (cha
               <div className="ag-who"><AgentAvatar size={16} /><span>{m.agentLabel || tr('agenttab.schedule_agent')}</span><span>{formatAgentTime(m.t, m.elapsedMs)}</span></div>
               <CompareColumns app={app} m={m.raw} />
             </> : <>
-              <AgentRun {...agentRunProps(v, forRun(m), { onUndo: undoFor(m), copy: false })} api={api} />
+              <AgentRun {...agentRunProps(v, forRun(m), { onUndo: undoFor(m), copy: false })} api={api} compact />
               {extras(m)}
             </>}
           </div>
         ))}
         {live ? (
           <div key="live" className="ag-msg" data-testid={v.agBusy ? 'agent-busy' : undefined}>
-            <AgentRun {...live} api={api} />
+            <AgentRun {...live} api={api} compact />
             {tail ? extras(tail) : null}
           </div>
         ) : null}

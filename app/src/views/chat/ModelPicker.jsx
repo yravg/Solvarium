@@ -141,7 +141,7 @@ export default function ModelPicker({ models, online, mode, byok, max, pick, onL
             </div>) : null}
           {pick.compare && online ? <div className={'hc-pkf' + (blocked ? ' warn' : '')} role={blocked ? 'status' : undefined} data-testid="hc-pk-max">{tr('ws.chat.pk_max', { max })}</div>
             : mode === 'byok' && online ? <div className="hc-pkf"><button type="button" className="home-link" style={{ marginLeft: 0 }} onClick={() => { close(); if (onKey) onKey(); }}>{tr('ws.chat.pk_byok_foot')}</button></div>
-              : !online ? <div className="hc-pkf"><button type="button" className="home-link" data-testid="hc-pk-setup" onClick={() => { close(false); if (onSetup) onSetup(); }}>{tr('ws.chat.pk_setup')}</button></div> : null}
+              : onSetup ? <div className="hc-pkf"><button type="button" className="home-link" data-testid="hc-pk-setup" onClick={() => { close(false); onSetup(); }}>{tr('ws.chat.pk_setup')}</button></div> : null}
         </div>) : null}
     </span>
   );

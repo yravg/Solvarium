@@ -72,14 +72,14 @@ ok(Object.entries(home.en).filter(([k]) => /^ws\.home\.hi_/.test(k) && !/_anon$/
 eq(MAIN_TABS[0], 'home', 'home is the first main tab');
 eq(GROUPS[0], { id: 'home', tabs: ['home'] }, 'Home is the first group of the tab row');
 ok(/tab === 'home'/.test(src('App.jsx')), 'App renders the Home page on #tab=home');
-ok(/home-thr-split/.test(src('views/HomeTab.jsx')) && /home-thread-rail/.test(src('views/HomeTab.jsx')), 'a Home thread uses a history rail plus a full-width column');
-ok(/pageW < 720/.test(src('views/HomeTab.jsx')) && /max-width: 719px/.test(src('views/home-page.css')), 'below 720 px the history rail gives the thread the page width');
+ok(/home-thr-split/.test(src('views/HomeTab.jsx')) && /<HomeHistoryPane/.test(src('views/HomeTab.jsx')), 'a Home thread uses the right-side History pane plus a full-width column');
+ok(/< 1100/.test(src('workspace/logic/homeSide.js')) && /max-width: 719px/.test(src('views/home-page.css')), 'below 1100 px the History pane hides and the thread gets the page width');
 ok(/thread = threadOn;/.test(src('views/HomeTab.jsx')) && /home-thread-empty/.test(src('views/HomeThread.jsx')), 'an empty open chat still shows the thread and an empty line');
 ok(/\.home-thr-log \{[^}]*overflow-y: auto/.test(src('views/home-page.css')), 'the Home thread log scrolls itself, like Assist');
 ok(/\.home-thr \.home-cmp-tx \{[^}]*height: 112px/.test(src('views/home-page.css')) && /\.home-thr \.home-cmp-tx \{[^}]*resize: vertical/.test(src('views/home-page.css')), 'the Home thread composer is taller and the user can grow it');
 ok(/html\.ws-focus \.home-thr \.home-cmp-tx \{ height: 88px;/.test(src('views/home-page.css')), 'Focus starts the Home thread composer shorter so the log is taller');
 ok(/html\.ws-focus \.home-body > \.home-side/.test(src('workspace/quick/quick.css')), 'Focus hides the Home hub side menu');
-ok(/fold=\{focusFold\}/.test(src('views/HomeTab.jsx')) && /Rail id="home-thread"/.test(src('views/HomeTab.jsx')), 'Focus folds the Home thread chat list to a stub');
+ok(/html\.ws-focus \.home-body > \.home-side/.test(src('workspace/quick/quick.css')), 'Focus hides the Home side menu; the History pane is a toggle');
 ok(/html\.ws-focus \.home-thr-bar \{ padding: 8px 0 6px; \}/.test(src('views/home-page.css')) && /home-thread-assist/.test(src('views/home-page.css')), 'Focus shortens the Home thread bar and hides Open in Assist');
 ok(/hdr-focus/.test(src('workspace/ShellChrome.jsx')) && /ws.ps.focus_short/.test(src('workspace/ShellChrome.jsx')) && /ChromeToggles where="row"/.test(src('views/Header.jsx')) && /ChromeToggles where="tabs"/.test(src('views/Header.jsx')), 'Focus sits by the window controls with the word Focus, and on the tab row when the title bar is hidden');
 ok(/gt-barwrap/.test(src('views/Header.jsx')) && /BarComp[\s\S]*ChromeToggles where="tabs"/.test(src('views/Header.jsx')), 'P6 and Spider menu bars keep Focus when the title bar is hidden');

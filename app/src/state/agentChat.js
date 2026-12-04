@@ -207,9 +207,17 @@ export const agentChatActions = {
     const tag = this.agentProjectTag(), sessNow = ag.sessionId && this.sessions ? this.sessions.get(ag.sessionId) : null, sessProject = sessNow ? sessNow.project : '';
     out.agBusySteps = ag.busySteps || [];
     out.agStream = ag.stream || '';
-    out.onAgMatchFocus = (id) => { if (id) this.setState({ tab: 'gantt', selection: id }); };
+    out.onAgMatchFocus = (id) => {
+      if (!id) return;
+      if (this.state.tab === 'home' && this.wsOpen) { this.setState({ selection: id }); this.wsOpen('F203', { view: 'gantt' }); return; }
+      this.setState({ tab: 'gantt', selection: id });
+    };
     // AGT-010: a number of a reply opens the activity or the screen it comes from (agent/sources.js)
-    out.onAgNum = (n) => (n.id ? out.onAgMatchFocus(n.id) : n.to ? this.setState(s => ({ tab: n.to[0], menu: null, sub: n.to[1] ? { ...s.sub, [n.to[0]]: n.to[1] } : s.sub })) : null);
+    out.onAgNum = (n) => {
+      if (n.id) return out.onAgMatchFocus(n.id);
+      if (n.to && this.state.tab === 'home' && this.wsOpen && ['gantt', 'data', 'dash', 'sim'].includes(n.to[0])) return this.wsOpen('F203', { view: n.to[0] });
+      return n.to ? this.setState(s => ({ tab: n.to[0], menu: null, sub: n.to[1] ? { ...s.sub, [n.to[0]]: n.to[1] } : s.sub })) : null;
+    };
     out.onAgSaveChat = () => {
       if (!ag.msgs.length) return;
       const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
@@ -224,7 +232,7 @@ export const agentChatActions = {
       chips: (m.chips || []).map(c => ({ key: c.kind + c.id, label: '#' + c.label, kind: c.kind })),
       refs: (m.refs || []).map((r, i) => ({
         key: r.kind + i, kind: r.kind, label: r.label,
-        onClick: r.kind === 'activity' && r.id ? () => this.setState({ tab: 'gantt', selection: r.id })
+        onClick: r.kind === 'activity' && r.id ? () => out.onAgMatchFocus(r.id)
           : r.kind === 'lesson' && r.session ? () => this.agentSessionOpen(r.session)
           : r.kind === 'screen' && r.to ? () => this.setState(s => ({ tab: r.to[0], menu: null, sub: r.to[1] ? { ...s.sub, [r.to[0]]: r.to[1] } : s.sub }))
           : r.kind === 'mcCrit' ? () => import('../workspace/logic/chatWire.js').then(m => m.showMcCriticality(this, r.id)) // T-04-08: Gantt criticality colouring from the chat's Monte Carlo

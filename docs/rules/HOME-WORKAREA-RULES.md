@@ -1,0 +1,14 @@
+# Home, Work Area & Skedy Invariants
+
+Guardrails to prevent regressions during future UI updates, agent routing changes, or bundle optimizations.
+
+1. **Single source of truth for the active schedule.** Never gate Home UI (`WindowHost.needsOpen`, `HomeHistoryPane`, `HomeTab` context pill, `HomeComposer` schedule chip) on `datasetKey === 'custom'` or `projActive()` alone. If `app.project` has activities (`activities.length > 0`), every surface on Home MUST reflect and operate on the same schedule shown in the top-left header switcher.
+2. **ViewModel parity for embedded scheduling views.** Any main tab rendered inside the Home Work Area (`F203`: `gantt`, `data`, `dash`, `sim`) MUST compute its viewModel when `st.tab === <view> || st.f203View === <view>` (`App.jsx`, `state/ganttView.js`). Never gate a viewModel solely on `st.tab === ...` when that view can also mount inside `F203`.
+3. **Preserve the Home Work Area across project switches.** When switching schedules while `st.tab === 'home'`, `wsLoadFor(key)` (`state/wsWindows.js`) MUST keep the active `home` dock group if the target project has no saved `home` group, so live Gantt/Table/Dashboard/Health panes refresh in place instead of closing.
+4. **Question vs. command guard in `agent.js`.** Never route advisory or how-to questions (`how ...`, `what is/does ...`, `why ...`, `where ...`, `explain ...`, `bagaimana ...`, `cara ...`) to mutating `T2` engine commands (`q:optimize`, `q:optimize_n`, `q:level`). Imperative commands still route directly.
+5. **Keep Home chat compact by default.** `HomeThread` passes `compact` to `AgentRun` so thinking steps, tool cards, trace, and scope boxes stay collapsed behind `agr-details-toggle` while proposals (`ChangeSummary`, `InlineDiff`, `Approval`, `Undo`) remain prominent.
+6. **Hide unbuilt optional modules from `+` pickers.** Never expose optional add-ins (such as `F182` GridCraft) as primary "Create new" buttons when their static bundle is absent on the server.
+7. **Plain-HTTP clipboard fallback.** Every Copy action must fall back to a temporary `<textarea>` + `document.execCommand('copy')` when `navigator.clipboard` is unavailable (e.g. Tailscale `http://100.x.x.x:33033/`).
+8. **Local desk over Tailscale.** Start the local dev server with `SOLV_ACCOUNTS_TAILNET=1 npx vite --host 0.0.0.0 --port 33033 --strictPort` so Tailscale browsers pass `isHostOwner` for local CLI login providers (`claude-login`, etc.).
+9. **Zero build warnings.** Keep `npm run build` free of duplicate object keys and duplicate JSX props.
+10. **Real DOM content verification (never shallow checks).** Before reporting any UI or view fix done, Playwright verification MUST assert real rendered data (`[role=row]` count, `gantt-empty === 0`, `tbody tr` count, KPI card count, `rawKeys.length === 0`, `scrollWidth <= innerWidth + 2`, `0` page errors) — never rely solely on `hasSvg` or `innerText.length > 0`.

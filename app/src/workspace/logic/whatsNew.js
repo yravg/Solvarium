@@ -41,6 +41,8 @@ export const RELEASES = [
       t('projects', null, 'Open any project: the first screen arrives sooner.')),
     e('PM-PERF2', 'new', 'What\'s new loads on demand', 'The What\'s new list and the industry presets now load the first time you open them, so the app opens faster.',
       t('projects', null, 'Open What\'s new: it loads now.')),
+    e('HOD-060', 'improved', 'Home parity pass', 'Home gets a right-side History pane, browser-style Work Area tabs and split with a + picker of categories and recent files, Files search and a folder tree, a mode bar with the CLI count, and a one-click CLI Terminal from the model picker.',
+      t('home', 'home-hist-toggle', 'Open the History pane on the right of Home.')),
   ] },
   { id: 'improvements-2026-11-21', date: '2026-11-21', title: 'Critical improvements', entries: [
     e('G7-1', 'new', 'Optional rationale on Accept', 'When you Accept an agent proposal you can type why. The reason is stored on the proposal, in the audit log and in the CSV export.',

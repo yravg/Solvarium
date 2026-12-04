@@ -36,7 +36,7 @@ function Title({ text, query }) {
 }
 
 // props: app (sessions, agent state, agentSessionOpen), v (agBusy, onAgSessionNew), onOpen() shows the thread on Home, onNew() shows the hub
-export default function ChatList({ app, v, onOpen, onNew }) {
+export default function ChatList({ app, v, onOpen, onNew, modelFilter = '' }) {
   const ag = app.state.agent || {};
   const user = app.wsUser ? app.wsUser() : 'local';
   const [query, setQuery] = React.useState('');
@@ -46,7 +46,10 @@ export default function ChatList({ app, v, onOpen, onNew }) {
   const [rev, setRev] = React.useState(0);
   const timer = React.useRef(null), pend = React.useRef(null);
   const runs = React.useSyncExternalStore(R.subscribe, () => R.runningSessions().join('|'), () => '');
-  const list = React.useMemo(() => (app.sessions ? app.sessions.list() : []), [app.sessions, ag.sessRev, ag.sessionId, (ag.msgs || []).length, rev]); // eslint-disable-line react-hooks/exhaustive-deps
+  const list = React.useMemo(() => {
+    const all = app.sessions ? app.sessions.list() : [];
+    return modelFilter ? all.filter(s => (s.model || s.provider || '') === modelFilter) : all;
+  }, [app.sessions, ag.sessRev, ag.sessionId, (ag.msgs || []).length, rev, modelFilter]); // eslint-disable-line react-hooks/exhaustive-deps
   const L = H.chatList(list, { query, activeId: ag.sessionId, busy: !!v.agBusy, runningIds: runs ? runs.split('|') : [], hidden: pending ? [pending.id] : [] });
   const bump = () => { setRev(r => r + 1); app.setState(s => ({ agent: { ...s.agent, sessRev: s.agent.sessRev + 1 } })); };
   const commit = React.useCallback(() => { // the 8 s are over (or the side menu closes): the session leaves the store

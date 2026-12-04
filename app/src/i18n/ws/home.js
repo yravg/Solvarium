@@ -135,6 +135,15 @@ const en = {
   'ws.home.od.cli_not_installed': 'Not installed', 'ws.home.od.cli_signed_in': 'Signed in', 'ws.home.od.cli_sign_in': 'Sign in', 'ws.home.od.cli_installed': 'Installed',
   'ws.home.od.slash_help': 'Show CLI help', 'ws.home.od.slash_status': 'Check session and sign-in status', 'ws.home.od.slash_clear': 'Clear the conversation', 'ws.home.od.slash_ctrlc': 'Interrupt the running command',
   'ws.home.od.slash_model': 'Switch the model of this CLI session', 'ws.home.od.slash_compact': 'Compact the conversation', 'ws.home.od.slash_health': 'Ask for the schedule health checks', 'ws.home.od.slash_critical': 'Ask for the critical path', 'ws.home.od.slash_inspect': 'Ask for a summary of the schedule',
+  'ws.home.od.hist_title': 'History', 'ws.home.od.hist_tip': 'Show or hide the right History panel', 'ws.home.od.hist_close': 'Close History', 'ws.home.od.hist_pin_on': 'Shown by default (click to hide by default)', 'ws.home.od.hist_pin_off': 'Hidden by default (click to show by default)',
+  'ws.home.od.mode_ready_1': '1 local CLI ready', 'ws.home.od.mode_ready_n': '{n} local CLIs ready', 'ws.home.od.mode_jump': 'Jump to running CLI terminal', 'ws.home.od.cli_term': 'Open in CLI Terminal',
+  'ws.home.od.pane_browser': 'Browser', 'ws.home.od.pane_browser_tip': 'Open a new in-pane Browser tab', 'ws.home.od.pane_popout': 'Pop out to floating window', 'ws.home.od.pane_cat_screens': 'Screens', 'ws.home.od.plus_recent_files': 'Open a file',
+  'ws.home.od.files_search': 'Search files and folders…', 'ws.home.od.files_expand': 'Expand all', 'ws.home.od.files_collapse': 'Collapse all',
+  'ws.home.od.hero_sub': 'Ask about the schedule, drop a schedule file or folder, or run a local CLI agent.',
+  'ws.home.od.open_workpane': 'Files & Browser', 'ws.home.od.open_workpane_tip': 'Open Files & Browser pane on the right',
+  'ws.home.od.hist_project': 'Project', 'ws.home.od.hist_this_proj': 'This project · {name}', 'ws.home.od.hist_all_proj': 'All projects', 'ws.home.od.hist_new': '+ New', 'ws.home.od.hist_model': 'Filter by model', 'ws.home.od.hist_any_model': 'Any model',
+  'ws.home.od.plus_views': 'Scheduling views', 'ws.home.od.view_gantt': 'Gantt', 'ws.home.od.view_data': 'Table', 'ws.home.od.view_dash': 'Dashboard', 'ws.home.od.view_sim': 'Simulate', 'ws.home.od.view_web': 'Web',
+  'ws.home.od.view_gantt_full': 'Gantt chart', 'ws.home.od.view_data_full': 'Activity table', 'ws.home.od.view_dash_full': 'Schedule dashboard', 'ws.home.od.view_sim_full': 'Simulate & optimize', 'ws.home.od.view_fulltab': 'Open full tab', 'ws.home.od.ctx_open_gantt': 'Open live Gantt in work area',
 };
 const id = {
   'ws.home.menu': 'Menu Beranda', 'ws.home.more': 'Lainnya', 'ws.home.more_about': 'Selengkapnya tentang tab ini', 'ws.home.about_tab': 'Tentang tab ini',
@@ -269,5 +278,14 @@ const id = {
   'ws.home.od.cli_not_installed': 'Belum terpasang', 'ws.home.od.cli_signed_in': 'Sudah masuk', 'ws.home.od.cli_sign_in': 'Masuk', 'ws.home.od.cli_installed': 'Terpasang',
   'ws.home.od.slash_help': 'Tampilkan bantuan CLI', 'ws.home.od.slash_status': 'Cek status sesi dan masuk', 'ws.home.od.slash_clear': 'Bersihkan percakapan', 'ws.home.od.slash_ctrlc': 'Hentikan perintah yang berjalan',
   'ws.home.od.slash_model': 'Ganti model sesi CLI ini', 'ws.home.od.slash_compact': 'Ringkas percakapan', 'ws.home.od.slash_health': 'Minta cek kesehatan jadwal', 'ws.home.od.slash_critical': 'Minta lintasan kritis', 'ws.home.od.slash_inspect': 'Minta ringkasan jadwal',
+  'ws.home.od.hist_title': 'Riwayat', 'ws.home.od.hist_tip': 'Tampilkan atau sembunyikan panel Riwayat di kanan', 'ws.home.od.hist_close': 'Tutup Riwayat', 'ws.home.od.hist_pin_on': 'Tampil bawaan (klik untuk sembunyikan bawaan)', 'ws.home.od.hist_pin_off': 'Tersembunyi bawaan (klik untuk tampilkan bawaan)',
+  'ws.home.od.mode_ready_1': '1 CLI lokal siap', 'ws.home.od.mode_ready_n': '{n} CLI lokal siap', 'ws.home.od.mode_jump': 'Buka sesi terminal CLI yang berjalan', 'ws.home.od.cli_term': 'Buka di Terminal CLI',
+  'ws.home.od.pane_browser': 'Peramban', 'ws.home.od.pane_browser_tip': 'Buka tab peramban baru di panel kerja', 'ws.home.od.pane_popout': 'Lepas ke jendela mengambang', 'ws.home.od.pane_cat_screens': 'Layar', 'ws.home.od.plus_recent_files': 'Buka berkas',
+  'ws.home.od.files_search': 'Cari berkas dan folder…', 'ws.home.od.files_expand': 'Bentangkan semua', 'ws.home.od.files_collapse': 'Ciutkan semua',
+  'ws.home.od.hero_sub': 'Tanya tentang jadwal, letakkan berkas jadwal atau folder, atau jalankan agen CLI lokal.',
+  'ws.home.od.open_workpane': 'Berkas & Peramban', 'ws.home.od.open_workpane_tip': 'Buka panel Berkas & Peramban di sebelah kanan',
+  'ws.home.od.hist_project': 'Proyek', 'ws.home.od.hist_this_proj': 'Proyek ini · {name}', 'ws.home.od.hist_all_proj': 'Semua proyek', 'ws.home.od.hist_new': '+ Baru', 'ws.home.od.hist_model': 'Filter model', 'ws.home.od.hist_any_model': 'Semua model',
+  'ws.home.od.plus_views': 'Tampilan jadwal', 'ws.home.od.view_gantt': 'Gantt', 'ws.home.od.view_data': 'Tabel', 'ws.home.od.view_dash': 'Dasbor', 'ws.home.od.view_sim': 'Simulasi', 'ws.home.od.view_web': 'Web',
+  'ws.home.od.view_gantt_full': 'Bagan Gantt', 'ws.home.od.view_data_full': 'Tabel aktivitas', 'ws.home.od.view_dash_full': 'Dasbor jadwal', 'ws.home.od.view_sim_full': 'Simulasi & optimasi', 'ws.home.od.view_fulltab': 'Buka tab penuh', 'ws.home.od.ctx_open_gantt': 'Buka Gantt langsung di panel kerja',
 };
 export default { en, id };

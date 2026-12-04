@@ -1,4 +1,6 @@
-.home-mode { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 8px; }
+.home-mode { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; }
+.home-mode-meta { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.home-mode-pill { display: inline-flex; align-items: center; gap: 6px; border: 0; cursor: pointer; font-family: var(--font-sans); }
 .home-mode .home-seg button { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; }
 .home-mode .home-seg button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: var(--shadow-card); }
 .home-col.home-cli .home-cmp-wrap { display: none; }

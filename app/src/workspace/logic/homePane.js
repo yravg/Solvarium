@@ -34,7 +34,11 @@ export function needsSchedule(feature) {
   return NEEDS_SCHEDULE.includes(feature.category);
 }
 // An open schedule is any user dataset (key 'custom'): one from the Projects store or a file imported from disk. The built-in sample is not.
-export const showsNeeds = (feature, datasetKey) => datasetKey !== 'custom' && needsSchedule(feature);
+export const showsNeeds = (feature, datasetKey, project) => {
+  if (!needsSchedule(feature)) return false;
+  if (project && Array.isArray(project.activities) && project.activities.length > 0) return false;
+  return datasetKey !== 'custom';
+};
 
 // HUB-006, and the room Home keeps: the pane slides over the page below 1100 px, or when docking it (paneW) next to the other right-hand
 // panels (otherW, the Session rail) would leave the Home page under PAGE_MIN.

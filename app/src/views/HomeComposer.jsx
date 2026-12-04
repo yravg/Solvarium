@@ -117,7 +117,7 @@ function Hint() {
 
 // top: what Home shows above the text box (views/HomeImport.jsx, HOM-023, 060, 080); onSent: Home shows the thread; askRef: Home's suggestions
 // panel (HomeSuggest.jsx) sends a question through this Send
-export default function HomeComposer({ app, v, top, onSent, askRef, open }) { // open: HomeTab's open schedule (homeMenu.openOf, WF-T07)
+export default function HomeComposer({ app, v, top, onSent, onOpenCli, askRef, open }) { // open: HomeTab's open schedule (homeMenu.openOf, WF-T07)
   const name = open ? open.name : ''; // the open schedule, as the context line reads it
   const [text, setText] = React.useState('');
   React.useEffect(() => { const p = app.state.homePrefill; if (p) { setText(p); app.setState(() => ({ homePrefill: null })); } }, [app.state.homePrefill]); // F201 Tutorials "Try it": the prompt lands in the box, nothing is sent
@@ -127,7 +127,7 @@ export default function HomeComposer({ app, v, top, onSent, askRef, open }) { //
   const shell = useChatShell(), online = shell.status === 'online', pick = shell.pick;
   const desk = useDesk(); // HOD-010: Local CLIs, folder grants and solv.* MCP only on the local desk
   const api = React.useMemo(() => makeApi(app), [app]);
-  const [skill, setSkill] = React.useState(null), [web, setWeb] = React.useState(false);
+  const [skill, setSkill] = React.useState('auto'), [web, setWeb] = React.useState(false);
   const [gate, setGate] = React.useState(null), [sheet, setSheet] = React.useState(null), [live, setLive] = React.useState(null); // live: the server turn on its way
   const models = online ? shell.models : H.localModels(v.agChat);
   const server = online && (pick.compare || (!!pick.model && pick.model !== 'auto' && !String(pick.model).startsWith('local:'))); // this turn streams from the server
@@ -144,7 +144,7 @@ export default function HomeComposer({ app, v, top, onSent, askRef, open }) { //
 
   const sendServer = async (q, o = {}) => { // a chosen model or Compare: POST turn, columns stream into the session (CH03)
     const turnId = uid(), sessionId = app.state.agent.sessionId, ids = pick.compare ? pick.sel.slice() : [pick.model], mode = o.mode || shell.mode;
-    const body = { turnId, sessionId: sessionId || turnId, mode, models: ids, skill: pick.compare ? null : skill, webSearch: !pick.compare && webLive && web, messages: H.turnMessages(app.state.agent.msgs, q), attachments: [] }; // the references go in the turn context (chat/digest.js, WF-T05)
+    const body = { turnId, sessionId: sessionId || turnId, mode, models: ids, skill: pick.compare || skill === 'auto' ? null : skill, webSearch: !pick.compare && webLive && web, messages: H.turnMessages(app.state.agent.msgs, q), attachments: [] }; // the references go in the turn context (chat/digest.js, WF-T05)
     let msgT = null;
     setGate(null); setOutcome(null); setLive(turnId);
     const res = await R.startRun({ turnId, body, sessionId, stream: streamTurn, onStart: () => {
@@ -274,7 +274,7 @@ export default function HomeComposer({ app, v, top, onSent, askRef, open }) { //
           <ModelPicker models={models} online={online} mode={shell.mode} byok={shell.me && shell.me.byok} max={max} pick={pick}
             onLocal={(r) => { if (v.agChat && v.agChat.onProvider) v.agChat.onProvider(r.provider); }}
             onSetup={() => (v.onAgOpenModels ? v.onAgOpenModels() : app.setState({ tab: 'models' }))} onPlans={() => setSheet('plans')} onKey={() => setSheet('key')}
-            extra={desk.local ? (close) => <LocalCliSection clis={desk.clis} agChat={v.agChat} close={close} onSetup={() => (v.onAgOpenModels ? v.onAgOpenModels() : app.setState({ tab: 'models' }))} /> : null} />
+            extra={desk.local ? (close) => <LocalCliSection clis={desk.clis} agChat={v.agChat} close={close} onOpenCli={onOpenCli} onSetup={() => (v.onAgOpenModels ? v.onAgOpenModels() : app.setState({ tab: 'models' }))} /> : null} />
           {pick.compare ? null : <SkillMenu skill={skill} onSkill={setSkill} />}
           {pick.compare ? null : <FolderPick />}
           {pick.compare ? null : <SolvMcpChip app={app} />}

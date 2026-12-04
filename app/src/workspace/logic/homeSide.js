@@ -20,3 +20,27 @@ export function sideOnHide() {
 export function sideOnShow(state, inUse) {
   return { hidden: false, auto: false, dismissed: !!inUse };
 }
+
+export const HISTORY_DEFAULT_KEY = 'solvarium.home.history.default.v1:';
+
+export function readHistoryDefault(storage, user = 'local') {
+  try {
+    const v = storage && storage.getItem(HISTORY_DEFAULT_KEY + user);
+    if (v === '0') return false;
+    if (v === '1') return true;
+  } catch {}
+  return true;
+}
+
+export function writeHistoryDefault(storage, user = 'local', open = true) {
+  const next = !!open;
+  try { if (storage) storage.setItem(HISTORY_DEFAULT_KEY + user, next ? '1' : '0'); } catch {}
+  return next;
+}
+
+export function historyVisible({ open, width, paneOpen } = {}) {
+  if (!open) return false;
+  if (Number(width) < 1100) return false;
+  if (paneOpen && Number(width) < 1440) return false;
+  return true;
+}
