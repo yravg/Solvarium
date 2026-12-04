@@ -30,6 +30,11 @@ export const RELEASES = [
       t('home', 'home-cmp-mcp', 'The solv.* tools a local CLI uses; destructive ones ask to confirm first.')),
     e('CLP-PHONE', 'new', 'Phone layout', 'Below 600 px Solvarium shows one pane with a bottom tab bar (Home, Projects, Gantt, Dashboard, Assist), a Menu drawer for the navigator, ribbon and status bar, and the right pane as a bottom sheet.',
       t('gantt', 'phone-tabs', 'On a phone, switch screens from the bottom tab bar.')),
+    e('CLP-HEADER', 'new', 'Header follows the engine you picked', 'The status bar and a header chip show the same AI engine and model as the Home picker, a status-bar button switches light and dark, and New starts a project, a chat or an import.',
+      t('home', 'hdr-new', 'New starts a project, a chat or an import.'),
+      t('home', 'ws-sb-theme', 'Switch light and dark from the status bar.')),
+    e('CLP-DARK', 'improved', 'Paper and models keep their colours in dark mode', 'Report previews, draft previews and 3D models stay in their real colours under a dark theme, and chart series follow the app theme.',
+      t('home', 'ws-sb-theme', 'Turn dark mode on, then open a report preview: the paper stays white.')),
   ] },
   { id: 'home-od-2026-11-28', date: '2026-11-28', title: 'Home: tabbed overview', entries: [
     e('HOD-005', 'new', 'Home overview tabs', 'Under the composer, Home now has four tabs: Recent schedules, Milestones and KPIs, Pending proposals (Accept or Review without leaving Home) and Demos and templates. The side menu hides itself while you chat and comes back after.',

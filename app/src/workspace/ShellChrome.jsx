@@ -8,7 +8,6 @@ import { createPortal } from 'react-dom';
 import { tr, useLocale, setLocale, addStrings } from '../i18n/index.js';
 import p6s from '../i18n/ws/p6bp6.js';
 import { barContext, p6Segments } from './p6bp/statusBar.js';
-addStrings(p6s);
 import { APP_VERSION, APP_COMMIT } from '../version.js';
 import { buildViewMenu } from './logic/viewMenu.js';
 import './logic/viewGroups.js'; // registers the twelve screen groups in the View menu
@@ -19,11 +18,17 @@ import { toggleNav, toggleBottom } from './shell/keys.js';
 import { PANE_KEY } from './shell/InspectorPanel.jsx';
 import { ROLE_PRESETS, presetForRole } from './logic/layouts.js';
 import { Icon } from './icons.jsx';
-import { G } from './shell/glyphs.jsx';
+import { G, hueOf } from './shell/glyphs.jsx';
+import { EngineChip, HeaderCluster } from './shell/HeaderNav.jsx';
+import { makeApi } from './api.js';
+import { applyAppearance } from './logic/appearance.js';
+import { themeToggle } from './logic/headerChip.js';
+import hx from '../i18n/ws/headerx.js';
 import { getQuick } from './logic/quick.js';
 import { ActivityBell } from './shell/ActivityCentre.jsx';
 import CalcIndicator from './shell/CalcIndicator.jsx';
 import { useBus } from './components/useBus.js';
+import { usePanels } from './shell/adapter.js';
 import { runAct } from './shell/barActions.js';
 import { KpiChips, kpiFive, MetaBar } from './shell/Ribbon.jsx';
 import TourLaunch from '../onboarding/TourLaunch.jsx';
@@ -31,9 +36,56 @@ import { bestEffort } from '../util/safe.js';
 import { openSettings } from '../views/settings/open.js';
 import { openHelp } from '../help/open.js';
 
+addStrings(p6s);
+addStrings(hx);
+
 // SolvaMods (home-hub MOD-001 statusItem): loaded only once a mod is installed (plugins/boot.js sets app._xModsAny)
 const ModStatus = React.lazy(() => import('../views/mods/ModSlots.jsx').then(m => ({ default: m.ModStatus })));
 const usePins = () => { const p = getPins(); useSyncExternalStore(p.subscribe, p.version, p.version); return p; };
+
+function sysDark() {
+  try { return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); } catch { return false; }
+}
+
+function ThemeGlyph({ dark }) {
+  const color = hueOf(dark ? 'moon' : 'sun');
+  return (
+    <svg width={13} height={13} viewBox="0 0 24 24" aria-hidden="true" style={{ color }}>
+      {dark
+        ? <path fill="currentColor" d="M14 3a8 8 0 1 0 7 12 7 7 0 1 1-7-12z" />
+        : <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" /></g>}
+    </svg>
+  );
+}
+
+function ThemeToggle({ app }) { // Same F56 setter the Themes window uses (api.prefs('F56').set) and the same applyAppearance refresh.
+  const api = React.useMemo(() => makeApi(app), [app]);
+  const [, bump] = useState(0);
+  const theme = api.prefs('F56').get('theme', 'light');
+  const t = themeToggle(theme, sysDark());
+  React.useEffect(() => {
+    const on = (e) => {
+      if (e && e.key && e.key !== 'airl.ws.F56.theme') return;
+      applyAppearance();
+      bump(n => n + 1);
+    };
+    window.addEventListener('storage', on);
+    return () => window.removeEventListener('storage', on);
+  }, []);
+  const flip = () => {
+    api.prefs('F56').set('theme', t.next);
+    applyAppearance();
+    bump(n => n + 1);
+    try { window.dispatchEvent(new Event('solvarium:f56-theme')); } catch { /* no window */ }
+    if (app && app.forceUpdate) app.forceUpdate();
+  };
+  return (
+    <button type="button" className="it sb-icon-btn" data-testid="ws-sb-theme" aria-pressed={t.pressed ? 'true' : 'false'}
+      title={tr(t.pressed ? 'ws.hdrx.theme_dark' : 'ws.hdrx.theme_light')} aria-label={tr(t.pressed ? 'ws.hdrx.theme_dark' : 'ws.hdrx.theme_light')} onClick={flip}>
+      <ThemeGlyph dark={t.pressed} />
+    </button>
+  );
+}
 
 // The mock's View popover (four-panel-layout-mock.html, popHtml 'view'): the same rows in the same order, each one doing the real thing.
 // The registry sections below it (windows, layouts, panels, views ...) stay after a divider.
@@ -186,10 +238,12 @@ export function LayoutChip({ app }) {
 // Left of the group tabs: one Views menu. Its first row is the Project Window (F2).
 export function HeaderButtons({ app, v }) {
   const anchor = useRef(null);
+  const grouped = usePanels().get('header').nav === 'groups';
   if (!app || !app.wsOpen) return null;
   const open = app.state.menu === 'ws-view';
   return (
     <>
+      {grouped ? <HeaderCluster app={app} v={v} /> : null}
       <button type="button" ref={anchor} className={'ws-hbtn' + (open ? ' open' : '')} data-testid="ws-view-toggle" title={tr('ws.view.pw_title')} aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'}
         onClick={() => app.setState(s => ({ menu: s.menu === 'ws-view' ? null : 'ws-view', exportOpen: false, twOpen: false }))}>
         <Icon n="grid" s={14} />{tr('ws.hdr.views')}<Icon n="down" s={11} />
@@ -254,7 +308,7 @@ export function StatusBar({ app, v }) {
   const ws = app.state.ws, groups = getPanels().get('header').nav === 'groups', kpis = v.kpiVisible && groups ? <KpiChips v={kpiFive(v)} /> : null; // the Tabs header keeps its KPI strip
   const meta = groups ? <MetaBar app={app} v={v} /> : null; // project start and the calculation chip: the status bar has the width the tab row lacks
   if ((ws && ws.panels && ws.panels.status === false) || !app.state.ready) {
-    return <div className="ws-status-off" style={{ flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 12px', fontFamily: "var(--font-mono)", fontSize: 9.5, color: 'var(--muted)', borderTop: '1px solid var(--line)' }}>{kpis || <span />}{meta}<span data-testid="app-version">{ver}</span></div>;
+    return <div className="ws-status-off" style={{ flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 12px', fontFamily: "var(--font-mono)", fontSize: 9.5, color: 'var(--muted)', borderTop: '1px solid var(--line)' }}>{kpis || <span />}{meta}<ThemeToggle app={app} /><span data-testid="app-version">{ver}</span></div>;
   }
   const roWhy = capLockReason(app.project); // E-03: over the edition cap the project is read-only and Save is off
   const i = app.wsShellInfo(), stamp = v.calcStamp || i.stamp, nWin = ws ? Object.keys(ws.wins).length : 0;
@@ -269,6 +323,7 @@ export function StatusBar({ app, v }) {
       <button type="button" className="it sb-icon-btn" data-testid="ws-sb-help" title={tr('help.help')} aria-label={tr('help.help')} onClick={() => openHelp('help')}>
         <G n="help" s={13} />
       </button>
+      <ThemeToggle app={app} />
       <span className="it" data-testid="ws-sb-project" title={i.name}><b>{i.code ? i.code + (i.version ? ' [' + i.version + ']' : '') : i.name}</b>{i.code ? <span>{i.name}</span> : null}</span>
       <span className="it" data-testid="ws-sb-date">{i.dataDate ? tr('ws.sb.data_date', { d: i.dataDate }) : tr('ws.sb.start', { d: i.start })}</span>
       {p6Segments(barContext(app, p6Env(app)), tr).map(s => <span key={s.id} className="it" data-testid={'ws-sb-p6-' + s.id}>{s.text}</span>)}
@@ -282,6 +337,7 @@ export function StatusBar({ app, v }) {
       {i.links ? <span className="it" data-testid="ws-sb-ganttlinks" title={i.links}>{tr('ws.sb.gantt_links', { f: i.links })}</span> : null}
       <button type="button" className={'it' + (i.dirty ? '' : ' ok')} data-testid="ws-sb-dirty" data-dirty={i.dirty ? '1' : '0'} title={tr('ws.sb.rerun')} onClick={() => runAct(app, { do: 'calc', cmd: 'cpm' })}>{i.dirty ? tr('ws.sb.dirty') + (dirtyAt.current ? ' ' + hms(dirtyAt.current) : '') : tr('ws.sb.clean')}</button>
       <span className="it" data-testid="ws-sb-engine">{v.statusText}</span>
+      <EngineChip app={app} v={v} variant="status" />
       {app._xModsAny ? <React.Suspense fallback={null}><ModStatus app={app} /></React.Suspense> : null}
       {nWin ? <button type="button" className="it" data-testid="ws-sb-windows" onClick={() => app.wsOpen('U02')}>{tr('ws.sb.windows', { n: nWin })}</button> : null}
       {meta}

@@ -240,7 +240,7 @@ export async function runCrawl({ url, outDir, filterTabs, isQuick, log = console
             el.id = 'airl-ws-appearance';
             document.head.appendChild(el);
           }
-          el.textContent = 'html { filter: invert(1) hue-rotate(180deg); background: #fff; }\n.btn.ink { filter: invert(1) hue-rotate(180deg); }\n.gtop .gt-row { position: relative; z-index: 50; }\n.gtop .gt-row .pop, .gtop .gt-row .export-menu, .gtop .gt-row .import-panel, .gtop .gt-row .btn.ink, .gtop .gt-row .pill.on { filter: none; }\nimg, video, svg.p6i { filter: invert(1) hue-rotate(180deg); }\n.ribbon .cmd:disabled svg.p6i { filter: invert(1) hue-rotate(180deg) grayscale(1); }';
+          el.textContent = 'html { filter: invert(1) hue-rotate(180deg); background: #fff; }\n.btn.ink { filter: invert(1) hue-rotate(180deg); }\n.gtop .gt-row { position: relative; z-index: 50; }\n.gtop .gt-row .pop, .gtop .gt-row .export-menu, .gtop .gt-row .import-panel, .gtop .gt-row .btn.ink, .gtop .gt-row .pill.on { filter: none; }\nimg, video, svg.p6i { filter: invert(1) hue-rotate(180deg); }\n.ribbon .cmd:disabled svg.p6i { filter: invert(1) hue-rotate(180deg) grayscale(1); }\n.solv-keep-colours, [data-dmode="dark"], .dshb-present, .dshb-print { filter: invert(1) hue-rotate(180deg); }';
           try { localStorage.setItem('airl.ws.F56.theme', JSON.stringify('dark')); } catch {}
         });
         await page.emulateMedia({ colorScheme: 'dark' });

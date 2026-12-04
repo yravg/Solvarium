@@ -28,7 +28,7 @@ export function saveReport(api, model, fmt, base) {
 }
 
 function Frame({ html, title, testid, width }) {
-  return <iframe title={title} srcDoc={html} data-testid={testid} style={{ width: width || '100%', height: '100%', minHeight: 360, border: LINE, background: '#FFF', boxShadow: '0 1px 4px rgba(0,0,0,.12)' }} />;
+  return <iframe title={title} srcDoc={html} data-testid={testid} className="solv-keep-colours" style={{ width: width || '100%', height: '100%', minHeight: 360, border: LINE, background: '#FFF', boxShadow: '0 1px 4px rgba(0,0,0,.12)' }} />;
 }
 
 export default function F116Window({ api, props: given }) {

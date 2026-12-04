@@ -36,8 +36,10 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 .hv-split:hover { background: rgba(20,51,44,.1) !important; }
 .hv-rowcell:hover { background: var(--card) !important; }
 #tl-svg text { user-select: none; }
-#tl-svg g[data-tl-bar]:hover rect { filter: brightness(1.12); }
+#tl-svg g[data-tl-bar]:hover rect,
 #tl-svg g[data-tl-bar]:hover path { filter: brightness(1.12); }
+html[data-theme="dark"] #tl-svg g[data-tl-bar]:hover rect,
+html[data-theme="dark"] #tl-svg g[data-tl-bar]:hover path { filter: brightness(calc(1 / 1.12)); }
 .drop-overlay { position: absolute; inset: 0; z-index: 400; background: rgba(20,51,44,.72); display: flex; align-items: center; justify-content: center; pointer-events: none; animation: fadeIn .15s; }
 .drop-overlay-box { border: 2px dashed var(--line); border-radius: 14px; padding: 34px 54px; color: var(--on-ink); font-size: 26px; font-weight: 700; text-align: center; background: rgba(14,36,31,.6); }
 .drop-overlay-sub { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .12em; color: var(--ink-muted); margin-top: 8px; font-weight: 500; }
