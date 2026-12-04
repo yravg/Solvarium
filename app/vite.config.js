@@ -9,6 +9,7 @@ import { storageTargets } from './storagetargets.mjs';
 import { recordSync } from './recordsync.mjs';
 import { webViewer } from './webviewer.mjs';
 import { buildInfo } from './buildinfo.mjs';
+import { ALLOWED_HOSTS, DEV_HEADERS } from './allowed-hosts.mjs';
 import { PERF, perfAliases, perfOutput, perfHtml, previewCache } from './perf.config.mjs';
 
 const info = buildInfo();
@@ -45,6 +46,7 @@ export default defineConfig({
   worker: { format: 'es' },
   // docs/roadmap/login-page.md step 2: the accounts API (server/index.mjs, `npm run api`) behind the dev server. When it is not running the
   // proxy answers 502 quietly, readAccount says 'none' and the app opens without sign-in as before.
-  server: { port: 33033, allowedHosts: ['solvarium.tail314bf8.ts.net'], proxy: apiProxy(process.env.SOLV_API_URL || 'http://127.0.0.1:33034') },
-  preview: { port: 33033, allowedHosts: ['solvarium.tail314bf8.ts.net'], proxy: apiProxy(process.env.SOLV_API_URL || 'http://127.0.0.1:33034') }, // the built app reaches the same accounts API as the dev server
+  // allowedHosts / headers: app/allowed-hosts.mjs (the Node API checks the same list; the hardening.rs header set, no CSP so HMR works)
+  server: { port: 33033, allowedHosts: ALLOWED_HOSTS, headers: DEV_HEADERS, proxy: apiProxy(process.env.SOLV_API_URL || 'http://127.0.0.1:33034') },
+  preview: { port: 33033, allowedHosts: ALLOWED_HOSTS, headers: DEV_HEADERS, proxy: apiProxy(process.env.SOLV_API_URL || 'http://127.0.0.1:33034') }, // the built app reaches the same accounts API as the dev server
 });

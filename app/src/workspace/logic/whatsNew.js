@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'clausarium-week-2026-12-04', date: '2026-12-04', title: 'Security, MCP and layout', entries: [
+    e('CLP-SEC-LOCAL', 'new', 'Local-only tools stay on this computer', 'The terminal, model sign-in and folder picker refuse any request that came through a proxy or tunnel such as Tailscale serve or Funnel, and the local API listens on 127.0.0.1 by default.',
+      t('home', 'home-mode-cli', 'The CLI Terminal answers only on this computer, never through a tunnel.')),
+  ] },
   { id: 'home-od-2026-11-28', date: '2026-11-28', title: 'Home: tabbed overview', entries: [
     e('HOD-005', 'new', 'Home overview tabs', 'Under the composer, Home now has four tabs: Recent schedules, Milestones and KPIs, Pending proposals (Accept or Review without leaving Home) and Demos and templates. The side menu hides itself while you chat and comes back after.',
       t('home', 'home-strip-tab-ms', 'Milestones of the open schedule, with float and the health checks.'),

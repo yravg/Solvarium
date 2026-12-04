@@ -598,7 +598,7 @@ const p = E.buildConstruction();
   const LOCAL = { remoteAddress: '127.0.0.1' };
   const call = (method, url, body, headers = {}, socket = {}) => new Promise((resolve) => {
     const chunks = body ? [Buffer.from(JSON.stringify(body))] : [];
-    const req = { method, url, headers, socket, on(ev, fn) { if (ev === 'data') chunks.forEach(fn); if (ev === 'end') setTimeout(fn, 0); return req; }, destroy() {} };
+    const req = { method, url, headers: { host: '127.0.0.1:33033', ...headers }, socket, on(ev, fn) { if (ev === 'data') chunks.forEach(fn); if (ev === 'end') setTimeout(fn, 0); return req; }, destroy() {} };
     const res = { statusCode: 200, setHeader() {}, end(t) { resolve({ status: res.statusCode, json: JSON.parse(t || '{}'), raw: t || '' }); } };
     mw(req, res, () => resolve({ status: 'next' }));
   });
@@ -649,7 +649,7 @@ const p = E.buildConstruction();
   const line = [spawned[1].cmd, ...(spawned[1].args || [])].join(' ');
   check('login: with no tool calling, the brief carries the propose_edits schema (every operation and field)', /^SYS/.test(spawned[1].sys) && A.EDIT_OPS.every(op => spawned[1].sys.includes(op)) && /name_contains/.test(spawned[1].sys));
   check('login: the chat call has no tools, no MCP servers, no user settings, and reports an empty answer', /--restricted/.test(line) && /--strict-mcp-config/.test(line) && /--tools/.test(line) && /--model haiku/.test(line) && !/SYS/.test(line) && /Claude \(login\)/.test(chatErr));
-  check('login: local addresses only', CC.isLoopback({ socket: LOCAL }) && CC.isLoopback({ socket: { remoteAddress: '::1' } }) && CC.isLoopback({ socket: { remoteAddress: '::ffff:127.0.0.1' } }) && !CC.isLoopback({ socket: { remoteAddress: '172.18.0.3' } }) && !CC.isLoopback({}));
+  check('login: local addresses only', CC.isLoopback({ socket: LOCAL, headers: { host: '127.0.0.1:33033' } }) && CC.isLoopback({ socket: { remoteAddress: '::1' }, headers: { host: '[::1]:33033' } }) && CC.isLoopback({ socket: { remoteAddress: '::ffff:127.0.0.1' }, headers: { host: 'localhost:33033' } }) && !CC.isLoopback({ socket: { remoteAddress: '172.18.0.3' } }) && !CC.isLoopback({}));
   r = await call('PUT', '/api/model-setup', { provider: { id: 'claude', disconnect: true } });
   const saved = JSON.parse(fs.readFileSync(file, 'utf8')).providers.claude;
   check('setup: disconnect clears key and connection', saved.apiKey === '' && saved.connected === false && !r.json.providers.claude.keySet);
@@ -677,7 +677,7 @@ const p = E.buildConstruction();
   const mw = MS.modelSetupMiddleware(file, fakeFetch, undefined, { lookup, detect, now: () => clock });
   const call = (method, url, body, socket = { remoteAddress: '127.0.0.1' }) => new Promise((resolve) => {
     const chunks = body ? [Buffer.from(JSON.stringify(body))] : [];
-    const req = { method, url, headers: {}, socket, on(ev, fn) { if (ev === 'data') chunks.forEach(fn); if (ev === 'end') setTimeout(fn, 0); return req; }, destroy() {} };
+    const req = { method, url, headers: { host: '127.0.0.1:33033' }, socket, on(ev, fn) { if (ev === 'data') chunks.forEach(fn); if (ev === 'end') setTimeout(fn, 0); return req; }, destroy() {} };
     const res = { statusCode: 200, setHeader() {}, end(t) { resolve({ status: res.statusCode, json: JSON.parse(t || '{}'), raw: t || '' }); } };
     mw(req, res, () => resolve({ status: 'next' }));
   });
@@ -783,7 +783,7 @@ const p = E.buildConstruction();
   // Streaming (review D-b): a fallback may answer only while the page has seen no text; after part of a reply the error goes to the page
   const streamCall = (body, m = mw) => new Promise((resolve) => {
     let raw = '';
-    const req = { method: 'POST', url: '/api/llm/chat', headers: {}, socket: { remoteAddress: '127.0.0.1' }, on(ev, fn) { if (ev === 'data') fn(Buffer.from(JSON.stringify(body))); if (ev === 'end') setTimeout(fn, 0); return req; }, destroy() {} };
+    const req = { method: 'POST', url: '/api/llm/chat', headers: { host: '127.0.0.1:33033' }, socket: { remoteAddress: '127.0.0.1' }, on(ev, fn) { if (ev === 'data') fn(Buffer.from(JSON.stringify(body))); if (ev === 'end') setTimeout(fn, 0); return req; }, destroy() {} };
     const res = { statusCode: 200, setHeader() {}, writeHead(s) { res.statusCode = s; }, write(t) { raw += t; }, end(t) { resolve({ status: res.statusCode, raw: raw + (t || '') }); } };
     m(req, res, () => resolve({ status: 'next' }));
   });

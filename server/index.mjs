@@ -47,6 +47,7 @@ import { licenceRoutes } from './licence.mjs';
 import { releaseRoutes } from './releases.mjs';
 import { createLimiter, ruleFor, emailRuleFor, clientKey, securityHeaders, posture, trustProxyFrom } from './hardening.mjs';
 import { buildInfo } from '../app/buildinfo.mjs';
+import { apiHostList, hostAllowed } from '../app/allowed-hosts.mjs';
 
 export const { version: VERSION, commit: COMMIT } = buildInfo();
 const COOKIE = 'sm_session';
@@ -81,7 +82,7 @@ const send = (res, status, data, headers = {}) => {
 export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts = {},
   operators = (process.env.SCHEDMATE_OPERATORS || '').split(','), admins = (process.env.SCHEDMATE_ADMIN_EMAILS || '').split(','),
   billing: billingOpts = {}, sso: ssoOpts = {}, connectors: connectorOpts = {}, inbound: inboundOpts = {}, collab: collabOpts = {}, webhooks: webhookOpts = {}, baseDomain, backupDir = process.env.SCHEDMATE_BACKUP_DIR || null,
-  limiter = null, trustProxy = trustProxyFrom(), triggerSecret = process.env.SCHEDMATE_TRIGGER_SECRET || '', env = process.env,
+  allowedHosts = null, limiter = null, trustProxy = trustProxyFrom(), triggerSecret = process.env.SCHEDMATE_TRIGGER_SECRET || '', env = process.env,
   googleClientId = process.env.GOOGLE_CLIENT_ID || '', googleClientSecret = process.env.GOOGLE_CLIENT_SECRET || '',
   signup = process.env.SCHEDMATE_SIGNUP === 'invite' ? 'invite' : 'open' } = {}) {
   if (!db) throw new Error('createApp needs an opened database: createApp({ db: await openDb(...) })');
@@ -273,6 +274,8 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
   const handler = async (req, res) => {
     try {
       const path = new URL(req.url, 'http://x').pathname;
+      // DNS-rebinding guard (app/allowed-hosts.mjs): a local run answers only loopback and the listed Host names; null = off (behind Caddy)
+      if (allowedHosts && !hostAllowed(req.headers.host, allowedHosts)) return send(res, 403, { error: 'Unknown host.' });
       // SEC rate limits: counted per address and rule before any work is done
       const rule = ruleFor(req.method, path);
       if (limiter && rule && path !== '/health') {
@@ -331,8 +334,9 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const port = Number(process.env.PORT) || 33034;
+  const host = process.env.HOST || '127.0.0.1'; // a container behind Caddy sets HOST=0.0.0.0 (deploy/Dockerfile, docker-compose.accounts.yml)
   const target = databaseTarget(process.argv[2]);
   const db = await openDb(target);
   const demo = await seedDemoUsers(db); if (demo.refused) console.error('demo users refused: ' + demo.refused);
-  createServer(createApp({ db, mailer: mailerFromEnv(), limiter: createLimiter(), appUrl: process.env.APP_URL })).listen(port, () => console.log(`Solvarium API ${VERSION} on :${port} (${db.dialect})`));
+  createServer(createApp({ db, mailer: mailerFromEnv(), limiter: createLimiter(), appUrl: process.env.APP_URL, allowedHosts: apiHostList(process.env) })).listen(port, host, () => console.log(`Solvarium API ${VERSION} on :${port} (${db.dialect})`));
 }

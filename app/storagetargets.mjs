@@ -9,11 +9,12 @@ import { fileURLToPath } from 'node:url';
 import net from 'node:net';
 import tls from 'node:tls';
 import { keyHint } from './src/agent/models.js';
+import { isLocalRequest } from './localRequest.mjs';
 
 const FILE = fileURLToPath(new URL('./storage-targets.local.json', import.meta.url));
 export const TYPES = ['ftp', 'ftps', 'sftp', 'cloud'];
-/** this computer only: a loopback socket and no proxy header (a tunnel or proxy in front would make every client look local) */
-export const isLocal = (req) => !req.headers['x-forwarded-for'] && !req.headers['x-real-ip'] && /^(::1|127\.0\.0\.1|::ffff:127\.0\.0\.1)$/.test(req.socket.remoteAddress || '');
+/** this computer only: loopback socket, no proxy header, loopback Host (localRequest.mjs; a tunnel makes every client look local) */
+export const isLocal = isLocalRequest;
 export const DEFAULT_PORT = { ftp: 21, ftps: 990, sftp: 22 };
 const SECRETS = ['password', 'passphrase', 'token'];
 const MAX = 50;

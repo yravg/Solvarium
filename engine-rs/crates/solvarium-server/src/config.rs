@@ -1,7 +1,7 @@
 //! What the API reads at start, as `server/index.mjs` and `app/buildinfo.mjs` read it: the repo root (`SOLVARIUM_ROOT`, else the
 //! nearest folder above the binary or the working folder that holds `server/db/migrations` and `app/package.json`), the version and
 //! commit of GET /health (`buildInfo`: `app/package.json` version; `SCHEDMATE_COMMIT`, `GITHUB_SHA` or `git rev-parse HEAD` in `app/`,
-//! else `dev`; first 7 characters), `PORT` (default 33034), `APP_URL`, `NODE_ENV`, `SCHEDMATE_TRUST_PROXY` / `TRUST_PROXY`,
+//! else `dev`; first 7 characters), `PORT` (default 33034), `HOST` (default 127.0.0.1), `APP_URL`, `NODE_ENV`, `SCHEDMATE_TRUST_PROXY` / `TRUST_PROXY`,
 //! `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET`, `SCHEDMATE_BASE_DOMAIN`. Env vars of later slices (mail, AI, billing, SSO, backups)
 //! are not read yet.
 
@@ -35,6 +35,8 @@ fn var<'a>(env: &'a Env, name: &str) -> &'a str {
 pub struct Config {
     /// `Number(PORT) || 33034`
     pub port: u16,
+    /// `HOST`, the bind address (`bind_ip`; empty = 127.0.0.1). A container behind Caddy sets 0.0.0.0.
+    pub host: String,
     /// `APP_URL` (empty when unset)
     pub app_url: String,
     /// `NODE_ENV === 'production'`: HSTS and the Secure cookie flag
@@ -66,6 +68,7 @@ impl Config {
     pub fn from_env(env: &Env) -> Config {
         Config {
             port: port_of(var(env, "PORT")),
+            host: var(env, "HOST").trim().to_string(),
             app_url: var(env, "APP_URL").to_string(),
             production: var(env, "NODE_ENV") == "production",
             trust_proxy: hardening::trust_proxy_from(
@@ -89,6 +92,20 @@ impl Config {
                 .to_string(),
             mail: ["MAIL_PROVIDER", "MAIL_API_KEY", "MAIL_FROM"].map(|k| env.get(k).cloned()),
         }
+    }
+}
+
+/// The listen address for `HOST`: empty or `localhost` -> 127.0.0.1 (local runs answer this computer only); an IP literal
+/// (`0.0.0.0`, `::`, `[::1]`) as given; anything else is an error, so a typo never binds a public interface by accident.
+pub fn bind_ip(host: &str) -> Result<std::net::IpAddr, String> {
+    let h = host.trim();
+    match h {
+        "" | "localhost" => Ok(std::net::Ipv4Addr::LOCALHOST.into()),
+        _ => h
+            .trim_start_matches('[')
+            .trim_end_matches(']')
+            .parse()
+            .map_err(|_| format!("HOST must be an IP address or localhost, not {h:?}")),
     }
 }
 
@@ -223,6 +240,23 @@ mod tests {
             ("TRUST_PROXY", "1"),
         ]));
         assert!(g.google && g.trust_proxy && !g.production);
+    }
+
+    #[test]
+    fn host_defaults_to_loopback() {
+        use std::net::IpAddr;
+        let ip = |s: &str| s.parse::<IpAddr>().unwrap();
+        assert_eq!(Config::from_env(&env(&[])).host, "");
+        assert_eq!(
+            bind_ip(&Config::from_env(&env(&[])).host),
+            Ok(ip("127.0.0.1"))
+        );
+        assert_eq!(bind_ip("localhost"), Ok(ip("127.0.0.1")));
+        assert_eq!(bind_ip(" 0.0.0.0 "), Ok(ip("0.0.0.0")));
+        assert_eq!(bind_ip("::"), Ok(ip("::")));
+        assert_eq!(bind_ip("[::1]"), Ok(ip("::1")));
+        assert!(bind_ip("example.com").is_err());
+        assert!(bind_ip("0.0.0.0:80").is_err());
     }
 
     #[test]

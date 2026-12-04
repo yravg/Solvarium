@@ -581,6 +581,7 @@
     "test:imex": "node --no-warnings scripts/test-imex.mjs",
     "test:imex-ui": "node scripts/test-imex-ui.mjs",
     "test:storage-targets": "node --no-warnings scripts/test-storage-targets.mjs",
+    "test:local-request": "node --no-warnings scripts/test-local-request.mjs",
     "test:web-viewer": "node --no-warnings scripts/test-web-viewer.mjs",
     "test:risk-parity": "node --no-warnings scripts/test-risk-parity.mjs",
     "test:ws-c11-ui": "node scripts/test-ws-c11-ui.mjs",

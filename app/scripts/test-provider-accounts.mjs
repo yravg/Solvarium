@@ -72,7 +72,7 @@ async function withServer(opts, fn) {
   });
   const call = (method, url, body, headers = {}, socket = LOCAL) => new Promise((resolve) => {
     const chunks = body !== undefined && body !== null ? [Buffer.from(typeof body === 'string' ? body : JSON.stringify(body))] : [];
-    const req = { method, url, headers, socket, on(ev, fn2) { if (ev === 'data') chunks.forEach(fn2); if (ev === 'end') setTimeout(fn2, 0); return req; }, destroy() {} };
+    const req = { method, url, headers: { host: '127.0.0.1:33033', ...headers }, socket, on(ev, fn2) { if (ev === 'data') chunks.forEach(fn2); if (ev === 'end') setTimeout(fn2, 0); return req; }, destroy() {} };
     const res = { statusCode: 200, setHeader() {}, end(t) { resolve({ status: res.statusCode, json: JSON.parse(t || '{}'), raw: t || '' }); } };
     mw(req, res, () => resolve({ status: 'next' }));
   });
