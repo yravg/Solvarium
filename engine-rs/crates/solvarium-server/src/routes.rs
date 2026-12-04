@@ -261,6 +261,8 @@ pub enum Port {
     Store(publicstore::Op),
     /// the workspace address (`server/tenantHost.mjs`, slice 8)
     Tenant(tenanthost::Op),
+    /// the feedback inbox (`server/feedback.mjs`, F204)
+    Feedback(crate::feedback::Op),
     /// GET /api/ai/shell/me (slice 9, chat.rs)
     ChatMe,
     /// PUT /api/ai/shell/me
@@ -325,7 +327,7 @@ pub enum Port {
 
 /// method, pattern source, signed in, Rust handler
 #[rustfmt::skip]
-pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 204] = [
+pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 208] = [
     ("GET", r#"^\/health$"#, false, Some(Port::Health)),
     ("POST", r#"^\/api\/auth\/link$"#, false, Some(Port::AuthLink)),
     ("POST", r#"^\/api\/auth\/signin$"#, false, Some(Port::AuthSignin)),
@@ -479,6 +481,10 @@ pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 204] = [
     ("GET", r#"^\/api\/challenge$"#, true, Some(Port::ChallengeList)),
     ("GET", r#"^\/api\/challenge\/([a-z0-9]{1,20})\/board$"#, true, Some(Port::ChallengeBoard)),
     ("POST", r#"^\/api\/challenge\/([a-z0-9]{1,20})\/entries$"#, true, Some(Port::ChallengeSubmit)),
+    ("GET", r#"^\/api\/feedback\/export$"#, true, Some(Port::Feedback(crate::feedback::Op::Export))),
+    ("GET", r#"^\/api\/feedback$"#, true, Some(Port::Feedback(crate::feedback::Op::List))),
+    ("POST", r#"^\/api\/feedback$"#, true, Some(Port::Feedback(crate::feedback::Op::Send))),
+    ("PATCH", r#"^\/api\/feedback\/(FB-[0-9a-f]{12})$"#, true, Some(Port::Feedback(crate::feedback::Op::Status))),
     ("GET", r#"^\/api\/community\/me$"#, true, Some(Port::CmMe)),
     ("GET", r#"^\/api\/community\/channels$"#, true, Some(Port::CmChannels)),
     ("GET", r#"^\/api\/community\/posts$"#, true, Some(Port::CmPosts)),
@@ -617,10 +623,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_pattern_compiles_and_202_are_ported() {
+    fn every_pattern_compiles_and_206_are_ported() {
         let r = compile().unwrap();
-        assert_eq!(r.len(), 204);
-        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 202);
+        assert_eq!(r.len(), 208);
+        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 206);
         let set_role = r.iter().find(|x| x.port == Some(Port::SetRole)).unwrap();
         assert_eq!(
             set_role.captures("/api/orgs/7/members/u-1"),
@@ -642,5 +648,14 @@ mod tests {
             None,
             "JS \\w is ASCII"
         );
+        assert_eq!(
+            first("GET", "/api/feedback/export"),
+            Some(r"^\/api\/feedback\/export$")
+        );
+        assert_eq!(
+            first("PATCH", "/api/feedback/FB-0123456789ab"),
+            Some(r"^\/api\/feedback\/(FB-[0-9a-f]{12})$")
+        );
+        assert_eq!(first("PATCH", "/api/feedback/FB-0123"), None);
     }
 }

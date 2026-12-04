@@ -25,7 +25,7 @@ const dropLocalData = {
 };
 
 // the /api prefixes server/index.mjs answers; the rest of /api (model setup, library, storage targets, web viewer, mcp) stays with the plugins above
-const API_PREFIXES = ['auth', 'orgs', 'v1', 'triggers', 'challenge', 'ops', 'ai', 'openapi', 'licence', 'webhooks', 'tenant', 'store', 'community', 'alerts'];
+const API_PREFIXES = ['auth', 'orgs', 'v1', 'triggers', 'challenge', 'ops', 'ai', 'openapi', 'licence', 'webhooks', 'tenant', 'store', 'community', 'alerts', 'feedback'];
 const apiProxy = (target) => ({
   ['^/api/(' + API_PREFIXES.join('|') + ')(/|$|\\?)']: {
     target,

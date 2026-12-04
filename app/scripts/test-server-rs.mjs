@@ -153,7 +153,7 @@ function send(s, step, extra = {}) {
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TOKEN = /^[A-Za-z0-9_-]{24,}$/, RIDS = /\b[a-z][0-9a-f]{16}\b/g, UUIDS = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
-const digits = (v) => (typeof v === 'number' ? 'N' : typeof v === 'string' ? (/^[0-9a-f]{6,}$/i.test(v) ? '<hex>' : v.replace(/\d+/g, 'N')) : v);
+const digits = (v) => (typeof v === 'number' ? 'N' : typeof v === 'string' ? (/^(?:[A-Z]{1,4}-)?[0-9a-f]{6,}$/i.test(v) ? '<hex>' : v.replace(/\d+/g, 'N')) : v);
 function mask(v, keys, key) {
   if (key !== undefined && keys.includes(key)) return digits(v);
   if (typeof v === 'string') return ISO.test(v) ? '<iso>' : UUID.test(v) ? '<uuid>' : TOKEN.test(v) ? '<token>' : v.replace(UUIDS, '<uuid>').replace(RIDS, '<rid>');

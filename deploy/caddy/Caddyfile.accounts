@@ -13,7 +13,7 @@
 	# only the gate answer may set it; a copy the visitor sent is dropped before anything else runs
 	request_header -X-Solv-Admin
 
-	@api path_regexp ^/api/(auth|orgs|v1|triggers|challenge|ops|ai|openapi|licence|webhooks|tenant|store|community|alerts)(/|$)
+	@api path_regexp ^/api/(auth|orgs|v1|triggers|challenge|ops|ai|openapi|licence|webhooks|tenant|store|community|alerts|feedback)(/|$)
 	handle @api {
 		reverse_proxy api:33034 {
 			lb_try_duration 20s

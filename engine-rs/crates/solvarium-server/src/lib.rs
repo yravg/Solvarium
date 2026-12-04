@@ -17,6 +17,7 @@ pub mod connectors;
 pub mod crypto;
 pub mod db;
 pub mod egress;
+pub mod feedback;
 pub mod google;
 pub mod guard;
 pub mod handlers;
