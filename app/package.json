@@ -627,6 +627,7 @@
     "test:level-now": "node scripts/test-level-now.mjs",
     "test:perf-budget": "node scripts/test-perf-budget.mjs",
     "test:server-ai": "node --no-warnings scripts/test-server-ai.mjs",
+    "test:egress": "node scripts/test-egress.mjs",
     "test:server-chat": "node --no-warnings scripts/test-server-chat.mjs",
     "test:chat-grounding": "node --no-warnings scripts/test-chat-grounding.mjs",
     "test:synth-fixtures": "node --no-warnings scripts/test-synth-fixtures.mjs",

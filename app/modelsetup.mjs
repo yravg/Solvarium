@@ -16,6 +16,10 @@ import { createManagedAccounts, activeClaudeEnv, ALREADY_RUNNING } from './manag
 import { mcpMiddleware } from './mcpserver.mjs';
 
 const FILE = fileURLToPath(new URL('./model-setup.local.json', import.meta.url));
+// AI egress controls (server/egress.mjs, shared with the hosted proxy). Not a literal import: the web build stage bundles this file
+// through vite.config.js with app/ only; there it is null and every model call answers 503 (fail closed), so nothing is sent unchecked.
+const EG = await import(new URL('../server/egress.mjs', import.meta.url).href).catch(() => null);
+const NO_EGRESS = 'AI egress controls are missing (server/egress.mjs): no model call is made.';
 const known = (id) => PROVIDER_PRESETS.some(p => p.id === id);
 const chatDefault = (id) => known(id) && !isDecisionProvider(presetById(id)); // a decision model (Jev) answers typed questions only: never the chat default
 
@@ -30,7 +34,8 @@ export function loadSetup(file = FILE) {
       nestedWorkerDepth: typeof rawOrch.nestedWorkerDepth === 'number' && rawOrch.nestedWorkerDepth >= 1 ? Math.floor(rawOrch.nestedWorkerDepth) : 1,
       workerAutoRelease: rawOrch.workerAutoRelease !== false,
     },
-    accounts: raw.accounts && typeof raw.accounts === 'object' ? raw.accounts : {} };
+    accounts: raw.accounts && typeof raw.accounts === 'object' ? raw.accounts : {},
+    ...(raw.egress && typeof raw.egress === 'object' ? { egress: raw.egress } : {}) };
 }
 
 /** AI Capabilities > Agents: which LOCAL_AGENTS binaries are on PATH. Only found / not found leaves: never a path (it names the user). */
@@ -79,12 +84,19 @@ export function publicSetup(cfg) {
   const model = (id) => (cfg.providers[id] || {}).model || presetById(id).model;
   const agents = { skedy: { on: true, providerId: cfg.providerId, model: model(cfg.providerId) } };
   for (const a of LOCAL_AGENTS) if (a.providerId) agents[a.id] = { on: agentOn(cfg, a.id), providerId: a.providerId, model: model(a.providerId) };
-  return { on: cfg.on, providerId: cfg.providerId, providers, localHosts: cfg.localHosts || [], agents, orchestration: cfg.orchestration || { fallback: [] } };
+  return { on: cfg.on, providerId: cfg.providerId, providers, localHosts: cfg.localHosts || [], agents, orchestration: cfg.orchestration || { fallback: [] }, egress: EG ? EG.policyOf(cfg.egress) : null };
 }
 
-/** Apply { on, providerId, provider: { id, baseUrl, apiKey, model, disconnect }, localHosts, agents, orchestration }; throws on an unknown provider. */
+/** Apply { on, providerId, provider: { id, baseUrl, apiKey, model, disconnect }, localHosts, agents, orchestration, egress }; throws on an unknown provider.
+ *  egress (allowedProviders, blockFreeModels, redact): a refusal throws with .status (422 for an empty allow-list) and .code. */
 export function applyPatch(cfg, patch, checkUrl = null) { // checkUrl: the local server passes checkUrlShape (400 on save); the hosted API (server/ai.mjs) checks at call time
   const out = { ...cfg, providers: { ...cfg.providers } };
+  if (patch.egress !== undefined) {
+    if (!EG) throw new Error(NO_EGRESS);
+    const r = EG.normalizePolicyPatch(out.egress, patch.egress, known);
+    if (!r.ok) throw Object.assign(new Error(r.message), { status: r.status, code: r.code });
+    out.egress = r.policy;
+  }
   if ('on' in patch) out.on = !!patch.on;
   if (patch.localHosts != null) { // first, so one save can add a host and point a provider at it
     if (!Array.isArray(patch.localHosts) || patch.localHosts.length > 50) throw new Error('localHosts must be a list of at most 50 hosts.');
@@ -381,7 +393,7 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
       if (url.pathname === '/api/model-setup' && req.method === 'PUT') {
         if (body.localHosts != null && !isLoopback(req)) return send(403, { error: 'Local hosts can be changed only on this computer.' }); // they open the private network to this server
         let next;
-        try { next = applyPatch(cfg, body, checkUrlShape); } catch (e) { return send(400, { error: e.message }); }
+        try { next = applyPatch(cfg, body, checkUrlShape); } catch (e) { return send(e.status || 400, { error: e.message, ...(e.code ? { code: e.code } : {}) }); }
         saveSetup(next, file);
         return send(200, pub(next));
       }
@@ -426,9 +438,14 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
         if (h.ok) health.clear(id);
         return send(200, { ...h, cfg: pub(next) });
       }
+      if ((url.pathname === '/api/llm/decide' || url.pathname === '/api/llm/chat') && !EG) return send(503, { error: NO_EGRESS });
+      const pol = EG && EG.policyOf(cfg.egress);
+      const refusal = (f) => EG.gateProvider(pol, { provider: f.id, model: f.model, local: EG.isLocalProvider(f) });
       if (url.pathname === '/api/llm/decide' && req.method === 'POST') { // System One: typed questions in, answers out; the key stays here
         if (!known(body.id) || !isDecisionProvider(presetById(body.id))) return send(400, { error: 'not a decision provider: ' + body.id });
         const p = providerFor(cfg, body.id);
+        const no = refusal(p);
+        if (no) return send(no.status, { error: no.message, code: no.code });
         if (!p.apiKey) return send(400, { error: p.name + ' has no API key — add one on the Models tab.' });
         const { answers, model, usage } = await askSystemOne(p, body.state && typeof body.state === 'object' ? body.state : {}, body.questions && typeof body.questions === 'object' ? body.questions : {}, safeFetch);
         return send(200, { answers, model, usage });
@@ -464,7 +481,11 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
         }
         const system = String(body.system || ''), messages = Array.isArray(body.messages) ? body.messages : [];
         // Orchestration: the asked provider first, then the fallback order (ready ones that speak over HTTP), paused ones skipped; `via` names the one that answered
-        const all = [{ ...p, ...(body.model ? { model: String(body.model) } : {}) }, ...cfg.orchestration.fallback.filter(f => f !== p.id).map(f => providerFor(cfg, f)).filter(f => providerReady(f) && !isCliLoginKind(f.kind))];
+        const asked = { ...p, ...(body.model ? { model: String(body.model) } : {}) };
+        const no = refusal(asked); // egress: the asked provider outside the allow-list, or a free model, is refused; such a fallback is skipped
+        if (no) return send(no.status, { error: no.message, code: no.code });
+        const all = [asked, ...cfg.orchestration.fallback.filter(f => f !== p.id).map(f => providerFor(cfg, f)).filter(f => providerReady(f) && !isCliLoginKind(f.kind) && !refusal(f))];
+        const masked = EG.redactMessages(system, messages, pol.redact), zfetch = EG.zdrFetch(safeFetch); // a cloud provider gets the masked prompt; OpenRouter zero data retention
         const order = all.filter(f => !health.paused(f.id));
         if (!order.length) { // every one failed lately: answer at once so the page goes to the rules without waiting on a timeout
           const min = Math.ceil((Math.min(...health.list().map(h => h.until)) - now()) / 60e3);
@@ -474,7 +495,13 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
           let said = false; // once the page has text from one provider, a fallback would add a second reply after it: the error goes out instead
           const say = onDelta && ((t) => { said = true; onDelta(t); });
           for (let i = 0; ; i++) {
-            try { const out = await callModel(order[i], system, messages, safeFetch, say); health.clear(order[i].id); return order[i].id !== p.id ? { ...out, via: order[i].id, viaModel: order[i].model } : out; }
+            try {
+              const local = EG.isLocalProvider(order[i]), rs = !local && say ? EG.streamRehydrator(masked.map, say) : null;
+              let out = await callModel(order[i], local ? system : masked.system, local ? messages : masked.messages, zfetch, rs ? rs.push : say);
+              if (rs) rs.flush();
+              if (!local) out = EG.rehydrateDeep(out, masked.map);
+              health.clear(order[i].id); return order[i].id !== p.id ? { ...out, via: order[i].id, viaModel: order[i].model } : out;
+            }
             catch (e) { if (providerFault(e)) health.fail(order[i].id, e); if (said || i === order.length - 1 || e.name === 'AbortError') throw e; }
           }
         };

@@ -2212,14 +2212,15 @@ async fn handle_turn(app: &App, ctx: &Ctx) -> Result<Reply, Fail> {
         static PIECE_RE: OnceLock<Option<Regex>> = OnceLock::new();
         PIECE_RE.get_or_init(|| Regex::new(r"\S+\s*").ok())
     }
-    type ColOut = Result<(String, i64, i64, Vec<String>), (u16, bool)>;
+    type ColOut =
+        Result<(String, i64, i64, Vec<String>), (u16, bool, Option<(&'static str, String)>)>;
 
     for x in &cols {
         let hold_id = format!("{turn_id}:{}", x.col);
         let col_res: ColOut = if mode == "credits" {
             if fake_mode() {
                 if last_user.contains(&format!("[fail:{}]", x.model)) {
-                    Err((500, false))
+                    Err((500, false, None))
                 } else {
                     let text = if last_user.contains("[system]") {
                         format!("{} system: {system}", x.model)
@@ -2262,7 +2263,7 @@ async fn handle_turn(app: &App, ctx: &Ctx) -> Result<Reply, Fail> {
                             pieces,
                         ))
                     }
-                    Err(e) => Err((e.status, false)),
+                    Err(e) => Err((e.status, false, e.code.map(|c| (c, e.message)))),
                 }
             } else if let Some(oid) = house_org_id() {
                 let bk = ai::byok_of(app, oid).await.ok();
@@ -2284,10 +2285,10 @@ async fn handle_turn(app: &App, ctx: &Ctx) -> Result<Reply, Fail> {
                             pieces,
                         ))
                     }
-                    Err(e) => Err((e.status, false)),
+                    Err(e) => Err((e.status, false, e.code.map(|c| (c, e.message)))),
                 }
             } else {
-                Err((0, true))
+                Err((0, true, None))
             }
         } else {
             let oid = c.org_id.unwrap_or(0);
@@ -2305,7 +2306,7 @@ async fn handle_turn(app: &App, ctx: &Ctx) -> Result<Reply, Fail> {
                         pieces,
                     ))
                 }
-                Err(e) => Err((e.status, false)),
+                Err(e) => Err((e.status, false, e.code.map(|c| (c, e.message)))),
             }
         };
 
@@ -2365,11 +2366,13 @@ async fn handle_turn(app: &App, ctx: &Ctx) -> Result<Reply, Fail> {
                     ]),
                 ));
             }
-            Err((status, no_upstream)) => {
+            Err((status, no_upstream, egress)) => {
                 if mode == "credits" {
                     let _ = release_hold(app, hold_id.clone(), "Column failed").await;
                 }
-                let (code, msg, cta) = if no_upstream {
+                let (code, msg, cta) = if let Some((c, m)) = egress.filter(|_| status == 403) {
+                    (c, m, None)
+                } else if no_upstream {
                     (
                         "upstream_error",
                         "Credits mode is not set up on this server".to_string(),

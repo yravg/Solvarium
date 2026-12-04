@@ -212,6 +212,8 @@ export function createChat({ db, auth, ai, env = process.env, now = () => Date.n
 
   function gateOf(e, mode, byok) {
     if (e && e.noUpstream) return gate('upstream_error', MSG.noUpstream, null);
+    const eg = e && e.status === 403 && e.extra && e.extra.code; // egress refusal (server/egress.mjs): its own code, not a bad key
+    if (eg === 'provider_not_allowed' || eg === 'free_model_blocked') return gate(eg, e.message, null);
     if (mode === 'byok' && (e.status === 401 || e.status === 403)) return gate('byok_key_invalid', MSG.keyInvalid(byok.name), 'fixkey');
     if (mode === 'byok' && e.status === 429) return gate('rate_limited', MSG.rateLimited(byok.name), 'credits');
     return gate('upstream_error', MSG.upstream, 'retry');
