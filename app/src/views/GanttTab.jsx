@@ -14,6 +14,7 @@ import { tr, isRtl, useLocale } from '../i18n/index.js';
 import { G } from '../workspace/shell/glyphs.jsx';
 import { Select, Input, Tabs, StatusPill } from '../design/ui';
 import './GanttTab.css';
+import PhoneGanttList from './PhoneGanttList.jsx';
 import { getQuick } from '../workspace/logic/quick.js';
 import { normalizeSettings } from '../analysis/gantt/settings.js';
 // A DOM slot that another part of the shell renders (the quick strip row, the ribbon toolbar): found again when that part mounts later or is replaced.
@@ -817,6 +818,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
   // one stable wrapper: opening the panel or the criticality side panel must not remount the chart (scroll, width observer)
   return (
     <div style={{ display: 'flex', height: '100%', minHeight: 0 }}>
+      <PhoneGanttList rows={v.gtRows} />
       <div style={{ flex: 1, minWidth: 0 }}>{body}</div>
       {critOn ? <crit.CritPanel ctx={ctx} src={csrc} /> : null}
       {v.gtWhy ? <aside data-testid="gantt-why" style={{ width: 360, flex: 'none', borderLeft: '1px solid var(--line)', background: 'var(--panel)', display: 'flex', flexDirection: 'column', minHeight: 0 }}><LazyBoundary name="Why?"><WhyPanel compact {...v.gtWhy} /></LazyBoundary></aside> : null}

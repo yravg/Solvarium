@@ -1,0 +1,56 @@
+html[data-phone="1"] table[data-ph-cards] { display: block; width: 100%; border-collapse: separate; }
+html[data-phone="1"] table[data-ph-cards] thead {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+html[data-phone="1"] table[data-ph-cards] tbody { display: block; }
+html[data-phone="1"] table[data-ph-cards] tr {
+  display: flex; flex-direction: column; gap: 2px;
+  margin: 8px; padding: 8px 10px;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-m);
+}
+html[data-phone="1"] table[data-ph-cards] td {
+  display: flex; gap: 8px; justify-content: space-between; align-items: baseline;
+  height: auto; padding: 2px 0; border: 0; background: transparent;
+  white-space: normal; color: var(--text); text-align: start;
+}
+html[data-phone="1"] table[data-ph-cards] td[data-ph-primary] {
+  display: block; font-weight: 700; color: var(--text); padding-bottom: 4px;
+}
+html[data-phone="1"] table[data-ph-cards] td:not([data-ph-primary])::before {
+  content: attr(data-ph-label); color: var(--muted); font-weight: 600; flex: none;
+}
+
+html[data-phone="1"] .dsh-cols { grid-template-columns: minmax(0, 1fr); }
+html[data-phone="1"] .dsh-tr {
+  height: auto; min-height: 44px; flex-wrap: wrap; align-items: flex-start; align-content: center;
+  gap: 2px 8px; margin: 6px 8px; padding: 8px 10px;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-m);
+}
+html[data-phone="1"] .dsh-tr .n { flex: 1 0 100%; order: -1; font-weight: 700; white-space: normal; }
+
+html[data-phone="1"] [data-testid="gantt-toolbar"],
+html[data-phone="1"] [data-testid="gantt-opts-bar"],
+html[data-phone="1"] [data-testid="gantt-scroll"],
+html[data-phone="1"] [data-testid="gantt-foot"],
+html[data-phone="1"] [data-testid="gantt-table-scroll"],
+html[data-phone="1"] [data-testid="gantt-table-scroll-l"],
+html[data-phone="1"] [data-testid="gantt-why"] { display: none !important; }
+
+html[data-phone="1"] [data-testid="phone-gantt"] {
+  flex: 1 1 auto; min-width: 0; min-height: 0; overflow-x: hidden; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 8px; padding: 8px; box-sizing: border-box;
+}
+html[data-phone="1"] [data-testid="phone-gantt"] + div { display: none !important; }
+
+.ph-gantt-card {
+  display: flex; flex-direction: column; gap: 4px; padding: 8px 10px;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-m);
+}
+.ph-gantt-name { margin: 0; font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; color: var(--text); }
+.ph-gantt-dates { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-family: var(--font-sans); font-size: 0.75rem; color: var(--text-2); }
+.ph-gantt-dates b { font-weight: 600; color: var(--muted); }
+.ph-gantt-crit { color: var(--bad-ink); font-weight: 700; }
+.ph-gantt-track { position: relative; height: 14px; border-radius: var(--radius-s); background: var(--track); }
+.ph-gantt-bar { position: absolute; top: 3px; height: 8px; border-radius: var(--radius-s); background: var(--gt-tl-act); }
+.ph-gantt-bar[data-critical="1"] { background: var(--gt-tl-crit); }

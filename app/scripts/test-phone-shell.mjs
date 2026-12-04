@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { formFactor, PHONE_QUERY, PHONE_TABS, phoneTabOf, phoneReduce, PHONE_CLOSED } from '../src/workspace/phone/phone-shell.js';
+import { primaryIndex, cardFromRow, cardsFromTable, projectSpan, barPct, rowCritical, ganttPhoneModel, tableMark } from '../src/workspace/logic/phoneCards.js';
 import { MAIN_TABS } from '../src/workspace/logic/headerNav.js';
 import { initialSide, sideOnChat, sideOnShow, sideOnHide } from '../src/workspace/logic/homeSide.js';
 import { createPanels } from '../src/workspace/logic/panels.js';
@@ -83,4 +84,49 @@ test('D5: phone drawer and sheet state never reach the saved desktop panel layou
   for (const a of ['menu', 'sheet', 'close', 'menu', 'navigate', 'sheet', 'sheet']) s = phoneReduce(s, a);
   assert.equal(JSON.stringify([...mem]), before, 'storage unchanged after a phone session');
   assert.deepEqual(P.get('nav').w, 300);
+});
+
+test('a table row becomes a card: the primary field is the title, the rest are label and value', () => {
+  const labels = ['Code', 'Name', 'Start', 'Finish'];
+  assert.equal(primaryIndex(labels), 1);
+  assert.equal(primaryIndex(['Code', 'Finish']), 0, 'no name column: the first field is the title');
+  const card = cardFromRow(labels, ['A1', 'Pour concrete', '01 Jul', '04 Jul']);
+  assert.equal(card.title, 'Pour concrete');
+  assert.deepEqual(card.pairs, [
+    { label: 'Code', value: 'A1' },
+    { label: 'Start', value: '01 Jul' },
+    { label: 'Finish', value: '04 Jul' },
+  ]);
+  const cards = cardsFromTable(labels, [['A1', 'Pour concrete', '01 Jul', '04 Jul'], ['A2', 'Cure', '05 Jul', '06 Jul']]);
+  assert.equal(cards.length, 2);
+  assert.equal(cards[1].title, 'Cure');
+  assert.deepEqual(tableMark(labels), { primary: 1, labels });
+  assert.deepEqual(cardFromRow(['Name'], [null]), { title: '', pairs: [] });
+});
+
+test('a phone Gantt bar is scaled to the project span and a critical row keeps the critical flag', () => {
+  const span = projectSpan([{ dayS: 10, dayF: 30 }, { dayS: 0, dayF: 40 }]);
+  assert.deepEqual(span, { start: 0, finish: 40 });
+  assert.deepEqual(barPct(0, 20, span), { left: 0, width: 50 });
+  assert.deepEqual(barPct(20, 40, span), { left: 50, width: 50 });
+  const ms = barPct(40, 40, span);
+  assert.equal(ms.width, 1.5);
+  assert.ok(ms.left >= 98 && ms.left + ms.width <= 100, 'a milestone at the finish still draws inside the span');
+  assert.equal(rowCritical({ idColor: '#C2410C' }), true);
+  assert.equal(rowCritical({ idColor: '#636363' }), false);
+  assert.equal(rowCritical({ msCrit: true }), true);
+  const model = ganttPhoneModel([
+    { isAct: true, aid: 'A', name: 'Pour', dayS: 0, dayF: 20, sd: '01 Jul', fd: '20 Jul', idColor: '#636363', placed: true },
+    { isAct: true, isGroup: true, name: 'hidden group', dayS: 0, dayF: 40 },
+    { isAct: true, aid: 'B', name: 'Lift', dayS: 20, dayF: 40, sd: '21 Jul', fd: '09 Aug', idColor: '#C2410C', placed: true },
+  ]);
+  assert.deepEqual(model.span, { start: 0, finish: 40 });
+  assert.equal(model.items.length, 2);
+  assert.equal(model.items[0].critical, false);
+  assert.equal(model.items[1].critical, true);
+  assert.equal(model.items[1].start, '21 Jul');
+  assert.equal(model.items[1].finish, '09 Aug');
+  assert.deepEqual(model.items[1].bar, { left: 50, width: 50 });
+  assert.equal(ganttPhoneModel([]).items.length, 0);
+  assert.deepEqual(projectSpan([]), { start: 0, finish: 1 });
 });
