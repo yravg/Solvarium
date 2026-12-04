@@ -35,6 +35,9 @@ export const RELEASES = [
       t('home', 'ws-sb-theme', 'Switch light and dark from the status bar.')),
     e('CLP-DARK', 'improved', 'Paper and models keep their colours in dark mode', 'Report previews, draft previews and 3D models stay in their real colours under a dark theme, and chart series follow the app theme.',
       t('home', 'ws-sb-theme', 'Turn dark mode on, then open a report preview: the paper stays white.')),
+    e('CLP-FEEDBACK', 'new', 'Feedback from any screen', 'Point at what is wrong, pin up to 5 elements and send a note; organisation owners read, triage and export them in the new Feedback inbox (F204).',
+      t('home', 'fb-button', 'Feedback in the status bar: pin up to 5 elements and send a note.'),
+      s('F204', 'f204', 'Owners read, triage and export the notes here.')),
   ] },
   { id: 'home-od-2026-11-28', date: '2026-11-28', title: 'Home: tabbed overview', entries: [
     e('HOD-005', 'new', 'Home overview tabs', 'Under the composer, Home now has four tabs: Recent schedules, Milestones and KPIs, Pending proposals (Accept or Review without leaving Home) and Demos and templates. The side menu hides itself while you chat and comes back after.',

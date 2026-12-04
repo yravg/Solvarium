@@ -408,6 +408,7 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
         Port::Ext(op) => crate::routes::extensions::answer(app, op, ctx, m).await?,
         Port::Store(op) => crate::routes::publicstore::answer(app, op, ctx, m).await?,
         Port::Tenant(op) => crate::routes::tenanthost::answer(app, op, ctx, m).await?,
+        Port::Feedback(op) => crate::feedback::answer(app, op, ctx, m).await?,
         p @ (Port::ChatMe
         | Port::ChatMePut
         | Port::ChatModels

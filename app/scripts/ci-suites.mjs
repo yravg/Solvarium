@@ -19,7 +19,7 @@ export const FAST = [
   'test:p2-scenarios', 'test:export-raster', 'test:cpm-incr-prop',
   'test:gantt-views',
   'test:xlg-reports',
-  'test:imex', 'test:storage-targets', 'test:web-viewer', 'test:local-request', 'test:egress', 'test:phone-shell',
+  'test:imex', 'test:storage-targets', 'test:web-viewer', 'test:local-request', 'test:egress', 'test:phone-shell', 'test:feedback-capture', 'test:feedback-server', 'test:fid-lock',
   'test:jsx-literals', 'test:i18n-parity-rows', 'test:uia', 'test:header-sync', 'test:css-raw-ratchet',
   'test:ci-suites', 'test:dead', 'test:rules', 'test:cpm-props', 'test:parse-gate', 'test:product-names', 'test:licences', 'test:ids', 'test:safe',
   'test:design-ui', 'test:b1-atoms',

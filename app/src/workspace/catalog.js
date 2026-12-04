@@ -1737,5 +1737,6 @@ export const CATALOG = [
   "tier": 3,
   "stories": 1,
   "cluster": "com"
- }
+ },
+ { "id": "F204", "name": "Feedback inbox: notes sent from the Feedback button with their pinned elements, status and export", "short": "Feedback", "category": "help", "tier": 3, "stories": 1, "cluster": "w1" }
 ];
