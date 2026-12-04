@@ -1,6 +1,6 @@
 import { BrandLogo } from './BrandMark.jsx';
 import ParityBadge from '../projects/ParityBadge.jsx';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import ContextMenu from '../workspace/quick/LazyContextMenu.jsx';
 import { LangSettings } from './LangPick.jsx';
@@ -11,7 +11,11 @@ import { VersionPicker } from '../projects/ProjectsTab.jsx';
 import HelpDot from '../help/HelpDot.jsx';
 import { ImportTemplatesMenu } from './ImportPanel.jsx';
 import { openHelp } from '../help/open.js';
-import { tr } from '../i18n/index.js';
+import { tr, addStrings, useLocale } from '../i18n/index.js';
+import deckStrings from '../i18n/ws/deck.js';
+import './header-deck.css';
+import { readWsDeckCollapsed, writeWsDeckCollapsed, wsDeckToggleProps, deckApplies, modelChipNarrow } from '../workspace/logic/wsDeck.js';
+import { formatModelChipLabel } from '../workspace/logic/headerChip.js';
 import { dismissOn } from '../util/dismiss.js';
 import { G } from '../workspace/shell/glyphs.jsx';
 import { modelLabel } from '../agent/models.js';
@@ -43,24 +47,51 @@ const ResumeAsk = React.lazy(() => import('./ResumeAsk.jsx')); // the start-up p
 const ResumeAskIfAny = ({ app }) => (app && app.state && app.state.resumeAsk ? <React.Suspense fallback={null}><ResumeAsk app={app} /></React.Suspense> : null);
 import { isFocusTab } from '../workspace/logic/focusTabs.js';
 
+addStrings(deckStrings);
+
 const RULES = [['LST', 'LST — latest start'], ['LFT', 'LFT — latest finish'], ['SLK', 'SLK — min slack'], ['ES', 'ES — earliest start'], ['MTS', 'MTS — most total successors']];
 
 // Who answers the chat, at a glance: provider and model, changed in place (the same values as the Models tab and the chat composer).
-function ModelReadout({ c, onSetup, short }) {
+function modelFace(model, full, narrow, short) {
+  const face = (model || full).replace(/^Claude\s+/, '').replace(/^[^/\s]+\//, '').replace(/\s*\(.*\)$/, '');
+  if (!narrow) return short ? face : (model || full);
+  return formatModelChipLabel((model || face) + ' · ') || face;
+}
+function useHeaderWidth() {
+  const [w, setW] = useState(() => (typeof window === 'undefined' ? 1440 : window.innerWidth));
+  useEffect(() => {
+    const f = () => setW(window.innerWidth);
+    window.addEventListener('resize', f);
+    return () => window.removeEventListener('resize', f);
+  }, []);
+  return w;
+}
+function WsDeckToggle({ collapsed, onToggle }) {
+  useLocale();
+  const p = wsDeckToggleProps(collapsed);
+  return (
+    <button type="button" className={'ws-deck-toggle' + (collapsed ? ' is-collapsed' : '')} data-testid="ws-deck-toggle"
+      aria-expanded={p.ariaExpanded ? 'true' : 'false'} aria-label={tr(p.labelKey)} title={tr(p.titleKey)} onClick={onToggle}>
+      <G n={collapsed ? 'chevl' : 'chevr'} s={12} />
+    </button>
+  );
+}
+function ModelReadout({ c, onSetup, short, narrow }) {
   const [open, setOpen] = useState(false);
   if (!c) return null;
   const cur = c.options.find(o => o.id === c.value) || c.options[0], pick = { width: '100%', marginTop: 2 }, fld = { display: 'block', fontSize: 11, marginBottom: 8 };
   const on = c.options.filter(o => o.ok && o.id !== 'rules'), model = c.value !== 'rules' && c.model ? modelLabel(c.model) : '';
   const full = cur.label.replace(/ — .*/, '') + (model ? ' · ' + model : ''); // the button shows the model only; provider and model are in the tip and the panel
   const conn = c.value === 'rules' ? '' : ' · ' + tr(cur.ok ? 'ws.a11y.connected' : 'ws.a11y.not_connected'); // QA-19: the state in words, not only the dot colour
+  const shown = modelFace(model, full, narrow, short);
   return (
     <div className="hdr-model-wrap" style={{ position: 'relative' }}>
-      <button type="button" className={short ? 'btn hdr-model' : 'btn ghost'} data-testid="model-readout" aria-haspopup="dialog" aria-expanded={open ? 'true' : 'false'} aria-label={full + conn} title={full + conn} onClick={() => setOpen(o => !o)}
-        style={short ? undefined : { maxWidth: 190, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 11.5, padding: '5px 8px' }}>
+      <button type="button" className={(short ? 'btn hdr-model' : 'btn ghost') + (narrow ? ' is-narrow' : '')} data-testid="model-readout" aria-haspopup="dialog" aria-expanded={open ? 'true' : 'false'} aria-label={full + conn} title={full + conn} onClick={() => setOpen(o => !o)}
+        style={short || narrow ? undefined : { maxWidth: 190, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 11.5, padding: '5px 8px' }}>
         {(on.length ? on : [null]).map((o, i) => short
           ? <span key={i} className="hdr-dot" data-on={o ? '1' : '0'} aria-hidden="true" title={o ? o.label : undefined}>&bull;</span> // the mock's "• Sonnet": one bullet per connected provider, green when connected
           : <span key={i} data-on={o ? '1' : '0'} aria-hidden="true" title={o ? o.label : undefined} style={{ display: 'inline-block', width: 7, height: 7, borderRadius: '50%', marginRight: 4, background: o ? '#3FB27F' : 'transparent', boxShadow: o ? undefined : 'inset 0 0 0 1.5px #7D8F86' }} />)}
-        {short ? <> <span className="hdr-model-t">{(model || full).replace(/^Claude\s+/, '').replace(/^[^/\s]+\//, '').replace(/\s*\(.*\)$/, '')}</span></> : model || full}</button>
+        {short ? <> <span className="hdr-model-t">{shown}</span></> : shown}</button>
       {open ? (
         <div className="export-menu" role="dialog" aria-label={tr('modelsetuptab.readout_title')} data-testid="model-readout-panel" style={{ width: 280 }}>
           <div className="menu-hd">{tr('modelsetuptab.readout_title')}</div>
@@ -182,9 +213,11 @@ function ParityChip({ v }) {
 
 export default function Header({ v, pv, app }) {
   const grouped = usePanels().get('header').nav === 'groups';
+  const width = useHeaderWidth();
+  const narrow = modelChipNarrow(width);
   const ro = useViewOnly(); // F74 viewer mode: the controls that write or release the schedule are off
   const tabMap = Object.fromEntries([...v.mainTabs, ...v.labTabs].map(t => [t.key, t]));
-  if (grouped) return <GroupedHeader v={v} pv={pv} app={app} ro={ro} tabMap={tabMap} />;
+  if (grouped) return <GroupedHeader v={v} pv={pv} app={app} ro={ro} tabMap={tabMap} width={width} narrow={narrow} />;
   return (
     <div className="gtop" data-nav="tabs">
       {v.anyMenuOpen ? <div className="menu-backdrop" onClick={v.onMenusClose} /> : null}
@@ -249,7 +282,7 @@ export default function Header({ v, pv, app }) {
             {v.moreOpen ? <Menu items={v.moreItems} testid="more" /> : null}
           </div>
           <button type="button" onClick={() => openHelp('help')} className="btn ghost" data-testid="help-link" title={tr('help.help_link_title')}>{tr('help.help')}</button>
-          <ModelReadout c={v.agChat} onSetup={v.onAgOpenModels} />
+          <ModelReadout c={v.agChat} onSetup={v.onAgOpenModels} narrow={narrow} />
           <SettingsMenu app={app} />
           <AccountMenu app={app} />
         </div>
@@ -285,7 +318,7 @@ const projPill = (label, app) => {
   return ver && !name.includes(ver) ? name + ' · ' + ver : name;
 };
 
-function GroupedHeader({ v, pv, app, ro, tabMap }) {
+function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow }) {
   const P = usePanels();
   const curMode = MODES.find(mod => mod.id === currentMode());
   const BarComp = curMode && (typeof curMode.menuBar === 'function' ? curMode.menuBar : (curMode.menuBar === 'p6' ? P6Bar : null));
@@ -293,6 +326,13 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
   const homePage = !!(app && app.state && app.state.tab === 'home'); // HOM-002: Home has its own menu bar in the ribbon's place; quick pins sit on the title row
   const m = useBar(app, v), navMode = useNavMode(), tree = navMode === 'tree';
   const [pillMenu, setPillMenu] = React.useState(false);
+  const [deckCollapsed, setDeckCollapsed] = React.useState(() => readWsDeckCollapsed(typeof localStorage !== 'undefined' ? localStorage : null));
+  const toggleDeck = () => setDeckCollapsed((cur) => {
+    const next = !cur;
+    writeWsDeckCollapsed(typeof localStorage !== 'undefined' ? localStorage : null, next);
+    return next;
+  });
+  const deckOn = deckApplies(width);
   // Project tree mode: the tree is the U13 window; it opens with the mode and again each time the switch is pressed (setNavMode fires its event every time)
   React.useEffect(() => { if (!tree && app && app.wsClose) app.wsClose('U13'); }, [tree]); // back to the ribbon: the tree window goes
   const wsKey = app && app.wsProjectKey ? app.wsProjectKey() : ''; // each project brings its own saved layout (WindowHost loads it), so open the tree after that
@@ -378,7 +418,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
             {v.moreOpen ? <Menu items={v.moreItems} testid="more" /> : null}
           </div>
           <button type="button" onClick={() => openHelp('help')} className="btn icon" data-testid="help-link" title={tr('help.help_link_title')} aria-label={tr('help.help')}><G n="help" s={14} /></button>
-          <ModelReadout c={v.agChat} onSetup={v.onAgOpenModels} short />
+          <ModelReadout c={v.agChat} onSetup={v.onAgOpenModels} short narrow={narrow} />
           <SettingsMenu app={app} />
           <AccountMenu app={app} />
           <ChromeToggles where="row" />
@@ -390,11 +430,12 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
             <ChromeToggles where="tabs" />
           </div>
         ) : (
-          <div className="gt-tabs" data-nav="groups">
+          <div className="gt-tabs" data-nav="groups" data-ws-deck-collapsed={deckOn && deckCollapsed ? '1' : undefined}>
           <HeaderButtons app={app} v={v} />
           {tree ? null : <FileTab app={app} m={m} tabs={tabMap} />}
           {tree ? null : <GroupTabs app={app} v={v} tabs={tabMap} />}
           <div className="spacer" />
+          {deckOn ? <WsDeckToggle collapsed={deckCollapsed} onToggle={toggleDeck} /> : null}
           {app && app.wsOpen ? <FavTabStar app={app} /> : null}
           <RibbonMenus app={app} m={m} tabs={tabMap} />
           <DisplayMenu app={app} m={m} tabs={tabMap} tree={tree} />

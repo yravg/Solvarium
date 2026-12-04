@@ -3,6 +3,7 @@ import { tr } from '../i18n/index.js';
 import { G } from '../workspace/shell/glyphs.jsx';
 import { Select } from '../design/ui/index.jsx';
 import { parseAnsi, slashCommandsFor, formatTermSelectionForChat, stripAnsiPlain } from '../workspace/logic/homeCli.js';
+import { detectTermMenu, buildTermMenuKeys } from '../workspace/logic/cliMenu.js';
 import { useDesk, deskJson, copyText } from './homeDesk.js';
 import { useCliTerminal } from './useCliTerminal.js';
 
@@ -18,7 +19,7 @@ export function keyToPty(e) {
 export default function HomeCliTerminal({ app, scheduleName, initialCli, onRunning, onToChat }) {
   const desk = useDesk(), t = useCliTerminal({ enabled: desk.local });
   const [cli, setCli] = React.useState(initialCli || ''), [cwd, setCwd] = React.useState(''), [grants, setGrants] = React.useState([]), [line, setLine] = React.useState(''), [note, setNote] = React.useState('');
-  const hist = React.useRef([]), hi = React.useRef(-1), screen = React.useRef(null), probe = React.useRef(null);
+  const hist = React.useRef([]), hi = React.useRef(-1), screen = React.useRef(null), probe = React.useRef(null), inputRef = React.useRef(null), menuBusy = React.useRef(false);
   const installed = desk.clis.filter(c => c.installed);
   React.useEffect(() => { if (initialCli && installed.some(c => c.id === initialCli)) setCli(initialCli); else if (!cli && installed.length) setCli(installed[0].id); }, [initialCli, installed.length]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { if (desk.local) deskJson('/api/fs/grants').then(j => setGrants((j.grants || []).filter(g => g.ok))).catch(() => setGrants([])); }, [desk.local]);
@@ -33,6 +34,7 @@ export default function HomeCliTerminal({ app, scheduleName, initialCli, onRunni
   }, [t.sid]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { const el = screen.current; if (el) el.scrollTop = el.scrollHeight; }, [t.buf]);
   const lines = React.useMemo(() => parseAnsi(t.buf, t.size.current), [t.buf]); // eslint-disable-line react-hooks/exhaustive-deps
+  const termMenu = React.useMemo(() => (running ? detectTermMenu(lines) : null), [running, lines]);
   if (!desk.local) return null;
   const rescan = () => deskJson('/api/agents/cli/rescan', { method: 'POST', body: '{}' }).then(() => desk.refresh()).catch(e => setNote(e.message));
   if (!installed.length) {
@@ -51,10 +53,26 @@ export default function HomeCliTerminal({ app, scheduleName, initialCli, onRunni
   const lineKey = (e) => {
     if (e.key === 'c' && e.ctrlKey) { e.preventDefault(); t.send('\x03'); return; }
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); t.send('\x1b'); return; }
+    if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && running && !line && termMenu) {
+      e.preventDefault(); t.send(e.key === 'ArrowUp' ? '\x1b[A' : '\x1b[B'); return;
+    }
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       const h = hist.current; if (!h.length) return;
       e.preventDefault(); hi.current = Math.max(-1, Math.min(h.length - 1, hi.current + (e.key === 'ArrowUp' ? 1 : -1))); setLine(hi.current < 0 ? '' : h[hi.current]);
     }
+  };
+  const pickMenu = async (item) => {
+    if (!running || !termMenu || !item || menuBusy.current) return;
+    if (window.getSelection && window.getSelection().toString()) return;
+    menuBusy.current = true;
+    try {
+      const keys = buildTermMenuKeys(termMenu.selectedIndex, item.index, item.label);
+      for (let i = 0; i < keys.length; i += 1) {
+        if (i) await new Promise(r => setTimeout(r, 75));
+        await t.send(keys[i]);
+      }
+    } finally { menuBusy.current = false; }
+    if (inputRef.current) inputRef.current.focus();
   };
   const screenKey = (e) => { if (!running) return; const d = keyToPty(e); if (d) { e.preventDefault(); e.stopPropagation(); t.send(d); } };
   const toChat = () => { const q = formatTermSelectionForChat(t.cur ? t.cur.name : '', t.cur ? t.cur.cwd : '', t.buf); if (q) { app.setState(() => ({ homePrefill: q })); if (onToChat) onToChat(); } };
@@ -90,13 +108,23 @@ export default function HomeCliTerminal({ app, scheduleName, initialCli, onRunni
       <div className="hct-screen" ref={screen} tabIndex={0} role="log" aria-live="off" aria-label={tr('ws.home.od.term_screen')} data-testid="hct-screen" onKeyDown={screenKey}
         onPaste={e => { if (running) { e.preventDefault(); t.send(e.clipboardData.getData('text')); } }}>
         <span className="hct-probe" ref={probe} aria-hidden="true">M</span>
-        {t.cur ? lines.map((l, i) => <div key={i} className="hct-ln">{l.spans.map((s, k) => <span key={k} className={s.cls || undefined}>{s.text}</span>)}</div>)
-          : <p className="hct-em">{tr('ws.home.od.term_empty')}</p>}
+        {t.cur ? lines.map((l, i) => {
+          const item = termMenu ? termMenu.byLine[i] : null;
+          return (
+            <div key={i} className={'hct-ln' + (item ? ' is-menu-opt' : '') + (item && item.selected ? ' is-menu-selected' : '')}
+              role={item ? 'button' : undefined} tabIndex={item ? 0 : undefined} aria-current={item && item.selected ? 'true' : undefined}
+              data-testid={item ? 'hct-menu-opt' : undefined}
+              onClick={item ? (e) => { e.stopPropagation(); pickMenu(item); } : undefined}
+              onKeyDown={item ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); pickMenu(item); } } : undefined}>
+              {l.spans.map((s, k) => <span key={k} className={s.cls || undefined}>{s.text}</span>)}
+            </div>
+          );
+        }) : <p className="hct-em">{tr('ws.home.od.term_empty')}</p>}
         {t.cur && !running ? <p className="hct-em" data-testid="hct-ended">{tr('ws.home.od.term_ended', { code: t.cur.exit_code == null ? '-' : t.cur.exit_code })}</p> : null}
       </div>
       <form className="hct-in" onSubmit={submit}>
         <span aria-hidden="true">&gt;</span>
-        <input value={line} onChange={e => setLine(e.target.value)} onKeyDown={lineKey} disabled={!running} placeholder={tr('ws.home.od.term_type')} aria-label={tr('ws.home.od.term_type')} data-testid="hct-line" spellCheck={false} />
+        <input ref={inputRef} value={line} onChange={e => setLine(e.target.value)} onKeyDown={lineKey} disabled={!running} placeholder={tr('ws.home.od.term_type')} aria-label={tr('ws.home.od.term_type')} data-testid="hct-line" spellCheck={false} />
         <button type="submit" className="home-strip-btn pri" disabled={!running} data-testid="hct-send">{tr('ws.home.od.term_send')}</button>
       </form>
       {t.err || note ? <p className={t.err ? 'hc-desk-err' : 'hc-desk-p'} role={t.err ? 'alert' : 'status'} data-testid="hct-msg">{t.err || note}</p> : null}

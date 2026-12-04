@@ -354,6 +354,8 @@ jobs:
       - run: npm run test:ws-c12
       - run: npm run test:uia
       - run: npm run test:header-sync
+      - run: npm run test:cli-menu
+      - run: npm run test:ws-deck
       - run: npm run test:css-raw-ratchet
       - run: npm run test:ws-pls
       - run: npm run test:pl2-schedule

@@ -21,6 +21,14 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'clausarium-week2-2026-12-05', date: '2026-12-05', title: 'Clickable CLI menus, a roomier header and phone cards', entries: [
+    e('CLP-CLI-MENU', 'new', 'Click a menu option in the CLI terminal', 'A Claude Code or Codex menu in the Home CLI Terminal shows as buttons; a click sends that option to the session.',
+      t('home', 'hct-menu-opt', 'When the CLI asks a question with numbered options, click the option.')),
+    e('CLP-DECK', 'new', 'Collapse the workspace deck', 'A button on the header group row hides layouts, favourites, menus and shortcuts so the groups have room; the choice stays on this computer, and the model chip gets shorter on a narrow window.',
+      t('home', 'ws-deck-toggle', 'Collapse or expand the deck from the header group row.')),
+    e('CLP-PHONE-2', 'new', 'Phone cards and a read-only Gantt', 'Below 600 px, Projects, Home and Dashboard rows become cards, the Gantt is a read-only list with bars scaled to the project span, and windows open above the side pane; the menu and sheet work from the keyboard.',
+      t('gantt', 'phone-gantt', 'On a phone, the Gantt tab shows each activity with its bar.')),
+  ] },
   { id: 'clausarium-week-2026-12-04', date: '2026-12-04', title: 'Security, MCP and layout', entries: [
     e('CLP-SEC-LOCAL', 'new', 'Local-only tools stay on this computer', 'The terminal, model sign-in and folder picker refuse any request that came through a proxy or tunnel such as Tailscale serve or Funnel, and the local API listens on 127.0.0.1 by default.',
       t('home', 'home-mode-cli', 'The CLI Terminal answers only on this computer, never through a tunnel.')),
