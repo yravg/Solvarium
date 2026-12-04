@@ -158,6 +158,14 @@ if (!composeY) { note('no python3 yaml here: compose checked as text only'); ski
   const open = (/@open path ([^\n]+)/.exec(acc) || [])[1] || '';
   ok(open.split(/\s+/).sort().join(' ') === '/assets/* /changelog /changelog/ /favicon.svg /fonts/* /healthz /login /login/', 'Caddyfile.accounts: only the login page, the release list and their static files are open: ' + open);
   has(acc, /@api path_regexp \^\/api\/\(auth\|/, 'Caddyfile.accounts: account API routes go to the api container');
+  { // every /api/<first> of the hosted API (hostedApi.js ROUTES) must reach the api container, else it falls through to the app and 404s
+    const { ROUTES } = await import(pathToFileURL(path.join(APP, 'src', 'workspace', 'logic', 'hostedApi.js')).href);
+    const alt = ((/@api path_regexp \^\/api\/\(([^)]+)\)/.exec(acc) || [])[1] || '').replace(/\\/g, '').split('|');
+    const firsts = [...new Set(ROUTES.map(r => (/^\/api\/([^/]+)/.exec(r.path) || [])[1]).filter(Boolean))];
+    const missing = firsts.filter(f => !alt.includes(f));
+    ok(missing.length === 0, 'Caddyfile.accounts: every hosted API prefix goes to the api container; missing: ' + missing.join(', '));
+    has(acc, /@clientLink path \/r\/\*\s*handle @clientLink \{\s*reverse_proxy api:33034/, 'Caddyfile.accounts: the sign-in-free client link page /r/<token> goes to the api container without the gate');
+  }
   has(ac, /target: api/, 'docker-compose.accounts.yml builds the api target');
   has(ac, /SCHEDMATE_SIGNUP: \$\{SCHEDMATE_SIGNUP:-invite\}/, 'docker-compose.accounts.yml: sign-up is invite-only unless set open');
   lacks(ac, /^\s*ports:/m, 'docker-compose.accounts.yml: the api publishes no port');
