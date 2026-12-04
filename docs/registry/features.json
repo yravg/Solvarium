@@ -9975,6 +9975,37 @@
    "basis": "descriptor + window; normalizeBrowserUrl keeps http(s) only; iframe sandbox allow-scripts allow-same-origin allow-forms allow-popups, no referrer"
   },
   {
+   "id": "F204",
+   "kind": "window",
+   "title": "Feedback inbox",
+   "area": "workspace",
+   "code": [
+    "app/src/workspace/features/F204.js",
+    "app/src/workspace/windows/F204Window.jsx",
+    "app/src/workspace/shell/FeedbackButton.jsx",
+    "app/src/workspace/logic/feedbackCapture.js",
+    "app/src/i18n/ws/feedback.js",
+    "server/feedback.mjs",
+    "engine-rs/crates/solvarium-server/src/feedback.rs"
+   ],
+   "tests": [
+    "test:feedback-capture",
+    "test:feedback-server",
+    "test:fid-lock",
+    "test:server-rs"
+   ],
+   "windowId": "F204",
+   "gaps": [
+    "no page agent yet (F308): a note is not turned into a proposed fix",
+    "without a signed-in organisation the notes stay in this browser only"
+   ],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [],
+   "help_topics_open": [],
+   "basis": "descriptor + window; the status-bar Feedback button pins up to 5 elements and POSTs /api/feedback; organisation owners list, triage (PATCH /api/feedback/:id) and export; Node and Rust answer the same (server-rs/13-feedback.mjs)"
+  },
+  {
    "id": "F200",
    "kind": "window",
    "title": "Reviews and sign-off",
