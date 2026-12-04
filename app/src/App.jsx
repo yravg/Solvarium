@@ -539,12 +539,13 @@ export default class App extends React.Component {
     // ------- data tab -------
     const schedRes = this.leveled && this.leveled.ok ? this.leveled : this.baseline;
     // Spider profile: the dates of the Data tab are the Spider ones (the minute CPM, or the Spider RSC plan when one is levelled)
-    const spData = st.tab === 'data' && this.spiderOn() ? this.spiderDisplay(this.leveled && this.leveled.ok ? { kind: 'airl', res: this.leveled } : { kind: 'cpm' }) : null;
+    const wantData = st.tab === 'data' || st.f203View === 'data';
+    const spData = wantData && this.spiderOn() ? this.spiderDisplay(this.leveled && this.leveled.ok ? { kind: 'airl', res: this.leveled } : { kind: 'cpm' }) : null;
     const spDay = (ms) => fmtDay(ms);
     const schedName = spData ? (spData.run ? tr('spider.dash_src_rsc') : tr('spider.dash_src_cpm')) : this.leveled && this.leveled.ok ? 'AIRL leveled schedule' : 'CPM baseline';
     const dateOfS = (id) => { const r = spData && spData.a.byCode.get(id); if (r) { const l = spData.run && spData.run.rows.get(id); return spDay(l ? l.S : r.ES); } return schedRes.S[id] === undefined ? '—' : this.fmtDate(schedRes.S[id]); };
     const dateOfF = (id, act) => { const r = spData && spData.a.byCode.get(id); if (r) { const l = spData.run && spData.run.rows.get(id); return spDay(l ? l.F : r.EF); } return schedRes.F[id] === undefined ? '—' : this.fmtDate(actFinishDay(act, schedRes.F[id])); };
-    const draft = st.tab === 'data' ? this.ensureDraft() : (st.draft || { resources: [], activities: [], dayCost: 0, deadlineWd: '', penaltyPerDay: 0 });
+    const draft = wantData ? this.ensureDraft() : (st.draft || { resources: [], activities: [], dayCost: 0, deadlineWd: '', penaltyPerDay: 0 });
     const rev = st.editRev + ':' + st.datasetKey;
     const dEditable = p.activities.length <= 40;
     const nRes = p.resources.length;
@@ -614,7 +615,7 @@ export default class App extends React.Component {
       viewChips: this.leveled && this.leveled.ok && phase !== 'placing' && phase !== 'searching'
         ? [['cpm', 'CPM'], ['airl', this.spiderRunOf(this.leveled) ? tr('spider.view_rsc') : 'SolvaLevel (AIRL)']].map(([k, label]) => ({ key: k, label, on: st.display === k, onClick: () => this.setState({ display: k }) })) : null,
       simVisible: st.tab === 'sim', dragVisible: st.tab === 'drag', dataVisible: st.tab === 'data', validVisible: st.tab === 'valid', dashVisible: st.tab === 'dash',
-      dash: st.tab === 'dash' ? this.dashVals(st, dd, statusText, statusBg, statusColor) : null,
+      dash: st.tab === 'dash' || st.f203View === 'dash' ? this.dashVals(st, dd, statusText, statusBg, statusColor) : null,
       // priority
       prioRows, prioH: p.activities.length * rH + 6, ruleLabel: phase === 'done' ? 'optimized' : this.orderRule + ' rule',
       // gantt

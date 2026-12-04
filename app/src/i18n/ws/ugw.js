@@ -60,6 +60,7 @@ const S = {
   'ws.f72.viewer_t': ['Zones can be looked at and scrubbed, not edited. Handles and fields are hidden or disabled.', 'Zona bisa dilihat dan digeser waktunya, tidak diubah. Pegangan dan kolom disembunyikan atau dinonaktifkan.'],
   'ws.f72.no_zones_h': ['No zones yet.', 'Belum ada zona.'],
   'ws.f07.preview': ['Preview', 'Pratinjau'],
+  'ws.f07.pane_overload': ['Resource overloads', 'Kelebihan beban sumber daya'],
   'ws.f07.preview_note': ['Chart paper stays light in both themes.', 'Kertas bagan tetap terang di kedua tema.'],
   'ws.f07.preview_meaning': ['Meaning never rests on colour alone: critical bars carry a dark outline, phases are brackets, milestones and limits are shapes.', 'Makna tidak pernah bergantung pada warna saja: batang kritis punya garis tepi gelap, fase berupa kurung, milestone dan batas berupa bentuk.'],
 };

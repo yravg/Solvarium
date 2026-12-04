@@ -1,10 +1,10 @@
 // HOD Phase 1 pure cores: homeSide.js, homeWorkTabs.js, homeCli.js (cases ported from Clausarium test-home-side / test-home-cli, plus Solvarium rules).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { initialSide, sideOnChat, sideOnHide, sideOnShow } from '../src/workspace/logic/homeSide.js';
+import { initialSide, sideOnChat, sideOnHide, sideOnShow, readHistoryDefault, writeHistoryDefault, historyVisible } from '../src/workspace/logic/homeSide.js';
 import * as ST from '../src/workspace/logic/homeStrip.js';
 import { parseAnsi, cliProviderId, parseCliProviderId, cliAuthBadge, buildEngineMenu, resolveCurrentEngine, slashCommandsFor, mergeTermBuffer, stripAnsiPlain, formatTermSelectionForChat, cliStudioVisible, cliPickRows } from '../src/workspace/logic/homeCli.js';
-import { QUICK_SCREENS, FILE_FILTERS, fileKindOf, fileMatches, normalizeBrowserUrl, shouldAutoOpenWork, plusRows } from '../src/workspace/logic/homeWorkTabs.js';
+import { QUICK_SCREENS, FILE_FILTERS, PLUS_CATS, fileKindOf, fileMatches, normalizeBrowserUrl, shouldAutoOpenWork, plusRows, tabKindBadge, clampSplitWidth, filterTreeEntries } from '../src/workspace/logic/homeWorkTabs.js';
 import { CATALOG } from '../src/workspace/catalog.js';
 import fs from 'node:fs';
 
@@ -219,4 +219,41 @@ test('auto-open of the Files pane (OD-Q4) and the + picker rows (HOD-023)', () =
   assert.ok(r.screens.some(x => x.id === 'F03') && r.screens.length <= 8 && !r.create.length && !r.files);
   r = plusRows('', CATALOG, (id) => id !== 'F203', none);
   assert.deepEqual(r.create.map(c => c[0]), ['F182'], 'a screen that cannot open is not offered');
+});
+
+test('homeSide history panel: default open persisted and auto-hides with work pane below 1440px', () => {
+  const mem = new Map();
+  const st = { getItem: k => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)) };
+  assert.equal(readHistoryDefault(st, 'u1'), true);
+  assert.equal(writeHistoryDefault(st, 'u1', false), false);
+  assert.equal(readHistoryDefault(st, 'u1'), false);
+  assert.equal(writeHistoryDefault(st, 'u1', true), true);
+  assert.equal(readHistoryDefault(st, 'u1'), true);
+  assert.equal(historyVisible({ open: true, width: 1528, paneOpen: true }), true);
+  assert.equal(historyVisible({ open: true, width: 1280, paneOpen: true }), false);
+  assert.equal(historyVisible({ open: true, width: 1280, paneOpen: false }), true);
+  assert.equal(historyVisible({ open: true, width: 1024, paneOpen: false }), false);
+  assert.equal(historyVisible({ open: false, width: 1528, paneOpen: false }), false);
+});
+
+test('homeWorkTabs: tabKindBadge, clampSplitWidth, plusRows categories + recent files, filterTreeEntries', () => {
+  assert.deepEqual(tabKindBadge('F202'), { tag: 'DIR', tone: 'dir' });
+  assert.deepEqual(tabKindBadge('F203'), { tag: 'WEB', tone: 'web' });
+  assert.deepEqual(tabKindBadge('F182'), { tag: 'XLS', tone: 'xls' });
+  assert.deepEqual(tabKindBadge('F85'), { tag: 'F85', tone: 'scr' });
+  assert.equal(clampSplitWidth(100, 1500), 420);
+  assert.equal(clampSplitWidth(1200, 1500), 930);
+  assert.equal(clampSplitWidth(700, 1500), 700);
+  assert.deepEqual(PLUS_CATS, ['all', 'screens', 'schedule', 'excel', 'pdf', 'doc']);
+  const files = [{ name: 'plan.xer', path: '/a/plan.xer' }, { name: 'cost.xlsx', path: '/a/cost.xlsx' }, { name: 'spec.pdf', path: '/a/spec.pdf' }];
+  const all = () => true, none = () => false;
+  let r = plusRows('', CATALOG, all, none, 'schedule', files);
+  assert.equal(r.create.length, 0);
+  assert.equal(r.screens.length, 0);
+  assert.deepEqual(r.recentFiles.map(f => f.name), ['plan.xer']);
+  r = plusRows('cost', CATALOG, all, none, 'all', files);
+  assert.deepEqual(r.recentFiles.map(f => f.name), ['cost.xlsx']);
+  const entries = [{ name: 'sub', dir: true }, { name: 'a.xer', dir: false }, { name: 'b.pdf', dir: false }];
+  assert.deepEqual(filterTreeEntries(entries, { filter: 'schedule', query: '' }).map(e => e.name), ['sub', 'a.xer']);
+  assert.deepEqual(filterTreeEntries(entries, { filter: 'all', query: 'pdf' }).map(e => e.name), ['b.pdf']);
 });

@@ -37,7 +37,21 @@ const Status = ({ k }) => (
     {k === 'running' ? <Spin /> : <G n={k === 'done' ? 'check' : 'x'} s={12} />}{tr('ws.agr.st_' + k)}
   </span>
 );
-const copyText = (text) => { try { return navigator.clipboard.writeText(text).then(() => true, () => false); } catch { return Promise.resolve(false); } };
+const copyText = (text) => {
+  const s = String(text || '');
+  const fallback = () => {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = s; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+      document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); document.body.removeChild(ta);
+      return ok;
+    } catch { return false; }
+  };
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(s).then(() => true, fallback);
+  } catch { /* fallback below */ }
+  return Promise.resolve(fallback());
+};
 
 // ---------------------------------------------------------------- CH18 plan and steps (CHS-500, 501, 502, 508)
 function PlanCard({ run, steer, onKey }) {
@@ -180,17 +194,17 @@ function Trace({ run }) {
 }
 
 // ---------------------------------------------------------------- CH20 answer (CHS-515, 516, 517)
-function AnswerCard({ run, steer }) {
+function AnswerCard({ run, steer, compact }) {
   const [lit, setLit] = React.useState(0), [copied, setCopied] = React.useState(false);
   const streaming = run.phase === 'running', a = run.answer, src = run.sources;
   const text = streaming ? run.stream : a ? a.text : '';
   const model = a ? (a.mode === 'rules' || !a.mode ? tr('ws.agr.rules') : String(a.mode).replace(/^llm:/, '')) : '';
   const L = src[lit - 1];
   return (
-    <section className="agr-card" aria-label={tr('ws.agr.answer')} data-testid="agr-answer">
+    <section className={'agr-card' + (compact ? ' agr-an-compact' : '')} aria-label={tr('ws.agr.answer')} data-testid="agr-answer">
       <div className="agr-an">
-        {run.scope.length ? <div className="agr-sc">{run.scope.map((c, i) => <div key={c.key} className="c" style={{ animationDelay: i * 80 + 'ms' }}><span className="s">{tr('ws.agr.sc_' + c.key)}<em>{c.count}</em></span><b>{c.label}</b></div>)}</div> : null}
-        <div className="agr-lbl">{streaming ? <><Spin /><span className="agr-live">{tr('ws.agr.reading')}</span></> : <><G n="check" s={12} />{src.length ? tr(src.length === 1 ? 'ws.agr.answered_1' : 'ws.agr.answered_n', { n: src.length }) : tr('ws.agr.answered')}</>}</div>
+        {!compact && run.scope.length ? <div className="agr-sc">{run.scope.map((c, i) => <div key={c.key} className="c" style={{ animationDelay: i * 80 + 'ms' }}><span className="s">{tr('ws.agr.sc_' + c.key)}<em>{c.count}</em></span><b>{c.label}</b></div>)}</div> : null}
+        {!compact || streaming ? <div className="agr-lbl">{streaming ? <><Spin /><span className="agr-live">{tr('ws.agr.reading')}</span></> : <><G n="check" s={12} />{src.length ? tr(src.length === 1 ? 'ws.agr.answered_1' : 'ws.agr.answered_n', { n: src.length }) : tr('ws.agr.answered')}</>}</div> : null}
         <div className="agr-tx" aria-live={streaming ? 'polite' : undefined}>
           <Markdown text={text} nums={streaming ? null : a && a.nums} onNum={run.can.source ? (num) => steer({ kind: 'source', num }) : undefined} />
           {streaming ? <span className="agr-cr" /> : null}
@@ -367,10 +381,11 @@ export function AutonomyDial({ run, onSteer }) {
 }
 
 // ---------------------------------------------------------------- the run
-export default function AgentRun({ run, api, onSteer, onApprove, onReject }) {
+export default function AgentRun({ run, api, onSteer, onApprove, onReject, compact = false }) {
   useLocale();
   const [notes, setNotes] = React.useState([]);
   const [trace, setTrace] = React.useState(false);
+  const [details, setDetails] = React.useState(false);
   const steer = React.useCallback((c) => { if (c && onSteer) onSteer(c); }, [onSteer]);
   const phase = run ? run.phase : null;
   // CHS-509: a queued note lands when the run is no longer running (the next turn); Apply now stopped it first
@@ -390,21 +405,29 @@ export default function AgentRun({ run, api, onSteer, onApprove, onReject }) {
   const cur = run.steps.findIndex(s => s.state === 'running');
   const live = phase === 'running' && cur >= 0 ? tr('ws.agr.live_step', { i: cur + 1, n: run.steps.length, label: run.steps[cur].label }) : tr('ws.agr.h_' + head);
   const finished = phase === 'done' || phase === 'waiting';
+  const hasMeta = finished && (run.steps.length > 0 || !!run.tool);
+  const showMeta = finished && (!compact || details);
   return (
-    <div className="agr" data-testid="agent-run" data-phase={phase} aria-label={tr('ws.agr.run')} role="group">
-      <div className="agr-by"><AgentAvatar size={22} /><b>{run.who || tr('ws.agr.skedy')}</b><span data-testid="agr-head">{tr('ws.agr.h_' + head)}</span>
-        {run.at != null ? <span>{formatAgentTime(run.at, run.elapsedMs)}</span> : null}{run.answer && String(run.answer.mode).startsWith('llm:') ? <span className="agr-tier">{tr('ws.agr.llm')}</span> : null}</div>
+    <div className={'agr' + (compact ? ' agr-compact' : '')} data-testid="agent-run" data-phase={phase} aria-label={tr('ws.agr.run')} role="group">
+      <div className="agr-by"><AgentAvatar size={22} /><b>{run.who || tr('ws.agr.skedy')}</b>{!compact || head !== 'done' ? <span data-testid="agr-head">{tr('ws.agr.h_' + head)}</span> : null}
+        {run.at != null ? <span>{formatAgentTime(run.at, run.elapsedMs)}</span> : null}{run.answer && String(run.answer.mode).startsWith('llm:') ? <span className="agr-tier">{tr('ws.agr.llm')}</span> : null}
+        {compact && hasMeta ? (
+          <button type="button" className="agr-det-btn" aria-expanded={details} data-testid="agr-details-toggle" onClick={() => setDetails(d => !d)}>
+            {tr('ws.agr.details')}{' · ' + secs(run.elapsedMs)}<G n="chev" s={11} style={{ transform: details ? 'rotate(180deg)' : undefined }} />
+          </button>
+        ) : null}
+      </div>
       <div className="agr-sr" role="status" aria-live="polite">{live}</div>
       {phase === 'plan' || phase === 'running' || ((phase === 'failed' || phase === 'stopped') && run.steps.length) ? <PlanCard run={run} steer={steer} onKey={onKey} /> : null}
-      {phase === 'running' && run.stream ? <AnswerCard run={run} steer={steer} /> : null}
+      {phase === 'running' && run.stream ? <AnswerCard run={run} steer={steer} compact={compact} /> : null}
       {phase === 'running' && run.can.followUp ? <Steering notes={notes} setNotes={setNotes} run={run} steer={steer} /> : null}
-      {finished ? <ThinkFold run={run} /> : null}
-      {finished && run.tool ? <ToolCard run={run} /> : null}
-      {finished && run.steps.length > 1 ? (
+      {showMeta ? <ThinkFold run={run} /> : null}
+      {showMeta && run.tool ? <ToolCard run={run} /> : null}
+      {showMeta && run.steps.length > 1 ? (
         <div><button type="button" className="agr-btn ghost agr-sm" aria-expanded={trace} data-testid="agr-trace-toggle" onClick={() => setTrace(t => !t)}><G n="chev" s={12} style={{ transform: trace ? 'rotate(180deg)' : undefined }} />{tr(trace ? 'ws.agr.hide_trace' : 'ws.agr.show_trace')}</button></div>
       ) : null}
-      {finished && trace ? <Trace run={run} /> : null}
-      {(finished || phase === 'failed') && run.answer && run.answer.text ? <AnswerCard run={run} steer={steer} /> : null}
+      {showMeta && trace ? <Trace run={run} /> : null}
+      {(finished || phase === 'failed') && run.answer && run.answer.text ? <AnswerCard run={run} steer={steer} compact={compact} /> : null}
       {p && p.status === 'pending' ? <>{changeSummary(p).length > 1 ? <ChangeSummary p={p} /> : null}{(p.edits || []).length ? <InlineDiff run={run} steer={steer} /> : null}<Approval run={run} steer={steer} onApprove={onApprove} onReject={onReject} onKey={onKey} /></> : null}
       {p && p.status === 'accepted' && (p.edits || []).length ? <InlineDiff run={run} steer={steer} /> : null}
       {p && p.status === 'rejected' ? <Rejected p={p} /> : null}

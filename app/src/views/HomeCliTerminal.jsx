@@ -15,12 +15,12 @@ export function keyToPty(e) {
   return !e.ctrlKey && !e.metaKey && e.key.length === 1 ? e.key : '';
 }
 
-export default function HomeCliTerminal({ app, scheduleName, onRunning, onToChat }) {
+export default function HomeCliTerminal({ app, scheduleName, initialCli, onRunning, onToChat }) {
   const desk = useDesk(), t = useCliTerminal({ enabled: desk.local });
-  const [cli, setCli] = React.useState(''), [cwd, setCwd] = React.useState(''), [grants, setGrants] = React.useState([]), [line, setLine] = React.useState(''), [note, setNote] = React.useState('');
+  const [cli, setCli] = React.useState(initialCli || ''), [cwd, setCwd] = React.useState(''), [grants, setGrants] = React.useState([]), [line, setLine] = React.useState(''), [note, setNote] = React.useState('');
   const hist = React.useRef([]), hi = React.useRef(-1), screen = React.useRef(null), probe = React.useRef(null);
   const installed = desk.clis.filter(c => c.installed);
-  React.useEffect(() => { if (!cli && installed.length) setCli(installed[0].id); }, [installed.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { if (initialCli && installed.some(c => c.id === initialCli)) setCli(initialCli); else if (!cli && installed.length) setCli(installed[0].id); }, [initialCli, installed.length]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { if (desk.local) deskJson('/api/fs/grants').then(j => setGrants((j.grants || []).filter(g => g.ok))).catch(() => setGrants([])); }, [desk.local]);
   const running = t.cur && t.cur.state === 'running' ? t.cur : null;
   React.useEffect(() => { if (onRunning) onRunning(running ? running.name : null); }, [running && running.sid]); // eslint-disable-line react-hooks/exhaustive-deps

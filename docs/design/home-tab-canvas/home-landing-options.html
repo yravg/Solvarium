@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Solvarium Home Landing — Optimization Options (Before vs A / B / C)</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --panel: #f7f8fa;
+    --surface: #ffffff;
+    --card: #ffffff;
+    --card-2: #f1f3f5;
+    --line: #e5e7eb;
+    --line-2: #d1d5db;
+    --text: #171717;
+    --text-2: #374151;
+    --muted: #6b7280;
+    --dim: #9ca3af;
+    --accent: #2563eb;
+    --accent-ink: #1d4ed8;
+    --accent-soft: #eff6ff;
+    --on-accent: #ffffff;
+    --ok: #16a34a;
+    --ok-soft: #ecfdf5;
+    --ok-ink: #15803d;
+    --warn-soft: #fffbeb;
+    --warn-ink: #b45309;
+    --radius-s: 6px;
+    --radius-m: 8px;
+    --radius-l: 10px;
+    --radius-xl: 14px;
+    --shadow-card: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+    --shadow-pop: 0 8px 24px rgba(15,23,42,.08);
+    --font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--font); background: var(--bg); color: var(--text); font-size: 13px; }
+  .bar { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 18px; background: #111827; color: #f9fafb; border-bottom: 1px solid #1f2937; }
+  .bar h1 { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+  .bar .sub { font-size: 12px; color: #9ca3af; }
+  .tabs { display: inline-flex; gap: 4px; margin-left: auto; background: #1f2937; padding: 3px; border-radius: 9px; }
+  .tabs button { border: 0; background: transparent; color: #d1d5db; padding: 6px 12px; border-radius: 6px; font: 500 12px var(--font); cursor: pointer; }
+  .tabs button.on { background: #2563eb; color: #fff; }
+  .tabs button:hover:not(.on) { background: #374151; color: #fff; }
+  .meta-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 18px; background: #fff; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .meta-bar .desc { font-size: 12.5px; color: var(--text-2); }
+  .meta-bar .desc b { color: var(--text); }
+  .kpis { display: flex; gap: 8px; flex-wrap: wrap; }
+  .kpi { padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: var(--card-2); color: var(--text-2); }
+  .kpi.good { background: var(--ok-soft); color: var(--ok-ink); }
+  .kpi.warn { background: var(--warn-soft); color: var(--warn-ink); }
+  .stage { padding: 16px; max-width: 1560px; margin: 0 auto; }
+  .shell { display: flex; flex-direction: column; height: 820px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow-pop); }
+  .top { height: 34px; background: var(--surface); border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; padding: 0 12px; font-size: 12px; color: var(--text-2); }
+  .top .brand { font-weight: 700; color: var(--text); }
+  .top .pill { padding: 2px 8px; border-radius: 6px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+  .top .sp { flex: 1; }
+  .body { flex: 1; min-height: 0; display: flex; background: var(--panel); }
+  .side { width: 212px; flex: none; padding: 10px 8px; display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; }
+  .side .new { height: 30px; border-radius: 8px; background: var(--text); color: #fff; border: 0; font: 600 12.5px var(--font); margin-bottom: 6px; cursor: pointer; }
+  .side .cap { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 8px 8px 2px; }
+  .side .it { height: 28px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; border-radius: 7px; color: var(--text-2); }
+  .side .it.on { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+  .side .it i { font-style: normal; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .main { flex: 1; min-width: 0; background: var(--surface); border-radius: var(--radius-xl); box-shadow: var(--shadow-card); margin: 6px 8px 8px 0; padding: 26px 24px 20px; overflow-y: auto; display: flex; flex-direction: column; }
+  .col { width: min(780px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+  .eyebrow { align-self: center; padding: 4px 12px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+  .eyebrow b { color: var(--text); }
+  .hi { margin: 0; text-align: center; font-size: 26px; line-height: 32px; font-weight: 600; letter-spacing: -.025em; }
+  .subt { margin: -4px auto 4px; text-align: center; font-size: 13px; color: var(--muted); max-width: 520px; }
+  .moderow { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+  .seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--card-2); }
+  .seg span { padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: var(--muted); }
+  .seg span.on { background: #fff; color: var(--text); box-shadow: var(--shadow-card); }
+  .wpbtn { height: 26px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 8px; background: #fff; font: 500 12px var(--font); color: var(--text-2); }
+  .comp { background: #fff; border: 1px solid var(--line-2); border-radius: var(--radius-xl); box-shadow: var(--shadow-pop); padding: 12px 14px 10px; display: flex; flex-direction: column; gap: 8px; }
+  .comp .ta { min-height: 44px; color: var(--muted); font-size: 13.5px; }
+  .comp .chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ch { height: 26px; padding: 0 9px; border: 1px solid var(--line-2); border-radius: 7px; background: #fff; font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; gap: 5px; color: var(--text); }
+  .ch.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+  .ch.ok { background: var(--ok-soft); border-color: #bbf7d0; color: var(--ok-ink); }
+  .send { margin-left: auto; height: 28px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font: 600 12.5px var(--font); }
+  .hist { width: 286px; flex: none; border-left: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; }
+  .hist-hd { height: 36px; padding: 0 10px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; font-weight: 600; font-size: 12.5px; }
+  .hist-bd { padding: 8px; display: flex; flex-direction: column; gap: 7px; font-size: 12px; }
+  .hist-row { display: flex; gap: 6px; align-items: center; }
+  .hist-sel { flex: 1; height: 24px; border: 1px solid var(--line-2); border-radius: 6px; background: #fff; padding: 0 6px; font: 11.5px var(--font); }
+  .hist-btn { height: 24px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: 6px; background: #fff; font: 500 11.5px var(--font); }
+  .hist-in { height: 26px; border: 1px solid var(--line-2); border-radius: 6px; background: #fff; padding: 0 8px; font: 12px var(--font); }
+  .hist-it { padding: 6px 8px; border-radius: 7px; background: #fff; border: 1px solid var(--line); display: flex; justify-content: space-between; gap: 6px; }
+  .hist-it span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hist-it small { color: var(--muted); flex: none; }
+
+  /* BEFORE heavy dropzone + 7-card starts */
+  .before-dz { height: 146px; border: 1.5px dashed var(--line-2); border-radius: 12px; background: var(--panel); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--muted); }
+  .before-dz b { color: var(--text); font-size: 13.5px; }
+  .before-starts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .before-sb { height: 56px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; display: flex; flex-direction: column; justify-content: center; gap: 2px; font-weight: 500; }
+  .before-sb small { font-size: 11px; color: var(--muted); font-weight: 400; }
+
+  /* OPTION A: slim 1-line drop bar + 1-line pill starts */
+  .optA-drop { display: flex; align-items: center; gap: 8px; padding: 7px 12px; border: 1px dashed var(--line-2); border-radius: 10px; background: var(--panel); font-size: 12px; color: var(--text-2); }
+  .optA-drop b { color: var(--accent-ink); }
+  .optA-drop .fmts { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .optA-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .optA-pill { height: 30px; padding: 0 11px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: 12px; font-weight: 500; color: var(--text-2); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .optA-pill:hover { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-soft); }
+  .optA-pill.dim { opacity: .55; }
+
+  /* OPTION B: zero permanent dropzone + 4 compact action cards */
+  .optB-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .optB-card { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 3px; cursor: pointer; }
+  .optB-card:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .optB-card b { font-size: 12.5px; color: var(--text); }
+  .optB-card small { font-size: 11.5px; color: var(--muted); }
+
+  /* OPTION C: 2-column split (mini drop left + 2x2 starts right) */
+  .optC-split { display: grid; grid-template-columns: 260px 1fr; gap: 10px; }
+  .optC-dz { border: 1.5px dashed var(--line-2); border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+  .optC-dz b { font-size: 12.5px; }
+  .optC-dz small { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .optC-right { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .optC-btn { height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 500; }
+  .optC-btn small { font-size: 10.5px; color: var(--muted); }
+
+  /* Lower strip */
+  .lower { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 8px; }
+  .ltabs { display: flex; gap: 12px; border-bottom: 1px solid var(--line); margin-bottom: 8px; font-size: 12.5px; }
+  .ltabs span { padding: 5px 2px 7px; color: var(--muted); border-bottom: 2px solid transparent; }
+  .ltabs span.on { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); }
+  .rcards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .rcard { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  .rcard b { display: block; font-size: 12.5px; margin-bottom: 3px; }
+  .rcard small { color: var(--muted); font-size: 11.5px; }
+  .fold-line { margin-top: 8px; border-top: 1.5px dashed #ef4444; padding-top: 4px; font-size: 11px; font-weight: 600; color: #dc2626; text-align: right; }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <h1>Solvarium Home Landing — Dropzone &amp; Start-from Optimization</h1>
+    <span class="sub">Interactive mockup inside Solvarium's Clausarium-aligned chrome</span>
+    <div class="tabs" role="tablist">
+      <button type="button" data-v="before">Before (Current)</button>
+      <button type="button" data-v="a" class="on">Option A · Compact Strip (Rec.)</button>
+      <button type="button" data-v="b">Option B · Zero-Box Action Cards</button>
+      <button type="button" data-v="c">Option C · Side-by-Side Split</button>
+    </div>
+  </div>
+  <div class="meta-bar">
+    <div class="desc" id="desc"></div>
+    <div class="kpis" id="kpis"></div>
+  </div>
+  <div class="stage">
+    <div class="shell">
+      <div class="top">
+        <span class="brand">Solvarium</span>
+        <span class="pill">Home</span>
+        <span>File · Connections · Skedy · View · Help</span>
+        <span class="sp"></span>
+        <span>History ▾</span>
+      </div>
+      <div class="body">
+        <nav class="side">
+          <button type="button" class="new">+ New chat</button>
+          <div class="cap">Schedules</div>
+          <div class="it on"><span>Offshore T&amp;I Master</span><i>412</i></div>
+          <div class="it"><span>Jacket Fab Rev.4</span><i>186</i></div>
+          <div class="it"><span>Topsides Hook-up</span><i>294</i></div>
+          <div class="cap">Places</div>
+          <div class="it"><span>Projects</span></div>
+          <div class="it"><span>Assist</span></div>
+          <div class="it"><span>Models</span></div>
+          <div class="cap">Add-ins</div>
+          <div class="it"><span>GridCraft</span></div>
+          <div class="it"><span>Excel Link</span></div>
+        </nav>
+        <main class="main">
+          <div class="col">
+            <div class="eyebrow"><b>Offshore T&amp;I Master</b> · 412 activities · Data date 28-Nov-2026</div>
+            <h2 class="hi">Good afternoon, Enrico</h2>
+            <p class="subt">Ask about the schedule, drop a schedule file or folder, or run a local CLI agent.</p>
+            <div class="moderow">
+              <div class="seg"><span class="on">Chat</span><span>CLI Terminal</span></div>
+              <span style="font-size:12px;color:var(--muted)">4 local CLIs ready</span>
+              <button type="button" class="wpbtn">Files &amp; Browser ◫</button>
+            </div>
+            <div class="comp">
+              <div class="ta">Ask Skedy about Offshore T&amp;I Master, or drop a .xer / .xml / .sprj / .xlsx file anywhere here…</div>
+              <div class="chips">
+                <span class="ch">+ Attach</span>
+                <span class="ch">Offshore T&amp;I Master ▾</span>
+                <span class="ch">OpenRouter · DeepSeek ▾</span>
+                <span class="ch on">Skill · Auto ▾</span>
+                <span class="ch">Folders</span>
+                <span class="ch ok">solv.* MCP · 63</span>
+                <button type="button" class="send">Send</button>
+              </div>
+            </div>
+            <div id="middle"></div>
+            <div class="lower">
+              <div class="ltabs">
+                <span class="on">Recent schedules</span>
+                <span>Milestones &amp; KPIs</span>
+                <span>Pending proposals</span>
+                <span>Demos &amp; templates</span>
+              </div>
+              <div class="rcards">
+                <div class="rcard"><b>Offshore T&amp;I Master</b><small>TNI-01 · 412 activities · Today</small></div>
+                <div class="rcard"><b>Jacket Fab Rev.4</b><small>JKT-04 · 186 activities · Yesterday</small></div>
+                <div class="rcard"><b>Topsides Hook-up</b><small>HUC-02 · 294 activities · 3d ago</small></div>
+              </div>
+            </div>
+          </div>
+        </main>
+        <aside class="hist">
+          <div class="hist-hd"><span>History</span><span style="color:var(--muted)">📌 ✕</span></div>
+          <div class="hist-bd">
+            <div class="hist-row">
+              <select class="hist-sel"><option>This project · Offshore T&amp;I Master</option><option>All projects</option></select>
+              <button type="button" class="hist-btn">+ New</button>
+            </div>
+            <input class="hist-in" placeholder="Search chats…" />
+            <div class="hist-row"><select class="hist-sel"><option>Any model</option><option>openrouter / deepseek</option><option>cli:claude</option></select></div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;padding-top:4px;"><span>Chats</span><span>12</span></div>
+            <div class="hist-it"><span>Optimize nameplate repainting works…</span><small>Today</small></div>
+            <div class="hist-it"><span>DCMA 14-point check on Rev.4</span><small>Yesterday</small></div>
+            <div class="hist-it"><span>Compare baseline vs Nov update</span><small>Thu</small></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+<script>
+const VIEWS = {
+  before: {
+    desc: '<b>Before (Current):</b> 146 px Dropzone + 164 px 7-card Start-from grid eat ~330 px between Composer and Recent Schedules, pushing the Lower Strip below the fold.',
+    kpis: [['Middle height: ~330 px', 'warn'], ['Lower Strip: below fold', 'warn'], ['Controls kept: 7/7', '']],
+    html: `
+      <div class="before-dz"><b>Drop a schedule here or browse</b><span style="font-size:11.5px">P6 .xer, .xml · MS Project .xml · Spider .json, .sprj · .xlsx, .xlsm, .csv · PSPLIB .sm · up to 50 MB</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:600;color:var(--muted);text-transform:uppercase"><span>Start from</span><span style="color:var(--accent-ink)">More in Assist →</span></div>
+      <div class="before-starts">
+        <div class="before-sb">Import a schedule</div>
+        <div class="before-sb">New project</div>
+        <div class="before-sb">New schedule</div>
+        <div class="before-sb">Build with Skedy</div>
+        <div class="before-sb">Schedule health<small>DCMA 14</small></div>
+        <div class="before-sb">Critical path<small>Zero float</small></div>
+        <div class="before-sb">Schedule summary<small>Counts &amp; dates</small></div>
+      </div>
+      <div class="fold-line">↑ Typical 900 px viewport fold cuts off Recent Schedules here</div>
+    `
+  },
+  a: {
+    desc: '<b>Option A — Clausarium Compact (Recommended):</b> Single-line drop bar (34 px, expands on drag-over) + single horizontal row of quick-start pills (30 px). Saves ~250 px so Recent Schedules &amp; KPIs sit cleanly above the fold.',
+    kpis: [['Middle height: ~76 px (-77%)', 'good'], ['Lower Strip: above fold', 'good'], ['Controls kept: 7/7', 'good']],
+    html: `
+      <div class="optA-drop"><span>Drop a schedule file anywhere or <b>browse</b></span><span class="fmts">.xer · .xml · .sprj · .mpp · .xlsx · .sm</span></div>
+      <div class="optA-pills">
+        <button type="button" class="optA-pill">↑ Import</button>
+        <button type="button" class="optA-pill">+ New project</button>
+        <button type="button" class="optA-pill">📄 New schedule</button>
+        <button type="button" class="optA-pill">✦ Build with Skedy</button>
+        <button type="button" class="optA-pill">✓ Health</button>
+        <button type="button" class="optA-pill">⚡ Critical path</button>
+        <button type="button" class="optA-pill">≡ Summary</button>
+      </div>
+    `
+  },
+  b: {
+    desc: '<b>Option B — Zero-Box Action Cards:</b> Removes the permanent dropzone box (dragging a file anywhere triggers the composer drop overlay) and groups all 7 starts into 4 calm action cards (1 row, 58 px). Closest to Claude Desktop / Clausarium.',
+    kpis: [['Middle height: ~62 px (-81%)', 'good'], ['Lower Strip: above fold', 'good'], ['Visual noise: lowest', 'good']],
+    html: `
+      <div class="optB-grid">
+        <div class="optB-card"><b>Import or drop file</b><small>.xer, .xml, .sprj, .xlsx, .sm</small></div>
+        <div class="optB-card"><b>New project / schedule</b><small>Blank or from template</small></div>
+        <div class="optB-card"><b>Build with Skedy</b><small>Describe scope in plain text</small></div>
+        <div class="optB-card"><b>Schedule checks ▾</b><small>Health, Critical path, Summary</small></div>
+      </div>
+    `
+  },
+  c: {
+    desc: '<b>Option C — Side-by-Side Split:</b> Keeps an explicit mini dropzone (left) next to a compact 2×2 quick-starts grid (right) in a single ~82 px band. Good if you want a visible drop box without losing vertical space.',
+    kpis: [['Middle height: ~84 px (-75%)', 'good'], ['Visible drop box: yes', 'good'], ['Lower Strip: above fold', 'good']],
+    html: `
+      <div class="optC-split">
+        <div class="optC-dz"><b>Drop schedule or browse</b><small>.xer .xml .sprj .mpp .xlsx .sm</small></div>
+        <div class="optC-right">
+          <div class="optC-btn"><span>New project / schedule</span><small>+</small></div>
+          <div class="optC-btn"><span>Build with Skedy</span><small>✦</small></div>
+          <div class="optC-btn"><span>Health &amp; Critical path</span><small>DCMA</small></div>
+          <div class="optC-btn"><span>Schedule summary</span><small>More →</small></div>
+        </div>
+      </div>
+    `
+  }
+};
+function render(k) {
+  const v = VIEWS[k];
+  document.getElementById('desc').innerHTML = v.desc;
+  document.getElementById('kpis').innerHTML = v.kpis.map(([t, c]) => `<span class="kpi ${c}">${t}</span>`).join('');
+  document.getElementById('middle').innerHTML = v.html;
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === k));
+}
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => render(b.dataset.v)));
+render('a');
+</script>
+</body>
+</html>

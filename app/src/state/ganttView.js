@@ -69,7 +69,7 @@ export const ganttViewActions = {
     const barCol = (k, d) => (gs.barColors && gs.barColors[k]) || d; // P6BP-235: a P6 layout's bar colours win over the palette
     const gtLinksOn = gt.links == null ? nAct <= 60 : gt.links;
     let gtv = { ganttVisible: false, gtRows: [], gtMonths: [], gtT2: [], gtVLines: [], gtBands: [], gtLinks: [], gtHeadCols: [], gtZoomChips: [], gtLegend: [], gtTableW: 490, gtChartW: 200, gtTotalW: 690, gtRowH: 24, gtLinksTop: 76, gtLinksH: 10, gtHasDl: false, gtDlX: 0, gtDlLabel: '', gtCaption: '', gtFootLeft: '', gtFootRight: '', gtSum: { name: '', dur: '', sd: '', fd: '', barStyle: 'display:none;', lbl: '', lblStyle: 'display:none;' }, gtLinksToggle: () => {}, gtLinksLabel: '', gtLinksStyle: '', gtActMode: true, gtResMode: false, gtModeChips: [], gtResRows: [], gtNameW: 194, gtSumNameW: 234, gtGrpNameW: 234, gtResNameW: 180, gtHasWbs: false, gtWbsToggle: () => {}, gtWbsLabel: '', gtWbsStyle: '', gtColDown: () => {} };
-    if (st.tab === 'gantt') {
+    if (st.tab === 'gantt' || st.f203View === 'gantt') {
       const isConG = p.defaultCal === 'wd5';
       const calG = p.calendars[p.defaultCal];
       const dlElapsed = p.deadlineWd ? (calG.workList[Math.min(p.deadlineWd - 1, calG.workList.length - 1)] + 1) : null;

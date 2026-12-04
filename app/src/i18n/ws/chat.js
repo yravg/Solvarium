@@ -43,7 +43,10 @@ const S = {
   'ws.chat.billing_label': ['Billing', 'Penagihan'],
   // CH02 skill
   'ws.chat.sk_chip': ['Skill', 'Keahlian'],
+  'ws.chat.sk_chip_auto': ['Skill · Auto', 'Keahlian · Otomatis'],
   'ws.chat.sk_title': ['Choose skill', 'Pilih keahlian'],
+  'ws.chat.sk_auto': ['Auto', 'Otomatis'],
+  'ws.chat.sk_auto_sub': ['Picks the right scheduling skill for your question', 'Memilih keahlian jadwal yang tepat untuk pertanyaan Anda'],
   'ws.chat.sk_none': ['No skill', 'Tanpa keahlian'],
   'ws.chat.sk_default': ['(default)', '(bawaan)'],
   'ws.chat.sk_none_sub': ['Plain chat, no extra instructions', 'Obrolan biasa, tanpa instruksi tambahan'],
