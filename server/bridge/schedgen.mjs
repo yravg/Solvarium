@@ -111,8 +111,8 @@ export const schedgenTools = [
     },
   },
   {
-    name: 'solv.gen.learn', since: '1.3.0', title: 'Learn from a project', annotations: ann.STAGE, write: true, local: true,
-    description: 'Add a staged project to the LOCAL corpus (app/schedgen.local/, never committed): its features (work types, durations, productivity, crews, logic patterns, progress, Spider table and rule patterns; no names) are kept and the local model is updated. Retrain with solv.gen.train. Needs SOLV_BRIDGE_WRITE=1 on a local connection.',
+    name: 'solv.gen.learn', since: '1.7.0', title: 'Learn from a project', annotations: { ...ann.STAGE, destructiveHint: true }, write: true, local: true,
+    description: 'Add a staged project to the LOCAL corpus (app/schedgen.local/, never committed): its features (work types, durations, productivity, crews, logic patterns, progress, Spider table and rule patterns; no names) are kept and the local model is updated. Retrain with solv.gen.train. Needs SOLV_BRIDGE_WRITE=1 on a local connection. The first call returns a confirm_token and writes nothing; send the same arguments plus that token within 5 minutes to apply.',
     input: obj({ project: PROJECT, industry: SPEC.industry }, ['project']),
     output: out({ id: str('corpus id (a hash)'), added: { type: 'boolean' }, sources: int('local sources'), industry: str('industry'), activities: int('activities') }, ['id', 'added']),
     async run(a, { ws }) {
@@ -121,8 +121,8 @@ export const schedgenTools = [
     },
   },
   {
-    name: 'solv.gen.train', since: '1.3.0', title: 'Retrain the model (gated)', annotations: ann.STAGE, write: true, local: true,
-    description: 'Refit the LOCAL model from the local corpus (client folders in AIRL_P6_DIR / AIRL_SPIDER_DIR / SCHEDGEN_LOCAL_DIRS and projects added with solv.gen.learn) and gate it on the frozen holdout: no case lost that the current model passes, at least one gained. apply: true writes it only when the gate passes (init: true starts a new baseline). Returns the verdict. Needs SOLV_BRIDGE_WRITE=1.',
+    name: 'solv.gen.train', since: '1.7.0', title: 'Retrain the model (gated)', annotations: { ...ann.STAGE, destructiveHint: true }, write: true, local: true,
+    description: 'Refit the LOCAL model from the local corpus (client folders in AIRL_P6_DIR / AIRL_SPIDER_DIR / SCHEDGEN_LOCAL_DIRS and projects added with solv.gen.learn) and gate it on the frozen holdout: no case lost that the current model passes, at least one gained. apply: true writes it only when the gate passes (init: true starts a new baseline). Returns the verdict. Needs SOLV_BRIDGE_WRITE=1. The first call returns a confirm_token and writes nothing; send the same arguments plus that token within 5 minutes to apply.',
     input: obj({ apply: bool('Write the model when the gate passes', false), init: bool('Start over: write without the gate (first build)', false) }),
     output: out({ local: { type: 'boolean' }, sources: { type: 'object' }, holdout: { type: 'object' }, gate: { type: 'object' }, applied: { type: 'boolean' }, wrote: str('where') }, ['gate', 'applied']),
     async run(a) { const r = await runTraining({ local: true, apply: a.apply, init: a.init }); if (r.applied) reset(); return r; },

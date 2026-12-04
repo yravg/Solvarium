@@ -239,6 +239,8 @@ jobs:
       - run: npm run test:plg-buildai
       - run: npm run test:plg-store
       - run: npm run test:mcp
+      - run: npm run test:mcp-confirm
+      - run: npm run test:mcp-readonly
       # community screens (COM-002/004/006): model, client on the real community server (SQLite), offline copy, Ask drafts, installable posts
       - run: npm run test:community-model
       - run: npm run test:gds

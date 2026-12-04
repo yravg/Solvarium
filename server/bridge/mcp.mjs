@@ -1,6 +1,6 @@
 // MCP protocol for the bridge (BRG-6): JSON-RPC 2.0 over any transport (stdio.mjs, http.mjs). Hand-rolled like app/src/plugins/mcp.js,
 // no SDK dependency. Protocol versions 2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05: the client's version when we speak it, else the newest.
-// Tool results: structuredContent = the tool's answer, plus the same JSON as text; a BridgeError is a result with isError and text "<code>: <message>"
+// Tool results: structuredContent = the tool's answer, plus the same JSON as text; a BridgeError is a result with isError and text "<code>: <message>", except an unknown tool name, which is JSON-RPC -32602
 // (the convention agreed with yraverageMilestone: quota_exceeded included). Prompts and resources guide an agent through the common flows.
 import { APP, BRIDGE_VERSION, BridgeError } from './core.mjs';
 import { PROTOCOLS } from './tools.mjs';
@@ -38,7 +38,19 @@ const GUIDE = `# Solvarium bridge (solv.*)\n\nBridge ${BRIDGE_VERSION}. Every to
   '1. Stage: `solv.project.import { dataset: "offshore" }` or `{ text: "<XER>" }` or `{ base64: "<xlsx>", name: "plan.xlsx" }`.\n2. Analyse: `solv.schedule.cpm`, `solv.schedule.level`, `solv.schedule.health`, `solv.risk.montecarlo`.\n' +
   '3. What-if: `solv.changeset.preview { changes: [{ text: "add 5 days to A12" }] }`.\n4. Scenarios: `solv.scenario.study { project, factors: [{ name, options: [{ name, changes }] }], weather }`: ranking + Excel book.\n5. Export: `solv.project.export { format: xer | mspdi | csv | xlsx | json }`.\n';
 
-export function createMcpHandler(bridge, ctx = {}) {
+function progressToken(params) {
+  const meta = params && params._meta;
+  if (meta && Object.prototype.hasOwnProperty.call(meta, 'progressToken')) return meta.progressToken;
+  const args = params && params.arguments;
+  if (args && args._meta && Object.prototype.hasOwnProperty.call(args._meta, 'progressToken')) {
+    const token = args._meta.progressToken;
+    delete args._meta;
+    return token;
+  }
+  return null;
+}
+
+export function createMcpHandler(bridge, ctx = {}, hooks = {}) {
   let version = PROTOCOLS[0];
   const ok = (id, result) => ({ jsonrpc: '2.0', id, result }), err = (id, code, message) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
   const listTools = () => bridge.list(ctx).map(t => (version >= STRUCTURED ? t : { name: t.name, description: t.description, inputSchema: t.inputSchema, annotations: t.annotations }));
@@ -64,13 +76,22 @@ export function createMcpHandler(bridge, ctx = {}) {
   async function callTool(params) {
     const { name, arguments: args = {} } = params || {};
     if (typeof name !== 'string') return { error: [-32602, 'params.name is the tool name'] };
+    const token = progressToken(params);
+    const onProgress = token != null && hooks.notify
+      ? (progress, total, message) => {
+        const note = { progressToken: token, progress, total };
+        if (message) note.message = message;
+        try { hooks.notify({ jsonrpc: '2.0', method: 'notifications/progress', params: note }); } catch { /* a closed pipe must not fail the tool */ }
+      }
+      : null;
     try {
-      const data = await bridge.call(name, args, ctx);
+      const data = await bridge.call(name, args, onProgress ? { ...ctx, onProgress } : ctx);
       const r = { content: [{ type: 'text', text: JSON.stringify(data) }], isError: false };
       if (version >= STRUCTURED) r.structuredContent = data;
       return { result: r };
     } catch (e) {
       const code = e instanceof BridgeError ? e.code : 'unavailable';
+      if (code === 'unknown_tool' && !bridge.tool(name)) return { error: [-32602, (e && e.message) || String(e)] };
       return { result: { content: [{ type: 'text', text: code + ': ' + ((e && e.message) || e) }], isError: true } };
     }
   }

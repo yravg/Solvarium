@@ -4,14 +4,16 @@
 //   - every input is checked against its schema (subset validator below, defaults filled) before run; additionalProperties false everywhere
 //   - errors: BridgeError(code, message) with code in ERROR_CODES; anything else thrown is reported as `unavailable`
 //   - read-only unless ctx.write (SOLV_BRIDGE_WRITE=1 locally; never for HTTP callers)
+//   - a tool with destructiveHint changes nothing until the caller sends back its single-use confirm_token (5 minutes, bound to the tool and the arguments); the env write gate still applies first
 //   - one audit line per call: <iso> <tool> <sha256(args)[0:12]> <status>  in <workspace>/bridge.log (or SOLV_BRIDGE_LOG)
 //   - manifest { app, bridgeVersion, tools: [{ name, since, hash }] }, hash = sha256 of canon({ name, annotations, input, output })
 import { createHash, randomBytes } from 'node:crypto';
+import { createConfirmStore } from './confirm.mjs';
 import { mkdirSync, appendFileSync, readFileSync, writeFileSync, existsSync, readdirSync, unlinkSync, statSync } from 'node:fs';
 import { join, resolve, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const APP = 'solvarium', BRIDGE_VERSION = '1.6.0';
+export const APP = 'solvarium', BRIDGE_VERSION = '1.7.0';
 export const ERROR_CODES = ['invalid_input', 'forbidden', 'not_found', 'unknown_tool', 'unavailable', 'quota_exceeded'];
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -115,6 +117,7 @@ export function createBridge(tools, opts = {}) {
     byName.set(t.name, t);
   }
   const ws = opts.ws || workspace(), log = opts.log || process.env.SOLV_BRIDGE_LOG || join(ws.root, 'bridge.log');
+  const confirms = opts.confirm || createConfirmStore();
   // toolsets (BRG-14): the <noun> of solv.<noun>.<verb>; a key or OAuth token limited to some sees and runs only those (solv.server.info always)
   const setOf = t => t.name.split('.')[1], toolsets = [...new Set([...byName.values()].map(setOf))].sort();
   const inSets = (t, ctx) => !ctx.toolsets || ctx.toolsets.includes('*') || t.name === 'solv.server.info' || ctx.toolsets.includes(setOf(t));
@@ -128,7 +131,19 @@ export function createBridge(tools, opts = {}) {
       if (t.local && ctx.remote) fail('forbidden', name + ' is local only');
       if (!inSets(t, ctx)) fail('forbidden', name + ' is outside the toolsets of this key (' + ctx.toolsets.join(', ') + ')');
       if (ctx.quota) ctx.quota(name);
-      const input = validate(t.input, args ?? {});
+      const raw = args && typeof args === 'object' && !Array.isArray(args) ? { ...args } : {};
+      const token = typeof raw.confirm_token === 'string' ? raw.confirm_token : '';
+      delete raw.confirm_token;
+      const input = validate(t.input, raw);
+      if (t.annotations && t.annotations.destructiveHint === true) {
+        if (!token) {
+          const plan = confirms.issue(name, input);
+          auditLine(log, name, input, 'ok');
+          return plan;
+        }
+        const why = confirms.consume(token, name, input);
+        if (why) fail('forbidden', why);
+      }
       const result = await t.run(input, { ws, ...ctx, bridge: api }); // ctx.ws: a tenant's own workspace (http.mjs)
       auditLine(log, name, args, 'ok');
       return result;
