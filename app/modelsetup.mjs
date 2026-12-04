@@ -18,7 +18,8 @@ import { mcpMiddleware } from './mcpserver.mjs';
 const FILE = fileURLToPath(new URL('./model-setup.local.json', import.meta.url));
 // AI egress controls (server/egress.mjs, shared with the hosted proxy). Not a literal import: the web build stage bundles this file
 // through vite.config.js with app/ only; there it is null and every model call answers 503 (fail closed), so nothing is sent unchecked.
-const EG = await import(new URL('../server/egress.mjs', import.meta.url).href).catch(() => null);
+let EG = null; // no top-level await: the desktop server bundles this file as CommonJS (test:desktop-server)
+export const EG_READY = import(new URL('../server/egress.mjs', import.meta.url).href).then(m => (EG = m), () => null);
 const NO_EGRESS = 'AI egress controls are missing (server/egress.mjs): no model call is made.';
 const known = (id) => PROVIDER_PRESETS.some(p => p.id === id);
 const chatDefault = (id) => known(id) && !isDecisionProvider(presetById(id)); // a decision model (Jev) answers typed questions only: never the chat default
@@ -307,6 +308,7 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
     ...(managedDeps || {}),
   });
   return async function serve(req, res, next) {
+    if (!EG) await EG_READY;
     const url = new URL(req.url, 'http://local');
     if (!url.pathname.startsWith('/api/model-setup') && url.pathname !== '/api/llm/chat' && url.pathname !== '/api/llm/decide') return next();
     const send = (code, j) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(j)); };

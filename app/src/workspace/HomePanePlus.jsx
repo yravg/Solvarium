@@ -1,5 +1,6 @@
 import React from 'react';
 import { tr, addStrings } from '../i18n/index.js';
+import { bestEffort, reportFailure } from '../util/safe.js';
 import home from '../i18n/ws/home.js';
 import { CATALOG } from './catalog.js';
 import { PLUS_CATS, fileKindOf, plusRows } from './logic/homeWorkTabs.js';
@@ -35,7 +36,7 @@ export default function HomePanePlus({ app }) {
     close(false);
     if (canImport(f.name)) {
       fetch('/api/fs/read?path=' + encodeURIComponent(f.path)).then(r => (r.ok ? r.blob() : null))
-        .then(b => { if (b) { app.importFile(new File([b], f.name, { lastModified: f.mtime }), { preview: true, toProject: true }); app.setState({ tab: 'home', menu: null }); } }).catch(() => {});
+        .then(b => { if (b) { app.importFile(new File([b], f.name, { lastModified: f.mtime }), { preview: true, toProject: true }); app.setState({ tab: 'home', menu: null }); } }).catch(e => reportFailure(app, tr('ws.w1.open_failed', { name: f.name, reason: e && e.message ? e.message : '' }), e));
       return;
     }
     app.wsOpen('F202');
@@ -54,7 +55,7 @@ export default function HomePanePlus({ app }) {
         const sep = l.path.includes('\\') ? '\\' : '/';
         setFiles((l.entries || []).filter(e => !e.dir).slice(0, 24).map(e => ({ name: e.name, path: l.path + sep + e.name, mtime: e.mtime })));
       });
-    }).catch(() => {});
+    }).catch(bestEffort('home +: recent files list is optional'));
   }, [open, desk.local]);
   React.useEffect(() => {
     if (!open) return undefined;
