@@ -111,7 +111,7 @@ try {
   eq((await TA.tokenClient(async () => { throw new Error('offline'); }, A).list()).ok, false, 'no server: a refusal the user can read, not a crash');
 
   console.log('OpenAPI');
-  const live2 = app.routes.map(([m, re]) => m + ' ' + shapeOf(re.source)).sort();
+  const live2 = app.routes.filter(([, re]) => !/agents\\\/cli/.test(re.source)).map(([m, re]) => m + ' ' + shapeOf(re.source)).sort(); // the local-only CLI / fs stubs answer 501 on a hosted server: not part of the hosted API
   const listed = ROUTES.map(r => r.method + ' ' + shapeOf(r.path)).sort();
   eq(listed, live2, 'ROUTES lists exactly the routes the server registers');
   const oa = await call('GET', '/api/openapi.json');

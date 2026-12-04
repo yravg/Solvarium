@@ -119,7 +119,7 @@ export function modelSetupWriteAllowed(req, env = process.env) {
   if (env.SCHEDMATE_FRONT_AUTH === 'accounts') return req.headers['x-solv-admin'] === '1';
   if (env.SCHEDMATE_FRONT_AUTH === 'on') return true;
   const xff = String(req.headers['x-forwarded-for'] || '').split(',').map(s => s.trim()).filter(Boolean);
-  if (!xff.length) return loopbackIp(req.socket && req.socket.remoteAddress); // direct (no proxy): this machine only, never a LAN neighbour
+  if (!xff.length) return (env.SCHEDMATE_DIRECT_PRIVATE === '1' ? privateIp : loopbackIp)(req.socket && req.socket.remoteAddress); // direct: this machine only; in the image (SCHEDMATE_DIRECT_PRIVATE=1) the Docker gateway is private and the port binding is the guard
   return privateIp(xff[xff.length - 1]) && privateIp(req.socket && req.socket.remoteAddress); // behind caddy: deploy.sh binds AUTH_MODE=off to 127.0.0.1
 }
 

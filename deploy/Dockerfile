@@ -101,6 +101,7 @@ LABEL org.opencontainers.image.title="Solvarium" \
       org.opencontainers.image.created="${BUILD_DATE}"
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
+    SCHEDMATE_DIRECT_PRIVATE=1 \
     PORT=33033 \
     SCHEDMATE_APP_DIR=/app \
     SCHEDMATE_DATA_DIR=/data \
