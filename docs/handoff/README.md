@@ -11,7 +11,7 @@ Source code comments that say "HANDOFF.md, '<section>'" mean the section of that
 | [2026-10-w2.md](2026-10-w2.md) | 6-12 Oct |
 | [2026-10-w3.md](2026-10-w3.md) | 13-14 Oct: parity waves, final6, final7, wave 8 (newest) |
 
-Feature handoffs: [feedback-inbox.md](feedback-inbox.md) (F204 Feedback button and inbox), [cpa.md](cpa.md) (Community plugins and agent doors MVP), [extensions-community.md](extensions-community.md) (Extensions, Community channels, zzTakeOff parity), [review-2026-11-03.md](review-2026-11-03.md) (3 Nov review fixes, F58 risk), [alice-parity.md](alice-parity.md), [intelligent-scheduling.md](intelligent-scheduling.md) (BEXEL-style generator).
+Feature handoffs: [clausarium-week-port.md](clausarium-week-port.md) (Clausarium week port, wave 1 done + wave 2 list), [feedback-inbox.md](feedback-inbox.md) (F204 Feedback button and inbox), [cpa.md](cpa.md) (Community plugins and agent doors MVP), [extensions-community.md](extensions-community.md) (Extensions, Community channels, zzTakeOff parity), [review-2026-11-03.md](review-2026-11-03.md) (3 Nov review fixes, F58 risk), [alice-parity.md](alice-parity.md), [intelligent-scheduling.md](intelligent-scheduling.md) (BEXEL-style generator).
 
 ## Section index
 

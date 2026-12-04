@@ -3,7 +3,7 @@
 Solvarium, scheduling and planning software for construction and offshore projects (display brand; code, repo and storage keys keep their old names, see `docs/brand/README-rebrand.md`).
 Long memory: `HANDOFF.md` index, sections in `docs/handoff/`; map `docs/00-START.md` (the previous 87-line STATE.md is archived in docs/handoff/2026-10-w2.md, section "2026-10-12 STATE.md archived before shortening"). Rules: `CLAUDE.md`. Keep this file under 40 lines; replace facts, do not append history.
 
-Updated: 2026-11-15 (Teams sprint S0: tenth header group `teams` / tab `teamchat`, ADR 0010 and 0011, migration `044-teamchat.sql`. Width rule is 80 px a group, all ten from 1,360 px. Detail: docs/handoff/teams-s0.md and docs/teams/.)
+Updated: 2026-12-04 (Clausarium week port wave 1 on main, a84db8183: local-only request rule + 127.0.0.1 bind, AI egress controls, MCP bridge 1.7.0, phone layout < 600 px, header engine chip + theme switch, dark keeps paper colours, Feedback button + F204 inbox. Wave 2 list and continue prompt: docs/handoff/clausarium-week-port.md.)
 Feature tracker (2026-11-02): docs/tracker/features.json, skill solvarium-tracker, https://claude.ai/artifact/CMkG41GEssZgTFM7pZVAAN. Local main and origin/main are merged again at the commit that added this line. :33033 serves main again; Chat tab review moved to :33045. Check the served tree before saying a feature is missing.
 Pre-mortem (2026-11-30): docs/roadmap/premortem-2026-11.md lists how the project fails by May 2027 and the safeguards: wedge and scope freeze by 14 Dec, 3 design partners by 31 Jan, wedge gates by 28 Feb, billing and legal by 31 Mar. Owner decides the wedge.
 Pre-mortem wave (2026-11-30): docs/handoff/premortem.md (state of every safeguard). Bundle 1,342 KB gzip, ratchet 1,347.
