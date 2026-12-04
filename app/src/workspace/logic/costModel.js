@@ -66,7 +66,7 @@ export function addComponent(model, patch = {}) {
   const { id, seq } = nextId(model, 'C');
   const code = patch.code || id;
   if (model.components.some(c => c.code.toLowerCase() === String(code).toLowerCase())) return { ok: false, error: 'component code ' + code + ' is already used' };
-  const c = { id, code, name: patch.name || code, basis: 'fixed', unitCost: 1, quantity: 0, formula: '', discount: 0, capital: false, sched: true, risk: true, calcOvertime: true, doMC: true, system: null, funding: false, currency: '', ...patch, id, code };
+  const c = { name: patch.name || code, basis: 'fixed', unitCost: 1, quantity: 0, formula: '', discount: 0, capital: false, sched: true, risk: true, calcOvertime: true, doMC: true, system: null, funding: false, currency: '', ...patch, id, code };
   return { ok: true, id, model: { ...model, seq, components: [...model.components, c] } };
 }
 export function updateComponent(model, id, patch) {
