@@ -52,6 +52,22 @@ for (const [W, H] of [[1528, 900], [1024, 768]]) {
   if (W === 1528) {
     const side0 = await pg.locator('[data-testid=home-side]').count();
     ok(side0 === 1, 'the side menu is open at this width');
+    const histGeo = await pg.evaluate(() => {
+      const m = document.querySelector('.home-pg')?.getBoundingClientRect();
+      const h = document.querySelector('[data-testid=home-history-pane]')?.getBoundingClientRect();
+      return { ok: !!(m && h && h.left >= m.right - 2 && h.right <= innerWidth + 1 && h.width > 200), left: h ? Math.round(h.left) : 0, mr: m ? Math.round(m.right) : 0 };
+    });
+    ok(histGeo.ok, `Clausarium parity: History panel sits on the right of Home (${histGeo.left} >= ${histGeo.mr})`);
+    ok(await pg.locator('[data-testid=home-hist-project]').count() === 1 && await pg.locator('[data-testid=home-hist-count]').count() === 1, 'History panel has Project scope selector and count');
+    ok(await pg.locator('[data-testid=home-context-pill]').count() === 1 && await pg.locator('[data-testid=home-work-edge-open]').count() === 1, 'Landing hero has context eyebrow pill and right-edge work pane button');
+    await pg.locator('[data-testid=home-hist-close]').click();
+    ok(await pg.locator('[data-testid=home-history-pane]').count() === 0, 'Close hides the right History panel');
+    await pg.locator('[data-testid=home-hist-toggle]').click();
+    ok(await pg.locator('[data-testid=home-history-pane]').count() === 1, 'History toggle reopens the right History panel');
+    ok((await pg.locator('[data-testid=home-cmp-skill]').innerText()).includes('Auto'), 'Skill chip defaults to Skill · Auto');
+    await pg.locator('[data-testid=home-cmp-skill]').click();
+    ok(await pg.locator('[data-testid=hc-sk-auto]').getAttribute('aria-checked') === 'true', 'Skill menu has Auto checked by default');
+    await pg.keyboard.press('Escape');
     await pg.locator('[data-testid^=home-demo-row-]').first().click();
     await pg.waitForFunction(() => window.__wsApp.state.tab === 'dash', null, { timeout: 40000 }).catch(() => {});
     ok(await pg.evaluate(() => window.__wsApp.state.tab) === 'dash', 'a demo row opens the demo on the dashboard');
@@ -155,6 +171,12 @@ for (const [W, H] of [[1528, 900], [1024, 768]]) {
       await pg.evaluate(() => window.__wsApp.setState({ tab: 'home', menu: null }));
       await pg.locator('[data-testid=ws-home-plus]').click();
       ok(await pg.locator('[data-testid=ws-home-plus-pop]').count() === 1 && await pg.locator('[data-testid=ws-home-plus-F85]').count() === 1, 'the + lists screens by their F<n> code');
+      await pg.waitForSelector('[data-testid=ws-home-plus-file]', { timeout: 5000 }).catch(() => {});
+      ok(await pg.locator('[data-testid=ws-home-plus-cat-schedule]').count() === 1 && await pg.locator('[data-testid=ws-home-plus-file]').count() >= 1, '+ picker has category pills and recent files from granted folders');
+      await pg.locator('[data-testid=ws-home-plus-F85]').click();
+      await pg.waitForSelector('[data-testid=hp-sub]', { timeout: 10000 }).catch(() => {});
+      ok(await pg.locator('[data-testid=hp-sub]').count() === 1 && await pg.locator('[data-testid=ws-home-browser]').count() === 1, 'Work Area shows browser-style Row-2 sub-toolbar and Browser action button');
+      await pg.locator('[data-testid=ws-home-plus]').click();
       await pg.locator('[data-testid=ws-home-plus-q]').fill('calendar');
       ok(await pg.locator('[data-testid=ws-home-plus-F03]').count() === 1, 'search finds Calendars (F03)');
       await pg.locator('[data-testid=ws-home-plus-q]').fill('');

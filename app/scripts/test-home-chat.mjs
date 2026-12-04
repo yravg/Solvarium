@@ -232,7 +232,7 @@ eq(chat.en['ws.chat.m_restore'], 'Restore', 'T-CHROME-06: Restore in the row men
 const cmp = src('views/HomeComposer.jsx'), thr = src('views/HomeThread.jsx'), tab = src('views/HomeTab.jsx');
 ok(/from '\.\/chat\/billing\/index\.js'/.test(cmp) && ['BillingSwitch', 'BalanceChip', 'KeyChip', 'GateCard', 'LowBalanceBanner', 'OutOfCredits'].every(x => cmp.includes('<' + x)), 'the composer mounts the billing seams');
 ok(/from '\.\/chat\/agent\/index\.js'/.test(thr) && thr.includes('<AgentRun'), 'the thread mounts AgentRun');
-ok(tab.includes('<SetupBox') && tab.includes('<ChatList'), 'the side menu mounts the chat list and the setup box');
+ok(tab.includes('<SetupBox') && src('views/HomeHistoryPane.jsx').includes('<ChatList'), 'the side menu mounts the setup box and the History pane mounts the chat list');
 ok(src('views/chat/ChatList.jsx').includes('home-chat-m-restore') && src('views/chat/ChatList.jsx').includes("defaultOpen={g.key !== 'archived'}"), 'Archived group starts closed; Restore is on the row menu');
 ok(src('views/AgentTab.jsx').includes('hist-snip') && (src('state/agentChat.js') + src('state/agentChatTurns.js')).includes('lastTurnSnippet'), 'Assist history rows show the last turn');
 ok(/-webkit-line-clamp: 2/.test(src('views/chat/chat.css')) && /-webkit-line-clamp: 2/.test(src('views/agent-page.css')), 'Home and Assist last-turn previews wrap to two lines');

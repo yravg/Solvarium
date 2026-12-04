@@ -42,11 +42,12 @@ export default function SkillMenu({ skill, onSkill }) {
       {extra.link ? <G n="chevr" s={14} /> : null}
     </div>
   );
+  const isAuto = skill === 'auto';
   const on = skillById(skill) ? skill : null;
   return (
     <span className="hc-anchor" ref={wrap}>
-      <button type="button" ref={chip} className={'home-cmp-ch' + (on ? ' on' : '')} aria-haspopup="menu" aria-expanded={open} data-testid="home-cmp-skill" onClick={() => (open ? close() : setOpen(true))}>
-        <Star /><span className="home-cmp-nm">{on ? skillLabel(on) : tr('ws.chat.sk_chip')}</span><G n="chevd" s={14} cls="home-cmp-cv" />
+      <button type="button" ref={chip} className={'home-cmp-ch' + (on || isAuto ? ' on' : '')} aria-haspopup="menu" aria-expanded={open} data-testid="home-cmp-skill" onClick={() => (open ? close() : setOpen(true))}>
+        <Star /><span className="home-cmp-nm">{on ? skillLabel(on) : isAuto ? tr('ws.chat.sk_chip_auto') : tr('ws.chat.sk_chip')}</span><G n="chevd" s={14} cls="home-cmp-cv" />
       </button>
       {open ? (
         <div ref={menu} className={'hc-menu2' + (all ? ' all' : '')} style={above ? { ...above, maxHeight: Math.min(above.maxHeight, all ? 310 : 420) } : undefined} role="menu" tabIndex={-1} aria-label={all ? tr('ws.chat.sk_all_title', { n: PRESETS.length }) : tr('ws.chat.sk_title')} data-testid="hc-skills" onKeyDown={onKey}>
@@ -55,7 +56,8 @@ export default function SkillMenu({ skill, onSkill }) {
             {PRESETS.map(p => item(p.id, skillLabel(p.id), null, { checked: on === p.id }))}
           </> : <>
             <div className="hc-pkh"><span className="hc-cap">{tr('ws.chat.sk_title')}</span></div>
-            {item(null, <>{tr('ws.chat.sk_none')}<span className="hc-dim"> {tr('ws.chat.sk_default')}</span></>, tr('ws.chat.sk_none_sub'), { checked: !on })}
+            {item('auto', <>{tr('ws.chat.sk_auto')}<span className="hc-dim"> {tr('ws.chat.sk_default')}</span></>, tr('ws.chat.sk_auto_sub'), { checked: isAuto })}
+            {item(null, tr('ws.chat.sk_none'), tr('ws.chat.sk_none_sub'), { checked: !on && !isAuto })}
             {SKILL_SHORT.map(id => item(id, skillLabel(id), tr('ws.chat.sk_h_' + id), { checked: on === id }))}
             {item('all', tr('ws.chat.sk_all'), tr('ws.chat.sk_all_sub'), { role: 'menuitem', link: true, onClick: () => setAll(true) })}
           </>}

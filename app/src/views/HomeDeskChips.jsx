@@ -7,7 +7,7 @@ import { cliPickRows } from '../workspace/logic/homeCli.js';
 import { useAbove } from './chat/ModelPicker.jsx';
 import { useDesk, deskJson, mcpOn, setMcpOn, copyText } from './homeDesk.js';
 
-export function LocalCliSection({ clis, agChat, onSetup, close }) {
+export function LocalCliSection({ clis, agChat, onSetup, onOpenCli, close }) {
   const rows = cliPickRows(clis, agChat && agChat.options, agChat && agChat.value, LOGIN_PRESET);
   if (!rows.length) return null;
   const use = (r) => {
@@ -19,10 +19,16 @@ export function LocalCliSection({ clis, agChat, onSetup, close }) {
     <div className="hc-cli" role="group" aria-label={tr('ws.home.od.cli_title')} data-testid="hc-pk-clis">
       <div className="hc-cli-h"><span className="hc-cap">{tr('ws.home.od.cli_title')}</span><span className="hc-cli-n">{tr('ws.home.od.cli_ready', { n: rows.filter(r => r.installed).length })}</span></div>
       {rows.map(r => (
-        <button key={r.id} type="button" className={'hc-cli-r' + (r.active ? ' on' : '')} aria-pressed={r.active} aria-disabled={!r.installed || undefined} data-testid={'hc-pk-cli-' + r.id}
-          title={r.installed ? tr(r.ready ? 'ws.home.od.cli_use' : 'ws.home.od.cli_setup') : tr('ws.home.od.cli_install')} onClick={() => use(r)}>
-          <b>{r.name}</b><i className={'home-strip-pill ' + (r.badge.tone === 'mute' ? '' : r.badge.tone)} data-testid={'hc-pk-cli-badge-' + r.id}>{tr(r.badge.key)}</i>
-        </button>))}
+        <div key={r.id} className="hc-cli-wrap">
+          <button type="button" className={'hc-cli-r' + (r.active ? ' on' : '')} aria-pressed={r.active} aria-disabled={!r.installed || undefined} data-testid={'hc-pk-cli-' + r.id}
+            title={r.installed ? tr(r.ready ? 'ws.home.od.cli_use' : 'ws.home.od.cli_setup') : tr('ws.home.od.cli_install')} onClick={() => use(r)}>
+            <b>{r.name}</b><i className={'home-strip-pill ' + (r.badge.tone === 'mute' ? '' : r.badge.tone)} data-testid={'hc-pk-cli-badge-' + r.id}>{tr(r.badge.key)}</i>
+          </button>
+          {r.installed && onOpenCli ? (
+            <button type="button" className="hc-cli-term" data-testid={'hc-pk-cli-term-' + r.id} title={tr('ws.home.od.cli_term')} aria-label={tr('ws.home.od.cli_term')}
+              onClick={() => { close(false); onOpenCli(r.id); }}><G n="term" s={13} /></button>
+          ) : null}
+        </div>))}
     </div>
   );
 }

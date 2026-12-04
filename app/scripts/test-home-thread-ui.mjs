@@ -116,6 +116,8 @@ for (const dark of [false, true]) {
 {
   const { ctx, pg, errs } = await fresh();
   ok(await count(pg, '[data-testid=home-menubar] [role=tab] svg') >= 4, 'MB: the Home menu tabs carry icons');
+  ok(await count(pg, '[data-testid^=home-panel-]') === 0, 'MB: the menu panel starts collapsed');
+  await pg.locator('[data-testid=home-mt-file]').click(); await pg.waitForTimeout(200);
   ok(await count(pg, '[data-testid^=home-panel-]') === 1, 'MB: the menu panel shows');
   await pg.locator('[data-testid=home-mb-collapse]').click(); await pg.waitForTimeout(200);
   ok(await count(pg, '[data-testid^=home-panel-]') === 0 && await pg.locator('[data-testid=home-mb-collapse]').getAttribute('aria-expanded') === 'false', 'MB: collapse hides the panel (aria-expanded false)');

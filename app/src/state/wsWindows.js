@@ -79,8 +79,15 @@ export const wsWindowActions = {
   // The project changed (or first mount): bring that project's last layout for this user.
   wsLoadFor(key) {
     if (key === this._wsLoadedFor) return;
+    const prev = this.state && this.state.ws;
     this._wsLoadedFor = key;
-    const ws = D.fitToHost(L.loadCurrent(store(), this.wsUser(), key, this.wsKnown()), this.wsHostSize());
+    let ws = D.fitToHost(L.loadCurrent(store(), this.wsUser(), key, this.wsKnown()), this.wsHostSize());
+    const prevHome = prev && this.state && this.state.tab === 'home' && (prev.groups || []).find(g => g.mode === 'dock' && g.zone === 'home' && g.keys.length);
+    if (prevHome && !(ws.groups || []).some(g => g.mode === 'dock' && g.zone === 'home')) {
+      const wins = { ...ws.wins };
+      for (const k of prevHome.keys) if (prev.wins && prev.wins[k]) wins[k] = prev.wins[k];
+      ws = { ...ws, wins, groups: [...ws.groups, { ...prevHome, keys: [...prevHome.keys] }], dock: { ...ws.dock, home: prev.dock && prev.dock.home ? prev.dock.home : ws.dock.home } };
+    }
     this.setState({ ws });
   },
 

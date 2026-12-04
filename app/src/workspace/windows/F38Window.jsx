@@ -80,7 +80,7 @@ export default function F38Window({ api, props }) {
         <div key={f.id} className="c10-card" data-testid={'f38-formula-' + f.id}>
           <h5>{t('ws.f38.f_' + f.id)}</h5>
           {f.lines.map(l => <div key={l} className="c4-mono">{l}</div>)}
-          <div className="c10-filters">{f.links.map(l => <Btn key={l} kind="link" tip="ws.f38.tip_formula_link"onClick={() => document.querySelector('[data-testid="f38-formula-' + l + '"]')?.scrollIntoView({ block: 'nearest' })} tip="ws.f38.tip_formula_link" testid={'f38-link-' + f.id + '-' + l}>{t('ws.f38.f_' + l)}</Btn>)}</div>
+          <div className="c10-filters">{f.links.map(l => <Btn key={l} kind="link" tip="ws.f38.tip_formula_link" onClick={() => document.querySelector('[data-testid="f38-formula-' + l + '"]')?.scrollIntoView({ block: 'nearest' })} testid={'f38-link-' + f.id + '-' + l}>{t('ws.f38.f_' + l)}</Btn>)}</div>
         </div>))}</div>
       <div style={{ marginTop: 8 }} data-testid="f38-example">
         {ex ? t('ws.f38.example', { id: ex.id, dur: ex.dur, es: ex.es == null ? '—' : ex.es, ef: ex.ef == null ? '—' : ex.ef, tf: ex.tf == null ? '—' : ex.tf, cost: ex.cost.toLocaleString('en-US') }) : <span className="c4-muted">{t('ws.f38.example_none')}</span>}

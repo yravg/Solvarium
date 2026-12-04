@@ -8,6 +8,7 @@ import * as D from './logic/dock.js';
 import * as SH from './logic/shell.js';
 import { tr, addStrings } from '../i18n/index.js';
 import * as HP from './logic/homePane.js';
+import { tabKindBadge, clampSplitWidth } from './logic/homeWorkTabs.js';
 import hubStrings from '../i18n/ws/hub.js';
 import LazyWindow from './LazyWindow.jsx';
 import { isFocusTab } from './logic/focusTabs.js';
@@ -24,6 +25,7 @@ import { runAct } from './shell/barActions.js';
 const HomePanePlus = React.lazy(() => import('./HomePanePlus.jsx')); // HOD-023: loads with the first work pane
 import { getPanels, toggleMaximise } from './logic/panels.js';
 import * as HN from './logic/headerNav.js';
+import { openDemoProject } from '../projects/demo.js';
 import { onRuntimeChange } from './registry.js';
 import { watchEngineRules } from '../plugins/engineList.js';
 
@@ -57,13 +59,37 @@ function DockMenu({ app, g, onClose }) {
 }
 
 // home-hub HUB-007: on Home, a feature that works on a schedule shows why it is empty instead of the built-in sample
-const needsOpen = (app, id) => HP.showsNeeds(app.wsFeature(id), app.state && app.state.datasetKey);
+const needsOpen = (app, id) => HP.showsNeeds(app.wsFeature(id), app.state && app.state.datasetKey, app.project);
 function NeedsSchedule({ app, name, id }) {
+  const [busy, setBusy] = useState(false);
+  const rows = (app.state && app.state.projRows ? app.state.projRows : []).slice(0, 3);
+  const reopen = (ok) => { if (ok && app.wsOpen) setTimeout(() => app.wsOpen(id), 80); };
+  const useDemo = () => {
+    if (busy) return;
+    setBusy(true);
+    openDemoProject(app, { key: 'demo-riv' }).then(reopen).finally(() => setBusy(false));
+  };
+  const openRow = (p) => {
+    if (busy || !app.projOpen) return;
+    setBusy(true);
+    Promise.resolve(app.projOpen(p)).then(reopen).finally(() => setBusy(false));
+  };
   return (
     <div className="ws-needs" role="status" data-testid={'ws-needs-' + id}>
       <b>{tr('ws.hub.needs_title')}</b>
       <span>{tr('ws.hub.needs_text', { name })}</span>
-      <button type="button" className="btn sm" data-testid={'ws-needs-open-' + id} onClick={() => app.setState({ tab: 'projects', menu: null })}>{tr('ws.hub.needs_open')}</button>
+      <div className="ws-needs-act">
+        <button type="button" className="btn primary sm" data-testid={'ws-needs-demo-' + id} disabled={busy} onClick={useDemo}>{busy ? tr('ws.hub.needs_loading') : tr('ws.hub.needs_demo')}</button>
+        <button type="button" className="btn sm" data-testid={'ws-needs-open-' + id} onClick={() => app.setState({ tab: 'projects', menu: null })}>{tr('ws.hub.needs_open')}</button>
+      </div>
+      {rows.length ? (
+        <div className="ws-needs-rec">
+          <small>{tr('ws.hub.needs_recent')}</small>
+          <div className="ws-needs-list">
+            {rows.map(p => <button key={p.id} type="button" className="btn ghost sm" data-testid={'ws-needs-proj-' + p.id} disabled={busy} onClick={() => openRow(p)}>{p.name}</button>)}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -78,13 +104,32 @@ function paneKey(app, g, e) {
   else if (r.composer) focusComposer();
 }
 
+const HP_VIEWS = [['full', 0], ['1280', 1280], ['820', 820], ['390', 390]];
+const HP_ZOOMS = [75, 100, 125];
+
+const F203_TAB = {
+  gantt: { tag: 'GANTT', tone: 'scr', lbl: 'ws.home.od.view_gantt_full' },
+  data: { tag: 'TABLE', tone: 'scr', lbl: 'ws.home.od.view_data_full' },
+  dash: { tag: 'DASH', tone: 'scr', lbl: 'ws.home.od.view_dash_full' },
+  sim: { tag: 'SIM', tone: 'scr', lbl: 'ws.home.od.view_sim_full' },
+};
+
 function WinFrame({ app, ws, g, style, cls = '', strip = true, dragging, onTitleDown, grips }) {
   const [menu, setMenu] = useState(false);
+  const [hpView, setHpView] = useState('full');
+  const [hpZoom, setHpZoom] = useState(100);
   const focused = g.keys.includes(ws.focus);
   const api = app.wsApi();
-  const name = (k) => app.wsFeatureName(ws.wins[k].id);
+  const f203v = app.state && app.state.f203View && F203_TAB[app.state.f203View];
+  const name = (k) => (ws.wins[k].id === 'F203' && f203v ? tr(f203v.lbl) : app.wsFeatureName(ws.wins[k].id));
   const act = ws.wins[g.active];
-  const many = strip && g.keys.length > 1;
+  const isHome = g.zone === 'home';
+  const many = strip && (g.keys.length > 1 || isHome);
+  const showSub = isHome && act && act.id !== 'F202' && act.id !== 'F203';
+  const vpW = (HP_VIEWS.find(v => v[0] === hpView) || HP_VIEWS[0])[1], zf = hpZoom / 100;
+  const stageStyle = showSub && (vpW || hpZoom !== 100)
+    ? { width: vpW ? vpW + 'px' : (100 / zf) + '%', height: (100 / zf) + '%', transform: 'scale(' + zf + ')', transformOrigin: '0 0' }
+    : undefined;
   const btn = (testid, label, icon, onClick, x) => (
     <button type="button" className={'ws-tbtn' + (x ? ' x' : '')} data-testid={testid + '-' + g.active} title={label} aria-label={label} onClick={onClick}><Icon n={icon} s={13} /></button>
   );
@@ -96,21 +141,26 @@ function WinFrame({ app, ws, g, style, cls = '', strip = true, dragging, onTitle
         <span className="grip" />
         {many ? (
           <div className="ws-tabs" role="tablist">
-            {g.keys.map(k => (
-              <button type="button" key={k} role="tab" className="ws-tab" aria-selected={k === g.active ? 'true' : 'false'} data-testid={'ws-tab-' + k}
-                onClick={() => app.wsSetActive(g.gid, k)} onPointerDown={e => { e.stopPropagation(); onTitleDown(e, g, k); }}
-                onAuxClick={e => { if (e.button === 1) { e.preventDefault(); app.wsClose(k); } }} onMouseDown={e => { if (e.button === 1) e.preventDefault(); }}
-                onKeyDown={g.zone === 'home' ? e => paneKey(app, g, e) : undefined}>
-                <span className="lbl">{name(k)}</span>
-                <span className="tx" title={tr('ws.win.close_tab', { name: name(k) })} onClick={e => { e.stopPropagation(); app.wsClose(k); }} onPointerDown={e => e.stopPropagation()}>×</span>
-              </button>
-            ))}
+            {g.keys.map(k => {
+              const b = isHome ? (ws.wins[k].id === 'F203' && f203v ? { tag: f203v.tag, tone: f203v.tone } : tabKindBadge(ws.wins[k].id)) : null;
+              return (
+                <button type="button" key={k} role="tab" className={'ws-tab' + (isHome && ws.wins[k].id === 'F202' ? ' is-pinned' : '')} aria-selected={k === g.active ? 'true' : 'false'} data-testid={'ws-tab-' + k}
+                  onClick={() => app.wsSetActive(g.gid, k)} onPointerDown={e => { e.stopPropagation(); onTitleDown(e, g, k); }}
+                  onAuxClick={e => { if (e.button === 1) { e.preventDefault(); app.wsClose(k); } }} onMouseDown={e => { if (e.button === 1) e.preventDefault(); }}
+                  onKeyDown={isHome ? e => paneKey(app, g, e) : undefined}>
+                  {b ? <span className={'hp-kind is-' + b.tone}>{b.tag}</span> : null}
+                  <span className="lbl">{name(k)}</span>
+                  <span className="tx" title={tr('ws.win.close_tab', { name: name(k) })} onClick={e => { e.stopPropagation(); app.wsClose(k); }} onPointerDown={e => e.stopPropagation()}>×</span>
+                </button>
+              );
+            })}
           </div>
         ) : (
           <><span className="nm">{name(g.active)}</span><span className="fid">{act.id}</span></>
         )}
-        {g.zone === 'home' ? <React.Suspense fallback={null}><HomePanePlus app={app} /></React.Suspense> : null}
+        {isHome ? <React.Suspense fallback={null}><HomePanePlus app={app} /></React.Suspense> : null}
         <span className="sp" />
+        {isHome ? <button type="button" className="hp-act-btn" data-testid="ws-home-browser" title={tr('ws.home.od.pane_browser_tip')} onClick={() => app.wsOpen('F203')}>{tr('ws.home.od.pane_browser')}</button> : null}
         <FavStar app={app} item={act.id} name={name(g.active)} testid={'ws-fav-star-' + g.active} />
         <div style={{ position: 'relative', display: 'flex' }}>
           <button type="button" className="ws-tbtn txt" data-testid={'ws-dock-' + g.active} aria-haspopup="menu" aria-expanded={menu ? 'true' : 'false'} title={tr('ws.win.dock')} aria-label={tr('ws.win.dock')} onClick={() => setMenu(m => !m)}>
@@ -118,15 +168,27 @@ function WinFrame({ app, ws, g, style, cls = '', strip = true, dragging, onTitle
           </button>
           {menu ? <DockMenu app={app} g={g} onClose={() => setMenu(false)} /> : null}
         </div>
-        {g.mode === 'dock' && !g.max ? btn('ws-float', tr('ws.win.float'), 'float', () => (g.zone === 'home' ? app.wsFloat(g.active) : app.wsDrop(g.gid, { kind: 'float' }))) : null}
+        {g.mode === 'dock' && !g.max ? btn('ws-float', isHome ? tr('ws.home.od.pane_popout') : tr('ws.win.float'), 'float', () => (g.zone === 'home' ? app.wsFloat(g.active) : app.wsDrop(g.gid, { kind: 'float' }))) : null}
         {g.mode === 'float' && !g.max ? btn('ws-min', tr('ws.win.minimise'), 'min', () => app.wsMin(g.gid, true)) : null}
         {btn('ws-max', g.max ? tr('ws.win.restore') : tr('ws.win.maximise'), g.max ? 'restore' : 'max', () => app.wsToggleMax(g.gid))}
         {btn('ws-close', tr('ws.win.close'), 'close', () => app.wsClose(g.active), true)}
       </div>
-      <div className="ws-body">
+      {showSub ? (
+        <div className="hp-sub" data-testid="hp-sub">
+          <span className="hp-route"><i className="hp-kind is-scr">{act.id}</i>{name(g.active)}</span>
+          <span className="hp-sub-sp" />
+          <span className="home-seg" role="group" aria-label={tr('ws.home.od.web_view')}>
+            {HP_VIEWS.map(([k]) => <button key={k} type="button" aria-pressed={hpView === k} data-testid={'hp-view-' + k} onClick={() => setHpView(k)}>{k === 'full' ? tr('ws.home.od.web_full') : k}</button>)}
+          </span>
+          <span className="home-seg" role="group" aria-label={tr('ws.home.od.web_zoom')}>
+            {HP_ZOOMS.map(k => <button key={k} type="button" aria-pressed={hpZoom === k} data-testid={'hp-zoom-' + k} onClick={() => setHpZoom(k)}>{k}%</button>)}
+          </span>
+        </div>
+      ) : null}
+      <div className={'ws-body' + (stageStyle ? ' hp-scaled' : '')}>
         {g.keys.map(k => (
-          <div className="ws-pane" key={k} hidden={k !== g.active} data-testid={'ws-pane-' + k}>
-            {g.zone === 'home' && needsOpen(app, ws.wins[k].id) ? <NeedsSchedule app={app} name={name(k)} id={ws.wins[k].id} /> : <LazyWindow feature={app.wsFeature(ws.wins[k].id)} api={api} props={ws.wins[k].props}
+          <div className="ws-pane" key={k} hidden={k !== g.active} data-testid={'ws-pane-' + k} style={k === g.active ? stageStyle : undefined}>
+            {isHome && needsOpen(app, ws.wins[k].id) ? <NeedsSchedule app={app} name={name(k)} id={ws.wins[k].id} /> : <LazyWindow feature={app.wsFeature(ws.wins[k].id)} api={api} props={ws.wins[k].props}
               win={{ key: k, id: ws.wins[k].id, gid: g.gid, mode: g.max ? 'max' : g.mode, zone: g.zone, focused: ws.focus === k, active: k === g.active }}
               close={() => app.wsClose(k)} />}
           </div>
@@ -163,7 +225,8 @@ function HomePaneDock({ app, g, width, hostW, frame, onSplitDown }) {
       {over ? <button type="button" className="ws-scrim" data-testid="ws-home-scrim" aria-label={tr('ws.hub.close_scrim')} onClick={shut} /> : null}
       <div className={'ws-dock hpane' + (over ? ' ovl' : '')} style={{ width: w }} data-testid="ws-dock-home" data-overlay={over ? '1' : '0'} role="complementary" aria-label={tr('ws.hub.pane')}
         onKeyDown={e => { if (e.key === 'Escape' && !SH.escOwned(e.target)) { e.preventDefault(); e.stopPropagation(); if (over) shut(); else focusComposer(); } }}>
-        <div className="ws-split" onPointerDown={e => onSplitDown(e, 'home')} />
+        <div className="ws-split" data-testid="ws-home-split" onPointerDown={e => onSplitDown(e, 'home')}
+          onDoubleClick={() => app.wsDockSize('home', clampSplitWidth(Math.round((hostW || window.innerWidth) * 0.58), hostW || window.innerWidth))} />
         {frame(g)}
         <button type="button" className="ws-tbtn ws-home-hide" data-testid="ws-home-hide" aria-expanded="true" title={tr('ws.hub.hide')} aria-label={tr('ws.hub.hide')} onClick={shut}><Icon n="right" s={13} /></button>
       </div>
@@ -176,7 +239,7 @@ export default function WindowHost({ app, v, children }) {
   const [drag, setDrag] = useState(null);
   const [split, setSplit] = useState(null);
   const dragRef = useRef(null); // the live drag (source of truth); `drag` state only re-renders the preview
-  const vRef = useRef(v); vRef.current = v;
+  const vRef = useRef(v); vRef.current = v; app._wsLastV = v;
   const listeners = useRef(null);
   if (!app._wsFeatureList) app.wsSetFeatureList(FEATURES);
   // dev server only: UI tests register temporary descriptors (scripts/test-ws-w1-ui.mjs); never in a build
@@ -392,7 +455,7 @@ export default function WindowHost({ app, v, children }) {
     dragRef.current = { kind: 'split' };
     track((ev) => {
       px = zone === 'left' ? base + (ev.clientX - sx) : zone === 'right' || zone === 'home' ? base - (ev.clientX - sx) : base - (ev.clientY - sy);
-      px = Math.max(D.DOCK_MIN, px);
+      px = zone === 'home' ? clampSplitWidth(px, box ? box.width : window.innerWidth) : Math.max(D.DOCK_MIN, px);
       setSplit({ zone, px });
     }, () => { endDrag(); dragRef.current = null; app.wsDockSize(zone, px); });
   };

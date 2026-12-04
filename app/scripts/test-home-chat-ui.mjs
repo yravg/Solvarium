@@ -63,7 +63,7 @@ const box = (pg, sel) => pg.locator(sel).first().boundingBox();
   await pg.locator('[data-testid=home-cmp-text]').fill('');
   // skill
   await pg.locator('[data-testid=home-cmp-skill]').click();
-  ok(await count(pg, '[data-testid=hc-skills] [role=menuitemradio]') === 6 && await count(pg, '[data-testid=hc-sk-all]') === 1, 'CHS-030: No skill, five skills, All skills…');
+  ok(await count(pg, '[data-testid=hc-skills] [role=menuitemradio]') === 7 && await count(pg, '[data-testid=hc-sk-all]') === 1, 'CHS-030: Auto, No skill, five skills, All skills…');
   const sk = await box(pg, '[data-testid=hc-skills]'), skc = await box(pg, '[data-testid=home-cmp-skill]');
   ok(sk && skc && sk.y + sk.height <= skc.y + 1, 'the skill menu opens above its chip');
   await pg.locator('[data-testid=hc-sk-all]').click();
@@ -144,7 +144,8 @@ const box = (pg, sel) => pg.locator(sel).first().boundingBox();
   await pg.waitForTimeout(8600);
   ok(await pg.evaluate(() => !window.__wsApp.sessions.get('c4')) && await count(pg, '[data-testid=home-chat-undo-toast]') === 0, 'after 8 s the session is removed from the store');
   // New chat stays on Home
-  await pg.locator('[data-testid=home-side-new-chat]').click(); await pg.waitForTimeout(300);
+  if (!(await count(pg, '[data-testid=home-history-pane]'))) { await pg.locator('[data-testid=home-hist-toggle]').click(); await pg.waitForTimeout(200); } // the chat list lives in the History pane (a Files pane hides it below 1440 px); its header holds New chat
+  await pg.locator('[data-testid=home-hist-new]').click(); await pg.waitForTimeout(300);
   ok(await pg.evaluate(() => window.__wsApp.state.tab) === 'home' && await count(pg, '[data-testid=home-thread]') === 0 && await count(pg, '[data-testid=home-greeting]') === 1, 'CHS-002: New chat starts fresh and stays on Home');
   // folded groups: Schedules, Today, Places
   ok(await pg.locator('[data-testid=home-side-fold-schedules]').getAttribute('aria-expanded') === 'true', 'Schedules starts open');
