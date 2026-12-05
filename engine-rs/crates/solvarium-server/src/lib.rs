@@ -30,6 +30,7 @@ pub mod mail;
 pub mod migrate;
 pub mod ops;
 pub mod outbound;
+pub mod people;
 pub mod pipeline;
 pub mod plans;
 pub mod publicapi;

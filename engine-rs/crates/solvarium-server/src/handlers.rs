@@ -409,6 +409,8 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
         Port::Store(op) => crate::routes::publicstore::answer(app, op, ctx, m).await?,
         Port::Tenant(op) => crate::routes::tenanthost::answer(app, op, ctx, m).await?,
         Port::Feedback(op) => crate::feedback::answer(app, op, ctx, m).await?,
+        Port::Skills(op) => crate::routes::skills::answer(app, op, ctx, m).await?,
+        Port::People(op) => crate::people::answer(app, op, ctx, m).await?,
         p @ (Port::ChatMe
         | Port::ChatMePut
         | Port::ChatModels
@@ -430,6 +432,7 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
         | Port::AiSetupTest
         | Port::AiUsage
         | Port::AiChat) => crate::routes::ai::answer(app, p, ctx).await?,
+        Port::PageAgentStep => crate::routes::pageagent::answer(app, ctx).await?,
         Port::RecreateLink => crate::routes::linksnap::answer(app, ctx).await?,
         Port::ReportsPdf => crate::routes::pdf::answer(app, ctx, m).await?,
         Port::Scripts(op) => crate::routes::scripts::answer(app, op, ctx, m).await?,

@@ -330,14 +330,8 @@ export default function HomeTab({ app, v }) {
           {!paneOpen && app.wsOpen ? (
             <button type="button" className="home-work-edge" data-testid="home-work-edge-open" title={tr('ws.home.od.open_workpane_tip')} aria-label={tr('ws.home.od.open_workpane_tip')} onClick={openWorkPane}>◫</button>
           ) : null}
-          {thread ? (
-            <div className="home-thr-split" data-testid="home-thread">
-              {col}
-            </div>
-          ) : <>
-            <HomeSuggest app={app} v={v} open={open} ask={(q) => { if (askRef.current) askRef.current(q); }} />
-            {col}
-          </>}
+          {thread ? null : <HomeSuggest app={app} v={v} open={open} ask={(q) => { if (askRef.current) askRef.current(q); }} />}
+          <div className={thread ? 'home-thr-split' : 'home-thr-none'} data-testid={thread ? 'home-thread' : undefined}>{col}</div>
         </main>
         {showHist ? <HomeHistoryPane app={app} v={v} defaultOpen={histDef} onToggleDefault={toggleHistDefault} onClose={closeHist} onChat={() => setThreadOn(true)} onNewChat={leave} /> : null}
       </div>

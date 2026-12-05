@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { folderLibrary } from './library.mjs';
 import { modelSetup } from './modelsetup.mjs';
 import { cliPty } from './cliPty.mjs';
+import { cliModels } from './cliModels.mjs';
 import { storageTargets } from './storagetargets.mjs';
 import { recordSync } from './recordsync.mjs';
 import { webViewer } from './webviewer.mjs';
@@ -25,7 +26,7 @@ const dropLocalData = {
 };
 
 // the /api prefixes server/index.mjs answers; the rest of /api (model setup, library, storage targets, web viewer, mcp) stays with the plugins above
-const API_PREFIXES = ['auth', 'orgs', 'v1', 'triggers', 'challenge', 'ops', 'ai', 'openapi', 'licence', 'webhooks', 'tenant', 'store', 'community', 'alerts', 'feedback'];
+const API_PREFIXES = ['auth', 'orgs', 'v1', 'triggers', 'challenge', 'ops', 'ai', 'openapi', 'licence', 'webhooks', 'tenant', 'store', 'community', 'alerts', 'feedback', 'admin'];
 const apiProxy = (target) => ({
   ['^/api/(' + API_PREFIXES.join('|') + ')(/|$|\\?)']: {
     target,
@@ -34,7 +35,7 @@ const apiProxy = (target) => ({
 });
 
 export default defineConfig({
-  plugins: [react(), dropLocalData, folderLibrary, recordSync, modelSetup, cliPty, storageTargets, webViewer, perfHtml(single), previewCache],
+  plugins: [react(), dropLocalData, folderLibrary, recordSync, modelSetup, cliModels, cliPty, storageTargets, webViewer, perfHtml(single), previewCache],
   resolve: { alias: perfAliases(single) },
   // T-11-02: the footer shows the deployed version and commit.
   define: { __SM_VERSION__: JSON.stringify(info.version), __SM_COMMIT__: JSON.stringify(info.commit) },

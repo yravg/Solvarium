@@ -1,0 +1,15 @@
+/* Home composer @mentions picker and attached-file chips (HomeMentions.jsx). Tokens only. */
+.hm-att { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px 0; min-width: 0; }
+.hm-att-list { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.hm-att-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; height: 28px; padding: 0 4px 0 8px; border-radius: var(--radius-m); box-shadow: 0 0 0 1px var(--line-2); color: var(--text); background: var(--accent-soft); font-size: .92em; }
+.hm-att-chip b { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hm-att-x { display: inline-grid; place-items: center; width: 22px; height: 22px; border: 0; border-radius: var(--radius-s); background: transparent; color: var(--muted); cursor: pointer; }
+.hm-att-x:hover, .hm-att-x:focus-visible { background: var(--surface); color: var(--text); }
+.hm-att-note { margin: 0; color: var(--text-2); font-size: .9em; }
+.hm-men-host { position: relative; height: 0; }
+.hm-men { position: absolute; left: 8px; right: 8px; bottom: 6px; z-index: 6; margin: 0; padding: 6px; list-style: none; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--radius-m); box-shadow: var(--shadow-pop); max-height: 280px; overflow-y: auto; }
+.hm-men-row { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 8px; border-radius: var(--radius-s); color: var(--text); cursor: pointer; }
+.hm-men-row[aria-selected="true"], .hm-men-row:hover { background: var(--accent-soft); }
+.hm-men-name { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hm-men-path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-family: var(--font-code); font-size: .85em; direction: rtl; text-align: left; }
+.hm-men-empty { padding: 6px 8px; color: var(--muted); }

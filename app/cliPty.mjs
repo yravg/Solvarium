@@ -4,6 +4,7 @@ import { existsSync, readFileSync, writeFileSync, renameSync, statSync, realpath
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isHostOwner } from './claudeCli.mjs';
+import { readPicks } from './cliModels.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const MAX_BODY = 128 * 1024;
@@ -139,7 +140,7 @@ function readJson(req) {
 
 const int = (v) => (Number.isFinite(Number(v)) ? Math.max(0, Math.trunc(Number(v))) : 0);
 
-export function cliPtyMiddleware({ bridge = null, bin = sidecarPath(), owner = isHostOwner, makeBridge = createPtyBridge, grants = grantStore(), pick = pickFolder, mcp = mcpInfo } = {}) {
+export function cliPtyMiddleware({ bridge = null, bin = sidecarPath(), owner = isHostOwner, makeBridge = createPtyBridge, grants = grantStore(), pick = pickFolder, mcp = mcpInfo, picks = readPicks } = {}) {
   let br = bridge;
   return async (req, res, next) => {
     const url = new URL(req.url || '/', 'http://local');
@@ -201,7 +202,12 @@ export function cliPtyMiddleware({ bridge = null, bin = sidecarPath(), owner = i
     if (p === '/api/agents/cli/sessions' && req.method === 'POST') {
       const cwd = String(body.cwd || '');
       if (cwd && !insideGrant(cwd, grants.list().map(g => g.path))) return send(403, { error: 'The working folder must be a granted folder.' });
-      return reply(await br.request('spawn', { cli: String(body.cli || ''), cwd, rows: int(body.rows), cols: int(body.cols), mcp: body.mcp === true }));
+      const cli = String(body.cli || ''), model = picks()[cli];
+      const addDirs = Array.isArray(body.addDirs) ? [...new Set(body.addDirs.map(String))].slice(0, 8) : []; // granted folders the CLI may also read (@mentions)
+      const gp = grants.list().map(g => g.path), outDir = addDirs.find(d => !insideGrant(d, gp));
+      if (outDir !== undefined) return send(403, { error: 'Every extra folder must be a granted folder.' });
+      const extra = addDirs.map(d => insideGrant(d, gp).real);
+      return reply(await br.request('spawn', { cli, cwd, rows: int(body.rows), cols: int(body.cols), mcp: body.mcp === true, ...(typeof model === 'string' ? { model } : {}), ...(extra.length ? { addDirs: extra } : {}) }));
     }
     if (!m) return send(404, { error: 'not found' });
     const sid = m[1], action = m[3] || '';

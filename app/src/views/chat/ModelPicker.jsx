@@ -72,7 +72,7 @@ export default function ModelPicker({ models, online, mode, byok, max, pick, onL
   const ch = H.modelChip(pick, models);
   const above = useAbove(open, chip, 470);
   const close = (focus = true) => { setOpen(false); setQ(''); setLock(null); setBlocked(false); if (focus && chip.current) chip.current.focus(); };
-  React.useEffect(() => { if (open && input.current) input.current.focus(); }, [open]);
+  React.useEffect(() => { if (open && input.current) input.current.focus({ preventScroll: true }); }, [open]);
   React.useEffect(() => { setAct(0); }, [q, pick.compare]);
   React.useEffect(() => {
     if (!open) return undefined;

@@ -140,6 +140,7 @@ const wait = (pg, sel) => pg.waitForSelector(sel, { timeout: 15000 }).catch(() =
 // ---- the Home menu bar folds on the room Home gets, not on the window width (pane and side menu open at 1280 px)
 {
   const { ctx, pg, errs } = await fresh(1280, 900);
+  await pg.locator('[data-testid=home-mt-file]').click(); // the menu panel starts folded (Home parity pass); a tab opens it
   await pg.evaluate(() => window.__wsApp.wsOpen('F85')); await wait(pg, '[data-testid=ws-dock-home]'); await pg.waitForTimeout(800);
   if (!(await count(pg, '[data-testid=home-side]'))) await pg.locator('[data-testid=home-side-toggle]').click();
   await pg.waitForTimeout(500);
@@ -170,6 +171,9 @@ const wait = (pg, sel) => pg.waitForSelector(sel, { timeout: 15000 }).catch(() =
 // ---- no schedule open (HUB-007)
 {
   const { ctx, pg, errs } = await fresh(1600, 1000, { demo: false });
+  await pg.evaluate(() => window.__wsApp.wsOpen('F85')); await wait(pg, '[data-testid=ws-dock-home]'); await pg.waitForTimeout(800);
+  ok(await count(pg, '[data-testid=ws-needs-F85]') === 0, 'HOME-WORKAREA-RULES 1: the built-in sample counts as the open schedule');
+  await pg.evaluate(() => { const a = window.__wsApp; a.wsClose('F85'); let kept = a.project; Object.defineProperty(a, 'project', { configurable: true, get: () => ({ ...kept, activities: [] }), set: (x) => { kept = x; } }); a.setState({}); }); // no schedule open: no activities
   await pg.evaluate(() => window.__wsApp.wsOpen('F85')); await wait(pg, '[data-testid=ws-needs-F85]');
   ok(await count(pg, '[data-testid=ws-dock-home] [data-testid=ws-needs-F85]') === 1, 'HUB-007: with no schedule open, SolvaHealth says it needs one');
   ok(await count(pg, '[data-testid=ws-needs-open-F85]') === 1, 'with Open a schedule');

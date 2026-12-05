@@ -99,7 +99,7 @@ export default function HomeCliTerminal({ app, scheduleName, initialCli, onRunni
           <Select value={cwd} onChange={e => setCwd(e.target.value)} aria-label={tr('ws.home.od.term_cwd')} data-testid="hct-cwd">
             <option value="">{tr('ws.home.od.term_home')}</option>{grants.map(g => <option key={g.path} value={g.path}>{g.path}</option>)}
           </Select></span>
-        <button type="button" className="home-strip-btn pri" disabled={t.busy || !cli} data-testid="hct-new" onClick={() => t.start(cli, cwd)}>{tr(t.sessions.length ? 'ws.home.od.term_new' : 'ws.home.od.term_start')}</button>
+        <button type="button" className="home-strip-btn pri" disabled={t.busy || !cli} data-testid="hct-new" onClick={() => t.start(cli, cwd, grants.map(g => g.path).filter(g => g !== cwd))}>{tr(t.sessions.length ? 'ws.home.od.term_new' : 'ws.home.od.term_start')}</button>
       </div>
       {t.cur ? <p className="hct-path" data-testid="hct-path" title={t.cur.cwd}><G n="folder" s={12} />{t.cur.cwd}</p> : null}
       {running ? <div className="hct-chips" role="group" aria-label={tr('ws.home.od.term_chips')}>

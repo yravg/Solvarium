@@ -1,0 +1,13 @@
+/* F205 People & Access and the status-bar person chip: layout only; colours and sizes come from the design tokens. */
+.pa { display: grid; gap: 8px; padding: 12px; align-content: start; min-width: 0; }
+.pa-muted { color: var(--muted); }
+.pa-line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+.pa-end { justify-content: flex-end; padding-top: 6px; }
+.pa-nowrap { white-space: nowrap; }
+.pa-scroll { overflow-x: auto; max-width: 100%; }
+.pa-person { display: grid; gap: 8px; min-width: 0; }
+.pa-box { display: grid; gap: 6px; border: 1px solid var(--line); border-radius: var(--radius-s); padding: 8px; margin: 0; min-width: 0; }
+.pa-checks { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.pa-chip { position: relative; display: inline-flex; align-items: center; gap: 4px; max-width: 220px; min-width: 0; }
+.pa-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pa-menu { position: fixed; z-index: 2147482000; white-space: nowrap; background: var(--surface); color: var(--text); box-shadow: var(--shadow-pop); }

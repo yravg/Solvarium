@@ -1738,5 +1738,7 @@ export const CATALOG = [
   "stories": 1,
   "cluster": "com"
  },
- { "id": "F204", "name": "Feedback inbox: notes sent from the Feedback button with their pinned elements, status and export", "short": "Feedback", "category": "help", "tier": 3, "stories": 1, "cluster": "w1" }
+ { "id": "F204", "name": "Feedback inbox: notes sent from the Feedback button with their pinned elements, status and export", "short": "Feedback", "category": "help", "tier": 3, "stories": 1, "cluster": "w1" },
+ { "id": "F206", "name": "Skills: every assistant skill, which ones Auto may pick, last used dates, own skills, and health (copies, unused, broken groups)", "short": "Skills", "category": "automation", "tier": 3, "stories": 1, "cluster": "w2" },
+ { "id": "F205", "name": "People & Access: people, roles, last sign-in, projects granted, per-member AI access and the 90-day access log (owners and server admins)", "short": "People & Access", "category": "automation", "tier": 3, "stories": 1, "cluster": "w2" }
 ];

@@ -23,11 +23,16 @@ import { bestEffort } from '../util/safe.js';
 import { listAsk, listReply } from '../io/activityList.js';
 import { localToday } from '../io/readSchedule.js';
 import { mergeIntent } from '../agent/filesChat.js';
+import { loadTurns } from '../state/agentTurnsLoader.js';
 import { useChatShell } from './chat/useChatShell.js';
 import ModelPicker from './chat/ModelPicker.jsx';
-import SkillMenu from './chat/SkillMenu.jsx';
+import ModelSection from './chat/ModelChooser.jsx';
+import SkillMenu, { useSkillStore } from './chat/SkillMenu.jsx';
+import { prepareAuto, skillsPrompt } from './chat/skillStore.js';
 import { LocalCliSection, FolderPick, SolvMcpChip } from './HomeDeskChips.jsx';
 import { useDesk } from './homeDesk.js';
+import { useAttach, FileChips, MentionList } from './HomeMentions.jsx';
+import * as M from '../workspace/logic/chatMentions.js';
 import { persistRun } from './chat/CompareColumns.jsx';
 import { BillingSwitch, BalanceChip, KeyChip, GateCard, LowBalanceBanner, OutOfCredits, PlansSheet, KeySheet, TopUpSheet, WalletSheet } from './chat/billing/index.js';
 import './chat/chat.css';
@@ -126,8 +131,10 @@ export default function HomeComposer({ app, v, top, onSent, onOpenCli, askRef, o
   const fileRef = React.useRef(null), slash = React.useRef(null);
   const shell = useChatShell(), online = shell.status === 'online', pick = shell.pick;
   const desk = useDesk(); // HOD-010: Local CLIs, folder grants and solv.* MCP only on the local desk
+  const att = useAttach(desk.local), txRef = React.useRef(null); // @mentions (local desk) and files sent with the message (HomeMentions.jsx)
   const api = React.useMemo(() => makeApi(app), [app]);
-  const [skill, setSkill] = React.useState('auto'), [web, setWeb] = React.useState(false);
+  const sending = React.useRef(false);
+  const [skill, setSkill] = React.useState('auto'), [web, setWeb] = React.useState(false); const used = useSkillStore().line, sentSkills = React.useRef([]); // F206: the "Skills used" line of the last send (skillStore); the skills of the last server turn, resent as they were by a credits-once retry
   const [gate, setGate] = React.useState(null), [sheet, setSheet] = React.useState(null), [live, setLive] = React.useState(null); // live: the server turn on its way
   const models = online ? shell.models : H.localModels(v.agChat);
   const server = online && (pick.compare || (!!pick.model && pick.model !== 'auto' && !String(pick.model).startsWith('local:'))); // this turn streams from the server
@@ -144,7 +151,7 @@ export default function HomeComposer({ app, v, top, onSent, onOpenCli, askRef, o
 
   const sendServer = async (q, o = {}) => { // a chosen model or Compare: POST turn, columns stream into the session (CH03)
     const turnId = uid(), sessionId = app.state.agent.sessionId, ids = pick.compare ? pick.sel.slice() : [pick.model], mode = o.mode || shell.mode;
-    const body = { turnId, sessionId: sessionId || turnId, mode, models: ids, skill: pick.compare || skill === 'auto' ? null : skill, webSearch: !pick.compare && webLive && web, messages: H.turnMessages(app.state.agent.msgs, q), attachments: [] }; // the references go in the turn context (chat/digest.js, WF-T05)
+    const body = { turnId, sessionId: sessionId || turnId, mode, models: ids, skill: pick.compare || skill === 'auto' ? null : skill, webSearch: !pick.compare && webLive && web, skills: o.skills || [], messages: H.turnMessages(app.state.agent.msgs, q), attachments: M.attachmentsFor({ files: att.files, mentions: desk.local ? M.mentionsIn(q) : [] }) }; // the references go in the turn context (chat/digest.js, WF-T05)
     let msgT = null;
     setGate(null); setOutcome(null); setLive(turnId);
     const res = await R.startRun({ turnId, body, sessionId, stream: streamTurn, onStart: () => {
@@ -152,7 +159,7 @@ export default function HomeComposer({ app, v, top, onSent, onOpenCli, askRef, o
       app.agentPush({ role: 'user', text: q });
       msgT = Date.now() + Math.random();
       app.agentPush({ role: 'agent', t: msgT, text: ids.length > 1 ? tr('ws.chat.cmp_msg', { n: ids.length }) : '', chips: [], refs: [], mode: 'compare', compare: { turnId, mode, q, cols: [], chosen: null } });
-      setText(''); last.current = q; lastFrom.current = from;
+      setText(''); att.clear(); last.current = q; lastFrom.current = from;
       if (onSent) onSent();
     } });
     setLive(null);
@@ -210,17 +217,23 @@ export default function HomeComposer({ app, v, top, onSent, onOpenCli, askRef, o
   };
   if (askRef) askRef.current = (q) => send(q);
   const ask = (typed) => {
-    if (server) { const q = String(typed).trim(); if (q || (!pick.compare && skill)) sendServer(q || H.skillText(skill, '', app.project)); return; }
+    const auto = skill === 'auto' && !pick.compare && String(typed).trim() ? prepareAuto(String(typed)) : null; // F206: own skills go as hidden context, the bubble keeps the typed text
+    if (server) { const q = String(typed).trim(); if (q || (!pick.compare && skill)) sendServer(q || H.skillText(skill, '', app.project), { skills: (sentSkills.current = auto ? auto.skills : []) }); return; }
     const t = H.skillText(skill, typed, app.project); // offline or Auto: a chosen skill with an empty box sends its preset (Decision 6)
     if (!C.canSend(t, busy) || !v.onAgentSend) return;
-    const before = app.state.agent.msgs, from = before.length;
-    Promise.resolve(v.onAgentSend(t, 'planner', { refs })).catch(bestEffort('Home send: a turn that threw reads as failed once it ends, with Retry (HOM-062)'));
-    app.setState(s => s, () => { // after React commits the user message agentSend pushed
-      if (!C.accepted(before, app.state.agent.msgs, from, t)) { setOutcome('not_sent'); return; } // HOM-062: the typed text stays
-      setText(''); setOutcome('sent'); turn.current = { text: t, from }; last.current = t; lastFrom.current = from;
-      if (onSent) onSent();
-      settle(); // a turn that already ended (it threw at once) never shows busy
-    });
+    if (sending.current) return;
+    sending.current = true;
+    loadTurns().then(() => { // cold start: agentSend pushes the question only once the turns are loaded
+      const before = app.state.agent.msgs, from = before.length;
+      Promise.resolve(v.onAgentSend(t, 'planner', { refs, ...(auto && auto.skills.length ? { skills: skillsPrompt(auto.skills) } : {}) })).catch(bestEffort('Home send: a turn that threw reads as failed once it ends, with Retry (HOM-062)'));
+      app.setState(s => s, () => { // after React commits the user message agentSend pushed
+        sending.current = false;
+        if (!C.accepted(before, app.state.agent.msgs, from, t)) { setOutcome('not_sent'); return; } // HOM-062: the typed text stays
+        setText(''); setOutcome('sent'); turn.current = { text: t, from }; last.current = t; lastFrom.current = from;
+        if (onSent) onSent();
+        settle(); // a turn that already ended (it threw at once) never shows busy
+      });
+    }).catch((e) => { sending.current = false; setOutcome('not_sent'); bestEffort('Home send: the chat turns did not load, the text stays')(e); });
   };
   const settle = () => { // HOM-014 / HOM-062: once the turn ends, read its outcome; stopped or failed brings the text back
     if (app.state.agent.busy || !turn.current) return;
@@ -232,13 +245,37 @@ export default function HomeComposer({ app, v, top, onSent, onOpenCli, askRef, o
   React.useEffect(settle, [v.agBusy]); // eslint-disable-line react-hooks/exhaustive-deps
   const onKey = (e) => {
     if (slash.current && slash.current.key(e)) return; // the / list takes Up, Down, Enter and Tab while it shows
+    if (att.key(e, text, put)) return; // so does the @ list
     if (C.sendKey({ key: e.key, shiftKey: e.shiftKey, isComposing: e.nativeEvent && e.nativeEvent.isComposing }) !== 'send') return;
     e.preventDefault(); if (!ctl.disabled && ctl.mode === 'send') send();
   };
+  const caretTo = React.useRef(null); // where the caret goes once the picked mention is in the box (set in the same commit, before the next key)
+  const put = (t, caret) => { caretTo.current = caret; setText(t); };
+  React.useLayoutEffect(() => { const el = txRef.current, c = caretTo.current; if (el && c != null) { caretTo.current = null; el.focus(); el.setSelectionRange(c, c); } }, [text]);
+  const routeQ = React.useRef(Promise.resolve());
+  const route = (files) => { // schedules, references and photos keep the import path; other files ride with the message (a .txt by content: M.splitSniffed); queued, so chips keep the order they were added in
+    routeQ.current = routeQ.current.then(() => M.splitSniffed(files, ACCEPT)).then(({ local, server: up }) => {
+      if (local.length && v.onAgAttach) v.onAgAttach({ target: { files: local, value: '' } });
+      if (up.length) att.add(up);
+    }).catch(bestEffort('Home attach: a file that could not be routed is left out'));
+  };
+  const routeRef = React.useRef(route); routeRef.current = route;
+  const boxRef = React.useRef(null);
+  React.useEffect(() => { // native, so it runs before HomeDrop's page listener: a drop holding a file to send with the message is the composer's
+    const box = boxRef.current;
+    if (!box) return undefined;
+    const onDrop = (e) => {
+      const fs = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
+      if (!M.mayRide(fs, ACCEPT)) return; // only schedules and references: HomeDrop imports them as before
+      e.preventDefault(); e.stopPropagation(); app.setState({ dropOver: false }); routeRef.current(fs);
+    };
+    box.addEventListener('drop', onDrop);
+    return () => box.removeEventListener('drop', onDrop);
+  }, [app]);
   const stop = () => { if (live) R.stopRun(live); else if (v.onAgentStop) v.onAgentStop(); };
   const act = (a) => { // a gate card's or a banner's one button (chat-contract.md cta.action)
     if (a === 'topup') setSheet('topup'); else if (a === 'plans') setSheet('plans'); else if (a === 'byok' || a === 'fixkey') setSheet('key'); else if (a === 'wallet') setSheet('wallet');
-    else if (a === 'retry') { setGate(null); send(text); } else if (a === 'credits-once') { setGate(null); sendServer(text.trim(), { mode: 'credits' }); } // CHS-064: one turn on credits, asked for
+    else if (a === 'retry') { setGate(null); send(text); } else if (a === 'credits-once') { setGate(null); sendServer(text.trim(), { mode: 'credits', skills: sentSkills.current }); } // CHS-064: one turn on credits, asked for
   };
   const closeSheet = () => setSheet(null);
   const toAssist = () => app.setState({ tab: 'agent', menu: null });
@@ -249,7 +286,7 @@ export default function HomeComposer({ app, v, top, onSent, onOpenCli, askRef, o
       {gate ? <GateCard api={api} gate={gate} onAction={act} onClose={() => setGate(null)} /> : null}
       <LowBalanceBanner api={api} me={shell.me} mode={shell.mode} online={online} onAction={act} />
       {noCredits ? <OutOfCredits api={api} me={shell.me} onAction={act} /> : null}
-      <div className="home-cmp" data-testid="home-composer">
+      <div className="home-cmp" data-testid="home-composer" ref={boxRef}>
         {top}
         {text.startsWith('/') ? <div className="smod-slash-host"><React.Suspense fallback={null}>
           <ModSlash app={app} text={text} ctl={slash} onBuiltin={(t) => send(t)} onRan={() => { setText(''); setOutcome('sent'); }} />
@@ -264,17 +301,21 @@ export default function HomeComposer({ app, v, top, onSent, onOpenCli, askRef, o
                   data-testid="home-cmp-ref-remove" onClick={() => app.setState(s => ({ homeRefs: (s.homeRefs || []).filter(x => refKey(x) !== refKey(r)) }))}><G n="x" s={12} /></button>
               </span>))}
           </div>) : null}
-        <textarea className="home-cmp-tx" aria-label={tr('ws.home.cmp_label')} placeholder={tr(name ? 'ws.home.cmp_ph' : 'ws.home.cmp_ph_none')}
-          data-testid="home-cmp-text" value={text} onChange={e => { setText(e.target.value); if (!busy) setOutcome(null); }} onKeyDown={onKey} />
+        <FileChips att={att} server={server} />
+        <MentionList att={att} text={text} put={put} />
+        <textarea ref={txRef} className="home-cmp-tx" aria-label={tr('ws.home.cmp_label')} placeholder={tr(name ? 'ws.home.cmp_ph' : 'ws.home.cmp_ph_none')}
+          aria-controls={att.men ? 'home-men-list' : undefined} aria-autocomplete="list"
+          data-testid="home-cmp-text" value={text} onChange={e => { setText(e.target.value); att.onText(e.target.value, e.target.selectionStart); if (!busy) setOutcome(null); }} onKeyDown={onKey}
+          onBlur={att.close} onPaste={e => { const fs = Array.from((e.clipboardData && e.clipboardData.files) || []); if (fs.length) { e.preventDefault(); route(fs); } }} />
         <div className="home-cmp-f">
           <button type="button" className="home-cmp-ib" aria-label={tr('ws.home.cmp_attach')} title={tr('ws.home.cmp_attach')} data-testid="home-cmp-attach"
             onClick={() => fileRef.current && fileRef.current.click()}><G n="attach" s={14} /></button>
-          <input ref={fileRef} type="file" hidden multiple accept={ACCEPT.join(',')} onChange={v.onAgAttach} data-testid="home-cmp-file" />
+          <input ref={fileRef} type="file" hidden multiple accept={[...ACCEPT, ...M.TEXT_ACCEPT].join(',')} onChange={(e) => { const fs = Array.from(e.target.files || []); e.target.value = ''; route(fs); }} data-testid="home-cmp-file" />
           <ScheduleChip app={app} name={name} />
           <ModelPicker models={models} online={online} mode={shell.mode} byok={shell.me && shell.me.byok} max={max} pick={pick}
             onLocal={(r) => { if (v.agChat && v.agChat.onProvider) v.agChat.onProvider(r.provider); }}
             onSetup={() => (v.onAgOpenModels ? v.onAgOpenModels() : app.setState({ tab: 'models' }))} onPlans={() => setSheet('plans')} onKey={() => setSheet('key')}
-            extra={desk.local ? (close) => <LocalCliSection clis={desk.clis} agChat={v.agChat} close={close} onOpenCli={onOpenCli} onSetup={() => (v.onAgOpenModels ? v.onAgOpenModels() : app.setState({ tab: 'models' }))} /> : null} />
+            extra={(close) => <><ModelSection app={app} agChat={v.agChat} local={desk.local} clis={desk.clis} online={online} close={close} />{desk.local ? <LocalCliSection clis={desk.clis} agChat={v.agChat} close={close} onOpenCli={onOpenCli} onSetup={() => (v.onAgOpenModels ? v.onAgOpenModels() : app.setState({ tab: 'models' }))} /> : null}</>} />
           {pick.compare ? null : <SkillMenu skill={skill} onSkill={setSkill} />}
           {pick.compare ? null : <FolderPick />}
           {pick.compare ? null : <SolvMcpChip app={app} />}
@@ -293,6 +334,7 @@ export default function HomeComposer({ app, v, top, onSent, onOpenCli, askRef, o
           {shell.mode === 'byok' ? <KeyChip api={api} me={shell.me} online={online} onOpen={() => setSheet('key')} /> : <BalanceChip api={api} me={shell.me} online={online} onOpen={() => setSheet('wallet')} />}
         </div>
       </div>
+      {used ? <div className="sk-used" data-testid="sk-used-line">{tr('ws.sk.used_line', { names: used.names.join(', ') })} · {tr(used.how === 'named' ? 'ws.sk.how_named' : 'ws.sk.how_auto')}</div> : null}
       <Hint />
       <p className="home-cmp-note" aria-live="polite" data-testid="home-cmp-note">
         {cmpOff ? <span data-testid="home-cmp-cmp-offline">{tr('ws.chat.cmp_offline_note')}</span> : busy ? tr('ws.home.cmp_working') : outcome ? <>

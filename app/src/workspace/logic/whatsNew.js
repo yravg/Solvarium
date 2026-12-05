@@ -21,11 +21,23 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
-  { id: 'clausarium-week2-2026-12-05', date: '2026-12-05', title: 'Clickable CLI menus, a roomier header and phone cards', entries: [
+  { id: 'clausarium-week2-2026-12-05', date: '2026-12-05', title: 'Do it, People & Access, skills, mentions and model choice', entries: [
     e('CLP-CLI-MENU', 'new', 'Click a menu option in the CLI terminal', 'A Claude Code or Codex menu in the Home CLI Terminal shows as buttons; a click sends that option to the session.',
       t('home', 'hct-menu-opt', 'When the CLI asks a question with numbered options, click the option.')),
     e('CLP-DECK', 'new', 'Collapse the workspace deck', 'A button on the header group row hides layouts, favourites, menus and shortcuts so the groups have room; the choice stays on this computer, and the model chip gets shorter on a narrow window.',
       t('home', 'ws-deck-toggle', 'Collapse or expand the deck from the header group row.')),
+    e('CLP-MODEL', 'new', 'Pick the model from Home', 'The Home model picker changes the model of each connected provider and each local CLI, with search; a new CLI Terminal session starts with the model you picked.',
+      t('home', 'hc-pk-models', 'Open the model picker on Home and choose a model per provider or CLI.')),
+    e('CLP-MENTIONS', 'new', 'Mention and attach files in Home chat', 'Type @ to pick a file from your granted folders, or attach, drop or paste a text, PDF or Excel file; the server reads it inside the allowed folders only, and e-mail addresses and phone numbers are masked before the text leaves for a cloud model.',
+      t('home', 'home-cmp-mentions', 'Type @ in the Home composer to mention a file.')),
+    e('CLP-SKILLS', 'new', 'Skills: Auto mode, groups and your own skills', 'The Home skill menu gets an Auto / Manual switch, starter groups you switch on or off as a whole, last used dates and New skill with a check for similar skills; your own skill instructions reach the model without showing in your message.',
+      t('home', 'home-cmp-skill', 'Open the skill menu on Home: Auto, groups and New skill.'),
+      s('F206', 'f206', 'See copies, unused skills and broken groups.')),
+    e('CLP-PEOPLE', 'new', 'People & Access', 'Owners see everyone in the organisation with role, last sign-in, projects and AI access, turn AI chat or single providers on or off per person, and read or export a 90-day access log.',
+      t('home', 'pa-chip', 'Your name in the status bar opens People & Access for owners.'),
+      s('F205', 'f205', 'Manage people, project access and AI access here.')),
+    e('CLP-DOIT', 'new', 'Do it: Skedy works the screen for you', 'Switch the agent drawer to Do it, say what to show or open, and a visible cursor opens screens, tabs and filters step by step; it never accepts, applies, levels or exports, and Stop ends it at once. Turn it off in Settings > Chat.',
+      t('home', 'pa-mode-doit', 'In the agent drawer, switch to Do it and type a goal.')),
     e('CLP-PHONE-2', 'new', 'Phone cards and a read-only Gantt', 'Below 600 px, Projects, Home and Dashboard rows become cards, the Gantt is a read-only list with bars scaled to the project span, and windows open above the side pane; the menu and sheet work from the keyboard.',
       t('gantt', 'phone-gantt', 'On a phone, the Gantt tab shows each activity with its bar.')),
   ] },

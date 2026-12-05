@@ -1,0 +1,45 @@
+/* Do it page agent (src/agent/pageAgent.js, views/PageAgentCursor.jsx): the AI cursor and the Ask / Do it panel in the
+   agent drawer. Tokens only (src/design/DESIGN.md); sizes in em so the drawer's own type scale carries. */
+
+.ai-cursor {
+  position: fixed; left: 0; top: 0; z-index: 2147483645; pointer-events: none;
+  transition: transform .52s var(--ease), opacity .2s; will-change: transform;
+}
+.ai-cursor.gone { opacity: 0; }
+.ai-cursor svg { display: block; fill: var(--accent); stroke: var(--surface); stroke-width: 1.4; }
+.ai-cursor-tag {
+  position: absolute; left: 18px; top: 18px; white-space: nowrap; background: var(--accent); color: var(--on-accent);
+  border-radius: var(--radius-m); padding: 1px 7px; font-family: var(--font-sans); font-size: .85em; font-weight: 600; box-shadow: var(--shadow-pop);
+}
+.ai-cursor-ring { position: absolute; left: -9px; top: -9px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--accent); opacity: 0; transform: scale(.4); }
+.ai-cursor.click .ai-cursor-ring { animation: paRing .45s var(--ease); }
+@keyframes paRing { 0% { opacity: .9; transform: scale(.4); } 100% { opacity: 0; transform: scale(1.8); } }
+.ai-target { outline: 2px solid var(--accent) !important; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .ai-cursor { transition: none; } .ai-cursor.click .ai-cursor-ring { animation: none; } }
+
+.pa-mode { display: inline-flex; border: 1px solid var(--line-2); border-radius: var(--radius-m); overflow: hidden; margin: 0 0 6px; }
+.pa-mode button { border: 0; background: var(--surface); color: var(--text-2); padding: 2px 10px; cursor: pointer; font-family: inherit; font-size: .92em; min-height: 24px; }
+.pa-mode button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+
+.pa-panel { display: flex; flex-direction: column; gap: 8px; min-width: 0; color: var(--text); font-family: var(--font-sans); }
+.pa-lead { margin: 0; color: var(--muted); font-size: .92em; }
+.pa-form { display: flex; gap: 6px; min-width: 0; }
+.pa-goal {
+  flex: 1; min-width: 0; height: var(--h-field); border: 1px solid var(--line-2); border-radius: var(--radius-m);
+  padding: 0 8px; background: var(--surface); color: var(--text); font-family: inherit; font-size: 1em;
+}
+.pa-btn {
+  height: var(--h-field); border: 1px solid var(--line-2); border-radius: var(--radius-m); padding: 0 10px; cursor: pointer;
+  background: var(--surface); color: var(--text); font-family: inherit; font-size: .95em; white-space: nowrap;
+}
+.pa-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.pa-btn:disabled { opacity: .5; cursor: default; }
+.pa-steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; max-height: 40vh; overflow: auto; }
+.pa-step { border: 1px solid var(--line); border-radius: var(--radius-m); padding: 4px 8px; font-size: .92em; overflow-wrap: anywhere; }
+.pa-step.act::before { content: '→ '; color: var(--accent); font-weight: 700; }
+.pa-step.think { color: var(--muted); border-style: dashed; }
+.pa-step.done { background: var(--ok-soft); }
+.pa-step.error, .pa-step.result { background: var(--bad-soft); color: var(--bad-ink); }
+.pa-step.ask, .pa-step.stop { background: var(--accent-soft); }
+.pa-confirm { border: 1px solid var(--accent); border-radius: var(--radius-m); padding: 6px 8px; display: flex; flex-direction: column; gap: 6px; }
+.pa-confirm-row { display: flex; gap: 6px; }

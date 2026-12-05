@@ -11,6 +11,7 @@ const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? '  ok  ' : '  FAIL '
 const b = await chromium.launch();
 const fresh = async (setup) => {
   const ctx = await b.newContext({ viewport: { width: 1600, height: 1000 } });
+  await ctx.route('**/api/agents/cli', r => r.fulfill({ status: 404, body: '' })); // hosted desk: the local desk auto-opens the Files pane on a chat (HOD), which test-home-od-ui covers
   await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
   const pg = await ctx.newPage(), errs = []; pg.on('pageerror', e => errs.push(e.message));
   if (setup) await setup(pg);
@@ -110,6 +111,10 @@ const box = (pg, sel) => pg.locator(sel).first().boundingBox();
   await pg.locator('[data-testid=home-chat-c3] .home-sr').click();
   await pg.waitForSelector('[data-testid=home-thread]', { timeout: 5000 }).catch(() => {});
   ok(await count(pg, '[data-testid=home-thread]') === 1 && await pg.evaluate(() => window.__wsApp.state.tab) === 'home', 'clicking a chat opens its thread on Home');
+  ok(await count(pg, '[data-testid=home-side]') === 0, 'HOD-005: a chat with messages hides the side menu automatically (home-opendesign-cores.md#homesidejs)');
+  await pg.locator('[data-testid=home-side-toggle]').click();
+  await pg.waitForSelector('[data-testid=home-chat-c3]', { timeout: 5000 }).catch(() => {});
+  ok(await count(pg, '[data-testid=home-side]') === 1 && await count(pg, '[data-testid=home-thread]') === 1, 'HOD-005: Show opens the side menu again during the chat, the thread stays');
   ok(await pg.locator('[data-testid=home-chat-c3]').getAttribute('class').then(c => /\bon\b/.test(c)), 'the open chat is highlighted');
   // rename
   await pg.locator('[data-testid=home-chat-more-c5]').click();

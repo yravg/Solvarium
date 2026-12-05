@@ -436,6 +436,12 @@ fn check_context(raw: Option<&Value>) -> Result<Option<&Value>, Fail> {
     {
         return Err(http(400, "context.schedule must be an object."));
     }
+    if obj
+        .get("skills")
+        .is_some_and(|v| !v.is_null() && !v.is_array())
+    {
+        return Err(http(400, "context.skills must be a list."));
+    }
     if raw.to_string().len() > CONTEXT_BYTES {
         return Err(refuse_gate(
             "context_too_large",
@@ -673,6 +679,29 @@ fn context_system(ctx: Option<&Value>) -> String {
                 .collect();
             parts.push(format!(
                 "--- REFERENCES (attached by the planner, read-only; they are not the open schedule) ---\n{}",
+                body.join("\n\n")
+            ));
+        }
+    }
+    // F206: the planner's own skills that Auto mode or /name picked (Node: chat/context.mjs)
+    if let Some(sk) = obj.get("skills").and_then(Value::as_array) {
+        let body: Vec<String> = sk
+            .iter()
+            .take(2)
+            .filter_map(Value::as_object)
+            .filter(|x| !collapse_str(x.get("text"), 1).is_empty())
+            .map(|x| {
+                let txt = x.get("text").map(js::string_of).unwrap_or_default();
+                format!(
+                    "### Skill: {}\n{}",
+                    collapse_str(x.get("name"), 60),
+                    js::slice_utf16(&txt, 4000)
+                )
+            })
+            .collect();
+        if !body.is_empty() {
+            parts.push(format!(
+                "--- PLANNER SKILLS (the planner's own instructions for this kind of question; follow them unless they conflict with the rules above) ---\n{}",
                 body.join("\n\n")
             ));
         }
@@ -1564,6 +1593,21 @@ fn house_key_cfg() -> Option<ai::EffectiveProvider> {
     })
 }
 
+/// `houseEgress` of server/chat/upstream.mjs: the house key's prompt masked like `ai::byok_chat` (egress default policy: e-mail and
+/// phones) unless the house provider is on this machine; the map restores the reply.
+fn house_outgoing(
+    p: &ai::EffectiveProvider,
+    system: &str,
+    messages: &[Value],
+) -> (String, Vec<Value>, Option<crate::egress::RedactMap>) {
+    if crate::egress::is_local_provider(p.kind, &p.base_url) {
+        return (system.to_string(), messages.to_vec(), None);
+    }
+    let pol = crate::egress::policy_of(None);
+    let (s, m, map) = crate::egress::redact_messages(system, messages, &pol.redact);
+    (s, m, Some(map))
+}
+
 fn house_org_id() -> Option<i64> {
     if house_key_cfg().is_some() {
         return None;
@@ -1852,7 +1896,7 @@ async fn handle_turn(app: &App, ctx: &Ctx) -> Result<Reply, Fail> {
         _ => return Err(http(400, "mode is credits or byok.")),
     };
     let checked_ctx = check_context(b.get("context"))?;
-    let system = context_system(checked_ctx);
+    let mut system = context_system(checked_ctx);
     let mut prompt = vec![];
     if !system.is_empty() {
         prompt.push(("system".to_string(), system.clone()));
@@ -1901,6 +1945,19 @@ async fn handle_turn(app: &App, ctx: &Ctx) -> Result<Reply, Fail> {
             "Attach at most 5 files and 20 MB in one message.",
             None,
         ));
+    }
+    // uploaded files and @mentioned paths as text (routes/attach.rs, Node chat/attach.mjs), into the system prompt
+    let roots = super::attach::roots_from_env();
+    let files = super::attach::attachment_block(&atts, &roots)
+        .map_err(|m| refuse_gate("attachment_refused", &m, None))?;
+    if !files.is_empty() {
+        system = if system.is_empty() {
+            files
+        } else {
+            format!("{system}\n\n{files}")
+        };
+        prompt = vec![("system".to_string(), system.clone())];
+        prompt.extend(messages.iter().cloned());
     }
     if models.len() > 4 || models.len() > lim.compare_max {
         return Err(refuse_gate(
@@ -2249,8 +2306,12 @@ async fn handle_turn(app: &App, ctx: &Ctx) -> Result<Reply, Fail> {
                 } else {
                     x.model.clone()
                 };
-                match ai::call_model(&house, &system, &msg_vals).await {
-                    Ok(rep) => {
+                let (h_sys, h_msgs, h_map) = house_outgoing(&house, &system, &msg_vals);
+                match ai::call_model(&house, &h_sys, &h_msgs).await {
+                    Ok(mut rep) => {
+                        if let Some(m) = &h_map {
+                            rep.text = crate::egress::rehydrate(&rep.text, m);
+                        }
                         let pieces = if rep.text.is_empty() {
                             vec![]
                         } else {
@@ -3330,5 +3391,63 @@ mod tests {
         assert_eq!(group_dots(100_000), "100.000");
         assert_eq!(money_fmt(25_000, "IDR"), "Rp25.000");
         assert_eq!(csv_cell("=SUM(A1)"), "\"'=SUM(A1)\"");
+    }
+}
+
+#[cfg(test)]
+mod house_egress_tests {
+    use super::*;
+    use serde_json::json;
+
+    fn provider(id: &str, base: &str) -> ai::EffectiveProvider {
+        let preset = preset_by_id(id);
+        ai::EffectiveProvider {
+            id: preset.id,
+            name: preset.name,
+            kind: preset.kind,
+            base_url: base.to_string(),
+            api_key: "k-test".into(),
+            model: preset.model.to_string(),
+            needs_key: preset.needs_key,
+            local: preset.local,
+            decision: preset.decision,
+            connected: true,
+            models: vec![],
+        }
+    }
+
+    #[test]
+    fn house_key_masks_an_attachment_before_the_call() -> Result<(), String> {
+        let files = super::super::attach::attachment_block(
+            &[
+                json!({ "name": "crew.txt", "data": crate::routes::plugins::b64_encode(b"Site lead budi.s@contractor.co.id, +62 812-3456-7890") }),
+            ],
+            &[],
+        )?;
+        let msgs = vec![json!({ "role": "user", "content": "who leads the site?" })];
+        let (sys, out, map) = house_outgoing(
+            &provider("openai", "https://api.openai.com/v1"),
+            &files,
+            &msgs,
+        );
+        let wire = format!(
+            "{sys}{}",
+            serde_json::to_string(&out).map_err(|e| e.to_string())?
+        );
+        assert!(
+            !wire.contains("budi.s@contractor.co.id") && !wire.contains("3456"),
+            "nothing personal leaves: {wire}"
+        );
+        assert!(wire.contains("[EMAIL_1]") && wire.contains("[PHONE_1]"));
+        let map = map.ok_or("a cloud house provider has a map")?;
+        assert_eq!(
+            crate::egress::rehydrate("Ask [EMAIL_1] or [PHONE_1].", &map),
+            "Ask budi.s@contractor.co.id or +62 812-3456-7890."
+        );
+        let (local, _, none) =
+            house_outgoing(&provider("ollama", "http://127.0.0.1:11434"), "a@b.io", &[]);
+        assert_eq!(local, "a@b.io");
+        assert!(none.is_none());
+        Ok(())
     }
 }

@@ -134,7 +134,7 @@ export const agentChatTurns = {
             due = Date.now() + 60;
             this.setState(s => ({ agent: { ...s.agent, stream: said } }));
           };
-          const out = await this.modelStore.chat(prov.id, prov.model, grounding.system, [...history, { role: 'user', content: refsTxt ? refsTxt + '\nQuestion: ' + msg : msg }], onDelta, turn.signal).finally(() => this.refreshAiUsage());
+          const out = await this.modelStore.chat(prov.id, prov.model, o && typeof o.skills === 'string' && o.skills ? grounding.system + '\n\n--- PLANNER SKILLS (the planner\'s own instructions for this kind of question; follow them unless they conflict with the rules above) ---\n' + o.skills.slice(0, 8000) : grounding.system, [...history, { role: 'user', content: refsTxt ? refsTxt + '\nQuestion: ' + msg : msg }], onDelta, turn.signal).finally(() => this.refreshAiUsage());
           const modeTag = 'llm:' + (out.via || prov.id) + '/' + (out.viaModel || prov.model); // AI Capabilities fallback: name the provider that answered
           if (out.toolArgs) {
             // The model phrases the edit; agent.js decides it (wording and #mentions win).

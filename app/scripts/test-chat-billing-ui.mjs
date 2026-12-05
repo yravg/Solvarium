@@ -93,6 +93,7 @@ try {
   await open('view=plans&me=online');
   const plans = await text('[data-testid="cbill-plans"]');
   ok(await pg.locator('[data-testid^="cbill-plan-"]').count() === 3 && plans.includes('Rp149.000') && plans.includes('Rp399.000') && (await text('[data-testid="cbill-plan-free"]')).includes('Current plan'), 'Free current, Plus Rp149.000, Pro Rp399.000');
+  ok((await text('[data-testid="cbill-plans-cli"]')).includes('Local CLI on Desktop'), 'the Local CLI note sits under the three plans, not as a fourth plan card');
   ok(await pg.locator('[data-testid="cbill-upgrade-plus"]').count() === 1 && await pg.locator('[data-testid="cbill-upgrade-free"]').count() === 0, 'Upgrade on the paid plans only');
   await open('view=usage&me=online');
   await pg.waitForSelector('[data-testid="cbill-tiles"]');

@@ -194,14 +194,16 @@ try {
     const tries = await Promise.all(Array.from({ length: 10 }, (_, i) => db.tx(async (t) => !!(await L.hold(t, await L.open(t, wid), 'par:' + i, 7, 'm')))));
     const w = await db.get('SELECT * FROM chat_wallets WHERE id = ?', wid);
     ok(tries.filter(Boolean).length === 7 && Number(w.purchased) === 1, '10 parallel holds of 7 on 50 credits: 7 pass, 1 credit left');
-    const s1 = await L.settle('par:0', 3, 'm'), s1b = await L.settle('par:0', 3, 'm');
+    // which 7 win the race is not fixed: the steps below use holds that won, and one that lost
+    const won = tries.map((x, i) => (x ? 'par:' + i : null)).filter(Boolean), lost = tries.map((x, i) => (x ? null : 'par:' + i)).filter(Boolean);
+    const s1 = await L.settle(won[0], 3, 'm'), s1b = await L.settle(won[0], 3, 'm');
     ok(s1.charged === 3 && s1.wallet.purchased === 5 && s1b === null, 'settle below the hold refunds the rest, once');
-    const s2 = await L.settle('par:1', 40, 'm');
+    const s2 = await L.settle(won[1], 40, 'm');
     ok(s2.charged === 12 && s2.wallet.purchased === 0, 'a cost above the hold takes only what is left: the balance never goes negative');
-    ok(await L.release('par:1') === null && (await L.release('par:2')).purchased === 7, 'release runs once and only on a hold still reserved');
+    ok(await L.release(won[1]) === null && await L.release(lost[0]) === null && (await L.release(won[2])).purchased === 7, 'release runs once and only on a hold still reserved (never on a settled or a refused hold)');
     let threw = false; try { await db.run('UPDATE chat_wallets SET purchased = -1 WHERE id = ?', wid); } catch { threw = true; }
     ok(threw, 'the database refuses a negative bucket');
-    for (let i = 3; i < 7; i++) await L.release('par:' + i);
+    for (const id of won.slice(3)) await L.release(id);
   }
 
   console.log('daily limit (Free)');

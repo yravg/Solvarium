@@ -32,9 +32,9 @@ export function useCliTerminal({ enabled }) {
     return () => { detach(); if (raf.current) cancelAnimationFrame(raf.current); };
   }, [enabled]); // eslint-disable-line react-hooks/exhaustive-deps
   const pick = (id) => { setSid(id); saveSid(id); attach(id); };
-  const start = (cli, cwd) => {
+  const start = (cli, cwd, addDirs = []) => { // addDirs: the other granted folders, so an @path the CLI is given there is readable (--add-dir)
     setBusy(true); setErr('');
-    return post('/api/agents/cli/sessions', { cli, cwd: cwd || '', rows: size.current.rows, cols: size.current.cols, mcp: mcpOn() })
+    return post('/api/agents/cli/sessions', { cli, cwd: cwd || '', rows: size.current.rows, cols: size.current.cols, mcp: mcpOn(), ...(addDirs.length ? { addDirs } : {}) })
       .then(j => { pick(j.session.sid); return refresh(); }).catch(e => setErr(e.message)).finally(() => setBusy(false));
   };
   const send = (data) => (sid ? post('/api/agents/cli/sessions/' + encodeURIComponent(sid) + '/input', { data }).catch(e => setErr(e.message)) : Promise.resolve());

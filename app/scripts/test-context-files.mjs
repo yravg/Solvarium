@@ -72,8 +72,8 @@ const eml = ['From: Site Manager <site@example.test>', 'To: Planner <plan@exampl
 
 console.log('fileRole: what the file is for');
 ok(fileRole('update.xer') === 'schedule' && fileRole('plan.xml') === 'schedule' && fileRole('x.sprj') === 'schedule', 'P6 / XML / Spider files are schedules');
-ok(fileRole('plan.mpp') === 'unsupported' && /Save As > XML Format/.test(refusal('plan.mpp')), 'MPP: unsupported, the refusal says Save As XML in MS Project');
-ok(fileRole('x.bin', { bytes: new Uint8Array([0xD0, 0xCF, 0x11, 0xE0]) }) === 'unsupported' && /Save As > XML/.test(refusal('x.bin', { bytes: new Uint8Array([0xD0, 0xCF, 0x11, 0xE0]) })), 'a binary MS Project file under another name is told by its signature');
+ok(fileRole('plan.mpp') === 'schedule' && fileRole('plan.mpp', { bytes: new Uint8Array([0xD0, 0xCF, 0x11, 0xE0]) }) === 'schedule' && refusal('plan.mpp') === '' && !/cannot read/.test(refusal('plan.mpp', { bytes: new Uint8Array([0xD0, 0xCF, 0x11, 0xE0]) })), 'MPP (IMP-004): a schedule the importer reads, no refusal, never "cannot read"');
+ok(fileRole('x.bin', { bytes: new Uint8Array([0xD0, 0xCF, 0x11, 0xE0]) }) === 'unsupported' && /Save As > XML/.test(refusal('x.bin', { bytes: new Uint8Array([0xD0, 0xCF, 0x11, 0xE0]) })) && /Rename it to \.mpp/.test(refusal('x.bin', { bytes: new Uint8Array([0xD0, 0xCF, 0x11, 0xE0]) })), 'a binary MS Project file under another name is told by its signature: rename to .mpp or Save As XML');
 ok(['letter.pdf', 'mom.docx', 'mail.eml'].every(f => fileRole(f) === 'document'), 'PDF, Word and e-mail are documents');
 ok(fileRole('note.txt', { text: 'Dear Sir,\nPlease find the minutes attached.\nRegards' }) === 'document', 'a prose .txt is a document');
 ok(fileRole('return.txt', { text: 'id\tpct\tactual start\nA2\t100\t01/07/2024\nA3\t40\t08/07/2024' }) === 'progress', 'a tab table .txt with an id and a % is a progress return');
@@ -90,7 +90,7 @@ ok(textTable('a,b\n1,2\n3,4').length === 3 && textTable('Hello, world.\nNo table
 
 console.log('uploadGuard: a document dropped on an import names the chat path');
 ok(CONTEXT_EXTS.join() === 'pdf,docx,eml' && /attach it with your question/.test(guardUpload(enc('%PDF-1.4 x'), 'notes.pdf')), '.pdf to an import: "attach it with your question" on Home');
-ok(/Save As > XML/.test(guardUpload(new Uint8Array([0xD0, 0xCF, 0x11, 0xE0, 1, 2]), 'plan.mpp')), '.mpp keeps its Save As XML refusal');
+ok(guardUpload(new Uint8Array([0xD0, 0xCF, 0x11, 0xE0, 1, 2]), 'plan.mpp') === null && /not a \.mpp schedule/.test(guardUpload(enc('plain text'), 'plan.mpp') || ''), '.mpp (IMP-004): an OLE .mpp passes to the reader, a non-OLE one fails the signature check');
 
 console.log('docFacts: dates, time limits, clauses (hand counts)');
 ok(dateOf('3 February 2025') === '2025-02-03' && dateOf('Feb 3, 2025') === '2025-02-03' && dateOf('03/02/2025') === '2025-02-03' && dateOf('3rd of Feb 2025') === '2025-02-03' && dateOf('soon') === null, 'dates as written: day month year, US month first, dd/mm/yyyy, ordinals');
