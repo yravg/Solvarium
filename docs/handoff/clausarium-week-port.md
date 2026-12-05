@@ -7,8 +7,7 @@ Repo: SchedMate_AIRLSchedulingEngine (Solvarium), worktree claus-w2, branch clau
 Read first: docs/handoff/clausarium-week-port.md (this file), docs/handoff/feedback-inbox.md,
 docs/rules/HOME-WORKAREA-RULES.md, app/src/workspace/CLAUDE.md, server/CLAUDE.md.
 Reference repo (read only): yravg/Clausarium main; each row below names its Clausarium commit.
-Next step: wave 2 rows A-H are committed on claude/claus-week-port-w2 (db217ea3a, 9a1315265), not pushed.
-Remaining: a Postgres run, a Docker build, and test-ws-c11-server (red before this port).
+Next step: wave 2 is committed on claude/claus-week-port-w2 (db217ea3a, 9a1315265, b2431a632) and the lead gates passed, including Postgres and the Docker image. The branch is not pushed. test-ws-c11-server was red before this port.
 Checks that must pass (from app/): npm run test:rules, typecheck, test:dead, test:design-tokens,
 test:ci-suites, test:whatsnew, the row's own suites, npm run build; Rust rows also
 cargo test -p solvarium-server and cargo clippy -p solvarium-server --all-targets -- -D warnings,
@@ -53,6 +52,7 @@ Phone tabs and read/approve-only on phones; feedback: anyone signed in sends, or
 - Header chip says "Skedy · Rules" where the picker row says "Rules (built-in)" (two existing labels); on Auto the chip shows what Auto resolves to.
 - `deploy/serve.mjs` `modelSetupWriteAllowed` still lets a LAN address change model setup when no token is set (pre-existing).
 - Pre-existing reds: test:deploy on macOS (no flock), test-ws-c11-server (agents/cli, fs, client-link, /r/:p rows). The home-tab ribbon check and the cold-start send passed in 9a1315265 (home-tab-ui 166/166, home-chat-ui 82/82).
+- Access log: password, code and SSO sign-ins are logged. A Google sign-in answers with a redirect and is not logged. The chat shell checks the AI on/off flag only.
 
 ## Not checked
 
