@@ -31,7 +31,7 @@ export const MSG = {
   provider: "The provider '{provider}' is not enabled for you. Ask an owner (People & Access).",
   roleNoAi: 'A viewer or an approver cannot use AI chat.',
 };
-const SIGN_IN = /^\/api\/auth\/(signin|code|login|password\/set)$/;
+const SIGN_IN = /^\/api\/auth\/(signin|code|login|password\/set|sso\/callback)$/;
 const ORG_EVENT = [
   ['POST', /^\/api\/orgs\/(\d{1,15})\/invites$/, 'invite'],
   ['PUT', /^\/api\/orgs\/(\d{1,15})\/members\/([\w-]+)$/, 'role'],
@@ -191,7 +191,7 @@ export function createPeopleAccess({ db, auth, admins = [], now = () => Date.now
       if (!row) return;
       if (Number(row.ai_chat) !== 1) throw new HttpError(403, MSG.chatOff, { code: 'ai_member_denied' });
       const list = parseList(row.providers_json);
-      if (path === '/api/ai/chat' && list.length) {
+      if ((path === '/api/ai/chat' || path === '/api/page-agent/step') && list.length) {
         const provider = presetById(str(obj(body).id)).id;
         if (!list.includes(provider)) throw new HttpError(403, fill(MSG.provider, { provider }), { code: 'ai_provider_denied' });
       }
