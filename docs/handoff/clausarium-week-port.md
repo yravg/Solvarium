@@ -3,11 +3,11 @@
 ## Continue prompt
 
 ```
-Repo: SchedMate_AIRLSchedulingEngine (Solvarium), worktree claus-w2, branch claude/claus-week-port-w2 (wave 2 committed, not pushed). Wave 1 is on main at a84db8183.
+Repo: SchedMate_AIRLSchedulingEngine (Solvarium), worktree claus-w2, origin/main at 3eada3c71. Through 12 December 2026 push finished work to main and serve it at https://solvarium.tail314bf8.ts.net/.
 Read first: docs/handoff/clausarium-week-port.md (this file), docs/handoff/feedback-inbox.md,
 docs/rules/HOME-WORKAREA-RULES.md, app/src/workspace/CLAUDE.md, server/CLAUDE.md.
 Reference repo (read only): yravg/Clausarium main; each row below names its Clausarium commit.
-Next step: wave 2 is committed on claude/claus-week-port-w2 (db217ea3a, 9a1315265, b2431a632) and the lead gates passed, including Postgres and the Docker image. The branch is not pushed. test-ws-c11-server was red before this port.
+Next step: wave 2 is on origin/main (3eada3c71). Through 12 December 2026 every finished change is pushed to main and shown at https://solvarium.tail314bf8.ts.net/. test-ws-c11-server was red before this port.
 Checks that must pass (from app/): npm run test:rules, typecheck, test:dead, test:design-tokens,
 test:ci-suites, test:whatsnew, the row's own suites, npm run build; Rust rows also
 cargo test -p solvarium-server and cargo clippy -p solvarium-server --all-targets -- -D warnings,
