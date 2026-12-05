@@ -3,12 +3,12 @@
 ## Continue prompt
 
 ```
-Repo: SchedMate_AIRLSchedulingEngine (Solvarium), branch main (wave 1 landed, a84db8183).
+Repo: SchedMate_AIRLSchedulingEngine (Solvarium), worktree claus-w2, branch claude/claus-week-port-w2 (wave 2 committed, not pushed). Wave 1 is on main at a84db8183.
 Read first: docs/handoff/clausarium-week-port.md (this file), docs/handoff/feedback-inbox.md,
 docs/rules/HOME-WORKAREA-RULES.md, app/src/workspace/CLAUDE.md, server/CLAUDE.md.
 Reference repo (read only): yravg/Clausarium main; each row below names its Clausarium commit.
-Next step: wave 2 (table "Open" below), one worker per row, own files only, land one commit
-per row with Evidence: and PRD: CLP-<row>.
+Next step: wave 2 rows A-H are committed on claude/claus-week-port-w2 (db217ea3a, 9a1315265), not pushed.
+Remaining: a Postgres run, a Docker build, and test-ws-c11-server (red before this port).
 Checks that must pass (from app/): npm run test:rules, typecheck, test:dead, test:design-tokens,
 test:ci-suites, test:whatsnew, the row's own suites, npm run build; Rust rows also
 cargo test -p solvarium-server and cargo clippy -p solvarium-server --all-targets -- -D warnings,
@@ -27,19 +27,22 @@ and node scripts/test-server-rs.mjs (0 failed).
 | CLP-HEADER-DARK | 2eb04f571 | Status bar + header chip follow the active engine, status-bar light/dark switch (`data-theme` on html), header New menu; dark keeps paper/3D/dashboard colours; CSS raw-value ratchet | header-sync 7, browser 57/2 (see Known) |
 | CLP-FEEDBACK | 4a8e44672, a84db8183 | Feedback button + F204 inbox, Rust + Node routes, migration 045, fid-lock test, tools/feedback.sh | server-rs 1340/0, browser 15/0; docs/handoff/feedback-inbox.md |
 
-## Open (wave 2, recommendation first)
+## Done (wave 2, branch claude/claus-week-port-w2)
 
-| Row | Clausarium source | Note |
+| Row | Commit | What |
 |---|---|---|
-| Home CLI: clickable TUI menu options | dfc1ce01 | drive one real Claude Code / Codex session first |
-| Home `@path` mentions + attachments | 9b446c97 | |
-| Per-CLI model change from the picker | b9600758 | needs a Rust route |
-| Header workspace deck collapse | 40cca266 | only if the header is crowded |
-| F308 page agent ("Do it" with AI cursor) | 2f2eea0b, db0f4607 | Accept / Apply / Undo hard-blocked client and server |
-| F205 People & Access (+ access log, per-member AI access) | 30842169, 6598775e | next number from app/scripts/fid-lock.json |
-| Phone slice 2 | cd8910f5 follow-ups | tables as cards, Gantt bars on a phone, side pane covers F204 at 390 on Home |
-| Home skills | F306 commits | blocked on owner D1-D4 (agent-doc-skills PRD) |
-| Not now (owner) | ADR 0003 envelope encryption, Rust MCP protocol move | recommended later |
+| Home CLI: clickable TUI menu options | db217ea3a | Menu options in the Home CLI Terminal are buttons |
+| Header workspace deck collapse | db217ea3a | Header deck collapses; the choice stays on this computer |
+| Phone slice 2 | db217ea3a | Cards below 600 px, read-only Gantt list, keyboard menu and sheet |
+| Home `@path` mentions + attachments | 9a1315265 | @ picker, attach/drop/paste, path reads inside grants only |
+| Per-CLI model change from the picker | 9a1315265 | Model per provider and local CLI; the next terminal session uses it |
+| F308 page agent ("Do it") | 9a1315265 | Visible cursor; Accept / Apply / Undo stay blocked |
+| F205 People & Access | 9a1315265 | People, roles, per-member AI access, 90-day access log |
+| Home skills (F206) | 9a1315265 | Auto / Manual, groups, own skills, health. Owner D1-D4 still open for the document-skills PRD; this row is the Home skill menu |
+
+## Not now (owner)
+
+ADR 0003 envelope encryption and the Rust MCP protocol move stay later, as recommended. A real Claude Code / Codex session through the terminal was not driven.
 
 ## Owner decisions taken with the lead's recommended default (change if wrong)
 
@@ -49,7 +52,7 @@ Phone tabs and read/approve-only on phones; feedback: anyone signed in sends, or
 
 - Header chip says "Skedy · Rules" where the picker row says "Rules (built-in)" (two existing labels); on Auto the chip shows what Auto resolves to.
 - `deploy/serve.mjs` `modelSetupWriteAllowed` still lets a LAN address change model setup when no token is set (pre-existing).
-- Pre-existing reds: test:deploy on macOS (no flock), home-tab-ui "ribbon row back" and the home-cmp-open-assist timeout, test-ws-c11-server (agents/cli, fs, client-link, /r/:p rows).
+- Pre-existing reds: test:deploy on macOS (no flock), test-ws-c11-server (agents/cli, fs, client-link, /r/:p rows). The home-tab ribbon check and the cold-start send passed in 9a1315265 (home-tab-ui 166/166, home-chat-ui 82/82).
 
 ## Not checked
 
