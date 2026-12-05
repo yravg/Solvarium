@@ -1,0 +1,87 @@
+{
+  "_": "Page agent (Do it) cases shared by scripts/test-page-agent.mjs (app/src/agent/pageAgent.js) and engine-rs routes/pageagent.rs, so the two block lists and parsers cannot drift.",
+  "snapshot": {
+    "screen": "F12 Filters",
+    "title": "Solvarium",
+    "elements": [
+      { "ref": "e1", "role": "tab", "name": "Gantt", "value": "", "state": "" },
+      { "ref": "e2", "role": "button", "name": "Critical path filter", "value": "", "state": "" },
+      { "ref": "e3", "role": "textbox", "name": "Search activities", "value": "", "state": "" },
+      { "ref": "e4", "role": "button", "name": "Accept", "value": "", "state": "" },
+      { "ref": "e5", "role": "button", "name": "Save view", "value": "", "state": "" },
+      { "ref": "e6", "role": "button", "name": "Level resources", "value": "", "state": "" },
+      { "ref": "e7", "role": "combobox", "name": "Layout", "value": "Classic", "state": "" },
+      { "ref": "e8", "role": "button", "name": "Open DCMA check…", "value": "", "state": "" },
+      { "ref": "e9", "role": "button", "name": "Save-to-P6", "value": "", "state": "" },
+      { "ref": "e10", "role": "button", "name": "Acceptance criteria", "value": "", "state": "" }
+    ],
+    "screens": [
+      { "id": "F12", "name": "Filters" },
+      { "id": "F30", "name": "DCMA 14-point check" }
+    ]
+  },
+  "blocked": [
+    ["Accept", true], ["Accept all", true], ["Apply", true], ["apply changes", true], ["Undo", true], ["Redo", true],
+    ["Level resources", true], ["Levelling", true], ["Optimise", true], ["Optimize order", true], ["Commit", true],
+    ["Import XER", true], ["Delete activity", true], ["Publish", true], ["Send to client", true], ["Save to P6", true],
+    ["Save-to-P6", true], ["SAVE TO P6", true], ["Replan", true],
+    ["Acceptance criteria", false], ["Applied filters", false], ["Levels", false], ["Critical path filter", false],
+    ["Sender", false], ["Save view", false], ["Gantt", false], ["Imported files", false], ["", false]
+  ],
+  "risky": [
+    ["Save view", true], ["Add filter", true], ["New project", true], ["Open DCMA check…", true], ["Settings...", true],
+    ["Export CSV", true], ["Gantt", false], ["Critical path filter", false], ["Address", false], ["Newsletter", false]
+  ],
+  "parse": [
+    { "name": "click a plain control", "reply": "{\"thought\":\"the filter\",\"action\":{\"type\":\"click\",\"ref\":\"e2\"}}",
+      "expect": { "action": { "type": "click", "ref": "e2", "name": "Critical path filter" }, "needs_confirm": false, "blocked": false, "parsed": true } },
+    { "name": "fenced JSON with prose", "reply": "Sure.\n```json\n{\"thought\":\"t\",\"action\":{\"type\":\"CLICK\",\"ref\":\"e1\"}}\n```",
+      "expect": { "action": { "type": "click", "ref": "e1", "name": "Gantt" }, "needs_confirm": false, "blocked": false, "parsed": true } },
+    { "name": "Accept is refused", "reply": "{\"action\":{\"type\":\"click\",\"ref\":\"e4\"}}",
+      "expect": { "action": { "type": "ask" }, "needs_confirm": false, "blocked": true, "parsed": true } },
+    { "name": "Level is refused", "reply": "{\"action\":{\"type\":\"click\",\"ref\":\"e6\"}}",
+      "expect": { "action": { "type": "ask" }, "needs_confirm": false, "blocked": true, "parsed": true } },
+    { "name": "Save-to-P6 is refused", "reply": "{\"action\":{\"type\":\"click\",\"ref\":\"e9\"}}",
+      "expect": { "action": { "type": "ask" }, "needs_confirm": false, "blocked": true, "parsed": true } },
+    { "name": "Acceptance criteria is fine", "reply": "{\"action\":{\"type\":\"click\",\"ref\":\"e10\"}}",
+      "expect": { "action": { "type": "click", "ref": "e10", "name": "Acceptance criteria" }, "needs_confirm": false, "blocked": false, "parsed": true } },
+    { "name": "save view needs a confirm", "reply": "{\"action\":{\"type\":\"click\",\"ref\":\"e5\"}}",
+      "expect": { "action": { "type": "click", "ref": "e5", "name": "Save view" }, "needs_confirm": true, "blocked": false, "parsed": true } },
+    { "name": "dialog opener needs a confirm", "reply": "{\"action\":{\"type\":\"click\",\"ref\":\"e8\"}}",
+      "expect": { "action": { "type": "click", "ref": "e8", "name": "Open DCMA check…" }, "needs_confirm": true, "blocked": false, "parsed": true } },
+    { "name": "viewer: risky click becomes ask", "readOnly": true, "reply": "{\"action\":{\"type\":\"click\",\"ref\":\"e5\"}}",
+      "expect": { "action": { "type": "ask" }, "needs_confirm": false, "blocked": false, "parsed": true } },
+    { "name": "type into a field", "reply": "{\"action\":{\"type\":\"type\",\"ref\":\"e3\",\"text\":\"pour\"}}",
+      "expect": { "action": { "type": "type", "ref": "e3", "name": "Search activities", "text": "pour" }, "needs_confirm": false, "blocked": false, "parsed": true } },
+    { "name": "viewer: type becomes ask", "readOnly": true, "reply": "{\"action\":{\"type\":\"type\",\"ref\":\"e3\",\"text\":\"pour\"}}",
+      "expect": { "action": { "type": "ask" }, "needs_confirm": false, "blocked": false, "parsed": true } },
+    { "name": "unknown ref", "reply": "{\"action\":{\"type\":\"click\",\"ref\":\"e99\"}}",
+      "expect": { "action": { "type": "ask" }, "needs_confirm": false, "blocked": false, "parsed": true } },
+    { "name": "open a listed screen", "reply": "{\"action\":{\"type\":\"open\",\"screen\":\"f30\"}}",
+      "expect": { "action": { "type": "open", "screen": "F30", "name": "DCMA 14-point check" }, "needs_confirm": false, "blocked": false, "parsed": true } },
+    { "name": "viewer may open a screen", "readOnly": true, "reply": "{\"action\":{\"type\":\"open\",\"screen\":\"F12\"}}",
+      "expect": { "action": { "type": "open", "screen": "F12", "name": "Filters" }, "needs_confirm": false, "blocked": false, "parsed": true } },
+    { "name": "open an unlisted screen", "reply": "{\"action\":{\"type\":\"open\",\"screen\":\"F999\"}}",
+      "expect": { "action": { "type": "ask" }, "needs_confirm": false, "blocked": false, "parsed": true } },
+    { "name": "press a known key", "reply": "{\"action\":{\"type\":\"press\",\"key\":\"enter\"}}",
+      "expect": { "action": { "type": "press", "key": "Enter" }, "needs_confirm": false, "blocked": false, "parsed": true } },
+    { "name": "press an unknown key", "reply": "{\"action\":{\"type\":\"press\",\"key\":\"Delete\"}}",
+      "expect": { "action": { "type": "ask" }, "needs_confirm": false, "blocked": false, "parsed": true } },
+    { "name": "scroll up", "reply": "{\"action\":{\"type\":\"scroll\",\"direction\":\"UP\"}}",
+      "expect": { "action": { "type": "scroll", "direction": "up" }, "needs_confirm": false, "blocked": false, "parsed": true } },
+    { "name": "unknown type", "reply": "{\"action\":{\"type\":\"drag\",\"ref\":\"e1\"}}",
+      "expect": { "action": { "type": "ask" }, "needs_confirm": false, "blocked": false, "parsed": true } },
+    { "name": "done", "reply": "{\"thought\":\"there\",\"action\":{\"type\":\"done\",\"text\":\"The DCMA check is open.\"}}",
+      "expect": { "action": { "type": "done", "text": "The DCMA check is open." }, "needs_confirm": false, "blocked": false, "parsed": true } },
+    { "name": "flat action object", "reply": "{\"type\":\"wait\"}",
+      "expect": { "action": { "type": "wait" }, "needs_confirm": false, "blocked": false, "parsed": true } },
+    { "name": "not JSON", "reply": "I cannot see that.",
+      "expect": { "action": { "type": "done", "text": "I cannot see that." }, "needs_confirm": false, "blocked": false, "parsed": false } }
+  ],
+  "read": [
+    { "name": "not an object", "body": [], "status": 400 },
+    { "name": "no goal", "body": { "goal": "  " }, "status": 400 },
+    { "name": "too many elements", "body": { "goal": "x", "snapshot": { "elements": "301" } }, "status": 400 },
+    { "name": "fine", "body": { "goal": " open filters " }, "status": 200, "goal": "open filters" }
+  ]
+}

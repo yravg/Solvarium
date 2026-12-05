@@ -1,0 +1,32 @@
+/* F206 skills list extras in the Home skill menu (SkillMenu.jsx) and the "Skills used" line. Tokens only (src/design/DESIGN.md). */
+.hc-menu2.sk-menu { max-width: calc(100vw - 32px); }
+.hc-menu2.sk-menu.all { max-height: 420px; }
+.sk-mode { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--radius-m); background: var(--panel); }
+.sk-seg { border: 0; background: transparent; color: var(--muted); padding: 3px 8px; border-radius: var(--radius-s); cursor: pointer; font-family: inherit; font-size: inherit; }
+.sk-seg.on { background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+.sk-seg:focus-visible, .sk-tri:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sk-row { display: flex; gap: 6px; align-items: center; padding: 6px 10px; flex-wrap: wrap; }
+.sk-row input { flex: 1; min-width: 0; }
+.sk-sort { border-bottom: 1px solid var(--line); }
+.sk-tail { display: inline-flex; gap: 6px; align-items: center; flex: none; }
+.sk-tag { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); }
+.sk-tri { position: relative; flex: none; width: 30px; height: 18px; border-radius: 999px; border: 0; padding: 0; cursor: pointer; background: var(--line); }
+.sk-tri span { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--surface); transition: left .12s ease-out; }
+.sk-tri.on { background: var(--accent); }
+.sk-tri.on span { left: 14px; }
+.sk-tri.mixed { background: var(--warn); }
+.sk-tri.mixed span { left: 8px; }
+.sk-pane { display: flex; flex-direction: column; gap: 6px; padding: 6px 4px; }
+.sk-pane > .hc-cap { padding: 6px 10px 0; color: var(--muted); }
+.sk-g { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; }
+.sk-g:hover { background: var(--card); }
+.sk-grow { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.sk-f { display: flex; flex-direction: column; gap: 4px; padding: 0 10px; color: var(--muted); }
+.sk-f input, .sk-f textarea { color: var(--text); font-family: inherit; font-size: inherit; resize: vertical; }
+.sk-alike { margin: 0 10px; padding: 8px; border-radius: 10px; background: var(--warn-soft); display: flex; flex-direction: column; gap: 6px; }
+.sk-alike-row { display: flex; gap: 6px; align-items: center; }
+.sk-err { margin: 0 10px; color: var(--bad-ink); }
+.sk-note { padding: 0 10px; }
+.sk-used { margin-top: 6px; color: var(--muted); }
+.f206-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.f206-list li { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; min-width: 0; }

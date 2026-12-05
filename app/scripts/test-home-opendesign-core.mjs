@@ -200,7 +200,8 @@ test('quick screens and F202 / F203 are permanent F<n> codes in the catalog with
     assert.ok(fs.existsSync(new URL('../src/workspace/features/' + id + '.js', import.meta.url)), id + ' descriptor');
   }
   const max = Math.max(...[...ids].filter(i => /^F\d+$/.test(i)).map(i => +i.slice(1)));
-  assert.equal(max, 203, 'F203 is the newest screen number');
+  const locked = Math.max(...Object.keys(JSON.parse(fs.readFileSync(new URL('./fid-lock.json', import.meta.url), 'utf8')).fids).map(i => +i.slice(1)));
+  assert.equal(max, locked, 'the newest catalog screen is the newest locked number (fid-lock.json)');
 });
 
 test('auto-open of the Files pane (OD-Q4) and the + picker rows (HOD-023)', () => {

@@ -13,6 +13,7 @@ import { createSandboxPay } from './sandboxPay.mjs';
 import { AUTO, modelById, creditModels, creditsFor, holdFor, DEFAULT_IDR_PER_USD } from './catalogue.mjs';
 import { chatPlan, limitsOf, refuse, gate, MSG, ATTACH } from './limits.mjs';
 import { checkContext, contextSystem } from './context.mjs';
+import { attachmentBlock, rootsOf } from './attach.mjs';
 import { modelLabel, hasVision } from '../../app/src/agent/models.js';
 
 const DAY = 86400000, STALE_MS = 10 * 60000, TEXT_CAP = 64 * 1024;
@@ -116,8 +117,8 @@ export function createChat({ db, auth, ai, env = process.env, now = () => Date.n
 
   async function turn({ req, res, user, body }) {
     const c = await who(req, user);
-    const { turnId, models, messages, atts, system } = checkBody(body);
-    const prompt = system ? [{ role: 'system', content: system }, ...messages] : messages; // what the hold is sized on: the context counts
+    const { turnId, models, messages, atts, system: ctxSystem } = checkBody(body);
+    let system = ctxSystem, prompt = system ? [{ role: 'system', content: system }, ...messages] : messages; // what the hold is sized on: the context counts
     const mode = body.mode || c.mode;
     const prior = await db.get('SELECT * FROM chat_turns WHERE id = ?', turnId);
     if (prior && prior.user_id !== user.id) throw new HttpError(409, 'That turnId is taken.');
@@ -127,6 +128,9 @@ export function createChat({ db, auth, ai, env = process.env, now = () => Date.n
 
     const lim = limitsOf(c.plan, mode);
     if (atts.length > ATTACH.count || atts.reduce((s, a) => s + (Number(a && a.size) || 0), 0) > ATTACH.bytes) throw refuse('attachment_limit', MSG.attachments, null);
+    let files; // uploaded files and @mentioned paths as text (chat/attach.mjs), into the system prompt; a refused one is a gate the composer shows
+    try { files = attachmentBlock(atts, rootsOf(env)); } catch (e) { throw e instanceof HttpError && e.status === 400 ? refuse('attachment_refused', e.message, null) : e; }
+    if (files) { system = system ? system + '\n\n' + files : files; prompt = [{ role: 'system', content: system }, ...messages]; }
     if (models.length > 4 || models.length > lim.compareMax) throw refuse('compare_limit', MSG.compareCols(lim.compareMax), mode === 'byok' ? null : 'plans');
 
     // the columns: model ids resolved (auto picks per plan or the key's model), checked against the plan or the key

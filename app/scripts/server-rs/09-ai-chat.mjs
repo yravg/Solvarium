@@ -105,3 +105,51 @@ export default [
   { name: 'chat usage runs: empty', method: 'GET', path: '/api/ai/shell/usage/runs', as: 'o9', expect: 200 },
   { name: 'chat usage csv: empty', method: 'GET', path: '/api/ai/shell/usage.csv', as: 'o9', expect: 200 },
 ];
+
+// Home chat attachments and @mentioned paths (port of Clausarium 9b446c97; server/chat/attach.mjs, Rust routes/attach.rs). The fake
+// provider's [system] answer echoes the system prompt, so both servers must put the same extracted text into it.
+import { deflateSync } from 'node:zlib';
+import { createRequire } from 'node:module';
+const { zipSync, strToU8 } = createRequire(import.meta.url)('fflate');
+const b64 = (b) => Buffer.from(b).toString('base64');
+const z = deflateSync(Buffer.from('BT /F1 12 Tf 72 712 Td (Site \\(north\\)) Tj 0 -14 Td [(Pour) -250 ( deck)] TJ ET', 'latin1'));
+const PDF = Buffer.concat([Buffer.from(`%PDF-1.4\n1 0 obj\n<< /Length ${z.length} /Filter /FlateDecode >>\nstream\n`, 'latin1'), z, Buffer.from('\nendstream\nendobj\n%%EOF\n', 'latin1')]);
+const XLSX = zipSync({
+  'xl/workbook.xml': strToU8('<workbook><sheets><sheet name="Plan" sheetId="1"/></sheets></workbook>'),
+  'xl/sharedStrings.xml': strToU8('<sst><si><t>Activity</t></si><si><t>Pile &amp; cap</t></si></sst>'),
+  'xl/worksheets/sheet1.xml': strToU8('<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1"><v>12</v></c></row><row r="2"><c r="A2" t="s"><v>1</v></c></row></sheetData></worksheet>'),
+});
+const turnM = (id, attachments, content = 'read these [system]') => ({ turnId: id, sessionId: 'sess-m', source: 'home', models: ['auto'], messages: [{ role: 'user', content }], attachments });
+pairs.push({
+  label: 'chat attachments: uploads and @mentioned paths read inside SOLV_ATTACH_ROOTS',
+  env: { SCHEDMATE_AI_SECRET: 'slice9-secret-key', SOLV_CHAT_FAKE: '1', SOLV_ATTACH_ROOTS: '{data}' },
+  steps: [
+    { name: 'att signup', method: 'POST', path: '/api/auth/signup', as: 'o9m', body: { email: 'o9m@ai9.test', password: PW, orgName: 'AI9M Org', name: 'O9M' }, expect: 200 },
+    { name: 'att: a file in the allowed folder', write: 'notes.txt', text: '﻿crane on day 3\r\nlift plan ready' },
+    { name: 'att turn: text, PDF, xlsx and a mentioned path in the prompt', method: 'POST', path: '/api/ai/shell/turn', as: 'o9m', body: turnM('turn-att-0001', [{ kind: 'file', name: 'n.md', size: 2, data: b64('hi') }, { kind: 'file', name: 'r.pdf', size: PDF.length, data: b64(PDF) }, { kind: 'file', name: 'p.xlsx', size: XLSX.length, data: b64(XLSX) }, { kind: 'path', name: 'notes.txt', path: 'notes.txt' }]), expect: 200 },
+    { name: 'att turn: a path that escapes the folder 400', method: 'POST', path: '/api/ai/shell/turn', as: 'o9m', body: turnM('turn-att-0002', [{ kind: 'path', path: '../../etc/hosts' }]), expect: 400 },
+    { name: 'att turn: a missing file 400', method: 'POST', path: '/api/ai/shell/turn', as: 'o9m', body: turnM('turn-att-0003', [{ kind: 'path', path: 'nope.txt' }]), expect: 400 },
+    { name: 'att turn: a binary upload 400', method: 'POST', path: '/api/ai/shell/turn', as: 'o9m', body: turnM('turn-att-0004', [{ kind: 'file', name: 'b.bin', size: 4, data: b64([1, 2, 0, 3]) }]), expect: 400 },
+    { name: 'att turn: over 2 MB 400', method: 'POST', path: '/api/ai/shell/turn', as: 'o9m', body: turnM('turn-att-0005', [{ kind: 'file', name: 'big.txt', size: 10, data: b64(Buffer.alloc(2 * 1024 * 1024 + 1, 120)) }]), expect: 400 },
+    { name: 'att turn: metadata-only entries change nothing', method: 'POST', path: '/api/ai/shell/turn', as: 'o9m', body: turnM('turn-att-0006', [{ name: 'x', size: 1 }], 'plain [system]'), expect: 200 },
+  ],
+});
+// The local desk with no SOLV_ATTACH_ROOTS: the roots are the folders granted on this computer (SOLV_FS_GRANTS points the servers at
+// a grants file like app/fs-grants.local.json). A file in the granted folder is read; one outside it is refused.
+import { mkdtempSync as mkdtempG, mkdirSync as mkdirG, writeFileSync as writeG, realpathSync as realG } from 'node:fs';
+import { tmpdir as tmpG } from 'node:os';
+import { join as joinG } from 'node:path';
+const GD = realG(mkdtempG(joinG(tmpG(), 'att-grants-')));
+mkdirG(joinG(GD, 'granted')); mkdirG(joinG(GD, 'other'));
+writeG(joinG(GD, 'granted', 'lift.txt'), 'lift plan for the crane, day 3');
+writeG(joinG(GD, 'other', 'secret.txt'), 'not granted');
+writeG(joinG(GD, 'grants.json'), JSON.stringify({ grants: [{ path: joinG(GD, 'granted') }] }));
+pairs.push({
+  label: 'chat attachments on the local desk: granted folders are the roots with no SOLV_ATTACH_ROOTS',
+  env: { SCHEDMATE_AI_SECRET: 'slice9-secret-key', SOLV_CHAT_FAKE: '1', SOLV_FS_GRANTS: joinG(GD, 'grants.json') },
+  steps: [
+    { name: 'grants signup', method: 'POST', path: '/api/auth/signup', as: 'o9g', body: { email: 'o9g@ai9.test', password: PW, orgName: 'AI9G Org', name: 'O9G' }, expect: 200 },
+    { name: 'grants turn: a granted-folder @path is read', method: 'POST', path: '/api/ai/shell/turn', as: 'o9g', body: turnM('turn-grt-0001', [{ kind: 'path', path: joinG(GD, 'granted', 'lift.txt') }]), expect: 200 },
+    { name: 'grants turn: a path outside the granted folders 400', method: 'POST', path: '/api/ai/shell/turn', as: 'o9g', body: turnM('turn-grt-0002', [{ kind: 'path', path: joinG(GD, 'other', 'secret.txt') }]), expect: 400 },
+  ],
+});

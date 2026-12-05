@@ -88,6 +88,8 @@ const S = {
   'ws.set.rd_chat_model': ['The model of that provider.', 'Model dari penyedia tersebut.'],
   'ws.set.r_chat_next': ['If the first model fails', 'Jika model pertama gagal'],
   'ws.set.rd_chat_next': ['Follows the order under Orchestration.', 'Mengikuti urutan di Orkestrasi.'],
+  'ws.set.r_chat_doit': ['Do it in the agent drawer', 'Kerjakan di laci agen'],
+  'ws.set.rd_chat_doit': ['Shows the Ask | Do it switch: Skedy opens screens and tabs for you with a visible cursor. It never changes the schedule.', 'Menampilkan sakelar Tanya | Kerjakan: Skedy membuka layar dan tab untuk Anda dengan kursor yang terlihat. Skedy tidak pernah mengubah jadwal.'],
   'ws.set.r_chat_skills': ['Skills', 'Keterampilan'],
   'ws.set.rd_chat_skills': ['A skill is a ready task Skedy runs on the open schedule: the {n} task presets Solvarium has, on every plan.', 'Keterampilan adalah tugas siap pakai yang dijalankan Skedy pada jadwal yang terbuka: {n} preset tugas Solvarium, di setiap paket.'],
   'ws.set.all_skills': ['All skills', 'Semua keterampilan'],

@@ -86,3 +86,6 @@ docs/design/home-tab-canvas/renders/
 # one-file offline copy of the landing site (node site/bundle.mjs)
 site/out/
 /engine-rs/target-*/
+/app/cli-models.local.json
+/app/cli-models.local.json.tmp
+/app/graft/

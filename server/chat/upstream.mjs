@@ -12,6 +12,7 @@
 // Each call takes an optional system prompt (the turn context) and resolves to { text, inTok, outTok } and reports pieces through onDelta(text). Errors carry e.status (provider HTTP status).
 import { callModel, presetById } from '../../app/src/agent/models.js';
 import { tokensOf, promptTokens, ANTHROPIC_IDS } from './catalogue.mjs';
+import { isLocalProvider, policyOf, redactMessages, rehydrate, streamRehydrator } from '../egress.mjs';
 
 const lastUser = (messages) => String(([...messages].reverse().find(m => m && m.role === 'user') || {}).content || '');
 const wait = (ms, signal) => new Promise((res, rej) => {
@@ -36,6 +37,12 @@ async function fakeChat(model, messages, onDelta, signal, system = '') {
     if (onDelta) onDelta(p);
   }
   return { text, inTok: promptTokens(withSystem(system, messages)), outTok: tokensOf(text) };
+}
+
+/** The house key's prompt masked like ai.byokChat (egress.mjs default policy: e-mail and phones) unless the house provider is local. */
+export function houseEgress(house, system, messages) {
+  if (isLocalProvider(house)) return { system, messages, map: null };
+  return redactMessages(system, messages, policyOf(null).redact);
 }
 
 export function createUpstream({ env = process.env, ai, fetchImpl = globalThis.fetch, log = console.warn }) {
@@ -66,7 +73,13 @@ export function createUpstream({ env = process.env, ai, fetchImpl = globalThis.f
       }
       if (!house) throw Object.assign(new Error('no house key'), { status: 0, noUpstream: true });
       const wire = house.kind === 'anthropic' ? (ANTHROPIC_IDS[model] || model) : model;
-      return run((d) => callModel({ ...house, model: wire }, system, messages, fetchImpl, d, signal), withSystem(system, messages), onDelta);
+      const eg = houseEgress(house, system, messages); // attachments and context are masked before they leave, the reply restored
+      return run(async (d) => {
+        const s = eg.map ? streamRehydrator(eg.map, d) : null;
+        const out = await callModel({ ...house, model: wire }, eg.system, eg.messages, fetchImpl, s ? s.push : d, signal);
+        if (s) s.flush();
+        return out && eg.map ? { ...out, text: rehydrate(String(out.text || ''), eg.map) } : out;
+      }, withSystem(system, messages), onDelta);
     },
     async byok(orgId, model, messages, onDelta, signal, system = '') {
       return run((d) => ai.byokChat(orgId, { model, system, messages }, d, signal), withSystem(system, messages), onDelta);

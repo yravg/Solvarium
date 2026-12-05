@@ -1,0 +1,22 @@
+.hc-mx { border-top: 1px solid var(--line); padding: 8px; display: flex; flex-direction: column; gap: 4px; min-width: 0; font-family: var(--font-sans); }
+.hc-pk:has(.hc-mx) { overflow-y: auto; }
+.hc-pk:has(.hc-mx) > * { flex-shrink: 0; }
+.hc-pk:has(.hc-mch) > :not(.hc-mx) { display: none; }
+.hc-mx-r { display: flex; align-items: center; gap: 8px; min-height: 32px; min-width: 0; }
+.hc-mx-n { flex: 1; min-width: 0; display: flex; gap: 8px; align-items: baseline; color: var(--text); }
+.hc-mx-n b, .hc-mx-n span, .hc-mch-h b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.hc-mx-n span, .hc-mch-n, .hc-mch-note { color: var(--muted); }
+.hc-mx-b { flex: none; min-height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius-m); background: transparent; color: var(--text-2); font-family: var(--font-sans); cursor: pointer; }
+.hc-mx-b:hover { background: var(--accent-soft); }
+.hc-mch { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.hc-mch-h { display: flex; align-items: center; gap: 8px; color: var(--text); }
+.hc-mch-h b { flex: 1; }
+.hc-mch-q { min-height: 32px; min-width: 0; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); color: var(--text); font-family: var(--font-sans); }
+.hc-mch-l { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; }
+.hc-mch-o { flex: none; min-height: 30px; padding: 4px 8px; border: 0; border-radius: var(--radius-m); background: transparent; color: var(--text); font-family: var(--font-sans); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.hc-mch-o.act { background: var(--card); }
+.hc-mch-o.on { background: var(--accent-soft); font-weight: 600; }
+.hc-mch-o:disabled { cursor: wait; }
+.hc-mch-err { padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius-m); color: var(--warn-ink); }
+.hc-mch-note { padding: 4px 8px; }
+.hc-mx-b:focus-visible, .hc-mch-o:focus-visible, .hc-mch-q:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

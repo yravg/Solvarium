@@ -20,7 +20,7 @@ const SIGNATURE = {
   xml: (b, h) => h.startsWith('<'), p6xml: (b, h) => h.startsWith('<'), // .p6xml = a P6 XML file saved under P6's own extension
   sprj: isSprj, // Spider native binary: magic 0x2E539A16
   mpp: isOle,
-  sm: isText, spp: isText, csv: isText,
+  sm: isText, txt: isText, csv: isText, // .txt: PSPLIB text (HOM-021; importCheck OPENS reads it)
 };
 export const UPLOAD_EXTS = Object.keys(SIGNATURE); // the extensions a reader opens: file picker accept lists (Home Dropzone, HOM-021)
 // WF-T02: letters, minutes and e-mails are never a schedule; the chat on Home reads them as context (agent/contextRead.js), so the refusal says so

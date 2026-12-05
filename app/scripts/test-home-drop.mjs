@@ -14,9 +14,9 @@ const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + (JSON.st
 const read = (p) => readFileSync(fileURLToPath(new URL('../' + p, import.meta.url)), 'utf8');
 
 // ---- HOM-021: every extension the importer reads, .sprj included; nothing it refuses
-eq(D.ACCEPT, ['.xer', '.xlsx', '.xlsm', '.json', '.xml', '.p6xml', '.sprj', '.sm', '.txt', '.csv', '.pdf', '.docx', '.eml', '.jpg', '.jpeg', '.png'], 'accept list = the guard signature table, in its order, then the documents read as context (WF-T02), then site photos (WF-T13)');
+eq(D.ACCEPT, ['.xer', '.xlsx', '.xlsm', '.json', '.xml', '.p6xml', '.sprj', '.mpp', '.sm', '.txt', '.csv', '.pdf', '.docx', '.eml', '.jpg', '.jpeg', '.png'], 'accept list = the guard signature table, in its order, then the documents read as context (WF-T02), then site photos (WF-T13)');
 ok(D.ACCEPT.includes('.sprj'), 'HOM-021: .sprj is accepted (the accept lists of today leave it out)');
-ok(!D.ACCEPT.includes('.mpp') && D.ACCEPT.includes('.pdf'), '.mpp is not offered (the guard refuses it); .pdf is, as a chat reference');
+ok(D.ACCEPT.includes('.mpp') && !/cannot open/.test(guardUpload(new Uint8Array([0xD0, 0xCF, 0x11, 0xE0, 1]), 'x.mpp') || '') && D.ACCEPT.includes('.pdf') && !D.ACCEPT.includes('.spp'), '.mpp is offered (IMP-004: io/mpp.js reads it); .pdf is, as a chat reference; .spp (no reader) is not');
 eq(D.ACCEPT.filter(e => !CONTEXT_EXTS.includes(e.slice(1)) && !PHOTO_EXTS.includes(e.slice(1)) && /cannot open/.test(guardUpload(new Uint8Array([0x41]), 'x' + e) || '')), [], 'the guard has a reader for every accepted schedule extension (none answers "cannot open"); documents go to agent/contextRead.js');
 ok(/cannot open/.test(guardUpload(new Uint8Array([0x41]), 'x.pdf') || ''), 'control: the guard does say "cannot open" for .pdf');
 eq(D.MAX_BYTES, MAX_UPLOAD_BYTES, 'maxSize is the guard limit');
@@ -107,7 +107,7 @@ eq(D.planBatch(null), { schedule: null, refs: [], compare: null, left: [] }, 'ba
   const cmp = read('src/views/HomeComposer.jsx'), io = read('src/state/io.js'), dz = read('src/views/HomeDrop.jsx'), ag = (read('src/state/agentChat.js') + read('src/state/agentChatTurns.js'));
   ok(/if \(v\.importPreview && v\.onPreviewConfirm\) \{ v\.onPreviewConfirm\(\); app\.setState\(s => s, \(\) => \(app\.projAfterFiling \? app\.projAfterFiling\(\(\) => ask\(typed\)\) : ask\(typed\)\)\); return; \}/.test(cmp), 'Send with an import check open: import first, then ask once it is filed (WF-T01: after the parent prompt when one opens)');
 ok(/if \(this\.state\.projUi\.parentFor\) this\._afterParent = fn; else fn\(\);/.test(read('src/state/projects.js')) && /if \(after\) after\(\);/.test(read('src/state/projects.js')), 'the held question runs after the parent prompt is answered, whatever the choice');
-  ok(cmp.includes("v.onAgentSend(t, 'planner', { refs })") && !cmp.includes('refsBlock(refs)'), 'the references go with the question (rules / local model); a server turn gets them once, in its context (chat/digest.js)');
+  ok(cmp.includes("v.onAgentSend(t, 'planner', { refs, ") && !cmp.includes('refsBlock(refs)'), 'the references go with the question (rules / local model); a server turn gets them once, in its context (chat/digest.js)');
   ok(/type="file" hidden multiple accept/.test(cmp), 'the attach button picks several files');
   ok(io.includes('if (home) opts = { toProject: true, asRef: true, ...opts };') && io.includes('if (opts && opts.asRef) return this.chatRefAdd(file);'), 'Home: a new schedule in Projects; no task table becomes a reference');
   ok(dz.includes('D.planBatch(b.map(x => x.file.name))') && dz.includes('app.chatRefAdd(x.file)'), 'the Dropzone batch follows planBatch');

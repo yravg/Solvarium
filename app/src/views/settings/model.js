@@ -31,7 +31,7 @@ export function startPage({ tab, aicSection, page } = {}) {
 // Searchable rows. k = title key, d = description key, kw = extra words (English, also matched in other languages).
 const R = (page, id, kw = '', noDesc = false) => ({ id, page, k: 'ws.set.r_' + id, d: noDesc ? null : 'ws.set.rd_' + id, kw });
 export const ROWS = [
-  R('chat', 'chat_answer', 'provider default model auto'), R('chat', 'chat_model', 'model'), R('chat', 'chat_next', 'fails orchestration'),
+  R('chat', 'chat_answer', 'provider default model auto'), R('chat', 'chat_model', 'model'), R('chat', 'chat_next', 'fails orchestration'), R('chat', 'chat_doit', 'do it page agent cursor assist'),
   R('chat', 'chat_skills', 'presets skill dcma delay critical lookahead summary'), R('chat', 'chat_skilllab', 'skill lab train'),
   R('chat', 'chat_history', 'sessions history retention'), R('chat', 'chat_export', 'export json history'),
   R('agents', 'ag_skedy', 'answer with model'), R('agents', 'ag_apply', 'accept auto apply'), R('agents', 'ag_detected', 'path refresh codex gemini opencode cursor copilot aider goose'),

@@ -356,6 +356,12 @@ jobs:
       - run: npm run test:header-sync
       - run: npm run test:cli-menu
       - run: npm run test:ws-deck
+      - run: npm run test:people-access
+      - run: npm run test:skill-groups
+      - run: npm run test:skills-server
+      - run: npm run test:cli-models
+      - run: npm run test:page-agent
+      - run: npm run test:chat-mentions
       - run: npm run test:css-raw-ratchet
       - run: npm run test:ws-pls
       - run: npm run test:pl2-schedule

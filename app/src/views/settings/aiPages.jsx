@@ -3,13 +3,16 @@
 // the chat default (chat.onProvider / onModel / onApply), the local model-setup server (/api/model-setup, agents, allow), ms.onBench, ms.onMention.
 // Agents, Local hosts and the fallback order live on the local model-setup server (modelsetup.mjs); hosted and single-file builds say where they work.
 import React from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr, addStrings } from '../../i18n/index.js';
 import { modelLabel } from '../../agent/models.js';
 import { PRESETS } from '../../agent/presets.js';
 import { StatusPill } from '../../design/ui/index.jsx';
 import { BenchmarkPage, SolversPage, ReadinessPage } from '../quality/index.js';
 import { SkillLabPage } from '../skilllab/index.js';
 import { Card, Ic, Pill, Row, Toggle } from './parts.jsx';
+import { pageAgentOn, setPageAgentOn } from '../../agent/pageAgent.js';
+import paStrings from '../../i18n/ws/pageagent.js';
+addStrings(paStrings);
 
 const aicApi = (path, init) => fetch(path, { ...init, headers: { 'Content-Type': 'application/json' } })
   .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status); return j; });
@@ -46,6 +49,11 @@ const See = ({ go }) => (
 );
 
 // ---------------------------------------------------------------- Chat (CH11)
+function DoItRow() {
+  const [on, setOn] = React.useState(pageAgentOn);
+  return <Row t={tr('pa.set_t')} d={tr('pa.set_d')} srow="chat_doit">
+    <Toggle on={on} label={tr('pa.set_t')} testid="settings-pa-doit" onChange={v => { setPageAgentOn(v); setOn(v); }} /></Row>;
+}
 export function ChatPage({ chat, app, api, go }) {
   const list = app.sessions ? app.sessions.list() : [];
   const exportChats = () => app.downloadText('solvarium-chats.json', JSON.stringify(list, null, 2), 'application/json');
@@ -59,6 +67,7 @@ export function ChatPage({ chat, app, api, go }) {
         <Sel value={chat.model} onChange={chat.onModel} options={modelOpts(chat)} testid="settings-chat-model" label={tr('ws.set.r_chat_model')} /></Row> : null}
       <Row t={tr('ws.set.r_chat_next')} d={tr('ws.set.rd_chat_next')} srow="chat_next">
         <button type="button" className="s-bt sm" data-testid="settings-chat-orch" onClick={() => go('orch')}>{tr('ws.set.open_orch')}</button></Row>
+      <DoItRow />
     </Card>
     <Card title={tr('ws.set.r_chat_skills')} desc={tr('ws.set.rd_chat_skills', { n: PRESETS.length })} testid="settings-chat-skills">
       <div data-srow="chat_skills">{skills.map(p => <Row key={p.id} t={p.label} d={p.hint} testid={'settings-skill-' + p.id} />)}</div>
