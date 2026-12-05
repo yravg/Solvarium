@@ -685,7 +685,7 @@ pub(crate) async fn before(app: &App, path: &str, ctx: &Ctx) -> Result<(), Fail>
         return Err(refused(403, MSG_CHAT_OFF, "ai_member_denied"));
     }
     let list = parse_list(&row.text("providers_json"));
-    if path == "/api/ai/chat" && !list.is_empty() {
+    if (path == "/api/ai/chat" || path == "/api/page-agent/step") && !list.is_empty() {
         let id = match ctx.body.get("id") {
             Some(Value::String(s)) => s.as_str(),
             _ => "",
@@ -775,7 +775,11 @@ async fn note_inner(
     let status = status_of(out);
     let sign_in = matches!(
         path,
-        "/api/auth/signin" | "/api/auth/code" | "/api/auth/login" | "/api/auth/password/set"
+        "/api/auth/signin"
+            | "/api/auth/code"
+            | "/api/auth/login"
+            | "/api/auth/password/set"
+            | "/api/auth/sso/callback"
     );
     if method == "POST" && sign_in {
         if status == 200 {
