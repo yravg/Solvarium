@@ -29,12 +29,14 @@ const questionOf = (body) => {
   const t = String((m && m.content) || ''), i = t.lastIndexOf('\nQuestion: ');
   return i >= 0 ? t.slice(i + 11) : t;
 };
-async function withContext(body, turnId) {
-  if (!body || body.context !== undefined) return body;
+async function withContext(body0, turnId) {
+  if (!body0 || body0.context !== undefined) return body0;
+  const { skills, ...body } = body0; // F206: own skills (skillStore.prepareAuto) ride in the context after the facts, never in the messages
   let c = sent.has(turnId) ? sent.get(turnId) : null;
   if (!sent.has(turnId) && contextSource) {
     try { c = (await contextSource(questionOf(body))) || null; } catch (e) { c = bestEffort('chat context: this turn goes without schedule facts')(e) || null; }
   }
+  if (Array.isArray(skills) && skills.length && !(c && c.skills)) c = { ...(c || {}), skills };
   return c ? { ...body, context: c } : body;
 }
 

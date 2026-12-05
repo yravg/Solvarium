@@ -166,6 +166,39 @@ pub fn mcp_args(cli: &str, node: &str, script: &str) -> Vec<String> {
     }
 }
 
+/// `--model <id>` for a CLI that takes it. None refuses the id: it must start with a letter or digit, so it can never be read as
+/// another flag, and holds nothing a Windows `cmd.exe /c` start would interpret.
+pub fn model_args(cli: &str, model: &str) -> Option<Vec<String>> {
+    if model.is_empty() || !matches!(cli, "claude" | "codex" | "gemini" | "opencode" | "fake") {
+        return Some(Vec::new());
+    }
+    let safe = model.len() <= 120
+        && model.starts_with(|c: char| c.is_ascii_alphanumeric())
+        && model
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "._:/[]@-".contains(c));
+    safe.then(|| vec!["--model".into(), model.into()])
+}
+
+/// Extra folders the CLI may read (the granted folders, checked by app/cliPty.mjs): `--add-dir` for Claude Code and Codex,
+/// `--include-directories` for Gemini; absolute existing folders only, at most 8.
+pub fn dir_args(cli: &str, dirs: Option<&Value>) -> Vec<String> {
+    let flag = match cli {
+        "claude" | "codex" => "--add-dir",
+        "gemini" => "--include-directories",
+        _ => return Vec::new(),
+    };
+    let list = dirs
+        .and_then(Value::as_array)
+        .map_or(&[][..], Vec::as_slice);
+    list.iter()
+        .filter_map(Value::as_str)
+        .filter(|d| std::path::Path::new(d).is_absolute() && std::path::Path::new(d).is_dir())
+        .take(8)
+        .flat_map(|d| [flag.to_string(), d.to_string()])
+        .collect()
+}
+
 pub struct Manager {
     sessions: HashMap<String, Arc<Mutex<Session>>>,
     allow: HashMap<String, Allowed>,
@@ -249,7 +282,14 @@ impl Manager {
             }
             "spawn" => {
                 let mcp = req.get("mcp").and_then(Value::as_bool).unwrap_or(false);
-                self.spawn(&re, &s("cli"), &s("cwd"), (n("rows"), n("cols")), mcp)
+                let (cli, cwd) = (s("cli"), s("cwd"));
+                match model_args(&cli, &s("model")) {
+                    Some(mut model) => {
+                        model.extend(dir_args(&cli, req.get("addDirs")));
+                        self.spawn(&re, &cli, &cwd, (n("rows"), n("cols")), mcp, &model)
+                    }
+                    None => fail(&re, 400, "that model id is not allowed"),
+                }
             }
             "input" => {
                 let data = s("data");
@@ -321,7 +361,15 @@ impl Manager {
         self
     }
 
-    fn spawn(&mut self, re: &Value, cli: &str, cwd: &str, size: (u64, u64), mcp: bool) -> Value {
+    fn spawn(
+        &mut self,
+        re: &Value,
+        cli: &str,
+        cwd: &str,
+        size: (u64, u64),
+        mcp: bool,
+        model: &[String],
+    ) -> Value {
         let (rows, cols) = size;
         let Some(allowed) = self.allow.get(cli) else {
             return fail(re, 404, format!("{cli} is not an installed CLI"));
@@ -364,6 +412,7 @@ impl Manager {
         };
         let mcp_on = !extra.is_empty();
         cmd.args(&extra);
+        cmd.args(model);
         cmd.cwd(&dir);
         for k in STRIP_ENV {
             cmd.env_remove(k);
@@ -515,6 +564,55 @@ mod tests {
                 .as_array()
                 .is_some_and(|a| a.iter().all(|c| c["installed"] == false))
         );
+    }
+
+    #[test]
+    fn dir_args_per_cli() {
+        let tmp = std::env::temp_dir().to_string_lossy().into_owned();
+        let v = json!([tmp.clone(), "relative", "/no/such/dir-xyz"]);
+        assert_eq!(
+            dir_args("claude", Some(&v)),
+            vec!["--add-dir".to_string(), tmp.clone()]
+        );
+        assert_eq!(
+            dir_args("gemini", Some(&v)),
+            vec!["--include-directories".to_string(), tmp]
+        );
+        assert!(dir_args("opencode", Some(&v)).is_empty());
+        assert!(dir_args("claude", None).is_empty());
+    }
+
+    #[test]
+    fn model_args_only_for_a_safe_id() {
+        assert_eq!(
+            model_args("claude", "opus"),
+            Some(vec!["--model".into(), "opus".into()])
+        );
+        assert_eq!(
+            model_args("opencode", "anthropic/claude-sonnet-5.5"),
+            Some(vec!["--model".into(), "anthropic/claude-sonnet-5.5".into()])
+        );
+        assert_eq!(model_args("claude", ""), Some(Vec::new()));
+        assert_eq!(model_args("bash", "opus"), Some(Vec::new()));
+        for bad in ["-p", "--model", "a b", "x;y", "x&y", "x|y", "$(x)", "é"] {
+            assert_eq!(model_args("claude", bad), None, "{bad}");
+        }
+        assert_eq!(model_args("claude", &"a".repeat(121)), None);
+    }
+
+    #[test]
+    fn a_bad_model_refuses_the_spawn() {
+        let (tx, _rx) = std::sync::mpsc::channel();
+        let allow = HashMap::from([(
+            "claude".to_string(),
+            Allowed {
+                name: "Claude Code".into(),
+                bin: PathBuf::from("/no/such/claude"),
+            },
+        )]);
+        let mut m = Manager::new(tx, allow);
+        let r = m.handle(r#"{"re":1,"op":"spawn","cli":"claude","model":"--yolo"}"#);
+        assert_eq!(r["status"], 400);
     }
 
     #[test]

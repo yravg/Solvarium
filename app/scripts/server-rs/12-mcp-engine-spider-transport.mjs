@@ -18,6 +18,7 @@ export default [
   { name: 'local-only: POST /api/agents/cli/sessions 501', method: 'POST', path: '/api/agents/cli/sessions', body: {}, expect: 501 },
   { name: 'local-only: PUT /api/fs/grants 501', method: 'PUT', path: '/api/fs/grants', body: {}, expect: 501 },
   { name: 'local-only: DELETE /api/fs/grants 501', method: 'DELETE', path: '/api/fs/grants', expect: 501 },
+  { name: 'local-only: GET /api/agents/cli/models 501', method: 'GET', path: '/api/agents/cli/models', expect: 501 },
 
   // Setup owner, viewer, stranger
   { name: 's12 signup: owner', method: 'POST', path: '/api/auth/signup', as: 'o12',

@@ -410,7 +410,10 @@ async fn run(app: &App, req: Request<Body>, remote: Option<String>) -> Result<Re
     let captures = route.captures(path);
     // webhooks.around (INT-003): the deliveries a version save or an audit post causes, after the answer, never changing it
     let around = crate::publicapi::before(app, method, path).await?;
-    let out = crate::handlers::answer(app, port, &ctx, &captures).await?;
+    crate::people::before(app, path, &ctx).await?; // F205: a member's AI access (people.rs)
+    let out = crate::handlers::answer(app, port, &ctx, &captures).await;
+    crate::people::note(app, method, path, &ctx, &out).await; // F205: the access log, never changing the answer
+    let out = out?;
     if let Some(b) = around {
         crate::publicapi::after(app, b, &ctx.raw_body).await;
     }

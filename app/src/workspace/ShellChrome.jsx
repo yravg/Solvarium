@@ -41,6 +41,7 @@ addStrings(hx);
 
 // SolvaMods (home-hub MOD-001 statusItem): loaded only once a mod is installed (plugins/boot.js sets app._xModsAny)
 const FeedbackButton = React.lazy(() => import('./shell/FeedbackButton.jsx')); // F204: point at an element and send a note
+const PersonChip = React.lazy(() => import('../views/PersonChip.jsx')); // F205: who is signed in, sign out, People & Access for owners
 const ModStatus = React.lazy(() => import('../views/mods/ModSlots.jsx').then(m => ({ default: m.ModStatus })));
 const usePins = () => { const p = getPins(); useSyncExternalStore(p.subscribe, p.version, p.version); return p; };
 
@@ -326,6 +327,7 @@ export function StatusBar({ app, v }) {
       </button>
       <ThemeToggle app={app} />
       <React.Suspense fallback={null}><FeedbackButton app={app} /></React.Suspense>
+      <React.Suspense fallback={null}><PersonChip app={app} /></React.Suspense>
       <span className="it" data-testid="ws-sb-project" title={i.name}><b>{i.code ? i.code + (i.version ? ' [' + i.version + ']' : '') : i.name}</b>{i.code ? <span>{i.name}</span> : null}</span>
       <span className="it" data-testid="ws-sb-date">{i.dataDate ? tr('ws.sb.data_date', { d: i.dataDate }) : tr('ws.sb.start', { d: i.start })}</span>
       {p6Segments(barContext(app, p6Env(app)), tr).map(s => <span key={s.id} className="it" data-testid={'ws-sb-p6-' + s.id}>{s.text}</span>)}

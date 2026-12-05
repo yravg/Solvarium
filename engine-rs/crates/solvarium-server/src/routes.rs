@@ -10,6 +10,7 @@ use crate::hardening::js_regex;
 use regex::bytes::Regex;
 
 pub mod ai;
+pub mod attach;
 pub mod chat;
 pub mod clientlink;
 pub mod engine;
@@ -18,12 +19,14 @@ pub mod folders;
 pub mod linksnap;
 pub mod localonly;
 pub mod mcp;
+pub mod pageagent;
 pub mod pdf;
 pub mod plugins;
 pub mod publicstore;
 pub mod records;
 pub mod scripts;
 pub mod share;
+pub mod skills;
 pub mod spider;
 pub mod tenanthost;
 pub mod transport;
@@ -263,6 +266,10 @@ pub enum Port {
     Tenant(tenanthost::Op),
     /// the feedback inbox (`server/feedback.mjs`, F204)
     Feedback(crate::feedback::Op),
+    /// own skills and skill-list settings (`server/skills.mjs`, F206)
+    Skills(skills::Op),
+    /// People & Access (`server/peopleAccess.mjs`, F205)
+    People(crate::people::Op),
     /// GET /api/ai/shell/me (slice 9, chat.rs)
     ChatMe,
     /// PUT /api/ai/shell/me
@@ -299,6 +306,8 @@ pub enum Port {
     AiUsage,
     /// POST /api/ai/chat
     AiChat,
+    /// POST /api/page-agent/step (pageagent.rs)
+    PageAgentStep,
     /// GET /api/orgs/:id/plan (plans.mjs)
     PlanGet,
     /// POST /api/orgs/:id/plan/import
@@ -327,7 +336,7 @@ pub enum Port {
 
 /// method, pattern source, signed in, Rust handler
 #[rustfmt::skip]
-pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 208] = [
+pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 219] = [
     ("GET", r#"^\/health$"#, false, Some(Port::Health)),
     ("POST", r#"^\/api\/auth\/link$"#, false, Some(Port::AuthLink)),
     ("POST", r#"^\/api\/auth\/signin$"#, false, Some(Port::AuthSignin)),
@@ -485,6 +494,11 @@ pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 208] = [
     ("GET", r#"^\/api\/feedback$"#, true, Some(Port::Feedback(crate::feedback::Op::List))),
     ("POST", r#"^\/api\/feedback$"#, true, Some(Port::Feedback(crate::feedback::Op::Send))),
     ("PATCH", r#"^\/api\/feedback\/(FB-[0-9a-f]{12})$"#, true, Some(Port::Feedback(crate::feedback::Op::Status))),
+    ("GET", r#"^\/api\/skills$"#, true, Some(Port::Skills(skills::Op::Get))),
+    ("PUT", r#"^\/api\/skills$"#, true, Some(Port::Skills(skills::Op::PutPrefs))),
+    ("POST", r#"^\/api\/skills\/own$"#, true, Some(Port::Skills(skills::Op::Create))),
+    ("PUT", r#"^\/api\/skills\/own\/([a-z0-9][a-z0-9-]{0,59})$"#, true, Some(Port::Skills(skills::Op::Update))),
+    ("DELETE", r#"^\/api\/skills\/own\/([a-z0-9][a-z0-9-]{0,59})$"#, true, Some(Port::Skills(skills::Op::Remove))),
     ("GET", r#"^\/api\/community\/me$"#, true, Some(Port::CmMe)),
     ("GET", r#"^\/api\/community\/channels$"#, true, Some(Port::CmChannels)),
     ("GET", r#"^\/api\/community\/posts$"#, true, Some(Port::CmPosts)),
@@ -536,6 +550,12 @@ pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 208] = [
     ("POST", r#"^\/api\/recreate\/link$"#, true, Some(Port::RecreateLink)),
     ("GET", r#"^\/api\/ai\/usage$"#, true, Some(Port::AiUsage)),
     ("POST", r#"^\/api\/ai\/chat$"#, true, Some(Port::AiChat)),
+    ("POST", r#"^\/api\/page-agent\/step$"#, true, Some(Port::PageAgentStep)),
+    ("GET", r#"^\/api\/admin\/people$"#, true, Some(Port::People(crate::people::Op::People))),
+    ("PUT", r#"^\/api\/admin\/people\/([\w-]{1,80})\/ai$"#, true, Some(Port::People(crate::people::Op::SetAi))),
+    ("DELETE", r#"^\/api\/admin\/people\/([\w-]{1,80})$"#, true, Some(Port::People(crate::people::Op::Remove))),
+    ("GET", r#"^\/api\/admin\/access-log\/export$"#, true, Some(Port::People(crate::people::Op::Export))),
+    ("GET", r#"^\/api\/admin\/access-log$"#, true, Some(Port::People(crate::people::Op::Log))),
 ];
 
 /// One compiled route.
@@ -623,10 +643,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_pattern_compiles_and_206_are_ported() {
+    fn every_pattern_compiles_and_211_are_ported() {
         let r = compile().unwrap();
-        assert_eq!(r.len(), 208);
-        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 206);
+        assert_eq!(r.len(), 219);
+        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 217);
         let set_role = r.iter().find(|x| x.port == Some(Port::SetRole)).unwrap();
         assert_eq!(
             set_role.captures("/api/orgs/7/members/u-1"),

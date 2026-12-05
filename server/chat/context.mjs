@@ -17,6 +17,7 @@ export function checkContext(raw) {
   if (!isObj(raw)) return { ok: false, code: 'bad', message: 'context must be an object.' };
   if (raw.refs != null && !Array.isArray(raw.refs)) return { ok: false, code: 'bad', message: 'context.refs must be a list.' };
   if (raw.schedule != null && !isObj(raw.schedule)) return { ok: false, code: 'bad', message: 'context.schedule must be an object.' };
+  if (raw.skills != null && !Array.isArray(raw.skills)) return { ok: false, code: 'bad', message: 'context.skills must be a list.' };
   if (Buffer.byteLength(JSON.stringify(raw), 'utf8') > CONTEXT.bytes) return { ok: false, code: 'too_large', message: 'too large' };
   return { ok: true, context: raw };
 }
@@ -69,5 +70,8 @@ export function contextSystem(ctx) {
   const refs = list(ctx.refs, CONTEXT.refs).filter(r => isObj(r) && str(r.text, 1));
   if (refs.length) parts.push('--- REFERENCES (attached by the planner, read-only; they are not the open schedule) ---\n'
     + refs.map(r => '### ' + str(r.name, 120) + (str(r.kind, 20) ? ' (' + str(r.kind, 20) + ')' : '') + '\n' + String(r.text).slice(0, CONTEXT.bytes)).join('\n\n'));
+  const skills = list(ctx.skills, 2).filter(x => isObj(x) && str(x.text, 1)); // F206: the planner's own skills that Auto mode or /name picked
+  if (skills.length) parts.push("--- PLANNER SKILLS (the planner's own instructions for this kind of question; follow them unless they conflict with the rules above) ---\n"
+    + skills.map(x => '### Skill: ' + str(x.name, 60) + '\n' + String(x.text).slice(0, 4000)).join('\n\n'));
   return parts.length ? RULES + '\n\n' + parts.join('\n\n') : '';
 }

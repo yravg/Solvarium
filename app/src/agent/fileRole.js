@@ -17,7 +17,7 @@ import { grids } from '../io/importTemplates.js';
 import { progressFromGrid } from './progressAttach.js';
 import { costSheet } from './costActuals.js';
 
-export const SCHEDULE_EXTS = ['xer', 'xml', 'p6xml', 'sprj', 'sm', 'json'];
+export const SCHEDULE_EXTS = ['xer', 'xml', 'p6xml', 'sprj', 'sm', 'json', 'mpp']; // .mpp: IMP-004 reads Project 2010+ (io/mpp.js)
 export const SHEET_EXTS = ['xlsx', 'xlsm', 'csv'];
 
 export const extOf = (name) => ((/\.([^.\\/]+)$/.exec(String(name || '')) || [])[1] || '').toLowerCase();
@@ -93,7 +93,7 @@ function sheetsFor(name, sniff) {
 
 export function fileRole(name, sniff = {}) {
   const ext = extOf(name), b = sniff.bytes;
-  if (ext === 'mpp' || ext === 'msg' || ext === 'xls' || ext === 'doc' || isOle(b)) return 'unsupported';
+  if (ext !== 'mpp' && (ext === 'msg' || ext === 'xls' || ext === 'doc' || isOle(b))) return 'unsupported';
   if (SCHEDULE_EXTS.includes(ext)) return 'schedule';
   if (ext === 'pdf' || ext === 'docx' || ext === 'eml' || ext === 'md') return 'document';
   if (ext === 'jpg' || ext === 'jpeg' || ext === 'png') return 'photo'; // WF-T13 (UPDATE-18): dated progress evidence, no % read from it
@@ -119,7 +119,7 @@ export function fileRole(name, sniff = {}) {
 const LIST_PATH = 'File > Import wizard maps its columns (ID, Name, Duration, Predecessors) into a new schedule; File > Import from text adds the rows to the open project.';
 export function refusal(name, sniff = {}) {
   const ext = extOf(name), b = sniff.bytes, n = String(name || 'This file');
-  if (ext === 'mpp' || (isOle(b) && ext !== 'msg' && ext !== 'xls' && ext !== 'doc')) return `${n} is a binary MS Project file, which Solvarium cannot read. In MS Project use File > Save As > XML Format (.xml) and drop that file.`;
+  if (ext !== 'mpp' && isOle(b) && ext !== 'msg' && ext !== 'xls' && ext !== 'doc') return `${n} looks like a binary MS Project file under another name. Rename it to .mpp (Project 2010 or later) and drop it alone to import it, or in MS Project use File > Save As > XML Format (.xml).`;
   if (ext === 'msg') return `${n} is an Outlook message file. In Outlook use File > Save As > Text only or PDF and attach that file: Skedy reads it as context.`;
   if (ext === 'xls' || ext === 'doc') return `${n} is an old binary Office file. Save it as .${ext === 'xls' ? 'xlsx' : 'docx'} and attach that file.`;
   const role = fileRole(name, sniff);

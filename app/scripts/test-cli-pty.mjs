@@ -33,9 +33,18 @@ function fakeBridge() {
   };
 }
 
+test('a session starts with the picked model, never one from the request body', async () => {
+  const br = fakeBridge();
+  const s = await serve(cliPtyMiddleware({ bridge: br, owner: () => true, grants: grantStore(join(tmpdir(), 'solv-no-grants-' + process.pid + '.json')), picks: () => ({ fake: 'opus' }) }));
+  try {
+    await fetch(s.base + '/api/agents/cli/sessions', json({ cli: 'fake', model: 'haiku' }));
+    assert.equal(br.calls.at(-1).model, 'opus');
+  } finally { await s.close(); }
+});
+
 test('routes, argument whitelist and status mapping (stand-in bridge)', async () => {
   const br = fakeBridge();
-  const s = await serve(cliPtyMiddleware({ bridge: br, owner: () => true, grants: grantStore(join(tmpdir(), 'solv-no-grants-' + process.pid + '.json')) }));
+  const s = await serve(cliPtyMiddleware({ bridge: br, owner: () => true, grants: grantStore(join(tmpdir(), 'solv-no-grants-' + process.pid + '.json')), picks: () => ({}) }));
   try {
     let r = await fetch(s.base + '/api/agents/cli');
     assert.equal(r.status, 200);
