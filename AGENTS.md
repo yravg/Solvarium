@@ -8,9 +8,9 @@ This folder is linked to the yraverage Hub project `schedmate-airlschedulingengi
 
 ## Live sync
 
-Edit on this checkout. `start.bat` is the local desk (http://localhost:33033). Production is https://solvarium.yraveragehub.io. `/solvarium-sync-push` is the owner's phrase, not an installed command: when asked, follow `docs/ops/SYNC-LIVE.md`, push `main`, then run the GitHub `deploy` workflow. A push alone does not start a runner. Do not use the DCS publish commands in this repo.
+Through 12 December 2026 (Asia/Jakarta), every finished change goes straight to production and to the Tailscale desk. Fast-forward `origin/main` only. The VPS timer `schedmate-autodeploy.timer` deploys that `main` about every 5 minutes (GitHub Actions stays manual). The desk the owner opens is https://solvarium.tail314bf8.ts.net/ (the `solvarium` Tailscale node, port 33033, `SOLV_ACCOUNTS_TAILNET=1`). Do not send a localhost link. After 12 December, follow `docs/ops/SYNC-LIVE.md` again: push `main` and start the deploy workflow only when asked. Do not use the DCS publish commands in this repo.
 
-At the end of every finished task or session in this repo, include clickable preview links reachable over Tailscale (the active dev server port on this machine's Tailscale IP and MagicDNS name; the server must be bound on the Tailscale interface, not only `127.0.0.1`) along with the production URL (`https://solvarium.yraveragehub.io`).
+Production remains https://solvarium.yraveragehub.io.
 
 ## Trust ladder
 
