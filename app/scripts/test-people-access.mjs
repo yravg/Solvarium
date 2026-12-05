@@ -78,6 +78,8 @@ const req = (org) => ({ url: '/api/ai/chat' + (org ? '?org=' + org : ''), tenant
 ok(await pa.aiGate('/api/ai/chat', req(7), ed, { id: 'claude' }) === undefined, 'gate: an allowed provider passes');
 ok(same(await refused(pa.aiGate('/api/ai/chat', req(7), ed, { id: 'openai' })), [403, "The provider 'openai' is not enabled for you. Ask an owner (People & Access).", 'ai_provider_denied']), 'gate: another provider 403 ai_provider_denied');
 ok(same(await refused(pa.aiGate('/api/ai/chat', req(7), ed, {})), [403, "The provider 'ollama' is not enabled for you. Ask an owner (People & Access).", 'ai_provider_denied']), 'gate: no id = the first preset, refused when not listed');
+ok(await pa.aiGate('/api/page-agent/step', req(7), ed, { id: 'claude' }) === undefined, 'gate: Do it allows a listed provider');
+ok(same(await refused(pa.aiGate('/api/page-agent/step', req(7), ed, { id: 'openai' })), [403, "The provider 'openai' is not enabled for you. Ask an owner (People & Access).", 'ai_provider_denied']), 'gate: Do it refuses a provider that is not on the list');
 ok(await pa.aiGate('/api/ai/shell/turn', req(7), ed, {}) === undefined, 'gate: the chat shell checks the on/off flag only');
 await pa.setAi(owner, 'ed', q('org=7'), { chat: false });
 ok(same(await refused(pa.aiGate('/api/ai/shell/turn', req(7), ed, {})), [403, 'AI chat is turned off for you in this organisation. Ask an owner (People & Access).', 'ai_member_denied']), 'gate: chat off refuses the chat shell too');
@@ -116,6 +118,9 @@ const lines = csv.bytes.split('\r\n');
 ok(csv.name === 'solvarium-access-log.csv' && lines[0] === 'id,at,event,org_id,actor,email,detail' && lines.length === 11, 'export csv: header + 9 rows + final CRLF');
 ok(same(await refused(pa.exportLog(owner, q('org=7&format=xml'))), [400, 'format must be csv or json.', undefined]), 'export bad format: 400');
 ok(JSON.parse((await pa.exportLog(owner, q('org=7&format=json'))).file.bytes).rows.length === 9, 'export json');
+await pa.note('POST', '/api/auth/sso/callback', {}, null, 200, { user: { id: 'ed', email: 'ed@pa.test' } });
+ok((await pa.accessLog(owner, q('org=7'))).total === 10, 'an SSO callback is logged as a sign-in');
+ok((await pa.accessLog(admin, q(''))).total === 11, 'the SSO sign-in is in the admin log');
 T += (KEEP_DAYS + 1) * 86400e3;
 ok((await pa.accessLog(admin, q(''))).total === 0, 'after 91 days the rows are gone');
 await db.close();
