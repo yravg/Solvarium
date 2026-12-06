@@ -2,6 +2,8 @@
 //! `app/scripts/server-rs/14-people-access.mjs` to both).
 //!
 //!   GET /api/admin/people?org=                          -> { org, people, invites }
+//!   POST /api/admin/people?org=                         { email, role, password } -> the person + existing (C110 add)
+//!   PUT /api/admin/people/:userId/password?org=         { password } -> { passwordSet } (C110 reset)
 //!   PUT /api/admin/people/:userId/ai?org=               { chat, providers } -> the person
 //!   DELETE /api/admin/people/:userId?org=               -> { removed } (not yourself, not the last owner)
 //!   GET /api/admin/access-log?org=&event=&page=&limit=  -> { rows, total, page, limit, keepDays }
@@ -22,6 +24,10 @@ use serde_json::{Value, json};
 pub enum Op {
     /// GET /api/admin/people
     People,
+    /// POST /api/admin/people
+    Add,
+    /// PUT /api/admin/people/:userId/password
+    Password,
     /// PUT /api/admin/people/:userId/ai
     SetAi,
     /// DELETE /api/admin/people/:userId
@@ -35,7 +41,7 @@ pub enum Op {
 /// Days the access log keeps a row (owner decision D5).
 pub const KEEP_DAYS: i64 = 90;
 /// The events of the log.
-pub const EVENTS: [&str; 10] = [
+pub const EVENTS: [&str; 11] = [
     "sign-in",
     "sign-in-failed",
     "invite",
@@ -46,12 +52,15 @@ pub const EVENTS: [&str; 10] = [
     "grant",
     "revoke",
     "ai-access",
+    "password",
 ];
 const EXPORT_MAX: i64 = 5000;
 const MSG_OWNER: &str = "Only owners can manage access.";
 const MSG_CHAT_OFF: &str =
     "AI chat is turned off for you in this organisation. Ask an owner (People & Access).";
 const MSG_ROLE_NO_AI: &str = "A viewer or an approver cannot use AI chat.";
+const MSG_MEMBER: &str = "This person is already in the organisation.";
+const MSG_OTHER_ORG: &str = "This person also belongs to an organisation you do not own. Ask a server admin to set the password.";
 const AI_PATHS: [&str; 3] = ["/api/ai/chat", "/api/ai/shell/turn", "/api/page-agent/step"];
 const MEMBERS: &str = "SELECT u.id, u.name, u.email, u.last_login_at, m.role, m.deactivated_at FROM members m JOIN users u ON u.id = m.user_id WHERE m.account_id = ?";
 
@@ -426,6 +435,181 @@ async fn set_ai(app: &App, ctx: &Ctx, u: &User, uid: &str) -> Result<Reply, Fail
     Ok(ok(person(app, &org, &r).await?))
 }
 
+/// `addPerson`: an owner adds a person with a password (no mail needed); an existing account only gets the membership.
+async fn add_person(app: &App, ctx: &Ctx, u: &User) -> Result<Reply, Fail> {
+    let org = owned(app, u, query(ctx, "org"), false).await?;
+    let e = js::trim(body_str(ctx, "email")).to_lowercase();
+    let role = match body_str(ctx, "role") {
+        "" => "editor".to_string(),
+        r => r.to_string(),
+    };
+    if !crate::auth::valid_email(&e) {
+        return Err(http(400, "Enter a valid email address."));
+    }
+    if !crate::auth::ROLES.contains(&role.as_str()) {
+        return Err(http(400, "Role must be owner, editor, approver or viewer."));
+    }
+    let found = app
+        .db
+        .get(
+            "SELECT id FROM users WHERE email = ?",
+            vec![SqlValue::Text(e.clone())],
+        )
+        .await
+        .map_err(db_fail)?
+        .map(|r| r.text("id"));
+    if found.is_none() {
+        let pe = crate::auth::password_error(ctx.body.get("password"));
+        if !pe.is_empty() {
+            return Err(http(400, pe));
+        }
+    }
+    let id = match &found {
+        Some(id) => {
+            let member = app
+                .db
+                .get(
+                    "SELECT user_id FROM members WHERE account_id = ? AND user_id = ?",
+                    vec![num(&org), SqlValue::Text(id.clone())],
+                )
+                .await
+                .map_err(db_fail)?;
+            if member.is_some() {
+                return Err(http(409, MSG_MEMBER));
+            }
+            id.clone()
+        }
+        None => crypto::uuid_v4().map_err(db_fail)?,
+    };
+    let hash = if found.is_none() {
+        Some(crypto::hash_password(body_str(ctx, "password")).map_err(db_fail)?)
+    } else {
+        None
+    };
+    let at = iso(app, 0);
+    let name = js::slice_utf16(body_str(ctx, "name"), 120);
+    let (o, uid, mail, r2) = (num(&org), id.clone(), e.clone(), role.clone());
+    app.db
+        .tx(move |t| -> Result<(), crate::db::DbError> {
+            if let Some(h) = &hash {
+                t.run(
+                    "INSERT INTO users (id, email, name, created_at, password_hash) VALUES (?, ?, ?, ?, ?)",
+                    &[SqlValue::Text(uid.clone()), SqlValue::Text(mail), SqlValue::Text(name), SqlValue::Text(at.clone()), SqlValue::Text(h.clone())],
+                )?;
+            }
+            t.run(
+                "INSERT INTO members (account_id, user_id, role, created_at) VALUES (?, ?, ?, ?)",
+                &[o, SqlValue::Text(uid), SqlValue::Text(r2), SqlValue::Text(at)],
+            )?;
+            Ok(())
+        })
+        .await
+        .map_err(db_fail)?;
+    let existing = found.is_some();
+    log(
+        app,
+        Entry {
+            event: "invite",
+            org: Some(&org),
+            actor: &u.email,
+            user_id: Some(id.clone()),
+            email: &e,
+            detail: format!(
+                "{role}{}",
+                if existing {
+                    "; existing account"
+                } else {
+                    "; added with a password"
+                }
+            ),
+        },
+    )
+    .await?;
+    let r = app
+        .db
+        .get(
+            &format!("{MEMBERS} AND m.user_id = ?"),
+            vec![num(&org), SqlValue::Text(id)],
+        )
+        .await
+        .map_err(db_fail)?
+        .ok_or_else(|| http(404, "Not found."))?;
+    let mut body = person(app, &org, &r).await?;
+    body.pop();
+    body.push_str(&format!(",\"existing\":{existing}}}"));
+    Ok(ok(body))
+}
+
+/// `setPassword`: an owner (only for a person in no organisation it does not own, never a server admin) or a server admin
+/// sets a member's password; every session of that person ends.
+async fn set_password(app: &App, ctx: &Ctx, u: &User, uid: &str) -> Result<Reply, Fail> {
+    let org = owned(app, u, query(ctx, "org"), false).await?;
+    let r = app
+        .db
+        .get(
+            &format!("{MEMBERS} AND m.user_id = ?"),
+            vec![num(&org), SqlValue::Text(uid.into())],
+        )
+        .await
+        .map_err(db_fail)?
+        .ok_or_else(|| http(404, "Not found."))?;
+    let pe = crate::auth::password_error(ctx.body.get("password"));
+    if !pe.is_empty() {
+        return Err(http(400, pe));
+    }
+    let admin = is_admin(app, u);
+    if !admin && uid != u.id {
+        let target_admin = app
+            .config
+            .admins
+            .iter()
+            .any(|a| js::trim(a).to_lowercase() == r.text("email").to_lowercase());
+        let other = app
+            .db
+            .get(
+                "SELECT account_id FROM members WHERE user_id = ? AND account_id NOT IN (SELECT account_id FROM members WHERE user_id = ? AND role = 'owner' AND deactivated_at IS NULL)",
+                vec![SqlValue::Text(uid.into()), SqlValue::Text(u.id.clone())],
+            )
+            .await
+            .map_err(db_fail)?;
+        if target_admin || other.is_some() {
+            return Err(http(403, MSG_OTHER_ORG));
+        }
+    }
+    let hash = crypto::hash_password(body_str(ctx, "password")).map_err(db_fail)?;
+    let id = uid.to_string();
+    app.db
+        .tx(move |t| -> Result<(), crate::db::DbError> {
+            t.run(
+                "UPDATE users SET password_hash = ? WHERE id = ?",
+                &[SqlValue::Text(hash), SqlValue::Text(id.clone())],
+            )?;
+            t.run(
+                "DELETE FROM sessions WHERE user_id = ?",
+                &[SqlValue::Text(id)],
+            )?;
+            Ok(())
+        })
+        .await
+        .map_err(db_fail)?;
+    log(
+        app,
+        Entry {
+            event: "password",
+            org: Some(&org),
+            actor: &u.email,
+            user_id: Some(uid.into()),
+            email: &r.text("email"),
+            detail: if admin { "server admin" } else { "owner" }.into(),
+        },
+    )
+    .await?;
+    Ok(ok(js::object_raw(vec![(
+        "passwordSet".into(),
+        json!(uid).to_string(),
+    )])))
+}
+
 async fn remove(app: &App, ctx: &Ctx, u: &User, uid: &str) -> Result<Reply, Fail> {
     let org = owned(app, u, query(ctx, "org"), false).await?;
     let r = app
@@ -630,6 +814,8 @@ pub(crate) async fn answer(app: &App, op: Op, ctx: &Ctx, m: &[String]) -> Result
         .ok_or_else(|| http(401, "Sign in first."))?;
     match op {
         Op::People => people(app, ctx, u).await,
+        Op::Add => add_person(app, ctx, u).await,
+        Op::Password => set_password(app, ctx, u, m.get(1).map_or("", String::as_str)).await,
         Op::SetAi => set_ai(app, ctx, u, m.get(1).map_or("", String::as_str)).await,
         Op::Remove => remove(app, ctx, u, m.get(1).map_or("", String::as_str)).await,
         Op::Log => access_log(app, ctx, u).await,

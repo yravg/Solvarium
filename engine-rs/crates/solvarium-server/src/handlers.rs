@@ -278,10 +278,17 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
             ("version".into(), json!(app.build.version)),
             ("commit".into(), json!(app.build.commit)),
         ])),
-        Port::AuthConfig => json_reply(js::object(vec![(
-            "google".into(),
-            json!(app.config.google),
-        )])),
+        Port::AuthConfig => json_reply(js::object(vec![
+            ("google".into(), json!(app.config.google)),
+            (
+                "mail".into(),
+                json!(
+                    app.config.mail[0]
+                        .as_deref()
+                        .is_some_and(|p| !p.trim().is_empty())
+                ),
+            ),
+        ])),
         Port::AuthLink => json_reply(a.request_link(db, field(b, "email")?).await?),
         Port::AuthSignin => {
             let s = a.sign_in(db, field(b, "token")?, field(b, "name")?).await;

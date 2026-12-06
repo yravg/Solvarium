@@ -156,7 +156,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
       return sessionPayload(user);
     }],
     // Google sign-in (login-page step 9): /start answers the consent URL, /callback sets the cookie and goes home
-    ['GET', /^\/api\/auth\/config$/, () => ({ google: !!(googleClientId && googleClientSecret) })],
+    ['GET', /^\/api\/auth\/config$/, () => ({ google: !!(googleClientId && googleClientSecret), mail: mailer.name !== 'none' })],
     ['GET', /^\/api\/auth\/google\/start$/, ({ res }) => {
       if (!googleClientId || !googleClientSecret) throw new HttpError(501, 'Google sign-in is not configured.');
       const state = randomBytes(24).toString('base64url');

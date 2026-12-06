@@ -10,7 +10,7 @@ import './people-access.css';
 addStrings(strings);
 
 const LIMIT = 50;
-const EVENTS = ['sign-in', 'sign-in-failed', 'invite', 'role', 'deactivate', 'reactivate', 'remove', 'grant', 'revoke', 'ai-access'];
+const EVENTS = ['sign-in', 'sign-in-failed', 'invite', 'role', 'deactivate', 'reactivate', 'remove', 'grant', 'revoke', 'ai-access', 'password'];
 const errText = (e) => String((e && e.message) || e);
 async function call(method, path, body) {
   const r = await fetch(path, { method, credentials: 'same-origin', headers: body ? { 'content-type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
@@ -24,7 +24,7 @@ function Person({ t, p, org, allowed, projects, onDone }) {
   const [chat, setChat] = React.useState(!!p.ai.chat);
   const [prov, setProv] = React.useState(p.ai.providers || []);
   const [pick, setPick] = React.useState('');
-  const [arm, setArm] = React.useState(false);
+  const [arm, setArm] = React.useState(false), [pw, setPw] = React.useState('');
   const [msg, setMsg] = React.useState(null);
   const aiRole = AI_ROLES.includes(p.role);
   const run = (fn) => { setMsg(null); fn().then(() => { setMsg({ ok: t('ws.pa.saved') }); onDone(); }, e => setMsg({ err: t('ws.pa.failed', { error: errText(e) }) })); };
@@ -68,6 +68,10 @@ function Person({ t, p, org, allowed, projects, onDone }) {
           <button type="button" className="btn sm" disabled={!pick} data-testid="f205-grant" onClick={() => run(() => call('PUT', `/api/orgs/${o}/projects/${encodeURIComponent(pick)}/access/${id}`).then(() => setPick('')))}>{t('ws.pa.grant')}</button>
         </div>
       </fieldset>
+      <div className="pa-line" data-testid="f205-setpw">
+        <Input type="password" autoComplete="new-password" value={pw} placeholder={t('ws.pa.setpw_label')} aria-label={t('ws.pa.setpw_label')} onChange={e => setPw(e.target.value)} data-testid="f205-setpw-input" style={{ width: 'auto', minWidth: 0, flex: '1 1 160px' }} />
+        <button type="button" className="btn sm" disabled={!pw} data-testid="f205-setpw-send" onClick={() => run(() => call('PUT', `/api/admin/people/${id}/password?org=${o}`, { password: pw }).then(() => setPw('')))}>{t('ws.pa.setpw_send')}</button>
+      </div>
       <div className="pa-line">
         {p.active
           ? <button type="button" className={'btn sm' + (arm ? ' danger' : '')} data-testid="f205-remove" aria-pressed={arm ? 'true' : 'false'}
@@ -81,14 +85,21 @@ function Person({ t, p, org, allowed, projects, onDone }) {
 function Invite({ t, org, onDone }) {
   const [email, setEmail] = React.useState('');
   const [role, setRole] = React.useState('editor');
+  const [pw, setPw] = React.useState('');
   const [msg, setMsg] = React.useState(null);
+  const add = () => call('POST', `/api/admin/people?org=${encodeURIComponent(org)}`, { email: email.trim(), role, password: pw })
+    .then(r => r.json()).then(r => { setMsg({ ok: t(r.existing ? 'ws.pa.added_existing' : 'ws.pa.added', { email: r.email }) }); setEmail(''); setPw(''); onDone(); }, e => setMsg({ err: t('ws.pa.failed', { error: errText(e) }) }));
   const send = () => call('POST', `/api/orgs/${encodeURIComponent(org)}/invites`, { email: email.trim(), role })
     .then(() => { setMsg({ ok: t('ws.pa.invited', { email: email.trim() }) }); setEmail(''); onDone(); }, e => setMsg({ err: t('ws.pa.failed', { error: errText(e) }) }));
   return (
     <div className="pa-line" data-testid="f205-invite">
       <Input type="email" value={email} placeholder={t('ws.pa.invite_email')} aria-label={t('ws.pa.invite_email')} onChange={e => setEmail(e.target.value)} data-testid="f205-invite-email" style={{ width: 'auto', minWidth: 0, flex: '1 1 160px' }} />
       <Select value={role} style={{ width: 'auto' }} aria-label={t('ws.pa.col_role')} onChange={e => setRole(e.target.value)} data-testid="f205-invite-role" options={ROLES.map(r => ({ value: r, label: t('ws.pa.role_' + r) }))} />
-      <button type="button" className="btn sm primary" disabled={!/^\S+@\S+\.\S+$/.test(email.trim())} onClick={send} data-testid="f205-invite-send">{t('ws.pa.invite_send')}</button>
+      <button type="button" className="btn sm" disabled={!/^\S+@\S+\.\S+$/.test(email.trim())} onClick={send} data-testid="f205-invite-send">{t('ws.pa.invite_send')}</button>
+      <div className="pa-line" style={{ flexBasis: '100%' }}>
+        <Input type="password" autoComplete="new-password" value={pw} placeholder={t('ws.pa.add_pw')} aria-label={t('ws.pa.add_pw')} onChange={e => setPw(e.target.value)} data-testid="f205-add-pw" style={{ width: 'auto', minWidth: 0, flex: '0 1 220px' }} />
+        <button type="button" className="btn sm primary" disabled={!/^\S+@\S+\.\S+$/.test(email.trim()) || !pw} onClick={add} data-testid="f205-add-send">{t('ws.pa.add_send')}</button>
+      </div>
       {msg ? <span role={msg.err ? 'alert' : 'status'} data-testid="f205-invite-msg">{msg.err || msg.ok}</span> : null}
     </div>
   );

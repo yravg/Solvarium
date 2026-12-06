@@ -36,7 +36,7 @@ pub mod transport;
 pub enum Port {
     /// GET /health -> `{ ok, version, commit }`
     Health,
-    /// GET /api/auth/config -> `{ google }`
+    /// GET /api/auth/config -> `{ google, mail }`
     AuthConfig,
     /// POST /api/auth/link -> `{ sent }`, mails a link and a code
     AuthLink,
@@ -336,7 +336,7 @@ pub enum Port {
 
 /// method, pattern source, signed in, Rust handler
 #[rustfmt::skip]
-pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 219] = [
+pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 221] = [
     ("GET", r#"^\/health$"#, false, Some(Port::Health)),
     ("POST", r#"^\/api\/auth\/link$"#, false, Some(Port::AuthLink)),
     ("POST", r#"^\/api\/auth\/signin$"#, false, Some(Port::AuthSignin)),
@@ -552,6 +552,8 @@ pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 219] = [
     ("POST", r#"^\/api\/ai\/chat$"#, true, Some(Port::AiChat)),
     ("POST", r#"^\/api\/page-agent\/step$"#, true, Some(Port::PageAgentStep)),
     ("GET", r#"^\/api\/admin\/people$"#, true, Some(Port::People(crate::people::Op::People))),
+    ("POST", r#"^\/api\/admin\/people$"#, true, Some(Port::People(crate::people::Op::Add))),
+    ("PUT", r#"^\/api\/admin\/people\/([\w-]{1,80})\/password$"#, true, Some(Port::People(crate::people::Op::Password))),
     ("PUT", r#"^\/api\/admin\/people\/([\w-]{1,80})\/ai$"#, true, Some(Port::People(crate::people::Op::SetAi))),
     ("DELETE", r#"^\/api\/admin\/people\/([\w-]{1,80})$"#, true, Some(Port::People(crate::people::Op::Remove))),
     ("GET", r#"^\/api\/admin\/access-log\/export$"#, true, Some(Port::People(crate::people::Op::Export))),
@@ -645,8 +647,8 @@ mod tests {
     #[test]
     fn every_pattern_compiles_and_211_are_ported() {
         let r = compile().unwrap();
-        assert_eq!(r.len(), 219);
-        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 217);
+        assert_eq!(r.len(), 221);
+        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 219);
         let set_role = r.iter().find(|x| x.port == Some(Port::SetRole)).unwrap();
         assert_eq!(
             set_role.captures("/api/orgs/7/members/u-1"),
