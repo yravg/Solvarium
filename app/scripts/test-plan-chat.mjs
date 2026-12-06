@@ -32,7 +32,15 @@ const R = (m) => routeAnswer(m);
 for (const [m, k] of [["Make this schedule DCMA-clean for Friday's submission", 'subqa'], ['Is the schedule ready for submission?', 'subqa'], ['Fix lags', 'fixlags'], ['Convert the lags to activities', 'fixlags'], ['Fix hard constraints', 'fixhard'],
   ['Is the critical path credible?', 'cpreview'], ['Review the logic and driving path before issue', 'cpreview'], ['Set a 6-day working week calendar with 1 May 2027 as a holiday', 'calendar'], ['Add 25/12/2024 as a holiday to the calendar', 'calendar'],
   ['Which activities have no discipline code?', 'uncoded'], ['Load resources: 4 welders on all Install activities', 'resload'], ['Which templates do we have?', 'template'],
-  ['New schedule for a 3 storey office building starting 5 January 2027', 'newsched']]) ok(R(m) === k, `route: "${m}" -> ${k}`, R(m));
+  ['New schedule for a 3 storey office building starting 5 January 2027', 'newsched'],
+  ['Before we submit on Friday, run the DCMA 14 check and list the housekeeping fixes.', 'subqa'], ['Fix the open ends first.', 'subqa'],
+  ['Build a schedule from this Excel activity list with id, name, duration and predecessors, starting 1 March.', 'newsched'], ['Which rows could not be read?', 'newsched'],
+  ['We need a level 2 programme for a three-storey office by tomorrow. Build it.', 'newsched'], ['Now add a commissioning phase at the end.', 'newsched'],
+  ['Review the driving path before issue: does the critical path make sense?', 'cpreview'], ['Which links look questionable?', 'cpreview'],
+  ['Load the resources and show the histogram and the levelled finish.', 'resload'], ['Did the finish move after levelling?', 'resload'],
+  ['Set the durations from the BoQ quantities and productivity norms, in cubic metres per day.', 'newsched'], ['Show the basis for each activity.', 'newsched'],
+  ['Set up the project calendar: six-day week, public holidays, Ramadan hours and a night-shift crew calendar.', 'calendar'], ['Convert the durations to the new calendar.', 'calendar'],
+  ['Map our WBS and activity codes to the contract structure, so no activity is uncoded.', 'uncoded'], ['How many are still uncoded?', 'uncoded']]) ok(R(m) === k, `route: "${m}" -> ${k}`, R(m));
 for (const m of ['Run DCMA checks', 'Fix open ends', 'Show critical path', 'Level resources', 'Show the driving path', 'Where are the calendars?', 'Open the template library', 'Double the duration of #A5'])
   ok(!P.PLAN_ROUTES.some(r => r.test(m)) || R(m) !== P.PLAN_ROUTES.find(r => r.test(m)).key, `route: "${m}" is not a planning route`, R(m));
 
@@ -92,6 +100,8 @@ const calNet = () => { const base = E.datasets.construction(); const H = 60; ret
 { const { TEMPLATES } = await import('../src/workspace/logic/templateLib.js');
   const t = P.templateAsk('New schedule for a 3 storey office building starting 5 January 2027', TEMPLATES);
   ok(t && /Multi-storey/.test(t.template.name) && t.params.floors === 3 && t.start === '2027-01-05', 'templateAsk: building, 3 floors, start 05/01/2027', JSON.stringify(t && { n: t.template.name, p: t.params, s: t.start }));
+  const w3 = P.templateAsk('We need a level 2 programme for a three-storey office by tomorrow. Build it.', TEMPLATES);
+  ok(w3 && /Multi-storey/.test(w3.template.name) && w3.params.floors === 3, 'templateAsk: three-storey is 3 floors', JSON.stringify(w3 && w3.params));
   ok(!P.templateAsk('Start the substation template for 2 transformers', TEMPLATES), 'templateAsk: no substation template');
   ok(P.crewAsk('Load resources: 4 welders on all Install activities') === 'Assign 4 welders to all Install activities' && P.crewAsk('load manpower') === null, 'crewAsk'); }
 
@@ -154,6 +164,41 @@ const lagsOf = (p) => D.runHealth(p, E.solveCPM(p)).find(x => x.title === 'Lags'
   const k = app.state.agent.msgs.length; app.agentPush({ role: 'agent', text: r.reply.text, proposal: r.reply.proposal, chips: [], mode: 'rules' }); const t = app.state.agent.msgs[k].t;
   app.agentDecide(t, true); await new Promise(res => realTimeout(res, 20));
   ok(((app.project.ext || {}).F16 || {}).codes && app.project.ext.F16.codes.A6.Discipline === 'CIV', 'Accept: the codes are kept with the activity codes (ext.F16)'); }
+
+// --- chat-100 PLAN wordings (no file attached). A question is read-only: it must not level or edit the open schedule.
+const snap = (a) => JSON.stringify([(a.project.activities || []).map(x => [x.id, x.dur, x.status, JSON.stringify(x.preds), x.req]), a.project.calendars[a.project.defaultCal].week, a.leveled ? 1 : 0, ((a.project.ext || {}).F16 || {}).codes || null]);
+const body = (t) => String(t || '').replace(/^Earlier on similar projects:[^\n]*\n?/, '').trim();
+const lead = (t) => /^(?:\*\*|Proposal|Draft)/.test(body(t));
+const notHelp = (t) => !/I can query the schedule or propose edits|I do not know/.test(body(t));
+{ const app = mk(), before = snap(app), [m] = await ask(app, 'Before we submit on Friday, run the DCMA 14 check and list the housekeeping fixes.');
+  ok(lead(m.text) && /DCMA/.test(m.text) && /[0-9]/.test(m.text) && notHelp(m.text) && snap(app) === before, 'PLAN-02 question: DCMA table, no edit', m && m.text); }
+{ const app = mk(), before = snap(app), [m] = await ask(app, 'Fix the open ends first.');
+  ok(lead(m.text) && /open|Open|fix|Fix|Accept|proposal|Proposal/.test(m.text) && notHelp(m.text) && snap(app) === before, 'PLAN-02 follow: open ends proposal, schedule unchanged', m && m.text); }
+{ const app = mk(), before = snap(app), [m] = await ask(app, 'Build a schedule from this Excel activity list with id, name, duration and predecessors, starting 1 March.');
+  ok(lead(m.text) && /schedule|Schedule|activit|Activit|mapping|Mapping/.test(m.text) && notHelp(m.text) && snap(app) === before, 'PLAN-03 question: mapping, no file, no schedule written', m && m.text);
+  const [w] = await ask(app, 'Which rows could not be read?');
+  ok(lead(w.text) && /row|Row|refus|Refus|could not|none|no |[0-9]/.test(w.text) && !/could not be read|I do not know/.test(w.text) && snap(app) === before, 'PLAN-03 follow: refused rows, none', w && w.text); }
+{ const app = mk(), before = snap(app), [m] = await ask(app, 'We need a level 2 programme for a three-storey office by tomorrow. Build it.');
+  ok(lead(m.text) && /activit|Activit|schedule|Schedule|programme|Programme|level|Level/.test(m.text) && notHelp(m.text) && snap(app) === before, 'PLAN-06 question: office programme preview', m && m.text);
+  const [w] = await ask(mk(), 'Now add a commissioning phase at the end.');
+  ok(lead(w.text) && /commission|Commission|activit|Activit/.test(w.text) && notHelp(w.text), 'PLAN-06 follow: commissioning phase', w && w.text); }
+{ const app = mk(), { factsOf } = await import('../src/agent/answersApp.js'), { planReply } = await import('../src/agent/planApp.js');
+  const m = await planReply(app, 'cpreview', 'Review the driving path before issue: does the critical path make sense?', factsOf(app));
+  ok(m && lead(m.text) && /critical|Critical|driving|Driving|path|Path/.test(m.text) && !/I do not know/.test(m.text), 'PLAN-12 question via the plan route (the chat gate may still steal "before issue")', m && m.text);
+  const before = snap(app), [w] = await ask(app, 'Which links look questionable?');
+  ok(lead(w.text) && /link|Link|logic|Logic|soft|Soft|[0-9]|none|None|no /.test(w.text) && notHelp(w.text) && snap(app) === before, 'PLAN-12 follow: questionable links, unchanged', w && w.text); }
+{ const app = mk(), before = snap(app), [m] = await ask(app, 'Load the resources and show the histogram and the levelled finish.');
+  ok(lead(m.text) && /histogram|Histogram|resource|Resource|level|Level/.test(m.text) && notHelp(m.text) && snap(app) === before && !app.leveled, 'PLAN-13 question: histogram from the CPM, not levelled', m && m.text);
+  const [w] = await ask(app, 'Did the finish move after levelling?');
+  ok(lead(w.text) && /finish|Finish|level|Level|moved|[0-9]/.test(w.text) && notHelp(w.text) && snap(app) === before, 'PLAN-13 follow: finish did not move', w && w.text); }
+{ const app = mk(), before = snap(app), [m] = await ask(app, 'Set the durations from the BoQ quantities and productivity norms, in cubic metres per day.');
+  ok(lead(m.text) && /duration|Duration|norm|Norm|quantit|Quantit|BoQ|boq/.test(m.text) && notHelp(m.text) && snap(app) === before, 'PLAN-08 question: BoQ rule, no file, durations unchanged', m && m.text);
+  const [w] = await ask(app, 'Show the basis for each activity.');
+  ok(lead(w.text) && /basis|Basis|norm|Norm|quantit|Quantit/.test(w.text) && notHelp(w.text) && snap(app) === before, 'PLAN-08 follow: no basis without a BoQ', w && w.text); }
+{ const app = mk(), before = snap(app), [m] = await ask(app, 'Convert the durations to the new calendar.');
+  ok(lead(m.text) && /duration|Duration|calendar|Calendar|convert|Convert/.test(m.text) && notHelp(m.text) && snap(app) === before, 'PLAN-10 follow: durations stay in working days', m && m.text); }
+{ const app = mk(), before = snap(app), [m] = await ask(app, 'How many are still uncoded?');
+  ok(lead(m.text) && /[0-9]|uncoded|Uncoded|none|None|no /.test(m.text) && notHelp(m.text) && snap(app) === before, 'PLAN-11 follow: uncoded count', m && m.text); }
 
 console.log(`plan chat: ${n} checks passed`);
 process.exit(0);

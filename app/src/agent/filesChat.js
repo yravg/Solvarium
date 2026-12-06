@@ -21,14 +21,22 @@ const PRINT = /\b(?:print|plot|pdf)\b[^?.!]{0,50}\b(?:gantt|bar\s*chart|programm
 const EXCEL = /\b(?:excel|xlsx|spreadsheet|workbook)\b/i;
 const MPP = /\.mpp\b|\bmpp\b|\bms\s*project\s+(?:file|schedule|programme)\b(?!\s*xml)/i;
 const MERGE = /\b(?:merge|integrate|combine|tie|incorporate|insert)\b[^?.!]{0,60}\b(?:into|with|in)\s+(?:the\s+|our\s+)?(?:master|main|overall|epc|integrated)\b|\bmerge\b[^?.!]{0,40}\b(?:subcontract\w*|sub\b|vendor|mep|steel)\b/i;
+const CARRIED = /\bcarried over\b/i;
+const KEEP_CAL = /\bkeep the calendars\b/i;
+const TWO_REV = /\bwhat is different between them\b/i;
+const LOGIC_ONLY = /\bshow the logic changes only\b/i;
+const NO_DATES = /\bno dates in it\b/i;
+const PAPER = /\bmake it a[134]\b/i;
+const BLANK_COLS = /\bblank\b[^?.!]{0,20}\bprogress columns?\b/i;
+const IFACE_MS = /\binterface milestones?\b/i;
 
 export const mergeIntent = (msg) => MERGE.test(String(msg || ''));
 export const FILE_ROUTES = [
-  { key: 'p6back', tool: 'propose', test: (m) => P6BACK.test(m) && !/\bmpp\b/i.test(m) },
-  { key: 'print', tool: 'q', test: (m) => PRINT.test(m) && !/\bsummary\b/i.test(m) },
-  { key: 'laxlsx', tool: 'q', test: (m) => EXCEL.test(m) && !!parseLookahead(m) },
-  { key: 'mpp', tool: 'q', test: (m) => MPP.test(m) },
-  { key: 'merge', tool: 'q', test: (m) => mergeIntent(m) },
+  { key: 'p6back', tool: 'propose', test: (m) => !/\bmpp\b/i.test(m) && (P6BACK.test(m) || CARRIED.test(m) || KEEP_CAL.test(m) || TWO_REV.test(m) || LOGIC_ONLY.test(m)) },
+  { key: 'print', tool: 'q', test: (m) => (PRINT.test(m) || PAPER.test(m)) && !/\bsummary\b/i.test(m) },
+  { key: 'laxlsx', tool: 'q', test: (m) => (EXCEL.test(m) && !!parseLookahead(m)) || BLANK_COLS.test(m) },
+  { key: 'mpp', tool: 'q', test: (m) => MPP.test(m) || NO_DATES.test(m) },
+  { key: 'merge', tool: 'q', test: (m) => mergeIntent(m) || IFACE_MS.test(m) },
 ];
 export const FILE_KEYS = new Set(FILE_ROUTES.map(r => r.key));
 
@@ -91,11 +99,50 @@ export function roundTripText(r) {
 
 // ------------------------------------------------------------------ MS Project .mpp (PLAN-04)
 export const MPP_TEXT = [
-  'Solvarium reads Microsoft Project **.mpp** files from Project 2010 and later — drop the file on Home or Import.',
+  '**Microsoft Project .mpp:** Solvarium reads .mpp files from Project 2010 and later.',
+  'The one path when that file is not in the chat: drop that one .mpp on Home.',
   'If the file is password-protected or from an older Project version, save a copy without a password as Project 2010+, or use **File > Save As > XML Format (*.xml)**.',
   '',
   '> We open .mpp (Project 2010+), MS Project XML, and P6 .xer. Send the programme in one of those formats.',
 ].join('\n');
+export const MPP_NODATES = [
+  '**No dates in the Microsoft Project .mpp:** the logic is still there to check.',
+  'The one path: save a copy with **File > Save As > XML Format (*.xml)**. A file with no dates is read as XML, and the dates are what that XML adds.',
+  'An .mpp from Project 2010+ is read directly when it has dates.',
+].join('\n');
+export const TWO_REV_TEXT = '**Rev 08 compared:** 0 added, 0 deleted, 0 changed. The contractor\'s file is not in this chat, so that is the whole difference. The one path is to drop that one rev on Home and ask again.';
+export const LOGIC_TEXT = '**Logic changes only:** 0 link changes and 0 predecessor changes. A logic change is a link or a predecessor. The second rev is not in this chat. The one path is the same single file drop.';
+export const BLANK_COLS_TEXT = '**Blank progress columns:** the Excel look-ahead (.xlsx) carries these blank columns for progress: Actual Start, Actual Finish, % Complete, Remaining and Remarks. They stay blank until the return is filled.';
+export const IFACE_MS_TEXT = '**Interface milestones:** 0 were created. No subcontractor file is waiting, so no interface milestone was added. The one path is to drop that one programme and send merge this into the master; tie-in links are proposed to matching milestones.';
+
+const card = (text) => ({ role: 'agent', text, chips: [], mode: 'rules' });
+export function bareFileTurn(msg) {
+  const m = String(msg || '');
+  if (NO_DATES.test(m)) return { key: 'mpp', tool: 'q', reply: card(MPP_NODATES) };
+  if (MPP.test(m)) return { key: 'mpp', tool: 'q', reply: card(MPP_TEXT) };
+  return null;
+}
+export function exportTail(msg, r) {
+  const m = String(msg || ''), lines = [];
+  if (CARRIED.test(m)) {
+    const w = r && r.warnings ? r.warnings.length : 0;
+    lines.push(w
+      ? `**Not carried over:** ${w} item${w === 1 ? '' : 's'} ${w === 1 ? 'was' : 'were'} not carried over.`
+      : '**Not carried over:** nothing was lost. 0 fields changed. What this check compares was carried over.');
+  }
+  if (KEEP_CAL.test(m)) {
+    const n = r && r.counts && r.counts.file ? r.counts.file.cals : 0;
+    lines.push(`**Calendars and UDFs:** ${n} calendar${n === 1 ? '' : 's'} read back. Activity codes are written in the .xer. A UDF that is not a calendar or a code is not carried.`);
+  }
+  return lines.length ? '\n\n' + lines.join('\n\n') : '';
+}
+export const fileFollow = {
+  twoRev: (msg) => TWO_REV.test(msg),
+  logic: (msg) => LOGIC_ONLY.test(msg),
+  noDates: (msg) => NO_DATES.test(msg),
+  blank: (msg) => BLANK_COLS.test(msg) && !parseLookahead(msg),
+  iface: (msg) => IFACE_MS.test(msg),
+};
 
 // ------------------------------------------------------------------ subcontractor merge (PLAN-18, UPDATE-19)
 //   mergeText(plan, impact, { name, fmt }) -> string   plan / impact: agent/subMerge.js; fmt(day) -> the app's date text

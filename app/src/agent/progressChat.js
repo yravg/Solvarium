@@ -12,13 +12,14 @@
 //   requestSheets(project, { startDate, statusDay, solve }) -> [{ name, rows }]   one sheet per discipline of its open activities (not complete),
 //       blank Actual Start / Actual Finish / % Complete / Remaining / Installed qty / Total qty / Remarks; the header row reads back as a
 //       progress return (agent/fileRole.js sheetKind 'progress')
-//   dataDateAsk(msg, project, startDate) -> { day, iso, logic } | { error }   "to Friday" = the first Friday after the current data date;
-//       a written date (03/02/2025, 7 Feb 2025); logic: 'Retained logic' | 'Progress override' | null (keep the option set)
+//   dataDateAsk(msg, project, startDate, earlier?) -> { day, iso, logic } | { error }   "to Friday" = the first Friday after the current data date;
+//       a written date (03/02/2025, 7 Feb 2025); logic: 'Retained logic' | 'Progress override' | null; `earlier`: a previous sentence's weekday or date
 //   dataDateTurn(project, { startDate, day, logic, solve }) -> { text, proposal } | { text }   proposal fix { kind: 'progress', op: 'datadate', day, logic }
 //   oosPlan(project) -> { fixes: [{ from, to, type, lag, newType, newLag, why }], check: [{ from, to, type, reason }] }
 //       a link the actual dates contradict becomes SS (or keeps its type) with the lag the actual dates show, in working days of the
 //       predecessor's calendar; a link whose predecessor has no actual date the successor needs is listed to check, not changed
-//   oosTurn(project, { startDate }) -> { text, proposal? }   proposal fix { kind: 'progress', op: 'oos', fixes }
+//   oosTurn(project, { startDate, msg? }) -> { text, proposal? }   proposal fix { kind: 'progress', op: 'oos', fixes }; "fix the first one" names the first link
+//   actualsTurn / chaseTurn / qtyTurn (UPDATE-11, -12, -14): actuals on the open schedule, progress not returned, installed ÷ total × 100
 //   creditTurn(project, msg) -> { text, proposal? }   "set rules of credit for piping: erect 60, weld 30, test 10"; fix { op: 'credit', key, steps }
 //   photoTurn(project, refs, msg, startDate) -> { text, proposal? } | null   photo references (kind 'photo') -> evidence rows per activity
 //       (the activity id in the file name, else the one id the message names); fix { op: 'evidence', rows: [{ id, file, date, dateFrom }] }.
@@ -33,7 +34,7 @@ import { cpmWithCalc, calcEngineOptions, setCalcEngineOptions } from '../workspa
 import { addDaysIso, daysBetweenIso, dmy } from '../analysis/forensics/rev.js';
 import { dateOf } from './contextRead.js';
 import { solveCPM, wdBefore } from '../engine/engine.js';
-import { parseCreditRule, withCreditRule, rulesOf } from '../analysis/progress/credit.js';
+import { parseCreditRule, withCreditRule, rulesOf, qtyPct } from '../analysis/progress/credit.js';
 
 // ------------------------------------------------------------------ the chat routes (wording only)
 const PROG_MISSING = /\b(?:due|overdue|late|should\s+have\s+(?:started|finished))\b[^?.!]{0,60}\b(?:not\s+(?:been\s+|yet\s+)?(?:reported|statused|progressed|updated)|unreported|no\s+(?:progress|actuals?))\b|\bmissing\s+(?:progress|actuals?)\b|\bwhat\s+should\s+have\s+(?:started|finished)\b|\bnot\s+reported\s+but\s+due\b/i;
@@ -42,12 +43,24 @@ const CREDIT = /\brules?\s+of\s+credit\b/i;
 const DATA_DATE = /\b(?:move|set|roll|advance|change|bring|shift)\b[^?.!]{0,25}\b(?:data|status)\s+date\b|\breschedule\b[^?.!]{0,40}\b(?:retained\s+logic|progress\s+override)\b|\bstatus\s+(?:as\s+of|at)\b[^?.!]{0,40}\b(?:retained\s+logic|progress\s+override)\b/i;
 const OOS = /\bout[- ]of[- ]sequence\b|\bOOS\b/;
 const NAV = /^\s*(?:where|how\s+(?:do|can|to)|which\s+(?:screen|window|tab|menu)|open)\b/i; // "where is the out-of-sequence window" is the catalogue's
+const ACTUALS_Q = /\bactual\s+starts?\b|\bdaily\s+progress\s+reports?\b/i;
+const NOT_IN_SCHED = /\bnot\s+in\s+the\s+schedule\s+yet\b/i;
+const CHASE_Q = /\bchase\b[^?.!]{0,80}\b(?:discipline|progress|return|e-?mail)|\bnot\s+returned\b|\bdraft\b[^?.!]{0,50}\bchase\b|\bcut-?off\b[^?.!]{0,40}\bthursday\b/i;
+const AS_LIST = /\bput\s+them\s+in\s+the\s+update\s+as\s+a\s+list\b/i;
+const QTY_Q = /\binstalled\s+quantit|\b\d+\s+of\s+\d+\s+cubic|\bsteel\s+tonnes?\b|\bsame\s+rule\b[^?.!]{0,40}\btonnes?\b/i;
+const QTY_NOT = /\bboq\b|\bproductivity\b|\bnorms?\b/i;
+const OVERRIDE_INSTEAD = /\bwhat\s+about\s+progress\s+override\b|\bprogress\s+override\s+instead\b/i;
+const OOS_FIRST = /\bfix\s+the\s+first\b[^?.!]{0,60}\bprogress\s+override\b/i;
+export const asksActuals = (m) => (NOT_IN_SCHED.test(m) || ACTUALS_Q.test(m)) && !PROG_MISSING.test(m) && !CHASE_Q.test(m) && !AS_LIST.test(m);
+export const asksChase = (m) => CHASE_Q.test(m) && !PROG_MISSING.test(m) && !asksActuals(m);
+export const asksList = (m) => AS_LIST.test(m);
+export const asksQty = (m) => QTY_Q.test(m) && !CREDIT.test(m) && !QTY_NOT.test(m);
 export const PROGRESS_ROUTES = [
-  { key: 'progmissing', tool: 'q', test: (m) => PROG_MISSING.test(m) },
+  { key: 'progmissing', tool: 'q', test: (m) => PROG_MISSING.test(m) || asksActuals(m) || asksChase(m) || asksList(m) },
   { key: 'progsheets', tool: 'q', test: (m) => PROG_SHEETS.test(m) },
-  { key: 'credit', tool: 'propose', test: (m) => CREDIT.test(m) },
-  { key: 'datadate', tool: 'propose', test: (m) => DATA_DATE.test(m) },
-  { key: 'oos', tool: 'propose', test: (m) => OOS.test(m) && !NAV.test(m) },
+  { key: 'credit', tool: 'propose', test: (m) => CREDIT.test(m) || asksQty(m) },
+  { key: 'datadate', tool: 'propose', test: (m) => DATA_DATE.test(m) || OVERRIDE_INSTEAD.test(m) },
+  { key: 'oos', tool: 'propose', test: (m) => (OOS.test(m) || OOS_FIRST.test(m)) && !NAV.test(m) },
 ];
 export const PROGRESS_KEYS = new Set(PROGRESS_ROUTES.map(r => r.key));
 
@@ -111,13 +124,14 @@ export function requestSheets(project, { startDate, statusDay, solve } = {}) {
 // ------------------------------------------------------------------ UPDATE-06 move the data date
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 const DATE_IN = /\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}[/.]\d{1,2}[/.]\d{2,4}\b|\b\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?[a-z]{3,9}\.?,?\s+\d{4}\b|\b[a-z]{3,9}\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}\b/i;
-export function dataDateAsk(msg, project, startDate) {
-  const m = String(msg || ''), cur = project.dataDate | 0, logic = /\bprogress\s+override\b/i.test(m) ? 'Progress override' : /\bretained(?:\s+logic)?\b/i.test(m) ? 'Retained logic' : null;
-  const written = DATE_IN.exec(m), wIso = written && dateOf(written[0]);
+export function dataDateAsk(msg, project, startDate, earlier = '') {
+  const curMsg = String(msg || ''), blob = earlier ? curMsg + '\n' + String(earlier) : curMsg, cur = project.dataDate | 0;
+  const logic = /\bprogress\s+override\b/i.test(curMsg) ? 'Progress override' : /\bretained(?:\s+logic)?\b/i.test(curMsg) ? 'Retained logic' : /\bprogress\s+override\b/i.test(blob) ? 'Progress override' : /\bretained(?:\s+logic)?\b/i.test(blob) ? 'Retained logic' : null;
+  const written = DATE_IN.exec(blob), wIso = written && dateOf(written[0]);
   let day = null;
   if (wIso) day = daysBetweenIso(startDate, wIso);
   else {
-    const wd = WEEKDAYS.findIndex(w => new RegExp('\\b' + w + '\\b', 'i').test(m));
+    const wd = WEEKDAYS.findIndex(w => new RegExp('\\b' + w + '\\b', 'i').test(blob));
     if (wd < 0) return { error: 'no date: write the new data date (for example "move the data date to 07/02/2025") or a weekday ("to Friday")' };
     const curIso = iso(startDate, cur), now = new Date(curIso + 'T00:00:00Z').getUTCDay();
     day = cur + (((wd - now + 7) % 7) || 7);
@@ -165,7 +179,14 @@ export function oosPlan(project) {
   return { fixes, check };
 }
 const linkTxt = (t, l) => `${t}${l ? (l > 0 ? ' +' : ' −') + Math.abs(l) : ''}`;
-export function oosTurn(project, { startDate } = {}) {
+export function oosTurn(project, { startDate, msg } = {}) {
+  if (OOS_FIRST.test(msg || '')) {
+    const { fixes, check } = oosPlan(project), first = fixes[0] || check[0];
+    if (!first) return { text: '**No out-of-sequence link for a progress override.** The check is clean, so there is no first one to fix.' };
+    const head = `**Progress override for the first out-of-sequence link** ${first.from} → ${first.to} (${linkTxt(first.type, first.lag)}). Progress override lets that started successor run on; retained logic would hold its remaining work. The link stays as it is.`;
+    const turn = dataDateTurn(project, { startDate, day: project.dataDate | 0, logic: 'Progress override' });
+    return { text: head + '\n\n' + turn.text, ...(turn.proposal ? { proposal: turn.proposal } : {}) };
+  }
   const { fixes, check } = oosPlan(project), n = fixes.length + check.length, by = new Map(project.activities.map(a => [a.id, a]));
   const src = `Source: out-of-sequence check (analysis/forensics/oos.js, the F111 window) on the open schedule at the data date ${dmy(iso(startDate, project.dataDate | 0))}.`;
   if (!n) return { text: `**No out-of-sequence progress:** every started or finished activity's links allow its actual dates at the data date.\n\n${src}` };
@@ -185,6 +206,60 @@ function applyOos(project, fixes) {
     if (!fs) return a;
     return { ...a, preds: (a.preds || []).map(l => { const f = fs.find(x => x.from === l.id && x.type === (l.type || 'FS') && x.lag === (l.lag || 0)); return f ? { ...l, type: f.newType, lag: f.newLag } : l; }) };
   }) };
+}
+
+export function actualsTurn(project, { startDate, msg } = {}) {
+  const idNum = (id) => { const n = /(\d+)$/.exec(String(id)); return n ? +n[1] : 0; };
+  const acts = ((project && project.activities) || []).filter(isWork).slice().sort((x, y) => idNum(x.id) - idNum(y.id) || String(x.id).localeCompare(String(y.id)));
+  const have = acts.filter(a => a.actStart != null || a.actFinish != null), none = acts.filter(a => a.actStart == null && a.actFinish == null);
+  const when = (a, k) => dmy(iso(startDate, a[k]));
+  if (NOT_IN_SCHED.test(msg || '')) {
+    const lines = [`**Not in the schedule yet:** ${plural(none.length, 'activity', 'activities')} have no actual start and no actual finish, so a line from a daily report that names one of them is not matched.`];
+    lines.push(...none.slice(0, 15).map(a => `- ${a.id} ${a.name || ''}`));
+    if (none.length > 15) lines.push(`- … ${none.length - 15} more`);
+    if (have.length) lines.push('', `${plural(have.length, 'activity', 'activities')} already ${have.length === 1 ? 'has' : 'have'} an actual start or finish: ${have.map(a => a.id).join(', ')}.`);
+    return { text: lines.join('\n') };
+  }
+  const lines = [`**Actual starts and finishes** on the open schedule: ${plural(have.length, 'activity', 'activities')}.`];
+  lines.push(...(have.length ? have.slice(0, 20).map(a => `- ${a.id} ${a.name || ''}: ${a.actStart != null ? 'actual start ' + when(a, 'actStart') : 'no actual start'}${a.actFinish != null ? ', actual finish ' + when(a, 'actFinish') : ', no actual finish'}`) : ['No actual start or actual finish is recorded.']));
+  return { text: lines.join('\n') };
+}
+function cutOffDay(project, startDate, msg) {
+  const wd = WEEKDAYS.find(w => new RegExp('\\b' + w + '\\b', 'i').test(String(msg || ''))), cur = project.dataDate | 0;
+  if (!wd) return cur;
+  const now = new Date(iso(startDate, cur) + 'T00:00:00Z').getUTCDay();
+  if (now === WEEKDAYS.indexOf(wd)) return cur;
+  const a = dataDateAsk('move the data date to ' + wd, project, startDate);
+  return a.error ? cur : a.day;
+}
+export function chaseTurn(project, { startDate, msg, earlier = '' } = {}) {
+  const email = /\b(?:e-?mail|draft)\b/i.test(msg || '');
+  const blob = /\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i.test(msg || '') || !earlier ? msg : earlier + '\n' + msg;
+  const day = cutOffDay(project, startDate, blob);
+  const rows = day > 0 ? dueNotReported(project, { statusDay: day }) : [], by = new Map();
+  for (const r of rows) { if (!by.has(r.discipline)) by.set(r.discipline, []); by.get(r.discipline).push(r); }
+  const cut = dmy(iso(startDate, day)), thu = /\bthursday\b/i.test(blob || '') ? 'Thursday ' : '';
+  const when = (r) => (r.why === 'should have started' ? `planned start ${dmy(iso(startDate, r.planned))}` : `planned finish ${dmy(iso(startDate, Math.max(0, r.planned - 1)))}`);
+  const body = rows.length ? [...by].map(([d, xs]) => `**${d}** (${xs.length}) — not returned\n` + xs.slice(0, 15).map(r => `- ${r.id} ${r.name}: ${r.why} (${when(r)})`).join('\n')).join('\n\n') : 'No discipline has progress due and not returned.';
+  if (email) {
+    const to = by.size ? [...by.keys()].join(', ') : 'discipline leads';
+    return { text: [`**Draft chase email**`, '', `To: ${to}`, `Subject: Chase — progress return due ${thu}${cut}`, '', `Please return progress for the activities below. The cut-off is ${thu}${cut}.`, '', body].join('\n') };
+  }
+  return { text: [`**Chase: who has not returned progress** by ${thu}${cut}. ${rows.length ? `${plural(rows.length, 'activity', 'activities')} in ${plural(by.size, 'discipline')} due, not returned.` : 'Every discipline has returned the progress that is due.'}`, '', body].join('\n') };
+}
+export function qtyTurn(project, msg) {
+  const m = String(msg || '');
+  if (/\btonnes?\b/i.test(m) && !/\d+\s+of\s+\d+/.test(m)) {
+    const steel = ((project && project.activities) || []).filter(a => /\bsteel\b/i.test(a.name || ''));
+    const named = steel.length ? steel.map(a => `${a.id} ${a.name}`).join(', ') : 'no activity is named steel';
+    const note = steel.length && steel.every(a => !(Number.isFinite(+a.qty) && +a.qty > 0)) ? `${named}: no tonne quantity is stored, so no percent is set.` : named + '.';
+    return { text: `**Same quantity rule for steel tonnes:** percent complete = installed tonnes ÷ total tonnes × 100 (installed quantity ÷ total quantity). ${note}` };
+  }
+  const q = /(\d+(?:\.\d+)?)\s+of\s+(\d+(?:\.\d+)?)/.exec(m);
+  if (!q) return { text: '**Quantity to percent:** name the installed quantity and the total, for example 300 of 500 cubic metres.' };
+  const pct = qtyPct(+q[1], +q[2]), pours = ((project && project.activities) || []).filter(a => /\bpour\b/i.test(a.name || ''));
+  const who = pours.length ? 'Pour activities: ' + pours.map(a => `${a.id} ${a.name}`).join(', ') + '.' : 'No activity named pour is on the open schedule.';
+  return { text: `**${pct}% complete** from the installed quantity: ${q[1]} of ${q[2]} = ${pct} percent (installed quantity ÷ total × 100). ${who}` };
 }
 
 // ------------------------------------------------------------------ CONTROL-12 rules of credit

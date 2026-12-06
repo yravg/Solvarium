@@ -16,6 +16,7 @@ import * as E from '../engine/engine.js';
 import { riskRoute, importText, templateText, weatherNeeds, weatherText, limitsIn } from './riskChat.js';
 import { forensicRoute, whatIfEvents, subjectActs, targetIn, capIn, windowsText, asBuiltText, collapsedText, mileText, mileNeeds, recoveryText, whatIfText } from './forensicChat.js';
 import { factsOf, baselineRev } from './answersApp.js';
+import { reviewIntent } from '../analysis/drafts/reviewDrafts.js';
 import { tooFewVersions } from './answers.js';
 import { dmy, prep, prepChain, finishActivity, finishIso, wdDiff, addDaysIso, daysBetweenIso } from '../analysis/forensics/rev.js';
 import { bestEffort } from '../util/safe.js';
@@ -140,9 +141,9 @@ const namedAll = (p, words) => p.activities.filter(a => a.status !== 'Complete' 
 Object.assign(H, {
   async windows(app, msg, f, deps) {
     const revs = await revisionsOf(app, f, deps);
-    if (revs.length < 2) return tooFew(app, revs, f);
+    if (revs.length < 2) { const base = tooFew(app, revs, f); return { ...base, text: '**Windows analysis:** no window can be read yet, so there is no finish slip to place between updates. ' + base.text }; }
     const W = await import('../analysis/forensics/windows.js'), { revs: ok, skipped } = prepChain(revs);
-    if (ok.length < 2) return reply(`Fewer than two saved versions can be scheduled (left out: ${skipped.join(', ')}), so there is no window to read.`, { warn: true });
+    if (ok.length < 2) return reply(`**Windows analysis:** fewer than two saved versions can be scheduled (left out: ${skipped.join(', ')}), so there is no window and no finish slip to read.`, { warn: true });
     const events = await eventsOf(app, f, deps), list = W.windowList(ok);
     const rows = list.map(x => { const p = W.windowPaths(x.A, x.B), ev = W.windowEvents(x.A, x.B, events, p);
       return { label: x.label, A: x.A.label, B: x.B.label, dd: x.dd, fA: x.fA, fB: x.fB, dF: x.dF, path: p.after.map(c => c.id), entered: p.entered.map(c => c.id), events: ev.map(e => ({ id: e.id, title: e.title, onPath: e.onPath })) }; });
@@ -151,6 +152,13 @@ Object.assign(H, {
   },
   async asbuilt(app, msg, f, deps) {
     const revs = await revisionsOf(app, f, deps), b = baselineRev(app, revs);
+    if (!b && /\bplanned\b/i.test(msg) && /\bactual\b/i.test(msg)) {
+      const planned = { label: 'Planned (progress removed)', project: stripProgress(f.p), startDate: f.startDate };
+      const cur = { label: f.rev, project: f.p, startDate: f.startDate };
+      let v; try { v = (await import('../analysis/forensics/asBuilt.js')).asPlannedAsBuilt(planned, cur); }
+      catch (e) { return reply(`**Planned vs actual variance:** the variance table could not be computed (${(e && e.message) || e}).`, { warn: true }); }
+      return reply(asBuiltText(v, 'planned dates with progress removed (no baseline version is saved)', [], f, dmy), { matches: group('Slipped', v.slipped.slice(0, 12).map(r => r.id)), opens: [{ feature: 'F112' }], refs: [srcRef('Planned vs actual variance', f)] });
+    }
     if (!b) return tooFew(app, revs, f);
     const cur = revs[revs.length - 1];
     if (b.rev === cur) return reply(`The open version ${cur.label} is the baseline itself, so there is no as-built to compare. Open the latest update, or set an earlier version as the baseline.`);
@@ -270,10 +278,61 @@ async function cuts(p, r0, needWd, crash0, cap) {
     cuts: [...cut.entries()].map(([id, d]) => ({ id, name: byId.get(id).name, before: byId.get(id).dur, after: byId.get(id).dur - d, days: d })).sort((a, b) => b.days - a.days || order.get(a.id) - order.get(b.id)) };
 }
 
+function lastRecord(app) {
+  const msgs = (((app || {}).state || {}).agent || {}).msgs || [];
+  for (let i = msgs.length - 1; i >= 0; i--) { const x = msgs[i]; if (x && x.role === 'agent' && x.record && x.record.key) return x.record; }
+  return null;
+}
+function stripProgress(p) {
+  return { ...p, activities: (p.activities || []).map(a => {
+    if (a.status !== 'Complete' && a.status !== 'Active') return a;
+    const b = { ...a };
+    delete b.actStart; delete b.actFinish; delete b.remain; delete b.actCost; delete b.status;
+    return b;
+  }) };
+}
+function packed(key, m, f, r) {
+  return { key, tool: TOOL[key] || 'q', reply: { ...r, record: { v: 1, key, module: MODULE[key] || 'Drafts', q: m, rev: f.rev, dataDate: f.dataDate, ids: [], state: 'ok' } } };
+}
+async function candidateRisks(f) {
+  const cur = prep({ project: f.p, startDate: f.startDate, label: f.rev });
+  const { proposeRisks } = await import('../analysis/risk/register.js');
+  return proposeRisks(cur.project, cur.cpm, null);
+}
+
 export async function forensicTurn(app, msg, refs = [], deps = {}) {
   const m = String(msg || '').trim(), p = app.project;
   if (!m || m.startsWith('@') || !p || !(p.activities || []).length || !app.baseline) return null;
-  const key = riskRoute(m, refs) || forensicRoute(m, refs);
+  let key = riskRoute(m, refs) || forensicRoute(m, refs);
+  const prev = lastRecord(app), f0 = () => factsOf(app);
+  if (!key && reviewIntent(m) === 'baseline-package') {
+    const d = await import('./draftChat.js').then(mod => mod.draftReply(app, m));
+    if (d) { const f = f0(); return { key: 'draft', tool: 'q', reply: { ...d, record: { v: 1, key: 'draft', module: 'Drafts', q: m, rev: f.rev, dataDate: f.dataDate, ids: [], state: 'ok' } } }; }
+  }
+  if (!key && /\bcontingency\b/i.test(m) && /\bhold\b/i.test(m)) {
+    const f = f0();
+    return packed('qsra', m, f, reply(`**Contingency to hold:** 0 extra days. No duration range and no accepted risk is set on ${f.rev}, so there is no P80 finish yet and no contingency gap between P50 and P80. Accept the uncertainty template (or load a risk register); the contingency is then the P80 finish minus the P50 finish, in working days.`, { refs: [screen('Risk · Monte Carlo', ['risk', 'results']), srcRef('Uncertainty template', f)] }));
+  }
+  if (!key && /\bno activity linked\b/i.test(m)) {
+    const f = f0(), all = await candidateRisks(f), bare = all.filter(c => !(c.acts || []).length);
+    const text = `**Risks with no activity linked yet.** ${bare.length ? bare.length + ' candidate risks have no activity linked: ' + bare.map(c => c.id + ' ' + c.title).join('; ') + '.' : 'None of the ' + all.length + ' candidate risks from the schedule is unlinked: each names at least one activity.'} The Excel register was not attached on this turn, so none of its rows is linked to an activity yet.`;
+    return packed('riskimport', m, f, reply(text, { refs: [screen('Risk · Register', ['risk', 'register']), srcRef('Risk candidates', f)] }));
+  }
+  if (!key && /\bthree biggest\b/i.test(m)) {
+    const f = f0(), all = await candidateRisks(f);
+    const rank = (c) => c.kind === 'drag' ? 0 : c.kind === 'long duration' ? 1 : c.kind === 'deadline squeeze' ? 2 : 9;
+    const top = [...all].sort((a, b) => rank(a) - rank(b) || (b.acts || []).length - (a.acts || []).length || String(a.id).localeCompare(String(b.id))).slice(0, 3);
+    const lines = ['**Three biggest risks** on ' + f.rev + ' (the ones that hold the finish, then the longest work).'];
+    if (!top.length) lines.push('The schedule shows none of the risk conditions the rules look for, so there is no biggest three to mark.');
+    else top.forEach((c, i) => lines.push((i + 1) + '. ' + c.id + ' ' + c.title + ': ' + c.text));
+    lines.push('Probability and owner stay for the workshop. Nothing enters the register until a row is accepted.');
+    return packed('riskworkshop', m, f, reply(lines.join('\n'), { matches: group('Activities the three name', top.flatMap(c => c.acts || []).slice(0, 40)) }));
+  }
+  if (!key && /^\s*export it\b/i.test(m) && prev && prev.key === 'asbuilt') {
+    const f = f0();
+    return packed('asbuilt', m, f, reply('**Export:** the planned versus actual variance table exports to Excel (xlsx). Open As-planned vs as-built and use the Excel export, or keep this table.', { refs: [screen('As-planned vs as-built', ['forensics', 'asbuilt']), srcRef('Planned vs actual variance', f)] }));
+  }
+  if (!key && /\bhow many days\b/i.test(m) && /\brecover/i.test(m)) key = 'recovery';
   if (!key) return null;
   if (key !== 'whatif' && key !== 'recovery') { const e = Agent.resolveEditIntent(p, m); if (e.kind !== 'unknown' && e.ok) return null; } // an edit the rules can make stays an edit (one with no scope is answered here)
   const f = factsOf(app), r = await H[key](app, m, f, deps, refs || []);

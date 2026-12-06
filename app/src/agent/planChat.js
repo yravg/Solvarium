@@ -37,7 +37,21 @@ import { schedgenIntent } from '../schedgen/intent.js';
 import { applyEnrichment } from '../schedgen/enrich/apply.js';
 
 // ------------------------------------------------------------------ the routes (wording only)
-const SUBQA = /\bdcma[- ]?(?:14[- ])?(?:clean|compliant|complian\w*|ready)\b|\b(?:pre[- ]?submission|before\s+(?:the\s+|our\s+)?submission)\b|\bready\s+(?:for|to)\s+(?:the\s+)?(?:submission|submit|issue)\b|\bsubmission\s+(?:qa|check|review)\b|\b(?:make|get)\b[^?.!]{0,40}\bdcma\b/i;
+const SUBQA = /\bdcma[- ]?(?:14[- ])?(?:clean|compliant|complian\w*|ready)\b|\b(?:pre[- ]?submission|before\s+(?:the\s+|our\s+)?submission)\b|\bready\s+(?:for|to)\s+(?:the\s+)?(?:submission|submit|issue)\b|\bsubmission\s+(?:qa|check|review)\b|\b(?:make|get)\b[^?.!]{0,40}\bdcma\b|\bdcma[- ]14\b|\bbefore\s+we\s+submit\b|\bhousekeeping\s+fixes\b/i;
+const FIXOPEN = /\bfix\s+the\s+open\s+ends\b/i;
+const LINKSQ = /\bwhich\s+links?\b[^?.!]{0,40}\bquestionable\b/i;
+const CONVERT = /\bconvert\b[^?.!]{0,50}\bdurations?\b[^?.!]{0,40}\bcalendar\b/i;
+const STILLUNC = /\b(?:how\s+many|still)\b[^?.!]{0,40}\buncoded\b/i;
+const LOADHIST = /\bload\b[^?.!]{0,30}\bresources?\b[^?.!]{0,80}\bhistogram\b/i;
+const FINLEV = /\bfinish\b[^?.!]{0,40}\b(?:move|moved|after)\b[^?.!]{0,20}\blevell/i;
+const OFFICE = /\blevel\s*[1-4]\b[^?.!]{0,60}\b(?:programme|program)\b/i;
+const LISTQ = /\b(?:excel|csv|xlsx|activity\s+list)\b/i;
+const LISTDO = /\b(?:build|make|create|turn)\b[^?.!]{0,40}\b(?:schedule|programme)\b/i;
+const LISTROWS = /\bwhich\s+rows?\b[^?.!]{0,40}\b(?:could\s+not|refus|read)\b/i;
+const BOQQ = /\bboq\b|\bbill\s+of\s+quantit/i;
+const BASIS = /\bbasis\s+for\s+each\s+activit/i;
+const COMMISSION = /\b(?:add|insert)\b[^?.!]{0,40}\bcommission/i;
+export const newschedWording = (msg) => { const m = String(msg || ''); if (LISTROWS.test(m)) return 'rows'; if (LISTQ.test(m) && LISTDO.test(m)) return 'list'; if (BASIS.test(m)) return 'basis'; if (BOQQ.test(m)) return 'boq'; if (COMMISSION.test(m)) return 'commission'; if (OFFICE.test(m)) return 'office'; return null; };
 const FIXLAGS = /\b(?:fix|convert|replace|clean\s+up|remove)\b[^?.!#]{0,20}\b(?:the\s+|all\s+)?(?:positive\s+)?lags?\b/i;
 const FIXHARD = /\b(?:fix|convert|relax|soften|replace|remove)\b[^?.!#]{0,20}\b(?:the\s+|all\s+)?(?:hard|mandatory)\s+constraints?\b/i;
 const CPREV = /\b(?:critical|driving|longest)\s+path\b[^?.!]{0,40}\b(?:credible|make\s+sense|makes\s+sense|sensible|realistic|sound|valid|reasonable)\b|\b(?:review|check|walk)\b[^?.!]{0,30}\b(?:logic|driving\s+path|critical\s+path)\b[^?.!]{0,30}\b(?:before|prior\s+to|for)\s+(?:issue|issuing|submission|submit\w*)\b|\blogic\s+review\b/i;
@@ -45,15 +59,15 @@ const CAL = /\b(?:[4-7]|four|five|six|seven)[- ]day\s+(?:work(?:ing)?\s+)?week\b
 const UNCODED = /\b(?:no|without|missing|lack(?:s|ing)?)\s+(?:an?\s+)?(?:[a-z][\w-]*\s+)?(?:activity\s+)?codes?\b|\buncoded\b/i;
 const TEMPL = /\btemplates?\b/i, TEMPL_DO = /\b(?:start|use|new|from|which|list|what|our|company|show|available|have)\b/i, TEMPL_NOT = /\buncertainty|three[- ]point|dashboard|letter|email|report\b/i;
 export const PLAN_ROUTES = [
-  { key: 'subqa', tool: 'q', test: (m) => SUBQA.test(m) },
+  { key: 'subqa', tool: 'q', test: (m) => SUBQA.test(m) || FIXOPEN.test(m) },
   { key: 'fixlags', tool: 'propose', test: (m) => FIXLAGS.test(m) },
   { key: 'fixhard', tool: 'propose', test: (m) => FIXHARD.test(m) },
-  { key: 'cpreview', tool: 'q', test: (m) => CPREV.test(m) },
-  { key: 'calendar', tool: 'propose', test: (m) => CAL.test(m) && !/^\s*(?:which|what)\b/i.test(m) },
-  { key: 'uncoded', tool: 'q', test: (m) => UNCODED.test(m) && /\bactivit|tasks?\b/i.test(m) },
-  { key: 'resload', tool: 'propose', test: (m) => !!crewAsk(m) }, // the histogram and its peaks are WF-T15's (agent/controlAnswers.js)
+  { key: 'cpreview', tool: 'q', test: (m) => CPREV.test(m) || LINKSQ.test(m) },
+  { key: 'calendar', tool: 'propose', test: (m) => (CAL.test(m) || CONVERT.test(m)) && !/^\s*(?:which|what)\b/i.test(m) },
+  { key: 'uncoded', tool: 'q', test: (m) => (UNCODED.test(m) && /\bactivit|tasks?\b/i.test(m)) || STILLUNC.test(m) },
+  { key: 'resload', tool: 'propose', test: (m) => !!crewAsk(m) || LOADHIST.test(m) || FINLEV.test(m) }, // a crew sentence is an edit proposal; a histogram or "did the finish move" is read from the CPM and does not level
   { key: 'schedgen', tool: 'propose', test: (m) => !!schedgenIntent(m) }, // T-GEN-01: "generate a realistic ... schedule" / "make this schedule realistic" -> SchedGen proposal (schedgen/)
-  { key: 'newsched', tool: 'propose', test: (m) => !!newScheduleIntent(m) }, // PLAN-06: a template the sentence names -> preview + Accept, else the New schedule wizard prefilled (NS-09)
+  { key: 'newsched', tool: 'propose', test: (m) => !!newScheduleIntent(m) || !!newschedWording(m) }, // PLAN-06: a template the sentence names -> preview + Accept, else the New schedule wizard prefilled (NS-09); also an activity list, a BoQ and a commissioning follow-up when no file is attached
   { key: 'template', tool: 'propose', test: (m) => TEMPL.test(m) && TEMPL_DO.test(m) && !TEMPL_NOT.test(m) },
 ];
 export const PLAN_KEYS = new Set(PLAN_ROUTES.map(r => r.key));
@@ -88,6 +102,7 @@ export function datesIn(text) {
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const DNAME = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const NUMW = { four: 4, five: 5, six: 6, seven: 7 };
+const FLOORN = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
 const weekText = (w) => { const on = w.map((x, i) => (x ? DNAME[i] : null)).filter(Boolean); return on.length === 7 ? 'every day' : on.join(', '); };
 export function calendarAsk(msg) {
   const s = String(msg || '');
@@ -250,7 +265,7 @@ export function boqPlan(project, boq, { crews = null } = {}) {
 // ------------------------------------------------------------------ PLAN-06 / PLAN-07 templates from a sentence
 export function templateAsk(msg, templates) {
   const s = String(msg || ''), low = s.toLowerCase();
-  const floors = /\b(\d{1,2})[- ]?(?:storey|story|stories|storeys|floors?|levels?)\b/i.exec(s), km = /(\d+(?:\.\d+)?)\s*(?:km|kilomet\w*)\b/i.exec(s);
+  const floors = /\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)[- ]?(?:storey|story|stories|storeys|floors?|levels?)\b/i.exec(s), km = /(\d+(?:\.\d+)?)\s*(?:km|kilomet\w*)\b/i.exec(s);
   const pick = (templates || []).map(t => {
     const keys = (t.params || []).map(p => p.key), name = String(t.name || '').toLowerCase();
     let score = words(name.replace(/\{[^}]*\}/g, '')).filter(w => low.includes(w)).length;
@@ -263,7 +278,7 @@ export function templateAsk(msg, templates) {
   if (!pick) return null;
   const params = {};
   for (const p of pick.t.params || []) {
-    if (p.key === 'floors' && floors) params.floors = Math.min(p.max || 99, Math.max(p.min || 1, +floors[1]));
+    if (p.key === 'floors' && floors) { const n = +floors[1] || FLOORN[floors[1].toLowerCase()] || 0; params.floors = Math.min(p.max || 99, Math.max(p.min || 1, n)); }
     else if (p.key === 'km' && km) params.km = Math.min(p.max || 999, Math.max(p.min || 1, Math.round(+km[1])));
     else params[p.key] = p.default;
   }

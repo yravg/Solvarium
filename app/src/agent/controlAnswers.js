@@ -5,11 +5,14 @@
 // Contract
 //   CONTROL_ROUTES [{ key, tool, test(msg) }]   first match wins; tool = the agent/tiers.js tool the turn gates on
 //   routeControl(msg) -> key | null            wording only; "where / how do I / open ..." stays with the catalogue
-//   kpiText / trendText / mtaText / sCurveText / manpowerText / portfolioText / rulesText / warnLines -> markdown (numbers only formatted here)
+//   kpiText / trendText / mtaText / sCurveText / manpowerText / portfolioText / rulesText / warnLines / controlFollow / parseWeights / progressByDiscipline and the follow-up texts -> markdown or a key. Earned share matches indicators.js earnedFraction: progressPct, else status.
 import { draftIntent } from '../analysis/drafts/drafts.js';
 import { sourceLine } from './answers.js';
 import { dmy } from '../analysis/forensics/rev.js';
 import { MEASURES, ruleText } from '../analysis/reports/controlKpis.js';
+import { parseCreditRule } from '../analysis/progress/credit.js';
+import { progressPct } from '../analysis/gantt/progress.js';
+import { disciplineOf } from './progressChat.js';
 
 const ASK_FOR = /^\s*(?:where|how\s+(?:do|can|to)|which\s+(?:screen|window|tab|menu)|open)\b/i;
 const DASH_EDIT = /\b(?:add|put|place|insert|widget|tile|remove|move|resize)\b|\b(?:to|on|onto)\s+(?:the\s+|my\s+)?dashboard\b/i; // a dashboard edit stays a dashboard proposal (agent/dashChat.js)
@@ -22,6 +25,7 @@ const SCURVE = /\bs[- ]?curves?\b|\bplanned\s+(?:vs\.?|versus|against)\s+actual\
 const MANPOWER = /\b(?:manpower|man\s?power|headcount|head\s+count|labou?r|workforce|crews?|people|workers)\b[^.?!]{0,40}\bpeak\w*\b|\bpeak\w*\b[^.?!]{0,40}\b(?:manpower|headcount|labou?r|workforce|resources?|crews?|people|workers)\b/i;
 const PORTFOLIO = /\bportfolio\b|\broll[- ]?up\b[^.?!]{0,30}\b(?:projects?|pmo)\b|\b(?:all|every)\s+(?:my\s+|the\s+|our\s+)?projects\b|\bpmo\s+(?:report|summary|status)\b/i;
 const WARN = /\b(?:warn|alert|notify|tell|flag|remind)\s+(?:me|us|the\s+pm)\b[^.?!]{0,60}\b(?:cpi|spi|bei|float)\b|\b(?:set|add|store)\b[^.?!]{0,20}\b(?:thresholds?|warning\s+rules?|kpi\s+warnings?)\b|\b(?:my|the|kpi)\s+(?:thresholds?|warning\s+rules?|kpi\s+warnings?)\b/i;
+const WEIGHTS = /\bweights?\b\s*[:=]/i;
 
 export const CONTROL_ROUTES = [
   { key: 'warn', tool: 'q', test: (m) => WARN.test(m) },
@@ -31,6 +35,7 @@ export const CONTROL_ROUTES = [
   { key: 'manpower', tool: 'q', test: (m) => MANPOWER.test(m) && !DASH_EDIT.test(m) },
   { key: 'portfolio', tool: 'q', test: (m) => PORTFOLIO.test(m) },
   { key: 'kpi', tool: 'q', test: (m) => KPI.test(m) && !/\bas\s+(?:an?\s+)?kpi\b/i.test(m) && !MAKE_DASH.test(m) && !DASH_EDIT.test(m) && !/\b(?:red|amber|green)\b/i.test(m) },
+  { key: 'weights', tool: 'q', test: (m) => WEIGHTS.test(m) },
 ];
 export function routeControl(msg) {
   const m = String(msg || '');
@@ -140,3 +145,141 @@ export function rulesText(rules, check, { proposal = false } = {}) {
     ...rules.map(r => `- ${ruleText(r)}${r.dflt ? ' (no number given: 5 working days is the near-critical band; say "more than 10 days of float" to change it)' : ''}: ${st(r)}.`),
     proposal ? '\nAccept stores them for this project. They are checked when you open the project on Home and in every KPI or trend answer; nothing runs in the background and nothing is sent.' : '\nChecked on Home and in the KPI and trend answers. Say "warn me when ..." to change a rule.'].join('\n');
 }
+
+const FOLLOW = [
+  ['worst-kpi', /which\s+kpi\s+is\s+the\s+worst|\bworst\s+kpi\b/i],
+  ['breach', /thresholds?\s+(?:are|were)\s+breached|which\s+of\s+those\s+thresholds/i],
+  ['scurve-end', /actual\s+behind\s+the\s+planned|behind\s+the\s+planned\s+at\s+the\s+end/i],
+  ['peak-when', /^\s*when\s+is\s+the\s+peak\b/i],
+  ['worst-project', /which\s+project\s+is\s+the\s+worst/i],
+  ['most-moved', /which\s+milestone\s+moved\s+the\s+most/i],
+  ['decisions-slide', /decisions?\s+needed\s+slide|\badd\s+the\s+decisions\s+needed\b/i],
+  ['by-discipline', /^\s*show\s+it\s+per\s+discipline\b/i],
+];
+export function controlFollow(msg) {
+  const hit = FOLLOW.find(([, re]) => re.test(String(msg || '')));
+  return hit ? hit[0] : null;
+}
+
+export function parseWeights(msg) {
+  const body = (/\bweights?\b\s*[:=]\s*([^?.!]+)/i.exec(String(msg || '')) || [])[1];
+  if (!body) return { ok: false, reason: 'write the weights as piping: erect 60, weld 30, test 10' };
+  const trimmed = body.trim(), direct = parseCreditRule(trimmed);
+  if (direct.ok) return direct;
+  const colon = trimmed.replace(/^([A-Za-z][\w-]*)\s+/, '$1: ');
+  if (colon !== trimmed) { const keyed = parseCreditRule(colon); if (keyed.ok) return keyed; }
+  const steps = [];
+  for (const part of trimmed.split(/[,;]|\band\b/i).map(s => s.trim()).filter(Boolean)) {
+    const s = /^([a-z][\w &/-]*?)\s+(\d+(?:\.\d+)?)\s*%?$/i.exec(part);
+    if (!s) return { ok: false, reason: direct.reason };
+    steps.push({ name: s[1].toLowerCase(), w: +s[2] });
+  }
+  if (steps.length < 2) return { ok: false, reason: 'a rule of credit needs at least two steps' };
+  const sum = steps.reduce((t, s) => t + s.w, 0);
+  if (Math.abs(sum - 100) > 0.01) return { ok: false, reason: 'the weights add up to ' + (Math.round(sum * 10) / 10) + ', not 100' };
+  return { ok: true, key: '', steps };
+}
+
+const earnedShare = (a) => {
+  const pct = progressPct(a, 'phys', { bac: 1 });
+  if (pct != null) return pct / 100;
+  if (a.status === 'Complete') return 1;
+  if (a.status === 'Active' && a.dur > 0) return Math.max(0, Math.min(1, 1 - (a.remain == null ? a.dur : a.remain) / a.dur));
+  return 0;
+};
+const r1 = (v) => Math.round(v * 10) / 10;
+export function progressByDiscipline(project) {
+  const acts = ((project && project.activities) || []).filter(a => a && a.kind !== 'LOE' && a.kind !== 'WBS');
+  const cost = acts.some(a => +a.cost > 0), wOf = (a) => (cost ? Math.max(0, +a.cost || 0) : Math.max(0, +a.dur || 0));
+  const by = new Map();
+  let wSum = 0, eSum = 0;
+  for (const a of acts) {
+    const w = wOf(a);
+    if (!(w > 0)) continue;
+    const e = w * earnedShare(a), d = disciplineOf(project, a), row = by.get(d) || { discipline: d, weight: 0, earned: 0 };
+    row.weight += w; row.earned += e; by.set(d, row); wSum += w; eSum += e;
+  }
+  const rows = [...by.values()].map(row => ({ discipline: row.discipline, weight: row.weight, earned: row.earned, pct: row.weight ? r1(row.earned / row.weight * 100) : 0 }))
+    .sort((a, b) => a.pct - b.pct || a.discipline.localeCompare(b.discipline));
+  return { basis: cost ? 'cost' : 'duration', overall: wSum ? r1(eSum / wSum * 100) : null, rows };
+}
+export function weightsText(rule, prog, f) {
+  const steps = rule.steps.map(s => s.name + ' ' + s.w).join(', ');
+  const L = [`**Overall progress** with weights${rule.key ? ' for ' + rule.key : ''}: ${steps}.`];
+  if (prog.overall == null) L.push('No activity carries a duration or a cost, so there is no progress percent yet.');
+  else L.push(`Schedule progress is ${prog.overall}% (${prog.basis}-weighted earned). The step weights are the rule of credit; no activity reports those steps done, so they stay beside this percent.`);
+  if (f) L.push(sourceLine('Rule of credit weights (analysis/progress/credit.js) and earned share (analysis/gantt/progress.js progressPct)', f));
+  return L.join('\n');
+}
+export function disciplineText(prog, rule, f) {
+  const L = ['**Progress per discipline** (top-level WBS):'];
+  if (!prog.rows.length) L.push('No discipline has a duration or a cost (0).');
+  else for (const r of prog.rows) L.push(`- ${r.discipline}: ${r.pct}%`);
+  if (prog.overall != null) L.push(`Overall ${prog.overall}%.`);
+  if (rule && rule.steps) L.push(`Weights${rule.key ? ' for ' + rule.key : ''}: ${rule.steps.map(s => s.name + ' ' + s.w).join(', ')}.`);
+  if (f) L.push(sourceLine('Earned share by top-level WBS (analysis/gantt/progress.js progressPct)', f));
+  return L.join('\n');
+}
+export function worstKpiText(k, f) {
+  const rows = [];
+  if (k.cpi != null) rows.push({ name: 'CPI', value: +k.cpi });
+  if (k.spi != null) rows.push({ name: 'SPI', value: +k.spi });
+  if (k.spit != null) rows.push({ name: 'SPI(t)', value: +k.spit });
+  if (k.bei && k.bei.value != null) rows.push({ name: 'BEI', value: +k.bei.value });
+  const L = [];
+  if (!rows.length) L.push(`**Worst KPI:** no index is on this schedule to rank. Critical open activities: ${k.critical}.`);
+  else {
+    rows.sort((a, b) => a.value - b.value || a.name.localeCompare(b.name));
+    const w = rows[0], rest = rows.slice(1).map(r => r.name + ' ' + f2(r.value)).join(', ');
+    L.push(`**Worst KPI:** ${w.name} ${f2(w.value)} is the lowest${w.value < 1 ? ' and is red against 1.00' : ''}${rest ? ' (' + rest + ')' : ''}.`);
+  }
+  if (f) L.push(sourceLine('KPI set (analysis/reports/controlKpis.js kpiOf)', f));
+  return L.join('\n');
+}
+export function breachText(rules, check, f) {
+  const named = (r) => MEASURES[r.measure] || r.measure, same = (a, b) => a.measure === b.measure && a.op === b.op;
+  const L = ['**Thresholds breached now:**'];
+  if (!rules.length) L.push('none: no threshold was set on this project.');
+  else {
+    if (!check.breaches.length) L.push('none are breached.');
+    else for (const b of check.breaches) L.push(`- ${named(b)} breached: ${actualText(b)}.`);
+    for (const r of rules) {
+      if (check.breaches.some(b => same(b, r))) continue;
+      L.push(`- ${named(r)}: ${check.unknown.some(u => same(u, r)) ? 'no value on this schedule, so not checked' : 'not breached'}.`);
+    }
+  }
+  if (f) L.push(sourceLine('Warning rules checked on the KPI set (analysis/reports/controlKpis.js checkThresholds)', f));
+  return L.join('\n');
+}
+export function scurveEndText(v, f) {
+  const pts = (v && v.points) || [], p = pts[pts.length - 1], L = [];
+  if (!p) L.push('**At the end:** no actual point and no planned point on this curve.');
+  else L.push(`**At the end (${p.label}):** the actual earned ${p.earnedPct}% is ${p.earnedPct < p.plannedPct ? 'behind' : p.earnedPct > p.plannedPct ? 'ahead of' : 'not behind'} the planned ${p.plannedPct}% (${p.earned} actual earned against ${p.planned} planned).`);
+  if (f) L.push(sourceLine('S-curve points (analysis/reports/controlKpis.js sCurve)', f));
+  return L.join('\n');
+}
+export function peakWhenText(v, f) {
+  const c = v.combined, top = (v.rows || [])[0], n = (x) => (Math.round(x * 100) / 100).toString();
+  const L = [`**Peak:** ${n(c.peak)} on ${dmy(c.iso)}${top ? ', highest resource ' + top.name : ''}.`];
+  if (f) L.push(sourceLine('Resource peaks (analysis/reports/controlKpis.js manpowerPeak)', f));
+  return L.join('\n');
+}
+export function worstProjectText(s, f) {
+  const row = ((s && s.rows) || []).find(r => !r.error) || null, L = [];
+  if (!row) L.push('**Worst project:** the portfolio has 0 projects, so none is the worst.');
+  else L.push(`**Worst project:** ${[row.code, row.name].filter(Boolean).join(' ')} is the worst in the portfolio (${row.rag || 'unscored'}, finish slip ${row.slipWd == null ? 'no slip figure' : sg(row.slipWd) + ' working days'}).`);
+  if (f) L.push(sourceLine('Portfolio roll-up (analysis/reports/controlKpis.js portfolioSummary)', f));
+  return L.join('\n');
+}
+export function mostMovedText(v, f) {
+  const rows = (v.rows || []).filter(r => r.moveCd != null), L = [];
+  if (!rows.length) L.push(`**Milestone:** no milestone has a forecast in more than one version (${(v.versions || []).length} versions).`);
+  else {
+    const worst = [...rows].sort((a, b) => Math.abs(b.moveCd) - Math.abs(a.moveCd) || String(a.id).localeCompare(String(b.id)))[0];
+    L.push(`**Milestone:** ${worst.id} ${worst.name} moved the most, ${sg(worst.moveCd)} calendar days over ${v.versions.length} versions.`);
+  }
+  if (f) L.push(sourceLine('Milestone trend (analysis/reports/controlKpis.js milestoneTrend)', f));
+  return L.join('\n');
+}
+export const mostMovedMissing = (n) => `**Milestone:** ranking the move needs at least 2 saved versions; ${n ? n + ' is saved' : '0 are saved'}. Import the previous update as a version, then ask which milestone moved the most.`;
+export const decisionsSlideText = () => '**Decisions needed slide:** it sits at the end of the committee topics, after Top risks. Fill the decisions the committee is asked to take; the schedule does not store them.';

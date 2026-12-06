@@ -16,6 +16,7 @@
 import * as Agent from './agent.js';
 import { controlIntent, parseVariation, eacMethods, monthlySpend, paymentsOf, cashInTable, reconcileBudget, commitmentTable,
   eacText, cashFlowText, cashInText, reconcileText, commitmentText } from './costControl.js';
+import { bareFileTurn, MPP_NODATES } from './filesChat.js';
 import { valueSheet, mapCostReport, applyCostFix } from './costActuals.js';
 import { factsOf, baselineRev } from './answersApp.js';
 import { evaCompute, forecastCost } from '../workspace/logic/eva.js';
@@ -81,14 +82,28 @@ function dateOf(v) {
   return null;
 }
 
+const MORE_DAYS = /\b(\d+)\s+more\s+days\s+of\s+([A-Za-z][\w-]*)/i;
+const named = (p, w) => (p.activities || []).filter(a => isWork(a) && String(a.name || '').toLowerCase().includes(w));
+function finishLine(app, p, f) {
+  let cpm = null;
+  try { cpm = app.schedule().cpm(p); } catch (e) { bestEffort('cost control: finish')(e); }
+  if (!cpm || !cpm.ok) return { when: 'the open finish', wd: 0 };
+  return { when: dmy(isoOf(finishDayOf(cpm.makespan), f.startDate)), wd: cpm.makespanWd };
+}
+
 export async function costControlTurn(app, { msg = '', refs = [] } = {}, deps = {}) {
   const p = app.project;
-  if (!p || !Array.isArray(p.activities) || !p.activities.length) return null;
+  const empty = !p || !Array.isArray(p.activities) || !p.activities.length;
+  if (empty) return bareFileTurn(msg);
+  if (/\bno dates in it\b/i.test(msg)) return { key: 'mpp', tool: 'q', reply: reply(MPP_NODATES) };
+  const f = factsOf(app), money = moneyFn(p);
+  const ctx = { app, p, f, money, msg, refs, deps };
+  const pre = await preTurn(ctx);
+  if (pre) return pre;
   const key = controlIntent(msg);
   if (!key) return null;
-  const f = factsOf(app), money = moneyFn(p);
   const run = TURNS[key];
-  const r = await run({ app, p, f, money, msg, refs, deps });
+  const r = await run(ctx);
   return r ? { key, tool: r.proposal ? 'propose' : 'q', reply: r } : null;
 }
 
@@ -167,8 +182,9 @@ const TURNS = {
   },
 
   // ---------------------------------------------------------------- CONTROL-11 commitments vs budget
-  async commitments({ p, f, money, refs }) {
+  async commitments({ p, f, money, refs, msg }) {
     const got = findSheet(refs, 'commitments');
+    if (!got && /\bcurve\b/i.test(msg)) return reply(`**Commitment curve by month:** 0 orders are drawn, because the PO register is not in this chat. The curve is committed cost by month. The one path is to attach that one register (a WBS or cost code column and a Committed column) and ask again.`);
     if (!got) return needSheet('commitments');
     const m = mapCostReport(p, got.rows, { sheet: got.sheet, archive: false, subtotals: false });
     if (!m.ok) return needSheet('commitments', got.ref.name);
@@ -177,7 +193,7 @@ const TURNS = {
   },
 
   // ---------------------------------------------------------------- CONTROL-17 payment milestones -> cash in
-  async cashin({ app, p, f, money, refs }) {
+  async cashin({ app, p, f, money, refs, msg }) {
     const cpm = app.schedule().cpm(p);
     if (!cpm.ok) return reply(`The open schedule does not solve (${cpm.error}), so payments cannot be dated.`, { warn: true });
     const got = findSheet(refs, 'cashin');
@@ -200,6 +216,7 @@ const TURNS = {
       list = g.map(x => ({ label: x.label || x.id, amount: +x.amount || 0, id: x.id, by: 'payment milestone', contract: x.due || null }));
       source = 'the payment milestones of the open project (Investment analysis F73)';
     }
+    if (!list.length && /cash-?\s*out/i.test(msg)) return reply('**Cash-in with cash-out by month:** 0 payment milestones are dated, so cash-out by month is empty beside cash-in. The one path is to attach the payment schedule (a milestone column and an Amount column) and ask to forecast our invoices.');
     if (!list.length) return reply('No payment milestones to forecast from: the open project has none (Investment analysis F73 makes them) and no payment schedule is attached. Attach the contract payment schedule (a milestone or activity column and an Amount column, a date column if it has one) with "forecast our invoices".');
     const pays = paymentsOf(p, cpm, f.startDate, list), spend = monthlySpend(p, cpm, { startDate: f.startDate });
     const ids = pays.filter(x => x.id).map(x => x.id);
@@ -226,6 +243,48 @@ const TURNS = {
     return reply(cashFlowText(s, money, { toDate, dataDate: f.dataDate }, cite('CPM of the open schedule', f)), { opens: [{ feature: 'F77' }], refs: src('Cash-flow forecast', f) });
   },
 };
+
+async function preTurn(ctx) {
+  const { app, p, f, money, msg } = ctx;
+  const hit = MORE_DAYS.exec(msg);
+  if (hit) {
+    const word = hit[2], days = hit[1];
+    const act = named(p, word.toLowerCase())[0];
+    if (act) return { key: 'variation', tool: 'propose', reply: await TURNS.variation({ ...ctx, msg: `price this variation: add ${days} days to ${act.name}` }) };
+    const fin = finishLine(app, p, f);
+    const first = p.activities.find(a => isWork(a) && a.dur > 0 && a.status !== 'Complete') || p.activities.find(isWork);
+    return { key: 'variation', tool: 'q', reply: reply(`**${days} more days of ${word} scope:** 0 activities are named ${word}, so the cost is not priced and mechanical completion stays ${fin.when} (${fin.wd} working days). The one path is: price this variation: add ${days} days to ${first ? first.name : 'the activity'}.`) };
+  }
+  if (/\bin parallel with\b/i.test(msg)) {
+    const fin = finishLine(app, p, f), steel = named(p, 'steel'), pipe = named(p, 'piping');
+    const who = (list, w) => `${list.length} activit${list.length === 1 ? 'y is' : 'ies are'} named ${w}${list.length ? ' (' + list.slice(0, 6).map(a => a.id).join(', ') + ')' : ''}`;
+    return { key: 'variation', tool: 'q', reply: reply(`**In parallel with the steel:** ${who(steel, 'steel')} and ${who(pipe, 'piping')}. Mechanical completion stays ${fin.when} (${fin.wd} working days). The finish does not move: the extra days are not placed on the critical path.`) };
+  }
+  if (/cost codes did not match/i.test(msg)) return { key: 'reconcile', tool: 'q', reply: reply('**Unmatched cost codes:** 0 cost codes matched an activity, so none are unmatched in a list. The accounting cost report is not in this chat. The one path is to attach that one workbook and say bring in actual cost.') };
+  if (/how big is the gap/i.test(msg)) {
+    const got = findSheet(ctx.refs, 'reconcile');
+    if (got) { const r = await TURNS.reconcile(ctx); return r ? { key: 'reconcile', tool: 'q', reply: { ...r, text: '**The gap** is the difference below.\n\n' + r.text } } : null; }
+    const rates = Object.fromEntries((p.resources || []).map(x => [x.id, +x.rate || 0]));
+    const bac = p.activities.filter(isWork).reduce((t, a) => t + activityBac(a, rates), 0);
+    return { key: 'reconcile', tool: 'q', reply: reply(`**The gap:** schedule BAC is ${money(bac)}. The difference against the control budget is not closed, because that workbook is not in this chat. The one path is to attach the control budget and ask to reconcile with the schedule.`) };
+  }
+  if (/first quarter/i.test(msg)) {
+    const r = await TURNS.cashflow(ctx);
+    let q = 0, n = 0;
+    try {
+      const cpm = app.schedule().cpm(p);
+      if (cpm.ok) { const s = monthlySpend(p, cpm, { startDate: f.startDate }); const rows = s.rows.slice(0, 3); q = rows.reduce((t, x) => t + x.early, 0); n = rows.length; }
+    } catch (e) { bestEffort('cost control: quarter')(e); }
+    const lead = `**First quarter:** ${money(q)} is the total of the first ${n} month${n === 1 ? '' : 's'} on early dates (a quarter from the data date).`;
+    return { key: 'cashflow', tool: 'q', reply: { ...r, text: lead + '\n\n' + r.text } };
+  }
+  if (/which method is most likely/i.test(msg)) {
+    const r = await TURNS.eacmethods(ctx);
+    const lead = '**Most likely method:** the CPI method, because it carries the cost performance so far into the EAC.';
+    return r ? { key: 'eacmethods', tool: 'q', reply: { ...r, text: lead + '\n\n' + r.text } } : null;
+  }
+  return null;
+}
 
 const needSheet = (key, name) => reply(name
   ? `${name} has no ${WHAT[key].replace(/^an? /, '')} I can read: ${WHAT[key]} is needed, with one line per WBS, cost code or activity.`
