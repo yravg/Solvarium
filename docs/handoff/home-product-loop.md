@@ -56,6 +56,18 @@ https://patriaco.co.uk/software/scenalite says Apache 2.0 and offers only an uns
 
 Given only WORK-17 / WORK-20 and three source files, Hermes found the cause in about 40 minutes: the stand-in's `wsFeatures()` was empty, so the catalogue held 24 menu commands and no screen. It did not edit, because the fix was in the test harness, outside its allowed files. The lead applied that fix. A small local model does well on one narrow diagnosis with written steps, and badly on the whole table.
 
+## Tailscale desk stays up (2026-12-06)
+
+https://solvarium.tail314bf8.ts.net/ is served on this Mac like Clausarium's desk, by three launchd jobs in `~/Library/LaunchAgents/`:
+
+- `com.yravg.tsnode.solvarium`: the `solvarium` Tailscale node, proxies to `127.0.0.1:33033` (existed before).
+- `com.yravg.solvarium.web`: `vite --host 127.0.0.1 --port 33033 --strictPort`, `SOLV_ACCOUNTS_TAILNET=1`, KeepAlive. Runs in the worktree `~/.local/share/solvarium/desk` (detached at `origin/main`, sparse: app server tools engine-rs docs/ops).
+- `com.yravg.solvarium.api`: `node ../server/index.mjs ~/.local/share/solvarium/data/api.db` on 33034, KeepAlive. The database is outside the worktree.
+- `com.yravg.solvarium.desk-update`: every 300 s runs `~/.local/share/solvarium/bin/desk-update.sh`. It fast-forwards the worktree to `origin/main`, runs `npm ci` when the lock file changed, restarts api and web, and restarts web when the desk does not answer 200.
+
+Logs: `~/.local/share/solvarium/logs/{web,api,desk-update}.log`. Restart by hand: `launchctl kickstart -k gui/$(id -u)/com.yravg.solvarium.web`.
+Proof: 502 before; after setup the desk is 200 over Tailscale, Chromium at 1440 shows the app with 0 page errors and 0 horizontal overflow (the two console lines are 401 from the signed-out `/api/auth/me`), and killing both servers brings them back by themselves.
+
 ## Still open (do these next, in order)
 
 1. The POINTER rows in `docs/handoff/chat-100-queries.md` (WORK-02 follow-up, UPDATE-03, WORK-04, UPDATE-07, WORK-05, UPDATE-13, CLAIMS-08, PLAN-05, the WF-T20 set, UPDATE-15, UPDATE-19, CLAIMS-20, PLAN-17, CONTROL-20, and the rest of that table). Answer from the open schedule. A reply that starts with `**` and contains the required words counts. Never return the help sentence "I can query the schedule or propose edits".
