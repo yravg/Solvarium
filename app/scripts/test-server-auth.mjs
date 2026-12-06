@@ -7,6 +7,7 @@ import { migrate } from '../../server/db/migrate.mjs';
 import { createApp, VERSION, COMMIT } from '../../server/index.mjs';
 import { buildInfo } from '../buildinfo.mjs';
 import { hashPassword, memoryMailer } from '../../server/auth.mjs';
+import { mailerFromEnv } from '../../server/mail.mjs';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -134,6 +135,9 @@ try {
     ok((await db.all('SELECT 1 AS n FROM sessions s JOIN users u ON u.id = s.user_id WHERE u.email = ?', pw)).length === 1, 'the reset ends the other sessions (only the fresh one is left)');
 
     ok((await call('GET', '/api/auth/config')).body.google === false, 'Google is off without a client id');
+    ok((await call('GET', '/api/auth/config')).body.mail === true, 'mail is on with a mailer');
+    { const n = createServer(createApp({ db, mailer: mailerFromEnv({}, { log: () => {} }) })); await new Promise(r => n.listen(0, '127.0.0.1', r));
+      try { ok((await (await fetch(`http://127.0.0.1:${n.address().port}/api/auth/config`)).json()).mail === false, 'no MAIL_PROVIDER: mail is off, the login page opens on the password'); } finally { n.close(); } }
     ok((await call('GET', '/api/auth/google/start')).status === 501, 'the Google start answers 501 when it is not configured');
     const g = createServer(createApp({ db, mailer, googleClientId: 'gid.apps.googleusercontent.com', googleClientSecret: 'gsec' }));
     await new Promise(r => g.listen(0, '127.0.0.1', r));

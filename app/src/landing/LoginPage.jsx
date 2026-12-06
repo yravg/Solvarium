@@ -65,11 +65,11 @@ export default function LoginPage() {
   const [email, setEmail] = useState(params.get('email') || ''), [password, setPasswordInput] = useState(''), [orgName, setOrgName] = useState('');
   const [busy, setBusy] = useState(false), [error, setError] = useState(params.get('gerr') ? tr('auth.google_failed') : ''), [sent, setSent] = useState('');
   const [code, setCode] = useState(''), [codeStatus, setCodeStatus] = useState('idle');
-  const [google, setGoogle] = useState(false);
+  const [google, setGoogle] = useState(false), [noMail, setNoMail] = useState(false), start = noMail ? 'password' : 'code';
   const run = (fn) => { if (busy) return; setBusy(true); setError(''); fn().catch(e => { setError(e.message); setBusy(false); }); };
   const swap = (m) => { setMode(m); setError(''); setCode(''); setCodeStatus('idle'); setBusy(false); };
 
-  useEffect(() => { authConfig().then(c => setGoogle(!!c.google)); }, []);
+  useEffect(() => { authConfig().then(c => { setGoogle(!!c.google); if (c.mail === false) { setNoMail(true); setMode(m => (m === 'code' ? 'password' : m)); } }); }, []); // no mail service: no code, no link, no reset; the password is the way in
   // the e-mailed link signs in on arrival (?signin=…), so one click in the inbox lands in the app
   useEffect(() => {
     if (!token) return;
@@ -111,7 +111,7 @@ export default function LoginPage() {
       <main className="lg-form-col">
         <div className="lg-brand"><BrandMark size={28} id="sv-g-login" /><b>Solvarium</b></div>
         <form className="lg-form" onSubmit={submit} noValidate aria-labelledby="lg-title">
-          {mode === 'verify' || mode === 'password' || mode === 'reset' || mode === 'signup' ? <button type="button" className="lg-back" onClick={() => swap('code')} aria-label={tr('auth.back')}>←</button> : null}
+          {mode !== start && (mode === 'verify' || mode === 'password' || mode === 'reset' || mode === 'signup') ? <button type="button" className="lg-back" onClick={() => swap(start)} aria-label={tr('auth.back')}>←</button> : null}
           <h1 id="lg-title">{title}</h1>
           <p className="lg-lead">{body}</p>
           {mode === 'finish' ? (error ? <div className="lg-err" role="alert" data-testid="login-error">{error}</div> : null)
@@ -143,19 +143,19 @@ export default function LoginPage() {
             <button type="button" className="lg-link" onClick={() => swap('code')} data-testid="signin-change-email-link">{tr('auth.change_email')}</button>
           </> : null}
           {mode === 'code' ? <button type="button" className="lg-link" onClick={() => swap('password')} data-testid="login-use-password">{tr('auth.use_password')}</button> : null}
-          {mode === 'password' ? <>
+          {mode === 'password' && !noMail ? <>
             <button type="button" className="lg-link" onClick={() => swap('reset')} data-testid="login-forgot">{tr('auth.forgot')}</button>
             <button type="button" className="lg-link" onClick={() => swap('code')} data-testid="login-use-code">{tr('auth.use_code')}</button>
           </> : null}
           {mode === 'reset' ? <button type="button" className="lg-link" onClick={() => swap('password')} data-testid="login-back-signin">{tr('auth.back')}</button> : null}
-          {mode === 'newpass' ? <button type="button" className="lg-link" onClick={() => swap('code')} data-testid="login-back-signin">{tr('auth.back')}</button> : null}
+          {mode === 'newpass' ? <button type="button" className="lg-link" onClick={() => swap(start)} data-testid="login-back-signin">{tr('auth.back')}</button> : null}
           {mode === 'code' || mode === 'password' ? <>
             <hr />
             <button type="button" className="lg-link strong" onClick={() => swap('signup')} data-testid="login-swap">{tr('auth.no_account')}</button>
           </> : null}
           {mode === 'signup' ? <>
             <hr />
-            <button type="button" className="lg-link strong" onClick={() => swap('code')} data-testid="login-swap">{tr('auth.have_account')}</button>
+            <button type="button" className="lg-link strong" onClick={() => swap(start)} data-testid="login-swap">{tr('auth.have_account')}</button>
           </> : null}
         </form>
       </main>

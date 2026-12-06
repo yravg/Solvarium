@@ -21,9 +21,9 @@ ok(validateAi({ chat: 'yes' }).error === 'chat must be true or false.', 'validat
 ok(validateAi({ chat: true, providers: 'openai' }).error && validateAi({ chat: true, providers: ['anthropic'] }).error === 'providers must be a list of known provider ids.' && validateAi({ chat: true, providers: Array(51).fill('claude') }).error, 'validateAi: known provider ids only, at most 50');
 ok(same(validateAi({ chat: false }), { chat: false, providers: [] }), 'validateAi: no providers = every allowed provider');
 ok(csvCell('=cmd') === "'=cmd" && csvCell('a,b') === '"a,b"' && csvCell('x') === 'x', 'csvCell: formula guard and quoting');
-ok(KEEP_DAYS === 90 && EVENTS.length === 10, 'log kept 90 days (D5), ten events');
+ok(KEEP_DAYS === 90 && EVENTS.length === 11 && EVENTS.includes('password'), 'log kept 90 days (D5), eleven events');
 ok(same(peopleAccessRoutes({}).map(([m, re]) => m + ' ' + re.source), [
-  'GET ^\\/api\\/admin\\/people$', 'PUT ^\\/api\\/admin\\/people\\/([\\w-]{1,80})\\/ai$', 'DELETE ^\\/api\\/admin\\/people\\/([\\w-]{1,80})$', 'GET ^\\/api\\/admin\\/access-log\\/export$', 'GET ^\\/api\\/admin\\/access-log$',
+  'GET ^\\/api\\/admin\\/people$', 'POST ^\\/api\\/admin\\/people$', 'PUT ^\\/api\\/admin\\/people\\/([\\w-]{1,80})\\/password$', 'PUT ^\\/api\\/admin\\/people\\/([\\w-]{1,80})\\/ai$', 'DELETE ^\\/api\\/admin\\/people\\/([\\w-]{1,80})$', 'GET ^\\/api\\/admin\\/access-log\\/export$', 'GET ^\\/api\\/admin\\/access-log$',
 ]), 'route rows equal engine-rs routes.rs');
 
 // ---- UI logic
@@ -123,6 +123,14 @@ ok((await pa.accessLog(owner, q('org=7'))).total === 10, 'an SSO callback is log
 ok((await pa.accessLog(admin, q(''))).total === 11, 'the SSO sign-in is in the admin log');
 T += (KEEP_DAYS + 1) * 86400e3;
 ok((await pa.accessLog(admin, q(''))).total === 0, 'after 91 days the rows are gone');
+// an owner cannot set the password of someone who is also in an organisation that owner does not own, nor of a server admin
+{ const o8 = await user('o8', 'o8@pa.test', 9); await db.run("INSERT INTO members (account_id, user_id, role, created_at) VALUES (9, 'str', 'editor', '2026-01-01T00:00:00.000Z')");
+  ok(same(await refused(pa.setPassword(o8, 'str', q('org=9'), { password: 'Correct-Horse-9-battery' })), [403, 'This person also belongs to an organisation you do not own. Ask a server admin to set the password.', undefined]), 'owner refused for a person in another organisation');
+  ok((await pa.setPassword(admin, 'str', q('org=9'), { password: 'Correct-Horse-9-battery' })).passwordSet === 'str', 'a server admin may set it');
+  await db.run("INSERT INTO members (account_id, user_id, role, created_at) VALUES (9, 'admin', 'editor', '2026-01-01T00:00:00.000Z')");
+  ok((await refused(pa.setPassword(o8, 'admin', q('org=9'), { password: 'Correct-Horse-9-battery' })))[0] === 403, 'owner refused for a server admin');
+  const ex = await pa.addPerson(o8, q('org=9'), { email: 'ed@pa.test', role: 'viewer' });
+  ok(ex.existing === true && ex.role === 'viewer' && (await db.get("SELECT password_hash FROM users WHERE id = 'ed'")).password_hash == null, 'an existing account only gets the membership, its password is untouched'); }
 await db.close();
 
 // ---- wired into createApp: the wrap logs a real sign-in and refuses a member's AI call
@@ -148,8 +156,30 @@ ok((await call('PUT', `/api/admin/people/${me}/ai?org=${org}`, { chat: false, pr
 const ai = await call('POST', '/api/ai/chat?org=' + org, { messages: [{ role: 'user', content: 'hi' }] }, li.cookie);
 ok(ai.status === 403 && ai.json.code === 'ai_member_denied', 'createApp: /api/ai/chat refused with ai_member_denied');
 ok((await call('GET', '/api/admin/people?org=' + org, null, li.cookie)).json.people[0].ai.chat === false, 'the list shows it');
+// C110 parity: add a person with a password, then set a new one (no mail needed)
+const PW = 'Correct-Horse-9-battery';
+const add = await call('POST', '/api/admin/people?org=' + org, { email: 'New.Planner@pa.test', role: 'editor', password: PW }, li.cookie);
+ok(add.status === 200 && add.json.email === 'new.planner@pa.test' && add.json.role === 'editor' && add.json.existing === false, 'owner adds a person with a password');
+const np = await call('POST', '/api/auth/login', { email: 'new.planner@pa.test', password: PW });
+ok(np.status === 200 && !!np.cookie, 'the added person signs in with that password');
+ok((await call('POST', '/api/admin/people?org=' + org, { email: 'new.planner@pa.test', role: 'viewer', password: PW }, li.cookie)).status === 409, 'adding a member twice is 409');
+ok((await call('POST', '/api/admin/people?org=' + org, { email: 'weak@pa.test', role: 'editor', password: 'short' }, li.cookie)).status === 400, 'a weak password is 400');
+ok((await call('POST', '/api/admin/people?org=' + org, { email: 'x@pa.test', role: 'boss', password: PW }, li.cookie)).status === 400, 'an unknown role is 400');
+ok((await call('POST', '/api/admin/people?org=' + org, { email: 'nobody@pa.test', role: 'editor', password: PW }, np.cookie)).status === 403, 'an editor cannot add people');
+ok((await call('POST', '/api/admin/people?org=' + org, { email: 'nobody@pa.test', role: 'editor', password: PW })).status === 401, 'signed out: 401');
+const PW2 = 'Second-Horse-7-battery';
+ok((await call('PUT', `/api/admin/people/${add.json.id}/password?org=${org}`, { password: PW2 }, np.cookie)).status === 403, 'an editor cannot set a password');
+ok((await call('PUT', `/api/admin/people/${add.json.id}/password?org=${org}`, { password: 'short' }, li.cookie)).status === 400, 'set password: a weak one is 400');
+ok((await call('PUT', `/api/admin/people/nope/password?org=${org}`, { password: PW2 }, li.cookie)).status === 404, 'set password: not a member is 404');
+const sp = await call('PUT', `/api/admin/people/${add.json.id}/password?org=${org}`, { password: PW2 }, li.cookie);
+ok(sp.status === 200 && sp.json.passwordSet === add.json.id, 'owner sets a new password');
+ok((await call('GET', '/api/auth/me', null, np.cookie)).status === 401, 'the old session of that person ended');
+ok((await call('POST', '/api/auth/login', { email: 'new.planner@pa.test', password: PW })).status === 401 && (await call('POST', '/api/auth/login', { email: 'new.planner@pa.test', password: PW2 })).status === 200, 'old password refused, new one works');
+const ev = (await call('GET', '/api/admin/access-log?org=' + org + '&event=password', null, li.cookie)).json.rows;
+ok(ev.length === 1 && ev[0].email === 'new.planner@pa.test' && ev[0].detail === 'owner', 'the access log has the password event');
 srv.close();
 await db2.close();
+
 
 console.log(failed ? `\n${failed} FAILED` : '\nall people-access checks passed');
 process.exit(failed ? 1 : 0);
