@@ -13,8 +13,9 @@
 // AI gate (POST /api/ai/chat, /api/ai/shell/turn, /api/page-agent/step): a member whose row says chat off gets 403 ai_member_denied; a member
 // with a provider list gets 403 ai_provider_denied on /api/ai/chat for any other provider. The organisation allow-list
 // (egress.mjs) still applies on top. Viewers and approvers stay refused by the route itself (ai_role_denied).
-import { randomBytes } from 'node:crypto';
-import { HttpError } from './auth.mjs';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { HttpError, hashPassword, ROLES } from './auth.mjs';
+import { passwordError } from './passwordRule.mjs';
 import { AI_CHAT_ROLES } from './egress.mjs';
 import { csvCell } from './feedback.mjs';
 
@@ -22,7 +23,7 @@ export { csvCell };
 import { presetById, PROVIDER_PRESETS } from '../app/src/agent/models.js';
 
 export const KEEP_DAYS = 90;
-export const EVENTS = ['sign-in', 'sign-in-failed', 'invite', 'role', 'deactivate', 'reactivate', 'remove', 'grant', 'revoke', 'ai-access'];
+export const EVENTS = ['sign-in', 'sign-in-failed', 'invite', 'role', 'deactivate', 'reactivate', 'remove', 'grant', 'revoke', 'ai-access', 'password'];
 const EXPORT_MAX = 5000;
 const KNOWN = new Set(PROVIDER_PRESETS.map(p => p.id));
 export const MSG = {
@@ -30,6 +31,8 @@ export const MSG = {
   chatOff: 'AI chat is turned off for you in this organisation. Ask an owner (People & Access).',
   provider: "The provider '{provider}' is not enabled for you. Ask an owner (People & Access).",
   roleNoAi: 'A viewer or an approver cannot use AI chat.',
+  member: 'This person is already in the organisation.',
+  otherOrg: 'This person also belongs to an organisation you do not own. Ask a server admin to set the password.',
 };
 const SIGN_IN = /^\/api\/auth\/(signin|code|login|password\/set|sso\/callback)$/;
 const ORG_EVENT = [
@@ -141,6 +144,41 @@ export function createPeopleAccess({ db, auth, admins = [], now = () => Date.now
       await log('ai-access', { org, actor: user.email, userId, email: r.email, detail: (v.chat ? 'chat on' : 'chat off') + (v.providers.length ? '; ' + v.providers.join(',') : '; every allowed provider') });
       return person(org, r);
     },
+    // C110 parity (Clausarium share user add / reset): an owner adds a person with a password when there is no mail for an invite.
+    // An existing account only gets the membership; its password is never changed here.
+    async addPerson(user, q, body) {
+      signedIn(user);
+      const org = await owned(user, q.get('org') || '');
+      const b = obj(body), e = str(b.email).trim().toLowerCase(), role = str(b.role) || 'editor';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new HttpError(400, 'Enter a valid email address.');
+      if (!ROLES.includes(role)) throw new HttpError(400, 'Role must be owner, editor, approver or viewer.');
+      const at = iso(), found = await db.get('SELECT id FROM users WHERE email = ?', e);
+      if (!found) { const pe = passwordError(b.password); if (pe) throw new HttpError(400, pe); }
+      const id = found ? found.id : randomUUID();
+      await db.tx(async (t) => {
+        if (found && await t.get('SELECT user_id FROM members WHERE account_id = ? AND user_id = ?', Number(org), id)) throw new HttpError(409, MSG.member);
+        if (!found) await t.run('INSERT INTO users (id, email, name, created_at, password_hash) VALUES (?, ?, ?, ?, ?)', id, e, str(b.name).slice(0, 120), at, hashPassword(b.password));
+        await t.run('INSERT INTO members (account_id, user_id, role, created_at) VALUES (?, ?, ?, ?)', Number(org), id, role, at);
+      });
+      await log('invite', { org, actor: user.email, userId: id, email: e, detail: role + (found ? '; existing account' : '; added with a password') });
+      return { ...(await person(org, await db.get(MEMBERS + ' AND m.user_id = ?', Number(org), id))), existing: !!found };
+    },
+    async setPassword(user, userId, q, body) {
+      signedIn(user);
+      const org = await owned(user, q.get('org') || '');
+      const r = await db.get(MEMBERS + ' AND m.user_id = ?', Number(org), userId);
+      if (!r) throw new HttpError(404, 'Not found.');
+      const pw = obj(body).password, pe = passwordError(pw);
+      if (pe) throw new HttpError(400, pe);
+      if (!isAdmin(user) && userId !== user.id && (adminSet.has(String(r.email).toLowerCase())
+        || await db.get("SELECT account_id FROM members WHERE user_id = ? AND account_id NOT IN (SELECT account_id FROM members WHERE user_id = ? AND role = 'owner' AND deactivated_at IS NULL)", userId, user.id))) throw new HttpError(403, MSG.otherOrg);
+      await db.tx(async (t) => {
+        await t.run('UPDATE users SET password_hash = ? WHERE id = ?', hashPassword(pw), userId);
+        await t.run('DELETE FROM sessions WHERE user_id = ?', userId); // same rule as a password reset: every session of that person ends
+      });
+      await log('password', { org, actor: user.email, userId, email: r.email, detail: isAdmin(user) ? 'server admin' : 'owner' });
+      return { passwordSet: userId };
+    },
     async remove(user, userId, q) {
       signedIn(user);
       const org = await owned(user, q.get('org') || '');
@@ -247,6 +285,8 @@ export function peopleAccessRoutes(pa) {
   const q = (req) => new URL(req.url, 'http://x').searchParams;
   return [
     ['GET', /^\/api\/admin\/people$/, ({ user, req }) => pa.people(user, q(req)), true],
+    ['POST', /^\/api\/admin\/people$/, ({ user, req, body }) => pa.addPerson(user, q(req), body), true],
+    ['PUT', /^\/api\/admin\/people\/([\w-]{1,80})\/password$/, ({ user, req, m, body }) => pa.setPassword(user, m[1], q(req), body), true],
     ['PUT', /^\/api\/admin\/people\/([\w-]{1,80})\/ai$/, ({ user, req, m, body }) => pa.setAi(user, m[1], q(req), body), true],
     ['DELETE', /^\/api\/admin\/people\/([\w-]{1,80})$/, ({ user, req, m }) => pa.remove(user, m[1], q(req)), true],
     ['GET', /^\/api\/admin\/access-log\/export$/, ({ user, req }) => pa.exportLog(user, q(req)), true],
