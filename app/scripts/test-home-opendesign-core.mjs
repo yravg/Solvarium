@@ -1,7 +1,7 @@
 // HOD Phase 1 pure cores: homeSide.js, homeWorkTabs.js, homeCli.js (cases ported from Clausarium test-home-side / test-home-cli, plus Solvarium rules).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { initialSide, sideOnChat, sideOnHide, sideOnShow, readHistoryDefault, writeHistoryDefault, historyVisible } from '../src/workspace/logic/homeSide.js';
+import { initialSide, sideOnChat, sideOnHide, sideOnShow, readHistoryDefault, writeHistoryDefault, historyVisible, readHomeDensity, writeHomeDensity, panesForDensity } from '../src/workspace/logic/homeSide.js';
 import * as ST from '../src/workspace/logic/homeStrip.js';
 import { parseAnsi, cliProviderId, parseCliProviderId, cliAuthBadge, buildEngineMenu, resolveCurrentEngine, slashCommandsFor, mergeTermBuffer, stripAnsiPlain, formatTermSelectionForChat, cliStudioVisible, cliPickRows } from '../src/workspace/logic/homeCli.js';
 import { QUICK_SCREENS, FILE_FILTERS, PLUS_CATS, fileKindOf, fileMatches, normalizeBrowserUrl, shouldAutoOpenWork, plusRows, tabKindBadge, clampSplitWidth, filterTreeEntries } from '../src/workspace/logic/homeWorkTabs.js';
@@ -235,6 +235,12 @@ test('homeSide history panel: default open persisted and auto-hides with work pa
   assert.equal(historyVisible({ open: true, width: 1280, paneOpen: false }), true);
   assert.equal(historyVisible({ open: true, width: 1024, paneOpen: false }), false);
   assert.equal(historyVisible({ open: false, width: 1528, paneOpen: false }), false);
+  assert.equal(historyVisible({ open: true, width: 1528, paneOpen: false, simple: true }), false);
+  assert.equal(readHomeDensity(st, 'u1'), 'simple');
+  assert.equal(writeHomeDensity(st, 'u1', 'desk'), 'desk');
+  assert.equal(readHomeDensity(st, 'u1'), 'desk');
+  assert.deepEqual(panesForDensity('simple'), { side: false, history: false, autoWork: false });
+  assert.deepEqual(panesForDensity('desk'), { side: true, history: true, autoWork: true });
 });
 
 test('homeWorkTabs: tabKindBadge, clampSplitWidth, plusRows categories + recent files, filterTreeEntries', () => {

@@ -138,6 +138,8 @@ const want = { 'write the monthly progress report': 'mpr', 'Draft the February M
 for (const [q, k] of Object.entries(want)) { eq(reviewIntent(q), k, '"' + q + '"'); eq(routeAnswer(q), 'draft', 'routes to the draft answer: "' + q + '"'); }
 for (const q of ['Draft the MPR schedule section', 'milestone forecast table for the monthly report', 'Review this schedule', 'Analyze this schedule', 'Save this as the baseline', 'What changed since last update?', 'Explain the cost and schedule variance for the report', 'where is the monthly report'])
   eq(reviewIntent(q), null, 'not a WF-T12 draft: "' + q + '"');
+const chat100 = { 'Prepare the baseline approval package: freeze the baseline, export the XER, the PDF Gantt and the DCMA report.': 'baseline-package', 'Put the cover narrative in it too.': 'baseline-package', 'The contractor sent update 5 with the narrative PDF. Review it for me: what do I accept, comment on or reject?': 'review-register', 'What is the first comment I should make?': 'review-register', 'What do I send back to them?': 'review-register', 'Which comments need schedule changes?': 'comment-response' };
+for (const [q, k] of Object.entries(chat100)) eq(reviewIntent(q), k, 'chat-100: "' + q + '"');
 eq(draftIntent('Draft the MPR schedule section'), 'mpr-section', 'the MPR section stays the WF-T06 draft');
 eq(routeAnswer('Review this schedule'), 'review', 'a first review stays the first review');
 
@@ -149,6 +151,14 @@ const stub = (revs) => ({ project: revs[revs.length - 1].project, state: { start
 const inputs = { revisions: [R1, R2], contract: [], events: [], risks: [] };
 const b1 = buildDraft('review-register', inputs);
 ok(b1.ok && b1.value.review.rows.length === V.rows.length && b1.value.text === reg.replace(/\n$/, '') + '\n', 'buildDraft: the register of the last two versions (the window path)');
+const hit = async (q, re) => { const r = await draftReply(stub([R2]), q); ok(r && /^(Draft|\*\*)/.test(r.text) && re.test(r.text), q + ' :: ' + (r && r.text || '').slice(0, 200)); return r; };
+const pack = await hit('Prepare the baseline approval package: freeze the baseline, export the XER, the PDF Gantt and the DCMA report.', /baseline|Baseline/);
+ok(/DCMA|XER|xer|Gantt|gantt|package|Package/.test(pack.text), 'PLAN-15 also names the package contents');
+await hit('Put the cover narrative in it too.', /narrative|Narrative|cover|Cover|draft|Draft/);
+await hit('The contractor sent update 5 with the narrative PDF. Review it for me: what do I accept, comment on or reject?', /Accept|Review|Comment|Reject/);
+await hit('What is the first comment I should make?', /Comment|Accept|review|Review|[0-9]/);
+await hit('What do I send back to them?', /Accept|Comment|Reject|comment|review|Review/);
+await hit('Which comments need schedule changes?', /change|Change|comment|Comment|[0-9]|activit|Activit/);
 const solo1 = await draftReply(stub([R2]), 'Review this update');
 ok(solo1.template === 'draft' && solo1.text.includes('There is no accepted earlier update to review Update 2 against'), 'one version: the reply says how to get the previous one (no dead end)');
 const close = await draftReply(stub([R2]), 'freeze this month');

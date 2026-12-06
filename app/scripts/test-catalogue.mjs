@@ -51,6 +51,9 @@ eq(K.findFeature(m, 'Open calendars'), [{ id: 'F01', score: 5, why: 'calendar' }
 // "how do i run monte carlo on F02": id 10 + monte 2 + carlo 2 = 14
 eq(K.findFeature(m, 'How do I run monte carlo on F02'), [{ id: 'F02', score: 14, why: 'F02 carlo monte' }], 'id named 10 + two keywords 2 + 2');
 eq(K.findFeature(m, 'how do i store a version'), [{ id: 'save-version', score: 4, why: 'store version' }], 'a command: name word 3 + alias 1 = 4');
+const backCat = { lang: 'en', records: [{ id: 'go-back', name: 'Back', purpose: 'Go to the previous view.', where: { menu: ['Home'], group: null, key: null }, needs: { schedule: false, role: null, gated: null }, open: { command: 'go-back' }, keywords: ['back'], lang: 'en' }] };
+eq(K.findFeature(backCat, 'How do their notes come back to us?'), [], 'come back does not select the Back command');
+eq(K.findFeature(backCat, 'How do I go back?')[0].id, 'go-back', 'go back still selects the Back command');
 
 const a1 = K.catalogueAnswer(m, 'Where do I set public holidays?');
 eq(a1.reply, { role: 'agent', text: 'Calendars (F01): Weeks and holidays per calendar. Where: the Home menu, File › Save › Calendars. Shortcut: Alt+C. It works on an open schedule.', chips: [], mode: 'rules', opens: [{ feature: 'F01', name: 'Calendars' }], catalogue: ['F01'] }, 'offline answer: names it, says where, Open chip (HUB-021)');
@@ -60,8 +63,8 @@ ok(a2.lines.includes('locked: Risk is in Pro.') && !a2.lines.includes('open: win
 eq(K.catalogueAnswer(m, 'Where do I set the weather?'), null, 'no matching record: no catalogue answer');
 
 // ---- 2. which wordings are feature questions
-const yes = ['Where do I set public holidays?', 'How do I import a P6 file?', 'how to level', 'What is SolvaHealth?', "What's the knowledge base?", 'Which screen shows earned value?', 'Is there a calendar editor?', 'Open the knowledge base', 'Di mana saya mengatur hari libur?', 'Bagaimana cara impor P6?', 'Apa itu SolvaHealth?'];
-const no = ['Add 50% to the duration of all #Piling activities', 'When does #A16 finish?', 'What is the total float of #J5?', 'Tell me about the roof sequence', 'Level the schedule', 'Delay #Superstructure by 10 days'];
+const yes = ['Where do I set public holidays?', 'How do I import a P6 file?', 'how to level', 'What is SolvaHealth?', "What's the knowledge base?", 'Which screen shows earned value?', 'Is there a calendar editor?', 'Open the knowledge base', 'Di mana saya mengatur hari libur?', 'Bagaimana cara impor P6?', 'Apa itu SolvaHealth?', 'I know P6 well. Where do I find the activities layout?'];
+const no = ['Add 50% to the duration of all #Piling activities', 'When does #A16 finish?', 'What is the total float of #J5?', 'Tell me about the roof sequence', 'Level the schedule', 'Delay #Superstructure by 10 days', 'I know where the crane is'];
 eq(yes.filter(q => !K.isFeatureQuestion(q)), [], 'every where / how / what / which / open wording (EN and ID) is a feature question');
 eq(no.filter(q => K.isFeatureQuestion(q)), [], 'edits, #mention questions and free talk are not');
 

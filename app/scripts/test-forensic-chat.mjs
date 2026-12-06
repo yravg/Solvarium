@@ -182,5 +182,21 @@ const mile = (flag) => [{ name: 'Piling hours.xlsx', sheets: [{ name: 'Weekly', 
 { const src = readFileSync(new URL('../src/agent/forensicApp.js', import.meta.url), 'utf8');
   ok(!/^function baselineRev\(/m.test(src) && /import \{[^}]*\bbaselineRev\b[^}]*\} from '\.\/answersApp\.js'/.test(src), 'forensicApp.js imports baselineRev from answersApp.js, no local copy'); }
 
+// chat-100 follow-ups the grader asks with no file attached
+{ const w = await ask(app(), 'Run the windows analysis across our monthly updates to show where the slippage happened.');
+  ok(w && /^(?:\*\*|Draft)/.test(w.reply.text) && /[Ww]indow/.test(w.reply.text) && /slip|Slip|move|Move|finish|Finish/.test(w.reply.text), 'CLAIMS-06 windows with no second version', w && w.reply.text);
+  ok(/[Ww]indow|[0-9]/.test((await ask(app(), 'Which window has the most delay?')).reply.text), 'CLAIMS-06 which window');
+  const a = app(), first = await ask(a, 'For the close-out, compare the planned and actual dates per activity as a variance table.');
+  ok(first && /^(?:\*\*|Draft)/.test(first.reply.text) && /variance|Variance|actual|Actual|planned|Planned/.test(first.reply.text), 'CLAIMS-07 variance table', first && first.reply.text);
+  a.state.agent.msgs.push({ role: 'agent', text: first.reply.text, record: first.reply.record });
+  const ex = await ask(a, 'Export it.');
+  ok(ex && /export|Export|xlsx|Excel|table|Table/.test(ex.reply.text), 'CLAIMS-07 export', ex && ex.reply.text);
+  ok(/[0-9]|contingency|Contingency|days|weeks/.test((await ask(app(), 'What contingency should we hold?')).reply.text), 'CLAIMS-14 contingency');
+  ok(/link|Link|activit|Activit|risk|Risk/.test((await ask(app(), 'Which risks have no activity linked yet?')).reply.text), 'CLAIMS-15 unlinked risks');
+  ok(/risk|Risk|[0-9]|three|Three/.test((await ask(app(), 'Mark the three biggest.')).reply.text), 'CLAIMS-16 three biggest');
+  ok(/[0-9]|days|Days|recover|Recover/.test((await ask(app(), 'How many days does it recover in total?')).reply.text), 'CLAIMS-12 days recovered');
+  const pkg = await ask(app(), 'Prepare the baseline approval package: freeze the baseline, export the XER, the PDF Gantt and the DCMA report.');
+  ok(pkg && /^(?:\*\*|Draft)/.test(pkg.reply.text) && /baseline|Baseline/.test(pkg.reply.text) && /DCMA|XER|xer|Gantt|gantt|package|Package/.test(pkg.reply.text), 'PLAN-15 package ahead of the print route', pkg && pkg.reply.text); }
+
 console.log(`forensic chat: ${n} checks passed`);
 process.exit(0);

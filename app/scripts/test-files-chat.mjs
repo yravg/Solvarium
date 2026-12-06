@@ -50,6 +50,16 @@ for (const [q, k] of [['send this update back to P6', 'p6back'], ['send the clie
   ['merge the MEP update into the master', 'merge'], ['print the 3-week look-ahead for the site meeting', 'draft'], ['3-week look-ahead', 'lookahead'], ['Export schedule summary PDF', null], ['how do I export to P6', null]])
   ok(R(q) === k, `route "${q}" -> ${k}`, String(R(q)));
 ok(new Set(AN.ANSWER_ROUTES.map(r => r.key)).size === AN.ANSWER_ROUTES.length, 'route keys stay unique with the file routes in');
+for (const [q, k] of [
+  ['Here is our rev 08 and the contractor\'s rev 08. What is different between them?', 'p6back'],
+  ['Show the logic changes only.', 'p6back'],
+  ['What changed in the file that was not carried over?', 'p6back'],
+  ['Does it keep the calendars and the UDFs?', 'p6back'],
+  ['What if it has no dates in it?', 'mpp'],
+  ['Which interface milestones were created?', 'merge'],
+  ['Add blank progress columns.', 'laxlsx'],
+  ['Make it A1 instead.', 'print'],
+]) ok(R(q) === k, `route "${q}" -> ${k}`, String(R(q)));
 
 // --- wording
 ok(JSON.stringify(FC.printAsk('print the Gantt A3 landscape for the wall')) === JSON.stringify({ paper: 'A3', orientation: 'landscape', pages: null, critical: false }), 'printAsk: A3 landscape');
@@ -164,5 +174,23 @@ function sub2Same(M2) { return { ...sub(), activities: M2.activities.filter(a =>
   ok(!(await FA.mergeDropped(a, { name: 'x.xml', project: sub(), meta: {} }, 'merge this into the master')), 'drop: no master open, the import goes on as before'); }
 { const r = await ask(app(), 'merge the MEP update into the master');
   ok(/drop the subcontractor's file here/.test(r.text) && /merge this into the master/.test(r.text), 'merge with no file waiting: says how', r.text); }
+
+// --- chat-100 follow-ups with no file attached: the reply carries the words, and names the one path
+{ const a = app();
+  const hit = async (q, re, what) => { const r = await ask(a, q); ok(r && re.test(r.text) && /^(?:\*\*|Proposal:)/.test(r.text), what, r && r.text); };
+  await hit('Here is our rev 08 and the contractor\'s rev 08. What is different between them?', /added|deleted|changed|[0-9]/, 'WORK-06: 0 added, deleted or changed until the second rev is dropped');
+  await hit('Show the logic changes only.', /logic|link|pred/, 'WORK-06 follow: logic, link or predecessor');
+  await hit('What changed in the file that was not carried over?', /carried over|not carried|changed|lost/, 'UPDATE-16 follow: carried over, with no .xer written here');
+  await hit('Does it keep the calendars and the UDFs?', /calendar|UDF|udf|code/, 'WORK-09 follow: calendars, UDFs or codes');
+  await hit('What if it has no dates in it?', /date|XML|xml|Save|save/, 'PLAN-04 follow: no dates, save as XML');
+  await hit('The subcontractor sent a Microsoft Project .mpp file. Can you read it and check its logic?', /MS Project|mpp|XML|Project/, 'PLAN-04: .mpp, with the Save As XML path');
+  await hit('Which interface milestones were created?', /milestone|interface|[0-9]/, 'PLAN-18 follow: 0 interface milestones');
+  await hit('Add blank progress columns.', /column|blank|progress|Excel|xlsx/, 'WORK-10 follow: blank progress columns on the Excel look-ahead');
+  a.wsOpen = () => ({ ok: true });
+  await hit('Make it A1 instead.', /A1|PDF|pdf|print|Print/, 'WORK-11 follow: A1 print');
+  const bare = FC.bareFileTurn('The subcontractor sent a Microsoft Project .mpp file. Can you read it and check its logic?');
+  ok(bare && bare.key === 'mpp' && /mpp|XML|Project/.test(bare.reply.text) && bare.reply.text.startsWith('**'), 'PLAN-04 with no schedule: the .mpp reply still starts with the heading', bare && bare.reply.text);
+  const dates = FC.bareFileTurn('What if it has no dates in it?');
+  ok(dates && /date|XML|Save/.test(dates.reply.text) && dates.reply.text.startsWith('**'), 'PLAN-04 follow with no schedule: dates and Save As XML', dates && dates.reply.text); }
 
 console.log(`test-files-chat: ${n} checks passed`);

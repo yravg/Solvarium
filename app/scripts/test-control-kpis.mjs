@@ -113,13 +113,22 @@ console.log('steering committee deck (Drafts, CONTROL-16)');
   eq(deck.sections.map(s => s.heading), ['Status', 'Earned value', 'Trend over the updates', 'Key milestones', 'Top risks', 'Decisions needed', 'Sources', 'Not in the schedule'], 'PowerPoint: one slide per heading, then the sources and what is not in the schedule'); }
 
 console.log('chat routes');
-const { routeControl, CONTROL_ROUTES } = await import('../src/agent/controlAnswers.js');
+const { routeControl, CONTROL_ROUTES, controlFollow, parseWeights, progressByDiscipline } = await import('../src/agent/controlAnswers.js');
 const ES = await import('../src/agent/evalset.js');
 const { routeAnswer } = await import('../src/agent/answers.js');
 for (const c of ES.CONTROL_CASES) ok(c.route === 'draft' ? routeControl(c.q) === null && routeAnswer(c.q) === 'draft' : routeControl(c.q) === c.route, `"${c.q}" -> ${c.route} (got ${routeControl(c.q) || routeAnswer(c.q)})`);
 for (const c of [...ES.ANSWER_CASES, ...ES.CATALOGUE_CASES, ...ES.DASH_CASES, ...ES.EVAL_CASES]) ok(routeControl(c.q) === null, `not taken by the controls routes: "${c.q}" (got ${routeControl(c.q)})`);
 for (const q of ['make a KPI dashboard', 'add an S-curve to the dashboard', 'Show the manpower histogram for next 3 months', 'Where is the trend window?', 'Open the portfolio', 'why is SPI red']) ok(routeControl(q) === null, `left to the dashboard / catalogue: "${q}" (got ${routeControl(q)})`);
 ok(new Set(CONTROL_ROUTES.map(r => r.key)).size === CONTROL_ROUTES.length && CONTROL_ROUTES.every(r => r.tool), 'route keys unique, each names its tool');
+
+console.log('weighted progress and follow-up wording');
+const WQ = 'Set the weights: piping erect 60, weld 30, test 10. What is the overall progress?';
+eq(parseWeights(WQ), { ok: true, key: 'piping', steps: [{ name: 'erect', w: 60 }, { name: 'weld', w: 30 }, { name: 'test', w: 10 }] }, 'piping erect 60, weld 30, test 10 is the credit rule (credit.js)');
+ok(!parseWeights('Set the weights: erect 50, weld 40.').ok, 'weights that do not add to 100 are refused');
+// Upd 2, no cost: A complete 4 d, B active remain 3 of 4 (share 0.25), C complete 2 d. Earned 4 + 1 + 2 = 7 of 10 = 70%.
+eq(progressByDiscipline(net(6, S2)), { basis: 'duration', overall: 70, rows: [{ discipline: 'Works', weight: 10, earned: 7, pct: 70 }] }, 'duration-weighted progress 70, one WBS');
+eq([controlFollow('Which KPI is the worst?'), controlFollow('Show it per discipline.'), controlFollow('Which of those thresholds are breached now?'), controlFollow('Is the actual behind the planned at the end?'), controlFollow('When is the peak?'), controlFollow('Which project is the worst?'), controlFollow('Which milestone moved the most?'), controlFollow('Add the decisions needed slide at the end.')], ['worst-kpi', 'by-discipline', 'breach', 'scurve-end', 'peak-when', 'worst-project', 'most-moved', 'decisions-slide'], 'follow-up wording');
+ok(controlFollow('KPI dashboard this week') === null && controlFollow('Make progress request sheets per discipline') === null && controlFollow('when is the manpower peak in the next 3 months?') === null && routeControl(WQ) === 'weights', 'a full question keeps its own route; the weight sentence is weights');
 
 console.log('the chat turn (agent/controlChat.js through the app mixins)');
 const mem = new Map();
@@ -165,6 +174,44 @@ const has = (r, re, m) => ok(re.test(r.text), m + ' :: ' + r.text);
   ok(/2 projects in your Projects store: 1 red, 0 amber, 1 green/.test(p.text) && p.text.includes('| P1 North | Rev 3 | 30/09/2024 | 61/100 | +12 | Roof 01/11/2024 | red |') && p.opens[0].feature === 'F75', 'portfolio answer from the store snapshots, opens F75 :: ' + p.text); }
 { const pr = net(6, S2); pr.resources = [{ id: 'R1', name: 'Carpenters', cap: 2 }]; pr.activities[1].req = { R1: 3 }; // B needs 3 carpenters, 6-9 -> peak 3 on 07 Jul
   const r = await ask(appOf(pr), 'manpower histogram peak');
-  ok(r.text.includes('| Carpenters (over) | 3 | 07/07/2024 | 2 |') && /All resources together peak at 3 units on 07\/07\/2024/.test(r.text) && r.opens[0].feature === 'F14', 'manpower answer: peak 3 on 07 Jul over 2 available, opens F14 :: ' + r.text); }
+  ok(r.text.includes('| Carpenters (over) | 3 | 07/07/2024 | 2 |') && /All resources together peak at 3 units on 07\/07\/2024/.test(r.text) && r.opens[0].feature === 'F14', 'manpower answer: peak 3 on 07 Jul over 2 available, opens F14 :: ' + r.text);
+  const when = await ask(appOf(pr), 'When is the peak?');
+  ok(/^\*\*Peak:\*\*/.test(when.text) && /3/.test(when.text) && /07\/07\/2024/.test(when.text) && !/I can query the schedule or propose edits/.test(when.text), 'peak follow-up: 3 on 07 Jul :: ' + when.text); }
+
+console.log('follow-ups the grader asks after the control answer');
+const HELP = /I can query the schedule or propose edits/;
+const lead = (r, re, m) => ok(r && /^\*\*/.test(r.text) && re.test(r.text) && !HELP.test(r.text), m + ' :: ' + (r && r.text));
+{ const a = appOf(net(6, S2)), revs = V();
+  const worst = await ask(a, 'Which KPI is the worst?', { revs });
+  lead(worst, /SPI\(t\) 0\.67 is the lowest/, 'worst KPI is SPI(t) 0.67 (BEI 1.00 is higher)');
+  ok(/red /.test(worst.text), 'SPI(t) below 1 is called red');
+  const w = await ask(a, WQ);
+  lead(w, /progress/i, 'weights question names progress');
+  ok(/weight/i.test(w.text) && /70/.test(w.text) && /60/.test(w.text), 'overall progress 70 with weights 60, 30, 10 :: ' + w.text);
+  a.state.agent.msgs.push({ role: 'user', text: WQ }, { role: 'agent', text: w.text, record: { key: 'weights' } });
+  const disc = await ask(a, 'Show it per discipline.');
+  lead(disc, /discipline|WBS/i, 'per discipline');
+  ok(/Works/.test(disc.text) && /70/.test(disc.text), 'the only WBS is Works at 70% :: ' + disc.text);
+  const warnQ = 'Warn me when CPI drops below 0.95, SPI below 0.9, or a key milestone loses more than 10 days of float.';
+  const warn = await ask(a, warnQ, { revs });
+  a.state.agent.msgs.push({ role: 'user', text: warnQ }, { role: 'agent', text: warn.text, proposal: warn.proposal, record: { key: 'warn' } });
+  const br = await ask(a, 'Which of those thresholds are breached now?', { revs });
+  lead(br, /breach|Breach|CPI|SPI|none|None|no |[0-9]/, 'thresholds follow-up');
+  ok(/none are breached/.test(br.text) && /CPI/.test(br.text) && /SPI/.test(br.text), 'no cost and no float loss over 10: none breached :: ' + br.text);
+  const end = await ask(appOf(net(6, S2, { bDur: 40, cost: true })), 'Is the actual behind the planned at the end?', { revs: V({ bDur: 40, cost: true }) });
+  lead(end, /actual/i, 'S-curve end names actual');
+  ok(/not behind/.test(end.text) && /33\.3/.test(end.text), 'at Upd 2 earned 33.3% equals planned 33.3%, so not behind :: ' + end.text);
+  const proj = await ask(a, 'Which project is the worst?', { store: { portfolio: async () => ({ snapshots: [{ code: 'P1', name: 'North', rag: 'red', slipWd: 12 }, { code: 'P2', name: 'South', rag: 'green', slipWd: 0 }] }) } });
+  lead(proj, /project|worst|[0-9]|portfolio/i, 'worst project');
+  ok(/P1 North/.test(proj.text) && /\+12/.test(proj.text), 'red P1 with slip 12 is ahead of green P2 :: ' + proj.text);
+  const moved = await ask(appOf(net(6, S2, { ms: true })), 'Which milestone moved the most?', { revs: V({ ms: true }) });
+  lead(moved, /milestone/i, 'most moved milestone');
+  ok(/M Handover/.test(moved.text) && /\+1/.test(moved.text), 'M moved +1 calendar day :: ' + moved.text);
+  const missing = await ask(appOf(net(6, S2, { ms: true })), 'Which milestone moved the most?', { revs: [rev('Only', net(6, S2, { ms: true }))] });
+  lead(missing, /version|Import|[0-9]/, 'one version names the import step');
+  ok(/Import/.test(missing.text), 'says Import :: ' + missing.text);
+  const slide = await ask(a, 'Add the decisions needed slide at the end.');
+  lead(slide, /decision/i, 'decisions slide');
+  ok(/slide/i.test(slide.text), 'names the slide :: ' + slide.text); }
 
 console.log(`test-control-kpis: ${n} checks passed`);

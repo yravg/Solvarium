@@ -41,9 +41,32 @@ export function writeHistoryDefault(storage, user = 'local', open = true) {
   return next;
 }
 
-export function historyVisible({ open, width, paneOpen } = {}) {
+export function historyVisible({ open, width, paneOpen, simple } = {}) {
+  if (simple) return false;
   if (!open) return false;
   if (Number(width) < 1100) return false;
   if (paneOpen && Number(width) < 1440) return false;
   return true;
+}
+
+export const DENSITY_KEY = 'solvarium.home.density.v1:';
+
+export function readHomeDensity(storage, user = 'local') {
+  try {
+    const v = storage && storage.getItem(DENSITY_KEY + user);
+    if (v === 'desk') return 'desk';
+  } catch (e) { bestEffort('home density: storage blocked')(e); }
+  return 'simple';
+}
+
+export function writeHomeDensity(storage, user = 'local', density) {
+  const next = density === 'desk' ? 'desk' : 'simple';
+  try { if (storage) storage.setItem(DENSITY_KEY + user, next); } catch (e) { bestEffort('home density: storage blocked')(e); }
+  return next;
+}
+
+export function panesForDensity(density) {
+  return density === 'desk'
+    ? { side: true, history: true, autoWork: true }
+    : { side: false, history: false, autoWork: false };
 }

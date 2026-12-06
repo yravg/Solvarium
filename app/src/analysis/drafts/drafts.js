@@ -128,7 +128,12 @@ const lately = (f) => (f.recent.since ? 'since ' + f.recent.since : 'in the last
 // ---------------------------------------------------------------- the nine drafts
 const GEN = {
   'claim-pack': (w, f, o) => claimPackDraft(w, f, o),
-  'weekly-email'(w, f) {
+  'weekly-email'(w, f, o = {}) {
+    if (o.short) {
+      w.out('Subject: ' + f.name + ': weekly status (shorter, for the client) at ' + fmtDate(f.ddIso), '', 'Hello ' + w.fill('recipient') + ',', '',
+        'Shorter note for the client. ' + finishSentence(w, f), progressSentence(w, f), '', 'Regards,', w.fill('your name'));
+      return 'Weekly status email';
+    }
     w.out('Subject: ' + f.name + ': weekly schedule status at ' + fmtDate(f.ddIso), '', 'Hello ' + w.fill('recipient') + ',', '',
       'Here is the schedule status of ' + f.name + ' at the data date ' + fmtDate(f.ddIso) + ' ' + w.c('dd') + ' (' + f.version + ').', '',
       '- ' + finishSentence(w, f));
@@ -177,7 +182,7 @@ const GEN = {
     const h = healthSentence(w, f); if (h) w.out(h);
     return 'Monthly update narrative';
   },
-  'basis-of-schedule'(w, f) {
+  'basis-of-schedule'(w, f, o = {}) {
     const c = f.counts;
     w.out('# ' + f.name + ': basis of schedule', '', '## 1. Scope and structure',
       'The schedule holds ' + plural(c.total, 'activity', 'activities') + ', of which ' + c.milestones + (c.milestones === 1 ? ' is a milestone ' : ' are milestones ') + w.c('cpm') + (f.wbs.length ? ', in ' + plural(f.wbs.length, 'top-level WBS group') + ': ' + f.wbs.slice(0, 12).join(', ') : '') + '.',
@@ -191,7 +196,7 @@ const GEN = {
     w.out('', '## 5. Method', 'Critical path method, finish-to-start logic unless stated on the link, durations in working days, progress with retained logic ' + w.c('cpm') + '.',
       'Duration basis (norms, productivity, quantities): ' + w.fill('duration estimating basis') + '.', '', '## 6. Schedule quality');
     const h = healthSentence(w, f); if (h) w.out(h);
-    w.out('', '## 7. Assumptions, risks and exclusions', '- Assumptions: ' + w.fill('assumptions'), '- Key risks and allowances: ' + w.fill('risks and contingency'), '- Exclusions: ' + w.fill('exclusions'));
+    w.out('', '## 7. Assumptions, risks and exclusions', '- Assumptions: ' + (o.confirm ? 'Questions to confirm with the client. ' : '') + w.fill('assumptions'), '- Key risks and allowances: ' + w.fill('risks and contingency'), '- Exclusions: ' + w.fill('exclusions'));
     return 'Basis of schedule';
   },
   'eot-letter'(w, f, o = {}) {
@@ -237,7 +242,7 @@ const GEN = {
     return 'Three-week look-ahead';
   },
   'weekly-onepager'(w, f) {
-    w.out('# ' + f.name + ': weekly status, ' + fmtDate(f.ddIso), '', '## Headline', '- ' + finishSentence(w, f));
+    w.out('# ' + f.name + ': weekly status, ' + fmtDate(f.ddIso), '', '## Headline', '- ' + finishSentence(w, f).replace('Forecast completion', 'Forecast finish'));
     const p = periodSentence(w, f); if (p) w.out('- ' + p);
     w.out('- ' + progressSentence(w, f), '', '## Done last week');
     const wk = (xs) => xs.filter(x => x.date > isoMinus(f.ddIso, 7));
@@ -382,14 +387,22 @@ const INTENTS = [
   ['mpr-section', /\b(mpr|monthly progress report|monthly report)\b|\blaporan (kemajuan )?bulanan\b/i],
   ['steering-deck', /\bsteer(?:ing|co)\b.*\b(deck|slides?|pack|presentation|pptx|powerpoint)\b|\b(deck|slides?|pack|presentation)\b.*\bsteer(?:ing|co)\b|\bsteerco\b|\brapat (pengarah|steering)\b/i],
   ['meeting-slides', /\b(slides?|deck|powerpoint|pptx)\b.*\b(meeting|progress|weekly|monthly|status)\b|\b(meeting|progress)\b.*\b(slides?|deck)\b|\bslide (rapat|meeting)\b/i],
-  ['weekly-onepager', /\bone[- ]?pager\b|\bone page (summary|status)\b|\bringkasan satu halaman\b/i],
+  ['weekly-onepager', /\bone[- ]?pager\b|\bone[- ]page(?:\s+\w+){0,5}\s+(?:summary|status|weekly)\b|\bweekly\s+status\b[^.?!]{0,40}\bone[- ]page\b|\bringkasan satu halaman\b/i],
   ['lookahead-sheet', /\blook[\s-]?ahead\b.*\b(sheet|print|export|excel|draft|meeting)\b|\b(print|export|draft)\b.*\blook[\s-]?ahead\b/i],
   ['weekly-email', /\b(e-?mail|surel)\b.*\b(status|weekly|update|progress|client|pm|mingguan)\b|\b(weekly|status|mingguan)\b.*\b(e-?mail|surel)\b/i],
   ['handover', { test: (t) => !!handoverIntent(t) }], // WF-T20: "write my handover for Sandra" (handover.js); last, so a named draft ("weekly email for the handover meeting") keeps its own kind
 ];
+const FOLLOW = [
+  ['monthly-narrative', /\blook[\s-]?ahead\s+section\b|\bnarrative\s+part\b/i],
+  ['weekly-email', /\b(?:make|keep)\s+it\s+shorter\b/i],
+  ['basis-of-schedule', /\bassumptions?\b[^.?!]{0,50}\bconfirm\b/i],
+  ['meeting-slides', /\bcritical\s+path\s+slide\b/i],
+  ['weekly-onepager', /\bthose\s+concerns\b|\bmost\s+urgent\b/i],
+];
 /** The draft a chat message asks for, or null. A bare look-ahead question ("3-week look-ahead") stays with the look-ahead answer. */
 export function draftIntent(text) {
   const t = String(text || '');
+  for (const [id, re] of FOLLOW) if (re.test(t)) return id;
   if (!/\b(draft|write|prepare|make|create|give|generate|produce|send|print|export|need|buat|tulis|siapkan)\b/i.test(t) && !/\b(one[- ]?pager|mpr|basis of|narrative|letter|surat|table|sheet|slides?|deck|tabel)\b/i.test(t)) return null;
   for (const [id, re] of INTENTS) if (re.test(t)) return id;
   return null;
