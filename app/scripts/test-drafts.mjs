@@ -172,6 +172,8 @@ const ask = { 'Draft the weekly status email for the client': 'weekly-email', 'w
   'make 5 slides for tomorrow\'s progress meeting': 'meeting-slides', 'buat surat klaim perpanjangan waktu': 'eot-letter', 'tulis email status mingguan': 'weekly-email' };
 for (const [q, k] of Object.entries(ask)) eq(draftIntent(q), k, '"' + q + '"');
 for (const q of ['3-week look-ahead', 'When does B finish?', 'show the critical path', 'Move B by 3 days', 'what is the email of the PM?']) eq(draftIntent(q), null, 'not a draft: "' + q + '"');
+const follows = { 'Add the look-ahead section to it.': 'monthly-narrative', 'Make it shorter for the client.': 'weekly-email', 'Mark the assumptions I must confirm with the client.': 'basis-of-schedule', 'Write the narrative part of it.': 'monthly-narrative', 'Give me the one-page weekly status for the PM meeting: finish movement, late starts and the top three concerns.': 'weekly-onepager', 'Which of those concerns is the most urgent?': 'weekly-onepager', 'Use the critical path slide as the first one.': 'meeting-slides' };
+for (const [q, k] of Object.entries(follows)) eq(draftIntent(q), k, 'follow: "' + q + '"');
 eq(fmtDate('2024-08-05'), '5 Aug 2024', 'date format');
 
 console.log('chat reply and the window inputs (no store in node: the open version alone)');
@@ -180,6 +182,16 @@ const rep = await draftReply(stub, 'Write the weekly status email for the client
 eq(rep.opens, [{ feature: 'F198', props: { kind: 'weekly-email', eventId: null } }], 'reply opens the Drafts window on that draft');
 ok(rep.template === 'draft' && rep.text.includes('Nothing is sent') && rep.text.includes('Forecast completion is 19 Aug 2024 (Completion) [2]'), 'reply carries the draft');
 eq(await draftReply(stub, 'When does B finish?'), null, 'other questions fall through');
+const lead = async (q, re) => { const r = await draftReply(stub, q); ok(r && /^(Draft|\*\*)/.test(r.text) && re.test(r.text), q + ' :: ' + (r && r.text || '').slice(0, 180)); return r; };
+await lead('Add the look-ahead section to it.', /Draft|draft|narrative|Narrative/);
+await lead('Make it shorter for the client.', /Draft|draft|email|Email|Subject|shorter|short/);
+await lead('Mark the assumptions I must confirm with the client.', /assumption|Assumption|confirm|Confirm|question|Question/);
+await lead('Write the narrative part of it.', /narrative|Narrative|Draft|draft/);
+const page = await lead('Give me the one-page weekly status for the PM meeting: finish movement, late starts and the top three concerns.', /finish|Finish/);
+ok(/concern|Concern|issue|Issue|late|Late|start|Start/.test(page.text), 'UPDATE-20 also names a concern, a late start or a start');
+await lead('Which of those concerns is the most urgent?', /[0-9]|critical|Critical|urgent|float|Float/);
+const firstSlide = await lead('Use the critical path slide as the first one.', /slide|Slide|deck|Deck/);
+ok(firstSlide.text.indexOf('## Critical path') < firstSlide.text.indexOf('## Status at a glance'), 'critical path slide is the first section');
 eq(await draftReply({ ...stub, project: null }, 'Write the weekly status email'), null, 'no schedule open: falls through');
 const evs = [{ id: 'EV-01', title: 'Late steel delivery', date: '2024-07-29' }, { id: 'EV-02', title: 'Access road closed', date: '2024-08-01' }];
 eq([pickEvent(evs, 'EV-01').id, pickEvent(evs, null, 'notice for ev-01').id, pickEvent(evs, null, 'letter for the steel delay').id, pickEvent(evs, null, 'EoT letter').id, pickEvent([], null, 'x')],

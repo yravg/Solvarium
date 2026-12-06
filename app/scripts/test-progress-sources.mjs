@@ -168,11 +168,52 @@ const pf = oosPlan(Pf);
 ok(pf.fixes.length === 1 && pf.fixes[0].newType === 'FS' && pf.fixes[0].newLag === 1, 'FS +3 but A3 started 1 wd after A2 finished (Fri 05/07 → Tue 09/07): FS +1');
 ok(/No out-of-sequence progress/.test(oosTurn(P, { startDate: START }).text), 'a clean schedule says so');
 
+console.log('chat-100 wordings answered from the open schedule (no file attached)');
+const Q11 = 'The site sent daily progress reports as PDFs. Pull the actual starts and finishes for the weekly update.';
+const Q11b = 'Which of them are not in the schedule yet?';
+const Q12 = 'Cut-off is Thursday. Chase each discipline for its progress and list who has not returned it.';
+const Q12b = 'Draft the chase email to the late ones.';
+const Q06b = 'What about progress override instead?';
+const Q14 = 'Progress is measured in installed quantities. Convert it to percent complete for the pour, 300 of 500 cubic metres done.';
+const Q14b = 'Use the same rule for the steel tonnes.';
+const Q17b = 'Put them in the update as a list.';
+const Q09 = 'Find and fix the out-of-sequence progress before we resubmit the update.';
+const Q09b = 'Fix the first one with a progress override.';
+const Pa = withActs(P, { A2: { status: 'Complete', actStart: 0, actFinish: 4 } });
+const r11 = await progressReply(fakeApp(Pa), 'progmissing', Q11, fx(Pa));
+ok(/^\*\*/.test(r11.text) && /A2 Mobilise & site setup/.test(r11.text) && /actual start 01\/07\/2024/.test(r11.text) && /actual finish 05\/07\/2024/.test(r11.text) && /1 activity/.test(r11.text), 'UPDATE-11: A2 actual start day 0 = 01/07/2024, actual finish day 4 = 05/07/2024; one activity');
+const r11b = await progressReply(fakeApp(Pa), 'progmissing', Q11b, fx(Pa));
+ok(/^\*\*Not in the schedule yet/.test(r11b.text) && /29 activities/.test(r11b.text) && /- A3 Site clearing/.test(r11b.text) && !/- A2 /.test(r11b.text), 'UPDATE-11 follow: 29 work activities have no actual (30 − A2); A3 is listed, A2 is not');
+const r12 = await progressReply(fakeApp(Pd), 'progmissing', Q12, fx(Pd));
+ok(/^\*\*/.test(r12.text) && /Thursday 11\/07\/2024/.test(r12.text) && /not returned/.test(r12.text) && /Set-up & enabling/.test(r12.text) && /A3 Site clearing/.test(r12.text) && !/A4 /.test(r12.text), 'UPDATE-12: data date is already Thursday 11/07 (day 10); only A3 is due and not returned');
+const r12b = await progressReply(fakeApp(Pd), 'progmissing', Q12b, fx(Pd));
+ok(/^\*\*Draft chase email/.test(r12b.text) && /email/i.test(r12b.text) && /chase/i.test(r12b.text) && /Set-up & enabling/.test(r12b.text) && /A3 Site clearing/.test(r12b.text), 'UPDATE-12 follow: the chase email names the late discipline and A3');
+const appMail = fakeApp(P);
+appMail.state = { agent: { msgs: [{ role: 'user', text: Q12 }, { role: 'agent', text: 'listed' }, { role: 'user', text: Q12b }] } };
+const rMail = await progressReply(appMail, 'progmissing', Q12b, fx(P));
+ok(/Thursday 04\/07\/2024/.test(rMail.text) && /A2 Mobilise & site setup/.test(rMail.text) && /Set-up & enabling/.test(rMail.text) && !/A3 /.test(rMail.text), 'UPDATE-12 follow keeps Thursday from the previous sentence: Mon 01/07 + 3 d = Thu 04/07, only A2 is due');
+const appOv = fakeApp(Pd);
+appOv.state = { agent: { msgs: [{ role: 'user', text: 'Move the data date to Friday and reschedule, keeping the logic.' }, { role: 'agent', text: 'moved' }, { role: 'user', text: Q06b }] } };
+const r06 = await progressReply(appOv, 'datadate', Q06b, fx(Pd));
+ok(/^\*\*/.test(r06.text) && /12\/07\/2024/.test(r06.text) && /Progress override/.test(r06.text) && r06.proposal && r06.proposal.fix.op === 'datadate' && r06.proposal.fix.day === 11 && r06.proposal.fix.logic === 'Progress override', 'UPDATE-06 follow: Friday 12/07 (day 11) kept, logic switches to progress override');
+const r14 = await progressReply(fakeApp(P), 'credit', Q14, fx(P));
+ok(/^\*\*/.test(r14.text) && /60%/.test(r14.text) && /300 of 500/.test(r14.text) && /percent/i.test(r14.text) && /quantit/i.test(r14.text) && /no activity named pour/i.test(r14.text) && !r14.proposal, 'UPDATE-14: 300 / 500 = 60 percent; the construction demo has no pour activity and nothing is proposed');
+const r14b = await progressReply(fakeApp(P), 'credit', Q14b, fx(P));
+ok(/^\*\*/.test(r14b.text) && /tonne/i.test(r14b.text) && /percent/i.test(r14b.text) && /quantit/i.test(r14b.text) && /A14 Steel frame A/.test(r14b.text) && /A15 Steel frame B/.test(r14b.text) && /no tonne quantity/.test(r14b.text), 'UPDATE-14 follow: A14 and A15 are the steel activities; no tonne count is invented');
+const r17 = await progressReply(fakeApp(Pd), 'progmissing', Q17b, fx(Pd));
+ok(/^\*\*/.test(r17.text) && /\blist\b/i.test(r17.text) && /A3 Site clearing: should have started \(planned start 08\/07\/2024\)/.test(r17.text), 'UPDATE-17 follow: the due activities as a list, A3 planned start 08/07/2024');
+const r09b = oosTurn(Po, { startDate: START, msg: Q09b });
+ok(/^\*\*Progress override for the first out-of-sequence link/.test(r09b.text) && /A2 → A3/.test(r09b.text) && /Accept/.test(r09b.text) && r09b.proposal && r09b.proposal.fix.op === 'datadate' && r09b.proposal.fix.logic === 'Progress override' && r09b.proposal.fix.day === 4 && !r09b.proposal.fix.fixes, 'UPDATE-09 follow: progress override on the first link A2 → A3; Accept sets the logic at data date day 4 and does not rewrite the link');
+ok(dataDateAsk(Q06b, Pd, START, 'Move the data date to Friday and reschedule, keeping the logic.').day === 11 && dataDateAsk(Q06b, Pd, START, 'Move the data date to Friday and reschedule, keeping the logic.').logic === 'Progress override', 'the earlier Friday is the date; the follow-up\'s progress override wins');
+ok(!!dataDateAsk(Q06b, Pd, START).error, 'progress override with no date and no earlier sentence is not assumed');
+
 console.log('chat routes (agent/answers.js) and edits stay edits');
 const R = { 'what is due but not reported?': 'progmissing', 'What should have finished but has not been reported?': 'progmissing', 'what is overdue and unreported?': 'progmissing', 'show missing progress': 'progmissing',
   'make progress request sheets per discipline': 'progsheets', 'export the progress request sheet': 'progsheets', 'set rules of credit for piping: erect 60, weld 30, test 10': 'credit',
   'move the data date to Friday and reschedule (retained logic)': 'datadate', 'status as of 07/02/2025 with progress override': 'datadate', 'clean up out-of-sequence progress': 'oos', 'fix out of sequence before I submit': 'oos',
+  [Q11]: 'progmissing', [Q11b]: 'progmissing', [Q12]: 'progmissing', [Q12b]: 'progmissing', [Q06b]: 'datadate', [Q14]: 'credit', [Q14b]: 'credit', [Q17b]: 'progmissing', [Q09]: 'oos', [Q09b]: 'oos',
   'What is the finish date?': 'finish', 'what changed since last update?': 'changed', 'update progress from this': null };
+ok(routeAnswer('Set the durations from the BoQ quantities and productivity norms, in cubic metres per day.') !== 'credit' && routeAnswer('Set the durations from the BoQ quantities and productivity norms, in cubic metres per day.') !== 'progmissing', 'a BoQ duration question is not a progress quantity answer');
 for (const [m, k] of Object.entries(R)) ok(routeAnswer(m) === k, `"${m}" -> ${k}`);
 ok([...PROGRESS_KEYS].every(k => Object.values(R).includes(k)), 'every progress key has a route case');
 for (const m of Object.keys(R).filter(m => R[m] && PROGRESS_KEYS.has(R[m]))) ok(resolveEditIntent(P, m, null, null, { startDate: START }).kind === 'unknown', `"${m}" is not read as a schedule edit`);

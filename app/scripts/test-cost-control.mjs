@@ -144,4 +144,25 @@ ok(/Worst WBS by CV:\*\* Set-up & enabling −£ 420\.00 \(CPI 0\.967\)\./.test(
 ok(/Cause fields\*\* \(activity notes, P6 notebooks\): A4: "Excavator breakdown; hire of a second machine" · A3: none recorded · A2: none recorded/.test(why), 'the cause: the latest note of each (A4), or "none recorded"');
 ok(!/Worst WBS|Cause fields/.test(evmText({ ok: true, ind: X, money, acts: ev.activities, explain: false, basis: 'BL0', rev: 'UPD1', dataDate: 'd', p: NP })), 'a plain CPI question does not get the narrative lines');
 
+console.log('chat-100 questions with no workbook attached');
+const must = async (q, re, what) => { const t = await ask(q); ok(t && t.reply && re.test(t.reply.text) && t.reply.text.startsWith('**'), what + (t && t.reply ? '' : ' (no reply)'), t && t.reply && t.reply.text); };
+await must('The client wants 10 more days of piping scope. What does it cost, and does it move mechanical completion?', /cost|finish|complet/i, 'CONTROL-05: cost and completion, 0 piping activities');
+await must('What if we do it in parallel with the steel?', /finish|complet|parallel|critical|[0-9]/i, 'CONTROL-05 follow: parallel, finish stays');
+await must('Which cost codes did not match an activity?', /match|unmatched|code|not|[0-9]/i, 'CONTROL-06 follow: 0 cost codes matched');
+await must('How big is the gap?', /[0-9]|gap|difference/i, 'CONTROL-07 follow: the gap is the schedule BAC until the budget is attached');
+{ const cpm = Eng.solveCPM(P), s = monthlySpend(P, cpm, { startDate: START }), q = s.rows.slice(0, 3).reduce((t, r) => t + r.early, 0);
+  const t = await ask('What is the total for the first quarter?');
+  ok(t && t.reply.text.startsWith('**First quarter:**') && t.reply.text.includes(money(q)) && /quarter/i.test(t.reply.text), 'CONTROL-08 follow: first quarter is the first three early months ' + money(q), t && t.reply.text.split('\n')[0]); }
+await must('Show the commitment curve by month.', /curve|by month|per month/, 'CONTROL-11 follow: commitment curve by month, no register');
+await must('Which method is most likely?', /EAC|CPI|method|[0-9]/, 'CONTROL-14 follow: CPI method is the most likely');
+await must('Compare cash-in with cash-out by month.', /cash-out|cash out|out by month/, 'CONTROL-17 follow: cash-out by month, no payment schedule');
+await must('What if it has no dates in it?', /date|XML|Save/i, 'PLAN-04 follow reaches the cost door before a what-if');
+{ const empty = appOf({ ...base, activities: [] });
+  const em = await costControlTurn(empty, { msg: 'The subcontractor sent a Microsoft Project .mpp file. Can you read it and check its logic?' }, { revs: [] });
+  const ed = await costControlTurn(empty, { msg: 'What if it has no dates in it?' }, { revs: [] });
+  ok(em && /mpp|XML|Project/i.test(em.reply.text) && em.reply.text.startsWith('**'), 'PLAN-04 on an empty schedule: the .mpp path', em && em.reply.text);
+  ok(ed && /date|XML|Save/i.test(ed.reply.text) && ed.reply.text.startsWith('**'), 'PLAN-04 follow on an empty schedule: save as XML', ed && ed.reply.text); }
+ok(/£ 222,870\.00/.test((await ask('How big is the gap?')).reply.text) && /difference/i.test((await ask('How big is the gap?')).reply.text), 'CONTROL-07 follow: BAC 222,870, the word difference');
+ok(/£ 215,289\.15/.test((await ask('Which method is most likely?')).reply.text) && /CPI method/.test((await ask('Which method is most likely?')).reply.text), 'CONTROL-14 follow: the CPI method EAC 215,289.15');
+
 console.log(`\n${n} checks passed`);

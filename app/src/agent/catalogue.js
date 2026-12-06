@@ -110,13 +110,14 @@ export function buildCatalogue({ features = [], commands = [], menu = [], whatsN
 
 // EN: where / how do I / how to / what is / which screen / is there a / open; ID: di mana / bagaimana / cara / apa itu / buka. A #mention
 // names schedule data, so that question belongs to the schedule rules, never to the catalogue.
-const ASK = /^\s*(where\b|how\b(?!\s+(?:many|much|long|far|old)\b)|what\s+(is|are|does)\b|what's\b|which\s+(screen|window|feature|tab|tool|menu)\b|is\s+there\s+(a|an)\b|open\b|di\s*mana\b|bagaimana\b|cara\b|apa\s+(itu|fungsi|guna|kegunaan)\b|buka\b)/i;
+const ASK = /(?:^\s*|[.?!]\s+)(where\b|how\b(?!\s+(?:many|much|long|far|old)\b)|what\s+(is|are|does)\b|what's\b|which\s+(screen|window|feature|tab|tool|menu)\b|is\s+there\s+(a|an)\b|open\b|di\s*mana\b|bagaimana\b|cara\b|apa\s+(itu|fungsi|guna|kegunaan)\b|buka\b)/i;
 export const isFeatureQuestion = (msg) => ASK.test(String(msg || '')) && !String(msg).includes('#');
 const HERE = /\b(this|current)\s+(screen|window|tab|page|panel|feature|view)\b|\bhere\b|\b(layar|jendela|tab|halaman|panel|fitur)\s+ini\b|\bdi\s*sini\b/i;
 export const isHere = (msg) => HERE.test(String(msg || ''));
 
 export function findFeature(cat, query) {
-  const q = new Set(words(query)), raw = String(query || '').toUpperCase(), hits = [];
+  const text = String(query || ''), q = new Set(words(text)), raw = text.toUpperCase(), hits = [];
+  if (/\b(?:come|send|get|bring|put)\s+back\b/i.test(text)) q.delete('back');
   for (const r of (cat && cat.records) || []) {
     const name = new Set([...words(r.name), ...words(r.en)]), kw = new Set(r.keywords), why = [];
     let score = screen(r.id) && new RegExp('\\b' + r.id + '\\b').test(raw) ? 10 : 0;

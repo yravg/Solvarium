@@ -17,7 +17,7 @@ import HomeComposer from './HomeComposer.jsx';
 import HomeStarts from './HomeStarts.jsx';
 import HomeLowerStrip from './HomeLowerStrip.jsx';
 import HomeHistoryPane from './HomeHistoryPane.jsx';
-import { initialSide, sideOnChat, sideOnHide, sideOnShow, readHistoryDefault, writeHistoryDefault, historyVisible } from '../workspace/logic/homeSide.js';
+import { initialSide, sideOnChat, sideOnHide, sideOnShow, readHistoryDefault, writeHistoryDefault, historyVisible, readHomeDensity, writeHomeDensity, panesForDensity } from '../workspace/logic/homeSide.js';
 import { formFactor } from '../workspace/phone/phone-shell.js';
 import { shouldAutoOpenWork } from '../workspace/logic/homeWorkTabs.js';
 import { useDesk } from './homeDesk.js';
@@ -186,6 +186,8 @@ function SideMenu({ app, v, close, onNewChat }) {
       <button type="button" className="home-sr" data-testid="home-side-gridcraft" onClick={() => win('F182')}><G n="views" s={15} style={{ color: hueOf('views') }} />{tr('ws.home.side_gridcraft')}</button>
       <button type="button" className="home-sr" data-testid="home-side-excel" onClick={() => win('F144')}><G n="calc" s={15} style={{ color: hueOf('calc') }} />{tr('ws.home.side_excel')}</button>
       <button type="button" className="home-sr" data-testid="home-side-store" onClick={() => win('F171')}><G n="tag" s={15} style={{ color: hueOf('tag') }} />{tr('ws.home.side_store')}</button>
+      <button type="button" className="home-sr" data-testid="home-side-scenarios" onClick={() => win('F80')}><G n="flag" s={15} style={{ color: hueOf('flag') }} />{tr('ws.home.side_scenarios')}</button>
+      <button type="button" className="home-sr" data-testid="home-side-compare" onClick={() => win('F153')}><G n="views" s={15} style={{ color: hueOf('views') }} />{tr('ws.home.side_compare')}</button>
       </SideFold>
       <SideFold id="alerts" user={user} label={tr('ws.home.side_alerts')}>
       <button type="button" className="home-sr" data-testid="home-side-alerts" onClick={() => win('F76')}><G n="bell" s={15} style={{ color: hueOf('bell') }} />{tr('ws.home.side_alerts_open')}</button>
@@ -208,14 +210,17 @@ export default function HomeTab({ app, v }) {
   useLocale(); // re-render on a language switch
   const width = useWidth(), user = app.wsUser ? app.wsUser() : 'local';
   const [on, setOn] = React.useState('file');
-  const [sideSt, setSideSt] = React.useState(() => initialSide(readSide(user, width) ? '0' : '1', formFactor(width) === 'phone')); // HOD-005: workspace/logic/homeSide.js
+  const store = typeof localStorage === 'undefined' ? null : localStorage;
+  const [density, setDensity] = React.useState(() => readHomeDensity(store, user));
+  const simple = density !== 'desk';
+  const [sideSt, setSideSt] = React.useState(() => (readHomeDensity(store, user) === 'desk' ? initialSide(readSide(user, width) ? '0' : '1', formFactor(width) === 'phone') : sideOnHide())); // simple starts with the side closed
   const side = !sideSt.hidden;
   const [name, setName] = React.useState('');
   const seed = React.useRef(Math.random()).current; // one greeting line per visit (HOM-006)
   const toggleRef = React.useRef(null), histRef = React.useRef(null), pageRef = React.useRef(null), refocus = React.useRef(false);
   const [threadOn, setThreadOn] = React.useState(false);
-  const [histDef, setHistDef] = React.useState(() => readHistoryDefault(typeof localStorage === 'undefined' ? null : localStorage, user));
-  const [histOpen, setHistOpen] = React.useState(() => readHistoryDefault(typeof localStorage === 'undefined' ? null : localStorage, user));
+  const [histDef, setHistDef] = React.useState(() => readHomeDensity(store, user) === 'desk' && readHistoryDefault(store, user));
+  const [histOpen, setHistOpen] = React.useState(() => readHomeDensity(store, user) === 'desk' && readHistoryDefault(store, user));
   const [histManual, setHistManual] = React.useState(false);
   const pageW = usePageWidth(pageRef, width);
   const askRef = React.useRef(null); // the suggestions panel asks through the composer's Send
@@ -239,14 +244,23 @@ export default function HomeTab({ app, v }) {
   const desk = useDesk(), autoWork = React.useRef(false), wsNow = app.state.ws;
   const [mode, setMode] = React.useState('chat'), [termRun, setTermRun] = React.useState(null), [cliPick, setCliPick] = React.useState('');
   const hg = wsNow && (wsNow.groups || []).find(g => g.mode === 'dock' && g.zone === 'home'), paneOpen = !!(hg && !hg.min && hg.keys.length);
-  const showHist = histManual ? histOpen : historyVisible({ open: histOpen, width: pageW, paneOpen });
+  const showHist = histManual ? histOpen : historyVisible({ open: histOpen, width: pageW, paneOpen, simple });
+  const setDensityTo = (next) => {
+    const saved = writeHomeDensity(store, user, next);
+    setDensity(saved);
+    const panes = panesForDensity(saved);
+    setSideSt(panes.side ? sideOnShow({}, threadOn) : sideOnHide());
+    setHistManual(false);
+    setHistOpen(panes.history && readHistoryDefault(store, user));
+    setHistDef(panes.history && readHistoryDefault(store, user));
+  };
   const toggleHist = () => { setHistManual(true); setHistOpen(!showHist); };
   const closeHist = () => { setHistManual(true); setHistOpen(false); if (histRef.current) histRef.current.focus(); };
   const toggleHistDefault = () => { const next = writeHistoryDefault(typeof localStorage === 'undefined' ? null : localStorage, user, !histDef); setHistDef(next); setHistOpen(next); setHistManual(false); };
   const openCliTerm = (id) => { if (id) setCliPick(id); setMode('cli'); };
   React.useEffect(() => {
-    if (desk.local && app.wsOpen && shouldAutoOpenWork({ width, chatStarted: thread, dismissed: workGone(user), open: paneOpen })) { autoWork.current = true; app.wsOpen('F202'); }
-  }, [thread, desk.local]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!simple && desk.local && app.wsOpen && shouldAutoOpenWork({ width, chatStarted: thread, dismissed: workGone(user), open: paneOpen })) { autoWork.current = true; app.wsOpen('F202'); }
+  }, [thread, desk.local, simple]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { if (autoWork.current && !paneOpen) { autoWork.current = false; try { localStorage.setItem(WORK_KEY + user, '1'); } catch (e) { bestEffort('no storage: the Files pane may open again')(e); } } }, [paneOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => {
     const emptyEnter = thread && !msgs.length;
@@ -286,6 +300,7 @@ export default function HomeTab({ app, v }) {
             <button type="button" className="home-thr-btn" data-testid="home-thread-back" title={tr('ws.hub.thread_back_tip')} onClick={leave}><G n="chevl" s={14} />{tr('ws.hub.thread_back')}</button>
             <b className="home-thr-t" title={first ? first.text : undefined}>{first ? first.text : tr('ws.hub.thread')}</b>
             <button type="button" className="home-link" data-testid="home-thread-assist" onClick={() => app.setState({ tab: 'agent', menu: null })}>{tr('ws.hub.thread_assist')}</button>
+            <button type="button" className="home-thr-btn" data-testid="home-density" title={tr('ws.home.od.density_tip')} aria-pressed={simple} onClick={() => setDensityTo(simple ? 'desk' : 'simple')}>{simple ? tr('ws.home.od.density_simple') : tr('ws.home.od.density_desk')}</button>
             <button type="button" className="home-thr-btn" data-testid="home-thread-new" disabled={!!v.agBusy} onClick={() => { if (v.onAgSessionNew) v.onAgSessionNew(); leave(); }}>{tr('ws.hub.thread_new')}</button>
           </div>
         </>
@@ -301,6 +316,7 @@ export default function HomeTab({ app, v }) {
               : tr('ws.home.no_schedule')}</span>
           )}
         </div>
+        <button type="button" className="home-link" data-testid="home-density" title={tr('ws.home.od.density_tip')} aria-pressed={simple} onClick={() => setDensityTo(simple ? 'desk' : 'simple')}>{simple ? tr('ws.home.od.density_simple') : tr('ws.home.od.density_desk')}</button>
         <h1 className="home-hi" data-testid="home-greeting">{tr(hi.key, hi.vals)}</h1>
         <p className="home-sub">{tr('ws.home.od.hero_sub')}</p>
         {modeBar}

@@ -51,10 +51,10 @@ const MORE_MISSING = { risk: 'No risk register is saved for this version: add th
 
 // ---------------------------------------------------------------- wording
 const INTENTS = [
-  ['comment-response', (t) => COMMENT_ASK.test(t)],
+  ['comment-response', (t) => COMMENT_ASK.test(t) || /\bwhich\s+comments\s+need\b/i.test(t) || /\bcomments?\b[^.?!]{0,40}\bschedule\s+changes?\b/i.test(t)],
   ['period-close', (t) => /\b(?:freeze|close|lock)\b[^.?!]{0,25}\b(?:month|period|update|cut-?off)\b|\bmonth[- ]end\s+close\b|\bperiod\s+close\b|\btutup\s+periode\b/i.test(t)],
-  ['baseline-package', (t) => /\bbaseline\b[^.?!]{0,30}\b(?:submission|package|submittal|approval)\b|\b(?:submission|submittal|approval)\s+package\b/i.test(t)],
-  ['review-register', (t) => /\breview\b[^.?!]{0,40}\b(?:update|submission|resubmission|contractor'?s?)\b|\b(?:review\s+)?comments?\s+(?:register|log)\b|\bowner'?s?\s+review\b|\btinjau\w*\b[^.?!]{0,30}\bupdate\b/i.test(t)],
+  ['baseline-package', (t) => /\bcover\s+narrative\b/i.test(t) || /\bbaseline\b[^.?!]{0,30}\b(?:submission|package|submittal|approval)\b|\b(?:submission|submittal|approval)\s+package\b/i.test(t)],
+  ['review-register', (t) => /\baccept\b[^.?!]{0,40}\bcomment\s+on\b/i.test(t) || /\bfirst\s+comment\b/i.test(t) || /\bwhat do i send back to them\b/i.test(t) || /\breview\b[^.?!]{0,40}\b(?:update|submission|resubmission|contractor'?s?)\b|\b(?:review\s+)?comments?\s+(?:register|log)\b|\bowner'?s?\s+review\b|\btinjau\w*\b[^.?!]{0,30}\bupdate\b/i.test(t)],
   ['mpr', (t) => draftIntent(t) === 'mpr-section' && !/\bsection\b|\bbagian\b/i.test(t)], // drafts.js reads it as an MPR request; the whole report unless a section is named
   ['risk-workshop', (t) => WORKSHOP.test(t)], // WF-T16: agent/riskChat.js routes the same wording without the word draft
 ];
@@ -171,7 +171,7 @@ const GEN = {
     w.out('', '## Next steps', '- Accept or reject each proposed change in the chat (one Accept per change, Undo takes it back).', '- Save the revised schedule as the next version (say "save version") and compare it with the submitted one ("what changed since last update").', '- Send this table with the revised schedule: ' + w.fill('transmittal reference'));
     return w.end('comment-response', 'Response to review comments');
   },
-  'baseline-package'(f) {
+  'baseline-package'(f, o = {}) {
     const w = writer(f, fillSrc(f, MORE_SRC)), c = f.counts;
     w.out('# ' + f.name + ': baseline submission package', '', 'To: ' + w.fill('client\'s representative') + '. Transmittal: ' + w.fill('transmittal number and date') + '.', '',
       'We submit the baseline schedule ' + f.version + ', data date ' + fmtDate(f.ddIso) + ' ' + w.c('dd') + ', for approval under ' + w.fill('contract clause for the programme') + '.', '', '## 1. Package contents',
@@ -188,6 +188,7 @@ const GEN = {
       w.out('Forecast of each milestone ' + w.c('cpm') + (f.milestones.some(m => m.contract) ? ' against the contract date ' + w.c('contract') : '') + ':', '',
         ...tableMd(['ID', 'Milestone', 'Forecast', 'Contract', 'vs contract (cd)'], f.milestones.map(m => [m.id, m.name, fmtDate(m.forecast), m.contract ? fmtDate(m.contract) : '', m.varConCd == null ? '' : sg(m.varConCd)])));
     } else w.out('No milestones (zero-duration activities) in this schedule ' + w.c('cpm') + '.');
+    if (o.cover) w.out('', '## Cover narrative', 'Cover narrative: this package asks for approval of ' + f.version + ' as the baseline. Forecast completion is ' + fmtDate(f.finish.iso) + ' (' + f.finish.name + ').');
     w.out('', '## 4. Approval requested', 'We ask for approval of this schedule as the baseline. Once approved it is saved as the baseline version (say "save this as the baseline" in the chat, Accept).', '', 'Yours faithfully,', w.fill('name and position'));
     return w.end('baseline-package', 'Baseline submission package');
   },

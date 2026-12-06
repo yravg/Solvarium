@@ -26,4 +26,4 @@ Cursor, Claude Code and Hermes bots edit this repo at the same time. Before edit
 
 ## Current work
 
-Home Open-Design + CLI Terminal Studio (HOD): read `docs/handoff/home-opendesign.md` first (continue prompt at the top). Full rules: `CLAUDE.md`; state: `STATE.md`.
+Home product loop (chat answers, Simple density, phone): read `docs/handoff/home-product-loop.md` first (continue prompt at the top). Older Home chrome notes: `docs/handoff/home-opendesign.md`. Full rules: `CLAUDE.md`; state: `STATE.md`.

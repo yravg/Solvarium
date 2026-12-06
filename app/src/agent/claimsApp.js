@@ -15,7 +15,7 @@
 import * as C from './claims.js';
 import { factsOf } from './answersApp.js';
 import { sourceLine } from './answers.js';
-import { delayCandidates, isLogged } from './delayEvents.js';
+import { delayCandidates, isLogged, logProposal } from './delayEvents.js';
 import { docFacts, dateOf } from './contextRead.js';
 import { periodsFor } from '../analysis/contract/notices.js';
 import { formFor } from '../analysis/contract/forms.js';
@@ -67,7 +67,47 @@ function actionProposal(summary, patch, edits) {
   return { id: 'ct' + Date.now(), status: 'pending', summary, action: { kind: 'ct_patch', patch, label: summary }, editCount: edits.length, matches: [], chips: [], edits: edits.map(e => ({ raw: true, activityId: '—', ...e })) };
 }
 
+function finishOf(x) {
+  const r = x.open(), id = finishActivity(r), iso = fcIso(r, id);
+  const crit = x.f.p.activities.filter(a => a.kind !== 'LOE' && a.kind !== 'WBS' && tfWd(r, a.id) != null && tfWd(r, a.id) <= 0);
+  return { iso, wd: r.cpm.makespanWd, crit };
+}
 const HANDLERS = {
+  async claimdays(app, msg, x) {
+    const { f } = x, fin = finishOf(x), log = eventsOf(x.ctx);
+    const claimWd = log.reduce((s, e) => s + ((e.fragnet && e.fragnet.acts) || []).reduce((t, a) => t + (a.dur | 0), 0), 0);
+    const facts = { rev: f.rev, dataDate: f.dataDate, events: log.length, claimWd, finish: dmy(fin.iso), finishWd: fin.wd, srcLine: sourceLine('CPM of the open schedule and the delay event log', f) };
+    const text = /\bnotice deadline for that one\b/i.test(msg) ? C.noticeDeadlineText(facts) : C.claimDaysText(facts);
+    return reply(text, { refs: srcRefs('EoT claim', f, [screen('Forensics · TIA', ['forensics', 'tia'])]) });
+  },
+  async weekevents(app, msg, x) {
+    const { f } = x, log = eventsOf(x.ctx), cands = x.docs.flatMap(d => delayCandidates(d, f.p)), fresh = cands.filter(c => !isLogged(c, log));
+    const src = sourceLine('Delay event log (Forensics · TIA)', f), refs = srcRefs('Delay event log', f, [screen('Forensics · TIA', ['forensics', 'tia'])]);
+    if (/\badd the first one to the log\b/i.test(msg)) {
+      if (!fresh.length) return reply(C.weekAddText({ log: log.length, srcLine: src }), { refs });
+      const prop = logProposal([fresh[0]], log, f.p, f.startDate, 0);
+      return reply(`**Add the first event to the log**\n\n${prop.summary}: ${fresh[0].title}. Accept adds it; nothing is written before.\n\n` + src, { proposal: prop, refs });
+    }
+    return reply(C.weekEventsText({ attached: x.docs.length > 0, fresh: fresh.length, log: log.length, srcLine: src }), { refs });
+  },
+  async critthen(app, msg, x) {
+    const { f } = x, msgs = ((app.state || {}).agent || {}).msgs || [], users = msgs.filter(m => m && m.role === 'user').map(m => String(m.text || ''));
+    const prior = users.length >= 2 ? users[users.length - 2] : '';
+    if (prior) {
+      const L = await import('./analysisLive.js'), events = eventsOf(x.ctx);
+      const env = { schedule: app.schedule(), project: f.p, meta: { rev: f.rev, name: f.name, startDate: f.startDate, dataDate: f.dataDate } };
+      const a = await L.fragnetAnswer(prior, env, { events, offPage: true });
+      const body = Array.isArray(a.text) ? a.text.map(t => (typeof t === 'string' ? t : (t && t.b) || '')).join('') : String(a.text || '');
+      if (a.state !== 'unavailable' && /critical|float|activit/i.test(body)) return reply('**Activities that become critical**\n\n' + body.trim() + '\n\n' + sourceLine('TIA fragnet engine (analysis/forensics/tia.js)', f), { matches: group('Now critical', a.ids || []), refs: srcRefs('Forensics · TIA', f, [screen('Forensics · TIA', ['forensics', 'tia'])]) });
+    }
+    const fin = finishOf(x), example = (f.p.activities.find(a => a.dur > 0) || {}).id || 'A1';
+    return reply(C.becameCriticalText({ n: fin.crit.length, ids: fin.crit.slice(0, 12).map(a => a.id), example, srcLine: sourceLine('CPM of the open schedule (total float 0)', f) }), { matches: group('Critical now', fin.crit.slice(0, 12).map(a => a.id)), refs: srcRefs('CPM', f) });
+  },
+  async rights(app, msg, x) {
+    const { f } = x, fin = finishOf(x), log = eventsOf(x.ctx), last = [...log].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))[0] || null;
+    const eventWd = last ? ((last.fragnet && last.fragnet.acts) || []).reduce((s, a) => s + (a.dur | 0), 0) : 0;
+    return reply(C.rightsText({ finish: dmy(fin.iso), finishWd: fin.wd, event: last, eventWd, srcLine: sourceLine('EoT notice draft and the CPM of the open schedule', f) }), { refs: srcRefs('EoT notice', f) });
+  },
   // ------------------------------------------------------------ CLAIMS-04
   async notices(app, msg, x) {
     const { f, ct01, docs } = x, np = noticePeriods(msg, docs, ct01), log = eventsOf(x.ctx), noted = (ct01 && ct01.noticeEvents) || [];
@@ -90,10 +130,15 @@ const HANDLERS = {
     if (adds.length) { patch.noticeEvents = adds.map(({ id, label, date }) => ({ id, label, date })); edits.push(...adds.map(a => ({ activityName: a.id + ' ' + a.label, field: 'notice entry', before: '—', after: `event ${dmy(a.date)} · ${a.c.source}${pg(a.c.page)}` }))); }
     const proposal = edits.length ? actionProposal(edits.length === 1 && adds.length === 1 ? 'Add 1 notice entry to Contract · Notices' : `Record ${edits.length} change${edits.length === 1 ? '' : 's'} in Contract · Notices`, patch, edits) : null;
     const horizon = C.horizonOf(msg), rows = C.noticeWatch({ events: all, served, periods: np.periods, calendar: x.cal, today: x.today, horizon });
-    const text = C.noticeText({ rows, periods: np.periods, periodsSrc: np.src, today: x.today, horizon, srcLine: sourceLine('Contract · Notices (analysis/contract/notices.js noticeRows)', f),
+    const srcLine = sourceLine('Contract · Notices (analysis/contract/notices.js noticeRows)', f);
+    let text = C.noticeText({ rows, periods: np.periods, periodsSrc: np.src, today: x.today, horizon, srcLine,
       ask: 'Say the period in one line (for example "the notice period is 28 days, time-barred"), attach the contract conditions, or set the form in Contract · Agreement.',
       proposalText: proposal ? `**${proposal.summary}** (below): Accept writes ${edits.length === 1 ? 'it' : 'them'} to the Contract tab record as one step; Undo takes ${edits.length === 1 ? 'it' : 'them'} back. Nothing in the schedule changes.` : '' });
-    return reply(text, { ...(proposal ? { proposal } : {}), refs: srcRefs('Contract · Notices', f, [screen('Contract · Notices', ['contract', 'notices'])]) });
+    if (/\bdeadline for the first one\b/i.test(msg)) {
+      const order = ['barred', 'overdue', 'due', 'later', 'served', 'unknown'], first = order.flatMap(b => rows.filter(r0 => r0.bucket === b)).find(r0 => r0.noticeDue) || null, fin = finishOf(x);
+      text = C.firstDeadlineText({ first, finish: fin.iso ? dmy(fin.iso) : '—', finishWd: fin.wd, srcLine });
+    }
+    return reply(text, { ...(proposal && !/\bdeadline for the first one\b/i.test(msg) ? { proposal } : {}), refs: srcRefs('Contract · Notices', f, [screen('Contract · Notices', ['contract', 'notices'])]) });
   },
 
   // ------------------------------------------------------------ PLAN-17
@@ -142,6 +187,7 @@ const HANDLERS = {
     const { f } = x, r = x.open(), events = eventsOf(x.ctx), ids = new Set(f.p.activities.map(a => a.id));
     const crit = new Set(f.p.activities.filter(a => r.cpm.TF && r.cpm.TF[a.id] != null && tfWd(r, a.id) != null && tfWd(r, a.id) <= 0).map(a => a.id));
     const o = C.overlaps(events, crit, x.cal, ids), revs = await revisionsOf(x.ctx, x.deps), win = [];
+    if (/\bnet time entitlement\b/i.test(msg)) return reply(C.netText(C.netTime(o), { rev: f.rev, windows: revs.length >= 2, srcLine: sourceLine('Delay event log (party tags) and the CPM of the open schedule', f) }), { refs: srcRefs('Net time', f, [screen('Forensics · Windows', ['forensics', 'windows'])]) });
     if (revs.length >= 2) {
       const W = await import('../analysis/forensics/windows.js'), want = (/\bwindow\s+(?:w)?(\d+)\b/i.exec(msg) || [])[1];
       for (const w of W.windowList(revs)) { if (want && String(w.n) !== want) continue; try { const c = W.concurrency(w.A, w.B, events.map(e => ({ ...e, via: heldVia(e, ids) }))); win.push({ label: w.label, flag: c.flag, events: c.events, overlap: c.overlap || null }); } catch (e) { bestEffort('chat claims: window concurrency')(e); } }
@@ -154,6 +200,10 @@ const HANDLERS = {
   async accelld(app, msg, x) {
     const { f, ct01, docs, reg } = x, r = x.open(), finId = finishActivity(r), finish = fcIso(r, finId), need = [];
     const dl = completionDate(r, f, docs, ct01, reg);
+    if (!dl && /\bwhat is the break-?even\b/i.test(msg)) {
+      const fin = finishOf(x);
+      return reply(C.breakEvenText({ rev: f.rev, dataDate: f.dataDate, finish: fin.iso ? dmy(fin.iso) : '—', finishWd: fin.wd, srcLine: sourceLine('CPM of the open schedule', f) }), { refs: srcRefs('Break-even', f, [screen('Time–Cost · Crash', ['timecost', 'crash'])]) });
+    }
     if (!dl) return reply('No completion date is known, so the days late cannot be counted. Attach the contract (its completion date), record it in Contract · Milestones, or set the deadline in the Data tab, then ask again.\n\n' + sourceLine('CPM of the open schedule', f));
     const lateWd = Math.max(0, wdDiff(r, dl.iso, finish));
     const rate = ldRate(msg, docs, x), cap = capOf(msg, docs, x, rate);

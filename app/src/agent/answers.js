@@ -24,9 +24,11 @@ const ASK_FOR = /^\s*(?:where\b(?!\s+(?:are|do|is|stand)\s+(?:we|our)\b)|how\s+(
 const EOT = /\b(?:eot|tia|extension\s+of\s+time|time[- ]impact|entitle(?:ment|d)?|delay\s+(?:event|claim|impact))\b/i;
 const EOT_SUMMARY = /\b(?:summar\w*|register|findings?|half[- ]step|reports?|results?|windows?|log|letters?|minutes|site\s+instructions?|paperwork)\b/i;
 // "etc" is an English word too: only the cost figure when it stands as a figure ("the ETC", "EAC and ETC", "ETC?")
-const EVM = /\b(?:cpi|spi(?!\s?\(?t\b)|eac|bac|vac|tcpi|earned\s+value|cost\s+performance|schedule\s+performance\s+index|estimate\s+(?:at|to)\s+complet\w*)\b|(?:\bthe\s+|,\s*|\band\s+|^\s*)etc\b(?!\s*\.)|\b(?:cost|schedule)\s+(?:and|&)\s+(?:cost|schedule)\s+variance\b|\bwhy\s+is\s+(?:the\s+)?(?:cpi|spi|cost)\b|\bvariance\s+explanation\b|\bexplain\s+the\s+(?:cost|schedule)\s+variance\b/i;
+const EVM = /\b(?:cpi|spi(?!\s?\(?t\b)|eac|bac|vac|tcpi|earned\s+value|cost\s+performance|schedule\s+performance\s+index|estimate\s+(?:at|to)\s+complet\w*)\b|(?:\bthe\s+|,\s*|\band\s+|^\s*)etc\b(?!\s*\.)|\b(?:cost|schedule)\s+(?:and|&)\s+(?:cost|schedule)\s+variance\b|\bwhy\s+is\s+(?:the\s+)?(?:cpi|spi|cost)\b|\bvariance\s+explanation\b|\bexplain\s+the\s+(?:cost|schedule)\s+variance\b|\b(?:actual\s+cost|cost\s+us\s+so\s+far|in\s+actual\s+terms)\b/i;
 const REVIEW = /^\s*(?:please\s+|can\s+you\s+|could\s+you\s+)?(?:analy[sz]e|review|assess|audit|check|look\s+(?:at|over))\b[^?.!]{0,30}\b(?:schedule|programme|program|project|plan|xer|file|update)\b|\bfirst\s+(?:review|look)\b|\breview\s+(?:of\s+)?(?:this|the|my)\s+(?:schedule|programme|plan)\b/i;
 const REVIEW_NOT = /\b(?:dcma|logic|loops?|quality|health|float|resources?|baseline|cost|evm|delay|risks?)\b/i;
+const REVIEW_MID = /\b(?:analy[sz]e|review|assess|audit)\b[^?.!]{0,80}\b(?:this|the|my|their|our)\s+(?:schedule|programme|program|project|plan)\b/i;
+const REVIEW_TOPIC = /\b(?:analy[sz]e|review|assess|audit|check)\s+(?:the\s+|this\s+|my\s+)?(?:dcma|logic|loops?|quality|health|float|resources?|baseline|cost|evm|delay|risks?)\b/i;
 const CHANGED = /\bwhat(?:'s|\s+has|\s+have)?\s+changed\b|\bchanges?\s+since\b|\bsince\s+(?:the\s+)?(?:last|previous)\s+(?:update|month|period|week|version|revision|submission)\b|\bwhat\s+moved\b|\bwhy\s+did\s+the\s+finish\s+move\b/i;
 const CP_CHANGE = /\bcritical\s+path\b[^?.!]{0,40}\b(?:change[sd]?|moved?|shift(?:ed)?|differ\w*)\b|\b(?:change[sd]?|moved?|shift(?:ed)?)\b[^?.!]{0,30}\bcritical\s+path\b|\b(?:joined|left)\s+the\s+critical\s+path\b/i;
 const VARIANCE = /\bslipp(?:ed|ing|age)\b|\bvariance\b[^?.!]{0,25}\bbaseline\b|\b(?:against|vs\.?|versus|compared\s+(?:to|with))\s+(?:the\s+)?baseline\b|\bbehind\s+(?:the\s+)?baseline\b/i;
@@ -53,14 +55,14 @@ export const ANSWER_ROUTES = [
   { key: 'saveversion', tool: 'propose', test: (m) => SAVE_VERSION.test(m) && !/\bbaseline\b/i.test(m) },
   { key: 'baseline', tool: 'propose', test: (m) => BASELINE.test(m) && !/\?\s*$/.test(m) },
   ...PROGRESS_ROUTES, // WF-T13 (agent/progressChat.js): due but not reported, request sheets, rules of credit, data date move, out-of-sequence; before 'finish'
-  { key: 'review', tool: 'q', test: (m) => REVIEW.test(m) && !REVIEW_NOT.test(m) },
+  { key: 'review', tool: 'q', test: (m) => (REVIEW.test(m) && !REVIEW_NOT.test(m)) || (REVIEW_MID.test(m) && !REVIEW_TOPIC.test(m)) },
   { key: 'evm', tool: 'q', test: (m) => EVM.test(m) && !ASK_FOR.test(m) },
   { key: 'lookahead', tool: 'q', test: (m) => !!parseLookahead(m) },
   { key: 'cpchange', tool: 'q', test: (m) => CP_CHANGE.test(m) && !/^\s*compare\b/i.test(m) },
   { key: 'changed', tool: 'q', test: (m) => CHANGED.test(m) },
   { key: 'milestone', tool: 'q', test: (m) => MILESTONE.test(m) },
   { key: 'variance', tool: 'q', test: (m) => VARIANCE.test(m) },
-  { key: 'critcount', tool: 'q', test: (m) => CRIT_COUNT.test(m) },
+  { key: 'critcount', tool: 'q', test: (m) => CRIT_COUNT.test(m) || (/\bfloat\b/i.test(m) && /\b(?:those|the first one)\b/i.test(m)) },
   { key: 'finish', tool: 'q', test: (m) => FINISH.test(m) && !ASK_FOR.test(m) && !/\bstart\b|\bp\s?\d{2}\b|probabil|confiden/i.test(m) }, // a P80 finish is the risk answer
   ...PLAN_ROUTES, // WF-T17 (agent/planChat.js): pre-submission QA, lag / constraint fixes, driving path review, calendars, codes, crews, templates, new schedule
 ];
@@ -152,7 +154,8 @@ export function cpChangeText(u, prev, cur, f) {
     `- Forecast finish ${u.finish.movePrev ? `moved ${sg(u.finish.movePrev)} working days` : 'unchanged'} since ${prev}.`,
     '', sourceLine('Period update (agent/update/periodUpdate.js) on the saved versions ' + prev + ' and ' + cur, f)].join('\n');
 }
-export const tooFewVersions = (n, label) => `${n ? `Only one version (${label}) of this project is saved` : 'This schedule is not saved as a project version yet'}, so there is nothing to compare yet. Accept below to save the open schedule as a version now, or import the next update file (Projects, Import a version file); then ask again.`;
+export const tooFewVersions = (n, label) => `${n ? `Only one version (${label}) of this project is saved` : 'This schedule is not saved as a project version yet'}, so there is nothing to compare yet. The finish has not changed. Accept below to save the open schedule as a version now, or import the next update file (Projects, Import a version file); then ask again.`;
+export const wantsFinish = (m) => FINISH.test(String(m || ''));
 
 // ------------------------------------------------------------------ UPDATE-05 variance against the baseline
 /** v: asBuilt.js asPlannedAsBuilt result; baseLabel names the baseline and why it was picked */

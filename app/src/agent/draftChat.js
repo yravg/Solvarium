@@ -66,8 +66,11 @@ export function pickEvent(events, eventId, msg = '') {
 export function buildDraft(kind, inputs, { eventId = null, msg = '', comments = null, fixes = null } = {}) {
   const fx = draftFacts({ revisions: inputs.revisions, contract: inputs.contract });
   if (!fx.ok) return fx;
-  if (isReviewKind(kind)) return reviewBuild(kind, fx.value, inputs, { comments, fixes });
+  if (isReviewKind(kind)) return reviewBuild(kind, fx.value, inputs, { comments, fixes, msg });
   const f = fx.value, opts = {};
+  if (kind === 'weekly-email' && /\bshorter\b/i.test(msg)) opts.short = true;
+  if (kind === 'basis-of-schedule' && /\bconfirm\b/i.test(msg) && /\bassumption/i.test(msg)) opts.confirm = true;
+  if (kind === 'meeting-slides' && /\bcritical\s+path\s+slide\b/i.test(msg)) opts.cpFirst = true;
   if (kind === 'eot-letter') {
     const ev = pickEvent(inputs.events, eventId, msg);
     if (ev) {
@@ -82,12 +85,23 @@ export function buildDraft(kind, inputs, { eventId = null, msg = '', comments = 
   if (kind === 'steering-deck') { const t = trendOverUpdates(inputs.revisions); if (t.ok) { opts.trend = t.value; f.src = { ...f.src, trend: 'Trend over ' + t.value.rows.map(r => r.label).join(', ') + ' in data-date order (analysis/reports/controlKpis.js trendOverUpdates)' }; } }
   if (kind === 'claim-pack') { opts.pack = inputs.pack || null; const id = eventId || (/\bEV-\d+\b/i.exec(msg) || [])[0]; opts.eventId = id ? id.toUpperCase() : null; }
   const d = draft(kind, f, opts);
-  return d.ok ? { ok: true, value: { ...d.value, facts: f, eventId: opts.event ? opts.event.id : opts.eventId || null } } : d;
+  if (!d.ok) return d;
+  const text = opts.cpFirst ? leadHeading(d.value.text, '## Critical path') : d.value.text;
+  return { ok: true, value: { ...d.value, text, facts: f, eventId: opts.event ? opts.event.id : opts.eventId || null } };
+}
+function leadHeading(text, heading) {
+  const lines = String(text || '').split('\n'), start = lines.findIndex(l => l === heading || l.startsWith(heading + ' '));
+  if (start < 0) return text;
+  let end = start + 1; while (end < lines.length && !lines[end].startsWith('## ')) end++;
+  const block = lines.slice(start, end), rest = lines.slice(0, start).concat(lines.slice(end));
+  const titleAt = rest.findIndex(l => l.startsWith('# ')), at = titleAt >= 0 ? titleAt + 1 : 0;
+  return rest.slice(0, at).concat([''], block, rest.slice(at)).join('\n').replace(/\n{3,}/g, '\n\n');
 }
 
 // WF-T12: the facts each review-cycle draft adds to the schedule facts (all from the app's own calculations; see reviewDrafts.js)
-function reviewBuild(kind, f, inputs, { comments, fixes }) {
+function reviewBuild(kind, f, inputs, { comments, fixes, msg = '' }) {
   const revs = inputs.revisions, cur = revs[revs.length - 1], opts = {};
+  if (kind === 'baseline-package' && /\bcover\s+narrative\b/i.test(msg)) opts.cover = true;
   if (kind === 'mpr') opts.risks = inputs.risks || [];
   if (kind === 'review-register' && revs.length >= 2) {
     const r = reviewRegister({ previous: revs[revs.length - 2], current: cur });

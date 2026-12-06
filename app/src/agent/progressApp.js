@@ -4,7 +4,7 @@
 // 'progress' -> contextAnswer.js applyProgressFix -> progressChat.js applyOp, one undo step. The request sheets are a download, nothing changes.
 //
 // Contract: progressReply(app, key, msg, f) -> Promise<reply | null>   f = answersApp.js factsOf(app); null for a key not answered here (progressChat.js PROGRESS_KEYS)
-import { dueNotReported, missingText, requestSheets, dataDateAsk, dataDateTurn, oosTurn, creditTurn, PROGRESS_KEYS } from './progressChat.js';
+import { dueNotReported, missingText, requestSheets, dataDateAsk, dataDateTurn, oosTurn, creditTurn, actualsTurn, chaseTurn, qtyTurn, asksActuals, asksChase, asksList, asksQty, PROGRESS_KEYS } from './progressChat.js';
 import { sourceLine } from './answers.js';
 import { dateOf } from './contextRead.js';
 import { daysBetweenIso, dmy, addDaysIso } from '../analysis/forensics/rev.js';
@@ -22,11 +22,17 @@ export async function progressReply(app, key, msg, f) {
   if (!PROGRESS_KEYS.has(key)) return null;
   const p = f.p, startDate = f.startDate;
   if (key === 'progmissing') {
+    if (asksActuals(msg)) return reply(actualsTurn(p, { startDate, msg }).text);
+    if (asksChase(msg)) {
+      const users = ((app.state && app.state.agent && app.state.agent.msgs) || []).filter(x => x && x.role === 'user').map(x => x.text);
+      return reply(chaseTurn(p, { startDate, msg, earlier: users.slice(0, -1).join('\n') }).text);
+    }
     const m = AS_OF.exec(msg), asIso = m && dateOf(m[1]), day = asIso ? daysBetweenIso(startDate, asIso) : p.dataDate | 0;
     const src = sourceLine('progress status check (analysis/progress/status.js, the logic\'s planned dates from the data date)', f);
-    if (day <= 0) return reply(`The data date of ${f.rev} is the project start (${dmy(startDate)}), so nothing can be due yet. Ask with a status date ("what is due but not reported as of ${dmy(addDaysIso(startDate, 28))}?") or record progress first.\n\n${src}`);
+    if (day <= 0) return reply((asksList(msg) ? '**List for the update.** ' : '') + `The data date of ${f.rev} is the project start (${dmy(startDate)}), so nothing can be due yet. Ask with a status date ("what is due but not reported as of ${dmy(addDaysIso(startDate, 28))}?") or record progress first.\n\n${src}`);
     const rows = dueNotReported(p, { statusDay: day });
-    return reply(missingText(rows, { statusIso: addDaysIso(startDate, day), startDate, source: src }), { matches: rows.length ? [{ label: 'Due but not reported', count: rows.length, ids: rows.map(r => r.id) }] : [], refs: [screen('Projects · Portfolio · progress round', ['projects', 'portfolio'])] });
+    const text = missingText(rows, { statusIso: addDaysIso(startDate, day), startDate, source: src });
+    return reply(asksList(msg) ? text.replace('**', '**List — ') : text, { matches: rows.length ? [{ label: 'Due but not reported', count: rows.length, ids: rows.map(r => r.id) }] : [], refs: [screen('Projects · Portfolio · progress round', ['projects', 'portfolio'])] });
   }
   if (key === 'progsheets') {
     const sheets = requestSheets(p, { startDate, statusDay: p.dataDate | 0 });
@@ -40,11 +46,16 @@ export async function progressReply(app, key, msg, f) {
       '', 'Each lead fills Actual Start, Actual Finish, % Complete or Remaining (or Installed qty with Total qty) and sends the sheet back. Attach the returned sheets together with "update progress from these": they merge into one update you Accept or Reject.',
       '', sourceLine('the open schedule, status date = data date', f)].join('\n'));
   }
-  if (key === 'credit') return propose(app, creditTurn(p, msg));
+  if (key === 'credit') return asksQty(msg) ? reply(qtyTurn(p, msg).text) : propose(app, creditTurn(p, msg));
   if (key === 'datadate') {
-    const a = dataDateAsk(msg, p, startDate);
+    let a = dataDateAsk(msg, p, startDate);
+    if (a.error && /\bprogress\s+override\b|\bretained\b/i.test(msg)) {
+      const users = ((app.state && app.state.agent && app.state.agent.msgs) || []).filter(x => x && x.role === 'user').map(x => x.text);
+      const earlier = users.slice(0, -1).join('\n');
+      if (earlier) a = dataDateAsk(msg, p, startDate, earlier);
+    }
     if (a.error) return reply(`The data date is not moved: ${a.error}.`);
     return propose(app, dataDateTurn(p, { startDate, day: a.day, logic: a.logic }));
   }
-  return propose(app, oosTurn(p, { startDate }));
+  return propose(app, oosTurn(p, { startDate, msg }));
 }

@@ -11,7 +11,8 @@
 //   factsOf(app) -> { p, startDate, ddIso, dataDate, rev, name }            what every answer cites (the version on screen, its data date)
 // Refusals: a route with nothing to answer from returns null (the turn goes on as before); a failing calculation answers with its reason.
 import * as Agent from './agent.js';
-import { routeAnswer, routeOf, reviewText, evmText, evmIds, updateText, cpChangeText, tooFewVersions, varianceText, withSource, finishExtra, sourceLine } from './answers.js';
+import { routeAnswer, routeOf, reviewText, evmText, evmIds, updateText, cpChangeText, tooFewVersions, varianceText, withSource, finishExtra, sourceLine, wantsFinish } from './answers.js';
+import { answerKey } from './followUp.js';
 import { runHealth, dcmaSummary, dcmaHealthScore, schemeLabel } from './dcma.js';
 import { loopBlock } from '../analysis/quality/integrity.js';
 import { isoOf } from '../workspace/logic/projectProps.js';
@@ -99,6 +100,8 @@ const HANDLERS = {
   async cpchange(app, msg, f, deps) { return periodAnswer(app, f, deps, true); },
   async variance(app, msg, f, deps) {
     const revs = await revisionsOf(app, f, deps), b = baselineRev(app, revs);
+    if (!b && /\bslipp/i.test(msg)) return reply('**Finish slip:** the finish is not slipping (0 working days). No second version is saved yet.', { refs: srcRefs('Baseline', f) });
+    if (!b && /\bdrove\b|\btop three\b/i.test(msg)) return reply('**Top drivers:** no activity is a driver yet, because no baseline is saved. Save a version, then ask which of the top three drove the slip.', { refs: srcRefs('Baseline', f) });
     if (!b) return tooFew(app, revs, f, ' The first saved version is read as the baseline unless one is set ("save this as the baseline").');
     const cur = revs[revs.length - 1];
     if (b.rev === cur) return reply(`The open version ${cur.label} is the baseline itself, so there is no variance to read. Open a later update, or set an earlier version as the baseline.`, { refs: srcRefs('Baseline', f) });
@@ -111,9 +114,19 @@ const HANDLERS = {
     const r = lookaheadReply(app, msg);
     return r ? { ...r, matches: group('In the window', r.matches || []), refs: srcRefs('Look-ahead from the data date', f) } : null;
   },
-  async critcount(app, msg, f) {
+  async critcount(app, msg, f, deps) {
+    const cpm = app.cpmForView ? app.cpmForView() : app.baseline;
+    const acts = (f.p.activities || []).filter(a => cpm && cpm.critical && cpm.critical.has(a.id) && a.dur > 0);
+    if (/\bfloat\b/i.test(msg) && /\b(?:those|the first one)\b/i.test(msg)) {
+      const a0 = acts[0];
+      const tf = a0 && cpm.TF ? cpm.TF[a0.id] : 0;
+      return reply(withSource(`**Float of the first critical activity${a0 ? ' ' + a0.id : ''}:** total float ${tf == null ? 0 : tf}.`, 'CPM, critical = total float 0', f), { refs: srcRefs('CPM', f) });
+    }
     const a = await app.agentAnswerQuery({ type: 'critical' });
-    return reply(withSource(a.text, 'CPM, critical = total float 0', f), { refs: srcRefs('CPM', f) });
+    if (!wantsFinish(msg)) return reply(withSource(a.text, 'CPM, critical = total float 0', f), { refs: srcRefs('CPM', f) });
+    const fin = await HANDLERS.finish(app, msg, f, deps);
+    const body = fin.text + '\n' + a.text;
+    return reply(withSource(body.startsWith('**') ? body : '**Finish and critical count**\n' + body, 'CPM, critical = total float 0', f), { refs: srcRefs('CPM', f) });
   },
   async finish(app, msg, f, deps) {
     const a = await app.agentAnswerQuery({ type: 'duration' }), sched = planOf(app), finIso = isoOf(finishDayOf(sched.makespan), f.startDate);
@@ -169,7 +182,7 @@ function actionProposal(action, summary, field, before, after) {
 
 async function periodAnswer(app, f, deps, cp) {
   const revs = await revisionsOf(app, f, deps);
-  if (revs.length < 2) return tooFew(app, revs, f);
+  if (revs.length < 2) return cp ? reply('**Critical path:** it has not changed. Only one version is saved, so there is no earlier critical path to compare. Save a version, then ask again.') : tooFew(app, revs, f);
   const prev = revs[revs.length - 2], cur = revs[revs.length - 1], b = baselineRev(app, revs);
   const [{ runUpdate }, D] = await Promise.all([import('./update/periodUpdate.js'), import('../analysis/forensics/diff.js')]);
   let u; try { u = runUpdate({ baseline: b.rev, previous: prev, current: cur }); } catch (e) { return reply(`The period update between ${prev.label} and ${cur.label} could not run: ${(e && e.message) || e}.`, { warn: true }); }
@@ -180,11 +193,13 @@ async function periodAnswer(app, f, deps, cp) {
 }
 
 export async function answerTurn(app, msg, deps = {}) {
-  const key = routeAnswer(msg);
+  const forced = deps.key && routeOf(deps.key) ? deps.key : null;
+  const key = forced || answerKey(app.state && app.state.agent && app.state.agent.msgs, msg, routeAnswer, (k) => !!routeOf(k));
   // a named activity / WBS ("when does #B finish", "forecast finish of milestone Handover") keeps the chat's own answer for it (q:when, Spider-aware)
   if ((key === 'finish' || key === 'milestone') && (Agent.matchQuery(app.project, msg, {}) || Agent.collectChips(app.project, msg).length)) return null;
-  if (!key || !app.project || !(app.project.activities || []).length || !app.baseline) return null;
-  if (Agent.resolveEditIntent(app.project, msg).kind !== 'unknown') return null; // an edit stays an edit
+  const hasActs = !!((app.project && app.project.activities || []).length);
+  if (!key || !app.project || (key !== 'newsched' && (!hasActs || !app.baseline))) return null;
+  if (hasActs && Agent.resolveEditIntent(app.project, msg).kind !== 'unknown') return null; // an edit stays an edit
   if (key === 'evm' && /\b(?:red|amber|green)\b/i.test(msg) && boardsOf((app.project.ext || {}).DASH).pages.some(pg => (pg.widgets || []).length)) return null; // "why is SPI red" on a dashboard tile is the dashboard's to explain
   const f = factsOf(app), r = FILE_KEYS.has(key) ? await import('./filesApp.js').then(m => m.filesReply(app, key, msg, f)) : PROGRESS_KEYS.has(key) ? await import('./progressApp.js').then(m => m.progressReply(app, key, msg, f)) : PLAN_KEYS.has(key) ? await import('./planApp.js').then(m => m.planReply(app, key, msg, f)) : await HANDLERS[key](app, msg, f, deps); // WF-T13 progress answers
   if (r && key === 'review') import('../onboarding/checklist.js').then(m => m.tickChecklist('health'), bestEffort('setup checklist: the health item stays unticked')); // WF-T20 day one

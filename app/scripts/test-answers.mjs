@@ -12,8 +12,8 @@ import { fileURLToPath } from 'node:url';
 import { loadKit } from './agent-harness.mjs';
 
 const here = (p) => JSON.stringify(fileURLToPath(new URL('../src/' + p, import.meta.url)).replace(/\\/g, '/'));
-const kit = await loadKit({ extra: `export * as PA from ${here('agent/answersApp.js')};\nexport * as AN from ${here('agent/answers.js')};\nexport * as AG from ${here('agent/agent.js')};\n` });
-const { E, PA, AN, AG } = kit;
+const kit = await loadKit({ extra: `export * as PA from ${here('agent/answersApp.js')};\nexport * as AN from ${here('agent/answers.js')};\nexport * as AG from ${here('agent/agent.js')};\nexport * as FU from ${here('agent/followUp.js')};\n` });
+const { E, PA, AN, AG, FU } = kit;
 let n = 0; const ok = (c, m, extra = '') => { assert.ok(c, m + (extra ? ' :: ' + extra : '')); n++; };
 
 const base = E.datasets.construction();
@@ -40,7 +40,11 @@ ok(ex.some(x => x.includes('#B')) && ex.some(x => x.includes('#M')) && !ex.join(
 
 // --- critical count: A, B, M critical (D has 4 d of float); the chat's own critical answer plus its source
 { const a = app(), r = await ask(a, 'How many activities are critical?');
-  ok(/^3 critical activities/.test(r.text) && /Source: CPM, critical = total float 0 · open schedule · data date 05\/07\/2024/.test(r.text), 'critcount: 3, with source and data date', r.text); }
+  ok(/^3 critical activities/.test(r.text) && /Source: CPM, critical = total float 0 · open schedule · data date 05\/07\/2024/.test(r.text), 'critcount: 3, with source and data date', r.text);
+  const both = await ask(app(), 'What is our finish now, and how many activities are critical?');
+  ok(/^\*\*/.test(both.text) && /[Ff]inish/.test(both.text) && /critical/i.test(both.text), 'finish and critical count in one answer', both.text);
+  const fl = await ask(app(), 'And what is the float of the first one of those?');
+  ok(/^\*\*Float/.test(fl.text) && /total float \d+/.test(fl.text), 'float of the first critical activity', fl.text); }
 
 // --- finish: day 4 exclusive finish 5 -> 05/07/2024; data date day 4 = 05/07/2024 -> 0 calendar days after it
 { const r = await ask(app(), 'What is the project finish date?');
@@ -123,6 +127,20 @@ const plan = () => { const p = mk(); delete p.dataDate; p.activities.forEach(x =
 { const r = await ask(app(), 'Analyze this schedule');
   ok(/First review of synthetic/.test(r.text) && /4 activities \(1 milestone\), 3 relationships/.test(r.text) && /score \d+\/100/.test(r.text)
     && /Critical path:\*\* 3 activities \(B → D → M\); length 5 d/.test(r.text) && /Finish vs data date/.test(r.text) && /Next steps/.test(r.text), 'review: the first-review note', r.text); }
+ok(AN.routeAnswer('A P6 file just landed in the inbox. Analyze this schedule: what is the finish, the critical path and the DCMA flags?') === 'review', 'WORK-01: a first look after a sentence is still the review');
+ok(AN.routeAnswer('The contractor sent their P6 schedule. Analyze this schedule so I have a first look by this afternoon.') === 'review', 'PLAN-01: analyze this schedule mid-sentence is the review');
+ok(AN.routeAnswer('Check the DCMA on this schedule') !== 'review' && AN.routeAnswer('Analyze the logic of this schedule') !== 'review', 'a question whose object is the DCMA or the logic stays off the first review');
+{ const r = await ask(app(), 'A P6 file just landed in the inbox. Analyze this schedule: what is the finish, the critical path and the DCMA flags?');
+  ok(r && /activities/.test(r.text) && /DCMA/.test(r.text) && /Critical/.test(r.text) && /Finish/.test(r.text), 'WORK-01 answer: size, DCMA, critical path, finish', r && r.text); }
+ok(FU.carryRoute('review', 'Which of those flags is the worst?') === 'review' && FU.carryRoute('review', 'What are the top five issues I should send back to them?') === 'review', 'a which/top follow-up stays on the review');
+ok(FU.carryRoute('review', 'What is the float of the first one of those?') === null && FU.carryRoute(null, 'Which of those flags is the worst?') === null && FU.carryRoute('evm', 'What do I send back to them?') === null, 'a new metric, no previous answer, or a new request is not carried');
+ok(AN.routeAnswer('What did it cost us so far, in actual terms?') === 'evm', 'actual cost so far is the earned-value answer');
+ok(FU.answerKey([{ role: 'agent', record: { key: 'review' } }], 'Which of those flags is the worst?', AN.routeAnswer, (k) => !!AN.routeOf(k)) === 'review', 'answerKey reads the last answer record');
+ok(FU.answerKey([{ role: 'agent', record: { key: 'kpi' } }], 'Which of those flags is the worst?', AN.routeAnswer, (k) => !!AN.routeOf(k)) === null, 'a follow-up is not forced onto a key this table does not answer');
+ok(FU.answerKey([], 'Analyze this schedule', AN.routeAnswer) === 'review', 'answerKey prefers the message own route');
+{ const a = app(); a.state.agent.msgs = [{ role: 'agent', record: { key: 'review' }, text: 'review' }];
+  const f = await PA.answerTurn(a, 'Which of those flags is the worst?');
+  ok(f && f.key === 'review' && /DCMA/.test(f.reply.text) && /Top issues|FAIL|fail|pass/.test(f.reply.text), 'follow-up with no own route re-reads the review', f && f.reply.text); }
 
 // --- an edit stays an edit; a non-question returns null
 ok(await PA.answerTurn(app(), 'Double the duration of #B') === null && await PA.answerTurn(app(), 'Tell me about the roof sequence') === null, 'edits and unknown wording are not taken');

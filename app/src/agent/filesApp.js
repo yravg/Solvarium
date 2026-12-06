@@ -10,7 +10,7 @@
 //   exportReply(app, msg, f) -> Promise<reply>                the round-trip check, then the export_xer proposal (Accept: answersApp.js actionDecide)
 //   mergeDropped(app, pv, typed) -> Promise<bool>             pv = state.importPreview; false when there is no master open (the import goes on)
 //   mergeDecide(app, action, set, say) -> void                Accept of a merge proposal
-import { FILE_KEYS, printAsk, laAsk, lookaheadBook, roundTripText, MPP_TEXT, MERGE_HOW, mergeText } from './filesChat.js';
+import { FILE_KEYS, printAsk, laAsk, lookaheadBook, roundTripText, MPP_TEXT, MPP_NODATES, MERGE_HOW, mergeText, TWO_REV_TEXT, LOGIC_TEXT, BLANK_COLS_TEXT, IFACE_MS_TEXT, exportTail, fileFollow } from './filesChat.js';
 import { planSubMerge, mergeImpact } from './subMerge.js';
 import { isoOf } from '../workspace/logic/projectProps.js';
 import { finishDayOf } from '../util/finishDay.js';
@@ -26,10 +26,15 @@ const txt = (w) => (w && w.text) || String(w);
 
 export async function filesReply(app, key, msg, f) {
   if (!FILE_KEYS.has(key)) return null;
-  if (key === 'p6back') return exportReply(app, msg, f);
-  if (key === 'mpp') return reply(MPP_TEXT);
-  if (key === 'merge') return reply(MERGE_HOW);
+  if (key === 'p6back') {
+    if (fileFollow.logic(msg)) return reply(LOGIC_TEXT);
+    if (fileFollow.twoRev(msg)) return reply(TWO_REV_TEXT);
+    return exportReply(app, msg, f);
+  }
+  if (key === 'mpp') return reply(fileFollow.noDates(msg) ? MPP_NODATES : MPP_TEXT);
+  if (key === 'merge') return reply(fileFollow.iface(msg) ? IFACE_MS_TEXT : MERGE_HOW);
   if (key === 'print') return printReply(app, msg, f);
+  if (key === 'laxlsx' && fileFollow.blank(msg)) return reply(BLANK_COLS_TEXT);
   return laReply(app, msg, f);
 }
 
@@ -67,12 +72,13 @@ export async function exportReply(app, msg, f) {
   let r = null;
   try { r = await roundTrip(app, f); } catch (e) { r = { state: 'unreadable', error: (e && e.message) || String(e), rows: [], file: f.rev + '.xer', format: 'P6 .xer', ok: false, errors: [], warnings: [] }; }
   const act = app.projActive ? app.projActive() : null, how = act ? 'Accept opens the Export to P6 dialog on this version (the same check, then Download).' : 'Accept downloads the .xer.';
-  if (!r) return reply(`Proposal: export **${f.rev}** to Primavera P6 (.xer). Accept opens the Export to P6 dialog, which checks the version (strict DCMA 14) before you download it. Nothing is written before that.`, {
+  const tail = exportTail(msg, r);
+  if (!r) return reply(`Proposal: export **${f.rev}** to Primavera P6 (.xer). Accept opens the Export to P6 dialog, which checks the version (strict DCMA 14) before you download it. Nothing is written before that.` + tail, {
     proposal: proposal({ kind: 'export_xer' }, 'Export to P6 (.xer)', 'export', '—', f.rev + '.xer') });
   const body = roundTripText(r) + '\n\n' + src('round trip through io/xer.js and io/xerExport.js roundTripCheck', f);
-  if (!r.ok) return reply(body + '\n\nFix what cannot be written first, then ask again. Nothing was exported.', { warn: true });
+  if (!r.ok) return reply(body + tail + '\n\nFix what cannot be written first, then ask again. Nothing was exported.', { warn: true });
   const diff = r.rows.length ? ` Check the ${r.rows.length} difference${r.rows.length === 1 ? '' : 's'} above before you send it.` : '';
-  return reply(`${body}\n\nProposal: export **${f.rev}** for P6 as **${r.file}**. ${how}${diff} Nothing is written before you Accept.`, {
+  return reply(`${body}\n\nProposal: export **${f.rev}** for P6 as **${r.file}**. ${how}${diff} Nothing is written before you Accept.` + tail, {
     proposal: proposal({ kind: 'export_xer' }, 'Export to P6 (.xer)', 'export', r.rows.length ? r.rows.length + ' round-trip differences' : 'round trip clean', r.file),
     matches: r.rows.length ? [{ label: 'Round-trip differences', count: new Set(r.rows.map(x => x.id)).size, ids: [...new Set(r.rows.map(x => x.id).filter(id => id !== '—'))].slice(0, 20) }] : [],
     refs: [{ kind: 'source', label: `Export to P6 · ${f.rev} · DD ${f.dataDate}` }] });

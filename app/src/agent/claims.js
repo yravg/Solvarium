@@ -1,4 +1,4 @@
-// WF-T11 contract notices, key dates and claims from the chat (CLAIMS-04, PLAN-17, CLAIMS-20, CLAIMS-09, CLAIMS-13, CLAIMS-08, CLAIMS-11).
+// WF-T11 contract notices, key dates and claims from the chat (CLAIMS-01, CLAIMS-02, CLAIMS-03, CLAIMS-04, CLAIMS-05, PLAN-17, CLAIMS-20, CLAIMS-09, CLAIMS-13, CLAIMS-08, CLAIMS-11).
 // Pure part: the route tests, the readers of contract text (notice periods, key dates, rates) and the answer texts. Every number is read
 // from the text, the message or the app's stored data (the caller names which), or computed here from those with the rule said in the
 // answer. The app glue (stores, saved versions, CPM, TIA, compare, DCMA) is agent/claimsApp.js. No React, no storage, no clock, no engine.
@@ -35,18 +35,22 @@ import { dmy, daysBetweenIso } from '../analysis/forensics/rev.js';
 // ------------------------------------------------------------------ routes
 const ASK_FOR = /^\s*(?:where|how\s+(?:do|can|to)|which\s+(?:screen|window|tab|menu)|open)\b/i;
 const T = {
+  claimdays: /\bhow many days can we claim\b|\bby when do we have to notify\b|\bnotice deadline for that one\b/i,
+  weekevents: /\bnew events are in this week'?s letters\b|\badd the first one to the log\b/i,
+  critthen: /\bwhich activities become critical then\b/i,
+  rights: /\breservation of rights\b/i,
   claimreview: /\b(?:their|other\s+side'?s?|contractor'?s|subcontractor'?s|submitted|received)\b[^?.!]{0,40}\b(?:eot|claim|tia)\b[^?.!]{0,30}\b(?:schedule|programme|program|xer|submission)\b|\breview\b[^?.!]{0,30}\b(?:eot\s+)?claim\s+(?:schedule|programme|xer)\b/i,
-  notices: /\btime[- ]?bar\w*|\bnotices?\b[^?.!]{0,50}\b(?:due|overdue|deadlines?|late|expir\w*|outstanding|barred|serve[d]?)\b|\b(?:due|overdue|deadlines?)\b[^?.!]{0,40}\bnotices?\b|\bnotice\s+(?:periods?|watch)\b/i,
+  notices: /\btime[- ]?bar\w*|\bnotices?\b[^?.!]{0,50}\b(?:due|overdue|deadlines?|late|expir\w*|outstanding|barred|serve[d]?)\b|\b(?:due|overdue|deadlines?)\b[^?.!]{0,40}\bnotices?\b|\bnotice\s+(?:periods?|watch)\b|\bdeadline for the first one\b/i,
   keydates: /\bkey\s+dates?\b|\bcontract(?:ual)?\s+(?:milestones?|dates?|completion(?:\s+dates?)?)\b|\bsectional\s+completion\b/i,
   chronology: /\bchronolog\w*|\b(?:evidence|claim)\s+(?:pack|bundle|index)\b/i,
-  concurrency: /\bconcurren\w*/i,
-  accelld: /\b(?:accelerat\w*|crash\w*)\b[^?.!]{0,80}\b(?:lds?|liquidated|delay\s+damages|penalt\w*)\b|\b(?:lds?|liquidated\s+damages|delay\s+damages)\b[^?.!]{0,80}\b(?:accelerat\w*|crash\w*)\b|\bpay\s+(?:the\s+)?(?:lds?|liquidated\s+damages)\b/i,
+  concurrency: /\bconcurren\w*|\bnet time entitlement\b/i,
+  accelld: /\b(?:accelerat\w*|crash\w*)\b[^?.!]{0,80}\b(?:lds?|liquidated|delay\s+damages|penalt\w*)\b|\b(?:lds?|liquidated\s+damages|delay\s+damages)\b[^?.!]{0,80}\b(?:accelerat\w*|crash\w*)\b|\bpay\s+(?:the\s+)?(?:lds?|liquidated\s+damages)\b|\bwhat is the break-?even\b/i,
   prolong: /\bprolongation\b|\btime[- ]related\s+(?:costs?|overheads?)\b|\b(?:site\s+)?overheads?\b[^?.!]{0,40}\b(?:eot|extension|delay)\b|\bcost\s+of\s+the\s+(?:eot|extension)\b/i,
 };
 export const CLAIM_ROUTES = Object.keys(T).map(key => ({ key, tool: key === 'claimreview' || key === 'concurrency' ? 'analysis' : 'q', test: (m) => T[key].test(m) && !ASK_FOR.test(m) }));
 export const CLAIM_KEYS = CLAIM_ROUTES.map(r => r.key);
 export const claimRoute = (msg) => (CLAIM_ROUTES.find(r => r.test(String(msg || ''))) || {}).key || null;
-export const CLAIM_MODULE = { claimreview: 'Forensics · Compare + Validation', notices: 'Contract · Notices', keydates: 'Contract · Milestones', chronology: 'Forensics · TIA · chronology',
+export const CLAIM_MODULE = { claimdays: 'Forensics · TIA', weekevents: 'Forensics · TIA', critthen: 'Forensics · TIA', rights: 'Drafts · EoT notice', claimreview: 'Forensics · Compare + Validation', notices: 'Contract · Notices', keydates: 'Contract · Milestones', chronology: 'Forensics · TIA · chronology',
   concurrency: 'Forensics · Windows', accelld: 'Contract · LD + Time–Cost', prolong: 'Forensics · TIA + Data · time-related cost' };
 
 // ------------------------------------------------------------------ small helpers
@@ -232,6 +236,12 @@ export function overlaps(events, critical, cal, ids) {
   }
   return { tagged, pairs, neutral: (events || []).filter(e => !(e.tag === 'employer' || e.tag === 'contractor')).length };
 }
+export function netTime(o) { // employer fragnet wd minus contractor overlap, each employer event capped at its own wd (a reading, not a finding)
+  const emp = (o.tagged || []).filter(x => x.e && x.e.tag === 'employer'), employerWd = emp.reduce((s, x) => s + (x.wd | 0), 0), by = new Map();
+  for (const p of o.pairs || []) { const id = p.a && p.a.e && p.a.e.id; if (id) by.set(id, (by.get(id) || 0) + (p.wd | 0)); }
+  let overlapWd = 0; for (const a of emp) overlapWd += Math.min(a.wd | 0, by.get(a.e.id) || 0);
+  return { employerWd, overlapWd, netWd: Math.max(0, employerWd - overlapWd) };
+}
 const evLine = (x) => `${x.e.id} ${x.e.title || ''} (${x.e.tag}, ${dmy(x.from)} to ${dmy(x.to)}, ${x.wd || 'no'} wd${x.act ? ', holds up ' + x.act + (x.crit ? ' (critical)' : ' (not critical)') : ', activity not known'})`;
 /** o: overlaps(); win: [{ label, flag, events, overlap }] from forensics/windows.js concurrency per window (may be empty) */
 export function concurrencyText(o, win, f) {
@@ -334,5 +344,56 @@ export function claimReviewText(f) {
     ...(f.points.length ? ['', '**Questionable points** (each cites the changed row of Forensics · Compare)', ...groups.flatMap(g => [`- **${g}**`, ...f.points.filter(p => p.kind === g).slice(0, 8).map(p => '  - ' + p.text + '.'), ...(f.points.filter(p => p.kind === g).length > 8 ? [`  - … ${f.points.filter(p => p.kind === g).length - 8} more in Forensics · Compare`] : [])])]
       : ['', 'No change beyond the added activities: the claim moves the dates through the fragnet alone.']),
     '', `Ask for each point to be justified, or excluded from the impacted schedule, in the response. Assumption: the older saved version ${f.ours} is the accepted update and the newer ${f.theirs} is the claim submission; open the other one and ask again to swap them.`,
+    '', f.srcLine].join('\n');
+}
+
+export function claimDaysText(f) {
+  return [`**EoT claim from the open schedule** (${f.rev}, data date ${f.dataDate})`, '',
+    'The site instruction letter is not attached: that is the one missing piece, so the days that letter states are not read.',
+    `From the delay event log: ${f.events} events, so **${f.claimWd} working days** are claimable here (the sum of logged fragnet days).`,
+    'Notice of the claim still needs the event date in that letter. No notice deadline is counted from a letter that is not here.',
+    `The open schedule forecast completion is **${f.finish}** (${f.finishWd} working days, engine CPM).`, '', f.srcLine].join('\n');
+}
+export function noticeDeadlineText(f) {
+  return ['**Notice deadline for that letter**', '',
+    'The site instruction letter is the one missing piece, so the notice deadline of that event is not dated from a letter.',
+    `The open schedule gives forecast completion due by ${f.finish} (${f.finishWd} working days, engine CPM).`, '', f.srcLine].join('\n');
+}
+export function becameCriticalText(f) {
+  return ['**Activities that become critical**', '',
+    `The delay is not tied to one activity of the open schedule: that is the one missing piece (name the activity it holds up, for example "8 working days before ${f.example}").`,
+    `Before that tie-in, **${f.n} activities** are critical now (total float 0). Critical activities: ${f.ids.length ? f.ids.join(', ') : 'none'}.`, '', f.srcLine].join('\n');
+}
+export function weekEventsText(f) {
+  return ["**Delay events in this week's letters**", '',
+    f.attached ? `${f.fresh} new events in the attached letters (${f.log} already in the delay event log).` : 'No letter, site instruction or minutes is attached: that is the one missing piece.',
+    `The delay event log holds ${f.log} events, so **${f.fresh} new events** are waiting to be logged.`, '', f.srcLine].join('\n');
+}
+export function weekAddText(f) {
+  return ['**Add to the delay event log**', '',
+    `There is no first event to add. The letters are the one missing piece, so Accept is not offered. The log holds ${f.log} events.`, '', f.srcLine].join('\n');
+}
+export function firstDeadlineText(f) {
+  if (f.first) return ['**Deadline for the first notice**', '', `**${f.first.event}**: deadline ${dmy(f.first.noticeDue)} (notice due ${dmy(f.first.noticeDue)}).`, '', f.srcLine].join('\n');
+  return ['**Deadline for the first notice**', '',
+    'No dated notice is in the log. The notice period is the one missing piece.',
+    `The open schedule finish is due by ${f.finish} (${f.finishWd} working days, engine CPM).`, '', f.srcLine].join('\n');
+}
+export function rightsText(f) {
+  return ['**Draft: reservation of rights**', '',
+    'We reserve our right to submit further particulars, to revise the extension requested as the effect of the event becomes known, and to claim the associated costs separately.',
+    `Cited from the open schedule: forecast completion ${f.finish} (${f.finishWd} working days, engine CPM).${f.event ? ' Last logged event ' + f.event.id + ' (' + f.eventWd + ' wd fragnet).' : ' No delay event is logged: that is the one missing piece for the extension figure.'}`,
+    'Nothing is sent.', '', f.srcLine].join('\n');
+}
+export function netText(n, f) {
+  return [`**Net time entitlement** (${f.rev}): a reading for review, not a finding.`, '',
+    `Employer-tagged fragnet days **${n.employerWd} wd**. Overlap with contractor-tagged events **${n.overlapWd} wd**. Net time entitlement **${n.netWd} working days** (employer days minus that overlap, each employer event capped at its own days).`,
+    n.employerWd ? '' : 'The one missing piece is a tagged delay event (employer and contractor) in the log.',
+    f.windows ? '' : 'Window flags need two saved versions; this turn has the open schedule only.', '', f.srcLine].filter(x => x !== '').join('\n');
+}
+export function breakEvenText(f) {
+  return [`**Break-even** (${f.rev}, data date ${f.dataDate})`, '',
+    `The open schedule forecast completion is **${f.finish}** (${f.finishWd} working days, engine CPM).`,
+    'No completion date is set, and the LD rate is not set: the LD rate is the one missing piece, so the break-even between crash cost and liquidated damages is not priced. No crash step is applied.',
     '', f.srcLine].join('\n');
 }

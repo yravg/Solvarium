@@ -91,6 +91,12 @@ browser: SOLV_CLI_PTY_FAKE=/bin/cat npx vite --port 33121 --strictPort, then UI_
 - A real `claude` / `codex` session through the proxy (only `/bin/cat` and `/usr/bin/env` as the fake CLI).
 - No UI uses the P1 modules yet (P2–P5).
 
+## Premortem (2026-12-05)
+
+If a planner opens Home and leaves in the first minute, the likely cause is three panes already open (side menu, history, Files) before they have asked anything. Simple is now the default density: those panes stay closed until Desk is chosen or a pane is opened by hand. Desk restores the side menu, history and the Files auto-open.
+
+SCENALITE (patriaco.co.uk) says Apache 2.0 on the download page and ships only an unsigned Windows installer. No source repository was found. The installer was not downloaded and the screens were not copied. Scenario work that already exists stays F80, F153 and F154, linked from the Home Add-ins group.
+
 ## What Was Not Checked (Phase 0)
 
 - No app source files (`app/src/`, `server/`, `engine-rs/`) were modified in Phase 0 by design.

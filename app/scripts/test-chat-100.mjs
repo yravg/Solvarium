@@ -25,6 +25,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { loadKit } from './agent-harness.mjs';
 import { synthProject } from './synth-fixtures.mjs';
+import { loadFeatures } from './lib-workspace.mjs';
 
 const at = (p) => new URL(p, import.meta.url);
 const DATA = JSON.parse(readFileSync(at('data/chat-100.json'), 'utf8'));
@@ -57,6 +58,7 @@ const MIXINS = [['ioActions', 'io.js'], ['projectActions', 'projects.js'], ['dat
   ['validViewActions', 'validView.js'], ['logicActions', 'logicRepair.js'], ['historyActions', 'history.js'], ['viewUrlActions', 'viewUrl.js'], ['teamActions', 'team.js'], ['p6DatesActions', 'p6Dates.js'], ['scriptHookActions', 'scriptHookActions.js']];
 const kit = await loadKit({ extra: MIXINS.map(([n, f]) => `export { ${n === 'logicActions' ? 'default as ' : ''}${n} } from ${JSON.stringify(fileURLToPath(new URL('../src/state/' + f, import.meta.url)))};`).join('\n') }); // logicRepair.js has a default export
 const { E } = kit;
+const FEATURES = (await loadFeatures()).map(x => x.d); // WindowHost.jsx sets the screen list in the browser; the catalogue answers from it
 
 // ---- the two schedules
 // the open schedule is a month-end update: data date day 40; work that finished before it is complete (cost 10 % over budget), work in flight is active
@@ -76,6 +78,7 @@ const emptySchedule = () => ({ key: 'custom', name: 'Empty', unit: 'd', horizon:
 function appFor(kind) {
   const a = kit.makeApp(kind === 'open' ? openSchedule() : emptySchedule(), { custom: true, startDate: '2027-01-04' });
   kit.mixin(a, ...MIXINS.map(([n]) => kit[n])); // the App's own mixins: analysisCtx, wsApi, memo ...
+  a.wsSetFeatureList(FEATURES);
   a.renderVals = () => ({ switchLabel: 'SYN synthetic', dataVisible: false, validVisible: false });
   return a;
 }
@@ -182,6 +185,7 @@ const ok = (c, m) => { if (c) console.log('PASS  ' + m); else { fails.push(m); c
     ['Where are we on cost and schedule performance? Give me CPI, SPI and the EAC.', t => t.route === 'evm', 'a status question that starts with "where" is the earned value answer, not a navigation request'],
     ["Keep the delay event log current: which new events are in this week's letters?", t => t.route !== 'tia', 'an event register question is not a TIA answer'],
     ['What are the top five issues I should send back to them?', t => !/Quick favourites|commands used most/.test(String((t.reply && t.reply.text) || '')), '"back" inside a sentence is not the Back command'],
+    ['How do their notes come back to us?', t => !/Quick favourites|commands used most/.test(String((t.reply && t.reply.text) || '')), '"come back" is not the Back command'],
     ['Will the resource-constrained finish stay the same?', t => !t.mutated, 'a question about the resource-constrained finish does not level the schedule'],
   ];
   for (const [q, pass, what] of cases) ok(pass(await send(appFor('open'), q)), 'route: ' + what);

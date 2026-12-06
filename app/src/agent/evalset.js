@@ -144,6 +144,10 @@ export const ANSWER_CASES = [
   { q: 'Which templates do we have?', route: 'template' },
   { q: 'New schedule for a 3 storey office building starting 5 January 2027', route: 'newsched' },
   { q: 'Make this schedule realistic', route: 'schedgen' }, // T-GEN-01 SchedGen enrichment (schedgen/intent.js)
+  { q: 'How many days can we claim for the late steel?', route: 'claimdays' },
+  { q: "Which new events are in this week's letters?", route: 'weekevents' },
+  { q: 'Which activities become critical then?', route: 'critthen' },
+  { q: 'Draft a reservation of rights for the late steel', route: 'rights' },
 ];
 
 // WF-T15: project controls wording (agent/controlAnswers.js CONTROL_ROUTES, checked before the plain answers). route 'draft' = the Drafts

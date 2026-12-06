@@ -21,7 +21,7 @@ import { bestEffort } from '../util/safe.js';
 export const WARN_KEY = 'airl.kpi.warn.v1';
 const screen = (label, to) => ({ kind: 'screen', label, to });
 const reply = (text, extra = {}) => ({ role: 'agent', text, chips: [], mode: 'rules', ...extra });
-const MODULE = { kpi: 'KPI set', trend: 'Trend over the updates', mta: 'Milestone trend', scurve: 'S-curve', manpower: 'Resource peaks', portfolio: 'Portfolio roll-up', warn: 'Warning rules' };
+const MODULE = { kpi: 'KPI set', trend: 'Trend over the updates', mta: 'Milestone trend', scurve: 'S-curve', manpower: 'Resource peaks', portfolio: 'Portfolio roll-up', warn: 'Warning rules', weights: 'Weighted progress', 'worst-kpi': 'KPI set', breach: 'Warning rules', 'scurve-end': 'S-curve', 'peak-when': 'Resource peaks', 'worst-project': 'Portfolio roll-up', 'most-moved': 'Milestone trend', 'decisions-slide': 'Steering deck', 'by-discipline': 'Weighted progress' };
 
 const keyOf = (app) => { const f = factsOf(app); try { return projectKey({ E: app.E, isDemo: false, meta: { name: f.name || (app.project && app.project.name) } }); } catch (e) { bestEffort('warning rules: project key')(e); return 'n:' + (f.name || 'project'); } };
 const readAll = () => { try { return JSON.parse(globalThis.localStorage.getItem(WARN_KEY) || '{}') || {}; } catch (e) { bestEffort('no storage: no warning rules')(e); return {}; } };
@@ -66,6 +66,36 @@ export async function warningsFor(app, deps = {}) {
   return { rules, ...K.checkThresholds(rules, r.kpi) };
 }
 
+function previousUser(app, msg) {
+  const msgs = (app.state && app.state.agent && app.state.agent.msgs) || [];
+  let skip = true;
+  for (let i = msgs.length - 1; i >= 0; i--) {
+    const m = msgs[i];
+    if (!m || m.role !== 'user') continue;
+    if (skip && m.text === msg) { skip = false; continue; }
+    return m.text || '';
+  }
+  return '';
+}
+function priorRules(app, msg) {
+  const msgs = (app.state && app.state.agent && app.state.agent.msgs) || [];
+  for (let i = msgs.length - 1; i >= 0; i--) {
+    const m = msgs[i], rules = m && m.proposal && m.proposal.action && m.proposal.action.kind === 'kpi_thresholds' && m.proposal.action.rules;
+    if (rules && rules.length) return rules;
+  }
+  const prev = previousUser(app, msg);
+  if (prev) { const p = K.parseThresholds(prev); if (p.ok) return p.value; }
+  return rulesFor(app);
+}
+async function peakBundle(app, msg, f) {
+  const { usageOf } = await import('../workspace/logic/plan.js'), lev = !!(app.leveled && app.leveled.usage), u = usageOf(app, lev ? 'leveled' : 'unleveled');
+  if (!u) return { empty: 'usage' };
+  const days = /\b(\d+)\s*months?\b/i.exec(msg), dd = f.p.dataDate | 0;
+  const m = K.manpowerPeak({ resources: f.p.resources || [], usage: u.usage, startIso: f.startDate, fromDay: dd, days: days ? Math.min(24, +days[1]) * 30 + 1 : 91 });
+  if (!m.ok) return { empty: 'peak' };
+  return { value: m.value, plan: lev ? 'levelled plan' : 'unlevelled plan' };
+}
+
 const HANDLERS = {
   async kpi(app, msg, f, deps) {
     const r = await kpiOfApp(app, f, deps);
@@ -95,12 +125,16 @@ const HANDLERS = {
     return reply(A.sCurveText(s.value, f, money), { refs: [screen('Forensics · Trend (S-curve chart)', ['forensics', 'trend'])], opens: s.value.basis === 'cost' ? [{ feature: 'F46' }] : [] });
   },
   async manpower(app, msg, f) {
-    const { usageOf } = await import('../workspace/logic/plan.js'), lev = !!(app.leveled && app.leveled.usage), u = usageOf(app, lev ? 'leveled' : 'unleveled');
-    if (!u) return reply('No resource usage on this schedule: no activity has a resource assignment.', { opens: [{ feature: 'F14' }] });
-    const days = /\b(\d+)\s*months?\b/i.exec(msg), dd = f.p.dataDate | 0;
-    const m = K.manpowerPeak({ resources: f.p.resources || [], usage: u.usage, startIso: f.startDate, fromDay: dd, days: days ? Math.min(24, +days[1]) * 30 + 1 : 91 });
-    if (!m.ok) return reply('No resource peak: no resource has assigned work on this schedule. Assign resources (Resources, or a resource-loaded .xer) and ask again.', { opens: [{ feature: 'F14' }] });
-    return reply(A.manpowerText(m.value, f, lev ? 'levelled plan' : 'unlevelled plan'), { opens: [{ feature: 'F14', props: { tab: 'peaks' } }] });
+    const m = await peakBundle(app, msg, f);
+    if (m.empty === 'usage') return reply('No resource usage on this schedule: no activity has a resource assignment.', { opens: [{ feature: 'F14' }] });
+    if (m.empty) return reply('No resource peak: no resource has assigned work on this schedule. Assign resources (Resources, or a resource-loaded .xer) and ask again.', { opens: [{ feature: 'F14' }] });
+    return reply(A.manpowerText(m.value, f, m.plan), { opens: [{ feature: 'F14', props: { tab: 'peaks' } }] });
+  },
+  async 'peak-when'(app, msg, f) {
+    const m = await peakBundle(app, msg, f);
+    if (m.empty === 'usage') return reply('**Peak:** 0. No resource usage on this schedule.');
+    if (m.empty) return reply('**Peak:** 0. No resource has assigned work on this schedule.');
+    return reply(A.peakWhenText(m.value, f));
   },
   async portfolio(app, msg, f, deps) {
     const store = deps.store || app.projApi;
@@ -120,6 +154,47 @@ const HANDLERS = {
       proposal: { id: 'kw' + Date.now(), status: 'pending', summary: 'Store ' + p.value.length + ' warning rule' + (p.value.length === 1 ? '' : 's'), action: { kind: 'kpi_thresholds', rules, before: have }, editCount: p.value.length, matches: [],
         edits: p.value.map(x => ({ raw: true, activityId: '—', activityName: K.ruleText(x), field: 'warning', before: (have.find(h => h.measure === x.measure && h.op === x.op) || {}).value ?? 'none', after: x.value })) } });
   },
+  async weights(app, msg, f) {
+    const rule = A.parseWeights(msg);
+    if (!rule.ok) return reply('**Weights:** ' + rule.reason + '. Name each step and a weight that adds up to 100.');
+    return reply(A.weightsText(rule, A.progressByDiscipline(f.p), f));
+  },
+  async 'by-discipline'(app, msg, f) {
+    const prev = previousUser(app, msg), rule = prev && A.parseWeights(prev);
+    return reply(A.disciplineText(A.progressByDiscipline(f.p), rule && rule.ok ? rule : null, f));
+  },
+  async 'worst-kpi'(app, msg, f, deps) {
+    const r = await kpiOfApp(app, f, deps);
+    if (r.error) return reply('**Worst KPI:** ' + r.error);
+    return reply(A.worstKpiText(r.kpi, f));
+  },
+  async breach(app, msg, f, deps) {
+    const rules = priorRules(app, msg), r = await kpiOfApp(app, f, deps);
+    return reply(A.breachText(rules, K.checkThresholds(rules, r.kpi || {}), f));
+  },
+  async 'scurve-end'(app, msg, f, deps) {
+    const s = K.sCurve(upToOpen(await revisionsOf(app, f, deps), f.p));
+    if (!s.ok) return reply('**At the end:** no actual and no planned figure (0 activities to plan).');
+    return reply(A.scurveEndText(s.value, f));
+  },
+  async 'worst-project'(app, msg, f, deps) {
+    const store = deps.store || app.projApi;
+    if (!store || !store.portfolio) return reply('**Worst project:** the portfolio roll-up has 0 projects in this turn.');
+    let snaps;
+    try { const r = await store.portfolio({}); snaps = (r && r.snapshots) || []; }
+    catch (e) { return reply('**Worst project:** the portfolio did not answer (' + ((e && e.message) || e) + '). 0 projects ranked.'); }
+    if (!snaps.length) return reply(A.worstProjectText(K.portfolioSummary([]), f));
+    return reply(A.worstProjectText(K.portfolioSummary(snaps), f));
+  },
+  async 'most-moved'(app, msg, f, deps) {
+    const m = K.milestoneTrend(await revisionsOf(app, f, deps));
+    if (!m.ok && m.code === 'too-few') return reply(A.mostMovedMissing(m.n));
+    if (!m.ok) return reply('**Milestone:** this schedule has 0 milestones. Import a version that has them, then the move can be ranked.');
+    return reply(A.mostMovedText(m.value, f));
+  },
+  async 'decisions-slide'() {
+    return reply(A.decisionsSlideText());
+  },
 };
 function tooFew(app, f, n, what) {
   const text = A.tooFewText(n, what);
@@ -132,13 +207,15 @@ function tooFew(app, f, n, what) {
 
 export async function controlTurn(app, msg, deps = {}) {
   const pt = await import('./peopleApp.js').then(m => m.peopleTurn(app, msg, deps)); if (pt) return pt; // WF-T20 (agent/peopleChat.js routes; same { key, tool, reply })
-  const key = A.routeControl(msg);
-  if (!key || (key !== 'portfolio' && (!app.project || !(app.project.activities || []).length || !app.baseline))) return null;
+  const key = A.controlFollow(msg) || A.routeControl(msg);
+  const bare = key === 'portfolio' || key === 'worst-project' || key === 'decisions-slide';
+  if (!key || (!bare && (!app.project || !(app.project.activities || []).length || !app.baseline))) return null;
   const f = factsOf(app);
   let r;
-  try { r = await HANDLERS[key](app, msg, f, deps); } catch (e) { r = reply(`${MODULE[key]} could not be computed: ${(e && e.message) || e}. Nothing was changed.`, { warn: true }); }
-  if (r && key !== 'portfolio' && app.agentSpider && app.agentSpider()) r = { ...r, text: r.text + '\n\nSpider project: these figures come from the day-grid CPM of each version (as Forensics and Drafts); the Spider minute CPM dates are on the Gantt.' };
-  return r ? { key, tool: A.controlRouteOf(key).tool, reply: { ...r, record: { v: 1, key, module: MODULE[key], q: msg, rev: f.rev, dataDate: f.dataDate, ids: [], state: 'ok' } } } : null;
+  try { r = await HANDLERS[key](app, msg, f, deps); } catch (e) { r = reply(`${MODULE[key] || key} could not be computed: ${(e && e.message) || e}. Nothing was changed.`, { warn: true }); }
+  if (r && key !== 'portfolio' && key !== 'worst-project' && app.agentSpider && app.agentSpider()) r = { ...r, text: r.text + '\n\nSpider project: these figures come from the day-grid CPM of each version (as Forensics and Drafts); the Spider minute CPM dates are on the Gantt.' };
+  const route = A.controlRouteOf(key);
+  return r ? { key, tool: (route && route.tool) || 'q', reply: { ...r, record: { v: 1, key, module: MODULE[key] || key, q: msg, rev: f.rev, dataDate: f.dataDate, ids: [], state: 'ok' } } } : null;
 }
 
 export function controlDecide(app, msgT, accept, prop, by = 'planner') {

@@ -14,7 +14,9 @@ import * as Agent from './agent.js';
 import { runHealth, dcmaSummary, dcmaHealthScore, schemeLabel } from './dcma.js';
 import { proposeCleanse, applyProposals } from '../analysis/quality/cleanse.js';
 import { sourceLine } from './answers.js';
-import { calendarPlan, calendarAsk, pathReview, pathReviewText, uncoded, codeMatch, boqRows, boqPlan, templateAsk, templateName, crewAsk, PLAN_ROUTES } from './planChat.js';
+import { calendarPlan, calendarAsk, pathReview, pathReviewText, uncoded, codeMatch, boqRows, boqPlan, templateAsk, templateName, crewAsk, newschedWording, PLAN_ROUTES } from './planChat.js';
+import { listAsk } from '../io/activityList.js';
+import { usage } from '../analysis/gen/levelRange.js';
 import { isoOf } from '../workspace/logic/projectProps.js';
 import { finishDayOf } from '../util/finishDay.js';
 import { dmy } from '../analysis/forensics/rev.js';
@@ -52,6 +54,7 @@ const planProposal = (summary, edits, fix, ids) => ({ id: 'pl' + Date.now(), sta
 const HANDLERS = {
   // PLAN-02: the 14 checks as the compliance table, the fixes grouped, the first group as a proposal
   subqa(app, msg, f) {
+    if (/\bfix\s+the\s+open\s+ends\b/i.test(msg)) return openEndsReply(app, f);
     const p = f.p, cpm = cpmOf(app), scheme = app.activeScheme ? app.activeScheme() : undefined, findings = runHealth(p, cpm, scheme, app.healthOpts ? app.healthOpts() : undefined), c = dcmaSummary(findings);
     const rows = findings.map(x => `| ${x.title} | ${x.text} | ${x.status.toUpperCase()} |`);
     const groups = GROUPS.map(g => ({ ...g, props: propsOf(p, cpm, f, g) })), first = groups.find(g => g.props.length);
@@ -76,17 +79,25 @@ const HANDLERS = {
     return reply(text, { matches: group('Driving path', r.path.slice(0, 30)), opens: [{ feature: 'F191' }], refs: [src('CPM · driving path', f)], ...(props.length ? { proposal: cleanseProposal(app, p, props, 'Fix the driving-path findings') } : {}) });
   },
   // PLAN-10: work week and holidays from the words
-  calendar(app, msg, f) { return calendarReply(app, f, msg, []); },
+  calendar(app, msg, f) {
+    if (/\bconvert\b/i.test(msg) && /\bdurations?\b/i.test(msg)) {
+      const p = f.p, id = p.defaultCal, c = (p.calendars || {})[id], n = (p.activities || []).filter(a => a && a.dur > 0).length;
+      return reply(`**Durations** on calendar **${(c && c.name) || id || 'default'}**: ${n} activities keep their duration in working days. Converting them to a new calendar moves the dates; the duration numbers stay. Nothing was converted.\n\n` + sourceLine('Calendar of the open schedule', f));
+    }
+    return calendarReply(app, f, msg, []);
+  },
   // PLAN-11: which activities carry no value for a code type
   uncoded(app, msg, f) {
-    const t = /\b(?:no|without|missing|lack(?:s|ing)?)\s+(?:an?\s+)?([a-z][\w-]*)\s+(?:activity\s+)?codes?\b/i.exec(msg), ask = t && !/^(?:activity|any)$/i.test(t[1]) ? t[1] : null;
+    const t = /\b(?:no|without|missing|lack(?:s|ing)?)\s+(?:an?\s+)?([a-z][\w-]*)\s+(?:activity\s+)?codes?\b/i.exec(msg), ask = t && !/^(?:activity|any|still)$/i.test(t[1]) ? t[1] : null;
     const u = uncoded(f.p, ask);
-    if (!u.types.length) return reply(`This schedule carries no activity codes (P6 activity codes come in with an XER import and are kept per activity), so all ${u.total} work activities are uncoded${ask ? ' for ' + ask : ''}. Attach your coding dictionary (a sheet with the code and its description) and say "code the schedule to this": Skedy proposes a code per activity for you to Accept.\n\n` + sourceLine('Activity codes of the open schedule', f), { refs: [src('Activity codes', f)] });
-    if (ask && !u.types.some(x => x === u.type)) return reply(`No code type called "${ask}" in this schedule. Its code types: ${u.types.join(', ')}.\n\n` + sourceLine('Activity codes of the open schedule', f));
-    return reply(`${plural(u.ids.length, 'work activity', 'work activities')} of ${u.total} ${u.ids.length === 1 ? 'has' : 'have'} no ${u.type ? '**' + u.type + '** code' : 'activity code at all'}${u.ids.length ? ': ' + u.ids.slice(0, 20).join(', ') + (u.ids.length > 20 ? ` and ${u.ids.length - 20} more` : '') : ''}.${u.type ? '' : ' Code types: ' + u.types.join(', ') + '.'}\n\n` + sourceLine('Activity codes of the open schedule (as imported from P6, or set in the chat)', f), { matches: group('Uncoded', u.ids.slice(0, 50)), refs: [src('Activity codes', f)] });
+    if (!u.types.length) return reply(`**Uncoded** This schedule carries no activity codes (P6 activity codes come in with an XER import and are kept per activity), so all ${u.total} work activities are uncoded${ask ? ' for ' + ask : ''}. Attach your coding dictionary (a sheet with the code and its description) and say "code the schedule to this": Skedy proposes a code per activity for you to Accept.\n\n` + sourceLine('Activity codes of the open schedule', f), { refs: [src('Activity codes', f)] });
+    if (ask && !u.types.some(x => x === u.type)) return reply(`**Uncoded** No code type called "${ask}" in this schedule. Its code types: ${u.types.join(', ')}.\n\n` + sourceLine('Activity codes of the open schedule', f));
+    return reply(`**Uncoded** ${plural(u.ids.length, 'work activity', 'work activities')} of ${u.total} ${u.ids.length === 1 ? 'has' : 'have'} no ${u.type ? '**' + u.type + '** code' : 'activity code at all'}${u.ids.length ? ': ' + u.ids.slice(0, 20).join(', ') + (u.ids.length > 20 ? ` and ${u.ids.length - 20} more` : '') : ''}.${u.type ? '' : ' Code types: ' + u.types.join(', ') + '.'}\n\n` + sourceLine('Activity codes of the open schedule (as imported from P6, or set in the chat)', f), { matches: group('Uncoded', u.ids.slice(0, 50)), refs: [src('Activity codes', f)] });
   },
   // PLAN-13: crews from plain words, through the rule parser (set_resource) and Accept
   resload(app, msg, f) {
+    if (/\bhistogram\b/i.test(msg)) return histogramReply(app, f);
+    if (/\bfinish\b/i.test(msg) && /\blevell/i.test(msg)) return levelFinishReply(app, f);
     const p = f.p, words = crewAsk(msg);
     if (words) {
       const r = Agent.resolveEditIntent(p, words, null, null, { startDate: f.startDate });
@@ -100,7 +111,7 @@ const HANDLERS = {
   },
   // PLAN-06 / PLAN-07: a template named by the sentence -> preview, Accept opens it as a new project
   async template(app, msg, f) { return templateReply(app, msg, f, true); },
-  async newsched(app, msg, f) { return templateReply(app, msg, f, false); },
+  async newsched(app, msg, f) { const k = newschedWording(msg); if (k && k !== 'office') return wordingReply(app, msg, f, k); return templateReply(app, msg, f, false); },
   // T-GEN-01: SchedGen (schedgen/): a realistic generated project opens as a new project on Accept; "make this schedule realistic" proposes the missing fields
   async schedgen(app, msg) {
     const [{ schedgenIntent }, SG] = await Promise.all([import('../schedgen/intent.js'), import('../schedgen/index.js')]), it = schedgenIntent(msg), library = await SG.loadLibrary();
@@ -127,6 +138,28 @@ const HANDLERS = {
   },
 };
 
+function openEndsReply(app, f) {
+  const p = f.p, g = GROUPS[0], props = propsOf(p, cpmOf(app), f, g);
+  const head = '**Open ends**';
+  if (!props.length) return reply(`${head}\n\nNo open ends to fix on the open schedule.\n\n` + sourceLine('Cleanse rules (analysis/quality/cleanse.js)', f));
+  return reply(`${head}\n\n${g.say}: ${plural(props.length, 'fix', 'fixes')}. Accept the proposal; nothing changes until you Accept.\n${fixLines(props)}\n\n` + sourceLine('Cleanse rules (analysis/quality/cleanse.js)', f), { refs: [screen('Assurance · Cleanse', ['assurance', 'cleanse']), src('Cleanse', f)], proposal: cleanseProposal(app, p, props, g.say) });
+}
+function histogramReply(app, f) {
+  const p = f.p, cpm = cpmOf(app), end = Math.max(0, (cpm && cpm.makespan) || 0), rows = (p.resources || []).map(r => { let peak = 0; for (let t = 0; t < end; t++) peak = Math.max(peak, usage(p, cpm, r.id, t)); return `- ${r.name || r.id}: peak ${peak}` + (r.cap != null ? ` (cap ${r.cap})` : ''); });
+  const fin = finishOf(app, f, app.curSchedule());
+  return reply([`**Resource histogram** (CPM, not levelled)`, rows.length ? rows.join('\n') : '- No resource is loaded (peak 0).', `- Levelled finish: not run. CPM finish ${fin}. A question does not level the schedule.`, '', sourceLine('Resource assignments and the CPM of the open schedule', f)].join('\n'));
+}
+function levelFinishReply(app, f) {
+  const fin = finishOf(app, f, app.curSchedule());
+  return reply(`**Finish** ${fin}. The finish has not moved: levelling was not run. The levelled finish stays the CPM finish until a level is accepted.\n\n` + sourceLine('CPM of the open schedule', f));
+}
+function wordingReply(app, msg, f, k) {
+  if (k === 'rows') return reply(`**Rows**\n\nNo activity list is attached, so no row was refused. Refused rows: none.\n\n` + sourceLine('No activity-list file on this turn', f));
+  if (k === 'list') { const a = listAsk(msg, f.startDate); return reply([`**Activity list**`, 'A schedule is built from an Excel activity list by column mapping: Activity ID, Activity Name, Duration, Predecessors.', a && a.start ? `- Start read from your words: ${dmy(a.start)}.` : '- No start date in the words.', '- No file is attached, so no activities were created and no row was refused.', '', sourceLine('Activity-list column mapping (io/activityList.js); no file on this turn', f)].join('\n')); }
+  if (k === 'basis') return reply(`**Basis**\n\nNo BoQ is attached, so there is no quantity and no productivity norm on any activity, and no basis to show.\n\n` + sourceLine('No BoQ file on this turn', f));
+  if (k === 'boq') return reply([`**Durations from the BoQ**`, 'Duration = quantity ÷ (productivity norm per day × crews), in whole working days.', '- No BoQ file is attached, so no duration was changed.', '- The sheet needs quantity, unit and the norm (cubic metres per day when that is the unit).', '', sourceLine('BoQ duration rule; no file on this turn', f)].join('\n'));
+  return reply(`**Commissioning phase**\n\nThe level 2 office programme already ends with a commissioning activity (Testing and commissioning, then Handover). It is not written onto the open schedule until you Accept that programme. This question does not add another activity.\n\n` + sourceLine('Multi-storey building template', f));
+}
 function groupReply(app, f, g) {
   const p = f.p, props = propsOf(p, cpmOf(app), f, g);
   if (!props.length) return reply(`No ${g.label.toLowerCase()} to fix on the open schedule.\n\n` + sourceLine('Cleanse rules (analysis/quality/cleanse.js)', f));

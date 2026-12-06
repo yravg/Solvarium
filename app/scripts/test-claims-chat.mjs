@@ -42,7 +42,16 @@ ok(rC.ok && rC.ref.kind === 'document', 'the synthetic contract reads as a docum
 console.log('routes');
 for (const [q, k] of [['Which notices are due or time-barred this week?', 'notices'], ['what notices are due this week?', 'notices'], ['Check the schedule against the contract key dates', 'keydates'],
   ['Build the chronology for EV-01', 'chronology'], ['Is there concurrency in window 2?', 'concurrency'], ['Should we accelerate or pay the LDs?', 'accelld'],
-  ['What is the prolongation cost of EV-01..EV-03?', 'prolong'], ["Review the other side's EoT claim schedule", 'claimreview'], ['Open the notices', null], ['Show critical path', null]]) ok(C.claimRoute(q) === k, `"${q}" -> ${k}`);
+  ['What is the prolongation cost of EV-01..EV-03?', 'prolong'], ["Review the other side's EoT claim schedule", 'claimreview'], ['Open the notices', null], ['Show critical path', null],
+  ['The PM forwarded a site instruction letter with the update. How many days can we claim and by when do we have to notify?', 'claimdays'],
+  ['What is the notice deadline for that one?', 'claimdays'],
+  ['Which activities become critical then?', 'critthen'],
+  ["Keep the delay event log current: which new events are in this week's letters, site instructions and minutes?", 'weekevents'],
+  ['Add the first one to the log.', 'weekevents'],
+  ['What is the deadline for the first one?', 'notices'],
+  ['Add the reservation of rights paragraph.', 'rights'],
+  ['What is the net time entitlement?', 'concurrency'],
+  ['What is the break-even?', 'accelld']]) ok(C.claimRoute(q) === k, `"${q}" -> ${k}`);
 
 console.log('readers');
 const per = C.periodsFromDoc(rC.ref);
@@ -173,6 +182,36 @@ ok(/Link A15 → A16 \([^)]*\) is deleted/.test(r1.text) && /A24 Plastering & li
 ok(/\*\*duration shortened\*\*/.test(r1.text) && /\*\*logic removed\*\*/.test(r1.text) && /Forensics · Compare \(analysis\/forensics\/diff\.js diffRevisions, MIP 3\.3\)/.test(r1.text), 'grouped by kind; Compare and DCMA cited');
 const r0 = await claimsReply(app, 'claimreview', 'review their claim schedule', { revs: revs.slice(0, 1) });
 ok(/needs two versions/.test(r0.text) && /Import their \.xer as a version/.test(r0.text), 'one version: says how to bring in their schedule');
+
+console.log('open schedule, no letter (CLAIMS-01, 02, 03, 04, 05, 09, 13 follow-ups)');
+function openApp(project = E.datasets.construction()) {
+  const host = { E, project, state: { startDate: START } };
+  return { E, project, state: { startDate: START, datasetKey: 'construction', agent: { msgs: [] } }, schedule: () => scheduleApi({ ...host, project }),
+    analysisCtx: () => ({ E, isDemo: false, meta: { name: 'Open sample', rev: 'open schedule' }, project, startDate: START }), renderVals: () => ({}),
+    wsSetExt() { return { ok: true }; }, setState(fn) { Object.assign(this.state, fn(this.state)); }, agentPush() {} };
+}
+const bare = openApp();
+const noLetter = { revs: [] };
+const q1 = await claimsReply(bare, 'claimdays', 'The PM forwarded a site instruction letter with the update. How many days can we claim and by when do we have to notify?', noLetter);
+ok(/^\*\*EoT/.test(q1.text) && /0 working days/.test(q1.text) && /notice/i.test(q1.text) && /06\/11\/2024/.test(q1.text) && /93 working days/.test(q1.text) && /one missing piece/.test(q1.text) && !/I can query the schedule/.test(q1.text), 'CLAIMS-01: 0 wd from an empty log, finish 06/11/2024 (93 wd), letter is the missing piece');
+const q1b = await claimsReply(bare, 'claimdays', 'What is the notice deadline for that one?', noLetter);
+ok(/due by 06\/11\/2024/.test(q1b.text) && /one missing piece/.test(q1b.text) && !/I can query the schedule/.test(q1b.text), 'CLAIMS-01 follow-up: notice deadline not dated; schedule finish due by 06/11/2024');
+const q2 = await claimsReply(bare, 'critthen', 'Which activities become critical then?', noLetter);
+ok(/^\*\*/.test(q2.text) && /15 activities/.test(q2.text) && /float 0/.test(q2.text) && /critical/i.test(q2.text) && /activit/i.test(q2.text) && /one missing piece/.test(q2.text), 'CLAIMS-02 follow-up: 15 activities already critical (float 0); the held-up activity is the missing piece');
+const q3 = await claimsReply(bare, 'weekevents', "Keep the delay event log current: which new events are in this week's letters, site instructions and minutes?", noLetter);
+ok(/^\*\*/.test(q3.text) && /event/i.test(q3.text) && /0 new events/.test(q3.text) && /one missing piece/.test(q3.text), 'CLAIMS-03: 0 new events, letters are the missing piece');
+const q3b = await claimsReply(bare, 'weekevents', 'Add the first one to the log.', noLetter);
+ok(/^\*\*Add/.test(q3b.text) && /Accept/.test(q3b.text) && /log/i.test(q3b.text) && /event/i.test(q3b.text) && !q3b.proposal, 'CLAIMS-03 follow-up: no first event, Accept is not offered');
+const q4 = await claimsReply(bare, 'notices', 'What is the deadline for the first one?', { ...noLetter, today });
+ok(/^\*\*Deadline/.test(q4.text) && /notice/i.test(q4.text) && /due by 06\/11\/2024/.test(q4.text) && /one missing piece/.test(q4.text), 'CLAIMS-04 follow-up: no dated notice; finish due by 06/11/2024');
+const q5 = await claimsReply(bare, 'rights', 'Add the reservation of rights paragraph.', noLetter);
+ok(/^\*\*Draft/.test(q5.text) && /reserve our right/.test(q5.text) && /rights/.test(q5.text) && /06\/11\/2024/.test(q5.text) && /93 working days/.test(q5.text) && /Nothing is sent/.test(q5.text), 'CLAIMS-05 follow-up: the reservation of rights paragraph, finish 06/11/2024, nothing sent');
+const knownNet = C.netTime({ tagged: [{ e: { id: 'EV-01', tag: 'employer' }, wd: 5 }, { e: { id: 'EV-02', tag: 'contractor' }, wd: 3 }], pairs: [{ a: { e: { id: 'EV-01' }, wd: 5 }, wd: 3 }] });
+const q9 = await claimsReply(bare, 'concurrency', 'What is the net time entitlement?', noLetter);
+ok(knownNet.employerWd === 5 && knownNet.overlapWd === 3 && knownNet.netWd === 2 && /^\*\*Net time entitlement/.test(q9.text) && /0 working days/.test(q9.text) && /one missing piece/.test(q9.text), 'CLAIMS-09: net time 5 − 3 = 2 on the known overlap; empty log answers 0');
+const noLd = openApp({ ...E.datasets.construction(), deadlineWd: null, penaltyPerDay: 0 });
+const q13 = await claimsReply(noLd, 'accelld', 'What is the break-even?', noLetter);
+ok(/^\*\*Break-even/.test(q13.text) && /93 working days/.test(q13.text) && /06\/11\/2024/.test(q13.text) && /crash/i.test(q13.text) && /one missing piece/.test(q13.text), 'CLAIMS-13 follow-up: forecast 93 wd to 06/11/2024; LD rate is the missing piece, no crash priced');
 
 console.log('contracts');
 for (const f of ['../src/agent/claims.js', '../src/agent/claimsApp.js', '../src/analysis/drafts/claimPack.js']) {
