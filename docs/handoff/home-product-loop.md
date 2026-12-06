@@ -56,17 +56,28 @@ https://patriaco.co.uk/software/scenalite says Apache 2.0 and offers only an uns
 
 Given only WORK-17 / WORK-20 and three source files, Hermes found the cause in about 40 minutes: the stand-in's `wsFeatures()` was empty, so the catalogue held 24 menu commands and no screen. It did not edit, because the fix was in the test harness, outside its allowed files. The lead applied that fix. A small local model does well on one narrow diagnosis with written steps, and badly on the whole table.
 
-## Tailscale desk stays up (2026-12-06)
+## Tailscale desk stays up (2026-12-06), same shape as production accounts mode
 
-https://solvarium.tail314bf8.ts.net/ is served on this Mac like Clausarium's desk, by three launchd jobs in `~/Library/LaunchAgents/`:
+https://solvarium.tail314bf8.ts.net/ runs on this Mac like Clausarium's desk, and like production with `AUTH_MODE=accounts`: nothing but /login is served before sign-in.
+The `solvarium` Tailscale node (`com.yravg.tsnode.solvarium`, tailnet only, no Funnel) proxies to 127.0.0.1:33033. LaunchAgents in `~/Library/LaunchAgents/`, all `ProcessType Background`, `Nice 5`, `LowPriorityIO`:
 
-- `com.yravg.tsnode.solvarium`: the `solvarium` Tailscale node, proxies to `127.0.0.1:33033` (existed before).
-- `com.yravg.solvarium.web`: `vite --host 127.0.0.1 --port 33033 --strictPort`, `SOLV_ACCOUNTS_TAILNET=1`, KeepAlive. Runs in the worktree `~/.local/share/solvarium/desk` (detached at `origin/main`, sparse: app server tools engine-rs docs/ops).
-- `com.yravg.solvarium.api`: `node ../server/index.mjs ~/.local/share/solvarium/data/api.db` on 33034, KeepAlive. The database is outside the worktree.
-- `com.yravg.solvarium.desk-update`: every 300 s runs `~/.local/share/solvarium/bin/desk-update.sh`. It fast-forwards the worktree to `origin/main`, runs `npm ci` when the lock file changed, restarts api and web, and restarts web when the desk does not answer 200.
+| Job | What | Port | RAM measured |
+|---|---|---|---|
+| `com.yravg.solvarium.web` | caddy with `deploy/caddy/Caddyfile.accounts` (login gate via `/api/auth/gate`, strips a spoofed `X-Solv-Admin`, HSTS), `GOMEMLIMIT=48MiB` | 33033 | 45 MB |
+| `com.yravg.solvarium.app` | `deploy/serve.mjs` (built `app/dist`, security headers, brotli), `SCHEDMATE_FRONT_AUTH=accounts`, `--max-old-space-size=96` | 33035 | 82 MB |
+| `com.yravg.solvarium.api` | Rust `solvarium-server` (accounts, F205 People & access, access log) | 33034 | 16 MB |
+| `com.yravg.solvarium.desk-update` | every 300 s `~/.local/share/solvarium/bin/desk-update.sh` | - | runs and exits |
 
-Logs: `~/.local/share/solvarium/logs/{web,api,desk-update}.log`. Restart by hand: `launchctl kickstart -k gui/$(id -u)/com.yravg.solvarium.web`.
-Proof: 502 before; after setup the desk is 200 over Tailscale, Chromium at 1440 shows the app with 0 page errors and 0 horizontal overflow (the two console lines are 401 from the signed-out `/api/auth/me`), and killing both servers brings them back by themselves.
+Before: vite dev 225 MB + Node API 104 MB. Now about 143 MB in total.
+- Worktree `~/.local/share/solvarium/desk` (detached `origin/main`, sparse: app server tools engine-rs docs/ops deploy). The update script fast-forwards it. It rebuilds only what changed, at `nice 15`: `npm ci` on a lock change, `cargo build -j 4` on engine-rs, `vite build` + `serve.mjs --precompress` on app/server/deploy, the Caddyfile (`bin/caddy-config.sh`) on deploy/caddy. A round waits when free memory is under 25 %. A failed build keeps the last good one (`logs/build.log`). Peaks: web build about 4.4 GB for 12 s, cargo about 1.6 GB.
+- Settings: `~/.local/share/solvarium/api.env` (0600, outside git): `NODE_ENV=production`, `APP_URL`, `SCHEDMATE_SIGNUP=invite`, `SCHEDMATE_ADMIN_EMAILS` (the owner), `SCHEDMATE_TRUST_PROXY=1`, no `MAIL_PROVIDER`. Database: `~/.local/share/solvarium/data/api.db`.
+- Admin account: created with `server/createAccounts.mjs`. Its password is in `~/.config/solvarium/desk-admin-2026-12-06.txt` (0600). Change it after the first sign-in.
+- People: F205 "Add with password" and "Set password" (commit 828c69aab, C110 parity), because there is no mail for invitations. `/api/auth/config` says `mail: false`, so /login opens on the password.
+- `SOLV_ACCOUNTS_TAILNET` is not set: behind `tailscale serve` every request has a loopback peer, and `isLocalRequest` refuses proxied requests, so no visitor gets host-owner tools.
+- Not done: Funnel (public internet). Clausarium has it on. Turn it on only when the owner asks: `tailscale --socket=~/.local/share/ts-nodes/solvarium/ts.sock funnel --bg 33033`.
+
+Proof 2026-12-06 over Tailscale, signed out: `/` 302 to /login; /login, /assets, /healthz 200; /api/auth/me, /api/admin/people, /api/admin/access-log, /api/model-setup, /api/library, /mcp 401; sign-up of a stranger refused (invite only); a spoofed `X-Solv-Admin: 1` gets 401. Signed in (Chromium 1440): the password form first, the owner lands on Home, F205 opens from the person chip with the add form, the access log has the sign-ins, 0 page errors, 0 overflow.
+What's new entry for the `whatsNew.js` owner: "People & access can add a person with a password and set a new password, for a server with no e-mail. The sign-in page then opens on the password."
 
 ## Still open (do these next, in order)
 
