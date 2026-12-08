@@ -48,6 +48,7 @@ enum Rule {
 }
 
 struct Priority {
+    es: Vec<i64>,
     lft: Vec<i64>,
     lst: Vec<i64>,
     mts: Vec<i64>,
@@ -97,6 +98,7 @@ impl Priority {
             grpw[i] = -pw;
         }
         Priority {
+            es,
             lft,
             lst,
             mts,
@@ -734,6 +736,7 @@ impl<'a> Solver<'a> {
         base: &Ind,
         prio: &Priority,
         trials: usize,
+        back: bool,
     ) -> Option<Ind> {
         let p = self.p;
         let k = p.k;
@@ -741,7 +744,7 @@ impl<'a> Solver<'a> {
         if t_mk < 8 || !self.can_spend((p.n * 3) as u64) {
             return None;
         }
-        let util = self.util_profile(base, false);
+        let util = self.util_profile(base, back);
         let len = ((t_mk as f64) * (0.18 + 0.27 * rnd.next_f64())) as usize;
         let len = len.clamp(3, t_mk - 2);
         let at = if rnd.next_f64() < 0.7 {
@@ -761,13 +764,23 @@ impl<'a> Solver<'a> {
         };
         let (t1, t2) = (at as i64, (at + len) as i64);
 
+        let preds = if back { &p.succ } else { &p.pred };
+        let succs = if back { &p.pred } else { &p.succ };
+        let st_base: Vec<i64> = if back {
+            (0..p.n)
+                .map(|i| base.mk - base.start[i] - p.dur[i])
+                .collect()
+        } else {
+            base.start.clone()
+        };
+
         let mut prefix = Vec::new();
         let mut window = Vec::new();
         let mut suffix = Vec::new();
         let mut group = vec![0u8; p.n];
         let mut phase = 0u8;
         for &i in &base.list {
-            let s = base.start[i];
+            let s = st_base[i];
             let g = if s < t1 {
                 0
             } else if s < t2 {
@@ -792,9 +805,9 @@ impl<'a> Solver<'a> {
         let mut tail = vec![0i64; p.n];
         for &i in window.iter().rev() {
             let mut ti = 0i64;
-            for &s in &p.succ[i] {
+            for &s in &succs[i] {
                 if group[s] == 2 {
-                    ti = ti.max(base.mk - base.start[s]);
+                    ti = ti.max(base.mk - st_base[s]);
                 } else if group[s] == 1 {
                     ti = ti.max(p.dur[s] + tail[s]);
                 }
@@ -805,18 +818,14 @@ impl<'a> Solver<'a> {
         let mut es_pref = vec![0i64; p.n];
         for &i in &window {
             let mut e = 0i64;
-            for &pr in &p.pred[i] {
+            for &pr in &preds[i] {
                 if group[pr] == 0 {
-                    e = e.max(base.start[pr] + p.dur[pr]);
+                    e = e.max(st_base[pr] + p.dur[pr]);
                 }
             }
             es_pref[i] = e;
         }
 
-        let mut pref_max_t = 0usize;
-        for &i in &prefix {
-            pref_max_t = pref_max_t.max((base.start[i] + p.dur[i]) as usize);
-        }
         let win_cap_t =
             (t_mk + window.iter().map(|&i| p.dur[i] as usize).sum::<usize>() + 2).min(self.horizon);
         let mut base_avail = vec![0i32; win_cap_t * k];
@@ -831,7 +840,7 @@ impl<'a> Solver<'a> {
                 continue;
             }
             let rq = &p.req[i * k..i * k + k];
-            for tau in base.start[i]..base.start[i] + d {
+            for tau in st_base[i]..st_base[i] + d {
                 let row = &mut base_avail[tau as usize * k..tau as usize * k + k];
                 row.iter_mut().zip(rq).for_each(|(a, &x)| *a -= x as i32);
             }
@@ -839,7 +848,7 @@ impl<'a> Solver<'a> {
 
         let mut in_deg0 = vec![0usize; p.n];
         for &i in &window {
-            in_deg0[i] = p.pred[i].iter().filter(|&&pr| group[pr] == 1).count();
+            in_deg0[i] = preds[i].iter().filter(|&&pr| group[pr] == 1).count();
         }
 
         let eval_win = |ord: &[usize], work: &mut [i32], evals: &mut u64| -> (i64, i64) {
@@ -850,7 +859,7 @@ impl<'a> Solver<'a> {
             let mut max_fin = 0i64;
             for &i in ord {
                 let mut t = es_pref[i];
-                for &pr in &p.pred[i] {
+                for &pr in &preds[i] {
                     if group[pr] == 1 {
                         t = t.max(st[pr] + p.dur[pr]);
                     }
@@ -905,13 +914,13 @@ impl<'a> Solver<'a> {
                 for _ in 0..mv {
                     let idx = (rnd.next_f64() * m as f64) as usize;
                     let u = c[idx];
-                    let lo = p.pred[u]
+                    let lo = preds[u]
                         .iter()
                         .filter(|&&pr| group[pr] == 1)
                         .map(|&pr| pos[pr] + 1)
                         .max()
                         .unwrap_or(0);
-                    let hi = p.succ[u]
+                    let hi = succs[u]
                         .iter()
                         .filter(|&&sc| group[sc] == 1)
                         .map(|&sc| pos[sc])
@@ -957,6 +966,8 @@ impl<'a> Solver<'a> {
                     let key_of = |i: usize| {
                         if use_tail {
                             -(tail[i] + p.dur[i])
+                        } else if back {
+                            -prio.es[i]
                         } else {
                             prio.lft[i]
                         }
@@ -977,7 +988,7 @@ impl<'a> Solver<'a> {
                     }
                     let u = elig.swap_remove(pk);
                     out.push(u);
-                    for &v in &p.succ[u] {
+                    for &v in &succs[u] {
                         if group[v] == 1 {
                             deg[v] -= 1;
                             if deg[v] == 0 {
@@ -1003,7 +1014,11 @@ impl<'a> Solver<'a> {
         full.extend(prefix);
         full.extend(best_win);
         full.extend(suffix);
-        Some(self.decode_to_right(rnd, &full, false))
+        if back {
+            Some(self.decode_to_left(rnd, &full))
+        } else {
+            Some(self.decode_to_right(rnd, &full, false))
+        }
     }
 
     fn insert_crowding(pop: &mut Vec<Ind>, ind: Ind, cap: usize) -> bool {
@@ -1120,20 +1135,40 @@ impl<'a> Solver<'a> {
             since += 1;
 
             if step.is_multiple_of(10) && self.can_spend(n_u64 * 8) {
-                let elite_n = (pop_l.len() / 5).max(1);
-                let ei = (rnd.next_f64() * elite_n as f64) as usize;
-                let base = pop_l[ei].clone();
-                if let Some(ind_r) = self.decompose_window(&mut rnd, &base, &prio, 24) {
-                    note(self, &ind_r, &mut best);
-                    let improved = ind_r.mk < pop_best;
-                    let rl = ind_r.list.clone();
-                    Self::insert_crowding(&mut pop_r, ind_r, pop_n);
-                    if improved && !done(self, &best) {
-                        let ind_l = self.decode_to_left(&mut rnd, &rl);
+                let back = step.is_multiple_of(20);
+                if back {
+                    let elite_n = (pop_r.len() / 5).max(1);
+                    let ei = (rnd.next_f64() * elite_n as f64) as usize;
+                    let base = pop_r[ei].clone();
+                    if let Some(ind_l) = self.decompose_window(&mut rnd, &base, &prio, 24, true) {
                         note(self, &ind_l, &mut best);
+                        let improved = ind_l.mk < pop_best;
+                        let fl = ind_l.list.clone();
                         Self::insert_crowding(&mut pop_l, ind_l, pop_n);
-                        pop_best = best.as_ref().map_or(pop_best, |b| b.mk);
-                        since = 0;
+                        if improved && !done(self, &best) {
+                            let ind_r = self.decode_to_right(&mut rnd, &fl, false);
+                            note(self, &ind_r, &mut best);
+                            Self::insert_crowding(&mut pop_r, ind_r, pop_n);
+                            pop_best = best.as_ref().map_or(pop_best, |b| b.mk);
+                            since = 0;
+                        }
+                    }
+                } else {
+                    let elite_n = (pop_l.len() / 5).max(1);
+                    let ei = (rnd.next_f64() * elite_n as f64) as usize;
+                    let base = pop_l[ei].clone();
+                    if let Some(ind_r) = self.decompose_window(&mut rnd, &base, &prio, 24, false) {
+                        note(self, &ind_r, &mut best);
+                        let improved = ind_r.mk < pop_best;
+                        let rl = ind_r.list.clone();
+                        Self::insert_crowding(&mut pop_r, ind_r, pop_n);
+                        if improved && !done(self, &best) {
+                            let ind_l = self.decode_to_left(&mut rnd, &rl);
+                            note(self, &ind_l, &mut best);
+                            Self::insert_crowding(&mut pop_l, ind_l, pop_n);
+                            pop_best = best.as_ref().map_or(pop_best, |b| b.mk);
+                            since = 0;
+                        }
                     }
                 }
                 continue;

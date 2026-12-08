@@ -172,3 +172,23 @@ python3 -m venv .venv && .venv/bin/pip install ortools
 | **Dedicated `JspTabu` (N5, `--auto`)** | **+6.34 %** | **+3.87 %** | **+2.34 %** | **80 / 264** |
 
 - `verifyFailures = 0`, `belowBestKnown = 0` across all 792 JSPLIB runs.
+
+## 10. Update (2026-12-09): N6/N7 + Path Relinking JSP solver and bidirectional RCPSP window decomposition (v3)
+
+### What changed
+1. **Job-Shop solver (`src/jsp.rs`, v3):**
+   - **All-critical-path maximal block extraction** (`start[u] + dur[u] + tail[u] == mk` with tight machine arcs) so parallel critical paths are all exposed simultaneously.
+   - **Balas–Vazacopoulos N6/N7 block reinsertions** with O(1) sufficient acyclicity filter (`jp_start[v] < start[a] + dur[a]`, `js_tail[u] < tail[b] + dur[b]`) and O(L) exact local block head/tail estimator.
+   - **Elite pool + Path Relinking + i-TSAB elite backtrack** (with multi-start randomized Giffler–Thompson seeding and `&&`-conjunctive arc tabu).
+2. **RCPSP solver (`src/solve.rs`, v3):**
+   - **Bidirectional window decomposition** (`decompose_window(..., back: bool)`): alternates forward subproblem decomposition on `pop_l` (`-> pop_r`) and backward subproblem decomposition on `pop_r` (`-> pop_l`) using reversed start times and exact backward LFT (`-prio.es[i]`).
+
+### Measured 3-seed results (seeds 12, 13, 14; 0 verify failures, 0 belowBestKnown)
+
+| Set | v2 (1k / 5k / 50k) | **v3 (1k / 5k / 50k)** | 50k atBestKnown |
+|---|---|---|---|
+| **JSPLIB (88, `--auto` → `JspTabu`)** | +6.34 / +3.87 / +2.34 % | **+4.25 / +2.31 / +1.16 %** | **102 / 264** (was 80 / 264) |
+| **PSPLIB j60 (480)** | 11.52 / 11.02 / 10.67 | **11.52 / 11.01 / 10.65** | **1,263 / 1,440** (was 1,252 / 1,440) |
+| **PSPLIB j120 (600)** | 34.61 / 32.90 / 31.08 | **34.56 / 32.88 / 31.06** | **771 / 1,800** (was 769 / 1,800) |
+| **PSPLIB j30 (480)** | — / — / 13.38 | **— / — / 13.38** | **1,433 / 1,440** |
+| **RCPLIB holdout sD (390)** | — / — / 93.32 | **— / — / 93.20** | **669 / 1,170** |
