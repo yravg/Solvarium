@@ -1440,6 +1440,7 @@ dependencies = [
  "solvarium-fields",
  "solvarium-fuse",
  "solvarium-opt",
+ "solvarium-rcpsp",
  "solvarium-xlg",
  "wasm-bindgen",
 ]
