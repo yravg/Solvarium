@@ -14,10 +14,14 @@
 
 mod bounds;
 mod check;
+mod jsp;
+mod select;
 mod sm;
 mod solve;
 
 pub use bounds::{Bounds, bounds};
 pub use check::{Violation, verify};
+pub use jsp::{is_disjunctive, solve_jsp};
+pub use select::{AutoSolution, EngineKind, Features, extract_features, select_engine, solve_auto};
 pub use sm::{Instance, SmError, parse_rcp, parse_sm};
 pub use solve::{Solution, Solver, SolverOpts};
