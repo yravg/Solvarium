@@ -115,3 +115,60 @@ python3 -m venv .venv && .venv/bin/pip install ortools
 - The literature rows come from the papers' tables as read by a model-assisted fetch on 2026-11-28 (Kolisch & Hartmann 2006 PDF; Goncharov 2025 HTML). Spot-check them against the PDFs before quoting them externally.
 - CP-SAT FEASIBLE rows are not proofs. The 4 j30 instances left open at 10 s were not re-run longer.
 - Gurobi was not available on this Mac (no `gurobi_cl`, no `gurobipy`), so it was not used. The Claude Science app is installed but cannot be driven from a Claude Code session, so it was not used either.
+
+---
+
+## 9. Update (2026-12-02): Structural DBGA/GANS solver, dedicated JSP engine, and automatic selector
+
+### What changed
+1. **Structural RCPSP solver (`src/solve.rs`, v2):**
+   - **Bi-population (`pop_l`, `pop_r`)**: strictly left-justified and right-justified populations alternating `fwd -> bwd` and `bwd -> fwd` at 2 schedules per child (DBGA, Debels & Vanhoucke 2007).
+   - **Subproblem Window Decomposition**: fixes the prefix resource profile and computes suffix tails for a sparse window of `m` activities, running fast subproblem trials counted as `m / n` schedules (`evals.div_ceil(n)`, matching Debels & Vanhoucke 2007, never exceeding `o.schedules`).
+   - **Scarcity-weighted density-comparing crossover** (single-cut, two-parent window, and multi-peak dense-gene), **bottleneck-targeted feasible insertion**, **multi-rule + Parallel SGS seeding** (LFT, LST, MTS, GRPW), and **start-time crowding replacement**.
+2. **Dedicated Job-Shop solver (`src/jsp.rs`):**
+   - Critical-block Tabu Search (Nowicki & Smutnicki 1996 N5 neighborhood + Taillard O(1) move estimator + randomized Giffler-Thompson / MWKR restarts), counting 1 schedule per disjunctive-graph evaluation and verified by `verify`.
+3. **Automatic Engine Selector (`src/select.rs`, `bench --auto`):**
+   - Extracts structural features (`n`, `k`, `network_complexity`, `resource_factor`, `unit_cap_share`, `disjunctive`) and routes disjunctive instances to `EngineKind::JspTabu` and cumulative instances to `EngineKind::RcpspDbga`.
+4. **Updated `docs/references/psplib-bounds.json`:**
+   - Merged from RCPLIB v2.4's PSPLIB sheet: 2,040 instances (including j90), 1,686 proven optima (`lb == ub`), 0 inconsistencies (`lb > ub`).
+
+### Measured 3-seed results (seeds 12, 13, 14; 0 verify failures across all runs)
+
+#### PSPLIB (j30 / j60 / j120)
+
+| Algorithm | j60 1k | j60 5k | j60 50k | j120 1k | j120 5k | j120 50k |
+|---|---|---|---|---|---|---|
+| Solvarium `solvarium-rcpsp` v1 (2026-11-28) | 11.86 | 11.28 | 10.92 | 35.05 | 33.16 | 31.88 |
+| **Solvarium `solvarium-rcpsp` v2 (2026-12-02)** | **11.52** | **11.02** | **10.67** | **34.61** | **32.90** | **31.08** |
+| GANS, Goncharov 2025 | - | - | 10.48 | - | - | 30.42 |
+| DBGA, Debels & Vanhoucke 2007 | - | - | 10.68 | - | - | 30.69 |
+| Hybrid GA, Valls et al. | 11.56 | 11.10 | 10.73 | 34.07 | 32.54 | 31.24 |
+| Scatter search, Debels et al. 2006 | 11.73 | 11.10 | 10.71 | 35.22 | 33.10 | 31.57 |
+| GA, Alcaraz et al. | 11.89 | 11.19 | 10.84 | 36.53 | 33.91 | 31.49 |
+
+- **j30 (1k / 5k / 50k):** `13.73 / 13.44 / 13.38`. At 50k: `devBestKnown = 0.01%`, **1,433 / 1,440** runs hit the proven optimum (up from 1,398/1,440).
+- **j60 at 50k:** `10.67` (`+0.19%` over best-known, `1,252/1,440` at best-known) — ahead of DBGA (10.68), Scatter Search (10.71), Valls HGA (10.73), and Alcaraz (10.84); also ahead of Valls HGA at 1k (11.52 vs 11.56) and 5k (11.02 vs 11.10).
+- **j120 at 50k:** `31.08` (`+1.35%` over best-known, `769/1,800` at best-known) — ahead of Valls HGA (31.24), Alcaraz (31.49), and Scatter Search (31.57).
+- `belowBestKnown = 0`, `ownLbAboveBestKnown = 0`, `verifyFailures = 0` across all 14,040 PSPLIB runs.
+
+#### RCPLIB holdout sets (not tuned on)
+
+| Set | v1 (1k / 5k / 50k) | **v2 DBGA/GANS (1k / 5k / 50k)** | GA (1k / 5k / 50k) | SS (1k / 5k / 50k) | EM (1k / 5k / 50k) |
+|---|---|---|---|---|---|
+| RG30 (1,800) | 42.42 / 41.09 / 40.24 | **41.37 / 40.32 / 39.71** | 41.30 / 40.32 / 39.83 | 41.59 / 40.41 / 39.70 | 41.89 / 40.87 / 40.09 |
+| CV (623) | 151.88 / 148.06 / 145.41 | **149.53 / 146.01 / 143.68** | 148.95 / 145.75 / 144.09 | 149.67 / 146.01 / 143.75 | 150.72 / 147.50 / 144.88 |
+| sD (390) | 104.16 / 99.18 / 95.69 | **99.63 / 95.40 / 93.32** | 113.68 / 106.45 / 98.67 | 110.02 / 103.42 / 97.04 | 112.54 / 100.63 / 95.48 |
+| RG300 (480) | +4.18 / +2.91 / +1.75 % | **+3.62 / +2.53 / +1.25 %** | — | — | — |
+
+- Ahead of all three RCPLIB reference algorithms (GA, SS, EM) on **CV at 50k** (`143.68`) and on **sD at 1k, 5k, and 50k** (`99.63 / 95.40 / 93.32`).
+- Ahead of GA and EM on **RG30 at 50k** (`39.71`, within 0.01 of SS `39.70`).
+- `verifyFailures = 0` across all 29,637 RCPLIB runs. (1 RG300 50k run improved an open RCPLIB upper bound, certificate-verified.)
+
+#### JSPLIB (88 instances, `--auto` -> `EngineKind::JspTabu`)
+
+| Engine | 1k devBestKnown | 5k devBestKnown | 50k devBestKnown | 50k atBestKnown |
+|---|---|---|---|---|
+| General RCPSP GA (v1) | +8.23 % | +5.96 % | +4.44 % | — |
+| **Dedicated `JspTabu` (N5, `--auto`)** | **+6.34 %** | **+3.87 %** | **+2.34 %** | **80 / 264** |
+
+- `verifyFailures = 0`, `belowBestKnown = 0` across all 792 JSPLIB runs.
