@@ -12,7 +12,7 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use solvarium_rcpsp::{Solver, SolverOpts, bounds, parse_rcp, parse_sm, verify};
+use solvarium_rcpsp::{Solver, SolverOpts, bounds, parse_rcp, parse_sm, solve_auto, verify};
 
 fn known(text: &str) -> std::collections::HashMap<String, (i64, i64)> {
     // {"id":{"ub":43,"lb":43},...}
@@ -36,9 +36,11 @@ fn known(text: &str) -> std::collections::HashMap<String, (i64, i64)> {
 }
 
 fn main() {
-    let a: Vec<String> = std::env::args().collect();
+    let raw_args: Vec<String> = std::env::args().collect();
+    let use_auto = raw_args.iter().any(|x| x == "--auto");
+    let a: Vec<String> = raw_args.into_iter().filter(|x| x != "--auto").collect();
     if a.len() < 5 {
-        eprintln!("usage: bench <budget> <seeds> <bounds.json> <dir>...");
+        eprintln!("usage: bench [--auto] <budget> <seeds> <bounds.json> <dir>...");
         std::process::exit(2);
     }
     let budget: u64 = a[1].parse().expect("budget");
@@ -89,11 +91,16 @@ fn main() {
                     let b = bounds(&p);
                     let mut solver = Solver::new(&p);
                     for seed in 0..seeds {
-                        let sol = solver.solve(&SolverOpts {
+                        let opts = SolverOpts {
                             seed: 12 + seed,
                             schedules: budget,
                             target: b.best,
-                        });
+                        };
+                        let sol = if use_auto {
+                            solve_auto(&p, &opts).solution
+                        } else {
+                            solver.solve(&opts)
+                        };
                         let ok = verify(&p, &sol.start) == Ok(sol.makespan);
                         let (ub, lb) = bk.get(&id).copied().unwrap_or((0, 0));
                         eprintln!(

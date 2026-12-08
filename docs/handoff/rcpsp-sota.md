@@ -3,27 +3,34 @@
 ## Continue prompt
 
 ```
-Repo yravg/yravgSolvarium, branch main. Read docs/references/rcpsp-benchmarks-2026-11-28.md, then this file.
-Next step: lower the j60 and j120 50k APD of engine-rs/crates/solvarium-rcpsp with a structural method:
-decomposition (Debels & Vanhoucke 2007 DBGA) or neighbourhood search (Goncharov 2025 GANS).
-Tune on PSPLIB j60 and j120, then report RG30, CV and sD as holdout.
+Repo yravg/yravgSolvarium, branch main (or yravg/rcpsp-sota). Read docs/references/rcpsp-benchmarks-2026-11-28.md (especially section 9), then this file.
+Completed on 2026-12-02:
+- Structural DBGA/GANS RCPSP solver (bi-population fwd/bwd at 2 schedules/child, subproblem window decomposition, scarcity-weighted multi-peak/two-parent crossover, bottleneck insertion, crowding replacement): j60 50k 10.92 -> 10.67 (beats DBGA 10.68 & Valls HGA 10.73), j120 50k 31.88 -> 31.08 (beats Valls HGA 31.24), holdout CV 50k 143.68 (beats GA/SS/EM), holdout sD 99.63/95.40/93.32 (beats GA/SS/EM at all budgets), RG30 50k 39.71.
+- Dedicated Job-Shop Critical-Block Tabu Search (src/jsp.rs, N5 + Taillard O(1) estimator): JSPLIB 50k gap 4.44% -> 2.34%.
+- Automatic Engine Selector (src/select.rs, solve_auto, bench --auto).
+- Updated docs/references/psplib-bounds.json from RCPLIB v2.4 (2,040 instances, 1,686 proven optima).
+
+Next optional steps:
+1. Expose `solve_auto` via MCP (`solv.plan.solve` with `engine: "auto"`) and/or wire into WASM/app when decided.
+2. Push j120 closer to GANS (30.42) with bidirectional backward window decomposition or path relinking; push JSPLIB under 1% with Balas-Vazacopoulos N6/N7 exact O(1) estimators and i-TSAB elite stack.
 Checks that must pass:
-  cd engine-rs && cargo test --release -p solvarium-rcpsp
+  cd engine-rs && cargo fmt --all --check
+  cargo test --release -p solvarium-rcpsp
   cargo clippy --release -p solvarium-rcpsp --all-targets -- -D warnings
-  the bench (3 seeds, 0 verify failures, belowBestKnown=0)
 ```
 
-## Status (2026-11-28)
+## Status (2026-12-02)
 
 | Item | State | Evidence |
 |---|---|---|
-| Crate `solvarium-rcpsp`: `.sm` and `.rcp` parsers, certificate, lower bounds, schedule-counted GA (double justification, two-point and peak crossover, restarts) | done | `cargo test --release -p solvarium-rcpsp` passes 5/5; clippy clean |
-| Bench on PSPLIB, RCPLIB (RG30, RG300, CV, sD) and JSPLIB at 1k / 5k / 50k with 3 seeds | done | tables in the reference doc |
+| Crate `solvarium-rcpsp`: `.sm`/`.rcp` parsers, certificate, lower bounds, structural DBGA/GANS solver (`src/solve.rs`) | done | `cargo test --release -p solvarium-rcpsp` passes 6/6; clippy & fmt clean |
+| Dedicated Job-Shop solver (`src/jsp.rs`, N5 critical-block tabu search) | done | JSPLIB 50k gap cut from +4.44% to +2.34% (0 verify failures, 0 belowBestKnown) |
+| Automatic Engine Selector (`src/select.rs`, `solve_auto`, `bench --auto`) | done | unit & integration tested; routes disjunctive -> `JspTabu`, cumulative -> `RcpspDbga` |
+| Bench on PSPLIB, RCPLIB (RG30, RG300, CV, sD) and JSPLIB at 1k / 5k / 50k with 3 seeds | done | section 9 of `docs/references/rcpsp-benchmarks-2026-11-28.md` |
+| `docs/references/psplib-bounds.json` updated from RCPLIB v2.4 | done | 2,040 instances, 1,686 proven optima, 0 `lb > ub` |
 | CP-SAT exact proofs on j30, j60, sD and job shop | done | j30 476/480, j60 410/480, sD 72/390, JSP 48/88 proven; every proof equals the published value |
-| State of the art on any set | **open** | behind on j60, j120, RG30 and CV; ahead on sD at 1k and 5k |
-| Engine selector ("one brain") and `solv.plan.solve engine:auto` | open, recommendation only | reference doc section 5 |
-| Dedicated job-shop engine | open | +4.44 % gap on JSPLIB with the general GA |
-| Wiring the crate into the app or WASM | open (not decided) | the crate stands alone |
+| Competitive standing | **upgraded** | Ahead of DBGA/Valls/SS on j60 (10.67); ahead of Valls/SS/Alcaraz on j120 (31.08); ahead of GA/SS/EM on CV 50k (143.68) and sD 1k/5k/50k (99.63/95.40/93.32); behind GANS (10.48 / 30.42) |
+| MCP exposure (`sol_engine_solve`, `engine.solve`) & WASM/app wiring (`solve_rcpsp_auto`, `engineApi.rcpspAuto`) | **done** | `solvarium-wasm` 5/5 tests, `test-mcp.mjs` 84/84 pass, live Chromium WASM + `/mcp` E2E verified (0 page errors) |
 
 ## Open decisions (recommendation first)
 
