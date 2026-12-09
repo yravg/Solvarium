@@ -52,7 +52,7 @@ export function usePinMenu() {
   return [open, menu ? createPortal(<ContextMenu menu={menu} onClose={() => set(null)} />, document.body) : null];
 }
 
-export default function QuickPins({ app, v, tabs }) {
+export default function QuickPins({ app, v, tabs, layoutKey }) {
   usePinKeys();
   const m = useBar(app, v), rp = useRibbonPref(), favs = useFavs(), [menu, setMenu] = React.useState(null);
   const ctx = { ...(m.ctx || { t: tr, features: new Map(), nameOf: (id) => id, role: app.wsRole ? app.wsRole() : 'planner' }), tab: app.state.tab, sub: app.state.sub };
@@ -87,7 +87,7 @@ export default function QuickPins({ app, v, tabs }) {
     ro.observe(row);
     fit();
     return () => { ro.disconnect(); cancelAnimationFrame(raf); };
-  }, [fit, shown.length]);
+  }, [fit, shown.length, layoutKey]);
 
   const pinMenu = (e, key) => {
     e.preventDefault();

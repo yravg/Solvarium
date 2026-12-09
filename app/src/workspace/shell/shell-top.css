@@ -50,13 +50,14 @@
 .ribbon.icons .rb-undo .export-menu { top: 28px; }
 
 /* v3 quick pins */
-.hdr-quick { display: flex; align-items: center; gap: 2px; flex: none; margin: 0 4px; padding: 0 8px; border-left: 1px solid var(--ink-line); border-right: 1px solid var(--ink-line); }
+.hdr-quick { display: flex; align-items: center; gap: 2px; flex: none; height: 28px; margin: 0 2px; padding: 0 6px; border-left: 1px solid var(--ink-line); border-right: 1px solid var(--ink-line); }
 .hdr-quick .qa-lbl { flex: none; margin-right: 4px; font: 400 9.5px/1.35 var(--font-sans); letter-spacing: .07em; color: var(--ink-muted); }
-.hdr-quick button { position: relative; flex: none; display: grid; place-items: center; width: 30px; height: 30px; padding: 1px 6px; border: 0; border-radius: 7px; background: none; color: var(--on-ink); cursor: pointer; }
+.hdr-quick button { position: relative; flex: none; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 7px; background: none; color: var(--on-ink); cursor: pointer; transition: background-color 120ms ease; }
 .hdr-quick button:hover { background: var(--ink-2); }
 .hdr-quick button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .hdr-quick button.on { background: var(--ink-2); box-shadow: inset 0 -2px 0 var(--accent); }
 .hdr-quick button[aria-disabled="true"] { opacity: .4; cursor: not-allowed; }
+.hdr-quick button[aria-disabled="true"]:hover { background: none; }
 .hdr-quick button[hidden] { display: none; }
 .hdr-quick button.qa-more { display: none; }
 .hdr-quick.clip button.qa-more { display: grid; }
