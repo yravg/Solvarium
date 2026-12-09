@@ -1,4 +1,5 @@
 //! Port of `mailerFromEnv` from `server/mail.mjs`: unset (logs recipient and subject only, so a sign-in link never lands in a log),
+//! `console` (recipient and subject, body never), `console-full` (the whole message; development and test servers only),
 //! `console` (prints the whole message, development and the parity gate), `resend` and `postmark` (one JSON POST through
 //! `callJson` of `server/billing/common.mjs` over fetch: [`crate::outbound`] with the fetch flavour, no total timeout, redirects
 //! followed). A provider answer outside 2xx logs `mail: POST /emails answered <status> <body>` and fails the send (the route
@@ -27,8 +28,12 @@ pub enum Provider {
 pub enum Mailer {
     /// `MAIL_PROVIDER` unset: nothing is sent.
     None,
-    /// `MAIL_PROVIDER=console`: the message is printed.
-    Console,
+    /// `MAIL_PROVIDER=console`: recipient and subject are printed, never the body (it carries sign-in codes and links);
+    /// `MAIL_PROVIDER=console-full` (development and test servers only) prints the whole message.
+    Console {
+        /// print the body too (`console-full`)
+        body: bool,
+    },
     /// `MAIL_PROVIDER=resend|postmark` with `MAIL_API_KEY` and `MAIL_FROM`; `url` is the provider's (tests point it elsewhere).
     Http {
         /// which provider
@@ -52,7 +57,8 @@ impl Mailer {
         let name = crate::js::trim(provider.unwrap_or("")).to_lowercase();
         let (provider, url) = match name.as_str() {
             "" => return Ok(Mailer::None),
-            "console" => return Ok(Mailer::Console),
+            "console" => return Ok(Mailer::Console { body: false }),
+            "console-full" => return Ok(Mailer::Console { body: true }),
             "resend" => (Provider::Resend, RESEND_URL),
             "postmark" => (Provider::Postmark, POSTMARK_URL),
             _ => return Err(format!("unknown MAIL_PROVIDER {name}")),
@@ -114,7 +120,10 @@ impl Mailer {
             Mailer::None => {
                 format!("mail not configured (MAIL_PROVIDER unset): not sent to {to}: {subject}")
             }
-            Mailer::Console => format!("mail to {to}\n{subject}\n{text}"),
+            Mailer::Console { body: true } => format!("mail to {to}\n{subject}\n{text}"),
+            Mailer::Console { body: false } => {
+                format!("mail to {to}\n{subject}\n(body not logged: it can carry a sign-in code or link)")
+            }
             Mailer::Http {
                 provider,
                 key,
@@ -157,7 +166,11 @@ mod tests {
         assert_eq!(Mailer::from_env(None, None, None), Ok(Mailer::None));
         assert_eq!(
             Mailer::from_env(Some(" Console "), None, None),
-            Ok(Mailer::Console)
+            Ok(Mailer::Console { body: false })
+        );
+        assert_eq!(
+            Mailer::from_env(Some("console-full"), None, None),
+            Ok(Mailer::Console { body: true })
         );
         assert_eq!(
             Mailer::from_env(Some("smtp"), None, None),
