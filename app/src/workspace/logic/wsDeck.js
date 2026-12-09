@@ -51,3 +51,34 @@ export function modelChipNarrow(width) {
   const w = Number(width);
   return w >= 600 && w < 1360;
 }
+
+export const HDR_RIGHT_STORAGE_KEY = 'airl.hdrRightCollapsed';
+
+export function readHdrRightCollapsed(storage) {
+  if (!storage || typeof storage.getItem !== 'function') return false;
+  try {
+    return storage.getItem(HDR_RIGHT_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function writeHdrRightCollapsed(storage, collapsed) {
+  if (!storage || typeof storage.setItem !== 'function') return;
+  try {
+    if (collapsed) storage.setItem(HDR_RIGHT_STORAGE_KEY, '1');
+    else if (typeof storage.removeItem === 'function') storage.removeItem(HDR_RIGHT_STORAGE_KEY);
+    else storage.setItem(HDR_RIGHT_STORAGE_KEY, '0');
+  } catch {
+    return;
+  }
+}
+
+export function hdrRightToggleProps(collapsed) {
+  const isCol = !!collapsed;
+  return {
+    ariaExpanded: !isCol,
+    labelKey: isCol ? 'ws.deck.hdr_expand' : 'ws.deck.hdr_collapse',
+    titleKey: isCol ? 'ws.deck.hdr_expand_tip' : 'ws.deck.hdr_collapse_tip',
+  };
+}

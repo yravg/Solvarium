@@ -2,7 +2,8 @@
 // signed in, the account menu shows who you are, switches organisation, creates one, and signs out.
 // Opening an email link (/?signin=<token>) shows the finish-sign-in screen. Where there is no API (the
 // single-file build, the dev server, offline) nothing renders, so the app works exactly as without accounts.
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { dismissOn } from '../util/dismiss.js';
 import { tr } from '../i18n/index.js';
 import { readAccount, pickOrg, savedOrg, saveOrg, requestLink, signIn, signOut, createOrg, signUp, login, linkToken, initials } from '../projects/account.js';
 import { useTrial } from '../projects/role.js';
@@ -104,6 +105,8 @@ function PlanPreview({ orgId, busy, setBusy, setError }) {
 export default function AccountMenu({ app } = {}) {
   const [acct, setAcct] = useState({ state: 'none', me: null });
   const [open, setOpen] = useState(false);
+  const menuRoot = useRef(null), toggleBtn = useRef(null);
+  useEffect(() => open ? dismissOn(document, (t) => !!(menuRoot.current && menuRoot.current.contains(t)), (why) => { setOpen(false); if (why === 'esc' && toggleBtn.current) toggleBtn.current.focus(); }) : undefined, [open]);
   const [screen, setScreen] = useState(null); // null | { token }
   const [orgName, setOrgName] = useState('');
   const [error, setError] = useState('');
@@ -136,9 +139,9 @@ export default function AccountMenu({ app } = {}) {
   const out = () => signOut().catch(() => null).then(() => reloadTo(''));
   const showPreview = !!acct.me.planPreview && cur && cur.role === 'owner';
   return (
-    <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6 }}>
+    <div ref={menuRoot} className="hdr-acct" style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6 }}>
       <TrialChip />
-      <button type="button" className="avatar" data-testid="account-toggle" title={user.email} aria-label={tr('auth.account_menu')} aria-expanded={open ? 'true' : 'false'} onClick={() => setOpen(o => !o)}>{initials(user)}</button>
+      <button ref={toggleBtn} type="button" className="avatar" data-testid="account-toggle" title={user.email} aria-label={tr('auth.account_menu')} aria-expanded={open ? 'true' : 'false'} onClick={() => setOpen(o => !o)}>{initials(user)}</button>
       <button type="button" className="btn ghost acct-out" data-testid="signout-top" title={tr('auth.sign_out')} onClick={out} style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{tr('auth.sign_out')}</button>
       {open ? <>
         <div className="menu-backdrop" onClick={() => setOpen(false)} />
