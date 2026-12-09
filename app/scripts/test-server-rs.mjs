@@ -21,7 +21,7 @@
 // A scenario may export `cross` = [{ as, email, password, reads? }]: after the run, the other server opens each database file, signs in with
 // that password and reads /api/auth/me with the first server's session (equal byte for byte); reads [{ keep, path }] must equal the step with that `keep`.
 // Every step gets its own X-Forwarded-For (the gate runs with SCHEDMATE_TRUST_PROXY=1) unless it sets one, so the address limits
-// trip only where a step means them to. Mail goes to the server log (MAIL_PROVIDER=console); the logs are kept per server.
+// trip only where a step means them to. Mail goes to the server log (MAIL_PROVIDER=console-full); the logs are kept per server.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer as createHttpServer, request } from 'node:http';
@@ -75,7 +75,7 @@ ok(genCheck.status === 0, `server-rs data equals the JS sources (gen-server-rs-d
 const tmp = mkdtempSync(join(tmpdir(), 'server-rs-'));
 const base = { ...process.env };
 for (const k of ['DATABASE_URL', 'NODE_ENV', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'SOLV_DEMO_USERS', 'TRUST_PROXY', 'MAIL_API_KEY', 'MAIL_FROM', 'SCHEDMATE_DATA_DIR', 'SOLVARIUM_ROOT', 'PORT']) delete base[k];
-const env = { ...base, SCHEDMATE_SIGNUP: 'open', APP_URL: 'http://localhost:33033', MAIL_PROVIDER: 'console', SCHEDMATE_TRUST_PROXY: '1', SCHEDMATE_BASE_DOMAIN: 'solvarium.test' };
+const env = { ...base, SCHEDMATE_SIGNUP: 'open', APP_URL: 'http://localhost:33033', MAIL_PROVIDER: 'console-full', SCHEDMATE_TRUST_PROXY: '1', SCHEDMATE_BASE_DOMAIN: 'solvarium.test' };
 // RS-SVC slice 3: an operator for the /api/ops usage routes, and a backup folder (two backups in the 7-day window, one older,
 // one name that is not a backup, a restore log) so the summary's `backups` (backupStatus of server/backup.mjs) is compared.
 env.SCHEDMATE_OPERATORS = ' Ops@Account.test ,';

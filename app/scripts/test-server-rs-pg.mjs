@@ -50,7 +50,7 @@ const ok = (c, m) => { console.log((c ? 'PASS  ' : 'FAIL  ') + m); if (!c) faile
 const adminNode = await openDb(url, { schema: scNode, migrate: false });
 const adminRs = await openDb(url, { schema: scRs, migrate: false });
 const nodePort = await freePort(), rsPort = await freePort();
-const commonEnv = { ...process.env, SCHEDMATE_SIGNUP: 'open', APP_URL: 'http://localhost:33033', MAIL_PROVIDER: 'console', SCHEDMATE_BASE_DOMAIN: 'solvarium.test' };
+const commonEnv = { ...process.env, SCHEDMATE_SIGNUP: 'open', APP_URL: 'http://localhost:33033', MAIL_PROVIDER: 'console-full', SCHEDMATE_BASE_DOMAIN: 'solvarium.test' };
 const nodeUrl = url + (url.includes('?') ? '&' : '?') + `options=-c%20search_path%3D${scNode}`;
 const nProc = spawn(process.execPath, ['--no-warnings', join(root, 'server', 'index.mjs')], { cwd: root, env: { ...commonEnv, PORT: String(nodePort), DATABASE_URL: nodeUrl }, stdio: ['ignore', 'pipe', 'pipe'] });
 const rProc = spawn(bin, [], { cwd: root, env: { ...commonEnv, PORT: String(rsPort), DATABASE_URL: url, SCHEDMATE_PG_SCHEMA: scRs }, stdio: ['ignore', 'pipe', 'pipe'] });
