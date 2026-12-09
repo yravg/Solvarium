@@ -14,7 +14,7 @@ import { openHelp } from '../help/open.js';
 import { tr, addStrings, useLocale } from '../i18n/index.js';
 import deckStrings from '../i18n/ws/deck.js';
 import './header-deck.css';
-import { readWsDeckCollapsed, writeWsDeckCollapsed, wsDeckToggleProps, deckApplies, modelChipNarrow } from '../workspace/logic/wsDeck.js';
+import { readWsDeckCollapsed, writeWsDeckCollapsed, wsDeckToggleProps, deckApplies, modelChipNarrow, readHdrRightCollapsed, writeHdrRightCollapsed, hdrRightToggleProps } from '../workspace/logic/wsDeck.js';
 import { formatModelChipLabel } from '../workspace/logic/headerChip.js';
 import { dismissOn } from '../util/dismiss.js';
 import { G } from '../workspace/shell/glyphs.jsx';
@@ -76,8 +76,20 @@ function WsDeckToggle({ collapsed, onToggle }) {
     </button>
   );
 }
+function HdrRightToggle({ collapsed, onToggle }) {
+  useLocale();
+  const p = hdrRightToggleProps(collapsed);
+  return (
+    <button type="button" className={'btn icon hdr-right-toggle' + (collapsed ? ' is-collapsed on' : '')} data-testid="hdr-right-toggle"
+      aria-expanded={p.ariaExpanded ? 'true' : 'false'} aria-label={tr(p.labelKey)} title={tr(p.titleKey)} onClick={onToggle}>
+      <G n={collapsed ? 'chevl' : 'chevr'} s={12} />
+    </button>
+  );
+}
 function ModelReadout({ c, onSetup, short, narrow }) {
   const [open, setOpen] = useState(false);
+  const root = React.useRef(null), btn = React.useRef(null);
+  React.useEffect(() => open ? dismissOn(document, (t) => !!(root.current && root.current.contains(t)), (why) => { setOpen(false); if (why === 'esc' && btn.current) btn.current.focus(); }) : undefined, [open]);
   if (!c) return null;
   const cur = c.options.find(o => o.id === c.value) || c.options[0], pick = { width: '100%', marginTop: 2 }, fld = { display: 'block', fontSize: 11, marginBottom: 8 };
   const on = c.options.filter(o => o.ok && o.id !== 'rules'), model = c.value !== 'rules' && c.model ? modelLabel(c.model) : '';
@@ -85,8 +97,8 @@ function ModelReadout({ c, onSetup, short, narrow }) {
   const conn = c.value === 'rules' ? '' : ' · ' + tr(cur.ok ? 'ws.a11y.connected' : 'ws.a11y.not_connected'); // QA-19: the state in words, not only the dot colour
   const shown = modelFace(model, full, narrow, short);
   return (
-    <div className="hdr-model-wrap" style={{ position: 'relative' }}>
-      <button type="button" className={(short ? 'btn hdr-model' : 'btn ghost') + (narrow ? ' is-narrow' : '')} data-testid="model-readout" aria-haspopup="dialog" aria-expanded={open ? 'true' : 'false'} aria-label={full + conn} title={full + conn} onClick={() => setOpen(o => !o)}
+    <div ref={root} className="hdr-model-wrap" style={{ position: 'relative' }}>
+      <button ref={btn} type="button" className={(short ? 'btn hdr-model' : 'btn ghost') + (narrow ? ' is-narrow' : '')} data-testid="model-readout" aria-haspopup="dialog" aria-expanded={open ? 'true' : 'false'} aria-label={full + conn} title={full + conn} onClick={() => setOpen(o => !o)}
         style={short || narrow ? undefined : { maxWidth: 190, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 11.5, padding: '5px 8px' }}>
         {(on.length ? on : [null]).map((o, i) => short
           ? <span key={i} className="hdr-dot" data-on={o ? '1' : '0'} aria-hidden="true" title={o ? o.label : undefined}>&bull;</span> // the mock's "• Sonnet": one bullet per connected provider, green when connected
@@ -332,6 +344,12 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow }) {
     writeWsDeckCollapsed(typeof localStorage !== 'undefined' ? localStorage : null, next);
     return next;
   });
+  const [rightCollapsed, setRightCollapsed] = React.useState(() => readHdrRightCollapsed(typeof localStorage !== 'undefined' ? localStorage : null));
+  const toggleRight = () => setRightCollapsed((cur) => {
+    const next = !cur;
+    writeHdrRightCollapsed(typeof localStorage !== 'undefined' ? localStorage : null, next);
+    return next;
+  });
   const deckOn = deckApplies(width);
   // Project tree mode: the tree is the U13 window; it opens with the mode and again each time the switch is pressed (setNavMode fires its event every time)
   React.useEffect(() => { if (!tree && app && app.wsClose) app.wsClose('U13'); }, [tree]); // back to the ribbon: the tree window goes
@@ -359,9 +377,9 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow }) {
       {v.anyMenuOpen ? <div className="menu-backdrop" onClick={v.onMenusClose} /> : null}
       <ToastStack app={app} v={v} />
       <div className="gt-island">
-        <div className="gt-row" data-tauri-drag-region>
+        <div className="gt-row" data-tauri-drag-region data-hdr-right-collapsed={rightCollapsed ? '1' : undefined}>
           <BrandLogo id="sv-g-hdr" />
-          <div className="switcher-box" style={{ position: 'relative', minWidth: 96, maxWidth: 420, flex: '1 1 220px', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <div className="switcher-box" style={{ position: 'relative', minWidth: 96, maxWidth: 320, flex: '0 1 auto', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <button onClick={v.onSwitchToggle} className={'pill on switcher' + (v.switchOpen ? ' open' : '')} title={tr('ws.hdr.switch_tip') + ': ' + projPill(v.switchLabel, app)} aria-label={tr('ws.hdr.switch_tip') + ': ' + projPill(v.switchLabel, app)} onContextMenu={(e) => { if (!pv) return; e.preventDefault(); setPillMenu(true); }} data-testid="switcher"><G n="folder" s={14} /><span className="hdr-proj" data-testid="switcher-name">{projPill(v.switchLabel, app)}</span><G n="chevd" s={12} /></button>
             {pv && pv.activeCutoff ? <VersionPicker pv={pv} /> : null}
             {pillMenu && pv ? <>
@@ -387,7 +405,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow }) {
           </div>
           <ModeSwitch app={app} tabs={tabMap} />
           {app && app.wsOpen ? <BackNav app={app} tid="wq-nav" /> : null}
-          {app && app.wsOpen && (tree || rp.collapsed || homePage) ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}
+          {app && app.wsOpen ? <QuickPins app={app} v={v} tabs={tabMap} layoutKey={rightCollapsed ? 1 : 0} /> : null}
           <div className="spacer" />
           {app && app.wsOpen ? <SearchButton app={app} /> : null}
           <input type="file" accept=".sm,.SM,.txt,.xer,.XER,.xml,.XML,.p6xml,.P6XML,.json,.sprj,.xlsx,.xlsm,.csv" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} data-testid="import-input" />
@@ -396,30 +414,36 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow }) {
             {lv && lv.open ? <SpiderLevelMenu lv={lv} lead={{ label: levelNow, run: v.onLevel, disabled: ro }} /> : null}
             {hm ? createPortal(<ContextMenu menu={hm} onClose={() => setHm(null)} />, document.body) : null}
           </div>
-          <div style={{ position: 'relative', display: 'flex', gap: 8, alignItems: 'center' }}>
-            {v.optimizeShown === false ? null : <button type="button" onClick={hmOpen('optimize', [{ type: 'head', title: optLabel }, { type: 'item', key: 'opt', testid: 'hdr-menu-optimize-run', label: tr('ws.a11y.opt_run'), hint: tr('ws.kpi.optimize_tip'), disabled: ro, run: v.onOptimize }, { type: 'item', key: 'set', testid: 'hdr-menu-search-settings', label: tr('ws.a11y.search_settings'), run: v.onTwToggle }])} className={'btn' + (nextOpt ? ' next' : '')} data-testid="optimize" disabled={ro} aria-haspopup="menu" aria-expanded={hm && hm.kind === 'optimize' ? 'true' : 'false'} title={viewOnlyTitle(ro, 'optimize') || (nextOpt ? v.optimizeLabel + ': ' + tr('ws.rb.next_step') + ' · ' : '') + tr('ws.kpi.optimize_tip')}>{optLabel}<span className="caret-ic" data-testid="optimize-caret"><G n="chevd" s={12} /></span></button>}
-            <button onClick={v.onTwToggle} title={(nextAsk ? nk.action.label + ' · ' : '') + tr('ws.a11y.search_settings_tip')} aria-label={tr('ws.a11y.search_settings')} aria-expanded={v.twOpen ? 'true' : 'false'} data-testid="search-settings" className={'btn icon' + (v.twOpen ? ' on' : '') + (nextAsk ? ' next-narrow' : '')}><G n="sliders" s={14} /></button>
-            {v.twOpen ? <SearchSettings v={v} lead={nextAsk ? <button type="button" className="btn next hdr-narrow" data-testid="kpi-action-menu" style={{ width: '100%', marginBottom: 10 }} onClick={() => { v.onTwToggle(); nk.action.onClick(); }}>{nk.action.label} ▸</button> : null} /> : null}
+          <HdrRightToggle collapsed={rightCollapsed} onToggle={toggleRight} />
+          <div className="hdr-right-extras" data-testid="hdr-right-extras">
+            <div style={{ position: 'relative', display: 'flex', gap: 6, alignItems: 'center' }}>
+              {v.optimizeShown === false ? null : <button type="button" onClick={hmOpen('optimize', [{ type: 'head', title: optLabel }, { type: 'item', key: 'opt', testid: 'hdr-menu-optimize-run', label: tr('ws.a11y.opt_run'), hint: tr('ws.kpi.optimize_tip'), disabled: ro, run: v.onOptimize }, { type: 'item', key: 'set', testid: 'hdr-menu-search-settings', label: tr('ws.a11y.search_settings'), run: v.onTwToggle }])} className={'btn' + (nextOpt ? ' next' : '')} data-testid="optimize" disabled={ro} aria-haspopup="menu" aria-expanded={hm && hm.kind === 'optimize' ? 'true' : 'false'} title={viewOnlyTitle(ro, 'optimize') || (nextOpt ? v.optimizeLabel + ': ' + tr('ws.rb.next_step') + ' · ' : '') + tr('ws.kpi.optimize_tip')}>{optLabel}<span className="caret-ic" data-testid="optimize-caret"><G n="chevd" s={12} /></span></button>}
+              <button onClick={v.onTwToggle} title={(nextAsk ? nk.action.label + ' · ' : '') + tr('ws.a11y.search_settings_tip')} aria-label={tr('ws.a11y.search_settings')} aria-expanded={v.twOpen ? 'true' : 'false'} data-testid="search-settings" className={'btn icon' + (v.twOpen ? ' on' : '') + (nextAsk ? ' next-narrow' : '')}><G n="sliders" s={14} /></button>
+              {v.twOpen ? <SearchSettings v={v} lead={nextAsk ? <button type="button" className="btn next hdr-narrow" data-testid="kpi-action-menu" style={{ width: '100%', marginBottom: 10 }} onClick={() => { v.onTwToggle(); nk.action.onClick(); }}>{nk.action.label} ▸</button> : null} /> : null}
+            </div>
+            {nextAsk ? <button type="button" className="btn next hdr-wide" data-testid="kpi-action" onClick={nk.action.onClick} title={tr('ws.rb.next_step')}>{nk.action.label} ▸</button> : null}
+            <span className="hdr-sep" aria-hidden="true" />
+            <button type="button" onClick={v.onShare} className="btn" data-testid="share-toggle" title={tr('shell.share_tip')}><G n="share" s={14} /><span className="hdr-lbl">{tr('shell.share')}</span></button>
+            <div style={{ position: 'relative' }}>
+              <button onClick={v.onExportToggle} title={viewOnlyTitle(ro, 'export') || tr('ws.a11y.export_tip')} disabled={ro} data-testid="export-toggle" className={'btn icon' + (v.exportOpen ? ' on' : '')} aria-label={tr('ws.a11y.export')} aria-expanded={v.exportOpen ? 'true' : 'false'}><G n="dl" s={14} /></button>
+              {v.exportOpen ? (
+                <div className="export-menu" data-testid="export-menu">
+                  <div className="menu-hd">Export schedule</div>
+                  {(v.exportItems || []).map(it => <button key={it.key} onClick={it.onClick} className="export-item" data-testid={'export-' + it.key}>{it.label}</button>)}
+                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--ink-muted)', padding: '6px 10px 4px', lineHeight: 1.4 }}>Uses the schedule on screen: AIRL leveled or CPM (toggle in the ribbon). Day 0 = the start date on the tab row.</div>
+                </div>
+              ) : null}
+            </div>
+            <div style={{ position: 'relative' }}>
+              <button onClick={v.onMoreToggle} title={tr('ws.a11y.more')} data-testid="more-toggle" className={'btn icon' + (v.moreOpen ? ' on' : '')} aria-label={tr('ws.a11y.more')} aria-expanded={v.moreOpen ? 'true' : 'false'}><G n="more" s={14} /></button>
+              {v.moreOpen ? <Menu items={v.moreItems} testid="more" /> : null}
+            </div>
+            <button type="button" onClick={() => openHelp('help')} className="btn icon" data-testid="help-link" title={tr('help.help_link_title')} aria-label={tr('help.help')}><G n="help" s={14} /></button>
+            <span className="hdr-sep" aria-hidden="true" />
+            <ModelReadout c={v.agChat} onSetup={v.onAgOpenModels} short narrow={narrow} />
+            <SettingsMenu app={app} />
           </div>
-          {nextAsk ? <button type="button" className="btn next hdr-wide" data-testid="kpi-action" onClick={nk.action.onClick} title={tr('ws.rb.next_step')}>{nk.action.label} ▸</button> : null}
-          <button type="button" onClick={v.onShare} className="btn" data-testid="share-toggle" title={tr('shell.share_tip')}><G n="share" s={14} /><span className="hdr-lbl">{tr('shell.share')}</span></button>
-          <div style={{ position: 'relative' }}>
-            <button onClick={v.onExportToggle} title={viewOnlyTitle(ro, 'export') || tr('ws.a11y.export_tip')} disabled={ro} data-testid="export-toggle" className={'btn icon' + (v.exportOpen ? ' on' : '')} aria-label={tr('ws.a11y.export')} aria-expanded={v.exportOpen ? 'true' : 'false'}><G n="dl" s={14} /></button>
-            {v.exportOpen ? (
-              <div className="export-menu" data-testid="export-menu">
-                <div className="menu-hd">Export schedule</div>
-                {(v.exportItems || []).map(it => <button key={it.key} onClick={it.onClick} className="export-item" data-testid={'export-' + it.key}>{it.label}</button>)}
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--ink-muted)', padding: '6px 10px 4px', lineHeight: 1.4 }}>Uses the schedule on screen: AIRL leveled or CPM (toggle in the ribbon). Day 0 = the start date on the tab row.</div>
-              </div>
-            ) : null}
-          </div>
-          <div style={{ position: 'relative' }}>
-            <button onClick={v.onMoreToggle} title={tr('ws.a11y.more')} data-testid="more-toggle" className={'btn icon' + (v.moreOpen ? ' on' : '')} aria-label={tr('ws.a11y.more')} aria-expanded={v.moreOpen ? 'true' : 'false'}><G n="more" s={14} /></button>
-            {v.moreOpen ? <Menu items={v.moreItems} testid="more" /> : null}
-          </div>
-          <button type="button" onClick={() => openHelp('help')} className="btn icon" data-testid="help-link" title={tr('help.help_link_title')} aria-label={tr('help.help')}><G n="help" s={14} /></button>
-          <ModelReadout c={v.agChat} onSetup={v.onAgOpenModels} short narrow={narrow} />
-          <SettingsMenu app={app} />
+          <span className="hdr-sep" aria-hidden="true" />
           <AccountMenu app={app} />
           <ChromeToggles where="row" />
           <WinControls />
@@ -443,7 +467,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow }) {
           <ChromeToggles where="tabs" />
         </div>
         )}
-        {tree || homePage || isFocusTab(app && app.state && app.state.tab) ? null : <div className="rb-row">{app && app.wsOpen && !rp.collapsed ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}<div className="rb-main"><Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} /></div></div>}
+        {tree || homePage || isFocusTab(app && app.state && app.state.tab) ? null : <div className="rb-row"><div className="rb-main"><Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} /></div></div>}
       </div>
       <ViewerBanner />
       <EditionBanner app={app} />

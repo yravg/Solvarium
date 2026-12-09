@@ -271,10 +271,9 @@ export function ChromeToggles({ where = 'tabs' }) {
         aria-label={tr(chromeMin ? 'ws.ps.chrome_show' : 'ws.ps.chrome_hide')} onClick={() => q.chromeMin()}>
         <G n={chromeMin ? 'chevd' : 'chevu'} s={14} />
       </button>
-      <button type="button" className={'btn sm' + (focusMode ? ' on' : '')} data-testid="hdr-focus"
+      <button type="button" className={'btn icon' + (focusMode ? ' on' : '')} data-testid="hdr-focus"
         aria-pressed={focusMode ? 'true' : 'false'} title={tr('ws.ps.focus_tip')} aria-label={tr('ws.ps.focus_on')} onClick={() => q.focus()}>
         <Icon n={focusMode ? 'restore' : 'max'} s={14} />
-        {tr('ws.ps.focus_short')}
       </button>
     </>
   );
