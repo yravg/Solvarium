@@ -12,6 +12,8 @@ Through 12 December 2026 (Asia/Jakarta), every finished change goes straight to 
 
 Production remains https://solvarium.yraveragehub.io.
 
+Desk sign-in trouble: read `docs/handoff/desk-signin.md` (account, private password file, no-mail reset, login limit).
+
 ## Trust ladder
 
 Prove a change before you ask a person to review it. The order is the code, then `npm run test:rules` and `npm run typecheck`, then `npm run test:cpm-props`, `npm run test:engine`, and `npm run test:ui-props`, then this file. P6 parity matters. Do not add filler copy. Copy a feature's behaviour, not a competitor's source. A commit on `main` needs an `Evidence:` line. Comment lines may not grow (`docs/rules/RULES.md`). Do not edit `docs/statecharts/`.
