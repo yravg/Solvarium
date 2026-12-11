@@ -1,5 +1,6 @@
 /* F207 Pipeline (option E). Theme tokens only (styles.css): no raw colours and no pixel font sizes (scripts/test-css-raw-ratchet.mjs). */
 .f207-overlay { position: fixed; inset: 0; z-index: 100; }
+html[data-phone="1"] .f207-overlay { z-index: 131; } /* a phone window sits at 126, its tab bar at 128 and menu button at 130 (phone.css) */
 .f207-root { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; background: var(--surface); color: var(--text); font-family: var(--font-sans); font-size: 0.82rem; outline: none; }
 .f207-placeholder { padding: 24px; display: grid; gap: 10px; justify-items: start; color: var(--muted); }
 .f207-root kbd { font-family: var(--font-mono); font-size: 0.68rem; border: 1px solid var(--line); border-radius: var(--radius-s); padding: 0 4px; color: var(--muted); background: var(--card); }
@@ -245,10 +246,14 @@
 .f207-tplsteps { margin: 0 0 4px; padding-left: 18px; font-size: 0.74rem; color: var(--text-2); }
 
 @media (max-width: 900px) {
+  .f207-bar { flex-wrap: wrap; height: auto; min-height: 46px; row-gap: 4px; padding: 4px 8px; }
   .f207-pin { display: none; }
-  .f207-pane { width: 280px; }
+  .f207-main { position: relative; }
+  .f207-pane { position: absolute; top: 0; right: 0; bottom: 0; z-index: 15; width: min(300px, 100%); box-shadow: var(--shadow-pop); }
   .f207-search { min-width: 0; }
-  .f207-search span, .f207-search kbd, .f207-chip span { display: none; }
+  .f207-search span, .f207-search kbd, .f207-chip > span:not(.f207-sample) { display: none; }
+  .f207-pop { max-width: min(380px, calc(100vw - 16px)); }
+  .f207-tools [data-testid="f207-pin-btn"] { display: none; }
 }
 .f207-pin-counts button { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--radius-s); padding: 4px 2px; background: var(--card); cursor: pointer; color: var(--text); font: inherit; }
 .f207-pin-counts button:hover { border-color: var(--warn-line); }
