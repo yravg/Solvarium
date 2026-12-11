@@ -358,6 +358,7 @@ jobs:
       - run: npm run test:ws-deck
       - run: npm run test:people-access
       - run: npm run test:skill-groups
+      - run: npm run test:ws-pipeline
       - run: npm run test:skills-server
       - run: npm run test:cli-models
       - run: npm run test:page-agent
