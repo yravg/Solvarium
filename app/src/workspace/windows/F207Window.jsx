@@ -26,7 +26,8 @@ function useData(api) { // the schedule the screen reads: the open project and i
   const project0 = api.project();
   const demo = !!(app.state && app.state.datasetKey === 'construction');
   const startISO = (app.state && app.state.startDate) || '2024-07-15';
-  return React.useMemo(() => {
+  const pk = typeof app.wsProjectKey === 'function' ? app.wsProjectKey() : ''; // the open project's own id: an edit (more activities, a new name) keeps its layout, marks and comments
+  const D = React.useMemo(() => {
     const E = (api.engine && api.engine()) || Engine;
     let project = project0, sample = demo;
     if (!project || !(project.activities || []).length) { project = E.buildConstruction(); sample = true; }
@@ -36,9 +37,9 @@ function useData(api) { // the schedule the screen reads: the open project and i
     try { health = runHealth(project, cpm) || []; } catch { health = []; }
     const facts = P.factsOf(project, cpm, { startISO, health, sample });
     const charts = P.chartsOf(project, cpm, facts, health);
-    const key = sample ? 'sample' : hashKey((project.name || '') + ':' + (project.activities || []).length);
-    return { E, project, cpm, health, facts, charts, sample, key };
+    return { E, project, cpm, health, facts, charts, sample };
   }, [project0, demo, startISO]);
+  return { ...D, key: D.sample ? 'sample' : pk ? 'p.' + pk : hashKey((D.project.name || '') + ':' + (D.project.activities || []).length) };
 }
 
 function Rows({ r, t }) { // what the card holds, as rows
@@ -57,10 +58,14 @@ function Rows({ r, t }) { // what the card holds, as rows
   );
 }
 
-export default function F207Window({ api, close }) {
+export default function F207Window({ api, close }) { // another project opened while the screen is open: start again with that project's own saved layout
+  const D = useData(api);
+  return <Pipeline key={D.key} api={api} close={close} D={D} />;
+}
+
+function Pipeline({ api, close, D }) {
   const t = api.t;
   const pf = React.useMemo(() => api.prefs('F207'), []);
-  const D = useData(api);
   const { project, cpm, facts, charts, key } = D;
   const user = api.app && api.app.wsUser ? api.app.wsUser() : 'local';
   const [mode, setModeS] = React.useState(() => P.cleanMode(pf.get('mode', readHomeDensity(typeof localStorage === 'undefined' ? null : localStorage, user) === 'desk' ? 'full' : 'simple')));
@@ -154,7 +159,7 @@ export default function F207Window({ api, close }) {
   const copy = (text) => { copyText(text); say(t('ws.pl.copied')); };
   const doUndo = () => { const r = P.undo(hist, snapState()); if (!r) return; setHist(r.h); setPos(r.snap.pos); setAdded(r.snap.added); say(t('ws.pl.undone')); };
   const doRedo = () => { const r = P.redo(hist, snapState()); if (!r) return; setHist(r.h); setPos(r.snap.pos); setAdded(r.snap.added); say(t('ws.pl.redone')); };
-  const tidyUp = () => { commitPos(P.tidy(g, pos)); setTimeout(fit, 0); };
+  const tidyUp = () => { const p = P.tidy(g, pos); commitPos(p); setView(P.fitView(p, sizeRef.current.w, sizeRef.current.h)); };
   const alignSel = (kind) => { commitPos(P.align(pos, sel, kind)); say(t(kind === 'dist' ? 'ws.pl.spaced' : 'ws.pl.aligned')); };
   const removeSel = (id0) => {
     const id = id0 || focusId;
@@ -190,7 +195,7 @@ export default function F207Window({ api, close }) {
     setPos(p0); setView(P.fitView(p0, sizeRef.current.w, sizeRef.current.h)); setPop(null);
     say(t('ws.pl.reset_done'));
   };
-  const setLayout = (l) => { setLayoutS(l); setSel([]); if (l === 'free') setTimeout(fit, 0); };
+  const setLayout = (l) => { setLayoutS(l); setSel([]); if (l === 'free') setView(P.fitView(pos, sizeRef.current.w, sizeRef.current.h)); };
 
   const run = (kind, upTo) => { // runs
     if (running) return;
@@ -264,6 +269,7 @@ export default function F207Window({ api, close }) {
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
     if (d && sel.length && layout === 'free') { own(); commitPos(P.nudge(pos, sel, d, snap)); }
   };
+  const keyRef = React.useRef(onKey); keyRef.current = onKey;
   const onRootDown = (e) => {
     if (!e.target.closest('[data-pop]')) setPop(null);
     if (!e.target.closest('.f207-ctx')) setCtx(null);
@@ -293,7 +299,7 @@ export default function F207Window({ api, close }) {
   const projName = facts.sample ? t('ws.pl.sample_name') : (facts.name || t('ws.pl.title'));
   const tabLabel = (id) => (id === 'pipe' ? t('ws.pl.tab_pipe', { name: projName }) : (N(id) || {}).l || id);
 
-  const SimpleFull = ({ testid }) => ( // pieces
+  const simpleFull = (testid) => ( // pieces
     <div className="f207-seg" role="group" aria-label={t('ws.pl.mode_group')} data-f207="mode">
       <button type="button" className={mode === 'simple' ? 'on' : ''} aria-pressed={mode === 'simple'} onClick={() => setMode('simple')} data-testid={testid + '-simple'}>{t('ws.pl.simple')}</button>
       <button type="button" className={mode === 'full' ? 'on' : ''} aria-pressed={mode === 'full'} onClick={() => setMode('full')} data-testid={testid + '-full'}>{t('ws.pl.full')}</button>
@@ -547,7 +553,7 @@ export default function F207Window({ api, close }) {
         <header className="f207-bar" data-testid="f207-bar" data-f207="bar">
           <span className="f207-mark" aria-hidden="true"><Icon d="M2 4h4v3H2zM10 9h4v3h-4zM6 5.5h2v5h2" /></span>
           {chip}
-          <SimpleFull testid="f207-mode" />
+          {simpleFull('f207-mode')}
           {backFwd}
           {search}
           <span className="f207-grow" />
@@ -561,7 +567,7 @@ export default function F207Window({ api, close }) {
       ) : (
         <header className="f207-bar full" data-testid="f207-bar" data-f207="bar">
           {chip}
-          <SimpleFull testid="f207-mode" />
+          {simpleFull('f207-mode')}
           {backFwd}
           {search}
           <span className="f207-grow" />
@@ -680,7 +686,9 @@ export default function F207Window({ api, close }) {
     document.body.appendChild(host);
     const prev = document.activeElement;
     setTimeout(() => { if (root.current) root.current.focus(); }, 0);
-    return () => { if (host.parentNode) host.parentNode.removeChild(host); if (prev && prev.focus && document.contains(prev)) prev.focus(); };
+    const stray = (e) => { if (root.current && (!e.target || e.target === document.body)) { e.stopPropagation(); root.current.focus(); keyRef.current(e); } }; // focus fell to the page (a menu item closed): the key is still the overlay's
+    window.addEventListener('keydown', stray, true);
+    return () => { window.removeEventListener('keydown', stray, true); if (host.parentNode) host.parentNode.removeChild(host); if (prev && prev.focus && document.contains(prev)) prev.focus(); };
   }, [mode, host]);
   if (mode === 'simple' && host) {
     return (

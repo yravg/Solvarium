@@ -4,7 +4,7 @@ export function ChartSvg({ ch, w = 160, h = 72, big = false, t, testid }) { // a
   if (!ch) return null;
   const pad = big ? { l: 40, r: 14, t: 16, b: 30 } : { l: 2, r: 2, t: 4, b: 4 };
   const iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
-  const lab = (x, y, s, cls = 'f207-ch-lab', anchor = 'middle') => <text x={x} y={y} className={cls} textAnchor={anchor}>{s}</text>;
+  const lab = (x, y, s, cls = 'f207-ch-lab', anchor = 'middle', key) => <text key={key} x={x} y={y} className={cls} textAnchor={anchor}>{s}</text>;
   let body = null;
   if (ch.t === 'hist' || ch.t === 'mc') {
     const vals = ch.vals || [], max = Math.max(1, ...vals, ch.limit || 0), bw = iw / Math.max(1, vals.length);
@@ -26,7 +26,7 @@ export function ChartSvg({ ch, w = 160, h = 72, big = false, t, testid }) { // a
             </g>
           );
         })}
-        {big ? vals.map((v, i) => lab(pad.l + i * bw + bw / 2, h - 16, ch.cats[i])) : null}
+        {big ? vals.map((v, i) => lab(pad.l + i * bw + bw / 2, h - 16, ch.cats[i], undefined, undefined, i)) : null}
         {big ? lab(pad.l - 6, pad.t + 8, String(max), 'f207-ch-lab', 'end') : null}
       </g>
     );
@@ -40,7 +40,7 @@ export function ChartSvg({ ch, w = 160, h = 72, big = false, t, testid }) { // a
         <path d={d} className="f207-ch-line" />
         {mx != null ? <line x1={mx} x2={mx} y1={pad.t} y2={pad.t + ih} className="f207-ch-mark" /> : null}
         {mx != null && big ? lab(mx, pad.t + 10, t('ws.pl.data_mark'), 'f207-ch-lab mk') : null}
-        {big ? vals.map((v, i) => (i % Math.ceil(vals.length / 12) === 0 ? lab(pt(v, i)[0], h - 16, ch.cats[i]) : null)) : null}
+        {big ? vals.map((v, i) => (i % Math.ceil(vals.length / 12) === 0 ? lab(pt(v, i)[0], h - 16, ch.cats[i], undefined, undefined, i) : null)) : null}
         {big ? lab(pad.l - 6, pad.t + 8, max + ' ' + (ch.ylab || ''), 'f207-ch-lab', 'end') : null}
       </g>
     );
