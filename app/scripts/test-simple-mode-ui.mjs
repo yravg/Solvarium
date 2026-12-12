@@ -144,6 +144,29 @@ try {
     await pg.waitForSelector(T('level-airl'), { timeout: 20000 });
     check(!(await pg.$(T('simple-root'))), tag + ' Ctrl+Shift+M returns to Full');
 
+    // #37 Pipeline (F207) together with the app-wide switch
+    const openPl = () => pg.evaluate(() => window.dispatchEvent(new CustomEvent('airl-ws-open', { detail: { id: 'F207' } })));
+    await pg.waitForSelector(T('ws-host'), { state: 'attached', timeout: 30000 });
+    await openPl();
+    await pg.waitForSelector(T('f207'), { state: 'attached', timeout: 60000 });
+    await pg.waitForFunction(() => document.querySelectorAll('[data-testid^="f207-card"]').length > 5, null, { timeout: 30000 });
+    const pl = () => pg.evaluate(() => ({ mode: document.querySelector('[data-testid="f207"]')?.dataset.mode || null, overlay: !!document.querySelector('.f207-overlay'), simple: !!document.querySelector('[data-testid="simple-root"]'), cards: document.querySelectorAll('[data-testid^="f207-card"]').length }));
+    const p0 = await pl();
+    check(!p0.simple && p0.cards > 5 && (await fits(pg)).ok, tag + ' Pipeline F207 opens in Full with ' + p0.cards + ' cards, no overflow', p0);
+    await pg.keyboard.press('Control+Shift+M');
+    await pg.waitForSelector(T('simple-root'), { timeout: 20000 });
+    const p1 = await pl();
+    check(p1.simple && !p1.overlay, tag + ' Ctrl+Shift+M from the Pipeline goes to app Simple, no overlay left', p1);
+    await openPl();
+    await pg.waitForSelector(T('f207'), { state: 'attached', timeout: 30000 });
+    await pg.waitForFunction(() => document.querySelectorAll('[data-testid^="f207-card"]').length > 5, null, { timeout: 30000 });
+    const p2 = await pl();
+    check(!p2.simple && p2.cards > 5, tag + ' opening the Pipeline from app Simple shows it in Full', p2);
+    await pg.keyboard.press('Control+Shift+M');
+    await pg.waitForSelector(T('simple-root'), { timeout: 20000 });
+    await pg.keyboard.press('Control+Shift+M');
+    await pg.waitForSelector(T('level-airl'), { timeout: 20000 });
+
     check(errs.length === 0, tag + ' 0 page errors', errs);
     await ctx.close();
   }
