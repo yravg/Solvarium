@@ -3,6 +3,7 @@ import { tr } from '../../i18n/index.js';
 import { G } from '../../workspace/shell/glyphs.jsx';
 import SimpleSwitch from '../../workspace/shell/SimpleSwitch.jsx';
 import * as SM from '../../workspace/logic/simpleMode.js';
+import { OPEN_EVENT } from '../../workspace/open.js';
 import { DashboardTab, DataTab, ValidationTab } from '../tabs.lazy.js';
 import AnalysisShell from '../analysis/Shell.jsx';
 import SimpleChat, { SimpleRefs } from './SimpleChat.jsx';
@@ -39,9 +40,11 @@ function NewTab({ app }) {
 
 export default function SimpleShell({ app, v }) {
   const s = app.state.simple, tab = SM.activeTab(s), held = tab && SM.heldByAgent(s, tab.id);
-  const seq = useRef((app.state.ws || {}).seq || 0);
+  const wsTick = (ws) => ((ws && ws.seq) || 0) + ((ws && ws.z) || 0); // a window opened (seq) or an open one brought forward (z): show it in Full
+  const seq = useRef(wsTick(app.state.ws));
   useEffect(() => { app.simpleSync(); }, [s.active]);
-  useEffect(() => { const n = (app.state.ws || {}).seq || 0; if (n > seq.current) app.simpleSet(false); seq.current = n; }, [(app.state.ws || {}).seq]);
+  useEffect(() => { const onOpen = (e) => { const d = e.detail || {}; if (d.id && app.wsOpen) { app.simpleSet(false); app.wsOpen(d.id, d.props); } }; window.addEventListener(OPEN_EVENT, onOpen); return () => window.removeEventListener(OPEN_EVENT, onOpen); }, []); // WindowHost owns this event in Full; Simple has no window layer, so a request opens the screen in Full
+  useEffect(() => { const n = wsTick(app.state.ws); if (n > seq.current) app.simpleSet(false); seq.current = n; }, [wsTick(app.state.ws)]);
   const undoOn = s.undo && !!app._undo && tab && tab.kind === 'gantt';
   return (
     <div className="app-root sm-root" data-testid="simple-root">
