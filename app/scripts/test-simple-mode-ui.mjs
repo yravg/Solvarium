@@ -144,6 +144,28 @@ try {
     await pg.waitForSelector(T('level-airl'), { timeout: 20000 });
     check(!(await pg.$(T('simple-root'))), tag + ' Ctrl+Shift+M returns to Full');
 
+    // #37 Pipeline as a Simple tab (embedded: in place, no own Simple | Full), Open in Full = the F207 window with its own switch
+    await pg.keyboard.press('Control+Shift+M');
+    await pg.waitForSelector(T('simple-root'), { timeout: 20000 });
+    await pg.click(T('simple-tab-new'));
+    await pg.click(T('simple-open-pipeline'));
+    await pg.waitForSelector(T('f207'), { state: 'attached', timeout: 60000 });
+    await pg.waitForFunction(() => document.querySelectorAll('[data-testid^="f207-card"]').length > 5, null, { timeout: 30000 });
+    const pe = await pg.evaluate(() => ({ inView: !!document.querySelector('[data-testid="simple-view"] [data-testid="f207"]'), mode: document.querySelector('[data-testid="f207"]').dataset.mode, overlay: !!document.querySelector('.f207-overlay'), own: !!document.querySelector('[data-testid="f207-mode-simple"]'), cards: document.querySelectorAll('[data-testid^="f207-card"]').length }));
+    check(pe.inView && pe.mode === 'full' && !pe.overlay && !pe.own && pe.cards > 5, tag + ' Pipeline tab: ' + pe.cards + ' cards in the tab, no overlay, no second Simple | Full', pe);
+    const pv = await rect(pg, 'simple-view'), pr = await rect(pg, 'f207');
+    check(pr.x >= pv.x - 1 && pr.r <= pv.r + 1 && (await fits(pg)).ok, tag + ' Pipeline fits inside the tab, no overflow', { pv, pr });
+    await pg.click(T('simple-open-full'));
+    await pg.waitForSelector(T('ws-host'), { state: 'attached', timeout: 30000 });
+    await pg.waitForFunction(() => !document.querySelector('[data-testid="simple-root"]') && document.querySelectorAll('[data-testid^="f207-card"]').length > 5, null, { timeout: 30000 });
+    check(!!(await pg.$(T('f207-mode-simple'))) || !!(await pg.$('.f207-overlay')), tag + ' Open in Full on the Pipeline tab opens the F207 window with its own switch');
+    await pg.evaluate(() => { const b = document.querySelector('[data-testid="f207-mode-full"]'); if (b) b.click(); });
+    await pg.keyboard.press('Control+Shift+M');
+    await pg.waitForSelector(T('simple-root'), { timeout: 20000 });
+    await pg.click(T('simple-tab-close-pipeline'));
+    await pg.keyboard.press('Control+Shift+M');
+    await pg.waitForSelector(T('level-airl'), { timeout: 20000 });
+
     // #37 Pipeline (F207) together with the app-wide switch
     const openPl = () => pg.evaluate(() => window.dispatchEvent(new CustomEvent('airl-ws-open', { detail: { id: 'F207' } })));
     await pg.waitForSelector(T('ws-host'), { state: 'attached', timeout: 30000 });
