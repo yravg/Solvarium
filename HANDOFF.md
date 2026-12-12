@@ -266,3 +266,8 @@ A post every day, built in a Sunday batch by an agent team (strategist, builders
 - Merged to main: Home parity pass (a0a71808a, 09945c118, 745e31325), CLP-SEC-LOCAL 3392c5d9c, CLP-SEC-AI 7ac09f76e, CLP-MCP dcb263e75, CLP-PHONE 1b73b51bd, CLP-HEADER-DARK 2eb04f571, CLP-FEEDBACK 4a8e44672 + a84db8183.
 - Verified per commit (Evidence lines): test:rules, typecheck, test:dead, design tokens, ci-suites, whatsnew, build green on every slice; server-rs parity 1340 steps 0 failed; browser suites phone 66/0, home-od 63/63, home-chat 80/80, feedback 15/0, header/dark 57 pass 2 label-wording fails.
 - Open: wave 2 and owner defaults in docs/handoff/clausarium-week-port.md; F204 detail in docs/handoff/feedback-inbox.md.
+
+## 2026-12-12 — Simple mode (draft PR, branch feat/simple-mode)
+
+- Built: Simple | Full switch after the Mode button (Ctrl+Shift+M), chat left with tabs right, Open in Full per tab, references panel, Take over / Hand back, Skedy's levelling as a Now ↔ Levelled tab (Apply, Reject, Undo on the Gantt tab), new screen F207. Full is unchanged apart from the switch.
+- Verified: `test:simple-mode` 41/41, `test:simple-mode-ui` at 1440 and 1024 (0 page errors, 0 horizontal overflow), test:rules, typecheck, build. Detail, open items and the red suites shared with main: docs/handoff/simple-mode.md.

@@ -21,6 +21,11 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'simple-mode-2026-12-12', date: '2026-12-12', title: 'Simple mode', entries: [
+    gap(e('SIMPLE-01', 'new', 'Simple mode: chat and tabs', 'Switch between Simple and Full in the top bar, or press Ctrl+Shift+M. Simple puts Skedy\'s chat on the left and your views in tabs on the right; every tab opens in Full. When Skedy levels resources, a Now ↔ Levelled tab shows both plans side by side: Apply or Reject it, and Undo from the Gantt tab.',
+      t('gantt', 'simple-switch', 'Simple or Full: the Simple side gives you the chat and tabs.'),
+      s('F207', null, 'Skedy\'s levelling proposal beside the schedule in force.')), 'Tabs other than the default ones are not remembered across a reload.'),
+  ] },
   { id: 'clausarium-week2-2026-12-05', date: '2026-12-05', title: 'Do it, People & Access, skills, mentions and model choice', entries: [
     e('CLP-CLI-MENU', 'new', 'Click a menu option in the CLI terminal', 'A Claude Code or Codex menu in the Home CLI Terminal shows as buttons; a click sends that option to the session.',
       t('home', 'hct-menu-opt', 'When the CLI asks a question with numbered options, click the option.')),
