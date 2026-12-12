@@ -6,6 +6,7 @@ export const KINDS = { // Simple mode (owner, 2026-12-12): chat on the left, bro
   dash: { label: 'ws.simple.k_dash', icon: 'p6:chart-view', full: { tab: 'dash' } },
   data: { label: 'ws.simple.k_data', icon: 'p6:table', full: { tab: 'data' } },
   checks: { label: 'ws.simple.k_checks', icon: 'p6:checker', full: { tab: 'valid' } },
+  pipeline: { label: 'ws.simple.k_pipeline', icon: 'flow', full: { window: 'F207' } },
   compare: { label: 'ws.simple.k_compare', icon: 'p6:sched-compare', full: { window: 'F208' } },
 };
 export const OPENABLE = Object.keys(KINDS).filter(k => k !== 'compare');

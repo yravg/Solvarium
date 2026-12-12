@@ -22,7 +22,7 @@ const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still 
 
 export const RELEASES = [
   { id: 'simple-mode-2026-12-12', date: '2026-12-12', title: 'Simple mode', entries: [
-    gap(e('SIMPLE-01', 'new', 'Simple mode: chat and tabs', 'Switch between Simple and Full in the top bar, or press Ctrl+Shift+M. Simple puts Skedy\'s chat on the left and your views in tabs on the right; every tab opens in Full. When Skedy levels resources, a Now ↔ Levelled tab shows both plans side by side: Apply or Reject it, and Undo from the Gantt tab.',
+    gap(e('SIMPLE-01', 'new', 'Simple mode: chat and tabs', 'Switch between Simple and Full in the top bar, or press Ctrl+Shift+M. Simple puts Skedy\'s chat on the left and your views in tabs on the right, the Pipeline among them; every tab opens in Full. When Skedy levels resources, a Now ↔ Levelled tab shows both plans side by side: Apply or Reject it, and Undo from the Gantt tab.',
       t('gantt', 'simple-switch', 'Simple or Full: the Simple side gives you the chat and tabs.'),
       s('F208', null, 'Skedy\'s levelling proposal beside the schedule in force.')), 'Tabs other than the default ones are not remembered across a reload.'),
   ] },

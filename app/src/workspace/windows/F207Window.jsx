@@ -58,18 +58,18 @@ function Rows({ r, t }) { // what the card holds, as rows
   );
 }
 
-export default function F207Window({ api, close }) { // another project opened while the screen is open: start again with that project's own saved layout
+export default function F207Window({ api, close, embed = false }) { // another project opened while the screen is open: start again with that project's own saved layout
   const D = useData(api);
-  return <Pipeline key={D.key} api={api} close={close} D={D} />;
+  return <Pipeline key={D.key} api={api} close={close} D={D} embed={embed} />; // embed: the app's Simple mode tab (views/simple), in place with no own Simple | Full
 }
 
-function Pipeline({ api, close, D }) {
+function Pipeline({ api, close, D, embed }) {
   const t = api.t;
   const pf = React.useMemo(() => api.prefs('F207'), []);
   const { project, cpm, facts, charts, key } = D;
   const user = api.app && api.app.wsUser ? api.app.wsUser() : 'local';
-  const [mode, setModeS] = React.useState(() => P.cleanMode(pf.get('mode', readHomeDensity(typeof localStorage === 'undefined' ? null : localStorage, user) === 'desk' ? 'full' : 'simple')));
-  const setMode = (m) => { setModeS(m); pf.set('mode', m); };
+  const [mode, setModeS] = React.useState(() => embed ? 'full' : P.cleanMode(pf.get('mode', readHomeDensity(typeof localStorage === 'undefined' ? null : localStorage, user) === 'desk' ? 'full' : 'simple')));
+  const setMode = (m) => { if (embed) return; setModeS(m); pf.set('mode', m); };
 
   const saved0 = React.useMemo(() => pf.get('st.' + key, {}), [key]); // what this project keeps: layout, zoom, Free / Lanes, snap, review marks, comments, added cards
   const [added, setAdded] = React.useState(() => P.cleanSaved(saved0, []).added || { n: [], e: [], t: [] });
@@ -319,9 +319,9 @@ function Pipeline({ api, close, D }) {
           <div>{t('ws.pl.proj_acts', { n: facts.acts, wd: facts.makespanWd, finish: P.fmtDay(facts.finishISO) })}</div>
           {facts.sample ? <p className="f207-muted">{t('ws.pl.sample_tip')}</p> : null}
           <div className="f207-muted">{t('ws.pl.cpm_note')}</div>
-          <button type="button" className="f207-mi" onClick={() => { setMode(mode === 'simple' ? 'full' : 'simple'); setPop(null); }} data-testid="f207-chip-mode">
+          {embed ? null : <button type="button" className="f207-mi" onClick={() => { setMode(mode === 'simple' ? 'full' : 'simple'); setPop(null); }} data-testid="f207-chip-mode">
             <b>{mode === 'simple' ? t('ws.pl.open_full') : t('ws.pl.simple')}</b>{mode === 'simple' ? <span>{t('ws.pl.open_full_sub')}</span> : null}
-          </button>
+          </button>}
           <button type="button" className="f207-mi" onClick={resetLayout} data-testid="f207-reset"><b>{t('ws.pl.reset')}</b><span>{t('ws.pl.reset_sub')}</span></button>
         </div>
       ) : null}
@@ -567,7 +567,7 @@ function Pipeline({ api, close, D }) {
       ) : (
         <header className="f207-bar full" data-testid="f207-bar" data-f207="bar">
           {chip}
-          {simpleFull('f207-mode')}
+          {embed ? null : simpleFull('f207-mode')}
           {backFwd}
           {search}
           <span className="f207-grow" />
