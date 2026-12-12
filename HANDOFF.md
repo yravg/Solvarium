@@ -269,5 +269,5 @@ A post every day, built in a Sunday batch by an agent team (strategist, builders
 
 ## 2026-12-12 — Simple mode (draft PR, branch feat/simple-mode)
 
-- Built: Simple | Full switch after the Mode button (Ctrl+Shift+M), chat left with tabs right, Open in Full per tab, references panel, Take over / Hand back, Skedy's levelling as a Now ↔ Levelled tab (Apply, Reject, Undo on the Gantt tab), new screen F207. Full is unchanged apart from the switch.
+- Built: Simple | Full switch after the Mode button (Ctrl+Shift+M), chat left with tabs right, Open in Full per tab, references panel, Take over / Hand back, Skedy's levelling as a Now ↔ Levelled tab (Apply, Reject, Undo on the Gantt tab), new screen F208. Full is unchanged apart from the switch.
 - Verified: `test:simple-mode` 41/41, `test:simple-mode-ui` at 1440 and 1024 (0 page errors, 0 horizontal overflow), test:rules, typecheck, build. Detail, open items and the red suites shared with main: docs/handoff/simple-mode.md.

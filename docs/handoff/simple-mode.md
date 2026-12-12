@@ -21,7 +21,7 @@ Browser: SOLV_API_URL=http://127.0.0.1:9 npx vite --port 33071 --strictPort --ho
 - Source chips under an answer open and close the references panel on the right.
 - Levelling from the chat in Simple mode is a proposal: `state/agent.js` calls `simpleLevelPropose` instead of committing, and a Now ↔ Levelled tab opens next to the others with both plans side by side. Apply commits through the same `agentLevelCommit` the Full chat uses, with an undo step, closes the tab and shows the Gantt tab with an Undo button. Reject closes it and changes nothing. A proposal on a schedule that changed since is refused (stale), and a viewer cannot apply.
 - A tab Skedy opened is held by Skedy ("Skedy is acting in this tab"); Take over gives it to the user (and stops a running turn), Hand back returns it.
-- Open in Full on Now ↔ Levelled opens the new screen F207 (`features/F207.js`, `windows/F207Window.jsx`, locked in `app/scripts/fid-lock.json`), the same view with Apply / Reject.
+- Open in Full on Now ↔ Levelled opens the new screen F208 (`features/F208.js`, `windows/F208Window.jsx`, locked in `app/scripts/fid-lock.json`), the same view with Apply / Reject.
 - If something in Simple opens a floating window (`wsOpen`), Simple switches to Full so the window shows; Simple does not draw the window layer.
 
 ## Status
@@ -34,13 +34,15 @@ Browser: SOLV_API_URL=http://127.0.0.1:9 npx vite --port 33071 --strictPort --ho
 | References panel from source chips | done | UI test |
 | Take over / Hand back | done | UI test |
 | Now ↔ Levelled, Apply, Reject, Undo | done | UI test on Riverside Depot: finish 20-Nov-24 → 10-Dec-24 → Undo 20-Nov-24 |
-| F207 in Full | done | UI test, `test:fid-lock`, `test:workspace`, `test:registry` |
+| F208 in Full | done | UI test, `test:fid-lock`, `test:workspace`, `test:registry` |
 
 ## Open, with a recommendation
 
 - Only levelling from the chat opens a comparison tab. Other Skedy edits keep their Apply / Reject buttons in the Simple chat. Recommendation: route `q:optimize` the same way next.
 - Open tabs are not remembered across a reload; only Simple or Full is. Recommendation: keep it so until the owner asks.
 - `app/package.json`, `app/scripts/ci-suites.mjs`, `.github/workflows/test.yml`, `whatsNew.js`, `fid-lock.json`, `docs/registry/` were edited here while a stale coord claim of `claus-w2-lead` holds them (coordinator approved, 2026-12-12). This branch may need a rebase if that branch lands first.
+
+- F207 is taken by draft PR #37 (`claude/option-e-pipeline-canvas`, "Pipeline"), so this screen is F208. If #37 is dropped, F207 stays unused: numbers are never reused or filled.
 
 ## Known failures (not from this branch: same failing checks on origin/main 69b51b4a1)
 
