@@ -1,4 +1,5 @@
 import { finishDayOf } from '../../util/finishDay.js'; // F207 Pipeline (option E): the schedule's inputs, engine runs, checks and views as cards flowing into one report. Pure (no React, no DOM; node-tested by scripts/test-ws-pipeline.mjs): facts and charts from the project and its CPM (engine.js is trusted math, called only), the graph, the run model (bypass > failed > todo > changed > stale > skip > done; pattern of Transformlite 0.1.0, Apache 2.0, no code copied), canvas geometry, undo, filters, search, tabs, what is kept, the report.
+import { csvCell } from '../../util/csv.js';
 
 export const STAGES = ['sources', 'rules', 'runs', 'checks', 'views', 'report'];
 export const RUN_STATES = ['done', 'changed', 'stale', 'todo', 'failed', 'skip', 'bypass', 'warn'];
@@ -446,7 +447,6 @@ export function reportHtml(rep, g, label) { // the report as one self-contained 
   const body = rep.secs.map(([h, txt, ids]) => `<section><h2>${esc(h)}</h2><p>${esc(txt)}</p><p class="src">${ids.map((i) => esc(N(i))).join(' · ')}</p></section>`).join('');
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(rep.title)}</title><style>body{font:14px/1.45 system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px}h1{font-size:20px}h2{font-size:15px;margin:16px 0 4px}.src{color:#667;font-size:12px}.note{background:#fff4e5;border:1px solid #f1d6a8;padding:8px 10px;border-radius:6px}</style></head><body><h1>${esc(rep.title)}</h1><p>${esc(rep.run)}${rep.sample ? ' · ' + esc(label) : ''}</p>${rep.gap ? `<p class="note">${esc(rep.gap)}</p>` : ''}${rep.bypassed ? `<p class="note">${esc(rep.bypassed)}</p>` : ''}${body}</body></html>`;
 }
-const csvCell = (v) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 export function traceCsv(g, rs, head) { // every card with its stage, state, what it comes from and what it feeds
   const rows = g.nodes.map((n) => [n.id, g.stages[n.st], n.l, n.s || '', badge(g, rs, n), g.edges.filter((e) => e[1] === n.id).map((e) => e[0]).join(' '), g.edges.filter((e) => e[0] === n.id).map((e) => e[1]).join(' ')]);
   return [head, ...rows].map((r) => r.map(csvCell).join(',')).join('\n') + '\n';
