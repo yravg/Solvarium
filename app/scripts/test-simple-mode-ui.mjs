@@ -125,16 +125,16 @@ try {
     await pg.waitForFunction((f) => (document.querySelector('[data-testid="gantt-foot"]')?.textContent || '').includes(f), finish0, { timeout: 10000 }).catch(() => {});
     check(await finishText(pg) === finish0 && !(await pg.$(T('simple-undo'))), tag + ' Undo restores finish ' + finish0, await finishText(pg));
 
-    // the proposal tab in Full is screen F207
+    // the proposal tab in Full is screen F208
     await level(pg);
     await pg.click(T('simple-open-full'));
-    await pg.waitForSelector(T('f207'), { timeout: 20000 });
-    check(!(await pg.$(T('simple-root'))) && !!(await pg.$(T('simple-apply'))), tag + ' Open in Full on Now <-> Levelled opens window F207 with Apply / Reject');
-    check((await fits(pg)).ok, tag + ' Full with F207 has no horizontal overflow', await fits(pg));
+    await pg.waitForSelector(T('f208'), { timeout: 20000 });
+    check(!(await pg.$(T('simple-root'))) && !!(await pg.$(T('simple-apply'))), tag + ' Open in Full on Now <-> Levelled opens window F208 with Apply / Reject');
+    check((await fits(pg)).ok, tag + ' Full with F208 has no horizontal overflow', await fits(pg));
     await pg.click(T('simple-reject'));
     await pg.keyboard.press('Control+Shift+M');
     await pg.waitForSelector(T('simple-root'), { timeout: 20000 });
-    check(!(await pg.$(T('simple-tab-btn-compare'))), tag + ' Reject in F207 also closes the Simple tab');
+    check(!(await pg.$(T('simple-tab-btn-compare'))), tag + ' Reject in F208 also closes the Simple tab');
 
     // the choice is remembered across a reload
     await pg.reload({ waitUntil: 'load' });

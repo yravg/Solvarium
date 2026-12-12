@@ -50,7 +50,7 @@ ok(SM.sanitize(null).on === false && SM.sanitize('x').tabs.length === 3, 'saniti
 ok(JSON.stringify(SM.appStateFor('res', { zoom: 'week' })) === '{"tab":"gantt","gantt":{"zoom":"week","view":"res"}}', 'Resources = Full Gantt in its resource view');
 ok(SM.appStateFor('gantt').gantt.view === 'act' && SM.appStateFor('timeline').gantt.view === 'tl', 'Gantt and Timeline views');
 ok(SM.appStateFor('reports').tab === 'reports' && SM.appStateFor('dash').tab === 'dash' && SM.appStateFor('data').tab === 'data' && SM.appStateFor('checks').tab === 'valid', 'Reports, Dashboard, Data, Checks');
-ok(SM.fullTarget('compare').window === 'F207' && SM.appStateFor('compare') === null, 'Now <-> Levelled opens F207 in Full');
+ok(SM.fullTarget('compare').window === 'F208' && SM.appStateFor('compare') === null, 'Now <-> Levelled opens F208 in Full');
 ok(Object.keys(SM.KINDS).every(k => SM.fullTarget(k).tab || SM.fullTarget(k).window), 'every kind has a Full target');
 
 // compare rows
@@ -97,7 +97,7 @@ t.simpleActivate('res'); ok(t.state.tab === 'gantt' && t.state.gantt.view === 'r
 t.wsOpen = (id) => { t.opened = id; };
 t.simpleOpenFull('res'); ok(t.state.simple.on === false && t.state.tab === 'gantt' && t.state.gantt.view === 'res', 'Open in Full keeps the same view');
 t.simpleSet(true); t.simpleLevelPropose(res, cur, 9); t.simpleOpenFull('compare');
-ok(t.state.simple.on === false && t.opened === 'F207' && t.simpleLevel() !== null, 'Open in Full on Now <-> Levelled opens F207 and keeps the proposal');
+ok(t.state.simple.on === false && t.opened === 'F208' && t.simpleLevel() !== null, 'Open in Full on Now <-> Levelled opens F208 and keeps the proposal');
 ok(t.simpleToggle() === true && t.state.simple.on === true && t.simpleToggle() === false, 'the shortcut action flips Simple and Full');
 
 console.log(fail ? fail + ' failed, ' + pass + ' passed' : 'all ' + pass + ' passed');

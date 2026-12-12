@@ -10428,13 +10428,13 @@
      "basis": "G36: site-plan whiteboard, upload PNG JPG SVG PDF with lock, blocks with shape text snap, ties, sequence, colour and days, timelapse (open plan or one Explore solution), blocks from WBS, activity code, a custom field or the PDF's own markups (square, polygon, ink, free text), group, filter and Gantt rows by block"
   },
   {
-   "id": "F207",
+   "id": "F208",
    "kind": "window",
    "title": "Now vs Levelled",
    "area": "workspace",
    "code": [
-    "app/src/workspace/features/F207.js",
-    "app/src/workspace/windows/F207Window.jsx",
+    "app/src/workspace/features/F208.js",
+    "app/src/workspace/windows/F208Window.jsx",
     "app/src/views/simple/SimpleCompare.jsx",
     "app/src/views/simple/SimpleShell.jsx",
     "app/src/views/simple/SimpleChat.jsx",
@@ -10449,7 +10449,7 @@
     "test:fid-lock",
     "test:workspace"
    ],
-   "windowId": "F207",
+   "windowId": "F208",
    "gaps": [
     "only levelling from the chat opens it; other Skedy edits keep the Accept / Reject buttons in the chat",
     "Simple mode tabs are not remembered across a reload (only Simple or Full is)"
