@@ -25,7 +25,7 @@ function Plan({ title, rows, which, span, testid }) {
   );
 }
 
-export default function SimpleCompare({ app }) {
+export default function SimpleCompare({ app, onDone = null }) {
   const L = app.simpleLevel ? app.simpleLevel() : null, c = app.state.simple && app.state.simple.compare;
   if (!L || !c) return <div className="sm-empty" data-testid="simple-compare-none">{tr('ws.simple.none')}</div>;
   const stale = app.simpleLevelStale();
@@ -39,8 +39,8 @@ export default function SimpleCompare({ app }) {
         {kpi(tr('ws.simple.over'), c.overNow, c.overLev, 'simple-compare-over')}
         <div className="sm-kpi" data-testid="simple-compare-moved"><span className="sm-kpi-l">{tr('ws.simple.moved')}</span><span className="sm-kpi-v strong">{c.moved}</span></div>
         <span className="sm-spacer" />
-        <button type="button" className="sm-btn" data-testid="simple-reject" onClick={() => app.simpleLevelReject()}>{tr('ws.simple.reject')}</button>
-        <button type="button" className="sm-btn primary" data-testid="simple-apply" disabled={stale} onClick={() => app.simpleLevelApply()}>{tr('ws.simple.apply')}</button>
+        <button type="button" className="sm-btn" data-testid="simple-reject" onClick={() => { app.simpleLevelReject(); if (onDone) onDone(); }}>{tr('ws.simple.reject')}</button>
+        <button type="button" className="sm-btn primary" data-testid="simple-apply" disabled={stale} onClick={() => { if (app.simpleLevelApply() && onDone) onDone(); }}>{tr('ws.simple.apply')}</button>
       </div>
       {stale ? <p className="sm-warn" role="alert" data-testid="simple-compare-stale">{tr('ws.simple.stale')}</p> : null}
       <div className="sm-plans">

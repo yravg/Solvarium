@@ -28,8 +28,8 @@ Browser: SOLV_API_URL=http://127.0.0.1:9 npx vite --port 33071 --strictPort --ho
 
 Owner choice: combine #37 (`claude/option-e-pipeline-canvas`) into this branch, #38 as base. #37's commits 2d4f69e89 and 7a90aad4a are merged unchanged (merge 2817b2e06).
 
-- Two Simple | Full switches met: the app-wide one (this branch) and #37's own one inside the Pipeline window (overlay vs window, first mode from Home's density). The coordinator stopped without answering, so the worker chose option C: in app Simple the Pipeline is a tab (+ menu, `pipeline` kind), drawn in place with no overlay and no second switch (`embed` prop on `F207Window`); Open in Full opens the F207 window, which keeps #37's own switch. Options A (both as they are) and B (one switch, remove #37's overlay) remain open for the owner.
-- Changed in #37's files: `F207Window.jsx` gains the `embed` prop (16 lines; the window path is unchanged); `logic/pipeline.js` uses the shared `csvCell` from `util/csv.js` (test:shared-utils).
+- Owner decision (2026-12-12): option B, one app-wide switch. In app Simple the Pipeline (F207) is a tab (+ menu); in app Full it is a normal workspace window (float, drag, resize, dock, favourite star, `r=F207` link). #37's in-window Simple | Full switch, its full-screen overlay and placeholder, the chip's mode item, the Home-density default, `cleanMode` and its test, 8 strings and their styles are removed; the window deletes the old `airl.ws.F207.mode` key once (a user who stored it is not stuck). An earlier interim option C (Pipeline tab plus #37's own switch in Full, commit 2656e0470) is superseded.
+- Changed in #37's files: `F207Window.jsx` (one layout, no overlay, no own switch; removes the old stored mode key), `f207.css`, `i18n/ws/pipeline.js`, `logic/pipeline.js` (no `cleanMode`; shared `csvCell` from `util/csv.js`), `features/F207.js` comment, `QuickCore.jsx` back to main's overlay line, `test-ws-pipeline.mjs` (cleanMode check dropped), What's new text. F208 now closes its window after Apply or Reject.
 - Fixed on this side: a screen opened from outside the app (`airl-ws-open`) while in Simple was dropped, because only WindowHost listens; the Simple shell now switches to Full and opens it.
 
 ## Status
@@ -42,7 +42,7 @@ Owner choice: combine #37 (`claude/option-e-pipeline-canvas`) into this branch, 
 | References panel from source chips | done | UI test |
 | Take over / Hand back | done | UI test |
 | Now ↔ Levelled, Apply, Reject, Undo | done | UI test on Riverside Depot: finish 20-Nov-24 → 10-Dec-24 → Undo 20-Nov-24 |
-| Pipeline (F207) as a Simple tab, Open in Full = F207 window | done | UI test: 19 cards in the tab, no overlay, one switch |
+| Pipeline (F207): tab in Simple, normal window in Full, one switch | done | UI test at 1440 and 1024: 19 cards in the tab; F207 window with favourite star, r=F207, floats, drags, resizes, docks; exactly one Simple / Full switch in both modes |
 | F208 in Full | done | UI test, `test:fid-lock`, `test:workspace`, `test:registry` |
 
 ## Open, with a recommendation

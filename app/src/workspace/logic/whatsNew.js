@@ -27,7 +27,7 @@ export const RELEASES = [
       s('F208', null, 'Skedy\'s levelling proposal beside the schedule in force.')), 'Tabs other than the default ones are not remembered across a reload.'),
   ] },
   { id: 'pipeline-2026-12-11', date: '2026-12-11', title: 'Pipeline canvas', entries: [
-    e('F207', 'new', 'Pipeline: see how the schedule becomes the report', 'Cards for the schedule, calendars, engine runs, checks, views, charts and the report, wired in stage columns. Run what changed, trace any number back to its source, mark flagged cards reviewed before Issue, comment, and add charts or templates. Opens in Simple mode (full screen, slim bar) or Full.',
+    e('F207', 'new', 'Pipeline: see how the schedule becomes the report', 'Cards for the schedule, calendars, engine runs, checks, views, charts and the report, wired in stage columns. Run what changed, trace any number back to its source, mark flagged cards reviewed before Issue, comment, and add charts or templates. Opens as a window in Full, and as a tab in Simple mode.',
       s('F207', 'f207-run', 'Run what changed: the count shows the steps to re-run.'),
       s('F207', 'f207-news-btn', 'What changed in this version lists the 26 review fixes, each with Show me.')),
   ] },
