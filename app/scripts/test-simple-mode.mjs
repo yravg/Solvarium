@@ -52,6 +52,7 @@ ok(SM.appStateFor('gantt').gantt.view === 'act' && SM.appStateFor('timeline').ga
 ok(SM.appStateFor('reports').tab === 'reports' && SM.appStateFor('dash').tab === 'dash' && SM.appStateFor('data').tab === 'data' && SM.appStateFor('checks').tab === 'valid', 'Reports, Dashboard, Data, Checks');
 ok(SM.fullTarget('compare').window === 'F208' && SM.appStateFor('compare') === null, 'Now <-> Levelled opens F208 in Full');
 ok(Object.keys(SM.KINDS).every(k => SM.fullTarget(k).tab || SM.fullTarget(k).window), 'every kind has a Full target');
+ok(SM.OPENABLE.includes('pipeline') && !SM.DEFAULT_TABS.includes('pipeline') && SM.fullTarget('pipeline').window === 'F207' && SM.appStateFor('pipeline') === null, 'Pipeline (#37, F207) opens from + as a tab; Open in Full opens the F207 window');
 
 // compare rows
 const proj = { activities: [{ id: 'A', name: 'a' }, { id: 'B', name: 'b' }, { id: 'C', name: 'c' }] };

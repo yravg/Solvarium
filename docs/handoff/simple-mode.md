@@ -24,6 +24,14 @@ Browser: SOLV_API_URL=http://127.0.0.1:9 npx vite --port 33071 --strictPort --ho
 - Open in Full on Now ↔ Levelled opens the new screen F208 (`features/F208.js`, `windows/F208Window.jsx`, locked in `app/scripts/fid-lock.json`), the same view with Apply / Reject.
 - If something in Simple opens a floating window (`wsOpen`), Simple switches to Full so the window shows; Simple does not draw the window layer.
 
+## Combined with #37 (Pipeline, F207), 2026-12-12
+
+Owner choice: combine #37 (`claude/option-e-pipeline-canvas`) into this branch, #38 as base. #37's commits 2d4f69e89 and 7a90aad4a are merged unchanged (merge 2817b2e06).
+
+- Two Simple | Full switches met: the app-wide one (this branch) and #37's own one inside the Pipeline window (overlay vs window, first mode from Home's density). The coordinator stopped without answering, so the worker chose option C: in app Simple the Pipeline is a tab (+ menu, `pipeline` kind), drawn in place with no overlay and no second switch (`embed` prop on `F207Window`); Open in Full opens the F207 window, which keeps #37's own switch. Options A (both as they are) and B (one switch, remove #37's overlay) remain open for the owner.
+- Changed in #37's files: `F207Window.jsx` gains the `embed` prop (16 lines; the window path is unchanged); `logic/pipeline.js` uses the shared `csvCell` from `util/csv.js` (test:shared-utils).
+- Fixed on this side: a screen opened from outside the app (`airl-ws-open`) while in Simple was dropped, because only WindowHost listens; the Simple shell now switches to Full and opens it.
+
 ## Status
 
 | Item | State | Evidence |
@@ -34,6 +42,7 @@ Browser: SOLV_API_URL=http://127.0.0.1:9 npx vite --port 33071 --strictPort --ho
 | References panel from source chips | done | UI test |
 | Take over / Hand back | done | UI test |
 | Now ↔ Levelled, Apply, Reject, Undo | done | UI test on Riverside Depot: finish 20-Nov-24 → 10-Dec-24 → Undo 20-Nov-24 |
+| Pipeline (F207) as a Simple tab, Open in Full = F207 window | done | UI test: 19 cards in the tab, no overlay, one switch |
 | F208 in Full | done | UI test, `test:fid-lock`, `test:workspace`, `test:registry` |
 
 ## Open, with a recommendation
