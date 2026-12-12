@@ -26,6 +26,11 @@ export const RELEASES = [
       t('gantt', 'simple-switch', 'Simple or Full: the Simple side gives you the chat and tabs.'),
       s('F208', null, 'Skedy\'s levelling proposal beside the schedule in force.')), 'Tabs other than the default ones are not remembered across a reload.'),
   ] },
+  { id: 'pipeline-2026-12-11', date: '2026-12-11', title: 'Pipeline canvas', entries: [
+    e('F207', 'new', 'Pipeline: see how the schedule becomes the report', 'Cards for the schedule, calendars, engine runs, checks, views, charts and the report, wired in stage columns. Run what changed, trace any number back to its source, mark flagged cards reviewed before Issue, comment, and add charts or templates. Opens in Simple mode (full screen, slim bar) or Full.',
+      s('F207', 'f207-run', 'Run what changed: the count shows the steps to re-run.'),
+      s('F207', 'f207-news-btn', 'What changed in this version lists the 26 review fixes, each with Show me.')),
+  ] },
   { id: 'clausarium-week2-2026-12-05', date: '2026-12-05', title: 'Do it, People & Access, skills, mentions and model choice', entries: [
     e('CLP-CLI-MENU', 'new', 'Click a menu option in the CLI terminal', 'A Claude Code or Codex menu in the Home CLI Terminal shows as buttons; a click sends that option to the session.',
       t('home', 'hct-menu-opt', 'When the CLI asks a question with numbered options, click the option.')),
