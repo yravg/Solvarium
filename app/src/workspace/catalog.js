@@ -1741,5 +1741,6 @@ export const CATALOG = [
  { "id": "F204", "name": "Feedback inbox: notes sent from the Feedback button with their pinned elements, status and export", "short": "Feedback", "category": "help", "tier": 3, "stories": 1, "cluster": "w1" },
  { "id": "F206", "name": "Skills: every assistant skill, which ones Auto may pick, last used dates, own skills, and health (copies, unused, broken groups)", "short": "Skills", "category": "automation", "tier": 3, "stories": 1, "cluster": "w2" },
  { "id": "F205", "name": "People & Access: people, roles, last sign-in, projects granted, per-member AI access and the 90-day access log (owners and server admins)", "short": "People & Access", "category": "automation", "tier": 3, "stories": 1, "cluster": "w2" },
+ { "id": "F207", "name": "Pipeline: the schedule's inputs, engine runs, checks and views as cards flowing into one report; run what changed, trace, review marks, comments, charts and templates (Simple or Full)", "short": "Pipeline", "category": "control", "tier": 3, "stories": 1, "cluster": "w2" },
  { "id": "F208", "name": "Now vs Levelled: Skedy's levelling proposal beside the schedule in force, with Apply and Reject (the Simple mode tab in Full)", "short": "Now vs Levelled", "category": "compare", "tier": 3, "stories": 1, "cluster": "w2" }
 ];
