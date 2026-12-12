@@ -1,13 +1,12 @@
-import React from 'react'; // F207 Pipeline (option E): how the schedule's inputs flow through the engine runs, checks and views into one report, as cards on a canvas. Simple mode (default, like Home's simple density) is a full-screen overlay with a slim top bar and no app chrome; Full mode is this window in the shell with its own side panes. Data: the open project and its CPM (api.project / api.cpm), else the Riverside Depot demo sample labelled "Sample data". Math: engine.js, agent/dcma.js, analysis/risk/mc.js (trusted, called only). Rules: logic/pipeline.js (node-tested by scripts/test-ws-pipeline.mjs). Saved per user and project in api.prefs('F207').
-import { createPortal } from 'react-dom';
+import React from 'react'; // F207 Pipeline (option E): how the schedule's inputs flow through the engine runs, checks and views into one report, as cards on a canvas. It is a workspace window in Full and a tab in the app's Simple mode (views/simple); the app-wide Simple | Full switch is the only one. Data: the open project and its CPM (api.project / api.cpm), else the Riverside Depot demo sample labelled "Sample data". Math: engine.js, agent/dcma.js, analysis/risk/mc.js (trusted, called only). Rules: logic/pipeline.js (node-tested by scripts/test-ws-pipeline.mjs). Saved per user and project in api.prefs('F207').
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/pipeline.js';
 import * as P from '../logic/pipeline.js';
 import * as Engine from '../../engine/engine.js';
 import { runHealth } from '../../agent/dcma.js';
 import { simulate } from '../../analysis/risk/mc.js';
-import { readHomeDensity } from '../logic/homeSide.js';
 import { downloadFile } from '../../util/download.js';
+import { bestEffort } from '../../util/safe.js';
 import { copyText } from '../../views/homeDesk.js';
 import Canvas, { Icon, Legend } from './F207Canvas.jsx';
 import { RightPane, Pinned, Details, Badge, kindName } from './F207Side.jsx';
@@ -58,18 +57,16 @@ function Rows({ r, t }) { // what the card holds, as rows
   );
 }
 
-export default function F207Window({ api, close, embed = false }) { // another project opened while the screen is open: start again with that project's own saved layout
+export default function F207Window({ api }) { // another project opened while the screen is open: start again with that project's own saved layout
   const D = useData(api);
-  return <Pipeline key={D.key} api={api} close={close} D={D} embed={embed} />; // embed: the app's Simple mode tab (views/simple), in place with no own Simple | Full
+  return <Pipeline key={D.key} api={api} D={D} />;
 }
 
-function Pipeline({ api, close, D, embed }) {
+function Pipeline({ api, D }) {
   const t = api.t;
   const pf = React.useMemo(() => api.prefs('F207'), []);
+  React.useEffect(() => { try { if (typeof localStorage !== 'undefined') localStorage.removeItem('airl.ws.F207.mode'); } catch (e) { bestEffort('storage blocked: the old per-window mode key stays, unread')(e); } }, []); // #37's per-window Simple | Full is gone (owner, option B): drop its stored choice
   const { project, cpm, facts, charts, key } = D;
-  const user = api.app && api.app.wsUser ? api.app.wsUser() : 'local';
-  const [mode, setModeS] = React.useState(() => embed ? 'full' : P.cleanMode(pf.get('mode', readHomeDensity(typeof localStorage === 'undefined' ? null : localStorage, user) === 'desk' ? 'full' : 'simple')));
-  const setMode = (m) => { if (embed) return; setModeS(m); pf.set('mode', m); };
 
   const saved0 = React.useMemo(() => pf.get('st.' + key, {}), [key]); // what this project keeps: layout, zoom, Free / Lanes, snap, review marks, comments, added cards
   const [added, setAdded] = React.useState(() => P.cleanSaved(saved0, []).added || { n: [], e: [], t: [] });
@@ -251,7 +248,6 @@ function Pipeline({ api, close, D, embed }) {
   const onKey = (e) => { // keys: the screen's own, so the app behind it does not act on them
     const k = e.key, mod = e.ctrlKey || e.metaKey;
     const own = () => { e.preventDefault(); e.stopPropagation(); if (e.nativeEvent) e.nativeEvent.stopPropagation(); };
-    if (mode === 'simple' && e.nativeEvent) e.nativeEvent.stopPropagation(); // the overlay owns the keyboard
     if (k === 'Escape') {
       if (ctx || quick || pop || tpl || legendOpen) { own(); setCtx(null); setQuick(null); setPop(null); setTpl(null); setLegendOpen(false); return; }
       if (focus) { own(); setFocus(false); return; }
@@ -269,7 +265,6 @@ function Pipeline({ api, close, D, embed }) {
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
     if (d && sel.length && layout === 'free') { own(); commitPos(P.nudge(pos, sel, d, snap)); }
   };
-  const keyRef = React.useRef(onKey); keyRef.current = onKey;
   const onRootDown = (e) => {
     if (!e.target.closest('[data-pop]')) setPop(null);
     if (!e.target.closest('.f207-ctx')) setCtx(null);
@@ -299,12 +294,6 @@ function Pipeline({ api, close, D, embed }) {
   const projName = facts.sample ? t('ws.pl.sample_name') : (facts.name || t('ws.pl.title'));
   const tabLabel = (id) => (id === 'pipe' ? t('ws.pl.tab_pipe', { name: projName }) : (N(id) || {}).l || id);
 
-  const simpleFull = (testid) => ( // pieces
-    <div className="f207-seg" role="group" aria-label={t('ws.pl.mode_group')} data-f207="mode">
-      <button type="button" className={mode === 'simple' ? 'on' : ''} aria-pressed={mode === 'simple'} onClick={() => setMode('simple')} data-testid={testid + '-simple'}>{t('ws.pl.simple')}</button>
-      <button type="button" className={mode === 'full' ? 'on' : ''} aria-pressed={mode === 'full'} onClick={() => setMode('full')} data-testid={testid + '-full'}>{t('ws.pl.full')}</button>
-    </div>
-  );
   const popBtn = (k, label, extra = {}) => ({ type: 'button', 'data-pop': k, 'aria-expanded': pop === k, 'aria-haspopup': 'true', onClick: () => setPop(pop === k ? null : k), ...extra });
 
   const chip = (
@@ -319,9 +308,6 @@ function Pipeline({ api, close, D, embed }) {
           <div>{t('ws.pl.proj_acts', { n: facts.acts, wd: facts.makespanWd, finish: P.fmtDay(facts.finishISO) })}</div>
           {facts.sample ? <p className="f207-muted">{t('ws.pl.sample_tip')}</p> : null}
           <div className="f207-muted">{t('ws.pl.cpm_note')}</div>
-          {embed ? null : <button type="button" className="f207-mi" onClick={() => { setMode(mode === 'simple' ? 'full' : 'simple'); setPop(null); }} data-testid="f207-chip-mode">
-            <b>{mode === 'simple' ? t('ws.pl.open_full') : t('ws.pl.simple')}</b>{mode === 'simple' ? <span>{t('ws.pl.open_full_sub')}</span> : null}
-          </button>}
           <button type="button" className="f207-mi" onClick={resetLayout} data-testid="f207-reset"><b>{t('ws.pl.reset')}</b><span>{t('ws.pl.reset_sub')}</span></button>
         </div>
       ) : null}
@@ -548,42 +534,22 @@ function Pipeline({ api, close, D, embed }) {
   const showPane2 = paneOn && !focus;
 
   const body = (
-    <div className={'f207-root ' + mode} ref={root} onKeyDown={onKey} onPointerDownCapture={onRootDown} tabIndex={-1} data-testid="f207" data-mode={mode}>
-      {mode === 'simple' ? (
-        <header className="f207-bar" data-testid="f207-bar" data-f207="bar">
-          <span className="f207-mark" aria-hidden="true"><Icon d="M2 4h4v3H2zM10 9h4v3h-4zM6 5.5h2v5h2" /></span>
-          {chip}
-          {simpleFull('f207-mode')}
-          {backFwd}
-          {search}
-          <span className="f207-grow" />
-          {reviewed}
-          {runBtns}
-          {exportMenu}
-          {news}
-          {focusBtn}
-          <button type="button" className="f207-ib" aria-label={t('ws.pl.close_win')} title={t('ws.pl.close_win')} onClick={close} data-testid="f207-close"><Icon d="M4 4l8 8M12 4l-8 8" /></button>
-        </header>
-      ) : (
-        <header className="f207-bar full" data-testid="f207-bar" data-f207="bar">
-          {chip}
-          {embed ? null : simpleFull('f207-mode')}
-          {backFwd}
-          {search}
-          <span className="f207-grow" />
-          {reviewed}
-          {runBtns}
-          {exportMenu}
-          {news}
-          {focusBtn}
-        </header>
-      )}
-      {mode === 'full' ? (
-        <nav className="f207-addr" aria-label={t('ws.pl.tabs')} data-testid="f207-addr">
-          <span>{t('ws.pl.title')}</span><span aria-hidden="true">›</span><span>{projName}</span>
-          {cur !== 'pipe' ? <><span aria-hidden="true">›</span><span>{tabLabel(cur)}</span></> : null}
-        </nav>
-      ) : null}
+    <div className="f207-root full" ref={root} onKeyDown={onKey} onPointerDownCapture={onRootDown} tabIndex={-1} data-testid="f207">
+      <header className="f207-bar full" data-testid="f207-bar" data-f207="bar">
+        {chip}
+        {backFwd}
+        {search}
+        <span className="f207-grow" />
+        {reviewed}
+        {runBtns}
+        {exportMenu}
+        {news}
+        {focusBtn}
+      </header>
+      <nav className="f207-addr" aria-label={t('ws.pl.tabs')} data-testid="f207-addr">
+        <span>{t('ws.pl.title')}</span><span aria-hidden="true">›</span><span>{projName}</span>
+        {cur !== 'pipe' ? <><span aria-hidden="true">›</span><span>{tabLabel(cur)}</span></> : null}
+      </nav>
       {tools}
       {tabsRow}
       <div className="f207-main">
@@ -679,25 +645,5 @@ function Pipeline({ api, close, D, embed }) {
     </div>
   );
 
-  const host = React.useMemo(() => (typeof document === 'undefined' ? null : document.createElement('div')), []); // Simple: a full-viewport overlay above the ribbon and rails; Full: inside this window
-  React.useLayoutEffect(() => {
-    if (!host || mode !== 'simple') return undefined;
-    host.className = 'f207-overlay';
-    document.body.appendChild(host);
-    const prev = document.activeElement;
-    setTimeout(() => { if (root.current) root.current.focus(); }, 0);
-    const stray = (e) => { if (root.current && (!e.target || e.target === document.body)) { e.stopPropagation(); root.current.focus(); keyRef.current(e); } }; // focus fell to the page (a menu item closed): the key is still the overlay's
-    window.addEventListener('keydown', stray, true);
-    return () => { window.removeEventListener('keydown', stray, true); if (host.parentNode) host.parentNode.removeChild(host); if (prev && prev.focus && document.contains(prev)) prev.focus(); };
-  }, [mode, host]);
-  if (mode === 'simple' && host) {
-    return (
-      <div className="f207-placeholder" data-testid="f207-placeholder">
-        <p>{t('ws.pl.simple_here')}</p>
-        <button type="button" className="btn" onClick={() => setMode('full')} data-testid="f207-show-full">{t('ws.pl.show_full')}</button>
-        {createPortal(body, host)}
-      </div>
-    );
-  }
   return body;
 }

@@ -17,7 +17,7 @@ function Body({ app, v, tab }) {
   if (!tab) return null;
   const k = tab.kind;
   if (k === 'compare') return <SimpleCompare app={app} />;
-  if (k === 'pipeline') return <Pipeline api={app.wsApi()} close={() => app.simpleClose(tab.id)} embed />;
+  if (k === 'pipeline') return <Pipeline api={app.wsApi()} />;
   if (k === 'gantt' || k === 'res' || k === 'timeline') return v.ganttVisible ? <GanttTab v={v} ctx={app.analysisCtx(v)} app={app} /> : null;
   if (k === 'reports') return <AnalysisShell ctx={app.analysisCtx(v)} />;
   if (k === 'dash') return v.dashVisible ? <DashboardTab v={v} /> : null;

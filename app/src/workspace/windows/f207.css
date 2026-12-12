@@ -1,14 +1,10 @@
 /* F207 Pipeline (option E). Theme tokens only (styles.css): no raw colours and no pixel font sizes (scripts/test-css-raw-ratchet.mjs). */
-.f207-overlay { position: fixed; inset: 0; z-index: 100; }
-html[data-phone="1"] .f207-overlay { z-index: 131; } /* a phone window sits at 126, its tab bar at 128 and menu button at 130 (phone.css) */
 .f207-root { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; background: var(--surface); color: var(--text); font-family: var(--font-sans); font-size: 0.82rem; outline: none; }
-.f207-placeholder { padding: 24px; display: grid; gap: 10px; justify-items: start; color: var(--muted); }
 .f207-root kbd { font-family: var(--font-mono); font-size: 0.68rem; border: 1px solid var(--line); border-radius: var(--radius-s); padding: 0 4px; color: var(--muted); background: var(--card); }
 
-/* the slim bar (Simple) and the bar in Full */
+/* the bar */
 .f207-bar { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 10px; border-bottom: 1px solid var(--line); background: var(--panel); flex: none; min-width: 0; }
 .f207-bar.full { height: auto; min-height: 40px; padding: 5px 10px; flex-wrap: wrap; }
-.f207-mark { color: var(--accent); display: inline-flex; }
 .f207-addr { display: flex; gap: 6px; align-items: center; padding: 3px 12px; font-size: 0.74rem; color: var(--muted); border-bottom: 1px solid var(--line); background: var(--panel); flex: none; }
 .f207-tools { display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; flex: none; }
 .f207-tabs { display: flex; gap: 2px; padding: 4px 10px 0; border-bottom: 1px solid var(--line); background: var(--panel); overflow-x: auto; flex: none; }

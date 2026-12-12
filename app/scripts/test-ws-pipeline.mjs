@@ -185,7 +185,6 @@ ok(sv.pos && sv.view.z === P.Z_MAX && sv.mode === 'lanes' && sv.snap === false, 
 ok(same(sv.revd, ['LEV']) && sv.cmt.LEV.length === 1 && sv.added.n.length === 1, 'cleanSaved: review marks, comments (blank dropped), added cards kept');
 ok(!P.cleanSaved({ pos: { SRC: { x: 1, y: 1 } } }, ids).pos && same(P.cleanSaved('junk', ids), {}), 'cleanSaved: a layout that misses a card is dropped');
 ok(P.cleanSaved({ cmt: { A: Array.from({ length: 30 }, (_, i) => ({ text: 'c' + i })) } }, []).cmt.A.length === 20, 'cleanSaved: at most 20 comments per card');
-ok(P.cleanMode('full') === 'full' && P.cleanMode(undefined) === 'simple' && P.cleanMode('x') === 'simple', 'cleanMode: Simple is the default');
 
 // what the cards do when they run: engine.js levelling, mc.js Monte Carlo (seeded), a snapshot checksum
 const ex = P.makeExec(project, cpm, facts, t, { E, simulate, charts });
