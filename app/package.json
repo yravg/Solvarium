@@ -424,6 +424,8 @@
     "test:cli-menu-ui": "node scripts/test-cli-menu-ui.mjs",
     "test:ws-deck": "node scripts/test-ws-deck.mjs",
     "test:ws-deck-ui": "node scripts/test-ws-deck-ui.mjs",
+    "test:simple-mode": "node scripts/test-simple-mode.mjs",
+    "test:simple-mode-ui": "node scripts/test-simple-mode-ui.mjs",
     "test:phone-cards-ui": "node scripts/test-phone-cards-ui.mjs",
     "test:people-access": "node scripts/test-people-access.mjs",
     "test:people-access-ui": "node scripts/test-people-access-ui.mjs",

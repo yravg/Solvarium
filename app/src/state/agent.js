@@ -218,6 +218,14 @@ export const agentActions = {
     }
     return answerSpiderQuery(q, sv.view, p, { group });
   },
+  agentLevelCommit(res, before) { // the one levelling commit of the chat: a Full-mode answer and Simple mode's Apply both land here
+    const unit = this.unit();
+    this.schedule().commit({ label: 'Level resources', edits: [] }, { leveled: res, levelEvents: res.events }); this._critCache = null;
+    this.setState({ display: 'airl', anim: { ...this.state.anim, phase: 'idle', playing: false, cursor: res.events.length } });
+    const delayed = res.events.filter(e => e.delayed > 0).length;
+    this.pushUpdate('level', 'Leveled · AIRL (from chat)', `${before}${unit} → ${this.span(res)}${unit} · ${delayed} pushed`);
+    return delayed;
+  },
   agentAnswerQueryCore(q, res) {
     const p = this.project, S = this.schedule();
     const sv = this.agentSpider();
@@ -231,10 +239,8 @@ export const agentActions = {
       // NFR-003: from 2,000 activities the plan comes from the engine worker and the turn waits for it; a schedule that changed meanwhile drops it
       if (!res) return p.activities.length < 2000 ? this.agentAnswerQueryCore(q, S.level())
         : S.levelAsync().then(r => (this.project === p && this.order === order ? this.agentAnswerQueryCore(q, r) : { text: 'The schedule changed while it was being levelled. Nothing was applied.' }));
-      S.commit({ label: 'Level resources', edits: [] }, { leveled: res, levelEvents: res.events }); this._critCache = null;
-      this.setState({ display: 'airl', anim: { ...this.state.anim, phase: 'idle', playing: false, cursor: res.events.length } });
-      const delayed = res.events.filter(e => e.delayed > 0).length;
-      this.pushUpdate('level', 'Leveled · AIRL (from chat)', `${before}${unit} → ${spanOf(res)}${unit} · ${delayed} pushed`);
+      if (!sv && this.simpleOn && this.simpleOn()) return this.simpleLevelPropose(res, sched, before);
+      const delayed = this.agentLevelCommit(res, before);
       return { text: `Applied AIRL resource leveling. Duration ${before}${unit} → ${spanOf(res)}${unit}; ${delayed} activities pushed for capacity. The plan is resource-feasible.`, changed: true };
     }
     if (q.type === 'dcma') {

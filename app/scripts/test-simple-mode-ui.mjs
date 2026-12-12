@@ -1,0 +1,156 @@
+// Simple mode in a real browser on the Riverside Depot demo, at 1440 and 1024 wide: the Simple | Full switch and Ctrl+Shift+M, chat width,
+// tabs, Open in Full, references panel, Take over / Hand back, and Skedy's levelling proposal (Now <-> Levelled tab, Reject, Apply, Undo).
+//   SOLV_API_URL=http://127.0.0.1:9 npx vite --port 33071 --strictPort ; UI_URL=http://127.0.0.1:33071/ node scripts/test-simple-mode-ui.mjs
+import { chromium } from 'playwright';
+
+const BASE = process.env.UI_URL || 'http://localhost:33033/';
+const WIDTHS = [1440, 1024];
+const T = (id) => `[data-testid="${id}"]`;
+let pass = 0, fail = 0;
+const check = (c, name, seen) => { console.log(`${c ? 'PASS' : 'FAIL'} ${name}${seen !== undefined && !c ? ' - ' + JSON.stringify(seen) : ''}`); if (c) pass++; else fail++; };
+const rect = (pg, id) => pg.$eval(T(id), e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, r: r.right, b: r.bottom }; });
+const fits = (pg) => pg.evaluate(() => ({ ok: document.documentElement.scrollWidth <= window.innerWidth + 2 && document.body.scrollWidth <= window.innerWidth + 2, sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
+const apart = (a, b) => a.r <= b.x + 1 || b.r <= a.x + 1 || a.b <= b.y + 1 || b.b <= a.y + 1;
+const finishText = (pg) => pg.$eval(T('gantt-foot'), e => (e.textContent.match(/finish\s+(\d{1,2}-[A-Za-z]{3}-\d{2})/) || [])[1] || e.textContent).catch(() => '');
+const pressed = (pg, id) => pg.getAttribute(T(id), 'aria-pressed');
+
+async function level(pg) {
+  await pg.fill(T('simple-input'), 'level resources');
+  await pg.click(T('simple-send'));
+  await pg.waitForSelector(T('simple-compare'), { timeout: 30000 });
+}
+
+const browser = await chromium.launch();
+try {
+  for (const w of WIDTHS) {
+    const tag = w + 'px';
+    const ctx = await browser.newContext({ viewport: { width: w, height: 900 } });
+    await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+    const pg = await ctx.newPage();
+    const errs = [];
+    pg.on('pageerror', (e) => errs.push(String(e.message).slice(0, 200)));
+    await pg.goto(BASE + '#tab=gantt', { waitUntil: 'load' });
+    await pg.waitForSelector(T('simple-switch'), { timeout: 40000 });
+    await pg.waitForTimeout(800);
+
+    // Full is today's app with the switch right after the Mode button
+    check(!(await pg.$(T('simple-root'))) && !!(await pg.$(T('level-airl'))) && !!(await pg.$(T('hdr-mode'))), tag + ' starts in Full with its own header');
+    const mode = await rect(pg, 'hdr-mode'), sw = await rect(pg, 'simple-switch');
+    check(sw.x >= mode.r - 1 && Math.abs((sw.y + sw.h / 2) - (mode.y + mode.h / 2)) < 6, tag + ' switch sits right after Mode in the top bar', { mode, sw });
+    check(await pg.getAttribute(T('simple-switch-full'), 'aria-checked') === 'true', tag + ' Full is checked');
+    check((await fits(pg)).ok, tag + ' Full has no horizontal overflow', await fits(pg));
+
+    // Ctrl+Shift+M into Simple
+    await pg.keyboard.press('Control+Shift+M');
+    await pg.waitForSelector(T('simple-root'), { timeout: 20000 });
+    await pg.waitForSelector(T('gantt-foot-info'), { timeout: 20000 });
+    check(await pg.getAttribute(T('simple-switch-simple'), 'aria-checked') === 'true', tag + ' Ctrl+Shift+M opens Simple');
+    check(/Riverside/.test(await pg.textContent(T('simple-project'))), tag + ' demo project is Riverside Depot', await pg.textContent(T('simple-project')));
+    const chat = await rect(pg, 'simple-chat'), work = await rect(pg, 'simple-work');
+    check(Math.round(chat.w) === (w <= 1024 ? 300 : 360), tag + ' chat is ' + (w <= 1024 ? 300 : 360) + ' px wide', chat.w);
+    check(chat.x < 1 && apart(chat, work) && work.x >= chat.r - 1, tag + ' chat left, tabs right, no overlap', { chat, work });
+    const ids = await pg.$$eval('[data-testid^="simple-tab-btn-"]', (e) => e.map(x => x.dataset.testid.replace('simple-tab-btn-', '')));
+    check(ids.join() === 'gantt,res,reports', tag + ' default tabs Gantt, Resources, Reports', ids);
+    check(await pg.getAttribute(T('simple-tab-btn-gantt'), 'aria-selected') === 'true' && await pressed(pg, 'gantt-mode-act') === 'true', tag + ' Gantt tab shows the activity Gantt');
+    check(!(await pg.$(T('level-airl'))) && !(await pg.$(T('ws-host'))), tag + ' Full chrome is tucked away');
+    check((await fits(pg)).ok, tag + ' Simple has no horizontal overflow', await fits(pg));
+    const strip = await pg.$eval(T('simple-tabs'), e => ({ sw: e.scrollWidth, cw: e.clientWidth }));
+    check(strip.sw <= strip.cw + 2, tag + ' tab strip fits', strip);
+
+    // tabs: switch view, open a new one, close it
+    await pg.click(T('simple-tab-btn-res'));
+    await pg.waitForFunction(() => document.querySelector('[data-testid="gantt-mode-res"]')?.getAttribute('aria-pressed') === 'true', null, { timeout: 10000 });
+    check(true, tag + ' Resources tab shows the resource Gantt');
+    await pg.click(T('simple-tab-new'));
+    await pg.click(T('simple-open-dash'));
+    await pg.waitForSelector(T('simple-tab-btn-dash'));
+    check(await pg.getAttribute(T('simple-tab-btn-dash'), 'aria-selected') === 'true' && await pg.getAttribute(T('simple-view'), 'data-kind') === 'dash', tag + ' + opens a Dashboard tab and shows it');
+    await pg.click(T('simple-tab-close-dash'));
+    check(!(await pg.$(T('simple-tab-btn-dash'))) && await pg.getAttribute(T('simple-tab-btn-res'), 'aria-selected') === 'true', tag + ' closing it returns to Resources');
+
+    // Open in Full lands on the same view; the switch brings Simple back
+    await pg.click(T('simple-open-full'));
+    await pg.waitForSelector(T('level-airl'), { timeout: 20000 });
+    await pg.waitForFunction(() => document.querySelector('[data-testid="gantt-mode-res"]')?.getAttribute('aria-pressed') === 'true', null, { timeout: 10000 }).catch(() => {});
+    check(!(await pg.$(T('simple-root'))) && await pressed(pg, 'gantt-mode-res') === 'true', tag + ' Open in Full shows the resource Gantt in Full');
+    await pg.click(T('simple-switch-simple'));
+    await pg.waitForSelector(T('simple-root'), { timeout: 20000 });
+    check(await pg.getAttribute(T('simple-tab-btn-res'), 'aria-selected') === 'true', tag + ' back in Simple on the same tab');
+    await pg.click(T('simple-tab-btn-gantt'));
+    await pg.waitForFunction(() => document.querySelector('[data-testid="gantt-mode-act"]')?.getAttribute('aria-pressed') === 'true', null, { timeout: 10000 });
+    const finish0 = await finishText(pg);
+
+    // Skedy proposes levelling: the Now <-> Levelled tab opens next to the others, with both schedules
+    await level(pg);
+    const ids2 = await pg.$$eval('[data-testid^="simple-tab-btn-"]', (e) => e.map(x => x.dataset.testid.replace('simple-tab-btn-', '')));
+    check(ids2.join() === 'gantt,res,reports,compare' && await pg.getAttribute(T('simple-tab-btn-compare'), 'aria-selected') === 'true', tag + ' Now <-> Levelled opens next to the others', ids2);
+    const nNow = await pg.$$eval(T('simple-plan-now-row'), e => e.length), nLev = await pg.$$eval(T('simple-plan-lev-row'), e => e.length);
+    const pa = await rect(pg, 'simple-plan-now'), pb = await rect(pg, 'simple-plan-lev');
+    check(nNow > 5 && nNow === nLev && pb.x > pa.r - 1 && Math.abs(pa.y - pb.y) < 2, tag + ' both schedules side by side', { nNow, nLev, pa, pb });
+    const span = await pg.textContent(T('simple-compare-span'));
+    check(/→/.test(span), tag + ' duration before and after: ' + span.replace(/\s+/g, ' '));
+    check(!!(await pg.$(T('simple-hold-agent'))), tag + ' Skedy is shown acting in the tab');
+    await pg.click(T('simple-take-over'));
+    check(!!(await pg.$(T('simple-hold-user'))) && !!(await pg.$(T('simple-hand-back'))), tag + ' Take over gives control to the user');
+    await pg.click(T('simple-hand-back'));
+    check(!!(await pg.$(T('simple-hold-agent'))), tag + ' Hand back returns it to Skedy');
+
+    // a source chip opens and closes the references panel
+    const chips = await pg.$$(T('simple-sources'));
+    if (chips.length) {
+      await chips[chips.length - 1].click();
+      await pg.waitForSelector(T('simple-refs'));
+      const refs = await rect(pg, 'simple-refs'), work2 = await rect(pg, 'simple-work');
+      check(apart(refs, work2) && refs.x >= work2.r - 1 && (await fits(pg)).ok, tag + ' references panel opens on the right, no overflow', { refs, work2 });
+      await pg.click(T('simple-refs-close'));
+      check(!(await pg.$(T('simple-refs'))), tag + ' references panel closes');
+    } else check(false, tag + ' the proposal answer carries a source chip');
+
+    // Reject closes the tab, nothing changes
+    await pg.click(T('simple-reject'));
+    await pg.waitForSelector(T('simple-tab-btn-compare'), { state: 'detached' });
+    await pg.click(T('simple-tab-btn-gantt'));
+    await pg.waitForSelector(T('gantt-foot-info'));
+    check(await finishText(pg) === finish0 && !(await pg.$(T('simple-undo'))), tag + ' Reject closes the tab and the finish stays ' + finish0, await finishText(pg));
+
+    // Apply closes the tab, the Gantt shows the levelled plan and an Undo button
+    await level(pg);
+    await pg.click(T('simple-apply'));
+    await pg.waitForSelector(T('simple-tab-btn-compare'), { state: 'detached' });
+    await pg.waitForSelector(T('simple-undo'), { timeout: 10000 });
+    await pg.waitForSelector(T('gantt-foot-info'));
+    const finish1 = await finishText(pg);
+    check(await pg.getAttribute(T('simple-tab-btn-gantt'), 'aria-selected') === 'true' && finish1 !== finish0, tag + ' Apply closes the tab, Gantt shows finish ' + finish1, { finish0, finish1 });
+    await pg.click(T('simple-undo'));
+    await pg.waitForFunction((f) => (document.querySelector('[data-testid="gantt-foot"]')?.textContent || '').includes(f), finish0, { timeout: 10000 }).catch(() => {});
+    check(await finishText(pg) === finish0 && !(await pg.$(T('simple-undo'))), tag + ' Undo restores finish ' + finish0, await finishText(pg));
+
+    // the proposal tab in Full is screen F207
+    await level(pg);
+    await pg.click(T('simple-open-full'));
+    await pg.waitForSelector(T('f207'), { timeout: 20000 });
+    check(!(await pg.$(T('simple-root'))) && !!(await pg.$(T('simple-apply'))), tag + ' Open in Full on Now <-> Levelled opens window F207 with Apply / Reject');
+    check((await fits(pg)).ok, tag + ' Full with F207 has no horizontal overflow', await fits(pg));
+    await pg.click(T('simple-reject'));
+    await pg.keyboard.press('Control+Shift+M');
+    await pg.waitForSelector(T('simple-root'), { timeout: 20000 });
+    check(!(await pg.$(T('simple-tab-btn-compare'))), tag + ' Reject in F207 also closes the Simple tab');
+
+    // the choice is remembered across a reload
+    await pg.reload({ waitUntil: 'load' });
+    await pg.waitForSelector(T('simple-root'), { timeout: 40000 });
+    check(true, tag + ' Simple is remembered after reload');
+    await pg.keyboard.press('Control+Shift+M');
+    await pg.waitForSelector(T('level-airl'), { timeout: 20000 });
+    check(!(await pg.$(T('simple-root'))), tag + ' Ctrl+Shift+M returns to Full');
+
+    check(errs.length === 0, tag + ' 0 page errors', errs);
+    await ctx.close();
+  }
+} catch (e) {
+  check(false, 'flow ran to the end', String(e && e.message || e).slice(0, 300));
+} finally {
+  await browser.close();
+}
+console.log(fail ? fail + ' failed, ' + pass + ' passed' : 'all ' + pass + ' passed');
+process.exit(fail ? 1 : 0);
