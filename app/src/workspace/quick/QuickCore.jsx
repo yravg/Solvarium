@@ -96,7 +96,7 @@ export default function QuickAccess({ app, v }) {
         if (s.menu) { stop(); q.closeMenu(); } else if (s.open) { stop(); q.close(); } else if (s.focusMode) { stop(); q.focus(false); }
         return;
       }
-      if (s.open ? !OVERLAY_KEYS.includes(combo) : document.querySelector('.f207-overlay')) return; // an overlay owns the keyboard (also the Pipeline's Simple mode, F207)
+      if (s.open && !OVERLAY_KEYS.includes(combo)) return; // an overlay owns the keyboard
       if (s.menu) return;
       if (K.isShellKey(combo) && combo !== 'Alt+Left' && combo !== 'Alt+Right') return; // the window host owns it
       if (document.querySelector('[data-pin-combo="' + combo + '"]') && !(e.target && e.target.closest && e.target.closest('[data-testid="f24"]'))) return; // a pinned Quick button owns its key (QuickPins.jsx): Alt+C, Alt+T, Alt+M, Ctrl+E

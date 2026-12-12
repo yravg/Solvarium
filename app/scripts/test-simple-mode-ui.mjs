@@ -25,7 +25,7 @@ try {
   for (const w of WIDTHS) {
     const tag = w + 'px';
     const ctx = await browser.newContext({ viewport: { width: w, height: 900 } });
-    await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+    await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); localStorage.setItem('airl.ws.F207.mode', JSON.stringify('simple')); } catch { /* none */ } }); // a user who stored #37's old per-window choice
     const pg = await ctx.newPage();
     const errs = [];
     pg.on('pageerror', (e) => errs.push(String(e.message).slice(0, 200)));
@@ -132,6 +132,8 @@ try {
     check(!(await pg.$(T('simple-root'))) && !!(await pg.$(T('simple-apply'))), tag + ' Open in Full on Now <-> Levelled opens window F208 with Apply / Reject');
     check((await fits(pg)).ok, tag + ' Full with F208 has no horizontal overflow', await fits(pg));
     await pg.click(T('simple-reject'));
+    await pg.waitForSelector(T('f208'), { state: 'detached', timeout: 5000 }).catch(() => {});
+    check(!(await pg.$(T('f208'))), tag + ' Reject in F208 closes the F208 window');
     await pg.keyboard.press('Control+Shift+M');
     await pg.waitForSelector(T('simple-root'), { timeout: 20000 });
     check(!(await pg.$(T('simple-tab-btn-compare'))), tag + ' Reject in F208 also closes the Simple tab');
@@ -144,22 +146,48 @@ try {
     await pg.waitForSelector(T('level-airl'), { timeout: 20000 });
     check(!(await pg.$(T('simple-root'))), tag + ' Ctrl+Shift+M returns to Full');
 
-    // #37 Pipeline as a Simple tab (embedded: in place, no own Simple | Full), Open in Full = the F207 window with its own switch
+    // #37 Pipeline, option B: one app-wide switch. Simple = a tab; Full = a normal workspace window (no own switch, no overlay)
+    const switches = () => pg.evaluate(() => ({ app: document.querySelectorAll('[data-testid="simple-switch"]').length, own: document.querySelectorAll('[data-testid^="f207-mode"], .f207-overlay, [data-testid="f207-placeholder"]').length }));
     await pg.keyboard.press('Control+Shift+M');
     await pg.waitForSelector(T('simple-root'), { timeout: 20000 });
     await pg.click(T('simple-tab-new'));
     await pg.click(T('simple-open-pipeline'));
     await pg.waitForSelector(T('f207'), { state: 'attached', timeout: 60000 });
     await pg.waitForFunction(() => document.querySelectorAll('[data-testid^="f207-card"]').length > 5, null, { timeout: 30000 });
-    const pe = await pg.evaluate(() => ({ inView: !!document.querySelector('[data-testid="simple-view"] [data-testid="f207"]'), mode: document.querySelector('[data-testid="f207"]').dataset.mode, overlay: !!document.querySelector('.f207-overlay'), own: !!document.querySelector('[data-testid="f207-mode-simple"]'), cards: document.querySelectorAll('[data-testid^="f207-card"]').length }));
-    check(pe.inView && pe.mode === 'full' && !pe.overlay && !pe.own && pe.cards > 5, tag + ' Pipeline tab: ' + pe.cards + ' cards in the tab, no overlay, no second Simple | Full', pe);
+    const pe = await pg.evaluate(() => ({ inView: !!document.querySelector('[data-testid="simple-view"] [data-testid="f207"]'), cards: document.querySelectorAll('[data-testid^="f207-card"]').length }));
+    const sw1 = await switches();
+    check(pe.inView && pe.cards > 5 && sw1.app === 1 && sw1.own === 0, tag + ' Simple: Pipeline tab with ' + pe.cards + ' cards, exactly one Simple | Full switch', { pe, sw1 });
     const pv = await rect(pg, 'simple-view'), pr = await rect(pg, 'f207');
     check(pr.x >= pv.x - 1 && pr.r <= pv.r + 1 && (await fits(pg)).ok, tag + ' Pipeline fits inside the tab, no overflow', { pv, pr });
     await pg.click(T('simple-open-full'));
     await pg.waitForSelector(T('ws-host'), { state: 'attached', timeout: 30000 });
-    await pg.waitForFunction(() => !document.querySelector('[data-testid="simple-root"]') && document.querySelectorAll('[data-testid^="f207-card"]').length > 5, null, { timeout: 30000 });
-    check(!!(await pg.$(T('f207-mode-simple'))) || !!(await pg.$('.f207-overlay')), tag + ' Open in Full on the Pipeline tab opens the F207 window with its own switch');
-    await pg.evaluate(() => { const b = document.querySelector('[data-testid="f207-mode-full"]'); if (b) b.click(); });
+    await pg.waitForFunction(() => !document.querySelector('[data-testid="simple-root"]') && document.querySelector('[data-testid^="ws-win-F207"]') && document.querySelectorAll('[data-testid^="f207-card"]').length > 5, null, { timeout: 30000 });
+    const key = await pg.$eval('[data-testid^="ws-win-F207"]', e => e.dataset.testid.slice('ws-win-'.length));
+    const win = () => pg.$eval(T('ws-win-' + key), e => ({ mode: e.dataset.mode, title: e.textContent.slice(0, 80), x: e.getBoundingClientRect().x, y: e.getBoundingClientRect().y, w: e.getBoundingClientRect().width }));
+    const w0 = await win(), sw2 = await switches();
+    check(await pg.evaluate(() => localStorage.getItem('airl.ws.F207.mode')) === null, tag + ' the old stored per-window mode is removed');
+    check(sw2.app === 1 && sw2.own === 0 && /F207/.test(w0.title) && !!(await pg.$(T('ws-fav-star-' + key))), tag + ' Full: Pipeline is a workspace window titled F207 with a favourite star, exactly one switch', { w0, sw2 });
+    await pg.waitForFunction(() => /(^|[#&])r=F207\b/.test(location.hash), null, { timeout: 5000 }).catch(() => {});
+    check(/(^|[#&])r=F207\b/.test(await pg.evaluate(() => location.hash)), tag + ' the link carries r=F207', await pg.evaluate(() => location.hash));
+    if (w0.mode !== 'float') { await pg.click(T('ws-float-' + key)); await pg.waitForFunction((k) => document.querySelector('[data-testid="ws-win-' + k + '"]')?.dataset.mode === 'float', key, { timeout: 5000 }); }
+    await pg.waitForFunction((k) => { const e = document.querySelector('[data-testid="ws-win-' + k + '"]'); return e && !e.getAnimations({ subtree: false }).some(x => x.playState === 'running'); }, key, { timeout: 5000 }).catch(() => {});
+    await pg.waitForTimeout(400); // the float enter motion scales the frame in (motion.css)
+    const w1 = await win();
+    const bar = await pg.$eval(T('ws-win-' + key), e => { const t = e.querySelector('.ws-title'); const r = t.getBoundingClientRect(); for (let x = r.right - 4; x > r.x; x -= 4) { if (document.elementFromPoint(x, r.y + r.height / 2) === t) return { x, y: r.y + r.height / 2 }; } return null; }); // an empty spot of the title bar, not a tab or button
+    await pg.mouse.move(bar.x, bar.y); await pg.mouse.down(); await pg.mouse.move(bar.x - 60, bar.y + 40, { steps: 8 }); await pg.mouse.up();
+    const w2 = await win();
+    check(w1.mode === 'float' && w2.mode === 'float' && Math.abs((w2.x - w1.x) + 60) <= 8 && Math.abs((w2.y - w1.y) - 40) <= 8 && Math.round(w2.w) === Math.round(w1.w) && !!(await pg.$(T('ws-grip-e-' + key))), tag + ' it floats, drags by about -60/+40 px (drag threshold) and has resize grips', { w1, w2 });
+    const grip = await pg.$eval(T('ws-grip-e-' + key), e => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + Math.min(r.height / 2, 200) }; });
+    await pg.mouse.move(grip.x, grip.y); await pg.mouse.down(); await pg.mouse.move(grip.x - 80, grip.y, { steps: 8 }); await pg.mouse.up();
+    const w3 = await win();
+    check(Math.abs((w2.w - w3.w) - 80) <= 8, tag + ' it resizes about 80 px narrower', { w2: w2.w, w3: w3.w });
+    await pg.click(T('ws-dock-' + key));
+    await pg.click(T('ws-dockto-' + key + '-right'));
+    await pg.waitForFunction((k) => document.querySelector('[data-testid="ws-win-' + k + '"]')?.dataset.mode === 'dock', key, { timeout: 5000 }).catch(() => {});
+    const w4 = await win();
+    check(w4.mode === 'dock' && (await fits(pg)).ok, tag + ' it docks to the right, no overflow', w4);
+    await pg.click(T('ws-close-' + key));
+    await pg.waitForSelector(T('ws-win-' + key), { state: 'detached', timeout: 5000 });
     await pg.keyboard.press('Control+Shift+M');
     await pg.waitForSelector(T('simple-root'), { timeout: 20000 });
     await pg.click(T('simple-tab-close-pipeline'));
@@ -172,9 +200,9 @@ try {
     await openPl();
     await pg.waitForSelector(T('f207'), { state: 'attached', timeout: 60000 });
     await pg.waitForFunction(() => document.querySelectorAll('[data-testid^="f207-card"]').length > 5, null, { timeout: 30000 });
-    const pl = () => pg.evaluate(() => ({ mode: document.querySelector('[data-testid="f207"]')?.dataset.mode || null, overlay: !!document.querySelector('.f207-overlay'), simple: !!document.querySelector('[data-testid="simple-root"]'), cards: document.querySelectorAll('[data-testid^="f207-card"]').length }));
+    const pl = () => pg.evaluate(() => ({ overlay: !!document.querySelector('.f207-overlay'), simple: !!document.querySelector('[data-testid="simple-root"]'), cards: document.querySelectorAll('[data-testid^="f207-card"]').length }));
     const p0 = await pl();
-    check(!p0.simple && p0.cards > 5 && (await fits(pg)).ok, tag + ' Pipeline F207 opens in Full with ' + p0.cards + ' cards, no overflow', p0);
+    check(!p0.simple && !p0.overlay && p0.cards > 5 && (await fits(pg)).ok, tag + ' Pipeline F207 opens in Full with ' + p0.cards + ' cards, no overflow', p0);
     await pg.keyboard.press('Control+Shift+M');
     await pg.waitForSelector(T('simple-root'), { timeout: 20000 });
     const p1 = await pl();
@@ -193,7 +221,7 @@ try {
     await ctx.close();
   }
 } catch (e) {
-  check(false, 'flow ran to the end', String(e && e.message || e).slice(0, 300));
+  check(false, 'flow ran to the end', String(e && e.message || e).slice(0, 1500));
 } finally {
   await browser.close();
 }

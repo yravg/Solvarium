@@ -416,7 +416,6 @@ export function cleanSaved(s, ids) { // validates a saved state against the card
   if (s.added && Array.isArray(s.added.n) && Array.isArray(s.added.e)) out.added = { n: s.added.n.filter((x) => x && typeof x.id === 'string' && x.user), e: s.added.e.filter(Array.isArray), t: Array.isArray(s.added.t) ? s.added.t.filter((x) => x && typeof x.id === 'string') : [] };
   return out;
 }
-export const cleanMode = (v) => (v === 'full' ? 'full' : 'simple'); // Simple is the default, as the Home tab's density
 
 export function reportOf(g, rs, facts, t, last) { // the report · sections, each with the cards it is built from; notes the failed, skipped and bypassed steps of this run
   const N = (id) => g.nodes.find((n) => n.id === id);

@@ -1,4 +1,4 @@
-import { defineFeature } from '../registry.js'; // F207 Pipeline (option E): inputs -> engine runs -> checks -> views -> one report, as cards on a canvas; Simple (full-screen, slim bar) or Full
+import { defineFeature } from '../registry.js'; // F207 Pipeline (option E): inputs -> engine runs -> checks -> views -> one report, as cards on a canvas; a window in Full, a tab in the app's Simple mode
 
 export default defineFeature({
   id: 'F207', name: 'Pipeline', category: 'control', dock: 'center',
