@@ -430,6 +430,7 @@
     "test:people-access": "node scripts/test-people-access.mjs",
     "test:people-access-ui": "node scripts/test-people-access-ui.mjs",
     "test:skill-groups": "node scripts/test-skill-groups.mjs",
+    "test:ws-pipeline": "node scripts/test-ws-pipeline.mjs",
     "test:skills-server": "node scripts/test-skills-server.mjs",
     "test:skills-ui": "node scripts/test-skills-ui.mjs",
     "test:cli-models": "node scripts/test-cli-models.mjs",
