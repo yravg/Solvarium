@@ -19,7 +19,7 @@ Explorer: `shell-map.html`. MCP: `solv.catalog.shell` (`section=ux|navigation|fe
 
 | Part | Count / ids |
 |---|---|
-| Features | 485 |
+| Features | 486 |
 | Header groups | home, plan, schedule, analyse, report, assist, addins, community, teams, learn |
 | Menu groups | project, gantt, action, filter, calc, risk, reports, compare, view, window, help |
 | Left / right / bottom | wbs, obs, views, recent · 9 panes · 12 tabs |

@@ -12302,13 +12302,13 @@
     }
   },
   "features": {
-    "total": 485,
+    "total": 486,
     "byKind": {
-      "window": 159,
+      "window": 160,
       "help-topic": 326
     },
     "byStatus": {
-      "partial": 273,
+      "partial": 274,
       "done": 192,
       "missing": 20
     },
@@ -12409,7 +12409,7 @@
         ]
       },
       "compare": {
-        "count": 27,
+        "count": 28,
         "ids": [
           "F06",
           "F07",
@@ -12437,7 +12437,8 @@
           "F151",
           "F152",
           "F153",
-          "F154"
+          "F154",
+          "F208"
         ]
       },
       "exchange": {
@@ -38326,6 +38327,67 @@
           }
         ],
         "reach": []
+      },
+      {
+        "id": "F208",
+        "kind": "window",
+        "title": "Now vs Levelled",
+        "area": "workspace",
+        "category": "compare",
+        "ribbonGroup": "report",
+        "status": "partial",
+        "windowId": "F208",
+        "hotkey": null,
+        "dock": null,
+        "size": {
+          "w": 980,
+          "h": 640
+        },
+        "tests": [
+          "test:simple-mode",
+          "test:simple-mode-ui",
+          "test:fid-lock",
+          "test:workspace"
+        ],
+        "code": [
+          "app/src/workspace/features/F208.js",
+          "app/src/workspace/windows/F208Window.jsx",
+          "app/src/views/simple/SimpleCompare.jsx",
+          "app/src/views/simple/e/SimpleReal.jsx",
+          "app/src/views/simple/e/realRun.js",
+          "app/src/state/simple.js",
+          "app/src/workspace/logic/simpleMode.js",
+          "app/src/workspace/shell/SimpleSwitch.jsx",
+          "app/src/i18n/ws/simple.js"
+        ],
+        "how": [
+          {
+            "via": "open",
+            "act": {
+              "do": "open",
+              "id": "F208"
+            }
+          },
+          {
+            "via": "rail",
+            "slot": "cat:compare",
+            "note": "Left rail category flyout → feature"
+          },
+          {
+            "via": "ribbon",
+            "group": "report",
+            "note": "Features submenu (feat) on that header group"
+          },
+          {
+            "via": "palette",
+            "note": "Command palette / Project window U01"
+          },
+          {
+            "via": "menu",
+            "note": "Classic menu bar when the feature is listed under Project/Gantt/Action/…"
+          }
+        ],
+        "reach": []
       }
     ]
   },
@@ -38488,7 +38550,9 @@
         "max": null,
         "last": {},
         "mode": "solvarium",
-        "focus": false
+        "focus": false,
+        "simple": false,
+        "simpleSample": false
       },
       "densities": [
         "comfortable",
@@ -40427,7 +40491,7 @@
       "Navigation Favourite opens N<m> in ws-nav from any main — not a Favourite dock window. Solvarium has no Navigation Favourite.",
       "Right inspector stays selection chrome for the active main; independent of Favourite dock."
     ],
-    "featureCount": 485,
+    "featureCount": 486,
     "featureOpen": "{ do: \"open\", id: \"Fnn\" } — same act from rail, ribbon, menu, palette"
   },
   "howToCopy": [
