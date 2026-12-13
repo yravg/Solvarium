@@ -30,6 +30,8 @@ Cursor, Claude Code and Hermes bots edit this repo at the same time. Before edit
 
 ## Current work
 
+Aside write defects (13 Dec 2026 live write test: LD milestone / Setup save, stale Data grid, rename lost, Forensic compare, level notice, save status): branch `fix/aside-write-defects`, local commits only, not pushed; read `docs/handoff/aside-write-defects.md` (continue prompt at the top).
+
 Simple mode (board E stage 1 + 2, Pipeline F207, Now vs Levelled F208): merged to main as bfa14159f (PR #38); production deploy blocked by the private yravg-extensions dependency, read `docs/handoff/simple-mode.md`.
 Fast gate on main (2026-12-13): `docs/handoff/fix-main-gate.md` (red suites fixed on yravg/fix-failing-test-suites, PR #39; Node 24 pinned by owner decision).
 
