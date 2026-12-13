@@ -32,7 +32,10 @@ console.log('fallback when unset');
   ok(m.name === 'none' && lines.length === 1 && lines[0].includes('ana@example.com') && !lines[0].includes('TOKEN'), 'no provider: a no-op that logs recipient and subject, never the sign-in link');
   const c = mailerFromEnv({ MAIL_PROVIDER: 'console' }, { log: (...a) => lines.push(a.join(' ')) });
   await c.send(msg);
-  ok(c.name === 'console' && lines[1].includes('TOKEN'), 'MAIL_PROVIDER=console (development): prints the whole message');
+  ok(c.name === 'console' && lines[1].includes('ana@example.com') && !lines[1].includes('TOKEN'), 'MAIL_PROVIDER=console: recipient and subject, never the sign-in code or link');
+  const cf = mailerFromEnv({ MAIL_PROVIDER: 'console-full' }, { log: (...a) => lines.push(a.join(' ')) });
+  await cf.send(msg);
+  ok(cf.name === 'console-full' && lines[2].includes('TOKEN'), 'MAIL_PROVIDER=console-full (development, tests): prints the whole message');
   let bad = null; try { mailerFromEnv({ MAIL_PROVIDER: 'nope' }); } catch (e) { bad = e; }
   ok(bad && /unknown/.test(bad.message), 'an unknown provider name is refused');
 }

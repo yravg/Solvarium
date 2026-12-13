@@ -418,6 +418,7 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
         Port::Feedback(op) => crate::feedback::answer(app, op, ctx, m).await?,
         Port::Skills(op) => crate::routes::skills::answer(app, op, ctx, m).await?,
         Port::People(op) => crate::people::answer(app, op, ctx, m).await?,
+        Port::SharedAccess(op) => crate::shared_access::answer(app, op, ctx, m).await?,
         p @ (Port::ChatMe
         | Port::ChatMePut
         | Port::ChatModels

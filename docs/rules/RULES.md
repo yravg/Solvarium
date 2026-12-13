@@ -14,6 +14,8 @@ D3. The static check is this runner.
 
 D4. Agent pull requests merge when the poteto gate is green. There is no waiting period. A red gate does not merge. A pull request that edits the gate itself is not auto-merged. The ruleset requires the `gate` check only, because a docs-only pull request never starts the `test` workflow. See `.github/workflows/auto-merge.yml` and `.github/rulesets/main.json`.
 
+D5. Schedule dates and float are computed in code, by the CPM engine, never by a model (Enrico, 26 Nov 2026). A model may propose an edit operation or rewrite facts the rules already computed. `app/scripts/check-model-dates.mjs` (rule `model-dates`) fails when a model tool gains a date or float field, or when a model summary with a number the rule answers do not hold is kept.
+
 ## What the fast run checks
 
 Comment lines and analysis `Date.now` / `Math.random` calls may not grow. The engine may not call either, and the engine and analysis may not import React. The New tab rule and the Evidence rule still decide the way their tests say. The commit-msg hook still calls the client-code check, the New tab check, and Evidence on `main`. `docs/FEATURE-MAP.md` matches the registry. `engine.js` has no unsanctioned diff.

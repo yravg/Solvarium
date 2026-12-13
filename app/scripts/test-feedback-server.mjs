@@ -56,11 +56,16 @@ ok(page.total === 1 && page.page === 1 && page.limit === 50 && page.rows[0].url 
 ok(same(await refused(fb.list(other, q('org=7'))), [404, 'Not found.']), 'a non-member: 404');
 ok(same(await refused(fb.list(owner, q(''))), [403, 'Pick an organisation: only its owner reads its feedback.']), 'no org and not an admin: 403');
 ok((await fb.list(admin, q(''))).total === 3, 'a server admin reads every note');
-ok(same(await refused(fb.list(owner, q('org=7&status=closed'))), [400, 'status must be open, triaged, done or wontfix.']), 'bad status filter: 400');
+ok(same(await refused(fb.list(owner, q('org=7&status=closed'))), [400, 'status must be open, in_progress, fixed or wont_fix.']), 'bad status filter: 400');
 await db.run("INSERT INTO members (account_id, user_id, role, created_at) VALUES (7, 'other', 'editor', '2026-01-01T00:00:00.000Z')");
 ok(same(await refused(fb.list(other, q('org=7'))), [403, 'Only the organisation owner reads feedback.']), 'an editor sends but does not read: 403');
-ok(same(await refused(fb.setStatus(owner, sent.id, { status: 'fixed' })), [400, 'status must be open, triaged, done or wontfix.']), 'bad status: 400');
-ok((await fb.setStatus(owner, sent.id, { status: 'triaged' })).status === 'triaged', 'owner sets triaged');
+ok(same(await refused(fb.setStatus(owner, sent.id, { status: 'closed' })), [400, 'status must be open, in_progress, fixed or wont_fix.']), 'bad status: 400');
+ok(same(await refused(fb.setStatus(owner, sent.id, { status: 'fixed', commit: 'xyz' })), [400, 'commit must be empty or 7 to 40 hex characters.']), 'EXT-009: bad commit: 400');
+{ const r = await fb.setStatus(owner, sent.id, { status: 'fixed', note: '  totals fixed ', commit: 'abc1234', by: 'worker-1' });
+  ok(r.status === 'fixed' && r.note === 'totals fixed' && r.commit === 'abc1234' && r.by === 'worker-1', 'EXT-009: shared status in and out, with note, commit, by'); }
+ok((await db.get('SELECT status FROM feedback WHERE id = ?', sent.id)).status === 'done', 'EXT-009: the database keeps the old name (migration safe)');
+ok((await fb.list(owner, q('org=7&status=fixed'))).total === 1, 'EXT-009: filter by a shared name');
+{ const r = await fb.setStatus(owner, sent.id, { status: 'triaged' }); ok(r.status === 'in_progress' && r.by === 'owner@feedback.test', 'a legacy name is accepted and answered with the shared name'); }
 ok(same(await refused(fb.setStatus(owner, 'FB-000000000000', { status: 'done' })), [404, 'Not found.']), 'unknown id: 404');
 const loose = (await fb.list(admin, q('status=open'))).rows.find(r => r.text === 'Loose note');
 ok(same(await refused(fb.setStatus(owner, loose.id, { status: 'done' })), [404, 'Not found.']), 'a note outside any organisation is hidden from an owner: 404');
@@ -68,7 +73,7 @@ ok(same(await refused(fb.setStatus(owner, loose.id, { status: 'done' })), [404, 
 const csv = (await fb.exportFile(owner, q('org=7'))).file;
 const lines = csv.bytes.split('\r\n');
 ok(csv.type === 'text/csv; charset=utf-8' && csv.name === 'solvarium-feedback.csv' && lines[0] === 'id,status,created_at,updated_at,org_id,author,email,screen,url,text,pins', 'export csv: header');
-ok(lines[1] === `${sent.id},triaged,2026-01-01T00:00:00.000Z,2026-01-01T00:00:00.000Z,7,owner,owner@feedback.test,F12,/#r=12,Total is off,"#1 [wrong] [data-testid=""f12-total""] - should be 43"`, 'export csv: the row as tests/feedback.rs expects it');
+ok(lines[1] === `${sent.id},in_progress,2026-01-01T00:00:00.000Z,2026-01-01T00:00:00.000Z,7,owner,owner@feedback.test,F12,/#r=12,Total is off,"#1 [wrong] [data-testid=""f12-total""] - should be 43"`, 'export csv: the row as tests/feedback.rs expects it');
 const js = (await fb.exportFile(owner, q('org=7&format=json'))).file;
 ok(js.type === 'application/json; charset=utf-8' && JSON.parse(js.bytes).rows[0].id === sent.id, 'export json');
 ok(same(await refused(fb.exportFile(owner, q('org=7&format=xml'))), [400, 'format must be csv or json.']), 'export bad format: 400');
