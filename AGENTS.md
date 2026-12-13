@@ -31,5 +31,7 @@ Cursor, Claude Code and Hermes bots edit this repo at the same time. Before edit
 ## Current work
 
 Simple mode (board E stage 1 + 2, Pipeline F207, Now vs Levelled F208): merged to main as bfa14159f (PR #38); production deploy blocked by the private yravg-extensions dependency, read `docs/handoff/simple-mode.md`.
+Simple mode (board E: stage 1 canvas sample approved; stage 2 on the open project accepted by the owner; main merged into the branch 2026-12-13; merge to main waits on the auto-deploy answer): PR #38 on branch `feat/simple-mode`, read `docs/handoff/simple-mode.md`.
+Fast gate on main (2026-12-13): `docs/handoff/fix-main-gate.md` (15 red suites fixed on yravg/fix-failing-test-suites; one owner decision on the Node 26 RND golden).
 
 Home product loop (chat answers, Simple density, phone): read `docs/handoff/home-product-loop.md` first (continue prompt at the top). Older Home chrome notes: `docs/handoff/home-opendesign.md`. Full rules: `CLAUDE.md`; state: `STATE.md`.
