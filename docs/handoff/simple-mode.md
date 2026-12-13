@@ -1,6 +1,6 @@
 # Handoff: Simple mode (chat + tabs, Now ↔ Levelled)
 
-Updated: 2026-12-12. Branch `feat/simple-mode`, draft PR (not merged). Worktree `/Users/ricodmarlon/orca/workspaces/yravgSolvarium/trout`.
+Updated: 2026-12-13. Branch `feat/simple-mode`, PR #38 (draft, not merged; origin/main 7fbf67e04 merged in as d798e02f4, no conflicts left). Owner accepted stage 2. Worktree `/Users/ricodmarlon/orca/workspaces/yravgSolvarium/trout`.
 
 ## Continue prompt
 
@@ -19,7 +19,10 @@ Browser: SOLV_API_URL=http://127.0.0.1:9 npx vite --port 33071 --strictPort --ho
   UI_URL=http://127.0.0.1:33071/ node scripts/test-simple-real-ui.mjs    (first P6 file of app/library.local.json; SKIP without)
   APP_URL=http://127.0.0.1:33071/ node scripts/test-simple-mode-e.mjs     (sample vs canvas)
   APP_URL=http://127.0.0.1:33071/ node ../tools/simple-e/visual.mjs ; node ../tools/simple-e/deep-colours.mjs
-Next: owner review of stage 2 on the preview (tailnet https://solvarium.tail314bf8.ts.net:8444/, copied data).
+Next: the owner accepted stage 2. Merging #38 into main is approved but WAITS on the owner's answer about auto-deploy: a push to main
+  goes live by itself (Mac launchd com.yravg.solvarium.desk-update every 300 s rebuilds the tailnet desk from origin/main; the VPS
+  timer schedmate-autodeploy.timer deploys production after npm test, see docs/ops/DEPLOY.md 3a). After the go-ahead: mark #38
+  ready, merge, confirm on origin/main, then close #37 with a comment (keep its branch).
 ```
 
 ## What it is
@@ -253,3 +256,12 @@ Deliberate differences: row 3 (Full = app unchanged, owner); row 26 composer @ c
 
 Preview (tailnet only, demo data): https://solvarium.tail314bf8.ts.net:8443/?simple=sample (launchd `com.yravg.solvarium.preview-simple`, `vite preview` on 127.0.0.1:33121 from `~/.local/share/solvarium-preview/simple-stage1/`). Stop: `launchctl remove com.yravg.solvarium.preview-simple`.
 
+
+## Merge of origin/main into the branch (2026-12-13, measured)
+
+- Merged origin/main 7fbf67e04 into `feat/simple-mode` as d798e02f4 (no force push). Four conflicts, both sides kept: `whatsNew.js` (main's 2026-12-13 shared-access release first, then Simple mode and Pipeline), `ci-suites.mjs` (union: main's `test:shared-access` plus our `test:simple-mode`, `test:simple-real`, `test:ws-pipeline`), `HANDOFF.md`, `STATE.md`.
+- Screen numbers: main ends at F206; F207 Pipeline and F208 Now vs Levelled stay as they are. No collision.
+- Fast gate `npm test`: 409 of 412. Red: `test:engine-rs` (golden files), `test:plg-schema` (engine.solve via rcpspAuto), `test:licences` (`@yravg/extensions` UNLICENSED, a dependency main added in EXT-009). All three are main's: Rust and `package-lock.json` are byte-identical to main, and this branch adds no dependency.
+- `npm run build` green, `test:design-tokens` green, `typecheck` green. Browser (vite on :33071, API pointed nowhere): `test-simple-mode-ui` 64/0, `test-simple-mode-e` 213/0, `test-simple-real-ui` 28/0, each at 1440 and 1024 with 0 page errors.
+- Not run: `cargo test` / clippy (no Rust differs from main), the visual and deep-colour scripts.
+- Not merged to main: a push to main auto-deploys (see the continue prompt); waiting on the owner.
