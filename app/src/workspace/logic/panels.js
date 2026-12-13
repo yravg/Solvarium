@@ -29,7 +29,7 @@ export const DEFAULTS = Object.freeze({
   insp: { open: false, pinned: false, pinId: '', folded: false, tab: 'props', w: 288, byView: {}, panes: ['props'], fold: [], pw: {}, tabbed: true },
   bottom: { open: false, tab: 'report', h: 250, max: false, hidden: [], byView: {}, follow: { row: true, cursor: true }, display: DEFAULT_DISPLAY.slice(), panelBy: {}, p6: { tab: 'general', display: DEFAULT_DISPLAY.slice() }, away: false, pages: [] },
   rail: { hidden: [], order: [], groups: false },
-  header: { density: 'comfortable', kpi: 'open', nav: 'groups', navV: 2, max: null, last: {}, mode: DEFAULT_MODE, focus: false, simple: false },
+  header: { density: 'comfortable', kpi: 'open', nav: 'groups', navV: 2, max: null, last: {}, mode: DEFAULT_MODE, focus: false, simple: false, simpleSample: false },
   activity: { dnd: false, clearedAt: 0 },
   splits: { ...SPLIT_DEF },
 });
@@ -150,7 +150,7 @@ export function sanitize(raw) {
     insp: { open: !!i.open, pinned: !!i.pinned, pinId: typeof i.pinId === 'string' ? i.pinId.slice(0, 64) : '', folded: !!i.folded, tab: oneOf(i.tab, INSP_PANES, d.insp.tab), w: num(i.w, INSP_W[0], INSP_W[1], d.insp.w), byView: byView(i.byView, INSP_PANES), tabbed: i.tabbed !== false, ...inspPanes(i) },
     bottom: bottomOf(b, d),
     rail: { hidden: strs(rl.hidden), order: strs(rl.order), groups: !!rl.groups },
-    header: { density: oneOf(h.density, DENSITIES, d.header.density), kpi: oneOf(h.kpi, ['open', 'line'], d.header.kpi), nav: h.navV === 2 ? oneOf(h.nav, NAV_MODES, d.header.nav) : d.header.nav, navV: 2, max: maxOf(h.max), last: lastOf(h.last), mode: oneOf(h.mode, MODE_IDS, DEFAULT_MODE), focus: h.focus === true, simple: h.simple === true },
+    header: { density: oneOf(h.density, DENSITIES, d.header.density), kpi: oneOf(h.kpi, ['open', 'line'], d.header.kpi), nav: h.navV === 2 ? oneOf(h.nav, NAV_MODES, d.header.nav) : d.header.nav, navV: 2, max: maxOf(h.max), last: lastOf(h.last), mode: oneOf(h.mode, MODE_IDS, DEFAULT_MODE), focus: h.focus === true, simple: h.simple === true, simpleSample: h.simpleSample === true },
     activity: { dnd: !!a.dnd, clearedAt: num(a.clearedAt, 0, 8.64e15, 0) },
     splits: splitsOf(r.splits),
   };

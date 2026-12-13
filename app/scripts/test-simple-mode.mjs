@@ -2,7 +2,9 @@
 //   node scripts/test-simple-mode.mjs
 import * as SM from '../src/workspace/logic/simpleMode.js';
 import { sanitize as sanitizePanels, DEFAULTS } from '../src/workspace/logic/panels.js';
-import { simpleActions } from '../src/state/simple.js';
+import { simpleActions, simpleSampleBoot } from '../src/state/simple.js';
+import { ganttEditActions } from '../src/state/ganttEdit.js';
+import { workspaceActions } from '../src/state/workspace.js';
 import { mixin } from '../src/state/mixin.js';
 
 let pass = 0, fail = 0;
@@ -100,6 +102,32 @@ t.simpleOpenFull('res'); ok(t.state.simple.on === false && t.state.tab === 'gant
 t.simpleSet(true); t.simpleLevelPropose(res, cur, 9); t.simpleOpenFull('compare');
 ok(t.state.simple.on === false && t.opened === 'F208' && t.simpleLevel() !== null, 'Open in Full on Now <-> Levelled opens F208 and keeps the proposal');
 ok(t.simpleToggle() === true && t.state.simple.on === true && t.simpleToggle() === false, 'the shortcut action flips Simple and Full');
+
+// stage 1 (owner 13-Dec-2026): the read-only sample "Riverside Depot (canvas sample)"
+ok(SM.sanitize({ ...SM.initial(true), sample: true, sampleGen: 3 }).sample === true && SM.sanitize({ ...SM.initial(true), sample: true, sampleGen: 3 }).sampleGen === 3, 'sanitize keeps the sample choice and its reset counter');
+ok(SM.sanitize({ sample: 'yes', sampleGen: -2 }).sample === false && SM.sanitize({ sampleGen: 1.5 }).sampleGen === 0, 'junk sample fields fall back to off / 0');
+ok(sanitizePanels({ header: { simpleSample: true } }).header.simpleSample === true && sanitizePanels({ header: { simpleSample: 1 } }).header.simpleSample === false && DEFAULTS.header.simpleSample === false, 'stored sample choice survives the panels sanitize, default off');
+ok(simpleSampleBoot('?simple=sample') === true && simpleSampleBoot('?a=1&simple=sample') === true && simpleSampleBoot('?simple=samples') === false && simpleSampleBoot('') === false, 'the ?simple=sample link opens the sample');
+{
+  const t = stub(); mixin(t, ganttEditActions, workspaceActions);
+  t.E = {}; t.inits = []; t.blank = 0;
+  t.wsGuard = (run) => Promise.resolve(run());
+  t.initDataset = (k) => { t.inits.push(k); t.state = { ...t.state, datasetKey: k }; };
+  t.startBlank = () => { t.blank++; t.state = { ...t.state, datasetKey: 'custom' }; };
+  t.state = { ...t.state, datasetKey: 'custom', simple: SM.initial(false) };
+  ok(!t.simpleSampleRO() && !t.gtIsViewer(), 'a real project is not the read-only sample');
+  await t.simpleSampleOpen();
+  ok(t.inits.join() === 'construction' && t.state.simple.on && t.state.simple.sample && t.state.tab === 'gantt', 'opening the sample loads Riverside in Simple mode', t.inits);
+  ok(t.simpleSampleRO() && t.gtIsViewer(), 'the sample is read-only: the Gantt edits as a viewer');
+  const r = t.wsCommit({ activities: [] }, 'Edit');
+  ok(r.ok === false && /read-only/.test(r.error), 'every commit on the sample is refused with a reason', r);
+  t.simpleSampleReset();
+  ok(t.inits.join() === 'construction,construction' && t.state.simple.sampleGen === 1 && t.state.simple.sample, 'Reset reloads the sample and remounts the board');
+  t.simpleSet(false);
+  ok(t.state.simple.on === false && t.simpleSampleRO(), 'Full keeps the sample open (and read-only)');
+  t.simpleSampleLeave();
+  ok(!t.state.simple.on && !t.state.simple.sample && t.state.tab === 'projects' && t.blank === 1 && !t.simpleSampleRO(), 'Your projects leaves the sample: Full, Projects page, the sample unloaded');
+}
 
 console.log(fail ? fail + ' failed, ' + pass + ' passed' : 'all ' + pass + ' passed');
 process.exit(fail ? 1 : 0);
