@@ -10,8 +10,11 @@ import { xerToProject } from '../../io/xer.js';
 
 const DAY = 86400000;
 // Projects store for per-version records (setup inputs, crash scenarios). One instance: in node it is memory-backed.
+// The app hands its own store in (useRecordStore): signed in, that is the organisation's storage, and a version id from it is unknown
+// to a private browser-only store ("Version not found"), so setup, LD rows and risk records must go through the same store.
 let recStore = null;
 export const records = () => recStore || (recStore = createStore({ E: null, fetchText: async () => '' }));
+export const useRecordStore = (api) => { recStore = api || null; };
 // version (cutoff) id of the open project, when it was opened from the Projects store
 const sessionOf = () => { try { return records().session() || null; } catch { return null; } };
 /** What the Time–Cost screens work on. Keys (US-CX01: never proj_short_name):

@@ -105,6 +105,19 @@ console.log('F42 setup inside Projects store versions');
     S.setSession(pr.id, v2.id);
   }
   {
+    // aside write test 2026-12-13 (P1-a): signed in, the app's store is the organisation's; a version id from it was unknown to the
+    // private browser-only records store ("Version not found"), so LD milestones and Setup could not be saved
+    const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
+    const { createStore } = await import('../src/projects/store.js');
+    const org = createStore({ E: null, fetchText: async () => '', storage: mem() });
+    const op = await org.createProject({ project: DEMO.project, cutoff_date: '2032-01-05' }), oc = op.cutoffs[0].id;
+    const ob = M.baseOf({ project: DEMO.project, startDate: DEMO.day0, meta: { name: 'Org-1', rev: 'U1' }, store: { openId: op.id, openCutoffId: oc } });
+    M.useRecordStore(org);
+    M.saveSetup(ob, { ...M.inputsFor(ob), crashLimitPct: 21 }, { role: 'Planner', when: '2032-01-05T08:00' });
+    ok(org.loadRecords(oc, 'setup')[0].crashLimitPct === 21 && M.inputsFor(ob).crashLimitPct === 21, 'useRecordStore(app store): setup saves into the open version of the app store and reads back');
+    M.useRecordStore(S);
+  }
+  {
     const reg = { milestones: [{ id: 'M060', name: 'Handover', act: 'A1300', contract: '2024-11-29', claims: [{ ev: 'EV-01', awarded: 4 }] }] };
     const fromReg = M.mainMilestone(C.emptyInputs(), reg, 'A1300');
     ok(fromReg && fromReg.contractDate === '2024-11-29' && fromReg.ldDate === '2024-12-05' && fromReg.fromRegister, 'time–cost main milestone falls back to the EoT register selector');
