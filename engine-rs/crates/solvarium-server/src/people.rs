@@ -199,16 +199,16 @@ async fn purge(app: &App) -> Result<(), Fail> {
 }
 
 /// One log row. `org` digits or `None`; texts lower-cased like Node; detail at most 200 characters.
-struct Entry<'a> {
-    event: &'a str,
-    org: Option<&'a str>,
-    actor: &'a str,
-    user_id: Option<String>,
-    email: &'a str,
-    detail: String,
+pub(crate) struct Entry<'a> {
+    pub(crate) event: &'a str,
+    pub(crate) org: Option<&'a str>,
+    pub(crate) actor: &'a str,
+    pub(crate) user_id: Option<String>,
+    pub(crate) email: &'a str,
+    pub(crate) detail: String,
 }
 
-async fn log(app: &App, e: Entry<'_>) -> Result<(), Fail> {
+pub(crate) async fn log(app: &App, e: Entry<'_>) -> Result<(), Fail> {
     purge(app).await?;
     let id = format!(
         "AL-{}",

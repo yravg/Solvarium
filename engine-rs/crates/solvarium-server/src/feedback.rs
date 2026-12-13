@@ -33,13 +33,35 @@ pub enum Op {
 }
 
 const RATE: (i64, i64) = (20, 3_600_000);
+/// The stored statuses; EXT-009: in the order of the shared inbox states (yravg-feedback-core `STATUSES`) they stand for.
 const STATUSES: [&str; 4] = ["open", "triaged", "done", "wontfix"];
+const MSG_STATUS: &str = "status must be open, in_progress, fixed or wont_fix.";
+
+/// The stored status for a shared (open, in_progress, fixed, wont_fix) or legacy name; `None` for anything else.
+pub fn db_status(s: &str) -> Option<&'static str> {
+    if let Some(i) = yravg_feedback_core::STATUSES.iter().position(|x| *x == s) {
+        return STATUSES.get(i).copied();
+    }
+    STATUSES.iter().find(|x| **x == s).copied()
+}
+
+/// The shared name of a stored status (an unknown value passes through).
+pub fn api_status(s: &str) -> String {
+    match STATUSES.iter().position(|x| *x == s) {
+        Some(i) => yravg_feedback_core::STATUSES
+            .get(i)
+            .copied()
+            .unwrap_or(s)
+            .to_string(),
+        None => s.to_string(),
+    }
+}
 const INTENTS: [&str; 4] = ["wrong", "missing", "unclear", "idea"];
 const SECRET_KEYS: [&str; 8] = [
     "token", "secret", "pass", "key", "session", "auth", "code", "sig",
 ];
 const EXPORT_MAX: i64 = 5000;
-const COLUMNS: &str = "f.id, f.org_id, f.body, f.screen, f.url, f.context_json, f.pins_json, f.status, f.created_at, f.updated_at, u.name, u.email";
+const COLUMNS: &str = "f.id, f.org_id, f.body, f.screen, f.url, f.context_json, f.pins_json, f.status, f.status_note, f.fix_commit, f.status_by, f.created_at, f.updated_at, u.name, u.email";
 
 fn http(status: u16, message: &str) -> Fail {
     Fail::Http {
@@ -314,7 +336,13 @@ fn row_json(r: &Row) -> String {
         ("url".into(), json!(r.text("url")).to_string()),
         ("context".into(), stored_json(r, "context_json", "{}")),
         ("pins".into(), stored_json(r, "pins_json", "[]")),
-        ("status".into(), json!(r.text("status")).to_string()),
+        (
+            "status".into(),
+            json!(api_status(&r.text("status"))).to_string(),
+        ),
+        ("note".into(), json!(r.text("status_note")).to_string()),
+        ("commit".into(), json!(r.text("fix_commit")).to_string()),
+        ("by".into(), json!(r.text("status_by")).to_string()),
         ("createdAt".into(), json!(r.text("created_at")).to_string()),
         ("updatedAt".into(), json!(r.text("updated_at")).to_string()),
     ])
@@ -327,7 +355,7 @@ fn csv(rows: &[Row]) -> String {
         let org = org_json(r);
         let cells = [
             r.text("id"),
-            r.text("status"),
+            api_status(&r.text("status")),
             r.text("created_at"),
             r.text("updated_at"),
             if org == "null" { String::new() } else { org },
@@ -410,9 +438,11 @@ fn digits(s: &str, n: usize) -> Option<i64> {
 
 /// The WHERE clause and its parameters for an organisation (or every one) and a status (or every one).
 fn filter(org: Option<&str>, status: &str) -> Result<(String, Vec<SqlValue>), Fail> {
-    if !status.is_empty() && !STATUSES.contains(&status) {
-        return Err(http(400, "status must be open, triaged, done or wontfix."));
-    }
+    let stored = if status.is_empty() {
+        ""
+    } else {
+        db_status(status).ok_or_else(|| http(400, MSG_STATUS))?
+    };
     let mut w = vec!["1 = 1".to_string()];
     let mut p = vec![];
     if let Some(o) = org {
@@ -421,7 +451,7 @@ fn filter(org: Option<&str>, status: &str) -> Result<(String, Vec<SqlValue>), Fa
     }
     if !status.is_empty() {
         w.push("f.status = ?".into());
-        p.push(SqlValue::Text(status.into()));
+        p.push(SqlValue::Text(stored.into()));
     }
     Ok((w.join(" AND "), p))
 }
@@ -569,10 +599,20 @@ async fn list(app: &App, ctx: &Ctx, u: &User) -> Result<Reply, Fail> {
 
 async fn set_status(app: &App, ctx: &Ctx, u: &User, id: &str) -> Result<Reply, Fail> {
     let b = body_obj(ctx);
-    let status = str_of(get(&b, "status"));
-    if !STATUSES.contains(&status) {
-        return Err(http(400, "status must be open, triaged, done or wontfix."));
+    let status = db_status(str_of(get(&b, "status"))).ok_or_else(|| http(400, MSG_STATUS))?;
+    let note = js::trim(str_of(get(&b, "note")));
+    let commit = js::trim(str_of(get(&b, "commit")));
+    let by = js::trim(str_of(get(&b, "by")));
+    if js::utf16_len(note) > yravg_feedback_core::MAX_LINE {
+        return Err(http(400, "note may have at most 600 characters."));
     }
+    if !yravg_feedback_core::valid_commit(commit) {
+        return Err(http(400, "commit must be empty or 7 to 40 hex characters."));
+    }
+    if js::utf16_len(by) > 80 {
+        return Err(http(400, "by may have at most 80 characters."));
+    }
+    let by = if by.is_empty() { u.email.as_str() } else { by };
     let r = by_id(app, id)
         .await?
         .ok_or_else(|| http(404, "Not found."))?;
@@ -580,9 +620,12 @@ async fn set_status(app: &App, ctx: &Ctx, u: &User, id: &str) -> Result<Reply, F
     reader(app, u, if org == "null" { "" } else { &org }, true).await?;
     app.db
         .run(
-            "UPDATE feedback SET status = ?, updated_at = ? WHERE id = ?",
+            "UPDATE feedback SET status = ?, status_note = ?, fix_commit = ?, status_by = ?, updated_at = ? WHERE id = ?",
             vec![
                 SqlValue::Text(status.into()),
+                SqlValue::Text(note.into()),
+                SqlValue::Text(commit.into()),
+                SqlValue::Text(by.into()),
                 SqlValue::Text(migrate::iso_from_ms((app.clock)())),
                 SqlValue::Text(id.into()),
             ],
