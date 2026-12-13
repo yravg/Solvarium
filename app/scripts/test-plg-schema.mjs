@@ -12,6 +12,7 @@ import { CHAT_SCHEDULE_API } from '../src/agent/scheduleApi.js';
 import * as cmdRegistry from '../src/workspace/logic/cmdRegistry.js';
 import * as scriptApi from '../src/workspace/logic/scriptApi.js';
 import { setRole } from '../src/projects/role.js';
+import { engineApi } from '../src/engine/engineApi.js';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };
@@ -67,6 +68,7 @@ const rec = (scopes = MANIFEST.scopes) => ({ key: MANIFEST.key, version: MANIFES
     else if (kind === 'cmdRegistry') ok(typeof cmdRegistry[rest] === 'function', k + ': cmdRegistry.' + rest);
     else if (kind === 'scriptApi') ok(typeof scriptApi[rest] === 'function', k + ': scriptApi.' + rest);
     else if (kind === 'host') ok(HOST_OPTS.includes(rest), k + ': host.' + rest);
+    else if (kind === 'engineApi') ok(typeof engineApi[rest] === 'function', k + ': engineApi.' + rest);
     else ok(false, k + ': unknown via ' + r.via);
   }
 }

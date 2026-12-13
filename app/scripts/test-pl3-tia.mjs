@@ -58,7 +58,7 @@ section('PRG-006 progress from the chat: preview, commit as one named transactio
   const V = mkApp(); V.wsRole = () => 'viewer';
   const ro = L.progressLive(V, 'Commit ' + upd, envOf(V));
   ok(V.project === p0 && !V.histInfo().canUndo && /Not committed/.test(flat(ro)), 'a viewer cannot commit: the answer says so and nothing changes');
-  const tools = read('../src/agent/analysisTools.js'), liveSrc = read('../src/agent/analysisLive.js');
+  const tools = read('../src/agent/analysisIntents.js'), liveSrc = read('../src/agent/analysisLive.js');
   ok(/commit\) progress/.test(tools) && /env\.live = progressLive\(app, msg, env\)/.test(liveSrc), 'the chat routes "commit progress" and "undo the progress update" to the live progress answer');
 }
 

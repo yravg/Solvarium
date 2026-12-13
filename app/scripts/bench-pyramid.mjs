@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { performance } from 'node:perf_hooks';
 import { airl, makeCalendar, makeOrder, mulberry32, solveCPM, toXER } from '../src/engine/engine.js';
 import { xerToProject } from '../src/io/xer.js';
+import { availableParallelism } from 'node:os';
 
 const appDir = join(dirname(fileURLToPath(import.meta.url)), '..');
 const repoDir = join(appDir, '..');
@@ -538,7 +539,7 @@ async function main() {
     label,
     commit: git(['rev-parse', '--short', 'HEAD']),
     node: process.version,
-    cores: spawnSync('nproc', [], { encoding: 'utf8' }).stdout.trim(),
+    cores: String(availableParallelism()),
     load,
     runs,
     smoke,
