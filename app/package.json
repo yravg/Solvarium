@@ -321,6 +321,7 @@
     "test:inbound-alert": "node --no-warnings scripts/test-inbound-alert.mjs",
     "test:analysis-timecost": "node scripts/test-analysis-timecost.mjs",
     "test:analysis-weather": "node scripts/test-analysis-weather.mjs",
+    "test:aside-write": "node scripts/test-aside-write.mjs",
     "test:montecarlo": "node scripts/test-analysis-montecarlo.mjs",
     "test:mc-benchmark": "node scripts/test-analysis-benchmark.mjs",
     "test:submittal": "node scripts/test-analysis-submittal.mjs",

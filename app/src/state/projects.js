@@ -67,6 +67,8 @@ export const projectActions = {
       const cutoff = p.cutoffs.find(c => c.id === cutoffId) || latestCutoff(p);
       if (!cutoff) throw new Error(p.code + ' has no version');
       const { project, startDate } = await this.projApi.loadVersion(cutoff.id);
+      // the library row owns the name (Project properties and Save as write it there); a version's stored copy keeps the name it was saved with
+      if (p.name) project.name = p.name;
       this.setCustom('PRJ', project.name, project, {});
       this._custom.proj = { id: p.id, cutoffId: cutoff.id, code: p.code, label: cutoff.label };
       // the file this version was imported from, kept with it: Assurance · Parity reads it again after a reload
