@@ -64,6 +64,12 @@
       "note": "engineGuard.mjs: engine.js changes only with the sanctioned float fix, or not at all."
     },
     {
+      "id": "model-dates",
+      "kind": "script",
+      "command": ["node", "scripts/check-model-dates.mjs"],
+      "note": "D5, decided. Dates and float are computed in code by the CPM engine, never by a model."
+    },
+    {
       "id": "guard-dead",
       "kind": "script",
       "tier": "suite",
