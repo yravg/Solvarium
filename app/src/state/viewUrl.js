@@ -1,9 +1,9 @@
 // UI-002 view state in the URL hash (workspace/logic/viewState.js does the encoding). Mixed into App.
-// Written (replaceState, no history entry per click) and read at start and on hashchange: main tab, open project + version, active scenario,
+// Written (pushState for a new screen, replaceState for any other change: viewState.js urlStep) and read at start and on hashchange: main tab, open project + version, active scenario,
 // left view (which Gantt table: resources, timeline, materials; activities is the default and stays out), right view (the workspace window in
 // front), sort and columns of the Gantt table, the open agent thread, the wiki page open in the knowledge base (F87).
 // Every value of a link passes a validator before it is used: normalizeSettings (gtSet), the feature registry, the session and wiki stores.
-import { encodeView, decodeView, shareUrl } from '../workspace/logic/viewState.js';
+import { encodeView, decodeView, shareUrl, urlStep } from '../workspace/logic/viewState.js';
 import { reportFailure } from '../util/safe.js';
 import { tr } from '../i18n/index.js';
 import { CATALOG } from '../projects/store.js';
@@ -48,7 +48,12 @@ export const viewUrlActions = {
   viewUrlWrite() {
     if (typeof window === 'undefined' || !window.history || !this._viewUrlLive) return;
     const h = encodeView(this.currentView());
-    if (h !== window.location.hash) { try { window.history.replaceState(null, '', window.location.pathname + window.location.search + h); } catch { /* sandboxed frame: the link just is not updated */ } }
+    if (h === window.location.hash) return;
+    const fresh = this._navPass && this._navPass !== this._urlNavUsed ? this._navPass : 0; // a group click marks only the screen it lands on
+    const u = urlStep(window.location.hash, h, { passAt: this._urlPassAt || 0, navPass: fresh });
+    this._urlPassAt = u.passAt;
+    if (u.moved) this._urlNavUsed = this._navPass;
+    try { window.history[u.step === 'push' ? 'pushState' : 'replaceState'](null, '', window.location.pathname + window.location.search + h); } catch { /* sandboxed frame: the link just is not updated */ }
   },
   viewShareUrl(view) { return shareUrl(typeof window !== 'undefined' ? window.location.href : '', view || this.currentView()); },
   // Apply a decoded view: tab at once, project + version when it differs from the open one, scenario once the schedule is ready.

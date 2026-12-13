@@ -54,6 +54,14 @@ console.log('UI-002 view state, WS-009 bookmarks');
   ok(l.length === 1 && l[0].view.tab === 'dash', 'WS-009: a bookmark has a name, same name replaces, blank name refused');
   V.saveBookmarks(l); eq(V.loadBookmarks().map(b => b.name), ['Critical view'], 'bookmarks persist'); mem['airl.bookmarks.v1'] = '{bad';
   eq(V.loadBookmarks(), [], 'corrupt storage reads as empty'); eq(V.removeBookmark(l, l[0].id), [], 'remove');
+  const H = (t) => '#p=SP&v=U1&tab=' + t, T0 = 1e6;
+  eq(V.urlStep(H('home'), H('home') + '&cols=a', { now: T0 }), { step: 'replace', passAt: 0, moved: false }, 'same screen, other change: replace');
+  eq(V.urlStep('', H('home'), { now: T0 }), { step: 'replace', passAt: 0, moved: false }, 'the first write (no screen yet): replace');
+  eq(V.urlStep(H('home'), H('solvacost'), { now: T0 }), { step: 'push', passAt: 0, moved: true }, 'aside 2026-12-13: a new screen is one pushed entry, so browser Back steps through screens');
+  eq(V.urlStep(H('home'), H('gantt'), { navPass: T0 - 10, now: T0 }), { step: 'push', passAt: T0, moved: true }, 'the screen a group click lands on is pushed and marked a pass');
+  eq(V.urlStep(H('gantt'), H('solvacost'), { passAt: T0, now: T0 + 500 }), { step: 'replace', passAt: 0, moved: true }, 'the next screen within PASS_MS replaces the pass screen');
+  eq(V.urlStep(H('gantt'), H('solvacost'), { passAt: T0, now: T0 + 9000 }).step, 'push', 'after PASS_MS the pass screen stays an entry');
+  eq(V.urlStep(H('solvacost'), H('gantt'), { navPass: T0 - 2000, now: T0 }).passAt, 0, 'a stale group click marks nothing');
 }
 console.log('WS-008 derived schedules');
 {
