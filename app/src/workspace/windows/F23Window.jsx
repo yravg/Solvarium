@@ -51,8 +51,7 @@ export default function F23Window({ api, props }) {
     if (errN || ro) return;
     const dd = dayOf(d.dataDate, start), edited = { ...p };
     let sched = false;
-    // a library project's name lives on its Projects row (stored below, awaited): not an unsaved schedule edit
-    const renamed = !!(d.name && d.name !== p.name), rowName = renamed && !!(cp && app.projApi);
+    const renamed = !!(d.name && d.name !== p.name), rowName = renamed && !!(cp && app.projApi); // a library project's name lives on its row (stored below, awaited), not an unsaved edit
     if (renamed && !rowName) { edited.name = d.name; sched = true; }
     if (dd != null && dd >= 0 && dd !== (p.dataDate | 0)) { edited.dataDate = dd; sched = true; }
     if (deadlineWd !== (p.deadlineWd ?? null)) { edited.deadlineWd = deadlineWd; sched = true; }
