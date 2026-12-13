@@ -643,12 +643,12 @@ export const ganttViewActions = {
         const rowsM = gtRows.filter(r => !(r.isGroup && r.showRow === false)).map(r => {
           r = rowOf(r);
           if (layOn) return { kind: r.isGroup ? 'group' : 'act', h: r.h, cells: r.layCells || [], ...(r.isGroup ? { bar: r.geo && r.geo.bar, segs: r.geo && r.geo.segs, barTop: 10, barH: 6 } : (rowGeo.get(r.aid) || {})) };
-          const p6E = p6W ? ['', '', ''] : []; // FEAT-04: the P6 columns of the table, in the same place as on screen
-          if (r.asgNew) return { kind: 'act', h: r.h, cells: ['', '    '.repeat(r.ind) + r.label, '', r.dur, r.sd, r.fd, '', ...r.spCells.map(c => c.text), ...p6E, ''], ...r.geo };
-          if (r.isAsg) return { kind: 'act', h: r.h, cells: ['', '    ' + r.label, '', '', '', '', '', ...spCols.map(() => ''), ...p6E, ''], ...r.geo };
-          if (r.isGroup) return { kind: 'group', h: r.h, cells: ['', r.gName + '  ' + r.gCount, '', r.dur, r.sd, r.fd, '', ...spCols.map(() => ''), ...p6E, ''], bar: r.geo && r.geo.bar, segs: r.geo && r.geo.segs, barTop: 10, barH: 6 };
+          const p6E = p6W ? ['', '', ''] : [], chgE = chgOn ? [''] : []; // FEAT-04: the P6 columns of the table, in the same place as on screen
+          if (r.asgNew) return { kind: 'act', h: r.h, cells: ['', '    '.repeat(r.ind) + r.label, '', r.dur, r.sd, r.fd, '', ...r.spCells.map(c => c.text), ...p6E, ...chgE], ...r.geo };
+          if (r.isAsg) return { kind: 'act', h: r.h, cells: ['', '    ' + r.label, '', '', '', '', '', ...spCols.map(() => ''), ...p6E, ...chgE], ...r.geo };
+          if (r.isGroup) return { kind: 'group', h: r.h, cells: ['', r.gName + '  ' + r.gCount, '', r.dur, r.sd, r.fd, '', ...spCols.map(() => ''), ...p6E, ...chgE], bar: r.geo && r.geo.bar, segs: r.geo && r.geo.segs, barTop: 10, barH: 6 };
           const p6c = p6W ? (r.p6Cells || [{ text: '' }, { text: '' }, { text: '' }]) : [];
-          return { kind: 'act', h: r.h, cells: [r.id, r.name, r.code, r.dur, r.sd, r.fd, r.tf, ...(r.spCells || []).map(c => c.text), ...p6c.map(c => c.text), r.change], cellColors: [null, null, null, null, null, null, null, ...(r.spCells || []).map((c, i) => (spCols[i] && spCols[i].k === 'sig' && c.num != null ? c.color : null)), ...p6c.map(c => (c.differs ? '#FBF1DF' : null)), null], ...(rowGeo.get(r.aid) || {}) };
+          return { kind: 'act', h: r.h, cells: [r.id, r.name, r.code, r.dur, r.sd, r.fd, r.tf, ...(r.spCells || []).map(c => c.text), ...p6c.map(c => c.text), ...(chgOn ? [r.change] : [])], cellColors: [null, null, null, null, null, null, null, ...(r.spCells || []).map((c, i) => (spCols[i] && spCols[i].k === 'sig' && c.num != null ? c.color : null)), ...p6c.map(c => (c.differs ? '#FBF1DF' : null)), ...chgE.map(() => null)], ...(rowGeo.get(r.aid) || {}) };
         });
         return { title: (p.name || 'Gantt') + ' — ' + this.fmtDate(0) + ' — ' + this.calcStamp(), cols, rows: rowsM, top: months, bottom: t2, bands, vlines: vlines.map(v => ({ x: v.x, color: v.color })),
           links: gtLinks.map(l => ({ d: l.d, stroke: l.stroke, width: l.w, dash: l.dash })), dd: ddl, deadline: dlElapsed ? { x: dlElapsed * ppd } : null,
