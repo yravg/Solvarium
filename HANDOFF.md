@@ -284,9 +284,9 @@ A post every day, built in a Sunday batch by an agent team (strategist, builders
 - Verified: cargo test 257/0, clippy + fmt clean, parity 1494 steps 0 failed, 99 shared cases on JS and Rust, browser proof 27/27 at 1440x900 with a real API, security scan 0 critical / high.
 - Open: security scan before any public link, per-member AI + log CSV as extra tabs, hidden parts not applied yet, CI token for the private pin, three changes for yravg-extensions. All in docs/handoff/shared-access-feedback.md.
 
-
 ## 2026-12-13 — fast gate on main green again (branch yravg/fix-failing-test-suites, claude-barnacle)
 
 - 15 suites red on main 07896200: 6 real fixes (fdlibm exp/log for DCF and risk parity, Gantt export cell count, OpenAPI people routes, Rust bridge version, cargo doc links, /orchestration literal), 9 stale tests or generated files brought in line with the commits that changed the behaviour. Table and reasons: docs/handoff/fix-main-gate.md.
 - Verified: test:fast 702/703 on Node 26 (engine-rs RND golden needs Node 24), test:engine-rs all green on Node 24, cargo test --release --workspace 251/251, clippy -D warnings, cargo doc, server-rs 1449/1449, bridge-rs 21/21, design tokens, typecheck, rules, dead, bench:gate, build.
-- Open (owner): RND golden on Node 26 (options in the handoff); ws-c01 timing flake under load.
+- Owner decision (same day): pin Node 24 (.nvmrc, app engines >=22 <25); the golden check skips on another Node and the generator refuses. Rebased on main 7fbf67e04: EXT-009 added 7 shared access routes missing from OpenAPI ROUTES and a cargo doc link error, both fixed here.
+- Open: ws-c01 timing flake under load.

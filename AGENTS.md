@@ -18,7 +18,7 @@ People & Access (F205) and the Feedback inbox (F204) are the shared yravg-extens
 
 ## Trust ladder
 
-Prove a change before you ask a person to review it. The order is the code, then `npm run test:rules` and `npm run typecheck`, then `npm run test:cpm-props`, `npm run test:engine`, and `npm run test:ui-props`, then this file. P6 parity matters. Do not add filler copy. Copy a feature's behaviour, not a competitor's source. A commit on `main` needs an `Evidence:` line. Comment lines may not grow (`docs/rules/RULES.md`). Do not edit `docs/statecharts/`.
+Use Node 24 (`.nvmrc`, as CI): `nvm use`, then `npm ci` in `app/`. On another Node the engine-rs golden check is skipped and `gen-engine-golden.mjs` refuses to run. Prove a change before you ask a person to review it. The order is the code, then `npm run test:rules` and `npm run typecheck`, then `npm run test:cpm-props`, `npm run test:engine`, and `npm run test:ui-props`, then this file. P6 parity matters. Do not add filler copy. Copy a feature's behaviour, not a competitor's source. A commit on `main` needs an `Evidence:` line. Comment lines may not grow (`docs/rules/RULES.md`). Do not edit `docs/statecharts/`.
 
 ## Home, Work Area & Skedy invariants
 
@@ -32,6 +32,6 @@ Cursor, Claude Code and Hermes bots edit this repo at the same time. Before edit
 
 Simple mode (board E stage 1 + 2, Pipeline F207, Now vs Levelled F208): merged to main as bfa14159f (PR #38); production deploy blocked by the private yravg-extensions dependency, read `docs/handoff/simple-mode.md`.
 Simple mode (board E: stage 1 canvas sample approved; stage 2 on the open project accepted by the owner; main merged into the branch 2026-12-13; merge to main waits on the auto-deploy answer): PR #38 on branch `feat/simple-mode`, read `docs/handoff/simple-mode.md`.
-Fast gate on main (2026-12-13): `docs/handoff/fix-main-gate.md` (15 red suites fixed on yravg/fix-failing-test-suites; one owner decision on the Node 26 RND golden).
+Fast gate on main (2026-12-13): `docs/handoff/fix-main-gate.md` (red suites fixed on yravg/fix-failing-test-suites, PR #39; Node 24 pinned by owner decision).
 
 Home product loop (chat answers, Simple density, phone): read `docs/handoff/home-product-loop.md` first (continue prompt at the top). Older Home chrome notes: `docs/handoff/home-opendesign.md`. Full rules: `CLAUDE.md`; state: `STATE.md`.
