@@ -240,7 +240,7 @@ async fn send_read_status_export_and_isolation() {
         (r.status, r.body.as_str()),
         (
             400,
-            r#"{"error":"status must be open, triaged, done or wontfix."}"#
+            r#"{"error":"status must be open, in_progress, fixed or wont_fix."}"#
         )
     );
 
@@ -287,10 +287,63 @@ async fn send_read_status_export_and_isolation() {
         "PATCH",
         &patch,
         &a,
-        Some(json!({ "status": "fixed" })),
+        Some(json!({ "status": "closed" })),
     )
     .await;
     assert_eq!(r.status, 400);
+    // EXT-009: a bad commit is refused; the shared names go in and come out, the stored value stays the old one
+    let r = send(
+        &app,
+        "PATCH",
+        &patch,
+        &a,
+        Some(json!({ "status": "fixed", "commit": "xyz" })),
+    )
+    .await;
+    assert_eq!(r.status, 400);
+    let r = send(
+        &app,
+        "PATCH",
+        &patch,
+        &a,
+        Some(json!({ "status": "fixed", "note": "  totals fixed ", "commit": "abc1234", "by": "worker-1" })),
+    )
+    .await;
+    assert_eq!(
+        (
+            r.status,
+            r.json()["status"].as_str(),
+            r.json()["note"].as_str(),
+            r.json()["commit"].as_str(),
+            r.json()["by"].as_str()
+        ),
+        (
+            200,
+            Some("fixed"),
+            Some("totals fixed"),
+            Some("abc1234"),
+            Some("worker-1")
+        )
+    );
+    let (fid, d2) = (id.clone(), db.clone());
+    let stored = d2
+        .call(move |t| {
+            t.get(
+                "SELECT status FROM feedback WHERE id = ?",
+                &[SqlValue::Text(fid)],
+            )
+        })
+        .await
+        .unwrap()
+        .unwrap()
+        .text("status");
+    assert_eq!(
+        stored, "done",
+        "migration safe: the database keeps the old name"
+    );
+    let r = send(&app, "GET", &format!("{path}&status=fixed"), &a, None).await;
+    assert_eq!(r.json()["total"], 1);
+    // a legacy name is still accepted and answered with the shared name
     let r = send(
         &app,
         "PATCH",
@@ -300,8 +353,12 @@ async fn send_read_status_export_and_isolation() {
     )
     .await;
     assert_eq!(
-        (r.status, r.json()["status"].as_str()),
-        (200, Some("triaged"))
+        (
+            r.status,
+            r.json()["status"].as_str(),
+            r.json()["by"].as_str()
+        ),
+        (200, Some("in_progress"), Some("owner@feedback.test"))
     );
     let r = send(
         &app,
@@ -338,7 +395,7 @@ async fn send_read_status_export_and_isolation() {
     assert_eq!(
         lines[1],
         format!(
-            "{id},triaged,2026-01-01T00:00:00.000Z,2026-01-01T00:00:00.000Z,{org_a},owner,owner@feedback.test,F12,/#r=12,Total is off,\"#1 [wrong] [data-testid=\"\"f12-total\"\"] - should be 43\""
+            "{id},in_progress,2026-01-01T00:00:00.000Z,2026-01-01T00:00:00.000Z,{org_a},owner,owner@feedback.test,F12,/#r=12,Total is off,\"#1 [wrong] [data-testid=\"\"f12-total\"\"] - should be 43\""
         )
     );
     let r = send(

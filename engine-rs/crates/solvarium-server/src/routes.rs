@@ -270,6 +270,8 @@ pub enum Port {
     Skills(skills::Op),
     /// People & Access (`server/peopleAccess.mjs`, F205)
     People(crate::people::Op),
+    /// shared People & Access route shapes (`server/sharedAccess.mjs`, EXT-009)
+    SharedAccess(crate::shared_access::Op),
     /// GET /api/ai/shell/me (slice 9, chat.rs)
     ChatMe,
     /// PUT /api/ai/shell/me
@@ -336,7 +338,7 @@ pub enum Port {
 
 /// method, pattern source, signed in, Rust handler
 #[rustfmt::skip]
-pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 221] = [
+pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 228] = [
     ("GET", r#"^\/health$"#, false, Some(Port::Health)),
     ("POST", r#"^\/api\/auth\/link$"#, false, Some(Port::AuthLink)),
     ("POST", r#"^\/api\/auth\/signin$"#, false, Some(Port::AuthSignin)),
@@ -558,6 +560,13 @@ pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 221] = [
     ("DELETE", r#"^\/api\/admin\/people\/([\w-]{1,80})$"#, true, Some(Port::People(crate::people::Op::Remove))),
     ("GET", r#"^\/api\/admin\/access-log\/export$"#, true, Some(Port::People(crate::people::Op::Export))),
     ("GET", r#"^\/api\/admin\/access-log$"#, true, Some(Port::People(crate::people::Op::Log))),
+    ("GET", r#"^\/api\/admin\/users$"#, true, Some(Port::SharedAccess(crate::shared_access::Op::List))),
+    ("POST", r#"^\/api\/admin\/users$"#, true, Some(Port::SharedAccess(crate::shared_access::Op::Add))),
+    ("POST", r#"^\/api\/admin\/users\/([\w-]{1,80})\/reset$"#, true, Some(Port::SharedAccess(crate::shared_access::Op::Reset))),
+    ("PATCH", r#"^\/api\/admin\/users\/([\w-]{1,80})$"#, true, Some(Port::SharedAccess(crate::shared_access::Op::Change))),
+    ("DELETE", r#"^\/api\/admin\/users\/([\w-]{1,80})$"#, true, Some(Port::SharedAccess(crate::shared_access::Op::Remove))),
+    ("GET", r#"^\/api\/admin\/log$"#, true, Some(Port::SharedAccess(crate::shared_access::Op::Log))),
+    ("GET", r#"^\/api\/admin\/parts$"#, true, Some(Port::SharedAccess(crate::shared_access::Op::Parts))),
 ];
 
 /// One compiled route.
@@ -647,8 +656,8 @@ mod tests {
     #[test]
     fn every_pattern_compiles_and_211_are_ported() {
         let r = compile().unwrap();
-        assert_eq!(r.len(), 221);
-        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 219);
+        assert_eq!(r.len(), 228);
+        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 226);
         let set_role = r.iter().find(|x| x.port == Some(Port::SetRole)).unwrap();
         assert_eq!(
             set_role.captures("/api/orgs/7/members/u-1"),

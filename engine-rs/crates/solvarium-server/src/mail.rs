@@ -122,7 +122,9 @@ impl Mailer {
             }
             Mailer::Console { body: true } => format!("mail to {to}\n{subject}\n{text}"),
             Mailer::Console { body: false } => {
-                format!("mail to {to}\n{subject}\n(body not logged: it can carry a sign-in code or link)")
+                format!(
+                    "mail to {to}\n{subject}\n(body not logged: it can carry a sign-in code or link)"
+                )
             }
             Mailer::Http {
                 provider,

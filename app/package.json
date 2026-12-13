@@ -841,6 +841,7 @@
     "test:help-e4-options": "node scripts/test-help-e4-options.mjs"
   },
   "dependencies": {
+    "@yravg/extensions": "github:yravg/yravg-extensions#885266652a9901a04b71f3938ae684901c7d7268",
     "fflate": "^0.8.3",
     "pg": "^8.23.1",
     "react": "^18.3.1",
