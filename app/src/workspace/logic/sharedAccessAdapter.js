@@ -1,5 +1,6 @@
 import { adminClient, DEFAULT_ROUTES } from '@yravg/extensions/access/client'; // EXT-009: Solvarium's adapter for the shared People & Access and Feedback inbox parts of yravg-extensions (pinned in package.json; guide docs/adopt-access-and-feedback.md there). Everything app-specific lives here: the organisation on every admin call, the session from the accounts database, labels, projects, the clipboard, the feedback rows of the Rust/Node API mapped to the shared inbox. The shared code is used as is (no fork). Screens stay F204 (Feedback inbox) and F205 (People & Access).
 import { STATUSES, summaryOf } from '@yravg/extensions/feedback/rules';
+import { bestEffort } from '../../util/safe.js';
 
 export const SOLV_ACCESS_LABELS = {
   admin: 'Admin (organisation owner): everything, every project, this screen',
@@ -44,9 +45,9 @@ export function idMapped(admin) { // The shared panel keeps the id it made for a
 }
 
 export async function copyText(text) { // Clipboard that also works on plain HTTP (the desk over Tailscale): textarea + execCommand fallback.
-  try {
-    if (globalThis.navigator && navigator.clipboard && globalThis.isSecureContext) { await navigator.clipboard.writeText(text); return; }
-  } catch { /* fall back */ }
+  const done = globalThis.navigator && navigator.clipboard && globalThis.isSecureContext
+    ? await navigator.clipboard.writeText(text).then(() => true, bestEffort('clipboard API refused; textarea fallback')) : false;
+  if (done) return;
   const ta = document.createElement('textarea');
   ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
   document.body.appendChild(ta); ta.select();
@@ -150,7 +151,7 @@ export function solvariumAdapter({ me, org, local = null, fetchImpl = (...a) => 
     copyText,
     storage: {
       get: k => { try { return storage.getItem(k); } catch { return null; } },
-      set: (k, v) => { try { storage.setItem(k, v); } catch { /* private mode */ } },
+      set: (k, v) => { try { storage.setItem(k, v); } catch (e) { bestEffort('storage full or private mode')(e); } },
     },
     storageKeys: { sideWidth: 'solv.access.sideWidth', sideCollapsed: 'solv.access.sideCollapsed' },
     accessLabels: SOLV_ACCESS_LABELS,
