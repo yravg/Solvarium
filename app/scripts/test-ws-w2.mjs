@@ -531,7 +531,11 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   for (const d of dirs) for (const f of readdirSync(new URL(d, import.meta.url))) if (/\.(jsx|js)$/.test(f) && (d.includes('shell') || /^U0[345]Window/.test(f))) files.push(new URL(d + f, import.meta.url));
   const known = new Set(Object.keys((await import('../src/i18n/ws/index.js')).default.en));
   const missing = [];
-  for (const u of files) for (const m of readFileSync(u, 'utf8').matchAll(/\b(?:tr|t)\('(ws\.[a-z0-9_]+\.[a-z0-9_]*[a-z0-9])'/g)) if (!known.has(m[1])) missing.push(m[1] + ' in ' + u.pathname.split('/').pop());
+  for (const u of files) {
+    const src = readFileSync(u, 'utf8'), own = new Set();
+    for (const [, name, path] of src.matchAll(/^import (\w+) from '(\.\.\/\.\.\/i18n\/ws\/[\w.]+\.js)';/gm)) if (src.includes('addStrings(' + name + ')')) for (const k of Object.keys((await import(new URL(path, u).href)).default.en)) own.add(k);
+    for (const m of src.matchAll(/\b(?:tr|t)\('(ws\.[a-z0-9_]+\.[a-z0-9_]*[a-z0-9])'/g)) if (!known.has(m[1]) && !own.has(m[1])) missing.push(m[1] + ' in ' + u.pathname.split('/').pop());
+  }
   eq(missing, [], 'every ws.* key used by the shell panels is defined');
   const fam = (prefix, list) => list.filter(k => !known.has(prefix + k));
   eq([...fam('ws.hdr.g_', ['plan', 'rescost', 'analyse', 'control', 'report', 'lab']), ...fam('ws.hdr.h_', [...HN.MAIN_TABS.filter(t => t !== 'projects'), ...HN.LAB_TABS]),
