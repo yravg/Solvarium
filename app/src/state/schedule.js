@@ -43,6 +43,7 @@ export const scheduleActions = {
     this.orderRule = this.tw().rule || 'LST';
     this.order = E.makeOrder(solvable, this.orderRule);
     this.leveled = null; this.levelEvents = null; this._opt = null; this._draft = null;
+    this._loadRev = (this._loadRev || 0) + 1; // each load is a new Data grid: its inputs are uncontrolled, keyed on this (App.jsx rev)
     this.conv = []; this.log = []; this._dragCache = {}; this._critCache = null;
     this.scenarios = this.loadScenarios().map(s => (s.project.calendars ? s : { ...s, project: { ...s.project, calendars: this.project.calendars } })); this.activeScenarioId = null; this.changeBaseline = null; // stored scenarios drop their calendars: a project on any other calendar than wd5 and all7 needs its own back
     this._undo = null;
