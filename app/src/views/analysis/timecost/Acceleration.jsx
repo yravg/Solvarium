@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { accelPlan, planCuts, accelSummary, patchXER, ACCEL_PCT, ACCEL_STEPS, accelPlanRecord, saveAccelPlan, acceptAccelPlan, accelEdits, accelCandidates, candidateCaps, editorCuts, seedPicks, rulePicks, snapPicks, stepSizes, accelSequence, changeLog, withRowOptions, noteLine, leastCostCuts, priceCuts, accXerName, PLACEHOLDER_WD, targetedOptimize, goalRows, accelGroups } from '../../../analysis/timecost/accel.js';
 import { crashModel } from '../../../analysis/timecost/crash.js';
 import { k, baseOf, saveSetup, idxDate, dateIdx, isoDate } from '../../../analysis/timecost/model.js';
-import { createStore } from '../../../projects/store.js';
+import { appStore } from '../../../projects/appStore.js';
 import { createLessons } from '../../../agent/brain.js';
 import { decodeXERBytes, projectToXER } from '../../../io/xer.js';
 import { solveCPM, advanceWork } from '../../../engine/engine.js';
@@ -142,7 +142,7 @@ export default function Acceleration({ ctx, C, full }) {
   // ponytail: accepts against the saved version, not unsaved edits on screen; save a version first if they matter
   const accept = async () => {
     try {
-      const st = createStore({ E: ctx.E, fetchText: async () => '' }), ss = st.session();
+      const st = appStore(ctx.E), ss = st.session();
       if (!ss) return setMsg(tr('timecost.accept_needs_saved_version'));
       const pr = (await st.projects()).find(x => x.id === ss.project_id);
       const plan = saveAccelPlan(st, ss.cutoff_id, accelPlanRecord({ name: tr('timecost.accel_plan_name', { rev: mo.rev }), rows, summary: s, placeholder }));
