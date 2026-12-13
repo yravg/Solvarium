@@ -87,6 +87,9 @@ import { historyActions } from './state/history.js';
 import { viewUrlActions } from './state/viewUrl.js';
 import { teamActions } from './state/team.js';
 import { wsWindowActions, wsInitial } from './state/wsWindows.js';
+import { simpleActions, simpleBoot, simpleSampleBoot } from './state/simple.js';
+const SimpleReal = React.lazy(() => import('./views/simple/e/SimpleReal.jsx')); // Simple mode on a project: board E with the project's own cards, Skedy's chat and Run (stage 2); Full stays this file's render
+const SimpleSample = React.lazy(() => import('./views/simple/e/SimpleSample.jsx'));
 const WindowHost = React.lazy(() => import('./workspace/WindowHost.jsx')); // bundle plan step 4: the window layer, rail and panels are their own chunk
 import { StatusBar } from './workspace/ShellChrome.jsx';
 import ShellBar from './workspace/shell/ShellBar.jsx';
@@ -102,7 +105,7 @@ import { setContextSource } from './chat/runs.js';
 import { chatContext } from './chat/digest.js';
 
 export default class App extends React.Component {
-  _mixins = mixin(this, ioActions, projectActions, scheduleActions, dataTabActions, dragLabActions, howActions, scenarioActions, agentActions, agentChatActions, settingsActions, dashboardActions, spiderActions, workspaceActions, wsWindowActions, ganttEditActions, ganttMotionActions, signalsActions, whyActions, ganttViewActions, ganttLayoutActions, validViewActions, logicActions, historyActions, viewUrlActions, teamActions, p6DatesActions, scriptHookActions); // state/*.js method groups, bound per instance like arrow fields
+  _mixins = mixin(this, ioActions, projectActions, scheduleActions, dataTabActions, dragLabActions, howActions, scenarioActions, agentActions, agentChatActions, settingsActions, dashboardActions, spiderActions, workspaceActions, wsWindowActions, ganttEditActions, ganttMotionActions, signalsActions, whyActions, ganttViewActions, ganttLayoutActions, validViewActions, logicActions, historyActions, viewUrlActions, teamActions, p6DatesActions, scriptHookActions, simpleActions); // state/*.js method groups, bound per instance like arrow fields
   state = {
     ready: false, tab: 'home', datasetKey: 'construction', objective: 'time',
     sub: {}, an: {}, // analysis areas: remembered sub-tab per main tab, per-area state bags (analysis/context.js)
@@ -121,7 +124,7 @@ export default class App extends React.Component {
       sessionId: null, sessRev: 0, sessQuery: '', preset: null, presetQuery: '', draft: null, draftRev: 0, draftRefs: [], view: 'thread', grants: [], drawerOpen: false, brainRev: 0, focus: null },
     updates: readUpdates(), dcma: null, dcmaOpen: null,
     projRows: [], projUi: { nav: false, new: false, props: false, tourFor: null, deleteFor: null, error: '' },
-    ws: wsInitial(), // workspace windows (state/wsWindows.js, workspace/logic/dock.js)
+    simple: simpleBoot(), ws: wsInitial(), // workspace windows (state/wsWindows.js, workspace/logic/dock.js)
   };
   _preload = this.state.tab === 'home' ? loadHome() : null; // the Home chunk loads beside the lazy window layer, not after it
 
@@ -156,8 +159,10 @@ export default class App extends React.Component {
     // owner 2026-11-09: a person's page opens on a blank, unsaved schedule, never the demo; automation keeps Riverside (startOpen.js)
     const automated = typeof navigator !== 'undefined' && !!navigator.webdriver;
     const sample = startMode({ automated, search: typeof location !== 'undefined' ? location.search : '' }) === 'sample'; // the old start: Riverside, the last session back silently
-    if (sample) this.initDataset('construction', true);
+    const sampleE = simpleSampleBoot();
+    if (sample || sampleE) this.initDataset('construction', true);
     else this.startBlank(true);
+    if (sampleE) this.setState({ tab: 'gantt' });
     this.loadUploadedSM();
     this.loadBestFile();
     // Load j120 manifest for the file picker
@@ -173,7 +178,8 @@ export default class App extends React.Component {
     // Session: a fresh one (under an hour, same day) reopens; an older one is offered in the "Continue from ...?" prompt (views/ResumeAsk.jsx)
     // over the blank schedule; none keeps the start schedule. A ?demo or #project= link opens its own project instead of the prompt.
     const linked = typeof location !== 'undefined' && /(^|[#&])project=/.test(location.hash || '');
-    const reopen = () => this.projLoad().then(rows => {
+    const reopen = () => (sampleE ? Promise.resolve() : this.projLoad()).then(rows => {
+      if (!rows) return;
       const r = resumeChoice(this.projApi.session(), rows, Date.now());
       if (r.mode === 'resume' || (r.mode === 'ask' && (sample || wantDemo || linked))) return this.projResume(r.project, r.cutoffId);
       if (r.mode === 'ask') this.setState({ resumeAsk: { project: r.project, cutoffId: r.cutoffId, seen: r.seen } });
@@ -723,6 +729,8 @@ export default class App extends React.Component {
     if (this.state.tab === 'mobile') return <React.Suspense fallback={null}><MobileDigest app={this} /></React.Suspense>; // FEAT-10: phone digest, no desktop shell
     const v = this.renderVals();
     const pv = this.projApi ? this.projVals() : null;
+    if (this.state.simple && this.state.simple.on && this.simpleSampleRO()) return <React.Suspense fallback={<div className="ws-loading" data-testid="tab-loading"><Skeleton lines={6} label={tr('shell.tab_loading')} /></div>}><SimpleSample app={this} v={v} /></React.Suspense>;
+    if (this.state.simple && this.state.simple.on) return <React.Suspense fallback={<div className="ws-loading" data-testid="tab-loading"><Skeleton lines={6} label={tr('shell.tab_loading')} /></div>}><SimpleReal app={this} v={v} /></React.Suspense>;
     return (
       <div className="app-root" data-calc-stale={calcState.get().failed ? '1' : undefined} onDragOver={this.onDragOver} onDragLeave={this.onDragLeave} onDrop={this.onDrop} style={{ height: '100vh', minWidth: 1024, display: 'flex', flexDirection: 'column', overflow: 'clip', background: 'var(--card)', color: 'var(--text)', fontFamily: "var(--font-sans)", position: 'relative' }}>
         {v.dropOver && this.state.tab !== 'home' ? <div className="drop-overlay"><div className="drop-overlay-box">⬆ Drop schedule file<div className="drop-overlay-sub">.xer · P6 / MS Project .xml · Spider .json · .xlsx / .xlsm · .csv · PSPLIB .sm</div></div></div> : null}

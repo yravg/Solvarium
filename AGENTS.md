@@ -30,4 +30,6 @@ Cursor, Claude Code and Hermes bots edit this repo at the same time. Before edit
 
 ## Current work
 
+Simple mode (board E: stage 1 canvas sample approved; stage 2 on the open project accepted by the owner; main merged into the branch 2026-12-13; merge to main waits on the auto-deploy answer): PR #38 on branch `feat/simple-mode`, read `docs/handoff/simple-mode.md`.
+
 Home product loop (chat answers, Simple density, phone): read `docs/handoff/home-product-loop.md` first (continue prompt at the top). Older Home chrome notes: `docs/handoff/home-opendesign.md`. Full rules: `CLAUDE.md`; state: `STATE.md`.

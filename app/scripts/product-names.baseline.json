@@ -2155,6 +2155,8 @@
  "src/views/analysis/quality/aliceStrings.js\tASSUMED: tanggal atau status yang tidak sah menggagalkan pemeriksaan ambang nol ini, dan kegagalan itu menghitung bobotnya dua kali dalam skor. ALICE tidak menerbitkan faktornya.": 1,
  "src/views/analysis/quality/aliceStrings.js\tASSUMED: the share of incomplete activities with 3 or more predecessors whose total float is within 5 working days of the critical path. Pass at 5% or below. ALICE does not publish this formula.": 1,
  "src/views/analysis/risk/common.jsx\tSpider RSC": 1,
+ "src/views/simple/e/gen/engine.js\tDCMA: 2 to review. Spider parity: finish dates match.": 1,
+ "src/views/simple/e/gen/engine.js\tSpider parity": 1,
  "src/workspace/catalog.js\tGenerated views: line of balance by zone set, look-ahead grouped by fields, task fields set on a selection, P6 codes and BI tables": 1,
  "src/workspace/catalog.js\tGlossary & Spider / P6 / MSP term mapping": 3,
  "src/workspace/catalog.js\tLevelling benchmark vs Spider": 1,

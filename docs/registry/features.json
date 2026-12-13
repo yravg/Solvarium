@@ -10426,6 +10426,39 @@
      "prd": [],
      "help_topics_open": [],
      "basis": "G36: site-plan whiteboard, upload PNG JPG SVG PDF with lock, blocks with shape text snap, ties, sequence, colour and days, timelapse (open plan or one Explore solution), blocks from WBS, activity code, a custom field or the PDF's own markups (square, polygon, ink, free text), group, filter and Gantt rows by block"
+  },
+  {
+   "id": "F208",
+   "kind": "window",
+   "title": "Now vs Levelled",
+   "area": "workspace",
+   "code": [
+    "app/src/workspace/features/F208.js",
+    "app/src/workspace/windows/F208Window.jsx",
+    "app/src/views/simple/SimpleCompare.jsx",
+    "app/src/views/simple/e/SimpleReal.jsx",
+    "app/src/views/simple/e/realRun.js",
+    "app/src/state/simple.js",
+    "app/src/workspace/logic/simpleMode.js",
+    "app/src/workspace/shell/SimpleSwitch.jsx",
+    "app/src/i18n/ws/simple.js"
+   ],
+   "tests": [
+    "test:simple-mode",
+    "test:simple-mode-ui",
+    "test:fid-lock",
+    "test:workspace"
+   ],
+   "windowId": "F208",
+   "gaps": [
+    "only levelling from the chat opens it; other Skedy edits keep the Accept / Reject buttons in the chat",
+    "Simple mode tabs are not remembered across a reload (only Simple or Full is)"
+   ],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [],
+   "help_topics_open": [],
+   "basis": "Simple mode (owner 2026-12-12): Skedy levels a copy, the Now <-> Levelled tab shows both plans side by side; Apply commits through agentLevelCommit with an undo step, Reject drops it; Open in Full opens this window"
   }
  ]
 }
