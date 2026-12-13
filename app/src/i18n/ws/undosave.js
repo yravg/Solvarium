@@ -29,6 +29,9 @@ const S = {
   // the canvas banner (audit v2 F3)
   'ws.sv.bn_new': ['This schedule is not saved', 'Jadwal ini belum disimpan'],
   'ws.sv.bn_lost': ['changes are lost on refresh', 'perubahan hilang saat halaman dimuat ulang'],
+  'ws.sv.bn_kept': ['kept as an autosave until you save a version', 'disimpan otomatis sampai Anda menyimpan versi'],
+  'ws.sv.st_stored': ['Saved as {label}', 'Disimpan sebagai {label}'],
+  'ws.sv.level_dropped': ['levelled plan cleared, run Level now again', 'rencana yang diratakan dihapus, jalankan Ratakan lagi'],
   'ws.sv.bn_save': ['Save version', 'Simpan versi'],
   // Settings > Undo and saving
   'ws.sv.set_title': ['Undo and saving', 'Urungkan dan simpan'],

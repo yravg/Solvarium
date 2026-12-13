@@ -11,7 +11,7 @@ export default function UnsavedBanner({ app }) {
   const [busy, setBusy] = React.useState(false);
   React.useEffect(() => { const h = setInterval(tick, 1000); return () => clearInterval(h); }, []); // the save state is not React state (same as SaveBar)
   if (!app.histSaveInfo || !app.state.ready || !app.project || app.state.tab === 'projects' || app.state.tab === 'home' || saveRefusal(app.project)) return null;
-  const a = app.projActive(), n = app.histSaveInfo().unsaved;
+  const a = app.projActive(), info = app.histSaveInfo(), n = info.unsaved, kept = info.autoOn && !info.autoErr;
   if (a && !n) return null;
   const save = async () => {
     setBusy(true);
@@ -27,7 +27,7 @@ export default function UnsavedBanner({ app }) {
   const what = a ? (n === 1 ? tr('ws.sv.st_unsaved1') : tr('ws.sv.st_unsaved', { n })) : tr('ws.sv.bn_new');
   return (
     <div className="ws-unsaved" role="status" data-testid="unsaved-banner">
-      <G n="save" s={14} /><span>{what}: {tr('ws.sv.bn_lost')}</span>
+      <G n="save" s={14} /><span>{what}: {tr(kept ? 'ws.sv.bn_kept' : 'ws.sv.bn_lost')}</span>
       <button type="button" className="btn" data-testid="unsaved-banner-save" disabled={busy} title={a ? tr('ws.sv.save_t') : tr('ws.sv.save_new_t')} onClick={save}>{tr('ws.sv.bn_save')}</button>
     </div>
   );

@@ -7,6 +7,7 @@
 import { validateProject, issueText, newIssues } from '../engine/validate.js';
 import { incrementalOf } from '../workspace/logic/calcState.js';
 import { cpmWithCalc } from '../workspace/logic/calcEngine.js';
+import { tr } from '../i18n/index.js';
 import { editRefusal, noteCapRefusal } from '../workspace/logic/editions.js'; // W-58: the edition's cap / Free Viewer rule, off unless an edition is chosen
 
 /** Fields of the App that every edit drops: derived caches and the Data tab working draft (a fresh object per call: the caches are mutated in place elsewhere). */
@@ -60,11 +61,13 @@ export function commitEdit(app, label, project, opts = {}) {
   const caution = warned.length ? ' · ' + issueText(warned, 1) : '';
   if (opts.undo !== false) app.snapUndo(opts.undo || label);
   const wd = project.defaultCal === 'wd5';
+  const hadSpiderPlan = !!app.spiderRunOf(app.leveled);
+  const dropped = // an AIRL levelled plan is not levelled again (a Spider RSC plan is, below): say it is gone, never drop it silently
+    !hadSpiderPlan && !!(app.leveled && app.leveled.ok) ? ' · ' + tr('ws.sv.level_dropped') : '';
   if (opts.toast !== false && cpm) {
     const before = app._undo ? app._undo.before : '';
-    app.toastUndo((opts.toast ? call(opts.toast, cpm, before) : label + ' · ' + before + ' → ' + (wd ? cpm.makespanWd : cpm.makespan) + ' ' + (wd ? 'wd' : 'd')) + caution);
+    app.toastUndo((opts.toast ? call(opts.toast, cpm, before) : label + ' · ' + before + ' → ' + (wd ? cpm.makespanWd : cpm.makespan) + ' ' + (wd ? 'wd' : 'd')) + caution + dropped);
   }
-  const hadSpiderPlan = !!app.spiderRunOf(app.leveled);
   const plan = { project: opts.sync === false ? project : app.spiderSyncEdit(project), leveled: null, levelEvents: null };
   const warnings = check.warnings.filter(w => w.code !== 'horizon'), plain = { ...check, warnings, nWarnings: check.nWarnings - (check.warnings.length - warnings.length) };
   checked.set(project, plain); if (plan.project && plan.project !== project) checked.set(plan.project, plain); // (validation reads no Spider source field)
