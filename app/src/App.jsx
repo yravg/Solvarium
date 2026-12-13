@@ -51,7 +51,7 @@ import { openPlanApi } from './projects/planApi.js';
 
 import { analysisDates } from './analysis/parity/api.js';
 import { fmtDate as fmtMoment } from './analysis/parity/units.js';
-import { baseOf as tcBaseOf, activeCrash, shiftDay, idxDate as tcDate, k as tcK } from './analysis/timecost/model.js';
+import { baseOf as tcBaseOf, useRecordStore, activeCrash, shiftDay, idxDate as tcDate, k as tcK } from './analysis/timecost/model.js';
 import { createStore } from './projects/store.js';
 import { startMode, resumeChoice } from './workspace/logic/startOpen.js';
 import { tr, onLocale } from './i18n/index.js';
@@ -174,7 +174,7 @@ export default class App extends React.Component {
       if (emb && emb.sm && /j12051_2/.test(n)) return Promise.resolve(emb.sm);
       return fetch('/uploads/' + n).then(r => (r.ok ? r.text() : Promise.reject(new Error(n + ' not found'))));
     };
-    this.projApi = createStore({ E: Engine, fetchText });
+    this.projApi = createStore({ E: Engine, fetchText }); useRecordStore(this.projApi);
     // Session: a fresh one (under an hour, same day) reopens; an older one is offered in the "Continue from ...?" prompt (views/ResumeAsk.jsx)
     // over the blank schedule; none keeps the start schedule. A ?demo or #project= link opens its own project instead of the prompt.
     const linked = typeof location !== 'undefined' && /(^|[#&])project=/.test(location.hash || '');
@@ -200,7 +200,7 @@ export default class App extends React.Component {
       if (b.failed) reportFailure(this, tr('ws.act.store_failed'), b.reason);
       if (b.mode === 'remote') { this.sessions = createSessions(b.storage); this.setState(s => ({ agent: { ...s.agent, sessRev: s.agent.sessRev + 1, sessionId: s.agent.sessionId && this.sessions.get(s.agent.sessionId) ? s.agent.sessionId : null } })); } // home-hub SES-009: sessions sync across devices (offline: unchanged)
       // T-14-12: the organisation's plan service holds the slot counter and decides imports; unreachable = no limits
-      if (b.mode === 'remote') openPlanApi({ org: b.storage.org }).catch(() => null).then(planApi => { this.projApi = createStore({ E: Engine, fetchText, storage: b.storage, planApi }); reopen(); import('./projects/live.js').then(m => { this._live = m.startLive(this, b.storage); }); }); // COL-001: live co-editing
+      if (b.mode === 'remote') openPlanApi({ org: b.storage.org }).catch(() => null).then(planApi => { this.projApi = createStore({ E: Engine, fetchText, storage: b.storage, planApi }); useRecordStore(this.projApi); reopen(); import('./projects/live.js').then(m => { this._live = m.startLive(this, b.storage); }); }); // COL-001: live co-editing
     });
     window.addEventListener('keydown', this.onProjEsc);
   }
@@ -301,7 +301,7 @@ export default class App extends React.Component {
     const p = this.project;
     // Time–Cost outside its tab: the active crash (KPI card, marked Gantt bars) and the playback day (header chip, Gantt line)
     const tcState = st.an.timecost || null;
-    this._tcBase = tcBaseOf({ isDemo: st.datasetKey === 'construction' || !p, project: p, startDate: st.startDate, meta: { name: chrome.switchLabel, rev: this._custom && this._custom.proj ? this._custom.proj.label : '—' } });
+    this._tcBase = tcBaseOf({ isDemo: st.datasetKey === 'construction' || !p, project: p, startDate: st.startDate, store: { openId: this._custom && this._custom.proj ? this._custom.proj.id : null, openCutoffId: this._custom && this._custom.proj ? this._custom.proj.cutoffId : null }, meta: { name: chrome.switchLabel, rev: this._custom && this._custom.proj ? this._custom.proj.label : '—' } });
     const crash = activeCrash(tcState, this._tcBase.project);
     const playback = tcState && tcState.playT != null && tcState.playDay0
       ? { date: tcDate(tcState.playDay0, tcState.playT, { time: false }), playing: !!tcState.playing, t: shiftDay(tcState.playT, tcState.playDay0, st.startDate) } : null;
