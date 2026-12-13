@@ -553,7 +553,7 @@ export default class App extends React.Component {
     const dateOfS = (id) => { const r = spData && spData.a.byCode.get(id); if (r) { const l = spData.run && spData.run.rows.get(id); return spDay(l ? l.S : r.ES); } return schedRes.S[id] === undefined ? '—' : this.fmtDate(schedRes.S[id]); };
     const dateOfF = (id, act) => { const r = spData && spData.a.byCode.get(id); if (r) { const l = spData.run && spData.run.rows.get(id); return spDay(l ? l.F : r.EF); } return schedRes.F[id] === undefined ? '—' : this.fmtDate(actFinishDay(act, schedRes.F[id])); };
     const draft = wantData ? this.ensureDraft() : (st.draft || { resources: [], activities: [], dayCost: 0, deadlineWd: '', penaltyPerDay: 0 });
-    const rev = st.editRev + ':' + st.datasetKey;
+    const rev = st.editRev + ':' + st.datasetKey + ':' + (this._loadRev || 0); // another project of the same kind must remount every input
     const dEditable = p.activities.length <= 40;
     const nRes = p.resources.length;
     const dProjFields = [
