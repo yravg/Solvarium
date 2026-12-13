@@ -21,6 +21,12 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'shared-access-2026-12-13', date: '2026-12-13', title: 'Shared People & Access and Feedback inbox', entries: [
+    gap(e('F205', 'new', 'People & Access: shared panel with New passcode', 'People & Access now uses the shared yravg panel: admin, top and member access, projects, hidden parts, disable and remove. New passcode makes a passcode on the server and shows it once.',
+      s('F205', 'people-access', 'Owners see the people, their access and the New passcode button; everyone else sees one line and no buttons.')), 'per-member AI providers and the access-log CSV export are not in the shared panel yet'),
+    e('F204', 'new', 'Feedback inbox: shared states, claim and mark fixed', 'The Feedback inbox uses the shared yravg inbox: Open, In progress, Fixed and Won\'t fix, with a note and the fix commit. Copy agent prompt hands a note to any agent.',
+      s('F204', 'feedback-inbox', 'Open a note, then Mark In progress to claim it or Mark Fixed with the commit.')),
+  ] },
   { id: 'clausarium-week2-2026-12-05', date: '2026-12-05', title: 'Do it, People & Access, skills, mentions and model choice', entries: [
     e('CLP-CLI-MENU', 'new', 'Click a menu option in the CLI terminal', 'A Claude Code or Codex menu in the Home CLI Terminal shows as buttons; a click sends that option to the session.',
       t('home', 'hct-menu-opt', 'When the CLI asks a question with numbered options, click the option.')),

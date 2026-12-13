@@ -12,7 +12,7 @@ import { newPasscode, accessOf, roleOf, sharedAccessRoutes } from '../../server/
 import { passwordError } from '../../server/passwordRule.mjs';
 import * as A from '@yravg/extensions/access/rules';
 import * as F from '@yravg/extensions/feedback/rules';
-import { orgFetch, offlineCredentials, feedbackApiFor, noteMarkdown, SOLV_ACCESS_LABELS } from '../src/workspace/logic/sharedAccessAdapter.js';
+import { orgFetch, offlineCredentials, idMapped, feedbackApiFor, noteMarkdown, SOLV_ACCESS_LABELS } from '../src/workspace/logic/sharedAccessAdapter.js';
 
 let failed = 0;
 const ok = (c, label) => { console.log((c ? 'PASS  ' : 'FAIL  ') + label); if (!c) failed++; };
@@ -109,6 +109,10 @@ await f('/api/admin/users'); await f('/api/admin/log?limit=300');
 ok(same(seen.map(s => s[0]), ['/api/admin/users?org=7', '/api/admin/log?limit=300&org=7']), 'orgFetch adds ?org= to every admin call');
 const creds = await offlineCredentials(async () => ({ users: [{ id: 'a', name: 'Ana', emails: ['a@x.test'], access: 'member' }] }))(['a']);
 ok(creds.credentials.length === 1 && !('passcode' in creds.credentials[0]), 'Copy selected / Copy all copy names and e-mails, never a passcode (no server route)');
+{ const hits = [];
+  const m = idMapped({ add: async () => ({ id: 'uuid-1', passcode: 'x' }), change: async (id) => hits.push('change ' + id), reset: async (id) => hits.push('reset ' + id), remove: async (id) => hits.push('remove ' + id) });
+  await m.add({ id: 'ana' }); await m.change('ana', {}); await m.reset('ana'); await m.remove('other');
+  ok(same(hits, ['change uuid-1', 'reset uuid-1', 'remove other']), 'after Add, the panel\'s own id reaches the server id (Save / New passcode / Remove on the fresh form)'); }
 ok(SOLV_ACCESS_LABELS.admin.includes('owner') && SOLV_ACCESS_LABELS.top.includes('editor') && SOLV_ACCESS_LABELS.member.includes('viewer'), 'access labels name the Solvarium roles');
 const rows = [
   { id: 'FB-aaaaaaaaaaaa', status: 'open', text: 'One', screen: 'F12', author: 'O', createdAt: '2026-01-02T03:04:05.000Z', pins: [{}] },
