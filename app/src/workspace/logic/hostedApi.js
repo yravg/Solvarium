@@ -209,6 +209,8 @@ export const ROUTES = [
   R('POST', '/api/client-link/:token/comments', 'leave a comment on a client link (no sign-in)', 'none', null, 'community', [200, 400, 404, 429]),
   R('GET', '/r/:token', 'the client link page (HTML, no sign-in)', 'none', null, 'community', [200, 404]),
   R('GET', '/api/admin/people', 'the people of my organisation: role, last sign-in, projects granted, AI access (organisation owners)', 'session', 'owner', 'organisations', [200, 400, 401, 403, 404]),
+  R('POST', '/api/admin/people', 'add a person with a password when there is no mail for an invite; an existing account only gets the membership (organisation owners)', 'session', 'owner', 'organisations', [200, 400, 401, 403, 404, 409]),
+  R('PUT', '/api/admin/people/:userId/password', "set a member's password and end their sessions (organisation owners; server admins)", 'session', 'owner', 'organisations', [200, 400, 401, 403, 404]),
   R('PUT', '/api/admin/people/:userId/ai', "set a member's AI chat and providers (organisation owners)", 'session', 'owner', 'organisations', [200, 400, 401, 403, 404, 422]),
   R('DELETE', '/api/admin/people/:userId', 'remove a member with their grants and AI access; not yourself, not the last owner (organisation owners)', 'session', 'owner', 'organisations', [200, 400, 401, 403, 404, 409]),
   R('GET', '/api/admin/access-log/export', 'the access log as a file (organisation owners)', 'session', 'owner', 'organisations', [200, 400, 401, 403, 404]),
