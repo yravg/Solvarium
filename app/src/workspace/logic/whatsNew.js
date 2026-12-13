@@ -25,6 +25,8 @@ export const RELEASES = [
     gap(e('SIMPLE-01', 'new', 'Simple mode: chat and tabs', 'Switch between Simple and Full in the top bar, or press Ctrl+Shift+M. Simple puts Skedy\'s chat on the left and your views in tabs on the right, the Pipeline among them; every tab opens in Full. When Skedy levels resources, a Now ↔ Levelled tab shows both plans side by side: Apply or Reject it, and Undo from the Gantt tab.',
       t('gantt', 'simple-switch', 'Simple or Full: the Simple side gives you the chat and tabs.'),
       s('F208', null, 'Skedy\'s levelling proposal beside the schedule in force.')), 'Tabs other than the default ones are not remembered across a reload.'),
+    e('SIMPLE-02', 'new', 'Riverside Depot (canvas sample) in Simple mode', 'A read-only sample project that shows Simple mode exactly as the design canvas draws it: the slim top bar, the chat with its history, the pipeline, the Gantt and S-curve tabs (the real views), the New tab page and the exports. Open it from the Projects page or Simple mode; Reset puts it back as it was.',
+      t('projects', 'demo-simple-sample', 'Open Riverside Depot (canvas sample) here.')),
   ] },
   { id: 'pipeline-2026-12-11', date: '2026-12-11', title: 'Pipeline canvas', entries: [
     e('F207', 'new', 'Pipeline: see how the schedule becomes the report', 'Cards for the schedule, calendars, engine runs, checks, views, charts and the report, wired in stage columns. Run what changed, trace any number back to its source, mark flagged cards reviewed before Issue, comment, and add charts or templates. Opens as a window in Full, and as a tab in Simple mode.',

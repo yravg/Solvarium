@@ -271,3 +271,9 @@ A post every day, built in a Sunday batch by an agent team (strategist, builders
 
 - Built: Simple | Full switch after the Mode button (Ctrl+Shift+M), chat left with tabs right, Open in Full per tab, references panel, Take over / Hand back, Skedy's levelling as a Now ↔ Levelled tab (Apply, Reject, Undo on the Gantt tab), new screen F208. Full is unchanged apart from the switch.
 - Verified: `test:simple-mode` 41/41, `test:simple-mode-ui` at 1440 and 1024 (0 page errors, 0 horizontal overflow), test:rules, typecheck, build. Detail, open items and the red suites shared with main: docs/handoff/simple-mode.md.
+
+## 2026-12-13 — Simple mode stage 1: canvas board E on the sample (draft PR #38)
+
+- Built: the board "E · Simple mode tab" (Solvarium variant) ported verbatim by `tools/simple-e/port.mjs` (adapted from Clausarium's), on the read-only sample "Riverside Depot (canvas sample)" (`?simple=sample`, project chip, Projects page, real-data Simple top bar). Gantt and S-curve tabs show the real views; Reset and Your projects work; exports PDF / .xlsx / one-file page.
+- Verified: test-simple-mode-e 213/0 (board vs app, 1440 + 1024), visual 0 diffs, deep-colours 11,438 element-states 0 differ, test:simple-mode 53, test-simple-mode-ui 94, fast gate 407/409 (engine-rs, plg-schema red as on main), build. Detail and inventory: docs/handoff/simple-mode.md.
+- Open: owner preview check; stage 2 (real data) not started.

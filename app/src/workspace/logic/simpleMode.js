@@ -18,7 +18,7 @@ export const isModeKey = (e) => !!e && !!(e.ctrlKey || e.metaKey) && !!e.shiftKe
 export const fullTarget = (kind) => (KINDS[kind] ? KINDS[kind].full : KINDS.gantt.full);
 
 export function initial(on = false) {
-  return { on: on === true, tabs: DEFAULT_TABS.map(k => ({ id: k, kind: k, by: 'user' })), active: DEFAULT_TABS[0], back: null, refs: null, hold: {}, undo: false, compare: null };
+  return { on: on === true, sample: false, sampleGen: 0, tabs: DEFAULT_TABS.map(k => ({ id: k, kind: k, by: 'user' })), active: DEFAULT_TABS[0], back: null, refs: null, hold: {}, undo: false, compare: null };
 }
 
 export function sanitize(s) { // app state is rebuilt from this on every change: unknown kinds, duplicates and a dangling active id never survive
@@ -29,7 +29,7 @@ export function sanitize(s) { // app state is rebuilt from this on every change:
   const has = (id) => tabs.some(t => t.id === id);
   const hold = {};
   for (const [k, v] of Object.entries(s.hold || {})) if (has(k) && (v === 'agent' || v === 'user')) hold[k] = v;
-  return { on: s.on === true, tabs, active: has(s.active) ? s.active : (tabs[0] ? tabs[0].id : null), back: has(s.back) ? s.back : null, refs: typeof s.refs === 'string' || typeof s.refs === 'number' ? s.refs : null, hold, undo: s.undo === true, compare: s.compare && typeof s.compare === 'object' && has('compare') ? s.compare : null };
+  return { on: s.on === true, sample: s.sample === true, sampleGen: Number.isInteger(s.sampleGen) && s.sampleGen > 0 ? s.sampleGen : 0, tabs, active: has(s.active) ? s.active : (tabs[0] ? tabs[0].id : null), back: has(s.back) ? s.back : null, refs: typeof s.refs === 'string' || typeof s.refs === 'number' ? s.refs : null, hold, undo: s.undo === true, compare: s.compare && typeof s.compare === 'object' && has('compare') ? s.compare : null };
 }
 
 export const tabOf = (s, id) => (s.tabs || []).find(t => t.id === id) || null;

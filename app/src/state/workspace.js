@@ -1,6 +1,7 @@
 // Workspace actions mixed into App (state/mixin.js): the single commit path features use, and the project-attached feature data.
 // Window state (open windows, docking, panels) is added by the workspace shell; the contract features rely on is workspace/api.js.
 
+import { tr } from '../i18n/index.js';
 import { calcState } from '../workspace/logic/calcState.js';
 import { LAZY } from '../analysis/gantt/rowWindow.js';
 import * as RV from '../workspace/logic/rightViews.js';
@@ -29,6 +30,7 @@ export const workspaceActions = {
   wsCommit(edited, label = 'Edit') {
     const E = this.E;
     if (!E || !edited) return { ok: false, error: 'no project' };
+    if (this.simpleSampleRO && this.simpleSampleRO()) return { ok: false, error: tr('ws.simple.sample_ro') };
     const why = editRefusal(this.project, edited); // W-58: also ahead of the big-project path, which does not read commitEdit's refusal
     if (why) { noteCapRefusal(this, this.project, why); return { ok: false, error: why }; }
     if (edited.activities.length > LAZY.rows && edited.activities.length <= LAZY.worker && typeof Worker !== 'undefined') return this.wsCommitBig(edited, label);

@@ -16,7 +16,7 @@ const T = (k, v) => tr('ws.f22.' + k, v);
 const sgn = (n) => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n);
 
 export const ganttEditActions = {
-  gtIsViewer() { return getRole() === 'viewer' || this.state.role === 'viewer'; },
+  gtIsViewer() { return getRole() === 'viewer' || this.state.role === 'viewer' || !!(this.simpleSampleRO && this.simpleSampleRO()); },
 
   // Fill down of the ribbon: the column command of the grid on the cell last clicked in the Gantt table (state.gtFillCell, set by GanttInteract)
   gtFillReady() { const c = this.state.gtFillCell, s = this.state.selection; return !!c && this.state.tab === 'gantt' && c.id === (Array.isArray(s) ? s[0] : s) && !!this._gtEd; },
