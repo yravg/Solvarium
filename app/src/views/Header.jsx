@@ -28,6 +28,7 @@ import { Ribbon, GroupTabs, RibbonFold, RibbonMenus, DisplayMenu, FileTab } from
 import { useBar } from '../workspace/shell/ShellBar.jsx';
 import QuickPins from '../workspace/shell/QuickPins.jsx';
 import ModeSwitch from '../workspace/shell/ModeSwitch.jsx';
+import SimpleSwitch from '../workspace/shell/SimpleSwitch.jsx';
 import { useRibbonPref } from '../workspace/logic/ribbonPref.js';
 import { FavTabStar } from '../workspace/shell/Favs.jsx';
 import { ToastStack } from '../workspace/shell/ActivityCentre.jsx';
@@ -254,7 +255,7 @@ export default function Header({ v, pv, app }) {
               </div>
             ) : null}
           </div>
-          <ModeSwitch app={app} tabs={tabMap} />
+          <ModeSwitch app={app} tabs={tabMap} /><SimpleSwitch app={app} />
           {app && app.wsOpen ? <SearchButton app={app} /> : null}
           <ParityChip v={v} />
           {v.spider ? <ProfileChip s={v.spider} open={v.calcOpen} onToggle={v.onCalcToggle} /> : null}
@@ -403,7 +404,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow }) {
               </div>
             ) : null}
           </div>
-          <ModeSwitch app={app} tabs={tabMap} />
+          <ModeSwitch app={app} tabs={tabMap} /><SimpleSwitch app={app} />
           {app && app.wsOpen ? <BackNav app={app} tid="wq-nav" /> : null}
           {app && app.wsOpen ? <QuickPins app={app} v={v} tabs={tabMap} layoutKey={rightCollapsed ? 1 : 0} /> : null}
           <div className="spacer" />

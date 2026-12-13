@@ -138,6 +138,7 @@ function DemoFeature({ pv, choice, setChoice }) {
           <Btn primary data-testid="demo-open" onClick={pv.openDemo}>{tr('projects.demo_open')}</Btn>
           <Btn data-testid="demo-benchmark" title={tr('projects.demo_benchmark_hint')} onClick={pv.openBenchmark}>{tr('projects.demo_benchmark')}</Btn>
           <Btn data-testid="demo-tutorial" onClick={() => pv.createFrom(tutorialKey(choice))}>{tr('projects.demo_tutorial')}</Btn>
+          <Btn data-testid="demo-simple-sample" title={tr('ws.simple.sample_tip')} onClick={pv.openSample}>{tr('ws.simple.sample')}</Btn>
           <span style={{ flexGrow: 1 }} />
           <label className="home-field">
             {tr('projects.demo_pick')}
