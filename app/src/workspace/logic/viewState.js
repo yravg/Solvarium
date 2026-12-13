@@ -33,10 +33,11 @@ export function decodeView(hash) {
 }
 export const sameView = (a, b) => encodeView(a) === encodeView(b);
 export const shareUrl = (base, view) => String(base || '').split('#')[0] + encodeView(view);
-// A new screen (tab) is one pushed entry, anything else replaces; a group click's landing screen (navPass) is a pass the next screen within PASS_MS replaces (history.js)
+// A new screen (tab) or another open project / version is one pushed entry, anything else replaces; a group click's landing screen (navPass) is a pass (history.js)
 export function urlStep(oldHash, newHash, { passAt = 0, navPass = 0, now = Date.now() } = {}) {
-  const a = decodeView(oldHash).tab, b = decodeView(newHash).tab;
-  if (!a || !b || a === b) return { step: 'replace', passAt, moved: false };
+  const a = decodeView(oldHash), b = decodeView(newHash), proj = !!a.project && !!b.project && (a.project !== b.project || a.version !== b.version);
+  if (proj) return { step: 'push', passAt: 0, moved: true };
+  if (!a.tab || !b.tab || a.tab === b.tab) return { step: 'replace', passAt, moved: false };
   return { step: passAt && now - passAt < PASS_MS ? 'replace' : 'push', passAt: navPass && now - navPass < NAV_PASS_MS ? now : 0, moved: true };
 }
 

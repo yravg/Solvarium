@@ -62,6 +62,9 @@ console.log('UI-002 view state, WS-009 bookmarks');
   eq(V.urlStep(H('gantt'), H('solvacost'), { passAt: T0, now: T0 + 500 }), { step: 'replace', passAt: 0, moved: true }, 'the next screen within PASS_MS replaces the pass screen');
   eq(V.urlStep(H('gantt'), H('solvacost'), { passAt: T0, now: T0 + 9000 }).step, 'push', 'after PASS_MS the pass screen stays an entry');
   eq(V.urlStep(H('solvacost'), H('gantt'), { navPass: T0 - 2000, now: T0 }).passAt, 0, 'a stale group click marks nothing');
+  eq(V.urlStep('#p=A&v=U1&tab=gantt', '#p=B&v=U3&tab=gantt', { passAt: T0, now: T0 + 10 }), { step: 'push', passAt: 0, moved: true }, 'write review 2026-12-13: another project on the same screen is one pushed entry, never a pass');
+  eq(V.urlStep('#p=A&v=U1&tab=gantt', '#p=A&v=U2&tab=gantt', { now: T0 }).step, 'push', 'another version of the same project too');
+  eq(V.urlStep('#tab=home', '#p=A&v=U1&tab=home', { now: T0 }).step, 'replace', 'the first project opened replaces the start entry');
 }
 console.log('WS-008 derived schedules');
 {

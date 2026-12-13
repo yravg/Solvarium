@@ -45,12 +45,12 @@ export const viewUrlActions = {
   },
   viewWiki(id) { this._viewWiki = id || null; this.viewUrlWrite(); }, // F87 reports the page it shows
   viewCommunity(s) { this._viewCm = s || null; this.viewUrlWrite(); }, // F174 / F175 report the channel, tab, search and post they show
-  viewUrlWrite() {
+  viewUrlWrite(settle) {
     if (typeof window === 'undefined' || !window.history || !this._viewUrlLive) return;
     const h = encodeView(this.currentView());
     if (h === window.location.hash) return;
     const fresh = this._navPass && this._navPass !== this._urlNavUsed ? this._navPass : 0; // a group click marks only the screen it lands on
-    const u = urlStep(window.location.hash, h, { passAt: this._urlPassAt || 0, navPass: fresh });
+    const u = settle ? { step: 'replace', passAt: 0, moved: false } : urlStep(window.location.hash, h, { passAt: this._urlPassAt || 0, navPass: fresh });
     this._urlPassAt = u.passAt;
     if (u.moved) this._urlNavUsed = this._navPass;
     try { window.history[u.step === 'push' ? 'pushState' : 'replaceState'](null, '', window.location.pathname + window.location.search + h); } catch { /* sandboxed frame: the link just is not updated */ }
@@ -100,7 +100,10 @@ export const viewUrlActions = {
     const view = decodeView(window.location.hash);
     // the address is rewritten only once a link's project and scenario are open, so the first render cannot wipe them
     if (Object.keys(view).length) this.viewUrlApply(view).finally(() => { this._viewUrlLive = true; this.viewUrlWrite(); }); else this._viewUrlLive = true;
-    this._onHash = () => this.viewUrlApply(decodeView(window.location.hash));
+    this._onHash = () => { // Back / Forward / a typed link: no write while the entry opens (its half-applied views are no steps), then one replace settles it
+      this._viewUrlLive = false;
+      return this.viewUrlApply(decodeView(window.location.hash)).finally(() => { this._viewUrlLive = true; this.viewUrlWrite(true); });
+    };
     window.addEventListener('hashchange', this._onHash);
   },
   viewUrlStop() { if (typeof window !== 'undefined' && this._onHash) window.removeEventListener('hashchange', this._onHash); },

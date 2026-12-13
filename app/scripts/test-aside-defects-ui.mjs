@@ -1,6 +1,6 @@
 // The three defects of the 13 Dec 2026 review of the live site (docs/handoff/aside-review-defects.md), driven as a user clicks at 1440x900:
 // 1 Home Start-from tiles are live while the chip names a schedule, and a disabled tile offers Open a demo; 2 browser Back and the in-app Back
-// step from Gantt to the screen before it (Home > Learn > SolvaCost > Gantt); 3 a greyed My activities chip says why and how to enable it.
+// step from Gantt to the screen before it (Home > Learn > SolvaCost > Gantt), and across two projects; 3 a greyed My activities chip says why.
 // Needs a dev server on UI_URL (default http://127.0.0.1:33033). SHOTS=<folder> saves screenshots, LABEL names them (before / after).
 // Run from app/: node scripts/test-aside-defects-ui.mjs
 import { chromium } from 'playwright';
@@ -82,6 +82,32 @@ const toGantt = async (pg) => {
   await pg.waitForTimeout(1200);
   const after = await tabOf(pg);
   ok(after === 'timecost', 'the in-app Back lands on SolvaCost too (' + after + ')');
+  await ctx.close();
+}
+
+console.log('2b Back across two projects (write review 2026-12-13, shots 37 / 38)');
+{
+  const { ctx, pg } = await open('/?demo');
+  await pg.waitForFunction(() => window.__wsApp.projActive && window.__wsApp.projActive(), null, { timeout: 60000 }).catch(() => {});
+  await pg.waitForTimeout(1000);
+  const where = () => pg.evaluate(() => { const a = window.__wsApp; if (!a) return 'left the app'; const c = a.projActive(); return (c ? c.project.code : '-') + ' ' + a.state.tab; });
+  const seen = [await where()];
+  await pg.click('[data-testid=hdr-group-schedule]'); await pg.waitForTimeout(300); // the group click's landing screen is a pass (history.js); the items are steps
+  await pg.click('[data-testid=hdr-item-timecost]'); await pg.waitForTimeout(800); await pg.click('[data-testid=hdr-item-gantt]'); await pg.waitForTimeout(1500); seen.push(await where());
+  await pg.click('[data-testid=hdr-group-home]'); await pg.waitForTimeout(1000); seen.push(await where());
+  await pg.click('[data-testid=home-demo-demo-riv]'); // project B, from its Home card
+  await pg.waitForFunction(a => window.__wsApp.projActive() && window.__wsApp.projActive().project.code !== a, seen[0].split(' ')[0], { timeout: 40000 }).catch(() => {});
+  await pg.waitForTimeout(1500); seen.push(await where());
+  await pg.click('[data-testid=hdr-group-schedule]'); await pg.waitForTimeout(1500);
+  await pg.evaluate(() => window.__wsApp.wsOpen('F17')); await pg.waitForTimeout(1200); // the Resources window, as in the review
+  const b = await where(); seen.push(b);
+  ok(b.split(' ')[0] !== seen[0].split(' ')[0] && /r=F17/.test(await pg.evaluate(() => location.hash)), 'two projects opened in turn, the Resources window in front (' + seen.join(' > ') + ')');
+  const back = [];
+  for (let i = 0; i < 3; i++) { await pg.goBack({ timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(3000); back.push(await where()); }
+  ok(back[0].split(' ')[0] === b.split(' ')[0], 'the first Back stays in project B (' + back[0] + ')');
+  ok(back.every(x => seen.includes(x)), 'every Back lands on a screen and project visited, in order (' + back.join(' < ') + ')');
+  ok(back[1] === seen[2] && back[2] === seen[1], 'Back reaches project A, Home then the Gantt left there (' + seen[2] + ', ' + seen[1] + ')');
+  await shot(pg, '2b-back-across-projects');
   await ctx.close();
 }
 
