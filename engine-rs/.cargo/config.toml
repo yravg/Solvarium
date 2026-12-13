@@ -1,0 +1,3 @@
+# EXT-009: yravg-extensions is a private GitHub repo; the git CLI uses the machine's own credentials (libgit2 does not).
+[net]
+git-fetch-with-cli = true

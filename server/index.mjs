@@ -45,6 +45,7 @@ import { createPublicStore, publicStoreRoutes, verifiedKey } from './publicStore
 import { createConnectors, connectorRoutes } from './connectors.mjs';
 import { createChallenge, challengeRoutes } from './challenge.mjs';
 import { createFeedback, feedbackRoutes } from './feedback.mjs';
+import { createSharedAccess, sharedAccessRoutes } from './sharedAccess.mjs'; // EXT-009: shared People & Access route shapes
 import { createPeopleAccess, peopleAccessRoutes } from './peopleAccess.mjs';
 import { createSkills, skillsRoutes } from './skills.mjs';
 import { licenceRoutes } from './licence.mjs';
@@ -276,7 +277,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     // Do it page agent (pageAgent.mjs): one checked action per call through ai.chat; a schedule write is refused here
     ['POST', /^\/api\/page-agent\/step$/, async ({ req, user, body }) => { const org = await orgFor(req, user); return pageAgentStep({ ai, org, role: (await auth.orgsOf(user)).find(o => String(o.id) === String(org)).role, body }); }, true],
   ];
-  { const people = createPeopleAccess({ db, auth, admins, now }); routes.push(...peopleAccessRoutes(people)); people.wrap(routes); } // F205: /api/admin/people + access log; logs sign-ins / grants / roles, gates member AI access
+  { const people = createPeopleAccess({ db, auth, admins, now }); routes.push(...peopleAccessRoutes(people)); routes.push(...sharedAccessRoutes(createSharedAccess({ db, auth, admins, log: people.log, now }))); people.wrap(routes); } // F205: /api/admin/people + access log; logs sign-ins / grants / roles, gates member AI access
   // COL-001: a write of the organisation that is not a record save (records, audit rows, comments and presence publish their own event)
   // is announced here, the one place every route passes: the members' streams get `change` with the area, never the data.
   // Deliberately silent: calculations (engine, reports, scripts, workflow runs), usage counters, personal tokens, and the routes with no organisation

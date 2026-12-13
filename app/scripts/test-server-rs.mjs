@@ -155,6 +155,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TOKEN = /^[A-Za-z0-9_-]{24,}$/, RIDS = /\b[a-z][0-9a-f]{16}\b/g, UUIDS = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 const digits = (v) => (typeof v === 'number' ? 'N' : typeof v === 'string' ? (/^(?:[A-Z]{1,4}-)?[0-9a-f]{6,}$/i.test(v) ? '<hex>' : v.replace(/\d+/g, 'N')) : v);
 function mask(v, keys, key) {
+  if (key === 'passcode' && typeof v === 'string') return '<passcode>'; // EXT-009: a server-made passcode is random and never compared
   if (key !== undefined && keys.includes(key)) return digits(v);
   if (typeof v === 'string') return ISO.test(v) ? '<iso>' : UUID.test(v) ? '<uuid>' : TOKEN.test(v) ? '<token>' : v.replace(UUIDS, '<uuid>').replace(RIDS, '<rid>');
   if (Array.isArray(v)) return v.map((x) => mask(x, keys));
