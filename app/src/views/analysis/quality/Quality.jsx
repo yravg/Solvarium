@@ -17,6 +17,7 @@ import { riskState } from '../risk/common.jsx';
 import { sourceKey } from '../../../analysis/quality/cleanse.js';
 import FloatDiagnostics from './FloatDiagnostics.jsx';
 import { keyActivate } from '../../../util/keyActivate.js';
+import { fileStem } from '../../../util/fileStem.js';
 
 const DRILL_PAGE = 25; // drill-down rows shown before "Show all N"
 
@@ -170,14 +171,14 @@ export default function Quality({ ctx }) {
   };
   const excel = () => {
     const sheets = model.xlsx || model.rows.map(r => ({ name: String(r.no).padStart(2, '0') + ' ' + r.name.split(' · ')[0], rows: [['ID', tr('quality.name'), tr('quality.calendar'), 'EF', 'LF', tr('quality.value')], ...(r.drill || []).map(x => [x.id, x.name, x.cal, x.ef, x.lf, x.value])] }));
-    download('dcma-14-' + (ctx.meta.name || 'project').replace(/\W+/g, '-') + '.xlsx', writeXlsx(sheets), XLSX_MIME);
+    download('dcma-14-' + fileStem(ctx.meta.name) + '.xlsx', writeXlsx(sheets), XLSX_MIME);
   };
   const printable = () => {
     const html = dcmaReportHtml(reportMeta(), model.report || { rows: model.rows, counts: model.counts, thresholds: model.thresholds });
     const w = typeof window !== 'undefined' && window.open('', '_blank');
     if (w) { w.document.write(html); w.document.close(); w.focus(); w.print(); } else download('dcma-14.html', html, 'text/html');
   };
-  const slug = (ctx.meta.name || 'project').replace(/\W+/g, '-');
+  const slug = fileStem(ctx.meta.name);
   const reportMeta = () => { const h = model.demo ? { score: ctx.demo.quality.score } : (({ cpm, scheme }) => headerScore(ctx.project, cpm, scheme))(healthInput(ctx, activeScheme(ctx))); return { ...ctx.meta, score: h ? h.score : null, uncertainty: uncertaintyOf(ctx) }; };
   const reportCsv = () => download('dcma-14-report-' + slug + '.csv', dcmaReportCsv(reportMeta(), model.report || { rows: model.rows, counts: model.counts, thresholds: model.thresholds }), 'text/csv');
   const issueReport = () => {

@@ -12,6 +12,7 @@ import { schemeOf } from './Metrics.jsx';
 import { thresholdsOf, assureReadError, assureDemoBand } from './Quality.jsx';
 import { tr } from '../../../i18n/index.js';
 import { Input, Select } from '../../../design/ui';
+import { fileStem } from '../../../util/fileStem.js';
 
 // Assurance · Cleanse (Cleanse.dc.html, F19): rules → proposals → accept or reject per row → draft revision with a change log.
 // Proposal-only: the open project is never modified.
@@ -134,11 +135,11 @@ export default function Cleanse({ ctx }) {
         return ctx.toast(tr('quality.draft_saved_as_version', { label: nv.label, length: applied.length, v1: applied.length === 1 ? '' : 's' }) + skipTxt);
       } catch (err) { return ctx.toast(err.message); }
     }
-    const name = (ctx.meta.name || 'project').replace(/\W+/g, '-') + (label ? '-' + label.replace(/\W+/g, '-') : '');
+    const name = fileStem(ctx.meta.name) + (label ? '-' + label.replace(/\W+/g, '-') : '');
     download(name + '-cleansed-draft.json', serializeProject({ ...project, name: (project.name || 'Project') + ' · ' + (label || tr('quality.cl_cleansed_draft_name')) }), 'application/json');
     ctx.toast(tr('quality.draft_downloaded_change_source_left', { length: applied.length, v1: applied.length === 1 ? '' : 's' }) + skipTxt);
   };
-  const logDl = () => download((ctx.meta.name || 'project').replace(/\W+/g, '-') + '-cleanse-log.csv', logCsv(log), 'text/csv');
+  const logDl = () => download(fileStem(ctx.meta.name) + '-cleanse-log.csv', logCsv(log), 'text/csv');
   // after the write: P6 export of the new version (the Projects store's Export to P6 dialog), else the Projects tab
   const exportP6 = () => { if (!done) return; if (ctx.store && ctx.store.exportXer) ctx.store.exportXer(done.cid, done.pid); else ctx.go('projects'); };
 

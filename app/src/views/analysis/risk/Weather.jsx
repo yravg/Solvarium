@@ -5,6 +5,7 @@ import { parseHindcastSeries } from '../../../analysis/risk/exposure.js';
 import { weatherStore, monthlyWorkability, waitingTime, weatherDelays, weatherReportMd, hindcastSource, wxPerAct } from '../../../analysis/risk/weather.js';
 import { baseOf, records } from '../../../analysis/timecost/model.js';
 import { tr } from '../../../i18n/index.js';
+import { fileStem } from '../../../util/fileStem.js';
 
 // Risk · Weather windows (F50): marine operations with Hs / Tp limits and alpha, a hindcast import with its
 // summary, monthly workability per operation, P50/P90 waiting-time downtime for the planned start month, and
@@ -200,7 +201,7 @@ function Delays({ ctx, W, ops, h }) {
   });
   const d = weatherDelays(ctx.project, rows.filter(r => r.down).map(r => ({ actId: r.o.act.id, allowanceD: r.allowanceD, downtimeD: r.down })), basis);
   const setAllowance = (id, v) => { const r = W.ws.saveAllowance({ actId: id, allowanceD: v === '' ? 0 : +v, basis }); if (r.error) ctx.toast(tr('risk.wx_err_allowance')); else W.commit(); };
-  const report = () => download('weather-report-' + String(ctx.meta.name || 'project').replace(/\W+/g, '-') + '.md', weatherReportMd({
+  const report = () => download('weather-report-' + fileStem(ctx.meta.name) + '.md', weatherReportMd({
     name: ctx.meta.name, rev: ctx.meta.rev, dataDate: ctx.meta.dataDate, hindcast: h, basis,
     rows: rows.map(r => { const x = d.find(y => y.actId === r.o.act.id); return { id: r.o.act.id, name: r.o.act.name, month: r.month == null ? null : MONTHS[r.month], p50: r.down && r.down.p50, p90: r.down && r.down.p90, allowance: r.allowanceD, delay: x ? x.delay : null }; }),
   }), 'text/markdown');
