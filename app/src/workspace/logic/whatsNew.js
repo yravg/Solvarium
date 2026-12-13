@@ -22,11 +22,13 @@ const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still 
 
 export const RELEASES = [
   { id: 'simple-mode-2026-12-12', date: '2026-12-12', title: 'Simple mode', entries: [
-    gap(e('SIMPLE-01', 'new', 'Simple mode: chat and tabs', 'Switch between Simple and Full in the top bar, or press Ctrl+Shift+M. Simple puts Skedy\'s chat on the left and your views in tabs on the right, the Pipeline among them; every tab opens in Full. When Skedy levels resources, a Now ↔ Levelled tab shows both plans side by side: Apply or Reject it, and Undo from the Gantt tab.',
+    gap(e('SIMPLE-01', 'new', 'Simple mode: chat and tabs', 'Switch between Simple and Full in the top bar, or press Ctrl+Shift+M. Simple puts Skedy\'s chat on the left and the project\'s pipeline with its Gantt and report tabs on the right; Open in Full mode opens the full app. A levelling Skedy or Run proposes waits for Apply, with Side by side to compare both plans and Undo after.',
       t('gantt', 'simple-switch', 'Simple or Full: the Simple side gives you the chat and tabs.'),
       s('F208', null, 'Skedy\'s levelling proposal beside the schedule in force.')), 'Tabs other than the default ones are not remembered across a reload.'),
     e('SIMPLE-02', 'new', 'Riverside Depot (canvas sample) in Simple mode', 'A read-only sample project that shows Simple mode exactly as the design canvas draws it: the slim top bar, the chat with its history, the pipeline, the Gantt and S-curve tabs (the real views), the New tab page and the exports. Open it from the Projects page or Simple mode; Reset puts it back as it was.',
       t('projects', 'demo-simple-sample', 'Open Riverside Depot (canvas sample) here.')),
+    gap(e('SIMPLE-03', 'new', 'Simple mode on your own project', 'Simple mode now shows your open project as a pipeline: cards only for the data the schedule holds (a note names what the file lacks, such as cost rates or a baseline), flags on what needs attention, and Skedy\'s chat on the left. Run recalculates the critical path, levels resources and runs the checks on a copy, step by step in the right pane, where you can take over or stop it; your project changes only when you press Apply, and Undo puts it back.',
+      t('gantt', 'simple-switch', 'Switch to Simple to see your project as a pipeline.')), 'Monte Carlo, templates and bypass are not run from the Simple board yet; the Risk screen in Full runs Monte Carlo.'),
   ] },
   { id: 'pipeline-2026-12-11', date: '2026-12-11', title: 'Pipeline canvas', entries: [
     e('F207', 'new', 'Pipeline: see how the schedule becomes the report', 'Cards for the schedule, calendars, engine runs, checks, views, charts and the report, wired in stage columns. Run what changed, trace any number back to its source, mark flagged cards reviewed before Issue, comment, and add charts or templates. Opens as a window in Full, and as a tab in Simple mode.',

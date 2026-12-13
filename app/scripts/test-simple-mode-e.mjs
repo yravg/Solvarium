@@ -120,7 +120,7 @@ const SCEN = {
   'chat chip lights the canvas': [['click', '.chat .refs button']],
   'zoom in / out / Fit': [['click', '.zpill [data-zoom="1.25"]'], ['click', '.zpill [data-zoom="0.8"]'], ['click', '.zpill [data-fit]']],
   'wheel zoom': [['wheel', '[data-ic]', -200]],
-  'drag a card, then Ctrl+Z': [['drag', '.cvw .node[data-n="DCMA"]', [60, 40]], ['key', 'Control+z']],
+  'drag a card, then Ctrl+Z': [['drag', '.cvw .node[data-n="CPM"]', [60, 40]], ['key', 'Control+z']], // CPM, not DCMA: at 1024 DCMA lies under the pinned summary, where the canvas's black-circle icon (fixed here, owner 13-Dec-2026) covers the preview
   'shift-click several': [['click', '.cvw .node[data-n="LEV"]'], ['click', '.cvw .node[data-n="WX"]', 'Shift']],
   'shortcuts list (?)': [['key', '?']],
   'chart card quick look': [['dblev', '.cvw .node[data-n="RH"]']],

@@ -28,6 +28,6 @@ Cursor, Claude Code and Hermes bots edit this repo at the same time. Before edit
 
 ## Current work
 
-Simple mode (Simple | Full switch, chat + tabs, Now ↔ Levelled): draft PR on branch `feat/simple-mode`, read `docs/handoff/simple-mode.md`.
+Simple mode (board E: stage 1 canvas sample approved; stage 2 on the open project with Run -> Apply / Undo built, owner review on the :8444 preview): draft PR #38 on branch `feat/simple-mode`, read `docs/handoff/simple-mode.md`.
 
 Home product loop (chat answers, Simple density, phone): read `docs/handoff/home-product-loop.md` first (continue prompt at the top). Older Home chrome notes: `docs/handoff/home-opendesign.md`. Full rules: `CLAUDE.md`; state: `STATE.md`.
