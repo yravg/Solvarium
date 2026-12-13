@@ -5,7 +5,8 @@ import * as SM from '../workspace/logic/simpleMode.js';
 
 addStrings(simpleStrings);
 
-export const simpleBoot = () => SM.initial(getPanels().get('header').simple === true);
+export const simpleSampleBoot = (search = typeof location !== 'undefined' ? location.search : '') => { const h = getPanels().get('header'); return /[?&]simple=sample(&|$)/.test(search || '') || (h.simple === true && h.simpleSample === true); };
+export const simpleBoot = () => { const sample = simpleSampleBoot(); return { ...SM.initial(sample || getPanels().get('header').simple === true), sample }; };
 
 export const simpleActions = {
   simpleOn() { return !!(this.state.simple && this.state.simple.on); },
@@ -17,6 +18,24 @@ export const simpleActions = {
     return want;
   },
   simpleToggle() { return this.simpleSet(!this.simpleOn()); },
+  simpleSampleRO() { return !!(this.state.simple && this.state.simple.sample) && this.state.datasetKey === 'construction'; },
+  simpleSampleOpen() {
+    return this.wsGuard(() => {
+      getPanels().patch('header', { simple: true, simpleSample: true });
+      if (this.state.datasetKey !== 'construction' || !this.simpleSampleRO()) this.initDataset('construction', false);
+      this.setState(s => ({ simple: { ...SM.sanitize(s.simple), on: true, sample: true }, menu: null, tab: 'gantt' }));
+      return true;
+    });
+  },
+  simpleSampleReset() {
+    this.initDataset('construction', false);
+    this.setState(s => { const cur = SM.sanitize(s.simple); return { simple: { ...cur, sample: true, sampleGen: cur.sampleGen + 1 } }; });
+  },
+  simpleSampleLeave() {
+    getPanels().patch('header', { simple: false, simpleSample: false });
+    this.setState(s => ({ simple: { ...SM.sanitize(s.simple), on: false, sample: false }, menu: null, tab: 'projects' }));
+    this.startBlank(false);
+  },
   simpleActivate(id) { this.simplePatch(s => SM.activate(s, id)); },
   simpleSync() { this.setState(s => { const t = SM.activeTab(SM.sanitize(s.simple)), want = t ? SM.appStateFor(t.kind, s.gantt) : null; if (!want) return null; const same = s.tab === want.tab && (!want.gantt || (s.gantt && s.gantt.view) === want.gantt.view); return same ? null : want; }); },
   simpleOpen(kind, by = 'user') { this.simplePatch(s => SM.openTab(s, kind, by)); },

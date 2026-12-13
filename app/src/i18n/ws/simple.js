@@ -48,6 +48,10 @@ const en = {
   'ws.simple.rejected': 'Levelling proposal rejected. Nothing changed.',
   'ws.simple.more_rows': '{n} more activities not shown',
   'ws.simple.day': 'day {n}',
+  'ws.simple.sample': 'Riverside Depot (canvas sample)',
+  'ws.simple.sample_tip': 'Open the read-only sample project, as the canvas shows it',
+  'ws.simple.sample_ro': 'Riverside Depot (canvas sample) is read-only. Leave the sample to edit your own project.',
+  'ws.simple.sample_reset': 'Sample reset to the canvas',
 };
 const id = {
   'ws.simple.switch': 'Ruang kerja Sederhana atau Lengkap',
@@ -99,5 +103,9 @@ const id = {
   'ws.simple.rejected': 'Usulan perataan ditolak. Tidak ada yang berubah.',
   'ws.simple.more_rows': '{n} aktivitas lain tidak ditampilkan',
   'ws.simple.day': 'hari {n}',
+  'ws.simple.sample': 'Riverside Depot (contoh kanvas)',
+  'ws.simple.sample_tip': 'Buka proyek contoh hanya-baca, seperti yang ditunjukkan kanvas',
+  'ws.simple.sample_reset': 'Contoh dikembalikan seperti kanvas',
+  'ws.simple.sample_ro': 'Riverside Depot (contoh kanvas) hanya-baca. Tinggalkan contoh untuk mengedit proyek Anda sendiri.',
 };
 export default { en, id };

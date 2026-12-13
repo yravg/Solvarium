@@ -371,7 +371,7 @@ export const projectActions = {
       saveCurrent: a ? null : this._custom ? () => this.projCreateImported(this.state.customKind || 'file', this.state.customName || this.project.name || 'Schedule', this.project, this.projOpenMeta(), this._custom)
         : this.state.datasetKey === 'construction' ? () => this.projSaveDemo() : null,
       navOpen: u.nav, newOpen: u.new, propsOpen: u.props, tourFor: u.tourFor, deleteFor: u.deleteFor, parentFor: u.parentFor || null, chooseParent: this.projParentChoose,
-      demoLoading: u.demoLoading || null, openDemo: () => openDemoProject(this), openBenchmark: () => openBenchmark(this),
+      demoLoading: u.demoLoading || null, openDemo: () => openDemoProject(this), openBenchmark: () => openBenchmark(this), openSample: () => this.simpleSampleOpen(),
       setNav: (b) => this.projUiSet({ nav: b }), setNew: (b) => this.projUiSet({ new: b }), setProps: (b) => this.projUiSet({ props: b }),
       open: this.projGo, requestOpen: this.projRequestOpen, createFrom: this.projCreateFrom, openLibraryFile: this.projOpenLibraryFile, onError: this.projErr, onTour: this.projOnTour,
       duplicate: this.projDuplicate, askDelete: (p) => this.projUiSet({ deleteFor: p }), cancelDelete: () => this.projUiSet({ deleteFor: null }),

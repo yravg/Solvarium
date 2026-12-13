@@ -54,6 +54,7 @@ export default function SimpleShell({ app, v }) {
         <span className="sm-brand" data-testid="simple-project">{v.switchLabel}</span>
         <SimpleSwitch app={app} />
         <span className="sm-spacer" />
+        <button type="button" className="sm-btn" data-testid="simple-sample-open" title={tr('ws.simple.sample_tip')} onClick={() => app.simpleSampleOpen()}>{tr('ws.simple.sample')}</button>
       </header>
       <div className="sm-body">
         <SimpleChat app={app} v={v} />

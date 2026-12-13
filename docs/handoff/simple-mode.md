@@ -5,12 +5,19 @@ Updated: 2026-12-12. Branch `feat/simple-mode`, draft PR (not merged). Worktree 
 ## Continue prompt
 
 ```
-Repo: yravg/yravgSolvarium, branch feat/simple-mode (draft PR, do not merge without the owner).
-Read first: docs/handoff/simple-mode.md, then app/src/workspace/logic/simpleMode.js, app/src/state/simple.js, app/src/views/simple/SimpleShell.jsx.
-Next: owner answers the design questions in "Canvas board E: inventory"; only then rebuild Simple mode to match docs/design/pipeline-canvas-mockups.html (board E).
-Checks (from app/): node scripts/test-simple-mode.mjs ; npm run test:rules ; npm run typecheck ; npm run build
+Repo: yravg/yravgSolvarium, branch feat/simple-mode (draft PR #38, do not merge without the owner; PR #37 untouched).
+Stage 1 is built (board E verbatim on the read-only sample "Riverside Depot (canvas sample)"). The owner checks it on the
+preview; do NOT start stage 2 (real data in the board) before the owner says so.
+Read first: docs/handoff/simple-mode.md ("Stage 1" and the inventory), tools/simple-e/port.mjs, tools/simple-e/ext.js,
+app/src/views/simple/e/SimpleSample.jsx, app/src/state/simple.js.
+Never hand-edit app/src/views/simple/e/gen/* or the Simple-E token block in app/src/styles.css: change the canvas copy
+(docs/design/pipeline-canvas-mockups.html) or tools/simple-e/ext.js, then `node tools/simple-e/port.mjs`.
+Checks (from app/): node ../tools/simple-e/port.mjs --check ; node scripts/test-simple-mode.mjs ; npm run test:rules ;
+  npm run typecheck ; npm run test:design-tokens ; npm run build
 Browser: SOLV_API_URL=http://127.0.0.1:9 npx vite --port 33071 --strictPort --host 127.0.0.1
-         UI_URL=http://127.0.0.1:33071/ node scripts/test-simple-mode-ui.mjs   (1440 and 1024 wide)
+  APP_URL=http://127.0.0.1:33071/ node scripts/test-simple-mode-e.mjs      (board vs app, 1440 + 1024)
+  APP_URL=http://127.0.0.1:33071/ node ../tools/simple-e/visual.mjs ; node ../tools/simple-e/deep-colours.mjs
+  UI_URL=http://127.0.0.1:33071/ node scripts/test-simple-mode-ui.mjs   (the real-data Simple shell)
 ```
 
 ## What it is
@@ -32,13 +39,29 @@ Owner choice: combine #37 (`claude/option-e-pipeline-canvas`) into this branch, 
 - Changed in #37's files: `F207Window.jsx` (one layout, no overlay, no own switch; removes the old stored mode key), `f207.css`, `i18n/ws/pipeline.js`, `logic/pipeline.js` (no `cleanMode`; shared `csvCell` from `util/csv.js`), `features/F207.js` comment, `QuickCore.jsx` back to main's overlay line, `test-ws-pipeline.mjs` (cleanMode check dropped), What's new text. F208 now closes its window after Apply or Reject.
 - Fixed on this side: a screen opened from outside the app (`airl-ws-open`) while in Simple was dropped, because only WindowHost listens; the Simple shell now switches to Full and opens it.
 
+## Stage 1 (2026-12-13): board E verbatim on the canvas sample
+
+Owner (13-Dec-2026): build stage 1 = the "E · Simple mode tab" board 100 % inside a selectable read-only sample project "Riverside Depot (canvas sample)" with Reset, its chat as history, every control working on the sample. Stage 2 (real data) not started.
+
+How it is built (same approach as the Clausarium sibling, `tools/simple-e/` there, same canvas file byte for byte):
+- `tools/simple-e/port.mjs` reads the canvas copy's own `<style>` and `<script>` and writes `app/src/views/simple/e/gen/engine.js` (the board script inside `createEngine(root, host)`, document listeners scoped to the mount) and `gen/simple-e.css` (scoped under `.sme`, every hex -> one of 99 `--sm-*` tokens in the generated block of `app/src/styles.css`). Labelled patches, each must match once; `--check` fails when the outputs are stale. The generated JS has no comment-only lines (the repo's comment ratchet); the board's one block comment credits Transformlite 0.1.0 (Apache 2.0) as the model for its charts / Template Store, no Transformlite code is in it (Q15).
+- `tools/simple-e/ext.js` (appended in the factory) makes the static controls work on the sample: chat box and answers, Ask before changes, Allow / Deny, Take over / Hand back / Stop / Resume, trace .xlsx (app `writeXlsx`), report PDF (print window), one-file page download, Copy link, Rename, New tab page search / ask / starters / app views, project chip pick / Reset / leave, and the Gantt, S-curve and report tabs.
+- `app/src/views/simple/e/SimpleSample.jsx` mounts the board, the real status bar under it, and draws the app's real `GanttTab` over the board's `.sme-xt` slot for the Gantt / S-curve tabs (the S-curve tab turns on the Gantt's real S-curve band).
+- Sample state: `state.simple.sample` (+ `sampleGen` for Reset), stored as `header.simpleSample`; `?simple=sample` opens it from a fresh browser. Opening it loads the built-in Riverside dataset (`initDataset('construction')`, through `wsGuard` for unsaved work); `simpleSampleRO()` makes `gtIsViewer()` true and `wsCommit` refuse every edit with "…is read-only…". Your projects leaves: Full mode, the Projects page, a blank schedule. The board's layout key is `solvarium.simple.sample.v1`.
+- Pickers: the board's project chip popover, the Projects page demo card ("Riverside Depot (canvas sample)"), and a button in the real-data Simple top bar.
+- Wording: "Claude" only inside the sample (the canvas text); the real-data Simple shell keeps "Skedy" (Q2). The app status bar is the live bar (it says Skedy · Rules).
+- Decisions applied (owner + recommendations): Q1 as recommended; Q2 Claude only in the sample; Q3 real Gantt / S-curve, Resources on the New tab page; Q4 canvas New tab page; Q5 Full = app unchanged, one switch; Q6 kept (see the "kept" row); Q7 PDF + .xlsx + one-file page; Q8 Share items work, "Who can open: Only you" stays as the canvas text (the sample is private to the browser); Q9 Rename renames the sample tab in place, Tidy up tidies, Duplicate / Pin show the canvas's sample toast only (open for stage 2); Q10 Ask before changes works on the sample, mic disabled ("Not built yet: dictation"); Q11 scoped `--sm-*` tokens; Q12 real status bar; Q13 Solvarium only; Q14 1024 rules as the canvas; Q15 no NOTICE (no code copied).
+- Not in the sample on purpose: Undo after Apply, Now ↔ Levelled (F208) and the references panel act on real data; they stay in the real-data Simple shell, which stage 2 rebuilds from the board.
+
+Evidence: see "Stage 1 checks" at the end.
+
 ## Canvas board E: inventory and difference list (2026-12-12, before rebuild)
 
 Source of truth: `docs/design/pipeline-canvas-mockups.html` (copy of the owner's "Pipeline Canvas Mockups.html"; sha256 b1c6c2a8…0d796, byte-identical to artifact e76ab67c version 1796968895-0ad4, so the download and the artifact do not differ). Open it in a browser, pick Solvarium, then "E · Simple mode tab"; "1024" switches width. Board code: `topBar` / `tbPops` / `REVL` (lines 682-723 of the file without its image line), `R.E` (850-867), `sidePanel`, `pinCard`, `sharePop`, `morePop`, `nodePop`, `ctxMenu` (883-933).
 
 Screenshots (1440 viewport; the canvas frame is 1600 wide at "Full width"): `docs/handoff/simple-mode-shots/` — `canvas-E-simple-frame-1440.png`, `canvas-E-simple-frame-1024.png`, `canvas-E-whatchanged-1440.png`, `canvas-E-full-frame-1440.png` (canvas); `before-simple-1440.png`, `before-simple-pipeline-1440.png`, `before-simple-pipeline-1024.png` (app at 71d7030d4, the build on the :8443 preview).
 
-Status: work stopped on the owner's instruction (inventory and questions only). No code changed in this pass.
+Status (2026-12-12): inventory and questions only. Stage 1 was built on 2026-12-13: see "Stage 1" below and the updated inventory.
 
 ### Why it differs (root causes)
 
@@ -47,79 +70,77 @@ Status: work stopped on the owner's instruction (inventory and questions only). 
 3. Both use the app's B1 tokens (Inter, `--accent` #0A7473, B1 greys) instead of the canvas colours (system-ui 13px, `--acc` #0f766e, `--line` #e6e8eb, `--ink` #1d2329 and the rest in the canvas `:root`).
 4. Parts of board E were never built in either: the ebar row (chat toggle, title, •••, Share, pinned toggle, side panel toggle), Share and More menus, the New tab page, the agent ("Claude is working") card, the canvas-style chat composer, the status bar in Simple.
 
-### Inventory (Solvarium, board E). M = matched, D = built but different, X = missing
+### Inventory (Solvarium, board E) after stage 1 (2026-12-13)
 
-| # | Canvas element / behaviour | State | Now in the app |
+State: matched / still different / missing. Stage 1 rows open: none (row 3 differs by the owner's decision, Q5).
+
+| # | Canvas element / behaviour | State | In the app (stage 1) |
 |---|---|---|---|
 | **Frame** ||||
-| 1 | Simple: one slim top bar 46 px, no app ribbon, no left or right rails | D | Shell bar 36 px with only project name and switch; rails hidden |
-| 2 | App status bar stays at the bottom in Simple (DUR, BAC, OVERLOAD, FINISH, BASELINE…) | X | No status bar in Simple |
-| 3 | Full: ribbon, rails and status bar return; the same pipeline page inside, with the address row (`solvarium://pipeline/riverside-depot`, Back to Simple, Run → report) and Simple | Full in the ebar | D | Full is the normal app; F207 is a window with its own bar and an address breadcrumb, no "Back to Simple", no "Run → report" |
-| 4 | Colours, font (system-ui 13px) and spacing from the canvas `:root` | D | App B1 tokens and Inter |
-| **Slim top bar (left to right)** ||||
-| 5 | Logo tile "S" (22 px, teal) + "Solvarium" (name hidden at 1024) | X | "Riverside · 30" text |
-| 6 | Project chip "Riverside Depot · Data date 15-Jul-24 ▾" (max 290 / 150 px) | D | Inside F207's own bar, not in the app bar |
-| 7 | Project popover: title, sub, Open in Full mode, Copy link, Reset this layout | D | F207 chip popover has facts + Reset; no Open in Full, no Copy link |
-| 8 | Simple / Full switch (`.msw`, teal pressed) | D | Switch exists (app-wide, owner's option B), different look |
-| 9 | Back ←, Forward →, Run history ⌄ | D | In F207's inner bar only |
-| 10 | Run history popover ("Runs in this session") | D | In F207 inner bar |
-| 11 | Search "Search  Ctrl+K" (min 180 px; kbd hidden at 1024) + popover (input, results, "Enter opens the first match · Esc closes") | D | In F207 inner bar |
-| 12 | "Reviewed n/m" pill (only when flagged cards exist; hidden at 1024) | D | In F207 inner bar |
-| 13 | Run split button with count + ▾ menu (Run what changed, Run up to <card>, Open the report, Run history) | D | In F207 inner bar |
-| 14 | Export icon ⤓ + menu (Report as PDF, Trace to Excel, Download this page as one file, Issue the monthly report gated on review, Review the flagged items) | D | F207 "Export ▾" text button; report is .html, trace .csv; no PDF / xlsx / one-file page download |
-| 15 | ••• "What changed in this version (26)" with Show me per row | D | Exists in F207 (26 rows); it lives in the inner bar; Show me targets point at F207's bar, not the app bar (rows 1, 2, 5 depend on the slim bar) |
-| 16 | Focus toggle (hides chat and pinned summary, Esc brings back) | D | F207 Focus hides F207's pinned only; app chat stays |
-| **ebar (second row, 38 px)** ||||
-| 17 | Chat toggle (sidebar icon) | X | none |
-| 18 | Title of the active tab ("Pipeline · Riverside Depot", "New tab", item name) | X | none |
-| 19 | ••• More menu: Rename, Duplicate as a new pipeline, Open in Full mode, Tidy up the canvas, Pin to the sidebar | X | none |
-| 20 | Share (Copy link, report PDF, trace Excel, Send a snapshot to chat, "Who can open: Only you") | X | none |
-| 21 | Pinned summary toggle | D | F207 has a pinned toggle in its tools row |
-| 22 | Side panel toggle | D | F207 right-pane toggle in its tools row |
-| **Chat (left, 360 / 300 px at 1024)** ||||
-| 23 | Header "Chat" | D | "Chat with Skedy" with an icon |
-| 24 | User bubbles right (#eef2f6), answers left (white, border) with "Worked for Ns ▾" | D | App chat bubbles, no "Worked for" |
-| 25 | Answer chips (teal pills) light up / select the card on the canvas | D | Source chips open the references panel, not the canvas |
-| 26 | Composer card: placeholder 'Reply, @ for an item, or "trace line 3.1"…', +, "Ask before changes ▾", "@ <selected card>", mic, round dark send | D | Plain "Ask Skedy" box + Send button |
-| **Tab strip (grey #eef0f2, 7 px top radius)** ||||
-| 27 | First tab "Pipeline · Riverside Depot" (always present, default) | D | Pipeline opens only from +, as the 4th tab, labelled "Pipeline" |
-| 28 | Gantt, S-curve, Progress report.docx (hidden at 1024) | D | Gantt, Resources, Reports with icons; no S-curve tab; Resources extra |
-| 29 | Item tabs opened from cards, with × (long names cut, full name on hover) | D | F207 opens item tabs in its own inner tab row |
-| 30 | "+" opens a New tab page | D | + opens a menu of app views |
-| 31 | New tab page: logo, Search / Ask box (Tab switches), Start from a template (featured + Browse all n), Recent / Needs attention cards, All items › | X | none |
-| — | (kept from this branch, not on canvas) Open in Full per tab, Take over / Hand back, Undo, Now ↔ Levelled tab (F208), references panel | keep | must not disappear; placement to decide (Q6) |
-| **Tools row (in the Pipeline tab)** ||||
-| 32 | Free canvas | Lanes segment | M | F207 (look differs, item 4) |
-| 33 | Right pane icon toggle | M | F207 |
-| 34 | Tidy up, Snap to grid (pressed button) | D | F207 Snap is a checkbox |
-| 35 | Show: All ▾ (All / Needs attention / Edited or re-run / Charts) | M | F207 |
-| 36 | Templates, + Chart, Risk (bordered buttons, right after Show) | D | F207: Templates and + Chart pushed right; Risk not in the row (check placement) |
-| 37 | Right side: "Data date 15-Jul-24 · finish 20-Nov-24" and "16 need attention" pill | D | F207 puts dates and "Sample data" in its chip; attention pill missing in the row |
-| **Canvas** ||||
-| 38 | Six stage bands with counts: Sources, Calendars & rules, Engine runs, Checks, Views, Charts & report | D | F207 bands: Sources, Calendars and rules, Engine runs, Checks, Views… (wording / last band to check) |
-| 39 | Cards: kind colour bar, kind label, title, sub, status tag (re-run, Check, Done), port dots, chart mini-previews | D | F207 cards (19) differ in size, colours, content |
-| 40 | Wires (curved, teal on selection, dashed risk / gap) | D | F207 wires, colours differ |
-| 41 | Sticky note "To agree" | X | none |
-| 42 | "Claude is here" marker on the card the agent works on | D | F207 marks "Skedy is here" |
-| 43 | Hint line "Drag to pan · scroll to zoom · drag a card to move it · double-click for a quick look · right-click for more" | D | F207 hint at top, different wording |
-| 44 | Zoom pill bottom-left (undo, redo, −, %, +, Fit, ?) | D | F207 has it, look differs |
-| 45 | Minimap bottom-right 152×98 | M | F207 (look) |
-| 46 | Quick look pop-up (double-click) with Open in a tab, Show in right pane, Trace | M/D | F207 has quick look; check buttons |
-| 47 | Right-click menu: Show in right pane, Show trace in right pane, Quick look, Open in a tab, Add a chart from this, Run up to here, Bypass, Copy link, review | M/D | F207 has a menu; wording to check |
-| 48 | Multi-select bar, align / space, arrow nudge, Delete added card, undo / redo | M | F207 |
-| 49 | Run summary strip | M | F207 |
-| **Right column** ||||
-| 50 | Pinned summary on the RIGHT of the canvas: file preview (click opens tab), "Claude is working · step 3 of 4", task "Updating the July schedule" and its 4 steps, "Where it is on the canvas" mini map, 23 items / 16 need attention / 16 to re-run, "Report: … · run R-0037" | D | F207 Pinned is on the LEFT, task "Bring the pipeline up to date / Skedy's next run", no file preview |
-| 51 | Side panel tabs Details / Trace / Needs attention (n) | M/D | F207 RightPane; check tab names |
-| **Charts and templates** ||||
-| 52 | Chart cards (S-curve, crew demand, float spread, DCMA vs 95 %, Monte Carlo finish), big view with Data, PNG / SVG export, Add to status report | D | F207 charts; PNG export and "Add to status report" to check |
-| 53 | Templates store (4 categories, 7 templates) | M | F207 |
-| 54 | Risk panel (Monte Carlo, P50 / P80) | M | F207 |
-| **What changed (26), each with Show me** ||||
-| 55-80 | Rows 1-26 of `REVL` (slim bar; Simple / Full; project chip; Run + menu; no address row in Simple; back / forward; search; Focus; Export; Issue locked; Mark reviewed; comments; run summary; run history; floating controls; minimap; undo / redo; remove added card; charts land in free space; shift-click align; arrow keys; Show filter; faded charts; legend and shortcuts; layout kept; long tab names cut) | D | All 26 rows exist in F207; rows 1, 2, 5, 6, 8 only make sense once the slim bar is the app bar; rows 3 and 26 need the canvas chip and tab strip |
+| 1 | Simple: one slim top bar 46 px, no app ribbon, no left or right rails | matched | Board's own bar, 46 px at y=0; no `.ribbon`, no `.ws-rail` (test, 1440 + 1024) |
+| 2 | App status bar stays at the bottom in Simple | matched | The real app status bar (`StatusBar`), 24 px at the bottom, DUR 93 wd / BAC / OVERLOAD / FINISH. It is the live bar, so it also shows today's cells the canvas picture predates (Feedback, Skedy · Rules) |
+| 3 | Full: ribbon, rails and status bar return; the pipeline page inside with the address row and a second Simple / Full | still different (owner decision) | Full = today's app unchanged + the one app switch (Q5). Open in Full mode opens the Pipeline window F207; no canvas address row ("Back to Simple", "Run → report") and no second switch |
+| 4 | Colours, font (system-ui 13px) and spacing from the canvas `:root` | matched | Canvas CSS ported, hex -> 99 scoped `--sm-*` tokens in `styles.css`; deep-colours 11,438 element-states, 0 differ |
+| **Slim top bar** ||||
+| 5 | Logo tile "S" + "Solvarium" (name hidden at 1024) | matched | Ported verbatim; parity test |
+| 6 | Project chip "Riverside Depot · Data date 15-Jul-24 ▾" | matched | Ported verbatim; parity test |
+| 7 | Project popover: title, sub, Open in Full mode, Copy link, Reset this layout | matched | Ported; the popover also picks the sample: Riverside Depot (canvas sample) · Reset the sample · Your projects |
+| 8 | Simple / Full switch (`.msw`) | matched | Ported; switches the app between Simple and Full |
+| 9 | Back, Forward, Run history | matched | Ported verbatim; parity test |
+| 10 | Run history popover | matched | Ported verbatim; parity test |
+| 11 | Search Ctrl+K + popover | matched | Ported verbatim; parity test |
+| 12 | "Reviewed n/m" pill | matched | Ported verbatim; parity test |
+| 13 | Run split button + ▾ menu | matched | Ported (sample run, as on the canvas) |
+| 14 | Export icon + menu | matched | Ported; Report as PDF (print window), Trace to Excel = real .xlsx, Download this page as one file |
+| 15 | ••• "What changed in this version (26)" with Show me | matched | Ported verbatim; parity test |
+| 16 | Focus toggle | matched | Ported verbatim; parity test |
+| **ebar** ||||
+| 17 | Chat toggle | matched | Ported |
+| 18 | Title of the active tab | matched | Ported; Gantt / S-curve / report tabs give their own title |
+| 19 | ••• More menu | matched (2 items toast only) | Ported; Rename renames in place, Open in Full mode is real (Full + F207 window), Tidy up tidies. Duplicate as a new pipeline and Pin to the sidebar show the canvas's toast "(sample)" only: the sample has no pipeline object to copy or pin (Q9, decide in stage 2) |
+| 20 | Share menu | matched | Ported; Copy link (`?simple=sample`), report PDF, trace .xlsx, snapshot to chat |
+| 21 | Pinned summary toggle | matched | Ported |
+| 22 | Side panel toggle | matched | Ported |
+| **Chat** ||||
+| 23 | Header "Chat" | matched | Ported |
+| 24 | User / answer bubbles with "Worked for Ns ▾" | matched | Ported; the canvas exchanges are the chat history |
+| 25 | Answer chips light up the canvas | matched | Ported |
+| 26 | Composer card | matched | Ported; the placeholder is a real text box, Ask before changes menu, Allow / Deny. One deliberate fix: the @ item chip shortens so Send stays inside the chat (on the canvas Send spills under the canvas at 1024). Mic: disabled with "Not built yet: dictation" |
+| **Tab strip** ||||
+| 27 | First tab "Pipeline · Riverside Depot" | matched | Ported |
+| 28 | Gantt, S-curve, Progress report.docx (hidden at 1024) | matched | Ported and live (static on the canvas): Gantt = the real Gantt on the sample, S-curve = the real Gantt with its real S-curve band, Progress report.docx = the sample report; hidden at 1024 as on the canvas. Resources moved to the New tab page |
+| 29 | Item tabs with ×, long names cut | matched | Ported |
+| 30 | "+" opens a New tab page | matched | Ported |
+| 31 | New tab page | matched | Ported; plus "Ask or open": four starters and the app views (Resources, Timeline, Dashboard, Data, Checks, Pipeline F207), which open in Full mode |
+| — | (kept from this branch, not on canvas) Open in Full, Take over / Hand back, Undo, Now ↔ Levelled (F208), references | kept | Sample: Open in Full mode (More menu), Take over / Hand back / Stop / Resume in the pinned summary. Undo, Now ↔ Levelled and references act on real data, so they stay in the real-data Simple shell (stage 2 restyles it); the sample is read-only |
+| **Tools row, canvas, right column, charts** ||||
+| 32 | Free canvas | Lanes | matched | Ported verbatim; parity + deep-colours |
+| 33 | Right pane toggle | matched | Ported verbatim; parity + deep-colours |
+| 34 | Tidy up, Snap to grid | matched | Ported verbatim; parity + deep-colours |
+| 35 | Show filter | matched | Ported verbatim; parity + deep-colours |
+| 36 | Templates, + Chart, Risk | matched | Ported verbatim; parity + deep-colours |
+| 37 | Data date / finish, attention pill | matched | Ported verbatim; parity + deep-colours |
+| 38 | Six stage bands | matched | Ported verbatim; parity + deep-colours |
+| 39 | Cards | matched | Ported verbatim; parity + deep-colours |
+| 40 | Wires | matched | Ported verbatim; parity + deep-colours |
+| 41 | Sticky note "To agree" | matched | Ported verbatim; parity + deep-colours |
+| 42 | "Claude is here" marker | matched | Ported verbatim; parity + deep-colours |
+| 43 | Hint line | matched | Ported verbatim; parity + deep-colours |
+| 44 | Zoom pill | matched | Ported verbatim; parity + deep-colours |
+| 45 | Minimap | matched | Ported verbatim; parity + deep-colours |
+| 46 | Quick look | matched | Ported verbatim; parity + deep-colours |
+| 47 | Right-click menu | matched | Ported verbatim; parity + deep-colours |
+| 48 | Multi-select, align, nudge, delete, undo / redo | matched | Ported verbatim; parity + deep-colours |
+| 49 | Run summary strip | matched | Ported verbatim; parity + deep-colours |
+| 50 | Pinned summary on the right | matched | Ported verbatim; parity + deep-colours |
+| 51 | Side panel Details / Trace / Needs attention | matched | Ported verbatim; parity + deep-colours |
+| 52 | Chart cards and big view | matched | Ported verbatim; parity + deep-colours |
+| 53 | Templates store | matched | Ported verbatim; parity + deep-colours |
+| 54 | Risk panel | matched | Ported verbatim; parity + deep-colours |
+| 55-80 | What changed rows 1-26, each with Show me | matched | Parity on every row with a Show me (1, 3, 4, 6-16, 18-24) at 1440 and 1024; row 2 (Full) app test; 5 geometry (visual 0 diffs); 17 drag + Ctrl+Z parity; 25 layout kept after reload; 26 tab titles (app test) |
 | **Data** ||||
-| 81 | Canvas content is sample data (Riverside Depot) | decided | Owner 2026-12-12: real project data; the canvas sample content when no project is open |
-| 82 | A sample project identical to the canvas, selectable at any time | X (decided) | Owner 2026-12-12: a sample project inside the app, content identical to board E (23 cards, chat, tabs, sticky note, agent task, figures) |
+| 81 | Canvas content is sample data (Riverside Depot) | matched (stage 1) | The sample shows the canvas content; real project data in the board is stage 2 (not started) |
+| 82 | A sample project identical to the canvas, selectable at any time | matched | "Riverside Depot (canvas sample)": project chip popover, Projects page demo card, real-data Simple top bar, link `?simple=sample`; read-only (Gantt as viewer, every commit refused), Reset the sample, Your projects to leave |
 
 ### Design questions the canvas does not settle (recommendation first)
 
@@ -172,3 +193,24 @@ Status: work stopped on the owner's instruction (inventory and questions only). 
 - No real AI model was connected; the chat used the rules route.
 - Not viewed on Windows, in the Tauri desktop window, or on a phone (Simple does not change the phone digest).
 - The surface map (`docs/registry/surface.json`) is crawler output and was not regenerated.
+
+## Stage 1 checks (2026-12-13, measured)
+
+| Check | Result |
+|---|---|
+| `node tools/simple-e/port.mjs --check` | up to date (99 colour tokens + font-size tokens, engine ~135 KB, css ~49 KB) |
+| `APP_URL=http://127.0.0.1:33071/ node scripts/test-simple-mode-e.mjs` (board vs app, 1440 + 1024: every What changed Show me, every menu, card, tab, zoom, drag / undo, plus every app control) | 213 pass, 0 fail; 0 page / console errors |
+| `node tools/simple-e/visual.mjs` (parts: colours, fonts, borders, radius, geometry; canvas frame height) | 0 style / geometry differences at 1440 (board 1600) and 1024; 0 overflow; 0 page errors |
+| `node tools/simple-e/deep-colours.mjs` (every visible element, 27 states incl. menus, popovers, hover) | 11,438 element-states compared, 0 differ |
+| `node scripts/test-simple-mode.mjs` | 53 pass (sample: sanitize, link, read-only, wsCommit refused, Reset, leave) |
+| `UI_URL=… node scripts/test-simple-mode-ui.mjs` (real-data Simple shell) | 94 pass |
+| test:rules, typecheck, test:design-tokens, test:jsx-literals, test:safe, test:css-raw-ratchet, test:product-names, test:dead, test-whatsnew, test:ci-suites, build | pass (SimpleSample is its own lazy chunk) |
+| `npm test` (fast gate, 409 suites) | 407 pass; red: test:engine-rs (golden files vs JS engine), test:plg-schema (engine.solve rcpspAuto): engine / plugin schema, files not touched here, both in the origin/main failing list above |
+| test:perf-budget | initial JS 1366 KB vs 1347 KB budget (main 1361 KB, already over) |
+
+Side-by-side shots (canvas left, app right): `docs/handoff/simple-mode-shots/stage1-side-by-side-1440.png`, `stage1-side-by-side-1024.png`; real tabs: `stage1-tab-gantt.png`, `stage1-tab-scurve.png`, `stage1-tab-report.png`.
+
+Deliberate differences: row 3 (Full = app unchanged, owner); row 26 composer @ chip shortens at 1024 so Send stays in the chat; row 2 the status bar is the live bar (more cells than the canvas picture); row 19 Duplicate / Pin are the canvas toast only. Product-names baseline: +2 strings ("Spider parity", canvas card text kept verbatim). Not checked: Windows, Tauri window, phone (Simple sample is desktop only), a real AI model (the sample chat answers from the canvas data, no model).
+
+Preview (tailnet only, demo data): https://solvarium.tail314bf8.ts.net:8443/?simple=sample (launchd `com.yravg.solvarium.preview-simple`, `vite preview` on 127.0.0.1:33121 from `~/.local/share/solvarium-preview/simple-stage1/`). Stop: `launchctl remove com.yravg.solvarium.preview-simple`.
+

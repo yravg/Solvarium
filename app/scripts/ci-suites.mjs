@@ -253,6 +253,7 @@ export const NOT_IN_CI = {
   'test:cli-menu-ui': UI,
   'test:ws-deck-ui': UI,
   'test:simple-mode-ui': UI,
+  'test:simple-mode-e': UI,
   'test:phone-cards-ui': UI,
   'test:people-access-ui': UI,
   'test:skills-ui': UI,
