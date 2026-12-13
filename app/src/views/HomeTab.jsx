@@ -332,7 +332,7 @@ export default function HomeTab({ app, v }) {
       {down ? <p className="home-cmp-down" role="status" data-testid="home-cmp-down">{tr('ws.home.cmp_model_down', { model: v.agChat.model || v.agChat.value })}</p> : null}
       {thread || cli ? null : <>
         <HomeDrop app={app} v={v} />
-        <HomeStarts app={app} v={v} />
+        <HomeStarts app={app} v={v} open={open} />
         {iv.recent ? <HomeLowerStrip app={app} v={v} open={open} ask={(q) => { if (askRef.current) askRef.current(q); }} onReview={() => setThreadOn(true)} /> : null}
       </>}
     </div>
