@@ -1,0 +1,20 @@
+/* EXT-009: the shared People & Access / Feedback inbox parts (@yravg/extensions/ui/access-feedback.css) on Solvarium's tokens.
+   F204 and F205 wrap the shared panel in .solv-yx; the shared CSS reads only these --yx-* variables. */
+.solv-yx {
+  --yx-bg: var(--surface);
+  --yx-fg: var(--text);
+  --yx-muted: var(--muted);
+  --yx-line: var(--line);
+  --yx-accent: var(--accent);
+  --yx-accent-fg: var(--on-accent);
+  --yx-bad: var(--bad);
+  --yx-gap: 8px;
+  --yx-radius: var(--radius-s);
+  --yx-font-size: inherit;
+  --yx-font-size-small: 0.92em;
+  height: 100%;
+  min-width: 0;
+  padding: 12px;
+  box-sizing: border-box;
+  overflow: auto;
+}
