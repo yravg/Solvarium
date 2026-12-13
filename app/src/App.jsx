@@ -88,7 +88,7 @@ import { viewUrlActions } from './state/viewUrl.js';
 import { teamActions } from './state/team.js';
 import { wsWindowActions, wsInitial } from './state/wsWindows.js';
 import { simpleActions, simpleBoot, simpleSampleBoot } from './state/simple.js';
-const SimpleShell = React.lazy(() => import('./views/simple/SimpleShell.jsx')); // Simple mode: chat on the left, tabs on the right (Full stays this file's render)
+const SimpleReal = React.lazy(() => import('./views/simple/e/SimpleReal.jsx')); // Simple mode on a project: board E with the project's own cards, Skedy's chat and Run (stage 2); Full stays this file's render
 const SimpleSample = React.lazy(() => import('./views/simple/e/SimpleSample.jsx'));
 const WindowHost = React.lazy(() => import('./workspace/WindowHost.jsx')); // bundle plan step 4: the window layer, rail and panels are their own chunk
 import { StatusBar } from './workspace/ShellChrome.jsx';
@@ -730,7 +730,7 @@ export default class App extends React.Component {
     const v = this.renderVals();
     const pv = this.projApi ? this.projVals() : null;
     if (this.state.simple && this.state.simple.on && this.simpleSampleRO()) return <React.Suspense fallback={<div className="ws-loading" data-testid="tab-loading"><Skeleton lines={6} label={tr('shell.tab_loading')} /></div>}><SimpleSample app={this} v={v} /></React.Suspense>;
-    if (this.state.simple && this.state.simple.on) return <React.Suspense fallback={<div className="ws-loading" data-testid="tab-loading"><Skeleton lines={6} label={tr('shell.tab_loading')} /></div>}><SimpleShell app={this} v={v} pv={pv} /></React.Suspense>;
+    if (this.state.simple && this.state.simple.on) return <React.Suspense fallback={<div className="ws-loading" data-testid="tab-loading"><Skeleton lines={6} label={tr('shell.tab_loading')} /></div>}><SimpleReal app={this} v={v} /></React.Suspense>;
     return (
       <div className="app-root" data-calc-stale={calcState.get().failed ? '1' : undefined} onDragOver={this.onDragOver} onDragLeave={this.onDragLeave} onDrop={this.onDrop} style={{ height: '100vh', minWidth: 1024, display: 'flex', flexDirection: 'column', overflow: 'clip', background: 'var(--card)', color: 'var(--text)', fontFamily: "var(--font-sans)", position: 'relative' }}>
         {v.dropOver && this.state.tab !== 'home' ? <div className="drop-overlay"><div className="drop-overlay-box">⬆ Drop schedule file<div className="drop-overlay-sub">.xer · P6 / MS Project .xml · Spider .json · .xlsx / .xlsm · .csv · PSPLIB .sm</div></div></div> : null}
