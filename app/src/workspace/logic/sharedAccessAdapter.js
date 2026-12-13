@@ -1,8 +1,4 @@
-// EXT-009: Solvarium's adapter for the shared People & Access and Feedback inbox parts of yravg-extensions (pinned in
-// package.json; guide docs/adopt-access-and-feedback.md there). Everything app-specific lives here: the organisation on every
-// admin call, the session from the accounts database, labels, projects, the clipboard, the feedback rows of the Rust/Node API
-// mapped to the shared inbox. The shared code is used as is (no fork). Screens stay F204 (Feedback inbox) and F205 (People & Access).
-import { adminClient, DEFAULT_ROUTES } from '@yravg/extensions/access/client';
+import { adminClient, DEFAULT_ROUTES } from '@yravg/extensions/access/client'; // EXT-009: Solvarium's adapter for the shared People & Access and Feedback inbox parts of yravg-extensions (pinned in package.json; guide docs/adopt-access-and-feedback.md there). Everything app-specific lives here: the organisation on every admin call, the session from the accounts database, labels, projects, the clipboard, the feedback rows of the Rust/Node API mapped to the shared inbox. The shared code is used as is (no fork). Screens stay F204 (Feedback inbox) and F205 (People & Access).
 import { STATUSES, summaryOf } from '@yravg/extensions/feedback/rules';
 
 export const SOLV_ACCESS_LABELS = {
@@ -12,16 +8,14 @@ export const SOLV_ACCESS_LABELS = {
 };
 const ACCESS = { owner: 'admin', editor: 'top', approver: 'top', viewer: 'member' };
 
-/** The shared status of a signed-in Solvarium account in one organisation ({enabled, local, role, user}). */
-export function sessionFor(me, org) {
+export function sessionFor(me, org) { // The shared status of a signed-in Solvarium account in one organisation ({enabled, local, role, user}).
   const user = me && me.user;
   if (!user) return { enabled: true, local: false, role: null, user: null };
   const role = ACCESS[org && org.role] || 'member';
   return { enabled: true, local: false, role, user: { id: user.id, name: user.name || '', email: user.email, access: role } };
 }
 
-/** fetch with ?org= on every /api/admin and /api/feedback call (the shared clients build the paths without it). */
-export function orgFetch(org, fetchImpl = (...a) => globalThis.fetch(...a)) {
+export function orgFetch(org, fetchImpl = (...a) => globalThis.fetch(...a)) { // fetch with ?org= on every /api/admin and /api/feedback call (the shared clients build the paths without it).
   return (url, opts) => {
     const u = String(url);
     if (org == null || !/^\/api\/(admin|feedback)(\/|\?|$)/.test(u) || /[?&]org=/.test(u)) return fetchImpl(u, opts);
@@ -29,9 +23,7 @@ export function orgFetch(org, fetchImpl = (...a) => globalThis.fetch(...a)) {
   };
 }
 
-/** Copy selected / Copy all without a credentials route (owner decision 13-Dec-2026: no admin copy of passcodes): names and
- *  e-mails only, so the shared text says "click New passcode" where a passcode would be. */
-export function offlineCredentials(usersFn) {
+export function offlineCredentials(usersFn) { // Copy selected / Copy all without a credentials route (owner decision 13-Dec-2026: no admin copy of passcodes): names and e-mails only, so the shared text says "click New passcode" where a passcode would be.
   return async (ids) => {
     const d = await usersFn();
     const pick = Array.isArray(ids) && ids.length ? new Set(ids) : null;
@@ -39,9 +31,7 @@ export function offlineCredentials(usersFn) {
   };
 }
 
-/** The shared panel keeps the id it made for a new person (a slug of the e-mail) right after Add, but Solvarium's account ids are
- *  the server's: remember the answer's id and translate, so Save / New passcode / Remove on that form reach the right person. */
-export function idMapped(admin) {
+export function idMapped(admin) { // The shared panel keeps the id it made for a new person (a slug of the e-mail) right after Add, but Solvarium's account ids are the server's: remember the answer's id and translate, so Save / New passcode / Remove on that form reach the right person.
   const ids = new Map();
   const real = (id) => ids.get(id) || id;
   return {
@@ -53,8 +43,7 @@ export function idMapped(admin) {
   };
 }
 
-/** Clipboard that also works on plain HTTP (the desk over Tailscale): textarea + execCommand fallback. */
-export async function copyText(text) {
+export async function copyText(text) { // Clipboard that also works on plain HTTP (the desk over Tailscale): textarea + execCommand fallback.
   try {
     if (globalThis.navigator && navigator.clipboard && globalThis.isSecureContext) { await navigator.clipboard.writeText(text); return; }
   } catch { /* fall back */ }
@@ -64,8 +53,7 @@ export async function copyText(text) {
   try { document.execCommand('copy'); } finally { ta.remove(); }
 }
 
-/** One stored feedback row as the note Markdown the shared inbox shows and copies. */
-export function noteMarkdown(r) {
+export function noteMarkdown(r) { // One stored feedback row as the note Markdown the shared inbox shows and copies.
   const pins = Array.isArray(r.pins) ? r.pins : [];
   return [
     '# Solvarium feedback ' + r.id, '',
@@ -82,8 +70,7 @@ export function noteMarkdown(r) {
   ].filter(l => l !== '').join('\n') + '\n';
 }
 
-/** The shared inbox client over GET /api/feedback (rows) and PATCH /api/feedback/:id: items + counts, Markdown, patch. */
-export function feedbackApiFor({ org, fetchImpl = (...a) => globalThis.fetch(...a) }) {
+export function feedbackApiFor({ org, fetchImpl = (...a) => globalThis.fetch(...a) }) { // The shared inbox client over GET /api/feedback (rows) and PATCH /api/feedback/:id: items + counts, Markdown, patch.
   const f = orgFetch(org, fetchImpl);
   let rows = [];
   const req = async (path, opts) => {
@@ -115,13 +102,11 @@ export function feedbackApiFor({ org, fetchImpl = (...a) => globalThis.fetch(...
   };
 }
 
-// The stored (and on-device) statuses in the order of the shared states they stand for (same mapping as the server).
-const STORED = ['open', 'triaged', 'done', 'wontfix'];
+const STORED = ['open', 'triaged', 'done', 'wontfix']; // The stored (and on-device) statuses in the order of the shared states they stand for (same mapping as the server).
 export const apiStatus = (s) => STATUSES[STORED.indexOf(s)] || s;
 export const storedStatus = (s) => STORED[STATUSES.indexOf(s)] || (STORED.includes(s) ? s : null);
 
-/** No server (local-first): the same inbox over the notes saved on this device. read() / write(list) are FeedbackButton's. */
-export function localFeedbackApi({ read, write, now = () => new Date().toISOString() }) {
+export function localFeedbackApi({ read, write, now = () => new Date().toISOString() }) { // No server (local-first): the same inbox over the notes saved on this device. read() / write(list) are FeedbackButton's.
   const view = (r) => ({ ...r, status: apiStatus(r.status) });
   return {
     async list(status) {
@@ -147,8 +132,7 @@ export function localFeedbackApi({ read, write, now = () => new Date().toISOStri
 
 const projectsOf = (d) => { const a = Array.isArray(d) ? d : Array.isArray(d && d.projects) ? d.projects : []; return a.filter(p => p && p.id != null).map(p => ({ id: String(p.id), label: String(p.name || p.label || p.id) })); };
 
-/** The adapter object the shared panels take. `local` = {read, write}: no server, the inbox of this device (owner). */
-export function solvariumAdapter({ me, org, local = null, fetchImpl = (...a) => globalThis.fetch(...a), storage = globalThis.localStorage }) {
+export function solvariumAdapter({ me, org, local = null, fetchImpl = (...a) => globalThis.fetch(...a), storage = globalThis.localStorage }) { // The adapter object the shared panels take. `local` = {read, write}: no server, the inbox of this device (owner).
   const session = local ? { enabled: false, local: true, role: 'owner', user: null } : sessionFor(me, org);
   const orgId = org ? org.id : null;
   const f = orgFetch(orgId, fetchImpl);
