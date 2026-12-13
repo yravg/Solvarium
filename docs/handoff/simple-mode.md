@@ -1,6 +1,6 @@
 # Handoff: Simple mode (chat + tabs, Now ↔ Levelled)
 
-Updated: 2026-12-13. Branch `feat/simple-mode`, PR #38 (draft, not merged; origin/main 7fbf67e04 merged in as d798e02f4, no conflicts left). Owner accepted stage 2. Worktree `/Users/ricodmarlon/orca/workspaces/yravgSolvarium/trout`.
+Updated: 2026-12-13. MERGED: PR #38 into main as bfa14159f (owner approved merge + deploy). PR #37 shows merged too (its commits came in with #38); its branch is kept.
 
 ## Continue prompt
 
@@ -19,10 +19,7 @@ Browser: SOLV_API_URL=http://127.0.0.1:9 npx vite --port 33071 --strictPort --ho
   UI_URL=http://127.0.0.1:33071/ node scripts/test-simple-real-ui.mjs    (first P6 file of app/library.local.json; SKIP without)
   APP_URL=http://127.0.0.1:33071/ node scripts/test-simple-mode-e.mjs     (sample vs canvas)
   APP_URL=http://127.0.0.1:33071/ node ../tools/simple-e/visual.mjs ; node ../tools/simple-e/deep-colours.mjs
-Next: the owner accepted stage 2. Merging #38 into main is approved but WAITS on the owner's answer about auto-deploy: a push to main
-  goes live by itself (Mac launchd com.yravg.solvarium.desk-update every 300 s rebuilds the tailnet desk from origin/main; the VPS
-  timer schedmate-autodeploy.timer deploys production after npm test, see docs/ops/DEPLOY.md 3a). After the go-ahead: mark #38
-  ready, merge, confirm on origin/main, then close #37 with a comment (keep its branch).
+Next: merged (bfa14159f). Open: production did not update, see "Merge to main and deploys" below.
 ```
 
 ## What it is
@@ -265,3 +262,9 @@ Preview (tailnet only, demo data): https://solvarium.tail314bf8.ts.net:8443/?sim
 - `npm run build` green, `test:design-tokens` green, `typecheck` green. Browser (vite on :33071, API pointed nowhere): `test-simple-mode-ui` 64/0, `test-simple-mode-e` 213/0, `test-simple-real-ui` 28/0, each at 1440 and 1024 with 0 page errors.
 - Not run: `cargo test` / clippy (no Rust differs from main), the visual and deep-colour scripts.
 - Not merged to main: a push to main auto-deploys (see the continue prompt); waiting on the owner.
+
+## Merge to main and deploys (2026-12-13, measured)
+
+- PR #38 merged into main as bfa14159f (merge commit). PR #37 shows MERGED (GitHub marked it, because its head 2817b2e06 is part of #38), so it could not be closed; a comment points at #38. Branch `claude/option-e-pipeline-canvas` kept.
+- Mac desk (launchd com.yravg.solvarium.desk-update): rebuilt 7fbf67e04 -> bfa14159f at 14:28 WIB; `/healthz` on :33035 answers `{"ok":true,"commit":"bfa1415"}`; bundle `index-eEbUKTkd.js` 200. https://solvarium.tail314bf8.ts.net answers 302 to /login (accounts gate), /login 200. Built bundle in headless Chromium at 1440 and 1024 on :33035: Simple mode opens (Ctrl+Shift+M), 17 cards, DCMA preview shows "1 of 10 checks to review", 0 page errors, 0 px overflow. Console errors are 404/501 on /api/* only, because :33035 serves no API (caddy :33033 routes it). `test-simple-mode-ui` cannot run on a production build: it reads `window.__wsApp`, set only in dev.
+- Production (VPS, read only): `schedmate-autodeploy.timer` active, no hold file, live commit af1cc9d. Every run fails at `npm ci` (7fbf67e04 since at least 07:14Z, bfa14159f at 07:24Z): the deploy user cannot read the private `github:yravg/yravg-extensions` dependency main added in EXT-009 ("Repository not found"). Not caused by #38. Fix: give the VPS deploy user read access (deploy key or token) to yravg-extensions. After that the gate `npm test` still has three suites red on main (test:engine-rs, test:licences, test:plg-schema), which would also block the deploy.
