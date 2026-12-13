@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { createStore } from '../../../projects/store.js';
+import { appStore } from '../../../projects/appStore.js';
 import { prepChain, dataDateIso } from '../../../analysis/forensics/rev.js';
 import { cache, loadRevisions, projectRevisions } from '../../../analysis/forensics/revisions.js';
 export { loadRevisions };
@@ -16,7 +16,7 @@ export function useOtherProject(ctx, pid) {
     let dead = false;
     (async () => {
       try {
-        const store = createStore({ E: ctx.E, fetchText: async () => '' });
+        const store = appStore(ctx.E);
         const projects = await store.projects();
         const ss = store.session(), open = ss ? ss.project_id : null;
         const p = pid != null && pid !== open && projects.find(x => x.id === pid);
