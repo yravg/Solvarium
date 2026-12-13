@@ -1,6 +1,6 @@
 //! Port of `server/pageAgent.mjs`: `POST /api/page-agent/step`, the "Do it" page agent (Clausarium F308,
 //! app/src/agent/pageAgent.js). The page sends its visible controls as refs e1..eN; this asks the organisation's model
-//! for ONE next action through the `/api/ai/chat` path ([`crate::routes::ai::answer`] with [`Port::AiChat`], so the role
+//! for ONE next action through the `/api/ai/chat` path (`crate::routes::ai::answer` with [`Port::AiChat`], so the role
 //! gate, egress controls and request limit all apply) and hands it back checked. A control that would change the
 //! schedule (accept, apply, undo, level, optimise, commit, import, delete, publish, send, save to P6) is refused here,
 //! whatever the model says. The block list, confirm list, parser and request check are tested against
