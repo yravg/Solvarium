@@ -5,7 +5,7 @@
 //   STARTS                    -> [{ id, label, icon, needs?, preset? }]   seven: the HM01 six with New schedule (F190 wizard) after New project, in order
 //       label: i18n key ws.home.s_<id>; icon: a name of the vendored A1 Icon set; needs: 'schedule' when it does nothing without
 //       an open schedule (HOM-041); preset: the id of agent/presets.js the start sends through Assist (HOM-030: dcma, critical, summary)
-//   startList(hasProject)     -> [{ ...start, disabled: bool, reason: i18n key | '' }]   reason ws.home.needs_a_schedule ("Needs a schedule")
+//   startList(hasProject)     -> [{ ...start, disabled, reason: '' | ws.home.needs_a_schedule, fix: '' | ws.home.open_demo }]   hasProject: the Home chip's schedule (homeMenu openOf)
 //   recentRows(rows, limit = 6, gallery = []) -> [{ id, name, code, activities, dataDate, updated, demo, catalog }]
 //       rows: the view's map of the Projects store rows { id, name, code, kind, activities, dataDate (yyyy-mm-dd of the latest version),
 //       updated (ISO time of the last edit) }. Newest edit first, ties by name then id. activities null when unknown (never 0);
@@ -60,7 +60,7 @@ export const STARTS = [
 export function startList(hasProject) {
   return STARTS.map(s => {
     const off = s.needs === 'schedule' && !hasProject;
-    return { ...s, disabled: off, reason: off ? 'ws.home.needs_a_schedule' : '' };
+    return { ...s, disabled: off, reason: off ? 'ws.home.needs_a_schedule' : '', fix: off ? 'ws.home.open_demo' : '' };
   });
 }
 
