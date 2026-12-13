@@ -14,6 +14,8 @@ Production remains https://solvarium.yraveragehub.io.
 
 Desk sign-in trouble: read `docs/handoff/desk-signin.md` (account, private password file, no-mail reset, login limit).
 
+People & Access (F205) and the Feedback inbox (F204) are the shared yravg-extensions panels (EXT-009, pinned in `app/package.json` and `engine-rs/crates/solvarium-server/Cargo.toml`; never fork them, report needed changes): read `docs/handoff/shared-access-feedback.md`.
+
 ## Trust ladder
 
 Prove a change before you ask a person to review it. The order is the code, then `npm run test:rules` and `npm run typecheck`, then `npm run test:cpm-props`, `npm run test:engine`, and `npm run test:ui-props`, then this file. P6 parity matters. Do not add filler copy. Copy a feature's behaviour, not a competitor's source. A commit on `main` needs an `Evidence:` line. Comment lines may not grow (`docs/rules/RULES.md`). Do not edit `docs/statecharts/`.

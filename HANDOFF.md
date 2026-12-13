@@ -266,3 +266,10 @@ A post every day, built in a Sunday batch by an agent team (strategist, builders
 - Merged to main: Home parity pass (a0a71808a, 09945c118, 745e31325), CLP-SEC-LOCAL 3392c5d9c, CLP-SEC-AI 7ac09f76e, CLP-MCP dcb263e75, CLP-PHONE 1b73b51bd, CLP-HEADER-DARK 2eb04f571, CLP-FEEDBACK 4a8e44672 + a84db8183.
 - Verified per commit (Evidence lines): test:rules, typecheck, test:dead, design tokens, ci-suites, whatsnew, build green on every slice; server-rs parity 1340 steps 0 failed; browser suites phone 66/0, home-od 63/63, home-chat 80/80, feedback 15/0, header/dark 57 pass 2 label-wording fails.
 - Open: wave 2 and owner defaults in docs/handoff/clausarium-week-port.md; F204 detail in docs/handoff/feedback-inbox.md.
+
+## 2026-12-13 — shared People & Access and Feedback inbox (EXT-009, owner option A)
+
+- F205 People & Access and F204 Feedback inbox mount the pinned yravg-extensions panels (885266652); the Rust server and its Node twin answer the shared admin routes from the accounts database; New passcode is server-made, shown once, never logged; feedback speaks the shared states with the stored values unchanged.
+- Verified: cargo test 257/0, clippy + fmt clean, parity 1494 steps 0 failed, 99 shared cases on JS and Rust, browser proof 27/27 at 1440x900 with a real API, security scan 0 critical / high.
+- Open: security scan before any public link, per-member AI + log CSV as extra tabs, hidden parts not applied yet, CI token for the private pin, three changes for yravg-extensions. All in docs/handoff/shared-access-feedback.md.
+
