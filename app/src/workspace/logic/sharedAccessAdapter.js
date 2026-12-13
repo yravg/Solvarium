@@ -39,6 +39,20 @@ export function offlineCredentials(usersFn) {
   };
 }
 
+/** The shared panel keeps the id it made for a new person (a slug of the e-mail) right after Add, but Solvarium's account ids are
+ *  the server's: remember the answer's id and translate, so Save / New passcode / Remove on that form reach the right person. */
+export function idMapped(admin) {
+  const ids = new Map();
+  const real = (id) => ids.get(id) || id;
+  return {
+    ...admin,
+    add: async (body) => { const d = await admin.add(body); if (d && d.id && body && body.id) ids.set(body.id, d.id); return d; },
+    change: (id, body) => admin.change(real(id), body),
+    reset: (id) => admin.reset(real(id)),
+    remove: (id) => admin.remove(real(id)),
+  };
+}
+
 /** Clipboard that also works on plain HTTP (the desk over Tailscale): textarea + execCommand fallback. */
 export async function copyText(text) {
   try {
@@ -101,11 +115,41 @@ export function feedbackApiFor({ org, fetchImpl = (...a) => globalThis.fetch(...
   };
 }
 
+// The stored (and on-device) statuses in the order of the shared states they stand for (same mapping as the server).
+const STORED = ['open', 'triaged', 'done', 'wontfix'];
+export const apiStatus = (s) => STATUSES[STORED.indexOf(s)] || s;
+export const storedStatus = (s) => STORED[STATUSES.indexOf(s)] || (STORED.includes(s) ? s : null);
+
+/** No server (local-first): the same inbox over the notes saved on this device. read() / write(list) are FeedbackButton's. */
+export function localFeedbackApi({ read, write, now = () => new Date().toISOString() }) {
+  const view = (r) => ({ ...r, status: apiStatus(r.status) });
+  return {
+    async list(status) {
+      const rows = read().map(view);
+      const counts = Object.fromEntries(STATUSES.map(st => [st, rows.filter(r => r.status === st).length]));
+      const items = rows.filter(r => !status || r.status === status).map(r => ({
+        id: r.id, status: r.status, summary: summaryOf(noteMarkdown(r)), screen: r.screen, author: r.author || 'This device',
+        created: r.createdAt, items: Array.isArray(r.pins) ? r.pins.length : 0,
+      }));
+      return { items, counts };
+    },
+    async md(id) { const r = read().find(x => x.id === id); return r ? noteMarkdown(view(r)) : ''; },
+    async patch(id, body) {
+      const st = storedStatus(String(body && body.status));
+      if (!st) throw new Error('status must be open, in_progress, fixed or wont_fix.');
+      const at = now();
+      write(read().map(r => (r.id === id ? { ...r, status: st, note: String(body.note || ''), commit: String(body.commit || ''), by: String(body.by || ''), updatedAt: at } : r)));
+      return view(read().find(r => r.id === id) || {});
+    },
+    send: async () => { throw new Error('The Feedback button saves notes on this device.'); },
+  };
+}
+
 const projectsOf = (d) => { const a = Array.isArray(d) ? d : Array.isArray(d && d.projects) ? d.projects : []; return a.filter(p => p && p.id != null).map(p => ({ id: String(p.id), label: String(p.name || p.label || p.id) })); };
 
-/** The adapter object the shared panels take. */
-export function solvariumAdapter({ me, org, fetchImpl = (...a) => globalThis.fetch(...a), storage = globalThis.localStorage }) {
-  const session = sessionFor(me, org);
+/** The adapter object the shared panels take. `local` = {read, write}: no server, the inbox of this device (owner). */
+export function solvariumAdapter({ me, org, local = null, fetchImpl = (...a) => globalThis.fetch(...a), storage = globalThis.localStorage }) {
+  const session = local ? { enabled: false, local: true, role: 'owner', user: null } : sessionFor(me, org);
   const orgId = org ? org.id : null;
   const f = orgFetch(orgId, fetchImpl);
   const admin = adminClient({ fetchImpl: f, routes: DEFAULT_ROUTES });
@@ -117,8 +161,8 @@ export function solvariumAdapter({ me, org, fetchImpl = (...a) => globalThis.fet
     session,
     fetchImpl: f,
     routes: DEFAULT_ROUTES,
-    adminApi: { ...admin, credentials: offlineCredentials(admin.users) },
-    feedbackApi: feedbackApiFor({ org: orgId, fetchImpl }),
+    adminApi: { ...idMapped(admin), credentials: offlineCredentials(admin.users) },
+    feedbackApi: local ? localFeedbackApi(local) : feedbackApiFor({ org: orgId, fetchImpl }),
     copyText,
     storage: {
       get: k => { try { return storage.getItem(k); } catch { return null; } },
@@ -134,7 +178,7 @@ export function solvariumAdapter({ me, org, fetchImpl = (...a) => globalThis.fet
     ai: null,
     extraTabs: [],
     whoLabels: { local: 'This computer' },
-    canTriage: st => !!st && (st.role === 'admin' || st.role === 'owner'),
+    canTriage: st => !!st && (!st.enabled || st.role === 'admin' || st.role === 'owner'),
     feedback: {
       by: (session.user && session.user.email) || 'owner',
       apiBase: origin,

@@ -357,6 +357,7 @@ jobs:
       - run: npm run test:cli-menu
       - run: npm run test:ws-deck
       - run: npm run test:people-access
+      - run: npm run test:shared-access
       - run: npm run test:skill-groups
       - run: npm run test:skills-server
       - run: npm run test:cli-models
