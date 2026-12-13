@@ -26,7 +26,11 @@ const check = process.argv.includes('--check');
 
 const html = fs.readFileSync(SRC, 'utf8');
 const between = (a, b, from = 0) => { const i = html.indexOf(a, from); const j = html.indexOf(b, i); if (i < 0 || j < 0) throw new Error('marker missing: ' + a); return html.slice(i + a.length, j); };
-const cssIn = between('<style>', '</style>');
+// Allowed departure from the canvas (owner 13-Dec-2026): the pinned summary's header icon has no size or stroke rule on the
+// canvas, so the SVG stretches to the card and its circle fills black. It is drawn as a 14 px outline like the other icons.
+const FIXCSS = '.pin .ph2>svg{flex:none;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;color:var(--ink2)}'
+  + '.pin .steps button.x{color:var(--bad)}.pin .agres{margin:6px 0 2px;font-size:12px;color:var(--ink2);display:grid;gap:3px}.pin .agres b{color:var(--ink)}.pin .agres.ok{color:var(--ok)}';
+const cssIn = between('<style>', '</style>') + FIXCSS;
 const jsIn = between('<script>', '</script>');
 
 // ---- tokens ----------------------------------------------------------------------------------------------------------
@@ -116,13 +120,13 @@ const patch = (from, to, label) => {
 js = js.replace(/^const IMG=.*$/m, () => "const IMG={cl:{before:'',top:'',rail:'',rrail:'',st:''},sv:{before:'',top:'',rail:'',rrail:'',st:''}};");
 if (/data:image\/png/.test(js)) throw new Error('IMG not removed');
 // 2. persistence key of the app
-patch("const LSK='pipeline-canvas-mockups-v1'", "const LSK='solvarium.simple.sample.v1'", 'storage key');
+patch("const LSK='pipeline-canvas-mockups-v1'", "const LSK=host.storeKey||'solvarium.simple.sample.v1'", 'storage key');
 // 3. frame fills the host; status bar row is the app's own status bar (outside the engine)
 patch('style="width:${fw}px;height:${a.H}px;grid-template-rows:${geo().top}px minmax(0,1fr) ${a.st}px"',
   'style="width:100%;height:100%;grid-template-rows:${geo().top}px minmax(0,1fr) 0px"', 'frame size');
 patch('<div class="st" style="background-image:url(${IMG[APP].st})"></div>', '<div class="st"></div>', 'status row');
 // 4. sample toasts say sample, real actions say nothing extra
-patch("d.share)TOAST=d.share+' (mock-up)'", "d.share)TOAST=d.share+(REALSHARE.has(d.share)?'':' (sample)')", 'toast suffix');
+patch("d.share)TOAST=d.share+' (mock-up)'", "d.share)TOAST=shareToast(d.share)", 'toast suffix');
 // 5. download: a one-file snapshot of this view (ext.js), not the app page
 patch('function download(){', 'function download_board(){', 'download');
 // 6. More menu: Open in Full mode is real; the C111 Deliverable Canvas stays reachable
@@ -158,6 +162,16 @@ patch("${a.tabs.slice(1).map((t,i)=>`<button class=\"tab hide\" role=\"tab\" ari
   "${a.tabs.slice(1).map((t,i)=>xTab(t,i,et)).join('')}", 'extra tabs');
 patch("if(et=='home'&&HOME[APP])body=homePage();", "if(et=='home'&&HOME[APP])body=homePage();\n  else if(XT.includes(et))body=xtBody(et,att);", 'extra tab body');
 patch("const ttl=et=='home'?'New tab':", "const ttl=XT.includes(et)?xtTitle(et):et=='home'?'New tab':", 'extra tab title');
+// 12 (owner 13-Dec-2026, stage 2): on a real project the chips, the New tab page and the pinned summary read the project;
+// the pinned minimap's cards go to the card; a failed Run step shows a cross. The sample keeps the canvas text.
+patch("const chip=APP=='cl'?'COP-014 · USD 412,600':'Riverside Depot · Data date 15-Jul-24';", "const chip=APP=='cl'?'COP-014 · USD 412,600':(a.chip||'Riverside Depot · Data date 15-Jul-24');", 'project chip');
+patch("${APP=='cl'?'COP-014 · USD 412,600':'Data date 15-Jul-24 · finish 20-Nov-24'}", "${APP=='cl'?'COP-014 · USD 412,600':(A().appchip||'Data date 15-Jul-24 · finish 20-Nov-24')}", 'data date chip');
+patch("HOMEV=='recent'?ago[i]:KIND[n.k]", "HOMEV=='recent'&&!REAL?ago[i]:KIND[n.k]", 'home times');
+patch("${m[0]=='a'?`<div class=\"worked\">Worked for ${4+i*3}s ▾</div>`:''}", "${m[0]=='a'&&!REAL?`<div class=\"worked\">Worked for ${4+i*3}s ▾</div>`:''}", 'chat times');
+patch('const it=at?N(at):null,', 'const it=at?N(at):pinSel(),', 'pinned preview');
+patch('return `<rect x="${p.x}"', 'return `<rect data-mmgo="${n.id}" x="${p.x}"', 'pinned minimap');
+patch("<i>${x[0]=='d'?'✓':x[0]=='w'?'✱':'○'}</i>", "<i>${x[0]=='d'?'✓':x[0]=='w'?'✱':x[0]=='x'?'✕':'○'}</i>", 'failed step');
+
 // hex -> tokens, resolved at start from the scoped token block
 js = js.replace(/'stroke="(#[0-9a-fA-F]{3,8})"/g, (_, h) => `'stroke="'+TK('${tok(h)}')+'"`);
 js = js.replace(/'(#[0-9a-fA-F]{3,8})'/g, (_, h) => `TK('${tok(h)}')`);

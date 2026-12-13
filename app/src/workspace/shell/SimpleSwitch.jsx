@@ -8,13 +8,17 @@ addStrings(simpleStrings);
 let current = null, mounted = 0;
 const onKey = (e) => { if (current && current.simpleToggle && isModeKey(e) && !e.repeat) { e.preventDefault(); current.simpleToggle(); } };
 
-export default function SimpleSwitch({ app }) {
+export function useSimpleKey(app) { // Ctrl+Shift+M while this is mounted: the header switch, and the Simple board (which draws its own switch)
   current = app;
   useEffect(() => {
     current = app;
     if (mounted++ === 0 && typeof window !== 'undefined') window.addEventListener('keydown', onKey, true);
     return () => { if (--mounted === 0 && typeof window !== 'undefined') window.removeEventListener('keydown', onKey, true); };
   }, [app]);
+}
+
+export default function SimpleSwitch({ app }) {
+  useSimpleKey(app);
   if (!app || !app.simpleSet) return null;
   const on = app.simpleOn();
   return (

@@ -60,6 +60,7 @@ export const simpleActions = {
     this.setState(s => ({ simple: SM.sanitize({ ...SM.openTab(SM.sanitize(s.simple), 'compare', 'agent'), compare }) }));
     return { text: tr('ws.simple.proposed', { before: before + compare.unit, after: compare.after + compare.unit, moved }), proposedTab: 'compare' };
   },
+  simpleProjects() { this.simpleSet(false); this.setState({ tab: 'projects', menu: null }); },
   simpleLevelApply() {
     if (this.simpleLevelStale() || (this.gtIsViewer && this.gtIsViewer())) return false;
     const L = this._simpleLevel; this._simpleLevel = null;

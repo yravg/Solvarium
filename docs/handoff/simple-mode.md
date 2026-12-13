@@ -6,18 +6,20 @@ Updated: 2026-12-12. Branch `feat/simple-mode`, draft PR (not merged). Worktree 
 
 ```
 Repo: yravg/yravgSolvarium, branch feat/simple-mode (draft PR #38, do not merge without the owner; PR #37 untouched).
-Stage 1 is built (board E verbatim on the read-only sample "Riverside Depot (canvas sample)"). The owner checks it on the
-preview; do NOT start stage 2 (real data in the board) before the owner says so.
-Read first: docs/handoff/simple-mode.md ("Stage 1" and the inventory), tools/simple-e/port.mjs, tools/simple-e/ext.js,
-app/src/views/simple/e/SimpleSample.jsx, app/src/state/simple.js.
+Stage 1 (board E verbatim on the read-only sample "Riverside Depot (canvas sample)") is approved. Stage 2 (board E on the
+open project: cards from the schedule, Skedy's chat, Run -> changes -> Apply / Undo) is built: see "Stage 2" below.
+Read first: docs/handoff/simple-mode.md ("Stage 2"), app/src/workspace/logic/simpleData.js, simpleRun.js,
+app/src/views/simple/e/SimpleReal.jsx, realRun.js, tools/simple-e/ext.js (REAL mode), tools/simple-e/port.mjs (patch 12).
 Never hand-edit app/src/views/simple/e/gen/* or the Simple-E token block in app/src/styles.css: change the canvas copy
-(docs/design/pipeline-canvas-mockups.html) or tools/simple-e/ext.js, then `node tools/simple-e/port.mjs`.
-Checks (from app/): node ../tools/simple-e/port.mjs --check ; node scripts/test-simple-mode.mjs ; npm run test:rules ;
-  npm run typecheck ; npm run test:design-tokens ; npm run build
+(docs/design/pipeline-canvas-mockups.html) or tools/simple-e/ext.js / port.mjs, then `node tools/simple-e/port.mjs`.
+Checks (from app/): node ../tools/simple-e/port.mjs --check ; npm run test:simple-mode ; npm run test:simple-real ;
+  npm run test:rules ; npm run typecheck ; npm run test:design-tokens ; npm run build
 Browser: SOLV_API_URL=http://127.0.0.1:9 npx vite --port 33071 --strictPort --host 127.0.0.1
-  APP_URL=http://127.0.0.1:33071/ node scripts/test-simple-mode-e.mjs      (board vs app, 1440 + 1024)
+  UI_URL=http://127.0.0.1:33071/ node scripts/test-simple-mode-ui.mjs    (real board on the demo, 1440 + 1024)
+  UI_URL=http://127.0.0.1:33071/ node scripts/test-simple-real-ui.mjs    (first P6 file of app/library.local.json; SKIP without)
+  APP_URL=http://127.0.0.1:33071/ node scripts/test-simple-mode-e.mjs     (sample vs canvas)
   APP_URL=http://127.0.0.1:33071/ node ../tools/simple-e/visual.mjs ; node ../tools/simple-e/deep-colours.mjs
-  UI_URL=http://127.0.0.1:33071/ node scripts/test-simple-mode-ui.mjs   (the real-data Simple shell)
+Next: owner review of stage 2 on the preview (tailnet https://solvarium.tail314bf8.ts.net:8444/, copied data).
 ```
 
 ## What it is
@@ -54,6 +56,43 @@ How it is built (same approach as the Clausarium sibling, `tools/simple-e/` ther
 - Not in the sample on purpose: Undo after Apply, Now ↔ Levelled (F208) and the references panel act on real data; they stay in the real-data Simple shell, which stage 2 rebuilds from the board.
 
 Evidence: see "Stage 1 checks" at the end.
+
+## Stage 2 (2026-12-13): board E on the open project
+
+Owner (13-Dec-2026): all of stage 2 at once: cards and wires only from schedule data that exists, "need attention" flags, Run that recalculates (CPM, levelling, checks) and shows the changes first, the project changing only on Apply with a snapshot and Undo, source files never written; the right pane working on real data; "Skedy" on real data, "Claude" only in the sample. Keep the stage 1 look.
+
+How it is built:
+- Simple mode on any project (not the sample) is `views/simple/e/SimpleReal.jsx`: the same generated board (`gen/engine.js`) mounted with a real host (`Board` and `RealView` are now exported from `SimpleSample.jsx`). The old PRD-built shell (`SimpleShell.jsx`, `SimpleChat.jsx`) is removed; `SimpleCompare.jsx` stays for F208.
+- Data: `workspace/logic/simpleData.js` (pure, `test:simple-real`) reuses F207's `factsOf` / `chartsOf` / `buildGraph` and keeps a card only when the schedule holds its data: progress only with actuals, resource pool and levelling only with resources and demand, Cost and S-curve only with cost rates, Baseline only when the import found a baseline project, look-ahead only with activities in the next 21 days; no Monte Carlo or snapshot card (Run does not build them). What the file lacks is named on one "Not in this file" note. Flags: overloads on Level resources, failing DCMA checks, a late target finish. Chips, tabs (the S-curve tab only with costs), the report and the critical-path sentence come from the project.
+- Run: `workspace/logic/simpleRun.js` (pure staged job, `test:simple-real`) + `views/simple/e/realRun.js` (app side). Steps: re-run the critical path (`schedule().cpm`), level resources (`schedule().levelAsync`, the app's own levelling incl. level-of-effort reservation and engine options), the DCMA checks (`runHealth`), compare with the schedule in force (`runChanges`). Each step runs to its end; Take over pauses before the next step (Hand back goes on), Stop drops whatever ends after it. The changes (finish, duration, overloads, activities that move) wait in the pinned summary with Apply / Side by side / Discard; Apply = `simpleLevelApply` (undo snapshot, then the chat's own level commit), Undo = `simpleUndo`, Side by side = F208 in Full. A schedule edited since the run is refused (stale). Nothing writes a file.
+- The board (`tools/simple-e/ext.js` REAL mode, port patch 12): the chat goes to Skedy (`agentSend`, the thread is `v.agMsgs`), "Ask before changes" always asks on a real project, the project chip picks the sample or Your projects (Projects page), the Run strip and history record real runs, the pinned summary previews the selected card (the sample keeps the canvas rule: the agent's card), the pinned minimap's cards go to the card, + Chart offers the project's own charts, Templates / Bypass / Risk say "not built yet on a real project" (Risk opens F66 in Full), the invented "Worked for Ns" and "4 minutes ago" are hidden, every "Claude" becomes "Skedy". Layout key per project: `solvarium.simple.real.v1:<project key>`.
+- Black circle (owner screenshot): the canvas's globe icon in the pinned header (`.pin .ph2 > svg`) has no size or stroke rule, so the SVG stretched to the card and filled black. Fixed in both sample and real board as a 14 px outline (port.mjs `FIXCSS`, an allowed departure from the canvas).
+- Ctrl+Shift+M: the boards draw their own switch, so the shortcut lived only in the header switch; `useSimpleKey` (SimpleSwitch.jsx) now registers it in both boards too (it was also missing in the stage 1 sample).
+
+Test project (owner did not name one): a copy of the newest monthly-update P6 XER of one of the owner's live projects (data date Dec-2026; its name stays out of git, see the data folder) in `~/.local/share/solvarium-preview/simple-stage2/data/` (read-only copy; not in git; the local `app/library.local.json` points the Project folders shelf at it). Why: of six candidate real files it has the newest data date and the most complete set (3,782 activities, 827 with actuals, 12 calendars, 4,324 links, 792 resource-loaded activities, DCMA results); none of the six has cost rates or a baseline project. On it: Cost, S-curve and Baseline are absent and named on the note; Run shows the real levelling failure (an activity needs 5 of a resource whose limit is 1, "it never fits") on the Level resources card and in the pane, nothing to apply. Coordinator decision (option A): prove Run -> Apply -> Undo with one ordinary in-app edit on the copy: the resource capacity raised in the Resource master table (F17) to 40 (the largest single demand, 25, plus 15 units that level-of-effort work reserves in the app's levelling); then Run levels (1480 d -> 1701 d, 1,750 activities move, overloads 15 -> 0), Apply levels the project, Undo puts it back. Cost, S-curve and Baseline cards are exercised on the demo (it has rates) and in `test:simple-real` (synthetic baseline meta).
+
+### Stage 2 status and checks (2026-12-13, measured)
+
+| Item | State | Evidence |
+|---|---|---|
+| Cards and wires only from data the schedule holds; missing sources named on a note | done | `test:simple-real` 43/43 (demo: Cost, S-curve present; synthetic bare file: progress, resources, levelling, cost, S-curve, baseline absent and named; baseline card only with a baseline project; every wire joins two drawn cards; report traces only drawn cards) |
+| Need-attention flags (overloads, DCMA fails, late target finish, failed run steps) | done | UI tests: demo "2 need attention", real copy "4 need attention"; Level resources card shows the failure after Run |
+| Run = real CPM, levelling, DCMA checks, compare; changes first; Apply with snapshot; Undo; Discard; Side by side (F208) | done | `test-simple-mode-ui` 64/64 (demo, 1440 + 1024: 93 wd unchanged after Run, Apply 107 wd, Undo 93 wd; Stop and Discard change nothing); `test-simple-real-ui` 28/28 (real copy, 1440 + 1024: levelling fails with the engine's reason, nothing to apply; capacity 1 -> 40 in F17; Run 1480 d -> 1701 d, 1,750 activities move, overloads 15 -> 0; Apply levels; Undo back to 1480 d) |
+| Right pane: preview of the selected card with its real content, opens it, × closes, pinned toggle reopens, minimap goes to a card / fits, steps from the real run, Take over / Hand back / Stop control it | done | `test-simple-mode-ui` (every control at 1440 + 1024, 0 page errors, 0 overflow, chat / canvas / pinned summary do not overlap) |
+| Black circle in the pinned header | fixed (sample and real) | UI test: icon <= 16 px, fill none; canvas tests: visual 0 diffs, deep-colours 11,438 element-states 0 differ (SVGs are not compared there) |
+| Skedy on real data, Claude only in the sample | done | UI tests: no "Claude" on the real board; "Skedy waits" while you have control |
+| Stage 1 sample unchanged | done | `test-simple-mode-e` 213/213 (one scenario moved: "drag a card" drags CPM, not DCMA, because at 1024 DCMA lies under the pinned summary where the fixed icon no longer covers the preview); `test:simple-mode` 53/53; `port.mjs --check` up to date |
+| Gates | pass | test:rules, typecheck, test:design-tokens, test:jsx-literals, test:i18n-parity-rows, test:css-raw-ratchet, test:safe, test:product-names, test:dead, test:ci-suites, test:registry, test-whatsnew, build |
+| Fast gate (`npm test`, 410 suites) | 408 pass | red: test:engine-rs, test:plg-schema (engine / plugin schema, files not touched; red on origin/main and at stage 1, see Known failures) |
+| Preview | live | https://solvarium.tail314bf8.ts.net:8444/ (tailnet only; launchd `com.yravg.solvarium.preview-simple2`, `vite preview` on 127.0.0.1:33122 from `~/.local/share/solvarium-preview/simple-stage2/`, library = the copied XER). Projects > Project folders > open the copy, then Simple. Stage 1 stays on :8443. Stop: `launchctl remove com.yravg.solvarium.preview-simple2` and `tailscale --socket=$HOME/.local/share/ts-nodes/solvarium/ts.sock serve --https=8444 off` |
+
+Deliberate differences and open points (stage 2):
+- The finish on the cards (day grid: 19-Mar-28) and the status bar's P6 finish (20/03/2028 13:00 "+P6", the P6 minute CPM) differ on P6 files; the board shows the engine's day-grid CPM that Run recalculates. Recommendation: keep, or label the card "day grid".
+- Monte Carlo, templates and bypass are not run from the board on a real project ("not built yet"; Risk opens F66 in Full). Duplicate / Pin in the More menu say the same. Rename renames the tab title only.
+- At 1024 the tools row clips its last chip ("n need attention"), exactly as the approved sample does (canvas behaviour).
+- `vite build` prints "dynamic import will not move module" notices for `state/team.js` -> `help/open.js` and `chat/digest.js` -> `logic/indicators.js` and a chunk-size notice; files not touched here.
+- The real-file browser test needs the dev server (`window.__wsApp`); the preview was checked through the UI (Projects > Project folders > Simple > Run) at 1440 and 1024: 15 cards, 0 page errors, no overflow.
+- Not checked: Windows, the Tauri window, a phone, a real AI model (Skedy answered on the rules route), a schedule with a baseline project or cost rates from a real file (none of the six candidates has them).
 
 ## Canvas board E: inventory and difference list (2026-12-12, before rebuild)
 

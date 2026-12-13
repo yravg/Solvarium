@@ -413,6 +413,10 @@
 .sme.sme.sme.sme.sme .cmts div{background:var(--sm-x-f6f8f9);border-radius:8px;padding:6px 9px;font-size:var(--sm-fs-12);color:var(--ink2)}
 .sme.sme.sme.sme.sme .cmts b{color:var(--ink)}
 .sme.sme.sme.sme.sme .tabstrip .tab{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-
+.sme.sme.sme.sme.sme .pin .ph2>svg{flex:none;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;color:var(--ink2)}
+.sme.sme.sme.sme.sme .pin .steps button.x{color:var(--bad)}
+.sme.sme.sme.sme.sme .pin .agres{margin:6px 0 2px;font-size:var(--sm-fs-12);color:var(--ink2);display:grid;gap:3px}
+.sme.sme.sme.sme.sme .pin .agres b{color:var(--ink)}
+.sme.sme.sme.sme.sme .pin .agres.ok{color:var(--ok)}
 .sme.sme.sme.sme.sme .frame{box-shadow:none}
 .sme.sme.sme.sme.sme{-webkit-font-smoothing:auto;-moz-osx-font-smoothing:auto;text-rendering:auto}

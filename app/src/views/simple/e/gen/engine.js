@@ -284,7 +284,7 @@ function appPop(){const a=A();if(APP=='cl'){const bad=a.nodes.filter(n=>['excelO
 
 let EMODE='simple',FOCUS=false,VF='all',FINDQ='',PRE=null,FITNEXT=false,RVINIT=false;
 const MSEL={cl:new Set(),sv:new Set()},HIST={cl:null,sv:null},UNDO={cl:[],sv:[]},REDO={cl:[],sv:[]},RUNBAR={cl:'',sv:''},RUNS={cl:[],sv:[]},REVD={cl:new Set(),sv:new Set()},CMT={cl:{},sv:{}};
-const LSK='solvarium.simple.sample.v1',DLI='<svg viewBox="0 0 16 16"><path d="M8 2v8M5 7l3 3 3-3M3 12.5h10"/></svg>';
+const LSK=host.storeKey||'solvarium.simple.sample.v1',DLI='<svg viewBox="0 0 16 16"><path d="M8 2v8M5 7l3 3 3-3M3 12.5h10"/></svg>';
 const VFN={all:'All',att:'Needs attention',edit:'Edited or re-run',charts:'Charts'};
 const $id=i=>document.getElementById?document.getElementById(i):null;
 const escH=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -354,7 +354,7 @@ function tbPops(){const a=A(),k=rerunSet().length,fl=flagged(),un=fl.filter(n=>!
  if(POP=='rev')return revPop(T,sm);
  return ''}
 function topBar(){const a=A(),h=hist(),k=rerunSet().length,fl=flagged(),rv=fl.filter(n=>REVD[APP].has(n.id)).length;
- const chip=APP=='cl'?'COP-014 · USD 412,600':'Riverside Depot · Data date 15-Jul-24';
+ const chip=APP=='cl'?'COP-014 · USD 412,600':(a.chip||'Riverside Depot · Data date 15-Jul-24');
  return `<span class="logo"><i>${APP=='cl'?'C':'S'}</i><b>${a.name}</b></span><button class="pchip" data-tog="proj" aria-pressed="${POP=='proj'}" title="${a.title}">${chip} ▾</button>${modeSw()}<span class="navg"><button class="ib" data-nav="-1" aria-label="Back"${h.b.some(validTab)?'':' disabled'}>←</button><button class="ib" data-nav="1" aria-label="Forward"${h.f.some(validTab)?'':' disabled'}>→</button><button class="ib" data-tog="hist" aria-label="Run history" aria-pressed="${POP=='hist'}">⌄</button></span><button class="srch" data-tog="find" aria-label="Search cards">Search<kbd>Ctrl+K</kbd></button><span class="sp"></span>${fl.length?`<button class="rvc" data-side="att" title="Flagged items marked reviewed">Reviewed ${rv}/${fl.length}</button>`:''}<span class="rung"><button class="runb" data-run="1">Run${k?`<span class="n">${k}</span>`:''}</button><button class="rund" data-tog="runm" aria-label="Run options" aria-pressed="${POP=='runm'}">▾</button></span><button class="ib" data-tog="exp" aria-label="Export" aria-pressed="${POP=='exp'}">${DLI}</button><button class="ib" data-tog="rev" aria-label="What changed in this version" aria-pressed="${POP=='rev'}">${IC.dots}</button><button class="tb2" data-focus="1" aria-pressed="${FOCUS}">Focus</button>${tbPops()}`}
 const REVL=()=>[
  ['Slim top bar in Simple mode: project, mode, back and forward, search, Run, export, Focus','data-em="simple"'],
@@ -512,7 +512,7 @@ const R={
  E(){const a=A(),on=chain(SEL[APP]),et=ETAB[APP];if(!POS[APP])tidy();if(!VIEWS[APP])fitView();
   const items=OPEN[APP].map(N).filter(Boolean),att=attention();
   const tabs=`<button class="tab${et=='pipe'?' on':''}" role="tab" aria-selected="${et=='pipe'}" data-etab="pipe">${a.tabs[0]}</button>${a.tabs.slice(1).map((t,i)=>xTab(t,i,et)).join('')}${items.map(n=>`<span class="tabw"><button class="tab it${et==n.id?' on':''}" role="tab" aria-selected="${et==n.id}" data-etab="${n.id}" title="${n.l}">${n.l}</button><button class="tabx" data-closetab="${n.id}" aria-label="Close ${n.l}">×</button></span>`).join('')}${HOME[APP]?`<span class="tabw"><button class="tab it${et=='home'?' on':''}" role="tab" aria-selected="${et=='home'}" data-etab="home">New tab</button><button class="tabx" data-closetab="home" aria-label="Close New tab">×</button></span>`:''}<button class="tab" data-home="1" aria-label="New tab">+</button>`;
-  const chatH=`<section class="chat" aria-label="Chat"><div class="ph" style="padding:8px 12px"><b>Chat</b><span class="sp"></span></div><div class="msgs">${a.chat.map((m,i)=>`<div class="msg ${m[0]}">${m[0]=='a'?`<div class="worked">Worked for ${4+i*3}s ▾</div>`:''}${m[1]}${m[2]?`<div class="refs">${m[2].map(id=>`<button data-n="${id}">${N(id).l}</button>`).join('')}</div>`:''}</div>`).join('')}</div><div class="composer2">${composerIn()}<div class="row"><button class="ib" aria-label="Add context" title="Add context: search a card to talk about" data-tog="find">${IC.plus}</button>${askChip()}<span class="sp"></span><span class="chip">${SEL[APP]?'@ '+N(SEL[APP]).l:'No item'}</span><button class="ib" aria-label="Dictate" title="Not built yet: dictation" disabled>${IC.mic}</button><button class="send" aria-label="Send" data-send="1"><i></i></button></div>${askPop()}</div></section>`;
+  const chatH=`<section class="chat" aria-label="Chat"><div class="ph" style="padding:8px 12px"><b>Chat</b><span class="sp"></span></div><div class="msgs">${a.chat.map((m,i)=>`<div class="msg ${m[0]}">${m[0]=='a'&&!REAL?`<div class="worked">Worked for ${4+i*3}s ▾</div>`:''}${m[1]}${m[2]?`<div class="refs">${m[2].map(id=>`<button data-n="${id}">${N(id).l}</button>`).join('')}</div>`:''}</div>`).join('')}</div><div class="composer2">${composerIn()}<div class="row"><button class="ib" aria-label="Add context" title="Add context: search a card to talk about" data-tog="find">${IC.plus}</button>${askChip()}<span class="sp"></span><span class="chip">${SEL[APP]?'@ '+N(SEL[APP]).l:'No item'}</span><button class="ib" aria-label="Dictate" title="Not built yet: dictation" disabled>${IC.mic}</button><button class="send" aria-label="Send" data-send="1"><i></i></button></div>${askPop()}</div></section>`;
   let body;
   if(et=='home'&&HOME[APP])body=homePage();
   else if(XT.includes(et))body=xtBody(et,att);
@@ -523,7 +523,7 @@ const R={
     :`<div class="lanes dim" data-wires="1" style="flex:1;grid-template-columns:repeat(${a.stages.length},minmax(0,1fr))"><svg class="wires"></svg>${a.stages.map((s,i)=>`<section class="lane"><div class="lh">${s}</div><div class="lb">${a.nodes.filter(n=>n.st==i).map(n=>node(n,{on:on.has(n.id)})).join('')}</div></section>`).join('')}</div>`;
    const free=MODE[APP]=='free';
    body=`${smode()?'':`<div class="addr"><span class="u">${a.url}</span><button class="btn" data-em="simple">Back to Simple</button><button class="btn pri" data-run="1">Run → report</button></div>`}
-   <div class="etools"><span class="seg" role="group" aria-label="Layout"><button data-emode="free" aria-pressed="${free}">Free canvas</button><button data-emode="lanes" aria-pressed="${!free}">Lanes</button></span><button class="ib" data-tog="side" aria-pressed="${SIDEON}" aria-label="Right pane" title="Right pane">${IC.panel}</button>${free?`<button class="t" data-tidy="1">Tidy up</button><button class="t" data-snap="1" aria-pressed="${SNAPG}">Snap to grid</button>${vfBtn()}`:''}<button class="tb" data-tog="tpl" aria-pressed="${POP=='tpl'}">Templates</button><button class="tb" data-tog="chart" aria-pressed="${POP=='chart'}">+ Chart</button>${APP=='cl'?`<button class="tb" data-tog="recon" aria-pressed="${POP=='recon'}">Excel ↔ Word</button>`:`<button class="tb" data-tog="sim" aria-pressed="${POP=='sim'}">Risk</button>`}<span class="sp"></span><span class="appchip">${APP=='cl'?'COP-014 · USD 412,600':'Data date 15-Jul-24 · finish 20-Nov-24'}</span><button class="attn" data-side="att">${att.length} need attention</button></div>
+   <div class="etools"><span class="seg" role="group" aria-label="Layout"><button data-emode="free" aria-pressed="${free}">Free canvas</button><button data-emode="lanes" aria-pressed="${!free}">Lanes</button></span><button class="ib" data-tog="side" aria-pressed="${SIDEON}" aria-label="Right pane" title="Right pane">${IC.panel}</button>${free?`<button class="t" data-tidy="1">Tidy up</button><button class="t" data-snap="1" aria-pressed="${SNAPG}">Snap to grid</button>${vfBtn()}`:''}<button class="tb" data-tog="tpl" aria-pressed="${POP=='tpl'}">Templates</button><button class="tb" data-tog="chart" aria-pressed="${POP=='chart'}">+ Chart</button>${APP=='cl'?`<button class="tb" data-tog="recon" aria-pressed="${POP=='recon'}">Excel ↔ Word</button>`:`<button class="tb" data-tog="sim" aria-pressed="${POP=='sim'}">Risk</button>`}<span class="sp"></span><span class="appchip">${APP=='cl'?'COP-014 · USD 412,600':(A().appchip||'Data date 15-Jul-24 · finish 20-Nov-24')}</span><button class="attn" data-side="att">${att.length} need attention</button></div>
    <div class="ebody"><div class="cvw">${canvas}${rvCanvas(free)}${nodePop()}${ctxMenu()}${POP=='chart'?chartMenu():POP=='recon'||POP=='sim'?appPop():''}</div>${FOCUS?'':pinCard()}${SIDEON?sidePanel(att):''}</div>`}
   const ttl=XT.includes(et)?xtTitle(et):et=='home'?'New tab':et!='pipe'&&N(et)?N(et).l:a.tabs[0];
   const bar=`<div class="ebar"><button class="ib" data-tog="chat" aria-pressed="${CHATON}" aria-label="Show chat">${IC.side}</button>${ttlH(ttl)}<button class="ib" data-tog="more" aria-pressed="${POP=='more'}" aria-label="More">${IC.dots}</button>${EMODE=='full'?modeSw():''}<span class="sp"></span><button class="ib" data-tog="share" aria-pressed="${POP=='share'}" aria-label="Share">${IC.share}</button><button class="ib" data-tog="pin" aria-pressed="${PINON[APP]}" aria-label="Pinned summary">${IC.pin}</button><button class="ib" data-tog="side" aria-pressed="${SIDEON}" aria-label="Side panel">${IC.panel}</button>${POP=='share'?sharePop():POP=='more'?morePop():''}</div>`;
@@ -575,19 +575,19 @@ function morePop(){return `<div class="pop" style="left:40%" role="menu" aria-la
 const agentAt=()=>{const g=A().agent;const w=g&&g.steps.find(x=>x[0]=='w');return w?w[2]:''};
 function pinCard(){if(!PINON[APP])return '';const a=A(),g=a.agent;if(!POS[APP])tidy();let mx=0,my=0;for(const k in POS[APP]){mx=Math.max(mx,POS[APP][k].x+196);my=Math.max(my,POS[APP][k].y+100)}
  const att=attention(),wait=rerunSet().length,rep=N('REP'),at=agentAt(),cur=g&&g.steps.find(x=>x[0]=='w');
- const rects=a.nodes.map(n=>{const p=POS[APP][n.id];return `<rect x="${p.x}" y="${p.y}" width="176" height="74" rx="8" fill="var(--k-${n.k})" fill-opacity="${n.id==at?.95:n.id==SEL[APP]?.7:.3}" ${n.id==at?'stroke="'+TK('x-f59e0b')+'" stroke-width="14"':inAtt(n)?'stroke="'+TK('warn')+'" stroke-width="6"':''}/>`}).join('');
+ const rects=a.nodes.map(n=>{const p=POS[APP][n.id];return `<rect data-mmgo="${n.id}" x="${p.x}" y="${p.y}" width="176" height="74" rx="8" fill="var(--k-${n.k})" fill-opacity="${n.id==at?.95:n.id==SEL[APP]?.7:.3}" ${n.id==at?'stroke="'+TK('x-f59e0b')+'" stroke-width="14"':inAtt(n)?'stroke="'+TK('warn')+'" stroke-width="6"':''}/>`}).join('');
  const done=g?g.steps.filter(x=>x[0]=='d').length:0;
- const it=at?N(at):null,file=it&&it.k=='part'?it.l+'.docx':it&&it.k=='sheet'?'Price breakdown.xlsx · '+it.l:it&&it.k=='run'?it.l:it?it.l:a.tabs[0];
+ const it=at?N(at):pinSel(),file=it&&it.k=='part'?it.l+'.docx':it&&it.k=='sheet'?'Price breakdown.xlsx · '+it.l:it&&it.k=='run'?it.l:it?it.l:a.tabs[0];
  return `<aside class="pin" aria-label="Pinned summary: what Claude is working on">
  <div class="pc"><div class="ph2">${IC.globe}<b>${file}</b><button class="ib" data-tog="pin" aria-label="Close pinned summary">${IC.x}</button></div>${it?`<div class="thumb" role="button" tabindex="0" data-open="${it.id}" aria-label="Open ${it.l} in a tab"><div class="tw"><div class="ti" aria-hidden="true" inert>${itemPage(it)}</div></div></div>`:''}</div>
- ${g?`<div class="agent"><div class="now">${agentNow(done,g)}</div><h5>${g.task}</h5><div class="steps">${g.steps.map(x=>`<button class="${x[0]}" data-n="${x[2]}"><i>${x[0]=='d'?'✓':x[0]=='w'?'✱':'○'}</i><span>${x[1]}</span></button>`).join('')}</div>${agentCtl()}</div>`:''}
+ ${g?`<div class="agent"><div class="now">${agentNow(done,g)}</div><h5>${g.task}</h5><div class="steps">${g.steps.map(x=>`<button class="${x[0]}" data-n="${x[2]}"><i>${x[0]=='d'?'✓':x[0]=='w'?'✱':x[0]=='x'?'✕':'○'}</i><span>${x[1]}</span></button>`).join('')}</div>${agentCtl()}</div>`:''}
  <div class="lbl">Where it is on the canvas</div><div class="pc"><button class="mm" data-etab="pipe" data-fit="1" aria-label="Show the whole canvas" style="margin:8px;width:calc(100% - 16px)"><svg viewBox="0 0 ${mx} ${my}" preserveAspectRatio="xMidYMid meet">${rects}</svg></button><div class="ps"><div><b>${a.nodes.length}</b>items</div><div class="${att.length?'w':''}"><b>${att.length}</b>need attention</div><div class="${wait?'w':''}"><b>${wait}</b>to re-run</div></div><div class="pl">${rep?`Report: ${RS[badge(rep)]}`:''} · run R-${String(a.run.id).padStart(4,'0')}${LAST[APP]?' · '+LAST[APP]:''}</div></div></aside>`}
 function homePage(){const a=A(),ago=['4 minutes ago','16 minutes ago','1 hour ago','yesterday','2 days ago','3 days ago'];
  const list=HQV.trim()&&HQ=='search'?homeHits():HOMEV=='recent'?a.nodes.filter(n=>['sheet','letter','part','report','view','run'].includes(n.k)).slice(0,6):attention().slice(0,6);
  return `<div class="home"><div class="logo">${a.name[0]}</div><div class="q">${homeIn()}<kbd>Tab</kbd><small style="color:var(--ink3)">to switch</small><span class="seg"><button data-hq="search" aria-pressed="${HQ=='search'}">Search</button><button data-hq="ask" aria-pressed="${HQ=='ask'}">Ask</button></span></div>
  <div class="tpls"><div class="ch"><b>Start from a template</b><span class="sp"></span><button class="t" data-tog="tpl" style="border:0;background:none;color:var(--ink2)">Browse all ${TPL[APP].list.length} templates ›</button></div><div class="grid3">${TPL[APP].list.filter(t=>t.f).map(tplCard).join('')}</div></div>
  <div class="cards"><div class="ch"><span class="seg"><button data-homev="recent" aria-pressed="${HOMEV=='recent'}">Recent</button><button data-homev="att" aria-pressed="${HOMEV=='att'}">Needs attention</button></span><span class="sp"></span><button class="t" data-etab="pipe" style="border:0;background:none;color:var(--ink2)">All items ›</button></div>
- <div class="grid3">${list.map((n,i)=>`<button class="card" data-open="${n.id}"><small>${HOMEV=='recent'?ago[i]:KIND[n.k]}</small><b>${n.l}</b><span>${HOMEV=='recent'?n.why:attWhy(n)}</span></button>`).join('')||(HQV.trim()&&HQ=='search'?'<div style="color:var(--ink3)">No card matches.</div>':'<div style="color:var(--ok)">Nothing needs attention.</div>')}</div></div>${homeMore()}</div>`}
+ <div class="grid3">${list.map((n,i)=>`<button class="card" data-open="${n.id}"><small>${HOMEV=='recent'&&!REAL?ago[i]:KIND[n.k]}</small><b>${n.l}</b><span>${HOMEV=='recent'?n.why:attWhy(n)}</span></button>`).join('')||(HQV.trim()&&HQ=='search'?'<div style="color:var(--ink3)">No card matches.</div>':'<div style="color:var(--ok)">Nothing needs attention.</div>')}</div></div>${homeMore()}</div>`}
 function place(o,w,h){const W2=o.bw||900,H2=o.bh||600;return `left:${Math.max(8,Math.min(o.x+10,W2-w-8))}px;top:${Math.max(8,Math.min(o.y+10,H2-h-8))}px`}
 function nodePop(){if(!NPOP||!N(NPOP.id))return '';const n=N(NPOP.id),a=A(),st=badge(n),ins=a.edges.filter(e=>e[1]==n.id).length,outs=a.edges.filter(e=>e[0]==n.id).length;
  if(n.ch)return chartPop(n,st);
@@ -633,7 +633,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-v],[data-w
  else if(d.pane){SIDEON=true;SIDE=d.pane;SEL[APP]=d.n}
  else if(d.npop){SEL[APP]=d.npop;NPOP={id:d.npop,x:+d.x,y:+d.y,bw:+d.bw||0,bh:+d.bh||0}}
  else if(d.tog){const k=d.tog;if(k=='chat')CHATON=!CHATON;else if(k=='pin')PINON[APP]=!PINON[APP];else if(k=='side')SIDEON=!SIDEON;else POP=POP==k?'':k}
- else if(d.share)TOAST=d.share+(REALSHARE.has(d.share)?'':' (sample)');
+ else if(d.share)TOAST=shareToast(d.share);
  else if(d.home){HOME[APP]=true;ETAB[APP]='home'}else if(d.hq)HQ=d.hq;else if(d.homev)HOMEV=d.homev;
  else if(d.etab!=null){ETAB[APP]=d.etab;if(d.n)SEL[APP]=d.n;if(d.fit){if(!VIEWS[APP])fitView();else fitView()}}
  else if(d.closetab){if(d.closetab=='home')HOME[APP]=false;OPEN[APP]=OPEN[APP].filter(x=>x!=d.closetab);if(ETAB[APP]==d.closetab)ETAB[APP]='pipe'}
@@ -667,6 +667,12 @@ const REALSHARE = new Set(['Link copied', 'Report saved as PDF', 'Trace saved to
 let CHATQ = '', HQV = '', ASKM = 'ask', ASKPOP = false, RENAMING = false, RNQ = '';
 let AG = 'acting';        // acting | paused (you took over) | stopped
 let PENDING = null;       // a change waiting for Allow / Deny: { q, steps }
+let REAL = false;         // stage 2: the board shows the open project (host.data)
+let RUNST = null;         // the host's run: { status, i, steps, run, task, phase, changes, note }
+const sfx = () => (REAL ? '' : ' (sample)');
+function shareToast(s) { return REALSHARE.has(s) ? s : REAL ? s + ': not built yet on a real project' : s + ' (sample)'; }
+function pinSel() { return REAL ? N(SEL[APP]) || null : null; }
+const REALSTARTERS = ['Why does the finish land where it does?', 'What is critical?', 'Which checks fail?', 'What is overloaded?'];
 const STARTERS = ['Why does the finish land on 20-Nov-24?', 'Which checks need attention?', 'What is critical?', 'trace Gantt'];
 const SCREENS = [['res', 'Resources', 'Resource Gantt, crews and limits'], ['timeline', 'Timeline', 'Time-scaled logic'], ['dash', 'Dashboard', 'KPIs and charts'], ['data', 'Data', 'Activities, links, calendars'], ['checks', 'Checks', 'DCMA 14-point and Solvarium checks'], ['pipeline', 'Pipeline (F207)', 'The pipeline as a Full mode window']];
 const XT = ['x1', 'x2', 'x3'];
@@ -676,9 +682,10 @@ function composerIn() {
   return `<textarea id="cq" class="ph3 cq" rows="1" aria-label="Message" placeholder="Reply, @ for an item, or &quot;trace line 3.1&quot;…">${h(CHATQ)}</textarea>`;
 }
 function projPick() {
+  if (REAL) return `<div class="smx projpick" role="group" aria-label="Project"><button data-cur="1" aria-pressed="true">${h(A().chip || '')}<span>open · ${A().nodes.length} cards</span></button><button data-sample="1" title="Open the read-only sample project, as the canvas shows it">Riverside Depot (canvas sample)<span>read-only sample</span></button><button data-sleave="1" title="Open the Projects page">Your projects<span>pick another project</span></button></div>`;
   return `<div class="smx projpick" role="group" aria-label="Project"><button data-sample="1" aria-pressed="true">Riverside Depot (canvas sample)<span>open · read-only</span></button><button data-sreset="1" title="Puts the sample back as the canvas shows it: cards, chat, tabs, layout">Reset the sample<span>as on the canvas</span></button><button data-sleave="1" title="Leave the sample and open your own projects">Your projects<span>leave the sample</span></button></div>`;
 }
-function xTab(t, i, et) { const id = XT[i]; return `<button class="tab hide${et == id ? ' on' : ''}" role="tab" aria-selected="${et == id}" data-etab="${id}">${t}</button>`; }
+function xTab(t, i, et) { if (!t) return ''; const id = XT[i]; return `<button class="tab hide${et == id ? ' on' : ''}" role="tab" aria-selected="${et == id}" data-etab="${id}">${t}</button>`; }
 function xtTitle(et) { return A().tabs[XT.indexOf(et) + 1]; }
 function xtBody(et, att) {
   const side = `${FOCUS ? '' : pinCard()}${SIDEON ? sidePanel(att) : ''}`;
@@ -690,6 +697,7 @@ function askChip() {
 }
 function askPop() {
   if (!ASKPOP) return '';
+  if (REAL) return `<div class="pop askp" role="menu" aria-label="When Claude changes something"><button data-askset="ask" aria-pressed="true">Ask before changes<span>Run and Claude show the changes first; the project changes only after Apply</span></button><button data-askset="auto" aria-pressed="false" disabled title="A real project always asks">Act without asking<span>Not on a real project: every change waits for Apply</span></button></div>`;
   return `<div class="pop askp" role="menu" aria-label="When Claude changes something"><button data-askset="ask" aria-pressed="${ASKM == 'ask'}">Ask before changes<span>Claude shows the plan; nothing changes before Allow</span></button><button data-askset="auto" aria-pressed="${ASKM == 'auto'}">Act without asking<span>Claude changes the sample straight away</span></button></div>`;
 }
 function homeIn() {
@@ -700,18 +708,21 @@ function homeHits() {
   return A().nodes.filter(n => (n.l + ' ' + n.id + ' ' + (n.s || '') + ' ' + (KIND[n.k] || '')).toLowerCase().includes(q)).slice(0, 9);
 }
 function homeMore() {
-  return `<div class="cards smx"><div class="ch"><b>Ask or open</b><span class="sp"></span></div><div class="grid3">${STARTERS.map(s => `<button class="card" data-ask="${h(s)}"><small>Ask</small><b>${h(s)}</b><span>Answered from the canvas sample</span></button>`).join('')}${SCREENS.map(([k, l, d]) => `<button class="card" data-screen="${k}"><small>Full mode</small><b>${l}</b><span>${d}</span></button>`).join('')}</div></div>`;
+  const starters = REAL ? REALSTARTERS : STARTERS;
+  return `<div class="cards smx"><div class="ch"><b>Ask or open</b><span class="sp"></span></div><div class="grid3">${starters.map(s => `<button class="card" data-ask="${h(s)}"><small>Ask</small><b>${h(s)}</b><span>${REAL ? 'Asks Claude about this project' : 'Answered from the canvas sample'}</span></button>`).join('')}${SCREENS.map(([k, l, d]) => `<button class="card" data-screen="${k}"><small>Full mode</small><b>${l}</b><span>${d}</span></button>`).join('')}</div></div>`;
 }
 function ttlH(t) {
   if (!RENAMING) return `<span class="ttl">${t}</span>`;
   return `<input id="rnq" class="ttl rnq" value="${h(RNQ)}" aria-label="New name" autocomplete="off">`;
 }
 function agentNow(done, g) {
+  if (REAL && RUNST) return runNow();
   if (AG == 'acting') return `<span class="spin" aria-hidden="true"></span><span>Claude is working · step ${done + 1} of ${g.steps.length}</span>`;
   if (AG == 'paused') return `<span class="agst">You have control · Claude waits at step ${done + 1} of ${g.steps.length}</span>`;
   return `<span class="agst">Stopped at step ${done + 1} of ${g.steps.length} · nothing more will change</span>`;
 }
 function agentCtl() {
+  if (REAL && RUNST) return runCtl();
   if (AG == 'acting') return `<div class="agctl"><button class="btn" data-ag="take">Take over</button><button class="btn" data-ag="stop">Stop</button></div>`;
   if (AG == 'paused') return `<div class="agctl"><button class="btn pri" data-ag="back">Hand back</button><button class="btn" data-ag="stop">Stop</button></div>`;
   return `<div class="agctl"><button class="btn" data-ag="resume">Resume</button></div>`;
@@ -725,11 +736,12 @@ function findNodes(q) {
   const words = lc.split(/[^a-z0-9.\-]+/).filter(w => w.length > 3 && !['what', 'which', 'where', 'show', 'open', 'trace', 'line', 'does', 'from', 'this', 'that', 'with', 'about', 'still', 'need', 'needs'].includes(w));
   return a.nodes.filter(n => words.some(w => (n.l + ' ' + (n.s || '')).toLowerCase().includes(w))).map(n => n.id).slice(0, 5);
 }
-function say(role, html, ids) { APPS[APP].chat.push(ids ? [role, html, ids] : [role, html]); }
+function say(role, html, ids) { if (REAL) { if (role == 'a' && host.note) host.note(html.replace(/<[^>]+>/g, '')); return; } APPS[APP].chat.push(ids ? [role, html, ids] : [role, html]); }
 function ask(q) {
   q = String(q || '').trim();
   if (!q) return;
   CHATON = true; FOCUS = false;
+  if (REAL) { if (host.ask) host.ask(q); return; }
   say('u', h(q));
   const a = A(), lc = q.toLowerCase(), ids = findNodes(q);
   const tr = lc.match(/^trace\s+(.+)/);
@@ -767,30 +779,30 @@ function save(name, type, text) {
 function cssText() { let s = ''; for (const sh of RD.styleSheets) { try { for (const r of sh.cssRules) if (/\.sme\b/.test(r.cssText)) s += r.cssText + '\n'; } catch(x){bestEffort('simple sample board: storage, clipboard or print window')(x)} } return s; }
 function download() {
   const fr = root.querySelector('.frame');
-  const page = '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><title>' + h(A().tabs[0]) + ' (sample snapshot)</title><style>html,body{margin:0;height:100%}' + cssText() + '</style></head><body><div class="sme" style="height:100vh">' + (fr ? fr.outerHTML : '') + '</div></body></html>';
-  save(A().tabs[0].replace(/[^\w.\- ·]+/g, '') + ' (sample).html', 'text/html', page);
+  const page = '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><title>' + h(A().tabs[0]) + ' (' + (REAL ? 'snapshot' : 'sample snapshot') + ')</title><style>html,body{margin:0;height:100%}' + cssText() + '</style></head><body><div class="sme" style="height:100vh">' + (fr ? fr.outerHTML : '') + '</div></body></html>';
+  save(A().tabs[0].replace(/[^\w.\- ·]+/g, '') + sfx() + '.html', 'text/html', page);
   TOAST = 'Download started';
 }
 function traceXlsx() {
   const a = A(), rows = [['Stage', 'Card', 'Kind', 'Status', 'Comes from', 'Feeds', 'Why']];
   for (const n of a.nodes) rows.push([a.stages[n.st] || '', n.l, KIND[n.k] || n.k, RS[badge(n)] || '', a.edges.filter(e => e[1] == n.id).map(e => N(e[0]) ? N(e[0]).l : e[0]).join('; '), a.edges.filter(e => e[0] == n.id).map(e => N(e[1]) ? N(e[1]).l : e[1]).join('; '), n.why || '']);
-  host.xlsx(a.tabs[0].replace(/[^\w.\- ·]+/g, '') + ' trace (sample).xlsx', 'Trace', rows);
+  host.xlsx(a.tabs[0].replace(/[^\w.\- ·]+/g, '') + ' trace' + sfx() + '.xlsx', 'Trace', rows);
 }
 function reportPdf() {
   const wdw = RW.open('', '_blank');
   if (!wdw) { TOAST = 'The browser blocked the print window'; return; }
-  wdw.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + h(A().tabs[0]) + ' report (sample)</title><style>' + cssText() + 'body{margin:24px}</style></head><body class="sme"><div class="rep" style="position:static;max-width:none">' + report() + '</div></body></html>');
+  wdw.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + h(A().tabs[0]) + ' report' + sfx() + '</title><style>' + cssText() + 'body{margin:24px}</style></head><body class="sme"><div class="rep" style="position:static;max-width:none">' + report() + '</div></body></html>');
   wdw.document.close(); try { wdw.focus(); wdw.print(); } catch(x){bestEffort('simple sample board: storage, clipboard or print window')(x)}
 }
 function copyText(t) {
   const fb = () => { const ta = RD.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; RD.body.appendChild(ta); ta.select(); try { RD.execCommand('copy'); } catch(x){bestEffort('simple sample board: storage, clipboard or print window')(x)} ta.remove(); };
   try { if (RW.navigator.clipboard && RW.isSecureContext) RW.navigator.clipboard.writeText(t).catch(fb); else fb(); } catch (x) { fb(); }
 }
-function link() { return RW.location.origin + RW.location.pathname + '?simple=sample'; }
+function link() { return REAL ? RW.location.href : RW.location.origin + RW.location.pathname + '?simple=sample'; }
 
 root.addEventListener('click', (e) => {
   if (dead) return;
-  const t = e.target.closest && e.target.closest('[data-host],[data-screen],[data-askm],[data-askset],[data-send],[data-allow],[data-deny],[data-ag],[data-rename],[data-ask],[data-share],[data-em],[data-dl],[data-sample],[data-sreset],[data-sleave]');
+  const t = e.target.closest && e.target.closest('[data-mmgo],[data-host],[data-screen],[data-askm],[data-askset],[data-send],[data-allow],[data-deny],[data-ag],[data-rename],[data-ask],[data-share],[data-em],[data-dl],[data-sample],[data-sreset],[data-sleave],[data-cur],[data-run],[data-branch],[data-byp]');
   if (!t) { if (ASKPOP) { ASKPOP = false; queueMicrotask(draw); } return; }
   const d = t.dataset;
   if (d.em && d.em === EMODE) return; // the board's own handler (Show me #1 closes the list)
@@ -801,24 +813,30 @@ root.addEventListener('click', (e) => {
     else host.onMode(d.em);
     return;
   }
+  if (d.mmgo && REAL) { e.stopPropagation(); e.preventDefault(); goCard(d.mmgo); draw(); return; } // the pinned minimap on a real project: a card goes to the card (the sample keeps the canvas: the whole minimap fits)
+  if (REAL && (d.run || d.branch)) { e.stopPropagation(); e.preventDefault(); POP = ''; startRun(); draw(); return; }
+  if (REAL && d.byp) { e.stopPropagation(); e.preventDefault(); TOAST = 'Bypass: not built yet on a real project'; draw(); return; }
+  if (d.run || d.branch || d.byp) return; // the sample: the board's own run
+  if (d.cur) { e.stopPropagation(); POP = ''; draw(); return; }
   if (d.dl) { e.stopPropagation(); POP = ''; download(); queueMicrotask(draw); return; }
-  if (d.sample) { e.stopPropagation(); POP = ''; TOAST = 'Riverside Depot (canvas sample) is open'; draw(); return; }
+  if (d.sample) { e.stopPropagation(); POP = ''; if (REAL) { host.openSample(); return; } TOAST = 'Riverside Depot (canvas sample) is open'; draw(); return; }
   if (d.sreset) { e.stopPropagation(); e.preventDefault(); POP = ''; host.reset(); return; }
   if (d.sleave) { e.stopPropagation(); e.preventDefault(); POP = ''; host.leave(); return; }
   if (d.share) {
     if (d.share == 'Link copied') copyText(link());
     else if (d.share == 'Report saved as PDF') reportPdf();
     else if (d.share == 'Trace saved to Excel') traceXlsx();
-    else if (d.share == 'Snapshot added to chat') { const a = A(); CHATON = true; say('a', `Snapshot of ${h(a.tabs[0])}: ${a.nodes.length} cards, ${attention().length} need attention, ${rerunSet().length} to re-run.`); }
+    else if (d.share == 'Snapshot added to chat') { const a = A(); CHATON = true; say(REAL ? 'a' : 'a', `Snapshot of ${h(a.tabs[0])}: ${a.nodes.length} cards, ${attention().length} need attention, ${rerunSet().length} to re-run.`); }
     return; // the board's own handler shows the toast and closes the menu
   }
   e.stopPropagation();
   if (d.askm) ASKPOP = !ASKPOP;
-  else if (d.askset) { ASKM = d.askset; ASKPOP = false; }
+  else if (d.askset) { if (!REAL) ASKM = d.askset; ASKPOP = false; }
   else if (d.send) { const q = CHATQ; CHATQ = ''; ask(q); }
   else if (d.ask) ask(d.ask);
   else if (d.allow && PENDING) { const p = PENDING; PENDING = null; answered(p, 'Allowed'); startAgent(p.q, p.steps); say('a', 'Allowed. Claude is working on it; the pinned summary shows each step, with Take over and Stop.'); }
   else if (d.deny && PENDING) { answered(PENDING, 'Denied'); PENDING = null; say('a', 'OK, nothing was changed.'); }
+  else if (REAL && d.ag) runAct(d.ag);
   else if (d.ag == 'take') AG = 'paused';
   else if (d.ag == 'back') AG = 'acting';
   else if (d.ag == 'stop') AG = 'stopped';
@@ -842,7 +860,7 @@ root.addEventListener('keydown', (e) => {
     draw();
   } else if (id == 'rnq' && (e.key == 'Enter' || e.key == 'Escape')) {
     e.preventDefault();
-    if (e.key == 'Enter' && RNQ.trim()) { APPS[APP].tabs[0] = RNQ.trim(); EV[APP] = null; TOAST = 'Renamed'; }
+    if (e.key == 'Enter' && RNQ.trim()) { APPS[APP].tabs[0] = RNQ.trim(); EV[APP] = null; TOAST = 'Renamed'; if (REAL && host.rename) host.rename(RNQ.trim()); }
     RENAMING = false; draw();
   } else if (e.key == 'Escape' && ASKPOP) { ASKPOP = false; draw(); }
 });
@@ -852,8 +870,16 @@ draw = function () {
   __draw();
   if (fid) { const el = RD.getElementById(fid); if (el && el.focus) { el.focus(); if (pos != null && el.setSelectionRange) { try { el.setSelectionRange(pos, pos); } catch(x){bestEffort('simple sample board: storage, clipboard or print window')(x)} } } }
   if (RENAMING) { const el = RD.getElementById('rnq'); if (el && RD.activeElement !== el) { el.focus(); el.select(); } }
+  if (REAL) skedy();
   if (host.onDraw) host.onDraw();
 };
+function skedy() {
+  const w = RD.createTreeWalker(root, 4);
+  for (let n = w.nextNode(); n; n = w.nextNode()) if (n.nodeValue.indexOf('Claude') >= 0) n.nodeValue = n.nodeValue.replace(/Claude/g, 'Skedy');
+  for (const el of root.querySelectorAll('[aria-label*="Claude"],[title*="Claude"],[placeholder*="Claude"]')) {
+    for (const k of ['aria-label', 'title', 'placeholder']) { const v = el.getAttribute(k); if (v && v.indexOf('Claude') >= 0) el.setAttribute(k, v.replace(/Claude/g, 'Skedy')); }
+  }
+}
 
 const __geo = geo;
 geo = function () { return host.window ? { top: 0, rail: 0, rr: 0 } : __geo(); };
@@ -867,12 +893,95 @@ fitView = function () {
   try { return __fitView(); } finally { W = 1024; }
 };
 
+function runNow() {
+  const R = RUNST, n = (R.steps || []).length, i = Math.min((R.i || 0) + 1, n), w = (R.steps || []).some(x => x.state == 'w');
+  if (R.status == 'running') return `<span class="spin" aria-hidden="true"></span><span>Claude is working · step ${i} of ${n}</span>`;
+  if (R.status == 'paused') return `<span class="agst">You have control · Claude ${w ? 'finishes step ' + i + ', then waits' : 'waits at step ' + i + ' of ' + n}</span>`;
+  if (R.status == 'stopped') return `<span class="agst">Stopped at step ${i} of ${n} · nothing was changed</span>`;
+  return `<span class="agst">${R.phase == 'applied' ? 'Applied' : R.phase == 'undone' ? 'Undone' : 'Finished'} · ${h(R.run || '')}</span>`;
+}
+function runCtl() {
+  const R = RUNST, btn = (k, l, pri) => `<button class="btn${pri ? ' pri' : ''}" data-ag="${k}">${l}</button>`;
+  if (R.status == 'running') return `<div class="agctl">${btn('take', 'Take over')}${btn('stop', 'Stop')}</div>`;
+  if (R.status == 'paused') return `<div class="agctl">${btn('back', 'Hand back', 1)}${btn('stop', 'Stop')}</div>`;
+  if (R.status == 'stopped') return `<div class="agctl">${btn('rerun', 'Run again')}${btn('close', 'Close')}</div>`;
+  const rows = (R.changes || []).map(r => `<div><b>${h(r[0])}</b> ${h(r[1])}${r[2] != null ? ' → ' + h(r[2]) : ''}</div>`).join('');
+  if (R.phase == 'applied') return `<div class="agres ok">${h(R.note || '')}</div><div class="agctl">${btn('undo', 'Undo')}${btn('close', 'Close')}</div>`;
+  if (R.phase == 'proposed') return `<div class="agres">${rows}<div>${h(R.note || '')}</div></div><div class="agctl">${btn('apply', 'Apply', 1)}${btn('side', 'Side by side')}${btn('discard', 'Discard')}</div>`;
+  return `<div class="agres">${rows}<div>${h(R.note || '')}</div></div><div class="agctl">${btn('rerun', 'Run again')}${btn('close', 'Close')}</div>`;
+}
+function runAct(k) {
+  const m = { take: 'runPause', back: 'runResume', stop: 'runStop', rerun: 'run', resume: 'run', apply: 'apply', side: 'side', discard: 'discard', undo: 'undo', close: 'runClose' }[k];
+  if (m && host[m]) host[m]();
+}
+function startRun() {
+  if (RUNST && (RUNST.status == 'running' || RUNST.status == 'paused')) { TOAST = 'A run is already going: Take over or Stop it first'; return; }
+  if (host.run) host.run();
+}
+function agentOfRun() {
+  if (!RUNST || RUNST.phase == 'closed') return null;
+  return { task: RUNST.task, steps: (RUNST.steps || []).map(x => [x.state, x.label + (x.sum ? ' · ' + x.sum : x.error ? ' · ' + x.error : ''), x.node]) };
+}
+function setRun(st) {
+  const a = APPS.sv, prev = RUNST;
+  RUNST = st && st.phase != 'closed' ? st : null;
+  for (const x of (st && st.steps) || []) {
+    if (!x.node || !N(x.node)) continue;
+    if (x.state == 'd') { FAILED.sv.delete(x.node); REC.sv[x.node] = { ms: x.ms, cached: false, sum: x.sum || x.label }; const ti = a.todo.indexOf(x.node); if (ti >= 0) a.todo.splice(ti, 1); CHG.sv.delete(x.node); STALE.sv.delete(x.node); }
+    else if (x.state == 'x') { FAILED.sv.add(x.node); REC.sv[x.node] = { ms: x.ms, cached: false, sum: 'Failed: ' + x.error }; a.fail[x.node] = x.error; }
+  }
+  if (st && st.status == 'done' && (!prev || prev.status != 'done' || prev.run != st.run)) {
+    const ran = st.steps.filter(x => x.state == 'd' || x.state == 'x').length, f = st.steps.filter(x => x.state == 'x').length;
+    a.run.id = st.no || a.run.id; RAN.sv = ran; LAST.sv = '';
+    RUNBAR.sv = `Ran ${ran} step${ran == 1 ? '' : 's'} · run ${st.run}${f ? ` · ${f} failed` : ''}`; RUNS.sv.unshift({ id: st.run, n: ran, f, t: hhmm() }); REPORT = false; // the changes wait in the pinned summary; the report opens from the run strip
+  }
+  a.agent = agentOfRun(); EV.sv = null; PINON.sv = PINON.sv || !!RUNST;
+  draw();
+}
+function applyData(ds) {
+  const a = APPS.sv, keep = { W: a.W, H: a.H, top: a.top, rail: a.rail, rr: a.rr, st: a.st }, chat = REAL ? a.chat : [], first = !REAL;
+  for (const k of Object.keys(a)) delete a[k];
+  Object.assign(a, ds, keep, { chat: chat || [] });
+  REAL = true;
+  CHX.sv = {}; CHSUG.sv = ['hist', 'line', 'radar', 'donut'];
+  if (first) { CHG.sv = new Set(); FAILED.sv = new Set(); STALE.sv = new Set(); BYP.sv = new Set(); REC.sv = {}; RUNS.sv = []; RUNBAR.sv = ''; }
+  a.agent = agentOfRun(); EV.sv = null;
+  if (!N(SEL.sv)) SEL.sv = (a.nodes.find(n => n.id == 'CPM') || a.nodes[0] || {}).id;
+  OPEN.sv = OPEN.sv.filter(id => XT.includes(id) ? !!a.tabs[XT.indexOf(id) + 1] : !!N(id));
+  if (!validTab(ETAB.sv)) ETAB.sv = 'pipe';
+  if (POS.sv && A().nodes.some(n => !POS.sv[n.id])) tidy();
+}
+const __sampleCh = sampleCh;
+sampleCh = function (t) {
+  if (!REAL) return __sampleCh(t);
+  const nd = (id) => { const n = N(id); return n && n.ch ? JSON.parse(JSON.stringify(n.ch)) : null; };
+  if (t == 'hist') return nd('RH') || nd('FD');
+  if (t == 'radar') return nd('DR');
+  if (t == 'line') return nd('SC');
+  if (t == 'donut') { const f = (nd('FD') || {}).vals; return f ? { t: 'donut', unit: '', cats: ['Critical', 'Near-critical', 'More float'], vals: [f[0] || 0, f[1] || 0, f.slice(2).reduce((x, y) => x + y, 0)] } : null; }
+  return null;
+};
+const __useTpl = useTpl;
+useTpl = function (tid) { if (REAL) { TOAST = 'Templates: not built yet on a real project'; POP = ''; return; } return __useTpl(tid); };
+const __appPop = appPop;
+appPop = function () {
+  if (!REAL) return __appPop();
+  return `<div class="cpop" style="right:10px" role="dialog" aria-label="Schedule risk"><h4><b>Schedule risk</b><button class="ib" data-tog="sim" aria-label="Close">${IC.x}</button></h4><div style="color:var(--ink2)">Monte Carlo is not run from this board yet. The Risk screen in Full mode runs it on this project.</div><div style="display:flex;gap:6px"><button class="btn" data-screen="F66">Open Risk in Full mode</button></div></div>`;
+};
+const __doRun = doRun;
+doRun = function () { if (REAL) { startRun(); return; } return __doRun(); };
+
 const EXT_API = {
   redraw() { const nw = host.width() <= 1100 ? 1024 : 1600; if (nw != W) { W = nw; } draw(); },
-  state() { return { APP, V, W, EMODE, ETAB: ETAB[APP], SEL: SEL[APP], CHATON, PINON: PINON[APP], SIDEON, SIDE, POP, AG, ASKM, MODE: MODE[APP], FOCUS, chat: APPS[APP].chat.length, title: APPS[APP].tabs[0] }; },
+  state() { return { APP, V, W, EMODE, ETAB: ETAB[APP], SEL: SEL[APP], CHATON, PINON: PINON[APP], SIDEON, SIDE, POP, AG, ASKM, MODE: MODE[APP], FOCUS, chat: APPS[APP].chat.length, title: APPS[APP].tabs[0], REAL, run: RUNST ? { status: RUNST.status, phase: RUNST.phase, i: RUNST.i } : null, cards: REAL ? A().nodes.map(n => n.id) : null }; },
+  setData(ds) { applyData(ds); draw(); },
+  setChat(list) { APPS.sv.chat = list; EV.sv = null; draw(); },
+  setRun,
+  select(id) { if (N(id)) { SEL[APP] = id; draw(); } },
 };
 function __start() {
   APP = 'sv'; V = 'E'; EMODE = host.window ? 'full' : 'simple'; W = host.width() <= 1100 ? 1024 : 1600;
+  if (host.data) applyData(host.data());
   if (host.startToast) TOAST = host.startToast;
   draw();
   if (EMODE != (host.window ? 'full' : 'simple')) { EMODE = host.window ? 'full' : 'simple'; draw(); }
