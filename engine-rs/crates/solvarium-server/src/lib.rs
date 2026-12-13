@@ -37,6 +37,7 @@ pub mod publicapi;
 pub mod releases;
 pub mod routes;
 pub mod session;
+pub mod shared_access;
 pub mod sso;
 pub mod tenant;
 pub mod triggers;

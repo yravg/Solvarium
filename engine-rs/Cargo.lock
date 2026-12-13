@@ -1731,6 +1731,8 @@ dependencies = [
  "tokio-rustls",
  "url",
  "webpki-roots",
+ "yravg-access-core",
+ "yravg-feedback-core",
 ]
 
 [[package]]
@@ -2422,6 +2424,22 @@ dependencies = [
  "quote",
  "syn 3.0.9",
  "synstructure 0.14.0",
+]
+
+[[package]]
+name = "yravg-access-core"
+version = "0.1.0"
+source = "git+https://github.com/yravg/yravg-extensions?rev=885266652a9901a04b71f3938ae684901c7d7268#885266652a9901a04b71f3938ae684901c7d7268"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
+name = "yravg-feedback-core"
+version = "0.1.0"
+source = "git+https://github.com/yravg/yravg-extensions?rev=885266652a9901a04b71f3938ae684901c7d7268#885266652a9901a04b71f3938ae684901c7d7268"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]

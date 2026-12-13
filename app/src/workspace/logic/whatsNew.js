@@ -21,6 +21,12 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'shared-access-2026-12-13', date: '2026-12-13', title: 'Shared People & Access and Feedback inbox', entries: [
+    gap(e('F205', 'new', 'People & Access: shared panel with New passcode', 'People & Access now uses the shared yravg panel: admin, top and member access, projects, hidden parts, disable and remove. New passcode makes a passcode on the server and shows it once.',
+      s('F205', 'people-access', 'Owners see the people, their access and the New passcode button; everyone else sees one line and no buttons.')), 'per-member AI providers and the access-log CSV export are not in the shared panel yet'),
+    e('F204', 'new', 'Feedback inbox: shared states, claim and mark fixed', 'The Feedback inbox uses the shared yravg inbox: Open, In progress, Fixed and Won\'t fix, with a note and the fix commit. Copy agent prompt hands a note to any agent.',
+      s('F204', 'feedback-inbox', 'Open a note, then Mark In progress to claim it or Mark Fixed with the commit.')),
+  ] },
   { id: 'simple-mode-2026-12-12', date: '2026-12-12', title: 'Simple mode', entries: [
     gap(e('SIMPLE-01', 'new', 'Simple mode: chat and tabs', 'Switch between Simple and Full in the top bar, or press Ctrl+Shift+M. Simple puts Skedy\'s chat on the left and the project\'s pipeline with its Gantt and report tabs on the right; Open in Full mode opens the full app. A levelling Skedy or Run proposes waits for Apply, with Side by side to compare both plans and Undo after.',
       t('gantt', 'simple-switch', 'Simple or Full: the Simple side gives you the chat and tabs.'),

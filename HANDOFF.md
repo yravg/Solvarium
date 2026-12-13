@@ -277,3 +277,10 @@ A post every day, built in a Sunday batch by an agent team (strategist, builders
 - Built: the board "E · Simple mode tab" (Solvarium variant) ported verbatim by `tools/simple-e/port.mjs` (adapted from Clausarium's), on the read-only sample "Riverside Depot (canvas sample)" (`?simple=sample`, project chip, Projects page, real-data Simple top bar). Gantt and S-curve tabs show the real views; Reset and Your projects work; exports PDF / .xlsx / one-file page.
 - Verified: test-simple-mode-e 213/0 (board vs app, 1440 + 1024), visual 0 diffs, deep-colours 11,438 element-states 0 differ, test:simple-mode 53, test-simple-mode-ui 94, fast gate 407/409 (engine-rs, plg-schema red as on main), build. Detail and inventory: docs/handoff/simple-mode.md.
 - Open: owner preview check; stage 2 (real data) not started.
+
+## 2026-12-13 — shared People & Access and Feedback inbox (EXT-009, owner option A)
+
+- F205 People & Access and F204 Feedback inbox mount the pinned yravg-extensions panels (885266652); the Rust server and its Node twin answer the shared admin routes from the accounts database; New passcode is server-made, shown once, never logged; feedback speaks the shared states with the stored values unchanged.
+- Verified: cargo test 257/0, clippy + fmt clean, parity 1494 steps 0 failed, 99 shared cases on JS and Rust, browser proof 27/27 at 1440x900 with a real API, security scan 0 critical / high.
+- Open: security scan before any public link, per-member AI + log CSV as extra tabs, hidden parts not applied yet, CI token for the private pin, three changes for yravg-extensions. All in docs/handoff/shared-access-feedback.md.
+

@@ -180,6 +180,7 @@
     "test:p6-dates": "node scripts/test-p6-dates.mjs",
     "test:p6-wiring": "node scripts/test-p6-wiring.mjs",
     "test:p6-golden": "node scripts/test-p6-golden.mjs",
+    "test:p6-parity-gaps": "node scripts/test-p6-parity-gaps.mjs",
     "test:gantt-layers": "node scripts/test-gantt-layers.mjs",
     "test:gantt-selfields": "node scripts/test-gantt-selfields.mjs",
     "test:spider-fields-golden": "node scripts/test-spider-fields-golden.mjs",
@@ -431,7 +432,8 @@
     "test:simple-real-ui": "node scripts/test-simple-real-ui.mjs",
     "test:phone-cards-ui": "node scripts/test-phone-cards-ui.mjs",
     "test:people-access": "node scripts/test-people-access.mjs",
-    "test:people-access-ui": "node scripts/test-people-access-ui.mjs",
+    "test:people-access-ui": "node scripts/test-shared-access-ui.mjs",
+    "test:shared-access": "node --no-warnings scripts/test-shared-access.mjs",
     "test:skill-groups": "node scripts/test-skill-groups.mjs",
     "test:ws-pipeline": "node scripts/test-ws-pipeline.mjs",
     "test:skills-server": "node scripts/test-skills-server.mjs",
@@ -846,6 +848,7 @@
     "test:help-e4-options": "node scripts/test-help-e4-options.mjs"
   },
   "dependencies": {
+    "@yravg/extensions": "github:yravg/yravg-extensions#885266652a9901a04b71f3938ae684901c7d7268",
     "fflate": "^0.8.3",
     "pg": "^8.23.1",
     "react": "^18.3.1",
