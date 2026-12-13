@@ -3,7 +3,10 @@
 //
 //   POST  /api/feedback                 { text, orgId?, screen?, url?, context?, pins? } -> { id, orgId, status, createdAt }
 //   GET   /api/feedback?org=&status=&page=&limit=           -> { rows, total, page, limit }
-//   PATCH /api/feedback/:id             { status }          -> the row
+//   PATCH /api/feedback/:id             { status, note?, commit?, by? } -> the row
+//
+// Statuses (EXT-009): the API speaks the shared inbox states of yravg-feedback-core (open, in_progress, fixed, wont_fix); the database
+// keeps open / triaged / done / wontfix (migration 049 changes no row) and the old names are still accepted on the way in.
 //   GET   /api/feedback/export?org=&status=&format=csv|json -> a download (at most 5000 rows)
 //
 // Who: anyone signed in sends (20 notes an hour). A server admin (SCHEDMATE_ADMIN_EMAILS) reads every note; the owner of an organisation
@@ -12,12 +15,18 @@
 // pair whose key looks like a secret; context and pins are rebuilt from known fields only.
 import { randomBytes } from 'node:crypto';
 import { HttpError } from './auth.mjs';
+import { STATUSES as SHARED, validCommit } from '../app/node_modules/@yravg/extensions/js/feedback/rules.js';
 
 const RATE = [20, 3600e3], EXPORT_MAX = 5000;
 const STATUSES = ['open', 'triaged', 'done', 'wontfix'], INTENTS = ['wrong', 'missing', 'unclear', 'idea'];
+const TO_API = { open: 'open', triaged: 'in_progress', done: 'fixed', wontfix: 'wont_fix' };
+const TO_DB = Object.fromEntries(Object.entries(TO_API).map(([k, v]) => [v, k]));
+/** the stored status for an API or legacy name, or null */
+export const dbStatus = (s) => (SHARED.includes(s) ? TO_DB[s] : STATUSES.includes(s) ? s : null);
+const MSG_STATUS = 'status must be open, in_progress, fixed or wont_fix.', MAX_LINE = 600;
 const SECRET = /token|secret|pass|key|session|auth|code|sig/i;
 const SCREEN = /^F\d{1,4}$/;
-const COLUMNS = 'f.id, f.org_id, f.body, f.screen, f.url, f.context_json, f.pins_json, f.status, f.created_at, f.updated_at, u.name, u.email';
+const COLUMNS = 'f.id, f.org_id, f.body, f.screen, f.url, f.context_json, f.pins_json, f.status, f.status_note, f.fix_commit, f.status_by, f.created_at, f.updated_at, u.name, u.email';
 const str = (v) => (typeof v === 'string' ? v : '');
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
@@ -81,8 +90,8 @@ const pinsText = (t) => (Array.isArray(parseOr(t, null)) ? parseOr(t, null) : []
 
 const rowOf = (r) => ({
   id: r.id, orgId: r.org_id == null ? null : Number(r.org_id), author: r.name || '', email: r.email || '', text: r.body,
-  screen: r.screen, url: r.url, context: parseOr(r.context_json, {}), pins: parseOr(r.pins_json, []), status: r.status,
-  createdAt: r.created_at, updatedAt: r.updated_at,
+  screen: r.screen, url: r.url, context: parseOr(r.context_json, {}), pins: parseOr(r.pins_json, []), status: TO_API[r.status] || r.status,
+  note: r.status_note || '', commit: r.fix_commit || '', by: r.status_by || '', createdAt: r.created_at, updatedAt: r.updated_at,
 });
 
 export function createFeedback({ db, auth, admins = [], now = () => Date.now() }) {
@@ -106,10 +115,10 @@ export function createFeedback({ db, auth, admins = [], now = () => Date.now() }
     return org;
   };
   const filter = (org, status) => {
-    if (status && !STATUSES.includes(status)) throw new HttpError(400, 'status must be open, triaged, done or wontfix.');
+    if (status && !dbStatus(status)) throw new HttpError(400, MSG_STATUS);
     const w = ['1 = 1'], p = [];
     if (org != null) { w.push('f.org_id = ?'); p.push(Number(org)); }
-    if (status) { w.push('f.status = ?'); p.push(status); }
+    if (status) { w.push('f.status = ?'); p.push(dbStatus(status)); }
     return [w.join(' AND '), p];
   };
   const select = (wh, p, limit, offset) => db.all(`SELECT ${COLUMNS} FROM feedback f LEFT JOIN users u ON u.id = f.user_id WHERE ${wh} ORDER BY f.created_at DESC, f.id DESC LIMIT ? OFFSET ?`, ...p, limit, offset);
@@ -146,12 +155,16 @@ export function createFeedback({ db, auth, admins = [], now = () => Date.now() }
     },
     async setStatus(user, id, body) {
       signedIn(user);
-      const status = str(obj(body).status);
-      if (!STATUSES.includes(status)) throw new HttpError(400, 'status must be open, triaged, done or wontfix.');
+      const b = obj(body), status = dbStatus(str(b.status));
+      if (!status) throw new HttpError(400, MSG_STATUS);
+      const note = str(b.note).trim(), commit = str(b.commit).trim(), by = str(b.by).trim();
+      if (note.length > MAX_LINE) throw new HttpError(400, 'note may have at most 600 characters.');
+      if (!validCommit(commit)) throw new HttpError(400, 'commit must be empty or 7 to 40 hex characters.');
+      if (by.length > 80) throw new HttpError(400, 'by may have at most 80 characters.');
       const r = await byId(id);
       if (!r) throw new HttpError(404, 'Not found.');
       await reader(user, r.org_id == null ? '' : String(r.org_id), true);
-      await db.run('UPDATE feedback SET status = ?, updated_at = ? WHERE id = ?', status, iso(), id);
+      await db.run('UPDATE feedback SET status = ?, status_note = ?, fix_commit = ?, status_by = ?, updated_at = ? WHERE id = ?', status, note, commit, by || String(user.email || ''), iso(), id);
       return rowOf(await byId(id));
     },
     async exportFile(user, q) {
@@ -163,7 +176,7 @@ export function createFeedback({ db, auth, admins = [], now = () => Date.now() }
       const rows = await select(wh, p, EXPORT_MAX, 0);
       if (format === 'json') return { file: { name: 'solvarium-feedback.json', type: 'application/json; charset=utf-8', bytes: JSON.stringify({ rows: rows.map(rowOf) }) } };
       const head = ['id', 'status', 'created_at', 'updated_at', 'org_id', 'author', 'email', 'screen', 'url', 'text', 'pins'];
-      const lines = [head.join(','), ...rows.map(r => [r.id, r.status, r.created_at, r.updated_at, r.org_id == null ? '' : Number(r.org_id), r.name || '', r.email || '', r.screen, r.url, r.body, pinsText(r.pins_json)].map(csvCell).join(','))];
+      const lines = [head.join(','), ...rows.map(r => [r.id, TO_API[r.status] || r.status, r.created_at, r.updated_at, r.org_id == null ? '' : Number(r.org_id), r.name || '', r.email || '', r.screen, r.url, r.body, pinsText(r.pins_json)].map(csvCell).join(','))];
       return { file: { name: 'solvarium-feedback.csv', type: 'text/csv; charset=utf-8', bytes: lines.join('\r\n') + '\r\n' } };
     },
   };

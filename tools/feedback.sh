@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # F204 feedback inbox for any agent or shell (Claude Code, Cursor, Codex, Hermes, OpenCode). Reads and writes the API
 # (engine-rs/crates/solvarium-server/src/feedback.rs, Node twin server/feedback.mjs) as a signed-in organisation owner or server admin.
-#   bash tools/feedback.sh list [open|triaged|done|wontfix|all] [page]   newest first (default: open)
+#   bash tools/feedback.sh list [open|in_progress|fixed|wont_fix|all] [page]   newest first (default: open)
 #   bash tools/feedback.sh show <FB-id>                                  one note as Markdown (paste it into any agent)
 #   bash tools/feedback.sh next                                          the oldest open note as Markdown (for a worker loop)
-#   bash tools/feedback.sh status <FB-id> <open|triaged|done|wontfix>    set the status
+#   bash tools/feedback.sh status <FB-id> <open|in_progress|fixed|wont_fix>  set the status (old names triaged/done/wontfix work too)
+#   bash tools/feedback.sh claim <FB-id> "<agent name>"                     in progress, by that agent (shared inbox, EXT-009)
+#   bash tools/feedback.sh fixed <FB-id> <commit> "<what changed>"          fixed, with the commit and a note
 #   bash tools/feedback.sh export [csv|json]                             the export file to stdout
 # Env: SOLV_API (default http://127.0.0.1:33034), SOLV_SESSION (the sm_session cookie value of an owner or admin; required, never
 # printed: it reaches curl on stdin, not on the command line), SOLV_ORG (organisation id; empty = every note, server admins only).
@@ -79,11 +81,18 @@ json.dump({"rows":[d["rows"][-1]]}, sys.stdout)'); printf '%s' "$sel" | python3 
   status)
     id="${1:?FB-id}"; st="${2:?open|triaged|done|wontfix}"
     case "$id" in FB-[0-9a-f]*) ;; *) echo "not a feedback id: $id" >&2; exit 2 ;; esac
-    case "$st" in open|triaged|done|wontfix) ;; *) echo "status must be open, triaged, done or wontfix" >&2; exit 2 ;; esac
+    case "$st" in open|in_progress|fixed|wont_fix|triaged|done|wontfix) ;; *) echo "status must be open, in_progress, fixed or wont_fix" >&2; exit 2 ;; esac
     out=$(api PATCH "/api/feedback/$id" "{\"status\":\"$st\"}"); printf '%s' "$out" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["id"], "->", d["status"])'
+    ;;
+  claim|fixed)
+    id="${1:?FB-id}"
+    case "$id" in FB-[0-9a-f]*) ;; *) echo "not a feedback id: $id" >&2; exit 2 ;; esac
+    if [ "$cmd" = claim ]; then body=$(python3 -c 'import json,sys; print(json.dumps({"status":"in_progress","by":sys.argv[1],"note":"claimed"}))' "${2:?agent name}")
+    else body=$(python3 -c 'import json,sys; print(json.dumps({"status":"fixed","commit":sys.argv[1],"note":sys.argv[2]}))' "${2:?commit}" "${3:-}"); fi
+    out=$(api PATCH "/api/feedback/$id" "$body"); printf '%s' "$out" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["id"], "->", d["status"], d.get("by",""), d.get("commit",""))'
     ;;
   export)
     out=$(api GET "/api/feedback/export?$(q "org=$ORG" "format=${1:-csv}")"); printf '%s' "$out"
     ;;
-  *) sed -n '2,11p' "$0"; exit 2 ;;
+  *) sed -n '2,13p' "$0"; exit 2 ;;
 esac

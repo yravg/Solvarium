@@ -127,7 +127,7 @@ async fn health_and_auth_config_byte_equal() {
         200
     );
     let c = call(&app, "GET", "/api/auth/config", &[], vec![]).await;
-    assert_eq!(c.body, r#"{"google":false}"#);
+    assert_eq!(c.body, r#"{"google":false,"mail":false}"#);
     let google = app_with(Config {
         google: true,
         production: true,
@@ -135,7 +135,7 @@ async fn health_and_auth_config_byte_equal() {
     })
     .await;
     let g = call(&google, "GET", "/api/auth/config", &[], vec![]).await;
-    assert_eq!(g.body, r#"{"google":true}"#);
+    assert_eq!(g.body, r#"{"google":true,"mail":false}"#);
     assert_eq!(
         g.header("strict-transport-security"),
         Some("max-age=31536000; includeSubDomains")
