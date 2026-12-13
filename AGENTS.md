@@ -34,5 +34,6 @@ Aside write defects (13 Dec 2026 live write test: LD milestone / Setup save, sta
 
 Simple mode (board E stage 1 + 2, Pipeline F207, Now vs Levelled F208): merged to main as bfa14159f (PR #38); production deploy blocked by the private yravg-extensions dependency, read `docs/handoff/simple-mode.md`.
 Fast gate on main (2026-12-13): `docs/handoff/fix-main-gate.md` (red suites fixed on yravg/fix-failing-test-suites, PR #39; Node 24 pinned by owner decision).
+Aside review defects (Home start tiles, browser Back, My activities; branch `fix/aside-review-defects`): read `docs/handoff/aside-review-defects.md`.
 
 Home product loop (chat answers, Simple density, phone): read `docs/handoff/home-product-loop.md` first (continue prompt at the top). Older Home chrome notes: `docs/handoff/home-opendesign.md`. Full rules: `CLAUDE.md`; state: `STATE.md`.
