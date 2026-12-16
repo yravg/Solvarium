@@ -29,17 +29,17 @@ export const PALETTE_P6_CLASSIC = Object.freeze({ normal: '#167A35', critical: '
 export const LINE_P6_CLASSIC = Object.freeze({ dataDate: '#1D5BB8', rootRow: '#1B3B6F', rootInk: '#FFFFFF', baselineEdge: '#8A6500', link: '#1E3A5F', linkCrit: '#C81E1E', weekend: '#EEF1F5', selBg: '#D2E4F8', selInk: '#0F2342', dash: false });
 export const isP6ClassicActive = (mode, headerSkin, ganttSkin, simpleOn = false) => mode === 'p6' && !simpleOn && (ganttSkin || headerSkin || 'classic') !== 'modern';
 export const GANTT_THEME_PRESETS = Object.freeze([
-  { id: 'p6-default', label: 'Classic Default', paper: '#FFFFFF', ink: '#171717', palette: PALETTE_P6_CLASSIC, line: LINE_P6_CLASSIC },
-  { id: 'print-hc', label: 'High Contrast Print', paper: '#FFFFFF', ink: '#000000',
+  { id: 'p6-default', label: 'Classic Default', shortLabel: 'Classic', paper: '#FFFFFF', ink: '#171717', palette: PALETTE_P6_CLASSIC, line: LINE_P6_CLASSIC },
+  { id: 'print-hc', label: 'High Contrast Print', shortLabel: 'Print HC', paper: '#FFFFFF', ink: '#000000',
     palette: Object.freeze({ normal: '#0F5132', critical: '#A60000', group: '#000000', root: '#000000', hammock: '#0B3D91', baseline: '#D97706', actual: '#0B3D91', resource: '#111111' }),
     line: Object.freeze({ dataDate: '#0B3D91', rootRow: '#1B3B6F', rootInk: '#FFFFFF', baselineEdge: '#4D3300', link: '#111111', linkCrit: '#A60000', weekend: '#E5E7EB', selBg: '#D2E4F8', selInk: '#0F2342', dash: false }) },
-  { id: 'ocean', label: 'Ocean Blue / Executive', paper: '#F4F9FD', ink: '#0B2545',
+  { id: 'ocean', label: 'Ocean Blue / Executive', shortLabel: 'Ocean', paper: '#F4F9FD', ink: '#0B2545',
     palette: Object.freeze({ normal: '#0E6BA8', critical: '#B91C1C', group: '#0B2545', root: '#0B2545', hammock: '#0A3D62', baseline: '#D97706', actual: '#0A3D62', resource: '#0E6BA8' }),
     line: Object.freeze({ dataDate: '#0369A1', rootRow: '#1B3B6F', rootInk: '#FFFFFF', baselineEdge: '#92400E', link: '#0A3D62', linkCrit: '#B91C1C', weekend: '#E4F0FA', selBg: '#D2E4F8', selInk: '#0F2342', dash: false }) },
-  { id: 'sand', label: 'Warm Sand / Contractor', paper: '#FCF9F2', ink: '#3B2A1A',
+  { id: 'sand', label: 'Warm Sand / Contractor', shortLabel: 'Sand', paper: '#FCF9F2', ink: '#3B2A1A',
     palette: Object.freeze({ normal: '#2D6A4F', critical: '#B83B1D', group: '#3B2A1A', root: '#3B2A1A', hammock: '#5C4033', baseline: '#C2850C', actual: '#5C4033', resource: '#2D6A4F' }),
     line: Object.freeze({ dataDate: '#9A3412', rootRow: '#1B3B6F', rootInk: '#FFFFFF', baselineEdge: '#7A5200', link: '#5C4033', linkCrit: '#B83B1D', weekend: '#F3ECE0', selBg: '#D2E4F8', selInk: '#0F2342', dash: false }) },
-  { id: 'dark-slate', label: 'Dark Slate', paper: '#0F172A', ink: '#E2E8F0',
+  { id: 'dark-slate', label: 'Dark Slate', shortLabel: 'Dark Slate', paper: '#0F172A', ink: '#E2E8F0',
     palette: Object.freeze({ normal: '#22C55E', critical: '#F87171', group: '#E2E8F0', root: '#E2E8F0', hammock: '#60A5FA', baseline: '#FACC15', actual: '#60A5FA', resource: '#38BDF8' }),
     line: Object.freeze({ dataDate: '#38BDF8', rootRow: '#1B3B6F', rootInk: '#FFFFFF', baselineEdge: '#FEF08A', link: '#93C5FD', linkCrit: '#F87171', weekend: '#1E293B', selBg: '#D2E4F8', selInk: '#0F2342', dash: false }) },
 ]);

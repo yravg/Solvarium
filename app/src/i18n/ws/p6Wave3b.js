@@ -129,6 +129,7 @@ const EN = {
   'ws.p6c.classic': 'Classic',
   'ws.p6c.classic_full': 'Classic Schedule',
   'ws.p6c.modern': 'Modern Solvarium',
+  'ws.p6c.modern_short': 'Modern',
   'ws.p6c.theme': 'Theme',
   'ws.p6c.sec_skin': 'Skin',
   'ws.p6c.sec_theme': 'Gantt Theme',
