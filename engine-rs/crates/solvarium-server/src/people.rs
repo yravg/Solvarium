@@ -10,7 +10,7 @@
 //!   GET /api/admin/access-log/export?org=&format=csv|json -> a download (at most 5000 rows)
 //!
 //! Who: the owner of the organisation, or a server admin. A non-member gets 404, another member 403. The log keeps 90 days
-//! (owner decision D5). [`before`] refuses a member's AI call (403 `ai_member_denied` / `ai_provider_denied`); [`note`] logs
+//! (owner decision D5). `before` refuses a member's AI call (403 `ai_member_denied` / `ai_provider_denied`); `note` logs
 //! the sign-ins, failed sign-ins, invites, role changes, deactivations and grants after the route answered.
 
 use crate::auth::{Auth, User, num};

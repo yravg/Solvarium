@@ -146,8 +146,9 @@ console.log('Settings › AI Provider Accounts (was the Models tab)');
   const view = src('views/settings/providers.jsx'), chat = (src('state/agentChat.js') + src('state/agentChatTurns.js')), en = src('i18n/en.js'), id = src('i18n/id.js');
   for (const s of ["data-testid={'model-keystore-' + p.id}", "data-testid={'model-forget-' + p.id}", "p.storedIn === 'browser'", '<select className="s-sl"', "onSave({ keyStore:"])
     ok(view.includes(s), 'Settings › AI Provider Accounts: ' + s);
-  for (const s of ['keyStore: p.keyStore', 'p.keyStore].join', 'forget: true'])
+  for (const s of ['keyStore: p.keyStore', 'forget: true'])
     ok(chat.includes(s), 'agentModels card props: ' + s);
+  ok(/rev: \[[^\]]*\bp\.keyStore\b[^\]]*\]\.join/.test(chat), 'agentModels card props: the card rev changes with p.keyStore');
   for (const k of ['models.key_remember', 'models.key_session', 'models.key_forget', 'models.key_forget_tip', 'models.key_stored_session', 'models.key_keep_tip'])
     ok(en.includes("'" + k + "'") && id.includes("'" + k + "'"), 'EN and ID string ' + k);
 }

@@ -160,7 +160,7 @@ console.log('— 8. Gantt table: P6 Start / P6 Finish / delta, on by default —
   const app = mkApp(project, { links: false }), v = gv(app);
   const keys = v.gtHeadCols.map(c => c.k);
   ok(keys.includes('p6s') && keys.includes('p6f') && keys.includes('p6d'), 'default: the table has P6 Start, P6 Finish and the delta column');
-  ok(keys.indexOf('p6s') > keys.indexOf('fd') && keys.indexOf('p6d') === keys.indexOf('chg') - 1, 'placed after the engine dates, before Change');
+  ok(keys.indexOf('p6s') > keys.indexOf('fd') && keys.indexOf('p6d') === (keys.includes('chg') ? keys.indexOf('chg') : keys.length) - 1, 'placed after the engine dates, before Change (shown with a change baseline only)');
   ok(v.gtHeadCols.filter(c => /^p6/.test(c.k)).every(c => c.hideable), 'the P6 columns are hideable from the header menu');
   ok(v.gtP6Toggle && v.gtP6Toggle.on === true && v.gtP6Toggle.label === 'P6 dates', 'toolbar toggle shows, pressed');
   ok(v.gtP6Cols.length === 3 && v.gtTableW === v.gtHeadCols.reduce((t, c) => t + c.w, 0), 'table width is the sum of its columns (P6 columns counted)');
@@ -177,6 +177,8 @@ console.log('— 8. Gantt table: P6 Start / P6 Finish / delta, on by default —
   const m = v.gtBuildModel();
   ok(m.cols.some(c => c.label === 'P6 Start') && m.rows.find(x => x.cells[0] === 'HOOKUP').cells.includes('08-Jan-25 15:00'), 'Gantt table export (CSV / XLSX) carries the P6 columns that are on screen');
   ok(m.rows.every(x => x.cells.length === m.cols.length), 'every exported row has one cell per column');
+  { const ac = mkApp(project, { links: false }); ac.changeBaseline = { byId: {} }; const vc = gv(ac), mc = vc.gtBuildModel(), kc = vc.gtHeadCols.map(c => c.k);
+    ok(kc.indexOf('p6d') === kc.indexOf('chg') - 1 && mc.rows.every(x => x.cells.length === mc.cols.length), 'with a change baseline: Change follows the P6 columns, one cell per column'); }
   // display unit
   const app2 = mkApp(project, { links: false }); app2.state.an = { parity: { display: 'd' } };
   const r2 = gv(app2).gtRows.find(x => x.aid === 'HOOKUP');

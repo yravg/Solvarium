@@ -7,6 +7,7 @@
 // days, 70 % target = 23.046 d). It then gives 69.7 % at 23.0 d and 81.3 % at 25.0 d against Spider's 71.6 % and 80 %. The published
 // points are mutually inconsistent (70 % at 23.046 d but 71.6 % at 23.0 d), so no non-decreasing curve reproduces all three.
 // Pure functions, no state, no randomness.
+import { exp, log } from '../../util/fdlibm.js';
 
 export const MODELS = ['spider', 'tri', 'pert', 'uniform'];
 export const MODEL_LABELS = { spider: 'Spider-calibrated', tri: 'Triangle', pert: 'PERT-beta', uniform: 'Uniform', lognormal: 'Lognormal' };
@@ -28,9 +29,9 @@ export const A20_REFERENCE = { target: 23.046, at: { 23: 0.716, 25: 0.8 }, atPoi
 const lgamma = (z) => {
   const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
   let y = z, x = z, s = 1.000000000190015;
-  const tmp = x + 5.5 - (x + 0.5) * Math.log(x + 5.5);
+  const tmp = x + 5.5 - (x + 0.5) * log(x + 5.5);
   for (let j = 0; j < 6; j++) s += c[j] / ++y;
-  return -tmp + Math.log((2.5066282746310005 * s) / x);
+  return -tmp + log((2.5066282746310005 * s) / x);
 };
 const betacf = (a, b, x) => {
   const TINY = 1e-300;
@@ -56,7 +57,7 @@ const betacf = (a, b, x) => {
 const betaI = (a, b, x) => {
   if (x <= 0) return 0;
   if (x >= 1) return 1;
-  const bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+  const bt = exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * log(x) + b * log(1 - x));
   return x < (a + 1) / (a + b + 2) ? (bt * betacf(a, b, x)) / a : 1 - (bt * betacf(b, a, 1 - x)) / b;
 };
 const pertAB = ({ o, ml, p }) => [1 + (4 * (ml - o)) / (p - o), 1 + (4 * (p - ml)) / (p - o)];

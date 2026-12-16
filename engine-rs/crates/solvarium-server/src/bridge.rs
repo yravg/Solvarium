@@ -30,7 +30,7 @@ use tokio::process::{Child, ChildStdin, ChildStdout, Command};
 use tokio::sync::Mutex as AsyncMutex;
 
 /// Current bridge version (matches `BRIDGE_VERSION` in `server/bridge/core.mjs`).
-pub const BRIDGE_VERSION: &str = "1.6.0";
+pub const BRIDGE_VERSION: &str = "1.7.0";
 /// Default HTTP port (matches `DEFAULT_PORT` in `server/bridge/http.mjs`).
 pub const DEFAULT_PORT: u16 = 55190;
 

@@ -35,6 +35,7 @@ import { xlgBookGolden } from './golden-xlg-book.mjs';
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'engine-rs', 'golden');
 const check = process.argv.includes('--check');
+if (process.versions.node.split('.')[0] !== '24') { console.error(`gen-engine-golden: the golden files are made on Node 24 (.nvmrc, as CI), this is Node ${process.versions.node}; run nvm use or npx -y node@24`); process.exit(2); }
 
 // ---- RNG: first 64 outputs per seed (seeds outside u32 show JavaScript's `seed >>> 0`)
 const SEEDS = [0, 1, 2, 7, 42, 227, 12345, 0x6D2B79F5, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFF, -1, -12345];
