@@ -106,19 +106,18 @@ try {
   await pg.keyboard.press('Alt+1');
   ok(await pg.locator(T('nav-panel')).count() === 1, 'Alt+1 opens it again');
 
-  // auto-hide: unpin slides the navigator over the main view; an outside click or Esc hides it; pinned docks it
+  // auto-hide: unpinned still flex-pushes (never overlay) and hides on outside click or Esc; pinned stays open
   const cw = async () => (await pg.locator('.ws-center').boundingBox()).width;
-  const wPinned = await cw();
-  await pg.click(T('nav-pin'));
-  ok(await pg.getAttribute(T('nav-panel'), 'data-pinned') === '0' && await cw() > wPinned + 200, 'unpinned: the navigator floats over the main view, which takes its full width back (' + Math.round(wPinned) + ' to ' + Math.round(await cw()) + ' px)');
+  const wOpen = await cw();
+  ok(await pg.getAttribute(T('nav-panel'), 'data-pinned') === '0', 'opens unpinned by default');
   await pg.mouse.click(900, 600); await pg.waitForTimeout(150);
-  ok(await pg.locator(T('nav-panel')).count() === 0, 'an outside click hides it');
+  ok(await pg.locator(T('nav-panel')).count() === 0 && await cw() > wOpen + 200, 'an outside click hides unpinned navigator and returns full center width');
   await pg.click(T('ws-rail-nav')); await pg.waitForSelector(T('nav-panel'));
   ok(await pg.getAttribute(T('nav-panel'), 'data-pinned') === '0', 'the choice is remembered: it opens unpinned again');
   await pg.keyboard.press('Escape'); await pg.waitForTimeout(100);
   ok(await pg.locator(T('nav-panel')).count() === 0, 'Esc hides it');
   await pg.click(T('ws-rail-nav')); await pg.click(T('nav-pin'));
-  ok(await pg.getAttribute(T('nav-panel'), 'data-pinned') === '1' && Math.abs(await cw() - wPinned) < 3, 'pinned again: docked, the main view gives the space back');
+  ok(await pg.getAttribute(T('nav-panel'), 'data-pinned') === '1' && Math.abs(await cw() - wOpen) < 3, 'pinned: docked, stays flex-push');
 
   // ---------------- U03: flyout, reorder, hide ----------------
   await pg.keyboard.press('Alt+3');

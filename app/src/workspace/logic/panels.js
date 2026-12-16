@@ -28,7 +28,7 @@ export const PANE_W = { filters: 290, display: 280, props: 270, why: 280, notes:
 export const paneW = (s, k) => (s.pw && s.pw[k]) || PANE_W[k] || s.w;
 
 export const DEFAULTS = Object.freeze({
-  nav: { open: false, folded: false, pinned: true, tab: 'wbs', w: 240 },
+  nav: { open: false, folded: false, pinned: false, tab: 'wbs', w: 240 },
   insp: { open: false, pinned: false, pinId: '', folded: false, tab: 'props', w: 288, byView: {}, panes: ['props'], fold: [], pw: {}, tabbed: true },
   bottom: { open: false, tab: 'report', h: 250, max: false, hidden: [], byView: {}, follow: { row: true, cursor: true }, display: DEFAULT_DISPLAY.slice(), panelBy: {}, p6: { tab: 'general', mode: 'details', display: DEFAULT_DISPLAY.slice() }, away: false, pages: [] },
   rail: { hidden: [], order: [], groups: false },
@@ -149,7 +149,7 @@ export function sanitize(raw) {
   const r = raw && typeof raw === 'object' ? raw : {}, d = DEFAULTS;
   const n = r.nav || {}, i = r.insp || {}, b = r.bottom || {}, rl = r.rail || {}, h = r.header || {}, a = r.activity || {};
   return {
-    nav: { open: !!n.open, folded: !!n.folded, pinned: n.pinned !== false, tab: oneOf(n.tab, NAV_TABS, d.nav.tab), w: num(n.w, NAV_W[0], NAV_W[1], d.nav.w) },
+    nav: { open: !!n.open, folded: !!n.folded, pinned: !!n.pinned, tab: oneOf(n.tab, NAV_TABS, d.nav.tab), w: num(n.w, NAV_W[0], NAV_W[1], d.nav.w) },
     insp: { open: !!i.open, pinned: !!i.pinned, pinId: typeof i.pinId === 'string' ? i.pinId.slice(0, 64) : '', folded: !!i.folded, tab: oneOf(i.tab, INSP_PANES, d.insp.tab), w: num(i.w, INSP_W[0], INSP_W[1], d.insp.w), byView: byView(i.byView, INSP_PANES), tabbed: i.tabbed !== false, ...inspPanes(i) },
     bottom: bottomOf(b, d),
     rail: { hidden: strs(rl.hidden), order: strs(rl.order), groups: !!rl.groups },

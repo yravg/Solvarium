@@ -11894,7 +11894,7 @@
       "defaults": {
         "open": false,
         "folded": false,
-        "pinned": true,
+        "pinned": false,
         "tab": "wbs",
         "w": 240
       },
@@ -38745,7 +38745,7 @@
         "defaults": {
           "open": false,
           "folded": false,
-          "pinned": true,
+          "pinned": false,
           "tab": "wbs",
           "w": 240
         },
