@@ -1,12 +1,17 @@
-// Team Chat page (ADR 0010, ADR 0011): sprint S0 empty shell of the tenth header group; reads no project, sends nothing, stays out of server/chat/.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
+import { EmptyState, StatusPill } from '../../design/ui';
 
 export default function TeamChatWindow() {
   return (
-    <div data-testid="teamchat-page" role="region" aria-label={tr('ws.tc.page')}>
-      <h1 data-testid="teamchat-title" style={{ font: '600 18px/1.3 var(--font-sans)', color: 'var(--text)', margin: '8px 0' }}>{tr('ws.tc.title')}</h1>
-      <p data-testid="teamchat-empty" style={{ margin: 0, maxWidth: 460, color: 'var(--muted)', font: '400 13px/1.5 var(--font-sans)' }}>{tr('ws.tc.empty')}</p>
+    <div data-testid="teamchat-page" role="region" aria-label={tr('ws.tc.page')} style={{ display: 'grid', gap: 12, padding: 16, maxWidth: 680 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <h1 data-testid="teamchat-title" style={{ margin: 0, color: 'var(--text)', fontFamily: 'var(--font-sans)', fontWeight: 600 }}>{tr('ws.tc.title')}</h1>
+        <StatusPill tone="none" dot={false} testid="teamchat-coming-soon">{tr('ws.tc.coming_soon')}</StatusPill>
+      </div>
+      <EmptyState title={tr('ws.tc.coming_soon_title')} body={tr('ws.tc.empty')} testid="teamchat-empty">
+        <div style={{ color: 'var(--muted)', maxWidth: 460 }}>{tr('ws.tc.planned')}</div>
+      </EmptyState>
     </div>
   );
 }

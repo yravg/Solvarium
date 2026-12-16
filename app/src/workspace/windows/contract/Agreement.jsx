@@ -44,7 +44,7 @@ function Empty({ ctx }) {
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
           <button type="button" className="btn primary" disabled={!formId} data-testid="ct-create" title={k('create_tip')} onClick={() => run(ctx, makeAgreement({ packId: pack, formId, sample: false }), k('create_label'), setErr)}>{k('create')}</button>
-          <button type="button" className="btn" data-testid="ct-sample" title={k('sample_tip')} onClick={() => run(ctx, makeAgreement({ packId: pack, formId }), k('sample_label'), setErr)}>{k('sample')}</button>
+          <button type="button" className="btn" data-testid="ct-sample" title={k('sample_tip')} onClick={() => run(ctx, makeAgreement({ packId: pack, formId, ...(ctx.seedOpts || {}) }), k('sample_label'), setErr)}>{k('sample')}</button>
         </div>
         {readOnly && <div style={note} data-testid="ct-readonly">{k('readonly')}</div>}
         {err && <div role="alert" style={{ ...note, color: 'var(--bad-ink)' }} data-testid="ct-error">{err}</div>}

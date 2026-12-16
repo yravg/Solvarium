@@ -5,11 +5,10 @@ import { tr, useLocale, setLocale, LOCALES, isFallback, loadError, isDraft } fro
 
 const draftOf = l => (isDraft(l.code) ? ' · ' + tr('shell.draft_translation') : '');
 
-export function DraftBadge({ code }) {
-  return isDraft(code) ? <span className="tag warn" data-testid={'lang-draft-' + code} title={tr('shell.draft_title')}>{tr('shell.draft_translation')}</span> : null;
+export function DraftBadge({ code, short }) {
+  return isDraft(code) ? <span className="tag warn" data-testid={'lang-draft-' + code} title={tr('shell.draft_title')}>{tr(short ? 'shell.draft_badge' : 'shell.draft_translation')}</span> : null;
 }
 
-// Compact select: the header and the analysis sub-strip.
 export function LangPick({ testid = 'lang-pick' }) {
   const loc = useLocale();
   return (
@@ -24,18 +23,23 @@ export function LangPick({ testid = 'lang-pick' }) {
   );
 }
 
-// Settings panel: the full list, one row per language with its draft badge.
 export function LangSettings() {
   const loc = useLocale();
+  const reviewed = LOCALES.filter(l => !isDraft(l.code));
+  const drafts = LOCALES.filter(l => isDraft(l.code));
+  const row = (l) => (
+    <button key={l.code} type="button" className={'export-item' + (l.code === loc ? ' on' : '')} data-testid={'settings-lang-' + l.code} onClick={() => setLocale(l.code)}
+      style={{ display: 'flex', alignItems: 'center', gap: 8 }} aria-pressed={l.code === loc ? 'true' : 'false'}>
+      <span lang={l.code} dir={l.rtl ? 'rtl' : 'ltr'} style={{ flexGrow: 1 }}>{l.name}</span><DraftBadge code={l.code} short />
+    </button>
+  );
   return (
     <div data-testid="settings-language" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <div className="menu-hd">{tr('shell.language')}</div>
-      {LOCALES.map(l => (
-        <button key={l.code} type="button" className={'export-item' + (l.code === loc ? ' on' : '')} data-testid={'settings-lang-' + l.code} onClick={() => setLocale(l.code)}
-          style={{ display: 'flex', alignItems: 'center', gap: 8 }} aria-pressed={l.code === loc ? 'true' : 'false'}>
-          <span lang={l.code} dir={l.rtl ? 'rtl' : 'ltr'} style={{ flexGrow: 1 }}>{l.name}</span><DraftBadge code={l.code} />
-        </button>
-      ))}
+      <div data-testid="lang-reviewed-summary" style={{ color: 'var(--ink-muted)', padding: '2px 10px 4px', lineHeight: 1.4 }}>{tr('shell.lang_reviewed_note', { reviewed: reviewed.length, drafts: drafts.length })}</div>
+      {reviewed.map(row)}
+      <div className="menu-hd" data-testid="draft-langs-heading">{tr('shell.draft_group', { n: drafts.length })}</div>
+      {drafts.map(row)}
       <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--ink-muted)', padding: '6px 10px 4px', lineHeight: 1.4 }}>{tr('shell.lang_saved_note')}</div>
     </div>
   );
