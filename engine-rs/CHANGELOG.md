@@ -46,6 +46,7 @@ One section per tracking card (see README.md, "Tracking codes"). Newest entry la
   MD4 / RIPEMD-160 / CRC32 / CRC32C / CRC64 / FNV / djb2 / sdbm / ELF / Murmur3 and their framings reproduces it: opaque, so a
   hash-only user (4 files) is Unverifiable. Users per file equal `sprj.js` on all 353. Synthetic tests only; `SPRJ_LOGIN_FILE`
   runs a real file and prints counts.
+- RS-SPRJ.2 (2026-12-16): Wave 2A (`RSF-W2A`, `RSF-29`, `RSF-31`, `RSF-32`): upgraded `solvarium-sprj` in place with full lossless binary layout parser (`parse_sprj_layout`, cp1252 + cp1251), tag writer (`write_tag_raw`), round-trip preserver (`preserve_sprj_roundtrip` keeping extra tags on matching `(kind, Code)` records), and structured validator (`validate_sprj`), exposed via `solvarium-wasm` and wired into `sprj.js` / `sprjWrite.js` with `?engine=js` oracle fallback (real demo `1km_road.005.sprj` deep-equal to JS oracle).
 
 ## RS-CLI: command line
 
@@ -88,6 +89,7 @@ One section per tracking card (see README.md, "Tracking codes"). Newest entry la
   does not embed the package (its lazy chunk cannot load from file://): it runs the JS engine. `test:engine-wasm` 196 checks (default
   on, opt-outs); `test:deploy` checks the wasm stage, the pinned versions and, with Docker, that the container serves the `.wasm` as
   `application/wasm`.
+- RS-WASM.4 (2026-12-16): Wave 2A (`RSF-W2A`, `RSF-06`, `RSF-29`..`RSF-32`): upgraded `solvarium-xer` in place with full ordered XER parse/serialize (`xer_to_js_value`, `write_xer_from_js_value`), structured XER validation diagnostics (`validate_xer`), and `interchange.rs` (zero-dependency `parse_xml`, P6 XML / MSPDI XML unknown-element `preserve_xml_roundtrip`, `validate_xml`, `.mpp` `inspect_mpp_bytes`); exposed all `.sprj`, `.xer`, P6 XML, MSPDI XML, and `.mpp` doors in `solvarium-wasm` (11 new `#[wasm_bindgen]` exports) and wired into `engineApi.js` + `app/src/io/{xer,p6xml,sprj,sprjWrite,mpp}.js` with 100% `?engine=js` oracle parity (`test-rsf-w2a-parsers.mjs` 6/6 PASS).
 
 ## RS-SVC: server services for the desktop app and launcher
 

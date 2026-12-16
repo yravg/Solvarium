@@ -736,3 +736,111 @@ pub fn preserve_xer_tables(base_xer: &str, exported_xer: &str) -> String {
         Err(e) => refuse(format!("xer preserve failed ({e})")).to_string(),
     }
 }
+
+/// Full XER table parser (`solvarium-xer`): returns `{ ok, header, tables, diagnostics }`
+/// matching `app/src/io/xer.js` `parseXER()`.
+#[wasm_bindgen]
+pub fn parse_xer_tables(text: &str) -> String {
+    match solvarium_xer::parse_xer(text) {
+        Ok(doc) => {
+            let js = solvarium_xer::xer_to_js_value(&doc);
+            let diagnostics = solvarium_xer::validate_xer(&doc);
+            json!({
+                "ok": true,
+                "header": js["header"],
+                "tables": js["tables"],
+                "diagnostics": diagnostics,
+            })
+            .to_string()
+        }
+        Err(e) => refuse(format!("xer parse failed ({e})")).to_string(),
+    }
+}
+
+/// Full XER table serializer (`solvarium-xer`): takes JS-shaped `{ header, tables }` JSON
+/// and returns `{ ok, text }` matching `app/src/io/xer.js` `writeXER()`.
+#[wasm_bindgen]
+pub fn serialize_xer_tables(input: &str) -> String {
+    let v: Value = match serde_json::from_str(input) {
+        Ok(v) => v,
+        Err(e) => return refuse(format!("bad xer serialize input ({e})")).to_string(),
+    };
+    match solvarium_xer::write_xer_from_js_value(&v) {
+        Ok(text) => json!({ "ok": true, "text": text }).to_string(),
+        Err(e) => refuse(format!("xer serialize failed ({e})")).to_string(),
+    }
+}
+
+/// Structured XER validation & repair diagnostics (`solvarium-xer`).
+#[wasm_bindgen]
+pub fn validate_xer_text(text: &str) -> String {
+    match solvarium_xer::parse_xer(text) {
+        Ok(doc) => {
+            let diagnostics = solvarium_xer::validate_xer(&doc);
+            json!({
+                "ok": true,
+                "tableCount": doc.tables.len(),
+                "diagnostics": diagnostics,
+            })
+            .to_string()
+        }
+        Err(e) => refuse(format!("xer validate failed ({e})")).to_string(),
+    }
+}
+
+/// Zero-dependency XML DOM parser (`solvarium-xer::interchange`) matching `p6xml.js` `parseXML()`.
+#[wasm_bindgen]
+pub fn parse_xml_tree(text: &str) -> String {
+    let root = solvarium_xer::parse_xml(text);
+    json!({ "ok": true, "root": root }).to_string()
+}
+
+/// Lossless P6 XML / MSPDI XML unknown-element round-trip preserver (`solvarium-xer::interchange`).
+#[wasm_bindgen]
+pub fn preserve_interchange_xml(base_xml: &str, exported_xml: &str) -> String {
+    match solvarium_xer::preserve_xml_roundtrip(base_xml, exported_xml) {
+        Ok(text) => json!({ "ok": true, "text": text }).to_string(),
+        Err(e) => refuse(format!("xml preserve failed ({e})")).to_string(),
+    }
+}
+
+/// Structured validation & preserved-element diagnostics for P6 XML / MSPDI XML (`solvarium-xer::interchange`).
+#[wasm_bindgen]
+pub fn validate_interchange_xml(text: &str) -> String {
+    match solvarium_xer::validate_xml(text) {
+        Ok(report) => json!({ "ok": true, "report": report }).to_string(),
+        Err(e) => refuse(format!("xml validate failed ({e})")).to_string(),
+    }
+}
+
+/// Metadata & format probe for `.mpp` binary/XML files (`solvarium-xer::interchange`).
+#[wasm_bindgen]
+pub fn inspect_mpp_bytes(bytes: &[u8]) -> String {
+    let probe = solvarium_xer::inspect_mpp_bytes(bytes);
+    json!({ "ok": true, "probe": probe }).to_string()
+}
+
+/// Full lossless `.sprj` binary layout parser (`solvarium-sprj`) matching `sprj.js` `sprjLayout()`.
+#[wasm_bindgen]
+pub fn parse_sprj_layout(bytes: &[u8], encoding: &str) -> String {
+    match solvarium_sprj::parse_sprj_layout(bytes, encoding) {
+        Ok(layout) => json!({ "ok": true, "layout": layout }).to_string(),
+        Err(e) => refuse(format!("sprj parse failed ({e})")).to_string(),
+    }
+}
+
+/// Lossless `.sprj` round-trip preservation (`solvarium-sprj`): preserves extra tags from `base`
+/// on matching records of `exported`. Returns empty bytes on refusal/error so JS falls back.
+#[wasm_bindgen]
+pub fn preserve_sprj_bytes(base: &[u8], exported: &[u8], encoding: &str) -> Vec<u8> {
+    solvarium_sprj::preserve_sprj_roundtrip(base, exported, encoding).unwrap_or_default()
+}
+
+/// Structured validation diagnostics for `.sprj` files (`solvarium-sprj`).
+#[wasm_bindgen]
+pub fn validate_sprj_bytes(bytes: &[u8], encoding: &str) -> String {
+    match solvarium_sprj::validate_sprj(bytes, encoding) {
+        Ok(report) => json!({ "ok": true, "report": report }).to_string(),
+        Err(e) => refuse(format!("sprj validate failed ({e})")).to_string(),
+    }
+}
