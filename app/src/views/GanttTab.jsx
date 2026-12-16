@@ -808,6 +808,18 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
               </div>
             ) : null}
 
+            {v.gtSpotlight ? (
+              <div style={{ position: 'absolute', left: v.gtTableW, top: 0, bottom: 0, width: v.gtChartW, zIndex: 12, pointerEvents: 'none' }}>
+                <div data-testid="gantt-spotlight" data-feature="PXO-26" style={{ position: 'absolute', left: v.gtSpotlight.x, top: 24, bottom: 0, width: v.gtSpotlight.w, background: 'var(--warn-soft)', borderLeft: '2px solid var(--accent)', borderRight: '1px dashed var(--warn)', opacity: 0.48 }} />
+              </div>
+            ) : null}
+
+            {v.gtProgressLine ? (
+              <svg data-testid="gantt-progress-line" data-feature="PXO-26" style={{ position: 'absolute', left: v.gtTableW, top: v.gtLinksTop, width: v.gtChartW, height: Math.max(40, v.gtLinksH), zIndex: 15, pointerEvents: 'none', overflow: 'visible' }}>
+                <polyline points={v.gtProgressLine} fill="none" stroke="var(--bad)" strokeWidth="2" strokeLinejoin="round" />
+              </svg>
+            ) : null}
+
             {v.gtNotes && v.gtNotes.length && v.gtActMode ? (
               <div style={{ position: 'absolute', left: v.gtTableW, top: v.gtLinksTop, width: v.gtChartW, height: 0, zIndex: 17, pointerEvents: 'none' }}>
                 {v.gtNotes.map(n => <div key={n.key} data-testid="gantt-note" style={{ position: 'absolute', left: n.x, top: n.y - 11, padding: '1px 5px', fontSize: 9, background: 'var(--warn-soft)', border: '1px solid var(--warn)', color: 'var(--warn-ink)', whiteSpace: 'nowrap', borderRadius: 3 }}>{n.text}</div>)}

@@ -8,7 +8,7 @@
 - **Design Canvas:** [../design/p6-openxer-canvas/project/Main.dc.html](../design/p6-openxer-canvas/project/Main.dc.html)
 
 > **Feature ID Convention:** Every requirement row uses stable IDs `PXO-01`..`PXO-68` (matching `scripts/prd_status.mjs` `[A-Z]+-\d+` and `tools/prd.mjs`). On `/spec-to-canvas` boards, the same IDs appear in compact form `PXO01`..`PXO68` inside `.sid`, `data-feature`, and `.newtag`/`.parttag` badges to satisfy `scripts/lint_boards.mjs` (`^[A-Z]{1,4}\d{2,4}$`).
-> **Totals:** 68 requirements — **15 `done`** (Have), **41 `partial`** (Partial), **12 `missing`** (Missing).
+> **Totals:** 68 requirements — **27 `done`** (Have), **34 `partial`** (Partial), **7 `missing`** (Missing) after Wave 2A (`F209`, `F210`, `F34` Progress Suite & Spotlight).
 
 ---
 
@@ -68,38 +68,38 @@
 | ID | Wave | Screen | Board | Requirement | Status | Acceptance |
 |---|---|---|---|---|---|---|
 | PXO-23 | W2 | F34 / P6BP | P6-03 | Activity table and Status bottom-tab editing parity for status, actual dates, remaining duration, and % complete. | done | Editing any progress field in Gantt table or `P6BP` Status tab updates the other immediately. |
-| PXO-24 | W2 | F34 | P6-03 | `Tools > Update Progress` auto-advancing all or selected activities to the new Data Date. | partial | Running `Update Progress` to a new Data Date estimates actual start/finish, remaining duration, and % complete with preview and Undo. |
-| PXO-25 | W2 | F34 | P6-03 | `Tools > Apply Actuals` computing actual units and costs from `Auto Compute Actuals` flags on activities, resources, and expenses. | partial | Running `Apply Actuals` updates only flagged assignments/expenses and logs skipped items in a summary. |
-| PXO-26 | W2 | Gantt | P6-03 | Gantt `Progress Spotlight` shaded window after Data Date and jagged `Progress Line` overlay. | missing | Toggling `Progress Spotlight` shades `[DD, DD+period]` and selects touched activities; toggling `Progress Line` draws ahead/behind vertices on the Gantt. |
+| PXO-24 | W2 | F34 | P6-03 | `Tools > Update Progress` auto-advancing all or selected activities to the new Data Date. | done | Running `Update Progress` to a new Data Date estimates actual start/finish, remaining duration, and % complete with preview and Undo. |
+| PXO-25 | W2 | F34 | P6-03 | `Tools > Apply Actuals` computing actual units and costs from `Auto Compute Actuals` flags on activities, resources, and expenses. | done | Running `Apply Actuals` updates only flagged assignments/expenses and logs skipped items in a summary. |
+| PXO-26 | W2 | Gantt | P6-03 | Gantt `Progress Spotlight` shaded window after Data Date and jagged `Progress Line` overlay. | done | Toggling `Progress Spotlight` shades `[DD, DD+period]` and selects touched activities; toggling `Progress Line` draws ahead/behind vertices on the Gantt. |
 | PXO-27 | W2 | P6BP | P6-03 | Activity Steps dictionary (Enterprise Step Templates) and multi-activity `Assign > Steps`. | partial | Planners can manage global Step Templates and bulk-assign them to selected activities with weighted `% Complete` rollup. |
 | PXO-28 | W1 | F110 / F34 | P6-03 | Native `Use Expected Finish Dates` (`EXP-1..2`, `REL-10`) recomputing remaining duration in Rust without the 357-round loop. | partial | Enabling `Use Expected Finish Dates` finishes in a single CPM pass (< 50 ms) and matches P6 expected-finish dates. |
 | PXO-29 | W2 | F34 / P6BP | P6-03 | Suspend and Resume dates on in-progress activities enforced in both minute-level Rust CPM and day-grid engine. | partial | Setting Suspend/Resume splits remaining work after Resume date in both Rust and JS engines. |
-| PXO-30 | W2 | F77 / F210 | P6-04 | Editable Financial Period Calendars dictionary and `Tools > Store Period Performance` writing `TASKFIN`/`TRSRCFIN`. | partial | Creating financial periods and running `Store Period Performance` writes immutable period actuals into `TASKFIN`/`TRSRCFIN` and updates `F77`. |
+| PXO-30 | W2 | F77 / F210 | P6-04 | Editable Financial Period Calendars dictionary and `Tools > Store Period Performance` writing `TASKFIN`/`TRSRCFIN`. | done | Creating financial periods and running `Store Period Performance` writes immutable period actuals into `TASKFIN`/`TRSRCFIN` and updates `F77`. |
 
 ### Domain 4 — Resources, Costs & Leveling (`PXO-31`..`PXO-40`)
 
 | ID | Wave | Screen | Board | Requirement | Status | Acceptance |
 |---|---|---|---|---|---|---|
 | PXO-31 | W2 | F17 / F210 | P6-04 | Resources and Roles dictionaries with per-resource shift calendars and 5-tier effective-dated `RSRCRATE` editor. | partial | Planners can edit Roles, assign shift calendars per resource, and maintain 5 effective-dated price/unit tiers. |
-| PXO-32 | W2 | F210 | P6-04 | Resource Curves dictionary (`RSRCCURVDATA`, 21-point curves: Linear, Back/Front Loaded, Bell, Trapezoidal, Custom) assignable per assignment. | partial | Opening `F210` lets users create/edit 21-point curves summing to 100%, preview the shape, and assign curves per resource assignment. |
-| PXO-33 | W2 | P6BP / F210 | P6-04 | Assignment editing for lag, `rate_source` (`resource`/`role`/`override`), overtime factor, actuals, and manual period units. | partial | `p6bp/Resources.jsx` edits assignment lag, rate source, and overtime factor, recalculating costs immediately. |
+| PXO-32 | W2 | F210 | P6-04 | Resource Curves dictionary (`RSRCCURVDATA`, 21-point curves: Linear, Back/Front Loaded, Bell, Trapezoidal, Custom) assignable per assignment. | done | Opening `F210` lets users create/edit 21-point curves summing to 100%, preview the shape, and assign curves per resource assignment. |
+| PXO-33 | W2 | P6BP / F210 | P6-04 | Assignment editing for lag, `rate_source` (`resource`/`role`/`override`), overtime factor, actuals, and manual period units. | done | `p6bp/Resources.jsx` edits assignment lag, rate source, and overtime factor, recalculating costs immediately. |
 | PXO-34 | W2 | F210 / F32 | P6-04 | Hierarchical P6 Cost Accounts (`ACCOUNT`) dictionary, Funding Sources, Currencies, and project-wide Expenses register. | partial | Cost Accounts tree can be edited, assigned to activities/expenses, and rolled up in cost reports. |
 | PXO-35 | W3 | P6BP / F14 | P6-06 | Docked Resource Usage Profile bottom pane with histogram bars, cumulative S-curve overlay, and availability limit line. | partial | Switching bottom pane to `Resource Usage Profile` syncs with the selected resource/activity and renders bars, cumulative curve, and limit line. |
 | PXO-36 | W3 | P6BP | P6-06 | Docked Activity and Resource Usage Spreadsheets with selectable budgeted/actual/remaining/cumulative rows and inline manual period-unit editing. | partial | Editing a future period cell in Usage Spreadsheet updates `manual_units` and recalculates totals without pageerror. |
 | PXO-37 | W2 | F18 / F210 | P6-04 | P6-exact minute-level Resource Leveling mode (priorities, resource calendars, within-float, leveled-XER parity). | partial | Running P6 Leveling respects priority order, resource calendars, and Total Float limits without breaking logic. |
 | PXO-38 | W2 | F44 / F53 | P6-04 | Leveling Log showing moved activities, peak overloads, resource dependencies, and delay reasons. | done | After leveling, `F44` lists every delayed activity with finish delta and driving resource cause. |
-| PXO-39 | W2 | F34 / F210 | P6-03 | `Tools > Recalculate Assignment Costs` with `active_only` and `sync_overtime` options. | partial | Running `Recalculate Assignment Costs` refreshes budgeted/actual/remaining costs across matching assignments and logs counts. |
-| PXO-40 | W2 | F210 | P6-04 | `Tools > Top-Down Estimation` applying WBS/activity weight distribution across budgeted labor units. | missing | Running Top-Down Estimation distributes entered total units proportionally by WBS/activity weights with preview and Undo. |
+| PXO-39 | W2 | F34 / F210 | P6-03 | `Tools > Recalculate Assignment Costs` with `active_only` and `sync_overtime` options. | done | Running `Recalculate Assignment Costs` refreshes budgeted/actual/remaining costs across matching assignments and logs counts. |
+| PXO-40 | W2 | F210 | P6-04 | `Tools > Top-Down Estimation` applying WBS/activity weight distribution across budgeted labor units. | done | Running Top-Down Estimation distributes entered total units proportionally by WBS/activity weights with preview and Undo. |
 
 ### Domain 5 — Baselines & Schedule Comparison (`PXO-41`..`PXO-46`)
 
 | ID | Wave | Screen | Board | Requirement | Status | Acceptance |
 |---|---|---|---|---|---|---|
-| PXO-41 | W2 | F209 | P6-02 | `Project > Maintain Baselines` dialog: add copy of current project, convert another project, restore baseline to project, delete, assign Baseline Type. | partial | Creating, converting, restoring, and deleting baselines in `F209` persists in the project store and updates the baseline list. |
-| PXO-42 | W2 | F209 | P6-02 | `Project > Assign Baselines` dialog supporting Project Baseline plus 3 User Baselines (Primary, Secondary, Tertiary). | missing | Assigning distinct Project, Primary, Secondary, and Tertiary baselines updates Gantt bars, variance columns, and EVM target. |
-| PXO-43 | W2 | F209 | P6-02 | `Update Baseline` engine with selective update options (add new activities, delete removed, update dates/assignments/codes) and field-by-field diff preview. | missing | Previewing `Update Baseline` shows exact added/modified/removed rows and applies only checked categories on Commit. |
+| PXO-41 | W2 | F209 | P6-02 | `Project > Maintain Baselines` dialog: add copy of current project, convert another project, restore baseline to project, delete, assign Baseline Type. | done | Creating, converting, restoring, and deleting baselines in `F209` persists in the project store and updates the baseline list. |
+| PXO-42 | W2 | F209 | P6-02 | `Project > Assign Baselines` dialog supporting Project Baseline plus 3 User Baselines (Primary, Secondary, Tertiary). | done | Assigning distinct Project, Primary, Secondary, and Tertiary baselines updates Gantt bars, variance columns, and EVM target. |
+| PXO-43 | W2 | F209 | P6-02 | `Update Baseline` engine with selective update options (add new activities, delete removed, update dates/assignments/codes) and field-by-field diff preview. | done | Previewing `Update Baseline` shows exact added/modified/removed rows and applies only checked categories on Commit. |
 | PXO-44 | W2 | Gantt / F209 | P6-02 | Baseline bars on Gantt (Project + Primary/Secondary/Tertiary) and start/finish/duration variance columns. | done | Enabling Primary/Secondary baseline bars renders aligned bars and exact variance days in the Activity table. |
-| PXO-45 | W2 | F209 / F47 | P6-02 | Earned Value (EVM: BCWS, BCWP, ACWP, CPI, SPI) switchable across Project vs Primary/Secondary/Tertiary baselines with per-WBS EV techniques. | partial | Switching EVM baseline target in `F209` immediately recomputes BCWS/BCWP/CPI/SPI across all WBS bands. |
+| PXO-45 | W2 | F209 / F47 | P6-02 | Earned Value (EVM: BCWS, BCWP, ACWP, CPI, SPI) switchable across Project vs Primary/Secondary/Tertiary baselines with per-WBS EV techniques. | done | Switching EVM baseline target in `F209` immediately recomputes BCWS/BCWP/CPI/SPI across all WBS bands. |
 | PXO-46 | W1 | F36 / F85 | P6-08 | Schedule Comparison wired directly from P6 `Tools > Schedule Comparison` to `F36` showing added/deleted/changed activities, logic, and fields. | done | Clicking `Tools > Schedule Comparison` in P6 Mode opens `F36` (no longer greyed out) and renders full diff. |
 
 ### Domain 6 — P6 Table, Gantt, Logic, Global Change & Reporting UI (`PXO-47`..`PXO-61`)

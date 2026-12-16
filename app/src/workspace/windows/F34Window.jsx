@@ -5,6 +5,7 @@ import * as P from '../logic/perfInput.js';
 import { applyPeriod, dryRun, defaultApply, normalizeApply } from '../logic/perfApply.js';
 import { fmtDate, nextPeriod } from '../../projects/store.js';
 import F34Pages from './F34Pages.jsx';
+import F34P6Progress from './F34P6Progress.jsx';
 import { useAppRev, useRun, Btn, Chip, Sec, Tabs, Check, Kpi, money } from './c08kit.jsx';
 import { keyActivate } from '../../util/keyActivate.js';
 
@@ -130,13 +131,14 @@ export default function F34Window({ api, props }) {
         <input id="f34-end" type="date" value={endIso} onChange={e => setInput({ periodEnd: e.target.value })} data-testid="f34-end" style={{ font: 'inherit', padding: '3px 6px', border: '1px solid var(--line-2)', borderRadius: 5 }} />
         <Btn kind="primary" onClick={() => setDlg(true)} disabled={!per.ok} data-testid="f34-apply">{t('ws.perf.apply')}</Btn>
       </div>
-      <Tabs value={tab} onChange={setTab} tabs={[{ v: 'input', label: t('ws.perf.tab_input') }, { v: 'archive', label: t('ws.perf.tab_archive') }, { v: 'mat', label: t('ws.perf.tab_mat') }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ v: 'input', label: t('ws.perf.tab_input') }, { v: 'p6', label: t('ws.w2a.tab_progress') }, { v: 'archive', label: t('ws.perf.tab_archive') }, { v: 'mat', label: t('ws.perf.tab_mat') }]} />
       <div className="c4-body">
         {err ? <div className="c8-banner bad" role="alert" data-testid="f34-error"><span>{err}</span><span className="c4-grow" /><Btn onClick={() => setErr('')}>{t('ws.ver.dismiss')}</Btn></div> : null}
         {ok ? <div className="c8-banner good" data-testid="f34-ok"><span>{ok}</span><span className="c4-grow" /><Btn onClick={() => setOk('')}>{t('ws.ver.dismiss')}</Btn></div> : null}
         {spiderOn ? <div className="c8-banner" data-testid="f34-spider">{t('ws.perf.spider_note')}<span className="c4-grow" /><Btn onClick={() => app.setCalcProfile && app.setCalcProfile('day')}>{t('ws.perf.show_day')}</Btn></div> : null}
         {!per.ok ? <div className="c8-banner bad">{t('ws.perf.bad_period')}</div> : null}
 
+        {tab === 'p6' ? <F34P6Progress api={api} /> : null}
         {dlg ? (
           <Sec title={t('ws.perf.apply_title')} testid="f34-dialog" kind="warn">
             <div className="c4-kpis">
