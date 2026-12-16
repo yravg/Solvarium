@@ -10,7 +10,7 @@ export const FAST = [
   'test:timeline', 'test:xer', 'test:xer-sync', 'test:plf', 'test:plf-coverage', 'test:p6bp-3', 'test:xer-export', 'test:spider', 'test:xlsx', 'test:contract-core', 'test:new-schedule-core', 'test:progress', 'test:skedy-updates', 'test:projects', 'test:rationale', 'test:client-link', 'test:mpp', 'test:project-folders', 'test:nav-window', 'test:save-undo', 'test:editions', 'test:edition-gating', 'test:ref005', 'test:data-transfer', 'test:table-objects', 'test:arcl', 'test:airl-split', 'test:engine-guards', 'test:engine-rs', 'test:engine-wasm', 'test:desktop-config', 'test:desktop-server', 'test:desktop-update', 'test:storage-dlg', 'test:sprj-login',
   'test:cpm-float-calendars', 'test:p6-parity-gaps', 'test:spider-minute-cpm', 'test:spider-golden', 'test:spider-p6-import', 'test:spider-import-tables', 'test:msp-fields', 'test:spider-tsv-export', 'test:spider-import-portfolio', 'test:spider-floats', 'test:fuse', 'test:fuse-golden', 'test:spider-rsc', 'test:spider-best', 'test:probe-rscA', 'test:spider-avail', 'test:res-skills', 'test:spider-matfund', 'test:prev-version',
   'test:spider-app', 'test:spider-server', 'test:sprj', 'test:agent-spider', 'test:p6-wiring', 'test:generative', 'test:gen', 'test:network',
-  'test:roles', 'test:plan-api', 'test:remote-store', 'test:server-releases', 'test:ws-planlab', 'test:mode-tab', 'test:nav-ia', 'test:p6mode', 'test:spidermode', 'test:spidermode-scnf', 'test:spidermode-keys', 'test:audit2-rows', 'test:help-e3-books', 'test:focus-filters',
+  'test:roles', 'test:plan-api', 'test:remote-store', 'test:server-releases', 'test:ws-planlab', 'test:benchmark', 'test:mode-tab', 'test:nav-ia', 'test:p6mode', 'test:spidermode', 'test:spidermode-scnf', 'test:spidermode-keys', 'test:audit2-rows', 'test:help-e3-books', 'test:focus-filters',
   // Spider parity run (waves 1-3): every new deterministic suite of the run; the wall-clock gates (nfr-gates, nfr-capacity, nfr-journal, cpm-incremental, perf-subrows) and the env harness (probe-parity) run in CI only
   'test:compare-objects', 'test:portfolio-shared', 'test:portfolio-activity', 'test:spider-noleak', 'test:spider-progress', 'test:aud2-progress', 'test:sch002', 'test:sch003', 'test:dgrid', 'test:ui-l', 'test:sch005-013-007', 'test:spider-varload',
   'test:hammock-min', 'test:teams-level', 'test:spider-interrupt', 'test:satellite', 'test:probe-realexp', 'test:probe-cpmA', 'test:probe-cpmB', 'test:probe-rscB', 'test:probe-mode',
@@ -324,4 +324,7 @@ export const NOT_IN_CI = {
   'test:gantt-diagrams-ui': UI + '; W7 diagram strip under the Gantt (Diagrams menu, Spider default panes) on the 1km road #5 demo and DEMO-J30',
   'test:esc-window-ui': UI + '; W8 Esc closes the topmost floating window (focus anywhere, text fields and menus keep their Esc) on the 1km road #5 demo',
   'test:login-req-ui': UI + '; W8 login prompt only where a requirement is declared: 1km road #5 opens straight, synthetic organisation with and without requirement / grant',
+  'test:benchmark-ui': UI + '; Playwright end-to-end verification of dedicated Benchmark tab (#tab=benchmark) and floating F212 window',
+  'test:unit': RUNNER,
+  'test:browser': UI + '; alias for test:benchmark-ui lane browser gate',
 };

@@ -299,10 +299,10 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
 // ---------- header navigation (U10) ----------
 {
   const all = [...HN.MAIN_TABS, ...HN.LAB_TABS];
-  eq(HN.MAIN_TABS, ['home', 'projects', 'dash', 'gantt', 'data', 'contract', 'agent', 'models', 'tutorials', 'assurance', 'forensics', 'risk', 'timecost', 'reports', 'planlab', 'addins', 'community', 'teamchat'], 'the 18 main tabs of the header today (Home first, Tutorials in Assist (F201), then PlanLab parity, the Add-ins Store, Community and Team chat: CPA CP01, CP06, ADR 0010)');
+  eq(HN.MAIN_TABS, ['home', 'projects', 'dash', 'gantt', 'data', 'contract', 'agent', 'models', 'tutorials', 'assurance', 'forensics', 'risk', 'timecost', 'reports', 'planlab', 'benchmark', 'addins', 'community', 'teamchat'], 'the 19 main tabs of the header today (Home first, Tutorials in Assist (F201), then PlanLab parity, Benchmark, the Add-ins Store, Community and Team chat: CPA CP01, CP06, ADR 0010)');
   const mt = HN.mappingTable();
-  ok(mt.rows.length === 22 && mt.missing.length === 0, 'every one of the 22 tabs and Lab entries has a place (nothing missing)');
-  ok(new Set(HN.GROUPS.flatMap(g => g.tabs)).size === HN.GROUPS.flatMap(g => g.tabs).length && HN.GROUPS.flatMap(g => g.tabs).length === 22, 'and each is in exactly one group (22: Home is its own group, Projects sits first in Plan, Team chat is Teams)');
+  ok(mt.rows.length === 23 && mt.missing.length === 0, 'every one of the 23 tabs and Lab entries has a place (nothing missing)');
+  ok(new Set(HN.GROUPS.flatMap(g => g.tabs)).size === HN.GROUPS.flatMap(g => g.tabs).length && HN.GROUPS.flatMap(g => g.tabs).length === 23, 'and each is in exactly one group (23: Home is its own group, Projects sits first in Plan, Team chat is Teams)');
   // nav merge (ADR 0009, NAV-001) plus Teams (ADR 0010): Resources folded into Schedule, Risk into Analyse, Tutorials and How it works into Learn
   eq(HN.GROUPS.map(g => g.id), ['home', 'plan', 'schedule', 'analyse', 'report', 'assist', 'addins', 'community', 'teams', 'learn'], 'ten groups (Home, Plan, Schedule, Analyse, Report, Assist, Add-ins, Community, Teams, Learn)');
   eq(['dash', 'gantt', 'timecost', 'risk', 'forensics', 'reports', 'sim', 'agent', 'projects'].map(HN.groupOf), ['plan', 'schedule', 'schedule', 'analyse', 'analyse', 'report', 'schedule', 'assist', 'plan'], 'group of each tab');

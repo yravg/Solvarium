@@ -50,6 +50,7 @@ const S = {
   'ws.tab.reports': ['Reports', 'Laporan'],
   'ws.tab.contract': ['Contract', 'Kontrak'],
   'ws.tab.planlab': ['PlanLab parity', 'Kesetaraan PlanLab'],
+  'ws.tab.benchmark': ['Benchmark', 'Tolok ukur'],
   'ws.tab.addins': ['Add-ins Store', 'Toko Add-in'],
   'ws.tab.community': ['Community', 'Komunitas'],
   'ws.tab.teamchat': ['Teams', 'Tim'],
