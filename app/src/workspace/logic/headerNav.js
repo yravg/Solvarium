@@ -41,7 +41,7 @@ export function breadcrumb(tab) {
 
 // Every tab (main + Lab) with its new place; `missing` lists any that has none (must stay empty).
 export function mappingTable(tabs = [...MAIN_TABS, ...LAB_TABS]) {
-  const rows = tabs.map(t => ({ tab: t, group: t === HOME ? 'home' : groupOf(t) }));
+  const rows = tabs.map(t => ({ tab: t, group: groupOf(t) }));
   return { rows, missing: rows.filter(r => !r.group).map(r => r.tab) };
 }
 
