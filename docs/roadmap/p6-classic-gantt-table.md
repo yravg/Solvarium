@@ -1,9 +1,10 @@
 # Roadmap: Classic Primavera P6 Visual Style for Activity Table & Gantt Chart
 
 - **Plan:** [p6-classic-gantt-table.plan.md](../plans/p6-classic-gantt-table.plan.md)
-- **PRD / Spec:** [p6-classic-gantt-table.prd.md](../requirements/p6-classic-gantt-table.prd.md) (`P6C-01`..`P6C-24` — **24 `planned`**, **0 `done`**)
+- **PRD / Spec:** [p6-classic-gantt-table.prd.md](../requirements/p6-classic-gantt-table.prd.md) (`P6C-01`..`P6C-24` — **24 `done`**, **0 `planned`**)
 - **Design Canvas:** [docs/design/p6-classic-gantt-canvas/project/Main.dc.html](../design/p6-classic-gantt-canvas/project/Main.dc.html)
-- **Spekin Flow:** `?stage=planning` -> `?stage=spec` -> `?stage=design` (Stages 1–3 complete; build awaits owner approval)
+- **Handoff:** [p6-classic-gantt-table.md](../handoff/p6-classic-gantt-table.md)
+- **Spekin Flow:** `?stage=planning` -> `?stage=spec` -> `?stage=design` -> **Built & Verified (`feat/p6-classic-gantt-table-ui`)**
 
 ---
 
@@ -12,9 +13,9 @@
 | Phase / Wave | Scope | Screens | PRD IDs | Status |
 |---|---|---|---|---|
 | **Stages 1–3: Plan, PRD & `/spec-to-canvas`** | Implementation plan, roadmap, formal PRD (`P6C-01`..`P6C-24`), 4 feature boards + Cover + Index (`docs/design/p6-classic-gantt-canvas/`), WCAG AAA/AA verification, slop/lint/render gates | `F07`, `P6BP` | All 24 (`P6C-01`..`P6C-24`) | `done` |
-| **Wave 1: Tokens, Skin Toggle & Isolation** | `--p6c-*` CSS semantic tokens, `gantt.p6Skin` default (`classic` in P6 Mode), toolbar & `View` menu switch, strict Standard/Spider/Simple isolation | `F07` | `P6C-20`, `P6C-21`, `P6C-24` | `planned` |
-| **Wave 2: Classic Table, WBS Bands & Pane Sync** | 1px spreadsheet gridlines, bevelled column headers, 24px density, selection & inline edit, L0–L4 WBS bands, `-`/`+` tree boxes, 1px splitter, `P6BP` bottom pane harmony | `F07`, `P6BP` | `P6C-01`..`P6C-12`, `P6C-22`, `P6C-23` | `planned` |
-| **Wave 3: Classic Gantt Bars, Logic & Overlays** | Green/red/dark-blue bars, gold baseline bar, black WBS brackets, black diamond milestones, sharp orthogonal arrows, 2-tier timescale, weekend shading, blue DD line | `F07` | `P6C-13`..`P6C-19` | `planned` |
+| **Wave 1: Tokens, Skin Toggle & Isolation** | `--p6c-*` CSS semantic tokens, `gantt.p6Skin` default (`classic` in P6 Mode), toolbar & `View` menu switch, strict Standard/Spider/Simple isolation | `F07` | `P6C-20`, `P6C-21`, `P6C-24` | `done` |
+| **Wave 2: Classic Table, WBS Bands & Pane Sync** | 1px spreadsheet gridlines, bevelled column headers, 24px density, selection & inline edit, L0–L4 WBS bands, `-`/`+` tree boxes, 1px splitter, `P6BP` bottom pane harmony | `F07`, `P6BP` | `P6C-01`..`P6C-12`, `P6C-22`, `P6C-23` | `done` |
+| **Wave 3: Classic Gantt Bars, Logic & Overlays** | Green/red/dark-blue bars, gold baseline bar, black WBS brackets, black diamond milestones, sharp orthogonal arrows, 2-tier timescale, weekend shading, blue DD line | `F07` | `P6C-13`..`P6C-19` | `done` |
 
 ---
 

@@ -19,6 +19,8 @@ export const INSP_PANES = ['filters', 'display', ...INSP_TABS]; // the dock's ni
 export const BOTTOM_TABS = ['pred', 'succ', 'assign', 'general', 'status', 'problems', 'log', 'report', 'resources', 'eva', 'console', 'notes'];
 export const INSP_KEYS = { P: 'props', W: 'why', N: 'notes', A: 'agent', L: 'loading' }; // Ctrl+Alt+letter opens that tab
 export const DENSITIES = ['comfortable', 'compact'];
+export const P6_SKINS = ['classic', 'modern'];
+export const GANTT_THEMES = ['p6-default', 'print-hc', 'ocean', 'sand', 'dark-slate'];
 export const NAV_MODES = ['tabs', 'groups'];
 export const BOTTOM_MIN = 130, SNAPS = [25, 50, 75], SNAP_PX = 18;
 export const NAV_W = [210, 440], INSP_W = [240, 520], PANE_FOLD = 36; // INSP_W: the width range of one pane; PANE_FOLD: a folded inspector pane is a strip this wide
@@ -30,7 +32,7 @@ export const DEFAULTS = Object.freeze({
   insp: { open: false, pinned: false, pinId: '', folded: false, tab: 'props', w: 288, byView: {}, panes: ['props'], fold: [], pw: {}, tabbed: true },
   bottom: { open: false, tab: 'report', h: 250, max: false, hidden: [], byView: {}, follow: { row: true, cursor: true }, display: DEFAULT_DISPLAY.slice(), panelBy: {}, p6: { tab: 'general', mode: 'details', display: DEFAULT_DISPLAY.slice() }, away: false, pages: [] },
   rail: { hidden: [], order: [], groups: false },
-  header: { density: 'comfortable', kpi: 'open', nav: 'groups', navV: 2, max: null, last: {}, mode: DEFAULT_MODE, focus: false, simple: false, simpleSample: false },
+  header: { density: 'comfortable', kpi: 'open', nav: 'groups', navV: 2, max: null, last: {}, mode: DEFAULT_MODE, p6Skin: 'classic', ganttTheme: 'p6-default', focus: false, simple: false, simpleSample: false },
   activity: { dnd: false, clearedAt: 0 },
   splits: { ...SPLIT_DEF },
 });
@@ -151,7 +153,7 @@ export function sanitize(raw) {
     insp: { open: !!i.open, pinned: !!i.pinned, pinId: typeof i.pinId === 'string' ? i.pinId.slice(0, 64) : '', folded: !!i.folded, tab: oneOf(i.tab, INSP_PANES, d.insp.tab), w: num(i.w, INSP_W[0], INSP_W[1], d.insp.w), byView: byView(i.byView, INSP_PANES), tabbed: i.tabbed !== false, ...inspPanes(i) },
     bottom: bottomOf(b, d),
     rail: { hidden: strs(rl.hidden), order: strs(rl.order), groups: !!rl.groups },
-    header: { density: oneOf(h.density, DENSITIES, d.header.density), kpi: oneOf(h.kpi, ['open', 'line'], d.header.kpi), nav: h.navV === 2 ? oneOf(h.nav, NAV_MODES, d.header.nav) : d.header.nav, navV: 2, max: maxOf(h.max), last: lastOf(h.last), mode: oneOf(h.mode, MODE_IDS, DEFAULT_MODE), focus: h.focus === true, simple: h.simple === true, simpleSample: h.simpleSample === true },
+    header: { density: oneOf(h.density, DENSITIES, d.header.density), kpi: oneOf(h.kpi, ['open', 'line'], d.header.kpi), nav: h.navV === 2 ? oneOf(h.nav, NAV_MODES, d.header.nav) : d.header.nav, navV: 2, max: maxOf(h.max), last: lastOf(h.last), mode: oneOf(h.mode, MODE_IDS, DEFAULT_MODE), p6Skin: oneOf(h.p6Skin, P6_SKINS, d.header.p6Skin), ganttTheme: oneOf(h.ganttTheme, GANTT_THEMES, d.header.ganttTheme), focus: h.focus === true, simple: h.simple === true, simpleSample: h.simpleSample === true },
     activity: { dnd: !!a.dnd, clearedAt: num(a.clearedAt, 0, 8.64e15, 0) },
     splits: splitsOf(r.splits),
   };
