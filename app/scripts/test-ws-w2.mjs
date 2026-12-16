@@ -305,7 +305,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   const st = mem(), hp = P.createPanels(st, 'h');
   eq(hp.get('header').nav, 'groups', 'the grouped ribbon (Option A) is the default navigation (owner choice 3 Oct); the flat tab row stays as nav tabs');
   hp.patch('header', { density: 'compact', kpi: 'line', nav: 'tabs' });
-  eq(hp.get('header'), { density: 'compact', kpi: 'line', nav: 'tabs', navV: 2, max: null, last: {}, mode: 'solvarium', focus: false }, 'header options stored (mode is the Mode tab memory, Solvarium by default)');
+  eq(hp.get('header'), { density: 'compact', kpi: 'line', nav: 'tabs', navV: 2, max: null, last: {}, mode: 'solvarium', focus: false, simple: false, simpleSample: false }, 'header options stored (mode is the Mode tab memory, Solvarium by default; Simple mode off)');
   eq(P.sanitize({ header: { nav: 'tabs' } }).header.nav, 'groups', 'a nav tabs stored before navV 2 (it was the default then) no longer overrides the ribbon');
   eq(P.sanitize({ header: { nav: 'tabs', navV: 2 } }).header.nav, 'tabs', 'an explicit tabs choice (navV 2) stays');
   hp.patch('header', { nav: 'weird', density: 3 }); eq([hp.get('header').nav, hp.get('header').density], ['groups', 'comfortable'], 'bad header options fall back to the defaults');
@@ -531,7 +531,11 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   for (const d of dirs) for (const f of readdirSync(new URL(d, import.meta.url))) if (/\.(jsx|js)$/.test(f) && (d.includes('shell') || /^U0[345]Window/.test(f))) files.push(new URL(d + f, import.meta.url));
   const known = new Set(Object.keys((await import('../src/i18n/ws/index.js')).default.en));
   const missing = [];
-  for (const u of files) for (const m of readFileSync(u, 'utf8').matchAll(/\b(?:tr|t)\('(ws\.[a-z0-9_]+\.[a-z0-9_]*[a-z0-9])'/g)) if (!known.has(m[1])) missing.push(m[1] + ' in ' + u.pathname.split('/').pop());
+  for (const u of files) {
+    const src = readFileSync(u, 'utf8'), own = new Set();
+    for (const [, name, path] of src.matchAll(/^import (\w+) from '(\.\.\/\.\.\/i18n\/ws\/[\w.]+\.js)';/gm)) if (src.includes('addStrings(' + name + ')')) for (const k of Object.keys((await import(new URL(path, u).href)).default.en)) own.add(k);
+    for (const m of src.matchAll(/\b(?:tr|t)\('(ws\.[a-z0-9_]+\.[a-z0-9_]*[a-z0-9])'/g)) if (!known.has(m[1]) && !own.has(m[1])) missing.push(m[1] + ' in ' + u.pathname.split('/').pop());
+  }
   eq(missing, [], 'every ws.* key used by the shell panels is defined');
   const fam = (prefix, list) => list.filter(k => !known.has(prefix + k));
   eq([...fam('ws.hdr.g_', ['plan', 'rescost', 'analyse', 'control', 'report', 'lab']), ...fam('ws.hdr.h_', [...HN.MAIN_TABS.filter(t => t !== 'projects'), ...HN.LAB_TABS]),

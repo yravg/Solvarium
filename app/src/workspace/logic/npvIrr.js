@@ -18,12 +18,12 @@
 //   method     complex | simple factor (1 + r)^-t  |  1 / (1 + r t)
 //
 // A solver never returns a made-up number: every result carries a status and, when it has no value, `rate` / `at` is null.
+import { exp, log } from '../../util/fdlibm.js';
 export const PER_YEAR = { month: 12, quarter: 4, year: 1 };
-// RS-FLD.4: V8's Math.pow is the C library's pow, whose last bit differs between Windows, Linux and macOS; the DCF maths use this pow instead, which every
-// platform (and the Rust port, engine-rs solvarium-fields js.rs) computes bit for bit: a whole exponent by squaring, another one exp(y log x) (V8's fdlibm exp / log).
+// RS-FLD.4: a pow every platform and the Rust port (solvarium-fields js.rs) compute bit for bit: squaring, else fdlibm exp(y log x).
 export function dpow(x, y) {
   if (Number.isInteger(y)) { let r = 1, b = x, n = Math.abs(y); while (n > 0) { if (n % 2) r *= b; b *= b; n = Math.floor(n / 2); } return y < 0 ? 1 / r : r; }
-  return x > 0 && Number.isFinite(x) && Number.isFinite(y) ? Math.exp(y * Math.log(x)) : Math.pow(x, y); // x <= 0, infinities: pow's exact special cases
+  return x > 0 && Number.isFinite(x) && Number.isFinite(y) ? exp(y * log(x)) : Math.pow(x, y); // x <= 0, infinities: pow's exact special cases
 }
 
 export const timeOf = (i, at) => (at === 'start' ? i - 1 : i);

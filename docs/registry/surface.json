@@ -6308,7 +6308,6 @@
   "hdr-undo-menu": "screen dash > hdr-undo-caret",
   "hdr-undo-redo": "screen dash > hdr-undo-caret",
   "hdr-undo-table": "screen dash > hdr-undo-caret",
-  "header-lang-toggle": "switcher",
   "headline-*": "screen assurance > rb-sub-scorecard",
   "health-set": "screen valid",
   "help-dot-dcma": "screen valid",
@@ -6933,8 +6932,6 @@
   "rb-menus-btn": "switcher",
   "rb-menus-hide": "switcher",
   "rb-menus-menu": "screen dash > rb-menus-btn",
-  "rb-overflow": "switcher",
-  "rb-overflow-pop": "screen gantt > rb-overflow",
   "rb-p6-action-assignment-costs": "screen dash > level-airl",
   "rb-p6-action-global-change": "screen dash > level-airl",
   "rb-p6-action-issue-navigator": "screen dash > level-airl",
@@ -8181,6 +8178,9 @@
   "xs-why": "window F100"
  },
  "removed": {
+  "header-lang-toggle": "owner moved language to Settings (3b1e3b240); the header has no EN | ID pill",
+  "rb-overflow": "owner replaced the ribbon More menu with sideways scrolling (4b6c7be9c)",
+  "rb-overflow-pop": "owner replaced the ribbon More menu with sideways scrolling (4b6c7be9c)",
   "hdr-group-planlab": "owner moved PlanLab parity into Analyse (hdr-item-planlab); no tab for one window",
   "wq-act-ai": "owner removed; the right rail has the Agent button",
   "wq-act-panes": "the right rail has the Panes button (insp-panes)",

@@ -44,6 +44,7 @@ export const OVERRIDE = {
   'plan-ui': 'server',
   'analysis-ui': 'ui-browser',
   'models-ui': 'ui-browser',
+  'simple-mode-e': 'ui-browser', // board E browser walk (needs APP_URL), named without -ui
   'system-one': 'agent',
   'signin-ticket': 'server',
   'server-pg': 'server',       // prints a notice and passes without DATABASE_URL

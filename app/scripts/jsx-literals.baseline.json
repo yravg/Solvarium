@@ -131,7 +131,6 @@
 "views/settings/accountsPage.jsx|devin auth login --force-manual-token-flow",
 "views/settings/accountsPage.jsx|general",
 "views/settings/accountsPage.jsx|opencode auth login",
-"views/settings/aiPages.jsx|/orchestration",
 "workspace/ShellChrome.jsx|Ctrl+Alt+",
 "workspace/ShellChrome.jsx|Ctrl+Alt+S",
 "workspace/ShellChrome.jsx|Detected problem class:",

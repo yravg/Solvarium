@@ -1,6 +1,7 @@
 // Seeded samplers for schedule risk (F24). Every sampler maps a uniform u in (0,1) to a value
 // through the inverse CDF, so correlation (correlate.js) can drive them with correlated uniforms.
 import { mulberry32 } from '../../engine/engine.js';
+import { exp, log } from '../../util/fdlibm.js';
 
 // ASSUMED: Spider's curve shapes are unpublished (PRD G-05; probe pack: cpm_v2_check montecarlo.txt holds 10000 whole-project samples but no per-activity O / ML / P
 // inputs, the linked _opt / _pes projects are not in the pack). These four models are this app's own selectable choices, none is claimed to be Spider's. W-45.
@@ -41,8 +42,8 @@ export function normInv(p) {
   const d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
   const pl = 0.02425;
   p = Math.min(1 - 1e-12, Math.max(1e-12, p));
-  if (p < pl) { const q = Math.sqrt(-2 * Math.log(p)); return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
-  if (p > 1 - pl) { const q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  if (p < pl) { const q = Math.sqrt(-2 * log(p)); return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  if (p > 1 - pl) { const q = Math.sqrt(-2 * log(1 - p)); return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
   const q = p - 0.5, r = q * q;
   return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
 }
@@ -79,8 +80,8 @@ export function inverse(spec, u) {
     case 'pert': return pertInv(u, o, ml, p);
     case 'logn': { // ASSUMED (own model): median = ML, P = 90th percentile, never below O
       if (ml <= 0 || p <= ml) return Math.max(o, ml);
-      const s = Math.log(p / ml) / 1.2815515655;
-      return Math.max(o, ml * Math.exp(s * normInv(u)));
+      const s = log(p / ml) / 1.2815515655;
+      return Math.max(o, ml * exp(s * normInv(u)));
     }
     default: { // triangular
       const r = p - o;

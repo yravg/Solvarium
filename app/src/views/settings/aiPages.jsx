@@ -179,6 +179,7 @@ export function AgentsPage({ ms, chat, aic, local, go }) {
 }
 
 // ---------------------------------------------------------------- Orchestration (CH10)
+const ORCH_CMD = '/orchestration';
 const ORCH_EXAMPLES = [
   {
     id: 'handoff',
@@ -297,7 +298,7 @@ export function OrchPage({ ms, chat, aic, local, go }) {
         </Row>
       </Card>
 
-      <Card title={tr('ws.set.r_or_examples')} desc={tr('ws.set.rd_or_examples')} right={<span className="s-bd">/orchestration</span>} testid="settings-orch-examples">
+      <Card title={tr('ws.set.r_or_examples')} desc={tr('ws.set.rd_or_examples')} right={<span className="s-bd">{ORCH_CMD}</span>} testid="settings-orch-examples">
         <div data-srow="or_examples" className="s-ex-grid">
           {ORCH_EXAMPLES.map(ex => (
             <button key={ex.id} type="button" className="s-ex-card" data-testid={'orch-ex-' + ex.id} onClick={() => setSelectedEx(ex)}>
@@ -360,10 +361,10 @@ export function OrchPage({ ms, chat, aic, local, go }) {
             </div>
             <div className="s-dialog-bd">
               <div className="s-prompt-box">
-                {selectedEx.prompt.split('/orchestration').map((part, idx, arr) => (
+                {selectedEx.prompt.split(ORCH_CMD).map((part, idx, arr) => (
                   <React.Fragment key={idx}>
                     {part}
-                    {idx < arr.length - 1 ? <b style={{ color: 'var(--s-text)', fontWeight: 700 }}>/orchestration</b> : null}
+                    {idx < arr.length - 1 ? <b style={{ color: 'var(--s-text)', fontWeight: 700 }}>{ORCH_CMD}</b> : null}
                   </React.Fragment>
                 ))}
               </div>
