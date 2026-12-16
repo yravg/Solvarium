@@ -3,15 +3,19 @@
 pub mod calendar;
 pub mod cpm;
 pub mod float_paths;
+pub mod level;
 pub mod model;
 
 pub use calendar::{DAY_MS, DEFAULT_UNIT_MS, MIN_MS, Shift, WorkCalendar};
 pub use cpm::{solve_p6_cpm, solve_p6_input};
 pub use float_paths::extract_float_paths;
+pub use level::{EVEN_CURVE, level_p6_input, level_p6_resources, spread_assignment};
 pub use model::{
-    CalendarInput, Constraint, ConstraintType, CriticalType, ExtSucc, FloatPath, FloatPathOrder,
-    FloatType, LagCalMode, LinkType, OuterDepend, P6Link, P6NetInput, P6Options, P6Result, P6Task,
-    ProgressMode, TaskStatus, TaskType,
+    Assignment, CalendarInput, Constraint, ConstraintType, CriticalType, CurveSpreadBucket,
+    ExtSucc, FloatPath, FloatPathOrder, FloatType, LagCalMode, LevelInput, LevelLogEntry,
+    LevelOptions, LevelResult, LevelSortField, LinkType, OuterDepend, OverloadInterval, P6Link,
+    P6NetInput, P6Options, P6Result, P6Task, ProgressMode, ResourceCurve, ResourceDef, SortDir,
+    TaskStatus, TaskType,
 };
 
 #[cfg(test)]
@@ -51,6 +55,8 @@ mod tests {
             task_type: TaskType::Task,
             status: TaskStatus::NotStart,
             cal: 0,
+            rsrc_cal: None,
+            priority: 3,
             dur: dur_h * H,
             act_start: None,
             act_end: None,
@@ -434,5 +440,178 @@ mod tests {
         assert_eq!(r.float_paths[0].tasks, vec![0, 2]);
         assert_eq!(r.float_paths[1].tasks, vec![1]);
         assert_eq!(r.float_paths[1].float_units, 8 * H);
+    }
+
+    #[test]
+    fn leveling_resolves_overload_by_priority_and_logs_delay() {
+        let cals = vec![std_5day_cal()];
+        // Two parallel 8h tasks competing for 1-unit crew; A has Priority 1 (Top), B has Priority 5 (Lowest).
+        let mut a = task("A", 8);
+        a.priority = 1;
+        let mut b = task("B", 8);
+        b.priority = 5;
+        let resources = vec![ResourceDef {
+            id: "CREW".into(),
+            name: "Pipefitters".into(),
+            cal: 0,
+            max_units_per_hour: 1.0,
+        }];
+        let assignments = vec![
+            Assignment {
+                task: 0,
+                resource: 0,
+                units_per_hour: 1.0,
+                budgeted_units: 8.0,
+                remaining_units: 8.0,
+                curve: None,
+                lag: 0,
+            },
+            Assignment {
+                task: 1,
+                resource: 0,
+                units_per_hour: 1.0,
+                budgeted_units: 8.0,
+                remaining_units: 8.0,
+                curve: None,
+                lag: 0,
+            },
+        ];
+        let res = level_p6_resources(
+            &cals,
+            &[a, b],
+            &[],
+            at(0, 8, 0),
+            &P6Options::default(),
+            &resources,
+            &[],
+            &assignments,
+            &LevelOptions::default(),
+        );
+        assert!(res.ok);
+        assert!(res.overloads.is_empty());
+        assert_eq!(res.leveled_es[0], Some(at(0, 8, 0)));
+        assert_eq!(res.leveled_es[1], Some(at(1, 8, 0)));
+        assert_eq!(res.log.len(), 1);
+        assert_eq!(res.log[0].code, "B");
+        assert_eq!(res.log[0].delay_units, 8 * H);
+        assert_eq!(res.log[0].blocking_resources, vec![0]);
+    }
+
+    #[test]
+    fn leveling_within_total_float_caps_delay_and_reports_overload() {
+        let cals = vec![std_5day_cal()];
+        let a = task("A", 8);
+        let b = task("B", 8);
+        let resources = vec![ResourceDef {
+            id: "CRANE".into(),
+            name: "Crane".into(),
+            cal: 0,
+            max_units_per_hour: 1.0,
+        }];
+        let assignments = vec![
+            Assignment {
+                task: 0,
+                resource: 0,
+                units_per_hour: 1.0,
+                budgeted_units: 8.0,
+                remaining_units: 8.0,
+                curve: None,
+                lag: 0,
+            },
+            Assignment {
+                task: 1,
+                resource: 0,
+                units_per_hour: 1.0,
+                budgeted_units: 8.0,
+                remaining_units: 8.0,
+                curve: None,
+                lag: 0,
+            },
+        ];
+        let opts = LevelOptions {
+            within_total_float: true,
+            ..Default::default()
+        };
+        let res = level_p6_resources(
+            &cals,
+            &[a, b],
+            &[],
+            at(0, 8, 0),
+            &P6Options::default(),
+            &resources,
+            &[],
+            &assignments,
+            &opts,
+        );
+        assert!(res.ok);
+        // Both have TF = 0, so B cannot delay past Mon 08:00 -> overload reported!
+        assert_eq!(res.leveled_es[1], Some(at(0, 8, 0)));
+        assert_eq!(res.overloads.len(), 1);
+        assert!((res.overloads[0].required - 2.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn tt_rsrc_uses_assigned_resource_calendar_and_21pt_curve_conserves_units() {
+        // Cal 0: 5-day Mon-Fri 08:00-16:00; Cal 1: 7-day 08:00-16:00.
+        let work = vec![Shift::new(8 * 60, 16 * 60)];
+        let cal_7day = WorkCalendar::from_pattern(
+            [
+                work.clone(),
+                work.clone(),
+                work.clone(),
+                work.clone(),
+                work.clone(),
+                work.clone(),
+                work,
+            ],
+            BTreeMap::new(),
+            DEFAULT_UNIT_MS,
+        );
+        let cals = vec![std_5day_cal(), cal_7day];
+        // A is TT_Rsrc (6 days = 48h) starting Mon 08:00; on 7-day resource calendar it finishes Sat 16:00 (day 5), not Mon day 7!
+        let mut a = task("A", 48);
+        a.task_type = TaskType::Rsrc;
+        let resources = vec![ResourceDef {
+            id: "R7".into(),
+            name: "7-day crew".into(),
+            cal: 1,
+            max_units_per_hour: 2.0,
+        }];
+        let mut front_pts = [0.0; 21];
+        for (k, p) in front_pts.iter_mut().enumerate().skip(1) {
+            *p = if k <= 10 { 8.0 } else { 2.0 };
+        }
+        let curves = vec![ResourceCurve {
+            id: "FRONT".into(),
+            name: "Front Loaded".into(),
+            points: front_pts,
+        }];
+        let assignments = vec![Assignment {
+            task: 0,
+            resource: 0,
+            units_per_hour: 1.0,
+            budgeted_units: 100.0,
+            remaining_units: 100.0,
+            curve: Some(0),
+            lag: 0,
+        }];
+        let res = level_p6_resources(
+            &cals,
+            &[a],
+            &[],
+            at(0, 8, 0),
+            &P6Options::default(),
+            &resources,
+            &curves,
+            &assignments,
+            &LevelOptions::default(),
+        );
+        assert!(res.ok);
+        assert_eq!(res.leveled_ef[0], Some(at(5, 16, 0))); // Saturday 16:00 on 7-day resource calendar!
+        assert_eq!(res.spreads.len(), 1);
+        let total: f64 = res.spreads[0].iter().map(|b| b.units).sum();
+        assert!((total - 100.0).abs() < 1e-9);
+        let first_half: f64 = res.spreads[0].iter().take(10).map(|b| b.units).sum();
+        assert!((first_half - 80.0).abs() < 1e-9);
     }
 }

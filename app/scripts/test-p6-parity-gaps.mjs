@@ -5,7 +5,7 @@
 //
 //   node scripts/test-p6-parity-gaps.mjs
 import * as E from '../src/engine/engine.js';
-import { WorkCalendar, solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import { WorkCalendar, solveTimeCpm, levelP6Resources } from '../src/analysis/parity/timeCpm.js';
 import { engineApi } from '../src/engine/engineApi.js';
 import { applyP6Aliases } from '../src/io/p6Alias.js';
 
@@ -114,6 +114,35 @@ console.log('\n— 6. P6 minute CPM: overnight shift, Actual dates, Expected Fin
   ok(mfpRes.floatPaths.length === 3 && mfpRes.floatPaths[0].tasks.join(',') === '0,3' && mfpRes.floatPaths[1].float_units === 480, 'Multiple Float Paths ordered by float');
   const aliasP = applyP6Aliases({ ...proj([{ id: 'A', dur: 2 }, { id: 'B', dur: 1, preds: [L('A')], expFinish: 4 }]), schedOptions: { useExpectEnd: true } });
   ok(aliasP.activities[1].dur === 3, 'single-pass applyP6Aliases derives Expected Finish duration');
+
+  const cal7 = new WorkCalendar(() => [[8 * 60, 16 * 60]], MON - DAY, MON + 21 * DAY);
+  const lvlRes = engineApi.p6Level({
+    net: {
+      unit: MIN, dataDate: at(0, 8), cals: { c5: stdCal, c7: cal7 },
+      tasks: [
+        { code: 'A', type: 'task', status: 'NotStart', cal: 'c5', priority: 1, dur: 480 },
+        { code: 'B', type: 'task', status: 'NotStart', cal: 'c5', priority: 5, dur: 480 },
+        { code: 'R', type: 'rsrc', status: 'NotStart', cal: 'c5', priority: 3, dur: 2880 },
+      ],
+      links: [], options: {},
+    },
+    resources: [
+      { id: 'CREW', name: 'Crew', cal: 'c5', maxUnitsPerHour: 1 },
+      { id: 'R7', name: '7-day', cal: 'c7', maxUnitsPerHour: 2 },
+    ],
+    curves: [{ id: 'FRONT', name: 'Front', points: [0, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2] }],
+    assignments: [
+      { task: 0, resource: 0, unitsPerHour: 1, budgetedUnits: 8, remainingUnits: 8 },
+      { task: 1, resource: 0, unitsPerHour: 1, budgetedUnits: 8, remainingUnits: 8 },
+      { task: 2, resource: 1, unitsPerHour: 1, budgetedUnits: 100, remainingUnits: 100, curve: 0 },
+    ],
+    levelOptions: {},
+  }, (inp) => levelP6Resources(inp.net, inp.resources, inp.curves, inp.assignments, inp.levelOptions));
+  ok(lvlRes.ok && lvlRes.overloads.length === 0 && lvlRes.leveledES[0] === at(0, 8) && lvlRes.leveledES[1] === at(1, 8), 'P6 leveling delays lower-priority B by 1 day with 0 overloads');
+  ok(lvlRes.log.length === 1 && lvlRes.log[0].code === 'B' && lvlRes.log[0].delayUnits === 480, 'P6 leveling log records delay and blocking resource');
+  ok(lvlRes.leveledEF[2] === at(5, 16), 'TT_Rsrc schedules on 7-day resource calendar (finishes Sat 16:00)');
+  const spreadSum = lvlRes.spreads[2].reduce((s, b) => s + b.units, 0);
+  ok(Math.abs(spreadSum - 100) < 1e-6, '21-point RSRCCURVDATA curve spread conserves total units (' + spreadSum + ')');
 }
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

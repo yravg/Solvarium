@@ -712,3 +712,27 @@ pub fn solve_p6_cpm(input: &str) -> String {
     let res = solvarium_p6_cpm::solve_p6_input(parsed);
     serde_json::to_string(&res).unwrap_or_else(|e| refuse(e.to_string()).to_string())
 }
+
+/// Minute-level P6 resource leveling (`solvarium-p6-cpm::level`): priority ordering,
+/// within-total-float cap, `TT_Rsrc` resource calendars, 21-point curve spreading, and Leveling Log.
+#[wasm_bindgen]
+pub fn level_p6_resources(input: &str) -> String {
+    let parsed: solvarium_p6_cpm::LevelInput = match serde_json::from_str(input) {
+        Ok(v) => v,
+        Err(e) => {
+            return refuse(format!("bad P6 level input ({e}): JS fallback answers")).to_string();
+        }
+    };
+    let res = solvarium_p6_cpm::level_p6_input(parsed);
+    serde_json::to_string(&res).unwrap_or_else(|e| refuse(e.to_string()).to_string())
+}
+
+/// Lossless XER preservation (`solvarium-xer`): merges unknown tables and extra columns from
+/// `base_xer` onto `exported_xer` verbatim.
+#[wasm_bindgen]
+pub fn preserve_xer_tables(base_xer: &str, exported_xer: &str) -> String {
+    match solvarium_xer::preserve_xer_roundtrip(base_xer, exported_xer) {
+        Ok(text) => json!({ "ok": true, "text": text }).to_string(),
+        Err(e) => refuse(format!("xer preserve failed ({e})")).to_string(),
+    }
+}

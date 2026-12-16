@@ -872,6 +872,36 @@ console.log('\n— import speed: 8,000 activities and 8,000 links import in line
   ok(took < 1500, 'import of ' + N + ' activities and links in ' + Math.round(took) + ' ms (bound 1,500 ms)');
 }
 
+console.log('\n— lossless XER: unknown tables (incl. fk_id) and extra columns survive writeBackXER —');
+{
+  const srcXer = [
+    'ERMHDR\t20.12\t2026-12-16\tProject\tadmin\tadmin\tdbxDatabaseNoName\tProject Management\tUSD',
+    '%T\tPROJECT',
+    '%F\tproj_id\tproj_short_name\tplan_start_date\tlast_recalc_date\tclndr_id\texport_flag\tcustom_proj_tag',
+    '%R\t1\tMRTI\t2026-01-05 08:00\t2026-01-05 08:00\t10\tY\tKEEP_PROJ',
+    '%T\tCALENDAR',
+    '%F\tclndr_id\tclndr_name\tclndr_type\tday_hr_cnt\tweek_hr_cnt\tclndr_data',
+    '%R\t10\tStd\tCA_Base\t8\t40\t(0||CalendarData()((0||DaysOfWeek()((0||1()())(0||2()((0||0(s|08:00|f|16:00)())))(0||3()((0||0(s|08:00|f|16:00)())))(0||4()((0||0(s|08:00|f|16:00)())))(0||5()((0||0(s|08:00|f|16:00)())))(0||6()((0||0(s|08:00|f|16:00)())))(0||7()()))))(0||Exceptions()())))',
+    '%T\tPROJWBS',
+    '%F\twbs_id\tproj_id\tparent_wbs_id\tproj_node_flag\twbs_short_name\twbs_name',
+    '%R\t20\t1\t\tY\tMRTI\tRoot',
+    '%T\tTASK',
+    '%F\ttask_id\tproj_id\twbs_id\tclndr_id\ttask_code\ttask_name\ttask_type\tstatus_code\ttarget_drtn_hr_cnt\tremain_drtn_hr_cnt\tcustom_task_col',
+    '%R\t100\t1\t20\t10\tA1000\tMobilize\tTT_Task\tTK_NotStart\t8\t8\tTAG_A1',
+    '%T\tCUSTOM_FK_TBL',
+    '%F\tfk_id\tcustom_key\tcustom_val',
+    '%R\t999\talpha\tpreserved_val',
+    '%E',
+  ].join('\r\n');
+  const imp = xerToProject(srcXer);
+  const cpm = E.solveCPM(imp.project);
+  const out = projectToXER(imp.project, cpm, { source: srcXer, taskIdMap: imp.meta.taskIdMap, preserveUnknown: true });
+  const parsed = parseXER(out);
+  ok(parsed.tables.CUSTOM_FK_TBL && parsed.tables.CUSTOM_FK_TBL.rows.length === 1 && parsed.tables.CUSTOM_FK_TBL.rows[0].custom_val === 'preserved_val', 'unknown table with fk_id preserved verbatim when preserveUnknown is set');
+  ok(parsed.tables.TASK.fields.includes('custom_task_col') && parsed.tables.TASK.rows[0].custom_task_col === 'TAG_A1', 'extra TASK column preserved in writeBackXER');
+  ok(parsed.tables.PROJECT.fields.includes('custom_proj_tag') && parsed.tables.PROJECT.rows[0].custom_proj_tag === 'KEEP_PROJ', 'extra PROJECT column preserved in writeBackXER');
+}
+
 console.log('\n— measured —');
 for (const m of measured) console.log('  ' + m);
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
