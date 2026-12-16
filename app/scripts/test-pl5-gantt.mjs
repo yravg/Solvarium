@@ -63,6 +63,9 @@ console.log('GNT-017 lazy rows equal the eager rows');
   ok(e.dates - l.dates >= 2 * nAct && l.dates < nAct,'opening formats ' + l.dates + ' dates instead of ' + e.dates + ': no activity row is built before it is drawn');
   const t = rowTops(l.v.gtRows), w = rowWindowVar(t, 0, 300);
   ok(w.to - w.from < l.v.gtRows.length && l.v.gtRows.slice(w.from, w.to).map(l.v.gtRowOf).every(r => !r.isAct || typeof r.barStyle === 'string'), 'the window of a 300 px viewport builds ' + (w.to - w.from) + ' of ' + l.v.gtRows.length + ' rows');
+  const view = LAZY.view; LAZY.view = 5; const v = vals({ links: false }, big);
+  ok(!!v.v.gtRowOf && v.v.gtRows.some(r => r.a) && v.v.gtRows.filter(r => r.a).every(r => r.barStyle === undefined), 'GNT-017: above LAZY.view the rows are stubs even under LAZY.rows (' + view + ' rows: a selection click must not rebuild every row)');
+  LAZY.view = view;
   LAZY.rows = big;
 }
 
@@ -79,6 +82,9 @@ console.log('GNT-017 nothing else is built per activity on every render of a lar
   LZ.rows = 5;
   eq([on('gantt'), on('sim')], [[], p.activities], 'above it the Simulate bars and priority list are built only on the Simulate tab');
   LZ.rows = big;
+  ok(LZ.view > 400 && LZ.view < big, 'LAZY.view (' + LZ.view + ') sits above the 400-row DOM window and below LAZY.rows');
+  const medium = { activities: new Array(LZ.view + 1).fill({ id: 'X' }) }, onM = (tab) => dragLabActions.simActs.call({ project: medium, state: { tab } });
+  eq([onM('gantt'), onM('sim')], [[], medium.activities], 'above LAZY.view the Simulate geometry is built only on the Simulate tab, as for a large schedule');
   const read = (f) => readFileSync(join(here, '../src', f), 'utf8');
   ok(read('state/dragLab.js').includes('const rows = this.simActs()') && /const simA = this\.simActs\(\)[^\n]*\n\s*const delayedBy[\s\S]{0,400}const prioRows = simA\.map/.test(read('App.jsx')), 'ganttGeom and the priority list read simActs()');
   ok(read('views/SimulateTab.jsx').includes("title={crit ? tr('simulatetab.critical_driving')") && /\.sim-page \{[^}]*--sim-crit/.test(read('views/SimulateTab.css')), 'Simulate priority IDs share the critical key colour and a title');
