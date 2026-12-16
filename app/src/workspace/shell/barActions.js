@@ -45,7 +45,7 @@ export function runAct(app, act, o = {}) {
       app.setState({ tab: 'gantt', menu: null });
       return app.gtSet('links', !(gt.links == null ? (p ? p.activities.length <= 60 : false) : gt.links));
     }
-    case 'gantt-dd': app.setState({ tab: 'gantt', menu: null }); return app.gtSet && app.gtSet('zoom', 'fromDD'); // the Gantt's "from data date" view
+    case 'gantt-dd': return app.setState(s => ({ tab: 'gantt', menu: null, gtScrollDd: (s.gtScrollDd || 0) + 1 }));
     case 'calc': if (app.wsRole && app.wsRole() === 'viewer') return null; // a viewer cannot edit: every entry is greyed, a hotkey does nothing
       return import('../windows/F10Window.jsx').then(m => m.shellCalc(app.wsApi(), act.cmd, null, null));
     case 'gantt-opts': return app.setState(s => ({ tab: 'gantt', menu: null, gtOptsOpen: !s.gtOptsOpen }));

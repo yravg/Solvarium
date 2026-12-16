@@ -8,6 +8,7 @@ import * as S from './selectionOps.js';
 import { drivingPath } from './logicReview.js';
 import './logicStrings.js';
 import { stepRows } from './dnd.js';
+import { pathChain, groupKeyOf, blockKeys } from '../../analysis/gantt/filters.js';
 
 export const canEditNow = (app) => canEdit(getRole()) && (app.wsRole ? app.wsRole() : 'planner') !== 'viewer';
 /** why an edit is refused: the expired trial (T-15-03) when that is what made the app read-only, else the viewer role */
@@ -132,12 +133,38 @@ export function showDrivingPath(app) {
   return true;
 }
 
+let revealSeq = 0;
+
+export function expandAncestorsPatch(project, ganttState, id) {
+  if (!project || !Array.isArray(project.activities)) return null;
+  const act = project.activities.find(a => a.id === id);
+  if (!act) return null;
+  const g = ganttState || {};
+  const structure = g.structure || 'wbs';
+  const keys = structure === 'wbs'
+    ? pathChain(act.wbs || 'Other')
+    : [groupKeyOf(structure, act, structure === 'block' ? blockKeys(project) : null)];
+  const col = g.collapsed || {};
+  const needCol = keys.some(k => !!col[k]);
+  const needLevel = g.expandLevel != null && keys.length >= g.expandLevel;
+  const needSum = !!g.summariesOnly;
+  if (!needCol && !needLevel && !needSum) return null;
+  const collapsed = { ...col };
+  for (const k of keys) collapsed[k] = false;
+  return { ...g, collapsed, ...(needLevel ? { expandLevel: null } : {}), ...(needSum ? { summariesOnly: false } : {}) };
+}
+
 // Make an activity the current one: select it, show the Gantt and scroll its row into view.
-export function revealActivity(app, id, { tab = 'gantt' } = {}) {
-  if (tab && app.state.tab !== tab) app.setState({ tab });
-  app.setState({ selection: id });
-  const find = () => (typeof document === 'undefined' ? null : document.querySelector('[data-testid="gt-row-' + String(id).replace(/"/g, '\\"') + '"]'));
-  let tries = 0;
-  const go = () => { const el = find(); if (el) { el.scrollIntoView({ block: 'center', inline: 'nearest' }); return; } if (++tries < 8) setTimeout(go, 60); };
-  if (typeof document !== 'undefined') setTimeout(go, 30);
+export function revealActivity(app, id, { tab = 'gantt', flash = true, keepFocus = false } = {}) {
+  const ganttPatch = app.project ? expandAncestorsPatch(app.project, (app.state && app.state.gantt) || {}, id) : null;
+  const patch = { selection: id, gtReveal: { id, seq: ++revealSeq, flash: !!flash, keepFocus: !!keepFocus } };
+  if (tab && (!app.state || app.state.tab !== tab)) patch.tab = tab;
+  if (ganttPatch) patch.gantt = ganttPatch;
+  app.setState(patch);
+  if (tab === 'data' && typeof document !== 'undefined') {
+    const sel = '[data-testid="dur-' + String(id).replace(/"/g, '\\"') + '"]';
+    let tries = 0;
+    const go = () => { const el = document.querySelector(sel); if (el) { el.scrollIntoView({ block: 'center', inline: 'nearest' }); return; } if (++tries < 8) setTimeout(go, 60); };
+    setTimeout(go, 30);
+  }
 }
