@@ -19,7 +19,7 @@ export { cellKeyOf, copyRows };
 
 const act = (project, id) => project.activities.find(a => a.id === id);
 const field = (project, key, ctx) => catalog('activities', project, ctx).find(f => f.key === key);
-const text = (f, a, project, ctx) => (f.editable ? editText(f, a, project, ctx) : formatValue(f, valueOf(f, a, {}), ctx));
+const text = (f, a, project, ctx) => formatValue(f, valueOf(f, a, {}), ctx);
 
 export function planPaste(project, payload, afterId, o = {}) {
   if (o.role === 'viewer') return { ok: false, reason: 'viewer' };
@@ -68,12 +68,13 @@ export function planClear(project, id, key, o = {}, ctx = {}) {
 }
 
 export function planFilterValue(project, id, key, ctx = {}, o = {}) {
-  const f = field(project, key, ctx), a = act(project, id);
-  if (!f || !a) return { ok: false, reason: 'cell' };
-  const valOf = (x) => { const t = o.texts && o.texts.get(x.id); return t !== undefined ? t : text(f, x, project, ctx); }; // what the screen holds first; engine formatting only for rows the model does not carry
+  const f = key ? field(project, key, ctx) : null, a = act(project, id);
+  if (!a || (!f && !(o.texts && o.texts.has(a.id)))) return { ok: false, reason: 'cell' };
+  const valOf = (x) => { const t = o.texts && o.texts.get(x.id); return t !== undefined ? t : (f ? text(f, x, project, ctx) : ''); };
   const v = valOf(a);
   const ids = project.activities.filter(x => valOf(x) === v).map(x => x.id);
-  return { ok: true, ids, value: v, label: f.name + ' = ' + (v === '' ? '(empty)' : v) };
+  const name = (f && f.name) || o.label || String(key || '');
+  return { ok: true, ids, value: v, label: name + ' = ' + (v === '' ? '(empty)' : v) };
 }
 
 export function planNewPhase(project, o = {}) {
@@ -113,7 +114,13 @@ export function cellText(project, id, key, ctx = {}) {
   const f = key && field(project, key, ctx), a = act(project, id);
   return f && f.editable && a ? editText(f, a, project, ctx) : null;
 }
-export function displayedText(project, id, key, ctx = {}) { // the text the table shows for a cell through the same rules, editable or computed
+export function fieldOf(project, key, ctx = {}) {
+  return key ? field(project, key, ctx) : null;
+}
+export function fastFieldText(f, a, project, ctx = {}) {
+  return f && a ? text(f, a, project, ctx) : '';
+}
+export function displayedText(project, id, key, ctx = {}) {
   const f = key && field(project, key, ctx), a = act(project, id);
   return f && a ? text(f, a, project, ctx) : '';
 }

@@ -330,6 +330,86 @@ export const ganttViewActions = {
         if (layOn) arow.layCells = layCellsOf(p, a, layDefs, { sd, fd, dur: durTxt, tf: arow.tf });
         return arow;
       };
+      const spColBy = new Map();
+      for (const c of spCols) { spColBy.set(c.key, c); spColBy.set(c.k, c); }
+      const colTextOf = (col, a) => {
+        if (!a) return '';
+        const k = String(col == null ? '' : col);
+        if (k === 'id') return String(a.id ?? '');
+        if (k === 'name') return String(a.name ?? '');
+        if (k === 'code') return String((a.codes || []).find(c => /^[A-Z]{2,5}$/.test(String(c))) || (a.codes || [])[0] || '');
+        if (k === 'dur') {
+          const sr = sdv ? sdv.a.byCode.get(a.id) : null;
+          if (sr) { const h = sdv.a.net.tasks[sr.i].dur / (3600000 / sdv.a.unit); return fmtFloatValue(spU === 'd' ? h / sr.dayH : h, spU); }
+          const mr = md ? md.a.byCode.get(a.id) : null;
+          if (mr) return md.work(md.a.net.tasks[mr.i].dur, mr);
+          return String((dd.crashed && dd.crashDur && dd.crashDur[a.id] != null ? dd.crashDur[a.id] : a.dur) + unit);
+        }
+        if (k === 'sd') {
+          const sr = sdv ? sdv.a.byCode.get(a.id) : null, lr = sr && spRc ? spRc.get(a.id) : null;
+          if (sr) return spFmt.date(lr ? lr.start : sr.ES);
+          const mr = md ? md.a.byCode.get(a.id) : null;
+          if (mr) return md.date(mr.ES);
+          const Sv = dd.S[a.id];
+          return Sv !== undefined ? this.fmtDate(actStartDay(a, Sv)) : '—';
+        }
+        if (k === 'fd') {
+          const sr = sdv ? sdv.a.byCode.get(a.id) : null, lr = sr && spRc ? spRc.get(a.id) : null;
+          if (sr) return spFmt.date(lr ? lr.F : sr.EF);
+          const mr = md ? md.a.byCode.get(a.id) : null;
+          if (mr) return md.date(mr.EF);
+          const Fv = dd.F[a.id];
+          return Fv !== undefined ? this.fmtDate(actFinishDay(a, Fv)) : '—';
+        }
+        if (k === 'tf') {
+          const sr = sdv ? sdv.a.byCode.get(a.id) : null, lr = sr && spRc ? spRc.get(a.id) : null;
+          if (sr) {
+            const spOpt = { unit: spU, drag: sdv && sdv.run ? sdv.run.drag : spDrag && spDrag.map, pending: !!(spDrag && spDrag.pending) || (!!sdv && !!sdv.run && !sdv.run.drag), rc: spRc, delayText: '' };
+            return spiderCell('tf', sr, spOpt).text;
+          }
+          const mr = md ? md.a.byCode.get(a.id) : null;
+          if (mr && (gs.floatKind === 'tf' || gs.floatKind === 'ff')) return minuteFloatText(gs.floatKind, md, mr);
+          const tfv = bl.TF[a.id], aCal = p.calendars && (p.calendars[a.cal || p.defaultCal] || p.calendars[p.defaultCal]);
+          const flv = layersOn ? floatOf(gs.floatKind, a.id, bl, ffMap, aCal) : undefined;
+          return flv === undefined ? (tfv === undefined ? '—' : tfv + unit) : flv + unit;
+        }
+        if (k === 'chg') {
+          if (chgBase && chgBase.byId && chgBase.byId[a.id]) {
+            const b = chgBase.byId[a.id], Sv = dd.S[a.id], Fv = dd.F[a.id];
+            const dDur = a.dur - (b.dur ?? a.dur), dS = (Sv != null && b.S != null) ? Sv - b.S : 0, dF = (Fv != null && b.F != null) ? Fv - b.F : 0;
+            if (dDur || dS || dF) return fmtChg(dS) || fmtChg(dDur) || fmtChg(dF) || '—';
+          }
+          return '—';
+        }
+        if (p6v && (k === 'p6s' || k === 'p6f' || k === 'p6d')) {
+          const p6r = p6v.row(a.id, this.p6EngineOf(a.id, dd, md));
+          if (!p6r) return k === 'p6d' ? '' : '—';
+          return k === 'p6s' ? p6r.start : k === 'p6f' ? p6r.finish : (p6r.df.differs || !p6r.ds.differs ? p6r.df.text : tr('ws.p6d.delta_s', { d: p6r.ds.text }));
+        }
+        const spC = spColBy.get(k);
+        if (spC) {
+          if (fldBy.has(spC.k)) return String(fld.text(fldBy.get(spC.k), a) ?? '');
+          if (ASG_COL_DEFS[spC.k]) {
+            if (spC.k === 'unit' || spC.k === 'vol') { const av = asgVolume(p, a.id); return spC.k === 'unit' ? (av.unit || '') : (av.vol == null ? '' : fmtAmount(av.vol, getLocale())); }
+            const t = spC.k === 'exp' ? asgOfId(a.id) : [], e = spC.k === 'exp' && spExp ? spExp.get(a.id) : null;
+            return e > 0 ? fmtAmount(e, getLocale()) : t.length ? fmtAmount(asgExpenses(t), getLocale()) : '';
+          }
+          if (spC.k === 'why') return reasonText(whyMap && whyMap.get(a.id), (d) => this.fmtDate(d)) || '—';
+          if (spC.k === 'msgs') return String(xMsg.get(a.id) || '');
+          if (spC.k === 'mgr') return xMgr.get(a.id) || '';
+          if (spC.k === 'elm') return String(xElm.get(a.id) || '');
+          const sr = sdv ? sdv.a.byCode.get(a.id) : null, lr = sr && spRc ? spRc.get(a.id) : null, dsr = dgOk ? dgv.a.byCode.get(a.id) : null;
+          if (spC.k === 'sig') {
+            const sigVal = !sigDef ? null : sigDef.field === 'tf' ? (sr ? sr.tfD : dsr ? dsr.tfD : bl.TF[a.id]) : sigDef.field === 'ff' ? (ffMap ? ffMap[a.id] : null) : sigDef.field === 'dur' ? a.dur : sigDef.field === 'pct' ? progressPct(a, gs.progressField, { bac: hasBac ? 1 : 0 }) : sigDef.field === 'user' ? (a.sig == null ? null : a.sig) : null;
+            const sigMark = sigDef && sigVal != null ? markerOf(sigDef, sigVal) : null;
+            return sigMark ? sigMark.glyph + ' ' + sigMark.code : '—';
+          }
+          if (sr) return spiderCell(spC.k, sr, { unit: spU, drag: sdv && sdv.run ? sdv.run.drag : spDrag && spDrag.map, pending: !!(spDrag && spDrag.pending) || (!!sdv && !!sdv.run && !sdv.run.drag), rc: spRc, delayText: spC.k === 'dly' ? (lr ? this.spiderDelayText(lr) : sr.delayReason ? sr.delayReason.text : '') : '' }).text;
+          if (dsr) return spiderCell(spC.k, dsr, { unit: spU, drag: dgDrag && dgDrag.map, pending: !!(dgDrag && dgDrag.pending) }).text;
+          return '—';
+        }
+        return undefined;
+      };
       const mkOnlyRow = (o) => ({
         key: 'only_' + o.id, aid: null, isAct: true, isGroup: false, h: rowH, id: o.id, name: o.name + ' · ' + T('cmpOnly'), dur: '', sd: this.fmtDate(o.S), fd: this.fmtDate(Math.max(o.S, o.F - 1)), code: '', codeTitle: '', change: '—', changeColor: 'var(--muted)', nameColor: '#6B6B6B', tf: '—', tfColor: '#6B6B6B', idColor: '#6B6B6B', fs: fsN, tblBg: '#F7F7F7', chartBg: 'transparent',
         onClick: () => {}, tip: o.id + ' — ' + o.name + ' · ' + T('cmpOnly'), crashed: '', pct: 0, pctFillStyle: 'display:none;',
@@ -657,6 +737,13 @@ export const ganttViewActions = {
       };
       const p6Item = view === 'act' && this.p6DatesHas && this.p6DatesHas() ? [{ key: 'p6', label: tr('ws.p6d.col_item'), title: tr('ws.p6d.toggle_t'), on: !!p6v, locked: false, onClick: () => this.p6DatesToggle() }] : []; // FEAT-04
       const fileBase = (p.name || 'gantt').replace(/[^\w.-]+/g, '_');
+      const gtSumObj = {
+        name: p.name, dur: sdv ? fmtFloatValue(spU === 'd' ? (sdv.run ? sdv.run.summary : sdv.a.project).durPlanD : (sdv.run ? sdv.run.summary : sdv.a.project).durPlanH, spU) : spanShown + unit,
+        sd: sdv ? spFmt.date(sdv.run ? sdv.run.start : sdv.a.project.ES) : md && md.a.rows.length ? md.date(Math.min(...md.a.rows.map(r => r.ES))) : this.fmtDate(0), fd: finishText,
+        layCells: layOn ? rollCells(p, p.activities, layDefs, { name: p.name, sd: sdv ? spFmt.date(sdv.run ? sdv.run.start : sdv.a.project.ES) : this.fmtDate(0), fd: finishText, dur: sdv ? '' : spanShown + unit }) : null,
+        barStyle: 'position:absolute; left:0; top:11px; width:' + sumW.toFixed(1) + 'px; height:8px; background:' + pal.root + '; border-radius:2px; z-index:2; transition:width .3s;',
+        lbl: finishText, lblStyle: 'position:absolute; left:' + (sumW + 8).toFixed(1) + 'px; top:0; line-height:30px; font-family:\'IBM Plex Mono\',monospace; font-size:9px; color:#636363; white-space:nowrap; z-index:3;',
+      };
       gtv = {
         ganttVisible: true,
         gtMarkers, gtRows, gtRowOf: lazy ? rowOf : null, gtMonths: months, gtT2: t2, gtVLines: vlines, gtBands: bands, gtLinks,
@@ -747,7 +834,7 @@ export const ganttViewActions = {
         gtRowH: rowH, gtLinksTop: headerH + sumH, gtLinksH: Math.max(10, rowsH),
         gtHasDl: !!dlElapsed, gtDlX: +((dlElapsed || 0) * ppd).toFixed(1), gtDlLabel: 'deadline wd' + (p.deadlineWd || ''),
         gtChanges: view === 'act' && !dd.crashed && !lazy ? this.gtChangeTrack({ p, dd, cpm: bl }) : null, gtReduced: this.gtReduced(), gtCollapseCmd: (cmd) => this.gtCollapseCmd(cmd),
-        gtEdit: view === 'act' ? this.gtEditApi({ p, cpm: this.cpmForView() || bl, dd, ppd, fvs, gs, rows: gtRows, cols: headCols, lists: { sp: spCols, lay: layDefs } }) : null,
+        gtEdit: view === 'act' ? this.gtEditApi({ p, cpm: this.cpmForView() || bl, dd, ppd, fvs, gs, rows: gtRows, cols: headCols, lists: { sp: spCols, lay: layDefs }, expand: rowOf, colText: colTextOf, sum: gtSumObj }) : null,
         gtDateAt: (t) => this.fmtDate(Math.max(0, Math.floor(t))), gtShowCursor: gs.showCursor && view === 'act',
         gtMatNote: matNote,
         gtResX: (gt.view === 'res' || gt.view === 'mat') && !matBad ? this.gtResXModel({ matx, view, gs, rows: gtResRows, mats: mgr ? mgr.data.mats : null }) : null, // expandable resource / material rows: the switch, expand all, collapse all
@@ -778,13 +865,7 @@ export const ganttViewActions = {
         gtFocus: gt.focus ? { label: gt.focus.label, n: gtActs.length, of: gt.focus.ids.length, back: gt.focus.from ? this.ganttBack(gt.focus.from) : null, onClear: () => this.setState(s => ({ gantt: { ...(s.gantt || {}), focus: null } })) } : null,
         gtHasChangeBaseline: !!chgBase,
         gtSetBaseline: this.setChangeBaselineNow,
-        gtSum: {
-          name: p.name, dur: sdv ? fmtFloatValue(spU === 'd' ? (sdv.run ? sdv.run.summary : sdv.a.project).durPlanD : (sdv.run ? sdv.run.summary : sdv.a.project).durPlanH, spU) : spanShown + unit,
-          sd: sdv ? spFmt.date(sdv.run ? sdv.run.start : sdv.a.project.ES) : md && md.a.rows.length ? md.date(Math.min(...md.a.rows.map(r => r.ES))) : this.fmtDate(0), fd: finishText,
-          layCells: layOn ? rollCells(p, p.activities, layDefs, { name: p.name, sd: sdv ? spFmt.date(sdv.run ? sdv.run.start : sdv.a.project.ES) : this.fmtDate(0), fd: finishText, dur: sdv ? '' : spanShown + unit }) : null,
-          barStyle: 'position:absolute; left:0; top:11px; width:' + sumW.toFixed(1) + 'px; height:8px; background:' + pal.root + '; border-radius:2px; z-index:2; transition:width .3s;',
-          lbl: finishText, lblStyle: 'position:absolute; left:' + (sumW + 8).toFixed(1) + 'px; top:0; line-height:30px; font-family:\'IBM Plex Mono\',monospace; font-size:9px; color:#636363; white-space:nowrap; z-index:3;',
-        },
+        gtSum: gtSumObj,
         gtExportSvg: () => { const pages = ganttSvgPages(buildModel(), gs.pageSize); pages.forEach((svg, i) => download(fileBase + '-gantt' + (pages.length > 1 ? '-p' + (i + 1) : '') + '.svg', svg, 'image/svg+xml')); },
         gtExportCsv: () => { const m = buildModel(); download(fileBase + '-gantt.csv', '# ' + m.title + '\r\n' + toCsv(m.cols, m.rows), 'text/csv'); },
         gtExportXlsx: () => { const m = buildModel(); download(fileBase + '-gantt.xlsx', writeXlsx(ganttXlsxSheets(m, this.calcStamp())), XLSX_MIME); },

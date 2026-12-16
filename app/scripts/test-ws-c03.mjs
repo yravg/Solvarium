@@ -298,6 +298,25 @@ async function versionKeeps(key, value) {
   eq(fitWidth('Dur', ['3', '5']), 51, 'F22: fitWidth counts the longest text plus the header and the padding');
   eq(fitWidth('', ['x'.repeat(200)]), 700, 'F22: fitWidth clamps at 700 px, the widest the table allows');
   eq(fitWidth('', ['a']), 30, 'F22: two characters plus padding is what fitWidth returns for a short column');
+  let expanded = 0;
+  const stubs = p.activities.map((a, i) => ({ aid: a.id, a, lvl: i }));
+  const lazyDurs = textsOfCol('dur', stubs, {}, { colText: (c, a) => (c === 'dur' ? a.dur + ' d' : undefined), expand: (r) => { expanded++; return r; }, sum: { dur: '100 d', sd: '17/09/2025 08:00', fd: '25/12/2026 17:00' } });
+  eq([lazyDurs.join(), expanded], ['3 d,5 d,2 d,100 d', 0], 'F22: lazy stub extraction uses colText + summary row without expanding full rows');
+  const longStubs = [{ aid: 'L1', a: { id: 'L1', name: 'Install Topsides Jacket Module' }, lvl: 3 }];
+  const lazyNames = textsOfCol('name', longStubs, {}, { colText: (c, a) => (c === 'name' ? a.name : undefined) });
+  ok(fitWidth('ACTIVITY', lazyNames) > fitWidth('ACTIVITY', ['Install Topsides Jacket Module']), 'F22: WBS indentation on ACTIVITY column adds indent padding to fitWidth');
+  ok(fitWidth('START', textsOfCol('sd', stubs, {}, { colText: () => '17/09/2025 08:00', sum: { sd: '17/09/2025 08:00' } })) >= 128, 'F22: datetime START column fitWidth never shrinks below 16-char date + padding');
+  const spLists = { sp: [{ k: 'ff', key: 'sp_ff' }] };
+  const spRows = [{ spCells: [{ text: '12 d' }] }];
+  eq([textsOfCol('ff', spRows, spLists).join(), textsOfCol('sp_ff', spRows, spLists).join()], ['12 d', '12 d'], 'F22: Spider columns match both bare sortKey and sp_-prefixed column key');
+  const bigActs = Array.from({ length: 3782 }, (_, i) => ({ id: 'A' + i, name: 'Act ' + i, dur: (i % 20) + 1, cal: 'wd5', wbs: 'W' + (i % 10), preds: [] }));
+  const bigP = { ...p, activities: bigActs };
+  const t0 = performance.now();
+  const bigFv = planFilterValue(bigP, 'A5', 'dur', { unit: 'wd' });
+  const bigMs = performance.now() - t0;
+  ok(bigFv.ok && bigFv.ids.length === 189 && bigMs < 500, 'F22: Filter by value on 3,782 activities completes fast (' + Math.round(bigMs) + ' ms) with exact matches');
+  const customFv = planFilterValue(bigP, 'A5', null, { unit: 'wd' }, { texts: new Map(bigActs.map(a => [a.id, a.dur === 6 ? '6 d' : 'other'])), label: 'P6 Dur' });
+  eq([customFv.ok, customFv.ids.length, customFv.label], [true, 189, 'P6 Dur = 6 d'], 'F22: Filter by value supports non-catalog table columns via precomputed texts');
   // New phase, Exclude, Enclose
   const np = planNewPhase(p, { id: 'B' });
   ok(np.ok && np.edited.activities.length === 4 && np.edited.activities.some(a => a.wbs === 'New phase') && /phase/i.test(np.label), 'F22: New phase after B at the same level gets its first activity');

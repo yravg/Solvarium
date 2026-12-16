@@ -28,7 +28,7 @@ export const ganttEditActions = {
     return this._gtEd.commitFill(c.id, c.col, 'column', order).then(r => { if (r && (r.committed || r.label || r.text)) this.wsToast(r.text || r.label); return r; });
   },
 
-  gtEditApi({ p, cpm, dd, ppd, fvs, gs, rows: gtRows, cols: gtCols, lists: gtLists }) {
+  gtEditApi({ p, cpm, dd, ppd, fvs, gs, rows: gtRows, cols: gtCols, lists: gtLists, expand: gtExpand, colText: gtColText, sum: gtSum }) {
     const role = this.gtIsViewer() ? 'viewer' : 'planner';
     const byId = p === this.project ? this.actMap() : new Map(p.activities.map(a => [a.id, a]));
     const startOf = (id) => dd.S[id];
@@ -109,15 +109,26 @@ export const ganttEditActions = {
         this._scanTok = tok;
         this.setState({ gtScanBusy: true });
         try {
-          const m = await cmds(), key = cellKeyOf(col);
-          const texts = new Map();
-          for (const r of gtRows || []) if (r && r.aid != null && !r.isGroup && !r.isAsg) texts.set(r.aid, rowText(col, r, gtLists));
-          const missing = (p.activities || []).filter(x => !texts.has(x.id)), CHUNK = 150;
-          for (let i = 0; i < missing.length; i++) {
-            if (i && i % CHUNK === 0) { await tick(); if (tok.cancelled) return { ok: false, reason: 'cancelled', text: T('cancelled') }; }
-            texts.set(missing[i].id, m.displayedText(p, missing[i].id, key, { cpm, unit: 'wd' }));
+          const m = await cmds(), key = cellKeyOf(col), acts = p.activities || [];
+          const def = (gtCols || []).find(c => String((c.sortKey || c.k) ?? '') === String(col ?? '') || String(c.k ?? '') === String(col ?? ''));
+          const colKey = def ? def.k : String(col ?? '');
+          const useCol = typeof gtColText === 'function' && acts.length > 0 && gtColText(colKey, acts[0]) !== undefined;
+          const f = !useCol ? m.fieldOf(p, key, { cpm, unit: 'wd' }) : null;
+          const texts = new Map(), CHUNK = 400;
+          if (useCol) {
+            for (let i = 0; i < acts.length; i++) {
+              if (i && i % CHUNK === 0) { await tick(); if (tok.cancelled) return { ok: false, reason: 'cancelled', text: T('cancelled') }; }
+              texts.set(acts[i].id, String(gtColText(colKey, acts[i]) ?? ''));
+            }
+          } else {
+            for (const r of gtRows || []) if (r && r.aid != null && !r.isGroup && !r.isAsg && !r.a) texts.set(r.aid, rowText(colKey, r, gtLists));
+            const missing = acts.filter(x => !texts.has(x.id));
+            for (let i = 0; i < missing.length; i++) {
+              if (i && i % CHUNK === 0) { await tick(); if (tok.cancelled) return { ok: false, reason: 'cancelled', text: T('cancelled') }; }
+              texts.set(missing[i].id, f ? m.fastFieldText(f, missing[i], p, { cpm, unit: 'wd' }) : '');
+            }
           }
-          const pl = m.planFilterValue(p, id, key, { cpm, unit: 'wd' }, { texts });
+          const pl = m.planFilterValue(p, id, key, { cpm, unit: 'wd' }, { texts, label: def ? def.label : colKey });
           if (!pl.ok) return refused(pl, { id, why: '' });
           this.showInGantt(pl.ids, pl.label);
           return { ok: true, label: pl.label + ' · ' + pl.ids.length };
@@ -201,24 +212,42 @@ export const ganttEditActions = {
       startOfDay: (id) => (dd.S[id] === undefined ? 0 : dd.S[id]),
       dayOfIso: (iso) => Math.round((Date.parse(iso + 'T00:00:00Z') - this.startUTC()) / 86400000),
       isoOfDay: (day) => new Date(this.startUTC() + Math.max(0, day) * 86400000).toISOString().slice(0, 10),
-      // column commands of the header menu
-      autofitCol: (k) => { // the menu item fits ONE column to its widest cell or header
+      autofitCol: (k) => {
         const kk = String(k == null ? '' : k);
-        const texts = textsOfCol(kk, gtRows, gtLists);
-        if (!texts) return;
-        const def = (gtCols || []).find(c => String((c.sortKey || c.k) ?? '') === kk);
+        const def = (gtCols || []).find(c => String((c.sortKey || c.k) ?? '') === kk || String(c.k ?? '') === kk);
+        const storeKey = def ? String(def.k) : kk;
+        const texts = textsOfCol(storeKey, gtRows, gtLists, { colText: gtColText, expand: gtExpand, sum: gtSum });
+        if (!texts) return false;
         const width = fitWidth(def ? def.label : '', texts);
-        this.setState(s => { const g = s.gantt || {}, cw = { ...(g.colW || {}) }; cw[kk] = width; cw['sp_' + kk] = width; return { gantt: { ...g, colW: cw } }; });
+        const prevColW = { ...((this.state.gantt || {}).colW || {}) };
+        if (prevColW[storeKey] === width && (!def || def.w === width)) return false;
+        const nextColW = { ...prevColW, [storeKey]: width };
+        if (this.histSide) this.histSide('Autofit ' + (def ? def.label : kk), {
+          undo: () => this.setState(s => ({ gantt: { ...(s.gantt || {}), colW: prevColW } })),
+          redo: () => this.setState(s => ({ gantt: { ...(s.gantt || {}), colW: nextColW } })),
+        });
+        this.setState(s => ({ gantt: { ...(s.gantt || {}), colW: nextColW } }));
+        return true;
       },
-      autofitAll: () => { // double-click on the divider: every visible column to its content-based minimum, never below the widest cell or the header
+      autofitAll: () => {
         const patch = {};
+        const opt = { colText: gtColText, expand: gtExpand, sum: gtSum };
         for (const c of gtCols || []) {
-          const texts = textsOfCol(c.k, gtRows, gtLists);
+          const texts = textsOfCol(c.k, gtRows, gtLists, opt);
           if (!texts) continue;
           patch[c.k] = fitWidth(c.label, texts);
         }
         if (!Object.keys(patch).length) return false;
-        this.setState(s => { const g = s.gantt || {}, cw = { ...(g.colW || {}) }; return { gantt: { ...g, colW: { ...cw, ...patch } } }; });
+        const prevG = this.state.gantt || {};
+        const prevColW = { ...(prevG.colW || {}) };
+        const nextColW = { ...prevColW, ...patch };
+        const prevPane = { paneW: prevG.paneW ?? null, paneL: prevG.paneL ?? null, tableX: prevG.tableX || 0, tableXL: prevG.tableXL || 0 };
+        const nextPane = { paneW: null, paneL: null, tableX: 0, tableXL: 0 };
+        if (this.histSide) this.histSide('Fit columns', {
+          undo: () => this.setState(s => ({ gantt: { ...(s.gantt || {}), colW: prevColW, ...prevPane } })),
+          redo: () => this.setState(s => ({ gantt: { ...(s.gantt || {}), colW: nextColW, ...nextPane } })),
+        });
+        this.setState(s => ({ gantt: { ...(s.gantt || {}), colW: nextColW, ...nextPane } }));
         return true;
       },
       hideCol: (k) => { if (/^p6[sfd]$/.test(String(k)) && this.p6DatesToggle) { this.p6DatesToggle(false); return; } const key = String(k).replace(/^sp_/, ''); if (key.startsWith('f:')) { this.gtSet('fieldCols', gs.fieldCols.filter(x => x !== key.slice(2))); return; } if (gs.spiderCols.includes(key)) this.gtToggleIn('spiderCols', key); if (gs.reserveCols.includes(key)) this.gtToggleIn('reserveCols', key); if (gs.asgCols.includes(key)) this.gtToggleIn('asgCols', key); }, // a Spider project keeps its list, a day grid project the reserve list
