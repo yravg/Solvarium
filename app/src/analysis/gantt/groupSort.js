@@ -8,6 +8,12 @@ export const P6_BANDS = [['#0000FF', '#FFFF00'], ['#80FF80', '#000000'], ['#FFFF
   ['#80FFFF', '#000000'], ['#FF80FF', '#000000'], ['#FFFF80', '#000000'], ['#000000', '#FFFFFF']];
 /** Classic WBS pastels (P6BP-153). Level 6 and deeper reuse the last one. Ink stays dark so the name reads. */
 export const P6_PASTEL = [['#D0FFD0', '#171717'], ['#D0FFFF', '#171717'], ['#D0D0FF', '#171717'], ['#FFD0FF', '#171717'], ['#FFFFD0', '#171717']];
+export const P6_CLASSIC_BANDS = [['#1B3B6F', '#FFFFFF'], ['#2E5B88', '#FFFFFF'], ['#D6EEF8', '#0F2942'], ['#D9F2E1', '#10331D'], ['#FCF3C6', '#3B2E00']];
+export const classicWbsBand = (level) => {
+  const idx = Math.min(P6_CLASSIC_BANDS.length - 1, Math.max(0, Number(level) || 0));
+  const [bg, ink] = P6_CLASSIC_BANDS[idx];
+  return { bg, ink, level: idx };
+};
 
 /** The band text: WBS name, WBS code (the path joined by '.', as P6 shows it) or both; other structures show their key. */
 export function bandLabel(project, key, gs) {
@@ -19,6 +25,7 @@ export function bandLabel(project, key, gs) {
 /** { bg, ink } of a band at depth `level` (1 = top) when the P6 colours are on, else null. */
 export const bandColor = (level, gs) => {
   if (!gs.bandColors) return null;
+  if (gs.bandPalette === 'classic') return classicWbsBand(Math.max(1, Number(level) || 1));
   const pal = gs.bandPalette === 'pastel' ? P6_PASTEL : P6_BANDS;
   const [bg, ink] = pal[Math.min(pal.length, Math.max(1, level)) - 1];
   return { bg, ink };
