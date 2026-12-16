@@ -1690,6 +1690,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "solvarium-p6-cpm"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "solvarium-rcpsp"
 version = "0.1.0"
 dependencies = [
@@ -1753,6 +1761,7 @@ dependencies = [
  "solvarium-fields",
  "solvarium-fuse",
  "solvarium-opt",
+ "solvarium-p6-cpm",
  "solvarium-rcpsp",
  "solvarium-xlg",
  "wasm-bindgen",
