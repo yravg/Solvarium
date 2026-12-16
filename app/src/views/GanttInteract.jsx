@@ -37,6 +37,7 @@ body.gt-forbidden,body.gt-forbidden *{cursor:not-allowed!important}
 .gt-menu .sub{position:absolute;left:100%;top:-4px;display:none}
 .gt-menu .mi:hover>.sub,.gt-menu .mi.on>.sub,.gt-menu .mi:focus-within>.sub{display:block}
 .gt-menu .mi:focus{outline:none;background:var(--card-2);box-shadow:inset 0 0 0 1.5px var(--text)}
+[role="row"] [data-gt-table] span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box}
 `;
 
 const clampX = (x, w, pad = 8) => Math.max(pad, Math.min(x, (typeof window !== 'undefined' ? window.innerWidth : 1200) - w - pad));
@@ -208,6 +209,7 @@ export default function GanttInteract({ v, host, onColumns }) {
     // ---------------------------------------------------------------- double-click
     const onDbl = (e) => {
       const ed = edit(); if (!ed) return;
+      if (e.target.closest('[role="separator"], .hv-split')) return;
       const bar = e.target.closest('[data-bar]'); if (bar) { ed.openProps(bar.dataset.bar); return; }
       const rowCell = e.target.closest('[data-testid^="gt-row-"][data-aid]'); if (rowCell) { ed.openProps(rowCell.dataset.aid); return; }
       const cv = vRef.current, r = rectOf(), x = e.clientX - r.left - cv.gtTableW;
