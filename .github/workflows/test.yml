@@ -141,7 +141,7 @@ jobs:
       # HOD P1 (OD-Q1): the CLI terminal sidecar (solvarium-cli-pty) built, then the local proxy + hosted 501 guard + end to end against /bin/cat
       - run: cargo build --release --locked --manifest-path ../engine-rs/Cargo.toml -p solvarium-cli-pty && npm run test:cli-pty
       # RS-WASM.1: the Rust CPM built to WASM against solveCPM; wasm-bindgen release binary at the crate's exact version (engine-rs/crates/solvarium-wasm/Cargo.toml)
-      - run: rustup target add wasm32-unknown-unknown && curl -sSfL https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.129/wasm-bindgen-0.2.129-x86_64-unknown-linux-musl.tar.gz | tar xz -C /tmp && cp /tmp/wasm-bindgen-0.2.129-x86_64-unknown-linux-musl/wasm-bindgen ~/.cargo/bin/
+      - run: rustup target add wasm32-unknown-unknown && curl -sSfL https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl.tar.gz | tar xz -C /tmp && cp /tmp/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl/wasm-bindgen ~/.cargo/bin/
       - run: npm run test:engine-wasm
       # RS-DESK.1: Tauri desktop config; the installers are built, signed and tested end to end by desktop.yml (RS-DESK.4)
       - run: npm run test:desktop-config
@@ -899,7 +899,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node scripts/synth-fixtures.mjs /tmp/synth-fixtures
       # RS-WASM.3: the browser flows run the default engine, the Rust one
-      - run: rustup target add wasm32-unknown-unknown && curl -sSfL https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.129/wasm-bindgen-0.2.129-x86_64-unknown-linux-musl.tar.gz | tar xz -C /tmp && cp /tmp/wasm-bindgen-0.2.129-x86_64-unknown-linux-musl/wasm-bindgen ~/.cargo/bin/
+      - run: rustup target add wasm32-unknown-unknown && curl -sSfL https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl.tar.gz | tar xz -C /tmp && cp /tmp/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl/wasm-bindgen ~/.cargo/bin/
       - run: node scripts/build-engine-wasm.mjs && npm run build && ls dist/assets/*.wasm
       - name: dev server on :33033
         run: |

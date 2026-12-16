@@ -1,5 +1,6 @@
 import React from 'react';
 import * as Engine from './engine/engine.js';
+import { engineApi } from './engine/engineApi.js';
 import { trendSelfTests } from './analysis/forensics/selftest.js';
 import * as ARCL from './engine/arcl.js';
 import { readModelConfig, activeProvider, providerReady, openModelStore, browserStore } from './agent/models.js';
@@ -136,6 +137,7 @@ export default class App extends React.Component {
     if (import.meta.env && import.meta.env.DEV && typeof window !== 'undefined') window.__wsApp = this; // UI tests' handle (dev only), set before the lazy window layer arrives
     setContextSource((q) => chatContext(this, q)); // WF-T05: server-model and Compare turns carry the open schedule's facts (chat/digest.js)
     this.E = Engine;
+    this.engineApi = engineApi;
     const store = typeof localStorage !== 'undefined' ? localStorage : { getItem: () => null, setItem: () => {} };
     this.sessions = createSessions(store);
     this.lessons = createLessons(store);
