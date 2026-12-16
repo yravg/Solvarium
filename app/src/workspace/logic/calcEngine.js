@@ -23,15 +23,20 @@ export const CRITICAL_TYPES = ['CT_TotFloat', 'CT_DrivPath'];
 export function calcEngineOptions(project) {
   const rec = (project && project.ext && project.ext.F19 && project.ext.F19.p6) || {}, file = (project && project.schedOptions) || {};
   const one = (key, allowed) => (allowed.includes(rec[key]) ? [rec[key], 'record'] : allowed.includes(file[key]) ? [file[key], 'file'] : [allowed[0], 'default']);
+  const bool = (key) => (typeof rec[key] === 'boolean' ? [rec[key], 'record'] : typeof file[key] === 'boolean' ? [file[key], 'file'] : [false, 'default']);
   const [progress, s1] = one('progress', PROGRESS_MODES), [criticalType, s2] = one('criticalType', CRITICAL_TYPES);
-  const source = s1 === 'record' || s2 === 'record' ? 'record' : s1 === 'file' || s2 === 'file' ? 'file' : 'default';
-  return { progress, criticalType, source, opts: progress === 'Progress override' ? { outOfSequence: 'progressOverride' } : {} };
+  const [useExpectEnd, s3] = bool('useExpectEnd'), [multiPath, s4] = bool('multiPath');
+  const srcs = [s1, s2, s3, s4];
+  const source = srcs.includes('record') ? 'record' : srcs.includes('file') ? 'file' : 'default';
+  return { progress, criticalType, useExpectEnd, multiPath, source, opts: progress === 'Progress override' ? { outOfSequence: 'progressOverride' } : {} };
 }
 
 export function setCalcEngineOptions(project, patch = {}) {
   const ext = project.ext || {}, F19 = ext.F19 || {}, p6 = { ...(F19.p6 || {}) };
   if (PROGRESS_MODES.includes(patch.progress)) p6.progress = patch.progress;
   if (CRITICAL_TYPES.includes(patch.criticalType)) p6.criticalType = patch.criticalType;
+  if (typeof patch.useExpectEnd === 'boolean') p6.useExpectEnd = patch.useExpectEnd;
+  if (typeof patch.multiPath === 'boolean') p6.multiPath = patch.multiPath;
   return { ...project, ext: { ...ext, F19: { ...F19, p6 } } };
 }
 
