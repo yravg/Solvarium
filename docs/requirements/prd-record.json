@@ -9205,8 +9205,10 @@
       "id": "RSF-06",
       "area": "RSF",
       "title": "Expose parse_xer_tables and serialize_xer_tables from solvarium-xer through solvarium-wasm and engineApi.js for app/src/io/xer.js and xerExport.js.",
-      "status": "planned",
-      "prd": "docs/requirements/full-rust-runtime.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/full-rust-runtime.prd.md",
+      "note": "Wave 2A RS-SPRJ.2/RS-WASM.4",
+      "date": "2026-12-16"
     },
     {
       "id": "RSF-07",
@@ -9366,29 +9368,37 @@
       "id": "RSF-29",
       "area": "RSF",
       "title": "Revamp and upgrade existing solvarium-sprj in place to full OpenXER-grade lossless Spider Project .sprj parser/writer (all schedule tables, calendars/exceptions",
-      "status": "planned",
-      "prd": "docs/requirements/full-rust-runtime.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/full-rust-runtime.prd.md",
+      "note": "Wave 2A RS-SPRJ.2/RS-WASM.4",
+      "date": "2026-12-16"
     },
     {
       "id": "RSF-30",
       "area": "RSF",
       "title": "Upgrade existing solvarium-xer in place with lossless Microsoft Project (.xml / .mspdi + .mpp bridge/metadata) and P6 XML (APIBusinessObjects) interchange prese",
-      "status": "planned",
-      "prd": "docs/requirements/full-rust-runtime.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/full-rust-runtime.prd.md",
+      "note": "Wave 2A RS-SPRJ.2/RS-WASM.4",
+      "date": "2026-12-16"
     },
     {
       "id": "RSF-31",
       "area": "RSF",
       "title": "Expose structured validation & repair diagnostics across .sprj, .xer, P6 XML, and MSPDI/MSP parsers through solvarium-wasm (warnings, orphan links, invalid date",
-      "status": "planned",
-      "prd": "docs/requirements/full-rust-runtime.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/full-rust-runtime.prd.md",
+      "note": "Wave 2A RS-SPRJ.2/RS-WASM.4",
+      "date": "2026-12-16"
     },
     {
       "id": "RSF-32",
       "area": "RSF",
       "title": "Enforce the In-Place Upgrade invariant: fold all new parser, analysis, and server features into the existing 18 crates (engine-rs/crates/) without introducing r",
-      "status": "planned",
-      "prd": "docs/requirements/full-rust-runtime.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/full-rust-runtime.prd.md",
+      "note": "Wave 2A RS-SPRJ.2/RS-WASM.4",
+      "date": "2026-12-16"
     },
     {
       "id": "RSK-001",

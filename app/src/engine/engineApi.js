@@ -385,6 +385,208 @@ export const engineApi = {
       return fall(`wasm error: ${e.message || e}`);
     }
   },
+  parseXer(text, jsFallback) {
+    const fall = (why) => {
+      this.lastEngine = 'js';
+      this.lastFallbackReason = why;
+      return jsFallback(text);
+    };
+    if (!this.enabled()) return fall(null);
+    if (!wasm || typeof wasm.parse_xer_tables !== 'function') {
+      this.load();
+      return fall(loadError ? `wasm load failed: ${loadError}` : 'wasm still loading');
+    }
+    try {
+      const out = JSON.parse(wasm.parse_xer_tables(String(text)));
+      if (!out || !out.ok || out.unsupported) return fall((out && out.error) || 'wasm xer parse declined');
+      const tables = Object.create(null);
+      for (const tbl of out.tables || []) {
+        tables[tbl.name] = {
+          fields: tbl.fields || [],
+          rows: (tbl.rows || []).map(r => Object.assign(Object.create(null), r)),
+        };
+      }
+      this.lastEngine = 'wasm';
+      this.lastFallbackReason = null;
+      return { header: out.header, tables };
+    } catch (e) {
+      return fall(`wasm error: ${e.message || e}`);
+    }
+  },
+  writeXer(px, jsFallback) {
+    const fall = (why) => {
+      this.lastEngine = 'js';
+      this.lastFallbackReason = why;
+      return jsFallback(px);
+    };
+    if (!this.enabled()) return fall(null);
+    if (!wasm || typeof wasm.serialize_xer_tables !== 'function') {
+      this.load();
+      return fall(loadError ? `wasm load failed: ${loadError}` : 'wasm still loading');
+    }
+    try {
+      const payload = {
+        header: px && px.header,
+        tables: Object.entries((px && px.tables) || {}).map(([name, tbl]) => ({ name, fields: tbl.fields, rows: tbl.rows })),
+      };
+      const out = JSON.parse(wasm.serialize_xer_tables(JSON.stringify(payload)));
+      if (!out || !out.ok || out.unsupported) return fall((out && out.error) || 'wasm xer write declined');
+      this.lastEngine = 'wasm';
+      this.lastFallbackReason = null;
+      return out.text;
+    } catch (e) {
+      return fall(`wasm error: ${e.message || e}`);
+    }
+  },
+  validateXer(text) {
+    if (!this.enabled() || !wasm || typeof wasm.validate_xer_text !== 'function') {
+      if (this.enabled() && !wasm) this.load();
+      return null;
+    }
+    try {
+      const out = JSON.parse(wasm.validate_xer_text(String(text || '')));
+      if (!out || !out.ok || out.unsupported) return null;
+      this.lastEngine = 'wasm';
+      this.lastFallbackReason = null;
+      return out;
+    } catch { return null; }
+  },
+  parseXml(text, jsFallback) {
+    const fall = (why) => {
+      this.lastEngine = 'js';
+      this.lastFallbackReason = why;
+      return jsFallback(text);
+    };
+    if (!this.enabled()) return fall(null);
+    if (!wasm || typeof wasm.parse_xml_tree !== 'function') {
+      this.load();
+      return fall(loadError ? `wasm load failed: ${loadError}` : 'wasm still loading');
+    }
+    try {
+      const out = JSON.parse(wasm.parse_xml_tree(String(text)));
+      if (!out || !out.ok || out.unsupported || !out.root) return fall((out && out.error) || 'wasm xml parse declined');
+      this.lastEngine = 'wasm';
+      this.lastFallbackReason = null;
+      return out.root;
+    } catch (e) {
+      return fall(`wasm error: ${e.message || e}`);
+    }
+  },
+  preserveXml(baseXml, exportedXml) {
+    if (!this.enabled() || !wasm || typeof wasm.preserve_interchange_xml !== 'function') {
+      if (this.enabled() && !wasm) this.load();
+      return exportedXml;
+    }
+    try {
+      const out = JSON.parse(wasm.preserve_interchange_xml(String(baseXml || ''), String(exportedXml || '')));
+      if (!out || !out.ok || out.unsupported) return exportedXml;
+      this.lastEngine = 'wasm';
+      this.lastFallbackReason = null;
+      return out.text;
+    } catch { return exportedXml; }
+  },
+  validateXml(text) {
+    if (!this.enabled() || !wasm || typeof wasm.validate_interchange_xml !== 'function') {
+      if (this.enabled() && !wasm) this.load();
+      return null;
+    }
+    try {
+      const out = JSON.parse(wasm.validate_interchange_xml(String(text || '')));
+      if (!out || !out.ok || out.unsupported) return null;
+      this.lastEngine = 'wasm';
+      this.lastFallbackReason = null;
+      return out.report;
+    } catch { return null; }
+  },
+  inspectMpp(bytes) {
+    if (!this.enabled() || !wasm || typeof wasm.inspect_mpp_bytes !== 'function') {
+      if (this.enabled() && !wasm) this.load();
+      return null;
+    }
+    try {
+      const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
+      const out = JSON.parse(wasm.inspect_mpp_bytes(u8));
+      if (!out || !out.ok || out.unsupported) return null;
+      this.lastEngine = 'wasm';
+      this.lastFallbackReason = null;
+      return out.probe;
+    } catch { return null; }
+  },
+  sprjLayout(bytes, opts, jsFallback) {
+    const fall = (why) => {
+      this.lastEngine = 'js';
+      this.lastFallbackReason = why;
+      return jsFallback(bytes, opts);
+    };
+    if (!this.enabled()) return fall(null);
+    if (!wasm || typeof wasm.parse_sprj_layout !== 'function') {
+      this.load();
+      return fall(loadError ? `wasm load failed: ${loadError}` : 'wasm still loading');
+    }
+    try {
+      const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+      const enc = (opts && opts.encoding) || 'windows-1252';
+      const out = JSON.parse(wasm.parse_sprj_layout(u8, enc));
+      if (!out || !out.ok || out.unsupported || !out.layout) return fall((out && out.error) || 'wasm sprj parse declined');
+      const L = out.layout;
+      const userfields = {};
+      for (const e of L.entries || []) if (e.tag >= 0xFC00 || ((e.typ & 0xFF) === 5 && (e.typ >> 8) === 1)) userfields[e.tag] = e;
+      const project = {
+        signature: L.project.signature,
+        formatVersion: L.project.formatVersion,
+        projectName: L.project.projectName,
+        tags: (L.project.tags || []).map(tg => [tg.tag, tg.typ, tg.val]),
+        ...(L.project.at != null ? { at: L.project.at } : {}),
+      };
+      const tables = (L.tables || []).map(t => ({
+        off: t.off, n: t.n, start: t.start, kind: t.kind,
+        dict: L.dicts[t.dictIndex],
+        records: (t.records || []).map(r => ({
+          off: r.off,
+          tags: (r.tags || []).map(tg => [tg.tag, tg.typ, tg.val]),
+          marker: Uint8Array.from(r.marker || []),
+          blobOff: r.blobOff,
+          end: r.end ?? null,
+          lastBlobFound: !!r.lastBlobFound,
+          blob: Uint8Array.from(r.blob || []),
+        })),
+      }));
+      this.lastEngine = 'wasm';
+      this.lastFallbackReason = null;
+      return { project, dicts: L.dicts, entries: L.entries, userfields, tables, diagnostics: L.diagnostics || [] };
+    } catch (e) {
+      return fall(`wasm error: ${e.message || e}`);
+    }
+  },
+  preserveSprj(baseBytes, exportedBytes, encoding = 'windows-1252') {
+    if (!this.enabled() || !wasm || typeof wasm.preserve_sprj_bytes !== 'function') {
+      if (this.enabled() && !wasm) this.load();
+      return exportedBytes;
+    }
+    try {
+      const b = baseBytes instanceof Uint8Array ? baseBytes : new Uint8Array(baseBytes);
+      const e = exportedBytes instanceof Uint8Array ? exportedBytes : new Uint8Array(exportedBytes);
+      const res = wasm.preserve_sprj_bytes(b, e, encoding);
+      if (!res || !res.length) return exportedBytes;
+      this.lastEngine = 'wasm';
+      this.lastFallbackReason = null;
+      return res;
+    } catch { return exportedBytes; }
+  },
+  validateSprj(bytes, encoding = 'windows-1252') {
+    if (!this.enabled() || !wasm || typeof wasm.validate_sprj_bytes !== 'function') {
+      if (this.enabled() && !wasm) this.load();
+      return null;
+    }
+    try {
+      const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+      const out = JSON.parse(wasm.validate_sprj_bytes(u8, encoding));
+      if (!out || !out.ok || out.unsupported) return null;
+      this.lastEngine = 'wasm';
+      this.lastFallbackReason = null;
+      return out.report;
+    } catch { return null; }
+  },
 };
 
 function packP6Net(net, over) {

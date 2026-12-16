@@ -17,6 +17,7 @@
 // (a.cstr, a.status, a.actStart, a.actFinish, a.remain, a.kind); P6's own
 // dates and the raw values stay in `meta` for comparison.
 import { makeCalendar, toXER, wdBetween, solveCPM } from '../engine/engine.js';
+import { engineApi } from '../engine/engineApi.js';
 import { drivingSet } from '../analysis/timecost/crash.js';
 import { buildP6Exact, p6Of, p6Day, p6Stamp as p6ExactStamp } from '../analysis/p6dates/p6dates.js';
 import { projectSelection, readSchedOptions, xerVersionInfo, XER_MIN, XER_MAX } from './schedOptions.js';
@@ -44,9 +45,9 @@ export function decodeXERBytes(bytes, encoding) {
 }
 
 // ------------------------------------------------------------ generic parser
-export function parseXER(text) {
+function parseXERJs(text) {
   const s = String(text);
-  if (s.charCodeAt(0) === 0xFEFF) return parseXER(s.slice(1));
+  if (s.charCodeAt(0) === 0xFEFF) return parseXERJs(s.slice(1));
   const lines = s.split(/\r?\n/);
   if (!lines.length || !lines[0].startsWith('ERMHDR')) throw new Error('not an XER file (missing ERMHDR)');
   const h = lines[0].split('\t');
@@ -67,6 +68,9 @@ export function parseXER(text) {
     } else if (tag === '%E') break;
   }
   return { header, tables };
+}
+export function parseXER(text) {
+  return engineApi.parseXer(text, parseXERJs);
 }
 
 // ------------------------------------------------------------ helpers
@@ -704,7 +708,7 @@ export function xerWithDataDate(text, projId, ms) {
     return '%R\t' + v.join('\t');
   }).join(nl);
 }
-export function writeXER(px) {
+function writeXERJs(px) {
   const L = [px.header.raw];
   for (const [name, t] of Object.entries(px.tables)) {
     L.push('%T\t' + name, '%F\t' + t.fields.join('\t'));
@@ -712,6 +716,9 @@ export function writeXER(px) {
   }
   L.push('%E');
   return L.join('\r\n');
+}
+export function writeXER(px) {
+  return engineApi.writeXer(px, writeXERJs);
 }
 const EPOCH_UTC = Date.UTC(1899, 11, 30);
 const hhmmOf = (h) => String(Math.floor(h) % 24).padStart(2, '0') + ':' + String(Math.round((h % 1) * 60)).padStart(2, '0');
