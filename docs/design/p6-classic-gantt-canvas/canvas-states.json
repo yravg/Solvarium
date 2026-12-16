@@ -1,0 +1,927 @@
+[
+  {
+    "board": "P6C-01-classic-table.dc.html",
+    "hash": "f13a7f4d67162aa1",
+    "screen": "F07",
+    "features": [
+      "PCC01",
+      "PCC02",
+      "PCC03",
+      "PCC04",
+      "PCC05",
+      "PCC06"
+    ],
+    "markers": [
+      {
+        "kind": "NEW",
+        "feature": "PCC01",
+        "badge": "NEW · PCC01 · 1PX SPREADSHEET GRID"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PCC02",
+        "badge": "NEW · PCC02 · BEVEL HEADER"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PCC03",
+        "badge": "NEW · PCC03 · 24PX ROW DENSITY"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "PCC04",
+        "badge": "PARTIAL · PCC04 · SELECTION HIGHLIGHT"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "PCC05",
+        "badge": "PARTIAL · PCC05 · ZERO-JITTER INLINE EDIT"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "PCC01",
+        "source": "P6C-01",
+        "status": "new",
+        "summary": "Dense 1px horizontal and vertical spreadsheet gridlines across every Activity Table cell.",
+        "location": "app/src/design/b1-screens.css & app/src/views/GanttTab.jsx (scoped under [data-p6-skin=\"classic\"])",
+        "does": "Renders 1px solid var(--p6c-grid-line) right and bottom borders on every activity cell with box-sizing border-box so cell widths stay exact.",
+        "blockedBy": "PCC24",
+        "accept": "Every cell shows crisp 1px horizontal and vertical gridlines with 0px horizontal overflow.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PCC02",
+        "source": "P6C-02",
+        "status": "new",
+        "summary": "Classic flat slate bevelled column header row (36px height) with resize grips and sort arrows.",
+        "location": "app/src/views/GanttTab.jsx table header + app/src/design/b1-screens.css",
+        "does": "Applies --p6c-hdr-bg fill, inset 1px highlight (--p6c-hdr-hi), 1px bottom/right edge (--p6c-hdr-lo), and 36px height locked to the 2-tier Gantt timescale.",
+        "blockedBy": "PCC24",
+        "accept": "Header height equals 36px and text contrast meets 13.10:1 AAA.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PCC03",
+        "source": "P6C-03",
+        "status": "new",
+        "summary": "Compact 24px exact row height with tabular-nums/monospace alignment for ID, durations, dates, and TF.",
+        "location": "app/src/state/ganttView.js (gtRowH) & app/src/views/GanttTab.jsx",
+        "does": "Locks Classic P6 activity and WBS row height to 24px and right-aligns numeric/date columns with font-variant-numeric tabular-nums.",
+        "blockedBy": "PCC20",
+        "accept": "Measured height of every visible activity row is exactly 24px.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PCC04",
+        "source": "P6C-04",
+        "status": "partial",
+        "summary": "Crisp full-row selection highlight (--p6c-sel-bg) with active cell ring and Shift/Ctrl multi-select.",
+        "location": "app/src/views/GanttTab.jsx row renderer + b1-screens.css",
+        "does": "Paints selected row cells in --p6c-sel-bg (#D2E4F8) with --p6c-sel-ink (#0F2342) and preserves multi-row Shift/Ctrl highlight.",
+        "blockedBy": "PCC24",
+        "accept": "Selected row achieves 12.09:1 AAA contrast and highlights both table and Gantt row.",
+        "exists": "Single and multi-row selection state exists in app/src/state/ganttView.js.",
+        "missing": "Classic P6 high-contrast full-row --p6c-sel-bg highlight and active-cell inset ring."
+      },
+      {
+        "id": "PCC05",
+        "source": "P6C-05",
+        "status": "partial",
+        "summary": "Inset inline cell editing (Enter/F2/double-click) and Fill Down (Ctrl+E) with zero row-height shift.",
+        "location": "app/src/views/GanttTab.jsx cell editor",
+        "does": "Opens inset input inside the 24px cell with 2px --p6c-sel-ring outline; Enter commits and moves down, Esc cancels.",
+        "blockedBy": "PCC03",
+        "accept": "Opening inline edit keeps row height at 24px with 0px vertical jitter.",
+        "exists": "Inline editing and Fill Down exist in GanttTab.jsx and p6mode/actionsEdit.js.",
+        "missing": "Zero-reflow 24px inset input styling matching the Classic P6 spreadsheet border."
+      },
+      {
+        "id": "PCC06",
+        "source": "P6C-06",
+        "status": "built",
+        "summary": "Sticky frozen Activity ID column, optional line numbers, and full preservation of existing P6/Spider columns.",
+        "location": "",
+        "does": "",
+        "blockedBy": "",
+        "accept": "",
+        "exists": "",
+        "missing": ""
+      }
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Open P6 Mode on MRTI-U14 (today Modern Solvarium table)",
+        "data": "sample-p6-classic.js -> MRTI-U14 (Before screenshot)"
+      },
+      {
+        "state": "after",
+        "entry": "Open P6 Mode on MRTI-U14 (Classic P6 skin active by default)",
+        "data": "sample-p6-classic.js -> SAMPLE_ROWS (MT-1020 selected)"
+      },
+      {
+        "state": "edit",
+        "entry": "Double-click Remaining Duration cell on MT-1020 or press F2",
+        "data": "sample-p6-classic.js -> MT-1020 (editing Rem Dur)"
+      },
+      {
+        "state": "multi",
+        "entry": "Click Line # toolbar button, then Shift-click MT-1020 through MT-1050",
+        "data": "sample-p6-classic.js -> MT-1020..MT-1050 with row numbers"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Activate Classic P6 visual skin for Activity Table and Gantt Chart",
+        "feature": "PCC06"
+      },
+      {
+        "does": "Switch back to Modern Solvarium B1 table and Gantt look",
+        "feature": "PCC06"
+      },
+      {
+        "does": "Toggle spreadsheet line numbers column in Activity Table",
+        "feature": "PCC06"
+      },
+      {
+        "does": "Toggle thin gold baseline bar beneath each activity bar",
+        "feature": "PCC06"
+      },
+      {
+        "does": "Toggle orthogonal relationship arrows on Gantt chart",
+        "feature": "PCC06"
+      },
+      {
+        "does": "Toggle Progress Spotlight window after Data Date",
+        "feature": "PCC06"
+      },
+      {
+        "does": "Activate Classic P6 visual skin for Activity Table and Gantt Chart",
+        "feature": "PCC06"
+      },
+      {
+        "does": "Switch back to Modern Solvarium B1 table and Gantt look",
+        "feature": "PCC06"
+      },
+      {
+        "does": "Toggle spreadsheet line numbers column in Activity Table",
+        "feature": "PCC06"
+      },
+      {
+        "does": "Toggle thin gold baseline bar beneath each activity bar",
+        "feature": "PCC06"
+      },
+      {
+        "does": "Toggle orthogonal relationship arrows on Gantt chart",
+        "feature": "PCC06"
+      },
+      {
+        "does": "Toggle Progress Spotlight window after Data Date",
+        "feature": "PCC06"
+      },
+      {
+        "does": "Activate Classic P6 visual skin for Activity Table and Gantt Chart",
+        "feature": "PCC06"
+      },
+      {
+        "does": "Switch back to Modern Solvarium B1 table and Gantt look",
+        "feature": "PCC06"
+      },
+      {
+        "does": "Toggle spreadsheet line numbers column in Activity Table",
+        "feature": "PCC06"
+      },
+      {
+        "does": "Toggle thin gold baseline bar beneath each activity bar",
+        "feature": "PCC06"
+      },
+      {
+        "does": "Toggle orthogonal relationship arrows on Gantt chart",
+        "feature": "PCC06"
+      },
+      {
+        "does": "Toggle Progress Spotlight window after Data Date",
+        "feature": "PCC06"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "P6C-02-classic-wbs-bands.dc.html",
+    "hash": "eb238e111bb62c95",
+    "screen": "F07",
+    "features": [
+      "PCC07",
+      "PCC08",
+      "PCC09",
+      "PCC10",
+      "PCC11",
+      "PCC12"
+    ],
+    "markers": [
+      {
+        "kind": "NEW",
+        "feature": "PCC07",
+        "badge": "NEW · PCC07 · L0-L4 WCAG AAA WBS BANDS"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "PCC11",
+        "badge": "PARTIAL · PCC11 · GANTT BAND TINT"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PCC08",
+        "badge": "NEW · PCC08 · BOXED TREE GLYPHS + CONTRAST"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "PCC12",
+        "badge": "PARTIAL · PCC12 · BAND PALETTE SELECTOR"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "PCC07",
+        "source": "P6C-07",
+        "status": "new",
+        "summary": "Five-tier WCAG AAA hierarchical WBS summary bands (L0 navy, L1 steel blue, L2 cyan, L3 mint, L4 cream).",
+        "location": "app/src/analysis/gantt/groupSort.js (P6_CLASSIC_BANDS) & app/src/styles.css (--p6c-wbs-l0..l4)",
+        "does": "Maps WBS depth 0..4 to verified WCAG AAA background/foreground tokens (>= 7.08:1) with bold text; depths 5+ cycle L4.",
+        "blockedBy": "PCC24",
+        "accept": "All five WBS levels render distinct classic bands with measured WCAG contrast >= 7.0:1.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PCC08",
+        "source": "P6C-08",
+        "status": "new",
+        "summary": "Classic 12x12 boxed minus/plus tree expand/collapse glyphs with keyboard Left/Right support.",
+        "location": "app/src/views/GanttTab.jsx WBS band row + b1-screens.css (.p6c-tree)",
+        "does": "Renders a crisp white-filled 12x12 bordered square with - or + glyph so it reads clearly on both dark L0/L1 and light L2-L4 bands.",
+        "blockedBy": "PCC07",
+        "accept": "Clicking a box or pressing Left/Right collapses/expands child rows and updates Gantt bracket bars.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PCC09",
+        "source": "P6C-09",
+        "status": "built",
+        "summary": "Rolled-up WBS band summary totals (durations, dates, TF, cost) aligned in matching table columns.",
+        "location": "",
+        "does": "",
+        "blockedBy": "",
+        "accept": "",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PCC10",
+        "source": "P6C-10",
+        "status": "built",
+        "summary": "WBS band label display modes (Name, Code, Code + Name), indentation, and Group & Sort options.",
+        "location": "",
+        "does": "",
+        "blockedBy": "",
+        "accept": "",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PCC11",
+        "source": "P6C-11",
+        "status": "partial",
+        "summary": "Horizontal WBS band tint continuation across the Gantt chart row aligned 1:1 with table bands.",
+        "location": "app/src/views/GanttTab.jsx chart band cell + b1-screens.css",
+        "does": "Applies subtle level-matched tint across Gantt band rows without washing out black WBS brackets or Data Date line.",
+        "blockedBy": "PCC07",
+        "accept": "WBS bracket bar keeps >= 10:1 contrast over every Gantt band tint level.",
+        "exists": "GanttTab.jsx applies r.band.bg + \"2E\" alpha tint when bandColors is enabled.",
+        "missing": "Classic P6 tuned low-opacity tint tokens so black WBS bracket bars and weekend shading stay crisp."
+      },
+      {
+        "id": "PCC12",
+        "source": "P6C-12",
+        "status": "partial",
+        "summary": "Band palette selector adding Classic P6 default alongside existing High-Contrast P6 and Pastel.",
+        "location": "app/src/analysis/gantt/groupSort.js & Gantt Group and Sort dialog",
+        "does": "Adds P6_CLASSIC_BANDS as bandPalette \"classic\" and selects it by default when Classic P6 skin is active.",
+        "blockedBy": "PCC07",
+        "accept": "Users can switch between Classic P6, High-Contrast P6, and Pastel in Group and Sort.",
+        "exists": "groupSort.js supports bandPalette \"p6\" and \"pastel\" (P6_BANDS, P6_PASTEL).",
+        "missing": "\"classic\" palette entry in groupSort.js and automatic default when p6Skin === \"classic\"."
+      }
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Open P6 Mode on MRTI-U14 before Classic WBS bands",
+        "data": "sample-p6-classic.js -> MRTI-U14 (Before screenshot)"
+      },
+      {
+        "state": "after",
+        "entry": "Open P6 Mode on MRTI-U14 with Classic P6 skin active",
+        "data": "sample-p6-classic.js -> SAMPLE_ROWS (all 5 WBS levels expanded)"
+      },
+      {
+        "state": "collapsed",
+        "entry": "Click View menu, Collapse To, select Level 2 (or click [-] on WBS 1.1.2.1)",
+        "data": "sample-p6-classic.js -> SAMPLE_ROWS collapsed at L3/L4"
+      },
+      {
+        "state": "palette",
+        "entry": "Click View menu, Group and Sort, inspect Band Palette selector",
+        "data": "sample-p6-classic.js -> SAMPLE_BAND_PALETTES"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Activate Classic P6 visual skin for Activity Table and Gantt Chart",
+        "feature": "PCC12"
+      },
+      {
+        "does": "Switch back to Modern Solvarium B1 table and Gantt look",
+        "feature": "PCC12"
+      },
+      {
+        "does": "Toggle spreadsheet line numbers column in Activity Table",
+        "feature": "PCC08"
+      },
+      {
+        "does": "Toggle thin gold baseline bar beneath each activity bar",
+        "feature": "PCC08"
+      },
+      {
+        "does": "Toggle orthogonal relationship arrows on Gantt chart",
+        "feature": "PCC08"
+      },
+      {
+        "does": "Toggle Progress Spotlight window after Data Date",
+        "feature": "PCC08"
+      },
+      {
+        "does": "Activate Classic P6 visual skin for Activity Table and Gantt Chart",
+        "feature": "PCC12"
+      },
+      {
+        "does": "Switch back to Modern Solvarium B1 table and Gantt look",
+        "feature": "PCC12"
+      },
+      {
+        "does": "Toggle spreadsheet line numbers column in Activity Table",
+        "feature": "PCC08"
+      },
+      {
+        "does": "Toggle thin gold baseline bar beneath each activity bar",
+        "feature": "PCC08"
+      },
+      {
+        "does": "Toggle orthogonal relationship arrows on Gantt chart",
+        "feature": "PCC08"
+      },
+      {
+        "does": "Toggle Progress Spotlight window after Data Date",
+        "feature": "PCC08"
+      },
+      {
+        "does": "Activate Classic P6 visual skin for Activity Table and Gantt Chart",
+        "feature": "PCC12"
+      },
+      {
+        "does": "Switch back to Modern Solvarium B1 table and Gantt look",
+        "feature": "PCC12"
+      },
+      {
+        "does": "Toggle spreadsheet line numbers column in Activity Table",
+        "feature": "PCC08"
+      },
+      {
+        "does": "Toggle thin gold baseline bar beneath each activity bar",
+        "feature": "PCC08"
+      },
+      {
+        "does": "Toggle orthogonal relationship arrows on Gantt chart",
+        "feature": "PCC08"
+      },
+      {
+        "does": "Toggle Progress Spotlight window after Data Date",
+        "feature": "PCC08"
+      },
+      {
+        "does": "Select Classic P6 WCAG AAA WBS band palette",
+        "feature": "PCC12"
+      },
+      {
+        "does": "Select legacy High-Contrast P6 WBS band palette",
+        "feature": "PCC12"
+      },
+      {
+        "does": "Select Pastel WBS band palette",
+        "feature": "PCC12"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "P6C-03-classic-gantt-bars.dc.html",
+    "hash": "7c822ee442ec8d8c",
+    "screen": "F07",
+    "features": [
+      "PCC13",
+      "PCC14",
+      "PCC15",
+      "PCC16",
+      "PCC17",
+      "PCC18",
+      "PCC19"
+    ],
+    "markers": [
+      {
+        "kind": "NEW",
+        "feature": "PCC13",
+        "badge": "NEW · PCC13 · GREEN / RED / DARK-BLUE BARS + LOGIC"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PCC14",
+        "badge": "NEW · PCC14 · GOLD BASELINE"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PCC15",
+        "badge": "NEW · PCC15 · WBS BRACKET"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "PCC16",
+        "badge": "PARTIAL · PCC16 · DIAMOND"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "PCC17",
+        "badge": "PARTIAL · PCC17 · ORTHO LINKS"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PCC18",
+        "badge": "NEW · PCC18 · 2-TIER TIMESCALE + WEEKEND SHADING"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "PCC19",
+        "badge": "PARTIAL · PCC19 · BLUE DD LINE + SPOTLIGHT"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "PCC13",
+        "source": "P6C-13",
+        "status": "new",
+        "summary": "Classic P6 bar tokens: green remaining (#167A35), red critical (#C81E1E), dark-blue actual (#1D4E89) with split rendering.",
+        "location": "app/src/workspace/logic/ganttPanes.js (PALETTE_P6_CLASSIC) & app/src/views/GanttTab.jsx",
+        "does": "Draws sharp-cornered 11px classic bars: dark-blue left of Data Date for actuals, green (non-critical) or red (critical) right of Data Date for remaining.",
+        "blockedBy": "PCC24",
+        "accept": "All three bar colors pass WCAG >= 4.79:1 on both white paper and #EEF1F5 weekend shading.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PCC14",
+        "source": "P6C-14",
+        "status": "new",
+        "summary": "Thin 4px yellow/gold baseline bar tucked directly beneath each activity bar with variance tooltip.",
+        "location": "app/src/views/GanttTab.jsx baseline bar layer & app/src/styles.css",
+        "does": "Renders a 4px #EAB308 bar with 1px #8A6500 border positioned 1px below the primary bar inside the 24px row.",
+        "blockedBy": "PCC13",
+        "accept": "Baseline bar sits cleanly at y=16..20px inside every 24px row with zero overlap onto the next row.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PCC15",
+        "source": "P6C-15",
+        "status": "new",
+        "summary": "Black WBS summary bracket bars (5px beam + downward triangular end-caps) on every WBS row.",
+        "location": "app/src/views/GanttTab.jsx WBS summary bar renderer",
+        "does": "Draws a crisp #171717 5px horizontal beam with downward 5px triangular caps at earliest child start and latest child finish.",
+        "blockedBy": "PCC07",
+        "accept": "Every WBS row displays black bracket bars with visible downward end-caps.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PCC16",
+        "source": "P6C-16",
+        "status": "partial",
+        "summary": "Solid black diamond milestones (#171717) aligned cleanly to milestone date ticks.",
+        "location": "app/src/views/GanttTab.jsx milestone glyph",
+        "does": "Renders 10x10 rotated #171717 diamond centered on the milestone date with optional right-aligned label.",
+        "blockedBy": "PCC24",
+        "accept": "MT-1070 renders as a solid black diamond centered on 10-Dec-26.",
+        "exists": "Milestone diamond rendering exists in GanttTab.jsx.",
+        "missing": "Classic P6 solid #171717 diamond token and crisp gold baseline tick underneath."
+      },
+      {
+        "id": "PCC17",
+        "source": "P6C-17",
+        "status": "partial",
+        "summary": "Sharp orthogonal dark-blue (#1E3A5F) and critical red (#C81E1E) relationship arrows with arrowheads.",
+        "location": "app/src/state/ganttView.js & app/src/views/GanttTab.jsx link SVG",
+        "does": "Defaults to sharp 90deg orthogonal links in Classic P6 skin, painting driving links in #C81E1E and non-driving in #1E3A5F.",
+        "blockedBy": "PCC20",
+        "accept": "All FS/SS/FF/SF links render crisp 90deg orthogonal segments with triangular arrowheads.",
+        "exists": "Orthogonal linkStyle \"p6\" path router exists in app/src/analysis/gantt/linkPath.js.",
+        "missing": "Automatic linkStyle \"p6\" default in Classic P6 skin with classic #1E3A5F / #C81E1E stroke tokens."
+      },
+      {
+        "id": "PCC18",
+        "source": "P6C-18",
+        "status": "new",
+        "summary": "Classic 2-tier timescale header (36px) with 1px vertical tick gridlines and #EEF1F5 weekend shading.",
+        "location": "app/src/views/GanttTab.jsx timescale header + b1-screens.css",
+        "does": "Renders bevelled 18px major + 18px minor timescale rows (total 36px matching table header) and subtle #EEF1F5 weekend bands.",
+        "blockedBy": "PCC02",
+        "accept": "Timescale header height equals 36px and aligns pixel-for-pixel with table header bottom border.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PCC19",
+        "source": "P6C-19",
+        "status": "partial",
+        "summary": "Crisp 2px solid blue vertical Data Date line (#1D5BB8) plus aligned Spotlight, Progress Line & Curtains.",
+        "location": "app/src/workspace/logic/ganttPanes.js & app/src/views/GanttTab.jsx",
+        "does": "Draws a continuous 2px #1D5BB8 vertical line at Data Date while keeping Spotlight, Progress Line, and Curtains cleanly layered.",
+        "blockedBy": "PCC24",
+        "accept": "Data Date line renders 2px solid #1D5BB8 (6.48:1 AA) spanning full chart height.",
+        "exists": "Data Date line, Progress Spotlight, Progress Line, and Curtains exist in GanttTab.jsx.",
+        "missing": "Classic P6 #1D5BB8 blue Data Date line token default (replacing burnt orange in Classic P6 skin)."
+      }
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Open P6 Mode Gantt before Classic P6 bar palette",
+        "data": "sample-p6-classic.js -> MRTI-U14 (Before screenshot)"
+      },
+      {
+        "state": "after",
+        "entry": "Open P6 Mode Gantt with Classic P6 skin, Links, and Baseline enabled",
+        "data": "sample-p6-classic.js -> SAMPLE_ROWS (actual/rem split, critical, links, DD)"
+      },
+      {
+        "state": "baseline",
+        "entry": "Toggle Links off and inspect Gold Baseline bars & Black Diamond milestones",
+        "data": "sample-p6-classic.js -> SAMPLE_ROWS (links off, baseline emphasized)"
+      },
+      {
+        "state": "spotlight",
+        "entry": "Click Spotlight toolbar button to highlight 2-week update window after blue Data Date line",
+        "data": "sample-p6-classic.js -> DD 16-Nov-26 + 2W Progress Spotlight"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Activate Classic P6 visual skin for Activity Table and Gantt Chart",
+        "feature": "PCC13"
+      },
+      {
+        "does": "Switch back to Modern Solvarium B1 table and Gantt look",
+        "feature": "PCC13"
+      },
+      {
+        "does": "Toggle spreadsheet line numbers column in Activity Table",
+        "feature": "PCC17"
+      },
+      {
+        "does": "Toggle thin gold baseline bar beneath each activity bar",
+        "feature": "PCC17"
+      },
+      {
+        "does": "Toggle orthogonal relationship arrows on Gantt chart",
+        "feature": "PCC17"
+      },
+      {
+        "does": "Toggle Progress Spotlight window after Data Date",
+        "feature": "PCC17"
+      },
+      {
+        "does": "Activate Classic P6 visual skin for Activity Table and Gantt Chart",
+        "feature": "PCC13"
+      },
+      {
+        "does": "Switch back to Modern Solvarium B1 table and Gantt look",
+        "feature": "PCC13"
+      },
+      {
+        "does": "Toggle spreadsheet line numbers column in Activity Table",
+        "feature": "PCC14"
+      },
+      {
+        "does": "Toggle thin gold baseline bar beneath each activity bar",
+        "feature": "PCC14"
+      },
+      {
+        "does": "Toggle orthogonal relationship arrows on Gantt chart",
+        "feature": "PCC14"
+      },
+      {
+        "does": "Toggle Progress Spotlight window after Data Date",
+        "feature": "PCC14"
+      },
+      {
+        "does": "Activate Classic P6 visual skin for Activity Table and Gantt Chart",
+        "feature": "PCC13"
+      },
+      {
+        "does": "Switch back to Modern Solvarium B1 table and Gantt look",
+        "feature": "PCC13"
+      },
+      {
+        "does": "Toggle spreadsheet line numbers column in Activity Table",
+        "feature": "PCC19"
+      },
+      {
+        "does": "Toggle thin gold baseline bar beneath each activity bar",
+        "feature": "PCC19"
+      },
+      {
+        "does": "Toggle orthogonal relationship arrows on Gantt chart",
+        "feature": "PCC19"
+      },
+      {
+        "does": "Toggle Progress Spotlight window after Data Date",
+        "feature": "PCC19"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "P6C-04-p6-skin-toggle.dc.html",
+    "hash": "a70662d9370c912d",
+    "screen": "F07",
+    "features": [
+      "PCC20",
+      "PCC21",
+      "PCC22",
+      "PCC23",
+      "PCC24"
+    ],
+    "markers": [
+      {
+        "kind": "NEW",
+        "feature": "PCC20",
+        "badge": "NEW · PCC20 · CLASSIC P6 DEFAULT TOGGLE"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "PCC22",
+        "badge": "PARTIAL · PCC22 · 1PX SPLITTER + 1:1 ROW SYNC"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "PCC23",
+        "badge": "PARTIAL · PCC23 · CLASSIC P6BP TAB HARMONY"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PCC21",
+        "badge": "NEW · PCC21 · STRICT MODE ISOLATION (MODERN B1 INTACT)"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PCC24",
+        "badge": "NEW · PCC24 · 100% --P6C-* SEMANTIC TOKENS"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "PCC20",
+        "source": "P6C-20",
+        "status": "new",
+        "summary": "Clean Classic P6 vs Modern Solvarium skin toggle (default Classic P6 in P6 Mode), persisted in gantt.p6Skin.",
+        "location": "app/src/analysis/gantt/settings.js (p6Skin), GanttTab.jsx toolbar, p6mode/menu.js (View > Table & Gantt Style)",
+        "does": "Defaults gantt.p6Skin to \"classic\" when active workspace mode is P6; clicking the toggle switches cleanly to \"modern\" and saves in layout settings.",
+        "blockedBy": "PCC24",
+        "accept": "P6 Mode opens in Classic P6; toggling to Modern Solvarium restores Modern B1 immediately and persists across reload.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PCC21",
+        "source": "P6C-21",
+        "status": "new",
+        "summary": "Strict mode isolation: Standard, Spider, and Simple modes remain 100% untouched.",
+        "location": "app/src/design/b1-screens.css & app/src/views/GanttTab.jsx",
+        "does": "Scopes all Classic P6 CSS rules under html[data-mode=\"p6\"][data-p6-skin=\"classic\"] so Standard, Spider, and Simple modes never see --p6c-* overrides.",
+        "blockedBy": "PCC20",
+        "accept": "Switching from P6 Mode to Standard/Spider/Simple immediately restores Modern Solvarium B1 styling.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PCC22",
+        "source": "P6C-22",
+        "status": "partial",
+        "summary": "Crisp 1px vertical splitter between Table and Gantt enforcing 1:1 pixel-synchronized 24px row heights.",
+        "location": "app/src/views/GanttTab.jsx splitter + b1-screens.css",
+        "does": "Renders 1px solid var(--p6c-splitter) divider with 6px invisible drag hit-target and keeps tableRow.top === ganttRow.top for every row.",
+        "blockedBy": "PCC03",
+        "accept": "Playwright geometry check confirms 0px vertical drift between table and Gantt rows.",
+        "exists": "Draggable table/Gantt splitter and synchronized scroll exist in GanttTab.jsx.",
+        "missing": "1px classic splitter hairline and exact 36px header / 24px row pixel-lock assertion in Classic P6 skin."
+      },
+      {
+        "id": "PCC23",
+        "source": "P6C-23",
+        "status": "partial",
+        "summary": "Classic P6 bottom details panel (P6BP) 1px top splitter and flat classic tab strip harmony.",
+        "location": "app/src/design/b1-screens.css (.ws-bp-tabs scoped to Classic P6 skin)",
+        "does": "Styles P6BP bottom tabs with classic bevelled slate strip and crisp 1px top divider while keeping every existing P6BP tab and button intact.",
+        "blockedBy": "PCC20",
+        "accept": "All 16 Activity Details tabs and 4 docked pane views remain clickable with zero removed controls.",
+        "exists": "P6BP bottom pane with 16 Activity Details tabs, Trace Logic, Usage Profile, and Usage Spreadsheets exists.",
+        "missing": "Classic P6 1px top border and flat classic tab strip styling when Classic P6 skin is active."
+      },
+      {
+        "id": "PCC24",
+        "source": "P6C-24",
+        "status": "new",
+        "summary": "All Classic P6 colors strictly defined via --p6c-* CSS semantic tokens in app/src/styles.css :root.",
+        "location": "app/src/styles.css (:root) & app/src/workspace/logic/ganttPanes.js (PALETTE_P6_CLASSIC)",
+        "does": "Defines every Classic P6 surface, gridline, WBS band, bar, milestone, arrow, weekend, and DD line color as --p6c-* tokens so zero raw hex enters b1-screens.css.",
+        "blockedBy": "None",
+        "accept": "npm run test:design-tokens passes with 0 raw color violations.",
+        "exists": "",
+        "missing": ""
+      }
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Open P6 Mode before Classic P6 skin toggle exists",
+        "data": "sample-p6-classic.js -> MRTI-U14 (Before screenshot)"
+      },
+      {
+        "state": "after",
+        "entry": "Open P6 Mode on MRTI-U14 (Classic P6 active by default with docked P6BP)",
+        "data": "sample-p6-classic.js -> SAMPLE_ROWS + MT-1020 bottom details"
+      },
+      {
+        "state": "modern",
+        "entry": "Click Modern Solvarium in the Gantt toolbar (or View, Table and Gantt Style, Modern Solvarium)",
+        "data": "sample-p6-classic.js -> SAMPLE_ROWS rendered in Modern B1 skin"
+      },
+      {
+        "state": "docked",
+        "entry": "Click Trace Logic tab in the docked P6BP bottom pane while in Classic P6 skin",
+        "data": "sample-p6-classic.js -> MT-1020 Trace Logic docked pane"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Activate Classic P6 visual skin for Activity Table and Gantt Chart",
+        "feature": "PCC20"
+      },
+      {
+        "does": "Switch back to Modern Solvarium B1 table and Gantt look",
+        "feature": "PCC20"
+      },
+      {
+        "does": "Toggle spreadsheet line numbers column in Activity Table",
+        "feature": "PCC22"
+      },
+      {
+        "does": "Toggle thin gold baseline bar beneath each activity bar",
+        "feature": "PCC22"
+      },
+      {
+        "does": "Toggle orthogonal relationship arrows on Gantt chart",
+        "feature": "PCC22"
+      },
+      {
+        "does": "Toggle Progress Spotlight window after Data Date",
+        "feature": "PCC22"
+      },
+      {
+        "does": "Switch docked P6BP bottom pane tab to General",
+        "feature": "PCC23"
+      },
+      {
+        "does": "Switch docked P6BP bottom pane tab to Status",
+        "feature": "PCC23"
+      },
+      {
+        "does": "Switch docked P6BP bottom pane tab to Resources",
+        "feature": "PCC23"
+      },
+      {
+        "does": "Switch docked P6BP bottom pane tab to Relationships",
+        "feature": "PCC23"
+      },
+      {
+        "does": "Switch docked P6BP bottom pane tab to Predecessors",
+        "feature": "PCC23"
+      },
+      {
+        "does": "Switch docked P6BP bottom pane tab to Successors",
+        "feature": "PCC23"
+      },
+      {
+        "does": "Switch docked P6BP bottom pane tab to Trace Logic",
+        "feature": "PCC23"
+      },
+      {
+        "does": "Switch docked P6BP bottom pane tab to Usage Profile",
+        "feature": "PCC23"
+      },
+      {
+        "does": "Activate Classic P6 visual skin for Activity Table and Gantt Chart",
+        "feature": "PCC20"
+      },
+      {
+        "does": "Switch back to Modern Solvarium B1 table and Gantt look",
+        "feature": "PCC20"
+      },
+      {
+        "does": "Toggle spreadsheet line numbers column in Activity Table",
+        "feature": "PCC21"
+      },
+      {
+        "does": "Toggle thin gold baseline bar beneath each activity bar",
+        "feature": "PCC21"
+      },
+      {
+        "does": "Toggle orthogonal relationship arrows on Gantt chart",
+        "feature": "PCC21"
+      },
+      {
+        "does": "Toggle Progress Spotlight window after Data Date",
+        "feature": "PCC21"
+      },
+      {
+        "does": "Activate Classic P6 visual skin for Activity Table and Gantt Chart",
+        "feature": "PCC20"
+      },
+      {
+        "does": "Switch back to Modern Solvarium B1 table and Gantt look",
+        "feature": "PCC20"
+      },
+      {
+        "does": "Toggle spreadsheet line numbers column in Activity Table",
+        "feature": "PCC23"
+      },
+      {
+        "does": "Toggle thin gold baseline bar beneath each activity bar",
+        "feature": "PCC23"
+      },
+      {
+        "does": "Toggle orthogonal relationship arrows on Gantt chart",
+        "feature": "PCC23"
+      },
+      {
+        "does": "Toggle Progress Spotlight window after Data Date",
+        "feature": "PCC23"
+      },
+      {
+        "does": "Switch docked P6BP bottom pane tab to General",
+        "feature": "PCC23"
+      },
+      {
+        "does": "Switch docked P6BP bottom pane tab to Status",
+        "feature": "PCC23"
+      },
+      {
+        "does": "Switch docked P6BP bottom pane tab to Resources",
+        "feature": "PCC23"
+      },
+      {
+        "does": "Switch docked P6BP bottom pane tab to Relationships",
+        "feature": "PCC23"
+      },
+      {
+        "does": "Switch docked P6BP bottom pane tab to Predecessors",
+        "feature": "PCC23"
+      },
+      {
+        "does": "Switch docked P6BP bottom pane tab to Successors",
+        "feature": "PCC23"
+      },
+      {
+        "does": "Switch docked P6BP bottom pane tab to Trace Logic",
+        "feature": "PCC23"
+      },
+      {
+        "does": "Switch docked P6BP bottom pane tab to Usage Profile",
+        "feature": "PCC23"
+      }
+    ],
+    "later": []
+  }
+]
