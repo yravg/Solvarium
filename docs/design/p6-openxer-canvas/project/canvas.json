@@ -1,0 +1,160 @@
+{
+  "version": 3,
+  "title": "Solvarium P6 Mode — OpenXER Parity",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [
+    {
+      "id": "p6-openxer",
+      "title": "P6 OpenXER Parity (Waves 1–4)",
+      "boards": [
+        "Main.dc.html",
+        "Index.dc.html",
+        "P6-01-cpm-options.dc.html",
+        "P6-02-baselines-f209.dc.html",
+        "P6-03-progress-spotlight.dc.html",
+        "P6-04-curves-periods-f210.dc.html",
+        "P6-05-global-change-f211.dc.html",
+        "P6-06-docked-bottom-panes.dc.html",
+        "P6-07-filters-grouping-gantt.dc.html",
+        "P6-08-logic-health-edits.dc.html",
+        "P6-09-reports-scurve.dc.html",
+        "P6-10-agent-p6-crud.dc.html"
+      ]
+    }
+  ],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1640,
+      "h": 1000,
+      "title": "Main · OpenXER P6 Parity Cover"
+    },
+    "Index.dc.html": {
+      "x": 1720,
+      "y": 0,
+      "w": 1640,
+      "h": 2410,
+      "title": "Index · 68-Feature Matrix"
+    },
+    "P6-01-cpm-options.dc.html": {
+      "x": 0,
+      "y": 2770,
+      "w": 1640,
+      "h": 3559,
+      "title": "P6-01 · F110 · Schedule Options & Rust P6 CPM Engine"
+    },
+    "P6-02-baselines-f209.dc.html": {
+      "x": 1720,
+      "y": 2770,
+      "w": 1640,
+      "h": 2553,
+      "title": "P6-02 · F209 · Baselines Manager — Maintain, Assign & Update"
+    },
+    "P6-03-progress-spotlight.dc.html": {
+      "x": 3440,
+      "y": 2770,
+      "w": 1640,
+      "h": 3310,
+      "title": "P6-03 · F34 · Progress Suite — Update Progress, Apply Actuals & Spotlight"
+    },
+    "P6-04-curves-periods-f210.dc.html": {
+      "x": 5160,
+      "y": 2770,
+      "w": 1640,
+      "h": 3261,
+      "title": "P6-04 · F210 · Resource Curves (RSRCCURVDATA), Financial Periods & Leveling"
+    },
+    "P6-05-global-change-f211.dc.html": {
+      "x": 0,
+      "y": 6609,
+      "w": 1640,
+      "h": 1784,
+      "title": "P6-05 · F211 · Global Change — If/Then/Else Rule Builder & Dry-Run Diff"
+    },
+    "P6-06-docked-bottom-panes.dc.html": {
+      "x": 1720,
+      "y": 6609,
+      "w": 1640,
+      "h": 2845,
+      "title": "P6-06 · P6BP · Docked Bottom Pane Switcher — Details, Trace Logic & Usage"
+    },
+    "P6-07-filters-grouping-gantt.dc.html": {
+      "x": 3440,
+      "y": 6609,
+      "w": 1640,
+      "h": 2315,
+      "title": "P6-07 · F24 · Nested All/Any Filters (DD+3W), Grouping Intervals & Gantt Overlays"
+    },
+    "P6-08-logic-health-edits.dc.html": {
+      "x": 5160,
+      "y": 6609,
+      "w": 1640,
+      "h": 2764,
+      "title": "P6-08 · F85 · Activity Critical Path, Check Schedule Filter, Dissolve & Wizards"
+    },
+    "P6-09-reports-scurve.dc.html": {
+      "x": 0,
+      "y": 9734,
+      "w": 1640,
+      "h": 2069,
+      "title": "P6-09 · F47 · Starter P6 Reports Pack, .rpt Importer, Batch & S-Curve XLSX"
+    },
+    "P6-10-agent-p6-crud.dc.html": {
+      "x": 1720,
+      "y": 9734,
+      "w": 1640,
+      "h": 4483,
+      "title": "P6-10 · F173 · Transactional P6 CRUD MCP/CLI, Playbooks & Lossless XER"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Index.dc.html",
+    "P6-01-cpm-options.dc.html",
+    "P6-02-baselines-f209.dc.html",
+    "P6-03-progress-spotlight.dc.html",
+    "P6-04-curves-periods-f210.dc.html",
+    "P6-05-global-change-f211.dc.html",
+    "P6-06-docked-bottom-panes.dc.html",
+    "P6-07-filters-grouping-gantt.dc.html",
+    "P6-08-logic-health-edits.dc.html",
+    "P6-09-reports-scurve.dc.html",
+    "P6-10-agent-p6-crud.dc.html"
+  ],
+  "notes": {
+    "n-cover": {
+      "x": 0,
+      "y": -140,
+      "text": "Solvarium P6 Mode — OpenXER Parity (Spekin Stage 3 Design Canvas)",
+      "kind": "title1",
+      "maxW": 1640
+    },
+    "n-w12": {
+      "x": 0,
+      "y": 2650,
+      "text": "Waves 1 & 2 — Rust P6 CPM (F110), Baselines (F209), Progress Spotlight (F34), Curves & Periods (F210)",
+      "kind": "title1",
+      "maxW": 2400
+    },
+    "n-w3a": {
+      "x": 0,
+      "y": 6489,
+      "text": "Wave 3 — Global Change (F211), Docked Bottom Panes (P6BP), Nested Filters & Gantt (F24), Logic & Health (F85)",
+      "kind": "title1",
+      "maxW": 2400
+    },
+    "n-w34": {
+      "x": 0,
+      "y": 9614,
+      "text": "Waves 3 & 4 — Reports & S-Curve XLSX (F47), Transactional Agent P6 CRUD & Lossless XER (F173)",
+      "kind": "title1",
+      "maxW": 2400
+    }
+  },
+  "designSystems": [
+    "app/src/design/b1.css"
+  ]
+}
