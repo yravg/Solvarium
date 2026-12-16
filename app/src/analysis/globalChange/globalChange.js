@@ -1,3 +1,5 @@
+import { engineApi } from '../../engine/engineApi.js';
+
 export const GC_SUBJECTS = [
   { id: 'activities', label: 'Activities' },
   { id: 'assignments', label: 'Resource Assignments' },
@@ -279,7 +281,26 @@ export function evaluateGlobalChange(project, spec, rawCtx = {}) {
   const ifRows = (spec.ifRows || []).filter((r) => r && r.field);
   const thenRows = (spec.thenRows || []).filter((r) => r && r.field);
   const elseRows = (spec.elseRows || []).filter((r) => r && r.field);
-  const matchAll = (spec.matchMode || 'all') !== 'any';
+  const usedFields = [...new Set([...ifRows, ...thenRows, ...elseRows].map(r => r.field))];
+  const wasmInput = {
+    spec: { subject, matchMode: spec.matchMode || 'all', ifRows, thenRows, elseRows },
+    items: items.map(item => {
+      const fields = {};
+      for (const f of usedFields) fields[f] = subject === 'activities' ? readActField(item.raw, f, ctx) : item.raw[f];
+      return {
+        itemId: item.itemId, itemLabel: item.itemLabel, actId: item.actId ?? null, resId: item.resId ?? null, expIdx: item.expIdx ?? null,
+        milestone: subject === 'activities' ? isMilestone(item.raw) : false,
+        status: subject === 'activities' ? statusOf(item.raw) : '',
+        fields,
+      };
+    }),
+    dataDate, projectStart: 0, projectFinish,
+  };
+  return engineApi.globalChange(wasmInput, () => evaluateGlobalChangeJs(subject, items, ifRows, thenRows, elseRows, spec.matchMode, ctx));
+}
+
+function evaluateGlobalChangeJs(subject, items, ifRows, thenRows, elseRows, matchMode, ctx) {
+  const matchAll = (matchMode || 'all') !== 'any';
   const diffs = [];
 
   for (const item of items) {

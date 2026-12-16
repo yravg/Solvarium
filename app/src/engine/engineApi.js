@@ -587,6 +587,186 @@ export const engineApi = {
       return out.report;
     } catch { return null; }
   },
+  airl(project, order, jsFallback = airl) {
+    const fall = (why) => {
+      this.lastEngine = 'js';
+      this.lastFallbackReason = why;
+      return jsFallback(project, order);
+    };
+    if (!this.enabled()) return fall(null);
+    if (!wasm || typeof wasm.solve_airl !== 'function') {
+      this.load();
+      return fall(loadError ? `wasm load failed: ${loadError}` : 'wasm still loading');
+    }
+    let why, res;
+    try {
+      const t = toInput(project);
+      if (!t.input) why = t.why;
+      else {
+        const out = JSON.parse(wasm.solve_airl(JSON.stringify(t.input), JSON.stringify(order)));
+        if (!out || !out.ok || out.unsupported) why = (out && out.error) || 'wasm airl declined';
+        else {
+          const idx = new Map(project.activities.map((a, i) => [a.id, i]));
+          const map = (k) => { const r = {}; for (const id of out.order) r[id] = out[k][idx.get(id)]; return r; };
+          const usage = {};
+          project.resources.forEach((r, i) => { usage[r.id] = Int16Array.from(out.usage[i]); });
+          res = {
+            ok: true, mode: 'airl', S: map('S'), F: map('F'), makespan: out.makespan, makespanWd: out.makespanWd,
+            usage, overloads: out.overloads, events: out.events, order: out.order,
+          };
+        }
+      }
+    } catch (e) { why = `wasm error: ${e.message || e}`; }
+    if (!res) return fall(why);
+    this.lastEngine = 'wasm';
+    this.lastFallbackReason = null;
+    return res;
+  },
+  computeCosts(project, plan, jsFallback) {
+    const fall = (why) => {
+      this.lastEngine = 'js';
+      this.lastFallbackReason = why;
+      return jsFallback(project, plan);
+    };
+    if (!this.enabled()) return fall(null);
+    if (!wasm || typeof wasm.compute_costs_wasm !== 'function') {
+      this.load();
+      return fall(loadError ? `wasm load failed: ${loadError}` : 'wasm still loading');
+    }
+    let why, res;
+    try {
+      const t = toInput(project);
+      if (!t.input) why = t.why;
+      else {
+        const pIn = {
+          ...t.input,
+          dayCost: project.dayCost ?? 0,
+          deadlineWd: project.deadlineWd ?? null,
+          penaltyPerDay: project.penaltyPerDay ?? 0,
+          resources: (project.resources || []).map(r => ({ id: r.id, cap: r.cap, rate: r.rate ?? 0 })),
+        };
+        const uArr = (project.resources || []).map(r => Array.from((plan.usage && plan.usage[r.id]) || []));
+        const out = JSON.parse(wasm.compute_costs_wasm(JSON.stringify(pIn), JSON.stringify({ makespan: plan.makespan, makespanWd: plan.makespanWd, usage: uArr })));
+        if (!out || !out.ok || out.unsupported) why = (out && out.error) || 'wasm costs declined';
+        else res = { timeCost: out.timeCost, idleCost: out.idleCost, penalty: out.penalty, total: out.total, idleByRes: out.idleByRes, lateWd: out.lateWd };
+      }
+    } catch (e) { why = `wasm error: ${e.message || e}`; }
+    if (!res) return fall(why);
+    this.lastEngine = 'wasm';
+    this.lastFallbackReason = null;
+    return res;
+  },
+  dragTable(project, opts = {}, jsFallback) {
+    const fall = (why) => {
+      this.lastEngine = 'js';
+      this.lastFallbackReason = why;
+      return jsFallback(project, opts);
+    };
+    if (!this.enabled()) return fall(null);
+    if (!wasm || typeof wasm.compute_drag_table_wasm !== 'function') {
+      this.load();
+      return fall(loadError ? `wasm load failed: ${loadError}` : 'wasm still loading');
+    }
+    let why, res;
+    try {
+      const t = toInput(project);
+      if (!t.input) why = t.why;
+      else {
+        const pIn = {
+          ...t.input,
+          dayCost: project.dayCost ?? 0,
+          deadlineWd: project.deadlineWd ?? null,
+          penaltyPerDay: project.penaltyPerDay ?? 0,
+          resources: (project.resources || []).map(r => ({ id: r.id, cap: r.cap, rate: r.rate ?? 0 })),
+        };
+        const out = JSON.parse(wasm.compute_drag_table_wasm(JSON.stringify(pIn), opts.mode || 'cpm', JSON.stringify(opts.order || null)));
+        if (!out || !out.ok || out.unsupported) why = (out && out.error) || 'wasm drag declined';
+        else res = out.rows;
+      }
+    } catch (e) { why = `wasm error: ${e.message || e}`; }
+    if (!res) return fall(why);
+    this.lastEngine = 'wasm';
+    this.lastFallbackReason = null;
+    return res;
+  },
+  dcma14(input, jsFallback) {
+    const fall = (why) => {
+      this.lastEngine = 'js';
+      this.lastFallbackReason = why;
+      return jsFallback(input);
+    };
+    if (!this.enabled()) return fall(null);
+    if (!wasm || typeof wasm.check_schedule_dcma14 !== 'function') {
+      this.load();
+      return fall(loadError ? `wasm load failed: ${loadError}` : 'wasm still loading');
+    }
+    try {
+      const out = JSON.parse(wasm.check_schedule_dcma14(JSON.stringify(input)));
+      if (!out || !out.ok || out.unsupported) return fall((out && out.error) || 'wasm dcma14 declined');
+      this.lastEngine = 'wasm';
+      this.lastFallbackReason = null;
+      return out.report;
+    } catch (e) { return fall(`wasm error: ${e.message || e}`); }
+  },
+  baselineDiff(baseline, current, options, jsFallback) {
+    const fall = (why) => {
+      this.lastEngine = 'js';
+      this.lastFallbackReason = why;
+      return jsFallback(baseline, current, options);
+    };
+    if (!this.enabled()) return fall(null);
+    if (!wasm || typeof wasm.preview_baseline_diff !== 'function') {
+      this.load();
+      return fall(loadError ? `wasm load failed: ${loadError}` : 'wasm still loading');
+    }
+    try {
+      const out = JSON.parse(wasm.preview_baseline_diff(JSON.stringify({ baseline, current, options })));
+      if (!out || !out.ok || out.unsupported) return fall((out && out.error) || 'wasm baseline diff declined');
+      this.lastEngine = 'wasm';
+      this.lastFallbackReason = null;
+      return out;
+    } catch (e) { return fall(`wasm error: ${e.message || e}`); }
+  },
+  globalChange(input, jsFallback) {
+    const fall = (why) => {
+      this.lastEngine = 'js';
+      this.lastFallbackReason = why;
+      return jsFallback(input);
+    };
+    if (!this.enabled()) return fall(null);
+    if (!wasm || typeof wasm.evaluate_global_change !== 'function') {
+      this.load();
+      return fall(loadError ? `wasm load failed: ${loadError}` : 'wasm still loading');
+    }
+    try {
+      const out = JSON.parse(wasm.evaluate_global_change(JSON.stringify(input)));
+      if (!out || !out.ok || out.unsupported) return fall((out && out.error) || 'wasm global change declined');
+      this.lastEngine = 'wasm';
+      this.lastFallbackReason = null;
+      return out;
+    } catch (e) { return fall(`wasm error: ${e.message || e}`); }
+  },
+  spreadCurves(req, jsFallback) {
+    const fall = (why) => {
+      this.lastEngine = 'js';
+      this.lastFallbackReason = why;
+      return jsFallback(req);
+    };
+    if (!this.enabled()) return fall(null);
+    if (!wasm || typeof wasm.spread_resource_curves !== 'function') {
+      this.load();
+      return fall(loadError ? `wasm load failed: ${loadError}` : 'wasm still loading');
+    }
+    try {
+      const out = JSON.parse(wasm.spread_resource_curves(JSON.stringify(req)));
+      if (!out || !out.ok || out.unsupported) return fall((out && out.error) || 'wasm curves declined');
+      this.lastEngine = 'wasm';
+      this.lastFallbackReason = null;
+      return out;
+    } catch (e) { return fall(`wasm error: ${e.message || e}`); }
+  },
+  field(name, input, js) { return this.fieldsVia('field_core', input, (i) => [js(i)], name)[0]; },
+  xlgFamily(family, name, input, js) { return this.fieldsVia('xlg', input, (i) => [js(i)], `${family}:${name}`)[0]; },
 };
 
 function packP6Net(net, over) {
@@ -637,7 +817,7 @@ function packP6Net(net, over) {
 function wasmOptimizer(project, run) {
   const ids = project.activities.map(a => a.id), MOVES = ['sample', 'restock', 'cross', 'elite'];
   const named = (ix) => Array.from(ix, i => ids[i]);
-  const plan = (order) => airl(project, order);
+  const plan = (order) => engineApi.airl(project, order, airl);
   let bestAt = -1, best = null, curAt = -1, cur = null;
   return {
     step() {

@@ -475,6 +475,11 @@ pub fn xlg(name: &str, input: &str) -> String {
         "sequenceCheck" => solvarium_xlg::sequence_check(v),
         "remapNames" => solvarium_xlg::remap_names(v),
         "evalNtp" => solvarium_xlg::eval_ntp(v),
+        _ if name.starts_with("book:") => solvarium_xlg::book::call(&name[5..], v)
+            .unwrap_or_else(|| Err(format!("unknown book core {name}"))),
+        _ if name.starts_with("rates:") => solvarium_xlg::rates::run(&name[6..], v),
+        _ if name.starts_with("rulesApply:") => solvarium_xlg::rules_apply::call(&name[11..], v),
+        _ if name.starts_with("std:") => solvarium_xlg::std_core::call(&name[4..], v),
         _ => solvarium_xlg::dsv(name, v).unwrap_or_else(|| Err(format!("unknown xlg core {name}"))),
     };
     serde_json::from_str::<Value>(input)
@@ -842,5 +847,279 @@ pub fn validate_sprj_bytes(bytes: &[u8], encoding: &str) -> String {
     match solvarium_sprj::validate_sprj(bytes, encoding) {
         Ok(report) => json!({ "ok": true, "report": report }).to_string(),
         Err(e) => refuse(format!("sprj validate failed ({e})")).to_string(),
+    }
+}
+
+/// Deterministic DCMA 14-point schedule assessment (`solvarium-fuse::dcma14`).
+#[wasm_bindgen]
+pub fn check_schedule_dcma14(input: &str) -> String {
+    let parsed: solvarium_fuse::DcmaInput = match serde_json::from_str(input) {
+        Ok(v) => v,
+        Err(e) => return refuse(format!("bad dcma14 input ({e})")).to_string(),
+    };
+    let report = solvarium_fuse::check_schedule(&parsed);
+    json!({ "ok": true, "report": report }).to_string()
+}
+
+/// Baseline update comparison & diff (`solvarium-p6-cpm::analysis`).
+#[wasm_bindgen]
+pub fn preview_baseline_diff(input: &str) -> String {
+    #[derive(serde::Deserialize)]
+    struct Req {
+        baseline: Vec<solvarium_p6_cpm::BaselineSnapAct>,
+        current: Vec<solvarium_p6_cpm::BaselineSnapAct>,
+        options: solvarium_p6_cpm::BaselineDiffOpts,
+    }
+    let req: Req = match serde_json::from_str(input) {
+        Ok(v) => v,
+        Err(e) => return refuse(format!("bad baseline diff input ({e})")).to_string(),
+    };
+    let res = solvarium_p6_cpm::preview_update_baseline(&req.baseline, &req.current, &req.options);
+    serde_json::to_string(&res).unwrap_or_else(|e| refuse(e.to_string()).to_string())
+}
+
+/// Global Change AST evaluator & dry-run patch generator (`solvarium-p6-cpm::analysis`).
+#[wasm_bindgen]
+pub fn evaluate_global_change(input: &str) -> String {
+    let req: solvarium_p6_cpm::GcEvalInput = match serde_json::from_str(input) {
+        Ok(v) => v,
+        Err(e) => return refuse(format!("bad global change input ({e})")).to_string(),
+    };
+    let res = solvarium_p6_cpm::evaluate_global_change(&req);
+    serde_json::to_string(&res).unwrap_or_else(|e| refuse(e.to_string()).to_string())
+}
+
+/// Standalone 21-point resource curve weights, proration & spreading (`solvarium-p6-cpm::analysis`).
+#[wasm_bindgen]
+pub fn spread_resource_curves(input: &str) -> String {
+    let v: Value = match serde_json::from_str(input) {
+        Ok(v) => v,
+        Err(e) => return refuse(format!("bad curve input ({e})")).to_string(),
+    };
+    match v.get("op").and_then(Value::as_str).unwrap_or("weights") {
+        "weights" => {
+            let n = v.get("n").and_then(Value::as_u64).unwrap_or(0) as usize;
+            let curve = v.get("curve").unwrap_or(&Value::Null);
+            json!({ "ok": true, "weights": solvarium_p6_cpm::curve_weights(curve, n) }).to_string()
+        }
+        "prorate" => {
+            let pts: Vec<f64> = v
+                .get("points")
+                .and_then(Value::as_array)
+                .map(|a| a.iter().map(|x| x.as_f64().unwrap_or(0.0)).collect())
+                .unwrap_or_default();
+            json!({ "ok": true, "points": solvarium_p6_cpm::prorate_curve_21(&pts) }).to_string()
+        }
+        "spread" => {
+            let n = v.get("n").and_then(Value::as_u64).unwrap_or(0) as usize;
+            let total = v.get("totalUnits").and_then(Value::as_f64).unwrap_or(0.0);
+            let curve = v.get("curve").unwrap_or(&Value::Null);
+            json!({ "ok": true, "buckets": solvarium_p6_cpm::spread_resource_curve(curve, total, n) })
+                .to_string()
+        }
+        other => refuse(format!("unknown curve op {other}")).to_string(),
+    }
+}
+
+/// Serial AIRL resource placement (`solvarium-airl::airl`) for plain projects.
+#[wasm_bindgen]
+pub fn solve_airl(project_json: &str, order_json: &str) -> String {
+    let v: Value = match serde_json::from_str(project_json) {
+        Ok(v) => v,
+        Err(e) => return refuse(format!("bad airl project JSON ({e})")).to_string(),
+    };
+    if too_big(&v) {
+        return refuse("horizon too large for WASM memory".into()).to_string();
+    }
+    let p = match project_from_json(&v) {
+        Ok(p) => p,
+        Err(e) => return refuse(e.to_string()).to_string(),
+    };
+    let ids: Vec<String> = match serde_json::from_str(order_json) {
+        Ok(o) => o,
+        Err(e) => return refuse(format!("bad airl order JSON ({e})")).to_string(),
+    };
+    let mut id_to_idx = std::collections::HashMap::with_capacity(p.activities.len());
+    for (i, a) in p.activities.iter().enumerate() {
+        id_to_idx.insert(a.id.as_str(), i);
+    }
+    let mut prio = Vec::with_capacity(ids.len());
+    for id in &ids {
+        let Some(&idx) = id_to_idx.get(id.as_str()) else {
+            return refuse(format!("unknown activity id {id}")).to_string();
+        };
+        prio.push(idx);
+    }
+    match solvarium_airl::airl(&p, &prio) {
+        Ok(r) => {
+            let id_of = |i: &usize| p.activities[*i].id.as_str();
+            let evs: Vec<Value> = r
+                .events
+                .iter()
+                .map(|e| {
+                    json!({
+                        "a": id_of(&e.act),
+                        "orderIdx": e.order_idx,
+                        "precStart": e.prec_start,
+                        "start": e.start,
+                        "finish": e.finish,
+                        "delayed": e.delayed,
+                    })
+                })
+                .collect();
+            json!({
+                "ok": true,
+                "S": r.s,
+                "F": r.f,
+                "makespan": r.makespan,
+                "makespanWd": r.makespan_wd,
+                "usage": r.usage,
+                "overloads": r.overloads.iter().map(|o| json!({"res": o.res, "from": o.from, "to": o.to, "peak": o.peak})).collect::<Vec<_>>(),
+                "events": evs,
+                "order": r.order.iter().map(id_of).collect::<Vec<_>>(),
+            })
+            .to_string()
+        }
+        Err(e) => refuse(e.to_string()).to_string(),
+    }
+}
+
+/// Project cost calculation (`solvarium-opt::compute_costs`).
+#[wasm_bindgen]
+pub fn compute_costs_wasm(project_json: &str, plan_json: &str) -> String {
+    let v: Value = match serde_json::from_str(project_json) {
+        Ok(v) => v,
+        Err(e) => return refuse(format!("bad costs project JSON ({e})")).to_string(),
+    };
+    let (p, c) = match solvarium_opt::from_json(&v) {
+        Ok(x) => x,
+        Err(e) => return refuse(e.to_string()).to_string(),
+    };
+    let plan: Value = match serde_json::from_str(plan_json) {
+        Ok(x) => x,
+        Err(e) => return refuse(format!("bad costs plan JSON ({e})")).to_string(),
+    };
+    let makespan = plan.get("makespan").and_then(Value::as_i64).unwrap_or(0);
+    let makespan_wd = plan.get("makespanWd").and_then(Value::as_i64).unwrap_or(0);
+    let usage: Vec<Vec<i16>> = plan
+        .get("usage")
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .map(|row| {
+                    row.as_array()
+                        .map(|r| r.iter().map(|x| x.as_i64().unwrap_or(0) as i16).collect())
+                        .unwrap_or_default()
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    match solvarium_opt::compute_costs(&p, &c, makespan, makespan_wd, &usage) {
+        Ok(costs) => {
+            let idle_by_res: serde_json::Map<String, Value> = p
+                .resources
+                .iter()
+                .zip(costs.idle_by_res.iter())
+                .map(|(r, ic)| {
+                    (
+                        r.id.clone(),
+                        json!({
+                            "peak": ic.peak,
+                            "idleUnitDays": ic.idle_unit_days,
+                            "cost": ic.cost,
+                        }),
+                    )
+                })
+                .collect();
+            json!({
+                "ok": true,
+                "timeCost": costs.time_cost,
+                "idleCost": costs.idle_cost,
+                "penalty": costs.penalty,
+                "total": costs.total,
+                "idleByRes": Value::Object(idle_by_res),
+                "lateWd": costs.late_wd,
+            })
+            .to_string()
+        }
+        Err(e) => refuse(e.to_string()).to_string(),
+    }
+}
+
+/// Removal-based drag table (`solvarium-opt::drag_table`, CPM and AIRL modes).
+#[wasm_bindgen]
+pub fn compute_drag_table_wasm(project_json: &str, mode: &str, order_json: &str) -> String {
+    let v: Value = match serde_json::from_str(project_json) {
+        Ok(v) => v,
+        Err(e) => return refuse(format!("bad drag project JSON ({e})")).to_string(),
+    };
+    if too_big(&v) {
+        return refuse("horizon too large for WASM memory".into()).to_string();
+    }
+    let (p, c) = match solvarium_opt::from_json(&v) {
+        Ok(x) => x,
+        Err(e) => return refuse(e.to_string()).to_string(),
+    };
+    let dmode = if mode == "airl" {
+        solvarium_opt::DragMode::Airl
+    } else {
+        solvarium_opt::DragMode::Cpm
+    };
+    let order_opt: Option<Vec<usize>> = if order_json.is_empty() || order_json == "null" {
+        None
+    } else {
+        let ids: Vec<String> = match serde_json::from_str(order_json) {
+            Ok(o) => o,
+            Err(e) => return refuse(format!("bad drag order JSON ({e})")).to_string(),
+        };
+        let mut id_to_idx = std::collections::HashMap::with_capacity(p.activities.len());
+        for (i, a) in p.activities.iter().enumerate() {
+            id_to_idx.insert(a.id.as_str(), i);
+        }
+        let mut prio = Vec::with_capacity(ids.len());
+        for id in &ids {
+            let Some(&idx) = id_to_idx.get(id.as_str()) else {
+                return refuse(format!("unknown activity id {id}")).to_string();
+            };
+            prio.push(idx);
+        }
+        Some(prio)
+    };
+    match solvarium_opt::drag_table(&p, c.day_cost, dmode, order_opt.as_deref()) {
+        Ok(rows) => {
+            let out: Vec<Value> = rows
+                .iter()
+                .map(|r| {
+                    json!({
+                        "id": p.activities[r.act].id,
+                        "dur": r.dur,
+                        "withDur": r.with_dur,
+                        "withoutDur": r.without_dur,
+                        "withWd": r.with_wd,
+                        "withoutWd": r.without_wd,
+                        "drag": r.drag,
+                        "dragWd": r.drag_wd,
+                        "dragCost": r.drag_cost,
+                        "critical": r.critical,
+                        "float": r.float,
+                    })
+                })
+                .collect();
+            json!({ "ok": true, "rows": out }).to_string()
+        }
+        Err(e) => refuse(e.to_string()).to_string(),
+    }
+}
+
+/// Solvarium Field report cores (`solvarium-field::run`: `util`, `downtime`, `gates`, `ocr`).
+#[wasm_bindgen]
+pub fn field_core(name: &str, input: &str) -> String {
+    let v: Value = match serde_json::from_str(input) {
+        Ok(v) => v,
+        Err(e) => return refuse(format!("bad field input ({e})")).to_string(),
+    };
+    match solvarium_field::run(name, &v) {
+        Ok(out) => json!({ "rows": [out] }).to_string(),
+        Err(e) => refuse(format!("field_core {name} failed ({e})")).to_string(),
     }
 }

@@ -9214,71 +9214,91 @@
       "id": "RSF-07",
       "area": "RSF",
       "title": "Expose solve_airl, make_order, compute_costs, and compute_drag_table through solvarium-wasm and engineApi.js, removing JS airl replay inside wasmOptimizer.",
-      "status": "planned",
-      "prd": "docs/requirements/full-rust-runtime.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/full-rust-runtime.prd.md",
+      "note": "Wave 2B RS-WASM.5",
+      "date": "2026-12-16"
     },
     {
       "id": "RSF-08",
       "area": "RSF",
       "title": "Expose standalone 21-point spread_resource_curves and period bucketing from solvarium-p6-cpm through solvarium-wasm for F210, P6BP Usage Profile/Spreadsheets, a",
-      "status": "planned",
-      "prd": "docs/requirements/full-rust-runtime.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/full-rust-runtime.prd.md",
+      "note": "Wave 2B RS-WASM.5",
+      "date": "2026-12-16"
     },
     {
       "id": "RSF-09",
       "area": "RSF",
       "title": "Port DCMA-14 Check Schedule (app/src/analysis/quality/schedule.js) to Rust + golden file + solvarium-wasm with engineApi JS fallback.",
-      "status": "planned",
-      "prd": "docs/requirements/full-rust-runtime.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/full-rust-runtime.prd.md",
+      "note": "Wave 2B RS-WASM.5",
+      "date": "2026-12-16"
     },
     {
       "id": "RSF-10",
       "area": "RSF",
       "title": "Fold pure Baseline Comparison & Schedule Diff (app/src/analysis/baselines/baselines.js & variance diff) into existing solvarium-p6-cpm + golden file + solvarium",
-      "status": "planned",
-      "prd": "docs/requirements/full-rust-runtime.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/full-rust-runtime.prd.md",
+      "note": "Wave 2B RS-WASM.5",
+      "date": "2026-12-16"
     },
     {
       "id": "RSF-11",
       "area": "RSF",
       "title": "Fold Global Change If All/Any -> Then/Else AST evaluator and dry-run patch generator (app/src/analysis/globalChange/globalChange.js) into existing solvarium-p6-",
-      "status": "planned",
-      "prd": "docs/requirements/full-rust-runtime.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/full-rust-runtime.prd.md",
+      "note": "Wave 2B RS-WASM.5",
+      "date": "2026-12-16"
     },
     {
       "id": "RSF-12",
       "area": "RSF",
       "title": "Wire solvarium-field (util, downtime, gates, ocr) and remaining 11 solvarium-xlg families (cd, contract, rates, rules, rules_apply, std_, hlv_, plv_, book, vess",
-      "status": "planned",
-      "prd": "docs/requirements/full-rust-runtime.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/full-rust-runtime.prd.md",
+      "note": "Wave 2B RS-WASM.5",
+      "date": "2026-12-16"
     },
     {
       "id": "RSF-13",
       "area": "RSF",
       "title": "Upgrade engineJob.js / engineJob.worker.js into a dedicated WASM Web Worker executing heavy scheduling, leveling, XER parsing, DCMA-14, Baseline Diff, Global Ch",
-      "status": "planned",
-      "prd": "docs/requirements/full-rust-runtime.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/full-rust-runtime.prd.md",
+      "note": "Wave 2B RS-WASM.5",
+      "date": "2026-12-16"
     },
     {
       "id": "RSF-14",
       "area": "RSF",
       "title": "Support job cancellation (AbortController / worker cancel token) and throttled progress callbacks (~50 ms) in the WASM Web Worker.",
-      "status": "planned",
-      "prd": "docs/requirements/full-rust-runtime.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/full-rust-runtime.prd.md",
+      "note": "Wave 2B RS-WASM.5",
+      "date": "2026-12-16"
     },
     {
       "id": "RSF-15",
       "area": "RSF",
       "title": "Preserve ?engine=js URL param, localStorage['airl.engine'] = 'js', and automatic JS fallback on refusal, missing .wasm, or non-Worker environments.",
-      "status": "planned",
-      "prd": "docs/requirements/full-rust-runtime.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/full-rust-runtime.prd.md",
+      "note": "Wave 2B RS-WASM.5",
+      "date": "2026-12-16"
     },
     {
       "id": "RSF-16",
       "area": "RSF",
       "title": "Keep test:engine-rs (gen-engine-golden --check, cargo fmt, clippy -D warnings, cargo test, cargo doc -D warnings) and test:engine-wasm 100% green on Node 24.",
-      "status": "planned",
-      "prd": "docs/requirements/full-rust-runtime.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/full-rust-runtime.prd.md",
+      "note": "Wave 2B RS-WASM.5",
+      "date": "2026-12-16"
     },
     {
       "id": "RSF-17",
