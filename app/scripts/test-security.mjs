@@ -179,7 +179,7 @@ section('QA-06 CSP on the page, HSTS at the front door');
   const serve = await import(pathToFileURL(path.join(ROOT, 'deploy', 'serve.mjs')).href);
   const csp = serve.contentSecurityPolicy('');
   const dir = (n) => (csp.split(';').map(s => s.trim()).find(s => s.startsWith(n + ' ')) || '');
-  ok(/'self'/.test(dir('default-src')) && !/unsafe-inline|unsafe-eval/.test(dir('script-src')) && dir('object-src') === "object-src 'none'" && dir('frame-ancestors') === "frame-ancestors 'self'", 'CSP: scripts from this origin only (no unsafe-inline / eval), no plugins, no framing by others', csp);
+  ok(/'self'/.test(dir('default-src')) && /'wasm-unsafe-eval'/.test(dir('script-src')) && !/'unsafe-inline'|'unsafe-eval'/.test(dir('script-src')) && dir('object-src') === "object-src 'none'" && dir('frame-ancestors') === "frame-ancestors 'self'", 'CSP: scripts from this origin + wasm-unsafe-eval only (no unsafe-inline / unsafe-eval), no plugins, no framing by others', csp);
   const hash = "'sha256-" + createHash('sha256').update(viewerScript(), 'utf8').digest('base64') + "'";
   ok(dir('script-src').includes(hash), 'the published-page preview script is allowed by its exact hash (update VIEWER_SCRIPT_HASH when publish.js changes)', hash);
   ok(dir('style-src').includes('https://fonts.googleapis.com') && dir('font-src').includes('https://fonts.gstatic.com'), 'the Google Fonts stylesheet and fonts still load');

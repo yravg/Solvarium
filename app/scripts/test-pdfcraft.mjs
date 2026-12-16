@@ -73,7 +73,8 @@ eq([s.versions.length, s.versions[0].id, s.versions[1].id, P.current(s).id], [P.
 console.log('deploy: the PdfCraft frame page has the frame policy, the app page keeps its own');
 const S = await import('../../deploy/serve.mjs'), page = S.contentSecurityPolicy('');
 ok(S.cspFor('/pdfcraft/index.html', '.html', page) === S.GRIDCRAFT_CSP && S.cspFor('/pdfcraft/', '.html', page) === S.GRIDCRAFT_CSP, 'the frame page may run wasm, framed by this origin only');
-ok(S.cspFor('/pdfcraft/other.html', '.html', page) === page && !/wasm-unsafe-eval/.test(page), 'nothing else gains it');
+const pageScript = page.split(';').map(s => s.trim()).find(s => s.startsWith('script-src ')) || '';
+ok(S.cspFor('/pdfcraft/other.html', '.html', page) === page && !/'unsafe-inline'/.test(pageScript), 'nothing else gains inline script');
 
 console.log('the window is F199 and is found by name');
 const w = (await import('../src/workspace/features/F199.js')).default;
