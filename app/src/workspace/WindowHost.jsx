@@ -24,7 +24,7 @@ import BenchmarkDialog from '../views/BenchmarkDialog.jsx';
 import { runAct } from './shell/barActions.js';
 const HomePanePlus = React.lazy(() => import('./HomePanePlus.jsx')); // HOD-023: loads with the first work pane
 import { getPanels, toggleMaximise } from './logic/panels.js';
-import { isP6ClassicActive } from './logic/ganttPanes.js';
+import { isP6ClassicActive, isP6ChromeClassic } from './logic/ganttPanes.js';
 import * as HN from './logic/headerNav.js';
 import { openDemoProject } from '../projects/demo.js';
 import { onRuntimeChange } from './registry.js';
@@ -491,8 +491,18 @@ export default function WindowHost({ app, v, children }) {
   const wsSimpleOn = !!(app.state && app.state.simple && app.state.simple.on);
   const wsGanttSkin = app.state && app.state.gantt && app.state.gantt.p6Skin;
   const wsP6Skin = isP6ClassicActive(wsMode, hdrP.p6Skin, wsGanttSkin, wsSimpleOn) ? 'classic' : 'modern';
+  const wsP6Chrome = isP6ChromeClassic(wsMode, hdrP.p6Chrome, hdrP.p6Skin, wsSimpleOn) ? 'classic' : 'modern';
+  const wsGanttTheme = (app.state && app.state.gantt && app.state.gantt.ganttTheme) || hdrP.ganttTheme || 'p6-default';
+  useEffect(() => {
+    const el = document.documentElement;
+    el.dataset.wsMode = wsMode;
+    el.dataset.p6Chrome = wsP6Chrome;
+    if (wsMode === 'p6' && !wsSimpleOn) el.dataset.ganttTheme = wsGanttTheme;
+    else delete el.dataset.ganttTheme;
+    return () => { delete el.dataset.wsMode; delete el.dataset.p6Chrome; delete el.dataset.ganttTheme; };
+  }, [wsMode, wsP6Chrome, wsGanttTheme, wsSimpleOn]);
   return (
-    <div className="ws-host" data-testid="ws-host" data-mode={wsMode} data-p6-skin={wsP6Skin} ref={hostRef}>
+    <div className="ws-host" data-testid="ws-host" data-mode={wsMode} data-p6-skin={wsP6Skin} data-p6-chrome={wsP6Chrome} ref={hostRef}>
       <UnsavedPrompt app={app} />
       <BenchmarkDialog app={app} />
       <LeftRailHost app={app} />

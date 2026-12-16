@@ -173,8 +173,17 @@ export function RibbonFold() {
 // layout chip on its right, the sliders button that opens the Layout popover directly, and Controls.
 export function DisplayMenu({ app, m, tabs, tree }) {
   const rp = useRibbonPref();
+  const hdrP = usePanels().get('header') || {};
+  const p6On = hdrP.mode === 'p6' && !(app && app.state && app.state.simple && app.state.simple.on);
+  const chromeClassic = (hdrP.p6Chrome || hdrP.p6Skin || 'classic') !== 'modern';
   return (
     <div className="hdr-display">
+      {p6On ? (
+        <span className="p6c-chrome-seg" role="group" aria-label={tr('ws.p6c.sec_chrome')} data-testid="rb-p6-chrome-switch" data-feature="P6R-07">
+          <button type="button" className={'gtab' + (chromeClassic ? ' on' : '')} data-testid="rb-p6-chrome-classic" aria-pressed={chromeClassic ? 'true' : 'false'} title={tr('ws.p6c.chrome_classic')} onClick={() => getPanels().patch('header', { p6Chrome: 'classic' })}>{tr('ws.p6c.classic')}</button>
+          <button type="button" className={'gtab' + (!chromeClassic ? ' on' : '')} data-testid="rb-p6-chrome-modern" aria-pressed={!chromeClassic ? 'true' : 'false'} title={tr('ws.p6c.chrome_modern')} onClick={() => getPanels().patch('header', { p6Chrome: 'modern' })}>{tr('ws.p6c.modern_short')}</button>
+        </span>
+      ) : null}
       <NavSeg />
       {tree ? null : <RibbonStyle />}
       {app && app.wsOpen ? <><LayoutPresets app={app} tabs={tabs} /><LayoutChip app={app} /><LayoutMenu app={app} iconOnly getBars={m ? () => ribbonBars(app, m, tabs, rp).bars : null} /></> : null}
