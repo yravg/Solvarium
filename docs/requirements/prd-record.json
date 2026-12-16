@@ -148,6 +148,9 @@
     "P6BP": {
       "prd": "docs/requirements/p6-bottom-panel.prd.md"
     },
+    "P6C": {
+      "prd": "docs/requirements/p6-classic-gantt-table.prd.md"
+    },
     "PLAN": {
       "prd": "docs/requirements/workflows-100.prd.md"
     },
@@ -7478,6 +7481,175 @@
       "title": "—",
       "status": "done",
       "prd": "docs/requirements/p6-bottom-panel.prd.md"
+    },
+    {
+      "id": "P6C-01",
+      "area": "P6C",
+      "title": "Dense spreadsheet-style 1px crisp cell gridlines (horizontal and vertical column dividers) using --p6c-grid-line in Classic P6 skin.",
+      "status": "planned",
+      "prd": "docs/requirements/p6-classic-gantt-table.prd.md"
+    },
+    {
+      "id": "P6C-02",
+      "area": "P6C",
+      "title": "Classic flat grey/slate bevelled column header row (--p6c-hdr-bg, --p6c-hdr-ink 13.10:1 AAA) with column resize grips and sort indicators.",
+      "status": "planned",
+      "prd": "docs/requirements/p6-classic-gantt-table.prd.md"
+    },
+    {
+      "id": "P6C-03",
+      "area": "P6C",
+      "title": "Compact 24px exact row height with monospace/tabular-nums alignment for Activity ID, Original Duration, Remaining Duration, Start, Finish, and Total Float.",
+      "status": "planned",
+      "prd": "docs/requirements/p6-classic-gantt-table.prd.md"
+    },
+    {
+      "id": "P6C-04",
+      "area": "P6C",
+      "title": "Crisp full-row selection highlight (--p6c-sel-bg #D2E4F8 / --p6c-sel-ink #0F2342, 12.09:1 AAA) with active-cell focus ring and Shift/Ctrl multi-select.",
+      "status": "planned",
+      "prd": "docs/requirements/p6-classic-gantt-table.prd.md"
+    },
+    {
+      "id": "P6C-05",
+      "area": "P6C",
+      "title": "Inline cell editing (double-click, Enter, or F2) and Fill Down (Ctrl+E) inside the classic spreadsheet grid without shifting row height.",
+      "status": "planned",
+      "prd": "docs/requirements/p6-classic-gantt-table.prd.md"
+    },
+    {
+      "id": "P6C-06",
+      "area": "P6C",
+      "title": "Sticky frozen Activity ID / Name columns, optional line numbers, and full preservation of all existing P6 and Spider table columns.",
+      "status": "planned",
+      "prd": "docs/requirements/p6-classic-gantt-table.prd.md"
+    },
+    {
+      "id": "P6C-07",
+      "area": "P6C",
+      "title": "Five-tier WCAG AAA hierarchical color-coded WBS summary bands: L0 deep navy (#1B3B6F/#FFFFFF, 11.04:1), L1 steel blue (#2E5B88/#FFFFFF, 7.08:1), L2 soft cyan (#",
+      "status": "planned",
+      "prd": "docs/requirements/p6-classic-gantt-table.prd.md"
+    },
+    {
+      "id": "P6C-08",
+      "area": "P6C",
+      "title": "Classic boxed - / + tree expand/collapse glyphs (12×12 crisp bordered squares) with keyboard Left/Right and View > Collapse To... support.",
+      "status": "planned",
+      "prd": "docs/requirements/p6-classic-gantt-table.prd.md"
+    },
+    {
+      "id": "P6C-09",
+      "area": "P6C",
+      "title": "Rolled-up WBS band summary totals (Original Duration, Remaining Duration, Early Start/Finish, Total Float, Budgeted Cost) aligned in matching table columns.",
+      "status": "planned",
+      "prd": "docs/requirements/p6-classic-gantt-table.prd.md"
+    },
+    {
+      "id": "P6C-10",
+      "area": "P6C",
+      "title": "WBS band label display modes (WBS Name, WBS Code, Code + Name), per-level indentation, and Group & Sort options (groupToLevel, groupHideEmpty, summariesOnly).",
+      "status": "planned",
+      "prd": "docs/requirements/p6-classic-gantt-table.prd.md"
+    },
+    {
+      "id": "P6C-11",
+      "area": "P6C",
+      "title": "Optional horizontal WBS band tint continuation across the Gantt chart row aligned 1:1 with the table band row.",
+      "status": "planned",
+      "prd": "docs/requirements/p6-classic-gantt-table.prd.md"
+    },
+    {
+      "id": "P6C-12",
+      "area": "P6C",
+      "title": "Band palette selector supporting Classic P6 (default in Classic P6 skin), High-Contrast P6, and Pastel (bandPalette: 'classic'",
+      "status": "unknown",
+      "prd": "docs/requirements/p6-classic-gantt-table.prd.md",
+      "note": "legacy status: 'p6'"
+    },
+    {
+      "id": "P6C-13",
+      "area": "P6C",
+      "title": "Classic P6 activity bar semantic tokens: green non-critical remaining (#167A35, 5.43:1), red critical remaining (#C81E1E, 5.74:1), and dark-blue actual complete",
+      "status": "planned",
+      "prd": "docs/requirements/p6-classic-gantt-table.prd.md"
+    },
+    {
+      "id": "P6C-14",
+      "area": "P6C",
+      "title": "Thin yellow/gold baseline bar (#EAB308 fill, #8A6500 1px border, 5.33:1) tucked directly beneath each activity bar (4px height, 1px gap) with variance readout i",
+      "status": "planned",
+      "prd": "docs/requirements/p6-classic-gantt-table.prd.md"
+    },
+    {
+      "id": "P6C-15",
+      "area": "P6C",
+      "title": "Black WBS summary bracket bars (#171717, 5px horizontal beam with downward 5px triangular end-caps) spanning every WBS band row.",
+      "status": "planned",
+      "prd": "docs/requirements/p6-classic-gantt-table.prd.md"
+    },
+    {
+      "id": "P6C-16",
+      "area": "P6C",
+      "title": "Solid black diamond milestones (#171717, 10×10 rotated 45° diamond, completed/critical variants) with crisp right-aligned date/name labels.",
+      "status": "planned",
+      "prd": "docs/requirements/p6-classic-gantt-table.prd.md"
+    },
+    {
+      "id": "P6C-17",
+      "area": "P6C",
+      "title": "Sharp orthogonal dark-blue (#1E3A5F, 11.50:1) and driving/critical red (#C81E1E, 5.74:1) relationship arrows with crisp triangular arrowheads for FS/SS/FF/SF li",
+      "status": "planned",
+      "prd": "docs/requirements/p6-classic-gantt-table.prd.md"
+    },
+    {
+      "id": "P6C-18",
+      "area": "P6C",
+      "title": "Classic multi-tier timescale header (Year/Quarter major tier + Month/Week/Day minor tier) with crisp 1px vertical tick gridlines and subtle grey weekend/non-wor",
+      "status": "planned",
+      "prd": "docs/requirements/p6-classic-gantt-table.prd.md"
+    },
+    {
+      "id": "P6C-19",
+      "area": "P6C",
+      "title": "Crisp 2px solid blue vertical Data Date line (#1D5BB8, 6.48:1) plus Progress Spotlight, Progress Line, and Curtain overlays aligned cleanly to the classic grid.",
+      "status": "planned",
+      "prd": "docs/requirements/p6-classic-gantt-table.prd.md"
+    },
+    {
+      "id": "P6C-20",
+      "area": "P6C",
+      "title": "Clean P6 skin toggle (Classic P6 vs Modern Solvarium) in the Gantt toolbar and P6 View > Table & Gantt Style menu, defaulting to Classic P6 when P6 Mode is acti",
+      "status": "planned",
+      "prd": "docs/requirements/p6-classic-gantt-table.prd.md"
+    },
+    {
+      "id": "P6C-21",
+      "area": "P6C",
+      "title": "Strict mode isolation: Standard, Spider, and Simple modes remain 100% untouched; switching out of P6 Mode never leaks Classic P6 CSS tokens or bar overrides.",
+      "status": "planned",
+      "prd": "docs/requirements/p6-classic-gantt-table.prd.md"
+    },
+    {
+      "id": "P6C-22",
+      "area": "P6C",
+      "title": "Crisp 1px vertical splitter between Activity Table and Gantt Chart with drag-resize and double-click auto-fit, enforcing 1:1 pixel-synchronized row heights (24p",
+      "status": "planned",
+      "prd": "docs/requirements/p6-classic-gantt-table.prd.md"
+    },
+    {
+      "id": "P6C-23",
+      "area": "P6C",
+      "title": "Classic P6 bottom details panel (P6BP) border and tab strip harmony — crisp 1px top splitter and flat classic tab bar for Activity Details, Trace Logic, Resourc",
+      "status": "planned",
+      "prd": "docs/requirements/p6-classic-gantt-table.prd.md"
+    },
+    {
+      "id": "P6C-24",
+      "area": "P6C",
+      "title": "All Classic P6 colors strictly defined via --p6c- CSS semantic tokens in app/src/styles.css :root and mapped in app/src/design/b1-screens.css / p6mode.css with ",
+      "status": "planned",
+      "prd": "docs/requirements/p6-classic-gantt-table.prd.md"
     },
     {
       "id": "PLAN-01",

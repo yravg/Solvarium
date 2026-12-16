@@ -1,0 +1,93 @@
+{
+  "version": 3,
+  "title": "Classic Primavera P6 Table & Gantt Style",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [
+    {
+      "id": "p6-classic-gantt",
+      "title": "Classic P6 Table & Gantt Style",
+      "boards": [
+        "Main.dc.html",
+        "Index.dc.html",
+        "P6C-01-classic-table.dc.html",
+        "P6C-02-classic-wbs-bands.dc.html",
+        "P6C-03-classic-gantt-bars.dc.html",
+        "P6C-04-p6-skin-toggle.dc.html"
+      ]
+    }
+  ],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1640,
+      "h": 1000,
+      "title": "Main · Classic Primavera P6 Table & Gantt Cover"
+    },
+    "Index.dc.html": {
+      "x": 1720,
+      "y": 0,
+      "w": 1640,
+      "h": 1029,
+      "title": "Index · 24-Feature Matrix (P6C-01..P6C-24)"
+    },
+    "P6C-01-classic-table.dc.html": {
+      "x": 0,
+      "y": 1389,
+      "w": 1640,
+      "h": 2923,
+      "title": "P6C-01 · F07 · Classic P6 Activity Table — 1px Gridlines, Bevel Headers & 24px Density"
+    },
+    "P6C-02-classic-wbs-bands.dc.html": {
+      "x": 1720,
+      "y": 1389,
+      "w": 1640,
+      "h": 2756,
+      "title": "P6C-02 · F07 · Classic P6 WBS Summary Bands — L0–L4 Color Hierarchy & Tree Boxes"
+    },
+    "P6C-03-classic-gantt-bars.dc.html": {
+      "x": 3440,
+      "y": 1389,
+      "w": 1640,
+      "h": 3336,
+      "title": "P6C-03 · F07 · Classic P6 Gantt Chart — Bars, Gold Baseline, Brackets, Diamonds & Logic"
+    },
+    "P6C-04-p6-skin-toggle.dc.html": {
+      "x": 5160,
+      "y": 1389,
+      "w": 1640,
+      "h": 2914,
+      "title": "P6C-04 · F07 · Classic P6 vs Modern Solvarium Toggle, 1px Splitter & Docked P6BP Harmony"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Index.dc.html",
+    "P6C-01-classic-table.dc.html",
+    "P6C-02-classic-wbs-bands.dc.html",
+    "P6C-03-classic-gantt-bars.dc.html",
+    "P6C-04-p6-skin-toggle.dc.html"
+  ],
+  "notes": {
+    "n-cover": {
+      "x": 0,
+      "y": -140,
+      "text": "Classic Primavera P6 Visual Style for Activity Table & Gantt Chart (Spekin Stage 3)",
+      "kind": "title1",
+      "maxW": 1640
+    },
+    "n-boards": {
+      "x": 0,
+      "y": 1269,
+      "text": "Feature Boards — Classic Table (P6C-01), WBS Bands (P6C-02), Classic Gantt Bars (P6C-03), Skin Toggle & Pane Sync (P6C-04)",
+      "kind": "title1",
+      "maxW": 2400
+    }
+  },
+  "designSystems": [
+    "app/src/design/b1.css",
+    "app/src/styles.css"
+  ]
+}

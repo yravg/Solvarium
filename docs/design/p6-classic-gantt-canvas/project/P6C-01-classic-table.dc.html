@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>P6C-01 Classic P6 Activity Table — 1px Gridlines, Bevel Headers &amp; 24px Density</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+/* Solvarium B1 tokens (app/src/styles.css & app/src/design/b1.css) + Classic P6 semantic tokens (--p6c-*) */
+:root{
+  --ground:#E8EAEE;--panel:#F8F8F8;--card:#F5F5F5;--card-2:#EDEDED;--track:#E5E5E5;
+  --line:#E2E5EC;--line-2:#D3D7E1;--surface:#FFFFFF;
+  --accent:#0A7473;--accent-2:#085F5E;--accent-soft:rgba(10,116,115,.10);--on-accent:#FFFFFF;--accent-ink:#075E5D;
+  --text:#171717;--text-2:#383838;--muted:#525252;--dim:#595959;
+  --navy:#1B2A4A;--navy-2:#283E6B;--yellow:#FFC91B;--amber:#9A5B00;
+  --ok:#166534;--ok-soft:#ECF8F0;--ok-line:#BBE3C8;
+  --warn:#7A4900;--warn-soft:#FDF6E3;--warn-line:#E8C97A;
+  --bad:#B91C1C;--bad-soft:#FDECEC;--bad-line:#F5C2C2;
+  --spot-bg:rgba(255,201,27,.22);
+  --shadow-pill:0 1px 2px rgba(23,27,38,.14);
+  --shadow-win:0 24px 56px -28px rgba(23,27,38,.36);
+  --shadow-note:0 8px 20px -8px rgba(23,27,38,.45);
+  --font-sans:'Inter','Segoe UI',system-ui,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --radius-s:4px;--radius-m:6px;--radius-l:8px;--radius-xl:12px;
+
+  /* Classic Primavera P6 semantic tokens (WCAG AA/AAA verified) */
+  --p6c-cell-bg:#FFFFFF;--p6c-cell-ink:#171717;--p6c-grid-line:#C8CED8;
+  --p6c-hdr-bg:#E2E7EF;--p6c-hdr-ink:#172033;--p6c-hdr-hi:#FFFFFF;--p6c-hdr-lo:#9AA5B4;
+  --p6c-sel-bg:#D2E4F8;--p6c-sel-ink:#0F2342;--p6c-sel-ring:#1D5BB8;
+  --p6c-wbs-l0-bg:#1B3B6F;--p6c-wbs-l0-ink:#FFFFFF;
+  --p6c-wbs-l1-bg:#2E5B88;--p6c-wbs-l1-ink:#FFFFFF;
+  --p6c-wbs-l2-bg:#D6EEF8;--p6c-wbs-l2-ink:#0F2942;
+  --p6c-wbs-l3-bg:#D9F2E1;--p6c-wbs-l3-ink:#10331D;
+  --p6c-wbs-l4-bg:#FCF3C6;--p6c-wbs-l4-ink:#3B2E00;
+  --p6c-bar-rem:#167A35;--p6c-bar-crit:#C81E1E;--p6c-bar-act:#1D4E89;
+  --p6c-bar-bl-fill:#EAB308;--p6c-bar-bl-edge:#8A6500;
+  --p6c-bar-wbs:#171717;--p6c-milestone:#171717;
+  --p6c-link:#1E3A5F;--p6c-link-crit:#C81E1E;
+  --p6c-weekend:#EEF1F5;--p6c-dd-line:#1D5BB8;
+  --p6c-splitter:#8B95A5;--p6c-row-h:24px;
+  --p6c-tint-0:rgba(27,59,111,.10);--p6c-tint-1:rgba(46,91,136,.10);--p6c-tint-2:rgba(214,238,248,.45);--p6c-tint-3:rgba(217,242,225,.45);--p6c-tint-4:rgba(252,243,198,.45);--p6c-sel-tint:rgba(210,228,248,.35);
+  --p6c-wbs-dark-border:rgba(255,255,255,.28);
+  --mod-bar:#3F76A6;--mod-bar-crit:#C2410C;
+}
+body{margin:0;background:var(--ground)}
+*{box-sizing:border-box}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:default}
+
+.board{width:1640px;padding:44px 56px 52px;background:var(--ground);font-family:var(--font-sans);color:var(--text);font-size:13px;line-height:1.45;display:flex;flex-direction:column;gap:24px;overflow:hidden}
+.hd{display:flex;flex-direction:column;gap:8px}
+.hdt{display:flex;align-items:flex-start;justify-content:space-between;gap:24px}
+.ey{display:flex;align-items:center;gap:10px;font-family:var(--font-mono);font-size:12px;font-weight:600;letter-spacing:.08em;color:var(--muted)}
+.tier{font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.08em;padding:4px 9px;border-radius:99px;background:var(--navy);color:var(--on-accent)}
+.tier.w1{background:var(--navy);color:var(--on-accent)}
+.tier.w2{background:var(--accent);color:var(--on-accent)}
+.tier.w3{background:var(--navy-2);color:var(--on-accent)}
+.ttl{margin:0;font-size:34px;line-height:40px;font-weight:600;letter-spacing:-.7px;color:var(--text)}
+.ext{font-size:13.5px;color:var(--muted)}.ext b{color:var(--text);font-weight:600}
+
+.vw{display:inline-flex;padding:3px;border-radius:var(--radius-l);background:var(--card-2);border:1px solid var(--line-2);gap:3px;flex:none}
+.vw button{height:30px;padding:0 13px;border:0;border-radius:var(--radius-m);background:transparent;font-size:12.5px;font-weight:500;color:var(--muted)}
+.vw button[aria-pressed="true"]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--shadow-pill)}
+
+.rw{display:flex;gap:32px;align-items:flex-start}
+.win{width:1108px;flex:none;background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius-xl);box-shadow:var(--shadow-win);overflow:hidden;position:relative;display:flex;flex-direction:column}
+.aside{width:388px;flex:none;display:flex;flex-direction:column;gap:14px}
+
+/* Real Solvarium chrome framing */
+.ch-top{width:100%;height:34px;object-fit:cover;object-position:left top;display:block;border-bottom:1px solid var(--line)}
+.ch-mid{display:flex;min-height:660px;background:var(--surface);position:relative}
+.ch-rail{width:24px;height:660px;object-fit:cover;object-position:left top;display:block;flex:none;border-right:1px solid var(--line)}
+.ch-rrail{width:34px;height:660px;object-fit:cover;object-position:right top;display:block;flex:none;border-left:1px solid var(--line)}
+.ch-status{width:100%;height:22px;object-fit:cover;object-position:left bottom;display:block;border-top:1px solid var(--line)}
+.ch-body{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--panel);overflow:hidden}
+.before-wrap{width:100%;background:var(--surface);display:flex;flex-direction:column}
+.before-shot{width:100%;height:auto;display:block}
+.before-cap{padding:10px 14px;background:var(--card);border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+
+/* P6 Menu bar & Gantt toolbar inside app body */
+.p6-bar{display:flex;align-items:center;gap:12px;padding:0 12px;height:28px;background:var(--surface);border-bottom:1px solid var(--line);font-size:12px;color:var(--text-2)}
+.p6-bar .act{color:var(--accent-ink);font-weight:600;border-bottom:2px solid var(--accent);padding:5px 2px}
+.p6-bar .r{margin-left:auto;font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+.gt-tb{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line-2);flex-wrap:wrap}
+.btn{height:26px;padding:0 9px;border:1px solid var(--line-2);border-radius:var(--radius-m);background:var(--surface);color:var(--text);font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.btn.pri{background:var(--accent);border-color:var(--accent-2);color:var(--on-accent);font-weight:600}
+.btn.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.seg{display:inline-flex;padding:2px;background:var(--card-2);border:1px solid var(--line-2);border-radius:var(--radius-m);gap:2px}
+.seg .sb{height:22px;padding:0 8px;border:0;border-radius:var(--radius-s);background:transparent;color:var(--muted);font-size:12px;font-weight:500}
+.seg .sb.on{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--shadow-pill)}
+.pill{display:inline-flex;align-items:center;padding:2px 7px;border-radius:99px;font-family:var(--font-mono);font-size:12px;font-weight:600}
+.pill.ok{background:var(--ok-soft);color:var(--ok);border:1px solid var(--ok-line)}
+.pill.acc{background:var(--accent-soft);color:var(--accent-ink)}
+
+/* Classic P6 Split Activity Table + Gantt Shell */
+.p6c-split{display:flex;flex:1;min-height:0;background:var(--p6c-cell-bg);border-bottom:1px solid var(--p6c-splitter);overflow:hidden}
+.p6c-tbl-pane{flex:none;display:flex;flex-direction:column;background:var(--p6c-cell-bg);overflow:hidden}
+.p6c-splitter{width:1px;flex:none;background:var(--p6c-splitter);position:relative}
+.p6c-gantt-pane{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--p6c-cell-bg);position:relative;overflow:hidden}
+
+/* Classic P6 Bevelled Table Header (exact 36px to match 2-tier timescale) */
+.p6c-thead{display:flex;height:36px;background:var(--p6c-hdr-bg);border-bottom:1px solid var(--p6c-hdr-lo);color:var(--p6c-hdr-ink);font-size:12px;font-weight:600;flex:none}
+.p6c-th{display:flex;align-items:center;padding:0 6px;border-right:1px solid var(--p6c-hdr-lo);box-shadow:inset 1px 1px 0 var(--p6c-hdr-hi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+.p6c-th.num{justify-content:flex-end}
+.p6c-th.grow{flex:1;min-width:0}
+
+/* Classic P6 24px Spreadsheet Rows */
+.p6c-row{display:flex;height:var(--p6c-row-h);border-bottom:1px solid var(--p6c-grid-line);background:var(--p6c-cell-bg);color:var(--p6c-cell-ink);font-size:12px;align-items:stretch;flex:none}
+.p6c-td{display:flex;align-items:center;padding:0 6px;border-right:1px solid var(--p6c-grid-line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;flex:none}
+.p6c-td.mono{font-family:var(--font-mono);font-size:12px}
+.p6c-td.num{justify-content:flex-end;font-family:var(--font-mono);font-size:12px}
+.p6c-td.grow{flex:1;min-width:0;gap:5px}
+.p6c-row.sel{background:var(--p6c-sel-bg);color:var(--p6c-sel-ink);font-weight:600}
+.p6c-row.sel .p6c-td.editing{background:var(--surface);outline:2px solid var(--p6c-sel-ring);outline-offset:-2px;color:var(--text);font-weight:500}
+.p6c-row.multi{background:var(--p6c-sel-bg);color:var(--p6c-sel-ink)}
+
+/* Hierarchical WBS Color Bands (L0..L4 WCAG AAA) */
+.p6c-row.wbs-0{background:var(--p6c-wbs-l0-bg);color:var(--p6c-wbs-l0-ink);font-weight:700}
+.p6c-row.wbs-1{background:var(--p6c-wbs-l1-bg);color:var(--p6c-wbs-l1-ink);font-weight:700}
+.p6c-row.wbs-2{background:var(--p6c-wbs-l2-bg);color:var(--p6c-wbs-l2-ink);font-weight:700}
+.p6c-row.wbs-3{background:var(--p6c-wbs-l3-bg);color:var(--p6c-wbs-l3-ink);font-weight:700}
+.p6c-row.wbs-4{background:var(--p6c-wbs-l4-bg);color:var(--p6c-wbs-l4-ink);font-weight:700}
+.p6c-row.wbs-0 .p6c-td,.p6c-row.wbs-1 .p6c-td{border-right-color:var(--p6c-wbs-dark-border)}
+.p6c-tree{width:12px;height:12px;flex:none;display:inline-flex;align-items:center;justify-content:center;background:var(--surface);color:var(--p6c-hdr-ink);border:1px solid var(--p6c-hdr-lo);font-family:var(--font-mono);font-size:12px;line-height:1;font-weight:700}
+
+/* Classic P6 Two-Tier Timescale Header (exact 36px = 18px + 18px) */
+.p6c-ts{height:36px;background:var(--p6c-hdr-bg);border-bottom:1px solid var(--p6c-hdr-lo);color:var(--p6c-hdr-ink);display:flex;flex-direction:column;flex:none;font-size:12px;font-weight:600}
+.p6c-ts-maj{display:flex;height:18px;border-bottom:1px solid var(--p6c-hdr-lo)}
+.p6c-ts-maj span{display:flex;align-items:center;justify-content:center;border-right:1px solid var(--p6c-hdr-lo);box-shadow:inset 1px 1px 0 var(--p6c-hdr-hi);line-height:1}
+.p6c-ts-min{display:flex;height:18px}
+.p6c-ts-min span{flex:1;display:flex;align-items:center;justify-content:center;border-right:1px solid var(--p6c-grid-line);font-family:var(--font-mono);font-size:12px;font-weight:500;line-height:1}
+
+/* Classic P6 Gantt Track & Bars */
+.p6c-gbody{position:relative;flex:1;display:flex;flex-direction:column}
+.p6c-wknd{position:absolute;top:0;bottom:0;width:3.2%;background:var(--p6c-weekend);pointer-events:none;z-index:0}
+.p6c-dd{position:absolute;top:0;bottom:0;width:2px;background:var(--p6c-dd-line);pointer-events:none;z-index:4}
+.p6c-spot{position:absolute;top:0;bottom:0;background:var(--spot-bg);border-right:1px dashed var(--amber);pointer-events:none;z-index:1}
+.p6c-grow{position:relative;height:var(--p6c-row-h);border-bottom:1px solid var(--p6c-grid-line);flex:none;z-index:2}
+.p6c-grow.tint-0{background:var(--p6c-tint-0)}
+.p6c-grow.tint-1{background:var(--p6c-tint-1)}
+.p6c-grow.tint-2{background:var(--p6c-tint-2)}
+.p6c-grow.tint-3{background:var(--p6c-tint-3)}
+.p6c-grow.tint-4{background:var(--p6c-tint-4)}
+.p6c-grow.sel{background:var(--p6c-sel-tint)}
+
+.p6c-bar{position:absolute;top:3px;height:11px;border-radius:0;z-index:3}
+.p6c-bar.rem{background:var(--p6c-bar-rem)}
+.p6c-bar.crit{background:var(--p6c-bar-crit)}
+.p6c-bar.act{background:var(--p6c-bar-act)}
+.p6c-bl{position:absolute;top:16px;height:4px;background:var(--p6c-bar-bl-fill);border:1px solid var(--p6c-bar-bl-edge);z-index:3}
+.p6c-wbs-bar{position:absolute;top:5px;height:5px;background:var(--p6c-bar-wbs);z-index:3}
+.p6c-wbs-bar::before,.p6c-wbs-bar::after{content:'';position:absolute;top:5px;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid var(--p6c-bar-wbs)}
+.p6c-wbs-bar::before{left:0}
+.p6c-wbs-bar::after{right:0}
+.p6c-mile{position:absolute;top:6px;width:10px;height:10px;background:var(--p6c-milestone);transform:translateX(-5px) rotate(45deg);z-index:3}
+.p6c-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+
+/* Classic P6BP Docked Bottom Pane Harmony */
+.p6c-bp{background:var(--panel);border-top:1px solid var(--p6c-splitter);display:flex;flex-direction:column;flex:none}
+.p6c-bp-tabs{display:flex;align-items:center;gap:2px;padding:4px 8px 0;background:var(--p6c-hdr-bg);border-bottom:1px solid var(--p6c-hdr-lo);font-size:12px}
+.p6c-bp-tab{height:24px;padding:0 10px;border:1px solid var(--p6c-hdr-lo);border-bottom:0;background:var(--card-2);color:var(--p6c-hdr-ink);font-size:12px;font-weight:500}
+.p6c-bp-tab.on{background:var(--surface);font-weight:700;position:relative;top:1px;border-bottom:1px solid var(--surface)}
+.p6c-bp-body{padding:8px 12px;background:var(--surface);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;font-size:12px}
+.p6c-kv{display:flex;flex-direction:column;gap:2px}.p6c-kv span{color:var(--muted);font-size:12px}.p6c-kv b{color:var(--text);font-family:var(--font-mono);font-size:12px}
+
+/* Modern Solvarium preview styling (for Board P6C-04 Modern toggle state) */
+.mod-row{display:flex;height:28px;border-bottom:1px solid var(--line);background:var(--surface);color:var(--text);font-size:12px;align-items:center}
+.mod-row.wbs{background:var(--card);font-weight:600}
+.mod-td{padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+.mod-td.grow{flex:1;min-width:0}
+.mod-bar{position:absolute;top:7px;height:12px;border-radius:4px;background:var(--mod-bar)}
+.mod-bar.crit{background:var(--mod-bar-crit)}
+
+/* Layout panels & KPIs */
+.pad{padding:10px 12px;display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-l);padding:11px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-l);padding:9px 11px;display:flex;flex-direction:column;gap:2px}
+.kpi span{font-size:12px;color:var(--muted)}
+.kpi b{font-size:17px;line-height:22px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text)}
+.kpi small{font-size:12px;color:var(--accent-ink)}
+.tbl{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+.tbl th{text-align:left;padding:6px 8px;background:var(--card);border-bottom:1px solid var(--line-2);font-size:12px;font-weight:600;color:var(--muted)}
+.tbl td{padding:6px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mono{font-family:var(--font-mono);font-size:12px}
+.swatch{display:inline-flex;align-items:center;padding:2px 8px;border-radius:4px;font-family:var(--font-mono);font-size:12px;font-weight:700}
+.swatch.wbs-0{background:var(--p6c-wbs-l0-bg);color:var(--p6c-wbs-l0-ink)}
+.swatch.wbs-1{background:var(--p6c-wbs-l1-bg);color:var(--p6c-wbs-l1-ink)}
+.swatch.wbs-2{background:var(--p6c-wbs-l2-bg);color:var(--p6c-wbs-l2-ink)}
+.swatch.wbs-3{background:var(--p6c-wbs-l3-bg);color:var(--p6c-wbs-l3-ink)}
+.swatch.wbs-4{background:var(--p6c-wbs-l4-bg);color:var(--p6c-wbs-l4-ink)}
+
+/* Aside cards */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-xl);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.lbl{font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.must{margin:0;padding-left:17px;display:flex;flex-direction:column;gap:5px;font-size:12.5px;line-height:17px}
+.motion{display:flex;flex-direction:column;gap:6px;font-size:12px;line-height:16px}
+.motion .m{display:flex;gap:8px}.motion .m span:first-child{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--navy-2);white-space:nowrap}
+.st{display:flex;flex-direction:column;gap:3px;border-top:1px solid var(--line);padding-top:7px}
+.sti{display:flex;align-items:center;gap:6px}
+.sid{font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text)}
+.src{font-family:var(--font-mono);font-size:12px;font-weight:600;padding:2px 6px;border-radius:4px;background:var(--card-2);color:var(--muted)}
+.stat{margin-left:auto;font-family:var(--font-mono);font-size:12px;font-weight:700;padding:2px 7px;border-radius:99px}
+.stat.built{background:var(--ok-soft);color:var(--ok)}
+.stat.partial{background:var(--warn-soft);color:var(--warn)}
+.stat.new{background:var(--navy);color:var(--on-accent)}
+.stt{font-size:12px;line-height:16px;color:var(--text)}
+.tkt{font-size:12px;line-height:16px;color:var(--muted);display:flex;flex-direction:column;gap:2px;margin-top:2px}
+.tkt b{color:var(--text);font-weight:600}
+.gap{font-size:12px;line-height:16px;color:var(--warn)}.gap b{color:var(--warn);font-weight:700}
+.where{display:flex;flex-direction:column;gap:5px;font-size:12px;line-height:16px}
+.states{margin:0;padding-left:17px;display:flex;flex-direction:column;gap:5px;font-size:12px;line-height:16px}
+
+/* Spec-to-canvas markers & callouts */
+.new{outline:2px solid var(--yellow);outline-offset:2px;border-radius:var(--radius-s);position:relative}
+.newtag{position:absolute;top:-11px;left:8px;background:var(--yellow);color:var(--navy);font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.04em;padding:1px 6px;border-radius:99px;z-index:5;white-space:nowrap}
+.part{outline:2px dashed var(--amber);outline-offset:2px;border-radius:var(--radius-s);position:relative}
+.parttag{position:absolute;top:-11px;left:8px;background:var(--warn-soft);color:var(--warn);border:1px solid var(--amber);font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.04em;padding:1px 6px;border-radius:99px;z-index:5;white-space:nowrap}
+.note{position:relative;max-width:300px;background:var(--navy);color:var(--on-accent);font-size:12px;line-height:16px;padding:7px 10px;border-radius:var(--radius-l);box-shadow:var(--shadow-note);z-index:4}
+.note b{color:var(--yellow);font-weight:600}
+.note.pn{border-left:4px solid var(--yellow)}
+.notes-bar{display:flex;flex-wrap:wrap;gap:10px;padding:10px 14px;background:var(--card);border-top:1px solid var(--line)}
+
+/* Reference strip */
+.ref-strip{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-xl);padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.ref-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+.ref-head h2{margin:0;font-size:14px;font-weight:600;color:var(--text)}
+.ref-head span{font-size:12px;color:var(--muted)}
+.ref-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ref-item{margin:0;display:flex;flex-direction:column;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-l);padding:8px}
+.ref-item img{width:100%;height:200px;object-fit:contain;background:var(--surface);border-radius:var(--radius-s);display:block}
+.ref-item figcaption{font-size:12px;color:var(--muted);line-height:16px}
+
+/* Cover & Index */
+.cover-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.tier-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-xl);padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.tier-card h2{margin:0;font-size:16px;font-weight:600;color:var(--text)}
+.tier-card a{color:var(--accent-ink);text-decoration:none;font-weight:500}
+.tier-card a:hover{text-decoration:underline}
+.board-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:12.5px}
+.muted-desc{font-size:12.5px;color:var(--muted)}
+.legend-row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding-top:6px}
+.legend-box{padding:10px 12px;background:var(--panel)}
+</style>
+</helmet>
+<div class="board" data-screen="F07">
+  <div class="hd">
+    <div class="hdt">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div class="ey"><span class="tier w2">WAVE 2</span><span>P6C-01 · F07 · CLASSIC P6 ACTIVITY TABLE</span></div>
+        <h1 class="ttl">Classic P6 Activity Table — 1px Gridlines, Bevel Headers &amp; 24px Density</h1>
+        <div class="ext"><b>Extends:</b> F07 Gantt Activity Table (app/src/views/GanttTab.jsx, app/src/state/ganttView.js) &#160;·&#160; <b>Lives in:</b> app/src/design/b1-screens.css, app/src/workspace/p6mode/p6mode.css, app/src/views/GanttTab.jsx</div>
+      </div>
+      <div class="vw" role="group" aria-label="View state"><button type="button" data-state="before" aria-pressed="{{is_before}}" onClick="{{go_before}}">Before</button><button type="button" data-state="after" aria-pressed="{{is_after}}" onClick="{{go_after}}">After — Classic Grid</button><button type="button" data-state="edit" aria-pressed="{{is_edit}}" onClick="{{go_edit}}">Inline Edit &amp; Fill Down</button><button type="button" data-state="multi" aria-pressed="{{is_multi}}" onClick="{{go_multi}}">Multi-Select &amp; Line #s</button></div>
+    </div>
+  </div>
+  <div class="rw">
+    <div class="win">
+      <div style="display:{{disp_before}}" class="before-wrap"><img class="before-shot" src="./img/b-gantt.png" alt="Before screenshot of F07" /><div class="before-cap"><b>Before (today's Solvarium P6 Mode @ 1600x900):</b> Modern Solvarium B1 Gantt table with 28px airy rows, borderless vertical columns, and neutral grey headers.</div></div>
+<div style="display:{{disp_after}}"><img class="ch-top" src="./img/c-top.png" alt="Solvarium top bar" />
+<div class="p6-bar"><span class="">File</span><span class="">Edit</span><span class="act">View</span><span class="">Project</span><span class="">Enterprise</span><span class="">Tools</span><span class="">Admin</span><span class="">Help</span><span class="">Solvarium</span><span class="r">P6 Mode · Classic P6 Skin · MRTI-U14 · DD 16-Nov-26</span></div>
+<div class="ch-mid">
+  <img class="ch-rail" src="./img/c-rail.png" alt="Solvarium left rail" />
+  <div class="ch-body"><div class="gt-tb">
+    <div class="seg" role="group" aria-label="P6 table and Gantt skin">
+      <button type="button" class="sb on" data-feature="PCC06" data-does="Activate Classic P6 visual skin for Activity Table and Gantt Chart">Classic P6</button>
+      <button type="button" class="sb " data-feature="PCC06" data-does="Switch back to Modern Solvarium B1 table and Gantt look">Modern Solvarium</button>
+    </div>
+    <button type="button" class="btn " data-feature="PCC06" data-does="Toggle spreadsheet line numbers column in Activity Table">Line #</button>
+    <button type="button" class="btn on" data-feature="PCC06" data-does="Toggle thin gold baseline bar beneath each activity bar">Baseline</button>
+    <button type="button" class="btn on" data-feature="PCC06" data-does="Toggle orthogonal relationship arrows on Gantt chart">Links</button>
+    <button type="button" class="btn " data-feature="PCC06" data-does="Toggle Progress Spotlight window after Data Date">Spotlight</button>
+    <span class="pill acc" style="margin-left:auto">DD 16-Nov-26 08:00</span>
+  </div>
+          <div class="p6c-split">
+            <div class="new" data-feature="PCC01" style="display:flex;flex-direction:column">
+              <span class="newtag">NEW · PCC01 · 1PX SPREADSHEET GRID</span>
+              <div class="p6c-tbl-pane" style="width:590px"><div class="new" data-feature="PCC02"><span class="newtag">NEW · PCC02 · BEVEL HEADER</span><div class="p6c-thead">
+    
+    <div class="p6c-th" style="width:70px">Act ID</div>
+    <div class="p6c-th grow">Activity Name</div>
+    <div class="p6c-th num" style="width:44px">Orig</div>
+    <div class="p6c-th num" style="width:44px">Rem</div>
+    <div class="p6c-th num" style="width:76px">Start</div>
+    <div class="p6c-th num" style="width:76px">Finish</div>
+    <div class="p6c-th num" style="width:40px">TF</div>
+    
+  </div></div><div class="p6c-row wbs-0">
+        
+        <div class="p6c-td mono" style="width:70px">MRTI-U14</div>
+        <div class="p6c-td grow" style="padding-left:6px"><span class="p6c-tree">-</span><span>Meranti Terminal Tie-In — Update 14</span></div>
+        <div class="p6c-td num" style="width:44px">52d</div>
+        <div class="p6c-td num" style="width:44px">24d</div>
+        <div class="p6c-td num" style="width:76px">12-Oct-26 A</div>
+        <div class="p6c-td num" style="width:76px">10-Dec-26</div>
+        <div class="p6c-td num" style="width:40px">-5d</div>
+        
+      </div><div class="p6c-row wbs-1">
+        
+        <div class="p6c-td mono" style="width:70px">1.1</div>
+        <div class="p6c-td grow" style="padding-left:18px"><span class="p6c-tree">-</span><span>Engineering &amp; Shop Fabrication</span></div>
+        <div class="p6c-td num" style="width:44px">34d</div>
+        <div class="p6c-td num" style="width:44px">6d</div>
+        <div class="p6c-td num" style="width:76px">12-Oct-26 A</div>
+        <div class="p6c-td num" style="width:76px">24-Nov-26</div>
+        <div class="p6c-td num" style="width:40px">-5d</div>
+        
+      </div><div class="p6c-row">
+      
+      <div class="p6c-td mono" style="width:70px">MT-1010</div>
+      <div class="p6c-td grow" style="padding-left:22px">Final Tie-In Isometric AFC Issue</div>
+      <div class="p6c-td num" style="width:44px">10d</div>
+      <div class="p6c-td num " style="width:44px">0d</div>
+      <div class="p6c-td num" style="width:76px">12-Oct-26 A</div>
+      <div class="p6c-td num" style="width:76px">23-Oct-26 A</div>
+      <div class="p6c-td num" style="width:40px">0d</div>
+      
+    </div><div class="p6c-row wbs-2">
+        
+        <div class="p6c-td mono" style="width:70px">1.1.2</div>
+        <div class="p6c-td grow" style="padding-left:30px"><span class="p6c-tree">-</span><span>Piping Spool Prefabrication</span></div>
+        <div class="p6c-td num" style="width:44px">22d</div>
+        <div class="p6c-td num" style="width:44px">6d</div>
+        <div class="p6c-td num" style="width:76px">26-Oct-26 A</div>
+        <div class="p6c-td num" style="width:76px">24-Nov-26</div>
+        <div class="p6c-td num" style="width:40px">-5d</div>
+        
+      </div><div class="p6c-row sel">
+      
+      <div class="p6c-td mono" style="width:70px">MT-1020</div>
+      <div class="p6c-td grow" style="padding-left:22px">24-inch Spool Prefab &amp; NDT (Shop B)</div>
+      <div class="p6c-td num" style="width:44px">18d</div>
+      <div class="p6c-td num " style="width:44px">6d</div>
+      <div class="p6c-td num" style="width:76px">26-Oct-26 A</div>
+      <div class="p6c-td num" style="width:76px">24-Nov-26</div>
+      <div class="p6c-td num" style="width:40px">-5d</div>
+      
+    </div><div class="p6c-row">
+      
+      <div class="p6c-td mono" style="width:70px">MT-1030</div>
+      <div class="p6c-td grow" style="padding-left:22px">Pipe Support Steel Galvanizing</div>
+      <div class="p6c-td num" style="width:44px">12d</div>
+      <div class="p6c-td num " style="width:44px">5d</div>
+      <div class="p6c-td num" style="width:76px">02-Nov-26 A</div>
+      <div class="p6c-td num" style="width:76px">21-Nov-26</div>
+      <div class="p6c-td num" style="width:40px">4d</div>
+      
+    </div><div class="p6c-row wbs-3">
+        
+        <div class="p6c-td mono" style="width:70px">1.1.2.1</div>
+        <div class="p6c-td grow" style="padding-left:42px"><span class="p6c-tree">-</span><span>Offshore Tie-In Execution Package</span></div>
+        <div class="p6c-td num" style="width:44px">28d</div>
+        <div class="p6c-td num" style="width:44px">12d</div>
+        <div class="p6c-td num" style="width:76px">29-Oct-26 A</div>
+        <div class="p6c-td num" style="width:76px">09-Dec-26</div>
+        <div class="p6c-td num" style="width:40px">-5d</div>
+        
+      </div><div class="p6c-row wbs-4">
+        
+        <div class="p6c-td mono" style="width:70px">1.1.2.1.1</div>
+        <div class="p6c-td grow" style="padding-left:54px"><span class="p6c-tree">-</span><span>Hot-Tap &amp; Hydrotest Loop A</span></div>
+        <div class="p6c-td num" style="width:44px">12d</div>
+        <div class="p6c-td num" style="width:44px">12d</div>
+        <div class="p6c-td num" style="width:76px">25-Nov-26</div>
+        <div class="p6c-td num" style="width:76px">09-Dec-26</div>
+        <div class="p6c-td num" style="width:40px">-5d</div>
+        
+      </div><div class="p6c-row">
+      
+      <div class="p6c-td mono" style="width:70px">MT-1050</div>
+      <div class="p6c-td grow" style="padding-left:22px">Night-Shift Hot-Tap Tie-In (22:00-06:00)</div>
+      <div class="p6c-td num" style="width:44px">4d</div>
+      <div class="p6c-td num " style="width:44px">4d</div>
+      <div class="p6c-td num" style="width:76px">25-Nov-26</div>
+      <div class="p6c-td num" style="width:76px">29-Nov-26</div>
+      <div class="p6c-td num" style="width:40px">-5d</div>
+      
+    </div><div class="p6c-row">
+      
+      <div class="p6c-td mono" style="width:70px">MT-1060</div>
+      <div class="p6c-td grow" style="padding-left:22px">Hydrotest &amp; Reinstatement Loop A</div>
+      <div class="p6c-td num" style="width:44px">8d</div>
+      <div class="p6c-td num " style="width:44px">8d</div>
+      <div class="p6c-td num" style="width:76px">30-Nov-26</div>
+      <div class="p6c-td num" style="width:76px">09-Dec-26</div>
+      <div class="p6c-td num" style="width:40px">-5d</div>
+      
+    </div><div class="p6c-row">
+      
+      <div class="p6c-td mono" style="width:70px">MT-1065</div>
+      <div class="p6c-td grow" style="padding-left:22px">Valve Actuator Cold-Loop Calibration</div>
+      <div class="p6c-td num" style="width:44px">5d</div>
+      <div class="p6c-td num " style="width:44px">5d</div>
+      <div class="p6c-td num" style="width:76px">26-Nov-26</div>
+      <div class="p6c-td num" style="width:76px">02-Dec-26</div>
+      <div class="p6c-td num" style="width:40px">6d</div>
+      
+    </div><div class="p6c-row">
+      
+      <div class="p6c-td mono" style="width:70px">MT-1070</div>
+      <div class="p6c-td grow" style="padding-left:22px">Mechanical Completion Certificate</div>
+      <div class="p6c-td num" style="width:44px">0d</div>
+      <div class="p6c-td num " style="width:44px">0d</div>
+      <div class="p6c-td num" style="width:76px">10-Dec-26</div>
+      <div class="p6c-td num" style="width:76px">10-Dec-26</div>
+      <div class="p6c-td num" style="width:40px">-5d</div>
+      
+    </div></div>
+            </div>
+            <div class="p6c-splitter"></div>
+            <div class="p6c-gantt-pane"><div class="p6c-ts">
+    <div class="p6c-ts-maj"><span style="width:33.3%">Oct 2026</span><span style="width:44.5%">Nov 2026</span><span style="width:22.2%">Dec 2026</span></div>
+    <div class="p6c-ts-min"><span>12</span><span>19</span><span>26</span><span>02</span><span>09</span><span>16</span><span>23</span><span>30</span><span>07</span></div>
+  </div><div class="p6c-gbody"><div class="p6c-wknd" style="left:8.5%"></div><div class="p6c-wknd" style="left:19.6%"></div><div class="p6c-wknd" style="left:30.7%"></div><div class="p6c-wknd" style="left:41.8%"></div><div class="p6c-wknd" style="left:52.9%"></div><div class="p6c-wknd" style="left:64%"></div><div class="p6c-wknd" style="left:75.1%"></div><div class="p6c-wknd" style="left:86.2%"></div><svg class="p6c-svg" viewBox="0 0 480 288" preserveAspectRatio="none">
+    <defs>
+      <marker id="arr-b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L8,4 L0,7 Z" fill="#1E3A5F"/></marker>
+      <marker id="arr-r" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L8,4 L0,7 Z" fill="#C81E1E"/></marker>
+    </defs>
+    <polyline points="106,56 115,56 115,104 115,104" fill="none" stroke="#1E3A5F" stroke-width="1.3" marker-end="url(#arr-b)"/>
+    <polyline points="298,104 306,104 306,184 302,184 302,200" fill="none" stroke="#C81E1E" stroke-width="1.5" marker-end="url(#arr-r)"/>
+    <polyline points="346,200 354,200 354,224 350,224" fill="none" stroke="#C81E1E" stroke-width="1.5" marker-end="url(#arr-r)"/>
+    <polyline points="422,224 434,224 434,274" fill="none" stroke="#C81E1E" stroke-width="1.5" marker-end="url(#arr-r)"/>
+    <polyline points="278,128 312,128 312,248" fill="none" stroke="#1E3A5F" stroke-width="1.3" marker-end="url(#arr-b)"/>
+  </svg><div class="p6c-grow tint-0">
+        <div class="p6c-wbs-bar" style="left:4%;width:88%"></div>
+      </div><div class="p6c-grow tint-1">
+        <div class="p6c-wbs-bar" style="left:4%;width:58%"></div>
+      </div><div class="p6c-grow"><div class="p6c-bar act" style="left:4%;width:18%"></div><div class="p6c-bl" style="left:4%;width:18%"></div></div><div class="p6c-grow tint-2">
+        <div class="p6c-wbs-bar" style="left:24%;width:38%"></div>
+      </div><div class="p6c-grow sel"><div class="p6c-bar act" style="left:24%;width:24%"></div><div class="p6c-bar crit" style="left:48%;width:14%"></div><div class="p6c-bl" style="left:22%;width:32%"></div></div><div class="p6c-grow"><div class="p6c-bar act" style="left:32%;width:16%"></div><div class="p6c-bar rem" style="left:48%;width:10%"></div><div class="p6c-bl" style="left:32%;width:23%"></div></div><div class="p6c-grow tint-3">
+        <div class="p6c-wbs-bar" style="left:28%;width:60%"></div>
+      </div><div class="p6c-grow tint-4">
+        <div class="p6c-wbs-bar" style="left:63%;width:25%"></div>
+      </div><div class="p6c-grow"><div class="p6c-bar crit" style="left:63%;width:9%"></div><div class="p6c-bl" style="left:56%;width:9%"></div></div><div class="p6c-grow"><div class="p6c-bar crit" style="left:73%;width:15%"></div><div class="p6c-bl" style="left:66%;width:15%"></div></div><div class="p6c-grow"><div class="p6c-bar rem" style="left:65%;width:11%"></div><div class="p6c-bl" style="left:64%;width:11%"></div></div><div class="p6c-grow">
+        <div class="p6c-mile" style="left:91%"></div>
+        <div class="p6c-bl" style="left:84%;width:1.4%"></div>
+      </div><div class="p6c-dd" style="left:48%"></div></div></div>
+          </div>
+          <div class="pad">
+            <div class="grid2">
+              <div class="panel new" data-feature="PCC03">
+                <span class="newtag">NEW · PCC03 · 24PX ROW DENSITY</span>
+                <div class="lbl">Compact Spreadsheet Metrics</div>
+                <div class="muted-desc">Row height locked to <b>24px</b> (vs 28px Modern B1), showing 17% more activities per viewport with crisp tabular-nums alignment.</div>
+              </div>
+              <div class="panel part" data-feature="PCC04">
+                <span class="parttag">PARTIAL · PCC04 · SELECTION HIGHLIGHT</span>
+                <div class="lbl">Full-Row Selection Token</div>
+                <div class="muted-desc">Row <b>MT-1020</b> highlighted in <code>--p6c-sel-bg</code> (#D2E4F8) / <code>--p6c-sel-ink</code> (#0F2342, 12.09:1 AAA).</div>
+              </div>
+            </div>
+          </div></div>
+  <img class="ch-rrail" src="./img/c-rrail.png" alt="Solvarium right inspector rail" />
+</div>
+<div class="notes-bar"><div class="note"><b>Double-click or press F2:</b> opens inset 24px cell editor without shifting surrounding spreadsheet rows.</div>
+      <div class="note pn"><b>Exists / Missing (PCC04, PCC05):</b> selection and inline edit logic already exist in GanttTab.jsx; Classic P6 adds full-row #D2E4F8 highlight and zero-jitter 24px inset input chrome.</div></div>
+<img class="ch-status" src="./img/c-status.png" alt="Solvarium status bar" /></div>
+<div style="display:{{disp_edit}}"><img class="ch-top" src="./img/c-top.png" alt="Solvarium top bar" />
+<div class="p6-bar"><span class="">File</span><span class="">Edit</span><span class="act">View</span><span class="">Project</span><span class="">Enterprise</span><span class="">Tools</span><span class="">Admin</span><span class="">Help</span><span class="">Solvarium</span><span class="r">P6 Mode · Classic P6 Skin · MRTI-U14 · DD 16-Nov-26</span></div>
+<div class="ch-mid">
+  <img class="ch-rail" src="./img/c-rail.png" alt="Solvarium left rail" />
+  <div class="ch-body"><div class="gt-tb">
+    <div class="seg" role="group" aria-label="P6 table and Gantt skin">
+      <button type="button" class="sb on" data-feature="PCC06" data-does="Activate Classic P6 visual skin for Activity Table and Gantt Chart">Classic P6</button>
+      <button type="button" class="sb " data-feature="PCC06" data-does="Switch back to Modern Solvarium B1 table and Gantt look">Modern Solvarium</button>
+    </div>
+    <button type="button" class="btn " data-feature="PCC06" data-does="Toggle spreadsheet line numbers column in Activity Table">Line #</button>
+    <button type="button" class="btn on" data-feature="PCC06" data-does="Toggle thin gold baseline bar beneath each activity bar">Baseline</button>
+    <button type="button" class="btn on" data-feature="PCC06" data-does="Toggle orthogonal relationship arrows on Gantt chart">Links</button>
+    <button type="button" class="btn " data-feature="PCC06" data-does="Toggle Progress Spotlight window after Data Date">Spotlight</button>
+    <span class="pill acc" style="margin-left:auto">DD 16-Nov-26 08:00</span>
+  </div>
+          <div class="p6c-split">
+            <div class="part" data-feature="PCC05" style="display:flex;flex-direction:column">
+              <span class="parttag">PARTIAL · PCC05 · ZERO-JITTER INLINE EDIT</span>
+              <div class="p6c-tbl-pane" style="width:590px"><div class="p6c-thead">
+    
+    <div class="p6c-th" style="width:70px">Act ID</div>
+    <div class="p6c-th grow">Activity Name</div>
+    <div class="p6c-th num" style="width:44px">Orig</div>
+    <div class="p6c-th num" style="width:44px">Rem</div>
+    <div class="p6c-th num" style="width:76px">Start</div>
+    <div class="p6c-th num" style="width:76px">Finish</div>
+    <div class="p6c-th num" style="width:40px">TF</div>
+    
+  </div><div class="p6c-row wbs-0">
+        
+        <div class="p6c-td mono" style="width:70px">MRTI-U14</div>
+        <div class="p6c-td grow" style="padding-left:6px"><span class="p6c-tree">-</span><span>Meranti Terminal Tie-In — Update 14</span></div>
+        <div class="p6c-td num" style="width:44px">52d</div>
+        <div class="p6c-td num" style="width:44px">24d</div>
+        <div class="p6c-td num" style="width:76px">12-Oct-26 A</div>
+        <div class="p6c-td num" style="width:76px">10-Dec-26</div>
+        <div class="p6c-td num" style="width:40px">-5d</div>
+        
+      </div><div class="p6c-row wbs-1">
+        
+        <div class="p6c-td mono" style="width:70px">1.1</div>
+        <div class="p6c-td grow" style="padding-left:18px"><span class="p6c-tree">-</span><span>Engineering &amp; Shop Fabrication</span></div>
+        <div class="p6c-td num" style="width:44px">34d</div>
+        <div class="p6c-td num" style="width:44px">6d</div>
+        <div class="p6c-td num" style="width:76px">12-Oct-26 A</div>
+        <div class="p6c-td num" style="width:76px">24-Nov-26</div>
+        <div class="p6c-td num" style="width:40px">-5d</div>
+        
+      </div><div class="p6c-row">
+      
+      <div class="p6c-td mono" style="width:70px">MT-1010</div>
+      <div class="p6c-td grow" style="padding-left:22px">Final Tie-In Isometric AFC Issue</div>
+      <div class="p6c-td num" style="width:44px">10d</div>
+      <div class="p6c-td num " style="width:44px">0d</div>
+      <div class="p6c-td num" style="width:76px">12-Oct-26 A</div>
+      <div class="p6c-td num" style="width:76px">23-Oct-26 A</div>
+      <div class="p6c-td num" style="width:40px">0d</div>
+      
+    </div><div class="p6c-row wbs-2">
+        
+        <div class="p6c-td mono" style="width:70px">1.1.2</div>
+        <div class="p6c-td grow" style="padding-left:30px"><span class="p6c-tree">-</span><span>Piping Spool Prefabrication</span></div>
+        <div class="p6c-td num" style="width:44px">22d</div>
+        <div class="p6c-td num" style="width:44px">6d</div>
+        <div class="p6c-td num" style="width:76px">26-Oct-26 A</div>
+        <div class="p6c-td num" style="width:76px">24-Nov-26</div>
+        <div class="p6c-td num" style="width:40px">-5d</div>
+        
+      </div><div class="p6c-row sel">
+      
+      <div class="p6c-td mono" style="width:70px">MT-1020</div>
+      <div class="p6c-td grow" style="padding-left:22px">24-inch Spool Prefab &amp; NDT (Shop B)</div>
+      <div class="p6c-td num" style="width:44px">18d</div>
+      <div class="p6c-td num editing" style="width:44px">5d|</div>
+      <div class="p6c-td num" style="width:76px">26-Oct-26 A</div>
+      <div class="p6c-td num" style="width:76px">24-Nov-26</div>
+      <div class="p6c-td num" style="width:40px">-5d</div>
+      
+    </div><div class="p6c-row">
+      
+      <div class="p6c-td mono" style="width:70px">MT-1030</div>
+      <div class="p6c-td grow" style="padding-left:22px">Pipe Support Steel Galvanizing</div>
+      <div class="p6c-td num" style="width:44px">12d</div>
+      <div class="p6c-td num " style="width:44px">5d</div>
+      <div class="p6c-td num" style="width:76px">02-Nov-26 A</div>
+      <div class="p6c-td num" style="width:76px">21-Nov-26</div>
+      <div class="p6c-td num" style="width:40px">4d</div>
+      
+    </div><div class="p6c-row wbs-3">
+        
+        <div class="p6c-td mono" style="width:70px">1.1.2.1</div>
+        <div class="p6c-td grow" style="padding-left:42px"><span class="p6c-tree">-</span><span>Offshore Tie-In Execution Package</span></div>
+        <div class="p6c-td num" style="width:44px">28d</div>
+        <div class="p6c-td num" style="width:44px">12d</div>
+        <div class="p6c-td num" style="width:76px">29-Oct-26 A</div>
+        <div class="p6c-td num" style="width:76px">09-Dec-26</div>
+        <div class="p6c-td num" style="width:40px">-5d</div>
+        
+      </div><div class="p6c-row wbs-4">
+        
+        <div class="p6c-td mono" style="width:70px">1.1.2.1.1</div>
+        <div class="p6c-td grow" style="padding-left:54px"><span class="p6c-tree">-</span><span>Hot-Tap &amp; Hydrotest Loop A</span></div>
+        <div class="p6c-td num" style="width:44px">12d</div>
+        <div class="p6c-td num" style="width:44px">12d</div>
+        <div class="p6c-td num" style="width:76px">25-Nov-26</div>
+        <div class="p6c-td num" style="width:76px">09-Dec-26</div>
+        <div class="p6c-td num" style="width:40px">-5d</div>
+        
+      </div><div class="p6c-row">
+      
+      <div class="p6c-td mono" style="width:70px">MT-1050</div>
+      <div class="p6c-td grow" style="padding-left:22px">Night-Shift Hot-Tap Tie-In (22:00-06:00)</div>
+      <div class="p6c-td num" style="width:44px">4d</div>
+      <div class="p6c-td num " style="width:44px">4d</div>
+      <div class="p6c-td num" style="width:76px">25-Nov-26</div>
+      <div class="p6c-td num" style="width:76px">29-Nov-26</div>
+      <div class="p6c-td num" style="width:40px">-5d</div>
+      
+    </div><div class="p6c-row">
+      
+      <div class="p6c-td mono" style="width:70px">MT-1060</div>
+      <div class="p6c-td grow" style="padding-left:22px">Hydrotest &amp; Reinstatement Loop A</div>
+      <div class="p6c-td num" style="width:44px">8d</div>
+      <div class="p6c-td num " style="width:44px">8d</div>
+      <div class="p6c-td num" style="width:76px">30-Nov-26</div>
+      <div class="p6c-td num" style="width:76px">09-Dec-26</div>
+      <div class="p6c-td num" style="width:40px">-5d</div>
+      
+    </div><div class="p6c-row">
+      
+      <div class="p6c-td mono" style="width:70px">MT-1065</div>
+      <div class="p6c-td grow" style="padding-left:22px">Valve Actuator Cold-Loop Calibration</div>
+      <div class="p6c-td num" style="width:44px">5d</div>
+      <div class="p6c-td num " style="width:44px">5d</div>
+      <div class="p6c-td num" style="width:76px">26-Nov-26</div>
+      <div class="p6c-td num" style="width:76px">02-Dec-26</div>
+      <div class="p6c-td num" style="width:40px">6d</div>
+      
+    </div><div class="p6c-row">
+      
+      <div class="p6c-td mono" style="width:70px">MT-1070</div>
+      <div class="p6c-td grow" style="padding-left:22px">Mechanical Completion Certificate</div>
+      <div class="p6c-td num" style="width:44px">0d</div>
+      <div class="p6c-td num " style="width:44px">0d</div>
+      <div class="p6c-td num" style="width:76px">10-Dec-26</div>
+      <div class="p6c-td num" style="width:76px">10-Dec-26</div>
+      <div class="p6c-td num" style="width:40px">-5d</div>
+      
+    </div></div>
+            </div>
+            <div class="p6c-splitter"></div>
+            <div class="p6c-gantt-pane"><div class="p6c-ts">
+    <div class="p6c-ts-maj"><span style="width:33.3%">Oct 2026</span><span style="width:44.5%">Nov 2026</span><span style="width:22.2%">Dec 2026</span></div>
+    <div class="p6c-ts-min"><span>12</span><span>19</span><span>26</span><span>02</span><span>09</span><span>16</span><span>23</span><span>30</span><span>07</span></div>
+  </div><div class="p6c-gbody"><div class="p6c-wknd" style="left:8.5%"></div><div class="p6c-wknd" style="left:19.6%"></div><div class="p6c-wknd" style="left:30.7%"></div><div class="p6c-wknd" style="left:41.8%"></div><div class="p6c-wknd" style="left:52.9%"></div><div class="p6c-wknd" style="left:64%"></div><div class="p6c-wknd" style="left:75.1%"></div><div class="p6c-wknd" style="left:86.2%"></div><div class="p6c-grow tint-0">
+        <div class="p6c-wbs-bar" style="left:4%;width:88%"></div>
+      </div><div class="p6c-grow tint-1">
+        <div class="p6c-wbs-bar" style="left:4%;width:58%"></div>
+      </div><div class="p6c-grow"><div class="p6c-bar act" style="left:4%;width:18%"></div><div class="p6c-bl" style="left:4%;width:18%"></div></div><div class="p6c-grow tint-2">
+        <div class="p6c-wbs-bar" style="left:24%;width:38%"></div>
+      </div><div class="p6c-grow sel"><div class="p6c-bar act" style="left:24%;width:24%"></div><div class="p6c-bar crit" style="left:48%;width:14%"></div><div class="p6c-bl" style="left:22%;width:32%"></div></div><div class="p6c-grow"><div class="p6c-bar act" style="left:32%;width:16%"></div><div class="p6c-bar rem" style="left:48%;width:10%"></div><div class="p6c-bl" style="left:32%;width:23%"></div></div><div class="p6c-grow tint-3">
+        <div class="p6c-wbs-bar" style="left:28%;width:60%"></div>
+      </div><div class="p6c-grow tint-4">
+        <div class="p6c-wbs-bar" style="left:63%;width:25%"></div>
+      </div><div class="p6c-grow"><div class="p6c-bar crit" style="left:63%;width:9%"></div><div class="p6c-bl" style="left:56%;width:9%"></div></div><div class="p6c-grow"><div class="p6c-bar crit" style="left:73%;width:15%"></div><div class="p6c-bl" style="left:66%;width:15%"></div></div><div class="p6c-grow"><div class="p6c-bar rem" style="left:65%;width:11%"></div><div class="p6c-bl" style="left:64%;width:11%"></div></div><div class="p6c-grow">
+        <div class="p6c-mile" style="left:91%"></div>
+        <div class="p6c-bl" style="left:84%;width:1.4%"></div>
+      </div><div class="p6c-dd" style="left:48%"></div></div></div>
+          </div></div>
+  <img class="ch-rrail" src="./img/c-rrail.png" alt="Solvarium right inspector rail" />
+</div>
+<div class="notes-bar"><div class="note"><b>Double-click or press F2:</b> opens inset 24px cell editor without shifting surrounding spreadsheet rows.</div>
+      <div class="note pn"><b>Exists / Missing (PCC04, PCC05):</b> selection and inline edit logic already exist in GanttTab.jsx; Classic P6 adds full-row #D2E4F8 highlight and zero-jitter 24px inset input chrome.</div></div>
+<img class="ch-status" src="./img/c-status.png" alt="Solvarium status bar" /></div>
+<div style="display:{{disp_multi}}"><img class="ch-top" src="./img/c-top.png" alt="Solvarium top bar" />
+<div class="p6-bar"><span class="">File</span><span class="">Edit</span><span class="act">View</span><span class="">Project</span><span class="">Enterprise</span><span class="">Tools</span><span class="">Admin</span><span class="">Help</span><span class="">Solvarium</span><span class="r">P6 Mode · Classic P6 Skin · MRTI-U14 · DD 16-Nov-26</span></div>
+<div class="ch-mid">
+  <img class="ch-rail" src="./img/c-rail.png" alt="Solvarium left rail" />
+  <div class="ch-body"><div class="gt-tb">
+    <div class="seg" role="group" aria-label="P6 table and Gantt skin">
+      <button type="button" class="sb on" data-feature="PCC06" data-does="Activate Classic P6 visual skin for Activity Table and Gantt Chart">Classic P6</button>
+      <button type="button" class="sb " data-feature="PCC06" data-does="Switch back to Modern Solvarium B1 table and Gantt look">Modern Solvarium</button>
+    </div>
+    <button type="button" class="btn on" data-feature="PCC06" data-does="Toggle spreadsheet line numbers column in Activity Table">Line #</button>
+    <button type="button" class="btn on" data-feature="PCC06" data-does="Toggle thin gold baseline bar beneath each activity bar">Baseline</button>
+    <button type="button" class="btn on" data-feature="PCC06" data-does="Toggle orthogonal relationship arrows on Gantt chart">Links</button>
+    <button type="button" class="btn " data-feature="PCC06" data-does="Toggle Progress Spotlight window after Data Date">Spotlight</button>
+    <span class="pill acc" style="margin-left:auto">DD 16-Nov-26 08:00</span>
+  </div>
+          <div class="p6c-split">
+            <div class="p6c-tbl-pane" style="width:610px"><div class="p6c-thead">
+    <div class="p6c-th num" style="width:30px">#</div>
+    <div class="p6c-th" style="width:70px">Act ID</div>
+    <div class="p6c-th grow">Activity Name</div>
+    <div class="p6c-th num" style="width:44px">Orig</div>
+    <div class="p6c-th num" style="width:44px">Rem</div>
+    <div class="p6c-th num" style="width:76px">Start</div>
+    <div class="p6c-th num" style="width:76px">Finish</div>
+    <div class="p6c-th num" style="width:40px">TF</div>
+    
+  </div><div class="p6c-row wbs-0">
+        <div class="p6c-td num" style="width:30px"></div>
+        <div class="p6c-td mono" style="width:70px">MRTI-U14</div>
+        <div class="p6c-td grow" style="padding-left:6px"><span class="p6c-tree">-</span><span>Meranti Terminal Tie-In — Update 14</span></div>
+        <div class="p6c-td num" style="width:44px">52d</div>
+        <div class="p6c-td num" style="width:44px">24d</div>
+        <div class="p6c-td num" style="width:76px">12-Oct-26 A</div>
+        <div class="p6c-td num" style="width:76px">10-Dec-26</div>
+        <div class="p6c-td num" style="width:40px">-5d</div>
+        
+      </div><div class="p6c-row wbs-1">
+        <div class="p6c-td num" style="width:30px"></div>
+        <div class="p6c-td mono" style="width:70px">1.1</div>
+        <div class="p6c-td grow" style="padding-left:18px"><span class="p6c-tree">-</span><span>Engineering &amp; Shop Fabrication</span></div>
+        <div class="p6c-td num" style="width:44px">34d</div>
+        <div class="p6c-td num" style="width:44px">6d</div>
+        <div class="p6c-td num" style="width:76px">12-Oct-26 A</div>
+        <div class="p6c-td num" style="width:76px">24-Nov-26</div>
+        <div class="p6c-td num" style="width:40px">-5d</div>
+        
+      </div><div class="p6c-row">
+      <div class="p6c-td num" style="width:30px">1</div>
+      <div class="p6c-td mono" style="width:70px">MT-1010</div>
+      <div class="p6c-td grow" style="padding-left:22px">Final Tie-In Isometric AFC Issue</div>
+      <div class="p6c-td num" style="width:44px">10d</div>
+      <div class="p6c-td num " style="width:44px">0d</div>
+      <div class="p6c-td num" style="width:76px">12-Oct-26 A</div>
+      <div class="p6c-td num" style="width:76px">23-Oct-26 A</div>
+      <div class="p6c-td num" style="width:40px">0d</div>
+      
+    </div><div class="p6c-row wbs-2">
+        <div class="p6c-td num" style="width:30px"></div>
+        <div class="p6c-td mono" style="width:70px">1.1.2</div>
+        <div class="p6c-td grow" style="padding-left:30px"><span class="p6c-tree">-</span><span>Piping Spool Prefabrication</span></div>
+        <div class="p6c-td num" style="width:44px">22d</div>
+        <div class="p6c-td num" style="width:44px">6d</div>
+        <div class="p6c-td num" style="width:76px">26-Oct-26 A</div>
+        <div class="p6c-td num" style="width:76px">24-Nov-26</div>
+        <div class="p6c-td num" style="width:40px">-5d</div>
+        
+      </div><div class="p6c-row multi">
+      <div class="p6c-td num" style="width:30px">2</div>
+      <div class="p6c-td mono" style="width:70px">MT-1020</div>
+      <div class="p6c-td grow" style="padding-left:22px">24-inch Spool Prefab &amp; NDT (Shop B)</div>
+      <div class="p6c-td num" style="width:44px">18d</div>
+      <div class="p6c-td num " style="width:44px">6d</div>
+      <div class="p6c-td num" style="width:76px">26-Oct-26 A</div>
+      <div class="p6c-td num" style="width:76px">24-Nov-26</div>
+      <div class="p6c-td num" style="width:40px">-5d</div>
+      
+    </div><div class="p6c-row multi">
+      <div class="p6c-td num" style="width:30px">3</div>
+      <div class="p6c-td mono" style="width:70px">MT-1030</div>
+      <div class="p6c-td grow" style="padding-left:22px">Pipe Support Steel Galvanizing</div>
+      <div class="p6c-td num" style="width:44px">12d</div>
+      <div class="p6c-td num " style="width:44px">5d</div>
+      <div class="p6c-td num" style="width:76px">02-Nov-26 A</div>
+      <div class="p6c-td num" style="width:76px">21-Nov-26</div>
+      <div class="p6c-td num" style="width:40px">4d</div>
+      
+    </div><div class="p6c-row wbs-3">
+        <div class="p6c-td num" style="width:30px"></div>
+        <div class="p6c-td mono" style="width:70px">1.1.2.1</div>
+        <div class="p6c-td grow" style="padding-left:42px"><span class="p6c-tree">-</span><span>Offshore Tie-In Execution Package</span></div>
+        <div class="p6c-td num" style="width:44px">28d</div>
+        <div class="p6c-td num" style="width:44px">12d</div>
+        <div class="p6c-td num" style="width:76px">29-Oct-26 A</div>
+        <div class="p6c-td num" style="width:76px">09-Dec-26</div>
+        <div class="p6c-td num" style="width:40px">-5d</div>
+        
+      </div><div class="p6c-row wbs-4">
+        <div class="p6c-td num" style="width:30px"></div>
+        <div class="p6c-td mono" style="width:70px">1.1.2.1.1</div>
+        <div class="p6c-td grow" style="padding-left:54px"><span class="p6c-tree">-</span><span>Hot-Tap &amp; Hydrotest Loop A</span></div>
+        <div class="p6c-td num" style="width:44px">12d</div>
+        <div class="p6c-td num" style="width:44px">12d</div>
+        <div class="p6c-td num" style="width:76px">25-Nov-26</div>
+        <div class="p6c-td num" style="width:76px">09-Dec-26</div>
+        <div class="p6c-td num" style="width:40px">-5d</div>
+        
+      </div><div class="p6c-row multi">
+      <div class="p6c-td num" style="width:30px">4</div>
+      <div class="p6c-td mono" style="width:70px">MT-1050</div>
+      <div class="p6c-td grow" style="padding-left:22px">Night-Shift Hot-Tap Tie-In (22:00-06:00)</div>
+      <div class="p6c-td num" style="width:44px">4d</div>
+      <div class="p6c-td num " style="width:44px">4d</div>
+      <div class="p6c-td num" style="width:76px">25-Nov-26</div>
+      <div class="p6c-td num" style="width:76px">29-Nov-26</div>
+      <div class="p6c-td num" style="width:40px">-5d</div>
+      
+    </div><div class="p6c-row">
+      <div class="p6c-td num" style="width:30px">5</div>
+      <div class="p6c-td mono" style="width:70px">MT-1060</div>
+      <div class="p6c-td grow" style="padding-left:22px">Hydrotest &amp; Reinstatement Loop A</div>
+      <div class="p6c-td num" style="width:44px">8d</div>
+      <div class="p6c-td num " style="width:44px">8d</div>
+      <div class="p6c-td num" style="width:76px">30-Nov-26</div>
+      <div class="p6c-td num" style="width:76px">09-Dec-26</div>
+      <div class="p6c-td num" style="width:40px">-5d</div>
+      
+    </div><div class="p6c-row">
+      <div class="p6c-td num" style="width:30px">6</div>
+      <div class="p6c-td mono" style="width:70px">MT-1065</div>
+      <div class="p6c-td grow" style="padding-left:22px">Valve Actuator Cold-Loop Calibration</div>
+      <div class="p6c-td num" style="width:44px">5d</div>
+      <div class="p6c-td num " style="width:44px">5d</div>
+      <div class="p6c-td num" style="width:76px">26-Nov-26</div>
+      <div class="p6c-td num" style="width:76px">02-Dec-26</div>
+      <div class="p6c-td num" style="width:40px">6d</div>
+      
+    </div><div class="p6c-row">
+      <div class="p6c-td num" style="width:30px">7</div>
+      <div class="p6c-td mono" style="width:70px">MT-1070</div>
+      <div class="p6c-td grow" style="padding-left:22px">Mechanical Completion Certificate</div>
+      <div class="p6c-td num" style="width:44px">0d</div>
+      <div class="p6c-td num " style="width:44px">0d</div>
+      <div class="p6c-td num" style="width:76px">10-Dec-26</div>
+      <div class="p6c-td num" style="width:76px">10-Dec-26</div>
+      <div class="p6c-td num" style="width:40px">-5d</div>
+      
+    </div></div>
+            <div class="p6c-splitter"></div>
+            <div class="p6c-gantt-pane"><div class="p6c-ts">
+    <div class="p6c-ts-maj"><span style="width:33.3%">Oct 2026</span><span style="width:44.5%">Nov 2026</span><span style="width:22.2%">Dec 2026</span></div>
+    <div class="p6c-ts-min"><span>12</span><span>19</span><span>26</span><span>02</span><span>09</span><span>16</span><span>23</span><span>30</span><span>07</span></div>
+  </div><div class="p6c-gbody"><div class="p6c-wknd" style="left:8.5%"></div><div class="p6c-wknd" style="left:19.6%"></div><div class="p6c-wknd" style="left:30.7%"></div><div class="p6c-wknd" style="left:41.8%"></div><div class="p6c-wknd" style="left:52.9%"></div><div class="p6c-wknd" style="left:64%"></div><div class="p6c-wknd" style="left:75.1%"></div><div class="p6c-wknd" style="left:86.2%"></div><svg class="p6c-svg" viewBox="0 0 480 288" preserveAspectRatio="none">
+    <defs>
+      <marker id="arr-b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L8,4 L0,7 Z" fill="#1E3A5F"/></marker>
+      <marker id="arr-r" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L8,4 L0,7 Z" fill="#C81E1E"/></marker>
+    </defs>
+    <polyline points="106,56 115,56 115,104 115,104" fill="none" stroke="#1E3A5F" stroke-width="1.3" marker-end="url(#arr-b)"/>
+    <polyline points="298,104 306,104 306,184 302,184 302,200" fill="none" stroke="#C81E1E" stroke-width="1.5" marker-end="url(#arr-r)"/>
+    <polyline points="346,200 354,200 354,224 350,224" fill="none" stroke="#C81E1E" stroke-width="1.5" marker-end="url(#arr-r)"/>
+    <polyline points="422,224 434,224 434,274" fill="none" stroke="#C81E1E" stroke-width="1.5" marker-end="url(#arr-r)"/>
+    <polyline points="278,128 312,128 312,248" fill="none" stroke="#1E3A5F" stroke-width="1.3" marker-end="url(#arr-b)"/>
+  </svg><div class="p6c-grow tint-0">
+        <div class="p6c-wbs-bar" style="left:4%;width:88%"></div>
+      </div><div class="p6c-grow tint-1">
+        <div class="p6c-wbs-bar" style="left:4%;width:58%"></div>
+      </div><div class="p6c-grow"><div class="p6c-bar act" style="left:4%;width:18%"></div><div class="p6c-bl" style="left:4%;width:18%"></div></div><div class="p6c-grow tint-2">
+        <div class="p6c-wbs-bar" style="left:24%;width:38%"></div>
+      </div><div class="p6c-grow sel"><div class="p6c-bar act" style="left:24%;width:24%"></div><div class="p6c-bar crit" style="left:48%;width:14%"></div><div class="p6c-bl" style="left:22%;width:32%"></div></div><div class="p6c-grow"><div class="p6c-bar act" style="left:32%;width:16%"></div><div class="p6c-bar rem" style="left:48%;width:10%"></div><div class="p6c-bl" style="left:32%;width:23%"></div></div><div class="p6c-grow tint-3">
+        <div class="p6c-wbs-bar" style="left:28%;width:60%"></div>
+      </div><div class="p6c-grow tint-4">
+        <div class="p6c-wbs-bar" style="left:63%;width:25%"></div>
+      </div><div class="p6c-grow"><div class="p6c-bar crit" style="left:63%;width:9%"></div><div class="p6c-bl" style="left:56%;width:9%"></div></div><div class="p6c-grow"><div class="p6c-bar crit" style="left:73%;width:15%"></div><div class="p6c-bl" style="left:66%;width:15%"></div></div><div class="p6c-grow"><div class="p6c-bar rem" style="left:65%;width:11%"></div><div class="p6c-bl" style="left:64%;width:11%"></div></div><div class="p6c-grow">
+        <div class="p6c-mile" style="left:91%"></div>
+        <div class="p6c-bl" style="left:84%;width:1.4%"></div>
+      </div><div class="p6c-dd" style="left:48%"></div></div></div>
+          </div></div>
+  <img class="ch-rrail" src="./img/c-rrail.png" alt="Solvarium right inspector rail" />
+</div>
+<div class="notes-bar"><div class="note"><b>Double-click or press F2:</b> opens inset 24px cell editor without shifting surrounding spreadsheet rows.</div>
+      <div class="note pn"><b>Exists / Missing (PCC04, PCC05):</b> selection and inline edit logic already exist in GanttTab.jsx; Classic P6 adds full-row #D2E4F8 highlight and zero-jitter 24px inset input chrome.</div></div>
+<img class="ch-status" src="./img/c-status.png" alt="Solvarium status bar" /></div>
+    </div>
+    <div class="aside">
+      <div class="card"><div class="lbl">What it must show</div><ul class="must"><li>[PCC01] Dense 1px crisp horizontal and vertical spreadsheet cell gridlines (--p6c-grid-line).</li><li>[PCC02] Flat grey/slate bevelled column header row (36px exact, 13.10:1 AAA) matching 2-tier timescale height.</li><li>[PCC03] Compact 24px exact row height with monospace/tabular-nums alignment for ID, durations, dates, and TF.</li><li>[PCC04] Crisp full-row selection highlight (--p6c-sel-bg / --p6c-sel-ink, 12.09:1 AAA) plus multi-row range select.</li><li>[PCC05] Inset inline cell editing (Enter/F2/double-click) and Fill Down (Ctrl+E) without shifting 24px row height.</li><li>[PCC06] Sticky frozen Activity ID column, optional line numbers, and zero removal of existing columns.</li></ul></div>
+      <div class="card"><div class="lbl">Motion</div><div class="motion"><div class="m"><span>Row Selection</span><span>Instant background swap (0ms) for spreadsheet responsiveness; 100ms focus ring fade.</span></div><div class="m"><span>Column Resize</span><span>1px vertical guide tracks pointer live; double-click splitter auto-fits longest name.</span></div><div class="m"><span>Inline Edit</span><span>Inset 2px blue focus box opens in place without reflowing adjacent 24px rows.</span></div><div class="m"><span>Reduce Motion</span><span>Cross-fade only (120ms); no slide or spring.</span></div></div></div>
+      <div class="card"><div class="lbl">Stories</div><div class="st"><div class="sti"><span class="sid">PCC01</span><span class="src">P6C-01</span><span class="stat new">New</span></div><div class="stt">Dense 1px horizontal and vertical spreadsheet gridlines across every Activity Table cell.</div><div class="tkt"><span><b>Location:</b> app/src/design/b1-screens.css &amp; app/src/views/GanttTab.jsx (scoped under [data-p6-skin="classic"])</span><span><b>Does:</b> Renders 1px solid var(--p6c-grid-line) right and bottom borders on every activity cell with box-sizing border-box so cell widths stay exact.</span><span><b>Blocked by:</b> PCC24</span><span><b>Accept:</b> Every cell shows crisp 1px horizontal and vertical gridlines with 0px horizontal overflow.</span></div></div><div class="st"><div class="sti"><span class="sid">PCC02</span><span class="src">P6C-02</span><span class="stat new">New</span></div><div class="stt">Classic flat slate bevelled column header row (36px height) with resize grips and sort arrows.</div><div class="tkt"><span><b>Location:</b> app/src/views/GanttTab.jsx table header + app/src/design/b1-screens.css</span><span><b>Does:</b> Applies --p6c-hdr-bg fill, inset 1px highlight (--p6c-hdr-hi), 1px bottom/right edge (--p6c-hdr-lo), and 36px height locked to the 2-tier Gantt timescale.</span><span><b>Blocked by:</b> PCC24</span><span><b>Accept:</b> Header height equals 36px and text contrast meets 13.10:1 AAA.</span></div></div><div class="st"><div class="sti"><span class="sid">PCC03</span><span class="src">P6C-03</span><span class="stat new">New</span></div><div class="stt">Compact 24px exact row height with tabular-nums/monospace alignment for ID, durations, dates, and TF.</div><div class="tkt"><span><b>Location:</b> app/src/state/ganttView.js (gtRowH) &amp; app/src/views/GanttTab.jsx</span><span><b>Does:</b> Locks Classic P6 activity and WBS row height to 24px and right-aligns numeric/date columns with font-variant-numeric tabular-nums.</span><span><b>Blocked by:</b> PCC20</span><span><b>Accept:</b> Measured height of every visible activity row is exactly 24px.</span></div></div><div class="st"><div class="sti"><span class="sid">PCC04</span><span class="src">P6C-04</span><span class="stat partial">Partial</span></div><div class="stt">Crisp full-row selection highlight (--p6c-sel-bg) with active cell ring and Shift/Ctrl multi-select.</div><div class="gap"><b>Exists:</b> Single and multi-row selection state exists in app/src/state/ganttView.js. <b>Missing:</b> Classic P6 high-contrast full-row --p6c-sel-bg highlight and active-cell inset ring.</div><div class="tkt"><span><b>Location:</b> app/src/views/GanttTab.jsx row renderer + b1-screens.css</span><span><b>Does:</b> Paints selected row cells in --p6c-sel-bg (#D2E4F8) with --p6c-sel-ink (#0F2342) and preserves multi-row Shift/Ctrl highlight.</span><span><b>Blocked by:</b> PCC24</span><span><b>Accept:</b> Selected row achieves 12.09:1 AAA contrast and highlights both table and Gantt row.</span></div></div><div class="st"><div class="sti"><span class="sid">PCC05</span><span class="src">P6C-05</span><span class="stat partial">Partial</span></div><div class="stt">Inset inline cell editing (Enter/F2/double-click) and Fill Down (Ctrl+E) with zero row-height shift.</div><div class="gap"><b>Exists:</b> Inline editing and Fill Down exist in GanttTab.jsx and p6mode/actionsEdit.js. <b>Missing:</b> Zero-reflow 24px inset input styling matching the Classic P6 spreadsheet border.</div><div class="tkt"><span><b>Location:</b> app/src/views/GanttTab.jsx cell editor</span><span><b>Does:</b> Opens inset input inside the 24px cell with 2px --p6c-sel-ring outline; Enter commits and moves down, Esc cancels.</span><span><b>Blocked by:</b> PCC03</span><span><b>Accept:</b> Opening inline edit keeps row height at 24px with 0px vertical jitter.</span></div></div><div class="st"><div class="sti"><span class="sid">PCC06</span><span class="src">P6C-06</span><span class="stat built">Built</span></div><div class="stt">Sticky frozen Activity ID column, optional line numbers, and full preservation of existing P6/Spider columns.</div></div></div>
+      <div class="card"><div class="lbl">Where it lives</div><div class="where"><span><b>Primary Screen:</b> F07 Gantt Activity Table (app/src/views/GanttTab.jsx)</span><span><b>State &amp; Layout:</b> app/src/state/ganttView.js, app/src/analysis/gantt/settings.js</span><span><b>Tokens &amp; CSS:</b> app/src/styles.css (--p6c-*), app/src/design/b1-screens.css</span><span><b>Sample Data:</b> docs/design/p6-classic-gantt-canvas/sample-p6-classic.js</span></div></div>
+      <div class="card"><div class="lbl">States</div><ul class="states"><li class="state" data-state="before"><b>Before</b> · <b>Entry:</b> Open P6 Mode on MRTI-U14 (today Modern Solvarium table) · <b>Data:</b> sample-p6-classic.js -&gt; MRTI-U14 (Before screenshot)</li><li class="state" data-state="after"><b>After — Classic Grid</b> · <b>Entry:</b> Open P6 Mode on MRTI-U14 (Classic P6 skin active by default) · <b>Data:</b> sample-p6-classic.js -&gt; SAMPLE_ROWS (MT-1020 selected)</li><li class="state" data-state="edit"><b>Inline Edit &amp; Fill Down</b> · <b>Entry:</b> Double-click Remaining Duration cell on MT-1020 or press F2 · <b>Data:</b> sample-p6-classic.js -&gt; MT-1020 (editing Rem Dur)</li><li class="state" data-state="multi"><b>Multi-Select &amp; Line #s</b> · <b>Entry:</b> Click Line # toolbar button, then Shift-click MT-1020 through MT-1050 · <b>Data:</b> sample-p6-classic.js -&gt; MT-1020..MT-1050 with row numbers</li></ul></div>
+    </div>
+  </div>
+  <div class="ref-strip">
+    <div class="ref-head"><h2>Reference: the original UI</h2><span>Classic Primavera P6 desktop table/Gantt conventions &amp; OpenXER v0.1.2 (MIT / Apache-2.0) — cropped screenshots for visual parity only.</span></div>
+    <div class="ref-grid"><figure class="ref-item"><img src="./img/ref-hero.png" alt="Classic P6 dense spreadsheet activity table paired with synchronized Gantt chart." /><figcaption>Classic P6 dense spreadsheet activity table paired with synchronized Gantt chart.</figcaption></figure><figure class="ref-item"><img src="./img/ref-baseline.png" alt="Column header density, tabular numeric dates, and selection highlight reference." /><figcaption>Column header density, tabular numeric dates, and selection highlight reference.</figcaption></figure><figure class="ref-item"><img src="./img/ref-print-preview.png" alt="Classic crisp 1px horizontal and vertical gridlines for print and screen." /><figcaption>Classic crisp 1px horizontal and vertical gridlines for print and screen.</figcaption></figure></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":2923}}'>
+class Component extends DCLogic {
+  state = { v: 'after' };
+  renderVals() {
+    const v = this.state.v;
+    return {
+      is_before: v === 'before', go_before: () => this.setState({ v: 'before' }), disp_before: v === 'before' ? 'block' : 'none',
+      is_after: v === 'after', go_after: () => this.setState({ v: 'after' }), disp_after: v === 'after' ? 'block' : 'none',
+      is_edit: v === 'edit', go_edit: () => this.setState({ v: 'edit' }), disp_edit: v === 'edit' ? 'block' : 'none',
+      is_multi: v === 'multi', go_multi: () => this.setState({ v: 'multi' }), disp_multi: v === 'multi' ? 'block' : 'none'
+    };
+  }
+}
+</script>
+</body>
+</html>
