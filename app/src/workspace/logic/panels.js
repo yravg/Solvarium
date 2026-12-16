@@ -7,6 +7,7 @@
 import { migrateV3Frame } from './v3frame.js';
 import { DEFAULT_MODE, MODE_IDS, bindModeStore } from './modes.js';
 import { DEFAULT_DISPLAY, displayOf, isP6Tab } from '../p6bp/tabs.js';
+import { normalizeDockMode } from '../p6bp/dockPanes.js';
 import { SPLIT_DEF, SPLIT_IDS, clampSplit } from '../p6bp/split.js';
 import { bestEffort } from '../../util/safe.js';
 import { PAGE_TABS } from './focusTabs.js';
@@ -27,7 +28,7 @@ export const paneW = (s, k) => (s.pw && s.pw[k]) || PANE_W[k] || s.w;
 export const DEFAULTS = Object.freeze({
   nav: { open: false, folded: false, pinned: true, tab: 'wbs', w: 240 },
   insp: { open: false, pinned: false, pinId: '', folded: false, tab: 'props', w: 288, byView: {}, panes: ['props'], fold: [], pw: {}, tabbed: true },
-  bottom: { open: false, tab: 'report', h: 250, max: false, hidden: [], byView: {}, follow: { row: true, cursor: true }, display: DEFAULT_DISPLAY.slice(), panelBy: {}, p6: { tab: 'general', display: DEFAULT_DISPLAY.slice() }, away: false, pages: [] },
+  bottom: { open: false, tab: 'report', h: 250, max: false, hidden: [], byView: {}, follow: { row: true, cursor: true }, display: DEFAULT_DISPLAY.slice(), panelBy: {}, p6: { tab: 'general', mode: 'details', display: DEFAULT_DISPLAY.slice() }, away: false, pages: [] },
   rail: { hidden: [], order: [], groups: false },
   header: { density: 'comfortable', kpi: 'open', nav: 'groups', navV: 2, max: null, last: {}, mode: DEFAULT_MODE, focus: false, simple: false, simpleSample: false },
   activity: { dnd: false, clearedAt: 0 },
@@ -81,7 +82,7 @@ function p6State(b, d, panel, rawTab) {
   if (!tab && isP6Tab(rawTab) && !BOTTOM_TABS.includes(rawTab)) tab = rawTab;
   if (!tab && panel === 'p6' && b.panel === 'p6' && overlap) tab = rawTab;
   if (!tab) tab = d.bottom.p6.tab;
-  return { tab, display: displayOf(raw.display != null ? raw.display : (Array.isArray(b.display) ? b.display : undefined)) };
+  return { tab, mode: normalizeDockMode(raw.mode), display: displayOf(raw.display != null ? raw.display : (Array.isArray(b.display) ? b.display : undefined)) };
 }
 const bottomOf = (b, d) => {
   const hidden = strs(b.hidden).filter((t, i, a) => BOTTOM_TABS.includes(t) && a.indexOf(t) === i);

@@ -70,7 +70,14 @@ export function pickOf(group, app, bottom) {
     if (st.tab === 'gantt') return st.gantt && st.gantt.view === 'res' ? 'dxBarButtonShowOnTopRsrcUsgSprdSheet' : 'dxBarButtonShowOnTopGanttChart';
     return null;
   }
-  if (group === 'dxBarSubItemShowOnBottom') return bottom && bottom.open ? 'dxBarButtonShowOnBottomDetails' : 'dxBarButtonShowOnBottomNoBottomLayout';
+  if (group === 'dxBarSubItemShowOnBottom') {
+    if (!bottom || !bottom.open) return 'dxBarButtonShowOnBottomNoBottomLayout';
+    const mode = bottom.p6 && bottom.p6.mode;
+    if (mode === 'trace') return 'dxBarButtonShowOnBottomTraceLogic';
+    if (mode === 'profile') return 'dxBarButtonShowOnBottomRsrcUsgProf';
+    if (mode === 'sheet') return 'dxBarButtonShowOnBottomActUsgSprdSheet';
+    return 'dxBarButtonShowOnBottomDetails';
+  }
   return null;
 }
 
