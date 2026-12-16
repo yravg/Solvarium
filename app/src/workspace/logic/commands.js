@@ -349,14 +349,28 @@ export function searchCommands(cmds, query, platform = 'win') {
 // Prefixes: '>' commands only, ':' windows (feature screens) only, '@' activities of the open project. No prefix -> searchCommands, unchanged.
 const PREFIX_KIND = { '>': 'cmd', ':': 'feature' };
 export const paletteMode = (query) => { const s = String(query || '').trimStart(), c = s[0]; return PREFIX_KIND[c] || c === '@' ? { prefix: c, q: s.slice(1).trim() } : { prefix: '', q: String(query || '') }; };
+function activityPaletteRows(project, rawQ, limit, head) {
+  const q = String(rawQ || '').trim().toLowerCase(), acts = (project && project.activities) || [];
+  const hit = (a) => !q || (a.id + ' ' + a.name + ' ' + (a.wbs || '')).toLowerCase().includes(q);
+  const rank = (a) => {
+    const id = String(a.id).toLowerCase(), nm = String(a.name || '').toLowerCase();
+    return id === q ? 0 : id.startsWith(q) ? 1 : id.includes(q) ? 2 : nm.startsWith(q) ? 3 : 4;
+  };
+  return acts.filter(hit).sort((a, b) => rank(a) - rank(b)).slice(0, limit).map(a => ({
+    ...(head ? { head } : {}),
+    cmd: mk({ id: 'act:' + a.id, kind: 'activity', label: a.id + '  ' + a.name, group: 'rows', groupLabel: tr('ws.pal.p_activity') + (a.wbs ? ' › ' + a.wbs : ''), run: (app) => O.revealActivity(app, a.id, { tab: 'gantt' }) }),
+  }));
+}
 export function searchPalette(cmds, query, platform = 'win', project = null, limit = 60) {
   const m = paletteMode(query);
-  if (!m.prefix) return searchCommands(cmds, query, platform).slice(0, limit).map(r => ({ cmd: r.cmd }));
-  if (m.prefix === '@') {
-    const q = m.q.toLowerCase(), acts = (project && project.activities) || [];
-    const hit = (a) => !q || (a.id + ' ' + a.name + ' ' + (a.wbs || '')).toLowerCase().includes(q);
-    const rank = (a) => (String(a.id).toLowerCase() === q ? 0 : String(a.id).toLowerCase().startsWith(q) ? 1 : 2);
-    return acts.filter(hit).sort((a, b) => rank(a) - rank(b)).slice(0, limit).map(a => ({ cmd: mk({ id: 'act:' + a.id, kind: 'activity', label: a.id + '  ' + a.name, group: 'rows', groupLabel: tr('ws.pal.p_activity') + (a.wbs ? ' › ' + a.wbs : ''), run: (app) => { O.setSel(app, [a.id]); goTab(app, 'gantt'); } }) }));
+  if (m.prefix === '@') return activityPaletteRows(project, m.q, limit);
+  if (!m.prefix) {
+    const cmdHits = searchCommands(cmds, query, platform).slice(0, limit).map(r => ({ cmd: r.cmd }));
+    const q = String(query || '').trim();
+    if (!q || !project || !Array.isArray(project.activities) || !project.activities.length) return cmdHits;
+    const actBudget = cmdHits.length ? Math.min(20, Math.max(0, limit - cmdHits.length)) : limit;
+    const actHits = actBudget ? activityPaletteRows(project, q, actBudget, tr('ws.pal.p_activity')) : [];
+    return actHits.length ? [...cmdHits, ...actHits] : cmdHits;
   }
   const pool = cmds.filter(c => c.kind === PREFIX_KIND[m.prefix]);
   return (m.q ? searchCommands(pool, m.q, platform) : pool.map(cmd => ({ cmd }))).slice(0, limit).map(r => ({ cmd: r.cmd }));

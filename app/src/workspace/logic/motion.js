@@ -131,6 +131,34 @@ export function zoomAt({ ppd, deltaY, pointerX, scrollLeft, k = 0.0015 }) {
   return { ppd: next, scrollLeft: Math.max(0, day * next - pointerX), day };
 }
 
+export function anchoredZoomScroll({ oldPpd, newPpd, scrollLeft, viewW, maxChartW = Infinity }) {
+  if (!(oldPpd > 0) || !(newPpd > 0)) return Math.max(0, scrollLeft || 0);
+  const vw = Math.max(0, viewW || 0);
+  const centerDay = ((scrollLeft || 0) + vw / 2) / oldPpd;
+  const raw = centerDay * newPpd - vw / 2;
+  const cap = Number.isFinite(maxChartW) ? Math.max(0, maxChartW - vw) : Infinity;
+  return Math.max(0, Math.min(cap, Math.round(raw)));
+}
+
+export function revealScrollPos({ rowTop, rowH = 24, viewH = 600, headH = 0, barX = null, barW = 0, viewW = 800, maxChartW = Infinity }) {
+  const bodyH = Math.max(0, viewH - headH);
+  const top = Math.max(0, Math.round(rowTop - Math.max(0, (bodyH - rowH) / 2)));
+  let left = null;
+  if (barX != null && Number.isFinite(barX)) {
+    const vw = Math.max(0, viewW);
+    const center = barX + Math.max(0, barW) / 2;
+    const cap = Number.isFinite(maxChartW) ? Math.max(0, maxChartW - vw) : Infinity;
+    left = Math.max(0, Math.min(cap, Math.round(center - vw / 2)));
+  }
+  return { top, left };
+}
+
+export function dataDateScrollPos({ ddX, viewW = 800, maxChartW = Infinity }) {
+  const vw = Math.max(0, viewW);
+  const cap = Number.isFinite(maxChartW) ? Math.max(0, maxChartW - vw) : Infinity;
+  return Math.max(0, Math.min(cap, Math.round((ddX || 0) - Math.round(vw * 0.15))));
+}
+
 /** The day a scrub slider position means (0..1 of t0..t1), whole days. */
 export const scrubDay = (frac, t0, t1) => Math.max(t0, Math.min(t1, Math.round(t0 + frac * (t1 - t0))));
 /** A rate typed as days per second -> the playback step (days per tick of the 1 s clock). */
