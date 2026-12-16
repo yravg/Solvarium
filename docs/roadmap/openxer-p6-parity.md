@@ -1,8 +1,8 @@
 # Roadmap: Solvarium P6 Mode — OpenXER Parity
 
 - **Plan:** [openxer-p6-parity.plan.md](../plans/openxer-p6-parity.plan.md)
-- **PRD / Spec:** [openxer-p6-parity.prd.md](../requirements/openxer-p6-parity.prd.md) (`PXO-01`..`PXO-68`)
-- **Gap Audit:** [openxer-p6-gap-audit.md](../handoff/openxer-p6-gap-audit.md) (68 features: 15 Have, 41 Partial, 12 Missing)
+- **PRD / Spec:** [openxer-p6-parity.prd.md](../requirements/openxer-p6-parity.prd.md) (`PXO-01`..`PXO-68` — **58 `done`**, **8 `partial`**, **2 `deferred`**, **0 `missing`**)
+- **Gap Audit:** [openxer-p6-gap-audit.md](../handoff/openxer-p6-gap-audit.md)
 - **Design Canvas:** [docs/design/p6-openxer-canvas/project/Main.dc.html](../design/p6-openxer-canvas/project/Main.dc.html)
 - **Spekin Link:** `https://spekin.tail314bf8.ts.net/l/yravgsolvarium` (`?stage=planning` -> `?stage=spec` -> `?stage=design`)
 
@@ -10,56 +10,59 @@
 
 ## Status Summary
 
-| Phase / Wave | Scope | Screens | PRD IDs | Canvas Boards | Status |
+| Phase / Wave | Scope | Screens | PRD IDs | PR & Commit SHA | Status |
 |---|---|---|---|---|---|
-| **Stage 0: Audit** | 68-feature OpenXER v0.1.2 vs Solvarium P6 Mode gap audit | — | All 68 | — | `done` (`docs/openxer-p6-gap-audit`) |
-| **Stage 1: Planning** | Plan, phased roadmap, versioned audit on `main` | — | All 68 | — | `done` (this PR) |
-| **Stage 2: Spec** | Formal PRD with stable IDs, screen mapping, acceptance criteria | All | `PXO-01`..`PXO-68` | — | `done` (this PR) |
-| **Stage 3: Design** | `/spec-to-canvas` 10 feature boards + Cover + Index + manifest | `F110`, `F209`, `F210`, `F211`, `F34`, `F77`, `F24`, `F85`, `F47`, `F173`, `P6BP` | `PXO-01`..`PXO-68` | `P6-01`..`P6-10` | `done` (this PR) |
-| **Wave 1: Rust P6 CPM** | Minute-level `WorkCalendar` + overnight shifts, Actual Dates OOS, Expected Finish, Multiple Float Paths, WASM + `F110` | `F110` | `PXO-10`..`PXO-22` | `P6-01` | `building` (`feat/p6-wave1-rust-cpm`) |
-| **Wave 2: Baselines & Progress** | `F209` Baselines Manager, `F34` Update Progress / Apply Actuals, Progress Spotlight/Line, `F210` Curves & Financial Periods, P6 Leveling | `F209`, `F210`, `F34`, `F77`, Gantt | `PXO-23`..`PXO-46` | `P6-02`, `P6-03`, `P6-04` | `building` (`feat/p6-wave2-baselines-progress`) |
-| **Wave 3: P6 UI, Logic & Reports** | `F211` Global Change, `P6BP` Docked Bottom Panes, `F24` Nested `DD+3W` Filters, Gantt overlays, `F85` Critical Path & Check Schedule filter, Dissolve/Renumber, `F47` Reports & S-Curve XLSX | `F211`, `P6BP`, `F24`, `F85`, `F47` | `PXO-07`, `PXO-35`, `PXO-36`, `PXO-47`..`PXO-61` | `P6-05`, `P6-06`, `P6-07`, `P6-08`, `P6-09` | `planned` |
-| **Wave 4: Agent CRUD & Interchange** | Transactional `solvarium-changes/1`, granular P6 CRUD MCP/CLI, Playbooks, one-click Connect AI Agents (`F173`), lossless Rust XER, coverage gate | `F173`, `F206`, `server/bridge` | `PXO-01`..`PXO-09`, `PXO-62`..`PXO-68` | `P6-10` | `planned` |
+| **Stage 0–3: Audit, Plan, PRD, Canvas** | 68-feature gap audit, plan, roadmap, formal PRD (`PXO-01`..`PXO-68`), 12 `/spec-to-canvas` boards | `F110`, `F209`, `F210`, `F211`, `F34`, `F77`, `F24`, `F85`, `F47`, `F173`, `P6BP` | All 68 | PR `#46` (`3d87f8b25`) | `done` |
+| **Wave 1: Rust P6 CPM** | Minute-level `WorkCalendar` + overnight shifts, Actual Dates OOS, Expected Finish, Multiple Float Paths, Suspend/Resume, WASM + `F110` | `F110` | `PXO-10`..`PXO-22`, `PXO-28`, `PXO-29` | PR `#47` (`fc26412fc`) | `done` |
+| **Wave 2B: Rust Leveling & Lossless XER** | Minute-level P6 resource leveling, `TT_Rsrc`, lossless `solvarium-xer` crate | `engine-rs/` | `PXO-01`, `PXO-19`, `PXO-37` | PR `#48` (`c15f0e457`) | `done` |
+| **Wave 2A: Baselines, Curves & Progress** | `F209` Baselines Manager, `F34` Update Progress / Apply Actuals, Progress Spotlight/Line, `F210` Curves & Financial Periods, `Schedule Comparison -> F36` | **`F209`**, **`F210`**, `F34`, `F77`, Gantt | `PXO-23`..`PXO-26`, `PXO-30`, `PXO-32`, `PXO-33`, `PXO-39`..`PXO-46` | PR `#49` (`9103cb32e`) | `done` |
+| **Wave 4: Agent CRUD & Playbooks** | Transactional `solvarium-changes/1`, 18 granular P6 CRUD MCP/CLI tools, 11 playbooks, one-click Connect AI Agents (`F173`), 21/21 coverage gate | `F173`, `server/bridge` | `PXO-62`..`PXO-68` | PR `#50` (`2ba34bdf0`) | `done` |
+| **Wave 3A: Filters, Health & Reports** | `F24` nested All/Any + `DD+3W` filters, `F85` Check Schedule click-to-filter Gantt, `F47` Starter P6 Reports Pack, `.rpt` importer, S-Curve & Earned Hours XLSX | `F24`, `F85`, `F47` | `PXO-07`, `PXO-49`, `PXO-55`, `PXO-61` | PR `#51` (`1a870f86d`) | `done` |
+| **Wave 3B: Global Change, Docked Panes, Gantt & Edits** | `F211` Global Change, `P6BP` Docked Bottom Panes (Trace Logic, Usage Profile, Usage Sheet), Gantt curtains/sight lines/line numbers/date-interval grouping/Auto-Schedule, Dissolve/Renumber/ACP/Wizards | **`F211`**, `P6BP`, Gantt | `PXO-20`, `PXO-35`, `PXO-36`, `PXO-48`, `PXO-50`, `PXO-51`, `PXO-53`, `PXO-54`, `PXO-56`..`PXO-58` | PR `#52` (`7c967aaf3`) | `done` |
+| **Deferred (Decision D5)** | Shared workspace enterprise dictionaries (`PXO-08`) & multi-project EPS hierarchy editor (`PXO-59`) | `F21`, `F75` | `PXO-08`, `PXO-59` | — | `deferred` |
 
 ---
 
 ## Milestone Checklists
 
-### Spekin-First Gate (Pre-Build)
+### Spekin-First Gate (Pre-Build — PR `#46`)
 - [x] Copy 68-feature gap audit to `docs/handoff/openxer-p6-gap-audit.md`
 - [x] Publish Stage 1 Planning docs (`openxer-p6-parity.plan.md`, `openxer-p6-parity.md`)
 - [x] Publish Stage 2 PRD (`openxer-p6-parity.prd.md`) passing `prd_status.mjs` and `test:prd-record`
 - [x] Publish Stage 3 `/spec-to-canvas` boards (`docs/design/p6-openxer-canvas/project/*.dc.html`, `canvas.json`, `canvas-states.json`)
-- [x] Pass tastestack slop-scan (0 errors), contrast checks (>= 4.5:1), `lint_boards.mjs` (0 fails), `render_boards.mjs` (0 errors/0 overflow), and Solvarium fast gates
 
-### Wave 1 — Rust P6 CPM Engine (`P6-01`)
-- [ ] `solvarium-p6-cpm` crate: minute-level `WorkCalendar` with overnight shifts (`CAL-1..10`)
-- [ ] Full P6 CPM in Rust: progress, Data Date, 9 constraints + secondary, `TT_LOE`/`TT_WBS`, `Actual Dates` OOS (`REL-8..9`)
-- [ ] Native `Use Expected Finish Dates` (`EXP-1..2`, `REL-10`) replacing 357-round `p6Alias.js` loop
-- [ ] `Suspend`/`Resume`, per-link driving flag & relationship free float, `Multiple Float Paths` (`FEAT-2`)
-- [ ] `solvarium-wasm` + `engineApi.js` door with `?engine=js` fallback
-- [ ] `F110` UI options + `Auto-Schedule` toggle + wire P6 `Tools > Schedule Comparison` -> `F36`
+### Wave 1 — Rust P6 CPM Engine (`P6-01`, PR `#47`)
+- [x] `solvarium-p6-cpm` crate: minute-level `WorkCalendar` with overnight shifts (`CAL-1..10`)
+- [x] Full P6 CPM in Rust: progress, Data Date, 9 constraints + secondary, `TT_LOE`/`TT_WBS`, `Actual Dates` OOS (`REL-8..9`)
+- [x] Native `Use Expected Finish Dates` (`EXP-1..2`, `REL-10`) replacing 357-round `p6Alias.js` loop
+- [x] `Suspend`/`Resume`, per-link driving flag & relationship free float, `Multiple Float Paths` (`FEAT-2`)
+- [x] `solvarium-wasm` + `engineApi.js` door with `?engine=js` fallback
+- [x] `F110` UI options + `Auto-Schedule` toggle
 
-### Wave 2 — Baselines, Progress & Curves (`P6-02`, `P6-03`, `P6-04`)
-- [ ] Register permanent screens `F209` (Baselines Manager) and `F210` (Resource Curves & Financial Periods)
-- [ ] Maintain/Assign Project + 3 User Baselines, selective `Update Baseline` with diff preview, multi-baseline EVM
-- [ ] `F34` `Update Progress` (to Data Date), `Apply Actuals` (`Auto Compute Actuals`), `Recalculate Assignment Costs`
-- [ ] Gantt `Progress Spotlight` shading & jagged `Progress Line` overlay
-- [ ] 21-point `RSRCCURVDATA` curve editor, Financial Period Calendars, `Store Period Performance` (`TASKFIN`/`TRSRCFIN`)
-- [ ] Assignment lag / `rate_source` / overtime factor + P6-exact minute-level leveling mode
+### Wave 2 — Baselines, Progress, Curves & Rust Leveling (`P6-02`..`P6-04`, PRs `#48` & `#49`)
+- [x] Register permanent screens `F209` (Baselines Manager) and `F210` (Resource Curves & Financial Periods)
+- [x] Maintain/Assign Project + 3 User Baselines, selective `Update Baseline` with diff preview, multi-baseline EVM
+- [x] `F34` `Update Progress` (to Data Date), `Apply Actuals` (`Auto Compute Actuals`), `Recalculate Assignment Costs`
+- [x] Gantt `Progress Spotlight` shading & jagged `Progress Line` overlay
+- [x] 21-point `RSRCCURVDATA` curve editor, Financial Period Calendars, `Store Period Performance` (`TASKFIN`/`TRSRCFIN`)
+- [x] Assignment lag / `rate_source` / overtime factor + P6-exact minute-level leveling mode + lossless `solvarium-xer` crate
+- [x] Wire P6 `Tools > Schedule Comparison` -> `F36`
 
-### Wave 3 — P6 Table, Gantt, Logic, Global Change & Reports (`P6-05`..`P6-09`)
-- [ ] Register permanent screen `F211` (Global Change): If All/Any -> Then/Else, dry-run diff, exception log
-- [ ] `P6BP` Docked Bottom Pane switcher: Activity Details | Trace Logic | Resource Usage Profile | Usage Spreadsheets
-- [ ] `F24` nested All/Any filter AST + relative date tokens (`DD`, `DD+3W`, `PS`, `PF`)
-- [ ] Weekly/monthly Group & Sort intervals, band page breaks, Gantt curtains, text attachments, sight lines, line numbers
-- [ ] Activity Critical Path 6 commands + `F85` Check Schedule click-to-filter Gantt
-- [ ] `Edit > Dissolve Activity`, `Renumber Activity IDs`, New Activity & New Resource Wizards
-- [ ] `F47` Starter P6 Reports Pack, `.rpt` importer, Batch Reports, S-Curve & Earned Hours XLSX
+### Wave 3 — P6 Table, Gantt, Logic, Global Change & Reports (`P6-05`..`P6-09`, PRs `#51` & `#52`)
+- [x] Register permanent screen `F211` (Global Change): If All/Any -> Then/Else, dry-run diff, exception log, atomic Commit/Undo
+- [x] `P6BP` Docked Bottom Pane switcher: Activity Details | Trace Logic | Resource Usage Profile | Usage Spreadsheets
+- [x] `F24` nested All/Any filter AST + relative date tokens (`DD`, `DD+3W`, `PS`, `PF`)
+- [x] Weekly/monthly Group & Sort intervals, band page breaks, Gantt curtains, text attachments, sight lines, line numbers
+- [x] Activity Critical Path commands + `F85` Check Schedule click-to-filter Gantt
+- [x] `Edit > Dissolve Activity`, `Renumber Activity IDs`, New Activity & New Resource Wizards
+- [x] `F47` Starter P6 Reports Pack, `.rpt` importer, Batch Reports, S-Curve & Earned Hours XLSX
 
-### Wave 4 — Agent P6 CRUD, Transactional Batches & Lossless XER (`P6-10`)
-- [ ] Transactional `solv.changes.apply` (`solvarium-changes/1`) with `--dry-run`, `meta` provenance, `--recalculate false`
-- [ ] Granular P6 CRUD `solv.*` MCP/CLI tools + `solv.playbook.list/get`
-- [ ] `F173` one-click "Connect AI Agents" config writer (backup + connection test)
-- [ ] Automated App-to-CLI/MCP coverage CI gate
-- [ ] Lossless Rust XER table store, Replace/Merge import modes, `Undo Last Import`
+### Wave 4 — Agent P6 CRUD, Transactional Batches & Coverage Gate (`P6-10`, PR `#50`)
+- [x] Transactional `solv.changes.apply` (`solvarium-changes/1`) with `--dry-run`, `meta` provenance, `--recalculate false`
+- [x] 18 granular P6 CRUD `solv.*` MCP/CLI tools + `solv.playbook.list/get` (11 playbooks)
+- [x] `F173` one-click "Connect AI Agents" config writer (backup + connection test)
+- [x] Automated App-to-CLI/MCP coverage CI gate (`test:bridge-catalog` 21/21 tools, 100%)
+
+### Remaining Partial / Deferred Follow-Ups (Post-Wave 4)
+- `deferred` (Decision D5): `PXO-08` (Shared workspace enterprise dictionaries), `PXO-59` (EPS hierarchy editor & multi-project side-by-side Activities view).
+- `partial` polish items: `PXO-03` (explicit Replace/Merge dictionary conflict modal), `PXO-04` (dedicated `File > Undo Last Import` menu item), `PXO-06` (multi-sheet P6 XLSX round-trip diff preview), `PXO-09` (multi-baseline `PROJECT` rows in XER export), `PXO-27` (Enterprise Step Templates window), `PXO-31` (5-tier effective-dated `RSRCRATE` editor), `PXO-34` (hierarchical `ACCOUNT` tree editor), `PXO-52` (independent-layout second editable Activities view).
