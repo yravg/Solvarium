@@ -172,17 +172,17 @@ export default function SimpleGanttTab({
 
       <div className="smw-gantt-split" data-feature="SMW08">
         <div className="smw-gantt-tbl">
-          <table className="smw-tbl">
+          <table className="smw-tbl smw-gantt-fixed">
             <thead>
               <tr>
-                <th style={{ width: 64 }}>{L.colId}</th>
+                <th style={{ width: 56 }}>{L.colId}</th>
                 <th>{L.colName}</th>
-                <th style={{ width: 52 }}>{L.colDur}</th>
-                <th style={{ width: 48 }}>{L.colPct}</th>
-                <th style={{ width: 82 }}>{L.colStart}</th>
-                <th style={{ width: 82 }}>{L.colFinish}</th>
-                <th style={{ width: 44 }}>{L.colTf}</th>
-                <th style={{ width: 88 }}>{L.colPreds}</th>
+                <th style={{ width: 44 }}>{L.colDur}</th>
+                <th style={{ width: 42 }}>{L.colPct}</th>
+                <th style={{ width: 96 }}>{L.colStart}</th>
+                <th style={{ width: 96 }}>{L.colFinish}</th>
+                <th style={{ width: 42 }}>{L.colTf}</th>
+                <th style={{ width: 64 }}>{L.colPreds}</th>
               </tr>
             </thead>
             <tbody>
@@ -221,13 +221,13 @@ export default function SimpleGanttTab({
                     onClick={(e) => toggleSelect(a.id, e)}
                   >
                     <td>{a.id}</td>
-                    <td onDoubleClick={() => startEdit(a, 'name')}>{renderCell('name', a.name)}</td>
+                    <td title={a.name} onDoubleClick={() => startEdit(a, 'name')}>{renderCell('name', a.name)}</td>
                     <td data-testid={'smw-dur-' + a.id} onDoubleClick={() => startEdit(a, 'dur')}>{renderCell('dur', `${a.dur || 0}d`)}</td>
                     <td data-testid={'smw-pct-' + a.id} onDoubleClick={() => startEdit(a, 'pct')}>{renderCell('pct', `${Number(a.pct || 0)}%`)}</td>
-                    <td>{fmtDay(startISO, s)}</td>
-                    <td>{fmtDay(startISO, f)}</td>
+                    <td data-testid={'smw-start-' + a.id}>{fmtDay(startISO, s)}</td>
+                    <td data-testid={'smw-finish-' + a.id}>{fmtDay(startISO, f)}</td>
                     <td>{`${tf}d`}</td>
-                    <td onDoubleClick={() => startEdit(a, 'preds')}>{renderCell('preds', predStr)}</td>
+                    <td title={predStr} onDoubleClick={() => startEdit(a, 'preds')}>{renderCell('preds', predStr)}</td>
                   </tr>
                 );
               })}

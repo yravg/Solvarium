@@ -30,12 +30,21 @@ const checkOverflow = async (label) => {
   ok(geo.sw <= geo.iw, `0 horizontal overflow (${label})`, geo);
 };
 
+const checkChatBounds = async (label) => {
+  const b = await page.evaluate(() => {
+    const el = document.querySelector('[data-testid="smw-chat-pane"]');
+    return el ? { sw: el.scrollWidth, cw: el.clientWidth, sl: el.scrollLeft } : null;
+  });
+  ok(b && b.sw <= b.cw && b.sl === 0, `Chat pane has 0 horizontal overflow & scrollLeft===0 (${label})`, b);
+};
+
 await page.goto(URL + '#tab=gantt', { waitUntil: 'load', timeout: 30000 });
 await page.waitForSelector('[data-testid="simple-switch-simple"]', { timeout: 25000 });
 await page.click('[data-testid="simple-switch-simple"]');
 await page.waitForSelector('[data-testid="simple-real"]', { timeout: 15000 });
 await page.waitForTimeout(400);
 await checkOverflow('initial simple');
+await checkChatBounds('initial simple');
 
 // 1. Switch to EPCI demo
 await page.click('[data-testid="smw-project-btn"]');
@@ -46,6 +55,14 @@ const projLabel = await page.textContent('[data-testid="smw-project-btn"]');
 ok(projLabel && projLabel.includes('North Star Offshore EPCI'), 'Switched to North Star Offshore EPCI demo', projLabel);
 const overText = await page.textContent('[data-testid="smw-health-over"]');
 ok(Number(overText) > 0, 'EPCI demo shows real resource overloads in Health strip', overText);
+const finishGeo = await page.evaluate(() => {
+  const cell = document.querySelector('[data-testid="smw-finish-A1010"]');
+  const pane = document.querySelector('.smw-gantt-tbl');
+  if (!cell || !pane) return null;
+  const cr = cell.getBoundingClientRect(), pr = pane.getBoundingClientRect();
+  return { txt: cell.textContent.trim(), sw: cell.scrollWidth, cw: cell.clientWidth, cRight: Math.round(cr.right), pRight: Math.round(pr.right) };
+});
+ok(finishGeo && /^\d{4}-\d{2}-\d{2}$/.test(finishGeo.txt) && finishGeo.sw <= finishGeo.cw + 1 && finishGeo.cRight <= finishGeo.pRight + 1, 'Simple Gantt Finish column shows unclipped YYYY-MM-DD date', finishGeo);
 await page.screenshot({ path: path.join(SHOTS, '01-epci-gantt.png') });
 
 // 2. Add Activity & inline-edit duration + Schedule F9
@@ -75,7 +92,17 @@ await page.waitForSelector('[data-testid="smw-res-histogram"]');
 ok(await page.locator('[data-testid="smw-res-histogram"]').isVisible(), 'Resources overload histogram visible');
 await page.click('[data-testid="smw-level-wasm-btn"]');
 await page.waitForSelector('[data-testid="smw-compare-tab"]', { timeout: 10000 });
-ok(await page.locator('[data-testid="simple-compare"]').isVisible(), 'Now <-> Levelled opened inline inside Simple Mode');
+const cmpCheck = await page.evaluate(() => {
+  const tbl = document.querySelector('[data-testid="smw-compare-table"]');
+  const apply = document.querySelector('[data-testid="simple-apply"]');
+  const kpi = document.querySelector('[data-testid="simple-compare-span"]');
+  return {
+    hasTable: !!tbl && tbl.querySelectorAll('tbody tr').length > 0,
+    applyStyled: !!apply && apply.classList.contains('smw-btn') && apply.classList.contains('pri'),
+    kpiStyled: !!kpi && kpi.classList.contains('smw-cmp-kpi'),
+  };
+});
+ok(cmpCheck.hasTable && cmpCheck.applyStyled && cmpCheck.kpiStyled, 'Now <-> Levelled renders styled KPI cards, Apply/Reject buttons & structured table', cmpCheck);
 await page.screenshot({ path: path.join(SHOTS, '02-now-vs-levelled.png') });
 
 await page.click('[data-testid="simple-apply"]');
@@ -90,6 +117,8 @@ await page.click('[data-testid="smw-tab-plus"]');
 await page.waitForSelector('[data-testid="smw-open-tab-checks"]');
 await page.click('[data-testid="smw-open-tab-checks"]');
 await page.waitForSelector('[data-testid="smw-checks-tab"]');
+const dcmaTitle1 = await page.textContent('[data-testid="smw-dcma-title-1"]').catch(() => '');
+ok(dcmaTitle1 && /missing logic/i.test(dcmaTitle1) && !dcmaTitle1.includes('dcma-'), 'DCMA-14 check titles are human-readable (no raw slug)', dcmaTitle1);
 await page.screenshot({ path: path.join(SHOTS, '03-dcma-checks.png') });
 const focusBtn = page.locator('[data-testid^="smw-dcma-focus-"]').first();
 if (await focusBtn.count()) {
@@ -125,6 +154,7 @@ ok(dl.suggestedFilename().endsWith('-executive-brief.html'), 'Downloaded real Ex
 // 6. Skedy offline playbook -> Proposal card -> Apply -> Undo
 await page.click('[data-testid="smw-pb-tia"]');
 await page.waitForSelector('[data-testid="smw-proposal-card"]', { timeout: 10000 });
+await checkChatBounds('after playbook click');
 await page.screenshot({ path: path.join(SHOTS, '06-skedy-playbook.png') });
 await page.click('[data-testid="smw-prop-apply"]');
 await page.waitForSelector('[data-testid="smw-prop-undo"]');

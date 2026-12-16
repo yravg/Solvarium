@@ -19,10 +19,12 @@ export function SimpleChecksTab({ health, onFocusActivities }) {
       </div>
       {scored.map((c) => {
         const ids = (c.ids || c.acts || c.items || []).map(x => (typeof x === 'string' ? x : x.id)).filter(Boolean);
+        const slug = String(c.id || c.name || '');
+        const friendly = c.title || c.label || L.dcmaSlugTitles[slug] || L.dcmaTitles[c.no] || slug;
         return (
-          <div key={c.no + '-' + (c.name || '')} className="smw-card" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '9px 12px' }}>
+          <div key={c.no + '-' + slug} className="smw-card" data-testid={'smw-dcma-row-' + c.no} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '9px 12px' }}>
             <div>
-              <b>{`#${c.no} ${c.name || c.label || c.id}`}</b>
+              <b data-testid={'smw-dcma-title-' + c.no}>{`#${c.no} ${friendly}`}</b>
               <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{c.detail || c.desc || String(c.limit || c.target || 'DCMA')}</div>
             </div>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
@@ -30,7 +32,7 @@ export function SimpleChecksTab({ health, onFocusActivities }) {
                 {`${c.value != null ? String(c.value) : (c.pct != null ? c.pct + '%' : '')} · ${String(c.status || 'info').toUpperCase()}`}
               </span>
               {ids.length > 0 ? (
-                <button type="button" className="smw-btn sm" data-testid={'smw-dcma-focus-' + c.no} onClick={() => onFocusActivities(ids, c.name || ('#' + c.no))}>
+                <button type="button" className="smw-btn sm" data-testid={'smw-dcma-focus-' + c.no} onClick={() => onFocusActivities(ids, friendly)}>
                   {`${ids.length} →`}
                 </button>
               ) : null}
