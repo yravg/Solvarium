@@ -57,6 +57,8 @@ pub struct Config {
     pub signup_invite: bool,
     /// `SCHEDMATE_ADMIN_EMAILS` split on `,` (raw items)
     pub admins: Vec<String>,
+    /// `SCHEDMATE_PRIVILEGED_EMAILS` split on `,` (Aside / bot accounts allowed non-demo project & library reads)
+    pub privileged: Vec<String>,
     /// `APP_NAME || 'Solvarium'`
     pub brand: String,
     /// `MAIL_PROVIDER`, `MAIL_API_KEY`, `MAIL_FROM` (`None` when unset)
@@ -83,6 +85,10 @@ impl Config {
             base_domain: var(env, "SCHEDMATE_BASE_DOMAIN").to_string(),
             signup_invite: var(env, "SCHEDMATE_SIGNUP") == "invite",
             admins: var(env, "SCHEDMATE_ADMIN_EMAILS")
+                .split(',')
+                .map(str::to_string)
+                .collect(),
+            privileged: var(env, "SCHEDMATE_PRIVILEGED_EMAILS")
                 .split(',')
                 .map(str::to_string)
                 .collect(),

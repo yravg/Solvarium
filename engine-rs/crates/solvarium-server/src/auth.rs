@@ -174,6 +174,7 @@ pub struct Auth {
     /// `signup === 'invite'`
     pub signup_invite: bool,
     admins: Vec<String>,
+    privileged: Vec<String>,
     /// `appUrl` of the links in mails
     pub app_url: String,
     /// `APP_NAME`, default `Solvarium`
@@ -200,6 +201,7 @@ impl Auth {
                 .map(|a| js::trim(a).to_lowercase())
                 .filter(|a| !a.is_empty())
                 .collect(),
+            privileged: Vec::new(),
             app_url: app_url.to_string(),
             brand: brand.to_string(),
             mailer,
@@ -212,9 +214,24 @@ impl Auth {
         crate::migrate::iso_from_ms((self.clock)() + plus_ms)
     }
 
+    /// Attaches `SCHEDMATE_PRIVILEGED_EMAILS` (Aside / bot accounts with non-demo project & library access).
+    pub fn with_privileged(mut self, list: &[String]) -> Self {
+        self.privileged = list
+            .iter()
+            .map(|a| js::trim(a).to_lowercase())
+            .filter(|a| !a.is_empty())
+            .collect();
+        self
+    }
+
     /// Is the e-mail an instance admin (`adminSet.has(e)`).
     pub fn is_admin(&self, e: &str) -> bool {
         self.admins.iter().any(|a| a == e)
+    }
+
+    /// Is the e-mail an instance admin or listed in `SCHEDMATE_PRIVILEGED_EMAILS`.
+    pub fn is_privileged(&self, e: &str) -> bool {
+        self.is_admin(e) || self.privileged.iter().any(|a| a == e)
     }
 
     fn may_join(&self, t: &Tx<'_>, e: &str) -> R<bool> {
@@ -672,13 +689,41 @@ impl Auth {
         ]))
     }
 
-    /// `orgsOf(user)`: every organisation of the user with role, plan and trial end, as a JSON array.
+    /// `orgsOf(user)`: every organisation of the user with role, plan, trial end and F205 `hidden` parts, as a JSON array.
     pub async fn orgs_of(&self, db: &Db, user: &User) -> R<String> {
         let q = format!(
-            r#"SELECT o.id, o.name, m.role, o.plan_tier AS plan, o.trial_ends_at AS "trialEndsAt" FROM members m JOIN accounts o ON o.id = m.account_id WHERE m.user_id = ? ORDER BY o.name{}"#,
+            r#"SELECT o.id, o.name, m.role, o.plan_tier AS plan, o.trial_ends_at AS "trialEndsAt", mh.hidden_json AS "_hiddenJson" FROM members m JOIN accounts o ON o.id = m.account_id LEFT JOIN member_hidden mh ON mh.account_id = m.account_id AND mh.user_id = m.user_id WHERE m.user_id = ? ORDER BY o.name{}"#,
             db.bin()
         );
-        Ok(array(&db.all(&q, vec![text(&user.id)]).await?))
+        let rows = db.all(&q, vec![text(&user.id)]).await?;
+        let items: Vec<String> = rows
+            .iter()
+            .map(|r| {
+                let role = r.text("role");
+                let raw = r.text("_hiddenJson");
+                let hidden: Vec<String> = if role == "viewer" && !raw.is_empty() {
+                    match serde_json::from_str::<Value>(&raw) {
+                        Ok(Value::Array(a)) => a
+                            .iter()
+                            .filter_map(|v| v.as_str().map(str::to_string))
+                            .collect(),
+                        _ => vec![],
+                    }
+                } else {
+                    vec![]
+                };
+                let mut pairs: Vec<(String, String)> = r
+                    .columns
+                    .iter()
+                    .zip(r.values.iter())
+                    .filter(|(c, _)| c.as_str() != "_hiddenJson")
+                    .map(|(c, v)| (c.clone(), v.json()))
+                    .collect();
+                pairs.push(("hidden".into(), serde_json::json!(hidden).to_string()));
+                js::object_raw(pairs)
+            })
+            .collect();
+        Ok(format!("[{}]", items.join(",")))
     }
 
     /// `roleIn(userId, orgId)` with the organisation already as `Number(orgId)`.

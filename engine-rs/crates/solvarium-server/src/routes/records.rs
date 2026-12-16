@@ -131,7 +131,7 @@ impl Caller {
             .clone()
             .ok_or_else(|| Fail::Internal("signed-in route without a user".into()))?;
         Ok(Caller {
-            admin: app.auth.is_admin(&user.email.to_lowercase()),
+            admin: app.auth.is_privileged(&user.email.to_lowercase()),
             user,
             org: org.to_string(),
             clock: app.clock,
@@ -401,6 +401,31 @@ impl Scope {
             }
         }
         Ok(claim.into_iter().all(|p| self.can(p)))
+    }
+    /// Cuts ungranted projects out of a parsed `project/index` `JsValue` (preserving stringified-JSON shape if stored as a string).
+    pub(crate) fn cut_index(&self, v: JsValue) -> JsValue {
+        let x = loose(&v);
+        let Some(xv @ JsValue::Obj(xo)) = x.as_ref().filter(|x| x.truthy()) else {
+            return v;
+        };
+        let Some(ps) = xv.get("projects").and_then(JsValue::as_arr) else {
+            return v;
+        };
+        if ps.iter().all(|p| self.can(p)) {
+            return v;
+        }
+        let mut cut = xo.clone();
+        jsvalue::set(
+            &mut cut,
+            "projects",
+            JsValue::Arr(ps.iter().filter(|p| self.can(p)).cloned().collect()),
+        );
+        let cut = JsValue::Obj(cut);
+        if matches!(v, JsValue::Str(_)) {
+            JsValue::Str(cut.stringify())
+        } else {
+            cut
+        }
     }
     /// `show(dbRow)`: the row with the hidden projects cut out of the index, or `None`.
     fn show(&self, r: Rec) -> R<Option<Rec>> {

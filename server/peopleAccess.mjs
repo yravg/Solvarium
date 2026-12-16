@@ -29,6 +29,8 @@ const KNOWN = new Set(PROVIDER_PRESETS.map(p => p.id));
 export const MSG = {
   owner: 'Only owners can manage access.',
   chatOff: 'AI chat is turned off for you in this organisation. Ask an owner (People & Access).',
+  exportOff: 'Export is turned off for you in this organisation. Ask an owner (People & Access).',
+  reportsOff: 'Reports are turned off for you in this organisation. Ask an owner (People & Access).',
   provider: "The provider '{provider}' is not enabled for you. Ask an owner (People & Access).",
   roleNoAi: 'A viewer or an approver cannot use AI chat.',
   member: 'This person is already in the organisation.',
@@ -219,12 +221,30 @@ export function createPeopleAccess({ db, auth, admins = [], now = () => Date.now
       return { file: { name: 'solvarium-access-log.csv', type: 'text/csv; charset=utf-8', bytes: lines.join('\r\n') + '\r\n' } };
     },
 
-    /** Before an AI route runs: null, or throws the 403 a member's AI access gives. Org as orgFor (?org, tenant, else first). */
+    /** Before an AI / report / export route runs: enforces member_hidden parts and per-member AI access. */
     async aiGate(path, req, user, body) {
-      if (!user || !AI_PATHS.includes(path)) return;
+      if (!user) return;
+      const orgHit = /^\/api\/orgs\/(\d{1,15})\/(export|reports\/(?:pdf|share))$/.exec(path);
+      if (orgHit && !isAdmin(user)) {
+        const role = await auth.roleIn(user.id, orgHit[1]);
+        if (role === 'viewer') {
+          const mh = await db.get('SELECT hidden_json FROM member_hidden WHERE account_id = ? AND user_id = ?', Number(orgHit[1]), user.id);
+          const hid = mh ? parseList(mh.hidden_json) : [];
+          if (orgHit[2] === 'export' && hid.includes('export')) throw new HttpError(403, MSG.exportOff);
+          if (orgHit[2].startsWith('reports/')) {
+            if (hid.includes('reports')) throw new HttpError(403, MSG.reportsOff, { code: 'hidden_part_denied' });
+            if (orgHit[2] === 'reports/pdf' && hid.includes('export')) throw new HttpError(403, MSG.exportOff, { code: 'hidden_part_denied' });
+          }
+        }
+        return;
+      }
+      const isAiRead = path.startsWith('/api/ai/');
+      if (!AI_PATHS.includes(path) && !isAiRead) return;
       const asked = new URL(req.url, 'http://x').searchParams.get('org') || req.tenant;
       const orgs = await auth.orgsOf(user), org = asked ? orgs.find(o => String(o.id) === String(asked)) : orgs[0];
-      if (!org || !AI_CHAT_ROLES.includes(org.role)) return; // the route answers (404 / ai_role_denied)
+      if (!org) return;
+      if (!isAdmin(user) && Array.isArray(org.hidden) && org.hidden.includes('ai')) throw new HttpError(403, MSG.chatOff, { code: 'ai_member_denied' });
+      if (!AI_PATHS.includes(path) || !AI_CHAT_ROLES.includes(org.role)) return; // the route answers (404 / ai_role_denied)
       const row = await db.get('SELECT ai_chat, providers_json FROM member_ai_access WHERE account_id = ? AND user_id = ?', Number(org.id), user.id);
       if (!row) return;
       if (Number(row.ai_chat) !== 1) throw new HttpError(403, MSG.chatOff, { code: 'ai_member_denied' });

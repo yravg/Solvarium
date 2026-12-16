@@ -1,6 +1,8 @@
 import { adminClient, DEFAULT_ROUTES } from '@yravg/extensions/access/client'; // EXT-009: Solvarium's adapter for the shared People & Access and Feedback inbox parts of yravg-extensions (pinned in package.json; guide docs/adopt-access-and-feedback.md there). Everything app-specific lives here: the organisation on every admin call, the session from the accounts database, labels, projects, the clipboard, the feedback rows of the Rust/Node API mapped to the shared inbox. The shared code is used as is (no fork). Screens stay F204 (Feedback inbox) and F205 (People & Access).
 import { STATUSES, summaryOf } from '@yravg/extensions/feedback/rules';
 import { bestEffort } from '../../util/safe.js';
+import { PROVIDER_PRESETS } from '../../agent/models.js';
+import { toggleProvider, lastSeen } from './peopleAccess.js';
 
 export const SOLV_ACCESS_LABELS = {
   admin: 'Admin (organisation owner): everything, every project, this screen',
@@ -12,7 +14,7 @@ const ACCESS = { owner: 'admin', editor: 'top', approver: 'top', viewer: 'member
 export function sessionFor(me, org) { // The shared status of a signed-in Solvarium account in one organisation ({enabled, local, role, user}).
   const user = me && me.user;
   if (!user) return { enabled: true, local: false, role: null, user: null };
-  const role = ACCESS[org && org.role] || 'member';
+  const role = me.admin ? 'admin' : (ACCESS[org && org.role] || 'member');
   return { enabled: true, local: false, role, user: { id: user.id, name: user.name || '', email: user.email, access: role } };
 }
 
@@ -132,8 +134,124 @@ export function localFeedbackApi({ read, write, now = () => new Date().toISOStri
 }
 
 const projectsOf = (d) => { const a = Array.isArray(d) ? d : Array.isArray(d && d.projects) ? d.projects : []; return a.filter(p => p && p.id != null).map(p => ({ id: String(p.id), label: String(p.name || p.label || p.id) })); };
+const LOG_EVENTS = ['sign-in', 'sign-in-failed', 'invite', 'role', 'deactivate', 'reactivate', 'remove', 'grant', 'revoke', 'ai-access', 'password'];
+const AI_ROLES = new Set(['owner', 'editor']);
+const PROVIDERS = PROVIDER_PRESETS.filter(p => p.id !== 'rules').map(p => ({ id: p.id, label: p.name || p.id }));
 
-export function solvariumAdapter({ me, org, local = null, fetchImpl = (...a) => globalThis.fetch(...a), storage = globalThis.localStorage }) { // The adapter object the shared panels take. `local` = {read, write}: no server, the inbox of this device (owner).
+export function peopleAiClient(f) {
+  const req = async (path, opts) => {
+    const r = await f(path, { credentials: 'same-origin', ...opts });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.detail || d.error || 'HTTP ' + r.status);
+    return d;
+  };
+  return {
+    list: () => req('/api/admin/people'),
+    setAi: (uid, body) => req('/api/admin/people/' + encodeURIComponent(uid) + '/ai', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+  };
+}
+
+export function accessLogClient(f, orgId) {
+  const qs = (o) => {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries(o)) if (v != null && v !== '') p.set(k, String(v));
+    const s = p.toString();
+    return s ? '?' + s : '';
+  };
+  return {
+    async list({ event = '', page = 1, limit = 50 } = {}) {
+      const r = await f('/api/admin/access-log' + qs({ event, page, limit }), { credentials: 'same-origin' });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.detail || d.error || 'HTTP ' + r.status);
+      return d;
+    },
+    exportUrl: (format = 'csv', event = '') => '/api/admin/access-log/export' + qs({ org: orgId, format, event }),
+  };
+}
+
+function makeExtraTabs(React, aiApi, logApi) {
+  if (!React) return [
+    { id: 'ai', label: 'AI access', render: () => null },
+    { id: 'csv', label: 'Access log (90d)', render: () => null },
+  ];
+  const h = React.createElement;
+  function MemberAiTab() {
+    const [people, setPeople] = React.useState([]);
+    const [err, setErr] = React.useState('');
+    const [msg, setMsg] = React.useState('');
+    const [busy, setBusy] = React.useState('');
+    const load = React.useCallback(() => {
+      setErr('');
+      aiApi.list().then(d => setPeople(d.people || []), e => setErr(String(e.message || e)));
+    }, []);
+    React.useEffect(() => { load(); }, [load]);
+    const save = (p, next) => {
+      setBusy(p.id); setErr(''); setMsg('');
+      aiApi.setAi(p.id, next).then(u => {
+        setPeople(list => list.map(x => (x.id === p.id ? u : x)));
+        setMsg('Saved AI access for ' + (p.name || p.email) + '.');
+      }, e => setErr(String(e.message || e))).finally(() => setBusy(''));
+    };
+    return h('div', { className: 'yx-list', 'data-testid': 'f205-ai-tab' },
+      h('div', { className: 'yx-bar' },
+        h('span', { className: 'yx-sub' }, 'Per-member AI chat and provider limits (empty selection = every org-allowed provider).'),
+        h('span', { className: 'yx-sp' }),
+        h('button', { type: 'button', className: 'yx-btn', 'data-testid': 'f205-ai-refresh', onClick: load }, 'Refresh')),
+      err ? h('div', { className: 'yx-err', role: 'alert', 'data-testid': 'f205-ai-err' }, err) : null,
+      msg ? h('div', { className: 'yx-msg', role: 'status', 'data-testid': 'f205-ai-msg' }, msg) : null,
+      h('table', { className: 'yx-table', 'data-testid': 'f205-ai-table' },
+        h('thead', null, h('tr', null, ['Person', 'Role', 'AI chat', 'Allowed providers'].map(c => h('th', { key: c }, c)))),
+        h('tbody', null, people.map(p => {
+          const canAi = AI_ROLES.has(p.role);
+          const ai = p.ai || { chat: canAi, providers: [] };
+          const allowedIds = PROVIDERS.map(x => x.id);
+          return h('tr', { key: p.id, 'data-testid': 'f205-ai-row-' + p.id },
+            h('td', null, h('b', null, p.name || p.email), h('div', { className: 'yx-sub' }, p.email)),
+            h('td', null, p.role),
+            h('td', null, canAi ? h('label', null, h('input', {
+              type: 'checkbox', 'data-testid': 'f205-ai-chat-' + p.id, checked: !!ai.chat, disabled: busy === p.id,
+              onChange: e => save(p, { chat: e.target.checked, providers: ai.providers || [] }),
+            }), ' ', ai.chat ? 'On' : 'Off') : h('span', { className: 'yx-sub' }, 'Read-only role (off)')),
+            h('td', null, canAi && ai.chat ? h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '8px' } },
+              PROVIDERS.map(pr => h('label', { key: pr.id, style: { fontSize: '12px' } }, h('input', {
+                type: 'checkbox', 'data-testid': 'f205-ai-prov-' + p.id + '-' + pr.id,
+                checked: (ai.providers || []).includes(pr.id), disabled: busy === p.id,
+                onChange: () => save(p, { chat: true, providers: toggleProvider(ai.providers || [], pr.id, allowedIds) }),
+              }), ' ', pr.label))) : h('span', { className: 'yx-sub' }, canAi ? 'Turn on AI chat to pick providers' : '—')));
+        }))));
+  }
+  function AccessLogCsvTab() {
+    const [event, setEvent] = React.useState('');
+    const [data, setData] = React.useState({ rows: [], total: 0, keepDays: 90 });
+    const [err, setErr] = React.useState('');
+    const load = React.useCallback(() => {
+      setErr('');
+      logApi.list({ event, limit: 100 }).then(d => setData(d), e => setErr(String(e.message || e)));
+    }, [event]);
+    React.useEffect(() => { load(); }, [load]);
+    return h('div', { className: 'yx-list', 'data-testid': 'f205-csv-tab' },
+      h('div', { className: 'yx-bar' },
+        h('select', { className: 'yx-input', 'aria-label': 'Event filter', 'data-testid': 'f205-log-event', value: event, onChange: e => setEvent(e.target.value) },
+          h('option', { value: '' }, 'All events'), LOG_EVENTS.map(ev => h('option', { key: ev, value: ev }, ev))),
+        h('button', { type: 'button', className: 'yx-btn', 'data-testid': 'f205-log-reload', onClick: load }, 'Refresh'),
+        h('span', { className: 'yx-sub' }, (data.keepDays || 90) + '-day retention · ' + (data.total || 0) + ' event(s)'),
+        h('span', { className: 'yx-sp' }),
+        h('a', { className: 'yx-btn primary', href: logApi.exportUrl('csv', event), download: 'solvarium-access-log.csv', 'data-testid': 'f205-log-csv' }, 'Export CSV'),
+        h('a', { className: 'yx-btn', href: logApi.exportUrl('json', event), download: 'solvarium-access-log.json', 'data-testid': 'f205-log-json' }, 'Export JSON')),
+      err ? h('div', { className: 'yx-err', role: 'alert', 'data-testid': 'f205-log-err' }, err) : null,
+      (data.rows || []).length ? h('table', { className: 'yx-table', 'data-testid': 'f205-log-table' },
+        h('thead', null, h('tr', null, ['When', 'Event', 'Actor', 'Target', 'Detail'].map(c => h('th', { key: c }, c)))),
+        h('tbody', null, data.rows.map(r => h('tr', { key: r.id },
+          h('td', null, lastSeen(r.at) || r.at), h('td', null, r.event), h('td', null, r.actor || '—'), h('td', null, r.email || '—'), h('td', null, r.detail || '')))))
+        : h('p', { className: 'yx-sub' }, 'No matching access-log events in the last 90 days.'));
+  }
+  return [
+    { id: 'ai', label: 'AI access', render: () => h(MemberAiTab) },
+    { id: 'csv', label: 'Access log (90d)', render: () => h(AccessLogCsvTab) },
+  ];
+}
+
+export function solvariumAdapter({ me, org, local = null, React = null, fetchImpl = (...a) => globalThis.fetch(...a), storage = globalThis.localStorage }) { // The adapter object the shared panels take. `local` = {read, write}: no server, the inbox of this device (owner).
   const session = local ? { enabled: false, local: true, role: 'owner', user: null } : sessionFor(me, org);
   const orgId = org ? org.id : null;
   const f = orgFetch(orgId, fetchImpl);
@@ -161,7 +279,9 @@ export function solvariumAdapter({ me, org, local = null, fetchImpl = (...a) => 
       return r.ok ? projectsOf((await r.json()).data) : [];
     },
     ai: null,
-    extraTabs: [],
+    peopleAiApi: local ? null : peopleAiClient(f),
+    accessLogApi: local ? null : accessLogClient(f, orgId),
+    extraTabs: local ? [] : makeExtraTabs(React, peopleAiClient(f), accessLogClient(f, orgId)),
     whoLabels: { local: 'This computer' },
     canTriage: st => !!st && (!st.enabled || st.role === 'admin' || st.role === 'owner'),
     feedback: {

@@ -47,6 +47,7 @@ import TrialExpired from './TrialBits.jsx';
 const ResumeAsk = React.lazy(() => import('./ResumeAsk.jsx')); // the start-up prompt: its chunk (and the Home strings it adds) loads only when the prompt shows
 const ResumeAskIfAny = ({ app }) => (app && app.state && app.state.resumeAsk ? <React.Suspense fallback={null}><ResumeAsk app={app} /></React.Suspense> : null);
 import { isFocusTab } from '../workspace/logic/focusTabs.js';
+import { useMemberHidden, activeProjectId, isPartHidden, isTabHidden } from '../workspace/logic/memberHidden.js';
 
 addStrings(deckStrings);
 
@@ -143,14 +144,14 @@ function ModelReadout({ c, onSetup, short, narrow }) {
 }
 
 // T-17-01: Settings behind the avatar. Language is its first section.
-function SettingsMenu({ app }) {
+function SettingsMenu({ app, hideAi }) {
   const [open, setOpen] = useState(false);
   const root = React.useRef(null), btn = React.useRef(null);
   React.useEffect(() => open ? dismissOn(document, (t) => !!(root.current && root.current.contains(t)), (why) => { setOpen(false); if (why === 'esc' && btn.current) btn.current.focus(); }) : undefined, [open]);
   return (
     <div ref={root} style={{ position: 'relative' }}>
       <button type="button" ref={btn} className="btn icon" data-testid="settings-toggle" title={tr('shell.settings')} aria-label={tr('shell.settings')} aria-expanded={open ? 'true' : 'false'} onClick={() => setOpen(o => !o)}><G n="gear" s={14} /></button>
-      {open ? <div className="export-menu" data-testid="settings-panel" style={{ width: 260, maxHeight: 'calc(100vh - 70px)', overflowY: 'auto' }}><div className="menu-hd">{tr('shell.settings')}</div><button type="button" className="export-item" data-testid="settings-open-page" onClick={() => { setOpen(false); openSettings(app, 'general'); }}>{tr('ws.set.all')}</button><SaveSettings app={app} /><LangSettings /><SheetAskSetting /><LearnedExport /><AccountSettings /><button type="button" className="export-item" data-testid="settings-aicap" onClick={() => { setOpen(false); openSettings(app, 'agents'); }}>{tr('ws.aic.nav')}</button><button type="button" className="export-item" data-testid="settings-agent-access" title={tr('ws.hdr.agent_access_tip')} onClick={() => { setOpen(false); app.wsOpen('F173'); }}>{tr('ws.hdr.agent_access')}</button><button type="button" className="export-item" data-testid="settings-team" title={tr('team.open_tip')} onClick={() => { setOpen(false); window.location.hash = '#tab=team'; }}>{tr('team.open')}</button><button type="button" className="export-item" data-testid="settings-help" onClick={() => { setOpen(false); openHelp('help'); }}>{tr('ws.hdr.help_in_menu')}</button></div> : null}
+      {open ? <div className="export-menu" data-testid="settings-panel" style={{ width: 260, maxHeight: 'calc(100vh - 70px)', overflowY: 'auto' }}><div className="menu-hd">{tr('shell.settings')}</div><button type="button" className="export-item" data-testid="settings-open-page" onClick={() => { setOpen(false); openSettings(app, 'general'); }}>{tr('ws.set.all')}</button><SaveSettings app={app} /><LangSettings /><SheetAskSetting /><LearnedExport /><AccountSettings />{hideAi ? null : <button type="button" className="export-item" data-testid="settings-aicap" onClick={() => { setOpen(false); openSettings(app, 'agents'); }}>{tr('ws.aic.nav')}</button>}{hideAi ? null : <button type="button" className="export-item" data-testid="settings-agent-access" title={tr('ws.hdr.agent_access_tip')} onClick={() => { setOpen(false); app.wsOpen('F173'); }}>{tr('ws.hdr.agent_access')}</button>}<button type="button" className="export-item" data-testid="settings-team" title={tr('team.open_tip')} onClick={() => { setOpen(false); window.location.hash = '#tab=team'; }}>{tr('team.open')}</button><button type="button" className="export-item" data-testid="settings-help" onClick={() => { setOpen(false); openHelp('help'); }}>{tr('ws.hdr.help_in_menu')}</button></div> : null}
     </div>
   );
 }
@@ -229,8 +230,12 @@ export default function Header({ v, pv, app }) {
   const width = useHeaderWidth();
   const narrow = modelChipNarrow(width);
   const ro = useViewOnly(); // F74 viewer mode: the controls that write or release the schedule are off
-  const tabMap = Object.fromEntries([...v.mainTabs, ...v.labTabs].map(t => [t.key, t]));
-  if (grouped) return <GroupedHeader v={v} pv={pv} app={app} ro={ro} tabMap={tabMap} width={width} narrow={narrow} />;
+  const hid = useMemberHidden(), pid = activeProjectId(app);
+  const hideAi = isPartHidden('ai', pid, hid), hideExport = isPartHidden('export', pid, hid);
+  const mainTabs = hid.length ? v.mainTabs.filter(t => !isTabHidden(t.key, pid, hid)) : v.mainTabs;
+  const labTabs = hid.length ? v.labTabs.filter(t => !isTabHidden(t.key, pid, hid)) : v.labTabs;
+  const tabMap = Object.fromEntries([...mainTabs, ...labTabs].map(t => [t.key, t]));
+  if (grouped) return <GroupedHeader v={v} pv={pv} app={app} ro={ro} tabMap={tabMap} width={width} narrow={narrow} hideAi={hideAi} hideExport={hideExport} />;
   return (
     <div className="gtop" data-nav="tabs">
       {v.anyMenuOpen ? <div className="menu-backdrop" onClick={v.onMenusClose} /> : null}
@@ -281,8 +286,8 @@ export default function Header({ v, pv, app }) {
             {v.twOpen ? <SearchSettings v={v} /> : null}
           </div>
           <div className="vrule" />
-          <button type="button" onClick={v.onShare} className="btn" data-testid="share-toggle" title={tr('shell.share_tip')}><G n="share" s={14} /><span className="hdr-lbl">{tr('shell.share')}</span></button>
-          <div style={{ position: 'relative' }}>
+          {hideExport ? null : <button type="button" onClick={v.onShare} className="btn" data-testid="share-toggle" title={tr('shell.share_tip')}><G n="share" s={14} /><span className="hdr-lbl">{tr('shell.share')}</span></button>}
+          {hideExport ? null : <div style={{ position: 'relative' }}>
             <button onClick={v.onExportToggle} title={viewOnlyTitle(ro, 'export') || tr('ws.a11y.export_tip')} disabled={ro} data-testid="export-toggle" className={'btn' + (v.exportOpen ? ' on' : '')}><G n="dl" s={14} /> Export</button>
             {v.exportOpen ? (
               <div className="export-menu" data-testid="export-menu">
@@ -291,24 +296,24 @@ export default function Header({ v, pv, app }) {
                 <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--ink-muted)', padding: '6px 10px 4px', lineHeight: 1.4 }}>Uses the schedule on screen: AIRL leveled or CPM (toggle next to Level). Day 0 = the start date in the KPI strip.</div>
               </div>
             ) : null}
-          </div>
+          </div>}
           <div style={{ position: 'relative' }}>
             <button onClick={v.onMoreToggle} title={tr('ws.a11y.more')} aria-label={tr('ws.a11y.more')} aria-expanded={v.moreOpen ? 'true' : 'false'} data-testid="more-toggle" className={'btn ghost' + (v.moreOpen ? ' on' : '')}><G n="more" s={14} /></button>
             {v.moreOpen ? <Menu items={v.moreItems} testid="more" /> : null}
           </div>
           <button type="button" onClick={() => openHelp('help')} className="btn ghost" data-testid="help-link" title={tr('help.help_link_title')}>{tr('help.help')}</button>
-          <ModelReadout c={v.agChat} onSetup={v.onAgOpenModels} narrow={narrow} />
-          <SettingsMenu app={app} />
+          {hideAi ? null : <ModelReadout c={v.agChat} onSetup={v.onAgOpenModels} narrow={narrow} />}
+          <SettingsMenu app={app} hideAi={hideAi} />
           <AccountMenu app={app} />
         </div>
         <div className="gt-rule" />
         <div className="gt-tabs" data-nav="tabs">
           {<>
-          {v.mainTabs.map((t, i) => <React.Fragment key={t.key}><button onClick={t.onClick} className="tab" aria-selected={t.on ? 'true' : 'false'}>{t.label}</button>{i === 0 ? <HeaderButtons app={app} v={v} /> : null}</React.Fragment>)}
-          <div style={{ position: 'relative' }}>
+          {mainTabs.map((t, i) => <React.Fragment key={t.key}><button onClick={t.onClick} className="tab" aria-selected={t.on ? 'true' : 'false'}>{t.label}</button>{i === 0 ? <HeaderButtons app={app} v={v} /> : null}</React.Fragment>)}
+          {labTabs.length ? <div style={{ position: 'relative' }}>
             <button onClick={v.onLabToggle} className="tab" aria-selected={v.labOn ? 'true' : 'false'} data-testid="lab-toggle" title="Simulate, How it works, Drag Lab, Validation">{v.labLabel} ▾</button>
-            {v.labOpen ? <Menu items={v.labTabs} testid="lab" left /> : null}
-          </div></>}
+            {v.labOpen ? <Menu items={labTabs} testid="lab" left /> : null}
+          </div> : null}</>}
           <div className="spacer" />
           {v.classText ? <span className="tag" title="Detected problem class">{v.classText}</span> : null}
           {pv && pv.activeCutoff ? null : <span className="gt-status">{v.engineStatus}</span>}
@@ -332,7 +337,7 @@ const projPill = (label, app) => {
   return ver && !name.includes(ver) ? name + ' · ' + ver : name;
 };
 
-function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow }) {
+function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExport }) {
   const P = usePanels();
   const curMode = MODES.find(mod => mod.id === currentMode());
   const BarComp = curMode && (typeof curMode.menuBar === 'function' ? curMode.menuBar : (curMode.menuBar === 'p6' ? P6Bar : null));
@@ -427,8 +432,8 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow }) {
             </div>
             {nextAsk ? <button type="button" className="btn next hdr-wide" data-testid="kpi-action" onClick={nk.action.onClick} title={tr('ws.rb.next_step')}>{nk.action.label} ▸</button> : null}
             <span className="hdr-sep" aria-hidden="true" />
-            <button type="button" onClick={v.onShare} className="btn" data-testid="share-toggle" title={tr('shell.share_tip')}><G n="share" s={14} /><span className="hdr-lbl">{tr('shell.share')}</span></button>
-            <div style={{ position: 'relative' }}>
+            {hideExport ? null : <button type="button" onClick={v.onShare} className="btn" data-testid="share-toggle" title={tr('shell.share_tip')}><G n="share" s={14} /><span className="hdr-lbl">{tr('shell.share')}</span></button>}
+            {hideExport ? null : <div style={{ position: 'relative' }}>
               <button onClick={v.onExportToggle} title={viewOnlyTitle(ro, 'export') || tr('ws.a11y.export_tip')} disabled={ro} data-testid="export-toggle" className={'btn icon' + (v.exportOpen ? ' on' : '')} aria-label={tr('ws.a11y.export')} aria-expanded={v.exportOpen ? 'true' : 'false'}><G n="dl" s={14} /></button>
               {v.exportOpen ? (
                 <div className="export-menu" data-testid="export-menu">
@@ -437,15 +442,15 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow }) {
                   <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--ink-muted)', padding: '6px 10px 4px', lineHeight: 1.4 }}>Uses the schedule on screen: AIRL leveled or CPM (toggle in the ribbon). Day 0 = the start date on the tab row.</div>
                 </div>
               ) : null}
-            </div>
+            </div>}
             <div style={{ position: 'relative' }}>
               <button onClick={v.onMoreToggle} title={tr('ws.a11y.more')} data-testid="more-toggle" className={'btn icon' + (v.moreOpen ? ' on' : '')} aria-label={tr('ws.a11y.more')} aria-expanded={v.moreOpen ? 'true' : 'false'}><G n="more" s={14} /></button>
               {v.moreOpen ? <Menu items={v.moreItems} testid="more" /> : null}
             </div>
             <button type="button" onClick={() => openHelp('help')} className="btn icon" data-testid="help-link" title={tr('help.help_link_title')} aria-label={tr('help.help')}><G n="help" s={14} /></button>
             <span className="hdr-sep" aria-hidden="true" />
-            <ModelReadout c={v.agChat} onSetup={v.onAgOpenModels} short narrow={narrow} />
-            <SettingsMenu app={app} />
+            {hideAi ? null : <ModelReadout c={v.agChat} onSetup={v.onAgOpenModels} short narrow={narrow} />}
+            <SettingsMenu app={app} hideAi={hideAi} />
           </div>
           <span className="hdr-sep" aria-hidden="true" />
           <AccountMenu app={app} />

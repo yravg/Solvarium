@@ -95,10 +95,57 @@ fn rows(t: &Tx<'_>, sql: &str, org: &SqlValue) -> R<JsValue> {
     ))
 }
 
-fn export(t: &Tx<'_>, user: &User, org: &SqlValue, clock: fn() -> i64) -> R<(String, Vec<u8>)> {
+fn export(
+    t: &Tx<'_>,
+    user: &User,
+    org: &SqlValue,
+    org_str: &str,
+    privileged: bool,
+    clock: fn() -> i64,
+) -> R<(String, Vec<u8>)> {
     let iso = || migrate::iso_from_ms(clock());
-    if Auth::role_in(t, &user.id, org)?.is_none() {
+    let Some(role) = Auth::role_in(t, &user.id, org)? else {
         return refuse(404, "Organisation not found.");
+    };
+    if role == "viewer" && !privileged {
+        if let Some(mh) = t.get(
+            "SELECT hidden_json FROM member_hidden WHERE account_id = ? AND user_id = ?",
+            &[org.clone(), text(&user.id)],
+        )? {
+            let hid_export = serde_json::from_str::<serde_json::Value>(&mh.text("hidden_json"))
+                .ok()
+                .and_then(|v| v.as_array().cloned())
+                .is_some_and(|a| a.iter().any(|x| x.as_str() == Some("export")));
+            if hid_export {
+                return refuse(
+                    403,
+                    "Export is turned off for you in this organisation. Ask an owner (People & Access).",
+                );
+            }
+        }
+    }
+    let caller = crate::routes::records::Caller {
+        user: user.clone(),
+        org: org_str.to_string(),
+        admin: privileged,
+        clock,
+    };
+    let sc = crate::routes::records::scope(t, &caller, &role)
+        .map_err(|e| E::Other(format!("{e:?}")))?;
+    let mut hidden_plan_ids: Vec<String> = Vec::new();
+    let mut hidden_proj_keys: Vec<String> = Vec::new();
+    if let Ok(ps) = crate::routes::records::projects(sc.idx.as_ref()) {
+        for p in ps {
+            if p.truthy() && !sc.can(p) {
+                if let Some(pid) = p.get("plan_id").filter(|v| **v != JsValue::Null) {
+                    hidden_plan_ids.push(crate::routes::records::str_of(Some(pid)));
+                }
+                hidden_proj_keys.push(crate::routes::records::str_of(p.get("id")));
+                if let Some(code) = p.get("code").filter(|v| v.truthy()) {
+                    hidden_proj_keys.push(crate::routes::records::str_of(Some(code)));
+                }
+            }
+        }
     }
     log(t, org, &user.id, "export", SqlValue::Null, &iso())?;
     let o = t.get(
@@ -146,16 +193,32 @@ fn export(t: &Tx<'_>, user: &User, org: &SqlValue, clock: fn() -> i64) -> R<(Str
         "SELECT u.email, u.name, m.role, m.created_at FROM members m JOIN users u ON u.id = m.user_id WHERE m.account_id = ? ORDER BY u.email{}",
         t.bin()
     );
-    for (file, sql) in [
-        ("members.json", members_sql.as_str()),
-        (
-            "invites.json",
-            "SELECT email, role, expires_at, accepted_at FROM invites WHERE account_id = ?",
-        ),
-        (
-            "plan-projects.json",
+    let plan_projects = JsValue::Arr(
+        t.all(
             "SELECT * FROM projects WHERE account_id = ?",
-        ),
+            std::slice::from_ref(org),
+        )?
+        .iter()
+        .filter(|r| {
+            let id = r.get("id").map_or_else(String::new, sql_string);
+            !hidden_plan_ids.contains(&id)
+        })
+        .map(JsValue::row)
+        .collect(),
+    );
+    files.push(("members.json".into(), rows(t, members_sql.as_str(), org)?.pretty().into_bytes()));
+    files.push((
+        "invites.json".into(),
+        rows(
+            t,
+            "SELECT email, role, expires_at, accepted_at FROM invites WHERE account_id = ?",
+            org,
+        )?
+        .pretty()
+        .into_bytes(),
+    ));
+    files.push(("plan-projects.json".into(), plan_projects.pretty().into_bytes()));
+    for (file, sql) in [
         (
             "archive-events.json",
             "SELECT * FROM archive_events WHERE account_id = ?",
@@ -192,11 +255,28 @@ fn export(t: &Tx<'_>, user: &User, org: &SqlValue, clock: fn() -> i64) -> R<(Str
         "SELECT * FROM records WHERE account_id = ? AND kind <> 'session'",
         std::slice::from_ref(org),
     )? {
+        let kind_s = r.get("kind").map_or_else(|| "undefined".into(), sql_string);
+        let id_s = r.get("id").map_or_else(|| "undefined".into(), sql_string);
+        if (kind_s == "version" || kind_s == "scenario")
+            && !sc
+                .can_cut(&id_s)
+                .map_err(|e| E::Other(format!("{e:?}")))?
+        {
+            continue;
+        }
+        if let Some(pv) = r.get("project").filter(|v| !matches!(v, SqlValue::Null))
+            && hidden_proj_keys.contains(&sql_string(pv))
+        {
+            continue;
+        }
         let col = |k: &str| r.get(k).map_or(JsValue::Null, JsValue::sql);
-        let data = match r.get("data") {
+        let mut data = match r.get("data") {
             None | Some(SqlValue::Null) => JsValue::Null, // JSON.parse(null) reads "null"
             Some(v) => jsvalue::parse(&sql_string(v)).map_err(|e| E::Other(e.to_string()))?,
         };
+        if kind_s == "project" && id_s == "index" {
+            data = sc.cut_index(data);
+        }
         let entry = JsValue::Obj(vec![
             ("id".into(), col("id")),
             ("project".into(), col("project")),
@@ -204,11 +284,7 @@ fn export(t: &Tx<'_>, user: &User, org: &SqlValue, clock: fn() -> i64) -> R<(Str
             ("updatedAt".into(), col("updated_at")),
             ("data".into(), data),
         ]);
-        let path = format!(
-            "records/{}/{}.json",
-            r.get("kind").map_or_else(|| "undefined".into(), sql_string),
-            safe(&r.get("id").map_or_else(|| "undefined".into(), sql_string))
-        );
+        let path = format!("records/{kind_s}/{}.json", safe(&id_s));
         let bytes = entry.pretty().into_bytes();
         match files.iter_mut().find(|(n, _)| *n == path) {
             Some(f) => f.1 = bytes,
@@ -308,8 +384,13 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
     let (org, clock) = (auth::num(&g(1)), app.clock);
     match port {
         Port::Export => {
+            let org_str = g(1);
+            let privileged = app.auth.is_privileged(&user.email.to_lowercase());
             // log, then the reads: on Node's db, one statement after another without a transaction
-            let (name, bytes) = app.db.call(move |t| export(t, &user, &org, clock)).await?;
+            let (name, bytes) = app
+                .db
+                .call(move |t| export(t, &user, &org, &org_str, privileged, clock))
+                .await?;
             Ok(file_reply(&name, "application/zip", &bytes))
         }
         _ => {

@@ -20,6 +20,7 @@ import { bestEffort } from '../../util/safe.js';
 import { tr } from '../../i18n/index.js';
 import { L } from './simpleLabels.js';
 import * as SM from '../../workspace/logic/simpleMode.js';
+import { useMemberHidden, activeProjectId, isPartHidden } from '../../workspace/logic/memberHidden.js';
 
 const F207Window = React.lazy(() => import('../../workspace/windows/F207Window.jsx'));
 
@@ -84,9 +85,12 @@ export default function SimpleWorkbench({ app, v }) {
     writeJson(prefsKey, { chatW, chatCollapsed, pinned: pinnedTabs });
   }, [prefsKey, chatW, chatCollapsed, pinnedTabs]);
 
+  const hid = useMemberHidden(), pid = activeProjectId(app);
+  const hideAi = isPartHidden('ai', pid, hid), hideRes = isPartHidden('resources', pid, hid), hideRep = isPartHidden('reports', pid, hid);
   const simple = SM.sanitize(app.state.simple);
-  const tabs = simple.tabs.length ? simple.tabs : SM.initial(true).tabs;
-  const activeId = simple.active || (tabs[0] ? tabs[0].id : 'gantt');
+  const allTabs = simple.tabs.length ? simple.tabs : SM.initial(true).tabs;
+  const tabs = allTabs.filter(t => !(hideRes && t.kind === 'res') && !(hideRep && t.kind === 'reports'));
+  const activeId = tabs.some(t => t.id === simple.active) ? simple.active : (tabs[0] ? tabs[0].id : 'gantt');
   const activeTab = tabs.find(t => t.id === activeId) || { id: 'new', kind: 'new' };
   const [showNewTab, setShowNewTab] = useState(false);
 
@@ -514,7 +518,7 @@ export default function SimpleWorkbench({ app, v }) {
       ) : null}
 
       <div className="smw-body">
-        <SimpleChatPane
+        {hideAi ? null : <SimpleChatPane
           width={chatW}
           collapsed={chatCollapsed}
           onToggleCollapse={() => setChatCollapsed(c => !c)}
@@ -530,7 +534,7 @@ export default function SimpleWorkbench({ app, v }) {
           onUndoProposal={handleUndoProposal}
           onPreviewDiff={(plan) => { app.simpleLevelPropose(plan.res, plan.now, app.span(plan.now)); setShowNewTab(false); bump(); }}
           onOpenSources={(ids, title) => setRefsPanel({ ids, title })}
-        />
+        />}
 
         <main className="smw-main">
           <div className="smw-tabs" role="tablist" data-testid="smw-tablist" data-feature="SMW30">

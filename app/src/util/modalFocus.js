@@ -25,16 +25,17 @@ export function installModalFocus(doc = typeof document !== 'undefined' ? docume
   let lastFocus = null;
   const onFocusIn = (e) => { if (!e.target.closest || !e.target.closest(DIALOG)) lastFocus = e.target; };
   const topModal = () => { let top = null; for (const d of open) if (d.isConnected && isModal(d)) top = d; return top; };
+  const focusIn = (d) => {
+    if (!isModal(d)) return;
+    const go = () => { if (!d.isConnected || !isModal(d) || d.contains(doc.activeElement)) return; const f = focusablesIn(d); (f[0] || (d.tabIndex >= 0 || d.hasAttribute('tabindex') ? d : null) || { focus() {} }).focus(); };
+    (doc.defaultView && doc.defaultView.requestAnimationFrame ? doc.defaultView.requestAnimationFrame(go) : go());
+  };
   const added = (d) => {
     if (open.has(d)) return;
     open.add(d);
     const a = doc.activeElement, prev = a && a !== doc.body && !d.contains(a) ? a : lastFocus; // autoFocus may already be inside the dialog
     if (prev && !d.contains(prev)) opener.set(d, prev);
-    if (isModal(d)) {
-      // wait one frame: React may still be mounting children or running autoFocus
-      const go = () => { if (!d.isConnected || d.contains(doc.activeElement)) return; const f = focusablesIn(d); (f[0] || (d.tabIndex >= 0 || d.hasAttribute('tabindex') ? d : null) || { focus() {} }).focus(); };
-      (doc.defaultView && doc.defaultView.requestAnimationFrame ? doc.defaultView.requestAnimationFrame(go) : go());
-    }
+    focusIn(d);
   };
   const removed = (d) => {
     if (!open.delete(d)) return;
@@ -45,7 +46,7 @@ export function installModalFocus(doc = typeof document !== 'undefined' ? docume
   const scan = (node, fn) => { if (node.nodeType !== 1) return; if (node.matches(DIALOG)) fn(node); node.querySelectorAll(DIALOG).forEach(fn); };
   const mo = new MutationObserver((list) => {
     for (const m of list) {
-      if (m.type === 'attributes') { const t = m.target; if (t.matches && t.matches(DIALOG)) added(t); continue; }
+      if (m.type === 'attributes') { const t = m.target; if (t.matches && t.matches(DIALOG)) { if (!open.has(t)) added(t); else focusIn(t); } else removed(t); continue; }
       m.removedNodes.forEach(n => scan(n, removed));
       m.addedNodes.forEach(n => scan(n, added));
     }

@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react';
 import { savedOrg } from './account.js';
 import { trialState } from '../workspace/logic/trial.js';
+import { setHiddenFromMe } from '../workspace/logic/memberHidden.js';
 
 export const ROLES = ['owner', 'editor', 'approver', 'viewer']; // FEAT-20: an approver reads and signs off, like a viewer for edits
 export const canEdit = (role) => role !== 'viewer' && role !== 'approver';
@@ -34,7 +35,7 @@ function load() {
   if (loaded || typeof fetch !== 'function') return;
   loaded = true;
   fetch('/api/auth/me', { credentials: 'same-origin' })
-    .then(r => (r.ok ? r.json() : null)).then(me => { if (me && me.user) { const id = savedOrg(globalThis.localStorage); setTrial(trialFromMe(me, id)); setRole(roleFromMe(me, id)); } })
+    .then(r => (r.ok ? r.json() : null)).then(me => { if (me && me.user) { const id = savedOrg(globalThis.localStorage); setTrial(trialFromMe(me, id)); setRole(roleFromMe(me, id)); setHiddenFromMe(me, id); } })
     .catch(() => {}); // no API here: stay 'owner'
 }
 

@@ -8,6 +8,7 @@ import { readdir, stat } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import path from 'node:path';
 import { P6_DIR } from './scripts/fixtures.mjs';
+import { timingSafeEqual } from 'node:crypto';
 import { isLocalRequest } from './localRequest.mjs';
 
 const LOCAL = new URL('./library.local.json', import.meta.url);
@@ -54,6 +55,23 @@ export function pickPath(kind, at) {
 
 // Only this computer may open a dialog on its screen or change its folder list: loopback peer, no proxy header, loopback Host.
 const isLocal = isLocalRequest;
+const privateIp = (ip) => {
+  const a = String(ip || '').trim().toLowerCase().replace(/^\[|\]$/g, '').replace(/^::ffff:/, '');
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(a)) { const [x, y] = a.split('.').map(Number); return x === 127 || x === 10 || (x === 172 && y >= 16 && y <= 31) || (x === 192 && y === 168); }
+  return a === '::1' || /^f[cd]/.test(a);
+};
+export function libraryReadAllowed(req, env = process.env) {
+  if (env.SCHEDMATE_ADMIN_TOKEN) {
+    const got = Buffer.from(String((req.headers && req.headers['x-schedmate-admin-token']) || '')), want = Buffer.from(env.SCHEDMATE_ADMIN_TOKEN);
+    return got.length === want.length && timingSafeEqual(got, want);
+  }
+  if (env.SCHEDMATE_FRONT_AUTH === 'accounts') return !!(req.headers && (req.headers['x-solv-admin'] === '1' || req.headers['x-solv-library'] === '1'));
+  if (env.SCHEDMATE_FRONT_AUTH === 'on') return true;
+  const xff = String((req.headers && req.headers['x-forwarded-for']) || '').split(',').map(s => s.trim()).filter(Boolean);
+  const peer = (req.socket && req.socket.remoteAddress) || '';
+  if (!xff.length) return env.SCHEDMATE_DIRECT_PRIVATE === '1' ? privateIp(peer) : (!peer || isLocal(req));
+  return privateIp(xff[xff.length - 1]) && (!peer || privateIp(peer));
+}
 const readJson = (req) => new Promise((ok) => { let b = ''; req.on('data', c => { b += c; if (b.length > 8192) req.destroy(); }); req.on('end', () => { try { ok(JSON.parse(b || '{}')); } catch { ok({}); } }); });
 
 // Categories are shared with the browser folder picker (src/projects/libraryCats.js).
@@ -100,11 +118,15 @@ function serve(req, res, next) {
   if (req.headers['sec-fetch-site'] === 'cross-site') { res.statusCode = 403; return res.end(); }
   const fail = (code, msg) => { res.statusCode = code; res.end(msg); };
   const json = (j) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(j)); };
+  const json_or_404 = (r) => { r.statusCode = 404; r.setHeader('Content-Type', 'application/json'); r.end(JSON.stringify({ error: 'folder library is off on this server' })); };
   if (url.pathname === '/api/library/pick' || url.pathname === '/api/library/folders') {
     if (req.method !== 'POST') return fail(405, '');
     if (!isLocal(req)) return fail(403, 'only from this computer');
     readJson(req).then(b => (url.pathname === '/api/library/pick' ? pickPath(b.kind, b.at) : addLibraryFolder(b.dir))).then(json, e => fail(500, e.message));
     return;
+  }
+  if (!libraryReadAllowed(req)) {
+    return json_or_404(res);
   }
   if (url.pathname === '/api/library') {
     listLibrary().then(json, e => fail(500, e.message));

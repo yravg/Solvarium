@@ -850,9 +850,10 @@ export function writeBackXER(xer, project, opts = {}) {
     // planned (target) dates: the engine export stamps the scheduled dates here, which would read back as a baseline. Write the planned dates the
     // import carried (a.tgtStart / a.tgtFinish; the source stamp when it still names the same day), else leave them blank.
     {
+      const ts = a.tgtStart != null ? a.tgtStart : a.blStart, tf = a.tgtFinish != null ? a.tgtFinish : a.blFinish;
       const dIdx = (v, fin) => { const d = parseP6Date(v); return d ? Math.round((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - day0) / 86400000) + (fin && d.getUTCHours() + d.getUTCMinutes() > 0 && !mile ? 1 : 0) : null; };
-      row.target_start_date = a.tgtStart == null ? '' : s && dIdx(s.target_start_date, false) === a.tgtStart ? s.target_start_date : p6Stamp(dayMs(a.tgtStart), shiftStart(k));
-      row.target_end_date = a.tgtFinish == null ? '' : s && dIdx(s.target_end_date, true) === a.tgtFinish ? s.target_end_date : !mile && a.tgtFinish > 0 ? p6Stamp(dayMs(a.tgtFinish - 1), shiftEnd(k)) : p6Stamp(dayMs(a.tgtFinish), shiftStart(k));
+      row.target_start_date = ts == null ? '' : s && dIdx(s.target_start_date, false) === ts ? s.target_start_date : p6Stamp(dayMs(ts), shiftStart(k));
+      row.target_end_date = tf == null ? '' : s && dIdx(s.target_end_date, true) === tf ? s.target_end_date : !mile && tf > 0 ? p6Stamp(dayMs(tf - 1), shiftEnd(k)) : p6Stamp(dayMs(tf), shiftStart(k));
     }
     row.act_start_date = row.act_end_date = '';
     if (st !== 'TK_NotStart') {

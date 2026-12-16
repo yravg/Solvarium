@@ -16,6 +16,7 @@ import { normalizeSettings } from '../analysis/gantt/settings.js';
 import { withPanes, paneKey } from '../analysis/gantt/diagrams.js';
 import { baselineOf as calcBaselineOf } from '../workspace/logic/calcBaseline.js';
 import { baselineOf as versionBaselineOf } from '../workspace/logic/versions.js';
+import { actStartDay } from '../util/finishDay.js';
 
 // the Critical card on a P6 view names P6's rule (state/spider.js p6Cpm): longest path, else total float <= the project's threshold in days of the project calendar
 const p6CritSub = (pv, pct) => { const o = pv.minuteAd.net.options, h = (pv.minuteAd.net.calMeta[o.projCal] || {}).hoursPerDay || 8;
@@ -61,7 +62,7 @@ export const dashboardActions = {
     let msRows, msLabel;
     if (ms.length) {
       msLabel = 'Milestones';
-      msRows = ms.map(a => ({ key: a.id, t: dS[a.id] ?? 0, name: a.name, date: sdv && spRow(a.id) ? spStart(a.id) : fmtD(dS[a.id] ?? 0), tf: sdv ? (tfDays(a.id) == null ? '—' : Math.round(tfDays(a.id) * 10) / 10 + 'd') : tfOf(a.id), tfColor: isCrit(a) ? '#C2410C' : '#6B6B6B', color: isCrit(a) ? '#C2410C' : '#3F76A6', onClick: () => this.setState({ tab: 'gantt', selection: a.id }) }))
+      msRows = ms.map(a => { const t = actStartDay(a, dS[a.id] ?? 0); return ({ key: a.id, t, name: a.name, date: sdv && spRow(a.id) ? spStart(a.id) : fmtD(t), tf: sdv ? (tfDays(a.id) == null ? '—' : Math.round(tfDays(a.id) * 10) / 10 + 'd') : tfOf(a.id), tfColor: isCrit(a) ? '#C2410C' : '#6B6B6B', color: isCrit(a) ? '#C2410C' : '#3F76A6', onClick: () => this.setState({ tab: 'gantt', selection: a.id }) }); })
         .sort((x, y) => x.t - y.t);
     } else {
       msLabel = 'WBS phases';

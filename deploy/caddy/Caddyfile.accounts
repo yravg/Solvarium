@@ -12,6 +12,7 @@
 {$SITE_ADDRESS} {
 	# only the gate answer may set it; a copy the visitor sent is dropped before anything else runs
 	request_header -X-Solv-Admin
+	request_header -X-Solv-Library
 
 	@api path_regexp ^/api/(auth|orgs|v1|triggers|challenge|ops|ai|openapi\.json|licence|webhooks|tenant|store|community|alerts|feedback|invites|recreate|extensions|client-link|skills|admin|page-agent)(/|$)
 	handle @api {
@@ -42,7 +43,7 @@
 	handle @appApi {
 		forward_auth api:33034 {
 			uri /api/auth/gate
-			copy_headers X-Solv-Admin
+			copy_headers X-Solv-Admin X-Solv-Library
 		}
 		reverse_proxy app:33033 {
 			lb_try_duration 20s
@@ -53,7 +54,7 @@
 	handle {
 		forward_auth api:33034 {
 			uri /api/auth/gate
-			copy_headers X-Solv-Admin
+			copy_headers X-Solv-Admin X-Solv-Library
 			@signedOut status 401
 			handle_response @signedOut {
 				# the * matcher is required: a bare "redir /login 302" reads /login as the matcher and 302 as the target.

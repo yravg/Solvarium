@@ -22,6 +22,7 @@ import { readTenant, saveTenant, ALERTS_FEATURE } from '../workspace/logic/tenan
 import { savedOrg } from '../projects/account.js';
 import { linkFilterText } from '../workspace/logic/ganttPanes.js';
 import { bindingsOf, comboOf, normCombo } from '../workspace/logic/bindingsCore.js';
+import { activeProjectId, isFeatureHidden } from '../workspace/logic/memberHidden.js';
 
 export const wsInitial = () => D.emptyWs();
 const store = () => (typeof localStorage !== 'undefined' ? localStorage : null);
@@ -40,8 +41,8 @@ export const wsWindowActions = {
   },
   wsRegister(desc) { this._wsExtra = [...(this._wsExtra || []).filter(d => d.id !== desc.id), desc]; },
   wsFeatures() {
-    const m = new Map();
-    for (const d of [...(this._wsFeatureList || []), ...(this._wsExtra || []), ...runtimeFeatures()]) m.set(d.id, d); // PLG-003: installed extensions' x: windows last
+    const m = new Map(), pid = activeProjectId(this);
+    for (const d of [...(this._wsFeatureList || []), ...(this._wsExtra || []), ...runtimeFeatures()]) if (!isFeatureHidden(d, pid)) m.set(d.id, d); // PLG-003: installed extensions' x: windows last
     if (this.tenantCfg().alerts === false) m.delete(ALERTS_FEATURE); // UI-004: Alerts appears only when the tenant enables it
     return [...m.values()];
   },
@@ -107,6 +108,7 @@ export const wsWindowActions = {
     const ws0 = (this.state && this.state.ws) || D.emptyWs(), route = paneRoute({ tab: this.state && this.state.tab, mode, feature: f, paneW: ws0.dock.home || D.DOCK_DEFAULT.home });
     if (route === 'pane') mode = 'dock-home';
     else if (route === 'float-note') { mode = 'float'; this.wsToast(tr('ws.hub.too_narrow', { name: f.name })); } // Q6: a window too wide for the pane
+    if (isFeatureHidden(f || id, activeProjectId(this))) { this.wsToast(tr('ws.w1.cannot_open', { name: f ? f.name : id, reason: 'Hidden by People & Access' })); return { ok: false, error: 'hidden feature' }; }
     if (!f) { this.wsToast(tr('ws.w1.unknown_feature', { id })); return { ok: false, error: 'unknown feature' }; }
     const g = canOpen(f, this.wsRole());
     if (!g.ok && !g.edition) { this.wsToast(tr('ws.w1.cannot_open', { name: f.name, reason: g.reason })); return { ok: false, error: g.reason }; }

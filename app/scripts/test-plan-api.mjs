@@ -6,7 +6,7 @@ import { createServer } from 'node:http';
 import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
-import { setPlan, auditLog, canPlanPreview, applyPlanPreview, PLAN_PREVIEW_MODES, OWNER_PLAN_PREVIEW_EMAILS } from '../../server/plans.mjs';
+import { setPlan, auditLog, canPlanPreview, applyPlanPreview, PLAN_PREVIEW_MODES, OWNER_PLAN_PREVIEW_SHA256 } from '../../server/plans.mjs';
 import { trialState } from '../src/workspace/logic/trial.js';
 import { openRemoteStorage } from '../src/projects/remoteStorage.js';
 import * as E from '../src/engine/engine.js';
@@ -205,9 +205,9 @@ try {
   ok((await call('PUT', '/api/admin/plans/bogus', { activeLimit: 1, archivesPerWeek: 1 }, admin)).status === 404, 'an unknown tier is refused (404)');
   await call('PUT', '/api/admin/plans/free', { activeLimit: 2, archivesPerWeek: 2 }, admin); // restore: the rest of this file assumes the seeded free plan
 
-  console.log('plan preview (owner email / SCHEDMATE_ADMIN_EMAILS)');
-  ok(OWNER_PLAN_PREVIEW_EMAILS.includes('owner@example.com'), 'the owner email is always allowed to preview plans');
-  ok(canPlanPreview('owner@example.com', []) && canPlanPreview('Admin@Example.com', ['admin@example.com']) && !canPlanPreview('ana@example.com', ['admin@example.com']), 'owner email and listed admins may preview; others may not');
+  console.log('plan preview (owner sha256 / SCHEDMATE_ADMIN_EMAILS)');
+  ok(OWNER_PLAN_PREVIEW_SHA256.length === 1 && /^[0-9a-f]{64}$/.test(OWNER_PLAN_PREVIEW_SHA256[0]), 'owner plan preview uses SHA-256 digest without plaintext personal email');
+  ok(canPlanPreview('preview-owner@example.com', [], ['preview-owner@example.com']) && canPlanPreview('Admin@Example.com', ['admin@example.com']) && !canPlanPreview('ana@example.com', ['admin@example.com']), 'owner digest, preview emails and listed admins may preview; others may not');
   ok((await call('POST', `/api/orgs/${org}/plan/preview`, { mode: 'expired' }, ana)).status === 404, 'a non-preview account gets 404 for plan preview');
   const adminMe0 = await call('GET', '/api/auth/me', null, admin);
   ok(adminMe0.status === 200 && adminMe0.body.planPreview === true, '/api/auth/me carries planPreview for an allowed email');

@@ -34,6 +34,7 @@ import { getQuick } from '../logic/quick.js';
 import { ProfileChip } from '../../views/SpiderBits.jsx';
 import { runtimeFeatures } from '../registry.js';
 import { placedAt, placementLabel } from '../../plugins/commands.js';
+import { getMemberHidden, useMemberHidden, activeProjectId, isGroupHidden, isTabHidden, isFeatureHidden } from '../logic/memberHidden.js';
 
 // The open group, the ribbon context and the toolbars the ribbon shows. Maintain (All toolbars) = the 20 P6-style toolbars first, then the Solvarium ones of every group.
 export function ribbonBars(app, m, tabs, rp) {
@@ -43,7 +44,11 @@ export function ribbonBars(app, m, tabs, rp) {
   const xs = gid === 'addins' ? runtimeFeatures().filter(f => f.ext && (f.ext.command || f.ext.window) && (f.placements || []).some(p => p.at === 'ribbon.group')) : placedAt(runtimeFeatures(), 'ribbon.group', { gid });
   const xbar = xs.length ? [{ id: 'x:' + gid, gid, c: { id: 'ext', label: tr('ws.rb.c_ext'), items: xs.map(f => ({ key: 'f:' + f.id, label: placementLabel(f, 'ribbon.group'), icon: 'fx', tip: f.name, act: { do: 'open', id: f.id }, testid: 'rb-x-' + f.id })) } }] : [];
   const mt = maintainOn(rp), own = toolbarBars(gid, ctx, tabs, mt), st = styleBars(gid, ctx, tabs, mt);
-  const bars = dedupeRibbonBars(own, st, xbar, rp, currentMode(), mt).map(b => ({ ...b, style: styleOf(b) }));
+  const hid = getMemberHidden(), pid = activeProjectId(app);
+  const keepIt = (it) => !hid.length || !((it.act && it.act.do === 'open' && isFeatureHidden(it.act.id, pid, hid)) || (it.act && it.act.tab && isTabHidden(it.act.tab, pid, hid)));
+  const bars = dedupeRibbonBars(own, st, xbar, rp, currentMode(), mt)
+    .map(b => (hid.length ? { ...b, style: styleOf(b), c: { ...b.c, items: (b.c.items || []).filter(keepIt) } } : { ...b, style: styleOf(b) }))
+    .filter(b => !hid.length || b.c.items.length > 0);
   return { gid, ctx, bars };
 }
 
@@ -87,7 +92,8 @@ export function GroupTabs({ app, v, tabs }) {
   const [width, setWidth] = React.useState(() => (typeof window === 'undefined' ? 1340 : window.innerWidth));
   React.useEffect(() => { const f = () => setWidth(window.innerWidth); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
   const focusOn = !!usePanels().get('header').focus;
-  const { shown, more } = HN.visibleGroups(width, focusedGroups(focusOn)), cur = ribbonGroup(app), open = app.state.menu;
+  const hid = useMemberHidden(), pid = activeProjectId(app);
+  const rawVis = HN.visibleGroups(width, focusedGroups(focusOn)), shown = hid.length ? rawVis.shown.filter(g => !isGroupHidden(g, pid, hid)) : rawVis.shown, more = hid.length ? rawVis.more.filter(g => !isGroupHidden(g, pid, hid)) : rawVis.more, cur = ribbonGroup(app), open = app.state.menu;
   const rp = useRibbonPref();
   // Guided review ends when the open screen is not one the Fuse strip leads to (palette, Project Window, a link ...)
   React.useEffect(() => { if (app.state.fuseMode && !fuseFlowTab(app.state.tab)) app.setState({ fuseMode: false }); }, [app.state.fuseMode, app.state.tab]);
@@ -122,7 +128,7 @@ export function GroupTabs({ app, v, tabs }) {
               {more.map(gid => (
                 <React.Fragment key={gid}>
                   <div className="menu-hd">{tr('ws.hdr.g_' + gid)}</div>
-                  {HN.GROUPS.find(x => x.id === gid).tabs.map(k => tabs[k] ? <button type="button" role="menuitem" key={k} className={'export-item grp-item' + (tabs[k].on ? ' on' : '')} data-testid={'hdr-item-' + k} onClick={tabs[k].onClick}><b>{tabs[k].label}</b><small>{tr('ws.hdr.h_' + k)}</small></button> : null)}
+                  {HN.GROUPS.find(x => x.id === gid).tabs.map(k => tabs[k] && !isTabHidden(k, pid, hid) ? <button type="button" role="menuitem" key={k} className={'export-item grp-item' + (tabs[k].on ? ' on' : '')} data-testid={'hdr-item-' + k} onClick={tabs[k].onClick}><b>{tabs[k].label}</b><small>{tr('ws.hdr.h_' + k)}</small></button> : null)}
                 </React.Fragment>
               ))}
             </div>

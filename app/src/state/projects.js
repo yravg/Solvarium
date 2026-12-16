@@ -206,7 +206,8 @@ export const projectActions = {
     try {
       // schedmateId: this project is known by its own ID from now on, never by proj_short_name (it changes every month)
       // WF-T04: the first version is dated by the file's data date (not today), so a later file attached as Update 2 sorts after it
-      const p = await this.projApi.createProject({ project, code: base, name: project.name && project.name !== name ? project.name : base, industry: kind + ' import', startDate: day0, schedmateId: newSchedmateId(), ...(dd ? { cutoff_date: dd } : {}) });
+      const title = (project.wbsRootName && project.wbsRootName.trim()) || (project.name && project.name !== name ? project.name : base);
+      const p = await this.projApi.createProject({ project, code: base, name: title, industry: kind + ' import', startDate: day0, schedmateId: newSchedmateId(), ...(dd ? { cutoff_date: dd } : {}) });
       if (this._custom === c) { c.proj = { id: p.id, cutoffId: p.cutoffs[0].id, code: p.code, label: p.cutoffs[0].label }; this.projApi.setSession(p.id, p.cutoffs[0].id); if (this.agentSessionRetag) this.agentSessionRetag('custom'); }
       this.projKeepP6Model(p.cutoffs[0].id, c, project, p.cutoffs[0].label);
       logAudit('save', { project: p.code, version: p.cutoffs[0].label, subject: name, message: 'new project from ' + kind + ' import', kind, activities: project.activities.length });
