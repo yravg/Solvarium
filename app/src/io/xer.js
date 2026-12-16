@@ -1002,20 +1002,35 @@ export function writeBackXER(xer, project, opts = {}) {
         const o = add(TR, r, 'taskrsrc_id', ++nt); Object.assign(o, { task_id: tk, rsrc_id: rk, proj_id: projRow.proj_id }); if (first[r.task_id + '|' + r.rsrc_id] === r.taskrsrc_id) M.taskrsrc[r.taskrsrc_id] = nt; trKeys.add(tk + '|' + rk);
       }
     }
+    const preserveAll = opts.preserveUnknown === true;
+    for (const [tname, keyCol] of [['TASK', 'task_code'], ['PROJECT', 'proj_short_name'], ['RSRC', 'rsrc_short_name'], ['CALENDAR', 'clndr_name'], ['PROJWBS', 'wbs_short_name']]) {
+      const st = src.tables[tname], dt = px.tables[tname];
+      if (!st || !dt) continue;
+      const extras = st.fields.filter(f => !dt.fields.includes(f));
+      if (!extras.length) continue;
+      const byKey = new Map();
+      st.rows.forEach((r) => { const k = r[keyCol]; if (k != null && k !== '' && !byKey.has(k)) byKey.set(k, r); });
+      for (const f of extras) field(dt, f);
+      dt.rows.forEach((r, idx) => {
+        const sr = byKey.get(r[keyCol]) || (idx < st.rows.length ? st.rows[idx] : null);
+        if (sr) for (const f of extras) if (sr[f] != null) r[f] = sr[f];
+      });
+    }
     const KEY = { task_id: 'task', pred_task_id: 'task', proj_id: 'proj', pred_proj_id: 'proj', wbs_id: 'wbs', rsrc_id: 'rsrc', clndr_id: 'clndr', taskrsrc_id: 'taskrsrc' };
     const UDF = { TASK: 'task', PROJECT: 'proj', PROJWBS: 'wbs', RSRC: 'rsrc', TASKRSRC: 'taskrsrc' };
     const udfKind = {}; for (const u of S('UDFTYPE')) udfKind[u.udf_type_id] = UDF[u.table_name || 'TASK'];
     const carried = [];
     for (const [name, t] of Object.entries(src.tables)) {
-      if (px.tables[name] || (name !== 'UDFVALUE' && t.fields.includes('fk_id'))) continue;
+      if (px.tables[name] || (!preserveAll && name !== 'UDFVALUE' && t.fields.includes('fk_id'))) continue;
       const rows = [];
       row: for (const r of t.rows) {
         const o = { ...r };
         for (const f of t.fields) {
-          const kind = f === 'fk_id' ? udfKind[r.udf_type_id] : KEY[f];
-          if (f === 'fk_id' && !kind) continue row;
+          const kind = f === 'fk_id' ? (name === 'UDFVALUE' ? udfKind[r.udf_type_id] : null) : KEY[f];
+          if (name === 'UDFVALUE' && f === 'fk_id' && !kind) continue row;
           if (!kind || r[f] === '' || r[f] == null) continue;
-          if ((o[f] = M[kind][r[f]]) == null) continue row;
+          if (M[kind][r[f]] != null) o[f] = M[kind][r[f]];
+          else if (!preserveAll) continue row;
         }
         rows.push(o);
       }

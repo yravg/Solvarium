@@ -123,7 +123,14 @@ pub fn solve_p6_cpm(
     let cal_of = |i: usize| -> &WorkCalendar {
         tasks
             .get(i)
-            .and_then(|t| cals.get(t.cal))
+            .and_then(|t| {
+                let cid = if t.task_type == TaskType::Rsrc {
+                    t.rsrc_cal.unwrap_or(t.cal)
+                } else {
+                    t.cal
+                };
+                cals.get(cid)
+            })
             .unwrap_or(&fallback_cal)
     };
     let lag_cal = |pi: usize, si: usize| -> &WorkCalendar {

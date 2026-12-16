@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 pub enum TaskType {
     #[default]
     Task,
+    Rsrc,
     Start,
     Finish,
     Loe,
@@ -158,6 +159,10 @@ pub struct P6Task {
     #[serde(default)]
     pub status: TaskStatus,
     pub cal: usize,
+    #[serde(rename = "rsrcCal", default)]
+    pub rsrc_cal: Option<usize>,
+    #[serde(default = "default_priority")]
+    pub priority: u8,
     pub dur: i64,
     #[serde(rename = "actStart", default)]
     pub act_start: Option<i64>,
@@ -333,4 +338,154 @@ pub struct P6Result {
     pub finish: Option<i64>,
     #[serde(rename = "lateFrom")]
     pub late_from: Option<i64>,
+}
+
+fn default_priority() -> u8 {
+    3
+}
+
+/// Leveling sort field.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum LevelSortField {
+    TotalFloat,
+    EarlyStart,
+    LateStart,
+    Priority,
+    ActivityId,
+    FreeFloat,
+    OriginalDuration,
+}
+
+/// Sort direction for leveling priorities.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum SortDir {
+    #[default]
+    Asc,
+    Desc,
+}
+
+/// Resource definition for minute-level P6 leveling.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ResourceDef {
+    pub id: String,
+    #[serde(default)]
+    pub name: String,
+    pub cal: usize,
+    #[serde(rename = "maxUnitsPerHour", default = "default_max_units")]
+    pub max_units_per_hour: f64,
+}
+
+fn default_max_units() -> f64 {
+    1.0
+}
+
+/// 21-point `RSRCCURVDATA` resource curve (`pct_usage_0..=20`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ResourceCurve {
+    pub id: String,
+    #[serde(default)]
+    pub name: String,
+    pub points: [f64; 21],
+}
+
+/// Resource assignment on an activity.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Assignment {
+    pub task: usize,
+    pub resource: usize,
+    #[serde(rename = "unitsPerHour", default = "default_max_units")]
+    pub units_per_hour: f64,
+    #[serde(rename = "budgetedUnits", default)]
+    pub budgeted_units: f64,
+    #[serde(rename = "remainingUnits", default)]
+    pub remaining_units: f64,
+    #[serde(default)]
+    pub curve: Option<usize>,
+    #[serde(default)]
+    pub lag: i64,
+}
+
+/// P6 Resource Leveling options (`LVL-1..6`).
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct LevelOptions {
+    #[serde(rename = "resourcesToLevel", default)]
+    pub resources_to_level: Vec<usize>,
+    #[serde(rename = "withinTotalFloat", default)]
+    pub within_total_float: bool,
+    #[serde(rename = "preserveEarlyLate", default)]
+    pub preserve_early_late: bool,
+    #[serde(rename = "sortCriteria", default)]
+    pub sort_criteria: Vec<(LevelSortField, SortDir)>,
+    #[serde(rename = "maxOverAllocPct", default)]
+    pub max_over_alloc_pct: f64,
+}
+
+/// Full JSON input for `level_p6_resources`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LevelInput {
+    pub net: P6NetInput,
+    #[serde(default)]
+    pub resources: Vec<ResourceDef>,
+    #[serde(default)]
+    pub curves: Vec<ResourceCurve>,
+    #[serde(default)]
+    pub assignments: Vec<Assignment>,
+    #[serde(rename = "levelOptions", default)]
+    pub level_options: LevelOptions,
+}
+
+/// One time-phased bucket from 21-point curve spreading.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CurveSpreadBucket {
+    pub from: i64,
+    pub to: i64,
+    pub units: f64,
+}
+
+/// One entry in the structured Leveling Log.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LevelLogEntry {
+    pub task: usize,
+    pub code: String,
+    #[serde(rename = "earlyStart")]
+    pub early_start: i64,
+    #[serde(rename = "leveledStart")]
+    pub leveled_start: i64,
+    #[serde(rename = "earlyFinish")]
+    pub early_finish: i64,
+    #[serde(rename = "leveledFinish")]
+    pub leveled_finish: i64,
+    #[serde(rename = "delayUnits")]
+    pub delay_units: i64,
+    pub reason: String,
+    #[serde(rename = "blockingResources")]
+    pub blocking_resources: Vec<usize>,
+}
+
+/// One unresolved resource overload interval.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct OverloadInterval {
+    pub resource: usize,
+    pub from: i64,
+    pub to: i64,
+    pub required: f64,
+    pub limit: f64,
+}
+
+/// Output of `level_p6_resources`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LevelResult {
+    pub ok: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+    pub cpm: P6Result,
+    #[serde(rename = "leveledES")]
+    pub leveled_es: Vec<Option<i64>>,
+    #[serde(rename = "leveledEF")]
+    pub leveled_ef: Vec<Option<i64>>,
+    #[serde(rename = "leveledFinish")]
+    pub leveled_finish: Option<i64>,
+    pub log: Vec<LevelLogEntry>,
+    pub overloads: Vec<OverloadInterval>,
+    pub spreads: Vec<Vec<CurveSpreadBucket>>,
 }
