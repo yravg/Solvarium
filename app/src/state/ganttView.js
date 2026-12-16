@@ -23,7 +23,7 @@ import { interruptGeometry, interruptItems, interruptionsAvailable, stageCheck }
 import { cancelledBar, branchCaption } from '../workspace/logic/ganttBranch.js';
 import { ruleFor, colorOf, fieldValue, groupSegments, labelText, tooltipText, rowHeightFor, labelBox } from '../analysis/gantt/colors.js';
 import { filterActivities, groupKeyOf, blockKeys, groupVisibility, openEndSets, OPEN_LABEL } from '../analysis/gantt/filters.js';
-import { bandTree, bandLabel, bandColor } from '../analysis/gantt/groupSort.js';
+import { bandTree, bandLabel, bandColor, dateIntervalBandTree } from '../analysis/gantt/groupSort.js';
 import { layColumns, layCellsOf, rollCells, activityRowPx, rowChrome } from '../workspace/p6bp/layouts.js';
 import { bandClickPatch } from '../workspace/shell/adapter.js';
 import { resourceGanttRows } from '../analysis/gantt/resourceRows.js';
@@ -409,10 +409,11 @@ export const ganttViewActions = {
         gtRows = sortCodes(gtActs.map(a => a.id), id => sortVal(byId.get(id)), gs.sortDir).map(id => actRow(byId.get(id)));
       } else if (view === 'act') {
         const build = () => {
-        if (useWbs) {
-          // group tree (Group and sort, analysis/gantt/groupSort.js): WBS paths nest by ' / ', the other structures are one level; the header sort orders each band
+        if (useWbs || gs.groupInterval === 'week' || gs.groupInterval === 'month') {
           const sortIn = gs.sortKey ? (l) => { const m = new Map(l.map(a => [a.id, a])); return sortCodes(l.map(a => a.id), id => sortVal(m.get(id)), gs.sortDir).map(id => m.get(id)); } : null;
-          const { nodes, order } = bandTree(p, gtActs, gs, a => groupKeyOf(gs.structure, a, blockOf), sortIn);
+          const { nodes, order } = (gs.groupInterval === 'week' || gs.groupInterval === 'month')
+            ? dateIntervalBandTree(gtActs, (a) => (dd.S[a.id] ?? 0), this.startUTC(), gs.groupInterval, gs, sortIn)
+            : bandTree(p, gtActs, gs, a => groupKeyOf(gs.structure, a, blockOf), sortIn);
           this._gtKeys = order;
           const emit = (key) => {
             const n = nodes.get(key), user = collapsed[key];
@@ -753,7 +754,7 @@ export const ganttViewActions = {
           onNudge: (dx) => { const cur = two ? paneR : paneW, max = two ? rightCols : tableW, w = Math.max(40, Math.round(cur + dx)); this.setState(s => ({ gantt: { ...(s.gantt || {}), paneW: w >= max ? null : w } })); },
         } : null,
         gtToggleMaterials: () => this.gtSet('showMaterials', !gs.showMaterials),
-        gtDd: ddl, gtSpotlight: gs.progressSpotlight ? (() => { const sp = spotlightActivities(p, bl, { startDay: p.dataDate | 0, endDay: (p.dataDate | 0) + (gt.spotlightDays || 5) }); return { x: Math.max(0, ((sp.startDay - range.from) * ppd)), w: Math.max(12, (sp.endDay - sp.startDay) * ppd), count: sp.ids.length }; })() : null, gtProgressLine: gs.progressLine ? progressLinePoints(p.activities, bl, p.dataDate | 0).map((pt, idx) => `${Math.max(0, Math.round((pt.xDay - range.from) * ppd))},${Math.round(idx * rowH + rowH / 2)}`).join(' ') : '', gtRootRow: lc.rootRow, gtPhaseText: phaseTextOf(p.ext), gtNotes: notes.map(n => ({ ...n, key: n.id })), gtPanels, gtAcwpRows: (gtPanels.find(q => q.key === 'acwp' && q.rows != null) || {}).rows ?? null, gtPaneCount: gtPanels.length, gtDiagrams: { panes: gs.panels, on: gs.diagrams !== false, spider: !!p.spiderSource, edit: (a, arg) => this.gtPaneEdit(!!p.spiderSource, a, arg) }, gtOnlyCount: revCmp ? revCmp.only.length : 0,
+        gtDd: ddl, gtCurtains: (gs.curtains || []).filter((c) => c.visible !== false).map((c) => ({ ...c, x: Math.max(0, (Number(c.startDay || 0) - range.from) * ppd), w: Math.max(12, Math.max(1, Number(c.endDay || 0) - Number(c.startDay || 0)) * ppd) })), gtTextAttachments: (gs.textAttachments || []).map((ta) => ({ ...ta, x: Math.max(0, (Number(ta.day || 0) - range.from) * ppd), y: Math.max(24, (Number(ta.rowIdx || 0)) * rowH + 6) })), gtSightLines: !!gs.sightLines, gtLineNumbers: !!gs.lineNumbers, gtAutoSchedule: gs.autoSchedule !== false, gtSpotlight: gs.progressSpotlight ? (() => { const sp = spotlightActivities(p, bl, { startDay: p.dataDate | 0, endDay: (p.dataDate | 0) + (gt.spotlightDays || 5) }); return { x: Math.max(0, ((sp.startDay - range.from) * ppd)), w: Math.max(12, (sp.endDay - sp.startDay) * ppd), count: sp.ids.length }; })() : null, gtProgressLine: gs.progressLine ? progressLinePoints(p.activities, bl, p.dataDate | 0).map((pt, idx) => `${Math.max(0, Math.round((pt.xDay - range.from) * ppd))},${Math.round(idx * rowH + rowH / 2)}`).join(' ') : '', gtRootRow: lc.rootRow, gtPhaseText: phaseTextOf(p.ext), gtNotes: notes.map(n => ({ ...n, key: n.id })), gtPanels, gtAcwpRows: (gtPanels.find(q => q.key === 'acwp' && q.rows != null) || {}).rows ?? null, gtPaneCount: gtPanels.length, gtDiagrams: { panes: gs.panels, on: gs.diagrams !== false, spider: !!p.spiderSource, edit: (a, arg) => this.gtPaneEdit(!!p.spiderSource, a, arg) }, gtOnlyCount: revCmp ? revCmp.only.length : 0,
         gtCaption: tr('ws.gt.cap_' + (dd.kind === 'cpm' ? 'cpm' : dd.kind === 'placing' ? 'placing' : dd.kind === 'search' ? 'search' : 'leveled')) + ' · ' + tr('ws.gt.cap_start', { d: this.fmtDate(0) }) + (md ? ' · ' + tr('nav.gantt_minute_dates') : '') + (sdv ? ' · ' + tr('spider.gantt_minute_dates') + ' · ' + this.calcStamp() : ' · ' + T(md ? 'cpmSrc.min' : 'cpmSrc.day')) + (gs.openFilter !== 'none' && openSets ? ' · ' + T('of.' + gs.openFilter) + ' ' + gtActs.length : '') + this.memo('gtBranch', [p, tr('ws.switch.counts')], () => branchCaption(p, tr)),
         gtFootLeft: view === 'tl'
           ? tr('ws.gt.foot_tl', { n: nAct, lane: tr('ws.gt.lane_' + tlLaneMode + '_n') }) + (gtTl && gtTl.hists.length ? ' · ' + tr('ws.gt.foot_tl_hist') : '')

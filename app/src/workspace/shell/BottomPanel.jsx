@@ -18,6 +18,8 @@ import * as PB from '../logic/problems.js';
 import * as I from '../logic/inspector.js';
 import { iconOf, tabKey } from '../p6bp/tabs.js';
 import PanelSwitch from './PanelSwitch.jsx';
+import BottomDockSwitcher from '../p6bp/BottomDockSwitcher.jsx';
+import { normalizeDockMode } from '../p6bp/dockPanes.js';
 import { chooserFor, saveGridColumns } from '../p6bp/catalogue.js';
 import Customize from '../p6bp/Customize.jsx';
 import ColumnChooser from '../p6bp/ColumnChooser.jsx';
@@ -68,6 +70,8 @@ function TabBadges({ id, pc, cnt }) {
 function Dock({ app, P, st, runs }) {
   const view = app.state.tab, mem = P.view('bottom', view);
   const panel = st.panel === 'classic' ? 'classic' : 'p6';
+  const p6Mode = normalizeDockMode(st.p6 && st.p6.mode);
+  const pickP6Mode = (nextMode) => P.patch('bottom', { open: true, panel: 'p6', p6: { ...st.p6, mode: normalizeDockMode(nextMode) } });
   const [live, setLive] = useState(null), [clip, setClip] = useState([]), [menu, setMenu] = useState(false), host = useRef(null), popEl = useRef(null), [popMax, setPopMax] = useState(0), [custom, setCustom] = useState(false);
   const [ctx, setCtx] = useState(null), [tabsDlg, setTabsDlg] = useState(false), [colsDlg, setColsDlg] = useState(null);
   // P6 Mode View > Bottom Layout Options (PM-030) asks for the Customize Activity Details dialog through the view bus; a request made before the dock mounted waits there
@@ -125,11 +129,12 @@ function Dock({ app, P, st, runs }) {
   const item = (k, go) => <button type="button" className="mi" role="menuitemradio" aria-checked={tab === k ? 'true' : 'false'} key={k} data-testid={(go ? 'bp-menu-go-' : 'bp-tab-') + k} title={tabTitle(k)} onClick={() => { setMenu(false); pickTab(k); }}><G n={glyph(k)} s={14} />{cap(k)}{badges(k)}</button>;
   const openCtx = (x, y) => setCtx({ x: Math.max(8, Math.min(x, window.innerWidth - 280)), y: Math.max(8, Math.min(y, window.innerHeight - 120)) });
   return (
-    <section className={'ws-bottom' + (st.max ? ' max' : '')} ref={host} style={st.max ? undefined : { height: live ? live.h : h }} data-testid="bp-panel" data-panel={panel} data-tab={tab} data-h={Math.round(live ? live.h : h)} aria-label={tr(panel === 'p6' ? 'ws.p6bp.panel' : 'ws.bp.title')}
+    <section className={'ws-bottom' + (st.max ? ' max' : '')} ref={host} style={st.max ? undefined : { height: live ? live.h : h }} data-testid="bp-panel" data-screen="P6BP" data-panel={panel} data-p6mode={p6Mode} data-tab={tab} data-h={Math.round(live ? live.h : h)} aria-label={tr(panel === 'p6' ? 'ws.p6bp.panel' : 'ws.bp.title')}
       onKeyDown={(e) => { if (e.key === 'F10' && e.shiftKey) { e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); openCtx(r.left + 16, r.top + 48); } }}>
       <div className="ws-bp-grip" onPointerDown={drag} role="separator" aria-orientation="horizontal" aria-label={tr('ws.bp.resize')} aria-description={tr('ws.bp.grip_hint')} data-testid="bp-grip" onDoubleClick={() => { const n = Math.abs(h - Math.round(hostH() / 2)) <= 18 && !st.max ? { max: true } : { max: false, h: Math.round(hostH() / 2) }; P.patch('bottom', n); if (n.h) P.patchView('bottom', view, { tab: classicTab, h: n.h }); }}>{live && live.snap ? <span className="snap" data-testid="bp-snap">{live.snap}%</span> : null}</div>
       <div className="ws-bp-sel" data-testid="bp-sel" title={a ? [a.id, a.name, a.dur + ' ' + I.bpUnit(app, app.unit()), f.start + ' → ' + f.finish, I.pctOf(a) + '% ' + tr('ws.bp.sel_complete'), tr('ws.bp.sel_pred', { n: cnt.pred }), tr('ws.bp.sel_succ', { n: cnt.succ }), tr('ws.bp.sel_res', { n: cnt.assign })].join(' · ') : undefined}>
         <PanelSwitch panel={panel} onPick={pickPanel} />
+        {panel === 'p6' ? <BottomDockSwitcher mode={p6Mode} onPick={pickP6Mode} onSplit={() => { if (app.wsOpen) app.wsOpen('F36'); }} /> : null}
         {a ? (
           <>
             <span className={'ws-bp-tag' + (f.critical ? ' c' : '')}>{f.critical ? tr('ws.bp.sel_crit') : tr('ws.bp.sel_tf', { v: f.tf })}</span>
@@ -182,7 +187,7 @@ function Dock({ app, P, st, runs }) {
           </div>
         ) : null}
       </div>
-      <div className="ws-bp-body" onContextMenu={panel === 'p6' ? (e) => { e.preventDefault(); openCtx(e.clientX, e.clientY); } : undefined}><LazyBody name={tr(panel === 'p6' ? 'ws.p6bp.panel' : 'ws.bp.title')}>{panel === 'classic' ? <ClassicBody app={app} tab={tab} runs={runs} /> : <BottomBody app={app} tab={tab} runs={runs} />}</LazyBody></div>
+      <div className="ws-bp-body" onContextMenu={panel === 'p6' ? (e) => { e.preventDefault(); openCtx(e.clientX, e.clientY); } : undefined}><LazyBody name={tr(panel === 'p6' ? 'ws.p6bp.panel' : 'ws.bp.title')}>{panel === 'classic' ? <ClassicBody app={app} tab={tab} runs={runs} /> : <BottomBody app={app} tab={tab} runs={runs} p6Mode={p6Mode} />}</LazyBody></div>
       {ctx && panel === 'p6' ? <PanelMenu dock={tab} x={ctx.x} y={ctx.y} onClose={() => setCtx(null)} onHide={() => { setCtx(null); P.patch('bottom', { open: false }); }} onCustomize={() => { setCtx(null); setTabsDlg(true); }} onColumns={() => { setCtx(null); let prefs = null; try { prefs = app.wsApi().prefs('P6BP'); } catch { prefs = null; } const spec = chooserFor(tab, prefs); if (spec) { setColsDlg(spec); return; } const exp = colsOf(tab); if (exp && prefs) setColsDlg({ gridId: 'expenses', pref: exp.pref, catalogue: exp.catalogue, selected: prefs.get(exp.pref, exp.defaults), defaults: exp.defaults }); }} /> : null}
       {tabsDlg ? <Customize display={st.p6.display} active={st.p6.display.includes(tab) ? tab : 'general'} onClose={() => setTabsDlg(false)} onApply={applyDisplay} /> : null}
       {colsDlg ? <ColumnChooser catalogue={colsDlg.catalogue} selected={colsDlg.selected} defaults={colsDlg.defaults} onClose={() => setColsDlg(null)} onApply={(ids) => { try { const prefs = app.wsApi().prefs('P6BP'); if (colsDlg.pref) prefs.set(colsDlg.pref, ids); else saveGridColumns(prefs, colsDlg.gridId, ids); } catch (e) { bestEffort('prefs not ready')(e); } setColsDlg(null); }} /> : null}

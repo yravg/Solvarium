@@ -80,7 +80,7 @@ export const P6_BARS = [
   ]],
   ['tools', 'schedule', 'Tools', [
     ['Timescaled Logic', 1, 'gv:tl', 'timescaled'], ['Schedule ...', 1, 'calc:cpm', 'schedule', 'action-schedule', 'F9'], ['Level Resources...', 1, 'calc:level', 'level', 'action-level'], ['Progress Spotlight', 1, null, 'spotlight'],
-    ['Progress Line', 1, null, 'progress-line'], ['Update Progress...', 1, 'f:F34', 'update-progress', 'action-update-progress'], ['Global Change...', 0, 'f:F26', 'global-change', 'action-global-change'], ['Apply Actuals...', 0, 'f:F34', 'apply-actuals'],
+    ['Progress Line', 1, null, 'progress-line'], ['Update Progress...', 1, 'f:F34', 'update-progress', 'action-update-progress'], ['Global Change...', 0, 'f:F211', 'global-change', 'action-global-change'], ['Apply Actuals...', 0, 'f:F34', 'apply-actuals'],
     ['Top Down Estimation...', 0, 'f:F210', 'top-down'], ['Disable Auto-Reorganize', 1, null, 'reorganize'], ['Summarize', 0, null, 'summarize'], ['Job Services...', 0, null, 'job-services'],
     ['Store Period Performance', 0, 'f:F34', 'period-closeout', 'action-store-period'], ['Monitor Thresholds...', 0, 'f:F52', 'monitor'], ['Check Project Integrity...', 0, 'sub:assurance:quality', 'integrity', 'check-quality'],
     ['Recalculate Assignment Costs', 0, 'calc:costs', 'recalc-costs', 'action-assignment-costs'], ['Issue Navigator...', 0, 'f:F76', 'issue-nav', 'action-issue-navigator'], ['Timesheets', 1, null, 'timesheets'],

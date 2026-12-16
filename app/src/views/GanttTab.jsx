@@ -10,7 +10,10 @@ import TimelineView from './TimelineView.jsx';
 let crit = null, critLoading = null;
 export const loadCrit = () => critLoading || (critLoading = import('./GanttCrit.jsx').then(m => { crit = m; }, () => { critLoading = null; }));
 
-import { tr, isRtl, useLocale } from '../i18n/index.js';
+import { tr, addStrings, isRtl, useLocale } from '../i18n/index.js';
+import w3b from '../i18n/ws/p6Wave3b.js';
+
+addStrings(w3b);
 import { G } from '../workspace/shell/glyphs.jsx';
 import { Select, Input, Tabs, StatusPill } from '../design/ui';
 import './GanttTab.css';
@@ -32,6 +35,7 @@ import { PlayBar, GanttSCurve } from './GanttPlay.jsx';
 import GanttInteract from './GanttInteract.jsx';
 import GanttColChooser from './GanttColChooser.jsx';
 import GroupSortDialog from './GroupSortDialog.jsx';
+import EditDialogs from '../workspace/p6mode/EditDialogs.jsx';
 const GanttSelectFields = React.lazy(() => import('./GanttSelectFields.jsx')); // the Select fields pane loads when it opens (bundle plan step 5)
 import GanttViewLens from './GanttViewLens.jsx';
 import { DiagramsMenu, DiagramPanes, PaneStrip } from './GanttDiagrams.jsx';
@@ -419,6 +423,10 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
           {v.gtTlMode ? <button type="button" className={'btn' + (v.gtLinksOn ? ' on' : '')} onClick={v.gtLinksToggle}>{v.gtLinksLabel}</button> : null}
           {v.gtP6Toggle && v.gtActMode ? <button type="button" className={'btn' + (v.gtP6Toggle.on ? ' on' : '')} data-testid="gantt-p6-toggle" aria-pressed={v.gtP6Toggle.on} onClick={v.gtP6Toggle.onClick} title={v.gtP6Toggle.title}>{v.gtP6Toggle.label}</button> : null}
           {v.gtActMode ? tg('remgrid', !!gs.remainGrid, tr('ws.p6bp162.toggle'), tr('ws.p6bp162.toggle_t'), () => app.gtSet('remainGrid', !gs.remainGrid)) : null}
+          {v.gtActMode ? tg('sightlines', !!gs.sightLines, tr('ws.w3b.sight_lines'), tr('ws.w3b.sight_lines_t'), () => app.gtSet('sightLines', !gs.sightLines)) : null}
+          {v.gtActMode ? tg('linenums', !!gs.lineNumbers, tr('ws.w3b.line_nums'), tr('ws.w3b.line_nums_t'), () => app.gtSet('lineNumbers', !gs.lineNumbers)) : null}
+          {v.gtActMode ? tg('autosched', gs.autoSchedule !== false, tr(gs.autoSchedule !== false ? 'ws.w3b.auto_on' : 'ws.w3b.auto_off'), tr('ws.w3b.auto_t'), () => app.gtSet('autoSchedule', gs.autoSchedule === false)) : null}
+          {v.gtActMode ? <button type="button" className={'btn' + ((gs.curtains || []).length ? ' on' : '')} data-testid="gt-curtain-add" data-feature="PXO50" onClick={() => { const cur = Array.isArray(gs.curtains) ? gs.curtains : []; if (cur.length) app.gtSet('curtains', []); else app.gtSet('curtains', [{ id: 'curt-1', label: tr('ws.w3b.curtain_default'), startDay: Math.max(0, Number(app.project && app.project.dataDate) || 5), endDay: Math.max(5, (Number(app.project && app.project.dataDate) || 5) + 5), visible: true }]); }}>{tr('ws.w3b.curtains', { n: (gs.curtains || []).length })}</button> : null}
           {v.gtActMode && v.gtIntr ? (
             <><span aria-hidden="true" className="gt-opts-lbl">{v.gtIntr.label}</span>
             <div className="seg" role="group" data-testid="gt-intr" aria-label={v.gtIntr.label} title={v.gtIntr.off ? v.gtIntr.reason : v.gtIntr.label}>
@@ -469,6 +477,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', padding: '6px 12px 8px' }}>
       {!inFocus && toolSlot ? createPortal(tool, toolSlot) : tool}
       {app.state.gtGroupDlg ? <GroupSortDialog app={app} /> : null}
+      <EditDialogs app={app} />
       {fieldsDlg ? <React.Suspense fallback={null}><GanttSelectFields app={app} at={fieldsDlg.at} onClose={() => setFieldsDlg(null)} /></React.Suspense> : null}
       {optsOpen ? createPortal(<div className="gt-opts-pop" role="dialog" data-testid="gantt-opts-pop" aria-label={tr('ws.rb.c_gtopts')} style={optsPos()}>{opts}</div>, document.body) : null}
       {v.gtActMode ? <PaneStrip v={v} app={app} /> : null}
@@ -805,6 +814,40 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
             {v.gtDd ? (
               <div style={{ position: 'absolute', left: v.gtTableW, top: 0, bottom: 0, width: v.gtChartW, zIndex: 13, pointerEvents: 'none' }}>
                 <div data-testid="gantt-dd-line" style={{ position: 'absolute', left: v.gtDd.x, top: 24, bottom: 0, width: 0, borderLeft: '1.5px ' + (v.gtDd.dash ? 'dashed ' : 'solid ') + (v.gtDd.color || '#C2410C'), opacity: 0.8 }} />
+              </div>
+            ) : null}
+
+            {v.gtCurtains && v.gtCurtains.length ? (
+              <div style={{ position: 'absolute', left: v.gtTableW, top: 0, bottom: 0, width: v.gtChartW, zIndex: 11, pointerEvents: 'none' }}>
+                {v.gtCurtains.map((c) => (
+                  <div key={c.id} data-testid="gantt-curtain" data-feature="PXO50" style={{ position: 'absolute', left: c.x, top: 24, bottom: 0, width: c.w, background: 'var(--accent-soft)', borderLeft: '1.5px dashed var(--accent)', borderRight: '1.5px dashed var(--accent)', opacity: 0.45 }}>
+                    <span style={{ position: 'absolute', top: 4, left: 4, fontSize: 'var(--fs-xs, 0.75rem)', color: 'var(--accent-2)', fontWeight: 600, whiteSpace: 'nowrap' }}>{c.label}</span>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+
+            {v.gtSightLines && v.gtActMode ? (
+              <div data-testid="gantt-sight-lines" data-feature="PXO50" style={{ position: 'absolute', left: 0, top: v.gtLinksTop, right: 0, height: Math.max(40, v.gtLinksH), zIndex: 11, pointerEvents: 'none' }}>
+                {Array.from({ length: Math.ceil(Math.max(1, rows.length) / 5) }, (_, k) => (
+                  <div key={k} style={{ position: 'absolute', left: 0, right: 0, top: (k + 1) * 5 * (v.gtRowH || 28), borderTop: '1px dashed var(--line-2)', opacity: 0.7 }} />
+                ))}
+              </div>
+            ) : null}
+
+            {v.gtLineNumbers && v.gtActMode ? (
+              <div data-testid="gantt-line-numbers" data-feature="PXO50" style={{ position: 'absolute', left: 2, top: v.gtLinksTop, width: 26, zIndex: 18, pointerEvents: 'none' }}>
+                {rows.slice(0, 80).map((r, idx) => (
+                  <div key={r.key || idx} style={{ height: v.gtRowH || 28, lineHeight: (v.gtRowH || 28) + 'px', fontFamily: mono, fontSize: 'var(--fs-xs, 0.75rem)', color: 'var(--muted)', textAlign: 'right', paddingRight: 4 }}>#{idx + 1}</div>
+                ))}
+              </div>
+            ) : null}
+
+            {v.gtTextAttachments && v.gtTextAttachments.length && v.gtActMode ? (
+              <div style={{ position: 'absolute', left: v.gtTableW, top: v.gtLinksTop, width: v.gtChartW, height: 0, zIndex: 17, pointerEvents: 'none' }}>
+                {v.gtTextAttachments.map((ta) => (
+                  <div key={ta.id} data-testid="gantt-text-attach" data-feature="PXO50" style={{ position: 'absolute', left: ta.x, top: ta.y, padding: '2px 6px', fontSize: 'var(--fs-xs, 0.75rem)', background: 'var(--panel)', border: '1px solid var(--accent)', color: 'var(--text)', borderRadius: 4, whiteSpace: 'nowrap' }}>{ta.text}</div>
+                ))}
               </div>
             ) : null}
 

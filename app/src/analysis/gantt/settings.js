@@ -59,7 +59,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // hierarchy and filters (SPG-22..25)
   expandLevel: null, hideFrom: null, hideUpTo: null, phaseComments: false, structure: 'wbs',
   // Group and sort (P6): band text, to level, alphabetical bands, empty bands, indent, band totals, summaries only, P6 band colours, sort inside bands
-  groupShow: 'name', groupToLevel: null, groupAlpha: false, groupHideEmpty: true, groupIndent: true, groupNoIndent: [], groupTotals: true, summariesOnly: false, bandColors: false, bandPalette: 'p6',
+  groupShow: 'name', groupToLevel: null, groupAlpha: false, groupHideEmpty: true, groupIndent: true, groupNoIndent: [], groupTotals: true, summariesOnly: false, bandColors: false, bandPalette: 'p6', groupInterval: 'none', groupPageBreak: false,
+  curtains: [], textAttachments: [], sightLines: false, lineNumbers: false, autoSchedule: true,
   openFilter: 'none', filterRes: '', invertFilter: false, selMode: 'all',
   // diagrams (SPG-27/28/29)
   panels: [], diagrams: null, highlightOver: true, panelH: 84, panelHs: {}, panelColors: {}, histMode: 'units', histBucket: 'day', histAvail: true, histCentre: false, panelRes: '', panelMat: '', panelField: '',
@@ -109,6 +110,13 @@ export function normalizeSettings(s) {
   o.expandLevel = o.expandLevel == null || o.expandLevel === '' ? null : num(o.expandLevel, 0, 12, null);
   o.hideFrom = o.hideFrom == null || o.hideFrom === '' ? null : num(o.hideFrom, 1, 12, null);
   o.groupShow = oneOf(o.groupShow, ['name', 'code', 'both'], D.groupShow);
+  o.groupInterval = oneOf(o.groupInterval, ['none', 'week', 'month'], D.groupInterval);
+  o.groupPageBreak = !!o.groupPageBreak;
+  o.curtains = Array.isArray(o.curtains) ? o.curtains.filter((c) => c && typeof c === 'object').slice(0, 24) : [];
+  o.textAttachments = Array.isArray(o.textAttachments) ? o.textAttachments.filter((c) => c && typeof c === 'object').slice(0, 48) : [];
+  o.sightLines = !!o.sightLines;
+  o.lineNumbers = !!o.lineNumbers;
+  o.autoSchedule = o.autoSchedule !== false;
   o.groupNoIndent = [...new Set((Array.isArray(o.groupNoIndent) ? o.groupNoIndent : []).map(Number).filter(n => n >= 1 && n <= 12))].sort((a, b) => a - b);
   o.groupToLevel = o.groupToLevel == null || o.groupToLevel === '' ? null : num(o.groupToLevel, 1, 12, null) | 0;
   o.hideUpTo = o.hideUpTo == null || o.hideUpTo === '' ? null : num(o.hideUpTo, 1, 12, null);

@@ -1,8 +1,10 @@
 // P6 Mode Edit menu actions: P6 item id -> (app) => void (docs/roadmap/p6-mode.md, wave M2).
 import { runAct } from '../shell/barActions.js';
+import { bus } from '../logic/viewBus.js';
 
 const open = (id) => (app) => runAct(app, { do: 'open', id });
 const cmd = (id) => (app) => runAct(app, { do: 'cmd', id });
+const editDlg = (kind) => () => bus.set('p6.editDialog', { kind, nonce: Date.now() });
 
 export default {
   dxBarButtonUndo: (app) => runAct(app, { do: 'undo' }),
@@ -11,6 +13,10 @@ export default {
   dxBarButtonPaste: cmd('paste'),
   dxBarButtonAdd: cmd('insert-row'),
   dxBarButtonDelete: cmd('delete-rows'),
+  mnuEditDissolve: editDlg('dissolve'),
+  mnuActivityRenumbering: editDlg('renumber'),
+  p6NewActivityWizard: editDlg('newActivity'),
+  p6NewResourceWizard: editDlg('newResource'),
   mnuAssignResources: open('F11'),
   mnuAssignResourcesbyRole: open('F51'),
   mnuAssignRoles: open('F51'),

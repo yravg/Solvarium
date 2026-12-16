@@ -30,17 +30,21 @@ async function effect(r) {
     project: { activities: [], ext: {} }, state: { tab: 'gantt', gantt: {} }, wsRole: () => 'planner', _gtKeys: ['Site', 'Site / Civil'],
     wsOpen: (id, p) => out.push('open:' + id + (p && p.tab ? ':' + p.tab : '')),
     setState: (s) => { const v = typeof s === 'function' ? s({ gantt: {}, sub: {} }) : s; for (const k of ['gtColsOpen', 'gtGroupDlg', 'menu']) if (v && v[k]) out.push('state:' + k + '=' + v[k]); if (v && v.tab) out.push('tab:' + v.tab); },
-    projUiSet: (o) => out.push('new-project:' + !!(o && o.new)), gtOpenPanel: () => out.push('gantt-panel'), gtSetTab: (t) => out.push('gantt-panel:' + t),
+    projUiSet: (o) => out.push('new-project:' + !!(o && o.new)), gtOpenPanel: () => out.push('gantt-panel'), gtSetTab: (t) => out.push('gantt-panel:' + t), gtSet: (k) => out.push('gtSet:' + k), showInGantt: () => out.push('showInGantt'),
     wsApi: () => ({ prefs: () => ({ get: (k, d) => d, set() {} }) }),
   };
   bindAsk((a) => out.push('ask:' + a));
   (await import('../src/workspace/p6mode/collapseTo.js')).bindAskLevel(() => out.push('ask:level'));
   const before = bus.get('p6bp.customize', null);
+  const beforeEdit = bus.get('p6.editDialog', null);
+  const beforeAcp = bus.get('p6.acp', null);
   globalThis.document = { querySelector: (sel) => ({ click: () => out.push('click:' + sel) }) };
   const res = ACTIONS[keyOf(r.n, r.path)](app);
   if (res && typeof res.then === 'function') out.push(await res.then(() => 'async', e => (/F10Window/.test(String(e && e.message)) ? 'calc' : 'async-error')));
-  await new Promise(done => setTimeout(done, 5)); // the Gantt settings panel opens on the next tick
+  await new Promise(done => setTimeout(done, 5));
   if (bus.get('p6bp.customize', null) !== before) out.push('customize-activity-details');
+  if (bus.get('p6.editDialog', null) !== beforeEdit) out.push('p6-edit-dialog');
+  if (bus.get('p6.acp', null) !== beforeAcp) out.push('p6-acp');
   delete globalThis.document;
   bindAsk(null);
   return out;

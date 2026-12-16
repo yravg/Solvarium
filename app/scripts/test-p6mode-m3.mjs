@@ -36,7 +36,7 @@ console.log(`View: ${rows.length} rows, ${leaves.length} leaves, ${wired.length}
 ok(wired.length >= 79, `at least 79 View leaves wired (${wired.length}; Launch Private / Public grey since the 2026-11-09 alignment)`);
 for (const r of grey) ok(r.n.gap && (r.n.gap.s === 'no' || r.n.gap.s === 'partly'), `${r.path.join('>')}>${r.n.cap} grey has a gap verdict`);
 const greyIds = new Set(grey.map(r => keyOf(r.n, r.path) || r.n.cap));
-for (const id of ['dxBarButtonProgressSpotLight', 'dxBarButtonProgressLine', 'dxBarButtonLineNumbers', 'dxBarButtonAddCurtain', 'dxBarButtonAttachementText', 'p6LockToolbars', 'dxBarButtonShowOnBottomActivityTable', 'dxBarButtonShowOnBottomGanttChart', 'dxBarButtonOpenNetworkPositions', 'dxBarButtonHintHelp', 'dxBarButtonLaunchPrivateDocs', 'dxBarButtonLaunchPublicDocs'])
+for (const id of ['dxBarButtonProgressSpotLight', 'dxBarButtonProgressLine', 'p6LockToolbars', 'dxBarButtonShowOnBottomActivityTable', 'dxBarButtonShowOnBottomGanttChart', 'dxBarButtonOpenNetworkPositions', 'dxBarButtonHintHelp', 'dxBarButtonLaunchPrivateDocs', 'dxBarButtonLaunchPublicDocs'])
   ok(greyIds.has(id), `${id} stays grey (no Solvarium equivalent)`);
 // every wired key is a View row (no stray action)
 const viewKeys = new Set(rows.map(r => keyOf(r.n, r.path)).filter(Boolean));
