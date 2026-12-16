@@ -66,7 +66,7 @@ export const ganttViewActions = {
     const gs = withPanes(normalizeSettings(gt), !!p.spiderSource); // the diagram strip: a Spider project shows Spider's three panes unless the switch is off
     if (!gs.rcpHighlight && dd.kind !== 'cpm' && !dd.crashed && this.baseline) geom = { ...geom, crit: this.baseline.critical }; // F44: a levelled plan shows the CPM critical path instead of the resource critical path
     const nAct = p.activities.length;
-    const { p6Mode, p6Skin, p6Classic, themeId, themePreset, themeActive, lc, pal } = p6ThemeContext(getPanels().get('header'), gt, st, p.ext);
+    const { p6Mode, p6Skin, p6Classic, p6Chrome, p6ChromeClassic, themeId, themePreset, themeActive, lc, pal } = p6ThemeContext(getPanels().get('header'), gt, st, p.ext);
     const barCol = (k, d) => (gs.barColors && gs.barColors[k]) || d; // P6BP-235: a P6 layout's bar colours win over the palette
     const gtLinksOn = gt.links == null ? nAct <= 60 : gt.links;
     let gtv = { ganttVisible: false, gtRows: [], gtMonths: [], gtT2: [], gtVLines: [], gtBands: [], gtLinks: [], gtHeadCols: [], gtZoomChips: [], gtLegend: [], gtTableW: 490, gtChartW: 200, gtTotalW: 690, gtRowH: 24, gtLinksTop: 76, gtLinksH: 10, gtHasDl: false, gtDlX: 0, gtDlLabel: '', gtCaption: '', gtFootLeft: '', gtFootRight: '', gtSum: { name: '', dur: '', sd: '', fd: '', barStyle: 'display:none;', lbl: '', lblStyle: 'display:none;' }, gtLinksToggle: () => {}, gtLinksLabel: '', gtLinksStyle: '', gtActMode: true, gtResMode: false, gtModeChips: [], gtResRows: [], gtNameW: 194, gtSumNameW: 234, gtGrpNameW: 234, gtResNameW: 180, gtHasWbs: false, gtWbsToggle: () => {}, gtWbsLabel: '', gtWbsStyle: '', gtColDown: () => {} };
@@ -654,12 +654,12 @@ export const ganttViewActions = {
       };
       gtv = {
         ganttVisible: true,
-        gtP6Mode: p6Mode, gtP6Classic: p6Classic, gtP6Skin: p6Skin,
+        gtP6Mode: p6Mode, gtP6Classic: p6Classic, gtP6Skin: p6Skin, gtP6Chrome: p6Chrome, gtP6ChromeClassic: p6ChromeClassic,
         gtGanttTheme: themeId, gtThemeActive: themeActive, gtThemePresets: GANTT_THEME_PRESETS,
         gtLayoutTemplates: SCHEDULING_LAYOUT_PRESETS,
-        gtSetP6Skin: (skin) => { const next = skin === 'modern' ? 'modern' : 'classic'; getPanels().patch('header', { p6Skin: next }); this.gtSet('p6Skin', next); },
+        gtSetP6Skin: (skin) => { const next = skin === 'modern' ? 'modern' : 'classic'; getPanels().patch('header', { p6Skin: next, p6Chrome: next }); this.gtSet('p6Skin', next); }, gtSetP6Chrome: (ch) => { getPanels().patch('header', { p6Chrome: ch === 'modern' ? 'modern' : 'classic' }); },
         gtSetGanttTheme: (id) => { const next = ganttThemeOf(id).id; getPanels().patch('header', { ganttTheme: next }); this.gtSet('ganttTheme', next); },
-        gtApplyLayoutTemplate: (id) => { const tpl = schedulingLayoutOf(id); if (!tpl) return; const h = { ...(tpl.p6Skin ? { p6Skin: tpl.p6Skin } : {}), ...(tpl.ganttTheme ? { ganttTheme: tpl.ganttTheme } : {}) }; if (Object.keys(h).length) getPanels().patch('header', h); this.setState(s => ({ gantt: { ...(s.gantt || {}), ...(tpl.gantt || {}), ...h } })); },
+        gtApplyLayoutTemplate: (id) => { const tpl = schedulingLayoutOf(id); if (!tpl) return; const h = { ...(tpl.p6Skin ? { p6Skin: tpl.p6Skin, p6Chrome: tpl.p6Skin } : {}), ...(tpl.ganttTheme ? { ganttTheme: tpl.ganttTheme } : {}) }; if (Object.keys(h).length) getPanels().patch('header', h); this.setState(s => ({ gantt: { ...(s.gantt || {}), ...(tpl.gantt || {}), ...h } })); },
         gtMarkers, gtRows, gtRowOf: lazy ? rowOf : null, gtBarOf: (id) => { const s = dd.S[id], f = dd.F[id]; return s == null ? null : { x: s * ppd, w: Math.max(2, ((f != null ? f : s) - s) * ppd) }; }, gtMonths: months, gtT2: t2, gtVLines: vlines, gtBands: bands, gtLinks,
         gtActMode: view === 'act', gtResMode: view === 'res', gtTlMode: view === 'tl', gtResRows,
         gtTl, gtTlSel: st.selection, gtTlUnit: unit,

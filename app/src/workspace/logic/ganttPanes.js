@@ -28,6 +28,7 @@ export const PALETTE_DEFAULT = Object.freeze({ normal: '#3F76A6', critical: '#C2
 export const PALETTE_P6_CLASSIC = Object.freeze({ normal: '#167A35', critical: '#C81E1E', group: '#171717', root: '#171717', hammock: '#2E5B88', baseline: '#EAB308', actual: '#1D4E89', resource: '#1E3A5F' });
 export const LINE_P6_CLASSIC = Object.freeze({ dataDate: '#1D5BB8', rootRow: '#1B3B6F', rootInk: '#FFFFFF', baselineEdge: '#8A6500', link: '#1E3A5F', linkCrit: '#C81E1E', weekend: '#EEF1F5', selBg: '#D2E4F8', selInk: '#0F2342', dash: false });
 export const isP6ClassicActive = (mode, headerSkin, ganttSkin, simpleOn = false) => mode === 'p6' && !simpleOn && (ganttSkin || headerSkin || 'classic') !== 'modern';
+export const isP6ChromeClassic = (mode, headerChrome, headerSkin, simpleOn = false) => mode === 'p6' && !simpleOn && (headerChrome || headerSkin || 'classic') !== 'modern';
 export const GANTT_THEME_PRESETS = Object.freeze([
   { id: 'p6-default', label: 'Classic Default', shortLabel: 'Classic', paper: '#FFFFFF', ink: '#171717', palette: PALETTE_P6_CLASSIC, line: LINE_P6_CLASSIC },
   { id: 'print-hc', label: 'High Contrast Print', shortLabel: 'Print HC', paper: '#FFFFFF', ink: '#000000',
@@ -61,11 +62,13 @@ export function p6ThemeContext(hdrP, gt, st, ext) {
   const wsMode = (hdrP && hdrP.mode) || 'solvarium', simpleOn = !!(st.simple && st.simple.on), p6Mode = wsMode === 'p6' && !simpleOn;
   const p6Skin = (gt.p6Skin || (hdrP && hdrP.p6Skin) || 'classic') === 'modern' ? 'modern' : 'classic';
   const p6Classic = isP6ClassicActive(wsMode, hdrP && hdrP.p6Skin, gt.p6Skin, simpleOn);
+  const p6Chrome = ((hdrP && hdrP.p6Chrome) || p6Skin || 'classic') === 'modern' ? 'modern' : 'classic';
+  const p6ChromeClassic = isP6ChromeClassic(wsMode, hdrP && hdrP.p6Chrome, hdrP && hdrP.p6Skin, simpleOn);
   const themePreset = ganttThemeOf(gt.ganttTheme || (hdrP && hdrP.ganttTheme) || 'p6-default'), themeId = themePreset.id;
   const themeActive = p6Mode && (p6Classic || themeId !== 'p6-default');
   const lc = p6Classic ? { ...themePreset.line } : themeActive ? { ...lineColorsOf(ext), dataDate: themePreset.line.dataDate, link: themePreset.line.link, linkCrit: themePreset.line.linkCrit, baselineEdge: themePreset.line.baselineEdge } : lineColorsOf(ext);
   const pal = themeActive ? { ...themePreset.palette } : paletteOf(ext);
-  return { p6Mode, p6Skin, p6Classic, themeId, themePreset, themeActive, lc, pal };
+  return { p6Mode, p6Skin, p6Classic, p6Chrome, p6ChromeClassic, themeId, themePreset, themeActive, lc, pal };
 }
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
