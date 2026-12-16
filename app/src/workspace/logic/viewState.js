@@ -7,8 +7,8 @@
 //   addBookmark / removeBookmark / loadBookmarks / saveBookmarks
 import { PASS_MS } from './history.js';
 const NAV_PASS_MS = 1500; // QuickCore.jsx: a tab change this soon after a ribbon group click is the screen it passed through
-export const VIEW_KEYS = ['project', 'version', 'scenario', 'tab', 'left', 'right', 'sort', 'cols', 'thread', 'wiki', 'cm'];
-const PARAM = { project: 'p', version: 'v', scenario: 'sc', tab: 'tab', left: 'l', right: 'r', sort: 'sort', cols: 'cols', thread: 'th', wiki: 'wiki', cm: 'cm' }; // cm: the Community page state (community/model.js encodeState)
+export const VIEW_KEYS = ['project', 'version', 'scenario', 'tab', 'mode', 'left', 'right', 'sort', 'cols', 'thread', 'wiki', 'cm'];
+const PARAM = { project: 'p', version: 'v', scenario: 'sc', tab: 'tab', mode: 'mode', left: 'l', right: 'r', sort: 'sort', cols: 'cols', thread: 'th', wiki: 'wiki', cm: 'cm' }; // cm: the Community page state (community/model.js encodeState)
 const MAX = 200;
 const clean = (v) => ((typeof v === 'string' || typeof v === 'number') && String(v).length && String(v).length <= MAX ? String(v) : null);
 

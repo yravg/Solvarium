@@ -17,6 +17,7 @@ const MAP = [
   // home-hub SES-009: chat sessions are per user, one record per signed-in user id (`session/u.<id>`); with no user id they stay in the
   // browser. An older build's organisation-wide `session/all` cannot be attributed to anyone: it is never read, merged or written.
   [/^airl\.agent\.sessions\.v1$/, (m, user) => (user == null || user === '' ? null : ['session', 'u.' + user])],
+  [/^airl\.ws\.layout\.prefs\.v1$/, (m, user) => (user == null || user === '' ? null : ['setting', 'u.' + user])],
   [/^airl\.agent\.lessons\.v1$/, () => ['lesson', 'all']],
 ];
 const KINDS = ['project', 'version', 'scenario', 'lesson']; // listed whole when the storage opens; a user's session record is read by its id
@@ -50,6 +51,8 @@ export async function openRemoteStorage({ org, fetchImpl = globalThis.fetch, bas
   }
   const mine = recordOf(STORAGE_KEYS.sessions); // this user's own session list only, never the organisation's
   if (mine) { const r = await call(url(...mine)); if (r.ok) take(STORAGE_KEYS.sessions, await r.json()); else if (r.status !== 404) throw unavailable(r); }
+  const prefsRec = recordOf(STORAGE_KEYS.layoutPrefs);
+  if (prefsRec) { const r = await call(url(...prefsRec)); if (r.ok) take(STORAGE_KEYS.layoutPrefs, await r.json()); else if (r.status !== 404) throw unavailable(r); }
   let chain = Promise.resolve();
   const errors = [], refused = [], notices = [], open = new Map(); // open: key -> { from, mine, conflicts }, a save waiting for the planner's picks
   // `prior`: what the cache held before this write. HTTP 402 is the server's entitlement gate (the project has no plan
@@ -145,6 +148,6 @@ export async function chooseStorage({ embed = false, local = typeof localStorage
   if (!org) { setAuditContext({ user: null, org: null }); return { mode: 'local', storage: local, reason: 'signed out' }; }
   setAuditContext({ user: me.user, org: org.id, fetchImpl });
   syncLocalAudit({ storage: local }).catch(() => {}); // rows written while signed out or offline go up once
-  try { return { mode: 'remote', storage: await open({ org: org.id, fetchImpl, local, user: me.user.id || null }), reason: 'signed in' }; }
+  try { return { mode: 'remote', storage: await open({ org: org.id, fetchImpl, local, user: me.user.id || null }), user: me.user, reason: 'signed in' }; }
   catch (e) { return { mode: 'local', storage: local, reason: e.message, failed: true }; } // failed: signed in but the server's projects did not open, so the page shows this browser's copy only
 }

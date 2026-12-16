@@ -307,9 +307,10 @@ export const wsWindowActions = {
     const a = this.projActive ? this.projActive() : null;
     let stamp = '';
     try { stamp = this.calcStamp ? this.calcStamp() : ''; } catch { stamp = ''; }
+    const dirty = this.wsDirty(), saved = !!a, saveState = dirty ? 'dirty' : (saved ? 'saved' : 'draft');
     return {
       code: c ? c.code : '', version: c ? c.label : '', name: p ? p.name : '', count: p && p.activities ? p.activities.length : 0,
-      dataDate: a && a.cutoff ? a.cutoff.cutoff_date : p && p.dataDate > 0 && this.fmtDate ? this.fmtDate(p.dataDate) : '', start: this.state.startDate || '', stamp, dirty: this.wsDirty(), role: this.wsRole(),
+      dataDate: a && a.cutoff ? a.cutoff.cutoff_date : p && p.dataDate > 0 && this.fmtDate ? this.fmtDate(p.dataDate) : '', start: this.state.startDate || '', stamp, dirty, saved, saveState, role: this.wsRole(),
       selected: SH.selectionCount(this.state.selection), tab: this.state.tab,
       // the Gantt link filter (beam of the selected activity / driving links only), shown on the Gantt tab only
       links: this.state.tab === 'gantt' && this.state.gantt ? linkFilterText({ linkBeam: this.state.gantt.linkBeam ? this.state.selection || '—' : null, drivingOnly: this.state.gantt.linkDrivingOnly }) : '',

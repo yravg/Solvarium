@@ -214,14 +214,25 @@ fn kind_of(k: &str) -> R<()> {
 }
 
 fn others_session(user: &User, kind: &str, id: &str) -> bool {
-    kind == "session" && id.starts_with("u.") && id != format!("u.{}", user.id)
+    (kind == "session" || kind == "setting")
+        && id.starts_with("u.")
+        && id != format!("u.{}", user.id)
 }
 
 fn own_session(user: &User, kind: &str, id: &str) -> R<()> {
     if others_session(user, kind, id) {
-        return Err(http(403, "This chat session list belongs to another user."));
+        let msg = if kind == "setting" {
+            "This setting belongs to another user."
+        } else {
+            "This chat session list belongs to another user."
+        };
+        return Err(http(403, msg));
     }
     Ok(())
+}
+
+fn own_user_setting(user: &User, kind: &str, id: &str) -> bool {
+    kind == "setting" && id == format!("u.{}", user.id)
 }
 
 /// `parse(d)`: a string is parsed again (`null` when it is not JSON), an object or array kept, anything else `null`.
@@ -761,7 +772,11 @@ fn put(
         .get("base")
         .filter(|b| **b != JsValue::Null)
         .map(JsValue::string);
-    let role = writer(t, c)?;
+    let role = if own_user_setting(&c.user, kind, id) {
+        member(t, c)?
+    } else {
+        writer(t, c)?
+    };
     kind_of(kind)?;
     own_session(&c.user, kind, id)?;
     let Some(data) = body.get("data") else {
@@ -881,7 +896,11 @@ fn put(
 }
 
 fn remove(t: &Tx<'_>, c: &Caller, kind: &str, id: &str) -> R<(String, Option<String>)> {
-    let role = writer(t, c)?;
+    let role = if own_user_setting(&c.user, kind, id) {
+        member(t, c)?
+    } else {
+        writer(t, c)?
+    };
     kind_of(kind)?;
     own_session(&c.user, kind, id)?;
     let sc = scope(t, c, &role)?;
