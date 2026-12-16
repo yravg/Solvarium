@@ -308,8 +308,8 @@ html {
   .gt-vis-mini.mod .b2 { height: 6px; width: 48%; margin-left: 24%; border-radius: var(--radius-s); background: var(--bad); }
   [data-testid="gantt-p6-theme-btn"] { padding: 0 7px; margin-inline-end: 4px; gap: 5px; }
   [data-testid="gantt-p6-skin"] > button { padding: 0 7px; }
-  .p6c-chrome-seg { display: inline-flex; align-items: center; gap: 1px; padding: 1px; border: 1px solid var(--line-2); border-radius: var(--radius-s); background: var(--card); margin-inline-end: 4px; }
-  .p6c-chrome-seg > button.gtab { height: 20px; padding: 0 7px; font-size: var(--fs-xs); border-radius: 2px; border: 1px solid transparent; background: transparent; color: var(--muted); }
+  .p6c-chrome-seg { display: inline-flex; flex: none; align-items: center; gap: 1px; padding: 2px; height: 28px; box-sizing: border-box; border: 1px solid var(--line-2); border-radius: var(--radius-m); background: var(--card); white-space: nowrap; }
+  .p6c-chrome-seg > button.gtab { height: 22px; padding: 0 8px; font-size: var(--fs-xs); font-family: var(--font-sans); border-radius: var(--radius-s); border: 1px solid transparent; background: transparent; color: var(--muted); cursor: pointer; white-space: nowrap; }
   .p6c-chrome-seg > button.gtab.on { background: var(--surface); color: var(--text); font-weight: 600; border-color: var(--line-2); }
 }
 
@@ -394,6 +394,35 @@ html[data-ws-mode="p6"][data-p6-chrome="classic"] .ribbon.icons {
   border-bottom: 1px solid var(--p6c-chrome-lo);
   box-shadow: inset 0 1px 0 var(--p6c-chrome-hi);
 }
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .ribbon.icons .tbx {
+  background: transparent;
+  border: 0;
+  border-right: 1px solid var(--p6c-chrome-border);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 1px 4px 1px 2px;
+}
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .ribbon.icons .tbx:last-of-type {
+  border-right: 0;
+}
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row .p6c-chrome-seg {
+  height: 24px;
+  padding: 1px;
+  border-radius: 2px;
+}
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row .p6c-chrome-seg > button.gtab {
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 2px;
+}
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row .hdr-layout {
+  height: 24px;
+  width: 24px;
+  border-radius: 2px;
+  border: 1px solid var(--p6c-chrome-border);
+  background: var(--p6c-chrome-surface);
+  color: var(--p6c-chrome-ink);
+}
 html[data-ws-mode="p6"][data-p6-chrome="classic"] .ribbon .tbx {
   background: var(--p6c-chrome-surface);
   border: 1px solid var(--p6c-chrome-border);
@@ -403,7 +432,7 @@ html[data-ws-mode="p6"][data-p6-chrome="classic"] .ribbon .tbx {
 }
 html[data-ws-mode="p6"][data-p6-chrome="classic"] .ribbon:not(.icons) .tbx > .grip {
   color: var(--p6c-chrome-muted);
-  font-size: 9px;
+  font-size: var(--fs-2xs, var(--fs-xs));
 }
 html[data-ws-mode="p6"][data-p6-chrome="classic"] .ribbon:not(.icons) .rb-cmd {
   min-height: 44px;

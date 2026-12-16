@@ -32,8 +32,15 @@ export function LayoutMenu({ app, iconOnly, getBars }) {
   const units = open && getBars && app.unitsSwitchVals ? app.unitsSwitchVals(true) : null;
   const set = (p) => P.patch('header', p);
   const rows = HN.mappingTable().rows;
-  const popRef = React.useRef(null), [flip, setFlip] = React.useState(false);   // the popover hangs from the button's right edge; a button at the far left (flat tab row) flips it to hang from the left edge
-  React.useLayoutEffect(() => { if (!open) { setFlip(false); return; } const el = popRef.current; if (el && !flip && el.getBoundingClientRect().left < 0) setFlip(true); });
+  const popRef = React.useRef(null), [flip, setFlip] = React.useState(false);
+  React.useLayoutEffect(() => {
+    if (!open) { setFlip(false); return; }
+    const el = popRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (!flip && r.left < 8) setFlip(true);
+    else if (flip && r.right > window.innerWidth - 8) setFlip(false);
+  });
   return (
     <div style={{ position: 'relative' }}>
       <button type="button" className={'ws-hbtn hdr-layout' + (open ? ' open' : '')} data-testid="hdr-layout" aria-haspopup="dialog" aria-expanded={open ? 'true' : 'false'} title={tr('ws.hdr.layout')} aria-label={tr('ws.hdr.layout')}
@@ -86,7 +93,19 @@ export function HeaderCluster({ app, v }) { // + New and the engine chip. The gr
   return (<><HeaderNew app={app} v={v} /><EngineChip app={app} v={v} /></>);
 }
 
-// Search and commands: the Ctrl+K palette (F28) when that screen is registered, otherwise the Project Window, which lists and searches every screen.
+export function P6ChromeSwitch({ app }) {
+  const P = usePanels(), hdrP = P.get('header') || {};
+  const p6On = hdrP.mode === 'p6' && !(app && app.state && app.state.simple && app.state.simple.on);
+  if (!p6On) return null;
+  const chromeClassic = (hdrP.p6Chrome || hdrP.p6Skin || 'classic') !== 'modern';
+  return (
+    <span className="p6c-chrome-seg" role="group" aria-label={tr('ws.p6c.sec_chrome')} data-testid="rb-p6-chrome-switch" data-feature="P6R-07">
+      <button type="button" className={'gtab' + (chromeClassic ? ' on' : '')} data-testid="rb-p6-chrome-classic" aria-pressed={chromeClassic ? 'true' : 'false'} title={tr('ws.p6c.chrome_classic')} onClick={() => P.patch('header', { p6Chrome: 'classic' })}>{tr('ws.p6c.classic')}</button>
+      <button type="button" className={'gtab' + (!chromeClassic ? ' on' : '')} data-testid="rb-p6-chrome-modern" aria-pressed={!chromeClassic ? 'true' : 'false'} title={tr('ws.p6c.chrome_modern')} onClick={() => P.patch('header', { p6Chrome: 'modern' })}>{tr('ws.p6c.modern_short')}</button>
+    </span>
+  );
+}
+
 export function SearchButton({ app }) {
   const pal = app.wsFeature ? app.wsFeature('F28') : null, hint = pal && pal.hotkey ? pal.hotkey : 'F2';
   return (

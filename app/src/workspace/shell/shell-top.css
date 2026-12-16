@@ -14,7 +14,8 @@
 .hdr-menu { min-width: 300px; z-index: 90; }
 .hdr-menu .grp-item { display: grid; grid-template-columns: 1fr; gap: 1px; text-align: left; }
 .hdr-menu .grp-item b { font-weight: 600; } .hdr-menu .grp-item small { font-size: 10.5px; color: var(--ink-muted); font-weight: 400; }
-.gt-tabs .hdr-layout-pop { right: 0; left: auto; width: 330px; padding-bottom: 8px; z-index: 90; background: var(--panel); color: var(--text); border-color: var(--line-2); }
+.gtop .hdr-layout-pop { right: 0; left: auto; width: 330px; max-height: calc(100vh - 64px); overflow-y: auto; padding-bottom: 8px; z-index: 90; background: var(--panel); color: var(--text); border-color: var(--line-2); }
+.gtop .gt-row .hdr-layout { flex: none; height: 28px; width: 28px; padding: 0; justify-content: center; border-radius: var(--radius-m); }
 .hdr-layout-pop .menu-hd { color: var(--muted); }
 .hdr-layout-pop .row { padding: 2px 10px 6px; } .hdr-layout-pop .note { font-size: 10.5px; color: var(--muted); padding: 6px 10px 0; }
 .hdr-layout-pop details.map { padding: 4px 10px; } .hdr-layout-pop summary { cursor: pointer; font: 600 12px var(--font-sans); padding: 4px 0; }
@@ -44,8 +45,15 @@
 .ribbon.icons .cutoff-picker { flex-wrap: nowrap; width: auto; flex: none; }
 .ribbon.icons .cutoff-picker select { flex: none; min-width: 0; max-width: 130px; }
 .rb-ctx-pop { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; max-width: min(560px, calc(100vw - 16px)); padding: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
-.ribbon.icons .cmd { width: 26px; min-width: 26px; max-width: 26px; height: 26px; padding: 1px 6px; flex-direction: row; border-radius: 5px; gap: normal; display: grid; place-items: center; border: 0; font: 400 12px/1.35 var(--font-sans); } /* the mock's .tbb */
+.ribbon.icons .cmd { width: 26px; min-width: 26px; max-width: 26px; height: 26px; padding: 0; flex-direction: row; border-radius: var(--radius-s); gap: 1px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; font: 400 12px/1.35 var(--font-sans); }
+.ribbon.icons .cmd.rb-sub { width: auto; min-width: 32px; max-width: 38px; padding: 0 3px; }
+.ribbon.icons .cmd .rb-drop-caret { display: inline-flex; align-items: center; line-height: 0; opacity: .75; }
+.ribbon.icons .cmd .rb-drop-caret svg { width: 9px; height: 9px; }
 .ribbon.icons .cmd span, .ribbon.icons .cmd kbd { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.ribbon.p6-icon-strip { min-height: 32px; padding: 2px 6px; gap: 2px 4px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.ribbon.p6-icon-strip .tbx { padding: 1px 4px 1px 2px; border: 0; border-right: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; }
+.ribbon.p6-icon-strip .tbx:last-of-type { border-right: 0; }
+.ribbon.p6-icon-strip .rb-cmd.on, .ribbon.p6-icon-strip .rb-cmd[aria-pressed="true"], .ribbon.p6-icon-strip .rb-cmd[aria-current="page"] { background: var(--p6c-sel-bg, var(--accent-soft)); border-color: var(--p6c-sel-ring, var(--accent)); }
 .ribbon.icons .rb-undo .rb-caret { height: 26px; margin-left: 0; }
 .ribbon.icons .rb-undo .export-menu { top: 28px; }
 
