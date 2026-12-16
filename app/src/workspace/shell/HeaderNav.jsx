@@ -11,7 +11,7 @@ import { usePanels } from './adapter.js';
 import * as HN from '../logic/headerNav.js';
 import { getQuick } from '../logic/quick.js';
 import { useFuse, setFuse } from '../logic/fusePref.js';
-import { RIBBON_PRESETS, applyRibbonPreset } from '../logic/ribbonPresets.js';
+import { RIBBON_PRESETS, activeRibbonPreset, applyRibbonPreset } from '../logic/ribbonPresets.js';
 import { tabLabelKey } from '../../ids.js';
 import { useRibbonPref, setRibbon } from '../logic/ribbonPref.js';
 import { maintainOn } from '../logic/ribbon.js';
@@ -31,6 +31,7 @@ export function LayoutMenu({ app, iconOnly, getBars }) {
   const P = usePanels(), h = P.get('header'), open = app.state.menu === 'layout', fuse = useFuse(), rp = useRibbonPref();
   const units = open && getBars && app.unitsSwitchVals ? app.unitsSwitchVals(true) : null;
   const set = (p) => P.patch('header', p);
+  const curPreset = activeRibbonPreset(h, fuse, rp);
   const rows = HN.mappingTable().rows;
   const popRef = React.useRef(null), [flip, setFlip] = React.useState(false);
   React.useLayoutEffect(() => {
@@ -48,7 +49,7 @@ export function LayoutMenu({ app, iconOnly, getBars }) {
       {open ? (
         <div ref={popRef} style={flip ? { left: 0, right: 'auto' } : undefined} className="export-menu hdr-layout-pop" role="dialog" aria-label={tr('ws.hdr.layout')} data-testid="hdr-layout-pop">
           <div className="menu-hd">{tr('ws.hdr.presets')}</div>
-          <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>{RIBBON_PRESETS.map(pr => <button type="button" key={pr.id} className="pill" data-testid={'hdr-preset-' + pr.id} title={tr('ws.hdr.presets_tip')} onClick={() => applyRibbonPreset(pr.id)}>{tr(pr.labelKey)}</button>)}</div>
+          <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>{RIBBON_PRESETS.map(pr => <button type="button" key={pr.id} className={'pill' + (curPreset === pr.id ? ' on' : '')} aria-pressed={curPreset === pr.id ? 'true' : 'false'} data-testid={'hdr-preset-' + pr.id} title={tr('ws.hdr.presets_tip')} onClick={() => applyRibbonPreset(pr.id)}>{tr(pr.labelKey)}</button>)}</div>
           {getBars ? <label className="row" title={tr('ws.hdr.maintain_tip')} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}><input type="checkbox" data-testid="hdr-maintain" checked={maintainOn(rp)} onChange={e => setRibbon({ maintain: e.target.checked })} />{tr('ws.hdr.maintain')}</label> : null}
           <div className="menu-hd">{tr('ws.hdr.nav')}</div>
           <div className="row"><Seg testid="hdr-nav" value={h.nav} options={[['tabs', tr('ws.hdr.nav_tabs')], ['groups', tr('ws.hdr.nav_groups')]]} onPick={(k) => set({ nav: k })} /></div>
@@ -63,7 +64,7 @@ export function LayoutMenu({ app, iconOnly, getBars }) {
           <details className="map" data-testid="hdr-mapping-d">
             <summary>{tr('ws.hdr.mapping')}</summary>
             <table data-testid="hdr-mapping"><thead><tr><th>{tr('ws.hdr.today')}</th><th>{tr('ws.hdr.new_place')}</th></tr></thead>
-              <tbody>{rows.map(r => <tr key={r.tab} data-testid={'hdr-map-' + r.tab}><td>{tabName(r.tab)}</td><td>{r.group === 'home' ? tr('ws.hdr.home') : tr('ws.hdr.g_' + r.group) + ' › ' + tabName(r.tab)}</td></tr>)}</tbody></table>
+              <tbody>{rows.map(r => <tr key={r.tab} data-testid={'hdr-map-' + r.tab}><td>{tabName(r.tab)}</td><td>{r.group === 'home' ? tr('ws.hdr.g_home') : tr('ws.hdr.g_' + r.group) + ' › ' + tabName(r.tab)}</td></tr>)}</tbody></table>
           </details>
           <div className="note">{tr('ws.hdr.layout_note')}</div>
         </div>

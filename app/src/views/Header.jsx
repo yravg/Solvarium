@@ -407,7 +407,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow }) {
           </div>
           <ModeSwitch app={app} tabs={tabMap} /><SimpleSwitch app={app} />
           {app && app.wsOpen ? <BackNav app={app} tid="wq-nav" /> : null}
-          {app && app.wsOpen ? <QuickPins app={app} v={v} tabs={tabMap} layoutKey={rightCollapsed ? 1 : 0} /> : null}
+          {app && app.wsOpen ? <QuickPins app={app} v={v} tabs={tabMap} layoutKey={`${rightCollapsed ? 1 : 0}:${curMode ? curMode.id : ''}:${P.get('header').p6Chrome || ''}`} /> : null}
           <div className="spacer" />
           <P6ChromeSwitch app={app} />
           {app && app.wsOpen ? <LayoutMenu app={app} iconOnly getBars={m ? () => ribbonBars(app, m, tabMap, rp).bars : null} /> : null}
