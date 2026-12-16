@@ -96,6 +96,7 @@
     "test:rust-check": "node scripts/test-rust-check.mjs",
     "test:server-rs": "node --no-warnings scripts/test-server-rs.mjs",
     "test:engine-wasm": "node scripts/test-engine-wasm.mjs",
+    "test:deploy-wasm-csp": "node scripts/test-deploy-wasm-csp.mjs",
     "test:desktop-config": "node scripts/test-desktop-config.mjs",
     "test:desktop-server": "node scripts/test-desktop-server.mjs",
     "test:desktop-update": "node scripts/test-desktop-update.mjs",

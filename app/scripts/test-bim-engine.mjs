@@ -34,7 +34,8 @@ console.log('production: the engine runs in its own worker, with its own policy 
 {
   const S = await import('../../deploy/serve.mjs');
   const page = S.contentSecurityPolicy('');
-  ok(!/wasm-unsafe-eval/.test(page), 'the app page keeps its strict policy (no wasm)');
+  const pageScript = page.split(';').map(s => s.trim()).find(s => s.startsWith('script-src ')) || '';
+  ok(!/'unsafe-inline'|'unsafe-eval'/.test(pageScript), 'the app page keeps its strict script-src policy (no unsafe-inline or unsafe-eval)');
   ok(S.cspFor('/assets/ifc.worker-AbC_12.js', '.js', page) === S.IFC_WORKER_CSP, 'the IFC worker gets its own policy');
   ok(/script-src 'self' 'wasm-unsafe-eval'/.test(S.IFC_WORKER_CSP) && /connect-src 'self'/.test(S.IFC_WORKER_CSP) && /default-src 'none'/.test(S.IFC_WORKER_CSP) && !/https?:|\*|unsafe-eval'(?!.)|'unsafe-inline'/.test(S.IFC_WORKER_CSP.replace("'wasm-unsafe-eval'", '')), 'worker: wasm and this origin only, nothing from elsewhere');
   ok(S.cspFor('/assets/ifc.worker-x.js.map', '.map', page) === null && S.cspFor('/assets/other.worker-x.js', '.js', page) === null, 'only that worker gets it');

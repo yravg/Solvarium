@@ -59,7 +59,8 @@ console.log('step 4: only the GridCraft frame page may run wasm');
   const page = S.contentSecurityPolicy('');
   ok(S.cspFor('/gridcraft/index.html', '.html', page) === S.GRIDCRAFT_CSP && S.cspFor('/gridcraft/', '.html', page) === S.GRIDCRAFT_CSP, 'the frame page gets its own policy');
   ok(/'wasm-unsafe-eval'/.test(S.GRIDCRAFT_CSP) && /frame-ancestors 'self'/.test(S.GRIDCRAFT_CSP) && /connect-src 'self'/.test(S.GRIDCRAFT_CSP) && !/https?:|\*/.test(S.GRIDCRAFT_CSP), 'wasm allowed, framed by this origin only, no outside host');
-  ok(!/wasm-unsafe-eval/.test(page) && !/wasm-unsafe-eval/.test(S.FRAME_PAGE_CSP), 'the app page and the other frame keep the strict policy');
+  const pageScript = page.split(';').map(s => s.trim()).find(s => s.startsWith('script-src ')) || '';
+  ok(!/'unsafe-inline'|'unsafe-eval'/.test(pageScript) && !/wasm-unsafe-eval/.test(S.FRAME_PAGE_CSP), 'the app page keeps no unsafe-inline/unsafe-eval in script-src and the plugin frame keeps no wasm');
   ok(S.cspFor('/gridcraft/gridcraft-web.js', '.js', page) === null && S.cspFor('/gridcraft-x/index.html', '.html', page) === page && S.cspFor('/', '.html', page) === page, 'other paths get the page policy or none, never the GridCraft one, near names included');
   ok(/frame-src 'self'/.test(page), 'the app page may frame this origin');
 }
