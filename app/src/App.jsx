@@ -49,7 +49,7 @@ import { tabLabelKey } from './ids.js';
 import { visibleTab, checksName } from './workspace/logic/tenantConfig.js';
 import { chooseStorage } from './projects/remoteStorage.js';
 import { openPlanApi } from './projects/planApi.js';
-
+import { bindLayoutSync } from './workspace/logic/layoutPrefsSync.js';
 import { analysisDates } from './analysis/parity/api.js';
 import { fmtDate as fmtMoment } from './analysis/parity/units.js';
 import { baseOf as tcBaseOf, useRecordStore, activeCrash, shiftDay, idxDate as tcDate, k as tcK } from './analysis/timecost/model.js';
@@ -179,7 +179,7 @@ export default class App extends React.Component {
     this.projApi = createStore({ E: Engine, fetchText }); useRecordStore(this.projApi);
     // Session: a fresh one (under an hour, same day) reopens; an older one is offered in the "Continue from ...?" prompt (views/ResumeAsk.jsx)
     // over the blank schedule; none keeps the start schedule. A ?demo or #project= link opens its own project instead of the prompt.
-    const linked = typeof location !== 'undefined' && /(^|[#&])project=/.test(location.hash || '');
+    const linked = typeof location !== 'undefined' && /(^|[#&])(p|project)=/.test(location.hash || '');
     const reopen = () => (sampleE ? Promise.resolve() : this.projLoad()).then(rows => {
       if (!rows) return;
       const r = resumeChoice(this.projApi.session(), rows, Date.now());
@@ -200,9 +200,10 @@ export default class App extends React.Component {
       clearTimeout(slowStore);
       document.documentElement.dataset.store = b.mode;
       if (b.failed) reportFailure(this, tr('ws.act.store_failed'), b.reason);
-      if (b.mode === 'remote') { this.sessions = createSessions(b.storage); this.setState(s => ({ agent: { ...s.agent, sessRev: s.agent.sessRev + 1, sessionId: s.agent.sessionId && this.sessions.get(s.agent.sessionId) ? s.agent.sessionId : null } })); } // home-hub SES-009: sessions sync across devices (offline: unchanged)
-      // T-14-12: the organisation's plan service holds the slot counter and decides imports; unreachable = no limits
-      if (b.mode === 'remote') openPlanApi({ org: b.storage.org }).catch(() => null).then(planApi => { this.projApi = createStore({ E: Engine, fetchText, storage: b.storage, planApi }); useRecordStore(this.projApi); reopen(); import('./projects/live.js').then(m => { this._live = m.startLive(this, b.storage); }); }); // COL-001: live co-editing
+      if (b.mode === 'remote') {
+        this.sessions = createSessions(b.storage); bindLayoutSync(b.storage, { preserveMode: this._bootView && this._bootView.mode }); this.setState(s => ({ agent: { ...s.agent, sessRev: s.agent.sessRev + 1, sessionId: s.agent.sessionId && this.sessions.get(s.agent.sessionId) ? s.agent.sessionId : null } }));
+        openPlanApi({ org: b.storage.org }).catch(() => null).then(planApi => { this.projApi = createStore({ E: Engine, fetchText, storage: b.storage, planApi }); useRecordStore(this.projApi); reopen().finally(() => this.viewUrlOnStorageReady()); import('./projects/live.js').then(m => { this._live = m.startLive(this, b.storage); }); });
+      } else { bindLayoutSync(null); this.viewUrlOnStorageReady(); }
     });
     window.addEventListener('keydown', this.onProjEsc);
   }
@@ -282,7 +283,7 @@ export default class App extends React.Component {
       moreItems, moreOpen: st.menu === 'more', onMoreToggle: toggleMenu('more'), onShare: () => this.wsOpen('F65'),
       anyMenuOpen: !!(st.menu || st.exportOpen || st.twOpen), onMenusClose: () => this.setState(closeMenus),
       objChips,
-      toast: st.toast ? { text: st.toast, plain: st.toast === this._noteToast, onUndo: this._undo ? this.undo : null, onReplay: this._toastReplay && this.leveled && /^Leveled/.test(st.toast) ? () => this.levelReplay() : null, onClose: () => this.setState({ toast: null }) } : null,
+      toast: st.toast ? { text: st.toast, plain: st.toast === this._noteToast, onUndo: this._toastUndo || (this._undo ? this.undo : null), onReplay: this._toastReplay && this.leveled && /^Leveled/.test(st.toast) ? () => this.levelReplay() : null, onClose: () => this.setState({ toast: null }) } : null,
     };
 
     if (!ready) {

@@ -20,4 +20,5 @@ export const STORAGE_KEYS = Object.freeze({
   wiki: 'airl.wiki.v1',                    // project wiki facts
   scenariosPrefix: 'airl.scenarios.v1:',   // + '<project>|<version>|<name>'
   liveTrainAutoApply: 'airl.liveTrain.autoApply',
+  layoutPrefs: 'airl.ws.layout.prefs.v1',
 });

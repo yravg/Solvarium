@@ -17,15 +17,19 @@ const edgesOf = (v) => {
 const maintainOf = (v) => (v === true || v === false ? v : null);
 let peek = false;
 
+export function normalizeRibbon(raw) {
+  const o = raw && typeof raw === 'object' ? raw : {};
+  return { collapsed: !!o.collapsed, menusHidden: !!o.menusHidden, icons: !!o.icons, order: list(o.order), hidden: list(o.hidden), off: list(o.off), pins: pinList(o.pins), edges: edgesOf(o.edges), maintain: maintainOf(o.maintain) };
+}
 export function readRibbon(st = store()) {
   let o = {};
   try { o = st ? JSON.parse(st.getItem(KEY) || '{}') || {} : {}; } catch { o = {}; }
-  return { collapsed: !!o.collapsed, menusHidden: !!o.menusHidden, icons: !!o.icons, order: list(o.order), hidden: list(o.hidden), off: list(o.off), pins: pinList(o.pins), edges: edgesOf(o.edges), maintain: maintainOf(o.maintain), peek };
+  return { ...normalizeRibbon(o), peek };
 }
 const emit = () => { if (typeof window !== 'undefined' && window.dispatchEvent) window.dispatchEvent(new CustomEvent(EVT)); };
 export function setRibbon(patch, st = store()) {
-  const cur = readRibbon(st), next = { collapsed: cur.collapsed, menusHidden: cur.menusHidden, icons: cur.icons, order: cur.order, hidden: cur.hidden, off: cur.off, pins: cur.pins, edges: cur.edges, maintain: cur.maintain, ...patch };
-  try { if (st) st.setItem(KEY, JSON.stringify({ collapsed: !!next.collapsed, menusHidden: !!next.menusHidden, icons: !!next.icons, order: next.order, hidden: next.hidden, off: next.off, pins: pinList(next.pins), edges: edgesOf(next.edges), maintain: maintainOf(next.maintain) })); } catch (e) { bestEffort('storage blocked: stays in memory only')(e); }
+  const cur = readRibbon(st), next = normalizeRibbon({ ...cur, ...patch });
+  try { if (st) st.setItem(KEY, JSON.stringify(next)); } catch (e) { bestEffort('storage blocked: stays in memory only')(e); }
   peek = false; emit();
 }
 export function setPeek(on) { if (peek !== on) { peek = on; emit(); } }

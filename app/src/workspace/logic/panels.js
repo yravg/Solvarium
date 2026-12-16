@@ -179,6 +179,7 @@ export function createPanels(storage, user = 'local') {
       commit({ ...st, [sec]: { ...s, ...(p.tab ? { tab: p.tab } : {}), ...(sec === 'insp' && p.tab ? showPane(s, p.tab) : {}), byView: { ...s.byView, [view]: { ...(s.byView[view] || {}), ...p } } } });
     },
     reset() { commit(null); },
+    replace(raw) { commit(raw); },
     subscribe(f) { subs.add(f); return () => subs.delete(f); },
     version: () => ver,
   };
