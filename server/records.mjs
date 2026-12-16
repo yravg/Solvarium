@@ -52,8 +52,9 @@ export function createRecords({ db, auth, now = () => Date.now(), publish = asyn
   const kindOf = (k) => { if (!KINDS.includes(k)) throw new HttpError(404, 'Not found.'); return k; };
   // home-hub SES-009: a chat session list `session/u.<user id>` is private to that user: no member, owner or admin reads, writes,
   // deletes or lists another's. Every other kind and id (the legacy `session/all` included) is unchanged.
-  const othersSession = (user, kind, id) => kind === 'session' && /^u\./.test(String(id)) && String(id) !== 'u.' + user.id;
-  const ownSession = (user, kind, id) => { if (othersSession(user, kind, id)) throw new HttpError(403, 'This chat session list belongs to another user.'); };
+  const othersSession = (user, kind, id) => (kind === 'session' || kind === 'setting') && /^u\./.test(String(id)) && String(id) !== 'u.' + user.id;
+  const ownSession = (user, kind, id) => { if (othersSession(user, kind, id)) throw new HttpError(403, kind === 'setting' ? 'This setting belongs to another user.' : 'This chat session list belongs to another user.'); };
+  const ownUserSetting = (user, kind, id) => kind === 'setting' && String(id) === 'u.' + user.id;
   // The tenant check: membership of THIS organisation, looked up per request, never taken from the body.
   const member = async (user, orgId) => {
     const role = await auth.roleIn(user.id, orgId);
@@ -163,7 +164,7 @@ export function createRecords({ db, auth, now = () => Date.now(), publish = asyn
       return row(r);
     },
     async put(user, orgId, kind, id, { project = null, data, base } = {}) {
-      const role = await writer(user, orgId); kindOf(kind); ownSession(user, kind, id);
+      const role = ownUserSetting(user, kind, id) ? await member(user, orgId) : await writer(user, orgId); kindOf(kind); ownSession(user, kind, id);
       if (data === undefined) throw new HttpError(400, 'Give the record data.');
       // COL-001: `base` is the updatedAt the caller read. A record someone changed since then is not overwritten: 409 with the
       // current record, so the caller merges (collab.mjs mergeEdits) and sends again. Without `base` the write is last-write-wins.
@@ -200,7 +201,7 @@ export function createRecords({ db, auth, now = () => Date.now(), publish = asyn
       return saved;
     },
     async remove(user, orgId, kind, id) {
-      const role = await writer(user, orgId); kindOf(kind); ownSession(user, kind, id);
+      const role = ownUserSetting(user, kind, id) ? await member(user, orgId) : await writer(user, orgId); kindOf(kind); ownSession(user, kind, id);
       const sc = await scope(db, user, orgId, role);
       if ((kind === 'version' || kind === 'scenario') && !sc.canCut(id)) throw new HttpError(404, 'Not found.');
       if (kind === 'project' && String(id) === 'index' && ((sc.idx && sc.idx.projects) || []).some(p => !sc.can(p))) throw new HttpError(403, 'The project list holds projects of other members: it cannot be deleted.');

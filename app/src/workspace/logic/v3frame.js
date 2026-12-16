@@ -1,5 +1,6 @@
 // One-shot layout so an existing browser opens the four-panel frame (labelled ribbon, navigator, activity details, properties + agent).
 // A later close or ribbon choice sticks, because the flag is written once.
+import { normalizeRibbon } from './ribbonPref.js';
 const FRAME = 'airl.ws.frame';
 const RIBBON = 'schedmate.ribbon';
 const PANELS = 'airl.ws.panels.v1:local';
@@ -14,7 +15,7 @@ function read(storage, key) {
 export function migrateV3Frame(storage) {
   if (!storage || storage.getItem(FRAME) === '5') return false;
   const ribbon = read(storage, RIBBON);
-  storage.setItem(RIBBON, JSON.stringify({ ...ribbon, icons: false, collapsed: false }));
+  storage.setItem(RIBBON, JSON.stringify(normalizeRibbon({ ...ribbon, icons: false, collapsed: false })));
   const cur = read(storage, PANELS);
   const nav = cur.nav && typeof cur.nav === 'object' ? cur.nav : {};
   const insp = cur.insp && typeof cur.insp === 'object' ? cur.insp : {};

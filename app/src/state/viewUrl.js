@@ -4,6 +4,7 @@
 // front), sort and columns of the Gantt table, the open agent thread, the wiki page open in the knowledge base (F87).
 // Every value of a link passes a validator before it is used: normalizeSettings (gtSet), the feature registry, the session and wiki stores.
 import { encodeView, decodeView, shareUrl, urlStep } from '../workspace/logic/viewState.js';
+import { DEFAULT_MODE, MODE_IDS, currentMode, setMode } from '../workspace/logic/modes.js';
 import { reportFailure } from '../util/safe.js';
 import { tr } from '../i18n/index.js';
 import { CATALOG } from '../projects/store.js';
@@ -34,6 +35,8 @@ export const viewUrlActions = {
   currentView() {
     const pr = this._custom && this._custom.proj, st = this.state, g = st.gantt || {}, right = frontWin(st.ws), cols = g[this.viewColsKey()];
     const v = { tab: st.tab === 'notfound' ? st.notFound : hashName(st.tab), project: pr ? pr.code : null, version: pr ? pr.label : null, scenario: this.activeScenarioId || null };
+    const mode = currentMode();
+    if (mode && mode !== DEFAULT_MODE) v.mode = mode;
     if (g.view && g.view !== 'act') v.left = g.view;
     if (right) v.right = right;
     if (g.sortKey) v.sort = g.sortKey + (g.sortDir === 'desc' ? ':desc' : '');
@@ -57,8 +60,9 @@ export const viewUrlActions = {
   },
   viewShareUrl(view) { return shareUrl(typeof window !== 'undefined' ? window.location.href : '', view || this.currentView()); },
   // Apply a decoded view: tab at once, project + version when it differs from the open one, scenario once the schedule is ready.
-  viewUrlApply(view) {
+  viewUrlApply(view, { deferMissing = false } = {}) {
     if (!view) return Promise.resolve();
+    if (view.mode && MODE_IDS.includes(view.mode) && currentMode() !== view.mode) setMode(view.mode);
     if (view.tab) {
       const r = resolveTab(view.tab);
       const next = { tab: r.tab, tour: -1, notFound: r.unknown ? String(view.tab).slice(0, 40) : null };
@@ -72,10 +76,10 @@ export const viewUrlActions = {
       };
       // AUD2-A2: a shared link to a demo this browser has not cloned yet opens the demo first; any other missing project is said
       const demo = CATALOG.find(e => e.shelf === 'demos' && e.code === view.project);
-      return this.projLoad().then(rows => open(rows) || (demo ? openDemoProject(this, { key: demo.key }).then(() => this.projLoad()).then(r2 => {
+      return this.projLoad().then(rows => open(rows) || (deferMissing ? false : (demo ? openDemoProject(this, { key: demo.key }).then(() => this.projLoad()).then(r2 => {
         const cur = this._custom && this._custom.proj;
         return cur && cur.code === view.project && (!view.version || cur.label === view.version) ? true : open(r2);
-      }) : (this.toastUndo && this.toastUndo(tr('ws.rvux.link_no_project', { code: String(view.project).slice(0, 40) })), false)))
+      }) : (this.toastUndo && this.toastUndo(tr('ws.rvux.link_no_project', { code: String(view.project).slice(0, 40) })), false))))
         .then(() => this.viewUrlRest(view)).catch(e => reportFailure(this, tr('ws.act.failed_link'), e));
     }
     this.viewUrlRest(view);
@@ -83,6 +87,7 @@ export const viewUrlActions = {
   },
   // once the schedule is open: scenario, Gantt table / sort / columns, agent thread, the window in front (with its wiki page)
   viewUrlRest(view) {
+    if (view.mode && MODE_IDS.includes(view.mode) && currentMode() !== view.mode) setMode(view.mode);
     this.viewUrlScenario(view.scenario);
     if (view.left) this.gtSet('view', view.left);
     if (view.sort) { const [k, d] = view.sort.split(':'); this.gtSet('sortKey', k); this.gtSet('sortDir', d); }
@@ -98,13 +103,34 @@ export const viewUrlActions = {
   viewUrlStart() {
     if (typeof window === 'undefined') return;
     const view = decodeView(window.location.hash);
-    // the address is rewritten only once a link's project and scenario are open, so the first render cannot wipe them
-    if (Object.keys(view).length) this.viewUrlApply(view).finally(() => { this._viewUrlLive = true; this.viewUrlWrite(); }); else this._viewUrlLive = true;
-    this._onHash = () => { // Back / Forward / a typed link: no write while the entry opens (its half-applied views are no steps), then one replace settles it
+    if (Object.keys(view).length) {
+      this._bootView = view;
+      const waitRemote = !!view.project && !this._storageReady;
+      this.viewUrlApply(view, { deferMissing: waitRemote }).finally(() => {
+        const pr = this._custom && this._custom.proj;
+        const settled = !waitRemote || this._storageReady || (pr && pr.code === view.project);
+        if (settled) { this._viewUrlLive = true; this.viewUrlWrite(); }
+      });
+    } else this._viewUrlLive = true;
+    this._onHash = () => {
       this._viewUrlLive = false;
       return this.viewUrlApply(decodeView(window.location.hash)).finally(() => { this._viewUrlLive = true; this.viewUrlWrite(true); });
     };
     window.addEventListener('hashchange', this._onHash);
+  },
+  viewUrlOnStorageReady() {
+    this._storageReady = true;
+    const bv = this._bootView;
+    if (bv && bv.project) {
+      const pr = this._custom && this._custom.proj;
+      if (!(pr && pr.code === bv.project && (!bv.version || pr.label === bv.version))) {
+        this._viewUrlLive = false;
+        return this.viewUrlApply(bv).finally(() => { this._viewUrlLive = true; this.viewUrlWrite(true); });
+      }
+    }
+    this._viewUrlLive = true;
+    this.viewUrlWrite(true);
+    return Promise.resolve();
   },
   viewUrlStop() { if (typeof window !== 'undefined' && this._onHash) window.removeEventListener('hashchange', this._onHash); },
 };
