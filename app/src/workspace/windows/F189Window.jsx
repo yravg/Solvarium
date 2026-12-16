@@ -22,7 +22,7 @@ const LOAD = {
 export default function F189Window({ api, props }) {
   const t = api.t, [sec, setSec] = React.useState(() => { try { return localStorage.getItem('ct.sec') || 'agreement'; } catch { return 'agreement'; } });
   const pick = (v) => { setSec(v); try { localStorage.setItem('ct.sec', v); } catch (e) { bestEffort('contract tab: storage blocked')(e); } };
-  const ctx = makeCtx(api), Sec = LOAD[sec] || LOAD.agreement;
+  const ctx = makeCtx(api, pick), Sec = LOAD[sec] || LOAD.agreement;
   return (
     <div data-testid="f189" data-help="F189" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12, padding: props && props.page ? 16 : 12 }}>
       <div><h2 style={{ margin: 0 }}>{t('ws.ct.title')}</h2><div className="c4-note">{t('ws.ct.intro')}</div><details data-testid="ct-howto" style={{ marginTop: 6 }}><summary className="c4-note" style={{ cursor: "pointer" }}>{t('ws.ct.howto')}</summary><div className="c4-note">{t('ws.ct.howto_body')}</div></details></div>

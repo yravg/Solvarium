@@ -138,9 +138,10 @@ export default function AccountMenu({ app } = {}) {
   const addOrg = () => createOrg(orgName.trim()).then(switchTo).catch(e => setError(e.message));
   const out = () => signOut().catch(() => null).then(() => reloadTo(''));
   const showPreview = !!acct.me.planPreview && cur && cur.role === 'owner';
+  const showHeaderTrial = !app || !app.state || app.state.tab === 'home';
   return (
     <div ref={menuRoot} className="hdr-acct" style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6 }}>
-      <TrialChip />
+      {showHeaderTrial ? <TrialChip /> : null}
       <button ref={toggleBtn} type="button" className="avatar" data-testid="account-toggle" title={user.email} aria-label={tr('auth.account_menu')} aria-expanded={open ? 'true' : 'false'} onClick={() => setOpen(o => !o)}>{initials(user)}</button>
       <button type="button" className="btn ghost acct-out" data-testid="signout-top" title={tr('auth.sign_out')} onClick={out} style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{tr('auth.sign_out')}</button>
       {open ? <>
