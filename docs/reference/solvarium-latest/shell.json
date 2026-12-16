@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-13",
+  "generated": "2026-12-16",
   "source": {
     "note": "Built from app/src/workspace/logic/{headerNav,menuBar,ribbon,panels,rail,dock,themes}.js, registry, features.json, surface.json, and feature descriptor hotkeys. Live screenshots belong in docs/reference/solvarium-latest/.",
     "modules": [
@@ -38550,6 +38550,8 @@
         "max": null,
         "last": {},
         "mode": "solvarium",
+        "p6Skin": "classic",
+        "ganttTheme": "p6-default",
         "focus": false,
         "simple": false,
         "simpleSample": false

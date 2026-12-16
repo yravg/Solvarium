@@ -1,7 +1,7 @@
 // The workspace window host (U02): wraps the main view area of the App and renders state.ws around it. Docked zones (left, right,
 // bottom) reflow the main view; centre tabs sit over it behind a tab strip; floats live in a layer over the whole workspace.
 // Dragging a title shows dock hints and the dock / tab target preview, otherwise the window floats freely (no snapping); Esc cancels. Pure geometry: logic/dock.js.
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import './ws.css';
 import { FEATURES } from './features.js';
 import * as D from './logic/dock.js';
@@ -24,6 +24,7 @@ import BenchmarkDialog from '../views/BenchmarkDialog.jsx';
 import { runAct } from './shell/barActions.js';
 const HomePanePlus = React.lazy(() => import('./HomePanePlus.jsx')); // HOD-023: loads with the first work pane
 import { getPanels, toggleMaximise } from './logic/panels.js';
+import { isP6ClassicActive } from './logic/ganttPanes.js';
 import * as HN from './logic/headerNav.js';
 import { openDemoProject } from '../projects/demo.js';
 import { onRuntimeChange } from './registry.js';
@@ -483,8 +484,15 @@ export default function WindowHost({ app, v, children }) {
 
   const t = moving ? drag.target : null;
   const ghost = moving && !(drag.floating && !drag.key);
+  const P = getPanels();
+  useSyncExternalStore(P.subscribe, P.version, P.version);
+  const hdrP = P.get('header') || {};
+  const wsMode = hdrP.mode || 'solvarium';
+  const wsSimpleOn = !!(app.state && app.state.simple && app.state.simple.on);
+  const wsGanttSkin = app.state && app.state.gantt && app.state.gantt.p6Skin;
+  const wsP6Skin = isP6ClassicActive(wsMode, hdrP.p6Skin, wsGanttSkin, wsSimpleOn) ? 'classic' : 'modern';
   return (
-    <div className="ws-host" data-testid="ws-host" ref={hostRef}>
+    <div className="ws-host" data-testid="ws-host" data-mode={wsMode} data-p6-skin={wsP6Skin} ref={hostRef}>
       <UnsavedPrompt app={app} />
       <BenchmarkDialog app={app} />
       <LeftRailHost app={app} />

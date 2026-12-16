@@ -3,6 +3,8 @@
 import { userDefaults } from '../../util/userPrefs.js';
 import { normalizeDescription } from '../../dashboard/describe.js';
 export const LINK_STYLES = ['spider', 'p6'];
+export const P6_SKINS = ['classic', 'modern'];
+export const GANTT_THEMES = ['p6-default', 'print-hc', 'ocean', 'sand', 'dark-slate'];
 export const PROGRESS_FIELDS = ['phys', 'dur', 'eva'];
 export const ZOOMS = ['hour', 'day', 'week', 'month', 'quarter', 'year'];
 export const ZOOM_PPD = { hour: 200, day: 20, week: 7, month: 2.8, quarter: 1.2, year: 0.4 };
@@ -59,7 +61,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // hierarchy and filters (SPG-22..25)
   expandLevel: null, hideFrom: null, hideUpTo: null, phaseComments: false, structure: 'wbs',
   // Group and sort (P6): band text, to level, alphabetical bands, empty bands, indent, band totals, summaries only, P6 band colours, sort inside bands
-  groupShow: 'name', groupToLevel: null, groupAlpha: false, groupHideEmpty: true, groupIndent: true, groupNoIndent: [], groupTotals: true, summariesOnly: false, bandColors: false, bandPalette: 'p6', groupInterval: 'none', groupPageBreak: false,
+  groupShow: 'name', groupToLevel: null, groupAlpha: false, groupHideEmpty: true, groupIndent: true, groupNoIndent: [], groupTotals: true, summariesOnly: false, bandColors: false, bandPalette: 'p6', p6Skin: 'classic', ganttTheme: 'p6-default', groupInterval: 'none', groupPageBreak: false,
   curtains: [], textAttachments: [], sightLines: false, lineNumbers: false, autoSchedule: true,
   openFilter: 'none', filterRes: '', invertFilter: false, selMode: 'all',
   // diagrams (SPG-27/28/29)
@@ -149,7 +151,9 @@ export function normalizeSettings(s) {
   o.dragCal = oneOf(o.dragCal, DRAG_CALS, D.dragCal);
   o.sortKey = SORT_KEYS.includes(o.sortKey) || (typeof o.sortKey === 'string' && o.sortKey.startsWith('f:') && o.fieldCols.includes(o.sortKey.slice(2))) ? o.sortKey : null; // f:<id> = a Select-fields column on screen
   o.layCols = [...new Set((Array.isArray(o.layCols) ? o.layCols : []).filter(k => LAY_COLS.includes(k)))].slice(0, 24);
-  o.bandPalette = oneOf(o.bandPalette, ['p6', 'pastel'], 'p6');
+  o.bandPalette = oneOf(o.bandPalette, ['classic', 'p6', 'pastel'], 'p6');
+  o.p6Skin = oneOf(o.p6Skin, P6_SKINS, D.p6Skin);
+  o.ganttTheme = oneOf(o.ganttTheme, GANTT_THEMES, D.ganttTheme);
   o.sortDir = oneOf(o.sortDir, ['asc', 'desc'], 'asc');
   o.barColors = (v => { if (!v || typeof v !== 'object') return null; const m = {}; for (const k of BAR_KINDS) if (typeof v[k] === 'string' && /^#[0-9a-f]{6}$/i.test(v[k])) m[k] = v[k].toUpperCase(); return Object.keys(m).length ? m : null; })(o.barColors);
   o.timescale = (v => { if (!v || typeof v !== 'object') return null; const m = {}; for (const k of ['major', 'minor']) if (TS_UNITS.includes(v[k])) m[k] = v[k]; return Object.keys(m).length ? m : null; })(o.timescale);

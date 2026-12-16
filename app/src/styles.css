@@ -56,6 +56,66 @@ html[data-theme="dark"] #tl-svg g[data-tl-bar]:hover path { filter: brightness(c
   --radius-s: 4px; --radius-m: 6px; --radius-l: 8px; --radius-xl: 12px; --h-control: 28px; --h-field: 24px; --h-row: 28px; --h-tab: 30px; --h-title: 36px; --h-status: 24px;
   --fs-xs: 11px; --fs-s: 12px; --fs-m: 13px; --fs-l: 15px; --w-chat: 360px; --w-chat-narrow: 300px; --w-refs: 300px;
   --dur-fast: .14s; --dur-base: .2s; --dur-slow: .32s; --ease: cubic-bezier(.22,1,.36,1); --ease-std: ease;
+  --p6c-cell-bg: #FFFFFF; --p6c-cell-ink: #171717; --p6c-grid-line: #C8CED8;
+  --p6c-hdr-bg: #E2E7EF; --p6c-hdr-ink: #172033; --p6c-hdr-hi: #FFFFFF; --p6c-hdr-lo: #9AA5B4;
+  --p6c-sel-bg: #D2E4F8; --p6c-sel-ink: #0F2342; --p6c-sel-ring: #1D5BB8;
+  --p6c-wbs-l0-bg: #1B3B6F; --p6c-wbs-l0-ink: #FFFFFF;
+  --p6c-wbs-l1-bg: #2E5B88; --p6c-wbs-l1-ink: #FFFFFF;
+  --p6c-wbs-l2-bg: #D6EEF8; --p6c-wbs-l2-ink: #0F2942;
+  --p6c-wbs-l3-bg: #D9F2E1; --p6c-wbs-l3-ink: #10331D;
+  --p6c-wbs-l4-bg: #FCF3C6; --p6c-wbs-l4-ink: #3B2E00;
+  --p6c-bar-rem: #167A35; --p6c-bar-crit: #C81E1E; --p6c-bar-act: #1D4E89;
+  --p6c-bar-bl-fill: #EAB308; --p6c-bar-bl-edge: #8A6500;
+  --p6c-bar-wbs: #171717; --p6c-milestone: #171717;
+  --p6c-link: #1E3A5F; --p6c-link-crit: #C81E1E;
+  --p6c-weekend: #EEF1F5; --p6c-dd-line: #1D5BB8; --p6c-splitter: #8B95A5;
+  --p6c-tint-0: rgba(27,59,111,.10); --p6c-tint-1: rgba(46,91,136,.10);
+  --p6c-tint-2: rgba(214,238,248,.45); --p6c-tint-3: rgba(217,242,225,.45);
+  --p6c-tint-4: rgba(252,243,198,.45); --p6c-sel-tint: rgba(210,228,248,.35);
+  --p6c-wbs-dark-border: rgba(255,255,255,.28); --p6c-row-h: 24px;
+  --gt-chart-bg: #FFFFFF; --gt-chart-ink: #171717; --gt-grid-line: #C8CED8;
+  --gt-hdr-bg: #E2E7EF; --gt-hdr-ink: #172033; --gt-hdr-lo: #9AA5B4;
+  --gt-weekend: #EEF1F5; --gt-dd-line: #1D5BB8;
+  --gt-bar-rem: #167A35; --gt-bar-crit: #C81E1E; --gt-bar-act: #1D4E89;
+  --gt-bar-bl-fill: #EAB308; --gt-bar-bl-edge: #8A6500;
+  --gt-bar-wbs: #171717; --gt-milestone: #171717;
+  --gt-link: #1E3A5F; --gt-link-crit: #C81E1E;
+}
+[data-gantt-theme="print-hc"] {
+  --gt-chart-bg: #FFFFFF; --gt-chart-ink: #000000; --gt-grid-line: #6B7280;
+  --gt-hdr-bg: #E5E7EB; --gt-hdr-ink: #111111; --gt-hdr-lo: #4B5563;
+  --gt-weekend: #E5E7EB; --gt-dd-line: #0B3D91;
+  --gt-bar-rem: #0F5132; --gt-bar-crit: #A60000; --gt-bar-act: #0B3D91;
+  --gt-bar-bl-fill: #D97706; --gt-bar-bl-edge: #4D3300;
+  --gt-bar-wbs: #000000; --gt-milestone: #000000;
+  --gt-link: #111111; --gt-link-crit: #A60000;
+}
+[data-gantt-theme="ocean"] {
+  --gt-chart-bg: #F4F9FD; --gt-chart-ink: #0B2545; --gt-grid-line: #BDD4EA;
+  --gt-hdr-bg: #DCEAF7; --gt-hdr-ink: #0B2545; --gt-hdr-lo: #8FB2D4;
+  --gt-weekend: #E4F0FA; --gt-dd-line: #0369A1;
+  --gt-bar-rem: #0E6BA8; --gt-bar-crit: #B91C1C; --gt-bar-act: #0A3D62;
+  --gt-bar-bl-fill: #D97706; --gt-bar-bl-edge: #92400E;
+  --gt-bar-wbs: #0B2545; --gt-milestone: #0B2545;
+  --gt-link: #0A3D62; --gt-link-crit: #B91C1C;
+}
+[data-gantt-theme="sand"] {
+  --gt-chart-bg: #FCF9F2; --gt-chart-ink: #3B2A1A; --gt-grid-line: #D8CBB8;
+  --gt-hdr-bg: #EFE6D5; --gt-hdr-ink: #3B2A1A; --gt-hdr-lo: #B7A58A;
+  --gt-weekend: #F3ECE0; --gt-dd-line: #9A3412;
+  --gt-bar-rem: #2D6A4F; --gt-bar-crit: #B83B1D; --gt-bar-act: #5C4033;
+  --gt-bar-bl-fill: #C2850C; --gt-bar-bl-edge: #7A5200;
+  --gt-bar-wbs: #3B2A1A; --gt-milestone: #3B2A1A;
+  --gt-link: #5C4033; --gt-link-crit: #B83B1D;
+}
+[data-gantt-theme="dark-slate"] {
+  --gt-chart-bg: #0F172A; --gt-chart-ink: #E2E8F0; --gt-grid-line: #334155;
+  --gt-hdr-bg: #1E293B; --gt-hdr-ink: #F1F5F9; --gt-hdr-lo: #475569;
+  --gt-weekend: #1E293B; --gt-dd-line: #38BDF8;
+  --gt-bar-rem: #22C55E; --gt-bar-crit: #F87171; --gt-bar-act: #60A5FA;
+  --gt-bar-bl-fill: #FACC15; --gt-bar-bl-edge: #FEF08A;
+  --gt-bar-wbs: #E2E8F0; --gt-milestone: #E2E8F0;
+  --gt-link: #93C5FD; --gt-link-crit: #F87171;
 }
 /* A-01: the dark chrome keeps the bright brand teal (the AA accent above is for text and fills on the light panels); a fill of it carries near-black text (white on it is 3:1) */
 /* B1: the former dark chrome is light. Remapping the ink family here turns every chrome rule light in one place. */
