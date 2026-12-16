@@ -77,7 +77,7 @@ export default function LayoutPresets({ app, tabs }) {
     if (!patch) return;
     const P = getPanels();
     if (id === 'presenting' && !saved.current) saved.current = { ...remember(), tab: app.state.tab, prev: cur }; // Esc brings back the panels and the layout name from before
-    P.patch('nav', patch.nav);
+    if (patch.nav) P.patch('nav', patch.nav);
     const b = patch.bottom || {};
     const view = patch.tab || app.state.tab;
     if (b.panel === 'p6') {
@@ -90,7 +90,7 @@ export default function LayoutPresets({ app, tabs }) {
       P.patch('bottom', classic ? { ...b, panel: 'classic' } : b);
       if (b.tab) P.patchView('bottom', view, { tab: b.tab });
     }
-    P.patch('insp', patch.insp);
+    if (patch.insp) P.patch('insp', patch.insp);
     setRibbon(patch.ribbon);
     if (patch.details) { try { const api = app.wsApi && app.wsApi(); if (api && api.prefs) applyActivityDetails(api.prefs('P6BP'), patch.details); } catch (e) { bestEffort('prefs not ready')(e); } }
     if (patch.gantt && app.setState) app.setState(s => {

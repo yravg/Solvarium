@@ -210,7 +210,7 @@ export function applyPreset(id, state) {
 export const restorePreset = (applied) => (applied ? applied.prev : null);
 
 /** Shell layout list entries. layoutPatch resolves the real patch. */
-export const p6Shell = () => PRESETS.map(p => ({ id: p.id, p6: true, collapsed: true, nav: true, bottom: !!p.bottom.open, panes: ['props'], tab: 'gantt' }));
+export const p6Shell = () => PRESETS.map(p => ({ id: p.id, p6: true, collapsed: true, nav: false, bottom: !!p.bottom.open, panes: [], tab: 'gantt' }));
 
 /** A W7 preset or one of the 31 P6 Global layouts (P6BP-231) as a shell patch; null when unknown. */
 export function p6LayoutPatch(id) {
@@ -225,8 +225,7 @@ export function p6LayoutPatch(id) {
   return {
     id, tab: 'gantt',
     ribbon: { collapsed: true },
-    nav: { open: true, folded: false },
-    bottom, insp: { open: true, folded: false, fold: [], panes: ['props'] },
+    bottom,
     gantt,
   };
 }
