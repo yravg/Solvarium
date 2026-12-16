@@ -1,12 +1,31 @@
-//! Lossless Primavera P6 XER parser, serializer, and round-trip preservation engine.
+//! Lossless Primavera P6 XER, P6 XML, and Microsoft Project XML/MSPDI interchange engine.
 //!
 //! Preserves exact `ERMHDR` line, `%T` table order, `%F` column order, `%R` row order,
-//! empty trailing fields, and unknown tables/columns verbatim on round-trip.
+//! empty trailing fields, and unknown tables/columns/elements verbatim on round-trip.
+
+pub mod interchange;
 
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
+
+pub use interchange::{
+    InterchangeError, MppProbe, XmlNode, XmlValidation, inspect_mpp_bytes, parse_xml,
+    preserve_xml_roundtrip, validate_xml, write_xml_node,
+};
+
+/// Structured validation / repair diagnostic shared across XER, P6 XML, and MSPDI/MPP.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Diagnostic {
+    pub severity: String,
+    pub code: String,
+    pub table: Option<String>,
+    #[serde(rename = "rowIndex")]
+    pub row_index: Option<usize>,
+    pub message: String,
+    pub repairable: bool,
+}
 
 /// Errors produced when parsing a malformed XER document.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -75,6 +94,7 @@ impl XerDocument {
 
 /// Parse an XER string losslessly without dropping unknown tables, columns, or rows.
 pub fn parse_xer(text: &str) -> Result<XerDocument, XerError> {
+    let text = text.strip_prefix('\u{FEFF}').unwrap_or(text);
     let eol = if text.contains("\r\n") { "\r\n" } else { "\n" }.to_string();
     let mut header: Option<String> = None;
     let mut tables: Vec<XerTable> = Vec::new();
@@ -253,6 +273,238 @@ pub fn preserve_xer_roundtrip(base_xer: &str, exported_xer: &str) -> Result<Stri
     let base = parse_xer(base_xer)?;
     let exp = parse_xer(exported_xer)?;
     Ok(write_xer(&merge_preserved(&base, &exp)))
+}
+
+const KNOWN_XER_TABLES: &[&str] = &[
+    "CURRTYPE",
+    "FINTMPL",
+    "NONWORK",
+    "OBS",
+    "UDFTTYPE",
+    "UDFTYPE",
+    "ACCOUNT",
+    "MEMOTYPE",
+    "PROJWBS",
+    "PROJECT",
+    "CALENDAR",
+    "SCHEDOPTIONS",
+    "RSRC",
+    "RSRCRATE",
+    "RSRCCURVDATA",
+    "ACTVTYPE",
+    "ACTVCODE",
+    "TASK",
+    "TASKPRED",
+    "TASKRSRC",
+    "TASKACTV",
+    "TASKMEMO",
+    "TASKFIN",
+    "TRSRCFIN",
+    "PROJCOST",
+    "WBSMEMO",
+    "UDFVALUE",
+    "FINDATES",
+    "PHASE",
+    "ROLE",
+    "ROLERATE",
+    "RSRCROLE",
+];
+
+/// Validate a parsed `XerDocument` and return structured validation & repair diagnostics.
+pub fn validate_xer(doc: &XerDocument) -> Vec<Diagnostic> {
+    let mut diags = Vec::new();
+    if !doc.has_end_marker {
+        diags.push(Diagnostic {
+            severity: "warning".into(),
+            code: "XER_MISSING_END_MARKER".into(),
+            table: None,
+            row_index: None,
+            message: "XER document is missing trailing %E end marker.".into(),
+            repairable: true,
+        });
+    }
+    for req in ["PROJECT", "TASK"] {
+        if doc.table(req).is_none() {
+            diags.push(Diagnostic {
+                severity: "warning".into(),
+                code: format!("XER_MISSING_{req}"),
+                table: Some(req.into()),
+                row_index: None,
+                message: format!("Required XER table %{req} is missing."),
+                repairable: false,
+            });
+        }
+    }
+    for t in &doc.tables {
+        if !KNOWN_XER_TABLES.contains(&t.name.as_str()) {
+            diags.push(Diagnostic {
+                severity: "info".into(),
+                code: "XER_UNKNOWN_TABLE_PRESERVED".into(),
+                table: Some(t.name.clone()),
+                row_index: None,
+                message: format!(
+                    "Unknown table {} ({} row(s)) preserved verbatim.",
+                    t.name,
+                    t.rows.len()
+                ),
+                repairable: false,
+            });
+        }
+    }
+
+    let mut task_ids: HashSet<&str> = HashSet::new();
+    if let Some(tasks) = doc.table("TASK")
+        && let Some(ti) = tasks.field_index("task_id")
+    {
+        for (idx, r) in tasks.rows.iter().enumerate() {
+            let tid = r.get(ti).map_or("", String::as_str);
+            if !tid.is_empty() && !task_ids.insert(tid) {
+                diags.push(Diagnostic {
+                    severity: "warning".into(),
+                    code: "XER_DUPLICATE_TASK_ID".into(),
+                    table: Some("TASK".into()),
+                    row_index: Some(idx),
+                    message: format!("Duplicate TASK.task_id \"{tid}\"."),
+                    repairable: false,
+                });
+            }
+        }
+    }
+    if !task_ids.is_empty()
+        && let Some(preds) = doc.table("TASKPRED")
+        && let (Some(ti), Some(pi)) = (
+            preds.field_index("task_id"),
+            preds.field_index("pred_task_id"),
+        )
+    {
+        for (idx, r) in preds.rows.iter().enumerate() {
+            let tid = r.get(ti).map_or("", String::as_str);
+            let pid = r.get(pi).map_or("", String::as_str);
+            if (!tid.is_empty() && !task_ids.contains(tid))
+                || (!pid.is_empty() && !task_ids.contains(pid))
+            {
+                diags.push(Diagnostic {
+                    severity: "warning".into(),
+                    code: "XER_ORPHAN_TASKPRED".into(),
+                    table: Some("TASKPRED".into()),
+                    row_index: Some(idx),
+                    message: format!(
+                        "TASKPRED row references missing task (task_id={tid}, pred_task_id={pid})."
+                    ),
+                    repairable: true,
+                });
+            }
+        }
+    }
+    diags
+}
+
+/// Convert a parsed `XerDocument` into ordered table entries (`{ header, tables: [{ name, fields, rows }] }`)
+/// preserving exact `%T` table insertion order.
+pub fn xer_to_js_value(doc: &XerDocument) -> serde_json::Value {
+    let h: Vec<&str> = doc.header.split('\t').collect();
+    let hf = |i: usize| h.get(i).copied().unwrap_or("");
+    let header = serde_json::json!({
+        "raw": doc.header,
+        "version": hf(1),
+        "date": hf(2),
+        "kind": hf(3),
+        "user": hf(4),
+        "db": hf(5),
+        "dbName": hf(6),
+        "product": hf(7),
+        "currency": hf(8),
+    });
+    let mut order: Vec<String> = Vec::new();
+    let mut by_name: HashMap<String, (Vec<String>, Vec<serde_json::Value>)> = HashMap::new();
+    for t in &doc.tables {
+        let fields: Vec<String> = t.fields.iter().map(|f| f.trim().to_owned()).collect();
+        let entry = by_name.entry(t.name.clone()).or_insert_with(|| {
+            order.push(t.name.clone());
+            (Vec::new(), Vec::new())
+        });
+        entry.0 = fields.clone();
+        for r in &t.rows {
+            let mut row_obj = serde_json::Map::with_capacity(fields.len());
+            for (k, fname) in fields.iter().enumerate() {
+                let cell = r.get(k).map_or("", String::as_str);
+                let unesc = if cell.contains("\"\"") {
+                    cell.replace("\"\"", "\"")
+                } else {
+                    cell.to_owned()
+                };
+                row_obj.insert(fname.clone(), serde_json::Value::String(unesc));
+            }
+            entry.1.push(serde_json::Value::Object(row_obj));
+        }
+    }
+    let tables_arr: Vec<serde_json::Value> = order
+        .into_iter()
+        .filter_map(|name| {
+            let (fields, rows) = by_name.remove(&name)?;
+            Some(serde_json::json!({ "name": name, "fields": fields, "rows": rows }))
+        })
+        .collect();
+    serde_json::json!({
+        "header": header,
+        "tables": tables_arr,
+    })
+}
+
+/// Serialize ordered `{ header: { raw }, tables: [{ name, fields, rows }] }` JSON back to
+/// `.xer` text matching `app/src/io/xer.js` `writeXER()` with exact table order.
+pub fn write_xer_from_js_value(v: &serde_json::Value) -> Result<String, String> {
+    let raw_header = v
+        .get("header")
+        .and_then(|h| h.get("raw"))
+        .and_then(serde_json::Value::as_str)
+        .ok_or_else(|| "missing header.raw".to_owned())?;
+    let tables = v
+        .get("tables")
+        .and_then(serde_json::Value::as_array)
+        .ok_or_else(|| "missing tables array".to_owned())?;
+    let mut lines: Vec<String> = vec![raw_header.to_owned()];
+    for tbl in tables {
+        let name = tbl
+            .get("name")
+            .and_then(serde_json::Value::as_str)
+            .ok_or_else(|| "table missing name".to_owned())?;
+        let fields: Vec<&str> = tbl
+            .get("fields")
+            .and_then(serde_json::Value::as_array)
+            .ok_or_else(|| format!("table {name} missing fields"))?
+            .iter()
+            .map(|f| f.as_str().unwrap_or(""))
+            .collect();
+        lines.push(format!("%T\t{name}"));
+        lines.push(format!("%F\t{}", fields.join("\t")));
+        if let Some(rows) = tbl.get("rows").and_then(serde_json::Value::as_array) {
+            for r in rows {
+                let mut cells = Vec::with_capacity(fields.len());
+                for &f in &fields {
+                    let s = match r.get(f) {
+                        None | Some(serde_json::Value::Null) => String::new(),
+                        Some(serde_json::Value::String(s)) => s.clone(),
+                        Some(other) => other.to_string(),
+                    };
+                    let clean: String = s
+                        .chars()
+                        .map(|c| {
+                            if c == '\t' || c == '\r' || c == '\n' {
+                                ' '
+                            } else {
+                                c
+                            }
+                        })
+                        .collect();
+                    cells.push(clean.replace('"', "\"\""));
+                }
+                lines.push(format!("%R\t{}", cells.join("\t")));
+            }
+        }
+    }
+    lines.push("%E".to_owned());
+    Ok(lines.join("\r\n"))
 }
 
 #[cfg(test)]

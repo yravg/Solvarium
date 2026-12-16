@@ -4,21 +4,21 @@
 
 ```
 Repo: SchedMate_AIRLSchedulingEngine (Solvarium).
-Branch: feat/rsf-w1-server-228-routes (Wave 1 PR off origin/main d9a276c31; merge first, then branch Wave 2 from main).
+Branch: feat/rsf-w2a-rust-parsers-wasm (Wave 2A PR off origin/main b3c0e9652; merge first, then branch Wave 2B from main).
 Read first:
   - AGENTS.md
   - docs/plans/full-rust-runtime.plan.md
   - docs/roadmap/full-rust-runtime.md
   - docs/requirements/full-rust-runtime.prd.md
   - docs/handoff/rust-server.md
-Next step: Start Wave 2 (RSF-W2 — In-Place Parser & Engine Upgrade + Web Worker WASM Coverage, RSF-06..RSF-16, RSF-29..RSF-32):
-  1. Upgrade solvarium-sprj in place to full lossless .sprj parse/write + solvarium-wasm export (RSF-29).
-  2. Upgrade solvarium-xer in place to expose parse_xer_tables / serialize_xer_tables + lossless P6 XML & MSPDI/MSP XML interchange + structured diagnostics via solvarium-wasm (RSF-06, RSF-30, RSF-31).
-  3. Export solvarium-airl / solvarium-opt (solve_airl, compute_costs, compute_drag_table) & solvarium-p6-cpm (spread_resource_curves), fold DCMA-14 into solvarium-fuse and Baseline Diff / Global Change into solvarium-p6-cpm, wire solvarium-field + remaining 11 solvarium-xlg families, and offload heavy jobs to the dedicated WASM Web Worker (RSF-07..RSF-16, RSF-32).
+Next step: Start Wave 2B (RSF-W2B — Remaining Browser WASM Compute & Dedicated Web Worker, RSF-07..RSF-16):
+  1. Export solvarium-airl / solvarium-opt (solve_airl, compute_costs, compute_drag_table) & solvarium-p6-cpm (spread_resource_curves) via solvarium-wasm (RSF-07, RSF-08).
+  2. Fold DCMA-14 Check Schedule into solvarium-fuse and Baseline Diff / Global Change into solvarium-p6-cpm + golden tests + WASM (RSF-09..RSF-11).
+  3. Wire solvarium-field + remaining 11 solvarium-xlg families into solvarium-wasm and offload heavy scheduling/leveling/parsing to the dedicated WASM Web Worker with cancellation & progress (RSF-12..RSF-16).
 Required checks (Node v24.24.0 via nvm use):
   - npm run test:engine-rs && npm run test:engine-wasm
-  - npm run test:prd-record && npm run test:rules && npm run test:design-tokens
-  - cargo fmt --check && cargo clippy --release --all-targets -- -D warnings && cargo test --workspace
+  - npm run test:prd-record && npm run test:rules && npm run test:design-tokens && npm run typecheck
+  - cargo fmt --check && cargo clippy --release --all-targets -- -D warnings && cargo test --release
 ```
 
 ---
@@ -29,7 +29,8 @@ Required checks (Node v24.24.0 via nvm use):
 |---|---|---|---|
 | **Stage 1 (`RSF-W0`)** | 18-crate verified audit, Plan (`docs/plans/full-rust-runtime.plan.md`), Roadmap (`docs/roadmap/full-rust-runtime.md`), PRD (`docs/requirements/full-rust-runtime.prd.md`, `RSF-01`..`RSF-32`), PRD registry sync | **done** | `test:prd-record`, `test:rules`, `test:design-tokens`, `test:fast` green on Node `v24.24.0` (branch `feat/full-rust-runtime-plan`). |
 | **Wave 1 (`RSF-W1`)** | Upgrade `solvarium-server` in place to close final 2/228 routes (`POST /api/community/sync`, `POST /api/community/release-notes/sync`) via `gen-server-rs-data.mjs` + strict SQLite/PG/Bridge gates (`RSF-01`..`RSF-05`) | **done** | `SERVER_RS_STRICT=1 npm run test:server-rs` 1,507/1,507 PASS, 0 GAP, 0 FAIL, not ported: 0 of 228 routes; `gen-server-rs-data.mjs --check` 4/4 PASS; `test-bridge-rs.mjs` 21/21 PASS; `cargo test --release -p solvarium-server` 145 passed; `cargo clippy --release --all-targets -- -D warnings` & `cargo fmt --check` clean; `test-server-rs-pg.mjs` skipped locally (no local Postgres; PG unit tests green). |
-| **Wave 2 (`RSF-W2`)** | In-place upgrade of existing crates (`solvarium-sprj`, `solvarium-xer` + P6 XML/MSPDI interchange + structured diagnostics, `solvarium-p6-cpm`, `solvarium-fuse`, `solvarium-airl`, `solvarium-opt`, `solvarium-field`, 11 `solvarium-xlg` families) to OpenXER lossless fidelity + dedicated WASM Web Worker (`RSF-06`..`RSF-16`, `RSF-29`..`RSF-32`) | **open** | Planned; zero redundant crates; keeps `?engine=js` oracle & fallback intact. |
+| **Wave 2A (`RSF-W2A`)** | In-place upgrade of `solvarium-sprj` (full lossless `.sprj` layout, tag writer, round-trip preserver, validator) & `solvarium-xer` (full ordered `.xer` parse/write, validator, plus `interchange.rs` for P6 XML, MSPDI XML, `.mpp` probe) exposed via `solvarium-wasm` & `engineApi.js` (`RSF-06`, `RSF-29`..`RSF-32`) | **done** | `test-rsf-w2a-parsers.mjs` 6/6 PASS (WASM == JS oracle across XER, P6 XML, MSPDI XML, MPP probe, and real `1km_road.005.sprj`); `cargo fmt --check`, `cargo clippy --release --all-targets -- -D warnings`, `cargo test --release`, `test:engine-rs`, `test:engine-wasm`, `test:xer`, `test:sprj`, `test:xml`, `test:p6-parity-gaps`, `test:rules`, `typecheck`, `build` green. |
+| **Wave 2B (`RSF-W2B`)** | Remaining WASM compute exports (`solvarium-airl`, `solvarium-opt`, `solvarium-p6-cpm` curves/diff/global-change, `solvarium-fuse` DCMA-14, `solvarium-field`, 11 `solvarium-xlg` families) + dedicated WASM Web Worker (`RSF-07`..`RSF-16`) | **open** | Next wave to execute; zero redundant crates; keeps `?engine=js` oracle & fallback intact. |
 | **Wave 3 (`RSF-W3`)** | Pure-Rust static `app/dist` server (`.br`/`.gz`, SPA, ETag, `'wasm-unsafe-eval'` CSP), local planner APIs, Ed25519 updater, Tauri sidecar & Docker cut-over (`RSF-17`..`RSF-23`) | **open** | Replaces `deploy/serve.mjs` and ~88 MB Node 24 SEA sidecar. |
 | **Wave 4 (`RSF-W4`)** | Owner-approved production & Tailscale desk cut-over + live Playwright parity & 0 UI/UX drift proof (`RSF-24`..`RSF-28`) | **open** | Requires explicit owner sign-off before deploy switch. |
 
