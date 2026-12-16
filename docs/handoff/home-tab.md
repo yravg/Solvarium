@@ -66,7 +66,7 @@ Canvas source, B1 source and Milestone references are in the repo: start at `doc
 - Core `app/src/workspace/logic/homeMenu.js` (menu model, item state, width fold, greeting, context line, side schedules); view `app/src/views/HomeTab.jsx`, lazy; strings `app/src/i18n/ws/home.js`.
 - `home` is the first main tab and the first group; `#tab=home` is Home (the old alias to Projects is gone); a fresh start opens Home, a deep link keeps its screen.
 - On Home the ribbon row, document row, unsaved banner, Navigator, right dock and bottom panel do not render; their stored state is untouched. Quick pins move to the title row there.
-- "No project" on Home is `projActive()` (HOM-040), not the built-in sample.
+- "No project" on Home means no active Projects version and no loaded schedule with activities (HOM-040; built-in start plan with activities counts as open so chip and tiles stay aligned).
 - Twelve groups: the compact tab row now holds up to 1599 px (`design/b1.css`), so 1500 px does not overflow.
 - Not yet: Cards or Table in the View tab (step 4), the Notification Stack and other B1 pieces (steps 5 and 11), New chat opens Assist (a fresh session there is step 3).
 

@@ -340,7 +340,7 @@ board('HM06-no-project', 'HM06', 'No project open', 'First run or no schedule: t
   { id: 'before', label: 'Before', html: shot('b-projects', 'Today: the Projects page, with the sample loaded') },
   { id: 'after', label: 'After', html: chrome(`${hello(true)}${composer({ none: true })}${dz('dz-idle', 198)}${starts(true)}<section class="sec" aria-label="Recent schedules"><div class="sh"><span class="cap">Recent schedules</span></div><div class="em"><div><b>No schedules yet</b><span>Drop a file above, or look around with a demo project.</span></div><button type="button" class="bg">Open a demo</button></div></section>`, { st: 'c-L-status0' }) },
 ], [
-  ['PRD rows', ['HOM-040 defined by <code>projActive()</code>, not the sample (Q3)', 'HOM-041 reasons on disabled starts', 'HOM-042 a question starts no edit', 'HOM-043 empty state with a demo']],
+  ['PRD rows', ['HOM-040 no active Projects version and no loaded schedule with activities (start plan counts as open)', 'HOM-041 reasons on disabled starts', 'HOM-042 a question starts no edit', 'HOM-043 empty state with a demo']],
   ['Behaviour', ['Text with no schedule replies: Open or drop a schedule first.', 'Import, New project and Build with Skedy work', 'Reasons are text, not colour alone']],
   ['Reuses', ['<code>EmptyState</code>, <code>DEMO_CHOICES</code>', '<code>ScheduleBuilder</code> for Build with Skedy', 'Status bar shows No schedule, patched into the capture for this mock']],
 ]);
