@@ -7,6 +7,7 @@
 //     a failed run's reason counts the mismatches whose stored value the file itself contradicts (certify.js) per certificate class
 import { networkFromXer } from './network.js';
 import { solveTimeCpm } from './timeCpm.js';
+import { engineApi } from '../../engine/engineApi.js';
 import { p6Certificates } from './certify.js';
 import { fmtDate, fmtHours } from './units.js';
 
@@ -157,7 +158,7 @@ export function optionInPlay(net, m) {
 function holidayCause(input, o) {
   if (typeof input !== 'string' || !/\(d\|\d+\)/.test(input)) return '';
   try {
-    const net = networkFromXer(input.replace(/\(d\|(\d+)\)/g, '(x|$1)'), o), res = solveTimeCpm(net);
+    const net = networkFromXer(input.replace(/\(d\|(\d+)\)/g, '(x|$1)'), o), res = engineApi.p6Cpm(net, {}, solveTimeCpm);
     if (!res.ok) return '';
     const cmp = compareParity(net, res, { active: false, ff: false });
     return cmp.counts['TF=0'] && !cmp.mismatches.length ? ' · the stored dates and floats of all ' + cmp.activities + ' compared not-started activities match P6 exactly when the calendar exceptions are ignored: they were calculated before the holidays were added to the calendars (press F9 in P6 and export again)' : '';
@@ -166,7 +167,7 @@ function holidayCause(input, o) {
 
 export function runParity(input, o = {}) {
   const net = input && input.tasks ? input : networkFromXer(input, o);
-  const res = solveTimeCpm(net);
+  const res = engineApi.p6Cpm(net, {}, solveTimeCpm);
   if (!res.ok) return { state: 'loop', mismatches: null, net, res, reason: 'circular logic ' + res.loops.slice(0, 3).map(i => net.tasks[i].code).join(' → ') };
   const pre = checkPreconditions(net, res);
   if (!pre.ok) return { state: 'rejected', mismatches: null, net, res, pre, reason: pre.reason + holidayCause(input, o) };

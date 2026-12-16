@@ -20,6 +20,10 @@ import { spiderCostRollup } from '../../analysis/parity/spiderProject.js';
 import { APP_VERSION } from '../../version.js';
 import { finishDayOf } from '../../util/finishDay.js';
 import { storeBaseline } from './calcBaseline.js';
+import { engineApi } from '../../engine/engineApi.js';
+import { cpmWithCalc, needsP6Cpm } from './calcEngine.js';
+import './p6LiveEngine.js';
+import { currentMode } from './modes.js';
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
@@ -56,7 +60,9 @@ export function planOnScreen(app, kind0) {
 
 export function engineLabel(app, kind) {
   const prof = app.calcProfile ? app.calcProfile() : 'day';
-  const base = prof === 'spider' ? (kind === 'level' ? 'Spider RSC' : 'Spider minute CPM') : prof === 'p6' && kind !== 'level' ? 'P6 minute CPM' : kind === 'level' ? 'AIRL' : 'Solvarium day grid';
+  const p6On = prof === 'p6' || currentMode() === 'p6' || !!(app && ((kind === 'level' && app._p6Level) || (kind !== 'level' && app.baseline && app.baseline.p6Minute)));
+  const eng = engineApi.lastEngine ? ' [' + engineApi.lastEngine + ']' : '';
+  const base = prof === 'spider' ? (kind === 'level' ? 'Spider RSC' : 'Spider minute CPM') : p6On ? (kind === 'level' ? 'Minute Resource Leveling' + eng : 'P6 minute CPM' + eng) : kind === 'level' ? 'AIRL' : 'Solvarium day grid';
   return base + ' ' + APP_VERSION;
 }
 
@@ -131,11 +137,20 @@ export function* commandSteps(api, cmd, options = {}, o = {}) {
       yield { label: 'scope', pct: 30 };
     }
     const t0 = now();
-    const res = app.E.solveCPM(app.project);
+    const prof = app.calcProfile ? app.calcProfile() : 'day';
+    const p6Active = prof !== 'spider' && (prof === 'p6' || currentMode() === 'p6' || needsP6Cpm(app.project, {}));
+    const customXer = app._custom && app.project && app.project.key === 'custom' ? app._custom.xer : null;
+    const res = p6Active
+      ? cpmWithCalc(app.project, (p0, o0) => engineApi.cpm(p0, o0), { p6Mode: true, xer: customXer, startDate: app.state && app.state.startDate })
+      : cpmWithCalc(app.project, (p0, o0) => engineApi.cpm(p0, o0));
     if (app.spiderOn && app.spiderOn() && app.project.spiderSource) { const net = networkFromSpider(app.project.spiderSource, { unit: 1000 }); solveTimeCpm(net); }
     ms = now() - t0;
     if (!res.ok) return rec({ ...pre.snap, status: 'aborted', ms }, { error: res.error });
-    if (app.state.display !== 'cpm') app.setState(s => ({ display: 'cpm', anim: { ...s.anim, phase: 'idle', playing: false } }));
+    app.baseline = res;
+    app._p6Live = res.p6Minute || null;
+    app._p6View = null;
+    app._critCache = null;
+    app.setState(s => ({ display: 'cpm', calcRev: (s.calcRev || 0) + 1, anim: { ...s.anim, phase: 'idle', playing: false } }));
     yield { label: 'cpm', pct: 55 };
   } else if (cmd === 'level') {
     const t0 = now();
@@ -143,7 +158,10 @@ export function* commandSteps(api, cmd, options = {}, o = {}) {
     // NFR-003: a large schedule without that plan is not levelled in this synchronous run (it would hold the page): the run says where to go
     if (!o.plan && app.project.activities.length >= 2000) return rec({ ...pre.snap, status: 'aborted', ms: null }, { error: 'A schedule of 2,000 activities or more is levelled off the page: use runCommandAsync or startLevel.' });
     else if (app.spiderOn && app.spiderOn()) app.spiderLevelRun({ ...(options.level || {}) }, o.plan ? { run: o.plan } : undefined);
-    else app.runLevel(false, o.plan);
+    else if (!o.plan && (options.p6Level || (app.calcProfile && app.calcProfile() === 'p6') || currentMode() === 'p6') && app.runP6Level) {
+      const savedP6 = (app.project && app.project.ext && app.project.ext.F44 && app.project.ext.F44.p6Level) || {};
+      app.runP6Level({ ...savedP6, ...(options.p6Level || {}) });
+    } else app.runLevel(false, o.plan);
     ms = now() - t0;
     yield { label: 'level', pct: 55 };
   }
@@ -152,6 +170,11 @@ export function* commandSteps(api, cmd, options = {}, o = {}) {
   yield { label: 'report', pct: 70 };
   if (kind && post.snap.status === 'ok') storeBaseline(app, post.ctx.plan, { cmd: kind, engine: post.snap.engine, at: o.at }); // L-07: F19 "Update baseline comparison after calculation" (off by default)
   const extra = { ms: ms == null ? null : Math.round(ms * 10) / 10 };
+  if (cmd === 'cpm' && app.baseline && app.baseline.p6Minute) {
+    extra.p6Engine = app.baseline.p6Minute.engine;
+    extra.floatPaths = (app.baseline.floatPaths || []).length;
+    extra.drivingLinks = app.baseline.drivingLinks ? app.baseline.drivingLinks.size : 0;
+  }
   if (cmd === 'peaks' || ((cmd === 'cpm' || cmd === 'level') && options.chainPeaks !== false)) { extra.peaks = peaksOf(app, kind); yield { label: 'peaks', pct: 85 }; }
   if (cmd === 'costs' || ((cmd === 'cpm' || cmd === 'level') && options.chainCosts !== false)) extra.costs = costsOf(app, kind);
   if (options.seed != null) extra.seed = options.seed;

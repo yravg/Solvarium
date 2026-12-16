@@ -23,13 +23,13 @@ WORKDIR /src
 RUN rustup target add wasm32-unknown-unknown \
  && apt-get update && apt-get install -y --no-install-recommends wget && rm -rf /var/lib/apt/lists/* \
  && case "${TARGETARCH:-amd64}" in \
-      amd64) t=x86_64-unknown-linux-musl; sum=82d12bb940e2d4e72e0d5605387fc1b8ca179044e012b620f0ce4e7440e8320e ;; \
-      arm64) t=aarch64-unknown-linux-musl; sum=2ed4351c35dd9440308bbb02767d47ea278efe851a52465300f3c94f5b6c2a87 ;; \
+      amd64) t=x86_64-unknown-linux-musl; sum=9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f ;; \
+      arm64) t=aarch64-unknown-linux-musl; sum=99ffc93ce80081b91632e2b539b782821a8f3439ab0fddc645287462b2f55d3d ;; \
       *) echo "no wasm-bindgen binary for $TARGETARCH" >&2; exit 1 ;; \
     esac \
- && wget -q -O /tmp/wb.tar.gz "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.129/wasm-bindgen-0.2.129-$t.tar.gz" \
+ && wget -q -O /tmp/wb.tar.gz "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-$t.tar.gz" \
  && echo "$sum  /tmp/wb.tar.gz" | sha256sum -c - \
- && tar xzf /tmp/wb.tar.gz -C /tmp && mv "/tmp/wasm-bindgen-0.2.129-$t/wasm-bindgen" /usr/local/bin/ && rm -rf /tmp/wb.tar.gz /tmp/wasm-bindgen-*
+ && tar xzf /tmp/wb.tar.gz -C /tmp && mv "/tmp/wasm-bindgen-0.2.130-$t/wasm-bindgen" /usr/local/bin/ && rm -rf /tmp/wb.tar.gz /tmp/wasm-bindgen-*
 COPY engine-rs/ ./engine-rs/
 RUN cargo build --locked --manifest-path engine-rs/Cargo.toml -p solvarium-wasm --release --target wasm32-unknown-unknown \
  && wasm-bindgen --target web --no-typescript --out-dir /pkg engine-rs/target/wasm32-unknown-unknown/release/solvarium_wasm.wasm

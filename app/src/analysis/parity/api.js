@@ -57,7 +57,7 @@ export function analysisDates(ctx, o = {}) {
     out = build('xer', net, p && p.res, { state: p ? p.state : 'unknown', mismatches: p ? p.mismatches : null, reason: p ? p.reason || null : null }, unit);
   } else {
     const net = networkFromProject(project, ctx.startDate || '2024-01-01', { unit });
-    out = build('project', net, solveTimeCpm(net), { state: 'unknown', mismatches: null, reason: 'no P6 file to compare against' }, unit);
+    out = build('project', net, engineApi.p6Cpm(net, {}, solveTimeCpm), { state: 'unknown', mismatches: null, reason: 'no P6 file to compare against' }, unit);
   }
   cache.set(key, { xer, spider, unit, startDate: ctx.startDate, out });
   return out;

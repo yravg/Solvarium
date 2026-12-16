@@ -13,6 +13,7 @@ import { levelAroundLOE, loeHold, reserveLOE, cpmWithLOE } from '../workspace/lo
 import { dayGridPlan } from '../workspace/logic/dayGridCalc.js';
 import { engineApi } from '../engine/engineApi.js';
 import { cpmWithCalc, calcEngineOptions } from '../workspace/logic/calcEngine.js';
+import { p6LevelProject } from '../workspace/logic/p6LiveEngine.js';
 import { calcState } from '../workspace/logic/calcState.js';
 import { runWhenSettled } from './selfTestTiming.js';
 
@@ -42,7 +43,7 @@ export const scheduleActions = {
     if (solvable !== this.project) this.baseline = cpmWithCalc(solvable, E.solveCPM);
     this.orderRule = this.tw().rule || 'LST';
     this.order = E.makeOrder(solvable, this.orderRule);
-    this.leveled = null; this.levelEvents = null; this._opt = null; this._draft = null;
+    this.leveled = null; this.levelEvents = null; this._opt = null; this._draft = null; this._p6Live = null; this._p6Level = null;
     this._loadRev = (this._loadRev || 0) + 1; // each load is a new Data grid: its inputs are uncontrolled, keyed on this (App.jsx rev)
     this.conv = []; this.log = []; this._dragCache = {}; this._critCache = null;
     this.scenarios = this.loadScenarios().map(s => (s.project.calendars ? s : { ...s, project: { ...s.project, calendars: this.project.calendars } })); this.activeScenarioId = null; this.changeBaseline = null; // stored scenarios drop their calendars: a project on any other calendar than wd5 and all7 needs its own back
@@ -98,7 +99,7 @@ export const scheduleActions = {
     this.toastUndo('Leveled · ' + this._undo.before + ' → ' + this.span(res) + ' ' + this.unit());
     tickOnboarding('level');
     this.pushUpdate('level', 'Leveled · AIRL', this.span(this.baseline) + this.unit() + ' CPM → ' + this.span(res) + this.unit() + ' leveled');
-    this.leveled = res; this.levelEvents = res.events; this._critCache = null;
+    this.leveled = res; this.levelEvents = res.events; this._p6Level = res.p6Level || null; this._critCache = null;
     this._toastReplay = !animate; // UX-02: the result is final at once; the placement replay is offered on the toast (levelReplay)
     if (animate) {
       this.setState({ display: 'airl', anim: { ...this.state.anim, phase: 'placing', playing: true, cursor: 0 }, tour: this.state.tour });
@@ -107,6 +108,22 @@ export const scheduleActions = {
       this.setState({ display: 'airl', anim: { ...this.state.anim, phase: 'idle', playing: false, cursor: this.levelEvents.length } });
     }
     if (this.runScriptHooks) this.runScriptHooks('sched'); // wave D: Execute after scheduling
+  },
+  runP6Level(levelOptions = {}) {
+    const customXer = this._custom && this.project && this.project.key === 'custom' ? this._custom.xer : null;
+    const res = p6LevelProject(this.project, { startDate: this.state.startDate, xer: customXer, levelOptions });
+    if (!res || res.ok === false) {
+      this.toastUndo('Cannot level: ' + ((res && res.error) || 'unknown error'), 15000);
+      return res;
+    }
+    this.snapUndo('Level (minute)');
+    this.toastUndo('Leveled (' + res.p6Level.engine + ') · ' + this._undo.before + ' → ' + this.span(res) + ' ' + this.unit());
+    tickOnboarding('level');
+    this.pushUpdate('level', 'Leveled · Minute (' + res.p6Level.engine + ')', this.span(this.baseline) + this.unit() + ' CPM → ' + this.span(res) + this.unit() + ' leveled');
+    this.leveled = res; this.levelEvents = res.events; this._p6Level = res.p6Level; this._critCache = null;
+    this.setState(s => ({ display: 'airl', calcRev: (s.calcRev || 0) + 1, anim: { ...s.anim, phase: 'idle', playing: false, cursor: res.events.length } }));
+    if (this.runScriptHooks) this.runScriptHooks('sched');
+    return res;
   },
   // UX-02: replay the placement of the plan on screen (opt-in from the toast); the KPIs keep the final plan meanwhile (kpiView).
   levelReplay() {
