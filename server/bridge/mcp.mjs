@@ -10,6 +10,7 @@ const INSTRUCTIONS = 'Solvarium scheduling engine. From any app, the quickest ca
   + 'then analyse it by its project id: solv.schedule.cpm / level / optimize / drag / health, solv.risk.montecarlo, solv.changeset.preview. '
   + 'For many what-if scenarios: solv.scenario.generate (factors x options) then run / rank / book, or solv.scenario.study in one call; the book is an Excel workbook with one vessel-Gantt sheet per scenario. '
   + 'Generative scheduling: solv.gen.generate builds a realistic project for an industry, solv.gen.enrich proposes what a sparse one is missing, solv.gen.evaluate scores realism. '
+  + 'P6 CRUD & Playbooks: solv.activity.*, solv.assignment.*, solv.calendar.*, solv.step.*, solv.progress.*, solv.baseline.*, solv.globalchange.run, transactional solv.changes.apply (solvarium-changes/1 with dryRun/recalculate/meta), and solv.playbook.list / get. '
   + 'Product knowledge for other apps: solv.catalog.summary / regions / search / get / shell expose the feature registry, UI surface map, and the full workspace shell atlas (rail, menus, ribbon, left/right/bottom panels, docks). '
   + 'solv.chart.items gives items for yra.chart.create (yraverageMilestone). Nothing here changes a source file; staged copies live in the bridge workspace.';
 
