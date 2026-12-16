@@ -19,6 +19,9 @@ export const DID_UPDATE = [
   { id: 'urlWrite', run: (app) => app.viewUrlWrite() },
   // the ribbon group picked on the tab row only lasts while you stay on that screen (Ribbon.jsx ribbonGroup)
   { id: 'ribbonReset', sets: true, run: (app, prev) => { if (app.state.tab !== prev.tab && app.state.ribbonGrp) app.setState({ ribbonGrp: null }); } },
+  { id: 'importPanelClose', sets: true, run: (app, prev) => {
+    if (prev.importPanel && app.state.importPanel && (app.state.tab !== prev.tab || app.state.datasetKey !== prev.datasetKey || app.state.customName !== prev.customName || app.state.customKind !== prev.customKind || (app.state.sub && prev.sub && app.state.sub[app.state.tab] !== prev.sub[app.state.tab]))) app.setState({ importPanel: false });
+  } },
   // AUD2-A6: the Monte Carlo window belongs to Risk: leaving Risk closes it (docked or maximised windows are not tucked below)
   { id: 'riskMcClose', sets: true, run: (app, prev) => { if (prev.tab === 'risk' && app.state.tab !== 'risk' && app.wsKeyOf && app.wsKeyOf('F66')) app.wsClose('F66'); } },
   // UX-13: leaving a screen tucks its open floating windows into the tray

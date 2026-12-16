@@ -53,7 +53,7 @@ import { readAssignments } from '../workspace/logic/resModel.js';
 import { barRects, overModelOf } from '../analysis/gantt/overloadBar.js';
 import { shapes as markerShapes } from '../analysis/gantt/markers.js';
 import { asgTree, asgExpenses, asgVolume, isAsgOpen, fmtAmount } from '../analysis/gantt/asgTree.js';
-import { makeColTextOf, buildActLegend } from '../workspace/logic/ganttColText.js';
+import { makeColTextOf, buildActLegend, tfCellColor } from '../workspace/logic/ganttColText.js';
 import { spotlightActivities, progressLinePoints } from '../analysis/progress/p6Progress.js';
 
 const T = (k, v) => tr('gs.' + k, v);
@@ -308,7 +308,7 @@ export const ganttViewActions = {
           code: shortCode, codeTitle: (a.codes || []).join(', '),
           change, changeColor,
           nameColor: a.cancelled ? '#9A9A92' : sel && p6Classic ? lc.selInk : changed ? '#B4451F' : '#404040', actMark: placed ? actMk(a.id, DT(Sv).toISOString().slice(0, 10)) : null,
-          tf: sr ? spiderCell('tf', sr, spOpt).text : mr && (gs.floatKind === 'tf' || gs.floatKind === 'ff') ? minuteFloatText(gs.floatKind, md, mr) : flv === undefined ? (tfv === undefined ? '—' : tfv + unit) : flv + unit, tfColor: sr ? spiderCell('tf', sr, spOpt).color : flv < 0 ? (p6Classic ? pal.critical : '#C2410C') : (mr ? mr.critical : tfv === 0) ? (p6Classic ? pal.critical : '#C2410C') : '#6B6B6B',
+          tf: sr ? spiderCell('tf', sr, spOpt).text : mr && (gs.floatKind === 'tf' || gs.floatKind === 'ff') ? minuteFloatText(gs.floatKind, md, mr) : flv === undefined ? (tfv === undefined ? '—' : tfv + unit) : flv + unit, tfColor: tfCellColor({ spColor: sr ? spiderCell('tf', sr, spOpt).color : null, flv, mr, isCrit, critColor: p6Classic ? pal.critical : '#C2410C' }),
           spCells, p6Cells,
           idColor: sel && p6Classic ? lc.selInk : isCrit ? (p6Classic ? pal.critical : '#C2410C') : '#636363', fs: fsN,
           tblBg: sel ? (p6Classic ? lc.selBg : '#F0F0F0') : '#FFFFFF', selected: sel,

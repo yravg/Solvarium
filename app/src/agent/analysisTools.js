@@ -4,6 +4,7 @@
 //        crash [{id,maxCutWd,slope}] (Time–Cost inputs), monthly (forensics runPeriod result or null),
 //        isDemo, demo (RIVERSIDE) }
 import { crashLeastCost, trace } from '../analysis/reports/pack.js';
+import { dcmaCounts, dcmaCoreFindings } from './dcma.js';
 import { isoAdd, dmy } from '../analysis/reports/portfolio.js';
 import { MONTHLY, TIA_FOOT, EOT_REGISTER } from '../analysis/forensics/demo.js';
 import { DEMO_SSI, DEMO_PROPOSED } from '../analysis/risk/demo.js';
@@ -187,7 +188,8 @@ function answerCore(q, env) {
   }
   if (key === 'quality') {
     if (!F || !F.ok) return { key, text: ['The schedule does not solve: ' + (F && F.error)] };
-    return { key, text: ['Schedule quality scores ', { b: String(F.score) }, `: ${F.sum.pass} of ${F.findings.length} DCMA checks pass, ${F.sum.warn} warn, ${F.sum.fail} fail.`], meta: `DCMA · ${meta.rev} · ${parityNote(env.parity)}`, ref: { to: ['assurance', 'quality'], label: 'Assurance · Quality · ' + meta.rev } };
+    const dc = dcmaCounts(dcmaCoreFindings(F.findings)), dScored = dc.pass + dc.warn + dc.fail;
+    return { key, text: ['Schedule quality scores ', { b: String(F.score) }, `: ${dc.pass} of ${dScored} DCMA checks pass, ${dc.warn} warn, ${dc.fail} fail${dc.na ? `, ${dc.na} N/A` : ''}.`], meta: `DCMA · ${meta.rev} · ${parityNote(env.parity)}`, ref: { to: ['assurance', 'quality'], label: 'Assurance · Quality · ' + meta.rev } };
   }
   if (key === 'trace') {
     const id = (/\b([A-Z]+\d+)\b/.exec(q) || [])[1];
