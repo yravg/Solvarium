@@ -68,7 +68,7 @@ jobs:
         run: node scripts/build-engine-wasm.mjs && npm run build
         env:
           SCHEDMATE_COMMIT: ${{ github.sha }}
-      - name: Sidecar (deploy/serve.mjs as a Node single executable)
+      - name: Sidecar (native Rust solvarium-server binary)
         run: node engine-rs/crates/solvarium-desktop/sidecar/build.mjs
       - name: Rust checks (fmt, clippy -D warnings, cargo test, cargo audit)
         working-directory: engine-rs/crates/solvarium-desktop

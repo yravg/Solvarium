@@ -177,21 +177,19 @@ if (!composeY) { note('no python3 yaml here: compose checked as text only'); ski
 {
   const df = read(D('Dockerfile'));
   has(df, /^FROM \$\{NODE_IMAGE\} AS build$/m, 'Dockerfile: build stage');
-  has(df, /^FROM \$\{NODE_IMAGE\} AS run$/m, 'Dockerfile: run stage (multi-stage)');
+  has(df, /^FROM (debian:bookworm-slim|\$\{NODE_IMAGE\}) AS run$/m, 'Dockerfile: run stage (multi-stage)');
   has(df, /npm ci/, 'Dockerfile: npm ci (lockfile install)');
   has(df, /npm run build/, 'Dockerfile: builds the app');
   has(df, /^ARG COMMIT=/m, 'Dockerfile: COMMIT build arg (no .git in the context)');
   has(df, /SCHEDMATE_COMMIT=\$\{COMMIT\}/, 'Dockerfile: commit handed to buildinfo.mjs');
-  has(df, /^USER node$/m, 'Dockerfile: runs as the unprivileged node user');
+  has(df, /^USER (solvarium|node)$/m, 'Dockerfile: runs as an unprivileged user');
   has(df, /^HEALTHCHECK /m, 'Dockerfile: HEALTHCHECK');
   has(df, /^VOLUME \["\/data"\]/m, 'Dockerfile: /data is a volume');
   has(df, /SCHEDMATE_DATA_DIR=\/data/, 'Dockerfile: keys file lives in /data');
-  has(df, /storagetargets\.mjs[^\n]*webviewer\.mjs[^\n]*webviewerPage\.mjs/, 'Dockerfile: run stage includes the storage-targets and web-viewer modules (serve.mjs mounts them)');
-  // every app/*.mjs the run stage copies imports only app/*.mjs files it also copies (webviewerLanding.mjs was missed once: the container exited at start)
-  const copied = new Set([...df.matchAll(/\/src\/app\/([\w.-]+\.mjs)\b/g)].map(m => m[1]));
-  const missing = [...copied].flatMap(f => [...read(path.join(APP, f)).matchAll(/(?:from |import\()'\.\/([\w.-]+\.mjs)'/g)].map(m => m[1]).filter(d => !copied.has(d)).map(d => f + ' -> ' + d));
-  ok(copied.size >= 7 && !missing.length, 'Dockerfile: run stage copies every app/*.mjs its modules import: ' + (missing.join(', ') || [...copied].join(', ')));
-  has(df, /autoresearch\/train\.mjs/, 'Dockerfile: run stage includes autoresearch/train.mjs (imported by the agent at startup)');
+  has(df, /cargo build --locked [^\n]*-p solvarium-server --release --bin solvarium-server/, 'Dockerfile: builds native Rust solvarium-server binary');
+  has(df, /COPY --from=server \/src\/engine-rs\/target\/release\/solvarium-server \/usr\/local\/bin\/solvarium-server/, 'Dockerfile: run stage ships native Rust solvarium-server');
+  has(df, /SCHEDMATE_DIST_DIR=\/app\/dist/, 'Dockerfile: run stage sets SCHEDMATE_DIST_DIR=/app/dist');
+  has(df, /CMD \["\/usr\/local\/bin\/solvarium-server"\]/, 'Dockerfile: run stage launches solvarium-server directly without Node');
   lacks(df, /COPY[^\n]*\.local\.json/, 'Dockerfile: never copies *.local.json');
   lacks(df, /COPY \.\s/, 'Dockerfile: no COPY of the whole context');
   lacks(df, /\b(API_KEY|SECRET|PASSWORD|TOKEN)\s*=/i, 'Dockerfile: no secret-looking ENV');
