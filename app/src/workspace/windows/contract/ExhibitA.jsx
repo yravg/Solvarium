@@ -15,7 +15,14 @@ export default function ExhibitA({ ctx }) {
   const { api, t, ct01, set, project } = ctx;
   const [filter, setFilter] = React.useState(''), [open, setOpen] = React.useState(null), [err, setErr] = React.useState('');
   const readOnly = api.role() === 'viewer';
-  if (!ct01) return <EmptyState testid="ct-ea-norecord" title={t('ws.ct.ea.no_record_t')} body={t('ws.ct.ea.no_record')} />;
+  if (!ct01) return (
+    <EmptyState testid="ct-ea-norecord" title={t('ws.ct.ea.no_record_t')} body={t('ws.ct.ea.no_record')}>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+        <button type="button" className="btn primary sm" data-testid="ct-ea-goto-agreement" onClick={() => ctx.openSection('agreement')}>{t('ws.ct.cta_agreement')}</button>
+        {!readOnly && <button type="button" className="btn sm" data-testid="ct-ea-load-sample" onClick={() => ctx.loadSample()}>{t('ws.ct.cta_sample')}</button>}
+      </div>
+    </EmptyState>
+  );
 
   const rec = ct01.exhibitA, items = rec ? rec.items : [];
   const save = (next, label) => { const r = set('exhibitA', next, label); setErr(r && r.ok === false ? t('ws.ct.ea.save_err', { e: r.error || '' }) : ''); };

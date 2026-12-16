@@ -173,7 +173,7 @@ const S = {
   'ws.tree.l_links': ['Links', 'Tautan'],
   'ws.tree.l_interrupt': ['Work interruptions', 'Interupsi kerja'],
   'ws.tree.l_res': ['Resources', 'Sumber daya'],
-  'ws.tree.l_crews': ['Multi-resources', 'Multi-sumber daya'],
+  'ws.tree.l_crews': ['Multi-resources (crews)', 'Multi-sumber daya (kru)'],
   'ws.tree.l_skills': ['Resource skills', 'Keahlian sumber daya'],
   'ws.tree.l_rcentres': ['Resource centers', 'Pusat sumber daya'],
   'ws.tree.l_rperiods': ['Resource periods', 'Periode sumber daya'],

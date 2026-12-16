@@ -9,18 +9,36 @@ import { scheduleReqFor } from './scheduleReq.js';
 import { exhibitAFor, defaultFormFor } from './exhibitA.js';
 
 const DEFAULT_PACK = 'offshore-oil-gas';
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const SYM_CUR = { '$': 'USD', '£': 'GBP', '€': 'EUR', '¥': 'JPY', 'Rp': 'IDR', 'RP': 'IDR' };
+function normCurrency(c) {
+  const s = String(c || '').trim();
+  if (!s) return 'USD';
+  if (SYM_CUR[s]) return SYM_CUR[s];
+  if (/^[A-Z]{3}$/.test(s.toUpperCase())) return s.toUpperCase();
+  return 'USD';
+}
+function shiftIso(iso, days) {
+  const d = new Date(iso + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
 
-export function makeAgreement({ packId, formId, sample = true } = {}) {
+export function makeAgreement({ packId, formId, sample = true, currency, startDate, finishDate } = {}) {
   const A = exhibitAFor(packId) || exhibitAFor(DEFAULT_PACK), form = formId || defaultFormFor(A.packId);
   const f = formFor(form), n = f ? f.notice : null, k = n && n.unit === 'week' ? 7 : 1, sr = scheduleReqFor(form);
+  const hasStart = ISO.test(String(startDate || ''));
+  const commencementDate = hasStart ? startDate : '2024-07-15';
+  const signedDate = hasStart ? shiftIso(startDate, -30) : '2024-06-03';
+  const contractDate = ISO.test(String(finishDate || '')) ? finishDate : hasStart ? shiftIso(startDate, 365) : '2025-07-15';
   const rec = blankCT01();
   rec.sample = true;
   rec.agreement = { form, edition: f ? f.edition : '', title: 'Sample agreement', parties: { employer: 'Employer (sample)', contractor: 'Contractor (sample)' },
-    currency: 'USD', contractPrice: 10000000, signedDate: '2024-06-03', commencementDate: '2024-07-15', governingLaw: 'Sample jurisdiction' };
-  rec.exhibits = [['A', 'scope', 'Scope of work'], ['B', 'price', 'Price'], ['C', 'schedule', 'Schedule requirements']].map(([letter, role, title]) => ({ letter, role, title, revision: '0', date: '2024-06-03' }));
+    currency: normCurrency(currency), contractPrice: 10000000, signedDate, commencementDate, governingLaw: 'Sample jurisdiction' };
+  rec.exhibits = [['A', 'scope', 'Scope of work'], ['B', 'price', 'Price'], ['C', 'schedule', 'Schedule requirements']].map(([letter, role, title]) => ({ letter, role, title, revision: '0', date: signedDate }));
   const { packId: _p, ...exA } = A;
   rec.exhibitA = exA;
-  rec.milestones = [{ id: 'M-COMP', name: 'Completion', type: 'completion', contractDate: '2025-07-15', ldApplies: true }];
+  rec.milestones = [{ id: 'M-COMP', name: 'Completion', type: 'completion', contractDate, ldApplies: true }];
   rec.ld = { rateUnit: 'day', ldClauseRef: (f && f.ld.clauseRef) || undefined };
   if (n) rec.noticePeriods = { delayNoticeDays: n.delayDays == null ? undefined : n.delayDays * k, detailedClaimDays: n.claimDays == null ? undefined : n.claimDays * k, timeBar: n.timeBar ?? undefined, exceptions: n.note };
   if (sr) rec.scheduleReq = Object.fromEntries(Object.entries(sr).map(([key, v]) => [key, v.value]));

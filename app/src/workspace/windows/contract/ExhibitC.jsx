@@ -25,7 +25,14 @@ export default function ExhibitC({ ctx }) {
   const [err, setErr] = React.useState('');
   const readOnly = api.role() === 'viewer', form = ct01 && ct01.agreement && ct01.agreement.form;
   const defaults = form ? scheduleReqFor(form) : null;
-  if (!ct01 || !form || !defaults) return <EmptyState testid="ct-ec-noform" title={t('ws.ct.ec.no_form_t')} body={t('ws.ct.ec.no_form')} />;
+  if (!ct01 || !form || !defaults) return (
+    <EmptyState testid="ct-ec-noform" title={t('ws.ct.ec.no_form_t')} body={t('ws.ct.ec.no_form')}>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+        <button type="button" className="btn primary sm" data-testid="ct-ec-goto-agreement" onClick={() => ctx.openSection('agreement')}>{t('ws.ct.cta_agreement')}</button>
+        {!ct01 && !readOnly && <button type="button" className="btn sm" data-testid="ct-ec-load-sample" onClick={() => ctx.loadSample()}>{t('ws.ct.cta_sample')}</button>}
+      </div>
+    </EmptyState>
+  );
 
   const app = api.app || {}, cpm = api.cpm();
   const day0 = app.day0ISO && app.day0ISO(), dataDate = day0 && project ? isoAddDays(day0, project.dataDate | 0) : '';
