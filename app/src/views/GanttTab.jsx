@@ -332,6 +332,31 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
   const inFocus = !!q.get().focusMode;
   const toolSlot = useSlot('wq-tool-slot'); // the quick strip row; inline when it is not on screen
   const optsOpen = !!(app.state && app.state.gtOptsOpen);
+  const [chartCtx, setChartCtx] = React.useState(null);
+  const [visPop, setVisPop] = React.useState(null);
+  const openChartCtx = (x, y) => {
+    const mw = 276, mh = 660;
+    setVisPop(null);
+    setChartCtx({
+      left: Math.max(8, Math.min(Math.round(x), Math.max(8, window.innerWidth - mw - 8))),
+      top: Math.max(8, Math.min(Math.round(y), Math.max(8, window.innerHeight - mh - 8))),
+    });
+  };
+  const openVisPop = (x, y) => {
+    const mw = 316, mh = 520;
+    setChartCtx(null);
+    setVisPop({
+      left: Math.max(8, Math.min(Math.round(x), Math.max(8, window.innerWidth - mw - 8))),
+      top: Math.max(8, Math.min(Math.round(y), Math.max(8, window.innerHeight - mh - 8))),
+    });
+  };
+  React.useEffect(() => {
+    if (!chartCtx && !visPop) return undefined;
+    const away = (e) => { if (!e.target.closest || !e.target.closest('.gt-ctx-menu, .gt-vis-pop, [data-testid="gantt-p6-theme-btn"]')) { setChartCtx(null); setVisPop(null); } };
+    const esc = (e) => { if (e.key === 'Escape') { setChartCtx(null); setVisPop(null); } };
+    document.addEventListener('mousedown', away); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc); };
+  }, [chartCtx, visPop]);
   React.useEffect(() => { // the Gantt options popover (Display toolbar button / Gantt menu): closes on Esc or a click away from it
     if (!optsOpen) return undefined;
     const shut = () => app.setState({ gtOptsOpen: false });
@@ -401,6 +426,16 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
           ) : null}
           {v.gtActMode && !inFocus && app.wsFeature && app.wsFeature('F108') ? GSEP : null}
           {v.gtActMode && !inFocus && app.wsFeature && app.wsFeature('F108') ? <button type="button" className="btn" data-testid="gt-formulas" title={tr('ws.e2.fm_tb_tip')} aria-label={tr('ws.e2.fm_title')} onClick={() => app.wsOpen('F108', { ids: v.gtRows.filter(r => r.isAct).map(r => r.aid) })}><G n="calc" s={14} /><span className="lbl">{tr('ws.e2.fm_title')}</span></button> : null}
+          {v.gtP6Mode && v.gtActMode && v.gtSetP6Skin ? (
+            <>
+              {GSEP}
+              <div className="seg" role="group" data-testid="gantt-p6-skin" data-feature="P6C-20" aria-label={tr('ws.p6c.skin_aria')}>
+                <button type="button" className={v.gtP6Classic ? 'on' : ''} data-testid="gantt-p6-skin-classic" data-feature="P6C-20" title={tr('ws.p6c.classic_full')} aria-label={tr('ws.p6c.classic_full')} aria-pressed={v.gtP6Classic ? 'true' : 'false'} onClick={() => v.gtSetP6Skin('classic')}>{tr('ws.p6c.classic')}</button>
+                <button type="button" className={!v.gtP6Classic ? 'on' : ''} data-testid="gantt-p6-skin-modern" data-feature="P6C-20" title={tr('ws.p6c.modern')} aria-label={tr('ws.p6c.modern')} aria-pressed={!v.gtP6Classic ? 'true' : 'false'} onClick={() => v.gtSetP6Skin('modern')}>{tr('ws.p6c.modern_short')}</button>
+              </div>
+              <button type="button" className={'btn' + (visPop ? ' on' : '')} data-testid="gantt-p6-theme-btn" data-feature="P6C-27" title={((v.gtThemePresets || []).find(t => t.id === v.gtGanttTheme) || { label: tr('ws.p6c.theme') }).label} aria-haspopup="dialog" aria-expanded={visPop ? 'true' : 'false'} onClick={(e) => { if (visPop) { setVisPop(null); return; } const r = e.currentTarget.getBoundingClientRect(); openVisPop(r.left, r.bottom + 4); }}><span className="gt-ctx-sw" data-sw={v.gtGanttTheme || 'p6-default'} />{((v.gtThemePresets || []).find(t => t.id === v.gtGanttTheme) || { shortLabel: tr('ws.p6c.theme') }).shortLabel} ▾</button>
+            </>
+          ) : null}
         </div>
   );
   // the other live controls of the Gantt: the "Gantt options" popover of the Display toolbar (the mock keeps them out of the tool row)
@@ -512,11 +547,11 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
             ) : null}
           </div>
         ) : (
-        <div style={{ flex: 1, minHeight: 0, position: 'relative', display: 'flex', flexDirection: 'column' }}>
-        {/* Spider-style split: the table pane clips its columns and shifts them by --gt-tx (its own scrollbar below); the chart scrolls on its own */}
+        <div data-screen="F07" data-p6-skin={v.gtP6Classic ? 'classic' : 'modern'} data-gantt-theme={v.gtThemeActive ? v.gtGanttTheme : undefined} data-feature="P6C-01" style={{ flex: 1, minHeight: 0, position: 'relative', display: 'flex', flexDirection: 'column' }}>
         {v.gtColsW > v.gtTableW && !v.gtTwo ? <style>{PANE_CLIP + (v.gtTableX > 0 ? PANE_SHIFT : '')}</style> : null}
         <div ref={scRef} dir="ltr" data-testid="gantt-scroll" style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
           <div ref={contentRef} style={{ position: 'relative', width: v.gtTotalW, '--gt-tx': (v.gtTableX || 0) + 'px' }} onMouseMove={cursorMove} onMouseLeave={cursorHide}
+            onContextMenu={(e) => { if (!v.gtActMode) return; const t = e.target; if (!t || !t.closest || t.closest('[data-gt-table="1"], [data-testid="gantt-scale"]')) return; if (!t.closest('[data-gt-chart="1"], [data-testid="gantt-chart-bg"]')) return; e.preventDefault(); openChartCtx(e.clientX, e.clientY); }}
             {...(v.gtActMode ? { role: 'treegrid', 'aria-label': tr('ws.gt.grid_label'), 'aria-description': tr('ws.gt.grid_hint'), 'aria-rowcount': rows.length + 2, 'aria-multiselectable': 'false', onKeyDown: gridKey } : {})}>
             {v.gtEdit ? <GanttInteract v={v} host={contentRef} onColumns={(col) => setFieldsDlg({ at: col == null ? null : String(col) })} /> : null}
             {/* the table dividers ride a zero-width sticky strip: fixed while the chart scrolls, as tall as the header and rows (not the panes under them) */}
@@ -528,9 +563,9 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
             </div> : null}
             <style>{'@keyframes gtFlash{from{background-color:var(--track)}to{background-color:transparent}}.gt-flash{animation:gtFlash 800ms ease-out}@keyframes gtGhost{from{opacity:.95}to{opacity:0}}.gt-ghostbar{border:1.5px dashed var(--line-2);background:color-mix(in srgb, var(--muted) 35%, transparent);border-radius:2px;z-index:1;pointer-events:none;animation:gtGhost 600ms ease-out forwards}@keyframes gtRowIn{from{opacity:0}to{opacity:1}}.gt-rowin{animation:gtRowIn 120ms ease-out}@media (prefers-reduced-motion:reduce){.gt-flash,.gt-ghostbar,.gt-rowin{animation:none!important}}'}</style>
 
-            <div style={{ position: 'absolute', left: v.gtTableW, top: 0, bottom: 0, width: v.gtChartW, zIndex: 0, pointerEvents: 'none', overflow: 'hidden' }}>
+            <div data-testid="gantt-chart-bg" style={{ position: 'absolute', left: v.gtTableW, top: 0, bottom: 0, width: v.gtChartW, zIndex: 0, pointerEvents: 'none', overflow: 'hidden' }}>
               {v.gtBands.map(b => (
-                <div key={b.key} style={{ position: 'absolute', left: b.x, top: 0, bottom: 0, width: b.w, background: 'var(--card-2)' }} />
+                <div key={b.key} style={{ position: 'absolute', left: b.x, top: 0, bottom: 0, width: b.w, background: v.gtThemeActive ? 'var(--gt-weekend)' : 'var(--card-2)' }} />
               ))}
               {v.gtVLines.map(vl => (
                 <div key={vl.key} style={{ position: 'absolute', left: vl.x, top: 0, bottom: 0, width: 1, background: vl.color }} />
@@ -559,7 +594,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                   <div key={t.key} style={{ position: 'absolute', left: t.x, top: 24, width: t.w, height: 22, borderRight: '1px solid var(--line)', background: t.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: mono, fontSize: 8.5, color: 'var(--muted)', overflow: 'hidden', boxSizing: 'border-box' }}>{t.label}</div>
                 ))}
                 {v.gtShowCursor ? <div ref={curTag} data-testid="gantt-cursor-tag" style={{ position: 'absolute', display: 'none', left: 0, top: 3, padding: '1px 5px', fontFamily: mono, fontSize: 8.5, color: 'var(--on-ink)', background: 'var(--ink)', borderRadius: 3, whiteSpace: 'nowrap', zIndex: 4, pointerEvents: 'none' }} /> : null}
-                {v.gtDd ? <div style={{ position: 'absolute', left: v.gtDd.x, top: 24, padding: '1px 5px', fontFamily: mono, fontSize: 8.5, color: 'var(--on-ink)', background: 'var(--bad)', borderRadius: 3, whiteSpace: 'nowrap', zIndex: 3 }}>{v.gtDd.label}</div> : null}
+                {v.gtDd ? <div data-dd-badge="1" style={{ position: 'absolute', left: v.gtDd.x, top: 24, padding: '1px 5px', fontFamily: mono, fontSize: 8.5, color: 'var(--on-ink)', background: v.gtThemeActive ? 'var(--gt-dd-line)' : 'var(--bad)', borderRadius: 3, whiteSpace: 'nowrap', zIndex: 3 }}>{v.gtDd.label}</div> : null}
                 {v.gtHasDl ? (
                   <div style={{ position: 'absolute', left: v.gtDlX, top: 26, transform: 'translateX(-100%)', padding: '2px 6px', fontFamily: mono, fontSize: 8.5, color: 'var(--on-ink)', background: 'var(--bad)', borderRadius: '3px 0 0 3px', whiteSpace: 'nowrap' }}>{v.gtDlLabel}</div>
                 ) : null}
@@ -568,24 +603,24 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
 
             {v.gtActMode ? (
               <>
-                <div role="row" aria-rowindex={2} aria-level={1} style={{ display: 'flex', width: v.gtTotalW, height: 30 }}>
+                <div role="row" aria-rowindex={2} aria-level={1} data-testid="gt-sum-row" data-feature="P6C-07" style={{ display: 'flex', width: v.gtTotalW, height: v.gtSum.h || 30 }}>
                   <div role="gridcell" dir={td} data-gt-table="1" style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: v.gtRootRow || 'var(--card)', borderRight: '2px solid var(--line-2)', borderBottom: '1px solid var(--line-2)' }}>
                   <TSplit v={v} n={2}>
-                    {v.gtLayOn ? <LaySpans v={v} cells={v.gtSum.layCells} fs={11} /> : null}
+                    {v.gtLayOn ? <LaySpans v={v} cells={v.gtSum.layCells} fs={11} ink={v.gtSum.ink} /> : null}
                     {v.gtLayOn ? null : <>
-                    <span style={{ width: v.gtSumNameW, flex: 'none', padding: '0 6px 0 10px', fontSize: 11.5, fontWeight: 700, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={v.gtSum.name}>▾ {v.gtSum.name}</span>
+                    <span style={{ width: v.gtSumNameW, flex: 'none', padding: '0 6px 0 10px', fontSize: 11.5, fontWeight: 700, color: v.gtSum.ink || 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={v.gtSum.name}>{v.gtP6Classic ? <span className="p6c-tree" data-feature="P6C-08">−</span> : '▾ '}{v.gtSum.name}</span>
                     <span style={{ width: v.gtCodeW || 48, flex: 'none' }} />
-                    <span style={{ width: v.gtDurW || 52, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 10, fontWeight: 600, color: 'var(--text)' }}>{v.gtSum.dur}</span>
-                    <span style={{ width: v.gtSdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: 'var(--text-2)' }}>{v.gtSum.sd}</span>
-                    <span style={{ width: v.gtFdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: 'var(--text-2)' }} data-testid="gt-sum-fd">{v.gtSum.fd}</span>
+                    <span style={{ width: v.gtDurW || 52, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 10, fontWeight: 600, color: v.gtSum.ink || 'var(--text)' }}>{v.gtSum.dur}</span>
+                    <span style={{ width: v.gtSdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: v.gtSum.ink || 'var(--text-2)' }}>{v.gtSum.sd}</span>
+                    <span style={{ width: v.gtFdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: v.gtSum.ink || 'var(--text-2)' }} data-testid="gt-sum-fd">{v.gtSum.fd}</span>
                     <span style={{ width: v.gtTfW || 40, flex: 'none' }} />
                     {(v.gtSpCols || []).map(c => <span key={c.key} style={{ width: c.w, flex: 'none' }} />)}{(v.gtP6Cols || []).map(c => <span key={c.key} style={{ width: c.w, flex: 'none' }} />)}
                     {chgW ? <span style={{ width: chgW, flex: 'none' }} /> : null}
                     </>}
                   </TSplit>
                   </div>
-                  <div role="gridcell" style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid var(--line)' }}>
-                    <div style={sx(v.gtSum.barStyle)} />
+                  <div role="gridcell" data-gt-chart="1" style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid var(--line)', background: v.gtP6Classic ? 'var(--p6c-tint-0)' : undefined }}>
+                    <div className={v.gtP6Classic ? 'p6c-wbs-bar' : undefined} data-feature={v.gtP6Classic ? 'P6C-15' : undefined} style={sx(v.gtSum.barStyle)} />
                     {fills && fills.get('__sum') ? <FillVeil f={fills.get('__sum')} group /> : null}
                     <div style={sx(v.gtSum.lblStyle)} data-testid="gt-sum-lbl">{v.gtSum.lbl}</div>
                   </div>
@@ -607,11 +642,12 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                 {win && win.padTop ? <div style={{ height: win.padTop }} /> : null}
                 {drawn.map((r, k) => r.isGroup ? (
                   // taste-ignore U02 treegrid row stays a div with role=row
-                  <div key={r.key} {...rowA11y(r, k)} data-rowkey={r.key} onClick={r.onClick} data-testid="gantt-group-row" data-gkey={r.gKey} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
+                  <div key={r.key} {...rowA11y(r, k)} data-rowkey={r.key} onClick={r.onClick} data-testid="gantt-group-row" data-gkey={r.gKey} data-wbs-lvl={r.wbsLvl || 1} data-feature="P6C-07" style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
                     <div role="gridcell" dir={td} data-gt-table="1" style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: r.band ? r.band.bg : 'var(--card-2)', paddingInlineStart: (r.lvl || 0) * 12, boxSizing: 'border-box', borderRight: '2px solid var(--line-2)', borderBottom: '1px solid var(--line-2)' }}>
                     <TSplit v={v} n={2}>
                       {v.gtLayOn ? <LaySpans v={v} cells={r.layCells} fs={11} ink={r.band && r.band.ink} /> : <>
-                      <span style={{ width: v.gtGrpNameW, flex: 'none', display: 'flex', alignItems: 'baseline', gap: 7, padding: '0 6px 0 10px', minWidth: 0 }}>
+                      <span style={{ width: v.gtGrpNameW, flex: 'none', display: 'flex', alignItems: 'center', gap: 5, padding: '0 6px 0 10px', minWidth: 0 }}>
+                        {v.gtP6Classic ? <span className="p6c-tree" data-feature="P6C-08">{r.gOpen ? '−' : '+'}</span> : null}
                         <span title={typeof r.gName === 'string' ? r.gName : undefined} style={{ fontSize: 11.5, fontWeight: 700, color: r.band ? r.band.ink : v.gtPhaseText || 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.gName}</span>
                         <span style={{ fontFamily: mono, fontSize: 8.5, color: r.band ? r.band.ink : 'var(--muted)', opacity: r.band ? 0.8 : 1, whiteSpace: 'nowrap' }}>{r.gCount}</span>
                         {phc && phc.count(r.gKey) ? <button type="button" data-testid="gantt-phase-comments" title={tr('ws.gt.phase_com', { n: phc.count(r.gKey) })} aria-label={tr('ws.gt.phase_com', { n: phc.count(r.gKey) })} onClick={e => { e.stopPropagation(); app.wsOpen('F74', { tab: 'team', kind: 'phase', phase: phc.code(r.gKey) }); }}
@@ -627,8 +663,8 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                       </>}
                     </TSplit>
                     </div>
-                    <div role="gridcell" style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid var(--line-2)', background: r.band ? r.band.bg + '2E' : r.tint ? 'color-mix(in srgb, var(--ink) 7%, transparent)' : undefined }}>
-                      <div style={sx(r.gBarStyle)} />
+                    <div role="gridcell" data-gt-chart="1" style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid var(--line-2)', background: v.gtP6Classic ? 'var(--p6c-tint-' + Math.min(4, Math.max(1, r.wbsLvl || 1)) + ')' : r.band ? r.band.bg + '2E' : r.tint ? 'color-mix(in srgb, var(--ink) 7%, transparent)' : undefined }}>
+                      <div className={v.gtP6Classic ? 'p6c-wbs-bar' : undefined} data-feature={v.gtP6Classic ? 'P6C-15' : undefined} style={sx(r.gBarStyle)} />
                       {r.gSegs ? r.gSegs.map(sg => <div key={sg.key} style={sx(sg.style)} />) : null}
                       {fills && fills.get(r.key) ? <FillVeil f={fills.get(r.key)} group /> : null}
                     </div>
@@ -705,16 +741,16 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                       </>}
                     </TSplit>
                     </div>
-                    <div role="gridcell" aria-label={r.tip} data-aid={r.aid || undefined} data-wbs={r.wbs || undefined} style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid var(--line-2)', background: r.chartBg }}>
+                    <div role="gridcell" data-gt-chart="1" aria-label={r.tip} data-aid={r.aid || undefined} data-wbs={r.wbs || undefined} style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid var(--line-2)', background: r.chartBg }}>
                       {chg && chg.ghosts[r.aid] ? <div className="gt-ghostbar" data-testid={'gt-ghost-' + r.aid} style={{ position: 'absolute', left: chg.ghosts[r.aid].S * v.gtPpd, top: r.barTop, width: Math.max(2, (chg.ghosts[r.aid].F - chg.ghosts[r.aid].S) * v.gtPpd), height: r.barH, boxSizing: 'border-box' }} /> : null}
                       <div style={sx(r.alapStyle)} />
                       <div style={sx(r.floatStyle)} />
                       <div style={sx(r.flexStyle)} />
-                      <div style={sx(r.ghostStyle)} />
+                      <div data-feature={v.gtP6Classic ? 'P6C-14' : undefined} style={sx(r.ghostStyle)} />
                       {r.cxStyle && r.cxStyle !== 'display:none;' ? <div data-testid={'gt-cancelled-' + r.aid} title={tr('ws.switch.st_cancelled')} style={sx(r.cxStyle)} /> : null}
-                      {v.gtEdit ? <div className="gt-bar" data-bar={r.aid} data-testid={r.aid ? 'gt-bar-' + r.aid : undefined} tabIndex={0} aria-label={r.tip} style={sx(r.barStyle)}>{r.canHandle ? <span className="gt-lh" data-link-handle={r.aid} /> : null}</div> : <div title={r.tip} style={sx(r.barStyle)} />}
+                      {v.gtEdit ? <div className="gt-bar" data-bar={r.aid} data-testid={r.aid ? 'gt-bar-' + r.aid : undefined} data-feature={v.gtP6Classic ? 'P6C-13' : undefined} tabIndex={0} aria-label={r.tip} style={sx(r.barStyle)}>{r.canHandle ? <span className="gt-lh" data-link-handle={r.aid} /> : null}</div> : <div title={r.tip} data-feature={v.gtP6Classic ? 'P6C-13' : undefined} style={sx(r.barStyle)} />}
                       {fills && fills.get(r.key) ? <FillVeil f={fills.get(r.key)} tip={r.tip} /> : null}
-                      {v.gtEdit ? <div className="gt-bar" data-bar={r.aid} data-testid={r.aid ? 'gt-ms-' + r.aid : undefined} tabIndex={0} aria-label={r.tip} style={sx(r.msStyle)} /> : <div title={r.tip} style={sx(r.msStyle)} />}
+                      {v.gtEdit ? <div className="gt-bar" data-bar={r.aid} data-testid={r.aid ? 'gt-ms-' + r.aid : undefined} data-feature={v.gtP6Classic ? 'P6C-16' : undefined} tabIndex={0} aria-label={r.tip} style={sx(r.msStyle)} /> : <div title={r.tip} data-feature={v.gtP6Classic ? 'P6C-16' : undefined} style={sx(r.msStyle)} />}
                       {r.pctFillStyle ? <div style={sx(r.pctFillStyle)} data-pct={r.pct} /> : null}
                       {r.gaps ? r.gaps.map(g => <div key={g.key} data-gap={r.aid} style={sx(g.style)} />) : null}
                       {r.irr ? r.irr.map(it => <React.Fragment key={it.key}><div className={it.focus ? 'gt-stage' : undefined} data-intr={it.kind} data-intr-for={r.aid} data-testid={'gt-intr-' + it.kind + '-' + r.aid + (it.kind === 'stage' || it.kind === 'lag' ? '-' + it.key.slice(2) : '')} title={it.card ? undefined : it.title} role={it.focus ? 'img' : undefined} tabIndex={it.focus ? 0 : undefined} aria-label={it.focus || it.kind === 'lag' || it.kind === 'bad' ? it.title : undefined} aria-hidden={it.focus || it.kind === 'lag' || it.kind === 'bad' ? undefined : 'true'} style={sx(it.style)}
@@ -813,7 +849,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
 
             {v.gtDd ? (
               <div style={{ position: 'absolute', left: v.gtTableW, top: 0, bottom: 0, width: v.gtChartW, zIndex: 13, pointerEvents: 'none' }}>
-                <div data-testid="gantt-dd-line" style={{ position: 'absolute', left: v.gtDd.x, top: 24, bottom: 0, width: 0, borderLeft: '1.5px ' + (v.gtDd.dash ? 'dashed ' : 'solid ') + (v.gtDd.color || '#C2410C'), opacity: 0.8 }} />
+                <div data-testid="gantt-dd-line" data-feature={v.gtP6Classic ? 'P6C-19' : undefined} style={{ position: 'absolute', left: v.gtDd.x, top: 24, bottom: 0, width: 0, borderLeft: (v.gtP6Classic ? '2px ' : '1.5px ') + (v.gtDd.dash ? 'dashed ' : 'solid ') + (v.gtDd.color || '#C2410C'), opacity: v.gtP6Classic ? 1 : 0.8 }} />
               </div>
             ) : null}
 
@@ -880,8 +916,8 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
             {v.gtActMode ? (
               <svg width={v.gtChartW} height={v.gtLinksH} style={{ position: 'absolute', left: v.gtTableW, top: v.gtLinksTop, zIndex: 15, pointerEvents: 'none', overflow: 'visible' }}>
                 <defs>
-                  <marker id="garrG" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="var(--dim)" /></marker>
-                  <marker id="garrR" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="var(--bad)" /></marker>
+                  <marker id="garrG" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill={v.gtThemeActive ? 'var(--gt-link)' : 'var(--dim)'} /></marker>
+                  <marker id="garrR" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill={v.gtThemeActive ? 'var(--gt-link-crit)' : 'var(--bad)'} /></marker>
                   <marker id="garrT" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="#C27A0E" /></marker>
                 </defs>
                 {v.gtLinks.map(l => (
@@ -925,6 +961,105 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
       {v.gtWhy ? <aside data-testid="gantt-why" style={{ width: 360, flex: 'none', borderLeft: '1px solid var(--line)', background: 'var(--panel)', display: 'flex', flexDirection: 'column', minHeight: 0 }}><LazyBoundary name="Why?"><WhyPanel compact {...v.gtWhy} /></LazyBoundary></aside> : null}
       {panel}
       {scaleMenu}
+      {chartCtx && v.gtActMode ? (
+        <div className="gt-ctx-menu" role="menu" data-testid="gantt-chart-ctx-menu" data-feature="P6C-25" style={{ left: chartCtx.left, top: chartCtx.top }}>
+          {v.gtP6Mode && v.gtSetP6Skin ? (
+            <>
+              <div className="gt-ctx-sec">{tr('ws.p6c.sec_skin')}</div>
+              <button type="button" role="menuitemradio" aria-checked={v.gtP6Classic ? 'true' : 'false'} className="gt-ctx-item" data-testid="gt-ctx-skin-classic" data-feature="P6C-20" onClick={() => v.gtSetP6Skin('classic')}>
+                <span className="gt-ctx-chk">{v.gtP6Classic ? '✓' : ''}</span><span>{tr('ws.p6c.classic_full')}</span>
+              </button>
+              <button type="button" role="menuitemradio" aria-checked={!v.gtP6Classic ? 'true' : 'false'} className="gt-ctx-item" data-testid="gt-ctx-skin-modern" data-feature="P6C-20" onClick={() => v.gtSetP6Skin('modern')}>
+                <span className="gt-ctx-chk">{!v.gtP6Classic ? '✓' : ''}</span><span>{tr('ws.p6c.modern')}</span>
+              </button>
+              <div className="gt-ctx-sep" />
+              <div className="gt-ctx-sec">{tr('ws.p6c.sec_theme')}</div>
+              {(v.gtThemePresets || []).map(tp => (
+                <button key={tp.id} type="button" role="menuitemradio" aria-checked={v.gtGanttTheme === tp.id ? 'true' : 'false'} className="gt-ctx-item" data-testid={'gt-ctx-theme-' + tp.id} data-feature="P6C-26" onClick={() => v.gtSetGanttTheme && v.gtSetGanttTheme(tp.id)}>
+                  <span className="gt-ctx-chk">{v.gtGanttTheme === tp.id ? '✓' : ''}</span>
+                  <span className="gt-ctx-sw" data-sw={tp.id} />
+                  <span>{tp.label}</span>
+                </button>
+              ))}
+              <div className="gt-ctx-sep" />
+            </>
+          ) : null}
+          <div className="gt-ctx-sec">{tr('ws.p6c.sec_details')}</div>
+          <button type="button" role="menuitemcheckbox" aria-checked={gs.showCompared ? 'true' : 'false'} className="gt-ctx-item" data-testid="gt-ctx-opt-baseline" onClick={() => app.gtSet('showCompared', !gs.showCompared)}>
+            <span className="gt-ctx-chk">{gs.showCompared ? '✓' : ''}</span><span>{tr('ws.p6c.opt_baseline')}</span>
+          </button>
+          <button type="button" role="menuitemcheckbox" aria-checked={v.gtLinksOn ? 'true' : 'false'} className="gt-ctx-item" data-testid="gt-ctx-opt-links" onClick={v.gtLinksToggle}>
+            <span className="gt-ctx-chk">{v.gtLinksOn ? '✓' : ''}</span><span>{tr('ws.p6c.opt_links')}</span>
+          </button>
+          <button type="button" role="menuitemcheckbox" aria-checked={gs.shadeNonWork ? 'true' : 'false'} className="gt-ctx-item" data-testid="gt-ctx-opt-weekend" onClick={() => app.gtSet('shadeNonWork', !gs.shadeNonWork)}>
+            <span className="gt-ctx-chk">{gs.shadeNonWork ? '✓' : ''}</span><span>{tr('ws.p6c.opt_weekend')}</span>
+          </button>
+          <button type="button" role="menuitemcheckbox" aria-checked={gs.dataDateLine ? 'true' : 'false'} className="gt-ctx-item" data-testid="gt-ctx-opt-dd" onClick={() => app.gtSet('dataDateLine', !gs.dataDateLine)}>
+            <span className="gt-ctx-chk">{gs.dataDateLine ? '✓' : ''}</span><span>{tr('ws.p6c.opt_dd')}</span>
+          </button>
+          <button type="button" role="menuitemcheckbox" aria-checked={gs.progressSpotlight ? 'true' : 'false'} className="gt-ctx-item" data-testid="gt-ctx-opt-spotlight" onClick={() => app.gtSet('progressSpotlight', !gs.progressSpotlight)}>
+            <span className="gt-ctx-chk">{gs.progressSpotlight ? '✓' : ''}</span><span>{tr('ws.p6c.opt_spotlight')}</span>
+          </button>
+          <button type="button" role="menuitemcheckbox" aria-checked={gs.progressLine ? 'true' : 'false'} className="gt-ctx-item" data-testid="gt-ctx-opt-progline" onClick={() => app.gtSet('progressLine', !gs.progressLine)}>
+            <span className="gt-ctx-chk">{gs.progressLine ? '✓' : ''}</span><span>{tr('ws.p6c.opt_progline')}</span>
+          </button>
+          <button type="button" role="menuitemcheckbox" aria-checked={gs.sightLines ? 'true' : 'false'} className="gt-ctx-item" data-testid="gt-ctx-opt-sight" onClick={() => app.gtSet('sightLines', !gs.sightLines)}>
+            <span className="gt-ctx-chk">{gs.sightLines ? '✓' : ''}</span><span>{tr('ws.p6c.opt_sight')}</span>
+          </button>
+          <button type="button" role="menuitemcheckbox" aria-checked={gs.lineNumbers ? 'true' : 'false'} className="gt-ctx-item" data-testid="gt-ctx-opt-linenums" onClick={() => app.gtSet('lineNumbers', !gs.lineNumbers)}>
+            <span className="gt-ctx-chk">{gs.lineNumbers ? '✓' : ''}</span><span>{tr('ws.p6c.opt_linenums')}</span>
+          </button>
+          <div className="gt-ctx-sep" />
+          <div className="gt-ctx-sec">{tr('ws.p6c.sec_layouts')}</div>
+          {(v.gtLayoutTemplates || []).map(lt => (
+            <button key={lt.id} type="button" role="menuitem" className="gt-ctx-item" data-testid={'gt-ctx-layout-' + lt.id} data-feature="P6C-27" onClick={() => { v.gtApplyLayoutTemplate && v.gtApplyLayoutTemplate(lt.id); setChartCtx(null); }}>
+              <span className="gt-ctx-chk" /><span>{lt.label}</span>
+            </button>
+          ))}
+          <div className="gt-ctx-sep" />
+          <button type="button" role="menuitem" className="gt-ctx-item" data-testid="gt-ctx-bar-options" onClick={() => { setChartCtx(null); if (v.gtPanelOpenFn) v.gtPanelOpenFn(); }}>
+            <span className="gt-ctx-chk" /><span>{tr('ws.p6c.opt_bar_details')}</span>
+          </button>
+        </div>
+      ) : null}
+      {visPop && v.gtP6Mode && v.gtActMode ? (
+        <div className="gt-vis-pop" role="dialog" aria-label={tr('ws.p6c.visual_title')} data-testid="gantt-visual-switcher" data-feature="P6C-27" style={{ left: visPop.left, top: visPop.top }}>
+          <div className="gt-ctx-sec">{tr('ws.p6c.sec_skin')}</div>
+          <div className="gt-vis-cards">
+            <button type="button" className={'gt-vis-card' + (v.gtP6Classic ? ' on' : '')} data-testid="gt-vis-skin-classic" data-feature="P6C-20" aria-pressed={v.gtP6Classic ? 'true' : 'false'} onClick={() => v.gtSetP6Skin('classic')}>
+              <span className="gt-vis-mini"><span className="b0" /><span className="b1" /><span className="b2" /></span>
+              <span>{tr('ws.p6c.classic_full')}</span>
+            </button>
+            <button type="button" className={'gt-vis-card' + (!v.gtP6Classic ? ' on' : '')} data-testid="gt-vis-skin-modern" data-feature="P6C-20" aria-pressed={!v.gtP6Classic ? 'true' : 'false'} onClick={() => v.gtSetP6Skin('modern')}>
+              <span className="gt-vis-mini mod"><span className="b0" /><span className="b1" /><span className="b2" /></span>
+              <span>{tr('ws.p6c.modern')}</span>
+            </button>
+          </div>
+          <div className="gt-ctx-sep" />
+          <div className="gt-ctx-sec">{tr('ws.p6c.sec_theme')}</div>
+          {(v.gtThemePresets || []).map(tp => (
+            <button key={tp.id} type="button" className="gt-ctx-item" data-testid={'gt-vis-theme-' + tp.id} data-feature="P6C-26" aria-pressed={v.gtGanttTheme === tp.id ? 'true' : 'false'} onClick={() => v.gtSetGanttTheme && v.gtSetGanttTheme(tp.id)}>
+              <span className="gt-ctx-chk">{v.gtGanttTheme === tp.id ? '✓' : ''}</span>
+              <span className="gt-ctx-sw" data-sw={tp.id} />
+              <span>{tp.label}</span>
+            </button>
+          ))}
+          <div className="gt-ctx-sep" />
+          <div className="gt-ctx-sec">{tr('ws.p6c.sec_layouts')}</div>
+          {(v.gtLayoutTemplates || []).map(lt => (
+            <button key={lt.id} type="button" className="gt-ctx-item" data-testid={'gt-vis-layout-' + lt.id} data-feature="P6C-27" onClick={() => { v.gtApplyLayoutTemplate && v.gtApplyLayoutTemplate(lt.id); }}>
+              <span className="gt-ctx-chk" /><span>{lt.label}</span>
+            </button>
+          ))}
+          <div className="gt-ctx-sep" />
+          <button type="button" className="gt-ctx-item" data-testid="gt-vis-open-layout" onClick={() => { setVisPop(null); const b = document.querySelector('[data-testid="hdr-layout-open-dlg"]'); if (b && b.click) b.click(); else if (v.gtPanelOpenFn) v.gtPanelOpenFn(); }}>
+            <span className="gt-ctx-chk" /><span>{tr('ws.p6c.open_save_layout')}</span>
+          </button>
+          <button type="button" className="gt-ctx-item" data-testid="gt-vis-bar-details" onClick={() => { setVisPop(null); if (v.gtPanelOpenFn) v.gtPanelOpenFn(); }}>
+            <span className="gt-ctx-chk" /><span>{tr('ws.p6c.opt_bar_details')}</span>
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -23,7 +23,7 @@ import { interruptGeometry, interruptItems, interruptionsAvailable, stageCheck }
 import { cancelledBar, branchCaption } from '../workspace/logic/ganttBranch.js';
 import { ruleFor, colorOf, fieldValue, groupSegments, labelText, tooltipText, rowHeightFor, labelBox } from '../analysis/gantt/colors.js';
 import { filterActivities, groupKeyOf, blockKeys, groupVisibility, openEndSets, OPEN_LABEL } from '../analysis/gantt/filters.js';
-import { bandTree, bandLabel, bandColor, dateIntervalBandTree } from '../analysis/gantt/groupSort.js';
+import { bandTree, bandLabel, bandColor, classicWbsBand, dateIntervalBandTree } from '../analysis/gantt/groupSort.js';
 import { layColumns, layCellsOf, rollCells, activityRowPx, rowChrome } from '../workspace/p6bp/layouts.js';
 import { bandClickPatch } from '../workspace/shell/adapter.js';
 import { resourceGanttRows } from '../analysis/gantt/resourceRows.js';
@@ -44,7 +44,7 @@ import { makeCtx as matCtx } from '../workspace/logic/ctx.js';
 import { reasonText } from '../workspace/logic/whyReason.js';
 import { signalsOf, markerOf, typeColor, ganttLine, lineCss, typeOf } from '../workspace/logic/signals.js';
 import { userPref, critKind, critCss, evaColor } from '../util/userPrefs.js';
-import { paletteOf, lineColorsOf, phaseTextOf, isHammock, linkFilter, asgRows, paneAxis, statusLine, dcmaCounts, evaPane, acwpPanel, scenarioTrendPanel, probTrendPanel, mcTrendPanel, materialPanel, userFieldPanel, cashFlowPanel } from '../workspace/logic/ganttPanes.js';
+import { paletteOf, GANTT_THEME_PRESETS, ganttThemeOf, SCHEDULING_LAYOUT_PRESETS, schedulingLayoutOf, p6ThemeContext, lineColorsOf, phaseTextOf, isHammock, linkFilter, asgRows, paneAxis, statusLine, dcmaCounts, evaPane, acwpPanel, scenarioTrendPanel, probTrendPanel, mcTrendPanel, materialPanel, userFieldPanel, cashFlowPanel } from '../workspace/logic/ganttPanes.js';
 import { computeTable } from '../workspace/logic/userFields.js';
 import { SPIDER_COLS, ASG_COL_DEFS, CHOOSABLE_COLS, LEVEL_ONLY_COLS, spiderCell, spiderSortValue, fmtFloatValue, sortCodes } from '../analysis/gantt/spiderCols.js';
 import { finishDayOf, actFinishDay, actStartDay, spanDays } from '../util/finishDay.js';
@@ -66,8 +66,7 @@ export const ganttViewActions = {
     const gs = withPanes(normalizeSettings(gt), !!p.spiderSource); // the diagram strip: a Spider project shows Spider's three panes unless the switch is off
     if (!gs.rcpHighlight && dd.kind !== 'cpm' && !dd.crashed && this.baseline) geom = { ...geom, crit: this.baseline.critical }; // F44: a levelled plan shows the CPM critical path instead of the resource critical path
     const nAct = p.activities.length;
-    const lc = lineColorsOf(p.ext); // F40: data-date line colour / dash and the root row
-    const pal = paletteOf(p.ext); // F07: the bar colours of this project (defaults = the classic look)
+    const { p6Mode, p6Skin, p6Classic, themeId, themePreset, themeActive, lc, pal } = p6ThemeContext(getPanels().get('header'), gt, st, p.ext);
     const barCol = (k, d) => (gs.barColors && gs.barColors[k]) || d; // P6BP-235: a P6 layout's bar colours win over the palette
     const gtLinksOn = gt.links == null ? nAct <= 60 : gt.links;
     let gtv = { ganttVisible: false, gtRows: [], gtMonths: [], gtT2: [], gtVLines: [], gtBands: [], gtLinks: [], gtHeadCols: [], gtZoomChips: [], gtLegend: [], gtTableW: 490, gtChartW: 200, gtTotalW: 690, gtRowH: 24, gtLinksTop: 76, gtLinksH: 10, gtHasDl: false, gtDlX: 0, gtDlLabel: '', gtCaption: '', gtFootLeft: '', gtFootRight: '', gtSum: { name: '', dur: '', sd: '', fd: '', barStyle: 'display:none;', lbl: '', lblStyle: 'display:none;' }, gtLinksToggle: () => {}, gtLinksLabel: '', gtLinksStyle: '', gtActMode: true, gtResMode: false, gtModeChips: [], gtResRows: [], gtNameW: 194, gtSumNameW: 234, gtGrpNameW: 234, gtResNameW: 180, gtHasWbs: false, gtWbsToggle: () => {}, gtWbsLabel: '', gtWbsStyle: '', gtColDown: () => {} };
@@ -167,10 +166,10 @@ export const ganttViewActions = {
       const tableX = Math.max(0, Math.min(two ? rightCols - paneR : tableW - paneW, Math.round(gt.tableX || 0)));
       const denseK = getPanels().get('header').density === 'compact' ? 0.82 : 1; // U10 density: compact rows
       const crk = critKind(); // F56: hatched / outline on critical bars
-      const baseRowH = activityRowPx(gt.rowH, userPref('density', 'auto'), nAct, denseK); // layout rowH wins; the density pref is only read
+      const baseRowH = p6Classic && !gt.rowH ? 24 : activityRowPx(gt.rowH, userPref('density', 'auto'), nAct, denseK);
       const rowH = rowHeightFor(baseRowH, gs.rowsPerCell);
       const fsN = nAct <= 45 ? 11.5 : nAct <= 80 ? 10.5 : 9.5;
-      const headerH = 46, sumH = 30;
+      const headerH = 46, sumH = p6Classic ? 24 : 30;
       // header tiers (SPG-03): year / quarter / month / week / day / hour, project-relative numbering optional
       const MO = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'], en = getLocale() === 'en';
       const mon = (m) => (en ? MO[m] : monthShort(m)); // T-17-08: the Gantt axis follows the locale
@@ -191,9 +190,8 @@ export const ganttViewActions = {
       const tiers = buildTiers({ day0, win: tierWin, ppd, weekNumbering: gs.weekNumbering, monthNumbering: gs.monthNumbering, dayFmt: (ms) => dayMonth(ms), monthName: mon, isWorkDay: gs.shadeNonWork ? isWorkDay : () => true, shade: gs.shadeNonWork, major: gs.timescale && gs.timescale.major, minor: gs.timescale && gs.timescale.minor });
       const months = tiers.top, t2 = tiers.bottom, vlines = tiers.vlines.slice();
       const bands = gs.shadeNonWork ? nonWorkBands(calShade, tierWin, ppd) : [];
-      const chrome = rowChrome(baseRowH), barH = chrome.barH;
-      // with more than one row per cell the bar sits in the lower line and labels may sit above it
-      const yPad = chrome.yPad + (gs.rowsPerCell > 1 ? rowH - baseRowH : 0);
+      const chrome = rowChrome(baseRowH), barH = p6Classic ? 11 : chrome.barH;
+      const yPad = (p6Classic ? 3 : chrome.yPad) + (gs.rowsPerCell > 1 ? rowH - baseRowH : 0);
       const showLbl = nAct <= 60 || gs.rowsPerCell > 1 || gs.labelFields.join() !== 'name';
       const hasWbs = p.activities.some(a => a.wbs);
       const useWbs = gs.structure !== 'wbs' ? true : hasWbs && gt.wbs !== false;
@@ -260,7 +258,7 @@ export const ganttViewActions = {
         let cmp = null;
         if (gs.showCompared && !isMs && placed) {
           if (revCmp) { if (revCmp.S[a.id] !== undefined) cmp = { x: revCmp.S[a.id] * ppd, w: Math.max(2, (revCmp.F[a.id] - revCmp.S[a.id]) * ppd) }; }
-          else if (gs.compareKey === 'baseline' && showBase && bl.S[a.id] !== undefined) cmp = { x: bl.S[a.id] * ppd, w: Math.max(2, (bl.F[a.id] - bl.S[a.id]) * ppd) };
+          else if (gs.compareKey === 'baseline' && (showBase || p6Classic) && bl.S[a.id] !== undefined) cmp = { x: bl.S[a.id] * ppd, w: Math.max(2, (bl.F[a.id] - bl.S[a.id]) * ppd) };
         }
         let change = '—', changeColor = null, changed = false;
         if (chgBase && chgBase.byId && chgBase.byId[a.id]) {
@@ -284,8 +282,9 @@ export const ganttViewActions = {
         const typeCol = typeColor(p.ext, a, pal), tType = typeOf(a);
         const fill = ruleColor || (gs.colorSignal && sigMark ? sigMark.color : null) || (isHammock(a) ? typeCol : isCrit ? barCol('critical', pal.critical) : (tType === 'Duration' ? barCol('normal', typeCol) : typeCol)); // rule, then signal, then the type (criticality still shows red)
         const lineForm = ganttLine(p.ext, a);
-        const twoTone = gs.twoTone && pct != null && pct > 0 && a.dur > 0;
-        const bg = twoTone ? 'linear-gradient(to right,' + barCol('actual', '#9A9A92') + ' 0,' + barCol('actual', '#9A9A92') + ' ' + pct + '%,' + fill + ' ' + pct + '%,' + fill + ' 100%)' : fill;
+        const twoTone = (gs.twoTone || p6Classic) && pct != null && pct > 0 && a.dur > 0;
+        const actCol = barCol('actual', p6Classic ? pal.actual : '#9A9A92');
+        const bg = twoTone ? (pct >= 100 ? actCol : 'linear-gradient(to right,' + actCol + ' 0,' + actCol + ' ' + pct + '%,' + fill + ' ' + pct + '%,' + fill + ' 100%)') : fill;
         // label / tooltip template (SPG-20/21)
         const fv = { name: a.name, id: a.id, dur: durTxt, tf: sr ? spiderCell('tf', sr, spOpt).text : tfv === undefined ? '' : (mr ? md.work(mr.TF, mr) : tfv + unit), ff: mr ? minuteFloatText('ff', md, mr) : ffMap && ffMap[a.id] !== undefined ? ffMap[a.id] + unit : '', sd, fd, pct: pct == null ? '' : pct + '%', res: mainRes(a), wbs: a.wbs || '', es: sd + ' → ' + fd,
           code: (a.codes || []).join(', '),
@@ -308,20 +307,20 @@ export const ganttViewActions = {
           key: a.id, aid: a.id, isAct: true, isGroup: false, h: rowH, dayS: Sv, dayF: Fv, placed, isMs, barTop: yPad, barH, wbs: a.wbs || '', canHandle: placed && !isMs, id: a.id, name: a.name, dur: durTxt, sd, fd, minute: !!mr, lvl,
           code: shortCode, codeTitle: (a.codes || []).join(', '),
           change, changeColor,
-          nameColor: a.cancelled ? '#9A9A92' : changed ? '#B4451F' : '#404040', actMark: placed ? actMk(a.id, DT(Sv).toISOString().slice(0, 10)) : null,
-          tf: sr ? spiderCell('tf', sr, spOpt).text : mr && (gs.floatKind === 'tf' || gs.floatKind === 'ff') ? minuteFloatText(gs.floatKind, md, mr) : flv === undefined ? (tfv === undefined ? '—' : tfv + unit) : flv + unit, tfColor: sr ? spiderCell('tf', sr, spOpt).color : flv < 0 ? '#C2410C' : (mr ? mr.critical : tfv === 0) ? '#C2410C' : '#6B6B6B',
+          nameColor: a.cancelled ? '#9A9A92' : sel && p6Classic ? lc.selInk : changed ? '#B4451F' : '#404040', actMark: placed ? actMk(a.id, DT(Sv).toISOString().slice(0, 10)) : null,
+          tf: sr ? spiderCell('tf', sr, spOpt).text : mr && (gs.floatKind === 'tf' || gs.floatKind === 'ff') ? minuteFloatText(gs.floatKind, md, mr) : flv === undefined ? (tfv === undefined ? '—' : tfv + unit) : flv + unit, tfColor: sr ? spiderCell('tf', sr, spOpt).color : flv < 0 ? (p6Classic ? pal.critical : '#C2410C') : (mr ? mr.critical : tfv === 0) ? (p6Classic ? pal.critical : '#C2410C') : '#6B6B6B',
           spCells, p6Cells,
-          idColor: isCrit ? '#C2410C' : '#636363', fs: fsN,
-          tblBg: sel ? '#F0F0F0' : '#FFFFFF', selected: sel,
-          chartBg: sel ? 'rgba(239,230,212,.5)' : 'transparent',
+          idColor: sel && p6Classic ? lc.selInk : isCrit ? (p6Classic ? pal.critical : '#C2410C') : '#636363', fs: fsN,
+          tblBg: sel ? (p6Classic ? lc.selBg : '#F0F0F0') : '#FFFFFF', selected: sel,
+          chartBg: sel ? (p6Classic ? 'var(--p6c-sel-tint)' : 'rgba(239,230,212,.5)') : 'transparent',
           onClick: () => this.setState({ selection: sel ? null : a.id }),
           tip: tipBase + (lr && lr.delay ? ' · ' + this.spiderDelayText(lr) : '') + (changed ? ' · change ' + change : '') + (cut ? ' · crashed −' + cut + ' wd' : '') + (pNote ? ' · ' + pNote : ''),
           crashed: cut ? '−' + cut : '',
           pct, pctFillStyle: pct && placed && !isMs && !twoTone ? 'position:absolute; left:' + x.toFixed(1) + 'px; top:' + (yPad + Math.floor(barH / 2) - 1) + 'px; width:' + (w * pct / 100).toFixed(1) + 'px; height:3px; background:rgba(255,255,255,.85); z-index:3; pointer-events:none;' : 'display:none;',
-          barStyle: placed && !isMs ? 'position:absolute; left:' + x.toFixed(1) + 'px; top:' + yPad + 'px; width:' + w.toFixed(1) + 'px; height:' + barH + 'px; border-radius:2px; ' + (lineForm !== 'solid' && !twoTone ? lineCss(lineForm, fill) : 'background:' + bg + ';') + ' z-index:2; ' + (isCrit ? critCss(crk, lineForm === 'solid' && !twoTone ? bg : '') : '') + barEdge + ' transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
+          barStyle: placed && !isMs ? 'position:absolute; left:' + x.toFixed(1) + 'px; top:' + yPad + 'px; width:' + w.toFixed(1) + 'px; height:' + barH + 'px; border-radius:' + (p6Classic ? '0' : '2px') + '; ' + (lineForm !== 'solid' && !twoTone ? lineCss(lineForm, fill) : 'background:' + bg + ';') + ' z-index:2; ' + (isCrit && !p6Classic ? critCss(crk, lineForm === 'solid' && !twoTone ? bg : '') : '') + barEdge + ' transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
           cxStyle: cxb ? 'position:absolute; left:' + (cxb.x0 * ppd).toFixed(1) + 'px; top:' + yPad + 'px; width:' + Math.max(2, (cxb.x1 - cxb.x0) * ppd).toFixed(1) + 'px; height:' + barH + 'px; box-sizing:border-box; border:1.5px dashed #9A9A92; border-radius:2px; background:repeating-linear-gradient(135deg,rgba(154,154,146,.28) 0,rgba(154,154,146,.28) 4px,rgba(154,154,146,.08) 4px,rgba(154,154,146,.08) 8px); z-index:2; pointer-events:none;' : 'display:none;', cancelled: !!a.cancelled,
-          msStyle: placed && isMs && gs.showMilestones && !a.cancelled ? 'position:absolute; left:' + (x - 4.5).toFixed(1) + 'px; top:' + (yPad + barH / 2 - 4.5).toFixed(1) + 'px; width:9px; height:9px; transform:rotate(45deg); background:' + (isCrit ? barCol('critical', '#C2410C') : barCol('milestone', '#171717')) + '; z-index:2;' + (isCrit ? ' box-shadow:0 0 0 1.5px #FFFFFF, 0 0 0 3px #C2410C;' : '') : 'display:none;', msCrit: !!(isCrit && isMs), // QA-19: a critical milestone carries a ring, not only the red fill
-          ghostStyle: cmp ? 'position:absolute; left:' + cmp.x.toFixed(1) + 'px; bottom:1px; width:' + cmp.w.toFixed(1) + 'px; height:3px; border-radius:1px; background:' + barCol('baseline', '#C2B695') + '; z-index:1;' : 'display:none;',
+          msStyle: placed && isMs && gs.showMilestones && !a.cancelled ? 'position:absolute; left:' + (x - (p6Classic ? 5 : 4.5)).toFixed(1) + 'px; top:' + (yPad + barH / 2 - (p6Classic ? 5 : 4.5)).toFixed(1) + 'px; ' + (p6Classic ? 'width:10px; height:10px' : 'width:9px; height:9px') + '; transform:rotate(45deg); background:' + (p6Classic ? barCol('milestone', '#171717') : isCrit ? barCol('critical', '#C2410C') : barCol('milestone', '#171717')) + '; z-index:2;' + (isCrit && !p6Classic ? ' box-shadow:0 0 0 1.5px #FFFFFF, 0 0 0 3px #C2410C;' : '') : 'display:none;', msCrit: !!(isCrit && isMs),
+          ghostStyle: cmp ? 'position:absolute; left:' + cmp.x.toFixed(1) + 'px; ' + (p6Classic ? 'top:16px; height:4px; border:1px solid ' + lc.baselineEdge + '; box-sizing:border-box; border-radius:0;' : 'bottom:1px; height:3px; border-radius:1px;') + ' width:' + cmp.w.toFixed(1) + 'px; background:' + barCol('baseline', pal.baseline) + '; z-index:1;' : 'display:none;',
           floatStyle: tail ? 'position:absolute; left:' + tail.x.toFixed(1) + 'px; top:' + (yPad + Math.floor(barH / 2)) + 'px; width:' + tail.w.toFixed(1) + 'px; height:0; border-top:2px solid ' + (tail.neg ? '#C2410C' : barCol('float', '#C9BCA2')) + '; z-index:1;' : 'display:none;',
           alapStyle: alap ? 'position:absolute; left:' + alap.x.toFixed(1) + 'px; top:' + (yPad - 1) + 'px; width:' + alap.w.toFixed(1) + 'px; height:' + (barH + 2) + 'px; border:1px dashed #6B6B6B; box-sizing:border-box; border-radius:2px; z-index:1; pointer-events:none;' : 'display:none;',
           flexStyle: flex ? 'position:absolute; left:' + flex.x.toFixed(1) + 'px; top:' + (yPad + barH + 2) + 'px; width:' + flex.w.toFixed(1) + 'px; height:0; border-top:1px solid #7D5BA6; z-index:1; pointer-events:none;' : 'display:none;',
@@ -330,7 +329,7 @@ export const ganttViewActions = {
           irr: ig ? interruptItems(ig, { mode: gs.interruptions, ppd, yPad, barH, color: fill, id: a.id, date: (d) => this.fmtDate(d), t: tr }) : null,
           marks: marks.map((m, i) => ({ key: 'mk' + i, glyph: m.glyph, title: m.title, style: 'position:absolute; left:' + (m.x - 4).toFixed(1) + 'px; top:' + (yPad + barH - 1) + 'px; font-size:9px; line-height:9px; color:var(--warn-ink); z-index:4; pointer-events:none;' })),
           lbl: lblTxt,
-          lblStyle: lblTxt ? 'position:absolute; left:' + lblLeft.toFixed(1) + 'px; top:' + lb.top.toFixed(1) + 'px; line-height:' + (fsN + 1) + 'px; font-size:' + (fsN - 1.5) + 'px; color:' + (lb.inside && pos === 'inside' ? '#FFFFFF' : '#6B6B6B') + '; white-space:nowrap; z-index:3; pointer-events:none;' : 'display:none;',
+          lblStyle: lblTxt ? 'position:absolute; left:' + lblLeft.toFixed(1) + 'px; top:' + lb.top.toFixed(1) + 'px; line-height:' + (fsN + 1) + 'px; font-size:' + (fsN - 1.5) + 'px; color:' + (lb.inside && pos === 'inside' ? '#FFFFFF' : themeActive ? themePreset.ink : '#6B6B6B') + '; white-space:nowrap; z-index:3; pointer-events:none;' : 'display:none;',
         };
         if (layOn) arow.layCells = layCellsOf(p, a, layDefs, { sd, fd, dur: durTxt, tf: arow.tf });
         return arow;
@@ -371,9 +370,12 @@ export const ganttViewActions = {
         const segs = isCol ? groupSegments(gs.groupInsight, node.all, { crit: geom.crit, S: dd.S, F: dd.F, ppd, groupOf: a => groupKeyOf(gs.structure, a, blockOf), childColor: (g) => colorOf(rule || { field: 'wbs', kind: 'value', values: {} }, g, resColors) || pal.group }) : [];
         const geo = { bar: placed && gs.showGroupBars && gs.groupTotals ? { x: gx, w: gw2, color: barCol('summary', pal.group) } : null, segs, barTop: 10, barH: 6 };
         const spg = sdv && placed ? spGroup(node.all) : null; // B4: a WBS row of the Spider view in the activity rows' date look and duration unit
+        const band = p6Classic ? (gs.bandColors && gs.bandPalette !== 'classic' ? bandColor(node.level, gs) : classicWbsBand(node.level)) : bandColor(node.level, gs);
+        const wbsLvl = Math.min(4, Math.max(1, node.level));
+        const gLabel = bandLabel(p, node.key, gs);
         const grow = {
-          key: 'g_' + node.key, isGroup: true, isAct: false, h: Math.round(26 * denseK), lvl: indentTo(node.level - 1), gKey: node.key, gOpen: !isCol, showRow, geo, tint: gs.groupTint, band: bandColor(node.level, gs),
-          gName: (isCol ? '▸ ' : '▾ ') + bandLabel(p, node.key, gs), gCount: isCol ? tr('ws.gt.g_hidden', { n: node.all.length }) : tr('ws.gt.g_activities', { n: node.all.length }),
+          key: 'g_' + node.key, isGroup: true, isAct: false, h: p6Classic ? 24 : Math.round(26 * denseK), lvl: indentTo(node.level - 1), wbsLvl, gKey: node.key, gOpen: !isCol, showRow, geo, tint: gs.groupTint, band,
+          gName: p6Classic ? gLabel : (isCol ? '▸ ' : '▾ ') + gLabel, gCount: isCol ? tr('ws.gt.g_hidden', { n: node.all.length }) : tr('ws.gt.g_activities', { n: node.all.length }),
           dur: !gs.groupTotals ? '' : spg ? spg.dur : placed ? gdur + unit : '—', sd: !gs.groupTotals ? '' : spg ? spg.sd : placed ? this.fmtDate(minS) : '—', fd: !gs.groupTotals ? '' : spg ? spg.fd : placed ? this.fmtDate(spanDays(node.all, dd.S, dd.F).finish) : '—',
           change: '—', changeColor: null, spCells: [],
           onClick: (e) => {
@@ -381,7 +383,7 @@ export const ganttViewActions = {
             const collapsed = e && e.shiftKey && gs.structure === 'wbs' ? this.gtExpandOne(g.collapsed || {}, node.key, this._gtKeys || []) : { ...(g.collapsed || {}), [node.key]: !isCol };
             this.setState(bandClickPatch({ gantt: { ...g, selGroup: node.key, expandLevel: null, collapsed } }));
           },
-          gBarStyle: placed && gs.showGroupBars && gs.groupTotals ? 'position:absolute; left:' + gx.toFixed(1) + 'px; top:10px; width:' + gw2.toFixed(1) + 'px; height:6px; border-radius:1px; background:' + barCol('summary', pal.group) + '; z-index:2; transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
+          gBarStyle: placed && gs.showGroupBars && gs.groupTotals ? 'position:absolute; left:' + gx.toFixed(1) + 'px; top:' + (p6Classic ? 5 : 10) + 'px; width:' + gw2.toFixed(1) + 'px; height:' + (p6Classic ? 5 : 6) + 'px; border-radius:' + (p6Classic ? '0' : '1px') + '; background:' + barCol('summary', pal.group) + '; z-index:2; transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
           gSegs: segs.map((sg, i) => ({ key: 'sg' + i, style: 'position:absolute; left:' + sg.x.toFixed(1) + 'px; top:8px; width:' + sg.w.toFixed(1) + 'px; height:10px; border-radius:1px; background:' + sg.color + '; z-index:3; opacity:.95; pointer-events:none;' })),
         };
         if (layOn) grow.layCells = rollCells(p, node.all, layDefs, { name: grow.gName, sd: grow.sd, fd: grow.fd, dur: grow.dur });
@@ -517,12 +519,14 @@ export const ganttViewActions = {
             const ty = pr.type || 'FS';
             if (b1.g || b2.g) { const key = (b1.g || pr.id) + '>' + (b2.g || a.id) + ':' + ty; if (seen.has(key)) continue; seen.add(key); }
             const lagPx = gs.shiftLags && pr.lag ? pr.lag * ppd : 0;
-            const dPath = linkPath(gs.linkStyle, ty, { S: b1.S, F: b1.F, y: b1.y }, { S: b2.S, F: b2.F, y: b2.y }, { rowH, barH, shift: lagPx });
+            const dPath = linkPath(p6Classic ? 'p6' : gs.linkStyle, ty, { S: b1.S, F: b1.F, y: b1.y }, { S: b2.S, F: b2.F, y: b2.y }, { rowH, barH, shift: lagPx });
             const isCl = geom.crit.has(a.id) && geom.crit.has(pr.id);
             const lk = pr.id + '>' + a.id;
-            if (lfSet && !lfSet.has(lk)) continue; // F07 link filter
+            if (lfSet && !lfSet.has(lk)) continue;
             const isDrv = !!(drv && drv.has(lk)), isLp = !!(lpath && lpath.links.has(lk));
-            gtLinks.push({ key: pr.id + '>' + a.id + ':' + ty + (b1.g || b2.g ? ':g' : ''), d: dPath, ...ganttLinkPaint(pr, { critical: isCl, longest: isLp, driving: isDrv }), mk: isCl ? 'url(#garrR)' : 'url(#garrG)', ...(ties && ties.has(lk) ? TIE_LINK : null), soft: !!pr.soft });
+            const lp = ganttLinkPaint(pr, { critical: isCl, longest: isLp, driving: isDrv });
+            const p6Paint = themeActive ? { ...lp, stroke: isCl || isDrv ? lc.linkCrit : lc.link, op: isCl || isDrv ? 0.95 : 0.85, w: isCl || isDrv ? 1.5 : 1.2 } : lp;
+            gtLinks.push({ key: pr.id + '>' + a.id + ':' + ty + (b1.g || b2.g ? ':g' : ''), d: dPath, ...p6Paint, mk: isCl || (themeActive && isDrv) ? 'url(#garrR)' : 'url(#garrG)', ...(ties && ties.has(lk) ? TIE_LINK : null), soft: !!pr.soft });
           }
         }
         if ((gs.resDeps || (sdv && sdv.run)) && this.leveled) {
@@ -644,11 +648,18 @@ export const ganttViewActions = {
         name: p.name, dur: sdv ? fmtFloatValue(spU === 'd' ? (sdv.run ? sdv.run.summary : sdv.a.project).durPlanD : (sdv.run ? sdv.run.summary : sdv.a.project).durPlanH, spU) : spanShown + unit,
         sd: sdv ? spFmt.date(sdv.run ? sdv.run.start : sdv.a.project.ES) : md && md.a.rows.length ? md.date(Math.min(...md.a.rows.map(r => r.ES))) : this.fmtDate(0), fd: finishText,
         layCells: layOn ? rollCells(p, p.activities, layDefs, { name: p.name, sd: sdv ? spFmt.date(sdv.run ? sdv.run.start : sdv.a.project.ES) : this.fmtDate(0), fd: finishText, dur: sdv ? '' : spanShown + unit }) : null,
-        barStyle: 'position:absolute; left:0; top:11px; width:' + sumW.toFixed(1) + 'px; height:8px; background:' + pal.root + '; border-radius:2px; z-index:2; transition:width .3s;',
-        lbl: finishText, lblStyle: 'position:absolute; left:' + (sumW + 8).toFixed(1) + 'px; top:0; line-height:30px; font-family:\'IBM Plex Mono\',monospace; font-size:9px; color:#636363; white-space:nowrap; z-index:3;',
+        barStyle: 'position:absolute; left:0; top:' + (p6Classic ? 5 : 11) + 'px; width:' + sumW.toFixed(1) + 'px; height:' + (p6Classic ? 5 : 8) + 'px; background:' + pal.root + '; border-radius:' + (p6Classic ? '0' : '2px') + '; z-index:2; transition:width .3s;',
+        lbl: finishText, lblStyle: 'position:absolute; left:' + (sumW + 8).toFixed(1) + 'px; top:0; line-height:' + sumH + 'px; font-family:\'IBM Plex Mono\',monospace; font-size:9px; color:#636363; white-space:nowrap; z-index:3;',
+        h: sumH, ink: p6Classic ? lc.rootInk : null,
       };
       gtv = {
         ganttVisible: true,
+        gtP6Mode: p6Mode, gtP6Classic: p6Classic, gtP6Skin: p6Skin,
+        gtGanttTheme: themeId, gtThemeActive: themeActive, gtThemePresets: GANTT_THEME_PRESETS,
+        gtLayoutTemplates: SCHEDULING_LAYOUT_PRESETS,
+        gtSetP6Skin: (skin) => { const next = skin === 'modern' ? 'modern' : 'classic'; getPanels().patch('header', { p6Skin: next }); this.gtSet('p6Skin', next); },
+        gtSetGanttTheme: (id) => { const next = ganttThemeOf(id).id; getPanels().patch('header', { ganttTheme: next }); this.gtSet('ganttTheme', next); },
+        gtApplyLayoutTemplate: (id) => { const tpl = schedulingLayoutOf(id); if (!tpl) return; const h = { ...(tpl.p6Skin ? { p6Skin: tpl.p6Skin } : {}), ...(tpl.ganttTheme ? { ganttTheme: tpl.ganttTheme } : {}) }; if (Object.keys(h).length) getPanels().patch('header', h); this.setState(s => ({ gantt: { ...(s.gantt || {}), ...(tpl.gantt || {}), ...h } })); },
         gtMarkers, gtRows, gtRowOf: lazy ? rowOf : null, gtBarOf: (id) => { const s = dd.S[id], f = dd.F[id]; return s == null ? null : { x: s * ppd, w: Math.max(2, ((f != null ? f : s) - s) * ppd) }; }, gtMonths: months, gtT2: t2, gtVLines: vlines, gtBands: bands, gtLinks,
         gtActMode: view === 'act', gtResMode: view === 'res', gtTlMode: view === 'tl', gtResRows,
         gtTl, gtTlSel: st.selection, gtTlUnit: unit,
