@@ -20,6 +20,9 @@ import { drivingSet } from '../../analysis/timecost/crash.js';
 export const PROGRESS_MODES = ['Retained logic', 'Progress override', 'Actual dates'];
 export const CRITICAL_TYPES = ['CT_TotFloat', 'CT_DrivPath'];
 
+let p6LiveSolver = null;
+export function registerP6LiveSolver(fn) { p6LiveSolver = fn; }
+
 export function calcEngineOptions(project) {
   const rec = (project && project.ext && project.ext.F19 && project.ext.F19.p6) || {}, file = (project && project.schedOptions) || {};
   const one = (key, allowed) => (allowed.includes(rec[key]) ? [rec[key], 'record'] : allowed.includes(file[key]) ? [file[key], 'file'] : [allowed[0], 'default']);
@@ -40,7 +43,16 @@ export function setCalcEngineOptions(project, patch = {}) {
   return { ...project, ext: { ...ext, F19: { ...F19, p6 } } };
 }
 
+export function needsP6Cpm(project, extra = {}) {
+  if (!project || extra.durOverride || extra.profile === 'spider') return false;
+  if (extra.p6Mode || extra.xer) return true;
+  const o = calcEngineOptions(project);
+  if (o.progress === 'Actual dates' || o.useExpectEnd || o.multiPath) return true;
+  return (project.activities || []).some(a => a && (a.type === 'TT_Rsrc' || a.kind === 'rsrc'));
+}
+
 export function cpmWithCalc(project, solve = solveCPM, extra = {}) {
+  if (p6LiveSolver && needsP6Cpm(project, extra)) return p6LiveSolver(project, extra);
   const o = calcEngineOptions(project), res = solve(project, { ...o.opts, ...extra });
   if (res && res.ok && o.criticalType === 'CT_DrivPath') res.critical = drivingSet(project, res);
   return res;
