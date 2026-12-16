@@ -1,8 +1,9 @@
 # Handoff: Solvarium P6 Mode Gap Audit vs OpenXER
 
-> **Status:** Audit & Roadmap Complete (no app/engine/test code modified)
+> **Status:** Waves 1–4 Shipped on `main` (PRs `#46`–`#52`; combined Rust + JS/TS verification gate green)
 > **Date:** 2026-12-16
-> **Branch:** `docs/openxer-p6-gap-audit` (local only, branched from `origin/main` @ `ec20e0d5c`)
+> **Merged PRs:** `#46` (`3d87f8b25`), `#47` (`fc26412fc`), `#48` (`c15f0e457`), `#49` (`9103cb32e`), `#50` (`2ba34bdf0`), `#51` (`1a870f86d`), `#52` (`7c967aaf3`)
+> **Permanent Screens Added:** `F209` (Baselines Manager), `F210` (Resource Curves & Financial Periods), `F211` (Global Change)
 > **Reference Inspected:** `https://github.com/OpenXER/openxer` v0.1.2 (MIT OR Apache-2.0, shallow-cloned to temp dir and removed after audit)
 
 ---
@@ -10,18 +11,21 @@
 ## Continue Prompt
 
 ```text
-Resume Solvarium P6 Mode parity work from the OpenXER gap audit.
-- Repo: yravg/yravgSolvarium (start a new implementation branch from up-to-date origin/main; this audit lives on local branch `docs/openxer-p6-gap-audit`).
+OpenXER P6 Parity Waves 1–4 (PRs #46–#52) are merged on origin/main.
+- Repo: yravg/yravgSolvarium (branch from origin/main).
 - Read first:
   1. AGENTS.md
-  2. docs/handoff/openxer-p6-gap-audit.md (this file — start with Section 5 Open Design Decisions and Section 4 Wave 1)
-  3. docs/handoff/p6-mode.md and docs/handoff/p6-bottom-panel.md
-  4. app/src/analysis/parity/timeCpm.js and engine-rs/crates/solvarium-cpm/src/lib.rs
-- Next step: Get Enrico's answers on Open Design Decisions D1–D5 in Section 5, then claim files via `node tools/coord.mjs claim` and start Wave 1 (Rust minute-level P6 CPM + overnight shifts + Actual Dates + Multiple Float Paths + lossless XER engine crate).
-- Verification gates (Node 24 via `.nvmrc`, Rust 1.99):
-  - Rust: `cargo fmt --check`, `cargo clippy --release --all-targets -- -D warnings`, `cargo test --release` in `engine-rs/`
-  - JS/TS & rules: `npm run test:rules`, `npm run typecheck`, `npm run test:design-tokens`, `npm run test:registry`, `npm run test:licences`, `npm run test:cpm-props`, `npm run test:engine`, `npm run test:p6-parity-gaps`, `npm run test:p6mode`, `npm run test:p6bp`, `npm run test:xer`, `npm run test:fast`
-  - UI (for UI waves): `npm run build` + Playwright E2E with 0 pageerrors and real rendered assertions.
+  2. docs/requirements/openxer-p6-parity.prd.md (58 done, 8 partial, 2 deferred, 0 missing)
+  3. docs/roadmap/openxer-p6-parity.md
+  4. docs/handoff/p6-wave3b-globalchange-panes-gantt.md
+- Remaining optional follow-ups:
+  - Deferred per Decision D5: PXO-08 (shared workspace enterprise dictionaries) & PXO-59 (EPS hierarchy editor / multi-project Activities).
+  - Partial polish: PXO-03/04/06/09/27/31/34/52.
+  - Design canvas boards (`docs/design/p6-openxer-canvas/project/*.dc.html`): static reference boards remain accurate as the design spec; optional post-ship refresh if screenshots are re-captured.
+  - `BRIDGE_VERSION`: no breaking bridge contract change occurred in PR #50 (additive 21 tools only); bump only if a future change breaks existing clients.
+- Combined verification gates (Node v24.24.0 + Rust):
+  - Rust: `cargo fmt --check`, `cargo clippy --release --all-targets -- -D warnings`, `cargo test --release` (273 passed, 0 failed)
+  - JS/TS: `test:rules` (26039 <= 26091 comments, 44 clocks), `typecheck` (0 errors), `test:design-tokens`, `test:registry` (486 OK), `test:prd-record`, `test:engine-rs`, `test:p6-parity-gaps` (21/21), `test:xer` (168/168), `test:p6mode` (m3 301 / m5 36 / m6 177), `test:p6bp` (66), `test:bridge` (85/85), `test:bridge-catalog` (54/54, 21/21 P6 CRUD), `test:mcp` (84/84), `test:fast`, `npm run build`.
 ```
 
 ---
@@ -43,7 +47,7 @@ However, comparing Solvarium P6 Mode against **OpenXER v0.1.2** across all 7 sch
 | 7. AI Agents, Skills, Playbooks, CLI & MCP | 2 | 5 | 0 | 7 |
 | **Total** | **15** | **41** | **12** | **68** |
 
-> **Summary counts:** **15 Have** (22.1%), **41 Partial** (60.3%), **12 Missing** (17.6%) across **68 features**.
+> **Current status after PRs `#46`–`#52`:** **58 `done`** (85.3%), **8 `partial`** (11.8%), **2 `deferred`** (2.9% — `PXO-08`, `PXO-59` per Decision D5), **0 `missing`** across **68 features**. (Baseline pre-Wave 1 counts preserved in the table below: 15 Have, 41 Partial, 12 Missing.)
 > Solvarium's own `app/src/workspace/p6mode/menu.js` self-audit aligns with this picture (51 Yes / 106 Partly / 45 No across 202 P6 menu leaves).
 
 ### Top 10 Highest-Impact P6 Gaps
