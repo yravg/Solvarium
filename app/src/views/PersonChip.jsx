@@ -4,6 +4,7 @@ import { addStrings, tr } from '../i18n/index.js';
 import strings from '../i18n/ws/people.js';
 import { readAccount, pickOrg, savedOrg, signOut } from '../projects/account.js';
 import { canManage, chipLabel } from '../workspace/logic/peopleAccess.js';
+import { setHiddenFromMe } from '../workspace/logic/memberHidden.js';
 import '../workspace/windows/people-access.css';
 addStrings(strings);
 
@@ -16,8 +17,10 @@ export default function PersonChip({ app }) {
     let live = true;
     readAccount().then(async a => {
       if (!live || a.state !== 'signed-in') return;
-      const admin = await fetch('/api/auth/gate', { credentials: 'same-origin' }).then(r => r.headers.get('x-solv-admin') === '1', () => false);
-      if (live) setMe({ ...a.me, admin });
+      const admin = typeof a.me.admin === 'boolean' ? a.me.admin : await fetch('/api/auth/gate', { credentials: 'same-origin' }).then(r => r.headers.get('x-solv-admin') === '1', () => false);
+      const next = { ...a.me, admin };
+      setHiddenFromMe(next);
+      if (live) setMe(next);
     });
     return () => { live = false; };
   }, []);

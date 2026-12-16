@@ -214,8 +214,17 @@ export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now()
       return { ...org, role: 'owner' };
     },
 
-    /** every organisation of the user with the role, and (T-15-02) its plan and trial end, which the header chip reads */
-    orgsOf(user) { return db.all('SELECT o.id, o.name, m.role, o.plan_tier AS plan, o.trial_ends_at AS "trialEndsAt" FROM members m JOIN accounts o ON o.id = m.account_id WHERE m.user_id = ? ORDER BY o.name' + db.bin, user.id); },
+    /** every organisation of the user with the role, plan, trial end, and F205 member_hidden parts */
+    async orgsOf(user) {
+      const rows = await db.all('SELECT o.id, o.name, m.role, o.plan_tier AS plan, o.trial_ends_at AS "trialEndsAt", mh.hidden_json AS "_hiddenJson" FROM members m JOIN accounts o ON o.id = m.account_id LEFT JOIN member_hidden mh ON mh.account_id = m.account_id AND mh.user_id = m.user_id WHERE m.user_id = ? ORDER BY o.name' + db.bin, user.id);
+      return rows.map(({ _hiddenJson, ...r }) => {
+        let hidden = [];
+        if (r.role === 'viewer' && _hiddenJson) {
+          try { const v = JSON.parse(_hiddenJson); if (Array.isArray(v)) hidden = v.filter(x => typeof x === 'string'); } catch { /* malformed hidden_json */ }
+        }
+        return { ...r, hidden };
+      });
+    },
 
     /** h: pass the transaction handle when called inside db.tx (db itself also works: calls inside a tx join it). */
     async roleIn(userId, orgId, h = db) { orgId = Number(orgId); const r = await one(h, 'SELECT role FROM members WHERE account_id = ? AND user_id = ?', orgId, userId); return r ? r.role : null; },

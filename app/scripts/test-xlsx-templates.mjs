@@ -34,7 +34,7 @@ ok(JSON.stringify(listWorkbookSheets(two).map(s => s.name)) === '["Notes","P6"]'
 ok(readSchedule(ab(two), 'x.xlsx', { sheet: 'P6' }).project.activities.length === 2, 'opts.sheet selects the sheet to read');
 let bad = null; try { readSchedule(ab(two), 'x.xlsx', { sheet: 'Notes' }); } catch (e) { bad = e; }
 ok(!!bad, 'a chosen sheet without a task table is refused, not silently swapped');
-const REAL = '/nonexistent/p6-local/Excel gantt chart/P2/real-p2.xlsx';
+const REAL = process.env.AIRL_REAL_P2_XLSX || '/nonexistent/real-p2.xlsx';
 if (existsSync(REAL)) {
   const b = readFileSync(REAL); const x = readSchedule(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), 'real-p2.xlsx');
   const s = x.meta.importSummary; console.log('      ', JSON.stringify(s), x.meta.day0, x.project.horizon);

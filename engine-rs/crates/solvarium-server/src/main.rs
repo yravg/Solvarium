@@ -258,15 +258,15 @@ async fn handle_static_request(
 
     if pathname.starts_with("/api/library") {
         let val = read_json_body(body).await;
-        return local_planner::handle_library(
-            &method,
-            &pathname,
-            &query,
-            &headers,
-            &val,
-            &st.data_dir,
-            &st.library_dir,
-        );
+        let preq = local_planner::PlannerReq {
+            method: &method,
+            pathname: &pathname,
+            query: &query,
+            headers: &headers,
+            body: &val,
+            peer: Some(peer),
+        };
+        return local_planner::handle_library(&preq, &st.data_dir, &st.library_dir, &st.env);
     }
 
     if pathname.starts_with("/api/desktop/") {

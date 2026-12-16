@@ -56,7 +56,7 @@ pub(crate) fn can_plan_preview(app: &App, email: &str) -> bool {
             || OWNER_PLAN_PREVIEW_SHA256.contains(&crypto::sha256_hex(&e).as_str()))
 }
 
-/// `sessionPayload(user)`: `{ user: { id, email, name }, orgs, planPreview }`.
+/// `sessionPayload(user)`: `{ user: { id, email, name }, orgs, planPreview, admin }`.
 async fn session_payload(app: &App, u: &User) -> Result<String, Fail> {
     let user = js::object(vec![
         ("id".into(), json!(u.id)),
@@ -64,6 +64,7 @@ async fn session_payload(app: &App, u: &User) -> Result<String, Fail> {
         ("name".into(), json!(u.name)),
     ]);
     let orgs = app.auth.orgs_of(&app.db, u).await?;
+    let is_admin = app.auth.is_admin(&u.email.to_lowercase());
     Ok(js::object_raw(vec![
         ("user".into(), user),
         ("orgs".into(), orgs),
@@ -71,6 +72,7 @@ async fn session_payload(app: &App, u: &User) -> Result<String, Fail> {
             "planPreview".into(),
             can_plan_preview(app, &u.email).to_string(),
         ),
+        ("admin".into(), is_admin.to_string()),
     ]))
 }
 
@@ -332,11 +334,16 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
         }
         Port::Me => json_reply(session_payload(app, user(ctx)?).await?),
         Port::Gate => {
-            let admin = a.is_admin(&user(ctx)?.email.to_lowercase());
+            let em = user(ctx)?.email.to_lowercase();
+            let admin = a.is_admin(&em);
+            let priv_ok = a.is_privileged(&em);
             Reply {
                 status: 200,
                 body: Some(r#"{"ok":true}"#.into()),
-                headers: vec![("x-solv-admin", if admin { "1" } else { "0" }.into())],
+                headers: vec![
+                    ("x-solv-admin", if admin { "1" } else { "0" }.into()),
+                    ("x-solv-library", if priv_ok { "1" } else { "0" }.into()),
+                ],
             }
         }
         Port::OrgCreate => json_reply(a.create_org(db, user(ctx)?, field(b, "name")?).await?),

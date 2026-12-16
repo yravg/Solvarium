@@ -122,6 +122,11 @@ export function modelSetupWriteAllowed(req, env = process.env) {
   if (!xff.length) return (env.SCHEDMATE_DIRECT_PRIVATE === '1' ? privateIp : loopbackIp)(req.socket && req.socket.remoteAddress); // direct: this machine only; in the image (SCHEDMATE_DIRECT_PRIVATE=1) the Docker gateway is private and the port binding is the guard
   return privateIp(xff[xff.length - 1]) && privateIp(req.socket && req.socket.remoteAddress); // behind caddy: deploy.sh binds AUTH_MODE=off to 127.0.0.1
 }
+export function libraryAccessAllowed(req, env = process.env) {
+  if (env.SCHEDMATE_ADMIN_TOKEN) return modelSetupWriteAllowed({ method: 'POST', headers: req.headers, socket: req.socket }, env);
+  if (env.SCHEDMATE_FRONT_AUTH === 'accounts') return req.headers['x-solv-admin'] === '1' || req.headers['x-solv-library'] === '1';
+  return modelSetupWriteAllowed({ method: 'POST', headers: req.headers, socket: req.socket }, env);
+}
 
 export function acceptedEncodings(header = '') {
   const out = new Set();
@@ -248,7 +253,8 @@ export async function createApp(opts = {}) {
         return sendJson(res, 501, { error: 'local_only', detail: 'The CLI Terminal and folder picker run in Solvarium Desktop or on this computer (start.bat), not on a hosted server.' });
       }
       if (pathname.startsWith('/api/library')) {
-        if (!libraryApi) return sendJson(res, 404, { error: 'folder library is off on this server' });
+        if (req.headers['sec-fetch-site'] === 'cross-site') return sendJson(res, 403, { error: 'cross-site' });
+        if (!libraryApi || !libraryAccessAllowed(req)) return sendJson(res, 404, { error: 'folder library is off on this server' });
         return libraryApi(req, res, () => sendJson(res, 404, { error: 'not found' }));
       }
       const notFound = () => sendJson(res, 404, { error: 'not found' });

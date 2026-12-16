@@ -74,9 +74,9 @@ export async function exportVersionXER(E, store, cid, { from, res = null } = {})
   if (plan) check.warnings.push(...planLosses(project, plan)); // every field the file rounds or leaves out of the plan
   let text = check.ok ? projectToXER(project, res || cpm, { cpm: cpm && cpm.ok ? cpm : null, start }) : null;
   // E8 (decision #15): the designated baseline of this project (project.ext.F23.baseline, a version number) gives the TASK target dates; a second PROJECT row is a later step
-  const bref = project.ext && project.ext.F23 && project.ext.F23.baseline, bc = bref && bref.version && (!bref.code || bref.code === p.code) ? p.cutoffs.find(x => String(x.ver) === String(bref.version) && x.id !== cid) : null;
+  const bref = project.ext && project.ext.F23 && project.ext.F23.baseline, bc = bref && bref.version && (!bref.code || bref.code === p.code) ? p.cutoffs.find(x => String(x.ver) === String(bref.version)) : null;
   let baseline = null;
-  if (bc && text) { const bv = await store.loadVersion(bc.id), bcalc = calcOf(bc.id); baseline = planFor(bv.project, { profile: bcalc.profile, level: bcalc.level, cpm: E.solveCPM(bv.project), start: bv.startDate || bc.cutoff_date }); }
+  if (bc && text) { const bv = bc.id === cid ? { project, startDate: start } : await store.loadVersion(bc.id), bcalc = calcOf(bc.id); baseline = bc.id === cid ? plan : planFor(bv.project, { profile: bcalc.profile, level: bcalc.level, cpm: E.solveCPM(bv.project), start: bv.startDate || bc.cutoff_date }); }
   if (text) text = applyPlan(text, project, plan, { code: p.code, baseline });
   const src = from != null ? p.cutoffs.find(x => x.id === from) : p.cutoffs.filter(x => x.ver < c.ver).sort((a, b) => b.ver - a.ver)[0];
   let prov = null, note = '';

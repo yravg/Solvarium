@@ -69,13 +69,16 @@ impl App {
         } else {
             config.app_url.as_str()
         };
-        let auth = Arc::new(Auth::new(
-            config.signup_invite,
-            &config.admins,
-            site,
-            &config.brand,
-            mailer,
-        ));
+        let auth = Arc::new(
+            Auth::new(
+                config.signup_invite,
+                &config.admins,
+                site,
+                &config.brand,
+                mailer,
+            )
+            .with_privileged(&config.privileged),
+        );
         let mut routes = routes::compile().map_err(|e| e.to_string())?;
         if crate::routes::chat::sandbox_enabled() {
             routes.extend(routes::sandbox_routes().map_err(|e| e.to_string())?);

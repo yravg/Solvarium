@@ -58,6 +58,10 @@ const EXPORT_MAX: i64 = 5000;
 const MSG_OWNER: &str = "Only owners can manage access.";
 const MSG_CHAT_OFF: &str =
     "AI chat is turned off for you in this organisation. Ask an owner (People & Access).";
+const MSG_EXPORT_OFF: &str =
+    "Export is turned off for you in this organisation. Ask an owner (People & Access).";
+const MSG_REPORTS_OFF: &str =
+    "Reports are turned off for you in this organisation. Ask an owner (People & Access).";
 const MSG_ROLE_NO_AI: &str = "A viewer or an approver cannot use AI chat.";
 const MSG_MEMBER: &str = "This person is already in the organisation.";
 const MSG_OTHER_ORG: &str = "This person also belongs to an organisation you do not own. Ask a server admin to set the password.";
@@ -823,12 +827,48 @@ pub(crate) async fn answer(app: &App, op: Op, ctx: &Ctx, m: &[String]) -> Result
     }
 }
 
-/// Before an AI route: `Ok(())`, or the 403 a member's AI access gives. Organisation as `orgFor` (?org, tenant, else first).
+/// Before an AI / report / export route: enforces `member_hidden` parts and per-member AI access.
 pub(crate) async fn before(app: &App, path: &str, ctx: &Ctx) -> Result<(), Fail> {
     let Some(u) = ctx.user.as_ref() else {
         return Ok(());
     };
-    if !AI_PATHS.contains(&path) {
+    if let Some((org_id, rest)) = org_path(path) {
+        let target = match rest.as_slice() {
+            ["export"] => Some("export"),
+            ["reports", "pdf"] => Some("reports/pdf"),
+            ["reports", "share"] => Some("reports/share"),
+            _ => None,
+        };
+        if let Some(kind) = target {
+            if !is_admin(app, u)
+                && role_in(app, &u.id, org_id).await?.as_deref() == Some("viewer")
+            {
+                let mh = app
+                    .db
+                    .get(
+                        "SELECT hidden_json FROM member_hidden WHERE account_id = ? AND user_id = ?",
+                        vec![num(org_id), SqlValue::Text(u.id.clone())],
+                    )
+                    .await
+                    .map_err(db_fail)?;
+                let hid = mh.map(|r| parse_list(&r.text("hidden_json"))).unwrap_or_default();
+                if kind == "export" && hid.iter().any(|x| x == "export") {
+                    return Err(http(403, MSG_EXPORT_OFF));
+                }
+                if kind.starts_with("reports/") {
+                    if hid.iter().any(|x| x == "reports") {
+                        return Err(refused(403, MSG_REPORTS_OFF, "hidden_part_denied"));
+                    }
+                    if kind == "reports/pdf" && hid.iter().any(|x| x == "export") {
+                        return Err(refused(403, MSG_EXPORT_OFF, "hidden_part_denied"));
+                    }
+                }
+            }
+            return Ok(());
+        }
+    }
+    let is_ai_read = path.starts_with("/api/ai/");
+    if !AI_PATHS.contains(&path) && !is_ai_read {
         return Ok(());
     }
     let asked = Some(query(ctx, "org"))
@@ -838,7 +878,7 @@ pub(crate) async fn before(app: &App, path: &str, ctx: &Ctx) -> Result<(), Fail>
     let orgs = app
         .db
         .all(
-            "SELECT o.id, m.role FROM members m JOIN accounts o ON o.id = m.account_id WHERE m.user_id = ? ORDER BY o.name",
+            "SELECT o.id, m.role, mh.hidden_json FROM members m JOIN accounts o ON o.id = m.account_id LEFT JOIN member_hidden mh ON mh.account_id = m.account_id AND mh.user_id = m.user_id WHERE m.user_id = ? ORDER BY o.name",
             vec![SqlValue::Text(u.id.clone())],
         )
         .await
@@ -850,7 +890,13 @@ pub(crate) async fn before(app: &App, path: &str, ctx: &Ctx) -> Result<(), Fail>
     let Some(org) = hit else {
         return Ok(());
     };
-    if !egress::ai_chat_allowed(&org.text("role")) {
+    if !is_admin(app, u)
+        && org.text("role") == "viewer"
+        && parse_list(&org.text("hidden_json")).iter().any(|x| x == "ai")
+    {
+        return Err(refused(403, MSG_CHAT_OFF, "ai_member_denied"));
+    }
+    if !AI_PATHS.contains(&path) || !egress::ai_chat_allowed(&org.text("role")) {
         return Ok(());
     }
     let row = app

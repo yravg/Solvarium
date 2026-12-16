@@ -16,7 +16,7 @@ export default function F205Window({ api: wapi }) {
   React.useEffect(() => {
     readAccount().then(a => setAcct(a.state === 'signed-in' ? { me: a.me, org: pickOrg(a.me, savedOrg(globalThis.localStorage)) } : null), () => setAcct(null));
   }, []);
-  const adapter = React.useMemo(() => (acct ? solvariumAdapter({ me: acct.me, org: acct.org }) : null), [acct]);
+  const adapter = React.useMemo(() => (acct ? solvariumAdapter({ me: acct.me, org: acct.org, React }) : null), [acct]);
   if (acct === null) return <div className="pa" data-testid="f205" data-help="F205"><div role="status" data-testid="f205-no-server">{t('ws.pa.no_server')}</div></div>;
   if (!adapter) return <div className="pa" data-testid="f205" data-help="F205"><div role="status" data-testid="f205-loading">{t('ws.pa.loading')}</div></div>;
   return <div className="solv-yx" data-testid="f205" data-help="F205"><PeopleAccessPanel adapter={adapter} /></div>;

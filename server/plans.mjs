@@ -7,6 +7,7 @@
 // The Monday 00:00 archive reset follows accounts.time_zone (Intl; UTC when it is unknown, the D8 fallback).
 // A 3rd archive in a week is allowed but its slot stays held until that reset (planStatus.pending).
 // A refusal answers HTTP 402 with an entitlement code (planRoutes); the decision is audited either way.
+import { createHash } from 'node:crypto';
 import { decide, planStatus as status } from '../app/src/analysis/reports/plan.js';
 import { HttpError } from './auth.mjs';
 
@@ -126,11 +127,12 @@ export function refusal(d) {
 
 const DAY_MS = 86400000;
 export const PLAN_PREVIEW_MODES = ['trial', 'expired', 'free', 'plus', 'pro', 'team'];
-export const OWNER_PLAN_PREVIEW_EMAILS = ['owner@example.com'];
-export function canPlanPreview(email, admins = (process.env.SCHEDMATE_ADMIN_EMAILS || '').split(',')) {
+export const OWNER_PLAN_PREVIEW_SHA256 = ['dece3199f80628365d452bc2a2dee6b55654620e61f3c9cc091577c8395fbc56'];
+export function canPlanPreview(email, admins = (process.env.SCHEDMATE_ADMIN_EMAILS || '').split(','), extra = (process.env.SCHEDMATE_PLAN_PREVIEW_EMAILS || '').split(',')) {
   const e = String(email || '').trim().toLowerCase();
   if (!e) return false;
-  const ok = new Set([...OWNER_PLAN_PREVIEW_EMAILS, ...admins.map(x => String(x).trim().toLowerCase())].filter(Boolean));
+  if (OWNER_PLAN_PREVIEW_SHA256.includes(createHash('sha256').update(e).digest('hex'))) return true;
+  const ok = new Set([...admins, ...extra].map(x => String(x).trim().toLowerCase()).filter(Boolean));
   return ok.has(e);
 }
 export async function applyPlanPreview(db, { accountId, user, mode, now = Date.now() }) {

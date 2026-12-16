@@ -102,6 +102,21 @@ pub fn model_setup_write_allowed(
     is_private_str(last_xff) && is_private_str(&peer_str)
 }
 
+/// Checks whether the caller may list or stream real schedule files from `/api/library*`.
+pub fn library_access_allowed(headers: &HeaderMap, peer: Option<SocketAddr>, env: &Env) -> bool {
+    if env
+        .get("SCHEDMATE_ADMIN_TOKEN")
+        .is_some_and(|t| !t.is_empty())
+    {
+        return model_setup_write_allowed(&Method::POST, headers, peer, env);
+    }
+    if env.get("SCHEDMATE_FRONT_AUTH").map(String::as_str) == Some("accounts") {
+        return header_str(headers, "x-solv-admin") == "1"
+            || header_str(headers, "x-solv-library") == "1";
+    }
+    model_setup_write_allowed(&Method::POST, headers, peer, env)
+}
+
 /// Same-origin check rejecting cross-site browser requests (`sec-fetch-site: cross-site`).
 pub fn is_same_origin(headers: &HeaderMap) -> bool {
     let site = header_str(headers, "sec-fetch-site");
@@ -335,16 +350,27 @@ fn collect_library_files(root: &Path, base: &Path, folder_idx: usize, out: &mut 
 
 /// Handles `/api/library*` folder library routes.
 pub fn handle_library(
-    method: &Method,
-    pathname: &str,
-    query: &str,
-    headers: &HeaderMap,
-    body: &Value,
+    req: &PlannerReq<'_>,
     data_dir: &Path,
     env_library_dir: &str,
+    env: &Env,
 ) -> Response<Body> {
+    let (method, pathname, query, headers, body, peer) = (
+        req.method,
+        req.pathname,
+        req.query,
+        req.headers,
+        req.body,
+        req.peer,
+    );
     if !is_same_origin(headers) {
         return json_response(StatusCode::FORBIDDEN, &json!({ "error": "cross-site" }));
+    }
+    if pathname != "/api/library/folders" && !library_access_allowed(headers, peer, env) {
+        return json_response(
+            StatusCode::NOT_FOUND,
+            &json!({ "error": "folder library is off on this server" }),
+        );
     }
     let folders = library_folders(data_dir, env_library_dir);
     if folders.is_empty() && pathname != "/api/library/folders" {

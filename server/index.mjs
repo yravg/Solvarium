@@ -86,6 +86,7 @@ const send = (res, status, data, headers = {}) => {
 /** The request handler, so tests and a host process can mount it. db: an opened database (`await openDb(...)`, db/index.mjs). */
 export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts = {},
   operators = (process.env.SCHEDMATE_OPERATORS || '').split(','), admins = (process.env.SCHEDMATE_ADMIN_EMAILS || '').split(','),
+  privileged = (process.env.SCHEDMATE_PRIVILEGED_EMAILS || '').split(','),
   billing: billingOpts = {}, sso: ssoOpts = {}, connectors: connectorOpts = {}, inbound: inboundOpts = {}, collab: collabOpts = {}, webhooks: webhookOpts = {}, baseDomain, backupDir = process.env.SCHEDMATE_BACKUP_DIR || null,
   allowedHosts = null, limiter = null, trustProxy = trustProxyFrom(), triggerSecret = process.env.SCHEDMATE_TRIGGER_SECRET || '', env = process.env,
   googleClientId = process.env.GOOGLE_CLIENT_ID || '', googleClientSecret = process.env.GOOGLE_CLIENT_SECRET || '',
@@ -101,13 +102,14 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     await collab.publish(org, event, data, project);
     if (event === 'record' && data && data.kind === 'version' && !data.deleted) await triggers.add(org, 'schedule-update', String(data.id) + '@' + String(data.updatedAt)).catch((e) => console.error(e));
   };
-  const records = createRecords({ db, auth, now, publish, admins });
-  const folders = createFolders({ db, auth, audit: null, records, now, admins });
+  const projectAdmins = [...admins, ...privileged];
+  const records = createRecords({ db, auth, now, publish, admins: projectAdmins });
+  const folders = createFolders({ db, auth, audit: null, records, now, admins: projectAdmins });
   const ai = createAi({ db, now, ...aiOpts });
   // chat shell (docs/architecture/chat-contract.md): credits ledger, plan gates, the streamed turn, top-ups and usage under /api/ai/shell/
   const chat = createChat({ db, auth, ai, env, now: now || undefined, transport: billingOpts.transport, fetchImpl: aiOpts.fetchImpl, appUrl: siteUrl });
   const linkSnap = createLinkSnap({ allowPrivate: aiOpts && aiOpts.allowPrivate, lookup: aiOpts && aiOpts.lookup });
-  const account = createAccount({ db, auth, now });
+  const account = createAccount({ db, auth, now, admins: projectAdmins });
   const share = createShare({ db, auth, audit: null, mailer, now, appUrl });
   const clientLink = createClientLink({ auth, now, appUrl: siteUrl || appUrl });
   const usage = createUsage({ db, auth, now, operators, backupDir });
@@ -125,7 +127,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
   const sso = createSso({ db, auth, audit, now, ...ssoOpts });
   auth.bindAudit(audit);
   const inbound = createInbound({ db, auth, now, onMail: (org, id) => triggers.add(org, 'email', 'mail:' + id), ...inboundOpts });
-  const webhooks = createPublicApi({ db, auth, admins, now, ...webhookOpts });
+  const webhooks = createPublicApi({ db, auth, admins: projectAdmins, now, ...webhookOpts });
   const tenantHost = createTenantHost({ db, auth, baseDomain });
   // /api/ai/* acts for ?org=<id>, else the organisation of the tenant host, else the user's first organisation. Owners change the setup; any member chats.
   const orgFor = async (req, user, roles) => {
@@ -139,9 +141,10 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
   // the QA-04 per-e-mail second key (EMAIL_RULES), always counted, in the same store. trustProxy: SCHEDMATE_TRUST_PROXY, or TRUST_PROXY=1.
   const lim = limiter || createLimiter({ now });
   const adminSet = new Set(admins.map(e => String(e).trim().toLowerCase()).filter(Boolean));
+  const privSet = new Set(projectAdmins.map(e => String(e).trim().toLowerCase()).filter(Boolean));
   // the Secure flag follows the request (res.secureCookie, set per request before any route runs)
   const cookieOf = (session, res) => `${COOKIE}=${session}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${30 * 86400}${res && res.secureCookie != null ? res.secureCookie : secureFor(null, appUrl)}`;
-  const sessionPayload = async (user) => ({ user: { id: user.id, email: user.email, name: user.name }, orgs: await auth.orgsOf(user), planPreview: canPlanPreview(user.email, admins) });
+  const sessionPayload = async (user) => ({ user: { id: user.id, email: user.email, name: user.name }, orgs: await auth.orgsOf(user), planPreview: canPlanPreview(user.email, admins), admin: adminSet.has(String(user.email || '').toLowerCase()) });
   const routes = [
     ['GET', /^\/health$/, () => ({ ok: true, version: VERSION, commit: COMMIT })],
     ['POST', /^\/api\/auth\/link$/, async ({ body }) => auth.requestLink(body.email)],
@@ -209,7 +212,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ['GET', /^\/api\/auth\/me$/, ({ user }) => sessionPayload(user), true],
     // the front door (deploy/caddy/Caddyfile.accounts forward_auth) asks this before every gated request: 401 sends the visitor to /login;
     // x-solv-admin tells deploy/serve.mjs whether this user may change the instance model setup (SCHEDMATE_ADMIN_EMAILS)
-    ['GET', /^\/api\/auth\/gate$/, ({ user, res }) => { res.setHeader('x-solv-admin', adminSet.has(String(user.email).toLowerCase()) ? '1' : '0'); return { ok: true }; }, true],
+    ['GET', /^\/api\/auth\/gate$/, ({ user, res }) => { const em = String(user.email || '').toLowerCase(); res.setHeader('x-solv-admin', adminSet.has(em) ? '1' : '0'); res.setHeader('x-solv-library', privSet.has(em) ? '1' : '0'); return { ok: true }; }, true],
     ['POST', /^\/api\/orgs$/, ({ user, body }) => auth.createOrg(user, body.name), true],
     ['GET', /^\/api\/orgs\/([\w-]+)\/members$/, ({ user, m }) => auth.members(user, m[1]), true],
     ['GET', /^\/api\/orgs\/([\w-]+)\/invites$/, ({ user, m }) => auth.pendingInvites(user, m[1]), true],
@@ -241,7 +244,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ...operatorRoutes(operator), // ADM-010: operator reads a customer workspace, with a reason, audited in the customer's trail
     ...pdfRoutes({ auth }),  // POST /api/orgs/:org/reports/pdf: report HTML → PDF in headless Chromium (501 when none)
     ...scriptRoutes({ db, auth, audit, now }), // F30: POST /api/orgs/:org/scripts/run, personal API tokens, GET /api/openapi.json
-    ...mcpRoutes({ db, auth, audit, admins }), // PLG-051: POST /api/orgs/:org/mcp, headless MCP on a saved version (session or personal token)
+    ...mcpRoutes({ db, auth, audit, admins: projectAdmins }), // PLG-051: POST /api/orgs/:org/mcp, headless MCP on a saved version (session or personal token)
     ...engineRoutes({ auth }), // ENG-012: POST /api/orgs/:org/engine/run, the engine of the page as a service
     ...spiderDispatchRoutes({ auth }), // SPIDER: POST /api/orgs/:org/spider/run, the request_spider() dispatch (all Spider ops)
     ...spiderManagerRoutes({ auth, manager: spiderManager }), // SPIDER instances: AllowMultipleSpiders / CurSpider
