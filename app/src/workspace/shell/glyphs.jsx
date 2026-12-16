@@ -103,7 +103,10 @@ const COLOUR = {
 export function G({ n, s = 16, style, cls }) {
   const twin = COLOUR[ALIAS[n] || n];
   if (twin && P6_ICONS[twin]) n = 'p6:' + twin;
-  if (String(n).startsWith('p6:')) return <svg className={'ic p6i' + (cls ? ' ' + cls : '')} width={s} height={s} viewBox="0 0 24 24" aria-hidden="true" style={style} dangerouslySetInnerHTML={{ __html: P6_ICONS[n.slice(3)] }} />; // the full-colour toolbar icons
+  if (String(n).startsWith('p6:')) {
+    const p6Html = P6_ICONS[n.slice(3)];
+    if (p6Html) return <svg className={'ic p6i' + (cls ? ' ' + cls : '')} width={s} height={s} viewBox="0 0 24 24" aria-hidden="true" style={style} dangerouslySetInnerHTML={{ __html: p6Html }} />;
+  }
   const html = PATHS[ALIAS[n] || n] || PATHS.menu;
   return (
     <svg className={cls ? 'ic ' + cls : 'ic'} width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={style} dangerouslySetInnerHTML={{ __html: html }} />

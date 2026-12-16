@@ -19,7 +19,7 @@ export const styleOf = (b) => b.style || 'airl';
 const BARS = [
   // what the old P6-like toolbars carried and the 20 have no button for: same test ids
   ['airl', 'checks', 'analyse', 'Solvarium Checks', [['Float', 'clock', 'tab:dash', null, 'rb-p6-activitycp-float'], ['Drag', 'trend', 'tab:drag', null, 'rb-p6-activitycp-drag'], ['Why?', 'search', 'f:F53', null, 'rb-p6-activitycp-why-'], ['Options', 'sliders', 'f:F19', null, 'rb-p6-check-options'], ['Parity', 'eye', 'sub:assurance:parity', null, 'rb-p6-check-parity'], ['Scorecard', 'bars', 'sub:assurance:scorecard', null, 'rb-p6-check-scorecard'], ['Metrics', 'calc', 'sub:assurance:metrics', null, 'rb-p6-check-metrics']]],
-  ['airl', 'tools', 'assist', 'Solvarium Tools', [['Go to', 'pin', 'cmd:goto', null, 'rb-p6-find-go-to'], ['Hotkeys', 'key', 'cmd:hotkeys', null, 'rb-p6-tools-hotkeys'], ['Hide left', 'panes', 'panel:nav', null, 'rb-p6-toplayout-hide-left']]],
+  ['airl', 'tools', 'assist', 'Solvarium Tools', [['Go to', 'pin', 'cmd:goto', null, 'rb-p6-find-go-to'], ['Hotkeys', 'key', 'cmd:hotkeys', null, 'rb-p6-tools-hotkeys'], ['Hide left', 'p6:hide-left', 'panel:nav', null, 'rb-p6-toplayout-hide-left']]],
   ['sp', 'schedule', 'schedule', 'Spider Schedule', [['Calculate', 'cpm', 'calc:cpm'], ['Level (RSC)', 'level', 'calc:level'], ['Optimize', 'spark', 'cmd:optimize'], ['RC options', 'sliders', 'f:F18'], ['Results', 'bars', 'f:F44'], ['Interruptions', 'pause', 'f:F69'], ['Scheduling', 'cal', 'f:F19']]],
   ['sp', 'resources', 'resources', 'Spider Resources', [['Resources', 'users', 'f:F17'], ['Assignments', 'doc', 'f:F11'], ['Crews & skills', 'users', 'f:F51'], ['Periods', 'clock', 'f:F57'], ['Loading', 'bars', 'f:F14'], ['Structures', 'tree', 'f:F21']]],
   ['sp', 'cost', 'resources', 'Spider Materials & Cost', [['Materials', 'layers', 'f:F59'], ['Balance', 'level', 'f:F68'], ['Cost centres', 'dollar', 'f:F58'], ['Funding', 'dollar', 'f:F64'], ['Investment', 'trend', 'f:F73'], ['Earned value', 'bars', 'f:F46']]],
@@ -115,6 +115,52 @@ export function allToolbars(p6, rest, rp) {
 // The style toolbars of the ribbon as { id, gid, style, c }. maintain on = all of them; off = the ones whose home group is `gid` (an old home such as
 // 'resources' or 'risk' reads as its new group). The Fuse style toolbars (home 'fuse', ids fuse.*) show only while Guided review is on (ctx.guided,
 // NAV-004), those of the open step, on whatever group the open screen belongs to.
+const canonOf = (it) => (it.special ? 'special:' + it.special : (it.twin || (it.spec ? twinOf(it.spec) : it.key)));
+
+function filterDupes(bars, seen, caps, rp) {
+  const out = [];
+  for (const b of bars) {
+    const items = [];
+    for (const it of b.c.items) {
+      if (!tbOn(rp, b.id, it)) { items.push(it); continue; }
+      const ck = canonOf(it);
+      if (seen.has(ck)) continue;
+      seen.add(ck);
+      items.push(it);
+    }
+    if (!items.some(it => tbOn(rp, b.id, it))) continue;
+    const rawCap = b.c.label || '';
+    const label = rawCap && caps.has(rawCap) ? rawCap + ' +' : rawCap;
+    if (label) caps.add(label);
+    out.push({ ...b, c: { ...b.c, label, items } });
+  }
+  return out;
+}
+
+export function dedupeRibbonBars(own, st, xbar, rp, mode, maintain) {
+  const p6 = st.filter(b => b.style === 'p6');
+  const sp = st.filter(b => b.style === 'sp');
+  const fuse = st.filter(b => b.style === 'fuse');
+  const airl = st.filter(b => b.style === 'airl');
+  if (maintain) {
+    const seen = new Set(p6.flatMap(b => b.c.items.filter(i => tbOn(rp, b.id, i)).map(canonOf)));
+    const caps = new Set(p6.map(b => b.c.label));
+    return [...p6, ...filterDupes([...own, ...airl, ...fuse, ...sp, ...xbar], seen, caps, rp)];
+  }
+  if (mode === 'p6') {
+    const seen = new Set();
+    const caps = new Set();
+    const primary = filterDupes(p6, seen, caps, rp);
+    const secondary = filterDupes([...fuse, ...own, ...xbar], seen, caps, rp);
+    return [...primary, ...secondary];
+  }
+  const seen = new Set();
+  const caps = new Set();
+  const base = filterDupes(own, seen, caps, rp);
+  const extra = mode === 'spider' ? [...sp, ...fuse, ...xbar] : [...airl, ...fuse, ...xbar];
+  return [...base, ...filterDupes(extra, seen, caps, rp)];
+}
+
 export function styleBars(gid, ctx, tabs, maintain) {
   const show = (home) => (home === 'fuse' ? !!ctx.guided : maintain || canonGroup(home) === gid);
   return [...P6_BARS.filter(b => show(b[1])).map(b => p6Bar(b, ctx, tabs)), ...BARS.filter(([, id, home]) => show(home) && (home !== 'fuse' || fuseStep(id, ctx))).map(([style, id, home, label, items]) => ({
