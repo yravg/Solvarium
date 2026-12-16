@@ -12,6 +12,7 @@ import { readSchedOptions } from '../../io/schedOptions.js';
 import { parseXER } from '../../io/xer.js';
 import { networkFromXer } from '../../analysis/parity/network.js';
 import { solveTimeCpm } from '../../analysis/parity/timeCpm.js';
+import { engineApi } from '../../engine/engineApi.js';
 import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
 import { normalizeLimits } from './limitUse.js';
 import { mostLikelyOf, setMostLikely } from './switches.js';
@@ -68,6 +69,10 @@ export function normalizeCalcOptions(rec) {
       ...(['rcal_Predecessor', 'rcal_Successor', 'rcal_24hr', 'rcal_Project'].includes(p6.lagCal) ? { lagCal: p6.lagCal } : {}),
       ...(['FT_FF', 'FT_SF', 'FT_Smallest'].includes(p6.floatType) ? { floatType: p6.floatType } : {}),
       ...(Number.isFinite(p6.criticalHours) && p6.criticalHours >= 0 ? { criticalHours: p6.criticalHours } : {}),
+      ...(typeof p6.useExpectEnd === 'boolean' ? { useExpectEnd: p6.useExpectEnd } : {}),
+      ...(typeof p6.multiPath === 'boolean' ? { multiPath: p6.multiPath } : {}),
+      ...(['TotalFloat', 'FreeFloat'].includes(p6.floatPathOrder) ? { floatPathOrder: p6.floatPathOrder } : {}),
+      ...(Number.isInteger(p6.floatPathCount) && p6.floatPathCount > 0 ? { floatPathCount: p6.floatPathCount } : {}),
     },
   };
 }
@@ -173,11 +178,13 @@ export function p6WhatIf(xerText, override = {}, unit = 60000) {
     const net = networkFromXer(xerText, { unit });
     const U = 3600000 / unit;
     const o = { ...net.options };
-    if (override.progress) { o.override = override.progress === 'Progress override'; o.retained = !o.override; o.progress = override.progress; }
+    if (override.progress) { o.override = override.progress === 'Progress override'; o.actualDates = override.progress === 'Actual dates'; o.retained = !o.override && !o.actualDates; o.progress = override.progress; }
     if (override.lagCal) o.lagCal = override.lagCal;
     if (override.floatType) o.floatType = override.floatType;
     if (override.criticalHours != null) o.criticalUnits = Math.round(override.criticalHours * U);
-    const run = (opts) => { const r = solveTimeCpm({ ...net, _prep: undefined, options: opts }); return r.ok ? { ok: true, finish: r.finish, critical: Array.from(r.critical).filter(Boolean).length } : { ok: false, error: r.error }; };
+    if (typeof override.useExpectEnd === 'boolean') o.useExpectEnd = override.useExpectEnd;
+    if (typeof override.multiPath === 'boolean') o.multiPath = override.multiPath;
+    const run = (opts) => { const r = engineApi.p6Cpm({ ...net, _prep: undefined, options: opts }, {}, solveTimeCpm); return r.ok ? { ok: true, finish: r.finish, critical: Array.from(r.critical).filter(Boolean).length } : { ok: false, error: r.error }; };
     return { file: run(net.options), edited: run(o) };
   } catch (e) { return { error: (e && e.message) || String(e) }; }
 }

@@ -13,8 +13,8 @@ From `app/`:
   `cargo clippy -D warnings`, `cargo test`, `cargo doc` with `-D warnings`. Skips (exit 0) when no `cargo` is found on PATH or in `~/.cargo/bin`.
 - `node scripts/build-engine-wasm.mjs`: release build of `solvarium-wasm` for `wasm32-unknown-unknown`, then `wasm-bindgen --target web`
   into `app/src/engine/wasm/pkg/` (gitignored, never committed; the app builds and runs the JS engine without it). Needs
-  `rustup target add wasm32-unknown-unknown` and `wasm-bindgen` at the crate version (`=0.2.129`): `cargo install wasm-bindgen-cli
-  --version 0.2.129 --locked`, or the release binary (Windows-gnu has no `dlltool` for the cargo install).
+  `rustup target add wasm32-unknown-unknown` and `wasm-bindgen` at the crate version (`=0.2.130`): `cargo install wasm-bindgen-cli
+  --version 0.2.130 --locked`, or the release binary (Windows-gnu has no `dlltool` for the cargo install).
 - `node scripts/test-engine-wasm.mjs` (`npm run test:engine-wasm`): builds the package, then every `golden/cpm.json` case,
   construction, j30 and j12051_2 through `engineApi.cpm` must equal `solveCPM` (values, Sets, Int16Arrays, key order); the
   fallbacks (constraint, solver options, odd calendar, package missing) answer with JS. Skips (exit 0) without the tools.

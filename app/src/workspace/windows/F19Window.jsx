@@ -116,7 +116,7 @@ export default function F19Window({ api, props, close }) {
   );
   const p6 = page === 'p6' && xer ? p6Options(xer) : null;
   const wi = page === 'p6' && xer ? p6WhatIf(xer, d.p6) : null;
-  const P6EDIT = { progress: ['Retained logic', 'Progress override'], lagCal: ['rcal_Predecessor', 'rcal_Successor', 'rcal_24hr', 'rcal_Project'], float: ['FT_FF', 'FT_SF', 'FT_Smallest'] };
+  const P6EDIT = { progress: ['Retained logic', 'Progress override', 'Actual dates'], lagCal: ['rcal_Predecessor', 'rcal_Successor', 'rcal_24hr', 'rcal_Project'], float: ['FT_FF', 'FT_SF', 'FT_Smallest'] };
   const p6Key = { progress: 'progress', lagCal: 'lagCal', float: 'floatType' };
   return (
     <div className="c4 c4-l01" data-testid="f19" tabIndex={-1} onKeyDown={onKey}>
@@ -338,10 +338,36 @@ export default function F19Window({ api, props, close }) {
                     <input type="number" min="0" style={{ width: 90 }} placeholder={t('ws.opts.p6_as_file')} value={d.p6.criticalHours ?? ''} onChange={(e) => set({ p6: { ...d.p6, criticalHours: e.target.value === '' ? undefined : Math.max(0, +e.target.value) } })} data-testid="f19-p6-critical" />
                   ) : <span className="c4-muted">{t('ws.opts.p6_as_file')}</span>}</td></tr>
               ))}</tbody></table>
+            <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 8 }}>
+              <Check checked={!!d.p6.useExpectEnd} onChange={(v) => set({ p6: { ...d.p6, useExpectEnd: v } })} label={t('ws.opts.p6_expect_end')} testid="f19-p6-expect-end" />
+              <Check checked={!!d.p6.multiPath} onChange={(v) => set({ p6: { ...d.p6, multiPath: v } })} label={t('ws.opts.p6_multipath')} testid="f19-p6-multipath" />
+            </div>
             {wi && wi.file && wi.file.ok && wi.edited && wi.edited.ok ? <div className="c4-stamp" style={{ marginTop: 8 }} data-testid="f19-p6-whatif">{t('ws.opts.p6_whatif', { fin: new Date(wi.edited.finish).toISOString().slice(0, 16).replace('T', ' '), d: ((wi.edited.finish - wi.file.finish) / 3600000).toFixed(1) + ' h', c: wi.edited.critical, cf: wi.file.critical })}</div> : null}
             <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.opts.p6_note')}</div>
           </Sec>
-        ) : <Sec><div className="c4-note" data-testid="f19-p6-none">{t('ws.opts.p6_none')}</div></Sec>) : null}
+        ) : (
+          <Sec title={t('ws.opts.p_p6')} testid="f19-p6">
+            <div className="c4-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
+              <label className="c4-field">{t('ws.opts.p6_progress')}
+                <select value={d.p6.progress || 'Retained logic'} onChange={(e) => set({ p6: { ...d.p6, progress: e.target.value } })} data-testid="f19-p6-progress">
+                  {P6EDIT.progress.map(v => <option key={v} value={v}>{v}</option>)}
+                </select></label>
+              <label className="c4-field">{t('ws.opts.p6_lagcal')}
+                <select value={d.p6.lagCal || 'rcal_Predecessor'} onChange={(e) => set({ p6: { ...d.p6, lagCal: e.target.value } })} data-testid="f19-p6-lagCal">
+                  {P6EDIT.lagCal.map(v => <option key={v} value={v}>{v}</option>)}
+                </select></label>
+              <label className="c4-field">{t('ws.opts.p6_floattype')}
+                <select value={d.p6.floatType || 'FT_FF'} onChange={(e) => set({ p6: { ...d.p6, floatType: e.target.value } })} data-testid="f19-p6-float">
+                  {P6EDIT.float.map(v => <option key={v} value={v}>{v}</option>)}
+                </select></label>
+            </div>
+            <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 8 }}>
+              <Check checked={!!d.p6.useExpectEnd} onChange={(v) => set({ p6: { ...d.p6, useExpectEnd: v } })} label={t('ws.opts.p6_expect_end')} testid="f19-p6-expect-end" />
+              <Check checked={!!d.p6.multiPath} onChange={(v) => set({ p6: { ...d.p6, multiPath: v } })} label={t('ws.opts.p6_multipath')} testid="f19-p6-multipath" />
+            </div>
+            <div className="c4-note" style={{ marginTop: 6 }} data-testid="f19-p6-none">{t('ws.opts.p6_none')}</div>
+          </Sec>
+        )) : null}
         <Sec title={t('ws.opts.stamp')} testid="f19-stamp">
           <div className="c4-stamp">{app.calcStamp ? app.calcStamp() : ''} · {d.scope}{d.scope === 'afterDate' && d.scopeDay != null ? ' ' + isoOf(d.scopeDay) : ''} · {d.direction} · {d.rcs.rule} · seed {d.rcs.seed}{runs.length ? ' · ' + t('ws.calc.run_n', { n: runs[runs.length - 1].n }) + (runs[runs.length - 1].ms != null ? ' ' + runs[runs.length - 1].ms + ' ms' : '') : ''}</div>
         </Sec>

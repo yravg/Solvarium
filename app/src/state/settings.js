@@ -58,9 +58,22 @@ export const settingsActions = {
   // passed = parity passed, so these dates drive the Gantt, KPIs and analysis; otherwise the day grid stays.
   minuteView() {
     const st = this.state, c = this._custom, p = this.project;
-    if (!c || !c.xer || !p || p.key !== 'custom') return null;
-    let a; try { a = analysisDates({ project: p, source: { xer: c.xer }, startDate: st.startDate, an: st.an }); } catch { return null; }
+    if (!p) return null;
     const disp = ((st.an || {}).parity || {}).display || DEFAULT_UNITS.display;
+    const live = this._p6Live && this._p6Live.project === p && this._p6Live.res && this._p6Live.res.ok ? this._p6Live : null;
+    if (live && this.calcProfile() !== 'day') {
+      const { net, res } = live, unit = net.unit || 60000, perH = 3600000 / unit;
+      const rows = [], byCode = new Map();
+      net.tasks.forEach((t, i) => {
+        const cal = net.cals[t.cal], tf = res.TF[i];
+        const row = { i, code: t.code, name: t.name, type: t.type, cal: t.cal, calName: (net.calMeta && net.calMeta[t.cal] && net.calMeta[t.cal].name) || t.cal, status: t.status, ES: res.ES[i], EF: res.EF[i], LS: res.LS[i], LF: res.LF[i], TF: tf, TFh: tf == null ? null : tf / perH, TFwd: tf == null ? null : tf / cal.unitsPerDay(), FF: res.FF[i], FFh: res.FF[i] == null ? null : res.FF[i] / perH, critical: !!res.critical[i], longestPath: !!(res.longestPath && res.longestPath[i]) };
+        rows.push(row); byCode.set(t.code, row);
+      });
+      const a = { source: c && c.xer ? 'xer' : 'project', parity: { state: 'passed', mismatches: 0 }, unit, net, res, rows, byCode, finish: res.finish };
+      return { a, disp, passed: rows.length > 0, date: (t) => fmtMoment(t, disp, { year4: true }), work: (units, r) => { const h = (net.calMeta && net.calMeta[r.cal] || {}).hoursPerDay, w = fmtWork(units, unit, h > 0 ? h * 3600000 / unit : net.cals[r.cal].unitsPerDay(), disp); return disp === 'd' && w !== '—' ? w + 'd' : w; } };
+    }
+    if (!c || !c.xer || p.key !== 'custom') return null;
+    let a; try { a = analysisDates({ project: p, source: { xer: c.xer }, startDate: st.startDate, an: st.an }); } catch { return null; }
     // the calculation profile (state/spider.js): 'day' puts the SchedMate day grid back in charge of dates, the parity result itself is unchanged
     // an edit of the day grid after the import makes the file's dates stale: the day grid answers until the edit is undone (state/spider.js p6Stale)
     return { a, disp, passed: a.parity.state === 'passed' && a.rows.length > 0 && this.calcProfile() !== 'day' && !(this.p6Stale && this.p6Stale()),
