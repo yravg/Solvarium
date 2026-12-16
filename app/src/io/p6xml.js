@@ -9,11 +9,12 @@
 // analysis CPM reads either one. Anything not mapped is listed in meta.unmapped and the warnings.
 import { xerToProject } from './xer.js';
 import { durCode, pctCode } from './p6TaskFields.js';
+import { engineApi } from '../engine/engineApi.js';
 
 // ------------------------------------------------------------ tiny XML reader
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 const unesc = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e) => e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENT[e] ?? m);
-export function parseXML(text) {
+function parseXMLJs(text) {
   const s = String(text).replace(/^﻿/, '');
   const root = { name: '#root', attrs: {}, kids: [], text: '' };
   const stack = [root];
@@ -32,6 +33,9 @@ export function parseXML(text) {
     } else if (m[6] != null) top.text += unesc(m[6]);
   }
   return root;
+}
+export function parseXML(text) {
+  return engineApi.parseXml(text, parseXMLJs);
 }
 export const kid = (el, name) => (el ? el.kids.find(k => k.name === name) : null);
 export const kidsOf = (el, name) => (el ? el.kids.filter(k => k.name === name) : []);

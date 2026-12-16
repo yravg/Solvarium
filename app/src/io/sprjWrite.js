@@ -10,6 +10,7 @@
 // the bytes the decoder does not read are copied from the template, a cross-reference blob the decoder does not read follows the layout seen in
 // the template, e.g. an activity's [0, preds, succs, assignments, inputs, -1, team, 0]).
 import { sprjLayout, KIND_KEY, REPEAT_KIND, STRUCT_FIRST, STRUCT_ROOT, parseTime } from './sprj.js';
+import { engineApi } from '../engine/engineApi.js';
 import KNOW from './sprjKnowledge.js';
 
 let defaultTemplate = null;
@@ -355,7 +356,7 @@ export function encodeSprj(sp, templateBytes) {
     pos = end;
   }
   o.bytes(tb.subarray(pos));
-  return o.done();
+  return engineApi.preserveSprj(tb, o.done());
 }
 
 /**
