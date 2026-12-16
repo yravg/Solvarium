@@ -15,7 +15,7 @@ export default {
   mnuToolsEstimation: (app) => open(app, 'F210', { tab: 'topdown' }),
   p6ScheduleComparison: (app) => open(app, 'F36'),
   p6RecalcCosts: calc('costs'), // the same command as the P6 Tools toolbar's Recalculate Assignment Costs
-  mnuGlobalChange: (app) => open(app, 'F26'),
+  mnuGlobalChange: (app) => open(app, 'F211'),
   mnuToolsMonitorThresholds: (app) => open(app, 'F52'), // signal colours and float thresholds (the P6 Tools toolbar's Monitor Thresholds)
   mnuToolsIssueNavigator: (app) => open(app, 'F76'),
   p6ToolsScheduleCheck: (app) => open(app, 'F85'), // P6 Check Schedule report = the health checks window

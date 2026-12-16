@@ -21,6 +21,14 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'p6-wave3b-2026-12-16', date: '2026-12-16', title: 'Wave 3B: Global Change (F211), Docked Bottom Panes, Gantt Overlays & Schedule Edits', entries: [
+    e('F211', 'new', 'Global Change (F211): If All/Any -> Then/Else Builder & Dry-Run Diff', 'Run structured Global Change rules across Activities, Assignments and Expenses with relative date tokens (DD+3W), field-level dry-run diff preview, exception warnings, CSV/JSON export, and atomic Commit with Undo.',
+      s('F211', 'f211-preview', 'Click Preview (Dry-Run) to inspect old -> new values and warnings before committing.')),
+    e('P6BP-W3B', 'improved', 'Docked Bottom Pane Switcher: Trace Logic, Usage Profile & Usage Spreadsheet', 'Switch the bottom dock live between Activity Details, Trace Logic mini-network, Resource Usage Profile (with cumulative S-curve and limit line), and editable Activity/Resource Usage Spreadsheets.',
+      t('gantt', 'p6bp-dock-switcher', 'Use the docked bottom switcher to toggle Details, Trace Logic, Usage Profile, and Usage Sheet.')),
+    e('PXO-57', 'new', 'Edit > Dissolve Activity, Renumber Activity IDs, Activity Critical Path & Wizards', 'Dissolve activities with predecessor-to-successor bridging, bulk-renumber IDs preserving logic, highlight backward/forward/multi-path Activity Critical Paths, and create activities or resources via guided Wizards.',
+      t('gantt', null, 'Open Edit or View > Activity Critical Path to run Dissolve, Renumber, Wizards, or critical path trace.')),
+  ] },
   { id: 'p6-wave2a-2026-12-16', date: '2026-12-16', title: 'Wave 2A: Baselines (F209), Curves & Periods (F210) and Progress Suite', entries: [
     e('F209', 'new', 'Baselines Manager (F209): Project + 3 User Baselines & Update Baseline Diff', 'Maintain Baselines (copy, convert, restore, delete, types), assign Project plus Primary, Secondary and Tertiary User Baselines, preview selective Update Baseline diffs field-by-field before commit, and switch EVM across baseline slots.',
       s('F209', 'f209-add', 'Click + Add Baseline to save a copy and assign it to Project or User Baseline slots.')),

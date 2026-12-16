@@ -264,7 +264,7 @@ const walkMenu = (items, menu) => {
 MENUS.forEach(m => { if (mine.has(m.name)) walkMenu(m.items, m.name); });
 for (const { it, menu } of m2rows) {
   if (!it.id || (it.sub && it.kids && it.kids.length)) continue;
-  const wire = it.gap && (it.gap.s === 'yes' || it.gap.s === 'partly');
+  const wire = (it.gap && (it.gap.s === 'yes' || it.gap.s === 'partly')) || it.id === 'mnuEditDissolve' || it.id === 'mnuActivityRenumbering';
   if (wire) ok(typeof _A[it.id] === 'function', `${menu} > ${it.cap} wired`);
   else ok(_A[it.id] == null, `${menu} > ${it.cap} stays grey`);
 }
