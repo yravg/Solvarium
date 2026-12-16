@@ -9348,50 +9348,64 @@
       "id": "RSF-17",
       "area": "RSF",
       "title": "Add static app/dist file serving (SCHEDMATE_DIST_DIR / --dist) with .br / .gz precompressed negotiation, on-the-fly gzip fallback, Vary: Accept-Encoding, immuta",
-      "status": "planned",
-      "prd": "docs/requirements/full-rust-runtime.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/full-rust-runtime.prd.md",
+      "note": "Wave 3 RS-SVC.9",
+      "date": "2026-12-16"
     },
     {
       "id": "RSF-18",
       "area": "RSF",
       "title": "Port exact security headers and per-path Content-Security-Policy (contentSecurityPolicy() with VIEWER_SCRIPT_HASH and 'wasm-unsafe-eval' for WASM engine/workers",
-      "status": "planned",
-      "prd": "docs/requirements/full-rust-runtime.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/full-rust-runtime.prd.md",
+      "note": "Wave 3 RS-SVC.9",
+      "date": "2026-12-16"
     },
     {
       "id": "RSF-19",
       "area": "RSF",
       "title": "Port local planner endpoints (model-setup, storage-targets, web-viewer, /view/, library.json folder library /api/library/) with modelSetupWriteAllowed auth rule",
-      "status": "planned",
-      "prd": "docs/requirements/full-rust-runtime.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/full-rust-runtime.prd.md",
+      "note": "Wave 3 RS-SVC.9",
+      "date": "2026-12-16"
     },
     {
       "id": "RSF-20",
       "area": "RSF",
       "title": "Add desktop sidecar mode (SOLVARIUM_DESKTOP_SIDECAR=1): loopback-only bind guard (127.0.0.1/::1), DNS-rebinding Host check, 0o077 data-dir file permissions, and",
-      "status": "planned",
-      "prd": "docs/requirements/full-rust-runtime.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/full-rust-runtime.prd.md",
+      "note": "Wave 3 RS-SVC.9",
+      "date": "2026-12-16"
     },
     {
       "id": "RSF-21",
       "area": "RSF",
       "title": "Port /api/desktop/update signed updater (release feed validation, semver comparison, Ed25519 signature check via ed25519-dalek, SHA-256 + size verification, exi",
-      "status": "planned",
-      "prd": "docs/requirements/full-rust-runtime.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/full-rust-runtime.prd.md",
+      "note": "Wave 3 RS-SVC.9",
+      "date": "2026-12-16"
     },
     {
       "id": "RSF-22",
       "area": "RSF",
       "title": "Replace the ~88 MB Node 24 SEA sidecar (sidecar/build.mjs) with the native Rust solvarium-server binary in solvarium-desktop and .github/workflows/desktop.yml.",
-      "status": "planned",
-      "prd": "docs/requirements/full-rust-runtime.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/full-rust-runtime.prd.md",
+      "note": "Wave 3 RS-SVC.9",
+      "date": "2026-12-16"
     },
     {
       "id": "RSF-23",
       "area": "RSF",
       "title": "Update deploy/Dockerfile runtime stage to run the native Rust solvarium-server binary (serving app/dist + /api/) while retaining server/ and deploy/serve.mjs in",
-      "status": "planned",
-      "prd": "docs/requirements/full-rust-runtime.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/full-rust-runtime.prd.md",
+      "note": "Wave 3 RS-SVC.9",
+      "date": "2026-12-16"
     },
     {
       "id": "RSF-24",
