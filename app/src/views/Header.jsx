@@ -22,9 +22,9 @@ import { modelLabel } from '../agent/models.js';
 import { ProfileChip, ProfileChoice, SpiderLevelMenu, VarLoadChip } from './SpiderBits.jsx';
 import { ruleMenuItems } from '../plugins/engineList.js';
 import { HeaderButtons, ChromeToggles } from '../workspace/ShellChrome.jsx';
-import { LayoutMenu, SearchButton } from '../workspace/shell/HeaderNav.jsx';
+import { LayoutMenu, P6ChromeSwitch, SearchButton } from '../workspace/shell/HeaderNav.jsx';
 import { useNavMode } from '../workspace/logic/navMode.js';
-import { Ribbon, GroupTabs, RibbonFold, RibbonMenus, DisplayMenu, FileTab } from '../workspace/shell/Ribbon.jsx';
+import { Ribbon, GroupTabs, RibbonFold, RibbonMenus, DisplayMenu, FileTab, ribbonBars } from '../workspace/shell/Ribbon.jsx';
 import { useBar } from '../workspace/shell/ShellBar.jsx';
 import QuickPins from '../workspace/shell/QuickPins.jsx';
 import ModeSwitch from '../workspace/shell/ModeSwitch.jsx';
@@ -256,6 +256,8 @@ export default function Header({ v, pv, app }) {
             ) : null}
           </div>
           <ModeSwitch app={app} tabs={tabMap} /><SimpleSwitch app={app} />
+          <P6ChromeSwitch app={app} />
+          {app && app.wsOpen ? <LayoutMenu app={app} iconOnly /> : null}
           {app && app.wsOpen ? <SearchButton app={app} /> : null}
           <ParityChip v={v} />
           {v.spider ? <ProfileChip s={v.spider} open={v.calcOpen} onToggle={v.onCalcToggle} /> : null}
@@ -310,7 +312,6 @@ export default function Header({ v, pv, app }) {
           <div className="spacer" />
           {v.classText ? <span className="tag" title="Detected problem class">{v.classText}</span> : null}
           {pv && pv.activeCutoff ? null : <span className="gt-status">{v.engineStatus}</span>}
-          {app && app.wsOpen ? <LayoutMenu app={app} /> : null}
         </div>
       </div>
       <ViewerBanner />
@@ -408,6 +409,8 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow }) {
           {app && app.wsOpen ? <BackNav app={app} tid="wq-nav" /> : null}
           {app && app.wsOpen ? <QuickPins app={app} v={v} tabs={tabMap} layoutKey={rightCollapsed ? 1 : 0} /> : null}
           <div className="spacer" />
+          <P6ChromeSwitch app={app} />
+          {app && app.wsOpen ? <LayoutMenu app={app} iconOnly getBars={m ? () => ribbonBars(app, m, tabMap, rp).bars : null} /> : null}
           {app && app.wsOpen ? <SearchButton app={app} /> : null}
           <input type="file" accept=".sm,.SM,.txt,.xer,.XER,.xml,.XML,.p6xml,.P6XML,.json,.sprj,.xlsx,.xlsm,.csv" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} data-testid="import-input" />
           <div style={{ position: 'relative' }}>
