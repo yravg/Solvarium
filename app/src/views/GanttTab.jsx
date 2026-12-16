@@ -39,7 +39,7 @@ import RemainingGrid from '../workspace/p6bp/RemainingGrid.jsx'; // P6BP-162 dat
 import { ResTree, RxRow, Expander, ResChildRow, MatGridRow, ResXTools } from './ResMatBits.jsx';
 import { useWsStrings } from '../workspace/strings.js';
 import usePhaseComments from '../workspace/shell/PhaseComments.jsx';
-import { keyCommand, animateRows, flipDeltas, zoomAt, FLASH_MS, ROW_MS } from '../workspace/logic/motion.js';
+import { keyCommand, animateRows, flipDeltas, zoomAt, anchoredZoomScroll, revealScrollPos, dataDateScrollPos, FLASH_MS, ROW_MS } from '../workspace/logic/motion.js';
 import { rowTops, rowWindowVar } from '../analysis/gantt/rowWindow.js';
 import { aaInk } from '../workspace/logic/a11y.js';
 import { gridAction, activeRowKey } from '../workspace/logic/gridNav.js';
@@ -170,7 +170,16 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => { el.removeEventListener('wheel', onWheel); cancelAnimationFrame(raf); };
   }, [v.ganttVisible, v.gtTlMode]); // eslint-disable-line react-hooks/exhaustive-deps
-  React.useLayoutEffect(() => { const el = scRef.current; if (el && zoomPending.current != null) { el.scrollLeft = zoomPending.current; zoomPending.current = null; } }, [v.gtPpd]);
+  const prevZoom = React.useRef({ ppd: v.gtPpd, proj: app.project });
+  React.useLayoutEffect(() => {
+    const el = scRef.current, prev = prevZoom.current;
+    prevZoom.current = { ppd: v.gtPpd, proj: app.project };
+    if (!el) return;
+    if (zoomPending.current != null) { el.scrollLeft = zoomPending.current; zoomPending.current = null; return; }
+    if (prev.proj === app.project && prev.ppd > 0 && v.gtPpd > 0 && prev.ppd !== v.gtPpd && v.gtZoomKey !== 'fromDD') {
+      el.scrollLeft = anchoredZoomScroll({ oldPpd: prev.ppd, newPpd: v.gtPpd, scrollLeft: el.scrollLeft, viewW: Math.max(0, el.clientWidth - v.gtTableW), maxChartW: v.gtChartW });
+    }
+  }, [v.gtPpd]);
   const [colsOpen, setColsOpen] = React.useState(false);
   const [fieldsDlg, setFieldsDlg] = React.useState(null); // Spider Select fields window: { at } = the column the menu was opened on
   const [hiStage, setHiStage] = React.useState(null); // G-02: the stage piece hovered / focused { aid, k }: its tooltip card and its row in the stage table
@@ -202,6 +211,15 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
   }, [v.gtTableW, v.ganttVisible]); // eslint-disable-line react-hooks/exhaustive-deps
   const scrollKey = v.gtScroll ? v.gtScroll.key : null;
   React.useEffect(() => { const el = scRef.current; if (el && v.gtScroll) el.scrollLeft = Math.max(0, v.gtScroll.x - 20); }, [scrollKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const scrollDdSeq = (app.state && app.state.gtScrollDd) || 0;
+  const handledDd = React.useRef(0);
+  React.useEffect(() => {
+    if (!scrollDdSeq || scrollDdSeq === handledDd.current || !v.ganttVisible || v.gtTlMode) return;
+    const el = scRef.current; if (!el) return;
+    handledDd.current = scrollDdSeq;
+    const ddX = v.gtDd ? v.gtDd.x : ((app.project && app.project.dataDate) || 0) * (v.gtPpd || 1);
+    el.scrollLeft = dataDateScrollPos({ ddX, viewW: Math.max(0, el.clientWidth - v.gtTableW), maxChartW: v.gtChartW });
+  }, [scrollDdSeq, v.ganttVisible, v.gtTlMode]);
   // Criticality colour mode (T-49-02/10): same rows and geometry, fill and tooltip from the last Monte Carlo run
   const critWant = !!(ctx && v.gtActMode && (ctx.an.risk || {}).ganttColor === 'crit');
   const [, critLoaded] = React.useState(0);
@@ -279,6 +297,34 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
   const critPathOn = (v.gtLayoutId || '').startsWith('b:critical');
   const q = getQuick();
   React.useSyncExternalStore(q.subscribe, q.version, q.version);
+  const [revealFlash, setRevealFlash] = React.useState(null);
+  const revealReq = app.state && app.state.gtReveal;
+  const handledRev = React.useRef(0);
+  React.useLayoutEffect(() => {
+    if (!revealReq || !revealReq.seq || revealReq.seq === handledRev.current || !v.ganttVisible || !v.gtActMode || v.gtTlMode) return;
+    const el = scRef.current; if (!el) return;
+    const idx = rows.findIndex(r => r.aid === revealReq.id && !r.isGroup && !r.isAsg);
+    if (idx < 0) return;
+    handledRev.current = revealReq.seq;
+    let rowTop = 0;
+    if (tops) rowTop = tops[idx];
+    else for (let j = 0; j < idx; j++) rowTop += rows[j].h || v.gtRowH || 24;
+    const rowH = rows[idx].h || v.gtRowH || 24;
+    const bar = v.gtBarOf ? v.gtBarOf(revealReq.id) : null;
+    const pos = revealScrollPos({ rowTop, rowH, viewH: el.clientHeight || 600, headH: HEAD_H, barX: bar ? bar.x : null, barW: bar ? bar.w : 0, viewW: Math.max(0, el.clientWidth - v.gtTableW), maxChartW: v.gtChartW });
+    el.scrollTop = pos.top;
+    if (pos.left != null) el.scrollLeft = pos.left;
+    if (virt) setVs(s => (s.top === el.scrollTop && s.h === el.clientHeight ? s : { top: el.scrollTop, h: el.clientHeight }));
+    if (revealReq.flash && !v.gtReduced) setRevealFlash({ id: revealReq.id, seq: revealReq.seq });
+  }, [revealReq && revealReq.seq, rows, v.ganttVisible, v.gtActMode, v.gtTlMode]);
+  React.useEffect(() => {
+    if (!revealFlash) return undefined;
+    const h = setTimeout(() => setRevealFlash(f => (f && f.seq === revealFlash.seq ? null : f)), FLASH_MS + 150);
+    return () => clearTimeout(h);
+  }, [revealFlash && revealFlash.seq]);
+  const qFindOpen = q.get().open === 'find';
+  const qFindSet = qFindOpen && q.hooks.findMatchSet ? q.hooks.findMatchSet : null;
+  const qFindCur = qFindOpen ? q.hooks.findCurrent || null : null;
   const inFocus = !!q.get().focusMode;
   const toolSlot = useSlot('wq-tool-slot'); // the quick strip row; inline when it is not on screen
   const optsOpen = !!(app.state && app.state.gtOptsOpen);
@@ -623,8 +669,8 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                   </div>
                 ) : (
                   // taste-ignore U02 treegrid row stays a div with role=row
-                  <div key={r.key} {...rowA11y(r, k)} data-rowkey={r.key} onClick={r.onClick} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
-                    <div role="gridcell" className="hv-rowcell" dir={td} data-gt-table="1" data-testid={r.aid ? 'gt-row-' + r.aid : undefined} data-aid={r.aid || undefined} style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: r.tblBg, borderRight: '2px solid var(--line-2)', borderBottom: '1px solid var(--card)' }}>
+                  <div key={r.key} {...rowA11y(r, k)} data-rowkey={r.key} data-ws-found={qFindSet && r.aid && qFindSet.has(r.aid) ? '1' : undefined} data-ws-find-cur={qFindCur && r.aid === qFindCur ? '1' : undefined} onClick={r.onClick} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
+                    <div role="gridcell" className={'hv-rowcell' + (revealFlash && r.aid === revealFlash.id ? ' gt-flash' : '')} dir={td} data-gt-table="1" data-testid={r.aid ? 'gt-row-' + r.aid : undefined} data-aid={r.aid || undefined} style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: r.tblBg, borderRight: '2px solid var(--line-2)', borderBottom: '1px solid var(--card)' }}>
                     <TSplit v={v} n={3}>
                       {v.gtLayOn ? <LaySpans v={v} cells={r.layCells} fs={r.fs} /> : <>
                       <span data-ckey="id" style={{ width: v.gtIdW || 40, flex: 'none', textAlign: 'center', fontFamily: mono, fontSize: r.fs, fontWeight: 600, color: aaInk(r.idColor) }}>{r.id}</span>

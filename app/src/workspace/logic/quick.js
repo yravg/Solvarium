@@ -17,7 +17,7 @@ const defaultStore = () => { try { return typeof localStorage !== 'undefined' ? 
 export function createQuick(opts = {}) {
   const persist = !!opts.persist;
   const store = persist ? (opts.storage || defaultStore()) : null;
-  let s = { open: null, menu: null, focusMode: persist && readFlag(store, FOCUS_KEY), chromeMin: persist && readFlag(store, CHROME_KEY), mtOpen: null, note: null, helpCtx: null, find: { q: '', repl: '', scope: 'both', restrict: 'none', caseSensitive: false, i: 0, dir: 'fwd', from: 'all', cur: null, showRepl: false }, rev: 0 };
+  let s = { open: null, menu: null, focusMode: persist && readFlag(store, FOCUS_KEY), chromeMin: persist && readFlag(store, CHROME_KEY), mtOpen: null, note: null, helpCtx: null, find: { q: '', repl: '', scope: 'both', restrict: 'none', caseSensitive: false, i: 0, dir: 'fwd', from: 'all', cur: null, showRepl: false, showAll: false }, rev: 0 };
   const subs = new Set();
   const set = (patch) => { s = { ...s, ...patch, rev: s.rev + 1 }; subs.forEach(f => { try { f(); } catch (e) { bestEffort('a bad listener never breaks the others')(e); } }); };
   return {
