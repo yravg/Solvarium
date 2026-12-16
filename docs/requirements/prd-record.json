@@ -5145,7 +5145,7 @@
     {
       "id": "HOM-040",
       "area": "HOM",
-      "title": "\"No project open\" means projActive() is empty: no saved or imported schedule is open. The built-in sample loaded in the background does not count.",
+      "title": "\"No project open\" means neither a saved Projects version (projActive()) nor any loaded schedule with activities is open. The built-in start plan with activities counts as an open schedule so the header chip and Home tiles stay aligned.",
       "status": "unknown",
       "prd": "docs/requirements/home-tab.prd.md"
     },

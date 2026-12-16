@@ -104,4 +104,14 @@ t('storage key is per project', () => {
   assert.equal(F.storageKey('demo:construction'), 'airl.navfilters.v1:demo:construction');
 });
 
+t('aside 2026-12-13: a greyed My activities says why and how to enable it', () => {
+  const obs = (nodes) => ({ activities: [{ id: 'A', req: { CREW: 1 } }], ext: { F55: { obs: { nodes } } } });
+  assert.equal(F.quickWhy('mine', obs([]), { user: '' }), 'ws.v3nav.q_mine_user', 'no signed-in name');
+  assert.equal(F.quickWhy('mine', obs([{ id: 'n1', person: 'Ann' }]), { user: 'Bob' }), 'ws.v3nav.q_mine_obs', 'no OBS node names the user');
+  assert.equal(F.quickWhy('mine', obs([{ id: 'n1', person: ' ann ' }]), { user: 'Ann' }), 'ws.v3nav.q_mine_res', 'named (case and spaces ignored), no resources');
+  assert.deepEqual(F.quickIds('mine', obs([{ id: 'n1', person: 'Ann', resources: ['CREW'] }]), { user: 'Ann' }), ['A'], 'with resources the chip has work');
+  assert.equal(F.quickWhy('crit', obs([]), {}), 'ws.v3nav.q_none', 'other chips keep the generic reason');
+  assert.equal(F.quickWhy('mine', null, { user: 'Ann' }), 'ws.v3nav.q_mine_obs', 'no project: no OBS');
+});
+
 console.log(n + ' checks passed');
