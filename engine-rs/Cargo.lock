@@ -1763,8 +1763,16 @@ dependencies = [
  "solvarium-opt",
  "solvarium-p6-cpm",
  "solvarium-rcpsp",
+ "solvarium-xer",
  "solvarium-xlg",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "solvarium-xer"
+version = "0.1.0"
+dependencies = [
+ "serde",
 ]
 
 [[package]]
