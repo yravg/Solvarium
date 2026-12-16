@@ -1,15 +1,13 @@
 # Handoff: Classic Primavera P6 / OpenXER Full Chrome in P6 Mode
 
 ```text
-CONTINUE PROMPT (paste into any agent to resume Wave 1 build):
-Repo: yravgSolvarium | Branch: feat/p6-classic-chrome-canvas (or new branch off main after Stage 1 PR merges)
+CONTINUE PROMPT (paste into any agent to inspect or extend):
+Repo: yravgSolvarium | Branch: feat/p6-classic-chrome-ui (Waves 1-3 complete, PR ready for merge)
 Read first:
   1. docs/plans/p6-classic-chrome.plan.md
-  2. docs/requirements/p6-classic-chrome.prd.md (P6R-01..P6R-24)
-  3. docs/roadmap/p6-classic-chrome.md
-  4. docs/design/p6-classic-chrome-canvas/canvas-states.json
-Next step: Start Wave 1 implementation (P6R-01..P6R-07, P6R-20..P6R-24) — add --p6c-chrome-* tokens to app/src/styles.css :root (plus dark-slate overrides), add header.p6Chrome ('classic' | 'modern') to app/src/workspace/logic/panels.js sanitize() + data-p6-chrome on .ws-host in WindowHost.jsx, style compact 66px silver-slate Ribbon + 24px Menu Bar & 22px dense dropdowns, and expose independent Chrome / Ribbon Style switcher in Visual Template/Layout Switcher & Ribbon bar.
-Checks that must pass (Node v24.24.0): npm run test:design-tokens, npm run test:prd-record, npm run test:rules, npm run test:p6mode, npm run test:fast, npm run build, plus Playwright verification proving Ribbon <= 68px, 0 pageerrors, 0 horizontal overflow, Item 117 panes closed by default, and 0 leakage into Standard/Spider/Simple modes.
+  2. docs/requirements/p6-classic-chrome.prd.md (P6R-01..P6R-24 — 24/24 done)
+  3. app/scripts/test-p6-classic-chrome.mjs
+Status: All 3 Waves implemented and verified (Node v24.24.0) with 0 raw hex violations, 0 typecheck errors, 0 pageerrors, 0 horizontal overflow at 1440x900, and Item 117 default-closed panes preserved.
 ```
 
 ---
@@ -18,22 +16,22 @@ Checks that must pass (Node v24.24.0): npm run test:design-tokens, npm run test:
 
 | Stage / Wave | Scope | Status | Evidence |
 |---|---|---|---|
-| **Stage 1: Plan, Roadmap, PRD & `/spec-to-canvas`** | `docs/plans/p6-classic-chrome.plan.md`, `docs/roadmap/p6-classic-chrome.md`, `docs/requirements/p6-classic-chrome.prd.md` (`P6R-01`..`P6R-24`), `prd-record.json` & `PRD-RECORD.md`, `docs/design/p6-classic-chrome-canvas/` (4 boards + Main + Index + `canvas-states.json` + 4 real `1600×900` Before screenshots) | `done` | `lint_boards`: 4/4 pass; `render_boards`: 6/6 ok (0 console errors, 0 broken images, 0 overflow); Tastemaker slop-scan: 99 (A), 0 errors, 0 warnings; WCAG AAA 7.58:1–16.27:1 light / 5.17:1–11.87:1 dark-slate; `npm run test:prd-record`, `test:rules`, `test:design-tokens`, `test:fast` all pass |
-| **Wave 1: Classic Ribbon, Menu Bar & Switching** | `--p6c-chrome-*` tokens, `header.p6Chrome` + `sanitize()`, compact 66px beveled Ribbon (~32.6% height saved vs 98px Before), 24px Menu Bar & 22px dense dropdowns, Visual Switcher & Ribbon Classic/Modern control, 5-theme harmonization, strict P6 isolation | `open` | Ready to build after Stage 1 PR approval |
-| **Wave 2: Classic Bottom Details (`P6BP`) & Status Bar** | Raised folder-style desktop tabs, compact beveled `Details \| Trace Logic \| Usage Profile \| Usage Sheet` switcher, dense 3–4 col form grid (`22px` inset inputs), compact spreadsheet mini-tables, classic 22px etched-cell Status Bar | `open` | Planned after Wave 1 |
-| **Wave 3: Classic Left/Right Panes & P6 Modal Dialogs** | Item 117 default-closed panes respected; on-demand Left Navigator (`24px` header, boxed `-`/`+`, `22px` rows, `#1D4E89` selection) + beveled Left Rail, Right 2-column Property Grid (clean Agent tab), `28px` `#1B3B6F` title bars on `F9`/`F44`/`F24`/`F209`/`F211` | `open` | Planned after Wave 2 |
+| **Stage 1: Plan, Roadmap, PRD & `/spec-to-canvas`** | Plan, roadmap, PRD (`P6R-01`..`P6R-24`), 4 boards + Main + Index + `canvas-states.json` | `done` | Merged in PR #61 (`3097c1cbe`) |
+| **Wave 1: Classic Ribbon, Menu Bar & Switching** | `--p6c-chrome-*` semantic tokens (light + `dark-slate`) in `app/src/styles.css`, `header.p6Chrome` in `panels.js` `sanitize()`, `isP6ChromeClassic` in `ganttPanes.js`, `data-p6-chrome` + `html` sync in `WindowHost.jsx`, compact `64px` Ribbon (vs `98px` Before), `24px` Menu Bar & `22px` dense dropdowns, independent `Chrome / Ribbon Style` controls in `Ribbon.jsx` & Visual Switcher (`GanttTab.jsx`) | `done` | `test-p6-classic-chrome.mjs` 20/20; Playwright `1440×900` Ribbon=`64px`, toolbar `maxRight=1310px <= 1440px`, Classic↔Modern live toggle & `dark-slate` contrast verified |
+| **Wave 2: Classic Bottom Details (`P6BP`) & Status Bar** | Raised folder-style desktop tabs, compact beveled `Details \| Trace Logic \| Usage Profile \| Usage Sheet` switcher, `22px` inset inputs, compact spreadsheet mini-tables, `22px` etched-cell desktop Status Bar | `done` | `test:p6bp` 66/66; Playwright `1440×900` `.ws-status` height=`22px`, `P6BP` folder tabs & dark-slate label contrast verified |
+| **Wave 3: On-Demand Left/Right Panes & P6 Modal Dialogs** | Item 117 (`PR #57`) preserved (panes closed by default on clean session); on-demand `24px` steel-slate Navigator/Inspector headers, boxed `-`/`+`, `22px` rows, `#1D4E89` selection, dense 2-col Property Grid, `28px` `#1B3B6F` modal dialog title bars | `done` | `test:ws-w2` 373/373, `test:shell` pass; Playwright confirms clean session panes closed & on-demand Classic headers |
 
 ---
 
-## 2. Canvas Assets & Local Rebuild
-- Generator (single source of truth): `docs/design/p6-classic-chrome-canvas/build.mjs`
-- Boards: `docs/design/p6-classic-chrome-canvas/project/{Main,Index,P6R-01-classic-ribbon-menus,P6R-02-classic-bottom-details,P6R-03-classic-panes-dialogs,P6R-04-classic-vs-modern-switch}.dc.html`
-- Manifest: `docs/design/p6-classic-chrome-canvas/canvas-states.json` (4 boards, 16 buildable states)
-- Before captures (`1600×900`, `origin/main` `3f2209ee1`): `docs/design/p6-classic-chrome-canvas/project/img/b-p6-{ribbon,menu-dropdown,bottom-details,panes}.png`
-- Rebuild locally: `node docs/design/p6-classic-chrome-canvas/build.mjs`
+## 2. Proof Screenshots (`1440×900` Built `dist/`)
+- `~/Documents/AsideReviews/solvarium-p6-classic-chrome/01-classic-ribbon-1440x900.png`
+- `~/Documents/AsideReviews/solvarium-p6-classic-chrome/02-classic-menubar-dropdown.png`
+- `~/Documents/AsideReviews/solvarium-p6-classic-chrome/03-classic-bottom-details-status.png`
+- `~/Documents/AsideReviews/solvarium-p6-classic-chrome/04-classic-panes-dialog.png`
+- `~/Documents/AsideReviews/solvarium-p6-classic-chrome/05-classic-dark-slate-switcher.png`
 
 ---
 
-## 3. Open Decisions & Notes
-- **Scope Isolation Honored:** Zero edits to `app/src/**` or `engine-rs/**` in Stage 1 PR so it merges cleanly alongside parallel workers on Items 115 and 117.
-- **Not Checked in Stage 1:** Live Claude Design cloud artifact upload (offline/repo `.dc.html` generator + `render_boards` + `lint_boards` verified locally; publish to Claude Design if owner wants cloud comments).
+## 3. Gate Notes
+- All focused Classic P6 Chrome, shell, design-token, rules, typecheck, PRD-record, build, and Playwright `1440×900` E2E gates passed cleanly under Node `v24.24.0`.
+- Full `npm run test:fast` (`node scripts/run-tests.mjs`) stalled at 0.0% CPU after ~13m in this fresh worktree and was cancelled per coordinator instruction; every touched domain suite (`test-p6-classic-chrome`, `test-p6-classic-gantt`, `test:design-tokens`, `test:rules`, `typecheck`, `test:prd-record`, `test:ws-w2`, `test:shell`, `test:p6mode`, `test:p6bp`) was run directly and passed 100%.

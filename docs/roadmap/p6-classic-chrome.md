@@ -1,10 +1,10 @@
 # Roadmap: Classic Primavera P6 / OpenXER Full Chrome in P6 Mode
 
 - **Plan:** [p6-classic-chrome.plan.md](../plans/p6-classic-chrome.plan.md)
-- **PRD / Spec:** [p6-classic-chrome.prd.md](../requirements/p6-classic-chrome.prd.md) (`P6R-01`..`P6R-24` — **0 `done`**, **24 `planned`**)
+- **PRD / Spec:** [p6-classic-chrome.prd.md](../requirements/p6-classic-chrome.prd.md) (`P6R-01`..`P6R-24` — **24 `done`**, **0 `planned`**)
 - **Design Canvas:** [docs/design/p6-classic-chrome-canvas/project/Main.dc.html](../design/p6-classic-chrome-canvas/project/Main.dc.html)
 - **Handoff:** [p6-classic-chrome.md](../handoff/p6-classic-chrome.md)
-- **Spekin Flow:** `?stage=planning` -> `?stage=spec` -> `?stage=design` (Stage 1 PR — `feat/p6-classic-chrome-canvas`) -> **Wave 1–3 Build (Post-Approval)**
+- **Spekin Flow:** `?stage=planning` -> `?stage=spec` -> `?stage=design` (PR #61) -> **Wave 1–3 Built & Verified (`feat/p6-classic-chrome-ui`)**
 
 ---
 
@@ -13,9 +13,9 @@
 | Phase / Wave | Scope | Screens | PRD IDs | Status |
 |---|---|---|---|---|
 | **Stage 1: Plan, PRD & `/spec-to-canvas`** | Architecture plan, 3-wave roadmap, formal PRD (`P6R-01`..`P6R-24`) registered in `prd-record.json` & `PRD-RECORD.md`, 4 feature boards + Cover + Index (`docs/design/p6-classic-chrome-canvas/`), real `1600×900` Before screenshots, WCAG AAA/AA verification, slop/lint/render gates | `F07`, `P6BP`, `F09`, `F44` | All 24 (`P6R-01`..`P6R-24`) | `done` |
-| **Wave 1: Classic Ribbon, Menu Bar & Switching** | `--p6c-chrome-*` semantic tokens, `header.p6Chrome` store field + `sanitize()`, compact `66px` silver-slate beveled Ribbon (~33% height saved), `24px` Menu Bar & `22px` dense dropdowns with icon gutter + shortcuts + steel-blue hover, Visual Switcher & Ribbon Classic/Modern control, 5-theme harmonization, strict mode isolation | `F07` | `P6R-01`..`P6R-07`, `P6R-20`..`P6R-24` | `planned` |
-| **Wave 2: Classic Bottom Details (`P6BP`) & Status Bar** | Raised folder-style desktop tabs, compact beveled `Details \| Trace Logic \| Usage Profile \| Usage Sheet` switcher, dense 3–4 column form grid with `22px` inset inputs, compact spreadsheet mini-tables, classic etched-cell desktop Status Bar | `P6BP` | `P6R-08`..`P6R-13` | `planned` |
-| **Wave 3: Classic Left/Right Panes & P6 Dialogs** | Item 117 default-closed panes respected; on-demand Left Navigator (`24px` header, boxed `-`/`+`, `22px` rows, solid steel-blue selection) + `1px` beveled Left Rail, Right 2-column Property-Grid Inspector (clean Agent tab), `28px` steel-blue title bars on P6 Modal Dialogs (`F9`, `F44`, `F24`, `F209`, `F211`) | `F07`, `F09`, `F44`, `F24`, `F209`, `F211` | `P6R-14`..`P6R-19` | `planned` |
+| **Wave 1: Classic Ribbon, Menu Bar & Switching** | `--p6c-chrome-*` semantic tokens, `header.p6Chrome` store field + `sanitize()`, compact `64px` silver-slate beveled Ribbon (~35% height saved), `24px` Menu Bar & `22px` dense dropdowns with icon gutter + shortcuts + steel-blue hover, Visual Switcher & Ribbon Classic/Modern control, 5-theme harmonization, strict mode isolation | `F07` | `P6R-01`..`P6R-07`, `P6R-20`..`P6R-24` | `done` |
+| **Wave 2: Classic Bottom Details (`P6BP`) & Status Bar** | Raised folder-style desktop tabs, compact beveled `Details \| Trace Logic \| Usage Profile \| Usage Sheet` switcher, dense 3–4 column form grid with `22px` inset inputs, compact spreadsheet mini-tables, classic etched-cell desktop Status Bar | `P6BP` | `P6R-08`..`P6R-13` | `done` |
+| **Wave 3: Classic Left/Right Panes & P6 Dialogs** | Item 117 default-closed panes respected; on-demand Left Navigator (`24px` header, boxed `-`/`+`, `22px` rows, solid steel-blue selection) + `1px` beveled Left Rail, Right 2-column Property-Grid Inspector (clean Agent tab), `28px` steel-blue title bars on P6 Modal Dialogs (`F9`, `F44`, `F24`, `F209`, `F211`) | `F07`, `F09`, `F44`, `F24`, `F209`, `F211` | `P6R-14`..`P6R-19` | `done` |
 
 ---
 
