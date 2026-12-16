@@ -73,6 +73,13 @@ html[data-theme="dark"] #tl-svg g[data-tl-bar]:hover path { filter: brightness(c
   --p6c-tint-2: rgba(214,238,248,.45); --p6c-tint-3: rgba(217,242,225,.45);
   --p6c-tint-4: rgba(252,243,198,.45); --p6c-sel-tint: rgba(210,228,248,.35);
   --p6c-wbs-dark-border: rgba(255,255,255,.28); --p6c-row-h: 24px;
+  --p6c-chrome-bg: #E4E8EE; --p6c-chrome-bar: #D8DFE9; --p6c-chrome-surface: #F0F3F7;
+  --p6c-chrome-hi: #FFFFFF; --p6c-chrome-lo: #9AA5B4; --p6c-chrome-border: #AEB7C4;
+  --p6c-chrome-ink: #172033; --p6c-chrome-muted: #334155;
+  --p6c-chrome-hover-bg: #1D4E89; --p6c-chrome-hover-ink: #FFFFFF;
+  --p6c-chrome-title-bg: #1B3B6F; --p6c-chrome-title-ink: #FFFFFF;
+  --p6c-chrome-input-bg: #FFFFFF; --p6c-chrome-gutter: #EEF1F5; --p6c-chrome-tab-active: #FFFFFF;
+  --p6c-chrome-shadow: 2px 3px 8px rgba(23,32,51,.18); --p6c-chrome-inset: inset 1px 1px 1px rgba(23,32,51,.08);
   --gt-chart-bg: #FFFFFF; --gt-chart-ink: #171717; --gt-grid-line: #C8CED8;
   --gt-hdr-bg: #E2E7EF; --gt-hdr-ink: #172033; --gt-hdr-lo: #9AA5B4;
   --gt-weekend: #EEF1F5; --gt-dd-line: #1D5BB8;
@@ -116,6 +123,12 @@ html[data-theme="dark"] #tl-svg g[data-tl-bar]:hover path { filter: brightness(c
   --gt-bar-bl-fill: #FACC15; --gt-bar-bl-edge: #FEF08A;
   --gt-bar-wbs: #E2E8F0; --gt-milestone: #E2E8F0;
   --gt-link: #93C5FD; --gt-link-crit: #F87171;
+  --p6c-chrome-bg: #1E293B; --p6c-chrome-bar: #263348; --p6c-chrome-surface: #222E42;
+  --p6c-chrome-hi: #3B4B66; --p6c-chrome-lo: #0F172A; --p6c-chrome-border: #3B4B66;
+  --p6c-chrome-ink: #E2E8F0; --p6c-chrome-muted: #CBD5E1;
+  --p6c-chrome-hover-bg: #2563EB; --p6c-chrome-hover-ink: #FFFFFF;
+  --p6c-chrome-title-bg: #1E3A5F; --p6c-chrome-title-ink: #FFFFFF;
+  --p6c-chrome-input-bg: #0F172A; --p6c-chrome-gutter: #263348; --p6c-chrome-tab-active: #1E293B;
 }
 /* A-01: the dark chrome keeps the bright brand teal (the AA accent above is for text and fills on the light panels); a fill of it carries near-black text (white on it is 3:1) */
 /* B1: the former dark chrome is light. Remapping the ink family here turns every chrome rule light in one place. */

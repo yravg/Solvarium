@@ -1036,6 +1036,16 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
             </button>
           </div>
           <div className="gt-ctx-sep" />
+          <div className="gt-ctx-sec">{tr('ws.p6c.sec_chrome')}</div>
+          <div className="gt-vis-cards" data-testid="gt-vis-chrome-group" data-feature="P6R-20">
+            <button type="button" className={'gt-vis-card' + (v.gtP6ChromeClassic ? ' on' : '')} data-testid="gt-vis-chrome-classic" data-feature="P6R-20" aria-pressed={v.gtP6ChromeClassic ? 'true' : 'false'} onClick={() => v.gtSetP6Chrome && v.gtSetP6Chrome('classic')}>
+              <span>{tr('ws.p6c.chrome_classic')}</span>
+            </button>
+            <button type="button" className={'gt-vis-card' + (!v.gtP6ChromeClassic ? ' on' : '')} data-testid="gt-vis-chrome-modern" data-feature="P6R-21" aria-pressed={!v.gtP6ChromeClassic ? 'true' : 'false'} onClick={() => v.gtSetP6Chrome && v.gtSetP6Chrome('modern')}>
+              <span>{tr('ws.p6c.chrome_modern')}</span>
+            </button>
+          </div>
+          <div className="gt-ctx-sep" />
           <div className="gt-ctx-sec">{tr('ws.p6c.sec_theme')}</div>
           {(v.gtThemePresets || []).map(tp => (
             <button key={tp.id} type="button" className="gt-ctx-item" data-testid={'gt-vis-theme-' + tp.id} data-feature="P6C-26" aria-pressed={v.gtGanttTheme === tp.id ? 'true' : 'false'} onClick={() => v.gtSetGanttTheme && v.gtSetGanttTheme(tp.id)}>
