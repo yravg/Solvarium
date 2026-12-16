@@ -19,4 +19,5 @@ export default {
   mnuConfigureResourceShifts: (app) => { if (app && app.wsOpen) app.wsOpen('F57'); },
   mnuConfigureAccounts: (app) => { if (app && app.wsOpen) app.wsOpen('F58'); },
   mnuFundingSources: (app) => { if (app && app.wsOpen) app.wsOpen('F64'); },
+  mnuRsrcCurve: (app) => { if (app && app.wsOpen) app.wsOpen('F210', { tab: 'curves' }); },
 };

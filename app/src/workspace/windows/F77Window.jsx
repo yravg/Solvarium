@@ -6,6 +6,10 @@ import * as M from '../logic/materials.js';
 import * as PV from '../logic/periodsView.js';
 import { dayToIso, fmtDate } from '../logic/ctx.js';
 import { readEffective } from '../logic/editions.js';
+import { addStrings } from '../../i18n/index.js';
+import w2a from '../../i18n/ws/p6Wave2a.js';
+import { readFinancialPeriods } from '../../analysis/progress/financialPeriods.js';
+addStrings(w2a);
 import { useSchedule, useExt, Btn, Chip, Tabs, Seg, Err, money0, download, csvOf, ticks, kfmt } from './c06kit.jsx';
 
 const KEEP = 4; // components drawn in the chart; the rest are one group (the table lists all)
@@ -128,6 +132,7 @@ export default function F77Window({ api, props }) {
   return (
     <div className="c6" data-testid="f77">
       <div className="c6-head"><span className="c6-title">{t('ws.per.title')}</span><span className="c6-sub">{(project && project.name) || ''} · {cur} · {t('ws.per.data_date')} {hasDd ? fmtDate(dayToIso(S.startIso, ctx.dd)) : '–'}</span><span className="c6-grow" />
+        <Btn kind="sm" onClick={() => api.open('F210', { tab: 'periods' })} testid="f77-open-f210">{t('ws.w2a.fin_periods_btn', { n: readFinancialPeriods(project).periods.length })}</Btn>
         <Btn kind="sm" onClick={exportCsv} disabled={!view || !view.ok || view.empty} testid="f77-csv">{t('ws.per.export')}</Btn>
         {viewer ? <Btn kind="sm dashed" disabled testid="f77-edit">{t('ws.per.edit_entries')}</Btn> : null}</div>
       {viewer ? <div className="c6-toolbar"><span className="c6-note" data-testid="f77-viewer">{t('ws.per.viewer_note')}</span></div> : null}

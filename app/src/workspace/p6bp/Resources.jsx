@@ -9,6 +9,9 @@ import { assignmentRows, assignResource, removeAssignment, replaceResource, setP
 import AssignRoles, { AssignByRole } from './RoleAssign.jsx';
 import Confirm from './Confirm.jsx';
 import { resourceGridMenu } from './w13b.js';
+import { readCurveDictionary } from '../logic/curves.js';
+import w2a from '../../i18n/ws/p6Wave2a.js';
+addStrings(w2a);
 
 addStrings(pack);
 addStrings(extra);
@@ -96,6 +99,9 @@ export default function Resources({ api }) {
     actual: { get: r => r.actual, set: (r, v) => edit(r.i, { actual: v }) },
     remaining: { get: r => r.remaining, set: (r, v) => edit(r.i, { remaining: v }) },
     role: { type: 'picker', get: r => r.role, options: roleOpts, set: (r, v) => edit(r.i, { role: v }) },
+    rateSource: { type: 'picker', get: r => r.rateSource, options: [{ value: 'resource', label: t('ws.w2a.rate_res') }, { value: 'role', label: t('ws.w2a.rate_role') }, { value: 'override', label: t('ws.w2a.rate_ovr') }], set: (r, v) => edit(r.i, { rateSource: v }) },
+    overtimeFactor: { get: r => r.overtimeFactor, set: (r, v) => edit(r.i, { overtimeFactor: v }) },
+    curve: { type: 'picker', get: r => r.curve, options: [{ value: '', label: t('ws.w2a.curve_linear') }, ...readCurveDictionary(project).map(c => ({ value: c.code, label: c.name }))], set: (r, v) => edit(r.i, { curve: v }) },
   } : {};
   return (
     <div data-testid="p6bp-resources">
@@ -105,6 +111,29 @@ export default function Resources({ api }) {
         <button type="button" className="btn sm" disabled={locked} data-testid="p6bp-add-role" onClick={() => setDlg('role')}>{t('ws.p6bp3.add_role')}</button>
         <button type="button" className="btn sm" disabled={locked || !row || !row.role} data-testid="p6bp-by-role-open" onClick={() => setDlg('byrole')}>{t('ws.p6bp3.by_role')}</button>
         <button type="button" className="btn sm" disabled={locked || picked == null} data-testid="p6bp-res-remove" onClick={() => setAsk('resources.remove')}>{t('ws.p6bp3.remove')}</button>
+        {row ? (
+          <>
+            <label data-feature="PXO-33">
+              {t('ws.w2a.rate_lbl')}
+              <select aria-label={t('ws.w2a.rate_aria')} disabled={locked} value={row.rateSource} onChange={e => edit(row.i, { rateSource: e.target.value })} data-testid="p6bp-rate-source">
+                <option value="resource">{t('ws.w2a.rate_res')}</option>
+                <option value="role">{t('ws.w2a.rate_role')}</option>
+                <option value="override">{t('ws.w2a.rate_ovr')}</option>
+              </select>
+            </label>
+            <label data-feature="PXO-33">
+              {t('ws.w2a.ot_lbl')}
+              <input aria-label={t('ws.w2a.ot_aria')} type="number" step="0.1" min="0.5" max="3" disabled={locked} value={row.overtimeFactor} onChange={e => edit(row.i, { overtimeFactor: e.target.value })} style={{ width: 54 }} data-testid="p6bp-overtime-factor" />
+            </label>
+            <label data-feature="PXO-32">
+              {t('ws.w2a.curve_lbl')}
+              <select aria-label={t('ws.w2a.curve_aria')} disabled={locked} value={row.curve} onChange={e => edit(row.i, { curve: e.target.value })} data-testid="p6bp-assign-curve">
+                <option value="">{t('ws.w2a.curve_linear')}</option>
+                {readCurveDictionary(project).map(c => <option key={c.code} value={c.code}>{`${c.code} — ${c.name}`}</option>)}
+              </select>
+            </label>
+          </>
+        ) : null}
       </div>
       <Grid api={api} gridId="resources" rows={rows} fields={fields} picked={picked} onPick={setPicked} disabled={locked} testId="p6bp-res-grid" onContext={() => setMenu(true)} />
       {rows.some(r => r.formulaError) ? <p role="status" data-testid="p6bp-formula-value">{t('ws.p6bp3.formula_value')}</p> : null}

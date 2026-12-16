@@ -3,14 +3,17 @@
 // shellCalc): the version's F19 profile, the viewer guard, and the F19 / F18 options first when "show before" is set (PRD PM-015).
 import { runAct } from '../shell/barActions.js';
 
-const open = (app, id) => { if (app && app.wsOpen) app.wsOpen(id); else if (app) runAct(app, { do: 'open', id }); };
+const open = (app, id, props) => { if (app && app.wsOpen) app.wsOpen(id, props); else if (app) runAct(app, { do: 'open', id }); };
 const calc = (cmd) => (app) => (app && app.project ? runAct(app, { do: 'calc', cmd }) : null);
 
 export default {
   mnuToolsScheduling: calc('cpm'),
   mnuToolsResourceLeveling: calc('level'),
-  mnuToolsApplyActuals: (app) => open(app, 'F34'),
-  mnuToolsUpdateProgress: (app) => open(app, 'F34'),
+  mnuToolsApplyActuals: (app) => open(app, 'F34', { tab: 'p6' }),
+  mnuToolsUpdateProgress: (app) => open(app, 'F34', { tab: 'p6' }),
+  mnuToolsStorePeriodPerformance: (app) => open(app, 'F210', { tab: 'periods' }),
+  mnuToolsEstimation: (app) => open(app, 'F210', { tab: 'topdown' }),
+  p6ScheduleComparison: (app) => open(app, 'F36'),
   p6RecalcCosts: calc('costs'), // the same command as the P6 Tools toolbar's Recalculate Assignment Costs
   mnuGlobalChange: (app) => open(app, 'F26'),
   mnuToolsMonitorThresholds: (app) => open(app, 'F52'), // signal colours and float thresholds (the P6 Tools toolbar's Monitor Thresholds)

@@ -52,9 +52,7 @@ export const REASONS = {
   // the same reason as the P6 toolbar button of the same command (p6Toolbars.js spec 'na:<key>')
   dxBarButtonLaunchPrivateDocs: 'ws.p6mode.r_launch',
   dxBarButtonLaunchPublicDocs: 'ws.p6mode.r_launch',
-  mnuRsrcCurve: 'ws.p6mode.r_curves',
   p6Visualizer: 'ws.p6mode.r_visualizer',
-  p6ScheduleComparison: 'ws.p6mode.r_visualizer',
 };
 
 // One-of groups (P6 radios): the parent row and its children.

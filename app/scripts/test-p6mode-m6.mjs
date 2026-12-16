@@ -77,7 +77,7 @@ eq(await effect(at('View>Filter By')), ['open:F24'], 'Filter By opens the Filter
 eq(await effect(at('View>Layout>Open...')), ['click:[data-testid="hdr-layout-open-dlg"]'], 'Layout > Open opens the P6BP-230 Open Layout dialog');
 eq(await effect(at('View>Time Scale')), ['tab:gantt', 'gantt-panel', 'gantt-panel:time'], 'Time Scale opens the time scale settings');
 eq(await effect(at('Tools>Schedule ...')), ['calc'], 'Schedule runs the calculation (F19 first when "show before" is set)');
-eq(await effect(at('Admin>Financial Period Templates...')), ['open:F77'], 'Financial Period Templates opens the cost and material periods (F77)');
+eq(await effect(at('Admin>Financial Period Templates...')), ['open:F210:periods'], 'Financial Period Templates opens Financial Periods (F210)');
 
 console.log('--- A menu row and the P6 toolbar button for the same command open the same window ---');
 const byCap = new Map();
@@ -104,7 +104,7 @@ const { styleBars } = await import('../src/workspace/logic/styleBars.js');
 const { tr } = await import('../src/i18n/index.js');
 const { runAct } = await import('../src/workspace/shell/barActions.js');
 const { bindAskLevel, levelsOf } = await import('../src/workspace/p6mode/collapseTo.js');
-const feats = new Map(['F21', 'F74', 'F57', 'F17'].map(id => [id, { id, name: id }]));
+const feats = new Map(['F21', 'F74', 'F57', 'F17', 'F210'].map(id => [id, { id, name: id }]));
 const tbItems = styleBars('plan', { t: tr, features: feats, nameOf: (id) => id, role: 'admin', tab: 'gantt', sub: {}, focusKey: 'x', fillCell: true }, {}, true).filter(b => b.style === 'p6').flatMap(b => b.c.items);
 const tbOf = (label) => tbItems.find(i => i.label === tr('ws.p6.' + label));
 const menuIt = (path) => { const r = at(path); return toContextMenuItems([r.n], 'A', { state: { tab: 'gantt', gantt: {} }, project: { activities: [] } }, () => {}, { path: r.path })[0]; };
@@ -120,9 +120,7 @@ ok(f21.includes("open.type !== 'OBS'") && f21.includes("api.open('F74')") && f21
 // 2. Resource Curves: no curve dictionary in Solvarium; both grey with the same reason
 const rcTb = tbItems.find(i => i.testid === 'rb-p6-dictionaries-resource-curves');
 const rcMenu = menuIt('Enterprise>Resource Curves...');
-ok(rcTb.disabled && !rcTb.act && rcMenu.disabled && !rcMenu.run, 'Resource Curves: toolbar and menu are both grey');
-eq(rcMenu.reason, rcTb.reason, 'Resource Curves: the same reason');
-eq(rcTb.reason, tr('ws.p6mode.r_curves'), 'Resource Curves: the reason names where the curve is set');
+ok(!rcTb.disabled && rcTb.act && rcTb.act.id === 'F210' && !rcMenu.disabled && !!rcMenu.run, 'Resource Curves: toolbar and menu both open F210');
 // 4. Launch Private / Public Documents: grey with the same reason (a browser cannot open a local document path)
 for (const [path, label] of [['View>Launch>Private Documents...', 'Private Documents...'], ['View>Launch>Public Documents...', 'Public Documents...']]) {
   const tb = tbItems.find(i => i.label === tr('ws.p6.' + (label.replace(/[^a-z0-9]+/gi, '-').toLowerCase().replace(/^-|-$/g, '') + '-dlg').replace(/-/g, '_'))), m = menuIt(path);
