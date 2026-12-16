@@ -24,12 +24,12 @@ eq(HN.GROUPS.map(g => g.id), TEN, 'ten header groups; Teams after Community (ADR
 const ia = new URL('../../docs/plans/nav-merge/ia.json', import.meta.url);
 if (existsSync(ia)) eq(JSON.parse(readFileSync(ia, 'utf8')).groups.map(g => g.id), NINE, 'ia.json stays the 14 Nov nine-group sign-off');
 const WHERE = { home: 'home', projects: 'plan', dash: 'plan', data: 'plan', contract: 'plan', gantt: 'schedule', timecost: 'schedule', sim: 'schedule',
-  assurance: 'analyse', forensics: 'analyse', drag: 'analyse', valid: 'analyse', risk: 'analyse', planlab: 'analyse', reports: 'report',
+  assurance: 'analyse', forensics: 'analyse', drag: 'analyse', valid: 'analyse', risk: 'analyse', planlab: 'analyse', benchmark: 'analyse', reports: 'report',
   agent: 'assist', models: 'assist', addins: 'addins', community: 'community', tutorials: 'learn', how: 'learn', teamchat: 'teams' };
-eq(Object.keys(WHERE).sort(), [...HN.MAIN_TABS, ...HN.LAB_TABS].sort(), 'the hand table covers the 22 tabs');
+eq(Object.keys(WHERE).sort(), [...HN.MAIN_TABS, ...HN.LAB_TABS].sort(), 'the hand table covers the 23 tabs');
 for (const [tab, g] of Object.entries(WHERE)) eq(HN.groupOf(tab), g, 'groupOf(' + tab + ') = ' + g);
 const placed = HN.GROUPS.flatMap(g => g.tabs);
-ok(placed.length === 22 && new Set(placed).size === 22, 'each of the 22 tabs sits in exactly one group');
+ok(placed.length === 23 && new Set(placed).size === 23, 'each of the 23 tabs sits in exactly one group');
 ok(HN.GROUPS.every(g => g.tabs.length >= 1), 'R3: every group has a screen of its own');
 eq(HN.GROUPS.find(g => g.id === 'learn').tabs, ['how', 'tutorials'], 'Learn holds How it works and Tutorials; How first, since Tutorials is a focus page with no ribbon (the New clusters would not show)');
 eq(HN.mappingTable().missing, [], 'the mapping table has no missing tab');

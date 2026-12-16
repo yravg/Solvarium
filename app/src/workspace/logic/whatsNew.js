@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'benchmark-harness-2026-12-17', date: '2026-12-17', title: 'Engine Benchmark Tab (F212) & Headless Harness', entries: [
+    e('F212', 'new', 'Engine Benchmark Tab (F212) & Headless Harness', 'Run CPM forward/backward pass, resource levelling, and P6 XER import parse benchmarks in a dedicated Benchmark tab or via npm run bench against committed fixtures and baseline JSON.',
+      t('benchmark', 'bench-run-all', 'Open Analyse > Benchmark (or press G then X) and click Run all suites.')),
+  ] },
   { id: 'p6-wave3b-2026-12-16', date: '2026-12-16', title: 'Wave 3B: Global Change (F211), Docked Bottom Panes, Gantt Overlays & Schedule Edits', entries: [
     e('F211', 'new', 'Global Change (F211): If All/Any -> Then/Else Builder & Dry-Run Diff', 'Run structured Global Change rules across Activities, Assignments and Expenses with relative date tokens (DD+3W), field-level dry-run diff preview, exception warnings, CSV/JSON export, and atomic Commit with Undo.',
       s('F211', 'f211-preview', 'Click Preview (Dry-Run) to inspect old -> new values and warnings before committing.')),

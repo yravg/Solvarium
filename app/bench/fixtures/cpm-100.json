@@ -1,0 +1,1304 @@
+{
+  "key": "cpm-100",
+  "name": "CPM 100 activities",
+  "unit": "d",
+  "horizon": 100,
+  "defaultCal": "std5",
+  "calendarSpecs": [
+    {
+      "id": "std5",
+      "name": "Standard 5d",
+      "week": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0
+      ],
+      "day0": 0,
+      "horizon": 100
+    },
+    {
+      "id": "all7",
+      "name": "Continuous 7d",
+      "week": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "day0": 0,
+      "horizon": 100
+    }
+  ],
+  "resources": [
+    {
+      "id": "R1",
+      "name": "Crew A",
+      "cap": 10,
+      "rate": 100
+    },
+    {
+      "id": "R2",
+      "name": "Crew B",
+      "cap": 8,
+      "rate": 120
+    }
+  ],
+  "activities": [
+    {
+      "id": "A0",
+      "name": "Activity 0",
+      "dur": 1,
+      "preds": [],
+      "req": {
+        "R1": 1
+      },
+      "cal": "all7"
+    },
+    {
+      "id": "A1",
+      "name": "Activity 1",
+      "dur": 5,
+      "preds": [],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A2",
+      "name": "Activity 2",
+      "dur": 4,
+      "preds": [],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A3",
+      "name": "Activity 3",
+      "dur": 4,
+      "preds": [],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A4",
+      "name": "Activity 4",
+      "dur": 3,
+      "preds": [],
+      "req": {},
+      "cal": "all7"
+    },
+    {
+      "id": "A5",
+      "name": "Activity 5",
+      "dur": 5,
+      "preds": [],
+      "req": {
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A6",
+      "name": "Activity 6",
+      "dur": 4,
+      "preds": [],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A7",
+      "name": "Activity 7",
+      "dur": 6,
+      "preds": [],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A8",
+      "name": "Activity 8",
+      "dur": 2,
+      "preds": [],
+      "req": {},
+      "cal": "all7"
+    },
+    {
+      "id": "A9",
+      "name": "Activity 9",
+      "dur": 1,
+      "preds": [],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A10",
+      "name": "Activity 10",
+      "dur": 3,
+      "preds": [],
+      "req": {
+        "R1": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A11",
+      "name": "Activity 11",
+      "dur": 5,
+      "preds": [],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A12",
+      "name": "Activity 12",
+      "dur": 3,
+      "preds": [],
+      "req": {},
+      "cal": "all7"
+    },
+    {
+      "id": "A13",
+      "name": "Activity 13",
+      "dur": 6,
+      "preds": [],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A14",
+      "name": "Activity 14",
+      "dur": 3,
+      "preds": [],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A15",
+      "name": "Activity 15",
+      "dur": 1,
+      "preds": [],
+      "req": {
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A16",
+      "name": "Activity 16",
+      "dur": 1,
+      "preds": [],
+      "req": {},
+      "cal": "all7"
+    },
+    {
+      "id": "A17",
+      "name": "Activity 17",
+      "dur": 3,
+      "preds": [],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A18",
+      "name": "Activity 18",
+      "dur": 1,
+      "preds": [],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A19",
+      "name": "Activity 19",
+      "dur": 2,
+      "preds": [],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A20",
+      "name": "Activity 20",
+      "dur": 5,
+      "preds": [],
+      "req": {
+        "R1": 1
+      },
+      "cal": "all7"
+    },
+    {
+      "id": "A21",
+      "name": "Activity 21",
+      "dur": 2,
+      "preds": [],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A22",
+      "name": "Activity 22",
+      "dur": 1,
+      "preds": [],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A23",
+      "name": "Activity 23",
+      "dur": 4,
+      "preds": [],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A24",
+      "name": "Activity 24",
+      "dur": 1,
+      "preds": [],
+      "req": {},
+      "cal": "all7"
+    },
+    {
+      "id": "A25",
+      "name": "Activity 25",
+      "dur": 4,
+      "preds": [],
+      "req": {
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A26",
+      "name": "Activity 26",
+      "dur": 1,
+      "preds": [],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A27",
+      "name": "Activity 27",
+      "dur": 3,
+      "preds": [],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A28",
+      "name": "Activity 28",
+      "dur": 6,
+      "preds": [],
+      "req": {},
+      "cal": "all7"
+    },
+    {
+      "id": "A29",
+      "name": "Activity 29",
+      "dur": 3,
+      "preds": [],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A30",
+      "name": "Activity 30",
+      "dur": 5,
+      "preds": [],
+      "req": {
+        "R1": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A31",
+      "name": "Activity 31",
+      "dur": 6,
+      "preds": [],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A32",
+      "name": "Activity 32",
+      "dur": 4,
+      "preds": [],
+      "req": {},
+      "cal": "all7"
+    },
+    {
+      "id": "A33",
+      "name": "Activity 33",
+      "dur": 1,
+      "preds": [],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A34",
+      "name": "Activity 34",
+      "dur": 1,
+      "preds": [],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A35",
+      "name": "Activity 35",
+      "dur": 1,
+      "preds": [],
+      "req": {
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A36",
+      "name": "Activity 36",
+      "dur": 4,
+      "preds": [],
+      "req": {},
+      "cal": "all7"
+    },
+    {
+      "id": "A37",
+      "name": "Activity 37",
+      "dur": 1,
+      "preds": [],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A38",
+      "name": "Activity 38",
+      "dur": 4,
+      "preds": [],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A39",
+      "name": "Activity 39",
+      "dur": 1,
+      "preds": [],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A40",
+      "name": "Activity 40",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A0",
+          "type": "FS",
+          "lag": 2
+        }
+      ],
+      "req": {
+        "R1": 1
+      },
+      "cal": "all7"
+    },
+    {
+      "id": "A41",
+      "name": "Activity 41",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A1",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A42",
+      "name": "Activity 42",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A2",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A7",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A43",
+      "name": "Activity 43",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A3",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A44",
+      "name": "Activity 44",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A4",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "all7"
+    },
+    {
+      "id": "A45",
+      "name": "Activity 45",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A5",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A46",
+      "name": "Activity 46",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A6",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A47",
+      "name": "Activity 47",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A7",
+          "type": "FS",
+          "lag": 1
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A48",
+      "name": "Activity 48",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A8",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "all7"
+    },
+    {
+      "id": "A49",
+      "name": "Activity 49",
+      "dur": 5,
+      "preds": [
+        {
+          "id": "A9",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A50",
+      "name": "Activity 50",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A10",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A51",
+      "name": "Activity 51",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A11",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A16",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A52",
+      "name": "Activity 52",
+      "dur": 6,
+      "preds": [
+        {
+          "id": "A12",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "all7"
+    },
+    {
+      "id": "A53",
+      "name": "Activity 53",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A13",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A18",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A54",
+      "name": "Activity 54",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A14",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A19",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A55",
+      "name": "Activity 55",
+      "dur": 6,
+      "preds": [
+        {
+          "id": "A15",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A20",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A56",
+      "name": "Activity 56",
+      "dur": 5,
+      "preds": [
+        {
+          "id": "A16",
+          "type": "FF",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "all7"
+    },
+    {
+      "id": "A57",
+      "name": "Activity 57",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A17",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A58",
+      "name": "Activity 58",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A18",
+          "type": "FS",
+          "lag": 1
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A59",
+      "name": "Activity 59",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A19",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A60",
+      "name": "Activity 60",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A20",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A25",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 1
+      },
+      "cal": "all7"
+    },
+    {
+      "id": "A61",
+      "name": "Activity 61",
+      "dur": 5,
+      "preds": [
+        {
+          "id": "A21",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A62",
+      "name": "Activity 62",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A22",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A63",
+      "name": "Activity 63",
+      "dur": 6,
+      "preds": [
+        {
+          "id": "A23",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A64",
+      "name": "Activity 64",
+      "dur": 5,
+      "preds": [
+        {
+          "id": "A24",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "all7"
+    },
+    {
+      "id": "A65",
+      "name": "Activity 65",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A25",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A66",
+      "name": "Activity 66",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A26",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A67",
+      "name": "Activity 67",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A27",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A68",
+      "name": "Activity 68",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A28",
+          "type": "FF",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "all7"
+    },
+    {
+      "id": "A69",
+      "name": "Activity 69",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A29",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A70",
+      "name": "Activity 70",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A30",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A71",
+      "name": "Activity 71",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A31",
+          "type": "SS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A72",
+      "name": "Activity 72",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A32",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "all7"
+    },
+    {
+      "id": "A73",
+      "name": "Activity 73",
+      "dur": 5,
+      "preds": [
+        {
+          "id": "A33",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A74",
+      "name": "Activity 74",
+      "dur": 6,
+      "preds": [
+        {
+          "id": "A34",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A75",
+      "name": "Activity 75",
+      "dur": 5,
+      "preds": [
+        {
+          "id": "A35",
+          "type": "FS",
+          "lag": 2
+        }
+      ],
+      "req": {
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A76",
+      "name": "Activity 76",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A36",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "all7"
+    },
+    {
+      "id": "A77",
+      "name": "Activity 77",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A37",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A78",
+      "name": "Activity 78",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A38",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A3",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A79",
+      "name": "Activity 79",
+      "dur": 6,
+      "preds": [
+        {
+          "id": "A39",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A80",
+      "name": "Activity 80",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A40",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 1
+      },
+      "cal": "all7"
+    },
+    {
+      "id": "A81",
+      "name": "Activity 81",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A41",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A82",
+      "name": "Activity 82",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A42",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A83",
+      "name": "Activity 83",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A43",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A48",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A84",
+      "name": "Activity 84",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A44",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "all7"
+    },
+    {
+      "id": "A85",
+      "name": "Activity 85",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A45",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A86",
+      "name": "Activity 86",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A46",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A87",
+      "name": "Activity 87",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A47",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A88",
+      "name": "Activity 88",
+      "dur": 5,
+      "preds": [
+        {
+          "id": "A48",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "all7"
+    },
+    {
+      "id": "A89",
+      "name": "Activity 89",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A49",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A90",
+      "name": "Activity 90",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A50",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A91",
+      "name": "Activity 91",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A51",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A92",
+      "name": "Activity 92",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A52",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "all7"
+    },
+    {
+      "id": "A93",
+      "name": "Activity 93",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A53",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A58",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A94",
+      "name": "Activity 94",
+      "dur": 5,
+      "preds": [
+        {
+          "id": "A54",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A95",
+      "name": "Activity 95",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A55",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A96",
+      "name": "Activity 96",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A56",
+          "type": "FS",
+          "lag": 1
+        }
+      ],
+      "req": {},
+      "cal": "all7"
+    },
+    {
+      "id": "A97",
+      "name": "Activity 97",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A57",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A98",
+      "name": "Activity 98",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A58",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    },
+    {
+      "id": "A99",
+      "name": "Activity 99",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A59",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {},
+      "cal": "std5"
+    }
+  ],
+  "dayCost": 0,
+  "deadlineWd": null,
+  "penaltyPerDay": 0,
+  "currency": "USD"
+}
