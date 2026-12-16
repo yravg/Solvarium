@@ -30,3 +30,47 @@ export function setCurve(project, id, curve) {
   const activities = project.activities.map(x => { if (x.id !== id) return x; const { curve: _, ...rest } = x; return next ? { ...rest, curve: next } : rest; });
   return { ok: true, project: { ...project, activities }, label: id + ' distribution curve ' + (typeof next === 'string' ? next : next ? 'custom' : 'uniform') };
 }
+
+export const P6_CURVE_PRESETS = [
+  { code: 'LINEAR', name: 'Linear (Uniform)', points: [4.76, 4.76, 4.76, 4.76, 4.76, 4.76, 4.76, 4.76, 4.76, 4.76, 4.76, 4.76, 4.76, 4.76, 4.76, 4.76, 4.76, 4.76, 4.76, 4.76, 4.8] },
+  { code: 'BELL', name: 'Bell-Shaped (Standard)', points: [0, 0.5, 1.5, 3, 5, 7, 8.5, 9.5, 10, 10, 10, 9.5, 8.5, 7, 5, 3, 1.5, 0.5, 0, 0, 0] },
+  { code: 'FRONT', name: 'Front Loaded', points: [9, 10, 10, 9, 8.5, 8, 7, 6.5, 6, 5, 4.5, 4, 3.5, 3, 2.5, 1.5, 1, 0.5, 0.5, 0, 0] },
+  { code: 'BACK', name: 'Back Loaded', points: [0, 0.5, 0.5, 1, 1.5, 2.5, 3, 3.5, 4, 4.5, 5, 6, 6.5, 7, 8, 8.5, 9, 10, 10, 9, 0] },
+  { code: 'TRAP', name: 'Trapezoidal', points: [2, 4, 6, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 5, 3, 2, 0, 0, 0, 0] },
+  { code: 'TRIANG', name: 'Triangular', points: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0] },
+];
+
+export function prorateCurve21(points) {
+  const arr = Array.from({ length: 21 }, (_, i) => Math.max(0, Number(points && points[i]) || 0));
+  const sum = arr.reduce((s, v) => s + v, 0);
+  if (!(sum > 0)) return P6_CURVE_PRESETS[0].points.slice();
+  const scaled = arr.map((v) => +((v / sum) * 100).toFixed(2));
+  const diff = +(100 - scaled.reduce((s, v) => s + v, 0)).toFixed(2);
+  const maxIdx = scaled.reduce((best, v, i) => (v > scaled[best] ? i : best), 0);
+  scaled[maxIdx] = +(scaled[maxIdx] + diff).toFixed(2);
+  return scaled;
+}
+
+export function readCurveDictionary(project) {
+  const custom = (project && project.ext && project.ext.F210 && Array.isArray(project.ext.F210.curves)) ? project.ext.F210.curves : [];
+  return [...P6_CURVE_PRESETS.map((c) => ({ ...c, builtin: true })), ...custom.map((c) => ({ ...c, builtin: false }))];
+}
+
+export function upsertCustomCurve(project, { code, name, points }) {
+  const cleanCode = String(code || '').trim().toUpperCase();
+  if (!cleanCode) return { ok: false, error: 'Curve code is required' };
+  const norm = prorateCurve21(points);
+  const f210 = (project && project.ext && project.ext.F210) || {};
+  const existing = Array.isArray(f210.curves) ? f210.curves : [];
+  const nextRow = { code: cleanCode, name: name || cleanCode, points: norm };
+  const curves = existing.some((c) => c.code === cleanCode)
+    ? existing.map((c) => (c.code === cleanCode ? nextRow : c))
+    : [...existing, nextRow];
+  return { ok: true, curve: nextRow, project: { ...project, ext: { ...(project.ext || {}), F210: { ...f210, curves } } } };
+}
+
+export function deleteCustomCurve(project, code) {
+  const f210 = (project && project.ext && project.ext.F210) || {};
+  const curves = (Array.isArray(f210.curves) ? f210.curves : []).filter((c) => c.code !== code);
+  return { ok: true, project: { ...project, ext: { ...(project.ext || {}), F210: { ...f210, curves } } } };
+}

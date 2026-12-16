@@ -100,7 +100,7 @@ export function setPrimary(project, actId, rsrcId, on) {
     return next;
   });
 }
-const NUM_FIELDS = ['unitsPerDay', 'lag', 'budgeted', 'actual', 'remaining', 'start', 'finish'];
+const NUM_FIELDS = ['unitsPerDay', 'lag', 'budgeted', 'actual', 'remaining', 'start', 'finish', 'overtimeFactor', 'overrideRate'];
 // ASSUMED: on a plain assignment, num_crews is the primary resource's units when that row is a different
 // assignment, otherwise the sum of the other rows. res.<id> is each other row's units per day. The row
 // being edited is left out so a formula does not depend on itself. A bad formula keeps the previous amount.
@@ -119,6 +119,8 @@ export function setAssignment(project, actId, index, patch) {
     const row = { ...asg[index] };
     for (const [k, v] of Object.entries(patch || {})) {
       if (k === 'role') { row.role = v == null ? '' : String(v); continue; }
+      if (k === 'rateSource') { row.rateSource = ['resource', 'role', 'override'].includes(v) ? v : 'resource'; continue; }
+      if (k === 'curve') { row.curve = v == null ? '' : String(v); continue; }
       if (k === 'unitsPerDay' && typeof v === 'string' && /[A-Za-z_]/.test(v)) {
         const got = evalAmount(v, amountContext(a, asg, index));
         row.formula = v.trim();
@@ -212,6 +214,9 @@ export function assignmentRows(project, a, cpm) {
       start: g.start != null ? g.start : es + (g.lag || 0),
       finish: g.finish != null ? g.finish : ef + (g.lag || 0),
       budgeted, actual, remaining,
+      rateSource: g.rateSource || 'resource',
+      overtimeFactor: g.overtimeFactor != null ? num(g.overtimeFactor) : 1,
+      curve: g.curve || '',
     };
   });
 }
