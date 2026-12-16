@@ -8,11 +8,32 @@ import { filterState } from '../logic/filterMenu.js';
 import { savedOf } from '../logic/filterBuilder.js';
 import { bus } from '../logic/viewBus.js';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
+import { computeActivityCriticalPath } from '../../analysis/p6edit/p6EditOps.js';
+import { selectedIds } from '../shell/adapter.js';
 import { ask } from './ask.js';
 
 const open = (id, props) => (app) => { if (app) runAct(app, props ? { do: 'open', id, props } : { do: 'open', id }); };
 const act = (a) => (app) => { if (app) runAct(app, a); };
 const bottom = (patch) => () => getPanels().patch('bottom', patch);
+const bottomMode = (mode) => () => {
+  const P = getPanels();
+  const cur = P.get('bottom');
+  P.patch('bottom', { open: true, panel: 'p6', p6: { ...(cur.p6 || {}), mode } });
+};
+const runAcp = (mode, delta) => (app) => {
+  if (!app || !app.project) return;
+  const prev = bus.get('p6.acp', null) || { mode: 'backward', maxPaths: 1, groupByPath: false };
+  const nextMode = mode || prev.mode || 'backward';
+  const nextMax = Math.max(1, Math.min(10, (prev.maxPaths || 1) + (delta || 0)));
+  const nextGroup = mode === 'toggleGroup' ? !prev.groupByPath : !!prev.groupByPath;
+  const sel = selectedIds(app);
+  const acts = app.project.activities || [];
+  const targetId = sel[0] || (acts[acts.length - 1] && acts[acts.length - 1].id) || '';
+  const cpm = (() => { try { return app.wsApi().cpm(); } catch { return {}; } })();
+  const res = computeActivityCriticalPath(app.project, targetId, mode === 'toggleGroup' ? prev.mode : nextMode, { cpm, maxPaths: nextMax, groupByPath: nextGroup });
+  bus.set('p6.acp', res);
+  if (res.ids.length && app.showInGantt) app.showInGantt(res.ids, `ACP (${res.mode}, ${res.maxPaths} path${res.maxPaths > 1 ? 's' : ''})`);
+};
 const check = open('F85'); // the health checks window lists every Schedule Check check (same target as the P6 Check Schedule toolbar)
 
 const toolbar = (id) => () => {
@@ -34,12 +55,27 @@ export default {
   dxBarButtonShowOnTopRsrcUsgSprdSheet: act({ do: 'gantt-view', view: 'res' }),
   dxBarButtonShowOnTopActivityNetWork: open('F55'),
   dxBarButtonShowOnBottomNoBottomLayout: bottom({ open: false }),
-  dxBarButtonShowOnBottomDetails: bottom({ open: true, panel: 'p6' }),
-  dxBarButtonShowOnBottomActUsgSprdSheet: open('F14'),
-  dxBarButtonShowOnBottomRsrcUsgSprdsheet: act({ do: 'gantt-view', view: 'res' }),
-  dxBarButtonShowOnBottomActUsgProf: open('F14', { tab: 'hist' }), // the profile tab, as the P6 Bottom Layout toolbar
-  dxBarButtonShowOnBottomRsrcUsgProf: open('F14', { tab: 'hist' }),
-  dxBarButtonShowOnBottomTraceLogic: open('F53'),
+  dxBarButtonShowOnBottomDetails: bottomMode('details'),
+  dxBarButtonShowOnBottomActUsgSprdSheet: bottomMode('sheet'),
+  dxBarButtonShowOnBottomRsrcUsgSprdsheet: bottomMode('sheet'),
+  dxBarButtonShowOnBottomActUsgProf: bottomMode('profile'),
+  dxBarButtonShowOnBottomRsrcUsgProf: bottomMode('profile'),
+  dxBarButtonShowOnBottomTraceLogic: bottomMode('trace'),
+  dxBarButtonLineNumbers: (app) => { if (app && app.gtSet) app.gtSet('lineNumbers', !(app.state && app.state.gantt && app.state.gantt.lineNumbers)); },
+  dxBarButtonAddCurtain: (app) => {
+    if (!app || !app.gtSet) return;
+    const cur = (app.state && app.state.gantt && Array.isArray(app.state.gantt.curtains)) ? app.state.gantt.curtains : [];
+    const dd = Number(app.project && app.project.dataDate) || 5;
+    app.gtSet('curtains', [...cur, { id: 'curt-' + (cur.length + 1), label: 'Curtain ' + (cur.length + 1), startDay: dd, endDay: dd + 5, visible: true }]);
+  },
+  dxBarButtonCurtainShowAll: (app) => { if (app && app.gtSet) app.gtSet('curtains', ((app.state && app.state.gantt && app.state.gantt.curtains) || []).map((c) => ({ ...c, visible: true }))); },
+  dxBarButtonCurtainHideAll: (app) => { if (app && app.gtSet) app.gtSet('curtains', ((app.state && app.state.gantt && app.state.gantt.curtains) || []).map((c) => ({ ...c, visible: false }))); },
+  dxBarButtonAttachementText: (app) => {
+    if (!app || !app.gtSet) return;
+    const cur = (app.state && app.state.gantt && Array.isArray(app.state.gantt.textAttachments)) ? app.state.gantt.textAttachments : [];
+    const dd = Number(app.project && app.project.dataDate) || 5;
+    app.gtSet('textAttachments', [...cur, { id: 'ta-' + (cur.length + 1), text: 'Note ' + (cur.length + 1), day: dd + 2, rowIdx: cur.length }]);
+  },
   dxBarButtonBottomLayoutOptions: () => { getPanels().patch('bottom', { open: true, panel: 'p6' }); bus.set('p6bp.customize', Date.now()); }, // P6 'Activity Details' dialog = Customize Activity Details (BottomPanel opens it)
   // Bars / Columns / Time Scale
   dxBarButtonBars: act({ do: 'gantt-panel', tab: 'bars' }),
@@ -49,9 +85,15 @@ export default {
   dxBarSubItemFilterBy: open('F24'),
   dxBarSubItemGroupSort: act({ do: 'group-dialog' }),
   // Activity Critical Path
-  dxBarButtonRCBoth: act({ do: 'cmd', id: 'critical-path' }),
-  dxBarButtonRCBackward: open('F53'),
-  dxBarButtonRCForeward: open('F55'),
+  dxBarButtonRCBoth: runAcp('both', 0),
+  dxBarButtonRCBackward: runAcp('backward', 0),
+  dxBarButtonRCForeward: runAcp('forward', 0),
+  dxBarButtonRCBackward_res: runAcp('resource_backward', 0),
+  dxBarButtonRC_Inc_mp_count: runAcp(null, 1),
+  dxBarButtonRC_Dec_mp_count: runAcp(null, -1),
+  dxBarButtonRC_Select_mp_count: runAcp('backward', 0),
+  dxBarButtonRC_MP_count: runAcp('backward', 0),
+  dxBarButtonRCEnable_groupby: runAcp('toggleGroup', 0),
   // Schedule Check (no P6 ids: mechanics.js ALIAS); the same targets as the ribbon's P6 Check Schedule toolbar
   p6CheckOptions: open('F85', { tab: 'own' }),
   p6CheckRelType: check,
