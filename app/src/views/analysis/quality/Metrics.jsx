@@ -22,6 +22,7 @@ const NUM_FIELDS = new Set(['dur', 'rem', 'tf_wd', 'tf', 'crew', 'lag']);
 import { loadSchemes, saveSchemes, createSet, updateSet, duplicateSet, deleteSet, attachSet, attachedSet, schemeOfSet, activeScheme, projectKeyOf, browserStore } from '../../../analysis/quality/schemeStore.js';
 import { keyActivate } from '../../../util/keyActivate.js';
 import { assureReadError, assureDemoBand } from './Quality.jsx';
+import { fileStem } from '../../../util/fileStem.js';
 
 // Assurance · Metrics (Metrics.dc.html, F08/F09): metric library, the project's scheme, edit one metric, JSON profile.
 const COLS = '34px 160px 1fr 136px 30px 132px 44px 12px';
@@ -176,7 +177,7 @@ export default function Metrics({ ctx }) {
   const expIssues = () => {
     if (ctx.isDemo) return demoToast();
     if (!model.s) return;
-    download('alice-issues-' + (ctx.meta.name || 'project').replace(/\W+/g, '-') + '.xlsx', writeXlsx(aliceIssueSheets(runScheme(scheme, model.s), model.s, code => tr('quality.alice_' + code.toLowerCase() + '_fix'))), XLSX_MIME);
+    download('alice-issues-' + fileStem(ctx.meta.name) + '.xlsx', writeXlsx(aliceIssueSheets(runScheme(scheme, model.s), model.s, code => tr('quality.alice_' + code.toLowerCase() + '_fix'))), XLSX_MIME);
   };
   const exp = () => download('scheme-' + (scheme.preset || 'custom').toLowerCase() + '.json', exportScheme(scheme), 'application/json');
   const imp = e => {

@@ -51,7 +51,8 @@ export default function F23Window({ api, props }) {
     if (errN || ro) return;
     const dd = dayOf(d.dataDate, start), edited = { ...p };
     let sched = false;
-    if (d.name && d.name !== p.name) { edited.name = d.name; sched = true; }
+    const renamed = !!(d.name && d.name !== p.name), rowName = renamed && !!(cp && app.projApi); // a library project's name lives on its row (stored below, awaited), not an unsaved edit
+    if (renamed && !rowName) { edited.name = d.name; sched = true; }
     if (dd != null && dd >= 0 && dd !== (p.dataDate | 0)) { edited.dataDate = dd; sched = true; }
     if (deadlineWd !== (p.deadlineWd ?? null)) { edited.deadlineWd = deadlineWd; sched = true; }
     if (d.cal && d.cal !== p.defaultCal && p.calendars[d.cal]) { edited.defaultCal = d.cal; sched = true; }
@@ -61,7 +62,7 @@ export default function F23Window({ api, props }) {
     let res = { ok: true };
     // one Undo step: the schedule fields and the record travel in the same commit
     if (sched) res = api.commit({ ...edited, ext: { ...(p.ext || {}), F23: rec } }, t('ws.props.title'));
-    else api.setExt('F23', rec, t('ws.props.title'));
+    else if (JSON.stringify(rec) !== JSON.stringify(normalizeProps(api.ext('F23')))) api.setExt('F23', rec, t('ws.props.title')); // an unchanged record is no edit
     if (!res.ok) { setMsg(res.error || 'error'); return; }
     try {
       if (cp && app.projApi) {
@@ -69,6 +70,7 @@ export default function F23Window({ api, props }) {
         const nextVer = !!(d.newVer && cut && d.dataDate && d.dataDate !== cut.cutoff_date);
         if (nextVer) { const c = await app.projSaveVersion(cp.cutoffId); if (!c) return; }
         if (d.name !== (row && row.name)) await app.projApi.patchProject(cp.id, { name: d.name });
+        if (rowName) { app.project.name = d.name; app.setState({ customName: d.name }); }
         if (d.code && d.code.toUpperCase() !== cp.code || d.notes !== ((cut && cut.notes) || '')) await app.projSaveNavMeta(cp.id, d.code.toUpperCase() !== cp.code ? { code: d.code } : null, cp.cutoffId, d.notes !== ((cut && cut.notes) || '') ? d.notes : null);
         const body = {};
         if (!nextVer && d.label && d.label !== cp.label) body.label = d.label;

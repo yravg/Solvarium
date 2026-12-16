@@ -12,6 +12,7 @@ import { useRevisions } from '../forensics/useRevisions.js';
 import { tr } from '../../../i18n/index.js';
 import { Select } from '../../../design/ui';
 import { keyActivate } from '../../../util/keyActivate.js';
+import { fileStem } from '../../../util/fileStem.js';
 
 // Assurance · Ribbon (Ribbon.dc.html, F11): the scheme's metrics down, one axis across, a cell opens its activities.
 const CHIP = { pass: 'p', warn: 'w', fail: 'f', 'n/c': 'n', info: 'n' };
@@ -116,7 +117,7 @@ export default function Ribbon({ ctx }) {
   const floatChip = (tf) => (tf == null ? 'n' : tf < 0 ? 'f' : tf === 0 ? 'w' : 'p');
   const cellChip = cell ? (cell.result ? CHIP[cell.result] : 'f') : null;
   const gantt = () => { const ids = cell ? cell.acts.map(a => a.id).filter(Boolean) : []; if (ids.length && ctx.showInGantt) ctx.showInGantt(ids, cell.title); else ctx.toast(tr('quality.no_activity_in_this_cell')); };
-  const xname = t => (ctx.meta.name || 'project').replace(/\W+/g, '-') + '-' + t + '.xlsx';
+  const xname = t => fileStem(ctx.meta.name) + '-' + t + '.xlsx';
   const excelRibbon = () => download(xname('ribbon-' + axis), writeXlsx([{ name: 'Ribbon ' + axis, rows: [
     ['Metric', 'Name', ...model.cols.map(c => c.lbl), 'Project'],
     ...model.rows.map(r => [r.def.code, r.def.name, ...r.cells.map(c => c.text), r.total.text]),

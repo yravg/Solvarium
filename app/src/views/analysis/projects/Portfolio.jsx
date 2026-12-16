@@ -14,6 +14,7 @@ import ProgressRounds from './ProgressRounds.jsx';
 import { listRounds, stageReturn, proposalsOf, rejectProposals, acceptProposals } from '../../../analysis/reports/progressStore.js';
 import { demoEntry } from '../../../projects/demo.js';
 import { keyActivate } from '../../../util/keyActivate.js';
+import { fileStem } from '../../../util/fileStem.js';
 
 // Projects · Portfolio (Portfolio.dc.html, F34–F36): portfolio assurance table, submittal gate, progress collection.
 const RAGC = { red: '#C2410C', amber: '#C08A1E', green: '#2F6B4F' };
@@ -470,7 +471,7 @@ export default function Portfolio({ ctx }) {
             {fin ? <div data-testid="finish-preview" className="mono" style={{ fontSize: 10.5, padding: '4px 0', color: fin.delta < 0 ? 'var(--ok-ink)' : fin.delta > 0 ? '#B4451F' : 'var(--muted)' }}>{tr('projects.finish_preview', { now: dmy(fin.now), next: dmy(fin.next), delta: (fin.delta > 0 ? '+' : '') + fin.delta, n: pick.length })}</div> : null}
             {real ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 32, fontSize: 11.5 }}>
-                <button className="btn sm" type="button" disabled={!ctx.project} onClick={() => download((ctx.meta.name || 'project').replace(/\W+/g, '-') + '-return.csv', returnTemplateCsv(ctx.project, retTag()), 'text/csv')}>{tr('projects.return_template')}</button>
+                <button className="btn sm" type="button" disabled={!ctx.project} onClick={() => download(fileStem(ctx.meta.name) + '-return.csv', returnTemplateCsv(ctx.project, retTag()), 'text/csv')}>{tr('projects.return_template')}</button>
                 <button className="btn sm" type="button" disabled={!ctx.project} onClick={() => retRef.current && retRef.current.click()}>{tr('projects.import_return')}</button>
                 <input ref={retRef} type="file" accept=".csv,.txt" style={{ display: 'none' }} onChange={onReturn} />
               </div>

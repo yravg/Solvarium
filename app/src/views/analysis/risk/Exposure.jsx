@@ -6,7 +6,7 @@ import { riskCaption } from './Results.jsx';
 import { RegisterPanel, Heatmap } from './Register.jsx';
 import { ldDays, ldSummary, ldHistogram, LD_BINS, weatherSummary, parseHindcast, exposureExport, ldBasis, ratesStore, rateDraft, checkRate, rateRows, ratesTotalStatus, accelCompare, ldBasisOf, ldMoneyHistogram, ldDelayCurve, exposureMoney, ldTradeoff, tradeoffExport } from '../../../analysis/risk/exposure.js';
 import { baseOf, records, inputsFor, saveSetup, crashContract } from '../../../analysis/timecost/model.js';
-import { createStore } from '../../../projects/store.js';
+import { appStore } from '../../../projects/appStore.js';
 import { spreadDaysByRevision } from '../../../analysis/forensics/spread.js';
 import { useCrash } from '../timecost/useCrash.js';
 import { loadAccelPlans } from '../../../analysis/timecost/accel.js';
@@ -394,7 +394,7 @@ export async function loadSpread(ctx) {
   const cid = ctx.isDemo || !ctx.project ? null : baseOf(ctx).cid;
   if (!cid) return null;
   try {
-    const store = createStore({ E: null, fetchText: async () => '' }), ss = store.session();
+    const store = appStore(), ss = store.session();
     const p = ss && (await store.projects()).find(x => x.id === ss.project_id);
     return p ? spreadDaysByRevision(store, p.cutoffs) : null;
   } catch { return null; /* no store: no spread days */ }
