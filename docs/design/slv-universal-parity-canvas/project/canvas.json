@@ -1,0 +1,101 @@
+{
+  "version": 3,
+  "title": ".slv Universal Spider-Superset Engine & Global OpenXER Parity",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [
+    {
+      "id": "slv-universal-parity",
+      "title": "Universal .slv & OpenXER Parity (Waves A–D)",
+      "boards": [
+        "Main.dc.html",
+        "Index.dc.html",
+        "SLV-01-interchange-conflict-xlsx.dc.html",
+        "SLV-02-enterprise-dictionaries-f213.dc.html",
+        "SLV-03-eps-multiproject-dualview.dc.html",
+        "SLV-04-benchmark-corpus-f212.dc.html",
+        "SLV-05-universal-mcp-crud-skills-f173.dc.html"
+      ]
+    }
+  ],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1640,
+      "h": 1420,
+      "title": "Main · .slv Universal Engine Cover"
+    },
+    "Index.dc.html": {
+      "x": 1720,
+      "y": 0,
+      "w": 1640,
+      "h": 2200,
+      "title": "Index · 48-Feature Coverage Matrix"
+    },
+    "SLV-01-interchange-conflict-xlsx.dc.html": {
+      "x": 0,
+      "y": 2520,
+      "w": 1640,
+      "h": 2040,
+      "title": "SLV-01 · F12/F16 · Universal .slv Import/Export, Conflict Policy & Multi-Sheet XLSX Diff"
+    },
+    "SLV-02-enterprise-dictionaries-f213.dc.html": {
+      "x": 1720,
+      "y": 2520,
+      "w": 1640,
+      "h": 1960,
+      "title": "SLV-02 · F213 · Enterprise Dictionaries (F213) & Shared Workspace Store"
+    },
+    "SLV-03-eps-multiproject-dualview.dc.html": {
+      "x": 3440,
+      "y": 2520,
+      "w": 1640,
+      "h": 1960,
+      "title": "SLV-03 · F214/P6BP · EPS Hierarchy (F214), Multi-Project Editing & 2nd Editable Activities View"
+    },
+    "SLV-04-benchmark-corpus-f212.dc.html": {
+      "x": 0,
+      "y": 4660,
+      "w": 1640,
+      "h": 1920,
+      "title": "SLV-04 · F212 · Universal Engine Benchmark (F212): 10k/35k Scale & Rust Corpus Parity"
+    },
+    "SLV-05-universal-mcp-crud-skills-f173.dc.html": {
+      "x": 1720,
+      "y": 4660,
+      "w": 1640,
+      "h": 1960,
+      "title": "SLV-05 · F173/F206 · Format-Universal CLI/MCP Full CRUD Parity (F173) & Skills (F206)"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Index.dc.html",
+    "SLV-01-interchange-conflict-xlsx.dc.html",
+    "SLV-02-enterprise-dictionaries-f213.dc.html",
+    "SLV-03-eps-multiproject-dualview.dc.html",
+    "SLV-04-benchmark-corpus-f212.dc.html",
+    "SLV-05-universal-mcp-crud-skills-f173.dc.html"
+  ],
+  "notes": {
+    "n-cover": {
+      "x": 0,
+      "y": -140,
+      "text": "Solvarium .slv Universal Engine & Global OpenXER Parity (Spekin Stage 1 Canvas)",
+      "kind": "title1",
+      "maxW": 1640
+    },
+    "n-boards": {
+      "x": 0,
+      "y": 2400,
+      "text": "Feature Boards SLV-01..SLV-05 (F12/F16, F213, F214/P6BP, F212, F173/F206)",
+      "kind": "title1",
+      "maxW": 2400
+    }
+  },
+  "designSystems": [
+    "app/src/design/b1.css"
+  ]
+}

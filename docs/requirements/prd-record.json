@@ -223,6 +223,9 @@
     "SKL": {
       "prd": "docs/requirements/planlabai.prd.md"
     },
+    "SLV": {
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
     "SM": {
       "prd": "docs/requirements/spider-mode.prd.md"
     },
@@ -9931,6 +9934,342 @@
       "title": "Agent-proposed skills need human approval before they are saved.",
       "status": "done",
       "prd": "docs/requirements/planlabai.prd.md"
+    },
+    {
+      "id": "SLV-01",
+      "area": "SLV",
+      "title": "Canonical .slv (SLV1) ZIP+JSON container and unified Spider-superset SlvProject IR in solvarium-core covering full Spider, P6/OpenXER, MSPDI, JSON, and XLSX sem",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-02",
+      "area": "SLV",
+      "title": "Lossless Source Preservation Envelope (envelope/) inside .slv embedding untouched .sprj tag streams, .xer %T tables, P6/MSPDI XML trees, and JSON extension tabl",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-03",
+      "area": "SLV",
+      "title": "In-place solvarium-sprj lossless .sprj ↔ .slv parser, writer, and round-trip bridge (zero parallel parsers).",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-04",
+      "area": "SLV",
+      "title": "In-place solvarium-xer lossless .xer, P6 .xml (APIBusinessObjects), MSPDI .xml, .mpp probe, and multi-sheet .xlsx ↔ .slv bridges.",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-05",
+      "area": "SLV",
+      "title": "Expose universal .slv codec, foreign import/export, and scheduling doors via solvarium-wasm and app/src/engine/engineApi.js while preserving ?engine=js oracle f",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-06",
+      "area": "SLV",
+      "title": "Wire .slv Open, Save, Import, and Export into File menu, F12 Export, and F16 Import dialogs alongside .sprj, .xer, XML, JSON, and XLSX.",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-07",
+      "area": "SLV",
+      "title": "Explicit import modes (Create New, Replace Existing, Merge/Update) with per-dictionary conflict policy modal (keep / update / copy) across all formats (closes P",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-08",
+      "area": "SLV",
+      "title": "Dedicated transactional File > Undo Last Import menu command restoring pre-import project and workspace dictionary rollback snapshot in one click (closes PXO-04",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-09",
+      "area": "SLV",
+      "title": "Multi-sheet universal / P6 XLSX (TASK, TASKPRED, TASKRSRC, SLV/SPRJ tabs) round-trip workbook with field-by-field diff preview before commit (closes PXO-06).",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-10",
+      "area": "SLV",
+      "title": "Multi-baseline export: native Project + Primary/Secondary/Tertiary baselines in .slv and multi-baseline PROJECT rows in XER, P6 XML, and JSON (closes PXO-09).",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-11",
+      "area": "SLV",
+      "title": "Wire remaining P6 menubar loose ends: View > Progress Line (dxBarButtonProgressLine), View > Lock the Toolbars, File > Refresh Data, and Tools > Summarize.",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-12",
+      "area": "SLV",
+      "title": "Universal format auto-detection and encoding sniff (UTF-8, Windows-1252, Windows-1251, GB18030) across all 7 formats inside solvarium-core/solvarium-xer.",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-13",
+      "area": "SLV",
+      "title": "Register permanent screen F213 (Enterprise Dictionaries) in app/src/workspace/catalog.js and fid-lock.json with floating window, favourite star, and r=F213 URL ",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-14",
+      "area": "SLV",
+      "title": "Enterprise Step Templates dictionary tab in F213 (create, edit, duplicate, delete weighted step templates) persisted in .slv (closes PXO-27).",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-15",
+      "area": "SLV",
+      "title": "Bulk Assign > Steps command applying a Step Template across multiple selected activities in one atomic Undo step (closes PXO-27).",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-16",
+      "area": "SLV",
+      "title": "5-tier effective-dated RSRCRATE & Spider multi-component cost-rate editor (Price/Unit 1..5 / Rate Tables A–E, effective dates, overtime factor) (closes PXO-31).",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-17",
+      "area": "SLV",
+      "title": "Role dictionary & per-resource shift calendar editor integrated with TT_Rsrc resource-dependent scheduling and rate_source (resource/role/override) (closes PXO-",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-18",
+      "area": "SLV",
+      "title": "Hierarchical Cost Accounts (ACCOUNT / Spider Cost Centres) tree editor with parent/child indent/outdent, codes, and budget rollups (closes PXO-34).",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-19",
+      "area": "SLV",
+      "title": "Project-wide Expenses register tab in F213 aggregating all activity expenses by Cost Account, accrual type, and budgeted/actual/remaining cost with inline & bul",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-20",
+      "area": "SLV",
+      "title": "Shared Workspace Enterprise Dictionaries (schema 3 equivalent in .slv workspace store: calendars, resources, roles, codes, UDFs, cost accounts, step templates, ",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-21",
+      "area": "SLV",
+      "title": "Cross-project dictionary usage tracking (\"Where Used\" counts, safe-delete guards) and per-project-to-shared workspace migration tool (closes PXO-08).",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-22",
+      "area": "SLV",
+      "title": "Register permanent screen F214 (EPS & Multi-Project Workspace) in app/src/workspace/catalog.js and fid-lock.json with floating window, favourite star, and r=F21",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-23",
+      "area": "SLV",
+      "title": "EPS hierarchy tree editor (create, rename, reorder, indent/outdent EPS nodes; assign responsible manager & project defaults; move projects across EPS nodes) (cl",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-24",
+      "area": "SLV",
+      "title": "Open and edit multiple projects side-by-side in one unified Activities workspace across heterogeneous formats (.slv, .sprj, .xer, P6 XML, MSPDI XML, JSON) (clos",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-25",
+      "area": "SLV",
+      "title": "Portfolio-level rollups in EPS tree (summarized start/finish, makespan, total float, BAC/BCWS/BCWP/ACWP, DCMA health score) and multi-project F9 schedule run (c",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-26",
+      "area": "SLV",
+      "title": "Independent-layout 2nd editable Activities view with separate column set, filter, group/sort, and zoom synchronized live to the active project model (closes PXO",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-27",
+      "area": "SLV",
+      "title": "Split window horizontal/vertical tab groups allowing side-by-side or stacked editable Activities views without leaving the main workspace (closes PXO-52).",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-28",
+      "area": "SLV",
+      "title": "Bottom-dock Activity Table and Gantt Chart panes inside the P6BP switcher alongside Activity Details, Trace Logic, Usage Profile, and Usage Spreadsheets (closes",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-29",
+      "area": "SLV",
+      "title": "Cross-project external relationship editor & visual external-link badge showing inter-project predecessors/successors across open EPS projects.",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-30",
+      "area": "SLV",
+      "title": "Universal minute-level CPM kernel in solvarium-p6-cpm unifying P6 rules (CAL-1..10, 9 constraints, Actual Dates, EXP-1..2, FEAT-2, TT_LOE/TT_WBS/TT_Rsrc) with S",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-31",
+      "area": "SLV",
+      "title": "Universal resource leveling & scheduling kernel unifying P6 minute-level leveling (LVL-1..6) with Spider RSC / AIRL / RCPSP leveling, multi-resource crews/skill",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-32",
+      "area": "SLV",
+      "title": "Rust Global Change AST evaluator, multi-baseline diff/update core, and 5-tier effective-dated cost/EVM rollup engine inside solvarium-p6-cpm.",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-33",
+      "area": "SLV",
+      "title": "Wire app/scripts/test-p6-golden.mjs onto the Rust solvarium-p6-cpm engine so real P6 corpus parity runs against Rust without JS fallback.",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-34",
+      "area": "SLV",
+      "title": "Multi-format Rust corpus parity suite verifying lossless round-trip and CPM/leveled-XER replay across .slv, .sprj, .xer, P6 .xml, MSPDI .xml, .json, and .xlsx.",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-35",
+      "area": "SLV",
+      "title": "Deterministic 10,000-activity (10k) multi-calendar/multi-resource scale fixture added to F212 Engine Benchmark and npm run bench.",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-36",
+      "area": "SLV",
+      "title": "Deterministic 35,000-activity (35k) enterprise scale fixture added to F212 Engine Benchmark and npm run bench:engine:gate backed by scale_arena.rs CSR arrays.",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-37",
+      "area": "SLV",
+      "title": "Benchmark comparison cards inside F212 (extending PR #73 F212 surface) showing Rust WASM vs JS oracle latency, memory peak, exact-match checksum, and 7-format c",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-38",
+      "area": "SLV",
+      "title": "Automated regression gate in npm run bench:engine:gate failing CI if 10k/35k Rust CPM or .slv round-trip latency regresses beyond threshold or diverges from JS ",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-39",
+      "area": "SLV",
+      "title": "Format-universal solv.changes.apply (solvarium-changes/1) accepting .slv, .sprj, .xer, P6 XML, MSPDI XML, and JSON with atomic commit/rollback, --dry-run, meta ",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-40",
+      "area": "SLV",
+      "title": "Relationship, Activity/Resource/Project/Role Code, Notebook (TASKMEMO), UDF, and Feedback CRUD MCP/CLI tools (solv.relationship., solv.code., solv.notebook., so",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-41",
+      "area": "SLV",
+      "title": "Expense, Risk, Work Products & Documents, and WBS CRUD/EV/Notebook MCP/CLI tools (solv.expense., solv.risk., solv.wpdoc., solv.wbs.).",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-42",
+      "area": "SLV",
+      "title": "Project Register MCP/CLI tools: Issues, Thresholds, monitor_thresholds, Funding Sources, and set_project (solv.issue., solv.threshold., solv.funding., solv.proj",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-43",
+      "area": "SLV",
+      "title": "Full Baseline Lifecycle MCP/CLI tools (solv.baseline.add, convert, copy, delete, restore, revert, assign, update, list).",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-44",
+      "area": "SLV",
+      "title": "Calendar, Resource, Role, 5-Tier Rate, Cost Account, Step Template, and Curve dictionary CRUD MCP/CLI tools (solv.calendar., solv.resource., solv.account., solv",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-45",
+      "area": "SLV",
+      "title": "Cost, Estimation, Float Paths & Lookahead MCP/CLI tools (solv.cost.recalculate, solv.estimate.topdown, solv.schedule.paths, solv.schedule.lookahead).",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-46",
+      "area": "SLV",
+      "title": "Format-universal export/import MCP/CLI tools (solv.export.scurve, solv.export.earnedhours, solv.export.xlsx, solv.import.xlsx, solv.export.pdf, solv.export.slv)",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-47",
+      "area": "SLV",
+      "title": "Clean-room multi-format scheduling skills pack added to F206 covering .slv/.sprj/.xer/XML/MSPDI/XLSX round-trip, multi-baseline EVM, enterprise dictionaries, EP",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
+    },
+    {
+      "id": "SLV-48",
+      "area": "SLV",
+      "title": "Expanded App-to-CLI/MCP coverage gate (test:bridge-catalog) asserting 100% OpenXER COVERAGE.md parity across all formats, Spekin dual review (Spec + Standards),",
+      "status": "planned",
+      "prd": "docs/requirements/slv-universal-parity.prd.md"
     },
     {
       "id": "SM-001",

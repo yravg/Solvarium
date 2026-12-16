@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Index · 48-Feature Coverage Matrix (SLV-01..SLV-48)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#E8EAEE;--panel:#F8F8F8;--card:#F5F5F5;--card-2:#EDEDED;--track:#E5E5E5;
+  --line:#E2E5EC;--line-2:#D3D7E1;--surface:#FFFFFF;
+  --accent:#0A7473;--accent-2:#085F5E;--accent-soft:rgba(10,116,115,.10);--on-accent:#FFFFFF;--accent-ink:#075E5D;
+  --text:#171717;--text-2:#383838;--muted:#525252;--dim:#595959;
+  --navy:#1B2A4A;--navy-2:#283E6B;--yellow:#FFC91B;--amber:#9A5B00;
+  --ok:#166534;--ok-soft:#ECF8F0;--ok-line:#BBE3C8;
+  --warn:#7A4900;--warn-soft:#FDF6E3;--warn-line:#E8C97A;
+  --bad:#B91C1C;--bad-soft:#FDECEC;--bad-line:#F5C2C2;
+  --spot-bg:rgba(255,201,27,.22);
+  --shadow-pill:0 1px 2px rgba(23,27,38,.14);
+  --shadow-win:0 24px 56px -28px rgba(23,27,38,.36);
+  --shadow-note:0 8px 20px -8px rgba(23,27,38,.45);
+  --font-sans:'Inter','Segoe UI',system-ui,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --radius-s:4px;--radius-m:6px;--radius-l:8px;--radius-xl:12px;
+}
+body{margin:0;background:var(--ground)}
+*{box-sizing:border-box}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:default}
+
+.board{width:1640px;padding:44px 56px 52px;background:var(--ground);font-family:var(--font-sans);color:var(--text);font-size:13px;line-height:1.45;display:flex;flex-direction:column;gap:24px;overflow:hidden}
+.hd{display:flex;flex-direction:column;gap:8px}
+.hdt{display:flex;align-items:flex-start;justify-content:space-between;gap:24px}
+.ey{display:flex;align-items:center;gap:10px;font-family:var(--font-mono);font-size:12px;font-weight:600;letter-spacing:.08em;color:var(--muted)}
+.tier{font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.08em;padding:4px 9px;border-radius:99px;background:var(--navy);color:var(--on-accent)}
+.tier.wa{background:var(--navy);color:var(--on-accent)}
+.tier.wb{background:var(--accent);color:var(--on-accent)}
+.tier.wc{background:var(--navy-2);color:var(--on-accent)}
+.tier.wd{background:var(--text-2);color:var(--on-accent)}
+.ttl{margin:0;font-size:34px;line-height:40px;font-weight:600;letter-spacing:-.7px;color:var(--text)}
+.ext{font-size:13.5px;color:var(--muted)}.ext b{color:var(--text);font-weight:600}
+
+.vw{display:inline-flex;padding:3px;border-radius:var(--radius-l);background:var(--card-2);border:1px solid var(--line-2);gap:3px;flex:none}
+.vw button{height:30px;padding:0 13px;border:0;border-radius:var(--radius-m);background:transparent;font-size:12.5px;font-weight:500;color:var(--muted)}
+.vw button[aria-pressed="true"]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--shadow-pill)}
+
+.rw{display:flex;gap:32px;align-items:flex-start}
+.win{width:1108px;flex:none;background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius-xl);box-shadow:var(--shadow-win);overflow:hidden;position:relative;display:flex;flex-direction:column}
+.aside{width:388px;flex:none;display:flex;flex-direction:column;gap:14px}
+
+.ch-top{width:100%;height:34px;object-fit:cover;object-position:left top;display:block;border-bottom:1px solid var(--line)}
+.ch-mid{display:flex;min-height:680px;background:var(--surface);position:relative}
+.ch-rail{width:24px;height:680px;object-fit:cover;object-position:left top;display:block;flex:none;border-right:1px solid var(--line)}
+.ch-rrail{width:34px;height:680px;object-fit:cover;object-position:right top;display:block;flex:none;border-left:1px solid var(--line)}
+.ch-status{width:100%;height:22px;object-fit:cover;object-position:left bottom;display:block;border-top:1px solid var(--line)}
+.ch-body{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--panel);overflow:hidden}
+.before-wrap{width:100%;background:var(--surface);display:flex;flex-direction:column}
+.before-shot{width:100%;height:auto;display:block}
+.before-cap{padding:10px 14px;background:var(--card);border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+
+.p6-bar{display:flex;align-items:center;gap:12px;padding:0 12px;height:28px;background:var(--surface);border-bottom:1px solid var(--line);font-size:12px;color:var(--text-2)}
+.p6-bar .act{color:var(--accent-ink);font-weight:600;border-bottom:2px solid var(--accent);padding:5px 2px}
+.p6-bar .r{margin-left:auto;font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+.w-hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--line);gap:10px}
+.w-ttl{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--text)}
+.w-code{font-family:var(--font-mono);font-size:12px;font-weight:700;padding:2px 6px;border-radius:var(--radius-s);background:var(--accent-soft);color:var(--accent-ink)}
+.w-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+
+.btn{height:28px;padding:0 10px;border:1px solid var(--line-2);border-radius:var(--radius-m);background:var(--surface);color:var(--text);font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.btn.pri{background:var(--accent);border-color:var(--accent-2);color:var(--on-accent);font-weight:600}
+.btn.warn{background:var(--warn-soft);border-color:var(--warn-line);color:var(--warn);font-weight:600}
+.pill{display:inline-flex;align-items:center;padding:2px 7px;border-radius:99px;font-family:var(--font-mono);font-size:12px;font-weight:600}
+.pill.ok{background:var(--ok-soft);color:var(--ok);border:1px solid var(--ok-line)}
+.pill.warn{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn-line)}
+.pill.bad{background:var(--bad-soft);color:var(--bad);border:1px solid var(--bad-line)}
+.pill.acc{background:var(--accent-soft);color:var(--accent-ink)}
+
+.pad{padding:12px 14px;display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-l);padding:11px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.ptitle{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;justify-content:space-between}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-l);padding:9px 11px;display:flex;flex-direction:column;gap:2px}
+.kpi span{font-size:12px;color:var(--muted)}
+.kpi b{font-size:17px;line-height:22px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text)}
+.kpi small{font-size:12px;color:var(--accent-ink)}
+
+.tbl{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+.tbl th{text-align:left;padding:6px 8px;background:var(--card);border-bottom:1px solid var(--line-2);font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbl td{padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.tbl tr.hi td{background:var(--accent-soft)}
+.mono{font-family:var(--font-mono);font-size:12px}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding:0 14px;background:var(--card)}
+.tab{padding:7px 12px;font-size:12px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent}
+.tab.act{color:var(--accent-ink);font-weight:600;border-bottom-color:var(--accent);background:var(--surface)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-xl);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.lbl{font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.must{margin:0;padding-left:17px;display:flex;flex-direction:column;gap:5px;font-size:12.5px;line-height:17px}
+.motion{display:flex;flex-direction:column;gap:6px;font-size:12px;line-height:16px}
+.motion .m{display:flex;gap:8px}.motion .m span:first-child{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--navy-2);white-space:nowrap}
+.st{display:flex;flex-direction:column;gap:3px;border-top:1px solid var(--line);padding-top:7px}
+.sti{display:flex;align-items:center;gap:6px}
+.sid{font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text)}
+.src{font-family:var(--font-mono);font-size:12px;font-weight:600;padding:2px 6px;border-radius:4px;background:var(--card-2);color:var(--muted)}
+.stat{margin-left:auto;font-family:var(--font-mono);font-size:12px;font-weight:700;padding:2px 7px;border-radius:99px}
+.stat.built{background:var(--ok-soft);color:var(--ok)}
+.stat.partial{background:var(--warn-soft);color:var(--warn)}
+.stat.new{background:var(--navy);color:var(--on-accent)}
+.stt{font-size:12px;line-height:16px;color:var(--text)}
+.tkt{font-size:12px;line-height:16px;color:var(--muted);display:flex;flex-direction:column;gap:2px;margin-top:2px}
+.tkt b{color:var(--text);font-weight:600}
+.gap{font-size:12px;line-height:16px;color:var(--warn)}.gap b{color:var(--warn);font-weight:700}
+.where{display:flex;flex-direction:column;gap:5px;font-size:12px;line-height:16px}
+.states{margin:0;padding-left:17px;display:flex;flex-direction:column;gap:5px;font-size:12px;line-height:16px}
+
+.new{outline:2px solid var(--yellow);outline-offset:2px;border-radius:var(--radius-l);position:relative}
+.newtag{position:absolute;top:-11px;left:8px;background:var(--yellow);color:var(--navy);font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.04em;padding:1px 6px;border-radius:99px;z-index:2;white-space:nowrap}
+.part{outline:2px dashed var(--amber);outline-offset:2px;border-radius:var(--radius-l);position:relative}
+.parttag{position:absolute;top:-11px;left:8px;background:var(--warn-soft);color:var(--warn);border:1px solid var(--amber);font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.04em;padding:1px 6px;border-radius:99px;z-index:2;white-space:nowrap}
+.note{position:relative;max-width:300px;background:var(--navy);color:var(--on-accent);font-size:12px;line-height:16px;padding:7px 10px;border-radius:var(--radius-l);box-shadow:var(--shadow-note);z-index:3}
+.note b{color:var(--yellow);font-weight:600}
+.note.pn{border-left:4px solid var(--yellow)}
+.notes-bar{display:flex;flex-wrap:wrap;gap:10px;padding:10px 14px;background:var(--card);border-top:1px solid var(--line)}
+
+.cover-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.tier-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-xl);padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.tier-card h2{margin:0;font-size:16px;font-weight:600;color:var(--text)}
+.tier-card a{color:var(--accent-ink);text-decoration:none;font-weight:500}
+.tier-card a:hover{text-decoration:underline}
+.board-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:12.5px}
+.muted-desc{font-size:12.5px;color:var(--muted)}
+.legend-row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding-top:6px}
+.legend-box{padding:10px 12px;background:var(--panel)}
+</style>
+</helmet>
+<div class="board" data-screen="INDEX">
+  <div class="hd">
+    <div class="ey"><span class="tier wa">COVERAGE MATRIX</span><span>SLV-01 .. SLV-48 · 48 REQUIREMENTS · 5 BOARDS</span></div>
+    <h1 class="ttl">Feature-ID-to-Board Coverage Matrix (100% Mapped)</h1>
+    <div class="ext"><b>Back to Cover:</b> <a href="Main.dc.html">Main.dc.html</a> &#160;·&#160; <b>PRD Source:</b> docs/requirements/slv-universal-parity.prd.md &#160;·&#160; <b>Counts:</b> 33 New · 15 Partial</div>
+  </div>
+  <div class="panel">
+    <table class="tbl">
+      <thead><tr><th style="width:76px">ID</th><th style="width:82px">Wave</th><th style="width:96px">Screen</th><th style="width:120px">Board</th><th style="width:82px">Status</th><th>Requirement Summary</th></tr></thead>
+      <tbody>
+        <tr><td class="mono"><b>SLV01</b></td><td class="mono">Wave A</td><td class="mono">F12/F16</td><td><a href="SLV-01-interchange-conflict-xlsx.dc.html">SLV-01</a></td><td><span class="stat new">New</span></td><td>Canonical .slv (SLV1) ZIP+JSON container &amp; Spider-superset IR in solvarium-core.</td></tr><tr><td class="mono"><b>SLV02</b></td><td class="mono">Wave A</td><td class="mono">F12/F16</td><td><a href="SLV-01-interchange-conflict-xlsx.dc.html">SLV-01</a></td><td><span class="stat new">New</span></td><td>Lossless Source Preservation Envelope (envelope/) preserving untouched foreign payloads.</td></tr><tr><td class="mono"><b>SLV03</b></td><td class="mono">Wave A</td><td class="mono">F12/F16</td><td><a href="SLV-01-interchange-conflict-xlsx.dc.html">SLV-01</a></td><td><span class="stat new">New</span></td><td>In-place solvarium-sprj lossless .sprj &lt;-&gt; .slv parser &amp; writer bridge.</td></tr><tr><td class="mono"><b>SLV04</b></td><td class="mono">Wave A</td><td class="mono">F12/F16</td><td><a href="SLV-01-interchange-conflict-xlsx.dc.html">SLV-01</a></td><td><span class="stat new">New</span></td><td>In-place solvarium-xer .xer / P6 XML / MSPDI XML / .mpp probe / XLSX &lt;-&gt; .slv bridges.</td></tr><tr><td class="mono"><b>SLV05</b></td><td class="mono">Wave A</td><td class="mono">F12/F16</td><td><a href="SLV-01-interchange-conflict-xlsx.dc.html">SLV-01</a></td><td><span class="stat new">New</span></td><td>solvarium-wasm + engineApi.js universal .slv door keeping ?engine=js fallback.</td></tr><tr><td class="mono"><b>SLV06</b></td><td class="mono">Wave B</td><td class="mono">F12/F16</td><td><a href="SLV-01-interchange-conflict-xlsx.dc.html">SLV-01</a></td><td><span class="stat new">New</span></td><td>Wire .slv Open/Save/Import/Export into File menu, F12, and F16.</td></tr><tr><td class="mono"><b>SLV07</b></td><td class="mono">Wave B</td><td class="mono">F12/F16</td><td><a href="SLV-01-interchange-conflict-xlsx.dc.html">SLV-01</a></td><td><span class="stat partial">Partial</span></td><td>Explicit Create New / Replace / Merge import modes with per-dictionary keep/update/copy policy (PXO-03).</td></tr><tr><td class="mono"><b>SLV08</b></td><td class="mono">Wave B</td><td class="mono">F12/F16</td><td><a href="SLV-01-interchange-conflict-xlsx.dc.html">SLV-01</a></td><td><span class="stat partial">Partial</span></td><td>Dedicated transactional File &gt; Undo Last Import rollback command (PXO-04).</td></tr><tr><td class="mono"><b>SLV09</b></td><td class="mono">Wave B</td><td class="mono">F12/F16</td><td><a href="SLV-01-interchange-conflict-xlsx.dc.html">SLV-01</a></td><td><span class="stat partial">Partial</span></td><td>Multi-sheet universal/P6 XLSX (TASK/TASKPRED/TASKRSRC/SLV) round-trip with field-diff preview (PXO-06).</td></tr><tr><td class="mono"><b>SLV10</b></td><td class="mono">Wave B</td><td class="mono">F12/F16</td><td><a href="SLV-01-interchange-conflict-xlsx.dc.html">SLV-01</a></td><td><span class="stat partial">Partial</span></td><td>Multi-baseline export in .slv and multi-baseline PROJECT rows in XER/XML/JSON (PXO-09).</td></tr><tr><td class="mono"><b>SLV11</b></td><td class="mono">Wave B</td><td class="mono">F12/F16</td><td><a href="SLV-01-interchange-conflict-xlsx.dc.html">SLV-01</a></td><td><span class="stat partial">Partial</span></td><td>Wire remaining P6 menubar loose ends (Progress Line, Lock Toolbars, Refresh Data, Summarize).</td></tr><tr><td class="mono"><b>SLV12</b></td><td class="mono">Wave A</td><td class="mono">F12/F16</td><td><a href="SLV-01-interchange-conflict-xlsx.dc.html">SLV-01</a></td><td><span class="stat new">New</span></td><td>Universal format auto-detection and encoding sniff (UTF-8, Win-1252/1251, GB18030).</td></tr><tr><td class="mono"><b>SLV13</b></td><td class="mono">Wave B</td><td class="mono">F213</td><td><a href="SLV-02-enterprise-dictionaries-f213.dc.html">SLV-02</a></td><td><span class="stat new">New</span></td><td>Register permanent screen F213 (Enterprise Dictionaries) with floating window, star, and r=F213.</td></tr><tr><td class="mono"><b>SLV14</b></td><td class="mono">Wave B</td><td class="mono">F213</td><td><a href="SLV-02-enterprise-dictionaries-f213.dc.html">SLV-02</a></td><td><span class="stat partial">Partial</span></td><td>Enterprise Step Templates dictionary in F213 persisted in .slv (PXO-27).</td></tr><tr><td class="mono"><b>SLV15</b></td><td class="mono">Wave B</td><td class="mono">F213</td><td><a href="SLV-02-enterprise-dictionaries-f213.dc.html">SLV-02</a></td><td><span class="stat partial">Partial</span></td><td>Bulk Assign &gt; Steps applying a Step Template to multiple selected activities (PXO-27).</td></tr><tr><td class="mono"><b>SLV16</b></td><td class="mono">Wave B</td><td class="mono">F213</td><td><a href="SLV-02-enterprise-dictionaries-f213.dc.html">SLV-02</a></td><td><span class="stat partial">Partial</span></td><td>5-tier effective-dated RSRCRATE &amp; Spider multi-component cost-rate editor (PXO-31).</td></tr><tr><td class="mono"><b>SLV17</b></td><td class="mono">Wave B</td><td class="mono">F213</td><td><a href="SLV-02-enterprise-dictionaries-f213.dc.html">SLV-02</a></td><td><span class="stat partial">Partial</span></td><td>Role dictionary &amp; per-resource shift calendar editor wired to TT_Rsrc (PXO-31).</td></tr><tr><td class="mono"><b>SLV18</b></td><td class="mono">Wave B</td><td class="mono">F213</td><td><a href="SLV-02-enterprise-dictionaries-f213.dc.html">SLV-02</a></td><td><span class="stat partial">Partial</span></td><td>Hierarchical Cost Accounts (ACCOUNT / Spider Cost Centres) tree editor (PXO-34).</td></tr><tr><td class="mono"><b>SLV19</b></td><td class="mono">Wave B</td><td class="mono">F213</td><td><a href="SLV-02-enterprise-dictionaries-f213.dc.html">SLV-02</a></td><td><span class="stat new">New</span></td><td>Project-wide Expenses register aggregating activity expenses across cost accounts (PXO-34).</td></tr><tr><td class="mono"><b>SLV20</b></td><td class="mono">Wave C</td><td class="mono">F213</td><td><a href="SLV-02-enterprise-dictionaries-f213.dc.html">SLV-02</a></td><td><span class="stat new">New</span></td><td>Shared Workspace Enterprise Dictionaries (schema 3 equivalent in .slv store, closes PXO-08).</td></tr><tr><td class="mono"><b>SLV21</b></td><td class="mono">Wave C</td><td class="mono">F213</td><td><a href="SLV-02-enterprise-dictionaries-f213.dc.html">SLV-02</a></td><td><span class="stat new">New</span></td><td>Cross-project Where-Used usage index, safe-delete guards, and local-to-shared migration (PXO-08).</td></tr><tr><td class="mono"><b>SLV22</b></td><td class="mono">Wave C</td><td class="mono">F214/P6BP</td><td><a href="SLV-03-eps-multiproject-dualview.dc.html">SLV-03</a></td><td><span class="stat new">New</span></td><td>Register permanent screen F214 (EPS &amp; Multi-Project Workspace) with floating window, star, and r=F214.</td></tr><tr><td class="mono"><b>SLV23</b></td><td class="mono">Wave C</td><td class="mono">F214/P6BP</td><td><a href="SLV-03-eps-multiproject-dualview.dc.html">SLV-03</a></td><td><span class="stat new">New</span></td><td>EPS hierarchy tree editor (create, rename, reorder, indent/outdent nodes, move projects) (PXO-59).</td></tr><tr><td class="mono"><b>SLV24</b></td><td class="mono">Wave C</td><td class="mono">F214/P6BP</td><td><a href="SLV-03-eps-multiproject-dualview.dc.html">SLV-03</a></td><td><span class="stat new">New</span></td><td>Multi-project open &amp; side-by-side editable Activities across .slv/.sprj/.xer/XML/MSPDI/JSON (PXO-59).</td></tr><tr><td class="mono"><b>SLV25</b></td><td class="mono">Wave C</td><td class="mono">F214/P6BP</td><td><a href="SLV-03-eps-multiproject-dualview.dc.html">SLV-03</a></td><td><span class="stat new">New</span></td><td>Portfolio-level EPS rollups (dates, float, EVM, DCMA) and multi-project F9 schedule run (PXO-59).</td></tr><tr><td class="mono"><b>SLV26</b></td><td class="mono">Wave B</td><td class="mono">F214/P6BP</td><td><a href="SLV-03-eps-multiproject-dualview.dc.html">SLV-03</a></td><td><span class="stat partial">Partial</span></td><td>Independent-layout 2nd editable Activities view synchronized live to active project (PXO-52).</td></tr><tr><td class="mono"><b>SLV27</b></td><td class="mono">Wave B</td><td class="mono">F214/P6BP</td><td><a href="SLV-03-eps-multiproject-dualview.dc.html">SLV-03</a></td><td><span class="stat partial">Partial</span></td><td>Horizontal/vertical split window tab groups for side-by-side or stacked Activities views (PXO-52).</td></tr><tr><td class="mono"><b>SLV28</b></td><td class="mono">Wave B</td><td class="mono">F214/P6BP</td><td><a href="SLV-03-eps-multiproject-dualview.dc.html">SLV-03</a></td><td><span class="stat new">New</span></td><td>Bottom-dock Activity Table and Gantt Chart panes in P6BP switcher (PXO-52).</td></tr><tr><td class="mono"><b>SLV29</b></td><td class="mono">Wave C</td><td class="mono">F214/P6BP</td><td><a href="SLV-03-eps-multiproject-dualview.dc.html">SLV-03</a></td><td><span class="stat new">New</span></td><td>Cross-project external relationship editor &amp; visual external-link badge across EPS projects.</td></tr><tr><td class="mono"><b>SLV30</b></td><td class="mono">Wave A</td><td class="mono">F212</td><td><a href="SLV-04-benchmark-corpus-f212.dc.html">SLV-04</a></td><td><span class="stat new">New</span></td><td>Universal minute-level CPM kernel unifying P6 rules with Spider Productivity/Hammock/Switch/Trigger/volume lags/ALAP/splits.</td></tr><tr><td class="mono"><b>SLV31</b></td><td class="mono">Wave A</td><td class="mono">F212</td><td><a href="SLV-04-benchmark-corpus-f212.dc.html">SLV-04</a></td><td><span class="stat new">New</span></td><td>Universal resource leveling kernel unifying P6 leveling (LVL-1..6) with Spider RSC/AIRL/RCPSP and 21-pt curves.</td></tr><tr><td class="mono"><b>SLV32</b></td><td class="mono">Wave A</td><td class="mono">F212</td><td><a href="SLV-04-benchmark-corpus-f212.dc.html">SLV-04</a></td><td><span class="stat new">New</span></td><td>Rust Global Change AST evaluator, multi-baseline diff/update, and 5-tier effective-dated cost/EVM rollup.</td></tr><tr><td class="mono"><b>SLV33</b></td><td class="mono">Wave A</td><td class="mono">F212</td><td><a href="SLV-04-benchmark-corpus-f212.dc.html">SLV-04</a></td><td><span class="stat partial">Partial</span></td><td>Wire app/scripts/test-p6-golden.mjs onto Rust solvarium-p6-cpm engine.</td></tr><tr><td class="mono"><b>SLV34</b></td><td class="mono">Wave A</td><td class="mono">F212</td><td><a href="SLV-04-benchmark-corpus-f212.dc.html">SLV-04</a></td><td><span class="stat new">New</span></td><td>Multi-format Rust corpus parity suite across .slv, .sprj, .xer, P6 XML, MSPDI XML, JSON, XLSX + leveled-XER replay.</td></tr><tr><td class="mono"><b>SLV35</b></td><td class="mono">Wave A</td><td class="mono">F212</td><td><a href="SLV-04-benchmark-corpus-f212.dc.html">SLV-04</a></td><td><span class="stat new">New</span></td><td>Deterministic 10k-activity multi-calendar/multi-resource scale fixture in F212 and npm run bench.</td></tr><tr><td class="mono"><b>SLV36</b></td><td class="mono">Wave A</td><td class="mono">F212</td><td><a href="SLV-04-benchmark-corpus-f212.dc.html">SLV-04</a></td><td><span class="stat new">New</span></td><td>Deterministic 35k-activity enterprise scale fixture backed by scale_arena.rs CSR flat arrays.</td></tr><tr><td class="mono"><b>SLV37</b></td><td class="mono">Wave A</td><td class="mono">F212</td><td><a href="SLV-04-benchmark-corpus-f212.dc.html">SLV-04</a></td><td><span class="stat new">New</span></td><td>Benchmark comparison cards in F212 (extending PR #73 F212) showing Rust vs JS timing, memory, checksum, and corpus badges.</td></tr><tr><td class="mono"><b>SLV38</b></td><td class="mono">Wave A</td><td class="mono">F212</td><td><a href="SLV-04-benchmark-corpus-f212.dc.html">SLV-04</a></td><td><span class="stat new">New</span></td><td>CI regression gate in npm run bench:engine:gate enforcing 10k/35k latency and exact parity.</td></tr><tr><td class="mono"><b>SLV39</b></td><td class="mono">Wave D</td><td class="mono">F173/F206</td><td><a href="SLV-05-universal-mcp-crud-skills-f173.dc.html">SLV-05</a></td><td><span class="stat partial">Partial</span></td><td>Format-universal solv.changes.apply (solvarium-changes/1) across .slv/.sprj/.xer/XML/MSPDI/JSON.</td></tr><tr><td class="mono"><b>SLV40</b></td><td class="mono">Wave D</td><td class="mono">F173/F206</td><td><a href="SLV-05-universal-mcp-crud-skills-f173.dc.html">SLV-05</a></td><td><span class="stat new">New</span></td><td>Relationship, Code, Notebook (TASKMEMO), UDF, and Feedback CRUD MCP/CLI tools.</td></tr><tr><td class="mono"><b>SLV41</b></td><td class="mono">Wave D</td><td class="mono">F173/F206</td><td><a href="SLV-05-universal-mcp-crud-skills-f173.dc.html">SLV-05</a></td><td><span class="stat new">New</span></td><td>Expense, Risk, Work Products &amp; Documents, and WBS CRUD/EV/Notebook MCP/CLI tools.</td></tr><tr><td class="mono"><b>SLV42</b></td><td class="mono">Wave D</td><td class="mono">F173/F206</td><td><a href="SLV-05-universal-mcp-crud-skills-f173.dc.html">SLV-05</a></td><td><span class="stat new">New</span></td><td>Project Register tools: Issues, Thresholds, monitor_thresholds, Funding Sources, and set_project.</td></tr><tr><td class="mono"><b>SLV43</b></td><td class="mono">Wave D</td><td class="mono">F173/F206</td><td><a href="SLV-05-universal-mcp-crud-skills-f173.dc.html">SLV-05</a></td><td><span class="stat partial">Partial</span></td><td>Full Baseline Lifecycle MCP/CLI tools (add, convert, copy, delete, restore, revert, assign, update, list).</td></tr><tr><td class="mono"><b>SLV44</b></td><td class="mono">Wave D</td><td class="mono">F173/F206</td><td><a href="SLV-05-universal-mcp-crud-skills-f173.dc.html">SLV-05</a></td><td><span class="stat new">New</span></td><td>Calendar, Resource, Role, 5-Tier Rate, Cost Account, Step Template, and Curve dictionary CRUD tools.</td></tr><tr><td class="mono"><b>SLV45</b></td><td class="mono">Wave D</td><td class="mono">F173/F206</td><td><a href="SLV-05-universal-mcp-crud-skills-f173.dc.html">SLV-05</a></td><td><span class="stat new">New</span></td><td>Cost, Estimation, Float Paths &amp; Lookahead tools (recalculate_costs, top_down_estimate, paths, lookahead).</td></tr><tr><td class="mono"><b>SLV46</b></td><td class="mono">Wave D</td><td class="mono">F173/F206</td><td><a href="SLV-05-universal-mcp-crud-skills-f173.dc.html">SLV-05</a></td><td><span class="stat new">New</span></td><td>Format-universal export/import MCP/CLI tools (scurve, earnedhours, xlsx, import-xlsx, pdf, slv).</td></tr><tr><td class="mono"><b>SLV47</b></td><td class="mono">Wave D</td><td class="mono">F173/F206</td><td><a href="SLV-05-universal-mcp-crud-skills-f173.dc.html">SLV-05</a></td><td><span class="stat new">New</span></td><td>Clean-room multi-format scheduling skills pack added to F206.</td></tr><tr><td class="mono"><b>SLV48</b></td><td class="mono">Wave D</td><td class="mono">F173/F206</td><td><a href="SLV-05-universal-mcp-crud-skills-f173.dc.html">SLV-05</a></td><td><span class="stat new">New</span></td><td>100% App-to-CLI/MCP coverage gate, Spekin dual review (Spec + Standards), and Tailscale live Aside verification.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":2200}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

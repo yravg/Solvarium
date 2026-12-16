@@ -32,6 +32,8 @@ Cursor, Claude Code and Hermes bots edit this repo at the same time. Before edit
 
 OpenXER P6 parity (PRs `#46`–`#52` merged to `main`): Rust minute-level P6 CPM/leveling/lossless XER (`engine-rs/`), permanent screens `F209` (Baselines Manager), `F210` (Curves & Financial Periods), `F211` (Global Change), docked `P6BP` Trace Logic / Usage Profile / Usage Spreadsheet panes, `F24`/`F85`/`F47` P6 upgrades, and 21 P6 CRUD/changeset/playbook MCP/CLI tools (`F173`); 58/68 `PXO` rows `done`, 8 `partial`, 2 `deferred` (`PXO-08`/`PXO-59`, Decision D5); read `docs/requirements/openxer-p6-parity.prd.md` and `docs/roadmap/openxer-p6-parity.md`.
 
+`.slv` Universal Spider-Superset Engine & Global OpenXER Parity (Spekin Stage 1 spec + canvas complete; Build Waves A–D planned; `F212` reserved for PR `#73`, new permanent screens `F213` Enterprise Dictionaries & `F214` EPS/Multi-Project): read `docs/handoff/slv-universal-parity.md` (continue prompt at the top), `docs/architecture/slv-universal-engine.md`, `docs/requirements/slv-universal-parity.prd.md` (`SLV-01`..`SLV-48`), and `docs/design/slv-universal-parity-canvas/project/Main.dc.html`.
+
 Aside write defects (13 Dec 2026 live write test: LD milestone / Setup save, stale Data grid, rename lost, Forensic compare, level notice, save status): branch `fix/aside-write-defects`, local commits only, not pushed; read `docs/handoff/aside-write-defects.md` (continue prompt at the top).
 
 Simple mode (board E stage 1 + 2, Pipeline F207, Now vs Levelled F208): merged to main as bfa14159f (PR #38); production deploy blocked by the private yravg-extensions dependency, read `docs/handoff/simple-mode.md`.
