@@ -353,6 +353,27 @@ export const engineApi = {
       return fall(`wasm error: ${e.message || e}`);
     }
   },
+  p6Level(input, jsSolve) {
+    const fall = (why) => {
+      this.lastEngine = 'js';
+      this.lastFallbackReason = why;
+      return jsSolve(input);
+    };
+    if (!this.enabled()) return fall('wasm engine disabled by flag');
+    if (!wasm || typeof wasm.level_p6_resources !== 'function') {
+      this.load();
+      return fall(loadError ? `wasm load failed: ${loadError}` : 'wasm still loading');
+    }
+    try {
+      const out = JSON.parse(wasm.level_p6_resources(JSON.stringify(input)));
+      if (!out || out.unsupported) return fall((out && out.error) || 'wasm p6 level declined');
+      this.lastEngine = 'wasm';
+      this.lastFallbackReason = null;
+      return out;
+    } catch (e) {
+      return fall(`wasm error: ${e.message || e}`);
+    }
+  },
 };
 
 // the JS fast optimizer's surface over a SearchRun; best.res / cur.res are airl(project, order) (= its buildRes), once per step

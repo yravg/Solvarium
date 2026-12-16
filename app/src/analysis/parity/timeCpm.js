@@ -179,7 +179,7 @@ export function solveTimeCpm(net, over = {}) {
   }
   const n = tasks.length, dd = net.dataDate;
   const durOf = over.dur ? (i) => (i in over.dur ? over.dur[i] : tasks[i].dur) : (i) => tasks[i].dur;
-  const calOf = (i) => cals[tasks[i].cal];
+  const calOf = (i) => cals[(tasks[i].type === 'rsrc' && tasks[i].rsrcCal != null) ? tasks[i].rsrcCal : tasks[i].cal];
   const lagCal = (pi, si) => o.lagCal === 'rcal_Successor' ? calOf(si) : o.lagCal === 'rcal_24hr' ? cals[o.cal24] || calOf(si)
     : o.lagCal === 'rcal_Project' ? cals[o.projCal] || calOf(pi) : calOf(pi);
   const extStart = o.outer === 'SD_Start' || o.outer === 'SD_Both', extFinish = o.outer === 'SD_Finish' || o.outer === 'SD_Both';
@@ -615,6 +615,159 @@ export function multipleFloatPaths(net, res, opts = {}) {
   return paths;
 }
 
+export function spreadAssignment(cal, start, finish, totalUnits, curvePoints) {
+  if (!(totalUnits > 0) || finish <= start) return [];
+  const u0 = cal.idx(start), u1 = cal.idx(finish), span = u1 - u0;
+  if (span <= 0) return [{ from: start, to: finish, units: totalUnits }];
+  const pts = Array.isArray(curvePoints) && curvePoints.length === 21 ? curvePoints : null;
+  const weights = new Array(20);
+  let wsum = 0;
+  for (let k = 0; k < 20; k++) { const w = pts ? Math.max(0, Number(pts[k + 1]) || 0) : 5; weights[k] = w; wsum += w; }
+  if (wsum <= 0) { weights.fill(5); wsum = 100; }
+  const out = [];
+  let prevU = u0, alloc = 0;
+  for (let k = 0; k < 20; k++) {
+    const nextU = k === 19 ? u1 : u0 + Math.floor((span * (k + 1)) / 20);
+    const bFrom = k === 0 ? start : cal.startAt(prevU);
+    const bTo = k === 19 ? finish : cal.finishAt(nextU);
+    const units = k === 19 ? Math.max(0, totalUnits - alloc) : totalUnits * (weights[k] / wsum);
+    alloc += units;
+    if (bTo > bFrom && units > 0) out.push({ from: bFrom, to: bTo, units });
+    prevU = nextU;
+  }
+  return out;
+}
+
+function firstConflictEnd(bookings, from, to, rate, limit) {
+  if (to <= from || rate <= 0 || rate > limit + 1e-9) return null;
+  const ev = [];
+  for (const b of bookings) {
+    const a = Math.max(b.from, from), z = Math.min(b.to, to);
+    if (z > a) { ev.push([a, b.rate]); ev.push([z, -b.rate]); }
+  }
+  if (!ev.length) return null;
+  ev.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+  let cur = 0;
+  for (let i = 0; i < ev.length;) {
+    const t = ev[i][0];
+    while (i < ev.length && ev[i][0] === t) { cur += ev[i][1]; i++; }
+    if (cur + rate > limit + 1e-9) {
+      let nextT = null;
+      for (const b of bookings) if (b.from <= t && b.to > t) nextT = nextT == null ? b.to : Math.min(nextT, b.to);
+      return nextT ?? to;
+    }
+  }
+  return null;
+}
+
+export function levelP6Resources(net, resources = [], curves = [], assignments = [], levelOptions = {}) {
+  const tasks = (net.tasks || []).map(t => ({ ...t })), links = net.links || [], n = tasks.length, dd = net.dataDate || 0;
+  for (const a of assignments) {
+    if (a.task < n && a.resource < resources.length && tasks[a.task].type === 'rsrc' && tasks[a.task].rsrcCal == null) {
+      tasks[a.task].rsrcCal = resources[a.resource].cal;
+    }
+  }
+  const cpm = solveTimeCpm({ ...net, tasks });
+  if (!cpm.ok) return { ok: false, error: cpm.error, cpm, leveledES: [], leveledEF: [], leveledFinish: null, log: [], overloads: [], spreads: [] };
+  const calOf = (i) => net.cals[(tasks[i].type === 'rsrc' && tasks[i].rsrcCal != null) ? tasks[i].rsrcCal : tasks[i].cal];
+  const taskAsgns = Array.from({ length: n }, () => []);
+  assignments.forEach((a, ai) => { if (a.task < n && a.resource < resources.length) taskAsgns[a.task].push(ai); });
+  const toLevel = levelOptions.resourcesToLevel && levelOptions.resourcesToLevel.length ? new Set(levelOptions.resourcesToLevel) : null;
+  const maxPct = Math.max(0, Number(levelOptions.maxOverAllocPct) || 0);
+  const limitOf = (ri) => Math.max(0, Number(resources[ri]?.maxUnitsPerHour ?? 1)) * (1 + maxPct / 100);
+  const crit = levelOptions.sortCriteria && levelOptions.sortCriteria.length ? levelOptions.sortCriteria : [['TotalFloat', 'Asc'], ['EarlyStart', 'Asc'], ['Priority', 'Asc'], ['ActivityId', 'Asc']];
+  const cmp = (a, b) => {
+    for (const [f, dir] of crit) {
+      const va = f === 'TotalFloat' ? (cpm.TF[a] ?? 1e15) : f === 'EarlyStart' ? (cpm.ES[a] ?? 1e15) : f === 'LateStart' ? (cpm.LS[a] ?? 1e15) : f === 'Priority' ? (tasks[a].priority ?? 3) : f === 'FreeFloat' ? (cpm.FF[a] ?? 1e15) : f === 'OriginalDuration' ? (tasks[a].dur ?? 0) : String(tasks[a].code ?? a);
+      const vb = f === 'TotalFloat' ? (cpm.TF[b] ?? 1e15) : f === 'EarlyStart' ? (cpm.ES[b] ?? 1e15) : f === 'LateStart' ? (cpm.LS[b] ?? 1e15) : f === 'Priority' ? (tasks[b].priority ?? 3) : f === 'FreeFloat' ? (cpm.FF[b] ?? 1e15) : f === 'OriginalDuration' ? (tasks[b].dur ?? 0) : String(tasks[b].code ?? b);
+      const d = typeof va === 'string' ? va.localeCompare(vb) : va - vb;
+      if (d !== 0) return dir === 'Desc' ? -d : d;
+    }
+    return a - b;
+  };
+  const isLoe = (i) => tasks[i].type === 'loe' || tasks[i].type === 'wbs';
+  const indeg = new Int32Array(n), preds = Array.from({ length: n }, () => []), succs = Array.from({ length: n }, () => []);
+  for (const l of links) if (l.from < n && l.to < n && !isLoe(l.from) && !isLoe(l.to)) { preds[l.to].push(l); succs[l.from].push(l.to); indeg[l.to]++; }
+  const leveledES = cpm.ES.slice(), leveledEF = cpm.EF.slice(), bookings = resources.map(() => []), log = [], done = new Uint8Array(n);
+  const ready = [];
+  for (let i = 0; i < n; i++) if (!isLoe(i) && !indeg[i]) ready.push(i);
+  while (ready.length) {
+    ready.sort(cmp);
+    const i = ready.shift();
+    if (done[i]) continue;
+    done[i] = 1;
+    const t = tasks[i], c = calOf(i), d = t.status === 'Complete' ? 0 : cpm.effectiveDur[i];
+    if (t.status !== 'Complete') {
+      const baseES = t.status === 'Active' ? (cpm.RS[i] ?? cpm.ES[i] ?? dd) : (cpm.ES[i] ?? dd);
+      let minS = baseES;
+      for (const l of preds[i]) {
+        const anchor = l.type === 'SS' || l.type === 'SF' ? (leveledES[l.from] ?? dd) : (leveledEF[l.from] ?? dd);
+        const shifted = l.lag ? calOf(l.from).add(anchor, l.lag, l.lag < 0) : anchor;
+        const cand = l.type === 'FS' || l.type === 'SS' ? c.snapStart(shifted) : c.startAt(Math.max(0, c.idx(c.snapFinish(shifted)) - d));
+        if (cand > minS) minS = cand;
+      }
+      const ceil = levelOptions.withinTotalFloat ? cpm.LS[i] : null;
+      let curS = minS, curF = d > 0 ? c.add(curS, d, false) : c.snapFinish(curS), capped = false;
+      const blockers = [];
+      if (taskAsgns[i].length && d > 0) {
+        for (let it = 0; it < 2048; it++) {
+          let jump = null;
+          for (const ai of taskAsgns[i]) {
+            const asgn = assignments[ai], ri = asgn.resource;
+            if (toLevel && !toLevel.has(ri)) continue;
+            const rCal = net.cals[resources[ri].cal] || c;
+            const aS = asgn.lag ? rCal.add(curS, asgn.lag, true) : curS;
+            const nextT = firstConflictEnd(bookings[ri], aS, Math.max(curF, aS), asgn.unitsPerHour ?? 1, limitOf(ri));
+            if (nextT != null) {
+              if (!blockers.includes(ri)) blockers.push(ri);
+              const s0 = asgn.lag ? c.snapStart(rCal.add(nextT, -asgn.lag, true)) : c.snapStart(nextT);
+              const ns = Math.max(s0, curS + (net.unit || 60000));
+              jump = jump == null ? ns : Math.max(jump, ns);
+            }
+          }
+          if (jump == null) break;
+          if (ceil != null && jump > ceil) { capped = true; break; }
+          curS = jump; curF = c.add(curS, d, false);
+        }
+      }
+      leveledES[i] = t.status === 'Active' ? cpm.ES[i] : curS;
+      leveledEF[i] = curF;
+      for (const ai of taskAsgns[i]) {
+        const asgn = assignments[ai], ri = asgn.resource, rCal = net.cals[resources[ri].cal] || c;
+        const aS = asgn.lag ? rCal.add(curS, asgn.lag, true) : curS;
+        bookings[ri].push({ from: aS, to: Math.max(curF, aS), rate: asgn.unitsPerHour ?? 1 });
+      }
+      const delay = Math.max(0, c.idx(curS) - c.idx(baseES));
+      if (delay > 0 || capped) {
+        log.push({ task: i, code: String(t.code ?? i), earlyStart: baseES, leveledStart: curS, earlyFinish: cpm.EF[i] ?? curF, leveledFinish: curF, delayUnits: delay, reason: capped ? 'overloaded: within-total-float limit reached' : blockers.length ? 'delayed by resource limit' : 'delayed by leveled predecessor', blockingResources: blockers });
+      }
+    }
+    for (const s of succs[i]) if (--indeg[s] === 0) ready.push(s);
+  }
+  let leveledFinish = null;
+  for (let i = 0; i < n; i++) if (leveledEF[i] != null && tasks[i].status !== 'Complete') leveledFinish = leveledFinish == null ? leveledEF[i] : Math.max(leveledFinish, leveledEF[i]);
+  const overloads = [];
+  bookings.forEach((bks, ri) => {
+    const lim = limitOf(ri), ev = [];
+    for (const b of bks) if (b.to > b.from && b.rate > 0) { ev.push([b.from, b.rate]); ev.push([b.to, -b.rate]); }
+    ev.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+    let cur = 0;
+    for (let k = 0; k < ev.length;) {
+      const t = ev[k][0];
+      while (k < ev.length && ev[k][0] === t) { cur += ev[k][1]; k++; }
+      if (k < ev.length && ev[k][0] > t && cur > lim + 1e-9) overloads.push({ resource: ri, from: t, to: ev[k][0], required: cur, limit: lim });
+    }
+  });
+  const spreads = assignments.map(asgn => {
+    if (asgn.task >= n || asgn.resource >= resources.length) return [];
+    const rCal = net.cals[resources[asgn.resource].cal] || calOf(asgn.task);
+    const s = leveledES[asgn.task] ?? dd, f = leveledEF[asgn.task] ?? s;
+    const pts = asgn.curve != null && curves[asgn.curve] ? curves[asgn.curve].points : null;
+    return spreadAssignment(rCal, s, f, asgn.remainingUnits > 0 ? asgn.remainingUnits : (asgn.budgetedUnits || 0), pts);
+  });
+  return { ok: true, cpm, leveledES, leveledEF, leveledFinish, log, overloads, spreads };
+}
+
 /** P6's longest path (TASK driving_path_flag): every live activity that finishes last, traced back along the driving links (res.drv), levels of effort
  *  included. -> Uint8Array, 1 on the path. Measured against the flag P6 stored in every reference file: scripts/test-p6-golden.mjs (DRV). */
 export function longestPath(net, res) {
@@ -728,7 +881,7 @@ export function solveTimeCpmFrom(prev, net, over = {}) {
 function solveSpiderCpm(net, over, P, inc = null) {
   const { tasks, cals } = net, o = net.options, n = tasks.length, dd = net.dataDate;
   const durOf = (i) => Math.max(0, over.dur && i in over.dur ? over.dur[i] : tasks[i].dur);
-  const calOf = (i) => cals[tasks[i].cal];
+  const calOf = (i) => cals[(tasks[i].type === 'rsrc' && tasks[i].rsrcCal != null) ? tasks[i].rsrcCal : tasks[i].cal];
   const lagCal = (l) => (l.cal && cals[l.cal]) || cals[o.projCal] || calOf(l.from);
   const shift = (v, lag, c) => (lag ? c.add(v, lag, false) : v);
   const isHam = (i) => tasks[i].type === 'hammock';

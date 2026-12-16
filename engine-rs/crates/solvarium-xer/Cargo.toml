@@ -1,0 +1,14 @@
+[package]
+name = "solvarium-xer"
+description = "Lossless Primavera P6 XER parser, serializer, and unknown-table/column preserver"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
