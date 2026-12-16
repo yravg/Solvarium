@@ -67,7 +67,7 @@
 .wq-find-row.at { background: var(--accent-soft); }
 .wq-find-row .id { font: 700 11px var(--font-mono); color: var(--text); white-space: nowrap; }
 .wq-find-row .nm, .wq-find-row .wbs, .wq-find-row .fld { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wq-find-row .wbs, .wq-find-row .fld { color: var(--muted); font-size: 11px; }
+.wq-find-row .wbs, .wq-find-row .fld { color: var(--muted); font-size: var(--fs-xs); }
 .wq-find-more { padding: 4px 6px; font: 500 11px var(--font-mono); color: var(--muted); }
 [data-ws-found] { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--warn) 65%, transparent); }
 [data-ws-find-cur] { box-shadow: inset 0 0 0 2px var(--accent); background: var(--accent-soft); }
