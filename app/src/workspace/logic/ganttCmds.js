@@ -120,10 +120,6 @@ export function fieldOf(project, key, ctx = {}) {
 export function fastFieldText(f, a, project, ctx = {}) {
   return f && a ? text(f, a, project, ctx) : '';
 }
-export function displayedText(project, id, key, ctx = {}) {
-  const f = key && field(project, key, ctx), a = act(project, id);
-  return f && a ? text(f, a, project, ctx) : '';
-}
 /** F2 on a cell: the typed text through the same rules as the property dialog */
 export function planCellEdit(project, id, key, value, o = {}, ctx = {}) {
   if (o.role === 'viewer') return { ok: false, reason: 'viewer' };
