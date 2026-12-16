@@ -44,6 +44,7 @@ const S = {
   'ws.fx2.why_actualAfterDd': ['An actual date ({v}) lies after the data date: check the status date.', 'Ada tanggal aktual ({v}) setelah tanggal data: periksa tanggal status.'],
   'ws.fx2.whatif': ['Progress logic and the critical rule chosen here or in Scheduling options are applied to the schedule. The other P6 option edits there are what-ifs shown in that window; they do not change the schedule on screen.', 'Logika progres dan aturan kritis yang dipilih di sini atau di Opsi penjadwalan diterapkan ke jadwal. Perubahan opsi P6 lainnya di sana adalah what-if yang ditampilkan di jendela itu; tidak mengubah jadwal di layar.'],
   'ws.fx2.co_set': ['Set {v}', 'Atur {v}'],
+  'ws.fx2.open_f10': ['Schedule log', 'Log jadwal'],
   'ws.fx2.open_f19': ['Scheduling options', 'Opsi penjadwalan'],
   'ws.fx2.no_project': ['Open a project first.', 'Buka proyek terlebih dahulu.'],
   'ws.fx2.oos_title': ['Out-of-sequence progress', 'Progres di luar urutan'],

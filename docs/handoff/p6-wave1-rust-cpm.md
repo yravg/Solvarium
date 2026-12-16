@@ -1,8 +1,8 @@
 # Handoff: Wave 1 — Rust Minute-Level P6 CPM, Calendars, Actual Dates, Expected Finish, Multiple Float Paths
 
-> **Status:** Implemented & Verified Locally (hold push/PR until Spekin Planning/Spec/Design Canvas merges to `main` first)
+> **Status:** Rebased onto `origin/main` (PR #46 `3d87f8b25`), aligned with `P6-01` canvas board, ready for PR
 > **Date:** 2026-12-16
-> **Branch:** `feat/p6-wave1-rust-cpm` (local only, branched from `origin/main` @ `ec20e0d5c`)
+> **Branch:** `feat/p6-wave1-rust-cpm` (rebased onto `origin/main` @ `3d87f8b25`)
 > **Audit Reference:** `git show docs/openxer-p6-gap-audit:docs/handoff/openxer-p6-gap-audit.md`
 
 ---
@@ -42,7 +42,7 @@ Resume Wave 1 P6 Rust CPM work in yravg/yravgSolvarium on branch `feat/p6-wave1-
 - **`app/src/io/p6Alias.js`**: Replaced iterative `solveCPMFrom` loop (previously up to 357 CPM rounds) with a single topological pass computing Expected Finish remaining durations directly.
 - **`app/src/workspace/logic/calcEngine.js`**: Persisted `useExpectEnd` and `multiPath` booleans alongside `progress` and `criticalType` in `project.ext.F19.p6`.
 - **`app/src/analysis/forensics/calcPanel.js`**: Marked `Actual dates` as `Honoured` on the `p6` profile; added `useExpectEnd` and `multiPath` rows; enabled editing on `p6` and `day` profiles.
-- **`app/src/workspace/windows/F110Window.jsx`**: Minimal UI wiring adding checkbox controls (`f110-set-useExpectEnd`, `f110-set-multiPath`) alongside the existing `progress` (`Actual dates`) and `critical` selects using existing `.c4-*` design tokens.
+- **`app/src/workspace/windows/F110Window.jsx`**: Aligned with `docs/design/p6-openxer-canvas/project/P6-01-cpm-options.dc.html` (`data-screen="F110"`, `data-feature="PXO11/PXO13/PXO14/PXO15/PXO17/PXO21/PXO22"`), adding checkbox controls (`f110-set-useExpectEnd`, `f110-set-multiPath`), `Open F10 Log` (`f110-open-f10`), and existing `progress` (`Actual dates`) / `critical` selects using `.c4-*` design tokens.
 - **`app/src/i18n/ws/fx2.js`**: Added EN + ID strings for `opt_useExpectEnd`, `opt_multiPath`, `bool_on`, `bool_off`, `why_expectEnd`, `why_multiPath` (product-name neutral).
 - **`app/scripts/test-p6-parity-gaps.mjs` & `app/scripts/test-aud2-forensic.mjs`**: Added 7 new assertions for overnight shifts, Actual dates, native Expected Finish, `linkDriving`/`linkFF`, Multiple Float Paths, single-pass `applyP6Aliases`, and F110 `useExpectEnd`/`multiPath` persistence.
 
@@ -74,5 +74,5 @@ Zero edits to `app/src/workspace/catalog.js`, `app/src/workspace/p6mode/menu.js`
 | Playwright F110 E2E | `ws-harness.html?f=F110` @ `1440x900` + `test-aud2-forensic-ui.mjs` | **PASS** (`aud2-forensic-ui: all passed`; `0` pageerrors, `0` app console errors, `scrollW=1440 <= innerW=1440`, committed `{"progress":"Actual dates","useExpectEnd":true,"multiPath":true}`) |
 
 ### Playwright Screenshots
-- `~/Documents/AsideReviews/solvarium-p6-wave1/f110-initial-1440x900.png`
-- `~/Documents/AsideReviews/solvarium-p6-wave1/f110-toggled-1440x900.png`
+- `~/Documents/AsideReviews/solvarium-p6-wave1/f110-p6-01-initial-1440x900.png`
+- `~/Documents/AsideReviews/solvarium-p6-wave1/f110-p6-01-toggled-1440x900.png`
