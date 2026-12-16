@@ -1,0 +1,646 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import './simple-workbench.css';
+import { useSimpleKey } from '../../workspace/shell/SimpleSwitch.jsx';
+import { StatusBar } from '../../workspace/ShellChrome.jsx';
+import SimpleTopBar from './SimpleTopBar.jsx';
+import SimpleGanttTab from './SimpleGanttTab.jsx';
+import SimpleResourcesTab from './SimpleResourcesTab.jsx';
+import SimpleCompare from './SimpleCompare.jsx';
+import SimpleReportsTab from './SimpleReportsTab.jsx';
+import { SimpleChecksTab, SimpleDashTab, SimpleTimelineTab, SimpleDataTab, SimpleNewTab } from './SimpleExtraTabs.jsx';
+import SimpleChatPane from './SimpleChatPane.jsx';
+import { buildEpciTiDemo } from '../../data/demoEpciTi.js';
+import { runSimplePlaybook, answerOfflineQuestion } from '../../agent/simplePlaybooks.js';
+import { computeSimpleKpis } from '../../analysis/reports/simpleBrief.js';
+import { runHealth } from '../../agent/dcma.js';
+import { engineApi } from '../../engine/engineApi.js';
+import { boardData } from '../../workspace/logic/simpleData.js';
+import { realRun } from './e/realRun.js';
+import { bestEffort } from '../../util/safe.js';
+import { tr } from '../../i18n/index.js';
+import { L } from './simpleLabels.js';
+import * as SM from '../../workspace/logic/simpleMode.js';
+
+const F207Window = React.lazy(() => import('../../workspace/windows/F207Window.jsx'));
+
+const TAB_LABELS = {
+  gantt: 'Gantt',
+  res: 'Resources',
+  reports: 'Reports',
+  checks: 'Checks',
+  dash: 'Dashboard',
+  timeline: 'Timeline',
+  data: 'Data',
+  pipeline: 'Pipeline',
+  compare: 'Now ↔ Levelled',
+  new: 'New tab',
+};
+
+function readJson(key, fb) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fb; } catch (e) { bestEffort('simple prefs read')(e); return fb; }
+}
+function writeJson(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { bestEffort('simple prefs write')(e); }
+}
+
+function cloneProj(p) {
+  return {
+    ...p,
+    calendars: Object.fromEntries(Object.entries(p.calendars || {}).map(([k, c]) => [k, { ...c }])),
+    resources: (p.resources || []).map(r => ({ ...r })),
+    activities: (p.activities || []).map(a => ({ ...a, preds: (a.preds || []).map(x => ({ ...x })), req: { ...(a.req || {}) } })),
+  };
+}
+
+export default function SimpleWorkbench({ app, v }) {
+  useSimpleKey(app);
+  const projKey = typeof app.wsProjectKey === 'function' ? app.wsProjectKey() : (app.state.datasetKey || 'open');
+  const prefsKey = 'solvarium.smw.v1:' + projKey;
+
+  const [rev, setRev] = useState(0);
+  const bump = useCallback(() => setRev(r => r + 1), []);
+  const [toast, setToast] = useState('');
+  const showToast = useCallback((msg) => { setToast(msg); }, []);
+  useEffect(() => {
+    if (!toast) return undefined;
+    const t = setTimeout(() => setToast(''), 3200);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const saved = useMemo(() => readJson(prefsKey, {}), [prefsKey]);
+  const [chatW, setChatW] = useState(() => Number(saved.chatW) || 330);
+  const [chatCollapsed, setChatCollapsed] = useState(() => !!saved.chatCollapsed);
+  const [pinnedTabs, setPinnedTabs] = useState(() => Array.isArray(saved.pinned) ? saved.pinned : ['gantt']);
+  const [focusIds, setFocusIds] = useState([]);
+  const [refsPanel, setRefsPanel] = useState(null);
+  const [dragging, setDragging] = useState(false);
+  const [chatMsgs, setChatMsgs] = useState([]);
+  const [chatBusy, setChatBusy] = useState(false);
+  const [snapshots, setSnapshots] = useState(() => readJson('solvarium.smw.snaps.v1:' + projKey, []));
+  const [undoBanner, setUndoBanner] = useState('');
+  const dragDepth = useRef(0);
+
+  useEffect(() => {
+    writeJson(prefsKey, { chatW, chatCollapsed, pinned: pinnedTabs });
+  }, [prefsKey, chatW, chatCollapsed, pinnedTabs]);
+
+  const simple = SM.sanitize(app.state.simple);
+  const tabs = simple.tabs.length ? simple.tabs : SM.initial(true).tabs;
+  const activeId = simple.active || (tabs[0] ? tabs[0].id : 'gantt');
+  const activeTab = tabs.find(t => t.id === activeId) || { id: 'new', kind: 'new' };
+  const [showNewTab, setShowNewTab] = useState(false);
+
+  const project = app.project;
+  const startISO = app.state.startDate || '2026-06-15';
+  const cpm = useMemo(() => {
+    void rev;
+    if (!project || !(project.activities || []).length) return { ok: false, S: {}, F: {}, TF: {}, makespan: 0, overloads: [] };
+    if (app.leveled && app.leveled.ok) return app.leveled;
+    if (app.baseline && app.baseline.ok && app.baseline.S && app.baseline.TF) return app.baseline;
+    return app.schedule().cpm(project);
+  }, [app, project, app.baseline, app.leveled, rev]);
+
+  const health = useMemo(() => {
+    void rev;
+    if (!project || !cpm || !cpm.ok) return [];
+    try { return runHealth(project, cpm, app.activeScheme ? app.activeScheme() : undefined, app.healthOpts ? app.healthOpts() : undefined) || []; }
+    catch (e) { bestEffort('simple dcma health')(e); return []; }
+  }, [app, project, cpm, rev]);
+
+  const pipeRunner = useMemo(() => realRun(app, tr, () => bump()), [app, bump]);
+  const pipeData = useMemo(() => (project && cpm && cpm.ok ? boardData({ project, cpm, health, startISO, name: project.name, levelled: !!(app.leveled && app.leveled.ok) }, tr) : null), [project, cpm, health, startISO, app.leveled]);
+  void pipeRunner;
+  void pipeData;
+
+  const kpis = useMemo(() => computeSimpleKpis(project, cpm, health, startISO), [project, cpm, health, startISO]);
+  const projectName = (project && project.name) || (app._custom && app._custom.name) || v.switchLabel || 'Schedule';
+  const engineLabel = engineApi && engineApi.lastEngine === 'wasm' ? L.wasmBadge : L.cpmBadge;
+  const hist = typeof app.histInfo === 'function' ? app.histInfo() : { undo: app._undo ? 1 : 0, redo: 0 };
+  const undoCount = hist && typeof hist.undo === 'number' ? hist.undo : (hist && typeof hist.cursor === 'number' ? hist.cursor : (app._undo ? 1 : 0));
+  const redoCount = hist && typeof hist.redo === 'number' ? hist.redo : 0;
+
+  const commitProject = useCallback((label, mutator) => {
+    if (!app.project) return false;
+    const edited = cloneProj(app.project);
+    mutator(edited);
+    if (typeof app.wsCommit === 'function') {
+      const r = app.wsCommit(edited, label);
+      bump();
+      return r;
+    }
+    if (typeof app.snapUndo === 'function') app.snapUndo(label);
+    app.project = edited;
+    app.baseline = app.schedule().cpm(app.project);
+    app.leveled = null;
+    app.forceUpdate();
+    bump();
+    return app.baseline;
+  }, [app, bump]);
+
+  const handleLoadDemo = useCallback((key) => {
+    if (key === 'epci-ti') {
+      const demo = buildEpciTiDemo();
+      app._custom = { project: demo, name: demo.name, kind: 'DEMO', meta: { baseline: { source: 'demo', matched: demo.activities.length, shortName: 'BL1' } } };
+      app.initDataset('custom', false);
+      app.setState({ startDate: '2026-06-15' });
+      showToast(demo.name);
+    } else {
+      app.initDataset(key, false);
+      showToast(key);
+    }
+    setFocusIds([]);
+    setShowNewTab(false);
+    bump();
+  }, [app, showToast, bump]);
+
+  const handleImportFile = useCallback(async (file) => {
+    if (!file) return;
+    if (typeof app.importFile === 'function') {
+      await app.importFile(file, { preview: false });
+      app.simpleSet(true);
+      showToast(file.name);
+      bump();
+    }
+  }, [app, showToast, bump]);
+
+  const handleNewProject = useCallback(() => {
+    const p = {
+      name: 'New Simple Schedule',
+      code: 'NEW-01',
+      currency: 'USD',
+      dataDate: 0,
+      calendars: app.project && app.project.calendars ? app.project.calendars : buildEpciTiDemo().calendars,
+      resources: [{ id: 'CREW-1', name: 'General Crew', cap: 8, rate: 1000 }],
+      activities: [
+        { id: 'M1000', name: 'Project Start', wbs: '1.0 Execution', dur: 0, cal: 'wd5', pct: 0, milestone: true, preds: [], req: {} },
+        { id: 'A1010', name: 'Initial Scope Activity', wbs: '1.0 Execution', dur: 10, cal: 'wd5', pct: 0, preds: [{ id: 'M1000', type: 'FS', lag: 0 }], req: { 'CREW-1': 4 } },
+      ],
+    };
+    app._custom = { project: p, name: p.name, kind: 'NEW' };
+    app.initDataset('custom', false);
+    showToast(p.name);
+    bump();
+  }, [app, showToast, bump]);
+
+  const handleRenameProject = useCallback((name) => {
+    commitProject('Rename project', (p) => { p.name = name; });
+    if (app._custom) app._custom.name = name;
+    showToast(name);
+  }, [app, commitProject, showToast]);
+
+  const handleSaveSnapshot = useCallback(() => {
+    if (!app.project) return;
+    const sn = {
+      id: 'sn_' + Date.now(),
+      label: `v${snapshots.length + 1} · ${projectName}`,
+      when: new Date().toLocaleTimeString(),
+      acts: app.project.activities.length,
+      data: cloneProj(app.project),
+    };
+    const next = [sn, ...snapshots].slice(0, 8);
+    setSnapshots(next);
+    writeJson('solvarium.smw.snaps.v1:' + projKey, next.map(x => ({ ...x, data: undefined })));
+    showToast(sn.label);
+  }, [app, snapshots, projectName, projKey, showToast]);
+
+  const handleRestoreSnapshot = useCallback((sn) => {
+    if (!sn || !sn.data) { showToast(sn ? sn.label : ''); return; }
+    app._custom = { project: cloneProj(sn.data), name: sn.data.name, kind: 'SNAP' };
+    app.initDataset('custom', false);
+    showToast(sn.label);
+    bump();
+  }, [app, showToast, bump]);
+
+  const handleSetBaseline = useCallback(() => {
+    commitProject('Set Baseline', (p) => {
+      for (const a of p.activities) {
+        if (cpm && cpm.S && a.id in cpm.S) {
+          a.blStart = cpm.S[a.id];
+          a.blFinish = cpm.F[a.id];
+          a.blDur = a.dur || 0;
+        }
+      }
+    });
+  }, [commitProject, cpm]);
+
+  const handleClearBaseline = useCallback(() => {
+    commitProject('Clear Baseline', (p) => {
+      for (const a of p.activities) { delete a.blStart; delete a.blFinish; delete a.blDur; }
+    });
+  }, [commitProject]);
+
+  const handleScheduleF9 = useCallback(() => {
+    if (!app.project) return;
+    const before = cpm && cpm.ok ? cpm.makespan : 0;
+    const next = app.schedule().cpm(app.project);
+    if (next && next.ok) {
+      app.baseline = next;
+      app.leveled = null;
+      app.forceUpdate();
+      bump();
+      const delta = Math.round((next.makespan || 0) - before);
+      showToast(`Scheduled (F9 ${engineLabel}): ${computeSimpleKpis(app.project, next, health, startISO).finishISO}${delta ? ` (${delta > 0 ? '+' : ''}${delta}d)` : ''}`);
+    } else {
+      showToast((next && next.error) || 'CPM');
+    }
+  }, [app, cpm, engineLabel, health, startISO, showToast, bump]);
+
+  const handleAddActivity = useCallback((afterId) => {
+    const acts = (app.project && app.project.activities) || [];
+    const nextId = 'A' + (1010 + acts.length * 10);
+    const parent = acts.find(a => a.id === afterId) || acts[acts.length - 1];
+    commitProject('Add activity', (p) => {
+      p.activities.push({
+        id: nextId,
+        name: 'New Activity ' + nextId,
+        wbs: (parent && parent.wbs) || '1.0 Execution',
+        dur: 5,
+        cal: (parent && parent.cal) || Object.keys(p.calendars || {})[0] || 'wd5',
+        pct: 0,
+        preds: parent ? [{ id: parent.id, type: 'FS', lag: 0 }] : [],
+        req: {},
+      });
+    });
+    setFocusIds([nextId]);
+    showToast(nextId);
+  }, [app, commitProject, showToast]);
+
+  const handleAddMilestone = useCallback((afterId) => {
+    const acts = (app.project && app.project.activities) || [];
+    const nextId = 'M' + (1010 + acts.length * 10);
+    const parent = acts.find(a => a.id === afterId) || acts[acts.length - 1];
+    commitProject('Add milestone', (p) => {
+      p.activities.push({
+        id: nextId,
+        name: 'New Milestone ' + nextId,
+        wbs: (parent && parent.wbs) || '1.0 Execution',
+        dur: 0,
+        milestone: true,
+        cal: (parent && parent.cal) || Object.keys(p.calendars || {})[0] || 'wd5',
+        pct: 0,
+        preds: parent ? [{ id: parent.id, type: 'FS', lag: 0 }] : [],
+        req: {},
+      });
+    });
+    setFocusIds([nextId]);
+    showToast(nextId);
+  }, [app, commitProject, showToast]);
+
+  const handleAddWbs = useCallback(() => {
+    const acts = (app.project && app.project.activities) || [];
+    const wbsName = `Phase ${new Set(acts.map(a => a.wbs || 'General')).size + 1}`;
+    const nextId = 'A' + (2010 + acts.length * 10);
+    commitProject('Add WBS section', (p) => {
+      p.activities.push({
+        id: nextId, name: wbsName + ' Kick-off', wbs: wbsName, dur: 5,
+        cal: Object.keys(p.calendars || {})[0] || 'wd5', pct: 0, preds: [], req: {},
+      });
+    });
+    showToast(wbsName);
+  }, [app, commitProject, showToast]);
+
+  const handleEditActivity = useCallback((id, field, rawVal) => {
+    commitProject(`Edit ${id} ${field}`, (p) => {
+      const a = p.activities.find(x => x.id === id);
+      if (!a) return;
+      if (field === 'name') a.name = String(rawVal || a.name);
+      else if (field === 'dur') { a.dur = Math.max(0, Math.round(Number(rawVal) || 0)); a.milestone = a.dur === 0; }
+      else if (field === 'pct') a.pct = Math.max(0, Math.min(100, Math.round(Number(rawVal) || 0)));
+      else if (field === 'preds') {
+        const ids = String(rawVal || '').split(/[,;]+/).map(s => s.trim()).filter(Boolean);
+        a.preds = ids.filter(pid => pid !== id && p.activities.some(x => x.id === pid)).map(pid => ({ id: pid, type: 'FS', lag: 0 }));
+      }
+    });
+    showToast(`${id} (${field})`);
+  }, [commitProject, showToast]);
+
+  const handleLinkSelected = useCallback((ids) => {
+    if (ids.length < 2) return;
+    commitProject('Link activities', (p) => {
+      for (let i = 1; i < ids.length; i++) {
+        const succ = p.activities.find(a => a.id === ids[i]);
+        if (succ && !(succ.preds || []).some(pr => pr.id === ids[i - 1])) {
+          succ.preds = [...(succ.preds || []), { id: ids[i - 1], type: 'FS', lag: 0 }];
+        }
+      }
+    });
+    showToast(ids.join(' → '));
+  }, [commitProject, showToast]);
+
+  const handleUnlinkSelected = useCallback((ids) => {
+    if (ids.length < 2) return;
+    const set = new Set(ids);
+    commitProject('Unlink activities', (p) => {
+      for (const a of p.activities) {
+        if (set.has(a.id)) a.preds = (a.preds || []).filter(pr => !set.has(pr.id));
+      }
+    });
+    showToast(ids.join(' '));
+  }, [commitProject, showToast]);
+
+  const handleUpdateCap = useCallback((resId, cap) => {
+    commitProject(`Update capacity ${resId}`, (p) => {
+      const r = (p.resources || []).find(x => x.id === resId);
+      if (r) { r.cap = cap; if ('limit' in r) r.limit = cap; }
+    });
+    showToast(`${resId}: ${cap}/d`);
+  }, [commitProject, showToast]);
+
+  const handleAssignResource = useCallback((actId, resId, units) => {
+    commitProject(`Assign ${resId} to ${actId}`, (p) => {
+      const a = p.activities.find(x => x.id === actId);
+      if (!a) return;
+      a.req = { ...(a.req || {}) };
+      if (units <= 0) delete a.req[resId];
+      else a.req[resId] = units;
+    });
+    showToast(`${resId} -> ${actId}`);
+  }, [commitProject, showToast]);
+
+  const handleLevelWasm = useCallback(async () => {
+    if (!app.project) return;
+    const now = app.leveled && app.leveled.ok ? app.leveled : app.baseline;
+    const res = await app.schedule().levelAsync(app.order, app.project);
+    if (!res || !res.ok) {
+      showToast((res && res.error) || 'Leveling');
+      return;
+    }
+    app.simpleLevelPropose(res, now, app.span(now));
+    setShowNewTab(false);
+    bump();
+    showToast(TAB_LABELS.compare);
+  }, [app, showToast, bump]);
+
+  const handleRunPlaybook = useCallback(async (pbId) => {
+    setChatBusy(true);
+    try {
+      const out = await runSimplePlaybook(pbId, { project: app.project, cpm, schedule: app.schedule(), order: app.order, startISO });
+      setChatMsgs(prev => [...prev, {
+        id: 'm_' + Date.now(), role: 'agent', title: out.title, text: out.summary,
+        sources: out.sources || [], proposal: out.applyPlan || (out.changes && out.changes.length) ? out : null, status: 'pending',
+      }]);
+    } finally {
+      setChatBusy(false);
+    }
+  }, [app, cpm, startISO]);
+
+  const handleSendQuestion = useCallback(async (q) => {
+    setChatMsgs(prev => [...prev, { id: 'u_' + Date.now(), role: 'user', text: q }]);
+    setChatBusy(true);
+    try {
+      const out = await answerOfflineQuestion(q, { project: app.project, cpm, schedule: app.schedule(), order: app.order, startISO });
+      setChatMsgs(prev => [...prev, {
+        id: 'a_' + Date.now(), role: 'agent', title: out.title, text: out.summary,
+        sources: out.sources || [], proposal: out.applyPlan || (out.changes && out.changes.length) ? out : null, status: 'pending',
+      }]);
+    } finally {
+      setChatBusy(false);
+    }
+  }, [app, cpm, startISO]);
+
+  const handleApplyProposal = useCallback((msgId, plan) => {
+    if (!plan) return;
+    if (plan.kind === 'level') {
+      app.simpleLevelPropose(plan.res, plan.now, app.span(plan.now));
+      app.simpleLevelApply();
+      setUndoBanner(L.applied);
+    } else if (plan.kind === 'logic') {
+      commitProject('Skedy: Fix logic', (p) => {
+        for (const e of plan.edits) {
+          const idx = p.activities.findIndex(x => x.id === e.actId);
+          if (idx > 0 && !(p.activities[idx].preds || []).length) {
+            p.activities[idx].preds = [{ id: p.activities[idx - 1].id, type: 'FS', lag: 0 }];
+          }
+        }
+      });
+      setUndoBanner(`${L.applied} (${plan.edits.length})`);
+    } else if (plan.kind === 'progress') {
+      commitProject('Skedy: Update progress', (p) => {
+        for (const e of plan.edits) {
+          const a = p.activities.find(x => x.id === e.actId);
+          if (a) a.pct = e.toPct;
+        }
+      });
+      setUndoBanner(`${L.applied} (${plan.edits.length})`);
+    } else if (plan.kind === 'tia') {
+      commitProject('Skedy: Apply +10d TIA', (p) => {
+        const a = p.activities.find(x => x.id === plan.actId);
+        if (a) a.dur = (a.dur || 0) + plan.delta;
+      });
+      setUndoBanner(`${L.applied} (+${plan.delta}d ${plan.actId})`);
+    }
+    setChatMsgs(prev => prev.map(m => m.id === msgId ? { ...m, status: 'applied' } : m));
+    bump();
+  }, [app, commitProject, bump]);
+
+  const handleUndoProposal = useCallback((msgId) => {
+    if (typeof app.undo === 'function') app.undo();
+    setChatMsgs(prev => prev.map(m => m.id === msgId ? { ...m, status: 'pending' } : m));
+    setUndoBanner('');
+    showToast(L.undo);
+    bump();
+  }, [app, showToast, bump]);
+
+  const handleResizeStart = useCallback((e) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startW = chatW;
+    const onMove = (ev) => setChatW(Math.max(260, Math.min(520, startW + (ev.clientX - startX))));
+    const onUp = () => { window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  }, [chatW]);
+
+  const openKind = useCallback((kind) => {
+    app.simpleOpen(kind, 'user');
+    setShowNewTab(false);
+    bump();
+  }, [app, bump]);
+
+  const handleFocusFromCheck = useCallback((ids, label) => {
+    setFocusIds(ids);
+    app.simpleOpen('gantt', 'user');
+    setShowNewTab(false);
+    showToast(`${label} (${ids.length})`);
+  }, [app, showToast]);
+
+  const onDragEnter = (e) => { e.preventDefault(); dragDepth.current++; setDragging(true); };
+  const onDragLeave = (e) => { e.preventDefault(); dragDepth.current = Math.max(0, dragDepth.current - 1); if (!dragDepth.current) setDragging(false); };
+  const onDrop = (e) => {
+    e.preventDefault();
+    dragDepth.current = 0;
+    setDragging(false);
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) handleImportFile(f);
+  };
+
+  return (
+    <div
+      className="smw-root"
+      data-testid="simple-real"
+      onDragOver={(e) => e.preventDefault()}
+      onDragEnter={onDragEnter}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
+    >
+      <SimpleTopBar
+        app={app}
+        kpis={kpis}
+        projectName={projectName}
+        engineLabel={engineLabel}
+        snapshots={snapshots}
+        onLoadDemo={handleLoadDemo}
+        onImportFile={handleImportFile}
+        onNewProject={handleNewProject}
+        onRenameProject={handleRenameProject}
+        onSaveSnapshot={handleSaveSnapshot}
+        onRestoreSnapshot={handleRestoreSnapshot}
+        onSetBaseline={handleSetBaseline}
+        onClearBaseline={handleClearBaseline}
+        onUndo={() => { if (app.undo) app.undo(); setUndoBanner(''); bump(); }}
+        onRedo={() => { if (app.redo) app.redo(); bump(); }}
+        undoCount={undoCount}
+        redoCount={redoCount}
+        onToast={showToast}
+      />
+
+      {toast ? <div className="smw-banner" data-testid="smw-toast">{toast}</div> : null}
+      {undoBanner ? (
+        <div className="smw-banner" data-testid="smw-undo-banner">
+          <span>{undoBanner}</span>
+          <button type="button" className="smw-btn sm" style={{ marginLeft: 'auto' }} data-testid="smw-banner-undo" onClick={() => { if (app.undo) app.undo(); setUndoBanner(''); bump(); }}>{L.undo}</button>
+          <button type="button" className="smw-btn sm" onClick={() => setUndoBanner('')}>{L.dismiss}</button>
+        </div>
+      ) : null}
+
+      <div className="smw-body">
+        <SimpleChatPane
+          width={chatW}
+          collapsed={chatCollapsed}
+          onToggleCollapse={() => setChatCollapsed(c => !c)}
+          onResizeStart={handleResizeStart}
+          messages={chatMsgs}
+          busy={chatBusy}
+          holdAgent={SM.heldByAgent(simple, activeId)}
+          onTakeOver={() => app.simpleTakeOver(activeId)}
+          onHandBack={() => app.simpleHandBack(activeId)}
+          onRunPlaybook={handleRunPlaybook}
+          onSendQuestion={handleSendQuestion}
+          onApplyProposal={handleApplyProposal}
+          onUndoProposal={handleUndoProposal}
+          onPreviewDiff={(plan) => { app.simpleLevelPropose(plan.res, plan.now, app.span(plan.now)); setShowNewTab(false); bump(); }}
+          onOpenSources={(ids, title) => setRefsPanel({ ids, title })}
+        />
+
+        <main className="smw-main">
+          <div className="smw-tabs" role="tablist" data-testid="smw-tablist" data-feature="SMW30">
+            {tabs.map((t) => {
+              const isOn = !showNewTab && t.id === activeId;
+              const isPinned = pinnedTabs.includes(t.id);
+              return (
+                <div key={t.id} className={'smw-tab' + (isOn ? ' on' : '')} role="tab" aria-selected={isOn} data-testid={'smw-tab-' + t.id} onClick={() => { setShowNewTab(false); app.simpleActivate(t.id); }}>
+                  <span>{TAB_LABELS[t.kind] || t.kind}</span>
+                  {!isPinned && tabs.length > 1 ? (
+                    <button type="button" className="smw-tab-x" aria-label={t.kind} onClick={(e) => { e.stopPropagation(); app.simpleClose(t.id); }}>×</button>
+                  ) : null}
+                </div>
+              );
+            })}
+            <button type="button" className={'smw-tab' + (showNewTab ? ' on' : '')} data-testid="smw-tab-plus" data-feature="SMW25" title={L.openTabTip} onClick={() => setShowNewTab(s => !s)}>+</button>
+            <span className="smw-tab-r">
+              <button
+                type="button"
+                className="smw-btn sm"
+                data-testid="smw-pin-tab"
+                onClick={() => setPinnedTabs(p => p.includes(activeId) ? p.filter(x => x !== activeId) : [...p, activeId])}
+              >
+                {pinnedTabs.includes(activeId) ? L.unpin : L.pin}
+              </button>
+              <button type="button" className="smw-btn sm" data-testid="smw-open-full" data-feature="SMW36" onClick={() => app.simpleOpenFull(activeId)}>
+                {L.openFull}
+              </button>
+            </span>
+          </div>
+
+          <div className="smw-view">
+            {showNewTab ? <SimpleNewTab onOpenKind={openKind} /> : null}
+            {!showNewTab && activeTab.kind === 'gantt' ? (
+              <SimpleGanttTab
+                app={app}
+                project={project}
+                cpm={cpm}
+                startISO={startISO}
+                focusIds={focusIds}
+                onScheduleF9={handleScheduleF9}
+                onAddActivity={handleAddActivity}
+                onAddMilestone={handleAddMilestone}
+                onAddWbs={handleAddWbs}
+                onEditActivity={handleEditActivity}
+                onLinkSelected={handleLinkSelected}
+                onUnlinkSelected={handleUnlinkSelected}
+                onToast={showToast}
+              />
+            ) : null}
+            {!showNewTab && activeTab.kind === 'res' ? (
+              <SimpleResourcesTab
+                project={project}
+                cpm={cpm}
+                onUpdateCap={handleUpdateCap}
+                onAssignResource={handleAssignResource}
+                onLevelWasm={handleLevelWasm}
+              />
+            ) : null}
+            {!showNewTab && activeTab.kind === 'compare' ? (
+              <div className="smw-scroll" data-screen="S03" data-testid="smw-compare-tab" data-feature="SMW17">
+                <SimpleCompare app={app} onDone={() => { setUndoBanner(L.applied); bump(); }} />
+              </div>
+            ) : null}
+            {!showNewTab && activeTab.kind === 'reports' ? (
+              <SimpleReportsTab project={project} cpm={cpm} health={health} startISO={startISO} onToast={showToast} />
+            ) : null}
+            {!showNewTab && activeTab.kind === 'checks' ? (
+              <SimpleChecksTab health={health} onFocusActivities={handleFocusFromCheck} />
+            ) : null}
+            {!showNewTab && activeTab.kind === 'dash' ? (
+              <SimpleDashTab project={project} cpm={cpm} health={health} startISO={startISO} />
+            ) : null}
+            {!showNewTab && activeTab.kind === 'timeline' ? (
+              <SimpleTimelineTab project={project} cpm={cpm} startISO={startISO} />
+            ) : null}
+            {!showNewTab && activeTab.kind === 'data' ? (
+              <SimpleDataTab project={project} cpm={cpm} startISO={startISO} onEditActivity={handleEditActivity} />
+            ) : null}
+            {!showNewTab && activeTab.kind === 'pipeline' ? (
+              <React.Suspense fallback={<div className="smw-scroll">{L.loadingPipe}</div>}>
+                <F207Window api={app.wsApi ? app.wsApi() : { project, cpm, prefs: () => ({ get: () => null, set: () => {} }) }} />
+              </React.Suspense>
+            ) : null}
+          </div>
+        </main>
+
+        {refsPanel ? (
+          <aside className="smw-refs" data-testid="smw-refs-drawer" data-feature="SMW35">
+            <div className="smw-chat-hd">
+              <span>{refsPanel.title}</span>
+              <button type="button" className="smw-btn sm" style={{ marginLeft: 'auto' }} onClick={() => setRefsPanel(null)}>×</button>
+            </div>
+            <div className="smw-chat-log">
+              {refsPanel.ids.map((id) => {
+                const a = (project && project.activities || []).find(x => x.id === id);
+                return (
+                  <button key={id} type="button" className="smw-pop-item" onClick={() => handleFocusFromCheck([id], refsPanel.title)}>
+                    <b>{id}</b>
+                    <small>{a ? a.name : id}</small>
+                  </button>
+                );
+              })}
+            </div>
+          </aside>
+        ) : null}
+      </div>
+
+      {dragging ? <div className="smw-drop" data-testid="smw-drop-overlay">{L.dropText}</div> : null}
+      <div className="smw-status"><StatusBar app={app} v={v} /></div>
+    </div>
+  );
+}
