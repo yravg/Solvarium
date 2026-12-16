@@ -3,8 +3,10 @@
 // only set these keys. Pure: the caller reads / writes location.hash. Bookmarks: a named view, kept in localStorage per browser and shared as a link.
 //
 //   encodeView(view) -> '#tab=gantt&sc=sc1&...'      decodeView(hash) -> view     sameView(a, b)
-//   shareUrl(base, view)     the full link a colleague opens
+//   shareUrl(base, view)     the full link a colleague opens     urlStep(oldHash, newHash, o) -> { step: 'push' | 'replace', passAt }
 //   addBookmark / removeBookmark / loadBookmarks / saveBookmarks
+import { PASS_MS } from './history.js';
+const NAV_PASS_MS = 1500; // QuickCore.jsx: a tab change this soon after a ribbon group click is the screen it passed through
 export const VIEW_KEYS = ['project', 'version', 'scenario', 'tab', 'left', 'right', 'sort', 'cols', 'thread', 'wiki', 'cm'];
 const PARAM = { project: 'p', version: 'v', scenario: 'sc', tab: 'tab', left: 'l', right: 'r', sort: 'sort', cols: 'cols', thread: 'th', wiki: 'wiki', cm: 'cm' }; // cm: the Community page state (community/model.js encodeState)
 const MAX = 200;
@@ -31,6 +33,13 @@ export function decodeView(hash) {
 }
 export const sameView = (a, b) => encodeView(a) === encodeView(b);
 export const shareUrl = (base, view) => String(base || '').split('#')[0] + encodeView(view);
+// A new screen (tab) or another open project / version is one pushed entry, anything else replaces; a group click's landing screen (navPass) is a pass (history.js)
+export function urlStep(oldHash, newHash, { passAt = 0, navPass = 0, now = Date.now() } = {}) {
+  const a = decodeView(oldHash), b = decodeView(newHash), proj = !!a.project && !!b.project && (a.project !== b.project || a.version !== b.version);
+  if (proj) return { step: 'push', passAt: 0, moved: true };
+  if (!a.tab || !b.tab || a.tab === b.tab) return { step: 'replace', passAt, moved: false };
+  return { step: passAt && now - passAt < PASS_MS ? 'replace' : 'push', passAt: navPass && now - navPass < NAV_PASS_MS ? now : 0, moved: true };
+}
 
 const KEY = 'airl.bookmarks.v1';
 export function loadBookmarks(store = globalThis.localStorage) {

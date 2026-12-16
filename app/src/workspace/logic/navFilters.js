@@ -73,6 +73,14 @@ export const groupIds = (node) => (node ? [...node.acts, ...node.kids.flatMap(gr
 // critical: Set of ids, plan: displayData ({ S, F, usage, makespan }), user: the signed-in name (matched to the person of an OBS node, F55).
 export const QUICK = Object.freeze(['crit', 'over', 'soon', 'mine']);
 export const SOON_DAYS = 14;
+const obsNodes = (project) => ((((project && project.ext) || {}).F55 || {}).obs || {}).nodes || [];
+/** Why a quick filter matches nothing, as an i18n key: My activities says what is missing (a signed-in name, an OBS node with it). */
+export function quickWhy(id, project, { user } = {}) {
+  if (id !== 'mine') return 'ws.v3nav.q_none';
+  const me = String(user || '').trim().toLowerCase();
+  if (!me) return 'ws.v3nav.q_mine_user';
+  return obsNodes(project).some(n => String(n.person || '').trim().toLowerCase() === me) ? 'ws.v3nav.q_mine_res' : 'ws.v3nav.q_mine_obs';
+}
 export function quickIds(id, project, { critical, plan, user } = {}) {
   const acts = (project && project.activities) || [], S = (plan && plan.S) || {};
   let keep = () => false;
@@ -80,7 +88,7 @@ export function quickIds(id, project, { critical, plan, user } = {}) {
   else if (id === 'over') { const o = new Set(overActs(project, plan)); keep = (a) => o.has(a); }
   else if (id === 'soon') { const d0 = project.dataDate | 0; keep = (a) => S[a.id] >= d0 && S[a.id] < d0 + SOON_DAYS; } // days of the grid, from the data date
   else if (id === 'mine') {
-    const nodes = (((project.ext || {}).F55 || {}).obs || {}).nodes || [], me = String(user || '').trim().toLowerCase();
+    const nodes = obsNodes(project), me = String(user || '').trim().toLowerCase();
     const mine = new Set(nodes.filter(n => me && String(n.person || '').trim().toLowerCase() === me).map(n => n.id));
     for (let grew = mine.size > 0; grew;) { grew = false; for (const n of nodes) if (mine.has(n.parent) && !mine.has(n.id)) { mine.add(n.id); grew = true; } }
     const res = new Set(nodes.filter(n => mine.has(n.id)).flatMap(n => n.resources || []));

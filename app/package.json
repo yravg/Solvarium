@@ -279,6 +279,7 @@
     "test:cli-pty": "node --test scripts/test-cli-pty.mjs",
     "test:first-look": "node scripts/test-first-look.mjs",
     "test:home-tab-ui": "node scripts/test-home-tab-ui.mjs",
+    "test:aside-defects-ui": "node scripts/test-aside-defects-ui.mjs",
     "test:home-composer": "node scripts/test-home-composer.mjs",
     "test:start-open": "node scripts/test-start-open.mjs",
     "test:home-starts": "node scripts/test-home-starts.mjs",

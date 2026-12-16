@@ -90,7 +90,7 @@ Owner, 2026-11-02: "Home tab needs its own menu bar custom and make sure it's de
 
 | ID | P | Requirement | Acceptance |
 |---|---|---|---|
-| HOM-040 | P0 | "No project open" means `projActive()` is empty: no saved or imported schedule is open. The built-in sample loaded in the background does not count. | Fresh browser: the schedule chip reads "No schedule". After opening any project it names that project. Owner answer Q3. |
+| HOM-040 | P0 | "No project open" means neither a saved Projects version (`projActive()`) nor any loaded schedule with activities is open. The built-in start plan with activities counts as an open schedule so the header chip and Home tiles stay aligned. | Fresh browser with the built-in start plan loaded: the schedule chip names it and schedule-dependent Home tiles are active. When no schedule with activities is open, the chip reads "No schedule" and those tiles are disabled. |
 | HOM-041 | P0 | The context line reads "No schedule open". The placeholder asks for a file or a project description. Starts that need a schedule are disabled with the reason "Needs a schedule". | Health, Critical path and Summary are `aria-disabled` with the reason in `title`. Import, New project and Build with Skedy work. |
 | HOM-042 | P0 | A question sent with no schedule gets a plain reply on Home and starts no edit. | "Delay Groundworks by 10 days" returns "Open or drop a schedule first." and no proposal. |
 | HOM-043 | P1 | Recent schedules is an `EmptyState` with Open a demo. | It shows only when the store holds no project. Open a demo uses `DEMO_CHOICES`. |
