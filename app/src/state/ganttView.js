@@ -741,13 +741,13 @@ export const ganttViewActions = {
         ])],
         gtTableW: paneW, gtColsW: tableW, gtTableX: tableX,
         gtTwo: two ? { l: paneL, r: paneR, lCols: leftCols, rCols: rightCols, xl: tableXL, setXL: (x) => { if (Math.round(x) !== tableXL) this.gtSet('tableXL', Math.round(x)); },
-          onDownL: (e) => this.gtPaneDown('paneL', paneL, leftCols, e), onFitL: () => this.setState(s => ({ gantt: { ...(s.gantt || {}), paneL: null, tableXL: 0 } })),
+          onDownL: (e) => this.gtPaneDown('paneL', paneL, leftCols, e), onFitL: () => { if (!(this._gtEd && this._gtEd.autofitAll())) this.setState(s => ({ gantt: { ...(s.gantt || {}), paneL: null, tableXL: 0 } })); },
           onNudgeL: (dx) => { const w = Math.max(40, Math.round(paneL + dx)); this.setState(s => ({ gantt: { ...(s.gantt || {}), paneL: w >= leftCols ? null : w } })); } } : null, gtChartW: chartW, gtTotalW: paneW + chartW,
         gtSetTableX: (x) => { if (Math.round(x) !== tableX) this.gtSet('tableX', Math.round(x)); },
         gtRowH: rowH, gtLinksTop: headerH + sumH, gtLinksH: Math.max(10, rowsH),
         gtHasDl: !!dlElapsed, gtDlX: +((dlElapsed || 0) * ppd).toFixed(1), gtDlLabel: 'deadline wd' + (p.deadlineWd || ''),
         gtChanges: view === 'act' && !dd.crashed && !lazy ? this.gtChangeTrack({ p, dd, cpm: bl }) : null, gtReduced: this.gtReduced(), gtCollapseCmd: (cmd) => this.gtCollapseCmd(cmd),
-        gtEdit: view === 'act' ? this.gtEditApi({ p, cpm: this.cpmForView() || bl, dd, ppd, fvs, gs }) : null,
+        gtEdit: view === 'act' ? this.gtEditApi({ p, cpm: this.cpmForView() || bl, dd, ppd, fvs, gs, rows: gtRows, cols: headCols, lists: { sp: spCols, lay: layDefs } }) : null,
         gtDateAt: (t) => this.fmtDate(Math.max(0, Math.floor(t))), gtShowCursor: gs.showCursor && view === 'act',
         gtMatNote: matNote,
         gtResX: (gt.view === 'res' || gt.view === 'mat') && !matBad ? this.gtResXModel({ matx, view, gs, rows: gtResRows, mats: mgr ? mgr.data.mats : null }) : null, // expandable resource / material rows: the switch, expand all, collapse all
@@ -755,7 +755,7 @@ export const ganttViewActions = {
         // the divider between the table pane and the chart: drag sets the pane width (all columns wide = no stored width), double-click shows every column
         gtSplit: view !== 'tl' ? {
           w: paneW, onDown: (e) => two ? this.gtPaneDown('paneW', paneR, rightCols, e) : this.gtPaneDown('paneW', paneW, tableW, e),
-          onFit: () => this.setState(s => ({ gantt: { ...(s.gantt || {}), paneW: null, tableX: 0 } })),
+          onFit: () => { if (view === 'act' && this._gtEd && this._gtEd.autofitAll()) return; this.setState(s => ({ gantt: { ...(s.gantt || {}), paneW: null, tableX: 0 } })); },
           onNudge: (dx) => { const cur = two ? paneR : paneW, max = two ? rightCols : tableW, w = Math.max(40, Math.round(cur + dx)); this.setState(s => ({ gantt: { ...(s.gantt || {}), paneW: w >= max ? null : w } })); },
         } : null,
         gtToggleMaterials: () => this.gtSet('showMaterials', !gs.showMaterials),

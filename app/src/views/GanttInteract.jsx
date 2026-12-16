@@ -324,6 +324,8 @@ export default function GanttInteract({ v, host, onColumns }) {
     const onKey = (e) => {
       if (e.key !== 'Escape') return;
       const s = stRef.current;
+      const edApi = vRef.current.gtEdit; // Esc first cancels a scan in flight: the menu is usually already closed by then
+      if (edApi && edApi.scanBusy && edApi.scanBusy()) { const r = edApi.cancelScan(); if (r && r.ok) say(r.text); }
       if (s.menu || s.net || s.cell || s.armed || s.tip) { patch({ menu: null, net: null, cell: null, armed: null, tip: null }); document.body.classList.remove('gt-linking'); }
     };
     const onDown = (e) => { if (stRef.current.menu && !(e.target.closest && e.target.closest('.gt-menu'))) patch({ menu: null }); };
@@ -353,7 +355,7 @@ export default function GanttInteract({ v, host, onColumns }) {
       case 'clear': fail(ed.commitClear(id, m.col)); break;
       case 'fill': fail(ed.commitFill(id, m.col, 'row', order())); break;
       case 'fillDown': if (target) fail(ed.commitFill(target, m.col, 'column', order())); else say(T('no_nosel')); break;
-      case 'filterValue': if (target) fail(ed.filterValue(target, m.col)); else say(T('no_nosel')); break;
+      case 'filterValue': if (target) { say(T('filtering')); fail(ed.filterValue(target, m.col)); } else say(T('no_nosel')); break;
       case 'editCell': if (ed.cellKey(m.col) === 'start') patch({ net: { id, x: m.x, y: m.y } }); else Promise.resolve(ed.cellText(id, m.col)).then(text => patch({ cell: { id, col: m.col, x: m.x, y: m.y, text } })); break;
       case 'newPhase': fail(ed.commitNewPhase({ id, wbs: m.wbs })); break;
       case 'exclude': fail(ed.commitExclude(target)); break;
@@ -362,7 +364,7 @@ export default function GanttInteract({ v, host, onColumns }) {
       case 'payment': ed.openFeature('F73', {}); break;
       case 'setNet': patch({ net: { id, x: m.x, y: m.y } }); break;
       case 'removePred': case 'removeSucc': break;
-      case 'autofit': if (m.col === 'name') v.gtSplit && v.gtSplit.onFit(); else ed.autofitCol(m.col); break;
+      case 'autofit': ed.autofitCol(m.col); break; // the menu item fits this column; the divider's double-click fits them all
       case 'hide': ed.hideCol(m.col); break;
       case 'sortAsc': ed.sortBy(m.col, 'asc'); break;
       case 'sortDesc': ed.sortBy(m.col, 'desc'); break;
@@ -391,6 +393,7 @@ export default function GanttInteract({ v, host, onColumns }) {
   const itemsFor = (m) => {
     const raw = ed.menuFor(m.kind, { id: m.id, columnKey: m.col, hideable: m.hideable, cellKey: m.kind === 'row' ? ed.cellKey(m.col) : undefined });
     const fix = (it) => {
+      if (it.id === 'filterValue' && ed.scanBusy && ed.scanBusy()) it = { ...it, disabled: 'busy' }; // a scan in flight waits; Esc cancels
       if (it.id === 'link' && it.sub) return { ...it, sub: it.sub.map(fix) };
       if (it.id !== 'removeLinks') return it;
       const L = ed.linksOf(m.id);

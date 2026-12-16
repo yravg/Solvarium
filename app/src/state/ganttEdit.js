@@ -7,6 +7,7 @@ import { getRole } from '../projects/role.js';
 import { FIELD_LABEL } from '../analysis/gantt/colors.js';
 import { runtimeFeatures } from '../workspace/registry.js';
 import { placedAt, placementLabel } from '../plugins/commands.js';
+import { textsOfCol, rowText, fitWidth } from '../workspace/logic/ganttColFit.js'; // pure, small: the content measurements behind the column-width commands
 import { planMove, planDuration, planLink, planCreate, planNewAfter, planDelete, planUnlink, planSetNet, impact, drivingPredOf, menuModel, canEditBar, linkTypeFor, cellKeyOf } from '../workspace/logic/ganttEdit.js';
 
 // the row, column and area commands (paste, fill, clear, filter, phases ...) sit on the bulk-editing, table and structure logic: loaded the first time a menu command runs
@@ -14,6 +15,7 @@ const cmds = () => import('../workspace/logic/ganttCmds.js');
 
 const T = (k, v) => tr('ws.f22.' + k, v);
 const sgn = (n) => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n);
+const tick = () => new Promise((r) => setTimeout(r, 0)); // yields between chunks of a filter scan so the page keeps answering on a large schedule
 
 export const ganttEditActions = {
   gtIsViewer() { return getRole() === 'viewer' || this.state.role === 'viewer' || !!(this.simpleSampleRO && this.simpleSampleRO()); },
@@ -26,7 +28,7 @@ export const ganttEditActions = {
     return this._gtEd.commitFill(c.id, c.col, 'column', order).then(r => { if (r && (r.committed || r.label || r.text)) this.wsToast(r.text || r.label); return r; });
   },
 
-  gtEditApi({ p, cpm, dd, ppd, fvs, gs }) {
+  gtEditApi({ p, cpm, dd, ppd, fvs, gs, rows: gtRows, cols: gtCols, lists: gtLists }) {
     const role = this.gtIsViewer() ? 'viewer' : 'planner';
     const byId = p === this.project ? this.actMap() : new Map(p.activities.map(a => [a.id, a]));
     const startOf = (id) => dd.S[id];
@@ -101,10 +103,35 @@ export const ganttEditActions = {
       },
       commitClear: async (id, col) => { const m = await cmds(), pl = m.planClear(p, id, cellKeyOf(col), { role }, { cpm, unit: 'wd' }); return pl.ok ? commit(pl) : refused(pl, { id, why: pl.text || '' }); },
       filterValue: async (id, col) => {
-        const m = await cmds(), pl = m.planFilterValue(p, id, cellKeyOf(col), { cpm, unit: 'wd' });
-        if (!pl.ok) return refused(pl, { id, why: '' });
-        this.showInGantt(pl.ids, pl.label);
-        return { ok: true, label: pl.label + ' · ' + pl.ids.length };
+        const tok = { cancelled: false };
+        const prev = this._scanTok;
+        if (prev) prev.cancelled = true;
+        this._scanTok = tok;
+        this.setState({ gtScanBusy: true });
+        try {
+          const m = await cmds(), key = cellKeyOf(col);
+          const texts = new Map();
+          for (const r of gtRows || []) if (r && r.aid != null && !r.isGroup && !r.isAsg) texts.set(r.aid, rowText(col, r, gtLists));
+          const missing = (p.activities || []).filter(x => !texts.has(x.id)), CHUNK = 150;
+          for (let i = 0; i < missing.length; i++) {
+            if (i && i % CHUNK === 0) { await tick(); if (tok.cancelled) return { ok: false, reason: 'cancelled', text: T('cancelled') }; }
+            texts.set(missing[i].id, m.displayedText(p, missing[i].id, key, { cpm, unit: 'wd' }));
+          }
+          const pl = m.planFilterValue(p, id, key, { cpm, unit: 'wd' }, { texts });
+          if (!pl.ok) return refused(pl, { id, why: '' });
+          this.showInGantt(pl.ids, pl.label);
+          return { ok: true, label: pl.label + ' · ' + pl.ids.length };
+        } finally {
+          if (this._scanTok === tok) { this._scanTok = null; this.setState({ gtScanBusy: false }); }
+        }
+      },
+      scanBusy: () => !!this.state.gtScanBusy,
+      cancelScan: () => {
+        const t = this._scanTok;
+        if (!t) return { ok: false };
+        t.cancelled = true;
+        this.setState(s => ({ gtScanBusy: false }));
+        return { ok: true, text: T('cancelled') };
       },
       commitNewPhase: async (o) => { const m = await cmds(), pl = m.planNewPhase(p, { ...o, role }); if (!pl.ok) return refused(pl, {}); const r = commit(pl); if (r.committed) this.setState({ selection: pl.id }); return r; },
       commitExclude: async (id) => { const m = await cmds(), pl = m.planExclude(p, id, { role }); return pl.ok ? commit(pl) : refused(pl, { id }); },
@@ -175,7 +202,25 @@ export const ganttEditActions = {
       dayOfIso: (iso) => Math.round((Date.parse(iso + 'T00:00:00Z') - this.startUTC()) / 86400000),
       isoOfDay: (day) => new Date(this.startUTC() + Math.max(0, day) * 86400000).toISOString().slice(0, 10),
       // column commands of the header menu
-      autofitCol: (k) => this.setState(s => { const g = s.gantt || {}, w = { ...(g.colW || {}) }; delete w[k]; delete w['sp_' + k]; return { gantt: { ...g, colW: w } }; }),
+      autofitCol: (k) => { // the menu item fits ONE column to its widest cell or header
+        const kk = String(k == null ? '' : k);
+        const texts = textsOfCol(kk, gtRows, gtLists);
+        if (!texts) return;
+        const def = (gtCols || []).find(c => String((c.sortKey || c.k) ?? '') === kk);
+        const width = fitWidth(def ? def.label : '', texts);
+        this.setState(s => { const g = s.gantt || {}, cw = { ...(g.colW || {}) }; cw[kk] = width; cw['sp_' + kk] = width; return { gantt: { ...g, colW: cw } }; });
+      },
+      autofitAll: () => { // double-click on the divider: every visible column to its content-based minimum, never below the widest cell or the header
+        const patch = {};
+        for (const c of gtCols || []) {
+          const texts = textsOfCol(c.k, gtRows, gtLists);
+          if (!texts) continue;
+          patch[c.k] = fitWidth(c.label, texts);
+        }
+        if (!Object.keys(patch).length) return false;
+        this.setState(s => { const g = s.gantt || {}, cw = { ...(g.colW || {}) }; return { gantt: { ...g, colW: { ...cw, ...patch } } }; });
+        return true;
+      },
       hideCol: (k) => { if (/^p6[sfd]$/.test(String(k)) && this.p6DatesToggle) { this.p6DatesToggle(false); return; } const key = String(k).replace(/^sp_/, ''); if (key.startsWith('f:')) { this.gtSet('fieldCols', gs.fieldCols.filter(x => x !== key.slice(2))); return; } if (gs.spiderCols.includes(key)) this.gtToggleIn('spiderCols', key); if (gs.reserveCols.includes(key)) this.gtToggleIn('reserveCols', key); if (gs.asgCols.includes(key)) this.gtToggleIn('asgCols', key); }, // a Spider project keeps its list, a day grid project the reserve list
       sortBy: (k, dir) => { this.gtSet('sortKey', k); this.gtSet('sortDir', dir); },
       toggleGroup: (key) => this.setState(s => { const g = s.gantt || {}; return { gantt: { ...g, expandLevel: null, collapsed: { ...(g.collapsed || {}), [key]: !(g.collapsed || {})[key] } } }; }),
