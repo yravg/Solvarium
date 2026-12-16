@@ -4,6 +4,7 @@
 // assurance report as Word or PDF. Pure logic: workspace/logic/healthView.js over analysis/quality and agent/dcma.js.
 import React from 'react';
 import { useAppRev, Btn, Chip, Sec, Tabs, Kpi, showInGantt, downloadBytes, printHtml, useVersionList } from './c08kit.jsx';
+import { bus, useBus } from '../components/useBus.js';
 import * as H from '../logic/healthView.js';
 import { runHealth, dcmaHealthScore, schemeLabel } from '../../agent/dcma.js';
 import { addTenantCheck, removeTenantCheck, tenantChecks, emptyTenantLib, reviewFlags, explainFlags, flagKey, runChecksAll } from '../../analysis/quality/customChecks.js';
@@ -11,9 +12,11 @@ import { applyEdits } from '../../agent/agent.js';
 import { build } from '../logic/reportFormats.js';
 import { addStrings } from '../../i18n/index.js';
 import pl3c from '../../i18n/ws/pl3c.js';
+import p6Wave3a from '../../i18n/ws/p6Wave3a.js';
 import { auditOrg } from '../../projects/auditLog.js';
 import { orgRequest, collabClient } from '../logic/collab.js';
 addStrings(pl3c);
+addStrings(p6Wave3a);
 
 const KIND = { fail: 'bad', warn: 'warn', pass: 'good', none: 'na' };
 const readLib = () => { try { return JSON.parse(localStorage.getItem(H.TENANT_KEY)) || emptyTenantLib(); } catch { return emptyTenantLib(); } };
@@ -44,11 +47,20 @@ export default function F85Window({ api, props }) {
   // HCK-008: the Checks button of the project page (F05) opens this tab and runs the set at once
   React.useEffect(() => { if (props && props.run && items.length && !all) runAll(); }, [items.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const others = items.filter(v => !active || v.id !== active.cutoff.id), ref = others.find(v => String(v.id) === refId) || others[others.length - 1] || null;
-  const ids = (list, max = 14) => (
+  const [activeFilter, setActiveFilter] = useBus('filter', null);
+  const filterOffenders = (label, list) => {
+    if (!list || !list.length) return;
+    const def = { name: label, sel: { mode: 'only', ids: [...list] } };
+    setActiveFilter({ ids: [...list], links: null, chips: [{ id: 'f85', label: label + ' · ' + list.length }], def, label });
+    bus.set('filterDef', def);
+    showInGantt(api, list);
+  };
+  const ids = (list, max = 14, checkLabel = '', checkCode = '') => (
     <span>
       {list.slice(0, max).map(id => <button key={id} type="button" className="c4-chip" data-testid={'f85-id-' + id} onClick={() => api.select([id])}>{id}</button>)}
       {list.length > max ? <Chip>{'+' + (list.length - max)}</Chip> : null}
       {list.length ? <Btn onClick={() => showInGantt(api, list)}>{t('ws.pl2s.h_show')}</Btn> : null}
+      {list.length ? <Btn onClick={() => filterOffenders(checkLabel || 'Health check', list)} data-feature="PXO55" data-testid={checkCode ? 'f85-filter-' + checkCode : 'f85-filter-row'}>{t('ws.p6w3a.f85_filter_gantt', { n: list.length })}</Btn> : null}
     </span>
   );
   const res = (r) => <Chip kind={KIND[r] || 'na'}>{t('ws.pl2s.sev_' + (H.SEVERITIES.includes(r) ? r : 'none'))}</Chip>;
@@ -90,11 +102,12 @@ export default function F85Window({ api, props }) {
   const chg = tab === 'prog' && ref ? H.changeChecks({ label: ref.label, project: ref.project, startDate: ref.startDate || app.state.startDate }, { label: t('ws.pl2s.h_open'), project, startDate: app.state.startDate }) : null;
 
   return (
-    <div data-testid="f85" style={{ display: 'grid', gap: 10 }}>
+    <div data-testid="f85" data-screen="F85" style={{ display: 'grid', gap: 10 }}>
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
         <Kpi label={t('ws.pl2s.h_score')} value={score == null ? '—' : score} sub={schemeLabel(scheme)} testid="f85-score" />
         <span style={{ fontSize: 11, color: 'var(--muted)' }} data-testid="f85-method">{t('ws.pl2s.h_method')}</span>
         {groups.map(g => <Chip key={g.sev} kind={KIND[g.sev]} testid={'f85-n-' + g.sev}>{t('ws.pl2s.sev_' + g.sev) + ' ' + g.findings.length}</Chip>)}
+        {activeFilter && activeFilter.chips && activeFilter.chips.some(c => c.id === 'f85') ? <Btn onClick={() => { setActiveFilter(null); bus.set('filterDef', null); }} data-testid="f85-clear-filter" data-feature="PXO55">{t('ws.p6w3a.f85_clear_filter')}</Btn> : null}
         <Btn onClick={() => exportAs('docx')} disabled={!solved} data-testid="f85-docx">{t('ws.pl2s.h_docx')}</Btn>
         <Btn onClick={() => exportAs('pdf')} disabled={!solved} data-testid="f85-pdf">{t('ws.pl2s.h_pdf')}</Btn>
         {client ? (
@@ -111,14 +124,14 @@ export default function F85Window({ api, props }) {
       {tab === 'find' ? groups.map(g => (
         <Sec key={g.sev} title={t('ws.pl2s.sev_' + g.sev) + ' · ' + g.findings.length} testid={'f85-sev-' + g.sev}>
           <table className="c4-table"><tbody>
-            {g.findings.map(f => <tr key={f.id} data-testid={'f85-f-' + f.code}><td><b>{(f.no ? '#' + f.no + ' ' : '') + f.title}</b><div>{f.message}</div></td><td>{ids(f.ids || [])}</td></tr>)}
+            {g.findings.map(f => <tr key={f.id} data-testid={'f85-f-' + f.code}><td><b>{(f.no ? '#' + f.no + ' ' : '') + f.title}</b><div>{f.message}</div></td><td>{ids(f.ids || [], 14, f.title, f.code)}</td></tr>)}
           </tbody></table>
         </Sec>
       )) : null}
       {tab === 'find' && extras.length ? (
         <Sec title={t('ws.pl2s.h_extras') + ' · ' + extras.length} testid="f85-extras">
           <table className="c4-table"><tbody>
-            {extras.map(f => <tr key={f.id} data-testid={'f85-f-' + f.code}><td>{res(f.status)} <b>{f.title}</b><div>{f.message}</div></td><td>{ids(f.ids || [])}</td></tr>)}
+            {extras.map(f => <tr key={f.id} data-testid={'f85-f-' + f.code}><td>{res(f.status)} <b>{f.title}</b><div>{f.message}</div></td><td>{ids(f.ids || [], 14, f.title, f.code)}</td></tr>)}
           </tbody></table>
         </Sec>
       ) : null}

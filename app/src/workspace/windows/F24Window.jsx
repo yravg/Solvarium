@@ -10,6 +10,9 @@ import { catalog } from '../logic/tableEngine.js';
 import { openEndSets } from '../../analysis/gantt/filters.js';
 import { lookahead, lookaheadSheet, WEEKS } from '../../analysis/lookahead/lookahead.js';
 import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.js';
+import { addStrings } from '../../i18n/index.js';
+import p6Wave3a from '../../i18n/ws/p6Wave3a.js';
+addStrings(p6Wave3a);
 
 const DAY0 = Date.UTC(2024, 6, 15);
 const blank = () => ({ join: 'AND', field: 'tf', op: '≤', value: '0' });
@@ -24,6 +27,7 @@ export default function F24Window({ api, props, close }) {
   const [sortBus, setSort] = useBus('sort.activities', null), sort = [].concat(sortBus || [])[0] || null; // F09 Then by stores a list: F24 shows and edits the first key
   const init = (filter && filter.def) || {};
   const [conds, setConds] = useState(init.conds || (props && props.field ? [{ join: 'AND', field: props.field, op: '=', value: props.value || '' }] : []));
+  const [tree, setTree] = useState(init.tree || { mode: 'ALL', items: [] });
   const [perf, setPerf] = useState(!!init.perf);
   const [uses, setUses] = useState(init.uses || { kind: '', id: '' });
   const [beamOn, setBeamOn] = useState(init.beam || null);
@@ -43,7 +47,7 @@ export default function F24Window({ api, props, close }) {
   if (!project) return <div className="c01" style={{ padding: 16 }}>{T('no_project')}</div>;
   const ro = api.role() === 'viewer';
   const selected = () => { const t = bus.get('tableSel'); return t && t.view === 'activities' && t.ids.length ? t.ids : api.selection(); };
-  const def = { name: name || undefined, conds, perf, uses: uses.kind ? uses : undefined, beam: beamOn && beamOn.id ? beamOn : undefined, topology: topology || undefined, lookahead: la ? { weeks: la } : undefined, invert, linkConds, linkMode };
+  const def = { name: name || undefined, conds, tree: tree.items.length ? tree : undefined, perf, uses: uses.kind ? uses : undefined, beam: beamOn && beamOn.id ? beamOn : undefined, topology: topology || undefined, lookahead: la ? { weeks: la } : undefined, invert, linkConds, linkMode };
   const preview = evalFilter(project, def, ctx);
   const open = openEndSets(project, cpm);
   const apply = (d = def, extra) => {
@@ -54,7 +58,7 @@ export default function F24Window({ api, props, close }) {
     bus.set('filterDef', { ...d });
     setMsg(T('applied', { n: r.count, of: r.of }));
   };
-  const cancel = () => { setFilter(null); bus.set('filterDef', null); setConds([]); setPerf(false); setUses({ kind: '', id: '' }); setBeamOn(null); setTopology(''); setInvert(false); setLinkConds([]); setMsg(T('cancelled')); };
+  const cancel = () => { setFilter(null); bus.set('filterDef', null); setConds([]); setTree({ mode: 'ALL', items: [] }); setPerf(false); setUses({ kind: '', id: '' }); setBeamOn(null); setTopology(''); setInvert(false); setLinkConds([]); setMsg(T('cancelled')); };
   const selMode = (mode) => { const ids = selected(); if (!ids.length) { setMsg(T('no_selection')); return; } apply({ ...def, sel: { mode, ids } }); };
   const byValue = () => { const t = bus.get('tableSel'), f = t && t.key ? t.key : 'name'; setConds([...conds, { join: 'AND', field: f, op: '=', value: (props && props.value) || '' }]); };
   const toggleSort = () => { const key = (sort && sort.key) || (bus.get('tableSel') || {}).key || 'tf'; setSort({ key, dir: sort && sort.dir === 'asc' ? 'desc' : 'asc', col: {} }); };
@@ -76,14 +80,14 @@ export default function F24Window({ api, props, close }) {
         <select className="c01-in" style={{ width: 110 }} value={c.op} aria-label={T('op')} data-testid={testid + '-op-' + i} onChange={e => upd({ op: e.target.value })}>{(c.field === 'resource' ? ['=', '≠'] : OPS).map(o => <option key={o}>{o}</option>)}</select>
         {c.op.startsWith('is ') ? <span style={{ flex: 1 }} /> : c.field === 'resource' ? <select className="c01-in" value={c.value} onChange={e => upd({ value: e.target.value })} aria-label={T('value')} data-testid={testid + '-value-' + i}><option value="" />{(project.resources || []).map(r => <option key={r.id} value={r.id}>{r.id + ' · ' + r.name}</option>)}</select>
           : f && f.options ? <select className="c01-in" value={c.value} onChange={e => upd({ value: e.target.value })} aria-label={T('value')} data-testid={testid + '-value-' + i}><option value="" />{f.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
-            : <input className="c01-in" value={c.value} type={f && f.type === 'date' ? 'date' : 'text'} onChange={e => upd({ value: e.target.value })} aria-label={T('value')} data-testid={testid + '-value-' + i} />}
+            : <input className="c01-in" value={c.value} type="text" placeholder={f && f.type === 'date' ? api.t('ws.p6w3a.f24_date_ph') : ''} onChange={e => upd({ value: e.target.value })} aria-label={T('value')} data-testid={testid + '-value-' + i} />}
         <button type="button" className="btn sm ghost" aria-label={T('remove')} onClick={() => setList(list.filter((_, j) => j !== i))}>×</button>
       </div>
     );
   };
   const saved = savedOf(project);
   return (
-    <div className="c01" onKeyDown={onKey} tabIndex={0} data-testid="f24">
+    <div className="c01" onKeyDown={onKey} tabIndex={0} data-testid="f24" data-screen="F24">
       <div className="c01-head"><b>{T('title')}</b><span className="sub">{T('sub')}</span><span className="grow" /><span className="c01-kbd" style={{ color: 'var(--ink-muted)', background: 'transparent', borderColor: 'var(--ink-line)' }}>Alt+F</span>{close ? <button type="button" className="x" aria-label={T('close')} onClick={close}>×</button> : null}</div>
       <div className="c01-page" style={{ padding: '10px 14px' }}>
         <div className="c01-split">
@@ -91,6 +95,28 @@ export default function F24Window({ api, props, close }) {
             <div className="c01-lbl" style={{ marginBottom: 6 }}>{T('conditions')}</div>
             {conds.map((c, i) => condRow(c, i, conds, setConds, fields, 'f24-cond'))}
             <div className="c01-row"><button type="button" className="btn sm" data-testid="f24-add" onClick={() => setConds([...conds, blank()])}>+ {T('add_condition')}</button><button type="button" className="btn sm ghost" onClick={byValue} title="Alt+V">{T('by_value')}</button><span className="grow" style={{ flex: 1 }} /><span className="c01-chip ok" data-testid="f24-count">{T('match', { n: preview.count, of: preview.of })}</span></div>
+            <div data-feature="PXO49" data-testid="f24-tree" style={{ marginTop: 10, padding: '8px 10px', border: '1px solid var(--ink-line)', borderRadius: 'var(--r-sm, 6px)' }}>
+              <div className="c01-row" style={{ marginBottom: 6 }}>
+                <span className="c01-lbl">{api.t('ws.p6w3a.f24_tree_title')}</span>
+                <select className="c01-in" style={{ width: 80 }} value={tree.mode} data-testid="f24-tree-mode" onChange={e => setTree({ ...tree, mode: e.target.value })}><option value="ALL">ALL</option><option value="ANY">ANY</option></select>
+                <button type="button" className="btn sm" data-testid="f24-tree-add-group" onClick={() => setTree({ ...tree, items: [...tree.items, { mode: tree.mode === 'ALL' ? 'ANY' : 'ALL', items: [{ field: 'start', op: '≤', value: 'DD+3W' }] }] })}>{api.t('ws.p6w3a.f24_add_group')}</button>
+                <button type="button" className="btn sm ghost" data-testid="f24-preset-dd3w" onClick={() => setTree({ mode: 'ALL', items: [{ field: 'start', op: '≤', value: 'DD+3W' }, { mode: 'ANY', items: [{ field: 'finish', op: '≥', value: 'DD' }, { field: 'tf', op: '≤', value: '0' }] }] })}>{api.t('ws.p6w3a.f24_preset_dd3w')}</button>
+              </div>
+              {tree.items.map((g, gi) => (
+                <div key={gi} className="c01-row" style={{ marginBottom: 4, paddingLeft: 8 }} data-testid={'f24-tree-item-' + gi}>
+                  {Array.isArray(g.items) ? (
+                    <>
+                      <select className="c01-in" style={{ width: 72 }} value={g.mode} onChange={e => setTree({ ...tree, items: tree.items.map((x, j) => (j === gi ? { ...x, mode: e.target.value } : x)) })}><option value="ALL">ALL</option><option value="ANY">ANY</option></select>
+                      <span className="c01-muted">{g.items.map(x => x.field + ' ' + x.op + ' ' + x.value).join(' · ')}</span>
+                    </>
+                  ) : (
+                    <span className="c01-muted">{g.field + ' ' + g.op + ' ' + g.value}</span>
+                  )}
+                  <span className="grow" style={{ flex: 1 }} />
+                  <button type="button" className="btn sm ghost" onClick={() => setTree({ ...tree, items: tree.items.filter((_, j) => j !== gi) })}>×</button>
+                </div>
+              ))}
+            </div>
             <div className="c01-lbl" style={{ margin: '12px 0 6px' }}>{T('entries')}</div>
             <label className="c01-check" style={{ display: 'flex' }}><input type="checkbox" checked={perf} onChange={e => setPerf(e.target.checked)} data-testid="f24-perf" />{T('perf')}</label>
             <div className="c01-row" style={{ margin: '6px 0' }}>

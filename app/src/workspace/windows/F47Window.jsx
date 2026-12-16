@@ -18,6 +18,9 @@ import * as RV from '../logic/reportVariance.js';
 import { resolveSpan, MODES } from '../logic/reportSpan.js';
 import { runHealth } from '../../agent/dcma.js';
 import { writeXlsx, download, rowsCsv } from '../../analysis/forensics/xlsx.js';
+import { addStrings } from '../../i18n/index.js';
+import p6Wave3a from '../../i18n/ws/p6Wave3a.js';
+addStrings(p6Wave3a);
 import { useAppRev, Chip, Btn, Sec, Kpi, Tabs, Radio, Check, today, winTip, onCtx, tipProps } from './c10kit.jsx';
 import F47Audience from './F47Audience.jsx';
 import F47Params from './F47Params.jsx';
@@ -29,6 +32,9 @@ import F47Transfer, { StatsTable } from './F47Transfer.jsx';
 import { statsOf, spiderOf } from '../logic/resultsStats.js';
 import { printHtml } from './c08kit.jsx';
 import * as RF from '../logic/reportFormats.js';
+import { exportSCurveXlsx, exportEarnedHoursXlsx } from '../../io/scurveXlsx.js';
+import { parseRptText } from '../../io/rptImport.js';
+import { STARTER_REPORTS, runStarterReport, runBatchReports } from '../../analysis/reports/p6StarterReports.js';
 
 const DAY = 86400000, XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const tp = (k) => tipProps('ws.f47.tip_' + k, 'F47');
@@ -77,6 +83,11 @@ export default function F47Window({ api, props }) {
   const [sent, setSent] = React.useState(null);
   const [res, setRes] = React.useState({ kind: 'report', recipient: '' });
   const [runTpl, setRunTpl] = React.useState('starter:variance:finish_by_phase'), [revId, setRevId] = React.useState(''), [rev, setRev] = React.useState(null), [revErr, setRevErr] = React.useState('');
+  const [starterId, setStarterId] = React.useState(STARTER_REPORTS[0].id);
+  const [batchSel, setBatchSel] = React.useState(() => STARTER_REPORTS.slice(0, 4).map(r => r.id));
+  const [batchRes, setBatchRes] = React.useState(null);
+  const [rptText, setRptText] = React.useState('');
+  const [rptOut, setRptOut] = React.useState(null);
 
   const wk = SPO.weekStart({ weekSun: spiderOpt('weekSun', false) }); // Workspace options: week from Sunday
   const persist = (next, label) => { setStore(next); api.setExt('F47', next, label); };
@@ -565,15 +576,45 @@ export default function F47Window({ api, props }) {
 
   const body = { report: Report, pivot: Pivot, avail: Units, aggregate: Units, stats: Stats, print: Print, templates: Templates, vrun: VRun, commands: Commands, audience: () => <F47Audience api={api} /> }[tab];
   return (
-    <div className="c4" data-testid="f47" {...winTip('F47')} onContextMenu={onCtx(api)}>
+    <div className="c4" data-testid="f47" data-screen="F47" {...winTip('F47')} onContextMenu={onCtx(api)}>
       <div className="c4-head">
         <span className="c4-title">{t('ws.f47.title')}</span><span className="c4-sub">{t('ws.f47.sub')}</span>
         <span className="c4-grow" />
+        <Btn disabled={!ready} tip={t('ws.p6w3a.f47_scurve_xlsx')} data-feature="PXO07" data-testid="f47-export-scurve" onClick={() => { const x = exportSCurveXlsx(proj, cpm, { day0Ms: day0 * DAY }); download(x.name, x.bytes, XLSX); }}>{t('ws.p6w3a.f47_scurve_xlsx')}</Btn>
+        <Btn disabled={!ready} tip={t('ws.p6w3a.f47_eh_xlsx')} data-feature="PXO07" data-testid="f47-export-earned-hours" onClick={() => { const x = exportEarnedHoursXlsx(proj, cpm, { day0Ms: day0 * DAY }); download(x.name, x.bytes, XLSX); }}>{t('ws.p6w3a.f47_eh_xlsx')}</Btn>
         <Chip kind={current ? 'good' : 'na'} testid="f47-current" title={t('ws.f47.tip_current_doc')}>{current ? t('ws.f47.current', { name: current.name }) : t('ws.f47.current_none')}</Chip>
       </div>
       <div className="c4-body">
         <Tabs value={tab} onChange={setTab} tabs={TABS.map(v => ({ v, label: t('ws.f47.tab_' + v) }))} />
         {ready ? body() : <div className="c10-note" data-testid="f47-no-plan">{t('ws.f47.no_plan')}</div>}
+        {ready && tab === 'report' ? (() => {
+          const sr = runStarterReport(starterId, proj, cpm, { day0Ms: day0 * DAY });
+          return (
+            <Sec title={t('ws.p6w3a.f47_starter_title')} right={<Chip kind="good">{String(STARTER_REPORTS.length)}</Chip>} testid="f47-starter-pack">
+              <div className="c10-filters" data-feature="PXO61">
+                <select className="c10-input" value={starterId} data-testid="f47-starter-select" onChange={e => setStarterId(e.target.value)}>
+                  {STARTER_REPORTS.map(r => <option key={r.id} value={r.id}>{r.group + ' · ' + r.title}</option>)}
+                </select>
+                <Btn kind="primary" tip={t('ws.p6w3a.f47_export_starter', { n: sr.count })} data-testid="f47-starter-xlsx" onClick={() => download(sr.id + '.xlsx', writeXlsx([{ name: sr.title.slice(0, 31), rows: [sr.cols, ...sr.rows] }]), XLSX)}>{t('ws.p6w3a.f47_export_starter', { n: sr.count })}</Btn>
+                <Btn tip={t('ws.p6w3a.f47_run_batch', { n: batchSel.length })} data-testid="f47-batch-run" onClick={() => setBatchRes(runBatchReports(batchSel, proj, cpm, { day0Ms: day0 * DAY }))}>{t('ws.p6w3a.f47_run_batch', { n: batchSel.length })}</Btn>
+                {batchRes ? <Btn tip={t('ws.p6w3a.f47_dl_batch')} data-testid="f47-batch-xlsx" onClick={() => download('batch-reports.xlsx', writeXlsx([{ name: 'Summary', rows: batchRes.summaryRows }, ...batchRes.reports.map(r => ({ name: r.title.slice(0, 31), rows: [r.cols, ...r.rows] }))]), XLSX)}>{t('ws.p6w3a.f47_dl_batch')}</Btn> : null}
+              </div>
+              <div className="c10-tbl-wrap" style={{ marginTop: 8 }}>
+                <table className="c4-tbl" data-testid="f47-starter-table">
+                  <thead><tr>{sr.cols.map(c => <th key={c}>{c}</th>)}</tr></thead>
+                  <tbody>{sr.rows.slice(0, 12).map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j}>{v == null ? '—' : String(v)}</td>)}</tr>)}</tbody>
+                </table>
+              </div>
+              {batchRes ? <div className="c10-note" style={{ marginTop: 6 }} data-testid="f47-batch-summary">{t('ws.p6w3a.f47_batch_done', { n: batchRes.count, r: batchRes.reports.reduce((s, r) => s + r.count, 0) })}</div> : null}
+              <div className="c10-filters" style={{ marginTop: 10 }} data-feature="PXO61">
+                <input className="c10-input" style={{ flex: 1 }} value={rptText} onChange={e => setRptText(e.target.value)} placeholder={t('ws.p6w3a.f47_rpt_ph')} data-testid="f47-rpt-input" />
+                <Btn tip={t('ws.p6w3a.f47_rpt_import')} data-testid="f47-rpt-import" onClick={() => setRptOut(parseRptText(rptText))}>{t('ws.p6w3a.f47_rpt_import')}</Btn>
+                <Btn tip={t('ws.p6w3a.f47_sel_all')} onClick={() => setBatchSel(batchSel.length === STARTER_REPORTS.length ? STARTER_REPORTS.slice(0, 4).map(r => r.id) : STARTER_REPORTS.map(r => r.id))} data-testid="f47-batch-toggle">{batchSel.length === STARTER_REPORTS.length ? t('ws.p6w3a.f47_sel_4') : t('ws.p6w3a.f47_sel_all')}</Btn>
+              </div>
+              {rptOut ? <div className="c10-note" style={{ marginTop: 6 }} data-testid="f47-rpt-result">{rptOut.ok ? t('ws.p6w3a.f47_imported', { name: rptOut.name, area: rptOut.area, cols: rptOut.columns.join(', ') }) : rptOut.error}</div> : null}
+            </Sec>
+          );
+        })() : null}
         {transfer ? <F47Transfer api={api} ctx={{ project: proj, cpm, plan: api.app.leveled || null, day0, spider: ready ? spiderOf(api.app, proj) : null }} rows={statsOf(store)} onClose={() => setTransfer(false)} onSaved={(stats) => { setStore(s => ({ ...s, stats })); setTransfer(false); }} /> : null}
       </div>
     </div>

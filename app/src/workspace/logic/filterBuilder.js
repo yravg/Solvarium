@@ -16,13 +16,36 @@ export const OPS = ['=', '≠', '<', '≤', '>', '≥', 'contains', 'starts with
 const DAY = 86400000;
 const isoDay = (s, day0) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s).trim()); return m ? Math.round((Date.UTC(+m[1], +m[2] - 1, +m[3]) - day0) / DAY) : null; };
 
-/** One condition on a value. Numbers compare as numbers, dates (day indices) against an ISO date, text case-insensitively. */
+export function resolveDateToken(raw, ctx = {}) {
+  const s = String(raw ?? '').trim().toUpperCase();
+  if (!s) return null;
+  const m = /^(DD|PS|PF)(?:\s*([+-])\s*(\d+)\s*([DWM]))?$/.exec(s);
+  if (m) {
+    const base = m[1] === 'DD' ? (ctx.dataDate ?? 0) : m[1] === 'PS' ? (ctx.projStart ?? 0) : (ctx.projEnd ?? 0);
+    if (!m[2]) return base;
+    const sign = m[2] === '-' ? -1 : 1, n = Number(m[3]) || 0;
+    const mult = m[4] === 'W' ? 7 : m[4] === 'M' ? 30 : 1;
+    return base + sign * n * mult;
+  }
+  return isoDay(raw, ctx.day0 || 0);
+}
+
+export function evalTree(node, read) {
+  if (!node) return true;
+  if (Array.isArray(node.items)) {
+    if (!node.items.length) return true;
+    const any = String(node.mode || 'ALL').toUpperCase() === 'ANY';
+    return any ? node.items.some(ch => evalTree(ch, read)) : node.items.every(ch => evalTree(ch, read));
+  }
+  return read(node);
+}
+
 export function test(v, op, raw, field, ctx = {}) {
   if (op === 'is empty') return v == null || v === '' || (v instanceof Error);
   if (op === 'is not empty') return !(v == null || v === '' || (v instanceof Error));
   if (v == null || v instanceof Error) return false;
   let a = v, b = raw;
-  if (field && field.type === 'date') { a = v; b = isoDay(raw, ctx.day0 || 0); if (b == null) return false; }
+  if (field && field.type === 'date') { a = v; b = resolveDateToken(raw, ctx); if (b == null) return false; }
   else if (field && field.type === 'bool') { a = v ? 1 : 0; b = /^(yes|true|1)$/i.test(String(raw).trim()) ? 1 : 0; }
   else if (typeof v === 'number' || (String(v).trim() !== '' && Number.isFinite(Number(v)) && String(raw).trim() !== '' && Number.isFinite(Number(raw)))) { a = Number(v); b = Number(String(raw).replace(',', '.')); if (!Number.isFinite(b)) return op === '≠'; }
   else { a = String(v).toLowerCase(); b = String(raw).toLowerCase(); }
@@ -64,15 +87,21 @@ const costOf = (p, a) => Object.entries(a.req || {}).some(([r, u]) => u > 0 && (
 
 export function evalFilter(project, def, ctx = {}) {
   const acts = project.activities, fields = catalog('activities', project, ctx), chips = [];
+  const fCtx = { ...ctx, dataDate: project.dataDate | 0, projStart: 0, projEnd: Math.ceil((ctx.cpm && ctx.cpm.makespan) || 0) };
   let keep = new Set(acts.map(a => a.id));
   const narrow = (set) => { keep = new Set([...keep].filter(id => set.has(id))); };
+  const fOf = (k) => fields.find(f => f.key === k);
+  const matchCond = (a, c) => {
+    if (c.field === 'resource') return c.op === '≠' ? !((a.req || {})[c.value] > 0) : (a.req || {})[c.value] > 0;
+    const f = fOf(c.field); return f ? test(valueOf(f, a, {}), c.op, c.value, f, fCtx) : false;
+  };
   if (def.conds && def.conds.length) {
-    const fOf = (k) => fields.find(f => f.key === k);
-    const ok = new Set(acts.filter(a => evalConds(def.conds, (c) => {
-      if (c.field === 'resource') return c.op === '≠' ? !((a.req || {})[c.value] > 0) : (a.req || {})[c.value] > 0;
-      const f = fOf(c.field); return f ? test(valueOf(f, a, {}), c.op, c.value, f, ctx) : false;
-    })).map(a => a.id));
+    const ok = new Set(acts.filter(a => evalConds(def.conds, (c) => matchCond(a, c))).map(a => a.id));
     narrow(ok); chips.push({ id: 'value', label: 'Filter' });
+  }
+  if (def.tree && Array.isArray(def.tree.items) && def.tree.items.length) {
+    const ok = new Set(acts.filter(a => evalTree(def.tree, (c) => matchCond(a, c))).map(a => a.id));
+    narrow(ok); chips.push({ id: 'tree', label: (def.tree.mode || 'ALL') + ' group' });
   }
   if (def.perf) { narrow(performanceSet(project, ctx.cpm)); chips.push({ id: 'perf', label: 'Performance Input' }); }
   if (def.uses && def.uses.kind) {
@@ -125,6 +154,7 @@ export function removeFilter(project, name) { return { ...(project.ext && projec
 export function describe(def) {
   const parts = [];
   (def.conds || []).forEach((c, i) => parts.push((i ? c.join + ' ' : '') + c.field + ' ' + c.op + (c.op.startsWith('is ') ? '' : ' ' + c.value)));
+  if (def.tree && Array.isArray(def.tree.items) && def.tree.items.length) parts.push((def.tree.mode || 'ALL') + '(' + def.tree.items.length + ')');
   if (def.perf) parts.push('Performance Input');
   if (def.uses && def.uses.kind) parts.push('uses ' + (def.uses.id || def.uses.kind));
   if (def.beam && def.beam.id) parts.push('beam ' + def.beam.id + (def.beam.driving ? ' driving' : '') + (def.beam.direct ? ' direct' : ''));
