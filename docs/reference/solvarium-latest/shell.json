@@ -203,91 +203,113 @@
     "tabToGroup": [
       {
         "tab": "home",
-        "group": "home"
+        "group": "home",
+        "direct": true
       },
       {
         "tab": "projects",
-        "group": "plan"
+        "group": "plan",
+        "direct": false
       },
       {
         "tab": "dash",
-        "group": "plan"
+        "group": "plan",
+        "direct": false
       },
       {
         "tab": "gantt",
-        "group": "schedule"
+        "group": "schedule",
+        "direct": false
       },
       {
         "tab": "data",
-        "group": "plan"
+        "group": "plan",
+        "direct": false
       },
       {
         "tab": "contract",
-        "group": "plan"
+        "group": "plan",
+        "direct": false
       },
       {
         "tab": "agent",
-        "group": "assist"
+        "group": "assist",
+        "direct": false
       },
       {
         "tab": "models",
-        "group": "assist"
+        "group": "assist",
+        "direct": false
       },
       {
         "tab": "tutorials",
-        "group": "learn"
+        "group": "learn",
+        "direct": false
       },
       {
         "tab": "assurance",
-        "group": "analyse"
+        "group": "analyse",
+        "direct": false
       },
       {
         "tab": "forensics",
-        "group": "analyse"
+        "group": "analyse",
+        "direct": false
       },
       {
         "tab": "risk",
-        "group": "analyse"
+        "group": "analyse",
+        "direct": false
       },
       {
         "tab": "timecost",
-        "group": "schedule"
+        "group": "schedule",
+        "direct": false
       },
       {
         "tab": "reports",
-        "group": "report"
+        "group": "report",
+        "direct": true
       },
       {
         "tab": "planlab",
-        "group": "analyse"
+        "group": "analyse",
+        "direct": false
       },
       {
         "tab": "addins",
-        "group": "addins"
+        "group": "addins",
+        "direct": true
       },
       {
         "tab": "community",
-        "group": "community"
+        "group": "community",
+        "direct": true
       },
       {
         "tab": "teamchat",
-        "group": "teams"
+        "group": "teams",
+        "direct": true
       },
       {
         "tab": "sim",
-        "group": "schedule"
+        "group": "schedule",
+        "direct": false
       },
       {
         "tab": "how",
-        "group": "learn"
+        "group": "learn",
+        "direct": false
       },
       {
         "tab": "drag",
-        "group": "analyse"
+        "group": "analyse",
+        "direct": false
       },
       {
         "tab": "valid",
-        "group": "analyse"
+        "group": "analyse",
+        "direct": false
       }
     ],
     "contextGroup": "activity",
@@ -40194,91 +40216,113 @@
       "tabToGroup": [
         {
           "tab": "home",
-          "group": "home"
+          "group": "home",
+          "direct": true
         },
         {
           "tab": "projects",
-          "group": "plan"
+          "group": "plan",
+          "direct": false
         },
         {
           "tab": "dash",
-          "group": "plan"
+          "group": "plan",
+          "direct": false
         },
         {
           "tab": "gantt",
-          "group": "schedule"
+          "group": "schedule",
+          "direct": false
         },
         {
           "tab": "data",
-          "group": "plan"
+          "group": "plan",
+          "direct": false
         },
         {
           "tab": "contract",
-          "group": "plan"
+          "group": "plan",
+          "direct": false
         },
         {
           "tab": "agent",
-          "group": "assist"
+          "group": "assist",
+          "direct": false
         },
         {
           "tab": "models",
-          "group": "assist"
+          "group": "assist",
+          "direct": false
         },
         {
           "tab": "tutorials",
-          "group": "learn"
+          "group": "learn",
+          "direct": false
         },
         {
           "tab": "assurance",
-          "group": "analyse"
+          "group": "analyse",
+          "direct": false
         },
         {
           "tab": "forensics",
-          "group": "analyse"
+          "group": "analyse",
+          "direct": false
         },
         {
           "tab": "risk",
-          "group": "analyse"
+          "group": "analyse",
+          "direct": false
         },
         {
           "tab": "timecost",
-          "group": "schedule"
+          "group": "schedule",
+          "direct": false
         },
         {
           "tab": "reports",
-          "group": "report"
+          "group": "report",
+          "direct": true
         },
         {
           "tab": "planlab",
-          "group": "analyse"
+          "group": "analyse",
+          "direct": false
         },
         {
           "tab": "addins",
-          "group": "addins"
+          "group": "addins",
+          "direct": true
         },
         {
           "tab": "community",
-          "group": "community"
+          "group": "community",
+          "direct": true
         },
         {
           "tab": "teamchat",
-          "group": "teams"
+          "group": "teams",
+          "direct": true
         },
         {
           "tab": "sim",
-          "group": "schedule"
+          "group": "schedule",
+          "direct": false
         },
         {
           "tab": "how",
-          "group": "learn"
+          "group": "learn",
+          "direct": false
         },
         {
           "tab": "drag",
-          "group": "analyse"
+          "group": "analyse",
+          "direct": false
         },
         {
           "tab": "valid",
-          "group": "analyse"
+          "group": "analyse",
+          "direct": false
         }
       ],
       "goKeys": {

@@ -18,6 +18,17 @@
 .gtop .gt-row .hdr-layout { flex: none; height: 28px; width: 28px; padding: 0; justify-content: center; border-radius: var(--radius-m); }
 .hdr-layout-pop .menu-hd { color: var(--muted); }
 .hdr-layout-pop .row { padding: 2px 10px 6px; } .hdr-layout-pop .note { font-size: 10.5px; color: var(--muted); padding: 6px 10px 0; }
+.hdr-layout-pop .note.hdr-inline-note { padding: 0 10px 6px; }
+.hdr-layout-pop .seg.is-disabled { opacity: .55; }
+.hdr-layout-pop .seg .pill:disabled { cursor: not-allowed; background: transparent; box-shadow: none; color: var(--muted); }
+.hdr-layout-pop .hdr-map-go { border: 0; background: transparent; padding: 0; color: var(--accent-ink); font-family: inherit; font-size: inherit; text-align: left; cursor: pointer; }
+.hdr-layout-pop .hdr-map-go:hover { text-decoration: underline; }
+.rb-tb-group-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px; margin-top: 4px; border-left: 3px solid var(--st-c, transparent); background: var(--card-2); border-radius: var(--radius-s); font-family: var(--font-sans); font-size: var(--fs-xs, 11px); color: var(--text); }
+.rb-tb-group-hd[data-style="p6"] { --st-c: var(--accent); } .rb-tb-group-hd[data-style="sp"] { --st-c: var(--warn); }
+.rb-tb-group-hd[data-style="fuse"] { --st-c: var(--accent-2, var(--accent)); } .rb-tb-group-hd[data-style="airl"] { --st-c: var(--ok); }
+.rb-tb-group-hd .rt { font-family: var(--font-mono); color: var(--muted); }
+.rb-tb-group-btn { border: 1px solid var(--line-2); background: var(--panel); color: var(--muted); border-radius: var(--radius-s); padding: 1px 6px; font-family: var(--font-sans); font-size: var(--fs-2xs, 10px); cursor: pointer; }
+.rb-tb-group-btn:hover { color: var(--text); border-color: var(--muted); }
 .hdr-layout-pop details.map { padding: 4px 10px; } .hdr-layout-pop summary { cursor: pointer; font: 600 12px var(--font-sans); padding: 4px 0; }
 .hdr-layout-pop table { width: 100%; border-collapse: collapse; font-size: 11px; } .hdr-layout-pop th { text-align: left; font: 600 9.5px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 3px 4px; }
 .hdr-layout-pop td { padding: 2px 4px; border-top: 1px solid var(--line); }

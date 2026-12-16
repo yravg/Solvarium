@@ -36,10 +36,19 @@ assert.equal(activeRibbonPreset({ nav: 'groups', density: 'compact', kpi: 'line'
 assert.equal(activeRibbonPreset({ nav: 'tabs', density: 'comfortable', kpi: 'open' }, true, { collapsed: false }), 'classic', 'activeRibbonPreset detects classic');
 assert.equal(activeRibbonPreset({ nav: 'groups', density: 'compact', kpi: 'open' }, true, { collapsed: false }), null, 'activeRibbonPreset returns null for custom');
 assert.equal(RIBBON_PRESETS.length, 3, 'three ribbon presets defined');
+const presetTips = RIBBON_PRESETS.map(p => tr(p.tipKey));
+assert.equal(new Set(presetTips).size, 3, 'each ribbon preset has its own distinct tooltip');
+assert.notEqual(tr('ws.hdr.preset_compact'), tr('ws.hdr.compact_short'), 'Compact preset label is distinct from Compact density label');
+assert.ok(hnav.includes('role="radiogroup"') && hnav.includes('aria-checked={!u.off && u.on'), 'HeaderNav.jsx exposes radiogroup/radio ARIA and suppresses .on when Units disabled');
+assert.ok(!hnav.includes('tr(\'ws.rb.toolbars\')'), 'HeaderNav.jsx does not duplicate the Toolbars heading above ToolbarList');
+assert.ok(tlist.includes('rb-tb-group-hd'), 'ToolbarList.jsx separates style group headers from toolbar checkbox rows');
 const mt = HN.mappingTable();
 assert.equal(mt.missing.length, 0, 'mappingTable has 0 missing tabs');
 assert.equal(mt.rows.find(r => r.tab === 'home')?.group, 'home', 'mappingTable maps home to home');
+assert.equal(mt.rows.find(r => r.tab === 'home')?.direct, true, 'mappingTable marks home as direct');
+assert.equal(mt.rows.find(r => r.tab === 'addins')?.direct, true, 'mappingTable marks addins as direct');
 assert.equal(mt.rows.find(r => r.tab === 'projects')?.group, 'plan', 'mappingTable maps projects to plan');
+assert.equal(mt.rows.find(r => r.tab === 'projects')?.direct, false, 'mappingTable marks projects as grouped');
 
 const list = cat.CATALOG || cat.default || Object.values(cat).find(Array.isArray) || [];
 const features = new Map(list.map(f => [f.id, f]));
@@ -75,6 +84,8 @@ const ownAll = toolbarBars('schedule', ctx, tabs, true);
 const stAll = styleBars('schedule', ctx, tabs, true);
 const mtBars = dedupeRibbonBars(ownAll, stAll, [], rp, 'p6', true);
 assert.equal(mtBars.slice(0, 20).filter(b => b.style === 'p6').length, 20, 'maintain=true keeps 20 P6 toolbars first');
+assert.ok(!mtBars.some(b => /\s\+$/.test(b.c.label || '')), 'maintain=true disambiguates captions without opaque " +" suffix');
+assert.equal(new Set(mtBars.map(b => b.c.label)).size, mtBars.length, 'maintain=true keeps every toolbar caption unique');
 
 const extractObj = (name) => {
   const start = gsrc.indexOf('const ' + name + ' = {');

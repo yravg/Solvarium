@@ -7,11 +7,11 @@ import { setRibbon } from './ribbonPref.js';
 
 export const RIBBON_PRESETS = [
   // Full ribbon: today's default — grouped nav, comfortable density, KPI tiles open, ribbon expanded, Fuse strip on.
-  { id: 'full', labelKey: 'ws.hdr.preset_full', header: { nav: 'groups', density: 'comfortable', kpi: 'open' }, fuse: true, ribbon: { collapsed: false, menusHidden: false } },
+  { id: 'full', labelKey: 'ws.hdr.preset_full', tipKey: 'ws.hdr.preset_full_tip', header: { nav: 'groups', density: 'comfortable', kpi: 'open' }, fuse: true, ribbon: { collapsed: false, menusHidden: false } },
   // Compact: grouped nav, tight density, KPI as one line, ribbon collapsed to its tab row (peek on hover/focus).
-  { id: 'compact', labelKey: 'ws.hdr.preset_compact', header: { nav: 'groups', density: 'compact', kpi: 'line' }, fuse: false, ribbon: { collapsed: true, menusHidden: false } },
+  { id: 'compact', labelKey: 'ws.hdr.preset_compact', tipKey: 'ws.hdr.preset_compact_tip', header: { nav: 'groups', density: 'compact', kpi: 'line' }, fuse: false, ribbon: { collapsed: true, menusHidden: false } },
   // Classic: flat tab row (pre-grouping layout) plus the Spider/Acumen Fuse tab strip under it, comfortable density.
-  { id: 'classic', labelKey: 'ws.hdr.preset_classic', header: { nav: 'tabs', density: 'comfortable', kpi: 'open' }, fuse: true, ribbon: { collapsed: false, menusHidden: false } },
+  { id: 'classic', labelKey: 'ws.hdr.preset_classic', tipKey: 'ws.hdr.preset_classic_tip', header: { nav: 'tabs', density: 'comfortable', kpi: 'open' }, fuse: true, ribbon: { collapsed: false, menusHidden: false } },
 ];
 
 export function activeRibbonPreset(h, fuse, rp) {

@@ -202,7 +202,7 @@ span.pill:not([role]):not([tabindex]) { cursor: default; }   /* a pill that is o
 .kpi .d { font-family: var(--font-mono); font-size: 11px; color: var(--muted); margin-top: 1px; white-space: nowrap; }
 .kpi.side { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 120px; }
 .kpi .kpi-date { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--line-2); background: var(--surface); color: var(--text); cursor: pointer; text-align: start; }
-.kpi .kpi-date-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.kpi .kpi-date-input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; margin: 0; opacity: 0; pointer-events: none; }
 .kpi.side { position: relative; }
 .kpi.click { cursor: pointer; transition: border-color .18s var(--ease); }
 .kpi.click:hover { border-color: var(--muted); }
@@ -454,11 +454,11 @@ table[data-cr] td, table[data-cr] th { overflow: hidden; text-overflow: ellipsis
 .hdr-groups .gtab[aria-selected="true"]:hover { color: var(--text); }
 .hdr-groups .hdr-menu { top: 32px; width: 260px; }
 .hdr-meta { display: flex; align-items: center; justify-content: flex-end; gap: 5px; flex: 1 1 auto; margin-left: auto; height: 32px; font: 400 11px/1.35 var(--font-sans); color: var(--on-ink); white-space: nowrap; min-width: 0; overflow-x: clip; }
-.hdr-meta .start-date { display: inline-flex; align-items: center; gap: 6px; }
+.hdr-meta .start-date { display: inline-flex; align-items: center; gap: 6px; height: 100%; min-height: 22px; }
 .hdr-meta .start-date .k { display: none; }
-.hdr-meta .kpi-date-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; left: 0; bottom: 0; }
+.hdr-meta .kpi-date-input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; margin: 0; opacity: 0; pointer-events: none; }
 /* the five uniform chips of the tab row: date, status, stages, calculation, layout (mock: ink-2, 1 px ink-line, radius 6, 21 px, 11/400) */
-.gtop[data-nav="groups"] .hdr-meta .tchip, .gtop[data-nav="groups"] .hdr-meta .kpi-date { display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 2px 8px; border: 1px solid var(--ink-line); border-radius: 6px; background: var(--ink-2); color: var(--on-ink); font: 400 11px/1.35 var(--font-sans); letter-spacing: 0; cursor: default; }
+.gtop[data-nav="groups"] .hdr-meta .tchip, .gtop[data-nav="groups"] .hdr-meta .kpi-date { display: inline-flex; align-items: center; gap: 5px; flex: none; min-height: 22px; padding: 2px 8px; border: 1px solid var(--ink-line); border-radius: 6px; background: var(--ink-2); color: var(--on-ink); font: 400 11px/1.35 var(--font-sans); letter-spacing: 0; cursor: default; }
 .gtop[data-nav="groups"] .hdr-meta button.tchip, .gtop[data-nav="groups"] .hdr-meta .kpi-date { cursor: pointer; }
 .gtop[data-nav="groups"] .hdr-meta button.tchip:hover, .gtop[data-nav="groups"] .hdr-meta .kpi-date:hover { border-color: var(--on-ink-2); background: var(--ink-2); color: var(--on-ink); }
 .gtop[data-nav="groups"] .hdr-meta button.tchip.open { border-color: var(--accent); }
