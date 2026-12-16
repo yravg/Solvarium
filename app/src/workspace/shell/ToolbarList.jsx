@@ -17,7 +17,7 @@ export default function ToolbarList({ bars, rp, withStyle, withMaintain = true, 
         <>
           <div className="menu-hd">{tr('ws.rb.style')}</div>
           {[['ribbon', false], ['icons', true]].map(([k, ic]) => (
-            <button type="button" role="menuitemradio" aria-checked={rp.icons === ic ? 'true' : 'false'} key={k} className="export-item rb-tb-row" data-testid={'rb-tbstyle-' + k} title={tr('ws.rb.mode_' + k + '_tip')} onClick={() => { setRibbon(ic ? { icons: true, collapsed: false } : { icons: false }); if (onDone) onDone(); }}>
+            <button type="button" role="menuitemradio" aria-checked={rp.icons === ic ? 'true' : 'false'} key={k} className="export-item rb-tb-row" data-testid={'rb-tbstyle-' + k} title={tr('ws.rb.mode_' + k + '_tip')} onClick={() => { setRibbon(ic ? { icons: true, collapsed: false, maintain: true } : { icons: false, maintain: false }); if (onDone) onDone(); }}>
               <span className="ck">{rp.icons === ic ? '✓' : ''}</span><span>{tr('ws.rb.style_' + k)}</span>
             </button>
           ))}
