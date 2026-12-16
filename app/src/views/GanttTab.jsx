@@ -430,10 +430,10 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
             <>
               {GSEP}
               <div className="seg" role="group" data-testid="gantt-p6-skin" data-feature="P6C-20" aria-label={tr('ws.p6c.skin_aria')}>
-                <button type="button" className={v.gtP6Classic ? 'on' : ''} data-testid="gantt-p6-skin-classic" data-feature="P6C-20" aria-pressed={v.gtP6Classic ? 'true' : 'false'} onClick={() => v.gtSetP6Skin('classic')}>{tr('ws.p6c.classic')}</button>
-                <button type="button" className={!v.gtP6Classic ? 'on' : ''} data-testid="gantt-p6-skin-modern" data-feature="P6C-20" aria-pressed={!v.gtP6Classic ? 'true' : 'false'} onClick={() => v.gtSetP6Skin('modern')}>{tr('ws.p6c.modern')}</button>
+                <button type="button" className={v.gtP6Classic ? 'on' : ''} data-testid="gantt-p6-skin-classic" data-feature="P6C-20" title={tr('ws.p6c.classic_full')} aria-label={tr('ws.p6c.classic_full')} aria-pressed={v.gtP6Classic ? 'true' : 'false'} onClick={() => v.gtSetP6Skin('classic')}>{tr('ws.p6c.classic')}</button>
+                <button type="button" className={!v.gtP6Classic ? 'on' : ''} data-testid="gantt-p6-skin-modern" data-feature="P6C-20" title={tr('ws.p6c.modern')} aria-label={tr('ws.p6c.modern')} aria-pressed={!v.gtP6Classic ? 'true' : 'false'} onClick={() => v.gtSetP6Skin('modern')}>{tr('ws.p6c.modern_short')}</button>
               </div>
-              <button type="button" className={'btn' + (visPop ? ' on' : '')} data-testid="gantt-p6-theme-btn" data-feature="P6C-27" aria-haspopup="dialog" aria-expanded={visPop ? 'true' : 'false'} onClick={(e) => { if (visPop) { setVisPop(null); return; } const r = e.currentTarget.getBoundingClientRect(); openVisPop(r.left, r.bottom + 4); }}>{((v.gtThemePresets || []).find(t => t.id === v.gtGanttTheme) || { label: tr('ws.p6c.theme') }).label} ▾</button>
+              <button type="button" className={'btn' + (visPop ? ' on' : '')} data-testid="gantt-p6-theme-btn" data-feature="P6C-27" title={((v.gtThemePresets || []).find(t => t.id === v.gtGanttTheme) || { label: tr('ws.p6c.theme') }).label} aria-haspopup="dialog" aria-expanded={visPop ? 'true' : 'false'} onClick={(e) => { if (visPop) { setVisPop(null); return; } const r = e.currentTarget.getBoundingClientRect(); openVisPop(r.left, r.bottom + 4); }}><span className="gt-ctx-sw" data-sw={v.gtGanttTheme || 'p6-default'} />{((v.gtThemePresets || []).find(t => t.id === v.gtGanttTheme) || { shortLabel: tr('ws.p6c.theme') }).shortLabel} ▾</button>
             </>
           ) : null}
         </div>
@@ -594,7 +594,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                   <div key={t.key} style={{ position: 'absolute', left: t.x, top: 24, width: t.w, height: 22, borderRight: '1px solid var(--line)', background: t.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: mono, fontSize: 8.5, color: 'var(--muted)', overflow: 'hidden', boxSizing: 'border-box' }}>{t.label}</div>
                 ))}
                 {v.gtShowCursor ? <div ref={curTag} data-testid="gantt-cursor-tag" style={{ position: 'absolute', display: 'none', left: 0, top: 3, padding: '1px 5px', fontFamily: mono, fontSize: 8.5, color: 'var(--on-ink)', background: 'var(--ink)', borderRadius: 3, whiteSpace: 'nowrap', zIndex: 4, pointerEvents: 'none' }} /> : null}
-                {v.gtDd ? <div style={{ position: 'absolute', left: v.gtDd.x, top: 24, padding: '1px 5px', fontFamily: mono, fontSize: 8.5, color: 'var(--on-ink)', background: v.gtThemeActive ? 'var(--gt-dd-line)' : 'var(--bad)', borderRadius: 3, whiteSpace: 'nowrap', zIndex: 3 }}>{v.gtDd.label}</div> : null}
+                {v.gtDd ? <div data-dd-badge="1" style={{ position: 'absolute', left: v.gtDd.x, top: 24, padding: '1px 5px', fontFamily: mono, fontSize: 8.5, color: 'var(--on-ink)', background: v.gtThemeActive ? 'var(--gt-dd-line)' : 'var(--bad)', borderRadius: 3, whiteSpace: 'nowrap', zIndex: 3 }}>{v.gtDd.label}</div> : null}
                 {v.gtHasDl ? (
                   <div style={{ position: 'absolute', left: v.gtDlX, top: 26, transform: 'translateX(-100%)', padding: '2px 6px', fontFamily: mono, fontSize: 8.5, color: 'var(--on-ink)', background: 'var(--bad)', borderRadius: '3px 0 0 3px', whiteSpace: 'nowrap' }}>{v.gtDlLabel}</div>
                 ) : null}

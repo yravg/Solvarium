@@ -76,8 +76,8 @@ html {
     letter-spacing: 0.02em !important;
   }
   .ws-host[data-mode="p6"][data-p6-skin="classic"] [data-p6-skin="classic"] [data-testid="gantt-scale"] > div {
-    border-color: var(--p6c-hdr-lo) !important;
-    color: var(--p6c-hdr-ink) !important;
+    border-color: var(--gt-hdr-lo) !important;
+    color: var(--gt-hdr-ink) !important;
   }
   .ws-host[data-mode="p6"][data-p6-skin="classic"] [data-p6-skin="classic"] [data-gt-table="1"] {
     border-right: 1px solid var(--p6c-splitter) !important;
@@ -165,8 +165,13 @@ html {
     color: var(--gt-hdr-ink);
   }
   [data-screen="F07"][data-gantt-theme] [data-testid="gantt-scale"] > div {
+    background: var(--gt-hdr-bg) !important;
     border-color: var(--gt-hdr-lo) !important;
     color: var(--gt-hdr-ink) !important;
+  }
+  [data-screen="F07"][data-gantt-theme] [data-testid="gantt-scale"] > [data-dd-badge="1"] {
+    background: var(--gt-dd-line) !important;
+    color: var(--on-accent) !important;
   }
   [data-screen="F07"][data-gantt-theme] [data-gt-chart="1"] {
     border-bottom-color: var(--gt-grid-line) !important;
@@ -301,4 +306,6 @@ html {
   .gt-vis-mini.mod .b0 { height: 6px; width: 100%; border-radius: var(--radius-s); background: var(--card-2); }
   .gt-vis-mini.mod .b1 { height: 6px; width: 64%; border-radius: var(--radius-s); background: var(--accent); }
   .gt-vis-mini.mod .b2 { height: 6px; width: 48%; margin-left: 24%; border-radius: var(--radius-s); background: var(--bad); }
+  [data-testid="gantt-p6-theme-btn"] { padding: 0 7px; margin-inline-end: 4px; gap: 5px; }
+  [data-testid="gantt-p6-skin"] > button { padding: 0 7px; }
 }
