@@ -10,11 +10,21 @@ import { createSolver } from '../../engine/arcl.js';
 import { loeHold, reserveLOE } from './loeLoading.js';
 import { levelWithOptions, engineOptionsOn } from './engineOptions.js';
 import { engineApi } from '../../engine/engineApi.js';
+import { parseXER } from '../../io/xer.js';
+import { evaluateGlobalChange } from '../../analysis/globalChange/globalChange.js';
 
 export function runEngineJob(job) {
-  const p = job && job.project;
+  if (!job || !job.op) throw new Error('The job needs an op.');
+  if (job.op === 'parseXer') return parseXER(job.text);
+  if (job.op === 'globalChange') return evaluateGlobalChange(job.project, job.spec, job.ctx || {});
+  if (job.op === 'baselineDiff') return engineApi.baselineDiff(job.baseline, job.current, job.options || {}, () => ({ ok: false, error: 'wasm unavailable', rows: [], counts: { added: 0, modified: 0, deleted: 0, selected: 0 } }));
+  if (job.op === 'dcma14') return engineApi.dcma14(job.input, () => ({ rows: [], counts: { pass: 0, warn: 0, fail: 0, 'n/c': 0, info: 0 }, denomNote: '' }));
+  if (job.op === 'p6Cpm') return engineApi.p6Cpm(job.net, job.over || null, () => ({ ok: false, error: 'wasm p6Cpm unavailable' }));
+  if (job.op === 'p6Level') return engineApi.p6Level(job.input, () => ({ ok: false, error: 'wasm p6Level unavailable' }));
+  if (job.op === 'rcpspAuto') return engineApi.rcpspAuto(job.project, job.opts || {});
+  const p = job.project;
   if (!p || !Array.isArray(p.activities)) throw new Error('The job needs a project.');
-  if (job.op === 'cpm') return E.solveCPM(p, job.opts || {});
+  if (job.op === 'cpm') return engineApi.cpm(p, job.opts || {});
   if (job.op === 'level') return levelWithOptions(E, p, job.order || E.makeOrder(p, job.rule || 'LST'), job.opts || {});
   throw new Error('Unknown engine job: ' + job.op);
 }
@@ -22,12 +32,21 @@ export function runEngineJob(job) {
 export const wire = (res) => JSON.parse(JSON.stringify(res, (k, v) => (v instanceof Set ? [...v] : ArrayBuffer.isView(v) ? Array.from(v) : v)));
 
 const browserWorker = () => { try { return typeof Worker === 'undefined' ? null : new Worker(new URL('./engineJob.worker.js', import.meta.url), { type: 'module' }); } catch { return null; } };
-export const engineAsync = (job, spawn = browserWorker) => new Promise((resolve, reject) => {
-  const w = spawn(), local = () => { try { resolve(runEngineJob(job)); } catch (e) { reject(e); } };
+export const engineAsync = (job, spawn = browserWorker, { signal, onProgress } = {}) => new Promise((resolve, reject) => {
+  const payload = { wasm: engineApi.enabled(), ...job };
+  const w = spawn(), local = () => { try { resolve(runEngineJob(payload)); } catch (e) { reject(e); } };
+  if (signal && signal.aborted) return reject(new Error('Job cancelled'));
   if (!w) return local();
-  w.onmessage = (e) => { w.terminate(); if (e.data.error) reject(new Error(e.data.error)); else resolve(e.data.res); };
-  w.onerror = () => { w.terminate(); local(); };
-  try { w.postMessage(job); } catch { w.terminate(); local(); } // a project that cannot be cloned runs here
+  const cleanup = () => { if (signal) signal.removeEventListener('abort', onAbort); };
+  const onAbort = () => { cleanup(); w.terminate(); reject(new Error('Job cancelled')); };
+  if (signal) signal.addEventListener('abort', onAbort, { once: true });
+  w.onmessage = (e) => {
+    if (e.data && e.data.progress !== undefined) { if (onProgress) onProgress(e.data.progress); return; }
+    cleanup(); w.terminate();
+    if (e.data.error) reject(new Error(e.data.error)); else resolve(e.data.res);
+  };
+  w.onerror = () => { cleanup(); w.terminate(); local(); };
+  try { w.postMessage(payload); } catch { cleanup(); w.terminate(); local(); } // a project that cannot be cloned runs here
 });
 
 // ---- Optimize off the page (NFR-003): the search of state/schedule.js runOptimize, in the worker from 2,000 activities ----
@@ -59,7 +78,19 @@ export const serve = (post) => {
   return (m) => {
     if (m.ctl) Object.assign(ctl, m.ctl);
     else if (m.op === 'search') runSearch(m, post, ctl).catch(fail);
-    else try { post({ res: runEngineJob(m) }); } catch (err) { fail(err); }
+    else {
+      const run = async () => {
+        if (m.wasm !== undefined) engineApi.flag = !!m.wasm;
+        if (engineApi.enabled()) await engineApi.load();
+        if (ctl.stop) return fail('Job cancelled');
+        post({ progress: { op: m.op, stage: 'running', pct: 0 } });
+        const res = runEngineJob(m);
+        if (ctl.stop) return fail('Job cancelled');
+        post({ progress: { op: m.op, stage: 'done', pct: 100 } });
+        post({ res });
+      };
+      run().catch(fail);
+    }
   };
 };
 
