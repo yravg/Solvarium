@@ -11,6 +11,7 @@ import { Icon } from '../../vendor/yravg-a1/screens/app-shell';
 import { runAct } from '../workspace/shell/barActions.js';
 import { PRESETS } from '../agent/presets.js';
 import { startList } from '../workspace/logic/homeStarts.js';
+import { openDemoProject } from '../projects/demo.js';
 
 const ScheduleBuilder = React.lazy(() => import('./ScheduleBuilder.jsx'));
 const ACCEPT = '.sm,.SM,.txt,.xer,.XER,.xml,.XML,.p6xml,.P6XML,.json,.xlsx,.xlsm,.csv'; // the header import input's list (views/Header.jsx)
@@ -22,10 +23,11 @@ function sendPreset(app, id) {
   app.setState(() => ({}), () => { const t = app.state.agent && app.state.agent.draft; if (t) app.agentSend(t); }); // runs after the new chat is committed
 }
 
-export default function HomeStarts({ app, v }) {
+export default function HomeStarts({ app, v, open }) {
   const file = React.useRef(null);
   const [building, setBuilding] = React.useState(false);
-  const has = !!(app.projActive && app.projActive()); // HOM-040: an open schedule from the Projects store, not the built-in sample
+  const has = !!open; // the schedule the Home chip names (HomeTab ctx, homeMenu openOf), so tiles and chip agree
+  const starts = startList(has), fix = (starts.find(s => s.fix) || {}).fix; // a disabled start offers Open a demo right after it
   const run = (s) => {
     if (s.id === 'import') { if (file.current) file.current.click(); return; }
     if (s.id === 'new') { runAct(app, { do: 'new-project' }); return; }
@@ -43,11 +45,12 @@ export default function HomeStarts({ app, v }) {
         </button>
       </div>
       <div className="home-starts">
-        {startList(has).map(s => (
+        {starts.map(s => (
           <button key={s.id} type="button" className="home-sb" data-testid={'home-start-' + s.id} aria-disabled={s.disabled || undefined}
             title={s.disabled ? tr(s.reason) : undefined} onClick={() => { if (!s.disabled) run(s); }}>
             <Icon name={s.icon} size={16} /><span>{tr(s.label)}</span>{s.disabled ? <small>{tr(s.reason)}</small> : null}
           </button>))}
+        {fix ? <button type="button" className="home-sb-fix" data-testid="home-starts-demo" onClick={() => openDemoProject(app)}>{tr(fix)}</button> : null}
       </div>
       {/* WF-T04: a schedule imported on Home is filed in Projects on Import (a new project dated by its data date, or Update N of the one it matches) */}
       <input type="file" ref={file} accept={ACCEPT} hidden onChange={e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) app.importFile(f, { preview: true, toProject: true }); }} data-testid="home-import-input" />

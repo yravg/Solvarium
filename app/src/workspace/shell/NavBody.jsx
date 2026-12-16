@@ -59,7 +59,7 @@ function Scope({ app, name, onClear, onLevel }) {
 
 // v3 Saved filters: the quick chips (activity predicates, applied as the Gantt focus), then the built-in chips (real Gantt filters) and the
 // user's, stored per project. A built-in or saved chip merges its settings into the Gantt settings.
-function Filters({ app, quick, qIds, onQuick }) {
+function Filters({ app, quick, qIds, qWhy, onQuick }) {
   const key = NF.storageKey(projectKey(app)), gantt = app.state.gantt || {};
   const read = () => { try { return NF.parse(localStorage.getItem(key)); } catch { return []; } };
   const [list, setList] = useState(read), [open, setOpen] = useState(true), [naming, setNaming] = useState(false), [name, setName] = useState('');
@@ -78,7 +78,7 @@ function Filters({ app, quick, qIds, onQuick }) {
         <div className="sb">
           {NF.QUICK.map(q => {
             const on = quick.includes(q), none = !on && !qIds[q].length;
-            return <button type="button" key={q} className={'ws-nav-chip' + (on ? ' on' : '')} aria-pressed={on ? 'true' : 'false'} disabled={none} title={none ? tr('ws.v3nav.q_none') : undefined} data-testid={'nav-quick-' + q} onClick={() => onQuick(q)}>{tr('ws.v3nav.q_' + q)}</button>;
+            return <button type="button" key={q} className={'ws-nav-chip' + (on ? ' on' : '')} aria-pressed={on ? 'true' : 'false'} disabled={none} title={none ? tr(qWhy[q]) : undefined} data-testid={'nav-quick-' + q} onClick={() => onQuick(q)}>{tr('ws.v3nav.q_' + q)}</button>;
           })}
           <button type="button" className={'ws-nav-chip more' + (moreOn ? ' on' : '')} aria-expanded={more ? 'true' : 'false'} title={tr('ws.v3nav.more_t')} aria-label={tr('ws.v3nav.more')} data-testid="nav-filters-more" onClick={() => setMore(m => !m)}>…</button>
           {more ? (
@@ -259,11 +259,13 @@ export default function NavBody({ app, tabOverride, onCount }) {
   const scopeKey = !focus ? N.ROOT : nav ? (nav.scope ? nav.scope.key : N.ROOT) : null;
   const scopeName = nav ? (nav.scope ? nav.scope.label : null) : focus ? (focus.label || tr('gantttab.selection')) : null;
   const plan = useMemo(() => { try { return app.displayData ? app.displayData() : null; } catch { return null; } }, [app.project, app.baseline, app.leveled, app.state.calcRev, app.state.display]);
+  useEffect(() => { if (app.teamLoad) app.teamLoad(); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- My activities needs the signed-in name
   const team = app.teamState ? app.teamState() : null, user = team && team.me ? team.me.name : '';
   const qIds = useMemo(() => {
     const ctx = { critical: criticalIds(app), plan, user };
     return Object.fromEntries(NF.QUICK.map(q => [q, app.project ? NF.quickIds(q, app.project, ctx) : []]));
   }, [app.project, plan, user]);
+  const qWhy = useMemo(() => Object.fromEntries(NF.QUICK.map(q => [q, NF.quickWhy(q, app.project, { user })])), [app.project, user]);
   const setNav = (scope, q) => app.setState(s => {
     const f = NF.navFocus(scope, q.map(id => [id, tr('ws.v3nav.q_' + id)]), id => qIds[id]), g = s.gantt || {};
     return f ? { tab: 'gantt', gantt: { ...g, view: 'act', focus: f } } : { gantt: { ...g, focus: null } };
@@ -291,7 +293,7 @@ export default function NavBody({ app, tabOverride, onCount }) {
       <Scope app={app} name={scopeName} onClear={onClear} onLevel={onLevel} />
       {tree ? (app.project ? <Tree app={app} structure={structure} filter={filter} collapsed={collapsed} setCollapsed={setCollapsed} scopeKey={scopeKey} onScope={onScope} plan={plan} /> : null)
         : tab === 'views' ? <Views app={app} filter={filter} onApplied={pushRecent} /> : <Recent app={app} list={recent} filter={filter} />}
-      <Filters app={app} quick={quick} qIds={qIds} onQuick={onQuick} />
+      <Filters app={app} quick={quick} qIds={qIds} qWhy={qWhy} onQuick={onQuick} />
     </div>
   );
 }

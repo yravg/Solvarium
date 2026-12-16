@@ -17,6 +17,9 @@ eq(S.startList(false).map(s => s.disabled), [false, false, false, false, true, t
 eq(S.startList(false).filter(s => s.disabled).map(s => s.reason), ['ws.home.needs_a_schedule', 'ws.home.needs_a_schedule', 'ws.home.needs_a_schedule'], 'each disabled start says why');
 eq(S.startList(true).map(s => s.disabled), [false, false, false, false, false, false, false], 'with a schedule every start is live');
 eq(S.startList(true)[0].reason, '', 'a live start has no reason');
+eq(S.startList(false).filter(s => s.disabled).map(s => s.fix), ['ws.home.open_demo', 'ws.home.open_demo', 'ws.home.open_demo'], 'aside 2026-12-13: each disabled start offers Open a demo');
+eq(S.startList(true).map(s => s.fix).join(''), '', 'a live start offers no fix');
+ok(Object.values(home).every(t => t['ws.home.open_demo']), 'Open a demo has a string in every language');
 eq(S.STARTS.filter(s => s.preset).map(s => s.preset), ['dcma', 'critical', 'summary'], 'health, critical path and summary send the dcma, critical and summary presets');
 ok(S.STARTS.filter(s => s.preset).every(s => PRESETS.some(p => p.id === s.preset)), 'every preset a start names exists in agent/presets.js');
 
