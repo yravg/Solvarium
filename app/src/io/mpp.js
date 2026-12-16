@@ -1,6 +1,7 @@
 import { parseMPPSync } from '../../vendor/tsmpp/parse-mpp.js';
 import { mspxmlToProject, isMSPXML } from './mspxml.js';
 import * as E from '../engine/engine.js';
+import { engineApi } from '../engine/engineApi.js';
 import { tr } from '../i18n/index.js';
 
 const LINK = { 0: 'FF', 1: 'FS', 2: 'SF', 3: 'SS', FF: 'FF', FS: 'FS', SF: 'SF', SS: 'SS' };
@@ -70,11 +71,12 @@ export function mppDataToProject(data, o = {}) {
 
 export function mppToProject(bytes, o = {}) {
   const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
+  const probe = engineApi.inspectMpp(b);
   const head = new TextDecoder('latin1').decode(b.subarray(0, 4096)).replace(/^\xEF\xBB\xBF/, '').trimStart();
-  if (isMSPXML(head) || /^\s*<\?xml/i.test(head) || /^\s*<Project\b/i.test(head)) {
+  if ((probe && probe.isXml) || isMSPXML(head) || /^\s*<\?xml/i.test(head) || /^\s*<Project\b/i.test(head)) {
     return mspxmlToProject(new TextDecoder('utf-8').decode(b), o);
   }
-  if (!isOleCompound(b)) throw new Error('Not a Microsoft Project .mpp file (expected an OLE compound document).');
+  if (!(probe ? probe.isOle : isOleCompound(b))) throw new Error('Not a Microsoft Project .mpp file (expected an OLE compound document).');
   let data;
   try {
     data = parseMPPSync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
