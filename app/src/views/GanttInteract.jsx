@@ -45,7 +45,7 @@ const clampY = (y, h, pad = 8) => Math.max(pad, Math.min(y, (typeof window !== '
 
 export default function GanttInteract({ v, host, onColumns }) {
   const vRef = React.useRef(v); vRef.current = v;
-  const [st, setSt] = React.useState({ tip: null, ghost: null, dtip: null, link: null, msg: null, menu: null, net: null, cell: null, armed: null, hint: null });
+  const [st, setSt] = React.useState({ tip: null, ghost: null, dtip: null, link: null, msg: null, menu: null, net: null, cell: null, colFilter: null, armed: null, hint: null });
   // QA-16: the menu is keyboard-driven: focus lands on its first item when it opens and goes back to the opener when it closes
   const menuRef = React.useRef(null), menuOpener = React.useRef(null), menuOpen = !!st.menu;
   React.useEffect(() => {
@@ -328,9 +328,12 @@ export default function GanttInteract({ v, host, onColumns }) {
       const s = stRef.current;
       const edApi = vRef.current.gtEdit; // Esc first cancels a scan in flight: the menu is usually already closed by then
       if (edApi && edApi.scanBusy && edApi.scanBusy()) { const r = edApi.cancelScan(); if (r && r.ok) say(r.text); }
-      if (s.menu || s.net || s.cell || s.armed || s.tip) { patch({ menu: null, net: null, cell: null, armed: null, tip: null }); document.body.classList.remove('gt-linking'); }
+      if (s.menu || s.net || s.cell || s.colFilter || s.armed || s.tip) { patch({ menu: null, net: null, cell: null, colFilter: null, armed: null, tip: null }); document.body.classList.remove('gt-linking'); }
     };
-    const onDown = (e) => { if (stRef.current.menu && !(e.target.closest && e.target.closest('.gt-menu'))) patch({ menu: null }); };
+    const onDown = (e) => {
+      if (stRef.current.menu && !(e.target.closest && e.target.closest('.gt-menu'))) patch({ menu: null });
+      if (stRef.current.colFilter && !(e.target.closest && e.target.closest('.gt-col-filter'))) patch({ colFilter: null });
+    };
     window.addEventListener('keydown', onKey);
     window.addEventListener('pointerdown', onDown, true);
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('pointerdown', onDown, true); };
@@ -357,7 +360,15 @@ export default function GanttInteract({ v, host, onColumns }) {
       case 'clear': fail(ed.commitClear(id, m.col)); break;
       case 'fill': fail(ed.commitFill(id, m.col, 'row', order())); break;
       case 'fillDown': if (target) fail(ed.commitFill(target, m.col, 'column', order())); else say(T('no_nosel')); break;
-      case 'filterValue': if (target) { say(T('filtering')); fail(ed.filterValue(target, m.col)); } else say(T('no_nosel')); break;
+      case 'filterValue':
+        if (m.kind === 'column' && ed.colValues) {
+          say(T('filtering'));
+          Promise.resolve(ed.colValues(m.col)).then((r) => {
+            if (!r || !r.ok) { if (r && r.text) say(r.text); return; }
+            patch({ msg: null, colFilter: { x: m.x, y: m.y, col: m.col, label: r.label, values: r.values, total: r.total, q: '' } });
+          });
+        } else if (target) { say(T('filtering')); fail(ed.filterValue(target, m.col)); } else say(T('no_nosel'));
+        break;
       case 'editCell': if (ed.cellKey(m.col) === 'start') patch({ net: { id, x: m.x, y: m.y } }); else Promise.resolve(ed.cellText(id, m.col)).then(text => patch({ cell: { id, col: m.col, x: m.x, y: m.y, text } })); break;
       case 'newPhase': fail(ed.commitNewPhase({ id, wbs: m.wbs })); break;
       case 'exclude': fail(ed.commitExclude(target)); break;
@@ -493,6 +504,55 @@ export default function GanttInteract({ v, host, onColumns }) {
           <div style={{ display: 'flex', gap: 6, marginTop: 8 }}><button type="submit" className="btn ink" data-testid="gantt-net-ok" style={{ padding: '4px 10px' }}>{T('net_set')}</button><button type="button" className="btn" style={{ padding: '4px 10px' }} onClick={() => patch({ net: null })}>{T('cancel')}</button></div>
         </form>
       ) : null}
+      {st.colFilter ? (() => {
+        const cf = st.colFilter;
+        const ql = (cf.q || '').trim().toLowerCase();
+        const filtered = ql ? cf.values.filter(v => (v.value === '' ? '(empty)' : v.value).toLowerCase().includes(ql)) : cf.values;
+        const shown = filtered.slice(0, 150);
+        const allIds = ql ? filtered.flatMap(v => v.ids) : [];
+        const pick = (val, ids, mode = 'eq') => {
+          patch({ colFilter: null });
+          fail2(ed.applyFilterValue(cf.label, val, ids, mode));
+        };
+        return (
+          <div className="gt-col-filter" data-testid="gt-col-filter" role="dialog" aria-label={T('m_filtervalue') + ': ' + cf.label}
+            style={{ position: 'fixed', left: clampX(cf.x, 280), top: clampY(cf.y, 340), zIndex: 92, width: 270, maxHeight: 340, display: 'flex', flexDirection: 'column', borderRadius: 9, background: 'var(--panel)', border: '1px solid var(--line-2)', boxShadow: '0 10px 28px color-mix(in srgb, var(--ink) 28%, transparent)', fontSize: 12, color: 'var(--text)', overflow: 'hidden' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 10px 6px', borderBottom: '1px solid var(--line)', fontWeight: 600 }}>
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cf.label} ({cf.values.length})</span>
+              <button type="button" className="btn sm" data-testid="gt-col-filter-close" aria-label={T('cancel')} style={{ padding: '1px 6px' }} onClick={() => patch({ colFilter: null })}>×</button>
+            </div>
+            <div style={{ padding: '6px 8px', borderBottom: '1px solid var(--line)' }}>
+              <input data-testid="gt-col-filter-search" autoFocus value={cf.q} placeholder={T('m_filtervalue') + '…'}
+                onChange={e => patch({ colFilter: { ...cf, q: e.target.value } })}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (filtered.length === 1) pick(filtered[0].value, filtered[0].ids);
+                    else if (ql && allIds.length) pick(cf.q.trim(), allIds, 'contains');
+                    else if (filtered.length) pick(filtered[0].value, filtered[0].ids);
+                  }
+                }}
+                style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 12, padding: '4px 7px', border: '1px solid var(--line-2)', borderRadius: 5, background: 'var(--surface)', color: 'var(--text)' }} />
+              {ql && allIds.length > 0 && filtered.length > 1 ? (
+                <button type="button" className="btn sm ink" data-testid="gt-col-filter-contains" style={{ width: '100%', marginTop: 5, justifyContent: 'center' }} onClick={() => pick(cf.q.trim(), allIds, 'contains')}>
+                  {cf.label} ~ “{cf.q.trim()}” ({allIds.length})
+                </button>
+              ) : null}
+            </div>
+            <div style={{ overflowY: 'auto', maxHeight: 230, padding: '4px 0' }}>
+              {shown.length ? shown.map((v, idx) => (
+                <button key={idx} type="button" data-testid="gt-col-filter-item" data-val={v.value}
+                  onClick={() => pick(v.value, v.ids)}
+                  style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '5px 10px', border: 0, background: 'transparent', color: 'var(--text)', cursor: 'pointer', textAlign: 'start', fontFamily: 'inherit', fontSize: 12 }}>
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', opacity: v.value === '' ? 0.65 : 1 }}>{v.value === '' ? '(empty)' : v.value}</span>
+                  <span style={{ flex: 'none', fontFamily: mono, fontSize: 10.5, color: 'var(--muted)' }}>{v.count}</span>
+                </button>
+              )) : <div style={{ padding: '10px', color: 'var(--muted)', textAlign: 'center' }}>—</div>}
+              {filtered.length > shown.length ? <div style={{ padding: '4px 10px', fontSize: 10.5, color: 'var(--muted)' }}>+{filtered.length - shown.length}…</div> : null}
+            </div>
+          </div>
+        );
+      })() : null}
     </>
   );
 }

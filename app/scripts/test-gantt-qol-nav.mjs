@@ -45,6 +45,17 @@ test('A1/A4: expandAncestorsPatch expands collapsed WBS chain and clears shallow
   assert.equal(expandAncestorsPatch(P, patch, 'DEMO-PLF-1080'), null);
 });
 
+test('A1/A4: expandAncestorsPatch clears focus filter when target is excluded and exits timeline/non-act view', () => {
+  const g0 = { structure: 'wbs', collapsed: {}, focus: { ids: ['DEMO-ENG-1000'], label: 'Dur = 30d' }, view: 'res', timeline: true };
+  const patch = expandAncestorsPatch(P, g0, 'DEMO-PLF-1080');
+  assert.ok(patch);
+  assert.equal(patch.focus, null);
+  assert.equal(patch.view, 'act');
+  assert.equal(patch.timeline, false);
+  const gIncluded = { structure: 'wbs', collapsed: {}, focus: { ids: ['DEMO-PLF-1080'], label: 'Dur = 12d' }, view: 'act', timeline: false };
+  assert.equal(expandAncestorsPatch(P, gIncluded, 'DEMO-PLF-1080'), null);
+});
+
 test('A1/A4: revealActivity sets selection, tab, expanded gantt, and gtReveal seq', () => {
   const app = {
     project: P,
