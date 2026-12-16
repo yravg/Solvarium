@@ -130,7 +130,13 @@ function filterDupes(bars, seen, caps, rp) {
     }
     if (!items.some(it => tbOn(rp, b.id, it))) continue;
     const rawCap = b.c.label || '';
-    const label = rawCap && caps.has(rawCap) ? rawCap + ' +' : rawCap;
+    let label = rawCap;
+    if (rawCap && caps.has(rawCap)) {
+      const byGroup = b.gid ? rawCap + ' (' + b.gid + ')' : '';
+      label = byGroup && !caps.has(byGroup) ? byGroup : rawCap + ' (' + (b.style || b.id) + ')';
+      let n = 2;
+      while (caps.has(label)) { label = rawCap + ' (' + n + ')'; n++; }
+    }
     if (label) caps.add(label);
     out.push({ ...b, c: { ...b.c, label, items } });
   }

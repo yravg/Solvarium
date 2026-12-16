@@ -28,15 +28,16 @@ export default function ToolbarList({ bars, rp, withStyle, withMaintain = true, 
           <span className="ck">{mt ? '✓' : ''}</span><span>{tr('ws.hdr.maintain')}</span>
         </button>
       ) : null}
-      <div className="menu-hd">{tr('ws.rb.tb_list')}</div>
+      <div className="menu-hd">{tr('ws.rb.tb_list')} · {mt ? tr('ws.rb.tb_scope_all') : tr('ws.rb.tb_scope_one')}</div>
       {STYLES.map(st => { const list = bars.filter(b => b.style === st.id), allOn = list.every(b => !rp.hidden.includes(b.id)); return list.length ? (
         <React.Fragment key={st.id}>
-          <button type="button" role="menuitemcheckbox" aria-checked={allOn ? 'true' : 'false'} className="export-item rb-tb-row rb-tb-style" data-style={st.id} data-testid={'rb-tb-style-' + st.id} title={st.tip} onClick={() => setRibbon({ hidden: allOn ? [...new Set([...rp.hidden, ...list.map(b => b.id)])] : rp.hidden.filter(x => !list.some(b => b.id === x)) })}>
-            <span className="ck">{allOn ? '✓' : ''}</span><b>{st.label}</b><span className="rt">{list.length}</span>
-          </button>
+          <div className="rb-tb-group-hd" data-style={st.id}>
+            <span className="rb-tb-group-lbl"><b>{st.label}</b>{' '}<span className="rt">({list.length})</span></span>
+            <button type="button" className="rb-tb-group-btn" data-testid={'rb-tb-style-' + st.id} title={st.tip} onClick={() => setRibbon({ hidden: allOn ? [...new Set([...rp.hidden, ...list.map(b => b.id)])] : rp.hidden.filter(x => !list.some(b => b.id === x)) })}>{allOn ? tr('ws.rb.tb_hide_all') : tr('ws.rb.tb_show_all')}</button>
+          </div>
           {list.map(b => (
             <button type="button" role="menuitemcheckbox" aria-checked={rp.hidden.includes(b.id) ? 'false' : 'true'} key={b.id} className="export-item rb-tb-row" data-testid={'rb-tb-item-' + slug(b.id)} onClick={() => setRibbon({ hidden: flip(rp.hidden, b.id) })}>
-              <span className="ck">{rp.hidden.includes(b.id) ? '' : '✓'}</span><span>{b.c.label}</span><span className="rt">{tr('ws.hdr.g_' + b.gid)} · {b.c.items.filter(it => tbOn(rp, b.id, it)).length}</span>
+              <span className="ck">{rp.hidden.includes(b.id) ? '' : '✓'}</span>{' '}<span>{b.c.label}</span>{' '}<span className="rt">{tr('ws.hdr.g_' + b.gid)} · {b.c.items.filter(it => tbOn(rp, b.id, it)).length}</span>
             </button>
           ))}
         </React.Fragment>) : null; })}

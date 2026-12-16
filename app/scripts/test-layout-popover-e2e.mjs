@@ -157,6 +157,46 @@ try {
     await pg.waitForTimeout(120);
     check(!(await pg.locator(T('hdr-layout-pop')).isVisible()), `${tag} outside click closes popover`);
 
+    await openPop(pg);
+    await pg.evaluate(() => document.body.click());
+    await pg.waitForTimeout(120);
+    const closedAfterBody = !(await pg.locator(T('hdr-layout-pop')).isVisible());
+    await pg.click(T('hdr-layout'));
+    await pg.waitForTimeout(120);
+    const reopenedCleanly = await pg.locator(T('hdr-layout-pop')).isVisible();
+    check(closedAfterBody && reopenedCleanly, `${tag} P3 body.click dismissal and clean trigger reopen`, { closedAfterBody, reopenedCleanly });
+
+    const p1Audit = await pg.evaluate(() => {
+      const pop = document.querySelector('[data-testid="hdr-layout-pop"]');
+      const unitGrp = pop?.querySelector('[data-testid="units-switch"]');
+      const unitBtns = [...(unitGrp?.querySelectorAll('button') || [])].map(b => ({
+        tid: b.dataset.testid, role: b.getAttribute('role'), checked: b.getAttribute('aria-checked'),
+        disabled: b.disabled, on: b.classList.contains('on'),
+      }));
+      const presetTips = ['full', 'compact', 'classic'].map(id => pop?.querySelector(`[data-testid="hdr-preset-${id}"]`)?.getAttribute('title') || '');
+      const presetCompactLbl = pop?.querySelector('[data-testid="hdr-preset-compact"]')?.textContent?.trim();
+      const densityCompactLbl = pop?.querySelector('[data-testid="hdr-density-compact"]')?.textContent?.trim();
+      const fuseTip = pop?.querySelector('[data-testid="hdr-fuse"]')?.closest('label')?.getAttribute('title') || '';
+      const tbHeads = [...(pop?.querySelectorAll('.menu-hd') || [])].map(e => e.textContent?.trim()).filter(t => /^Toolbars\b/.test(t || ''));
+      return {
+        unitRole: unitGrp?.getAttribute('role'),
+        unitOffNote: !!pop?.querySelector('[data-testid="units-off-note"]'),
+        unitBtns,
+        distinctPresetTips: new Set(presetTips.filter(Boolean)).size === 3,
+        presetCompactLbl, densityCompactLbl, fuseTip, tbHeads,
+      };
+    });
+    check(
+      p1Audit.unitRole === 'radiogroup' && p1Audit.unitOffNote && p1Audit.unitBtns.length === 3 &&
+      p1Audit.unitBtns.every(u => u.role === 'radio' && u.disabled && u.checked === 'false' && !u.on),
+      `${tag} P1-2 units ARIA and no disabled .on highlight`, p1Audit,
+    );
+    check(
+      p1Audit.distinctPresetTips && p1Audit.presetCompactLbl && p1Audit.presetCompactLbl !== p1Audit.densityCompactLbl,
+      `${tag} P1-3 distinct preset tooltips and Compact disambiguation`, p1Audit,
+    );
+    check(p1Audit.fuseTip.length > 0 && p1Audit.tbHeads.length === 1, `${tag} P2-1 fuse tooltip & P2-2 single Toolbars heading`, p1Audit);
+
     for (const pid of ['full', 'compact', 'classic']) {
       await openPop(pg);
       await pg.click(T('hdr-preset-' + pid));
@@ -179,6 +219,11 @@ try {
     await pg.waitForTimeout(160);
     check((await pg.getAttribute('.gtop', 'data-nav')) === 'tabs' && (await pg.locator('.gt-tabs .tab').count()) > 5, `${tag} nav=tabs`);
     await checkPopBounds(pg, `${tag} nav=tabs`);
+    const tabsModeRes = await pg.evaluate(() => ({
+      hasUnits: !!document.querySelector('[data-testid="hdr-layout-pop"] [data-testid="units-switch"]'),
+      hasTabsNote: !!document.querySelector('[data-testid="hdr-layout-pop"] [data-testid="hdr-tabs-ribbon-note"]'),
+    }));
+    check(tabsModeRes.hasUnits && tabsModeRes.hasTabsNote, `${tag} P2-3 tabs mode keeps units and explains ribbon controls`, tabsModeRes);
     await checkGeometry(pg, `${tag} nav=tabs`);
 
     await openPop(pg);
@@ -251,17 +296,35 @@ try {
       const pop = document.querySelector('[data-testid="hdr-layout-pop"]');
       const rows = [...document.querySelectorAll('[data-testid="hdr-mapping"] tbody tr')].map(tr => ({
         tid: tr.dataset.testid, from: tr.children[0]?.textContent?.trim(), to: tr.children[1]?.textContent?.trim(),
+        hasBtn: !!tr.querySelector('button.hdr-map-go'),
       }));
       return {
         count: rows.length,
         homeTo: rows.find(r => r.tid === 'hdr-map-home')?.to,
+        addinsTo: rows.find(r => r.tid === 'hdr-map-addins')?.to,
         projTo: rows.find(r => r.tid === 'hdr-map-projects')?.to,
+        allClickable: rows.every(r => r.hasBtn),
         rawKeys: rows.filter(r => /ws\.|nav\./.test((r.from || '') + (r.to || ''))).length,
         bottom: Math.round(pop.getBoundingClientRect().bottom), vh: window.innerHeight,
       };
     });
-    check(mapRes.count === 22 && mapRes.homeTo === 'Home' && mapRes.projTo === 'Plan › Projects' && mapRes.rawKeys === 0 && mapRes.bottom <= mapRes.vh + 2, `${tag} mapping table`, mapRes);
-    await pg.click(T('hdr-mapping-d') + ' summary');
+    check(mapRes.count === 22 && mapRes.homeTo === 'Home' && mapRes.addinsTo === 'Add-ins' && mapRes.projTo === 'Plan › Projects' && mapRes.allClickable && mapRes.rawKeys === 0 && mapRes.bottom <= mapRes.vh + 2, `${tag} mapping table`, mapRes);
+    await pg.click(T('hdr-map-go-home'));
+    await pg.waitForTimeout(200);
+    await openPop(pg);
+    const homeKpiAudit = await pg.evaluate(() => {
+      const inp = document.querySelector('.hdr-meta .kpi-date-input');
+      const r = inp ? inp.getBoundingClientRect() : null;
+      return {
+        hasKpiNote: !!document.querySelector('[data-testid="hdr-layout-pop"] [data-testid="hdr-kpi-note"]'),
+        dateInputW: r ? Math.round(r.width) : 0,
+        dateInputH: r ? Math.round(r.height) : 0,
+      };
+    });
+    check(homeKpiAudit.hasKpiNote && homeKpiAudit.dateInputW >= 40 && homeKpiAudit.dateInputH >= 18, `${tag} P2-5 Home KPI note and non-tiny kpi-date-input`, homeKpiAudit);
+    await closePop(pg);
+    await pg.click(T('hdr-group-schedule'));
+    await pg.waitForTimeout(180);
 
     for (const mode of ['solvarium', 'p6', 'spider']) {
       await setMode(pg, mode);
@@ -297,13 +360,16 @@ try {
 
         if (audit.items.length > 0) {
           const first = audit.items[0];
+          const beforeStates = await pg.evaluate(() => [...document.querySelectorAll('[data-testid="hdr-layout-pop"] .rb-tb-row[role="menuitemcheckbox"]')].map(b => [b.dataset.testid, b.getAttribute('aria-checked')]));
           await pg.click(T(first.tid));
           await pg.waitForTimeout(100);
+          const afterStates = await pg.evaluate(() => [...document.querySelectorAll('[data-testid="hdr-layout-pop"] .rb-tb-row[role="menuitemcheckbox"]')].map(b => [b.dataset.testid, b.getAttribute('aria-checked')]));
+          const changed = afterStates.filter(([id, v], i) => beforeStates[i] && beforeStates[i][1] !== v).map(([id]) => id);
           const off = (await pg.locator(T('rb-tb-' + first.slug)).count()) === 0;
           await pg.click(T(first.tid));
           await pg.waitForTimeout(100);
           const on = (await pg.locator(T('rb-tb-' + first.slug)).count()) === 1;
-          check(off && on, `${tag} ${mode}/${skin} toggle ${first.slug}`, { off, on });
+          check(off && on && changed.length === 1 && changed[0] === first.tid, `${tag} ${mode}/${skin} independent toggle ${first.slug}`, { off, on, changed });
         }
 
         await pg.click(T('rb-tbstyle-icons'));
@@ -321,9 +387,10 @@ try {
           });
           const btns = [...document.querySelectorAll('.ribbon .rb-cmd, .ribbon .cmd')];
           const broken = btns.filter(b => { const s = b.querySelector('svg'); if (!s) return true; const r = s.getBoundingClientRect(); return r.width < 8 || r.height < 8; }).length;
-          return { isIcons: !!document.querySelector('.ribbon')?.classList.contains('icons'), mismatches: items.filter(i => i.present && i.badge !== i.rendered), broken, totalBtns: btns.length };
+          const badPlus = [...(pop?.querySelectorAll('[data-testid^="rb-tb-item-"]') || [])].filter(b => /\s\+$/.test(b.querySelector('span:nth-of-type(2)')?.textContent?.trim() || '')).length;
+          return { isIcons: !!document.querySelector('.ribbon')?.classList.contains('icons'), mismatches: items.filter(i => i.present && i.badge !== i.rendered), broken, badPlus, totalBtns: btns.length };
         });
-        check(allAudit.isIcons && allAudit.mismatches.length === 0 && allAudit.broken === 0, `${tag} ${mode}/${skin} All toolbars`, allAudit);
+        check(allAudit.isIcons && allAudit.mismatches.length === 0 && allAudit.broken === 0 && allAudit.badPlus === 0, `${tag} ${mode}/${skin} All toolbars`, allAudit);
         await checkGeometry(pg, `${tag} ${mode}/${skin} All toolbars`);
         await pg.click(T('rb-tbstyle-ribbon'));
         await pg.waitForTimeout(180);

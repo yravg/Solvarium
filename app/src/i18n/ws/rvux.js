@@ -29,7 +29,8 @@ const T = [
   ['ws.rvux.more', 'More', 'Lainnya'],
   ['ws.rvux.playback', 'Playback', 'Putar ulang'],
   ['ws.rvux.playback_title', 'Show or hide the playback controls', 'Tampilkan atau sembunyikan kontrol putar ulang'],
-  ['ws.rvux.fuse_strip', 'Guided review button', 'Tombol tinjauan terpandu'], // the Layout menu switch: shows Analyse > Guided review (was the Fuse tab, ADR 0009)
+  ['ws.rvux.fuse_strip', 'Guided review button (Analyse)', 'Tombol tinjauan terpandu (Analisis)'], // the Layout menu switch: shows Analyse > Guided review (was the Fuse tab, ADR 0009)
+  ['ws.rvux.fuse_strip_tip', 'Shows the Guided review toggle on the Analyse ribbon (Groups mode)', 'Menampilkan tombol tinjauan terpandu pada ribbon Analisis (mode Kelompok)'],
   ['ws.rvux.valid_dcma', 'Solvarium health checks (the metric set below) on the open schedule. Acumen Fuse\'s DCMA 14 Point, on the floats P6 stored in an imported XER, is under Assurance › Fuse.', 'Pemeriksaan kesehatan Solvarium (set metrik di bawah) pada jadwal yang terbuka. DCMA 14 Point milik Acumen Fuse, dengan float yang disimpan P6 di XER yang diimpor, ada di Assurance › Fuse.'],
   ['ws.rvux.valid_health', 'Schedule health', 'Kesehatan jadwal'],
   ['ws.rvux.valid_score', 'Health score', 'Skor kesehatan'],
