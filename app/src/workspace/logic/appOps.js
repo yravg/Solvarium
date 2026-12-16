@@ -148,10 +148,21 @@ export function expandAncestorsPatch(project, ganttState, id) {
   const needCol = keys.some(k => !!col[k]);
   const needLevel = g.expandLevel != null && keys.length >= g.expandLevel;
   const needSum = !!g.summariesOnly;
-  if (!needCol && !needLevel && !needSum) return null;
+  const needFocus = !!(g.focus && Array.isArray(g.focus.ids) && !g.focus.ids.includes(id));
+  const needView = !!(g.view && g.view !== 'act');
+  const needTl = !!g.timeline;
+  if (!needCol && !needLevel && !needSum && !needFocus && !needView && !needTl) return null;
   const collapsed = { ...col };
   for (const k of keys) collapsed[k] = false;
-  return { ...g, collapsed, ...(needLevel ? { expandLevel: null } : {}), ...(needSum ? { summariesOnly: false } : {}) };
+  return {
+    ...g,
+    collapsed,
+    ...(needLevel ? { expandLevel: null } : {}),
+    ...(needSum ? { summariesOnly: false } : {}),
+    ...(needFocus ? { focus: null } : {}),
+    ...(needView ? { view: 'act' } : {}),
+    ...(needTl ? { timeline: false } : {}),
+  };
 }
 
 // Make an activity the current one: select it, show the Gantt and scroll its row into view.
