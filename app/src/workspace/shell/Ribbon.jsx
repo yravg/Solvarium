@@ -4,7 +4,8 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../../i18n/index.js';
 import * as HN from '../logic/headerNav.js';
-import { styleBars, styleOf, tbOn, allToolbars } from '../logic/styleBars.js';
+import { styleBars, styleOf, tbOn, dedupeRibbonBars } from '../logic/styleBars.js';
+import { currentMode } from '../logic/modes.js';
 import { p6IconOf } from '../logic/p6Icons.js';
 import { ribbonModel, fuseStrip, assureFlow, guidedActive, generateActive, fuseFlowTab, barOrder, moveBar, dropEdge, ribbonGroup, tbId, maintainOn, toolbarBars, CONTEXT_GROUP, hasSelection, areaSubs } from '../logic/ribbon.js';
 import { ANALYSIS_TABS } from '../../analysis/context.js';
@@ -16,7 +17,6 @@ import { usePinMenu } from './QuickPins.jsx';
 import { useBar, Pop } from './ShellBar.jsx';
 import { LayoutChip } from '../ShellChrome.jsx';
 import NavSeg from './NavSeg.jsx';
-import { LayoutMenu } from './HeaderNav.jsx';
 import LayoutPresets from './LayoutPresets.jsx';
 import ToolbarList from './ToolbarList.jsx';
 import UndoMenu from '../../views/UndoMenu.jsx';
@@ -42,8 +42,8 @@ export function ribbonBars(app, m, tabs, rp) {
   // PLG-011: the commands of installed extensions placed on this ribbon group; the Add-ins tab lists all of them
   const xs = gid === 'addins' ? runtimeFeatures().filter(f => f.ext && (f.ext.command || f.ext.window) && (f.placements || []).some(p => p.at === 'ribbon.group')) : placedAt(runtimeFeatures(), 'ribbon.group', { gid });
   const xbar = xs.length ? [{ id: 'x:' + gid, gid, c: { id: 'ext', label: tr('ws.rb.c_ext'), items: xs.map(f => ({ key: 'f:' + f.id, label: placementLabel(f, 'ribbon.group'), icon: 'fx', tip: f.name, act: { do: 'open', id: f.id }, testid: 'rb-x-' + f.id })) } }] : [];
-  const mt = maintainOn(rp), own = toolbarBars(gid, ctx, tabs, mt), st = styleBars(gid, ctx, tabs, mt), p6 = st.filter(b => b.style === 'p6'), rest = [...own, ...st.filter(b => b.style !== 'p6'), ...xbar];
-  const bars = (mt ? allToolbars(p6, rest, rp) : [...own, ...st, ...xbar]).map(b => ({ ...b, style: styleOf(b) }));
+  const mt = maintainOn(rp), own = toolbarBars(gid, ctx, tabs, mt), st = styleBars(gid, ctx, tabs, mt);
+  const bars = dedupeRibbonBars(own, st, xbar, rp, currentMode(), mt).map(b => ({ ...b, style: styleOf(b) }));
   return { gid, ctx, bars };
 }
 
@@ -51,7 +51,7 @@ const IC = {
   cpm: 'cpm', level: 'level', peaks: 'peaks', costs: 'dollar', opt: 'spark', reset: 'history', gantt: 'gantt', tl: 'clock', sim: 'play',
   res: 'users', proj: 'folder', dash: 'bars', data: 'doc', drag: 'trend', valid: 'check', cmp: 'sort', mc: 'shield', ag: 'spark', mod: 'sliders',
   how: 'help', rep: 'doc', lay: 'views', und: 'undo', rdo: 'redo', save: 'save', dock: 'panes', all: 'layers', fx: 'clip', m_project: 'tag',
-  m_gantt: 'gantt', m_action: 'flag', m_filter: 'filter', m_risk: 'shield', m_calc: 'calc', m_view: 'eye', m_window: 'max', m_help: 'info', feat: 'layers',
+  m_gantt: 'gantt', m_action: 'flag', m_filter: 'filter', m_risk: 'shield', m_calc: 'calc', m_view: 'eye', m_window: 'p6:g-restore', m_help: 'info', feat: 'layers',
 };
 const Ico = ({ n, s = 18 }) => <G n={IC[n] || n} s={s} />;
 const iconOf = (it) => p6IconOf(it) || it.icon; // a command looks the same on every toolbar
@@ -171,22 +171,12 @@ export function RibbonFold() {
 
 // The seldom-changed, per-browser settings of the tab row, inline: navigation (icons), toolbar style, the working layouts pill with the window
 // layout chip on its right, the sliders button that opens the Layout popover directly, and Controls.
-export function DisplayMenu({ app, m, tabs, tree }) {
-  const rp = useRibbonPref();
-  const hdrP = usePanels().get('header') || {};
-  const p6On = hdrP.mode === 'p6' && !(app && app.state && app.state.simple && app.state.simple.on);
-  const chromeClassic = (hdrP.p6Chrome || hdrP.p6Skin || 'classic') !== 'modern';
+export function DisplayMenu({ app, tabs, tree }) {
   return (
     <div className="hdr-display">
-      {p6On ? (
-        <span className="p6c-chrome-seg" role="group" aria-label={tr('ws.p6c.sec_chrome')} data-testid="rb-p6-chrome-switch" data-feature="P6R-07">
-          <button type="button" className={'gtab' + (chromeClassic ? ' on' : '')} data-testid="rb-p6-chrome-classic" aria-pressed={chromeClassic ? 'true' : 'false'} title={tr('ws.p6c.chrome_classic')} onClick={() => getPanels().patch('header', { p6Chrome: 'classic' })}>{tr('ws.p6c.classic')}</button>
-          <button type="button" className={'gtab' + (!chromeClassic ? ' on' : '')} data-testid="rb-p6-chrome-modern" aria-pressed={!chromeClassic ? 'true' : 'false'} title={tr('ws.p6c.chrome_modern')} onClick={() => getPanels().patch('header', { p6Chrome: 'modern' })}>{tr('ws.p6c.modern_short')}</button>
-        </span>
-      ) : null}
       <NavSeg />
       {tree ? null : <RibbonStyle />}
-      {app && app.wsOpen ? <><LayoutPresets app={app} tabs={tabs} /><LayoutChip app={app} /><LayoutMenu app={app} iconOnly getBars={m ? () => ribbonBars(app, m, tabs, rp).bars : null} /></> : null}
+      {app && app.wsOpen ? <><LayoutPresets app={app} tabs={tabs} /><LayoutChip app={app} /></> : null}
       <RibbonControls />
     </div>
   );
@@ -216,13 +206,13 @@ export function MetaBar({ app, v }) {
 const SHORT = { 'Schedule (CPM)': 'CPM', 'Calculation options': 'Options', 'Bar styles': 'Bars', 'Network logic': 'Logic', 'Monte Carlo': 'Simulate', 'Add activity': 'Add', 'Open project': 'Open', 'Critical path': 'Critical', 'Back to CPM': 'Back', 'Group and sort': 'Group', 'Link activities': 'Link', 'Unlink activities': 'Unlink', 'Level resources': 'Level', 'DCMA 14-point': 'DCMA', 'DCMA check': 'DCMA', 'Calculation log': 'Log', 'Activity codes': 'Codes' };
 const short = (l) => (typeof l !== 'string' ? l : SHORT[l] || (l.length <= 10 ? l : l.split(/[ ,·]/)[0]));
 
-function Cmd({ it, app, tabs, dis, m }) {
+function Cmd({ it, app, tabs, dis, m, iconOnly }) {
   if (it.rows) {
     const k = 'rb:' + it.key, open = m.open === k;
     return (
       <React.Fragment>
         <button type="button" ref={el => { m.refs.current[k] = el; }} className={'cmd rb-cmd rb-sub' + (open ? ' on' : '')} style={{ '--ic': hueOf(it.key) }} data-testid={it.testid} title={it.tip} aria-label={it.label} aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'} onClick={() => m.toggle(k)}>
-          <Ico n={iconOf(it)} /><span>{short(it.label)}</span>
+          <Ico n={iconOf(it)} /><span>{short(it.label)}</span>{iconOnly ? <i className="rb-drop-caret" aria-hidden="true"><G n="chevd" s={9} /></i> : null}
         </button>
         {open ? <Pop anchor={{ current: m.refs.current[k] }} items={it.rows} onPick={m.pick} onClose={m.close} testid={'rb-menu-' + it.key} width={250} /> : null}
       </React.Fragment>
@@ -278,7 +268,7 @@ export function RibbonMenus({ app, m, tabs }) {
 const barLabel = (it) => it.label || (it.special ? tr('ws.bar.' + it.key) : it.key);
 const flip = (list, k) => (list.includes(k) ? list.filter(x => x !== k) : [...list, k]);
 
-function Bars({ app, tabs, m, ctx, rp, special, gid, bars, extra }) {
+function Bars({ app, tabs, m, ctx, rp, iconOnly, special, gid, bars, extra }) {
   const [menu, setMenu] = React.useState(null);
   const [hosts, setHosts] = React.useState(null);
   const [ctxMenu, setCtxMenu] = React.useState(null); // Icons mode: the project chips beyond the calculation profile sit behind one button
@@ -335,7 +325,7 @@ function Bars({ app, tabs, m, ctx, rp, special, gid, bars, extra }) {
     document.addEventListener('mousedown', away); document.addEventListener('keydown', esc);
     return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc); };
   }, [ctxMenu]);
-  const chips = extra || [], inline = rp.icons ? chips.filter(e => e.key === 'profile' || e.key === 'ver') : chips, more = rp.icons ? chips.filter(e => e.key !== 'profile' && e.key !== 'ver') : [];
+  const chips = extra || [], inline = iconOnly ? chips.filter(e => e.key === 'profile' || e.key === 'ver') : chips, more = iconOnly ? chips.filter(e => e.key !== 'profile' && e.key !== 'ver') : [];
   const seen = new Set();
   const openAt = (key) => (e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu(menu && menu.id === key ? null : { id: key, x: r.left, y: r.bottom + 4 }); };
   const bar = (b, edge) => {
@@ -343,9 +333,9 @@ function Bars({ app, tabs, m, ctx, rp, special, gid, bars, extra }) {
     return (
       <React.Fragment key={b.id}>
       <div className={'tbx' + (b.c.id === 'subs' ? ' rb-cl-subs' : '') + (maintain && b.gid === gid ? ' grp-cur' : '')} data-style={b.style} data-tb={b.id} data-gid={b.gid} data-testid={(edge ? 'rb-edge-tb-' : 'rb-tb-') + b.id.replace('.', '-')}>
-        <span className="grip" title={tr('ws.rb.drag', { name: b.c.label })} onPointerDown={drag(b.id)} >{rp.icons || edge ? null : b.c.label}</span>
+        <span className="grip" title={tr('ws.rb.drag', { name: b.c.label })} onPointerDown={drag(b.id)} >{iconOnly || edge ? null : b.c.label}</span>
         <div className="tb-col">
-          <div className="rb-items">{items.map(it => (it.special ? special(it) : <Cmd key={it.key} it={it} app={app} tabs={m.tabs} m={m} />))}</div>
+          <div className="rb-items">{items.map(it => (it.special ? special(it) : <Cmd key={it.key} it={it} app={app} tabs={m.tabs} m={m} iconOnly={iconOnly} />))}</div>
         </div>
         {edge ? null : <button type="button" className={'tbd' + (menu && menu.id === b.id ? ' on' : '')} data-testid={'rb-tb-menu-' + b.id.replace('.', '-')} title={tr('ws.rb.buttons')} aria-label={tr('ws.rb.buttons')} aria-haspopup="menu" aria-expanded={menu && menu.id === b.id ? 'true' : 'false'} onClick={openAt(b.id)}><G n="chevd" s={10} /></button>}
       </div>
@@ -517,15 +507,18 @@ export function FileTab({ app, m, tabs }) {
 
 export function Ribbon({ app, v, tabs, extra, m }) {
   const ready = m.ready, fuseOk = useFuse(), guided = fuseOk && guidedActive(app.state), rp = useRibbonPref();
+  const hdrP = usePanels().get('header') || {};
+  const p6Mode = hdrP.mode === 'p6' && !(app && app.state && app.state.simple && app.state.simple.on);
+  const iconOnly = !!(rp.icons || p6Mode);
   const [pinCm, pinMenu] = usePinMenu();
-  const [tbAt, setTbAt] = React.useState(null); // right-click on the ribbon: the Toolbars checklist, P6-style
+  const [tbAt, setTbAt] = React.useState(null);
   const ribbonRef = React.useRef(null);
   const [scrollNav, setScrollNav] = React.useState({ left: false, right: false });
   const { gid, ctx, bars } = ribbonBars(app, m, tabs, rp);
   const slim = rp.collapsed && !rp.peek;
   React.useEffect(() => {
     const el = ribbonRef.current;
-    if (!el || slim || rp.icons) { setScrollNav({ left: false, right: false }); return undefined; }
+    if (!el || slim || iconOnly) { setScrollNav({ left: false, right: false }); return undefined; }
     const sync = () => {
       const left = el.scrollLeft > 1;
       const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
@@ -548,7 +541,7 @@ export function Ribbon({ app, v, tabs, extra, m }) {
       el.removeEventListener('wheel', onWheel);
       if (ro) ro.disconnect();
     };
-  }, [gid, rp.icons, slim, bars.length]);
+  }, [gid, iconOnly, slim, bars.length]);
   const scrollRibbon = (dir) => {
     const el = ribbonRef.current;
     if (!el) return;
@@ -570,7 +563,7 @@ export function Ribbon({ app, v, tabs, extra, m }) {
     if (it.special === 'save') return <button key="save" type="button" className="cmd rb-cmd" data-testid="bar-tb-save" disabled={!ready || save.disabled} aria-disabled={save.locked ? 'true' : undefined} title={save.disabled || save.locked ? save.reason : tr('ws.bar.save')} onClick={() => { if (!save.locked) runAct(app, { do: 'save' }); }}><Ico n={p6IconOf({ key: 'act:save' })} /><span>{tr('ws.bar.save')}</span></button>;
     return (
       <React.Fragment key="dock">
-        <button type="button" ref={el => { m.refs.current.dock = el; }} className={'cmd rb-cmd' + (m.open === 'bar:dock' ? ' on' : '')} data-testid="bar-tb-dock" disabled={!ready || dock.disabled} title={dock.disabled ? dock.reason : tr('ws.bar.dock')} aria-haspopup="menu" onClick={() => m.toggle('bar:dock')}><G n="panes" s={18} /><span>{tr('ws.bar.dock')} {'▾'}</span></button>
+        <button type="button" ref={el => { m.refs.current.dock = el; }} className={'cmd rb-cmd rb-sub' + (m.open === 'bar:dock' ? ' on' : '')} data-testid="bar-tb-dock" disabled={!ready || dock.disabled} title={dock.disabled ? dock.reason : tr('ws.bar.dock')} aria-label={tr('ws.bar.dock')} aria-haspopup="menu" onClick={() => m.toggle('bar:dock')}><Ico n="p6:tabs-v" /><span>{tr('ws.bar.dock')} {'▾'}</span>{iconOnly ? <i className="rb-drop-caret" aria-hidden="true"><G n="chevd" s={9} /></i> : null}</button>
         {ready && m.open === 'bar:dock' ? <Pop anchor={{ current: m.refs.current.dock }} items={dockItems(ctx)} onPick={m.pick} onClose={m.close} testid="bar-menu-dock" width={170} /> : null}
       </React.Fragment>
     );
@@ -587,9 +580,9 @@ export function Ribbon({ app, v, tabs, extra, m }) {
     // taste-ignore U02 toolbar click only closes peek; commands inside are buttons
     <div className="rb-scroll-wrap">
       {scrollNav.left ? <button type="button" className="rb-scroll-btn left" data-testid="rb-scroll-left" aria-label={tr('ws.rb.scroll_left')} title={tr('ws.rb.scroll_left')} onClick={() => scrollRibbon(-1)}><G n="chevl" s={14} /></button> : null}
-      <div ref={ribbonRef} className={'ribbon' + (rp.icons ? ' icons' : '')} data-testid="ribbon" data-mode={rp.icons ? 'icons' : 'ribbon'} data-group={gid} role="toolbar" aria-label={tr('ws.rb.aria', { group: tr('ws.hdr.g_' + gid) })} onContextMenu={(e) => { if (e.target.closest && e.target.closest('[data-pin]')) pinCm(e); else { e.preventDefault(); setTbAt({ x: e.clientX, y: e.clientY }); } }} onClick={(e) => { if (rp.peek && e.target.closest && e.target.closest('.rb-items .cmd:not(.rb-sub)')) setTimeout(() => setPeek(false), 0); }}>
+      <div ref={ribbonRef} className={'ribbon' + (iconOnly ? ' icons' : '') + (p6Mode ? ' p6-icon-strip' : '')} data-testid="ribbon" data-mode={iconOnly ? 'icons' : 'ribbon'} data-group={gid} role="toolbar" aria-label={tr('ws.rb.aria', { group: tr('ws.hdr.g_' + gid) })} onContextMenu={(e) => { if (e.target.closest && e.target.closest('[data-pin]')) pinCm(e); else { e.preventDefault(); setTbAt({ x: e.clientX, y: e.clientY }); } }} onClick={(e) => { if (rp.peek && e.target.closest && e.target.closest('.rb-items .cmd:not(.rb-sub)')) setTimeout(() => setPeek(false), 0); }}>
         {flow}
-        <Bars app={app} tabs={tabs} m={m} ctx={ctx} rp={rp} special={special} gid={gid} bars={bars} extra={extra} />
+        <Bars app={app} tabs={tabs} m={m} ctx={ctx} rp={rp} iconOnly={iconOnly} special={special} gid={gid} bars={bars} extra={extra} />
       </div>
       {scrollNav.right ? <button type="button" className="rb-scroll-btn right" data-testid="rb-scroll-right" aria-label={tr('ws.rb.scroll_right')} title={tr('ws.rb.scroll_right')} onClick={() => scrollRibbon(1)}><G n="chevr" s={14} /></button> : null}
     </div>

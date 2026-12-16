@@ -38551,6 +38551,7 @@
         "last": {},
         "mode": "solvarium",
         "p6Skin": "classic",
+        "p6Chrome": "classic",
         "ganttTheme": "p6-default",
         "focus": false,
         "simple": false,
