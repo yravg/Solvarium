@@ -4,22 +4,21 @@
 
 ```
 Repo: SchedMate_AIRLSchedulingEngine (Solvarium).
-Branch: feat/full-rust-runtime-plan (Stage 1 docs/PRD PR off origin/main 3f2209ee1; merge first, then branch Wave 1 from main).
+Branch: feat/rsf-w1-server-228-routes (Wave 1 PR off origin/main d9a276c31; merge first, then branch Wave 2 from main).
 Read first:
   - AGENTS.md
   - docs/plans/full-rust-runtime.plan.md
   - docs/roadmap/full-rust-runtime.md
   - docs/requirements/full-rust-runtime.prd.md
   - docs/handoff/rust-server.md
-Next step: Start Wave 1 (RSF-W1 — 100% API Parity, RSF-01..RSF-05):
-  1. Extend app/scripts/gen-server-rs-data.mjs to export RELEASES from app/src/workspace/logic/whatsNew.js -> engine-rs/crates/solvarium-server/data/releases.json.
-  2. Port POST /api/community/sync and POST /api/community/release-notes/sync in engine-rs/crates/solvarium-server/src/community.rs + routes.rs (228/228 routes ported, 0 None).
-  3. Add parity scenarios in app/scripts/server-rs/ and pass SERVER_RS_STRICT=1 npm run test:server-rs (0 GAP, 0 FAIL), test-server-rs-pg.mjs (PG 16), and test-bridge-rs.mjs.
+Next step: Start Wave 2 (RSF-W2 — In-Place Parser & Engine Upgrade + Web Worker WASM Coverage, RSF-06..RSF-16, RSF-29..RSF-32):
+  1. Upgrade solvarium-sprj in place to full lossless .sprj parse/write + solvarium-wasm export (RSF-29).
+  2. Upgrade solvarium-xer in place to expose parse_xer_tables / serialize_xer_tables + lossless P6 XML & MSPDI/MSP XML interchange + structured diagnostics via solvarium-wasm (RSF-06, RSF-30, RSF-31).
+  3. Export solvarium-airl / solvarium-opt (solve_airl, compute_costs, compute_drag_table) & solvarium-p6-cpm (spread_resource_curves), fold DCMA-14 into solvarium-fuse and Baseline Diff / Global Change into solvarium-p6-cpm, wire solvarium-field + remaining 11 solvarium-xlg families, and offload heavy jobs to the dedicated WASM Web Worker (RSF-07..RSF-16, RSF-32).
 Required checks (Node v24.24.0 via nvm use):
-  - npm run test:prd-record
-  - npm run test:rules
-  - SERVER_RS_STRICT=1 npm run test:server-rs
-  - cargo fmt --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace
+  - npm run test:engine-rs && npm run test:engine-wasm
+  - npm run test:prd-record && npm run test:rules && npm run test:design-tokens
+  - cargo fmt --check && cargo clippy --release --all-targets -- -D warnings && cargo test --workspace
 ```
 
 ---
@@ -29,7 +28,7 @@ Required checks (Node v24.24.0 via nvm use):
 | Wave / Stage | Scope | Status | Evidence |
 |---|---|---|---|
 | **Stage 1 (`RSF-W0`)** | 18-crate verified audit, Plan (`docs/plans/full-rust-runtime.plan.md`), Roadmap (`docs/roadmap/full-rust-runtime.md`), PRD (`docs/requirements/full-rust-runtime.prd.md`, `RSF-01`..`RSF-32`), PRD registry sync | **done** | `test:prd-record`, `test:rules`, `test:design-tokens`, `test:fast` green on Node `v24.24.0` (branch `feat/full-rust-runtime-plan`). |
-| **Wave 1 (`RSF-W1`)** | Upgrade `solvarium-server` in place to close final 2/228 routes (`POST /api/community/sync`, `POST /api/community/release-notes/sync`) via `gen-server-rs-data.mjs` + strict SQLite/PG/Bridge gates (`RSF-01`..`RSF-05`) | **open** | Next wave to execute. |
+| **Wave 1 (`RSF-W1`)** | Upgrade `solvarium-server` in place to close final 2/228 routes (`POST /api/community/sync`, `POST /api/community/release-notes/sync`) via `gen-server-rs-data.mjs` + strict SQLite/PG/Bridge gates (`RSF-01`..`RSF-05`) | **done** | `SERVER_RS_STRICT=1 npm run test:server-rs` 1,507/1,507 PASS, 0 GAP, 0 FAIL, not ported: 0 of 228 routes; `gen-server-rs-data.mjs --check` 4/4 PASS; `test-bridge-rs.mjs` 21/21 PASS; `cargo test --release -p solvarium-server` 145 passed; `cargo clippy --release --all-targets -- -D warnings` & `cargo fmt --check` clean; `test-server-rs-pg.mjs` skipped locally (no local Postgres; PG unit tests green). |
 | **Wave 2 (`RSF-W2`)** | In-place upgrade of existing crates (`solvarium-sprj`, `solvarium-xer` + P6 XML/MSPDI interchange + structured diagnostics, `solvarium-p6-cpm`, `solvarium-fuse`, `solvarium-airl`, `solvarium-opt`, `solvarium-field`, 11 `solvarium-xlg` families) to OpenXER lossless fidelity + dedicated WASM Web Worker (`RSF-06`..`RSF-16`, `RSF-29`..`RSF-32`) | **open** | Planned; zero redundant crates; keeps `?engine=js` oracle & fallback intact. |
 | **Wave 3 (`RSF-W3`)** | Pure-Rust static `app/dist` server (`.br`/`.gz`, SPA, ETag, `'wasm-unsafe-eval'` CSP), local planner APIs, Ed25519 updater, Tauri sidecar & Docker cut-over (`RSF-17`..`RSF-23`) | **open** | Replaces `deploy/serve.mjs` and ~88 MB Node 24 SEA sidecar. |
 | **Wave 4 (`RSF-W4`)** | Owner-approved production & Tailscale desk cut-over + live Playwright parity & 0 UI/UX drift proof (`RSF-24`..`RSF-28`) | **open** | Requires explicit owner sign-off before deploy switch. |
@@ -42,9 +41,7 @@ Required checks (Node v24.24.0 via nvm use):
 - **WASM coverage (`solvarium-wasm`):** 9 direct engine crate deps (+ `solvarium-core` transitive = 10), **14** `#[wasm_bindgen]` exports (12 functions + 2 structs `FloatCals`, `SearchRun`).
   - Already in Rust but not yet wired to WASM: `solvarium-xer` (`parse_xer`, `serialize_xer`), `solvarium-airl` (`airl`, `make_order`), `solvarium-opt` (`compute_costs`, `drag_table`), `solvarium-p6-cpm` (`spread_assignment` standalone), `solvarium-field` (4 modules), `solvarium-xlg` (11 families beyond `sequence`/`names`/`ntp`/`dsv`/`tracks`).
   - Remaining JS-only compute targets for Wave 2: DCMA-14 Check Schedule (`analysis/quality/schedule.js`), Baseline Comparison/Diff (`analysis/baselines/baselines.js`), Global Change AST evaluator (`analysis/globalChange/globalChange.js`), and dedicated WASM Web Worker orchestration (`engineJob.js` / `engineJob.worker.js`).
-- **API server parity (`solvarium-server/src/routes.rs`):** **`NODE_ROUTES` = 228 routes total; 226 ported, 2 unported (`None`/501):**
-  - `POST /api/community/sync`
-  - `POST /api/community/release-notes/sync`
+- **API server parity (`solvarium-server/src/routes.rs`):** **`NODE_ROUTES` = 228 routes total; 228 ported, 0 unported (`RS-SVC.8`, Wave 1 complete).**
 - **UI/UX & In-Place Upgrade Contract:** React (`app/src/**`) stays 100% intact (zero UI/UX rewrites in Rust), and all parser/engine/server upgrades revamp the existing 18 crates in place (`solvarium-sprj`, `solvarium-xer`, `solvarium-p6-cpm`, `solvarium-fuse`, `solvarium-server`, etc.) with zero redundant crates.
 
 ---

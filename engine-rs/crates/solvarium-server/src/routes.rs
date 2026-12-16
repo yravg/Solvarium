@@ -180,6 +180,10 @@ pub enum Port {
     CmResolve,
     /// GET /api/community/audit
     CmAudit,
+    /// POST /api/community/sync
+    CmSync,
+    /// POST /api/community/release-notes/sync
+    CmReleaseNotesSync,
     /// GET /api/community/test-it
     CmTestIt,
     /// PUT /api/community/test-it
@@ -522,8 +526,8 @@ pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 228] = [
     ("POST", r#"^\/api\/community\/comments\/(\d+)\/mod$"#, true, Some(Port::CmModComment)),
     ("POST", r#"^\/api\/community\/reports\/(\d+)\/resolve$"#, true, Some(Port::CmResolve)),
     ("GET", r#"^\/api\/community\/audit$"#, true, Some(Port::CmAudit)),
-    ("POST", r#"^\/api\/community\/sync$"#, true, None),
-    ("POST", r#"^\/api\/community\/release-notes\/sync$"#, true, None),
+    ("POST", r#"^\/api\/community\/sync$"#, true, Some(Port::CmSync)),
+    ("POST", r#"^\/api\/community\/release-notes\/sync$"#, true, Some(Port::CmReleaseNotesSync)),
     ("GET", r#"^\/api\/community\/test-it$"#, true, Some(Port::CmTestIt)),
     ("PUT", r#"^\/api\/community\/test-it$"#, true, Some(Port::CmTestItSet)),
     ("GET", r#"^\/api\/tenant$"#, false, Some(Port::Tenant(tenanthost::Op::Info))),
@@ -654,10 +658,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_pattern_compiles_and_211_are_ported() {
+    fn every_pattern_compiles_and_all_228_are_ported() {
         let r = compile().unwrap();
         assert_eq!(r.len(), 228);
-        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 226);
+        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 228);
         let set_role = r.iter().find(|x| x.port == Some(Port::SetRole)).unwrap();
         assert_eq!(
             set_role.captures("/api/orgs/7/members/u-1"),
