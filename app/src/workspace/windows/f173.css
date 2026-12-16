@@ -1,0 +1,49 @@
+.f173 { display: flex; flex-direction: column; height: 100%; min-width: 0; background: var(--panel); color: var(--text); font-family: var(--font-sans); font-size: var(--fs-s); }
+.f173 * { box-sizing: border-box; }
+.f173-hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 14px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.f173-ttl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: var(--fs-m); font-weight: 600; color: var(--text); min-width: 0; }
+.f173-code { font-family: var(--font-code); font-size: var(--fs-xs); font-weight: 700; padding: 2px 6px; border-radius: var(--radius-s); background: var(--accent-soft); color: var(--accent-ink); }
+.f173-acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.f173-body { flex: 1; min-height: 0; overflow: auto; padding: 12px 14px 18px; display: flex; flex-direction: column; gap: 12px; container-type: inline-size; }
+.f173-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@container (max-width: 740px) { .f173-grid2 { grid-template-columns: 1fr; } }
+@media (max-width: 820px) { .f173-grid2 { grid-template-columns: 1fr; } }
+.f173-panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); padding: 11px 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.f173-ptitle { font-size: var(--fs-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.f173-frow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-s); min-width: 0; }
+.f173-frow:last-child { border-bottom: 0; }
+.f173-client-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.f173-client-path { font-family: var(--font-code); font-size: var(--fs-xs); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.f173-client-acts { display: flex; align-items: center; gap: 6px; flex: none; }
+.f173-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: var(--radius-xl); font-family: var(--font-code); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
+.f173-pill.ok { background: var(--ok-soft); color: var(--ok-ink); border: 1px solid var(--ok-line); }
+.f173-pill.warn { background: var(--warn-soft); color: var(--warn-ink); border: 1px solid var(--warn-line); }
+.f173-pill.bad { background: var(--bad-soft); color: var(--bad-ink); border: 1px solid var(--bad-line); }
+.f173-pill.acc { background: var(--accent-soft); color: var(--accent-ink); border: 1px solid var(--line); }
+.f173-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); display: inline-block; transition: background-color var(--dur-base) var(--ease); }
+.f173-dot.pending { background: var(--warn); }
+.f173-dot.connected { background: var(--ok); }
+.f173-btn { height: var(--h-control); padding: 0 10px; border: 1px solid var(--line-2); border-radius: var(--radius-m); background: var(--surface); color: var(--text); font-family: var(--font-sans); font-size: var(--fs-s); font-weight: 500; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; cursor: pointer; transition: background-color var(--dur-fast) var(--ease); }
+.f173-btn:hover:not(:disabled) { background: var(--card); }
+.f173-btn.pri { background: var(--accent); border-color: var(--accent-2); color: var(--on-accent); font-weight: 600; }
+.f173-btn.pri:hover:not(:disabled) { background: var(--accent-2); }
+.f173-btn:disabled { opacity: .55; background: var(--card-2); color: var(--muted); cursor: not-allowed; }
+.f173-fld { display: inline-flex; align-items: center; min-height: var(--h-field); padding: 2px 8px; border: 1px solid var(--line-2); border-radius: var(--radius-s); background: var(--card); font-size: var(--fs-xs); color: var(--text); }
+.f173-later { margin-left: 4px; background: var(--card-2); color: var(--muted); border: 1px solid var(--line-2); font-family: var(--font-code); font-size: var(--fs-xs); font-weight: 700; padding: 0 5px; border-radius: var(--radius-xl); }
+.f173-tbl-wrap { width: 100%; overflow-x: auto; }
+.f173-tbl { width: 100%; border-collapse: collapse; font-size: var(--fs-s); }
+.f173-tbl th { text-align: left; padding: 6px 8px; background: var(--card); border-bottom: 1px solid var(--line-2); font-size: var(--fs-xs); font-weight: 600; color: var(--muted); white-space: nowrap; }
+.f173-tbl td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; font-variant-numeric: tabular-nums; }
+.f173-mono { font-family: var(--font-code); font-size: var(--fs-xs); }
+.f173-pre { margin: 0; padding: 8px 10px; border-radius: var(--radius-m); background: var(--card); border: 1px solid var(--line); font-family: var(--font-code); font-size: var(--fs-xs); overflow-x: auto; white-space: pre-wrap; word-break: break-word; color: var(--text); }
+.f173-preview-box { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: var(--radius-m); background: var(--panel); border: 1px solid var(--line-2); animation: f173Reveal var(--dur-fast) var(--ease) both; }
+.f173-status-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 7px 10px; border-radius: var(--radius-m); font-size: var(--fs-s); border: 1px solid var(--line); background: var(--card); }
+.f173-status-bar.ok { background: var(--ok-soft); border-color: var(--ok-line); color: var(--ok-ink); }
+.f173-status-bar.bad { background: var(--bad-soft); border-color: var(--bad-line); color: var(--bad-ink); }
+.f173-status-bar.warn { background: var(--warn-soft); border-color: var(--warn-line); color: var(--warn-ink); }
+.f173-pb-row { display: flex; flex-direction: column; gap: 6px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.f173-pb-row:last-child { border-bottom: 0; }
+.f173-pb-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; }
+.f173-pb-steps { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-radius: var(--radius-m); background: var(--panel); border: 1px solid var(--line); }
+@keyframes f173Reveal { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .f173-preview-box { animation: none; } .f173-dot, .f173-btn { transition: none; } }
