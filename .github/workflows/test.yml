@@ -520,6 +520,8 @@ jobs:
       - run: npm run test:cleanse-rules
       - run: npm run test:analysis-timecost
       - run: npm run test:analysis-weather
+      # write defects of the 13 Dec 2026 aside test (project name, Forensic compare, levelled-plan notice); browser half is test:aside-write-ui
+      - run: npm run test:aside-write
       # API server suites: throwaway in-memory node:sqlite databases on a random local port (DATABASE_URL is not set
       # here, so SQLite; the same suites run on PostgreSQL in the server-postgres job below)
       - run: npm run test:server-db

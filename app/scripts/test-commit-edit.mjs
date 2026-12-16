@@ -38,7 +38,11 @@ console.log('commitEdit: the default sequence');
   ok(s.editRev === 4 && s.convRev === 6 && s.selection === null && s.lastMove === null && s.draft === null && s.draftErrors.length === 0, 'editRev / convRev bumped, selection / draft cleared');
   ok(s.dragLab.zeroed === null && Object.keys(s.dragLab.results).length === 0 && s.dragLab.mode === 'cpm', 'Drag Lab results cleared, its mode kept');
   const wd = ed.defaultCal === 'wd5';
-  ok(a.toasts[0] === 'Edit · 77 → ' + (wd ? r.cpm.makespanWd + ' wd' : r.cpm.makespan + ' d'), 'toast: label · before → after unit');
+  ok(a.toasts[0].startsWith('Edit · 77 → ' + (wd ? r.cpm.makespanWd + ' wd' : r.cpm.makespan + ' d')), 'toast: label · before → after unit');
+  // aside test 13 Dec 2026 (P2-b): the stub had an AIRL levelled plan, which the edit drops: the toast says so
+  ok(/ · (levelled plan cleared, run Level now again|ws\.sv\.level_dropped)$/.test(a.toasts[0]) && a.leveled === null, 'an AIRL levelled plan dropped by the edit is named in the toast: ' + a.toasts[0]);
+  const plain = stub(P); plain.leveled = null; commitEdit(plain, 'Edit', edit(P));
+  ok(!/level/i.test(plain.toasts[0]), 'no levelled plan on screen: the toast says nothing about levelling');
   ok(a.parity[0] === 'Edit applied' && a.feed[0][0] === 'data' && a.feed[0][1] === 'Edit' && a.feed[0][2] === ed.activities.length + ' activities', 'parity marked stale, updates feed entry');
   ok(a.relevels === 0, 'no Spider plan was on screen: nothing re-levelled');
 }

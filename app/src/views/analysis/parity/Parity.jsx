@@ -11,6 +11,7 @@ import '../quality/quality.css';
 import './parity.css';
 import { downloadFile } from '../../../util/download.js';
 import { bestEffort } from '../../../util/safe.js';
+import { fileStem } from '../../../util/fileStem.js';
 
 // Assurance · Parity (Parity.dc.html, F01–F02): scheduling options read from the file, the six
 // preconditions, the zero-tolerance comparison with P6's own dates and the mismatch table.
@@ -131,8 +132,8 @@ export default function Parity({ ctx }) {
     setFloatCopy(selFloat === real.floatType ? null : selFloat);
     ctx.toast(selFloat === real.floatType ? tr('parity.copy_matches_the_file_option') : tr('parity.copy_recalculated_float_untouched', { v0: FLOAT.find(f => f[0] === selFloat)[1].toLowerCase(), rev: m.rev }));
   };
-  const exp = () => { if (demo) return ctx.toast(tr('parity.demo_project_open_a_p6_file_to_export')); download('parity-' + String(m.name || 'project').replace(/\W+/g, '-') + '.csv', csv(real, m)); };
-  const expMd = () => { if (demo) return ctx.toast(tr('parity.demo_project_open_a_p6_file_to_export')); download('parity-' + String(m.name || 'project').replace(/\W+/g, '-') + '.md', parityMarkdown(real, m, display), 'text/markdown'); };
+  const exp = () => { if (demo) return ctx.toast(tr('parity.demo_project_open_a_p6_file_to_export')); download('parity-' + fileStem(m.name) + '.csv', csv(real, m)); };
+  const expMd = () => { if (demo) return ctx.toast(tr('parity.demo_project_open_a_p6_file_to_export')); download('parity-' + fileStem(m.name) + '.md', parityMarkdown(real, m, display), 'text/markdown'); };
   const setDisp = (d) => ctx.setAn('parity', { display: d });
   const dt = (t) => fmtDate(t, display);
 

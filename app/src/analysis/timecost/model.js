@@ -4,14 +4,16 @@ import { solveCPM } from '../../engine/engine.js';
 import { DEMO, demoInputs, isoToUtc, isRoadDemo, roadDemoInputs } from './demo.js';
 import { loadInputs, saveInputs, emptyInputs, priceProject, ldReferenced, ldExposure } from './costs.js';
 import { createStore } from '../../projects/store.js';
+import { appStoreSet, useAppStore } from '../../projects/appStore.js';
 import { contractSelector, ldDate, calOf, withNoticeDefault } from '../forensics/eot.js';
 import { optionsFor, cutsAtStep } from './crash.js';
 import { xerToProject } from '../../io/xer.js';
 
 const DAY = 86400000;
 // Projects store for per-version records (setup inputs, crash scenarios). One instance: in node it is memory-backed.
-let recStore = null;
-export const records = () => recStore || (recStore = createStore({ E: null, fetchText: async () => '' }));
+let recStore = null; // fallback only: the app hands its own store in (useRecordStore = projects/appStore.js), else signed in a version is "not found"
+export const records = () => appStoreSet() || recStore || (recStore = createStore({ E: null, fetchText: async () => '' }));
+export const useRecordStore = useAppStore;
 // version (cutoff) id of the open project, when it was opened from the Projects store
 const sessionOf = () => { try { return records().session() || null; } catch { return null; } };
 /** What the Time–Cost screens work on. Keys (US-CX01: never proj_short_name):

@@ -7,7 +7,7 @@ import { withNoticeDefault } from '../../../analysis/forensics/eot.js';
 import { MIP_TIA, PARTIES, insertFragnets, impact, tiaRun, updateBefore, tiaPackHtml, tiaReportMd, tiaRows, validateFragnet, resolveId, overlayRows, attachmentOf, ATTACH_MAX } from '../../../analysis/forensics/tia.js';
 import { download, rowsCsv } from '../../../analysis/forensics/xlsx.js';
 import { dmy, dm, sgn, wdDiff, finishIso, finishActivity, milestoneIds, addDaysIso } from '../../../analysis/forensics/rev.js';
-import { createStore } from '../../../projects/store.js';
+import { appStore } from '../../../projects/appStore.js';
 import { TIA_EVENT, TIA_ROWS, TIA_FOOT, EOT_REGISTER } from '../../../analysis/forensics/demo.js';
 import { tr } from '../../../i18n/index.js';
 import NeedVersions from './NeedVersions.jsx';
@@ -138,7 +138,7 @@ export default function Tia({ ctx }) {
     const r = proposal.base;
     if (!r.cid) return ctx.toast(tr('forensics.save_the_open_project_as_a_version'));
     try {
-      const store = createStore({ E: ctx.E, fetchText: async () => '' });
+      const store = appStore(ctx.E);
       const p = (await store.projects()).find(x => x.id === r.pid);
       const taken = new Set((p ? p.cutoffs : []).map(c => c.cutoff_date));
       let d = addDaysIso(r.cutoff, 1); while (taken.has(d)) d = addDaysIso(d, 1);

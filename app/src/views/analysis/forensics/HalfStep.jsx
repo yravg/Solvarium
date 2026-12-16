@@ -6,7 +6,7 @@ import { MIP_HALFSTEP, PLAN_KINDS, halfStep, validatePair, planChanges, halfStep
 import { sgn } from '../../../analysis/forensics/rev.js';
 import { WINDOWS, HALFSTEP_CHANGES, HALFSTEP_PAST } from '../../../analysis/forensics/demo.js';
 import { download } from '../../../analysis/forensics/xlsx.js';
-import { createStore } from '../../../projects/store.js';
+import { appStore } from '../../../projects/appStore.js';
 import { tr } from '../../../i18n/index.js';
 import NeedVersions from './NeedVersions.jsx';
 import { Select } from '../../../design/ui';
@@ -37,7 +37,7 @@ function PlanChanges({ pc, A, B, onMd, onSave }) {
 const mdName = (A, B) => ('halfstep-' + A + '-' + B).replace(/[^\w-]+/g, '_') + '.md';
 const PPG = '112px minmax(0,1fr) 52px 52px 52px 60px';
 function versionStore(ctx) {
-  try { const s = createStore({ E: ctx.E, fetchText: async () => '' }), ss = s.session(); return ss && ss.cutoff_id ? { s, cid: ss.cutoff_id } : null; } catch { return null; }
+  try { const s = appStore(ctx.E), ss = s.session(); return ss && ss.cutoff_id ? { s, cid: ss.cutoff_id } : null; } catch { return null; }
 }
 function PastAnalyses({ list, open, setOpen }) {
   const r = list.find(x => x.id === open);
