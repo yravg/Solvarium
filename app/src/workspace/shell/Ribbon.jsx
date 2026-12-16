@@ -66,9 +66,9 @@ export const kpiFive = (v) => {
 const KSHORT = { dur: 'ws.rvux.kpi_dur', cost: 'ws.rvux.kpi_cost', over: 'ws.rvux.kpi_over', cpm: 'ws.rvux.kpi_cpm', finish: 'ws.rvux.kpi_finish', crash: 'ws.rvux.kpi_crash' };
 // Five KPI chips (same data, test ids and click targets as the old KPI tiles); the next-step cue marks the chip whose action is suggested.
 const zero = (x) => !/[1-9]/.test(String(x)); // '+0', '−0', '$0.00'
-export function KpiChips({ v }) {
+export function KpiChips({ v, compact }) {
   return (
-    <div className="kpis kpis-chips" data-testid="kpi-chips">
+    <div className={'kpis kpis-chips' + (compact ? ' is-line' : '')} data-testid="kpi-chips" data-kpi-mode={compact ? 'line' : 'open'}>
       {v.kpis.filter(k => k.key !== 'cpm' || !zero(k.value)).map(k => { // Δ CPM only when it is not zero; its value stays in the DUR tooltip
         const delta = v.kpis.find(x => x.key === 'cpm'), tip = k.key === 'dur' && delta && zero(delta.value) ? ' · ' + delta.label + ' ' + delta.value : '';
         return (
