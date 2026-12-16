@@ -21,6 +21,14 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'p6-wave2a-2026-12-16', date: '2026-12-16', title: 'Wave 2A: Baselines (F209), Curves & Periods (F210) and Progress Suite', entries: [
+    e('F209', 'new', 'Baselines Manager (F209): Project + 3 User Baselines & Update Baseline Diff', 'Maintain Baselines (copy, convert, restore, delete, types), assign Project plus Primary, Secondary and Tertiary User Baselines, preview selective Update Baseline diffs field-by-field before commit, and switch EVM across baseline slots.',
+      s('F209', 'f209-add', 'Click + Add Baseline to save a copy and assign it to Project or User Baseline slots.')),
+    e('F210', 'new', 'Resource Curves & Financial Periods (F210): 21-point RSRCCURVDATA & Store Period Performance', 'Edit 21-point resource curves summing to 100%, manage Financial Period Calendars, run Store Period Performance into TASKFIN/TRSRCFIN, and distribute labor units via Top-Down Estimation.',
+      s('F210', 'f210-prorate', 'Edit any 5% bucket and click Prorate to 100% to normalize the curve.')),
+    e('PXO-24', 'improved', 'Progress Suite & Gantt Spotlight (F34)', 'Auto-advance activities to a new Data Date with Update Progress, run Apply Actuals respecting Auto Compute Actuals flags, recalculate assignment costs, and toggle Gantt Progress Spotlight and jagged Progress Line overlays.',
+      s('F34', 'f34-apply', 'Open the Progress Suite tab in F34 to run Update Progress, Apply Actuals, or toggle Spotlight.')),
+  ] },
   { id: 'gantt-perf-2026-12-16', date: '2026-12-16', title: 'Faster Gantt on large schedules', entries: [
     e('GNT-PERF-01', 'improved', 'Gantt: faster on large schedules', 'On schedules of more than 800 activities the Gantt keeps light rows and builds a row only for the rows on screen, and the Simulate chart is built only while the Simulate tab is open. Selecting a row on a 3,782-activity schedule is now about three times faster.',
       t('gantt', null, 'Click an activity row on a large schedule: only the rows in view are built.')),

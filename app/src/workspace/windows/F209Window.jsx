@@ -1,0 +1,251 @@
+import React, { useState, useMemo } from 'react';
+import { addStrings } from '../../i18n/index.js';
+import w2a from '../../i18n/ws/p6Wave2a.js';
+import {
+  BASELINE_SLOTS,
+  BASELINE_TYPES,
+  readBaselines,
+  addBaselineCopy,
+  convertProjectToBaseline,
+  restoreBaselineToProject,
+  deleteBaseline,
+  assignBaselineSlot,
+  setEvmBaselineSlot,
+  previewUpdateBaseline,
+  commitUpdateBaseline,
+  computeBaselineEvm,
+} from '../../analysis/baselines/baselines.js';
+import { useAppRev } from './c08kit.jsx';
+import './p6Wave2a.css';
+
+addStrings(w2a);
+
+const SLOT_LABELS = {
+  project: 'Project Baseline',
+  primary: 'Primary User Baseline',
+  secondary: 'Secondary User Baseline',
+  tertiary: 'Tertiary User Baseline',
+};
+
+const fmtMoney = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('en-US');
+
+export default function F209Window({ api, props }) {
+  useAppRev(api);
+  const t = api.t;
+  const project = api.project();
+  const locked = api.role() === 'viewer';
+  const blState = readBaselines(project);
+  const [tab, setTab] = useState((props && props.tab) || 'maintain');
+  const [selectedId, setSelectedId] = useState(() => (blState.list[0] && blState.list[0].id) || '');
+  const [newName, setNewName] = useState('');
+  const [newType, setNewType] = useState(BASELINE_TYPES[0]);
+  const [updOpts, setUpdOpts] = useState({ addNew: true, deleteRemoved: false, updateDates: true, updateAssignments: true });
+  const [diffRows, setDiffRows] = useState(null);
+  const [banner, setBanner] = useState('');
+
+  const activeSel = blState.list.some((x) => x.id === selectedId) ? selectedId : ((blState.list[0] && blState.list[0].id) || '');
+  const evm = useMemo(() => computeBaselineEvm(project, blState.evmSlot), [project, blState.evmSlot]);
+
+  const saveProject = (nextProj, label, msg) => {
+    const res = api.commit(nextProj, label);
+    if (res && res.ok === false) { setBanner(res.error || label); return; }
+    setBanner(msg || label);
+  };
+
+  const onAddCopy = () => {
+    const r = addBaselineCopy(project, { name: newName.trim() || undefined, type: newType });
+    setNewName('');
+    setSelectedId(r.baseline.id);
+    saveProject(r.project, 'Add Baseline Copy', `${r.baseline.id}: ${r.baseline.name}`);
+  };
+
+  const onConvert = () => {
+    const r = convertProjectToBaseline(project, project, { name: newName.trim() || `${project.name || 'Project'} Converted`, type: newType });
+    setNewName('');
+    setSelectedId(r.baseline.id);
+    saveProject(r.project, 'Convert Project to Baseline', r.baseline.id);
+  };
+
+  const onRestore = () => {
+    if (!activeSel) return;
+    const r = restoreBaselineToProject(project, activeSel);
+    if (!r.ok) { setBanner(r.error); return; }
+    saveProject(r.project, 'Restore Baseline', activeSel);
+  };
+
+  const onDelete = () => {
+    if (!activeSel) return;
+    const r = deleteBaseline(project, activeSel);
+    setDiffRows(null);
+    saveProject(r.project, 'Delete Baseline', activeSel);
+  };
+
+  const onAssignSlot = (slot, id) => {
+    const r = assignBaselineSlot(project, slot, id || null);
+    if (!r.ok) { setBanner(r.error); return; }
+    saveProject(r.project, `Assign ${SLOT_LABELS[slot]}`, `${SLOT_LABELS[slot]}: ${id || '—'}`);
+  };
+
+  const onEvmSlot = (slot) => {
+    const r = setEvmBaselineSlot(project, slot);
+    if (!r.ok) return;
+    saveProject(r.project, 'Switch EVM Baseline', SLOT_LABELS[slot]);
+  };
+
+  const onPreviewUpdate = () => {
+    if (!activeSel) return;
+    const prev = previewUpdateBaseline(project, activeSel, updOpts);
+    if (!prev.ok) { setBanner(prev.error); return; }
+    setDiffRows(prev.rows);
+    setTab('update');
+    setBanner(`${activeSel}: ${prev.counts.selected}/${prev.rows.length}`);
+  };
+
+  const onToggleDiffRow = (idx) => {
+    setDiffRows((rows) => (rows || []).map((r, i) => (i === idx ? { ...r, selected: !r.selected } : r)));
+  };
+
+  const onCommitUpdate = () => {
+    if (!activeSel || !diffRows) return;
+    const r = commitUpdateBaseline(project, activeSel, diffRows);
+    if (!r.ok) { setBanner(r.error); return; }
+    setDiffRows(null);
+    setTab('maintain');
+    saveProject(r.project, 'Update Baseline', `${activeSel} (${r.applied})`);
+  };
+
+  const spiTxt = `SPI: ${evm.spi.toFixed(2)}`;
+  const cpiTxt = `CPI: ${evm.cpi.toFixed(2)}`;
+  const fvarTxt = `${evm.finishVarDays}d`;
+
+  return (
+    <div className="p6w2" data-screen="F209" data-testid="f209">
+      <div className="p6w2-hdr">
+        <div className="p6w2-ttl">
+          <span className="p6w2-code">{'F209'}</span>
+          <span>{t('ws.w2a.f209_title', { name: project.name || '' })}</span>
+          <span className="p6w2-pill">{t('ws.w2a.f209_stored', { n: blState.list.length })}</span>
+        </div>
+        <div className="p6w2-acts">
+          <button type="button" className="btn sm pri" disabled={locked} onClick={onAddCopy} data-feature="PXO-41" data-testid="f209-add">{t('ws.w2a.f209_add')}</button>
+          <button type="button" className="btn sm" disabled={locked} onClick={onConvert} data-feature="PXO-41" data-testid="f209-convert">{t('ws.w2a.f209_convert')}</button>
+          <button type="button" className="btn sm" disabled={locked || !activeSel} onClick={onRestore} data-feature="PXO-41" data-testid="f209-restore">{t('ws.w2a.f209_restore')}</button>
+          <button type="button" className="btn sm" disabled={locked || !activeSel} onClick={onPreviewUpdate} data-feature="PXO-43" data-testid="f209-update-btn">{t('ws.w2a.f209_update')}</button>
+          <button type="button" className="btn sm" disabled={locked || !activeSel} onClick={onDelete} data-feature="PXO-41" data-testid="f209-delete">{t('ws.w2a.f209_delete')}</button>
+        </div>
+      </div>
+
+      <div className="p6w2-tabs" role="tablist" aria-label={t('ws.w2a.f209_views')}>
+        <button type="button" className="btn sm" role="tab" aria-selected={tab === 'maintain'} onClick={() => setTab('maintain')} data-testid="f209-tab-maintain">{t('ws.w2a.f209_tab_main')}</button>
+        <button type="button" className="btn sm" role="tab" aria-selected={tab === 'update'} onClick={() => { setTab('update'); if (!diffRows && activeSel) onPreviewUpdate(); }} data-testid="f209-tab-update">{t('ws.w2a.f209_tab_diff')}</button>
+      </div>
+
+      {banner ? <div className="p6w2-note" role="status" data-testid="f209-banner">{banner}</div> : null}
+
+      {tab === 'maintain' ? (
+        <>
+          <div className="p6w2-grid2">
+            <section className="p6w2-card" data-feature="PXO-42" data-testid="f209-assign">
+              <div className="p6w2-ctitle"><span>{t('ws.w2a.f209_assign_h')}</span><span className="p6w2-pill ok">{t('ws.w2a.f209_live')}</span></div>
+              {BASELINE_SLOTS.map((slot) => (
+                <div className="p6w2-frow" key={slot}>
+                  <label htmlFor={'f209-slot-' + slot}><b>{SLOT_LABELS[slot]}</b></label>
+                  <select id={'f209-slot-' + slot} disabled={locked} value={blState.slots[slot] || ''} onChange={(e) => onAssignSlot(slot, e.target.value)} data-testid={'f209-slot-' + slot}>
+                    <option value="">{t('ws.w2a.f209_none')}</option>
+                    {blState.list.map((b) => <option key={b.id} value={b.id}>{`${b.id} — ${b.name}`}</option>)}
+                  </select>
+                </div>
+              ))}
+            </section>
+
+            <section className="p6w2-card" data-feature="PXO-45" data-testid="f209-evm">
+              <div className="p6w2-ctitle">
+                <span>{t('ws.w2a.f209_evm_h')}</span>
+                <select aria-label={t('ws.w2a.f209_evm_aria')} value={blState.evmSlot} onChange={(e) => onEvmSlot(e.target.value)} data-testid="f209-evm-slot">
+                  {BASELINE_SLOTS.map((slot) => <option key={slot} value={slot}>{SLOT_LABELS[slot]}</option>)}
+                </select>
+              </div>
+              <div className="p6w2-grid2">
+                <div className="p6w2-kpi"><span>{t('ws.w2a.f209_bcws')}</span><b>{fmtMoney(evm.bcws)}</b><small>{evm.baselineId || t('ws.w2a.f209_cur')}</small></div>
+                <div className="p6w2-kpi"><span>{t('ws.w2a.f209_bcwp')}</span><b>{fmtMoney(evm.bcwp)}</b><small>{spiTxt}</small></div>
+                <div className="p6w2-kpi"><span>{t('ws.w2a.f209_acwp')}</span><b>{fmtMoney(evm.acwp)}</b><small>{cpiTxt}</small></div>
+                <div className="p6w2-kpi"><span>{t('ws.w2a.f209_fvar')}</span><b>{fvarTxt}</b><small>{t('ws.w2a.f209_wbs', { n: evm.byWbs.length })}</small></div>
+              </div>
+            </section>
+          </div>
+
+          <section className="p6w2-card" data-feature="PXO-41" data-testid="f209-register">
+            <div className="p6w2-ctitle">
+              <span>{t('ws.w2a.f209_reg_h')}</span>
+              <div className="p6w2-acts">
+                <input aria-label={t('ws.w2a.f209_name_aria')} placeholder={t('ws.w2a.f209_name_ph')} value={newName} onChange={(e) => setNewName(e.target.value)} data-testid="f209-name-input" />
+                <select aria-label={t('ws.w2a.f209_type_aria')} value={newType} onChange={(e) => setNewType(e.target.value)} data-testid="f209-type-select">
+                  {BASELINE_TYPES.map((tp) => <option key={tp} value={tp}>{tp}</option>)}
+                </select>
+              </div>
+            </div>
+            <table className="p6w2-tbl">
+              <thead>
+                <tr><th>{t('ws.w2a.f209_col_code')}</th><th>{t('ws.w2a.f209_col_name')}</th><th>{t('ws.w2a.f209_col_type')}</th><th>{t('ws.w2a.f209_col_slot')}</th><th className="p6w2-num">{t('ws.w2a.f209_col_tasks')}</th><th className="p6w2-num">{t('ws.w2a.f209_col_bcws')}</th></tr>
+              </thead>
+              <tbody>
+                {blState.list.length === 0 ? (
+                  <tr><td colSpan={6}>{t('ws.w2a.f209_empty')}</td></tr>
+                ) : blState.list.map((bl) => {
+                  const slotMatch = BASELINE_SLOTS.filter((s) => blState.slots[s] === bl.id).map((s) => SLOT_LABELS[s]).join(', ') || '—';
+                  return (
+                    <tr key={bl.id} className={bl.id === activeSel ? 'hi' : ''} onClick={() => setSelectedId(bl.id)} data-testid={'f209-row-' + bl.id}>
+                      <td className="p6w2-mono">{bl.id}</td>
+                      <td>{bl.name}</td>
+                      <td>{bl.type}</td>
+                      <td><span className="p6w2-pill ok">{slotMatch}</span></td>
+                      <td className="p6w2-num p6w2-mono">{bl.activityCount}</td>
+                      <td className="p6w2-num p6w2-mono">{fmtMoney(bl.bcws)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </section>
+        </>
+      ) : (
+        <section className="p6w2-card" data-feature="PXO-43" data-testid="f209-update-panel">
+          <div className="p6w2-ctitle">
+            <span>{t('ws.w2a.f209_diff_h', { id: activeSel || '—' })}</span>
+            <div className="p6w2-acts">
+              <button type="button" className="btn sm" onClick={onPreviewUpdate} disabled={!activeSel} data-testid="f209-refresh-diff">{t('ws.w2a.f209_refresh')}</button>
+              <button type="button" className="btn sm pri" onClick={onCommitUpdate} disabled={locked || !diffRows || !diffRows.some((r) => r.selected)} data-testid="f209-commit-diff">
+                {t('ws.w2a.f209_commit', { n: (diffRows || []).filter((r) => r.selected).length })}
+              </button>
+            </div>
+          </div>
+          <div className="p6w2-acts">
+            <label><input type="checkbox" checked={updOpts.addNew} onChange={(e) => setUpdOpts((o) => ({ ...o, addNew: e.target.checked }))} /> {t('ws.w2a.f209_opt_add')}</label>
+            <label><input type="checkbox" checked={updOpts.updateDates} onChange={(e) => setUpdOpts((o) => ({ ...o, updateDates: e.target.checked }))} /> {t('ws.w2a.f209_opt_dates')}</label>
+            <label><input type="checkbox" checked={updOpts.updateAssignments} onChange={(e) => setUpdOpts((o) => ({ ...o, updateAssignments: e.target.checked }))} /> {t('ws.w2a.f209_opt_costs')}</label>
+            <label><input type="checkbox" checked={updOpts.deleteRemoved} onChange={(e) => setUpdOpts((o) => ({ ...o, deleteRemoved: e.target.checked }))} /> {t('ws.w2a.f209_opt_del')}</label>
+          </div>
+          <table className="p6w2-tbl">
+            <thead>
+              <tr><th>{t('ws.w2a.f209_col_apply')}</th><th>{t('ws.w2a.f209_col_act')}</th><th>{t('ws.w2a.f209_col_action')}</th><th>{t('ws.w2a.f209_col_field')}</th><th>{t('ws.w2a.f209_col_before')}</th><th>{t('ws.w2a.f209_col_after')}</th></tr>
+            </thead>
+            <tbody>
+              {!diffRows || diffRows.length === 0 ? (
+                <tr><td colSpan={6}>{t('ws.w2a.f209_nodiff', { id: activeSel || '—' })}</td></tr>
+              ) : diffRows.map((d, i) => (
+                <tr key={`${d.id}-${i}`}>
+                  <td><input type="checkbox" checked={d.selected} onChange={() => onToggleDiffRow(i)} aria-label={d.id} /></td>
+                  <td className="p6w2-mono">{d.id}</td>
+                  <td><span className={'p6w2-pill ' + (d.action === 'Added' ? 'ok' : d.action === 'Deleted' ? 'bad' : 'warn')}>{d.action}</span></td>
+                  <td>{d.field}</td>
+                  <td className="p6w2-mono">{d.before}</td>
+                  <td className="p6w2-mono"><b>{d.after}</b></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+    </div>
+  );
+}

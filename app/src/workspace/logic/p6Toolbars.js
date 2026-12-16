@@ -11,7 +11,7 @@ export const P6_BARS = [
     ['Activities', 1, 'gv:act', 'activities'], ['Second Activities', 1, 'cmd:split-compare', 'activities2'], ['WBS', 1, 'f:F21', 'wbs', 'project-structure'],
     ['Resource Assignments', 1, 'f:F11', 'assignments'], ['Work Products and Documents', 1, null, 'refdocs'], ['Expenses', 1, 'f:F78', 'expenses'],
     ['Thresholds', 0, 'f:F52', 'thresholds', 'action-thresholds'], ['Issues', 0, 'f:F76', 'issues'], ['Risks', 1, 'sub:risk:register', 'risks'],
-    ['Assign Baselines...', 0, 'f:F05', 'baseline-assign'], ['Maintain Baselines...', 0, 'f:F05', 'baselines'], ['Set Default Project...', 0, null, 'default-project'],
+    ['Assign Baselines...', 0, 'f:F209', 'baseline-assign'], ['Maintain Baselines...', 0, 'f:F209', 'baselines'], ['Set Default Project...', 0, null, 'default-project'],
   ]],
   ['assign', 'resources', 'Assign', [
     ['Resources...', 1, 'f:F11', 'assign-resource', 'assign-resources'], ['Resources by Role...', 1, 'f:F51', 'assign-by-role', 'assign-by-role'], ['Roles...', 1, 'f:F51', 'assign-role', 'assign-roles'],
@@ -44,7 +44,7 @@ export const P6_BARS = [
   ]],
   ['admin', 'assist', 'Administrator', [
     ['Users...', 1, 'f:F74', 'users'], ['Security Profiles...', 1, 'f:F74', 'security'], ['Admin Preferences...', 1, 'f:F40', 'admin-prefs', 'admin-preferences'],
-    ['Admin Categories...', 1, 'f:F49', 'admin-categories', 'admin-categories'], ['Currencies...', 1, 'f:F64', 'currency', 'admin-currencies'], ['Financial Period Calendars', 1, 'f:F77', 'fin-periods', 'admin-period-calendars'],
+    ['Admin Categories...', 1, 'f:F49', 'admin-categories', 'admin-categories'], ['Currencies...', 1, 'f:F64', 'currency', 'admin-currencies'], ['Financial Period Calendars', 1, 'f:F210', 'fin-periods', 'admin-period-calendars'],
   ]],
   ['bottom', 'schedule', 'Bottom Layout', [
     ['Details', 1, 'panel:insp', 'details', 'bottom-details'], ['Activity Usage Spreadsheet', 1, 'f:F14', 'act-sheet', 'bottom-activity-usage'], ['Activity Usage Profile', 1, 'f:F14:tab=hist', 'act-profile'],
@@ -55,7 +55,7 @@ export const P6_BARS = [
     ['Resource Codes...', 1, 'f:F49', 'code-resource', 'dictionaries-resource-codes'], ['Project Codes...', 1, 'f:F49', 'code-project'], ['Activity Codes...', 1, 'f:F49', 'code-activity'], ['Role Codes...', 1, 'f:F49', 'code-role'],
     ['Assignment Codes...', 1, 'f:F49', 'code-assign'], ['User Defined Fields...', 1, 'f:F49', 'udf', 'dictionaries-user-fields'], ['Stored Image...', 1, null, 'stored-image'], ['Calendars...', 1, 'f:F03', 'calendar', 'dictionaries-calendars'],
     ['Resource Shifts...', 0, 'f:F57', 'shifts', 'dictionaries-resource-shifts'], ['Activity Step Templates...', 1, null, 'step-templates'], ['Cost Accounts...', 1, 'f:F58', 'cost-accounts', 'dictionaries-cost-accounts'],
-    ['Funding Sources...', 1, 'f:F64', 'funding', 'dictionaries-funding'], ['Resource Curves...', 0, 'na:r_curves', 'curves', 'dictionaries-resource-curves'],
+    ['Funding Sources...', 1, 'f:F64', 'funding', 'dictionaries-funding'], ['Resource Curves...', 0, 'f:F210', 'curves', 'dictionaries-resource-curves'],
   ]],
   ['display', 'schedule', 'Display', [
     ['Zoom In', 1, 'zoom:in', 'zoom-in'], ['Zoom Out', 1, 'zoom:out', 'zoom-out'], ['Zoom To Best Fit', 1, 'zoom:fit', 'zoom-fit'], ['New Horizontal Tab Group', 1, 'dock:bottom', 'tabs-h'],
@@ -81,7 +81,7 @@ export const P6_BARS = [
   ['tools', 'schedule', 'Tools', [
     ['Timescaled Logic', 1, 'gv:tl', 'timescaled'], ['Schedule ...', 1, 'calc:cpm', 'schedule', 'action-schedule', 'F9'], ['Level Resources...', 1, 'calc:level', 'level', 'action-level'], ['Progress Spotlight', 1, null, 'spotlight'],
     ['Progress Line', 1, null, 'progress-line'], ['Update Progress...', 1, 'f:F34', 'update-progress', 'action-update-progress'], ['Global Change...', 0, 'f:F26', 'global-change', 'action-global-change'], ['Apply Actuals...', 0, 'f:F34', 'apply-actuals'],
-    ['Top Down Estimation...', 0, null, 'top-down'], ['Disable Auto-Reorganize', 1, null, 'reorganize'], ['Summarize', 0, null, 'summarize'], ['Job Services...', 0, null, 'job-services'],
+    ['Top Down Estimation...', 0, 'f:F210', 'top-down'], ['Disable Auto-Reorganize', 1, null, 'reorganize'], ['Summarize', 0, null, 'summarize'], ['Job Services...', 0, null, 'job-services'],
     ['Store Period Performance', 0, 'f:F34', 'period-closeout', 'action-store-period'], ['Monitor Thresholds...', 0, 'f:F52', 'monitor'], ['Check Project Integrity...', 0, 'sub:assurance:quality', 'integrity', 'check-quality'],
     ['Recalculate Assignment Costs', 0, 'calc:costs', 'recalc-costs', 'action-assignment-costs'], ['Issue Navigator...', 0, 'f:F76', 'issue-nav', 'action-issue-navigator'], ['Timesheets', 1, null, 'timesheets'],
   ]],
