@@ -67,11 +67,12 @@ export function planClear(project, id, key, o = {}, ctx = {}) {
   return { ok: true, edited: r.project, label: 'Clear ' + f.name + ' ' + id };
 }
 
-export function planFilterValue(project, id, key, ctx = {}) {
+export function planFilterValue(project, id, key, ctx = {}, o = {}) {
   const f = field(project, key, ctx), a = act(project, id);
   if (!f || !a) return { ok: false, reason: 'cell' };
-  const v = text(f, a, project, ctx);
-  const ids = project.activities.filter(x => text(f, x, project, ctx) === v).map(x => x.id);
+  const valOf = (x) => { const t = o.texts && o.texts.get(x.id); return t !== undefined ? t : text(f, x, project, ctx); }; // what the screen holds first; engine formatting only for rows the model does not carry
+  const v = valOf(a);
+  const ids = project.activities.filter(x => valOf(x) === v).map(x => x.id);
   return { ok: true, ids, value: v, label: f.name + ' = ' + (v === '' ? '(empty)' : v) };
 }
 
@@ -111,6 +112,10 @@ export function planAddToPerformance(project, id, o = {}) {
 export function cellText(project, id, key, ctx = {}) {
   const f = key && field(project, key, ctx), a = act(project, id);
   return f && f.editable && a ? editText(f, a, project, ctx) : null;
+}
+export function displayedText(project, id, key, ctx = {}) { // the text the table shows for a cell through the same rules, editable or computed
+  const f = key && field(project, key, ctx), a = act(project, id);
+  return f && a ? text(f, a, project, ctx) : '';
 }
 /** F2 on a cell: the typed text through the same rules as the property dialog */
 export function planCellEdit(project, id, key, value, o = {}, ctx = {}) {

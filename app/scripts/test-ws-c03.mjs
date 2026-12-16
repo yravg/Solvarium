@@ -13,6 +13,7 @@ import { unzipSync, strFromU8 } from 'fflate';
 import { collapseCommand, keyCommand, animateRows, isReduced, flipDeltas, changedCells, toastModel, createProgress, zoomAt, scrubDay, stepFor, FLASH_COLOR, FLASH_MS, GHOST_MS, ROW_MS, TOAST_MS, PROGRESS_DELAY_MS } from '../src/workspace/logic/motion.js';
 import { planMove, planDuration, planLink, planUnlink, planSetNet, planCreate, planNewAfter, planDelete, drivingPredOf, impact, menuModel, canEditBar, linkTypeFor } from '../src/workspace/logic/ganttEdit.js';
 import { planPaste, planFill, planClear, planFilterValue, planNewPhase, planExclude, planEnclose, planAddToPerformance, planCut, cellKeyOf } from '../src/workspace/logic/ganttCmds.js';
+import { rowText, textsOfCol, fitWidth } from '../src/workspace/logic/ganttColFit.js';
 import { copyRows } from '../src/workspace/logic/bulkEdit.js';
 import { readRecord } from '../src/workspace/logic/perfInput.js';
 import { scenarioTrendPanel, mcTrendPanel } from '../src/workspace/logic/ganttPanes.js';
@@ -287,6 +288,16 @@ async function versionKeeps(key, value) {
   const fv = planFilterValue(p, 'B', 'dur', ctx);
   eq([fv.ids, fv.label], [['B'], 'Dur = 5'], 'F22: Filter by value on B duration 5 keeps B');
   eq(planFilterValue(p, 'A', 'wbs', ctx).ids, ['A', 'B'], 'F22: Filter by value on the WBS cell keeps the phase G1');
+  const tm = new Map([['A', '3'], ['B', 'X'], ['C', '2']]);
+  eq(planFilterValue(p, 'B', 'dur', ctx, { texts: tm }).ids, ['B'], 'F22: the filter prefers the text the table already holds over a re-derivation');
+  const tu = new Map([['A', 'zzz']]);
+  eq(planFilterValue(p, 'A', 'dur', ctx, { texts: tu }).ids, ['A'], 'F22: rows the map does not hold fall back to the engine text');
+  eq(textsOfCol('dur', p.activities, {}).join(), '3,5,2', 'F22: textsOfCol reads the text every rendered row holds for the column');
+  eq(textsOfCol('zzz', p.activities, {}), null, 'F22: a column the table does not hold says so with no texts');
+  eq(rowText('dur', p.activities[1], {}), '5', 'F22: rowText reads one row through the same field map');
+  eq(fitWidth('Dur', ['3', '5']), 51, 'F22: fitWidth counts the longest text plus the header and the padding');
+  eq(fitWidth('', ['x'.repeat(200)]), 700, 'F22: fitWidth clamps at 700 px, the widest the table allows');
+  eq(fitWidth('', ['a']), 30, 'F22: two characters plus padding is what fitWidth returns for a short column');
   // New phase, Exclude, Enclose
   const np = planNewPhase(p, { id: 'B' });
   ok(np.ok && np.edited.activities.length === 4 && np.edited.activities.some(a => a.wbs === 'New phase') && /phase/i.test(np.label), 'F22: New phase after B at the same level gets its first activity');
