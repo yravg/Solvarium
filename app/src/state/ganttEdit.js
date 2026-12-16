@@ -136,6 +136,53 @@ export const ganttEditActions = {
           if (this._scanTok === tok) { this._scanTok = null; this.setState({ gtScanBusy: false }); }
         }
       },
+      colValues: async (col) => {
+        const tok = { cancelled: false };
+        const prev = this._scanTok;
+        if (prev) prev.cancelled = true;
+        this._scanTok = tok;
+        this.setState({ gtScanBusy: true });
+        try {
+          const m = await cmds(), key = cellKeyOf(col), acts = p.activities || [];
+          const def = (gtCols || []).find(c => String((c.sortKey || c.k) ?? '') === String(col ?? '') || String(c.k ?? '') === String(col ?? ''));
+          const colKey = def ? def.k : String(col ?? '');
+          const useCol = typeof gtColText === 'function' && acts.length > 0 && gtColText(colKey, acts[0]) !== undefined;
+          const f = !useCol ? m.fieldOf(p, key, { cpm, unit: 'wd' }) : null;
+          const byVal = new Map(), CHUNK = 400;
+          const add = (val, aid) => {
+            const v = String(val ?? '');
+            let arr = byVal.get(v);
+            if (!arr) { arr = []; byVal.set(v, arr); }
+            arr.push(aid);
+          };
+          if (useCol) {
+            for (let i = 0; i < acts.length; i++) {
+              if (i && i % CHUNK === 0) { await tick(); if (tok.cancelled) return { ok: false, reason: 'cancelled', text: T('cancelled') }; }
+              add(gtColText(colKey, acts[i]), acts[i].id);
+            }
+          } else {
+            const seen = new Set();
+            for (const r of gtRows || []) if (r && r.aid != null && !r.isGroup && !r.isAsg && !r.a) { seen.add(r.aid); add(rowText(colKey, r, gtLists), r.aid); }
+            const missing = acts.filter(x => !seen.has(x.id));
+            for (let i = 0; i < missing.length; i++) {
+              if (i && i % CHUNK === 0) { await tick(); if (tok.cancelled) return { ok: false, reason: 'cancelled', text: T('cancelled') }; }
+              add(f ? m.fastFieldText(f, missing[i], p, { cpm, unit: 'wd' }) : '', missing[i].id);
+            }
+          }
+          const values = [...byVal.entries()].map(([value, ids]) => ({ value, count: ids.length, ids }))
+            .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, undefined, { numeric: true }));
+          const label = (def && def.label) || (f && f.name) || colKey;
+          return { ok: true, col: colKey, label, values, total: acts.length };
+        } finally {
+          if (this._scanTok === tok) { this._scanTok = null; this.setState({ gtScanBusy: false }); }
+        }
+      },
+      applyFilterValue: (label, value, ids, mode = 'eq') => {
+        if (!Array.isArray(ids) || !ids.length) return { ok: false, text: T('no_nosel') };
+        const txt = mode === 'contains' ? label + ' ~ ' + value : label + ' = ' + (value === '' ? '(empty)' : value);
+        this.showInGantt(ids, txt);
+        return { ok: true, label: txt + ' · ' + ids.length };
+      },
       scanBusy: () => !!this.state.gtScanBusy,
       cancelScan: () => {
         const t = this._scanTok;
