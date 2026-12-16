@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Main · Solvarium P6 Mode — OpenXER Parity Canvas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+/* Solvarium tokens from app/src/design/b1.css & app/src/styles.css */
+:root{
+  --ground:#E8EAEE;--panel:#F8F8F8;--card:#F5F5F5;--card-2:#EDEDED;--track:#E5E5E5;
+  --line:#E2E5EC;--line-2:#D3D7E1;--surface:#FFFFFF;
+  --accent:#0A7473;--accent-2:#085F5E;--accent-soft:rgba(10,116,115,.10);--on-accent:#FFFFFF;--accent-ink:#075E5D;
+  --text:#171717;--text-2:#383838;--muted:#525252;--dim:#595959;
+  --navy:#1B2A4A;--navy-2:#283E6B;--yellow:#FFC91B;--amber:#9A5B00;
+  --ok:#166534;--ok-soft:#ECF8F0;--ok-line:#BBE3C8;
+  --warn:#7A4900;--warn-soft:#FDF6E3;--warn-line:#E8C97A;
+  --bad:#B91C1C;--bad-soft:#FDECEC;--bad-line:#F5C2C2;
+  --spot-bg:rgba(255,201,27,.22);
+  --shadow-pill:0 1px 2px rgba(23,27,38,.14);
+  --shadow-win:0 24px 56px -28px rgba(23,27,38,.36);
+  --shadow-note:0 8px 20px -8px rgba(23,27,38,.45);
+  --font-sans:'Inter','Segoe UI',system-ui,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --radius-s:4px;--radius-m:6px;--radius-l:8px;--radius-xl:12px;
+}
+body{margin:0;background:var(--ground)}
+*{box-sizing:border-box}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:default}
+
+.board{width:1640px;padding:44px 56px 52px;background:var(--ground);font-family:var(--font-sans);color:var(--text);font-size:13px;line-height:1.45;display:flex;flex-direction:column;gap:24px;overflow:hidden}
+.hd{display:flex;flex-direction:column;gap:8px}
+.hdt{display:flex;align-items:flex-start;justify-content:space-between;gap:24px}
+.ey{display:flex;align-items:center;gap:10px;font-family:var(--font-mono);font-size:12px;font-weight:600;letter-spacing:.08em;color:var(--muted)}
+.tier{font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.08em;padding:4px 9px;border-radius:99px;background:var(--navy);color:var(--on-accent)}
+.tier.w1{background:var(--navy);color:var(--on-accent)}
+.tier.w2{background:var(--accent);color:var(--on-accent)}
+.tier.w3{background:var(--navy-2);color:var(--on-accent)}
+.tier.w4{background:var(--text-2);color:var(--on-accent)}
+.ttl{margin:0;font-size:34px;line-height:40px;font-weight:600;letter-spacing:-.7px;color:var(--text)}
+.ext{font-size:13.5px;color:var(--muted)}.ext b{color:var(--text);font-weight:600}
+
+.vw{display:inline-flex;padding:3px;border-radius:var(--radius-l);background:var(--card-2);border:1px solid var(--line-2);gap:3px;flex:none}
+.vw button{height:30px;padding:0 13px;border:0;border-radius:var(--radius-m);background:transparent;font-size:12.5px;font-weight:500;color:var(--muted)}
+.vw button[aria-pressed="true"]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--shadow-pill)}
+
+.rw{display:flex;gap:32px;align-items:flex-start}
+.win{width:1108px;flex:none;background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius-xl);box-shadow:var(--shadow-win);overflow:hidden;position:relative;display:flex;flex-direction:column}
+.aside{width:388px;flex:none;display:flex;flex-direction:column;gap:14px}
+
+/* Real Solvarium chrome framing */
+.ch-top{width:100%;height:34px;object-fit:cover;object-position:left top;display:block;border-bottom:1px solid var(--line)}
+.ch-mid{display:flex;min-height:680px;background:var(--surface);position:relative}
+.ch-rail{width:24px;height:680px;object-fit:cover;object-position:left top;display:block;flex:none;border-right:1px solid var(--line)}
+.ch-rrail{width:34px;height:680px;object-fit:cover;object-position:right top;display:block;flex:none;border-left:1px solid var(--line)}
+.ch-status{width:100%;height:22px;object-fit:cover;object-position:left bottom;display:block;border-top:1px solid var(--line)}
+.ch-body{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--panel);overflow:hidden}
+.before-wrap{width:100%;background:var(--surface);display:flex;flex-direction:column}
+.before-shot{width:100%;height:auto;display:block}
+.before-cap{padding:10px 14px;background:var(--card);border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+
+/* P6 Menu bar & window header inside app body */
+.p6-bar{display:flex;align-items:center;gap:12px;padding:0 12px;height:28px;background:var(--surface);border-bottom:1px solid var(--line);font-size:12px;color:var(--text-2)}
+.p6-bar .act{color:var(--accent-ink);font-weight:600;border-bottom:2px solid var(--accent);padding:5px 2px}
+.p6-bar .r{margin-left:auto;font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+.w-hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--line);gap:10px}
+.w-ttl{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--text)}
+.w-code{font-family:var(--font-mono);font-size:12px;font-weight:700;padding:2px 6px;border-radius:var(--radius-s);background:var(--accent-soft);color:var(--accent-ink)}
+.w-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+
+/* Controls */
+.btn{height:28px;padding:0 10px;border:1px solid var(--line-2);border-radius:var(--radius-m);background:var(--surface);color:var(--text);font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.btn.pri{background:var(--accent);border-color:var(--accent-2);color:var(--on-accent);font-weight:600}
+.btn.warn{background:var(--warn-soft);border-color:var(--warn-line);color:var(--warn);font-weight:600}
+.btn:disabled{opacity:.6;background:var(--card-2);color:var(--muted)}
+.pill{display:inline-flex;align-items:center;padding:2px 7px;border-radius:99px;font-family:var(--font-mono);font-size:12px;font-weight:600}
+.pill.ok{background:var(--ok-soft);color:var(--ok);border:1px solid var(--ok-line)}
+.pill.warn{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn-line)}
+.pill.bad{background:var(--bad-soft);color:var(--bad);border:1px solid var(--bad-line)}
+.pill.acc{background:var(--accent-soft);color:var(--accent-ink)}
+
+/* Body layout utilities */
+.pad{padding:12px 14px;display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-l);padding:11px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.ptitle{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;justify-content:space-between}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-l);padding:9px 11px;display:flex;flex-direction:column;gap:2px}
+.kpi span{font-size:12px;color:var(--muted)}
+.kpi b{font-size:17px;line-height:22px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text)}
+.kpi small{font-size:12px;color:var(--accent-ink)}
+
+/* Dense enterprise table */
+.tbl{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+.tbl th{text-align:left;padding:6px 8px;background:var(--card);border-bottom:1px solid var(--line-2);font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbl td{padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.tbl tr.hi td{background:var(--accent-soft)}
+.tbl tr.crit td:first-child{border-left:3px solid var(--bad)}
+.mono{font-family:var(--font-mono);font-size:12px}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+
+/* Form rows */
+.frow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.frow:last-child{border-bottom:0}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text)}
+.box{width:14px;height:14px;border-radius:3px;border:1.5px solid var(--accent);background:var(--accent);color:var(--on-accent);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none}
+.box.off{background:var(--surface);border-color:var(--line-2);color:transparent}
+.fld{display:inline-flex;align-items:center;height:26px;padding:0 8px;border:1px solid var(--line-2);border-radius:var(--radius-s);background:var(--surface);font-size:12px;color:var(--text)}
+
+/* Gantt mini-bars & charts */
+.gantt-row{display:grid;grid-template-columns:72px 200px 52px 54px minmax(0,1fr);align-items:center;gap:6px;padding:4px 6px;border-bottom:1px solid var(--line);font-size:12px}
+.gtrack{position:relative;height:18px;background:var(--panel);border-radius:3px;overflow:hidden}
+.gbar{position:absolute;top:2px;height:8px;border-radius:2px;background:var(--accent)}
+.gbar.crit{background:var(--bad)}
+.gbar.bl{top:11px;height:4px;background:var(--navy-2);opacity:.75}
+.spot{position:absolute;top:0;bottom:0;background:var(--spot-bg);border-left:2px solid var(--accent);border-right:1px dashed var(--amber)}
+
+/* Aside cards */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-xl);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.lbl{font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.must{margin:0;padding-left:17px;display:flex;flex-direction:column;gap:5px;font-size:12.5px;line-height:17px}
+.motion{display:flex;flex-direction:column;gap:6px;font-size:12px;line-height:16px}
+.motion .m{display:flex;gap:8px}.motion .m span:first-child{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--navy-2);white-space:nowrap}
+.st{display:flex;flex-direction:column;gap:3px;border-top:1px solid var(--line);padding-top:7px}
+.sti{display:flex;align-items:center;gap:6px}
+.sid{font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text)}
+.src{font-family:var(--font-mono);font-size:12px;font-weight:600;padding:2px 6px;border-radius:4px;background:var(--card-2);color:var(--muted)}
+.stat{margin-left:auto;font-family:var(--font-mono);font-size:12px;font-weight:700;padding:2px 7px;border-radius:99px}
+.stat.built{background:var(--ok-soft);color:var(--ok)}
+.stat.partial{background:var(--warn-soft);color:var(--warn)}
+.stat.new{background:var(--navy);color:var(--on-accent)}
+.stt{font-size:12px;line-height:16px;color:var(--text)}
+.tkt{font-size:12px;line-height:16px;color:var(--muted);display:flex;flex-direction:column;gap:2px;margin-top:2px}
+.tkt b{color:var(--text);font-weight:600}
+.gap{font-size:12px;line-height:16px;color:var(--warn)}.gap b{color:var(--warn);font-weight:700}
+.where{display:flex;flex-direction:column;gap:5px;font-size:12px;line-height:16px}
+.states{margin:0;padding-left:17px;display:flex;flex-direction:column;gap:5px;font-size:12px;line-height:16px}
+
+/* Spec-to-canvas markers & callouts */
+.new{outline:2px solid var(--yellow);outline-offset:2px;border-radius:var(--radius-l);position:relative}
+.newtag{position:absolute;top:-11px;left:8px;background:var(--yellow);color:var(--navy);font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.04em;padding:1px 6px;border-radius:99px;z-index:2;white-space:nowrap}
+.part{outline:2px dashed var(--amber);outline-offset:2px;border-radius:var(--radius-l);position:relative}
+.parttag{position:absolute;top:-11px;left:8px;background:var(--warn-soft);color:var(--warn);border:1px solid var(--amber);font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.04em;padding:1px 6px;border-radius:99px;z-index:2;white-space:nowrap}
+.note{position:relative;max-width:290px;background:var(--navy);color:var(--on-accent);font-size:12px;line-height:16px;padding:7px 10px;border-radius:var(--radius-l);box-shadow:var(--shadow-note);z-index:3}
+.note b{color:var(--yellow);font-weight:600}
+.note.pn{border-left:4px solid var(--yellow)}
+.notes-bar{display:flex;flex-wrap:wrap;gap:10px;padding:10px 14px;background:var(--card);border-top:1px solid var(--line)}
+.latertag{margin-left:5px;background:var(--card-2);color:var(--muted);border:1px solid var(--line-2);font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.04em;padding:1px 5px;border-radius:99px}
+
+/* Reference strip (OpenXER original UI) */
+.ref-strip{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-xl);padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.ref-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+.ref-head h2{margin:0;font-size:14px;font-weight:600;color:var(--text)}
+.ref-head span{font-size:12px;color:var(--muted)}
+.ref-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ref-item{margin:0;display:flex;flex-direction:column;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-l);padding:8px}
+.ref-item img{width:100%;height:210px;object-fit:contain;background:var(--surface);border-radius:var(--radius-s);display:block}
+.ref-item figcaption{font-size:12px;color:var(--muted);line-height:16px}
+.m0{margin:0}.pad-row{padding:6px 8px}.muted-desc{font-size:12.5px;color:var(--muted)}.legend-row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding-top:6px}.legend-box{padding:10px 12px;background:var(--panel)}
+
+/* Cover & Index styling */
+.cover-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.tier-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-xl);padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.tier-card h2{margin:0;font-size:16px;font-weight:600;color:var(--text)}
+.tier-card a{color:var(--accent-ink);text-decoration:none;font-weight:500}
+.tier-card a:hover{text-decoration:underline}
+.board-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:12.5px}
+</style>
+</helmet>
+<div class="board" data-screen="MAIN">
+  <div class="hd">
+    <div class="ey"><span class="tier w1">SPEKIN STAGE 3</span><span>SOLVARIUM P6 MODE · OPENXER PARITY · /SPEC-TO-CANVAS</span></div>
+    <h1 class="ttl">Solvarium P6 Mode — OpenXER Parity Design Canvas</h1>
+    <div class="ext"><b>Sample Project:</b> Meranti Terminal Tie-In — Update 14 (MRTI-U14, Data Date 16-Nov-26 08:00, zero client names) &#160;·&#160; <b>PRD:</b> docs/requirements/openxer-p6-parity.prd.md (PXO-01..PXO-68) &#160;·&#160; <b>Feature Index:</b> <a href="Index.dc.html">Index.dc.html</a></div>
+  </div>
+
+  <div class="cover-grid">
+    <div class="kpi"><span>Feature Boards</span><b>10 boards</b><small>30 buildable states (Before + After)</small></div>
+    <div class="kpi"><span>PRD Requirements</span><b>68 rows</b><small>PXO-01 .. PXO-68 (100% mapped)</small></div>
+    <div class="kpi"><span>Built Today</span><b>15 built</b><small>Preserved intact (Rule 5)</small></div>
+    <div class="kpi"><span>New + Partial</span><b>53 items</b><small>12 New · 41 Partial</small></div>
+  </div>
+
+  <div class="cover-grid">
+    <div class="tier-card">
+      <div class="ey"><span class="tier w1">WAVE 1</span><span>1 BOARD</span></div>
+      <h2>Wave 1 · Rust P6 CPM &amp; Calendars</h2>
+      <div class="muted-desc">Eliminate JS fallback; overnight shifts, Actual Dates OOS, native Expected Finish, Multiple Float Paths.</div>
+      <ul class="board-list">
+        <li><a href="P6-01-cpm-options.dc.html">P6-01 · F110</a> — Schedule Options &amp; Rust P6 CPM Engine (13 stories, 3 states)</li>
+      </ul>
+    </div><div class="tier-card">
+      <div class="ey"><span class="tier w2">WAVE 2</span><span>3 BOARDS</span></div>
+      <h2>Wave 2 · Baselines, Progress &amp; Curves</h2>
+      <div class="muted-desc">F209 Baselines Manager, F34 Update Progress/Apply Actuals, Spotlight/Progress Line, F210 Curves &amp; Financial Periods.</div>
+      <ul class="board-list">
+        <li><a href="P6-02-baselines-f209.dc.html">P6-02 · F209</a> — Baselines Manager — Maintain, Assign &amp; Update (5 stories, 3 states)</li><li><a href="P6-03-progress-spotlight.dc.html">P6-03 · F34</a> — Progress Suite — Update Progress, Apply Actuals &amp; Spotlight (8 stories, 3 states)</li><li><a href="P6-04-curves-periods-f210.dc.html">P6-04 · F210</a> — Resource Curves (RSRCCURVDATA), Financial Periods &amp; Leveling (8 stories, 3 states)</li>
+      </ul>
+    </div><div class="tier-card">
+      <div class="ey"><span class="tier w3">WAVE 3</span><span>5 BOARDS</span></div>
+      <h2>Wave 3 · P6 UI, Logic &amp; Reports</h2>
+      <div class="muted-desc">F211 Global Change, P6BP Docked Bottom Panes, F24 Nested DD+3W Filters, Gantt Overlays, F85 Filter &amp; Dissolve, F47 Reports.</div>
+      <ul class="board-list">
+        <li><a href="P6-05-global-change-f211.dc.html">P6-05 · F211</a> — Global Change — If/Then/Else Rule Builder &amp; Dry-Run Diff (1 stories, 3 states)</li><li><a href="P6-06-docked-bottom-panes.dc.html">P6-06 · P6BP</a> — Docked Bottom Pane Switcher — Details, Trace Logic &amp; Usage (5 stories, 3 states)</li><li><a href="P6-07-filters-grouping-gantt.dc.html">P6-07 · F24</a> — Nested All/Any Filters (DD+3W), Grouping Intervals &amp; Gantt Overlays (4 stories, 3 states)</li><li><a href="P6-08-logic-health-edits.dc.html">P6-08 · F85</a> — Activity Critical Path, Check Schedule Filter, Dissolve &amp; Wizards (6 stories, 3 states)</li><li><a href="P6-09-reports-scurve.dc.html">P6-09 · F47</a> — Starter P6 Reports Pack, .rpt Importer, Batch &amp; S-Curve XLSX (3 stories, 3 states)</li>
+      </ul>
+    </div><div class="tier-card">
+      <div class="ey"><span class="tier w4">WAVE 4</span><span>1 BOARD</span></div>
+      <h2>Wave 4 · Agent P6 CRUD &amp; Lossless XER</h2>
+      <div class="muted-desc">F173 Transactional solvarium-changes/1, granular P6 CRUD MCP/CLI, Playbooks, Connect AI Agents, Rust XER store.</div>
+      <ul class="board-list">
+        <li><a href="P6-10-agent-p6-crud.dc.html">P6-10 · F173</a> — Transactional P6 CRUD MCP/CLI, Playbooks &amp; Lossless XER (15 stories, 3 states)</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="lbl">How to read a board</div>
+      <div class="legend-row">
+        <div class="new legend-box"><span class="newtag">NEW · PXO13 · REGION</span><span>Yellow solid outline = net-new capability</span></div>
+        <div class="part legend-box"><span class="parttag">PARTIAL · PXO41 · REGION</span><span>Amber dashed outline = Exists + Missing gap</span></div>
+        <div class="note" style="max-width:260px"><b>Navy callout</b> explains interaction, drag, or keyboard behaviour a still cannot show.</div>
+        <div style="display:flex;gap:6px"><span class="stat built">Built</span><span class="stat partial">Partial</span><span class="stat new">New</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="lbl">Quality Gate &amp; Architecture Rules</div>
+      <div class="where">
+        <span><b>UX Rule:</b> Hybrid + All P6 Clones — dedicated permanent screens F209 (Baselines), F210 (Curves &amp; Financial Periods), F211 (Global Change) + synchronized P6BP Docked Bottom Panes; zero existing controls removed.</span>
+        <span><b>Design Tokens:</b> Real Solvarium tokens from app/src/design/b1.css + real 1600x900 chrome slices (c-top, c-rail, c-rrail, c-status) + Before screenshots.</span>
+        <span><b>Gates:</b> Tastestack slop-scan (0 errors), WCAG contrast (&gt;= 4.5:1), lint_boards.mjs (0 failures), render_boards.mjs (0 console errors, 0 broken images, 0 overflow).</span>
+        <span><b>Reference Attribution:</b> OpenXER v0.1.2 (MIT / Apache-2.0) cropped desktop screenshots shown for behavioral parity only; implementation is 100% clean-room.</span>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1000}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

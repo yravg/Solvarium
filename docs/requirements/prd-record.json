@@ -103,6 +103,9 @@
     "HCK": {
       "prd": "docs/requirements/planlabai.prd.md"
     },
+    "HOD": {
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
     "HOM": {
       "prd": "docs/requirements/home-tab.prd.md"
     },
@@ -136,6 +139,9 @@
     "NFR": {
       "prd": "docs/requirements/planlabai.prd.md"
     },
+    "OD-Q": {
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
     "OPT": {
       "prd": "docs/requirements/planlabai.prd.md"
     },
@@ -156,6 +162,9 @@
     },
     "PRT": {
       "prd": "docs/requirements/spider-parity-status.md"
+    },
+    "PXO": {
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
     },
     "QSR": {
       "prd": "docs/requirements/planlabai.prd.md"
@@ -4667,11 +4676,25 @@
       "prd": "docs/requirements/planlabai.prd.md"
     },
     {
+      "id": "GEN-01",
+      "area": "GEN",
+      "title": "Ingest sprj, Spider JSON, XER, MSPDI, Excel / CSV, industry packs into features (learn/ingest.js, learn/features.js)",
+      "status": "done",
+      "prd": "docs/requirements/schedgen.prd.md"
+    },
+    {
       "id": "GEN-002",
       "area": "GEN",
       "title": "Confirm key parameters (scope, phasing, constraints, resources, outputs) before generating when the source is ambiguous.",
       "status": "done",
       "prd": "docs/requirements/planlabai.prd.md"
+    },
+    {
+      "id": "GEN-02",
+      "area": "GEN",
+      "title": "Classifier name -> work type, trainable by counting (learn/classify.js)",
+      "status": "done",
+      "prd": "docs/requirements/schedgen.prd.md"
     },
     {
       "id": "GEN-003",
@@ -4681,11 +4704,25 @@
       "prd": "docs/requirements/planlabai.prd.md"
     },
     {
+      "id": "GEN-03",
+      "area": "GEN",
+      "title": "Library: durations (lognormal), productivity per unit, crews, cost per day, succession n-grams with link type and lag, calendars, progress ratio / slip / done c",
+      "status": "done",
+      "prd": "docs/requirements/schedgen.prd.md"
+    },
+    {
       "id": "GEN-004",
       "area": "GEN",
       "title": "After generation, compare CPM dates to any dates in the source and list differences in the reply.",
       "status": "done",
       "prd": "docs/requirements/planlabai.prd.md"
+    },
+    {
+      "id": "GEN-04",
+      "area": "GEN",
+      "title": "Generate 10 industries (commercial building, bridge / civil, road, offshore HUC, refinery turnaround, solar farm, pipeline, mining, hospital fit-out, generic) a",
+      "status": "done",
+      "prd": "docs/requirements/schedgen.prd.md"
     },
     {
       "id": "GEN-005",
@@ -4695,11 +4732,25 @@
       "prd": "docs/requirements/planlabai.prd.md"
     },
     {
+      "id": "GEN-05",
+      "area": "GEN",
+      "title": "Rules and automation: user fields with formulas, formula table rows with triggers, saved filters, scripts with run-after hooks, layouts, reports, target areas; ",
+      "status": "done",
+      "prd": "docs/requirements/schedgen.prd.md"
+    },
+    {
       "id": "GEN-006",
       "area": "GEN",
       "title": "Parametric template instantiation: fill a corporate template from project parameters.",
       "status": "done",
       "prd": "docs/requirements/planlabai.prd.md"
+    },
+    {
+      "id": "GEN-06",
+      "area": "GEN",
+      "title": "Spider JSON with every table that is non-empty in the corpus or the reference project (90 tables)",
+      "status": "done",
+      "prd": "docs/requirements/schedgen.prd.md"
     },
     {
       "id": "GEN-007",
@@ -4709,11 +4760,39 @@
       "prd": "docs/requirements/planlabai.prd.md"
     },
     {
+      "id": "GEN-07",
+      "area": "GEN",
+      "title": "Enrichment proposal for sparse projects (types, quantities, crews, costs, three-point, rules; logic flagged)",
+      "status": "done",
+      "prd": "docs/requirements/schedgen.prd.md"
+    },
+    {
+      "id": "GEN-08",
+      "area": "GEN",
+      "title": "Realism score: durations per type, links per activity, FS share, lag share, critical share, float, resource roughness, DCMA, progress consistency, table coverag",
+      "status": "done",
+      "prd": "docs/requirements/schedgen.prd.md"
+    },
+    {
+      "id": "GEN-09",
+      "area": "GEN",
+      "title": "Training script with the holdout gate, committed and local",
+      "status": "done",
+      "prd": "docs/requirements/schedgen.prd.md"
+    },
+    {
       "id": "GEN-010",
       "area": "GEN",
       "title": "Generative what-if intents (PlanLab / ALICE parity): add or scale a vessel / crew, resequence, swap, parallelise, change method, weather downtime; each a review",
       "status": "done",
       "prd": "docs/requirements/planlabai.prd.md"
+    },
+    {
+      "id": "GEN-10",
+      "area": "GEN",
+      "title": "MCP: solv.gen.industries / generate / enrich / evaluate / export / learn / train and the prompt generate-realistic-schedule",
+      "status": "done",
+      "prd": "docs/requirements/schedgen.prd.md"
     },
     {
       "id": "GEN-011",
@@ -4723,11 +4802,25 @@
       "prd": "docs/requirements/planlabai.prd.md"
     },
     {
+      "id": "GEN-11",
+      "area": "GEN",
+      "title": "Chat route and the New schedule \"Generate realistic detail\" option",
+      "status": "done",
+      "prd": "docs/requirements/schedgen.prd.md"
+    },
+    {
       "id": "GEN-012",
       "area": "GEN",
       "title": "Every generative what-if lands as a scenario with the comparison table (finish, delta days, cost, resource peak, caveats); \"Compare: X vs Y\" mixes plain edits a",
       "status": "done",
       "prd": "docs/requirements/planlabai.prd.md"
+    },
+    {
+      "id": "GEN-12",
+      "area": "GEN",
+      "title": "Target duration (\"18-month\") fitted by the size driver",
+      "status": "done",
+      "prd": "docs/requirements/schedgen.prd.md"
     },
     {
       "id": "GEN-013",
@@ -4973,6 +5066,230 @@
       "title": "“Checks” button on the project page runs checks across all schedules.",
       "status": "done",
       "prd": "docs/requirements/planlabai.prd.md"
+    },
+    {
+      "id": "HOD-001",
+      "area": "HOD",
+      "title": "Home operates in three seamless stages: Landing (idle), Active Chat + Work Area (split), and CLI Terminal Studio.",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "HOD-002",
+      "area": "HOD",
+      "title": "HomeModeBar renders a segmented role=\"tablist\" (Chat \\",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "HOD-003",
+      "area": "HOD",
+      "title": "Auto-hide left side menu (core/home-side.js state machine): automatically collapses when Chat thread, Work Area, or CLI Terminal is active, leaving a slim revea",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "HOD-004",
+      "area": "HOD",
+      "title": "Landing hero keeps time-of-day greeting (HOM-006), schedule context line (HOM-005), HomeKpiWarn, HomeFirstLook, and ModBands.",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "HOD-005",
+      "area": "HOD",
+      "title": "HomeLowerStrip replaces the un-tabbed Recent block on Landing with a 4-tab underline strip: Recent Schedules (default, Cards\\",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "HOD-010",
+      "area": "HOD",
+      "title": "Unified Engine Picker (buildEngineMenu / resolveCurrentEngine in core/home-cli.js) combines Local CLIs (Claude Code, Codex, OpenCode, Gemini, Kimi, Hermes, Curs",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "HOD-011",
+      "area": "HOD",
+      "title": "Direct cli:<id> GUI Chat streaming: sending a message while a Local CLI is selected streams output into the standard HomeThread (with NDJSON partial token + too",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "HOD-012",
+      "area": "HOD",
+      "title": "FolderPick popover in the composer lets planners grant local folders (native OS picker, Project root, Browse dialog, Upload folder, Paste path, Recent folders) ",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "HOD-013",
+      "area": "HOD",
+      "title": "SkillsPick integrates with existing SkillMenu: keeps Solvarium's scheduling presets and adds toggleable Agent Skills (xlsx, docx, pdf, pptx, schedule-audit) wit",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "HOD-014",
+      "area": "HOD",
+      "title": "SolvMcpChip shows active solv. MCP bridge status (server/bridge/mcp.mjs) when enabled (e.g., solv. MCP · 30 tools) and opens Connections / MCP settings on click",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "HOD-015",
+      "area": "HOD",
+      "title": "Unified AttachTray + drop overlay: dropping or attaching schedule files triggers the existing importFile(file, { preview: true }) check inside the composer (HOM",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "HOD-020",
+      "area": "HOD",
+      "title": "Active Chat stage splits horizontally into Chat column (left) and Work Area (right) with a draggable divider (42% / 58% default, clamped 28%–62% via clampSplitP",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "HOD-021",
+      "area": "HOD",
+      "title": "Pinned Files tab (FILES_TAB, DIR badge, non-closable) auto-opens as tab #1 when a chat becomes active (unless explicitly dismissed by user in that session) and ",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "HOD-022",
+      "area": "HOD",
+      "title": "Up to 8 tabs in Work Area (openWorkTab / closeWorkTab in core/home-work-tabs.js), each with kind badge (DIR, F<n>, SCH, XLS, DOC, WEB), title, and close × (exce",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "HOD-023",
+      "area": "HOD",
+      "title": "Rich + Picker popover (outside scrolling tab strip so never clipped): search input, category pills (All, Screens, Schedules, Excel, PDF, Docs), CREATE NEW (New ",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "HOD-024",
+      "area": "HOD",
+      "title": "Top-right Work Area action bar: Browser button (opens new WEB tab), Export / Download button (when a file tab is active), Pop-out ↗ button (moves F<n> screen to",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "HOD-025",
+      "area": "HOD",
+      "title": "Work Area sub-toolbar (Row 2, shown for non-Files tabs): Reload ↻, URL bar (normalizeBrowserUrl + Go) for WEB tabs or F<n> route pill for screen tabs, and Viewp",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "HOD-026",
+      "area": "HOD",
+      "title": "Coexistence with Session Rail (HM17 / SES-001): when both Work Area and Session Rail are open on wide viewports (≥1440 px), Session Rail collapses to its 40 px ",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "HOD-035",
+      "area": "HOD",
+      "title": "HomeCliTerminal provides a live interactive PTY terminal inside Home with CLI selector (Claude Code, Codex, OpenCode, Gemini, Kimi, Hermes, Cursor Agent, Pi), a",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "HOD-036",
+      "area": "HOD",
+      "title": "Pure 2D VT100 cell-grid ANSI renderer (parseAnsi in core/home-cli.js) supporting SGR colours mapped to Solvarium CSS token classes (zero raw hex), \\r overwrites",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "HOD-037",
+      "area": "HOD",
+      "title": "Multi-session persistence & switcher: reloading the page auto-reattaches to running PTY sessions (GET /api/agents/cli/sessions); when ≥2 sessions run, a session",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "HOD-038",
+      "area": "HOD",
+      "title": "Solvarium-aware slash chips bar: /help, /model, /compact, /status, /clear, Ctrl+C, plus a schedule-aware prompt chip (Inspect <schedule name> or Inspect folder)",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "HOD-039",
+      "area": "HOD",
+      "title": "Inline Claude Code PTY sign-in flow: when Claude Code is installed with auth === 'required', an inline banner offers Sign in with Claude Code, opens the OAuth U",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "HOD-040",
+      "area": "HOD",
+      "title": "Send to Chat button formats the plain-text terminal output (formatTermSelectionForChat) into a markdown code block, switches HomeModeBar to Chat, and pre-fills ",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "HOD-041",
+      "area": "HOD",
+      "title": "Command input bar supports Enter to send, Shift+Enter for newline, Up/Down command history (50 entries), Ctrl+C (SIGINT when input empty), and Esc (\\u001b).",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "HOD-050",
+      "area": "HOD",
+      "title": "1024 px narrow layout (HOM-080, HUB-006): Side menu starts closed; Start from switches to 2 columns; Work Area slides over as a right drawer (≤ 90% width, dimme",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "HOD-051",
+      "area": "HOD",
+      "title": "No-project state (HOM-040–043): Schedule chip reads No schedule; schedule-dependent starts are aria-disabled with reason; Work Area screen tabs requiring a sche",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "HOD-052",
+      "area": "HOD",
+      "title": "Offline Skedy · Rules fallback (HOM-012, HOM-063): When API providers and local CLIs are unreachable, engine chip reads Skedy · Rules, a polite status note expl",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "HOD-053",
+      "area": "HOD",
+      "title": "No-CLI-installed state: Selecting an uninstalled CLI in Terminal stage shows a clean card with install command, Copy button (with HTTP fallback), Rescan CLIs, a",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "HOD-054",
+      "area": "HOD",
+      "title": "Accessibility & i18n (HOM-070–082, X-002): Every new string lives in app/src/i18n/ws/home.js (ws.home.od.) in EN and ID; keyboard tab order, ARIA roles (tablist",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "HOD-055",
+      "area": "HOD",
+      "title": "Bundle budget (X-003): HomeWorkPane, HomeFilesView, HomeCliTerminal, and FolderPick lazy-load on demand so initial bundle stays within test:perf-budget.",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "HOD-056",
+      "area": "HOD",
+      "title": "New tab & Feature Registry (X-004): Each shipped phase adds whatsNew.js entries and updates docs/registry/features.json without changing existing F<n> numbers.",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
     },
     {
       "id": "HOM-001",
@@ -5971,6 +6288,48 @@
       "title": "needs an external run",
       "status": "unknown",
       "prd": "docs/requirements/spider-parity-status.md"
+    },
+    {
+      "id": "OD-Q1",
+      "area": "OD-Q",
+      "title": "Backend PTY host: Build the interactive PTY engine as a small Rust sidecar/crate (engine-rs/crates/solvarium-cli-pty using portable-pty 0.9, proxied by Node ser",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "OD-Q2",
+      "area": "OD-Q",
+      "title": "Cloud SaaS (solvarium.yraveragehub.io) CLI Terminal tab: Hide the CLI Terminal segment completely when running on multi-tenant cloud SaaS, or show it disabled w",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "OD-Q3",
+      "area": "OD-Q",
+      "title": "Landing HomeLowerStrip tabs: Confirm the 4 tabs: Recent Schedules (default, Cards\\",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "OD-Q4",
+      "area": "OD-Q",
+      "title": "HomeWorkPane default open behaviour: Auto-open the pinned Files tab on the first chat message (Clausarium behaviour), or wait until the user clicks a screen/fil",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "OD-Q5",
+      "area": "OD-Q",
+      "title": "Work Area F<n> rendering: Render Solvarium F<n> screens natively inside HomeWorkPane via the existing WindowHost dock zone (HUB-001, zero iframe overhead, live ",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
+    },
+    {
+      "id": "OD-Q6",
+      "area": "OD-Q",
+      "title": "Local CLI solv. MCP auto-injection: Automatically pass Solvarium's local solv. MCP bridge config to launched Claude Code / Codex PTY sessions when the solv. MCP",
+      "status": "unknown",
+      "prd": "docs/requirements/home-opendesign.prd.md"
     },
     {
       "id": "OPT-001",
@@ -7471,6 +7830,482 @@
       "title": "unchanged",
       "status": "unknown",
       "prd": "docs/requirements/spider-parity-status.md"
+    },
+    {
+      "id": "PXO-01",
+      "area": "PXO",
+      "title": "Lossless XER unknown tables & columns preserved verbatim on round-trip via Rust XER store.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-02",
+      "area": "PXO",
+      "title": "Multi-project XER picker listing all PROJECT rows with activity counts.",
+      "status": "done",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-03",
+      "area": "PXO",
+      "title": "Explicit XER import modes: Create New, Replace Existing, Merge/Update with per-dictionary keep/update/copy rules.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-04",
+      "area": "PXO",
+      "title": "Dedicated transactional Undo Last Import restoring pre-import project and dictionary state in one click.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-05",
+      "area": "PXO",
+      "title": "P6 XML (APIBusinessObjects) import and export with cross-project link warnings.",
+      "status": "done",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-06",
+      "area": "PXO",
+      "title": "P6 multi-sheet XLSX (TASK, TASKPRED, TASKRSRC) round-trip workbook with field-diff preview.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-07",
+      "area": "PXO",
+      "title": "One-click S-Curve and Cumulative Earned Hours XLSX workbook exports.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-08",
+      "area": "PXO",
+      "title": "Shared workspace enterprise dictionaries (calendars, resources, codes, UDFs) with cross-project usage tracking.",
+      "status": "missing",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-09",
+      "area": "PXO",
+      "title": "Export XER carrying assigned baselines (Project + User Baselines).",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-10",
+      "area": "PXO",
+      "title": "Minute-level P6 calendars (CAL-1..10) with multi-shift weekdays, dated exceptions, and O(1) week-pattern math in Rust.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-11",
+      "area": "PXO",
+      "title": "Overnight shifts spanning midnight (e.g. 22:00–06:00) in Rust and JS WorkCalendar.",
+      "status": "missing",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-12",
+      "area": "PXO",
+      "title": "Schedule Options: Retained Logic and Progress Override out-of-sequence modes.",
+      "status": "done",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-13",
+      "area": "PXO",
+      "title": "Schedule Options: Actual Dates out-of-sequence mode (REL-8..9).",
+      "status": "missing",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-14",
+      "area": "PXO",
+      "title": "Longest Path critical-activity calculation (FLT-1..9).",
+      "status": "done",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-15",
+      "area": "PXO",
+      "title": "Multiple Float Paths (FEAT-2): Total Float or Free Float mode, target activity or project finish, configurable path count.",
+      "status": "missing",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-16",
+      "area": "PXO",
+      "title": "Per-link driving flag and relationship free float computed in minute-level Rust CPM and shown in P6 Relationship grids.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-17",
+      "area": "PXO",
+      "title": "Must Finish By and all 9 P6 primary + secondary constraint types in Rust CPM.",
+      "status": "done",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-18",
+      "area": "PXO",
+      "title": "Level of Effort (TT_LOE) and WBS Summary (TT_WBS) spanning behavior in Rust CPM.",
+      "status": "done",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-19",
+      "area": "PXO",
+      "title": "Activity Types (TT_Rsrc resource-dependent scheduling), Duration Types & %-Complete Type coupling equations.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-20",
+      "area": "PXO",
+      "title": "Explicit Auto-Schedule on/off toggle allowing P6 planners to defer CPM recalculation until pressing F9.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-21",
+      "area": "PXO",
+      "title": "Schedule Log per F9 run detailing aborts, warnings, date deltas, constraints, and open ends.",
+      "status": "done",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-22",
+      "area": "PXO",
+      "title": "Pure Rust P6 CPM engine (solvarium-p6-cpm + solvarium-wasm) handling real P6 schedules without JS fallback.",
+      "status": "missing",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-23",
+      "area": "PXO",
+      "title": "Activity table and Status bottom-tab editing parity for status, actual dates, remaining duration, and % complete.",
+      "status": "done",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-24",
+      "area": "PXO",
+      "title": "Tools > Update Progress auto-advancing all or selected activities to the new Data Date.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-25",
+      "area": "PXO",
+      "title": "Tools > Apply Actuals computing actual units and costs from Auto Compute Actuals flags on activities, resources, and expenses.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-26",
+      "area": "PXO",
+      "title": "Gantt Progress Spotlight shaded window after Data Date and jagged Progress Line overlay.",
+      "status": "missing",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-27",
+      "area": "PXO",
+      "title": "Activity Steps dictionary (Enterprise Step Templates) and multi-activity Assign > Steps.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-28",
+      "area": "PXO",
+      "title": "Native Use Expected Finish Dates (EXP-1..2, REL-10) recomputing remaining duration in Rust without the 357-round loop.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-29",
+      "area": "PXO",
+      "title": "Suspend and Resume dates on in-progress activities enforced in both minute-level Rust CPM and day-grid engine.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-30",
+      "area": "PXO",
+      "title": "Editable Financial Period Calendars dictionary and Tools > Store Period Performance writing TASKFIN/TRSRCFIN.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-31",
+      "area": "PXO",
+      "title": "Resources and Roles dictionaries with per-resource shift calendars and 5-tier effective-dated RSRCRATE editor.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-32",
+      "area": "PXO",
+      "title": "Resource Curves dictionary (RSRCCURVDATA, 21-point curves: Linear, Back/Front Loaded, Bell, Trapezoidal, Custom) assignable per assignment.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-33",
+      "area": "PXO",
+      "title": "Assignment editing for lag, rate_source (resource/role/override), overtime factor, actuals, and manual period units.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-34",
+      "area": "PXO",
+      "title": "Hierarchical P6 Cost Accounts (ACCOUNT) dictionary, Funding Sources, Currencies, and project-wide Expenses register.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-35",
+      "area": "PXO",
+      "title": "Docked Resource Usage Profile bottom pane with histogram bars, cumulative S-curve overlay, and availability limit line.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-36",
+      "area": "PXO",
+      "title": "Docked Activity and Resource Usage Spreadsheets with selectable budgeted/actual/remaining/cumulative rows and inline manual period-unit editing.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-37",
+      "area": "PXO",
+      "title": "P6-exact minute-level Resource Leveling mode (priorities, resource calendars, within-float, leveled-XER parity).",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-38",
+      "area": "PXO",
+      "title": "Leveling Log showing moved activities, peak overloads, resource dependencies, and delay reasons.",
+      "status": "done",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-39",
+      "area": "PXO",
+      "title": "Tools > Recalculate Assignment Costs with active_only and sync_overtime options.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-40",
+      "area": "PXO",
+      "title": "Tools > Top-Down Estimation applying WBS/activity weight distribution across budgeted labor units.",
+      "status": "missing",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-41",
+      "area": "PXO",
+      "title": "Project > Maintain Baselines dialog: add copy of current project, convert another project, restore baseline to project, delete, assign Baseline Type.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-42",
+      "area": "PXO",
+      "title": "Project > Assign Baselines dialog supporting Project Baseline plus 3 User Baselines (Primary, Secondary, Tertiary).",
+      "status": "missing",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-43",
+      "area": "PXO",
+      "title": "Update Baseline engine with selective update options (add new activities, delete removed, update dates/assignments/codes) and field-by-field diff preview.",
+      "status": "missing",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-44",
+      "area": "PXO",
+      "title": "Baseline bars on Gantt (Project + Primary/Secondary/Tertiary) and start/finish/duration variance columns.",
+      "status": "done",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-45",
+      "area": "PXO",
+      "title": "Earned Value (EVM: BCWS, BCWP, ACWP, CPI, SPI) switchable across Project vs Primary/Secondary/Tertiary baselines with per-WBS EV techniques.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-46",
+      "area": "PXO",
+      "title": "Schedule Comparison wired directly from P6 Tools > Schedule Comparison to F36 showing added/deleted/changed activities, logic, and fields.",
+      "status": "done",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-47",
+      "area": "PXO",
+      "title": "Full P6 columns (212+ fields), widths/titles, .plf layout round-trip, and content-based column autofit.",
+      "status": "done",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-48",
+      "area": "PXO",
+      "title": "Group & Sort with weekly/monthly date-interval grouping, band totals, Collapse To, and per-band page breaks.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-49",
+      "area": "PXO",
+      "title": "Nested All/Any filter groups with relative-to-Data-Date tokens (DD, DD+3W, DD-2W, PS, PF).",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-50",
+      "area": "PXO",
+      "title": "Gantt curtains (shaded date windows), text attachments, horizontal/vertical sight lines, and table row line numbers.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-51",
+      "area": "PXO",
+      "title": "Bottom pane switcher hosting Activity Details (16 tabs), Trace Logic, Activity Network, Usage Profile, Usage Spreadsheets, and 2nd Table/Gantt.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-52",
+      "area": "PXO",
+      "title": "Split window tab groups (horizontal/vertical) and second editable Activities view with independent layout.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-53",
+      "area": "PXO",
+      "title": "Synchronized Trace Logic bottom pane showing interactive predecessor/successor mini-network with critical path highlighted in red.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-54",
+      "area": "PXO",
+      "title": "Activity Critical Path commands (backward/forward driving paths + multi-path count switcher powered by PXO-15).",
+      "status": "missing",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-55",
+      "area": "PXO",
+      "title": "Check Schedule health targets (DCMA-14 + custom) with one-click \"Filter Activity Gantt to offenders\".",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-56",
+      "area": "PXO",
+      "title": "Tools > Global Change (F211): structured If (All/Any) -> Then / Else rule builder, dry-run diff preview, exception log, and Commit/Cancel.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-57",
+      "area": "PXO",
+      "title": "Edit > Dissolve Activity (bridge predecessors to successors with optional lag retention) and Edit > Renumber Activity IDs (prefix/start/increment).",
+      "status": "missing",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-58",
+      "area": "PXO",
+      "title": "Step-by-step New Activity Wizard and New Resource Wizard using project Defaults auto-numbering (task_code_prefix/base/step).",
+      "status": "missing",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-59",
+      "area": "PXO",
+      "title": "EPS hierarchy editor and multi-project side-by-side Activities view (per Decision D5).",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-60",
+      "area": "PXO",
+      "title": "Print Preview, Page Setup (paper, margins, headers/footers, fit-to-N, legend), and vector PDF export.",
+      "status": "done",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-61",
+      "area": "PXO",
+      "title": "Starter P6 Reports Pack (lookahead, open ends, critical/near-critical, baseline variance, weekly resource usage), .rpt importer, Report Wizard, and Batch Report",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-62",
+      "area": "PXO",
+      "title": "Built-in AI Chat with live schedule tools, clickable Activity IDs, previewable edit proposals (Apply/Undo), and BYO/local AI.",
+      "status": "done",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-63",
+      "area": "PXO",
+      "title": "Prebuilt Markdown scheduling skills library with Auto-picking, health checks, and authoring.",
+      "status": "done",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-64",
+      "area": "PXO",
+      "title": "Interactive scheduling playbooks exposed via solv.playbook.list and solv.playbook.get MCP/CLI tools.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-65",
+      "area": "PXO",
+      "title": "Transactional solv.changes.apply (solvarium-changes/1 batch schema) with --dry-run field-level diff, per-op meta provenance, and --recalculate false raw mode.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-66",
+      "area": "PXO",
+      "title": "Granular P6 entity CRUD solv. MCP/CLI tools (activity, assignment, calendar, step, progress, baseline, globalchange, export).",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-67",
+      "area": "PXO",
+      "title": "One-click \"Connect AI Agents\" local config writer (with backup + live connection test) for Claude Desktop, Claude Code, Codex, and ChatGPT.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
+    },
+    {
+      "id": "PXO-68",
+      "area": "PXO",
+      "title": "Automated App-to-CLI/MCP coverage gate failing CI when a new P6 UI edit command lacks a corresponding solv. operation.",
+      "status": "partial",
+      "prd": "docs/requirements/openxer-p6-parity.prd.md"
     },
     {
       "id": "QSR-001",
