@@ -33,7 +33,9 @@ const proj = E.buildConstruction(), cpm = E.solveCPM(proj), crit = cpm.critical;
 // ---------- panels store (all U03..U11 layout state, per user) ----------
 {
   const st = mem(), p = P.createPanels(st, 'ann');
-  eq(p.get('nav'), { open: false, folded: false, pinned: true, tab: 'wbs', w: 240 }, 'defaults');
+  eq(p.get('nav'), { open: false, folded: false, pinned: false, tab: 'wbs', w: 240 }, 'defaults');
+  eq(p.get('insp').open, false, 'inspector closed by default');
+  eq(p.get('insp').pinned, false, 'inspector unpinned by default');
   let seen = 0; p.subscribe(() => seen++);
   p.patch('nav', { open: true, tab: 'obs', w: 9999 });
   ok(p.get('nav').open && p.get('nav').tab === 'obs' && p.get('nav').w === P.NAV_W[1], 'patch applies and clamps the width');
@@ -51,8 +53,20 @@ const proj = E.buildConstruction(), cpm = E.solveCPM(proj), crit = cpm.critical;
   const ribbon = JSON.parse(fr.s['schedmate.ribbon']);
   ok(ribbon.icons === false && ribbon.collapsed === false, 'the frame opens the labelled ribbon');
   const lay = JSON.parse(fr.s['airl.ws.panels.v1:local']);
-  ok(lay.nav.open && lay.insp.open && lay.insp.panes.includes('props') && lay.insp.panes.includes('agent') && lay.bottom.open && lay.bottom.tab === 'pred', 'v3 frame opens navigator, activity details and the right dock');
+  ok(!lay.nav.open && !lay.nav.pinned && !lay.insp.open && !lay.insp.pinned && lay.insp.panes.includes('props') && lay.insp.panes.includes('agent') && lay.bottom.open && lay.bottom.tab === 'pred', 'v3 frame keeps navigator and inspector closed by default while opening activity details');
   ok(migrateV3Frame(fr) === false, 'a later load keeps the saved frame');
+  const frSaved = mem();
+  frSaved.s['airl.ws.panels.v1:local'] = JSON.stringify({ nav: { open: true, pinned: true }, insp: { open: true, pinned: false } });
+  ok(migrateV3Frame(frSaved, 1440) === true, 'v3 frame migrates stored layout once');
+  const laySaved = JSON.parse(frSaved.s['airl.ws.panels.v1:local']);
+  ok(laySaved.nav.open === true && laySaved.nav.pinned === true && laySaved.insp.open === true && laySaved.insp.pinned === false, 'v3 frame preserves explicit stored pane open/pinned state');
+  const stInd = mem(), pInd = P.createPanels(stInd, 'ind');
+  pInd.patch('nav', { open: true, pinned: true });
+  ok(pInd.get('nav').open === true && pInd.get('nav').pinned === true && pInd.get('insp').open === false && pInd.get('insp').pinned === false, 'nav open/pin is independent of insp');
+  pInd.patch('insp', { open: true, pinned: true });
+  const pInd2 = P.createPanels(stInd, 'ind');
+  ok(pInd2.get('nav').open === true && pInd2.get('nav').pinned === true && pInd2.get('insp').open === true && pInd2.get('insp').pinned === true, 'explicit open/pin persists across reload via sanitize');
+  ok(!layoutPatch('p6-wbs').nav && !layoutPatch('p6-wbs').insp && !layoutPatch('p6-schedule').nav && !layoutPatch('p6-schedule').insp, 'P6 scheduling layouts do not force-open nav or inspector');
   // per view memory (SP-UX-04-06, SP-UX-05-06)
   p.patchView('insp', 'gantt', { tab: 'notes' }); p.patchView('insp', 'data', { tab: 'why' });
   ok(p.view('insp', 'gantt').tab === 'notes' && p.view('insp', 'data').tab === 'why' && p.view('insp', 'dash').tab === p.get('insp').tab, 'each view remembers its own tab, others use the current one');
