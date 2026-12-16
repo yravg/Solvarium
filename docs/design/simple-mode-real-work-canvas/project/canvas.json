@@ -1,0 +1,108 @@
+{
+  "version": 3,
+  "title": "Solvarium Simple Mode — Real Scheduling Workbench (SMW-01..SMW-36)",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [
+    {
+      "id": "main",
+      "name": "Simple Mode Real Work",
+      "boards": [
+        "Main.dc.html",
+        "Index.dc.html",
+        "SMW-01-project-lifecycle.dc.html",
+        "SMW-02-simple-gantt.dc.html",
+        "SMW-03-resources-levelled.dc.html",
+        "SMW-04-reports-export.dc.html",
+        "SMW-05-live-tabs.dc.html",
+        "SMW-06-skedy-playbooks.dc.html"
+      ]
+    }
+  ],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1640,
+      "h": 1000,
+      "title": "Main · Simple Mode Real Work Cover"
+    },
+    "Index.dc.html": {
+      "x": 1720,
+      "y": 0,
+      "w": 1640,
+      "h": 1448,
+      "title": "Index · SMW-01..SMW-36 Matrix"
+    },
+    "SMW-01-project-lifecycle.dc.html": {
+      "x": 0,
+      "y": 1628,
+      "w": 1640,
+      "h": 3060,
+      "title": "SMW-01 · In-Place Project Switcher, Curated EPCI/T&I Demos, Drag-Drop Import & Health Strip"
+    },
+    "SMW-02-simple-gantt.dc.html": {
+      "x": 1720,
+      "y": 1628,
+      "w": 1640,
+      "h": 3088,
+      "title": "SMW-02 · Authoring, Inline Edit, Link/Unlink, Quick Filters, F9 WASM Schedule & Themes"
+    },
+    "SMW-03-resources-levelled.dc.html": {
+      "x": 3440,
+      "y": 1628,
+      "w": 1640,
+      "h": 3149,
+      "title": "SMW-03 · Interactive Resource Overload Histogram, Inline Capacity & Inline Now ↔ Levelled"
+    },
+    "SMW-04-reports-export.dc.html": {
+      "x": 0,
+      "y": 3588,
+      "w": 1640,
+      "h": 2841,
+      "title": "SMW-04 · Executive Status Brief PDF, 2W/3W/4W Lookahead, S-Curve Excel & Native XER/XML/CSV"
+    },
+    "SMW-05-live-tabs.dc.html": {
+      "x": 1720,
+      "y": 3588,
+      "w": 1640,
+      "h": 2771,
+      "title": "SMW-05 · Interactive DCMA-14 Checks, Live KPI Dashboard, Timeline & Data Grid Inside Simple"
+    },
+    "SMW-06-skedy-playbooks.dc.html": {
+      "x": 3440,
+      "y": 3588,
+      "w": 1640,
+      "h": 2949,
+      "title": "SMW-06 · 6 Daily Playbooks, Proposal/Diff Cards, Deterministic Offline Engine & Resizable Chat"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Index.dc.html",
+    "SMW-01-project-lifecycle.dc.html",
+    "SMW-02-simple-gantt.dc.html",
+    "SMW-03-resources-levelled.dc.html",
+    "SMW-04-reports-export.dc.html",
+    "SMW-05-live-tabs.dc.html",
+    "SMW-06-skedy-playbooks.dc.html"
+  ],
+  "notes": {
+    "n_cover": {
+      "x": 0,
+      "y": -120,
+      "text": "Simple Mode Real Scheduling Workbench — Cover & Feature Index",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "n_boards": {
+      "x": 0,
+      "y": 1508,
+      "text": "6 Capability Pillar Boards (SMW-01..SMW-06 · 36 Requirements · 24 Buildable States)",
+      "kind": "title1",
+      "maxW": 1600
+    }
+  },
+  "designSystems": []
+}
