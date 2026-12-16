@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'gantt-perf-2026-12-16', date: '2026-12-16', title: 'Faster Gantt on large schedules', entries: [
+    e('GNT-PERF-01', 'improved', 'Gantt: faster on large schedules', 'On schedules of more than 800 activities the Gantt keeps light rows and builds a row only for the rows on screen, and the Simulate chart is built only while the Simulate tab is open. Selecting a row on a 3,782-activity schedule is now about three times faster.',
+      t('gantt', null, 'Click an activity row on a large schedule: only the rows in view are built.')),
+  ] },
   { id: 'shared-access-2026-12-13', date: '2026-12-13', title: 'Shared People & Access and Feedback inbox', entries: [
     gap(e('F205', 'new', 'People & Access: shared panel with New passcode', 'People & Access now uses the shared yravg panel: admin, top and member access, projects, hidden parts, disable and remove. New passcode makes a passcode on the server and shows it once.',
       s('F205', 'people-access', 'Owners see the people, their access and the New passcode button; everyone else sees one line and no buttons.')), 'per-member AI providers and the access-log CSV export are not in the shared panel yet'),

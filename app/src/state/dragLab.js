@@ -6,7 +6,7 @@ import { calcEngineOptions } from '../workspace/logic/calcEngine.js';
 export const dragLabActions = {
   // ---------- geometry builders ----------
   /** The activities the Simulate tab draws. On a large schedule the bars and the priority list are built only while that tab is open (GNT-017): renderVals runs for every tab. */
-  simActs() { const a = this.project.activities; return a.length > LAZY.rows && this.state.tab !== 'sim' ? [] : a; },
+  simActs() { const a = this.project.activities; return a.length > Math.min(LAZY.rows, LAZY.view) && this.state.tab !== 'sim' ? [] : a; },
   ganttGeom(dd) {
     const p = this.project;
     const isCon = p.defaultCal === 'wd5';
