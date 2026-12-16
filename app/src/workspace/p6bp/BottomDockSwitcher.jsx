@@ -1,0 +1,38 @@
+import React from 'react';
+import { tr, addStrings } from '../../i18n/index.js';
+import w3b from '../../i18n/ws/p6Wave3b.js';
+import '../windows/p6Wave3b.css';
+
+addStrings(w3b);
+
+const MODES = [
+  { id: 'details', key: 'ws.w3b.dock_details', feature: 'PXO51' },
+  { id: 'trace', key: 'ws.w3b.dock_trace', feature: 'PXO53' },
+  { id: 'profile', key: 'ws.w3b.dock_profile', feature: 'PXO35' },
+  { id: 'sheet', key: 'ws.w3b.dock_sheet', feature: 'PXO36' },
+];
+
+export default function BottomDockSwitcher({ mode, onPick, onSplit }) {
+  return (
+    <div className="p6w3-dock-sw" data-testid="p6bp-dock-switcher" data-feature="PXO51" role="group" aria-label={tr('ws.w3b.dock_aria')}>
+      {MODES.map((m) => (
+        <button
+          key={m.id}
+          type="button"
+          className={'btn sm' + (mode === m.id ? ' on' : '')}
+          aria-pressed={mode === m.id ? 'true' : 'false'}
+          data-testid={'p6bp-mode-' + m.id}
+          data-feature={m.feature}
+          onClick={() => onPick(m.id)}
+        >
+          {tr(m.key)}
+        </button>
+      ))}
+      {onSplit ? (
+        <button type="button" className="btn sm ghost" data-testid="p6bp-split-view" data-feature="PXO52" onClick={onSplit}>
+          {tr('ws.w3b.dock_split')}
+        </button>
+      ) : null}
+    </div>
+  );
+}

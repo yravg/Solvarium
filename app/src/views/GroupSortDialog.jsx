@@ -2,13 +2,16 @@
 // Group By Options and the Sort sub-dialog. Reads and writes the same `st.gantt` keys as the Rows tab (analysis/gantt/groupSort.js).
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { tr } from '../i18n/index.js';
+import { tr, addStrings } from '../i18n/index.js';
+import w3b from '../i18n/ws/p6Wave3b.js';
+
+addStrings(w3b);
 import { normalizeSettings } from '../analysis/gantt/settings.js';
 import { P6_BANDS } from '../analysis/gantt/groupSort.js';
 
 const SIZES = [12, 11, 9, 8, 8, 8, 8, 8, 8];
 const SORT_KEYS = [[null, 'gs.grp.unsorted'], ['id', 'gs.f.id'], ['name', 'gs.f.name'], ['dur', 'gs.f.dur'], ['sd', 'gs.f.sd'], ['fd', 'gs.f.fd'], ['tf', 'gs.f.tf']];
-const KEYS = ['groupTotals', 'summariesOnly', 'groupIndent', 'groupNoIndent', 'groupToLevel', 'groupHideEmpty', 'groupAlpha', 'groupShow', 'bandColors', 'sortKey', 'sortDir'];
+const KEYS = ['groupTotals', 'summariesOnly', 'groupIndent', 'groupNoIndent', 'groupToLevel', 'groupHideEmpty', 'groupAlpha', 'groupShow', 'bandColors', 'sortKey', 'sortDir', 'groupInterval', 'groupPageBreak'];
 const fromSettings = (s) => ({ ...Object.fromEntries(KEYS.map(k => [k, s[k]])), showCode: s.groupShow !== 'name', showName: s.groupShow !== 'code' });
 const INDENT_LEVELS = P6_BANDS.map((_, i) => i + 1);
 const DEFAULTS = fromSettings(normalizeSettings({}));
@@ -54,8 +57,9 @@ export default function GroupSortDialog({ app }) {
                     <div className="gsd-c ctr"><input type="checkbox" checked={indentOn(i + 1)} onChange={e => setIndent(i + 1, e.target.checked)} aria-label={tr('ws.gsd.c_indent') + ' ' + (i + 1)} data-testid={'gsd-indent-' + (i + 1)} /></div>
                     <div className="gsd-c">{i ? null : <select value={d.groupToLevel || ''} onChange={e => set('groupToLevel', e.target.value ? +e.target.value : null)} aria-label={tr('ws.gsd.c_level')} data-testid="gsd-level">
                       <option value="">{tr('ws.gsd.all')}</option>{Array.from({ length: 12 }, (_, n) => <option key={n} value={n + 1}>{n + 1}</option>)}</select>}</div>
-                    <div className="gsd-c" />
-                    <div className="gsd-c ctr">{i ? null : <input type="checkbox" disabled title={tr('ws.gsd.na')} aria-label={tr('ws.gsd.c_break')} />}</div>
+                    <div className="gsd-c">{i ? null : <select value={d.groupInterval || 'none'} onChange={e => set('groupInterval', e.target.value)} aria-label={tr('ws.gsd.c_interval')} data-testid="gsd-interval" data-feature="PXO48">
+                      <option value="none">{tr('ws.w3b.int_none')}</option><option value="week">{tr('ws.w3b.int_week')}</option><option value="month">{tr('ws.w3b.int_month')}</option></select>}</div>
+                    <div className="gsd-c ctr">{i ? null : <input type="checkbox" checked={!!d.groupPageBreak} onChange={e => set('groupPageBreak', e.target.checked)} aria-label={tr('ws.gsd.c_break')} data-testid="gsd-pagebreak" data-feature="PXO48" />}</div>
                     <div className="gsd-c gsd-sw" style={{ background: bg, color: ink, fontSize: SIZES[i] + 4, opacity: d.bandColors ? 1 : 0.45 }}>{SIZES[i] + ' Arial'}</div>
                   </React.Fragment>
                 ))}

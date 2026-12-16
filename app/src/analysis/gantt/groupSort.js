@@ -46,3 +46,36 @@ export function bandTree(project, acts, gs, keyOf, sortIn) {
     : wbs ? sortWbsPaths(project, order) : order;
   return { nodes, order: sorted };
 }
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+export function dateIntervalKey(dayOffset, startUtcMs, interval) {
+  const base = Number.isFinite(startUtcMs) ? startUtcMs : Date.UTC(2026, 10, 1);
+  const dt = new Date(base + (Number(dayOffset) || 0) * 86400000);
+  const y = dt.getUTCFullYear();
+  if (interval === 'month') return `${MONTHS[dt.getUTCMonth()]} ${y}`;
+  const jan1 = Date.UTC(y, 0, 1);
+  const wk = Math.max(1, Math.min(53, Math.floor((dt.getTime() - jan1) / (7 * 86400000)) + 1));
+  return `W${String(wk).padStart(2, '0')} ${y}`;
+}
+
+export function dateIntervalBandTree(acts, dayOf, startUtcMs, interval, gs, sortIn) {
+  const nodes = new Map();
+  const order = [];
+  const keyOrder = new Map();
+  for (const a of acts || []) {
+    const day = Number(dayOf(a)) || 0;
+    const key = dateIntervalKey(day, startUtcMs, interval);
+    if (!nodes.has(key)) {
+      nodes.set(key, { key, level: 1, all: [], own: [], parent: null, pageBreak: !!(gs && gs.groupPageBreak) });
+      order.push(key);
+      keyOrder.set(key, day);
+    }
+    const n = nodes.get(key);
+    n.all.push(a);
+    n.own.push(a);
+  }
+  if (sortIn) for (const n of nodes.values()) if (n.own.length > 1) n.own = sortIn(n.own);
+  order.sort((a, b) => (keyOrder.get(a) || 0) - (keyOrder.get(b) || 0));
+  return { nodes, order };
+}
