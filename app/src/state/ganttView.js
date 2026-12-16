@@ -155,10 +155,13 @@ export const ganttViewActions = {
       // Activity view: two table panes side by side (ID, Activity, Code | the rest), each with its own width and scroll, as in Spider Project
       const two = view === 'act' && !matx && !layOn;
       const leftCols = two ? eW.id + eW.name + eW.code : 0, rightCols = tableW - leftCols;
-      const paneL = two ? (gt.paneL > 0 ? Math.max(40, Math.min(leftCols, Math.round(gt.paneL))) : leftCols) : 0;
-      const paneR = two ? (gt.paneW > 0 ? Math.max(0, Math.min(rightCols, Math.round(gt.paneW))) : rightCols) : 0;
+      const defCap = st.gtHostW >= 720 ? Math.max(300, Math.round(st.gtHostW * 0.40)) : 0;
+      const defL = two ? (defCap && tableW > defCap ? Math.min(leftCols, Math.max(160, defCap - 120)) : leftCols) : 0;
+      const defR = two ? (defCap && tableW > defCap ? Math.max(80, Math.min(rightCols, defCap - defL)) : rightCols) : 0;
+      const paneL = two ? (gt.paneL > 0 ? Math.max(40, Math.min(leftCols, Math.round(gt.paneL))) : defL) : 0;
+      const paneR = two ? (gt.paneW > 0 ? Math.max(0, Math.min(rightCols, Math.round(gt.paneW))) : defR) : 0;
       const tableXL = Math.max(0, Math.min(leftCols - paneL, Math.round(gt.tableXL || 0)));
-      const paneW = two ? paneL + paneR : gt.view !== 'tl' && gt.paneW > 0 ? Math.max(120, Math.min(tableW, Math.round(gt.paneW))) : tableW;
+      const paneW = two ? paneL + paneR : gt.view !== 'tl' && gt.paneW > 0 ? Math.max(120, Math.min(tableW, Math.round(gt.paneW))) : (defCap && gt.view !== 'tl' && tableW > defCap ? defCap : tableW);
       const tableX = Math.max(0, Math.min(two ? rightCols - paneR : tableW - paneW, Math.round(gt.tableX || 0)));
       const denseK = getPanels().get('header').density === 'compact' ? 0.82 : 1; // U10 density: compact rows
       const crk = critKind(); // F56: hatched / outline on critical bars
@@ -811,7 +814,12 @@ export const ganttViewActions = {
         gtPpdValue: +ppd.toFixed(2), gtPpdSlider: (val) => this.gtSet('ppd', val),
         // narrow host (rail + settings + agent open): under 240 px of chart beside a sticky table, the table scrolls with the chart so the scale and bars stay reachable
         gtStick: (st.gtViewW || 1000) >= (matx ? paneW + 240 : 240),
-        gtSetViewW: (w) => { if (Math.abs((this.state.gtViewW || 0) - w) > 2) this.setState({ gtViewW: w }); },
+        gtSetViewW: (w) => {
+          const hw = w > 0 ? w + paneW : paneW > 420 ? Math.round(paneW * 0.8) : 0;
+          const dw = Math.abs((this.state.gtViewW || 0) - w) > 2;
+          const dh = hw > 0 && Math.abs((this.state.gtHostW || 0) - hw) > 2;
+          if (dw || dh) this.setState({ gtViewW: w, ...(hw > 0 ? { gtHostW: hw } : {}) });
+        },
         gtScroll: gs.zoom === 'fromDD' ? { key: 'dd' + (p.dataDate | 0) + ':' + ppd.toFixed(2), x: (p.dataDate | 0) * ppd } : range.from > 0 ? { key: 'rg' + range.from + ':' + ppd.toFixed(2), x: range.from * ppd } : null,
         gtScaleMenu: gt.scaleMenu || null, gtScaleMenuOpen: (x, y) => this.setState(s => ({ gantt: { ...(s.gantt || {}), scaleMenu: { x, y } } })), gtScaleMenuClose: () => this.setState(s => ({ gantt: { ...(s.gantt || {}), scaleMenu: null } })),
         gtLegend: view === 'tl' ? [

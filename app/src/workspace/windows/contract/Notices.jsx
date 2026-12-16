@@ -69,7 +69,16 @@ export default function Notices({ ctx }) {
 
       <Section title={t('ws.ct.notices.title')} testid="ct-notices-register">
         <div className="c4-note" style={{ padding: '0 0 6px' }}>{t('ws.ct.notices.basis')}</div>
-        {!rows.length ? <EmptyState title={t('ws.ct.notices.empty_t')} body={t('ws.ct.notices.empty_b')} testid="ct-notices-empty" /> : (
+        {!rows.length ? (
+          <EmptyState title={t('ws.ct.notices.empty_t')} body={t('ws.ct.notices.empty_b')} testid="ct-notices-empty">
+            {!ct01 ? (
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+                <button type="button" className="btn primary sm" data-testid="ct-notices-goto-agreement" onClick={() => ctx.openSection('agreement')}>{t('ws.ct.cta_agreement')}</button>
+                {!readOnly && <button type="button" className="btn sm" data-testid="ct-notices-load-sample" onClick={() => ctx.loadSample()}>{t('ws.ct.cta_sample')}</button>}
+              </div>
+            ) : null}
+          </EmptyState>
+        ) : (
           <Table label={t('ws.ct.notices.label')} dense testid="ct-notices-table">
             <thead><tr><Th>{t('ws.ct.notices.c.ev')}</Th><Th>{t('ws.ct.notices.c.date')}</Th><Th>{t('ws.ct.notices.c.due')}</Th><Th>{t('ws.ct.notices.c.claim')}</Th><Th>{t('ws.ct.notices.c.served')}</Th><Th num>{t('ws.ct.notices.c.left')}</Th><Th>{t('ws.ct.notices.c.st')}</Th><Th>{t('ws.ct.notices.c.src')}</Th><Th>{t('ws.ct.notices.c.act')}</Th></tr></thead>
             <tbody>{rows.map((r, i) => { const e = m.events[i], d = left(r.noticeDue, asOf); return (

@@ -319,10 +319,10 @@ export default function HomeComposer({ app, v, top, onSent, onOpenCli, askRef, o
           {pick.compare ? null : <SkillMenu skill={skill} onSkill={setSkill} />}
           {pick.compare ? null : <FolderPick />}
           {pick.compare ? null : <SolvMcpChip app={app} />}
-          {pick.compare ? null : (
+          {pick.compare || webLock ? null : (
             <button type="button" className={'home-cmp-ib' + (webLive && web ? ' on' : '')} aria-pressed={webLive && web} aria-disabled={!webLive || undefined}
-              aria-label={tr(webLock ? 'ws.chat.web_locked' : 'ws.chat.web')} title={tr(webLock ? 'ws.chat.web_locked' : webLive ? 'ws.chat.web' : 'ws.chat.web_off')}
-              data-testid="home-cmp-web" onClick={() => { if (webLive) setWeb(w => !w); }}>{webLock ? <G n="lock" s={14} /> : <Globe />}</button>)}
+              aria-label={tr('ws.chat.web')} title={tr(webLive ? 'ws.chat.web' : 'ws.chat.web_off')}
+              data-testid="home-cmp-web" onClick={() => { if (webLive) setWeb(w => !w); }}><Globe /></button>)}
           <span className="hc-sp" />
           <button type="button" className="home-cmp-send" disabled={ctl.disabled} data-testid={ctl.mode === 'stop' ? 'home-cmp-stop' : 'home-cmp-send'}
             onClick={() => (ctl.mode === 'stop' ? stop() : send())}>{tr(ctl.mode === 'stop' ? 'ws.home.cmp_stop' : 'ws.home.cmp_send')}</button>

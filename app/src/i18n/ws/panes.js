@@ -17,7 +17,7 @@ const S = {
   'ws.panes.count_nocap': ['Panes {n} · no cap', 'Panel {n} · tanpa batas'],
   'ws.panes.mode': ['Mode', 'Mode'],
   'ws.panes.mode_t': ['Load a Gantt layout or a Spider Mode with its panes', 'Muat tata letak Gantt atau Mode Spider beserta panelnya'],
-  'ws.panes.mode_none': ['choose one', 'pilih satu'],
+  'ws.panes.mode_none': ['Standard (no preset)', 'Standar (tanpa prasetel)'],
   'ws.panes.mode_layouts': ['Gantt layouts with panes', 'Tata letak Gantt dengan panel'],
   'ws.panes.mode_spider': ['Spider Modes', 'Mode Spider'],
   'ws.panes.place': ['Place in dashboard', 'Taruh di dasbor'],

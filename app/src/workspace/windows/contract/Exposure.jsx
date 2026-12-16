@@ -75,7 +75,15 @@ export default function Exposure({ ctx }) {
       </KpiBand>
       <div className="c4-note" data-testid="ct-exposure-basis">{t('ws.ct.exposure.basis', { cal: m.cal.name || t('ws.ct.exposure.cal_default') })}</div>
 
-      {nothing ? <EmptyState title={t('ws.ct.exposure.empty_t')} body={t('ws.ct.exposure.empty_b')} testid="ct-exposure-empty" /> : (
+      {nothing ? (
+        <EmptyState title={t('ws.ct.exposure.empty_t')} body={t('ws.ct.exposure.empty_b')} testid="ct-exposure-empty">
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+            <button type="button" className="btn primary sm" data-testid="ct-exposure-goto-ms" onClick={() => ctx.openSection('milestones')}>{t('ws.ct.cta_milestones')}</button>
+            {!ct01 && <button type="button" className="btn sm" data-testid="ct-exposure-goto-agreement" onClick={() => ctx.openSection('agreement')}>{t('ws.ct.cta_agreement')}</button>}
+            {!ct01 && api.role() !== 'viewer' && <button type="button" className="btn sm" data-testid="ct-exposure-load-sample" onClick={() => ctx.loadSample()}>{t('ws.ct.cta_sample')}</button>}
+          </div>
+        </EmptyState>
+      ) : (
         <Section title={t('ws.ct.exposure.ms_title')} meta={label} actions={sel === 'live' ? null : <button type="button" className="btn sm" onClick={() => setSel('live')} data-testid="ct-exposure-back">{t('ws.ct.exposure.back')}</button>} testid="ct-exposure-ms">
           <Table label={t('ws.ct.exposure.ms_label')} dense testid="ct-exposure-ms-table">
             <thead><tr><Th>{t('ws.ct.exposure.c.ms')}</Th><Th>{t('ws.ct.exposure.c.due')}</Th><Th>{t('ws.ct.exposure.c.fc')}</Th><Th num>{t('ws.ct.exposure.c.late')}</Th><Th num>{t('ws.ct.exposure.c.rate')}</Th><Th num>{t('ws.ct.exposure.c.cap')}</Th><Th num>{t('ws.ct.exposure.c.exp')}</Th><Th num>{t('ws.ct.exposure.c.pct')}</Th><Th>{t('ws.ct.exposure.c.st')}</Th></tr></thead>
