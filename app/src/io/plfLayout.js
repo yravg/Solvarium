@@ -379,9 +379,7 @@ export function layoutPatchFromPlf(layout) {
   return {
     id: 'plf', tab: 'gantt',
     ribbon: { collapsed: true },
-    nav: { open: true, folded: false },
     bottom,
-    insp: { open: true, folded: false, fold: [], panes: ['props'] },
     gantt,
     details: { udf: d.udf || null, grids: d.grids || {}, summary: d.summary || null },
   };
