@@ -1,0 +1,72 @@
+{
+  "version": 3,
+  "title": "Classic Primavera P6 / OpenXER Full Chrome (P6 Mode)",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [
+    "Classic P6 Chrome"
+  ],
+  "order": [
+    "Main.dc.html",
+    "Index.dc.html",
+    "P6R-01-classic-ribbon-menus.dc.html",
+    "P6R-02-classic-bottom-details.dc.html",
+    "P6R-03-classic-panes-dialogs.dc.html",
+    "P6R-04-classic-vs-modern-switch.dc.html"
+  ],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1640,
+      "h": 1000,
+      "title": "Main Cover"
+    },
+    "Index.dc.html": {
+      "x": 1720,
+      "y": 0,
+      "w": 1640,
+      "h": 1000,
+      "title": "Feature Matrix (P6R-01..P6R-24)"
+    },
+    "P6R-01-classic-ribbon-menus.dc.html": {
+      "x": 0,
+      "y": 1200,
+      "w": 1640,
+      "h": 3070,
+      "title": "P6R-01 Compact Silver-Slate Ribbon, 24px Menu Bar & Dense Dropdowns"
+    },
+    "P6R-02-classic-bottom-details.dc.html": {
+      "x": 1720,
+      "y": 1200,
+      "w": 1640,
+      "h": 2819,
+      "title": "P6R-02 Raised Folder Tabs, Dense 3-Col Form, Mini-Tables & Etched Status Bar"
+    },
+    "P6R-03-classic-panes-dialogs.dc.html": {
+      "x": 3440,
+      "y": 1200,
+      "w": 1640,
+      "h": 2819,
+      "title": "P6R-03 On-Demand Classic Panes (Item 117 Default Closed) & Steel-Blue Dialogs"
+    },
+    "P6R-04-classic-vs-modern-switch.dc.html": {
+      "x": 5160,
+      "y": 1200,
+      "w": 1640,
+      "h": 2371,
+      "title": "P6R-04 Independent Chrome Switcher, 5-Theme Harmonization & Strict P6 Isolation"
+    }
+  },
+  "notes": {
+    "tier1": {
+      "x": 0,
+      "y": 1080,
+      "text": "Wave 1–3 Feature Boards (P6R-01 .. P6R-24)",
+      "kind": "title1",
+      "maxW": 1200
+    }
+  },
+  "designSystems": []
+}
