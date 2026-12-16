@@ -21,8 +21,10 @@ solvarium-xer = { path = "../solvarium-xer" }
 solvarium-airl = { path = "../solvarium-airl" }
 solvarium-opt = { path = "../solvarium-opt" }
 solvarium-fields = { path = "../solvarium-fields" }
+solvarium-field = { path = "../solvarium-field" }
 solvarium-fuse = { path = "../solvarium-fuse" }
 solvarium-xlg = { path = "../solvarium-xlg" }
 solvarium-rcpsp = { path = "../solvarium-rcpsp" }
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 wasm-bindgen = "=0.2.130"

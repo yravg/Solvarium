@@ -8,10 +8,12 @@
 //! Not ported yet (stay in JavaScript): the rows read from a P6 XER (`fuseRowsFromXer`), field ribbons (`fuseRibbons`,
 //! ICU `localeCompare`) and the .NET display formats (`fuseFormat`).
 
+pub mod dcma14;
 pub mod formula;
 pub mod metric;
 pub mod value;
 
+pub use dcma14::{DcmaInput, DcmaReport, check_schedule};
 pub use formula::{Env, eval_formula};
 pub use metric::{Filter, MetricResult, band_of, eval_metric, passes};
 pub use value::{Row, V, field_key, map_row, rows_from_json};
