@@ -306,7 +306,8 @@ function p6Env(app) {
 export function StatusBar({ app, v }) {
   const [filter] = useBus('filter', null), [navN] = useBus('navcounts', null), dirtyAt = useRef(0); // hooks first: the early return below must not change their number
   const ver = tr('app.version', { version: APP_VERSION, commit: APP_COMMIT });
-  const ws = app.state.ws, groups = getPanels().get('header').nav === 'groups', kpis = v.kpiVisible && groups ? <KpiChips v={kpiFive(v)} /> : null; // the Tabs header keeps its KPI strip
+  const hdr = usePanels().get('header');
+  const ws = app.state.ws, groups = hdr.nav === 'groups', kpis = v.kpiVisible && groups ? <KpiChips v={kpiFive(v)} compact={hdr.kpi === 'line'} /> : null; // the Tabs header keeps its KPI strip
   const meta = groups ? <MetaBar app={app} v={v} /> : null; // project start and the calculation chip: the status bar has the width the tab row lacks
   if ((ws && ws.panels && ws.panels.status === false) || !app.state.ready) {
     return <div className="ws-status-off" style={{ flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 12px', fontFamily: "var(--font-mono)", fontSize: 9.5, color: 'var(--muted)', borderTop: '1px solid var(--line)' }}>{kpis || <span />}{meta}<ThemeToggle app={app} /><span data-testid="app-version">{ver}</span></div>;

@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dedupeRibbonBars, styleBars, tbOn } from '../src/workspace/logic/styleBars.js';
+import { activeRibbonPreset, RIBBON_PRESETS } from '../src/workspace/logic/ribbonPresets.js';
+import * as HN from '../src/workspace/logic/headerNav.js';
 import { toolbarBars } from '../src/workspace/logic/ribbon.js';
 import { P6_ICONS, p6IconOf } from '../src/workspace/logic/p6Icons.js';
 import { twinOf } from '../src/workspace/logic/p6Toolbars.js';
@@ -26,6 +28,18 @@ assert.ok(!rb.includes('<LayoutMenu'), 'Ribbon.jsx DisplayMenu no longer duplica
 assert.ok(hnav.includes('export function P6ChromeSwitch'), 'HeaderNav.jsx exports P6ChromeSwitch');
 assert.ok(rb.includes('p6-icon-strip') && rb.includes('iconOnly = !!(rp.icons || p6Mode)'), 'Ribbon.jsx switches to icon-only strip in P6 mode');
 assert.ok(tlist.includes('icons: true, collapsed: false, maintain: true'), 'ToolbarList.jsx aligns rb-tbstyle-icons with All toolbars icon-only mode');
+assert.ok(tlist.includes('b.c.items.filter(it => tbOn(rp, b.id, it)).length'), 'ToolbarList.jsx badge counts match visible tbOn items');
+assert.ok(hnav.includes('activeRibbonPreset') && hnav.includes('aria-pressed={curPreset === pr.id'), 'HeaderNav.jsx highlights active ribbon preset pill');
+assert.ok(hdr.includes('curMode ? curMode.id : \'\'') && hdr.includes('p6Chrome'), 'Header.jsx passes mode and skin into QuickPins layoutKey');
+assert.equal(activeRibbonPreset({ nav: 'groups', density: 'comfortable', kpi: 'open' }, true, { collapsed: false }), 'full', 'activeRibbonPreset detects full');
+assert.equal(activeRibbonPreset({ nav: 'groups', density: 'compact', kpi: 'line' }, false, { collapsed: true }), 'compact', 'activeRibbonPreset detects compact');
+assert.equal(activeRibbonPreset({ nav: 'tabs', density: 'comfortable', kpi: 'open' }, true, { collapsed: false }), 'classic', 'activeRibbonPreset detects classic');
+assert.equal(activeRibbonPreset({ nav: 'groups', density: 'compact', kpi: 'open' }, true, { collapsed: false }), null, 'activeRibbonPreset returns null for custom');
+assert.equal(RIBBON_PRESETS.length, 3, 'three ribbon presets defined');
+const mt = HN.mappingTable();
+assert.equal(mt.missing.length, 0, 'mappingTable has 0 missing tabs');
+assert.equal(mt.rows.find(r => r.tab === 'home')?.group, 'home', 'mappingTable maps home to home');
+assert.equal(mt.rows.find(r => r.tab === 'projects')?.group, 'plan', 'mappingTable maps projects to plan');
 
 const list = cat.CATALOG || cat.default || Object.values(cat).find(Array.isArray) || [];
 const features = new Map(list.map(f => [f.id, f]));
