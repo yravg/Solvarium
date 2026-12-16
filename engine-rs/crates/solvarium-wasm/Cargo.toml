@@ -15,6 +15,7 @@ workspace = true
 
 [dependencies]
 solvarium-cpm = { path = "../solvarium-cpm" }
+solvarium-p6-cpm = { path = "../solvarium-p6-cpm" }
 solvarium-airl = { path = "../solvarium-airl" }
 solvarium-opt = { path = "../solvarium-opt" }
 solvarium-fields = { path = "../solvarium-fields" }

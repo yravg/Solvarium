@@ -31,10 +31,12 @@ export default function F110Window({ api }) {
             <tbody>{m.rows.map(r => (
               <tr key={r.key} data-testid={'f110-' + r.key}>
                 <td><b>{t('ws.fx2.opt_' + r.key)}</b></td>
-                <td className="c4-mono">{r.edit
-                  ? <select value={r.raw || r.value} onChange={(e) => set(r, e.target.value)} aria-label={t('ws.fx2.co_set', { v: t('ws.fx2.opt_' + r.key) })} data-testid={'f110-set-' + r.key}>
-                    {choices(r).map(([v, label]) => <option key={v} value={v}>{label}</option>)}</select>
-                  : r.value == null ? '—' : r.value}</td>
+                <td className="c4-mono">{r.edit && r.kind === 'bool'
+                  ? <label><input type="checkbox" checked={!!r.value} onChange={(e) => set(r, e.target.checked)} aria-label={t('ws.fx2.co_set', { v: t('ws.fx2.opt_' + r.key) })} data-testid={'f110-set-' + r.key} /> {t(r.value ? 'ws.fx2.bool_on' : 'ws.fx2.bool_off')}</label>
+                  : r.edit
+                    ? <select value={r.raw || r.value} onChange={(e) => set(r, e.target.value)} aria-label={t('ws.fx2.co_set', { v: t('ws.fx2.opt_' + r.key) })} data-testid={'f110-set-' + r.key}>
+                      {choices(r).map(([v, label]) => <option key={v} value={v}>{label}</option>)}</select>
+                    : r.kind === 'bool' ? t(r.value ? 'ws.fx2.bool_on' : 'ws.fx2.bool_off') : r.value == null ? '—' : r.value}</td>
                 <td>{t('ws.fx2.src_' + r.source)}</td>
                 <td><Chip kind={KIND[r.honoured]} testid={'f110-h-' + r.key}>{t('ws.fx2.h_' + r.honoured)}</Chip><div className="c4-note">{t('ws.fx2.why_' + r.why, { v: r.latest || '' })}</div></td>
               </tr>))}</tbody>
