@@ -1,41 +1,36 @@
 # Handoff: Simple Mode Real Scheduling Workbench (`SMW-01`..`SMW-36`)
 
-Updated: 2026-12-16 · Stage 1 (Audit + Spekin Plan + Roadmap + PRD + `/spec-to-canvas`) complete on branch `feat/simple-mode-real-work-canvas`.
+Updated: 2026-12-16 · Stage 2 (`/canvas-to-app` implementation of all 36 `SMW-01`..`SMW-36` requirements) complete on branch `feat/simple-mode-real-work-ui`.
 
 ## Continue Prompt
 
 ```
 Repo: yravg/yravgSolvarium
-Base branch: main (after PR for feat/simple-mode-real-work-canvas merges)
+Branch: feat/simple-mode-real-work-ui (all 36 SMW-01..SMW-36 implemented & verified)
 Read first:
-  1. docs/plans/simple-mode-real-work.plan.md (honest audit matrix + architecture + 6 waves)
-  2. docs/requirements/simple-mode-real-work.prd.md (SMW-01..SMW-36)
-  3. docs/roadmap/simple-mode-real-work.md (wave sequencing)
-  4. docs/design/simple-mode-real-work-canvas/canvas-states.json (24 buildable states)
-  5. docs/design/simple-mode-real-work-canvas/project/Main.dc.html (6 boards SMW-01..SMW-06)
-Next step: Run /canvas-to-app Wave 1 (SMW-01..SMW-06, SMW-25, SMW-30, SMW-36): native SimpleWorkbench tab host, in-place Project Switcher, curated EPCI/T&I demo (demoEpciTi.js), drag-drop import, Baseline/Snapshot, persistent Undo/Redo + live Schedule Health strip with WASM badge. Then fan out Waves 2–6 in parallel.
+  1. docs/requirements/simple-mode-real-work.prd.md (36/36 done)
+  2. app/src/views/simple/SimpleWorkbench.jsx + SimpleTopBar.jsx + SimpleGanttTab.jsx + SimpleResourcesTab.jsx + SimpleReportsTab.jsx + SimpleExtraTabs.jsx + SimpleChatPane.jsx
+  3. app/src/data/demoEpciTi.js, app/src/agent/simplePlaybooks.js, app/src/analysis/reports/simpleBrief.js
 Checks (Node v24.24.0, from app/):
-  npm run test:prd-record ; npm run test:rules ; npm run test:design-tokens ; npm run test:fast ; npm run build
-  + Playwright E2E proving every state in canvas-states.json with 0 page errors & 0 overflow.
+  node scripts/test-simple-workbench.mjs ; npm run test:simple-mode ; npm run test:simple-real ;
+  npm run test:design-tokens ; npm run test:rules ; npm run typecheck ; npm run test:prd-record ; npm run build
+  SOLV_API_URL=http://127.0.0.1:9 npx vite preview --port 33098 --strictPort --host 127.0.0.1
+  UI_URL=http://127.0.0.1:33098/ node scripts/test-simple-real-work-ui.mjs
+Next step: Merge PR to main and deploy to Tailscale desk / production.
 ```
 
 ## Status Table
 
 | Item | State | Evidence |
 |---|---|---|
-| Honest Simple Mode Audit (`3f2209ee1`) | done | `docs/plans/simple-mode-real-work.plan.md` + 5 Before screenshots (`1600×900`) in `docs/design/simple-mode-real-work-canvas/project/img/` |
-| Stage 1 Plan & Roadmap | done | `docs/plans/simple-mode-real-work.plan.md`, `docs/roadmap/simple-mode-real-work.md` |
-| Stage 2 PRD (`SMW-01`..`SMW-36`) & Registry | done | `docs/requirements/simple-mode-real-work.prd.md`, `prd-record.json`, `PRD-RECORD.md`; `npm run test:prd-record` passes |
-| Stage 3 `/spec-to-canvas` Boards (`SMW-01`..`SMW-06`) | done | `docs/design/simple-mode-real-work-canvas/` (`Main`, `Index`, 6 boards, 36 stories, 24 states); `lint_boards` 6/6, `render_boards` 8/8 (`0` overflow, `0` broken images, `0` console errors), `slop-scan` score 93 (A) / 0 errors, WCAG AA/AAA `5.59:1`..`17.93:1` |
-| Waves 1–6 Implementation (`/canvas-to-app`) | open | Not started (strictly isolated out of Stage 1 PR) |
+| Stage 1 Audit + Plan + Roadmap + PRD + `/spec-to-canvas` | done | Merged to `main` via PR #58 (`d000f25f2`) |
+| Pillar 1 (`SMW-01`..`SMW-06`): Project Switcher, EPCI/T&I Demo, Drag-Drop Import, New/Rename/Snapshot, Baseline, Undo/Redo & Live Health Strip | done | `SimpleTopBar.jsx`, `demoEpciTi.js`; verified in `test-simple-workbench.mjs` (20/20) + Playwright E2E `01-epci-gantt.png` |
+| Pillar 2 (`SMW-07`..`SMW-12`): Simple Gantt Authoring, Inline Edit, Link/Unlink, Quick Filters, `F9` WASM Schedule, Classic/Modern + 5 Themes | done | `SimpleGanttTab.jsx`; Playwright E2E proved Add Activity + Inline Edit `12d` + `F9` WASM Schedule |
+| Pillar 3 (`SMW-13`..`SMW-18`): Interactive Resources Histogram, Inline Capacity/Assign, 1-Click WASM Leveling & Inline `Now ↔ Levelled` | done | `SimpleResourcesTab.jsx` + inline `SimpleCompare.jsx`; Playwright E2E `02-now-vs-levelled.png` proved Apply & Undo |
+| Pillar 4 (`SMW-19`..`SMW-24`): Executive Status Brief PDF/HTML, 2W/3W/4W Lookahead, S-Curve/Variance `.xlsx`, `.xer`/`.xml`/`.csv`, Offline HTML & Copy Link | done | `SimpleReportsTab.jsx`, `simpleBrief.js`; Playwright E2E `05-reports-export.png` proved real file download |
+| Pillar 5 (`SMW-25`..`SMW-30`): Live `+` Tabs (DCMA-14 Checks click-to-focus, KPI Dashboard, Timeline, Data Grid, Per-Project Tab Persistence) | done | `SimpleExtraTabs.jsx`; Playwright E2E `03-dcma-checks.png`, `04-dashboard.png` proved DCMA click-to-focus + zero stub values |
+| Pillar 6 (`SMW-31`..`SMW-36`): Skedy 6 Daily Playbooks, Proposal/Diff Cards, Deterministic Local Engine Offline Fallback, Collapsible/Resizable Chat & Simple ↔ Full Continuity | done | `SimpleChatPane.jsx`, `simplePlaybooks.js`; Playwright E2E `06-skedy-playbook.png`, `07-collapsed-demo-mode.png` proved offline TIA Apply/Undo, collapse/expand (`0` overflow), and Simple ↔ Full round-trip |
 
-## Canvas
-
-- **Generator (single source of truth):** `docs/design/simple-mode-real-work-canvas/build.mjs` (`boards-p1.mjs`, `boards-p2.mjs`, `kit.mjs`, `sample-epci-ti.js`)
-- **Built boards:** `docs/design/simple-mode-real-work-canvas/project/Main.dc.html`, `Index.dc.html`, `SMW-01`..`SMW-06`
-- **State manifest:** `docs/design/simple-mode-real-work-canvas/canvas-states.json` (6 boards, 24 buildable states)
-- **Rebuild locally:** `node docs/design/simple-mode-real-work-canvas/build.mjs`
-
-## Scope Isolation
-
-Zero files in `app/src/**` or `engine-rs/**` were edited in this Stage 1 PR so it merges cleanly alongside parallel UI/engine PRs.
+## Proof Screenshots (`1440×900` against built `dist/`)
+Saved under `~/Documents/AsideReviews/solvarium-simple-real-work/`:
+- `01-epci-gantt.png`, `02-now-vs-levelled.png`, `03-dcma-checks.png`, `04-dashboard.png`, `05-reports-export.png`, `06-skedy-playbook.png`, `07-collapsed-demo-mode.png`

@@ -9982,289 +9982,325 @@
       "id": "SMW-01",
       "area": "SMW",
       "title": "In-place Project Switcher popover inside Simple Mode listing open/recent projects, saved snapshots, and curated demos without exiting Simple Mode, while preserv",
-      "status": "planned",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-02",
       "area": "SMW",
       "title": "Curated realistic industry demos selectable directly inside Simple Mode, including a synthetic Offshore EPCI / T&I Platform Installation schedule (epci-ti: L0–L",
-      "status": "planned",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-03",
       "area": "SMW",
       "title": "Drag-and-drop onto the Simple workspace and 1-click Import button supporting .xer, .xml (P6/MSP), .xlsx, and .csv via Solvarium's real readSchedule.js / xer.js ",
-      "status": "planned",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-04",
       "area": "SMW",
       "title": "New Project (blank or template), real persisted Project Rename (replacing the SimpleReal.jsx no-op), and 1-click Save Snapshot version checkpoint directly from ",
-      "status": "planned",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-05",
       "area": "SMW",
       "title": "Baseline popover in Simple Mode to Set Current as Baseline, switch between saved/imported baselines, or clear active comparison across Gantt, Dashboard, and Rep",
-      "status": "planned",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-06",
       "area": "SMW",
       "title": "Persistent top-bar Undo / Redo buttons (Ctrl+Z / Ctrl+Y with stack count & action tooltip) and a live Schedule Health Status Strip showing Finish Date, Critical",
-      "status": "partial",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-07",
       "area": "SMW",
       "title": "Direct schedule authoring in Simple Gantt: + Activity, + Milestone, and + WBS toolbar buttons (plus Insert/Delete shortcuts) inserting real items into app.proje",
-      "status": "planned",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-08",
       "area": "SMW",
       "title": "Inline editing of Activity Name, Original/Remaining Duration, % Complete, Start date, and Predecessors directly in the Simple Gantt table without leaving Simple",
-      "status": "partial",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-09",
       "area": "SMW",
       "title": "Quick Link / Unlink actions (FS/SS/FF/SF with lag popover and multi-row chain link Ctrl+L) validated against circular logic via engineApi.",
-      "status": "planned",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-10",
       "area": "SMW",
       "title": "Instant Activity Search input + 1-click Quick Filter pills (All, Critical, Overloaded, Delayed, 2W Lookahead, 4W Lookahead) with live match counts and Timescale",
-      "status": "planned",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-11",
       "area": "SMW",
       "title": "1-click Schedule (F9 Rust WASM) button directly in the Simple Gantt toolbar with inline Data Date selector, finish-date delta toast, and Baseline + Progress Spo",
-      "status": "planned",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-12",
       "area": "SMW",
       "title": "Clean reuse of Solvarium's Classic P6 / Modern Solvarium skin toggle, 5 WCAG AA/AAA Theme presets + Scheduling Layout switcher popover, and right-click Gantt Ch",
-      "status": "partial",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-13",
       "area": "SMW",
       "title": "Native live Resources tab inside Simple Mode (never kicking out to Full Mode) displaying live summary KPI cards (Total Resources, Overloaded Count, Peak Demand ",
-      "status": "planned",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-14",
       "area": "SMW",
       "title": "Interactive Resource Overload Histogram & stacked period demand chart per resource with crisp capacity limit rule, overloaded peak highlights, and click-to-filt",
-      "status": "planned",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-15",
       "area": "SMW",
       "title": "Inline Resource Capacity (Max Units/Day) editor and quick Activity Resource Assignment picker directly inside the Simple Resources tab with instant overload rec",
-      "status": "planned",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-16",
       "area": "SMW",
       "title": "1-click Level Resources (WASM) button in the Resources tab and top bar executing schedule().levelAsync on a copy without mutating the active schedule.",
-      "status": "partial",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-17",
       "area": "SMW",
       "title": "Native inline Now ↔ Levelled diff tab inside Simple Mode (reusing SimpleCompare / F208 logic instead of exiting to Full Mode) showing finish-date delta, overloa",
-      "status": "partial",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-18",
       "area": "SMW",
       "title": "Undo-safe Apply Levelled, Discard, and Open in Full (F208) controls with stale-schedule detection and a 1-click post-apply Undo banner in Simple Gantt.",
-      "status": "partial",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-19",
       "area": "SMW",
       "title": "Live Reports tab inside Simple Mode presenting curated client/boss-ready report cards with live preview driven 100% by active project data (replacing the 6-sent",
-      "status": "planned",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-20",
       "area": "SMW",
       "title": "Executive Status Brief printable HTML/PDF report (KPI strip, Finish vs Baseline variance, Top-10 Critical Path drivers, Resource Overloads, DCMA-14 score, and K",
-      "status": "planned",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-21",
       "area": "SMW",
       "title": "2W / 3W / 4W Lookahead Report with selectable horizon (14d / 21d / 28d), WBS or Resource grouping, live table preview, printable HTML/PDF, and .xlsx download.",
-      "status": "planned",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-22",
       "area": "SMW",
       "title": "S-Curve & Baseline Variance Excel (.xlsx) workbook export reusing scurveXlsx.js / writeXlsx with time-phased Planned / Earned / Actual sheets and activity-level",
-      "status": "planned",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-23",
       "area": "SMW",
       "title": "Native Schedule File Exports (.xer via xerExport.js, P6 .xml via p6xmlWrite.js, and .csv activities/links) directly from Simple Mode's Reports tab and top-bar E",
-      "status": "planned",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-24",
       "area": "SMW",
       "title": "Self-contained Offline HTML Package (offlineHtml.js), Pipeline Trace .xlsx (preserved), and plain-HTTP-safe Copy Share Link action.",
-      "status": "planned",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-25",
       "area": "SMW",
       "title": "Upgrade the + New Tab picker so Resources, Checks, Dashboard, Timeline, Data, and Pipeline all open as native live tabs inside Simple Mode while keeping an expl",
-      "status": "planned",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-26",
       "area": "SMW",
       "title": "Live Checks (DCMA-14 & Logic Audit) tab wired to real runHealth() results displaying pass/warn/fail scorecards, threshold details, and click-to-focus jumping st",
-      "status": "planned",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-27",
       "area": "SMW",
       "title": "Live KPI Dashboard tab wired to real schedule and earned-value calculations (CPI, SPI, SV, CV, Critical %, Total Float histogram, Milestone tracker, S-Curve cha",
-      "status": "planned",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-28",
       "area": "SMW",
       "title": "Live Timeline tab mounting Solvarium's interactive Milestone & Phase swimlane view (TimelineView / timelineLayout.js) with zoom, WBS phase visibility toggles, a",
-      "status": "planned",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-29",
       "area": "SMW",
       "title": "Live Data tab mounting Solvarium's tabular Data grid (Activities, Relationships, Resources, Calendars) with search, sort, and inline edit synced immediately to ",
-      "status": "planned",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-30",
       "area": "SMW",
       "title": "Per-project persisted tab workspace (open tabs, active tab, pinned tabs, filters) plus working Tab Rename and Pin actions (removing \"not built yet\" stub toasts)",
-      "status": "planned",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-31",
       "area": "SMW",
       "title": "6 One-Click Daily Planning Playbooks in Skedy's left pane: *Check & Fix Logic*, *Level Overloads*, *Update Progress to Data Date*, *What-If Delay Impact / TIA*,",
-      "status": "planned",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-32",
       "area": "SMW",
       "title": "Structured Proposal / Diff Cards inside Skedy chat displaying exact before/after metrics (Finish date, Duration, Overloads, Activities affected), expandable cha",
-      "status": "planned",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-33",
       "area": "SMW",
       "title": "Deterministic Local / Offline Execution Fallback for all 6 playbooks and core schedule Q&A when no external LLM API key is configured, clearly badged Skedy · Lo",
-      "status": "planned",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-34",
       "area": "SMW",
       "title": "Collapsible & Resizable Left Chat Pane (280px..520px drag splitter + 1-click collapse to full-width workspace for client demos) with persisted width and clean g",
-      "status": "planned",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-35",
       "area": "SMW",
       "title": "Preserved and live Source Chips, Take Over / Hand Back / Stop execution controls, and right-hand References / Trace drawer wired to real activities, checks, and",
-      "status": "planned",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SMW-36",
       "area": "SMW",
       "title": "Seamless Simple <-> Full State Continuity (Simple/Full switch, Ctrl+Shift+M, and Open in Full on any tab) preserving active project, view, baseline, undo stack, and Skedy thread.",
-      "status": "planned",
+      "status": "done",
       "prd": "docs/requirements/simple-mode-real-work.prd.md",
-      "date": "2026-12-16"
+      "date": "2026-12-16",
+      "note": "Implemented in Simple Workbench UI and verified in unit + Playwright E2E gates"
     },
     {
       "id": "SOLIS-001",
