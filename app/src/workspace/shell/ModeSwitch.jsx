@@ -10,18 +10,26 @@ import { runAct } from './barActions.js';
 
 function ModeBar({ app, tabs }) {
   const opts = modeOptions(), cur = opts.find(o => o.on) || opts[0];
+  const pick = (id) => {
+    const prev = cur ? cur.id : DEFAULT_MODE;
+    if (id === prev) return;
+    setMode(id);
+    if (app && app.viewUrlWrite) app.viewUrlWrite();
+    const next = opts.find(o => o.id === id);
+    if (app && app.toastAction && next) app.toastAction(tr('ws.mode.switched', { name: tr(next.label) }), () => { setMode(prev); if (app.viewUrlWrite) app.viewUrlWrite(); }, 6000);
+  };
   const key = (e, i) => {
     const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
     if (!step) return;
     e.preventDefault();
     const list = [...e.currentTarget.parentNode.querySelectorAll('[role="radio"]')], next = list[(i + step + list.length) % list.length];
-    setMode(next.dataset.mode); next.focus();
+    pick(next.dataset.mode); next.focus();
   };
   return (
     <div className="mode-bar" data-testid="mode-bar">
       <div className="mode-opts" role="radiogroup" aria-label={tr('ws.mode.aria')}>
         {opts.map((o, i) => (
-          <button type="button" key={o.id} role="radio" data-mode={o.id} data-testid={'mode-' + o.id} aria-checked={o.on ? 'true' : 'false'} className={'mode-opt' + (o.on ? ' on' : '')} onClick={() => setMode(o.id)} onKeyDown={e => key(e, i)}>
+          <button type="button" key={o.id} role="radio" data-mode={o.id} data-testid={'mode-' + o.id} aria-checked={o.on ? 'true' : 'false'} className={'mode-opt' + (o.on ? ' on' : '')} onClick={() => pick(o.id)} onKeyDown={e => key(e, i)}>
             <G n={o.icon} s={26} />
             <b>{tr(o.label)}</b>
             <small>{tr(o.desc)}</small>
@@ -54,7 +62,7 @@ export default function ModeSwitch({ app, tabs }) {
       <button type="button" ref={btn} className={'btn hdr-mode' + (open ? ' on' : '')} data-testid="hdr-mode" aria-haspopup="dialog" aria-expanded={open ? 'true' : 'false'}
         title={tr('ws.hdr.h_mode')} aria-label={tr('ws.hdr.g_mode') + ': ' + tr(cur.label)} onClick={toggle}>
         <G n={cur.icon} s={14} />
-        <span className={'hdr-lbl' + (other ? ' mode-chip' : '')} data-testid={other ? 'hdr-mode-chip' : undefined} title={other ? tr('ws.mode.chip_tip') : undefined}>{tr(cur.label)}</span>
+        <span className={'hdr-lbl' + (other ? ' mode-chip' : '')} data-testid={other ? 'hdr-mode-chip' : undefined} title={other ? tr('ws.mode.chip_tip') : undefined}>{tr('ws.hdr.g_mode') + ': ' + tr(cur.label)}</span>
         <G n="chevd" s={12} />
       </button>
       {open ? <div className="export-menu left mode-pop"><ModeBar app={app} tabs={tabs} /></div> : null}

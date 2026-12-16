@@ -14,6 +14,7 @@ import './logic/viewGroups.js'; // registers the twelve screen groups in the Vie
 import { getPins } from './logic/pins.js';
 import { getPanels, INSP_PANES, INSP_KEYS, togglePane } from './logic/panels.js';
 import { setRibbon, useRibbonPref } from './logic/ribbonPref.js';
+import { useLayoutSync, exportLayoutJson, importLayoutJson } from './logic/layoutPrefsSync.js';
 import { toggleNav, toggleBottom } from './shell/keys.js';
 import { PANE_KEY } from './shell/InspectorPanel.jsx';
 import { ROLE_PRESETS, presetForRole } from './logic/layouts.js';
@@ -163,13 +164,35 @@ function ViewMenu({ app, v, anchor }) {
 
 // Header Layout menu (U02): "Layout: <name>" chip -> saved layouts, role presets, Save current (Ctrl+Alt+S), Save as new, Reset, Restore the last auto-save.
 function LayoutMenu({ app, anchor }) {
-  const [pos, setPos] = useState(null), [name, setName] = useState('');
+  const [pos, setPos] = useState(null), [name, setName] = useState(''), impRef = useRef(null);
+  const sync = useLayoutSync();
   useLayoutEffect(() => { const r = anchor.current && anchor.current.getBoundingClientRect(); if (r) setPos({ left: Math.min(r.left, window.innerWidth - 330), top: r.bottom + 6 }); }, []);
   if (!pos) return null;
   const close = () => app.setState({ menu: null });
   const layouts = app.wsLayouts(), cur = app.wsLayoutName(), auto = app.wsAutoInfo(), prev = app.wsLastAuto(), role = app.wsRole(), mine = presetForRole(role);
   const when = (at) => (at ? new Date(at).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
   const act = (fn) => () => { close(); fn(); };
+  const doExport = () => {
+    const json = exportLayoutJson();
+    try {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+      a.download = 'solvarium-layout.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } catch { /* ignore */ }
+    if (app.wsToast) app.wsToast(tr('ws.lay.exported'));
+  };
+  const doImport = (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    f.text().then((txt) => {
+      const r = importLayoutJson(txt);
+      if (app.wsToast) app.wsToast(r.ok ? tr('ws.lay.imported') : r.error);
+      if (r.ok) close();
+    }).catch(() => {});
+  };
   // the mock's rows (Layout of the Gantt) first, each on the real Gantt layout command; the window layouts follow after the divider
   const gl = (app.state.gantt || {}).layoutId || '';
   const gApply = (id) => { app.gtApplyLayout(id); app.setState({ tab: 'gantt' }); };
@@ -193,6 +216,7 @@ function LayoutMenu({ app, anchor }) {
       {gRow('reset', tr('ws.lay.g_reset'), false, () => app.gtResetSettings())}
       <div className="msep" />
       <div className="menu-hd">{tr('ws.lay.hd_saved', { role: tr('ws.lay.p_' + mine) })}</div>
+      <div className="export-item cur" aria-disabled="true" data-testid="ws-layout-sync-status"><span className="lb">{tr(sync.scope === 'account' ? 'ws.lay.sync_account' : 'ws.lay.sync_browser')}</span><span className="ht">{sync.savedAt ? when(sync.savedAt) : ''}</span></div>
       <div className="export-item cur" aria-disabled="true"><span className="lb">{cur || tr('ws.lay.auto')}</span><span className="ht">{auto ? tr('ws.lay.auto').toLowerCase() + ' ' + when(auto.at) : ''}</span></div>
       {layouts.map(l => (
         <button type="button" role="menuitem" key={l.name} className="export-item" data-testid={'ws-layout-' + l.name} onClick={act(() => app.wsRestoreLayout(l.name))}>
@@ -207,6 +231,9 @@ function LayoutMenu({ app, anchor }) {
         <button type="button" className="btn sm" disabled={!name.trim()} data-testid="ws-layout-savenew" onClick={saveNew}>{tr('ws.lay.save_new')}</button>
       </div>
       <button type="button" role="menuitem" className="export-item" data-testid="ws-layout-reset" onClick={act(() => app.wsResetLayout())}><span className="lb">{tr('ws.lay.reset')}</span></button>
+      <button type="button" role="menuitem" className="export-item" data-testid="ws-layout-export" onClick={act(doExport)}><span className="lb">{tr('ws.lay.export_prefs')}</span></button>
+      <button type="button" role="menuitem" className="export-item" data-testid="ws-layout-import" onClick={() => impRef.current && impRef.current.click()}><span className="lb">{tr('ws.lay.import_prefs')}</span></button>
+      <input ref={impRef} type="file" accept=".json,application/json" style={{ display: 'none' }} data-testid="ws-layout-import-input" onChange={doImport} />
       <div className="msep" />
       <div className="export-item cur" aria-disabled="true" data-testid="ws-layout-last"><span className="lb">{tr('ws.lay.last')}</span><span className="ht">{prev ? when(prev.at) + ' · ' + tr('ws.lay.panels', { n: prev.count }) : ''}</span></div>
       {prev ? <button type="button" role="menuitem" className="export-item" data-testid="ws-layout-restore" onClick={act(() => app.wsRestorePrevious())}><span className="lb">{tr('ws.lay.restore')}</span></button> : <div className="note">{tr('ws.lay.none_prev')}</div>}
@@ -225,11 +252,14 @@ function LayoutMenu({ app, anchor }) {
 // The "Layout: <name>" chip (U02), shown in the menu bar row.
 export function LayoutChip({ app }) {
   const lanchor = useRef(null), lopen = app.state.menu === 'ws-layout';
+  const sync = useLayoutSync();
+  const scopeTag = sync.scope === 'account' ? 'Account' : 'Browser';
+  const tip = tr(sync.scope === 'account' ? 'ws.lay.chip_account' : 'ws.lay.chip_browser');
   return (
     <>
-      <button type="button" ref={lanchor} className={'ws-hbtn tchip' + (lopen ? ' open' : '')} data-testid="ws-layout-chip" title={tr('ws.lay.chip_title')} aria-haspopup="menu" aria-expanded={lopen ? 'true' : 'false'}
+      <button type="button" ref={lanchor} className={'ws-hbtn tchip' + (lopen ? ' open' : '')} data-testid="ws-layout-chip" data-sync-scope={sync.scope} title={tip} aria-haspopup="menu" aria-expanded={lopen ? 'true' : 'false'}
         onClick={() => app.setState(s => ({ menu: s.menu === 'ws-layout' ? null : 'ws-layout', exportOpen: false, twOpen: false }))}>
-        {(() => { const name = app.wsLayoutName() || tr('ws.lay.auto'), full = tr('ws.lay.chip', { name }), at = full.lastIndexOf(name); // F04: a narrow row shows the name only
+        {(() => { const name = app.wsLayoutName() || (tr('ws.lay.auto') + ' · ' + scopeTag), full = tr('ws.lay.chip', { name }), at = full.lastIndexOf(name);
           return at > 0 ? <><span className="lay-pre">{full.slice(0, at)}</span>{full.slice(at)}</> : full; })()}
       </button>
       {lopen ? <LayoutMenu app={app} anchor={lanchor} /> : null}
@@ -339,7 +369,7 @@ export function StatusBar({ app, v }) {
       {filter ? <span className="it" data-testid="ws-sb-filter" title={filterText}>{filterText}</span> : null}
       {filter && filter.links ? <span className="it" data-testid="ws-sb-linkfilter">{tr('ws.sb.link_filter', { n: filter.links.length })}</span> : null}
       {i.links ? <span className="it" data-testid="ws-sb-ganttlinks" title={i.links}>{tr('ws.sb.gantt_links', { f: i.links })}</span> : null}
-      <button type="button" className={'it' + (i.dirty ? '' : ' ok')} data-testid="ws-sb-dirty" data-dirty={i.dirty ? '1' : '0'} title={tr('ws.sb.rerun')} onClick={() => runAct(app, { do: 'calc', cmd: 'cpm' })}>{i.dirty ? tr('ws.sb.dirty') + (dirtyAt.current ? ' ' + hms(dirtyAt.current) : '') : tr('ws.sb.clean')}</button>
+      <button type="button" className={'it' + (i.dirty ? '' : ' ok')} data-testid="ws-sb-dirty" data-dirty={i.dirty ? '1' : '0'} data-save-state={i.saveState || (i.dirty ? 'dirty' : 'saved')} title={tr('ws.sb.rerun')} onClick={() => runAct(app, { do: 'calc', cmd: 'cpm' })}>{i.dirty ? tr('ws.sb.dirty') + (dirtyAt.current ? ' ' + hms(dirtyAt.current) : '') : (i.saveState === 'draft' ? tr('ws.sb.draft') : tr('ws.sb.clean'))}</button>
       <span className="it" data-testid="ws-sb-engine">{v.statusText}</span>
       <EngineChip app={app} v={v} variant="status" />
       {app._xModsAny ? <React.Suspense fallback={null}><ModStatus app={app} /></React.Suspense> : null}
