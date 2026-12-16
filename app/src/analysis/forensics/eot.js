@@ -6,7 +6,7 @@
 // register = { milestones: [{ id, name, act (schedule activity id | ''), contract ('YYYY-MM-DD'), ld ('sectional LD' …), rfd?, location?, wellhead?, loadout? ('YYYY-MM-DD'; the scenario book),
 //   claims: [{ ev, claimed (wd), awarded (wd | null = pending), notice, noticeDays?, limitDays?, status? }] }] }
 
-import { createStore } from '../../projects/store.js';
+import { appStore } from '../../projects/appStore.js';
 import { isoOfMs } from '../../util/dates.js'; // CODE-17
 
 const DAY = 86400000;
@@ -121,7 +121,7 @@ export const MILESTONE_KIND = 'contract-milestone', REGISTER_KIND = 'contract-re
 const KEY = 'schedmate.forensics.eot.v1:';
 const legacyLoad = (key) => { try { const v = localStorage.getItem(KEY + key); return v ? JSON.parse(v) : null; } catch { return null; } };
 function sessionVersion(key) {
-  try { const s = createStore({ E: null }), ss = s.session(); return ss && ss.cutoff_id != null && 'p' + ss.project_id === key ? { store: s, cid: ss.cutoff_id } : null; } catch { return null; }
+  try { const s = appStore(), ss = s.session(); return ss && ss.cutoff_id != null && 'p' + ss.project_id === key ? { store: s, cid: ss.cutoff_id } : null; } catch { return null; }
 }
 // T-36-06 · list / create / update / delete of the milestones of one version (store = Projects store, sync record calls)
 export const listMilestones = (store, cid) => store.loadRecords(cid, MILESTONE_KIND)

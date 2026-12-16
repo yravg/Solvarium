@@ -179,7 +179,8 @@ export const historyActions = {
   // what the top-bar Save button and its menu show
   histSaveInfo() {
     const pr = this.histPrefs(), au = this._auto, recent = this.histRecent(50).find(r => r.kind === 'save');
-    return { unsaved: this._histDirty || 0, savedAt: this._savedAt || (recent ? recent.at : 0), autoOn: pr.autoSave, autoMax: pr.autoMax, autoSec: pr.autoSec,
+    const open = this.projActive ? this.projActive() : null; // a stored version is saved even when this browser has no save record of it
+    return { unsaved: this._histDirty || 0, savedAt: this._savedAt || (recent ? recent.at : 0), stored: open ? open.cutoff.label : '', autoOn: pr.autoSave, autoMax: pr.autoMax, autoSec: pr.autoSec,
       autoAt: au && au.ok ? au.at : 0, autoErr: au ? au.err : '', tooLarge: !!(this.project && this.project.activities.length > LAZY.rows) };
   },
   // the newest saves of the open stored version's project, manual and automatic, newest first: [{ id, at, kind: 'save' | 'auto' | 'restore', label, edits }]

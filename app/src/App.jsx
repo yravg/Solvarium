@@ -51,7 +51,7 @@ import { openPlanApi } from './projects/planApi.js';
 
 import { analysisDates } from './analysis/parity/api.js';
 import { fmtDate as fmtMoment } from './analysis/parity/units.js';
-import { baseOf as tcBaseOf, activeCrash, shiftDay, idxDate as tcDate, k as tcK } from './analysis/timecost/model.js';
+import { baseOf as tcBaseOf, useRecordStore, activeCrash, shiftDay, idxDate as tcDate, k as tcK } from './analysis/timecost/model.js';
 import { createStore } from './projects/store.js';
 import { startMode, resumeChoice } from './workspace/logic/startOpen.js';
 import { tr, onLocale } from './i18n/index.js';
@@ -59,7 +59,7 @@ import { parseNum, fmtDay } from './i18n/format.js';
 import { dataCrashError as crashError } from './crash/validate.js';
 import { parsePredText, describeLinks } from './util/preds.js';
 import { pickNextAction } from './util/shell.js';
-import { actFinishDay } from './util/finishDay.js';
+import { actFinishDay, actStartDay } from './util/finishDay.js';
 import { projectBac, moneyFull, spiderKpiUnits, calcHelp } from './util/projFmt.js';
 import { spiderContractValue } from './analysis/gantt/spiderPanes.js';
 import { normalizeSettings } from './analysis/gantt/settings.js';
@@ -174,7 +174,7 @@ export default class App extends React.Component {
       if (emb && emb.sm && /j12051_2/.test(n)) return Promise.resolve(emb.sm);
       return fetch('/uploads/' + n).then(r => (r.ok ? r.text() : Promise.reject(new Error(n + ' not found'))));
     };
-    this.projApi = createStore({ E: Engine, fetchText });
+    this.projApi = createStore({ E: Engine, fetchText }); useRecordStore(this.projApi);
     // Session: a fresh one (under an hour, same day) reopens; an older one is offered in the "Continue from ...?" prompt (views/ResumeAsk.jsx)
     // over the blank schedule; none keeps the start schedule. A ?demo or #project= link opens its own project instead of the prompt.
     const linked = typeof location !== 'undefined' && /(^|[#&])project=/.test(location.hash || '');
@@ -200,7 +200,7 @@ export default class App extends React.Component {
       if (b.failed) reportFailure(this, tr('ws.act.store_failed'), b.reason);
       if (b.mode === 'remote') { this.sessions = createSessions(b.storage); this.setState(s => ({ agent: { ...s.agent, sessRev: s.agent.sessRev + 1, sessionId: s.agent.sessionId && this.sessions.get(s.agent.sessionId) ? s.agent.sessionId : null } })); } // home-hub SES-009: sessions sync across devices (offline: unchanged)
       // T-14-12: the organisation's plan service holds the slot counter and decides imports; unreachable = no limits
-      if (b.mode === 'remote') openPlanApi({ org: b.storage.org }).catch(() => null).then(planApi => { this.projApi = createStore({ E: Engine, fetchText, storage: b.storage, planApi }); reopen(); import('./projects/live.js').then(m => { this._live = m.startLive(this, b.storage); }); }); // COL-001: live co-editing
+      if (b.mode === 'remote') openPlanApi({ org: b.storage.org }).catch(() => null).then(planApi => { this.projApi = createStore({ E: Engine, fetchText, storage: b.storage, planApi }); useRecordStore(this.projApi); reopen(); import('./projects/live.js').then(m => { this._live = m.startLive(this, b.storage); }); }); // COL-001: live co-editing
     });
     window.addEventListener('keydown', this.onProjEsc);
   }
@@ -301,7 +301,7 @@ export default class App extends React.Component {
     const p = this.project;
     // Time–Cost outside its tab: the active crash (KPI card, marked Gantt bars) and the playback day (header chip, Gantt line)
     const tcState = st.an.timecost || null;
-    this._tcBase = tcBaseOf({ isDemo: st.datasetKey === 'construction' || !p, project: p, startDate: st.startDate, meta: { name: chrome.switchLabel, rev: this._custom && this._custom.proj ? this._custom.proj.label : '—' } });
+    this._tcBase = tcBaseOf({ isDemo: st.datasetKey === 'construction' || !p, project: p, startDate: st.startDate, store: { openId: this._custom && this._custom.proj ? this._custom.proj.id : null, openCutoffId: this._custom && this._custom.proj ? this._custom.proj.cutoffId : null }, meta: { name: chrome.switchLabel, rev: this._custom && this._custom.proj ? this._custom.proj.label : '—' } });
     const crash = activeCrash(tcState, this._tcBase.project);
     const playback = tcState && tcState.playT != null && tcState.playDay0
       ? { date: tcDate(tcState.playDay0, tcState.playT, { time: false }), playing: !!tcState.playing, t: shiftDay(tcState.playT, tcState.playDay0, st.startDate) } : null;
@@ -550,10 +550,10 @@ export default class App extends React.Component {
     const spData = wantData && this.spiderOn() ? this.spiderDisplay(this.leveled && this.leveled.ok ? { kind: 'airl', res: this.leveled } : { kind: 'cpm' }) : null;
     const spDay = (ms) => fmtDay(ms);
     const schedName = spData ? (spData.run ? tr('spider.dash_src_rsc') : tr('spider.dash_src_cpm')) : this.leveled && this.leveled.ok ? 'AIRL leveled schedule' : 'CPM baseline';
-    const dateOfS = (id) => { const r = spData && spData.a.byCode.get(id); if (r) { const l = spData.run && spData.run.rows.get(id); return spDay(l ? l.S : r.ES); } return schedRes.S[id] === undefined ? '—' : this.fmtDate(schedRes.S[id]); };
+    const dateOfS = (id, act) => { const r = spData && spData.a.byCode.get(id); if (r) { const l = spData.run && spData.run.rows.get(id); return spDay(l ? l.S : r.ES); } return schedRes.S[id] === undefined ? '—' : this.fmtDate(actStartDay(act, schedRes.S[id])); };
     const dateOfF = (id, act) => { const r = spData && spData.a.byCode.get(id); if (r) { const l = spData.run && spData.run.rows.get(id); return spDay(l ? l.F : r.EF); } return schedRes.F[id] === undefined ? '—' : this.fmtDate(actFinishDay(act, schedRes.F[id])); };
     const draft = wantData ? this.ensureDraft() : (st.draft || { resources: [], activities: [], dayCost: 0, deadlineWd: '', penaltyPerDay: 0 });
-    const rev = st.editRev + ':' + st.datasetKey;
+    const rev = st.editRev + ':' + st.datasetKey + ':' + (this._loadRev || 0); // another project of the same kind must remount every input
     const dEditable = p.activities.length <= 40;
     const nRes = p.resources.length;
     const dProjFields = [
@@ -574,7 +574,7 @@ export default class App extends React.Component {
       ...(({ links, errors }) => ({ predErr: errors.join('; '), predTip: describeLinks(links) }))(predCheck(a)),
       nameKey: rev + ':n' + a.id, durKey: rev + ':d' + a.id, calKey: rev + ':c' + a.id, predsKey: rev + ':p' + a.id,
       name: a.name, dur: a.dur, cal: a.cal, preds: a.preds,
-      sd: dateOfS(a.id), fd: dateOfF(a.id, p.activities.find(x => x.id === a.id) || { dur: 0 }),
+      sd: dateOfS(a.id, p.activities.find(x => x.id === a.id)), fd: dateOfF(a.id, p.activities.find(x => x.id === a.id) || { dur: 0 }),
       onName: e => this.setDraft(d => d.activities[i].name = e.target.value),
       onDur: e => this.setDraft(d => d.activities[i].dur = e.target.value),
       onCal: e => this.setDraft(d => d.activities[i].cal = e.target.value), calOpts: Object.entries(p.calendars).filter(([k]) => k !== 'wd5' && k !== 'all7').map(([k, c]) => ({ id: k, name: c.name || k })),
@@ -594,7 +594,7 @@ export default class App extends React.Component {
     })) : [];
     const dActsRo = !dEditable ? p.activities.slice(0, 130).map(a => ({
       id: a.id, name: a.name, dur: a.dur, cal: a.cal || p.defaultCal,
-      sd: dateOfS(a.id), fd: dateOfF(a.id, a), contractDate: a.contract ? (a.contractDate || '') : '',
+      sd: dateOfS(a.id, a), fd: dateOfF(a.id, a), contractDate: a.contract ? (a.contractDate || '') : '',
       crashCut: a.crash ? a.crash.maxCut : '', crashCost: a.crash ? a.crash.costPerDay : '',
       preds: a.preds.map(x => x.id).join(','), req: Object.entries(a.req || {}).map(([k, v]) => v + '×' + k).join(' ') || '—',
     })) : [];

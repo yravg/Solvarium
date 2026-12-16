@@ -13,6 +13,7 @@ import { download } from '../../../analysis/quality/xlsx.js';
 import { tr } from '../../../i18n/index.js';
 import { Select } from '../../../design/ui';
 import { keyActivate } from '../../../util/keyActivate.js';
+import { fileStem } from '../../../util/fileStem.js';
 
 // Assurance · Benchmark (Benchmark.dc.html, F33): position this revision against the local library's quartiles.
 const RCOLS = '200px 64px minmax(0, 1fr) 150px 120px';
@@ -151,7 +152,7 @@ export default function Benchmark({ ctx, compact }) {
       setAndSave([...lib, ...add]); ctx.toast(tr('quality.library_imported', { n: add.length }));
     }).catch(err => ctx.toast(tr('quality.import_refused', { message: err.message })));
   };
-  const md = () => { if (demo) return ctx.toast(tr('quality.demo_project_export_the_benchmark_from')); download('benchmark-' + (ctx.meta.name || 'project').replace(/\W+/g, '-') + '.md', benchMarkdown(pos, nar, { rev: ctx.meta.rev, name: ctx.meta.name, set: setName }), 'text/markdown'); };
+  const md = () => { if (demo) return ctx.toast(tr('quality.demo_project_export_the_benchmark_from')); download('benchmark-' + fileStem(ctx.meta.name) + '.md', benchMarkdown(pos, nar, { rev: ctx.meta.rev, name: ctx.meta.name, set: setName }), 'text/markdown'); };
   const shown = more ? lib : lib.slice(0, 8);
   const hiddenInSet = lib.slice(8).filter(e => inSet(e, filter)).length;
   const thin = set.length < THIN;

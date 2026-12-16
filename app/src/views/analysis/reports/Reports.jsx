@@ -22,6 +22,7 @@ import { resolveTemplate, templateStore, templateOf, GENERIC_TEMPLATE } from '..
 import { auditReport } from '../../../analysis/reports/audit.js';
 import { fmtLd } from '../../../analysis/reports/ldShare.js';
 import { tr } from '../../../i18n/index.js';
+import { fileStem } from '../../../util/fileStem.js';
 
 // Reports · Reports (Reports.dc.html, F37–F39): report pack, draft narrative, activity trace, agent.
 const DEMO_NAR = {
@@ -179,7 +180,7 @@ function PackPanel({ ctx, R }) {
     }
     const newest = (kind) => { try { return ctx.store.api.loadRecords(R.cid, kind).sort((x, y) => String(x.at).localeCompare(String(y.at))).pop() || null; } catch { return null; } };
     return { project: ctx.project, meta: R.meta, F: R.F, sim: R.sim, nar: draftNar(b, R), rows: R.rows, st, recipient: b.recipient, logo: b.logo, layout: L, template: b.cover === false ? null : tpl, register: R.register, thresholds: R.thresholds,
-      base: (ctx.meta.name || 'project').replace(/\W+/g, '-') + '-' + String(ctx.meta.rev).replace(/\W+/g, ''),
+      base: fileStem(ctx.meta.name) + '-' + String(ctx.meta.rev).replace(/\W+/g, ''),
       block: (ids) => sourceBlock({ projectCode: R.row && R.row.code, meta: R.meta, parity: ctx.parity, activityIds: ids }),
       ldDrafts: draftsOf(ctx), halfStep: R.cid ? newest(HALFSTEP_KIND) : null, tia: R.cid ? newest('tia-analysis') : null, windows: wins,
       eot: R.cid ? (() => { try { return readRegister(ctx.store.api, R.cid); } catch { return null; } })() : null };

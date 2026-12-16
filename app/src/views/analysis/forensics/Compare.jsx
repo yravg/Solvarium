@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import './forensics.css';
 import { useRevisions, useOtherProject } from './useRevisions.js';
+import { defaultPair } from '../../../analysis/forensics/revisions.js';
+import { baselineOf } from '../../../workspace/logic/versions.js';
 import { CATS, CAT_LABEL, CHIPS, FIELDS, MIP_DIFF, chipOf, defaultFieldSettings, diffRevisions, registerRows, registerHtml, changeListMd, changeListCsv } from '../../../analysis/forensics/diff.js';
 import { printHtml } from '../../../analysis/forensics/print.js';
 import { milestoneGrid, finishMovements, snapshotMatrix, SNAP_FIELDS, gridRows, movementRows, matrixRows, historyMd } from '../../../analysis/forensics/history.js';
@@ -11,7 +13,7 @@ import { getLocale, tr } from '../../../i18n/index.js';
 import { diffReport } from '../../../analysis/forensics/diffReport.js';
 import { DiffReportPanel } from './DiffReportPanel.jsx';
 import { Field, FilterChips, Select, StatusPill, Table, Th } from '../../../design/ui';
-import { createStore } from '../../../projects/store.js';
+import { appStore } from '../../../projects/appStore.js';
 
 export const UNITS = ['d', 'h:mm', 'h:mm:ss'];
 export function UnitSeg({ unit, set }) {
@@ -89,7 +91,7 @@ export default function Compare({ ctx }) {
   const [draft, setDraft] = useState(null);
   const [stored, setStored] = useState(null); // { key, diff } from store.compareVersions for two saved versions
   const n = revs.length;
-  const pair = sel || [Math.max(0, n - 2), n - 1];
+  const pair = sel || defaultPair(revs, baselineOf(ctx.project));
   const dr = draft || pair;
   useEffect(() => { setReport(null); }, [pair[0], pair[1], settings, files, pid, ctx.isDemo]);
   // a saved version has a cutoff id and is not the working state standing in for the open version
@@ -97,7 +99,7 @@ export default function Compare({ ctx }) {
   const runCompare = async () => {
     const A = revs[draft[0]], B = revs[draft[1]];
     if (saved(A) && saved(B)) {
-      const r = await createStore({ E: ctx.E, fetchText: async () => '' }).compareVersions(A.cid, B.cid, settings);
+      const r = await appStore(ctx.E).compareVersions(A.cid, B.cid, settings);
       if (r && r.diff) setStored({ key: pairKey(A, B, settings), diff: r.diff });
     }
     setSel(draft); setDraft(null);
