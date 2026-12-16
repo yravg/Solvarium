@@ -57,7 +57,7 @@ export function contentSecurityPolicy(extraHashes = process.env.SCHEDMATE_CSP_SC
   const hashes = [VIEWER_SCRIPT_HASH, ...String(extraHashes).split(/\s+/).filter(h => /^'?sha(256|384|512)-[A-Za-z0-9+/=]+'?$/.test(h)).map(h => (h.startsWith("'") ? h : "'" + h + "'"))];
   return [
     "default-src 'self'",
-    "script-src 'self' " + hashes.join(' '),
+    "script-src 'self' 'wasm-unsafe-eval' " + hashes.join(' '),
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' data: https://fonts.gstatic.com",
     "img-src 'self' data: blob:",
@@ -81,7 +81,7 @@ export const FRAME_PAGE_CSP = "default-src 'none'; script-src 'unsafe-inline' bl
 export const GRIDCRAFT_CSP = "default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; form-action 'none'; base-uri 'self'; frame-ancestors 'self'";
 export const SKILL_WORKER_CSP = "default-src 'none'; script-src 'self' 'unsafe-eval'; connect-src 'none'";
 // IFC / BIM 3D (owner 2026-11-04: engine in a worker): the CadCraft IFC engine compiles wasm, so it runs in its own module worker
-// (app/src/bim/ifc.worker.js) with this policy; the app page keeps no 'wasm-unsafe-eval'. Scripts and the wasm come from this origin only.
+// (app/src/bim/ifc.worker.js) with this policy; scripts and the wasm come from this origin only.
 export const IFC_WORKER_CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'self' blob:";
 // OCR-01: the tesseract.js worker (app/public/ocr/worker.min.js, self-hosted by app/scripts/ocr-assets.mjs) compiles wasm; like the IFC
 // worker it gets its own policy, and its core and language data come from this origin only.
