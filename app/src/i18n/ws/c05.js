@@ -277,7 +277,7 @@ const P = {
   'ws.f17.plan_unlev': ['Unleveled', 'Belum diratakan'],
   'ws.f17.plan_lev': ['Levelled plan', 'Rencana diratakan'],
   'ws.f17.sub_resources': ['Resources', 'Sumber daya'],
-  'ws.f17.sub_multi': ['Multi-resources', 'Multi-sumber daya'],
+  'ws.f17.sub_multi': ['Multi-resources (crews)', 'Multi-sumber daya (kru)'],
   'ws.f17.sub_skills': ['Skills', 'Keahlian'],
   'ws.f17.sub_centres': ['Centres', 'Pusat'],
   'ws.f17.sub_periods': ['Periods', 'Periode'],

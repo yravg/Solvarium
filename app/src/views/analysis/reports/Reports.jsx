@@ -251,6 +251,11 @@ function PackPanel({ ctx, R }) {
         <div role="radiogroup" aria-label={tr('reports.report_pack')}>
           {PACKS.map(p => {
             const on = p.key === pick, missing = needOf(p.key, R);
+            const act = !missing ? null
+              : !R.F ? { id: 'data', label: tr('reports.open_data'), fn: () => ctx.go('data') }
+              : p.key === 'risk' ? { id: 'risk', label: tr('reports.open_risk'), fn: () => ctx.go('risk') }
+              : p.key === 'forensic' ? { id: 'forensic', label: tr('reports.open_versions'), fn: () => ctx.go('projects') }
+              : null;
             return (
               <label key={p.key} data-testid={'pack-' + p.key} className={'rp-pack' + (on ? ' on' : '')}>
                 <input type="radio" name={group} aria-label={p.name} checked={on} onChange={() => set({ pack: p.key })} onKeyDown={e => e.key === 'Enter' && set({ pack: p.key })} />
@@ -258,7 +263,12 @@ function PackPanel({ ctx, R }) {
                 <span className="rp-small">{p.fmt}</span>
                 <input type="checkbox" data-testid={'pack-tick-' + p.key} aria-label={tr('reports.include_in_pack', { name: p.name })} checked={sel.includes(p.key)} onChange={e => set({ packSel: e.target.checked ? [...sel, p.key] : sel.filter(k => k !== p.key) })} />
                 <span className="rp-small rp-span">{p.desc}</span>
-                {missing ? <span className="rp-small rp-span rp-bad" data-testid={'pack-need-' + p.key}>{missing}</span> : null}
+                {missing ? (
+                  <span className="rp-small rp-span rp-bad" data-testid={'pack-need-' + p.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <span>{missing}</span>
+                    {act ? <button type="button" className="btn ghost sm" data-testid={'pack-action-' + act.id} onClick={e => { e.preventDefault(); e.stopPropagation(); act.fn(); }}>{act.label}</button> : null}
+                  </span>
+                ) : null}
               </label>
             );
           })}
