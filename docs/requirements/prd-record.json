@@ -193,6 +193,9 @@
     "RPT": {
       "prd": "docs/requirements/planlabai.prd.md"
     },
+    "RSF": {
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
     "RSK": {
       "prd": "docs/requirements/planlabai.prd.md"
     },
@@ -8977,6 +8980,230 @@
       "title": "Decision tracker: pending decisions with first-visible, informed and approved dates, age and an estimated cost of waiting.",
       "status": "done",
       "prd": "docs/requirements/planlabai.prd.md"
+    },
+    {
+      "id": "RSF-01",
+      "area": "RSF",
+      "title": "Export RELEASES from app/src/workspace/logic/whatsNew.js to engine-rs/crates/solvarium-server/data/releases.json via app/scripts/gen-server-rs-data.mjs with --c",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
+    {
+      "id": "RSF-02",
+      "area": "RSF",
+      "title": "Port POST /api/community/sync and POST /api/community/release-notes/sync in solvarium-server so NODE_ROUTES reaches 228/228 ported (0 None).",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
+    {
+      "id": "RSF-03",
+      "area": "RSF",
+      "title": "Pass strict SQLite side-by-side parity gate covering all 228 routes including community sync scenarios.",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
+    {
+      "id": "RSF-04",
+      "area": "RSF",
+      "title": "Re-verify PostgreSQL backend parity (db.rs, .pg.sql twins, advisory lock) against PostgreSQL 16 matching VPS.",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
+    {
+      "id": "RSF-05",
+      "area": "RSF",
+      "title": "Re-verify Rust MCP & HTTP Bridge binary (solvarium-bridge) parity with Node server/bridge.",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
+    {
+      "id": "RSF-06",
+      "area": "RSF",
+      "title": "Expose parse_xer_tables and serialize_xer_tables from solvarium-xer through solvarium-wasm and engineApi.js for app/src/io/xer.js and xerExport.js.",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
+    {
+      "id": "RSF-07",
+      "area": "RSF",
+      "title": "Expose solve_airl, make_order, compute_costs, and compute_drag_table through solvarium-wasm and engineApi.js, removing JS airl replay inside wasmOptimizer.",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
+    {
+      "id": "RSF-08",
+      "area": "RSF",
+      "title": "Expose standalone 21-point spread_resource_curves and period bucketing from solvarium-p6-cpm through solvarium-wasm for F210, P6BP Usage Profile/Spreadsheets, a",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
+    {
+      "id": "RSF-09",
+      "area": "RSF",
+      "title": "Port DCMA-14 Check Schedule (app/src/analysis/quality/schedule.js) to Rust + golden file + solvarium-wasm with engineApi JS fallback.",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
+    {
+      "id": "RSF-10",
+      "area": "RSF",
+      "title": "Fold pure Baseline Comparison & Schedule Diff (app/src/analysis/baselines/baselines.js & variance diff) into existing solvarium-p6-cpm + golden file + solvarium",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
+    {
+      "id": "RSF-11",
+      "area": "RSF",
+      "title": "Fold Global Change If All/Any -> Then/Else AST evaluator and dry-run patch generator (app/src/analysis/globalChange/globalChange.js) into existing solvarium-p6-",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
+    {
+      "id": "RSF-12",
+      "area": "RSF",
+      "title": "Wire solvarium-field (util, downtime, gates, ocr) and remaining 11 solvarium-xlg families (cd, contract, rates, rules, rules_apply, std_, hlv_, plv_, book, vess",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
+    {
+      "id": "RSF-13",
+      "area": "RSF",
+      "title": "Upgrade engineJob.js / engineJob.worker.js into a dedicated WASM Web Worker executing heavy scheduling, leveling, XER parsing, DCMA-14, Baseline Diff, Global Ch",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
+    {
+      "id": "RSF-14",
+      "area": "RSF",
+      "title": "Support job cancellation (AbortController / worker cancel token) and throttled progress callbacks (~50 ms) in the WASM Web Worker.",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
+    {
+      "id": "RSF-15",
+      "area": "RSF",
+      "title": "Preserve ?engine=js URL param, localStorage['airl.engine'] = 'js', and automatic JS fallback on refusal, missing .wasm, or non-Worker environments.",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
+    {
+      "id": "RSF-16",
+      "area": "RSF",
+      "title": "Keep test:engine-rs (gen-engine-golden --check, cargo fmt, clippy -D warnings, cargo test, cargo doc -D warnings) and test:engine-wasm 100% green on Node 24.",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
+    {
+      "id": "RSF-17",
+      "area": "RSF",
+      "title": "Add static app/dist file serving (SCHEDMATE_DIST_DIR / --dist) with .br / .gz precompressed negotiation, on-the-fly gzip fallback, Vary: Accept-Encoding, immuta",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
+    {
+      "id": "RSF-18",
+      "area": "RSF",
+      "title": "Port exact security headers and per-path Content-Security-Policy (contentSecurityPolicy() with VIEWER_SCRIPT_HASH and 'wasm-unsafe-eval' for WASM engine/workers",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
+    {
+      "id": "RSF-19",
+      "area": "RSF",
+      "title": "Port local planner endpoints (model-setup, storage-targets, web-viewer, /view/, library.json folder library /api/library/) with modelSetupWriteAllowed auth rule",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
+    {
+      "id": "RSF-20",
+      "area": "RSF",
+      "title": "Add desktop sidecar mode (SOLVARIUM_DESKTOP_SIDECAR=1): loopback-only bind guard (127.0.0.1/::1), DNS-rebinding Host check, 0o077 data-dir file permissions, and",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
+    {
+      "id": "RSF-21",
+      "area": "RSF",
+      "title": "Port /api/desktop/update signed updater (release feed validation, semver comparison, Ed25519 signature check via ed25519-dalek, SHA-256 + size verification, exi",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
+    {
+      "id": "RSF-22",
+      "area": "RSF",
+      "title": "Replace the ~88 MB Node 24 SEA sidecar (sidecar/build.mjs) with the native Rust solvarium-server binary in solvarium-desktop and .github/workflows/desktop.yml.",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
+    {
+      "id": "RSF-23",
+      "area": "RSF",
+      "title": "Update deploy/Dockerfile runtime stage to run the native Rust solvarium-server binary (serving app/dist + /api/) while retaining server/ and deploy/serve.mjs in",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
+    {
+      "id": "RSF-24",
+      "area": "RSF",
+      "title": "Obtain explicit owner approval and switch Tailscale desk (https://solvarium.tail314bf8.ts.net/) and VPS (https://solvarium.yraveragehub.io) to the unified Rust ",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
+    {
+      "id": "RSF-25",
+      "area": "RSF",
+      "title": "Verify in Playwright on the live desk that default flows execute in Rust WASM (engineApi.lastEngine === 'wasm') across P6 CPM (F9), Leveling, XER round-trip, DC",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
+    {
+      "id": "RSF-26",
+      "area": "RSF",
+      "title": "Prove zero UI/UX visual, layout, or numeric drift by comparing live rendered rows, Gantt bars, KPIs, and floats between default (?engine=wasm) and oracle (?engi",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
+    {
+      "id": "RSF-27",
+      "area": "RSF",
+      "title": "Assert 0 console errors, 0 pageerror, and 0 CSP violations across Home, Work Area, P6 Mode (F110, F209, F210, F211, P6BP), and Community/Admin screens on the li",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
+    {
+      "id": "RSF-28",
+      "area": "RSF",
+      "title": "Document and verify the one-command rollback back to Node server/ + deploy/serve.mjs for one full release cycle before any Node server code removal.",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
+    {
+      "id": "RSF-29",
+      "area": "RSF",
+      "title": "Revamp and upgrade existing solvarium-sprj in place to full OpenXER-grade lossless Spider Project .sprj parser/writer (all schedule tables, calendars/exceptions",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
+    {
+      "id": "RSF-30",
+      "area": "RSF",
+      "title": "Upgrade existing solvarium-xer in place with lossless Microsoft Project (.xml / .mspdi + .mpp bridge/metadata) and P6 XML (APIBusinessObjects) interchange prese",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
+    {
+      "id": "RSF-31",
+      "area": "RSF",
+      "title": "Expose structured validation & repair diagnostics across .sprj, .xer, P6 XML, and MSPDI/MSP parsers through solvarium-wasm (warnings, orphan links, invalid date",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
+    },
+    {
+      "id": "RSF-32",
+      "area": "RSF",
+      "title": "Enforce the In-Place Upgrade invariant: fold all new parser, analysis, and server features into the existing 18 crates (engine-rs/crates/) without introducing r",
+      "status": "planned",
+      "prd": "docs/requirements/full-rust-runtime.prd.md"
     },
     {
       "id": "RSK-001",
