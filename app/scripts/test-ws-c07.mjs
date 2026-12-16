@@ -904,7 +904,7 @@ await t('F12 activity iCalendar and interactive HTML page: opt-in, deterministic
   ok(ev && ev.includes('DTSTART:' + d(day0 + c.cpm.ES.A4 * 86400000)) && ev.includes('DTEND:' + d(day0 + c.cpm.EF.A4 * 86400000)), 'A4 starts and ends on its CPM days');
   const win = buildExport(c, 'ics', { scope: 'activities', from: '2024-07-15', to: '2024-07-15' });
   ok(win.events < a.events && win.events > 0, 'from / to keep only the activities that touch the window');
-  eq(buildExport(c, 'ics', { resources: ['EXC'], from: '2024-07-15', to: '2024-07-19', zip: false }).text.includes('PRODID:-//SchedMate//Resource working periods//EN'), true, 'scope resources (default) is the old file');
+  eq(buildExport(c, 'ics', { resources: ['EXC'], from: '2024-07-15', to: '2024-07-19', zip: false }).text.includes('PRODID:-//Solvarium//Resource working periods//EN'), true, 'scope resources (default) is the old file');
   ok(exportReport(c, 'ics', { scope: 'activities' }).ok, 'the report accepts the activity scope without resources');
   // Spider source: the minute dates of the Spider view
   const spj = build({ acts: [act('A', 8)], over: { resources: [{ Code: 'R2', Name: 'Crew 2', Number: '1', Calen: 'CAL' }], assigns: [{ OperCode: 'A', ResCode: 'R2', Number: '1', Load: '100' }] } });

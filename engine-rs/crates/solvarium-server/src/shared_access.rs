@@ -80,7 +80,7 @@ pub(crate) fn server_passcode() -> Result<String, Fail> {
         .ok_or_else(|| Fail::Internal("no random source for a passcode".into()))
 }
 
-/// The narrow exception to the password rule: only a passcode this server made ([`server_passcode`]) may be set without
+/// The narrow exception to the password rule: only a passcode this server made (`server_passcode`) may be set without
 /// passing `auth::password_error`; a client never sends one in (no route takes a typed passcode).
 pub fn server_passcode_ok(made_here: bool, s: &str) -> bool {
     made_here && is_passcode_shape(s)

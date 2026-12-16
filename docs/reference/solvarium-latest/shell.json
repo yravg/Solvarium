@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-28",
+  "generated": "2026-12-13",
   "source": {
     "note": "Built from app/src/workspace/logic/{headerNav,menuBar,ribbon,panels,rail,dock,themes}.js, registry, features.json, surface.json, and feature descriptor hotkeys. Live screenshots belong in docs/reference/solvarium-latest/.",
     "modules": [
@@ -2742,7 +2742,7 @@
             "reason": "ws.shell.not_available",
             "on": false,
             "sep": false,
-            "badge": "424",
+            "badge": "ws.bar.new",
             "note": null,
             "hd": null,
             "special": null,
@@ -9636,7 +9636,7 @@
                     "reason": "ws.shell.not_available",
                     "on": false,
                     "sep": false,
-                    "badge": "424",
+                    "badge": "ws.bar.new",
                     "note": null,
                     "hd": null,
                     "special": null,
@@ -10540,7 +10540,7 @@
             "items": [
               {
                 "key": "new:1",
-                "label": "ws.wn.d_1 (4)",
+                "label": "ws.wn.d_1 (0)",
                 "tip": "ws.wn.d_tip",
                 "hint": null,
                 "act": {
@@ -10566,7 +10566,7 @@
               },
               {
                 "key": "new:3",
-                "label": "ws.wn.d_n (4)",
+                "label": "ws.wn.d_n (0)",
                 "tip": "ws.wn.d_tip",
                 "hint": null,
                 "act": {
@@ -10592,7 +10592,7 @@
               },
               {
                 "key": "new:5",
-                "label": "ws.wn.d_n (4)",
+                "label": "ws.wn.d_n (0)",
                 "tip": "ws.wn.d_tip",
                 "hint": null,
                 "act": {
@@ -10618,7 +10618,7 @@
               },
               {
                 "key": "new:7",
-                "label": "ws.wn.d_n (15)",
+                "label": "ws.wn.d_n (0)",
                 "tip": "ws.wn.d_tip",
                 "hint": null,
                 "act": {
@@ -10644,7 +10644,7 @@
               },
               {
                 "key": "new:null",
-                "label": "ws.wn.d_all (424)",
+                "label": "ws.wn.d_all (0)",
                 "tip": "ws.wn.d_tip",
                 "hint": null,
                 "act": {
@@ -10692,164 +10692,7 @@
                 "hd": null,
                 "special": null,
                 "pressed": false,
-                "rows": [
-                  {
-                    "key": "wn:HOD-005",
-                    "label": "Home overview tabs",
-                    "tip": "Under the composer, Home now has four tabs: Recent schedules, Milestones and KPIs, Pending proposals (Accept or Review without leaving Home) and Demos and templates. The side menu hides itself while you chat and comes back after.",
-                    "hint": null,
-                    "act": {
-                      "do": "open",
-                      "id": "F102",
-                      "props": {
-                        "days": null,
-                        "play": "HOD-005"
-                      }
-                    },
-                    "testid": null,
-                    "icon": null,
-                    "disabled": false,
-                    "locked": null,
-                    "reason": null,
-                    "on": false,
-                    "sep": false,
-                    "badge": null,
-                    "note": null,
-                    "hd": null,
-                    "special": null,
-                    "pressed": false
-                  },
-                  {
-                    "key": "wn:HOD-010",
-                    "label": "Local CLIs, folders and solv.* tools on Home",
-                    "tip": "On this computer, the model list on Home shows your local CLIs (Claude Code, Codex, Gemini CLI, OpenCode) with their sign-in state. Folders grants folders to Skedy and the terminal, and the solv.* MCP chip shows the scheduling tools a local CLI can use and copies their config.",
-                    "hint": null,
-                    "act": {
-                      "do": "open",
-                      "id": "F102",
-                      "props": {
-                        "days": null,
-                        "play": "HOD-010"
-                      }
-                    },
-                    "testid": null,
-                    "icon": null,
-                    "disabled": false,
-                    "locked": null,
-                    "reason": null,
-                    "on": false,
-                    "sep": false,
-                    "badge": null,
-                    "note": null,
-                    "hd": null,
-                    "special": null,
-                    "pressed": false
-                  },
-                  {
-                    "key": "wn:HOD-021",
-                    "label": "Work area: Files, Web preview and +",
-                    "tip": "When you start a chat on a wide screen, the work area on the right opens Files: the folders you granted, filtered by kind, and a schedule goes to the import check. The + in the work area opens any screen by its F number, a Web preview or a new sheet.",
-                    "hint": null,
-                    "act": {
-                      "do": "open",
-                      "id": "F102",
-                      "props": {
-                        "days": null,
-                        "play": "HOD-021"
-                      }
-                    },
-                    "testid": null,
-                    "icon": null,
-                    "disabled": false,
-                    "locked": null,
-                    "reason": null,
-                    "on": false,
-                    "sep": false,
-                    "badge": null,
-                    "note": null,
-                    "hd": null,
-                    "special": null,
-                    "pressed": false
-                  },
-                  {
-                    "key": "wn:HOD-035",
-                    "label": "CLI Terminal on Home",
-                    "tip": "On this computer, Home has a Chat / CLI Terminal switch. The terminal runs Claude Code, Codex, Gemini CLI or OpenCode in a granted folder, with quick commands, several sessions, reconnect after a reload and Send to Chat, which drafts the output in the composer without sending it.",
-                    "hint": null,
-                    "act": {
-                      "do": "open",
-                      "id": "F102",
-                      "props": {
-                        "days": null,
-                        "play": "HOD-035"
-                      }
-                    },
-                    "testid": null,
-                    "icon": null,
-                    "disabled": false,
-                    "locked": null,
-                    "reason": null,
-                    "on": false,
-                    "sep": false,
-                    "badge": null,
-                    "note": null,
-                    "hd": null,
-                    "special": null,
-                    "pressed": false
-                  },
-                  {
-                    "key": "wn:G7-1",
-                    "label": "Optional rationale on Accept",
-                    "tip": "When you Accept an agent proposal you can type why. The reason is stored on the proposal, in the audit log and in the CSV export.",
-                    "hint": null,
-                    "act": {
-                      "do": "open",
-                      "id": "F102",
-                      "props": {
-                        "days": null,
-                        "play": "G7-1"
-                      }
-                    },
-                    "testid": null,
-                    "icon": null,
-                    "disabled": false,
-                    "locked": null,
-                    "reason": null,
-                    "on": false,
-                    "sep": false,
-                    "badge": null,
-                    "note": null,
-                    "hd": null,
-                    "special": null,
-                    "pressed": false
-                  },
-                  {
-                    "key": "wn:G8-1",
-                    "label": "Client review link with comments",
-                    "tip": "Publish > WEB mints a sign-in-free client link. Anyone with the link can open the schedule and leave comments without an account.",
-                    "hint": null,
-                    "act": {
-                      "do": "open",
-                      "id": "F102",
-                      "props": {
-                        "days": null,
-                        "play": "G8-1"
-                      }
-                    },
-                    "testid": null,
-                    "icon": null,
-                    "disabled": false,
-                    "locked": null,
-                    "reason": null,
-                    "on": false,
-                    "sep": false,
-                    "badge": null,
-                    "note": null,
-                    "hd": null,
-                    "special": null,
-                    "pressed": false
-                  }
-                ]
+                "rows": []
               },
               {
                 "key": "new:tree",
@@ -12459,13 +12302,13 @@
     }
   },
   "features": {
-    "total": 484,
+    "total": 486,
     "byKind": {
-      "window": 158,
+      "window": 160,
       "help-topic": 326
     },
     "byStatus": {
-      "partial": 272,
+      "partial": 274,
       "done": 192,
       "missing": 20
     },
@@ -12566,7 +12409,7 @@
         ]
       },
       "compare": {
-        "count": 27,
+        "count": 28,
         "ids": [
           "F06",
           "F07",
@@ -12594,7 +12437,8 @@
           "F151",
           "F152",
           "F153",
-          "F154"
+          "F154",
+          "F208"
         ]
       },
       "exchange": {
@@ -12660,7 +12504,7 @@
         ]
       },
       "help": {
-        "count": 14,
+        "count": 15,
         "ids": [
           "F08",
           "F102",
@@ -12675,7 +12519,8 @@
           "F175",
           "F176",
           "F177",
-          "F201"
+          "F201",
+          "F204"
         ]
       }
     },
@@ -37639,6 +37484,65 @@
         "reach": []
       },
       {
+        "id": "F204",
+        "kind": "window",
+        "title": "Feedback inbox",
+        "area": "workspace",
+        "category": "help",
+        "ribbonGroup": "learn",
+        "status": "partial",
+        "windowId": "F204",
+        "hotkey": null,
+        "dock": null,
+        "size": {
+          "w": 900,
+          "h": 620
+        },
+        "tests": [
+          "test:feedback-capture",
+          "test:feedback-server",
+          "test:fid-lock",
+          "test:server-rs"
+        ],
+        "code": [
+          "app/src/workspace/features/F204.js",
+          "app/src/workspace/windows/F204Window.jsx",
+          "app/src/workspace/shell/FeedbackButton.jsx",
+          "app/src/workspace/logic/feedbackCapture.js",
+          "app/src/i18n/ws/feedback.js",
+          "server/feedback.mjs",
+          "engine-rs/crates/solvarium-server/src/feedback.rs"
+        ],
+        "how": [
+          {
+            "via": "open",
+            "act": {
+              "do": "open",
+              "id": "F204"
+            }
+          },
+          {
+            "via": "rail",
+            "slot": "cat:help",
+            "note": "Left rail category flyout → feature"
+          },
+          {
+            "via": "ribbon",
+            "group": "learn",
+            "note": "Features submenu (feat) on that header group"
+          },
+          {
+            "via": "palette",
+            "note": "Command palette / Project window U01"
+          },
+          {
+            "via": "menu",
+            "note": "Classic menu bar when the feature is listed under Project/Gantt/Action/…"
+          }
+        ],
+        "reach": []
+      },
+      {
         "id": "F200",
         "kind": "window",
         "title": "Reviews and sign-off",
@@ -38423,6 +38327,67 @@
           }
         ],
         "reach": []
+      },
+      {
+        "id": "F208",
+        "kind": "window",
+        "title": "Now vs Levelled",
+        "area": "workspace",
+        "category": "compare",
+        "ribbonGroup": "report",
+        "status": "partial",
+        "windowId": "F208",
+        "hotkey": null,
+        "dock": null,
+        "size": {
+          "w": 980,
+          "h": 640
+        },
+        "tests": [
+          "test:simple-mode",
+          "test:simple-mode-ui",
+          "test:fid-lock",
+          "test:workspace"
+        ],
+        "code": [
+          "app/src/workspace/features/F208.js",
+          "app/src/workspace/windows/F208Window.jsx",
+          "app/src/views/simple/SimpleCompare.jsx",
+          "app/src/views/simple/e/SimpleReal.jsx",
+          "app/src/views/simple/e/realRun.js",
+          "app/src/state/simple.js",
+          "app/src/workspace/logic/simpleMode.js",
+          "app/src/workspace/shell/SimpleSwitch.jsx",
+          "app/src/i18n/ws/simple.js"
+        ],
+        "how": [
+          {
+            "via": "open",
+            "act": {
+              "do": "open",
+              "id": "F208"
+            }
+          },
+          {
+            "via": "rail",
+            "slot": "cat:compare",
+            "note": "Left rail category flyout → feature"
+          },
+          {
+            "via": "ribbon",
+            "group": "report",
+            "note": "Features submenu (feat) on that header group"
+          },
+          {
+            "via": "palette",
+            "note": "Command palette / Project window U01"
+          },
+          {
+            "via": "menu",
+            "note": "Classic menu bar when the feature is listed under Project/Gantt/Action/…"
+          }
+        ],
+        "reach": []
       }
     ]
   },
@@ -38584,7 +38549,10 @@
         "navV": 2,
         "max": null,
         "last": {},
-        "mode": "solvarium"
+        "mode": "solvarium",
+        "focus": false,
+        "simple": false,
+        "simpleSample": false
       },
       "densities": [
         "comfortable",
@@ -40523,7 +40491,7 @@
       "Navigation Favourite opens N<m> in ws-nav from any main — not a Favourite dock window. Solvarium has no Navigation Favourite.",
       "Right inspector stays selection chrome for the active main; independent of Favourite dock."
     ],
-    "featureCount": 484,
+    "featureCount": 486,
     "featureOpen": "{ do: \"open\", id: \"Fnn\" } — same act from rail, ribbon, menu, palette"
   },
   "howToCopy": [
