@@ -105,7 +105,7 @@ export const ganttViewActions = {
       const finishText = (this._finishKpi && this._finishKpi.value) || (sdv ? spFmt.date(sdv.run ? sdv.run.finish : sdv.a.finish) : md ? md.date(md.a.finish) : this.fmtDate(finishDayOf(dd.makespan)));
       // F06: a project without a Spider source can still show the Spider reserve columns the user chose (gantt.reserveCols), computed on the day grid schedule
       // GNT-017: a large schedule keeps one stub per activity and builds the full row when it is drawn (gtRowOf); the minute CPM of the reserve columns runs once a column is chosen
-      const lazy = view0 === 'act' && nAct > LAZY.rows;
+      const lazy = view0 === 'act' && nAct > Math.min(LAZY.rows, LAZY.view);
       const dgCan = !sdv && !p.spiderSource && view0 === 'act' && dd.kind === 'cpm' && !dd.crashed, dgLater = dgCan && lazy && !gs.reserveCols.length;
       const dgv = dgCan && !dgLater ? daygridAnalysis(p, st.startDate) : null, dgOk = !!(dgv && dgv.ok);
       const dgDrag = dgOk && gs.reserveCols.includes('drag') ? this.dgDragState(dgv.a) : null;
@@ -491,8 +491,8 @@ export const ganttViewActions = {
         return { S: gr.geo.bar.x, F: gr.geo.bar.x + gr.geo.bar.w, y: gr.top + 13, g: n.key };
       };
       const gtLinks = [];
-      const drv = gs.drivingBold && layersOn ? drivingLinkSet(p, bl) : null;
-      const lpath = gs.longestPath && layersOn ? longestPathLinks(p, bl) : null;
+      const drv = gs.drivingBold && layersOn ? this.memo('gtDrv', [p, bl], () => drivingLinkSet(p, bl)) : null;
+      const lpath = gs.longestPath && layersOn ? this.memo('gtLp', [p, bl], () => longestPathLinks(p, bl)) : null;
       const ties = has.ties; // GNT-020
       const lfSet = view === 'act' && layersOn && (gs.linkDrivingOnly || (gs.linkBeam && st.selection)) ? linkFilter(p, bl, { beamOf: gs.linkBeam ? st.selection : null, drivingOnly: gs.linkDrivingOnly }) : null;
       if (gtLinksOn && view === 'act') {
