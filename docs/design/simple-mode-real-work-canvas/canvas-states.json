@@ -1,0 +1,798 @@
+[
+  {
+    "board": "SMW-01-project-lifecycle.dc.html",
+    "hash": "40df1bd215f03190",
+    "screen": "S01",
+    "features": [
+      "SMW01",
+      "SMW02",
+      "SMW03",
+      "SMW04",
+      "SMW05",
+      "SMW06"
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Simple Mode (commit 3f2209ee1): click top-bar project chip.",
+        "data": "app/src/views/simple/e/SimpleReal.jsx -> before-simple-project-pop.png"
+      },
+      {
+        "state": "after",
+        "entry": "Simple Mode: click Project chip in top bar.",
+        "data": "sample-epci-ti.js -> SAMPLE_EPCI.demos"
+      },
+      {
+        "state": "importing",
+        "entry": "Simple Mode: drag a .xer or .xlsx file over the browser window.",
+        "data": "sample-epci-ti.js -> readSchedule.js parse summary"
+      },
+      {
+        "state": "snapshot",
+        "entry": "Simple Mode: click Snapshot or Baseline button in top bar.",
+        "data": "sample-epci-ti.js -> BL1 + 3 saved version snapshots"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Open in-place Project Switcher popover without leaving Simple Mode",
+        "feature": "SMW01"
+      },
+      {
+        "does": "Stay in Simple Mode workbench",
+        "feature": "SMW01"
+      },
+      {
+        "does": "Switch to Full Mode preserving active project and view (Ctrl+Shift+M)",
+        "feature": "SMW01"
+      },
+      {
+        "does": "Import .xer, .xml, .xlsx, or .csv schedule directly into Simple Mode",
+        "feature": "SMW03"
+      },
+      {
+        "does": "Create new blank or template project inside Simple Mode",
+        "feature": "SMW04"
+      },
+      {
+        "does": "Save a named version snapshot checkpoint",
+        "feature": "SMW04"
+      },
+      {
+        "does": "Set current schedule as Baseline or compare saved baselines",
+        "feature": "SMW05"
+      },
+      {
+        "does": "Undo last schedule change (Ctrl+Z, 4 steps)",
+        "feature": "SMW06"
+      },
+      {
+        "does": "Redo reverted schedule change (Ctrl+Y)",
+        "feature": "SMW06"
+      },
+      {
+        "does": "Load North Star Offshore EPCI &amp; T&amp;I directly inside Simple Mode",
+        "feature": "SMW02"
+      },
+      {
+        "does": "Load Riverside Depot Commercial Build directly inside Simple Mode",
+        "feature": "SMW02"
+      },
+      {
+        "does": "Load Refinery Unit-4 Turnaround directly inside Simple Mode",
+        "feature": "SMW02"
+      },
+      {
+        "does": "Load Riverside Depot (canvas sample) directly inside Simple Mode",
+        "feature": "SMW02"
+      },
+      {
+        "does": "Rename active project and persist to project store",
+        "feature": "SMW04"
+      },
+      {
+        "does": "Open Full Mode Projects gallery (preserved control)",
+        "feature": "SMW01"
+      },
+      {
+        "does": "Open OS file picker for .xer/.xml/.xlsx/.csv",
+        "feature": "SMW03"
+      },
+      {
+        "does": "Save current schedule dates and costs as new Baseline",
+        "feature": "SMW05"
+      },
+      {
+        "does": "Open in-place Project Switcher popover without leaving Simple Mode",
+        "feature": "SMW01"
+      },
+      {
+        "does": "Stay in Simple Mode workbench",
+        "feature": "SMW01"
+      },
+      {
+        "does": "Switch to Full Mode preserving active project and view (Ctrl+Shift+M)",
+        "feature": "SMW01"
+      },
+      {
+        "does": "Import .xer, .xml, .xlsx, or .csv schedule directly into Simple Mode",
+        "feature": "SMW03"
+      },
+      {
+        "does": "Create new blank or template project inside Simple Mode",
+        "feature": "SMW04"
+      },
+      {
+        "does": "Save a named version snapshot checkpoint",
+        "feature": "SMW04"
+      },
+      {
+        "does": "Set current schedule as Baseline or compare saved baselines",
+        "feature": "SMW05"
+      },
+      {
+        "does": "Undo last schedule change (Ctrl+Z, 4 steps)",
+        "feature": "SMW06"
+      },
+      {
+        "does": "Redo reverted schedule change (Ctrl+Y)",
+        "feature": "SMW06"
+      },
+      {
+        "does": "Open in-place Project Switcher popover without leaving Simple Mode",
+        "feature": "SMW01"
+      },
+      {
+        "does": "Stay in Simple Mode workbench",
+        "feature": "SMW01"
+      },
+      {
+        "does": "Switch to Full Mode preserving active project and view (Ctrl+Shift+M)",
+        "feature": "SMW01"
+      },
+      {
+        "does": "Import .xer, .xml, .xlsx, or .csv schedule directly into Simple Mode",
+        "feature": "SMW03"
+      },
+      {
+        "does": "Create new blank or template project inside Simple Mode",
+        "feature": "SMW04"
+      },
+      {
+        "does": "Save a named version snapshot checkpoint",
+        "feature": "SMW04"
+      },
+      {
+        "does": "Set current schedule as Baseline or compare saved baselines",
+        "feature": "SMW05"
+      },
+      {
+        "does": "Undo last schedule change (Ctrl+Z, 4 steps)",
+        "feature": "SMW06"
+      },
+      {
+        "does": "Redo reverted schedule change (Ctrl+Y)",
+        "feature": "SMW06"
+      },
+      {
+        "does": "Capture new immutable version snapshot of current schedule",
+        "feature": "SMW04"
+      },
+      {
+        "does": "Assign current schedule as active baseline",
+        "feature": "SMW05"
+      },
+      {
+        "does": "Clear baseline comparison overlay",
+        "feature": "SMW05"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "SMW-02-simple-gantt.dc.html",
+    "hash": "9fadd7b498bfb577",
+    "screen": "S02",
+    "features": [
+      "SMW07",
+      "SMW08",
+      "SMW09",
+      "SMW10",
+      "SMW11",
+      "SMW12"
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Simple Mode (commit 3f2209ee1): click Gantt tab.",
+        "data": "app/src/views/simple/e/SimpleSample.jsx -> before-simple-gantt.png"
+      },
+      {
+        "state": "after",
+        "entry": "Simple Mode: land on default active Gantt tab.",
+        "data": "sample-epci-ti.js -> SAMPLE_EPCI.activities"
+      },
+      {
+        "state": "filtered",
+        "entry": "Simple Gantt: click Critical (11) quick filter pill.",
+        "data": "sample-epci-ti.js -> critical subset"
+      },
+      {
+        "state": "theme_pop",
+        "entry": "Simple Gantt: click Style: Classic P6 button or right-click Gantt canvas.",
+        "data": "sample-epci-ti.js -> PR #56 Classic/Modern + 5 themes"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Active Simple Gantt workbench tab",
+        "feature": "SMW07"
+      },
+      {
+        "does": "Switch to Resources tab",
+        "feature": "SMW07"
+      },
+      {
+        "does": "Switch to Reports tab",
+        "feature": "SMW07"
+      },
+      {
+        "does": "Switch to DCMA-14 Checks tab",
+        "feature": "SMW07"
+      },
+      {
+        "does": "Switch to Pipeline tab",
+        "feature": "SMW07"
+      },
+      {
+        "does": "Open New Tab picker for Dashboard, Timeline, Data",
+        "feature": "SMW07"
+      },
+      {
+        "does": "Open current Gantt view in Full Mode",
+        "feature": "SMW12"
+      },
+      {
+        "does": "Insert new activity row",
+        "feature": "SMW07"
+      },
+      {
+        "does": "Insert 0-day milestone",
+        "feature": "SMW07"
+      },
+      {
+        "does": "Insert WBS summary band",
+        "feature": "SMW07"
+      },
+      {
+        "does": "Link selected rows (FS/SS/FF/SF)",
+        "feature": "SMW09"
+      },
+      {
+        "does": "Remove link between selected rows",
+        "feature": "SMW09"
+      },
+      {
+        "does": "Run Rust WASM P6 CPM schedule calculation (F9)",
+        "feature": "SMW11"
+      },
+      {
+        "does": "Toggle gold baseline variance bars",
+        "feature": "SMW11"
+      },
+      {
+        "does": "Toggle Progress Spotlight band",
+        "feature": "SMW11"
+      },
+      {
+        "does": "Open Classic P6 / Modern + 5-Theme & Layout switcher popover",
+        "feature": "SMW12"
+      },
+      {
+        "does": "Show all 48 activities",
+        "feature": "SMW10"
+      },
+      {
+        "does": "Filter to critical path activities only",
+        "feature": "SMW10"
+      },
+      {
+        "does": "Filter to resource-overloaded activities",
+        "feature": "SMW10"
+      },
+      {
+        "does": "Filter to activities delayed vs Baseline",
+        "feature": "SMW10"
+      },
+      {
+        "does": "Filter to next 2-week lookahead window",
+        "feature": "SMW10"
+      },
+      {
+        "does": "Filter to next 4-week lookahead window",
+        "feature": "SMW10"
+      },
+      {
+        "does": "Zoom timescale to Days",
+        "feature": "SMW10"
+      },
+      {
+        "does": "Zoom timescale to Weeks",
+        "feature": "SMW10"
+      },
+      {
+        "does": "Zoom timescale to Months",
+        "feature": "SMW10"
+      },
+      {
+        "does": "Fit entire project span",
+        "feature": "SMW10"
+      },
+      {
+        "does": "Clear active filter and show all activities",
+        "feature": "SMW10"
+      },
+      {
+        "does": "Recalculate CPM after edits",
+        "feature": "SMW11"
+      },
+      {
+        "does": "Toggle Visual Style & Theme Switcher",
+        "feature": "SMW12"
+      },
+      {
+        "does": "Apply Classic Primavera P6 table & bar skin",
+        "feature": "SMW12"
+      },
+      {
+        "does": "Apply Modern Solvarium B1 skin",
+        "feature": "SMW12"
+      },
+      {
+        "does": "Select P6 Default theme",
+        "feature": "SMW12"
+      },
+      {
+        "does": "Select Print High-Contrast theme",
+        "feature": "SMW12"
+      },
+      {
+        "does": "Select Ocean theme",
+        "feature": "SMW12"
+      },
+      {
+        "does": "Select Sand theme",
+        "feature": "SMW12"
+      },
+      {
+        "does": "Select Dark Slate theme",
+        "feature": "SMW12"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "SMW-03-resources-levelled.dc.html",
+    "hash": "a86328ef45cb35a1",
+    "screen": "S03",
+    "features": [
+      "SMW13",
+      "SMW14",
+      "SMW15",
+      "SMW16",
+      "SMW17",
+      "SMW18"
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Simple Mode (commit 3f2209ee1): click + New tab -> Resources says \"Full mode\".",
+        "data": "app/src/views/simple/e/gen/engine.js -> before-simple-newtab.png"
+      },
+      {
+        "state": "after",
+        "entry": "Simple Mode: click Resources tab.",
+        "data": "sample-epci-ti.js -> SAMPLE_EPCI.resources"
+      },
+      {
+        "state": "compare",
+        "entry": "Simple Resources: click Level Resources (WASM) button.",
+        "data": "sample-epci-ti.js -> Before 29-Dec-26 vs Levelled 08-Jan-27"
+      },
+      {
+        "state": "applied",
+        "entry": "Now <-> Levelled tab: click Apply Levelled.",
+        "data": "sample-epci-ti.js -> Levelled schedule applied with undo snapshot"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Switch to Gantt tab",
+        "feature": "SMW13"
+      },
+      {
+        "does": "Active native Resources tab",
+        "feature": "SMW13"
+      },
+      {
+        "does": "Switch to Reports tab",
+        "feature": "SMW13"
+      },
+      {
+        "does": "Switch to Checks tab",
+        "feature": "SMW13"
+      },
+      {
+        "does": "Run Rust WASM resource leveling on a copy and open Now vs Levelled",
+        "feature": "SMW16"
+      },
+      {
+        "does": "Open Resources view in Full Mode",
+        "feature": "SMW18"
+      },
+      {
+        "does": "Open quick resource assignment picker for selected activity",
+        "feature": "SMW15"
+      },
+      {
+        "does": "Switch to Gantt tab",
+        "feature": "SMW17"
+      },
+      {
+        "does": "Switch to Resources tab",
+        "feature": "SMW17"
+      },
+      {
+        "does": "Active inline Now vs Levelled diff tab",
+        "feature": "SMW17"
+      },
+      {
+        "does": "Open comparison in Full window F208",
+        "feature": "SMW18"
+      },
+      {
+        "does": "Discard levelled copy without changing schedule",
+        "feature": "SMW18"
+      },
+      {
+        "does": "Commit levelled dates with undo snapshot and switch to Gantt",
+        "feature": "SMW18"
+      },
+      {
+        "does": "Revert levelled dates back to pre-level snapshot",
+        "feature": "SMW18"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "SMW-04-reports-export.dc.html",
+    "hash": "b6cf32e8f6da08d2",
+    "screen": "S04",
+    "features": [
+      "SMW19",
+      "SMW20",
+      "SMW21",
+      "SMW22",
+      "SMW23",
+      "SMW24"
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Simple Mode (commit 3f2209ee1): click Progress report tab.",
+        "data": "app/src/workspace/logic/simpleData.js -> before-simple-report.png"
+      },
+      {
+        "state": "after",
+        "entry": "Simple Mode: click Reports tab.",
+        "data": "sample-epci-ti.js -> Executive Brief live preview"
+      },
+      {
+        "state": "lookahead",
+        "entry": "Simple Reports: select 2W/3W/4W Lookahead template.",
+        "data": "sample-epci-ti.js -> 21-day horizon from 15-Jun-26"
+      },
+      {
+        "state": "scurve",
+        "entry": "Simple Reports: select S-Curve & Variance template.",
+        "data": "sample-epci-ti.js -> BAC $14.8M, SPI 0.93, CPI 0.96"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Switch to Gantt tab",
+        "feature": "SMW19"
+      },
+      {
+        "does": "Switch to Resources tab",
+        "feature": "SMW19"
+      },
+      {
+        "does": "Active Reports Studio tab",
+        "feature": "SMW19"
+      },
+      {
+        "does": "Switch to Checks tab",
+        "feature": "SMW19"
+      },
+      {
+        "does": "Open Reports in Full Mode",
+        "feature": "SMW19"
+      },
+      {
+        "does": "Preview Executive Status Brief",
+        "feature": "SMW20"
+      },
+      {
+        "does": "Preview 2W/3W/4W Lookahead Report",
+        "feature": "SMW21"
+      },
+      {
+        "does": "Preview S-Curve & Baseline Variance workbook",
+        "feature": "SMW22"
+      },
+      {
+        "does": "Export Primavera P6 .xer file",
+        "feature": "SMW23"
+      },
+      {
+        "does": "Export Primavera P6 .xml file",
+        "feature": "SMW23"
+      },
+      {
+        "does": "Export Activities & Links .csv",
+        "feature": "SMW23"
+      },
+      {
+        "does": "Download self-contained Offline HTML package",
+        "feature": "SMW24"
+      },
+      {
+        "does": "Copy shareable link with HTTP fallback",
+        "feature": "SMW24"
+      },
+      {
+        "does": "Open print-ready Executive Status Brief PDF",
+        "feature": "SMW20"
+      },
+      {
+        "does": "Filter to 14-day lookahead",
+        "feature": "SMW21"
+      },
+      {
+        "does": "Filter to 21-day lookahead",
+        "feature": "SMW21"
+      },
+      {
+        "does": "Filter to 28-day lookahead",
+        "feature": "SMW21"
+      },
+      {
+        "does": "Download Lookahead as Excel .xlsx",
+        "feature": "SMW21"
+      },
+      {
+        "does": "Print Lookahead PDF",
+        "feature": "SMW21"
+      },
+      {
+        "does": "Export multi-sheet S-Curve and Baseline Variance .xlsx",
+        "feature": "SMW22"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "SMW-05-live-tabs.dc.html",
+    "hash": "9df4ef7321727061",
+    "screen": "S05",
+    "features": [
+      "SMW25",
+      "SMW26",
+      "SMW27",
+      "SMW28",
+      "SMW29",
+      "SMW30"
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Simple Mode (commit 3f2209ee1): click + New tab.",
+        "data": "app/src/views/simple/e/gen/engine.js -> before-simple-newtab.png"
+      },
+      {
+        "state": "after",
+        "entry": "Simple Mode: click Checks tab (or open Checks from + New tab).",
+        "data": "sample-epci-ti.js -> SAMPLE_EPCI.dcma"
+      },
+      {
+        "state": "dashboard",
+        "entry": "Simple Mode: click Dashboard tab.",
+        "data": "sample-epci-ti.js -> live EV & float KPIs"
+      },
+      {
+        "state": "timeline_data",
+        "entry": "Simple Mode: open Timeline or Data from + New tab.",
+        "data": "sample-epci-ti.js -> phases + editable activity grid"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Pinned Gantt tab",
+        "feature": "SMW30"
+      },
+      {
+        "does": "Native Resources tab",
+        "feature": "SMW25"
+      },
+      {
+        "does": "Active DCMA-14 Checks tab",
+        "feature": "SMW26"
+      },
+      {
+        "does": "Native KPI Dashboard tab",
+        "feature": "SMW27"
+      },
+      {
+        "does": "Native Timeline tab",
+        "feature": "SMW28"
+      },
+      {
+        "does": "Native Data grid tab",
+        "feature": "SMW29"
+      },
+      {
+        "does": "Open New Tab picker",
+        "feature": "SMW25"
+      },
+      {
+        "does": "Re-run DCMA-14 health checks on current schedule",
+        "feature": "SMW26"
+      },
+      {
+        "does": "Focus 2 offending activities in Simple Gantt",
+        "feature": "SMW26"
+      },
+      {
+        "does": "Focus 4 offending activities in Simple Gantt",
+        "feature": "SMW26"
+      },
+      {
+        "does": "Focus 3 offending activities in Simple Gantt",
+        "feature": "SMW26"
+      },
+      {
+        "does": "Focus 1 offending activities in Simple Gantt",
+        "feature": "SMW26"
+      },
+      {
+        "does": "Focus 5 offending activities in Simple Gantt",
+        "feature": "SMW26"
+      },
+      {
+        "does": "Focus 11 offending activities in Simple Gantt",
+        "feature": "SMW26"
+      },
+      {
+        "does": "Toggle WBS phase visibility on Timeline",
+        "feature": "SMW28"
+      },
+      {
+        "does": "Show Activities table",
+        "feature": "SMW29"
+      },
+      {
+        "does": "Show Relationships table",
+        "feature": "SMW29"
+      },
+      {
+        "does": "Show Resources table",
+        "feature": "SMW29"
+      },
+      {
+        "does": "Show Calendars table",
+        "feature": "SMW29"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "SMW-06-skedy-playbooks.dc.html",
+    "hash": "f12d3a775490f815",
+    "screen": "S06",
+    "features": [
+      "SMW31",
+      "SMW32",
+      "SMW33",
+      "SMW34",
+      "SMW35",
+      "SMW36"
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Simple Mode (commit 3f2209ee1): default landing view with fixed 360px chat.",
+        "data": "app/src/views/simple/e/SimpleReal.jsx -> before-simple-home.png"
+      },
+      {
+        "state": "after",
+        "entry": "Simple Mode: click What-If Delay / TIA playbook in Skedy left pane.",
+        "data": "sample-epci-ti.js -> SAMPLE_EPCI.playbooks + Proposal card"
+      },
+      {
+        "state": "collapsed",
+        "entry": "Simple Mode: click « collapse button in Skedy chat header.",
+        "data": "sample-epci-ti.js -> 36px collapsed rail + full-width workspace"
+      },
+      {
+        "state": "offline",
+        "entry": "Simple Mode (no API keys / offline): click Weekly Status Brief playbook.",
+        "data": "sample-epci-ti.js -> simplePlaybooks.js deterministic output"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Collapse left chat pane for full-width client demo",
+        "feature": "SMW34"
+      },
+      {
+        "does": "Scan dangling activities &amp; excessive lags",
+        "feature": "SMW31"
+      },
+      {
+        "does": "Run WASM leveling &amp; preview Now &lt;-&gt; Levelled",
+        "feature": "SMW31"
+      },
+      {
+        "does": "Roll status to 15-Jun-26 Data Date",
+        "feature": "SMW31"
+      },
+      {
+        "does": "Test 10d weather/delivery slip impact",
+        "feature": "SMW31"
+      },
+      {
+        "does": "Generate boss-ready executive summary",
+        "feature": "SMW31"
+      },
+      {
+        "does": "Compare current critical path vs Baseline",
+        "feature": "SMW31"
+      },
+      {
+        "does": "Open inline Now vs Levelled diff tab",
+        "feature": "SMW32"
+      },
+      {
+        "does": "Apply proposed levelling with undo snapshot",
+        "feature": "SMW32"
+      },
+      {
+        "does": "Undo applied proposal",
+        "feature": "SMW32"
+      },
+      {
+        "does": "Open References drawer for WELD-CRW overloads",
+        "feature": "SMW35"
+      },
+      {
+        "does": "Pause Skedy execution and take manual control",
+        "feature": "SMW35"
+      },
+      {
+        "does": "Submit message to Skedy",
+        "feature": "SMW33"
+      },
+      {
+        "does": "Switch to Full Mode preserving exact project, selection, undo stack, and Skedy thread",
+        "feature": "SMW36"
+      },
+      {
+        "does": "Expand Skedy chat pane",
+        "feature": "SMW34"
+      }
+    ],
+    "later": []
+  }
+]
