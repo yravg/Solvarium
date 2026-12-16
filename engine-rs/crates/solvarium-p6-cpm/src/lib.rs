@@ -1,10 +1,17 @@
 //! Minute-level P6 work calendars, full CPM solver, and multiple float paths.
 
+pub mod analysis;
 pub mod calendar;
 pub mod cpm;
 pub mod float_paths;
 pub mod level;
 pub mod model;
+
+pub use analysis::{
+    BaselineDiffOpts, BaselineDiffResult, BaselineSnapAct, GcEvalInput, GcEvalResult,
+    curve_weights, evaluate_global_change, preview_update_baseline, prorate_curve_21,
+    resolve_relative_day, spread_resource_curve,
+};
 
 pub use calendar::{DAY_MS, DEFAULT_UNIT_MS, MIN_MS, Shift, WorkCalendar};
 pub use cpm::{solve_p6_cpm, solve_p6_input};
