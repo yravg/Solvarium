@@ -92,39 +92,38 @@ HEALTHCHECK --interval=15s --timeout=3s --start-period=10s --retries=3 \
 # PostgreSQL when DATABASE_URL is set (docker-compose.postgres.yml), else SQLite in the /data volume
 CMD ["node", "server/index.mjs", "/data/accounts.db"]
 
+# ---------------------------------------------------------------- server
+# RSF-23: native Rust static + local-planner server binary (replaces Node runtime in the final `run` stage).
+FROM rust:1.99.1-slim-bookworm AS server
+WORKDIR /src
+COPY engine-rs/ ./engine-rs/
+RUN cargo build --locked --manifest-path engine-rs/Cargo.toml -p solvarium-server --release --bin solvarium-server
+
 # ---------------------------------------------------------------- run
-FROM ${NODE_IMAGE} AS run
+FROM debian:bookworm-slim AS run
 ARG COMMIT=
 ARG BUILD_DATE=
 LABEL org.opencontainers.image.title="Solvarium" \
       org.opencontainers.image.revision="${COMMIT}" \
       org.opencontainers.image.created="${BUILD_DATE}"
-ENV NODE_ENV=production \
-    HOST=0.0.0.0 \
+ENV HOST=0.0.0.0 \
     SCHEDMATE_DIRECT_PRIVATE=1 \
     PORT=33033 \
-    SCHEDMATE_APP_DIR=/app \
+    SCHEDMATE_DIST_DIR=/app/dist \
     SCHEDMATE_DATA_DIR=/data \
     SCHEDMATE_COMMIT=${COMMIT}
 
 WORKDIR /app
+COPY --from=server /src/engine-rs/target/release/solvarium-server /usr/local/bin/solvarium-server
 COPY --from=build /src/app/dist ./dist
-COPY --from=build /src/app/src ./src
-COPY --from=build /src/app/vendor ./vendor
-COPY --from=build /src/app/package.json /src/app/modelsetup.mjs /src/app/mcpserver.mjs /src/app/claudeCli.mjs /src/app/localRequest.mjs /src/app/providerAccounts.mjs /src/app/managedAccounts.mjs /src/app/netguard.mjs /src/app/library.mjs /src/app/buildinfo.mjs /src/app/storagetargets.mjs /src/app/webviewer.mjs /src/app/webviewerPage.mjs /src/app/webviewerLanding.mjs ./
-COPY server/egress.mjs /server/egress.mjs
-COPY --from=build /src/app/scripts/fixtures.mjs ./scripts/fixtures.mjs
-# agent.js and models.js import this at process start. It has no node dependencies.
-COPY --from=build /src/app/autoresearch/train.mjs ./autoresearch/train.mjs
-COPY deploy/serve.mjs ./serve.mjs
 
 # /data is the only writable place: the model keys file. A named volume keeps it across restarts and image updates.
-RUN mkdir -p /data && chown node:node /data
-USER node
+RUN useradd -r -u 1000 -m -d /app solvarium && mkdir -p /data && chown solvarium:solvarium /data
+USER solvarium
 VOLUME ["/data"]
 EXPOSE 33033
 
 HEALTHCHECK --interval=15s --timeout=3s --start-period=10s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||33033)+'/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+  CMD ["/usr/local/bin/solvarium-server", "--healthcheck"]
 
-CMD ["node", "serve.mjs"]
+CMD ["/usr/local/bin/solvarium-server"]

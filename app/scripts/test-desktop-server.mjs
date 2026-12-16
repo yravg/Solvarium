@@ -9,7 +9,8 @@ import net from 'node:net';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
-const EXE = process.env.DESKTOP_SERVER_EXE; // the built SEA (sidecar/build.mjs) instead of node + bundle
+const DEFAULT_RUST_EXE = fileURLToPath(new URL('../../engine-rs/target/release/solvarium-server' + (process.platform === 'win32' ? '.exe' : ''), import.meta.url));
+const EXE = process.env.DESKTOP_SERVER_EXE || (existsSync(DEFAULT_RUST_EXE) ? DEFAULT_RUST_EXE : ''); // native Rust solvarium-server binary (RSF-22) or JS fallback
 const SIDE = fileURLToPath(new URL('../../engine-rs/crates/solvarium-desktop/sidecar/', import.meta.url));
 let fails = 0, n = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('  x ' + m); } };
