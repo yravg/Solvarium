@@ -495,6 +495,8 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
         | Port::CmModComment
         | Port::CmResolve
         | Port::CmAudit
+        | Port::CmSync
+        | Port::CmReleaseNotesSync
         | Port::CmTestIt
         | Port::CmTestItSet) => crate::community::answer(app, p, ctx, m).await?,
     })

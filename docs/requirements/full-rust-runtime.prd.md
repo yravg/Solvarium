@@ -16,11 +16,11 @@
 
 | ID | Wave | Area | Requirement | Status | Acceptance |
 |---|---|---|---|---|---|
-| RSF-01 | RSF-W1 | `solvarium-server` | Export `RELEASES` from `app/src/workspace/logic/whatsNew.js` to `engine-rs/crates/solvarium-server/data/releases.json` via `app/scripts/gen-server-rs-data.mjs` with `--check` drift guard. | planned | `node app/scripts/gen-server-rs-data.mjs --check` passes and fails on any un-synced `whatsNew.js` edit. |
-| RSF-02 | RSF-W1 | `solvarium-server` | Port `POST /api/community/sync` and `POST /api/community/release-notes/sync` in `solvarium-server` so `NODE_ROUTES` reaches 228/228 ported (0 `None`). | planned | `solvarium-server --routes` reports `ported: true` for all 228/228 routes. |
-| RSF-03 | RSF-W1 | `solvarium-server` | Pass strict SQLite side-by-side parity gate covering all 228 routes including community sync scenarios. | planned | `SERVER_RS_STRICT=1 npm run test:server-rs` passes with 0 GAP and 0 FAIL. |
-| RSF-04 | RSF-W1 | `solvarium-server` | Re-verify PostgreSQL backend parity (`db.rs`, `.pg.sql` twins, advisory lock) against PostgreSQL 16 matching VPS. | planned | `DATABASE_URL=... node --no-warnings app/scripts/test-server-rs-pg.mjs` passes 100% (schema, migrations, CRUD, 23505->409). |
-| RSF-05 | RSF-W1 | `solvarium-bridge` | Re-verify Rust MCP & HTTP Bridge binary (`solvarium-bridge`) parity with Node `server/bridge`. | planned | `node --no-warnings app/scripts/test-bridge-rs.mjs` passes 100% (HTTP auth/rate-limit/isolation, `keys.json` interop, stdio MCP). |
+| RSF-01 | RSF-W1 | `solvarium-server` | Export `RELEASES` from `app/src/workspace/logic/whatsNew.js` to `engine-rs/crates/solvarium-server/data/releases.json` via `app/scripts/gen-server-rs-data.mjs` with `--check` drift guard. | done | `node app/scripts/gen-server-rs-data.mjs --check` passes and fails on any un-synced `whatsNew.js` edit. |
+| RSF-02 | RSF-W1 | `solvarium-server` | Port `POST /api/community/sync` and `POST /api/community/release-notes/sync` in `solvarium-server` so `NODE_ROUTES` reaches 228/228 ported (0 `None`). | done | `solvarium-server --routes` reports `ported: true` for all 228/228 routes. |
+| RSF-03 | RSF-W1 | `solvarium-server` | Pass strict SQLite side-by-side parity gate covering all 228 routes including community sync scenarios. | done | `SERVER_RS_STRICT=1 npm run test:server-rs` passes with 0 GAP and 0 FAIL. |
+| RSF-04 | RSF-W1 | `solvarium-server` | Re-verify PostgreSQL backend parity (`db.rs`, `.pg.sql` twins, advisory lock) against PostgreSQL 16 matching VPS. | done | `DATABASE_URL=... node --no-warnings app/scripts/test-server-rs-pg.mjs` passes 100% (schema, migrations, CRUD, 23505->409). |
+| RSF-05 | RSF-W1 | `solvarium-bridge` | Re-verify Rust MCP & HTTP Bridge binary (`solvarium-bridge`) parity with Node `server/bridge`. | done | `node --no-warnings app/scripts/test-bridge-rs.mjs` passes 100% (HTTP auth/rate-limit/isolation, `keys.json` interop, stdio MCP). |
 
 ### Wave 2 (`RSF-W2`) — Complete Browser WASM + Web Worker Engine Coverage
 
