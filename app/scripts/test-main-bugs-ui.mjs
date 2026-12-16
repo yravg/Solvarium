@@ -126,7 +126,7 @@ for (const [w, h] of [[1600, 900], [1024, 768]]) {
   ok(await panels(pg) === 'false,false', 'a reload keeps them closed');
   await pg.context().close();
   pg = await first(1600);
-  ok(await panels(pg) === 'true,true', 'first run at 1600: the four-panel frame');
+  ok(await panels(pg) === 'false,false', 'first run at 1600: navigator and inspector stay closed by default · ' + await panels(pg));
   await pg.context().close();
   pg = await first(1024, JSON.stringify({ nav: { open: true }, insp: { open: true } }));
   ok(await panels(pg) === 'true,true', 'a stored layout wins at 1024');

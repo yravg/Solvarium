@@ -39,7 +39,7 @@ export default function NavPanel({ app }) {
     );
   }
   return (
-    <aside className={'ws-nav' + (st.pinned ? '' : ' over')} ref={ref} style={{ width: st.w }} data-testid="nav-panel" data-pinned={st.pinned ? '1' : '0'} aria-label={tr('ws.nav.title')}>
+    <aside className="ws-nav" ref={ref} style={{ width: st.w }} data-testid="nav-panel" data-pinned={st.pinned ? '1' : '0'} aria-label={tr('ws.nav.title')}>
       <div className="ws-nav-hd">
         <span className="ttl"><G n="tree" s={15} />{tr('ws.nav.title')}{n != null ? <span className="n">{vis == null ? n : vis} / {n}</span> : null}</span>
         <span className="sp" />
