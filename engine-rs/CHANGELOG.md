@@ -127,6 +127,7 @@ One section per tracking card (see README.md, "Tracking codes"). Newest entry la
 - RS-SVC.6 (2026-11-28): slice 2: records, project access and folders (13 routes); refusals no longer counted in usage_daily
   (`Fail::Refused`); 544 steps, 599 PASS, 0 FAIL; not ported 152 of 204.
 - RS-SVC.7 (2026-11-28): one order-keeping JSON value (`jsvalue.rs`) in place of three copies; gate unchanged, cargo test 67.
+- RS-SVC.8 (2026-12-16): Wave 1 (`RSF-W1`, `RSF-01`..`RSF-05`): closed the final 2 community sync routes (`POST /api/community/sync`, `POST /api/community/release-notes/sync`) in `solvarium-server` (`community.rs`, `routes.rs`, `handlers.rs`) using `data/releases.json` exported from `app/src/workspace/logic/whatsNew.js` via `app/scripts/gen-server-rs-data.mjs`; `SERVER_RS_STRICT=1 npm run test:server-rs` 1,507/1,507 compared, 0 GAP, 0 FAIL, not ported: 0 of 228 routes; `test-bridge-rs.mjs` 21/21 PASS; `cargo test --release -p solvarium-server` 145 passed (127 unit + 18 integration), clippy `-D warnings` and fmt clean.
 
 ## RS-AIRL: serial placement and priority rules
 
