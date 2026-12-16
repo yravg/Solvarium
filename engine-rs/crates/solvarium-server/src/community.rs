@@ -2,8 +2,8 @@
 //! replies, reactions, the accepted answer, status by hand, follows, notifications, reports, moderation and the community trail,
 //! and Test It. The channel list, the post types, the statuses, the emoji kinds and the repro FORMAT come from
 //! `data/community.json`, written from the JS sources by `app/scripts/gen-server-rs-data.mjs` (the parity gate fails on drift).
-//! Not ported: POST /api/community/sync and POST /api/community/release-notes/sync (they read the board and the What's new
-//! data of the app, which the Rust server does not have; both stay 501).
+//! The channel list, post types, statuses, emoji kinds, repro FORMAT and What's new releases come from
+//! `data/community.json` and `data/releases.json`, written from the JS sources by `app/scripts/gen-server-rs-data.mjs`.
 //! The staff are `SCHEDMATE_ADMIN_EMAILS` (index.mjs `createCommunity({ staff: admins })`).
 //! Not equal: `String.fromCodePoint` of a lone surrogate (an entity such as `&#xd800;`) gives U+FFFD here, a lone UTF-16 unit in
 //! Node, so the plain text of such a post differs by that character.
@@ -53,6 +53,27 @@ struct Channel {
     read_only: bool,
 }
 
+struct ReleaseEntry {
+    id: String,
+    status: String,
+    title: String,
+    summary: String,
+    gap: Option<String>,
+}
+
+struct Release {
+    id: String,
+    date: String,
+    title: String,
+    entries: Vec<ReleaseEntry>,
+}
+
+struct ReleaseNotePost {
+    ref_id: String,
+    title: String,
+    body: String,
+}
+
 struct Data {
     groups: Vec<JsValue>,
     types: JsValue,
@@ -60,6 +81,7 @@ struct Data {
     emoji: Vec<String>,
     format: String,
     channels: Vec<Channel>,
+    releases: Vec<Release>,
 }
 
 fn data() -> F<&'static Data> {
@@ -67,6 +89,8 @@ fn data() -> F<&'static Data> {
     D.get_or_init(|| {
         let v =
             jsvalue::parse(include_str!("../data/community.json")).map_err(|e| e.to_string())?;
+        let rel_v =
+            jsvalue::parse(include_str!("../data/releases.json")).map_err(|e| e.to_string())?;
         let strings = |k: &str| -> Vec<String> {
             v.get(k)
                 .and_then(JsValue::as_arr)
@@ -88,6 +112,48 @@ fn data() -> F<&'static Data> {
                 read_only: c.get("readOnly").is_some_and(JsValue::truthy),
             })
             .collect();
+        let releases =
+            rel_v
+                .get("releases")
+                .and_then(JsValue::as_arr)
+                .map_or_else(Vec::new, |arr| {
+                    arr.iter()
+                        .map(|r| Release {
+                            id: r.get("id").map(JsValue::string).unwrap_or_default(),
+                            date: r.get("date").map(JsValue::string).unwrap_or_default(),
+                            title: r.get("title").map(JsValue::string).unwrap_or_default(),
+                            entries: r.get("entries").and_then(JsValue::as_arr).map_or_else(
+                                Vec::new,
+                                |es| {
+                                    es.iter()
+                                        .map(|e| ReleaseEntry {
+                                            id: e
+                                                .get("id")
+                                                .map(JsValue::string)
+                                                .unwrap_or_default(),
+                                            status: e
+                                                .get("status")
+                                                .map(JsValue::string)
+                                                .unwrap_or_default(),
+                                            title: e
+                                                .get("title")
+                                                .map(JsValue::string)
+                                                .unwrap_or_default(),
+                                            summary: e
+                                                .get("summary")
+                                                .map(JsValue::string)
+                                                .unwrap_or_default(),
+                                            gap: e
+                                                .get("gap")
+                                                .filter(|g| g.truthy())
+                                                .map(JsValue::string),
+                                        })
+                                        .collect()
+                                },
+                            ),
+                        })
+                        .collect()
+                });
         Ok(Data {
             types: v.get("types").cloned().unwrap_or(JsValue::Obj(vec![])),
             statuses: strings("statuses"),
@@ -95,6 +161,7 @@ fn data() -> F<&'static Data> {
             format: v.get("format").map(JsValue::string).unwrap_or_default(),
             groups,
             channels,
+            releases,
         })
     })
     .as_ref()
@@ -1250,7 +1317,7 @@ impl Cx<'_> {
         )
         .await
     }
-    async fn apply_status(&self, p: &Row, to: &str, note: &str) -> F<JsValue> {
+    async fn apply_status(&self, p: &Row, to: &str, note: &str, via: Option<&str>) -> F<JsValue> {
         let r = self
             .get(
                 "UPDATE community_posts SET status = ?, updated_at = ? WHERE id = ? RETURNING *",
@@ -1270,11 +1337,16 @@ impl Cx<'_> {
             ("from", col(p, "status")),
             ("to", st(to)),
             ("note", st(note)),
-            ("via", JsValue::Null),
+            ("via", via.map_or(JsValue::Null, st)),
         ]);
+        let action = if via.is_some() {
+            "community.sync"
+        } else {
+            "community.status"
+        };
         self.trail(
             p,
-            "community.status",
+            action,
             format!("{} -> {}", none(&from), none(to)),
             detail,
         )
@@ -1284,13 +1356,16 @@ impl Cx<'_> {
         } else {
             format!(". {note}")
         };
+        let actor = match via {
+            Some(v) => format!(": {v}"),
+            None => format!(" by {}", long_name(self.u)),
+        };
         self.system_comment(
             p,
             &format!(
-                "Status moved from {} to {} by {}{note_s}",
+                "Status moved from {} to {}{actor}{note_s}",
                 none(&from),
                 none(to),
-                long_name(self.u)
             ),
         )
         .await?;
@@ -2021,7 +2096,117 @@ impl Cx<'_> {
         if matches!(p.get("status"), Some(SqlValue::Text(s)) if *s == to) {
             return self.post_out(&p).await;
         }
-        self.apply_status(&p, &to, &note).await
+        self.apply_status(&p, &to, &note, None).await
+    }
+
+    async fn sync(&self) -> F<JsValue> {
+        self.app_of()?;
+        if !self.is_staff() {
+            return Err(http(403, "Only the Solvarium team syncs the board."));
+        }
+        let cards = match self.b("cards")? {
+            Some(JsValue::Arr(a)) if a.len() <= 1000 => a.clone(),
+            _ => {
+                return Err(http(400, "Send cards: [{ code, state }] (at most 1000)."));
+            }
+        };
+        let sw = match self.b("switches")? {
+            Some(v @ JsValue::Obj(_)) => Some(v.clone()),
+            _ => None,
+        };
+        let mut moved = Vec::new();
+        for card in &cards {
+            let code = js::trim(
+                &card
+                    .get("code")
+                    .filter(|v| v.truthy())
+                    .map_or_else(String::new, JsValue::string),
+            )
+            .to_uppercase();
+            if !card_ok(&code) {
+                continue;
+            }
+            let switch_on = sw
+                .as_ref()
+                .and_then(|o| o.get(&code))
+                .filter(|v| !matches!(v, JsValue::Null))
+                .map(JsValue::truthy);
+            let entry = entry_for(&code, &self.d.releases);
+            let computed = status_for(
+                card.get("state"),
+                entry.map(|e| e.status.as_str()),
+                switch_on,
+            );
+            let posts = self
+                .all(
+                    "SELECT * FROM community_posts WHERE app = ? AND card = ? AND merged_into IS NULL ORDER BY id",
+                    vec![text(APP), text(&code)],
+                )
+                .await?;
+            for p in posts {
+                let cur = p.text("status");
+                let to = next_status(&cur, computed);
+                if to == cur {
+                    continue;
+                }
+                let state_s = card
+                    .get("state")
+                    .map_or_else(|| "undefined".to_string(), JsValue::string);
+                let via = format!("board card {code} is {}", js::slice_utf16(&state_s, 40));
+                self.apply_status(&p, to, "", Some(&via)).await?;
+                moved.push(obj(vec![
+                    ("post", JsValue::Num(number(&p, "id"))),
+                    ("card", st(&code)),
+                    ("from", col(&p, "status")),
+                    ("to", st(to)),
+                ]));
+            }
+        }
+        Ok(obj(vec![("moved", JsValue::Arr(moved))]))
+    }
+
+    async fn release_notes(&self) -> F<JsValue> {
+        self.app_of()?;
+        if !self.is_staff() {
+            return Err(http(
+                403,
+                "Only the Solvarium team publishes release notes.",
+            ));
+        }
+        let mut created: i64 = 0;
+        for r in release_note_posts(&self.d.releases) {
+            let t = self.iso();
+            let title = js::slice_utf16(&r.title, MAX_TITLE);
+            let body = sanitise(Some(&st(&r.body))).map_err(internal)?;
+            let row = self
+                .get(
+                    "INSERT INTO community_posts (app, org_id, channel, type, title, body, status, author_id, author, ref, created_at, updated_at) VALUES (?, NULL, 'rel', 'announcement', ?, ?, '', ?, 'Solvarium', ?, ?, ?) ON CONFLICT DO NOTHING RETURNING *",
+                    vec![
+                        text(APP),
+                        text(&title),
+                        text(&body),
+                        self.uid(),
+                        text(&r.ref_id),
+                        text(&t),
+                        text(&t),
+                    ],
+                )
+                .await?;
+            let Some(row) = row else {
+                continue;
+            };
+            created += 1;
+            let f = self.followers("channel:rel").await?;
+            self.notify(
+                f,
+                "post",
+                &val(&row, "id"),
+                &format!("Release notes: {}", r.title),
+                Some(self.u.id.as_str()),
+            )
+            .await?;
+        }
+        Ok(obj(vec![("created", JsValue::Num(created as f64))]))
     }
 
     async fn test_it(&self) -> F<JsValue> {
@@ -2705,6 +2890,7 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
             | Port::CmNotes
             | Port::CmModReports
             | Port::CmAudit
+            | Port::CmReleaseNotesSync
             | Port::CmTestIt
     ) {
         JsValue::Obj(vec![])
@@ -2749,6 +2935,8 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
         Port::CmModComment => cx.mod_comment(id()).await,
         Port::CmResolve => cx.resolve(id()).await,
         Port::CmAudit => cx.audit_rows().await,
+        Port::CmSync => cx.sync().await,
+        Port::CmReleaseNotesSync => cx.release_notes().await,
         Port::CmTestIt => cx.test_it().await,
         Port::CmTestItSet => cx.set_test_it().await,
         other => Err(internal(format!("{other:?} is not a community route"))),
@@ -2758,6 +2946,143 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
         body: Some(out.stringify()),
         headers: vec![],
     })
+}
+
+fn norm_phase(state: Option<&JsValue>) -> String {
+    let raw = state
+        .filter(|v| v.truthy())
+        .map_or_else(String::new, JsValue::string);
+    let trimmed = js::trim(&raw).to_lowercase();
+    let mut out = String::with_capacity(trimmed.len());
+    let mut sep = false;
+    for ch in trimmed.chars() {
+        if ch.is_whitespace() || ch == '_' || ch == '-' {
+            if !sep {
+                out.push(' ');
+                sep = true;
+            }
+        } else {
+            out.push(ch);
+            sep = false;
+        }
+    }
+    out
+}
+
+fn board_phase(state: Option<&JsValue>) -> Option<&'static str> {
+    match norm_phase(state).as_str() {
+        "open" | "todo" | "to do" | "backlog" | "new" | "planned" | "ready" | "queued" | "next" => {
+            Some("planned")
+        }
+        "doing" | "in progress" | "claimed" | "wip" | "review" | "in review" | "qa" | "blocked"
+        | "partial" | "testing" => Some("progress"),
+        "done" | "completed" | "complete" | "shipped" | "merged" | "landed" | "released" => {
+            Some("done")
+        }
+        "closed" | "cancelled" | "canceled" | "wontfix" | "won t fix" | "dropped" | "rejected"
+        | "duplicate" => Some("closed"),
+        _ => None,
+    }
+}
+
+fn status_for(
+    state: Option<&JsValue>,
+    entry_status: Option<&str>,
+    switch_on: Option<bool>,
+) -> Option<&'static str> {
+    let phase = board_phase(state);
+    if phase == Some("closed") {
+        return Some("Closed");
+    }
+    let shipped = entry_status.is_some_and(|s| s != "soon");
+    if shipped && switch_on == Some(false) && phase != Some("planned") {
+        return Some("Ready to test");
+    }
+    if phase == Some("done") {
+        return Some(if switch_on == Some(false) {
+            "Ready to test"
+        } else {
+            "Completed"
+        });
+    }
+    if phase == Some("progress") {
+        return Some("In progress");
+    }
+    if phase == Some("planned") {
+        return Some("Planned");
+    }
+    if entry_status == Some("soon") {
+        return Some("Planned");
+    }
+    None
+}
+
+fn next_status<'a>(current: &'a str, computed: Option<&'a str>) -> &'a str {
+    if current == "Closed" {
+        current
+    } else {
+        computed.unwrap_or(current)
+    }
+}
+
+fn entry_for<'a>(code: &str, releases: &'a [Release]) -> Option<&'a ReleaseEntry> {
+    releases
+        .iter()
+        .flat_map(|r| r.entries.iter())
+        .find(|e| e.id == code)
+}
+
+fn esc_html(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for ch in s.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
+fn release_note_posts(releases: &[Release]) -> Vec<ReleaseNotePost> {
+    releases
+        .iter()
+        .map(|r| {
+            let mut body = String::from("<ul>");
+            for e in &r.entries {
+                let word = match e.status.as_str() {
+                    "new" => "New",
+                    "improved" => "Improved",
+                    "soon" => "Coming soon",
+                    other => other,
+                };
+                body.push_str("<li><strong>");
+                body.push_str(&esc_html(word));
+                body.push_str(": ");
+                body.push_str(&esc_html(&e.title));
+                body.push_str("</strong> (");
+                body.push_str(&esc_html(&e.id));
+                body.push_str(") ");
+                body.push_str(&esc_html(&e.summary));
+                if let Some(gap) = &e.gap
+                    && !gap.is_empty()
+                {
+                    body.push_str(" <em>Still open: ");
+                    body.push_str(&esc_html(gap));
+                    body.push_str("</em>");
+                }
+                body.push_str("</li>");
+            }
+            body.push_str("</ul>");
+            ReleaseNotePost {
+                ref_id: format!("release:{}", r.id),
+                title: format!("{} ({})", r.title, r.date),
+                body,
+            }
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -2832,5 +3157,64 @@ mod tests {
         assert_eq!(validate_pack(&ok, "solvarium-repro"), Ok(()));
         let bad = jsvalue::parse(r#"{"format":"solvarium-repro","project":{"horizon":10,"calendars":{"K1":{"week":[1,1,1,1,1,0,0],"day0":0,"horizon":10}},"activities":[{"id":"A1","dur":2,"cal":"K9"}]}}"#).unwrap();
         assert_eq!(validate_pack(&bad, "solvarium-repro"), Err("This is not a valid repro pack: activity A1 uses a calendar the pack does not have.".into()));
+    }
+
+    #[test]
+    fn status_sync_and_release_notes_match_node() {
+        assert_eq!(board_phase(Some(&st("  In_Progress "))), Some("progress"));
+        assert_eq!(board_phase(Some(&st("won-t_fix"))), Some("closed"));
+        assert_eq!(board_phase(Some(&st("unknown"))), None);
+        assert_eq!(board_phase(None), None);
+        assert_eq!(
+            status_for(Some(&st("closed")), Some("new"), Some(false)),
+            Some("Closed")
+        );
+        assert_eq!(
+            status_for(Some(&st("done")), None, Some(false)),
+            Some("Ready to test")
+        );
+        assert_eq!(
+            status_for(Some(&st("done")), None, Some(true)),
+            Some("Completed")
+        );
+        assert_eq!(status_for(Some(&st("done")), None, None), Some("Completed"));
+        assert_eq!(
+            status_for(Some(&st("in progress")), Some("new"), Some(false)),
+            Some("Ready to test")
+        );
+        assert_eq!(
+            status_for(Some(&st("planned")), Some("new"), Some(false)),
+            Some("Planned")
+        );
+        assert_eq!(status_for(None, Some("soon"), None), Some("Planned"));
+        assert_eq!(status_for(None, Some("new"), None), None);
+        assert_eq!(next_status("Closed", Some("Completed")), "Closed");
+        assert_eq!(next_status("Planned", None), "Planned");
+        assert_eq!(next_status("Planned", Some("Completed")), "Completed");
+        let rels = vec![Release {
+            id: "r-1".into(),
+            date: "2026-12-16".into(),
+            title: "Wave & <1>".into(),
+            entries: vec![ReleaseEntry {
+                id: "F211".into(),
+                status: "new".into(),
+                title: "A & B".into(),
+                summary: "Use \"x\"".into(),
+                gap: Some("Pending <y>".into()),
+            }],
+        }];
+        assert_eq!(
+            entry_for("F211", &rels).map(|e| e.status.as_str()),
+            Some("new")
+        );
+        assert!(entry_for("NOPE", &rels).is_none());
+        let posts = release_note_posts(&rels);
+        assert_eq!(posts.len(), 1);
+        assert_eq!(posts[0].ref_id, "release:r-1");
+        assert_eq!(posts[0].title, "Wave & <1> (2026-12-16)");
+        assert_eq!(
+            posts[0].body,
+            "<ul><li><strong>New: A &amp; B</strong> (F211) Use &quot;x&quot; <em>Still open: Pending &lt;y&gt;</em></li></ul>"
+        );
     }
 }
