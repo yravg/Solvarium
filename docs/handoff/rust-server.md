@@ -3,14 +3,14 @@
 ## Continue prompt
 
 ```
-Repo: SchedMate_AIRLSchedulingEngine (Solvarium). Branch: main (all slices 0 through 14 are landed on main; 202 of 204 API routes ported, only the 2 owner-decision community sync routes remain 501).
-Read first: CLAUDE.md, server/CLAUDE.md, docs/roadmap/rust-server.md, this file, .claude/skills/rust-dev/SKILL.md,
+Repo: SchedMate_AIRLSchedulingEngine (Solvarium). Branch: main (all slices 0 through 14 + RS-SVC.8 Wave 1 landed; 228 of 228 API routes ported, 0 unported).
+Read first: CLAUDE.md, server/CLAUDE.md, docs/roadmap/rust-server.md, docs/handoff/full-rust-runtime.md, this file, .claude/skills/rust-dev/SKILL.md,
 engine-rs/crates/solvarium-server/src/pipeline.rs, src/handlers.rs, src/routes.rs, src/db.rs, src/bridge.rs,
 app/scripts/test-server-rs.mjs, app/scripts/test-server-rs-pg.mjs, app/scripts/test-bridge-rs.mjs.
-Next step: owner decisions & cut-over only (all implementation slices 0-14 are done; live PostgreSQL gate green 2026-12-03):
-1) Before cut-over, re-run `DATABASE_URL=postgres://... node --no-warnings scripts/test-server-rs-pg.mjs` against the VPS PostgreSQL version (gate green on postgres:16-alpine).
-2) Owner decision on the 2 remaining community sync routes (`POST /api/community/sync`, `POST /api/community/release-notes/sync` — recommendation: export `RELEASES` via `gen-server-rs-data.mjs`).
-3) Owner approval before switching VPS deploy (`npm run api:rs`) or the Tauri sidecar name/binary.
+Next step:
+1) Before VPS cut-over, re-run `DATABASE_URL=postgres://... node --no-warnings scripts/test-server-rs-pg.mjs` against the VPS PostgreSQL version (gate green on postgres:16-alpine).
+2) Proceed to Wave 2 (`RSF-W2` in `docs/roadmap/full-rust-runtime.md`) and Wave 3 (`RSF-W3`: static `app/dist` + CSP + Tauri sidecar cut-over).
+3) Owner approval before switching VPS deploy (`npm run api:rs`) or the Tauri sidecar binary.
 ```
 
 Plain-tool note: every step above is shell / cargo / node; nothing needs a Claude-only tool. The work was coordinated as an
@@ -18,7 +18,7 @@ Orca run (run_941209dfd51e); the run is a convenience, the repo holds every fact
 
 ## Status
 
-All slices 0 through 14 are implemented and landed on `main` (202 of 204 API routes ported; only the 2 owner-decision community sync routes stay 501; live PostgreSQL gate green on postgres:16-alpine, 2026-12-03).
+All slices 0 through 14 plus `RS-SVC.8` (Wave 1 `RSF-W1`) are implemented (**228 of 228** API routes ported, **0** unported; `SERVER_RS_STRICT=1` 1,507/1,507 PASS, `test-bridge-rs` 21/21 PASS; live PostgreSQL gate green on `postgres:16-alpine`, 2026-12-03).
 
 | Slice | State | Commit | Evidence |
 |---|---|---|---|
@@ -39,6 +39,7 @@ All slices 0 through 14 are implemented and landed on `main` (202 of 204 API rou
 | 12 cli local-only + transport + engine + spider + mcp (15 routes) | done, on main | b451df552 | `SERVER_RS_STRICT=1` gate 1,307 steps, 1,307 compared, 0 GAP, 0 FAIL; not ported 2 of 204 (owner-decision community sync routes only); cargo test 103 passed, clippy/doc/fmt clean; `test-spider-server` & `test-mcp` (83/83) green |
 | 13 PostgreSQL backend (`db.rs`, `.pg.sql` twins, advisory lock, `test-server-rs-pg.mjs`) | done; live PG gate green after the startup fix | ef17e2a86, see below | cargo test 105 passed (unit tests for `to_pg`, `database_target`, `is_unique`, `.pg.sql` twin selection); clippy/doc/fmt clean; `SERVER_RS_STRICT=1` SQLite gate 1,307/1,307 PASS; `test-server-rs-pg.mjs` skips cleanly without `DATABASE_URL` (not run against a live PostgreSQL instance because Docker/Postgres was not running locally) |
 | 14 bridge/ (`src/bridge.rs`, `solvarium-bridge`, `test-bridge-rs.mjs`) | done, on main | next | `test-bridge-rs.mjs` 21/21 PASS (HTTP security/auth/rate-limit/body-cap/quota/metrics/tenant-isolation, `keys.json` Node<->Rust interop, stdio MCP framing); `test-bridge.mjs` 85/85 PASS; `SERVER_RS_STRICT=1 test:server-rs` 1,307/1,307 PASS; cargo test 107 passed, clippy/doc/fmt clean |
+| 15 Wave 1 `RS-SVC.8` (`POST /api/community/sync`, `POST /api/community/release-notes/sync`, `data/releases.json`) | done (`feat/rsf-w1-server-228-routes`) | PR pending | `SERVER_RS_STRICT=1 test:server-rs` 1,507/1,507 PASS, 0 GAP, 0 FAIL, not ported: 0 of 228 routes; `gen-server-rs-data.mjs --check` PASS (4/4 files); `test-bridge-rs.mjs` 21/21 PASS; `cargo test --release -p solvarium-server` 145 passed (127 unit + 18 integration), clippy `-D warnings` and fmt clean |
 
 ## Live PostgreSQL run (2026-12-03)
 

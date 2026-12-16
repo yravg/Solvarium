@@ -6,6 +6,7 @@ import { EMOJI_KINDS } from '../src/community/reactions.js';
 import { FORMAT } from '../src/community/repro.js';
 import { GROUPS, TYPES, STATUSES } from '../../server/community.mjs';
 import { openApi, ROUTES } from '../src/workspace/logic/hostedApi.js';
+import { RELEASES } from '../src/workspace/logic/whatsNew.js';
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'engine-rs', 'crates', 'solvarium-server', 'data');
 const projInput = (p) => ({
@@ -24,6 +25,10 @@ const files = {
   }) }) + '\n',
   'community.json': JSON.stringify({ groups: GROUPS, types: TYPES, statuses: STATUSES, emoji: EMOJI_KINDS, format: FORMAT }) + '\n',
   'openapi.json': JSON.stringify(openApi(ROUTES)) + '\n',
+  'releases.json': JSON.stringify({ releases: RELEASES.map((r) => ({
+    id: r.id, date: r.date, title: r.title,
+    entries: r.entries.map((e) => ({ id: e.id, status: e.status, title: e.title, summary: e.summary, ...(e.gap ? { gap: e.gap } : {}) })),
+  })) }) + '\n',
 };
 let bad = 0;
 for (const [name, text] of Object.entries(files)) {
