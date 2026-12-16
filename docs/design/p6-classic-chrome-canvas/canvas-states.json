@@ -1,0 +1,1329 @@
+[
+  {
+    "board": "P6R-01-classic-ribbon-menus.dc.html",
+    "hash": "d79dfa3771e22e2f",
+    "screen": "F07",
+    "features": [
+      "PRR01",
+      "PRR02",
+      "PRR03",
+      "PRR04",
+      "PRR05",
+      "PRR06",
+      "PRR07"
+    ],
+    "markers": [
+      {
+        "kind": "NEW",
+        "feature": "PRR03",
+        "badge": "NEW · PRR03 · 24PX MENU BAR"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PRR01",
+        "badge": "NEW · PRR01 · COMPACT 66PX RIBBON"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PRR02",
+        "badge": "NEW · PRR02 · DENSE COMMANDS"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "PRR06",
+        "badge": "PARTIAL · PRR06 · ZERO REMOVALS"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PRR05",
+        "badge": "NEW · PRR05 · CLASSIC QUICK BAR"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PRR04",
+        "badge": "NEW · PRR04 · DENSE DROPDOWN"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "PRR01",
+        "source": "P6R-01",
+        "status": "new",
+        "summary": "Compact 66px silver-slate beveled Ribbon cutting ~33% vertical height",
+        "location": ".ws-host[data-mode=&quot;p6&quot;][data-p6-chrome=&quot;classic&quot;] .ribbon in shell-top.css & b1-screens.css",
+        "does": "Compacts Ribbon from 98px to <=68px with --p6c-chrome-bg, 1px beveled group frames, and 2px corners",
+        "blockedBy": "PRR07",
+        "accept": "Measured .ribbon height <= 68px at 1600x900 with 0 overflow",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PRR02",
+        "source": "P6R-02",
+        "status": "new",
+        "summary": "Dense grouped Ribbon command tiles with 1px beveled hover/active states",
+        "location": "app/src/workspace/shell/Ribbon.jsx + shell-top.css",
+        "does": "Renders 16px/18px crisp icons and 11px labels inside beveled groups without wrapping",
+        "blockedBy": "PRR01",
+        "accept": "All Schedule/Edit/Calculate/Layout/Display/Assign commands clickable without clipping",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PRR03",
+        "source": "P6R-03",
+        "status": "new",
+        "summary": "Classic 24px Menu Bar with Alt-accelerators & steel-blue active tab",
+        "location": "app/src/workspace/p6mode/Bar.jsx + p6mode.css",
+        "does": "Renders 24px --p6c-chrome-bar menu strip with File..Solvarium and #1D4E89 open state",
+        "blockedBy": "PRR07",
+        "accept": ".p6bar height is 24px (±1px) and Alt+V opens View menu",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PRR04",
+        "source": "P6R-04",
+        "status": "new",
+        "summary": "Dense 22px desktop dropdown menus with 26px left icon gutter & shortcuts",
+        "location": "app/src/workspace/p6mode/Menu.jsx + ContextMenu CSS",
+        "does": "Renders 22px rows, #EEF1F5 left icon gutter, right-aligned monospace shortcuts, #1D4E89/#FFFFFF hover, 1px dividers",
+        "blockedBy": "PRR03",
+        "accept": "Dropdown rows measure 22px with >=8.39:1 AAA hover contrast and 0 floating pill shadows",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PRR05",
+        "source": "P6R-05",
+        "status": "new",
+        "summary": "Classic Gantt quick-toolbar harmonization (28px, sharp 2px beveled controls)",
+        "location": "app/src/views/GanttTab.jsx + b1-screens.css",
+        "does": "Styles Filter, Sort, WBS, Zoom, Diagrams, Formulas, Classic/Modern, and Theme picker with sharp 2px bevels",
+        "blockedBy": "PRR07",
+        "accept": "Single non-wrapping row at 1600x900; all controls interactive",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PRR06",
+        "source": "P6R-06",
+        "status": "partial",
+        "summary": "Zero controls removed invariant across Top Header, Ribbon & Menu Bar",
+        "location": "app/src/workspace/shell/Ribbon.jsx + HeaderNav.jsx",
+        "does": "Preserves 100% of existing data-testid buttons and menus under Classic P6 Chrome",
+        "blockedBy": "PRR01",
+        "accept": "Automated DOM inventory diff between Modern and Classic chrome returns 0 removed testids",
+        "exists": "All Ribbon, Quick Pin, Search (Ctrl+K), Level, Optimize, and Add-in commands exist in Modern chrome",
+        "missing": "DOM parity guard confirming zero controls drop when data-p6-chrome=&quot;classic&quot; is enabled"
+      },
+      {
+        "id": "PRR07",
+        "source": "P6R-07",
+        "status": "new",
+        "summary": "Persisted independent header.p6Chrome (classic | modern) store field",
+        "location": "app/src/workspace/logic/panels.js (sanitize) + WindowHost.jsx",
+        "does": "Stores header.p6Chrome defaulting to classic in P6 mode when p6Skin=classic; exposes data-p6-chrome on .ws-host",
+        "blockedBy": "None",
+        "accept": "Reload preserves header.p6Chrome; invalid values sanitize safely",
+        "exists": "",
+        "missing": ""
+      }
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Open Solvarium in Primavera P6 Mode (Ribbon active)",
+        "data": "Live 1600×900 capture of origin/main 3f2209ee1"
+      },
+      {
+        "state": "after",
+        "entry": "Primavera P6 Mode with Classic Chrome active (default)",
+        "data": "sample-p6-chrome.js → HTE-2026"
+      },
+      {
+        "state": "dropdown",
+        "entry": "Click Tools (or Alt+T) on Classic 24px Menu Bar",
+        "data": "sample-p6-chrome.js → HTE-2026"
+      },
+      {
+        "state": "maintain",
+        "entry": "Ribbon > All Toolbars (Maintain) in Classic Chrome",
+        "data": "sample-p6-chrome.js → HTE-2026"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Open P6 File menu (Alt+F)",
+        "feature": "PRR03"
+      },
+      {
+        "does": "Open P6 Edit menu (Alt+E)",
+        "feature": "PRR03"
+      },
+      {
+        "does": "Open P6 View menu (Alt+V)",
+        "feature": "PRR03"
+      },
+      {
+        "does": "Open P6 Project menu (Alt+P)",
+        "feature": "PRR03"
+      },
+      {
+        "does": "Open P6 Enterprise menu (Alt+N)",
+        "feature": "PRR03"
+      },
+      {
+        "does": "Open P6 Tools menu (Alt+T)",
+        "feature": "PRR03"
+      },
+      {
+        "does": "Open P6 Admin menu (Alt+A)",
+        "feature": "PRR03"
+      },
+      {
+        "does": "Open P6 Help menu (Alt+H)",
+        "feature": "PRR03"
+      },
+      {
+        "does": "Open P6 Solvarium menu (Alt+S)",
+        "feature": "PRR03"
+      },
+      {
+        "does": "Switch to File ribbon group",
+        "feature": "PRR01"
+      },
+      {
+        "does": "Switch to Home ribbon group",
+        "feature": "PRR01"
+      },
+      {
+        "does": "Switch to Plan ribbon group",
+        "feature": "PRR01"
+      },
+      {
+        "does": "Active Schedule ribbon group",
+        "feature": "PRR01"
+      },
+      {
+        "does": "Switch to Analyse ribbon group",
+        "feature": "PRR01"
+      },
+      {
+        "does": "Switch to Report ribbon group",
+        "feature": "PRR01"
+      },
+      {
+        "does": "Switch to Add-ins ribbon group",
+        "feature": "PRR06"
+      },
+      {
+        "does": "Open Classic Gantt View",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Open SolvaCost view",
+        "feature": "PRR06"
+      },
+      {
+        "does": "Open Simulate view",
+        "feature": "PRR06"
+      },
+      {
+        "does": "Add new activity row",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Delete selected activity",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Link selected activities",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Run CPM Schedule (F9)",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Open Level Resources (Shift+F9)",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Open Schedule Options",
+        "feature": "PRR06"
+      },
+      {
+        "does": "Open Columns dialog",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Open Group & Sort",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Open Filters",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Open Bars & Chart Details",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Open Timescale settings",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Toggle Relationship Lines",
+        "feature": "PRR06"
+      },
+      {
+        "does": "Open Baselines Manager (F209)",
+        "feature": "PRR06"
+      },
+      {
+        "does": "Switch Chrome / Ribbon Style between Classic and Modern",
+        "feature": "PRR07"
+      },
+      {
+        "does": "Open Filters",
+        "feature": "PRR05"
+      },
+      {
+        "does": "Open Sort",
+        "feature": "PRR05"
+      },
+      {
+        "does": "Group by WBS",
+        "feature": "PRR05"
+      },
+      {
+        "does": "Select timescale zoom",
+        "feature": "PRR05"
+      },
+      {
+        "does": "Zoom out",
+        "feature": "PRR05"
+      },
+      {
+        "does": "Zoom in",
+        "feature": "PRR05"
+      },
+      {
+        "does": "Open Diagrams menu",
+        "feature": "PRR06"
+      },
+      {
+        "does": "Open Formulas",
+        "feature": "PRR06"
+      },
+      {
+        "does": "Activate Classic P6 skin & chrome",
+        "feature": "PRR07"
+      },
+      {
+        "does": "Switch to Modern Solvarium skin & chrome",
+        "feature": "PRR07"
+      },
+      {
+        "does": "Open Visual Template & Layout Switcher",
+        "feature": "PRR05"
+      },
+      {
+        "does": "Open P6 File menu (Alt+F)",
+        "feature": "PRR03"
+      },
+      {
+        "does": "Open P6 Edit menu (Alt+E)",
+        "feature": "PRR03"
+      },
+      {
+        "does": "Open P6 View menu (Alt+V)",
+        "feature": "PRR03"
+      },
+      {
+        "does": "Open P6 Project menu (Alt+P)",
+        "feature": "PRR03"
+      },
+      {
+        "does": "Open P6 Enterprise menu (Alt+N)",
+        "feature": "PRR03"
+      },
+      {
+        "does": "Open P6 Tools menu (Alt+T)",
+        "feature": "PRR03"
+      },
+      {
+        "does": "Open P6 Admin menu (Alt+A)",
+        "feature": "PRR03"
+      },
+      {
+        "does": "Open P6 Help menu (Alt+H)",
+        "feature": "PRR03"
+      },
+      {
+        "does": "Open P6 Solvarium menu (Alt+S)",
+        "feature": "PRR03"
+      },
+      {
+        "does": "Switch to File ribbon group",
+        "feature": "PRR01"
+      },
+      {
+        "does": "Switch to Home ribbon group",
+        "feature": "PRR01"
+      },
+      {
+        "does": "Switch to Plan ribbon group",
+        "feature": "PRR01"
+      },
+      {
+        "does": "Active Schedule ribbon group",
+        "feature": "PRR01"
+      },
+      {
+        "does": "Switch to Analyse ribbon group",
+        "feature": "PRR01"
+      },
+      {
+        "does": "Switch to Report ribbon group",
+        "feature": "PRR01"
+      },
+      {
+        "does": "Switch to Add-ins ribbon group",
+        "feature": "PRR06"
+      },
+      {
+        "does": "Open Classic Gantt View",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Open SolvaCost view",
+        "feature": "PRR06"
+      },
+      {
+        "does": "Open Simulate view",
+        "feature": "PRR06"
+      },
+      {
+        "does": "Add new activity row",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Delete selected activity",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Link selected activities",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Run CPM Schedule (F9)",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Open Level Resources (Shift+F9)",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Open Schedule Options",
+        "feature": "PRR06"
+      },
+      {
+        "does": "Open Columns dialog",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Open Group & Sort",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Open Filters",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Open Bars & Chart Details",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Open Timescale settings",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Toggle Relationship Lines",
+        "feature": "PRR06"
+      },
+      {
+        "does": "Open Baselines Manager (F209)",
+        "feature": "PRR06"
+      },
+      {
+        "does": "Switch Chrome / Ribbon Style between Classic and Modern",
+        "feature": "PRR07"
+      },
+      {
+        "does": "Open Filters",
+        "feature": "PRR05"
+      },
+      {
+        "does": "Open Sort",
+        "feature": "PRR05"
+      },
+      {
+        "does": "Group by WBS",
+        "feature": "PRR05"
+      },
+      {
+        "does": "Select timescale zoom",
+        "feature": "PRR05"
+      },
+      {
+        "does": "Zoom out",
+        "feature": "PRR05"
+      },
+      {
+        "does": "Zoom in",
+        "feature": "PRR05"
+      },
+      {
+        "does": "Open Diagrams menu",
+        "feature": "PRR06"
+      },
+      {
+        "does": "Open Formulas",
+        "feature": "PRR06"
+      },
+      {
+        "does": "Activate Classic P6 skin & chrome",
+        "feature": "PRR07"
+      },
+      {
+        "does": "Switch to Modern Solvarium skin & chrome",
+        "feature": "PRR07"
+      },
+      {
+        "does": "Open Visual Template & Layout Switcher",
+        "feature": "PRR05"
+      },
+      {
+        "does": "Open P6 File menu (Alt+F)",
+        "feature": "PRR03"
+      },
+      {
+        "does": "Open P6 Edit menu (Alt+E)",
+        "feature": "PRR03"
+      },
+      {
+        "does": "Open P6 View menu (Alt+V)",
+        "feature": "PRR03"
+      },
+      {
+        "does": "Open P6 Project menu (Alt+P)",
+        "feature": "PRR03"
+      },
+      {
+        "does": "Open P6 Enterprise menu (Alt+N)",
+        "feature": "PRR03"
+      },
+      {
+        "does": "Open P6 Tools menu (Alt+T)",
+        "feature": "PRR03"
+      },
+      {
+        "does": "Open P6 Admin menu (Alt+A)",
+        "feature": "PRR03"
+      },
+      {
+        "does": "Open P6 Help menu (Alt+H)",
+        "feature": "PRR03"
+      },
+      {
+        "does": "Open P6 Solvarium menu (Alt+S)",
+        "feature": "PRR03"
+      },
+      {
+        "does": "Switch to File ribbon group",
+        "feature": "PRR01"
+      },
+      {
+        "does": "Switch to Home ribbon group",
+        "feature": "PRR01"
+      },
+      {
+        "does": "Switch to Plan ribbon group",
+        "feature": "PRR01"
+      },
+      {
+        "does": "Active Schedule ribbon group",
+        "feature": "PRR01"
+      },
+      {
+        "does": "Switch to Analyse ribbon group",
+        "feature": "PRR01"
+      },
+      {
+        "does": "Switch to Report ribbon group",
+        "feature": "PRR01"
+      },
+      {
+        "does": "Switch to Add-ins ribbon group",
+        "feature": "PRR06"
+      },
+      {
+        "does": "Open Classic Gantt View",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Open SolvaCost view",
+        "feature": "PRR06"
+      },
+      {
+        "does": "Open Simulate view",
+        "feature": "PRR06"
+      },
+      {
+        "does": "Add new activity row",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Delete selected activity",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Link selected activities",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Run CPM Schedule (F9)",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Open Level Resources (Shift+F9)",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Open Schedule Options",
+        "feature": "PRR06"
+      },
+      {
+        "does": "Open Columns dialog",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Open Group & Sort",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Open Filters",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Open Bars & Chart Details",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Open Timescale settings",
+        "feature": "PRR02"
+      },
+      {
+        "does": "Toggle Relationship Lines",
+        "feature": "PRR06"
+      },
+      {
+        "does": "Open Baselines Manager (F209)",
+        "feature": "PRR06"
+      },
+      {
+        "does": "Switch Chrome / Ribbon Style between Classic and Modern",
+        "feature": "PRR07"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "P6R-02-classic-bottom-details.dc.html",
+    "hash": "54ba0795b16a6489",
+    "screen": "P6BP",
+    "features": [
+      "PRR08",
+      "PRR09",
+      "PRR10",
+      "PRR11",
+      "PRR12",
+      "PRR13"
+    ],
+    "markers": [
+      {
+        "kind": "NEW",
+        "feature": "PRR09",
+        "badge": "NEW · PRR09 · BEVELED DOCK SWITCHER"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PRR08",
+        "badge": "NEW · PRR08 · RAISED FOLDER TABS"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PRR10",
+        "badge": "NEW · PRR10 · 3-COL INSET FORM"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PRR12",
+        "badge": "NEW · PRR12 · ETCHED STATUS BAR"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PRR09",
+        "badge": "NEW · PRR09 · BEVELED DOCK SWITCHER"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PRR08",
+        "badge": "NEW · PRR08 · RAISED FOLDER TABS"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PRR11",
+        "badge": "NEW · PRR11 · SPREADSHEET MINI-TABLES"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PRR09",
+        "badge": "NEW · PRR09 · BEVELED DOCK SWITCHER"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PRR08",
+        "badge": "NEW · PRR08 · RAISED FOLDER TABS"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "PRR13",
+        "badge": "PARTIAL · PRR13 · DOCKED TRACE & USAGE"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "PRR08",
+        "source": "P6R-08",
+        "status": "new",
+        "summary": "Raised folder-style desktop tabs for Bottom Activity Details (all 16 tabs)",
+        "location": ".ws-bottom[data-screen=&quot;P6BP&quot;] .ws-bp-tabs in shell-bottom.css & b1-screens.css",
+        "does": "Renders sharp 2px top-corner folder tabs; active tab merges flush with #FFFFFF body; inactive tabs use #D8DFE9",
+        "blockedBy": "PRR07",
+        "accept": "All 16 P6 detail tabs remain reachable; active tab shows 0px bottom seam",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PRR09",
+        "source": "P6R-09",
+        "status": "new",
+        "summary": "Compact beveled bottom dock switcher (Details | Trace Logic | Usage Profile | Usage Sheet)",
+        "location": "app/src/workspace/p6bp/BottomDockSwitcher.jsx + shell-bottom.css",
+        "does": "Replaces rounded teal pills with 22px sharp beveled buttons and solid #1D4E89 active state",
+        "blockedBy": "PRR07",
+        "accept": "All 4 dock views switch cleanly via click and keyboard",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PRR10",
+        "source": "P6R-10",
+        "status": "new",
+        "summary": "Dense 3-4 column Activity Details form grid with 22px 1px inset inputs",
+        "location": "app/src/workspace/p6bp/Header.jsx, General.jsx, Status.jsx + shell-bottom.css",
+        "does": "Compacts General & Status forms into a dense 3-4 col grid with 22px inset inputs and tabular numerics",
+        "blockedBy": "PRR08",
+        "accept": "Editing Activity ID/Name/Duration commits cleanly with 0 layout jump",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PRR11",
+        "source": "P6R-11",
+        "status": "new",
+        "summary": "Compact spreadsheet-grid mini-tables for Predecessors, Successors & Resources",
+        "location": "app/src/workspace/p6bp/Links.jsx, Resources.jsx, Grid.jsx",
+        "does": "Renders 22px rows, 1px cell gridlines, and beveled column headers on silver-slate chrome",
+        "blockedBy": "PRR08",
+        "accept": "Inline Lag/Type/Units editing works with 0 horizontal overflow",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PRR12",
+        "source": "P6R-12",
+        "status": "new",
+        "summary": "Classic 22px etched-cell desktop Status Bar with 1px vertical dividers & WASM badge",
+        "location": "app/src/design/b1-screens.css (.ws-status under data-p6-chrome=&quot;classic&quot;)",
+        "does": "Draws sunken 1px/highlight vertical dividers between Project, User, DD, DUR, BAC, Overloads, Finish, and WASM",
+        "blockedBy": "PRR07",
+        "accept": "Measured .ws-status height is 22px with all cells readable and 0 overflow at 1600x900",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PRR13",
+        "source": "P6R-13",
+        "status": "partial",
+        "summary": "Preservation of Trace Logic, Usage Profile, Usage Sheet & Split 2nd View",
+        "location": "app/src/workspace/p6bp/TraceLogicPane.jsx, UsageProfilePane.jsx, UsageSpreadsheetPane.jsx",
+        "does": "Keeps all 4 docked views and resize/maximize controls fully functional inside Classic chrome",
+        "blockedBy": "PRR09",
+        "accept": "Switching to Trace Logic, Usage Profile, Usage Sheet, and Split 2nd View renders with 0 pageerrors",
+        "exists": "Trace Logic, Usage Profile, Usage Sheet, Split 2nd View, and resize handle already work in P6BP",
+        "missing": "Classic P6 chrome framing and beveled toolbar harmony for all 4 dock views"
+      }
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Select activity A4 in P6 Mode with Bottom Activity Details open",
+        "data": "Live 1600×900 capture of origin/main 3f2209ee1"
+      },
+      {
+        "state": "after",
+        "entry": "Select A1040 with General tab active in Classic Chrome",
+        "data": "sample-p6-chrome.js → HTE-2026 / A1040"
+      },
+      {
+        "state": "grids",
+        "entry": "Click Predecessors or Resources folder tab in P6BP",
+        "data": "sample-p6-chrome.js → A1040 links & resources"
+      },
+      {
+        "state": "trace",
+        "entry": "Click Trace Logic in bottom dock switcher",
+        "data": "sample-p6-chrome.js → A1030 -> A1040 -> A1050"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Switch bottom dock to Details",
+        "feature": "PRR09"
+      },
+      {
+        "does": "Switch bottom dock to Trace Logic",
+        "feature": "PRR09"
+      },
+      {
+        "does": "Switch bottom dock to Usage Profile",
+        "feature": "PRR09"
+      },
+      {
+        "does": "Switch bottom dock to Usage Sheet",
+        "feature": "PRR09"
+      },
+      {
+        "does": "Split 2nd bottom view",
+        "feature": "PRR13"
+      },
+      {
+        "does": "Select previous activity",
+        "feature": "PRR10"
+      },
+      {
+        "does": "Select next activity",
+        "feature": "PRR10"
+      },
+      {
+        "does": "Open General activity detail tab",
+        "feature": "PRR08"
+      },
+      {
+        "does": "Open Status activity detail tab",
+        "feature": "PRR08"
+      },
+      {
+        "does": "Open Predecessors activity detail tab",
+        "feature": "PRR08"
+      },
+      {
+        "does": "Open Successors activity detail tab",
+        "feature": "PRR08"
+      },
+      {
+        "does": "Open Resources activity detail tab",
+        "feature": "PRR08"
+      },
+      {
+        "does": "Open Steps activity detail tab",
+        "feature": "PRR08"
+      },
+      {
+        "does": "Open Codes activity detail tab",
+        "feature": "PRR08"
+      },
+      {
+        "does": "Open Notebook activity detail tab",
+        "feature": "PRR08"
+      },
+      {
+        "does": "Open More ▾ activity detail tab",
+        "feature": "PRR08"
+      },
+      {
+        "does": "Switch bottom dock to Details",
+        "feature": "PRR09"
+      },
+      {
+        "does": "Switch bottom dock to Trace Logic",
+        "feature": "PRR09"
+      },
+      {
+        "does": "Switch bottom dock to Usage Profile",
+        "feature": "PRR09"
+      },
+      {
+        "does": "Switch bottom dock to Usage Sheet",
+        "feature": "PRR09"
+      },
+      {
+        "does": "Split 2nd bottom view",
+        "feature": "PRR13"
+      },
+      {
+        "does": "Select previous activity",
+        "feature": "PRR10"
+      },
+      {
+        "does": "Select next activity",
+        "feature": "PRR10"
+      },
+      {
+        "does": "Open General activity detail tab",
+        "feature": "PRR08"
+      },
+      {
+        "does": "Open Status activity detail tab",
+        "feature": "PRR08"
+      },
+      {
+        "does": "Open Predecessors activity detail tab",
+        "feature": "PRR08"
+      },
+      {
+        "does": "Open Successors activity detail tab",
+        "feature": "PRR08"
+      },
+      {
+        "does": "Open Resources activity detail tab",
+        "feature": "PRR08"
+      },
+      {
+        "does": "Open Steps activity detail tab",
+        "feature": "PRR08"
+      },
+      {
+        "does": "Open Codes activity detail tab",
+        "feature": "PRR08"
+      },
+      {
+        "does": "Open Notebook activity detail tab",
+        "feature": "PRR08"
+      },
+      {
+        "does": "Open More ▾ activity detail tab",
+        "feature": "PRR08"
+      },
+      {
+        "does": "Switch bottom dock to Details",
+        "feature": "PRR09"
+      },
+      {
+        "does": "Switch bottom dock to Trace Logic",
+        "feature": "PRR09"
+      },
+      {
+        "does": "Switch bottom dock to Usage Profile",
+        "feature": "PRR09"
+      },
+      {
+        "does": "Switch bottom dock to Usage Sheet",
+        "feature": "PRR09"
+      },
+      {
+        "does": "Split 2nd bottom view",
+        "feature": "PRR13"
+      },
+      {
+        "does": "Select previous activity",
+        "feature": "PRR10"
+      },
+      {
+        "does": "Select next activity",
+        "feature": "PRR10"
+      },
+      {
+        "does": "Open General activity detail tab",
+        "feature": "PRR08"
+      },
+      {
+        "does": "Open Status activity detail tab",
+        "feature": "PRR08"
+      },
+      {
+        "does": "Open Predecessors activity detail tab",
+        "feature": "PRR08"
+      },
+      {
+        "does": "Open Successors activity detail tab",
+        "feature": "PRR08"
+      },
+      {
+        "does": "Open Resources activity detail tab",
+        "feature": "PRR08"
+      },
+      {
+        "does": "Open Steps activity detail tab",
+        "feature": "PRR08"
+      },
+      {
+        "does": "Open Codes activity detail tab",
+        "feature": "PRR08"
+      },
+      {
+        "does": "Open Notebook activity detail tab",
+        "feature": "PRR08"
+      },
+      {
+        "does": "Open More ▾ activity detail tab",
+        "feature": "PRR08"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "P6R-03-classic-panes-dialogs.dc.html",
+    "hash": "940294a49ff64250",
+    "screen": "F07",
+    "features": [
+      "PRR14",
+      "PRR15",
+      "PRR16",
+      "PRR17",
+      "PRR18",
+      "PRR19"
+    ],
+    "markers": [
+      {
+        "kind": "NEW",
+        "feature": "PRR15",
+        "badge": "NEW · PRR15 · CLASSIC NAV"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PRR17",
+        "badge": "NEW · PRR17 · PROPERTY GRID"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "PRR14",
+        "badge": "PARTIAL · PRR14 · ITEM 117 CLOSED"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PRR18",
+        "badge": "NEW · PRR18 · P6 MODAL CHROME"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PRR19",
+        "badge": "NEW · PRR19 · CLASSIC CONTEXT MENU"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PRR16",
+        "badge": "NEW · PRR16 · BEVELED RAILS"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "PRR14",
+        "source": "P6R-14",
+        "status": "partial",
+        "summary": "Strict compliance with Item 117 (default-closed panes on clean session)",
+        "location": "app/src/workspace/logic/panels.js + WindowHost.jsx",
+        "does": "Keeps left and right panes closed on clean load; applies Classic styling only when user opens them",
+        "blockedBy": "PRR07",
+        "accept": "Fresh session audit confirms both panes start closed and open cleanly on rail click",
+        "exists": "Item 117 (fix/panes-closed-by-default) enforces closed panes on clean session",
+        "missing": "Classic Chrome verification ensuring enabling Classic P6 Chrome never auto-opens closed panes"
+      },
+      {
+        "id": "PRR15",
+        "source": "P6R-15",
+        "status": "new",
+        "summary": "Classic Left Navigator (24px header, boxed -/+ expanders, 22px rows, #1D4E89 selection)",
+        "location": "app/src/workspace/shell/shell-left.css + b1-screens.css",
+        "does": "Replaces soft rounded pills with crisp 22px tree rows, 12x12 boxed -/+ toggles, and solid #1D4E89/#FFFFFF selection",
+        "blockedBy": "PRR14",
+        "accept": "Opening Left Navigator shows 24px header, boxed -/+, 22px rows, and 8.39:1 AAA selection",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PRR16",
+        "source": "P6R-16",
+        "status": "new",
+        "summary": "Classic 1px beveled Left Rail & Right Icon Strip preserving all rail icons",
+        "location": "app/src/workspace/shell/shell-left.css + shell-right.css",
+        "does": "Styles rail icon buttons with 1px beveled frames and sharp 2px active inset state",
+        "blockedBy": "PRR07",
+        "accept": "Every rail icon remains clickable with visible pressed bevel state",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PRR17",
+        "source": "P6R-17",
+        "status": "new",
+        "summary": "Right Inspector dense 2-column Property Grid with collapsible steel-slate categories",
+        "location": "app/src/workspace/shell/InspectorBody.jsx + shell-right.css",
+        "does": "Formats activity properties into a 2-col 1px grid with collapsible #D8DFE9 category headers while keeping Agent tab clean",
+        "blockedBy": "PRR14",
+        "accept": "Properties tab renders 2-col grid with editable cells; Agent tab remains clean and readable",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PRR18",
+        "source": "P6R-18",
+        "status": "new",
+        "summary": "Classic P6 Modal Dialog Chrome (F9, F44, F24, F209, F211) with 28px steel-blue title bars",
+        "location": "app/src/design/b1-screens.css + modal window frames",
+        "does": "Applies 28px #1B3B6F/#FFFFFF title bars, crisp 2px frames, and beveled footer buttons to P6 dialogs",
+        "blockedBy": "PRR07",
+        "accept": "F9, F44, F24, F209, and F211 render 28px #1B3B6F title bars (11.04:1 AAA) and accessible actions",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PRR19",
+        "source": "P6R-19",
+        "status": "new",
+        "summary": "Classic right-click Context Menus (22px dense rows, icon gutter, #1D4E89 hover)",
+        "location": "app/src/workspace/quick/LazyContextMenu.jsx + b1-screens.css",
+        "does": "Applies Classic desktop menu styling to Activity Table, Gantt Canvas, and WBS context menus",
+        "blockedBy": "PRR04",
+        "accept": "Right-click menus clamp inside viewport, dismiss on Escape, and pass 8.39:1 AAA hover contrast",
+        "exists": "",
+        "missing": ""
+      }
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Open Left Navigator and Right Properties in current P6 Mode",
+        "data": "Live 1600×900 capture of origin/main 3f2209ee1"
+      },
+      {
+        "state": "after",
+        "entry": "Click Left Rail Navigator + Right Rail Properties in Classic Chrome",
+        "data": "sample-p6-chrome.js → HTE-2026 / A1040"
+      },
+      {
+        "state": "dialog",
+        "entry": "Clean session (Item 117 panes closed), press F9 to open Schedule dialog",
+        "data": "sample-p6-chrome.js → F9 Schedule (WASM)"
+      },
+      {
+        "state": "ctxmenu",
+        "entry": "Right-click Activity row A1040 in Classic Chrome",
+        "data": "sample-p6-chrome.js → A1040 context menu"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Close Left Navigator",
+        "feature": "PRR15"
+      },
+      {
+        "does": "Switch to Agent tab",
+        "feature": "PRR17"
+      },
+      {
+        "does": "Close F9 Schedule dialog",
+        "feature": "PRR18"
+      },
+      {
+        "does": "Open F9 Schedule Options",
+        "feature": "PRR18"
+      },
+      {
+        "does": "Run CPM Schedule now",
+        "feature": "PRR18"
+      },
+      {
+        "does": "Cancel Schedule dialog",
+        "feature": "PRR18"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "P6R-04-classic-vs-modern-switch.dc.html",
+    "hash": "383a52b9a2775878",
+    "screen": "F07",
+    "features": [
+      "PRR20",
+      "PRR21",
+      "PRR22",
+      "PRR23",
+      "PRR24"
+    ],
+    "markers": [
+      {
+        "kind": "NEW",
+        "feature": "PRR20",
+        "badge": "NEW · PRR20 · CHROME SWITCHER"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PRR21",
+        "badge": "NEW · PRR21 · INDEPENDENT"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PRR23",
+        "badge": "NEW · PRR23 · 100% --P6C TOKENS"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PRR24",
+        "badge": "NEW · PRR24 · MODE ISOLATION"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PRR22",
+        "badge": "NEW · PRR22 · DARK-SLATE HARMONY"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "PRR20",
+        "source": "P6R-20",
+        "status": "new",
+        "summary": "One-click Classic ↔ Modern Chrome switching in Visual Switcher & Ribbon",
+        "location": "app/src/views/GanttTab.jsx + app/src/workspace/shell/Ribbon.jsx",
+        "does": "Adds Chrome / Ribbon Style (Classic | Modern) segmented control in Visual Switcher popover & Ribbon",
+        "blockedBy": "PRR07",
+        "accept": "Clicking Classic/Modern updates full shell chrome live with 0 pageerrors and 0 data loss",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PRR21",
+        "source": "P6R-21",
+        "status": "new",
+        "summary": "Independent p6Chrome override persisted cleanly alongside p6Skin",
+        "location": "app/src/workspace/logic/panels.js (sanitize) + ganttView.js",
+        "does": "Follows p6Skin by default when toggling skin, but respects explicit Classic Table + Modern Ribbon combinations across reloads",
+        "blockedBy": "PRR20",
+        "accept": "Mixed p6Skin=classic + p6Chrome=modern persists across page reload",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PRR22",
+        "source": "P6R-22",
+        "status": "new",
+        "summary": "Harmonization across all 5 Gantt Themes including dark-slate",
+        "location": "app/src/styles.css ([data-gantt-theme=&quot;dark-slate&quot;])",
+        "does": "Overrides --p6c-chrome-* surface/ink tokens cleanly for dark-slate (#1E293B/#E2E8F0, 11.87:1 AAA)",
+        "blockedBy": "PRR23",
+        "accept": "All 5 themes maintain >=5.17:1 AA / >=8.57:1 AAA contrast with zero light-on-dark seams",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PRR23",
+        "source": "P6R-23",
+        "status": "new",
+        "summary": "100% --p6c-* semantic CSS tokens with 0 raw hex violations",
+        "location": "app/src/styles.css :root + app/scripts/test-design-tokens.mjs",
+        "does": "Defines all Classic Chrome colors as --p6c-chrome-* tokens; zero raw hex in shell/screen CSS or JSX",
+        "blockedBy": "None",
+        "accept": "npm run test:design-tokens passes with 0 raw color violations",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PRR24",
+        "source": "P6R-24",
+        "status": "new",
+        "summary": "Strict P6-mode isolation (Standard, Spider, Simple 100% untouched)",
+        "location": "app/src/workspace/WindowHost.jsx + b1-screens.css",
+        "does": "Scopes all Classic Chrome CSS strictly under .ws-host[data-mode=&quot;p6&quot;][data-p6-chrome=&quot;classic&quot;]",
+        "blockedBy": "PRR07",
+        "accept": "Switching to Standard, Spider, or Simple removes data-p6-chrome=&quot;classic&quot; with 0 CSS leakage",
+        "exists": "",
+        "missing": ""
+      }
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Open Menus / Visual Switcher in current P6 Mode",
+        "data": "Live 1600×900 capture of origin/main 3f2209ee1"
+      },
+      {
+        "state": "after",
+        "entry": "Click Theme/Style switcher in Classic P6 Mode",
+        "data": "sample-p6-chrome.js → HTE-2026"
+      },
+      {
+        "state": "mixed",
+        "entry": "Set Table Skin = Classic, Chrome / Ribbon = Modern",
+        "data": "sample-p6-chrome.js → HTE-2026 (mixed)"
+      },
+      {
+        "state": "darkslate",
+        "entry": "Select Dark Slate theme while Classic P6 Chrome is active",
+        "data": "sample-p6-chrome.js → HTE-2026 (dark-slate)"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Select Classic P6 table/Gantt skin",
+        "feature": "PRR21"
+      },
+      {
+        "does": "Select Modern Solvarium table/Gantt skin",
+        "feature": "PRR21"
+      },
+      {
+        "does": "Select Classic P6/OpenXER full chrome",
+        "feature": "PRR20"
+      },
+      {
+        "does": "Select Modern Solvarium shell chrome",
+        "feature": "PRR20"
+      },
+      {
+        "does": "Apply p6-default theme",
+        "feature": "PRR22"
+      },
+      {
+        "does": "Apply print-hc theme",
+        "feature": "PRR22"
+      },
+      {
+        "does": "Apply ocean theme",
+        "feature": "PRR22"
+      },
+      {
+        "does": "Apply sand theme",
+        "feature": "PRR22"
+      },
+      {
+        "does": "Apply dark-slate theme",
+        "feature": "PRR22"
+      }
+    ],
+    "later": []
+  }
+]
