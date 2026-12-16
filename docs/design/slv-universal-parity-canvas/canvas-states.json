@@ -1,0 +1,259 @@
+[
+  {
+    "board": "SLV-01-interchange-conflict-xlsx.dc.html",
+    "hash": "d770bf77decb0e03",
+    "screen": "F12/F16",
+    "features": [
+      "SLV01",
+      "SLV02",
+      "SLV03",
+      "SLV04",
+      "SLV05",
+      "SLV06",
+      "SLV07",
+      "SLV08",
+      "SLV09",
+      "SLV10",
+      "SLV11",
+      "SLV12"
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Click File > Import (F16) on active project",
+        "data": "app/public/uploads/MRTI-U14.slv"
+      },
+      {
+        "state": "after",
+        "entry": "Click File > Import > select any .slv/.sprj/.xer/.xml/.xlsx > choose Merge/Update",
+        "data": "fixtures/slv-merge-conflict.json"
+      },
+      {
+        "state": "xlsx",
+        "entry": "Click File > Import > select multi-sheet MRTI-U14.xlsx > inspect Field Diff Preview",
+        "data": "fixtures/slv-xlsx-diff.json"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Auto-detect format and encoding",
+        "feature": "SLV12"
+      },
+      {
+        "does": "Rollback last import snapshot",
+        "feature": "SLV08"
+      },
+      {
+        "does": "Commit import with conflict policy",
+        "feature": "SLV07"
+      },
+      {
+        "does": "Export multi-sheet universal XLSX",
+        "feature": "SLV09"
+      },
+      {
+        "does": "Commit checked XLSX field diffs",
+        "feature": "SLV09"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "SLV-02-enterprise-dictionaries-f213.dc.html",
+    "hash": "7ee9f1c88f8cceb4",
+    "screen": "F213",
+    "features": [
+      "SLV13",
+      "SLV14",
+      "SLV15",
+      "SLV16",
+      "SLV17",
+      "SLV18",
+      "SLV19",
+      "SLV20",
+      "SLV21"
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Click Enterprise menu > inspect Resources (F17) and Period Pivot (F77)",
+        "data": "app/public/uploads/MRTI-U14.slv"
+      },
+      {
+        "state": "after",
+        "entry": "Click Enterprise > Enterprise Dictionaries (F213) > open 5-Tier Rates & Cost Accounts",
+        "data": "fixtures/slv-dictionaries-f213.json"
+      },
+      {
+        "state": "steps",
+        "entry": "Click Enterprise > Enterprise Dictionaries (F213) > select Step Templates tab",
+        "data": "fixtures/slv-step-templates.json"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Toggle favourite star on F213",
+        "feature": "SLV13"
+      },
+      {
+        "does": "Assign Step Template to selected activities",
+        "feature": "SLV15"
+      },
+      {
+        "does": "Migrate local dictionaries to Shared Workspace",
+        "feature": "SLV21"
+      },
+      {
+        "does": "Create new Step Template",
+        "feature": "SLV14"
+      },
+      {
+        "does": "Bulk assign template steps to selected activities",
+        "feature": "SLV15"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "SLV-03-eps-multiproject-dualview.dc.html",
+    "hash": "7d3c0379ea9228a6",
+    "screen": "F214/P6BP",
+    "features": [
+      "SLV22",
+      "SLV23",
+      "SLV24",
+      "SLV25",
+      "SLV26",
+      "SLV27",
+      "SLV28",
+      "SLV29"
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Open main Activity Gantt in P6 Mode",
+        "data": "app/public/uploads/MRTI-U14.slv"
+      },
+      {
+        "state": "after",
+        "entry": "Click Enterprise > EPS & Multi-Project (F214) > select 2 projects > click Open Side-by-Side",
+        "data": "fixtures/slv-eps-portfolio.json"
+      },
+      {
+        "state": "dualview",
+        "entry": "Click View > Split Activities (Vertical) and switch P6BP bottom dock to Gantt Chart",
+        "data": "app/public/uploads/MRTI-U14.slv"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Add child EPS node",
+        "feature": "SLV23"
+      },
+      {
+        "does": "Open selected projects side-by-side",
+        "feature": "SLV24"
+      },
+      {
+        "does": "Run multi-project F9 schedule and rollup",
+        "feature": "SLV25"
+      },
+      {
+        "does": "Split workspace into horizontal or vertical tab groups",
+        "feature": "SLV27"
+      },
+      {
+        "does": "Dock Activity Table or Gantt Chart in P6BP",
+        "feature": "SLV28"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "SLV-04-benchmark-corpus-f212.dc.html",
+    "hash": "4617f6a8b7dc839e",
+    "screen": "F212",
+    "features": [
+      "SLV30",
+      "SLV31",
+      "SLV32",
+      "SLV33",
+      "SLV34",
+      "SLV35",
+      "SLV36",
+      "SLV37",
+      "SLV38"
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Click Tools > Calculation Options (F110) / run npm run bench",
+        "data": "app/scripts/bench-engines.mjs"
+      },
+      {
+        "state": "after",
+        "entry": "Click Tools > Engine Benchmark (F212) > click Run 10k / 35k & Corpus Suite",
+        "data": "fixtures/slv-bench-10k-35k.json"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Run 10k activity scale benchmark",
+        "feature": "SLV35"
+      },
+      {
+        "does": "Run 35k enterprise scale benchmark",
+        "feature": "SLV36"
+      },
+      {
+        "does": "Run 7-format lossless corpus parity check",
+        "feature": "SLV34"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "SLV-05-universal-mcp-crud-skills-f173.dc.html",
+    "hash": "d1bce761a65788f3",
+    "screen": "F173/F206",
+    "features": [
+      "SLV39",
+      "SLV40",
+      "SLV41",
+      "SLV42",
+      "SLV43",
+      "SLV44",
+      "SLV45",
+      "SLV46",
+      "SLV47",
+      "SLV48"
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Click Solvarium > Agents & MCP (F173)",
+        "data": "server/bridge/p6CrudTools.mjs"
+      },
+      {
+        "state": "after",
+        "entry": "Click Solvarium > Agents & MCP (F173) > open Universal CRUD & Changeset Bridge",
+        "data": "fixtures/slv-mcp-coverage.json"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Dry-run solvarium-changes/1 batch across any format",
+        "feature": "SLV39"
+      },
+      {
+        "does": "Run App-to-CLI/MCP coverage gate",
+        "feature": "SLV48"
+      },
+      {
+        "does": "Open clean-room multi-format skills in F206",
+        "feature": "SLV47"
+      }
+    ],
+    "later": []
+  }
+]

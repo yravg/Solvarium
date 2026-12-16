@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SLV-05 Format-Universal CLI/MCP Full CRUD Parity (F173) &amp; Skills (F206)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#E8EAEE;--panel:#F8F8F8;--card:#F5F5F5;--card-2:#EDEDED;--track:#E5E5E5;
+  --line:#E2E5EC;--line-2:#D3D7E1;--surface:#FFFFFF;
+  --accent:#0A7473;--accent-2:#085F5E;--accent-soft:rgba(10,116,115,.10);--on-accent:#FFFFFF;--accent-ink:#075E5D;
+  --text:#171717;--text-2:#383838;--muted:#525252;--dim:#595959;
+  --navy:#1B2A4A;--navy-2:#283E6B;--yellow:#FFC91B;--amber:#9A5B00;
+  --ok:#166534;--ok-soft:#ECF8F0;--ok-line:#BBE3C8;
+  --warn:#7A4900;--warn-soft:#FDF6E3;--warn-line:#E8C97A;
+  --bad:#B91C1C;--bad-soft:#FDECEC;--bad-line:#F5C2C2;
+  --spot-bg:rgba(255,201,27,.22);
+  --shadow-pill:0 1px 2px rgba(23,27,38,.14);
+  --shadow-win:0 24px 56px -28px rgba(23,27,38,.36);
+  --shadow-note:0 8px 20px -8px rgba(23,27,38,.45);
+  --font-sans:'Inter','Segoe UI',system-ui,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --radius-s:4px;--radius-m:6px;--radius-l:8px;--radius-xl:12px;
+}
+body{margin:0;background:var(--ground)}
+*{box-sizing:border-box}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:default}
+
+.board{width:1640px;padding:44px 56px 52px;background:var(--ground);font-family:var(--font-sans);color:var(--text);font-size:13px;line-height:1.45;display:flex;flex-direction:column;gap:24px;overflow:hidden}
+.hd{display:flex;flex-direction:column;gap:8px}
+.hdt{display:flex;align-items:flex-start;justify-content:space-between;gap:24px}
+.ey{display:flex;align-items:center;gap:10px;font-family:var(--font-mono);font-size:12px;font-weight:600;letter-spacing:.08em;color:var(--muted)}
+.tier{font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.08em;padding:4px 9px;border-radius:99px;background:var(--navy);color:var(--on-accent)}
+.tier.wa{background:var(--navy);color:var(--on-accent)}
+.tier.wb{background:var(--accent);color:var(--on-accent)}
+.tier.wc{background:var(--navy-2);color:var(--on-accent)}
+.tier.wd{background:var(--text-2);color:var(--on-accent)}
+.ttl{margin:0;font-size:34px;line-height:40px;font-weight:600;letter-spacing:-.7px;color:var(--text)}
+.ext{font-size:13.5px;color:var(--muted)}.ext b{color:var(--text);font-weight:600}
+
+.vw{display:inline-flex;padding:3px;border-radius:var(--radius-l);background:var(--card-2);border:1px solid var(--line-2);gap:3px;flex:none}
+.vw button{height:30px;padding:0 13px;border:0;border-radius:var(--radius-m);background:transparent;font-size:12.5px;font-weight:500;color:var(--muted)}
+.vw button[aria-pressed="true"]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--shadow-pill)}
+
+.rw{display:flex;gap:32px;align-items:flex-start}
+.win{width:1108px;flex:none;background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius-xl);box-shadow:var(--shadow-win);overflow:hidden;position:relative;display:flex;flex-direction:column}
+.aside{width:388px;flex:none;display:flex;flex-direction:column;gap:14px}
+
+.ch-top{width:100%;height:34px;object-fit:cover;object-position:left top;display:block;border-bottom:1px solid var(--line)}
+.ch-mid{display:flex;min-height:680px;background:var(--surface);position:relative}
+.ch-rail{width:24px;height:680px;object-fit:cover;object-position:left top;display:block;flex:none;border-right:1px solid var(--line)}
+.ch-rrail{width:34px;height:680px;object-fit:cover;object-position:right top;display:block;flex:none;border-left:1px solid var(--line)}
+.ch-status{width:100%;height:22px;object-fit:cover;object-position:left bottom;display:block;border-top:1px solid var(--line)}
+.ch-body{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--panel);overflow:hidden}
+.before-wrap{width:100%;background:var(--surface);display:flex;flex-direction:column}
+.before-shot{width:100%;height:auto;display:block}
+.before-cap{padding:10px 14px;background:var(--card);border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+
+.p6-bar{display:flex;align-items:center;gap:12px;padding:0 12px;height:28px;background:var(--surface);border-bottom:1px solid var(--line);font-size:12px;color:var(--text-2)}
+.p6-bar .act{color:var(--accent-ink);font-weight:600;border-bottom:2px solid var(--accent);padding:5px 2px}
+.p6-bar .r{margin-left:auto;font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+.w-hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--line);gap:10px}
+.w-ttl{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--text)}
+.w-code{font-family:var(--font-mono);font-size:12px;font-weight:700;padding:2px 6px;border-radius:var(--radius-s);background:var(--accent-soft);color:var(--accent-ink)}
+.w-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+
+.btn{height:28px;padding:0 10px;border:1px solid var(--line-2);border-radius:var(--radius-m);background:var(--surface);color:var(--text);font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.btn.pri{background:var(--accent);border-color:var(--accent-2);color:var(--on-accent);font-weight:600}
+.btn.warn{background:var(--warn-soft);border-color:var(--warn-line);color:var(--warn);font-weight:600}
+.pill{display:inline-flex;align-items:center;padding:2px 7px;border-radius:99px;font-family:var(--font-mono);font-size:12px;font-weight:600}
+.pill.ok{background:var(--ok-soft);color:var(--ok);border:1px solid var(--ok-line)}
+.pill.warn{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn-line)}
+.pill.bad{background:var(--bad-soft);color:var(--bad);border:1px solid var(--bad-line)}
+.pill.acc{background:var(--accent-soft);color:var(--accent-ink)}
+
+.pad{padding:12px 14px;display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-l);padding:11px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.ptitle{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;justify-content:space-between}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-l);padding:9px 11px;display:flex;flex-direction:column;gap:2px}
+.kpi span{font-size:12px;color:var(--muted)}
+.kpi b{font-size:17px;line-height:22px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text)}
+.kpi small{font-size:12px;color:var(--accent-ink)}
+
+.tbl{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+.tbl th{text-align:left;padding:6px 8px;background:var(--card);border-bottom:1px solid var(--line-2);font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbl td{padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.tbl tr.hi td{background:var(--accent-soft)}
+.mono{font-family:var(--font-mono);font-size:12px}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding:0 14px;background:var(--card)}
+.tab{padding:7px 12px;font-size:12px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent}
+.tab.act{color:var(--accent-ink);font-weight:600;border-bottom-color:var(--accent);background:var(--surface)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-xl);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.lbl{font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.must{margin:0;padding-left:17px;display:flex;flex-direction:column;gap:5px;font-size:12.5px;line-height:17px}
+.motion{display:flex;flex-direction:column;gap:6px;font-size:12px;line-height:16px}
+.motion .m{display:flex;gap:8px}.motion .m span:first-child{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--navy-2);white-space:nowrap}
+.st{display:flex;flex-direction:column;gap:3px;border-top:1px solid var(--line);padding-top:7px}
+.sti{display:flex;align-items:center;gap:6px}
+.sid{font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text)}
+.src{font-family:var(--font-mono);font-size:12px;font-weight:600;padding:2px 6px;border-radius:4px;background:var(--card-2);color:var(--muted)}
+.stat{margin-left:auto;font-family:var(--font-mono);font-size:12px;font-weight:700;padding:2px 7px;border-radius:99px}
+.stat.built{background:var(--ok-soft);color:var(--ok)}
+.stat.partial{background:var(--warn-soft);color:var(--warn)}
+.stat.new{background:var(--navy);color:var(--on-accent)}
+.stt{font-size:12px;line-height:16px;color:var(--text)}
+.tkt{font-size:12px;line-height:16px;color:var(--muted);display:flex;flex-direction:column;gap:2px;margin-top:2px}
+.tkt b{color:var(--text);font-weight:600}
+.gap{font-size:12px;line-height:16px;color:var(--warn)}.gap b{color:var(--warn);font-weight:700}
+.where{display:flex;flex-direction:column;gap:5px;font-size:12px;line-height:16px}
+.states{margin:0;padding-left:17px;display:flex;flex-direction:column;gap:5px;font-size:12px;line-height:16px}
+
+.new{outline:2px solid var(--yellow);outline-offset:2px;border-radius:var(--radius-l);position:relative}
+.newtag{position:absolute;top:-11px;left:8px;background:var(--yellow);color:var(--navy);font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.04em;padding:1px 6px;border-radius:99px;z-index:2;white-space:nowrap}
+.part{outline:2px dashed var(--amber);outline-offset:2px;border-radius:var(--radius-l);position:relative}
+.parttag{position:absolute;top:-11px;left:8px;background:var(--warn-soft);color:var(--warn);border:1px solid var(--amber);font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.04em;padding:1px 6px;border-radius:99px;z-index:2;white-space:nowrap}
+.note{position:relative;max-width:300px;background:var(--navy);color:var(--on-accent);font-size:12px;line-height:16px;padding:7px 10px;border-radius:var(--radius-l);box-shadow:var(--shadow-note);z-index:3}
+.note b{color:var(--yellow);font-weight:600}
+.note.pn{border-left:4px solid var(--yellow)}
+.notes-bar{display:flex;flex-wrap:wrap;gap:10px;padding:10px 14px;background:var(--card);border-top:1px solid var(--line)}
+
+.cover-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.tier-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-xl);padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.tier-card h2{margin:0;font-size:16px;font-weight:600;color:var(--text)}
+.tier-card a{color:var(--accent-ink);text-decoration:none;font-weight:500}
+.tier-card a:hover{text-decoration:underline}
+.board-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:12.5px}
+.muted-desc{font-size:12.5px;color:var(--muted)}
+.legend-row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding-top:6px}
+.legend-box{padding:10px 12px;background:var(--panel)}
+</style>
+</helmet>
+<div class="board" data-screen="F173/F206">
+  <div class="hd">
+    <div class="hdt">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div class="ey"><span class="tier wd">WAVE D</span><span>SLV-05 · F173/F206 · FORMAT-UNIVERSAL CLI/MCP FULL CRUD PARITY · .SLV CHANGESET BRIDGE · MULTI-FORMAT SKILLS</span></div>
+        <h1 class="ttl">Format-Universal CLI/MCP Full CRUD Parity (F173) &amp; Skills (F206)</h1>
+        <div class="ext"><b>Extends:</b> F173 Agents &amp; MCP, F206 Skills, server/bridge/p6CrudTools.mjs &amp; changesApply.mjs &#160;·&#160; <b>Lives in:</b> server/bridge/p6CrudTools.mjs, changesApply.mjs, catalog.mjs, app/src/views/skilllab/</div>
+      </div>
+      <div class="vw" role="group" aria-label="View state"><button type="button" data-state="before" aria-pressed="{{is_before}}" onClick="{{go_before}}">Before</button><button type="button" data-state="after" aria-pressed="{{is_after}}" onClick="{{go_after}}">After · Full MCP Parity</button></div>
+    </div>
+  </div>
+  <div class="rw">
+    <div class="win">
+      <div style="display:{{disp_before}}" class="before-wrap"><img class="before-shot" src="./img/b-f173.png" alt="Before screenshot of F173/F206" /><div class="before-cap"><b>Before (current Solvarium @ 1600x900):</b> Currently server/bridge exposes 21 P6 CRUD tools; full OpenXER COVERAGE.md parity across relationships, codes, registers, full baseline lifecycle, dictionaries, and multi-format exports remains open.</div></div>
+<div style="display:{{disp_after}}"><img class="ch-top" src="./img/c-top.png" alt="Solvarium top bar" />
+<div class="p6-bar"><span class="">File</span><span class="">Edit</span><span class="">View</span><span class="">Project</span><span class="">Enterprise</span><span class="">Tools</span><span class="">Admin</span><span class="">Help</span><span class="act">Solvarium</span><span class="r">Universal SLV1 · MRTI-U14.slv · DD 17-Dec-26 · Rust CPM</span></div>
+<div class="ch-mid">
+  <img class="ch-rail" src="./img/c-rail.png" alt="Solvarium left rail" />
+  <div class="ch-body"><div class="w-hdr">
+  <div class="w-ttl"><span class="w-code">F173</span>Universal CLI/MCP Bridge · Full OpenXER COVERAGE.md Parity <span class="pill ok">100% Gate</span></div>
+  <div class="w-acts">
+    <button type="button" class="btn" data-does="Dry-run solvarium-changes/1 batch across any format" data-feature="SLV39">Dry-Run Batch</button>
+    <button type="button" class="btn" data-does="Run App-to-CLI/MCP coverage gate" data-feature="SLV48">Verify Coverage Gate</button>
+    <button type="button" class="btn pri" data-does="Open clean-room multi-format skills in F206" data-feature="SLV47">Open F206 Skills</button>
+  </div>
+</div>
+<div class="pad">
+  <div class="grid4">
+    <div class="kpi"><span>Batch Schema</span><b>changes/1</b><small>SLV · SPRJ · XER · XML · JSON</small></div>
+    <div class="kpi"><span>CRUD Domains</span><b>100% Parity</b><small>All OpenXER COVERAGE.md ops</small></div>
+    <div class="kpi"><span>F206 Skills</span><b>Clean-Room</b><small>Multi-format scheduling pack</small></div>
+    <div class="kpi"><span>Live Verification</span><b>Tailscale Desk</b><small>Spekin Spec + Standards</small></div>
+  </div>
+  <div class="panel part" data-feature="SLV40">
+    <span class="parttag">PARTIAL · SLV39..SLV46 · FULL OPENXER COVERAGE.MD TOOL MATRIX</span>
+    <div class="ptitle"><span>Expanded solv.* CLI &amp; MCP Operations (Format-Universal)</span><span>Atomic + Provenance</span></div>
+    <table class="tbl">
+      <thead><tr><th style="width:140px">Domain</th><th>Registered solv.* Operations</th><th style="width:80px">PRD</th></tr></thead>
+      <tbody>
+        <tr class="hi"><td><b>Logic &amp; Metadata</b></td><td class="mono">relationship.*, code.*, notebook.*, udf.*, feedback.*</td><td class="mono">SLV40</td></tr>
+        <tr><td><b>WBS &amp; Cost/Risk</b></td><td class="mono">expense.*, risk.*, wpdoc.*, wbs.* (CRUD/EV/notebooks)</td><td class="mono">SLV41</td></tr>
+        <tr><td><b>Project Registers</b></td><td class="mono">issue.*, threshold.*, monitor_thresholds, funding.*, project.set</td><td class="mono">SLV42</td></tr>
+        <tr><td><b>Baseline Lifecycle</b></td><td class="mono">baseline.{add,convert,copy,delete,restore,revert,assign,update,list}</td><td class="mono">SLV43</td></tr>
+        <tr><td><b>Dictionaries</b></td><td class="mono">calendar.*, resource.*, account.*, steptemplate.*, curve.*</td><td class="mono">SLV44</td></tr>
+        <tr><td><b>Analysis &amp; Export</b></td><td class="mono">cost.recalculate, estimate.topdown, schedule.{paths,lookahead}, export.{scurve,earnedhours,xlsx,pdf,slv}, import.xlsx</td><td class="mono">SLV45-46</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="panel new" data-feature="SLV47">
+    <span class="newtag">NEW · SLV47..SLV48 · CLEAN-ROOM MULTI-FORMAT SKILLS &amp; LIVE DEPLOY GATE</span>
+    <div class="ptitle"><span>F206 Skills Pack + Dual Review + Tailscale Desk Aside E2E</span><span>Wave D Closeout</span></div>
+    <div class="where">
+      <span><b>F206 Skills:</b> Universal .slv round-trip, multi-baseline EVM audit, enterprise dictionary governance, EPS portfolio review, transactional batch playbooks.</span>
+      <span><b>Ship Gate:</b> test:bridge-catalog 100% + Spekin Spec &amp; Standards reviews + live Aside verification on https://solvarium.tail314bf8.ts.net.</span>
+    </div>
+  </div>
+</div></div>
+  <img class="ch-rrail" src="./img/c-rrail.png" alt="Solvarium right inspector rail" />
+</div>
+<div class="notes-bar"><div class="note"><b>Click Dry-Run Batch:</b> Validates every op in solvarium-changes/1 against any format (.slv/.sprj/.xer/XML/JSON) and rolls back 100% on any schema or invariant error.</div>
+<div class="note pn"><b>Exists:</b> 21 P6 CRUD tools, transactional changesApply.mjs, and Connect AI Agents in F173. <b>Missing:</b> Relationships/codes/notebooks/UDFs/registers/full baseline lifecycle/dictionary CRUD, multi-format exports, and clean-room multi-format F206 skills.</div></div>
+<img class="ch-status" src="./img/c-status.png" alt="Solvarium status bar" /></div>
+    </div>
+    <div class="aside">
+      <div class="card"><div class="lbl">What it must show</div><ul class="must"><li>Format-universal solv.changes.apply (solvarium-changes/1) accepting .slv, .sprj, .xer, P6 XML, MSPDI XML, and JSON with atomic rollback &amp; provenance.</li><li>Full OpenXER COVERAGE.md CRUD matrix: relationships, codes, notebooks, UDFs, feedback, expenses, risks, WPs/docs, WBS, project registers, full baseline lifecycle, and dictionary CRUD.</li><li>Analysis &amp; export tools: recalculate_costs, top_down_estimate, paths, lookahead, export-scurve, export-earned-hours, export/import-xlsx, export-pdf, export-slv.</li><li>Clean-room multi-format scheduling skills pack in F206 and 100% App-to-CLI/MCP coverage gate (test:bridge-catalog).</li></ul></div>
+      <div class="card"><div class="lbl">Motion</div><div class="motion"><div class="m"><span>Dry-Run Preview</span><span>Batch dry-run diff table expands smoothly (150ms) showing per-op field changes and meta provenance.</span></div><div class="m"><span>Coverage Gate</span><span>Domain coverage pills transition to 100% green on catalog verification.</span></div><div class="m"><span>Reduce Motion</span><span>Cross-fade only (120ms); no slide or spring.</span></div></div></div>
+      <div class="card"><div class="lbl">Stories</div><div class="st"><div class="sti"><span class="sid">SLV39</span><span class="src">Wave D</span><span class="stat partial">Partial</span></div><div class="stt">Format-universal solv.changes.apply (solvarium-changes/1) across .slv/.sprj/.xer/XML/MSPDI/JSON.</div><div class="gap"><b>Exists:</b> solv.changes.apply supports 18 P6 CRUD ops on active store <b>Missing:</b> Format-universal execution preserving SourceEnvelope across all 6 schedule formats</div><div class="tkt"><span><b>Location:</b> server/bridge/changesApply.mjs</span><span><b>Does:</b> Apply atomic multi-op batches with dry-run diff and provenance on any format</span><span><b>Blocked by:</b> None</span><span><b>Accept:</b> 100% rollback on error; SourceEnvelope intact.</span></div></div><div class="st"><div class="sti"><span class="sid">SLV40</span><span class="src">Wave D</span><span class="stat new">New</span></div><div class="stt">Relationship, Code, Notebook (TASKMEMO), UDF, and Feedback CRUD MCP/CLI tools.</div><div class="tkt"><span><b>Location:</b> server/bridge/p6CrudTools.mjs</span><span><b>Does:</b> Expose solv.relationship/code/notebook/udf/feedback CRUD</span><span><b>Blocked by:</b> None</span><span><b>Accept:</b> Passes test:bridge and test:mcp with schema validation.</span></div></div><div class="st"><div class="sti"><span class="sid">SLV41</span><span class="src">Wave D</span><span class="stat new">New</span></div><div class="stt">Expense, Risk, Work Products &amp; Documents, and WBS CRUD/EV/Notebook MCP/CLI tools.</div><div class="tkt"><span><b>Location:</b> server/bridge/p6CrudTools.mjs</span><span><b>Does:</b> Expose solv.expense/risk/wpdoc/wbs CRUD</span><span><b>Blocked by:</b> None</span><span><b>Accept:</b> Persists cleanly to .slv and foreign exports.</span></div></div><div class="st"><div class="sti"><span class="sid">SLV42</span><span class="src">Wave D</span><span class="stat new">New</span></div><div class="stt">Project Register tools: Issues, Thresholds, monitor_thresholds, Funding Sources, and set_project.</div><div class="tkt"><span><b>Location:</b> server/bridge/p6CrudTools.mjs</span><span><b>Does:</b> Manage project registers and evaluate threshold breaches</span><span><b>Blocked by:</b> None</span><span><b>Accept:</b> monitor_thresholds flags real breaches accurately.</span></div></div><div class="st"><div class="sti"><span class="sid">SLV43</span><span class="src">Wave D</span><span class="stat partial">Partial</span></div><div class="stt">Full Baseline Lifecycle MCP/CLI tools (add, convert, copy, delete, restore, revert, assign, update, list).</div><div class="gap"><b>Exists:</b> baseline.list, baseline.assign, and baseline.update exist <b>Missing:</b> baseline.add, convert, copy, delete, restore, and revert operations</div><div class="tkt"><span><b>Location:</b> server/bridge/p6CrudTools.mjs</span><span><b>Does:</b> Complete full baseline lifecycle via CLI/MCP</span><span><b>Blocked by:</b> None</span><span><b>Accept:</b> Matches F209 UI operations 100%.</span></div></div><div class="st"><div class="sti"><span class="sid">SLV44</span><span class="src">Wave D</span><span class="stat new">New</span></div><div class="stt">Calendar, Resource, Role, 5-Tier Rate, Cost Account, Step Template, and Curve dictionary CRUD tools.</div><div class="tkt"><span><b>Location:</b> server/bridge/p6CrudTools.mjs</span><span><b>Does:</b> Mutate project-local and shared workspace dictionaries via MCP/CLI</span><span><b>Blocked by:</b> None</span><span><b>Accept:</b> Safe-delete guards enforced on shared entries.</span></div></div><div class="st"><div class="sti"><span class="sid">SLV45</span><span class="src">Wave D</span><span class="stat new">New</span></div><div class="stt">Cost, Estimation, Float Paths &amp; Lookahead tools (recalculate_costs, top_down_estimate, paths, lookahead).</div><div class="tkt"><span><b>Location:</b> server/bridge/p6CrudTools.mjs</span><span><b>Does:</b> Run Rust analysis and return structured JSON</span><span><b>Blocked by:</b> None</span><span><b>Accept:</b> Outputs match F34/F210/F110/F47.</span></div></div><div class="st"><div class="sti"><span class="sid">SLV46</span><span class="src">Wave D</span><span class="stat new">New</span></div><div class="stt">Format-universal export/import MCP/CLI tools (scurve, earnedhours, xlsx, import-xlsx, pdf, slv).</div><div class="tkt"><span><b>Location:</b> server/bridge/p6CrudTools.mjs</span><span><b>Does:</b> Generate and import workbooks, PDFs, and .slv containers via CLI/MCP</span><span><b>Blocked by:</b> None</span><span><b>Accept:</b> Every output parses cleanly on round-trip.</span></div></div><div class="st"><div class="sti"><span class="sid">SLV47</span><span class="src">Wave D</span><span class="stat new">New</span></div><div class="stt">Clean-room multi-format scheduling skills pack added to F206.</div><div class="tkt"><span><b>Location:</b> app/src/views/skilllab/</span><span><b>Does:</b> Guide AI chat on .slv, dictionaries, EPS, and batch recipes</span><span><b>Blocked by:</b> None</span><span><b>Accept:</b> Passes F206 health checks and test:licences.</span></div></div><div class="st"><div class="sti"><span class="sid">SLV48</span><span class="src">Wave D</span><span class="stat new">New</span></div><div class="stt">100% App-to-CLI/MCP coverage gate, Spekin dual review (Spec + Standards), and Tailscale live Aside verification.</div><div class="tkt"><span><b>Location:</b> server/bridge/catalog.mjs + Tailscale desk</span><span><b>Does:</b> Enforce full OpenXER COVERAGE.md parity and prove live deploy</span><span><b>Blocked by:</b> None</span><span><b>Accept:</b> test:bridge-catalog 100%, 0 review blockers, Aside E2E green.</span></div></div></div>
+      <div class="card"><div class="lbl">Where it lives</div><div class="where"><span><b>Bridge &amp; CLI:</b> server/bridge/p6CrudTools.mjs, changesApply.mjs, catalog.mjs, solv.mjs</span><span><b>Skills Library:</b> F206 Skills (app/src/views/skilllab/) — 100% clean-room Markdown skills</span><span><b>Verification:</b> test:bridge, test:bridge-catalog, test:mcp, Spekin dual review, Tailscale Aside E2E</span></div></div>
+      <div class="card"><div class="lbl">States</div><ul class="states"><li class="state" data-state="before"><b>Before</b> · <b>Entry:</b> Click Solvarium &gt; Agents &amp; MCP (F173) · <b>Data:</b> server/bridge/p6CrudTools.mjs</li><li class="state" data-state="after"><b>After · Full MCP Parity</b> · <b>Entry:</b> Click Solvarium &gt; Agents &amp; MCP (F173) &gt; open Universal CRUD &amp; Changeset Bridge · <b>Data:</b> fixtures/slv-mcp-coverage.json</li></ul></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1960}}'>
+class Component extends DCLogic {
+  state = { v: 'after' };
+  renderVals() {
+    const v = this.state.v;
+    return {
+      is_before: v === 'before', go_before: () => this.setState({ v: 'before' }), disp_before: v === 'before' ? 'block' : 'none',
+      is_after: v === 'after', go_after: () => this.setState({ v: 'after' }), disp_after: v === 'after' ? 'block' : 'none'
+    };
+  }
+}
+</script>
+</body>
+</html>
