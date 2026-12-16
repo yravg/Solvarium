@@ -20,7 +20,7 @@ import { evaPane, actualCostSeries, materialPanel, userFieldPanel, cashFlowPanel
 import { materialSeries, normalizeMaterials } from '../workspace/logic/materials.js';
 import { makeCtx } from '../workspace/logic/ctx.js';
 import { computeTable } from '../workspace/logic/userFields.js';
-import { runHealth, dcmaSummary, floatHistogram } from '../agent/dcma.js';
+import { runHealth, dcmaCounts, dcmaCoreFindings, floatHistogram } from '../agent/dcma.js';
 import { lastMcRun } from '../workspace/logic/resultsStats.js';
 import { progressPct } from '../analysis/gantt/progress.js';
 import { elementData } from '../workspace/logic/dashboardCompose.js';
@@ -148,7 +148,7 @@ function risk(p, s, q, env) {
 }
 function trend(p, s, q, env) { const r = trendPanel(env.revisions || []); return r.series ? indexed(r.series, r.unit) : r; }
 function dcma(p, s, q, env) {
-  const c = dcmaSummary(env.findings || runHealth(p, s)), all = c.pass + c.warn + c.fail, one = (name, v) => ({ name, pts: [{ t: 0, v }] });
+  const c = dcmaCounts(dcmaCoreFindings(env.findings || runHealth(p, s))), all = c.pass + c.warn + c.fail, one = (name, v) => ({ name, pts: [{ t: 0, v }] });
   if (q.measure === 'fail') return indexed([one('Fail', c.fail)], 'checks'); // AUTO-DASH D0 KPI: failing checks against the guidance of 0
   return indexed([one('Pass share', all ? (100 * c.pass) / all : 0), one('Pass', c.pass), one('Warn', c.warn), one('Fail', c.fail)], '%');
 }
