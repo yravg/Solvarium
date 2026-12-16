@@ -659,7 +659,7 @@ export const ganttViewActions = {
       const fileBase = (p.name || 'gantt').replace(/[^\w.-]+/g, '_');
       gtv = {
         ganttVisible: true,
-        gtMarkers, gtRows, gtRowOf: lazy ? rowOf : null, gtMonths: months, gtT2: t2, gtVLines: vlines, gtBands: bands, gtLinks,
+        gtMarkers, gtRows, gtRowOf: lazy ? rowOf : null, gtBarOf: (id) => { const s = dd.S[id], f = dd.F[id]; return s == null ? null : { x: s * ppd, w: Math.max(2, ((f != null ? f : s) - s) * ppd) }; }, gtMonths: months, gtT2: t2, gtVLines: vlines, gtBands: bands, gtLinks,
         gtActMode: view === 'act', gtResMode: view === 'res', gtTlMode: view === 'tl', gtResRows,
         gtTl, gtTlSel: st.selection, gtTlUnit: unit,
         // T-17-14 (UX-14 / QA-17): the treegrid keys select a row (never toggle it off) and open its properties without edit mode too

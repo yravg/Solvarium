@@ -20,7 +20,7 @@ import { navHistory, Z } from './QuickAccess.jsx';
 import { takeSnap, sameSnap, changeKinds } from '../logic/viewSnap.js';
 import { navStep, readScroll, openVer } from '../logic/viewNav.js';
 import { rowMenuGroups } from '../logic/contextMenu.js';
-import { findMatches } from '../logic/selectionOps.js';
+import { findMatchDetails } from '../logic/selectionOps.js';
 import * as O from '../logic/appOps.js';
 import * as P from '../logic/presets.js';
 import { applyBuiltin } from '../logic/presetOps.js';
@@ -220,7 +220,10 @@ export default function QuickAccess({ app, v }) {
 
   // ---- paint multi-selection and find matches; focus mode class ----
   const ids = O.selIds(app);
-  const matches = useMemo(() => (qs.open === 'find' && app.project ? findMatches(app.project, qs.find.q, qs.find.scope, { restrict: qs.find.restrict, caseSensitive: qs.find.caseSensitive }) : []), [qs.open, qs.find.q, qs.find.scope, qs.find.restrict, qs.find.caseSensitive, app.project]);
+  const matchDetails = useMemo(() => (qs.open === 'find' && app.project ? findMatchDetails(app.project, qs.find.q, qs.find.scope, { restrict: qs.find.restrict, caseSensitive: qs.find.caseSensitive }) : []), [qs.open, qs.find.q, qs.find.scope, qs.find.restrict, qs.find.caseSensitive, app.project]);
+  const matches = useMemo(() => matchDetails.map(m => m.id), [matchDetails]);
+  quick.hooks.findMatchSet = qs.open === 'find' && matches.length ? new Set(matches) : null;
+  if (qs.open !== 'find') quick.hooks.findCurrent = null;
   useEffect(() => { paintSelection(ids, qs.open === 'find' ? matches : null); });
   useEffect(() => { document.documentElement.classList.toggle('ws-focus', !!qs.focusMode); return () => document.documentElement.classList.remove('ws-focus'); }, [qs.focusMode]);
   useEffect(() => { document.documentElement.classList.toggle('ws-chrome-min', !!qs.chromeMin); return () => document.documentElement.classList.remove('ws-chrome-min'); }, [qs.chromeMin]);
@@ -268,7 +271,7 @@ export default function QuickAccess({ app, v }) {
       {qs.open === 'overlay' && cmds ? <LazyBoundary name="shortcuts"><ShortcutOverlay cmds={cmds} keymap={keymap} platform={platform} app={app} onClose={onClose} /></LazyBoundary> : null}
       {qs.open === 'goto' ? <LazyBoundary name="go to"><GoTo app={app} history={history} onClose={onClose} /></LazyBoundary> : null}
       {qs.open === 'help' ? <LazyBoundary name="help"><HelpCard ctx={qs.helpCtx || {}} app={app} onClose={onClose} /></LazyBoundary> : null}
-      {qs.open === 'find' ? <LazyBoundary name="find"><FindBar app={app} matches={matches} cursor={ids.length ? ids[ids.length - 1] : null} order={app.project.activities.map(a => a.id)} onClose={onClose} /></LazyBoundary> : null}
+      {qs.open === 'find' ? <LazyBoundary name="find"><FindBar app={app} matches={matches} matchDetails={matchDetails} cursor={ids.length ? ids[ids.length - 1] : null} order={app.project.activities.map(a => a.id)} onClose={onClose} /></LazyBoundary> : null}
       {qs.menu ? <LazyBoundary name="menu"><ContextMenu menu={qs.menu} /></LazyBoundary> : null}
       {showMini ? <Z><MiniToolbar app={app} ids={ids} /></Z> : null}
       <TipLayer app={app} build={build} keymap={keymap} platform={platform} ready={ready} />
