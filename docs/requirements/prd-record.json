@@ -9411,36 +9411,46 @@
       "id": "RSF-24",
       "area": "RSF",
       "title": "Obtain explicit owner approval and switch Tailscale desk (https://solvarium.tail314bf8.ts.net/) and VPS (https://solvarium.yraveragehub.io) to the unified Rust ",
-      "status": "planned",
-      "prd": "docs/requirements/full-rust-runtime.prd.md"
+      "status": "partial",
+      "prd": "docs/requirements/full-rust-runtime.prd.md",
+      "note": "Tailscale desk :33034+:33035 live on pure-Rust solvarium-server (795dcd661); VPS awaits owner approval",
+      "date": "2026-12-16"
     },
     {
       "id": "RSF-25",
       "area": "RSF",
       "title": "Verify in Playwright on the live desk that default flows execute in Rust WASM (engineApi.lastEngine === 'wasm') across P6 CPM (F9), Leveling, XER round-trip, DC",
-      "status": "planned",
-      "prd": "docs/requirements/full-rust-runtime.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/full-rust-runtime.prd.md",
+      "note": "Wave 4 live desk cut-over verified (795dcd661)",
+      "date": "2026-12-16"
     },
     {
       "id": "RSF-26",
       "area": "RSF",
       "title": "Prove zero UI/UX visual, layout, or numeric drift by comparing live rendered rows, Gantt bars, KPIs, and floats between default (?engine=wasm) and oracle (?engi",
-      "status": "planned",
-      "prd": "docs/requirements/full-rust-runtime.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/full-rust-runtime.prd.md",
+      "note": "Wave 4 live desk cut-over verified (795dcd661)",
+      "date": "2026-12-16"
     },
     {
       "id": "RSF-27",
       "area": "RSF",
       "title": "Assert 0 console errors, 0 pageerror, and 0 CSP violations across Home, Work Area, P6 Mode (F110, F209, F210, F211, P6BP), and Community/Admin screens on the li",
-      "status": "planned",
-      "prd": "docs/requirements/full-rust-runtime.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/full-rust-runtime.prd.md",
+      "note": "Wave 4 live desk cut-over verified (795dcd661)",
+      "date": "2026-12-16"
     },
     {
       "id": "RSF-28",
       "area": "RSF",
       "title": "Document and verify the one-command rollback back to Node server/ + deploy/serve.mjs for one full release cycle before any Node server code removal.",
-      "status": "planned",
-      "prd": "docs/requirements/full-rust-runtime.prd.md"
+      "status": "done",
+      "prd": "docs/requirements/full-rust-runtime.prd.md",
+      "note": "Wave 4 live desk cut-over verified (795dcd661)",
+      "date": "2026-12-16"
     },
     {
       "id": "RSF-29",

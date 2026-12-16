@@ -4,21 +4,20 @@
 
 ```
 Repo: SchedMate_AIRLSchedulingEngine (Solvarium).
-Branch: feat/rsf-w3-rust-static-sidecar (Wave 3 PR off origin/main 1c09b0794; merge first, then branch Wave 4 from main).
+Branch: docs/rsf-w4-live-cutover (Wave 4 PR off origin/main 795dcd661).
 Read first:
   - AGENTS.md
   - docs/plans/full-rust-runtime.plan.md
   - docs/roadmap/full-rust-runtime.md
   - docs/requirements/full-rust-runtime.prd.md
   - docs/handoff/rust-server.md
-Next step: Start Wave 4 (RSF-W4 — Production Cut-Over & Live Playwright Proof, RSF-24..RSF-28, requires owner sign-off):
-  1. Switch local Tailscale desk and VPS deploy config to native Rust solvarium-server after owner approval.
-  2. Prove full live parity in Playwright (zero UI/UX drift, engineApi.lastEngine === 'wasm', Rust server headers, 0 console/page errors).
-  3. Confirm rollback path to deploy/serve.mjs remains intact for one release.
-Required checks (Node v24.24.0 via nvm use):
-  - SERVER_RS_STRICT=1 npm run test:server-rs
-  - node scripts/test-rsf-w3-static.mjs && npm run test:desktop-server && npm run test:deploy
-  - Playwright live desk verification (0 pageerror, 0 console errors, WASM engine active)
+Status: Local Mac Tailscale desk (https://solvarium.tail314bf8.ts.net/) is live on pure-Rust solvarium-server for BOTH :33034 (API) and :33035 (static app/dist) at 795dcd661e8d00e9a343f4f38a26159e081cebad, with live Playwright 1440x900 WASM==JS parity verified (24/24 passed, 0 errors, 0 overflow).
+Next step (awaits explicit owner approval — do NOT SSH or touch VPS unprompted):
+  1. When owner approves Hostinger VPS production cut-over (https://solvarium.yraveragehub.io), deploy deploy/Dockerfile (pure-Rust solvarium-server run stage) and mark RSF-24 done.
+Instant 1-line local desk rollback:
+  - Set SOLV_APP_BACKEND=node in /Users/ricodmarlon/.local/share/solvarium/bin/app-run.sh and run:
+    launchctl kickstart -k gui/$(id -u)/com.yravg.solvarium.app
+  - deploy/serve.mjs remains untouched in the repo for one full release cycle.
 ```
 
 ---
@@ -32,7 +31,7 @@ Required checks (Node v24.24.0 via nvm use):
 | **Wave 2A (`RSF-W2A`)** | In-place upgrade of `solvarium-sprj` (full lossless `.sprj` layout, tag writer, round-trip preserver, validator) & `solvarium-xer` (full ordered `.xer` parse/write, validator, plus `interchange.rs` for P6 XML, MSPDI XML, `.mpp` probe) exposed via `solvarium-wasm` & `engineApi.js` (`RSF-06`, `RSF-29`..`RSF-32`) | **done** | `test-rsf-w2a-parsers.mjs` 6/6 PASS (WASM == JS oracle across XER, P6 XML, MSPDI XML, MPP probe, and real `1km_road.005.sprj`); `cargo fmt --check`, `cargo clippy --release --all-targets -- -D warnings`, `cargo test --release`, `test:engine-rs`, `test:engine-wasm`, `test:xer`, `test:sprj`, `test:xml`, `test:p6-parity-gaps`, `test:rules`, `typecheck`, `build` green. |
 | **Wave 2B (`RSF-W2B`)** | Remaining WASM compute exports (`solvarium-airl`, `solvarium-opt`, `solvarium-p6-cpm` curves/diff/global-change, `solvarium-fuse` DCMA-14, `solvarium-field`, `solvarium-xlg` family dispatchers) + dedicated WASM Web Worker with cancellation & progress (`RSF-07`..`RSF-16`) | **done** | `test-rsf-w2b-compute.mjs` 7/7 PASS (0 numeric mismatches vs JS oracle across AIRL/costs/drag, DCMA-14, Baseline Diff, Global Change, 21-pt curves, field/xlg dispatchers, and Web Worker progress + cancellation); `cargo fmt --check`, `cargo clippy --release --all-targets -- -D warnings`, `cargo test --release`, `test:engine-rs`, `test:engine-wasm`, `test:p6-parity-gaps`, `test:xer`, `test:rules`, `typecheck`, `build` green. |
 | **Wave 3 (`RSF-W3`)** | Pure-Rust static `app/dist` server (`.br`/`.gz`, SPA, ETag, `'wasm-unsafe-eval'` CSP), local planner APIs, Ed25519 updater, Tauri sidecar & Docker cut-over (`RSF-17`..`RSF-23`) | **done** | `test-rsf-w3-static.mjs` 63/63 PASS (side-by-side parity vs `deploy/serve.mjs`); `test:desktop-server` 19/19 PASS against native Rust `solvarium-server`; `SERVER_RS_STRICT=1 npm run test:server-rs` 228/228 (0 GAP, 0 FAIL); `test:security`, `test:deploy-wasm-csp`, `test:deploy`, `test:desktop-config`, `test:desktop-update`, `cargo clippy --release --all-targets -- -D warnings`, `cargo test --release -p solvarium-server` green. |
-| **Wave 4 (`RSF-W4`)** | Owner-approved production & Tailscale desk cut-over + live Playwright parity & 0 UI/UX drift proof (`RSF-24`..`RSF-28`) | **open** | Requires explicit owner sign-off before deploy switch. |
+| **Wave 4 (`RSF-W4`)** | Local Mac Tailscale desk cut-over (`:33034` + `:33035` pure-Rust `solvarium-server` at `795dcd661`) + live Playwright `1440x900` `WASM == JS` proof + 1-line `SOLV_APP_BACKEND=node` rollback (`RSF-24`..`RSF-28`) | **partial** (desk done; VPS awaits owner) | Live desk `795dcd661`: `:33034` (`solvarium-server`, 16 MB RSS) + `:33035` (`solvarium-server --dist`, 8.3 MB RSS), zero `deploy/serve.mjs` processes; live bundles `assets/index-DS1w54Jh.js` + `assets/solvarium_wasm_bg-B7xCravL.wasm` (HTTP 200, `content-encoding: br`, `application/wasm`, `'wasm-unsafe-eval'` CSP); Playwright `1440x900` `24/24` PASS (`lastEngine === 'wasm'` on F9 CPM, F44 Leveling, XER, DCMA-14, Baseline Diff, Global Change; 0 CSP/page/console errors, 0 overflow); screenshots in `/Users/ricodmarlon/Documents/AsideReviews/solvarium-live-rust-cutover/`. Remote Hostinger VPS not touched (awaits owner approval). |
 
 ---
 
