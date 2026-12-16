@@ -259,9 +259,9 @@ console.log('parent proposal on import (US-EN01): activity-ID overlap, two conse
   ok(await dv.projOpen(row, c0.id), 'the version is open');
   dv.project = { ...dv._custom.project, dataDate: 10 };
   dv.startUTC = () => Date.UTC(2027, 0, 1); dv.toastUndo = () => {};
-  const sd = await dv.projSaveVersion(c0.id);
+  const sd = await dv.projNewUpdate(c0.id);
   ok(sd && sd.cutoff_date === '2027-01-11', 'data date day 10 from 1 Jan 2027 saves as 2027-01-11: ' + (sd && sd.cutoff_date));
-  const sd2 = await dv.projSaveVersion(sd.id);
+  const sd2 = await dv.projNewUpdate(sd.id);
   ok(sd2 && sd2.cutoff_date !== '2027-01-11', 'a date another version already has falls back to the next period: ' + (sd2 && sd2.cutoff_date));
 
   console.log('WF-T04: the version chain runs forwards (older file = older version), whatever today is');
@@ -291,7 +291,9 @@ console.log('parent proposal on import (US-EN01): activity-ID overlap, two conse
   ok(/Update 1/.test(hs.toast || ''), 'and says so: ' + hs.toast);
   hs.startUTC = () => Date.UTC(2025, 0, 6);
   const again = await hs.projSaveOpen();
-  ok(again && again.label === 'Update 2' && (await hs.projApi.projects())[0].cutoffs.length === 2, 'once saved, the same command saves the next version (' + (again && again.label) + ')');
+  ok(again && again.label === 'Update 1' && (await hs.projApi.projects())[0].cutoffs.length === 1, 'once saved, Save updates the current version in place (' + (again && again.label) + ')');
+  const nextUp = await hs.projNewUpdate(hp.cutoffs[0].id);
+  ok(nextUp && nextUp.label === 'Update 2' && (await hs.projApi.projects())[0].cutoffs.length === 2, 'explicit New update saves the next version (' + (nextUp && nextUp.label) + ')');
   const empty = mkApp(); empty.setCustom('PRJ', 'New project', { activities: [] }, {}); empty.project = { activities: [] }; empty.toastUndo = (t) => { empty.toast = t; };
   ok((await empty.projSaveOpen()) === null && (await empty.projApi.projects()).length === 0 && !!empty.toast, 'an empty start plan is not stored; the toast says why: ' + empty.toast);
 

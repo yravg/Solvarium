@@ -12,7 +12,7 @@ export function seedOptsOf(api) {
   const app = api.app || {};
   const startDate = (app.day0ISO && app.day0ISO()) || (app.state && app.state.startDate) || '';
   const cpm = api.cpm && api.cpm();
-  const finishDate = startDate && cpm && cpm.makespan > 0 ? isoAddDays(startDate, Math.ceil(cpm.makespan)) : '';
+  const finishDate = startDate && cpm && cpm.makespan > 0 ? isoAddDays(startDate, Math.max(0, Math.ceil(cpm.makespan) - 1)) : '';
   return { currency: project && project.currency, startDate, finishDate };
 }
 

@@ -310,7 +310,7 @@ export const agentActions = {
     }
     if (q.type === 'optimize_n' || q.type === 'optimize') {
       S.optimize(q.iters);
-      return { text: 'Optimize started — the Simulate tab shows the live search. The result follows here.' };
+      return { text: 'Optimize started — the Levelling tab shows the live search. The result follows here.' };
     }
     if (q.type === 'modes_sample') {
       const pack = Agent.buildModesSampleProposal(p, MODES_SAMPLE);

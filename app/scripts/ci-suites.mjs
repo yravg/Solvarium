@@ -228,6 +228,8 @@ export const NOT_IN_CI = {
   'test:clean-room-demos': 'runs inside test:demo-files in CI and FAST',
   'test:ui-props:long': 'the 5 minute Bombadil run. .github/workflows/poteto-gate.yml runs the 45 second seeded run. This one is manual or nightly (workflow_dispatch on that workflow with a long job).',
   'test:aside-write-ui': 'browser suite (Playwright): needs npm run build, starts the built app and the API on a throwaway database; run locally',
+  'test:design-points-130': 'lane 130 design-points unit suite; run locally and in PR verification before CI workflow update',
+  'test:design-points-130-ui': 'lane 130 design-points browser suite (Playwright), starts its own vite and Chromium; run locally',
   'test:chat-billing-ui': 'browser suite, starts its own vite (port 33152) and Chromium; run locally',
   'test:home-chat-ui': UI,
   'test:f194-ui': 'browser suite, needs a dev server (UI_URL)',

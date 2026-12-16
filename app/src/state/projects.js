@@ -312,30 +312,63 @@ export const projectActions = {
   },
   // Save version: the open version snapshots the working schedule (edits, start date); any other row clones its stored payload.
   async projSaveVersion(cutoffId) {
-    if (this._savingVersion) return null; // review F117: a second click while the first save runs would write a second version
+    if (this._savingVersion) return null;
     this._savingVersion = true;
     try {
       const autoId = this.histAutoId ? this.histAutoId() : null;
       const a = this.projActive();
       const isOpen = !!a && a.cutoff.id === cutoffId;
-      const why = saveRefusal(isOpen ? this.project : null); // W-58: edition cap / Free Viewer; null unless an edition is chosen
+      const why = saveRefusal(isOpen ? this.project : null);
       if (why) { this.toastUndo(why); return null; }
-      this.toastUndo('Saving version…', 60000); // review F117: say so at once; the save can take several seconds
-      // review F106: the version keeps the open schedule's data date when no other version has it; else the store's next period
-      const dd = isOpen ? this.projOpenDataIso() : null;
-      const free = dd && !(a.project.cutoffs || []).some(x => x.cutoff_date === dd);
-      const c = await this.projApi.saveVersion(cutoffId, isOpen ? { project: this.project, startDate: this.state.startDate, ...(free ? { cutoff_date: dd } : {}) } : {});
+      this.toastUndo('Saving version…', 60000);
+      const c = isOpen && this.projApi.saveInPlace
+        ? await this.projApi.saveInPlace(cutoffId, { project: this.project, startDate: this.state.startDate })
+        : await this.projApi.saveVersion(cutoffId, isOpen ? { project: this.project, startDate: this.state.startDate } : {});
       if (isOpen) {
         this._custom.project = (await this.projApi.loadVersion(c.id)).project;
         Object.assign(this._custom.proj, { cutoffId: c.id, label: c.label });
+        this._wsClean = { cutoffId: c.id, rev: this.state.editRev };
         this.projApi.setSession(a.project.id, c.id);
         getTabIsolationStore().setActiveProject({ projectId: a.project.id, projectCode: a.project.code, cutoffId: c.id, versionLabel: c.label });
         this.pushUpdate('version', 'Saved ' + a.project.code + ' · ' + c.label, 'data date ' + c.cutoff_date + ' · ' + c.activity_count + ' activities');
       }
       await this.projLoad();
-      if (this.histSaved) await this.histSaved(c, isOpen, autoId); // backup, undo journal, autosave cleared (state/history.js, F05)
-      if (isOpen && this.wsHook) this.wsHook('project.saved', { id: c.id }); // PLG-042 extension hooks, warn only
+      if (this.histSaved) await this.histSaved(c, isOpen, autoId);
+      if (isOpen && this.wsHook) this.wsHook('project.saved', { id: c.id });
       this.toastUndo('Saved ' + c.label + ' · data date ' + c.cutoff_date);
+      return c;
+    } catch (err) { this.projErr(err); return null; } finally { this._savingVersion = false; }
+  },
+  async projNewUpdate(cutoffId, opts = {}) {
+    if (this._savingVersion) return null;
+    this._savingVersion = true;
+    try {
+      const autoId = this.histAutoId ? this.histAutoId() : null;
+      const a = this.projActive();
+      const isOpen = !!a && a.cutoff.id === cutoffId;
+      const why = saveRefusal(isOpen ? this.project : null);
+      if (why) { this.toastUndo(why); return null; }
+      this.toastUndo('Creating update…', 60000);
+      const dd = !opts.cutoff_date && isOpen ? this.projOpenDataIso() : null;
+      const free = dd && !(a.project.cutoffs || []).some(x => x.cutoff_date === dd);
+      const body = {
+        ...(isOpen ? { project: this.project, startDate: this.state.startDate } : {}),
+        ...(opts.cutoff_date ? { cutoff_date: opts.cutoff_date } : free ? { cutoff_date: dd } : {}),
+        ...(opts.label ? { label: opts.label } : {}),
+        ...(opts.notes != null ? { notes: opts.notes } : {}),
+      };
+      const c = await this.projApi.saveVersion(cutoffId, body);
+      if (isOpen) {
+        this._custom.project = (await this.projApi.loadVersion(c.id)).project;
+        Object.assign(this._custom.proj, { cutoffId: c.id, label: c.label });
+        this.projApi.setSession(a.project.id, c.id);
+        this.pushUpdate('version', 'Created ' + a.project.code + ' · ' + c.label, 'data date ' + c.cutoff_date + ' · ' + c.activity_count + ' activities');
+      }
+      this.projUiSet({ newUpdateFor: null, error: null });
+      await this.projLoad();
+      if (this.histSaved) await this.histSaved(c, isOpen, autoId);
+      if (isOpen && this.wsHook) this.wsHook('project.saved', { id: c.id });
+      this.toastUndo('Created ' + c.label + ' · data date ' + c.cutoff_date);
       return c;
     } catch (err) { this.projErr(err); return null; } finally { this._savingVersion = false; }
   },
@@ -361,7 +394,7 @@ export const projectActions = {
     if (e.key !== 'Escape') return;
     if (this.state.menu || this.state.exportOpen || this.state.twOpen) { this.setState({ menu: null, exportOpen: false, twOpen: false }); return; }
     const u = this.state.projUi;
-    const top = u.deleteFor ? { deleteFor: null } : u.parentFor ? { parentFor: null } : u.tourFor ? { tourFor: null } : u.props ? { props: false } : u.new ? { new: false } : u.nav ? { nav: false } : null;
+    const top = u.deleteFor ? { deleteFor: null } : u.newUpdateFor ? { newUpdateFor: null } : u.parentFor ? { parentFor: null } : u.tourFor ? { tourFor: null } : u.props ? { props: false } : u.new ? { new: false } : u.nav ? { nav: false } : null;
     if (top) this.projUiSet(top);
   },
   projVals() {
@@ -376,11 +409,12 @@ export const projectActions = {
       // an unsaved import is stored as a new My project (same path as Import); the built-in Riverside demo as a stored copy of its catalog entry
       saveCurrent: a ? null : this._custom ? () => this.projCreateImported(this.state.customKind || 'file', this.state.customName || this.project.name || 'Schedule', this.project, this.projOpenMeta(), this._custom)
         : this.state.datasetKey === 'construction' ? () => this.projSaveDemo() : null,
-      navOpen: u.nav, newOpen: u.new, propsOpen: u.props, tourFor: u.tourFor, deleteFor: u.deleteFor, parentFor: u.parentFor || null, chooseParent: this.projParentChoose,
+      navOpen: u.nav, newOpen: u.new, propsOpen: u.props, tourFor: u.tourFor, deleteFor: u.deleteFor, newUpdateFor: u.newUpdateFor || null, parentFor: u.parentFor || null, chooseParent: this.projParentChoose,
       demoLoading: u.demoLoading || null, openDemo: () => openDemoProject(this), openBenchmark: () => openBenchmark(this), openSample: () => this.simpleSampleOpen(),
       setNav: (b) => this.projUiSet({ nav: b }), setNew: (b) => this.projUiSet({ new: b }), setProps: (b) => this.projUiSet({ props: b }),
       open: this.projGo, requestOpen: this.projRequestOpen, createFrom: this.projCreateFrom, openLibraryFile: this.projOpenLibraryFile, onError: this.projErr, onTour: this.projOnTour,
       duplicate: this.projDuplicate, askDelete: (p) => this.projUiSet({ deleteFor: p }), cancelDelete: () => this.projUiSet({ deleteFor: null }),
+      askNewUpdate: (p, c) => this.projUiSet({ newUpdateFor: { project: p, cutoff: c }, error: null }), cancelNewUpdate: () => this.projUiSet({ newUpdateFor: null, error: null }), newUpdate: this.projNewUpdate,
       createFolder: (name) => this.projFolderAct(() => this.projApi.createFolder({ name })),
       renameFolder: (id, name) => this.projFolderAct(() => this.projApi.renameFolder(id, name)),
       deleteFolder: (id) => this.projFolderAct(() => this.projApi.deleteFolder(id)),

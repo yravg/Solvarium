@@ -194,6 +194,7 @@ html.ws-locked .ws-title { cursor: default; }
 .wq-tabs .tab.base { background: var(--card-2); }
 .wq-tabs .tab b { font: 700 11px var(--font-mono); }
 .wq-tabs .tab .v { font-weight: 600; }
+.wq-tabs .tab .ver-pick { font-family: inherit; font-size: inherit; font-weight: 600; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; cursor: pointer; max-width: 110px; }
 .wq-tabs .tab .d { font: 500 10.5px var(--font-mono); color: var(--muted); }
 .wq-tabs .tab .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
 .wq-tabs .tab .bs, .wq-tabs .tab .cc { font: 700 9.5px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; padding: 1px 6px; border-radius: 999px; background: var(--card-2); border: 1px solid var(--line-2); color: var(--muted); }

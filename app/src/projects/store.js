@@ -428,6 +428,27 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       await settle();
       return c;
     },
+    async saveInPlace(cid, body = {}) {
+      await adopt(findCut(read(), cid)[0].id);
+      const db = read(); const [p, c] = findCut(db, cid); writable(p, db);
+      if (body.cutoff_date !== undefined) {
+        if (!validIso(body.cutoff_date)) fail('Date must be yyyy-mm-dd');
+        if (p.cutoffs.some(x => x.id !== cid && x.cutoff_date === body.cutoff_date)) fail('Another version already uses ' + body.cutoff_date);
+        if (body.cutoff_date !== c.cutoff_date) c.dated_by = 'user';
+        c.cutoff_date = body.cutoff_date;
+      }
+      if (body.label !== undefined) c.label = String(body.label).trim() || c.label;
+      if (body.notes !== undefined) c.notes = String(body.notes);
+      if (body.project) {
+        try {
+          putPayload(c.id, body.project, body.startDate);
+          c.activity_count = body.project.activities.length;
+        } catch (e) {
+          fail('Storage is full: ' + c.label + ' was not saved. Delete old versions or export a project, then try again. (' + (e && e.name || 'error') + ')');
+        }
+      }
+      p.updated_at = now(); write(db); await settle(); return c;
+    },
     // Remove one version (never the only one) with its payload and records: the AI builder's Undo.
     async deleteCutoff(cid) {
       const db = read(); const [p] = findCut(db, cid); writable(p, db);

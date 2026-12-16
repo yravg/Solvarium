@@ -10,8 +10,8 @@ import { exhibitAFor, defaultFormFor } from './exhibitA.js';
 
 const DEFAULT_PACK = 'offshore-oil-gas';
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
-const SYM_CUR = { '$': 'USD', '£': 'GBP', '€': 'EUR', '¥': 'JPY', 'Rp': 'IDR', 'RP': 'IDR' };
-function normCurrency(c) {
+const SYM_CUR = { '$': 'USD', '£': 'GBP', '€': 'EUR', '¥': 'JPY', 'Rp': 'IDR', 'RP': 'IDR', 'R$': 'BRL', 'S$': 'SGD', 'A$': 'AUD', 'RM': 'MYR' };
+export function normCurrency(c) {
   const s = String(c || '').trim();
   if (!s) return 'USD';
   if (SYM_CUR[s]) return SYM_CUR[s];

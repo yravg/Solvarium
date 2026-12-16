@@ -174,6 +174,18 @@ export function VersionDropdown({ pv, app }) {
               type="button"
               role="menuitem"
               className="cps-foot-btn"
+              disabled={ro}
+              title={viewOnlyTitle(ro, 'save-version') || tr('ws.pj.new_update')}
+              data-testid="picker-new-update"
+              onClick={() => { setOpen(false); pv.askNewUpdate(p, c); }}
+            >
+              <G n="plus" s={12} />
+              <span>{tr('ws.pj.new_update')}</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className="cps-foot-btn"
               data-testid="picker-props"
               onClick={() => { setOpen(false); pv.setProps(true); }}
             >

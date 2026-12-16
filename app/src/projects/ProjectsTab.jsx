@@ -4,7 +4,7 @@ import { navRect, clampFloat, readNavWin, NAV_WIN_KEY, DEFAULT_NAV_WIN } from '.
 import './projects.css';
 import * as ST from './storages.js';
 import { StorageTree, StorageTools, userStorageId } from './StorageBar.jsx';
-import { CATALOG, isDemoGalleryProject, fmtDate } from './store.js';
+import { CATALOG, isDemoGalleryProject, fmtDate, nextPeriod, versionLabel, latestCutoff } from './store.js';
 import ParityBadge from './ParityBadge.jsx';
 import { tr } from '../i18n/index.js';
 import { isChosenDemo } from './demo.js';
@@ -152,7 +152,7 @@ function VersionProperties({ pv }) {
     <div className="overlay">
       <div className="dialog" role="dialog" aria-modal="true">
         <h3>Version properties</h3>
-        <p>Any data date. Save version defaults to 7 days after the latest. Changing the date does not clone data.</p>
+        <p>Any data date. Save stores edits in this version; use New update to start a new period.</p>
         <label>Label<input value={label} onChange={(e) => setLabel(e.target.value)} /></label>
         <label>Data date<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
         <label>Notes<input value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
@@ -167,6 +167,36 @@ function VersionProperties({ pv }) {
         <div className="actions">
           <button className="dc-btn ghost" onClick={() => pv.setProps(false)}>Cancel</button>
           <button className="dc-btn primary" onClick={() => pv.patchCutoff(c.id, { label, cutoff_date: date, notes }, true)}>Save</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function NewUpdateModal({ pv }) {
+  const { project: p, cutoff: c } = pv.newUpdateFor;
+  const maxVer = Math.max(0, ...(p.cutoffs || []).map(x => x.ver || 0));
+  const latest = latestCutoff(p) || c;
+  const baseDate = latest.cutoff_date > c.cutoff_date ? latest.cutoff_date : c.cutoff_date;
+  const [date, setDate] = useState(() => nextPeriod(baseDate));
+  const [label, setLabel] = useState(() => versionLabel(maxVer + 1));
+  const [notes, setNotes] = useState('');
+  const taken = (p.cutoffs || []).some(x => x.cutoff_date === date);
+  const valid = /^\d{4}-\d{2}-\d{2}$/.test(date) && !taken;
+  const submit = () => { if (valid) pv.newUpdate(c.id, { cutoff_date: date, label: label.trim() || versionLabel(maxVer + 1), notes }); };
+  return (
+    <div className="overlay">
+      <div className="dialog" role="dialog" aria-modal="true" aria-label={tr('ws.pj.new_update')} data-testid="new-update-dialog">
+        <h3>{tr('ws.pj.new_update')}</h3>
+        <p>Start a new update from {c.label} ({fmtDate(c.cutoff_date)}) with its own data date.</p>
+        <label>Data date<input type="date" data-testid="new-update-date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+        {taken ? <div className="error" data-testid="new-update-date-err">A version already uses {date}. Pick another date.</div> : null}
+        <label>Label<input data-testid="new-update-label" value={label} onChange={(e) => setLabel(e.target.value)} /></label>
+        <label>Notes<input data-testid="new-update-notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional update notes" /></label>
+        {pv.error ? <div className="error">{pv.error}</div> : null}
+        <div className="actions">
+          <button type="button" className="dc-btn ghost" data-testid="new-update-cancel" onClick={pv.cancelNewUpdate}>Cancel</button>
+          <button type="button" className="dc-btn primary" data-testid="new-update-submit" disabled={!valid} onClick={submit}>{tr('ws.pj.new_update')}</button>
         </div>
       </div>
     </div>
@@ -327,7 +357,8 @@ function Navigator({ pv }) {
         </div>
         {pv.error ? <div className="error">{pv.error}</div> : null}
         <div className="row-actions">
-          <button className="dc-btn ghost" disabled={!sel || !sel.cutoff} onClick={() => pv.saveVersion(sel.cutoff.id).then(c => c && setSelKey('c' + c.id))}>Save version</button>
+          <button className="dc-btn ghost" disabled={!sel || !sel.cutoff} onClick={() => pv.saveVersion(sel.cutoff.id).then(c => c && setSelKey('c' + c.id))}>{tr('ws.pj.save_version')}</button>
+          <button className="dc-btn ghost" data-testid="nav-new-update" disabled={!sel || !sel.cutoff} onClick={() => pv.askNewUpdate(sel.project, sel.cutoff)}>{tr('ws.pj.new_update')}</button>
           <button className="dc-btn ghost" data-testid="import-as-version" disabled={!sel || !sel.cutoff} onClick={() => pv.importVersionClick(sel.cutoff.id)} title={tr('projects.import_version_hint')}>{tr('projects.import_version')}</button>
           <button className="dc-btn ghost" data-testid="version-export-xer" disabled={!sel || !sel.cutoff} onClick={() => pv.exportXer(sel.cutoff.id, sel.project.id)}>{tr('export.p6_title')}</button>
           <button className="dc-btn danger" disabled={!sel || !sel.cutoff} onClick={() => pv.askDelete(sel.project)}>Delete</button>
@@ -372,6 +403,7 @@ export function ProjectsDialogs({ pv }) {
       {pv.tourFor ? <TourPrompt pv={pv} /> : null}
       {pv.demoLoading ? <div className="dialog" role="status" aria-live="polite" data-testid="demo-loading" style={{ position: 'fixed', right: 16, bottom: 16, zIndex: 60, maxWidth: 360 }}>{tr('projects.demo_loading', { name: pv.demoLoading })}<progress style={{ display: 'block', width: '100%', marginTop: 8 }} aria-label={tr('projects.demo_loading', { name: pv.demoLoading })} /></div> : null}
       {pv.deleteFor ? <DeleteConfirm key={pv.deleteFor.id} pv={pv} /> : null}
+      {pv.newUpdateFor ? <NewUpdateModal key={pv.newUpdateFor.cutoff.id} pv={pv} /> : null}
       {pv.parentFor ? <ParentPrompt pv={pv} /> : null}
     </div>
   );
@@ -382,14 +414,16 @@ export function VersionPicker({ pv }) {
   const ro = useViewOnly(); // F74 viewer mode
   const p = pv.activeProject, c = pv.activeCutoff;
   if (!p || !c) return null;
-  const saveWhy = viewOnlyTitle(ro, 'save-version') || tr('ws.pj.save_version');
+  const saveWhy = viewOnlyTitle(ro, 'save-version') || tr('ws.pj.save_in_place');
+  const newWhy = viewOnlyTitle(ro, 'save-version') || tr('ws.pj.new_update');
   return (
     <div className="ydcs cutoff-picker hdr-ver" data-testid="version-picker">
       <select value={c.id} onChange={(e) => pv.open(p, Number(e.target.value))} aria-label="Version" title={p.code}>
         {sortByDate(p.cutoffs).map(x => <option key={x.id} value={x.id}>{x.label} · {fmtDate(x.cutoff_date)}</option>)}
       </select>
       <button type="button" className="btn icon" data-testid="picker-props" aria-label={tr('ws.pj.pill_props')} title={tr('ws.pj.pill_props')} onClick={() => pv.setProps(true)}><G n="note" s={14} /><span className="sr-only">Properties</span></button>
-      <button type="button" className="btn icon" data-testid="picker-save-version" aria-label={tr('ws.pj.save_version')} title={saveWhy} disabled={ro} onClick={() => pv.saveVersion(c.id)}><G n="save" s={14} /><span className="sr-only">Save version</span></button>
+      <button type="button" className="btn icon" data-testid="picker-save-version" aria-label={tr('ws.pj.save_in_place')} title={saveWhy} disabled={ro} onClick={() => pv.saveVersion(c.id)}><G n="save" s={14} /><span className="sr-only">{tr('ws.pj.save_version')}</span></button>
+      <button type="button" className="btn icon" data-testid="picker-new-update" aria-label={tr('ws.pj.new_update')} title={newWhy} disabled={ro} onClick={() => pv.askNewUpdate(p, c)}><G n="plus" s={14} /><span className="sr-only">{tr('ws.pj.new_update')}</span></button>
       <button type="button" className="btn icon" data-testid="picker-export-xer" aria-label={tr('export.p6_title')} title={tr('export.p6_title')} onClick={() => pv.exportXer(c.id, p.id)}><G n="dl" s={14} /><span className="sr-only">{tr('export.p6_title')}</span></button>
     </div>
   );
