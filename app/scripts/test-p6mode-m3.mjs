@@ -57,7 +57,7 @@ eq(hints.disabled, true, 'Enable Hints is grey (tips are always on)');
 eq(hints.reason, p6m.en['ws.p6mode.r_hints'], 'Enable Hints says why');
 const tools = toContextMenuItems(MENUS.find(m => m.name === 'Tools').items, 'A', A, () => {});
 eq(find(tools, 'Visualizer').reason, p6m.en['ws.p6mode.r_visualizer'], 'Visualizer: separate P6 program (M10)');
-eq(find(tools, 'Schedule Comparison').reason, p6m.en['ws.p6mode.r_visualizer'], 'Schedule Comparison: separate P6 program (M10)');
+eq(find(tools, 'Schedule Comparison').disabled, false, 'Schedule Comparison: wired to F36');
 
 console.log('--- One-of groups (radios) ---');
 const top = find(items, 'Show on Top'), bot = find(items, 'Show on Bottom');
