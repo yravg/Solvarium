@@ -2,7 +2,7 @@
 
 ## Continue prompt
 
-> Repo yravg/yravgSolvarium, branch `fix/aside-review-defects` (local, not pushed). Read `docs/handoff/aside-review-defects.md` first. Next step: the owner approves a PR, then push the branch and open it. Do not merge without approval, because merging to `main` deploys the public site. Checks before the PR: from `app/`, `npm test`, `npm run test:design-tokens`, `npm run build`, and with a dev server `UI_URL=http://127.0.0.1:<port> node scripts/test-aside-defects-ui.mjs` (14/14, 0 page errors).
+> Repo yravg/yravgSolvarium, branch `fix/aside-review-defects` (rebased onto `origin/main` `8900a6295`, PR open). Read `docs/handoff/aside-review-defects.md` first. Next step: review and merge the PR when approved. Checks: on Node 24 from `app/`, `npm run test:fast`, `npm run test:design-tokens`, `npm run test:rules`, `npm run typecheck`, `npm run build`, and with a dev server (`SOLV_API_URL=http://127.0.0.1:1`) `UI_URL=http://127.0.0.1:<port> node scripts/test-aside-defects-ui.mjs` (19/19, 0 page errors, 0 console errors).
 
 Source review (owner's machine, not in git): `~/Documents/AsideReviews/solvarium-2026-12-13/report.md`, `shots/`, `aside-run-log.md`. Before and after screenshots from this fix: `~/Documents/AsideReviews/solvarium-2026-12-13/fix-shots/` (`before-*.png`, `after-*.png`). Rebuild them with the UI script above, adding `SHOTS=<folder> LABEL=after`.
 
@@ -21,20 +21,20 @@ Source review (owner's machine, not in git): `~/Documents/AsideReviews/solvarium
 - `app/scripts/test-ws-pls.mjs`: 10 `urlStep` checks (3 for project and version switches) (replace on the same screen, on the first write, after the pass window, and for a stale group click; push for a new screen; the pass screen is replaced).
 - `app/scripts/test-v3-navfilters.mjs` (runs in `test:ws-w2`): `quickWhy` for no user, no OBS node, a named node without resources (case and spaces ignored), the enabled path through `quickIds`, and other chips.
 - `app/scripts/test-home-tab-ui.mjs` step 4: the start plan makes the tiles live. A schedule with no activities disables them and offers Open a demo.
-- `app/scripts/test-aside-defects-ui.mjs` (new, `npm run test:aside-defects-ui`, listed as UI in `ci-suites.mjs`): all three flows at 1440x900, plus 2b, Back across two projects. Before: 6/12 (every defect fails). After: 18/18, 0 page errors, `scrollWidth 1440 <= 1440`.
+- `app/scripts/test-aside-defects-ui.mjs` (new, `npm run test:aside-defects-ui`, listed as UI in `ci-suites.mjs`): all three flows at 1440x900, plus 2b, Back across two projects. Before: 6/12 (every defect fails). After: 19/19, 0 page errors, 0 console errors, `scrollWidth 1440 <= 1440`.
 
-## Open decisions
+## Decisions
 
-- HOM-040 (owner answer Q3) says the built-in sample is "no project open". The live chip and the Analyze panel already name the start plan as the open schedule. This task asked for the tiles to follow it, so they now do. Recommendation: reword HOM-040 to say that the schedule the chip names is open, or decide the chip should read "No schedule" for the sample. Then chip and tiles change together.
+- HOM-040 (resolved): reworded across `docs/requirements/home-tab.prd.md`, `docs/requirements/prd-record.json`, `docs/requirements/PRD-RECORD.md`, `docs/handoff/home-tab.md`, `docs/design/home-tab-canvas/build.mjs`, `docs/design/home-tab-canvas/project/HM06-no-project.dc.html`, `app/src/workspace/logic/homeMenu.js`, and `app/scripts/test-home-tab.mjs` so the built-in start plan with activities counts as an open schedule and header chip + Home tiles stay aligned.
 - Browser history: an in-app Back now adds a forward browser entry, because it is a screen change written with `pushState`. Recommendation: keep it. Browser Back then retraces the screens the user saw.
 - The disabled My activities chip is still a disabled `<button>`, so keyboard users cannot focus it to read the title. This is unchanged from before. Recommendation: if wanted, move the quick chips to `aria-disabled` across the board in one change.
 
-## Known failures not caused by this branch (they fail on origin/main too)
+## Known failures not caused by this branch (pre-existing on `origin/main` `8900a6295` from PR #40 `6a047cf5b`)
 
-- `npm test` (fast gate): 4 of 409 fail. `test:rules` passes on this branch (26091 <= 26091 comment lines). The other three fail with this branch's changes removed too: `test:engine-rs` (golden files differ from the JS engine), `test:licences` (`@yravg/extensions` UNLICENSED), and `test:plg-schema` (`engine.solve: unknown via engineApi.rcpspAuto`). The licences run also rewrites `app/THIRD-PARTY-NOTICES.md`. Revert that file and do not commit it.
-- `test:home-tab-ui`, first block: `HOM-008: the side menu is open at this width` fails, then the script times out on `home-side-new-chat-btn`. Step 4 alone passes 24/24.
-- `test:ws-w2`: `ws.fb.*` keys used by `FeedbackButton.jsx` are not defined (from EXT-009).
-- `test:surface`: the ids `header-lang-toggle`, `rb-overflow` and `rb-overflow-pop` are mapped but no longer in src.
+- `npm run test:fast` (Node 24): 705/708 pass (including `built-app-smoke`, `test:rules`, `test:engine-rs`, `test:licences`, `test:plg-schema`, `test:ws-w2`, `test:surface`, `test:home-tab`, `test:home-starts`, `test:ws-pls`). The 3 remaining failures are from PR #40 (`6a047cf5b`) on `origin/main`:
+  - `dead`: unused export `src/workspace/logic/ganttCmds.js:displayedText`
+  - `shell`: `src/state/ganttView.js` is 880 lines (> 800 line limit)
+  - `css-raw-ratchet`: `workspace/quick/quick.css` font-size px count 20 -> 21
 
 ## Not checked
 

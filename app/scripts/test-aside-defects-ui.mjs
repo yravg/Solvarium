@@ -11,12 +11,13 @@ const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? '  ok  ' : '  FAIL '
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const shot = (pg, name) => (SHOTS ? pg.screenshot({ path: SHOTS + '/' + LABEL + '-' + name + '.png' }) : null);
 const b = await chromium.launch();
-const errsAll = [];
+const errsAll = [], consoleErrs = [];
 const open = async (path) => {
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
   await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errsAll.push(e.message));
+  pg.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) consoleErrs.push(m.text()); });
   await pg.goto(BASE + path);
   await pg.waitForFunction(() => window.__wsApp && window.__wsApp.state.ready, null, { timeout: 60000 }).catch(() => {});
   return { ctx, pg };
@@ -133,6 +134,7 @@ console.log('3 My activities in the Navigator');
 }
 
 ok(errsAll.length === 0, '0 page errors' + (errsAll.length ? ': ' + errsAll.slice(0, 3).join(' | ') : ''));
+ok(consoleErrs.length === 0, '0 console errors' + (consoleErrs.length ? ': ' + consoleErrs.slice(0, 3).join(' | ') : ''));
 await b.close();
 console.log('test-aside-defects-ui: ' + (n - bad) + '/' + n + ' passed');
 process.exit(bad ? 1 : 0);
