@@ -1,9 +1,9 @@
 # Plan: Solvarium P6 Mode — OpenXER Parity (Waves 1–4)
 
-- **Status:** Planning & Spec Approved for Design Canvas (`?stage=planning` -> `?stage=spec` -> `?stage=design`)
+- **Status:** Implemented across Waves 1–4 (PRs `#46`–`#52` merged to `main`; 58 `done`, 8 `partial`, 2 `deferred` per Decision D5, 0 `missing`)
 - **Date:** 2026-12-16
 - **Owner:** Enrico
-- **Audit Source:** [openxer-p6-gap-audit.md](../handoff/openxer-p6-gap-audit.md) (68 audited capabilities: 15 Have, 41 Partial, 12 Missing)
+- **Audit Source:** [openxer-p6-gap-audit.md](../handoff/openxer-p6-gap-audit.md) (68 audited capabilities: 58 Done, 8 Partial, 2 Deferred, 0 Missing after PRs `#46`–`#52`)
 - **PRD / Spec:** [openxer-p6-parity.prd.md](../requirements/openxer-p6-parity.prd.md) (`PXO-01`..`PXO-68`)
 - **Roadmap:** [openxer-p6-parity.md](../roadmap/openxer-p6-parity.md)
 - **Design Canvas:** [docs/design/p6-openxer-canvas/project/Main.dc.html](../design/p6-openxer-canvas/project/Main.dc.html) (10 feature boards + Cover + Index)
