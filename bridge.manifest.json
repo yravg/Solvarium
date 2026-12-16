@@ -3,6 +3,56 @@
   "bridgeVersion": "1.7.0",
   "tools": [
     {
+      "name": "solv.activity.add",
+      "since": "1.7.0",
+      "hash": "1078a6a822e73b32584ee42aa4b66f469c1480f28a6d0086bcf8865c64187759"
+    },
+    {
+      "name": "solv.activity.delete",
+      "since": "1.7.0",
+      "hash": "099fff8d7e4946281caed42a2f5eec31d1ca2ec6567a2bc18e5cb448338d2524"
+    },
+    {
+      "name": "solv.activity.dissolve",
+      "since": "1.7.0",
+      "hash": "9c21dbc8a75b430c2ebd7bcdf3d1a2bc0b463c70e8e8412be466738996d54c3c"
+    },
+    {
+      "name": "solv.activity.set",
+      "since": "1.7.0",
+      "hash": "ebc2b6685b586a15933da5cc529f016a2b6abf7ef23baf35dbccfd74ed45f3ec"
+    },
+    {
+      "name": "solv.assignment.add",
+      "since": "1.7.0",
+      "hash": "32c70722ddb6cc9385f8d75cff3ae473923ef2f18267c4a34c0253e3e2ae646a"
+    },
+    {
+      "name": "solv.assignment.remove",
+      "since": "1.7.0",
+      "hash": "3d82e46601bf693defc0b894bc4fbb3e9043ee241a00ca2100bd2c19a65c5ca9"
+    },
+    {
+      "name": "solv.assignment.set",
+      "since": "1.7.0",
+      "hash": "f5dbc7fa036841011cb190a79e812281a763adc01b4b769fcd86bc63038abbad"
+    },
+    {
+      "name": "solv.baseline.assign",
+      "since": "1.7.0",
+      "hash": "92c0cd675dd8e15d447ffca8acb82e6626872f5d27388ac9c53c52e4cb40de07"
+    },
+    {
+      "name": "solv.baseline.list",
+      "since": "1.7.0",
+      "hash": "e708cd79bc06ba67e3669617b4c3c7911d1097ffbb78cec3baad3481b8796bc8"
+    },
+    {
+      "name": "solv.baseline.update",
+      "since": "1.7.0",
+      "hash": "1f04712312a5a1a1073c53fa4115556dfa62b2872734b1cfd1bfbd63b0039685"
+    },
+    {
       "name": "solv.book.compare",
       "since": "1.1.0",
       "hash": "14ee101684caf569eef1f8515b62c8d164ed33b9853ffd6e73afa7b1da4b4059"
@@ -11,6 +61,16 @@
       "name": "solv.book.inspect",
       "since": "1.1.0",
       "hash": "7a3cd3a821692e56fb9d0dcd8671bd5fe6c229fb0f1727f62e8c27ea2f97f678"
+    },
+    {
+      "name": "solv.calendar.day",
+      "since": "1.7.0",
+      "hash": "620210f9d7bb8e65cd4cb253a5706c7b2fb9588ff07e0441592a08b0f5d27af5"
+    },
+    {
+      "name": "solv.calendar.weekday",
+      "since": "1.7.0",
+      "hash": "f12a10d8e8f99d09b2166ae7776e1fc33c31c0e3f37fb3814d9cbde5fa075d28"
     },
     {
       "name": "solv.catalog.get",
@@ -36,6 +96,11 @@
       "name": "solv.catalog.summary",
       "since": "1.5.0",
       "hash": "e127a4f1422a591f0ea4b253cebc90ea8e2376ac360dbef2d8c73fb18894f97b"
+    },
+    {
+      "name": "solv.changes.apply",
+      "since": "1.7.0",
+      "hash": "42a63e5b1edd098a001627f26bbaca99344f3a96771843711a0d713f8ee5eb61"
     },
     {
       "name": "solv.changeset.preview",
@@ -183,6 +248,11 @@
       "hash": "e33d8c0df773982c58e48887f21ff54380c7a3c647d98f341e89463901bb74e7"
     },
     {
+      "name": "solv.globalchange.run",
+      "since": "1.7.0",
+      "hash": "2481c3dae6700565725e45f72eb98e7fe9fb3eeb26f1f5f374796e889ee41c6c"
+    },
+    {
       "name": "solv.inbox.list",
       "since": "1.0.0",
       "hash": "7184a6da596b73c02df3f9684fbcc2da2c1134fa030c4a726bfb8f5822b69322"
@@ -196,6 +266,26 @@
       "name": "solv.plan.stage",
       "since": "1.4.0",
       "hash": "b2985fba84a1c70dd1bd28d47a31fa053fa9a92e78c40d35f21f4d1fd9299cf8"
+    },
+    {
+      "name": "solv.playbook.get",
+      "since": "1.7.0",
+      "hash": "669fa88179873383d671ae703c6782c1c4a642d1ba9d572eebe4b1ae878d965c"
+    },
+    {
+      "name": "solv.playbook.list",
+      "since": "1.7.0",
+      "hash": "1d12134ef1d8cb91ed4de646bacd327220cd892f68a4303516dd26716d7e8beb"
+    },
+    {
+      "name": "solv.progress.applyactuals",
+      "since": "1.7.0",
+      "hash": "4dbd398f3579a93d18800567d5c268c6eeae0ca61747cad34cb7be495b5f1632"
+    },
+    {
+      "name": "solv.progress.update",
+      "since": "1.7.0",
+      "hash": "328fa8f57ef12d25c824488b49b35a3185cd25968950fe402ea5192065d7ff39"
     },
     {
       "name": "solv.project.call",
@@ -301,6 +391,21 @@
       "name": "solv.server.info",
       "since": "1.0.0",
       "hash": "c342fe4057ebc1af148ccab90963f547735e910c599b62606723528746f76fab"
+    },
+    {
+      "name": "solv.step.add",
+      "since": "1.7.0",
+      "hash": "811550e42407d69d6ad923ddde631bc64857f1312dc8a7d5ab4d467405c618a4"
+    },
+    {
+      "name": "solv.step.delete",
+      "since": "1.7.0",
+      "hash": "9178b5939162f5da0befd357182b8a6b7878d08e44b9c0f905f6fbfedb468cd6"
+    },
+    {
+      "name": "solv.step.set",
+      "since": "1.7.0",
+      "hash": "f00e6aa383f12a9fede0b19e6fbb111ea4116e54353f04ac49cd04115e25e555"
     },
     {
       "name": "solv.store.get",
