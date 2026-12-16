@@ -190,12 +190,51 @@ const searchRe = (q, o = {}, g = '') => {
   const e = String(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(o.restrict === 'begin' ? '^' + e : o.restrict === 'word' ? '(?<=^|\\s)' + e + '(?=\\s|$)' : e, g + (o.caseSensitive ? '' : 'i'));
 };
+const FIND_SCOPES = {
+  both: ['id', 'name'],
+  names: ['name'],
+  ids: ['id'],
+  wbs: ['wbs'],
+  dur: ['dur'],
+  code: ['code'],
+  cal: ['cal'],
+  notes: ['notes'],
+  all: ['id', 'name', 'wbs', 'dur', 'code', 'cal', 'notes'],
+};
+function activityFieldVal(project, a, field) {
+  if (field === 'id') return String(a.id == null ? '' : a.id);
+  if (field === 'name') return String(a.name == null ? '' : a.name);
+  if (field === 'wbs') return String(a.wbs == null ? '' : a.wbs);
+  if (field === 'dur') return a.dur == null ? '' : String(a.dur);
+  if (field === 'code') return Array.isArray(a.codes) ? a.codes.join(', ') : String(a.code == null ? '' : a.code);
+  if (field === 'cal') {
+    const cid = a.cal || (project && project.defaultCal) || '';
+    const cname = project && project.calendars && project.calendars[cid] && project.calendars[cid].name;
+    return cname && cname !== cid ? cid + ' ' + cname : String(cid);
+  }
+  if (field === 'notes') return String(a.notes ?? a.note ?? a.comments ?? '');
+  return '';
+}
+export function findMatchDetails(project, query, scope = 'both', opts = {}) {
+  const q = String(query == null ? '' : query).trim();
+  if (!q || !project || !Array.isArray(project.activities)) return [];
+  const re = searchRe(q, opts);
+  const fields = FIND_SCOPES[scope] || FIND_SCOPES.both;
+  const out = [];
+  for (const a of project.activities) {
+    for (const field of fields) {
+      const value = activityFieldVal(project, a, field);
+      if (value && re.test(value)) {
+        out.push({ id: a.id, name: String(a.name == null ? '' : a.name), wbs: String(a.wbs == null ? '' : a.wbs), field, value });
+        break;
+      }
+    }
+  }
+  return out;
+}
 // Activities whose id or name contains the text (Names, IDs or both); returns ids in row order.
 export function findMatches(project, query, scope = 'both', opts = {}) {
-  const q = String(query == null ? '' : query).trim();
-  if (!q) return [];
-  const re = searchRe(q, opts);
-  return project.activities.filter(a => (scope !== 'ids' && re.test(String(a.name == null ? '' : a.name))) || (scope !== 'names' && re.test(String(a.id)))).map(a => a.id);
+  return findMatchDetails(project, query, scope, opts).map(m => m.id);
 }
 // Direction + start of the Search / replace window. order = row ids in table order; cursor = the row with the cursor (or null).
 // 'all' starts at the top (Forward) / bottom (Backward); 'cursor' starts at the first match below (Forward) / above (Backward) the cursor row, and wraps.
