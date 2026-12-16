@@ -27,13 +27,28 @@ const Seg = ({ value, options, onPick, testid }) => (
 
 // The layout popover: presets, Maintain, navigation style, density, KPI strip, units, the Toolbars checklist and the table of where every tab went.
 // getBars (grouped header only) = the toolbars the ribbon shows now; without it the popover has no Units / Toolbars sections.
-export function LayoutMenu({ app, iconOnly, getBars }) {
+export function LayoutMenu({ app, iconOnly, getBars, kpiVisible }) {
   const P = usePanels(), h = P.get('header'), open = app.state.menu === 'layout', fuse = useFuse(), rp = useRibbonPref();
-  const units = open && getBars && app.unitsSwitchVals ? app.unitsSwitchVals(true) : null;
+  const units = open && app.unitsSwitchVals ? app.unitsSwitchVals(true) : null;
+  const unitsOff = !!(units && units.every(u => u.off));
   const set = (p) => P.patch('header', p);
   const curPreset = activeRibbonPreset(h, fuse, rp);
   const rows = HN.mappingTable().rows;
-  const popRef = React.useRef(null), [flip, setFlip] = React.useState(false);
+  const wrapRef = React.useRef(null), popRef = React.useRef(null), [flip, setFlip] = React.useState(false);
+  React.useEffect(() => {
+    if (!open) return undefined;
+    const close = () => app.setState(s => (s.menu === 'layout' ? { menu: null } : null));
+    const onOut = (e) => { if (!wrapRef.current || !wrapRef.current.contains(e.target)) close(); };
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    document.addEventListener('pointerdown', onOut, true);
+    document.addEventListener('click', onOut, true);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onOut, true);
+      document.removeEventListener('click', onOut, true);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open, app]);
   React.useLayoutEffect(() => {
     if (!open) { setFlip(false); return; }
     const el = popRef.current;
@@ -43,13 +58,13 @@ export function LayoutMenu({ app, iconOnly, getBars }) {
     else if (flip && r.right > window.innerWidth - 8) setFlip(false);
   });
   return (
-    <div style={{ position: 'relative' }}>
+    <div ref={wrapRef} style={{ position: 'relative' }}>
       <button type="button" className={'ws-hbtn hdr-layout' + (open ? ' open' : '')} data-testid="hdr-layout" aria-haspopup="dialog" aria-expanded={open ? 'true' : 'false'} title={tr('ws.hdr.layout')} aria-label={tr('ws.hdr.layout')}
         onClick={() => app.setState(s => ({ menu: s.menu === 'layout' ? null : 'layout', exportOpen: false, twOpen: false }))}><G n={iconOnly ? 'sliders' : 'dens'} s={14} />{iconOnly ? null : tr('ws.hdr.layout')}</button>
       {open ? (
         <div ref={popRef} style={flip ? { left: 0, right: 'auto' } : undefined} className="export-menu hdr-layout-pop" role="dialog" aria-label={tr('ws.hdr.layout')} data-testid="hdr-layout-pop">
           <div className="menu-hd">{tr('ws.hdr.presets')}</div>
-          <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>{RIBBON_PRESETS.map(pr => <button type="button" key={pr.id} className={'pill' + (curPreset === pr.id ? ' on' : '')} aria-pressed={curPreset === pr.id ? 'true' : 'false'} data-testid={'hdr-preset-' + pr.id} title={tr('ws.hdr.presets_tip')} onClick={() => applyRibbonPreset(pr.id)}>{tr(pr.labelKey)}</button>)}</div>
+          <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>{RIBBON_PRESETS.map(pr => <button type="button" key={pr.id} className={'pill' + (curPreset === pr.id ? ' on' : '')} aria-pressed={curPreset === pr.id ? 'true' : 'false'} data-testid={'hdr-preset-' + pr.id} title={tr(pr.tipKey || 'ws.hdr.presets_tip')} onClick={() => applyRibbonPreset(pr.id)}>{tr(pr.labelKey)}</button>)}</div>
           {getBars ? <label className="row" title={tr('ws.hdr.maintain_tip')} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}><input type="checkbox" data-testid="hdr-maintain" checked={maintainOn(rp)} onChange={e => setRibbon({ maintain: e.target.checked })} />{tr('ws.hdr.maintain')}</label> : null}
           <div className="menu-hd">{tr('ws.hdr.nav')}</div>
           <div className="row"><Seg testid="hdr-nav" value={h.nav} options={[['tabs', tr('ws.hdr.nav_tabs')], ['groups', tr('ws.hdr.nav_groups')]]} onPick={(k) => set({ nav: k })} /></div>
@@ -57,14 +72,26 @@ export function LayoutMenu({ app, iconOnly, getBars }) {
           <div className="row"><Seg testid="hdr-density" value={h.density} options={[['comfortable', tr('ws.hdr.comfortable')], ['compact', tr('ws.hdr.compact_short')]]} onPick={(k) => set({ density: k })} /></div>
           <div className="menu-hd">{tr('ws.hdr.kpi_strip')}</div>
           <div className="row"><Seg testid="hdr-kpi" value={h.kpi} options={[['open', tr('ws.hdr.kpi_open')], ['line', tr('ws.hdr.kpi_line')]]} onPick={(k) => set({ kpi: k })} /></div>
+          {kpiVisible === false ? <div className="note hdr-inline-note" data-testid="hdr-kpi-note">{tr('ws.hdr.kpi_screen_note')}</div> : null}
           <label className="row" title={tr('ws.hdr.focus_tip')} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}><input type="checkbox" data-testid="hdr-focus-mode" checked={!!h.focus} onChange={e => set({ focus: e.target.checked })} />{tr('ws.hdr.focus')}</label>
-          <label className="row" style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}><input type="checkbox" data-testid="hdr-fuse" checked={fuse} onChange={e => setFuse(e.target.checked)} />{tr('ws.rvux.fuse_strip')}</label>
-          {units ? <><div className="menu-hd">{tr('ws.hdr.units')}</div><div className="row"><div className="seg" title={tr('nav.units_switch_title')} data-testid="units-switch">{units.map(u => <button key={u.key} type="button" onClick={u.onClick} disabled={u.off} title={u.off ? tr('ws.hdr.units_off') : undefined} className={'pill' + (u.on ? ' on' : '')} data-testid={'units-' + u.key}>{u.label}</button>)}</div></div></> : null}
-          {open && getBars ? <><div className="menu-hd">{tr('ws.rb.toolbars')}</div><div className="hdr-tb-list"><ToolbarList bars={getBars()} rp={rp} withStyle withMaintain={false} /></div></> : null}
+          <label className="row" title={tr('ws.rvux.fuse_strip_tip')} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}><input type="checkbox" data-testid="hdr-fuse" checked={fuse} onChange={e => setFuse(e.target.checked)} />{tr('ws.rvux.fuse_strip')}</label>
+          {units ? (
+            <>
+              <div className="menu-hd">{tr('ws.hdr.units')}</div>
+              {unitsOff ? <div className="note hdr-inline-note" data-testid="units-off-note">{tr('ws.hdr.units_off')}</div> : null}
+              <div className="row">
+                <div className={'seg' + (unitsOff ? ' is-disabled' : '')} role="radiogroup" aria-label={tr('ws.hdr.units')} aria-disabled={unitsOff ? 'true' : undefined} title={tr('nav.units_switch_title')} data-testid="units-switch">
+                  {units.map(u => <button key={u.key} type="button" role="radio" aria-checked={!u.off && u.on ? 'true' : 'false'} aria-disabled={u.off ? 'true' : undefined} onClick={u.onClick} disabled={u.off} title={u.off ? tr('ws.hdr.units_off') : undefined} className={'pill' + (!u.off && u.on ? ' on' : '')} data-testid={'units-' + u.key}>{u.label}</button>)}
+                </div>
+              </div>
+            </>
+          ) : null}
+          {open && getBars ? <div className="hdr-tb-list"><ToolbarList bars={getBars()} rp={rp} withStyle withMaintain={false} /></div> : null}
+          {open && !getBars ? <div className="note hdr-inline-note" data-testid="hdr-tabs-ribbon-note">{tr('ws.hdr.tabs_ribbon_note')}</div> : null}
           <details className="map" data-testid="hdr-mapping-d">
             <summary>{tr('ws.hdr.mapping')}</summary>
             <table data-testid="hdr-mapping"><thead><tr><th>{tr('ws.hdr.today')}</th><th>{tr('ws.hdr.new_place')}</th></tr></thead>
-              <tbody>{rows.map(r => <tr key={r.tab} data-testid={'hdr-map-' + r.tab}><td>{tabName(r.tab)}</td><td>{r.group === 'home' ? tr('ws.hdr.g_home') : tr('ws.hdr.g_' + r.group) + ' › ' + tabName(r.tab)}</td></tr>)}</tbody></table>
+              <tbody>{rows.map(r => { const dest = r.direct ? tr('ws.hdr.g_' + r.group) : tr('ws.hdr.g_' + r.group) + ' › ' + tabName(r.tab); return <tr key={r.tab} data-testid={'hdr-map-' + r.tab}><td>{tabName(r.tab)}</td><td><button type="button" className="hdr-map-go" data-testid={'hdr-map-go-' + r.tab} onClick={() => app.setState({ tab: r.tab, menu: null })}>{dest}</button></td></tr>; })}</tbody></table>
           </details>
           <div className="note">{tr('ws.hdr.layout_note')}</div>
         </div>

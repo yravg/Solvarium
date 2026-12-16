@@ -257,12 +257,12 @@ export default function Header({ v, pv, app }) {
           </div>
           <ModeSwitch app={app} tabs={tabMap} /><SimpleSwitch app={app} />
           <P6ChromeSwitch app={app} />
-          {app && app.wsOpen ? <LayoutMenu app={app} iconOnly /> : null}
+          {app && app.wsOpen ? <LayoutMenu app={app} iconOnly kpiVisible={v.kpiVisible} /> : null}
           {app && app.wsOpen ? <SearchButton app={app} /> : null}
           <ParityChip v={v} />
           {v.spider ? <ProfileChip s={v.spider} open={v.calcOpen} onToggle={v.onCalcToggle} /> : null}
           {v.spider ? <VarLoadChip s={v.spider} /> : null}
-          {v.unitsSwitch ? <div className="seg" title={tr('nav.units_switch_title')} data-testid="units-switch">{v.unitsSwitch.map(u => <button key={u.key} type="button" onClick={u.onClick} className={'pill' + (u.on ? ' on' : '')} data-testid={'units-' + u.key}>{u.label}</button>)}</div> : null}
+          {v.unitsSwitch ? <div className="seg" role="radiogroup" aria-label={tr('ws.hdr.units')} title={tr('nav.units_switch_title')} data-testid="units-switch">{v.unitsSwitch.map(u => <button key={u.key} type="button" role="radio" aria-checked={u.on ? 'true' : 'false'} onClick={u.onClick} className={'pill' + (u.on ? ' on' : '')} data-testid={'units-' + u.key}>{u.label}</button>)}</div> : null}
           <input type="file" accept=".sm,.SM,.txt,.xer,.XER,.xml,.XML,.p6xml,.P6XML,.json,.sprj,.xlsx,.xlsm,.csv" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} data-testid="import-input" />
           {v.importError ? <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--bad-ink)', maxWidth: 230, lineHeight: 1.35 }}>{v.importError}</div> : null}
           <div className="spacer" />
@@ -410,7 +410,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow }) {
           {app && app.wsOpen ? <QuickPins app={app} v={v} tabs={tabMap} layoutKey={`${rightCollapsed ? 1 : 0}:${curMode ? curMode.id : ''}:${P.get('header').p6Chrome || ''}`} /> : null}
           <div className="spacer" />
           <P6ChromeSwitch app={app} />
-          {app && app.wsOpen ? <LayoutMenu app={app} iconOnly getBars={m ? () => ribbonBars(app, m, tabMap, rp).bars : null} /> : null}
+          {app && app.wsOpen ? <LayoutMenu app={app} iconOnly kpiVisible={v.kpiVisible} getBars={m ? () => ribbonBars(app, m, tabMap, rp).bars : null} /> : null}
           {app && app.wsOpen ? <SearchButton app={app} /> : null}
           <input type="file" accept=".sm,.SM,.txt,.xer,.XER,.xml,.XML,.p6xml,.P6XML,.json,.sprj,.xlsx,.xlsm,.csv" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} data-testid="import-input" />
           <div style={{ position: 'relative' }}>
