@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>P6-04 Resource Curves (RSRCCURVDATA), Financial Periods &amp; Leveling</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+/* Solvarium tokens from app/src/design/b1.css & app/src/styles.css */
+:root{
+  --ground:#E8EAEE;--panel:#F8F8F8;--card:#F5F5F5;--card-2:#EDEDED;--track:#E5E5E5;
+  --line:#E2E5EC;--line-2:#D3D7E1;--surface:#FFFFFF;
+  --accent:#0A7473;--accent-2:#085F5E;--accent-soft:rgba(10,116,115,.10);--on-accent:#FFFFFF;--accent-ink:#075E5D;
+  --text:#171717;--text-2:#383838;--muted:#525252;--dim:#595959;
+  --navy:#1B2A4A;--navy-2:#283E6B;--yellow:#FFC91B;--amber:#9A5B00;
+  --ok:#166534;--ok-soft:#ECF8F0;--ok-line:#BBE3C8;
+  --warn:#7A4900;--warn-soft:#FDF6E3;--warn-line:#E8C97A;
+  --bad:#B91C1C;--bad-soft:#FDECEC;--bad-line:#F5C2C2;
+  --spot-bg:rgba(255,201,27,.22);
+  --shadow-pill:0 1px 2px rgba(23,27,38,.14);
+  --shadow-win:0 24px 56px -28px rgba(23,27,38,.36);
+  --shadow-note:0 8px 20px -8px rgba(23,27,38,.45);
+  --font-sans:'Inter','Segoe UI',system-ui,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --radius-s:4px;--radius-m:6px;--radius-l:8px;--radius-xl:12px;
+}
+body{margin:0;background:var(--ground)}
+*{box-sizing:border-box}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:default}
+
+.board{width:1640px;padding:44px 56px 52px;background:var(--ground);font-family:var(--font-sans);color:var(--text);font-size:13px;line-height:1.45;display:flex;flex-direction:column;gap:24px;overflow:hidden}
+.hd{display:flex;flex-direction:column;gap:8px}
+.hdt{display:flex;align-items:flex-start;justify-content:space-between;gap:24px}
+.ey{display:flex;align-items:center;gap:10px;font-family:var(--font-mono);font-size:12px;font-weight:600;letter-spacing:.08em;color:var(--muted)}
+.tier{font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.08em;padding:4px 9px;border-radius:99px;background:var(--navy);color:var(--on-accent)}
+.tier.w1{background:var(--navy);color:var(--on-accent)}
+.tier.w2{background:var(--accent);color:var(--on-accent)}
+.tier.w3{background:var(--navy-2);color:var(--on-accent)}
+.tier.w4{background:var(--text-2);color:var(--on-accent)}
+.ttl{margin:0;font-size:34px;line-height:40px;font-weight:600;letter-spacing:-.7px;color:var(--text)}
+.ext{font-size:13.5px;color:var(--muted)}.ext b{color:var(--text);font-weight:600}
+
+.vw{display:inline-flex;padding:3px;border-radius:var(--radius-l);background:var(--card-2);border:1px solid var(--line-2);gap:3px;flex:none}
+.vw button{height:30px;padding:0 13px;border:0;border-radius:var(--radius-m);background:transparent;font-size:12.5px;font-weight:500;color:var(--muted)}
+.vw button[aria-pressed="true"]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--shadow-pill)}
+
+.rw{display:flex;gap:32px;align-items:flex-start}
+.win{width:1108px;flex:none;background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius-xl);box-shadow:var(--shadow-win);overflow:hidden;position:relative;display:flex;flex-direction:column}
+.aside{width:388px;flex:none;display:flex;flex-direction:column;gap:14px}
+
+/* Real Solvarium chrome framing */
+.ch-top{width:100%;height:34px;object-fit:cover;object-position:left top;display:block;border-bottom:1px solid var(--line)}
+.ch-mid{display:flex;min-height:680px;background:var(--surface);position:relative}
+.ch-rail{width:24px;height:680px;object-fit:cover;object-position:left top;display:block;flex:none;border-right:1px solid var(--line)}
+.ch-rrail{width:34px;height:680px;object-fit:cover;object-position:right top;display:block;flex:none;border-left:1px solid var(--line)}
+.ch-status{width:100%;height:22px;object-fit:cover;object-position:left bottom;display:block;border-top:1px solid var(--line)}
+.ch-body{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--panel);overflow:hidden}
+.before-wrap{width:100%;background:var(--surface);display:flex;flex-direction:column}
+.before-shot{width:100%;height:auto;display:block}
+.before-cap{padding:10px 14px;background:var(--card);border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+
+/* P6 Menu bar & window header inside app body */
+.p6-bar{display:flex;align-items:center;gap:12px;padding:0 12px;height:28px;background:var(--surface);border-bottom:1px solid var(--line);font-size:12px;color:var(--text-2)}
+.p6-bar .act{color:var(--accent-ink);font-weight:600;border-bottom:2px solid var(--accent);padding:5px 2px}
+.p6-bar .r{margin-left:auto;font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+.w-hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--line);gap:10px}
+.w-ttl{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--text)}
+.w-code{font-family:var(--font-mono);font-size:12px;font-weight:700;padding:2px 6px;border-radius:var(--radius-s);background:var(--accent-soft);color:var(--accent-ink)}
+.w-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+
+/* Controls */
+.btn{height:28px;padding:0 10px;border:1px solid var(--line-2);border-radius:var(--radius-m);background:var(--surface);color:var(--text);font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.btn.pri{background:var(--accent);border-color:var(--accent-2);color:var(--on-accent);font-weight:600}
+.btn.warn{background:var(--warn-soft);border-color:var(--warn-line);color:var(--warn);font-weight:600}
+.btn:disabled{opacity:.6;background:var(--card-2);color:var(--muted)}
+.pill{display:inline-flex;align-items:center;padding:2px 7px;border-radius:99px;font-family:var(--font-mono);font-size:12px;font-weight:600}
+.pill.ok{background:var(--ok-soft);color:var(--ok);border:1px solid var(--ok-line)}
+.pill.warn{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn-line)}
+.pill.bad{background:var(--bad-soft);color:var(--bad);border:1px solid var(--bad-line)}
+.pill.acc{background:var(--accent-soft);color:var(--accent-ink)}
+
+/* Body layout utilities */
+.pad{padding:12px 14px;display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-l);padding:11px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.ptitle{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;justify-content:space-between}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-l);padding:9px 11px;display:flex;flex-direction:column;gap:2px}
+.kpi span{font-size:12px;color:var(--muted)}
+.kpi b{font-size:17px;line-height:22px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text)}
+.kpi small{font-size:12px;color:var(--accent-ink)}
+
+/* Dense enterprise table */
+.tbl{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+.tbl th{text-align:left;padding:6px 8px;background:var(--card);border-bottom:1px solid var(--line-2);font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbl td{padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.tbl tr.hi td{background:var(--accent-soft)}
+.tbl tr.crit td:first-child{border-left:3px solid var(--bad)}
+.mono{font-family:var(--font-mono);font-size:12px}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+
+/* Form rows */
+.frow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.frow:last-child{border-bottom:0}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text)}
+.box{width:14px;height:14px;border-radius:3px;border:1.5px solid var(--accent);background:var(--accent);color:var(--on-accent);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none}
+.box.off{background:var(--surface);border-color:var(--line-2);color:transparent}
+.fld{display:inline-flex;align-items:center;height:26px;padding:0 8px;border:1px solid var(--line-2);border-radius:var(--radius-s);background:var(--surface);font-size:12px;color:var(--text)}
+
+/* Gantt mini-bars & charts */
+.gantt-row{display:grid;grid-template-columns:72px 200px 52px 54px minmax(0,1fr);align-items:center;gap:6px;padding:4px 6px;border-bottom:1px solid var(--line);font-size:12px}
+.gtrack{position:relative;height:18px;background:var(--panel);border-radius:3px;overflow:hidden}
+.gbar{position:absolute;top:2px;height:8px;border-radius:2px;background:var(--accent)}
+.gbar.crit{background:var(--bad)}
+.gbar.bl{top:11px;height:4px;background:var(--navy-2);opacity:.75}
+.spot{position:absolute;top:0;bottom:0;background:var(--spot-bg);border-left:2px solid var(--accent);border-right:1px dashed var(--amber)}
+
+/* Aside cards */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-xl);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.lbl{font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.must{margin:0;padding-left:17px;display:flex;flex-direction:column;gap:5px;font-size:12.5px;line-height:17px}
+.motion{display:flex;flex-direction:column;gap:6px;font-size:12px;line-height:16px}
+.motion .m{display:flex;gap:8px}.motion .m span:first-child{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--navy-2);white-space:nowrap}
+.st{display:flex;flex-direction:column;gap:3px;border-top:1px solid var(--line);padding-top:7px}
+.sti{display:flex;align-items:center;gap:6px}
+.sid{font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text)}
+.src{font-family:var(--font-mono);font-size:12px;font-weight:600;padding:2px 6px;border-radius:4px;background:var(--card-2);color:var(--muted)}
+.stat{margin-left:auto;font-family:var(--font-mono);font-size:12px;font-weight:700;padding:2px 7px;border-radius:99px}
+.stat.built{background:var(--ok-soft);color:var(--ok)}
+.stat.partial{background:var(--warn-soft);color:var(--warn)}
+.stat.new{background:var(--navy);color:var(--on-accent)}
+.stt{font-size:12px;line-height:16px;color:var(--text)}
+.tkt{font-size:12px;line-height:16px;color:var(--muted);display:flex;flex-direction:column;gap:2px;margin-top:2px}
+.tkt b{color:var(--text);font-weight:600}
+.gap{font-size:12px;line-height:16px;color:var(--warn)}.gap b{color:var(--warn);font-weight:700}
+.where{display:flex;flex-direction:column;gap:5px;font-size:12px;line-height:16px}
+.states{margin:0;padding-left:17px;display:flex;flex-direction:column;gap:5px;font-size:12px;line-height:16px}
+
+/* Spec-to-canvas markers & callouts */
+.new{outline:2px solid var(--yellow);outline-offset:2px;border-radius:var(--radius-l);position:relative}
+.newtag{position:absolute;top:-11px;left:8px;background:var(--yellow);color:var(--navy);font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.04em;padding:1px 6px;border-radius:99px;z-index:2;white-space:nowrap}
+.part{outline:2px dashed var(--amber);outline-offset:2px;border-radius:var(--radius-l);position:relative}
+.parttag{position:absolute;top:-11px;left:8px;background:var(--warn-soft);color:var(--warn);border:1px solid var(--amber);font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.04em;padding:1px 6px;border-radius:99px;z-index:2;white-space:nowrap}
+.note{position:relative;max-width:290px;background:var(--navy);color:var(--on-accent);font-size:12px;line-height:16px;padding:7px 10px;border-radius:var(--radius-l);box-shadow:var(--shadow-note);z-index:3}
+.note b{color:var(--yellow);font-weight:600}
+.note.pn{border-left:4px solid var(--yellow)}
+.notes-bar{display:flex;flex-wrap:wrap;gap:10px;padding:10px 14px;background:var(--card);border-top:1px solid var(--line)}
+.latertag{margin-left:5px;background:var(--card-2);color:var(--muted);border:1px solid var(--line-2);font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.04em;padding:1px 5px;border-radius:99px}
+
+/* Reference strip (OpenXER original UI) */
+.ref-strip{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-xl);padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.ref-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+.ref-head h2{margin:0;font-size:14px;font-weight:600;color:var(--text)}
+.ref-head span{font-size:12px;color:var(--muted)}
+.ref-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ref-item{margin:0;display:flex;flex-direction:column;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-l);padding:8px}
+.ref-item img{width:100%;height:210px;object-fit:contain;background:var(--surface);border-radius:var(--radius-s);display:block}
+.ref-item figcaption{font-size:12px;color:var(--muted);line-height:16px}
+.m0{margin:0}.pad-row{padding:6px 8px}.muted-desc{font-size:12.5px;color:var(--muted)}.legend-row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding-top:6px}.legend-box{padding:10px 12px;background:var(--panel)}
+
+/* Cover & Index styling */
+.cover-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.tier-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-xl);padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.tier-card h2{margin:0;font-size:16px;font-weight:600;color:var(--text)}
+.tier-card a{color:var(--accent-ink);text-decoration:none;font-weight:500}
+.tier-card a:hover{text-decoration:underline}
+.board-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:12.5px}
+</style>
+</helmet>
+<div class="board" data-screen="F210">
+  <div class="hd">
+    <div class="hdt">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div class="ey"><span class="tier w2">WAVE 2</span><span>P6-04 · F210 · RESOURCES &amp; PERIODS</span></div>
+        <h1 class="ttl">Resource Curves (RSRCCURVDATA), Financial Periods &amp; Leveling</h1>
+        <div class="ext"><b>Extends:</b> New permanent screen F210 (links with F17 Resources, F77 Period Pivot, F18/F44 Leveling, and p6bp/Resources) &#160;·&#160; <b>Lives in:</b> P6 Mode &gt; Enterprise &gt; Resource Curves / Financial Periods · Tools &gt; Store Period Performance / Top-Down Estimation (?r=210)</div>
+      </div>
+      <div class="vw" role="group" aria-label="View state"><button type="button" data-state="before" aria-pressed="{{is_before}}" onClick="{{go_before}}">Before</button><button type="button" data-state="after" aria-pressed="{{is_after}}" onClick="{{go_after}}">Curves &amp; Periods</button><button type="button" data-state="topdown" aria-pressed="{{is_topdown}}" onClick="{{go_topdown}}">Top-Down Estimation</button></div>
+    </div>
+  </div>
+  <div class="rw">
+    <div class="win">
+      <div style="display:{{disp_before}}" class="before-wrap"><img class="before-shot" src="./img/b-f77.png" alt="Before screenshot of F210" /><div class="before-cap"><b>Before (today's Solvarium @ 1600x900):</b> Today F77 is a read-only period pivot, Enterprise &gt; Resource Curves is greyed out (only 4 fixed shapes in Inspector), and assignments lack lag/rate-source/overtime.</div></div>
+<div style="display:{{disp_after}}"><img class="ch-top" src="./img/c-top.png" alt="Solvarium top bar" />
+<div class="p6-bar"><span class="">File</span><span class="">Edit</span><span class="">View</span><span class="">Project</span><span class="act">Enterprise</span><span class="">Tools</span><span class="">Admin</span><span class="">Help</span><span class="">Solvarium</span><span class="r">P6 Mode · MRTI-U14 · DD 16-Nov-26 · Rust CPM</span></div>
+<div class="ch-mid">
+  <img class="ch-rail" src="./img/c-rail.png" alt="Solvarium left rail" />
+  <div class="ch-body"><div class="w-hdr">
+  <div class="w-ttl"><span class="w-code">F210</span><span>Resource Curves (RSRCCURVDATA) &amp; Financial Periods</span><span class="pill ok">Sum: 100.0%</span></div>
+  <div class="w-acts">
+    <button type="button" class="btn pri" data-does="Creates a new custom 21-point resource curve" data-feature="PXO32">+ New Curve</button>
+    <button type="button" class="btn" data-does="Normalizes the 21 curve buckets so total equals 100.0%" data-feature="PXO32">Prorate to 100%</button>
+    <button type="button" class="btn" data-does="Stores current period actuals into TASKFIN and TRSRCFIN" data-feature="PXO30">Store Period Performance</button>
+    <button type="button" class="btn" data-does="Opens Top-Down Estimation weight distributor" data-feature="PXO40">Top-Down Estimate</button>
+  </div>
+</div>
+<div class="pad">
+  <div class="grid2">
+    <div class="panel part" data-feature="PXO32">
+      <span class="parttag">PARTIAL · PXO32 · 21-POINT RSRCCURVDATA</span>
+      <div class="ptitle"><span>Curve: Trapezoidal (Night Crew) (TRAP)</span><span class="mono">21 buckets (5% steps)</span></div>
+      <div style="display:flex;align-items:flex-end;gap:4px;height:110px;padding:8px 6px;background:var(--panel);border:1px solid var(--line);border-radius:6px">
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="width:100%;height:22px;background:var(--accent);border-radius:2px 2px 0 0"></div><span style="font-size:8.5px;color:var(--muted)">0</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="width:100%;height:44px;background:var(--accent);border-radius:2px 2px 0 0"></div><span style="font-size:8.5px;color:var(--muted)">5</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="width:100%;height:66px;background:var(--accent);border-radius:2px 2px 0 0"></div><span style="font-size:8.5px;color:var(--muted)">10</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="width:100%;height:77px;background:var(--accent);border-radius:2px 2px 0 0"></div><span style="font-size:8.5px;color:var(--muted)">15</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="width:100%;height:77px;background:var(--accent);border-radius:2px 2px 0 0"></div><span style="font-size:8.5px;color:var(--muted)">20</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="width:100%;height:77px;background:var(--accent);border-radius:2px 2px 0 0"></div><span style="font-size:8.5px;color:var(--muted)">25</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="width:100%;height:77px;background:var(--accent);border-radius:2px 2px 0 0"></div><span style="font-size:8.5px;color:var(--muted)">30</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="width:100%;height:77px;background:var(--accent);border-radius:2px 2px 0 0"></div><span style="font-size:8.5px;color:var(--muted)">35</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="width:100%;height:77px;background:var(--accent);border-radius:2px 2px 0 0"></div><span style="font-size:8.5px;color:var(--muted)">40</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="width:100%;height:77px;background:var(--accent);border-radius:2px 2px 0 0"></div><span style="font-size:8.5px;color:var(--muted)">45</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="width:100%;height:77px;background:var(--accent);border-radius:2px 2px 0 0"></div><span style="font-size:8.5px;color:var(--muted)">50</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="width:100%;height:77px;background:var(--accent);border-radius:2px 2px 0 0"></div><span style="font-size:8.5px;color:var(--muted)">55</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="width:100%;height:77px;background:var(--accent);border-radius:2px 2px 0 0"></div><span style="font-size:8.5px;color:var(--muted)">60</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="width:100%;height:77px;background:var(--accent);border-radius:2px 2px 0 0"></div><span style="font-size:8.5px;color:var(--muted)">65</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="width:100%;height:55px;background:var(--accent);border-radius:2px 2px 0 0"></div><span style="font-size:8.5px;color:var(--muted)">70</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="width:100%;height:33px;background:var(--accent);border-radius:2px 2px 0 0"></div><span style="font-size:8.5px;color:var(--muted)">75</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="width:100%;height:22px;background:var(--accent);border-radius:2px 2px 0 0"></div><span style="font-size:8.5px;color:var(--muted)">80</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="width:100%;height:4px;background:var(--accent);border-radius:2px 2px 0 0"></div><span style="font-size:8.5px;color:var(--muted)">85</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="width:100%;height:4px;background:var(--accent);border-radius:2px 2px 0 0"></div><span style="font-size:8.5px;color:var(--muted)">90</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="width:100%;height:4px;background:var(--accent);border-radius:2px 2px 0 0"></div><span style="font-size:8.5px;color:var(--muted)">95</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="width:100%;height:4px;background:var(--accent);border-radius:2px 2px 0 0"></div><span style="font-size:8.5px;color:var(--muted)">100</span></div>
+      </div>
+      <div class="frow"><span>Preset Library</span><span class="mono">Linear · Bell · Front · Back · Trapezoidal · Custom</span></div>
+    </div>
+    <div class="panel part" data-feature="PXO30">
+      <span class="parttag">PARTIAL · PXO30 · FINANCIAL PERIODS</span>
+      <div class="ptitle"><span>Financial Period Calendar (TASKFIN / TRSRCFIN)</span><span class="pill acc">Monthly</span></div>
+      <table class="tbl">
+        <thead><tr><th>Period</th><th style="width:80px">Start</th><th style="width:80px">End</th><th style="width:94px">Status</th><th style="width:76px" class="num">Act Cost</th></tr></thead>
+        <tbody>
+          <tr class=""><td class="mono">2026-09 Sep</td><td class="mono">01-Sep-26</td><td class="mono">30-Sep-26</td><td><span class="pill ok">Stored</span></td><td class="num mono">$148,400</td></tr><tr class=""><td class="mono">2026-10 Oct</td><td class="mono">01-Oct-26</td><td class="mono">31-Oct-26</td><td><span class="pill ok">Stored</span></td><td class="num mono">$194,250</td></tr><tr class="hi"><td class="mono">2026-11 Nov</td><td class="mono">01-Nov-26</td><td class="mono">30-Nov-26</td><td><span class="pill warn">Open (Current)</span></td><td class="num mono">$102,900</td></tr><tr class=""><td class="mono">2026-12 Dec</td><td class="mono">01-Dec-26</td><td class="mono">31-Dec-26</td><td><span class="pill acc">Planned</span></td><td class="num mono">$0</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="panel part" data-feature="PXO33">
+      <span class="parttag">PARTIAL · PXO33 · ASSIGNMENT LAG &amp; RATES</span>
+      <div class="ptitle"><span>Assignment Controls (p6bp/Resources.jsx)</span><span class="mono">MT-1050 Night Tie-In</span></div>
+      <div class="frow"><span>Resource / Role</span><span class="mono">WELD-NIGHT · Offshore Welder (5-tier RSRCRATE PXO31)</span></div>
+      <div class="frow"><span>Curve &amp; Lag</span><span class="fld mono">TRAP · Lag 0.5d</span></div>
+      <div class="frow"><span>Rate Source &amp; Overtime</span><span class="fld mono">Override ($135/h) · OT 1.5x</span></div>
+      <div class="frow"><span>Cost Account (PXO34)</span><span class="fld mono">04.20 · Offshore Tie-In</span></div>
+    </div>
+    <div class="panel part" data-feature="PXO37">
+      <span class="parttag">PARTIAL · PXO37 · P6 MINUTE LEVELING</span>
+      <div class="ptitle"><span>P6-Exact Leveling &amp; Top-Down (PXO40)</span><span class="pill ok">F44 Log Ready</span></div>
+      <div class="frow"><span>Leveling Engine Mode</span><span class="fld">P6 Minute-Level (Priorities + Resource Cal)</span></div>
+      <div class="frow"><span class="chk"><span class="box">✓</span> Level resources only within activity Total Float</span><span class="mono">LVL-4</span></div>
+      <div class="frow"><span>Priority Sort</span><span class="mono">1. Activity Priority Asc · 2. Total Float Asc</span></div>
+      <div class="frow"><span>Action</span><button type="button" class="btn pri" data-does="Runs P6 minute-level resource leveling and opens F44 Leveling Log" data-feature="PXO37">Level Resources (Shift+F9)</button></div>
+    </div>
+  </div>
+</div></div>
+  <img class="ch-rrail" src="./img/c-rrail.png" alt="Solvarium right inspector rail" />
+</div>
+<div class="notes-bar"><div class="note"><b>Click Prorate</b> after editing any 5% curve point to normalize all 21 buckets back to exactly 100.0% without rounding drift.</div>
+<div class="note pn"><b>Exists:</b> 4 fixed curves in curves.js &amp; F77 read-only pivot. <b>Missing:</b> 21-point RSRCCURVDATA editor (PXO32) and editable Financial Periods + Store Period Performance (PXO30).</div>
+<div class="note pn"><b>Exists:</b> p6bp/Resources.jsx &amp; F18/F44 AIRL/RCPSP leveling. <b>Missing:</b> Assignment lag/rate_source/overtime (PXO33) and P6-exact minute-level leveling mode (PXO37).</div></div>
+<img class="ch-status" src="./img/c-status.png" alt="Solvarium status bar" /></div>
+<div style="display:{{disp_topdown}}"><img class="ch-top" src="./img/c-top.png" alt="Solvarium top bar" />
+<div class="p6-bar"><span class="">File</span><span class="">Edit</span><span class="">View</span><span class="">Project</span><span class="act">Enterprise</span><span class="">Tools</span><span class="">Admin</span><span class="">Help</span><span class="">Solvarium</span><span class="r">P6 Mode · MRTI-U14 · DD 16-Nov-26 · Rust CPM</span></div>
+<div class="ch-mid">
+  <img class="ch-rail" src="./img/c-rail.png" alt="Solvarium left rail" />
+  <div class="ch-body"><div class="w-hdr">
+  <div class="w-ttl"><span class="w-code">F210</span><span>Top-Down Estimation — WBS 1.4 Installation</span><span class="pill acc">4,000 Labor Hours</span></div>
+  <div class="w-acts">
+    <button type="button" class="btn pri" data-does="Applies weighted labor hours distribution to WBS 1.4 activities" data-feature="PXO40">Apply Estimate</button>
+  </div>
+</div>
+<div class="pad">
+  <div class="panel new" data-feature="PXO40">
+    <span class="newtag">NEW · PXO40 · TOP-DOWN ESTIMATION</span>
+    <div class="ptitle"><span>WBS &amp; Activity Weight Distribution Preview</span><span class="mono">Total: 4,000 h</span></div>
+    <table class="tbl">
+      <thead><tr><th style="width:82px">ID</th><th>Activity Name</th><th style="width:84px" class="num">Est Weight</th><th style="width:84px" class="num">Share %</th><th style="width:100px" class="num">New Budget Hrs</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">MT-1050</td><td>Night-Shift Hot-Tap Tie-In Window (22:00–06:00)</td><td class="num mono">60</td><td class="num mono">60.0%</td><td class="num mono"><b>2,400 h</b></td></tr>
+        <tr><td class="mono">MT-1060</td><td>Hydrotest &amp; Reinstatement Loop A</td><td class="num mono">40</td><td class="num mono">40.0%</td><td class="num mono"><b>1,600 h</b></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div></div>
+  <img class="ch-rrail" src="./img/c-rrail.png" alt="Solvarium right inspector rail" />
+</div>
+<div class="notes-bar"><div class="note"><b>Click Prorate</b> after editing any 5% curve point to normalize all 21 buckets back to exactly 100.0% without rounding drift.</div>
+<div class="note pn"><b>Exists:</b> 4 fixed curves in curves.js &amp; F77 read-only pivot. <b>Missing:</b> 21-point RSRCCURVDATA editor (PXO32) and editable Financial Periods + Store Period Performance (PXO30).</div>
+<div class="note pn"><b>Exists:</b> p6bp/Resources.jsx &amp; F18/F44 AIRL/RCPSP leveling. <b>Missing:</b> Assignment lag/rate_source/overtime (PXO33) and P6-exact minute-level leveling mode (PXO37).</div></div>
+<img class="ch-status" src="./img/c-status.png" alt="Solvarium status bar" /></div>
+    </div>
+    <div class="aside">
+      <div class="card"><div class="lbl">What it must show</div><ul class="must"><li>[PXO32] 21-point RSRCCURVDATA curve editor (5% intervals summing to 100%) with bar preview and preset/custom CRUD.</li><li>[PXO30] Editable Financial Period Calendars table and Store Period Performance action writing TASKFIN/TRSRCFIN.</li><li>[PXO33] Assignment editor columns for Lag, Rate Source (resource/role/override), and Overtime Factor.</li><li>[PXO31] 5-tier effective-dated RSRCRATE price/unit matrix + per-resource shift calendar selector.</li><li>[PXO37] P6-exact minute-level Resource Leveling mode card + Top-Down Estimation trigger [PXO40].</li></ul></div>
+      <div class="card"><div class="lbl">Motion</div><div class="motion"><div class="m"><span>Curve Edit</span><span>Editing any 5% bucket animates SVG bar height 120ms ease-out and updates 100.0% sum badge live.</span></div><div class="m"><span>Store Period</span><span>Period row transitions Open -&gt; Stored with 180ms badge fade and immutable lock icon.</span></div><div class="m"><span>Reduce Motion</span><span>Cross-fade only (120ms); no slide or spring.</span></div></div></div>
+      <div class="card"><div class="lbl">Stories</div><div class="st"><div class="sti"><span class="sid">PXO38</span><span class="src">PRD W2</span><span class="stat built">Built</span></div><div class="stt">Leveling Log in F44/F53 showing moved activities, overloads, and delay reasons.</div></div><div class="st"><div class="sti"><span class="sid">PXO30</span><span class="src">PRD W2</span><span class="stat partial">Partial</span></div><div class="stt">Editable Financial Period Calendars &amp; Store Period Performance (TASKFIN/TRSRCFIN).</div><div class="gap"><b>Exists:</b> Read-only period pivot in F77Window.jsx. <b>Missing:</b> Editable Financial Period dictionary and Store Period Performance snapshot writer.</div><div class="tkt"><span><b>Location:</b> F210Window.jsx (Financial Periods tab) &amp; F77Window.jsx.</span><span><b>Does:</b> Creates/edits financial period date ranges and stores immutable period actuals into TASKFIN/TRSRCFIN.</span><span><b>Blocked by:</b> None</span><span><b>Accept:</b> Click Store Period Performance for 2026-11 Nov; status changes to Stored and F77 displays 980h / $102,900.</span></div></div><div class="st"><div class="sti"><span class="sid">PXO31</span><span class="src">PRD W2</span><span class="stat partial">Partial</span></div><div class="stt">Resources &amp; Roles dictionaries with per-resource shift calendars and 5-tier RSRCRATE.</div><div class="gap"><b>Exists:</b> F17 Resources, F51 Availability, F57 Overtime. <b>Missing:</b> P6 Role dictionary, per-resource shift calendars, and 5-tier effective-dated RSRCRATE editor.</div><div class="tkt"><span><b>Location:</b> F210Window.jsx / F17Window.jsx Rates &amp; Roles sub-tab.</span><span><b>Does:</b> Edits 5 price/unit tiers by effective date and links shift calendars to individual resources.</span><span><b>Blocked by:</b> None</span><span><b>Accept:</b> Set Tier 2 rate ($118/h) effective 01-Nov-26; Recalculate Assignment Costs applies new rate.</span></div></div><div class="st"><div class="sti"><span class="sid">PXO32</span><span class="src">PRD W2</span><span class="stat partial">Partial</span></div><div class="stt">21-point RSRCCURVDATA Resource Curves dictionary assignable per assignment.</div><div class="gap"><b>Exists:</b> 4 fixed shapes in app/src/workspace/logic/curves.js. <b>Missing:</b> Enterprise 21-point curve CRUD dictionary and per-assignment curve spreading.</div><div class="tkt"><span><b>Location:</b> app/src/workspace/windows/F210Window.jsx &amp; logic/curves.js.</span><span><b>Does:</b> Creates/edits 21-point curves (0%..100% in 5% steps), validates sum=100%, and spreads assignment units.</span><span><b>Blocked by:</b> None</span><span><b>Accept:</b> Create custom curve NIGHT-TRAP (sum=100%), assign to MT-1050; Usage Profile reflects trapezoidal spread.</span></div></div><div class="st"><div class="sti"><span class="sid">PXO33</span><span class="src">PRD W2</span><span class="stat partial">Partial</span></div><div class="stt">Assignment lag, rate_source (resource/role/override), overtime factor &amp; manual units.</div><div class="gap"><b>Exists:</b> Basic resource/role assignment in p6bp/Resources.jsx. <b>Missing:</b> Lag, rate_source selector, overtime factor, and typed manual period units.</div><div class="tkt"><span><b>Location:</b> app/src/workspace/p6bp/Resources.jsx &amp; F210 assignment preview.</span><span><b>Does:</b> Offsets assignment start by lag, computes cost from selected rate_source, and applies overtime multiplier.</span><span><b>Blocked by:</b> PXO31</span><span><b>Accept:</b> Set MT-1050 WELD-NIGHT lag=0.5d, rate_source=override ($135/h), overtime=1.5x; cost updates live.</span></div></div><div class="st"><div class="sti"><span class="sid">PXO34</span><span class="src">PRD W2</span><span class="stat partial">Partial</span></div><div class="stt">Hierarchical P6 Cost Accounts (ACCOUNT) dictionary &amp; project-wide Expenses register.</div><div class="gap"><b>Exists:</b> Per-activity Expenses in p6bp/Expenses.jsx, F58 Cost Centres, F64 Currencies. <b>Missing:</b> Hierarchical Cost Accounts tree and project-wide Expenses rollup register.</div><div class="tkt"><span><b>Location:</b> F210Window.jsx (Cost Accounts sub-tab) &amp; F32.</span><span><b>Does:</b> Manages parent/child Cost Account codes and rolls up labor + expense costs by account.</span><span><b>Blocked by:</b> None</span><span><b>Accept:</b> Add Cost Account 04.20 Offshore Tie-In and assign to MT-1050; F32 rolls up total.</span></div></div><div class="st"><div class="sti"><span class="sid">PXO37</span><span class="src">PRD W2</span><span class="stat partial">Partial</span></div><div class="stt">P6-exact minute-level Resource Leveling mode (priorities, resource calendars, within-float).</div><div class="gap"><b>Exists:</b> Day-grid AIRL/RCPSP/Spider levellers in F18/F44 and engine-rs. <b>Missing:</b> P6-exact minute-level leveling mode matching P6 priority rules and leveled XERs.</div><div class="tkt"><span><b>Location:</b> engine-rs/crates/solvarium-p6-cpm/src/level.rs &amp; F18/F210.</span><span><b>Does:</b> Levels overloaded resources minute-by-minute respecting priority sort, resource calendars, and within-float option.</span><span><b>Blocked by:</b> PXO22</span><span><b>Accept:</b> Run P6 Leveling on MRTI-U14; peak welding crew overload drops from 140% to &lt;= 100% with log in F44.</span></div></div><div class="st"><div class="sti"><span class="sid">PXO40</span><span class="src">PRD W2</span><span class="stat new">New</span></div><div class="stt">Tools &gt; Top-Down Estimation distributing budgeted labor units by WBS/activity weights.</div><div class="tkt"><span><b>Location:</b> F210Window.jsx (Top-Down tab) &amp; P6 Tools &gt; Top-Down Estimation.</span><span><b>Does:</b> Distributes entered total labor units proportionally by WBS/activity weights with preview and Undo.</span><span><b>Blocked by:</b> None</span><span><b>Accept:</b> Enter 4,000h for WBS 1.4 Installation; child activities receive weighted shares summing to 4,000h.</span></div></div></div>
+      <div class="card"><div class="lbl">Where it lives</div><div class="where"><span><b>New Window:</b> app/src/workspace/windows/F210Window.jsx (permanent ID F210 in catalog.js + fid-lock.json)</span><span><b>Core &amp; Rust:</b> app/src/workspace/logic/curves.js, engine-rs/crates/solvarium-p6-cpm/src/level.rs</span><span><b>Linked Screens:</b> F17 Resources, F77 Period Pivot, F18/F44 Leveling, p6bp/Resources.jsx</span><span><b>Tests:</b> npm run test:curves, test:registry, Playwright F210 E2E</span></div></div>
+      <div class="card"><div class="lbl">States</div><ul class="states"><li class="state" data-state="before"><b>Before</b> · <b>Entry:</b> Workspace &gt; F77 Period Pivot (today's period view) · <b>Data:</b> sample-p6.js → SAMPLE_PROJECT (today's app screenshot)</li><li class="state" data-state="after"><b>Curves &amp; Periods</b> · <b>Entry:</b> P6 Mode &gt; Enterprise &gt; Resource Curves (opens F210) · <b>Data:</b> sample-p6.js → SAMPLE_CURVES[0..3] + SAMPLE_FIN_PERIODS[0..3]</li><li class="state" data-state="topdown"><b>Top-Down Estimation</b> · <b>Entry:</b> F210: click Top-Down Estimate · <b>Data:</b> sample-p6.js → SAMPLE_ACTIVITIES[4..6]</li></ul></div>
+    </div>
+  </div>
+  <div class="ref-strip">
+    <div class="ref-head"><h2>Reference: the original UI</h2><span>OpenXER v0.1.2 (MIT / Apache-2.0) — cropped desktop screenshots for behavioral parity only; Solvarium keeps its own tokens and chrome.</span></div>
+    <div class="ref-grid"><figure class="ref-item"><img src="./img/ref-resource-usage.png" alt="OpenXER Resource Usage &amp; curve-driven spread across periods." /><figcaption>OpenXER Resource Usage &amp; curve-driven spread across periods.</figcaption></figure><figure class="ref-item"><img src="./img/ref-leveled.png" alt="OpenXER P6-exact Resource Leveling output respecting priorities and limits." /><figcaption>OpenXER P6-exact Resource Leveling output respecting priorities and limits.</figcaption></figure></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":3261}}'>
+class Component extends DCLogic {
+  state = { v: 'after' };
+  renderVals() {
+    const v = this.state.v;
+    return {
+      is_before: v === 'before', go_before: () => this.setState({ v: 'before' }), disp_before: v === 'before' ? 'block' : 'none',
+      is_after: v === 'after', go_after: () => this.setState({ v: 'after' }), disp_after: v === 'after' ? 'block' : 'none',
+      is_topdown: v === 'topdown', go_topdown: () => this.setState({ v: 'topdown' }), disp_topdown: v === 'topdown' ? 'block' : 'none'
+    };
+  }
+}
+</script>
+</body>
+</html>

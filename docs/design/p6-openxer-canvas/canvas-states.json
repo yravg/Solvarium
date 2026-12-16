@@ -1,0 +1,1672 @@
+[
+  {
+    "board": "P6-01-cpm-options.dc.html",
+    "hash": "e62ca0033a8f31a4",
+    "screen": "F110",
+    "features": [
+      "PXO12",
+      "PXO14",
+      "PXO17",
+      "PXO18",
+      "PXO21",
+      "PXO11",
+      "PXO13",
+      "PXO15",
+      "PXO10",
+      "PXO16",
+      "PXO19",
+      "PXO20",
+      "PXO22"
+    ],
+    "markers": [
+      {
+        "kind": "PARTIAL",
+        "feature": "PXO20",
+        "badge": "PARTIAL · PXO20 · AUTO-SCHED"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PXO13",
+        "badge": "NEW · PXO13 · ACTUAL DATES OOS"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PXO15",
+        "badge": "NEW · PXO15 · MULTIPLE FLOAT PATHS"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PXO11",
+        "badge": "NEW · PXO11 · OVERNIGHT & RUST CPM OUTPUT"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PXO22",
+        "badge": "NEW · PXO22 · RUST WASM ENGINE"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "PXO12",
+        "source": "PRD W1",
+        "status": "built",
+        "summary": "Retained Logic and Progress Override out-of-sequence modes.",
+        "location": "",
+        "does": "",
+        "blockedBy": "",
+        "accept": "",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PXO14",
+        "source": "PRD W1",
+        "status": "built",
+        "summary": "Longest Path critical-activity calculation.",
+        "location": "",
+        "does": "",
+        "blockedBy": "",
+        "accept": "",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PXO17",
+        "source": "PRD W1",
+        "status": "built",
+        "summary": "Must Finish By and all 9 P6 primary + secondary constraints.",
+        "location": "",
+        "does": "",
+        "blockedBy": "",
+        "accept": "",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PXO18",
+        "source": "PRD W1",
+        "status": "built",
+        "summary": "Level of Effort (TT_LOE) and WBS Summary (TT_WBS) spanning.",
+        "location": "",
+        "does": "",
+        "blockedBy": "",
+        "accept": "",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PXO21",
+        "source": "PRD W1",
+        "status": "built",
+        "summary": "Schedule Log per F9 run in F10.",
+        "location": "",
+        "does": "",
+        "blockedBy": "",
+        "accept": "",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PXO11",
+        "source": "PRD W1",
+        "status": "new",
+        "summary": "Overnight shifts spanning midnight (22:00-06:00) in Rust WorkCalendar (CAL-1).",
+        "location": "engine-rs/crates/solvarium-p6-cpm/src/calendar.rs & F110 calendar badge.",
+        "does": "Splits midnight-crossing shift intervals into evening + next-morning work segments so 8h night shifts advance accurately.",
+        "blockedBy": "None",
+        "accept": "Schedule MT-1050 (4d on 22:00-06:00 calendar); finish lands on 29-Nov-26 06:00 with 0 dropped hours.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PXO13",
+        "source": "PRD W1",
+        "status": "new",
+        "summary": "Actual Dates out-of-sequence mode (REL-8..9) in F110 and Rust CPM.",
+        "location": "F110Window.jsx Out-of-Sequence radio group & solvarium-p6-cpm/src/cpm.rs.",
+        "does": "Computes OOS successor early dates from predecessor actual dates without falling back to Retained Logic.",
+        "blockedBy": "PXO22",
+        "accept": "Select Actual Dates and click Schedule (F9); OOS activities MT-1030/MT-1040 recalculate per REL-8..9.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PXO15",
+        "source": "PRD W1",
+        "status": "new",
+        "summary": "Multiple Float Paths (Total Float / Free Float, target activity, path count).",
+        "location": "F110Window.jsx Float Paths card & solvarium-p6-cpm/src/float_paths.rs.",
+        "does": "Calculates up to N ranked float paths ending at project finish or a selected target activity and writes floatPath/floatPathOrder.",
+        "blockedBy": "PXO22",
+        "accept": "Enable Multiple Float Paths (count=5, TF); Gantt shows Float Path 1..5 on MT-1010..MT-1070.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PXO10",
+        "source": "PRD W1",
+        "status": "partial",
+        "summary": "Minute-level P6 calendars (CAL-1..10) in Rust.",
+        "location": "engine-rs/crates/solvarium-p6-cpm/src/calendar.rs.",
+        "does": "Executes multi-shift weekday calendars and dated exceptions in O(1) cumulative minute math.",
+        "blockedBy": "None",
+        "accept": "Matches all 62 P6 golden files to the exact minute in cargo test --release.",
+        "exists": "JS WorkCalendar in app/src/analysis/parity/timeCpm.js.",
+        "missing": "Rust minute-level WorkCalendar used directly by engineApi."
+      },
+      {
+        "id": "PXO16",
+        "source": "PRD W1",
+        "status": "partial",
+        "summary": "Per-link driving flag and relationship free float in Rust CPM.",
+        "location": "solvarium-p6-cpm/src/cpm.rs & P6BP Predecessors/Successors grids.",
+        "does": "Populates link.driving and link.freeFloatHours on every F9 run.",
+        "blockedBy": "PXO22",
+        "accept": "MT-1020 -> MT-1050 shows Driving=Yes, Rel FF=0h; MT-1030 -> MT-1050 shows Driving=No, Rel FF=16h.",
+        "exists": "Day-grid driving preds in app/src/workspace/logic/whyTrace.js.",
+        "missing": "Minute-level driving boolean and relationship free float hours per link."
+      },
+      {
+        "id": "PXO19",
+        "source": "PRD W1",
+        "status": "partial",
+        "summary": "TT_Rsrc resource-dependent scheduling & Duration Type coupling.",
+        "location": "solvarium-p6-cpm/src/cpm.rs & p6bp/generalStatus.js.",
+        "does": "Schedules TT_Rsrc activities using assigned resource calendars and enforces Fixed Duration/Units/Rate coupling.",
+        "blockedBy": "PXO22",
+        "accept": "MT-1040 (TT_Rsrc) uses assigned crew calendar dates after F9.",
+        "exists": "Fields stored and round-tripped in p6TaskFields.js.",
+        "missing": "Solver enforcement of resource calendars on TT_Rsrc and duration-type equations."
+      },
+      {
+        "id": "PXO20",
+        "source": "PRD W1",
+        "status": "partial",
+        "summary": "Explicit Auto-Schedule on/off toggle deferring CPM until F9.",
+        "location": "F110Window.jsx header bar & workspace toolbar.",
+        "does": "When Auto-Schedule is off, edits mark schedule dirty without moving Gantt bars until F9 is clicked.",
+        "blockedBy": "None",
+        "accept": "Toggle Auto-Schedule Off, edit MT-1020 duration, confirm bars hold until clicking Schedule (F9).",
+        "exists": "F9 Schedule action in actionsTools.js.",
+        "missing": "Persistent Auto-Schedule switch and dirty-schedule indicator."
+      },
+      {
+        "id": "PXO22",
+        "source": "PRD W1",
+        "status": "new",
+        "summary": "Pure Rust P6 CPM engine (solvarium-p6-cpm + WASM) eliminating JS fallback.",
+        "location": "engine-rs/crates/solvarium-p6-cpm & app/src/engine/engineApi.js.",
+        "does": "Runs real P6 schedules (progress, Data Date, constraints, LOE, minute calendars) in Rust WASM with ?engine=js fallback.",
+        "blockedBy": "PXO10",
+        "accept": "engineApi reports engine=\"rust\" on MRTI-U14 with 0 fallback warnings and < 25ms solve time.",
+        "exists": "",
+        "missing": ""
+      }
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "P6 Mode > Tools > Schedule > Options (today's F110)",
+        "data": "sample-p6.js → SAMPLE_PROJECT (today's app screenshot)"
+      },
+      {
+        "state": "after",
+        "entry": "P6 Mode > Tools > Schedule (F9) > Options",
+        "data": "sample-p6.js → SAMPLE_PROJECT + SAMPLE_ACTIVITIES[0..5]"
+      },
+      {
+        "state": "log",
+        "entry": "F110: click Schedule Now (F9) -> View Schedule Log",
+        "data": "sample-p6.js → SAMPLE_PROJECT + SAMPLE_ACTIVITIES"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Toggles Auto-Schedule on or off so edits wait for F9",
+        "feature": "PXO20"
+      },
+      {
+        "does": "Runs Rust WASM P6 CPM forward and backward pass",
+        "feature": "PXO22"
+      },
+      {
+        "does": "Opens full F10 Schedule Log window",
+        "feature": "PXO21"
+      },
+      {
+        "does": "Re-runs Rust CPM calculation",
+        "feature": "PXO22"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "P6-02-baselines-f209.dc.html",
+    "hash": "fd49b882c055b17f",
+    "screen": "F209",
+    "features": [
+      "PXO44",
+      "PXO41",
+      "PXO42",
+      "PXO43",
+      "PXO45"
+    ],
+    "markers": [
+      {
+        "kind": "NEW",
+        "feature": "PXO42",
+        "badge": "NEW · PXO42 · 4 BASELINE SLOTS"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "PXO45",
+        "badge": "PARTIAL · PXO45 · MULTI-BASELINE EVM"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "PXO41",
+        "badge": "PARTIAL · PXO41 · MAINTAIN BASELINES"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PXO43",
+        "badge": "NEW · PXO43 · SELECTIVE UPDATE OPTIONS"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "PXO44",
+        "source": "PRD W2",
+        "status": "built",
+        "summary": "Baseline bars on Gantt and start/finish/duration variance columns.",
+        "location": "",
+        "does": "",
+        "blockedBy": "",
+        "accept": "",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PXO41",
+        "source": "PRD W2",
+        "status": "partial",
+        "summary": "Maintain Baselines (copy, convert, restore, delete, baseline types).",
+        "location": "app/src/workspace/windows/F209Window.jsx (Maintain tab) & app/src/analysis/baselines/.",
+        "does": "Stores immutable baseline snapshots with type labels; supports Save Copy, Convert Project, Restore, and Delete with Undo.",
+        "blockedBy": "None",
+        "accept": "Click Add > Save Copy of Current Project; MRTI-BL04 appears with 148 activities and persists across reload.",
+        "exists": "Version snapshots in F05Window.jsx and single flag in F23.",
+        "missing": "P6 Maintain Baselines CRUD with Baseline Types, Convert-from-Project, and Restore-to-Project."
+      },
+      {
+        "id": "PXO42",
+        "source": "PRD W2",
+        "status": "new",
+        "summary": "Assign Baselines supporting Project Baseline + 3 User Baselines (Primary, Secondary, Tertiary).",
+        "location": "F209Window.jsx (Assign tab) & project.ext.baselines schema.",
+        "does": "Assigns any stored baseline to Project, Primary, Secondary, or Tertiary slots independently.",
+        "blockedBy": "PXO41",
+        "accept": "Assign BL-00 to Project and BL-01 to Primary; Gantt renders both bars and BL1 Start/Finish Variance columns populate.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PXO43",
+        "source": "PRD W2",
+        "status": "new",
+        "summary": "Update Baseline engine with selective options and field-by-field diff preview.",
+        "location": "F209Window.jsx (Update Baseline tab) & app/src/analysis/baselines/updateBaseline.js.",
+        "does": "Computes selective diff (add new, delete removed, update dates/assignments/codes) and previews every changed cell before Commit.",
+        "blockedBy": "PXO41",
+        "accept": "Uncheck Delete Removed, click Preview, confirm MT-1018 is excluded and 3 changes apply cleanly on Commit.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PXO45",
+        "source": "PRD W2",
+        "status": "partial",
+        "summary": "Earned Value (EVM) switchable across Project vs Primary/Secondary/Tertiary baselines.",
+        "location": "F209Window.jsx EVM bar & app/src/analysis/reports/evm.js.",
+        "does": "Recomputes BCWS, BCWP, SPI, and CPI immediately against the chosen baseline slot.",
+        "blockedBy": "PXO42",
+        "accept": "Switch EVM target from BL-00 (SPI 0.92) to BL-01 (SPI 0.95); all WBS EVM rows update live.",
+        "exists": "Single-baseline BCWS/BCWP/ACWP calculation in ganttPanes.js.",
+        "missing": "Dynamic baseline target selector and per-WBS EV technique switching."
+      }
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Workspace > F05 Versions (today's baseline flow)",
+        "data": "sample-p6.js → SAMPLE_PROJECT (today's app screenshot)"
+      },
+      {
+        "state": "after",
+        "entry": "P6 Mode > Project > Maintain Baselines (opens F209)",
+        "data": "sample-p6.js → SAMPLE_BASELINES[0..3]"
+      },
+      {
+        "state": "update",
+        "entry": "F209: select BL-01 -> click Update Baseline...",
+        "data": "sample-p6.js → SAMPLE_UPDATE_BL_DIFF[0..3]"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Saves a copy of the current schedule as a new baseline",
+        "feature": "PXO41"
+      },
+      {
+        "does": "Converts another project into a baseline of MRTI-U14",
+        "feature": "PXO41"
+      },
+      {
+        "does": "Restores selected baseline as an editable project",
+        "feature": "PXO41"
+      },
+      {
+        "does": "Opens selective Update Baseline preview for selected baseline",
+        "feature": "PXO43"
+      },
+      {
+        "does": "Cancels Update Baseline without modifying BL-01",
+        "feature": "PXO43"
+      },
+      {
+        "does": "Applies the 3 checked changes to MRTI-BL01 atomically",
+        "feature": "PXO43"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "P6-03-progress-spotlight.dc.html",
+    "hash": "b05d83d7d849bcf4",
+    "screen": "F34",
+    "features": [
+      "PXO23",
+      "PXO24",
+      "PXO25",
+      "PXO26",
+      "PXO27",
+      "PXO28",
+      "PXO29",
+      "PXO39"
+    ],
+    "markers": [
+      {
+        "kind": "PARTIAL",
+        "feature": "PXO24",
+        "badge": "PARTIAL · PXO24 · UPDATE PROGRESS"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "PXO25",
+        "badge": "PARTIAL · PXO25 · APPLY ACTUALS & COSTS"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PXO26",
+        "badge": "NEW · PXO26 · PROGRESS SPOTLIGHT & LINE"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "PXO25",
+        "badge": "PARTIAL · PXO25 · AUTO COMPUTE ACTUALS"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "PXO23",
+        "source": "PRD W2",
+        "status": "built",
+        "summary": "Activity table and P6BP Status tab editing parity.",
+        "location": "",
+        "does": "",
+        "blockedBy": "",
+        "accept": "",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PXO24",
+        "source": "PRD W2",
+        "status": "partial",
+        "summary": "Tools > Update Progress auto-advancing activities to new Data Date.",
+        "location": "app/src/workspace/windows/F34Window.jsx & app/src/analysis/progress/updateProgress.js.",
+        "does": "Computes estimated progress to target Data Date, previews touched activities, and applies with single Undo.",
+        "blockedBy": "PXO22",
+        "accept": "Set Data Date to 23-Nov-26 and click Apply; 14 activities advance with exact remaining durations.",
+        "exists": "Manual period advance in F34Window.jsx & perfApply.js.",
+        "missing": "P6 Update Progress auto-estimation (Actual Start/Finish, Remaining Duration, % Complete) for all or selected activities."
+      },
+      {
+        "id": "PXO25",
+        "source": "PRD W2",
+        "status": "partial",
+        "summary": "Tools > Apply Actuals honouring Auto Compute Actuals flags.",
+        "location": "F34Window.jsx (Apply Actuals tab) & app/src/analysis/progress/applyActuals.js.",
+        "does": "Updates actual units/costs for flagged assignments and logs skipped unflagged records.",
+        "blockedBy": "PXO24",
+        "accept": "Run Apply Actuals; 19 flagged assignments update and 4 unflagged assignments are reported as skipped.",
+        "exists": "Resource actual unit fields in p6bp/Resources.jsx.",
+        "missing": "Batch Apply Actuals engine respecting activity/resource/expense Auto Compute Actuals flags."
+      },
+      {
+        "id": "PXO26",
+        "source": "PRD W2",
+        "status": "new",
+        "summary": "Gantt Progress Spotlight shaded band and jagged Progress Line overlay.",
+        "location": "app/src/views/GanttTab.jsx, app/src/analysis/gantt/settings.js & p6Toolbars.js.",
+        "does": "Draws a draggable shaded Spotlight window after Data Date selecting touched activities, and a jagged Progress Line connecting bar progress vertices.",
+        "blockedBy": "None",
+        "accept": "Toggle Progress Spotlight and Progress Line; shaded band [16-Nov, 23-Nov] and jagged SVG line render with 0 overlap.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PXO27",
+        "source": "PRD W2",
+        "status": "partial",
+        "summary": "Enterprise Step Templates dictionary and multi-activity Assign > Steps.",
+        "location": "app/src/workspace/p6bp/Steps.jsx & F34/P6BP toolbar.",
+        "does": "Lets planners save reusable weighted step templates and bulk-assign them to multiple activities.",
+        "blockedBy": "None",
+        "accept": "Select 3 piping activities and assign Hydrotest Step Template; weighted % complete rolls up.",
+        "exists": "Per-activity Steps tab in app/src/workspace/p6bp/Steps.jsx.",
+        "missing": "Global Step Templates dictionary and bulk Assign > Steps across selected activities."
+      },
+      {
+        "id": "PXO28",
+        "source": "PRD W1",
+        "status": "partial",
+        "summary": "Native Use Expected Finish Dates (EXP-1..2, REL-10) in Rust CPM.",
+        "location": "solvarium-p6-cpm/src/cpm.rs & F34/Status tab.",
+        "does": "Recomputes remaining duration from Expected Finish in one pass (< 25ms).",
+        "blockedBy": "PXO22",
+        "accept": "Set MT-1020 Expected Finish to 23-Nov-26; F9 completes in < 25ms with remDur=5d.",
+        "exists": "357-round iterative loop in app/src/io/p6Alias.js.",
+        "missing": "Single-pass native Expected Finish computation in Rust CPM."
+      },
+      {
+        "id": "PXO29",
+        "source": "PRD W2",
+        "status": "partial",
+        "summary": "Suspend & Resume dates enforced in Rust CPM and day-grid engine.",
+        "location": "solvarium-p6-cpm/src/cpm.rs, engine.js & GanttTab.jsx.",
+        "does": "Renders split bar gap between Suspend (09-Nov) and Resume (12-Nov) on MT-1040.",
+        "blockedBy": "PXO22",
+        "accept": "MT-1040 displays Suspend/Resume neck on Gantt and shifts remaining work after 12-Nov-26.",
+        "exists": "Editable fields in p6bp/Status.jsx.",
+        "missing": "Remaining-start floor enforcement in day-grid engine.js and Gantt split-bar rendering."
+      },
+      {
+        "id": "PXO39",
+        "source": "PRD W2",
+        "status": "partial",
+        "summary": "Tools > Recalculate Assignment Costs with active_only and sync_overtime.",
+        "location": "F34Window.jsx & app/src/analysis/progress/recalcCosts.js.",
+        "does": "Recomputes budgeted/actual/remaining costs for matching assignments using current rate tables.",
+        "blockedBy": "None",
+        "accept": "Click Recalculate Assignment Costs (active_only=true); 28 in-progress assignments refresh.",
+        "exists": "Programme cost calculation in F32.",
+        "missing": "Dedicated P6 Recalculate Assignment Costs dialog and options."
+      }
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "P6 Mode > Tools > Update Progress (today's F34)",
+        "data": "sample-p6.js → SAMPLE_PROJECT (today's app screenshot)"
+      },
+      {
+        "state": "after",
+        "entry": "P6 Mode > View > Progress Spotlight + Tools > Update Progress",
+        "data": "sample-p6.js → SAMPLE_ACTIVITIES[0..6]"
+      },
+      {
+        "state": "actuals",
+        "entry": "F34: click Apply Actuals",
+        "data": "sample-p6.js → SAMPLE_ACTIVITIES[1..4]"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Toggles Gantt Progress Spotlight shaded band",
+        "feature": "PXO26"
+      },
+      {
+        "does": "Toggles jagged Gantt Progress Line overlay",
+        "feature": "PXO26"
+      },
+      {
+        "does": "Runs Tools - Apply Actuals using Auto Compute Actuals flags",
+        "feature": "PXO25"
+      },
+      {
+        "does": "Runs Tools - Recalculate Assignment Costs",
+        "feature": "PXO39"
+      },
+      {
+        "does": "Auto-progresses selected spotlight activities to 23-Nov-26",
+        "feature": "PXO24"
+      },
+      {
+        "does": "Assigns selected Enterprise Step Template to checked activities",
+        "feature": "PXO27"
+      },
+      {
+        "does": "Commits computed actual units and costs to project store",
+        "feature": "PXO25"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "P6-04-curves-periods-f210.dc.html",
+    "hash": "7ac8433acfe157d3",
+    "screen": "F210",
+    "features": [
+      "PXO38",
+      "PXO30",
+      "PXO31",
+      "PXO32",
+      "PXO33",
+      "PXO34",
+      "PXO37",
+      "PXO40"
+    ],
+    "markers": [
+      {
+        "kind": "PARTIAL",
+        "feature": "PXO32",
+        "badge": "PARTIAL · PXO32 · 21-POINT RSRCCURVDATA"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "PXO30",
+        "badge": "PARTIAL · PXO30 · FINANCIAL PERIODS"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "PXO33",
+        "badge": "PARTIAL · PXO33 · ASSIGNMENT LAG & RATES"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "PXO37",
+        "badge": "PARTIAL · PXO37 · P6 MINUTE LEVELING"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PXO40",
+        "badge": "NEW · PXO40 · TOP-DOWN ESTIMATION"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "PXO38",
+        "source": "PRD W2",
+        "status": "built",
+        "summary": "Leveling Log in F44/F53 showing moved activities, overloads, and delay reasons.",
+        "location": "",
+        "does": "",
+        "blockedBy": "",
+        "accept": "",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PXO30",
+        "source": "PRD W2",
+        "status": "partial",
+        "summary": "Editable Financial Period Calendars & Store Period Performance (TASKFIN/TRSRCFIN).",
+        "location": "F210Window.jsx (Financial Periods tab) & F77Window.jsx.",
+        "does": "Creates/edits financial period date ranges and stores immutable period actuals into TASKFIN/TRSRCFIN.",
+        "blockedBy": "None",
+        "accept": "Click Store Period Performance for 2026-11 Nov; status changes to Stored and F77 displays 980h / $102,900.",
+        "exists": "Read-only period pivot in F77Window.jsx.",
+        "missing": "Editable Financial Period dictionary and Store Period Performance snapshot writer."
+      },
+      {
+        "id": "PXO31",
+        "source": "PRD W2",
+        "status": "partial",
+        "summary": "Resources & Roles dictionaries with per-resource shift calendars and 5-tier RSRCRATE.",
+        "location": "F210Window.jsx / F17Window.jsx Rates & Roles sub-tab.",
+        "does": "Edits 5 price/unit tiers by effective date and links shift calendars to individual resources.",
+        "blockedBy": "None",
+        "accept": "Set Tier 2 rate ($118/h) effective 01-Nov-26; Recalculate Assignment Costs applies new rate.",
+        "exists": "F17 Resources, F51 Availability, F57 Overtime.",
+        "missing": "P6 Role dictionary, per-resource shift calendars, and 5-tier effective-dated RSRCRATE editor."
+      },
+      {
+        "id": "PXO32",
+        "source": "PRD W2",
+        "status": "partial",
+        "summary": "21-point RSRCCURVDATA Resource Curves dictionary assignable per assignment.",
+        "location": "app/src/workspace/windows/F210Window.jsx & logic/curves.js.",
+        "does": "Creates/edits 21-point curves (0%..100% in 5% steps), validates sum=100%, and spreads assignment units.",
+        "blockedBy": "None",
+        "accept": "Create custom curve NIGHT-TRAP (sum=100%), assign to MT-1050; Usage Profile reflects trapezoidal spread.",
+        "exists": "4 fixed shapes in app/src/workspace/logic/curves.js.",
+        "missing": "Enterprise 21-point curve CRUD dictionary and per-assignment curve spreading."
+      },
+      {
+        "id": "PXO33",
+        "source": "PRD W2",
+        "status": "partial",
+        "summary": "Assignment lag, rate_source (resource/role/override), overtime factor & manual units.",
+        "location": "app/src/workspace/p6bp/Resources.jsx & F210 assignment preview.",
+        "does": "Offsets assignment start by lag, computes cost from selected rate_source, and applies overtime multiplier.",
+        "blockedBy": "PXO31",
+        "accept": "Set MT-1050 WELD-NIGHT lag=0.5d, rate_source=override ($135/h), overtime=1.5x; cost updates live.",
+        "exists": "Basic resource/role assignment in p6bp/Resources.jsx.",
+        "missing": "Lag, rate_source selector, overtime factor, and typed manual period units."
+      },
+      {
+        "id": "PXO34",
+        "source": "PRD W2",
+        "status": "partial",
+        "summary": "Hierarchical P6 Cost Accounts (ACCOUNT) dictionary & project-wide Expenses register.",
+        "location": "F210Window.jsx (Cost Accounts sub-tab) & F32.",
+        "does": "Manages parent/child Cost Account codes and rolls up labor + expense costs by account.",
+        "blockedBy": "None",
+        "accept": "Add Cost Account 04.20 Offshore Tie-In and assign to MT-1050; F32 rolls up total.",
+        "exists": "Per-activity Expenses in p6bp/Expenses.jsx, F58 Cost Centres, F64 Currencies.",
+        "missing": "Hierarchical Cost Accounts tree and project-wide Expenses rollup register."
+      },
+      {
+        "id": "PXO37",
+        "source": "PRD W2",
+        "status": "partial",
+        "summary": "P6-exact minute-level Resource Leveling mode (priorities, resource calendars, within-float).",
+        "location": "engine-rs/crates/solvarium-p6-cpm/src/level.rs & F18/F210.",
+        "does": "Levels overloaded resources minute-by-minute respecting priority sort, resource calendars, and within-float option.",
+        "blockedBy": "PXO22",
+        "accept": "Run P6 Leveling on MRTI-U14; peak welding crew overload drops from 140% to <= 100% with log in F44.",
+        "exists": "Day-grid AIRL/RCPSP/Spider levellers in F18/F44 and engine-rs.",
+        "missing": "P6-exact minute-level leveling mode matching P6 priority rules and leveled XERs."
+      },
+      {
+        "id": "PXO40",
+        "source": "PRD W2",
+        "status": "new",
+        "summary": "Tools > Top-Down Estimation distributing budgeted labor units by WBS/activity weights.",
+        "location": "F210Window.jsx (Top-Down tab) & P6 Tools > Top-Down Estimation.",
+        "does": "Distributes entered total labor units proportionally by WBS/activity weights with preview and Undo.",
+        "blockedBy": "None",
+        "accept": "Enter 4,000h for WBS 1.4 Installation; child activities receive weighted shares summing to 4,000h.",
+        "exists": "",
+        "missing": ""
+      }
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Workspace > F77 Period Pivot (today's period view)",
+        "data": "sample-p6.js → SAMPLE_PROJECT (today's app screenshot)"
+      },
+      {
+        "state": "after",
+        "entry": "P6 Mode > Enterprise > Resource Curves (opens F210)",
+        "data": "sample-p6.js → SAMPLE_CURVES[0..3] + SAMPLE_FIN_PERIODS[0..3]"
+      },
+      {
+        "state": "topdown",
+        "entry": "F210: click Top-Down Estimate",
+        "data": "sample-p6.js → SAMPLE_ACTIVITIES[4..6]"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Creates a new custom 21-point resource curve",
+        "feature": "PXO32"
+      },
+      {
+        "does": "Normalizes the 21 curve buckets so total equals 100.0%",
+        "feature": "PXO32"
+      },
+      {
+        "does": "Stores current period actuals into TASKFIN and TRSRCFIN",
+        "feature": "PXO30"
+      },
+      {
+        "does": "Opens Top-Down Estimation weight distributor",
+        "feature": "PXO40"
+      },
+      {
+        "does": "Runs P6 minute-level resource leveling and opens F44 Leveling Log",
+        "feature": "PXO37"
+      },
+      {
+        "does": "Applies weighted labor hours distribution to WBS 1.4 activities",
+        "feature": "PXO40"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "P6-05-global-change-f211.dc.html",
+    "hash": "aa8c60365cb96773",
+    "screen": "F211",
+    "features": [
+      "PXO56"
+    ],
+    "markers": [
+      {
+        "kind": "PARTIAL",
+        "feature": "PXO56",
+        "badge": "PARTIAL · PXO56 · IF / THEN / ELSE BUILDER"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "PXO56",
+        "badge": "PARTIAL · PXO56 · DRY-RUN DIFF & EXCEPTIONS"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "PXO56",
+        "source": "PRD W3",
+        "status": "partial",
+        "summary": "P6 Global Change (If All/Any -> Then / Else rule builder, dry-run diff report, exception log, atomic Commit).",
+        "location": "app/src/workspace/windows/F211Window.jsx (permanent ID F211) & app/src/analysis/globalChange.js.",
+        "does": "Evaluates If All/Any predicates against Activities/Assignments/Expenses, generates a non-mutating old->new diff + exception list, and commits atomically with Undo.",
+        "blockedBy": "PXO49",
+        "accept": "Run \"Shift Unstarted Night-Tie-In Calendar\"; Dry-Run lists 3 OK edits and 1 Warning (MT-1070 Milestone); Commit updates 3 cells and Undo reverts all 3.",
+        "exists": "Single-expression formula runner in F108Window.jsx & bulk edit in F26Window.jsx.",
+        "missing": "Structured If All/Any -> Then/Else rule builder, saved specs, dry-run diff table, and exception log."
+      }
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Workspace > F108 Formulas (today's bulk formula screen)",
+        "data": "sample-p6.js → SAMPLE_PROJECT (today's app screenshot)"
+      },
+      {
+        "state": "after",
+        "entry": "P6 Mode > Tools > Global Change (opens F211)",
+        "data": "sample-p6.js → SAMPLE_GLOBAL_CHANGE"
+      },
+      {
+        "state": "dryrun",
+        "entry": "F211: click Preview (Dry-Run)",
+        "data": "sample-p6.js → SAMPLE_GLOBAL_CHANGE.preview[0..3]"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Creates a new Global Change rule specification",
+        "feature": "PXO56"
+      },
+      {
+        "does": "Imports or exports Global Change rules as JSON",
+        "feature": "PXO56"
+      },
+      {
+        "does": "Evaluates rule in dry-run mode and opens Diff Report",
+        "feature": "PXO56"
+      },
+      {
+        "does": "Adds a new If condition row",
+        "feature": "PXO56"
+      },
+      {
+        "does": "Adds a Then assignment row",
+        "feature": "PXO56"
+      },
+      {
+        "does": "Adds an Else assignment row",
+        "feature": "PXO56"
+      },
+      {
+        "does": "Exports dry-run diff and exception log to CSV",
+        "feature": "PXO56"
+      },
+      {
+        "does": "Discards dry-run preview without modifying schedule",
+        "feature": "PXO56"
+      },
+      {
+        "does": "Commits all 3 valid edits atomically with single Undo",
+        "feature": "PXO56"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "P6-06-docked-bottom-panes.dc.html",
+    "hash": "3dd4c4980c332411",
+    "screen": "P6BP",
+    "features": [
+      "PXO51",
+      "PXO53",
+      "PXO35",
+      "PXO36",
+      "PXO52"
+    ],
+    "markers": [
+      {
+        "kind": "PARTIAL",
+        "feature": "PXO51",
+        "badge": "PARTIAL · PXO51 · BOTTOM SWITCHER"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "PXO53",
+        "badge": "PARTIAL · PXO53 · TRACE LOGIC BOTTOM PANE"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "PXO35",
+        "badge": "PARTIAL · PXO35 · USAGE PROFILE + LIMIT LINE"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "PXO36",
+        "badge": "PARTIAL · PXO36 · EDITABLE USAGE SPREADSHEET"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "PXO51",
+        "source": "PRD W3",
+        "status": "partial",
+        "summary": "Bottom pane switcher hosting Details, Trace Logic, Network, Usage Profile, Usage Spreadsheets, and 2nd Gantt.",
+        "location": "app/src/workspace/p6bp/BottomDockSwitcher.jsx & ClassicBody.jsx.",
+        "does": "Swaps the bottom dock pane live from toolbar or View > Show on Bottom while keeping top Gantt selection synced.",
+        "blockedBy": "None",
+        "accept": "Switch bottom pane Details -> Trace Logic -> Usage Profile -> Spreadsheet; MT-1050 stays selected across all 4 panes.",
+        "exists": "16-tab Activity Details & RemainingGrid in app/src/workspace/p6bp/.",
+        "missing": "Unified P6 Show on Bottom switcher embedding Trace Logic, Usage Profile, Spreadsheets, and 2nd Gantt."
+      },
+      {
+        "id": "PXO53",
+        "source": "PRD W3",
+        "status": "partial",
+        "summary": "Synchronized Trace Logic bottom pane (interactive pred/succ mini-network, critical path red).",
+        "location": "app/src/workspace/p6bp/TraceLogicPane.jsx.",
+        "does": "Renders predecessor and successor chains around selected activity; clicking any node moves selection in both panes.",
+        "blockedBy": "PXO16",
+        "accept": "Select MT-1050; Trace Logic shows MT-1020/MT-1040 (red driving) -> MT-1050 -> MT-1060 -> MT-1070.",
+        "exists": "Separate Why? trace (F53) and Network window (F55).",
+        "missing": "Docked selection-synced Trace Logic bottom pane with red driving links and click-to-navigate nodes."
+      },
+      {
+        "id": "PXO35",
+        "source": "PRD W3",
+        "status": "partial",
+        "summary": "Docked Resource Usage Profile with histogram bars, cumulative curve, and limit line.",
+        "location": "app/src/workspace/p6bp/UsageProfilePane.jsx.",
+        "does": "Draws time-phased labor bars, red overload caps above limit line, and cumulative S-curve aligned to Gantt columns.",
+        "blockedBy": "PXO32",
+        "accept": "Select WELD-NIGHT; profile shows 140% overload peak in W48 above 48h/wk limit line with cumulative curve.",
+        "exists": "Standalone histogram window F14Window.jsx.",
+        "missing": "Docked bottom-pane profile synced with Gantt timescale, cumulative S-curve overlay, and limit line."
+      },
+      {
+        "id": "PXO36",
+        "source": "PRD W3",
+        "status": "partial",
+        "summary": "Docked Activity & Resource Usage Spreadsheets with inline manual period-unit editing.",
+        "location": "app/src/workspace/p6bp/UsageSpreadsheetPane.jsx.",
+        "does": "Renders time-phased grid per activity/resource; editing a future bucket saves manual_units and updates totals.",
+        "blockedBy": "PXO33",
+        "accept": "Edit MT-1050 W48 cell from 120h to 140h; Remaining Units and Cumulative row recalculate live.",
+        "exists": "RemainingGrid.jsx showing remaining labor units.",
+        "missing": "Budgeted/Actual/Remaining/Cumulative selectable rows and inline manual future-period unit editing."
+      },
+      {
+        "id": "PXO52",
+        "source": "PRD W3",
+        "status": "partial",
+        "summary": "Split window tab groups and second editable Activities view with independent layout.",
+        "location": "app/src/workspace/shell/SplitTabGroup.jsx.",
+        "does": "Opens a second Activities tab/split pane with its own filter and column set while edits sync immediately.",
+        "blockedBy": "PXO51",
+        "accept": "Edit MT-1050 duration in Split View B; Split View A updates immediately while keeping its own filter.",
+        "exists": "U02 Dockable windows & side-by-side version compare.",
+        "missing": "Second editable Activities view with independent filter/group layout synced to the same store."
+      }
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "P6 Mode > Activity Gantt with today's P6BP Details panel",
+        "data": "sample-p6.js → SAMPLE_PROJECT (today's app screenshot)"
+      },
+      {
+        "state": "after",
+        "entry": "P6 Mode > View > Show on Bottom > Trace Logic (select MT-1050)",
+        "data": "sample-p6.js → SAMPLE_ACTIVITIES[1..6]"
+      },
+      {
+        "state": "usage",
+        "entry": "P6BP switcher: click Usage Profile / Usage Sheet",
+        "data": "sample-p6.js → SAMPLE_ACTIVITIES[1..5] (WELD-NIGHT weekly hours)"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Switches bottom dock to 16-tab Activity Details",
+        "feature": "PXO51"
+      },
+      {
+        "does": "Switches bottom dock to Trace Logic mini-network",
+        "feature": "PXO53"
+      },
+      {
+        "does": "Switches bottom dock to Resource Usage Profile",
+        "feature": "PXO35"
+      },
+      {
+        "does": "Switches bottom dock to Activity/Resource Usage Spreadsheet",
+        "feature": "PXO36"
+      },
+      {
+        "does": "Opens second editable Activities view in a split tab group",
+        "feature": "PXO52"
+      },
+      {
+        "does": "Toggles cumulative S-curve overlay on Usage Profile",
+        "feature": "PXO35"
+      },
+      {
+        "does": "Saves inline manual future-period unit edits",
+        "feature": "PXO36"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "P6-07-filters-grouping-gantt.dc.html",
+    "hash": "25e0378005e9af19",
+    "screen": "F24",
+    "features": [
+      "PXO47",
+      "PXO49",
+      "PXO48",
+      "PXO50"
+    ],
+    "markers": [
+      {
+        "kind": "PARTIAL",
+        "feature": "PXO49",
+        "badge": "PARTIAL · PXO49 · NESTED ALL/ANY + DD+3W TOKENS"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "PXO48",
+        "badge": "PARTIAL · PXO48 · DATE-INTERVAL GROUPING"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "PXO50",
+        "badge": "PARTIAL · PXO50 · CURTAINS & SIGHT LINES"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "PXO50",
+        "badge": "PARTIAL · PXO50 · LINE NUMBERS & CURTAIN BAND"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "PXO47",
+        "source": "PRD W3",
+        "status": "built",
+        "summary": "Full P6 columns (212+ fields), .plf layout round-trip, and content-based column autofit.",
+        "location": "",
+        "does": "",
+        "blockedBy": "",
+        "accept": "",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PXO49",
+        "source": "PRD W3",
+        "status": "partial",
+        "summary": "Nested All/Any filter groups with relative-to-Data-Date tokens (DD, DD+3W, PS, PF).",
+        "location": "app/src/workspace/windows/F24Window.jsx & app/src/workspace/logic/filterBuilder.js.",
+        "does": "Builds recursive All/Any filter ASTs and resolves DD±nD/W/M, PS, and PF dynamically whenever Data Date moves.",
+        "blockedBy": "None",
+        "accept": "Apply (All: Critical AND Start <= DD+3W) OR (Any: Float < 0); matching count updates to 23 activities and re-evaluates after F9.",
+        "exists": "Flat AND/OR filter builder in F24Window.jsx & filterBuilder.js.",
+        "missing": "Nested All/Any sub-groups and dynamic relative date tokens evaluated against Data Date."
+      },
+      {
+        "id": "PXO48",
+        "source": "PRD W3",
+        "status": "partial",
+        "summary": "Group & Sort weekly/monthly date intervals, band totals, and per-band page breaks.",
+        "location": "app/src/views/GanttTab.jsx & GroupSortDialog.",
+        "does": "Groups rows by Start/Finish Week or Month with rollup duration/cost totals and emits page-break markers for F47 print.",
+        "blockedBy": "None",
+        "accept": "Group by Early Start (Month); bands \"Nov 2026\" and \"Dec 2026\" render with totals and optional page breaks.",
+        "exists": "WBS/field grouping and Collapse To dialog in GanttTab.jsx.",
+        "missing": "Date-interval grouping (Week/Month) and per-band print page breaks."
+      },
+      {
+        "id": "PXO50",
+        "source": "PRD W3",
+        "status": "partial",
+        "summary": "Gantt curtains, text attachments, horizontal/vertical sight lines, and row line numbers.",
+        "location": "app/src/views/GanttTab.jsx & app/src/analysis/gantt/settings.js.",
+        "does": "Renders shaded date curtains (e.g. Shutdown Window), sight lines every 5 rows, text attachments, and # line numbers.",
+        "blockedBy": "None",
+        "accept": "Add curtain \"Hot-Tap Outage 25-Nov..29-Nov\" + enable Sight Lines & Line Numbers; all render with 0 overlap.",
+        "exists": "Bar/link drag and anchored timescale zoom in GanttInteract.jsx.",
+        "missing": "Date-window curtains, pinned text callouts, sight lines, and row line-number gutter."
+      }
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "P6 Mode > View > Filter By (today's F24)",
+        "data": "sample-p6.js → SAMPLE_PROJECT (today's app screenshot)"
+      },
+      {
+        "state": "after",
+        "entry": "P6 Mode > View > Filter By (F24)",
+        "data": "sample-p6.js → SAMPLE_ACTIVITIES[0..6]"
+      },
+      {
+        "state": "overlays",
+        "entry": "F24: click Apply Filter -> view grouped Gantt with Curtains",
+        "data": "sample-p6.js → SAMPLE_ACTIVITIES[1..6]"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Adds a nested All/Any condition group",
+        "feature": "PXO49"
+      },
+      {
+        "does": "Opens Group and Sort interval and page-break dialog",
+        "feature": "PXO48"
+      },
+      {
+        "does": "Applies nested DD+3W filter to the Activity Gantt",
+        "feature": "PXO49"
+      },
+      {
+        "does": "Adds or edits a Gantt shaded curtain date window",
+        "feature": "PXO50"
+      },
+      {
+        "does": "Toggles table row line numbers and sight lines",
+        "feature": "PXO50"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "P6-08-logic-health-edits.dc.html",
+    "hash": "83045f8c83108dbf",
+    "screen": "F85",
+    "features": [
+      "PXO46",
+      "PXO54",
+      "PXO55",
+      "PXO57",
+      "PXO58",
+      "PXO59"
+    ],
+    "markers": [
+      {
+        "kind": "PARTIAL",
+        "feature": "PXO55",
+        "badge": "PARTIAL · PXO55 · CLICK-TO-FILTER GANTT"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PXO54",
+        "badge": "NEW · PXO54 · ACTIVITY CRITICAL PATH"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PXO57",
+        "badge": "NEW · PXO57 · DISSOLVE & RENUMBER"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PXO57",
+        "badge": "NEW · PXO57 · BRIDGE PREVIEW"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "PXO46",
+        "source": "PRD W1",
+        "status": "built",
+        "summary": "Schedule Comparison wired from P6 Tools > Schedule Comparison directly to existing F36.",
+        "location": "",
+        "does": "",
+        "blockedBy": "",
+        "accept": "",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PXO54",
+        "source": "PRD W3",
+        "status": "new",
+        "summary": "Activity Critical Path 6 commands (backward/forward driving paths + multi-path count switcher).",
+        "location": "p6mode/menu.js, p6Toolbars.js & GanttTab.jsx highlight layer.",
+        "does": "Highlights backward/forward driving predecessors/successors and switches between Float Paths 1..N computed by PXO15.",
+        "blockedBy": "PXO15",
+        "accept": "Select MT-1070 and click Backward Critical Path; exact driving chain MT-1010..MT-1070 highlights on Gantt.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PXO55",
+        "source": "PRD W3",
+        "status": "partial",
+        "summary": "Check Schedule health targets with one-click Filter Activity Gantt to offenders.",
+        "location": "app/src/workspace/windows/F85Window.jsx & GanttTab.jsx filter store.",
+        "does": "Clicking any metric row applies an ID-set filter on the Activity Gantt and shows an active \"Filtered by F85\" chip.",
+        "blockedBy": "None",
+        "accept": "Click \"Out-of-Sequence Progress (3)\"; Gantt filters to MT-1030, MT-1040, MT-1052 and Clear restores 148 rows.",
+        "exists": "DCMA-14 metrics in F85Window.jsx & app/src/agent/dcma.js.",
+        "missing": "Click-to-filter main Activity Gantt table in-place to failing activity IDs with clear banner."
+      },
+      {
+        "id": "PXO57",
+        "source": "PRD W3",
+        "status": "new",
+        "summary": "Edit > Dissolve Activity and Edit > Renumber Activity IDs.",
+        "location": "app/src/workspace/logic/editOps.js & p6mode/actionsEdit.js.",
+        "does": "Dissolve bridges all pred->succ links (with optional lag retention) and deletes the task; Renumber bulk-renames selected IDs preserving logic.",
+        "blockedBy": "None",
+        "accept": "Dissolve MT-1030; predecessors link directly to MT-1050. Renumber 4 rows with prefix MT-2000 step 10; all links stay intact.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PXO58",
+        "source": "PRD W3",
+        "status": "new",
+        "summary": "New Activity Wizard and New Resource Wizard with project Defaults auto-numbering.",
+        "location": "app/src/workspace/p6mode/Wizards.jsx & p6mode/actionsEdit.js.",
+        "does": "Guides user through ID (auto-numbered MT-1090), WBS, Type, Duration, and initial links/resources.",
+        "blockedBy": "None",
+        "accept": "Complete New Activity Wizard; MT-1090 is created under WBS 1.4 with FS link from MT-1060.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PXO59",
+        "source": "PRD W3",
+        "status": "partial",
+        "summary": "EPS hierarchy editor and multi-project side-by-side Activities view (Decision D5).",
+        "location": "F21/F75 EPS tab (deferred to post-Wave 4 per Decision D5 unless prioritized).",
+        "does": "Allows adding/reordering EPS nodes and opening multiple projects in one Activities view.",
+        "blockedBy": "PXO08",
+        "accept": "Add EPS node \"Offshore Campaigns\" and move MRTI-U14 beneath it.",
+        "exists": "Portfolio list in F21/F75 and U13 Project tree.",
+        "missing": "Editable EPS node hierarchy and simultaneous multi-project Activities editing."
+      }
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "P6 Mode > Tools > Check Schedule (today's F85)",
+        "data": "sample-p6.js → SAMPLE_PROJECT (today's app screenshot)"
+      },
+      {
+        "state": "after",
+        "entry": "P6 Mode > Tools > Check Schedule (F85)",
+        "data": "sample-p6.js → SAMPLE_DCMA[0..4]"
+      },
+      {
+        "state": "dissolve",
+        "entry": "P6 Mode > Edit > Dissolve Activity (or + New Activity Wizard)",
+        "data": "sample-p6.js → SAMPLE_ACTIVITIES[2..4]"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Opens F36 Schedule Comparison directly from P6 Tools menu",
+        "feature": "PXO46"
+      },
+      {
+        "does": "Highlights backward driving critical path from selected activity",
+        "feature": "PXO54"
+      },
+      {
+        "does": "Opens Edit - Dissolve Activity bridge dialog",
+        "feature": "PXO57"
+      },
+      {
+        "does": "Opens Edit - Renumber Activity IDs dialog",
+        "feature": "PXO57"
+      },
+      {
+        "does": "Launches step-by-step New Activity Wizard with auto-ID MT-1090",
+        "feature": "PXO58"
+      },
+      {
+        "does": "Filters Activity Gantt in-place to MT-1010, MT-1070",
+        "feature": "PXO55"
+      },
+      {
+        "does": "Filters Activity Gantt in-place to MT-1030, MT-1040, MT-1052",
+        "feature": "PXO55"
+      },
+      {
+        "does": "Filters Activity Gantt in-place to MT-1020, MT-1040, MT-1050, MT-1060, MT-1070",
+        "feature": "PXO55"
+      },
+      {
+        "does": "Filters Activity Gantt in-place to MT-1050, MT-1070, MT-1088",
+        "feature": "PXO55"
+      },
+      {
+        "does": "Filters Activity Gantt in-place to MT-1080",
+        "feature": "PXO55"
+      },
+      {
+        "does": "Dissolves MT-1030 and bridges predecessors directly to successors",
+        "feature": "PXO57"
+      }
+    ],
+    "later": [
+      "Opens multi-project EPS hierarchy editor (Decision D5)"
+    ]
+  },
+  {
+    "board": "P6-09-reports-scurve.dc.html",
+    "hash": "7ba7a60c87f285b0",
+    "screen": "F47",
+    "features": [
+      "PXO60",
+      "PXO61",
+      "PXO07"
+    ],
+    "markers": [
+      {
+        "kind": "PARTIAL",
+        "feature": "PXO61",
+        "badge": "PARTIAL · PXO61 · STARTER P6 PACK & BATCH REPORTS"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "PXO07",
+        "badge": "PARTIAL · PXO07 · S-CURVE & EARNED HOURS XLSX"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "PXO61",
+        "badge": "PARTIAL · PXO61 · BATCH EXECUTION LOG"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "PXO60",
+        "source": "PRD W3",
+        "status": "built",
+        "summary": "Print Preview, Page Setup (paper, margins, fit-to-N, legend), and vector PDF export.",
+        "location": "",
+        "does": "",
+        "blockedBy": "",
+        "accept": "",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PXO61",
+        "source": "PRD W3",
+        "status": "partial",
+        "summary": "Starter P6 Reports Pack, .rpt importer, Report Wizard, and Batch Reports.",
+        "location": "app/src/workspace/windows/F47Window.jsx & app/src/analysis/reports/p6Pack.js.",
+        "does": "Bundles starter P6 reports, imports .rpt definitions, and executes multi-report batches to PDF/XLSX.",
+        "blockedBy": "PXO49",
+        "accept": "Select 3 starter reports and click Run Batch; all 3 render and export cleanly with 0 console errors.",
+        "exists": "Report designer and print preview in F47Window.jsx & F99Window.jsx.",
+        "missing": "Starter P6 scheduling report pack, .rpt file importer, Report Wizard, and Batch Reports runner."
+      },
+      {
+        "id": "PXO07",
+        "source": "PRD W3",
+        "status": "partial",
+        "summary": "One-click S-Curve & Cumulative Earned Hours XLSX workbooks.",
+        "location": "app/src/io/scurveXlsx.js & F47Window.jsx export bar.",
+        "does": "Builds multi-sheet Excel workbooks with weekly Planned/Earned/Actual/Forecast series and embedded chart data.",
+        "blockedBy": "PXO45",
+        "accept": "Click Export S-Curve XLSX; downloaded workbook opens cleanly in openpyxl with Weekly and Cumulative sheets.",
+        "exists": "SVG S-curves in analysis/reports/charts.js & xlsxPatch.js.",
+        "missing": "Dedicated one-click S-Curve and Cumulative Earned Hours XLSX workbook generators."
+      }
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "P6 Mode > Tools > Reports (today's F47)",
+        "data": "sample-p6.js → SAMPLE_PROJECT (today's app screenshot)"
+      },
+      {
+        "state": "after",
+        "entry": "P6 Mode > Tools > Reports > Reports (F47)",
+        "data": "sample-p6.js → SAMPLE_REPORTS[0..4]"
+      },
+      {
+        "state": "batch",
+        "entry": "F47: select 3 reports -> click Run Batch (3)",
+        "data": "sample-p6.js → SAMPLE_REPORTS[0..2]"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Imports a Primavera P6 .rpt report definition file",
+        "feature": "PXO61"
+      },
+      {
+        "does": "Opens Page Setup and vector PDF Print Preview",
+        "feature": "PXO60"
+      },
+      {
+        "does": "Exports S-Curve and Cumulative Earned Hours Excel workbook",
+        "feature": "PXO07"
+      },
+      {
+        "does": "Runs all checked reports in one Batch Reports job",
+        "feature": "PXO61"
+      },
+      {
+        "does": "Downloads combined PDF/XLSX batch archive",
+        "feature": "PXO61"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "P6-10-agent-p6-crud.dc.html",
+    "hash": "02312498bfe3bad3",
+    "screen": "F173",
+    "features": [
+      "PXO02",
+      "PXO05",
+      "PXO62",
+      "PXO63",
+      "PXO65",
+      "PXO66",
+      "PXO64",
+      "PXO67",
+      "PXO68",
+      "PXO01",
+      "PXO03",
+      "PXO04",
+      "PXO06",
+      "PXO08",
+      "PXO09"
+    ],
+    "markers": [
+      {
+        "kind": "PARTIAL",
+        "feature": "PXO67",
+        "badge": "PARTIAL · PXO67 · ONE-CLICK CONNECT AI AGENTS"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "PXO01",
+        "badge": "PARTIAL · PXO01 · LOSSLESS XER & IMPORT MODES"
+      },
+      {
+        "kind": "NEW",
+        "feature": "PXO08",
+        "badge": "NEW · PXO08 · SHARED DICTS"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "PXO65",
+        "badge": "PARTIAL · PXO65 · TRANSACTIONAL SOLVARIUM-CHANGES/1"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "PXO64",
+        "badge": "PARTIAL · PXO64 · PLAYBOOKS MCP/CLI"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "PXO02",
+        "source": "PRD W4",
+        "status": "built",
+        "summary": "Multi-project XER picker listing all PROJECT rows with activity counts.",
+        "location": "",
+        "does": "",
+        "blockedBy": "",
+        "accept": "",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PXO05",
+        "source": "PRD W4",
+        "status": "built",
+        "summary": "P6 XML (APIBusinessObjects) import and export with cross-project link warnings.",
+        "location": "",
+        "does": "",
+        "blockedBy": "",
+        "accept": "",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PXO62",
+        "source": "PRD W4",
+        "status": "built",
+        "summary": "Built-in AI Chat with live tools, clickable IDs, edit proposals, and BYO AI.",
+        "location": "",
+        "does": "",
+        "blockedBy": "",
+        "accept": "",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PXO63",
+        "source": "PRD W4",
+        "status": "built",
+        "summary": "Prebuilt Markdown scheduling skills library in F206.",
+        "location": "",
+        "does": "",
+        "blockedBy": "",
+        "accept": "",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PXO65",
+        "source": "PRD W4",
+        "status": "partial",
+        "summary": "Transactional solv.changes.apply (solvarium-changes/1) with --dry-run, meta provenance, and --recalculate false.",
+        "location": "server/bridge/changesApply.mjs & F173Window.jsx Changesets tab.",
+        "does": "Validates and applies multi-op P6 batches atomically (100% rollback on error) with dry-run field diff and provenance log.",
+        "blockedBy": "PXO66",
+        "accept": "Submit 4-op batch with --dry-run; diff prints all 4 ops; commit applies atomically and records meta tags.",
+        "exists": "solv.changeset.validate and .preview in server/bridge/tools.mjs.",
+        "missing": "All-or-nothing solvarium-changes/1 file batch apply with per-op meta provenance and raw-write mode."
+      },
+      {
+        "id": "PXO66",
+        "source": "PRD W4",
+        "status": "partial",
+        "summary": "Granular P6 entity CRUD solv.* MCP/CLI tools (activity, assignment, calendar, step, progress, baseline, globalchange).",
+        "location": "server/bridge/p6CrudTools.mjs, solv.mjs, stdio.mjs, http.mjs.",
+        "does": "Exposes schema-validated CRUD tools over both CLI and MCP stdio/HTTP.",
+        "blockedBy": "None",
+        "accept": "Run solv.assignment.set and solv.progress.update via MCP stdio; schedule updates and returns verified JSON.",
+        "exists": "48+ analysis/optimization solv.* tools in server/bridge/.",
+        "missing": "Granular P6 CRUD tools matching every P6 UI edit action."
+      },
+      {
+        "id": "PXO64",
+        "source": "PRD W4",
+        "status": "partial",
+        "summary": "Structured scheduling playbooks exposed via solv.playbook.list and solv.playbook.get.",
+        "location": "server/bridge/playbooks.mjs & F173 Playbooks tab.",
+        "does": "Returns structured step-by-step tool recipes for external AI agents (weekly update, DCMA audit, baseline setup).",
+        "blockedBy": "PXO66",
+        "accept": "Call solv.playbook.get(\"weekly-update\"); returns ordered tool calls with parameter schemas.",
+        "exists": "UI guided workflows (F42) and 100 workflow tutorials (F201).",
+        "missing": "Machine-readable solv.playbook.* MCP/CLI tool returning step-by-step tool recipes."
+      },
+      {
+        "id": "PXO67",
+        "source": "PRD W4",
+        "status": "partial",
+        "summary": "One-click Connect AI Agents local config writer (backup + live connection test).",
+        "location": "F173Window.jsx Connect tab & server/bridge/connectCli.mjs.",
+        "does": "Backs up client config JSON, writes solvarium MCP server block, and runs a live ping check.",
+        "blockedBy": "None",
+        "accept": "Click Connect Claude Desktop; backup file created, MCP entry written, and live ping shows green Connected.",
+        "exists": "Manual MCP instructions and OAuth in F173Window.jsx.",
+        "missing": "One-click config writer with automatic backup and live ping test for Claude Desktop / Code / Codex / ChatGPT."
+      },
+      {
+        "id": "PXO68",
+        "source": "PRD W4",
+        "status": "partial",
+        "summary": "Automated App-to-CLI/MCP coverage gate failing CI on unmapped P6 edit commands.",
+        "location": "app/scripts/test-bridge-catalog.mjs.",
+        "does": "Compares registered P6 edit actions against server/bridge tool catalog and fails CI on any gap.",
+        "blockedBy": "PXO66",
+        "accept": "npm run test:bridge-catalog prints 100% P6 UI-to-MCP coverage and fails if a dummy unmapped edit is added.",
+        "exists": "test-bridge-catalog.mjs & test-shell-map.mjs.",
+        "missing": "CI assertion failing whenever a P6 UI edit command has no matching solv.* operation."
+      },
+      {
+        "id": "PXO01",
+        "source": "PRD W4",
+        "status": "partial",
+        "summary": "Lossless Rust XER unknown tables & columns preserved verbatim on round-trip.",
+        "location": "engine-rs/crates/solvarium-xer/ & app/src/io/xerExport.js.",
+        "does": "Retains every unknown %T table and column verbatim across load -> edit -> export.",
+        "blockedBy": "PXO22",
+        "accept": "npm run test:xer-roundtrip-real reports 0 dropped tables and 0 altered unknown columns.",
+        "exists": "JS writeBackXER (IMP-001) in app/src/io/xer.js.",
+        "missing": "Pure Rust XER table store preserving all unknown tables/columns/rows without day-grid rounding."
+      },
+      {
+        "id": "PXO03",
+        "source": "PRD W4",
+        "status": "partial",
+        "summary": "Explicit XER import modes: Create New, Replace Existing, Merge with per-dictionary rules.",
+        "location": "app/src/workspace/windows/F16Xer.jsx & xerSync.js.",
+        "does": "Lets user pick New / Replace / Merge and per-dictionary policy before applying import.",
+        "blockedBy": "PXO01",
+        "accept": "Import XER with Merge + Calendars=Keep; activities update while local night calendar stays intact.",
+        "exists": "New + Sync/Re-import in F16Xer.jsx.",
+        "missing": "Explicit Replace mode and per-dictionary keep/update/copy conflict actions."
+      },
+      {
+        "id": "PXO04",
+        "source": "PRD W4",
+        "status": "partial",
+        "summary": "Dedicated transactional Undo Last Import.",
+        "location": "app/src/workspace/logic/appOps.js & p6mode/actionsFile.js.",
+        "does": "Snapshots pre-import state and restores it in one click from File > Undo Last Import.",
+        "blockedBy": "PXO03",
+        "accept": "Import XER then click File > Undo Last Import; exact prior schedule and dictionaries are restored.",
+        "exists": "General Undo & F05 snapshots in appOps.js.",
+        "missing": "Dedicated File > Undo Last Import rollback restoring pre-import tasks and dictionaries."
+      },
+      {
+        "id": "PXO06",
+        "source": "PRD W4",
+        "status": "partial",
+        "summary": "P6 multi-sheet XLSX (TASK, TASKPRED, TASKRSRC) round-trip workbook with diff preview.",
+        "location": "app/src/io/xlsxP6Roundtrip.js & F12/F16.",
+        "does": "Exports/re-imports structured P6 sheets and previews cell diffs before applying.",
+        "blockedBy": "None",
+        "accept": "Export XLSX, edit 2 durations in Excel, re-import; preview shows exact 2 diffs and applies cleanly.",
+        "exists": "Excel Gantt importer in xlsxGantt.js.",
+        "missing": "P6 multi-sheet TASK/TASKPRED/TASKRSRC round-trip with field-diff preview."
+      },
+      {
+        "id": "PXO08",
+        "source": "PRD W4",
+        "status": "new",
+        "summary": "Shared workspace enterprise dictionaries with cross-project usage tracking (Decision D5).",
+        "location": "app/src/projects/store.js & F21/F173 (deferred post-Wave 4 per Decision D5).",
+        "does": "Shares calendars, resources, codes, and UDFs across projects and blocks deletion while referenced.",
+        "blockedBy": "PXO01",
+        "accept": "Edit shared calendar once; linked projects reflect updated workdays on reload.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "PXO09",
+        "source": "PRD W4",
+        "status": "partial",
+        "summary": "Export XER carrying assigned baselines (Project + User Baselines).",
+        "location": "app/src/io/xerExport.js & F12.",
+        "does": "Writes Project Baseline to TASK.target_* and preserves assigned User Baseline references.",
+        "blockedBy": "PXO42",
+        "accept": "Export MRTI-U14 to XER and re-import; Project Baseline dates match BL-00 exactly.",
+        "exists": "Single baseline export to TASK.target_* in xerExport.js.",
+        "missing": "Exporting assigned multi-baseline metadata alongside Project Baseline target dates."
+      }
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Workspace > F173 Agents & MCP (today's screen)",
+        "data": "sample-p6.js → SAMPLE_PROJECT (today's app screenshot)"
+      },
+      {
+        "state": "after",
+        "entry": "Workspace > F173 Agents & MCP",
+        "data": "sample-p6.js → SAMPLE_CHANGESET"
+      },
+      {
+        "state": "playbooks",
+        "entry": "F173: click Playbooks (11)",
+        "data": "sample-p6.js → SAMPLE_CHANGESET.ops"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Lists structured scheduling playbooks via solv.playbook.list",
+        "feature": "PXO64"
+      },
+      {
+        "does": "Runs atomic dry-run validation on solvarium-changes/1 batch",
+        "feature": "PXO65"
+      },
+      {
+        "does": "Commits all 4 changeset operations atomically with meta provenance",
+        "feature": "PXO65"
+      },
+      {
+        "does": "Backs up Claude Desktop config, writes solvarium MCP entry, and pings",
+        "feature": "PXO67"
+      },
+      {
+        "does": "Backs up Claude Code config, writes solvarium MCP entry, and pings",
+        "feature": "PXO67"
+      },
+      {
+        "does": "Backs up Codex config, writes solvarium MCP entry, and pings",
+        "feature": "PXO67"
+      },
+      {
+        "does": "Rolls back the last XER/XML/XLSX import transactionally",
+        "feature": "PXO04"
+      },
+      {
+        "does": "Runs CI coverage check mapping all P6 UI edits to solv.* tools",
+        "feature": "PXO68"
+      }
+    ],
+    "later": [
+      "Enables cross-project shared enterprise dictionaries (Decision D5)"
+    ]
+  }
+]
