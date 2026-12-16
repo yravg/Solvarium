@@ -38,8 +38,35 @@ export const storedResourceLinks = (project) => project.activities.flatMap(a => 
 export function levelResults(app) {
   const project = app.project, plan = app.leveled, E = app.E;
   if (!project || !plan || !plan.S) return null;
+  if (plan.p6Level) return p6Results(app, project, plan, E);
   const run = app.spiderRunOf ? app.spiderRunOf(plan) : null;
   return run ? spiderResults(app, project, run) : airlResults(app, project, plan, E);
+}
+
+function p6Results(app, project, plan, E) {
+  const base = airlResults(app, project, plan, E);
+  const { res, net, resources, levelOptions, engine } = plan.p6Level;
+  const U = 3600000 / (net.unit || 60000);
+  const resName = (ri) => (resources[ri] ? (resources[ri].name || resources[ri].id) : String(ri));
+  const log = (res.log || []).map(e => ({
+    ...e,
+    delayH: r2((e.delayUnits || 0) / U),
+    blockerNames: (e.blockingResources || []).map(resName),
+  }));
+  const delays = log.map(e => ({
+    id: e.code, name: (project.activities.find(a => a.id === e.code) || {}).name || e.code,
+    delay: e.delayH, resource: e.blockerNames.join(', '), blocker: e.blockerNames[0] || null, reason: e.reason,
+  }));
+  return {
+    ...base,
+    mode: 'p6-level',
+    unit: 'h',
+    engine,
+    p6Log: log,
+    p6Overloads: res.overloads || [],
+    p6Options: levelOptions || {},
+    delays: delays.length ? delays : base.delays,
+  };
 }
 
 function airlResults(app, project, plan, E) {

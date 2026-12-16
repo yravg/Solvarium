@@ -151,14 +151,31 @@ export function networkFromProject(project, startDate, { unit = 60000 } = {}) {
   const defCal = project.defaultCal && cals[project.defaultCal] ? project.defaultCal : Object.keys(cals)[0];
   const index = {}; project.activities.forEach((a, i) => { index[a.id] = i; });
   const dayMs = (i) => (i == null ? null : day0 + i * DAY);
+  const CSTR_MAP = { SNET: 'CS_MSOA', SNLT: 'CS_MSOB', MSO: 'CS_MSO', FNET: 'CS_MEOA', FNLT: 'CS_MEOB', MFO: 'CS_MEO', MANDSTART: 'CS_MANDSTART', MANDFIN: 'CS_MANDFIN', ALAP: 'CS_ALAP' };
+  const mapCstr = (k, cal) => {
+    if (!k || !k.type) return null;
+    const type = CSTR_MAP[k.type] || (String(k.type).startsWith('CS_') ? k.type : null);
+    if (!type) return null;
+    if (type === 'CS_ALAP') return { type, t: null };
+    const isFin = /MEO|MANDFIN/.test(type);
+    const h = calMeta[cal].hoursPerDay || 8;
+    const t = Number.isFinite(k.t) ? k.t : (k.day != null ? dayMs(k.day) + (isFin ? (8 + h) : 8) * 3600000 : null);
+    return { type, t };
+  };
   const tasks = project.activities.map((a) => {
     const cal = a.cal && cals[a.cal] ? a.cal : defCal;
     const hpd = calMeta[cal].hoursPerDay;
     const dur = a.status === 'Active' && a.remain != null ? a.remain : a.dur;
+    const type = a.kind === 'LOE' ? 'loe' : (a.type === 'TT_Rsrc' || a.kind === 'rsrc') ? 'rsrc' : milestoneKind(a) || 'task';
+    const cstr = [mapCstr(a.cstr, cal), mapCstr(a.cstr2, cal)].filter(Boolean);
+    const expEnd = Number.isFinite(a.expEnd) ? a.expEnd : (a.expFinish != null ? dayMs(a.expFinish) + (8 + hpd) * 3600000 : null);
     return {
-      id: a.id, code: a.id, name: a.name || a.id, type: a.kind === 'LOE' ? 'loe' : milestoneKind(a) || 'task', status: a.status || 'NotStart', cal,
-      dur: Math.round(dur * hpd * U), actStart: a.status ? dayMs(a.actStart) + 8 * 3600000 : null, actEnd: a.status === 'Complete' ? cals[cal].finishAt(cals[cal].idx(dayMs(a.actFinish))) : null,
-      cstr: [], extES: null, extLF: null,
+      id: a.id, code: a.id, name: a.name || a.id, type, status: a.status || 'NotStart', cal,
+      rsrcCal: a.rsrcCal && cals[a.rsrcCal] ? a.rsrcCal : null, priority: a.priority ?? 3,
+      dur: Math.round(dur * hpd * U), actStart: a.status && a.actStart != null ? dayMs(a.actStart) + 8 * 3600000 : null,
+      actEnd: a.status === 'Complete' && a.actFinish != null ? cals[cal].finishAt(cals[cal].idx(dayMs(a.actFinish))) : null,
+      expEnd, suspend: Number.isFinite(a.suspend) ? a.suspend : null, resume: Number.isFinite(a.resume) ? a.resume : null,
+      cstr, extES: null, extLF: null,
     };
   });
   const links = [];
@@ -166,9 +183,17 @@ export function networkFromProject(project, startDate, { unit = 60000 } = {}) {
     const j = index[p.id]; if (j == null) return;
     links.push({ from: j, to: i, type: p.type || 'FS', lag: Math.round((p.lag || 0) * calMeta[tasks[j].cal].hoursPerDay * U) });
   }));
+  const p6o = { ...((project.schedOptions) || {}), ...((project.ext && project.ext.F19 && project.ext.F19.p6) || {}) };
+  const progress = ['Retained logic', 'Progress override', 'Actual dates'].includes(p6o.progress) ? p6o.progress : 'Retained logic';
   return {
     source: 'project', unit, dataDate: day0 + (project.dataDate || 0) * DAY + 8 * 3600000, cals, calMeta, tasks, links,
-    options: { lagCal: 'rcal_Predecessor', floatType: 'FT_FF', criticalType: 'CT_TotFloat', criticalUnits: 0, retained: true, progress: 'Retained logic' },
+    options: {
+      lagCal: p6o.lagCal || 'rcal_Predecessor', projCal: defCal, floatType: p6o.floatType || 'FT_FF',
+      criticalType: p6o.criticalType || 'CT_TotFloat', criticalUnits: Math.round((p6o.criticalHours || 0) * U),
+      retained: progress === 'Retained logic', override: progress === 'Progress override', actualDates: progress === 'Actual dates', progress,
+      useExpectEnd: !!p6o.useExpectEnd, multiPath: !!p6o.multiPath,
+      floatPathOrder: p6o.floatPathOrder || 'TotalFloat', floatPathCount: p6o.floatPathCount ?? null, floatPathTarget: p6o.floatPathTarget ?? null,
+    },
     optionRows: null, info: { project: project.name || '', external: 0, openEnds: 0 },
   };
 }

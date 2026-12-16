@@ -60,7 +60,7 @@ jobs:
           workspaces: engine-rs/crates/solvarium-desktop
       - uses: taiki-e/install-action@v2
         with:
-          tool: wasm-bindgen@0.2.129,cargo-audit
+          tool: wasm-bindgen@0.2.130,cargo-audit
       - run: npm ci
         working-directory: app
       - name: Engine WASM and the React build

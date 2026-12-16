@@ -17,7 +17,10 @@ import { remapNames } from '../src/io/xlsxNames.js';
 import { evalNtp } from '../src/io/xlsxNtp.js';
 import { vesselTracks } from '../src/analysis/xlg/tracks.js';
 import * as NW from '../src/analysis/parity/network.js';
-import { solveTimeCpm, solveTimeCpmFrom } from '../src/analysis/parity/timeCpm.js';
+import { solveTimeCpm, solveTimeCpmFrom, WorkCalendar, levelP6Resources } from '../src/analysis/parity/timeCpm.js';
+import { projectToXER } from '../src/io/xer.js';
+import { cpmWithCalc } from '../src/workspace/logic/calcEngine.js';
+import { p6LevelProject } from '../src/workspace/logic/p6LiveEngine.js';
 import * as SPF from '../src/analysis/parity/spiderFloats.js';
 import { build, act, link, sd } from './spider-synth.mjs';
 import { spiderFixture } from './fixtures.mjs';
@@ -307,6 +310,93 @@ engineApi.flag = true;
   ok(rCum.ok && rCum.engine === 'rcpsp-dbga' && rCum.verified && rCum.makespan === 43, `rcpspAuto j30 -> rcpsp-dbga optimum 43 (got ${rCum.engine} mk=${rCum.makespan})`);
   const rCal = engineApi.rcpspAuto(E.buildConstruction(), { schedules: 500, seed: 12 });
   ok(rCal.ok && rCal.engine === 'airl-opt' && rCal.verified && rCal.makespan > 0, `rcpspAuto calendar project -> airl-opt (got ${rCal.engine} mk=${rCal.makespan})`);
+}
+
+{
+  const DAY = 86400000, MIN = 60000, MON = Date.UTC(2026, 0, 5);
+  const at = (d, h, m = 0) => MON + d * DAY + (h * 60 + m) * MIN;
+  const stdCal = new WorkCalendar((d) => { const wd = new Date(d).getUTCDay(); return wd >= 1 && wd <= 5 ? [[8 * 60, 16 * 60]] : []; }, MON - DAY, MON + 21 * DAY);
+  const cal7 = new WorkCalendar(() => [[8 * 60, 16 * 60]], MON - DAY, MON + 21 * DAY);
+
+  const con = E.buildConstruction(), conCpm = E.solveCPM(con);
+  const xerText = projectToXER(con, conCpm, { start: '2024-07-15' });
+  const xerNet = NW.networkFromXer(xerText, { unit: MIN });
+  const jsXer = solveTimeCpm(xerNet);
+  const wasmXer = engineApi.p6Cpm(xerNet, {}, solveTimeCpm);
+  ok(engineApi.lastEngine === 'wasm' && wasmXer.ok && wasmXer.finish === jsXer.finish, `p6Cpm XER ran ${engineApi.lastEngine} finish=${wasmXer.finish} vs ${jsXer.finish}`);
+  deepStrictEqual(wasmXer.ES, jsXer.ES);
+  deepStrictEqual(wasmXer.EF, jsXer.EF);
+  deepStrictEqual(wasmXer.TF, jsXer.TF);
+
+  const mfpNet = {
+    unit: MIN, dataDate: at(0, 8), cals: { c: stdCal },
+    tasks: [
+      { code: 'A', type: 'task', status: 'NotStart', cal: 'c', dur: 1440 },
+      { code: 'B', type: 'task', status: 'NotStart', cal: 'c', dur: 960 },
+      { code: 'C', type: 'task', status: 'NotStart', cal: 'c', dur: 480 },
+      { code: 'D', type: 'task', status: 'NotStart', cal: 'c', dur: 480 },
+    ],
+    links: [{ from: 0, to: 3, type: 'FS', lag: 0 }, { from: 1, to: 3, type: 'FS', lag: 0 }, { from: 2, to: 3, type: 'FS', lag: 0 }],
+    options: { multiPath: true, floatPathCount: 5 },
+  };
+  const jsMfp = solveTimeCpm(mfpNet);
+  const wasmMfp = engineApi.p6Cpm(mfpNet, {}, solveTimeCpm);
+  ok(engineApi.lastEngine === 'wasm' && wasmMfp.ok && wasmMfp.floatPaths.length === jsMfp.floatPaths.length, `p6Cpm multiPath ran ${engineApi.lastEngine}`);
+  deepStrictEqual(wasmMfp.linkDriving, jsMfp.linkDriving);
+  deepStrictEqual(wasmMfp.floatPaths, jsMfp.floatPaths);
+
+  const adNet = {
+    unit: MIN, dataDate: at(2, 8), cals: { c: stdCal },
+    tasks: [
+      { code: 'C', type: 'task', status: 'Complete', cal: 'c', dur: 480, actStart: at(0, 8), actEnd: at(2, 16) },
+      { code: 'D', type: 'task', status: 'NotStart', cal: 'c', dur: 480 },
+    ],
+    links: [{ from: 0, to: 1, type: 'FS', lag: 960 }],
+    options: { progress: 'Actual dates' },
+  };
+  const jsAd = solveTimeCpm(adNet);
+  const wasmAd = engineApi.p6Cpm(adNet, {}, solveTimeCpm);
+  ok(engineApi.lastEngine === 'wasm' && wasmAd.ok && wasmAd.ES[1] === jsAd.ES[1], `p6Cpm Actual dates ran ${engineApi.lastEngine}`);
+
+  const lvlIn = {
+    net: {
+      unit: MIN, dataDate: at(0, 8), cals: { c5: stdCal, c7: cal7 },
+      tasks: [
+        { code: 'A', type: 'task', status: 'NotStart', cal: 'c5', priority: 1, dur: 480 },
+        { code: 'B', type: 'task', status: 'NotStart', cal: 'c5', priority: 5, dur: 480 },
+        { code: 'R', type: 'rsrc', status: 'NotStart', cal: 'c5', priority: 3, dur: 2880 },
+      ],
+      links: [], options: {},
+    },
+    resources: [
+      { id: 'CREW', name: 'Crew', cal: 'c5', maxUnitsPerHour: 1 },
+      { id: 'R7', name: '7-day', cal: 'c7', maxUnitsPerHour: 2 },
+    ],
+    curves: [{ id: 'FRONT', name: 'Front', points: [0, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2] }],
+    assignments: [
+      { task: 0, resource: 0, unitsPerHour: 1, budgetedUnits: 8, remainingUnits: 8 },
+      { task: 1, resource: 0, unitsPerHour: 1, budgetedUnits: 8, remainingUnits: 8 },
+      { task: 2, resource: 1, unitsPerHour: 1, budgetedUnits: 100, remainingUnits: 100, curve: 0 },
+    ],
+    levelOptions: {},
+  };
+  const jsLvl = levelP6Resources(lvlIn.net, lvlIn.resources, lvlIn.curves, lvlIn.assignments, lvlIn.levelOptions);
+  const wasmLvl = engineApi.p6Level(lvlIn, (inp) => levelP6Resources(inp.net, inp.resources, inp.curves, inp.assignments, inp.levelOptions));
+  ok(engineApi.lastEngine === 'wasm' && wasmLvl.ok && wasmLvl.overloads.length === 0, `p6Level ran ${engineApi.lastEngine} (${engineApi.lastFallbackReason})`);
+  deepStrictEqual(wasmLvl.leveledES, jsLvl.leveledES);
+  deepStrictEqual(wasmLvl.leveledEF, jsLvl.leveledEF);
+  ok(wasmLvl.log.length === jsLvl.log.length && wasmLvl.log[0].code === 'B', 'p6Level log matches JS');
+
+  const baseXer = 'ERMHDR\t20.12\n%T\tCUSTOMTBL\n%F\tid\tval\n%R\t1\tkeepme\n%T\tTASK\n%F\ttask_id\ttask_code\n%R\t1\tA1\n%E\n';
+  const expXer = 'ERMHDR\t20.12\n%T\tTASK\n%F\ttask_id\ttask_code\n%R\t1\tA1\n%E\n';
+  const merged = engineApi.preserveXerTables(baseXer, expXer);
+  ok(engineApi.lastEngine === 'wasm' && merged.includes('%T\tCUSTOMTBL') && merged.includes('keepme'), `preserveXerTables ran ${engineApi.lastEngine}`);
+
+  const liveCpm = cpmWithCalc({ ...con, ext: { F19: { p6: { multiPath: true } } } }, (p, o) => engineApi.cpm(p, o), { p6Mode: true, startDate: '2024-07-15' });
+  ok(engineApi.lastEngine === 'wasm' && liveCpm.ok && liveCpm.p6Minute && liveCpm.p6Minute.engine === 'wasm' && liveCpm.floatPaths.length > 0 && liveCpm.drivingLinks.size > 0, 'live P6 cpmWithCalc ran WASM with floatPaths + drivingLinks');
+
+  const liveLvl = p6LevelProject(con, { startDate: '2024-07-15', levelOptions: { withinTotalFloat: false } });
+  ok(engineApi.lastEngine === 'wasm' && liveLvl.ok && liveLvl.p6Level && liveLvl.p6Level.engine === 'wasm', 'live P6 p6LevelProject ran WASM');
 }
 
 engineApi.flag = false;

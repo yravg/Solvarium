@@ -8,7 +8,10 @@ import { peaksOf, costsOf } from '../logic/calcCommands.js';
 import { createRunLog } from '../logic/calcReport.js';
 import { calcCommand } from './F10Window.jsx';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
+import { currentMode } from '../logic/modes.js';
 import { useAppRev, useJ227, showInGantt, Chip, Btn, Sec, Kpi, Check, signed, money, runKey } from './c04kit.jsx';
+
+const P6_SORT_FIELDS = ['TotalFloat', 'EarlyStart', 'LateStart', 'Priority', 'ActivityId', 'FreeFloat', 'OriginalDuration'];
 
 export default function F44Window({ api }) {
   const t = api.t, app = api.app, rev = useAppRev(api);
@@ -23,6 +26,41 @@ export default function F44Window({ api }) {
   const r = r0 && r0.checks && ck ? { ...r0, ...ck } : r0;
   const j = useJ227(api);
   const ext = api.ext('F44') || {}, disabled = Array.isArray(ext.disabled) ? ext.disabled : [];
+  const p6Lvl = ext.p6Level || {};
+  const [p6Opt, setP6Opt] = React.useState(() => ({
+    withinTotalFloat: !!p6Lvl.withinTotalFloat,
+    preserveEarlyLate: !!p6Lvl.preserveEarlyLate,
+    sortField: (p6Lvl.sortCriteria && p6Lvl.sortCriteria[0] && p6Lvl.sortCriteria[0][0]) || 'TotalFloat',
+    sortDir: (p6Lvl.sortCriteria && p6Lvl.sortCriteria[0] && p6Lvl.sortCriteria[0][1]) || 'Asc',
+  }));
+  const p6ModeOn = currentMode() === 'p6' || (app.calcProfile && app.calcProfile() === 'p6') || (r && r.mode === 'p6-level');
+  const runP6LevelNow = () => {
+    const levelOptions = {
+      withinTotalFloat: !!p6Opt.withinTotalFloat,
+      preserveEarlyLate: !!p6Opt.preserveEarlyLate,
+      sortCriteria: [[p6Opt.sortField, p6Opt.sortDir], ['EarlyStart', 'Asc'], ['Priority', 'Asc'], ['ActivityId', 'Asc']],
+    };
+    api.setExt('F44', { ...ext, p6Level: levelOptions });
+    if (app.runP6Level) app.runP6Level(levelOptions);
+  };
+  const P6LevelBar = () => (
+    <Sec title={t('ws.lev.min_title')} testid="f44-p6-controls">
+      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+        <label className="c4-field" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>{t('ws.lev.min_priority')}
+          <select value={p6Opt.sortField} onChange={(e) => setP6Opt(x => ({ ...x, sortField: e.target.value }))} data-testid="f44-p6-sort">
+            {P6_SORT_FIELDS.map(f => <option key={f} value={f}>{f}</option>)}
+          </select>
+          <select value={p6Opt.sortDir} onChange={(e) => setP6Opt(x => ({ ...x, sortDir: e.target.value }))} data-testid="f44-p6-dir">
+            <option value="Asc">{t('ws.lev.min_asc')}</option><option value="Desc">{t('ws.lev.min_desc')}</option>
+          </select>
+        </label>
+        <Check checked={p6Opt.withinTotalFloat} onChange={(v) => setP6Opt(x => ({ ...x, withinTotalFloat: v }))} label={t('ws.lev.min_wtf')} testid="f44-p6-wtf" />
+        <Check checked={p6Opt.preserveEarlyLate} onChange={(v) => setP6Opt(x => ({ ...x, preserveEarlyLate: v }))} label={t('ws.lev.min_preserve')} testid="f44-p6-preserve" />
+        <span className="c4-grow" />
+        <Btn kind="primary" onClick={runP6LevelNow} data-testid="f44-p6-run">{t('ws.lev.min_run')}</Btn>
+      </div>
+    </Sec>
+  );
   const spider = !!(app.project && app.project.spiderSource && app.calcProfile && app.calcProfile() === 'spider');
   const stored = spider ? spiderStoredLinks(app.project) : storedResourceLinks(app.project);
   const key = (l) => l.from + '>' + l.to;
@@ -50,6 +88,7 @@ export default function F44Window({ api }) {
       <div className="c4" data-testid="f44">
         <div className="c4-head"><span className="c4-title">{t('ws.lev.title')}</span><span className="c4-grow" /><Btn kind="primary" onClick={() => calcCommand(api, 'level')} data-testid="f44-level">{t('ws.calc.level')} <span className="c4-key">Ctrl+F9</span></Btn></div>
         <div className="c4-body">
+          <P6LevelBar />
           <Sec testid="f44-none"><div className="c4-note">{t('ws.lev.none')}</div></Sec>
           {stored.length || off.length ? <Sec title={t('ws.lev.stored_only')} testid="f44-stored">
             {[...stored.map(l => ({ ...l, status: 'stored' })), ...off.map(l => ({ ...l, status: 'off' }))].map(l => (
@@ -79,7 +118,7 @@ export default function F44Window({ api }) {
     <div className="c4" data-testid="f44">
       <div className="c4-head">
         <span className="c4-title">{t('ws.lev.title')}</span>
-        <Chip kind="good" testid="f44-mode">{r.mode === 'spider-rsc' ? 'Spider RSC' : 'AIRL'}</Chip>
+        <Chip kind="good" testid="f44-mode">{r.mode === 'spider-rsc' ? 'Spider RSC' : r.mode === 'p6-level' ? t('ws.lev.min_mode', { eng: r.engine || 'js' }) : 'AIRL'}</Chip>
         <span className="c4-sub" data-testid="f44-delta">{t('ws.lev.delta', { cpm: unitTxt(r.mode === 'spider-rsc' ? r.cpm.wd : r.cpm.wd), lev: unitTxt(r.finish.wd), d: signed(dWd, 1) + ' wd' })}</span>
         <span className="c4-grow" />
         <Btn onClick={() => showInGantt(api, r.rcp)} data-testid="f44-show-rcp">{t('ws.calc.show')}: {t('ws.lev.rcp')}</Btn>
@@ -87,6 +126,20 @@ export default function F44Window({ api }) {
         <Btn kind="primary" onClick={() => calcCommand(api, 'level')} data-testid="f44-level">{t('ws.lev.again')}</Btn>
       </div>
       <div className="c4-body">
+        {p6ModeOn ? <P6LevelBar /> : null}
+        {r.mode === 'p6-level' ? (
+          <Sec title={t('ws.lev.min_log', { n: r.p6Log ? r.p6Log.length : 0 })} testid="f44-p6-log">
+            {r.p6Log && r.p6Log.length ? (
+              <table className="c4-tbl"><thead><tr><th>{t('ws.lev.min_col_act')}</th><th className="n">{t('ws.lev.min_col_delay')}</th><th>{t('ws.lev.min_col_res')}</th><th>{t('ws.lev.min_col_reason')}</th></tr></thead>
+                <tbody>{r.p6Log.map(e => (
+                  <tr key={e.code + '-' + e.task} data-testid={'f44-p6-log-' + e.code}>
+                    <td><b>{e.code}</b></td><td className="n c4-bad">+{e.delayH}</td>
+                    <td>{e.blockerNames.join(', ') || '—'}</td><td>{e.reason}</td>
+                  </tr>
+                ))}</tbody></table>
+            ) : <div className="c4-note">{t('ws.lev.min_none')}</div>}
+          </Sec>
+        ) : null}
         {(() => { const gs = normalizeSettings(app.state.gantt || {}); return (
           <Sec title={t('ws.lev.layers')} testid="f44-layers">
             <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center' }}>

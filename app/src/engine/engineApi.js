@@ -304,42 +304,7 @@ export const engineApi = {
       return fall(loadError ? `wasm load failed: ${loadError}` : 'wasm still loading');
     }
     try {
-      const calKeys = [], calIdx = new Map();
-      const refCal = (k) => {
-        const s = String(k);
-        if (!calIdx.has(s)) { calIdx.set(s, calKeys.length); calKeys.push(k); }
-        return calIdx.get(s);
-      };
-      const durOver = (over && over.dur) || null;
-      const tasks = (net.tasks || []).map((t, i) => ({
-        code: String(t.code ?? i), type: t.type || 'task', status: t.status || 'NotStart',
-        cal: refCal(t.cal), dur: durOver && i in durOver ? durOver[i] : (t.dur || 0),
-        actStart: t.actStart ?? null, actEnd: t.actEnd ?? null, expEnd: t.expEnd ?? null,
-        suspend: t.suspend ?? null, resume: t.resume ?? null,
-        cstr: (t.cstr || []).map(k => ({ type: k.type, t: k.t ?? null })),
-        extES: t.extES ?? null, extLF: t.extLF ?? null, extSucc: t.extSucc || [], members: t.members || [],
-      }));
-      const projCal = o.projCal != null && net.cals[o.projCal] ? refCal(o.projCal) : null;
-      const cal24 = o.cal24 != null && net.cals[o.cal24] ? refCal(o.cal24) : null;
-      const cals = calKeys.map(k => {
-        const c = net.cals[k];
-        return { kind: 'segments', starts: c.starts, ends: c.ends };
-      });
-      const progressMode = o.actualDates || o.progress === 'Actual dates' ? 'Actual dates'
-        : o.override || o.progress === 'Progress override' ? 'Progress override' : 'Retained logic';
-      const payload = {
-        unit: net.unit || 60000, dataDate: net.dataDate || 0, cals, tasks,
-        links: (net.links || []).map(l => ({ from: l.from, to: l.to, type: l.type || 'FS', lag: l.lag || 0 })),
-        options: {
-          progress_mode: progressMode, lagCal: o.lagCal || 'rcal_Predecessor', projCal, cal24,
-          floatType: o.floatType || 'FT_FF', useProjectEnd: !!o.useProjectEnd, projectEnd: o.projectEnd ?? null,
-          planStart: o.planStart ?? null, openCritical: !!o.openCritical, outer: o.outer || 'SD_None',
-          criticalType: o.criticalType || 'CT_TotFloat', criticalUnits: o.criticalUnits || 0,
-          useExpectEnd: !!o.useExpectEnd, multiPath: !!o.multiPath,
-          floatPathOrder: o.floatPathOrder || 'TotalFloat', floatPathCount: o.floatPathCount ?? null,
-          floatPathTarget: o.floatPathTarget ?? null,
-        },
-      };
+      const { payload } = packP6Net(net, over);
       const out = JSON.parse(wasm.solve_p6_cpm(JSON.stringify(payload)));
       if (!out || out.unsupported) return fall((out && out.error) || 'wasm p6 cpm declined');
       this.lastEngine = 'wasm';
@@ -365,16 +330,106 @@ export const engineApi = {
       return fall(loadError ? `wasm load failed: ${loadError}` : 'wasm still loading');
     }
     try {
-      const out = JSON.parse(wasm.level_p6_resources(JSON.stringify(input)));
+      const { payload: netPayload, refCal, finishCals } = packP6Net(input.net, null);
+      const resources = (input.resources || []).map(r => ({
+        id: String(r.id), name: String(r.name || r.id),
+        cal: refCal(r.cal), maxUnitsPerHour: Number(r.maxUnitsPerHour ?? 1),
+      }));
+      netPayload.cals = finishCals();
+      const curves = (input.curves || []).map(c => ({
+        id: String(c.id), name: String(c.name || c.id), points: Array.from(c.points || []),
+      }));
+      const assignments = (input.assignments || []).map(a => ({
+        task: a.task, resource: a.resource, unitsPerHour: Number(a.unitsPerHour ?? 1),
+        budgetedUnits: Number(a.budgetedUnits ?? 0), remainingUnits: Number(a.remainingUnits ?? 0),
+        curve: a.curve ?? null, lag: a.lag ?? 0,
+      }));
+      const lo = input.levelOptions || {};
+      const levelOptions = {
+        resourcesToLevel: lo.resourcesToLevel || [], withinTotalFloat: !!lo.withinTotalFloat,
+        preserveEarlyLate: !!lo.preserveEarlyLate, sortCriteria: lo.sortCriteria || [],
+        maxOverAllocPct: Number(lo.maxOverAllocPct ?? 0),
+      };
+      const out = JSON.parse(wasm.level_p6_resources(JSON.stringify({ net: netPayload, resources, curves, assignments, levelOptions })));
       if (!out || out.unsupported) return fall((out && out.error) || 'wasm p6 level declined');
       this.lastEngine = 'wasm';
       this.lastFallbackReason = null;
+      if (out.cpm && out.cpm.ok) {
+        out.cpm.critical = Uint8Array.from(out.cpm.critical, b => (b ? 1 : 0));
+        out.cpm.longestPath = Uint8Array.from(out.cpm.longestPath, b => (b ? 1 : 0));
+        out.cpm.startDriven = Uint8Array.from(out.cpm.startDriven, b => (b ? 1 : 0));
+      }
       return out;
     } catch (e) {
       return fall(`wasm error: ${e.message || e}`);
     }
   },
+  preserveXerTables(baseXer, exportedXer, jsFallback) {
+    const fall = (why) => {
+      this.lastEngine = 'js';
+      this.lastFallbackReason = why;
+      return jsFallback ? jsFallback(baseXer, exportedXer) : exportedXer;
+    };
+    if (!this.enabled()) return fall('wasm engine disabled by flag');
+    if (!wasm || typeof wasm.preserve_xer_tables !== 'function') {
+      this.load();
+      return fall(loadError ? `wasm load failed: ${loadError}` : 'wasm still loading');
+    }
+    try {
+      const out = JSON.parse(wasm.preserve_xer_tables(String(baseXer || ''), String(exportedXer || '')));
+      if (!out || !out.ok || out.unsupported) return fall((out && out.error) || 'wasm xer preserve declined');
+      this.lastEngine = 'wasm';
+      this.lastFallbackReason = null;
+      return out.text;
+    } catch (e) {
+      return fall(`wasm error: ${e.message || e}`);
+    }
+  },
 };
+
+function packP6Net(net, over) {
+  const o = (net && net.options) || {}, calKeys = [], calIdx = new Map();
+  const isArr = Array.isArray(net.cals);
+  const refCal = (k) => {
+    const s = String(k);
+    if (!calIdx.has(s)) { calIdx.set(s, calKeys.length); calKeys.push(k); }
+    return calIdx.get(s);
+  };
+  const durOver = (over && over.dur) || null;
+  const tasks = (net.tasks || []).map((t, i) => ({
+    code: String(t.code ?? i), type: t.type || 'task', status: t.status || 'NotStart',
+    cal: refCal(t.cal), rsrcCal: t.rsrcCal != null ? refCal(t.rsrcCal) : null, priority: t.priority ?? 3,
+    dur: durOver && i in durOver ? durOver[i] : (t.dur || 0),
+    actStart: t.actStart ?? null, actEnd: t.actEnd ?? null, expEnd: t.expEnd ?? null,
+    suspend: t.suspend ?? null, resume: t.resume ?? null,
+    cstr: (t.cstr || []).map(k => ({ type: k.type, t: k.t ?? null })),
+    extES: t.extES ?? null, extLF: t.extLF ?? null, extSucc: t.extSucc || [], members: t.members || [],
+  }));
+  const hasCal = (k) => k != null && (isArr ? net.cals[k] != null : net.cals && net.cals[k] != null);
+  const projCal = hasCal(o.projCal) ? refCal(o.projCal) : null;
+  const cal24 = hasCal(o.cal24) ? refCal(o.cal24) : null;
+  const finishCals = () => calKeys.map(k => {
+    const c = net.cals[k];
+    if (c && c.kind) return c;
+    return { kind: 'segments', starts: c.starts, ends: c.ends };
+  });
+  const progressMode = o.actualDates || o.progress === 'Actual dates' ? 'Actual dates'
+    : o.override || o.progress === 'Progress override' ? 'Progress override' : 'Retained logic';
+  const payload = {
+    unit: net.unit || 60000, dataDate: net.dataDate || 0, cals: finishCals(), tasks,
+    links: (net.links || []).map(l => ({ from: l.from, to: l.to, type: l.type || 'FS', lag: l.lag || 0 })),
+    options: {
+      progress_mode: progressMode, lagCal: o.lagCal || 'rcal_Predecessor', projCal, cal24,
+      floatType: o.floatType || 'FT_FF', useProjectEnd: !!o.useProjectEnd, projectEnd: o.projectEnd ?? null,
+      planStart: o.planStart ?? null, openCritical: !!o.openCritical, outer: o.outer || 'SD_None',
+      criticalType: o.criticalType || 'CT_TotFloat', criticalUnits: o.criticalUnits || 0,
+      useExpectEnd: !!o.useExpectEnd, multiPath: !!o.multiPath,
+      floatPathOrder: o.floatPathOrder || 'TotalFloat', floatPathCount: o.floatPathCount ?? null,
+      floatPathTarget: o.floatPathTarget ?? null,
+    },
+  };
+  return { payload, refCal, finishCals };
+}
 
 // the JS fast optimizer's surface over a SearchRun; best.res / cur.res are airl(project, order) (= its buildRes), once per step
 function wasmOptimizer(project, run) {
