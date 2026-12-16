@@ -330,9 +330,22 @@ html[data-ws-mode="p6"][data-p6-chrome="classic"] .p6c-chrome-seg > button.gtab.
 html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop,
 html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-island,
 html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row {
+  --ink: var(--p6c-chrome-bg);
+  --ink-2: var(--p6c-chrome-surface);
+  --on-ink: var(--p6c-chrome-ink);
+  --on-ink-2: var(--p6c-chrome-ink);
+  --ink-muted: var(--p6c-chrome-muted);
+  --text: var(--p6c-chrome-ink);
+  --muted: var(--p6c-chrome-muted);
   background: var(--p6c-chrome-bg);
   color: var(--p6c-chrome-ink);
   border-color: var(--p6c-chrome-lo);
+}
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-tabs button,
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-tabs .gtab,
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-tabs .lay-cur,
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-tabs .lay-word {
+  color: var(--p6c-chrome-ink);
 }
 html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row {
   height: 36px;
@@ -543,17 +556,20 @@ html[data-ws-mode="p6"][data-p6-chrome="classic"] .gt-toolbar .seg {
 html[data-ws-mode="p6"][data-p6-chrome="classic"] .gt-toolbar .seg button {
   border-radius: 2px;
   height: 22px;
+  background: var(--p6c-chrome-bg);
   color: var(--p6c-chrome-ink);
 }
 html[data-ws-mode="p6"][data-p6-chrome="classic"] .gt-toolbar .seg button.on,
 html[data-ws-mode="p6"][data-p6-chrome="classic"] .gt-toolbar .btn.on {
-  background: var(--p6c-sel-bg);
-  border-color: var(--p6c-sel-ring);
-  color: var(--p6c-sel-ink);
+  background: var(--p6c-chrome-hover-bg);
+  border-color: var(--p6c-chrome-hover-bg);
+  color: var(--p6c-chrome-hover-ink);
   box-shadow: var(--p6c-chrome-inset);
 }
 
 html[data-ws-mode="p6"][data-p6-chrome="classic"] .ws-bottom[data-screen="P6BP"] {
+  --text: var(--p6c-chrome-ink);
+  --muted: var(--p6c-chrome-muted);
   background: var(--p6c-chrome-bg);
   border-top: 2px solid var(--p6c-splitter);
 }
@@ -627,6 +643,18 @@ html[data-ws-mode="p6"][data-p6-chrome="classic"] .ws-bottom[data-screen="P6BP"]
   box-shadow: var(--p6c-chrome-inset);
   font-variant-numeric: tabular-nums;
 }
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .ws-bottom[data-screen="P6BP"] input[readonly],
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .ws-bottom[data-screen="P6BP"] input:disabled {
+  opacity: 1;
+  background: var(--p6c-chrome-surface);
+  color: var(--p6c-chrome-muted);
+}
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .ws-bottom[data-screen="P6BP"] .p6bp-head .btn {
+  background: var(--p6c-chrome-bg);
+  color: var(--p6c-chrome-ink);
+  border-color: var(--p6c-chrome-border);
+  border-radius: 2px;
+}
 html[data-ws-mode="p6"][data-p6-chrome="classic"] .ws-bottom[data-screen="P6BP"] .ws-bp-table th {
   height: 22px;
   padding: 0 8px;
@@ -642,6 +670,12 @@ html[data-ws-mode="p6"][data-p6-chrome="classic"] .ws-bottom[data-screen="P6BP"]
 }
 
 html[data-ws-mode="p6"][data-p6-chrome="classic"] .ws-status {
+  --ink: var(--p6c-chrome-bg);
+  --on-ink: var(--p6c-chrome-ink);
+  --on-ink-2: var(--p6c-chrome-ink);
+  --ink-muted: var(--p6c-chrome-muted);
+  --text: var(--p6c-chrome-ink);
+  --muted: var(--p6c-chrome-muted);
   height: 22px;
   background: var(--p6c-chrome-bg);
   color: var(--p6c-chrome-ink);
@@ -650,10 +684,17 @@ html[data-ws-mode="p6"][data-p6-chrome="classic"] .ws-status {
   font-variant-numeric: tabular-nums;
 }
 html[data-ws-mode="p6"][data-p6-chrome="classic"] .ws-status .it,
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .ws-status .kpis-chips .kc,
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .ws-status .kpis-chips .kc .k,
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .ws-status .kpis-chips .kc .v,
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .ws-status .hdr-meta .tchip,
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .ws-status .hdr-meta .kpi-date {
+  color: var(--p6c-chrome-ink);
+}
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .ws-status .it,
 html[data-ws-mode="p6"][data-p6-chrome="classic"] .ws-status .kpis-chips .kc {
   border-right: 1px solid var(--p6c-chrome-lo);
   box-shadow: 1px 0 0 var(--p6c-chrome-hi);
-  color: var(--p6c-chrome-ink);
   padding: 0 8px;
 }
 
