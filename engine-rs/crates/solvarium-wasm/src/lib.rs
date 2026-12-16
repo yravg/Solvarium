@@ -699,3 +699,16 @@ pub fn solve_rcpsp_auto(input: &str) -> String {
     })
     .to_string()
 }
+
+/// Minute-level P6 CPM solver (`solvarium-p6-cpm`): calendars with overnight shifts,
+/// progress modes (Retained Logic, Progress Override, Actual Dates), Expected Finish,
+/// Suspend/Resume, driving links, and Multiple Float Paths.
+#[wasm_bindgen]
+pub fn solve_p6_cpm(input: &str) -> String {
+    let parsed: solvarium_p6_cpm::P6NetInput = match serde_json::from_str(input) {
+        Ok(v) => v,
+        Err(e) => return refuse(format!("bad P6 CPM input ({e}): JS timeCpm answers")).to_string(),
+    };
+    let res = solvarium_p6_cpm::solve_p6_input(parsed);
+    serde_json::to_string(&res).unwrap_or_else(|e| refuse(e.to_string()).to_string())
+}

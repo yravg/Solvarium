@@ -290,6 +290,69 @@ export const engineApi = {
       return airlFallback(`wasm error: ${e.message || e}`);
     }
   },
+  p6Cpm(net, over, jsSolve) {
+    const o = (net && net.options) || {};
+    const fall = (why) => {
+      this.lastEngine = 'js';
+      this.lastFallbackReason = why;
+      return jsSolve(net, over);
+    };
+    if (o.profile === 'spider') return fall('spider profile uses JS timeCpm');
+    if (!this.enabled()) return fall('wasm engine disabled by flag');
+    if (!wasm || typeof wasm.solve_p6_cpm !== 'function') {
+      this.load();
+      return fall(loadError ? `wasm load failed: ${loadError}` : 'wasm still loading');
+    }
+    try {
+      const calKeys = [], calIdx = new Map();
+      const refCal = (k) => {
+        const s = String(k);
+        if (!calIdx.has(s)) { calIdx.set(s, calKeys.length); calKeys.push(k); }
+        return calIdx.get(s);
+      };
+      const durOver = (over && over.dur) || null;
+      const tasks = (net.tasks || []).map((t, i) => ({
+        code: String(t.code ?? i), type: t.type || 'task', status: t.status || 'NotStart',
+        cal: refCal(t.cal), dur: durOver && i in durOver ? durOver[i] : (t.dur || 0),
+        actStart: t.actStart ?? null, actEnd: t.actEnd ?? null, expEnd: t.expEnd ?? null,
+        suspend: t.suspend ?? null, resume: t.resume ?? null,
+        cstr: (t.cstr || []).map(k => ({ type: k.type, t: k.t ?? null })),
+        extES: t.extES ?? null, extLF: t.extLF ?? null, extSucc: t.extSucc || [], members: t.members || [],
+      }));
+      const projCal = o.projCal != null && net.cals[o.projCal] ? refCal(o.projCal) : null;
+      const cal24 = o.cal24 != null && net.cals[o.cal24] ? refCal(o.cal24) : null;
+      const cals = calKeys.map(k => {
+        const c = net.cals[k];
+        return { kind: 'segments', starts: c.starts, ends: c.ends };
+      });
+      const progressMode = o.actualDates || o.progress === 'Actual dates' ? 'Actual dates'
+        : o.override || o.progress === 'Progress override' ? 'Progress override' : 'Retained logic';
+      const payload = {
+        unit: net.unit || 60000, dataDate: net.dataDate || 0, cals, tasks,
+        links: (net.links || []).map(l => ({ from: l.from, to: l.to, type: l.type || 'FS', lag: l.lag || 0 })),
+        options: {
+          progress_mode: progressMode, lagCal: o.lagCal || 'rcal_Predecessor', projCal, cal24,
+          floatType: o.floatType || 'FT_FF', useProjectEnd: !!o.useProjectEnd, projectEnd: o.projectEnd ?? null,
+          planStart: o.planStart ?? null, openCritical: !!o.openCritical, outer: o.outer || 'SD_None',
+          criticalType: o.criticalType || 'CT_TotFloat', criticalUnits: o.criticalUnits || 0,
+          useExpectEnd: !!o.useExpectEnd, multiPath: !!o.multiPath,
+          floatPathOrder: o.floatPathOrder || 'TotalFloat', floatPathCount: o.floatPathCount ?? null,
+          floatPathTarget: o.floatPathTarget ?? null,
+        },
+      };
+      const out = JSON.parse(wasm.solve_p6_cpm(JSON.stringify(payload)));
+      if (!out || out.unsupported) return fall((out && out.error) || 'wasm p6 cpm declined');
+      this.lastEngine = 'wasm';
+      this.lastFallbackReason = null;
+      if (!out.ok) return { ok: false, error: out.error || 'loop in logic', loops: out.loops || [] };
+      out.critical = Uint8Array.from(out.critical, b => (b ? 1 : 0));
+      out.longestPath = Uint8Array.from(out.longestPath, b => (b ? 1 : 0));
+      out.startDriven = Uint8Array.from(out.startDriven, b => (b ? 1 : 0));
+      return out;
+    } catch (e) {
+      return fall(`wasm error: ${e.message || e}`);
+    }
+  },
 };
 
 // the JS fast optimizer's surface over a SearchRun; best.res / cur.res are airl(project, order) (= its buildRes), once per step
