@@ -14,6 +14,18 @@ export const RIBBON_PRESETS = [
   { id: 'classic', labelKey: 'ws.hdr.preset_classic', header: { nav: 'tabs', density: 'comfortable', kpi: 'open' }, fuse: true, ribbon: { collapsed: false, menusHidden: false } },
 ];
 
+export function activeRibbonPreset(h, fuse, rp) {
+  if (!h) return null;
+  const p = RIBBON_PRESETS.find(x => (
+    h.nav === x.header.nav &&
+    h.density === x.header.density &&
+    h.kpi === x.header.kpi &&
+    !!fuse === x.fuse &&
+    (x.header.nav === 'tabs' || !rp || !!rp.collapsed === !!x.ribbon.collapsed)
+  ));
+  return p ? p.id : null;
+}
+
 export function applyRibbonPreset(id) {
   const p = RIBBON_PRESETS.find(x => x.id === id); if (!p) return;
   getPanels().patch('header', p.header);

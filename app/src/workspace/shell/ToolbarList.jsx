@@ -3,7 +3,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { setRibbon } from '../logic/ribbonPref.js';
-import { STYLES } from '../logic/styleBars.js';
+import { STYLES, tbOn } from '../logic/styleBars.js';
 import { maintainOn } from '../logic/ribbon.js';
 
 const flip = (list, k) => (list.includes(k) ? list.filter(x => x !== k) : [...list, k]);
@@ -36,7 +36,7 @@ export default function ToolbarList({ bars, rp, withStyle, withMaintain = true, 
           </button>
           {list.map(b => (
             <button type="button" role="menuitemcheckbox" aria-checked={rp.hidden.includes(b.id) ? 'false' : 'true'} key={b.id} className="export-item rb-tb-row" data-testid={'rb-tb-item-' + slug(b.id)} onClick={() => setRibbon({ hidden: flip(rp.hidden, b.id) })}>
-              <span className="ck">{rp.hidden.includes(b.id) ? '' : '✓'}</span><span>{b.c.label}</span><span className="rt">{tr('ws.hdr.g_' + b.gid)} · {b.c.items.length}</span>
+              <span className="ck">{rp.hidden.includes(b.id) ? '' : '✓'}</span><span>{b.c.label}</span><span className="rt">{tr('ws.hdr.g_' + b.gid)} · {b.c.items.filter(it => tbOn(rp, b.id, it)).length}</span>
             </button>
           ))}
         </React.Fragment>) : null; })}
