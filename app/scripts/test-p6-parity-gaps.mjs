@@ -5,6 +5,9 @@
 //
 //   node scripts/test-p6-parity-gaps.mjs
 import * as E from '../src/engine/engine.js';
+import { WorkCalendar, solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import { engineApi } from '../src/engine/engineApi.js';
+import { applyP6Aliases } from '../src/io/p6Alias.js';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) pass++; else fail++; console.log((cond ? 'PASS  ' : 'FAIL  ') + msg); };
@@ -59,6 +62,58 @@ console.log('\n— 5. open-ended activity floats to the project finish —');
   const r = E.solveCPM(proj([{ id: 'A', dur: 5 }, { id: 'B', dur: 5, preds: [L('A')] }, { id: 'C', dur: 3 }]));
   ok(r.TF.C === 7, 'C TF 7 wd (got ' + r.TF.C + ')');
   ok(!r.critical.has('C') && r.critical.has('A') && r.critical.has('B'), 'A and B critical, C not');
+}
+
+console.log('\n— 6. P6 minute CPM: overnight shift, Actual dates, Expected Finish, driving links, Multiple Float Paths —');
+{
+  const DAY = 86400000, MIN = 60000, MON = Date.UTC(2026, 0, 5);
+  const at = (d, h, m = 0) => MON + d * DAY + (h * 60 + m) * MIN;
+  const nightCal = new WorkCalendar((d) => {
+    const wd = new Date(d).getUTCDay();
+    if (d === MON + DAY) return [];
+    return wd >= 1 && wd <= 5 ? [[22 * 60, 6 * 60]] : [];
+  }, MON - DAY, MON + 14 * DAY);
+  ok(nightCal.add(at(0, 22), 480, false) === at(1, 6), 'overnight shift 22:00-06:00 survives next-day exception');
+  ok(nightCal.add(at(0, 22), 540, false) === at(2, 23), 'overnight shift skips holiday night start to Wed 23:00');
+  const stdCal = new WorkCalendar((d) => { const wd = new Date(d).getUTCDay(); return wd >= 1 && wd <= 5 ? [[8 * 60, 16 * 60]] : []; }, MON - DAY, MON + 21 * DAY);
+  const adRes = solveTimeCpm({
+    unit: MIN, dataDate: at(2, 8), cals: { c: stdCal },
+    tasks: [
+      { code: 'C', type: 'task', status: 'Complete', cal: 'c', dur: 480, actStart: at(0, 8), actEnd: at(2, 16) },
+      { code: 'D', type: 'task', status: 'NotStart', cal: 'c', dur: 480 },
+    ],
+    links: [{ from: 0, to: 1, type: 'FS', lag: 960 }],
+    options: { progress: 'Actual dates' },
+  });
+  ok(adRes.ok && adRes.ES[1] === at(7, 8), 'Actual dates mode drives from completed actEnd + full lag');
+  const expRes = solveTimeCpm({
+    unit: MIN, dataDate: at(0, 8), cals: { c: stdCal },
+    tasks: [
+      { code: 'A', type: 'task', status: 'NotStart', cal: 'c', dur: 480 },
+      { code: 'B', type: 'task', status: 'NotStart', cal: 'c', dur: 480, expEnd: at(3, 16) },
+      { code: 'C', type: 'task', status: 'NotStart', cal: 'c', dur: 480 },
+      { code: 'X', type: 'task', status: 'NotStart', cal: 'c', dur: 2400 },
+    ],
+    links: [{ from: 0, to: 1, type: 'FS', lag: 0 }, { from: 1, to: 2, type: 'FS', lag: 0 }, { from: 3, to: 1, type: 'FF', lag: 0 }],
+    options: { useExpectEnd: true },
+  });
+  ok(expRes.effectiveDur[1] === 1440 && expRes.EF[1] === at(3, 16) && expRes.FF[1] === 0, 'native Expected Finish recomputes duration and discards FF ties');
+  const mfpNet = {
+    unit: MIN, dataDate: at(0, 8), cals: { c: stdCal },
+    tasks: [
+      { code: 'A', type: 'task', status: 'NotStart', cal: 'c', dur: 1440 },
+      { code: 'B', type: 'task', status: 'NotStart', cal: 'c', dur: 960 },
+      { code: 'C', type: 'task', status: 'NotStart', cal: 'c', dur: 480 },
+      { code: 'D', type: 'task', status: 'NotStart', cal: 'c', dur: 480 },
+    ],
+    links: [{ from: 0, to: 3, type: 'FS', lag: 0 }, { from: 1, to: 3, type: 'FS', lag: 0 }, { from: 2, to: 3, type: 'FS', lag: 0 }],
+    options: { multiPath: true, floatPathCount: 5 },
+  };
+  const mfpRes = engineApi.p6Cpm(mfpNet, {}, solveTimeCpm);
+  ok(mfpRes.ok && mfpRes.linkDriving[0] === true && mfpRes.linkDriving[1] === false && mfpRes.linkFF[1] === 480, 'linkDriving and linkFF computed');
+  ok(mfpRes.floatPaths.length === 3 && mfpRes.floatPaths[0].tasks.join(',') === '0,3' && mfpRes.floatPaths[1].float_units === 480, 'Multiple Float Paths ordered by float');
+  const aliasP = applyP6Aliases({ ...proj([{ id: 'A', dur: 2 }, { id: 'B', dur: 1, preds: [L('A')], expFinish: 4 }]), schedOptions: { useExpectEnd: true } });
+  ok(aliasP.activities[1].dur === 3, 'single-pass applyP6Aliases derives Expected Finish duration');
 }
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

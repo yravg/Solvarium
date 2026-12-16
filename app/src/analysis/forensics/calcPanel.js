@@ -20,7 +20,7 @@ export function readCalcOptions(app) {
   const p = app.project || null, xer = app._custom && p && p.key === 'custom' ? app._custom.xer : null;
   const file = xer ? p6Options(xer) : null; // io/schedOptions.js readSchedOptions on the file: { present, rows, opts } or null
   // eslint-disable-next-line no-unused-vars
-  const { progress, criticalType, ...whatIf } = p && p.ext && p.ext.F19 && p.ext.F19.p6 ? p.ext.F19.p6 : {}; // those two are applied, the rest are what-ifs
+  const { progress, criticalType, useExpectEnd, multiPath, ...whatIf } = p && p.ext && p.ext.F19 && p.ext.F19.p6 ? p.ext.F19.p6 : {};
   return {
     profile: app.calcProfile ? app.calcProfile() : 'day', file, engine: p ? calcEngineOptions(p) : null, whatIf: Object.keys(whatIf).length ? whatIf : null,
     dataDate: p ? p.dataDate | 0 : null, startDate: (app.state && app.state.startDate) || null,
@@ -48,14 +48,23 @@ export function calcPanelRows(s) {
   const o = (s.file && s.file.opts) || null, prof = s.profile, day = prof !== 'p6' && prof !== 'spider';
   const fileSrc = o ? (s.file.present ? 'file' : 'fileDefault') : 'default';
   // the day grid solves with calcEngineOptions (record, else file, else default); the P6 minute CPM reads the file itself
-  const e = day && s.engine ? s.engine : { progress: o ? o.progress : 'Retained logic', criticalType: o ? o.criticalType : 'CT_TotFloat', source: fileSrc };
+  const e = day && s.engine ? s.engine : {
+    progress: (s.engine && s.engine.progress) || (o ? o.progress : 'Retained logic'),
+    criticalType: (s.engine && s.engine.criticalType) || (o ? o.criticalType : 'CT_TotFloat'),
+    useExpectEnd: s.engine && typeof s.engine.useExpectEnd === 'boolean' ? s.engine.useExpectEnd : !!(o && o.useExpectEnd),
+    multiPath: s.engine && typeof s.engine.multiPath === 'boolean' ? s.engine.multiPath : !!(o && o.multiPath),
+    source: (s.engine && s.engine.source) || fileSrc,
+  };
   const src = e.source, progress = e.progress, crit = e.criticalType, critH = o ? o.criticalHours : 0;
+  const useExp = !!e.useExpectEnd, multi = !!e.multiPath;
   const rows = [];
-  const prog = prof === 'spider' ? ['na', 'spider'] : prof === 'p6' ? (progress === 'Actual dates' ? ['no', 'actualAsRetained'] : ['yes', 'p6'])
+  const prog = prof === 'spider' ? ['na', 'spider'] : prof === 'p6' ? ['yes', 'p6']
     : progress === 'Retained logic' ? ['yes', 'dayRetained'] : progress === 'Progress override' ? ['yes', 'dayOverride'] : ['no', 'dayActual'];
-  rows.push({ key: 'progress', value: progress, source: src, honoured: prog[0], why: prog[1], edit: day ? 'progress' : null });
+  rows.push({ key: 'progress', value: progress, source: src, honoured: prog[0], why: prog[1], edit: prof !== 'spider' ? 'progress' : null });
   const cr = prof === 'spider' ? ['na', 'spider'] : prof === 'p6' ? ['yes', 'p6'] : crit === 'CT_DrivPath' ? ['yes', 'dayLongest'] : !critH ? ['yes', 'dayTf0'] : ['no', 'dayTf0Only'];
-  rows.push({ key: 'critical', value: critLabel(crit, critH), raw: crit, source: src, honoured: cr[0], why: cr[1], edit: day ? 'criticalType' : null });
+  rows.push({ key: 'critical', value: critLabel(crit, critH), raw: crit, source: src, honoured: cr[0], why: cr[1], edit: prof !== 'spider' ? 'criticalType' : null });
+  rows.push({ key: 'useExpectEnd', kind: 'bool', value: useExp, source: src, honoured: prof === 'spider' ? 'na' : 'yes', why: prof === 'spider' ? 'spider' : 'expectEnd', edit: prof !== 'spider' ? 'useExpectEnd' : null });
+  rows.push({ key: 'multiPath', kind: 'bool', value: multi, source: src, honoured: prof === 'spider' ? 'na' : prof === 'p6' ? 'yes' : 'no', why: prof === 'spider' ? 'spider' : prof === 'p6' ? 'multiPath' : 'p6Only', edit: prof !== 'spider' ? 'multiPath' : null });
   if (o) {
     const p6only = prof === 'p6' ? ['yes', 'p6'] : prof === 'spider' ? ['na', 'spider'] : ['no', 'p6Only'];
     rows.push({ key: 'floatType', value: o.floatType, source: src, honoured: p6only[0], why: p6only[1] });

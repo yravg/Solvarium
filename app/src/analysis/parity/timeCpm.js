@@ -17,35 +17,9 @@
 //               floatType: 'FT_FF'|'FT_SF'|'FT_Smallest', retained, override, useProjectEnd, projectEnd,
 //               openCritical, outer: 'SD_None'|'SD_Start'|'SD_Finish'|'SD_Both', criticalType, criticalUnits }
 
-// Two scheduling-semantics profiles share this entry point (one CPM for every analysis layer):
-//   default            Primavera P6 (net.options from the XER: retained logic, progress override, constraints, LOE ...)
-//   profile 'spider'   Spider Project (net.options.profile = 'spider', built by networkFromSpider): see solveSpiderCpm below.
-// A task of type 'hammock' (Spider) never drives, like a LOE, but takes its dates from its predecessors as Spider does.
-//
-// Scheduling options read from the file but NOT given their own solver branch (WP2, items 7 and 8; reasons, so a later change starts from facts):
-//
-//  * 'Actual Dates' (SCHEDOPTIONS sched_retained_logic N and sched_progress_override N): net.options.progress names it, but the solver
-//    runs it as retained logic. P6 documents the option only as 'out-of-sequence activities are scheduled from their actual dates';
-//    how the remaining duration of an out-of-sequence in-progress activity is placed (from the data date, from the actual start,
-//    and what it does to successors' lags) is not specified well enough to reproduce to the minute, and no reference file
-//    scheduled under that option is in the repo. Implementing it from the manual alone would risk silent mismatches on exactly the
-//    files the zero-tolerance parity gate is meant to certify, so it is left NOT DONE. A file that uses it is shown as
-//    readSchedOptions().opts.progress === 'Actual dates' in the options table, and parity.js REJECTS it when work is in progress
-//    (precondition row 'opts'). Its out-of-sequence activities are the ones to compare first when a reference file arrives.
-//  * suspend_date / resume_date on unfinished work: the remaining work of a suspended in-progress activity restarts no earlier than its
-//    resume date (P6BP-220, P6's documented rule), but parity.js still rejects such a file: no file of the 52 has either, so the rule is not
-//    certified against a P6 result. A secondary constraint
-//    (cstr_type2 / cstr_date2) is read as a second entry of task.cstr and applied like the first. The percent-complete and duration types
-//    need nothing: P6 stores the remaining duration they imply, and the solver reads that.
-//  * sched_use_expect_end_flag (Use Expected Finish Dates): P6 re-derives an activity's remaining duration from its expected finish
-//    on every schedule run, so the stored remain_drtn_hr_cnt in a file exported right after F9 already carries it and the solver
-//    reproduces the file as stored. Only what-if edits (the DCMA 12 delay test) would need it recomputed; not implemented.
-//    The one effect that is not in the stored durations is free float: P6 stores 0 on every not-started activity with an expected
-//    finish while the flag is on (hit rate 100 % on every file that has them), and the solver does the same.
-//  * sched_lag_early_start_flag (start-to-start lag from early start or actual start) and enable_multiple_longest_path_calc (float
-//    paths: changes which activities are flagged as paths, not any date or float) are read into options but do not change the dates.
-//
-// Levelling is likewise not modelled: parity.js rejects a file whose remaining early starts differ from its early starts (levelled in P6).
+// Two scheduling-semantics profiles share this entry point: default (P6) and 'spider'.
+// P6 supports Retained logic, Progress override, Actual dates, overnight shifts, native Expected Finish,
+// Suspend/Resume, driving relationship flags, relationship free float, Longest Path and Multiple Float Paths.
 
 import { engineApi } from '../../engine/engineApi.js';
 import { posHeap } from '../../engine/posHeap.js';
@@ -61,15 +35,27 @@ export class WorkCalendar {
   constructor(shiftsOf, fromMs, toMs, unit = 60000) {
     const starts = [], ends = [], cum = [];
     let total = 0;
-    for (let d = Math.floor(fromMs / DAY) * DAY; d <= toMs; d += DAY) {
-      const shifts = (shiftsOf(d) || []).slice().sort((x, y) => x[0] - y[0]);
-      for (let [s, e] of shifts) {
-        if (e === 0) e = 1440; // 00:00 finish = midnight (a 00:00–00:00 shift is a full 24 h day)
-        if (e <= s) continue;
-        const a = d + s * 60000, b = d + e * 60000;
-        if (ends.length && ends[ends.length - 1] === a) ends[ends.length - 1] = b; // contiguous (24h calendars)
-        else { starts.push(a); ends.push(b); }
+    const pushSeg = (a, b) => {
+      if (b <= a) return;
+      if (ends.length && a <= ends[ends.length - 1]) { if (b > ends[ends.length - 1]) ends[ends.length - 1] = b; }
+      else { starts.push(a); ends.push(b); }
+    };
+    let carry = [];
+    const d0 = Math.floor(fromMs / DAY) * DAY;
+    const prevRaw = shiftsOf(d0 - DAY) || [];
+    for (const [s, e] of prevRaw) if (e > 0 && e <= s) carry.push([0, e]);
+    for (let d = d0; d <= toMs; d += DAY) {
+      const nextCarry = [];
+      const dayIvs = carry.slice();
+      for (const [s, e] of shiftsOf(d) || []) {
+        if (s === 0 && e === 0) dayIvs.push([0, 1440]);
+        else if (e === 0) { if (s < 1440) dayIvs.push([s, 1440]); }
+        else if (e > s) dayIvs.push([s, e]);
+        else { if (s < 1440) dayIvs.push([s, 1440]); if (e > 0) nextCarry.push([0, e]); }
       }
+      dayIvs.sort((x, y) => x[0] - y[0]);
+      for (const [s, e] of dayIvs) pushSeg(d + s * 60000, d + e * 60000);
+      carry = nextCarry;
     }
     // cumulative units per merged interval (whole units, so an hour step on a 07:30 shift stays consistent)
     for (let i = 0; i < starts.length; i++) { cum.push(total); total += Math.floor((ends[i] - starts[i]) / unit); }
@@ -199,12 +185,12 @@ export function solveTimeCpm(net, over = {}) {
   const extStart = o.outer === 'SD_Start' || o.outer === 'SD_Both', extFinish = o.outer === 'SD_Finish' || o.outer === 'SD_Both';
   const ES = new Array(n).fill(null), EF = new Array(n).fill(null), LS = new Array(n).fill(null), LF = new Array(n).fill(null);
   const LSx = new Array(n).fill(null); // late start as predecessors see it (start milestones: the finish-side moment)
-  // progress override: an in-progress activity's remaining work ignores start-side logic (FS, SS)
+  const isActualDates = o.actualDates === true || o.progress === 'Actual dates';
   const off = (l) => o.override && tasks[l.to].status === 'Active' && (l.type === 'FS' || l.type === 'SS');
-  const pushed = new Uint8Array(n); // completed activities pushed past their actual finish (out of sequence)
-  const RS = new Array(n).fill(null); // in-progress activities: where their remaining work starts
+  const pushed = new Uint8Array(n);
+  const RS = new Array(n).fill(null), effectiveDur = tasks.map((_, i) => durOf(i));
   const TF = new Array(n).fill(null), FF = new Array(n).fill(null), startDriven = new Uint8Array(n), drv = Array.from({ length: n }, () => []);
-  const candsOf = new Map(); // ALAP activities: the dates their predecessors ask for, to find the driving ones again after the slide
+  const candsOf = new Map();
 
   const doneES = [];
   // ---- forward pass
@@ -215,28 +201,29 @@ export function solveTimeCpm(net, over = {}) {
     // pushes it: then it is zero remaining work after that predecessor and drives its successors (P6)
     const isDone = t.status === 'Complete';
     const actual = () => { ES[i] = t.actStart ?? dd; EF[i] = t.actEnd ?? ES[i]; };
-    if (isDone && (o.override || !P.pred[i].length)) { actual(); continue; }
-    const c = calOf(i), d = isDone ? 0 : durOf(i);
-    // P6 starts unconstrained work at the project planned start when that is later than the data date
-    let es = isDone ? -Infinity : c.snapStart(t.status === 'NotStart' && o.planStart > dd ? o.planStart : dd), efMin = null, efFrom = [];
+    if (isDone && (o.override || isActualDates || !P.pred[i].length)) { actual(); continue; }
+    const c = calOf(i), useExp = o.useExpectEnd && !isDone && t.expEnd != null && t.type !== 'start' && t.type !== 'finish';
+    let d = isDone ? 0 : durOf(i);
+    let es = isDone ? -Infinity : c.snapStart(t.status === 'NotStart' && o.planStart > dd ? o.planStart : dd), efMin = null;
     const cands = [];
     for (const l of P.pred[i]) {
       const lc = lagCal(l.from, i), p = l.from, pt = tasks[p];
       if (off(l) || isDone && pt.status === 'Complete' && !pushed[p]) continue;
-      // a completed successor takes no lag from a completed predecessor (P6 pushes it to the pushed date)
-      // a completed predecessor's lag runs from its actual date, but no later than the data date; a
-      // pushed one has used up the lag elapsed up to the data date, and the rest runs from the pushed date
-      // an in-progress predecessor's start-side lag also runs from its actual start (no later than the
-      // data date), and the successor waits at least for its remaining work to start
+      if (useExp && (l.type === 'FF' || l.type === 'SF')) continue;
       const at = (v, act, startSide) => {
+        if (isActualDates) {
+          if (pt.status === 'Complete') v = act ?? v;
+          else if (pt.status === 'Active' && startSide) v = pt.actStart ?? v;
+          const lag0 = isDone && pt.status === 'Complete' ? 0 : l.lag;
+          return lag0 ? lc.add(v, lag0, lag0 < 0) : v;
+        }
         const rs = pt.status === 'Active' && startSide ? RS[p] : null;
         if (pt.status === 'Complete' && !pushed[p]) v = Math.min(v, dd);
-        if (rs != null) v = Math.max(rs, dd);
+        if (rs != null) v = o.override && !l.lag ? dd : Math.max(rs, dd);
         const lag0 = isDone && pt.status === 'Complete' ? 0 : l.lag;
         const lag = (pushed[p] || rs != null) && lag0 > 0 ? Math.max(lag0 - Math.max(lc.idx(dd) - lc.idx(act ?? dd), 0), 0) : lag0;
-        // a negative lag lands on a start moment, a positive one on a finish moment (P6's own TASKPRED aref: 348 / 348 links where the two differ)
         if (lag) v = lc.add(v, lag, lag < 0);
-        return rs != null ? Math.max(v, rs) : v;
+        return rs != null && !(o.override && !l.lag) ? Math.max(v, rs) : v;
       };
       const raw = l.type === 'FS' || l.type === 'FF' ? at(EF[p], pt.actEnd) : at(ES[p], pt.actStart, true);
       cands.push(l.type === 'FS' || l.type === 'SS' ? [true, c.snapStart(raw), p, raw] : [false, c.snapFinish(raw), p, raw]);
@@ -252,6 +239,7 @@ export function solveTimeCpm(net, over = {}) {
       else if (k.type === 'CS_MANDSTART') es = c.snapStart(k.t);
       else if (k.type === 'CS_MEOA' || k.type === 'CS_MEO') { const f = c.snapFinish(k.t); efMin = efMin == null ? f : Math.max(efMin, f); }
     }
+    if (useExp) { d = Math.max(0, c.idx(c.snapFinish(t.expEnd)) - c.idx(es)); effectiveDur[i] = d; }
     startDriven[i] = 1;
     if (efMin != null) {
       const back = c.startAt(Math.max(c.idx(efMin) - d, 0));
@@ -300,10 +288,9 @@ export function solveTimeCpm(net, over = {}) {
   if (finish === -Infinity) for (let i = 0; i < n; i++) if (EF[i] != null) finish = Math.max(finish, EF[i]);
   const lateFrom = o.useProjectEnd && o.projectEnd != null ? o.projectEnd : finish;
 
-  // a pushed completed activity has used up the lag elapsed before the data date on its outgoing links
   const lagOut = (l, lc) => {
+    if (isActualDates) return l.lag;
     const t = tasks[l.from];
-    // an in-progress activity's start-side lag has partly run from its actual start (same rule as the forward pass)
     if (!(pushed[l.from] || t.status === 'Active' && (l.type === 'SS' || l.type === 'SF')) || l.lag <= 0) return l.lag;
     const act = l.type === 'FS' || l.type === 'FF' ? t.actEnd : t.actStart;
     return Math.max(l.lag - Math.max(lc.idx(dd) - lc.idx(act ?? dd), 0), 0);
@@ -339,7 +326,7 @@ export function solveTimeCpm(net, over = {}) {
   for (let k = P.order.length - 1; k >= 0; k--) {
     const i = P.order[k], t = tasks[i];
     if (t.type === 'loe' || t.type === 'wbs' || ES[i] == null || (t.status === 'Complete' && !pushed[i])) continue;
-    const c = calOf(i), d = t.status === 'Complete' ? 0 : durOf(i);
+    const c = calOf(i), d = t.status === 'Complete' ? 0 : effectiveDur[i];
     if (t.type === 'start') { LS[i] = LF[i] = LSx[i] = startMilestoneLate(i, t, c); continue; }
     // lsRaw: the start-side limit (SS/SF successor, start constraint) when it is what set the late
     // dates; P6 then keeps that moment as the late start (snapped back), not the next shift start.
@@ -379,7 +366,7 @@ export function solveTimeCpm(net, over = {}) {
   for (let k = P.order.length - 1; k >= 0; k--) {
     const i = P.order[k], t = tasks[i];
     if (t.status === 'Complete' || !(t.cstr || []).some(q => q.type === 'CS_ALAP') || ES[i] == null) continue;
-    const c = calOf(i), d = durOf(i);
+    const c = calOf(i), d = effectiveDur[i];
     let ef = null;
     const meets = []; // [successor, the finish this link allows]: the links that hold the slide drive their successor
     for (const l of P.succ[i]) {
@@ -549,7 +536,83 @@ export function solveTimeCpm(net, over = {}) {
     const lim = o.criticalUnits || 0;
     for (let i = 0; i < n; i++) if (TF[i] != null && TF[i] <= lim) critical[i] = 1;
   }
-  return { ok: true, ES, EF, LS, LF, TF, FF, RS, critical, startDriven, drv, order: P.order, finish, lateFrom };
+  const linkDriving = new Array(net.links.length).fill(false), linkFF = new Array(net.links.length).fill(null);
+  for (let li = 0; li < net.links.length; li++) {
+    const l = net.links[li], u = l.from, v = l.to, tu = tasks[u], tv = tasks[v];
+    if (!tu || !tv || tu.type === 'loe' || tu.type === 'wbs' || tv.type === 'loe' || tv.type === 'wbs' || ES[u] == null || ES[v] == null) continue;
+    const toStart = l.type === 'FS' || l.type === 'SS', fromFinish = l.type === 'FS' || l.type === 'FF';
+    if (o.override && (tv.status === 'Complete' || (tv.status === 'Active' && toStart) || (tu.status === 'Active' && !fromFinish))) continue;
+    const cu = calOf(u), cv = calOf(v);
+    const base = fromFinish ? EF[u] : tu.status === 'Active' && !isActualDates ? RS[u] ?? ES[u] : ES[u];
+    const lc = lagCal(u, v), lg = lagOut(l, lc), req = lg ? lc.add(base, lg, lg < 0) : base;
+    let at = tv.status === 'Complete' ? Math.max(doneES[v] ?? dd, dd) : !toStart ? EF[v] : tv.status === 'Active' ? RS[v] ?? ES[v] : ES[v];
+    if (!toStart && req > at && cv.idx(req) === cv.idx(at)) at = cv.snapStart(at);
+    linkFF[li] = cu.idx(at) - cu.idx(req);
+    if (drv[v].includes(u)) {
+      const snappedReq = toStart ? cv.snapStart(req) : cv.snapFinish(req);
+      if (snappedReq === at || cv.idx(req) === cv.idx(at)) linkDriving[li] = true;
+    }
+  }
+  const out = { ok: true, ES, EF, LS, LF, TF, FF, RS, critical, startDriven, drv, linkDriving, linkFF, effectiveDur, order: P.order, finish, lateFrom };
+  out.floatPaths = o.multiPath ? multipleFloatPaths(net, out, { orderBy: o.floatPathOrder, maxPaths: o.floatPathCount, target: o.floatPathTarget }) : [];
+  return out;
+}
+
+export function multipleFloatPaths(net, res, opts = {}) {
+  const tasks = net.tasks || [], links = net.links || [], n = tasks.length;
+  const maxPaths = opts.maxPaths ?? 10, orderBy = opts.orderBy || 'TotalFloat', target = opts.target ?? null;
+  if (!n || maxPaths <= 0) return [];
+  const isLive = (i) => tasks[i].status !== 'Complete' && tasks[i].type !== 'loe' && tasks[i].type !== 'wbs';
+  const preds = Array.from({ length: n }, () => []);
+  links.forEach((l, li) => { if (l.from < n && l.to < n) preds[l.to].push([l.from, li]); });
+  const targets = [];
+  if (target != null) { if (target >= 0 && target < n && res.EF[target] != null) targets.push(target); }
+  else if (res.finish != null) for (let i = 0; i < n; i++) if (isLive(i) && res.EF[i] === res.finish) targets.push(i);
+  if (!targets.length) return [];
+  const reachable = new Uint8Array(n), stack = targets.slice();
+  while (stack.length) {
+    const u = stack.pop(); if (reachable[u]) continue; reachable[u] = 1;
+    for (const [p] of preds[u]) if (!reachable[p] && tasks[p].type !== 'wbs') stack.push(p);
+  }
+  const metric = (i, li) => orderBy === 'FreeFloat'
+    ? ((li != null && res.linkFF && res.linkFF[li] != null) ? res.linkFF[li] : res.FF[i] ?? 1e15)
+    : (res.TF[i] ?? 1e15);
+  const assigned = new Uint8Array(n), paths = [];
+  const trace = (seed) => {
+    const chain = []; let cur = seed, pf = metric(cur, null);
+    for (let g = 0; g <= n && !assigned[cur]; g++) {
+      assigned[cur] = 1; chain.push(cur);
+      const curF = orderBy === 'FreeFloat' ? res.FF[cur] : res.TF[cur];
+      if (curF != null && curF < pf) pf = curF;
+      let best = null;
+      for (const [p, li] of preds[cur]) {
+        if (!reachable[p] || assigned[p] || !isLive(p)) continue;
+        const isD = (res.drv[cur] || []).includes(p), sc = metric(p, li);
+        if (!best || (!best[0] && isD) || (best[0] === isD && (sc < best[1] || (sc === best[1] && p < best[2])))) best = [isD, sc, p];
+      }
+      if (!best) break;
+      cur = best[2];
+    }
+    return chain.length ? { float_units: pf, tasks: chain.reverse() } : null;
+  };
+  targets.sort((a, b) => metric(a, null) - metric(b, null) || a - b);
+  for (const t of targets) {
+    if (paths.length >= maxPaths) break;
+    if (!assigned[t]) { const r = trace(t); if (r) paths.push({ path_no: paths.length + 1, ...r }); }
+  }
+  while (paths.length < maxPaths) {
+    let best = null;
+    for (let u = 0; u < n; u++) if (assigned[u]) for (const [p, li] of preds[u]) {
+      if (!reachable[p] || assigned[p] || !isLive(p)) continue;
+      const sc = metric(p, li);
+      if (!best || sc < best[0] || (sc === best[0] && p < best[1])) best = [sc, p];
+    }
+    if (!best) break;
+    const r = trace(best[1]);
+    if (!r) break;
+    paths.push({ path_no: paths.length + 1, float_units: orderBy === 'FreeFloat' ? best[0] : r.float_units, tasks: r.tasks });
+  }
+  return paths;
 }
 
 /** P6's longest path (TASK driving_path_flag): every live activity that finishes last, traced back along the driving links (res.drv), levels of effort
