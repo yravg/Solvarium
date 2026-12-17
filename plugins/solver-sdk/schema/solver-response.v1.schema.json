@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://solvarium.yraveragehub.io/schemas/solver-response.v1.schema.json",
+  "title": "Solvarium Solver Response (solvarium.solver.v1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocol", "requestId", "status", "schedule"],
+  "properties": {
+    "protocol": {
+      "const": "solvarium.solver.v1"
+    },
+    "requestId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "status": {
+      "type": "string",
+      "enum": ["ok", "infeasible", "timeout", "error"]
+    },
+    "solver": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "version": { "type": "string" },
+        "language": { "type": "string" },
+        "transport": { "type": "string", "enum": ["stdio", "http", "browser"] }
+      }
+    },
+    "solverDurationMs": {
+      "type": "number",
+      "minimum": 0
+    },
+    "schedule": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "start", "finish"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "start": { "type": "number", "minimum": 0 },
+          "finish": { "type": "number", "minimum": 0 }
+        }
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "makespan": { "type": "number", "minimum": 0 },
+        "objectiveValue": { "type": "number" },
+        "iterations": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "error": {
+      "type": "string"
+    }
+  }
+}

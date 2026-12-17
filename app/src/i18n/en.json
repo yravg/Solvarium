@@ -4463,5 +4463,21 @@
   "projects.sub_mine": "Your projects: {n}",
   "projects.sub_demos": "Demo projects to try: {n}",
   "projects.sub_versions": "each saved version is a snapshot at its data date",
-  "projects.sub_open": "open now: {code}"
+  "projects.sub_open": "open now: {code}",
+  "solverPlugin.title": "External Solver Plugins (Python / HTTP / Browser)",
+  "solverPlugin.server_on": "Server plugins enabled (stdio / http) + zero-install Browser JS verified against Rust baseline.",
+  "solverPlugin.server_off": "Browser JS active; enable SOLVARIUM_ALLOW_SOLVER_PLUGINS=1 on server for Python stdio/HTTP plugins.",
+  "solverPlugin.preset_label": "Benchmark schedule",
+  "solverPlugin.preset_riverside": "Riverside Depot RCPSP (10 activities)",
+  "solverPlugin.preset_multi": "Multi-Industry Synthetic RCPSP (24 activities)",
+  "solverPlugin.select_label": "Solver plugin",
+  "solverPlugin.run": "Run Head-to-Head",
+  "solverPlugin.running": "Running…",
+  "solverPlugin.feasibility": "Verified Feasibility",
+  "solverPlugin.feasible_ok": "Feasible",
+  "solverPlugin.feasible_bad": "Infeasible ({n} violations)",
+  "solverPlugin.makespan": "Makespan",
+  "solverPlugin.vs_baseline": "Rust baseline",
+  "solverPlugin.runtime": "Plugin Solver / Round-Trip",
+  "solverPlugin.baseline_runtime": "Rust Baseline Runtime"
 }

@@ -4,6 +4,7 @@ import { tr } from '../i18n/index.js';
 import { bestEffort } from '../util/safe.js';
 import { CATALOG } from '../projects/store.js';
 import { openDemoProject } from '../projects/demo.js';
+import { isDemoSandbox } from '../projects/account.js';
 import * as S from '../workspace/logic/homeStrip.js';
 import HomeRecent from './HomeRecent.jsx';
 
@@ -20,7 +21,7 @@ function isoOf(app) {
 
 export default function HomeLowerStrip({ app, v, open, ask, onReview }) {
   const user = app.wsUser ? app.wsUser() : 'local';
-  const [tab, setTab] = React.useState(() => readTab(user));
+  const [tab, setTab] = React.useState(() => (isDemoSandbox() ? 'demos' : readTab(user)));
   const refs = React.useRef({});
   const pick = (t, focus) => { setTab(t); saveTab(user, t); if (focus && refs.current[t]) refs.current[t].focus(); };
   const project = open ? app.project : null, cpm = open ? (app.baseline || null) : null;
@@ -73,11 +74,19 @@ export default function HomeLowerStrip({ app, v, open, ask, onReview }) {
         {tab === 'demos' ? (
           <ul className="home-strip-ls">
             {demos.map(d => {
-              const openDemo = () => openDemoProject(app, { key: d.key }).then(ok => { if (ok) app.setState({ tab: 'dash', menu: null }); });
+              const openDemo = () => openDemoProject(app, { key: d.key }).then(ok => {
+                if (ok) {
+                  app.setState({ tab: isDemoSandbox() ? 'gantt' : 'dash', menu: null });
+                  if (app.viewUrlWrite) app.viewUrlWrite(true);
+                }
+              });
               return (
-                <li key={d.key} className="home-strip-item" data-testid={'home-demo-row-' + d.key} onClick={e => { if (e.target === e.currentTarget) openDemo(); }}><button type="button" className="home-strip-rw" title={d.desc} onClick={openDemo}>
-                  <b>{d.name}</b><span className="home-strip-mu">{d.code}</span><i className="home-tag">{tr(d.shelf === 'demos' ? 'ws.home.od.demo' : 'ws.home.od.template')}</i>
-                </button></li>);
+                <li key={d.key} className="home-strip-item" data-testid={'home-demo-row-' + d.key} onClick={e => { if (e.target === e.currentTarget) openDemo(); }}>
+                  <button type="button" className="home-strip-rw" title={d.desc} onClick={openDemo}>
+                    <b>{d.name}</b><span className="home-strip-mu">{d.code}</span><i className="home-tag">{tr(d.shelf === 'demos' ? 'ws.home.od.demo' : 'ws.home.od.template')}</i>
+                  </button>
+                </li>
+              );
             })}
           </ul>) : null}
       </div>

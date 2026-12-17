@@ -1,0 +1,22 @@
+{
+  "activities": 1050,
+  "links": 1040,
+  "resources": 4,
+  "startDate": "2027-01-04",
+  "checksum": "0575327b",
+  "firstActivity": {
+    "id": "Y1000",
+    "name": "YRM Task 1",
+    "dur": 3,
+    "preds": [],
+    "req": {
+      "Crew_1": 1
+    },
+    "cal": "wd",
+    "crash": null,
+    "wbs": "Area 1",
+    "status": "Complete",
+    "actStart": 0,
+    "actFinish": 3
+  }
+}

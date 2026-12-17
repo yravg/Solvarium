@@ -14,6 +14,7 @@ try { pkg = import.meta.glob('./wasm/pkg/solvarium_wasm.js'); } catch { /* Node:
 let wasm = null, loading = null, loadError = null;
 let floatStores = new WeakMap(); // RS-FLD.7: net.cals -> { store: wasm FloatCals, at: Map(WorkCalendar -> index) }, so the segments cross once per network
 let analysisSessions = new WeakMap();
+let yrmSessions = new WeakMap();
 
 // RS-WASM.3: on unless opted out; ?engine=js|wasm in the URL wins over localStorage 'airl.engine'. Node and a Web Worker have neither, so
 // they are on too: Node solves in JS until engineApi.load(mod), the worker gets the page's choice (engineJob.js runSearch)
@@ -117,7 +118,7 @@ export const engineApi = {
   enabled() { return this.flag ?? flagOn(); },
   // mod: an initialised solvarium_wasm module (Node); else the built package, fetched once
   load(mod) {
-    if (mod) { wasm = mod; floatStores = new WeakMap(); analysisSessions = new WeakMap(); return Promise.resolve(true); }
+    if (mod) { wasm = mod; floatStores = new WeakMap(); analysisSessions = new WeakMap(); yrmSessions = new WeakMap(); return Promise.resolve(true); }
     if (!loading) {
       const imp = Object.values(pkg)[0];
       loading = !imp ? Promise.reject(new Error('package not built (node scripts/build-engine-wasm.mjs)'))
@@ -937,6 +938,91 @@ export const engineApi = {
       this.lastFallbackReason = null;
       return out;
     } catch (e) { return fall(`wasm error: ${e.message || e}`); }
+  },
+  // Wave 2B (Item #140): solvarium-io & solvarium-schedgen WASM doors with graceful JS fallback
+  ioCall(fnName, args, jsFallback = null, rawText = false) {
+    const fall = (why) => {
+      this.lastEngine = 'js';
+      this.lastFallbackReason = why;
+      return typeof jsFallback === 'function' ? jsFallback() : { ok: false, error: why || 'wasm unavailable', fallback: true };
+    };
+    if (!this.enabled()) return fall(null);
+    if (!wasm || typeof wasm[fnName] !== 'function') {
+      this.load();
+      return fall(loadError ? `wasm load failed: ${loadError}` : 'wasm still loading');
+    }
+    try {
+      const raw = wasm[fnName](...args);
+      this.lastEngine = 'wasm';
+      this.lastFallbackReason = null;
+      return rawText ? raw : JSON.parse(raw);
+    } catch (e) { return fall(`wasm error: ${e.message || e}`); }
+  },
+  ioMspXmlParse(xmlText, jsFallback = null) {
+    return this.ioCall('io_mspxml_parse', [String(xmlText || '')], jsFallback);
+  },
+  ioMspXmlWrite(px, opts = {}, jsFallback = null) {
+    return this.ioCall('io_mspxml_write_raw', [JSON.stringify({ px, opts })], jsFallback, true);
+  },
+  ioYrmParse(yrmText, opts = {}, jsFallback = null) {
+    return this.ioCall('io_yrm_parse', [String(yrmText || ''), JSON.stringify(opts || {})], jsFallback);
+  },
+  ioYrmSession(writeInput) {
+    if (!wasm || typeof wasm.YrmSession !== 'function' || !writeInput || typeof writeInput !== 'object') return null;
+    let sess = yrmSessions.get(writeInput);
+    if (!sess) {
+      sess = new wasm.YrmSession(JSON.stringify(writeInput));
+      yrmSessions.set(writeInput, sess);
+    }
+    return sess;
+  },
+  ioYrmWrite(writeInput, jsFallback = null) {
+    const sess = this.enabled() ? this.ioYrmSession(writeInput) : null;
+    if (sess) {
+      try {
+        const raw = sess.write();
+        this.lastEngine = 'wasm';
+        this.lastFallbackReason = null;
+        return raw;
+      } catch (e) { this.lastFallbackReason = `wasm session error: ${e.message || e}`; }
+    }
+    return this.ioCall('io_yrm_write', [JSON.stringify(writeInput)], jsFallback, true);
+  },
+  ioYrmRoundtrip(writeInput, opts = {}, jsFallback = null) {
+    const sess = this.enabled() ? this.ioYrmSession(writeInput) : null;
+    if (sess) {
+      try {
+        const raw = sess.roundtrip(JSON.stringify(opts || {}));
+        this.lastEngine = 'wasm';
+        this.lastFallbackReason = null;
+        return JSON.parse(raw);
+      } catch (e) { this.lastFallbackReason = `wasm session error: ${e.message || e}`; }
+    }
+    const yrm = this.ioYrmWrite(writeInput, jsFallback);
+    return this.ioYrmParse(yrm, opts, jsFallback);
+  },
+  ioCsvActivityList(csvText, opts = {}, jsFallback = null) {
+    return this.ioCall('io_csv_activity_list', [String(csvText || ''), JSON.stringify(opts || {})], jsFallback);
+  },
+  ioUniversalNormalize(sheets, jsFallback = null) {
+    return this.ioCall('io_universal_normalize', [JSON.stringify(sheets)], jsFallback);
+  },
+  ioDetectFormat(bytes, name = '', jsFallback = null) {
+    const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
+    return this.ioCall('io_detect_format', [u8, String(name || '')], jsFallback);
+  },
+  ioPrecheck(bytes, name = '', jsFallback = null) {
+    const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
+    return this.ioCall('io_precheck', [u8, String(name || '')], jsFallback);
+  },
+  ioXmlProblem(xmlText, jsFallback = null) {
+    return this.ioCall('io_xml_problem', [String(xmlText || '')], jsFallback);
+  },
+  schedgenGenerate(spec = {}, jsFallback = null) {
+    return this.ioCall('schedgen_generate', [JSON.stringify(spec || {})], jsFallback);
+  },
+  schedgenEvaluate(project, jsFallback = null) {
+    return this.ioCall('schedgen_evaluate', [JSON.stringify(project)], jsFallback);
   },
 };
 

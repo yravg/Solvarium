@@ -35,7 +35,7 @@ export const viewUrlActions = {
   currentView() {
     const pr = this._custom && this._custom.proj, st = this.state, g = st.gantt || {}, right = frontWin(st.ws), cols = g[this.viewColsKey()];
     const v = { tab: st.tab === 'notfound' ? st.notFound : hashName(st.tab), project: pr ? pr.code : null, version: pr ? pr.label : null, scenario: this.activeScenarioId || null };
-    const mode = currentMode();
+    const mode = typeof this.simpleOn === 'function' && this.simpleOn() ? 'simple' : currentMode();
     if (mode && mode !== DEFAULT_MODE) v.mode = mode;
     if (g.view && g.view !== 'act') v.left = g.view;
     if (right) v.right = right;
@@ -63,7 +63,8 @@ export const viewUrlActions = {
   // Apply a decoded view: tab at once, project + version when it differs from the open one, scenario once the schedule is ready.
   viewUrlApply(view, { deferMissing = false } = {}) {
     if (!view) return Promise.resolve();
-    if (view.mode && MODE_IDS.includes(view.mode) && currentMode() !== view.mode) setMode(view.mode);
+    if (view.mode === 'simple') { if (this.simpleSet && !this.simpleOn()) this.simpleSet(true); }
+    else if (view.mode && MODE_IDS.includes(view.mode)) { if (this.simpleSet && this.simpleOn()) this.simpleSet(false); if (currentMode() !== view.mode) setMode(view.mode); }
     if (view.tab) {
       const r = resolveTab(view.tab);
       const next = { tab: r.tab, tour: -1, notFound: r.unknown ? String(view.tab).slice(0, 40) : null };
@@ -88,7 +89,8 @@ export const viewUrlActions = {
   },
   // once the schedule is open: scenario, Gantt table / sort / columns, agent thread, the window in front (with its wiki page)
   viewUrlRest(view) {
-    if (view.mode && MODE_IDS.includes(view.mode) && currentMode() !== view.mode) setMode(view.mode);
+    if (view.mode === 'simple') { if (this.simpleSet && !this.simpleOn()) this.simpleSet(true); }
+    else if (view.mode && MODE_IDS.includes(view.mode)) { if (this.simpleSet && this.simpleOn()) this.simpleSet(false); if (currentMode() !== view.mode) setMode(view.mode); }
     this.viewUrlScenario(view.scenario);
     if (view.left) this.gtSet('view', view.left);
     if (view.sort) { const [k, d] = view.sort.split(':'); this.gtSet('sortKey', k); this.gtSet('sortDir', d); }
@@ -96,7 +98,7 @@ export const viewUrlActions = {
     if (view.thread) this.agentSessionOpen(view.thread);
     if (view.wiki) this._viewWiki = view.wiki;
     if (view.cm) this._viewCm = view.cm;
-    const canOpenRight = view.right && (this.wsFeature(view.right) || (!this._wsFeatureList && /^[A-Z]\d{2,3}$/.test(view.right)));
+    const canOpenRight = view.right && (this.wsFeature(view.right) || (typeof this.wsFeatures === 'function' && !this.wsFeatures().length && /^[A-Z]\d{2,3}$/.test(view.right)));
     if (canOpenRight && (frontWin(this.state.ws) !== view.right || view.wiki || view.cm)) this.wsOpen(view.right, view.cm ? { cm: view.cm } : undefined);
   },
   viewUrlScenario(id) {

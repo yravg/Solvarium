@@ -10,6 +10,7 @@ import {
   runAllBenchSuites,
 } from '../../analysis/benchmark/engineBench.js';
 import { BENCH_BASELINE, BENCH_FIXTURES } from '../../analysis/benchmark/fixturesBrowser.js';
+import SolverPluginPanel from '../../views/SolverPluginPanel.jsx';
 import './benchmarkTab.css';
 
 addStrings(benchStrings);
@@ -456,6 +457,8 @@ export default function F212Window() {
           </tbody>
         </table>
       </div>
+
+      <SolverPluginPanel />
 
       <div className="bench-foot">
         <span>

@@ -6,7 +6,11 @@ import * as SM from '../workspace/logic/simpleMode.js';
 addStrings(simpleStrings);
 
 export const simpleSampleBoot = (search = typeof location !== 'undefined' ? location.search : '') => { const h = getPanels().get('header'); return /[?&]simple=sample(&|$)/.test(search || '') || (h.simple === true && h.simpleSample === true); };
-export const simpleBoot = () => { const sample = simpleSampleBoot(); return { ...SM.initial(sample || getPanels().get('header').simple === true), sample }; };
+export const simpleBoot = () => {
+  const sample = simpleSampleBoot();
+  const wantSimple = typeof location !== 'undefined' && (/(^|[?&])mode=simple(&|$)/.test(location.search || '') || /(^|[#&])mode=simple(&|$)/.test(location.hash || ''));
+  return { ...SM.initial(sample || wantSimple || getPanels().get('header').simple === true), sample };
+};
 
 export const simpleActions = {
   simpleOn() { return !!(this.state.simple && this.state.simple.on); },
@@ -14,7 +18,7 @@ export const simpleActions = {
   simpleSet(on) {
     const want = on === true;
     getPanels().patch('header', { simple: want });
-    this.setState(s => { const cur = SM.sanitize(s.simple), t = SM.activeTab(cur); return { simple: { ...cur, on: want }, menu: null, ...(want && t ? SM.appStateFor(t.kind, s.gantt) || {} : {}) }; });
+    this.setState(s => { const cur = SM.sanitize(s.simple), t = SM.activeTab(cur); return { simple: { ...cur, on: want }, menu: null, ...(want && t ? SM.appStateFor(t.kind, s.gantt) || {} : {}) }; }, () => { if (this.viewUrlWrite) this.viewUrlWrite(true); });
     return want;
   },
   simpleToggle() { return this.simpleSet(!this.simpleOn()); },

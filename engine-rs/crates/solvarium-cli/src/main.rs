@@ -17,9 +17,15 @@ use solvarium_analysis::{
 use solvarium_core::Mulberry32;
 use solvarium_cpm::solve_cpm;
 use solvarium_fields::calendar::FloatCal;
+use solvarium_io::{
+    ActivityListOpts, MspPx, MspWriteOpts, UniversalSheets, YrmReadOpts, YrmWriteInput,
+    detect_format, normalize_universal_sheets, parse_mspxml_tables, precheck, project_to_yrm,
+    read_csv_activity_list, write_mspxml, xml_problem, yrm_to_project,
+};
 use solvarium_opt::{DragMode, compute_costs, drag_table, from_json};
+use solvarium_schedgen::{GenProject, GenSpecInput, evaluate_project, generate_project};
 
-const USAGE: &str = "usage: solvarium rng <seed (u32)> [count (default 10)] | solvarium check cpm|floats < input.json | solvarium analyze dcma|risk|eva|forensics|tia|verify [--bench <N>] [file]";
+const USAGE: &str = "usage: solvarium rng <seed (u32)> [count (default 10)] | solvarium check cpm|floats < input.json | solvarium analyze dcma|risk|eva|forensics|tia|verify [--bench <N>] [file] | solvarium io mspxml-parse|mspxml-write|mspxml-roundtrip|yrm-parse|yrm-write|csv-list|universal-normalize|detect|precheck|xml-problem [--bench <N>] [file] | solvarium schedgen generate|evaluate [--bench <N>] [file]";
 
 fn check_cpm(v: &Value) -> Result<Value, String> {
     let (p, c) = from_json(v).map_err(|e| e.to_string())?;
@@ -267,6 +273,199 @@ fn analyze_json(kind: &str, text: &str, bench_iters: usize) -> Result<Value, Str
     }
 }
 
+fn read_input_and_bench(rest: &[&str]) -> Result<(usize, String), (String, ExitCode)> {
+    let mut bench_iters: usize = 1;
+    let mut file_path: Option<&str> = None;
+    let mut i = 0;
+    while i < rest.len() {
+        if rest[i] == "--bench" {
+            let Some(n_str) = rest.get(i + 1) else {
+                return Err((
+                    "--bench requires an iteration count".to_string(),
+                    ExitCode::from(2),
+                ));
+            };
+            let Ok(n) = n_str.parse::<usize>() else {
+                return Err((format!("invalid --bench count: {n_str}"), ExitCode::from(2)));
+            };
+            bench_iters = n.max(1);
+            i += 2;
+        } else {
+            file_path = Some(rest[i]);
+            i += 1;
+        }
+    }
+    let text = match file_path {
+        Some(path) => fs::read_to_string(path)
+            .map_err(|e| (format!("read {path}: {e}"), ExitCode::from(2)))?,
+        None => {
+            let mut s = String::new();
+            std::io::stdin()
+                .read_to_string(&mut s)
+                .map_err(|e| (format!("stdin: {e}"), ExitCode::from(2)))?;
+            s
+        }
+    };
+    Ok((bench_iters, text))
+}
+
+fn run_io(kind: &str, rest: &[&str]) -> ExitCode {
+    let (bench_iters, text) = match read_input_and_bench(rest) {
+        Ok(v) => v,
+        Err((msg, code)) => {
+            eprintln!("{msg}");
+            return code;
+        }
+    };
+    let res: Result<Value, String> = match kind {
+        "mspxml-parse" => {
+            let (out, avg_ms, min_ms) = run_bench_loop(bench_iters, || parse_mspxml_tables(&text));
+            out.map(|r| {
+                json!({ "ok": true, "module": "io.mspxml-parse", "iterations": bench_iters, "timingMs": avg_ms, "minMs": min_ms, "result": r })
+            })
+        }
+        "mspxml-write" => {
+            #[derive(serde::Deserialize)]
+            struct W {
+                px: MspPx,
+                #[serde(default)]
+                opts: MspWriteOpts,
+            }
+            serde_json::from_str::<W>(&text)
+                .map_err(|e| format!("bad MSP XML write JSON: {e}"))
+                .and_then(|w| {
+                    let (out, avg_ms, min_ms) =
+                        run_bench_loop(bench_iters, || write_mspxml(&w.px, &w.opts));
+                    out.map(|r| {
+                        json!({ "ok": true, "module": "io.mspxml-write", "iterations": bench_iters, "timingMs": avg_ms, "minMs": min_ms, "result": r })
+                    })
+                })
+        }
+        "mspxml-roundtrip" => {
+            let opts = MspWriteOpts::default();
+            let (out, avg_ms, min_ms) = run_bench_loop(bench_iters, || {
+                let parsed = parse_mspxml_tables(&text)?;
+                let written = write_mspxml(&parsed.px, &opts)?;
+                Ok::<_, String>((parsed, written))
+            });
+            out.map(|(parsed, written)| {
+                json!({
+                    "ok": true, "module": "io.mspxml-roundtrip", "iterations": bench_iters,
+                    "timingMs": avg_ms, "minMs": min_ms,
+                    "result": { "px": parsed.px, "unmapped": parsed.unmapped, "xml": written.xml, "warnings": written.warnings }
+                })
+            })
+        }
+        "yrm-parse" => {
+            let opts = YrmReadOpts::default();
+            let (out, avg_ms, min_ms) =
+                run_bench_loop(bench_iters, || yrm_to_project(&text, &opts));
+            out.map(|r| {
+                json!({ "ok": true, "module": "io.yrm-parse", "iterations": bench_iters, "timingMs": avg_ms, "minMs": min_ms, "result": r })
+            })
+        }
+        "yrm-write" => serde_json::from_str::<YrmWriteInput>(&text)
+            .map_err(|e| format!("bad YRM write JSON: {e}"))
+            .and_then(|inp| {
+                let (out, avg_ms, min_ms) = run_bench_loop(bench_iters, || project_to_yrm(&inp));
+                out.map(|yrm| {
+                    json!({ "ok": true, "module": "io.yrm-write", "iterations": bench_iters, "timingMs": avg_ms, "minMs": min_ms, "result": yrm })
+                })
+            }),
+        "csv-list" => {
+            #[derive(serde::Deserialize)]
+            struct CsvReq {
+                csv: String,
+                #[serde(default)]
+                opts: ActivityListOpts,
+            }
+            serde_json::from_str::<CsvReq>(&text)
+                .map_err(|e| format!("bad CSV list JSON: {e}"))
+                .map(|req| {
+                    let (r, avg_ms, min_ms) =
+                        run_bench_loop(bench_iters, || read_csv_activity_list(&req.csv, &req.opts));
+                    json!({ "ok": r.ok, "module": "io.csv-list", "iterations": bench_iters, "timingMs": avg_ms, "minMs": min_ms, "result": r })
+                })
+        }
+        "universal-normalize" => serde_json::from_str::<UniversalSheets>(&text)
+            .map_err(|e| format!("bad universal sheets JSON: {e}"))
+            .map(|sheets| {
+                let (r, avg_ms, min_ms) =
+                    run_bench_loop(bench_iters, || normalize_universal_sheets(&sheets));
+                json!({ "ok": r.ok, "module": "io.universal-normalize", "iterations": bench_iters, "timingMs": avg_ms, "minMs": min_ms, "result": r })
+            }),
+        "detect" => {
+            let (r, avg_ms, min_ms) =
+                run_bench_loop(bench_iters, || detect_format(text.as_bytes(), ""));
+            Ok(json!({ "ok": true, "module": "io.detect", "iterations": bench_iters, "timingMs": avg_ms, "minMs": min_ms, "result": r }))
+        }
+        "precheck" => {
+            let (r, avg_ms, min_ms) =
+                run_bench_loop(bench_iters, || precheck(text.as_bytes(), ""));
+            Ok(json!({ "ok": r.ok, "module": "io.precheck", "iterations": bench_iters, "timingMs": avg_ms, "minMs": min_ms, "result": r }))
+        }
+        "xml-problem" => {
+            let (r, avg_ms, min_ms) = run_bench_loop(bench_iters, || xml_problem(&text));
+            Ok(json!({ "ok": r.ok, "module": "io.xml-problem", "iterations": bench_iters, "timingMs": avg_ms, "minMs": min_ms, "result": r }))
+        }
+        _ => Err(format!("unknown io subcommand: {kind}")),
+    };
+    match res {
+        Ok(v) => {
+            println!("{v}");
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("{e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run_schedgen(kind: &str, rest: &[&str]) -> ExitCode {
+    let (bench_iters, text) = match read_input_and_bench(rest) {
+        Ok(v) => v,
+        Err((msg, code)) => {
+            eprintln!("{msg}");
+            return code;
+        }
+    };
+    let res: Result<Value, String> = match kind {
+        "generate" => {
+            let spec: GenSpecInput = if text.trim().is_empty() {
+                GenSpecInput::default()
+            } else {
+                match serde_json::from_str(&text) {
+                    Ok(s) => s,
+                    Err(e) => {
+                        eprintln!("bad schedgen spec JSON: {e}");
+                        return ExitCode::FAILURE;
+                    }
+                }
+            };
+            let (r, avg_ms, min_ms) = run_bench_loop(bench_iters, || generate_project(&spec));
+            Ok(json!({ "ok": r.ok, "module": "schedgen.generate", "iterations": bench_iters, "timingMs": avg_ms, "minMs": min_ms, "result": r }))
+        }
+        "evaluate" => serde_json::from_str::<GenProject>(&text)
+            .map_err(|e| format!("bad schedgen project JSON: {e}"))
+            .map(|proj| {
+                let (r, avg_ms, min_ms) = run_bench_loop(bench_iters, || evaluate_project(&proj));
+                json!({ "ok": true, "module": "schedgen.evaluate", "iterations": bench_iters, "timingMs": avg_ms, "minMs": min_ms, "result": r })
+            }),
+        _ => Err(format!("unknown schedgen subcommand: {kind}")),
+    };
+    match res {
+        Ok(v) => {
+            println!("{v}");
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("{e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let refs: Vec<&str> = args.iter().map(String::as_str).collect();
@@ -277,6 +476,21 @@ fn main() -> ExitCode {
             kind @ ("dcma" | "risk" | "eva" | "forensics" | "tia" | "verify"),
             rest @ ..,
         ] => analyze(kind, rest),
+        [
+            "io",
+            kind @ ("mspxml-parse"
+            | "mspxml-write"
+            | "mspxml-roundtrip"
+            | "yrm-parse"
+            | "yrm-write"
+            | "csv-list"
+            | "universal-normalize"
+            | "detect"
+            | "precheck"
+            | "xml-problem"),
+            rest @ ..,
+        ] => run_io(kind, rest),
+        ["schedgen", kind @ ("generate" | "evaluate"), rest @ ..] => run_schedgen(kind, rest),
         ["rng", seed, rest @ ..] if rest.len() <= 1 => {
             let (Ok(seed), Ok(count)) = (
                 seed.parse::<u32>(),

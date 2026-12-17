@@ -29,6 +29,7 @@ import { promisify } from 'node:util';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { timingSafeEqual } from 'node:crypto';
+import { handleSolverPluginRoute } from '../plugins/solver-sdk/runtime/nodeSolverHost.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const MIME = {
@@ -273,6 +274,9 @@ export async function createApp(opts = {}) {
         if (!mcpApi) return sendJson(res, 404, { error: 'MCP is off on this server' });
         if (pathname !== '/mcp' && !plannerAllowed(req)) return sendJson(res, 403, { error: 'The agent connections need the admin token (SCHEDMATE_ADMIN_TOKEN), the password at the front door (AUTH_MODE=on) or an admin account (AUTH_MODE=accounts).' });
         return Promise.resolve(mcpApi(req, res, notFound)).catch(fail);
+      }
+      if (pathname === '/api/plugins/solver/list' || pathname === '/api/plugins/solver/run') {
+        return Promise.resolve(handleSolverPluginRoute(req, res, pathname, sendJson)).catch(fail);
       }
       if (pathname.startsWith('/api/')) {
         if ((pathname.startsWith('/api/model-setup') || pathname === '/api/llm/chat') && !modelSetupWriteAllowed(req)) {
