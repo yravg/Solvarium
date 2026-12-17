@@ -1,8 +1,28 @@
 import { airl, makeCalendar, makeOrder, mulberry32, solveCPM, toXER } from '../../engine/engine.js';
 import { xerToProject } from '../../io/xer.js';
+import {
+  SLV_SUITE_IDS,
+  SLV_SUITE_META,
+  buildRichSlvDocument,
+  runSlvCodecSuite,
+  runSlvFormatsSuite,
+  runSlvScaleSuite,
+  runSlvSuite,
+} from './slvBenchSuites.js';
+
+export {
+  SLV_SUITE_IDS,
+  SLV_SUITE_META,
+  buildRichSlvDocument,
+  runSlvCodecSuite,
+  runSlvFormatsSuite,
+  runSlvScaleSuite,
+  runSlvSuite,
+};
 
 export const BENCH_SCHEMA_VERSION = 1;
 export const SUITE_IDS = Object.freeze(['cpm', 'levelling', 'xer']);
+export const ALL_SUITE_IDS = Object.freeze([...SUITE_IDS, ...SLV_SUITE_IDS]);
 
 export const SUITE_META = Object.freeze({
   cpm: {
@@ -36,6 +56,11 @@ export const SUITE_META = Object.freeze({
       { id: 'xer-500', label: 'XER 500 tasks', fixture: 'sample-500.xer', n: 500, seed: 9501 },
     ],
   },
+});
+
+export const ALL_SUITE_META = Object.freeze({
+  ...SUITE_META,
+  ...SLV_SUITE_META,
 });
 
 const WEEK_5 = [1, 1, 1, 1, 1, 0, 0];
@@ -269,6 +294,29 @@ export function runAllSuites(fixtures, opts = {}) {
   };
 }
 
+export async function runAllBenchSuites(fixtures, opts = {}) {
+  const wanted = Array.isArray(opts.suites) && opts.suites.length ? opts.suites : ALL_SUITE_IDS;
+  const now = opts.now || defaultNow;
+  const t0 = now();
+  const cases = [];
+  for (const sid of wanted) {
+    if (SLV_SUITE_IDS.includes(sid)) {
+      cases.push(...await runSlvSuite(sid, opts));
+    } else {
+      cases.push(...runSuite(sid, fixtures, opts));
+    }
+  }
+  const totalMs = r3(Math.max(0, now() - t0));
+  return {
+    schemaVersion: BENCH_SCHEMA_VERSION,
+    runs: Math.max(1, Number(opts.runs) || 5),
+    warmup: Math.max(0, opts.warmup == null ? 1 : Number(opts.warmup)),
+    suites: wanted,
+    totalMs,
+    cases,
+  };
+}
+
 export function compareToBaseline(report, baseline, opts = {}) {
   const warnFactor = Number(opts.warnFactor) || (baseline && baseline.tolerance && baseline.tolerance.warnFactor) || 1.25;
   const maxFactor = Number(opts.maxFactor) || (baseline && baseline.tolerance && baseline.tolerance.maxFactor) || 3.0;
@@ -280,10 +328,30 @@ export function compareToBaseline(report, baseline, opts = {}) {
   let skipped = 0;
   const rows = [];
   for (const c of report.cases || []) {
-    const b = baseCases[c.id];
-    if (!b || typeof b.medianMs !== 'number') {
+    if (c.wasmUnavailable) {
       skipped++;
-      rows.push({ id: c.id, suiteId: c.suiteId, status: 'SKIP', currentMs: c.stats.medianMs, baselineMs: null, ratio: null, deltaPct: null });
+      rows.push({ id: c.id, suiteId: c.suiteId, status: 'SKIP', currentMs: c.stats.medianMs, baselineMs: null, budgetMs: c.budgetMs ?? null, ratio: null, deltaPct: null, parityOk: null });
+      continue;
+    }
+    const b = baseCases[c.id];
+    const budgetMs = c.budgetMs != null ? Number(c.budgetMs) : (b && b.budgetMs != null ? Number(b.budgetMs) : null);
+    const parityFailed = c.parityOk === false;
+    const budgetFailed = budgetMs != null && c.stats.medianMs > budgetMs;
+    if (parityFailed || budgetFailed) {
+      failed++;
+      const baseMs = b && typeof b.medianMs === 'number' ? b.medianMs : null;
+      const deltaPct = baseMs && baseMs > 0 ? r3(((c.stats.medianMs - baseMs) / baseMs) * 100) : null;
+      rows.push({ id: c.id, suiteId: c.suiteId, status: 'FAIL', currentMs: c.stats.medianMs, baselineMs: baseMs, budgetMs, ratio: baseMs ? r3(c.stats.medianMs / Math.max(baseMs, minFloorMs)) : null, deltaPct, parityOk: c.parityOk ?? null });
+      continue;
+    }
+    if (!b || typeof b.medianMs !== 'number') {
+      if (budgetMs != null) {
+        passed++;
+        rows.push({ id: c.id, suiteId: c.suiteId, status: 'PASS', currentMs: c.stats.medianMs, baselineMs: null, budgetMs, ratio: null, deltaPct: null, parityOk: c.parityOk ?? null });
+      } else {
+        skipped++;
+        rows.push({ id: c.id, suiteId: c.suiteId, status: 'SKIP', currentMs: c.stats.medianMs, baselineMs: null, budgetMs: null, ratio: null, deltaPct: null, parityOk: c.parityOk ?? null });
+      }
       continue;
     }
     const denom = Math.max(b.medianMs, minFloorMs);
@@ -295,7 +363,7 @@ export function compareToBaseline(report, baseline, opts = {}) {
     if (c.stats.medianMs > limitMs) { status = 'FAIL'; failed++; }
     else if (c.stats.medianMs > warnMs) { status = 'WARN'; warned++; }
     else passed++;
-    rows.push({ id: c.id, suiteId: c.suiteId, status, currentMs: c.stats.medianMs, baselineMs: b.medianMs, ratio, deltaPct });
+    rows.push({ id: c.id, suiteId: c.suiteId, status, currentMs: c.stats.medianMs, baselineMs: b.medianMs, budgetMs, ratio, deltaPct, parityOk: c.parityOk ?? null });
   }
   return { ok: failed === 0, warnFactor, maxFactor, minFloorMs, passed, warned, failed, skipped, rows };
 }
@@ -308,11 +376,13 @@ export function formatReportMarkdown(report, comparison) {
   ];
   for (const c of report.cases || []) {
     const cmp = cmpById.get(c.id);
+    const meta = ALL_SUITE_META[c.suiteId] || { short: c.suiteId };
     const baseStr = cmp && cmp.baselineMs != null ? cmp.baselineMs.toFixed(3) : '-';
     const deltaStr = cmp && cmp.deltaPct != null ? (cmp.deltaPct >= 0 ? '+' : '') + cmp.deltaPct.toFixed(1) + '%' : '-';
     const status = cmp ? cmp.status : 'OK';
+    const parityTag = c.parityOk === true && c.parityLabel ? ` (${c.parityLabel})` : c.parityOk === false ? ' (MISMATCH)' : '';
     const sizeStr = c.sizeUnit === 'bytes' ? (c.size / 1024).toFixed(1) + ' KB' : c.size + ' ' + c.sizeUnit;
-    lines.push(`| ${SUITE_META[c.suiteId].short} | ${c.label} | ${sizeStr} | ${c.stats.medianMs.toFixed(3)} | ${c.stats.p95Ms.toFixed(3)} | ${c.throughput.toLocaleString()} ${c.throughputUnit} | ${baseStr} | ${deltaStr} | ${status} |`);
+    lines.push(`| ${meta.short} | ${c.label} | ${sizeStr} | ${c.stats.medianMs.toFixed(3)} | ${c.stats.p95Ms.toFixed(3)} | ${c.throughput.toLocaleString()} ${c.throughputUnit} | ${baseStr} | ${deltaStr} | ${status}${parityTag} |`);
   }
   return lines.join('\n');
 }

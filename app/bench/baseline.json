@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T19:54:55.824Z",
+  "generatedAt": "2026-12-17T00:19:00.618Z",
   "environment": {
     "node": "v24.24.0",
     "platform": "darwin",
     "arch": "arm64",
     "cpu": "Apple M5 Pro"
   },
-  "runs": 7,
-  "warmup": 2,
+  "runs": 5,
+  "warmup": 1,
   "tolerance": {
     "warnFactor": 1.25,
     "maxFactor": 3,
@@ -21,9 +21,9 @@
       "fixture": "cpm-100.json",
       "size": 100,
       "sizeUnit": "activities",
-      "medianMs": 0.122,
-      "p95Ms": 0.495,
-      "throughput": 819672.131,
+      "medianMs": 0.241,
+      "p95Ms": 0.688,
+      "throughput": 414937.759,
       "throughputUnit": "act/s",
       "digest": {
         "makespan": 16,
@@ -37,9 +37,9 @@
       "fixture": "cpm-500.json",
       "size": 500,
       "sizeUnit": "activities",
-      "medianMs": 0.603,
-      "p95Ms": 0.819,
-      "throughput": 829187.396,
+      "medianMs": 0.773,
+      "p95Ms": 0.984,
+      "throughput": 646830.53,
       "throughputUnit": "act/s",
       "digest": {
         "makespan": 79,
@@ -53,9 +53,9 @@
       "fixture": "cpm-2000.json",
       "size": 2000,
       "sizeUnit": "activities",
-      "medianMs": 2.52,
-      "p95Ms": 2.849,
-      "throughput": 793650.794,
+      "medianMs": 2.342,
+      "p95Ms": 2.454,
+      "throughput": 853970.965,
       "throughputUnit": "act/s",
       "digest": {
         "makespan": 282,
@@ -69,9 +69,9 @@
       "fixture": "level-60.json",
       "size": 60,
       "sizeUnit": "activities",
-      "medianMs": 0.344,
-      "p95Ms": 0.791,
-      "throughput": 174418.605,
+      "medianMs": 0.435,
+      "p95Ms": 0.497,
+      "throughput": 137931.034,
       "throughputUnit": "act/s",
       "digest": {
         "makespan": 145,
@@ -86,9 +86,9 @@
       "fixture": "level-200.json",
       "size": 200,
       "sizeUnit": "activities",
-      "medianMs": 1.382,
-      "p95Ms": 1.584,
-      "throughput": 144717.8,
+      "medianMs": 0.972,
+      "p95Ms": 1.354,
+      "throughput": 205761.317,
       "throughputUnit": "act/s",
       "digest": {
         "makespan": 313,
@@ -103,9 +103,9 @@
       "fixture": "sample-100.xer",
       "size": 24882,
       "sizeUnit": "bytes",
-      "medianMs": 0.845,
-      "p95Ms": 0.932,
-      "throughput": 28756.01,
+      "medianMs": 2.215,
+      "p95Ms": 2.633,
+      "throughput": 10970.126,
       "throughputUnit": "KB/s",
       "digest": {
         "activities": 100,
@@ -118,14 +118,222 @@
       "fixture": "sample-500.xer",
       "size": 123055,
       "sizeUnit": "bytes",
-      "medianMs": 4.556,
-      "p95Ms": 5.315,
-      "throughput": 26376.404,
+      "medianMs": 9.738,
+      "p95Ms": 10.445,
+      "throughput": 12340.409,
       "throughputUnit": "KB/s",
       "digest": {
         "activities": 500,
         "bytes": 123055
       }
+    },
+    "slv-scale-1k": {
+      "suiteId": "slv-scale",
+      "label": "Scale 1k (WASM vs JS)",
+      "fixture": "scale-1k",
+      "size": 1000,
+      "sizeUnit": "activities",
+      "medianMs": 0.54,
+      "p95Ms": 2.52,
+      "throughput": 1851851.852,
+      "throughputUnit": "act/s",
+      "digest": {
+        "activities": 1000,
+        "links": 1634,
+        "makespanMin": 382080,
+        "criticalCount": 96,
+        "jsOracleMs": 0.68,
+        "wasmCpmMs": 0.54,
+        "slvRoundtripMs": 13.61,
+        "slvBytesLen": 33924,
+        "speedup": 1.25,
+        "checksum": "12152129385817412085",
+        "wasmChecksum": "12152129385817412085",
+        "exactMatch": true,
+        "slvDecodedOk": true
+      }
+    },
+    "slv-scale-10k": {
+      "suiteId": "slv-scale",
+      "label": "Scale 10k (WASM vs JS)",
+      "fixture": "scale-10k",
+      "size": 10000,
+      "sizeUnit": "activities",
+      "medianMs": 5.7,
+      "p95Ms": 8.04,
+      "throughput": 1754385.965,
+      "throughputUnit": "act/s",
+      "digest": {
+        "activities": 10000,
+        "links": 16397,
+        "makespanMin": 3672480,
+        "criticalCount": 973,
+        "jsOracleMs": 7.26,
+        "wasmCpmMs": 5.7,
+        "slvRoundtripMs": 131.91,
+        "slvBytesLen": 311165,
+        "speedup": 1.27,
+        "checksum": "18279992919733673342",
+        "wasmChecksum": "18279992919733673342",
+        "exactMatch": true,
+        "slvDecodedOk": true
+      },
+      "budgetMs": 150
+    },
+    "slv-scale-35k": {
+      "suiteId": "slv-scale",
+      "label": "Scale 35k (WASM vs JS)",
+      "fixture": "scale-35k",
+      "size": 35000,
+      "sizeUnit": "activities",
+      "medianMs": 20,
+      "p95Ms": 20.2,
+      "throughput": 1750000,
+      "throughputUnit": "act/s",
+      "digest": {
+        "activities": 35000,
+        "links": 57468,
+        "makespanMin": 12995520,
+        "criticalCount": 3390,
+        "jsOracleMs": 22.92,
+        "wasmCpmMs": 20.1,
+        "slvRoundtripMs": 464.77,
+        "slvBytesLen": 1078110,
+        "speedup": 1.14,
+        "checksum": "7783688637510289625",
+        "wasmChecksum": "7783688637510289625",
+        "exactMatch": true,
+        "slvDecodedOk": true
+      },
+      "budgetMs": 600
+    },
+    "slv-codec-10d": {
+      "suiteId": "slv-codec",
+      "label": "SLV1 10-domain encode/decode + SHA-256",
+      "fixture": "slv-10domain",
+      "size": 7038,
+      "sizeUnit": "bytes",
+      "medianMs": 1.379,
+      "p95Ms": 1.561,
+      "throughput": 4984.08,
+      "throughputUnit": "KB/s",
+      "digest": {
+        "domains": 10,
+        "byteLength": 7038,
+        "checksumsVerified": 10,
+        "valid": true,
+        "byteIdentical": true,
+        "sha256Verified": true
+      },
+      "budgetMs": 100
+    },
+    "fmt-slv": {
+      "suiteId": "slv-formats",
+      "label": "Round-trip .slv (SLV1)",
+      "fixture": "format-slv",
+      "size": 7038,
+      "sizeUnit": "bytes",
+      "medianMs": 0.768,
+      "p95Ms": 0.863,
+      "throughput": 8949.28,
+      "throughputUnit": "KB/s",
+      "digest": {
+        "ok": true,
+        "bytes": 7038,
+        "activities": 3,
+        "format": "slv"
+      },
+      "budgetMs": 100
+    },
+    "fmt-sprj": {
+      "suiteId": "slv-formats",
+      "label": "Round-trip .sprj (Spider)",
+      "fixture": "format-sprj",
+      "size": 127,
+      "sizeUnit": "bytes",
+      "medianMs": 0.081,
+      "p95Ms": 0.118,
+      "throughput": 1531.154,
+      "throughputUnit": "KB/s",
+      "digest": {
+        "ok": true,
+        "bytes": 127,
+        "byteExact": true,
+        "format": "sprj"
+      },
+      "budgetMs": 100
+    },
+    "fmt-xer": {
+      "suiteId": "slv-formats",
+      "label": "Round-trip .xer (P6 XER)",
+      "fixture": "format-xer",
+      "size": 852,
+      "sizeUnit": "bytes",
+      "medianMs": 0.227,
+      "p95Ms": 0.436,
+      "throughput": 3665.336,
+      "throughputUnit": "KB/s",
+      "digest": {
+        "ok": true,
+        "bytes": 852,
+        "activities": 3,
+        "format": "xer"
+      },
+      "budgetMs": 100
+    },
+    "fmt-p6xml": {
+      "suiteId": "slv-formats",
+      "label": "Round-trip P6 XML",
+      "fixture": "format-p6xml",
+      "size": 1320,
+      "sizeUnit": "bytes",
+      "medianMs": 0.148,
+      "p95Ms": 0.163,
+      "throughput": 8709.882,
+      "throughputUnit": "KB/s",
+      "digest": {
+        "ok": true,
+        "bytes": 1320,
+        "activities": 3,
+        "format": "p6xml"
+      },
+      "budgetMs": 100
+    },
+    "fmt-mspdi": {
+      "suiteId": "slv-formats",
+      "label": "Round-trip MSPDI XML",
+      "fixture": "format-mspdi",
+      "size": 975,
+      "sizeUnit": "bytes",
+      "medianMs": 0.208,
+      "p95Ms": 0.305,
+      "throughput": 4577.637,
+      "throughputUnit": "KB/s",
+      "digest": {
+        "ok": true,
+        "bytes": 975,
+        "activities": 3,
+        "format": "mspdi"
+      },
+      "budgetMs": 100
+    },
+    "fmt-json": {
+      "suiteId": "slv-formats",
+      "label": "Round-trip JSON (SLV IR)",
+      "fixture": "format-json",
+      "size": 12377,
+      "sizeUnit": "bytes",
+      "medianMs": 0.695,
+      "p95Ms": 0.748,
+      "throughput": 17391.243,
+      "throughputUnit": "KB/s",
+      "digest": {
+        "ok": true,
+        "bytes": 12377,
+        "activities": 3,
+        "format": "json"
+      },
+      "budgetMs": 100
     }
   }
 }
