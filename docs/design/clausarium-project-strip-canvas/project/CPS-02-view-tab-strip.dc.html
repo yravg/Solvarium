@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CPS-02 1-Project Multi-Tab View Strip Under Menubar (No Cross-Project Switching)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#E8EAEE;--panel:#F8F8F8;--card:#F5F5F5;--card-2:#EDEDED;--track:#E5E5E5;
+  --line:#E2E5EC;--line-2:#CBD2DF;--surface:#FFFFFF;
+  --accent:#0A7473;--accent-2:#085F5E;--accent-soft:#E6F4F3;--accent-line:#99CECD;--on-accent:#FFFFFF;--accent-ink:#075E5D;
+  --text:#171717;--text-2:#334155;--muted:#475569;--dim:#525252;
+  --navy:#1B2A4A;--navy-2:#283E6B;--hdr-bg:#162238;--hdr-surface:#223352;--hdr-line:#33486E;--hdr-ink:#F8FAFC;--hdr-muted:#CBD5E1;
+  --yellow:#FFC91B;--amber:#9A5B00;
+  --ok:#166534;--ok-soft:#ECF8F0;--ok-line:#BBE3C8;
+  --warn:#7A4900;--warn-soft:#FDF6E3;--warn-line:#D8B454;
+  --bad:#B91C1C;--bad-soft:#FDECEC;--bad-line:#F5C2C2;
+  --ai:#4C1D95;--ai-soft:#F3EEFF;--ai-line:#C4B5FD;
+  --cost:#1E40AF;--cost-soft:#EFF6FF;--cost-line:#BFDBFE;
+  --spot-bg:#FFF5D1;
+  --p6-bar:#D8DFE9;--p6-bg:#E4E8EE;--p6-lo:#9AA5B4;--p6-ink:#172033;
+  --shadow-pill:0 1px 2px rgba(23,27,38,.14);
+  --shadow-win:0 20px 44px -24px rgba(23,27,38,.32);
+  --shadow-note:0 8px 20px -8px rgba(23,27,38,.45);
+  --shadow-menu:0 10px 28px rgba(15,23,42,.18);
+  --font-sans:'Inter','Segoe UI',system-ui,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --radius-s:4px;--radius-m:6px;--radius-l:8px;--radius-xl:12px;
+}
+body{margin:0;background:var(--ground)}
+*{box-sizing:border-box}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:default}
+
+.board{width:1600px;padding:40px 44px 48px;background:var(--ground);font-family:var(--font-sans);color:var(--text);font-size:13px;line-height:1.45;display:flex;flex-direction:column;gap:24px;overflow:hidden}
+.hd{display:flex;flex-direction:column;gap:8px}
+.hdt{display:flex;align-items:flex-start;justify-content:space-between;gap:24px}
+.ey{display:flex;align-items:center;gap:10px;font-family:var(--font-mono);font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--muted)}
+.tier{font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.06em;padding:4px 9px;border-radius:99px;background:var(--navy);color:var(--on-accent)}
+.tier.w1{background:var(--navy);color:var(--on-accent)}
+.tier.w2{background:var(--accent);color:var(--on-accent)}
+.tier.w3{background:var(--navy-2);color:var(--on-accent)}
+.ttl{margin:0;font-size:32px;line-height:38px;font-weight:600;letter-spacing:-.5px;color:var(--text)}
+.ext{font-size:13.5px;color:var(--muted)}.ext b{color:var(--text);font-weight:600}
+
+.vw{display:inline-flex;padding:3px;border-radius:var(--radius-l);background:var(--card-2);border:1px solid var(--line-2);gap:3px;flex:none}
+.vw button{height:30px;padding:0 12px;border:0;border-radius:var(--radius-m);background:transparent;font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap}
+.vw button[aria-pressed="true"]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--shadow-pill)}
+
+.rw{display:flex;gap:32px;align-items:flex-start}
+.win{width:1096px;flex:none;background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius-xl);box-shadow:var(--shadow-win);overflow:hidden;position:relative;display:flex;flex-direction:column}
+.aside{width:384px;flex:none;display:flex;flex-direction:column;gap:14px}
+
+/* Real Solvarium shell framing */
+.ch-mid{display:flex;min-height:600px;background:var(--surface);position:relative}
+.ch-rail{width:24px;height:600px;object-fit:cover;object-position:left top;display:block;flex:none;border-right:1px solid var(--line)}
+.ch-rrail{width:34px;height:600px;object-fit:cover;object-position:right top;display:block;flex:none;border-left:1px solid var(--line)}
+.ch-body{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--panel);overflow:hidden;position:relative}
+.before-wrap{width:100%;background:var(--surface);display:flex;flex-direction:column}
+.before-shot{width:100%;height:auto;display:block}
+.before-cap{padding:10px 14px;background:var(--card);border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+
+/* Solvarium Top Header (Modern Dark + Classic P6) */
+.sv-hdr{display:flex;align-items:center;gap:8px;height:42px;padding:0 12px;background:var(--hdr-bg);color:var(--hdr-ink);border-bottom:1px solid var(--hdr-line);font-size:12.5px}
+.sv-hdr.classic{background:var(--p6-bar);color:var(--p6-ink);border-bottom:1px solid var(--p6-lo);height:36px}
+.sv-brand{font-weight:700;letter-spacing:-.2px;font-size:13.5px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.sv-brand-dot{width:8px;height:8px;border-radius:2px;background:var(--yellow);display:inline-block}
+.sv-vrule{width:1px;height:18px;background:var(--hdr-line);flex:none}
+.sv-hdr.classic .sv-vrule{background:var(--p6-lo)}
+
+/* Top-Left Project Switcher Pill + Version Dropdown */
+.cps-sw-grp{display:inline-flex;align-items:center;gap:6px;position:relative}
+.cps-proj-btn{height:28px;padding:0 10px;border-radius:var(--radius-m);border:1px solid var(--hdr-line);background:var(--hdr-surface);color:var(--hdr-ink);display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;white-space:nowrap}
+.cps-proj-btn.demo{background:var(--warn-soft);color:var(--warn);border-color:var(--warn-line)}
+.sv-hdr.classic .cps-proj-btn{height:24px;background:var(--surface);color:var(--p6-ink);border-color:var(--p6-lo)}
+.sv-hdr.classic .cps-proj-btn.demo{background:var(--warn-soft);color:var(--warn);border-color:var(--warn-line)}
+.cps-kind-pill{font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.04em;padding:1px 5px;border-radius:var(--radius-s);line-height:1.25}
+.cps-kind-pill.real{background:var(--accent-soft);color:var(--accent-ink);border:1px solid var(--accent-line)}
+.cps-kind-pill.demo{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn-line)}
+.cps-ver-btn{height:28px;padding:0 9px;border-radius:var(--radius-m);border:1px solid var(--hdr-line);background:var(--hdr-bg);color:var(--hdr-ink);display:inline-flex;align-items:center;gap:5px;font-family:var(--font-mono);font-size:11.5px;font-weight:600;white-space:nowrap}
+.sv-hdr.classic .cps-ver-btn{height:24px;background:var(--p6-bg);color:var(--p6-ink);border-color:var(--p6-lo)}
+.sv-hdr-sp{flex:1}
+.sv-hdr-chip{height:24px;padding:0 8px;border-radius:var(--radius-s);border:1px solid var(--hdr-line);background:var(--hdr-surface);color:var(--hdr-muted);font-size:11.5px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.sv-hdr.classic .sv-hdr-chip{background:var(--surface);color:var(--p6-ink);border-color:var(--p6-lo)}
+.sv-hdr-cta{height:26px;padding:0 10px;border-radius:var(--radius-m);border:0;background:var(--accent);color:var(--on-accent);font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+
+/* Menu Bar Row (Modern / Classic) */
+.sv-mbar{display:flex;align-items:center;gap:4px;height:30px;padding:0 12px;background:var(--surface);border-bottom:1px solid var(--line);font-size:12px;color:var(--text-2)}
+.sv-mbar.classic{background:var(--p6-bg);border-bottom:1px solid var(--p6-lo);height:26px;color:var(--p6-ink)}
+.sv-mi{padding:3px 8px;border-radius:var(--radius-s);font-weight:500;white-space:nowrap}
+.sv-mi.on{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.sv-mbar-meta{margin-left:auto;font-family:var(--font-mono);font-size:11.5px;color:var(--muted)}
+
+/* Sub-Menubar 1-Project Multi-Tab View Strip (.wq-toprow) */
+.cps-toprow{display:flex;align-items:flex-end;gap:4px;height:36px;padding:4px 10px 0;background:var(--card);border-bottom:1px solid var(--line-2);overflow:hidden}
+.cps-toprow.classic{background:var(--p6-bar);border-bottom:1px solid var(--p6-lo);height:32px}
+.cps-tabs-list{display:flex;align-items:flex-end;gap:3px;min-width:0;flex:1;overflow:hidden}
+.cps-vtab{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 8px 0 9px;border:1px solid var(--line-2);border-bottom:0;border-radius:7px 7px 0 0;background:var(--card-2);color:var(--text-2);font-size:12px;white-space:nowrap;flex:none}
+.cps-toprow.classic .cps-vtab{height:26px;border-radius:3px 3px 0 0;background:var(--p6-bg);border-color:var(--p6-lo)}
+.cps-vtab.on{background:var(--surface);color:var(--text);font-weight:600;box-shadow:inset 0 2px 0 var(--accent)}
+.cps-vtab-btn{border:0;background:transparent;padding:0;display:inline-flex;align-items:center;gap:6px;color:inherit;font-weight:inherit}
+.cps-vtab-code{font-family:var(--font-mono);font-size:10.5px;font-weight:700;padding:1px 5px;border-radius:3px;line-height:1.25}
+.cps-vtab-code.plan{background:var(--accent-soft);color:var(--accent-ink)}
+.cps-vtab-code.cost{background:var(--cost-soft);color:var(--cost)}
+.cps-vtab-code.crit{background:var(--bad-soft);color:var(--bad)}
+.cps-vtab-code.warn{background:var(--warn-soft);color:var(--warn)}
+.cps-vtab-code.ai{background:var(--ai-soft);color:var(--ai)}
+.cps-vtab-code.tool{background:var(--card-2);color:var(--text-2);border:1px solid var(--line-2)}
+.cps-dirty{width:7px;height:7px;border-radius:99px;background:var(--accent);display:inline-block;flex:none}
+.cps-vtab-x{border:0;background:transparent;color:var(--muted);width:18px;height:18px;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;line-height:1}
+.cps-add-btn{height:28px;width:28px;border:1px solid var(--line-2);border-bottom:0;border-radius:7px 7px 0 0;background:var(--surface);color:var(--text);font-size:15px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.cps-ovf-btn{height:26px;padding:0 7px;margin-bottom:2px;border:1px solid var(--line-2);border-radius:var(--radius-s);background:var(--surface);color:var(--text-2);font-family:var(--font-mono);font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:4px;flex:none}
+.cps-ctx-trail{display:inline-flex;align-items:center;gap:6px;margin-left:6px;margin-bottom:4px;padding-left:8px;border-left:1px solid var(--line-2);font-size:11.5px;color:var(--muted);white-space:nowrap;flex:none}
+.cps-sum-chip{padding:2px 7px;border-radius:99px;background:var(--surface);border:1px solid var(--line-2);color:var(--text);font-family:var(--font-mono);font-size:12px;font-weight:600}
+
+/* Dropdowns, Context Menus & Pickers */
+.cps-drop{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius-l);box-shadow:var(--shadow-menu);padding:6px;display:flex;flex-direction:column;gap:4px;color:var(--text)}
+.cps-drop-proj{width:372px}
+.cps-drop-ver{width:292px}
+.cps-drop-ctx{width:264px}
+.cps-drop-pick{width:320px}
+.cps-dg{display:flex;flex-direction:column;gap:2px;padding:2px 0}
+.cps-dg + .cps-dg{border-top:1px solid var(--line);padding-top:6px;margin-top:2px}
+.cps-dgn{display:flex;align-items:center;gap:6px;padding:3px 8px;font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.cps-dot{width:7px;height:7px;border-radius:99px;display:inline-block;flex:none}
+.cps-dot.real{background:var(--accent)}.cps-dot.demo{background:var(--warn)}
+.cps-di-row{display:flex;align-items:center;gap:4px;border-radius:var(--radius-m);padding:2px 4px}
+.cps-di-row.on{background:var(--accent-soft)}
+.cps-di-row.demo-on{background:var(--warn-soft)}
+.cps-di-main{flex:1;min-width:0;border:0;background:transparent;padding:5px 6px;display:flex;align-items:center;gap:7px;text-align:left;font-size:12.5px;color:var(--text);border-radius:var(--radius-s)}
+.cps-di-chk{width:14px;font-weight:700;color:var(--accent-ink);text-align:center;flex:none}
+.cps-di-lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.cps-di-row.on .cps-di-lbl{font-weight:600;color:var(--accent-ink)}
+.cps-di-meta{font-family:var(--font-mono);font-size:12px;color:var(--muted);flex:none}
+.cps-newtab-btn{height:24px;padding:0 6px;border:1px solid var(--line-2);border-radius:var(--radius-s);background:var(--card);color:var(--text-2);font-family:var(--font-mono);font-size:10.5px;font-weight:600;display:inline-flex;align-items:center;gap:3px;white-space:nowrap;flex:none}
+.cps-drop-foot{border-top:1px solid var(--line);padding-top:6px;margin-top:2px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cps-foot-btn{width:100%;height:28px;border:1px solid var(--line-2);border-radius:var(--radius-m);background:var(--card);color:var(--text);font-size:12px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.cps-ctx-item{width:100%;height:28px;padding:0 9px;border:0;border-radius:var(--radius-s);background:transparent;color:var(--text);display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;text-align:left}
+.cps-ctx-item.hi{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.cps-ctx-kb{font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+.cps-ctx-sep{height:1px;background:var(--line);margin:3px 4px}
+.cps-srch{width:100%;height:28px;padding:0 9px;border:1px solid var(--line-2);border-radius:var(--radius-m);background:var(--panel);color:var(--text);font-size:12px}
+.cps-pills{display:flex;gap:4px;padding:2px 0}
+.cps-pill{height:24px;padding:0 9px;border:1px solid var(--line-2);border-radius:99px;background:var(--card);color:var(--text-2);font-size:11.5px;font-weight:500}
+.cps-pill.on{background:var(--navy);border-color:var(--navy);color:var(--on-accent);font-weight:600}
+.cps-open-tag{font-family:var(--font-mono);font-size:10.5px;font-weight:600;padding:1px 5px;border-radius:3px;background:var(--ok-soft);color:var(--ok);border:1px solid var(--ok-line)}
+
+/* Workspace Body & Split Layouts inside Boards */
+.cps-canvas{padding:14px;display:flex;flex-direction:column;gap:12px;flex:1;background:var(--panel)}
+.cps-grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.cps-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:stretch}
+.cps-panel{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius-l);padding:12px;display:flex;flex-direction:column;gap:8px}
+.cps-panel-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:600;color:var(--text);border-bottom:1px solid var(--line);padding-bottom:6px}
+.cps-mono{font-family:var(--font-mono);font-size:11.5px}
+
+/* Mini Gantt preview */
+.cps-gantt{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius-m);overflow:hidden;font-size:12px}
+.cps-gth{display:grid;grid-template-columns:64px 210px 46px 1fr;height:26px;background:var(--card);border-bottom:1px solid var(--line-2);font-weight:600;color:var(--text-2)}
+.cps-gtr{display:grid;grid-template-columns:64px 210px 46px 1fr;height:26px;border-bottom:1px solid var(--line);color:var(--text);font-variant-numeric:tabular-nums}
+.cps-gtr.wbs{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.cps-gth span,.cps-gtr span{padding:0 8px;display:flex;align-items:center;border-right:1px solid var(--line);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cps-bar-track{position:relative;width:100%;height:100%;display:flex;align-items:center}
+.cps-bar{height:10px;border-radius:2px;position:absolute;background:var(--accent)}
+.cps-bar.crit{background:var(--bad)}
+.cps-bar.wbs{height:6px;background:var(--navy)}
+
+/* Browser-Tab Isolation Cards & Projects Window Cards */
+.cps-btab{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius-l);overflow:hidden;display:flex;flex-direction:column}
+.cps-btab-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 10px;background:var(--hdr-bg);color:var(--hdr-ink);font-size:12px;font-weight:600}
+.cps-btab-bar.demo{background:var(--warn-soft);color:var(--warn);border-bottom:1px solid var(--warn-line)}
+.cps-btab-url{padding:5px 10px;background:var(--card);border-bottom:1px solid var(--line);font-family:var(--font-mono);font-size:12px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cps-btab-bd{padding:10px;display:flex;flex-direction:column;gap:7px;font-size:12px}
+.cps-kv{display:flex;justify-content:space-between;gap:8px;font-size:12px}
+.cps-kv .k{color:var(--muted)}.cps-kv .v{font-weight:600;color:var(--text);font-family:var(--font-mono);font-size:11.5px}
+.cps-chip-row{display:flex;flex-wrap:wrap;gap:4px}
+.cps-mini-tab{padding:2px 6px;border-radius:var(--radius-s);background:var(--card);border:1px solid var(--line-2);font-size:12px;color:var(--text-2)}
+.cps-mini-tab.on{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-ink);font-weight:600}
+.cps-store-box{padding:6px 8px;border-radius:var(--radius-s);background:var(--panel);border:1px solid var(--line);font-family:var(--font-mono);font-size:12px;color:var(--text-2)}
+.cps-ok-banner{padding:8px 12px;border-radius:var(--radius-m);background:var(--ok-soft);border:1px solid var(--ok-line);color:var(--ok);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cps-warn-modal{background:var(--surface);border:2px solid var(--navy);border-radius:var(--radius-l);padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow-menu);max-width:440px}
+.cps-btn-row{display:flex;gap:8px;justify-content:flex-end}
+.cps-btn{height:28px;padding:0 12px;border:1px solid var(--line-2);border-radius:var(--radius-m);background:var(--card);color:var(--text);font-size:12px;font-weight:600}
+.cps-btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+
+/* Projects Shelf Cards */
+.cps-pcard{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius-m);padding:10px;display:flex;flex-direction:column;gap:7px}
+.cps-pcard-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.cps-pcard-acts{display:flex;gap:6px;flex-wrap:wrap}
+
+/* Status bar */
+.sv-status{display:flex;align-items:center;gap:12px;height:24px;padding:0 12px;background:var(--card);border-top:1px solid var(--line-2);font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+.sv-status b{color:var(--text)}
+.sv-status .r{margin-left:auto}
+
+/* Spec-to-canvas markers, callout notes, aside cards & cover layout */
+.new{position:relative;outline:2px solid var(--yellow);outline-offset:-1px}
+.part{position:relative;outline:2px dashed var(--amber);outline-offset:-1px}
+.newtag,.parttag{position:absolute;top:-10px;right:6px;z-index:8;font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.04em;padding:1px 6px;border-radius:3px;line-height:14px;white-space:nowrap}
+.newtag{background:var(--yellow);color:var(--text)}
+.parttag{background:var(--warn-soft);color:var(--warn);border:1px solid var(--amber)}
+.notes-bar{display:flex;gap:10px;padding:10px 12px;background:var(--panel);border-top:1px solid var(--line);flex-wrap:wrap}
+.note{flex:1 1 240px;background:var(--navy);color:var(--on-accent);padding:8px 11px;border-radius:var(--radius-m);font-size:11.5px;line-height:1.4;box-shadow:var(--shadow-note)}
+.note b{color:var(--yellow)}
+.note.pn{border-left:4px solid var(--yellow)}
+
+.card{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius-l);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.lbl{font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.must,.states{margin:0;padding-left:16px;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--text-2)}
+.motion{display:flex;flex-direction:column;gap:6px;font-size:12px}
+.motion .m{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:4px}
+.motion .m span:first-child{font-weight:600;color:var(--text)}
+.motion .m span:last-child{color:var(--muted);text-align:right}
+.where{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--text-2)}
+.where b{color:var(--text)}
+
+.st{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:4px}
+.st:first-of-type{border-top:0;padding-top:0}
+.sti{display:flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:12px}
+.sid{font-weight:700;color:var(--navy)}.src{color:var(--muted)}
+.stat{margin-left:auto;padding:1px 7px;border-radius:99px;font-size:12px;font-weight:700;text-transform:uppercase}
+.stat.built{background:var(--ok-soft);color:var(--ok);border:1px solid var(--ok-line)}
+.stat.partial{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn-line)}
+.stat.new{background:var(--spot-bg);color:var(--text);border:1px solid var(--amber)}
+.stt{font-size:12px;color:var(--text);font-weight:500}
+.gap{font-size:12px;color:var(--warn);background:var(--warn-soft);padding:4px 7px;border-radius:4px}
+.tkt{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--text-2);background:var(--card);border-left:2px solid var(--navy);padding:5px 8px;border-radius:0 4px 4px 0}
+.tkt b{color:var(--text)}
+
+/* Cover & Index */
+.cover-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.cover-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.kpi{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius-l);padding:16px;display:flex;flex-direction:column;gap:4px}
+.kpi span{font-family:var(--font-mono);font-size:12px;font-weight:600;text-transform:uppercase;color:var(--muted)}
+.kpi b{font-size:26px;line-height:30px;color:var(--navy)}
+.kpi small{font-size:12px;color:var(--muted)}
+.tier-card{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius-l);padding:16px;display:flex;flex-direction:column;gap:8px}
+.tier-card h2{margin:0;font-size:16px}.tier-card a{color:var(--navy);text-decoration:none}
+.muted-desc{font-size:12px;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.legend-row{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.legend-box{padding:10px 12px 6px;border-radius:4px;background:var(--surface);font-size:12px}
+.idx-tbl{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line-2);font-size:12px}
+.idx-tbl th{background:var(--card);color:var(--text);text-align:left;padding:7px 10px;border-bottom:1px solid var(--line-2);font-family:var(--font-mono);font-size:12px}
+.idx-tbl td{padding:6px 10px;border-bottom:1px solid var(--line)}
+.idx-tbl a{color:var(--navy);font-weight:600;text-decoration:none}
+</style>
+</helmet>
+<div class="board" data-screen="S02">
+  <div class="hd">
+    <div class="hdt">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div class="ey"><span class="tier w2">WAVE 3 · STRIP</span><span>CPS-02 · S02 · 1-PROJECT MULTI-TAB VIEW STRIP (.WQ-TOPROW)</span></div>
+        <h1 class="ttl">1-Project Multi-Tab View Strip Under Menubar (No Cross-Project Switching)</h1>
+        <div class="ext"><b>Extends:</b> QuickCore.jsx (.wq-toprow), replacing cross-project DocTabs.jsx &amp; QuickStrip project switcher &#160;·&#160; <b>Lives in:</b> Sub-menubar strip (.wq-toprow) in Modern and Classic/P6 chrome</div>
+      </div>
+      <div class="vw" role="group" aria-label="View state"><button type="button" data-state="before" aria-pressed="{{is_before}}" onClick="{{go_before}}">Before</button><button type="button" data-state="after" aria-pressed="{{is_after}}" onClick="{{go_after}}">Multi-Tab Strip (Modern)</button><button type="button" data-state="picker" aria-pressed="{{is_picker}}" onClick="{{go_picker}}">+ Picker &amp; Right-Click</button><button type="button" data-state="overflow" aria-pressed="{{is_overflow}}" onClick="{{go_overflow}}">Classic/P6 + Overflow</button></div>
+    </div>
+  </div>
+  <div class="rw">
+    <div class="win">
+      <div style="display:{{disp_before}}" class="before-wrap"><img class="before-shot" src="./img/before-strip.png" alt="Before screenshot of S02" /><div class="before-cap"><b>Before (live Solvarium @ 1600x900, http://127.0.0.1:33035/app, commit ce4d25cad):</b> Current .wq-toprow mounts multi-project DocTabs (wq-tab-*) and QuickStrip wq-bc-project, letting users accidentally switch projects under the menu bar with no multi-tab view strip.</div></div>
+<div style="display:{{disp_after}}"><div class="ch-mid">
+  <img class="ch-rail" src="./img/c-rail.png" alt="Solvarium left rail" />
+  <div class="ch-body"><div class="sv-hdr">
+    <span class="sv-brand"><span class="sv-brand-dot"></span>Solvarium</span>
+    <span class="sv-vrule"></span>
+    <span class="cps-sw-grp">
+      <span class="cps-proj-btn"><span class="cps-kind-pill real">REAL</span><span>PRJ-HV · Harbour Viaduct Upgrade</span><span>▾</span></span>
+      <span class="cps-ver-btn"><span>Update 2</span><span>▾</span></span>
+    </span>
+    <span class="sv-hdr-sp"></span>
+    <span class="sv-hdr-chip">Modern</span>
+    <span class="sv-hdr-chip">Search F2</span>
+    <span class="sv-hdr-cta">Level (AIRL)</span>
+  </div><div class="sv-mbar">
+    <span class="sv-mi">Home</span><span class="sv-mi">Projects</span><span class="sv-mi">Plan</span><span class="sv-mi on">Schedule</span><span class="sv-mi">Resources</span><span class="sv-mi">Analyse</span><span class="sv-mi">Reports</span><span class="sv-mi">AI Agents</span>
+    <span class="sv-mbar-meta">1-Project Focus · Tab Isolated</span>
+  </div><div class="cps-toprow new" data-feature="CPS09">
+    <span class="newtag">NEW · CPS09</span>
+    <div class="cps-tabs-list" role="tablist" aria-label="Open project view tabs">
+      <span class="cps-vtab on">
+        <button type="button" class="cps-vtab-btn" data-feature="CPS11" data-does="Activate Activities &amp; Gantt view tab inside active project PRJ-HV">
+          <span class="cps-vtab-code plan">GNT</span>
+          <span>Activities &amp; Gantt</span>
+          <span class="cps-dirty" title="Unsaved edits"></span>
+        </button>
+        <button type="button" class="cps-vtab-x" data-feature="CPS12" data-does="Close Activities &amp; Gantt tab while keeping at least one view tab open">×</button>
+      </span><span class="cps-vtab">
+        <button type="button" class="cps-vtab-btn" data-feature="CPS11" data-does="Activate WBS Hierarchy view tab inside active project PRJ-HV">
+          <span class="cps-vtab-code plan">WBS</span>
+          <span>WBS Hierarchy</span>
+          
+        </button>
+        <button type="button" class="cps-vtab-x" data-feature="CPS12" data-does="Close WBS Hierarchy tab while keeping at least one view tab open">×</button>
+      </span><span class="cps-vtab">
+        <button type="button" class="cps-vtab-btn" data-feature="CPS11" data-does="Activate Resources &amp; Cost view tab inside active project PRJ-HV">
+          <span class="cps-vtab-code cost">RES</span>
+          <span>Resources &amp; Cost</span>
+          
+        </button>
+        <button type="button" class="cps-vtab-x" data-feature="CPS12" data-does="Close Resources &amp; Cost tab while keeping at least one view tab open">×</button>
+      </span><span class="cps-vtab">
+        <button type="button" class="cps-vtab-btn" data-feature="CPS11" data-does="Activate Critical Path view tab inside active project PRJ-HV">
+          <span class="cps-vtab-code crit">CPM</span>
+          <span>Critical Path</span>
+          
+        </button>
+        <button type="button" class="cps-vtab-x" data-feature="CPS12" data-does="Close Critical Path tab while keeping at least one view tab open">×</button>
+      </span><span class="cps-vtab">
+        <button type="button" class="cps-vtab-btn" data-feature="CPS11" data-does="Activate Risk Analysis view tab inside active project PRJ-HV">
+          <span class="cps-vtab-code warn">RSK</span>
+          <span>Risk Analysis</span>
+          
+        </button>
+        <button type="button" class="cps-vtab-x" data-feature="CPS12" data-does="Close Risk Analysis tab while keeping at least one view tab open">×</button>
+      </span><span class="cps-vtab">
+        <button type="button" class="cps-vtab-btn" data-feature="CPS11" data-does="Activate Schedule Chat view tab inside active project PRJ-HV">
+          <span class="cps-vtab-code ai">F217</span>
+          <span>Schedule Chat</span>
+          
+        </button>
+        <button type="button" class="cps-vtab-x" data-feature="CPS12" data-does="Close Schedule Chat tab while keeping at least one view tab open">×</button>
+      </span>
+      <button type="button" class="cps-add-btn" data-feature="CPS14" data-does="Open searchable Add View Tab picker popover for the active project">+</button>
+    </div>
+    
+    <div class="cps-ctx-trail part" data-feature="CPS10">
+      <span class="parttag">PARTIAL · CPS10</span>
+      <span>WBS: Piers &amp; Deck</span>
+      <span class="cps-sum-chip">Σ 3 acts · 58 wd</span>
+    </div>
+  </div><div class="cps-canvas"><div class="cps-gantt">
+    <div class="cps-gth"><span>ID</span><span>Activity Name</span><span>Dur</span><span>Schedule Bars (Sep - Dec 2026)</span></div>
+    <div class="cps-gtr wbs">
+      <span class="cps-mono">WBS-1</span>
+      <span>Harbour Viaduct — Deck &amp; Piers</span>
+      <span class="cps-mono">84d</span>
+      <span><div class="cps-bar-track"><div class="cps-bar wbs" style="left:4%;width:86%"></div></div></span>
+    </div><div class="cps-gtr">
+      <span class="cps-mono">A1010</span>
+      <span>Pier 3 Caisson &amp; Pile Cap</span>
+      <span class="cps-mono">18d</span>
+      <span><div class="cps-bar-track"><div class="cps-bar crit" style="left:6%;width:22%"></div></div></span>
+    </div><div class="cps-gtr">
+      <span class="cps-mono">A1020</span>
+      <span>Precast Segment Erection</span>
+      <span class="cps-mono">26d</span>
+      <span><div class="cps-bar-track"><div class="cps-bar crit" style="left:28%;width:32%"></div></div></span>
+    </div><div class="cps-gtr">
+      <span class="cps-mono">A1030</span>
+      <span>Post-Tensioning &amp; Grouting</span>
+      <span class="cps-mono">14d</span>
+      <span><div class="cps-bar-track"><div class="cps-bar" style="left:54%;width:18%"></div></div></span>
+    </div><div class="cps-gtr">
+      <span class="cps-mono">A1040</span>
+      <span>Deck Waterproofing &amp; Handover</span>
+      <span class="cps-mono">16d</span>
+      <span><div class="cps-bar-track"><div class="cps-bar crit" style="left:60%;width:28%"></div></div></span>
+    </div>
+  </div></div></div>
+  <img class="ch-rrail" src="./img/c-rrail.png" alt="Solvarium right inspector rail" />
+</div>
+<div class="sv-status">
+    <span><b>PRJ-HV</b> · Update 2</span>
+    <span>Data Date: <b>14-Oct-26</b></span>
+    <span>Active View: <b>Activities &amp; Gantt</b></span>
+    <span class="r">Tab Session: <b>tab-a91f</b> · Solvarium WASM</span>
+  </div>
+<div class="notes-bar">
+      <div class="note"><b>Click a view tab</b> to switch screens inside PRJ-HV (updates #tab= / r=F&lt;n&gt;). <b>Middle-click</b> closes the tab (at least 1 tab always remains open).</div>
+      <div class="note"><b>Cmd/Ctrl-click or right-click a view tab</b> to open that view/F-screen in a new browser tab pinned to PRJ-HV · Update 2, float it, or pin ★.</div>
+      <div class="note pn"><b>Exists:</b> QuickStrip.jsx WBS/Activity trail and selection sum chip. <b>Missing:</b> Removal of wq-bc-project / DocTabs project switching and addition of Clausarium-style 1-project ViewTabs.</div>
+    </div></div>
+<div style="display:{{disp_picker}}"><div class="ch-mid">
+  <img class="ch-rail" src="./img/c-rail.png" alt="Solvarium left rail" />
+  <div class="ch-body"><div class="sv-hdr">
+    <span class="sv-brand"><span class="sv-brand-dot"></span>Solvarium</span>
+    <span class="sv-vrule"></span>
+    <span class="cps-sw-grp">
+      <span class="cps-proj-btn"><span class="cps-kind-pill real">REAL</span><span>PRJ-HV · Harbour Viaduct Upgrade</span><span>▾</span></span>
+      <span class="cps-ver-btn"><span>Update 2</span><span>▾</span></span>
+    </span>
+    <span class="sv-hdr-sp"></span>
+    <span class="sv-hdr-chip">Modern</span>
+    <span class="sv-hdr-chip">Search F2</span>
+    <span class="sv-hdr-cta">Level (AIRL)</span>
+  </div><div class="sv-mbar">
+    <span class="sv-mi">Home</span><span class="sv-mi">Projects</span><span class="sv-mi">Plan</span><span class="sv-mi on">Schedule</span><span class="sv-mi">Resources</span><span class="sv-mi">Analyse</span><span class="sv-mi">Reports</span><span class="sv-mi">AI Agents</span>
+    <span class="sv-mbar-meta">1-Project Focus · Tab Isolated</span>
+  </div><div class="cps-toprow new" data-feature="CPS09">
+    <span class="newtag">NEW · CPS09</span>
+    <div class="cps-tabs-list" role="tablist" aria-label="Open project view tabs">
+      <span class="cps-vtab on">
+        <button type="button" class="cps-vtab-btn" data-feature="CPS11" data-does="Activate Activities &amp; Gantt view tab inside active project PRJ-HV">
+          <span class="cps-vtab-code plan">GNT</span>
+          <span>Activities &amp; Gantt</span>
+          <span class="cps-dirty" title="Unsaved edits"></span>
+        </button>
+        <button type="button" class="cps-vtab-x" data-feature="CPS12" data-does="Close Activities &amp; Gantt tab while keeping at least one view tab open">×</button>
+      </span><span class="cps-vtab">
+        <button type="button" class="cps-vtab-btn" data-feature="CPS11" data-does="Activate WBS Hierarchy view tab inside active project PRJ-HV">
+          <span class="cps-vtab-code plan">WBS</span>
+          <span>WBS Hierarchy</span>
+          
+        </button>
+        <button type="button" class="cps-vtab-x" data-feature="CPS12" data-does="Close WBS Hierarchy tab while keeping at least one view tab open">×</button>
+      </span><span class="cps-vtab">
+        <button type="button" class="cps-vtab-btn" data-feature="CPS11" data-does="Activate Resources &amp; Cost view tab inside active project PRJ-HV">
+          <span class="cps-vtab-code cost">RES</span>
+          <span>Resources &amp; Cost</span>
+          
+        </button>
+        <button type="button" class="cps-vtab-x" data-feature="CPS12" data-does="Close Resources &amp; Cost tab while keeping at least one view tab open">×</button>
+      </span><span class="cps-vtab">
+        <button type="button" class="cps-vtab-btn" data-feature="CPS11" data-does="Activate Critical Path view tab inside active project PRJ-HV">
+          <span class="cps-vtab-code crit">CPM</span>
+          <span>Critical Path</span>
+          
+        </button>
+        <button type="button" class="cps-vtab-x" data-feature="CPS12" data-does="Close Critical Path tab while keeping at least one view tab open">×</button>
+      </span><span class="cps-vtab">
+        <button type="button" class="cps-vtab-btn" data-feature="CPS11" data-does="Activate Risk Analysis view tab inside active project PRJ-HV">
+          <span class="cps-vtab-code warn">RSK</span>
+          <span>Risk Analysis</span>
+          
+        </button>
+        <button type="button" class="cps-vtab-x" data-feature="CPS12" data-does="Close Risk Analysis tab while keeping at least one view tab open">×</button>
+      </span><span class="cps-vtab">
+        <button type="button" class="cps-vtab-btn" data-feature="CPS11" data-does="Activate Schedule Chat view tab inside active project PRJ-HV">
+          <span class="cps-vtab-code ai">F217</span>
+          <span>Schedule Chat</span>
+          
+        </button>
+        <button type="button" class="cps-vtab-x" data-feature="CPS12" data-does="Close Schedule Chat tab while keeping at least one view tab open">×</button>
+      </span>
+      <button type="button" class="cps-add-btn" data-feature="CPS14" data-does="Open searchable Add View Tab picker popover for the active project">+</button>
+    </div>
+    
+    <div class="cps-ctx-trail part" data-feature="CPS10">
+      <span class="parttag">PARTIAL · CPS10</span>
+      <span>WBS: Piers &amp; Deck</span>
+      <span class="cps-sum-chip">Σ 3 acts · 58 wd</span>
+    </div>
+  </div><div class="cps-canvas"><div class="cps-grid2">
+    <div class="cps-drop cps-drop-pick new" data-feature="CPS14">
+      <span class="newtag">NEW · CPS14</span>
+      <div class="cps-dgn">Open View or Screen in PRJ-HV</div>
+      <input type="text" class="cps-srch" value="Schedule" aria-label="Search project views and screens" readonly />
+      <div class="cps-pills">
+        <button type="button" class="cps-pill on" data-feature="CPS14" data-does="Filter add-tab picker to show all project views and F-screens">All</button>
+        <button type="button" class="cps-pill" data-feature="CPS14" data-does="Filter add-tab picker to schedule views only">Views</button>
+        <button type="button" class="cps-pill" data-feature="CPS14" data-does="Filter add-tab picker to AI, Skills and Compare F-screens">Tools &amp; AI</button>
+      </div>
+      <div class="cps-di-row">
+        <button type="button" class="cps-di-main" data-feature="CPS14" data-does="Open or focus Activities &amp; Gantt tab inside active project PRJ-HV">
+          <span class="cps-vtab-code plan">GNT</span>
+          <span class="cps-di-lbl">Activities &amp; Gantt</span>
+          <span class="cps-open-tag">Open</span>
+        </button>
+      </div><div class="cps-di-row">
+        <button type="button" class="cps-di-main" data-feature="CPS14" data-does="Open or focus WBS Hierarchy tab inside active project PRJ-HV">
+          <span class="cps-vtab-code plan">WBS</span>
+          <span class="cps-di-lbl">WBS Hierarchy</span>
+          <span class="cps-open-tag">Open</span>
+        </button>
+      </div><div class="cps-di-row">
+        <button type="button" class="cps-di-main" data-feature="CPS14" data-does="Open or focus Resources &amp; Cost tab inside active project PRJ-HV">
+          <span class="cps-vtab-code plan">RES</span>
+          <span class="cps-di-lbl">Resources &amp; Cost</span>
+          <span class="cps-open-tag">Open</span>
+        </button>
+      </div><div class="cps-di-row">
+        <button type="button" class="cps-di-main" data-feature="CPS14" data-does="Open or focus Dashboard &amp; EVM tab inside active project PRJ-HV">
+          <span class="cps-vtab-code plan">EVM</span>
+          <span class="cps-di-lbl">Dashboard &amp; EVM</span>
+          
+        </button>
+      </div><div class="cps-di-row">
+        <button type="button" class="cps-di-main" data-feature="CPS14" data-does="Open or focus Reports &amp; Print tab inside active project PRJ-HV">
+          <span class="cps-vtab-code plan">RPT</span>
+          <span class="cps-di-lbl">Reports &amp; Print</span>
+          
+        </button>
+      </div><div class="cps-di-row">
+        <button type="button" class="cps-di-main" data-feature="CPS14" data-does="Open or focus Schedule Chat (F8) tab inside active project PRJ-HV">
+          <span class="cps-vtab-code ai">F217</span>
+          <span class="cps-di-lbl">Schedule Chat (F8)</span>
+          <span class="cps-open-tag">Open</span>
+        </button>
+      </div>
+      <div class="cps-drop-foot">
+        <button type="button" class="cps-foot-btn" data-feature="CPS13" data-does="Close all view tabs except the currently active tab">Close other tabs</button>
+      </div>
+    </div>
+    <div class="cps-drop cps-drop-ctx new" data-feature="CPS13">
+      <span class="newtag">NEW · CPS13</span>
+      <div class="cps-dgn">Right-Click Tab: F217 Schedule Chat</div>
+      <button type="button" class="cps-ctx-item hi" data-feature="CPS12" data-does="Open F217 Schedule Chat in a new browser tab pinned to PRJ-HV Update 2"><span>Open in new browser tab</span><span class="cps-ctx-kb">⌘+Click</span></button>
+      <button type="button" class="cps-ctx-item" data-feature="CPS16" data-does="Float F217 Schedule Chat as a draggable Solvarium workspace window"><span>Float window (F217)</span><span class="cps-ctx-kb">F8</span></button>
+      <button type="button" class="cps-ctx-item" data-feature="CPS16" data-does="Toggle F217 Schedule Chat favourite star on the left rail"><span>Pin to favourites ★</span><span class="cps-ctx-kb">★</span></button>
+      <div class="cps-ctx-sep"></div>
+      <button type="button" class="cps-ctx-item" data-feature="CPS13" data-does="Close this view tab in the current browser tab"><span>Close tab</span><span class="cps-ctx-kb">Mid-click</span></button>
+      <button type="button" class="cps-ctx-item" data-feature="CPS13" data-does="Close every other view tab except this tab"><span>Close others</span><span class="cps-ctx-kb"></span></button>
+      <button type="button" class="cps-ctx-item" data-feature="CPS13" data-does="Close all view tabs positioned to the right of this tab"><span>Close tabs to right</span><span class="cps-ctx-kb"></span></button>
+    </div>
+  </div></div></div>
+  <img class="ch-rrail" src="./img/c-rrail.png" alt="Solvarium right inspector rail" />
+</div>
+<div class="sv-status">
+    <span><b>PRJ-HV</b> · Update 2</span>
+    <span>Data Date: <b>14-Oct-26</b></span>
+    <span>Active View: <b>Activities &amp; Gantt</b></span>
+    <span class="r">Tab Session: <b>tab-a91f</b> · Solvarium WASM</span>
+  </div>
+<div class="notes-bar">
+      <div class="note"><b>Click a view tab</b> to switch screens inside PRJ-HV (updates #tab= / r=F&lt;n&gt;). <b>Middle-click</b> closes the tab (at least 1 tab always remains open).</div>
+      <div class="note"><b>Cmd/Ctrl-click or right-click a view tab</b> to open that view/F-screen in a new browser tab pinned to PRJ-HV · Update 2, float it, or pin ★.</div>
+      <div class="note pn"><b>Exists:</b> QuickStrip.jsx WBS/Activity trail and selection sum chip. <b>Missing:</b> Removal of wq-bc-project / DocTabs project switching and addition of Clausarium-style 1-project ViewTabs.</div>
+    </div></div>
+<div style="display:{{disp_overflow}}"><div class="ch-mid">
+  <img class="ch-rail" src="./img/c-rail.png" alt="Solvarium left rail" />
+  <div class="ch-body"><div class="sv-hdr classic">
+    <span class="sv-brand"><span class="sv-brand-dot"></span>Solvarium</span>
+    <span class="sv-vrule"></span>
+    <span class="cps-sw-grp">
+      <span class="cps-proj-btn"><span class="cps-kind-pill real">REAL</span><span>PRJ-HV · Harbour Viaduct Upgrade</span><span>▾</span></span>
+      <span class="cps-ver-btn"><span>Update 2</span><span>▾</span></span>
+    </span>
+    <span class="sv-hdr-sp"></span>
+    <span class="sv-hdr-chip">Classic P6</span>
+    <span class="sv-hdr-chip">Search F2</span>
+    <span class="sv-hdr-cta">Level (AIRL)</span>
+  </div><div class="sv-mbar classic">
+    <span class="sv-mi">File</span><span class="sv-mi">Edit</span><span class="sv-mi">View</span><span class="sv-mi on">Project</span><span class="sv-mi">Enterprise</span><span class="sv-mi">Tools</span><span class="sv-mi">AI Agents</span><span class="sv-mi">Admin</span><span class="sv-mi">Help</span>
+    <span class="sv-mbar-meta">1-Project Focus · Tab Isolated</span>
+  </div><div class="cps-toprow classic new" data-feature="CPS09">
+    <span class="newtag">NEW · CPS09</span>
+    <div class="cps-tabs-list" role="tablist" aria-label="Open project view tabs">
+      <span class="cps-vtab on">
+        <button type="button" class="cps-vtab-btn" data-feature="CPS11" data-does="Activate Activities &amp; Gantt view tab inside active project PRJ-HV">
+          <span class="cps-vtab-code plan">GNT</span>
+          <span>Activities &amp; Gantt</span>
+          <span class="cps-dirty" title="Unsaved edits"></span>
+        </button>
+        <button type="button" class="cps-vtab-x" data-feature="CPS12" data-does="Close Activities &amp; Gantt tab while keeping at least one view tab open">×</button>
+      </span><span class="cps-vtab">
+        <button type="button" class="cps-vtab-btn" data-feature="CPS11" data-does="Activate WBS Hierarchy view tab inside active project PRJ-HV">
+          <span class="cps-vtab-code plan">WBS</span>
+          <span>WBS Hierarchy</span>
+          
+        </button>
+        <button type="button" class="cps-vtab-x" data-feature="CPS12" data-does="Close WBS Hierarchy tab while keeping at least one view tab open">×</button>
+      </span><span class="cps-vtab">
+        <button type="button" class="cps-vtab-btn" data-feature="CPS11" data-does="Activate Resources &amp; Cost view tab inside active project PRJ-HV">
+          <span class="cps-vtab-code cost">RES</span>
+          <span>Resources &amp; Cost</span>
+          
+        </button>
+        <button type="button" class="cps-vtab-x" data-feature="CPS12" data-does="Close Resources &amp; Cost tab while keeping at least one view tab open">×</button>
+      </span><span class="cps-vtab">
+        <button type="button" class="cps-vtab-btn" data-feature="CPS11" data-does="Activate Critical Path view tab inside active project PRJ-HV">
+          <span class="cps-vtab-code crit">CPM</span>
+          <span>Critical Path</span>
+          
+        </button>
+        <button type="button" class="cps-vtab-x" data-feature="CPS12" data-does="Close Critical Path tab while keeping at least one view tab open">×</button>
+      </span><span class="cps-vtab">
+        <button type="button" class="cps-vtab-btn" data-feature="CPS11" data-does="Activate Risk Analysis view tab inside active project PRJ-HV">
+          <span class="cps-vtab-code warn">RSK</span>
+          <span>Risk Analysis</span>
+          
+        </button>
+        <button type="button" class="cps-vtab-x" data-feature="CPS12" data-does="Close Risk Analysis tab while keeping at least one view tab open">×</button>
+      </span><span class="cps-vtab">
+        <button type="button" class="cps-vtab-btn" data-feature="CPS11" data-does="Activate Schedule Chat view tab inside active project PRJ-HV">
+          <span class="cps-vtab-code ai">F217</span>
+          <span>Schedule Chat</span>
+          
+        </button>
+        <button type="button" class="cps-vtab-x" data-feature="CPS12" data-does="Close Schedule Chat tab while keeping at least one view tab open">×</button>
+      </span><span class="cps-vtab">
+        <button type="button" class="cps-vtab-btn" data-feature="CPS11" data-does="Activate Skills &amp; Playbooks view tab inside active project PRJ-HV">
+          <span class="cps-vtab-code ai">F206</span>
+          <span>Skills &amp; Playbooks</span>
+          
+        </button>
+        <button type="button" class="cps-vtab-x" data-feature="CPS12" data-does="Close Skills &amp; Playbooks tab while keeping at least one view tab open">×</button>
+      </span><span class="cps-vtab">
+        <button type="button" class="cps-vtab-btn" data-feature="CPS11" data-does="Activate Compare vs Baseline view tab inside active project PRJ-HV">
+          <span class="cps-vtab-code tool">U08</span>
+          <span>Compare vs Baseline</span>
+          
+        </button>
+        <button type="button" class="cps-vtab-x" data-feature="CPS12" data-does="Close Compare vs Baseline tab while keeping at least one view tab open">×</button>
+      </span>
+      <button type="button" class="cps-add-btn" data-feature="CPS14" data-does="Open searchable Add View Tab picker popover for the active project">+</button>
+    </div>
+    <button type="button" class="cps-ovf-btn new" data-feature="CPS15" data-does="Open overflow tab list showing hidden open view tabs when strip exceeds width">◂ ▸ +3</button>
+    <div class="cps-ctx-trail part" data-feature="CPS10">
+      <span class="parttag">PARTIAL · CPS10</span>
+      <span>WBS: Piers &amp; Deck</span>
+      <span class="cps-sum-chip">Σ 3 acts · 58 wd</span>
+    </div>
+  </div><div class="cps-canvas"><div class="cps-gantt">
+    <div class="cps-gth"><span>ID</span><span>Activity Name</span><span>Dur</span><span>Schedule Bars (Sep - Dec 2026)</span></div>
+    <div class="cps-gtr wbs">
+      <span class="cps-mono">WBS-1</span>
+      <span>Harbour Viaduct — Deck &amp; Piers</span>
+      <span class="cps-mono">84d</span>
+      <span><div class="cps-bar-track"><div class="cps-bar wbs" style="left:4%;width:86%"></div></div></span>
+    </div><div class="cps-gtr">
+      <span class="cps-mono">A1010</span>
+      <span>Pier 3 Caisson &amp; Pile Cap</span>
+      <span class="cps-mono">18d</span>
+      <span><div class="cps-bar-track"><div class="cps-bar crit" style="left:6%;width:22%"></div></div></span>
+    </div><div class="cps-gtr">
+      <span class="cps-mono">A1020</span>
+      <span>Precast Segment Erection</span>
+      <span class="cps-mono">26d</span>
+      <span><div class="cps-bar-track"><div class="cps-bar crit" style="left:28%;width:32%"></div></div></span>
+    </div><div class="cps-gtr">
+      <span class="cps-mono">A1030</span>
+      <span>Post-Tensioning &amp; Grouting</span>
+      <span class="cps-mono">14d</span>
+      <span><div class="cps-bar-track"><div class="cps-bar" style="left:54%;width:18%"></div></div></span>
+    </div><div class="cps-gtr">
+      <span class="cps-mono">A1040</span>
+      <span>Deck Waterproofing &amp; Handover</span>
+      <span class="cps-mono">16d</span>
+      <span><div class="cps-bar-track"><div class="cps-bar crit" style="left:60%;width:28%"></div></div></span>
+    </div>
+  </div></div></div>
+  <img class="ch-rrail" src="./img/c-rrail.png" alt="Solvarium right inspector rail" />
+</div>
+<div class="sv-status">
+    <span><b>PRJ-HV</b> · Update 2</span>
+    <span>Data Date: <b>14-Oct-26</b></span>
+    <span>Active View: <b>Activities &amp; Gantt</b></span>
+    <span class="r">Tab Session: <b>tab-a91f</b> · Solvarium WASM</span>
+  </div>
+<div class="notes-bar">
+      <div class="note"><b>Click a view tab</b> to switch screens inside PRJ-HV (updates #tab= / r=F&lt;n&gt;). <b>Middle-click</b> closes the tab (at least 1 tab always remains open).</div>
+      <div class="note"><b>Cmd/Ctrl-click or right-click a view tab</b> to open that view/F-screen in a new browser tab pinned to PRJ-HV · Update 2, float it, or pin ★.</div>
+      <div class="note pn"><b>Exists:</b> QuickStrip.jsx WBS/Activity trail and selection sum chip. <b>Missing:</b> Removal of wq-bc-project / DocTabs project switching and addition of Clausarium-style 1-project ViewTabs.</div>
+    </div></div>
+    </div>
+    <div class="aside">
+      <div class="card"><div class="lbl">What it must show</div><ul class="must"><li>Sub-menubar .wq-toprow holds open view/screen tabs ONLY for the 1 active project (GNT, WBS, RES, CPM, RSK, F217, F206, U08).</li><li>Project switching is completely removed from .wq-toprow (no wq-bc-project dropdown, no cross-project DocTabs).</li><li>Each view tab shows kind/F-code badge, label, active top accent bar, unsaved dot when dirty, and close × button.</li><li>+ button opens searchable picker (All | Views | Tools &amp; AI) with Open badges and Close other tabs footer.</li><li>Right-click tab menu provides Open in new browser tab, Float window, Pin ★, Close, Close others, Close tabs to right.</li><li>Horizontal overflow shows scroll chevrons / +N counter with 0 page horizontal overflow in Modern and Classic/P6 chrome.</li></ul></div>
+      <div class="card"><div class="lbl">Motion</div><div class="motion"><div class="m"><span>Tab activate</span><span>Accent top indicator snap 100ms ease-out</span></div><div class="m"><span>Tab close</span><span>Width collapse 120ms ease-in, neighbor activates</span></div><div class="m"><span>Add-tab picker popover</span><span>Fade + 4px drop 140ms, search input auto-focused</span></div><div class="m"><span>Reduce Motion</span><span>Cross-fade only (120ms); no slide or spring.</span></div></div></div>
+      <div class="card"><div class="lbl">Stories</div><div class="st"><div class="sti"><span class="sid">CPS09</span><span class="src">CPS-09</span><span class="stat new">New</span></div><div class="stt">Replace cross-project DocTabs in .wq-toprow with 1-project multi-tab ViewTabs strip.</div><div class="tkt"><span><b>Location:</b> QuickCore.jsx, ViewTabs.jsx, viewTabs.js</span><span><b>Does:</b> Manages multiple open view/screen tabs inside the 1 active project.</span><span><b>Accept:</b> Opening Gantt, Risk, and F217 shows 3 view tabs all scoped to the active project.</span></div></div><div class="st"><div class="sti"><span class="sid">CPS10</span><span class="src">CPS-10</span><span class="stat partial">Partial</span></div><div class="stt">Remove project switching from .wq-toprow; keep read-only WBS context and selection sum chip.</div><div class="gap"><b>Exists:</b> QuickStrip.jsx renders WBS/Activity crumbs and selection sum chip. <b>Missing:</b> Removal of wq-bc-project projectMenu and cross-project DocTabs.</div><div class="tkt"><span><b>Location:</b> QuickStrip.jsx, QuickCore.jsx</span><span><b>Does:</b> Prevents accidental project switches from the sub-menubar strip.</span><span><b>Accept:</b> Zero project-switching controls exist inside .wq-toprow.</span></div></div><div class="st"><div class="sti"><span class="sid">CPS11</span><span class="src">CPS-11</span><span class="stat new">New</span></div><div class="stt">Tab anatomy: kind/F-code badge, label, active top accent bar, dirty dot, close × (min 1 tab kept).</div><div class="tkt"><span><b>Location:</b> ViewTabs.jsx, quick.css</span><span><b>Does:</b> Renders crisp Clausarium-style tabs with Solvarium F&lt;n&gt; codes.</span><span><b>Accept:</b> Last remaining tab hides/disables close × so workspace is never empty.</span></div></div><div class="st"><div class="sti"><span class="sid">CPS12</span><span class="src">CPS-12</span><span class="stat new">New</span></div><div class="stt">Click activates tab, middle-click closes tab, Cmd/Ctrl-click opens view in new browser tab.</div><div class="tkt"><span><b>Location:</b> ViewTabs.jsx</span><span><b>Does:</b> Supports fast mouse/keyboard tab workflows and synchronous new-tab popout.</span><span><b>Accept:</b> Middle-click closes inactive/active tab; Cmd+click opens new tab with #p=&amp;v=&amp;tab=.</span></div></div><div class="st"><div class="sti"><span class="sid">CPS13</span><span class="src">CPS-13</span><span class="stat new">New</span></div><div class="stt">Right-click tab context menu: Open in new browser tab, Float window, Pin ★, Close / Others / Right.</div><div class="tkt"><span><b>Location:</b> ViewTabs.jsx</span><span><b>Does:</b> Exposes full tab and Solvarium window actions from right-click.</span><span><b>Accept:</b> All 6 menu actions work and Escape closes menu cleanly.</span></div></div><div class="st"><div class="sti"><span class="sid">CPS14</span><span class="src">CPS-14</span><span class="stat new">New</span></div><div class="stt">+ button opens searchable view/screen picker (All | Views | Tools &amp; AI) with Open badges and Close others.</div><div class="tkt"><span><b>Location:</b> ViewTabs.jsx, viewTabs.js</span><span><b>Does:</b> Adds any project view or F-screen as a tab in 1 click.</span><span><b>Accept:</b> Search filters list live; already-open views show Open pill.</span></div></div><div class="st"><div class="sti"><span class="sid">CPS15</span><span class="src">CPS-15</span><span class="stat new">New</span></div><div class="stt">Horizontal overflow handling (cap 14 tabs, scroll/overflow controls) with 0 horizontal page overflow.</div><div class="tkt"><span><b>Location:</b> ViewTabs.jsx, quick.css</span><span><b>Does:</b> Keeps strip bounded at 1024px..1920px in Modern and Classic/P6 chrome.</span><span><b>Accept:</b> scrollWidth &lt;= innerWidth + 2 with 10+ open view tabs.</span></div></div><div class="st"><div class="sti"><span class="sid">CPS16</span><span class="src">CPS-16</span><span class="stat built">Built</span></div><div class="stt">Solvarium Workspace Screen Law (18-Nov-2026): permanent F&lt;n&gt; IDs, float/dock, ★ favourites, r=&lt;n&gt; URL.</div></div></div>
+      <div class="card"><div class="lbl">Where it lives</div><div class="where"><span><b>View Tabs Strip:</b> app/src/workspace/quick/ViewTabs.jsx (Clausarium CanvasTopTabs.jsx pattern)</span><span><b>Pure Tab Core:</b> app/src/workspace/logic/viewTabs.js (Clausarium top-tabs.js pattern, MAX=14)</span><span><b>Strip Host:</b> app/src/workspace/quick/QuickCore.jsx &amp; QuickStrip.jsx (project switcher removed)</span><span><b>Styles (tokens only):</b> app/src/workspace/quick/quick.css</span></div></div>
+      <div class="card"><div class="lbl">States</div><ul class="states"><li class="state" data-state="before"><b>Before</b> · <b>Entry:</b> Open /app?sample=1#tab=gantt and inspect .wq-toprow under the menu bar. · <b>Data:</b> Live Solvarium capture (before-strip.png, commit ce4d25cad).</li><li class="state" data-state="after"><b>Multi-Tab Strip (Modern)</b> · <b>Entry:</b> Open PRJ-HV and open Gantt, WBS, Resources, Critical Path, Risk, and F217. · <b>Data:</b> sample-cps.js -&gt; openViewTabs[0..5].</li><li class="state" data-state="picker"><b>+ Picker &amp; Right-Click</b> · <b>Entry:</b> Click + button on ViewTabs strip or right-click F217 Schedule Chat tab. · <b>Data:</b> sample-cps.js -&gt; pickerViews + openViewTabs.</li><li class="state" data-state="overflow"><b>Classic/P6 + Overflow</b> · <b>Entry:</b> Switch to Classic P6 chrome with 8+ view tabs open in PRJ-HV. · <b>Data:</b> sample-cps.js -&gt; openViewTabs (all 8 tabs + overflow).</li></ul></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":2799}}'>
+class Component extends DCLogic {
+  state = { v: 'after' };
+  renderVals() {
+    const v = this.state.v;
+    return {
+      is_before: v === 'before', go_before: () => this.setState({ v: 'before' }), disp_before: v === 'before' ? 'block' : 'none',
+      is_after: v === 'after', go_after: () => this.setState({ v: 'after' }), disp_after: v === 'after' ? 'block' : 'none',
+      is_picker: v === 'picker', go_picker: () => this.setState({ v: 'picker' }), disp_picker: v === 'picker' ? 'block' : 'none',
+      is_overflow: v === 'overflow', go_overflow: () => this.setState({ v: 'overflow' }), disp_overflow: v === 'overflow' ? 'block' : 'none'
+    };
+  }
+}
+</script>
+</body>
+</html>

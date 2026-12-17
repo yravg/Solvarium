@@ -86,7 +86,6 @@
 "views/Header.jsx|Seed",
 "views/Header.jsx|Show / export the CPM (unleveled) or the AIRL leveled schedule",
 "views/Header.jsx|Simulate, How it works, Drag Lab, Validation",
-"views/Header.jsx|Switch project or dataset",
 "views/Header.jsx|Time–Cost playback day · open Time–Cost",
 "views/Header.jsx|Uses the schedule on screen: AIRL leveled or CPM (toggle in the ribbon). Day 0 = the start date on the tab row.",
 "views/Header.jsx|Uses the schedule on screen: AIRL leveled or CPM (toggle next to Level). Day 0 = the start date in the KPI strip.",

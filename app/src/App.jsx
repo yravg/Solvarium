@@ -56,6 +56,9 @@ import { fmtDate as fmtMoment } from './analysis/parity/units.js';
 import { baseOf as tcBaseOf, useRecordStore, activeCrash, shiftDay, idxDate as tcDate, k as tcK } from './analysis/timecost/model.js';
 import { createStore } from './projects/store.js';
 import { startMode, resumeChoice } from './workspace/logic/startOpen.js';
+import { decodeView } from './workspace/logic/viewState.js';
+import { resolveBootTarget, getTabIsolationStore } from './workspace/logic/tabIsolation.js';
+import { STORAGE_KEYS } from './ids.js';
 import { tr, onLocale } from './i18n/index.js';
 import { parseNum, fmtDay } from './i18n/format.js';
 import { dataCrashError as crashError } from './crash/validate.js';
@@ -181,14 +184,35 @@ export default class App extends React.Component {
     this.projApi = createStore({ E: Engine, fetchText }); useRecordStore(this.projApi);
     // Session: a fresh one (under an hour, same day) reopens; an older one is offered in the "Continue from ...?" prompt (views/ResumeAsk.jsx)
     // over the blank schedule; none keeps the start schedule. A ?demo or #project= link opens its own project instead of the prompt.
-    const linked = typeof location !== 'undefined' && /(^|[#&])(p|project)=/.test(location.hash || '');
+    const urlView = typeof location !== 'undefined' ? decodeView(location.hash, location.search) : {};
+    if (Object.keys(urlView).length) this._bootView = urlView;
+    const tabStore = getTabIsolationStore();
+    const boot = resolveBootTarget({ urlView, tabState: tabStore.get() });
+    const linked = boot.source === 'url';
     const reopen = () => (sampleE ? Promise.resolve() : this.projLoad()).then(rows => {
       if (!rows) return;
+      if (boot.source === 'url') return;
+      if (boot.source === 'session') {
+        const hit = rows.find(p => (boot.projectId != null && p.id === boot.projectId) || (boot.projectCode && p.code === boot.projectCode));
+        if (hit) {
+          const cid = (boot.cutoffId != null && hit.cutoffs.some(x => x.id === boot.cutoffId))
+            ? boot.cutoffId
+            : (boot.versionLabel ? (hit.cutoffs.find(x => x.label === boot.versionLabel) || {}).id : null);
+          return this.projOpen(hit, cid).then(ok => {
+            if (ok && boot.tab && this.state.tab === 'projects') this.setState({ tab: boot.tab });
+            return ok;
+          });
+        }
+      }
       const r = resumeChoice(this.projApi.session(), rows, Date.now());
       if (demoSandbox && !linked) { if (r.mode === 'resume' || r.mode === 'ask') { this._demoResume = { project: r.project, cutoffId: r.cutoffId, seen: r.seen }; this.setState(s => ({ editRev: s.editRev + 1 })); } return; }
       if (r.mode === 'resume' || (r.mode === 'ask' && (sample || wantDemo || linked))) return this.projResume(r.project, r.cutoffId);
       if (r.mode === 'ask') this.setState({ resumeAsk: { project: r.project, cutoffId: r.cutoffId, seen: r.seen } });
     });
+    this._onStorage = (ev) => {
+      if (ev && ev.key === STORAGE_KEYS.projects && this.projLoad) this.projLoad().catch(() => {});
+    };
+    window.addEventListener('storage', this._onStorage);
     this._touch = () => { if (this.projApi && this.projApi.touchSession && (typeof document === 'undefined' || document.visibilityState === 'hidden')) this.projApi.touchSession(); };
     window.addEventListener('pagehide', this._touch); document.addEventListener('visibilitychange', this._touch);
     // UI-002: a link with #tab=...&sc=... reopens the same view. After the session reopen, not beside it: two concurrent opens of one
@@ -210,7 +234,7 @@ export default class App extends React.Component {
     });
     window.addEventListener('keydown', this.onProjEsc);
   }
-  componentWillUnmount() { setContextSource(null); if (this._unLoc) this._unLoc(); if (this._unCalc) this._unCalc(); this.viewUrlStop(); clearInterval(this._playH); this.stopLoop(); window.removeEventListener('keydown', this.onProjEsc); if (this._touch) { window.removeEventListener('pagehide', this._touch); document.removeEventListener('visibilitychange', this._touch); } }
+  componentWillUnmount() { setContextSource(null); if (this._unLoc) this._unLoc(); if (this._unCalc) this._unCalc(); this.viewUrlStop(); clearInterval(this._playH); this.stopLoop(); window.removeEventListener('keydown', this.onProjEsc); if (this._onStorage) window.removeEventListener('storage', this._onStorage); if (this._touch) { window.removeEventListener('pagehide', this._touch); document.removeEventListener('visibilitychange', this._touch); } }
   /** Hosted: the organisation's model requests against its limit (T-12-02); a no-op elsewhere. */
   refreshAiUsage() {
     if (this.modelStore && this.modelStore.usage) this.modelStore.usage().then(aiUsage => this.setState(s => ({ agent: { ...s.agent, aiUsage } }))).catch(bestEffort('AI usage counter: no API in this build'));

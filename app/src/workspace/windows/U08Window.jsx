@@ -5,6 +5,7 @@
 import React, { useEffect, useMemo, useReducer, useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import { getDocTabs, tabLabel } from '../logic/docTabs.js';
+import { compareTargetForProject } from '../logic/compareVersion.js';
 import { compare, barBox, deltaText } from '../logic/sideBySide.js';
 import { sideDiff, bringActivities, bringResource, missingResources } from '../logic/versionBring.js';
 import { injectCss } from './injectCss.js';
@@ -37,10 +38,15 @@ export default function U08Window({ api, props }) {
   const [sel, setSel] = useState(null); // { pane: 'l' | 'r', id }
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
-  const options = tabs.list();
+  const actProj = app.projActive ? app.projActive() : null;
+  const projOpts = actProj && actProj.project && Array.isArray(actProj.project.cutoffs)
+    ? actProj.project.cutoffs.map(c => ({ pid: actProj.project.id, cid: c.id, code: actProj.project.code, name: actProj.project.name, label: c.label, date: c.cutoff_date || '', baseline: tabs.baselineOf(actProj.project.id) === c.id }))
+    : [];
+  const rawOpts = tabs.list();
+  const seenCid = new Set(projOpts.map(o => o.cid));
+  const options = [...projOpts, ...rawOpts.filter(o => !seenCid.has(o.cid))];
   const lc = left === '$cur' ? cur : left;
-  // the other side defaults to the pinned baseline of the project, else another open version of it
-  const rc = right || (lc != null ? (tabs.baselineOf((tabs.get(lc) || {}).pid, lc) || (options.find(t => t.cid !== lc && (tabs.get(lc) ? t.pid === tabs.get(lc).pid : true)) || {}).cid) : null) || null;
+  const rc = right || (lc != null ? (tabs.baselineOf((tabs.get(lc) || {}).pid, lc) || (actProj ? compareTargetForProject(actProj.project, lc, tabs.baselineOf(actProj.project.id, lc)) : null) || (options.find(t => t.cid !== lc) || {}).cid) : null) || null;
   useEffect(() => tabs.subscribe(bump), []);
   // opened again with other versions (a tab dropped on the workspace, the tab menu): follow the new props
   useEffect(() => { if (props && props.left != null) setLeft(props.left); if (props && props.right != null) setRight(props.right); }, [props && props.left, props && props.right]);

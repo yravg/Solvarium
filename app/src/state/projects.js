@@ -14,6 +14,7 @@ import { bestEffort } from '../util/safe.js';
 import { saveRefusal } from '../workspace/logic/editions.js';
 import { recordSpreadDays } from '../analysis/forensics/spread.js';
 import { validateProject, issueText } from '../engine/validate.js';
+import { getTabIsolationStore } from '../workspace/logic/tabIsolation.js';
 
 // 'yyyy-mm-dd' from an ISO date or date-time ('2025-02-03T08:00'), else null
 const isoDay = (v) => (/^\d{4}-\d{2}-\d{2}/.test(String(v || '')) ? String(v).slice(0, 10) : null);
@@ -63,6 +64,7 @@ export const projectActions = {
     return this.projOpen(p, cutoffId).then(ok => { if (ok) this.setState(st => (st.tab === 'projects' ? { tab: 'dash' } : null)); return ok; });
   },
   async projOpen(p, cutoffId) {
+    const prevCustom = this._custom;
     try {
       const cutoff = p.cutoffs.find(c => c.id === cutoffId) || latestCutoff(p);
       if (!cutoff) throw new Error(p.code + ' has no version');
@@ -87,9 +89,10 @@ export const projectActions = {
       const found = this.project && validateProject(this.project, { cpm: this.baseline }); // D2: a saved version with invalid values opens, and says so
       if (found && !found.ok && this.toastUndo) this.toastUndo('Opened with problems: ' + issueText(found.errors, 3, found.nErrors), 12000);
       this.projApi.setSession(p.id, cutoff.id);
+      getTabIsolationStore().setActiveProject({ projectId: p.id, projectCode: p.code, cutoffId: cutoff.id, versionLabel: cutoff.label });
       if (this.histCheckRecovery) this.histCheckRecovery(); // crash recovery offer for this version (state/history.js, F05)
       return true;
-    } catch (err) { this.projErr(err); return false; }
+    } catch (err) { this._custom = prevCustom; this.projErr(err); return false; }
   },
   // Open and leave the Projects home for the schedule views.
   // Unsaved edits of the open version raise the Save / Discard / Cancel prompt first (F02, state/wsWindows.js wsGuard); a cancel resolves false.
@@ -208,7 +211,7 @@ export const projectActions = {
       // WF-T04: the first version is dated by the file's data date (not today), so a later file attached as Update 2 sorts after it
       const title = (project.wbsRootName && project.wbsRootName.trim()) || (project.name && project.name !== name ? project.name : base);
       const p = await this.projApi.createProject({ project, code: base, name: title, industry: kind + ' import', startDate: day0, schedmateId: newSchedmateId(), ...(dd ? { cutoff_date: dd } : {}) });
-      if (this._custom === c) { c.proj = { id: p.id, cutoffId: p.cutoffs[0].id, code: p.code, label: p.cutoffs[0].label }; this.projApi.setSession(p.id, p.cutoffs[0].id); if (this.agentSessionRetag) this.agentSessionRetag('custom'); }
+      if (this._custom === c) { c.proj = { id: p.id, cutoffId: p.cutoffs[0].id, code: p.code, label: p.cutoffs[0].label }; this.projApi.setSession(p.id, p.cutoffs[0].id); getTabIsolationStore().setActiveProject({ projectId: p.id, projectCode: p.code, cutoffId: p.cutoffs[0].id, versionLabel: p.cutoffs[0].label }); if (this.agentSessionRetag) this.agentSessionRetag('custom'); }
       this.projKeepP6Model(p.cutoffs[0].id, c, project, p.cutoffs[0].label);
       logAudit('save', { project: p.code, version: p.cutoffs[0].label, subject: name, message: 'new project from ' + kind + ' import', kind, activities: project.activities.length });
       this.projUiSet({ new: false });
@@ -238,7 +241,7 @@ export const projectActions = {
       const v = await this.projApi.saveVersion(cid, { project, startDate: day0, ...(free ? { cutoff_date: dd } : {}) });
       this.projKeepP6Model(v.id, c, project, v.label);
       const p = (await this.projLoad()).find(r => r.id === v.project_id);
-      if (c && this._custom === c && p) { const was = this.agentSessionRetag ? this.agentProjectTag().project : ''; c.proj = { id: p.id, cutoffId: v.id, code: p.code, label: v.label }; this.projApi.setSession(p.id, v.id); if (was === 'custom') this.agentSessionRetag('custom'); }
+      if (c && this._custom === c && p) { const was = this.agentSessionRetag ? this.agentProjectTag().project : ''; c.proj = { id: p.id, cutoffId: v.id, code: p.code, label: v.label }; this.projApi.setSession(p.id, v.id); getTabIsolationStore().setActiveProject({ projectId: p.id, projectCode: p.code, cutoffId: v.id, versionLabel: v.label }); if (was === 'custom') this.agentSessionRetag('custom'); }
       if (p) { this.pushUpdate('version', 'Saved ' + p.code + ' · ' + v.label, 'imported · ' + v.activity_count + ' activities'); logAudit('save', { project: p.code, version: v.label, subject: c && c.name, message: 'imported as ' + v.label, activities: v.activity_count }); }
       return v;
     } catch (err) { this.projErr(err); return null; }
@@ -326,6 +329,7 @@ export const projectActions = {
         this._custom.project = (await this.projApi.loadVersion(c.id)).project;
         Object.assign(this._custom.proj, { cutoffId: c.id, label: c.label });
         this.projApi.setSession(a.project.id, c.id);
+        getTabIsolationStore().setActiveProject({ projectId: a.project.id, projectCode: a.project.code, cutoffId: c.id, versionLabel: c.label });
         this.pushUpdate('version', 'Saved ' + a.project.code + ' · ' + c.label, 'data date ' + c.cutoff_date + ' · ' + c.activity_count + ' activities');
       }
       await this.projLoad();
