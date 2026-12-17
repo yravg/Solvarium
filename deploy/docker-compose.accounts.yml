@@ -35,6 +35,8 @@ services:
       # caddy is the only client; the limiter counts the visitor's address from X-Forwarded-For, not caddy's
       SCHEDMATE_TRUST_PROXY: "1"
       SCHEDMATE_ADMIN_EMAILS: ${SCHEDMATE_ADMIN_EMAILS:-}
+      SCHEDMATE_PRIVILEGED_EMAILS: ${SCHEDMATE_PRIVILEGED_EMAILS:-}
+      SCHEDMATE_PLAN_PREVIEW_EMAILS: ${SCHEDMATE_PLAN_PREVIEW_EMAILS:-}
       # invite (default, internal use): new accounts only for an invited e-mail or an admin above; open = public sign-up (trial)
       SCHEDMATE_SIGNUP: ${SCHEDMATE_SIGNUP:-invite}
       SCHEDMATE_OPERATORS: ${SCHEDMATE_OPERATORS:-}
