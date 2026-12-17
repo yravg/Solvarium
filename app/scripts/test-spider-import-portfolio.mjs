@@ -74,8 +74,9 @@ check(SPIDER_IMPORT_MAP.areasStatistics.status === 'parked' && SPIDER_IMPORT_MAP
 
 console.log('\n— shipped Spider demo (real columns, counts only) —');
 {
-  const f = join(fileURLToPath(new URL('../public/uploads/spider-demo', import.meta.url)), '1km_road_1.json');
-  if (existsSync(f)) {
+  const { officialDemoFile } = await import('./fixtures.mjs');
+  const f = officialDemoFile('spider/1km_road_json/1km_road_1.json');
+  if (f && existsSync(f)) {
     const { project: P } = SP.spiderToProject(readFileSync(f, 'utf8')), org = P.ext && P.ext.F74 && P.ext.F74.org;
     check(org && org.users.length === 1 && org.users[0].role === 'admin' && org.users[0].openPortfolio === true && org.users[0].notify === false, 'demo: its one user is the Admin, flags read');
     check(org.areas.length === 1 && org.areas[0].conds.length === 2 && org.rights.length === 1, 'demo: one area with two conditions, one access right');

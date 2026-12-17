@@ -16,7 +16,7 @@ const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); 
 const memStore = () => { const m = {}; return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; }, key: i => Object.keys(m)[i] ?? null, get length() { return Object.keys(m).length; }, dump: () => JSON.stringify(Object.keys(m).sort().map(k => [k, m[k]])) }; };
 globalThis.localStorage = memStore();
 const pack = (key) => new Uint8Array(readFileSync(new URL('../public/extensions/' + key + '.solx', import.meta.url)));
-const road = () => spiderToProject(readFileSync(new URL('../public/uploads/spider-demo/1km_road_5.json', import.meta.url), 'utf8')).project;
+const road = () => spiderToProject(readFileSync(new URL('../public/uploads/solvarium-demo/corridor_5.json', import.meta.url), 'utf8')).project;
 
 // ---------- the consent model ----------
 {

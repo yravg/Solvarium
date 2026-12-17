@@ -201,9 +201,9 @@ ok(bd.ok && bd.value.eventId === 'EV-01' && bd.value.text.includes('Completion m
 checkCited(bd.value.text, 'buildDraft eot-letter');
 
 console.log('any open schedule: public samples');
-const road = [1, 2, 3, 4, 5].map(v => { const { project } = spiderToProject(readFileSync(new URL(`../public/uploads/spider-demo/1km_road_${v}.json`, import.meta.url), 'utf8')); return { label: 'v' + v, project, startDate: project.startDate }; });
-const sampled = [['1 km road v1..v5', road], ['1 km road v5 alone', [road[4]]]];
-const dir = new URL('../public/uploads/demo-files/p6-24.12/', import.meta.url);
+const road = [1, 2, 3, 4, 5].map(v => { const { project } = spiderToProject(readFileSync(new URL(`../public/uploads/solvarium-demo/corridor_${v}.json`, import.meta.url), 'utf8')); return { label: 'v' + v, project, startDate: project.startDate }; });
+const sampled = [['Solvarium bridge v1..v5', road], ['Solvarium bridge v5 alone', [road[4]]]];
+const dir = new URL('../public/uploads/demo-files/solvarium-p6/', import.meta.url);
 for (const f of readdirSync(dir).filter(x => x.endsWith('.xer')).sort().slice(0, 3)) {
   const r = xerToProject(readFileSync(new URL(f, dir), 'utf8'));
   sampled.push(['P6 demo ' + f, [{ label: f, project: r.project, startDate: r.startDate || r.project.startDate }]]);

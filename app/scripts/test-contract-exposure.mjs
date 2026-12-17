@@ -23,7 +23,7 @@ eq('period: activity missing in a version = no forecast, not zero', exposureByPe
 
 // ---- real engine path (default finishOf + forecastOf) on the public 1 km road demo, 5 versions: the last-finishing activity priced as an activity
 // equals the whole-works milestone in every period, and the live forecast of both is the same date.
-const vs = [1, 2, 3, 4, 5].map((v) => { const { project } = spiderToProject(fs.readFileSync(new URL(`../public/uploads/spider-demo/1km_road_${v}.json`, import.meta.url), 'utf8')); return { label: 'v' + v, project, startDate: project.startDate }; });
+const vs = [1, 2, 3, 4, 5].map((v) => { const { project } = spiderToProject(fs.readFileSync(new URL(`../public/uploads/solvarium-demo/corridor_${v}.json`, import.meta.url), 'utf8')); return { label: 'v' + v, project, startDate: project.startDate }; });
 const lastId = finishActivity(prep(vs[4])), due = '2020-01-01';
 const mk = (o) => ({ id: o.id, name: o.id, due, rate: 100, unit: 'day', cap: null, start: 0, status: 'referenced', ...o });
 const real = exposureByPeriod(vs, [mk({ id: 'WH', whole: true }), mk({ id: 'ACT', activityId: lastId })]);

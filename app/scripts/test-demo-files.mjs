@@ -11,8 +11,8 @@ let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 const DIR = fileURLToPath(new URL('../public/uploads/demo-files/', import.meta.url));
 
-ok(DEMO_FOLDERS.map(f => f.name).join('|') === 'Primavera P6 24.12|Primavera P6 25.12|Spider Project', 'three folders, in order');
-ok(demoFileUrl('p6-25.12', 'a b.xer') === '/uploads/demo-files/p6-25.12/a%20b.xer', 'file names are URL-encoded');
+ok(DEMO_FOLDERS.map(f => f.id).join('|') === 'solvarium-p6', 'clean-room demo folder present');
+ok(demoFileUrl('solvarium-p6', 'a b.xer') === '/uploads/demo-files/solvarium-p6/a%20b.xer', 'file names are URL-encoded');
 for (const folder of DEMO_FOLDERS) {
   const onDisk = readdirSync(join(DIR, folder.id)).sort();
   ok(JSON.stringify(onDisk) === JSON.stringify(folder.files.map(f => f[0]).sort()), folder.name + ': list equals the folder (' + onDisk.length + ' files)');

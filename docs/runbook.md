@@ -6,8 +6,8 @@ Deeper detail: `docs/ops/DEPLOY.md` (VPS), `docs/ops/restore.md` (database), `CL
 
 ## 1. Get the code and run it
 
-1. Install Node.js 24 (the CI workflows use 24) and git. Ask the owner for access to the private repo `yravg/yravgSolvarium`.
-2. `git clone https://github.com/yravg/yravgSolvarium.git`, then `cd` into it.
+1. Install Node.js 24 (the CI workflows use 24) and git. Ask the owner for access to the private repo `yravg/Solvarium`.
+2. `git clone https://github.com/yravg/Solvarium.git`, then `cd` into it.
 3. Once per clone: `bash tools/install-hooks.sh`. It installs the commit-msg hook that refuses client names and codes. Never use `--no-verify`.
 4. `cd app` and `npm ci`. On this owner's Windows machine the `npm` shim is broken: run the script with node instead
    (`node scripts/<file>.mjs`, the command is in `app/package.json`).

@@ -21,7 +21,7 @@ import { spiderToProject } from '../src/io/spider.js';
 import { nodeSkillWorker } from './lib-skill-worker.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ROAD = path.join(HERE, '..', 'public', 'uploads', 'spider-demo', '1km_road_5.json');
+const ROAD = path.join(HERE, '..', 'public', 'uploads', 'solvarium-demo', 'corridor_5.json');
 
 export function loadExtension(p) {
   try {

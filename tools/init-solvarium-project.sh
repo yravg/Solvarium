@@ -80,7 +80,7 @@ cat > "$TARGET/README.md" <<'EOF'
 **PRIVATE REPOSITORY — DO NOT MAKE PUBLIC.**
 
 This repository holds real project schedules (`.xer`, `.sprj`, `.xlsx`, `.xml`, `.ifc`),
-live workspace snapshots, and non-demo project libraries for **Solvarium** (`yravg/yravgSolvarium`).
+live workspace snapshots, and non-demo project libraries for **Solvarium** (`yravg/Solvarium`).
 
 ## Access Policy
 
