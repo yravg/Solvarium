@@ -13,6 +13,7 @@ import {
   listAllSharedRows,
 } from '../../projects/sharedDicts.js';
 import { STORAGE_KEYS } from '../../ids.js';
+import { bestEffort } from '../../util/safe.js';
 import {
   ACCRUAL_TYPES,
   RATE_SOURCES,
@@ -81,7 +82,7 @@ export default function F213Window({ api, props }) {
     const store = api.app && api.app.store;
     if (!store || !store.sharedDicts) return;
     let alive = true;
-    store.sharedDicts().then((d) => { if (alive) setSharedRaw(normalizeSharedDicts(d)); }).catch(() => {});
+    store.sharedDicts().then((d) => { if (alive) setSharedRaw(normalizeSharedDicts(d)); }).catch(bestEffort('load shared dicts'));
     return () => { alive = false; };
   }, [api.app]);
 
@@ -107,9 +108,9 @@ export default function F213Window({ api, props }) {
   const persistShared = (next, msg) => {
     const clean = withFreshUsage(next, workspaceProjects);
     setSharedRaw(clean);
-    try { localStorage.setItem(sharedStorageKey, JSON.stringify(clean)); } catch { /* ignore */ }
+    try { localStorage.setItem(sharedStorageKey, JSON.stringify(clean)); } catch (e) { bestEffort('cache shared dicts')(e); }
     const store = api.app && api.app.store;
-    if (store && store.saveSharedDicts) store.saveSharedDicts(clean).catch(() => {});
+    if (store && store.saveSharedDicts) store.saveSharedDicts(clean).catch(bestEffort('save shared dicts'));
     if (msg) setBanner(msg);
   };
 

@@ -244,7 +244,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
     if (snap.error) delete all[row.id]; else all[row.id] = { sig, snap };
     return snap;
   };
-  const writePf = (all) => { try { st.setItem(PF, JSON.stringify(all)); } catch { /* storage full: the cache is only a speed-up */ } };
+  const writePf = (all) => { try { st.setItem(PF, JSON.stringify(all)); } catch (e) { bestEffort('portfolio cache write')(e); } };
   const snapshotOf = (row, sim) => {
     try {
       const versions = []; let err = null;
@@ -407,7 +407,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
         copyRecs(src.id, c.id, true);
         write(db);
       } catch (e) { // storage full (or blocked): roll back every key this version wrote; the index was never written
-        try { st.removeItem(pkey(c.id)); st.removeItem(rkey(c.id)); } catch { /* nothing more to undo */ }
+        try { st.removeItem(pkey(c.id)); st.removeItem(rkey(c.id)); } catch (e) { bestEffort('rollback storage keys')(e); }
         fail('Storage is full: ' + c.label + ' was not written and ' + src.label + ' is unchanged. Delete old versions or export a project, then try again. (' + (e && e.name || 'error') + ')');
       }
       await settle();
@@ -560,7 +560,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
     sharedDictsKey() { return KEY + '.shared_dicts'; },
     async sharedDicts() {
       if (remoteOn()) {
-        try { return normalizeSharedDicts(await remoteCall('GET', '/shared-dicts')); } catch { /* fallback local */ }
+        try { return normalizeSharedDicts(await remoteCall('GET', '/shared-dicts')); } catch (e) { bestEffort('remote shared dicts get')(e); }
       }
       try { return normalizeSharedDicts(JSON.parse(st.getItem(KEY + '.shared_dicts') || 'null')); } catch { return normalizeSharedDicts(null); }
     },
@@ -568,7 +568,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       const clean = normalizeSharedDicts(next);
       st.setItem(KEY + '.shared_dicts', JSON.stringify(clean));
       if (remoteOn()) {
-        try { return normalizeSharedDicts(await remoteCall('PUT', '/shared-dicts', clean)); } catch { /* local persisted */ }
+        try { return normalizeSharedDicts(await remoteCall('PUT', '/shared-dicts', clean)); } catch (e) { bestEffort('remote shared dicts put')(e); }
       }
       return clean;
     },
@@ -593,7 +593,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
     async epsState(projects = null) {
       const list = projects || read().projects.filter(p => p.kind !== 'catalog');
       if (remoteOn()) {
-        try { return normalizeEpsState(await remoteCall('GET', '/eps'), list); } catch { /* fallback local */ }
+        try { return normalizeEpsState(await remoteCall('GET', '/eps'), list); } catch (e) { bestEffort('remote eps get')(e); }
       }
       try { return normalizeEpsState(JSON.parse(st.getItem(KEY + '.eps') || 'null'), list); } catch { return normalizeEpsState(null, list); }
     },
@@ -602,7 +602,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       const clean = normalizeEpsState(next, list);
       st.setItem(KEY + '.eps', JSON.stringify(clean));
       if (remoteOn()) {
-        try { return normalizeEpsState(await remoteCall('PUT', '/eps', { ...clean, force }), list); } catch { /* local persisted */ }
+        try { return normalizeEpsState(await remoteCall('PUT', '/eps', { ...clean, force }), list); } catch (e) { bestEffort('remote eps put')(e); }
       }
       return clean;
     },

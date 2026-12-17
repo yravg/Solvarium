@@ -1,6 +1,6 @@
 {
   "app": "solvarium",
-  "bridgeVersion": "1.7.0",
+  "bridgeVersion": "1.8.0",
   "plugins": [
     {
       "id": "cpa.fragnet",

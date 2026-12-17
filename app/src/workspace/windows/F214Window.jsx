@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useAppRev } from './c08kit.jsx';
 import { Chip, Btn, Sec, Kpi, Tabs, Callout } from './c07kit.jsx';
 import { STORAGE_KEYS } from '../../ids.js';
+import { bestEffort } from '../../util/safe.js';
 import {
   EXTERNAL_LINK_TYPES,
   normalizeEpsState,
@@ -116,7 +117,7 @@ export default function F214Window({ api, props }) {
     const store = api.app && api.app.store;
     if (!store || !store.epsState) return;
     let alive = true;
-    store.epsState(projectList).then((s) => { if (alive) setEpsState(normalizeEpsState(s, projectList)); }).catch(() => {});
+    store.epsState(projectList).then((s) => { if (alive) setEpsState(normalizeEpsState(s, projectList)); }).catch(bestEffort('load eps state'));
     return () => { alive = false; };
   }, [api.app]);
 
@@ -139,9 +140,9 @@ export default function F214Window({ api, props }) {
     const clean = normalizeEpsState(next, projectList);
     setEpsState(clean);
     setGuardError('');
-    try { localStorage.setItem(epsStorageKey, JSON.stringify(clean)); } catch { /* ignore */ }
+    try { localStorage.setItem(epsStorageKey, JSON.stringify(clean)); } catch (e) { bestEffort('cache eps state')(e); }
     const store = api.app && api.app.store;
-    if (store && store.saveEpsState) store.saveEpsState(clean).catch(() => {});
+    if (store && store.saveEpsState) store.saveEpsState(clean).catch(bestEffort('save eps state'));
     if (msg) setBanner(msg);
   };
 

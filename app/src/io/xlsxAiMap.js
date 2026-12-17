@@ -5,6 +5,7 @@ import { strFromU8 } from 'fflate';
 import { safeUnzip } from './safeZip.js';
 import { toU8, listSheets, parseSharedStrings, parseSheet, sheetCandidates } from './xlsxGantt.js';
 import { applyTemplate, headerFingerprint, normHeader, BUILTIN_TEMPLATES } from './xlsxTemplates.js';
+import { bestEffort } from '../util/safe.js';
 
 const FIELDS = ['id', 'name', 'duration', 'start', 'finish', 'float', 'progress'];
 export const AI_SYSTEM = `You map a schedule spreadsheet's columns for an importer. Reply with ONE JSON object only, no prose:
@@ -61,14 +62,14 @@ export async function aiMapWorkbook(input, chat, opts = {}) {
 // ── learned template store: browser-local + committed files (app/templates/import/*.json) ──
 const LS = 'airl.import.templates.v1';
 export function loadLearned(storage = globalThis.localStorage, shipped = []) {
-  let local = []; try { local = JSON.parse(storage?.getItem(LS) || '[]'); } catch { /* corrupt store */ }
+  let local = []; try { local = JSON.parse(storage?.getItem(LS) || '[]'); } catch (e) { bestEffort('read learned templates')(e); }
   const seen = new Set(BUILTIN_TEMPLATES.map(t => t.id)); // a learned template can never shadow a built-in
   return [...local, ...shipped].filter(t => t && t.columns && !seen.has(t.id) && seen.add(t.id));
 }
 export function saveLearned(template, meta, storage = globalThis.localStorage) {
   const rec = { ...template, learned: { at: new Date().toISOString().slice(0, 10), file: meta.file || '', model: meta.model || '', rows: meta.rows || 0 } };
   const cur = loadLearned(storage).filter(t => t.id !== rec.id);
-  try { storage?.setItem(LS, JSON.stringify([rec, ...cur])); } catch { /* quota / private mode */ }
+  try { storage?.setItem(LS, JSON.stringify([rec, ...cur])); } catch (e) { bestEffort('save learned templates')(e); }
   return rec;
 }
 export const exportLearned = (storage = globalThis.localStorage) => JSON.stringify(loadLearned(storage), null, 2);

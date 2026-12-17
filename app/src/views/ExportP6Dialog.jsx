@@ -1,5 +1,6 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import { Select } from '../design/ui/index.jsx';
 import RoundTripCheck from './RoundTripCheck.jsx';
 
 // Export to P6 dialog (F03): .xer or P6 XML. The planner picks a saved version and a format, reads the fidelity report
@@ -43,17 +44,17 @@ export default function ExportP6Dialog({ versions, selected, format = 'xer', rep
         <b id="xer-export-title" style={{ fontSize: 14, color: '#171717' }}>{tr('export.p6_title')}</b>
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <span style={{ ...mono, fontSize: 9.5, letterSpacing: '.1em', textTransform: 'uppercase' }}>{tr('export.version')}</span>
-          <select data-testid="xer-export-version" value={selected ?? ''} onChange={e => onSelect && onSelect(+e.target.value)}>
+          <Select data-testid="xer-export-version" value={selected ?? ''} onChange={e => onSelect && onSelect(+e.target.value)}>
             {versions.map(v => <option key={v.id} value={v.id}>{v.label} · {v.dataDate}</option>)}
-          </select>
+          </Select>
         </label>
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <span style={{ ...mono, fontSize: 9.5, letterSpacing: '.1em', textTransform: 'uppercase' }}>{tr('export.format')}</span>
-          <select data-testid="xer-export-format" value={format} onChange={e => onFormat && onFormat(e.target.value)}>
+          <Select data-testid="xer-export-format" value={format} onChange={e => onFormat && onFormat(e.target.value)}>
             <option value="xer">{tr('export.format_xer')}</option>
             <option value="xml">{tr('export.format_xml')}</option>
             <option value="msp">{tr('export.format_msp')}</option>
-          </select>
+          </Select>
         </label>
         {!report ? <span data-testid="xer-export-loading">{tr('export.checking')}</span> : (
           <>

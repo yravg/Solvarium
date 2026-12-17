@@ -418,6 +418,7 @@ jobs:
       - run: npm run test:ws-w3
       - run: npm run test:ws-planlab
       - run: npm run test:benchmark
+      - run: npm run test:deploy-wasm-csp
       # float and the critical flag in working days on non-continuous calendars (P6 / Spider semantics)
       - run: npm run test:cpm-float-calendars
       - run: npm run test:p6-parity-gaps

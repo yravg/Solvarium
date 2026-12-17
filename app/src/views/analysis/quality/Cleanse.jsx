@@ -13,6 +13,7 @@ import { thresholdsOf, assureReadError, assureDemoBand } from './Quality.jsx';
 import { tr } from '../../../i18n/index.js';
 import { Input, Select } from '../../../design/ui';
 import { fileStem } from '../../../util/fileStem.js';
+import { bestEffort } from '../../../util/safe.js';
 
 // Assurance · Cleanse (Cleanse.dc.html, F19): rules → proposals → accept or reject per row → draft revision with a change log.
 // Proposal-only: the open project is never modified.
@@ -35,7 +36,7 @@ export default function Cleanse({ ctx }) {
   const [done, setDone] = useState(null); // the revision just written: offers the Export to P6 step
   const [, setGTick] = useState(0);
   const gains = useRef(new Map());
-  useEffect(() => { let live = true; if (!ctx.isDemo) readAccount({}).then(a => { if (live) setWho(identityOf(a)); }).catch(() => {}); return () => { live = false; }; }, [ctx.isDemo]);
+  useEffect(() => { let live = true; if (!ctx.isDemo) readAccount({}).then(a => { if (live) setWho(identityOf(a)); }).catch(bestEffort('read account identity')); return () => { live = false; }; }, [ctx.isDemo]);
   const off = new Set(bag.off || []);
   const opts = { lagWd: LAG_WD, hardAll: false, ...(bag.opts || {}) };
   const tweaks = bag.tweaks || {};

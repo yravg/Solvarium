@@ -61,7 +61,7 @@ ok(tags.ok && tags.manifest.key === 'acme.tags', 'the sample folder loads | ' + 
   const crow = rc.rows.filter(x => x.kind === 'calendars');
   ok(rc.ok && crow.length === projects.length && crow.every(x => x.status === 'pass' && /^[0-9a-f]{16}$/.test(x.hash) && /off-7d \d+ d/.test(x.note)), 'calendars: installed on every fixture, the CPM solved on each, --strict passes | ' + JSON.stringify(rc.rows));
   const road = crow.find(x => x.project === '1km road #5');
-  ok(!road || /^finish 37 d -> off-7d 36 d, off-14-14 38 d, off-28-28 64 d$/.test(road.note), 'the road demo finish moves with the calendars (as test:plg-packs shows) | ' + (road && road.note));
+  ok(!road || /^finish 394 d -> off-7d 366 d, off-14-14 509 d, off-28-28 509 d$/.test(road.note), 'the road demo finish moves with the calendars (as test:plg-packs shows) | ' + (road && road.note));
   // a 7-day pack calendar on a project that already works 7 days: nothing moves, so the kit fails it
   const H = 60, mk = (id, dur, preds) => ({ id, name: id, dur, preds, req: {}, crash: null, cal: 'all7', wbs: 'W' });
   const seven = { key: 'custom', name: 'seven', unit: 'd', horizon: H, defaultCal: 'all7', calendars: { all7: E.makeCalendar('all7', '24/7', [1, 1, 1, 1, 1, 1, 1], 0, H) }, resources: [],

@@ -1,3 +1,5 @@
+import { bestEffort } from '../util/safe.js';
+
 const clone = (v) => JSON.parse(JSON.stringify(v == null ? null : v));
 
 let lastRollback = null;
@@ -5,7 +7,7 @@ const listeners = new Set();
 
 function emit() {
   for (const fn of listeners) {
-    try { fn(lastRollback); } catch { /* ignore */ }
+    try { fn(lastRollback); } catch (e) { bestEffort('import rollback listener')(e); }
   }
 }
 

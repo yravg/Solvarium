@@ -26,12 +26,13 @@ import { applyP6Aliases } from './p6Alias.js';
 import { longestPath } from '../analysis/parity/timeCpm.js';
 import { checkDataDate, dataDateWarning } from '../analysis/progress/dataDate.js';
 import { deriveDemand } from './assignments.js';
+import { bestEffort } from '../util/safe.js';
 
 // ------------------------------------------------------------ encoding
 export function decodeXERBytes(bytes, encoding) {
   const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   if (encoding) return new TextDecoder(encoding).decode(u8);
-  try { return new TextDecoder('utf-8', { fatal: true }).decode(u8); } catch (_) { /* not utf-8 */ }
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(u8); } catch (e) { bestEffort('xer utf-8 probe')(e); }
   const dec = (enc) => { try { return new TextDecoder(enc).decode(u8); } catch (_) { return null; } };
   const c1252 = dec('windows-1252'), c1251 = dec('windows-1251'), gb = dec('gb18030');
   const bad = (s) => (s.match(/[\uFFFD\u0080-\u009F]/g) || []).length;
