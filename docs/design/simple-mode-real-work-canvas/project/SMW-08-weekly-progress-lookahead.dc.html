@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SMW-08 Guided Weekly Site Progress Update &amp; Field Look-Ahead</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+/* Solvarium B1 + Simple Workbench + Classic P6 semantic tokens (WCAG AA/AAA verified, 0 raw hex outside :root) */
+:root{
+  --ground:#E8EAEE;--panel:#F8F9FA;--card:#F4F5F7;--card-2:#E9ECEF;--track:#E5E7EB;
+  --line:#DDE1E8;--line-2:#C8CED8;--surface:#FFFFFF;
+  --accent:#0A7473;--accent-2:#085F5E;--accent-soft:rgba(10,116,115,.10);--on-accent:#FFFFFF;--accent-ink:#075E5D;
+  --text:#171717;--text-2:#374151;--muted:#4B5563;--dim:#595959;
+  --navy:#1B2A4A;--navy-2:#283E6B;--yellow:#FFC91B;--amber:#9A5B00;
+  --ok:#166534;--ok-soft:#ECF8F0;--ok-line:#BBE3C8;
+  --warn:#7A4900;--warn-soft:#FDF6E3;--warn-line:#E8C97A;
+  --bad:#B91C1C;--bad-soft:#FDECEC;--bad-line:#F5C2C2;
+  --spot-bg:rgba(255,201,27,.22);
+  --shadow-pill:0 1px 2px rgba(23,27,38,.14);
+  --shadow-win:0 24px 56px -28px rgba(23,27,38,.36);
+  --shadow-note:0 8px 20px -8px rgba(23,27,38,.45);
+  --font-sans:'Inter','Segoe UI',system-ui,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --radius-s:4px;--radius-m:6px;--radius-l:8px;--radius-xl:12px;
+
+  /* Classic Primavera P6 semantic tokens reused inside Simple Gantt */
+  --p6c-cell-bg:#FFFFFF;--p6c-cell-ink:#171717;--p6c-grid-line:#C8CED8;
+  --p6c-hdr-bg:#E2E7EF;--p6c-hdr-ink:#172033;--p6c-hdr-hi:#FFFFFF;--p6c-hdr-lo:#9AA5B4;
+  --p6c-sel-bg:#D2E4F8;--p6c-sel-ink:#0F2342;--p6c-sel-ring:#1D5BB8;
+  --p6c-wbs-l0-bg:#1B3B6F;--p6c-wbs-l0-ink:#FFFFFF;
+  --p6c-wbs-l1-bg:#2E5B88;--p6c-wbs-l1-ink:#FFFFFF;
+  --p6c-wbs-l2-bg:#D6EEF8;--p6c-wbs-l2-ink:#0F2942;
+  --p6c-bar-rem:#167A35;--p6c-bar-crit:#C81E1E;--p6c-bar-act:#1D4E89;
+  --p6c-bar-bl-fill:#EAB308;--p6c-bar-bl-edge:#8A6500;
+  --p6c-bar-wbs:#171717;--p6c-milestone:#171717;
+  --p6c-weekend:#EEF1F5;--p6c-dd-line:#1D5BB8;
+  --p6c-row-h:24px;
+}
+body{margin:0;background:var(--ground)}
+*{box-sizing:border-box}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:default}
+
+.board{width:1600px;max-width:100%;padding:40px 44px 48px;background:var(--ground);font-family:var(--font-sans);color:var(--text);font-size:13px;line-height:1.45;display:flex;flex-direction:column;gap:24px;overflow:hidden}
+.hd{display:flex;flex-direction:column;gap:8px}
+.hdt{display:flex;align-items:flex-start;justify-content:space-between;gap:24px}
+.ey{display:flex;align-items:center;gap:10px;font-family:var(--font-mono);font-size:12px;font-weight:600;letter-spacing:.08em;color:var(--muted)}
+.tier{font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.08em;padding:4px 9px;border-radius:99px;background:var(--navy);color:var(--on-accent)}
+.tier.w1{background:var(--navy);color:var(--on-accent)}
+.tier.w2{background:var(--accent);color:var(--on-accent)}
+.tier.w3{background:var(--navy-2);color:var(--on-accent)}
+.ttl{margin:0;font-size:32px;line-height:38px;font-weight:600;letter-spacing:-.6px;color:var(--text)}
+.ext{font-size:13.5px;color:var(--muted)}.ext b{color:var(--text);font-weight:600}
+
+.vw{display:inline-flex;padding:3px;border-radius:var(--radius-l);background:var(--card-2);border:1px solid var(--line-2);gap:3px;flex:none}
+.vw button{height:30px;padding:0 12px;border:0;border-radius:var(--radius-m);background:transparent;font-size:12.5px;font-weight:500;color:var(--muted)}
+.vw button[aria-pressed="true"]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--shadow-pill)}
+
+.rw{display:flex;gap:28px;align-items:flex-start}
+.win{flex:1;min-width:0;background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius-xl);box-shadow:var(--shadow-win);overflow:hidden;position:relative;display:flex;flex-direction:column}
+.aside{width:388px;flex:none;display:flex;flex-direction:column;gap:14px}
+
+/* Real captured Simple Mode chrome */
+.ch-top{width:100%;height:34px;object-fit:cover;object-position:left top;display:block;border-bottom:1px solid var(--line)}
+.ch-status{width:100%;height:22px;object-fit:cover;object-position:left bottom;display:block;border-top:1px solid var(--line)}
+.ch-body{display:flex;flex-direction:column;background:var(--panel);min-height:660px;overflow:hidden}
+.before-wrap{width:100%;background:var(--surface);display:flex;flex-direction:column}
+.before-shot{width:100%;height:auto;display:block}
+.before-cap{padding:10px 14px;background:var(--card);border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+
+/* Simple Workbench Top Bar + Health Strip + Split Shell */
+.smw-top{display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.smw-logo{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13px;color:var(--text)}
+.smw-logo-tile{width:22px;height:22px;border-radius:var(--radius-s);background:var(--accent);color:var(--on-accent);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}
+.smw-health{display:flex;align-items:center;gap:10px;padding:5px 12px;background:var(--card);border-bottom:1px solid var(--line);font-size:12px;color:var(--text-2);flex-wrap:wrap}
+.smw-health b{color:var(--text);font-family:var(--font-mono)}
+.smw-shell{display:flex;flex:1;min-height:560px;background:var(--surface);overflow:hidden}
+.smw-chat{width:292px;flex:none;background:var(--panel);border-right:1px solid var(--line-2);display:flex;flex-direction:column;overflow:hidden}
+.smw-chat.wide{width:348px}
+.smw-chat.collapsed{width:36px;align-items:center;padding:8px 0}
+.smw-chat-hd{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid var(--line);font-weight:600;font-size:12.5px;background:var(--surface)}
+.smw-chat-body{flex:1;padding:10px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.smw-chat-foot{padding:8px 10px;border-top:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;gap:6px}
+.smw-main{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--surface);overflow:hidden}
+.smw-tabs{display:flex;align-items:center;gap:2px;padding:6px 10px 0;background:var(--card);border-bottom:1px solid var(--line-2);overflow:hidden}
+.smw-tab{height:28px;padding:0 11px;border:1px solid transparent;border-bottom:0;border-radius:var(--radius-m) var(--radius-m) 0 0;background:transparent;color:var(--muted);font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.smw-tab.on{background:var(--surface);border-color:var(--line-2);color:var(--text);font-weight:600}
+.smw-tab-r{margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding-bottom:4px}
+
+.gt-tb{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.btn{height:26px;padding:0 9px;border:1px solid var(--line-2);border-radius:var(--radius-m);background:var(--surface);color:var(--text);font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.btn.pri{background:var(--accent);border-color:var(--accent-2);color:var(--on-accent);font-weight:600}
+.btn.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.warn{background:var(--warn-soft);border-color:var(--warn-line);color:var(--warn);font-weight:600}
+.btn.bad{background:var(--bad-soft);border-color:var(--bad-line);color:var(--bad);font-weight:600}
+.seg{display:inline-flex;padding:2px;background:var(--card-2);border:1px solid var(--line-2);border-radius:var(--radius-m);gap:2px}
+.seg .sb{height:22px;padding:0 8px;border:0;border-radius:var(--radius-s);background:transparent;color:var(--muted);font-size:12px;font-weight:500}
+.seg .sb.on{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--shadow-pill)}
+.pill{display:inline-flex;align-items:center;padding:2px 7px;border-radius:99px;font-family:var(--font-mono);font-size:12px;font-weight:600;white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok);border:1px solid var(--ok-line)}
+.pill.warn{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn-line)}
+.pill.bad{background:var(--bad-soft);color:var(--bad);border:1px solid var(--bad-line)}
+.pill.acc{background:var(--accent-soft);color:var(--accent-ink);border:1px solid var(--line-2)}
+.pill.navy{background:var(--navy);color:var(--on-accent)}
+
+/* Popover / Card / Grid surfaces */
+.pop-panel{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius-l);padding:10px 12px;box-shadow:var(--shadow-pill);display:flex;flex-direction:column;gap:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.kpi-box{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-l);padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.kpi-box span{font-size:12px;color:var(--muted);font-weight:500}
+.kpi-box b{font-size:20px;line-height:24px;font-family:var(--font-mono);color:var(--text)}
+.kpi-box small{font-size:12px;color:var(--muted)}
+.drop-zone{border:2px dashed var(--accent);background:var(--accent-soft);border-radius:var(--radius-l);padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--accent-ink);font-weight:500}
+
+/* Classic P6 Table + Gantt mini-grid inside Simple Gantt */
+.p6c-split{display:flex;flex:1;min-height:330px;background:var(--p6c-cell-bg);border-bottom:1px solid var(--line-2);overflow:hidden}
+.p6c-tbl{width:460px;flex:none;display:flex;flex-direction:column;border-right:1px solid var(--line-2);overflow:hidden}
+.p6c-gantt{flex:1;min-width:0;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.p6c-thead{display:flex;height:32px;background:var(--p6c-hdr-bg);border-bottom:1px solid var(--p6c-hdr-lo);color:var(--p6c-hdr-ink);font-size:12px;font-weight:600;flex:none}
+.p6c-th{display:flex;align-items:center;padding:0 6px;border-right:1px solid var(--p6c-hdr-lo);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+.p6c-th.grow{flex:1;min-width:0}
+.p6c-row{display:flex;height:var(--p6c-row-h);border-bottom:1px solid var(--p6c-grid-line);background:var(--p6c-cell-bg);color:var(--p6c-cell-ink);font-size:12px;align-items:stretch;flex:none}
+.p6c-td{display:flex;align-items:center;padding:0 6px;border-right:1px solid var(--p6c-grid-line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;flex:none}
+.p6c-td.mono{font-family:var(--font-mono)}
+.p6c-td.num{justify-content:flex-end;font-family:var(--font-mono)}
+.p6c-td.grow{flex:1;min-width:0}
+.p6c-row.wbs-0{background:var(--p6c-wbs-l0-bg);color:var(--p6c-wbs-l0-ink);font-weight:700}
+.p6c-row.wbs-1{background:var(--p6c-wbs-l1-bg);color:var(--p6c-wbs-l1-ink);font-weight:700}
+.p6c-row.sel{background:var(--p6c-sel-bg);color:var(--p6c-sel-ink);font-weight:600}
+.p6c-row.sel .editing{background:var(--surface);outline:2px solid var(--p6c-sel-ring);outline-offset:-2px;color:var(--text)}
+.g-track{position:relative;flex:1;height:var(--p6c-row-h);border-bottom:1px solid var(--p6c-grid-line);background:var(--surface)}
+.g-bar{position:absolute;top:5px;height:10px;border-radius:2px;background:var(--p6c-bar-rem)}
+.g-bar.crit{background:var(--p6c-bar-crit)}
+.g-bar-act{position:absolute;top:0;left:0;height:10px;background:var(--p6c-bar-act);border-radius:2px 0 0 2px}
+.g-bar-bl{position:absolute;top:16px;height:4px;background:var(--p6c-bar-bl-fill);border:1px solid var(--p6c-bar-bl-edge);border-radius:1px}
+.g-wbs{position:absolute;top:8px;height:5px;background:var(--p6c-bar-wbs)}
+.g-mile{position:absolute;top:7px;width:10px;height:10px;background:var(--p6c-milestone);transform:rotate(45deg)}
+.g-dd{position:absolute;top:0;bottom:0;left:24%;width:2px;background:var(--p6c-dd-line);pointer-events:none}
+
+/* Histogram & Proposal Cards */
+.hist{display:flex;align-items:flex-end;gap:8px;height:130px;padding:12px 10px 8px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-m);position:relative}
+.hist-limit{position:absolute;left:0;right:0;bottom:74px;border-top:2px dashed var(--bad);font-size:12px;color:var(--bad);text-align:right;padding-right:6px;font-family:var(--font-mono);font-weight:600}
+.hist-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.hist-bar{width:100%;max-width:34px;border-radius:3px 3px 0 0;background:var(--accent)}
+.hist-bar.over{background:var(--bad)}
+.hist-lbl{font-size:12px;font-family:var(--font-mono);color:var(--muted)}
+.chat-msg{padding:8px 10px;border-radius:var(--radius-m);font-size:12px;line-height:1.4;border:1px solid var(--line);background:var(--surface);color:var(--text)}
+.chat-msg.user{background:var(--accent-soft);border-color:var(--line-2);color:var(--text);align-self:flex-end}
+.prop-card{background:var(--surface);border:1px solid var(--accent);border-radius:var(--radius-m);padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.pb-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pb-chip{padding:6px 8px;border:1px solid var(--line-2);border-radius:var(--radius-m);background:var(--surface);text-align:left;font-size:12px;font-weight:600;color:var(--text);display:flex;flex-direction:column;gap:2px}
+.pb-chip small{font-weight:400;color:var(--muted);font-size:12px}
+
+/* Spec-to-Canvas Markers, Notes & 5 Aside Cards */
+.new{position:relative;outline:2px solid var(--yellow);outline-offset:1px;border-radius:var(--radius-m)}
+.part{position:relative;outline:2px dashed var(--amber);outline-offset:1px;border-radius:var(--radius-m)}
+.newtag,.parttag{display:inline-flex;align-items:center;padding:1px 6px;border-radius:4px;font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.03em;vertical-align:middle;margin-right:6px;white-space:nowrap}
+.newtag{background:var(--yellow);color:var(--text)}
+.parttag{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn-line)}
+.notes-bar{display:flex;gap:10px;padding:10px 14px;background:var(--card);border-top:1px solid var(--line);flex-wrap:wrap}
+.note{background:var(--navy);color:var(--on-accent);padding:8px 11px;border-radius:var(--radius-m);font-size:12px;line-height:1.4;box-shadow:var(--shadow-note);flex:1;min-width:260px}
+.note b{color:var(--yellow);font-weight:700}
+
+.card{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius-l);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.lbl{font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.must,.states{margin:0;padding-left:16px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--text-2)}
+.motion{display:flex;flex-direction:column;gap:6px;font-size:12px}
+.m{display:flex;justify-content:space-between;gap:10px;padding-bottom:5px;border-bottom:1px solid var(--line)}
+.m span:first-child{font-weight:600;color:var(--text);white-space:nowrap}
+.m span:last-child{color:var(--muted);text-align:right}
+.st{display:flex;flex-direction:column;gap:4px;padding:8px 0;border-bottom:1px solid var(--line)}
+.st:last-child{border-bottom:0;padding-bottom:0}
+.sti{display:flex;align-items:center;gap:6px}
+.sid{font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--navy);background:var(--card-2);padding:1px 6px;border-radius:4px}
+.src{font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+.stat{margin-left:auto;font-family:var(--font-mono);font-size:12px;font-weight:700;padding:1px 7px;border-radius:99px}
+.stat.built{background:var(--ok-soft);color:var(--ok)}
+.stat.partial{background:var(--warn-soft);color:var(--warn)}
+.stat.new{background:var(--yellow);color:var(--text)}
+.stt{font-size:12.5px;color:var(--text);font-weight:500}
+.gap,.tkt{font-size:12px;color:var(--text-2);background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-s);padding:6px 8px;display:flex;flex-direction:column;gap:3px}
+.gap b,.tkt b{color:var(--text)}
+.where{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--text-2)}
+.where b{color:var(--text)}
+
+/* Cover & Index boards */
+.cover-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.cover-grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.kpi{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius-l);padding:16px 18px;display:flex;flex-direction:column;gap:4px}
+.kpi span{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase}
+.kpi b{font-size:26px;line-height:30px;color:var(--text);font-weight:700}
+.kpi small{font-size:12px;color:var(--muted)}
+.tier-card{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius-l);padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.tier-card h2{margin:0;font-size:16px;font-weight:600}
+.tier-card h2 a{color:var(--accent-ink);text-decoration:none}
+.muted-desc{font-size:12.5px;color:var(--muted)}
+.legend-row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding-top:6px}
+.legend-box{padding:10px 12px;background:var(--panel)}
+.idx-tbl{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line-2);font-size:12px}
+.idx-tbl th{background:var(--card);color:var(--text);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line-2);font-family:var(--font-mono);font-size:12px}
+.idx-tbl td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.idx-tbl a{color:var(--accent-ink);font-weight:600;text-decoration:none}
+.sec-pad{padding:12px;display:flex;flex-direction:column;gap:10px}
+.box-p{padding:10px 12px;background:var(--panel);display:flex;flex-direction:column;gap:8px}
+.box-s{padding:10px 12px;background:var(--surface);display:flex;flex-direction:column;gap:8px}
+.box-w{padding:10px 12px;background:var(--warn-soft);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.box-b{padding:10px 12px;background:var(--bad-soft);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.row-sb{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.row-g{display:inline-flex;align-items:center;gap:6px}
+.txt-m{font-size:12px;color:var(--muted)}
+.txt-2{font-size:12px;color:var(--text-2)}
+.w-440{max-width:440px}
+.w-52{width:52px}
+.ml-auto{margin-left:auto}
+</style>
+</helmet>
+<div class="board" data-screen="S08">
+  <div class="hd">
+    <div class="hdt">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div class="ey"><span class="tier w2">PHASE 2 · WAVE B</span><span>SMW-08 · S08 · F218 · WEEKLY PROGRESS UPDATE · 2W/3W/6W LOOK-AHEAD</span></div>
+        <h1 class="ttl">Guided Weekly Site Progress Update &amp; Field Look-Ahead</h1>
+        <div class="ext"><b>Extends:</b> SimpleWorkbench.jsx, simplePlaybooks.js, simpleBrief.js &#160;·&#160; <b>Lives in:</b> app/src/views/simple/SimpleProgressTab.jsx + app/src/workspace/windows/F218Window.jsx</div>
+      </div>
+      <div class="vw" role="group" aria-label="View state"><button type="button" data-state="before" aria-pressed="{{is_before}}" onClick="{{go_before}}">Before</button><button type="button" data-state="after" aria-pressed="{{is_after}}" onClick="{{go_after}}">After · Weekly Update</button><button type="button" data-state="lookahead" aria-pressed="{{is_lookahead}}" onClick="{{go_lookahead}}">3W/6W Look-Ahead</button><button type="button" data-state="outofseq" aria-pressed="{{is_outofseq}}" onClick="{{go_outofseq}}">Out-of-Sequence Alert</button></div>
+    </div>
+  </div>
+  <div class="rw">
+    <div class="win">
+      <div style="display:{{disp_before}}" class="before-wrap"><img class="before-shot" src="./img/before-smw08-progress.png" alt="Before screenshot of S08" /><div class="before-cap"><b>Before (today's Solvarium Simple Mode @ 1600x900, commit ce4d25cad):</b> Today Simple Mode has no Data Date advance control and pb-prog blindly rolls % complete on a static date.</div></div>
+<div style="display:{{disp_after}}"><img class="ch-top" src="./img/chrome-top.png" alt="Solvarium Simple Mode top bar" />
+<div class="ch-body"><div class="smw-top">
+    <span class="smw-logo"><span class="smw-logo-tile">S</span>Solvarium</span>
+    <span class="pill acc">North Star Offshore EPCI & T&I · DD 15-Jun-26</span>
+    <span class="pill ok">WASM · Rust P6</span>
+    <span class="pill navy ml-auto">F218 · Weekly Site Progress Update</span>
+  </div>
+  <div class="smw-health">
+    <span>Finish <b>29-Dec-26</b> (+11d vs BL)</span>
+    <span>Critical <b>11</b>/48</span>
+    <span>Overloads <span class="pill bad">4</span></span>
+    <span>DCMA-14 <b>12/14</b></span>
+  </div>
+<div class="smw-shell">
+  <div class="smw-main">
+    <div class="smw-tabs">
+      <span class="smw-tab">Home</span>
+      <span class="smw-tab">Gantt</span>
+      <button type="button" class="smw-tab on" data-feature="SMW44" data-does="View Weekly Site Progress Update tab">Progress Update</button>
+      <span class="smw-tab">Reports</span>
+      <div class="smw-tab-r">
+        <button type="button" class="btn" data-feature="SMW50" data-does="Open Weekly Progress Update in Full Mode as permanent window F218">Open in Full (F218)</button>
+      </div>
+    </div>
+    <div class="gt-tb">
+      <span class="newtag" data-feature="SMW44">NEW · SMW44</span>
+      <span>Data Date: <b>15-Jun-26</b> → <b>22-Jun-26</b></span>
+      <button type="button" class="btn pri" data-feature="SMW44" data-does="Advance Data Date by 7 days to next Friday">+7d Next Week</button>
+      <button type="button" class="btn" data-feature="SMW46" data-does="Mark un-flagged active tasks as on-track to the new Data Date">Mark On-Track</button>
+      <button type="button" class="btn on ml-auto" data-feature="SMW47" data-does="Run Rust CPM and highlight slipped critical tasks vs Baseline">Recalculate Slip (F9)</button>
+    </div>
+    <div class="sec-pad">
+      <div class="new box-s" data-feature="SMW45">
+        <div><span class="newtag" data-feature="SMW45">NEW · SMW45</span><b>Active &amp; Due-This-Week Tasks (6 tasks · 3 slipped vs BL)</b></div>
+        <table class="idx-tbl">
+          <thead><tr><th>ID</th><th>Activity</th><th>Status</th><th>Actual Start</th><th>Rem Dur</th><th>% Comp</th><th>BL Var</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><b>A1020</b></td>
+              <td>Heavy Lift Rigging & Seafastening Design</td>
+              <td><span class="pill bad">Behind</span></td>
+              <td>01-Jun-26</td>
+              <td><input class="btn w-52" value="4d" aria-label="Remaining duration A1020" data-feature="SMW45" data-does="Edit remaining duration for A1020" /></td>
+              <td>78%</td>
+              <td><span class="pill bad">+4d</span></td>
+            </tr><tr>
+              <td><b>A1030</b></td>
+              <td>Subsea Spool & Valve Package Delivery</td>
+              <td><span class="pill ok">On Track</span></td>
+              <td>08-Jun-26</td>
+              <td><input class="btn w-52" value="9d" aria-label="Remaining duration A1030" data-feature="SMW45" data-does="Edit remaining duration for A1030" /></td>
+              <td>59%</td>
+              <td><span class="pill ok">0d</span></td>
+            </tr><tr>
+              <td><b>A2010</b></td>
+              <td>Topside Deck Structural Welding</td>
+              <td><span class="pill bad">Behind</span></td>
+              <td>10-Jun-26</td>
+              <td><input class="btn w-52" value="15d" aria-label="Remaining duration A2010" data-feature="SMW45" data-does="Edit remaining duration for A2010" /></td>
+              <td>38%</td>
+              <td><span class="pill bad">+11d</span></td>
+            </tr><tr>
+              <td><b>A2020</b></td>
+              <td>Piping Spool Hydrotest & NDT</td>
+              <td><span class="pill warn">Due Start</span></td>
+              <td>—</td>
+              <td><input class="btn w-52" value="16d" aria-label="Remaining duration A2020" data-feature="SMW45" data-does="Edit remaining duration for A2020" /></td>
+              <td>0%</td>
+              <td><span class="pill bad">+5d</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="new box-w" data-feature="SMW47">
+        <span><span class="newtag" data-feature="SMW47">NEW · SMW47</span><b>Slipped Critical Drivers:</b> A2010 Topside Welding (+11d vs BL, driven by A1020 Rigging Design +4d). Sailaway M2040 pushed to 10-Aug-26.</span>
+        <button type="button" class="btn warn" data-feature="SMW47" data-does="Open slipped critical driver in What-If Recovery Lab">Recover Slip →</button>
+      </div>
+    </div>
+  </div>
+</div></div>
+<div class="notes-bar"><div class="note pn"><b>PARTIAL · SMW48 · Field Look-Ahead:</b> Exists: SimpleReportsTab.jsx supports 2W/3W/4W ungrouped list. Missing: 6W (42d) horizon, Crew/Trade grouping, and inline Copy for Excel inside Weekly Progress Update (F218).</div>
+    <div class="note"><b>Permanent screen F218:</b> Clicking Open in Full opens F218 as a floatable workspace window with favourite star and r=F218 URL persistence.</div></div>
+<img class="ch-status" src="./img/chrome-status.png" alt="Solvarium live status bar" /></div>
+<div style="display:{{disp_lookahead}}"><img class="ch-top" src="./img/chrome-top.png" alt="Solvarium Simple Mode top bar" />
+<div class="ch-body"><div class="smw-top">
+    <span class="smw-logo"><span class="smw-logo-tile">S</span>Solvarium</span>
+    <span class="pill acc">North Star Offshore EPCI & T&I · DD 15-Jun-26</span>
+    <span class="pill ok">WASM · Rust P6</span>
+    <span class="pill navy ml-auto">F218 · 2W / 3W / 6W Field Look-Ahead</span>
+  </div>
+  <div class="smw-health">
+    <span>Finish <b>29-Dec-26</b> (+11d vs BL)</span>
+    <span>Critical <b>11</b>/48</span>
+    <span>Overloads <span class="pill bad">4</span></span>
+    <span>DCMA-14 <b>12/14</b></span>
+  </div>
+<div class="smw-shell">
+  <div class="smw-main sec-pad">
+    <div class="part box-s" data-feature="SMW48">
+      <div class="row-sb">
+        <span class="row-g">
+          <span class="parttag" data-feature="SMW48">PARTIAL · SMW48</span>
+          <b>Field Look-Ahead Schedule</b>
+          <span class="seg">
+            <button type="button" class="sb" data-feature="SMW48" data-does="Filter Field Look-Ahead to 2 weeks">2W</button>
+            <button type="button" class="sb on" data-feature="SMW48" data-does="Filter Field Look-Ahead to 3 weeks">3W</button>
+            <button type="button" class="sb" data-feature="SMW48" data-does="Filter Field Look-Ahead to 6 weeks">6W</button>
+          </span>
+          <button type="button" class="btn" data-feature="SMW48" data-does="Group Field Look-Ahead by Crew or Phase">Group: Crew/Trade ▾</button>
+        </span>
+        <span class="row-g">
+          <button type="button" class="btn on" data-feature="SMW49" data-does="Copy 3-Week Look-Ahead as TSV for Excel with plain-HTTP fallback">Copy for Excel</button>
+          <button type="button" class="btn pri" data-feature="SMW49" data-does="Download 3-Week Field Look-Ahead Excel workbook">Download .xlsx</button>
+        </span>
+      </div>
+      <table class="idx-tbl">
+        <thead><tr><th>ID</th><th>Activity</th><th>Crew / Trade</th><th>Start</th><th>Finish</th><th>Float</th><th>Readiness</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><b>A1020</b></td><td>Heavy Lift Rigging & Seafastening Design</td><td><span class="pill acc">ENG-MAR</span></td><td>01-Jun-26</td><td>26-Jun-26</td><td>0d</td><td>In Progress (78%)</td>
+          </tr><tr>
+            <td><b>A2010</b></td><td>Topside Deck Structural Welding</td><td><span class="pill acc">WELD-CRW</span></td><td>10-Jun-26</td><td>13-Jul-26</td><td>-11d</td><td>In Progress (38%)</td>
+          </tr><tr>
+            <td><b>A2020</b></td><td>Piping Spool Hydrotest & NDT</td><td><span class="pill acc">WELD-CRW</span></td><td>29-Jun-26</td><td>20-Jul-26</td><td>-5d</td><td>Starting Wk 2</td>
+          </tr><tr>
+            <td><b>A2030</b></td><td>SPMT Loadout & Barge Seafastening</td><td><span class="pill acc">CRN-400T</span></td><td>06-Jul-26</td><td>23-Jul-26</td><td>-11d</td><td>Starting Wk 3</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div></div>
+<div class="notes-bar"><div class="note pn"><b>PARTIAL · SMW48 · Field Look-Ahead:</b> Exists: SimpleReportsTab.jsx supports 2W/3W/4W ungrouped list. Missing: 6W (42d) horizon, Crew/Trade grouping, and inline Copy for Excel inside Weekly Progress Update (F218).</div>
+    <div class="note"><b>Permanent screen F218:</b> Clicking Open in Full opens F218 as a floatable workspace window with favourite star and r=F218 URL persistence.</div></div>
+<img class="ch-status" src="./img/chrome-status.png" alt="Solvarium live status bar" /></div>
+<div style="display:{{disp_outofseq}}"><img class="ch-top" src="./img/chrome-top.png" alt="Solvarium Simple Mode top bar" />
+<div class="ch-body"><div class="smw-top">
+    <span class="smw-logo"><span class="smw-logo-tile">S</span>Solvarium</span>
+    <span class="pill acc">North Star Offshore EPCI & T&I · DD 15-Jun-26</span>
+    <span class="pill ok">WASM · Rust P6</span>
+    <span class="pill navy ml-auto">F218 · Out-of-Sequence & On-Track Guard</span>
+  </div>
+  <div class="smw-health">
+    <span>Finish <b>29-Dec-26</b> (+11d vs BL)</span>
+    <span>Critical <b>11</b>/48</span>
+    <span>Overloads <span class="pill bad">4</span></span>
+    <span>DCMA-14 <b>12/14</b></span>
+  </div>
+<div class="smw-shell">
+  <div class="smw-main sec-pad">
+    <div class="new box-b" data-feature="SMW46">
+      <span><span class="newtag" data-feature="SMW46">NEW · SMW46</span><b>Out-of-Sequence Alert:</b> A2020 (Piping Hydrotest) has actual progress logged while predecessor A2010 (Topside Welding) is still 38% complete.</span>
+      <button type="button" class="btn bad" data-feature="SMW46" data-does="Inspect out-of-sequence predecessor in Simple Gantt">Fix Logic Link</button>
+    </div>
+  </div>
+</div></div>
+<div class="notes-bar"><div class="note pn"><b>PARTIAL · SMW48 · Field Look-Ahead:</b> Exists: SimpleReportsTab.jsx supports 2W/3W/4W ungrouped list. Missing: 6W (42d) horizon, Crew/Trade grouping, and inline Copy for Excel inside Weekly Progress Update (F218).</div>
+    <div class="note"><b>Permanent screen F218:</b> Clicking Open in Full opens F218 as a floatable workspace window with favourite star and r=F218 URL persistence.</div></div>
+<img class="ch-status" src="./img/chrome-status.png" alt="Solvarium live status bar" /></div>
+    </div>
+    <div class="aside">
+      <div class="card"><div class="lbl">What it must show</div><ul class="must"><li>Data Date Advance control (+7d Next Week / custom date picker).</li><li>Active &amp; Due-This-Week statusing table with inline Remaining Duration &amp; % Complete.</li><li>Mark On-Track bulk helper plus Out-of-Sequence and Slipped Critical Driver alerts.</li><li>2W / 3W / 6W Field Look-Ahead grouped by Crew or Phase with Copy for Excel &amp; .xlsx export.</li></ul></div>
+      <div class="card"><div class="lbl">Motion</div><div class="motion"><div class="m"><span>Advance DD</span><span>Re-filters active queue and runs Rust CPM (&lt; 80ms)</span></div><div class="m"><span>Copy Excel</span><span>Copies TSV with plain-HTTP textarea fallback + toast</span></div><div class="m"><span>F218 Handoff</span><span>Switches to Full Mode with F218 window focused</span></div><div class="m"><span>Reduce Motion</span><span>Cross-fade only (120ms); no slide or spring.</span></div></div></div>
+      <div class="card"><div class="lbl">Stories</div><div class="st"><div class="sti"><span class="sid">SMW44</span><span class="src">SMW-44</span><span class="stat new">New</span></div><div class="stt">Interactive Data Date Advance control (+7d Next Week / date picker) in Progress Update &amp; Gantt.</div><div class="tkt"><span><b>Location:</b> SimpleProgressTab.jsx</span><span><b>Does:</b> Advances project.dataDate and refreshes active/due task queue</span><span><b>Blocked by:</b> None</span><span><b>Accept:</b> Advancing +7d updates Health Strip Data Date and recomputes CPM.</span></div></div><div class="st"><div class="sti"><span class="sid">SMW45</span><span class="src">SMW-45</span><span class="stat new">New</span></div><div class="stt">Guided Active &amp; Due-This-Week statusing table (Actual Start, Actual Finish, Remaining Duration, % Complete).</div><div class="tkt"><span><b>Location:</b> SimpleProgressTab.jsx + simpleProgress.js</span><span><b>Does:</b> Commits field progress edits with undo snapshot</span><span><b>Blocked by:</b> None</span><span><b>Accept:</b> Editing remaining duration updates finish forecast immediately.</span></div></div><div class="st"><div class="sti"><span class="sid">SMW46</span><span class="src">SMW-46</span><span class="stat new">New</span></div><div class="stt">1-Click Mark On-Track bulk helper plus automatic Behind Schedule and Out-of-Sequence badges.</div><div class="tkt"><span><b>Location:</b> simpleProgress.js</span><span><b>Does:</b> Flags out-of-sequence progress and bulk-updates on-track work</span><span><b>Blocked by:</b> None</span><span><b>Accept:</b> Out-of-sequence task displays warning banner with Fix Logic action.</span></div></div><div class="st"><div class="sti"><span class="sid">SMW47</span><span class="src">SMW-47</span><span class="stat new">New</span></div><div class="stt">Live Rust CPM Slipped Critical &amp; Near-Critical Driver highlight vs Baseline.</div><div class="tkt"><span><b>Location:</b> SimpleProgressTab.jsx</span><span><b>Does:</b> Lists tasks that slipped vs BL with driving predecessor and Recover Slip jump</span><span><b>Blocked by:</b> None</span><span><b>Accept:</b> Slip callout matches exact Rust CPM variance days.</span></div></div><div class="st"><div class="sti"><span class="sid">SMW48</span><span class="src">SMW-48</span><span class="stat partial">Partial</span></div><div class="stt">Interactive 2W / 3W / 6W Field Look-Ahead grouped by Phase/WBS or Crew/Trade.</div><div class="gap"><b>Exists:</b> SimpleReportsTab.jsx supports 2W/3W/4W ungrouped list <b>Missing:</b> 6W (42d) horizon, Crew/Trade grouping, and inline readiness status inside Progress flow</div><div class="tkt"><span><b>Location:</b> SimpleProgressTab.jsx + simpleProgress.js</span><span><b>Does:</b> Filters upcoming work by 14d/21d/42d and groups by crew or WBS</span><span><b>Blocked by:</b> None</span><span><b>Accept:</b> Switching 2W/3W/6W updates row counts accurately from Data Date.</span></div></div><div class="st"><div class="sti"><span class="sid">SMW49</span><span class="src">SMW-49</span><span class="stat new">New</span></div><div class="stt">1-Click Copy Look-Ahead for Excel (TSV clipboard with plain-HTTP textarea fallback) + .xlsx/PDF.</div><div class="tkt"><span><b>Location:</b> SimpleProgressTab.jsx</span><span><b>Does:</b> Copies tab-separated Look-Ahead table ready to paste into Excel</span><span><b>Blocked by:</b> None</span><span><b>Accept:</b> Works on plain HTTP origins with 0 console errors.</span></div></div><div class="st"><div class="sti"><span class="sid">SMW50</span><span class="src">SMW-50</span><span class="stat new">New</span></div><div class="stt">Permanent workspace window F218 (Simple Workflows &amp; Progress Update) with float, star, and r=F218.</div><div class="tkt"><span><b>Location:</b> features/F218.js + windows/F218Window.jsx + fid-lock.json</span><span><b>Does:</b> Provides direct Open in Full continuity for Weekly Progress Update</span><span><b>Blocked by:</b> None</span><span><b>Accept:</b> test:fid-lock passes with F218 locked and r=F218 reopens it.</span></div></div></div>
+      <div class="card"><div class="lbl">Where it lives</div><div class="where"><span><b>Pure Core:</b> app/src/workspace/logic/simpleProgress.js</span><span><b>Simple Tab:</b> app/src/views/simple/SimpleProgressTab.jsx</span><span><b>Full Window:</b> app/src/workspace/windows/F218Window.jsx (F218)</span></div></div>
+      <div class="card"><div class="lbl">States</div><ul class="states"><li class="state" data-state="before"><b>Before</b> · <b>Entry:</b> Open Simple Gantt on ce4d25cad · <b>Data:</b> before-smw08-progress.png</li><li class="state" data-state="after"><b>After · Weekly Update</b> · <b>Entry:</b> Home -&gt; Weekly Site Progress Update · <b>Data:</b> sample-real-work.js -&gt; progressPeriod</li><li class="state" data-state="lookahead"><b>3W/6W Look-Ahead</b> · <b>Entry:</b> Progress Update -&gt; Field Look-Ahead panel · <b>Data:</b> sample-real-work.js -&gt; progressPeriod.lookahead3w</li><li class="state" data-state="outofseq"><b>Out-of-Sequence Alert</b> · <b>Entry:</b> Log progress on A2020 before A2010 finishes · <b>Data:</b> sample-real-work.js -&gt; progressPeriod.rows</li></ul></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":2816}}'>
+class Component extends DCLogic {
+  state = { v: 'after' };
+  renderVals() {
+    const v = this.state.v;
+    return {
+      is_before: v === 'before', go_before: () => this.setState({ v: 'before' }), disp_before: v === 'before' ? 'block' : 'none',
+      is_after: v === 'after', go_after: () => this.setState({ v: 'after' }), disp_after: v === 'after' ? 'block' : 'none',
+      is_lookahead: v === 'lookahead', go_lookahead: () => this.setState({ v: 'lookahead' }), disp_lookahead: v === 'lookahead' ? 'block' : 'none',
+      is_outofseq: v === 'outofseq', go_outofseq: () => this.setState({ v: 'outofseq' }), disp_outofseq: v === 'outofseq' ? 'block' : 'none'
+    };
+  }
+}
+</script>
+</body>
+</html>

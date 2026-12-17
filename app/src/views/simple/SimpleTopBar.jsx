@@ -1,12 +1,13 @@
 import React, { useRef, useState } from 'react';
 import { SIMPLE_DEMOS } from '../../data/demoEpciTi.js';
+import { SIMPLE_BLUEPRINTS, SIMPLE_WORKFLOWS } from '../../data/simpleBlueprints.js';
 import { L } from './simpleLabels.js';
 
 export default function SimpleTopBar({
   app, kpis, projectName, engineLabel, snapshots,
   onLoadDemo, onImportFile, onNewProject, onRenameProject,
   onSaveSnapshot, onRestoreSnapshot, onSetBaseline, onClearBaseline,
-  onUndo, onRedo, undoCount, redoCount, onToast,
+  onUndo, onRedo, undoCount, redoCount, onToast, onWorkflowJump, onOpenHome,
 }) {
   const [pop, setPop] = useState(null);
   const [popPos, setPopPos] = useState({ top: 46, left: 12 });
@@ -46,6 +47,16 @@ export default function SimpleTopBar({
           <button type="button" className="on" data-testid="simple-switch-simple" data-feature="SMW36" aria-pressed="true" onClick={() => app.simpleSet(true)}>{L.simple}</button>
           <button type="button" data-testid="simple-switch-full" data-feature="SMW36" aria-pressed="false" onClick={() => app.simpleSet(false)}>{L.full}</button>
         </div>
+
+        <button
+          type="button"
+          className={'smw-btn' + (pop === 'wf' ? ' on' : '')}
+          data-testid="smw-workflows-menu"
+          data-feature="SMW43"
+          onClick={(e) => togglePop('wf', e)}
+        >
+          {L.wfBtn}
+        </button>
 
         <input
           ref={fileRef}
@@ -99,7 +110,20 @@ export default function SimpleTopBar({
       {pop === 'proj' ? (
         <div className="smw-pop" style={{ top: popPos.top, left: popPos.left }} data-testid="smw-project-pop" data-feature="SMW01">
           <div className="smw-pop-title">{L.switchTitle}</div>
-          {SIMPLE_DEMOS.map((d) => (
+          {SIMPLE_BLUEPRINTS.map((bp) => (
+            <button
+              key={bp.key}
+              type="button"
+              className="smw-pop-item"
+              data-testid={'smw-demo-' + bp.key}
+              data-feature="SMW38"
+              onClick={() => { setPop(null); onLoadDemo(bp.key); }}
+            >
+              <span><b>{bp.name}</b> · <span className="smw-pill acc">{bp.tag}</span></span>
+              <small>{bp.desc}</small>
+            </button>
+          ))}
+          {SIMPLE_DEMOS.filter((d) => !SIMPLE_BLUEPRINTS.some((b) => b.key === d.key)).map((d) => (
             <button
               key={d.key}
               type="button"
@@ -120,8 +144,15 @@ export default function SimpleTopBar({
           {snapshots.length > 0 ? (
             <>
               <div className="smw-pop-title">{L.savedSnaps}</div>
-              {snapshots.slice(0, 4).map((sn) => (
-                <button key={sn.id} type="button" className="smw-pop-item" onClick={() => { setPop(null); onRestoreSnapshot(sn); }}>
+              {snapshots.slice(0, 4).map((sn, idx) => (
+                <button
+                  key={sn.id}
+                  type="button"
+                  className="smw-pop-item"
+                  data-testid={'smw-pop-snap-' + idx}
+                  data-feature="SMW42"
+                  onClick={() => { setPop(null); onRestoreSnapshot(sn); }}
+                >
                   <span><b>{sn.label}</b></span>
                   <small>{`${sn.when} · ${sn.acts} ${L.actsWord}`}</small>
                 </button>
@@ -142,6 +173,29 @@ export default function SimpleTopBar({
                 <button type="button" className="smw-btn sm" style={{ marginLeft: 'auto' }} onClick={() => setPop(null)}>{L.close}</button>
               </>
             )}
+          </div>
+        </div>
+      ) : null}
+
+      {pop === 'wf' ? (
+        <div className="smw-pop" style={{ top: popPos.top, left: popPos.left }} data-testid="smw-workflows-pop" data-feature="SMW43">
+          <div className="smw-pop-title">{L.wfMenuTitle}</div>
+          {SIMPLE_WORKFLOWS.map((w) => (
+            <button
+              key={w.id}
+              type="button"
+              className="smw-pop-item"
+              data-testid={'smw-wf-jump-' + w.id}
+              data-feature="SMW43"
+              onClick={() => { setPop(null); if (onWorkflowJump) onWorkflowJump(w.id); }}
+            >
+              <span><b>{w.title}</b> · <span className="smw-pill acc">{w.badge}</span></span>
+              <small>{w.sub}</small>
+            </button>
+          ))}
+          <div style={{ display: 'flex', gap: 6, paddingTop: 4, borderTop: '1px solid var(--line)' }}>
+            <button type="button" className="smw-btn pri sm" data-testid="smw-wf-open-home" onClick={() => { setPop(null); if (onOpenHome) onOpenHome(); }}>{L.wfOpenHome}</button>
+            <button type="button" className="smw-btn sm" style={{ marginLeft: 'auto' }} onClick={() => setPop(null)}>{L.close}</button>
           </div>
         </div>
       ) : null}

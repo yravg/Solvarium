@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { isoAddDays } from '../../util/dates.js';
+import { SIMPLE_CALENDAR_PRESETS } from '../../data/simpleBlueprints.js';
 import { L } from './simpleLabels.js';
 
 const fmtDay = (startISO, d) => {
@@ -10,7 +11,7 @@ const fmtDay = (startISO, d) => {
 export default function SimpleGanttTab({
   app, project, cpm, startISO, focusIds, onScheduleF9,
   onAddActivity, onAddMilestone, onAddWbs, onEditActivity,
-  onLinkSelected, onUnlinkSelected, onToast,
+  onLinkSelected, onUnlinkSelected, onChangeCalendar, onAdvanceDataDate, onToast,
 }) {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
@@ -118,6 +119,16 @@ export default function SimpleGanttTab({
     ['4w', `4W (${counts.w4})`],
   ];
 
+  const selectedAct = selectedIds.length ? acts.find(a => a.id === selectedIds[0]) : null;
+  const activeCal = (selectedAct && selectedAct.cal) || (project && project.defaultCal) || 'wd5';
+  const calOptions = useMemo(() => {
+    const map = new Map(SIMPLE_CALENDAR_PRESETS.map(p => [p.id, p]));
+    for (const [k, c] of Object.entries((project && project.calendars) || {})) {
+      if (!map.has(k)) map.set(k, { id: k, name: (c && c.name) || k, short: k });
+    }
+    return [...map.values()];
+  }, [project]);
+
   return (
     <div className="smw-view" data-screen="S02" data-testid="smw-gantt-tab" onClick={() => { if (ctxMenu) setCtxMenu(null); }}>
       <div className="smw-bar">
@@ -127,8 +138,23 @@ export default function SimpleGanttTab({
         <button type="button" className="smw-btn sm" data-testid="smw-link-btn" data-feature="SMW09" disabled={selectedIds.length < 2} onClick={() => onLinkSelected(selectedIds)}>{`${L.link} (${selectedIds.length})`}</button>
         <button type="button" className="smw-btn sm" data-testid="smw-unlink-btn" data-feature="SMW09" disabled={selectedIds.length < 2} onClick={() => onUnlinkSelected(selectedIds)}>{L.unlink}</button>
         <button type="button" className="smw-btn pri sm" data-testid="smw-f9-btn" data-feature="SMW11" onClick={onScheduleF9}>{L.schedF9}</button>
+        {typeof onAdvanceDataDate === 'function' ? (
+          <button type="button" className="smw-btn sm" data-testid="smw-gantt-dd-plus7" data-feature="SMW44" onClick={() => onAdvanceDataDate(7)}>{L.ganttDdPlus7}</button>
+        ) : null}
         <button type="button" className={'smw-btn sm' + (showBl ? ' on' : '')} data-testid="smw-toggle-bl" data-feature="SMW11" onClick={() => setShowBl(v => !v)}>{L.bl}</button>
         <button type="button" className={'smw-btn sm' + (spotlight ? ' on' : '')} data-testid="smw-toggle-spot" data-feature="SMW11" onClick={() => setSpotlight(v => !v)}>{L.spot}</button>
+        <select
+          className="smw-cal-sel"
+          aria-label={L.calAria}
+          data-testid="smw-cal-picker"
+          data-feature="SMW40"
+          value={activeCal}
+          onChange={(e) => { if (onChangeCalendar) onChangeCalendar(e.target.value, selectedIds); }}
+        >
+          {calOptions.map((c) => (
+            <option key={c.id} value={c.id}>{`${L.calPrefix} ${c.short || c.id} — ${c.name}`}</option>
+          ))}
+        </select>
         <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: 4 }}>
           <button type="button" className={'smw-btn sm' + (stylePop ? ' on' : '')} data-testid="smw-style-btn" data-feature="SMW12" onClick={() => setStylePop(v => !v)}>
             {`${L.stylePrefix} ${skin === 'classic' ? L.classic : L.modern} · ${theme} ▾`}

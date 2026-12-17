@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "title": "Solvarium Simple Mode — Real Scheduling Workbench (SMW-01..SMW-36)",
+  "title": "Solvarium Simple Mode — Deep Real-Work Use Cases (SMW-01..SMW-64)",
   "launch": {
     "view": "canvas"
   },
@@ -16,7 +16,11 @@
         "SMW-03-resources-levelled.dc.html",
         "SMW-04-reports-export.dc.html",
         "SMW-05-live-tabs.dc.html",
-        "SMW-06-skedy-playbooks.dc.html"
+        "SMW-06-skedy-playbooks.dc.html",
+        "SMW-07-home-blueprints.dc.html",
+        "SMW-08-weekly-progress-lookahead.dc.html",
+        "SMW-09-whatif-recovery-tia.dc.html",
+        "SMW-10-crew-mitigation-status-pack.dc.html"
       ]
     }
   ],
@@ -25,57 +29,85 @@
       "x": 0,
       "y": 0,
       "w": 1640,
-      "h": 1000,
+      "h": 1330,
       "title": "Main · Simple Mode Real Work Cover"
     },
     "Index.dc.html": {
       "x": 1720,
       "y": 0,
       "w": 1640,
-      "h": 1448,
-      "title": "Index · SMW-01..SMW-36 Matrix"
+      "h": 2383,
+      "title": "Index · SMW-01..SMW-64 Matrix"
     },
     "SMW-01-project-lifecycle.dc.html": {
       "x": 0,
-      "y": 1628,
+      "y": 2563,
       "w": 1640,
       "h": 3060,
       "title": "SMW-01 · In-Place Project Switcher, Curated EPCI/T&I Demos, Drag-Drop Import & Health Strip"
     },
     "SMW-02-simple-gantt.dc.html": {
       "x": 1720,
-      "y": 1628,
+      "y": 2563,
       "w": 1640,
       "h": 3088,
       "title": "SMW-02 · Authoring, Inline Edit, Link/Unlink, Quick Filters, F9 WASM Schedule & Themes"
     },
     "SMW-03-resources-levelled.dc.html": {
       "x": 3440,
-      "y": 1628,
+      "y": 2563,
       "w": 1640,
       "h": 3149,
       "title": "SMW-03 · Interactive Resource Overload Histogram, Inline Capacity & Inline Now ↔ Levelled"
     },
     "SMW-04-reports-export.dc.html": {
       "x": 0,
-      "y": 3588,
+      "y": 4523,
       "w": 1640,
       "h": 2841,
       "title": "SMW-04 · Executive Status Brief PDF, 2W/3W/4W Lookahead, S-Curve Excel & Native XER/XML/CSV"
     },
     "SMW-05-live-tabs.dc.html": {
       "x": 1720,
-      "y": 3588,
+      "y": 4523,
       "w": 1640,
       "h": 2771,
       "title": "SMW-05 · Interactive DCMA-14 Checks, Live KPI Dashboard, Timeline & Data Grid Inside Simple"
     },
     "SMW-06-skedy-playbooks.dc.html": {
       "x": 3440,
-      "y": 3588,
+      "y": 4523,
       "w": 1640,
       "h": 2949,
       "title": "SMW-06 · 6 Daily Playbooks, Proposal/Diff Cards, Deterministic Offline Engine & Resizable Chat"
+    },
+    "SMW-07-home-blueprints.dc.html": {
+      "x": 0,
+      "y": 6483,
+      "w": 1640,
+      "h": 2860,
+      "title": "SMW-07 · Simple Mode Real-Work Home, Blueprint Picker & Plan-from-Scratch"
+    },
+    "SMW-08-weekly-progress-lookahead.dc.html": {
+      "x": 1720,
+      "y": 6483,
+      "w": 1640,
+      "h": 2816,
+      "title": "SMW-08 · Guided Weekly Site Progress Update & Field Look-Ahead"
+    },
+    "SMW-09-whatif-recovery-tia.dc.html": {
+      "x": 3440,
+      "y": 6483,
+      "w": 1640,
+      "h": 2853,
+      "title": "SMW-09 · Simple Recovery / What-If Lab & Change Order Delay Impact (TIA)"
+    },
+    "SMW-10-crew-mitigation-status-pack.dc.html": {
+      "x": 0,
+      "y": 8443,
+      "w": 1640,
+      "h": 2949,
+      "title": "SMW-10 · Plain-English Crew Overload Resolution & 1-Page Boss/Client Status Pack"
     }
   },
   "order": [
@@ -86,20 +118,24 @@
     "SMW-03-resources-levelled.dc.html",
     "SMW-04-reports-export.dc.html",
     "SMW-05-live-tabs.dc.html",
-    "SMW-06-skedy-playbooks.dc.html"
+    "SMW-06-skedy-playbooks.dc.html",
+    "SMW-07-home-blueprints.dc.html",
+    "SMW-08-weekly-progress-lookahead.dc.html",
+    "SMW-09-whatif-recovery-tia.dc.html",
+    "SMW-10-crew-mitigation-status-pack.dc.html"
   ],
   "notes": {
     "n_cover": {
       "x": 0,
       "y": -120,
-      "text": "Simple Mode Real Scheduling Workbench — Cover & Feature Index",
+      "text": "Simple Mode Deep Real-Work Use Cases — Cover & Feature Index",
       "kind": "title1",
       "maxW": 1600
     },
     "n_boards": {
       "x": 0,
-      "y": 1508,
-      "text": "6 Capability Pillar Boards (SMW-01..SMW-06 · 36 Requirements · 24 Buildable States)",
+      "y": 2443,
+      "text": "10 Capability & Workflow Boards (SMW-01..SMW-10 · 64 Requirements · 40 Buildable States)",
       "kind": "title1",
       "maxW": 1600
     }

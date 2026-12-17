@@ -1,5 +1,6 @@
 import { finishDayOf } from '../../util/finishDay.js';
 import { isoAddDays } from '../../util/dates.js';
+import { buildCalendarWeekLoad } from '../../workspace/logic/simpleMitigation.js';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmtDay = (startISO, day) => {
@@ -67,29 +68,210 @@ export function buildLookaheadRows(project, cpm, startISO = '2026-06-15', horizo
     .sort((a, b) => a.startISO.localeCompare(b.startISO) || a.id.localeCompare(b.id));
 }
 
-export function buildExecutiveBriefHtml(project, cpm, health = [], startISO = '2026-06-15') {
-  const k = computeSimpleKpis(project, cpm, health, startISO);
-  const la = buildLookaheadRows(project, cpm, startISO, 21).slice(0, 12);
-  const critRows = k.criticalList.slice(0, 10).map(a =>
-    `<tr><td>${esc(a.id)}</td><td>${esc(a.name)}</td><td>${a.dur || 0}d</td><td>${Number(a.pct || 0)}%</td><td>${fmtDay(startISO, cpm.F[a.id])}</td><td>${cpm.TF[a.id]}d</td></tr>`
+export function computeStatusPack(project, cpm, health = [], startISO = '2026-06-15') {
+  const kpis = computeSimpleKpis(project, cpm, health, startISO);
+  const acts = (project && project.activities) || [];
+  const load = buildCalendarWeekLoad(project, cpm, startISO);
+
+  // RAG Health
+  let ragStatus = 'On Track';
+  let ragTone = 'ok';
+  let ragReason = 'Schedule and crew demand are within baseline limits.';
+  if ((kpis.varianceDays != null && kpis.varianceDays > 5) || (kpis.spi != null && kpis.spi < 0.85) || load.bottlenecks.length >= 2) {
+    ragStatus = 'Late';
+    ragTone = 'bad';
+    ragReason = kpis.varianceDays != null && kpis.varianceDays > 0
+      ? `Forecast finish is +${kpis.varianceDays}d behind baseline with ${load.bottlenecks.length} overloaded crew pool(s).`
+      : `${load.bottlenecks.length} crew pool(s) overloaded; recovery action required.`;
+  } else if ((kpis.varianceDays != null && kpis.varianceDays > 0) || kpis.overloads > 0 || load.bottlenecks.length > 0 || (kpis.spi != null && kpis.spi < 0.95)) {
+    ragStatus = 'At Risk';
+    ragTone = 'warn';
+    ragReason = kpis.varianceDays != null && kpis.varianceDays > 0
+      ? `Forecast finish +${kpis.varianceDays}d vs baseline; monitor critical drivers and crew peaks.`
+      : `${load.bottlenecks.length || kpis.overloads} active resource peak(s) need mitigation.`;
+  }
+
+  // Top 3 Risks & Delays
+  const risks = [];
+  const slipped = acts
+    .filter((a) => a.blFinish != null && cpm && cpm.F && a.id in cpm.F)
+    .map((a) => ({ a, slip: Math.round(cpm.F[a.id] - a.blFinish), tf: cpm.TF ? cpm.TF[a.id] : 0 }))
+    .filter((x) => x.slip > 0)
+    .sort((x, y) => y.slip - x.slip || x.tf - y.tf);
+  for (const s of slipped.slice(0, 2)) {
+    risks.push({
+      id: s.a.id,
+      tone: s.tf <= 0 ? 'bad' : 'warn',
+      text: `${s.a.id} (${s.a.name}) slipped +${s.slip}d vs baseline (TF ${s.tf}d, ${Number(s.a.pct || 0)}% complete).`,
+    });
+  }
+  for (const b of load.bottlenecks.slice(0, 2)) {
+    if (risks.length >= 3) break;
+    risks.push({
+      id: b.resId,
+      tone: 'bad',
+      text: b.callout,
+    });
+  }
+  if (risks.length < 3) {
+    const failedDcma = (health || []).filter((h) => h.no != null && h.status === 'fail');
+    for (const h of failedDcma) {
+      if (risks.length >= 3) break;
+      risks.push({
+        id: 'DCMA-' + h.no,
+        tone: 'warn',
+        text: `DCMA #${h.no} ${h.name || ''}: ${h.detail || h.value || 'needs review'}.`,
+      });
+    }
+  }
+  if (risks.length < 3) {
+    for (const a of kpis.criticalList) {
+      if (risks.length >= 3) break;
+      if (risks.some((r) => r.id === a.id)) continue;
+      risks.push({
+        id: a.id,
+        tone: 'warn',
+        text: `Critical driver ${a.id} (${a.name}) has 0d float — finishes ${fmtDay(startISO, cpm && cpm.F ? cpm.F[a.id] : 0)}.`,
+      });
+    }
+  }
+
+  // Key Milestones Variance Table
+  let mileActs = acts.filter((a) => a.milestone || Number(a.dur || 0) === 0);
+  if (!mileActs.length) {
+    mileActs = kpis.criticalList.slice(-5);
+  }
+  const milestones = mileActs.slice(0, 8).map((a) => {
+    const f = cpm && cpm.F && a.id in cpm.F ? cpm.F[a.id] : 0;
+    const bl = a.blFinish != null ? a.blFinish : null;
+    const varDays = bl != null ? Math.round(f - bl) : null;
+    return {
+      id: a.id,
+      name: a.name || a.id,
+      wbs: a.wbs || 'General',
+      blISO: bl != null ? fmtDay(startISO, bl) : '—',
+      fcstISO: fmtDay(startISO, f),
+      varianceDays: varDays,
+      tone: varDays == null ? 'acc' : varDays > 0 ? 'bad' : 'ok',
+    };
+  });
+
+  // 3-Week Field Look-Ahead Excerpt
+  const lookahead3W = buildLookaheadRows(project, cpm, startISO, 21).slice(0, 10);
+
+  // Time-phased S-Curve (Planned vs Earned %)
+  const span = Math.max(7, Math.ceil((cpm && cpm.makespan) || 60));
+  const pointsCount = 8;
+  const totalWeight = acts.reduce((s, a) => s + Math.max(1, Number(a.cost || 0) || Number(a.dur || 1) * 1000), 0) || 1;
+  const dd = Number.isFinite(project && project.dataDate) ? project.dataDate : 0;
+  const scurve = [];
+  for (let i = 0; i <= pointsCount; i++) {
+    const day = Math.round((span * i) / pointsCount);
+    let planW = 0;
+    let earnW = 0;
+    for (const a of acts) {
+      const w = Math.max(1, Number(a.cost || 0) || Number(a.dur || 1) * 1000);
+      const s = cpm && cpm.S && a.id in cpm.S ? cpm.S[a.id] : 0;
+      const f = cpm && cpm.F && a.id in cpm.F ? cpm.F[a.id] : s;
+      const frac = f <= day ? 1 : s >= day ? 0 : (day - s) / Math.max(1, f - s);
+      planW += w * frac;
+      if (day <= dd + Math.ceil(span / pointsCount)) {
+        const actPct = Math.max(0, Math.min(100, Number(a.pct || 0))) / 100;
+        const ddFrac = dd > 0 ? Math.min(1, day / Math.max(1, dd)) : (day === 0 ? 0 : 1);
+        earnW += w * actPct * ddFrac;
+      }
+    }
+    const plannedPct = Math.min(100, Math.round((planW / totalWeight) * 100));
+    const earnedPct = day <= dd + Math.ceil(span / pointsCount) ? Math.min(100, Math.round((earnW / totalWeight) * 100)) : null;
+    scurve.push({
+      idx: i,
+      day,
+      label: i === 0 ? 'Start' : `W${Math.max(1, Math.ceil(day / 7))}`,
+      plannedPct,
+      earnedPct,
+    });
+  }
+
+  return {
+    kpis,
+    rag: { status: ragStatus, tone: ragTone, reason: ragReason },
+    topRisks: risks.slice(0, 3),
+    milestones,
+    lookahead3W,
+    scurve,
+    topBottleneck: load.topBottleneck,
+  };
+}
+
+export function buildStatusPackTsv(pack, project) {
+  const k = pack.kpis;
+  const lines = [
+    ['Section', 'Metric / ID', 'Detail', 'Baseline / Target', 'Forecast / Status', 'Variance'].join('\t'),
+    ['Summary', 'Project', (project && project.name) || 'Schedule', `BL ${k.blFinishISO}`, `Fcst ${k.finishISO}`, k.varianceDays != null ? `${k.varianceDays > 0 ? '+' : ''}${k.varianceDays}d` : '0d'].join('\t'),
+    ['Summary', 'Health (RAG)', pack.rag.status, `DD ${k.ddISO}`, pack.rag.reason, `DCMA ${k.dcmaPass}/${k.dcmaTotal}`].join('\t'),
+    ['Summary', 'Critical / Overloads', `${k.critical}/${k.total} critical`, `${k.overloads} overloads`, k.spi != null ? `SPI ${k.spi} / CPI ${k.cpi}` : `${k.avgPct}% avg`, ''].join('\t'),
+  ];
+  for (const r of pack.topRisks || []) {
+    lines.push(['Top Risk', r.id, r.text, '', r.tone.toUpperCase(), ''].join('\t'));
+  }
+  for (const m of pack.milestones || []) {
+    lines.push(['Milestone', m.id, m.name, m.blISO, m.fcstISO, m.varianceDays != null ? `${m.varianceDays > 0 ? '+' : ''}${m.varianceDays}d` : '—'].join('\t'));
+  }
+  for (const l of pack.lookahead3W || []) {
+    lines.push(['3W Lookahead', l.id, l.name, l.startISO, l.finishISO, l.resources].join('\t'));
+  }
+  return lines.join('\n');
+}
+
+export function buildSCurveSvgMarkup(points) {
+  const pts = Array.isArray(points) && points.length ? points : [];
+  if (!pts.length) return '';
+  const W = 440, H = 130, padL = 30, padR = 12, padT = 12, padB = 22;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const n = Math.max(1, pts.length - 1);
+  const xAt = (i) => padL + (plotW * i) / n;
+  const yAt = (pct) => padT + plotH - (plotH * Math.max(0, Math.min(100, pct))) / 100;
+  const planPath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${xAt(i).toFixed(1)},${yAt(p.plannedPct).toFixed(1)}`).join(' ');
+  const earned = pts.filter((p) => p.earnedPct != null);
+  const earnPath = earned.map((p, i) => `${i === 0 ? 'M' : 'L'}${xAt(p.idx).toFixed(1)},${yAt(p.earnedPct).toFixed(1)}`).join(' ');
+  const grid = [0, 50, 100].map((v) =>
+    `<line x1="${padL}" y1="${yAt(v).toFixed(1)}" x2="${W - padR}" y2="${yAt(v).toFixed(1)}" stroke="#d1d5db" stroke-dasharray="3 3"/><text x="${padL - 4}" y="${(yAt(v) + 3).toFixed(1)}" text-anchor="end" fill="#6b7280" font-size="9">${v}%</text>`
   ).join('');
-  const laRows = la.map(r =>
+  const labels = pts.filter((_, i) => i % 2 === 0 || i === n).map((p) =>
+    `<text x="${xAt(p.idx).toFixed(1)}" y="${H - 5}" text-anchor="middle" fill="#6b7280" font-size="9">${esc(p.label)}</text>`
+  ).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" style="display:block;border:1px solid #e5e7eb;border-radius:6px;background:#fafafa">${grid}<path d="${planPath}" fill="none" stroke="#6b7280" stroke-width="2" stroke-dasharray="4 3"/>${earnPath ? `<path d="${earnPath}" fill="none" stroke="#0a7473" stroke-width="2.5"/>` : ''}${labels}</svg>`;
+}
+
+export function buildExecutiveBriefHtml(project, cpm, health = [], startISO = '2026-06-15') {
+  const pack = computeStatusPack(project, cpm, health, startISO);
+  const k = pack.kpis;
+  const scurveSvg = buildSCurveSvgMarkup(pack.scurve);
+  const riskItems = pack.topRisks.map((r) => `<li><b>${esc(r.id)}:</b> ${esc(r.text)}</li>`).join('');
+  const mileRows = pack.milestones.map((m) =>
+    `<tr><td>${esc(m.id)}</td><td>${esc(m.name)}</td><td>${m.blISO}</td><td><b>${m.fcstISO}</b></td><td>${m.varianceDays != null ? (m.varianceDays > 0 ? '+' : '') + m.varianceDays + 'd' : '—'}</td></tr>`
+  ).join('');
+  const laRows = pack.lookahead3W.map((r) =>
     `<tr><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${esc(r.wbs)}</td><td>${r.startISO}</td><td>${r.finishISO}</td><td>${esc(r.resources)}</td></tr>`
   ).join('');
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(project.name || 'Schedule')} — Executive Status Brief</title>
-<style>body{font-family:Inter,system-ui,sans-serif;color:#171717;margin:28px;line-height:1.45}h1{margin:0 0 6px;font-size:22px}h2{margin:20px 0 8px;font-size:15px;border-bottom:1px solid #d1d5db;padding-bottom:4px}.meta{color:#4b5563;font-size:12.5px;margin-bottom:16px}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}.kpi{border:1px solid #d1d5db;border-radius:6px;padding:10px}.kpi span{display:block;font-size:11px;color:#4b5563;text-transform:uppercase}.kpi b{font-size:18px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #d1d5db;padding:6px 8px;text-align:left}th{background:#f3f4f6}@media print{body{margin:12mm}}</style>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc((project && project.name) || 'Schedule')} — Executive Status Brief</title>
+<style>body{font-family:Inter,system-ui,sans-serif;color:#171717;margin:24px;line-height:1.4}h1{margin:0 0 4px;font-size:20px}h2{margin:16px 0 6px;font-size:14px;border-bottom:1px solid #d1d5db;padding-bottom:3px}.meta{color:#4b5563;font-size:12px;margin-bottom:12px}.rag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;margin-left:8px;background:#fef3c7;color:#92400e}.rag.ok{background:#dcfce7;color:#166534}.rag.bad{background:#fee2e2;color:#991b1b}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}.kpi{border:1px solid #d1d5db;border-radius:6px;padding:8px}.kpi span{display:block;font-size:10px;color:#4b5563;text-transform:uppercase}.kpi b{font-size:16px}table{width:100%;border-collapse:collapse;font-size:11.5px}th,td{border:1px solid #d1d5db;padding:5px 7px;text-align:left}th{background:#f3f4f6}ul{margin:4px 0 0;padding-left:18px;font-size:12px}@media print{body{margin:10mm}}</style>
 </head><body>
-<h1>${esc(project.name || 'Schedule')} — Executive Status Brief</h1>
-<div class="meta">Data Date: <b>${k.ddISO}</b> · Generated from live Solvarium schedule (${k.total} activities)</div>
+<h1>${esc((project && project.name) || 'Schedule')} — Executive Status Brief <span class="rag ${pack.rag.tone}">${esc(pack.rag.status)}</span></h1>
+<div class="meta">Data Date: <b>${k.ddISO}</b> · ${esc(pack.rag.reason)} (${k.total} activities)</div>
 <div class="kpis">
   <div class="kpi"><span>Forecast Finish</span><b>${k.finishISO}</b><div>${k.varianceDays != null ? (k.varianceDays > 0 ? '+' : '') + k.varianceDays + 'd vs BL (' + k.blFinishISO + ')' : k.makespanWd + ' wd'}</div></div>
   <div class="kpi"><span>Critical Path</span><b>${k.critical} / ${k.total}</b><div>${Math.round((k.critical / Math.max(1, k.total)) * 100)}% critical</div></div>
-  <div class="kpi"><span>Resource Overloads</span><b>${k.overloads}</b><div>${k.overloads ? 'Leveling recommended' : 'No conflicts'}</div></div>
+  <div class="kpi"><span>Resource Overloads</span><b>${k.overloads}</b><div>${k.overloads ? 'Mitigation recommended' : 'No conflicts'}</div></div>
   <div class="kpi"><span>DCMA-14 / EV</span><b>${k.dcmaPass}/${k.dcmaTotal}</b><div>${k.spi != null ? 'SPI ' + k.spi + ' · CPI ' + k.cpi : k.avgPct + '% avg progress'}</div></div>
 </div>
-<h2>Top Critical Path Drivers</h2>
-<table><thead><tr><th>ID</th><th>Activity</th><th>Dur</th><th>%</th><th>Forecast Finish</th><th>TF</th></tr></thead><tbody>${critRows || '<tr><td colspan="6">None</td></tr>'}</tbody></table>
-<h2>3-Week Lookahead (Next 21 Days)</h2>
+<h2>Top 3 Critical Risks &amp; Delays</h2>
+<ul>${riskItems || '<li>No critical slips or crew overloads detected.</li>'}</ul>
+<h2>S-Curve Snapshot (Planned vs Earned %)</h2>
+${scurveSvg}
+<h2>Key Milestones Variance</h2>
+<table><thead><tr><th>ID</th><th>Milestone</th><th>Baseline</th><th>Forecast</th><th>Variance</th></tr></thead><tbody>${mileRows || '<tr><td colspan="5">None</td></tr>'}</tbody></table>
+<h2>3-Week Field Look-Ahead (Next 21 Days)</h2>
 <table><thead><tr><th>ID</th><th>Activity</th><th>WBS</th><th>Start</th><th>Finish</th><th>Resources</th></tr></thead><tbody>${laRows || '<tr><td colspan="6">No upcoming activities in window</td></tr>'}</tbody></table>
 </body></html>`;
 }

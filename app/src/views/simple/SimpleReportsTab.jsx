@@ -1,12 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import {
-  computeSimpleKpis, buildLookaheadRows, buildExecutiveBriefHtml,
+  computeStatusPack, buildStatusPackTsv, buildLookaheadRows, buildExecutiveBriefHtml,
   buildLookaheadHtml, buildActivitiesCsv, buildSimpleXerText,
 } from '../../analysis/reports/simpleBrief.js';
+import { copyTextWithFallback } from '../../workspace/logic/simpleProgress.js';
 import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.js';
 import { xerToP6XML } from '../../io/xerExport.js';
 import { bestEffort } from '../../util/safe.js';
 import { L } from './simpleLabels.js';
+import './simple-workflows.css';
 
 function saveTextFile(name, mime, text) {
   const blob = new Blob([text], { type: mime });
@@ -29,12 +31,61 @@ function printHtml(html) {
   return true;
 }
 
-export default function SimpleReportsTab({ project, cpm, health, startISO, onToast }) {
+function StatusSCurve({ points }) {
+  const W = 420;
+  const H = 132;
+  const padL = 28;
+  const padR = 12;
+  const padT = 12;
+  const padB = 22;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const n = Math.max(1, (points || []).length - 1);
+  const xAt = (i) => padL + (plotW * i) / n;
+  const yAt = (pct) => padT + plotH - (plotH * Math.max(0, Math.min(100, pct))) / 100;
+
+  const planPath = (points || []).map((p, i) => `${i === 0 ? 'M' : 'L'}${xAt(i).toFixed(1)},${yAt(p.plannedPct).toFixed(1)}`).join(' ');
+  const earnedPts = (points || []).filter((p) => p.earnedPct != null);
+  const earnPath = earnedPts.map((p, idx) => `${idx === 0 ? 'M' : 'L'}${xAt(p.idx).toFixed(1)},${yAt(p.earnedPct).toFixed(1)}`).join(' ');
+
+  return (
+    <div className="smw-scurve-wrap" data-testid="smw-status-scurve" data-feature="SMW62">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <b>{L.statusSCurve}</b>
+        <span style={{ display: 'inline-flex', gap: 10, fontSize: 'var(--fs-xs)', color: 'var(--text-2)' }}>
+          <span>● {L.statusPlanned}</span>
+          <span style={{ color: 'var(--accent-ink)', fontWeight: 600 }}>● {L.statusEarned}</span>
+        </span>
+      </div>
+      <svg viewBox={`0 0 ${W} ${H}`} className="smw-scurve-svg" role="img" aria-label={L.statusSCurve}>
+        {[0, 50, 100].map((v) => (
+          <g key={v}>
+            <line x1={padL} y1={yAt(v)} x2={W - padR} y2={yAt(v)} stroke="var(--line)" strokeDasharray="3 3" />
+            <text x={padL - 4} y={yAt(v) + 3} textAnchor="end" fill="var(--muted)" fontSize="9">{`${v}%`}</text>
+          </g>
+        ))}
+        {planPath ? <path d={planPath} fill="none" stroke="var(--muted)" strokeWidth="2" strokeDasharray="4 3" /> : null}
+        {earnPath ? <path d={earnPath} fill="none" stroke="var(--accent)" strokeWidth="2.5" /> : null}
+        {earnedPts.map((p) => (
+          <circle key={p.idx} cx={xAt(p.idx)} cy={yAt(p.earnedPct)} r="3" fill="var(--accent)" />
+        ))}
+        {(points || []).filter((_, i) => i % 2 === 0 || i === n).map((p) => (
+          <text key={p.idx} x={xAt(p.idx)} y={H - 6} textAnchor="middle" fill="var(--muted)" fontSize="9">{p.label}</text>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+export default function SimpleReportsTab({
+  project, cpm, health, startISO, onToast, onAskSkedy, onOpenPlaybooks,
+}) {
   const [tpl, setTpl] = useState('brief');
   const [horizon, setHorizon] = useState(21);
   const slug = String((project && (project.code || project.name)) || 'schedule').replace(/[^\w-]+/g, '-');
 
-  const kpis = useMemo(() => computeSimpleKpis(project, cpm, health, startISO), [project, cpm, health, startISO]);
+  const pack = useMemo(() => computeStatusPack(project, cpm, health, startISO), [project, cpm, health, startISO]);
+  const kpis = pack.kpis;
   const laRows = useMemo(() => buildLookaheadRows(project, cpm, startISO, horizon), [project, cpm, startISO, horizon]);
 
   const exportBriefHtml = () => {
@@ -51,10 +102,16 @@ export default function SimpleReportsTab({ project, cpm, health, startISO, onToa
     }
   };
 
+  const copyStatusForExcel = async () => {
+    const tsv = buildStatusPackTsv(pack, project);
+    await copyTextWithFallback(tsv);
+    onToast(L.statusCopiedMsg);
+  };
+
   const exportLookaheadXlsx = () => {
     const rows = [
       ['ID', 'Activity', 'WBS', 'Duration', '% Complete', 'Start', 'Finish', 'Total Float', 'Resources'],
-      ...laRows.map(r => [r.id, r.name, r.wbs, r.dur, r.pct, r.startISO, r.finishISO, r.tf, r.resources]),
+      ...laRows.map((r) => [r.id, r.name, r.wbs, r.dur, r.pct, r.startISO, r.finishISO, r.tf, r.resources]),
     ];
     download(`${slug}-${Math.round(horizon / 7)}w-lookahead.xlsx`, writeXlsx([{ name: 'Lookahead', rows }]), XLSX_MIME);
     onToast(`${slug}-${Math.round(horizon / 7)}w-lookahead.xlsx`);
@@ -77,7 +134,7 @@ export default function SimpleReportsTab({ project, cpm, health, startISO, onToa
     ];
     const varRows = [
       ['ID', 'Activity', 'WBS', 'Dur', '%', 'Forecast Finish', 'BL Finish', 'Variance (d)', 'Cost'],
-      ...acts.map(a => {
+      ...acts.map((a) => {
         const f = cpm && cpm.F ? cpm.F[a.id] : 0;
         const v = a.blFinish != null ? Math.round(f - a.blFinish) : '';
         return [a.id, a.name, a.wbs || '', a.dur || 0, a.pct || 0, f, a.blFinish ?? '', v, Math.round(a.cost || 0)];
@@ -107,32 +164,20 @@ export default function SimpleReportsTab({ project, cpm, health, startISO, onToa
     onToast(`${slug}-activities.csv`);
   };
 
-  const copyShareLink = () => {
-    const url = window.location.href;
-    const fallback = () => {
-      const ta = document.createElement('textarea');
-      ta.value = url;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); } catch (e) { bestEffort('copy fallback')(e); }
-      ta.remove();
-    };
-    try {
-      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).catch(fallback);
-      else fallback();
-    } catch (e) { bestEffort('clipboard')(e); fallback(); }
+  const copyShareLink = async () => {
+    await copyTextWithFallback(window.location.href);
     onToast(L.copyLink);
   };
 
+  const statusRiskSummary = pack.topRisks.map((r) => r.text).join('; ');
+
   return (
-    <div className="smw-scroll" data-screen="S04" data-testid="smw-reports-tab">
-      <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
-        <div className="smw-card" style={{ width: 280, flex: 'none' }} data-feature="SMW19">
+    <div className="smw-scroll" data-screen="S10" data-testid="smw-reports-tab">
+      <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+        <div className="smw-card" style={{ width: 260, flex: 'none' }} data-feature="SMW19">
           <b>{L.repTpls}</b>
-          <button type="button" className={'smw-pop-item' + (tpl === 'brief' ? ' on' : '')} data-testid="smw-rep-brief" data-feature="SMW20" onClick={() => setTpl('brief')}>
-            <b>{L.execBrief}</b><small>{L.execBriefDesc}</small>
+          <button type="button" className={'smw-pop-item' + (tpl === 'brief' ? ' on' : '')} data-testid="smw-rep-brief" data-feature="SMW61" onClick={() => setTpl('brief')}>
+            <b>{L.statusPackTitle}</b><small>{L.execBriefDesc}</small>
           </button>
           <button type="button" className={'smw-pop-item' + (tpl === 'lookahead' ? ' on' : '')} data-testid="smw-rep-la" data-feature="SMW21" onClick={() => setTpl('lookahead')}>
             <b>{L.laTitle}</b><small>{L.laDesc}</small>
@@ -155,38 +200,136 @@ export default function SimpleReportsTab({ project, cpm, health, startISO, onToa
           </div>
         </div>
 
-        <div className="smw-card" style={{ flex: 1 }}>
+        <div className="smw-card" style={{ flex: 1, minWidth: 320 }} data-testid="smw-status-pack" data-feature="SMW61">
           {tpl === 'brief' ? (
             <>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <b>{`${project.name || slug} — ${L.execBrief} (DD ${kpis.ddISO})`}</b>
-                <div style={{ display: 'inline-flex', gap: 6 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <b>{`${(project && project.name) || slug} — ${L.statusPackTitle} (DD ${kpis.ddISO})`}</b>
+                  <span className={'smw-pill ' + pack.rag.tone} data-testid="smw-status-rag">{pack.rag.status}</span>
+                </div>
+                <div style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap' }}>
+                  <button type="button" className="smw-btn on sm" data-testid="smw-status-copy" data-feature="SMW63" onClick={copyStatusForExcel}>{L.statusCopyExcel}</button>
                   <button type="button" className="smw-btn sm" data-testid="smw-dl-brief-btn" onClick={exportBriefHtml}>{L.dlHtml}</button>
-                  <button type="button" className="smw-btn pri sm" data-testid="smw-print-brief-btn" onClick={printBrief}>{L.printPdf}</button>
+                  <button type="button" className="smw-btn pri sm" data-testid="smw-print-brief-btn" data-feature="SMW63" onClick={printBrief}>{L.printPdf}</button>
+                  {typeof onAskSkedy === 'function' ? (
+                    <button
+                      type="button"
+                      className="smw-btn sm"
+                      data-testid="smw-ask-skedy-bridge"
+                      data-feature="SMW64"
+                      onClick={() => onAskSkedy('/status-meeting-pack', `Health: ${pack.rag.status}. ${statusRiskSummary}`)}
+                    >
+                      {L.askSkedyF217}
+                    </button>
+                  ) : null}
+                  {typeof onOpenPlaybooks === 'function' ? (
+                    <button
+                      type="button"
+                      className="smw-btn sm"
+                      data-testid="smw-open-f206-btn"
+                      data-feature="SMW64"
+                      onClick={onOpenPlaybooks}
+                    >
+                      {L.openPlaybooksF206}
+                    </button>
+                  ) : null}
                 </div>
               </div>
+
+              <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-2)' }}>{pack.rag.reason}</div>
+
               <div className="smw-grid4">
-                <div className="smw-card"><span className="smw-kpi-l">{L.fcstFinish}</span><span className="smw-kpi-v">{kpis.finishISO}</span><span>{kpis.varianceDays != null ? `${kpis.varianceDays > 0 ? '+' : ''}${kpis.varianceDays}d` : `${kpis.makespanWd} wd`}</span></div>
+                <div className="smw-card"><span className="smw-kpi-l">{L.fcstFinish}</span><span className="smw-kpi-v">{kpis.finishISO}</span><span>{kpis.varianceDays != null ? `${kpis.varianceDays > 0 ? '+' : ''}${kpis.varianceDays}d vs BL (${kpis.blFinishISO})` : `${kpis.makespanWd} wd`}</span></div>
                 <div className="smw-card"><span className="smw-kpi-l">{L.critPath}</span><span className="smw-kpi-v">{`${kpis.critical}/${kpis.total}`}</span><span>{`${Math.round((kpis.critical / Math.max(1, kpis.total)) * 100)}%`}</span></div>
                 <div className="smw-card"><span className="smw-kpi-l">{L.overloads}</span><span className="smw-kpi-v">{kpis.overloads}</span><span>{kpis.overloads ? L.actNeeded : L.clearLbl}</span></div>
                 <div className="smw-card"><span className="smw-kpi-l">{L.dcma14}</span><span className="smw-kpi-v">{`${kpis.dcmaPass}/${kpis.dcmaTotal}`}</span><span>{kpis.spi != null ? `SPI ${kpis.spi} · CPI ${kpis.cpi}` : `${kpis.avgPct}%`}</span></div>
               </div>
-              <table className="smw-tbl">
-                <thead><tr><th>{L.colId}</th><th>{L.critDriver}</th><th>{L.colDur}</th><th>{L.colPct}</th><th>{L.colTf}</th></tr></thead>
-                <tbody>
-                  {kpis.criticalList.slice(0, 8).map(a => (
-                    <tr key={a.id}><td>{a.id}</td><td>{a.name}</td><td>{`${a.dur || 0}d`}</td><td>{`${Number(a.pct || 0)}%`}</td><td>{`${cpm && cpm.TF ? cpm.TF[a.id] : 0}d`}</td></tr>
-                  ))}
-                </tbody>
-              </table>
+
+              <div className="smw-grid2">
+                <div className="smw-wf-card-sub" data-testid="smw-status-risks">
+                  <b>{L.statusTopRisks}</b>
+                  {pack.topRisks.length ? pack.topRisks.map((r) => (
+                    <div key={r.id} style={{ display: 'flex', gap: 6, alignItems: 'flex-start', fontSize: 'var(--fs-xs)' }}>
+                      <span className={'smw-pill ' + r.tone}>{r.id}</span>
+                      <span>{r.text}</span>
+                    </div>
+                  )) : <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{L.statusNoRisks}</div>}
+                </div>
+
+                <StatusSCurve points={pack.scurve} />
+              </div>
+
+              <div data-testid="smw-status-milestones" data-feature="SMW62">
+                <b>{L.statusMilestones}</b>
+                <div className="smw-wf-tbl-wrap" style={{ marginTop: 6 }}>
+                  <table className="smw-wf-tbl">
+                    <thead>
+                      <tr>
+                        <th>{L.colId}</th>
+                        <th>{L.colMilestone}</th>
+                        <th>{L.colBaseline}</th>
+                        <th>{L.colForecast}</th>
+                        <th>{L.colVar}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pack.milestones.map((m) => (
+                        <tr key={m.id}>
+                          <td><b>{m.id}</b></td>
+                          <td>{m.name}</td>
+                          <td>{m.blISO}</td>
+                          <td><b>{m.fcstISO}</b></td>
+                          <td>
+                            <span className={'smw-pill ' + m.tone}>
+                              {m.varianceDays != null ? `${m.varianceDays > 0 ? '+' : ''}${m.varianceDays}d` : '—'}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div data-testid="smw-status-lookahead" data-feature="SMW62">
+                <b>{L.statusLa3w}</b>
+                <div className="smw-wf-tbl-wrap" style={{ marginTop: 6 }}>
+                  <table className="smw-wf-tbl">
+                    <thead>
+                      <tr>
+                        <th>{L.colId}</th>
+                        <th>{L.colName}</th>
+                        <th>{L.colWbs}</th>
+                        <th>{L.colStart}</th>
+                        <th>{L.colFinish}</th>
+                        <th>{L.colRes}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pack.lookahead3W.slice(0, 6).map((r) => (
+                        <tr key={r.id}>
+                          <td>{r.id}</td>
+                          <td>{r.name}</td>
+                          <td>{r.wbs}</td>
+                          <td>{r.startISO}</td>
+                          <td>{r.finishISO}</td>
+                          <td>{r.resources}</td>
+                        </tr>
+                      ))}
+                      {!pack.lookahead3W.length ? <tr><td colSpan={6}>{L.noLaActs}</td></tr> : null}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             </>
           ) : null}
 
           {tpl === 'lookahead' ? (
             <>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <div style={{ display: 'inline-flex', gap: 4 }}>
-                  {[14, 21, 28].map(d => (
+                  {[14, 21, 28, 42].map((d) => (
                     <button key={d} type="button" className={'smw-btn sm' + (horizon === d ? ' on' : '')} onClick={() => setHorizon(d)}>{`${Math.round(d / 7)}W (${d}d)`}</button>
                   ))}
                 </div>
@@ -198,7 +341,7 @@ export default function SimpleReportsTab({ project, cpm, health, startISO, onToa
               <table className="smw-tbl">
                 <thead><tr><th>{L.colId}</th><th>{L.colName}</th><th>{L.colWbs}</th><th>{L.colStart}</th><th>{L.colFinish}</th><th>{L.colRes}</th></tr></thead>
                 <tbody>
-                  {laRows.slice(0, 20).map(r => (
+                  {laRows.slice(0, 20).map((r) => (
                     <tr key={r.id}><td>{r.id}</td><td>{r.name}</td><td>{r.wbs}</td><td>{r.startISO}</td><td>{r.finishISO}</td><td>{r.resources}</td></tr>
                   ))}
                   {!laRows.length ? <tr><td colSpan={6}>{L.noLaActs}</td></tr> : null}
@@ -218,6 +361,7 @@ export default function SimpleReportsTab({ project, cpm, health, startISO, onToa
                 <div className="smw-card"><span className="smw-kpi-l">{L.evLbl}</span><span className="smw-kpi-v">{`$${Math.round(kpis.ev).toLocaleString()}`}</span><span>{`SPI ${kpis.spi ?? '—'}`}</span></div>
                 <div className="smw-card"><span className="smw-kpi-l">{L.pvLbl}</span><span className="smw-kpi-v">{`$${Math.round(kpis.pv).toLocaleString()}`}</span><span>{`CPI ${kpis.cpi ?? '—'}`}</span></div>
               </div>
+              <StatusSCurve points={pack.scurve} />
             </>
           ) : null}
         </div>

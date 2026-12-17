@@ -21,6 +21,14 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'simple-mode-real-work-2026-12-18', date: '2026-12-18', title: 'Simple Mode Deep Real-Work Workflows (F218, F219, Crew Mitigation & Status Pack)', entries: [
+    e('F218', 'new', 'Weekly Site Progress Update & 2W/3W/6W Field Look-Ahead (F218)', 'Advance Data Date (+7d / +14d / custom), status active tasks with inline Remaining Duration & % Complete, catch out-of-sequence work, inspect slipped critical drivers, and export 2W/3W/6W look-aheads to Excel or clipboard.',
+      s('F218', 'smw-dd-advance', 'Advance the Data Date, status active tasks, or copy the 2W/3W/6W field look-ahead for Excel.')),
+    e('F219', 'new', 'What-If Recovery Lab & Simple Change Order TIA (F219)', 'Test 4 real recovery levers (Crash, Fast-Track, 6d/24-7 Calendar Shift, Level Crew) or insert a named Delay Event (VO) in a live Rust/WASM CPM sandbox before applying with Undo.',
+      s('F219', 'smw-whatif-lab', 'Toggle recovery levers or switch to Delay Impact (TIA) to measure exact Rust CPM finish deltas.')),
+    e('SMW-REAL-WORK', 'improved', 'Real-Work Home, 4 Industry Blueprints, Calendar-Week Crew Mitigation & 1-Page Status Pack', 'Start from 4 clean-room industry blueprints (EPCI, Building Fit-Out, 21-Day Turnaround, ERP Go-Live) or the Plan & Baseline Wizard, compare Add Crew vs WASM Levelling on real calendar-week peaks, export a 1-page RAG Status Pack with inline S-Curve, and launch F217 Schedule Chat + F206 Playbooks in 1 click.',
+      t('gantt', null, 'Switch to Simple Mode to launch Real-Work Home, Crew Mitigation, Status Pack, and Ask Skedy (F217).')),
+  ] },
   { id: 'clausarium-project-strip-2026-12-18', date: '2026-12-18', title: '1-Project Multi-Tab View Strip, Browser-Tab Isolation & Real/Demo Project Switcher', entries: [
     e('CPS-01', 'improved', 'Top-Left Real vs Demo Project Switcher & Version Dropdown', 'Switch projects from the top-left header menu with clearly separated Real Projects and Demo Projects, open any project or version in a new isolated browser tab, and switch versions or compare with Baseline (U08) from the compact Version dropdown or right-click menu.',
       t('gantt', 'switcher', 'Click the top-left project pill to switch Real/Demo projects or open one in a new browser tab.')),

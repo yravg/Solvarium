@@ -3,13 +3,23 @@ import './simple-workbench.css';
 import { useSimpleKey } from '../../workspace/shell/SimpleSwitch.jsx';
 import { StatusBar } from '../../workspace/ShellChrome.jsx';
 import SimpleTopBar from './SimpleTopBar.jsx';
+import SimpleHomeTab from './SimpleHomeTab.jsx';
 import SimpleGanttTab from './SimpleGanttTab.jsx';
 import SimpleResourcesTab from './SimpleResourcesTab.jsx';
 import SimpleCompare from './SimpleCompare.jsx';
 import SimpleReportsTab from './SimpleReportsTab.jsx';
+import SimpleProgressTab from './SimpleProgressTab.jsx';
+import SimpleWhatIfTab from './SimpleWhatIfTab.jsx';
 import { SimpleChecksTab, SimpleDashTab, SimpleTimelineTab, SimpleDataTab, SimpleNewTab } from './SimpleExtraTabs.jsx';
 import SimpleChatPane from './SimpleChatPane.jsx';
-import { buildEpciTiDemo } from '../../data/demoEpciTi.js';
+import {
+  SIMPLE_BLUEPRINTS,
+  blueprintStartDate,
+  buildBlueprint,
+  buildStandardCalendars,
+  deserializeSnapshots,
+  serializeSnapshots,
+} from '../../data/simpleBlueprints.js';
 import { runSimplePlaybook, answerOfflineQuestion } from '../../agent/simplePlaybooks.js';
 import { computeSimpleKpis } from '../../analysis/reports/simpleBrief.js';
 import { runHealth } from '../../agent/dcma.js';
@@ -35,8 +45,18 @@ const TAB_LABELS = {
   data: 'Data',
   pipeline: 'Pipeline',
   compare: 'Now ↔ Levelled',
+  progress: 'Progress (F218)',
+  whatif: 'Recovery & TIA (F219)',
   new: 'New tab',
 };
+
+const SNAPS_KEY = 'solvarium.smw.snaps.v1:all';
+
+function loadSnapshots(projKey) {
+  const globalList = deserializeSnapshots(readJson(SNAPS_KEY, []));
+  if (globalList.length) return globalList;
+  return deserializeSnapshots(readJson('solvarium.smw.snaps.v1:' + projKey, []));
+}
 
 function readJson(key, fb) {
   try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fb; } catch (e) { bestEffort('simple prefs read')(e); return fb; }
@@ -78,8 +98,12 @@ export default function SimpleWorkbench({ app, v }) {
   const [dragging, setDragging] = useState(false);
   const [chatMsgs, setChatMsgs] = useState([]);
   const [chatBusy, setChatBusy] = useState(false);
-  const [snapshots, setSnapshots] = useState(() => readJson('solvarium.smw.snaps.v1:' + projKey, []));
+  const [snapshots, setSnapshots] = useState(() => loadSnapshots(projKey));
   const [undoBanner, setUndoBanner] = useState('');
+  const [showHome, setShowHome] = useState(false);
+  const [wizardPreset, setWizardPreset] = useState(null);
+  const [whatIfMode, setWhatIfMode] = useState('recovery');
+  const [whatIfTarget, setWhatIfTarget] = useState(null);
   const dragDepth = useRef(0);
 
   useEffect(() => {
@@ -143,11 +167,12 @@ export default function SimpleWorkbench({ app, v }) {
   }, [app, bump]);
 
   const handleLoadDemo = useCallback((key) => {
-    if (key === 'epci-ti') {
-      const demo = buildEpciTiDemo();
+    if (SIMPLE_BLUEPRINTS.some(b => b.key === key)) {
+      const demo = buildBlueprint(key);
+      const start = blueprintStartDate(key);
       app._custom = { project: demo, name: demo.name, kind: 'DEMO', meta: { baseline: { source: 'demo', matched: demo.activities.length, shortName: 'BL1' } } };
       app.initDataset('custom', false);
-      app.setState({ startDate: '2026-06-15' });
+      app.setState({ startDate: start });
       showToast(demo.name);
     } else {
       app.initDataset(key, false);
@@ -155,6 +180,7 @@ export default function SimpleWorkbench({ app, v }) {
     }
     setFocusIds([]);
     setShowNewTab(false);
+    setShowHome(false);
     bump();
   }, [app, showToast, bump]);
 
@@ -169,23 +195,10 @@ export default function SimpleWorkbench({ app, v }) {
   }, [app, showToast, bump]);
 
   const handleNewProject = useCallback(() => {
-    const p = {
-      name: 'New Simple Schedule',
-      code: 'NEW-01',
-      currency: 'USD',
-      dataDate: 0,
-      calendars: app.project && app.project.calendars ? app.project.calendars : buildEpciTiDemo().calendars,
-      resources: [{ id: 'CREW-1', name: 'General Crew', cap: 8, rate: 1000 }],
-      activities: [
-        { id: 'M1000', name: 'Project Start', wbs: '1.0 Execution', dur: 0, cal: 'wd5', pct: 0, milestone: true, preds: [], req: {} },
-        { id: 'A1010', name: 'Initial Scope Activity', wbs: '1.0 Execution', dur: 10, cal: 'wd5', pct: 0, preds: [{ id: 'M1000', type: 'FS', lag: 0 }], req: { 'CREW-1': 4 } },
-      ],
-    };
-    app._custom = { project: p, name: p.name, kind: 'NEW' };
-    app.initDataset('custom', false);
-    showToast(p.name);
-    bump();
-  }, [app, showToast, bump]);
+    setShowNewTab(false);
+    setShowHome(true);
+    setWizardPreset('scratch');
+  }, []);
 
   const handleRenameProject = useCallback((name) => {
     commitProject('Rename project', (p) => { p.name = name; });
@@ -200,21 +213,73 @@ export default function SimpleWorkbench({ app, v }) {
       label: `v${snapshots.length + 1} · ${projectName}`,
       when: new Date().toLocaleTimeString(),
       acts: app.project.activities.length,
+      startDate: startISO,
       data: cloneProj(app.project),
     };
-    const next = [sn, ...snapshots].slice(0, 8);
+    const next = [sn, ...snapshots].slice(0, 6);
     setSnapshots(next);
-    writeJson('solvarium.smw.snaps.v1:' + projKey, next.map(x => ({ ...x, data: undefined })));
+    writeJson(SNAPS_KEY, serializeSnapshots(next));
     showToast(sn.label);
-  }, [app, snapshots, projectName, projKey, showToast]);
+  }, [app, snapshots, projectName, startISO, showToast]);
 
   const handleRestoreSnapshot = useCallback((sn) => {
     if (!sn || !sn.data) { showToast(sn ? sn.label : ''); return; }
-    app._custom = { project: cloneProj(sn.data), name: sn.data.name, kind: 'SNAP' };
+    const restored = cloneProj(sn.data);
+    app._custom = { project: restored, name: restored.name, kind: 'SNAP' };
     app.initDataset('custom', false);
-    showToast(sn.label);
+    if (sn.startDate) app.setState({ startDate: sn.startDate });
+    setShowHome(false);
+    setShowNewTab(false);
+    showToast(`${L.snapRestoredMsg} ${sn.label}`);
     bump();
   }, [app, showToast, bump]);
+
+  const handleApplyWizard = useCallback((result) => {
+    if (!result || !result.project) return;
+    const proj = cloneProj(result.project);
+    app._custom = {
+      project: proj,
+      name: proj.name,
+      kind: 'DEMO',
+      meta: { baseline: { source: 'wizard', matched: proj.activities.length, shortName: 'BL1' } },
+    };
+    app.initDataset('custom', false);
+    if (result.startISO) app.setState({ startDate: result.startISO });
+    const sn = {
+      id: 'sn_' + Date.now(),
+      label: `v${snapshots.length + 1} · ${proj.name} (BL1)`,
+      when: new Date().toLocaleTimeString(),
+      acts: proj.activities.length,
+      startDate: result.startISO || startISO,
+      data: cloneProj(proj),
+    };
+    const next = [sn, ...snapshots].slice(0, 6);
+    setSnapshots(next);
+    writeJson(SNAPS_KEY, serializeSnapshots(next));
+    setShowHome(false);
+    setShowNewTab(false);
+    setWizardPreset(null);
+    app.simpleOpen('gantt', 'user');
+    showToast(`${L.wizLockedMsg}: ${proj.name}`);
+    bump();
+  }, [app, snapshots, startISO, showToast, bump]);
+
+  const handleChangeCalendar = useCallback((calId, actIds) => {
+    commitProject(`Switch calendar to ${calId}`, (p) => {
+      const std = buildStandardCalendars(p.horizon || 360);
+      p.calendars = { ...std, ...(p.calendars || {}) };
+      if (!p.calendars[calId]) return;
+      const targets = Array.isArray(actIds) && actIds.length ? new Set(actIds) : null;
+      if (targets) {
+        for (const a of p.activities) if (targets.has(a.id)) a.cal = calId;
+      } else {
+        const prev = p.defaultCal || 'wd5';
+        p.defaultCal = calId;
+        for (const a of p.activities) if (!a.cal || a.cal === prev) a.cal = calId;
+      }
+    });
+    showToast(`${L.calUpdatedMsg} ${calId}`);
+  }, [commitProject, showToast]);
 
   const handleSetBaseline = useCallback(() => {
     commitProject('Set Baseline', (p) => {
@@ -376,6 +441,37 @@ export default function SimpleWorkbench({ app, v }) {
     showToast(TAB_LABELS.compare);
   }, [app, showToast, bump]);
 
+  const handleApplyLeveledDirect = useCallback((levCpm) => {
+    if (!app.project || !levCpm || !levCpm.ok) return;
+    const now = app.leveled && app.leveled.ok ? app.leveled : app.baseline;
+    if (typeof app.snapUndo === 'function') app.snapUndo('Level resources');
+    if (typeof app.agentLevelCommit === 'function') {
+      app.agentLevelCommit(levCpm, app.span ? app.span(now) : (now && now.makespan) || 0);
+    } else {
+      app.leveled = levCpm;
+      if (typeof app.forceUpdate === 'function') app.forceUpdate();
+    }
+    setUndoBanner(L.crewLeveledMsg);
+    showToast(L.crewLeveledMsg);
+    bump();
+  }, [app, showToast, bump]);
+
+  const handleCommitWorkflow = useCallback((label, mutator) => {
+    if (typeof mutator === 'function') {
+      commitProject(label || 'Update schedule', mutator);
+    } else if (label && typeof label === 'object') {
+      commitProject('Update schedule', (p) => { Object.assign(p, cloneProj(label)); });
+    }
+    setUndoBanner(typeof label === 'string' ? label : L.applied);
+  }, [commitProject]);
+
+  const handleAdvanceDataDate = useCallback((deltaDays = 7) => {
+    commitProject(`Advance Data Date +${deltaDays}d`, (p) => {
+      p.dataDate = Math.max(0, Math.round((Number(p.dataDate) || 0) + deltaDays));
+    });
+    showToast(`Data Date +${deltaDays}d`);
+  }, [commitProject, showToast]);
+
   const handleRunPlaybook = useCallback(async (pbId) => {
     setChatBusy(true);
     try {
@@ -402,6 +498,26 @@ export default function SimpleWorkbench({ app, v }) {
       setChatBusy(false);
     }
   }, [app, cpm, startISO]);
+
+  const handleAskSkedyBridge = useCallback((playbookSlash = '/status-meeting-pack', contextNote = '') => {
+    const prompt = `${playbookSlash} Project: ${projectName} · DD ${kpis.ddISO} · Finish ${kpis.finishISO}${kpis.varianceDays != null ? ` (${kpis.varianceDays > 0 ? '+' : ''}${kpis.varianceDays}d vs BL)` : ''} · Critical ${kpis.critical}/${kpis.total} · Overloads ${kpis.overloads}.${contextNote ? ' ' + contextNote : ''}`;
+    if (typeof app.wsOpen === 'function') {
+      app.wsOpen('F217', { prompt });
+      showToast(`${L.askSkedyF217}: ${playbookSlash}`);
+      bump();
+      return;
+    }
+    setChatCollapsed(false);
+    handleSendQuestion(prompt);
+  }, [app, projectName, kpis, showToast, bump, handleSendQuestion]);
+
+  const handleOpenPlaybooksF206 = useCallback(() => {
+    if (typeof app.wsOpen === 'function') {
+      app.wsOpen('F206', {});
+      showToast(L.openPlaybooksF206);
+      bump();
+    }
+  }, [app, showToast, bump]);
 
   const handleApplyProposal = useCallback((msgId, plan) => {
     if (!plan) return;
@@ -459,6 +575,31 @@ export default function SimpleWorkbench({ app, v }) {
   const openKind = useCallback((kind) => {
     app.simpleOpen(kind, 'user');
     setShowNewTab(false);
+    setShowHome(false);
+    bump();
+  }, [app, bump]);
+
+  const handleWorkflowJump = useCallback((wfId) => {
+    setShowNewTab(false);
+    if (wfId === 'wf-plan') {
+      setShowHome(true);
+      setWizardPreset('meupredio-fitout');
+      return;
+    }
+    setShowHome(false);
+    if (wfId === 'wf-crew') {
+      app.simpleOpen('res', 'user');
+    } else if (wfId === 'wf-pack') {
+      app.simpleOpen('reports', 'user');
+    } else if (wfId === 'wf-prog') {
+      app.simpleOpen('progress', 'user');
+    } else if (wfId === 'wf-whatif') {
+      setWhatIfMode('recovery');
+      app.simpleOpen('whatif', 'user');
+    } else if (wfId === 'wf-tia') {
+      setWhatIfMode('tia');
+      app.simpleOpen('whatif', 'user');
+    }
     bump();
   }, [app, bump]);
 
@@ -507,6 +648,8 @@ export default function SimpleWorkbench({ app, v }) {
         undoCount={undoCount}
         redoCount={redoCount}
         onToast={showToast}
+        onWorkflowJump={handleWorkflowJump}
+        onOpenHome={() => { setShowNewTab(false); setShowHome(true); }}
       />
 
       {toast ? <div className="smw-banner" data-testid="smw-toast">{toast}</div> : null}
@@ -539,11 +682,22 @@ export default function SimpleWorkbench({ app, v }) {
 
         <main className="smw-main">
           <div className="smw-tabs" role="tablist" data-testid="smw-tablist" data-feature="SMW30">
+            <button
+              type="button"
+              className={'smw-tab' + (showHome && !showNewTab ? ' on' : '')}
+              role="tab"
+              aria-selected={showHome && !showNewTab}
+              data-testid="smw-tab-home"
+              data-feature="SMW37"
+              onClick={() => { setShowNewTab(false); setShowHome(true); }}
+            >
+              {L.homeTab}
+            </button>
             {tabs.map((t) => {
-              const isOn = !showNewTab && t.id === activeId;
+              const isOn = !showNewTab && !showHome && t.id === activeId;
               const isPinned = pinnedTabs.includes(t.id);
               return (
-                <div key={t.id} className={'smw-tab' + (isOn ? ' on' : '')} role="tab" aria-selected={isOn} data-testid={'smw-tab-' + t.id} onClick={() => { setShowNewTab(false); app.simpleActivate(t.id); }}>
+                <div key={t.id} className={'smw-tab' + (isOn ? ' on' : '')} role="tab" aria-selected={isOn} data-testid={'smw-tab-' + t.id} onClick={() => { setShowNewTab(false); setShowHome(false); app.simpleActivate(t.id); }}>
                   <span>{TAB_LABELS[t.kind] || t.kind}</span>
                   {!isPinned && tabs.length > 1 ? (
                     <button type="button" className="smw-tab-x" aria-label={t.kind} onClick={(e) => { e.stopPropagation(); app.simpleClose(t.id); }}>×</button>
@@ -551,7 +705,7 @@ export default function SimpleWorkbench({ app, v }) {
                 </div>
               );
             })}
-            <button type="button" className={'smw-tab' + (showNewTab ? ' on' : '')} data-testid="smw-tab-plus" data-feature="SMW25" title={L.openTabTip} onClick={() => setShowNewTab(s => !s)}>+</button>
+            <button type="button" className={'smw-tab' + (showNewTab ? ' on' : '')} data-testid="smw-tab-plus" data-feature="SMW25" title={L.openTabTip} onClick={() => { setShowHome(false); setShowNewTab(s => !s); }}>+</button>
             <span className="smw-tab-r">
               <button
                 type="button"
@@ -569,7 +723,20 @@ export default function SimpleWorkbench({ app, v }) {
 
           <div className="smw-view">
             {showNewTab ? <SimpleNewTab onOpenKind={openKind} /> : null}
-            {!showNewTab && activeTab.kind === 'gantt' ? (
+            {!showNewTab && showHome ? (
+              <SimpleHomeTab
+                schedule={app.schedule()}
+                snapshots={snapshots}
+                initialWizardBlueprint={wizardPreset}
+                onOpenBlueprint={handleLoadDemo}
+                onApplyWizard={handleApplyWizard}
+                onWorkflowJump={handleWorkflowJump}
+                onSaveSnapshot={handleSaveSnapshot}
+                onRestoreSnapshot={handleRestoreSnapshot}
+                onAskSkedy={() => handleAskSkedyBridge('/schedule-health', 'Review critical path and top priorities.')}
+              />
+            ) : null}
+            {!showNewTab && !showHome && activeTab.kind === 'gantt' ? (
               <SimpleGanttTab
                 app={app}
                 project={project}
@@ -583,39 +750,89 @@ export default function SimpleWorkbench({ app, v }) {
                 onEditActivity={handleEditActivity}
                 onLinkSelected={handleLinkSelected}
                 onUnlinkSelected={handleUnlinkSelected}
+                onChangeCalendar={handleChangeCalendar}
+                onAdvanceDataDate={handleAdvanceDataDate}
                 onToast={showToast}
               />
             ) : null}
-            {!showNewTab && activeTab.kind === 'res' ? (
+            {!showNewTab && !showHome && activeTab.kind === 'res' ? (
               <SimpleResourcesTab
                 project={project}
                 cpm={cpm}
+                startISO={startISO}
+                schedule={app.schedule()}
+                order={app.order}
                 onUpdateCap={handleUpdateCap}
                 onAssignResource={handleAssignResource}
                 onLevelWasm={handleLevelWasm}
+                onApplyLeveled={handleApplyLeveledDirect}
+                onUndo={() => { if (app.undo) app.undo(); setUndoBanner(''); bump(); }}
+                onAskSkedy={handleAskSkedyBridge}
               />
             ) : null}
-            {!showNewTab && activeTab.kind === 'compare' ? (
+            {!showNewTab && !showHome && activeTab.kind === 'compare' ? (
               <div className="smw-scroll" data-screen="S03" data-testid="smw-compare-tab" data-feature="SMW17">
                 <SimpleCompare app={app} onDone={() => { setUndoBanner(L.applied); bump(); }} />
               </div>
             ) : null}
-            {!showNewTab && activeTab.kind === 'reports' ? (
-              <SimpleReportsTab project={project} cpm={cpm} health={health} startISO={startISO} onToast={showToast} />
+            {!showNewTab && !showHome && activeTab.kind === 'reports' ? (
+              <SimpleReportsTab
+                project={project}
+                cpm={cpm}
+                health={health}
+                startISO={startISO}
+                onToast={showToast}
+                onAskSkedy={handleAskSkedyBridge}
+                onOpenPlaybooks={handleOpenPlaybooksF206}
+              />
             ) : null}
-            {!showNewTab && activeTab.kind === 'checks' ? (
+            {!showNewTab && !showHome && activeTab.kind === 'progress' ? (
+              <SimpleProgressTab
+                app={app}
+                project={project}
+                cpm={cpm}
+                startISO={startISO}
+                onCommit={handleCommitWorkflow}
+                onOpenFull={() => app.simpleOpenFull('progress')}
+                onOpenRecovery={(actId) => {
+                  setWhatIfTarget(actId || null);
+                  setWhatIfMode('recovery');
+                  app.simpleOpen('whatif', 'user');
+                  bump();
+                }}
+                onFocusActivity={(actId) => handleFocusFromCheck([actId], actId)}
+                onAskSkedy={handleAskSkedyBridge}
+                onToast={showToast}
+              />
+            ) : null}
+            {!showNewTab && !showHome && activeTab.kind === 'whatif' ? (
+              <SimpleWhatIfTab
+                app={app}
+                project={project}
+                cpm={cpm}
+                startISO={startISO}
+                initialMode={whatIfMode}
+                initialTargetId={whatIfTarget}
+                onCommit={handleCommitWorkflow}
+                onApplyLeveled={handleApplyLeveledDirect}
+                onOpenFull={() => app.simpleOpenFull('whatif')}
+                onAskSkedy={handleAskSkedyBridge}
+                onToast={showToast}
+              />
+            ) : null}
+            {!showNewTab && !showHome && activeTab.kind === 'checks' ? (
               <SimpleChecksTab health={health} onFocusActivities={handleFocusFromCheck} />
             ) : null}
-            {!showNewTab && activeTab.kind === 'dash' ? (
+            {!showNewTab && !showHome && activeTab.kind === 'dash' ? (
               <SimpleDashTab project={project} cpm={cpm} health={health} startISO={startISO} />
             ) : null}
-            {!showNewTab && activeTab.kind === 'timeline' ? (
+            {!showNewTab && !showHome && activeTab.kind === 'timeline' ? (
               <SimpleTimelineTab project={project} cpm={cpm} startISO={startISO} />
             ) : null}
-            {!showNewTab && activeTab.kind === 'data' ? (
+            {!showNewTab && !showHome && activeTab.kind === 'data' ? (
               <SimpleDataTab project={project} cpm={cpm} startISO={startISO} onEditActivity={handleEditActivity} />
             ) : null}
-            {!showNewTab && activeTab.kind === 'pipeline' ? (
+            {!showNewTab && !showHome && activeTab.kind === 'pipeline' ? (
               <React.Suspense fallback={<div className="smw-scroll">{L.loadingPipe}</div>}>
                 <F207Window api={app.wsApi ? app.wsApi() : { project, cpm, prefs: () => ({ get: () => null, set: () => {} }) }} />
               </React.Suspense>

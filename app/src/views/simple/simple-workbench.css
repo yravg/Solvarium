@@ -26,7 +26,7 @@
 .smw-pill.acc { background: var(--accent-soft); color: var(--accent-ink); border: 1px solid var(--line-2); }
 
 .smw-pop-anchor { position: relative; display: inline-flex; }
-.smw-pop { position: fixed; z-index: 320; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--radius-l); box-shadow: var(--shadow-pop); padding: 10px; min-width: 310px; max-width: 400px; display: flex; flex-direction: column; gap: 6px; }
+.smw-pop { position: fixed; z-index: 320; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--radius-l); box-shadow: var(--shadow-pop); padding: 10px; min-width: 310px; max-width: 400px; max-height: calc(100vh - 64px); overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
 .smw-pop-title { font-weight: 700; font-size: var(--fs-s); color: var(--text); padding: 2px 2px 4px; border-bottom: 1px solid var(--line); }
 .smw-pop-item { width: 100%; text-align: left; padding: 7px 9px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); color: var(--text); cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
 .smw-pop-item:hover { background: var(--card); border-color: var(--accent); }
@@ -123,3 +123,21 @@
 .smw-cmp-bar-lev { position: absolute; bottom: 1px; height: 5px; border-radius: 2px; background: var(--accent); }
 .smw-cmp-bar-lev.moved { background: var(--warn); }
 .smw-cmp-muted { margin: 0; color: var(--muted); font-size: var(--fs-xs); }
+
+.smw-home-hd { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.smw-home-sub { margin: 0; color: var(--muted); font-size: var(--fs-xs); }
+button.smw-wf-card { text-align: left; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: var(--radius-m); background: var(--surface); color: var(--text); cursor: pointer; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+button.smw-wf-card:hover { border-color: var(--accent); background: var(--accent-soft); }
+button.smw-wf-card small { color: var(--muted); font-size: var(--fs-xs); line-height: 1.35; }
+.smw-wf-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; }
+.smw-bp-card { background: var(--panel); border: 1px solid var(--line-2); border-radius: var(--radius-m); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.smw-bp-meta { font-size: var(--fs-xs); color: var(--muted); }
+.smw-bp-risk { font-size: var(--fs-xs); color: var(--text-2); line-height: 1.35; }
+.smw-bp-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-top: auto; padding-top: 4px; }
+.smw-wiz-box { background: var(--panel); border: 1px solid var(--accent); border-radius: var(--radius-l); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.smw-wiz-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.smw-wiz-field label { font-size: var(--fs-xs); font-weight: 600; color: var(--text-2); }
+.smw-wiz-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.smw-wiz-chip-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.smw-snap-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--panel); flex-wrap: wrap; }
+.smw-cal-sel { height: var(--h-field); padding: 0 6px; border: 1px solid var(--line-2); border-radius: var(--radius-s); background: var(--surface); color: var(--text); font-family: var(--font-sans); font-size: var(--fs-xs); cursor: pointer; }

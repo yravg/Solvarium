@@ -1,10 +1,14 @@
 {
- "Index.dc.html": 1448,
- "Main.dc.html": 1000,
+ "Index.dc.html": 2383,
+ "Main.dc.html": 1330,
  "SMW-01-project-lifecycle.dc.html": 3060,
  "SMW-02-simple-gantt.dc.html": 3088,
  "SMW-03-resources-levelled.dc.html": 3149,
  "SMW-04-reports-export.dc.html": 2841,
  "SMW-05-live-tabs.dc.html": 2771,
- "SMW-06-skedy-playbooks.dc.html": 2949
+ "SMW-06-skedy-playbooks.dc.html": 2949,
+ "SMW-07-home-blueprints.dc.html": 2860,
+ "SMW-08-weekly-progress-lookahead.dc.html": 2816,
+ "SMW-09-whatif-recovery-tia.dc.html": 2853,
+ "SMW-10-crew-mitigation-status-pack.dc.html": 2949
 }
