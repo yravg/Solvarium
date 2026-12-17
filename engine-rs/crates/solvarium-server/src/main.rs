@@ -166,6 +166,8 @@ async fn serve_api(
 
 struct StaticState {
     dist_dir: PathBuf,
+    site_dir: Option<PathBuf>,
+    docs_dir: Option<PathBuf>,
     data_dir: PathBuf,
     library_dir: String,
     page_csp: String,
@@ -174,6 +176,19 @@ struct StaticState {
     env: config::Env,
     host_port: Option<u16>,
     updater: Arc<desktop_update::DesktopUpdater>,
+}
+
+fn resolve_mounted_dir(env: &config::Env, key: &str, candidates: &[PathBuf]) -> Option<PathBuf> {
+    if let Some(v) = env.get(key).filter(|s| !s.trim().is_empty()) {
+        let p = PathBuf::from(v.trim());
+        if p.is_dir() {
+            return Some(p);
+        }
+    }
+    candidates
+        .iter()
+        .find(|p| p.join("index.html").is_file())
+        .cloned()
 }
 
 fn host_allowed_for_port(host_hdr: &str, port: u16) -> bool {
@@ -324,6 +339,48 @@ async fn handle_static_request(
         );
     }
 
+    if pathname == "/_landing" || pathname == "/_landing/" {
+        if let Some(site_dir) = st.site_dir.as_deref() {
+            return static_serve::serve_landing_html(site_dir, &method, &headers);
+        }
+        return static_serve::json_response(
+            StatusCode::NOT_FOUND,
+            &json!({ "error": "landing page not found" }),
+        );
+    }
+
+    if pathname == "/site" {
+        let mut res = Response::new(Body::empty());
+        *res.status_mut() = StatusCode::MOVED_PERMANENTLY;
+        res.headers_mut().insert(
+            axum::http::HeaderName::from_static("location"),
+            axum::http::HeaderValue::from_static("/site/"),
+        );
+        return res;
+    }
+
+    if let Some(sub) = pathname.strip_prefix("/site/") {
+        if let Some(site_dir) = st.site_dir.as_deref() {
+            let rel = format!("/{sub}");
+            return static_serve::serve_mounted_dir(site_dir, &method, &rel, &headers);
+        }
+        return static_serve::json_response(
+            StatusCode::NOT_FOUND,
+            &json!({ "error": "site directory not found" }),
+        );
+    }
+
+    if pathname == "/docs" || pathname.starts_with("/docs/") {
+        if let Some(docs_dir) = st.docs_dir.as_deref() {
+            let sub = pathname.strip_prefix("/docs").unwrap_or("");
+            return static_serve::serve_mounted_dir(docs_dir, &method, sub, &headers);
+        }
+        return static_serve::json_response(
+            StatusCode::NOT_FOUND,
+            &json!({ "error": "docs directory not found" }),
+        );
+    }
+
     static_serve::serve_static(&st.dist_dir, &method, &pathname, &headers, &st.page_csp)
 }
 
@@ -455,8 +512,23 @@ async fn serve_static_mode(dist_dir: PathBuf, from_cli: bool, env: config::Env) 
         if lib_on { "on" } else { "off" }
     );
 
+    let mut site_candidates = Vec::new();
+    let mut docs_candidates = Vec::new();
+    if let Some(parent) = dist_dir.parent() {
+        site_candidates.push(parent.join("site"));
+        docs_candidates.push(parent.join("docs"));
+        if let Some(grand) = parent.parent() {
+            site_candidates.push(grand.join("site").join("public"));
+            docs_candidates.push(grand.join("site").join("docs-dist"));
+        }
+    }
+    let site_dir = resolve_mounted_dir(&env, "SCHEDMATE_SITE_DIR", &site_candidates);
+    let docs_dir = resolve_mounted_dir(&env, "SCHEDMATE_DOCS_DIR", &docs_candidates);
+
     let state = Arc::new(StaticState {
         dist_dir,
+        site_dir,
+        docs_dir,
         data_dir,
         library_dir,
         page_csp,

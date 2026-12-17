@@ -11,9 +11,13 @@ const post = (fetchImpl, url, body) => fetchImpl(url, {
   return data;
 });
 
+export function isDemoSandbox() {
+  return !!(typeof window !== 'undefined' && (window.__SOLV_DEMO__ || (window.location && /^\/demo(\/|$)/.test(window.location.pathname))));
+}
+
 /** → { state: 'none' | 'signed-out' | 'signed-in', me } from /api/auth/me. */
 export async function readAccount({ embed = false, fetchImpl = globalThis.fetch } = {}) {
-  if (embed || typeof fetchImpl !== 'function') return { state: 'none', me: null };
+  if (embed || isDemoSandbox() || typeof fetchImpl !== 'function') return { state: 'none', me: null };
   try {
     const r = await fetchImpl('/api/auth/me', { credentials: 'same-origin' });
     const data = await r.json().catch(() => null); // a static host answers with HTML

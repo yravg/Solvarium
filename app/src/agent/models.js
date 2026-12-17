@@ -25,6 +25,7 @@ import { buildProjectSummary } from './projectSummary.js';
 import { classifyQuery } from './templates.js';
 import { chipNodeIds, localGraph } from './brain.js';
 import { bestEffort } from '../util/safe.js';
+import { isDemoSandbox } from '../projects/account.js';
 import { askSystemOne, noulQ } from './systemOne.js';
 
 export const MODELS_LS_KEY = 'airl.agent.models.v1';
@@ -561,6 +562,7 @@ async function api(path, init, onDelta) {
  * (onDelta(text) = the reply piece by piece while it is written).
  */
 export async function openModelStore(storage, session = null) {
+  if (isDemoSandbox()) return browserStore(storage, globalThis.fetch, session);
   try { // hosted and signed in: the Solvarium server holds the keys and makes every model call (T-12-01)
     const cfg = await api(HOSTED_API.setup);
     if (cfg && cfg.providers) return serverStore(cfg, HOSTED_API);

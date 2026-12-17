@@ -59,9 +59,10 @@
   <div class="wrap station-in">
     <a class="brand" href="#top" aria-label="Solvarium"><svg aria-hidden="true"><use href="#mark"/></svg>Solvarium</a>
     <nav class="nav" id="nav" aria-label="Main">
-      <a href="#isolation" data-i18n="nav.isolation">Isolation</a>
+      <a href="#showcase" data-i18n="nav.showcase">Showcase</a>
+      <a href="#install" data-i18n="nav.install">Install</a>
+      <a href="/docs/" data-i18n="nav.docs">Docs</a>
       <a href="#engine" data-i18n="nav.engine">Engine</a>
-      <a href="#permit" data-i18n="nav.ai">AI permit</a>
       <a href="#proof" data-i18n="nav.proof">Proof</a>
       <a href="#security" data-i18n="nav.security">Security</a>
       <a href="#pricing" data-i18n="nav.pricing">Pricing</a>
@@ -71,7 +72,10 @@
       <button type="button" data-lang="en" aria-pressed="true" lang="en">EN</button>
       <button type="button" data-lang="id" aria-pressed="false" lang="id">ID</button>
     </div>
-    <a class="btn btn-sm" href="#demo" data-i18n="nav.cta">Book a demo</a>
+    <div class="station-actions">
+      <a class="btn btn-sm btn-line btn-signin" href="/login" data-i18n="nav.signin">Sign In</a>
+      <a class="btn btn-sm" href="/demo" data-i18n="nav.tryDemo">Try in Browser</a>
+    </div>
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav" data-i18n-attr="aria-label:nav.menu" aria-label="Menu"><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
   </div>
 </header>
@@ -115,8 +119,16 @@
             </dl>
           </div>
           <div class="tear hero-stub">
-            <a class="btn" href="#demo" data-interest="demo"><svg aria-hidden="true"><use href="#i-lock"/></svg><span data-i18n="cta.demo">Book a private demo</span></a>
-            <a class="btn btn-line" href="#demo" data-interest="pilot" data-i18n="cta.pilot">Start a paid pilot</a>
+            <a class="btn" href="/demo"><svg aria-hidden="true"><use href="#i-arrow"/></svg><span data-i18n="cta.tryBrowser">Try in Browser (No Install)</span></a>
+            <a class="btn btn-line" href="/docs/" data-i18n="cta.readDocs">Read Docs</a>
+            <a class="btn btn-line" href="#demo" data-interest="demo" data-i18n="cta.demo">Book a private demo</a>
+            <div class="hero-dl-row">
+              <a href="https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Setup.exe" data-i18n="cta.dlWin">Download for Windows 10/11</a>
+              <span aria-hidden="true">·</span>
+              <a href="https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Windows-Portable.zip" data-i18n="cta.dlWinZip">Portable ZIP</a>
+              <span aria-hidden="true">·</span>
+              <a href="https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Mac.dmg" data-i18n="cta.dlMac">Download for Mac</a>
+            </div>
             <p class="note" data-i18n="hero.note">Demo on sample data, or on your own file under NDA.</p>
           </div>
         </div>
@@ -124,6 +136,104 @@
       </article>
 
       <div class="sk-wrap hero-skedy" data-pose="pose-key" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <section class="section" id="showcase" aria-labelledby="h-showcase" data-reveal>
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="h-showcase" class="l1" data-i18n="sc.h">See the real workspace.</h2>
+        <p class="lead l2" data-i18n="sc.lead">Real screenshots from Solvarium's clean-room synthetic demos — running locally in your browser on the Rust + WebAssembly engine.</p>
+      </div>
+      <div class="showcase-grid l3">
+        <figure class="shot-card shot-wide">
+          <div class="shot-frame"><img src="assets/screenshots/hero-workspace.webp" alt="Solvarium Gantt and Activity Table workspace on a clean-room demo" width="1280" height="720" loading="lazy" decoding="async"></div>
+          <figcaption class="shot-cap">
+            <span class="caps" data-i18n="sc.k1">Workspace &amp; Gantt</span>
+            <h3 data-i18n="sc.t1">Activity Table + interactive Gantt</h3>
+            <p data-i18n="sc.p1">Live F9 CPM, critical path, float, baselines, and working calendars right in your browser.</p>
+          </figcaption>
+        </figure>
+        <figure class="shot-card">
+          <div class="shot-frame"><img src="assets/screenshots/modes-p6-modern-simple.webp" alt="Solvarium Simple, Modern, and Classic P6 workspace modes" width="1280" height="720" loading="lazy" decoding="async"></div>
+          <figcaption class="shot-cap">
+            <span class="caps" data-i18n="sc.k2">Three Workspace Modes</span>
+            <h3 data-i18n="sc.t2">Simple, Modern, and Classic P6</h3>
+            <p data-i18n="sc.p2">Switch between project-manager summaries, modern floating windows, and Classic P6 ergonomics without altering schedule data.</p>
+          </figcaption>
+        </figure>
+        <figure class="shot-card">
+          <div class="shot-frame"><img src="assets/screenshots/formats-import-export.webp" alt="Solvarium universal .slv, P6 XER, Spider, MS Project, and Excel import/export" width="1280" height="720" loading="lazy" decoding="async"></div>
+          <figcaption class="shot-cap">
+            <span class="caps" data-i18n="sc.k3">Universal .slv Interchange</span>
+            <h3 data-i18n="sc.t3">P6 XER, Spider, MS Project &amp; Excel</h3>
+            <p data-i18n="sc.p3">Open the schedules you already own and export cleanly while preserving source fidelity.</p>
+          </figcaption>
+        </figure>
+        <figure class="shot-card">
+          <div class="shot-frame"><img src="assets/screenshots/benchmark-f212.webp" alt="Solvarium F212 Rust WebAssembly engine benchmarks" width="1280" height="720" loading="lazy" decoding="async"></div>
+          <figcaption class="shot-cap">
+            <span class="caps" data-i18n="sc.k4">F212 Benchmarks</span>
+            <h3 data-i18n="sc.t4">Live Rust WebAssembly engine benchmarks</h3>
+            <p data-i18n="sc.p4">Measure 1k, 10k, and 35k activity schedules directly on your own hardware.</p>
+          </figcaption>
+        </figure>
+        <figure class="shot-card">
+          <div class="shot-frame"><img src="assets/screenshots/analysis-dcma-montecarlo.webp" alt="Solvarium DCMA 14-point schedule health and Monte Carlo risk analysis" width="1280" height="720" loading="lazy" decoding="async"></div>
+          <figcaption class="shot-cap">
+            <span class="caps" data-i18n="sc.k5">Health &amp; Risk</span>
+            <h3 data-i18n="sc.t5">DCMA 14-point &amp; Monte Carlo risk</h3>
+            <p data-i18n="sc.p5">Schedule quality checks, seeded risk simulations, and forensic TIA delay analysis in one workbench.</p>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="section perf" id="install" aria-labelledby="h-install" data-reveal>
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="h-install" class="l1" data-i18n="ins.h">Start in seconds. Zero Docker required.</h2>
+        <p class="lead l2" data-i18n="ins.lead">Try instantly in your browser on clean-room demos, or install locally on your laptop with no Docker, Node.js, Rust, or Admin rights.</p>
+      </div>
+      <div class="install-grid l3">
+        <article class="install-card install-featured">
+          <span class="install-kicker" data-i18n="ins.c1k">Zero Install</span>
+          <h3 data-i18n="ins.c1h">Try in Browser</h3>
+          <p data-i18n="ins.c1p">Open the client-side sandbox with synthetic demos (Riverside Depot, Solvarium Bridge #5) and run F9 CPM in Rust WASM.</p>
+          <div class="install-links">
+            <a class="btn btn-sm" href="/demo" data-i18n="ins.c1b">Launch /demo</a>
+          </div>
+        </article>
+        <article class="install-card">
+          <span class="install-kicker" data-i18n="ins.c2k">Windows 10 &amp; 11</span>
+          <h3 data-i18n="ins.c2h">Setup Wizard &amp; Portable ZIP</h3>
+          <p data-i18n="ins.c2p">Bundles native solvarium-server.exe and the WASM app. Per-user install with no UAC prompt or Docker.</p>
+          <pre class="install-cmd"><code>irm https://raw.githubusercontent.com/yravg/Solvarium/main/install.ps1 | iex</code></pre>
+          <div class="install-links">
+            <a class="btn btn-sm" href="https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Setup.exe" data-i18n="ins.c2b">Download Setup.exe</a>
+          </div>
+          <div class="install-sub"><span data-i18n="ins.c2s">Also:</span> <a href="https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Windows-Portable.zip" data-i18n="cta.dlWinZip">Portable ZIP</a></div>
+        </article>
+        <article class="install-card">
+          <span class="install-kicker" data-i18n="ins.c3k">macOS (Apple Silicon)</span>
+          <h3 data-i18n="ins.c3h">Installer DMG &amp; Script</h3>
+          <p data-i18n="ins.c3p">Drag Solvarium.app to Applications or run the terminal one-liner. Loopback-only on 127.0.0.1.</p>
+          <pre class="install-cmd"><code>curl -fsSL https://raw.githubusercontent.com/yravg/Solvarium/main/install.sh | sh</code></pre>
+          <div class="install-links">
+            <a class="btn btn-sm" href="https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Mac.dmg" data-i18n="ins.c3b">Download Mac.dmg</a>
+          </div>
+        </article>
+        <article class="install-card">
+          <span class="install-kicker" data-i18n="ins.c4k">Linux &amp; Team Server</span>
+          <h3 data-i18n="ins.c4h">Linux Script &amp; Optional Docker</h3>
+          <p data-i18n="ins.c4p">Install with one command on Linux x86_64, or run self-hosted Docker containers for your project team.</p>
+          <pre class="install-cmd"><code>docker run -d -p 33033:33033 ghcr.io/yravg/solvarium:latest</code></pre>
+          <div class="install-links">
+            <a class="btn btn-sm btn-line" href="/docs/01-install-and-start.html" data-i18n="ins.c4b">Install Guide</a>
+          </div>
+        </article>
+      </div>
     </div>
   </section>
 
@@ -511,11 +621,23 @@
       </div>
       <div>
         <h3 data-i18n="ft.product">Product</h3>
-        <ul><li><a href="#engine" data-i18n="nav.engine">Engine</a></li><li><a href="#isolation" data-i18n="nav.isolation">Isolation</a></li><li><a href="#security" data-i18n="nav.security">Security</a></li><li><a href="#pricing" data-i18n="nav.pricing">Pricing</a></li></ul>
+        <ul><li><a href="#showcase" data-i18n="nav.showcase">Showcase</a></li><li><a href="#install" data-i18n="nav.install">Install</a></li><li><a href="#engine" data-i18n="nav.engine">Engine</a></li><li><a href="#isolation" data-i18n="nav.isolation">Isolation</a></li><li><a href="#security" data-i18n="nav.security">Security</a></li><li><a href="#pricing" data-i18n="nav.pricing">Pricing</a></li></ul>
+      </div>
+      <div>
+        <h3 data-i18n="ft.resources">Docs &amp; Open Source</h3>
+        <ul>
+          <li><a href="/docs/" data-i18n="ft.docs">User Guide (/docs)</a></li>
+          <li><a href="/demo" data-i18n="ft.demo">Browser Demo (/demo)</a></li>
+          <li><a href="/changelog" data-i18n="ft.changelog">Changelog</a></li>
+          <li><a href="https://github.com/yravg/Solvarium" data-i18n="ft.github">GitHub Repository</a></li>
+          <li><a href="https://github.com/yravg/Solvarium/blob/main/LICENSE" data-i18n="ft.license">Apache-2.0 License</a></li>
+          <li><a href="https://github.com/yravg/Solvarium/blob/main/LICENSE-BRAND.md" data-i18n="ft.brandLicense">Brand License</a></li>
+          <li><a href="https://github.com/yravg/Solvarium/blob/main/THIRD-PARTY-NOTICES.md" data-i18n="ft.notices">Third-Party Notices</a></li>
+        </ul>
       </div>
       <div>
         <h3 data-i18n="ft.talk">Talk to us</h3>
-        <ul><li><a href="#demo" data-interest="demo" data-i18n="cta.demo">Book a private demo</a></li><li><a href="#demo" data-interest="pilot" data-i18n="cta.pilot">Start a paid pilot</a></li><li><a href="privacy.html" data-i18n="fin.privacy">Privacy notice</a></li></ul>
+        <ul><li><a href="/login" data-i18n="nav.signin">Sign In</a></li><li><a href="#demo" data-interest="demo" data-i18n="cta.demo">Book a private demo</a></li><li><a href="#demo" data-interest="pilot" data-i18n="cta.pilot">Start a paid pilot</a></li><li><a href="privacy.html" data-i18n="fin.privacy">Privacy notice</a></li></ul>
       </div>
     </div>
     <div class="legal">

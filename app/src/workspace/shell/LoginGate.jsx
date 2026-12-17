@@ -5,6 +5,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../../i18n/index.js';
 import { getRole, setRole } from '../../projects/role.js';
+import { isDemoSandbox } from '../../projects/account.js';
 import { bestEffort } from '../../util/safe.js';
 import { makeApi } from '../api.js';
 import { G } from './glyphs.jsx';
@@ -23,7 +24,7 @@ function applyRole(sess) {
 // a hosted account is signed in on the server, which checks every request: no local gate for it
 let serverSigned = null;
 function checkServer(done) {
-  if (serverSigned != null || typeof fetch !== 'function') return;
+  if (serverSigned != null || isDemoSandbox() || typeof fetch !== 'function') return;
   serverSigned = false;
   fetch('/api/auth/me', { credentials: 'same-origin' }).then(r => (r.ok ? r.json() : null)).then(me => { if (me && me.user) { serverSigned = true; done(); } }).catch(bestEffort('hosted session check failed: the local gate applies'));
 }

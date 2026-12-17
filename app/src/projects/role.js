@@ -4,7 +4,7 @@
 // T-15-03: an organisation whose free trial has ended is read-only: the effective role is 'viewer' whatever the
 // membership says, so every existing viewer guard (canEdit, useRole, api.commit, ViewerBanner) applies.
 import { useEffect, useState } from 'react';
-import { savedOrg } from './account.js';
+import { isDemoSandbox, savedOrg } from './account.js';
 import { trialState } from '../workspace/logic/trial.js';
 import { setHiddenFromMe } from '../workspace/logic/memberHidden.js';
 
@@ -32,7 +32,7 @@ export function setRole(role) { current = ROLES.includes(role) ? role : 'owner';
 export function setTrial(t) { trial = t && t.state ? t : { state: 'none', daysLeft: null, endsAt: null }; ping(); }
 
 function load() {
-  if (loaded || typeof fetch !== 'function') return;
+  if (loaded || isDemoSandbox() || typeof fetch !== 'function') return;
   loaded = true;
   fetch('/api/auth/me', { credentials: 'same-origin' })
     .then(r => (r.ok ? r.json() : null)).then(me => { if (me && me.user) { const id = savedOrg(globalThis.localStorage); setTrial(trialFromMe(me, id)); setRole(roleFromMe(me, id)); setHiddenFromMe(me, id); } })

@@ -33,9 +33,21 @@ const root = createRoot(document.getElementById('root'));
 // Without an accounts API (single-file build, offline, static host) readAccount says 'none' and the app opens as before.
 const loginRoute = /\/login\/?$/.test(location.pathname);
 const changelogRoute = /\/changelog\/?$/.test(location.pathname);
-const account = () => readAccount({ embed: !!window.__AIRL_EMBED__ });
+const demoRoute = /^\/demo(\/|$)/.test(location.pathname);
+if (demoRoute) {
+  window.__SOLV_DEMO__ = true;
+  if (typeof window.fetch === 'function') {
+    const rawFetch = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const u = typeof input === 'string' ? input : (input && input.url) || '';
+      if (/^\/api(\/|$)/.test(u) || (u.startsWith(location.origin + '/api/'))) return Promise.reject(new TypeError('demo sandbox'));
+      return rawFetch(input, init);
+    };
+  }
+}
+const account = () => readAccount({ embed: !!window.__AIRL_EMBED__ || demoRoute });
 // the late shell strings (menus, Gantt panes, dialogs) load beside the account check; screens redraw when they arrive
-const openApp = () => { loadShellStrings().catch(e => console.warn('shell strings: ' + e.message)); return account().then(a => (a.state === 'signed-out' ? location.replace('/login' + location.search) : root.render(<App />))); };
+const openApp = () => { loadShellStrings().catch(e => console.warn('shell strings: ' + e.message)); return demoRoute ? root.render(<App />) : account().then(a => (a.state === 'signed-out' ? location.replace('/login' + location.search) : root.render(<App />))); };
 const openLogin = () => account().then(a => (a.state === 'signed-in' ? location.replace('/') : import('./landing/LoginPage.jsx').then(m => root.render(<m.default />))));
 if (dragRoute) import('./landing/DragPage.jsx').then(m => root.render(<m.default />));
 else if (loginRoute) openLogin();

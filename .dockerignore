@@ -43,10 +43,18 @@ airl-engine-singlefile.html
 chats
 project
 hub-project
-docs
+docs/*
+!docs/user-guide
+!docs/brand
+docs/brand/*
+!docs/brand/readme
 # server/ is in the context: the api target of deploy/Dockerfile and the sandbox image copy it
 *.png
+!site/public/assets/og.png
 *.md
+!docs/user-guide/*.md
+site/docs-dist
+site/out
 # the Help screen imports it at build time (app/src/help/HelpHost.jsx ?raw)
 !CHANGELOG.md
 # UpdatesPage.jsx imports it at build time (?raw)

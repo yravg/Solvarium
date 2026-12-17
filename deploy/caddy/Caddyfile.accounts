@@ -31,7 +31,7 @@
 		}
 	}
 
-	@open path /login /login/ /changelog /changelog/ /assets/* /fonts/* /favicon.svg /healthz
+	@open path /site /site/* /docs /docs/* /demo /demo/* /login /login/ /changelog /changelog/ /assets/* /fonts/* /favicon.svg /healthz /uploads/solvarium-demo/* /uploads/demo-files/solvarium-p6/* /uploads/demo-files/model/* /uploads/alice-examples/* /samples/*
 	handle @open {
 		reverse_proxy app:33033 {
 			lb_try_duration 20s
@@ -44,6 +44,30 @@
 		forward_auth api:33034 {
 			uri /api/auth/gate
 			copy_headers X-Solv-Admin X-Solv-Library
+		}
+		reverse_proxy app:33033 {
+			lb_try_duration 20s
+			lb_try_interval 250ms
+		}
+	}
+
+	@root path /
+	handle @root {
+		forward_auth api:33034 {
+			uri /api/auth/gate
+			copy_headers X-Solv-Admin X-Solv-Library
+			@signedOut status 401
+			handle_response @signedOut {
+				@hasSignin query signin=*
+				handle @hasSignin {
+					redir * /login{?query} 302
+				}
+				rewrite * /_landing
+				reverse_proxy app:33033 {
+					lb_try_duration 20s
+					lb_try_interval 250ms
+				}
+			}
 		}
 		reverse_proxy app:33033 {
 			lb_try_duration 20s

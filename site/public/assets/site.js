@@ -107,7 +107,7 @@
       navLinks.forEach((a) => a.setAttribute('aria-current', String(a.getAttribute('href') === '#' + en.target.id)));
     });
   }, { rootMargin: '-45% 0px -50% 0px' }) : null;
-  if (navObs) navLinks.forEach((a) => { const t = $(a.getAttribute('href')); if (t) navObs.observe(t); });
+  if (navObs) navLinks.forEach((a) => { const h = a.getAttribute('href') || ''; const t = h.startsWith('#') ? $(h) : null; if (t) navObs.observe(t); });
 
   /* ---------------- reveal (one grammar: ground, colour, key ink) ---------------- */
   const revObs = 'IntersectionObserver' in window ? new IntersectionObserver((entries) => {
@@ -568,11 +568,18 @@
   }
 
   /* ---------------- Skedy: one SVG source, cloned per pose ---------------- */
+  const ASSET_BASE = (() => {
+    const s = doc.querySelector('script[src*="site.js"]');
+    if (s && s.src) {
+      try { return new URL('.', s.src).pathname; } catch (_) { /* ignore */ }
+    }
+    return 'assets/';
+  })();
   async function loadSkedy() {
     const wraps = $$('.sk-wrap');
     if (!wraps.length) return;
     try {
-      const res = await fetch('assets/skedy.svg');
+      const res = await fetch(ASSET_BASE + 'skedy.svg');
       if (!res.ok) return;
       const tpl = doc.createElement('template');
       tpl.innerHTML = (await res.text()).replace(/<\?xml[^>]*>/, '');

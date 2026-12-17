@@ -54,12 +54,16 @@ COPY NOTICE-ai-capabilities.md /src/NOTICE-ai-capabilities.md
 # src/landing/LoginPage.jsx imports ../../../server/passwordRule.mjs (the shared password rule, no imports of its own)
 COPY server/passwordRule.mjs /src/server/passwordRule.mjs
 COPY deploy/serve.mjs /src/deploy/serve.mjs
+COPY site/ /src/site/
+COPY docs/user-guide/ /src/docs/user-guide/
+COPY docs/brand/readme/ /src/docs/brand/readme/
 COPY --from=wasm /pkg ./src/engine/wasm/pkg
 ARG COMMIT=
 ENV SCHEDMATE_COMMIT=${COMMIT}
 ENV NODE_OPTIONS=--max-old-space-size=4096
 RUN npm run build \
  && ls dist/assets/*.wasm > /dev/null || { echo "the Rust engine (.wasm) is missing from the build" >&2; exit 1; } \
+ && node /src/site/build-docs.mjs --out /src/docs-dist \
  && node /src/deploy/serve.mjs --precompress /src/app/dist \
  && if [ -n "$COMMIT" ]; then grep -rlq "$(printf '%s' "$COMMIT" | cut -c1-7)" dist/assets || { echo "commit stamp missing from the build" >&2; exit 1; }; fi \
  && test ! -e dist/data
@@ -110,12 +114,16 @@ ENV HOST=0.0.0.0 \
     SCHEDMATE_DIRECT_PRIVATE=1 \
     PORT=33033 \
     SCHEDMATE_DIST_DIR=/app/dist \
+    SCHEDMATE_SITE_DIR=/app/site \
+    SCHEDMATE_DOCS_DIR=/app/docs \
     SCHEDMATE_DATA_DIR=/data \
     SCHEDMATE_COMMIT=${COMMIT}
 
 WORKDIR /app
 COPY --from=server /src/engine-rs/target/release/solvarium-server /usr/local/bin/solvarium-server
 COPY --from=build /src/app/dist ./dist
+COPY --from=build /src/site/public ./site
+COPY --from=build /src/docs-dist ./docs
 
 # /data is the only writable place: the model keys file. A named volume keeps it across restarts and image updates.
 RUN useradd -r -u 1000 -m -d /app solvarium && mkdir -p /data && chown solvarium:solvarium /data
