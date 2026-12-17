@@ -1,0 +1,14 @@
+{
+  "activities": 1050,
+  "links": 1008,
+  "makespan": 161,
+  "finish": "2027-06-13",
+  "firstActivity": {
+    "id": "C1000",
+    "name": "Synthetic Activity 1",
+    "dur": 1,
+    "preds": [],
+    "cal": "wd5",
+    "wbs": "Zone 1"
+  }
+}
