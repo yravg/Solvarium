@@ -45,15 +45,20 @@ Even when `Solvarium-project/projects` is mounted on the server via `SCHEDMATE_L
 4. **Feature & Part Hiding (`F205` `member_hidden`)**:
    - Owners and admins can hide `ai`, `export`, `reports`, `resources`, and `risk` globally or per-project (`part@project`) for any viewer/member, enforced in both the React workspace shell and server API routes.
 
-## 4. Production Environment Variables (`deploy/.env`)
+## 4. Production Environment Variables (`/opt/schedmate/main/.env` & Local Desk)
+
+On the Docker Compose VPS (`/opt/schedmate/main/.env`), `deploy.sh` reads `LIBRARY_DIR` and automatically layers `deploy/docker-compose.library.yml` (mounting `${LIBRARY_DIR}:/library:ro` and setting `SCHEDMATE_LIBRARY_DIR=/library` inside `app`), while `deploy/docker-compose.accounts.yml` forwards `SCHEDMATE_ADMIN_EMAILS` and `SCHEDMATE_PRIVILEGED_EMAILS` into `api`:
 
 ```ini
-AUTH_MODE=accounts
-SCHEDMATE_SIGNUP=invite
-SCHEDMATE_ADMIN_EMAILS=owner@yourdomain.com
-SCHEDMATE_PRIVILEGED_EMAILS=aside-bot@yourdomain.com,agent-bot@yourdomain.com
-SCHEDMATE_LIBRARY_DIR=/srv/Solvarium-project/projects
+REPO_URL='https://github.com/yravg/yravgSolvarium.git'
+AUTH_MODE='accounts'
+SCHEDMATE_SIGNUP='invite'
+SCHEDMATE_ADMIN_EMAILS='owner@yourdomain.com'
+SCHEDMATE_PRIVILEGED_EMAILS='aside-bot@yourdomain.com,agent-bot@yourdomain.com'
+LIBRARY_DIR='/opt/schedmate/Solvarium-project/projects'
 ```
+
+For a bare-metal / Tailscale desk process (`solvarium-server` + `deploy/serve.mjs` without Docker), pass `SCHEDMATE_LIBRARY_DIR=/Users/<user>/Developer/github/yravg/Solvarium-project/projects` directly in the `launchd` environment alongside `SCHEDMATE_ADMIN_EMAILS` and `SCHEDMATE_PRIVILEGED_EMAILS`.
 
 ## 5. Pre-Flight Checklist Before Making `yravg/yravgSolvarium` Public
 
