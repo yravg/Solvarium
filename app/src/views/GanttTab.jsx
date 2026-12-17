@@ -40,6 +40,7 @@ const GanttSelectFields = React.lazy(() => import('./GanttSelectFields.jsx')); /
 import GanttViewLens from './GanttViewLens.jsx';
 import { DiagramsMenu, DiagramPanes, PaneStrip } from './GanttDiagrams.jsx';
 import RemainingGrid from '../workspace/p6bp/RemainingGrid.jsx'; // P6BP-162 date grid
+import ActivityTablePane from '../workspace/p6bp/ActivityTablePane.jsx';
 import { ResTree, RxRow, Expander, ResChildRow, MatGridRow, ResXTools } from './ResMatBits.jsx';
 import { useWsStrings } from '../workspace/strings.js';
 import usePhaseComments from '../workspace/shell/PhaseComments.jsx';
@@ -91,6 +92,14 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
   const curLine = React.useRef(null), curTag = React.useRef(null), curStat = React.useRef(null), vRef = React.useRef(v);
   vRef.current = v;
   const gset = normalizeSettings(app.state.gantt || {});
+  const [splitView, setSplitView] = React.useState(() => bus.get('gantt.splitView', 'off'));
+  React.useEffect(() => bus.sub((k) => { if (k === 'gantt.splitView') setSplitView(bus.get('gantt.splitView', 'off')); }), []);
+  const cycleSplit = () => {
+    const next = splitView === 'off' ? 'vertical' : splitView === 'vertical' ? 'horizontal' : 'off';
+    bus.set('gantt.splitView', next);
+    setSplitView(next);
+  };
+  const showProgressLine = !!(app.state && app.state.gantt && app.state.gantt.progressLine);
   const phc = usePhaseComments(app, gset.phaseComments && gset.structure === 'wbs'); // G-06: the optional comment count on a phase row (Gantt option phaseComments, default off)
   const cursorMove = (e) => {
     const cv = vRef.current; if (!cv.gtShowCursor || !cv.gtActMode || !curLine.current) return;
@@ -547,7 +556,9 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
             ) : null}
           </div>
         ) : (
-        <div data-screen="F07" data-p6-skin={v.gtP6Classic ? 'classic' : 'modern'} data-gantt-theme={v.gtThemeActive ? v.gtGanttTheme : undefined} data-feature="P6C-01" style={{ flex: 1, minHeight: 0, position: 'relative', display: 'flex', flexDirection: 'column' }}>
+        <div data-screen="F07" data-p6-skin={v.gtP6Classic ? 'classic' : 'modern'} data-gantt-theme={v.gtThemeActive ? v.gtGanttTheme : undefined} data-feature="P6C-01" style={{ flex: 1, minHeight: 0, position: 'relative', display: 'flex', flexDirection: splitView === 'vertical' ? 'row' : 'column' }}>
+        <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', position: 'relative' }}>
+        {showProgressLine ? <div data-testid="gt-progress-line" role="status" style={{ padding: '2px 8px', background: 'var(--track)', borderBottom: '1px solid var(--accent)', color: 'var(--text)', flex: 'none' }}>Progress Line active (Data Date: Day {Number((app.project && app.project.dataDate) || 0)})</div> : null}
         {v.gtColsW > v.gtTableW && !v.gtTwo ? <style>{PANE_CLIP + (v.gtTableX > 0 ? PANE_SHIFT : '')}</style> : null}
         <div ref={scRef} dir="ltr" data-testid="gantt-scroll" style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
           <div ref={contentRef} style={{ position: 'relative', width: v.gtTotalW, '--gt-tx': (v.gtTableX || 0) + 'px' }} onMouseMove={cursorMove} onMouseLeave={cursorHide}
@@ -933,9 +944,18 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
         </div> : null}
         {v.gtColsW > v.gtTableW && !v.gtTwo && v.gtStick !== false ? <div ref={tblBarRef} data-testid="gantt-table-scroll" aria-label={tr('ws.f07.splitter_title')} onScroll={e => v.gtSetTableX(e.currentTarget.scrollLeft)} style={{ flex: 'none', width: v.gtTableW, overflowX: 'scroll', overflowY: 'hidden', borderTop: '1px solid var(--line)' }}><div style={{ width: v.gtColsW, height: 1 }} /></div> : null}
         </div>
+        {splitView !== 'off' ? (
+          <div data-testid="gantt-split-secondary" data-split={splitView} style={{ flex: 1, minWidth: 0, minHeight: 0, borderLeft: splitView === 'vertical' ? '2px solid var(--line-2)' : undefined, borderTop: splitView === 'horizontal' ? '2px solid var(--line-2)' : undefined, overflow: 'hidden' }}>
+            <ActivityTablePane app={app} title="Activities View 2 (Independent Layout)" />
+          </div>
+        ) : null}
+        </div>
         )}
 
         <div data-testid="gantt-foot" className="gt-foot">
+          <button type="button" className="btn sm ghost" data-testid="gt-split-view-btn" onClick={cycleSplit}>
+            {splitView === 'off' ? 'Split View' : `Split: ${splitView}`}
+          </button>
           <span className="gt-foot-legend">
             {legend.map(l => <span key={l.key}><span style={sx(l.swatch)} />{l.label}</span>)}
           </span>

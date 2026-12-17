@@ -56,11 +56,14 @@ export default {
   dxBarButtonShowOnTopActivityNetWork: open('F55'),
   dxBarButtonShowOnBottomNoBottomLayout: bottom({ open: false }),
   dxBarButtonShowOnBottomDetails: bottomMode('details'),
+  dxBarButtonShowOnBottomActivityTable: bottomMode('table'),
+  dxBarButtonShowOnBottomGanttChart: bottomMode('gantt'),
   dxBarButtonShowOnBottomActUsgSprdSheet: bottomMode('sheet'),
   dxBarButtonShowOnBottomRsrcUsgSprdsheet: bottomMode('sheet'),
   dxBarButtonShowOnBottomActUsgProf: bottomMode('profile'),
   dxBarButtonShowOnBottomRsrcUsgProf: bottomMode('profile'),
   dxBarButtonShowOnBottomTraceLogic: bottomMode('trace'),
+  dxBarButtonProgressLine: (app) => { if (app && app.gtSet) app.gtSet('progressLine', !(app.state && app.state.gantt && app.state.gantt.progressLine)); },
   dxBarButtonLineNumbers: (app) => { if (app && app.gtSet) app.gtSet('lineNumbers', !(app.state && app.state.gantt && app.state.gantt.lineNumbers)); },
   dxBarButtonAddCurtain: (app) => {
     if (!app || !app.gtSet) return;
@@ -131,11 +134,12 @@ export default {
   // Toolbars: each P6 toolbar shows or hides (the ribbon's Toolbars list); Customize opens that list; Reset asks first (PM-022)
   ...Object.fromEntries(P6_BARS.map(([id]) => ['p6Toolbar:' + id, toolbar(id)])),
   p6ToolbarsCustomize: (app) => { if (app) app.setState({ menu: 'layout', exportOpen: false, twOpen: false }); },
+  p6LockToolbars: () => { const rp = readRibbon(); setRibbon({ locked: !rp.locked }); },
   p6ResetToolbars: () => ask('p6.resetToolbars', () => setRibbon({ order: [], hidden: [], off: [], edges: {} })),
   // Tab Groups
-  dxBarButtonNewHorizTabGroup: act({ do: 'dock', zone: 'bottom' }),
-  dxBarButtonNewVerticalTabGroup: act({ do: 'dock', zone: 'right' }),
-  dxBarButtonMergeAllTabGroups: act({ do: 'dock', zone: 'center' }),
+  dxBarButtonNewHorizTabGroup: (app) => { bus.set('gantt.splitView', 'horizontal'); if (app) runAct(app, { do: 'dock', zone: 'bottom' }); },
+  dxBarButtonNewVerticalTabGroup: (app) => { bus.set('gantt.splitView', 'vertical'); if (app) runAct(app, { do: 'dock', zone: 'right' }); },
+  dxBarButtonMergeAllTabGroups: (app) => { bus.set('gantt.splitView', 'off'); if (app) runAct(app, { do: 'dock', zone: 'center' }); },
 };
 
 // The arrow of a split item: the saved Solvarium presets, then Customize... (the caption's dialog). [{ key, label, run, on? }]

@@ -7,6 +7,8 @@ addStrings(w3b);
 
 const MODES = [
   { id: 'details', key: 'ws.w3b.dock_details', feature: 'PXO51' },
+  { id: 'table', key: 'ws.w3b.dock_table', feature: 'SLV28' },
+  { id: 'gantt', key: 'ws.w3b.dock_gantt', feature: 'SLV28' },
   { id: 'trace', key: 'ws.w3b.dock_trace', feature: 'PXO53' },
   { id: 'profile', key: 'ws.w3b.dock_profile', feature: 'PXO35' },
   { id: 'sheet', key: 'ws.w3b.dock_sheet', feature: 'PXO36' },

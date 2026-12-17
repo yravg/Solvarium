@@ -11,6 +11,7 @@ import { tr } from '../../i18n/index.js';
 import { runAct } from '../shell/barActions.js';
 import { sideSchedules } from '../logic/homeMenu.js';
 import { readRibbon, setRibbon } from '../logic/ribbonPref.js';
+import { hasImportRollback, undoLastImport } from '../../io/slvUndoImport.js';
 
 function recentItem(n, L, app, onClose) {
   const dis = !enabledIn(n, L);
@@ -164,6 +165,25 @@ export function getSolvariumMenuItems(app, onClose) {
       hint: 'F10',
       icon: 'p6:commit',
       run: () => { if (onClose) onClose(); runAct(app, { do: 'script', what: 'fav' }); },
+    },
+    {
+      type: 'item',
+      key: 'solv-undo-import',
+      testid: 'p6-solv-undo-import',
+      label: hasImportRollback() ? 'Undo Last Import (Ready)' : 'Undo Last Import',
+      sep: true,
+      run: () => {
+        if (onClose) onClose();
+        const r = undoLastImport(app);
+        if (app && app.wsApi) { const a = app.wsApi(); if (a && a.toast) a.toast(r.ok ? 'Last import undone' : (r.error || 'No import to undo')); }
+      },
+    },
+    {
+      type: 'item',
+      key: 'solv-f213',
+      testid: 'p6-solv-f213',
+      label: 'Enterprise Dictionaries (F213)',
+      run: () => { if (onClose) onClose(); runAct(app, { do: 'open', id: 'F213' }); },
     },
     {
       type: 'item',

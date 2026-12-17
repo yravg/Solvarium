@@ -13,9 +13,15 @@ import { useT, useRev, Chip, Btn, Sec, Check, Findings, Kpi, Tabs, download, exp
 import { xerParity } from '../logic/xerParity.js';
 import F12Parity from './F12Parity.jsx';
 import F12Ifc from './F12Ifc.jsx';
+import { encodeSlvDocument, decodeSlvDocument, SLV_DOMAINS } from '../../io/slvFormat.js';
+import { buildUniversalXlsxWorkbook } from '../../io/xlsxUniversal.js';
+import { exportMultiBaseline } from '../../io/slvMultiBaseline.js';
 
+const SLV_FMT = { id: 'slv', label: 'Solvarium (.slv)', ext: '.slv' };
+const ALL_FORMATS = [SLV_FMT, ...FORMATS];
+const MB_FMT = new Set(['slv', 'xer', 'p6xml', 'json']);
 const TABLE_FMT = new Set(['xlsx', 'csv', 'json', 'html']);
-const RT_FMT = new Set(['msp', 'xer', 'p6xml', 'json', 'tsv']);
+const RT_FMT = new Set(['slv', 'msp', 'xer', 'p6xml', 'json', 'tsv']);
 
 // the Gantt table as the Gantt tab shows it (filters, collapsed groups, chosen columns); only while that tab is open
 function screenTable(app) {
@@ -32,9 +38,9 @@ export default function F12Window({ api, props }) {
   const [opts, setOpts] = React.useState({});
   const [done, setDone] = React.useState(null);
   const [busy, setBusy] = React.useState(false); // a picture is being drawn
-  const o0 = withDefaults(fmt, opts[fmt]);
-  const setO = (patch) => { setDone(null); setOpts(s => ({ ...s, [fmt]: { ...withDefaults(fmt, s[fmt]), ...patch } })); };
-  const f = formatById(fmt);
+  const o0 = fmt === 'slv' ? { includeBaselines: true, name: '', ...(opts.slv || {}) } : withDefaults(fmt, opts[fmt]);
+  const setO = (patch) => { setDone(null); setOpts(s => ({ ...s, [fmt]: { ...(fmt === 'slv' ? { includeBaselines: true, name: '' } : withDefaults(fmt, s[fmt])), ...(s[fmt] || {}), ...patch } })); };
+  const f = fmt === 'slv' ? SLV_FMT : formatById(fmt);
   const onScreen = React.useMemo(() => screenTable(app), [rev, fmt]); // eslint-disable-line react-hooks/exhaustive-deps
   const o = { ...o0, ...(o0.table === 'gantt' && !onScreen ? { table: 'activities' } : {}) }; // the table as shown only exists while the Gantt tab is open
   const key = JSON.stringify(o);
@@ -59,7 +65,24 @@ export default function F12Window({ api, props }) {
     if (guest) { const start = /^\d{4}-\d\d-\d\d/.test(props.startISO || '') ? String(props.startISO).slice(0, 10) : x.startISO; return { ...x, project: guest, cpm: guestCpm || x.cpm, res: guestCpm || x.res, startISO: start, custom: null, resourceLinks: [] }; }
     return x;
   }, [rev, key, onScreen, other, guest, guestCpm, props && props.startISO]); // eslint-disable-line react-hooks/exhaustive-deps
-  const report = React.useMemo(() => { try { return exportReport(ctx, fmt, o); } catch (e) { return { ok: false, errors: [{ code: 'x', ids: [], text: String(e.message || e) }], warnings: [], lost: [], notes: [], carries: {}, name: '' }; } }, [ctx, fmt, key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const report = React.useMemo(() => {
+    if (fmt === 'slv') {
+      const acts = (project && project.activities) || [];
+      const links = acts.reduce((acc, a) => acc + ((a.preds && a.preds.length) || 0), 0);
+      const asg = acts.reduce((acc, a) => acc + Object.keys(a.req || {}).length, 0);
+      const base = (o.name || (project && project.name) || 'schedule').replace(/[^a-z0-9._-]+/gi, '_');
+      return {
+        ok: acts.length > 0,
+        errors: acts.length ? [] : [{ code: 'empty', ids: [], text: 'No activities to export' }],
+        warnings: [],
+        lost: [],
+        notes: [`SLV1 preserves all ${SLV_DOMAINS.length} domain modules and SourceEnvelope.`],
+        carries: { activities: acts.length, links, calendars: Object.keys((project && project.calendars) || {}).length, resources: ((project && project.resources) || []).length, assignments: asg },
+        name: base.endsWith('.slv') ? base : base + '.slv',
+      };
+    }
+    try { return exportReport(ctx, fmt, o); } catch (e) { return { ok: false, errors: [{ code: 'x', ids: [], text: String(e.message || e) }], warnings: [], lost: [], notes: [], carries: {}, name: '' }; }
+  }, [ctx, fmt, key, project]); // eslint-disable-line react-hooks/exhaustive-deps
   const par = React.useMemo(() => (fmt === 'xer' ? xerParity({ E: api.engine(), startISO: (app.state && app.state.startDate) || undefined }) : null), [fmt, api]); // eslint-disable-line react-hooks/exhaustive-deps
   const res = icsResources(project);
   const centres = ctx.costCentres ? ctx.costCentres() : [];
@@ -71,6 +94,34 @@ export default function F12Window({ api, props }) {
   const tableTitle = (id) => (id === 'gantt' ? (onScreen && onScreen.title) : tables[id] && tables[id].title);
 
   const doExport = async () => {
+    if (fmt === 'slv') {
+      const res = o.includeBaselines !== false ? exportMultiBaseline(project, 'slv') : encodeSlvDocument(project);
+      const outName = report.name || res.name || 'schedule.slv';
+      download(api, outName, res.bytes, 'application/vnd.solvarium.slv+zip');
+      api.log('export', t('f12_title') + ' · ' + f.label, outName);
+      let rt = null;
+      try { const dec = decodeSlvDocument(res.bytes); rt = { ok: dec.ok && dec.project.activities.length === (project.activities || []).length, text: `SLV1 round-trip OK (${dec.project.activities.length} activities, ${dec.meta.domains.length} domains)` }; } catch (e) { rt = { ok: false, text: String(e.message || e) }; }
+      setDone({ name: outName, size: res.bytes.length, rt, events: null });
+      return;
+    }
+    if (fmt === 'xlsx' && o.scope === 'universal') {
+      const wb = buildUniversalXlsxWorkbook(project);
+      const base = (o.name || (project && project.name) || 'schedule').replace(/[^a-z0-9._-]+/gi, '_');
+      const outName = base.endsWith('.xlsx') ? base : base + '.universal.xlsx';
+      download(api, outName, wb.bytes, wb.mime);
+      api.log('export', t('f12_title') + ' · Universal XLSX', outName);
+      setDone({ name: outName, size: wb.bytes.length, rt: { ok: true, text: `Multi-sheet XLSX (TASK ${wb.sheets.TASK.length}, TASKPRED ${wb.sheets.TASKPRED.length}, TASKRSRC ${wb.sheets.TASKRSRC.length}, SLV)` }, events: null });
+      return;
+    }
+    if (MB_FMT.has(fmt) && o.includeBaselines) {
+      const res = exportMultiBaseline(project, fmt);
+      if (res && res.ok) {
+        download(api, res.name, res.bytes, res.mime);
+        api.log('export', t('f12_title') + ' · Multi-Baseline ' + f.label, res.name);
+        setDone({ name: res.name, size: res.bytes.length, rt: { ok: true, text: `Multi-baseline export (${res.baselineCount} baseline(s))` }, events: null });
+        return;
+      }
+    }
     let r; try { r = buildExport(ctx, fmt, o); } catch (e) { api.toast(String((e && e.message) || e)); return; } // a writer may refuse with a reason (F-01: a currency without a rate)
     if (!r.ok) { api.toast(t('f12_blocked')); return; }
     if (r.raster) { // PNG / JPEG / PDF: the browser draws the SVG pages
@@ -98,10 +149,19 @@ export default function F12Window({ api, props }) {
       <Tabs tabs={[['export', api.t('ws.imx.xp_tab_export')], ['ifc', api.t('ws.imx.xp_tab_ifc')]]} value={tab} onChange={setTab} testid="f12-tab" />
       {tab === 'ifc' ? <F12Ifc api={api} /> : <div className="c7-split">
         <nav className="c7-side" aria-label={t('f12_formats')} data-testid="f12-formats">
-          {FORMATS.map(x => <button key={x.id} type="button" className="c7-nav" aria-selected={x.id === fmt} onClick={() => { setFmt(x.id); setDone(null); }} data-testid={'f12-fmt-' + x.id}>{x.label}<small>{x.ext}</small></button>)}
+          {ALL_FORMATS.map(x => <button key={x.id} type="button" className="c7-nav" aria-selected={x.id === fmt} onClick={() => { setFmt(x.id); setDone(null); }} data-testid={'f12-fmt-' + x.id}>{x.label}<small>{x.ext}</small></button>)}
         </nav>
         <div className="c7-main">
           <Sec title={t('f12_options')} testid="f12-options">
+            {fmt === 'slv' ? (
+              <div data-testid="f12-slv-opts">
+                <div className="c7-note">Lossless canonical Solvarium container (SLV1 ZIP+JSON) preserving all 10 domain modules and SourceEnvelope.</div>
+                <Check checked={o.includeBaselines !== false} onChange={v => setO({ includeBaselines: v })} label="Include assigned baselines (Project, Primary, Secondary, Tertiary)" testid="f12-multi-baseline" />
+              </div>
+            ) : null}
+            {fmt === 'xer' || fmt === 'p6xml' || fmt === 'json' ? (
+              <Check checked={!!o.includeBaselines} onChange={v => setO({ includeBaselines: v })} label="Include assigned baselines (Multi-Baseline export)" testid="f12-multi-baseline" />
+            ) : null}
             <Check checked={(fmt === 'xer' || fmt === 'p6xml') && !!o.keepDates} onChange={v => setO({ keepDates: v })} off={!(fmt === 'xer' || fmt === 'p6xml')} label={t('f12_xer_keep')} sub={(fmt === 'xer' || fmt === 'p6xml') ? t('f12_xer_keep_sub') : t('f12_xer_keep_off')} testid="f12-xer-keep" />
             {fmt === 'msp' ? (
               <>
@@ -143,7 +203,9 @@ export default function F12Window({ api, props }) {
               <>
                 {fmt === 'xlsx' || fmt === 'csv' || fmt === 'html' ? (
                   <div className="c7-row"><label className="c7-lab">{t('f12_scope')}<select value={o.scope} onChange={e => setO({ scope: e.target.value })} data-testid="f12-scope">
-                    <option value={fmt === 'csv' ? 'schedule' : 'gantt'}>{fmt === 'csv' ? t('f12_scope_schedule') : t('f12_scope_gantt')}</option><option value="table">{t('f12_scope_table')}</option></select></label></div>
+                    <option value={fmt === 'csv' ? 'schedule' : 'gantt'}>{fmt === 'csv' ? t('f12_scope_schedule') : t('f12_scope_gantt')}</option>
+                    {fmt === 'xlsx' ? <option value="universal">Universal Multi-Sheet (TASK / TASKPRED / TASKRSRC / SLV)</option> : null}
+                    <option value="table">{t('f12_scope_table')}</option></select></label></div>
                 ) : (
                   <div className="c7-row"><label className="c7-lab">{t('f12_scope')}<select value={o.scope} onChange={e => setO({ scope: e.target.value })} data-testid="f12-scope">
                     <option value="auto">{t('f12_json_auto')}</option><option value="day-grid">{t('f12_json_day')}</option><option value="table">{t('f12_scope_table')}</option></select></label></div>

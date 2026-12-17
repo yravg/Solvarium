@@ -101,7 +101,7 @@ ok(nullRowCount > 30, `Rows without P6 icon have icon: null (${nullRowCount})`);
 
 console.log('--- Step 6: Solvarium menu & keyboard shortcuts ---');
 const solvItems = getSolvariumMenuItems({ setState: () => {} }, () => {});
-eq(solvItems.length, 7, 'Solvarium menu has 7 items (M3: the short-menus option)');
+eq(solvItems.length, 9, 'Solvarium menu has 9 items (includes Undo Last Import & F213)');
 eq(solvItems[0].key, 'solv-mode', 'Mode… is first item in Solvarium menu');
 ok(typeof solvItems[0].run === 'function', 'Mode… has click handler');
 for (let i = 1; i < solvItems.length; i++) {
@@ -264,7 +264,7 @@ const walkMenu = (items, menu) => {
 MENUS.forEach(m => { if (mine.has(m.name)) walkMenu(m.items, m.name); });
 for (const { it, menu } of m2rows) {
   if (!it.id || (it.sub && it.kids && it.kids.length)) continue;
-  const wire = (it.gap && (it.gap.s === 'yes' || it.gap.s === 'partly')) || it.id === 'mnuEditDissolve' || it.id === 'mnuActivityRenumbering';
+  const wire = (it.gap && (it.gap.s === 'yes' || it.gap.s === 'partly')) || it.id === 'mnuEditDissolve' || it.id === 'mnuActivityRenumbering' || it.id === 'mnuRefresh';
   if (wire) ok(typeof _A[it.id] === 'function', `${menu} > ${it.cap} wired`);
   else ok(_A[it.id] == null, `${menu} > ${it.cap} stays grey`);
 }
