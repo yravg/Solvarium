@@ -13,6 +13,7 @@ import PhoneShell from './workspace/phone/PhoneShell.jsx'; // phone shell below 
 import NotFound from './views/NotFound.jsx';
 import { SettingsTab, AgentTab, AgentDrawer, TeamTab, SimulateTab, HowTab, DragLabTab, DataTab, ValidationTab, DashboardTab, ProjectsHome } from './views/tabs.lazy.js'; // T-08-11: lazy per tab (perf.config.mjs)
 const F90Window = React.lazy(() => import('./workspace/windows/F90Window.jsx'));
+const F212Window = React.lazy(() => import('./workspace/windows/F212Window.jsx'));
 const F189Window = React.lazy(() => import('./workspace/windows/F189Window.jsx')); // Contract tab (docs/requirements/contract-tab.prd.md)
 const F171Window = React.lazy(() => import('./workspace/windows/F171Window.jsx')); // CPA CP01: the Add-ins tab's page is the Store
 const F201Window = React.lazy(() => import('./workspace/windows/F201Window.jsx')); // F201: the Tutorials tab
@@ -288,7 +289,7 @@ export default class App extends React.Component {
 
     if (!ready) {
       return {
-        ...chrome, kpis: [], stages: [], kpiVisible: !['home', 'projects', 'how', 'valid', 'models', 'settings', 'team', 'planlab', 'contract', 'addins', 'community', 'tutorials', 'teamchat', ...ANALYSIS_TABS].includes(st.tab), statusText: 'LOADING ENGINE…', statusBg: '#EBEBEB', statusColor: '#636363', refChip: '', engineStatus: 'loading engine.js…',
+        ...chrome, kpis: [], stages: [], kpiVisible: !['home', 'projects', 'how', 'valid', 'models', 'settings', 'team', 'planlab', 'benchmark', 'contract', 'addins', 'community', 'tutorials', 'teamchat', ...ANALYSIS_TABS].includes(st.tab), statusText: 'LOADING ENGINE…', statusBg: '#EBEBEB', statusColor: '#636363', refChip: '', engineStatus: 'loading engine.js…',
         smFileRef: this.smFileRef, importError: '', onImportFile: this.onImportFile, onExportCSV: () => {}, onExportXER: () => {}, exportItems: [], exportOpen: false, onExportToggle: () => {},
         simVisible: true, dragVisible: false, dataVisible: false, validVisible: false, ganttVisible: false, prioRows: [], prioH: 10, ruleLabel: '', gw: 968, gh: 200,
         gBands: [], gGrid: [], gLinks: [], gBars: [], gMilestones: [], gLabels: [], gGhosts: [], hasDeadline: false, dlX: 0, dlLabel: '', showLinks: false,
@@ -608,7 +609,7 @@ export default class App extends React.Component {
 
     return {
       // chrome
-      ...chrome, kpis, playChip: playback ? { label: (playback.playing ? '▶ ' : '⏸ ') + 'Playback ' + playback.date, onClick: goTimecost } : null, stages, kpiVisible: !['home', 'projects', 'how', 'valid', 'models', 'settings', 'team', 'planlab', 'contract', 'addins', 'community', 'tutorials', 'teamchat', ...ANALYSIS_TABS].includes(st.tab), statusText, statusBg, statusColor, refChip, domainBadge,
+      ...chrome, kpis, playChip: playback ? { label: (playback.playing ? '▶ ' : '⏸ ') + 'Playback ' + playback.date, onClick: goTimecost } : null, stages, kpiVisible: !['home', 'projects', 'how', 'valid', 'models', 'settings', 'team', 'planlab', 'benchmark', 'contract', 'addins', 'community', 'tutorials', 'teamchat', ...ANALYSIS_TABS].includes(st.tab), statusText, statusBg, statusColor, refChip, domainBadge,
       onScenSetBaseline: this.setChangeBaselineNow,
       startDate: st.startDate, startLabel: this.fmtDate(0), onStartDate: (e) => this.setState({ startDate: e.target.value || '2024-07-15' }),
       smFileRef: this.smFileRef, importError: st.importError || '', onImportFile: this.onImportFile, onExportCSV: this.onExportCSV, onExportXER: this.onExportXER,
@@ -760,6 +761,7 @@ export default class App extends React.Component {
           {ANALYSIS_TABS.includes(this.state.tab) ? <AnalysisShell ctx={this.analysisCtx(v)} noStrip={generateActive(this.state)} /> : null}
           {this.state.tab === 'contract' ? <div className="ws-page" style={{ height: '100%', overflow: 'auto' }}><F189Window api={this.wsApi()} props={{ page: true }} /></div> : null}
           {this.state.tab === 'planlab' ? <F90Window api={this.wsApi()} /> : null}
+          {this.state.tab === 'benchmark' ? <F212Window api={this.wsApi()} /> : null}
           {this.state.tab === 'addins' ? <div className="ws-page" style={{ height: '100%', overflow: 'auto' }}><F171Window api={this.wsApi()} props={{ page: true }} /></div> : null}
           {this.state.tab === 'community' ? <div className="ws-page" style={{ height: '100%', overflow: 'auto' }}><F174Window api={this.wsApi()} props={{}} /></div> : null}
           {this.state.tab === 'teamchat' ? <div className="ws-page" style={{ height: '100%', overflow: 'auto' }}><TeamChatWindow /></div> : null}
