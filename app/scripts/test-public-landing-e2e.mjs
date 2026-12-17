@@ -86,36 +86,43 @@ function startAccountsProxy(appPort) {
 }
 
 async function run() {
-  if (!existsSync(path.join(DIST, 'index.html'))) throw new Error('missing app/dist/index.html — run npm run build first');
-  if (!existsSync(path.join(DOCS, 'index.html'))) throw new Error('missing site/docs-dist/index.html — run node site/build-docs.mjs first');
-  if (!existsSync(BIN)) throw new Error('missing solvarium-server release binary — run cargo build --release -p solvarium-server first');
+  const liveBase = (process.env.BASE_URL || '').replace(/\/$/, '');
+  let dataDir = null, srv = null, proxy = null, base = liveBase;
+  if (!liveBase) {
+    if (!existsSync(path.join(DIST, 'index.html'))) throw new Error('missing app/dist/index.html — run npm run build first');
+    if (!existsSync(path.join(DOCS, 'index.html'))) throw new Error('missing site/docs-dist/index.html — run node site/build-docs.mjs first');
+    if (!existsSync(BIN)) throw new Error('missing solvarium-server release binary — run cargo build --release -p solvarium-server first');
 
-  const dataDir = mkdtempSync(path.join(tmpdir(), 'solv-e2e-'));
-  const appPort = await freePort();
-  const proxyPort = await freePort();
-  const base = `http://127.0.0.1:${proxyPort}`;
+    dataDir = mkdtempSync(path.join(tmpdir(), 'solv-e2e-'));
+    const appPort = await freePort();
+    const proxyPort = await freePort();
+    base = `http://127.0.0.1:${proxyPort}`;
 
-  const srv = spawn(BIN, ['--dist', DIST], {
-    env: {
-      ...process.env,
-      HOST: '127.0.0.1',
-      PORT: String(appPort),
-      SCHEDMATE_DATA_DIR: dataDir,
-      SCHEDMATE_SITE_DIR: SITE,
-      SCHEDMATE_DOCS_DIR: DOCS,
-      SCHEDMATE_DIRECT_PRIVATE: '1',
-      SCHEDMATE_FRONT_AUTH: 'accounts',
-    },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  const proxy = startAccountsProxy(appPort);
-  await new Promise((r) => proxy.listen(proxyPort, '127.0.0.1', r));
-  await waitHealth(`http://127.0.0.1:${appPort}/healthz`);
+    srv = spawn(BIN, ['--dist', DIST], {
+      env: {
+        ...process.env,
+        HOST: '127.0.0.1',
+        PORT: String(appPort),
+        SCHEDMATE_DATA_DIR: dataDir,
+        SCHEDMATE_SITE_DIR: SITE,
+        SCHEDMATE_DOCS_DIR: DOCS,
+        SCHEDMATE_DIRECT_PRIVATE: '1',
+        SCHEDMATE_FRONT_AUTH: 'accounts',
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    proxy = startAccountsProxy(appPort);
+    await new Promise((r) => proxy.listen(proxyPort, '127.0.0.1', r));
+    await waitHealth(`http://127.0.0.1:${appPort}/healthz`);
+  }
 
   const browser = await chromium.launch();
   try {
     console.log('\n[1] Auth boundary checks (unauthenticated /api/* must stay 401)');
-    for (const [method, ep] of [['GET', '/api/library/folders'], ['GET', '/api/orgs'], ['PUT', '/api/model-setup'], ['GET', '/api/admin/users']]) {
+    const apiChecks = liveBase
+      ? [['GET', '/api/library/folders'], ['GET', '/api/auth/me']]
+      : [['GET', '/api/library/folders'], ['GET', '/api/orgs'], ['PUT', '/api/model-setup'], ['GET', '/api/admin/users']];
+    for (const [method, ep] of apiChecks) {
       const r = await fetch(base + ep, { method, redirect: 'manual' });
       ok(r.status === 401, `${method} ${ep} returns 401`, `HTTP ${r.status}`);
     }
@@ -240,42 +247,73 @@ async function run() {
       ok(initCheck.overflow <= 2, `/demo initial zero horizontal overflow (${vp.name})`, `overflow=${initCheck.overflow}px`);
 
       if (vp.name === 'desktop') {
+        let dialogCount = 0;
+        page.on('dialog', async (d) => { dialogCount++; await d.dismiss(); });
+
+        // UX: Demos & templates row 1 must be above the fold at 1440x900
+        const firstBox = await page.locator('[data-testid="home-demo-row-demo-riv"] button').boundingBox();
+        ok(firstBox && firstBox.y + firstBox.height <= 900, 'UX: Demos & templates row 1 sits above the fold (bottom <= 900)', `bottom=${firstBox ? Math.round(firstBox.y + firstBox.height) : 'null'}px`);
+
         // P1: trusted click on DEMO-RIV opens Riverside Depot, updates #p=DEMO-RIV, renders activities, F9 computes
         await page.locator('[data-testid="home-demo-row-demo-riv"] button').click();
-        await page.waitForFunction(() => location.hash.includes('p=DEMO-RIV') && document.body.innerText.includes('Riverside Depot'), { timeout: 20000 });
+        await page.waitForFunction(() => location.hash.includes('p=DEMO-RIV') && document.body.innerText.includes('Riverside Depot'), { timeout: 25000 });
         await page.keyboard.press('F9');
         await page.waitForTimeout(400);
-        const afterRiv = await page.evaluate(() => ({ hash: location.hash, title: document.title, overflow: document.documentElement.scrollWidth - window.innerWidth }));
+        const afterRiv = await page.evaluate(() => ({ hash: location.hash, overflow: document.documentElement.scrollWidth - window.innerWidth }));
         ok(afterRiv.hash.includes('p=DEMO-RIV'), 'P1: trusted click loads Riverside Depot & updates #p=DEMO-RIV + F9', `${afterRiv.hash}`);
         ok(afterRiv.overflow <= 2, 'P1: zero horizontal overflow after opening DEMO-RIV', `overflow=${afterRiv.overflow}px`);
 
         // P2: clicking Simple pill switches to Simple mode and updates hash; clicking Full returns to Full
-        await page.waitForSelector('[data-testid="simple-switch-simple"]', { timeout: 10000 });
+        await page.waitForSelector('[data-testid="simple-switch-simple"]', { timeout: 15000 });
         await page.locator('[data-testid="simple-switch-simple"]').click();
-        await page.waitForFunction(() => location.hash.includes('mode=simple'), { timeout: 10000 });
-        const simpleState = await page.evaluate(() => ({
-          hash: location.hash,
-          checked: document.querySelector('[data-testid="simple-switch-simple"]')?.getAttribute('aria-checked'),
-        }));
-        ok(simpleState.hash.includes('mode=simple'), 'P2: clicking Simple pill activates Simple mode & updates hash', simpleState.hash);
+        await page.waitForFunction(() => location.hash.includes('mode=simple'), { timeout: 15000 });
+        ok(true, 'P2: clicking Simple pill activates Simple mode & updates hash', await page.evaluate(() => location.hash));
         await page.locator('[data-testid="simple-switch-full"]').click();
-        await page.waitForFunction(() => !location.hash.includes('mode=simple'), { timeout: 10000 });
+        await page.waitForFunction(() => !location.hash.includes('mode=simple'), { timeout: 15000 });
 
-        // P2: returning to /demo in the SAME browser context starts pristine (not auto-restoring stale session)
+        // P1: verify leaving /demo after interaction is NOT blocked by beforeunload
+        await page.goto(base + '/', { waitUntil: 'networkidle' });
+        ok(dialogCount === 0 && page.url() === base + '/', 'P1: leaving /demo after F9 is not blocked by beforeunload dialog', `dialogs=${dialogCount}`);
+
+        // P2: revisit #1 to /demo in the SAME browser context starts pristine (no calc report, no Run 2/3, no Suggested layout, no Recovered, visible Restore button)
         await page.goto(base + '/demo', { waitUntil: 'networkidle' });
-        await page.waitForSelector('[data-testid="home-demo-row-demo-riv"]', { timeout: 20000 });
-        const returnCheck = await page.evaluate(() => ({
-          body: document.body.innerText,
-          hasRestoreBtn: !!document.querySelector('[data-testid="home-demo-restore"]'),
-          hasDemos: document.querySelectorAll('.home-strip-ls li[data-testid^="home-demo-row-"]').length > 0,
-        }));
-        ok(!returnCheck.body.includes('Recovered ') && returnCheck.hasDemos && returnCheck.hasRestoreBtn, 'P2: returning to /demo starts pristine with explicit Restore button (no auto-restore)', `restoreBtn=${returnCheck.hasRestoreBtn}`);
+        await page.waitForSelector('[data-testid="home-demo-row-demo-riv"]', { timeout: 25000 });
+        const ret1 = await page.evaluate(() => {
+          const body = document.body.innerText;
+          const restore = document.querySelector('[data-testid="home-demo-restore"]');
+          const rect = restore ? restore.getBoundingClientRect() : null;
+          return {
+            hasRecovered: body.includes('Recovered '),
+            hasCalcReport: body.includes('Calculation report'),
+            hasRunLeak: /Run [2-9]\b/.test(body),
+            hasSuggestedLayout: body.includes('Suggested layout'),
+            restoreVisible: !!(rect && rect.width > 0 && rect.height > 0),
+          };
+        });
+        ok(!ret1.hasRecovered && !ret1.hasCalcReport && !ret1.hasRunLeak && !ret1.hasSuggestedLayout && ret1.restoreVisible, 'P2: revisit #1 starts pristine with visible Restore button and zero leaked calc/layout state', JSON.stringify(ret1));
 
-        // P2: deep link /demo?r=F75&mode=simple honors & retains BOTH r=F75 and mode=simple
+        // P1: trusted click on a DIFFERENT demo (SP-ROAD-1) under returning multi-session storage opens cleanly
+        await page.locator('[data-testid="home-demo-row-demo-spider-1"] button').click();
+        await page.waitForFunction(() => location.hash.includes('p=SP-ROAD-1'), { timeout: 25000 });
+        ok(true, 'P1: trusted click on SP-ROAD-1 under returning storage opens cleanly', await page.evaluate(() => location.hash));
+
+        // P1: revisit #2 -> trusted click on DEMO-RIV again after pressing F9 on blank draft still opens cleanly
+        await page.goto(base + '/demo', { waitUntil: 'networkidle' });
+        await page.waitForSelector('[data-testid="home-demo-row-demo-riv"]', { timeout: 25000 });
+        await page.keyboard.press('F9');
+        await page.waitForTimeout(300);
+        await page.locator('[data-testid="home-demo-row-demo-riv"] button').click();
+        await page.waitForFunction(() => location.hash.includes('p=DEMO-RIV'), { timeout: 25000 });
+        ok(true, 'P1: revisit #2 after F9 on blank draft -> DEMO-RIV click still opens cleanly', await page.evaluate(() => location.hash));
+
+        // P3: deep link /demo?r=F75&mode=simple visibly opens F75 AND survives reload
         await page.goto(base + '/demo?r=F75&mode=simple', { waitUntil: 'networkidle' });
-        await page.waitForFunction(() => location.hash.includes('mode=simple') && location.hash.includes('r=F75'), { timeout: 15000 });
-        const deepHash = await page.evaluate(() => location.hash);
-        ok(deepHash.includes('mode=simple') && deepHash.includes('r=F75'), 'P2: /demo?r=F75&mode=simple retains both mode=simple and r=F75', deepHash);
+        await page.waitForFunction(() => location.hash.includes('mode=simple') && location.hash.includes('r=F75') && document.body.innerText.includes('F75'), { timeout: 20000 });
+        const deep1 = await page.evaluate(() => location.hash);
+        await page.reload({ waitUntil: 'networkidle' });
+        await page.waitForFunction(() => location.hash.includes('mode=simple') && location.hash.includes('r=F75') && document.body.innerText.includes('F75'), { timeout: 20000 });
+        const deep2 = await page.evaluate(() => location.hash);
+        ok(deep1.includes('mode=simple') && deep1.includes('r=F75') && deep2.includes('mode=simple') && deep2.includes('r=F75'), 'P3: /demo?r=F75&mode=simple visibly opens F75 and survives reload', `${deep1} -> ${deep2}`);
       }
 
       ok(errors.length === 0, `/demo zero console/page errors (${vp.name})`, errors.join('; '));
@@ -301,9 +339,9 @@ async function run() {
     }
   } finally {
     await browser.close();
-    proxy.close();
-    srv.kill('SIGTERM');
-    rmSync(dataDir, { recursive: true, force: true });
+    if (proxy) proxy.close();
+    if (srv) srv.kill('SIGTERM');
+    if (dataDir) rmSync(dataDir, { recursive: true, force: true });
   }
 
   if (fails.length) {

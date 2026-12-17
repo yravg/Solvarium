@@ -23,6 +23,7 @@ import * as SM from '../../workspace/logic/simpleMode.js';
 import { useMemberHidden, activeProjectId, isPartHidden } from '../../workspace/logic/memberHidden.js';
 
 const F207Window = React.lazy(() => import('../../workspace/windows/F207Window.jsx'));
+const WindowHost = React.lazy(() => import('../../workspace/WindowHost.jsx'));
 
 const TAB_LABELS = {
   gantt: 'Gantt',
@@ -644,6 +645,7 @@ export default function SimpleWorkbench({ app, v }) {
       </div>
 
       {dragging ? <div className="smw-drop" data-testid="smw-drop-overlay">{L.dropText}</div> : null}
+      {app.state && app.state.ws && Object.keys(app.state.ws.wins || {}).length > 0 ? <React.Suspense fallback={null}><WindowHost app={app} /></React.Suspense> : null}
       <div className="smw-status"><StatusBar app={app} v={v} /></div>
     </div>
   );

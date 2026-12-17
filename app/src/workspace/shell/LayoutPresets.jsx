@@ -17,7 +17,7 @@ import { LAYOUTS, layoutPatch, snapshot, saveCustom, renameCustom, deleteCustom,
 import { useDialog } from '../p6bp/dlg.js';
 import { G } from './glyphs.jsx';
 import { SugCard, toastHost } from './Favs.jsx';
-import { readAccount } from '../../projects/account.js';
+import { readAccount, isDemoSandbox } from '../../projects/account.js';
 import { recommendLayout, importSourceOf, projectKeyOf, recDismissed, writeRecOff, accountName, exportRow, rowPlf, plfFileName } from '../p6bp/openLayout.js';
 import HelpDot from '../../help/HelpDot.jsx';
 import { bestEffort } from '../../util/safe.js';
@@ -361,7 +361,7 @@ export default function LayoutPresets({ app, tabs }) {
       {dlg ? <React.Suspense fallback={null}><OpenLayout app={app} cur={cur} custom={custom} presets={LAYOUTS.filter(p => !p.p6).map(p => ({ id: p.id, name: layLabel(p) }))} request={requestOpen}
         user={userName} source={importSourceOf(app)} onDismissRec={dismissSug}
         onDelete={remove} onImport={onImport} onExport={exportRowFile} impErr={impErr} onClose={() => setDlg(false)} /></React.Suspense> : null}
-      {sug && !dlg ? createPortal(
+      {sug && !dlg && !isDemoSandbox() ? createPortal(
         <SugCard id="ol-rec" title={tr('ws.p6bp232.rec_title')} text={tr(sug.reason, { n: sug.n })} note={tr('ws.p6bp232.rec_note')}
           primary={{ id: 'ol-rec-use', label: tr('ws.p6bp232.use'), onClick: () => { setSug(null); requestOpen(sug.id); } }}
           dismissId="ol-rec-dismiss" dismissLabel={tr('ws.p6bp232.dismiss')} onDismiss={() => dismissSug(sug)}

@@ -1,11 +1,6 @@
 let cachedCaps = null;
 let inflightCaps = null;
 
-export function resetServerCaps() {
-  cachedCaps = null;
-  inflightCaps = null;
-}
-
 export async function getServerCaps(fetchImpl = globalThis.fetch) {
   if (typeof window === 'undefined' || typeof fetchImpl !== 'function') {
     return { standalone: false, authEnabled: true };
