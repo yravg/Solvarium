@@ -66,25 +66,37 @@ async function assertServerStopped(baseUrl, timeoutMs = 8000) {
 }
 
 function runLauncher(launcher, command, env) {
-  if (process.platform === 'win32') {
-    if (launcher.toLowerCase().endsWith('.ps1')) {
-      return execFileSync(
-        'powershell.exe',
-        ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', launcher, command],
-        { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
-      );
+  // Capture output via a temp file instead of stdio:'pipe' so Windows execFileSync
+  // does not block waiting for pipe EOF when solvarium-server.exe stays running in background.
+  const outPath = path.join(
+    os.tmpdir(),
+    `solvarium-launcher-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}.log`,
+  );
+  const outFd = fs.openSync(outPath, 'w');
+  try {
+    const opts = { env, stdio: ['ignore', outFd, outFd], timeout: 30000 };
+    if (process.platform === 'win32') {
+      if (launcher.toLowerCase().endsWith('.ps1')) {
+        execFileSync(
+          'powershell.exe',
+          ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', launcher, command],
+          opts,
+        );
+      } else {
+        execFileSync('cmd.exe', ['/c', launcher, command], opts);
+      }
+    } else {
+      execFileSync('bash', [launcher, command], opts);
     }
-    return execFileSync('cmd.exe', ['/c', launcher, command], {
-      env,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
+    return fs.readFileSync(outPath, 'utf8');
+  } catch (err) {
+    const captured = fs.existsSync(outPath) ? fs.readFileSync(outPath, 'utf8') : '';
+    err.message = `${err.message}${captured ? `\nLauncher output:\n${captured}` : ''}`;
+    throw err;
+  } finally {
+    fs.closeSync(outFd);
+    fs.rmSync(outPath, { force: true });
   }
-  return execFileSync('bash', [launcher, command], {
-    env,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
 }
 
 async function loadPlaywright() {
