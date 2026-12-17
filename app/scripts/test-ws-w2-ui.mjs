@@ -434,7 +434,7 @@ try {
   await openRiverside(); await gotoTab('Gantt');
   await pg.click(T('hdr-layout')); await pg.waitForSelector(T('hdr-layout-pop'));
   await pg.click(T('hdr-mapping-d') + ' summary');
-  ok(await pg.locator(T('hdr-mapping') + ' tbody tr').count() === 22 && /Schedule › Gantt/.test(await txt(T('hdr-map-gantt'))) && /Resources › SolvaCost/.test(await txt(T('hdr-map-timecost'))) && /Analyse › Validation/.test(await txt(T('hdr-map-valid'))) && /Teams › Teams/.test(await txt(T('hdr-map-teamchat'))), 'the mapping table lists all 22 tabs and Lab entries with their group');
+  ok(await pg.locator(T('hdr-mapping') + ' tbody tr').count() === 23 && /Schedule › Gantt/.test(await txt(T('hdr-map-gantt'))) && /Resources › SolvaCost/.test(await txt(T('hdr-map-timecost'))) && /Analyse › Validation/.test(await txt(T('hdr-map-valid'))) && /Teams › Teams/.test(await txt(T('hdr-map-teamchat'))), 'the mapping table lists all 23 tabs and Lab entries with their group');
   await pg.click(T('hdr-nav-tabs')); await pg.keyboard.press('Escape');
   await pg.waitForSelector('.gt-tabs button:text-is("Gantt")');
   ok(await pg.locator('[data-testid^="hdr-group-"]').count() === 0 && await pg.locator('.ribbon').count() === 0 && await pg.locator(T('hdr-search')).count() === 1 && await pg.locator(T('level-airl')).count() === 1, 'flat navigation stays available as header.nav tabs: the tab row, no ribbon, Search and Level still once');

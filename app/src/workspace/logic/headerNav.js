@@ -4,7 +4,7 @@
 import { ANALYSIS_TABS } from '../../analysis/context.js';
 
 export const HOME = 'projects';
-export const MAIN_TABS = ['home', 'projects', 'dash', 'gantt', 'data', 'contract', 'agent', 'models', 'tutorials', ...ANALYSIS_TABS, 'planlab', 'addins', 'community', 'teamchat'];
+export const MAIN_TABS = ['home', 'projects', 'dash', 'gantt', 'data', 'contract', 'agent', 'models', 'tutorials', ...ANALYSIS_TABS, 'planlab', 'benchmark', 'addins', 'community', 'teamchat'];
 export const LAB_TABS = ['sim', 'how', 'drag', 'valid'];
 
 // Ten header groups (ADR 0009, amended by ADR 0010 on 15 Nov 2026): every screen is in exactly one group and every group owns a screen (R3).
@@ -14,7 +14,7 @@ export const GROUPS = [
   { id: 'home', tabs: ['home'] }, // the Home page (docs/requirements/home-tab.prd.md HOM-001): first at every width, its own menu bar instead of the ribbon
   { id: 'plan', tabs: ['projects', 'dash', 'data', 'contract'] },
   { id: 'schedule', tabs: ['gantt', 'timecost', 'sim'] },
-  { id: 'analyse', tabs: ['assurance', 'forensics', 'drag', 'valid', 'risk', 'planlab'] },
+  { id: 'analyse', tabs: ['assurance', 'forensics', 'drag', 'valid', 'risk', 'planlab', 'benchmark'] },
   { id: 'report', tabs: ['reports'] },
   { id: 'assist', tabs: ['agent', 'models'] },
   { id: 'addins', tabs: ['addins'] }, // CPA board CP01: the Add-ins page is the Store (F171 as a page); the other add-in windows stay on its ribbon
@@ -58,7 +58,7 @@ export function visibleGroups(width, groups = GROUPS) {
 }
 
 // "G" then a letter opens a screen (the key column of the grouped menus). Letters are unique across the screens.
-export const GO_KEYS = { home: 'O', dash: 'D', gantt: 'G', data: 'T', agent: 'A', models: 'M', timecost: 'C', assurance: 'U', risk: 'R', forensics: 'F', reports: 'P', planlab: 'B', sim: 'I', how: 'H', drag: 'L', valid: 'V', addins: 'E', community: 'K', contract: 'N', tutorials: 'W', teamchat: 'S' };
+export const GO_KEYS = { home: 'O', dash: 'D', gantt: 'G', data: 'T', agent: 'A', models: 'M', timecost: 'C', assurance: 'U', risk: 'R', forensics: 'F', reports: 'P', planlab: 'B', benchmark: 'X', sim: 'I', how: 'H', drag: 'L', valid: 'V', addins: 'E', community: 'K', contract: 'N', tutorials: 'W', teamchat: 'S' };
 export const goTab = (letter) => { const L = String(letter || '').toUpperCase(); const e = Object.entries(GO_KEYS).find(([, k]) => k === L); return e ? e[0] : null; };
 
 // Alt+Shift+1..9, and Alt+Shift+0 for position 10 (Learn): the group by position, and the screen it opens (the last used one when it still belongs to the group).

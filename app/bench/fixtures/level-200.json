@@ -1,0 +1,3563 @@
+{
+  "key": "level-200",
+  "name": "Level 200 activities (4 res)",
+  "unit": "d",
+  "horizon": 608,
+  "defaultCal": "std5",
+  "calendarSpecs": [
+    {
+      "id": "std5",
+      "name": "Standard 5d",
+      "week": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0
+      ],
+      "day0": 0,
+      "horizon": 608
+    },
+    {
+      "id": "all7",
+      "name": "Continuous 7d",
+      "week": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "day0": 0,
+      "horizon": 608
+    }
+  ],
+  "resources": [
+    {
+      "id": "R1",
+      "name": "Rigging Crew",
+      "cap": 6,
+      "rate": 120
+    },
+    {
+      "id": "R2",
+      "name": "Welding Crew",
+      "cap": 5,
+      "rate": 140
+    },
+    {
+      "id": "R3",
+      "name": "Crane",
+      "cap": 3,
+      "rate": 300
+    },
+    {
+      "id": "R4",
+      "name": "QA Inspector",
+      "cap": 4,
+      "rate": 110
+    }
+  ],
+  "activities": [
+    {
+      "id": "A0",
+      "name": "Work Pkg 0",
+      "dur": 7,
+      "preds": [],
+      "req": {
+        "R1": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A1",
+      "name": "Work Pkg 1",
+      "dur": 7,
+      "preds": [],
+      "req": {
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A2",
+      "name": "Work Pkg 2",
+      "dur": 6,
+      "preds": [],
+      "req": {
+        "R3": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A3",
+      "name": "Work Pkg 3",
+      "dur": 5,
+      "preds": [],
+      "req": {
+        "R4": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A4",
+      "name": "Work Pkg 4",
+      "dur": 2,
+      "preds": [],
+      "req": {
+        "R1": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A5",
+      "name": "Work Pkg 5",
+      "dur": 2,
+      "preds": [],
+      "req": {
+        "R2": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A6",
+      "name": "Work Pkg 6",
+      "dur": 7,
+      "preds": [],
+      "req": {
+        "R3": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A7",
+      "name": "Work Pkg 7",
+      "dur": 4,
+      "preds": [],
+      "req": {
+        "R4": 1,
+        "R1": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A8",
+      "name": "Work Pkg 8",
+      "dur": 7,
+      "preds": [],
+      "req": {
+        "R1": 1,
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A9",
+      "name": "Work Pkg 9",
+      "dur": 3,
+      "preds": [],
+      "req": {
+        "R2": 1,
+        "R3": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A10",
+      "name": "Work Pkg 10",
+      "dur": 2,
+      "preds": [],
+      "req": {
+        "R3": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A11",
+      "name": "Work Pkg 11",
+      "dur": 4,
+      "preds": [],
+      "req": {
+        "R4": 3,
+        "R1": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A12",
+      "name": "Work Pkg 12",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A0",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A13",
+      "name": "Work Pkg 13",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A1",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A6",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 1,
+        "R3": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A14",
+      "name": "Work Pkg 14",
+      "dur": 8,
+      "preds": [
+        {
+          "id": "A2",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 3,
+        "R4": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A15",
+      "name": "Work Pkg 15",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A3",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A16",
+      "name": "Work Pkg 16",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A4",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A17",
+      "name": "Work Pkg 17",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A5",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 3,
+        "R3": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A18",
+      "name": "Work Pkg 18",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A6",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A11",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 3,
+        "R4": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A19",
+      "name": "Work Pkg 19",
+      "dur": 6,
+      "preds": [
+        {
+          "id": "A7",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A0",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A20",
+      "name": "Work Pkg 20",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A8",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A1",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A21",
+      "name": "Work Pkg 21",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A9",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A22",
+      "name": "Work Pkg 22",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A10",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A3",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 1,
+        "R4": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A23",
+      "name": "Work Pkg 23",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A11",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A4",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 2,
+        "R1": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A24",
+      "name": "Work Pkg 24",
+      "dur": 8,
+      "preds": [
+        {
+          "id": "A12",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 2,
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A25",
+      "name": "Work Pkg 25",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A13",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A26",
+      "name": "Work Pkg 26",
+      "dur": 6,
+      "preds": [
+        {
+          "id": "A14",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 1,
+        "R4": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A27",
+      "name": "Work Pkg 27",
+      "dur": 6,
+      "preds": [
+        {
+          "id": "A15",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A20",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 1,
+        "R1": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A28",
+      "name": "Work Pkg 28",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A16",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A29",
+      "name": "Work Pkg 29",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A17",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A30",
+      "name": "Work Pkg 30",
+      "dur": 6,
+      "preds": [
+        {
+          "id": "A18",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 3,
+        "R4": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A31",
+      "name": "Work Pkg 31",
+      "dur": 5,
+      "preds": [
+        {
+          "id": "A19",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 3,
+        "R1": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A32",
+      "name": "Work Pkg 32",
+      "dur": 7,
+      "preds": [
+        {
+          "id": "A20",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A33",
+      "name": "Work Pkg 33",
+      "dur": 5,
+      "preds": [
+        {
+          "id": "A21",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A14",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A34",
+      "name": "Work Pkg 34",
+      "dur": 6,
+      "preds": [
+        {
+          "id": "A22",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A15",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 3,
+        "R4": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A35",
+      "name": "Work Pkg 35",
+      "dur": 8,
+      "preds": [
+        {
+          "id": "A23",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A16",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A36",
+      "name": "Work Pkg 36",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A24",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A37",
+      "name": "Work Pkg 37",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A25",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 1,
+        "R3": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A38",
+      "name": "Work Pkg 38",
+      "dur": 7,
+      "preds": [
+        {
+          "id": "A26",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A39",
+      "name": "Work Pkg 39",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A27",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A40",
+      "name": "Work Pkg 40",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A28",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A41",
+      "name": "Work Pkg 41",
+      "dur": 6,
+      "preds": [
+        {
+          "id": "A29",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 1,
+        "R3": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A42",
+      "name": "Work Pkg 42",
+      "dur": 5,
+      "preds": [
+        {
+          "id": "A30",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 2,
+        "R4": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A43",
+      "name": "Work Pkg 43",
+      "dur": 8,
+      "preds": [
+        {
+          "id": "A31",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A24",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 2,
+        "R1": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A44",
+      "name": "Work Pkg 44",
+      "dur": 7,
+      "preds": [
+        {
+          "id": "A32",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 1,
+        "R2": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A45",
+      "name": "Work Pkg 45",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A33",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A26",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A46",
+      "name": "Work Pkg 46",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A34",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A47",
+      "name": "Work Pkg 47",
+      "dur": 8,
+      "preds": [
+        {
+          "id": "A35",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 3,
+        "R1": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A48",
+      "name": "Work Pkg 48",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A36",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A41",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A49",
+      "name": "Work Pkg 49",
+      "dur": 7,
+      "preds": [
+        {
+          "id": "A37",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 2,
+        "R3": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A50",
+      "name": "Work Pkg 50",
+      "dur": 5,
+      "preds": [
+        {
+          "id": "A38",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A51",
+      "name": "Work Pkg 51",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A39",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A52",
+      "name": "Work Pkg 52",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A40",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A53",
+      "name": "Work Pkg 53",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A41",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 1,
+        "R3": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A54",
+      "name": "Work Pkg 54",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A42",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 3,
+        "R4": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A55",
+      "name": "Work Pkg 55",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A43",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A56",
+      "name": "Work Pkg 56",
+      "dur": 5,
+      "preds": [
+        {
+          "id": "A44",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 2,
+        "R2": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A57",
+      "name": "Work Pkg 57",
+      "dur": 7,
+      "preds": [
+        {
+          "id": "A45",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A38",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 2,
+        "R3": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A58",
+      "name": "Work Pkg 58",
+      "dur": 7,
+      "preds": [
+        {
+          "id": "A46",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 1,
+        "R4": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A59",
+      "name": "Work Pkg 59",
+      "dur": 8,
+      "preds": [
+        {
+          "id": "A47",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A60",
+      "name": "Work Pkg 60",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A48",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A53",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A61",
+      "name": "Work Pkg 61",
+      "dur": 6,
+      "preds": [
+        {
+          "id": "A49",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A54",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 2,
+        "R3": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A62",
+      "name": "Work Pkg 62",
+      "dur": 5,
+      "preds": [
+        {
+          "id": "A50",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A55",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 3,
+        "R4": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A63",
+      "name": "Work Pkg 63",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A51",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A56",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 2,
+        "R1": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A64",
+      "name": "Work Pkg 64",
+      "dur": 6,
+      "preds": [
+        {
+          "id": "A52",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 2,
+        "R2": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A65",
+      "name": "Work Pkg 65",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A53",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A66",
+      "name": "Work Pkg 66",
+      "dur": 8,
+      "preds": [
+        {
+          "id": "A54",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 1,
+        "R4": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A67",
+      "name": "Work Pkg 67",
+      "dur": 7,
+      "preds": [
+        {
+          "id": "A55",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A48",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A68",
+      "name": "Work Pkg 68",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A56",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A69",
+      "name": "Work Pkg 69",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A57",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 1,
+        "R3": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A70",
+      "name": "Work Pkg 70",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A58",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A71",
+      "name": "Work Pkg 71",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A59",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 3,
+        "R1": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A72",
+      "name": "Work Pkg 72",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A60",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 3,
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A73",
+      "name": "Work Pkg 73",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A61",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 3,
+        "R3": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A74",
+      "name": "Work Pkg 74",
+      "dur": 7,
+      "preds": [
+        {
+          "id": "A62",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A67",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A75",
+      "name": "Work Pkg 75",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A63",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A76",
+      "name": "Work Pkg 76",
+      "dur": 8,
+      "preds": [
+        {
+          "id": "A64",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A77",
+      "name": "Work Pkg 77",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A65",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A78",
+      "name": "Work Pkg 78",
+      "dur": 8,
+      "preds": [
+        {
+          "id": "A66",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A71",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 2,
+        "R4": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A79",
+      "name": "Work Pkg 79",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A67",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 1,
+        "R1": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A80",
+      "name": "Work Pkg 80",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A68",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A81",
+      "name": "Work Pkg 81",
+      "dur": 7,
+      "preds": [
+        {
+          "id": "A69",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A82",
+      "name": "Work Pkg 82",
+      "dur": 7,
+      "preds": [
+        {
+          "id": "A70",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A83",
+      "name": "Work Pkg 83",
+      "dur": 8,
+      "preds": [
+        {
+          "id": "A71",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 1,
+        "R1": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A84",
+      "name": "Work Pkg 84",
+      "dur": 7,
+      "preds": [
+        {
+          "id": "A72",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A85",
+      "name": "Work Pkg 85",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A73",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A86",
+      "name": "Work Pkg 86",
+      "dur": 7,
+      "preds": [
+        {
+          "id": "A74",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A87",
+      "name": "Work Pkg 87",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A75",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A88",
+      "name": "Work Pkg 88",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A76",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A89",
+      "name": "Work Pkg 89",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A77",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 2,
+        "R3": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A90",
+      "name": "Work Pkg 90",
+      "dur": 8,
+      "preds": [
+        {
+          "id": "A78",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 2,
+        "R4": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A91",
+      "name": "Work Pkg 91",
+      "dur": 6,
+      "preds": [
+        {
+          "id": "A79",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A92",
+      "name": "Work Pkg 92",
+      "dur": 6,
+      "preds": [
+        {
+          "id": "A80",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 2,
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A93",
+      "name": "Work Pkg 93",
+      "dur": 6,
+      "preds": [
+        {
+          "id": "A81",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A94",
+      "name": "Work Pkg 94",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A82",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A95",
+      "name": "Work Pkg 95",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A83",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 3,
+        "R1": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A96",
+      "name": "Work Pkg 96",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A84",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 2,
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A97",
+      "name": "Work Pkg 97",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A85",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 3,
+        "R3": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A98",
+      "name": "Work Pkg 98",
+      "dur": 7,
+      "preds": [
+        {
+          "id": "A86",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A99",
+      "name": "Work Pkg 99",
+      "dur": 6,
+      "preds": [
+        {
+          "id": "A87",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A100",
+      "name": "Work Pkg 100",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A88",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A93",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A101",
+      "name": "Work Pkg 101",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A89",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 3,
+        "R3": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A102",
+      "name": "Work Pkg 102",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A90",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A103",
+      "name": "Work Pkg 103",
+      "dur": 5,
+      "preds": [
+        {
+          "id": "A91",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A104",
+      "name": "Work Pkg 104",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A92",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A105",
+      "name": "Work Pkg 105",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A93",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A86",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 1,
+        "R3": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A106",
+      "name": "Work Pkg 106",
+      "dur": 5,
+      "preds": [
+        {
+          "id": "A94",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 2,
+        "R4": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A107",
+      "name": "Work Pkg 107",
+      "dur": 7,
+      "preds": [
+        {
+          "id": "A95",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A108",
+      "name": "Work Pkg 108",
+      "dur": 7,
+      "preds": [
+        {
+          "id": "A96",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 3,
+        "R2": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A109",
+      "name": "Work Pkg 109",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A97",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 2,
+        "R3": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A110",
+      "name": "Work Pkg 110",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A98",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A103",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 3,
+        "R4": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A111",
+      "name": "Work Pkg 111",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A99",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A104",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 1,
+        "R1": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A112",
+      "name": "Work Pkg 112",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A100",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 3,
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A113",
+      "name": "Work Pkg 113",
+      "dur": 6,
+      "preds": [
+        {
+          "id": "A101",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A114",
+      "name": "Work Pkg 114",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A102",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 2,
+        "R4": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A115",
+      "name": "Work Pkg 115",
+      "dur": 5,
+      "preds": [
+        {
+          "id": "A103",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A96",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A116",
+      "name": "Work Pkg 116",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A104",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A97",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 1,
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A117",
+      "name": "Work Pkg 117",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A105",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A118",
+      "name": "Work Pkg 118",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A106",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A119",
+      "name": "Work Pkg 119",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A107",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A120",
+      "name": "Work Pkg 120",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A108",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 1,
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A121",
+      "name": "Work Pkg 121",
+      "dur": 6,
+      "preds": [
+        {
+          "id": "A109",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A122",
+      "name": "Work Pkg 122",
+      "dur": 7,
+      "preds": [
+        {
+          "id": "A110",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A123",
+      "name": "Work Pkg 123",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A111",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 2,
+        "R1": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A124",
+      "name": "Work Pkg 124",
+      "dur": 8,
+      "preds": [
+        {
+          "id": "A112",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A125",
+      "name": "Work Pkg 125",
+      "dur": 6,
+      "preds": [
+        {
+          "id": "A113",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A118",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A126",
+      "name": "Work Pkg 126",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A114",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A119",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A127",
+      "name": "Work Pkg 127",
+      "dur": 8,
+      "preds": [
+        {
+          "id": "A115",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A128",
+      "name": "Work Pkg 128",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A116",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A109",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A129",
+      "name": "Work Pkg 129",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A117",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A130",
+      "name": "Work Pkg 130",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A118",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A111",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A131",
+      "name": "Work Pkg 131",
+      "dur": 8,
+      "preds": [
+        {
+          "id": "A119",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A132",
+      "name": "Work Pkg 132",
+      "dur": 5,
+      "preds": [
+        {
+          "id": "A120",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A133",
+      "name": "Work Pkg 133",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A121",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A126",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 1,
+        "R3": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A134",
+      "name": "Work Pkg 134",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A122",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A135",
+      "name": "Work Pkg 135",
+      "dur": 7,
+      "preds": [
+        {
+          "id": "A123",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A128",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A136",
+      "name": "Work Pkg 136",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A124",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 3,
+        "R2": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A137",
+      "name": "Work Pkg 137",
+      "dur": 5,
+      "preds": [
+        {
+          "id": "A125",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A130",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A138",
+      "name": "Work Pkg 138",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A126",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 3,
+        "R4": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A139",
+      "name": "Work Pkg 139",
+      "dur": 7,
+      "preds": [
+        {
+          "id": "A127",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A120",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A140",
+      "name": "Work Pkg 140",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A128",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A121",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 3,
+        "R2": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A141",
+      "name": "Work Pkg 141",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A129",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A142",
+      "name": "Work Pkg 142",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A130",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 3,
+        "R4": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A143",
+      "name": "Work Pkg 143",
+      "dur": 7,
+      "preds": [
+        {
+          "id": "A131",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A124",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A144",
+      "name": "Work Pkg 144",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A132",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 3,
+        "R2": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A145",
+      "name": "Work Pkg 145",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A133",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A146",
+      "name": "Work Pkg 146",
+      "dur": 6,
+      "preds": [
+        {
+          "id": "A134",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A147",
+      "name": "Work Pkg 147",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A135",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 1,
+        "R1": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A148",
+      "name": "Work Pkg 148",
+      "dur": 6,
+      "preds": [
+        {
+          "id": "A136",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A141",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 1,
+        "R2": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A149",
+      "name": "Work Pkg 149",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A137",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A150",
+      "name": "Work Pkg 150",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A138",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A143",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 3,
+        "R4": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A151",
+      "name": "Work Pkg 151",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A139",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A152",
+      "name": "Work Pkg 152",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A140",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A133",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 2,
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A153",
+      "name": "Work Pkg 153",
+      "dur": 6,
+      "preds": [
+        {
+          "id": "A141",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A154",
+      "name": "Work Pkg 154",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A142",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A155",
+      "name": "Work Pkg 155",
+      "dur": 7,
+      "preds": [
+        {
+          "id": "A143",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 3,
+        "R1": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A156",
+      "name": "Work Pkg 156",
+      "dur": 6,
+      "preds": [
+        {
+          "id": "A144",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A149",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A157",
+      "name": "Work Pkg 157",
+      "dur": 7,
+      "preds": [
+        {
+          "id": "A145",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A150",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 2,
+        "R3": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A158",
+      "name": "Work Pkg 158",
+      "dur": 8,
+      "preds": [
+        {
+          "id": "A146",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A159",
+      "name": "Work Pkg 159",
+      "dur": 8,
+      "preds": [
+        {
+          "id": "A147",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 3,
+        "R1": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A160",
+      "name": "Work Pkg 160",
+      "dur": 7,
+      "preds": [
+        {
+          "id": "A148",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A153",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 2,
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A161",
+      "name": "Work Pkg 161",
+      "dur": 6,
+      "preds": [
+        {
+          "id": "A149",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A162",
+      "name": "Work Pkg 162",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A150",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A163",
+      "name": "Work Pkg 163",
+      "dur": 5,
+      "preds": [
+        {
+          "id": "A151",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A164",
+      "name": "Work Pkg 164",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A152",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 2,
+        "R2": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A165",
+      "name": "Work Pkg 165",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A153",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A166",
+      "name": "Work Pkg 166",
+      "dur": 6,
+      "preds": [
+        {
+          "id": "A154",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A147",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A167",
+      "name": "Work Pkg 167",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A155",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A148",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A168",
+      "name": "Work Pkg 168",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A156",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A169",
+      "name": "Work Pkg 169",
+      "dur": 6,
+      "preds": [
+        {
+          "id": "A157",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A170",
+      "name": "Work Pkg 170",
+      "dur": 7,
+      "preds": [
+        {
+          "id": "A158",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A171",
+      "name": "Work Pkg 171",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A159",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A164",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 3,
+        "R1": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A172",
+      "name": "Work Pkg 172",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A160",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A165",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A173",
+      "name": "Work Pkg 173",
+      "dur": 7,
+      "preds": [
+        {
+          "id": "A161",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A174",
+      "name": "Work Pkg 174",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A162",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 1,
+        "R4": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A175",
+      "name": "Work Pkg 175",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A163",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 2,
+        "R1": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A176",
+      "name": "Work Pkg 176",
+      "dur": 7,
+      "preds": [
+        {
+          "id": "A164",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A157",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 2,
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A177",
+      "name": "Work Pkg 177",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A165",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A158",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 1,
+        "R3": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A178",
+      "name": "Work Pkg 178",
+      "dur": 5,
+      "preds": [
+        {
+          "id": "A166",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 2,
+        "R4": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A179",
+      "name": "Work Pkg 179",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A167",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A160",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 3,
+        "R1": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A180",
+      "name": "Work Pkg 180",
+      "dur": 5,
+      "preds": [
+        {
+          "id": "A168",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 2,
+        "R2": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A181",
+      "name": "Work Pkg 181",
+      "dur": 7,
+      "preds": [
+        {
+          "id": "A169",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A182",
+      "name": "Work Pkg 182",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A170",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 2,
+        "R4": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A183",
+      "name": "Work Pkg 183",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A171",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A176",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 2,
+        "R1": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A184",
+      "name": "Work Pkg 184",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A172",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A185",
+      "name": "Work Pkg 185",
+      "dur": 5,
+      "preds": [
+        {
+          "id": "A173",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A186",
+      "name": "Work Pkg 186",
+      "dur": 8,
+      "preds": [
+        {
+          "id": "A174",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A179",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A187",
+      "name": "Work Pkg 187",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A175",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A188",
+      "name": "Work Pkg 188",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A176",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A169",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A189",
+      "name": "Work Pkg 189",
+      "dur": 7,
+      "preds": [
+        {
+          "id": "A177",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A190",
+      "name": "Work Pkg 190",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A178",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A171",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 3,
+        "R4": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A191",
+      "name": "Work Pkg 191",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A179",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 1,
+        "R1": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A192",
+      "name": "Work Pkg 192",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A180",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A193",
+      "name": "Work Pkg 193",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A181",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 3
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A194",
+      "name": "Work Pkg 194",
+      "dur": 2,
+      "preds": [
+        {
+          "id": "A182",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 2,
+        "R4": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A195",
+      "name": "Work Pkg 195",
+      "dur": 8,
+      "preds": [
+        {
+          "id": "A183",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A196",
+      "name": "Work Pkg 196",
+      "dur": 4,
+      "preds": [
+        {
+          "id": "A184",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R1": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A197",
+      "name": "Work Pkg 197",
+      "dur": 1,
+      "preds": [
+        {
+          "id": "A185",
+          "type": "FS",
+          "lag": 0
+        },
+        {
+          "id": "A190",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R2": 3,
+        "R3": 2
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A198",
+      "name": "Work Pkg 198",
+      "dur": 7,
+      "preds": [
+        {
+          "id": "A186",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R3": 3,
+        "R4": 1
+      },
+      "cal": "std5"
+    },
+    {
+      "id": "A199",
+      "name": "Work Pkg 199",
+      "dur": 3,
+      "preds": [
+        {
+          "id": "A187",
+          "type": "FS",
+          "lag": 0
+        }
+      ],
+      "req": {
+        "R4": 2,
+        "R1": 1
+      },
+      "cal": "std5"
+    }
+  ],
+  "dayCost": 0,
+  "deadlineWd": null,
+  "penaltyPerDay": 0,
+  "currency": "USD"
+}

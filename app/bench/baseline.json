@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-16T19:54:55.824Z",
+  "environment": {
+    "node": "v24.24.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpu": "Apple M5 Pro"
+  },
+  "runs": 7,
+  "warmup": 2,
+  "tolerance": {
+    "warnFactor": 1.25,
+    "maxFactor": 3,
+    "minFloorMs": 0.5
+  },
+  "cases": {
+    "cpm-100": {
+      "suiteId": "cpm",
+      "label": "CPM 100 activities",
+      "fixture": "cpm-100.json",
+      "size": 100,
+      "sizeUnit": "activities",
+      "medianMs": 0.122,
+      "p95Ms": 0.495,
+      "throughput": 819672.131,
+      "throughputUnit": "act/s",
+      "digest": {
+        "makespan": 16,
+        "critical": 2,
+        "activities": 100
+      }
+    },
+    "cpm-500": {
+      "suiteId": "cpm",
+      "label": "CPM 500 activities",
+      "fixture": "cpm-500.json",
+      "size": 500,
+      "sizeUnit": "activities",
+      "medianMs": 0.603,
+      "p95Ms": 0.819,
+      "throughput": 829187.396,
+      "throughputUnit": "act/s",
+      "digest": {
+        "makespan": 79,
+        "critical": 13,
+        "activities": 500
+      }
+    },
+    "cpm-2000": {
+      "suiteId": "cpm",
+      "label": "CPM 2,000 activities",
+      "fixture": "cpm-2000.json",
+      "size": 2000,
+      "sizeUnit": "activities",
+      "medianMs": 2.52,
+      "p95Ms": 2.849,
+      "throughput": 793650.794,
+      "throughputUnit": "act/s",
+      "digest": {
+        "makespan": 282,
+        "critical": 51,
+        "activities": 2000
+      }
+    },
+    "level-60": {
+      "suiteId": "levelling",
+      "label": "Level 60 activities (3 res)",
+      "fixture": "level-60.json",
+      "size": 60,
+      "sizeUnit": "activities",
+      "medianMs": 0.344,
+      "p95Ms": 0.791,
+      "throughput": 174418.605,
+      "throughputUnit": "act/s",
+      "digest": {
+        "makespan": 145,
+        "cpmMakespan": 47,
+        "activities": 60,
+        "resources": 3
+      }
+    },
+    "level-200": {
+      "suiteId": "levelling",
+      "label": "Level 200 activities (4 res)",
+      "fixture": "level-200.json",
+      "size": 200,
+      "sizeUnit": "activities",
+      "medianMs": 1.382,
+      "p95Ms": 1.584,
+      "throughput": 144717.8,
+      "throughputUnit": "act/s",
+      "digest": {
+        "makespan": 313,
+        "cpmMakespan": 136,
+        "activities": 200,
+        "resources": 4
+      }
+    },
+    "xer-100": {
+      "suiteId": "xer",
+      "label": "XER 100 tasks",
+      "fixture": "sample-100.xer",
+      "size": 24882,
+      "sizeUnit": "bytes",
+      "medianMs": 0.845,
+      "p95Ms": 0.932,
+      "throughput": 28756.01,
+      "throughputUnit": "KB/s",
+      "digest": {
+        "activities": 100,
+        "bytes": 24882
+      }
+    },
+    "xer-500": {
+      "suiteId": "xer",
+      "label": "XER 500 tasks",
+      "fixture": "sample-500.xer",
+      "size": 123055,
+      "sizeUnit": "bytes",
+      "medianMs": 4.556,
+      "p95Ms": 5.315,
+      "throughput": 26376.404,
+      "throughputUnit": "KB/s",
+      "digest": {
+        "activities": 500,
+        "bytes": 123055
+      }
+    }
+  }
+}

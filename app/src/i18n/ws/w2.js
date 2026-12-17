@@ -271,6 +271,7 @@ const T = [
   ['ws.hdr.h_reports', "SolvaReport (report packs and exports): reports and monthly pack", "SolvaReport (paket laporan dan ekspor): laporan dan paket bulanan"],
   ['ws.hdr.h_contract', 'The agreement, liquidated damages, Exhibit A and C, exposure and notices', 'Perjanjian, denda keterlambatan, Lampiran A dan C, eksposur dan pemberitahuan'],
   ['ws.hdr.h_planlab', 'What PlanLab does and where Solvarium stands: existing, partial, missing and added features', 'Apa yang dilakukan PlanLab dan posisi Solvarium: fitur yang ada, sebagian, belum ada dan baru ditambahkan'],
+  ['ws.hdr.h_benchmark', 'Engine benchmark harness: CPM pass, resource levelling and XER parse against committed baselines', 'Tolok ukur mesin: CPM, perataan sumber daya, dan baca XER terhadap dasar tersimpan'],
   ['ws.hdr.h_sim', 'Leveling playback & search animation (Monte Carlo is in SolvaRisk)', 'Pemutaran perataan & animasi pencarian (Monte Carlo ada di SolvaRisk)'],
   ['ws.hdr.h_how', 'The seven-stage walkthrough', 'Penjelasan tujuh tahap'],
   ['ws.hdr.h_drag', "Drag analysis lab: removal-based drag", "Lab analisis drag: drag berbasis penghapusan"],
