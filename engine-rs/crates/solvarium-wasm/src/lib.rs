@@ -5,7 +5,9 @@
 //! `{"error":..,"unsupported":true}` when the project leaves the plain path: the caller
 //! then solves it with the JS engine (`app/src/engine/engineApi.js`). `SearchRun` is the memetic ordering search.
 
+pub mod analysis;
 pub mod slv;
+pub use analysis::*;
 pub use slv::*;
 
 use serde_json::{Value, json};

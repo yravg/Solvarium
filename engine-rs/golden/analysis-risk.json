@@ -1,0 +1,1423 @@
+{
+  "input": {
+    "project": {
+      "horizon": 220,
+      "defaultCal": "wd5",
+      "dataDate": 15,
+      "startDate": "2024-07-15",
+      "deadlineWd": 105,
+      "dayCost": 8500,
+      "penaltyPerDay": 15000,
+      "calendars": [
+        {
+          "id": "wd5",
+          "name": "5-day week",
+          "week": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0
+          ],
+          "day0": 0,
+          "horizon": 220,
+          "hoursPerDay": 8,
+          "exceptions": [],
+          "workExceptions": []
+        },
+        {
+          "id": "all7",
+          "name": "24/7",
+          "week": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "day0": 0,
+          "horizon": 220,
+          "hoursPerDay": 8,
+          "exceptions": [],
+          "workExceptions": []
+        }
+      ],
+      "resources": [
+        {
+          "id": "LAB",
+          "name": "Laborers",
+          "cap": 8,
+          "rate": 220
+        },
+        {
+          "id": "EXC",
+          "name": "Excavators",
+          "cap": 2,
+          "rate": 600
+        },
+        {
+          "id": "PIL",
+          "name": "Piling rig",
+          "cap": 1,
+          "rate": 1400
+        },
+        {
+          "id": "CRP",
+          "name": "Carpenters",
+          "cap": 4,
+          "rate": 260
+        },
+        {
+          "id": "STL",
+          "name": "Steel crew",
+          "cap": 3,
+          "rate": 340
+        },
+        {
+          "id": "MEP",
+          "name": "MEP crew",
+          "cap": 3,
+          "rate": 310
+        }
+      ],
+      "activities": [
+        {
+          "id": "A1",
+          "name": "Notice to proceed",
+          "wbs": "Set-up & enabling",
+          "dur": 0,
+          "remain": null,
+          "cal": "wd5",
+          "kind": null,
+          "status": "NotStart",
+          "preds": [],
+          "req": {},
+          "cstr": null,
+          "cstr2": null,
+          "actStart": null,
+          "actFinish": null,
+          "blStart": 0,
+          "blFinish": 0,
+          "cost": 1000,
+          "actCost": 0,
+          "pctComplete": 0,
+          "start": null,
+          "finish": null
+        },
+        {
+          "id": "A2",
+          "name": "Mobilise & site setup",
+          "wbs": "Set-up & enabling",
+          "dur": 5,
+          "remain": null,
+          "cal": "wd5",
+          "kind": null,
+          "status": "Complete",
+          "preds": [
+            {
+              "id": "A1",
+              "type": "FS",
+              "lag": 0
+            }
+          ],
+          "req": {
+            "LAB": 3
+          },
+          "cstr": null,
+          "cstr2": null,
+          "actStart": 0,
+          "actFinish": 5,
+          "blStart": 0,
+          "blFinish": 5,
+          "cost": 2750,
+          "actCost": 2860,
+          "pctComplete": 100,
+          "start": null,
+          "finish": null
+        },
+        {
+          "id": "A3",
+          "name": "Site clearing",
+          "wbs": "Set-up & enabling",
+          "dur": 6,
+          "remain": null,
+          "cal": "wd5",
+          "kind": null,
+          "status": "Complete",
+          "preds": [
+            {
+              "id": "A2",
+              "type": "FS",
+              "lag": 0
+            }
+          ],
+          "req": {
+            "LAB": 4,
+            "EXC": 1
+          },
+          "cstr": null,
+          "cstr2": null,
+          "actStart": 5,
+          "actFinish": 15,
+          "blStart": 5,
+          "blFinish": 15,
+          "cost": 3500,
+          "actCost": 3640,
+          "pctComplete": 100,
+          "start": null,
+          "finish": null
+        },
+        {
+          "id": "A4",
+          "name": "Bulk excavation — zone A",
+          "wbs": "Groundworks & foundations",
+          "dur": 8,
+          "remain": null,
+          "cal": "wd5",
+          "kind": null,
+          "status": "NotStart",
+          "preds": [
+            {
+              "id": "A3",
+              "type": "FS",
+              "lag": 0
+            }
+          ],
+          "req": {
+            "EXC": 2,
+            "LAB": 3
+          },
+          "cstr": null,
+          "cstr2": null,
+          "actStart": null,
+          "actFinish": null,
+          "blStart": 15,
+          "blFinish": 25,
+          "cost": 4750,
+          "actCost": 0,
+          "pctComplete": 0,
+          "start": null,
+          "finish": null
+        },
+        {
+          "id": "A5",
+          "name": "Bulk excavation — zone B",
+          "wbs": "Groundworks & foundations",
+          "dur": 7,
+          "remain": null,
+          "cal": "wd5",
+          "kind": null,
+          "status": "NotStart",
+          "preds": [
+            {
+              "id": "A3",
+              "type": "FS",
+              "lag": 0
+            }
+          ],
+          "req": {
+            "EXC": 2,
+            "LAB": 3
+          },
+          "cstr": null,
+          "cstr2": null,
+          "actStart": null,
+          "actFinish": null,
+          "blStart": 15,
+          "blFinish": 24,
+          "cost": 4500,
+          "actCost": 0,
+          "pctComplete": 0,
+          "start": null,
+          "finish": null
+        },
+        {
+          "id": "A6",
+          "name": "Drainage trenching",
+          "wbs": "Groundworks & foundations",
+          "dur": 6,
+          "remain": null,
+          "cal": "wd5",
+          "kind": null,
+          "status": "NotStart",
+          "preds": [
+            {
+              "id": "A4",
+              "type": "SS",
+              "lag": 3
+            }
+          ],
+          "req": {
+            "EXC": 1,
+            "LAB": 2
+          },
+          "cstr": null,
+          "cstr2": null,
+          "actStart": null,
+          "actFinish": null,
+          "blStart": 18,
+          "blFinish": 26,
+          "cost": 4250,
+          "actCost": 0,
+          "pctComplete": 0,
+          "start": null,
+          "finish": null
+        },
+        {
+          "id": "A7",
+          "name": "Piling — zone A",
+          "wbs": "Groundworks & foundations",
+          "dur": 9,
+          "remain": null,
+          "cal": "wd5",
+          "kind": null,
+          "status": "NotStart",
+          "preds": [
+            {
+              "id": "A4",
+              "type": "FS",
+              "lag": 0
+            }
+          ],
+          "req": {
+            "PIL": 1,
+            "LAB": 2
+          },
+          "cstr": null,
+          "cstr2": null,
+          "actStart": null,
+          "actFinish": null,
+          "blStart": 25,
+          "blFinish": 38,
+          "cost": 6000,
+          "actCost": 0,
+          "pctComplete": 0,
+          "start": null,
+          "finish": null
+        },
+        {
+          "id": "A8",
+          "name": "Piling — zone B",
+          "wbs": "Groundworks & foundations",
+          "dur": 8,
+          "remain": null,
+          "cal": "wd5",
+          "kind": null,
+          "status": "NotStart",
+          "preds": [
+            {
+              "id": "A5",
+              "type": "FS",
+              "lag": 0
+            }
+          ],
+          "req": {
+            "PIL": 1,
+            "LAB": 2
+          },
+          "cstr": null,
+          "cstr2": null,
+          "actStart": null,
+          "actFinish": null,
+          "blStart": 24,
+          "blFinish": 36,
+          "cost": 4000,
+          "actCost": 0,
+          "pctComplete": 0,
+          "start": null,
+          "finish": null
+        },
+        {
+          "id": "A9",
+          "name": "Pile caps & beams A",
+          "wbs": "Groundworks & foundations",
+          "dur": 7,
+          "remain": null,
+          "cal": "wd5",
+          "kind": null,
+          "status": "NotStart",
+          "preds": [
+            {
+              "id": "A7",
+              "type": "FS",
+              "lag": 0
+            }
+          ],
+          "req": {
+            "LAB": 4,
+            "CRP": 2
+          },
+          "cstr": null,
+          "cstr2": null,
+          "actStart": null,
+          "actFinish": null,
+          "blStart": 38,
+          "blFinish": 47,
+          "cost": 3750,
+          "actCost": 0,
+          "pctComplete": 0,
+          "start": null,
+          "finish": null
+        },
+        {
+          "id": "A10",
+          "name": "Pile caps & beams B",
+          "wbs": "Groundworks & foundations",
+          "dur": 6,
+          "remain": null,
+          "cal": "wd5",
+          "kind": null,
+          "status": "NotStart",
+          "preds": [
+            {
+              "id": "A8",
+              "type": "FS",
+              "lag": 0
+            }
+          ],
+          "req": {
+            "LAB": 4,
+            "CRP": 2
+          },
+          "cstr": null,
+          "cstr2": null,
+          "actStart": null,
+          "actFinish": null,
+          "blStart": 36,
+          "blFinish": 44,
+          "cost": 3500,
+          "actCost": 0,
+          "pctComplete": 0,
+          "start": null,
+          "finish": null
+        },
+        {
+          "id": "A11",
+          "name": "U/G drainage install",
+          "wbs": "Groundworks & foundations",
+          "dur": 5,
+          "remain": null,
+          "cal": "wd5",
+          "kind": null,
+          "status": "NotStart",
+          "preds": [
+            {
+              "id": "A6",
+              "type": "FS",
+              "lag": 0
+            }
+          ],
+          "req": {
+            "LAB": 3
+          },
+          "cstr": null,
+          "cstr2": null,
+          "actStart": null,
+          "actFinish": null,
+          "blStart": 26,
+          "blFinish": 33,
+          "cost": 3250,
+          "actCost": 0,
+          "pctComplete": 0,
+          "start": null,
+          "finish": null
+        },
+        {
+          "id": "A12",
+          "name": "Ground slab A",
+          "wbs": "Groundworks & foundations",
+          "dur": 6,
+          "remain": null,
+          "cal": "wd5",
+          "kind": null,
+          "status": "NotStart",
+          "preds": [
+            {
+              "id": "A9",
+              "type": "FS",
+              "lag": 0
+            },
+            {
+              "id": "A11",
+              "type": "FS",
+              "lag": 0
+            }
+          ],
+          "req": {
+            "LAB": 4,
+            "CRP": 2
+          },
+          "cstr": null,
+          "cstr2": null,
+          "actStart": null,
+          "actFinish": null,
+          "blStart": 47,
+          "blFinish": 57,
+          "cost": 4000,
+          "actCost": 0,
+          "pctComplete": 0,
+          "start": null,
+          "finish": null
+        },
+        {
+          "id": "A13",
+          "name": "Ground slab B",
+          "wbs": "Groundworks & foundations",
+          "dur": 6,
+          "remain": null,
+          "cal": "wd5",
+          "kind": null,
+          "status": "NotStart",
+          "preds": [
+            {
+              "id": "A10",
+              "type": "FS",
+              "lag": 0
+            },
+            {
+              "id": "A11",
+              "type": "FS",
+              "lag": 0
+            }
+          ],
+          "req": {
+            "LAB": 4,
+            "CRP": 2
+          },
+          "cstr": null,
+          "cstr2": null,
+          "actStart": null,
+          "actFinish": null,
+          "blStart": 44,
+          "blFinish": 52,
+          "cost": 4250,
+          "actCost": 0,
+          "pctComplete": 0,
+          "start": null,
+          "finish": null
+        },
+        {
+          "id": "A14",
+          "name": "Steel frame A",
+          "wbs": "Superstructure",
+          "dur": 10,
+          "remain": null,
+          "cal": "wd5",
+          "kind": null,
+          "status": "NotStart",
+          "preds": [
+            {
+              "id": "A12",
+              "type": "FS",
+              "lag": 0
+            }
+          ],
+          "req": {
+            "STL": 2
+          },
+          "cstr": null,
+          "cstr2": null,
+          "actStart": null,
+          "actFinish": null,
+          "blStart": 57,
+          "blFinish": 71,
+          "cost": 6500,
+          "actCost": 0,
+          "pctComplete": 0,
+          "start": null,
+          "finish": null
+        },
+        {
+          "id": "A15",
+          "name": "Steel frame B",
+          "wbs": "Superstructure",
+          "dur": 9,
+          "remain": null,
+          "cal": "wd5",
+          "kind": null,
+          "status": "NotStart",
+          "preds": [
+            {
+              "id": "A13",
+              "type": "FS",
+              "lag": 0
+            }
+          ],
+          "req": {
+            "STL": 2
+          },
+          "cstr": null,
+          "cstr2": null,
+          "actStart": null,
+          "actFinish": null,
+          "blStart": 52,
+          "blFinish": 65,
+          "cost": 4500,
+          "actCost": 0,
+          "pctComplete": 0,
+          "start": null,
+          "finish": null
+        },
+        {
+          "id": "A16",
+          "name": "Roof structure",
+          "wbs": "Superstructure",
+          "dur": 8,
+          "remain": null,
+          "cal": "wd5",
+          "kind": null,
+          "status": "NotStart",
+          "preds": [
+            {
+              "id": "A14",
+              "type": "FS",
+              "lag": 0
+            },
+            {
+              "id": "A15",
+              "type": "FS",
+              "lag": 0
+            }
+          ],
+          "req": {
+            "STL": 2,
+            "CRP": 1
+          },
+          "cstr": null,
+          "cstr2": null,
+          "actStart": null,
+          "actFinish": null,
+          "blStart": 71,
+          "blFinish": 81,
+          "cost": 4250,
+          "actCost": 0,
+          "pctComplete": 0,
+          "start": null,
+          "finish": null
+        },
+        {
+          "id": "A17",
+          "name": "Roof covering",
+          "wbs": "Superstructure",
+          "dur": 6,
+          "remain": null,
+          "cal": "wd5",
+          "kind": null,
+          "status": "NotStart",
+          "preds": [
+            {
+              "id": "A16",
+              "type": "FS",
+              "lag": 0
+            }
+          ],
+          "req": {
+            "LAB": 2,
+            "CRP": 2
+          },
+          "cstr": null,
+          "cstr2": null,
+          "actStart": null,
+          "actFinish": null,
+          "blStart": 81,
+          "blFinish": 89,
+          "cost": 3500,
+          "actCost": 0,
+          "pctComplete": 0,
+          "start": null,
+          "finish": null
+        },
+        {
+          "id": "A18",
+          "name": "Envelope — elevation A",
+          "wbs": "Envelope",
+          "dur": 9,
+          "remain": null,
+          "cal": "wd5",
+          "kind": null,
+          "status": "NotStart",
+          "preds": [
+            {
+              "id": "A14",
+              "type": "FS",
+              "lag": 0
+            }
+          ],
+          "req": {
+            "LAB": 3,
+            "CRP": 2
+          },
+          "cstr": null,
+          "cstr2": null,
+          "actStart": null,
+          "actFinish": null,
+          "blStart": 71,
+          "blFinish": 82,
+          "cost": 5250,
+          "actCost": 0,
+          "pctComplete": 0,
+          "start": null,
+          "finish": null
+        },
+        {
+          "id": "A19",
+          "name": "Envelope — elevation B",
+          "wbs": "Envelope",
+          "dur": 8,
+          "remain": null,
+          "cal": "wd5",
+          "kind": null,
+          "status": "NotStart",
+          "preds": [
+            {
+              "id": "A15",
+              "type": "FS",
+              "lag": 0
+            }
+          ],
+          "req": {
+            "LAB": 3,
+            "CRP": 2
+          },
+          "cstr": null,
+          "cstr2": null,
+          "actStart": null,
+          "actFinish": null,
+          "blStart": 65,
+          "blFinish": 75,
+          "cost": 5000,
+          "actCost": 0,
+          "pctComplete": 0,
+          "start": null,
+          "finish": null
+        },
+        {
+          "id": "A20",
+          "name": "Windows & doors",
+          "wbs": "Envelope",
+          "dur": 6,
+          "remain": null,
+          "cal": "wd5",
+          "kind": null,
+          "status": "NotStart",
+          "preds": [
+            {
+              "id": "A18",
+              "type": "FS",
+              "lag": 0
+            },
+            {
+              "id": "A19",
+              "type": "FS",
+              "lag": 0
+            }
+          ],
+          "req": {
+            "CRP": 2
+          },
+          "cstr": null,
+          "cstr2": null,
+          "actStart": null,
+          "actFinish": null,
+          "blStart": 82,
+          "blFinish": 92,
+          "cost": 4250,
+          "actCost": 0,
+          "pctComplete": 0,
+          "start": null,
+          "finish": null
+        },
+        {
+          "id": "A21",
+          "name": "MEP first fix A",
+          "wbs": "Internals & MEP",
+          "dur": 8,
+          "remain": null,
+          "cal": "wd5",
+          "kind": null,
+          "status": "NotStart",
+          "preds": [
+            {
+              "id": "A14",
+              "type": "FS",
+              "lag": 0
+            }
+          ],
+          "req": {
+            "MEP": 2
+          },
+          "cstr": null,
+          "cstr2": null,
+          "actStart": null,
+          "actFinish": null,
+          "blStart": 71,
+          "blFinish": 81,
+          "cost": 5500,
+          "actCost": 0,
+          "pctComplete": 0,
+          "start": null,
+          "finish": null
+        },
+        {
+          "id": "A22",
+          "name": "MEP first fix B",
+          "wbs": "Internals & MEP",
+          "dur": 7,
+          "remain": null,
+          "cal": "wd5",
+          "kind": null,
+          "status": "NotStart",
+          "preds": [
+            {
+              "id": "A15",
+              "type": "FS",
+              "lag": 0
+            }
+          ],
+          "req": {
+            "MEP": 2
+          },
+          "cstr": null,
+          "cstr2": null,
+          "actStart": null,
+          "actFinish": null,
+          "blStart": 65,
+          "blFinish": 74,
+          "cost": 3500,
+          "actCost": 0,
+          "pctComplete": 0,
+          "start": null,
+          "finish": null
+        },
+        {
+          "id": "A23",
+          "name": "Internal partitions",
+          "wbs": "Internals & MEP",
+          "dur": 8,
+          "remain": null,
+          "cal": "wd5",
+          "kind": null,
+          "status": "NotStart",
+          "preds": [
+            {
+              "id": "A17",
+              "type": "FS",
+              "lag": 0
+            },
+            {
+              "id": "A18",
+              "type": "FS",
+              "lag": 0
+            }
+          ],
+          "req": {
+            "CRP": 3,
+            "LAB": 2
+          },
+          "cstr": null,
+          "cstr2": null,
+          "actStart": null,
+          "actFinish": null,
+          "blStart": 89,
+          "blFinish": 101,
+          "cost": 4250,
+          "actCost": 0,
+          "pctComplete": 0,
+          "start": null,
+          "finish": null
+        },
+        {
+          "id": "A24",
+          "name": "Plastering & linings",
+          "wbs": "Internals & MEP",
+          "dur": 7,
+          "remain": null,
+          "cal": "wd5",
+          "kind": null,
+          "status": "NotStart",
+          "preds": [
+            {
+              "id": "A23",
+              "type": "FS",
+              "lag": 0
+            },
+            {
+              "id": "A22",
+              "type": "FS",
+              "lag": 0
+            }
+          ],
+          "req": {
+            "LAB": 4
+          },
+          "cstr": null,
+          "cstr2": null,
+          "actStart": null,
+          "actFinish": null,
+          "blStart": 101,
+          "blFinish": 110,
+          "cost": 4000,
+          "actCost": 0,
+          "pctComplete": 0,
+          "start": null,
+          "finish": null
+        },
+        {
+          "id": "A25",
+          "name": "MEP second fix",
+          "wbs": "Internals & MEP",
+          "dur": 7,
+          "remain": null,
+          "cal": "wd5",
+          "kind": null,
+          "status": "NotStart",
+          "preds": [
+            {
+              "id": "A21",
+              "type": "FS",
+              "lag": 0
+            },
+            {
+              "id": "A22",
+              "type": "FS",
+              "lag": 0
+            },
+            {
+              "id": "A23",
+              "type": "SS",
+              "lag": 3
+            }
+          ],
+          "req": {
+            "MEP": 3
+          },
+          "cstr": null,
+          "cstr2": null,
+          "actStart": null,
+          "actFinish": null,
+          "blStart": 94,
+          "blFinish": 103,
+          "cost": 4250,
+          "actCost": 0,
+          "pctComplete": 0,
+          "start": null,
+          "finish": null
+        },
+        {
+          "id": "A26",
+          "name": "Floor finishes",
+          "wbs": "Internals & MEP",
+          "dur": 6,
+          "remain": null,
+          "cal": "wd5",
+          "kind": null,
+          "status": "NotStart",
+          "preds": [
+            {
+              "id": "A24",
+              "type": "FS",
+              "lag": 0
+            }
+          ],
+          "req": {
+            "LAB": 3,
+            "CRP": 1
+          },
+          "cstr": null,
+          "cstr2": null,
+          "actStart": null,
+          "actFinish": null,
+          "blStart": 110,
+          "blFinish": 120,
+          "cost": 4000,
+          "actCost": 0,
+          "pctComplete": 0,
+          "start": null,
+          "finish": null
+        },
+        {
+          "id": "A27",
+          "name": "Decorations",
+          "wbs": "Internals & MEP",
+          "dur": 5,
+          "remain": null,
+          "cal": "wd5",
+          "kind": null,
+          "status": "NotStart",
+          "preds": [
+            {
+              "id": "A24",
+              "type": "FS",
+              "lag": 2
+            }
+          ],
+          "req": {
+            "LAB": 3
+          },
+          "cstr": null,
+          "cstr2": null,
+          "actStart": null,
+          "actFinish": null,
+          "blStart": 114,
+          "blFinish": 121,
+          "cost": 3750,
+          "actCost": 0,
+          "pctComplete": 0,
+          "start": null,
+          "finish": null
+        },
+        {
+          "id": "A28",
+          "name": "External works",
+          "wbs": "Externals & handover",
+          "dur": 9,
+          "remain": null,
+          "cal": "wd5",
+          "kind": null,
+          "status": "NotStart",
+          "preds": [
+            {
+              "id": "A20",
+              "type": "FS",
+              "lag": 0
+            },
+            {
+              "id": "A6",
+              "type": "FS",
+              "lag": 0
+            }
+          ],
+          "req": {
+            "LAB": 4,
+            "EXC": 1
+          },
+          "cstr": null,
+          "cstr2": null,
+          "actStart": null,
+          "actFinish": null,
+          "blStart": 92,
+          "blFinish": 103,
+          "cost": 6000,
+          "actCost": 0,
+          "pctComplete": 0,
+          "start": null,
+          "finish": null
+        },
+        {
+          "id": "A29",
+          "name": "Test & commissioning",
+          "wbs": "Externals & handover",
+          "dur": 6,
+          "remain": null,
+          "cal": "wd5",
+          "kind": null,
+          "status": "NotStart",
+          "preds": [
+            {
+              "id": "A25",
+              "type": "FS",
+              "lag": 0
+            },
+            {
+              "id": "A26",
+              "type": "FS",
+              "lag": 0
+            },
+            {
+              "id": "A27",
+              "type": "FS",
+              "lag": 0
+            }
+          ],
+          "req": {
+            "MEP": 2
+          },
+          "cstr": null,
+          "cstr2": null,
+          "actStart": null,
+          "actFinish": null,
+          "blStart": 121,
+          "blFinish": 129,
+          "cost": 3000,
+          "actCost": 0,
+          "pctComplete": 0,
+          "start": null,
+          "finish": null
+        },
+        {
+          "id": "A30",
+          "name": "Handover",
+          "wbs": "Externals & handover",
+          "dur": 0,
+          "remain": null,
+          "cal": "wd5",
+          "kind": null,
+          "status": "NotStart",
+          "preds": [
+            {
+              "id": "A28",
+              "type": "FS",
+              "lag": 0
+            },
+            {
+              "id": "A29",
+              "type": "FS",
+              "lag": 0
+            }
+          ],
+          "req": {},
+          "cstr": null,
+          "cstr2": null,
+          "actStart": null,
+          "actFinish": null,
+          "blStart": 129,
+          "blFinish": 129,
+          "cost": 1000,
+          "actCost": 0,
+          "pctComplete": 0,
+          "start": null,
+          "finish": null
+        }
+      ]
+    },
+    "inputs": {
+      "A4": {
+        "o": 6,
+        "ml": 8,
+        "p": 13,
+        "dist": "tri"
+      },
+      "A5": {
+        "o": 5,
+        "ml": 7,
+        "p": 11,
+        "dist": "pert"
+      },
+      "A6": {
+        "o": 4,
+        "ml": 6,
+        "p": 10,
+        "dist": "uni"
+      },
+      "A7": {
+        "o": 7,
+        "ml": 9,
+        "p": 14,
+        "dist": "tri"
+      },
+      "A8": {
+        "o": 6,
+        "ml": 8,
+        "p": 13,
+        "dist": "pert"
+      },
+      "A9": {
+        "o": 5,
+        "ml": 7,
+        "p": 11,
+        "dist": "uni"
+      },
+      "A10": {
+        "o": 4,
+        "ml": 6,
+        "p": 10,
+        "dist": "tri"
+      },
+      "A11": {
+        "o": 4,
+        "ml": 5,
+        "p": 8,
+        "dist": "pert"
+      },
+      "A12": {
+        "o": 4,
+        "ml": 6,
+        "p": 10,
+        "dist": "uni"
+      },
+      "A13": {
+        "o": 4,
+        "ml": 6,
+        "p": 10,
+        "dist": "tri"
+      },
+      "A14": {
+        "o": 8,
+        "ml": 10,
+        "p": 15,
+        "dist": "pert"
+      },
+      "A15": {
+        "o": 7,
+        "ml": 9,
+        "p": 14,
+        "dist": "uni"
+      },
+      "A16": {
+        "o": 6,
+        "ml": 8,
+        "p": 13,
+        "dist": "tri"
+      },
+      "A17": {
+        "o": 4,
+        "ml": 6,
+        "p": 10,
+        "dist": "pert"
+      },
+      "A18": {
+        "o": 7,
+        "ml": 9,
+        "p": 14,
+        "dist": "uni"
+      },
+      "A19": {
+        "o": 6,
+        "ml": 8,
+        "p": 13,
+        "dist": "tri"
+      },
+      "A20": {
+        "o": 4,
+        "ml": 6,
+        "p": 10,
+        "dist": "pert"
+      },
+      "A21": {
+        "o": 6,
+        "ml": 8,
+        "p": 13,
+        "dist": "uni"
+      },
+      "A22": {
+        "o": 5,
+        "ml": 7,
+        "p": 11,
+        "dist": "tri"
+      },
+      "A23": {
+        "o": 6,
+        "ml": 8,
+        "p": 13,
+        "dist": "pert"
+      },
+      "A24": {
+        "o": 5,
+        "ml": 7,
+        "p": 11,
+        "dist": "uni"
+      },
+      "A25": {
+        "o": 5,
+        "ml": 7,
+        "p": 11,
+        "dist": "tri"
+      },
+      "A26": {
+        "o": 4,
+        "ml": 6,
+        "p": 10,
+        "dist": "pert"
+      },
+      "A27": {
+        "o": 4,
+        "ml": 5,
+        "p": 8,
+        "dist": "uni"
+      },
+      "A28": {
+        "o": 7,
+        "ml": 9,
+        "p": 14,
+        "dist": "tri"
+      },
+      "A29": {
+        "o": 4,
+        "ml": 6,
+        "p": 10,
+        "dist": "pert"
+      }
+    },
+    "events": [],
+    "iterations": 1000,
+    "seed": 42,
+    "topDrivers": 15,
+    "includeSamples": false
+  },
+  "expected": {
+    "drivers": [
+      {
+        "correlation": 0.40550098240714494,
+        "criticality": 1,
+        "cruciality": 0.40550098240714494,
+        "driverScore": 0.2739576086989709,
+        "id": "A24",
+        "meanDur": 7.912,
+        "name": "Plastering & linings",
+        "ssi": 0.2739576086989709
+      },
+      {
+        "correlation": 0.3039023444223522,
+        "criticality": 0.866,
+        "cruciality": 0.3039023444223522,
+        "driverScore": 0.23475260887887803,
+        "id": "A9",
+        "meanDur": 8.023,
+        "name": "Pile caps & beams A",
+        "ssi": 0.23475260887887803
+      },
+      {
+        "correlation": 0.34017539665899527,
+        "criticality": 0.866,
+        "cruciality": 0.34017539665899527,
+        "driverScore": 0.23304923910487238,
+        "id": "A12",
+        "meanDur": 6.951,
+        "name": "Ground slab A",
+        "ssi": 0.23304923910487238
+      },
+      {
+        "correlation": 0.272958804771115,
+        "criticality": 0.985,
+        "cruciality": 0.272958804771115,
+        "driverScore": 0.22421365269491628,
+        "id": "A16",
+        "meanDur": 9.003,
+        "name": "Roof structure",
+        "ssi": 0.22421365269491628
+      },
+      {
+        "correlation": 0.2916027190988143,
+        "criticality": 1,
+        "cruciality": 0.2916027190988143,
+        "driverScore": 0.20202083604289767,
+        "id": "A23",
+        "meanDur": 8.502,
+        "name": "Internal partitions",
+        "ssi": 0.20202083604289767
+      },
+      {
+        "correlation": 0.25356074957478847,
+        "criticality": 0.866,
+        "cruciality": 0.25356074957478847,
+        "driverScore": 0.19444859084384344,
+        "id": "A7",
+        "meanDur": 9.981,
+        "name": "Piling — zone A",
+        "ssi": 0.19444859084384344
+      },
+      {
+        "correlation": 0.29384694097886566,
+        "criticality": 0.866,
+        "cruciality": 0.29384694097886566,
+        "driverScore": 0.18934641197018254,
+        "id": "A4",
+        "meanDur": 8.967,
+        "name": "Bulk excavation — zone A",
+        "ssi": 0.18934641197018254
+      },
+      {
+        "correlation": 0.23452377919234005,
+        "criticality": 0.866,
+        "cruciality": 0.23452377919234005,
+        "driverScore": 0.1774660038793763,
+        "id": "A14",
+        "meanDur": 10.531,
+        "name": "Steel frame A",
+        "ssi": 0.1774660038793763
+      },
+      {
+        "correlation": 0.24815300953367503,
+        "criticality": 0.985,
+        "cruciality": 0.24815300953367503,
+        "driverScore": 0.1763591433201508,
+        "id": "A17",
+        "meanDur": 6.4,
+        "name": "Roof covering",
+        "ssi": 0.1763591433201508
+      },
+      {
+        "correlation": 0.28733350868365515,
+        "criticality": 1,
+        "cruciality": 0.28733350868365515,
+        "driverScore": 0.17456199445562026,
+        "id": "A29",
+        "meanDur": 6.294,
+        "name": "Test & commissioning",
+        "ssi": 0.17456199445562026
+      },
+      {
+        "correlation": 0.2583523235940504,
+        "criticality": 0.887,
+        "cruciality": 0.2583523235940504,
+        "driverScore": 0.16584142667367385,
+        "id": "A27",
+        "meanDur": 6.028,
+        "name": "Decorations",
+        "ssi": 0.16584142667367385
+      },
+      {
+        "correlation": 0.15479141815493255,
+        "criticality": 0.178,
+        "cruciality": 0.15479141815493255,
+        "driverScore": 0.05568482771287434,
+        "id": "A15",
+        "meanDur": 10.447,
+        "name": "Steel frame B",
+        "ssi": 0.05568482771287434
+      },
+      {
+        "correlation": 0.032135738270383796,
+        "criticality": 0.254,
+        "cruciality": 0.032135738270383796,
+        "driverScore": 0.04429172251151711,
+        "id": "A26",
+        "meanDur": 6.335,
+        "name": "Floor finishes",
+        "ssi": 0.04429172251151711
+      },
+      {
+        "correlation": 0.008148483658471843,
+        "criticality": 0.178,
+        "cruciality": 0.008148483658471843,
+        "driverScore": 0.03624716677268493,
+        "id": "A8",
+        "meanDur": 8.561,
+        "name": "Piling — zone B",
+        "ssi": 0.03624716677268493
+      },
+      {
+        "correlation": 0.023650929603044293,
+        "criticality": 0.178,
+        "cruciality": 0.023650929603044293,
+        "driverScore": 0.03520733562852877,
+        "id": "A10",
+        "meanDur": 6.658,
+        "name": "Pile caps & beams B",
+        "ssi": 0.03520733562852877
+      }
+    ],
+    "finish": {
+      "acumenP80": 148,
+      "det": 129,
+      "detPercentile": 2.5,
+      "max": 162,
+      "mean": 141.842,
+      "min": 122,
+      "p10": 134,
+      "p50": 142,
+      "p80": 148,
+      "p90": 150,
+      "p95": 152,
+      "stdDev": 6.570619148908
+    },
+    "iterations": 1000,
+    "modelled": 26,
+    "ok": true,
+    "seed": 42
+  }
+}
