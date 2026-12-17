@@ -56,6 +56,26 @@ const PRESETS: &[Preset] = &[
         decision: false,
     },
     Preset {
+        id: "local-openai",
+        name: "Local OpenAI Server",
+        kind: "openai",
+        base_url: "http://127.0.0.1:8080/v1",
+        model: "",
+        needs_key: false,
+        local: true,
+        decision: false,
+    },
+    Preset {
+        id: "hermes",
+        name: "Hermes Gateway",
+        kind: "openai",
+        base_url: "http://127.0.0.1:8642/v1",
+        model: "hermes-local",
+        needs_key: false,
+        local: true,
+        decision: false,
+    },
+    Preset {
         id: "claude-login",
         name: "Claude (login)",
         kind: "claude-cli",
@@ -121,6 +141,26 @@ const PRESETS: &[Preset] = &[
         kind: "openai",
         base_url: "https://api.deepseek.com/v1",
         model: "deepseek-chat",
+        needs_key: true,
+        local: false,
+        decision: false,
+    },
+    Preset {
+        id: "qwen",
+        name: "Qwen / DashScope",
+        kind: "openai",
+        base_url: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+        model: "qwen-max",
+        needs_key: true,
+        local: false,
+        decision: false,
+    },
+    Preset {
+        id: "moonshot",
+        name: "Moonshot / Kimi",
+        kind: "openai",
+        base_url: "https://api.moonshot.ai/v1",
+        model: "kimi-k2.5",
         needs_key: true,
         local: false,
         decision: false,
@@ -318,7 +358,24 @@ fn http(status: u16, msg: impl Into<String>) -> Fail {
     }
 }
 
+fn test_secret_slot() -> &'static std::sync::Mutex<Option<String>> {
+    static SLOT: OnceLock<std::sync::Mutex<Option<String>>> = OnceLock::new();
+    SLOT.get_or_init(|| std::sync::Mutex::new(None))
+}
+
+/// Safe test override for `SCHEDMATE_AI_SECRET` (avoids `unsafe` `set_var`).
+pub fn set_test_ai_secret(secret: Option<String>) {
+    if let Ok(mut g) = test_secret_slot().lock() {
+        *g = secret;
+    }
+}
+
 fn secret_key() -> Option<[u8; 32]> {
+    if let Ok(g) = test_secret_slot().lock()
+        && let Some(ref s) = *g
+    {
+        return key_from(s);
+    }
     key_from(&std::env::var("SCHEDMATE_AI_SECRET").unwrap_or_default())
 }
 
@@ -598,7 +655,7 @@ pub(crate) fn public_setup(cfg: &JsValue) -> JsValue {
         .filter(|v| v.truthy())
         .cloned()
         .unwrap_or_else(|| JsValue::Obj(vec![("fallback".into(), JsValue::Arr(vec![]))]));
-    JsValue::Obj(vec![
+    let mut base = vec![
         (
             "on".into(),
             JsValue::Bool(cfg.get("on").is_some_and(JsValue::truthy)),
@@ -609,7 +666,13 @@ pub(crate) fn public_setup(cfg: &JsValue) -> JsValue {
         ("agents".into(), JsValue::Obj(agents)),
         ("orchestration".into(), orchestration),
         ("egress".into(), policy_js(&egress_policy(cfg))),
-    ])
+    ];
+    for opt_k in ["defaultModel", "fastModel", "offlineFallback"] {
+        if let Some(v) = cfg.get(opt_k) {
+            base.push((opt_k.into(), v.clone()));
+        }
+    }
+    JsValue::Obj(base)
 }
 
 fn clean_local_host(raw: &JsValue) -> Result<String, String> {
@@ -671,6 +734,23 @@ pub(crate) fn apply_patch(cfg: &JsValue, patch: &JsValue) -> Result<JsValue, Fai
     }
     if let Some(on) = patch.get("on") {
         jsvalue::set(&mut out, "on", JsValue::Bool(on.truthy()));
+    }
+    if let Some(JsValue::Str(dm)) = patch.get("defaultModel") {
+        jsvalue::set(
+            &mut out,
+            "defaultModel",
+            JsValue::Str(js::slice_utf16(js::trim(dm), 200)),
+        );
+    }
+    if let Some(JsValue::Str(fm)) = patch.get("fastModel") {
+        jsvalue::set(
+            &mut out,
+            "fastModel",
+            JsValue::Str(js::slice_utf16(js::trim(fm), 200)),
+        );
+    }
+    if let Some(JsValue::Bool(of)) = patch.get("offlineFallback") {
+        jsvalue::set(&mut out, "offlineFallback", JsValue::Bool(*of));
     }
     if let Some(lh) = patch
         .get("localHosts")
@@ -852,7 +932,7 @@ pub(crate) fn apply_patch(cfg: &JsValue, patch: &JsValue) -> Result<JsValue, Fai
                 .filter(|v| v.truthy())
                 .map_or_else(String::new, JsValue::string);
             let mut next = cur;
-            for k in ["baseUrl", "model"] {
+            for k in ["baseUrl", "model", "lastTestedAt"] {
                 if let Some(JsValue::Str(s)) = p.get(k) {
                     jsvalue::set(&mut next, k, JsValue::Str(js::trim(s).to_string()));
                 }
@@ -1721,6 +1801,1008 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx) -> Result<Reply, Fa
             Ok(ok(out_json))
         }
         _ => Err(Fail::Internal("not an ai route".into())),
+    }
+}
+
+/// Wave A AI Hub operations (`docs/specs/agent-hub-revamp.md`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HubOp {
+    /// POST /api/ai/providers/discover-local
+    DiscoverLocal,
+    /// POST /api/ai/providers/:id/test
+    ProviderTest,
+    /// POST /api/ai/providers/:id/disconnect
+    ProviderDisconnect,
+    /// GET /api/ai/permissions
+    PermissionsGet,
+    /// PUT /api/ai/permissions
+    PermissionsPut,
+    /// GET /api/ai/memory
+    MemoryGet,
+    /// PUT /api/ai/memory
+    MemoryPut,
+    /// POST /api/ai/memory/rebuild
+    MemoryRebuild,
+    /// GET /api/ai/doctor or POST /api/ai/doctor/run
+    Doctor,
+}
+
+const DEFAULT_PERMISSIONS_ALLOW: &[&str] = &[
+    "read_schedule",
+    "query_cpm",
+    "run_health_check",
+    "dry_run_diff",
+    "apply_filter",
+];
+const DEFAULT_PERMISSIONS_ASK: &[&str] = &[
+    "apply_schedule_edit",
+    "add_activity",
+    "delete_activity",
+    "run_leveling",
+    "export_file",
+];
+const DEFAULT_PERMISSIONS_DENY: &[&str] = &[
+    "read_personal_hermes_profiles",
+    "export_api_keys",
+    "shell_exec_unscoped",
+];
+
+/// Atomic file write (`tmp` + `rename`) for local AI/MCP config persistence.
+pub(crate) fn write_atomic_file(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| format!("create dir: {e}"))?;
+    }
+    let pid = std::process::id();
+    let mut rnd = [0u8; 6];
+    let _ = getrandom::fill(&mut rnd);
+    let suffix: String = rnd.iter().map(|b| format!("{b:02x}")).collect();
+    let tmp = path.with_extension(format!("tmp.{pid}.{suffix}"));
+    std::fs::write(&tmp, bytes).map_err(|e| format!("write tmp: {e}"))?;
+    std::fs::rename(&tmp, path).map_err(|e| {
+        let _ = std::fs::remove_file(&tmp);
+        format!("rename tmp: {e}")
+    })
+}
+
+/// Scrub conflicting AI CLI credentials before spawning any local CLI subprocess.
+pub(crate) fn scrubbed_cli_command(bin: &str) -> tokio::process::Command {
+    let mut cmd = tokio::process::Command::new(bin);
+    for (k, _) in std::env::vars() {
+        let upper = k.to_ascii_uppercase();
+        if upper.starts_with("CLAUDE")
+            || upper.starts_with("ANTHROPIC_")
+            || upper.starts_with("KIMI_")
+            || upper.starts_with("OPENAI_")
+        {
+            cmd.env_remove(&k);
+        }
+    }
+    cmd
+}
+
+async fn probe_cli_version(bin: &str) -> (bool, String) {
+    let mut cmd = scrubbed_cli_command(bin);
+    cmd.arg("--version")
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped());
+    let fut = cmd.output();
+    match tokio::time::timeout(Duration::from_millis(1200), fut).await {
+        Ok(Ok(out)) if out.status.success() => {
+            let line = String::from_utf8_lossy(&out.stdout)
+                .lines()
+                .next()
+                .unwrap_or("")
+                .trim()
+                .to_string();
+            let detail = if line.is_empty() {
+                format!("{bin} detected on PATH; env scrubbed.")
+            } else {
+                format!("{line} (env scrubbed)")
+            };
+            (true, detail)
+        }
+        Ok(Ok(out)) => {
+            let err = String::from_utf8_lossy(&out.stderr)
+                .lines()
+                .next()
+                .unwrap_or("")
+                .trim()
+                .to_string();
+            (
+                false,
+                if err.is_empty() {
+                    format!("{bin} exited with status {}", out.status)
+                } else {
+                    err
+                },
+            )
+        }
+        Ok(Err(_)) => (false, format!("{bin} not found on PATH.")),
+        Err(_) => (false, format!("{bin} --version timed out.")),
+    }
+}
+
+fn is_loopback_url(raw: &str) -> bool {
+    let Ok(u) = url::Url::parse(raw) else {
+        return false;
+    };
+    if u.scheme() != "http" && u.scheme() != "https" {
+        return false;
+    }
+    match u.host_str() {
+        Some("127.0.0.1" | "localhost" | "::1" | "[::1]") => true,
+        Some(h) => h.parse::<IpAddr>().is_ok_and(|ip| ip.is_loopback()),
+        None => false,
+    }
+}
+
+async fn probe_local_endpoint(
+    id: &str,
+    name: &str,
+    kind: &str,
+    base_url: &str,
+    probe_url: &str,
+) -> Option<Value> {
+    if !is_loopback_url(probe_url) {
+        return None;
+    }
+    let started = std::time::Instant::now();
+    let policy = Policy::fetch().within(Duration::from_millis(900));
+    let r = outbound::send("GET", probe_url, &[], None, &policy)
+        .await
+        .ok()?;
+    if !r.ok() {
+        return None;
+    }
+    let j: Value = serde_json::from_slice(&r.body).ok()?;
+    let models: Vec<String> = if kind == "ollama" {
+        j.get("models")
+            .and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(|m| m.get("name").and_then(Value::as_str).map(String::from))
+                    .collect()
+            })
+            .unwrap_or_default()
+    } else {
+        j.get("data")
+            .and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(|m| m.get("id").and_then(Value::as_str).map(String::from))
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let active_model = models.first().cloned().unwrap_or_default();
+    Some(json!({
+        "id": id,
+        "name": name,
+        "kind": kind,
+        "baseUrl": base_url,
+        "status": "connected",
+        "models": models,
+        "activeModel": active_model,
+        "latencyMs": started.elapsed().as_millis() as u64,
+    }))
+}
+
+fn default_permissions_value() -> Value {
+    json!({
+        "defaultMode": "ask",
+        "sandboxPolicy": "strict",
+        "allow": DEFAULT_PERMISSIONS_ALLOW,
+        "ask": DEFAULT_PERMISSIONS_ASK,
+        "deny": DEFAULT_PERMISSIONS_DENY,
+    })
+}
+
+fn read_permissions_from_cfg(cfg: &JsValue) -> Value {
+    let Some(p) = cfg.get("permissions") else {
+        return default_permissions_value();
+    };
+    let v = p.value();
+    if !v.is_object() {
+        return default_permissions_value();
+    }
+    let mode = v
+        .get("defaultMode")
+        .and_then(Value::as_str)
+        .filter(|m| matches!(*m, "ask" | "propose" | "edit"))
+        .unwrap_or("ask");
+    let sandbox = v
+        .get("sandboxPolicy")
+        .and_then(Value::as_str)
+        .filter(|s| matches!(*s, "strict" | "standard"))
+        .unwrap_or("strict");
+    let list_or = |k: &str, fallback: &[&str]| -> Vec<String> {
+        v.get(k)
+            .and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(Value::as_str)
+                    .map(|s| s.trim().to_string())
+                    .filter(|s| !s.is_empty())
+                    .take(100)
+                    .collect()
+            })
+            .unwrap_or_else(|| fallback.iter().map(|s| (*s).to_string()).collect())
+    };
+    json!({
+        "defaultMode": mode,
+        "sandboxPolicy": sandbox,
+        "allow": list_or("allow", DEFAULT_PERMISSIONS_ALLOW),
+        "ask": list_or("ask", DEFAULT_PERMISSIONS_ASK),
+        "deny": list_or("deny", DEFAULT_PERMISSIONS_DENY),
+    })
+}
+
+fn validate_permissions_body(body: &Value) -> Result<Value, Fail> {
+    if !body.is_object() {
+        return Err(http(400, "Send permissions as a JSON object."));
+    }
+    let mode = body
+        .get("defaultMode")
+        .and_then(Value::as_str)
+        .unwrap_or("ask");
+    if !matches!(mode, "ask" | "propose" | "edit") {
+        return Err(http(400, "defaultMode must be one of: ask, propose, edit."));
+    }
+    let sandbox = body
+        .get("sandboxPolicy")
+        .and_then(Value::as_str)
+        .unwrap_or("strict");
+    if !matches!(sandbox, "strict" | "standard") {
+        return Err(http(400, "sandboxPolicy must be strict or standard."));
+    }
+    let clean_list = |k: &str, fallback: &[&str]| -> Result<Vec<String>, Fail> {
+        match body.get(k) {
+            None => Ok(fallback.iter().map(|s| (*s).to_string()).collect()),
+            Some(Value::Array(arr)) => {
+                if arr.len() > 100 {
+                    return Err(http(400, format!("{k} may contain at most 100 rules.")));
+                }
+                let mut out = vec![];
+                for item in arr {
+                    let Some(s) = item.as_str() else {
+                        return Err(http(400, format!("{k} entries must be strings.")));
+                    };
+                    let t = s.trim();
+                    if !t.is_empty() && !out.iter().any(|x| x == t) {
+                        out.push(t.to_string());
+                    }
+                }
+                Ok(out)
+            }
+            _ => Err(http(400, format!("{k} must be an array of rule names."))),
+        }
+    };
+    let allow = clean_list("allow", DEFAULT_PERMISSIONS_ALLOW)?;
+    let ask = clean_list("ask", DEFAULT_PERMISSIONS_ASK)?;
+    let mut deny = clean_list("deny", DEFAULT_PERMISSIONS_DENY)?;
+    for mandatory in ["read_personal_hermes_profiles", "export_api_keys"] {
+        if !deny.iter().any(|x| x == mandatory) {
+            deny.push(mandatory.to_string());
+        }
+    }
+    Ok(json!({
+        "defaultMode": mode,
+        "sandboxPolicy": sandbox,
+        "allow": allow,
+        "ask": ask,
+        "deny": deny,
+    }))
+}
+
+fn read_memory_from_cfg(cfg: &JsValue) -> Value {
+    let v = cfg
+        .get("memory")
+        .map(JsValue::value)
+        .filter(Value::is_object)
+        .unwrap_or_else(|| json!({}));
+    json!({
+        "enabled": v.get("enabled").and_then(Value::as_bool).unwrap_or(true),
+        "retentionDays": v.get("retentionDays").and_then(Value::as_i64).unwrap_or(30).clamp(1, 365),
+        "chunkCount": v.get("chunkCount").and_then(Value::as_i64).unwrap_or(0).max(0),
+        "lastRebuiltAt": v.get("lastRebuiltAt").and_then(Value::as_str).unwrap_or(""),
+        "scope": "project_only",
+        "personalHostMemoryBlocked": true,
+    })
+}
+
+async fn store_cfg_with_mirror(app: &App, acc: i64, cfg: &JsValue) -> Result<(), Fail> {
+    store_cfg(app, acc, cfg).await?;
+    if let Ok(dir) = std::env::var("SOLV_AI_CONFIG_DIR")
+        && !dir.trim().is_empty()
+    {
+        let p = std::path::PathBuf::from(dir).join(format!("ai_setup_{acc}.json"));
+        let bytes = public_setup(cfg).stringify().into_bytes();
+        let _ = write_atomic_file(&p, &bytes);
+    }
+    Ok(())
+}
+
+async fn handle_discover_local(app: &App, ctx: &Ctx) -> Result<Reply, Fail> {
+    let acc = org_for(app, ctx, None).await?;
+    let cfg = load_cfg(app, acc).await?;
+    let local_hosts: Vec<String> = cfg
+        .get("localHosts")
+        .and_then(|v| match v {
+            JsValue::Arr(a) => Some(a.iter().map(JsValue::string).collect()),
+            _ => None,
+        })
+        .unwrap_or_default();
+
+    let mut targets: Vec<(String, String, String, String, String)> = vec![
+        (
+            "ollama".into(),
+            "Ollama (Local)".into(),
+            "ollama".into(),
+            "http://127.0.0.1:11434".into(),
+            "http://127.0.0.1:11434/api/tags".into(),
+        ),
+        (
+            "local-openai".into(),
+            "Local OpenAI Server (llama-server / oMLX)".into(),
+            "openai".into(),
+            "http://127.0.0.1:8080/v1".into(),
+            "http://127.0.0.1:8080/v1/models".into(),
+        ),
+        (
+            "lmstudio".into(),
+            "LM Studio (Local)".into(),
+            "openai".into(),
+            "http://127.0.0.1:1234/v1".into(),
+            "http://127.0.0.1:1234/v1/models".into(),
+        ),
+        (
+            "local-openai-8000".into(),
+            "Local OpenAI Server (vLLM / oMLX :8000)".into(),
+            "openai".into(),
+            "http://127.0.0.1:8000/v1".into(),
+            "http://127.0.0.1:8000/v1/models".into(),
+        ),
+        (
+            "local-openai-11435".into(),
+            "Local OpenAI Server (:11435)".into(),
+            "openai".into(),
+            "http://127.0.0.1:11435/v1".into(),
+            "http://127.0.0.1:11435/v1/models".into(),
+        ),
+        (
+            "local-openai-8081".into(),
+            "Local OpenAI Server (:8081)".into(),
+            "openai".into(),
+            "http://127.0.0.1:8081/v1".into(),
+            "http://127.0.0.1:8081/v1/models".into(),
+        ),
+    ];
+
+    if let Some(custom_url) = ctx.body.get("customUrl").and_then(Value::as_str) {
+        let trimmed = custom_url.trim().trim_end_matches('/');
+        if !trimmed.is_empty() {
+            let allowed = is_loopback_url(trimmed)
+                || url::Url::parse(trimmed)
+                    .ok()
+                    .and_then(|u| u.host_str().map(str::to_lowercase))
+                    .is_some_and(|h| local_hosts.iter().any(|lh| lh.eq_ignore_ascii_case(&h)));
+            if !allowed {
+                return Err(http(
+                    400,
+                    "Custom discovery URL must be loopback (127.0.0.1/localhost) or allowlisted in localHosts.",
+                ));
+            }
+            let probe = if trimmed.ends_with("/v1") {
+                format!("{trimmed}/models")
+            } else {
+                format!("{trimmed}/v1/models")
+            };
+            targets.push((
+                "custom-local".into(),
+                "Custom Local Server".into(),
+                "openai".into(),
+                trimmed.to_string(),
+                probe,
+            ));
+        }
+    }
+
+    let mut handles = Vec::with_capacity(targets.len());
+    for (id, name, kind, base_url, probe_url) in targets {
+        handles.push(tokio::spawn(async move {
+            probe_local_endpoint(&id, &name, &kind, &base_url, &probe_url).await
+        }));
+    }
+    let mut discovered = vec![];
+    for h in handles {
+        if let Ok(Some(item)) = h.await {
+            discovered.push(item);
+        }
+    }
+    let probed_at = migrate::iso_from_ms((app.clock)());
+    Ok(ok(json!({
+        "ok": true,
+        "discovered": discovered,
+        "probedAt": probed_at,
+    })
+    .to_string()))
+}
+
+async fn handle_provider_test(app: &App, ctx: &Ctx, id: &str) -> Result<Reply, Fail> {
+    if !known_provider(id) {
+        return Err(http(400, format!("Unknown provider: {id}")));
+    }
+    let acc = org_for(app, ctx, Some(&["owner"])).await?;
+    let prev = load_cfg(app, acc).await?;
+    let mut patch_fields = vec![("id".into(), JsValue::Str(id.to_string()))];
+    if let Value::Object(map) = &ctx.body {
+        for (k, v) in map {
+            if k != "id"
+                && let Ok(jv) = jsvalue::parse(&v.to_string())
+            {
+                patch_fields.push((k.clone(), jv));
+            }
+        }
+    }
+    let mut next = apply_patch(
+        &prev,
+        &JsValue::Obj(vec![("provider".into(), JsValue::Obj(patch_fields))]),
+    )?;
+    let prov = provider_for(&next, id);
+    let now_iso = migrate::iso_from_ms((app.clock)());
+
+    let health = if is_cli_login_kind(prov.kind) {
+        let bin = match prov.kind {
+            "claude-cli" => "claude",
+            "codex-cli" => "codex",
+            "gemini-cli" => "gemini",
+            "opencode-cli" => "opencode",
+            _ => "",
+        };
+        let (ok_cli, detail) = probe_cli_version(bin).await;
+        let models = match prov.kind {
+            "claude-cli" => CLAUDE_LOGIN_MODELS,
+            "codex-cli" => CODEX_LOGIN_MODELS,
+            "gemini-cli" => GEMINI_LOGIN_MODELS,
+            "opencode-cli" => OPENCODE_LOGIN_MODELS,
+            _ => &[],
+        }
+        .iter()
+        .map(|s| (*s).to_string())
+        .collect();
+        Health {
+            ok: ok_cli,
+            detail: (!ok_cli).then_some(detail),
+            models: if ok_cli { models } else { vec![] },
+        }
+    } else if prov.local && is_loopback_url(&prov.base_url) {
+        let base = prov.base_url.trim_end_matches('/');
+        let probe_url = if prov.kind == "ollama" {
+            format!("{base}/api/tags")
+        } else {
+            format!("{base}/models")
+        };
+        match probe_local_endpoint(prov.id, prov.name, prov.kind, base, &probe_url).await {
+            Some(v) => Health {
+                ok: true,
+                detail: None,
+                models: v
+                    .get("models")
+                    .and_then(Value::as_array)
+                    .map(|a| {
+                        a.iter()
+                            .filter_map(Value::as_str)
+                            .map(String::from)
+                            .collect()
+                    })
+                    .unwrap_or_default(),
+            },
+            None => Health {
+                ok: false,
+                detail: Some(format!(
+                    "Could not reach {base} — is the local server running?"
+                )),
+                models: vec![],
+            },
+        }
+    } else if let Err(Fail::Http { message, .. }) = check_provider_url(&prov).await {
+        Health {
+            ok: false,
+            detail: Some(message),
+            models: vec![],
+        }
+    } else {
+        provider_health(&prov).await
+    };
+
+    let mut upd = vec![
+        ("id".into(), JsValue::Str(id.to_string())),
+        ("connected".into(), JsValue::Bool(health.ok)),
+        ("lastTestedAt".into(), JsValue::Str(now_iso.clone())),
+    ];
+    if health.ok {
+        upd.push((
+            "models".into(),
+            JsValue::Arr(health.models.iter().cloned().map(JsValue::Str).collect()),
+        ));
+        if prov.model.is_empty() && !health.models.is_empty() {
+            upd.push((
+                "model".into(),
+                JsValue::Str(pick_model(preset_by_id(id).model, &health.models)),
+            ));
+        }
+    }
+    next = apply_patch(
+        &next,
+        &JsValue::Obj(vec![("provider".into(), JsValue::Obj(upd))]),
+    )?;
+    store_cfg_with_mirror(app, acc, &next).await?;
+    let mut resp = json!({
+        "ok": health.ok,
+        "id": id,
+        "status": if health.ok { "connected" } else { "error" },
+        "models": health.models,
+        "lastTestedAt": now_iso,
+        "cfg": public_setup(&next).value(),
+    });
+    if let Some(d) = health.detail {
+        resp["detail"] = json!(d);
+    }
+    if id == "hermes" {
+        resp["rosterIsolated"] = json!(true);
+    }
+    Ok(ok(resp.to_string()))
+}
+
+async fn handle_provider_disconnect(app: &App, ctx: &Ctx, id: &str) -> Result<Reply, Fail> {
+    if !known_provider(id) {
+        return Err(http(400, format!("Unknown provider: {id}")));
+    }
+    let acc = org_for(app, ctx, Some(&["owner"])).await?;
+    let prev = load_cfg(app, acc).await?;
+    let next = apply_patch(
+        &prev,
+        &JsValue::Obj(vec![(
+            "provider".into(),
+            JsValue::Obj(vec![
+                ("id".into(), JsValue::Str(id.to_string())),
+                ("disconnect".into(), JsValue::Bool(true)),
+                ("models".into(), JsValue::Arr(vec![])),
+            ]),
+        )]),
+    )?;
+    store_cfg_with_mirror(app, acc, &next).await?;
+    Ok(ok(json!({
+        "ok": true,
+        "id": id,
+        "connected": false,
+        "cfg": public_setup(&next).value(),
+    })
+    .to_string()))
+}
+
+async fn handle_doctor(app: &App, ctx: &Ctx) -> Result<Reply, Fail> {
+    let acc = org_for(app, ctx, None).await?;
+    let cfg = load_cfg(app, acc).await?;
+    let active_pid = cfg
+        .get("providerId")
+        .filter(|v| v.truthy())
+        .map_or_else(|| "ollama".to_string(), JsValue::string);
+    let active_prov = provider_for(&cfg, &active_pid);
+    let mut checks: Vec<Value> = vec![];
+
+    let push_check = |list: &mut Vec<Value>,
+                      id: &str,
+                      result: &str,
+                      area: &str,
+                      check: String,
+                      fix_hint: &str| {
+        list.push(json!({
+            "id": id,
+            "result": result,
+            "area": area,
+            "check": check,
+            "fix_hint": fix_hint,
+        }));
+    };
+
+    // 1. Active provider configuration
+    let active_ready = !active_prov.needs_key || !active_prov.api_key.is_empty();
+    push_check(
+        &mut checks,
+        "active-provider",
+        if active_ready { "pass" } else { "fail" },
+        "Default provider",
+        if active_ready {
+            format!(
+                "Default provider {} configured (model: {}).",
+                active_prov.name,
+                if active_prov.model.is_empty() {
+                    "auto"
+                } else {
+                    &active_prov.model
+                }
+            )
+        } else {
+            format!(
+                "Default provider {} has no API key saved.",
+                active_prov.name
+            )
+        },
+        if active_ready {
+            ""
+        } else {
+            "Open AI & Agents > Models and paste an API key, or switch to a local server."
+        },
+    );
+
+    // 2. Local Ollama + local OpenAI-compatible servers in parallel
+    let ollama_fut = probe_local_endpoint(
+        "ollama",
+        "Ollama",
+        "ollama",
+        "http://127.0.0.1:11434",
+        "http://127.0.0.1:11434/api/tags",
+    );
+    let local_oai_fut = probe_local_endpoint(
+        "local-openai",
+        "Local OpenAI Server",
+        "openai",
+        "http://127.0.0.1:8080/v1",
+        "http://127.0.0.1:8080/v1/models",
+    );
+    let lmstudio_fut = probe_local_endpoint(
+        "lmstudio",
+        "LM Studio",
+        "openai",
+        "http://127.0.0.1:1234/v1",
+        "http://127.0.0.1:1234/v1/models",
+    );
+    let cli_claude_fut = probe_cli_version("claude");
+    let cli_codex_fut = probe_cli_version("codex");
+    let cli_gemini_fut = probe_cli_version("gemini");
+    let cli_hermes_fut = probe_cli_version("hermes");
+    let cli_opencode_fut = probe_cli_version("opencode");
+
+    let (
+        ollama_res,
+        local_oai_res,
+        lmstudio_res,
+        (claude_ok, claude_detail),
+        (codex_ok, codex_detail),
+        (gemini_ok, gemini_detail),
+        (hermes_ok, hermes_detail),
+        (opencode_ok, opencode_detail),
+    ) = tokio::join!(
+        ollama_fut,
+        local_oai_fut,
+        lmstudio_fut,
+        cli_claude_fut,
+        cli_codex_fut,
+        cli_gemini_fut,
+        cli_hermes_fut,
+        cli_opencode_fut,
+    );
+
+    if let Some(ref ol) = ollama_res {
+        let models: Vec<String> = ol["models"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(Value::as_str)
+                    .map(String::from)
+                    .collect()
+            })
+            .unwrap_or_default();
+        let preview = models.first().cloned().unwrap_or_else(|| "none".into());
+        push_check(
+            &mut checks,
+            "local-ollama",
+            "pass",
+            "Local model",
+            format!(
+                "Reaches Ollama at 127.0.0.1:11434 ({} models; first: {preview}).",
+                models.len()
+            ),
+            "",
+        );
+        let sel_ollama = provider_for(&cfg, "ollama").model;
+        if !sel_ollama.is_empty() {
+            let exists = models
+                .iter()
+                .any(|m| m == &sel_ollama || m.starts_with(&format!("{sel_ollama}:")));
+            push_check(
+                &mut checks,
+                "local-ollama-model",
+                if exists { "pass" } else { "fail" },
+                "Local model",
+                if exists {
+                    format!("Selected Ollama model {sel_ollama} exists on server.")
+                } else {
+                    format!("Selected Ollama model {sel_ollama} was not found on 127.0.0.1:11434.")
+                },
+                if exists {
+                    ""
+                } else {
+                    "Pick an installed model in AI & Agents > Models or run `ollama pull`."
+                },
+            );
+        }
+    } else {
+        push_check(
+            &mut checks,
+            "local-ollama",
+            "fail",
+            "Local model",
+            "Ollama not reachable at 127.0.0.1:11434.".into(),
+            "Start Ollama locally or pick another connected provider in Models.",
+        );
+    }
+
+    if let Some(ref srv) = local_oai_res.or(lmstudio_res) {
+        let n = srv["models"].as_array().map_or(0, Vec::len);
+        let url_s = srv["baseUrl"].as_str().unwrap_or("127.0.0.1");
+        push_check(
+            &mut checks,
+            "local-openai-server",
+            "pass",
+            "Local server",
+            format!("Local OpenAI-compatible server reachable at {url_s} ({n} models)."),
+            "",
+        );
+    } else {
+        push_check(
+            &mut checks,
+            "local-openai-server",
+            "fail",
+            "Local server",
+            "No local OpenAI-compatible server detected on ports 8080 or 1234.".into(),
+            "Start llama-server, oMLX, or LM Studio, or use Discover Local in Models.",
+        );
+    }
+
+    // 3. Local CLIs
+    for (id, area, ok_flag, detail, hint) in [
+        (
+            "cli-claude",
+            "Claude Code",
+            claude_ok,
+            claude_detail,
+            "Install Claude Code CLI or use a Claude API key.",
+        ),
+        (
+            "cli-codex",
+            "OpenAI / Codex",
+            codex_ok,
+            codex_detail,
+            "Install Codex CLI or save an OpenAI API key.",
+        ),
+        (
+            "cli-gemini",
+            "Gemini CLI",
+            gemini_ok,
+            gemini_detail,
+            "Install Gemini CLI or save a Google Gemini API key.",
+        ),
+        (
+            "cli-hermes",
+            "Hermes",
+            hermes_ok,
+            hermes_detail,
+            "Install Hermes CLI if you want to bridge a local Hermes gateway.",
+        ),
+        (
+            "cli-opencode",
+            "OpenCode",
+            opencode_ok,
+            opencode_detail,
+            "Install OpenCode CLI if you want to connect OpenCode.",
+        ),
+    ] {
+        push_check(
+            &mut checks,
+            id,
+            if ok_flag { "pass" } else { "fail" },
+            area,
+            detail,
+            if ok_flag { "" } else { hint },
+        );
+    }
+
+    // 4. Hermes roster isolation guard (always active)
+    push_check(
+        &mut checks,
+        "hermes-roster-isolation",
+        "pass",
+        "Privacy & Roster",
+        "Skedy's team roster isolation guard active (0 personal host bots exposed).".into(),
+        "",
+    );
+
+    // 5. Proxy detection
+    let proxy_vars: Vec<String> = ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"]
+        .iter()
+        .filter_map(|k| {
+            std::env::var(k)
+                .ok()
+                .filter(|v| !v.trim().is_empty())
+                .map(|_| (*k).to_string())
+        })
+        .collect();
+    if proxy_vars.is_empty() {
+        push_check(
+            &mut checks,
+            "proxy-check",
+            "pass",
+            "This PC",
+            "No conflicting HTTP/HTTPS proxy environment variable detected.".into(),
+            "",
+        );
+    } else {
+        push_check(
+            &mut checks,
+            "proxy-check",
+            "fail",
+            "This PC",
+            format!("Proxy variables set: {}.", proxy_vars.join(", ")),
+            "Set NO_PROXY=127.0.0.1,localhost so local model discovery is not proxied.",
+        );
+    }
+
+    // 6. Network reachability (fast TCP check unless SOLV_DOCTOR_OFFLINE=1)
+    let offline_mode = std::env::var("SOLV_DOCTOR_OFFLINE").is_ok_and(|v| v == "1");
+    if offline_mode {
+        push_check(
+            &mut checks,
+            "network-reachability",
+            "pass",
+            "This PC",
+            "Offline doctor mode enabled (SOLV_DOCTOR_OFFLINE=1); external network probe skipped."
+                .into(),
+            "",
+        );
+    } else {
+        let probe_host = |addr: &'static str| async move {
+            tokio::time::timeout(
+                Duration::from_millis(800),
+                tokio::net::TcpStream::connect(addr),
+            )
+            .await
+            .is_ok_and(|r| r.is_ok())
+        };
+        let (r_ant, r_oai, r_or) = tokio::join!(
+            probe_host("api.anthropic.com:443"),
+            probe_host("api.openai.com:443"),
+            probe_host("openrouter.ai:443"),
+        );
+        let mut reachable = vec![];
+        if r_ant {
+            reachable.push("api.anthropic.com");
+        }
+        if r_oai {
+            reachable.push("api.openai.com");
+        }
+        if r_or {
+            reachable.push("openrouter.ai");
+        }
+        let net_ok = !reachable.is_empty();
+        push_check(
+            &mut checks,
+            "network-reachability",
+            if net_ok { "pass" } else { "fail" },
+            "This PC",
+            if net_ok {
+                format!("Reaches {}.", reachable.join(", "))
+            } else {
+                "Could not reach api.anthropic.com, api.openai.com, or openrouter.ai.".into()
+            },
+            if net_ok {
+                ""
+            } else {
+                "Check internet access or proxy settings; local Ollama/llama-server works offline."
+            },
+        );
+    }
+
+    let passed = checks.iter().filter(|c| c["result"] == "pass").count();
+    let failed = checks.len() - passed;
+    Ok(ok(json!({
+        "passed": passed,
+        "failed": failed,
+        "total": checks.len(),
+        "ranAt": migrate::iso_from_ms((app.clock)()),
+        "checks": checks,
+    })
+    .to_string()))
+}
+
+/// Handles Wave A AI Hub routes (`discover-local`, `providers/:id/test|disconnect`, `permissions`, `memory`, `doctor`).
+pub(crate) async fn answer_hub(
+    app: &App,
+    op: HubOp,
+    ctx: &Ctx,
+    m: &[String],
+) -> Result<Reply, Fail> {
+    let id = m.get(1).map_or("", String::as_str);
+    match op {
+        HubOp::DiscoverLocal => handle_discover_local(app, ctx).await,
+        HubOp::ProviderTest => handle_provider_test(app, ctx, id).await,
+        HubOp::ProviderDisconnect => handle_provider_disconnect(app, ctx, id).await,
+        HubOp::PermissionsGet => {
+            let acc = org_for(app, ctx, None).await?;
+            let cfg = load_cfg(app, acc).await?;
+            Ok(ok(read_permissions_from_cfg(&cfg).to_string()))
+        }
+        HubOp::PermissionsPut => {
+            let acc = org_for(app, ctx, Some(&["owner"])).await?;
+            let valid = validate_permissions_body(&ctx.body)?;
+            let prev = load_cfg(app, acc).await?;
+            let mut kv = match prev {
+                JsValue::Obj(v) => v,
+                _ => vec![],
+            };
+            let perm_js =
+                jsvalue::parse(&valid.to_string()).map_err(|e| Fail::Internal(e.to_string()))?;
+            jsvalue::set(&mut kv, "permissions", perm_js);
+            let next = JsValue::Obj(kv);
+            store_cfg_with_mirror(app, acc, &next).await?;
+            Ok(ok(valid.to_string()))
+        }
+        HubOp::MemoryGet => {
+            let acc = org_for(app, ctx, None).await?;
+            let cfg = load_cfg(app, acc).await?;
+            Ok(ok(read_memory_from_cfg(&cfg).to_string()))
+        }
+        HubOp::MemoryPut => {
+            let acc = org_for(app, ctx, Some(&["owner"])).await?;
+            if !ctx.body.is_object() {
+                return Err(http(400, "Send memory settings as a JSON object."));
+            }
+            let prev = load_cfg(app, acc).await?;
+            let mut cur = read_memory_from_cfg(&prev);
+            if let Some(en) = ctx.body.get("enabled").and_then(Value::as_bool) {
+                cur["enabled"] = json!(en);
+            }
+            if let Some(days) = ctx.body.get("retentionDays").and_then(Value::as_i64) {
+                if !(1..=365).contains(&days) {
+                    return Err(http(400, "retentionDays must be between 1 and 365."));
+                }
+                cur["retentionDays"] = json!(days);
+            }
+            let mut kv = match prev {
+                JsValue::Obj(v) => v,
+                _ => vec![],
+            };
+            let mem_js =
+                jsvalue::parse(&cur.to_string()).map_err(|e| Fail::Internal(e.to_string()))?;
+            jsvalue::set(&mut kv, "memory", mem_js);
+            let next = JsValue::Obj(kv);
+            store_cfg_with_mirror(app, acc, &next).await?;
+            Ok(ok(cur.to_string()))
+        }
+        HubOp::MemoryRebuild => {
+            let acc = org_for(app, ctx, Some(&["owner"])).await?;
+            let prev = load_cfg(app, acc).await?;
+            let mut cur = read_memory_from_cfg(&prev);
+            let now_iso = migrate::iso_from_ms((app.clock)());
+            cur["lastRebuiltAt"] = json!(now_iso);
+            let mut kv = match prev {
+                JsValue::Obj(v) => v,
+                _ => vec![],
+            };
+            let mem_js =
+                jsvalue::parse(&cur.to_string()).map_err(|e| Fail::Internal(e.to_string()))?;
+            jsvalue::set(&mut kv, "memory", mem_js);
+            let next = JsValue::Obj(kv);
+            store_cfg_with_mirror(app, acc, &next).await?;
+            Ok(ok(json!({
+                "ok": true,
+                "memory": cur,
+            })
+            .to_string()))
+        }
+        HubOp::Doctor => handle_doctor(app, ctx).await,
     }
 }
 

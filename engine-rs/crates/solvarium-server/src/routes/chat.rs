@@ -3378,6 +3378,645 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
     }
 }
 
+/// Wave A Chat execution, ask-only enforcement & Rust CPM dry-run diff operations (`AHR12`, `AHR16`–`AHR18`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HubChatOp {
+    /// POST /api/chat/execute
+    Execute,
+    /// POST /api/chat/dry-run
+    DryRun,
+    /// POST /api/chat/apply-diff
+    ApplyDiff,
+}
+
+#[derive(Debug, Clone)]
+struct PendingDiff {
+    user_id: String,
+    snapshot_before: Value,
+    snapshot_after: Value,
+    delta_days: i64,
+    summary: String,
+}
+
+fn pending_diffs() -> &'static std::sync::Mutex<std::collections::HashMap<String, PendingDiff>> {
+    static STORE: OnceLock<std::sync::Mutex<std::collections::HashMap<String, PendingDiff>>> =
+        OnceLock::new();
+    STORE.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()))
+}
+
+fn new_diff_id() -> String {
+    let mut buf = [0u8; 8];
+    let _ = getrandom::fill(&mut buf);
+    let hex: String = buf.iter().map(|b| format!("{b:02x}")).collect();
+    format!("diff_{hex}")
+}
+
+fn looks_like_mutation_intent(msg: &str) -> bool {
+    let low = msg.to_ascii_lowercase();
+    let verbs = [
+        "set duration",
+        "change duration",
+        "add 20%",
+        "increase duration",
+        "reduce duration",
+        "add lag",
+        "add activity",
+        "remove activity",
+        "delete activity",
+        "shift ",
+        "double the duration",
+        "crash ",
+        "update duration",
+    ];
+    verbs.iter().any(|v| low.contains(v))
+}
+
+fn apply_schedule_ops(project: &Value, ops: &[Value]) -> Result<(Value, Vec<Value>), Fail> {
+    let mut cloned = project.clone();
+    let Some(acts) = cloned.get_mut("activities").and_then(Value::as_array_mut) else {
+        return Err(http(
+            400,
+            "project.activities must be an array for dry-run calculation.",
+        ));
+    };
+    let mut applied = vec![];
+    for op_val in ops {
+        let kind = op_val
+            .get("op")
+            .or_else(|| op_val.get("type"))
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        match kind {
+            "set_duration" => {
+                let aid = op_val
+                    .get("activityId")
+                    .or_else(|| op_val.get("id"))
+                    .and_then(Value::as_str)
+                    .unwrap_or("");
+                let dur = op_val
+                    .get("dur")
+                    .or_else(|| op_val.get("duration"))
+                    .and_then(Value::as_i64)
+                    .ok_or_else(|| http(400, "set_duration requires integer duration."))?;
+                if dur < 0 {
+                    return Err(http(400, "duration must be >= 0."));
+                }
+                let act = acts
+                    .iter_mut()
+                    .find(|a| a.get("id").and_then(Value::as_str) == Some(aid))
+                    .ok_or_else(|| http(404, format!("Activity not found: {aid}")))?;
+                let prev = act
+                    .get("dur")
+                    .or_else(|| act.get("duration"))
+                    .and_then(Value::as_i64)
+                    .unwrap_or(0);
+                act["dur"] = json!(dur);
+                if act.get("duration").is_some() {
+                    act["duration"] = json!(dur);
+                }
+                applied.push(json!({
+                    "op": "set_duration",
+                    "activityId": aid,
+                    "before": prev,
+                    "after": dur,
+                }));
+            }
+            "scale_duration" => {
+                let aid = op_val
+                    .get("activityId")
+                    .or_else(|| op_val.get("id"))
+                    .and_then(Value::as_str)
+                    .unwrap_or("");
+                let factor = op_val
+                    .get("factor")
+                    .and_then(Value::as_f64)
+                    .or_else(|| {
+                        op_val
+                            .get("percent")
+                            .and_then(Value::as_f64)
+                            .map(|p| 1.0 + p / 100.0)
+                    })
+                    .ok_or_else(|| http(400, "scale_duration requires factor or percent."))?;
+                if !factor.is_finite() || factor < 0.0 {
+                    return Err(http(400, "scale_duration factor must be >= 0."));
+                }
+                let act = acts
+                    .iter_mut()
+                    .find(|a| a.get("id").and_then(Value::as_str) == Some(aid))
+                    .ok_or_else(|| http(404, format!("Activity not found: {aid}")))?;
+                let prev = act
+                    .get("dur")
+                    .or_else(|| act.get("duration"))
+                    .and_then(Value::as_i64)
+                    .unwrap_or(0);
+                let next_d = ((prev as f64) * factor).round().max(0.0) as i64;
+                act["dur"] = json!(next_d);
+                if act.get("duration").is_some() {
+                    act["duration"] = json!(next_d);
+                }
+                applied.push(json!({
+                    "op": "scale_duration",
+                    "activityId": aid,
+                    "before": prev,
+                    "after": next_d,
+                }));
+            }
+            "add_lag" => {
+                let aid = op_val
+                    .get("activityId")
+                    .or_else(|| op_val.get("id"))
+                    .and_then(Value::as_str)
+                    .unwrap_or("");
+                let pred_id = op_val.get("predId").and_then(Value::as_str).unwrap_or("");
+                let lag = op_val
+                    .get("lag")
+                    .and_then(Value::as_i64)
+                    .ok_or_else(|| http(400, "add_lag requires integer lag."))?;
+                let act = acts
+                    .iter_mut()
+                    .find(|a| a.get("id").and_then(Value::as_str) == Some(aid))
+                    .ok_or_else(|| http(404, format!("Activity not found: {aid}")))?;
+                if !act.get("preds").is_some_and(Value::is_array) {
+                    act["preds"] = json!([]);
+                }
+                let Some(preds) = act.get_mut("preds").and_then(Value::as_array_mut) else {
+                    return Err(http(500, "Could not update activity predecessors."));
+                };
+                if let Some(existing) = preds
+                    .iter_mut()
+                    .find(|p| p.get("id").and_then(Value::as_str) == Some(pred_id))
+                {
+                    existing["lag"] = json!(lag);
+                } else {
+                    preds.push(json!({ "id": pred_id, "type": "FS", "lag": lag }));
+                }
+                applied.push(json!({
+                    "op": "add_lag",
+                    "activityId": aid,
+                    "predId": pred_id,
+                    "lag": lag,
+                }));
+            }
+            "add_activity" => {
+                let id = op_val
+                    .get("id")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .trim()
+                    .to_string();
+                if id.is_empty() {
+                    return Err(http(400, "add_activity requires non-empty id."));
+                }
+                if acts
+                    .iter()
+                    .any(|a| a.get("id").and_then(Value::as_str) == Some(id.as_str()))
+                {
+                    return Err(http(409, format!("Activity already exists: {id}")));
+                }
+                let name = op_val
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .unwrap_or(&id)
+                    .to_string();
+                let duration = op_val
+                    .get("dur")
+                    .or_else(|| op_val.get("duration"))
+                    .and_then(Value::as_i64)
+                    .unwrap_or(1);
+                let preds = op_val.get("preds").cloned().unwrap_or_else(|| json!([]));
+                acts.push(json!({
+                    "id": id,
+                    "name": name,
+                    "dur": duration.max(0),
+                    "preds": preds,
+                }));
+                applied.push(json!({
+                    "op": "add_activity",
+                    "activityId": id,
+                    "duration": duration.max(0),
+                }));
+            }
+            "remove_activity" => {
+                let aid = op_val
+                    .get("activityId")
+                    .or_else(|| op_val.get("id"))
+                    .and_then(Value::as_str)
+                    .unwrap_or("");
+                let before_len = acts.len();
+                acts.retain(|a| a.get("id").and_then(Value::as_str) != Some(aid));
+                if acts.len() == before_len {
+                    return Err(http(404, format!("Activity not found: {aid}")));
+                }
+                for a in acts.iter_mut() {
+                    if let Some(preds) = a.get_mut("preds").and_then(Value::as_array_mut) {
+                        preds.retain(|p| p.get("id").and_then(Value::as_str) != Some(aid));
+                    }
+                }
+                applied.push(json!({
+                    "op": "remove_activity",
+                    "activityId": aid,
+                }));
+            }
+            _ => {
+                return Err(http(
+                    400,
+                    format!(
+                        "Unsupported dry-run op: {kind} (expected set_duration, scale_duration, add_lag, add_activity, remove_activity)."
+                    ),
+                ));
+            }
+        }
+    }
+    Ok((cloned, applied))
+}
+
+fn compute_rust_cpm_diff(
+    user_id: &str,
+    project_before: &Value,
+    ops: &[Value],
+) -> Result<Value, Fail> {
+    let p_before = solvarium_cpm::Project::from_json(project_before)
+        .map_err(|e| http(400, format!("Invalid schedule before dry-run: {e}")))?;
+    let cpm_before = solvarium_cpm::solve_cpm(&p_before)
+        .map_err(|e| http(400, format!("CPM solve failed before dry-run: {e}")))?;
+
+    let (project_after, ops_applied) = apply_schedule_ops(project_before, ops)?;
+    let p_after = solvarium_cpm::Project::from_json(&project_after)
+        .map_err(|e| http(400, format!("Invalid schedule after dry-run: {e}")))?;
+    let cpm_after = solvarium_cpm::solve_cpm(&p_after)
+        .map_err(|e| http(400, format!("CPM solve failed after dry-run: {e}")))?;
+
+    let before_map: std::collections::HashMap<&str, (i64, bool, i64)> = p_before
+        .activities
+        .iter()
+        .enumerate()
+        .map(|(i, a)| {
+            (
+                a.id.as_str(),
+                (cpm_before.f[i], cpm_before.critical[i], cpm_before.tf[i]),
+            )
+        })
+        .collect();
+
+    let mut milestones_moved = vec![];
+    let mut new_critical_ids = vec![];
+    let mut removed_critical_ids = vec![];
+    let mut negative_float_count = 0usize;
+
+    let name_map: std::collections::HashMap<&str, &str> = project_after
+        .get("activities")
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|a| {
+                    let id = a.get("id").and_then(Value::as_str)?;
+                    let nm = a.get("name").and_then(Value::as_str).unwrap_or(id);
+                    Some((id, nm))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
+    for (i, a) in p_after.activities.iter().enumerate() {
+        let f_after = cpm_after.f[i];
+        let crit_after = cpm_after.critical[i];
+        let tf_after = cpm_after.tf[i];
+        if tf_after < 0 {
+            negative_float_count += 1;
+        }
+        if let Some(&(f_before, crit_before, _)) = before_map.get(a.id.as_str()) {
+            if a.dur == 0 && f_after != f_before {
+                milestones_moved.push(json!({
+                    "id": a.id,
+                    "name": name_map.get(a.id.as_str()).copied().unwrap_or(a.id.as_str()),
+                    "before": f_before,
+                    "after": f_after,
+                    "deltaDays": f_after - f_before,
+                }));
+            }
+            if crit_after && !crit_before {
+                new_critical_ids.push(a.id.clone());
+            } else if !crit_after && crit_before {
+                removed_critical_ids.push(a.id.clone());
+            }
+        } else if crit_after {
+            new_critical_ids.push(a.id.clone());
+        }
+    }
+
+    let delta_days = cpm_after.makespan - cpm_before.makespan;
+    let diff_id = new_diff_id();
+    let summary = format!(
+        "Finish day {} -> {} ({:+} d); {} milestone(s) moved; {} new critical.",
+        cpm_before.makespan,
+        cpm_after.makespan,
+        delta_days,
+        milestones_moved.len(),
+        new_critical_ids.len()
+    );
+
+    if let Ok(mut guard) = pending_diffs().lock() {
+        if guard.len() > 256 {
+            guard.clear();
+        }
+        guard.insert(
+            diff_id.clone(),
+            PendingDiff {
+                user_id: user_id.to_string(),
+                snapshot_before: project_before.clone(),
+                snapshot_after: project_after,
+                delta_days,
+                summary: summary.clone(),
+            },
+        );
+    }
+
+    Ok(json!({
+        "diffId": diff_id,
+        "engine": "solvarium-cpm-rs",
+        "finishBefore": cpm_before.makespan,
+        "finishAfter": cpm_after.makespan,
+        "makespanBeforeWd": cpm_before.makespan_wd,
+        "makespanAfterWd": cpm_after.makespan_wd,
+        "deltaDays": delta_days,
+        "milestonesMoved": milestones_moved,
+        "newCriticalIds": new_critical_ids,
+        "removedCriticalIds": removed_critical_ids,
+        "negativeFloatCount": negative_float_count,
+        "opsApplied": ops_applied,
+        "summary": summary,
+    }))
+}
+
+fn sse_reply_from_events(events: &[(&str, Value)]) -> Reply {
+    let mut buf = String::new();
+    for (ev, data) in events {
+        buf.push_str(&format!("event: {ev}\ndata: {}\n\n", data));
+    }
+    let sid = crate::collab::put_body(Body::from(Bytes::from(buf)));
+    Reply {
+        status: 200,
+        body: None,
+        headers: vec![
+            (crate::collab::STREAM_HEADER, sid),
+            ("content-type", "text/event-stream".into()),
+            ("cache-control", "no-store".into()),
+            ("x-accel-buffering", "no".into()),
+        ],
+    }
+}
+
+/// Handles Wave A Chat execution, ask-only enforcement & Rust CPM dry-run diff routes.
+pub(crate) async fn answer_hub_chat(_app: &App, op: HubChatOp, ctx: &Ctx) -> Result<Reply, Fail> {
+    let user = ctx
+        .user
+        .as_ref()
+        .ok_or_else(|| http(401, "Sign in first."))?;
+
+    match op {
+        HubChatOp::DryRun => {
+            let mode = ctx
+                .body
+                .get("mode")
+                .and_then(Value::as_str)
+                .unwrap_or("edit");
+            if mode == "ask" {
+                return Ok(ok(json!({
+                    "ok": false,
+                    "blocked": true,
+                    "requires_edit_mode": true,
+                    "mode": "ask",
+                    "reason": "Ask only mode is read-only. Switch to Edit & Retry to preview a dry-run diff.",
+                })
+                .to_string()));
+            }
+            let project = ctx
+                .body
+                .get("project")
+                .ok_or_else(|| http(400, "Missing project payload for dry-run diff."))?;
+            let ops = ctx
+                .body
+                .get("ops")
+                .and_then(Value::as_array)
+                .ok_or_else(|| http(400, "Missing ops array for dry-run diff."))?;
+            if ops.is_empty() {
+                return Err(http(400, "ops must contain at least one edit operation."));
+            }
+            let diff = compute_rust_cpm_diff(&user.id, project, ops)?;
+            Ok(ok(json!({
+                "ok": true,
+                "mode": mode,
+                "diff": diff,
+            })
+            .to_string()))
+        }
+        HubChatOp::ApplyDiff => {
+            let diff_id = ctx
+                .body
+                .get("diffId")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .trim();
+            if diff_id.is_empty() {
+                return Err(http(400, "diffId is required."));
+            }
+            let action = ctx
+                .body
+                .get("action")
+                .and_then(Value::as_str)
+                .unwrap_or("apply");
+            if action != "apply" && action != "discard" {
+                return Err(http(400, "action must be apply or discard."));
+            }
+            let entry = pending_diffs()
+                .lock()
+                .ok()
+                .and_then(|mut g| {
+                    let owned = g.get(diff_id).is_some_and(|d| d.user_id == user.id);
+                    if owned { g.remove(diff_id) } else { None }
+                })
+                .ok_or_else(|| http(404, format!("Pending dry-run diff not found: {diff_id}")))?;
+            if action == "discard" {
+                return Ok(ok(json!({
+                    "ok": true,
+                    "applied": false,
+                    "discarded": true,
+                    "diffId": diff_id,
+                })
+                .to_string()));
+            }
+            Ok(ok(json!({
+                "ok": true,
+                "applied": true,
+                "discarded": false,
+                "diffId": diff_id,
+                "deltaDays": entry.delta_days,
+                "summary": entry.summary,
+                "project": entry.snapshot_after,
+                "undoSnapshot": entry.snapshot_before,
+            })
+            .to_string()))
+        }
+        HubChatOp::Execute => {
+            let started = std::time::Instant::now();
+            let message = ctx
+                .body
+                .get("message")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .trim();
+            let mode = ctx
+                .body
+                .get("mode")
+                .and_then(Value::as_str)
+                .unwrap_or("ask");
+            if !matches!(mode, "ask" | "propose" | "edit") {
+                return Err(http(400, "mode must be ask, propose, or edit."));
+            }
+            let stream = ctx
+                .body
+                .get("stream")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            let playbook = ctx
+                .body
+                .get("playbook")
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            let specialist = ctx
+                .body
+                .get("specialist")
+                .and_then(Value::as_str)
+                .unwrap_or("schedule-analyst");
+            let ops = ctx
+                .body
+                .get("ops")
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default();
+
+            let mut timeline: Vec<Value> = vec![];
+            let mut sse_events: Vec<(&str, Value)> = vec![];
+
+            if !playbook.is_empty() {
+                let ev = json!({
+                    "kind": "playbook",
+                    "label": format!("Loaded playbook /{playbook}"),
+                    "detail": playbook,
+                    "elapsedMs": started.elapsed().as_millis() as u64,
+                    "status": "done",
+                });
+                sse_events.push((
+                    "tool_start",
+                    json!({ "kind": "playbook", "label": playbook }),
+                ));
+                sse_events.push(("tool_done", ev.clone()));
+                timeline.push(ev);
+            }
+
+            let wants_mutation = !ops.is_empty() || looks_like_mutation_intent(message);
+            if mode == "ask" && wants_mutation {
+                let ev = json!({
+                    "kind": "ask_user",
+                    "label": "Blocked schedule edit in Ask only mode",
+                    "detail": "Switch to Edit & Retry to run a checked Rust CPM dry-run diff.",
+                    "elapsedMs": started.elapsed().as_millis() as u64,
+                    "status": "blocked",
+                });
+                timeline.push(ev.clone());
+                let payload = json!({
+                    "ok": false,
+                    "blocked": true,
+                    "requires_edit_mode": true,
+                    "mode": "ask",
+                    "specialist": specialist,
+                    "reason": "Ask only mode is read-only. Switch to Edit & Retry to preview a dry-run diff.",
+                    "timeline": timeline,
+                });
+                if stream {
+                    sse_events.push(("ask_user", ev));
+                    sse_events.push(("done", payload));
+                    return Ok(sse_reply_from_events(&sse_events));
+                }
+                return Ok(ok(payload.to_string()));
+            }
+
+            let read_ev = json!({
+                "kind": "read_schedule",
+                "label": "Read open schedule snapshot",
+                "detail": if ctx.body.get("project").is_some() { "Schedule payload received" } else { "Metadata context only" },
+                "elapsedMs": started.elapsed().as_millis() as u64,
+                "status": "done",
+            });
+            sse_events.push(("tool_start", json!({ "kind": "read_schedule" })));
+            sse_events.push(("tool_done", read_ev.clone()));
+            timeline.push(read_ev);
+
+            let mut dry_run_diff: Option<Value> = None;
+            if (mode == "edit" || mode == "propose")
+                && !ops.is_empty()
+                && let Some(project) = ctx.body.get("project")
+            {
+                let diff = compute_rust_cpm_diff(&user.id, project, &ops)?;
+                let diff_ev = json!({
+                    "kind": "dry_run_edit",
+                    "label": "Calculated Rust CPM dry-run diff",
+                    "detail": diff["summary"].as_str().unwrap_or(""),
+                    "elapsedMs": started.elapsed().as_millis() as u64,
+                    "status": "done",
+                });
+                sse_events.push(("tool_start", json!({ "kind": "dry_run_edit" })));
+                sse_events.push(("dry_run_diff", diff.clone()));
+                sse_events.push(("tool_done", diff_ev.clone()));
+                timeline.push(diff_ev);
+                dry_run_diff = Some(diff);
+            }
+
+            let app_action = ctx.body.get("appAction").cloned();
+            if let Some(ref aa) = app_action {
+                let aa_ev = json!({
+                    "kind": "app_action",
+                    "label": "Prepared schedule view action",
+                    "detail": aa,
+                    "elapsedMs": started.elapsed().as_millis() as u64,
+                    "status": "done",
+                });
+                sse_events.push(("app_action", aa.clone()));
+                timeline.push(aa_ev);
+            }
+
+            let reply_text = if let Some(ref d) = dry_run_diff {
+                format!(
+                    "Dry-run calculated via solvarium-cpm-rs: {}",
+                    d["summary"].as_str().unwrap_or("")
+                )
+            } else if !message.is_empty() {
+                format!("Analyzed request in {mode} mode ({specialist}): {message}")
+            } else {
+                format!("Ready in {mode} mode ({specialist}).")
+            };
+
+            let payload = json!({
+                "ok": true,
+                "blocked": false,
+                "requires_edit_mode": false,
+                "mode": mode,
+                "specialist": specialist,
+                "text": reply_text,
+                "timeline": timeline,
+                "diff": dry_run_diff,
+                "appAction": app_action,
+            });
+            if stream {
+                sse_events.push(("token", json!({ "delta": reply_text })));
+                sse_events.push(("done", payload));
+                return Ok(sse_reply_from_events(&sse_events));
+            }
+            Ok(ok(payload.to_string()))
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

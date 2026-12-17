@@ -291,3 +291,443 @@ process.stdout.write(JSON.stringify({ status: 200, bodyText: JSON.stringify(answ
         headers: vec![],
     })
 }
+
+/// Wave A External AI Agent MCP configurator operations (`F173`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClientOp {
+    /// GET /api/mcp/clients
+    List,
+    /// POST /api/mcp/clients/:id/connect
+    Connect,
+    /// POST /api/mcp/clients/:id/disconnect
+    Disconnect,
+    /// POST /api/mcp/clients/:id/test
+    Test,
+}
+
+#[derive(Debug, Clone, Copy)]
+enum ConfigFormat {
+    JsonMcpServers,
+    TomlCodex,
+    JsonOpencode,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct ClientSpec {
+    id: &'static str,
+    name: &'static str,
+    format: ConfigFormat,
+    mac_rel: &'static str,
+    linux_rel: &'static str,
+    detect_dir_mac: &'static str,
+    detect_dir_linux: &'static str,
+}
+
+const MCP_CLIENTS: &[ClientSpec] = &[
+    ClientSpec {
+        id: "claude-desktop",
+        name: "Claude Desktop",
+        format: ConfigFormat::JsonMcpServers,
+        mac_rel: "Library/Application Support/Claude/claude_desktop_config.json",
+        linux_rel: ".config/Claude/claude_desktop_config.json",
+        detect_dir_mac: "Library/Application Support/Claude",
+        detect_dir_linux: ".config/Claude",
+    },
+    ClientSpec {
+        id: "codex",
+        name: "ChatGPT Desktop & Codex",
+        format: ConfigFormat::TomlCodex,
+        mac_rel: ".codex/config.toml",
+        linux_rel: ".codex/config.toml",
+        detect_dir_mac: ".codex",
+        detect_dir_linux: ".codex",
+    },
+    ClientSpec {
+        id: "claude-code",
+        name: "Claude Code",
+        format: ConfigFormat::JsonMcpServers,
+        mac_rel: ".claude.json",
+        linux_rel: ".claude.json",
+        detect_dir_mac: ".claude",
+        detect_dir_linux: ".claude",
+    },
+    ClientSpec {
+        id: "hermes",
+        name: "Hermes",
+        format: ConfigFormat::JsonMcpServers,
+        mac_rel: ".hermes/mcp.json",
+        linux_rel: ".hermes/mcp.json",
+        detect_dir_mac: ".hermes",
+        detect_dir_linux: ".hermes",
+    },
+    ClientSpec {
+        id: "cursor",
+        name: "Cursor",
+        format: ConfigFormat::JsonMcpServers,
+        mac_rel: ".cursor/mcp.json",
+        linux_rel: ".cursor/mcp.json",
+        detect_dir_mac: ".cursor",
+        detect_dir_linux: ".cursor",
+    },
+    ClientSpec {
+        id: "opencode",
+        name: "OpenCode",
+        format: ConfigFormat::JsonOpencode,
+        mac_rel: ".config/opencode/opencode.json",
+        linux_rel: ".config/opencode/opencode.json",
+        detect_dir_mac: ".config/opencode",
+        detect_dir_linux: ".config/opencode",
+    },
+    ClientSpec {
+        id: "aside",
+        name: "Aside Browser Agent",
+        format: ConfigFormat::JsonMcpServers,
+        mac_rel: ".aside/mcp.json",
+        linux_rel: ".aside/mcp.json",
+        detect_dir_mac: ".aside",
+        detect_dir_linux: ".aside",
+    },
+];
+
+fn test_home_slot() -> &'static std::sync::Mutex<Option<std::path::PathBuf>> {
+    static SLOT: std::sync::OnceLock<std::sync::Mutex<Option<std::path::PathBuf>>> =
+        std::sync::OnceLock::new();
+    SLOT.get_or_init(|| std::sync::Mutex::new(None))
+}
+
+/// Safe test override for resolving external MCP client config paths without `unsafe` `set_var`.
+pub fn set_test_home_dir(dir: Option<std::path::PathBuf>) {
+    if let Ok(mut g) = test_home_slot().lock() {
+        *g = dir;
+    }
+}
+
+fn home_dir() -> Option<std::path::PathBuf> {
+    if let Ok(g) = test_home_slot().lock()
+        && let Some(ref p) = *g
+    {
+        return Some(p.clone());
+    }
+    std::env::var("SOLV_TEST_HOME")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .or_else(|| std::env::var("HOME").ok().filter(|s| !s.trim().is_empty()))
+        .or_else(|| {
+            std::env::var("USERPROFILE")
+                .ok()
+                .filter(|s| !s.trim().is_empty())
+        })
+        .map(std::path::PathBuf::from)
+}
+
+fn rel_for(spec: ClientSpec) -> (&'static str, &'static str) {
+    if cfg!(target_os = "macos") {
+        (spec.mac_rel, spec.detect_dir_mac)
+    } else {
+        (spec.linux_rel, spec.detect_dir_linux)
+    }
+}
+
+fn solvarium_mcp_entry() -> Value {
+    json!({
+        "command": "solvarium-cli",
+        "args": ["mcp"],
+        "env": {
+            "SOLV_MCP_SCOPE": "scheduling"
+        }
+    })
+}
+
+fn copy_json_for(spec: ClientSpec) -> String {
+    match spec.format {
+        ConfigFormat::JsonMcpServers => serde_json::to_string_pretty(&json!({
+            "mcpServers": {
+                "solvarium": solvarium_mcp_entry()
+            }
+        }))
+        .unwrap_or_default(),
+        ConfigFormat::JsonOpencode => serde_json::to_string_pretty(&json!({
+            "mcp": {
+                "solvarium": {
+                    "type": "local",
+                    "command": ["solvarium-cli", "mcp"],
+                    "enabled": true
+                }
+            }
+        }))
+        .unwrap_or_default(),
+        ConfigFormat::TomlCodex => {
+            "[mcp_servers.solvarium]\ncommand = \"solvarium-cli\"\nargs = [\"mcp\"]\n".into()
+        }
+    }
+}
+
+fn copy_prompt_for(spec: ClientSpec) -> String {
+    let (rel, _) = rel_for(spec);
+    format!(
+        "Add the Solvarium scheduling MCP server to {} (~/{rel}) using command `solvarium-cli mcp`, then verify with `solv.schedule_summary`.",
+        spec.name
+    )
+}
+
+fn is_connected_file(spec: ClientSpec, path: &std::path::Path) -> bool {
+    let Ok(raw) = std::fs::read_to_string(path) else {
+        return false;
+    };
+    match spec.format {
+        ConfigFormat::JsonMcpServers => serde_json::from_str::<Value>(&raw)
+            .ok()
+            .and_then(|v| {
+                v.get("mcpServers")
+                    .and_then(|m| m.get("solvarium"))
+                    .cloned()
+            })
+            .is_some(),
+        ConfigFormat::JsonOpencode => serde_json::from_str::<Value>(&raw)
+            .ok()
+            .and_then(|v| v.get("mcp").and_then(|m| m.get("solvarium")).cloned())
+            .is_some(),
+        ConfigFormat::TomlCodex => raw.contains("[mcp_servers.solvarium]"),
+    }
+}
+
+fn client_summary(spec: ClientSpec) -> Value {
+    let (rel, det_dir) = rel_for(spec);
+    let display_path = format!("~/{rel}");
+    let (installed, connected, full_path) = match home_dir() {
+        Some(h) => {
+            let p = h.join(rel);
+            let d = h.join(det_dir);
+            let inst = p.exists() || d.exists();
+            let conn = is_connected_file(spec, &p);
+            (inst, conn, p.to_string_lossy().to_string())
+        }
+        None => (false, false, display_path.clone()),
+    };
+    let status = if connected {
+        "connected"
+    } else if installed {
+        "installed"
+    } else {
+        "not_installed"
+    };
+    json!({
+        "id": spec.id,
+        "name": spec.name,
+        "installed": installed,
+        "connected": connected,
+        "status": status,
+        "configPath": display_path,
+        "resolvedPath": full_path,
+        "copyJson": copy_json_for(spec),
+        "copyPrompt": copy_prompt_for(spec),
+    })
+}
+
+fn connect_client_file(spec: ClientSpec, path: &std::path::Path) -> Result<(), String> {
+    let raw = std::fs::read_to_string(path).unwrap_or_default();
+    let updated = match spec.format {
+        ConfigFormat::JsonMcpServers => {
+            let mut root: Value = if raw.trim().is_empty() {
+                json!({})
+            } else {
+                serde_json::from_str(&raw).map_err(|e| format!("Invalid JSON in config: {e}"))?
+            };
+            if !root.is_object() {
+                root = json!({});
+            }
+            if !root.get("mcpServers").is_some_and(Value::is_object) {
+                root["mcpServers"] = json!({});
+            }
+            root["mcpServers"]["solvarium"] = solvarium_mcp_entry();
+            serde_json::to_string_pretty(&root).map_err(|e| e.to_string())?
+        }
+        ConfigFormat::JsonOpencode => {
+            let mut root: Value = if raw.trim().is_empty() {
+                json!({})
+            } else {
+                serde_json::from_str(&raw).map_err(|e| format!("Invalid JSON in config: {e}"))?
+            };
+            if !root.is_object() {
+                root = json!({});
+            }
+            if !root.get("mcp").is_some_and(Value::is_object) {
+                root["mcp"] = json!({});
+            }
+            root["mcp"]["solvarium"] = json!({
+                "type": "local",
+                "command": ["solvarium-cli", "mcp"],
+                "enabled": true
+            });
+            serde_json::to_string_pretty(&root).map_err(|e| e.to_string())?
+        }
+        ConfigFormat::TomlCodex => {
+            let cleaned = remove_toml_section(&raw, "[mcp_servers.solvarium]");
+            let mut out = cleaned.trim_end().to_string();
+            if !out.is_empty() {
+                out.push_str("\n\n");
+            }
+            out.push_str(
+                "[mcp_servers.solvarium]\ncommand = \"solvarium-cli\"\nargs = [\"mcp\"]\n",
+            );
+            out
+        }
+    };
+    crate::routes::ai::write_atomic_file(path, updated.as_bytes())
+}
+
+fn remove_toml_section(raw: &str, header: &str) -> String {
+    let mut out = Vec::new();
+    let mut skipping = false;
+    for line in raw.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with('[') && trimmed.ends_with(']') {
+            skipping = trimmed == header;
+        }
+        if !skipping {
+            out.push(line);
+        }
+    }
+    let mut joined = out.join("\n");
+    if !joined.is_empty() {
+        joined.push('\n');
+    }
+    joined
+}
+
+fn disconnect_client_file(spec: ClientSpec, path: &std::path::Path) -> Result<(), String> {
+    if !path.exists() {
+        return Ok(());
+    }
+    let raw = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+    let updated = match spec.format {
+        ConfigFormat::JsonMcpServers => {
+            let mut root: Value =
+                serde_json::from_str(&raw).map_err(|e| format!("Invalid JSON in config: {e}"))?;
+            if let Some(map) = root.get_mut("mcpServers").and_then(Value::as_object_mut) {
+                map.remove("solvarium");
+            }
+            serde_json::to_string_pretty(&root).map_err(|e| e.to_string())?
+        }
+        ConfigFormat::JsonOpencode => {
+            let mut root: Value =
+                serde_json::from_str(&raw).map_err(|e| format!("Invalid JSON in config: {e}"))?;
+            if let Some(map) = root.get_mut("mcp").and_then(Value::as_object_mut) {
+                map.remove("solvarium");
+            }
+            serde_json::to_string_pretty(&root).map_err(|e| e.to_string())?
+        }
+        ConfigFormat::TomlCodex => remove_toml_section(&raw, "[mcp_servers.solvarium]"),
+    };
+    crate::routes::ai::write_atomic_file(path, updated.as_bytes())
+}
+
+/// Handles `F173` Connect AI Agents MCP configurator routes (`/api/mcp/clients*`).
+pub(crate) async fn answer_clients(
+    _app: &App,
+    op: ClientOp,
+    ctx: &Ctx,
+    m: &[String],
+) -> Result<Reply, Fail> {
+    if ctx.user.is_none() {
+        return Err(http(401, "Sign in first."));
+    }
+    let id = m.get(1).map_or("", String::as_str);
+    match op {
+        ClientOp::List => {
+            let clients: Vec<Value> = MCP_CLIENTS.iter().copied().map(client_summary).collect();
+            let connected_count = clients.iter().filter(|c| c["connected"] == true).count();
+            Ok(Reply {
+                status: 200,
+                body: Some(
+                    json!({
+                        "clients": clients,
+                        "connectedCount": connected_count,
+                        "total": MCP_CLIENTS.len(),
+                    })
+                    .to_string(),
+                ),
+                headers: vec![],
+            })
+        }
+        ClientOp::Connect => {
+            let spec = MCP_CLIENTS
+                .iter()
+                .copied()
+                .find(|c| c.id == id)
+                .ok_or_else(|| http(404, format!("Unknown MCP client: {id}")))?;
+            let (rel, _) = rel_for(spec);
+            let h = home_dir().ok_or_else(|| http(500, "Could not resolve home directory."))?;
+            let path = h.join(rel);
+            connect_client_file(spec, &path).map_err(|e| http(400, e))?;
+            Ok(Reply {
+                status: 200,
+                body: Some(
+                    json!({
+                        "ok": true,
+                        "id": spec.id,
+                        "connected": true,
+                        "configPath": format!("~/{rel}"),
+                        "copyJson": copy_json_for(spec),
+                        "copyPrompt": copy_prompt_for(spec),
+                    })
+                    .to_string(),
+                ),
+                headers: vec![],
+            })
+        }
+        ClientOp::Disconnect => {
+            let spec = MCP_CLIENTS
+                .iter()
+                .copied()
+                .find(|c| c.id == id)
+                .ok_or_else(|| http(404, format!("Unknown MCP client: {id}")))?;
+            let (rel, _) = rel_for(spec);
+            let h = home_dir().ok_or_else(|| http(500, "Could not resolve home directory."))?;
+            let path = h.join(rel);
+            disconnect_client_file(spec, &path).map_err(|e| http(400, e))?;
+            Ok(Reply {
+                status: 200,
+                body: Some(
+                    json!({
+                        "ok": true,
+                        "id": spec.id,
+                        "connected": false,
+                        "configPath": format!("~/{rel}"),
+                    })
+                    .to_string(),
+                ),
+                headers: vec![],
+            })
+        }
+        ClientOp::Test => {
+            let spec = MCP_CLIENTS
+                .iter()
+                .copied()
+                .find(|c| c.id == id)
+                .ok_or_else(|| http(404, format!("Unknown MCP client: {id}")))?;
+            let (rel, _) = rel_for(spec);
+            let h = home_dir().ok_or_else(|| http(500, "Could not resolve home directory."))?;
+            let path = h.join(rel);
+            let connected = is_connected_file(spec, &path);
+            Ok(Reply {
+                status: 200,
+                body: Some(
+                    json!({
+                        "ok": connected,
+                        "id": spec.id,
+                        "connected": connected,
+                        "configPath": format!("~/{rel}"),
+                        "detail": if connected {
+                            format!("{} config contains the Solvarium MCP server.", spec.name)
+                        } else {
+                            format!("Solvarium MCP entry not found in ~/{rel}. Click Connect or Copy Setup.")
+                        },
+                    })
+                    .to_string(),
+                ),
+                headers: vec![],
+            })
+        }
+    }
+}

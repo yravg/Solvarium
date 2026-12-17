@@ -447,6 +447,9 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
         | Port::AiSetupTest
         | Port::AiUsage
         | Port::AiChat) => crate::routes::ai::answer(app, p, ctx).await?,
+        Port::AiHub(op) => crate::routes::ai::answer_hub(app, op, ctx, m).await?,
+        Port::McpClients(op) => crate::routes::mcp::answer_clients(app, op, ctx, m).await?,
+        Port::HubChat(op) => crate::routes::chat::answer_hub_chat(app, op, ctx).await?,
         Port::PageAgentStep => crate::routes::pageagent::answer(app, ctx).await?,
         Port::RecreateLink => crate::routes::linksnap::answer(app, ctx).await?,
         Port::ReportsPdf => crate::routes::pdf::answer(app, ctx, m).await?,
