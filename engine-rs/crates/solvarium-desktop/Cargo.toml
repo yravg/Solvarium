@@ -3,7 +3,7 @@ name = "solvarium-desktop"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.99"
-license = "UNLICENSED"
+license = "Apache-2.0"
 publish = false
 description = "Solvarium desktop app: Tauri 2 shell around the React build (app/dist)"
 

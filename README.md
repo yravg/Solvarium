@@ -107,3 +107,11 @@ When these environment variables are unset (for example in public CI or a fresh 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — engine, agent, I/O, and store architecture
 - [docs/TESTS.md](docs/TESTS.md) — full test suite catalog and runner options
 - [docs/RELEASE.md](docs/RELEASE.md) — production build and release checklist
+
+## License
+
+The Solvarium source code is licensed under the [Apache License 2.0](LICENSE). You may use, modify and redistribute it, including commercially, under that licence.
+
+Some Solvarium-specific brand assets are deliberately excluded so that the project can be reused without implying official sponsorship or allowing the Solvarium identity to be copied as a separate product. The name, logos, application icons, mascot and marketing assets are covered by the separate [Solvarium Brand Assets License](LICENSE-BRAND.md).
+
+Third-party software, fonts, provider marks and reference material keep their own licences and notices. See [Third-party notices](THIRD-PARTY-NOTICES.md). Hosted-service and product-specific terms do not reduce the rights granted by the Apache License 2.0 to the source code in this repository.

@@ -2,6 +2,7 @@
   "name": "airl-scheduling-engine",
   "private": true,
   "version": "1.2.0",
+  "license": "Apache-2.0",
   "repository": { "type": "git", "url": "https://github.com/yravg/Solvarium.git" },
   "type": "module",
   "engines": { "node": ">=22 <25" },
