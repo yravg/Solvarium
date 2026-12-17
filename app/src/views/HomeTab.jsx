@@ -9,7 +9,7 @@ import { buildCommands } from '../workspace/logic/commands.js';
 import { runAct } from '../workspace/shell/barActions.js';
 import * as H from '../workspace/logic/homeMenu.js';
 import { latestCutoff } from '../projects/store.js';
-import { readAccount } from '../projects/account.js';
+import { readAccount, isDemoSandbox } from '../projects/account.js';
 import { bestEffort } from '../util/safe.js';
 import { G, hueOf } from '../workspace/shell/glyphs.jsx';
 import home from '../i18n/ws/home.json' with { type: 'json' };
@@ -317,6 +317,9 @@ export default function HomeTab({ app, v }) {
           )}
         </div>
         <button type="button" className="home-link" data-testid="home-density" title={tr('ws.home.od.density_tip')} aria-pressed={simple} onClick={() => setDensityTo(simple ? 'desk' : 'simple')}>{simple ? tr('ws.home.od.density_simple') : tr('ws.home.od.density_desk')}</button>
+        {isDemoSandbox() && app._demoResume && !(app._custom && app._custom.proj) ? (
+          <button type="button" className="home-link" data-testid="home-demo-restore" onClick={() => { const r = app._demoResume; app._demoResume = null; if (app.projResume) app.projResume(r.project, r.cutoffId); }}>Restore previous demo session</button>
+        ) : null}
         <h1 className="home-hi" data-testid="home-greeting">{tr(hi.key, hi.vals)}</h1>
         <p className="home-sub">{tr('ws.home.od.hero_sub')}</p>
         {modeBar}
