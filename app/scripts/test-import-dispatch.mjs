@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { readSchedule, readWorkbook, detectFormat } from '../src/io/readSchedule.js';
 import { ImportError, IMPORT_CODES, isImportError } from '../src/io/importError.js';
 import { buildImportTemplate } from '../src/io/importTemplates.js';
+import { isYrmBytes, isYrmObject, projectToYrm, yrmToProject } from '../src/io/yrmFormat.js';
+import { solveCPM } from '../src/engine/engine.js';
 import * as N from '../src/workspace/logic/dnd.js';
 import { sniff } from '../src/workspace/logic/importWizard.js';
 
@@ -21,10 +23,12 @@ console.log('detectFormat: the one sniffer');
   ok(k('t.csv', 'a,b') === 'CSV', 'CSV by extension');
   ok(k('p.xml', '<?xml?><Project xmlns="http://schemas.microsoft.com/project">') === 'MSPXML' && k('p.xml', '<APIBusinessObjects>') === 'P6XML' && k('p.p6xml', '<x>') === 'P6XML', 'MS Project XML vs P6 XML (and .p6xml)');
   ok(k('s.json', '{"a":1}') === 'SPJ' && k('x', '[1]') === 'SPJ', 'Spider JSON');
+  const yrmText = JSON.stringify({ id: 'p1', name: 'Jetty', today: '2026-01-05', lanes: [{ id: 'l1', name: 'Civil' }], items: [{ id: 'i1', lane: 'l1', name: 'Dig', start: '2026-01-05', end: '2026-01-09' }] });
+  ok(k('m.yrm', yrmText) === 'YRM' && k('m.json', yrmText) === 'YRM' && isYrmBytes(enc(yrmText), 'm.json') && isYrmObject(JSON.parse(yrmText)), 'Milestonium .yrm (or .json with lanes + items) detected before Spider JSON');
   ok(k('j.sm', '*****') === 'SM', 'anything else is PSPLIB text');
   ok(k('bom.xer', new Uint8Array([0xEF, 0xBB, 0xBF, ...enc('ERMHDR')])) === 'XER', 'a UTF-8 BOM before the header');
-  ok(N.detectFormat('a.xer', enc('ERMHDR')).label === 'Primavera P6 XER' && N.detectFormat('t.csv', enc('a,b')).kind === 'CSV', 'the drop toast reads the same sniffer (labels kept)');
-  ok(sniff(enc('<x>'), 'p.xml') === 'XML' && sniff(enc('{'), 'a.json') === 'JSON' && sniff(enc('jobs'), 'j.sm') === 'TEXT' && sniff(enc('a,b'), 't.csv') === 'TEXT', 'the import wizard reads the same sniffer in its coarser kinds');
+  ok(N.detectFormat('a.xer', enc('ERMHDR')).label === 'Primavera P6 XER' && N.detectFormat('t.csv', enc('a,b')).kind === 'CSV' && N.detectFormat('m.yrm', enc(yrmText)).kind === 'YRM', 'the drop toast reads the same sniffer (labels kept)');
+  ok(sniff(enc('<x>'), 'p.xml') === 'XML' && sniff(enc('{'), 'a.json') === 'JSON' && sniff(enc(yrmText), 'm.yrm') === 'JSON' && sniff(enc('jobs'), 'j.sm') === 'TEXT' && sniff(enc('a,b'), 't.csv') === 'TEXT', 'the import wizard reads the same sniffer in its coarser kinds');
 }
 console.log('ImportError: typed "not my layout"');
 {
@@ -42,6 +46,24 @@ console.log('readSchedule: every format through the reader table');
   let e1 = null; try { readSchedule(ab(enc('{"activities":[]}')), 's.json'); } catch (x) { e1 = x; }
   ok(e1 && !isImportError(e1, IMPORT_CODES.NO_TASK_TABLE) && e1.message.length > 5, 'a Spider JSON with no activities is refused with the no-activities message');
   ok(readSchedule(ab(enc('jobs (incl. supersource/sink ):  32')), 'j.sm').kind === 'SM', 'PSPLIB text comes back for the caller');
+
+  // Bidirectional Milestonium .yrm import & export round-trip
+  const sampleYrm = JSON.stringify({
+    id: 'p-hookup', name: 'Jetty Upgrade', today: '2026-01-12', statusDate: '2026-01-12',
+    calendar: { workDays: [1, 2, 3, 4, 5], holidays: ['2026-01-01'], worked: ['2026-01-10'] },
+    lanes: [{ id: 'l1', name: 'Engineering', color: '#212C5F' }, { id: 'l2', name: 'Construction', color: '#39A9EA' }],
+    items: [
+      { id: 'A10', type: 'task', lane: 'l1', name: 'Design', start: '2026-01-05', end: '2026-01-09', color: '#212C5F', progress: 100, assignees: ['Lead Eng'], budget: 10000 },
+      { id: 'A20', type: 'task', lane: 'l2', name: 'Piling', start: '2026-01-12', end: '2026-01-16', color: '#39A9EA', progress: 0, deps: [{ id: 'A10', type: 'FS', lag: 1 }] },
+      { id: 'M30', type: 'milestone', lane: 'l2', name: 'Handover', start: '2026-01-19', end: '2026-01-19', color: '#FFC91B', deps: [{ id: 'A20', type: 'FS', lag: 0 }] },
+    ],
+  });
+  const yr = readSchedule(ab(enc(sampleYrm)), 'jetty.yrm');
+  const cpm1 = solveCPM(yr.project);
+  const backYrmText = projectToYrm(yr.project, null, { cpm: cpm1, startISO: yr.project.startDate });
+  const backProj = yrmToProject(backYrmText).project;
+  const cpm2 = solveCPM(backProj);
+  ok(yr.kind === 'YRM' && yr.project.activities.length === 3 && cpm1.ok && cpm2.ok && cpm1.makespan === cpm2.makespan, 'a Milestonium .yrm imports, solves CPM, and round-trips through projectToYrm -> yrmToProject');
 }
 console.log('no importer branches on message text');
 {

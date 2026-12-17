@@ -21,7 +21,7 @@ const SLV_FMT = { id: 'slv', label: 'Solvarium (.slv)', ext: '.slv' };
 const ALL_FORMATS = [SLV_FMT, ...FORMATS];
 const MB_FMT = new Set(['slv', 'xer', 'p6xml', 'json']);
 const TABLE_FMT = new Set(['xlsx', 'csv', 'json', 'html']);
-const RT_FMT = new Set(['slv', 'msp', 'xer', 'p6xml', 'json', 'tsv']);
+const RT_FMT = new Set(['slv', 'yrm', 'msp', 'xer', 'p6xml', 'json', 'tsv']);
 
 // the Gantt table as the Gantt tab shows it (filters, collapsed groups, chosen columns); only while that tab is open
 function screenTable(app) {

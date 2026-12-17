@@ -11,6 +11,7 @@ import { mspxmlToProject, isMSPXML } from '../../io/mspxml.js';
 import { p6xmlToProject } from '../../io/p6xml.js';
 import { xmlProblem, noActivities } from '../../io/importCheck.js';
 import { spiderToProject, parseSpiderDate } from '../../io/spider.js';
+import { isYrmObject, yrmToProject } from '../../io/yrmFormat.js';
 import { listWorkbookSheets, csvToWorkbook } from '../../io/xlsxGantt.js';
 import { applyTemplate, normHeader } from '../../io/xlsxTemplates.js';
 import { readWorkbook, detectFormat } from '../../io/readSchedule.js';
@@ -20,7 +21,7 @@ import { readTsvSet, decodeTsvBytes, splitTableFiles } from './spiderTsv.js';
 import { TABLE_JSON } from './spiderSchema.js';
 import { readerGrid, learnedMapping } from './importMapping.js';
 
-export const FORMAT_LABEL = { XER: 'Primavera XER', P6XML: 'P6 XML', MSPXML: 'MS Project XML', SPJ: 'Spider JSON', JSONT: 'JSON (tables as arrays)', XLSX: 'Excel', TSV: 'Spider tables (tab-text)', SM: 'PSPLIB .sm' };
+export const FORMAT_LABEL = { SLV: 'Solvarium (.slv)', YRM: 'Milestonium (.yrm)', XER: 'Primavera XER', P6XML: 'P6 XML', MSPXML: 'MS Project XML', SPJ: 'Spider JSON', JSONT: 'JSON (tables as arrays)', XLSX: 'Excel', TSV: 'Spider tables (tab-text)', SM: 'PSPLIB .sm' };
 const KNOWN = { task_type: ['TT_Task', 'TT_Rsrc', 'TT_LOE', 'TT_Mile', 'TT_FinMile', 'TT_WBS'], status_code: ['TK_NotStart', 'TK_Active', 'TK_Complete'], pred_type: ['PR_FS', 'PR_SS', 'PR_FF', 'PR_SF'] };
 const SPIDER_ENUM = { DPH: ['Duration', 'Productivity', 'Milestone', 'Hammock', 'Switch', 'Trigger'], TypeSF: ['Finish-Start', 'Start-Start', 'Finish-Finish', 'Start-Finish'], LagType: ['Time', 'Volume'], LagUnit: ['Hour', 'Day', '% of volume', 'Unit of volume'] };
 const SPIDER_DATES = ['Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'StartDir', 'FinDir'];
@@ -38,7 +39,7 @@ export function guardFile(bytes, name) {
   if (bom16 && ['txt', 'tsv', 'csv'].includes(ext(name))) return sizeProblem(b.length); // UTF-16 text has NUL bytes: the text signature check does not apply
   return guardUpload(b, name);
 }
-const KNOWN_EXT = new Set(['xer', 'xml', 'p6xml', 'json', 'xlsx', 'xlsm', 'sm', 'txt', 'tsv', 'csv', 'zip']);
+const KNOWN_EXT = new Set(['slv', 'yrm', 'xer', 'xml', 'p6xml', 'json', 'xlsx', 'xlsm', 'sm', 'txt', 'tsv', 'csv', 'zip']);
 /** the checks run before any reader (F16 "File checks before parsing"): -> [{ id: 'size' | 'ext' | 'sig', ok, value }]; a failing one says why in `value` */
 export function fileChecks(bytes, name) {
   const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), e = ext(name), kb = Math.max(1, Math.round(b.length / 1024));
@@ -49,11 +50,11 @@ export function fileChecks(bytes, name) {
     { id: 'sig', ok: !refusal && known && !big, value: refusal ? (/executable/i.test(refusal) ? 'executable signature, renamed' : String(refusal)) : !known || big ? 'not checked' : sniff(b, name) === 'XER' ? 'ERMHDR matches .xer' : 'content matches .' + e },
   ];
 }
-/** kind of one file from its name and first bytes (no parsing): 'XER' | 'XML' | 'JSON' | 'XLSX' | 'TEXT' | null */
+/** kind of one file from its name and first bytes (no parsing): 'SLV' | 'XER' | 'XML' | 'JSON' | 'XLSX' | 'TEXT' | null */
 export function sniff(bytes, name) {
   return WIZARD_KIND[detectFormat(bytes, name).kind]; // the one sniffer (io/readSchedule.js), in the wizard's coarser kinds
 }
-const WIZARD_KIND = { XLSX: 'XLSX', XER: 'XER', P6XML: 'XML', MSPXML: 'XML', SPJ: 'JSON', CSV: 'TEXT', SM: 'TEXT' };
+const WIZARD_KIND = { SLV: 'SLV', YRM: 'JSON', XLSX: 'XLSX', XER: 'XER', P6XML: 'XML', MSPXML: 'XML', SPJ: 'JSON', CSV: 'TEXT', SM: 'TEXT' };
 const isSM = (text) => /^\s*\*{20,}/.test(text) || /file with basedata|jobs \(incl\./.test(text.slice(0, 2000));
 // a Spider table file named without its table suffix: a tab-separated header of Spider field codes (oper Code + DPH / DurPlan / VolPlan, link PredCode + SuccCode, assign OperCode + ResCode)
 const spiderHeader = (text) => {
@@ -271,8 +272,28 @@ function projectList(meta) {
   const stub = new Set((meta.stubProjects || []).map(s => String(s.id))), subj = meta.otherSubjects ? new Set(meta.otherSubjects.map(s => String(s.id))) : null;
   return (meta.projects || []).filter(x => x.tasks > 0 && (String(x.id) === String(meta.projId) || (subj ? subj.has(String(x.id)) : !stub.has(String(x.id))))).map(x => ({ id: String(x.id), name: x.shortName || x.name || String(x.id), tasks: x.tasks, current: String(x.id) === String(meta.projId) }));
 }
+function analyzeYrm(A, obj, file) {
+  A.kind = 'YRM';
+  A.label = FORMAT_LABEL.YRM;
+  const { project, meta } = yrmToProject(obj, { name: file.name });
+  const rawLanes = Array.isArray(obj.lanes) ? obj.lanes.length : 0;
+  const rawItems = Array.isArray(obj.items) ? obj.items.length : 0;
+  const nLinks = linkCount(project);
+  A.tables = [
+    { table: 'lanes', read: rawLanes, created: (project.wbsOrder || []).length || rawLanes, dropped: 0, status: 'mapped' },
+    { table: 'items', read: rawItems, created: project.activities.length, dropped: Math.max(0, rawItems - project.activities.length), status: 'mapped' },
+    { table: 'links', read: nLinks, created: nLinks, dropped: 0, status: 'mapped' },
+    { table: 'resources', read: project.resources.length, created: project.resources.length, dropped: 0, status: 'mapped' },
+    { table: 'calendars', read: Object.keys(project.calendars || {}).length, created: Object.keys(project.calendars || {}).length, dropped: 0, status: 'mapped' },
+  ];
+  A.carried = [{ text: 'Milestonium swimlane colors, theme style, baselines, and custom fields preserved in project.ext.YRM for lossless .yrm write-back' }];
+  A.lost = [];
+  A.findings = [];
+  return finish(A, project, meta);
+}
 function analyzeJson(A, file, bytes, dec, opts) {
   let obj; try { obj = JSON.parse(dec.text.replace(/^﻿/, '')); } catch (e) { throw new Error('the JSON is malformed: ' + e.message); }
+  if (isYrmObject(obj)) return analyzeYrm(A, obj, file, opts);
   let sp = obj;
   if (obj && !Array.isArray(obj.activities) && Array.isArray(obj.oper)) { // our schema: the TSV tables as arrays
     sp = {}; for (const [table, key] of Object.entries(TABLE_JSON)) { const v = obj[table]; if (table === 'proj') sp.project = Array.isArray(v) ? v[0] || {} : v || {}; else if (Array.isArray(v)) sp[key] = v; }

@@ -14,6 +14,8 @@ const isText = (b) => !b.subarray(0, 4096).includes(0);
 const isOle = (b) => b[0] === 0xD0 && b[1] === 0xCF && b[2] === 0x11 && b[3] === 0xE0;
 // Extension -> does the content look like that format?
 const SIGNATURE = {
+  slv: (b, h) => isZip(b) || h.startsWith('{'),
+  yrm: (b, h) => h.startsWith('{'),
   xer: (b, h) => h.startsWith('ERMHDR'),
   xlsx: isZip, xlsm: isZip,
   json: (b, h) => /^[{[]/.test(h),

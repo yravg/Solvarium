@@ -39,7 +39,7 @@ export function addLibraryFolder(dir, local = LOCAL) {
 // ponytail: FolderBrowserDialog of Windows PowerShell 5.1 (tree view); the Explorer-style IFileDialog needs a COM shim.
 const PICK = {
   folder: "$d=New-Object System.Windows.Forms.FolderBrowserDialog;$d.ShowNewFolderButton=$false;$d.Description='Path to files';if($env:PICK_AT){$d.SelectedPath=$env:PICK_AT};if($d.ShowDialog($o) -eq 'OK'){[Console]::Out.Write($d.SelectedPath)}",
-  file: "$d=New-Object System.Windows.Forms.OpenFileDialog;$d.Filter='Schedules|*.xer;*.sprj;*.json;*.xlsx;*.xlsm;*.xml;*.p6xml;*.sm;*.csv|All files|*.*';if($env:PICK_AT){$d.InitialDirectory=$env:PICK_AT};if($d.ShowDialog($o) -eq 'OK'){[Console]::Out.Write($d.FileName)}",
+  file: "$d=New-Object System.Windows.Forms.OpenFileDialog;$d.Filter='Schedules|*.slv;*.yrm;*.xer;*.sprj;*.json;*.xlsx;*.xlsm;*.xml;*.p6xml;*.sm;*.csv|All files|*.*';if($env:PICK_AT){$d.InitialDirectory=$env:PICK_AT};if($d.ShowDialog($o) -eq 'OK'){[Console]::Out.Write($d.FileName)}",
 };
 let picking = false;
 export function pickPath(kind, at) {
