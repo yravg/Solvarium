@@ -131,3 +131,9 @@ export function buildActLegend({ rule, barCol, matMode, matNeg, gs, gtRows, pal,
     ...(dlElapsed ? [{ key: 'd', label: tr('ws.gt.lg_deadline'), swatch: 'width:0; height:10px; border-left:2px dashed #B4451F; display:inline-block;' }] : []),
   ];
 }
+
+export function tfCellColor({ spColor = null, flv, mr, isCrit, critColor = '#C2410C' }) {
+  if (spColor) return spColor;
+  if (flv < 0 || (mr ? mr.critical : isCrit)) return critColor;
+  return '#6B6B6B';
+}

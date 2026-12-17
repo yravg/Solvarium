@@ -92,6 +92,11 @@ export function dcmaCounts(list) {
   for (const x of list || []) { const k = String(x.mark || x.status || '').toLowerCase(); c[k === 'pass' || k === 'warn' || k === 'fail' || k === 'info' ? k : 'na']++; }
   return c;
 }
+export function dcmaCoreFindings(list) {
+  const arr = list || [];
+  const core = arr.filter(x => x && x.group === 'dcma');
+  return core.length ? core : arr;
+}
 /** The one tone rule of a 0-100 health score (score tile and summary pill): >= 80 ok, >= 50 warn, else bad; null without a score. */
 export const scoreTone = (score) => (score == null ? null : score >= 80 ? 'ok' : score >= 50 ? 'warn' : 'bad');
 

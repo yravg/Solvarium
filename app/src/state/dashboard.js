@@ -1,6 +1,6 @@
 // Dashboard values, the Time-Cost playback clock, crash scenario rows, Gantt drill-downs and the shared analysis context. Mixed into App (T-08-01).
 import { ANALYSIS_TABS, AREAS, makeAnalysisContext } from '../analysis/context.js';
-import { buildHealthReportMd, dcmaHealthScore, dcmaSummary, floatHistogram, nearCritical } from '../agent/dcma.js';
+import { buildHealthReportMd, dcmaCoreFindings, dcmaCounts, dcmaHealthScore, floatHistogram, nearCritical } from '../agent/dcma.js';
 import { listScenarios as listCrashScenarios } from '../analysis/timecost/model.js';
 import { thresholdCritical } from '../workspace/logic/critThreshold.js';
 import { pillText } from '../agent/mentions.js';
@@ -46,7 +46,8 @@ export const dashboardActions = {
     const tfDays = (id) => (sdv ? (sdv.run ? (spLev(id) && spLev(id).rcTfH != null ? spLev(id).rcTfH / spDayH(id) : null) : (spRow(id) ? spRow(id).tfD : null)) : bl.TF[id]);
     const dcmaF = st.dcma;
     const score = dcmaF ? dcmaHealthScore(dcmaF) : null;
-    const c = dcmaF ? dcmaSummary(dcmaF) : null;
+    const c = dcmaF ? dcmaCounts(dcmaCoreFindings(dcmaF)) : null;
+    const scoredN = c ? c.pass + c.warn + c.fail : 0;
     // resources: peak + utilisation over the shown schedule
     const resRows = p.resources.map(r => {
       const u = dd.usage[r.id] || [];
@@ -96,11 +97,11 @@ export const dashboardActions = {
       indicators: this.indicatorInputs(), // F52: finish, cost, SPI, CPI, success probability and buffer, coloured by signals
       cards: [
         { key: 'crit', label: 'Critical', value: String(critIds.length), unit: ' act', sub: sdv ? tr('spider.dash_crit_sub', { pct: Math.round((critIds.length / nAct) * 100) }) : pv ? p6CritSub(pv, Math.round((critIds.length / nAct) * 100)) : Math.round((critIds.length / nAct) * 100) + '% of activities · zero float', color: '#C2410C', onClick: go('gantt') },
-        { key: 'health', label: 'Health score', value: score == null ? '—' : String(score), unit: score == null ? '' : '/100', sub: c ? `${c.pass} pass · ${c.warn} warn · ${c.fail} fail` : 'run health checks', color: score == null ? '#6B6B6B' : score >= 80 ? '#2F6B4F' : score >= 50 ? '#C88A2D' : '#C2410C', onClick: score == null ? this.runDcmaChecks : go('valid'), action: score == null ? { label: 'Run checks', onClick: this.runDcmaChecks } : null },
+        { key: 'health', label: 'Health score', value: score == null ? '—' : String(score), unit: score == null ? '' : '/100', sub: c ? `${c.pass} pass · ${c.warn} warn · ${c.fail} fail${c.na ? ` · ${c.na} N/A` : ''}` : 'run health checks', color: score == null ? '#6B6B6B' : score >= 80 ? '#2F6B4F' : score >= 50 ? '#C88A2D' : '#C2410C', onClick: score == null ? this.runDcmaChecks : go('valid'), action: score == null ? { label: 'Run checks', onClick: this.runDcmaChecks } : null },
         { key: 'res', label: 'Over capacity', value: String(overRes), unit: ' res', sub: overRes ? 'peak demand above cap' : 'all within capacity', color: overRes ? '#C2410C' : '#2F6B4F', onClick: () => this.setState({ tab: 'gantt', gantt: { ...(st.gantt || {}), view: 'res' } }) },
         { key: 'scen', label: 'Scenarios', value: String((this.scenarios || []).length), unit: '', sub: this.activeScenarioId ? 'one active' : 'baseline shown', color: '#171717', onClick: go('agent') },
       ],
-      healthLine: c ? `${c.pass}/${dcmaF.length} pass` : '',
+      healthLine: c ? `${c.pass}/${scoredN} pass${c.na ? ` · ${c.na} N/A` : ''}` : '',
       healthRows: (dcmaF || []).map(f => ({ key: f.id, title: f.title, status: f.status, message: f.message, count: f.ids.length ? f.ids.length + ' act' : '' })),
       onRunChecks: this.runDcmaChecks,
       onReport: dcmaF ? () => this.downloadText((p.name || 'project').replace(/[^\w.-]+/g, '_') + '-health-report.md', '> ' + this.calcStamp() + '\n\n' + buildHealthReportMd(p, this.cpmForView(), dcmaF), 'text/markdown') : null,

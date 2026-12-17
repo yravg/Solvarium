@@ -1,7 +1,7 @@
 // F37 report pack, F38 cited narrative + activity trace, F39 crash-to-least-cost proposal.
 // Plain JS over engine output: screens and the agent tools call the same functions.
 // Every sentence carries a cite "<module> · <revision>"; nothing here writes to the project.
-import { runHealth, dcmaHealthScore, dcmaSummary, buildHealthReportMd } from '../../agent/dcma.js';
+import { runHealth, dcmaHealthScore, dcmaSummary, dcmaCounts, dcmaCoreFindings, buildHealthReportMd } from '../../agent/dcma.js';
 import { writeXlsx } from '../forensics/xlsx.js';
 import { CATEGORIES, isoAdd, dmy, TOP_RISK_SCORE } from './portfolio.js';
 import { fmtDmyHm } from './plan.js';
@@ -212,7 +212,8 @@ export function baselineLines(project, F, rev) {
 export function narrative(project, meta, F, sim, collected) {
   const rev = meta.rev;
   const fails = F.findings.filter(f => f.status === 'fail'), warns = F.findings.filter(f => f.status === 'warn');
-  const q = [line(`Schedule quality scores ${F.score}: ${F.sum.pass} of ${F.findings.length} DCMA checks pass, ${F.sum.warn} warn, ${F.sum.fail} fail.`, 'Quality · ' + rev)];
+  const dc = dcmaCounts(dcmaCoreFindings(F.findings)), dScored = dc.pass + dc.warn + dc.fail;
+  const q = [line(`Schedule quality scores ${F.score}: ${dc.pass} of ${dScored} DCMA checks pass, ${dc.warn} warn, ${dc.fail} fail${dc.na ? `, ${dc.na} N/A` : ''}.`, 'Quality · ' + rev)];
   for (const f of [...fails, ...warns].slice(0, 2)) q.push(line(`${f.title}: ${f.message}${f.ids && f.ids.length ? ' (' + f.ids.slice(0, 3).join(', ') + (f.ids.length > 3 ? ' and ' + (f.ids.length - 3) + ' more' : '') + ')' : ''}.`.replace(/\.\.$/, '.'), 'DCMA · ' + rev));
   const p = [line(`The forecast finish is ${F.finish} 17:00.`, 'CPM · ' + rev), ...baselineLines(project, F, rev)];
   if (F.slipWd != null) p.push(line(`Since ${F.prevLabel} the finish moved ${F.slipWd > 0 ? '+' : ''}${F.slipWd} wd; responsibility is not assigned.`, 'Compare · ' + F.prevLabel + '→' + rev.replace(/^rev /, '')));
