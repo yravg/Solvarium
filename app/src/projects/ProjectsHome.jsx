@@ -23,6 +23,12 @@ import { showTrialShelf } from '../workspace/logic/trial.js';
 import './g46Strings.js';
 import { demoChoice, setDemoChoice, demoEntry, shelfCatalog, demoFirst, isChosenDemo, isDemoClone, tutorialKey, DEMO_CHOICES } from './demo.js';
 import ProjectFolders from './ProjectFolders.jsx';
+import { buildNewTabUrl, openUrlInNewTab } from '../workspace/logic/projectSwitcher.js';
+
+const openProjectNewTab = (code, version = null) => {
+  if (typeof window === 'undefined' || !code) return;
+  openUrlInNewTab(buildNewTabUrl(window.location.href, { project: code, version, tab: 'gantt' }), window);
+};
 
 const cx = (...c) => c.filter(Boolean).join(' ');
 
@@ -39,6 +45,7 @@ function ProjectActions({ p, pv, demo }) {
   return (
     <>
       <span className="links">
+        <button className="linkish" onClick={stop(() => openProjectNewTab(p.code, latestCutoff(p)?.label || null))} title={tr('ws.cps.open_new_tab')} data-testid={'project-newtab-' + p.code} data-feature="CPS22">{tr('ws.cps.projects_new_tab')}</button>
         {shared ? <button className="linkish" onClick={stop(() => setSharing(true))} data-testid={'project-share-' + p.code}>{tr('projects.share')}</button> : null}
         <button className="linkish" onClick={stop(() => pv.duplicate(p))}>{tr('ws.pj.duplicate')}</button>
         <button className="linkish danger" onClick={stop(() => pv.askDelete(p))}>{tr('ws.pj.delete')}</button>
@@ -64,6 +71,7 @@ const projectItem = (p, pv, demo, pick) => {
 const catalogItem = (c, pv) => ({
   key: c.key, testid: 'catalog-card-' + c.code, name: c.name, code: c.code, details: [c.industry, c.desc].filter(Boolean).join(' · '), badge: catKind(c), thumb: { kind: THUMB[catKind(c)] },
   title: footOf(c), tutorial: c.tutorial, open: () => pv.createFrom(c.key),
+  actions: c.shelf === 'demos' ? <span className="links"><button className="linkish" onClick={stop(() => openProjectNewTab(c.code, null))} title={tr('ws.cps.open_new_tab')} data-testid={'catalog-newtab-' + c.code} data-feature="CPS22">{tr('ws.cps.projects_new_tab')}</button></span> : null,
   chips: isChosenDemo(c) ? <span className="project-chip" data-testid="demo-badge">{tr('projects.demo_badge')}</span> : null,
 });
 const devItem = (d, dev) => ({
@@ -171,7 +179,13 @@ function Detail({ p, pv }) {
       {p ? <>
         <h3 className="pj-detail-h">{tr('ws.pj.fig_versions')}</h3>
         <ol className="pj-versions" data-testid="detail-versions">
-          {versions.map(c => <li key={c.id}><button type="button" className="linkish" onClick={() => pv.open(p, c.id)}>{c.label}</button><span>{fmtDate(c.cutoff_date)}</span></li>)}
+          {versions.map(c => (
+            <li key={c.id}>
+              <button type="button" className="linkish" onClick={(e) => { if (e.metaKey || e.ctrlKey) { e.preventDefault(); openProjectNewTab(p.code, c.label); } else pv.open(p, c.id); }} onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); openProjectNewTab(p.code, c.label); } }}>{c.label}</button>
+              <span>{fmtDate(c.cutoff_date)}</span>
+              <button type="button" className="linkish" title={tr('ws.cps.open_ver_new_tab')} data-testid={'detail-ver-newtab-' + c.id} onClick={() => openProjectNewTab(p.code, c.label)}>{tr('ws.cps.projects_new_tab')}</button>
+            </li>
+          ))}
         </ol>
         {last ? <Btn data-testid="detail-save-version" onClick={() => pv.saveVersion(last.id)}>{tr('ws.pj.save_version')}</Btn> : null}
         <UpdateCycle key={p.id} p={p} pv={pv} />

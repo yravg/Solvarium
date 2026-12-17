@@ -16,6 +16,7 @@ import { PRESETS } from './presets.js';
 import { canOpen } from '../registry.js';
 import { lockOf } from './editions.js';
 import { getDocTabs, compareTarget, openBeside } from './docTabs.js';
+import { compareTargetForProject } from './compareVersion.js';
 import { applyBuiltin } from './presetOps.js';
 import { withAliases } from './paletteAliases.js';
 import { NA_TEXT, PLAT, ROW_REASON, kid } from './rowTexts.js';
@@ -260,7 +261,7 @@ function builtins() {
     mk({ id: 'first-look-toggle', group: 'view', run: (app) => setFirstLookOn(app, !firstLookOn()), keywords: ['skedy', 'first look', 'insights', 'suggestions', 'pandangan pertama'] }), // Skedy's first look on open (agent/firstLook.js), the shared on / off setting
     mk({ id: 'updates-tour', group: 'help', run: (app) => app.wsOpen('F102'), keywords: ['updates', 'tour', 'walk through', 'coming soon', 'release'] }),
     mk({ id: 'data-transfer', group: 'data', run: (app) => app.wsOpen('F103'), keywords: ['transfer', 'linking fields', 'document', 'reference book'] }),
-    mk({ id: 'split-compare', group: 'window', run: (app) => { const a = app.projActive && app.projActive(), t = a && compareTarget(getDocTabs(app.wsUser ? app.wsUser() : 'local'), a.cutoff.id); if (t != null) openBeside(app, '$cur', t); }, enabled: (app) => { const a = app.projActive && app.projActive(); return a && compareTarget(getDocTabs(app.wsUser ? app.wsUser() : 'local'), a.cutoff.id) != null ? null : tr('ws.dt.m_need2'); } }),
+    mk({ id: 'split-compare', group: 'window', run: (app) => { const a = app.projActive && app.projActive(), dt = getDocTabs(app.wsUser ? app.wsUser() : 'local'), t = a && (compareTarget(dt, a.cutoff.id) || compareTargetForProject(a.project, a.cutoff.id, dt.baselineOf(a.project.id, a.cutoff.id))); if (t != null) openBeside(app, '$cur', t); }, enabled: (app) => { const a = app.projActive && app.projActive(), dt = getDocTabs(app.wsUser ? app.wsUser() : 'local'); return a && (compareTarget(dt, a.cutoff.id) != null || compareTargetForProject(a.project, a.cutoff.id, dt.baselineOf(a.project.id, a.cutoff.id)) != null) ? null : tr('ws.dt.m_need2'); } }),
     mk({ id: 'close-all-windows', group: 'window', run: (app) => app.wsCloseAll(), enabled: (app) => (Object.keys((app.state.ws && app.state.ws.wins) || {}).length ? null : tr('ws.bar.no_windows')) }), // UX-13
     mk({ id: 'window-cascade', group: 'window', run: (app) => app.wsArrange('cascade'), enabled: needFloat }), // APP-004
     mk({ id: 'window-tile', group: 'window', run: (app) => app.wsArrange('tile'), enabled: needFloat }),

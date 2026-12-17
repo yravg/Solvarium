@@ -42,7 +42,7 @@ const ContextMenu = React.lazy(() => import('./ContextMenu.jsx'));
 const MiniToolbar = React.lazy(() => import('./MiniToolbar.jsx'));
 const QuickStrip = React.lazy(() => import('./QuickStrip.jsx'));
 const HelpCard = React.lazy(() => import('./HelpCard.jsx'));
-const DocTabs = React.lazy(() => import('./DocTabs.jsx'));
+const ViewTabs = React.lazy(() => import('./ViewTabs.jsx'));
 const DndLayer = React.lazy(() => import('./DndLayer.jsx'));
 
 const platform = K.detectPlatform();
@@ -266,7 +266,7 @@ export default function QuickAccess({ app, v }) {
   return (
     <>
       {app.state.tab === 'home' ? null : <div className="wq-toprow" data-testid="wq-toprow">
-        <Z><DocTabs app={app} /></Z>
+        <Z><ViewTabs app={app} /></Z>
         {showStrip ? <Z><QuickStrip app={app} history={history} rev={app.state.editRev} tip={tip} /></Z> : null}
       </div>}{/* HOM-002: no document row on Home */}
       {qs.open === 'palette' && cmds ? <LazyBoundary name="palette"><Palette cmds={cmds} app={app} keymap={keymap} platform={platform} onClose={onClose} /></LazyBoundary> : null}
