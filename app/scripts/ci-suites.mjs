@@ -328,4 +328,5 @@ export const NOT_IN_CI = {
   'test:benchmark-ui': UI + '; Playwright end-to-end verification of dedicated Benchmark tab (#tab=benchmark) and floating F212 window',
   'test:unit': RUNNER,
   'test:browser': UI + '; alias for test:benchmark-ui lane browser gate',
+  'test:rust-analysis-parity': 'Item #140 Rust analysis crate parity & warm speed gate; needs release solvarium CLI + WASM bundle (run locally / dedicated Rust gate)',
 };

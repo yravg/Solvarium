@@ -13,6 +13,7 @@ try { pkg = import.meta.glob('./wasm/pkg/solvarium_wasm.js'); } catch { /* Node:
 
 let wasm = null, loading = null, loadError = null;
 let floatStores = new WeakMap(); // RS-FLD.7: net.cals -> { store: wasm FloatCals, at: Map(WorkCalendar -> index) }, so the segments cross once per network
+let analysisSessions = new WeakMap();
 
 // RS-WASM.3: on unless opted out; ?engine=js|wasm in the URL wins over localStorage 'airl.engine'. Node and a Web Worker have neither, so
 // they are on too: Node solves in JS until engineApi.load(mod), the worker gets the page's choice (engineJob.js runSearch)
@@ -116,7 +117,7 @@ export const engineApi = {
   enabled() { return this.flag ?? flagOn(); },
   // mod: an initialised solvarium_wasm module (Node); else the built package, fetched once
   load(mod) {
-    if (mod) { wasm = mod; floatStores = new WeakMap(); return Promise.resolve(true); }
+    if (mod) { wasm = mod; floatStores = new WeakMap(); analysisSessions = new WeakMap(); return Promise.resolve(true); }
     if (!loading) {
       const imp = Object.values(pkg)[0];
       loading = !imp ? Promise.reject(new Error('package not built (node scripts/build-engine-wasm.mjs)'))
@@ -802,7 +803,199 @@ export const engineApi = {
   slvRunAdapter(doc, engine, jsFallback) { return this.slvCall('slv_run_adapter', [typeof doc === 'string' ? doc : JSON.stringify(doc), engine], jsFallback); },
   slvBenchCpmOnly(nActivities, seed = 42, jsFallback) { return this.slvCall('slv_bench_cpm_only', [nActivities, seed], jsFallback); },
   slvBenchScale(nActivities, seed = 42, jsFallback) { return this.slvCall('slv_bench_scale', [nActivities, seed], jsFallback); },
+  analysisProjectInput(project) { return packAnalysisProject(project); },
+  analysisSession(project) {
+    if (!this.enabled() || !wasm || typeof wasm.AnalysisSession !== 'function') return null;
+    let s = analysisSessions.get(project);
+    if (!s) {
+      s = new wasm.AnalysisSession(JSON.stringify(packAnalysisProject(project)));
+      analysisSessions.set(project, s);
+    }
+    return s;
+  },
+  analysisCall(fnName, payload, jsFallback) {
+    const fall = (why) => {
+      this.lastEngine = 'js';
+      this.lastFallbackReason = why;
+      return typeof jsFallback === 'function' ? jsFallback(payload) : { ok: false, error: why || 'wasm unavailable', fallback: true };
+    };
+    if (!this.enabled()) return fall(null);
+    if (!wasm || typeof wasm[fnName] !== 'function') {
+      this.load();
+      return fall(loadError ? `wasm load failed: ${loadError}` : 'wasm still loading');
+    }
+    try {
+      const json = typeof payload === 'string' ? payload : JSON.stringify(payload);
+      const out = JSON.parse(wasm[fnName](json));
+      this.lastEngine = 'wasm';
+      this.lastFallbackReason = null;
+      return out;
+    } catch (e) { return fall(`wasm error: ${e.message || e}`); }
+  },
+  analysisDcma(project, thresholds = null, jsFallback = null) {
+    const fall = (why) => {
+      this.lastEngine = 'js';
+      this.lastFallbackReason = why;
+      return typeof jsFallback === 'function' ? jsFallback(project, thresholds) : { ok: false, error: why || 'wasm unavailable', fallback: true };
+    };
+    if (!this.enabled()) return fall(null);
+    if (!wasm || typeof wasm.analysis_dcma !== 'function') {
+      this.load();
+      return fall(loadError ? `wasm load failed: ${loadError}` : 'wasm still loading');
+    }
+    try {
+      const sess = this.analysisSession(project);
+      const raw = sess ? sess.dcma(thresholds ? JSON.stringify(thresholds) : '') : wasm.analysis_dcma(JSON.stringify({ project: packAnalysisProject(project), thresholds }));
+      const out = JSON.parse(raw);
+      this.lastEngine = 'wasm';
+      this.lastFallbackReason = null;
+      return out;
+    } catch (e) { return fall(`wasm error: ${e.message || e}`); }
+  },
+  analysisRisk(project, cfg = {}, opts = {}, jsFallback = null) {
+    return this.analysisCall('analysis_risk', {
+      project: packAnalysisProject(project),
+      inputs: cfg.inputs || {},
+      events: cfg.events || [],
+      iterations: opts.iterations ?? 1000,
+      seed: opts.seed ?? 42,
+      topDrivers: opts.topDrivers ?? 15,
+      includeSamples: !!opts.includeSamples,
+    }, jsFallback);
+  },
+  analysisEva(req, jsFallback = null) {
+    const fall = (why) => {
+      this.lastEngine = 'js';
+      this.lastFallbackReason = why;
+      return typeof jsFallback === 'function' ? jsFallback(req) : { ok: false, error: why || 'wasm unavailable', fallback: true };
+    };
+    if (!this.enabled()) return fall(null);
+    if (!wasm || typeof wasm.analysis_eva !== 'function') {
+      this.load();
+      return fall(loadError ? `wasm load failed: ${loadError}` : 'wasm still loading');
+    }
+    try {
+      const matAc = req.materialActualCost ?? (req.project?.ext?.F59?.actuals || []).reduce((t, a) => t + (Number.isFinite(+a.cost) ? +a.cost : 0), 0);
+      const simple = !req.baseline && req.pf == null && !req.scope && !(matAc > 0);
+      const sess = simple ? this.analysisSession(req.project) : null;
+      const raw = sess
+        ? sess.eva(req.dd ?? null, req.includeCurve !== false)
+        : wasm.analysis_eva(JSON.stringify({
+            project: packAnalysisProject(req.project),
+            baseline: req.baseline ? packAnalysisProject(req.baseline) : null,
+            dd: req.dd ?? null,
+            pf: req.pf ?? null,
+            scope: req.scope ?? null,
+            materialActualCost: matAc,
+            includeCurve: req.includeCurve !== false,
+          }));
+      const out = JSON.parse(raw);
+      this.lastEngine = 'wasm';
+      this.lastFallbackReason = null;
+      return out;
+    } catch (e) { return fall(`wasm error: ${e.message || e}`); }
+  },
+  analysisForensicsDiff(baseRev, compareRev, jsFallback = null) {
+    return this.analysisCall('analysis_forensics_diff', {
+      base: { label: baseRev.label || 'A', startDate: baseRev.startDate || '2024-07-15', project: packAnalysisProject(baseRev.project) },
+      compare: { label: compareRev.label || 'B', startDate: compareRev.startDate || '2024-07-15', project: packAnalysisProject(compareRev.project) },
+    }, jsFallback);
+  },
+  analysisForensicsTia(req, jsFallback = null) {
+    return this.analysisCall('analysis_forensics_tia', {
+      revisions: (req.revisions || []).map(r => ({ label: r.label || '', startDate: r.startDate || '2024-07-15', project: packAnalysisProject(r.project) })),
+      events: req.events || [],
+      milestones: req.milestones || [],
+      mode: req.mode || 'sequential',
+      into: req.into ?? null,
+    }, jsFallback);
+  },
+  analysisVerify(req, jsFallback = null) {
+    const fall = (why) => {
+      this.lastEngine = 'js';
+      this.lastFallbackReason = why;
+      return typeof jsFallback === 'function' ? jsFallback(req) : { ok: false, error: why || 'wasm unavailable', fallback: true };
+    };
+    if (!this.enabled()) return fall(null);
+    if (!wasm || typeof wasm.analysis_verify !== 'function') {
+      this.load();
+      return fall(loadError ? `wasm load failed: ${loadError}` : 'wasm still loading');
+    }
+    try {
+      const simple = !req.starts && !req.finishes && !req.weights;
+      const sess = simple ? this.analysisSession(req.project) : null;
+      const raw = sess
+        ? sess.verify()
+        : wasm.analysis_verify(JSON.stringify({
+            project: packAnalysisProject(req.project),
+            starts: req.starts || {},
+            finishes: req.finishes || {},
+            weights: req.weights || undefined,
+          }));
+      const out = JSON.parse(raw);
+      this.lastEngine = 'wasm';
+      this.lastFallbackReason = null;
+      return out;
+    } catch (e) { return fall(`wasm error: ${e.message || e}`); }
+  },
 };
+
+function packAnalysisProject(p) {
+  if (!p) return p;
+  if (Array.isArray(p.calendars)) return p;
+  const calendars = Object.entries(p.calendars || {}).map(([id, c]) => ({
+    id: c.id || id,
+    name: c.name || '',
+    week: Array.isArray(c.week) ? c.week.map(w => (w ? 1 : 0)) : [1, 1, 1, 1, 1, 0, 0],
+    day0: c.day0 | 0,
+    horizon: c.horizon ?? p.horizon ?? 365,
+    hoursPerDay: c.hoursPerDay ?? 8,
+    exceptions: c.exceptions || c.nonWorkDays || [],
+    workExceptions: c.workExceptions || c.workDays || [],
+  }));
+  const resources = (p.resources || []).map(r => ({ id: r.id, name: r.name || r.id, cap: +r.cap || 0, rate: +r.rate || 0 }));
+  const archAc = new Map();
+  for (const period of (p.ext?.F34?.archive || [])) {
+    for (const row of (period.rows || [])) {
+      archAc.set(row.id, Math.round(((archAc.get(row.id) || 0) + (+row.actualCost || 0)) * 100) / 100);
+    }
+  }
+  const activities = (p.activities || []).map(a => ({
+    id: a.id,
+    name: a.name || a.id,
+    wbs: a.wbs || '',
+    dur: a.dur | 0,
+    remain: a.remain ?? null,
+    cal: a.cal ?? null,
+    kind: a.kind ?? null,
+    status: a.status || 'NotStart',
+    preds: (a.preds || []).map(l => ({ id: l.id, type: l.type || 'FS', lag: l.lag | 0 })),
+    req: a.req || {},
+    cstr: a.cstr && a.cstr.type ? { type: a.cstr.type, day: a.cstr.day ?? null } : null,
+    cstr2: a.cstr2 && a.cstr2.type ? { type: a.cstr2.type, day: a.cstr2.day ?? null } : null,
+    actStart: a.actStart ?? null,
+    actFinish: a.actFinish ?? null,
+    blStart: a.blStart ?? null,
+    blFinish: a.blFinish ?? null,
+    cost: +a.cost || 0,
+    actCost: archAc.has(a.id) ? archAc.get(a.id) : (+a.actCost || 0),
+    pctComplete: a.status === 'Complete' ? 100 : (a.p6 && a.p6.phys != null ? +a.p6.phys : (+a.pctComplete || 0)),
+    start: a.start ?? null,
+    finish: a.finish ?? null,
+  }));
+  return {
+    horizon: p.horizon ?? 365,
+    defaultCal: p.defaultCal || (calendars[0] && calendars[0].id) || 'wd5',
+    dataDate: p.dataDate | 0,
+    startDate: p.startDate || null,
+    deadlineWd: p.deadlineWd ?? null,
+    dayCost: +p.dayCost || 0,
+    penaltyPerDay: +p.penaltyPerDay || 0,
+    calendars,
+    resources,
+    activities,
+  };
+}
 
 function packP6Net(net, over) {
   const o = (net && net.options) || {}, calKeys = [], calIdx = new Map();
