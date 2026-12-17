@@ -115,6 +115,31 @@ project.slv (ZIP container, store/deflate)
 | **Hierarchies & Meta** | Multiple WBS structures (`wbsCont`/`wbsObjects`), Formulas, UDFs, Access metadata | `PROJWBS`, `EPS`, Activity/Resource/Project/Role Codes, `TASKMEMO`, `TASKPROC` steps, Global Change | Outline Codes, Notes, Custom Fields | WBS path column + `WBS` sheet | `WbsStructure[]`, `EpsRef`, `CodeAssignment[]`, `Step[]`, `Notebook[]`, `Formula[]`, `AccessMeta` |
 | **Baselines** | Version snapshots / comparison baselines | Project Baseline + 3 User Baselines (Primary/Secondary/Tertiary) | Baseline 0..10 | Baseline columns / sheet | `Baselines { slots[4], items[] }` + arbitrary named snapshots |
 
+### 3.3 Full-Solvarium Domain Modules & Engine Adapters
+
+To guarantee that saving and loading a `.slv` (`SLV1`) container never drops any Solvarium feature, engine configuration, or future screen state, `solvarium-core::slv_domains` defines 10 typed JSON domain modules inside `ir/` plus deterministic Rust engine projection adapters (`solvarium-core::slv_adapters`):
+
+| `.slv` Entry (`ir/*.json`) | Rust Struct (`solvarium-core`) | Covered Solvarium Capabilities |
+|---|---|---|
+| `ir/project.json` | `SlvProject` | Spider-superset + P6/OpenXER + MSPDI scheduling model (activities, volumes/productivity, linear location/BIM refs, 3-point uncertainty, crash modes, multi-WBS, overnight calendars, time/volume lags, 9 constraints, Expected Finish, Suspend/Resume, 5-tier rates, cost components, curves, financial periods, step templates, cost accounts, codes, UDFs, formulas). |
+| `ir/baselines.json` | `SlvBaselinesDomain` | Project + Primary/Secondary/Tertiary baseline slots, arbitrary Spider/Solvarium version snapshots, and multi-baseline EVM configurations. |
+| `ir/risk.json` | `SlvRiskDomain` | Risk Analysis & Monte Carlo (`analysis/risk/`, Acumen Risk): 3-point distributions, threat/opportunity risk register, correlation groups, offshore weather windows, Monte Carlo run settings & cached percentile/tornado outputs. |
+| `ir/optimization.json` | `SlvOptimizationDomain` | AIRL (`solvarium-airl`), RCPSP/MRCPSP (`solvarium-rcpsp`), NSGA-II Pareto optimization (`solvarium-opt`), time-cost crashing curves, priority rules (`solvarium-rule-priority`), leveling configs & saved Pareto frontier scenarios. |
+| `ir/forensics.json` | `SlvForensicsDomain` | Forensic Delay & Claims (`analysis/forensics/`, `analysis/contract/`): delay events, fragnets, TIA windows, As-Planned/As-Built/Collapsed/Measured-Mile analyses, EoT claims, Exhibit A/C terms, LD milestones, notices & claim packs. |
+| `ir/generative.json` | `SlvGenerativeDomain` | Generative / 4D–5D / Linear Planning: ALICE/BIM IFC refs, spatial zones, construction recipes, BOQ quantities, crew/material catalogs, Skedy runs, Time-Location stationing & buffers, and XLG graph data (`solvarium-xlg`). |
+| `ir/quality_and_field.json` | `SlvQualityAndFieldDomain` | DCMA-14 / Schedule Fuse (`solvarium-fuse`) thresholds & snapshots, Global Change rules, saved nested filters, custom reports, field logs & daily site records (`solvarium-field`), review drafts, and `solvarium-changes/1` provenance log. |
+| `ir/views.json` | `SlvViewsDomain` | Saved layouts (`.plf` + Solvarium layouts), Gantt overlays (curtains, sight lines, progress spotlight/line), and workspace tab/pane states. |
+| `ir/extensions.json` | `SlvExtensionsDomain` | Future-proof `ext` bag preserving every `project.ext.F<n>` namespace (`F01`..`F214` and any future screen/plugin) verbatim with `schema_version` tags. |
+| `ir/dictionaries.json` | `SharedDictionaries` | Shared workspace enterprise dictionaries (`schema_version: 3`), cross-project `where_used` usage index, safe-delete guards, and project-to-shared migration. |
+
+**In-Place Engine Projection Adapters (`slv_adapters.rs` & `solvarium-p6-cpm`):**
+- `solvarium-p6-cpm`: `slv_to_p6_input` / `solve_slv_cpm` / `level_slv_project` / `compute_slv_cost_rollup` / `ScaleArena::from_slv`
+- `solvarium-cpm` / `solvarium-airl` / `solvarium-opt`: `project_to_day_grid_json`
+- `solvarium-rcpsp`: `project_to_rcpsp_json`
+- `solvarium-fuse`: `document_to_fuse_json`
+- `solvarium-fields` / `solvarium-rule-priority`: `project_to_fields_and_rules_json`
+- Exposed uniformly via `solvarium-wasm::slv_run_adapter(doc_json, engine)` and `engineApi.slvRunAdapter(doc, engine)`.
+
 ---
 
 ## 4. Strict In-Place Rust Architecture (Zero Parallel Parsers)

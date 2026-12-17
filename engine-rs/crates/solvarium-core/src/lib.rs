@@ -7,6 +7,39 @@
 
 pub mod calendar;
 pub mod rng;
+pub mod shared_dicts;
+pub mod slv_adapters;
+pub mod slv_codec;
+pub mod slv_domains;
+pub mod slv_ir;
+pub mod source_envelope;
 
 pub use calendar::Calendar;
 pub use rng::Mulberry32;
+pub use shared_dicts::{
+    DictUsageRef, MigrationReport, SHARED_DICTS_SCHEMA_VERSION, SharedDictionaries,
+};
+pub use slv_adapters::{
+    document_to_fuse_json, project_to_day_grid_json, project_to_fields_and_rules_json,
+    project_to_rcpsp_json,
+};
+pub use slv_codec::{SlvCodecError, SlvValidationReport, decode_slv, encode_slv, validate_slv};
+pub use slv_domains::{
+    SLV_FORMAT_MAGIC, SLV_SCHEMA_VERSION, SlvBaselineSnapshot, SlvBaselinesDomain, SlvBimRef,
+    SlvBoqItem, SlvCorrelationGroup, SlvCrashingCurve, SlvDelayEvent, SlvDocument, SlvEotClaim,
+    SlvExtensionNamespace, SlvExtensionsDomain, SlvForensicAnalysis, SlvForensicsDomain,
+    SlvFragnet, SlvGenerativeDomain, SlvLdMilestone, SlvManifest, SlvMonteCarloSettings,
+    SlvOptimizationDomain, SlvParetoScenario, SlvPriorityRule, SlvProvenanceEntry,
+    SlvQualityAndFieldDomain, SlvRecipe, SlvRiskDistribution, SlvRiskDomain, SlvRiskEvent,
+    SlvSpatialZone, SlvTiaWindow, SlvTimeLocationConfig, SlvViewsDomain, SlvWeatherWindow,
+};
+pub use slv_ir::{
+    ActivityKind, ActivityStatus, DetectedFormat, DurationType, PercentType, ScheduleDirection,
+    SlvActivity, SlvAssignment, SlvCalendar, SlvCodeType, SlvCodeValue, SlvConstraint,
+    SlvConstraintType, SlvCostAccount, SlvCostComponent, SlvCrashMode, SlvCurve21, SlvExpense,
+    SlvFinancialPeriod, SlvFormat, SlvLagKind, SlvLinkType, SlvNotebook, SlvProject,
+    SlvProjectHeader, SlvRateTier, SlvRelationship, SlvResource, SlvRole, SlvSchedOptions,
+    SlvShift, SlvSplitSegment, SlvStep, SlvStepTemplate, SlvUdfDef, SlvUncertainty3Pt, SlvVolume,
+    SlvWbsNode, SlvWbsStructure, decode_text_bytes, detect_format_and_encoding, sniff_encoding,
+};
+pub use source_envelope::{EnvelopeMeta, SourceEnvelope};

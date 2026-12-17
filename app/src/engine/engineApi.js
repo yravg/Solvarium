@@ -767,6 +767,41 @@ export const engineApi = {
   },
   field(name, input, js) { return this.fieldsVia('field_core', input, (i) => [js(i)], name)[0]; },
   xlgFamily(family, name, input, js) { return this.fieldsVia('xlg', input, (i) => [js(i)], `${family}:${name}`)[0]; },
+  slvCall(fnName, args, jsFallback) {
+    const fall = (why) => {
+      this.lastEngine = 'js';
+      this.lastFallbackReason = why;
+      return typeof jsFallback === 'function' ? jsFallback(...args) : { ok: false, error: why || 'wasm unavailable', fallback: true };
+    };
+    if (!this.enabled()) return fall(null);
+    if (!wasm || typeof wasm[fnName] !== 'function') {
+      this.load();
+      return fall(loadError ? `wasm load failed: ${loadError}` : 'wasm still loading');
+    }
+    try {
+      const out = JSON.parse(wasm[fnName](...args));
+      this.lastEngine = 'wasm';
+      this.lastFallbackReason = null;
+      return out;
+    } catch (e) { return fall(`wasm error: ${e.message || e}`); }
+  },
+  slvDetectFormat(bytes, jsFallback) { return this.slvCall('slv_detect_format', [bytes], jsFallback); },
+  slvEncode(doc, jsFallback) { return this.slvCall('slv_encode', [typeof doc === 'string' ? doc : JSON.stringify(doc)], jsFallback); },
+  slvDecode(bytes, jsFallback) { return this.slvCall('slv_decode', [bytes], jsFallback); },
+  slvValidate(bytes, jsFallback) { return this.slvCall('slv_validate', [bytes], jsFallback); },
+  slvImportForeign(format, bytes, filename = '', jsFallback) { return this.slvCall('slv_import_foreign', [format, bytes, filename], jsFallback); },
+  slvExportForeign(doc, format, jsFallback) { return this.slvCall('slv_export_foreign', [typeof doc === 'string' ? doc : JSON.stringify(doc), format], jsFallback); },
+  slvFromJsProject(project, jsFallback) { return this.slvCall('slv_from_js_project', [typeof project === 'string' ? project : JSON.stringify(project)], jsFallback); },
+  slvToJsProject(doc, jsFallback) { return this.slvCall('slv_to_js_project', [typeof doc === 'string' ? doc : JSON.stringify(doc)], jsFallback); },
+  slvMergePreview(existing, incoming, policy = {}, jsFallback) { return this.slvCall('slv_merge_preview', [typeof existing === 'string' ? existing : JSON.stringify(existing), typeof incoming === 'string' ? incoming : JSON.stringify(incoming), typeof policy === 'string' ? policy : JSON.stringify(policy)], jsFallback); },
+  slvMergeApply(existing, incoming, policy = {}, jsFallback) { return this.slvCall('slv_merge_apply', [typeof existing === 'string' ? existing : JSON.stringify(existing), typeof incoming === 'string' ? incoming : JSON.stringify(incoming), typeof policy === 'string' ? policy : JSON.stringify(policy)], jsFallback); },
+  slvDiffXlsx(beforeWb, afterWb, jsFallback) { return this.slvCall('slv_diff_xlsx', [typeof beforeWb === 'string' ? beforeWb : JSON.stringify(beforeWb), typeof afterWb === 'string' ? afterWb : JSON.stringify(afterWb)], jsFallback); },
+  slvSolveCpm(docOrProj, jsFallback) { return this.slvCall('slv_solve_cpm', [typeof docOrProj === 'string' ? docOrProj : JSON.stringify(docOrProj)], jsFallback); },
+  slvLevel(docOrProj, opts = {}, jsFallback) { return this.slvCall('slv_level', [typeof docOrProj === 'string' ? docOrProj : JSON.stringify(docOrProj), typeof opts === 'string' ? opts : JSON.stringify(opts)], jsFallback); },
+  slvCostRollup(docOrProj, asOfMin = 0, jsFallback) { return this.slvCall('slv_cost_rollup', [typeof docOrProj === 'string' ? docOrProj : JSON.stringify(docOrProj), asOfMin], jsFallback); },
+  slvRunAdapter(doc, engine, jsFallback) { return this.slvCall('slv_run_adapter', [typeof doc === 'string' ? doc : JSON.stringify(doc), engine], jsFallback); },
+  slvBenchCpmOnly(nActivities, seed = 42, jsFallback) { return this.slvCall('slv_bench_cpm_only', [nActivities, seed], jsFallback); },
+  slvBenchScale(nActivities, seed = 42, jsFallback) { return this.slvCall('slv_bench_scale', [nActivities, seed], jsFallback); },
 };
 
 function packP6Net(net, over) {
