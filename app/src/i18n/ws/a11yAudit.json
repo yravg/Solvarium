@@ -1,0 +1,36 @@
+{
+  "en": {
+    "ws.au.whole": "Match scope",
+    "ws.au.budget_s": "Time budget in seconds",
+    "ws.au.mc_iters": "Monte Carlo iterations",
+    "ws.au.cstr_date": "Constraint date",
+    "ws.au.scale_k": "Scale factor k",
+    "ws.au.lag_value": "Lag value",
+    "ws.au.lag_unit": "Lag unit",
+    "ws.au.play_pos": "Playback position",
+    "ws.au.play_rate": "Days per second",
+    "ws.au.col_actions": "Actions",
+    "ws.au.bench_file": "Benchmark file (.json)",
+    "ws.au.duration": "Duration (working days)",
+    "ws.au.conv_act": "Activity to convert",
+    "ws.au.chunk_unit": "Unit of the minimum chunk",
+    "ws.au.activity": "Activity"
+  },
+  "id": {
+    "ws.au.whole": "Cakupan pencocokan",
+    "ws.au.budget_s": "Anggaran waktu dalam detik",
+    "ws.au.mc_iters": "Iterasi Monte Carlo",
+    "ws.au.cstr_date": "Tanggal batasan",
+    "ws.au.scale_k": "Faktor skala k",
+    "ws.au.lag_value": "Nilai jeda",
+    "ws.au.lag_unit": "Satuan jeda",
+    "ws.au.play_pos": "Posisi pemutaran",
+    "ws.au.play_rate": "Hari per detik",
+    "ws.au.col_actions": "Aksi",
+    "ws.au.bench_file": "Berkas tolok ukur (.json)",
+    "ws.au.duration": "Durasi (hari kerja)",
+    "ws.au.conv_act": "Aktivitas yang dikonversi",
+    "ws.au.chunk_unit": "Satuan potongan minimum",
+    "ws.au.activity": "Aktivitas"
+  }
+}

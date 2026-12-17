@@ -3,7 +3,7 @@
 // the flat tab row stays available; Header.jsx chooses between them from the header option 'nav'.
 import React from 'react';
 import { tr, addStrings } from '../../i18n/index.js';
-import hx from '../../i18n/ws/headerx.js';
+import hx from '../../i18n/ws/headerx.json' with { type: 'json' };
 import { G } from './glyphs.jsx';
 import { engineView, engineCopy } from '../logic/headerChip.js';
 import HeaderNew from './HeaderNew.jsx';

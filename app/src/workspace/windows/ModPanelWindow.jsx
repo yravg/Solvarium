@@ -3,7 +3,7 @@
 // Solvarium renders (views/mods/ModView.jsx); a crash or a run past its budget shows here only, with Disable mod and Run again.
 import React from 'react';
 import { tr, addStrings, useLocale } from '../../i18n/index.js';
-import strings from '../../i18n/ws/mods.js';
+import strings from '../../i18n/ws/mods.json' with { type: 'json' };
 import { recordOf } from '../../plugins/runtime.js';
 import { runMod, proposeMod } from '../../plugins/modHost.js';
 import { modTier } from '../../plugins/modsCore.js';

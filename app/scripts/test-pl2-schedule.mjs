@@ -152,7 +152,7 @@ const { readFileSync, mkdtempSync, rmSync, writeFileSync } = await import('node:
 const { join, dirname } = await import('node:path');
 const { fileURLToPath, pathToFileURL } = await import('node:url');
 const { makeApi } = await import('../src/workspace/api.js');
-const strings = (await import('../src/i18n/ws/pl2s.js')).default;
+const strings = (await import('../src/i18n/ws/pl2s.json', { with: { type: 'json' } })).default;
 await import('../src/i18n/ws/register.js');
 const here = dirname(fileURLToPath(import.meta.url)), tmp = mkdtempSync(join(here, '../node_modules/.sm-pl2s-'));
 process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));

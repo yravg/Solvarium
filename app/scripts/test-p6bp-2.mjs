@@ -7,7 +7,7 @@ import { writeP6XML } from '../src/io/p6xmlWrite.js';
 import { progressPct } from '../src/analysis/gantt/progress.js';
 import { activityState } from '../src/workspace/logic/activityProps.js';
 import * as G from '../src/workspace/p6bp/generalStatus.js';
-import strings from '../src/i18n/ws/p6bp2.js';
+import strings from '../src/i18n/ws/p6bp2.json' with { type: 'json' };
 
 let fail = 0;
 const ok = (c, m) => { if (!c) { fail++; console.log('FAIL  ' + m); } else console.log('PASS  ' + m); };

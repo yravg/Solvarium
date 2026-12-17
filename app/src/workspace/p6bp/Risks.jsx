@@ -1,6 +1,6 @@
 import React, { useId, useState } from 'react';
 import { tr, addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/p6bp5.js';
+import strings from '../../i18n/ws/p6bp5.json' with { type: 'json' };
 import { registerStore } from '../../analysis/risk/register.js';
 import { records } from '../../analysis/timecost/model.js';
 import { selectedIds } from '../shell/adapter.js';

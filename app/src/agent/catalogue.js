@@ -32,7 +32,7 @@
 //   modelAnswer(cat, hit, text, mode) -> reply  HUB-022: the model's text with Open chips for the ids it names, or the offline answer when it
 //                                               names an unknown feature (replaced: [id])
 // Refusals: nothing throws; bad input gives an empty catalogue or null.
-import S from '../i18n/ws/catalogue.js';
+import S from '../i18n/ws/catalogue.json' with { type: 'json' };
 import { needsSchedule } from '../workspace/logic/homePane.js';
 
 const STOP = new Set(('where how what which who when why is are was do does did can could should i we you me my our your the a an to of in on at for '

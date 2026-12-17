@@ -14,8 +14,8 @@ import { baselineOf, snapshotPlan, clearBaseline, compareBaseline, updateBaselin
 import { verifyTeams } from '../src/workspace/logic/teamVerify.js';
 import { teamsForEngine } from '../src/workspace/logic/crews.js';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
-import c04 from '../src/i18n/ws/c04.js';
-import c01 from '../src/i18n/ws/c01.js';
+import c04 from '../src/i18n/ws/c04.json' with { type: 'json' };
+import c01 from '../src/i18n/ws/c01.json' with { type: 'json' };
 import { build as sbuild, act as sact } from './spider-synth.mjs';
 
 let fails = 0, passes = 0;

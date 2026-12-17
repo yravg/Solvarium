@@ -1,0 +1,28 @@
+{
+  "en": {
+    "ws.p6bp6.portfolio": "Portfolio",
+    "ws.p6bp6.all": "All Projects",
+    "ws.p6bp6.access": "Access",
+    "ws.p6bp6.shared": "Shared",
+    "ws.p6bp6.exclusive": "Exclusive",
+    "ws.p6bp6.baseline": "Baseline",
+    "ws.p6bp6.user": "User",
+    "ws.p6bp6.you": "You",
+    "ws.p6bp6.db": "DB",
+    "ws.p6bp6.local": "local",
+    "ws.p6bp6.server": "server"
+  },
+  "id": {
+    "ws.p6bp6.portfolio": "Portofolio",
+    "ws.p6bp6.all": "All Projects",
+    "ws.p6bp6.access": "Access",
+    "ws.p6bp6.shared": "Shared",
+    "ws.p6bp6.exclusive": "Exclusive",
+    "ws.p6bp6.baseline": "Baseline",
+    "ws.p6bp6.user": "User",
+    "ws.p6bp6.you": "Anda",
+    "ws.p6bp6.db": "DB",
+    "ws.p6bp6.local": "lokal",
+    "ws.p6bp6.server": "server"
+  }
+}

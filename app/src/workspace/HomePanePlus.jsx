@@ -1,7 +1,7 @@
 import React from 'react';
 import { tr, addStrings } from '../i18n/index.js';
 import { bestEffort, reportFailure } from '../util/safe.js';
-import home from '../i18n/ws/home.js';
+import home from '../i18n/ws/home.json' with { type: 'json' };
 import { CATALOG } from './catalog.js';
 import { PLUS_CATS, fileKindOf, plusRows } from './logic/homeWorkTabs.js';
 import { ACCEPT } from './logic/homeDrop.js';

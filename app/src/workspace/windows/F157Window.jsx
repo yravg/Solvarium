@@ -9,7 +9,7 @@ import { tracksInput } from '../logic/xlgMap.js';
 import { platformOf } from '../../analysis/xlg/sequence.js';
 import { useAppRev, Sec, Kpi, Btn, Chip } from './c04kit.jsx';
 import { addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/xlgvessel.js';
+import strings from '../../i18n/ws/xlgvessel.json' with { type: 'json' };
 addStrings(strings);
 
 const TONE = { approved: 'good', requested: 'warn', permit: 'bad', notify: 'warn' };

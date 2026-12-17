@@ -1026,7 +1026,7 @@ const p = E.buildConstruction();
     check('risks: no ask function → same as the sync answer', JSON.stringify((await AT.answerRisksWithModel('Identify risks', envC, null)).risks.rows) === JSON.stringify(rk.risks.rows) && (await AT.answerRisksWithModel('P80?', envC, ask)).key === 'pdate');
     const dr = dm.find(a => a.key === 'risks');
     check('risks: the demo answers from the demo proposals, marked demo, linking the Register', dr && dr.record.demo && /3 risk proposals/.test(dr.record.headline) && dr.ref.to.join('/') === 'risk/register' && /no model is connected/.test(dr.text.join('')));
-    check('risks: the preset label is in the English and Indonesian tables (locale parity)', ['en', 'id'].every(l => /'agent\.preset_risks': "/.test(fs0.readFileSync(new URL('../src/i18n/' + l + '.js', import.meta.url), 'utf8'))));
+    check('risks: the preset label is in the English and Indonesian tables (locale parity)', ['en', 'id'].every(l => /"agent\.preset_risks": "/.test(fs0.readFileSync(new URL('../src/i18n/' + l + '.json', import.meta.url), 'utf8'))));
     check('risks: a project that does not solve says so instead of listing rows', (() => { const x = AT.answerAnalysis('Identify risks', { ...envC, cpm: { ok: false, error: 'loop' } }); return /does not solve: loop/.test(x.text[0]); })());
   }
 }

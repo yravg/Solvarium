@@ -8,7 +8,7 @@ import { StatusBar } from '../../../workspace/ShellChrome.jsx';
 import { writeXlsx, download, XLSX_MIME } from '../../../analysis/quality/xlsx.js';
 import * as SM from '../../../workspace/logic/simpleMode.js';
 import { tr, addStrings } from '../../../i18n/index.js';
-import homeStrings from '../../../i18n/ws/home.js';
+import homeStrings from '../../../i18n/ws/home.json' with { type: 'json' };
 
 addStrings(homeStrings);
 

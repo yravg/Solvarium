@@ -10,7 +10,7 @@ import { runP6Key, p6OwnsEvent } from '../src/workspace/p6mode/keys.js';
 import { setMode } from '../src/workspace/logic/modes.js';
 import { promptOf } from '../src/workspace/p6bp/prompts.js';
 import { layoutOpenDecision } from '../src/workspace/logic/layoutPresets.js';
-import p6bp11 from '../src/i18n/ws/p6bp11.js';
+import p6bp11 from '../src/i18n/ws/p6bp11.json' with { type: 'json' };
 
 let checks = 0;
 const ok = (c, msg) => { assert.ok(c, msg); checks++; };

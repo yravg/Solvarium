@@ -3,7 +3,7 @@
 // Usage: node scripts/test-home-starts.mjs
 import * as S from '../src/workspace/logic/homeStarts.js';
 import { PRESETS } from '../src/agent/presets.js';
-import home from '../src/i18n/ws/home.js';
+import home from '../src/i18n/ws/home.json' with { type: 'json' };
 import { CATALOG } from '../src/projects/store.js';
 import { demoFirst } from '../src/projects/demo.js';
 

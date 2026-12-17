@@ -9,7 +9,7 @@ import { convergence, staleReason, resultsStore, percentiles } from '../../../an
 import { wxPerAct, weatherCfg } from '../../../analysis/risk/weather.js';
 import { logAudit } from '../../../projects/auditLog.js';
 import { tr, addStrings } from '../../../i18n/index.js';
-import RISK_UI from '../../../i18n/ws/riskui.js';
+import RISK_UI from '../../../i18n/ws/riskui.json' with { type: 'json' };
 import { baseOf, records } from '../../../analysis/timecost/model.js';
 import { checkMatrix } from '../../../analysis/risk/correlate.js';
 import { SetInSetup } from '../timecost/SetupMoney.jsx';

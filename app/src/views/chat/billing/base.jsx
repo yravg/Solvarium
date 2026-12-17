@@ -2,7 +2,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr, addStrings, useLocale } from '../../../i18n/index.js';
-import strings from '../../../i18n/ws/chatbill.js';
+import strings from '../../../i18n/ws/chatbill.json' with { type: 'json' };
 import { getMe } from '../../../chat/api.js';
 import { readAccount } from '../../../projects/account.js';
 import { bestEffort } from '../../../util/safe.js';

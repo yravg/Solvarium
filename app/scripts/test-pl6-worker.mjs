@@ -306,7 +306,7 @@ console.log('NFR-003 the scoring of an alert leaves the page');
   const f80 = win('F80Window.jsx');
   ok(/live\.activities\.length >= BIG \? t\('ws\.pls\.opt_wait'/.test(f80) && /if \(app\.project !== live\) \{ setMsg\(t\('ws\.pls\.opt_dropped'\)\); return; \}/.test(f80),
     'F80: a worker run shows a wait note (ws.pls.opt_wait) and a dropped result is said (ws.pls.opt_dropped)');
-  const { default: pls } = await import('../src/i18n/ws/pls.js'), { default: alr } = await import('../src/i18n/ws/alerts.js');
+  const { default: pls } = await import('../src/i18n/ws/pls.json', { with: { type: 'json' } }), { default: alr } = await import('../src/i18n/ws/alerts.json', { with: { type: 'json' } });
   ok(['ws.pls.opt_wait', 'ws.pls.opt_dropped'].every(k => pls.en[k] && pls.id[k]) && alr.en['ws.alr.score_dropped'] && alr.id['ws.alr.score_dropped'], 'the three notes exist in en and id');
 }
 
@@ -378,7 +378,7 @@ console.log('NFR-003 the levellings of F17 and F25 outside the recorded Level ru
   ok(["b && b.n >= BIG ? offPage('bench', [id], here)", "big ? offPage('determinism', [p, o]", 'spiderHash(await levelAsync(p, run.options))', 'if (app.project !== p) { setDet({ dropped: true }); return; }'].every(x => f25.includes(x)),
     'F25 times a large benchmark and the determinism rows off the page, levels the Spider row in Spider workers and drops rows for a schedule that changed');
   ok(f25.includes("det.big ? t('ws.perf.det_wait'") && f25.includes("t('ws.perf.det_dropped')"), 'F25 says it is waiting (ws.perf.det_wait) and when rows were dropped (ws.perf.det_dropped)');
-  const { default: c04 } = await import('../src/i18n/ws/c04.js'), { default: c05 } = await import('../src/i18n/ws/c05.js');
+  const { default: c04 } = await import('../src/i18n/ws/c04.json', { with: { type: 'json' } }), { default: c05 } = await import('../src/i18n/ws/c05.json', { with: { type: 'json' } });
   ok(['ws.perf.det_wait', 'ws.perf.det_dropped'].every(k => c04.en[k] && c04.id[k]) && c05.en['ws.f17.fx_use_wait'] && c05.id['ws.f17.fx_use_wait'], 'the three notes exist in en and id');
 }
 
@@ -458,7 +458,7 @@ console.log('NFR-003 session 5 Oct (security track): scenario plans of F80 and t
   s0 = none(); const sm = kit.planFor({ ...fakeApp, project: chain(50) }, chain(50), { engine: 'airl', later: () => { throw new Error('no worker under BIG'); } });
   eq([sm.used, spawned.offpage - s0, page.airl > 0], ['airl', 0, true], 'under 2,000 activities planFor levels at once on the page, as before');
   ok(/p\.activities\.length >= BIG/.test(spj) && /offPage\('parityRsc'/.test(spj) && /this\._spRsc === mine/.test(spj) && /rscPending/.test(spj), 'spiderParityVals: the levelled trial goes through offPage from BIG activities, an answer for a schedule that changed is dropped');
-  const { default: pls2 } = await import('../src/i18n/ws/pls.js');
+  const { default: pls2 } = await import('../src/i18n/ws/pls.json', { with: { type: 'json' } });
   const en = (await import('../src/i18n/en.js')).default, idl = (await import('../src/i18n/id.js')).default;
   ok(pls2.en['ws.pls.plan_wait'] && pls2.id['ws.pls.plan_wait'] && en['spider.parity_rsc_wait'] && idl['spider.parity_rsc_wait'], 'the two wait notes exist in en and id');
 }

@@ -2,7 +2,7 @@
 import React from 'react';
 import { Btn } from './c08kit.jsx';
 import { addStrings } from '../../i18n/index.js';
-import xlgfield from '../../i18n/ws/xlgfield.js';
+import xlgfield from '../../i18n/ws/xlgfield.json' with { type: 'json' };
 import { keyActivate } from '../../util/keyActivate.js';
 addStrings(xlgfield);
 export { Btn };

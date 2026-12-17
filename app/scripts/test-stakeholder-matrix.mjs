@@ -6,8 +6,8 @@ import assert from 'node:assert/strict';
 import '../src/i18n/ws/register.js';
 import * as M from '../src/workspace/logic/stakeholderMatrix.js';
 import * as U from '../src/workspace/logic/userFields.js';
-import c01 from '../src/i18n/ws/c01.js';
-import c10 from '../src/i18n/ws/c10.js';
+import c01 from '../src/i18n/ws/c01.json' with { type: 'json' };
+import c10 from '../src/i18n/ws/c10.json' with { type: 'json' };
 import * as TU from '../src/workspace/logic/tutorials.js';
 import * as AC from '../src/workspace/logic/acceptance.js';
 

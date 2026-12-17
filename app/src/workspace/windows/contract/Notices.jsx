@@ -4,7 +4,7 @@
 import React from 'react';
 import { EmptyState, Field, Input, KpiBand, KpiTile, Section, Select, StatusPill, Table, Th } from '../../../design/ui';
 import { addStrings } from '../../../i18n/index.js';
-import S from '../../../i18n/ws/contractExposure.js';
+import S from '../../../i18n/ws/contractExposure.json' with { type: 'json' };
 import { noticeRows, periodsFor } from '../../../analysis/contract/notices.js';
 import { formFor } from '../../../analysis/contract/forms.js';
 import { loadRegister, saveRegisterResult, registerTotals, ldDate, claimStatus, calOf, contractCalendar } from '../../../analysis/forensics/eot.js';

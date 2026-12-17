@@ -12,7 +12,7 @@ import { Btn, Chip, Tabs, useAppRev, useVersionList, downloadBytes } from './c08
 import { FilePick, muted, Err } from './fieldkit.jsx';
 import { sizeProblem } from '../../io/uploadGuard.js';
 import { addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/review.js';
+import strings from '../../i18n/ws/review.json' with { type: 'json' };
 import * as W from '../../analysis/review/workflow.js';
 import * as V from '../logic/versions.js';
 import { approvalError } from '../logic/approve.js';

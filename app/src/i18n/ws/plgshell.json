@@ -1,0 +1,30 @@
+{
+  "en": {
+    "ws.plgr.menu_head": "Priority rule",
+    "ws.plgr.built_in": "built in",
+    "ws.plgr.compare": "Compare rules on this project…",
+    "ws.plgr.stamp_rule": "rule {list}",
+    "ws.plgr.stamp_fallback": "(failed, LST used)",
+    "ws.plgr.stamp_missing": "(not installed)",
+    "ws.plgr.stamp_unverified": "(not checked yet)",
+    "ws.plgr.missing_toast": "This version was planned with engine rules that are not installed: {list}. Install them to re-run the plan the same way.",
+    "ws.plgr.fallback": "Rule {name} failed ({error}). The built-in LST order was levelled instead.",
+    "ws.plgr.used_label": "Engine rule {name}",
+    "ws.plgr.group_ext": "Extension checks",
+    "ws.plgr.check_failed": "Check pack {name} failed: {error}"
+  },
+  "id": {
+    "ws.plgr.menu_head": "Aturan prioritas",
+    "ws.plgr.built_in": "bawaan",
+    "ws.plgr.compare": "Bandingkan aturan pada proyek ini…",
+    "ws.plgr.stamp_rule": "aturan {list}",
+    "ws.plgr.stamp_fallback": "(gagal, LST dipakai)",
+    "ws.plgr.stamp_missing": "(tidak terpasang)",
+    "ws.plgr.stamp_unverified": "(belum diperiksa)",
+    "ws.plgr.missing_toast": "Versi ini direncanakan dengan aturan mesin yang tidak terpasang: {list}. Pasang aturan itu untuk menjalankan ulang rencana dengan cara yang sama.",
+    "ws.plgr.fallback": "Aturan {name} gagal ({error}). Urutan LST bawaan yang diratakan.",
+    "ws.plgr.used_label": "Aturan mesin {name}",
+    "ws.plgr.group_ext": "Pemeriksaan ekstensi",
+    "ws.plgr.check_failed": "Paket pemeriksaan {name} gagal: {error}"
+  }
+}

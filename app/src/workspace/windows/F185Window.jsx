@@ -6,7 +6,7 @@
 // this browser (api.prefs) for every project. All logic lives in analysis/alice/*; this file is only the screen.
 import React from 'react';
 import { tr, addStrings, useLocale } from '../../i18n/index.js';
-import strings from '../../i18n/ws/alice.js';
+import strings from '../../i18n/ws/alice.json' with { type: 'json' };
 import { Sec, Btn, Chip, Check, Tabs, useAppRev } from './c04kit.jsx';
 import { readSchedule } from '../../io/readSchedule.js';
 import { sampleEvent } from '../../projects/demoFiles.js';

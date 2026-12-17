@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { tr, addStrings } from '../../i18n/index.js';
-import w3b from '../../i18n/ws/p6Wave3b.js';
+import w3b from '../../i18n/ws/p6Wave3b.json' with { type: 'json' };
 import { selectedIds } from '../shell/adapter.js';
 import { buildTraceLogic } from './dockPanes.js';
 import '../windows/p6Wave3b.css';

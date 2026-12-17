@@ -8,8 +8,8 @@ import { readBook, changedCells, cellText } from '../logic/xlgView.js';
 import { chatBook } from '../logic/chatWire.js';
 import { projectToGanttWorkbook, colToIdx, idxToCol } from '../../io/xlsxGantt.js';
 import { addStrings } from '../../i18n/index.js';
-import xlgsync from '../../i18n/ws/xlgsync.js';
-import gridcraft from '../../i18n/ws/gridcraft.js';
+import xlgsync from '../../i18n/ws/xlgsync.json' with { type: 'json' };
+import gridcraft from '../../i18n/ws/gridcraft.json' with { type: 'json' };
 addStrings(xlgsync); addStrings(gridcraft);
 
 // ponytail: plain DOM grid capped at 300 rows x 120 columns (the day columns of a long campaign run past it); virtualise if planners need the whole sheet here

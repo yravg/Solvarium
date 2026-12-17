@@ -83,15 +83,15 @@ eq(NM.projectLaunchers([]).find(g => g.id === 'diagrams').items.filter(i => i.ty
 eq(NM.portfolioLaunchers()[0].items.map(i => [i.id, i.tab]), [['F75', 'pbs'], ['F75', 'gantt'], ['F75', 'links'], ['F75', 'dash']], 'a portfolio has its own launchers');
 
 // ---- every launcher has its own icon (drawn in shell/treeIcons.jsx) and its name and group title in en + id (i18n/ws/edshell.js)
-const iconSrc = fs.readFileSync(new URL('../src/workspace/shell/treeIcons.jsx', import.meta.url), 'utf8'), i18nSrc = fs.readFileSync(new URL('../src/i18n/ws/edshell.js', import.meta.url), 'utf8');
+const iconSrc = fs.readFileSync(new URL('../src/workspace/shell/treeIcons.jsx', import.meta.url), 'utf8'), i18nData = JSON.parse(fs.readFileSync(new URL('../src/i18n/ws/edshell.json', import.meta.url), 'utf8'));
 const all = [...pl.flatMap(g => g.items), ...NM.portfolioLaunchers()[0].items];
 eq(new Set(all.map(i => i.icon)).size, all.length, 'no two launchers share an icon');
 const drawn = (n) => iconSrc.includes(' ' + n + ': '); // a key of ICONS, after the indent or a comma
 ok(all.every(i => drawn(i.icon)), 'every launcher icon is drawn: ' + all.filter(i => !drawn(i.icon)).map(i => i.icon).join(','));
-ok(pl.every(g => i18nSrc.includes("'ws.tree.g_" + g.id + "'")), 'every group has a title row');
-ok(all.filter(i => i.type === 'win' && !i.tab || ['gantt', 'dash', 'data', 'timecost', 'reports', 'risk'].includes(i.key)).every(i => i18nSrc.includes("'ws.tree.l_" + (i.lk || i.key) + "'")), 'every launcher has a name row');
-const row = (k) => { const i = i18nSrc.indexOf("'" + k + "': "); return i < 0 ? '' : i18nSrc.slice(i, i18nSrc.indexOf(String.fromCharCode(10), i)); };
-ok(!/spider/i.test(['ws.tree.tree', 'ws.tree.nav_tip', 'ws.tree.tree_tip', 'ws.tree.note_pj', 'ws.tree.ph'].map(row).join(' ')) && row('ws.tree.tree') !== '', 'the switch and the pane name no other product');
+ok(pl.every(g => 'ws.tree.g_' + g.id in i18nData.en), 'every group has a title row');
+ok(all.filter(i => i.type === 'win' && !i.tab || ['gantt', 'dash', 'data', 'timecost', 'reports', 'risk'].includes(i.key)).every(i => 'ws.tree.l_' + (i.lk || i.key) in i18nData.en), 'every launcher has a name row');
+const row = (k) => (i18nData.en[k] || '') + ' ' + (i18nData.id[k] || '');
+ok(!/spider/i.test(['ws.tree.tree', 'ws.tree.nav_tip', 'ws.tree.tree_tip', 'ws.tree.note_pj', 'ws.tree.ph'].map(row).join(' ')) && row('ws.tree.tree').trim() !== '', 'the switch and the pane name no other product');
 
 // ---- the pane title: code [version] - name from the Spider source when there is one
 eq(NM.projectTitle({ spiderSource: { project: { Code: '1km_road', Version: '5', Name: 'ROAD 1 KM' } } }, 'x'), '1km_road [5] - ROAD 1 KM');

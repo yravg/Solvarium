@@ -12,7 +12,7 @@ import { latestCutoff } from '../projects/store.js';
 import { readAccount } from '../projects/account.js';
 import { bestEffort } from '../util/safe.js';
 import { G, hueOf } from '../workspace/shell/glyphs.jsx';
-import home from '../i18n/ws/home.js';
+import home from '../i18n/ws/home.json' with { type: 'json' };
 import HomeComposer from './HomeComposer.jsx';
 import HomeStarts from './HomeStarts.jsx';
 import HomeLowerStrip from './HomeLowerStrip.jsx';

@@ -216,7 +216,7 @@ for (const [label, revs] of sampled) {
 }
 
 console.log('window strings and descriptor');
-const S = (await import('../src/i18n/ws/drafts.js')).default, F198 = (await import('../src/workspace/features/F198.js')).default;
+const S = (await import('../src/i18n/ws/drafts.json', { with: { type: 'json' } })).default, F198 = (await import('../src/workspace/features/F198.js')).default;
 eq(Object.keys(S.id).sort(), Object.keys(S.en).sort(), 'every string in English and Indonesian');
 const win = readFileSync(new URL('../src/workspace/windows/F198Window.jsx', import.meta.url), 'utf8');
 const used = [...new Set([...win.matchAll(/'(ws\.drafts\.[\w-]*[a-z0-9])'/g)].map(m => m[1]))];

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as V from '../src/workspace/logic/versions.js';
 import * as C from '../src/workspace/logic/compare.js';
-import ws from '../src/i18n/ws/c08.js';
+import ws from '../src/i18n/ws/c08.json' with { type: 'json' };
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; }; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
 const src = (p) => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');

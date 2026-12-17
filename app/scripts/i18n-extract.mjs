@@ -13,8 +13,8 @@ const traverse = _traverse.default;
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(here, '../src');
-const EN = path.join(SRC, 'i18n/en.js');
-const en = (await import('file://' + EN.split(path.sep).join('/') + '?' + Date.now())).default;
+const EN = path.join(SRC, 'i18n/en.json');
+const en = JSON.parse(fs.readFileSync(EN, 'utf8'));
 const table = { ...en };
 
 const ATTRS = new Set(['title', 'placeholder', 'aria-label', 'alt', 'label']);
@@ -255,12 +255,6 @@ for (const f of process.argv.slice(2)) {
 }
 
 // Write en.js grouped by area.
-const groups = {};
-for (const [k, v] of Object.entries(table)) (groups[k.split('.')[0]] ||= []).push([k, v]);
-let out = '// English source table (F40). Keys: <area>.<slug>. Every other table must have exactly these keys (test:i18n).\nexport default {\n';
-for (const g of Object.keys(groups).sort()) {
-  out += `  // ${g}\n`;
-  for (const [k, v] of groups[g].sort((a, b) => a[0].localeCompare(b[0]))) out += `  '${k}': '${q(v)}',\n`;
-}
-fs.writeFileSync(EN, out + '};\n');
-console.log(Object.keys(table).length + ' keys in en.js');
+const sorted = Object.fromEntries(Object.keys(table).sort().map(k => [k, table[k]]));
+fs.writeFileSync(EN, JSON.stringify(sorted, null, 2) + '\n');
+console.log(Object.keys(table).length + ' keys in en.json');

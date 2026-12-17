@@ -199,7 +199,7 @@ console.log('S13 result: guards, critical path, measures');
   check(cr.every(r => (r.a === 'critical') !== (r.b === 'critical')), 'critical rows: only activities that joined or left');
   const m = O.measures(a, ra, b, rb, () => 80);
   check(m.find(x => x.key === 'links').delta === 0 && m.find(x => x.key === 'health').a === 80 && m.find(x => x.key === 'starts').a === 0, 'measures: critical, starts, links, health');
-  const B = (await import('../src/i18n/ws/boards.js')).default, f80 = (await import('node:fs')).readFileSync(new URL('../src/workspace/windows/F80Window.jsx', import.meta.url), 'utf8');
+  const B = (await import('../src/i18n/ws/boards.json', { with: { type: 'json' } })).default, f80 = (await import('node:fs')).readFileSync(new URL('../src/workspace/windows/F80Window.jsx', import.meta.url), 'utf8');
   const tip = { en: B.en['ws.opt.runtime_tip'], id: B.id['ws.opt.runtime_tip'] }, wallClock = /budgetMs:/.test(f80) && !/maxEvals/.test(f80);
   check(!wallClock || (!/same (seed and )?runtime give the same result/i.test(tip.en) && /differ/i.test(tip.en) && /berbeda/i.test(tip.id) && !/waktu yang sama memberi hasil yang sama/i.test(tip.id)), 'the runtime is wall-clock seconds (budgetMs, no maxEvals), so its tooltip says results can differ between machines (EN, ID)');
 }

@@ -87,7 +87,7 @@ const fq = `fragnet: late steel delivery, 8 days before ${host.id} on 14/08/2024
   ok(JSON.stringify(TIA.tiaStore('pl3-tia').events().find(e => e.id === 'EV-01').attachments) === JSON.stringify([small, big]), 'attachments are stored with the event and read back');
   const ui = read('../src/views/analysis/forensics/Tia.jsx'), liveSrc = read('../src/agent/analysisLive.js');
   ok(/type="file"/.test(ui) && /attachmentOf\(/.test(ui) && /data-testid="fx-tia-attach"/.test(ui) && /patch\(\{ attachments:/.test(ui), 'the TIA event editor has the attachments field (add, list, remove)');
-  ok(['en', 'id'].every(l => /'forensics\.attachments'/.test(read(`../src/i18n/${l}.js`))), 'the field label exists in English and Indonesian');
+  ok(['en', 'id'].every(l => /"forensics\.attachments"/.test(read(`../src/i18n/${l}.json`))), 'the field label exists in English and Indonesian');
   ok(/save: canEditNow\(app\)/.test(liveSrc), 'the chat saves into the TIA store of the open version, only for a role that can edit');
 }
 
@@ -148,7 +148,7 @@ section('TIA-006 recovery: the optimiser runs on the impacted schedule and lists
   ok(new RegExp(`\\*\\*Recovery by optimiser\\*\\* levelled finish ${ro.beforeWd} → ${ro.afterWd} wd`).test(ft) && ft.includes(ro.rows[0].id + ' −' + ro.rows[0].days + ' d') && /\*\*Recovery\*\* /.test(ft), 'the agent answer lists the optimiser recovery next to the duration cuts', (/\*\*Recovery by optimiser[^\n]*/.exec(ft) || [''])[0].slice(0, 260));
   const ui = read('../src/views/analysis/forensics/Tia.jsx');
   ok(/data-testid="fx-tia-recovery"/.test(ui) && /import\('\.\.\/\.\.\/\.\.\/analysis\/forensics\/recovery\.js'\)/.test(ui) && /recoveryAsync\(/.test(ui) && /recoveryPlan\(/.test(ui), 'the TIA screen has the Recovery panel (cuts and optimiser), loaded on demand');
-  ok(['en', 'id'].every(l => /'forensics\.rec_opt'/.test(read(`../src/i18n/${l}.js`))), 'its strings exist in English and Indonesian');
+  ok(['en', 'id'].every(l => /"forensics\.rec_opt"/.test(read(`../src/i18n/${l}.json`))), 'its strings exist in English and Indonesian');
 }
 
 section('GNT-020 the tie-in links of an inserted fragnet are drawn in their own colour on the main Gantt');

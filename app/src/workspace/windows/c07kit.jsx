@@ -10,7 +10,7 @@ import * as CC from '../logic/costCentres.js';
 import * as MT from '../logic/materials.js';
 import { costBasis } from '../logic/eva.js';
 import { makeCtx } from '../logic/ctx.js';
-import c07 from '../../i18n/ws/c07.js';
+import c07 from '../../i18n/ws/c07.json' with { type: 'json' };
 import { addStrings } from '../../i18n/index.js';
 
 injectCss('c07', css);

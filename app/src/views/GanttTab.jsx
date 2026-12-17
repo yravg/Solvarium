@@ -11,7 +11,7 @@ let crit = null, critLoading = null;
 export const loadCrit = () => critLoading || (critLoading = import('./GanttCrit.jsx').then(m => { crit = m; }, () => { critLoading = null; }));
 
 import { tr, addStrings, isRtl, useLocale } from '../i18n/index.js';
-import w3b from '../i18n/ws/p6Wave3b.js';
+import w3b from '../i18n/ws/p6Wave3b.json' with { type: 'json' };
 
 addStrings(w3b);
 import { G } from '../workspace/shell/glyphs.jsx';

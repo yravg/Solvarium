@@ -6,7 +6,7 @@ import { groupKeyOf } from '../src/analysis/gantt/filters.js';
 import { createPanels } from '../src/workspace/logic/panels.js';
 import * as S from '../src/workspace/p6bp/split.js';
 import * as L from '../src/workspace/p6bp/layouts.js';
-import strings from '../src/i18n/ws/p6bpfix2.js';
+import strings from '../src/i18n/ws/p6bpfix2.json' with { type: 'json' };
 
 let n = 0;
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };

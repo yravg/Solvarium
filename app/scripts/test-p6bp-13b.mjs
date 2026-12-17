@@ -4,8 +4,8 @@ import { setCode } from '../src/workspace/logic/inspectorDetail.js';
 import * as W from '../src/workspace/p6bp/w13b.js';
 import * as E from '../src/workspace/p6bp/w5.js';
 import { gridCatalogue } from '../src/workspace/p6bp/catalogue.js';
-import strings from '../src/i18n/ws/p6bp13b.js';
-import p5 from '../src/i18n/ws/p6bp5.js';
+import strings from '../src/i18n/ws/p6bp13b.json' with { type: 'json' };
+import p5 from '../src/i18n/ws/p6bp5.json' with { type: 'json' };
 
 let fail = 0, n = 0;
 const ok = (c, m) => { n++; if (!c) { fail++; console.log('FAIL  ' + m); } else console.log('PASS  ' + m); };

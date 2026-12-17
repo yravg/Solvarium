@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { addStrings } from '../../i18n/index.js';
-import w2a from '../../i18n/ws/p6Wave2a.js';
+import w2a from '../../i18n/ws/p6Wave2a.json' with { type: 'json' };
 import {
   previewUpdateProgress,
   applyUpdateProgress,

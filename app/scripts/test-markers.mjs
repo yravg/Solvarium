@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import * as M from '../src/analysis/gantt/markers.js';
 import { normalizeSettings } from '../src/analysis/gantt/settings.js';
-import wc from '../src/i18n/ws/wc.js';
+import wc from '../src/i18n/ws/wc.json' with { type: 'json' };
 
 let n = 0;
 const eq = (a, b, m) => { assert.deepStrictEqual(a, b, m + ` [got ${JSON.stringify(a)}, want ${JSON.stringify(b)}]`); n++; };

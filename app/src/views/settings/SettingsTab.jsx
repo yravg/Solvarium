@@ -4,7 +4,7 @@
 // written for Solvarium; see NOTICE-ai-capabilities.md.
 import React from 'react';
 import { addStrings, tr, useLocale } from '../../i18n/index.js';
-import strings from '../../i18n/ws/settings.js';
+import strings from '../../i18n/ws/settings.json' with { type: 'json' };
 import { navHistory } from '../../workspace/quick/QuickAccess.jsx';
 import { NAV, PAGES, ROWS, AIC_SECTION_KEY, PAGE_KEY, SETTINGS_OPEN, startPage, searchSettings } from './model.js';
 import { takePending } from './open.js';

@@ -8,9 +8,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import * as S from '../src/alerts/store.js';
 import * as R from '../src/alerts/recommend.js';
-import alr from '../src/i18n/ws/alerts.js';
-import pl2o from '../src/i18n/ws/pl2o.js';
-import boards from '../src/i18n/ws/boards.js';
+import alr from '../src/i18n/ws/alerts.json' with { type: 'json' };
+import pl2o from '../src/i18n/ws/pl2o.json' with { type: 'json' };
+import boards from '../src/i18n/ws/boards.json' with { type: 'json' };
 const alerts = { en: { ...alr.en, ...pl2o.en, ...boards.en }, id: { ...alr.id, ...pl2o.id, ...boards.id } }; // pl2o: the strings the window chunk adds itself
 import { makeApi } from '../src/workspace/api.js';
 import '../src/i18n/ws/register.js';

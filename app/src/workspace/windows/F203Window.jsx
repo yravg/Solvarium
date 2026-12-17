@@ -1,6 +1,6 @@
 import React from 'react'; // F203 Web preview (HOD-024 / 025, board HM22): http(s) only (normalizeBrowserUrl), a sandboxed frame, viewport and zoom
 import { tr, addStrings } from '../../i18n/index.js';
-import home from '../../i18n/ws/home.js';
+import home from '../../i18n/ws/home.json' with { type: 'json' };
 import { G } from '../shell/glyphs.jsx';
 import { normalizeBrowserUrl } from '../logic/homeWorkTabs.js';
 

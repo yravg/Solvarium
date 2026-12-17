@@ -8,7 +8,7 @@ import { printHtml } from './c08kit.jsx';
 import { bestEffort } from '../../util/safe.js';
 import F65Targets from './F65Targets.jsx';
 import { addStrings } from '../../i18n/index.js';
-import pl3c from '../../i18n/ws/pl3c.js';
+import pl3c from '../../i18n/ws/pl3c.json' with { type: 'json' };
 addStrings(pl3c);
 
 const dec = (b) => new TextDecoder().decode(b);

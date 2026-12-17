@@ -1,6 +1,6 @@
 import React from 'react'; // F207 Pipeline (option E): how the schedule's inputs flow through the engine runs, checks and views into one report, as cards on a canvas. It is a workspace window in Full and a tab in the app's Simple mode (views/simple); the app-wide Simple | Full switch is the only one. Data: the open project and its CPM (api.project / api.cpm), else the Riverside Depot demo sample labelled "Sample data". Math: engine.js, agent/dcma.js, analysis/risk/mc.js (trusted, called only). Rules: logic/pipeline.js (node-tested by scripts/test-ws-pipeline.mjs). Saved per user and project in api.prefs('F207').
 import { addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/pipeline.js';
+import strings from '../../i18n/ws/pipeline.json' with { type: 'json' };
 import * as P from '../logic/pipeline.js';
 import * as Engine from '../../engine/engine.js';
 import { runHealth } from '../../agent/dcma.js';

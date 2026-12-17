@@ -146,8 +146,8 @@ t('W-54 Spider import: f_IsColor / f_IsLink / f_IsNote set the type, f_UseInComp
 t('W-53 Select-fields risk modifiers carry the Spider list (names only: they need a Monte Carlo run)', () => {
   for (const m of ['critical', 'target', 'prob3', 'probMC', 'mcOptExpPess']) ok(TE.RISK_MODS.includes(m), 'risk modifier ' + m);
   ok(TE.RISK_MODS.includes('optimistic') && TE.RISK_MODS.includes('pessimistic') && TE.RISK_MODS.includes('probable'), 'the three-point names stay');
-  const lbl = readFileSync(new URL('../src/i18n/ws/c01.js', import.meta.url), 'utf8');
-  ok(TE.RISK_MODS.every(m => lbl.includes("'ws.f09.risk_" + m + "'")), 'every modifier has its label key');
+  const lbl = readFileSync(new URL('../src/i18n/ws/c01.json', import.meta.url), 'utf8');
+  ok(TE.RISK_MODS.every(m => lbl.includes('"ws.f09.risk_' + m + '"')), 'every modifier has its label key');
 });
 
 // ---------------------------------------------------------------- W-03 calendar folder and notes

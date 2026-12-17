@@ -1,8 +1,8 @@
 // Resources tab (P6BP-045..059). One row per assignment. Writes go through api.commit.
 import React, { useState } from 'react';
 import { addStrings } from '../../i18n/index.js';
-import pack from '../../i18n/ws/p6bp3.js';
-import extra from '../../i18n/ws/p6bp13b.js';
+import pack from '../../i18n/ws/p6bp3.json' with { type: 'json' };
+import extra from '../../i18n/ws/p6bp13b.json' with { type: 'json' };
 import Grid from './Grid.jsx';
 import AssignColumns from './AssignColumns.jsx';
 import { assignmentRows, assignResource, removeAssignment, replaceResource, setPrimary, setAssignment, resourceChoices } from './resources.js';
@@ -10,7 +10,7 @@ import AssignRoles, { AssignByRole } from './RoleAssign.jsx';
 import Confirm from './Confirm.jsx';
 import { resourceGridMenu } from './w13b.js';
 import { readCurveDictionary } from '../logic/curves.js';
-import w2a from '../../i18n/ws/p6Wave2a.js';
+import w2a from '../../i18n/ws/p6Wave2a.json' with { type: 'json' };
 addStrings(w2a);
 
 addStrings(pack);

@@ -1,7 +1,7 @@
 // Relationships tab: predecessors and successors side by side, each with its own column menu (P6BP-071, P6BP-072).
 import React from 'react';
 import { addStrings } from '../../i18n/index.js';
-import pack from '../../i18n/ws/p6bp3.js';
+import pack from '../../i18n/ws/p6bp3.json' with { type: 'json' };
 import Links from './Links.jsx';
 import PaneSplit from './PaneSplit.jsx';
 

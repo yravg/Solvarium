@@ -20,7 +20,7 @@ import { RISK_KIND } from '../../analysis/risk/register.js';
 import { bestEffort } from '../../util/safe.js';
 import { finishDayOf } from '../../util/finishDay.js';
 import { addStrings } from '../../i18n/index.js';
-import boards from '../../i18n/ws/boards.js';
+import boards from '../../i18n/ws/boards.json' with { type: 'json' };
 
 addStrings(boards);
 

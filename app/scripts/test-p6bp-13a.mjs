@@ -1,6 +1,6 @@
 // P6BP-200..202: prompt texts and default buttons, prompt-free actions, role-row defaults, assign by role keeps role and units.
 import fs from 'fs';
-import pack from '../src/i18n/ws/p6bp13a.js';
+import pack from '../src/i18n/ws/p6bp13a.json' with { type: 'json' };
 import { PROMPTS, PROMPT_FREE, answer, shouldAsk, suppress, memPrefs, prefsOf, promptOf } from '../src/workspace/p6bp/prompts.js';
 import { addRole, assignByRole, assignmentRows, rolesForAssign, byRoleGroup, ROLE_RATE, ROLE_SCOPES, BY_ROLE_FILTERS, BY_ROLE_DEFAULT } from '../src/workspace/p6bp/resources.js';
 

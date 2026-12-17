@@ -1,6 +1,6 @@
 import React from 'react'; // CH02 Skill chip (CHS-007, 030; Decision 6) with the F206 skills list (port of Clausarium F306): the Auto / Manual mode switch, No skill, the five named presets, All skills… (presets and own skills, last used dates, which ones Auto may pick, sort), Groups… (starter templates, own groups on / off / Only this), New skill… (similar skills shown while typing, "Update this one instead" / "Make it anyway") and Skills health (screen F206). The choice is a skill id, never text in the box. Opens above the chip like the model picker; Up / Down move, Enter or Space picks, Esc steps back or closes and gives the focus back to the chip. Data: skillStore.js (GET / PUT /api/skills when signed in, this device otherwise); rules: workspace/logic/skillGroups.js.
 import { tr, addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/skills.js';
+import strings from '../../i18n/ws/skills.json' with { type: 'json' };
 import { G } from '../../workspace/shell/glyphs.jsx';
 import { SKILL_SHORT, skillById } from '../../chat/homeChat.js';
 import { openFeature } from '../../workspace/open.js';

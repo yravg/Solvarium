@@ -9,7 +9,7 @@ import { openRemoteStorage } from '../src/projects/remoteStorage.js';
 import { createJobs } from '../src/workspace/shell/jobStore.js';
 import { runningJobs } from '../src/workspace/logic/activity.js';
 import { buildGrounding, chatHistory } from '../src/agent/models.js';
-import rail from '../src/i18n/ws/rail.js';
+import rail from '../src/i18n/ws/rail.json' with { type: 'json' };
 
 let fails = 0;
 const ok = (c, m) => { if (!c) fails++; console.log((c ? 'PASS  ' : 'FAIL  ') + m); };

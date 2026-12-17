@@ -8,7 +8,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
 import '../src/i18n/ws/register.js';
-import c10 from '../src/i18n/ws/c10.js';
+import c10 from '../src/i18n/ws/c10.json' with { type: 'json' };
 import * as E from '../src/engine/engine.js';
 import { spiderToProject } from '../src/io/spider.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';

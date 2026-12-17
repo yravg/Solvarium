@@ -4,8 +4,8 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as C from '../src/workspace/logic/homeComposer.js';
-import home from '../src/i18n/ws/home.js';
-import a11y from '../src/i18n/ws/a11y.js';
+import home from '../src/i18n/ws/home.json' with { type: 'json' };
+import a11y from '../src/i18n/ws/a11y.json' with { type: 'json' };
 
 let fails = 0;
 const ok = (c, m) => { if (!c) fails++; console.log((c ? 'PASS  ' : 'FAIL  ') + m); };

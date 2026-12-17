@@ -18,7 +18,7 @@ import { explainWhy } from '../src/workspace/logic/whyTrace.js';
 import { matchPanelKey } from '../src/workspace/shell/keys.js';
 import { createJobs } from '../src/workspace/shell/jobStore.js';
 import { runHealth } from '../src/agent/dcma.js';
-import w2 from '../src/i18n/ws/w2.js';
+import w2 from '../src/i18n/ws/w2.json' with { type: 'json' };
 import './test-v3-navfilters.mjs';
 import { migrateV3Frame } from '../src/workspace/logic/v3frame.js';
 import * as LP from '../src/workspace/logic/layoutPresets.js';
@@ -577,7 +577,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   const direct = new Set(HN.GROUPS.flatMap(g => ribbonModel(g.id, ctx, {}).flatMap(c => c.items.map(i => i.key))));
   const bar = buildMenuBar(ctx).flatMap(g => g.items.map(i => [g.id, i.key]));
   eq(bar.filter(([, k]) => !(rows.has(k) || direct.has(k) || /^(tab:|w:)/.test(k) || (k.startsWith('f:') && seen.has(k.slice(2))))).map(x => x.join(':')), [], 'every menuBar entry is a ribbon command or a row of a ribbon submenu or Features submenu (screens and open windows aside)');
-  const wnS = (await import('../src/i18n/ws/whatsnew.js')).default;
+  const wnS = (await import('../src/i18n/ws/whatsnew.json', { with: { type: 'json' } })).default;
   eq(HN.GROUPS.flatMap(g => ribbonModel(g.id, ctx, {}).map(c => c.label)).filter(k => !(k in w2.en) && !(k in wnS.en)), [], 'every ribbon cluster caption has a translation');
   // sub-screens of the open analysis screen sit in the ribbon; the Analyse group lists the assurance flow in one menu
   const { AREAS } = await import('../src/analysis/context.js');

@@ -5,7 +5,7 @@ import { Btn, Chip, Sec } from './c07kit.jsx';
 import { Table, Th } from '../../design/ui/index.jsx';
 import { addStrings, getLocale } from '../../i18n/index.js';
 import { ROSTER, LEAD, rosterText, tierRange } from '../../agent/roster.js';
-import skedy from '../../i18n/ws/skedy.js';
+import skedy from '../../i18n/ws/skedy.json' with { type: 'json' };
 
 addStrings(skedy);
 

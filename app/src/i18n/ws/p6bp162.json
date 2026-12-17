@@ -1,0 +1,18 @@
+{
+  "en": {
+    "ws.p6bp162.title": "Remaining Labor Units",
+    "ws.p6bp162.per_day": "per day",
+    "ws.p6bp162.per_week": "per week",
+    "ws.p6bp162.per_month": "per month",
+    "ws.p6bp162.toggle": "Remaining Units",
+    "ws.p6bp162.toggle_t": "Show the Remaining Labor Units date grid under the Gantt, read from the resource-levelled plan."
+  },
+  "id": {
+    "ws.p6bp162.title": "Unit Tenaga Kerja Tersisa",
+    "ws.p6bp162.per_day": "per hari",
+    "ws.p6bp162.per_week": "per minggu",
+    "ws.p6bp162.per_month": "per bulan",
+    "ws.p6bp162.toggle": "Unit tersisa",
+    "ws.p6bp162.toggle_t": "Tampilkan kisi tanggal Unit Tenaga Kerja Tersisa di bawah Gantt, dibaca dari rencana yang diratakan sumber dayanya."
+  }
+}

@@ -19,7 +19,7 @@ import { memFs } from '../src/workspace/logic/cmdSession.js';
 import { spiderJsonToTables } from '../src/workspace/logic/spiderTsv.js';
 import { addTenantCheck, emptyTenantLib, tenantChecks } from '../src/analysis/quality/customChecks.js';
 import { makeApi } from '../src/workspace/api.js';
-import pl3c from '../src/i18n/ws/pl3c.js';
+import pl3c from '../src/i18n/ws/pl3c.json' with { type: 'json' };
 import { build, act, link } from './spider-synth.mjs';
 
 let fails = 0, n = 0;

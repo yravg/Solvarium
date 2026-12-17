@@ -118,7 +118,7 @@ console.log('window and strings');
 {
   const w = readFileSync(new URL('../src/workspace/windows/F34Window.jsx', import.meta.url), 'utf8');
   ok(/f34-show-sub/.test(w) && /f34-sub-/.test(w), 'F34 shows the assignment and material rows on request');
-  const src = readFileSync(new URL('../src/i18n/ws/c08.js', import.meta.url), 'utf8');
-  ok(['ws.perf.show_sub', 'ws.perf.k_res', 'ws.perf.k_team', 'ws.perf.k_mat'].every(k => src.includes("'" + k + "'")), 'strings exist in English and Indonesian');
+  const src = readFileSync(new URL('../src/i18n/ws/c08.json', import.meta.url), 'utf8');
+  ok(['ws.perf.show_sub', 'ws.perf.k_res', 'ws.perf.k_team', 'ws.perf.k_mat'].every(k => src.includes('"' + k + '"')), 'strings exist in English and Indonesian');
 }
 done('test:perf-subrows');

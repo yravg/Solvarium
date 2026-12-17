@@ -9,7 +9,7 @@ import { descriptorsOf } from '../src/plugins/runtime.js';
 import { makeApi } from '../src/workspace/api.js';
 import { nodeSkillWorker } from './lib-skill-worker.mjs';
 import { addStrings } from '../src/i18n/index.js';
-import PLG from '../src/i18n/ws/plg.js';
+import PLG from '../src/i18n/ws/plg.json' with { type: 'json' };
 addStrings(PLG);
 
 let pass = 0, fail = 0;

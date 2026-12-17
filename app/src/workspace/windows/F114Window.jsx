@@ -10,7 +10,7 @@ import { useLinked, saveLinked, signed, RippleMode } from './xlgbookkit.jsx';
 import { vesselRows, pushBar, linkAfter, sequenceOf, breakKey as keyOf } from '../logic/xlgSync.js';
 import { rippleOf } from '../logic/xlgBook.js';
 import { addStrings } from '../../i18n/index.js';
-import xlgsync from '../../i18n/ws/xlgsync.js';
+import xlgsync from '../../i18n/ws/xlgsync.json' with { type: 'json' };
 addStrings(xlgsync);
 
 const MOVED = '#E07B2A', BAR = '#3F76A6', PICK = '#C9A227';

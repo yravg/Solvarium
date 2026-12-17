@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { tr, addStrings } from '../../i18n/index.js';
-import benchStrings from '../../i18n/ws/benchmark.js';
+import benchStrings from '../../i18n/ws/benchmark.json' with { type: 'json' };
 import {
   ALL_SUITE_IDS,
   ALL_SUITE_META,

@@ -1,0 +1,18 @@
+{
+  "en": {
+    "ws.hdrx.rules_short": "Skedy",
+    "ws.hdrx.engine_none": "No model",
+    "ws.hdrx.theme_light": "Light theme",
+    "ws.hdrx.theme_dark": "Dark theme",
+    "ws.hdrx.new": "New",
+    "ws.hdrx.new_title": "Quick actions"
+  },
+  "id": {
+    "ws.hdrx.rules_short": "Skedy",
+    "ws.hdrx.engine_none": "Tidak ada model",
+    "ws.hdrx.theme_light": "Tema terang",
+    "ws.hdrx.theme_dark": "Tema gelap",
+    "ws.hdrx.new": "Baru",
+    "ws.hdrx.new_title": "Tindakan cepat"
+  }
+}

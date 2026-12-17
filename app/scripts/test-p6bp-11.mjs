@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { parsePlf, writePlf, getPair } from '../src/io/plf.js';
 import { layoutFromPlf, layoutPatchFromPlf, plfFromLayout, applyActivityDetails } from '../src/io/plfLayout.js';
 import { layoutOpenDecision } from '../src/workspace/logic/layoutPresets.js';
-import strings from '../src/i18n/ws/p6bp11.js';
+import strings from '../src/i18n/ws/p6bp11.json' with { type: 'json' };
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };

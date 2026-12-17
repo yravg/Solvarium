@@ -4,7 +4,7 @@
 // Signed out or offline every tab says so; nothing is kept on this computer.
 import React from 'react';
 import { addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/plgpub.js';
+import strings from '../../i18n/ws/plgpub.json' with { type: 'json' };
 import { publicStore, solxToSubmission } from '../../plugins/storePublic.js';
 import { readSolx } from '../../plugins/solx.js';
 import { CATEGORIES } from '../../plugins/storeModel.js';

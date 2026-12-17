@@ -831,7 +831,7 @@ await t('F70 reference book: audited, reversible, with a diff (SP-AB-16)', () =>
 
 // ================================================================ strings, round trip of the dialog, descriptors
 await t('Strings: every key the windows use exists in English and Indonesian with the same placeholders', async () => {
-  const { default: c07 } = await import('../src/i18n/ws/c07.js');
+  const { default: c07 } = await import('../src/i18n/ws/c07.json', { with: { type: 'json' } });
   const { readdirSync } = await import('node:fs');
   const dir = new URL('../src/workspace/windows/', import.meta.url), used = new Set();
   for (const f of readdirSync(dir).filter(x => /^F(12|13|16|45|65|70)Window\.jsx$/.test(x))) {

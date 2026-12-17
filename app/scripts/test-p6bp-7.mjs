@@ -10,7 +10,7 @@ import { bandColor, P6_PASTEL, P6_BANDS } from '../src/analysis/gantt/groupSort.
 import { OPEN_FILTERS, normalizeSettings, DEFAULT_SETTINGS } from '../src/analysis/gantt/settings.js';
 import { filterActivities } from '../src/analysis/gantt/filters.js';
 import { P6_DEFAULT } from '../src/workspace/p6bp/tabs.js';
-import strings from '../src/i18n/ws/p6bp7.js';
+import strings from '../src/i18n/ws/p6bp7.json' with { type: 'json' };
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };

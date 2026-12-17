@@ -2,7 +2,7 @@
 // and shared by the three windows through one window event), the standard picker and the user picker. Strings ws.xlgrules.*.
 import React from 'react';
 import { addStrings } from '../../i18n/index.js';
-import xlgrules from '../../i18n/ws/xlgrules.js';
+import xlgrules from '../../i18n/ws/xlgrules.json' with { type: 'json' };
 import { loadState, saveState, libraryOf, coreOf, USERS, TENANT } from '../logic/xlgRulesStore.js';
 import { listFor } from '../../analysis/xlg/rulesStd.js';
 export { Table, muted } from './fieldkit.jsx';

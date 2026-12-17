@@ -12,7 +12,7 @@ import { PANELS, PANE_H, INTERRUPT_MODES, normalizeSettings } from '../src/analy
 import { ZONE_MIN, fitRect, moveRect, resizeRect, nudgeRect, overlaps, snapTo } from '../src/workspace/logic/zoneEdit.js';
 import { phaseInfo, oldServerRefusal, targetOf, commentCounts, commentStamp, hereChip } from '../src/workspace/logic/collab.js';
 import shell from '../src/i18n/ws/index.js';
-import pl3cStr from '../src/i18n/ws/pl3c.js';
+import pl3cStr from '../src/i18n/ws/pl3c.json' with { type: 'json' };
 import { materialsReadable } from '../src/workspace/logic/materials.js';
 import { materialActRows, MAT_GREEN } from '../src/analysis/gantt/actSubRows.js';
 import { lockOf } from '../src/workspace/logic/editions.js';
@@ -144,7 +144,7 @@ console.log('G-05 2D zone editing');
   ok(/f72-viewer-banner/.test(w) && /f72-nozones-card/.test(w) && /f72-empty-draw/.test(w) && /f72-empty-axis/.test(w) && /f72-empty-import/.test(w), 'viewer banner and the empty card with Draw zone / Zones from axis / Import JSON');
   ok(/f72-edit-off/.test(w) && /disabled=\{!editOk\}/.test(w), 'Select and edit is disabled when there is no plan or the viewer cannot edit');
   ok(/aria-invalid/.test(read('workspace/windows/c03ui.jsx')) && /f72-zone-note/.test(w) && /f72-overlap-/.test(w), 'the typed field is marked invalid, the note and the overlap card are shown');
-  const i18n = read('i18n/ws/ugw.js');
+  const i18n = read('i18n/ws/ugw.json');
   ok(/zone_min/.test(i18n) && /zone_overlap/.test(i18n) && /Allowed; shown so it is not a surprise/.test(i18n) && /viewer_t/.test(i18n) && /Zones can be looked at and scrubbed, not edited/.test(i18n), 'EN texts of the board');
   ok(/Zona tidak boleh keluar/.test(i18n) && /ditampilkan agar tidak mengejutkan/.test(i18n), 'ID texts of the board');
   ok(/const editOk = !viewer && !!plan/.test(w) && /\{editOk && !draw && sz/.test(w), 'a viewer, or a project without a calculated plan, gets no handles and read-only X / Y / W / H');
@@ -198,7 +198,8 @@ console.log('G-02 interruption rendering');
   eq([bg.stages.length, bg.lags.length, bg.bad], [0, 0, { n: 3, sum: 95 }], 'no pieces and no lag boxes for a bad table');
   const bi = interruptItems(bg, o);
   ok(bi.length === 1 && bi[0].kind === 'bad' && /sum/.test(bi[0].text) && /intr_bad_title/.test(bi[0].title), 'the marker has text and a tooltip, not only colour');
-  ok(/⚠/.test(read('i18n/ws/ugg.js').match(/'ws\.gt\.intr_bad': \[[^\]]*\]/)[0]) && /one bar with a marker/.test(read('i18n/ws/ugg.js')), 'the marker carries the warning sign and the banner says the activity shows as one bar with a marker');
+  const ugg = JSON.parse(read('i18n/ws/ugg.json'));
+  ok(/⚠/.test(ugg.en['ws.gt.intr_bad'] || '') && /one bar with a marker/.test(read('i18n/ws/ugg.json')), 'the marker carries the warning sign and the banner says the activity shows as one bar with a marker');
   eq(stageCheck({ intr: { stages: [{ pct: 100, lag: 0 }] } }).ok, false, 'one stage is not a pattern (the importer needs two)');
   // the board's own sample: a 1.5 d lag. The day grid works in whole working days, so the duration and the placement round it (it used to give a fractional duration and hang the page)
   const fr = IN.setStages(p0, 'A12', [{ pct: 40, lag: 2 }, { pct: 35, lag: 1.5 }, { pct: 25, lag: 0 }]).project, frA = fr.activities.find(a => a.id === 'A12');

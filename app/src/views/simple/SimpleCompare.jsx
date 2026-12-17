@@ -1,6 +1,6 @@
 import React from 'react';
 import { tr, addStrings } from '../../i18n/index.js';
-import simpleStrings from '../../i18n/ws/simple.js';
+import simpleStrings from '../../i18n/ws/simple.json' with { type: 'json' };
 import { compareRows } from '../../workspace/logic/simpleMode.js';
 import { isoAddDays } from '../../util/dates.js';
 import { L } from './simpleLabels.js';

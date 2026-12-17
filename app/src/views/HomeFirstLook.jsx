@@ -5,7 +5,7 @@ import React from 'react';
 import { tr, addStrings } from '../i18n/index.js';
 import { useBus } from '../workspace/components/useBus.js';
 import { ON_BUS, LOOK_BUS, firstLookOn, setFirstLookOn, openKey } from '../agent/firstLookOn.js';
-import strings from '../i18n/ws/firstLook.js';
+import strings from '../i18n/ws/firstLook.json' with { type: 'json' };
 import './home-first-look.css';
 
 addStrings(strings);

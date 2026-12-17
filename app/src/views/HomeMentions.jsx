@@ -1,6 +1,6 @@
 import React from 'react'; // Home composer @mentions (local desk: /api/fs/grants + /api/fs/list, as F202) and files sent with the message; rules in logic/chatMentions.js
 import { tr, addStrings } from '../i18n/index.js';
-import strings from '../i18n/ws/mentions.js';
+import strings from '../i18n/ws/mentions.json' with { type: 'json' };
 import { G } from '../workspace/shell/glyphs.jsx';
 import * as M from '../workspace/logic/chatMentions.js';
 import { deskJson } from './homeDesk.js';

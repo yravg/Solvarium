@@ -3,7 +3,7 @@
 // this dialog is the chooser until that wave is on main.
 import React, { useState } from 'react';
 import { addStrings } from '../../i18n/index.js';
-import pack from '../../i18n/ws/p6bp3.js';
+import pack from '../../i18n/ws/p6bp3.json' with { type: 'json' };
 import { gridCatalogue, loadGridColumns, saveGridColumns, columnGroups, unavailableColumns, columnById } from './catalogue.js';
 
 addStrings(pack);

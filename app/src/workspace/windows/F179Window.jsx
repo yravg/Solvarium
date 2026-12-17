@@ -6,7 +6,7 @@ import React from 'react';
 import { useAppRev, Sec, Btn, downloadText } from './c08kit.jsx';
 import { engineRules, usedRules, missingRules } from '../../plugins/engineList.js';
 import { addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/plgrule.js';
+import strings from '../../i18n/ws/plgrule.json' with { type: 'json' };
 addStrings(strings);
 
 const glue = () => import('../../plugins/engineRules.js');

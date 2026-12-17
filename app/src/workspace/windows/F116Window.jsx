@@ -10,7 +10,7 @@ import { toPptx, PPTX_MIME } from '../../io/pptxWrite.js';
 import { logExport } from '../../util/download.js';
 import { TYPES, viewOfCmd, offReason, reportModelFor, withSections, pagesOf, slidesOf, reportBase } from '../logic/xlgReport.js';
 import { addStrings } from '../../i18n/index.js';
-import xlgrep from '../../i18n/ws/xlgrep.js';
+import xlgrep from '../../i18n/ws/xlgrep.json' with { type: 'json' };
 addStrings(xlgrep);
 
 const VIEWS = ['builder', 'pdf', 'deck'];

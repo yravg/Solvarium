@@ -7,7 +7,7 @@ import { xerUserData } from '../src/workspace/logic/importWizard.js';
 import { codeRows, setCode } from '../src/workspace/logic/inspectorDetail.js';
 import * as W from '../src/workspace/p6bp/w4.js';
 import { CODE_CATALOGUE, CODE_GRID, STEP_CATALOGUE, STEP_DEFAULT, UDF_CATALOGUE, UDF_GRID } from '../src/workspace/p6bp/columns4.js';
-import strings from '../src/i18n/ws/p6bp4.js';
+import strings from '../src/i18n/ws/p6bp4.json' with { type: 'json' };
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };

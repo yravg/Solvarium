@@ -1,7 +1,7 @@
 import React, { useId, useState } from 'react';
 import { tr, addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/p6bp5.js';
-import extra from '../../i18n/ws/p6bp13b.js';
+import strings from '../../i18n/ws/p6bp5.json' with { type: 'json' };
+import extra from '../../i18n/ws/p6bp13b.json' with { type: 'json' };
 import { selectedIds } from '../shell/adapter.js';
 import { panelLocked, selectedActivity } from './generalStatus.js';
 import { EXT, addFeedback, addNote, authorOf, rowOf, setFeedbackNew } from './w5.js';

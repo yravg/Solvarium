@@ -4,7 +4,7 @@
 import React from 'react';
 import './genBoard.css';
 import { tr, addStrings, useLocale } from '../../i18n/index.js';
-import strings from '../../i18n/ws/genw.js';
+import strings from '../../i18n/ws/genw.json' with { type: 'json' };
 import { Sec, Btn, Kpi, Radio, Check, useAppRev } from './c04kit.jsx';
 import { libraryOf } from '../../analysis/gen/template.js';
 import { periods, periodMap, taskReport } from '../../analysis/gen/period.js';

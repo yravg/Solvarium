@@ -3,8 +3,8 @@
 // the dot on Settings › Updates & licences stays. Replaces desktop/UpdateNotice.jsx (same sidecar calls, same desk.upd.* wording).
 import React from 'react';
 import { addStrings, tr, useLocale } from '../../i18n/index.js';
-import desk from '../../i18n/ws/desk.js';
-import strings from '../../i18n/ws/settings.js';
+import desk from '../../i18n/ws/desk.json' with { type: 'json' };
+import strings from '../../i18n/ws/settings.json' with { type: 'json' };
 import { useUpdates, start, act, later } from './updates.js';
 import { Ic } from './parts.jsx';
 import { openSettings, bridgeSettingsOpen } from './open.js';

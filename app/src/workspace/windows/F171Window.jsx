@@ -9,9 +9,9 @@
 // the Coming add-ins with Follow (never a dead Install), the Build group (Dev Tools, Build with AI, Company rules) and the installed meter.
 import React from 'react';
 import { getLocale, addStrings, tr } from '../../i18n/index.js';
-import strings from '../../i18n/ws/plgstore.js';
-import researchStrings from '../../i18n/ws/research.js';
-import modStrings from '../../i18n/ws/mods.js';
+import strings from '../../i18n/ws/plgstore.json' with { type: 'json' };
+import researchStrings from '../../i18n/ws/research.json' with { type: 'json' };
+import modStrings from '../../i18n/ws/mods.json' with { type: 'json' };
 import { sharedRegistry } from '../../plugins/extBoot.js';
 import { listings, view, counts, CATEGORIES, WORKS_WITH, NAVS, SORTS, MAKERS, COMING, placesOf, goTarget } from '../../plugins/storeModel.js';
 import { runtimeId } from '../../plugins/runtime.js';

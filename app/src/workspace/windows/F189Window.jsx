@@ -3,7 +3,7 @@
 import React from 'react';
 import { Tabs } from '../../design/ui';
 import { addStrings } from '../../i18n/index.js';
-import S from '../../i18n/ws/contract.js';
+import S from '../../i18n/ws/contract.json' with { type: 'json' };
 import { makeCtx } from './contract/useCt01.js';
 import { bestEffort } from '../../util/safe.js';
 import './contract/contract.css';

@@ -368,7 +368,7 @@ import * as X from '../src/workspace/logic/eva.js';
 }
 
 {
-  const { default: c06 } = await import('../src/i18n/ws/c06.strings.js');
+  const { default: c06 } = await import('../src/i18n/ws/c06.strings.json', { with: { type: 'json' } });
   const { readdirSync, readFileSync } = await import('node:fs');
   const ke = Object.keys(c06.en).sort().join('|'), ki = Object.keys(c06.id).sort().join('|'); ok(ke === ki, 'c06 en / id carry the same keys');
   ok(Object.keys(c06.en).every(k => /^ws\.[a-z0-9_]+\.[a-z0-9_]+$/.test(k)), 'key shape ws.<area>.<slug>');

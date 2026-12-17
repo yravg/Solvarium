@@ -103,10 +103,10 @@ console.log('I-09 BIM edition lock');
 
 console.log('I-09 strings');
 {
-  const imex = await import('../src/i18n/ws/imex.js').then(m => m.default || m);
+  const imex = await import('../src/i18n/ws/imex.json', { with: { type: 'json' } }).then(m => m.default || m);
   const keys = ['if_view', 'if_view_tiles', 'if_view_3d', 'if_view_tip', 'if_3d_label', 'if_3d_help', 'if_3d_reopen', 'if_3d_reset', 'if_3d_hover', 'if_3d_cut', 'if_3d_nogeo', 'if_schemas', 'if_schema_bad', 'if_legend_unbound', 'if_3d_assumed'];
   ok(keys.every(k => imex.en['ws.imx.' + k] && imex.id['ws.imx.' + k]), 'EN + ID for every viewer string', keys.filter(k => !imex.en['ws.imx.' + k] || !imex.id['ws.imx.' + k]));
-  const ed = readFileSync(new URL('../src/i18n/ws/edshell.js', import.meta.url), 'utf8') + readFileSync(new URL('../src/i18n/ws/a11y.js', import.meta.url), 'utf8');
+  const ed = readFileSync(new URL('../src/i18n/ws/edshell.json', import.meta.url), 'utf8') + readFileSync(new URL('../src/i18n/ws/a11y.json', import.meta.url), 'utf8');
   ok(/ws\.ed\.row_bim/.test(ed) && /ws\.ed\.flag_bim/.test(ed), 'matrix row + flag labels exist');
 }
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');

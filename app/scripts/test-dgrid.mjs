@@ -10,8 +10,8 @@ import { loadKit } from './agent-harness.mjs';
 import { dayGridOpts, dayGridPlan, targetDay, alapText } from '../src/workspace/logic/dayGridCalc.js';
 import { RESTORE_MODES, normalizeCalcOptions, CALC_SUPPORT } from '../src/workspace/logic/calcOptions.js';
 import { reasonText } from '../src/workspace/logic/whyReason.js';
-import c04 from '../src/i18n/ws/c04.js';
-import c03 from '../src/i18n/ws/c03.js';
+import c04 from '../src/i18n/ws/c04.json' with { type: 'json' };
+import c03 from '../src/i18n/ws/c03.json' with { type: 'json' };
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };

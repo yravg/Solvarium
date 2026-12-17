@@ -165,8 +165,8 @@ section('Wiring');
   ok(!/applyEdits\(|S\.commit\(/.test(chatSrc.split('agentAutoApply(t')[1] ? chatSrc.slice(chatSrc.indexOf('  agentAutoApply(t')).split('\n  },')[0] : 'applyEdits('), 'agentAutoApply has no second write path: it only calls agentDecide');
   ok(/<[sS]elect[^<]*data-testid="agent-apply-mode"/.test(tab), 'the composer has a real <select> agent-apply-mode next to the mode select');
   ok(/<Sel [^<]*testid="models-apply-mode"/.test(models) && /const Sel = [^;]*<select /.test(models), 'Settings › Agents (was the Models tab) has a real <select> models-apply-mode');
-  const en = read('../src/i18n/en.js'), id = read('../src/i18n/id.js');
-  for (const k of ['agenttab.apply', 'agenttab.apply_accept', 'agenttab.apply_auto', 'agenttab.apply_tip', 'agenttab.auto_applied', 'agenttab.auto_undo', 'agenttab.auto_switch_back', 'agenttab.held_for_accept', 'modelsetuptab.apply_explain']) ok(en.includes(`'${k}'`) && id.includes(`'${k}'`), 'EN + ID string ' + k);
+  const en = read('../src/i18n/en.json'), id = read('../src/i18n/id.json');
+  for (const k of ['agenttab.apply', 'agenttab.apply_accept', 'agenttab.apply_auto', 'agenttab.apply_tip', 'agenttab.auto_applied', 'agenttab.auto_undo', 'agenttab.auto_switch_back', 'agenttab.held_for_accept', 'modelsetuptab.apply_explain']) ok(en.includes(`"${k}"`) && id.includes(`"${k}"`), 'EN + ID string ' + k);
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');

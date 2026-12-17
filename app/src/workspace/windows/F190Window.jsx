@@ -3,7 +3,7 @@
 // Accept = one api-level openBuilt transaction (app.builderOpen: new project, version 1, one undo step). Nothing is written before Accept.
 import React from 'react';
 import { addStrings } from '../../i18n/index.js';
-import S from '../../i18n/ws/newschedule.js';
+import S from '../../i18n/ws/newschedule.json' with { type: 'json' };
 import { QUESTIONS, startWizard, setAnswer, skipQuestion, fillFrom, nextKey, summaryRows } from '../../analysis/newschedule/questions.js';
 import { prefillWizard } from '../../analysis/newschedule/intent.js';
 import { railItems, stepAfter, sourceBadge, mapNote } from '../logic/newScheduleUi.js';

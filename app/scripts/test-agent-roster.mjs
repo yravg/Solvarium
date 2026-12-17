@@ -36,12 +36,12 @@ ok(findViolations(rosterText).length === 0, 'roster.js: no token, email, path or
 ok(!/Enrico|Marlon|AppData|C:\\|@[a-z0-9-]+\.[a-z]{2,}/i.test(read('src/agent/roster.js')), 'roster.js source has no username, absolute path or email');
 
 // ---- the answering assistant is Skedy in every language; keys, test ids and internals stay
-for (const f of ['src/i18n/en.js', 'src/i18n/id.js']) {
-  const src = read(f);
-  for (const k of ['agentdrawer.schedule_agent', 'agenttab.schedule_agent']) ok(src.includes("'" + k + "': 'Skedy'"), f + ' ' + k + ' is Skedy');
-  ok(/ask_or_instruct_use_for_activities_wbs': '[^']*Skedy/.test(src), f + ' composer placeholder names Skedy');
+for (const f of ['src/i18n/en.json', 'src/i18n/id.json']) {
+  const data = JSON.parse(read(f));
+  for (const k of ['agentdrawer.schedule_agent', 'agenttab.schedule_agent']) ok(data[k] === 'Skedy', f + ' ' + k + ' is Skedy');
+  ok(Object.entries(data).some(([k, v]) => k.endsWith('ask_or_instruct_use_for_activities_wbs') && String(v).includes('Skedy')), f + ' composer placeholder names Skedy');
 }
-ok(read('src/i18n/ws/dock.js').includes('Hello, I am Skedy'), 'the dock greeting names Skedy');
+ok(read('src/i18n/ws/dock.json').includes('Hello, I am Skedy'), 'the dock greeting names Skedy');
 ok(/You are Skedy/.test(read('src/agent/models.js')), 'the model is told it is Skedy');
 
 // ---- the team of S24: Skedy leads, specialists work. One roster; each specialist names real tools of the tier table.

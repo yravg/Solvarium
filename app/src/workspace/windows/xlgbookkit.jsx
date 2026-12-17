@@ -4,7 +4,7 @@ import React from 'react';
 import { useAppRev, Btn, downloadBytes } from './c08kit.jsx';
 import { linkedBook, writeBook, bookFacts, writebackOf, shownValue, signed } from '../logic/xlgBook.js';
 import { addStrings } from '../../i18n/index.js';
-import xlgbook from '../../i18n/ws/xlgbook.js';
+import xlgbook from '../../i18n/ws/xlgbook.json' with { type: 'json' };
 addStrings(xlgbook);
 
 const XLSM = 'application/vnd.ms-excel.sheet.macroEnabled.12';

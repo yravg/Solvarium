@@ -1,8 +1,8 @@
 // P6 Remove / Delete prompts (P6BP-200) and the two Assign by Role questions (P6BP-202).
 // Esc is always No. A prompt-free action has no row here.
-import pack from '../../i18n/ws/p6bp13a.js';
-import p230 from '../../i18n/ws/p6bp230.js';
-import p6m from '../../i18n/ws/p6mode.js';
+import pack from '../../i18n/ws/p6bp13a.json' with { type: 'json' };
+import p230 from '../../i18n/ws/p6bp230.json' with { type: 'json' };
+import p6m from '../../i18n/ws/p6mode.json' with { type: 'json' };
 import { bestEffort } from '../../util/safe.js';
 
 const row = (key, def, extra) => ({ key, def, text: pack.en[key], info: false, again: false, ...extra });

@@ -12,7 +12,7 @@ import { P6_BARS } from '../src/workspace/logic/p6Toolbars.js';
 import { bindAsk } from '../src/workspace/p6mode/ask.js';
 import { promptOf, answer } from '../src/workspace/p6bp/prompts.js';
 import { bus } from '../src/workspace/logic/viewBus.js';
-import p6m from '../src/i18n/ws/p6mode.js';
+import p6m from '../src/i18n/ws/p6mode.json' with { type: 'json' };
 
 // the ribbon prefs live in localStorage: a memory one for Node
 const LS = new Map();

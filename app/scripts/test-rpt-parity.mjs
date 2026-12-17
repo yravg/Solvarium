@@ -111,8 +111,8 @@ ok(/const TABS = \[[^\]]*'avail'[^\]]*'aggregate'/.test(w), 'F47 has the avail a
 ok(w.includes('RS.availabilityReport') && w.includes('RS.aggregateReport') && w.includes('RS.unitsRows'), 'the tabs are built on the pure functions');
 for (const id of ['f47-print-report', 'f47-print-pivot', 'f47-print-vrun', 'f47-print-units']) ok(w.includes(id), 'a Print button: ' + id);
 ok(w.includes("RF.build(RF.reportFromRows(") || w.includes('RF.build('), 'printing goes through the shared report writer (reportFormats.js)');
-const c10 = await import('../src/i18n/ws/c10.js');
-const rpt = await import('../src/i18n/ws/rpt.js');
+const c10 = await import('../src/i18n/ws/c10.json', { with: { type: 'json' } });
+const rpt = await import('../src/i18n/ws/rpt.json', { with: { type: 'json' } });
 const S = { en: { ...c10.default.en, ...rpt.default.en }, id: { ...c10.default.id, ...rpt.default.id } };
 const keys = [...new Set([...w.matchAll(/'(ws\.f47\.[a-z0-9_]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('_')))];
 eq(keys.filter(k => !(S.en[k] && S.id[k])), [], keys.length + ' literal F47 keys exist in EN and ID');

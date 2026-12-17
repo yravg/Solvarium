@@ -7,7 +7,7 @@ import { listWorkbookSheets } from '../../io/xlsxGantt.js';
 import { finishDayOf } from '../../util/finishDay.js';
 import { useAppRev, Sec, Btn, downloadBytes, signed } from './c08kit.jsx';
 import { addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/xlgvessel.js';
+import strings from '../../i18n/ws/xlgvessel.json' with { type: 'json' };
 addStrings(strings);
 
 export default function F154Window({ api }) {

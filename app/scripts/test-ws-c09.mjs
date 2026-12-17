@@ -337,7 +337,7 @@ await t('F60 saved versions: CODE_opt / CODE_exp / CODE_pes, binding, factor gen
 
 await t('c09 strings: same keys in en and id, every key the windows use exists', async () => {
   await import('../src/i18n/ws/register.js');
-  const { default: S } = await import('../src/i18n/ws/c09.js');
+  const { default: S } = await import('../src/i18n/ws/c09.json', { with: { type: 'json' } });
   const fs = await import('node:fs');
   const ke = Object.keys(S.en).sort(), ki = Object.keys(S.id).sort();
   eq(ke, ki, 'en and id carry the same keys (' + ke.length + ')');
@@ -473,7 +473,7 @@ await t('F63 buffer table: reserve and buffer versus optimistic per activity, ph
 });
 
 // ============================================================================================================ F66 UI parts that need no kernel change
-import c09 from '../src/i18n/ws/c09.js';
+import c09 from '../src/i18n/ws/c09.json' with { type: 'json' };
 await t('F66 setup: Defaults patch, per-field distribution kept (not applied), RCS text matches the payload', () => {
   const x = M.setupOf({ ...A20P, ext: { F66: { fieldDist: { volume: 'logn', bogus: 'tri', productivity: 'zzz' }, dist: 'pert', iterations: 500, seed: 9, events: [{ id: 'R1', acts: ['A1'], prob: 30, o: 1, ml: 2, p: 3, cost: 0 }] } } });
   eq(x.fieldDist, { volume: 'logn' }, 'only a known field with a known distribution is kept');

@@ -126,7 +126,7 @@ console.log('F160 Activity log');
 
 console.log('windows and strings');
 {
-  const S = (await import('../src/i18n/ws/xlgrep.js')).default;
+  const S = (await import('../src/i18n/ws/xlgrep.json', { with: { type: 'json' } })).default;
   eq(Object.keys(S.id), Object.keys(S.en), 'en and id carry the same keys');
   for (const f of ['F116', 'F159', 'F160']) {
     const w = src('workspace/windows/' + f + 'Window.jsx'), used = [...new Set([...w.matchAll(/'ws\.xlgrep\.(\w*[a-z0-9])'/g)].map(m => 'ws.xlgrep.' + m[1]))];

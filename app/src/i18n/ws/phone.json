@@ -1,0 +1,28 @@
+{
+  "en": {
+    "ws.phone.places": "Places",
+    "ws.phone.tab_home": "Home",
+    "ws.phone.tab_projects": "Projects",
+    "ws.phone.tab_gantt": "Gantt",
+    "ws.phone.tab_dash": "Dashboard",
+    "ws.phone.tab_agent": "Assist",
+    "ws.phone.menu_open": "Open menu: navigator, ribbon and status",
+    "ws.phone.menu_close": "Close menu",
+    "ws.phone.sheet_open": "Open the right panel",
+    "ws.phone.sheet_close": "Close panel",
+    "ws.phone.close": "Close"
+  },
+  "id": {
+    "ws.phone.places": "Tempat",
+    "ws.phone.tab_home": "Beranda",
+    "ws.phone.tab_projects": "Proyek",
+    "ws.phone.tab_gantt": "Gantt",
+    "ws.phone.tab_dash": "Dasbor",
+    "ws.phone.tab_agent": "Asisten",
+    "ws.phone.menu_open": "Buka menu: navigator, ribbon, dan status",
+    "ws.phone.menu_close": "Tutup menu",
+    "ws.phone.sheet_open": "Buka panel kanan",
+    "ws.phone.sheet_close": "Tutup panel",
+    "ws.phone.close": "Tutup"
+  }
+}

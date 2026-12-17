@@ -16,8 +16,8 @@ import { createClient, OFFLINE, htmlText, textHtml } from '../src/community/clie
 import { seedPosts, seedComments } from '../src/community/seed.js';
 import { setInstaller, installAttachment, attachmentSummary, setSandboxOpener, openSandbox } from '../src/community/install.js';
 import { communityServer } from './lib-community-server.mjs';
-import com from '../src/i18n/ws/com.js';
-import comshell from '../src/i18n/ws/comshell.js';
+import com from '../src/i18n/ws/com.json' with { type: 'json' };
+import comshell from '../src/i18n/ws/comshell.json' with { type: 'json' };
 import { readFileSync } from 'node:fs';
 
 let pass = 0, fail = 0;

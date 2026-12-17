@@ -12,7 +12,7 @@ import { toPptx, PPTX_MIME } from '../../io/pptxWrite.js';
 import { logExport } from '../../util/download.js';
 import { reportFailure } from '../../util/safe.js';
 import { addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/drafts.js';
+import strings from '../../i18n/ws/drafts.json' with { type: 'json' };
 addStrings(strings);
 
 const MUTED = { fontSize: 11, color: 'var(--muted)' };

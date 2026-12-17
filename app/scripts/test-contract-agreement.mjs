@@ -5,7 +5,7 @@ import { INDUSTRY_PACKS, CONTRACTS } from '../src/agent/industry/index.js';
 import { formFor } from '../src/analysis/contract/forms.js';
 import { readFileSync } from 'fs';
 import { ldSheetRows } from '../src/analysis/contract/sheet.js';
-import S from '../src/i18n/ws/contractAgreement.js';
+import S from '../src/i18n/ws/contractAgreement.json' with { type: 'json' };
 
 let fail = 0;
 const eq = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) fail++; console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${ok ? '' : ` got ${JSON.stringify(got)} want ${JSON.stringify(want)}`}`); };

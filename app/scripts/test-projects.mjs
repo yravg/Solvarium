@@ -319,7 +319,7 @@ console.log('parent proposal on import (US-EN01): activity-ID overlap, two conse
   ok(/\{demo \|\| cur \? <span className="cap" data-testid="fx-path-caption">/.test(src('Windows.jsx')), 'Windows: the longest-path caption needs a real window, so the demo "rev 06 -> rev 07" never shows on a real project');
   const dash = fs.readFileSync('src/state/dashboard.js', 'utf8');
   ok(dash.includes("saveOpen: () => this.projSaveOpen(), importNext: () => this.projImportNextClick()") && dash.includes("tr('ws.wfver.not_saved', { name: c.name })"), 'ctx.store carries saveOpen / importNext; an unsaved schedule is named "<file> (not saved)", never "—"');
-  const ws = (await import('../src/i18n/ws/wfver.js')).default;
+  const ws = (await import('../src/i18n/ws/wfver.json', { with: { type: 'json' } })).default;
   ok(Object.keys(ws.en).length === Object.keys(ws.id).length && Object.keys(ws.en).every(k => /^ws\.wfver\.[a-z_]+$/.test(k) && ws.id[k]), 'every ws.wfver string exists in English and Indonesian (' + Object.keys(ws.en).length + ')');
 }
 

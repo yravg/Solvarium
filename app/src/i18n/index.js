@@ -22,8 +22,8 @@ export const STORAGE_KEY = 'schedmate_locale';
 export const TABLES = { en };
 export const LOADERS = {
   id: () => import('./id.js'),
-  'zh-CN': () => import('./zh-CN.js'), ja: () => import('./ja.js'), hi: () => import('./hi.js'), es: () => import('./es.js'), ar: () => import('./ar.js'),
-  fr: () => import('./fr.js'), bn: () => import('./bn.js'), pt: () => import('./pt.js'), ru: () => import('./ru.js'), ur: () => import('./ur.js'),
+  'zh-CN': () => import('./zh-CN.json', { with: { type: 'json' } }), ja: () => import('./ja.json', { with: { type: 'json' } }), hi: () => import('./hi.json', { with: { type: 'json' } }), es: () => import('./es.json', { with: { type: 'json' } }), ar: () => import('./ar.json', { with: { type: 'json' } }),
+  fr: () => import('./fr.json', { with: { type: 'json' } }), bn: () => import('./bn.json', { with: { type: 'json' } }), pt: () => import('./pt.json', { with: { type: 'json' } }), ru: () => import('./ru.json', { with: { type: 'json' } }), ur: () => import('./ur.json', { with: { type: 'json' } }),
 };
 const failed = {};
 

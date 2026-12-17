@@ -12,7 +12,7 @@ import { scheduleActions } from '../src/state/schedule.js';
 import { spiderActExpenses, spiderEvaPanel, spiderContractValue } from '../src/analysis/gantt/spiderPanes.js';
 import en from '../src/i18n/en.js';
 import id from '../src/i18n/id.js';
-import c02 from '../src/i18n/ws/c02.js';
+import c02 from '../src/i18n/ws/c02.json' with { type: 'json' };
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

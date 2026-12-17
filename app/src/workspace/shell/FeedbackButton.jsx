@@ -1,7 +1,7 @@
 import React from 'react'; // F204 Feedback button (the Solvarium port of Clausarium F307): a note about the screen, with up to 5 pinned elements. Pinning is our own small picker (no dependency): the hovered element gets an outline, a click pins it, Esc cancels. The note goes to POST /api/feedback; with no server (single file, dev server, offline) it is saved on this device for the local owner, who reads it in F204. Pure part: logic/feedbackCapture.js. Mounted in the status bar by the shell.
 import { createPortal } from 'react-dom';
 import { tr, addStrings, getLocale } from '../../i18n/index.js';
-import strings from '../../i18n/ws/feedback.js';
+import strings from '../../i18n/ws/feedback.json' with { type: 'json' };
 import { APP_VERSION } from '../../version.js';
 import { savedOrg, readAccount, pickOrg } from '../../projects/account.js';
 import {

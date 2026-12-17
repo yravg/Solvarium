@@ -12,7 +12,7 @@ import { generateStrategies, enumerateStrategySpace, strategyTable } from '../sr
 import { resolveGenerativeIntent } from '../src/agent/agent.js';
 import { BROAD_CASES, scoreBroad } from '../src/agent/evalset.broad.js';
 import { WANTS_GENERATIVE } from '../src/workspace/logic/generativeGate.js';
-import pls from '../src/i18n/ws/pls.js';
+import pls from '../src/i18n/ws/pls.json' with { type: 'json' };
 import { buildMethodsDemo } from './fixture-methods.mjs';
 import { loadKit } from './agent-harness.mjs';
 

@@ -9,7 +9,7 @@ import * as P from '../src/workspace/logic/homePane.js';
 import { matchShellKey } from '../src/workspace/logic/shell.js';
 import { loadFeatures } from './lib-workspace.mjs';
 import { CATEGORY_IDS } from '../src/workspace/registry.js';
-import hub from '../src/i18n/ws/hub.js';
+import hub from '../src/i18n/ws/hub.json' with { type: 'json' };
 
 let fails = 0;
 const ok = (c, m) => { if (!c) fails++; console.log((c ? 'PASS  ' : 'FAIL  ') + m); };

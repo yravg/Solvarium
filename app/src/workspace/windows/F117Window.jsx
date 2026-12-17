@@ -10,7 +10,7 @@ import { engineApi } from '../../engine/engineApi.js';
 import { tracksInput, projector, chainX } from '../logic/xlgMap.js';
 import { useAppRev, Sec, Kpi } from './c04kit.jsx';
 import { addStrings } from '../../i18n/index.js';
-import xlgvessel from '../../i18n/ws/xlgvessel.js';
+import xlgvessel from '../../i18n/ws/xlgvessel.json' with { type: 'json' };
 addStrings(xlgvessel);
 
 const MW = 520, MH = 380, CW = 520, ROW = 6, NONE = [];

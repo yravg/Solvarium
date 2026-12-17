@@ -19,13 +19,20 @@ const ALLOWED = /\b(?:import(?:s|ed|ing)?|export(?:s|ed|ing)?|files?|formats?|xe
 const BS = String.fromCharCode(92);
 const SKIP_DIR = new Set(['engine', 'node_modules']);
 
-function* walk(d) {
+function* walk(d, inI18n = false) {
   for (const n of readdirSync(d)) {
     if (SKIP_DIR.has(n)) continue;
     const p = join(d, n), s = statSync(p);
-    if (s.isDirectory()) yield* walk(p);
-    else if (/\.(jsx?|mjs)$/.test(n) && !/\.(test|spec)\./.test(n)) yield p;
+    if (s.isDirectory()) yield* walk(p, inI18n || n === 'i18n');
+    else if ((/\.(jsx?|mjs)$/.test(n) || (inI18n && n.endsWith('.json'))) && !/\.(test|spec)\./.test(n)) yield p;
   }
+}
+
+function jsonStrings(val, out = []) {
+  if (typeof val === 'string') out.push(val);
+  else if (Array.isArray(val)) for (const x of val) jsonStrings(x, out);
+  else if (val && typeof val === 'object') for (const x of Object.values(val)) jsonStrings(x, out);
+  return out;
 }
 
 // Comment-free string literals + JSX text. shortcut: a regex-vs-division guess, not a parser; a wrong guess only adds noise, caught by the baseline.
@@ -57,7 +64,8 @@ export function scan() {
   const hits = []; // {key, product, flagged}
   for (const f of walk(join(app, 'src'))) {
     const rel = relative(app, f).split(BS).join('/');
-    for (const s0 of literals(readFileSync(f, 'utf8'), f.endsWith('x'))) {
+    const strs = f.endsWith('.json') ? jsonStrings(JSON.parse(readFileSync(f, 'utf8'))) : literals(readFileSync(f, 'utf8'), f.endsWith('x'));
+    for (const s0 of strs) {
       const s = s0.replace(/\s+/g, ' ').trim();
       if (s.length < 4 || !/ /.test(s)) continue; // single tokens are identifiers / keys, not prose
       for (const [product, re] of Object.entries(PRODUCTS)) {

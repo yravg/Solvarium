@@ -5,7 +5,7 @@ import { buildConstruction, solveCPM } from '../src/engine/engine.js';
 import { runHealth } from '../src/agent/dcma.js';
 import * as E from '../src/engine/engine.js';
 import { simulate } from '../src/analysis/risk/mc.js';
-import strings from '../src/i18n/ws/pipeline.js';
+import strings from '../src/i18n/ws/pipeline.json' with { type: 'json' };
 import { readFileSync } from 'node:fs';
 
 let failed = 0;

@@ -7,7 +7,7 @@ import { cdRegister } from '../../analysis/xlg/cdRegister.js';
 import { pDates, ldExposure, disputeReadings, eotTracker, paymentShifts } from '../../analysis/xlg/cdRisk.js';
 import { demoSamples } from '../../analysis/xlg/contractDemo.js';
 import { addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/xlgcd.js';
+import strings from '../../i18n/ws/xlgcd.json' with { type: 'json' };
 import { contractOf, withOpenSchedule, driverOf, dmy, usdM } from '../logic/xlgContract.js';
 import { useAppRev, Sec, Kpi, Chip, signed } from './c08kit.jsx';
 import { useHostScroll } from '../logic/hostView.js';

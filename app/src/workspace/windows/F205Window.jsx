@@ -2,7 +2,7 @@ import React from 'react'; // F205 People & Access: the shared panel of yravg-ex
 import { makePeopleAccessPanel } from '@yravg/extensions/ui/people-access';
 import '@yravg/extensions/ui/access-feedback.css';
 import { addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/people.js';
+import strings from '../../i18n/ws/people.json' with { type: 'json' };
 import { readAccount, pickOrg, savedOrg } from '../../projects/account.js';
 import { solvariumAdapter } from '../logic/sharedAccessAdapter.js';
 import './shared-access.css';

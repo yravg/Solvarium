@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { tr, addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/p6bp5.js';
+import strings from '../../i18n/ws/p6bp5.json' with { type: 'json' };
 import { selectedIds } from '../shell/adapter.js';
 import { panelLocked } from './generalStatus.js';
 import { CM_COLS, TASK_COLS } from './w5.js';

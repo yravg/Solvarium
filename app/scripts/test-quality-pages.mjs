@@ -102,7 +102,7 @@ console.log('— CH23 solvers (CHS-420..431) —');
 {
   ok(Q.SOLVERS.map(s => s.id).join() === 'cpm,level,opt,spider,gen', 'five solvers');
   ok(Q.ALGORITHMS.map(a => a.id).join() === 'sa,gadj', 'algorithms: SA and GA·DJ only');
-  const src = fs.readFileSync(new URL('../src/analysis/quality/pages.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../src/i18n/ws/quality.js', import.meta.url), 'utf8');
+  const src = fs.readFileSync(new URL('../src/analysis/quality/pages.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../src/i18n/ws/quality.json', import.meta.url), 'utf8');
   ok(!/NSGA|DFPA/i.test(src), 'no NSGA-II or DFPA anywhere in the page logic or its strings');
   ok(Q.solverTools('opt').map(t => t.id + ':' + t.tier).join() === 'q:optimize:T2,q:optimize_n:T2' && Q.solverTools('cpm').map(t => t.tier).join() === 'T0,T1', 'tools with their tier from tiers.js');
   ok(Q.autoIters(30) === 20000 && Q.autoIters(61) === 88000 && Q.autoIters(61, 'deep') === 200000 && Q.autoIters(30, 'quick') === 5000, 'auto iterations: 20,000 / 88,000, effort, clamp 200,000');

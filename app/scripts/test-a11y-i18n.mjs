@@ -5,7 +5,7 @@ import { gridAction, activeRowKey, parentRow } from '../src/workspace/logic/grid
 import { wrapIndex } from '../src/util/modalFocus.js';
 import { TABLES, loadTable } from '../src/i18n/index.js';
 await loadTable('id'); // the Indonesian table loads on demand (bundle plan step 2)
-import a11y from '../src/i18n/ws/a11y.js';
+import a11y from '../src/i18n/ws/a11y.json' with { type: 'json' };
 import { CMD_LABELS } from '../src/workspace/logic/commandLabels.js';
 
 let pass = 0, fail = 0;

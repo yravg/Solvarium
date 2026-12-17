@@ -9,7 +9,7 @@ import * as SH from './logic/shell.js';
 import { tr, addStrings } from '../i18n/index.js';
 import * as HP from './logic/homePane.js';
 import { tabKindBadge, clampSplitWidth } from './logic/homeWorkTabs.js';
-import hubStrings from '../i18n/ws/hub.js';
+import hubStrings from '../i18n/ws/hub.json' with { type: 'json' };
 import LazyWindow from './LazyWindow.jsx';
 import { isFocusTab } from './logic/focusTabs.js';
 import { Icon } from './icons.jsx';

@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-16",
+  "generated": "2026-12-17",
   "source": {
     "note": "Built from app/src/workspace/logic/{headerNav,menuBar,ribbon,panels,rail,dock,themes}.js, registry, features.json, surface.json, and feature descriptor hotkeys. Live screenshots belong in docs/reference/solvarium-latest/.",
     "modules": [
@@ -52,7 +52,8 @@
           "drag",
           "valid",
           "risk",
-          "planlab"
+          "planlab",
+          "benchmark"
         ]
       },
       {
@@ -124,7 +125,8 @@
           "drag",
           "valid",
           "risk",
-          "planlab"
+          "planlab",
+          "benchmark"
         ]
       },
       {
@@ -190,6 +192,7 @@
       "timecost",
       "reports",
       "planlab",
+      "benchmark",
       "addins",
       "community",
       "teamchat"
@@ -273,6 +276,11 @@
       },
       {
         "tab": "planlab",
+        "group": "analyse",
+        "direct": false
+      },
+      {
+        "tab": "benchmark",
         "group": "analyse",
         "direct": false
       },
@@ -3270,7 +3278,8 @@
           "drag",
           "valid",
           "risk",
-          "planlab"
+          "planlab",
+          "benchmark"
         ],
         "clusters": [
           {
@@ -7676,6 +7685,25 @@
                 "act": null,
                 "testid": "hdr-item-planlab",
                 "icon": "flag",
+                "disabled": false,
+                "locked": null,
+                "reason": null,
+                "on": false,
+                "sep": false,
+                "badge": null,
+                "note": null,
+                "hd": null,
+                "special": null,
+                "pressed": false
+              },
+              {
+                "key": "tab:benchmark",
+                "label": "benchmark",
+                "tip": "benchmark · ws.hdr.h_benchmark (G X)",
+                "hint": null,
+                "act": null,
+                "testid": "hdr-item-benchmark",
+                "icon": "bars",
                 "disabled": false,
                 "locked": null,
                 "reason": null,
@@ -38550,6 +38578,7 @@
           "forensics": "F",
           "reports": "P",
           "planlab": "B",
+          "benchmark": "X",
           "sim": "I",
           "how": "H",
           "drag": "L",
@@ -39684,7 +39713,7 @@
         "app/src/views/settings/setupPages.jsx",
         "app/src/views/settings/UpdatesPage.jsx",
         "app/src/views/settings/UpdatePopup.jsx",
-        "app/src/i18n/ws/settings.js",
+        "app/src/i18n/ws/settings.json",
         "docs/requirements/chat-shell.settings-rows.md"
       ],
       "route": {
@@ -39901,7 +39930,7 @@
           "Page set and ROWS are Solvarium product (scheduling, Spider, DCMA, credits, …)",
           "Accounts page stays mounted so typed keys survive nav/search",
           "Legacy #tab=models + Models-tab testids for agents/accounts/orch/bench/solvers",
-          "i18n via app/src/i18n/ws/settings.js"
+          "i18n via app/src/i18n/ws/settings.json"
         ],
         "agentRule": "Clone Settings shell from ux.settings (Orca IA + behaviours). Domain pages/rows are product-specific; do not paste Orca source — follow NOTICE-ai-capabilities.md."
       },
@@ -40129,6 +40158,7 @@
         "timecost",
         "reports",
         "planlab",
+        "benchmark",
         "addins",
         "community",
         "teamchat"
@@ -40171,7 +40201,8 @@
             "drag",
             "valid",
             "risk",
-            "planlab"
+            "planlab",
+            "benchmark"
           ]
         },
         {
@@ -40290,6 +40321,11 @@
           "direct": false
         },
         {
+          "tab": "benchmark",
+          "group": "analyse",
+          "direct": false
+        },
+        {
           "tab": "addins",
           "group": "addins",
           "direct": true
@@ -40338,6 +40374,7 @@
         "forensics": "F",
         "reports": "P",
         "planlab": "B",
+        "benchmark": "X",
         "sim": "I",
         "how": "H",
         "drag": "L",

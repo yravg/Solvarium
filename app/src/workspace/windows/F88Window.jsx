@@ -2,7 +2,7 @@
 // Panes: close / reopen the left pane (grid + Gantt), and the right pane. Logic: workspace/logic/rightViews.js.
 import React from 'react';
 import { addStrings } from '../../i18n/index.js';
-import S from '../../i18n/ws/pl9.js';
+import S from '../../i18n/ws/pl9.json' with { type: 'json' };
 import * as R from '../logic/rightViews.js';
 addStrings(S);
 
