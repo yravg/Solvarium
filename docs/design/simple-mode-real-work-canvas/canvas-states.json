@@ -1,7 +1,7 @@
 [
   {
     "board": "SMW-01-project-lifecycle.dc.html",
-    "hash": "40df1bd215f03190",
+    "hash": "99012e99000ec239",
     "screen": "S01",
     "features": [
       "SMW01",
@@ -191,7 +191,7 @@
   },
   {
     "board": "SMW-02-simple-gantt.dc.html",
-    "hash": "9fadd7b498bfb577",
+    "hash": "1c1cd43f99adc12f",
     "screen": "S02",
     "features": [
       "SMW07",
@@ -373,7 +373,7 @@
   },
   {
     "board": "SMW-03-resources-levelled.dc.html",
-    "hash": "a86328ef45cb35a1",
+    "hash": "33181eef685d7882",
     "screen": "S03",
     "features": [
       "SMW13",
@@ -467,7 +467,7 @@
   },
   {
     "board": "SMW-04-reports-export.dc.html",
-    "hash": "b6cf32e8f6da08d2",
+    "hash": "09f2f0fe6fb890ff",
     "screen": "S04",
     "features": [
       "SMW19",
@@ -585,7 +585,7 @@
   },
   {
     "board": "SMW-05-live-tabs.dc.html",
-    "hash": "9df4ef7321727061",
+    "hash": "223931ec58f8d625",
     "screen": "S05",
     "features": [
       "SMW25",
@@ -699,7 +699,7 @@
   },
   {
     "board": "SMW-06-skedy-playbooks.dc.html",
-    "hash": "f12d3a775490f815",
+    "hash": "bb4eb107b7789875",
     "screen": "S06",
     "features": [
       "SMW31",
@@ -791,6 +791,382 @@
       {
         "does": "Expand Skedy chat pane",
         "feature": "SMW34"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "SMW-07-home-blueprints.dc.html",
+    "hash": "a4692673830e2294",
+    "screen": "S07",
+    "features": [
+      "SMW37",
+      "SMW38",
+      "SMW39",
+      "SMW40",
+      "SMW41",
+      "SMW42",
+      "SMW43"
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Open Simple Mode on ce4d25cad",
+        "data": "before-smw07-home.png"
+      },
+      {
+        "state": "after",
+        "entry": "Click Home tab in Simple Mode",
+        "data": "sample-real-work.js -> blueprints + workflows"
+      },
+      {
+        "state": "wizard",
+        "entry": "Home -> click Plan from Scratch",
+        "data": "sample-real-work.js -> blueprints[1]"
+      },
+      {
+        "state": "menu",
+        "entry": "Top bar -> click Workflows ▾",
+        "data": "sample-real-work.js -> workflows"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Open Simple Mode Real-Work Home and workflow launcher",
+        "feature": "SMW37"
+      },
+      {
+        "does": "Open compact Workflows quick-jump menu from any Simple tab",
+        "feature": "SMW43"
+      },
+      {
+        "does": "Restore a persisted project snapshot after browser reload",
+        "feature": "SMW42"
+      },
+      {
+        "does": "Launch Plan and Baseline from Scratch wizard",
+        "feature": "SMW39"
+      },
+      {
+        "does": "Start guided workflow Plan & Baseline from Scratch",
+        "feature": "SMW37"
+      },
+      {
+        "does": "Start guided workflow Weekly Site Progress & Look-Ahead",
+        "feature": "SMW37"
+      },
+      {
+        "does": "Start guided workflow Fix Late Finish (What-If Recovery)",
+        "feature": "SMW37"
+      },
+      {
+        "does": "Start guided workflow Check Crew & Crane Overload",
+        "feature": "SMW37"
+      },
+      {
+        "does": "Start guided workflow Change Order / Delay Impact (TIA)",
+        "feature": "SMW37"
+      },
+      {
+        "does": "Start guided workflow Boss / Client 1-Page Status Pack",
+        "feature": "SMW37"
+      },
+      {
+        "does": "Load clean-room starter blueprint North Star Offshore EPCI & T&I into Simple Mode",
+        "feature": "SMW38"
+      },
+      {
+        "does": "Load clean-room starter blueprint MeuPredio Commercial Fit-Out & MEP Handover into Simple Mode",
+        "feature": "SMW38"
+      },
+      {
+        "does": "Load clean-room starter blueprint Alumina Refinery 21-Day Plant Turnaround into Simple Mode",
+        "feature": "SMW38"
+      },
+      {
+        "does": "Load clean-room starter blueprint Apex ERP Enterprise Go-Live & Cutover into Simple Mode",
+        "feature": "SMW38"
+      },
+      {
+        "does": "Assign 6-day site calendar to MEP Rough-In phase",
+        "feature": "SMW40"
+      },
+      {
+        "does": "Verify critical path via Rust CPM and lock Baseline BL1",
+        "feature": "SMW41"
+      },
+      {
+        "does": "Restore persisted snapshot payload after reload",
+        "feature": "SMW42"
+      },
+      {
+        "does": "Jump directly to Plan & Baseline from Scratch from top bar",
+        "feature": "SMW43"
+      },
+      {
+        "does": "Jump directly to Weekly Site Progress & Look-Ahead from top bar",
+        "feature": "SMW43"
+      },
+      {
+        "does": "Jump directly to Fix Late Finish (What-If Recovery) from top bar",
+        "feature": "SMW43"
+      },
+      {
+        "does": "Jump directly to Check Crew & Crane Overload from top bar",
+        "feature": "SMW43"
+      },
+      {
+        "does": "Jump directly to Change Order / Delay Impact (TIA) from top bar",
+        "feature": "SMW43"
+      },
+      {
+        "does": "Jump directly to Boss / Client 1-Page Status Pack from top bar",
+        "feature": "SMW43"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "SMW-08-weekly-progress-lookahead.dc.html",
+    "hash": "25e5e762e94b312f",
+    "screen": "S08",
+    "features": [
+      "SMW44",
+      "SMW45",
+      "SMW46",
+      "SMW47",
+      "SMW48",
+      "SMW49",
+      "SMW50"
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Open Simple Gantt on ce4d25cad",
+        "data": "before-smw08-progress.png"
+      },
+      {
+        "state": "after",
+        "entry": "Home -> Weekly Site Progress Update",
+        "data": "sample-real-work.js -> progressPeriod"
+      },
+      {
+        "state": "lookahead",
+        "entry": "Progress Update -> Field Look-Ahead panel",
+        "data": "sample-real-work.js -> progressPeriod.lookahead3w"
+      },
+      {
+        "state": "outofseq",
+        "entry": "Log progress on A2020 before A2010 finishes",
+        "data": "sample-real-work.js -> progressPeriod.rows"
+      }
+    ],
+    "controls": [
+      {
+        "does": "View Weekly Site Progress Update tab",
+        "feature": "SMW44"
+      },
+      {
+        "does": "Open Weekly Progress Update in Full Mode as permanent window F218",
+        "feature": "SMW50"
+      },
+      {
+        "does": "Advance Data Date by 7 days to next Friday",
+        "feature": "SMW44"
+      },
+      {
+        "does": "Mark un-flagged active tasks as on-track to the new Data Date",
+        "feature": "SMW46"
+      },
+      {
+        "does": "Run Rust CPM and highlight slipped critical tasks vs Baseline",
+        "feature": "SMW47"
+      },
+      {
+        "does": "Open slipped critical driver in What-If Recovery Lab",
+        "feature": "SMW47"
+      },
+      {
+        "does": "Filter Field Look-Ahead to 2 weeks",
+        "feature": "SMW48"
+      },
+      {
+        "does": "Filter Field Look-Ahead to 3 weeks",
+        "feature": "SMW48"
+      },
+      {
+        "does": "Filter Field Look-Ahead to 6 weeks",
+        "feature": "SMW48"
+      },
+      {
+        "does": "Group Field Look-Ahead by Crew or Phase",
+        "feature": "SMW48"
+      },
+      {
+        "does": "Copy 3-Week Look-Ahead as TSV for Excel with plain-HTTP fallback",
+        "feature": "SMW49"
+      },
+      {
+        "does": "Download 3-Week Field Look-Ahead Excel workbook",
+        "feature": "SMW49"
+      },
+      {
+        "does": "Inspect out-of-sequence predecessor in Simple Gantt",
+        "feature": "SMW46"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "SMW-09-whatif-recovery-tia.dc.html",
+    "hash": "69c02fd9ca92a953",
+    "screen": "S09",
+    "features": [
+      "SMW51",
+      "SMW52",
+      "SMW53",
+      "SMW54",
+      "SMW55",
+      "SMW56",
+      "SMW57"
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Click What-If Delay / TIA in Skedy on ce4d25cad",
+        "data": "before-smw09-whatif.png"
+      },
+      {
+        "state": "after",
+        "entry": "Home -> Fix Late Finish (What-If Recovery)",
+        "data": "sample-real-work.js -> whatIfRecovery"
+      },
+      {
+        "state": "tia",
+        "entry": "F219 -> click Delay Impact (TIA) tab",
+        "data": "sample-real-work.js -> simpleTia"
+      },
+      {
+        "state": "empty",
+        "entry": "Open Recovery Lab on an on-track blueprint (erp-golive)",
+        "data": "sample-real-work.js -> blueprints[3]"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Switch to Recovery and What-If Sandbox mode",
+        "feature": "SMW51"
+      },
+      {
+        "does": "Switch to Change Order Delay Impact TIA mode",
+        "feature": "SMW54"
+      },
+      {
+        "does": "Open What-If Recovery and TIA in Full Mode as permanent window F219",
+        "feature": "SMW57"
+      },
+      {
+        "does": "Toggle recovery lever Crash Duration (-5d via overtime shift) in Rust CPM sandbox",
+        "feature": "SMW52"
+      },
+      {
+        "does": "Toggle recovery lever Fast-Track Overlap (A2020 SS+6d on A2010) in Rust CPM sandbox",
+        "feature": "SMW52"
+      },
+      {
+        "does": "Toggle recovery lever Switch Calendar (wd5 to 6-Day Site Week) in Rust CPM sandbox",
+        "feature": "SMW52"
+      },
+      {
+        "does": "Toggle recovery lever Resolve Welding Crew Bottleneck (WASM) in Rust CPM sandbox",
+        "feature": "SMW52"
+      },
+      {
+        "does": "Discard sandboxed recovery scenario with zero changes",
+        "feature": "SMW53"
+      },
+      {
+        "does": "Apply recovery levers to live schedule with undo snapshot",
+        "feature": "SMW53"
+      },
+      {
+        "does": "Export 1-page Change Order Delay Impact Summary HTML or PDF",
+        "feature": "SMW56"
+      },
+      {
+        "does": "Keep delay event in live schedule with undo snapshot",
+        "feature": "SMW56"
+      },
+      {
+        "does": "Start a new Change Order Delay Impact check",
+        "feature": "SMW54"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "SMW-10-crew-mitigation-status-pack.dc.html",
+    "hash": "fce57b348c3f7a3a",
+    "screen": "S10",
+    "features": [
+      "SMW58",
+      "SMW59",
+      "SMW60",
+      "SMW61",
+      "SMW62",
+      "SMW63",
+      "SMW64"
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Open Reports tab in Simple Mode on ce4d25cad",
+        "data": "before-smw10-status.png"
+      },
+      {
+        "state": "after",
+        "entry": "Home -> Boss / Client 1-Page Status Pack",
+        "data": "sample-real-work.js -> statusPack"
+      },
+      {
+        "state": "crew",
+        "entry": "Home -> Check Crew & Crane Overload",
+        "data": "sample-real-work.js -> crewMitigation"
+      },
+      {
+        "state": "bridge",
+        "entry": "Status Pack -> click Ask Skedy (F217)",
+        "data": "sample-real-work.js -> statusPack"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Copy 1-page Status Summary for Email or Excel with plain-HTTP fallback",
+        "feature": "SMW63"
+      },
+      {
+        "does": "Print or save 1-page Boss and Client Status Pack as PDF",
+        "feature": "SMW63"
+      },
+      {
+        "does": "Open F217 Schedule Chat and F206 Playbooks pre-seeded with Simple Mode context",
+        "feature": "SMW64"
+      },
+      {
+        "does": "Apply crew capacity increase to resolve overload with zero finish slip",
+        "feature": "SMW60"
+      },
+      {
+        "does": "Preview WASM leveled schedule in Now vs Levelled diff",
+        "feature": "SMW60"
+      },
+      {
+        "does": "Launch F217 Schedule Chat with current Simple Mode summary",
+        "feature": "SMW64"
+      },
+      {
+        "does": "Open F206 Skills Playbooks library",
+        "feature": "SMW64"
       }
     ],
     "later": []

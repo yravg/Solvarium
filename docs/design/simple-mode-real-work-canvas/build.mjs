@@ -6,9 +6,10 @@ import path from 'node:path';
 import { BOARD_CSS, renderBoard, esc } from './kit.mjs';
 import { BOARDS_P1 } from './boards-p1.mjs';
 import { BOARDS_P2 } from './boards-p2.mjs';
+import { BOARDS_P3 } from './boards-p3.mjs';
 import { SAMPLE_EPCI } from './sample-epci-ti.js';
 
-const BOARDS = [...BOARDS_P1, ...BOARDS_P2];
+const BOARDS = [...BOARDS_P1, ...BOARDS_P2, ...BOARDS_P3];
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(HERE, 'project');
 mkdirSync(OUT, { recursive: true });
@@ -16,7 +17,7 @@ mkdirSync(OUT, { recursive: true });
 const heightsPath = path.join(HERE, 'heights.json');
 const heights = existsSync(heightsPath) ? JSON.parse(readFileSync(heightsPath, 'utf8')) : {};
 
-// Assert 100% coverage of all 36 PRD feature IDs (SMW01..SMW36 -> SMW-01..SMW-36)
+// Assert 100% coverage of all 64 PRD/Spec feature IDs (SMW01..SMW64 -> SMW-01..SMW-64)
 const seen = new Map();
 for (const b of BOARDS) {
   for (const st of b.stories) {
@@ -27,7 +28,7 @@ for (const b of BOARDS) {
   }
 }
 const missingIds = [];
-for (let i = 1; i <= 36; i++) {
+for (let i = 1; i <= 64; i++) {
   const id = `SMW${String(i).padStart(2, '0')}`;
   if (!seen.has(id)) missingIds.push(id);
 }
@@ -66,12 +67,12 @@ const mainHtml = `<!doctype html>
   <div class="hd">
     <div class="ey"><span class="tier w1">SPEKIN STAGE 3</span><span>SOLVARIUM SIMPLE MODE · REAL SCHEDULING WORKBENCH · /SPEC-TO-CANVAS</span></div>
     <h1 class="ttl">Simple Mode Real Scheduling Workbench — Design Canvas</h1>
-    <div class="ext"><b>Sample Project:</b> ${esc(SAMPLE_EPCI.name)} (${esc(SAMPLE_EPCI.code)}, Data Date ${esc(SAMPLE_EPCI.dataDateDisplay)}, zero real client names) &#160;·&#160; <b>PRD:</b> docs/requirements/simple-mode-real-work.prd.md (SMW-01..SMW-36) &#160;·&#160; <b>Feature Index:</b> <a href="Index.dc.html">Index.dc.html</a></div>
+    <div class="ext"><b>Sample Project:</b> ${esc(SAMPLE_EPCI.name)} (${esc(SAMPLE_EPCI.code)}, Data Date ${esc(SAMPLE_EPCI.dataDateDisplay)}, clean-room) &#160;·&#160; <b>Spec:</b> docs/specs/simple-mode-real-work.md (SMW01..SMW64) &#160;·&#160; <b>Feature Index:</b> <a href="Index.dc.html">Index.dc.html</a></div>
   </div>
 
   <div class="cover-grid">
     <div class="kpi"><span>Feature Boards</span><b>${BOARDS.length} boards</b><small>${totalStates} buildable states (Before + After)</small></div>
-    <div class="kpi"><span>PRD Requirements</span><b>${allStories.length} rows</b><small>SMW-01 .. SMW-36 (100% mapped)</small></div>
+    <div class="kpi"><span>Requirements</span><b>${allStories.length} rows</b><small>SMW-01 .. SMW-64 (100% mapped)</small></div>
     <div class="kpi"><span>Partial Today</span><b>${partialCount} partial</b><small>Upgraded cleanly in place</small></div>
     <div class="kpi"><span>Net-New Work</span><b>${newCount} new</b><small>${builtCount} built · ${newCount + partialCount} total tickets</small></div>
   </div>
@@ -121,7 +122,7 @@ const indexHtml = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Index · SMW-01..SMW-36 Feature Matrix</title>
+<title>Index · SMW-01..SMW-64 Feature Matrix</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -132,8 +133,8 @@ const indexHtml = `<!doctype html>
 </helmet>
 <div class="board" data-screen="INDEX">
   <div class="hd">
-    <div class="ey"><span class="tier w1">FEATURE INDEX</span><span>1:1 MAPPING · PRD SMW-01..SMW-36 ↔ CANVAS SMW01..SMW36</span></div>
-    <h1 class="ttl">Simple Mode Real Scheduling Workbench — 36-Feature Matrix</h1>
+    <div class="ey"><span class="tier w1">FEATURE INDEX</span><span>1:1 MAPPING · SPEC SMW-01..SMW-64 ↔ CANVAS SMW01..SMW64</span></div>
+    <h1 class="ttl">Simple Mode Deep Real-Work Use Cases — 64-Feature Matrix</h1>
     <div class="ext"><a href="Main.dc.html">← Back to Main Cover</a> &#160;·&#160; <b>Total:</b> ${sortedStories.length} features across ${BOARDS.length} boards (${totalStates} states)</div>
   </div>
   <table class="idx-tbl">
@@ -164,7 +165,7 @@ const boardsObj = {};
 const order = ['Main.dc.html', 'Index.dc.html', ...BOARDS.map((b) => b.file)];
 let y = 0;
 boardsObj['Main.dc.html'] = { x: 0, y, w: 1640, h: mainH, title: 'Main · Simple Mode Real Work Cover' };
-boardsObj['Index.dc.html'] = { x: 1720, y, w: 1640, h: indexH, title: 'Index · SMW-01..SMW-36 Matrix' };
+boardsObj['Index.dc.html'] = { x: 1720, y, w: 1640, h: indexH, title: 'Index · SMW-01..SMW-64 Matrix' };
 y += Math.max(mainH, indexH) + 180;
 BOARDS.forEach((b, idx) => {
   const col = idx % 3;
@@ -175,14 +176,14 @@ BOARDS.forEach((b, idx) => {
 
 const canvasJson = {
   version: 3,
-  title: 'Solvarium Simple Mode — Real Scheduling Workbench (SMW-01..SMW-36)',
+  title: 'Solvarium Simple Mode — Deep Real-Work Use Cases (SMW-01..SMW-64)',
   launch: { view: 'canvas' },
   pages: [{ id: 'main', name: 'Simple Mode Real Work', boards: order }],
   boards: boardsObj,
   order,
   notes: {
-    n_cover: { x: 0, y: -120, text: 'Simple Mode Real Scheduling Workbench — Cover & Feature Index', kind: 'title1', maxW: 1600 },
-    n_boards: { x: 0, y: y - 120, text: '6 Capability Pillar Boards (SMW-01..SMW-06 · 36 Requirements · 24 Buildable States)', kind: 'title1', maxW: 1600 },
+    n_cover: { x: 0, y: -120, text: 'Simple Mode Deep Real-Work Use Cases — Cover & Feature Index', kind: 'title1', maxW: 1600 },
+    n_boards: { x: 0, y: y - 120, text: '10 Capability & Workflow Boards (SMW-01..SMW-10 · 64 Requirements · 40 Buildable States)', kind: 'title1', maxW: 1600 },
   },
   designSystems: [],
 };

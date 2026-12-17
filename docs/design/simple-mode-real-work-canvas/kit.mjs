@@ -199,6 +199,18 @@ button{cursor:default}
 .idx-tbl th{background:var(--card);color:var(--text);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line-2);font-family:var(--font-mono);font-size:12px}
 .idx-tbl td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 .idx-tbl a{color:var(--accent-ink);font-weight:600;text-decoration:none}
+.sec-pad{padding:12px;display:flex;flex-direction:column;gap:10px}
+.box-p{padding:10px 12px;background:var(--panel);display:flex;flex-direction:column;gap:8px}
+.box-s{padding:10px 12px;background:var(--surface);display:flex;flex-direction:column;gap:8px}
+.box-w{padding:10px 12px;background:var(--warn-soft);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.box-b{padding:10px 12px;background:var(--bad-soft);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.row-sb{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.row-g{display:inline-flex;align-items:center;gap:6px}
+.txt-m{font-size:12px;color:var(--muted)}
+.txt-2{font-size:12px;color:var(--text-2)}
+.w-440{max-width:440px}
+.w-52{width:52px}
+.ml-auto{margin-left:auto}
 `;
 
 export function esc(s) {
@@ -229,7 +241,7 @@ export function renderBoard(b, height = 1660) {
 
   const statePanels = b.states.map((s) => {
     if (s.id === 'before') {
-      return `<div style="display:{{disp_before}}" class="before-wrap"><img class="before-shot" src="./img/${b.beforeImg}" alt="Before screenshot of ${esc(b.screen)}" /><div class="before-cap"><b>Before (today's Solvarium Simple Mode @ 1600x900, commit 3f2209ee1):</b> ${esc(b.beforeCaption)}</div></div>`;
+      return `<div style="display:{{disp_before}}" class="before-wrap"><img class="before-shot" src="./img/${b.beforeImg}" alt="Before screenshot of ${esc(b.screen)}" /><div class="before-cap"><b>Before (today's Solvarium Simple Mode @ 1600x900, commit ${esc(b.beforeCommit || '3f2209ee1')}):</b> ${esc(b.beforeCaption)}</div></div>`;
     }
     return `<div style="display:{{disp_${s.id}}}">${chromeWrap(s.bodyHtml, b.notesHtml)}</div>`;
   }).join('\n');

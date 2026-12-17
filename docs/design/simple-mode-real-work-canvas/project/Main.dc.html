@@ -207,20 +207,32 @@ button{cursor:default}
 .idx-tbl th{background:var(--card);color:var(--text);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line-2);font-family:var(--font-mono);font-size:12px}
 .idx-tbl td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 .idx-tbl a{color:var(--accent-ink);font-weight:600;text-decoration:none}
+.sec-pad{padding:12px;display:flex;flex-direction:column;gap:10px}
+.box-p{padding:10px 12px;background:var(--panel);display:flex;flex-direction:column;gap:8px}
+.box-s{padding:10px 12px;background:var(--surface);display:flex;flex-direction:column;gap:8px}
+.box-w{padding:10px 12px;background:var(--warn-soft);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.box-b{padding:10px 12px;background:var(--bad-soft);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.row-sb{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.row-g{display:inline-flex;align-items:center;gap:6px}
+.txt-m{font-size:12px;color:var(--muted)}
+.txt-2{font-size:12px;color:var(--text-2)}
+.w-440{max-width:440px}
+.w-52{width:52px}
+.ml-auto{margin-left:auto}
 </style>
 </helmet>
 <div class="board" data-screen="MAIN">
   <div class="hd">
     <div class="ey"><span class="tier w1">SPEKIN STAGE 3</span><span>SOLVARIUM SIMPLE MODE · REAL SCHEDULING WORKBENCH · /SPEC-TO-CANVAS</span></div>
     <h1 class="ttl">Simple Mode Real Scheduling Workbench — Design Canvas</h1>
-    <div class="ext"><b>Sample Project:</b> North Star Offshore EPCI &amp; T&amp;I (NS-EPCI-26, Data Date 15-Jun-26, zero real client names) &#160;·&#160; <b>PRD:</b> docs/requirements/simple-mode-real-work.prd.md (SMW-01..SMW-36) &#160;·&#160; <b>Feature Index:</b> <a href="Index.dc.html">Index.dc.html</a></div>
+    <div class="ext"><b>Sample Project:</b> North Star Offshore EPCI &amp; T&amp;I (NS-EPCI-26, Data Date 15-Jun-26, clean-room) &#160;·&#160; <b>Spec:</b> docs/specs/simple-mode-real-work.md (SMW01..SMW64) &#160;·&#160; <b>Feature Index:</b> <a href="Index.dc.html">Index.dc.html</a></div>
   </div>
 
   <div class="cover-grid">
-    <div class="kpi"><span>Feature Boards</span><b>6 boards</b><small>24 buildable states (Before + After)</small></div>
-    <div class="kpi"><span>PRD Requirements</span><b>36 rows</b><small>SMW-01 .. SMW-36 (100% mapped)</small></div>
-    <div class="kpi"><span>Partial Today</span><b>6 partial</b><small>Upgraded cleanly in place</small></div>
-    <div class="kpi"><span>Net-New Work</span><b>30 new</b><small>0 built · 36 total tickets</small></div>
+    <div class="kpi"><span>Feature Boards</span><b>10 boards</b><small>40 buildable states (Before + After)</small></div>
+    <div class="kpi"><span>Requirements</span><b>64 rows</b><small>SMW-01 .. SMW-64 (100% mapped)</small></div>
+    <div class="kpi"><span>Partial Today</span><b>12 partial</b><small>Upgraded cleanly in place</small></div>
+    <div class="kpi"><span>Net-New Work</span><b>52 new</b><small>0 built · 64 total tickets</small></div>
   </div>
 
   <div class="cover-grid-3">
@@ -254,6 +266,26 @@ button{cursor:default}
       <h2><a href="SMW-06-skedy-playbooks.dc.html">PILLAR 6 · ACTIONABLE SKEDY COPILOT</a></h2>
       <div class="muted-desc">6 Daily Playbooks, Proposal/Diff Cards, Deterministic Offline Engine &amp; Resizable Chat</div>
       <div class="muted-desc"><b>6 stories</b> · <b>4 states</b> (Before + After)</div>
+    </div><div class="tier-card">
+      <div class="ey"><span class="tier w1">PHASE 2 · WAVE A</span><span>SMW-07 · S07</span></div>
+      <h2><a href="SMW-07-home-blueprints.dc.html">REAL-WORK HOME · 4 BLUEPRINTS · PLAN WIZARD</a></h2>
+      <div class="muted-desc">Simple Mode Real-Work Home, Blueprint Picker &amp; Plan-from-Scratch</div>
+      <div class="muted-desc"><b>7 stories</b> · <b>4 states</b> (Before + After)</div>
+    </div><div class="tier-card">
+      <div class="ey"><span class="tier w2">PHASE 2 · WAVE B</span><span>SMW-08 · S08</span></div>
+      <h2><a href="SMW-08-weekly-progress-lookahead.dc.html">F218 · WEEKLY PROGRESS UPDATE · 2W/3W/6W LOOK-AHEAD</a></h2>
+      <div class="muted-desc">Guided Weekly Site Progress Update &amp; Field Look-Ahead</div>
+      <div class="muted-desc"><b>7 stories</b> · <b>4 states</b> (Before + After)</div>
+    </div><div class="tier-card">
+      <div class="ey"><span class="tier w2">PHASE 2 · WAVE B</span><span>SMW-09 · S09</span></div>
+      <h2><a href="SMW-09-whatif-recovery-tia.dc.html">F219 · WHAT-IF RECOVERY LAB · SIMPLE CHANGE ORDER TIA</a></h2>
+      <div class="muted-desc">Simple Recovery / What-If Lab &amp; Change Order Delay Impact (TIA)</div>
+      <div class="muted-desc"><b>7 stories</b> · <b>4 states</b> (Before + After)</div>
+    </div><div class="tier-card">
+      <div class="ey"><span class="tier w3">PHASE 2 · WAVE C</span><span>SMW-10 · S10</span></div>
+      <h2><a href="SMW-10-crew-mitigation-status-pack.dc.html">CREW MITIGATION · 1-PAGE STATUS PACK · F217/F206 BRIDGE</a></h2>
+      <div class="muted-desc">Plain-English Crew Overload Resolution &amp; 1-Page Boss/Client Status Pack</div>
+      <div class="muted-desc"><b>7 stories</b> · <b>4 states</b> (Before + After)</div>
     </div>
   </div>
 
@@ -279,7 +311,7 @@ button{cursor:default}
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1000}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1330}}'>
 class Component extends DCLogic { renderVals() { return {}; } }
 </script>
 </body>
