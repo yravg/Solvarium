@@ -16,6 +16,8 @@ import {
   computeBaselineEvm,
 } from '../../analysis/baselines/baselines.js';
 import { useAppRev } from './c08kit.jsx';
+import { exportMultiBaseline } from '../../io/slvMultiBaseline.js';
+import { downloadFile } from '../../util/download.js';
 import './p6Wave2a.css';
 
 addStrings(w2a);
@@ -90,6 +92,13 @@ export default function F209Window({ api, props }) {
     const r = setEvmBaselineSlot(project, slot);
     if (!r.ok) return;
     saveProject(r.project, 'Switch EVM Baseline', SLOT_LABELS[slot]);
+  };
+
+  const onExportMultiBaseline = (fmt) => {
+    const res = exportMultiBaseline(project, fmt);
+    if (!res.ok) { setBanner(res.error || 'Multi-baseline export failed'); return; }
+    downloadFile(res.name, res.bytes, res.mime);
+    setBanner(`Exported ${res.name} (${res.baselineCount} baseline(s))`);
   };
 
   const onPreviewUpdate = () => {
@@ -182,6 +191,10 @@ export default function F209Window({ api, props }) {
                 <select aria-label={t('ws.w2a.f209_type_aria')} value={newType} onChange={(e) => setNewType(e.target.value)} data-testid="f209-type-select">
                   {BASELINE_TYPES.map((tp) => <option key={tp} value={tp}>{tp}</option>)}
                 </select>
+                <button type="button" className="btn sm" onClick={() => onExportMultiBaseline('slv')} data-testid="f209-export-slv">Export .slv</button>
+                <button type="button" className="btn sm" onClick={() => onExportMultiBaseline('xer')} data-testid="f209-export-xer">Export XER</button>
+                <button type="button" className="btn sm" onClick={() => onExportMultiBaseline('p6xml')} data-testid="f209-export-p6xml">Export XML</button>
+                <button type="button" className="btn sm" onClick={() => onExportMultiBaseline('json')} data-testid="f209-export-json">Export JSON</button>
               </div>
             </div>
             <table className="p6w2-tbl">

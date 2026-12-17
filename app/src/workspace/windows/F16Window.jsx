@@ -15,8 +15,12 @@ import { tipProps } from './c10kit.jsx';
 import { useViewer } from './c03ui.jsx';
 import { useT, Chip, Btn, Sec, Check, Kpi, Findings, DropZone, download } from './c07kit.jsx';
 import { bestEffort } from '../../util/safe.js';
+import { isSlvBytes, decodeSlvDocument } from '../../io/slvFormat.js';
+import { DICT_KINDS, DICT_POLICIES, defaultDictPolicies, previewImportConflicts, applyImportWithPolicy } from '../../io/slvConflictPolicy.js';
+import { saveImportRollback, hasImportRollback, undoLastImport } from '../../io/slvUndoImport.js';
+import { isUniversalXlsxWorkbook, parseUniversalXlsxWorkbook, diffUniversalXlsx, applyXlsxFieldDiffs } from '../../io/xlsxUniversal.js';
 
-const KIND_CHIP = { XER: 'good', P6XML: 'good', MSPXML: 'info', SPJ: 'warn', JSONT: 'warn', XLSX: 'info', TSV: 'warn', SM: 'na' };
+const KIND_CHIP = { SLV: 'good', XER: 'good', P6XML: 'good', MSPXML: 'info', SPJ: 'warn', JSONT: 'warn', XLSX: 'info', TSV: 'warn', SM: 'na' };
 
 export default function F16Window({ api, props }) {
   const t = useT(api), app = api.app;
@@ -38,9 +42,56 @@ export default function F16Window({ api, props }) {
   const [asProject, setAsProject] = React.useState(false);
   const [showAll, setShowAll] = React.useState(false);
   const [repair, setRepair] = React.useState(null); // null = offered, 'applied' | 'kept'
+  const [importMode, setImportMode] = React.useState('replace_existing');
+  const [dictPolicies, setDictPolicies] = React.useState(() => defaultDictPolicies());
+  const [xlsxDiffs, setXlsxDiffs] = React.useState(null);
+  const [diffSel, setDiffSel] = React.useState({});
+  const [rollbackAvail, setRollbackAvail] = React.useState(() => hasImportRollback());
 
   const run = (fs, o) => {
-    setOpts(o); setSnap(null); setSaved(false); setAck(false); setXerDone(false); setXer({ keep: true });
+    setOpts(o); setSnap(null); setSaved(false); setAck(false); setXerDone(false); setXer({ keep: true }); setXlsxDiffs(null);
+    const f0 = fs && fs[0];
+    if (f0 && f0.bytes && isSlvBytes(f0.bytes, f0.name)) {
+      try {
+        const dec = decodeSlvDocument(f0.bytes);
+        const acts = dec.project.activities || [];
+        const links = acts.reduce((acc, a) => acc + ((a.preds && a.preds.length) || 0), 0);
+        const a = {
+          ok: true,
+          kind: 'SLV',
+          label: 'Solvarium (.slv)',
+          name: f0.name,
+          size: f0.bytes.length,
+          encoding: 'utf-8',
+          project: dec.project,
+          meta: dec.meta,
+          counts: { activities: acts.length, links, resources: (dec.project.resources || []).length, calendars: Object.keys(dec.project.calendars || {}).length, dataDate: dec.project.dataDate || 0 },
+          projects: [],
+          sheets: [],
+          warnings: [],
+          findings: [],
+          tables: [{ table: 'SLV1', read: acts.length, created: acts.length, dropped: 0, status: 'mapped' }],
+          carried: [{ text: `All ${dec.meta.domains.length} SLV1 domain modules + SourceEnvelope` }],
+          lost: [],
+        };
+        setA(a); setFiles(fs);
+        return a;
+      } catch (e) {
+        const errA = { ok: false, kind: 'SLV', label: 'Solvarium (.slv)', name: f0.name, size: f0.bytes.length, error: String(e.message || e), projects: [], sheets: [], warnings: [], findings: [], tables: [], carried: [], lost: [] };
+        setA(errA); setFiles(fs);
+        return errA;
+      }
+    }
+    if (f0 && f0.bytes && isUniversalXlsxWorkbook(f0.bytes)) {
+      const parsed = parseUniversalXlsxWorkbook(f0.bytes);
+      if (parsed.ok) {
+        const d = diffUniversalXlsx(api.project(), parsed.sheets);
+        const initSel = {};
+        for (const item of d.diffs || []) initSel[item.key] = !!item.checked;
+        setXlsxDiffs(d);
+        setDiffSel(initSel);
+      }
+    }
     const learned = (() => { try { return loadLearned(); } catch { return []; } })();
     const a = analyze({ files: fs }, { ...o, learned, E: api.engine() });
     setA(a); setFiles(fs);
@@ -66,8 +117,24 @@ export default function F16Window({ api, props }) {
   };
   const xerView = A && A.kind === 'XER' && XS.canSync(api.project()) ? XS.preview(api.project(), A.project || { activities: [] }) : null;
   const syncOn = !!(xerView && XS.chosenSync(xer.sync, xerView.plan));
+  const conflictPreview = React.useMemo(() => {
+    if (!A || !A.ok || !A.project || importMode !== 'merge_update') return null;
+    try { return previewImportConflicts(api.project(), A.project, { mode: importMode, dictionaries: dictPolicies }); } catch { return null; }
+  }, [A, importMode, dictPolicies]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const importNow = (toProject) => {
     if (viewer) return false;
+    const effectiveMode = toProject ? 'create_new' : importMode;
+    saveImportRollback(app, { label: (A && A.name) || 'Import', format: (A && A.kind) || 'unknown', mode: effectiveMode });
+    setRollbackAvail(true);
+    if (!toProject && effectiveMode === 'merge_update' && A && A.project) {
+      const merged = applyImportWithPolicy(api.project(), A.project, 'merge_update', dictPolicies);
+      const r = api.commit(merged.project, 'Merge Import');
+      if (!r || r.ok === false) { api.toast(String((r && r.error) || 'Merge failed')); return false; }
+      setSnap({ kind: 'slv_rollback' });
+      api.toast(t('f16_imported', { n: (merged.project.activities || []).length }));
+      return true;
+    }
     return XS.importRoute(!toProject && syncOn, () => {
       if (!xerCommit()) return false;
       setStep(3);
@@ -77,13 +144,31 @@ export default function F16Window({ api, props }) {
       catch (e) { api.toast(String(e.message || e)); return false; }
     });
   };
+  const commitXlsxDiffs = () => {
+    if (viewer || !xlsxDiffs) return;
+    saveImportRollback(app, { label: (A && A.name) || 'XLSX Diff', format: 'XLSX', mode: 'merge_update' });
+    setRollbackAvail(true);
+    const chosen = Object.keys(diffSel).filter((k) => diffSel[k]);
+    const nextProj = applyXlsxFieldDiffs(api.project(), xlsxDiffs.diffs || [], chosen);
+    const r = api.commit(nextProj, 'Import XLSX Diff');
+    if (r && r.ok !== false) { setSnap({ kind: 'slv_rollback' }); api.toast(`Committed ${chosen.length} XLSX field diff(s)`); }
+  };
+  const runUndoLastImport = () => {
+    const r = undoLastImport(app);
+    setRollbackAvail(hasImportRollback());
+    if (r.ok) { setSnap(null); api.toast(t('f16_undone')); }
+    else api.toast(r.error || 'No import to undo');
+  };
   // I-04: the MSP card's choices; with the defaults (key Activity ID, nothing stored) the import is exactly the file
   const mspApplied = (toProject) => {
     if (toProject || A.kind !== 'MSPXML' || (msp.key === 'id' && msp.uid === 'off' && !msp.wbsOn)) return A;
     const cur = api.project();
     return MM.applyMatch(A, cur, MM.matchPlan(cur, A.project, msp.key, (A.userData && A.userData.uids) || {}), mspOpts(msp)).A;
   };
-  const undo = () => { if (snap) { restoreAppState(app, snap); setSnap(null); api.toast(t('f16_undone')); } };
+  const undo = () => {
+    if (snap && snap.kind === 'slv_rollback') { runUndoLastImport(); return; }
+    if (snap) { restoreAppState(app, snap); setSnap(null); setRollbackAvail(hasImportRollback()); api.toast(t('f16_undone')); }
+  };
   const cancel = () => { setFiles(null); setA(null); setStep(1); setSnap(null); setXerDone(false); };
   const saveTemplate = () => { if (A && A.mapping && A.mapping.template) { saveLearned(A.mapping.template, { file: A.name, rows: A.counts ? A.counts.activities : 0 }); setSaved(true); } };
   const exportTemplates = () => download(api, 'learned-import-templates.json', new TextEncoder().encode(exportLearned()), 'application/json');
@@ -108,7 +193,62 @@ export default function F16Window({ api, props }) {
         <Btn onClick={() => setTextOpen(true)} data-testid="f16-text-open" {...tipProps('ws.imx.tip_tx_open')}>{api.t('ws.imx.tx_open')}</Btn>
         <Btn onClick={cancel} data-testid="f16-cancel">{t('f16_cancel')}</Btn></div>
       <div className="c7-body">
-        <DropZone onFiles={onFiles} label={files ? t('f16_replace') : t('f16_drop')} accept=".xer,.xml,.p6xml,.json,.xlsx,.xlsm,.sm,.txt,.tsv,.zip,.exe" testid="f16-drop" />
+        <DropZone onFiles={onFiles} label={files ? t('f16_replace') : t('f16_drop')} accept=".slv,.sprj,.xer,.xml,.p6xml,.json,.xlsx,.xlsm,.sm,.txt,.tsv,.zip,.exe" testid="f16-drop" />
+        <Sec title="Import Mode & Conflict Policy" testid="f16-conflict-policy">
+          <div className="c7-row" role="radiogroup" aria-label="Import mode">
+            {[['create_new', 'Create New'], ['replace_existing', 'Replace Existing'], ['merge_update', 'Merge / Update']].map(([id, label]) => (
+              <label key={id} className="c7-check">
+                <input type="radio" name="f16-import-mode" checked={importMode === id} onChange={() => setImportMode(id)} data-testid={'f16-mode-' + id} />
+                {label}
+              </label>
+            ))}
+            {rollbackAvail ? <Btn onClick={runUndoLastImport} data-testid="f16-undo-last-import">Undo Last Import</Btn> : null}
+          </div>
+          {importMode === 'merge_update' ? (
+            <div style={{ marginTop: 8 }} data-testid="f16-dict-policies">
+              <div className="c7-row">
+                {DICT_KINDS.map((dk) => (
+                  <label key={dk} className="c7-lab">
+                    {dk}
+                    <select value={dictPolicies[dk] || 'keep'} onChange={(e) => setDictPolicies((p) => ({ ...p, [dk]: e.target.value }))} data-testid={'f16-policy-' + dk}>
+                      {DICT_POLICIES.map((pol) => <option key={pol} value={pol}>{pol}</option>)}
+                    </select>
+                  </label>
+                ))}
+              </div>
+              {conflictPreview ? (
+                <div className="c7-note" data-testid="f16-conflict-summary" style={{ marginTop: 6 }}>
+                  Collisions: {conflictPreview.summary.totalConflicts} · +{conflictPreview.summary.addedActivities} added · {conflictPreview.summary.updatedActivities} updated
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </Sec>
+        {xlsxDiffs && xlsxDiffs.diffs && xlsxDiffs.diffs.length > 0 ? (
+          <Sec title={`Universal XLSX Field Diff Preview (${xlsxDiffs.diffs.length})`} testid="f16-xlsx-diff">
+            <div className="c7-scroll">
+              <table className="c7-tbl">
+                <thead><tr><th>Apply</th><th>Sheet</th><th>Row</th><th>Field</th><th>Kind</th><th>Before</th><th>After</th></tr></thead>
+                <tbody>
+                  {xlsxDiffs.diffs.slice(0, 50).map((d) => (
+                    <tr key={d.key} data-testid={'f16-diff-' + d.rowId}>
+                      <td><input type="checkbox" checked={!!diffSel[d.key]} onChange={(e) => setDiffSel((s) => ({ ...s, [d.key]: e.target.checked }))} /></td>
+                      <td className="c7-mono">{d.sheet}</td>
+                      <td className="c7-mono">{d.rowId}</td>
+                      <td className="c7-mono">{d.field}</td>
+                      <td><Chip kind={d.kind === 'added' ? 'good' : d.kind === 'deleted' ? 'bad' : 'warn'}>{d.kind}</Chip></td>
+                      <td className="c7-mono">{d.before == null ? '—' : String(d.before)}</td>
+                      <td className="c7-mono">{d.after == null ? '—' : String(d.after)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="c7-row" style={{ marginTop: 6 }}>
+              <Btn kind="primary" onClick={commitXlsxDiffs} disabled={viewer} data-testid="f16-xlsx-commit">Commit Checked Diffs</Btn>
+            </div>
+          </Sec>
+        ) : null}
 
         {files && files[0] ? (() => {
           const ck = fileChecks(files[0].bytes, files[0].name), passed = ck.filter(c => c.ok).length;

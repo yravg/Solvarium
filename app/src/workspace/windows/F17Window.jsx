@@ -120,6 +120,7 @@ export default function F17Window({ api, props }) {
         <span style={S.title}>{t('ws.f17.title')}</span>
         <span style={S.sub}>{t('ws.f17.sub', { n: R.length, c: MST.readCentres(p).length })}</span>
         <span style={{ flex: 1 }} />
+        <Btn onClick={() => api.open('F213', { tab: 'rates', id: sel })} testid="f17-open-f213">5-Tier Rates & Roles (F213) ↗</Btn>
         <Btn disabled={!sel} onClick={() => api.open('F104', { kind: 'res', ids: [sel] })} testid="f17-props">{t('ws.pr.g_props')}</Btn>
         {plan ? <Seg value={planKey} onChange={setWhich} items={[{ id: 'unleveled', label: t('ws.f17.plan_unlev') }, { id: 'leveled', label: t('ws.f17.plan_lev'), disabled: !uL }]} /> : null}
       </div>

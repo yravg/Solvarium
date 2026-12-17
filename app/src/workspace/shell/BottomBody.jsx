@@ -40,6 +40,8 @@ import Hidden from '../p6bp/Hidden.jsx';
 import TraceLogicPane from '../p6bp/TraceLogicPane.jsx';
 import UsageProfilePane from '../p6bp/UsageProfilePane.jsx';
 import UsageSpreadsheetPane from '../p6bp/UsageSpreadsheetPane.jsx';
+import ActivityTablePane from '../p6bp/ActivityTablePane.jsx';
+import GanttDockPane from '../p6bp/GanttDockPane.jsx';
 import { keyActivate } from '../../util/keyActivate.js';
 
 function Report({ app, runs }) {
@@ -250,6 +252,8 @@ function activity(app, tab, node) {
 }
 
 export default function BottomBody({ app, tab, runs, p6Mode }) {
+  if (p6Mode === 'table') return <ActivityTablePane app={app} />;
+  if (p6Mode === 'gantt') return <GanttDockPane app={app} />;
   if (p6Mode === 'trace') return <TraceLogicPane app={app} />;
   if (p6Mode === 'profile') return <UsageProfilePane app={app} />;
   if (p6Mode === 'sheet') return <UsageSpreadsheetPane app={app} />;

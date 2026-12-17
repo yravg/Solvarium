@@ -18,6 +18,8 @@ import { listFromWorkbook } from './activityList.js';
 import { IMPORT_CODES, isImportError } from './importError.js';
 import { tr } from '../i18n/index.js';
 import { isRecipeMatrix, parseRecipeMatrix, recipeProject, recipeWorkbook, csvRows } from '../analysis/alice/recipeMatrix.js';
+import { isSlvBytes, decodeSlvDocument } from './slvFormat.js';
+import { isUniversalXlsxWorkbook, parseUniversalXlsxWorkbook } from './xlsxUniversal.js';
 
 /** the local calendar day as ISO (the start of an activity list with no start of its own) */
 export const localToday = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
@@ -31,7 +33,8 @@ export function detectFormat(bytes, name = '') {
   const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0), ext = extOf(name);
   const head = new TextDecoder('latin1').decode(b.subarray(0, 4096)).replace(/^\xEF\xBB\xBF/, '').trimStart(); // a UTF-8 BOM read as latin1
   let kind;
-  if (isSprj(b)) kind = 'SPJ'; // Spider native binary: READERS.SPJ turns it into the Spider JSON shape first
+  if (isSlvBytes(b, name) || ext === 'slv') kind = 'SLV';
+  else if (isSprj(b)) kind = 'SPJ'; // Spider native binary: READERS.SPJ turns it into the Spider JSON shape first
   else if ((b[0] === 0x50 && b[1] === 0x4B) || ext === 'xlsx' || ext === 'xlsm') kind = 'XLSX';
   else if (ext === 'csv') kind = 'CSV';
   else if (head.startsWith('ERMHDR') || ext === 'xer') kind = 'XER';
@@ -51,6 +54,10 @@ export function detectFormat(bytes, name = '') {
  * a list whose every row is refused throws an Error naming the reasons.
  */
 export function readWorkbook(buf, opts = {}) {
+  if (!opts.sheet && isUniversalXlsxWorkbook(buf)) {
+    const u = parseUniversalXlsxWorkbook(buf);
+    if (u.ok) return { project: u.project, meta: u.meta, sheets: u.sheets, layout: 'universal' };
+  }
   const rm = !opts.sheet && recipeWorkbook(buf); // ALICE Recipe Matrix (Recipes + Resource pool sheets): G1, docs/roadmap/alice-parity.md
   if (rm) return { ...recipeProject(parseRecipeMatrix(rm.recipes, rm.pool), { name: rm.sheetName }), layout: 'recipes' };
   const so = opts.sheet ? { sheet: opts.sheet } : {};
@@ -90,6 +97,7 @@ function readXml(bytes) {
 
 // one reader per format: (bytes, buf, opts) -> [kind, { project, meta }, extra fields of the result]
 const READERS = {
+  SLV: (bytes) => { const r = decodeSlvDocument(bytes); return ['SLV', { project: r.project, meta: r.meta }, { slvDoc: r.doc }]; },
   XLSX: (bytes, buf, opts) => { const { layout, ...r } = readWorkbook(buf, opts); return ['XLSX', r, { buf, layout }]; },
   CSV: (bytes, buf, opts) => {
     const rows = csvRows(bytes);
@@ -121,8 +129,10 @@ const READERS = {
  */
 export function readSchedule(buf, name = '', opts = {}) {
   const bytes = new Uint8Array(buf);
-  const pre = guardUpload(bytes, name);
-  if (pre) throw new Error(pre);
+  if (!isSlvBytes(bytes, name)) {
+    const pre = guardUpload(bytes, name);
+    if (pre) throw new Error(pre);
+  }
   const { kind } = detectFormat(bytes, name);
   if (kind === 'SM') return { kind: 'SM', text: new TextDecoder('utf-8').decode(bytes) };
   const [k, read, extra] = READERS[kind](bytes, buf, { ...opts, name });
