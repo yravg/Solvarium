@@ -3,28 +3,28 @@
 ## Continue prompt
 
 ```
-Repo yravg/yravgSolvarium, branch main (or yravg/rcpsp-sota). Read docs/references/rcpsp-benchmarks-2026-11-28.md (especially section 9), then this file.
-Completed on 2026-12-02:
-- Structural DBGA/GANS RCPSP solver (bi-population fwd/bwd at 2 schedules/child, subproblem window decomposition, scarcity-weighted multi-peak/two-parent crossover, bottleneck insertion, crowding replacement): j60 50k 10.92 -> 10.67 (beats DBGA 10.68 & Valls HGA 10.73), j120 50k 31.88 -> 31.08 (beats Valls HGA 31.24), holdout CV 50k 143.68 (beats GA/SS/EM), holdout sD 99.63/95.40/93.32 (beats GA/SS/EM at all budgets), RG30 50k 39.71.
-- Dedicated Job-Shop Critical-Block Tabu Search (src/jsp.rs, N5 + Taillard O(1) estimator): JSPLIB 50k gap 4.44% -> 2.34%.
-- Automatic Engine Selector (src/select.rs, solve_auto, bench --auto).
-- Updated docs/references/psplib-bounds.json from RCPLIB v2.4 (2,040 instances, 1,686 proven optima).
+Repo yravg/yravgSolvarium, branch yravg/rcpsp-sota-v3 (branched from main after merging PR #34 at 4d6603e3c). Read docs/references/rcpsp-benchmarks-2026-11-28.md (sections 9 and 10), then this file.
+Completed on 2026-12-09 (v3):
+- Merged PR #34 (DBGA/GANS v2, N5 JSP tabu, solve_auto WASM + MCP wiring, psplib-bounds.json, Cargo.lock) into main (4d6603e3c).
+- Upgraded Job-Shop solver (src/jsp.rs) to all-critical-path maximal blocks + Balas-Vazacopoulos N6/N7 + O(L) exact local estimator + elite pool + Path Relinking + i-TSAB elite backtrack: JSPLIB 1k/5k/50k devBestKnown cut from +6.34/+3.87/+2.34% to +4.25/+2.31/+1.16% (50k atBestKnown 80/264 -> 102/264, 0 verifyFailures).
+- Upgraded RCPSP solver (src/solve.rs) with bidirectional forward/backward window decomposition: j60 1k/5k/50k 11.52/11.01/10.65 (1,263/1,440 atBestKnown), j120 1k/5k/50k 34.56/32.88/31.06 (771/1,800 atBestKnown), holdout sD 50k 93.32 -> 93.20.
 
 Next optional steps:
-1. Expose `solve_auto` via MCP (`solv.plan.solve` with `engine: "auto"`) and/or wire into WASM/app when decided.
-2. Push j120 closer to GANS (30.42) with bidirectional backward window decomposition or path relinking; push JSPLIB under 1% with Balas-Vazacopoulos N6/N7 exact O(1) estimators and i-TSAB elite stack.
+1. Review & merge yravg/rcpsp-sota-v3 PR into main (and rebuild WASM bundle with wasm-bindgen 0.2.129 when deploying).
+2. Push JSPLIB under 1.0% (remaining gap concentrated in two-stage flow-shop-like swv01..swv10 at 3–6% and ta15/ta17/ta19) and push j120 closer to GANS (30.42) with full DBGA mini-GA inside subproblem windows.
 Checks that must pass:
   cd engine-rs && cargo fmt --all --check
-  cargo test --release -p solvarium-rcpsp
-  cargo clippy --release -p solvarium-rcpsp --all-targets -- -D warnings
+  cargo test --release -p solvarium-rcpsp -p solvarium-wasm
+  cargo clippy --release -p solvarium-rcpsp -p solvarium-wasm --all-targets -- -D warnings
 ```
 
-## Status (2026-12-02)
+## Status (2026-12-09)
 
 | Item | State | Evidence |
 |---|---|---|
-| Crate `solvarium-rcpsp`: `.sm`/`.rcp` parsers, certificate, lower bounds, structural DBGA/GANS solver (`src/solve.rs`) | done | `cargo test --release -p solvarium-rcpsp` passes 6/6; clippy & fmt clean |
-| Dedicated Job-Shop solver (`src/jsp.rs`, N5 critical-block tabu search) | done | JSPLIB 50k gap cut from +4.44% to +2.34% (0 verify failures, 0 belowBestKnown) |
+| PR #34 merged into `main` (`4d6603e3c`) | **done** | Rust fmt/test/clippy, `test:rules`, `typecheck`, `test:engine`, `test:cpm-props`, `test-mcp.mjs` (84/84) |
+| Crate `solvarium-rcpsp`: bidirectional window decomposition + DBGA/GANS (`src/solve.rs`, v3) | **done** | j60 50k `10.65` (1,263/1,440), j120 50k `31.06` (771/1,800), j30 50k `13.38` (1,433/1,440), sD 50k `93.20` (669/1,170); 0 verify failures |
+| Dedicated Job-Shop solver (`src/jsp.rs`, v3: N6/N7 + all-critical-path blocks + PR + i-TSAB) | **done** | JSPLIB 1k/5k/50k `+4.25% / +2.31% / +1.16%` (50k `102/264` atBestKnown; 0 verify failures, 0 belowBestKnown) |
 | Automatic Engine Selector (`src/select.rs`, `solve_auto`, `bench --auto`) | done | unit & integration tested; routes disjunctive -> `JspTabu`, cumulative -> `RcpspDbga` |
 | Bench on PSPLIB, RCPLIB (RG30, RG300, CV, sD) and JSPLIB at 1k / 5k / 50k with 3 seeds | done | section 9 of `docs/references/rcpsp-benchmarks-2026-11-28.md` |
 | `docs/references/psplib-bounds.json` updated from RCPLIB v2.4 | done | 2,040 instances, 1,686 proven optima, 0 `lb > ub` |
