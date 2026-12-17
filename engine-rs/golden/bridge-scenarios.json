@@ -1,0 +1,70 @@
+{
+  "scenarios": [
+    {
+      "name": "Scenario 1",
+      "makespan": 120,
+      "cost": 50000
+    },
+    {
+      "name": "Scenario 2",
+      "makespan": 105,
+      "cost": 62000
+    },
+    {
+      "name": "Scenario 3",
+      "makespan": 112,
+      "cost": 54000
+    },
+    {
+      "name": "Scenario 4",
+      "makespan": 105,
+      "cost": 58000
+    }
+  ],
+  "weights": {
+    "finish": 1,
+    "cost": 1
+  },
+  "expectedRanking": [
+    {
+      "rank": 1,
+      "name": "Scenario 4",
+      "makespan": 105,
+      "deltaDays": -15,
+      "totalCost": 58000,
+      "costDelta": 8000,
+      "score": 0.667,
+      "best": true
+    },
+    {
+      "rank": 2,
+      "name": "Scenario 3",
+      "makespan": 112,
+      "deltaDays": -8,
+      "totalCost": 54000,
+      "costDelta": 4000,
+      "score": 0.8,
+      "best": false
+    },
+    {
+      "rank": 3,
+      "name": "Scenario 2",
+      "makespan": 105,
+      "deltaDays": -15,
+      "totalCost": 62000,
+      "costDelta": 12000,
+      "score": 1,
+      "best": false
+    },
+    {
+      "rank": 4,
+      "name": "Scenario 1",
+      "makespan": 120,
+      "deltaDays": 0,
+      "totalCost": 50000,
+      "costDelta": null,
+      "score": 1,
+      "best": false
+    }
+  ]
+}

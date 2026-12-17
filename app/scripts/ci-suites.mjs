@@ -330,5 +330,6 @@ export const NOT_IN_CI = {
   'test:browser': UI + '; alias for test:benchmark-ui lane browser gate',
   'test:rust-analysis-parity': 'Item #140 Rust analysis crate parity & warm speed gate; needs release solvarium CLI + WASM bundle (run locally / dedicated Rust gate)',
   'test:rust-io-schedgen-parity': 'Item #140 Rust io + schedgen crates parity & warm speed gate; needs release solvarium CLI + WASM bundle (run locally / dedicated Rust gate)',
+  'test:rust-bridge-parity': 'Item #140 Wave 2C Rust solvarium-bridge crate parity & warm speed gate; needs release solvarium-bridge binary (run locally / dedicated Rust gate)',
   'test:solver-plugins': 'needs compiled Rust solvarium-server binary + python3 runtime; run via npm run test:solver-plugins (Wave 2D E2E)',
 };

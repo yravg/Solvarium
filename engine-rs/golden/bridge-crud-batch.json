@@ -1,0 +1,157 @@
+{
+  "project": {
+    "name": "Clean-Room Bridge Fixture",
+    "defaultCal": "wd5",
+    "calendars": {
+      "wd5": {
+        "id": "wd5",
+        "name": "Standard 5d",
+        "week": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0
+        ],
+        "exceptions": [],
+        "workExceptions": []
+      }
+    },
+    "resources": [
+      {
+        "id": "R1",
+        "name": "Crew A",
+        "cap": 4,
+        "rate": 500
+      }
+    ],
+    "activities": [
+      {
+        "id": "A1",
+        "name": "Mobilize",
+        "dur": 5,
+        "preds": [],
+        "req": {
+          "R1": 2
+        },
+        "cal": "wd5",
+        "wbs": "W1"
+      },
+      {
+        "id": "A2",
+        "name": "Foundation",
+        "dur": 10,
+        "preds": [
+          {
+            "id": "A1",
+            "type": "FS",
+            "lag": 0
+          }
+        ],
+        "req": {
+          "R1": 3
+        },
+        "cal": "wd5",
+        "wbs": "W1"
+      }
+    ],
+    "envelope": {
+      "source": "synthetic-clean-room",
+      "version": 1
+    }
+  },
+  "rec": {
+    "name": "Clean-Room Bridge Fixture",
+    "format": "slv",
+    "startDate": "2026-01-05"
+  },
+  "operations": [
+    {
+      "op": "activity.add",
+      "params": {
+        "id": "A3",
+        "name": "Erection",
+        "dur": 8,
+        "preds": [
+          {
+            "id": "A2",
+            "type": "FS",
+            "lag": 1
+          }
+        ],
+        "req": {
+          "R1": 2
+        },
+        "wbs": "W1"
+      }
+    },
+    {
+      "op": "activity.set",
+      "params": {
+        "activity": "A2",
+        "dur": 12,
+        "notes": "Updated foundation"
+      }
+    },
+    {
+      "op": "relationship.add",
+      "params": {
+        "predecessor": "A1",
+        "successor": "A3",
+        "type": "SS",
+        "lag": 2
+      }
+    },
+    {
+      "op": "wbs.add",
+      "params": {
+        "id": "W2",
+        "name": "Superstructure"
+      }
+    },
+    {
+      "op": "resource.add",
+      "params": {
+        "id": "R2",
+        "name": "Crane",
+        "cap": 2,
+        "costPerUnit": 800
+      }
+    },
+    {
+      "op": "expense.add",
+      "params": {
+        "id": "EXP-001",
+        "activity": "A3",
+        "name": "Rigging",
+        "budgetCost": 4500
+      }
+    },
+    {
+      "op": "risk.add",
+      "params": {
+        "id": "RSK-001",
+        "name": "Wind Delay",
+        "probability": 0.25,
+        "impactDays": 3
+      }
+    },
+    {
+      "op": "risk.assign",
+      "params": {
+        "id": "RSK-001",
+        "activity": "A3"
+      }
+    },
+    {
+      "op": "baseline.add",
+      "params": {
+        "baselineId": "BL-01",
+        "name": "Initial",
+        "slot": "project"
+      }
+    }
+  ]
+}

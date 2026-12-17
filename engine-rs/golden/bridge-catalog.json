@@ -1,0 +1,1034 @@
+{
+  "app": "solvarium",
+  "bridgeVersion": "1.8.0",
+  "totalTools": 155,
+  "sampleTools": [
+    {
+      "name": "solv.activity.set",
+      "since": "1.7.0",
+      "title": "Set P6 activity fields",
+      "description": "Update fields on an existing activity in a staged project (name, duration, WBS, calendar, task/duration/pct type, constraints, progress, notes, UDFs).",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "input": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "Staged project id (from solv.project.import or solv.project.list), like p-1a2b3c4d",
+            "pattern": "^p-[0-9a-f]{8}$"
+          },
+          "activity": {
+            "type": "string",
+            "description": "Activity id",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "description": "Activity name",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "dur": {
+            "type": "integer",
+            "description": "Original duration in working days",
+            "minimum": 0
+          },
+          "wbs": {
+            "type": "string",
+            "description": "WBS code",
+            "maxLength": 120
+          },
+          "cal": {
+            "type": "string",
+            "description": "Calendar id",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "taskType": {
+            "type": "string",
+            "enum": [
+              "TT_Task",
+              "TT_Rsrc",
+              "TT_LOE",
+              "TT_Mile",
+              "TT_FinMile",
+              "TT_WBS"
+            ]
+          },
+          "durationType": {
+            "type": "string",
+            "enum": [
+              "DT_FixedDUR2",
+              "DT_FixedDrtn",
+              "DT_FixedRate",
+              "DT_FixedQty"
+            ]
+          },
+          "pctType": {
+            "type": "string",
+            "enum": [
+              "duration",
+              "physical",
+              "units"
+            ]
+          },
+          "constraint": {
+            "type": "string",
+            "enum": [
+              "SNET",
+              "SNLT",
+              "FNET",
+              "FNLT",
+              "MSO",
+              "MFO",
+              "none"
+            ]
+          },
+          "constraintDate": {
+            "type": "string",
+            "description": "Constraint date YYYY-MM-DD",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "remDur": {
+            "type": "integer",
+            "description": "Remaining duration in working days",
+            "minimum": 0
+          },
+          "pctComplete": {
+            "type": "number",
+            "description": "Percent complete 0..100",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "actStart": {
+            "type": "string",
+            "description": "Actual start date YYYY-MM-DD",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "actFinish": {
+            "type": "string",
+            "description": "Actual finish date YYYY-MM-DD",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "priority": {
+            "type": "integer",
+            "description": "Activity priority",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "notes": {
+            "type": "string",
+            "description": "Notebook / notes text",
+            "maxLength": 4000
+          },
+          "udf": {
+            "type": "object",
+            "description": "User-defined field key/value pairs"
+          }
+        },
+        "required": [
+          "project",
+          "activity"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "Staged project id (from solv.project.import or solv.project.list), like p-1a2b3c4d",
+            "pattern": "^p-[0-9a-f]{8}$"
+          },
+          "activity": {
+            "type": "string",
+            "description": "activity id"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string",
+                  "description": "field name"
+                },
+                "before": {},
+                "after": {}
+              },
+              "required": [
+                "field"
+              ]
+            }
+          }
+        },
+        "required": [
+          "project",
+          "activity",
+          "changes"
+        ]
+      }
+    },
+    {
+      "name": "solv.activity.add",
+      "since": "1.7.0",
+      "title": "Add P6 activity",
+      "description": "Add a new activity with optional predecessors, resource assignments, calendar, WBS, and task type to a staged project.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "input": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "Staged project id (from solv.project.import or solv.project.list), like p-1a2b3c4d",
+            "pattern": "^p-[0-9a-f]{8}$"
+          },
+          "id": {
+            "type": "string",
+            "description": "Unique activity id",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "name": {
+            "type": "string",
+            "description": "Activity name",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "dur": {
+            "type": "integer",
+            "description": "Duration in working days",
+            "minimum": 0,
+            "default": 1
+          },
+          "wbs": {
+            "type": "string",
+            "description": "WBS code",
+            "maxLength": 120
+          },
+          "cal": {
+            "type": "string",
+            "description": "Calendar id",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "taskType": {
+            "type": "string",
+            "enum": [
+              "TT_Task",
+              "TT_Rsrc",
+              "TT_LOE",
+              "TT_Mile",
+              "TT_FinMile",
+              "TT_WBS"
+            ]
+          },
+          "preds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Predecessor activity id",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "FS",
+                    "SS",
+                    "FF",
+                    "SF"
+                  ],
+                  "default": "FS"
+                },
+                "lag": {
+                  "type": "integer",
+                  "description": "Lag in days",
+                  "default": 0
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Predecessor relationships"
+          },
+          "req": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "description": "Units per day",
+              "minimum": 0
+            },
+            "description": "Resource requirements map { resourceId: units }"
+          },
+          "notes": {
+            "type": "string",
+            "description": "Activity notes",
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "project",
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "Staged project id (from solv.project.import or solv.project.list), like p-1a2b3c4d",
+            "pattern": "^p-[0-9a-f]{8}$"
+          },
+          "activity": {
+            "type": "string",
+            "description": "new activity id"
+          },
+          "activities": {
+            "type": "integer",
+            "description": "total activity count"
+          }
+        },
+        "required": [
+          "project",
+          "activity",
+          "activities"
+        ]
+      }
+    },
+    {
+      "name": "solv.relationship.add",
+      "since": "1.8.0",
+      "title": "Add activity relationship",
+      "description": "Add a predecessor-successor relationship (FS/SS/FF/SF) with optional lag and comments.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "input": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "Staged project id (from solv.project.import or solv.project.list), like p-1a2b3c4d",
+            "pattern": "^p-[0-9a-f]{8}$"
+          },
+          "predecessor": {
+            "type": "string",
+            "description": "Predecessor activity id",
+            "minLength": 1
+          },
+          "successor": {
+            "type": "string",
+            "description": "Successor activity id",
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "FS",
+              "SS",
+              "FF",
+              "SF"
+            ],
+            "default": "FS"
+          },
+          "lag": {
+            "type": "integer",
+            "description": "Lag in working days",
+            "default": 0
+          },
+          "comments": {
+            "type": "string",
+            "description": "Relationship comment",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "project",
+          "predecessor",
+          "successor"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "Staged project id (from solv.project.import or solv.project.list), like p-1a2b3c4d",
+            "pattern": "^p-[0-9a-f]{8}$"
+          },
+          "predecessor": {
+            "type": "string",
+            "description": "predecessor id"
+          },
+          "successor": {
+            "type": "string",
+            "description": "successor id"
+          },
+          "relationship": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "project",
+          "predecessor",
+          "successor",
+          "relationship"
+        ]
+      }
+    },
+    {
+      "name": "solv.changes.apply",
+      "since": "1.8.0",
+      "title": "Apply format-universal transactional solvarium-changes/1 batch",
+      "description": "Validate and apply an ordered solvarium-changes/1 batch of schedule CRUD operations atomically across .slv, .sprj, .xer, P6 XML, MSPDI XML, and JSON (100% all-or-nothing rollback on any error, preserving lossless SourceEnvelope and all full-Solvarium .slv domain modules). Supports --dry-run field-level diff preview, per-operation meta provenance notes, and --recalculate false raw write mode.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "input": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "Staged project id (from solv.project.import or solv.project.list), like p-1a2b3c4d",
+            "pattern": "^p-[0-9a-f]{8}$"
+          },
+          "schema": {
+            "type": "string",
+            "const": "solvarium-changes/1",
+            "default": "solvarium-changes/1",
+            "description": "Changeset schema identifier (solvarium-changes/1)"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "slv",
+              "sprj",
+              "xer",
+              "p6xml",
+              "mspdi",
+              "json"
+            ],
+            "default": "auto",
+            "description": "Schedule format (auto-detects from staged record or explicit slv/sprj/xer/p6xml/mspdi/json)"
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "op": {
+                  "type": "string",
+                  "description": "Universal CRUD operation name (e.g. progress.update, relationship.add, wbs.add, baseline.copy, resource.add, activity.set)",
+                  "minLength": 1
+                },
+                "params": {
+                  "type": "object",
+                  "description": "Operation parameters matching the corresponding solv.<op> schema"
+                },
+                "meta": {
+                  "type": [
+                    "string",
+                    "object",
+                    "null"
+                  ],
+                  "description": "Provenance tag or metadata note attached to this operation"
+                }
+              },
+              "required": [
+                "op",
+                "params"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Ordered list of schedule CRUD operations to apply atomically",
+            "minItems": 1,
+            "maxItems": 500
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "Preview field-level diffs without modifying the staged project (--dry-run)",
+            "default": false
+          },
+          "recalculate": {
+            "type": "boolean",
+            "description": "Run CPM recalculation before and after applying the batch (--recalculate false for raw mode)",
+            "default": true
+          },
+          "note": {
+            "type": "string",
+            "description": "Optional batch-level provenance note",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "project",
+          "operations"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "Staged project id (from solv.project.import or solv.project.list), like p-1a2b3c4d",
+            "pattern": "^p-[0-9a-f]{8}$"
+          },
+          "schema": {
+            "type": "string",
+            "description": "changeset schema"
+          },
+          "format": {
+            "type": "string",
+            "description": "resolved schedule format"
+          },
+          "batchId": {
+            "type": "string",
+            "description": "unique batch id"
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "committed": {
+            "type": "boolean"
+          },
+          "rolledBack": {
+            "type": "boolean"
+          },
+          "recalculated": {
+            "type": "boolean"
+          },
+          "envelopePreserved": {
+            "type": "boolean"
+          },
+          "slvModulesPreserved": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "operationCount": {
+            "type": "integer",
+            "description": "number of operations"
+          },
+          "diffs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "index": {
+                  "type": "integer",
+                  "description": "0-based operation index"
+                },
+                "op": {
+                  "type": "string",
+                  "description": "operation name"
+                },
+                "target": {
+                  "type": "string",
+                  "description": "target entity"
+                },
+                "summary": {
+                  "type": "string",
+                  "description": "human-readable field diff summary"
+                },
+                "changes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                },
+                "meta": {
+                  "type": [
+                    "string",
+                    "object",
+                    "null"
+                  ]
+                },
+                "result": {
+                  "type": "object"
+                }
+              },
+              "required": [
+                "index",
+                "op",
+                "target",
+                "summary"
+              ]
+            }
+          },
+          "beforePlan": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "afterPlan": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "provenance": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "project",
+          "schema",
+          "format",
+          "batchId",
+          "dryRun",
+          "committed",
+          "recalculated",
+          "operationCount",
+          "diffs"
+        ]
+      }
+    },
+    {
+      "name": "solv.scenario.rank",
+      "since": "1.0.0",
+      "title": "Rank scenarios",
+      "description": "Rank the scenarios of a set on finish and total cost (spread cost + LD exposure), each min-max normalised and weighted; best first.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "input": {
+        "type": "object",
+        "properties": {
+          "set": {
+            "type": "string",
+            "description": "Scenario set id (from solv.scenario.generate), like s-1a2b3c4d",
+            "pattern": "^s-[0-9a-f]{8}$"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "airl",
+              "cpm"
+            ],
+            "default": "airl",
+            "description": "airl = resource-levelled dates (vessels and crews can do one job at a time); cpm = logic only"
+          },
+          "ldRate": {
+            "type": "number",
+            "description": "Liquidated damages per day late on a key date",
+            "minimum": 0,
+            "default": 0
+          },
+          "weights": {
+            "type": "object",
+            "properties": {
+              "finish": {
+                "type": "number",
+                "description": "weight of the finish",
+                "minimum": 0,
+                "default": 1
+              },
+              "cost": {
+                "type": "number",
+                "description": "weight of the cost",
+                "minimum": 0,
+                "default": 1
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "set"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "ranking": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rank": {
+                  "type": "integer",
+                  "description": "1 = best"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "name"
+                },
+                "makespan": {
+                  "type": "integer",
+                  "description": "days"
+                },
+                "deltaDays": {
+                  "type": "integer",
+                  "description": "vs first"
+                },
+                "totalCost": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "costDelta": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "score": {
+                  "type": "number",
+                  "description": "0 best"
+                },
+                "best": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "rank",
+                "name"
+              ]
+            }
+          }
+        },
+        "required": [
+          "ranking"
+        ]
+      }
+    },
+    {
+      "name": "solv.catalog.search",
+      "since": "1.5.0",
+      "title": "Search features and controls",
+      "description": "Search the feature registry and/or surface controls. Filter by free text (id, title, area, path), UI region, feature area, status or kind. Returns a page of matching features and controls.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "input": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "description": "Free text over feature id/title/area and control id/path",
+            "maxLength": 200
+          },
+          "region": {
+            "type": "string",
+            "enum": [
+              "menu_ribbon",
+              "left_panel",
+              "right_panel",
+              "bottom_panel",
+              "screen",
+              "window",
+              "context_menu",
+              "switcher",
+              "other"
+            ],
+            "description": "Only controls (and features that reach them) in this region"
+          },
+          "area": {
+            "type": "string",
+            "description": "Feature area (plan, resources, ...)",
+            "maxLength": 64
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "done",
+              "partial",
+              "missing",
+              "planned"
+            ],
+            "description": "Feature status"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "window",
+              "help-topic"
+            ],
+            "description": "Feature kind"
+          },
+          "what": {
+            "type": "string",
+            "enum": [
+              "features",
+              "controls",
+              "both"
+            ],
+            "default": "both",
+            "description": "Which lists to return"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Page size",
+            "minimum": 1,
+            "maximum": 200,
+            "default": 40
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Skip this many matches",
+            "minimum": 0,
+            "default": 0
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "features": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "description": "match count"
+              },
+              "offset": {
+                "type": "integer",
+                "description": "offset"
+              },
+              "limit": {
+                "type": "integer",
+                "description": "limit"
+              },
+              "truncated": {
+                "type": "integer",
+                "description": "left out"
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "feature id"
+                    },
+                    "kind": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "title"
+                    },
+                    "area": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "status": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "windowId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "code": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "repo-relative source files"
+                    },
+                    "tests": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "npm script names that prove it"
+                    },
+                    "spider_ref": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "prd": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "requirement ids"
+                    },
+                    "controlIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "surface control testids"
+                    },
+                    "reach": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "how you reach it in the UI"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "total",
+              "items"
+            ]
+          },
+          "controls": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "description": "match count"
+              },
+              "offset": {
+                "type": "integer",
+                "description": "offset"
+              },
+              "limit": {
+                "type": "integer",
+                "description": "limit"
+              },
+              "truncated": {
+                "type": "integer",
+                "description": "left out"
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "data-testid"
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "crawl path"
+                    },
+                    "region": {
+                      "type": "string",
+                      "description": "UI region id"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "path",
+                    "region"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "total",
+              "items"
+            ]
+          }
+        },
+        "required": [
+          "features",
+          "controls"
+        ]
+      }
+    }
+  ],
+  "sampleManifest": [
+    {
+      "name": "solv.activity.add",
+      "since": "1.7.0",
+      "hash": "1078a6a822e73b32584ee42aa4b66f469c1480f28a6d0086bcf8865c64187759"
+    },
+    {
+      "name": "solv.activity.set",
+      "since": "1.7.0",
+      "hash": "ebc2b6685b586a15933da5cc529f016a2b6abf7ef23baf35dbccfd74ed45f3ec"
+    },
+    {
+      "name": "solv.catalog.search",
+      "since": "1.5.0",
+      "hash": "98ee2739ea22fbcdfc973f087fdef3f0b2b57f3224fa3ebf8717f060316eea93"
+    },
+    {
+      "name": "solv.changes.apply",
+      "since": "1.8.0",
+      "hash": "9ea0a6421a834e0c5cc507b6a59c794350e6a62ade47860f865d8504cbdb4cc4"
+    },
+    {
+      "name": "solv.relationship.add",
+      "since": "1.8.0",
+      "hash": "ce968ceee8bc32c8ef0639238a6953c06e274ecbc2fccbe9d13291a0cbbf914e"
+    },
+    {
+      "name": "solv.scenario.rank",
+      "since": "1.0.0",
+      "hash": "3543cbe734561f7c6294a879ef339a779593fed20fc76e25e01c831cccbabccc"
+    }
+  ],
+  "confirmVector": {
+    "tool": "solv.activity.delete",
+    "args": {
+      "project": "p-12345678",
+      "activity": "A01"
+    },
+    "argsHash": "74cca7f79a2baf0030714ebb587ba1c76dfc8cdd1bfbd8359d757a53826d0500",
+    "plan": {
+      "confirmation_required": true,
+      "confirm_token": "deadbeef01234567",
+      "expires_in": 300,
+      "tool": "solv.activity.delete",
+      "note": "Nothing was changed. Re-call with the same arguments plus confirm_token within 5 minutes to apply."
+    }
+  }
+}
