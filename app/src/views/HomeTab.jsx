@@ -318,7 +318,7 @@ export default function HomeTab({ app, v }) {
         </div>
         <button type="button" className="home-link" data-testid="home-density" title={tr('ws.home.od.density_tip')} aria-pressed={simple} onClick={() => setDensityTo(simple ? 'desk' : 'simple')}>{simple ? tr('ws.home.od.density_simple') : tr('ws.home.od.density_desk')}</button>
         {isDemoSandbox() && app._demoResume && !(app._custom && app._custom.proj) ? (
-          <button type="button" className="home-link" data-testid="home-demo-restore" onClick={() => { const r = app._demoResume; app._demoResume = null; if (app.projResume) app.projResume(r.project, r.cutoffId); }}>Restore previous demo session</button>
+          <button type="button" className="home-link" data-testid="home-demo-restore" onClick={() => { const r = app._demoResume; app._demoResume = null; if (app.projResume) app.projResume(r.project, r.cutoffId); }}>{tr('ws.home.demo_restore')}</button>
         ) : null}
         <h1 className="home-hi" data-testid="home-greeting">{tr(hi.key, hi.vals)}</h1>
         <p className="home-sub">{tr('ws.home.od.hero_sub')}</p>

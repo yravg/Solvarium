@@ -339,7 +339,7 @@ export default function HomeComposer({ app, v, top, onSent, onOpenCli, askRef, o
           </div>
         ) : (
           <div className="hc-bill" data-testid="home-cmp-demo-cfg">
-            <button type="button" className="home-link" data-testid="home-cmp-configure" onClick={() => setDemoBillOpen(true)}>Configure assistant</button>
+            <button type="button" className="home-link" data-testid="home-cmp-configure" onClick={() => setDemoBillOpen(true)}>{tr('ws.home.cmp_configure')}</button>
           </div>
         )}
       </div>
