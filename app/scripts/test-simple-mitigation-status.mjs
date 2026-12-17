@@ -71,7 +71,7 @@ ok(pack.scurve.length >= 8 && pack.scurve.at(-1).plannedPct === 100, 'Status pac
 const tsv = buildStatusPackTsv(pack, epci);
 ok(tsv.includes('\t') && tsv.includes('Health (RAG)') && tsv.includes('Milestone'), 'Status pack TSV ready for Excel/Email clipboard');
 const html = buildExecutiveBriefHtml(epci, epciCpm, health, epciStart);
-ok(html.includes('Executive Status Brief') && html.includes('Top 3 Critical Risks') && html.includes('Key Milestones Variance'), 'Status pack HTML renders full 1-page boss/client brief');
+ok(html.includes('Executive Status Brief') && html.includes('Top 3 Critical Risks') && html.includes('Key Milestones Variance') && html.includes('<svg '), 'Status pack HTML renders full 1-page boss/client brief with inline SVG S-Curve');
 
 console.log(`simple-mitigation-status: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

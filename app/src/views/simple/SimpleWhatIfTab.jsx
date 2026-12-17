@@ -54,6 +54,7 @@ export default function SimpleWhatIfTab({
   initialMode = 'recovery',
   initialTargetId = null,
   onCommit,
+  onApplyLeveled,
   onOpenFull,
   onAskSkedy,
   onToast,
@@ -170,6 +171,13 @@ export default function SimpleWhatIfTab({
   const handleApplyRecovery = () => {
     if (!recovery || !recovery.ok) return;
     commitClonedProject(recovery.nextProject, recovery.nextCpm, `Recovery Lab (${recovery.targetId})`);
+    if (levers.levelCrew && recovery.nextCpm && recovery.nextCpm.ok) {
+      if (typeof onApplyLeveled === 'function') {
+        onApplyLeveled(recovery.nextCpm);
+      } else if (app && typeof app.agentLevelCommit === 'function') {
+        app.agentLevelCommit(recovery.nextCpm, app.span ? app.span(baseCpm) : (baseCpm && baseCpm.makespan) || 0);
+      }
+    }
     setLevers({ crash: false, fastTrack: false, calendarShift: false, levelCrew: false });
     notify(tr('ws.f219.toast_applied', { fin: recovery.finishAfterISO }));
   };
@@ -599,6 +607,20 @@ export default function SimpleWhatIfTab({
                     onClick={handleExportTia}
                   >
                     {tr('ws.f219.export_summary')}
+                  </button>
+                  <button
+                    type="button"
+                    className="smw-btn sm"
+                    data-feature="SMW56"
+                    data-testid="smw-tia-discard"
+                    onClick={() => {
+                      setEvDur(12);
+                      setEvLag(0);
+                      setEvTargets(defaultTarget ? [defaultTarget] : []);
+                      notify(tr('ws.f219.toast_discarded'));
+                    }}
+                  >
+                    {tr('ws.f219.discard')}
                   </button>
                   <button
                     type="button"

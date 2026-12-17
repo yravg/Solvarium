@@ -456,13 +456,21 @@ export default function SimpleWorkbench({ app, v }) {
     bump();
   }, [app, showToast, bump]);
 
-  const handleCommitReplacedProject = useCallback((nextProj, label) => {
-    if (!nextProj) return;
-    commitProject(label || 'Update schedule', (p) => {
-      Object.assign(p, cloneProj(nextProj));
-    });
-    setUndoBanner(label || L.applied);
+  const handleCommitWorkflow = useCallback((label, mutator) => {
+    if (typeof mutator === 'function') {
+      commitProject(label || 'Update schedule', mutator);
+    } else if (label && typeof label === 'object') {
+      commitProject('Update schedule', (p) => { Object.assign(p, cloneProj(label)); });
+    }
+    setUndoBanner(typeof label === 'string' ? label : L.applied);
   }, [commitProject]);
+
+  const handleAdvanceDataDate = useCallback((deltaDays = 7) => {
+    commitProject(`Advance Data Date +${deltaDays}d`, (p) => {
+      p.dataDate = Math.max(0, Math.round((Number(p.dataDate) || 0) + deltaDays));
+    });
+    showToast(`Data Date +${deltaDays}d`);
+  }, [commitProject, showToast]);
 
   const handleRunPlaybook = useCallback(async (pbId) => {
     setChatBusy(true);
@@ -743,6 +751,7 @@ export default function SimpleWorkbench({ app, v }) {
                 onLinkSelected={handleLinkSelected}
                 onUnlinkSelected={handleUnlinkSelected}
                 onChangeCalendar={handleChangeCalendar}
+                onAdvanceDataDate={handleAdvanceDataDate}
                 onToast={showToast}
               />
             ) : null}
@@ -783,7 +792,7 @@ export default function SimpleWorkbench({ app, v }) {
                 project={project}
                 cpm={cpm}
                 startISO={startISO}
-                onCommit={handleCommitReplacedProject}
+                onCommit={handleCommitWorkflow}
                 onOpenFull={() => app.simpleOpenFull('progress')}
                 onOpenRecovery={(actId) => {
                   setWhatIfTarget(actId || null);
@@ -804,7 +813,8 @@ export default function SimpleWorkbench({ app, v }) {
                 startISO={startISO}
                 initialMode={whatIfMode}
                 initialTargetId={whatIfTarget}
-                onCommit={handleCommitReplacedProject}
+                onCommit={handleCommitWorkflow}
+                onApplyLeveled={handleApplyLeveledDirect}
                 onOpenFull={() => app.simpleOpenFull('whatif')}
                 onAskSkedy={handleAskSkedyBridge}
                 onToast={showToast}

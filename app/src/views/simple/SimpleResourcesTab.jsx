@@ -110,7 +110,7 @@ export default function SimpleResourcesTab({
       </div>
 
       <div
-        className={'smw-wf-banner ' + (topAlert ? 'bad' : 'ok')}
+        className={'smw-wf-alert ' + (topAlert ? 'bad' : 'ok')}
         data-testid="smw-crew-alert"
         data-feature="SMW59"
       >
@@ -246,7 +246,7 @@ export default function SimpleResourcesTab({
               </div>
 
               {previewLevel ? (
-                <div className="smw-wf-banner ok" data-testid="smw-level-preview-box">
+                <div className="smw-wf-alert ok" data-testid="smw-level-preview-box">
                   <span>
                     <b>{`Preview: ${mitigation.finishBeforeISO} → ${previewLevel.finishISO}`}</b>
                     {` (${previewLevel.slipDays >= 0 ? '+' : ''}${previewLevel.slipDays}d, ${previewLevel.movedCount} tasks moved, ${previewLevel.overloadsAfter} overloads)`}

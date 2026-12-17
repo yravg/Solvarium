@@ -290,4 +290,5 @@ export const L = {
   skedyBridgeHint: 'Launches F217 Schedule Chat pre-loaded with this project & matching F206 playbook.',
   tabProgress: 'Progress (F218)',
   tabWhatIf: 'Recovery & TIA (F219)',
+  ganttDdPlus7: '+7d DD',
 };

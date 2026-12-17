@@ -11,7 +11,7 @@ const fmtDay = (startISO, d) => {
 export default function SimpleGanttTab({
   app, project, cpm, startISO, focusIds, onScheduleF9,
   onAddActivity, onAddMilestone, onAddWbs, onEditActivity,
-  onLinkSelected, onUnlinkSelected, onChangeCalendar, onToast,
+  onLinkSelected, onUnlinkSelected, onChangeCalendar, onAdvanceDataDate, onToast,
 }) {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
@@ -138,6 +138,9 @@ export default function SimpleGanttTab({
         <button type="button" className="smw-btn sm" data-testid="smw-link-btn" data-feature="SMW09" disabled={selectedIds.length < 2} onClick={() => onLinkSelected(selectedIds)}>{`${L.link} (${selectedIds.length})`}</button>
         <button type="button" className="smw-btn sm" data-testid="smw-unlink-btn" data-feature="SMW09" disabled={selectedIds.length < 2} onClick={() => onUnlinkSelected(selectedIds)}>{L.unlink}</button>
         <button type="button" className="smw-btn pri sm" data-testid="smw-f9-btn" data-feature="SMW11" onClick={onScheduleF9}>{L.schedF9}</button>
+        {typeof onAdvanceDataDate === 'function' ? (
+          <button type="button" className="smw-btn sm" data-testid="smw-gantt-dd-plus7" data-feature="SMW44" onClick={() => onAdvanceDataDate(7)}>{L.ganttDdPlus7}</button>
+        ) : null}
         <button type="button" className={'smw-btn sm' + (showBl ? ' on' : '')} data-testid="smw-toggle-bl" data-feature="SMW11" onClick={() => setShowBl(v => !v)}>{L.bl}</button>
         <button type="button" className={'smw-btn sm' + (spotlight ? ' on' : '')} data-testid="smw-toggle-spot" data-feature="SMW11" onClick={() => setSpotlight(v => !v)}>{L.spot}</button>
         <select

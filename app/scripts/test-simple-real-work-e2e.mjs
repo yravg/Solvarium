@@ -119,6 +119,12 @@ async function runViewport(browser, vp) {
   await page.waitForTimeout(250);
   const ddAfter = await page.locator('[data-testid="smw-dd-current"]').innerText();
   ok(ddBefore !== ddAfter, `${tag} F218 Data Date advances +7d (${ddBefore} -> ${ddAfter})`);
+  await page.locator('[data-testid="smw-mark-ontrack"]').click();
+  await page.waitForTimeout(150);
+  await page.locator('[data-testid="smw-progress-apply"]').click();
+  await page.waitForTimeout(250);
+  const stillHasRows = await page.locator('[data-testid="smw-progress-table"] tbody tr').count() > 0;
+  ok(stillHasRows, `${tag} F218 Apply commits progress cleanly without wiping schedule`);
   await checkOverflow(page, `${tag} F218 Progress Update`);
 
   // Switch to Look-Ahead & test 6W + Copy for Excel

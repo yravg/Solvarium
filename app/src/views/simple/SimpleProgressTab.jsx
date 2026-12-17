@@ -398,6 +398,7 @@ export default function SimpleProgressTab({
                         <th>{tr('ws.f218.col_act')}</th>
                         <th>{tr('ws.f218.col_status')}</th>
                         <th>{tr('ws.f218.col_as')}</th>
+                        <th>{tr('ws.f218.col_af')}</th>
                         <th>{tr('ws.f218.col_rem')}</th>
                         <th>{tr('ws.f218.col_pct')}</th>
                         <th>{tr('ws.f218.col_blvar')}</th>
@@ -409,7 +410,32 @@ export default function SimpleProgressTab({
                           <td><b>{r.id}</b></td>
                           <td>{r.name}</td>
                           <td><span className={'smw-pill ' + r.tone}>{r.statusLabel}</span></td>
-                          <td>{r.actStartISO}</td>
+                          <td>
+                            <input
+                              type="date"
+                              className="smw-input"
+                              aria-label={`${tr('ws.f218.col_as')} ${r.id}`}
+                              data-testid={'smw-as-' + r.id}
+                              value={/^\d{4}-\d{2}-\d{2}$/.test(r.actStartISO || '') ? r.actStartISO : ''}
+                              onChange={(e) => {
+                                const day = isoToDayIndex(startISO, e.target.value);
+                                if (day != null) updateRowEdit(r.id, { actStart: day, status: r.pct >= 100 ? 'Complete' : 'Active' });
+                              }}
+                            />
+                          </td>
+                          <td>
+                            <input
+                              type="date"
+                              className="smw-input"
+                              aria-label={`Actual Finish ${r.id}`}
+                              data-testid={'smw-af-' + r.id}
+                              value={/^\d{4}-\d{2}-\d{2}$/.test(r.actFinishISO || '') ? r.actFinishISO : ''}
+                              onChange={(e) => {
+                                const day = isoToDayIndex(startISO, e.target.value);
+                                if (day != null) updateRowEdit(r.id, { actFinish: day, pct: 100, remDur: 0, status: 'Complete' });
+                              }}
+                            />
+                          </td>
                           <td>
                             <input
                               type="number"

@@ -223,9 +223,30 @@ export function buildStatusPackTsv(pack, project) {
   return lines.join('\n');
 }
 
+export function buildSCurveSvgMarkup(points) {
+  const pts = Array.isArray(points) && points.length ? points : [];
+  if (!pts.length) return '';
+  const W = 440, H = 130, padL = 30, padR = 12, padT = 12, padB = 22;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const n = Math.max(1, pts.length - 1);
+  const xAt = (i) => padL + (plotW * i) / n;
+  const yAt = (pct) => padT + plotH - (plotH * Math.max(0, Math.min(100, pct))) / 100;
+  const planPath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${xAt(i).toFixed(1)},${yAt(p.plannedPct).toFixed(1)}`).join(' ');
+  const earned = pts.filter((p) => p.earnedPct != null);
+  const earnPath = earned.map((p, i) => `${i === 0 ? 'M' : 'L'}${xAt(p.idx).toFixed(1)},${yAt(p.earnedPct).toFixed(1)}`).join(' ');
+  const grid = [0, 50, 100].map((v) =>
+    `<line x1="${padL}" y1="${yAt(v).toFixed(1)}" x2="${W - padR}" y2="${yAt(v).toFixed(1)}" stroke="#d1d5db" stroke-dasharray="3 3"/><text x="${padL - 4}" y="${(yAt(v) + 3).toFixed(1)}" text-anchor="end" fill="#6b7280" font-size="9">${v}%</text>`
+  ).join('');
+  const labels = pts.filter((_, i) => i % 2 === 0 || i === n).map((p) =>
+    `<text x="${xAt(p.idx).toFixed(1)}" y="${H - 5}" text-anchor="middle" fill="#6b7280" font-size="9">${esc(p.label)}</text>`
+  ).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" style="display:block;border:1px solid #e5e7eb;border-radius:6px;background:#fafafa">${grid}<path d="${planPath}" fill="none" stroke="#6b7280" stroke-width="2" stroke-dasharray="4 3"/>${earnPath ? `<path d="${earnPath}" fill="none" stroke="#0a7473" stroke-width="2.5"/>` : ''}${labels}</svg>`;
+}
+
 export function buildExecutiveBriefHtml(project, cpm, health = [], startISO = '2026-06-15') {
   const pack = computeStatusPack(project, cpm, health, startISO);
   const k = pack.kpis;
+  const scurveSvg = buildSCurveSvgMarkup(pack.scurve);
   const riskItems = pack.topRisks.map((r) => `<li><b>${esc(r.id)}:</b> ${esc(r.text)}</li>`).join('');
   const mileRows = pack.milestones.map((m) =>
     `<tr><td>${esc(m.id)}</td><td>${esc(m.name)}</td><td>${m.blISO}</td><td><b>${m.fcstISO}</b></td><td>${m.varianceDays != null ? (m.varianceDays > 0 ? '+' : '') + m.varianceDays + 'd' : '—'}</td></tr>`
@@ -246,6 +267,8 @@ export function buildExecutiveBriefHtml(project, cpm, health = [], startISO = '2
 </div>
 <h2>Top 3 Critical Risks &amp; Delays</h2>
 <ul>${riskItems || '<li>No critical slips or crew overloads detected.</li>'}</ul>
+<h2>S-Curve Snapshot (Planned vs Earned %)</h2>
+${scurveSvg}
 <h2>Key Milestones Variance</h2>
 <table><thead><tr><th>ID</th><th>Milestone</th><th>Baseline</th><th>Forecast</th><th>Variance</th></tr></thead><tbody>${mileRows || '<tr><td colspan="5">None</td></tr>'}</tbody></table>
 <h2>3-Week Field Look-Ahead (Next 21 Days)</h2>
