@@ -27,6 +27,7 @@ pub mod records;
 pub mod scripts;
 pub mod share;
 pub mod skills;
+pub mod slv_workspace;
 pub mod spider;
 pub mod tenanthost;
 pub mod transport;
@@ -338,6 +339,8 @@ pub enum Port {
     BillingResume,
     /// POST /api/webhooks/billing/(sandbox|xendit|paddle)
     BillingWebhook,
+    /// Shared workspace dictionaries & EPS routes (Wave C)
+    SlvWorkspace(slv_workspace::Op),
 }
 
 /// method, pattern source, signed in, Rust handler
@@ -638,6 +641,59 @@ pub(crate) fn sandbox_routes() -> Result<Vec<Route>, regex::Error> {
             r#"^\/api\/ai\/shell\/sandbox-pay\/([\w-]+)$"#,
             true,
             Some(Port::ChatSandboxPayPost),
+        ),
+    ];
+    rows.iter()
+        .map(|&(method, pattern, signed_in, port)| {
+            Ok(Route {
+                method,
+                pattern,
+                re: js_regex(pattern)?,
+                signed_in,
+                port,
+            })
+        })
+        .collect()
+}
+
+pub(crate) fn slv_workspace_routes() -> Result<Vec<Route>, regex::Error> {
+    use slv_workspace::Op;
+    let rows = [
+        (
+            "GET",
+            r#"^\/api\/orgs\/([\w-]+)\/shared-dicts$"#,
+            true,
+            Some(Port::SlvWorkspace(Op::SharedDictsGet)),
+        ),
+        (
+            "PUT",
+            r#"^\/api\/orgs\/([\w-]+)\/shared-dicts$"#,
+            true,
+            Some(Port::SlvWorkspace(Op::SharedDictsPut)),
+        ),
+        (
+            "POST",
+            r#"^\/api\/orgs\/([\w-]+)\/shared-dicts\/migrate$"#,
+            true,
+            Some(Port::SlvWorkspace(Op::SharedDictsMigrate)),
+        ),
+        (
+            "POST",
+            r#"^\/api\/orgs\/([\w-]+)\/shared-dicts\/delete-check$"#,
+            true,
+            Some(Port::SlvWorkspace(Op::SharedDictsDeleteCheck)),
+        ),
+        (
+            "GET",
+            r#"^\/api\/orgs\/([\w-]+)\/eps$"#,
+            true,
+            Some(Port::SlvWorkspace(Op::EpsGet)),
+        ),
+        (
+            "PUT",
+            r#"^\/api\/orgs\/([\w-]+)\/eps$"#,
+            true,
+            Some(Port::SlvWorkspace(Op::EpsPut)),
         ),
     ];
     rows.iter()

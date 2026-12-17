@@ -107,21 +107,22 @@ fn export(
     let Some(role) = Auth::role_in(t, &user.id, org)? else {
         return refuse(404, "Organisation not found.");
     };
-    if role == "viewer" && !privileged {
-        if let Some(mh) = t.get(
+    if role == "viewer"
+        && !privileged
+        && let Some(mh) = t.get(
             "SELECT hidden_json FROM member_hidden WHERE account_id = ? AND user_id = ?",
             &[org.clone(), text(&user.id)],
-        )? {
-            let hid_export = serde_json::from_str::<serde_json::Value>(&mh.text("hidden_json"))
-                .ok()
-                .and_then(|v| v.as_array().cloned())
-                .is_some_and(|a| a.iter().any(|x| x.as_str() == Some("export")));
-            if hid_export {
-                return refuse(
-                    403,
-                    "Export is turned off for you in this organisation. Ask an owner (People & Access).",
-                );
-            }
+        )?
+    {
+        let hid_export = serde_json::from_str::<serde_json::Value>(&mh.text("hidden_json"))
+            .ok()
+            .and_then(|v| v.as_array().cloned())
+            .is_some_and(|a| a.iter().any(|x| x.as_str() == Some("export")));
+        if hid_export {
+            return refuse(
+                403,
+                "Export is turned off for you in this organisation. Ask an owner (People & Access).",
+            );
         }
     }
     let caller = crate::routes::records::Caller {
@@ -130,8 +131,8 @@ fn export(
         admin: privileged,
         clock,
     };
-    let sc = crate::routes::records::scope(t, &caller, &role)
-        .map_err(|e| E::Other(format!("{e:?}")))?;
+    let sc =
+        crate::routes::records::scope(t, &caller, &role).map_err(|e| E::Other(format!("{e:?}")))?;
     let mut hidden_plan_ids: Vec<String> = Vec::new();
     let mut hidden_proj_keys: Vec<String> = Vec::new();
     if let Ok(ps) = crate::routes::records::projects(sc.idx.as_ref()) {
@@ -206,7 +207,10 @@ fn export(
         .map(JsValue::row)
         .collect(),
     );
-    files.push(("members.json".into(), rows(t, members_sql.as_str(), org)?.pretty().into_bytes()));
+    files.push((
+        "members.json".into(),
+        rows(t, members_sql.as_str(), org)?.pretty().into_bytes(),
+    ));
     files.push((
         "invites.json".into(),
         rows(
@@ -217,7 +221,10 @@ fn export(
         .pretty()
         .into_bytes(),
     ));
-    files.push(("plan-projects.json".into(), plan_projects.pretty().into_bytes()));
+    files.push((
+        "plan-projects.json".into(),
+        plan_projects.pretty().into_bytes(),
+    ));
     for (file, sql) in [
         (
             "archive-events.json",
@@ -258,9 +265,7 @@ fn export(
         let kind_s = r.get("kind").map_or_else(|| "undefined".into(), sql_string);
         let id_s = r.get("id").map_or_else(|| "undefined".into(), sql_string);
         if (kind_s == "version" || kind_s == "scenario")
-            && !sc
-                .can_cut(&id_s)
-                .map_err(|e| E::Other(format!("{e:?}")))?
+            && !sc.can_cut(&id_s).map_err(|e| E::Other(format!("{e:?}")))?
         {
             continue;
         }

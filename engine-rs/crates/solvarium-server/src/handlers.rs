@@ -506,6 +506,7 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
         | Port::CmReleaseNotesSync
         | Port::CmTestIt
         | Port::CmTestItSet) => crate::community::answer(app, p, ctx, m).await?,
+        Port::SlvWorkspace(op) => crate::routes::slv_workspace::answer(app, op, ctx, m).await?,
     })
 }
 
