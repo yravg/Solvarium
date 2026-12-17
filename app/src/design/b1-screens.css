@@ -348,25 +348,107 @@ html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-tabs .lay-word {
   color: var(--p6c-chrome-ink);
 }
 html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row {
-  height: 36px;
+  --p6c-row-pad-y: 2px;
+  --p6c-row-h: var(--h-title);
+  min-height: var(--p6c-row-h);
+  height: auto;
+  padding-top: var(--p6c-row-pad-y);
+  padding-bottom: var(--p6c-row-pad-y);
   border-bottom: 1px solid var(--p6c-chrome-lo);
   box-shadow: inset 0 1px 0 var(--p6c-chrome-hi);
 }
 html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-tabs {
-  height: 26px;
+  --p6c-tab-pad-y: 2px;
+  --p6c-tab-row-h: 28px;
+  --p6c-tab-ctrl-h: calc(var(--p6c-tab-row-h) - var(--p6c-tab-pad-y) * 2 - 2px);
+  min-height: var(--p6c-tab-row-h);
+  height: auto;
   background: var(--p6c-chrome-bar);
   border-top: 1px solid var(--p6c-chrome-hi);
   border-bottom: 1px solid var(--p6c-chrome-lo);
-  padding: 0 8px;
+  padding: var(--p6c-tab-pad-y) 8px;
+  align-items: center;
+}
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-tabs .hdr-groups,
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-tabs .hdr-display {
+  min-height: var(--p6c-tab-ctrl-h);
+  height: auto;
+  align-items: center;
+}
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-tabs .ws-hbtn,
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-tabs .rb-menus-btn,
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-tabs .rb-menus-hide,
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-tabs .rb-menus-show,
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-tabs .rb-collapse,
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-tabs .rb-file {
+  box-sizing: border-box;
+  min-height: var(--p6c-tab-ctrl-h);
+  height: auto;
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: 1.2;
+}
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-tabs .ws-deck-toggle,
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-tabs .ws-favstar,
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-tabs .btn.icon {
+  box-sizing: border-box;
+  height: var(--p6c-tab-ctrl-h);
+  min-height: var(--p6c-tab-ctrl-h);
+  padding-top: 0;
+  padding-bottom: 0;
+}
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-tabs .ws-favstar,
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-tabs .btn.icon {
+  width: var(--p6c-tab-ctrl-h);
+}
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-tabs .hdr-layouts {
+  box-sizing: border-box;
+  min-height: var(--p6c-tab-ctrl-h);
+  height: auto;
+  align-items: center;
+  border-radius: var(--radius-m);
+  line-height: 1.2;
+}
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-tabs .hdr-layouts .lay-word,
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-tabs .hdr-layouts .lay-cur,
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-tabs .hdr-layouts .lay-one {
+  box-sizing: border-box;
+  min-height: calc(var(--p6c-tab-ctrl-h) - 2px);
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: 1.2;
+  align-self: stretch;
+}
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-tabs .hdr-layouts .lay-cur {
+  border-radius: calc(var(--radius-m) - 1px) 0 0 calc(var(--radius-m) - 1px);
+}
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-tabs .hdr-layouts .lay-one {
+  border-radius: 0 calc(var(--radius-m) - 1px) calc(var(--radius-m) - 1px) 0;
+}
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-tabs .rb-seg {
+  box-sizing: border-box;
+  min-height: var(--p6c-tab-ctrl-h);
+  height: var(--p6c-tab-ctrl-h);
+  align-items: stretch;
+}
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-tabs .rb-seg > button {
+  box-sizing: border-box;
+  height: 100%;
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: 1.2;
 }
 html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-tabs .gtab.grp {
-  height: 22px;
+  box-sizing: border-box;
+  min-height: var(--p6c-tab-ctrl-h);
+  height: auto;
   padding: 0 7px;
   border-radius: 2px 2px 0 0;
   border: 1px solid transparent;
   border-bottom: 0;
   color: var(--p6c-chrome-ink);
   font-size: var(--fs-s);
+  line-height: 1.2;
 }
 html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-tabs .gtab.grp[aria-selected="true"] {
   background: var(--p6c-chrome-bg);
