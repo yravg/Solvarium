@@ -3865,7 +3865,7 @@
    "spider_ref": "Cursor types (help idx 60)",
    "prd": [],
    "code": [
-    "app/src/i18n/ws/c03.js"
+    "app/src/i18n/ws/c03.json"
    ],
    "tests": [],
    "windowId": null,
@@ -4625,7 +4625,7 @@
    "spider_ref": "Selecting fields window (help idx 109)",
    "prd": [],
    "code": [
-    "app/src/i18n/ws/c01.js",
+    "app/src/i18n/ws/c01.json",
     "app/src/workspace/logic/spiderFieldList.js",
     "app/src/views/GanttSelectFields.jsx",
     "app/src/state/ganttView.js"
@@ -5025,7 +5025,7 @@
    "prd": [],
    "code": [
     "app/src/workspace/logic/cmdSched.js",
-    "app/src/i18n/ws/c04.js"
+    "app/src/i18n/ws/c04.json"
    ],
    "tests": [],
    "windowId": null,
@@ -9809,7 +9809,7 @@
     "app/src/workspace/windows/F183Window.jsx",
     "app/src/agent/roster.js",
     "app/src/agent/rosterChat.js",
-    "app/src/i18n/ws/skedy.js"
+    "app/src/i18n/ws/skedy.json"
    ],
    "tests": [
     "test:agent-roster",
@@ -9841,7 +9841,7 @@
     "app/src/plugins/modsCore.js",
     "app/src/plugins/modHost.js",
     "app/src/plugins/viewTree.js",
-    "app/src/i18n/ws/mods.js"
+    "app/src/i18n/ws/mods.json"
    ],
    "tests": [
     "test:solvamods",
@@ -9869,7 +9869,7 @@
     "app/src/workspace/logic/gridcraftBridge.js",
     "app/src/workspace/logic/milestoneHandoff.js",
     "server/signin-ticket.mjs",
-    "app/src/i18n/ws/gridcraft.js",
+    "app/src/i18n/ws/gridcraft.json",
     "app/scripts/build-gridcraft.mjs",
     "deploy/serve.mjs"
    ],
@@ -9901,7 +9901,7 @@
     "app/src/workspace/windows/F201Window.jsx",
     "app/src/tutorials/gallery.js",
     "app/src/tutorials/stage/WorkflowStage.jsx",
-    "app/src/i18n/ws/tutorials.js"
+    "app/src/i18n/ws/tutorials.json"
    ],
    "tests": [
     "test:tutorials-gallery"
@@ -9984,7 +9984,7 @@
     "app/src/workspace/windows/F204Window.jsx",
     "app/src/workspace/shell/FeedbackButton.jsx",
     "app/src/workspace/logic/feedbackCapture.js",
-    "app/src/i18n/ws/feedback.js",
+    "app/src/i18n/ws/feedback.json",
     "server/feedback.mjs",
     "engine-rs/crates/solvarium-server/src/feedback.rs"
    ],
@@ -10014,7 +10014,7 @@
     "app/src/workspace/features/F200.js",
     "app/src/workspace/windows/F200Window.jsx",
     "app/src/analysis/review/workflow.js",
-    "app/src/i18n/ws/review.js"
+    "app/src/i18n/ws/review.json"
    ],
    "tests": [
     "test:review-workflow"
@@ -10044,7 +10044,7 @@
     "app/src/workspace/features/F199.js",
     "app/src/workspace/windows/F199Window.jsx",
     "app/src/workspace/logic/pdfcraftBridge.js",
-    "app/src/i18n/ws/pdfcraft.js",
+    "app/src/i18n/ws/pdfcraft.json",
     "app/scripts/build-pdfcraft.mjs",
     "app/scripts/pdfcraft.pin.json",
     "deploy/serve.mjs"
@@ -10079,7 +10079,7 @@
     "app/src/analysis/alice/recipeEdit.js",
     "app/src/analysis/alice/adjacency.js",
     "app/src/analysis/alice/operations.js",
-    "app/src/i18n/ws/alice.js",
+    "app/src/i18n/ws/alice.json",
     "app/src/workspace/windows/F185WhatIf.jsx",
     "app/src/analysis/alice/whatIf.js"
    ],
@@ -10108,7 +10108,7 @@
     "app/src/workspace/windows/F186Window.jsx",
     "app/src/analysis/gen/boq.js",
     "app/src/analysis/gen/period.js",
-    "app/src/i18n/ws/gen.js"
+    "app/src/i18n/ws/gen.json"
    ],
    "tests": [
     "test:gen",
@@ -10140,7 +10140,7 @@
     "app/src/analysis/gen/template.js",
     "app/src/analysis/gen/skedy.js",
     "app/src/analysis/gen/regen.js",
-    "app/src/i18n/ws/genw.js"
+    "app/src/i18n/ws/genw.json"
    ],
    "tests": [
     "test:gen",
@@ -10171,7 +10171,7 @@
     "app/src/workspace/features/F195.js",
     "app/src/workspace/windows/F195Window.jsx",
     "app/src/analysis/gen/views.js",
-    "app/src/i18n/ws/genw.js"
+    "app/src/i18n/ws/genw.json"
    ],
    "tests": [
     "test:gen",
@@ -10201,7 +10201,7 @@
     "app/src/workspace/features/F196.js",
     "app/src/workspace/windows/F196Window.jsx",
     "app/src/analysis/gen/period.js",
-    "app/src/i18n/ws/genw.js"
+    "app/src/i18n/ws/genw.json"
    ],
    "tests": [
     "test:gen",
@@ -10232,7 +10232,7 @@
     "app/src/analysis/gen/levelRange.js",
     "app/src/analysis/gen/library.js",
     "app/src/analysis/gen/costVersions.js",
-    "app/src/i18n/ws/gen7.js"
+    "app/src/i18n/ws/gen7.json"
    ],
    "tests": [
     "test:gen",
@@ -10263,7 +10263,7 @@
     "app/src/workspace/features/F188.js",
     "app/src/workspace/windows/F188Window.jsx",
     "app/src/io/google/drive.js",
-    "app/src/i18n/ws/gds.js"
+    "app/src/i18n/ws/gds.json"
    ],
    "tests": [
     "test:gds"
@@ -10290,7 +10290,7 @@
     "app/src/workspace/windows/F189Window.jsx",
     "app/src/workspace/windows/contract/",
     "app/src/analysis/contract/",
-    "app/src/i18n/ws/contract.js"
+    "app/src/i18n/ws/contract.json"
    ],
    "tests": [
     "test:contract-core",
@@ -10441,7 +10441,7 @@
     "app/src/state/simple.js",
     "app/src/workspace/logic/simpleMode.js",
     "app/src/workspace/shell/SimpleSwitch.jsx",
-    "app/src/i18n/ws/simple.js"
+    "app/src/i18n/ws/simple.json"
    ],
    "tests": [
     "test:simple-mode",

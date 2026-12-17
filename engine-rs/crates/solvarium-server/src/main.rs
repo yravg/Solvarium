@@ -332,6 +332,19 @@ async fn handle_static_request(
         );
     }
 
+    if pathname == "/api/plugins/solver/list" || pathname == "/api/plugins/solver/run" {
+        let val = read_json_body(body).await;
+        return solvarium_server::solver_plugins::handle_static(
+            &method,
+            &pathname,
+            &headers,
+            &val,
+            Some(peer),
+            &st.env,
+        )
+        .await;
+    }
+
     if pathname.starts_with("/api/") {
         return static_serve::json_response(
             StatusCode::NOT_FOUND,

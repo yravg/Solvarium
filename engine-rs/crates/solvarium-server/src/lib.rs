@@ -40,6 +40,7 @@ pub mod releases;
 pub mod routes;
 pub mod session;
 pub mod shared_access;
+pub mod solver_plugins;
 pub mod sso;
 pub mod static_serve;
 pub mod tenant;
