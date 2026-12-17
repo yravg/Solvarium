@@ -1,7 +1,27 @@
 // Account shell (T-10-02): sign-in state, the chosen organisation and the account calls the header menu makes
 // against the SchedMate API (server/index.mjs). Sign-in is an email link (D2); the link lands on /?signin=<token>.
 // No API here (the single-file build, the dev server, offline): state 'none', so the app shows no sign-in at all.
+import { isStandaloneServer } from '../util/serverCaps.js';
+
 export const ORG_KEY = 'airl.org.v1';
+const AUTH_TTL_MS = 5000;
+const AUTH_BACKOFF_MIN = 2000;
+const AUTH_BACKOFF_MAX = 60000;
+let authUnavailable = false;
+let authCache = null;
+let authCacheAt = 0;
+let authInflight = null;
+let authBackoffMs = AUTH_BACKOFF_MIN;
+let authBackoffUntil = 0;
+
+export function resetAuthProbeCache() {
+  authUnavailable = false;
+  authCache = null;
+  authCacheAt = 0;
+  authInflight = null;
+  authBackoffMs = AUTH_BACKOFF_MIN;
+  authBackoffUntil = 0;
+}
 
 const post = (fetchImpl, url, body) => fetchImpl(url, {
   method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}),
@@ -18,13 +38,40 @@ export function isDemoSandbox() {
 /** → { state: 'none' | 'signed-out' | 'signed-in', me } from /api/auth/me. */
 export async function readAccount({ embed = false, fetchImpl = globalThis.fetch } = {}) {
   if (embed || isDemoSandbox() || typeof fetchImpl !== 'function') return { state: 'none', me: null };
-  try {
-    const r = await fetchImpl('/api/auth/me', { credentials: 'same-origin' });
-    const data = await r.json().catch(() => null); // a static host answers with HTML
-    if (r.ok && data && data.user) return { state: 'signed-in', me: data };
-    if (r.status === 401 && data) return { state: 'signed-out', me: null };
-  } catch { /* offline */ }
-  return { state: 'none', me: null };
+  const useShared = fetchImpl === globalThis.fetch;
+  if (useShared) {
+    if (authUnavailable) return { state: 'none', me: null };
+    if (await isStandaloneServer(fetchImpl)) { authUnavailable = true; return { state: 'none', me: null }; }
+    const now = Date.now();
+    if (authCache && now - authCacheAt < AUTH_TTL_MS) return authCache;
+    if (now < authBackoffUntil) return authCache || { state: 'none', me: null };
+    if (authInflight) return authInflight;
+  }
+  const run = (async () => {
+    try {
+      const r = await fetchImpl('/api/auth/me', { credentials: 'same-origin' });
+      const data = await r.json().catch(() => null);
+      if (r.ok && data && data.user) {
+        const res = { state: 'signed-in', me: data };
+        if (useShared) { authCache = res; authCacheAt = Date.now(); authBackoffMs = AUTH_BACKOFF_MIN; authBackoffUntil = 0; }
+        return res;
+      }
+      if (r.status === 401 && data) {
+        const res = { state: 'signed-out', me: null };
+        if (useShared) { authCache = res; authCacheAt = Date.now(); authBackoffMs = AUTH_BACKOFF_MIN; authBackoffUntil = 0; }
+        return res;
+      }
+      if (useShared) {
+        if (r.status === 404) authUnavailable = true;
+        else { authBackoffUntil = Date.now() + authBackoffMs; authBackoffMs = Math.min(AUTH_BACKOFF_MAX, authBackoffMs * 2); }
+      }
+    } catch {
+      if (useShared) { authBackoffUntil = Date.now() + authBackoffMs; authBackoffMs = Math.min(AUTH_BACKOFF_MAX, authBackoffMs * 2); }
+    }
+    return { state: 'none', me: null };
+  })();
+  if (useShared) { authInflight = run; run.finally(() => { authInflight = null; }); }
+  return run;
 }
 
 /** The organisation the app works in: the one picked in the switcher if the user still belongs to it, else the first. */
@@ -36,8 +83,8 @@ export const savedOrg = (storage) => { try { return storage.getItem(ORG_KEY); } 
 export const saveOrg = (storage, id) => { try { storage.setItem(ORG_KEY, String(id)); } catch { /* private mode */ } };
 
 export const requestLink = (email, fetchImpl = globalThis.fetch) => post(fetchImpl, '/api/auth/link', { email });
-export const signIn = (token, name, fetchImpl = globalThis.fetch) => post(fetchImpl, '/api/auth/signin', { token, name });
-export const verifyCode = (email, code, name, fetchImpl = globalThis.fetch) => post(fetchImpl, '/api/auth/code', { email, code, name });
+export const signIn = (token, name, fetchImpl = globalThis.fetch) => { resetAuthProbeCache(); return post(fetchImpl, '/api/auth/signin', { token, name }); };
+export const verifyCode = (email, code, name, fetchImpl = globalThis.fetch) => { resetAuthProbeCache(); return post(fetchImpl, '/api/auth/code', { email, code, name }); };
 const get = (fetchImpl, url) => fetchImpl(url, { credentials: 'same-origin' }).then(async (r) => {
   const data = await r.json().catch(() => null);
   if (!r.ok || !data) throw new Error((data && data.error) || 'HTTP ' + r.status);
@@ -47,11 +94,10 @@ export const authConfig = (fetchImpl = globalThis.fetch) => get(fetchImpl, '/api
 export const googleUrl = (fetchImpl = globalThis.fetch) => get(fetchImpl, '/api/auth/google/start').then((d) => d.url);
 export const requestPasswordReset = (email, fetchImpl = globalThis.fetch) => post(fetchImpl, '/api/auth/password/reset', { email });
 export const setPassword = (token, password, fetchImpl = globalThis.fetch) => post(fetchImpl, '/api/auth/password/set', { token, password });
-export const signOut = (fetchImpl = globalThis.fetch) => post(fetchImpl, '/api/auth/signout');
+export const signOut = (fetchImpl = globalThis.fetch) => { resetAuthProbeCache(); return post(fetchImpl, '/api/auth/signout'); };
 export const createOrg = (name, fetchImpl = globalThis.fetch) => post(fetchImpl, '/api/orgs', { name });
-// T-15-02: sign-up (starts the 14-day trial) and password sign-in; both answer the /me payload and set the cookie
-export const signUp = ({ email, password, orgName, name }, fetchImpl = globalThis.fetch) => post(fetchImpl, '/api/auth/signup', { email, password, orgName, name });
-export const login = (email, password, fetchImpl = globalThis.fetch) => post(fetchImpl, '/api/auth/login', { email, password });
+export const signUp = ({ email, password, orgName, name }, fetchImpl = globalThis.fetch) => { resetAuthProbeCache(); return post(fetchImpl, '/api/auth/signup', { email, password, orgName, name }); };
+export const login = (email, password, fetchImpl = globalThis.fetch) => { resetAuthProbeCache(); return post(fetchImpl, '/api/auth/login', { email, password }); };
 
 /** The sign-in token of an email link (?signin=…), or null. */
 export const linkToken = (search) => new URLSearchParams(search || '').get('signin');

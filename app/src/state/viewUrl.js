@@ -50,6 +50,7 @@ export const viewUrlActions = {
   viewCommunity(s) { this._viewCm = s || null; this.viewUrlWrite(); }, // F174 / F175 report the channel, tab, search and post they show
   viewUrlWrite(settle) {
     if (typeof window === 'undefined' || !window.history || !this._viewUrlLive) return;
+    if (this._wsQueued && this._wsQueued.length) return;
     const h = encodeView(this.currentView());
     if (h === window.location.hash) return;
     const fresh = this._navPass && this._navPass !== this._urlNavUsed ? this._navPass : 0; // a group click marks only the screen it lands on
@@ -95,14 +96,15 @@ export const viewUrlActions = {
     if (view.thread) this.agentSessionOpen(view.thread);
     if (view.wiki) this._viewWiki = view.wiki;
     if (view.cm) this._viewCm = view.cm;
-    if (view.right && this.wsFeature(view.right) && (frontWin(this.state.ws) !== view.right || view.wiki || view.cm)) this.wsOpen(view.right, view.cm ? { cm: view.cm } : undefined);
+    const canOpenRight = view.right && (this.wsFeature(view.right) || (!this._wsFeatureList && /^[A-Z]\d{2,3}$/.test(view.right)));
+    if (canOpenRight && (frontWin(this.state.ws) !== view.right || view.wiki || view.cm)) this.wsOpen(view.right, view.cm ? { cm: view.cm } : undefined);
   },
   viewUrlScenario(id) {
     if (id && (this.scenarios || []).some(s => s.id === id) && this.activeScenarioId !== id) this.restoreScenario(id);
   },
   viewUrlStart() {
     if (typeof window === 'undefined') return;
-    const view = decodeView(window.location.hash);
+    const view = decodeView(window.location.hash, window.location.search);
     if (Object.keys(view).length) {
       this._bootView = view;
       const waitRemote = !!view.project && !this._storageReady;

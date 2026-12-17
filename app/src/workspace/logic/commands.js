@@ -22,6 +22,7 @@ import { NA_TEXT, PLAT, ROW_REASON, kid } from './rowTexts.js';
 import { readRibbon, setRibbon } from './ribbonPref.js';
 import { capLockReason } from './editions.js';
 import { firstLookOn, setFirstLookOn } from '../../agent/firstLookOn.js';
+import { calcState } from './calcState.js';
 
 const label = (id, vals) => tr('ws.cmd.' + kid(id), vals);
 const mk = (o) => ({ keys: [], status: 'built', ...o });
@@ -75,9 +76,15 @@ function saveVersion(app) {
   Promise.resolve(app.projSaveVersion(a.cutoff.id)).then(c => { if (c) app.toastUndo(tr('ws.op.saved', { v: c.label })); });
 }
 function cpm(app) {
+  const t0 = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
   app.setState(s => ({ display: 'cpm', anim: { ...s.anim, phase: 'idle', playing: false } }));
   const c = app.baseline;
-  if (c) app.toastUndo(tr('ws.op.cpm', { n: app.span ? app.span(c) : '', u: app.unit ? app.unit() : '' }));
+  const span = c && app.span ? app.span(c) : '';
+  const unit = app.unit ? app.unit() : '';
+  const finish = span !== '' ? `${span} ${unit}`.trim() : null;
+  const ms = Math.max(0, Math.round((typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()) - t0));
+  calcState.calculated({ kind: 'cpm', ms, n: app.project && app.project.activities ? app.project.activities.length : null, finish });
+  if (c) app.toastUndo(tr('ws.op.cpm', { n: span, u: unit }));
 }
 function level(app) { if (app.spiderOn && app.spiderOn()) app.spiderLevelRun({}); else app.runLevel(true); }
 function costs(app) { goTab(app, 'timecost'); }

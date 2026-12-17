@@ -3,7 +3,7 @@
 // records (/api/orgs/:org/records/:kind/:id, T-10-04). Everything is read once when it opens, so the
 // store stays synchronous; writes go to the server in order in the background (flush() waits for them).
 // Keys that are not project, session or lesson data (view settings, drafts) stay in `local`.
-import { pickOrg, savedOrg } from './account.js';
+import { pickOrg, readAccount, savedOrg } from './account.js';
 import { setAuditContext, syncLocalAudit } from './auditLog.js';
 import { STORAGE_KEYS } from '../ids.js';
 import { mergeSessionText } from '../agent/sessions.js';
@@ -142,7 +142,7 @@ export async function openRemoteStorage({ org, fetchImpl = globalThis.fetch, bas
 export async function chooseStorage({ embed = false, local = typeof localStorage !== 'undefined' ? localStorage : memory(), fetchImpl = globalThis.fetch, open = openRemoteStorage } = {}) {
   if (embed) return { mode: 'local', storage: local, reason: 'single-file build' };
   let me = null;
-  try { const r = await fetchImpl('/api/auth/me', { credentials: 'same-origin' }); me = r.ok ? await r.json() : null; } catch { me = null; }
+  try { me = (await readAccount({ fetchImpl })).me; } catch { me = null; }
   const org = me && me.user && pickOrg(me, savedOrg(local)); // T-10-02: the organisation picked in the header switcher
   // The audit trail names the signed-in member (never the 'local user' literal) and goes to the organisation's log.
   if (!org) { setAuditContext({ user: null, org: null }); return { mode: 'local', storage: local, reason: 'signed out' }; }

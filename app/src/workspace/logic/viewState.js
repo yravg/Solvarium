@@ -23,11 +23,14 @@ export function encodeView(view) {
   return s ? '#' + s : '';
 }
 
-export function decodeView(hash) {
+const normRight = (v) => { const m = /^[fF]?(\d{2,3})$/.exec(v); return m ? 'F' + m[1] : v; };
+
+export function decodeView(hash, search = '') {
+  const qs = new URLSearchParams(String(search || '').replace(/^\?/, ''));
   const q = new URLSearchParams(String(hash || '').replace(/^#/, '')), view = {};
   for (const k of VIEW_KEYS) {
-    const v = clean(q.get(PARAM[k]));
-    if (v) view[k] = k === 'cols' ? v.split(',').map(c => c.trim()).filter(Boolean).slice(0, 60) : v;
+    const v = clean(q.get(PARAM[k]) ?? qs.get(PARAM[k]));
+    if (v) view[k] = k === 'cols' ? v.split(',').map(c => c.trim()).filter(Boolean).slice(0, 60) : k === 'right' ? normRight(v) : v;
   }
   return view;
 }

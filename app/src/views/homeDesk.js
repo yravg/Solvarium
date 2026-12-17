@@ -1,5 +1,6 @@
 import React from 'react'; // Contract: docs/architecture/home-opendesign-cores.md#homedeskjs
 import { bestEffort } from '../util/safe.js';
+import { isStandaloneServer } from '../util/serverCaps.js';
 import { cliStudioVisible } from '../workspace/logic/homeCli.js';
 
 let probe = null;
@@ -8,8 +9,12 @@ const emit = () => { for (const f of subs) f(); };
 
 function loadDesk(force = false) {
   if (probe && !force) return probe;
-  probe = fetch('/api/agents/cli', { headers: { accept: 'application/json' } })
-    .then(async r => ({ status: r.status, clis: r.ok ? ((await r.json()).clis || []) : [] }))
+  probe = isStandaloneServer()
+    .then(standalone => {
+      if (standalone) return { status: 501, clis: [] };
+      return fetch('/api/agents/cli', { headers: { accept: 'application/json' } })
+        .then(async r => ({ status: r.status, clis: r.ok ? ((await r.json()).clis || []) : [] }));
+    })
     .catch(e => { bestEffort('no local desk: the CLI and folder controls stay hidden')(e); return { status: 0, clis: [] }; })
     .then(d => { cache = d; emit(); return d; });
   return probe;

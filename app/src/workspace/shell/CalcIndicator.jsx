@@ -6,6 +6,7 @@ import { calcState, indicatorModel, incrementalOf } from '../logic/calcState.js'
 import { autoRecalcOf } from '../../state/workspace.js';
 
 const hms = (at) => { const d = new Date(at); const p = (n) => String(n).padStart(2, '0'); return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); };
+const hm = (at) => { const d = new Date(at); const p = (n) => String(n).padStart(2, '0'); return p(d.getHours()) + ':' + p(d.getMinutes()); };
 const num = (n) => (n == null ? '—' : String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','));
 const what = (k) => tr('ws.sb.calc_' + k);
 const edit = (app, patch) => { const api = app.wsApi(), cur = (app.project && app.project.ext && app.project.ext.F23) || {}; api.setExt('F23', { ...cur, ...patch }, tr('ws.sb.calc_auto')); };
@@ -44,7 +45,7 @@ export default function CalcIndicator({ app }) {
         </button>
       ) : (
         <span className="it" data-testid="ws-sb-calc" data-state="idle" title={tr('ws.sb.calc_idle_title')}>
-          <i className="dot" />{m.last ? tr('ws.sb.calc_idle', { time: hms(m.last.at), kind: kindText(m.last), ms: m.last.ms == null ? '' : ' ' + m.last.ms + ' ms', n: num(m.last.n) }) : tr('ws.sb.calc_none')}
+          <i className="dot" />{m.last ? (m.last.finish ? tr('ws.sb.calc_idle_finish', { time: hm(m.last.at), finish: m.last.finish }) : tr('ws.sb.calc_idle', { time: hms(m.last.at), kind: kindText(m.last), ms: m.last.ms == null ? '' : ' ' + m.last.ms + ' ms', n: num(m.last.n) })) : tr('ws.sb.calc_none')}
         </span>
       )}
       <button type="button" className="it lnk" data-testid="ws-sb-auto" aria-pressed={auto} title={tr('ws.sb.calc_auto_title')} style={{ border: 0, background: 'none', font: 'inherit', color: 'inherit', cursor: 'pointer', opacity: auto ? 1 : 0.6 }} onClick={toggle}>

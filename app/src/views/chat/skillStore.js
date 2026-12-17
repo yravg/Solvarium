@@ -1,6 +1,7 @@
 import { PRESETS } from '../../agent/presets.js'; // F206 Skills: the one client copy of the skill-list settings and own skills, shared by the Home skills menu (SkillMenu.jsx), the Skills health screen (F206Window.jsx) and the composer (prepareAuto). Signed in: GET / PUT /api/skills and /api/skills/own (server/skills.mjs, Rust routes/skills.rs). No server or signed out: the same data on this device only (localStorage).
 import * as S from '../../workspace/logic/skillGroups.js';
 import { bestEffort } from '../../util/safe.js';
+import { isStandaloneServer } from '../../util/serverCaps.js';
 
 const KEY = 'solv.skills.v1';
 let state = { ready: false, remote: false, prefs: S.cleanPrefs({}), own: [], error: null };
@@ -24,8 +25,12 @@ async function api(method, path, body) {
 let loading = null;
 export function loadSkills(force = false) {
   if (loading && !force) return loading;
-  loading = api('GET', '/api/skills')
-    .then(j => { if (!j || typeof j.prefs !== 'object' || !Array.isArray(j.own)) throw new Error('no skills server'); set({ ready: true, remote: true, prefs: S.cleanPrefs(j.prefs), own: j.own, error: null }); })
+  loading = isStandaloneServer()
+    .then(standalone => {
+      if (standalone) { set({ ready: true, remote: false, ...readLocal(), error: null }); return; }
+      return api('GET', '/api/skills')
+        .then(j => { if (!j || typeof j.prefs !== 'object' || !Array.isArray(j.own)) throw new Error('no skills server'); set({ ready: true, remote: true, prefs: S.cleanPrefs(j.prefs), own: j.own, error: null }); });
+    })
     .catch(() => set({ ready: true, remote: false, ...readLocal(), error: null }));
   return loading;
 }

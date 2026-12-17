@@ -47,7 +47,7 @@ export default function HomeLowerStrip({ app, v, open, ask, onReview }) {
         {tab === 'ms' ? (!project ? <p className="home-strip-em">{tr('ws.home.od.ms_open')}</p> : (
           <ul className="home-strip-ls">
             {ms.map(r => (
-              <li key={r.id} data-testid={'home-ms-' + r.id}><button type="button" className="home-strip-rw" onClick={toGantt}>
+              <li key={r.id} className="home-strip-item" data-testid={'home-ms-' + r.id} onClick={e => { if (e.target === e.currentTarget) toGantt(); }}><button type="button" className="home-strip-rw" onClick={toGantt}>
                 <b>{r.name}</b><span className="home-strip-mu">{r.date}</span>
                 {r.tf == null ? null : <i className={'home-strip-pill ' + (r.crit ? 'bad' : 'ok')}>{r.crit ? tr('ws.home.od.crit') + ' · ' : ''}{tr('ws.home.od.float', { n: r.tf })}</i>}
               </button></li>))}
@@ -72,11 +72,13 @@ export default function HomeLowerStrip({ app, v, open, ask, onReview }) {
           </ul>) : <p className="home-strip-em" data-testid="home-props-none">{tr('ws.home.od.props_none')}</p>) : null}
         {tab === 'demos' ? (
           <ul className="home-strip-ls">
-            {demos.map(d => (
-              <li key={d.key} data-testid={'home-demo-row-' + d.key}><button type="button" className="home-strip-rw" title={d.desc}
-                onClick={() => openDemoProject(app, { key: d.key }).then(ok => { if (ok) app.setState({ tab: 'dash', menu: null }); })}>
-                <b>{d.name}</b><span className="home-strip-mu">{d.code}</span><i className="home-tag">{tr(d.shelf === 'demos' ? 'ws.home.od.demo' : 'ws.home.od.template')}</i>
-              </button></li>))}
+            {demos.map(d => {
+              const openDemo = () => openDemoProject(app, { key: d.key }).then(ok => { if (ok) app.setState({ tab: 'dash', menu: null }); });
+              return (
+                <li key={d.key} className="home-strip-item" data-testid={'home-demo-row-' + d.key} onClick={e => { if (e.target === e.currentTarget) openDemo(); }}><button type="button" className="home-strip-rw" title={d.desc} onClick={openDemo}>
+                  <b>{d.name}</b><span className="home-strip-mu">{d.code}</span><i className="home-tag">{tr(d.shelf === 'demos' ? 'ws.home.od.demo' : 'ws.home.od.template')}</i>
+                </button></li>);
+            })}
           </ul>) : null}
       </div>
     </section>
