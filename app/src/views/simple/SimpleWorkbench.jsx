@@ -8,6 +8,8 @@ import SimpleGanttTab from './SimpleGanttTab.jsx';
 import SimpleResourcesTab from './SimpleResourcesTab.jsx';
 import SimpleCompare from './SimpleCompare.jsx';
 import SimpleReportsTab from './SimpleReportsTab.jsx';
+import SimpleProgressTab from './SimpleProgressTab.jsx';
+import SimpleWhatIfTab from './SimpleWhatIfTab.jsx';
 import { SimpleChecksTab, SimpleDashTab, SimpleTimelineTab, SimpleDataTab, SimpleNewTab } from './SimpleExtraTabs.jsx';
 import SimpleChatPane from './SimpleChatPane.jsx';
 import {
@@ -43,6 +45,8 @@ const TAB_LABELS = {
   data: 'Data',
   pipeline: 'Pipeline',
   compare: 'Now ↔ Levelled',
+  progress: 'Progress (F218)',
+  whatif: 'Recovery & TIA (F219)',
   new: 'New tab',
 };
 
@@ -98,6 +102,8 @@ export default function SimpleWorkbench({ app, v }) {
   const [undoBanner, setUndoBanner] = useState('');
   const [showHome, setShowHome] = useState(false);
   const [wizardPreset, setWizardPreset] = useState(null);
+  const [whatIfMode, setWhatIfMode] = useState('recovery');
+  const [whatIfTarget, setWhatIfTarget] = useState(null);
   const dragDepth = useRef(0);
 
   useEffect(() => {
@@ -435,6 +441,29 @@ export default function SimpleWorkbench({ app, v }) {
     showToast(TAB_LABELS.compare);
   }, [app, showToast, bump]);
 
+  const handleApplyLeveledDirect = useCallback((levCpm) => {
+    if (!app.project || !levCpm || !levCpm.ok) return;
+    const now = app.leveled && app.leveled.ok ? app.leveled : app.baseline;
+    if (typeof app.snapUndo === 'function') app.snapUndo('Level resources');
+    if (typeof app.agentLevelCommit === 'function') {
+      app.agentLevelCommit(levCpm, app.span ? app.span(now) : (now && now.makespan) || 0);
+    } else {
+      app.leveled = levCpm;
+      if (typeof app.forceUpdate === 'function') app.forceUpdate();
+    }
+    setUndoBanner(L.crewLeveledMsg);
+    showToast(L.crewLeveledMsg);
+    bump();
+  }, [app, showToast, bump]);
+
+  const handleCommitReplacedProject = useCallback((nextProj, label) => {
+    if (!nextProj) return;
+    commitProject(label || 'Update schedule', (p) => {
+      Object.assign(p, cloneProj(nextProj));
+    });
+    setUndoBanner(label || L.applied);
+  }, [commitProject]);
+
   const handleRunPlaybook = useCallback(async (pbId) => {
     setChatBusy(true);
     try {
@@ -461,6 +490,26 @@ export default function SimpleWorkbench({ app, v }) {
       setChatBusy(false);
     }
   }, [app, cpm, startISO]);
+
+  const handleAskSkedyBridge = useCallback((playbookSlash = '/status-meeting-pack', contextNote = '') => {
+    const prompt = `${playbookSlash} Project: ${projectName} · DD ${kpis.ddISO} · Finish ${kpis.finishISO}${kpis.varianceDays != null ? ` (${kpis.varianceDays > 0 ? '+' : ''}${kpis.varianceDays}d vs BL)` : ''} · Critical ${kpis.critical}/${kpis.total} · Overloads ${kpis.overloads}.${contextNote ? ' ' + contextNote : ''}`;
+    if (typeof app.wsOpen === 'function') {
+      app.wsOpen('F217', { prompt });
+      showToast(`${L.askSkedyF217}: ${playbookSlash}`);
+      bump();
+      return;
+    }
+    setChatCollapsed(false);
+    handleSendQuestion(prompt);
+  }, [app, projectName, kpis, showToast, bump, handleSendQuestion]);
+
+  const handleOpenPlaybooksF206 = useCallback(() => {
+    if (typeof app.wsOpen === 'function') {
+      app.wsOpen('F206', {});
+      showToast(L.openPlaybooksF206);
+      bump();
+    }
+  }, [app, showToast, bump]);
 
   const handleApplyProposal = useCallback((msgId, plan) => {
     if (!plan) return;
@@ -535,20 +584,16 @@ export default function SimpleWorkbench({ app, v }) {
     } else if (wfId === 'wf-pack') {
       app.simpleOpen('reports', 'user');
     } else if (wfId === 'wf-prog') {
-      if (SM.KINDS.progress) app.simpleOpen('progress', 'user');
-      else {
-        app.simpleOpen('gantt', 'user');
-        handleRunPlaybook('pb-prog');
-      }
-    } else if (wfId === 'wf-whatif' || wfId === 'wf-tia') {
-      if (SM.KINDS.whatif) app.simpleOpen('whatif', 'user');
-      else {
-        app.simpleOpen('gantt', 'user');
-        handleRunPlaybook('pb-tia');
-      }
+      app.simpleOpen('progress', 'user');
+    } else if (wfId === 'wf-whatif') {
+      setWhatIfMode('recovery');
+      app.simpleOpen('whatif', 'user');
+    } else if (wfId === 'wf-tia') {
+      setWhatIfMode('tia');
+      app.simpleOpen('whatif', 'user');
     }
     bump();
-  }, [app, handleRunPlaybook, bump]);
+  }, [app, bump]);
 
   const handleFocusFromCheck = useCallback((ids, label) => {
     setFocusIds(ids);
@@ -680,7 +725,7 @@ export default function SimpleWorkbench({ app, v }) {
                 onWorkflowJump={handleWorkflowJump}
                 onSaveSnapshot={handleSaveSnapshot}
                 onRestoreSnapshot={handleRestoreSnapshot}
-                onAskSkedy={() => { setChatCollapsed(false); handleRunPlaybook('pb-crit'); }}
+                onAskSkedy={() => handleAskSkedyBridge('/schedule-health', 'Review critical path and top priorities.')}
               />
             ) : null}
             {!showNewTab && !showHome && activeTab.kind === 'gantt' ? (
@@ -705,9 +750,15 @@ export default function SimpleWorkbench({ app, v }) {
               <SimpleResourcesTab
                 project={project}
                 cpm={cpm}
+                startISO={startISO}
+                schedule={app.schedule()}
+                order={app.order}
                 onUpdateCap={handleUpdateCap}
                 onAssignResource={handleAssignResource}
                 onLevelWasm={handleLevelWasm}
+                onApplyLeveled={handleApplyLeveledDirect}
+                onUndo={() => { if (app.undo) app.undo(); setUndoBanner(''); bump(); }}
+                onAskSkedy={handleAskSkedyBridge}
               />
             ) : null}
             {!showNewTab && !showHome && activeTab.kind === 'compare' ? (
@@ -716,7 +767,48 @@ export default function SimpleWorkbench({ app, v }) {
               </div>
             ) : null}
             {!showNewTab && !showHome && activeTab.kind === 'reports' ? (
-              <SimpleReportsTab project={project} cpm={cpm} health={health} startISO={startISO} onToast={showToast} />
+              <SimpleReportsTab
+                project={project}
+                cpm={cpm}
+                health={health}
+                startISO={startISO}
+                onToast={showToast}
+                onAskSkedy={handleAskSkedyBridge}
+                onOpenPlaybooks={handleOpenPlaybooksF206}
+              />
+            ) : null}
+            {!showNewTab && !showHome && activeTab.kind === 'progress' ? (
+              <SimpleProgressTab
+                app={app}
+                project={project}
+                cpm={cpm}
+                startISO={startISO}
+                onCommit={handleCommitReplacedProject}
+                onOpenFull={() => app.simpleOpenFull('progress')}
+                onOpenRecovery={(actId) => {
+                  setWhatIfTarget(actId || null);
+                  setWhatIfMode('recovery');
+                  app.simpleOpen('whatif', 'user');
+                  bump();
+                }}
+                onFocusActivity={(actId) => handleFocusFromCheck([actId], actId)}
+                onAskSkedy={handleAskSkedyBridge}
+                onToast={showToast}
+              />
+            ) : null}
+            {!showNewTab && !showHome && activeTab.kind === 'whatif' ? (
+              <SimpleWhatIfTab
+                app={app}
+                project={project}
+                cpm={cpm}
+                startISO={startISO}
+                initialMode={whatIfMode}
+                initialTargetId={whatIfTarget}
+                onCommit={handleCommitReplacedProject}
+                onOpenFull={() => app.simpleOpenFull('whatif')}
+                onAskSkedy={handleAskSkedyBridge}
+                onToast={showToast}
+              />
             ) : null}
             {!showNewTab && !showHome && activeTab.kind === 'checks' ? (
               <SimpleChecksTab health={health} onFocusActivities={handleFocusFromCheck} />

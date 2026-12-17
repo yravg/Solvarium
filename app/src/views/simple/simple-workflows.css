@@ -282,6 +282,32 @@
   margin-left: auto;
 }
 
+.smw-wf-card-sub {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.smw-scurve-wrap {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.smw-scurve-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
 @media (max-width: 820px) {
   .smw-wf-kpis,
   .smw-wf-kpis-3,

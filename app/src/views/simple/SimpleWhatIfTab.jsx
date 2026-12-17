@@ -14,6 +14,7 @@ import {
   tiaToTsv,
   buildTiaSummaryHtml,
 } from '../../workspace/logic/simpleWhatIf.js';
+import { L } from './simpleLabels.js';
 import './simple-workbench.css';
 import './simple-workflows.css';
 
@@ -54,6 +55,7 @@ export default function SimpleWhatIfTab({
   initialTargetId = null,
   onCommit,
   onOpenFull,
+  onAskSkedy,
   onToast,
   inFullWindow = false,
 }) {
@@ -79,6 +81,7 @@ export default function SimpleWhatIfTab({
   }, [project, baseCpm, initialTargetId]);
 
   const [mode, setMode] = useState(initialMode === 'tia' ? 'tia' : 'recovery');
+  useEffect(() => { setMode(initialMode === 'tia' ? 'tia' : 'recovery'); }, [initialMode]);
   const [targetId, setTargetId] = useState(defaultTarget);
   const [levers, setLevers] = useState({ crash: false, fastTrack: false, calendarShift: false, levelCrew: false });
   const [crashDays, setCrashDays] = useState(4);
@@ -259,17 +262,30 @@ export default function SimpleWhatIfTab({
           </div>
           {localToast ? <span className="smw-pill ok" data-testid="smw-whatif-toast">{localToast}</span> : null}
         </div>
-        {!inFullWindow ? (
-          <button
-            type="button"
-            className="smw-btn"
-            data-feature="SMW57"
-            data-testid="smw-f219-open-full"
-            onClick={handleOpenFull}
-          >
-            {tr('ws.f219.open_full')}
-          </button>
-        ) : null}
+        <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+          {typeof onAskSkedy === 'function' ? (
+            <button
+              type="button"
+              className="smw-btn sm"
+              data-feature="SMW64"
+              data-testid="smw-f219-ask-skedy"
+              onClick={() => onAskSkedy(mode === 'tia' ? '/time-impact' : '/recovery-schedule', `What-If ${mode}`)}
+            >
+              {L.askSkedyF217}
+            </button>
+          ) : null}
+          {!inFullWindow ? (
+            <button
+              type="button"
+              className="smw-btn"
+              data-feature="SMW57"
+              data-testid="smw-f219-open-full"
+              onClick={handleOpenFull}
+            >
+              {tr('ws.f219.open_full')}
+            </button>
+          ) : null}
+        </div>
       </div>
 
       <div className="smw-wf-scroll">

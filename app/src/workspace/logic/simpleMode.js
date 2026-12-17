@@ -8,6 +8,8 @@ export const KINDS = { // Simple mode (owner, 2026-12-12): chat on the left, bro
   checks: { label: 'ws.simple.k_checks', icon: 'p6:checker', full: { tab: 'valid' } },
   pipeline: { label: 'ws.simple.k_pipeline', icon: 'flow', full: { window: 'F207' } },
   compare: { label: 'ws.simple.k_compare', icon: 'p6:sched-compare', full: { window: 'F208' } },
+  progress: { label: 'ws.simple.k_progress', icon: 'p6:progress', full: { window: 'F218' } },
+  whatif: { label: 'ws.simple.k_whatif', icon: 'p6:whatif', full: { window: 'F219' } },
 };
 export const OPENABLE = Object.keys(KINDS).filter(k => k !== 'compare');
 export const DEFAULT_TABS = ['gantt', 'res', 'reports'];

@@ -18,6 +18,7 @@ import {
   buildLookaheadPrintHtml,
   copyTextWithFallback,
 } from '../../workspace/logic/simpleProgress.js';
+import { L } from './simpleLabels.js';
 import './simple-workbench.css';
 import './simple-workflows.css';
 
@@ -51,6 +52,7 @@ export default function SimpleProgressTab({
   onOpenFull,
   onOpenRecovery,
   onFocusActivity,
+  onAskSkedy,
   onToast,
   inFullWindow = false,
 }) {
@@ -254,17 +256,30 @@ export default function SimpleProgressTab({
           </div>
           {localToast ? <span className="smw-pill ok" data-testid="smw-progress-toast">{localToast}</span> : null}
         </div>
-        {!inFullWindow ? (
-          <button
-            type="button"
-            className="smw-btn"
-            data-feature="SMW50"
-            data-testid="smw-f218-open-full"
-            onClick={handleOpenFull}
-          >
-            {tr('ws.f218.open_full')}
-          </button>
-        ) : null}
+        <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+          {typeof onAskSkedy === 'function' ? (
+            <button
+              type="button"
+              className="smw-btn sm"
+              data-feature="SMW64"
+              data-testid="smw-f218-ask-skedy"
+              onClick={() => onAskSkedy('/update-review', `Weekly progress update DD ${nextDDISO}`)}
+            >
+              {L.askSkedyF217}
+            </button>
+          ) : null}
+          {!inFullWindow ? (
+            <button
+              type="button"
+              className="smw-btn"
+              data-feature="SMW50"
+              data-testid="smw-f218-open-full"
+              onClick={handleOpenFull}
+            >
+              {tr('ws.f218.open_full')}
+            </button>
+          ) : null}
+        </div>
       </div>
 
       <div className="smw-wf-bar" data-feature="SMW44" data-testid="smw-dd-advance">
