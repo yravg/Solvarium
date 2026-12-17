@@ -2,10 +2,13 @@
 
 pub mod analysis;
 pub mod calendar;
+pub mod cost_rates;
 pub mod cpm;
 pub mod float_paths;
 pub mod level;
 pub mod model;
+pub mod scale_arena;
+pub mod spider_rules;
 
 pub use analysis::{
     BaselineDiffOpts, BaselineDiffResult, BaselineSnapAct, GcEvalInput, GcEvalResult,
@@ -14,6 +17,7 @@ pub use analysis::{
 };
 
 pub use calendar::{DAY_MS, DEFAULT_UNIT_MS, MIN_MS, Shift, WorkCalendar};
+pub use cost_rates::{SlvCostRollup, compute_slv_cost_rollup, resolve_effective_rate};
 pub use cpm::{solve_p6_cpm, solve_p6_input};
 pub use float_paths::extract_float_paths;
 pub use level::{EVEN_CURVE, level_p6_input, level_p6_resources, spread_assignment};
@@ -24,6 +28,10 @@ pub use model::{
     P6NetInput, P6Options, P6Result, P6Task, ProgressMode, ResourceCurve, ResourceDef, SortDir,
     TaskStatus, TaskType,
 };
+pub use scale_arena::{
+    CsrEdge, ScaleArena, ScaleCpmResult, ScaleCpmSummary, generate_scale_fixture,
+};
+pub use spider_rules::{SlvCpmResult, level_slv_project, slv_to_p6_input, solve_slv_cpm};
 
 #[cfg(test)]
 mod tests {

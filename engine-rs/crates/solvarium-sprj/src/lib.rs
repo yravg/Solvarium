@@ -3,6 +3,7 @@
 
 pub mod access;
 pub mod document;
+pub mod slv_bridge;
 mod tags;
 
 pub use access::{AccessRight, Login, NotSprj, Secret, SprjAccess, User, read_access};
@@ -11,4 +12,5 @@ pub use document::{
     SprjValidation, kind_key, parse_sprj_layout, preserve_sprj_roundtrip, serialize_record,
     validate_sprj,
 };
+pub use slv_bridge::{slv_to_sprj_bytes, sprj_bytes_to_slv};
 pub use tags::Value;

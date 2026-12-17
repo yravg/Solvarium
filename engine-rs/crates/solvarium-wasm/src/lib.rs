@@ -5,6 +5,9 @@
 //! `{"error":..,"unsupported":true}` when the project leaves the plain path: the caller
 //! then solves it with the JS engine (`app/src/engine/engineApi.js`). `SearchRun` is the memetic ordering search.
 
+pub mod slv;
+pub use slv::*;
+
 use serde_json::{Value, json};
 use solvarium_airl::project_from_json;
 use solvarium_cpm::{CpmError, Project};
@@ -958,7 +961,7 @@ pub fn solve_airl(project_json: &str, order_json: &str) -> String {
                 .iter()
                 .map(|e| {
                     json!({
-                        "a": id_of(&e.act),
+                        "id": id_of(&e.act),
                         "orderIdx": e.order_idx,
                         "precStart": e.prec_start,
                         "start": e.start,

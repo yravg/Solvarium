@@ -11,6 +11,8 @@
 // Usage: node scripts/test-p6-golden.mjs [-v] [--max N]
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseXER, decodeXERBytes } from '../src/io/xer.js';
 import { networkFromXer } from '../src/analysis/parity/network.js';
 import { solveTimeCpm, longestPath } from '../src/analysis/parity/timeCpm.js';
@@ -18,13 +20,57 @@ import { checkPreconditions } from '../src/analysis/parity/parity.js';
 import { p6Certificates } from '../src/analysis/parity/certify.js';
 import { P6_DIR } from './fixtures.mjs';
 import { categorize } from '../src/projects/libraryCats.js';
+import { engineApi } from '../src/engine/engineApi.js';
 
-const argv = process.argv.slice(2), verbose = argv.includes('-v');
+const argv = process.argv.slice(2), verbose = argv.includes('-v'), useJs = argv.includes('--js');
 const max = argv.includes('--max') ? +argv[argv.indexOf('--max') + 1] : Infinity;
+const here = dirname(fileURLToPath(import.meta.url));
+const pkg = join(here, '..', 'src', 'engine', 'wasm', 'pkg');
+let rustReady = false;
+if (!useJs && existsSync(join(pkg, 'solvarium_wasm_bg.wasm'))) {
+  const mod = await import(pathToFileURL(join(pkg, 'solvarium_wasm.js')).href);
+  mod.initSync({ module: readFileSync(join(pkg, 'solvarium_wasm_bg.wasm')) });
+  engineApi.flag = true;
+  await engineApi.load(mod);
+  rustReady = true;
+} else if (useJs) {
+  engineApi.flag = false;
+}
+const solveNet = (net) => (rustReady ? engineApi.p6Cpm(net, null, () => solveTimeCpm(net)) : solveTimeCpm(net));
 const LOCAL = new URL('./fixtures.local.json', import.meta.url);
 const cfg = existsSync(LOCAL) ? JSON.parse(readFileSync(LOCAL, 'utf8')) : {};
 const roots = [P6_DIR, ...(cfg['p6-golden-dirs'] || [])].filter(d => existsSync(d));
-if (!roots.length) { console.log('SKIP: no AIRL_P6_DIR and no p6-golden-dirs'); process.exit(0); }
+if (!roots.length) {
+  const synXer = [
+    'ERMHDR\t20.12\t2026-12-17\tProject\tadmin\tSolvarium\tdb\tPM\tUSD',
+    '%T\tPROJECT',
+    '%F\tproj_id\tproj_short_name\tlast_recalc_date\tplan_start_date',
+    '%R\t1\tSYN\t2026-01-05 08:00\t2026-01-05 08:00',
+    '%T\tCALENDAR',
+    '%F\tclndr_id\tclndr_name\tdefault_flag\tday_hr_cnt\tclndr_data',
+    '%R\t1\tStd5d\tY\t8\t',
+    '%T\tTASK',
+    '%F\ttask_id\tproj_id\tclndr_id\ttask_code\ttask_name\ttask_type\tstatus_code\ttarget_drtn_hr_cnt\tremain_drtn_hr_cnt',
+    '%R\t10\t1\t1\tA10\tEng\tTT_Task\tTK_NotStart\t16\t16',
+    '%R\t20\t1\t1\tA20\tProc\tTT_Task\tTK_NotStart\t24\t24',
+    '%R\t30\t1\t1\tA30\tInst\tTT_Task\tTK_NotStart\t16\t16',
+    '%T\tTASKPRED',
+    '%F\ttask_pred_id\ttask_id\tpred_task_id\tproj_id\tpred_proj_id\tpred_type\tlag_hr_cnt',
+    '%R\t1\t20\t10\t1\t1\tPR_FS\t0',
+    '%R\t2\t30\t20\t1\t1\tPR_FS\t8',
+    '%E',
+  ].join('\n');
+  const px = parseXER(synXer);
+  const net = networkFromXer(px, { projId: '1' });
+  const jsRes = solveTimeCpm(net);
+  const runRes = solveNet(net);
+  if (!runRes.ok || JSON.stringify(runRes.ES) !== JSON.stringify(jsRes.ES) || JSON.stringify(runRes.EF) !== JSON.stringify(jsRes.EF) || JSON.stringify(runRes.TF) !== JSON.stringify(jsRes.TF)) {
+    console.log('✗ P6 golden synthetic parity mismatch');
+    process.exit(1);
+  }
+  console.log(`✓ P6 golden synthetic corpus passed (${rustReady ? 'rust-wasm' : 'js-oracle'}; no AIRL_P6_DIR for real corpus)`);
+  process.exit(0);
+}
 
 const walk = (d, out = []) => { for (const f of readdirSync(d)) { const p = d.replace(/\/?$/, '/') + f; let s; try { s = statSync(p); } catch { continue; } if (s.isDirectory()) walk(p, out); else if (/\.xer$/i.test(f)) out.push(p); } return out; };
 const seen = new Set(), files = [];
@@ -46,7 +92,7 @@ files.slice(0, max).forEach((path, fi) => {
   const withTasks = new Set(T('TASK').map(t => t.proj_id));
   for (const p of T('PROJECT').filter(p => withTasks.has(p.proj_id))) {
     let net, res, pre;
-    try { net = networkFromXer(px, { projId: p.proj_id }); res = solveTimeCpm(net); } catch { errors++; continue; }
+    try { net = networkFromXer(px, { projId: p.proj_id }); res = solveNet(net); } catch { errors++; continue; }
     if (!res.ok) { states.loop = (states.loop || 0) + 1; continue; }
     pre = checkPreconditions(net, res);
     const scoredNs = net.tasks.filter(t => t.status === 'NotStart' && t.type !== 'loe' && t.type !== 'wbs' && t.p6);
@@ -89,7 +135,7 @@ files.slice(0, max).forEach((path, fi) => {
 });
 
 const pct = (c) => c[0] ? (100 * c[1] / c[0]).toFixed(2) + '%' : '—';
-console.log('P6 golden: ' + Math.min(files.length, max) + ' distinct files, ' + projects + ' projects scored, ' + acts + ' live activities, ' + errors + ' unreadable');
+console.log('P6 golden [' + (rustReady ? 'rust-wasm' : 'js-oracle') + ']: ' + Math.min(files.length, max) + ' distinct files, ' + projects + ' projects scored, ' + acts + ' live activities, ' + errors + ' unreadable');
 console.log('  project states: ' + Object.entries(states).map(([k, v]) => k + ' ' + v).join(' · '));
 const line = (g) => console.log('  ' + g.padEnd(60) + FIELDS.map(f => { const c = tallies[g][f]; return f + ' ' + (c ? c[1] + '/' + c[0] + ' ' + pct(c) + (c[2] ? ' (' + c[2] + ' certified)' : '') : '—'); }).join(' | '));
 for (const g of Object.keys(tallies).sort((a, b) => (a[0] === a[0].toUpperCase() ? 0 : 1) - (b[0] === b[0].toUpperCase() ? 0 : 1) || a.localeCompare(b))) line(g);

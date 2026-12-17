@@ -1645,7 +1645,12 @@ dependencies = [
 name = "solvarium-core"
 version = "0.1.0"
 dependencies = [
+ "base64",
+ "crc32fast",
+ "flate2",
+ "serde",
  "serde_json",
+ "sha2 0.10.9",
 ]
 
 [[package]]
@@ -1696,6 +1701,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+ "solvarium-core",
 ]
 
 [[package]]
@@ -1750,15 +1756,18 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+ "solvarium-core",
 ]
 
 [[package]]
 name = "solvarium-wasm"
 version = "0.1.0"
 dependencies = [
+ "base64",
  "serde",
  "serde_json",
  "solvarium-airl",
+ "solvarium-core",
  "solvarium-cpm",
  "solvarium-field",
  "solvarium-fields",
@@ -1778,6 +1787,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+ "solvarium-core",
 ]
 
 [[package]]

@@ -4,6 +4,9 @@
 //! empty trailing fields, and unknown tables/columns/elements verbatim on round-trip.
 
 pub mod interchange;
+pub mod merge_policy;
+pub mod multi_baseline;
+pub mod slv_bridge;
 
 use std::collections::{HashMap, HashSet};
 use std::fmt;
@@ -13,6 +16,18 @@ use serde::{Deserialize, Serialize};
 pub use interchange::{
     InterchangeError, MppProbe, XmlNode, XmlValidation, inspect_mpp_bytes, parse_xml,
     preserve_xml_roundtrip, validate_xml, write_xml_node,
+};
+pub use merge_policy::{
+    ConflictItem, DictConflictAction, ImportConflictPolicy, ImportMode, MergePreview, MergeResult,
+    apply_import_merge, preview_import_merge,
+};
+pub use multi_baseline::{
+    slv_to_multi_baseline_json, slv_to_multi_baseline_p6xml, slv_to_multi_baseline_xer,
+};
+pub use slv_bridge::{
+    XlsxFieldDiff, XlsxSheet, XlsxWorkbook, diff_xlsx_workbooks, mpp_probe_to_slv, mspdi_to_slv,
+    p6xml_to_slv, slv_from_json_value, slv_to_mspdi, slv_to_p6xml, slv_to_xer,
+    slv_to_xlsx_workbook, xer_to_slv, xlsx_workbook_to_slv,
 };
 
 /// Structured validation / repair diagnostic shared across XER, P6 XML, and MSPDI/MPP.
