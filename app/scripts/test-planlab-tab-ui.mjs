@@ -9,7 +9,7 @@ import { openTab } from './nav-lib.mjs';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const SHOTS = process.env.SHOT_DIR || '';
-const DEMO = new URL('../public/uploads/spider-demo/1km_road_1.json', import.meta.url);
+const DEMO = new URL('../public/uploads/solvarium-demo/corridor_1.json', import.meta.url);
 if (!existsSync(DEMO)) { console.log('test-planlab-tab-ui: SKIP (no 1km_road_1.json under public/uploads/spider-demo)'); process.exit(0); }
 
 let fails = 0;
@@ -33,7 +33,7 @@ const shot = (n) => (SHOTS ? pg.screenshot({ path: SHOTS + '/planlab-' + n + '.p
 try {
   await pg.goto(BASE); await pg.waitForSelector(T('ws-status'), { timeout: 30000 });
   await openTab(pg, 'Projects');
-  await pg.setInputFiles(T('project-import-input'), { name: '1km_road_1.json', mimeType: 'application/json', buffer: readFileSync(DEMO) });
+  await pg.setInputFiles(T('project-import-input'), { name: 'corridor_1.json', mimeType: 'application/json', buffer: readFileSync(DEMO) });
   await pg.waitForSelector(T('calc-chip') + ', ' + T('parent-prompt'), { timeout: 30000 });
   if (await pg.isVisible(T('parent-prompt'))) { await pg.click(T('parent-new')); await pg.waitForSelector(T('calc-chip')); }
   await pg.waitForTimeout(400);

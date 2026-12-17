@@ -31,7 +31,13 @@ const t = async (name, fn) => { console.log(name); try { await fn(); } catch (e)
 const eq = (a, b, m) => ok(a === b, `${m}${a === b ? '' : `  [got ${a}, want ${b}]`}`);
 const near = (a, b, m, tol = 0.01) => ok(a != null && Math.abs(a - b) <= tol, `${m}${a != null && Math.abs(a - b) <= tol ? '' : `  [got ${a}, want ${b}]`}`);
 
-const ROAD = fs.readFileSync(new URL('../public/uploads/spider-demo/1km_road_5.json', import.meta.url), 'utf8');
+import { officialDemoFile } from './fixtures.mjs';
+const ROAD_PATH = officialDemoFile('spider/1km_road_json/1km_road_5.json');
+if (!ROAD_PATH) {
+  console.log('SKIP test-aud2-progress official 1km_road_5 assertions (set SOLVARIUM_PROJECT_DIR to run)');
+  process.exit(0);
+}
+const ROAD = fs.readFileSync(ROAD_PATH, 'utf8');
 const DONE = ['drl', 'drc', 'pnd', 'str', 'snb', 'rlt']; // the six completed activities of the demo
 const DUR_FACT = { drl: 56, drc: 133.75, pnd: 88, str: 144.25, snb: 32.79, rlt: 113.64 }; // their DurFact (actual hours) in the file
 const dayOf = (iso, startDate) => Math.round((Date.parse(iso) - Date.parse(startDate + 'T00:00:00Z')) / 86400000);

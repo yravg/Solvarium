@@ -9,7 +9,7 @@ import { INDUSTRY_PACKS, detectIndustry, packById } from '../agent/industry/inde
 
 export const RUN_KIND = 'skedy-run';
 const CODES = { 'reuse-total': 'DEV-TOTAL', 'reuse-topside': 'DEV-TOPSIDE', 'two-platforms': 'DEV-TWOPLAT' }; // project codes stay short (the store caps them)
-const ROAD = { key: 'road-cycle', code: 'DEV-ROAD', name: '1 km road: update cycle (5 versions)', kind: 'cycle', acts: 17 };
+const ROAD = { key: 'road-cycle', code: 'DEV-ROAD', name: 'Solvarium bridge: update cycle (5 versions)', kind: 'cycle', acts: 40 };
 const packName = (p) => p.label.split(' (')[0];
 // pack references have no planner turns: build, review and impact still run
 const packScenario = (p) => ({ id: 'pack-' + p.id, name: packName(p), answers: p.reference.answers, reference: p.reference.spec, planner: p.reference.planner, turns: p.reference.turns || [] });
@@ -46,8 +46,8 @@ const sleep = () => new Promise(r => setTimeout(r, 0)); // let the busy state pa
 async function roadVersions() {
   const { spiderToProject } = await import('../io/spider.js');
   return Promise.all([1, 2, 3, 4, 5].map(async n => {
-    const res = await fetch(`/uploads/spider-demo/1km_road_${n}.json`);
-    if (!res.ok) throw new Error('1km_road_' + n + '.json: HTTP ' + res.status);
+    const res = await fetch(`/uploads/solvarium-demo/corridor_${n}.json`);
+    if (!res.ok) throw new Error('corridor_' + n + '.json: HTTP ' + res.status);
     const { project } = spiderToProject(await res.text());
     return { label: 'v' + n, project, startDate: project.startDate };
   }));

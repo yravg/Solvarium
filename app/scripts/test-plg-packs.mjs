@@ -20,7 +20,7 @@ import { buildPacks, indexOf, OUT } from './build-extensions.mjs';
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };
 const memStore = () => { const m = {}; return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; }, dump: () => JSON.stringify(Object.keys(m).sort().map(k => [k, m[k]])) }; };
-const road = () => spiderToProject(readFileSync(new URL('../public/uploads/spider-demo/1km_road_5.json', import.meta.url), 'utf8')).project;
+const road = () => spiderToProject(readFileSync(new URL('../public/uploads/solvarium-demo/corridor_5.json', import.meta.url), 'utf8')).project;
 const START = '2024-07-15', ctxL = { user: 'u1', project: 'ROAD', now: 1 }, ctxP = { E, startDate: START, now: 1 };
 
 // ---------- build: committed packages = a fresh build ----------
@@ -76,7 +76,8 @@ for (const p of packs) {
   installLocal(st, r, ctxL);
   const lay = listLayouts(st, { user: 'u1', project: 'ROAD' }).find(l => l.name === 'Three-week look-ahead');
   ok(lay && lay.settings.zoom === 'fromDD' && lay.settings.colorPreset === 'criticality', 'the Gantt layout list of the road project offers the look-ahead layout');
-  const d = commandDescriptors(r), crit = P.activities.find(a => a.id === 'brr'); // the barrier, on the driving path to the finish
+  const cpm0 = E.solveCPM(P);
+  const d = commandDescriptors(r), crit = [...P.activities].reverse().find(a => a.dur > 0 && a.status !== 'Complete' && cpm0.TF[a.id] === 0 && dryRun({ E, project: P, startDate: START, record: r, command: 'slip-week', args: { activity: a.id } }).finish?.after > cpm0.makespanWd) || P.activities[0];
   ok(placedAt(d, 'gantt.rowMenu', { activity: crit }).length === 1 && placedAt(d, 'ribbon.group', { gid: 'schedule' }).length === 1, 'the slip command is on the row menu and the Schedule ribbon group');
   const pr = dryRun({ E, project: P, startDate: START, record: r, command: 'slip-week', args: { activity: crit.id } });
   ok(pr.ok && pr.changes.length === 1 && pr.changes[0].id === crit.id, 'the dry run proposes the slip of ' + crit.id + ': ' + JSON.stringify(pr.changes));

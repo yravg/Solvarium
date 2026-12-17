@@ -162,7 +162,8 @@ check('MPP header probe distinguishes OLE, XML, and invalid binaries', () => {
   assert.equal(pBad.diagnostics[0].code, 'MPP_UNKNOWN_FORMAT');
 });
 
-const roadDemo = join(HERE, '..', 'public', 'uploads', 'demo-files', 'spider', '1km_road.005.sprj');
+import { officialDemoFile } from './fixtures.mjs';
+const roadDemo = officialDemoFile('spider/sprj/1km_road.005.sprj') || '';
 if (existsSync(roadDemo)) {
   check('Spider .sprj real demo (1km_road_5.sprj): WASM == JS oracle + encodeSprj round-trip + validateSprj', () => {
     const bytes = readFileSync(roadDemo);

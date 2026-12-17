@@ -67,3 +67,8 @@ export const acumenRiskFixture = (key) => {
   if (ACUMEN_DIR === '/' || !m || typeof m !== 'object') return null;
   return Object.fromEntries(Object.entries(m).map(([k, v]) => [k, typeof v === 'string' ? ACUMEN_DIR + v : v]));
 };
+
+const rawPrivRoot = process.env.SOLVARIUM_PROJECT_DIR || (process.env.SCHEDMATE_LIBRARY_DIR ? process.env.SCHEDMATE_LIBRARY_DIR.replace(/[\\/]+projects[\\/]*$/, '') : '');
+export const SOLVARIUM_PROJECT_DIR = rawPrivRoot ? rawPrivRoot.replace(/\\/g, '/').replace(/\/?$/, '/') : '';
+export const officialDemoDir = (rel = '') => (SOLVARIUM_PROJECT_DIR ? SOLVARIUM_PROJECT_DIR + 'fixtures/official-demos/' + rel.replace(/^\/+/, '') : '');
+export const officialDemoFile = (rel) => { const p = officialDemoDir(rel); return p && existsSync(p) ? p : null; };

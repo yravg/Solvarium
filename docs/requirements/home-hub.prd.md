@@ -2,7 +2,7 @@
 
 Owner: Enrico. Status: approved 2026-11-02 (canvas version 5 boards HM16 to HM18; Q1 to Q6 take the recommended defaults). Every row is `missing` until its phase lands.
 Canvas: https://claude.ai/artifact/2inNPz1osskDWQDcGsmsuA (version 5, boards HM16 onward, owner approval pending).
-Builds on: [home-tab.prd.md](home-tab.prd.md) (Home steps 2 to 6 built, PR yravg/yravgSolvarium#17), the extension system ([../plans/extensions-community.prd.md](../plans/extensions-community.prd.md), `app/src/plugins/`), the agent ([../architecture/agent.md](../architecture/agent.md)).
+Builds on: [home-tab.prd.md](home-tab.prd.md) (Home steps 2 to 6 built, PR yravg/Solvarium#17), the extension system ([../plans/extensions-community.prd.md](../plans/extensions-community.prd.md), `app/src/plugins/`), the agent ([../architecture/agent.md](../architecture/agent.md)).
 Rule for this PRD: no app code until the owner approves the canvas boards (owner rule of the Home tab, `docs/design/home-tab-canvas/README.md`).
 
 Owner request, 2026-11-02 (verbatim):

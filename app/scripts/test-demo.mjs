@@ -52,7 +52,7 @@ console.log('openDemoProject with a fake app');
   const b = mk({ rows: [{ id: 3, kind: 'demo', code: 'SP-ROAD-5', cutoffs: [] }] });
   await openDemoProject(b);
   ok(!b.log.some(l => l[0] === 'create') && b.log.some(l => l[0] === 'open' && l[1] === 'SP-ROAD-5'), 'second call reuses the saved clone');
-  const c = mk({ failCreate: new Error('spider-demo/1km_road_5.json not found') });
+  const c = mk({ failCreate: new Error('solvarium-demo/corridor_5.json not found') });
   ok((await openDemoProject(c)) === false && c.log.some(l => l[0] === 'err' && /not part of this copy/.test(l[1])), 'a missing file (offline build) says so clearly');
   const d = mk();
   ok((await openBenchmark(d)) === true && d.state.tab === 'gantt' && d.state.benchOpen === true, 'Benchmark opens the demo with the per-activity Benchmark table (audit v2 F5)');

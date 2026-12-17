@@ -35,7 +35,7 @@ mkdirSync(join(dir, 'sub'));
 writeFileSync(join(dir, 'parity-check.json'), JSON.stringify(parityFile()));
 writeFileSync(join(dir, 'sub', 'plain-plan.json'), JSON.stringify(plainFile()));
 writeFileSync(join(dir, 'notes.txt'), 'not a schedule');
-writeFileSync(join(dir, 'road.json'), readFileSync(fileURLToPath(new URL('../public/uploads/spider-demo/1km_road_1.json', import.meta.url)))); // the road demo shipped in the repo: costs, materials, structures
+writeFileSync(join(dir, 'road.json'), readFileSync(fileURLToPath(new URL('../public/uploads/solvarium-demo/corridor_1.json', import.meta.url)))); // the road demo shipped in the repo: costs, materials, structures
 const sha = (f) => createHash('sha256').update(readFileSync(f)).digest('hex');
 const before = { p: sha(join(dir, 'parity-check.json')), q: sha(join(dir, 'sub', 'plain-plan.json')) };
 
