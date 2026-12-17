@@ -1,8 +1,9 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { cpus, platform, arch } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
+  ALL_SUITE_IDS,
   BENCH_SCHEMA_VERSION,
   SUITE_IDS,
   SUITE_META,
@@ -10,8 +11,9 @@ import {
   buildXerFixtureText,
   compareToBaseline,
   formatReportMarkdown,
-  runAllSuites,
+  runAllBenchSuites,
 } from '../src/analysis/benchmark/engineBench.js';
+import { engineApi } from '../src/engine/engineApi.js';
 
 const appDir = join(dirname(fileURLToPath(import.meta.url)), '..');
 const fixturesDir = join(appDir, 'bench', 'fixtures');
@@ -23,6 +25,18 @@ const getOpt = (name, fallback) => {
   const i = argv.indexOf(name);
   return i >= 0 && argv[i + 1] ? argv[i + 1] : fallback;
 };
+
+export async function loadWasmForBench() {
+  const pkg = join(appDir, 'src', 'engine', 'wasm', 'pkg');
+  const wasmPath = join(pkg, 'solvarium_wasm_bg.wasm');
+  const jsPath = join(pkg, 'solvarium_wasm.js');
+  if (!existsSync(wasmPath) || !existsSync(jsPath)) return null;
+  const mod = await import(pathToFileURL(jsPath).href);
+  mod.initSync({ module: readFileSync(wasmPath) });
+  engineApi.flag = true;
+  await engineApi.load(mod);
+  return mod;
+}
 
 export function generateFixtures(dir = fixturesDir) {
   mkdirSync(dir, { recursive: true });
@@ -59,7 +73,8 @@ export function loadFixtures(dir = fixturesDir) {
 function buildBaselineDoc(report) {
   const cases = {};
   for (const c of report.cases) {
-    cases[c.id] = {
+    if (c.wasmUnavailable) continue;
+    const entry = {
       suiteId: c.suiteId,
       label: c.label,
       fixture: c.fixture,
@@ -71,6 +86,8 @@ function buildBaselineDoc(report) {
       throughputUnit: c.throughputUnit,
       digest: c.digest,
     };
+    if (c.budgetMs != null) entry.budgetMs = c.budgetMs;
+    cases[c.id] = entry;
   }
   return {
     schemaVersion: BENCH_SCHEMA_VERSION,
@@ -88,7 +105,7 @@ function buildBaselineDoc(report) {
   };
 }
 
-function main() {
+async function main() {
   if (hasFlag('--gen-fixtures')) {
     const files = generateFixtures();
     console.log('Generated ' + files.length + ' fixtures in app/bench/fixtures/: ' + files.join(', '));
@@ -100,10 +117,11 @@ function main() {
   const suiteArg = getOpt('--suite', '');
   const suites = suiteArg
     ? suiteArg.split(',').map((s) => s.trim()).filter(Boolean)
-    : [...SUITE_IDS];
+    : [...ALL_SUITE_IDS];
 
   const fixtures = loadFixtures();
-  const report = runAllSuites(fixtures, { runs, warmup, suites });
+  const wasmMod = await loadWasmForBench();
+  const report = await runAllBenchSuites(fixtures, { runs, warmup, suites, wasm: wasmMod });
 
   if (hasFlag('--write-baseline')) {
     const doc = buildBaselineDoc(report);
@@ -120,10 +138,10 @@ function main() {
   const jsonOut = getOpt('--json', '');
   if (jsonOut) {
     mkdirSync(dirname(jsonOut), { recursive: true });
-    writeFileSync(jsonOut, JSON.stringify({ report, comparison }, null, 2) + '\n', 'utf8');
+    writeFileSync(jsonOut, JSON.stringify({ report, comparison, wasmLoaded: !!wasmMod }, null, 2) + '\n', 'utf8');
   }
 
-  console.log(`\nEngine Benchmark Harness (node ${process.version}, runs=${report.runs}, warmup=${report.warmup}, total=${report.totalMs} ms)\n`);
+  console.log(`\nEngine Benchmark Harness (node ${process.version}, wasm=${wasmMod ? 'ready' : 'unavailable'}, runs=${report.runs}, warmup=${report.warmup}, total=${report.totalMs} ms)\n`);
   console.log(formatReportMarkdown(report, comparison));
   if (comparison) {
     console.log(`\nBaseline gate: ${comparison.ok ? 'PASS' : 'FAIL'} (pass=${comparison.passed}, warn=${comparison.warned}, fail=${comparison.failed}, skip=${comparison.skipped}, maxFactor=${comparison.maxFactor}x)`);
@@ -135,5 +153,5 @@ function main() {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  main();
+  await main();
 }
