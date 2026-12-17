@@ -7,6 +7,7 @@ import { tr } from '../../i18n/index.js';
 import { openHelp } from '../../help/open.js';
 import { bus } from '../logic/viewBus.js';
 import { ZOOMS } from '../../analysis/gantt/settings.js';
+import { runAiAgentAction } from '../p6mode/actionsAiAgents.js';
 
 // What a ribbon item does when clicked (ribbon button and header pin alike): its own handler, else Back to CPM, else its act.
 export const itemClick = (it, app, tabs) => it.onClick || (() => (it.act.do === 'reset' ? (app.state.ready && app.reset()) : runAct(app, it.act, { tabs })));
@@ -15,6 +16,7 @@ export function runAct(app, act, o = {}) {
   const st = app.state;
   switch (act.do) {
     case 'open': return app.wsOpen(act.id, act.fresh ? { ...act.props, token: Date.now() } : act.props); // fresh: a deep link re-selects its tab / row on every click (Model views)
+    case 'ai-agent': return runAiAgentAction(act.id, app);
     case 'tab': return app.setState({ tab: act.tab, menu: null });
     case 'guided': return app.setState(s => (s.fuseMode || !act.land ? { fuseMode: !s.fuseMode, menu: null } // Analyse > Guided review (NAV-004): the stepper on or off, the screen stays
       : { fuseMode: true, menu: null, tab: act.land, sub: { ...s.sub, [act.land]: 'fuse' } })); // from Drag, Validation or PlanLab parity: Diagnose, still in Analyse

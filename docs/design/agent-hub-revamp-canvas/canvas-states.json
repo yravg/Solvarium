@@ -1,0 +1,526 @@
+[
+  {
+    "board": "AHR-01-agent-hub.dc.html",
+    "hash": "f404e185ce86bc00",
+    "screen": "S01",
+    "features": [
+      "AHR01",
+      "AHR02",
+      "AHR03",
+      "AHR04",
+      "AHR05",
+      "AHR06",
+      "AHR07",
+      "AHR08",
+      "AHR09",
+      "AHR10"
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Start page → Settings → Agents",
+        "data": "live-capture: b-skedy-team.png"
+      },
+      {
+        "state": "after",
+        "entry": "Start page → Settings → AI & Agents → Models (F215)",
+        "data": "sample-agent-hub.js → HUB_PROVIDERS + CLEAN_SPECIALISTS"
+      },
+      {
+        "state": "roster",
+        "entry": "F215 Models → Scroll to Skedy team roster",
+        "data": "sample-agent-hub.js → CLEAN_SPECIALISTS (10)"
+      },
+      {
+        "state": "capmem",
+        "entry": "F215 → Click Capabilities & Skills / Memory tab",
+        "data": "sample-agent-hub.js → EXTERNAL_AGENTS"
+      },
+      {
+        "state": "permdev",
+        "entry": "F215 → Click Permissions / Developers tab",
+        "data": "sample-agent-hub.js → SAMPLE_PROJECT"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Probe local Ollama and llama-server / oMLX / LM Studio ports for live models",
+        "feature": "AHR05"
+      },
+      {
+        "does": "Open + Connect provider drawer to add a local, cloud, CLI or Hermes model",
+        "feature": "AHR04"
+      },
+      {
+        "does": "Run live probe and refresh model catalog for Ollama (Local)",
+        "feature": "AHR05"
+      },
+      {
+        "does": "Open inline provider settings for Ollama (Local)",
+        "feature": "AHR04"
+      },
+      {
+        "does": "Run live probe and refresh model catalog for Local OpenAI Server",
+        "feature": "AHR05"
+      },
+      {
+        "does": "Open inline provider settings for Local OpenAI Server",
+        "feature": "AHR04"
+      },
+      {
+        "does": "Run live probe and refresh model catalog for Hermes Gateway",
+        "feature": "AHR06"
+      },
+      {
+        "does": "Open inline provider settings for Hermes Gateway",
+        "feature": "AHR04"
+      },
+      {
+        "does": "Run live probe and refresh model catalog for Claude",
+        "feature": "AHR04"
+      },
+      {
+        "does": "Open inline provider settings for Claude",
+        "feature": "AHR04"
+      },
+      {
+        "does": "Run live probe and refresh model catalog for ChatGPT / OpenAI",
+        "feature": "AHR04"
+      },
+      {
+        "does": "Open inline provider settings for ChatGPT / OpenAI",
+        "feature": "AHR04"
+      },
+      {
+        "does": "Insert @schedule-analyst mention into Chat composer",
+        "feature": "AHR02"
+      },
+      {
+        "does": "Insert @editor mention into Chat composer",
+        "feature": "AHR02"
+      },
+      {
+        "does": "Insert @optimiser mention into Chat composer",
+        "feature": "AHR02"
+      },
+      {
+        "does": "Insert @risk-analyst mention into Chat composer",
+        "feature": "AHR02"
+      },
+      {
+        "does": "Insert @assurance-agent mention into Chat composer",
+        "feature": "AHR02"
+      },
+      {
+        "does": "Insert @claims-analyst mention into Chat composer",
+        "feature": "AHR02"
+      },
+      {
+        "does": "Insert @cost-evm-analyst mention into Chat composer",
+        "feature": "AHR02"
+      },
+      {
+        "does": "Insert @report-writer mention into Chat composer",
+        "feature": "AHR02"
+      },
+      {
+        "does": "Insert @spider-project-bot mention into Chat composer",
+        "feature": "AHR02"
+      },
+      {
+        "does": "Insert @deltek-acumen-bot mention into Chat composer",
+        "feature": "AHR02"
+      },
+      {
+        "does": "Open F206 Skills Playbooks Manager to manage all 29 built-in and custom skills",
+        "feature": "AHR07"
+      },
+      {
+        "does": "Rebuild schedule chat memory index from accepted proposals",
+        "feature": "AHR08"
+      },
+      {
+        "does": "Connect or disconnect Claude Desktop MCP config",
+        "feature": "AHR08"
+      },
+      {
+        "does": "Connect or disconnect ChatGPT Desktop &amp; Codex MCP config",
+        "feature": "AHR08"
+      },
+      {
+        "does": "Connect or disconnect Claude Code MCP config",
+        "feature": "AHR08"
+      },
+      {
+        "does": "Connect or disconnect Hermes MCP config",
+        "feature": "AHR08"
+      },
+      {
+        "does": "Launch F216 Check Setup connection status doctor",
+        "feature": "AHR10"
+      },
+      {
+        "does": "Copy MCP JSON configuration to clipboard with plain-HTTP fallback",
+        "feature": "AHR10"
+      },
+      {
+        "does": "Open custom playbooks folder in OS file manager",
+        "feature": "AHR10"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "AHR-02-chat-panel.dc.html",
+    "hash": "5a4d1213134aae78",
+    "screen": "S02",
+    "features": [
+      "AHR11",
+      "AHR12",
+      "AHR13",
+      "AHR14",
+      "AHR15",
+      "AHR16",
+      "AHR17",
+      "AHR18",
+      "AHR19",
+      "AHR20"
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Start page → Gantt (P6 Mode)",
+        "data": "live-capture: b-chat-panel.png"
+      },
+      {
+        "state": "after",
+        "entry": "P6 Gantt → Press F8 → Ask about HLP-MS-210",
+        "data": "sample-agent-hub.js → SAMPLE_PROJECT"
+      },
+      {
+        "state": "tables",
+        "entry": "Chat → Run Driving Predecessors check",
+        "data": "sample-agent-hub.js → SAMPLE_PROJECT"
+      },
+      {
+        "state": "dryrun",
+        "entry": "Chat → Switch mode to Edit → Request -5d crash",
+        "data": "sample-agent-hub.js → SAMPLE_PROJECT"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Open F215 AI &amp; Agents Hub options",
+        "feature": "AHR11"
+      },
+      {
+        "does": "Start a new chat thread",
+        "feature": "AHR11"
+      },
+      {
+        "does": "Open saved chat session history drawer",
+        "feature": "AHR11"
+      },
+      {
+        "does": "Toggle docked side panel vs floating F217 workspace window",
+        "feature": "AHR11"
+      },
+      {
+        "does": "Select and scroll to HLP-FAB-204 in Gantt",
+        "feature": "AHR16"
+      },
+      {
+        "does": "Answer structured question with duration crash option",
+        "feature": "AHR14"
+      },
+      {
+        "does": "Skip structured question card",
+        "feature": "AHR14"
+      },
+      {
+        "does": "Open quick playbook prompt picker",
+        "feature": "AHR19"
+      },
+      {
+        "does": "Send prompt and stream tool calls via SSE",
+        "feature": "AHR19"
+      },
+      {
+        "does": "Open F215 AI &amp; Agents Hub options",
+        "feature": "AHR11"
+      },
+      {
+        "does": "Start a new chat thread",
+        "feature": "AHR11"
+      },
+      {
+        "does": "Open saved chat session history drawer",
+        "feature": "AHR11"
+      },
+      {
+        "does": "Toggle docked side panel vs floating F217 workspace window",
+        "feature": "AHR11"
+      },
+      {
+        "does": "Select HLP-ENG-110 in active schedule",
+        "feature": "AHR16"
+      },
+      {
+        "does": "Select HLP-FAB-204 in active schedule",
+        "feature": "AHR16"
+      },
+      {
+        "does": "Select HLP-INS-310 in active schedule",
+        "feature": "AHR16"
+      },
+      {
+        "does": "Copy Markdown table as TSV for Excel with plain-HTTP fallback",
+        "feature": "AHR15"
+      },
+      {
+        "does": "Copy assistant response text",
+        "feature": "AHR16"
+      },
+      {
+        "does": "Select all 3 referenced activities in Gantt and Data table",
+        "feature": "AHR16"
+      },
+      {
+        "does": "Switch composer to Edit mode and retry requested mutation",
+        "feature": "AHR16"
+      },
+      {
+        "does": "Open quick playbook prompt picker",
+        "feature": "AHR19"
+      },
+      {
+        "does": "Send prompt and stream tool calls via SSE",
+        "feature": "AHR19"
+      },
+      {
+        "does": "Open F215 AI &amp; Agents Hub options",
+        "feature": "AHR11"
+      },
+      {
+        "does": "Start a new chat thread",
+        "feature": "AHR11"
+      },
+      {
+        "does": "Open saved chat session history drawer",
+        "feature": "AHR11"
+      },
+      {
+        "does": "Toggle docked side panel vs floating F217 workspace window",
+        "feature": "AHR11"
+      },
+      {
+        "does": "Select HLP-MS-210",
+        "feature": "AHR16"
+      },
+      {
+        "does": "Commit dry-run diff atomically with undo snapshot",
+        "feature": "AHR18"
+      },
+      {
+        "does": "Discard dry-run changes leaving schedule untouched",
+        "feature": "AHR18"
+      },
+      {
+        "does": "Open quick playbook prompt picker",
+        "feature": "AHR19"
+      },
+      {
+        "does": "Send prompt and stream tool calls via SSE",
+        "feature": "AHR19"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "AHR-03-agents-tools.dc.html",
+    "hash": "2b04727d665ddd41",
+    "screen": "S03",
+    "features": [
+      "AHR21",
+      "AHR22",
+      "AHR23",
+      "AHR24",
+      "AHR25",
+      "AHR26",
+      "AHR27",
+      "AHR28",
+      "AHR29"
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Start page → Open F173 Agents and MCP",
+        "data": "live-capture: b-agents-tools.png"
+      },
+      {
+        "state": "after",
+        "entry": "P6 Menubar → Click AI Agents → Connect AI Agents...",
+        "data": "sample-agent-hub.js → EXTERNAL_AGENTS"
+      },
+      {
+        "state": "doctor",
+        "entry": "AI Agents → Connection Status...",
+        "data": "sample-agent-hub.js → DOCTOR_CHECKS"
+      },
+      {
+        "state": "skills",
+        "entry": "AI Agents → Skills...",
+        "data": "sample-agent-hub.js → BUILTIN_SKILLS"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Open AI Agents top menu in Classic P6 and Modern modes",
+        "feature": "AHR21"
+      },
+      {
+        "does": "Write or remove Solvarium MCP config for Claude Desktop",
+        "feature": "AHR23"
+      },
+      {
+        "does": "Write or remove Solvarium MCP config for ChatGPT Desktop &amp; Codex",
+        "feature": "AHR23"
+      },
+      {
+        "does": "Write or remove Solvarium MCP config for Claude Code",
+        "feature": "AHR23"
+      },
+      {
+        "does": "Write or remove Solvarium MCP config for Hermes",
+        "feature": "AHR23"
+      },
+      {
+        "does": "Write or remove Solvarium MCP config for Cursor",
+        "feature": "AHR23"
+      },
+      {
+        "does": "Run live MCP handshake test against selected client",
+        "feature": "AHR23"
+      },
+      {
+        "does": "Copy MCP JSON config with plain-HTTP fallback",
+        "feature": "AHR23"
+      },
+      {
+        "does": "Copy setup instructions prompt for external agent",
+        "feature": "AHR23"
+      },
+      {
+        "does": "Show What Can Agents Do overview sheet",
+        "feature": "AHR22"
+      },
+      {
+        "does": "Open AI Agents top menu in Classic P6 and Modern modes",
+        "feature": "AHR21"
+      },
+      {
+        "does": "Jump directly to failing provider config in F215 Models",
+        "feature": "AHR25"
+      },
+      {
+        "does": "Re-run all Rust diagnostic probes",
+        "feature": "AHR25"
+      },
+      {
+        "does": "Copy diagnostic report table to clipboard",
+        "feature": "AHR25"
+      },
+      {
+        "does": "Abort running diagnostic checks",
+        "feature": "AHR25"
+      },
+      {
+        "does": "Open AI Agents top menu in Classic P6 and Modern modes",
+        "feature": "AHR21"
+      },
+      {
+        "does": "Run selected skill directly in Chat panel",
+        "feature": "AHR27"
+      },
+      {
+        "does": "Create a new custom .md playbook",
+        "feature": "AHR27"
+      },
+      {
+        "does": "Edit selected playbook instructions",
+        "feature": "AHR27"
+      },
+      {
+        "does": "Duplicate built-in skill as Customized copy",
+        "feature": "AHR27"
+      },
+      {
+        "does": "Copy Request prompt to clipboard",
+        "feature": "AHR27"
+      },
+      {
+        "does": "Open custom .md playbooks folder for /commands hot-registration",
+        "feature": "AHR28"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "AHR-04-redundancy-revamp.dc.html",
+    "hash": "bb85289b1217410e",
+    "screen": "S04",
+    "features": [
+      "AHR30",
+      "AHR31",
+      "AHR32",
+      "AHR33",
+      "AHR34",
+      "AHR35",
+      "AHR36"
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Start page → Settings (14 fragmented pages)",
+        "data": "live-capture: b-settings-hub.png"
+      },
+      {
+        "state": "after",
+        "entry": "Settings → Revamped 9-page AI & Agents Hub",
+        "data": "docs/specs/agent-hub-revamp.md → Section 2"
+      },
+      {
+        "state": "navmap",
+        "entry": "Settings → Compare Before vs After left nav",
+        "data": "app/src/views/settings/model.js"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Verify Orca coding-agent orchestration removal in Settings",
+        "feature": "AHR30"
+      },
+      {
+        "does": "Verify duplicate legacy quality cards removed",
+        "feature": "AHR31"
+      },
+      {
+        "does": "Verify duplicate provider sign-in rows pruned",
+        "feature": "AHR32"
+      },
+      {
+        "does": "Verify unified ProviderModelStore sync",
+        "feature": "AHR34"
+      },
+      {
+        "does": "Verify single F8/F217 Chat panel without double-chat overlap",
+        "feature": "AHR35"
+      },
+      {
+        "does": "Run Trust Ladder keep-list regression check",
+        "feature": "AHR36"
+      }
+    ],
+    "later": []
+  }
+]

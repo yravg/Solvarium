@@ -1,0 +1,40 @@
+{
+  "en": {
+    "ws.f216.title": "Check Setup",
+    "ws.f216.subtitle": "Live Rust diagnostics for local model servers, cloud providers, local CLIs, network reachability, and proxy configuration.",
+    "ws.f216.checking": "Running connection checks...",
+    "ws.f216.summary": "Done: {p} passed, {f} failed.",
+    "ws.f216.stopped": "Stopped by user.",
+    "ws.f216.col_result": "Result",
+    "ws.f216.col_area": "Area",
+    "ws.f216.col_check": "Check",
+    "ws.f216.pass": "Pass",
+    "ws.f216.fail": "Fail",
+    "ws.f216.btn_fix": "Fix",
+    "ws.f216.btn_again": "Check Again",
+    "ws.f216.btn_copy": "Copy Results",
+    "ws.f216.btn_copied": "Copied",
+    "ws.f216.btn_stop": "Stop",
+    "ws.f216.btn_close": "Close",
+    "ws.f216.offline_fallback": "Server unreachable — showing local fallback diagnostics."
+  },
+  "id": {
+    "ws.f216.title": "Cek Pengaturan",
+    "ws.f216.subtitle": "Diagnostik langsung untuk server model lokal, penyedia cloud, CLI lokal, jaringan, dan proxy.",
+    "ws.f216.checking": "Menjalankan pemeriksaan koneksi...",
+    "ws.f216.summary": "Selesai: {p} lulus, {f} gagal.",
+    "ws.f216.stopped": "Dihentikan oleh pengguna.",
+    "ws.f216.col_result": "Hasil",
+    "ws.f216.col_area": "Area",
+    "ws.f216.col_check": "Pemeriksaan",
+    "ws.f216.pass": "Lulus",
+    "ws.f216.fail": "Gagal",
+    "ws.f216.btn_fix": "Perbaiki",
+    "ws.f216.btn_again": "Cek Ulang",
+    "ws.f216.btn_copy": "Salin Hasil",
+    "ws.f216.btn_copied": "Tersalin",
+    "ws.f216.btn_stop": "Hentikan",
+    "ws.f216.btn_close": "Tutup",
+    "ws.f216.offline_fallback": "Server tidak terjangkau — menampilkan diagnostik lokal."
+  }
+}

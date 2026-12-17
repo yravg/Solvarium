@@ -4,7 +4,7 @@ import { fromEvent, isTypingTarget, worksWhileTyping } from '../logic/keys.js';
 import { currentMode } from '../logic/modes.js';
 import { ACTIONS } from './actions.js';
 
-const ACCEL = new Set(['F', 'E', 'V', 'P', 'N', 'T', 'A', 'H']);
+const ACCEL = new Set(['F', 'E', 'V', 'P', 'N', 'T', 'I', 'A', 'H']);
 // F5 (Refresh Data) is not here: the row has no Solvarium action and the browser keeps F5.
 // F7 (Spell Check) is here with no action, so the key is swallowed and Find does not run.
 const P6_KEYS = {
@@ -20,6 +20,7 @@ const P6_KEYS = {
   'F3': 'dxBarButtonFindNext',
   'Ctrl+R': 'dxBarButtonFindReplace',
   'F7': 'dxBarButtonSpellCheck',
+  'F8': 'mnuAiChat',
   'Ctrl+F1': 'mnuHelpContents',
   'Ctrl+Alt+F1': 'mnuHelpContentsOnLine',
   'F9': 'mnuToolsScheduling',

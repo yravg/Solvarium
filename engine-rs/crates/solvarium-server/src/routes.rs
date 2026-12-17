@@ -341,6 +341,12 @@ pub enum Port {
     BillingWebhook,
     /// Shared workspace dictionaries & EPS routes (Wave C)
     SlvWorkspace(slv_workspace::Op),
+    /// Wave A AI Hub routes (discover-local, provider test/disconnect, permissions, memory, doctor)
+    AiHub(ai::HubOp),
+    /// Wave A External MCP Agent Configurator routes (F173)
+    McpClients(mcp::ClientOp),
+    /// Wave A Chat execution, ask-only guard & Rust CPM dry-run diff routes
+    HubChat(chat::HubChatOp),
 }
 
 /// method, pattern source, signed in, Rust handler
@@ -694,6 +700,152 @@ pub(crate) fn slv_workspace_routes() -> Result<Vec<Route>, regex::Error> {
             r#"^\/api\/orgs\/([\w-]+)\/eps$"#,
             true,
             Some(Port::SlvWorkspace(Op::EpsPut)),
+        ),
+    ];
+    rows.iter()
+        .map(|&(method, pattern, signed_in, port)| {
+            Ok(Route {
+                method,
+                pattern,
+                re: js_regex(pattern)?,
+                signed_in,
+                port,
+            })
+        })
+        .collect()
+}
+
+pub(crate) fn agent_hub_routes() -> Result<Vec<Route>, regex::Error> {
+    use ai::HubOp;
+    use chat::HubChatOp;
+    use mcp::ClientOp;
+    use skills::Op as SkillOp;
+    let rows = [
+        (
+            "POST",
+            r#"^\/api\/ai\/providers\/discover-local$"#,
+            true,
+            Some(Port::AiHub(HubOp::DiscoverLocal)),
+        ),
+        (
+            "POST",
+            r#"^\/api\/ai\/providers\/([a-z0-9][a-z0-9-]{0,40})\/test$"#,
+            true,
+            Some(Port::AiHub(HubOp::ProviderTest)),
+        ),
+        (
+            "POST",
+            r#"^\/api\/ai\/providers\/([a-z0-9][a-z0-9-]{0,40})\/disconnect$"#,
+            true,
+            Some(Port::AiHub(HubOp::ProviderDisconnect)),
+        ),
+        (
+            "GET",
+            r#"^\/api\/ai\/permissions$"#,
+            true,
+            Some(Port::AiHub(HubOp::PermissionsGet)),
+        ),
+        (
+            "PUT",
+            r#"^\/api\/ai\/permissions$"#,
+            true,
+            Some(Port::AiHub(HubOp::PermissionsPut)),
+        ),
+        (
+            "GET",
+            r#"^\/api\/ai\/memory$"#,
+            true,
+            Some(Port::AiHub(HubOp::MemoryGet)),
+        ),
+        (
+            "PUT",
+            r#"^\/api\/ai\/memory$"#,
+            true,
+            Some(Port::AiHub(HubOp::MemoryPut)),
+        ),
+        (
+            "POST",
+            r#"^\/api\/ai\/memory\/rebuild$"#,
+            true,
+            Some(Port::AiHub(HubOp::MemoryRebuild)),
+        ),
+        (
+            "GET",
+            r#"^\/api\/ai\/doctor$"#,
+            true,
+            Some(Port::AiHub(HubOp::Doctor)),
+        ),
+        (
+            "POST",
+            r#"^\/api\/ai\/doctor\/run$"#,
+            true,
+            Some(Port::AiHub(HubOp::Doctor)),
+        ),
+        (
+            "GET",
+            r#"^\/api\/mcp\/clients$"#,
+            true,
+            Some(Port::McpClients(ClientOp::List)),
+        ),
+        (
+            "POST",
+            r#"^\/api\/mcp\/clients\/([a-z0-9][a-z0-9-]{0,40})\/connect$"#,
+            true,
+            Some(Port::McpClients(ClientOp::Connect)),
+        ),
+        (
+            "POST",
+            r#"^\/api\/mcp\/clients\/([a-z0-9][a-z0-9-]{0,40})\/disconnect$"#,
+            true,
+            Some(Port::McpClients(ClientOp::Disconnect)),
+        ),
+        (
+            "POST",
+            r#"^\/api\/mcp\/clients\/([a-z0-9][a-z0-9-]{0,40})\/test$"#,
+            true,
+            Some(Port::McpClients(ClientOp::Test)),
+        ),
+        (
+            "GET",
+            r#"^\/api\/skills\/playbooks$"#,
+            true,
+            Some(Port::Skills(SkillOp::PlaybooksGet)),
+        ),
+        (
+            "POST",
+            r#"^\/api\/skills\/playbooks$"#,
+            true,
+            Some(Port::Skills(SkillOp::PlaybookCreate)),
+        ),
+        (
+            "PUT",
+            r#"^\/api\/skills\/playbooks\/([a-z0-9][a-z0-9-]{0,59})$"#,
+            true,
+            Some(Port::Skills(SkillOp::PlaybookUpdate)),
+        ),
+        (
+            "DELETE",
+            r#"^\/api\/skills\/playbooks\/([a-z0-9][a-z0-9-]{0,59})$"#,
+            true,
+            Some(Port::Skills(SkillOp::PlaybookDelete)),
+        ),
+        (
+            "POST",
+            r#"^\/api\/chat\/execute$"#,
+            true,
+            Some(Port::HubChat(HubChatOp::Execute)),
+        ),
+        (
+            "POST",
+            r#"^\/api\/chat\/dry-run$"#,
+            true,
+            Some(Port::HubChat(HubChatOp::DryRun)),
+        ),
+        (
+            "POST",
+            r#"^\/api\/chat\/apply-diff$"#,
+            true,
+            Some(Port::HubChat(HubChatOp::ApplyDiff)),
         ),
     ];
     rows.iter()

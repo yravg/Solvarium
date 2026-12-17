@@ -81,6 +81,7 @@ impl App {
         );
         let mut routes = routes::compile().map_err(|e| e.to_string())?;
         routes.extend(routes::slv_workspace_routes().map_err(|e| e.to_string())?);
+        routes.extend(routes::agent_hub_routes().map_err(|e| e.to_string())?);
         if crate::routes::chat::sandbox_enabled() {
             routes.extend(routes::sandbox_routes().map_err(|e| e.to_string())?);
         }

@@ -1,11 +1,15 @@
-import React from 'react'; // F206 Skills (port of Clausarium F306 / C110 Skills health): every skill the assistant can use (presets and the user's own), which ones Auto may pick, last used dates, and what needs a look: same-name copies, alike pairs, own skills unused for 90 days, groups that name missing skills. Data: views/chat/skillStore.js (GET / PUT /api/skills when signed in, this device otherwise); rules: logic/skillGroups.js. Nothing is pushed anywhere: Export saves a .md file on this computer.
-import { addStrings } from '../../i18n/index.js';
+import React from 'react'; // F206 Skills Playbooks Manager (29 built-in + custom .md playbooks, AHR26-AHR28) + legacy skill health & Auto/Manual prefs.
+import { addStrings, tr } from '../../i18n/index.js';
 import strings from '../../i18n/ws/skills.json' with { type: 'json' };
+import f217Strings from '../../i18n/ws/f217.json' with { type: 'json' };
 import { Table, Th, EmptyState, Section, StatusPill } from '../../design/ui/index.jsx';
 import * as S from '../logic/skillGroups.js';
 import * as store from '../../views/chat/skillStore.js';
 import { useSkillStore, exportOwn } from '../../views/chat/SkillMenu.jsx';
+import { copyTextWithFallback, fetchJsonSafe, PLAYBOOKS_DIR } from './f215Model.js';
+import { FALLBACK_PLAYBOOKS } from './f217Model.js';
 addStrings(strings);
+addStrings(f217Strings);
 
 const day = (iso) => (iso ? String(iso).slice(0, 10) : '');
 const preset = (t, id) => t('ws.ag.p_' + id.replace(/-/g, '_'));
@@ -14,6 +18,120 @@ export default function F206Window({ api: wapi }) {
   const t = wapi.t;
   const st = useSkillStore();
   const [err, setErr] = React.useState(null);
+  const [playbooks, setPlaybooks] = React.useState(FALLBACK_PLAYBOOKS);
+  const [playbooksDir, setPlaybooksDir] = React.useState(PLAYBOOKS_DIR);
+  const [counts, setCounts] = React.useState({ builtinCount: 29, checkCount: 19, workflowCount: 10 });
+  const [search, setSearch] = React.useState('');
+  const [kindFilter, setKindFilter] = React.useState('All');
+  const [sourceFilter, setSourceFilter] = React.useState('All');
+  const [selectedId, setSelectedId] = React.useState('');
+  const [editor, setEditor] = React.useState(null);
+  const [notice, setNotice] = React.useState('');
+
+  const loadPlaybooks = React.useCallback(async () => {
+    try {
+      const d = await fetchJsonSafe('/api/skills/playbooks');
+      if (d && Array.isArray(d.playbooks)) {
+        setPlaybooks(d.playbooks);
+        if (d.playbooksDir) setPlaybooksDir(d.playbooksDir);
+        setCounts({
+          builtinCount: Number(d.builtinCount) || d.playbooks.filter(p => p.source === 'Built-in' || p.source === 'Customized').length,
+          checkCount: Number(d.checkCount) || d.playbooks.filter(p => p.kind === 'Check').length,
+          workflowCount: Number(d.workflowCount) || d.playbooks.filter(p => p.kind === 'Workflow').length,
+        });
+        setSelectedId((prev) => prev || (d.playbooks[0] && d.playbooks[0].id) || '');
+      }
+    } catch {
+      setSelectedId((prev) => prev || (FALLBACK_PLAYBOOKS[0] && FALLBACK_PLAYBOOKS[0].id) || '');
+    }
+  }, []);
+
+  React.useEffect(() => { loadPlaybooks(); }, [loadPlaybooks]);
+
+  const filtered = React.useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return playbooks.filter((p) => {
+      if (kindFilter !== 'All' && p.kind !== kindFilter) return false;
+      if (sourceFilter !== 'All' && p.source !== sourceFilter) return false;
+      if (!q) return true;
+      return String(p.name || '').toLowerCase().includes(q)
+        || String(p.id || '').toLowerCase().includes(q)
+        || String(p.description || '').toLowerCase().includes(q);
+    });
+  }, [playbooks, search, kindFilter, sourceFilter]);
+
+  const selected = filtered.find((p) => p.id === selectedId) || filtered[0] || null;
+
+  const toast = (msg) => {
+    setNotice(msg);
+    if (wapi && typeof wapi.toast === 'function') wapi.toast(msg);
+  };
+
+  const runInChat = (pb) => {
+    if (!pb) return;
+    const app = wapi && wapi.app;
+    if (app && typeof app.setState === 'function') {
+      app.setState((s) => ({ agent: { ...(s.agent || {}), drawerOpen: true } }));
+    } else if (wapi && typeof wapi.open === 'function') {
+      wapi.open('F217', { prompt: '/' + pb.id + ' ' + (pb.request || pb.name) });
+    }
+    window.setTimeout(() => {
+      window.dispatchEvent(new CustomEvent('solv:chat-command', { detail: { type: 'run-playbook', playbook: pb } }));
+    }, 60);
+    toast('Loaded /' + pb.id + ' in Chat');
+  };
+
+  const copyRequest = async (pb) => {
+    if (!pb) return;
+    await copyTextWithFallback(pb.request || pb.body || pb.name);
+    toast('Copied request for ' + pb.name);
+  };
+
+  const openFolder = async () => {
+    await copyTextWithFallback(playbooksDir);
+    toast('Playbooks folder copied: ' + playbooksDir);
+  };
+
+  const saveEditor = async (e) => {
+    e.preventDefault();
+    if (!editor) return;
+    setErr(null);
+    const payload = {
+      name: editor.name,
+      description: editor.description,
+      body: editor.request,
+      kind: editor.kind,
+      useWhen: editor.useWhen,
+      saveToFolder: !!editor.saveToFolder,
+    };
+    try {
+      if (editor.mode === 'edit' && editor.id) {
+        await fetchJsonSafe('/api/skills/playbooks/' + encodeURIComponent(editor.id), { method: 'PUT', body: JSON.stringify(payload) });
+        toast('Updated ' + editor.name);
+      } else {
+        const created = await fetchJsonSafe('/api/skills/playbooks', { method: 'POST', body: JSON.stringify(payload) });
+        if (created && created.id) setSelectedId(created.id);
+        toast('Created ' + editor.name);
+      }
+      setEditor(null);
+      await loadPlaybooks();
+    } catch (ex) {
+      setErr(ex.message || 'Could not save playbook.');
+    }
+  };
+
+  const deletePlaybook = async (pb) => {
+    if (!pb) return;
+    setErr(null);
+    try {
+      await fetchJsonSafe('/api/skills/playbooks/' + encodeURIComponent(pb.id), { method: 'DELETE' });
+      toast(pb.source === 'Customized' ? ('Reset ' + pb.name + ' to built-in') : ('Deleted ' + pb.name));
+      await loadPlaybooks();
+    } catch (ex) {
+      setErr(ex.message || 'Built-in playbooks cannot be deleted.');
+    }
+  };
+
   const all = store.allOf(st);
   const nameOf = (id) => { const s = all.find(x => x.id === id); return !s ? id : s.own ? s.name : preset(t, id); };
   const h = S.healthReport(all, st.prefs, Date.now());
@@ -25,21 +143,123 @@ export default function F206Window({ api: wapi }) {
     put({ groups: st.prefs.groups.map(g => (g.name === name ? { ...g, ids: g.ids.filter(id => known.has(id)) } : g)).filter(g => g.ids.length) });
   };
   const del = (id) => store.removeSkill(id).then(() => setErr(null)).catch(e => setErr(t('ws.sk.error', { msg: e.message })));
-  const btn = (label, onClick, testid) => <button type="button" className="btn sm" onClick={onClick} data-testid={testid}>{label}</button>;
+  const btn = (label, onClick, testid, disabled = false) => <button type="button" className="btn sm" disabled={disabled} onClick={onClick} data-testid={testid}>{label}</button>;
   const block = (title, rows, testid) => (rows.length ? (
     <Section title={title} meta={String(rows.length)} testid={testid}>
       <ul className="f206-list">{rows}</ul>
     </Section>
   ) : null);
+
   return (
-    <div className="f206" style={{ display: 'grid', gap: 12, padding: 12, minWidth: 0 }} data-testid="f206">
-      <div style={{ color: 'var(--muted)' }}>{t('ws.sk.lead')}</div>
+    <div className="f206" style={{ display: 'grid', gap: 12, padding: 12, minWidth: 0 }} data-testid="f206" data-screen="S03" data-feature="AHR26">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+        <div style={{ color: 'var(--muted)' }}>{t('ws.sk.lead')}</div>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          <StatusPill tone="ok" testid="f206-playbook-counts">{tr('ws.ai.pb_counts', { b: counts.builtinCount, c: counts.checkCount, w: counts.workflowCount })}</StatusPill>
+          <StatusPill tone={h.issues ? 'warn' : 'ok'} testid="f206-issues">{h.issues ? t('ws.sk.issues', { n: h.issues }) : t('ws.sk.no_issues')}</StatusPill>
+        </div>
+      </div>
+
+      {notice ? <div role="status" style={{ color: 'var(--ok-ink, var(--ink))' }} data-testid="f206-notice">{notice}</div> : null}
+      {err ? <div role="alert" style={{ color: 'var(--bad-ink)' }} data-testid="f206-err">{err}</div> : null}
+
+      <Section title={tr('ws.ai.pb_sec', { n: filtered.length })} meta={playbooksDir} testid="f206-playbooks-sec">
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 8 }}>
+          <input
+            type="search"
+            className="inp"
+            aria-label={tr('ws.ai.pb_search')}
+            placeholder={tr('ws.ai.pb_search')}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            data-testid="f206-search"
+            style={{ flex: '1 1 180px' }}
+          />
+          <select className="inp" aria-label={tr('ws.ai.pb_kind_aria')} value={kindFilter} onChange={(e) => setKindFilter(e.target.value)} data-testid="f206-filter-kind">
+            <option value="All">{tr('ws.ai.pb_all_kinds')}</option>
+            <option value="Check">{tr('ws.ai.pb_check')}</option>
+            <option value="Workflow">{tr('ws.ai.pb_workflow')}</option>
+          </select>
+          <select className="inp" aria-label={tr('ws.ai.pb_src_aria')} value={sourceFilter} onChange={(e) => setSourceFilter(e.target.value)} data-testid="f206-filter-source">
+            <option value="All">{tr('ws.ai.pb_all_sources')}</option>
+            <option value="Built-in">{tr('ws.ai.pb_builtin')}</option>
+            <option value="Customized">{tr('ws.ai.pb_customized')}</option>
+            <option value="User">{tr('ws.ai.pb_user')}</option>
+          </select>
+        </div>
+
+        <div style={{ maxHeight: 260, overflow: 'auto', border: '1px solid var(--line)', borderRadius: 6 }}>
+          <Table label={tr('ws.ai.pb_tbl_aria')} dense testid="f206-skills-table">
+            <thead>
+              <tr>
+                <Th>{tr('ws.ai.pb_col_skill')}</Th>
+                <Th>{tr('ws.ai.pb_col_cmd')}</Th>
+                <Th>{tr('ws.ai.pb_col_kind')}</Th>
+                <Th>{tr('ws.ai.pb_col_src')}</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((pb) => (
+                <tr
+                  key={pb.id}
+                  tabIndex={0}
+                  aria-selected={selected && selected.id === pb.id ? 'true' : 'false'}
+                  data-testid={'f206-pb-' + pb.id}
+                  onClick={() => setSelectedId(pb.id)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedId(pb.id); } }}
+                  style={{ cursor: 'pointer', background: selected && selected.id === pb.id ? 'var(--accent-soft, var(--panel))' : undefined }}
+                >
+                  <td><b>{pb.name}</b><div style={{ color: 'var(--muted)' }}>{pb.description}</div></td>
+                  <td><code>{pb.command || ('/' + pb.id)}</code></td>
+                  <td>{pb.kind}</td>
+                  <td>{pb.source}</td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </div>
+
+        {selected ? (
+          <div style={{ marginTop: 10, padding: 10, border: '1px solid var(--line)', borderRadius: 6, background: 'var(--panel)', display: 'grid', gap: 6 }} data-testid="f206-detail-pane" data-feature="AHR27">
+            <div><b>{selected.name}</b> <code>{selected.command || ('/' + selected.id)}</code></div>
+            {selected.useWhen ? <div><b>{tr('ws.ai.pb_use_when')}</b> {selected.useWhen}</div> : null}
+            <div><b>{tr('ws.ai.pb_request')}</b> {selected.request || selected.body}</div>
+          </div>
+        ) : null}
+
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }} data-testid="f206-skill-actions" data-feature="AHR27">
+          <button type="button" className="btn sm pri" disabled={!selected} data-testid="f206-btn-run" onClick={() => runInChat(selected)}>{tr('ws.ai.pb_run_chat')}</button>
+          {btn(tr('ws.ai.pb_new'), () => setEditor({ mode: 'new', id: '', name: '', description: '', kind: ['Check'][0], useWhen: '', request: '', saveToFolder: true }), 'f206-btn-new')}
+          {btn(tr('ws.ai.pb_edit'), () => selected && setEditor({ mode: 'edit', id: selected.id, name: selected.name, description: selected.description, kind: selected.kind, useWhen: selected.useWhen || '', request: selected.request || selected.body || '', saveToFolder: false }), 'f206-btn-edit', !selected)}
+          {btn(tr('ws.ai.pb_duplicate'), () => selected && setEditor({ mode: 'new', id: '', name: selected.name + ' Copy', description: selected.description, kind: selected.kind, useWhen: selected.useWhen || '', request: selected.request || selected.body || '', saveToFolder: true }), 'f206-btn-duplicate', !selected)}
+          {btn(tr('ws.ai.pb_delete'), () => deletePlaybook(selected), 'f206-btn-delete', !selected || selected.source === 'Built-in')}
+          {btn(tr('ws.ai.pb_copy_req'), () => copyRequest(selected), 'f206-btn-copy-req', !selected)}
+          {btn(tr('ws.ai.pb_open_folder'), openFolder, 'f206-open-folder')}
+          {btn(tr('ws.ai.pb_help'), () => toast(tr('ws.ai.pb_help_toast', { dir: playbooksDir })), 'f206-btn-help')}
+        </div>
+
+        {editor ? (
+          <form onSubmit={saveEditor} style={{ marginTop: 10, padding: 10, border: '1px solid var(--accent)', borderRadius: 6, display: 'grid', gap: 8 }} data-testid="f206-editor-form">
+            <b>{editor.mode === 'edit' ? tr('ws.ai.pb_ed_edit', { id: editor.id }) : tr('ws.ai.pb_ed_new')}</b>
+            <input className="inp" required aria-label={tr('ws.ai.pb_ed_name')} placeholder={tr('ws.ai.pb_ed_name')} value={editor.name} onChange={(e) => setEditor({ ...editor, name: e.target.value })} data-testid="f206-ed-name" />
+            <input className="inp" required aria-label={tr('ws.ai.pb_ed_desc')} placeholder={tr('ws.ai.pb_ed_desc')} value={editor.description} onChange={(e) => setEditor({ ...editor, description: e.target.value })} data-testid="f206-ed-desc" />
+            <select className="inp" aria-label={tr('ws.ai.pb_kind_aria')} value={editor.kind} onChange={(e) => setEditor({ ...editor, kind: e.target.value })} data-testid="f206-ed-kind">
+              <option value="Check">{tr('ws.ai.pb_check')}</option>
+              <option value="Workflow">{tr('ws.ai.pb_workflow')}</option>
+            </select>
+            <textarea className="inp" rows={3} aria-label={tr('ws.ai.pb_ed_req')} placeholder={tr('ws.ai.pb_ed_req')} value={editor.request} onChange={(e) => setEditor({ ...editor, request: e.target.value })} data-testid="f206-ed-req" />
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="submit" className="btn sm pri" data-testid="f206-ed-save">{tr('ws.ai.pb_save')}</button>
+              <button type="button" className="btn sm" onClick={() => setEditor(null)}>{tr('ws.ai.pb_cancel')}</button>
+            </div>
+          </form>
+        ) : null}
+      </Section>
+
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <StatusPill tone={h.issues ? 'warn' : 'ok'} testid="f206-issues">{h.issues ? t('ws.sk.issues', { n: h.issues }) : t('ws.sk.no_issues')}</StatusPill>
         {st.remote || !st.ready ? null : <span style={{ color: 'var(--muted)' }} data-testid="f206-local">{t('ws.sk.local')}</span>}
         {st.own.length ? btn(t('ws.sk.export'), () => exportOwn(st.own), 'f206-export') : null}
       </div>
-      {err ? <div role="alert" style={{ color: 'var(--bad-ink)' }} data-testid="f206-err">{err}</div> : null}
       {block(t('ws.sk.same_name'), h.sameName.map(r => <li key={r.ids.join()} data-testid="f206-same">{r.name}: {r.ids.join(', ')}</li>), 'f206-same-name')}
       {block(t('ws.sk.alike'), h.alike.map(r => (
         <li key={r.a + '|' + r.b} data-testid={'f206-alike-' + r.b}>

@@ -9,6 +9,7 @@ import { FEATURES } from '../features.js';
 import { buildMenuBar, toolbarModel, dockItems } from '../logic/menuBar.js';
 import { usePanels } from './adapter.js';
 import { runAct } from './barActions.js';
+import { getModernAiAgentsItems } from '../p6mode/actionsAiAgents.js';
 import { LayoutChip } from '../ShellChrome.jsx';
 import { HeaderCluster } from './HeaderNav.jsx';
 import * as D from '../logic/dock.js';
@@ -106,6 +107,9 @@ export function BarMenus({ app, m, className = 'mb', extra }) {
           </React.Fragment>
         );
       })}
+      <button type="button" ref={el => { refs.current.aiAgents = el; }} role="menuitem" className={'mbtn' + (open === 'bar:aiAgents' ? ' open' : '')} aria-haspopup="menu" aria-expanded={open === 'bar:aiAgents' ? 'true' : 'false'} data-testid="bar-ai-agents" data-feature="AHR21"
+        onClick={() => toggle('bar:aiAgents')} onMouseEnter={() => hover('bar:aiAgents')}>{tr('ws.ai.menu_label')}</button>
+      {open === 'bar:aiAgents' ? <Pop anchor={{ current: refs.current.aiAgents }} items={getModernAiAgentsItems()} onPick={pick} onClose={m.close} testid="bar-menu-ai-agents" /> : null}
       {extra}
     </div>
   );

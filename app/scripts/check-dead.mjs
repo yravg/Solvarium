@@ -36,12 +36,16 @@ export const KEEP = {
   'src/agent/samples/builderBriefs.js': 'SKA S5 golden builder briefs (synthetic); scripts/test-builder-accuracy.mjs and lib-builder-ratchet hold it',
   'src/demos/industry/index.js': 'Node-side industry demo .sprj builder; browser uses demos/industry/browser.js (clean-room JSON), Node scripts/test-industry-demos.mjs holds index.js',
   'src/io/sprjWrite.js': 'Node-side .sprj binary encoder used by server/bridge/schedgen.mjs, scripts/test-industry-demos.mjs, and scripts/test-rsf-w2a-parsers.mjs',
+  'src/views/settings/accountsPage.jsx': 'legacy sign-in accounts module replaced by F215 AI & Agents Hub; retained for scripts/test-f215-hub.mjs regression checks',
+  'src/views/settings/providers.jsx': 'legacy providers module replaced by F215 AI & Agents Hub; retained for scripts/test-key-storage.mjs contract checks',
 };
 // Dead exports kept on purpose ('<file>:<name>').
 export const KEEP_EXPORTS = new Set([
   'src/io/slvFormat.js:detectUniversalFormat',
   'src/io/slvUndoImport.js:getImportRollbackMeta',
   'src/io/slvUndoImport.js:subscribeImportRollback',
+  'src/views/settings/providers.jsx:AccountsPage',
+  'src/views/settings/aiPages.jsx:ReadinessBadge',
 ]);
 
 const walk = (d) => readdirSync(d).flatMap(n => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p]; });

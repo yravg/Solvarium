@@ -1,0 +1,141 @@
+/* F216 Check Setup / Connection Status Doctor — Solvarium CSS tokens only. */
+.f216 {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  color: var(--ink);
+  background: var(--surface);
+  min-height: 100%;
+  box-sizing: border-box;
+}
+.f216-hd {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+}
+.f216-hd h2 {
+  margin: 0;
+  font-size: var(--fs-l, 1rem);
+  font-weight: 600;
+}
+.f216-hd p {
+  margin: 2px 0 0;
+  font-size: var(--fs-s, 0.78rem);
+  color: var(--muted);
+}
+.f216-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m, 6px);
+  background: var(--panel);
+  font-size: var(--fs-m, 0.85rem);
+  font-weight: 600;
+}
+.f216-summary.warn {
+  border-color: var(--warn-line, var(--line));
+  background: var(--warn-soft, var(--panel));
+  color: var(--warn-ink, var(--ink));
+}
+.f216-summary.ok {
+  border-color: var(--ok-line, var(--line));
+  background: var(--ok-soft, var(--panel));
+  color: var(--ok-ink, var(--ink));
+}
+.f216-tbl-wrap {
+  flex: 1 1 auto;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m, 6px);
+  background: var(--panel);
+}
+.f216-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-s, 0.8rem);
+}
+.f216-tbl th {
+  text-align: left;
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-weight: 600;
+  background: var(--surface);
+}
+.f216-tbl td {
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.f216-tbl tr:last-child td {
+  border-bottom: none;
+}
+.f216-tbl tr.sel {
+  background: var(--accent-soft, var(--surface));
+}
+.f216-hint {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--fs-s, 0.75rem);
+}
+.f216-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: var(--fs-s, 0.75rem);
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+.f216-pill.ok {
+  background: var(--ok-soft, var(--surface));
+  color: var(--ok-ink, var(--ink));
+  border-color: var(--ok-line, var(--line));
+}
+.f216-pill.bad {
+  background: var(--bad-soft, var(--surface));
+  color: var(--bad-ink, var(--ink));
+  border-color: var(--bad-line, var(--line));
+}
+.f216-acts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+.f216-act-grp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.f216-btn {
+  padding: 5px 12px;
+  border-radius: var(--radius-s, 4px);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: var(--fs-s, 0.8rem);
+  font-weight: 500;
+  cursor: pointer;
+}
+.f216-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.f216-btn.pri {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
