@@ -38,8 +38,12 @@ window.SOLV_I18N = {
 
     'cta.tryBrowser': 'Coba di Browser (Tanpa Pasang)',
     'cta.dlWin': 'Unduh untuk Windows 10/11',
+    'cta.dlWinDesk': 'Aplikasi Desktop',
     'cta.dlWinZip': 'ZIP Portabel',
     'cta.dlMac': 'Unduh untuk Mac',
+    'cta.dlMacDesk': 'Aplikasi Desktop (.dmg)',
+    'cta.dlLinDesk': 'AppImage Desktop',
+    'cta.dlLinDeb': '.deb',
     'cta.readDocs': 'Baca Dokumentasi',
 
     'sc.h': 'Lihat ruang kerja aslinya.',
@@ -76,8 +80,9 @@ window.SOLV_I18N = {
     'ins.c3p': 'Seret Solvarium.app ke Applications atau jalankan satu baris perintah di terminal. Berjalan lokal di 127.0.0.1.',
     'ins.c3b': 'Unduh Mac.dmg',
     'ins.c4k': 'Linux & Server Tim',
-    'ins.c4h': 'Skrip Linux & Docker Opsional',
-    'ins.c4p': 'Pasang dengan satu baris perintah di Linux, atau jalankan kontainer Docker self-hosted untuk tim proyek Anda.',
+    'ins.c4h': 'AppImage, .deb & Docker Opsional',
+    'ins.c4p': 'Jalankan AppImage portabel, pasang paket desktop .deb, atau jalankan Docker untuk tim proyek Anda.',
+    'ins.c4a': 'Unduh AppImage',
     'ins.c4b': 'Panduan Pemasangan',
 
     'ft.resources': 'Dokumentasi & Sumber',

@@ -235,7 +235,7 @@ jobs:
           if-no-files-found: error
 
   linux:
-    name: Linux x86_64 (tar.gz + E2E Smoke)
+    name: Linux x86_64 (AppImage + tar.gz + E2E Smoke)
     needs: meta
     runs-on: ubuntu-22.04
     steps:
@@ -291,7 +291,66 @@ jobs:
           tar -czf "dist/Solvarium-${VERSION}-linux-x86_64.tar.gz" -C dist "Solvarium-${VERSION}-linux-x86_64"
           cp "dist/Solvarium-${VERSION}-linux-x86_64.tar.gz" "dist/Solvarium-Linux-x86_64.tar.gz"
 
-      - name: Run E2E smoke test on Linux archive
+      - name: Package Solvarium-x86_64.AppImage
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          appdir="dist/Solvarium.AppDir"
+          rm -rf "$appdir"
+          mkdir -p "$appdir/bin" "$appdir/usr/share/icons/hicolor/256x256/apps"
+          cp engine-rs/target/release/solvarium-server "$appdir/bin/solvarium-server"
+          chmod +x "$appdir/bin/solvarium-server"
+          cp -R app/dist "$appdir/dist"
+          cp installer/unix/solvarium-ctl.sh "$appdir/solvarium-ctl.sh"
+          chmod +x "$appdir/solvarium-ctl.sh"
+          printf '%s\n' "$VERSION" > "$appdir/VERSION"
+          cp LICENSE LICENSE-BRAND.md THIRD-PARTY-NOTICES.md "$appdir/"
+          cp engine-rs/crates/solvarium-desktop/icons/128x128@2x.png "$appdir/solvarium.png"
+          cp engine-rs/crates/solvarium-desktop/icons/128x128@2x.png "$appdir/.DirIcon"
+          cp engine-rs/crates/solvarium-desktop/icons/128x128@2x.png "$appdir/usr/share/icons/hicolor/256x256/apps/solvarium.png"
+          cat > "$appdir/solvarium.desktop" <<'DESKTOP'
+          [Desktop Entry]
+          Type=Application
+          Name=Solvarium
+          Comment=Enterprise project scheduling, CPM and resource leveling (Rust + WebAssembly)
+          Exec=AppRun %u
+          Icon=solvarium
+          Terminal=false
+          Categories=Office;ProjectManagement;
+          DESKTOP
+          cat > "$appdir/AppRun" <<'APPRUN'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          APPDIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+          if [ "$#" -gt 0 ]; then
+            exec "$APPDIR/solvarium-ctl.sh" "$@"
+          fi
+          "$APPDIR/solvarium-ctl.sh" start
+          if [ -n "${SOLVARIUM_HOME:-}" ]; then
+            PID_FILE="$SOLVARIUM_HOME/runtime/server.pid"
+          else
+            PID_FILE="${XDG_DATA_HOME:-$HOME/.local/share}/solvarium/runtime/server.pid"
+          fi
+          trap '"$APPDIR/solvarium-ctl.sh" stop' INT TERM
+          if [ -f "$PID_FILE" ]; then
+            pid="$(tr -d '[:space:]' < "$PID_FILE")"
+            while [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; do
+              sleep 1
+            done
+          fi
+          APPRUN
+          chmod +x "$appdir/AppRun"
+          curl -fsSL -o /tmp/appimagetool.AppImage \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x /tmp/appimagetool.AppImage
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 /tmp/appimagetool.AppImage \
+            "$appdir" "dist/Solvarium-${VERSION}-x86_64.AppImage"
+          cp "dist/Solvarium-${VERSION}-x86_64.AppImage" "dist/Solvarium-x86_64.AppImage"
+          chmod +x "dist/Solvarium-${VERSION}-x86_64.AppImage" "dist/Solvarium-x86_64.AppImage"
+          ls -lh "dist/Solvarium-${VERSION}-x86_64.AppImage" "dist/Solvarium-x86_64.AppImage"
+
+      - name: Run E2E smoke test on Linux archive and AppImage
         env:
           VERSION: ${{ needs.meta.outputs.version }}
         run: |
@@ -304,12 +363,22 @@ jobs:
             --port 33119
           rm -rf "$tmp"
 
+          tmp_ai="$(mktemp -d)"
+          (cd "$tmp_ai" && APPIMAGE_EXTRACT_AND_RUN=1 "$GITHUB_WORKSPACE/dist/Solvarium-x86_64.AppImage" --appimage-extract >/dev/null)
+          node installer/smoke-test.mjs \
+            --launcher "$tmp_ai/squashfs-root/AppRun" \
+            --dist "$tmp_ai/squashfs-root/dist" \
+            --port 33121
+          rm -rf "$tmp_ai"
+
       - uses: actions/upload-artifact@v4
         with:
           name: release-linux
           path: |
             dist/Solvarium-*-linux-x86_64.tar.gz
             dist/Solvarium-Linux-x86_64.tar.gz
+            dist/Solvarium-*-x86_64.AppImage
+            dist/Solvarium-x86_64.AppImage
           if-no-files-found: error
 
   publish:
@@ -370,9 +439,12 @@ jobs:
           if gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* -R "$REPO" --clobber
           else
-            gh release create "$TAG" release-assets/* \
+            if ! gh release create "$TAG" release-assets/* \
               -R "$REPO" \
               --target "$TARGET_SHA" \
               --title "Solvarium ${VERSION}" \
-              --generate-notes
+              --generate-notes; then
+              sleep 3
+              gh release upload "$TAG" release-assets/* -R "$REPO" --clobber
+            fi
           fi

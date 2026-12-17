@@ -18,7 +18,7 @@ $InstallDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $ServerExe  = Join-Path $InstallDir 'solvarium-server.exe'
 $DistDir    = Join-Path $InstallDir 'dist'
 $VersionFile = Join-Path $InstallDir 'VERSION'
-$AppVersion = if (Test-Path $VersionFile) { (Get-Content -Raw $VersionFile).Trim() } else { '1.2.0' }
+$AppVersion = if (Test-Path $VersionFile) { (Get-Content -Raw $VersionFile).Trim() } else { '1.3.0' }
 
 $AppDataRoot = if ($env:SOLVARIUM_HOME) { $env:SOLVARIUM_HOME } else { Join-Path $env:LOCALAPPDATA 'Solvarium' }
 $DataDir     = Join-Path $AppDataRoot 'data'

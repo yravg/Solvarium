@@ -2,13 +2,13 @@
 ; Zero Docker, zero Node.js, zero Rust, zero WSL, zero admin UAC required.
 ;
 ; Build after `cargo build --release -p solvarium-server` and `npm run build` in app/:
-;   iscc /DAppVersion=1.2.0 /DStageDir=..\dist\win-stage installer\solvarium.iss
+;   iscc /DAppVersion=1.3.0 /DStageDir=..\dist\win-stage installer\solvarium.iss
 ;
 ; Per-user install: no admin rights and no UAC prompt. Installs to %LOCALAPPDATA%\Solvarium;
 ; user project data in %LOCALAPPDATA%\Solvarium\data is preserved on upgrade and uninstall.
 
 #ifndef AppVersion
-  #define AppVersion "1.2.0"
+  #define AppVersion "1.3.0"
 #endif
 #ifndef StageDir
   #define StageDir "..\dist\win-stage"

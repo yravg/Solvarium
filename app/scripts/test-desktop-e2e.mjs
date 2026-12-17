@@ -47,6 +47,9 @@ try {
   ok(regHas(), 'uninstall entry registered');
 
   // a local https release feed with a signed 0.1.1 (the "installer" is a copy of whoami.exe: it runs and exits)
+  const curVer = JSON.parse(readFileSync(path.join(CRATE, 'tauri.conf.json'), 'utf8')).version;
+  const nextVer = curVer.replace(/(\d+)$/, (m) => String(Number(m) + 1));
+  const nextSetup = `Solvarium-${nextVer}-setup.exe`;
   execFileSync(openssl, ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-keyout', path.join(tmp, 'k.pem'), '-out', path.join(tmp, 'c.pem'),
     '-days', '1', '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1'], { stdio: 'pipe' });
   const fake = path.join(tmp, 'fake-setup.exe');
@@ -56,10 +59,10 @@ try {
   feedServer = https.createServer({ key: readFileSync(path.join(tmp, 'k.pem')), cert: readFileSync(path.join(tmp, 'c.pem')) }, (req, res) => {
     if (req.url === '/feed') {
       res.writeHead(200, { 'content-type': 'application/json' });
-      return res.end(JSON.stringify({ apps: [{ id: 'solvarium', name: 'Solvarium', version: '0.1.1', published_at: '2026-10-17T08:00:00Z',
-        platforms: { 'windows-x86_64': platformEntry({ key: createPrivateKey(key.export({ format: 'pem', type: 'pkcs8' })), version: '0.1.1', platform: 'windows-x86_64', url: feedUrl + 'Solvarium-0.1.1-setup.exe', bytes }) } }] }));
+      return res.end(JSON.stringify({ apps: [{ id: 'solvarium', name: 'Solvarium', version: nextVer, published_at: '2026-10-17T08:00:00Z',
+        platforms: { 'windows-x86_64': platformEntry({ key: createPrivateKey(key.export({ format: 'pem', type: 'pkcs8' })), version: nextVer, platform: 'windows-x86_64', url: feedUrl + nextSetup, bytes }) } }] }));
     }
-    if (req.url === '/Solvarium-0.1.1-setup.exe') { res.writeHead(200); return res.end(bytes); }
+    if (req.url === '/' + nextSetup) { res.writeHead(200); return res.end(bytes); }
     res.writeHead(404); res.end();
   });
   await new Promise(r => feedServer.listen(0, '127.0.0.1', r));
@@ -75,11 +78,11 @@ try {
   const base = `http://127.0.0.1:${port}`;
   ok(/<div id="root">/.test(await (await fetch(base + '/')).text()), 'serves the app from the installed dist');
   let u = await (await fetch(base + '/api/desktop/update')).json();
-  ok(u.enabled && u.current === '0.1.0' && u.state === 'available' && u.latest?.version === '0.1.1', 'signed update offered over https, current version from the app: ' + JSON.stringify(u));
+  ok(u.enabled && u.current === curVer && u.state === 'available' && u.latest?.version === nextVer, 'signed update offered over https, current version from the app: ' + JSON.stringify(u));
   const post = (a) => fetch(base + '/api/desktop/update/' + a, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
   ok((await post('download')).status === 202, 'download starts');
   u = await until(async () => { const x = await (await fetch(base + '/api/desktop/update')).json(); return x.state !== 'downloading' && x; }, 30000);
-  ok(u?.state === 'ready' && readFileSync(path.join(data, 'updates', 'Solvarium-0.1.1-setup.exe')).equals(bytes), 'download checked and kept: ' + u?.state + ' ' + (u?.error || ''));
+  ok(u?.state === 'ready' && readFileSync(path.join(data, 'updates', nextSetup)).equals(bytes), 'download checked and kept: ' + u?.state + ' ' + (u?.error || ''));
   const sidecarPid = Number(execFileSync('powershell', ['-NoProfile', '-Command', `(Get-NetTCPConnection -LocalPort ${port} -State Listen).OwningProcess`], { encoding: 'utf8' }).trim());
   ok((await post('install')).status === 200, 'install accepted');
   const code = await Promise.race([app.done, wait(15000).then(() => 'still running')]);
