@@ -12,6 +12,7 @@ import ratchet from '../../agent/versions/ratchet.json';
 import { SkillEditor } from './SkillEditor.jsx';
 import { TrainingTab, MemoryTab } from './SkillTraining.jsx';
 import { STATUS_PILL } from './statusPill.js';
+import { MULTI_FORMAT_SKILLS } from './multiFormatSkills.js';
 
 export function SkillLabPage({ api, onOpen, tab: tab0 = 'skills', skillId: id0 = null }) {
   const t = useT(api, 'skilllab');
@@ -65,6 +66,15 @@ function SkillList({ t, doc, update, onOpenSkill, onNew }) {
           <Btn k="sm bad" onClick={() => { update(d => deleteSkill(d, confirm.id)); setConfirm(null); }} testid="skilllab-delete-yes">{t('delete')}</Btn><Btn k="sm" onClick={() => setConfirm(null)}>{t('cancel')}</Btn></div> : null}
         <div className="lq-r"><div className="lq-rt"><span>{t('shown', { n: shown.length, total: rows.length })}</span></div>
           <div className="lq-rc"><Btn k="sm" onClick={() => setF({ q: '', status: 'all', kind: 'all' })}>{t('show_all')}</Btn></div></div>
+      </Card>
+      <Card title="Multi-format scheduling skills (.slv / .sprj / .xer / XML / XLSX)" desc="Clean-room skill recipes for format-universal interchange, multi-baseline EVM, enterprise dictionaries, EPS controls, and atomic solvarium-changes/1 batches." testid="skilllab-multiformat">
+        <Table label="Multi-format scheduling skills" heads={[t('h_skill'), 'Formats', 'Tools', '']} widths={[220, 170, 220, 100]}
+          rows={MULTI_FORMAT_SKILLS.map(s => ({ key: s.id, cells: [
+            <b key="n" title={s.description}>{s.name}</b>,
+            s.formats.join(', '),
+            s.tools.slice(0, 3).join(', '),
+            <Btn key="a" k="sm" testid={'skilllab-install-' + s.id} onClick={() => update(d => newBlank(d, { name: s.name, purpose: s.description }).doc)}>Add draft</Btn>,
+          ] }))} />
       </Card>
       <Card title={t('gates')} desc={t('gates_desc')} testid="skilllab-gates">
         <Table label={t('gates')} heads={[t('h_set'), t('h_cases'), t('h_passed'), t('h_pending')]} widths={[300, 100, 100, 100]} num={[1, 2, 3]}

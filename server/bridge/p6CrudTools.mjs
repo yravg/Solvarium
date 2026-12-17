@@ -2,6 +2,10 @@ import { E, obj, out, str, int, num, bool, arr, date, PROJECT, ann, load, check,
 import { addDays, daysBetween } from '../../app/src/io/xlsxGantt.js';
 import { serializeProject } from '../../app/src/projects/store.js';
 import { fail } from './core.mjs';
+import { snapshotSlvModules, restoreSlvModules } from './slvEnvelope.mjs';
+import { ENTITY_CRUD_OPERATIONS, buildEntityCrudTools } from './slvCrudEntities.mjs';
+import { DICT_CRUD_OPERATIONS, buildDictCrudTools } from './slvCrudDicts.mjs';
+import { ANALYSIS_CRUD_OPERATIONS, buildAnalysisExportTools } from './slvAnalysisExport.mjs';
 
 const SINCE = '1.7.0';
 const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
@@ -675,17 +679,18 @@ export const P6_CRUD_OPERATIONS = Object.freeze({
   'baseline.assign': opBaselineAssign,
   'baseline.update': opBaselineUpdate,
   'globalchange.run': opGlobalChangeRun,
+  ...ENTITY_CRUD_OPERATIONS,
+  ...DICT_CRUD_OPERATIONS,
+  ...ANALYSIS_CRUD_OPERATIONS,
 });
-
-export const P6_CRUD_TOOL_NAMES = Object.freeze(
-  Object.keys(P6_CRUD_OPERATIONS).map(k => 'solv.' + k),
-);
 
 const DIFF_ROW = out({ field: str('field name'), before: {}, after: {} }, ['field']);
 
 function runMutating(opKey, args, ws, skipSave = false) {
   const { rec, p } = load(ws, args.project);
+  const slvSnap = snapshotSlvModules(p, rec);
   const res = P6_CRUD_OPERATIONS[opKey](p, rec, args);
+  restoreSlvModules(p, rec, slvSnap);
   if (!skipSave) saveProject(ws, args.project, rec, p);
   return { project: args.project, ...res.result };
 }
@@ -938,4 +943,9 @@ export const p6CrudTools = [
     output: out({ project: PROJECT, name: str('rule name'), dryRun: { type: 'boolean' }, matched: int('matched activities'), updated: int('updated activities'), warnings: arr({ type: 'string' }), diffs: arr({ type: 'object' }) }, ['project', 'name', 'matched', 'updated']),
     run: (a, { ws }) => runMutating('globalchange.run', a, ws, Boolean(a.dryRun)),
   },
+  ...buildEntityCrudTools(runMutating),
+  ...buildDictCrudTools(runMutating),
+  ...buildAnalysisExportTools(runMutating),
 ];
+
+export const P6_CRUD_TOOL_NAMES = Object.freeze(p6CrudTools.map(t => t.name));

@@ -13,7 +13,7 @@ import { mkdirSync, appendFileSync, readFileSync, writeFileSync, existsSync, rea
 import { join, resolve, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const APP = 'solvarium', BRIDGE_VERSION = '1.7.0';
+export const APP = 'solvarium', BRIDGE_VERSION = '1.8.0';
 export const ERROR_CODES = ['invalid_input', 'forbidden', 'not_found', 'unknown_tool', 'unavailable', 'quota_exceeded'];
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -112,7 +112,7 @@ export function auditLine(file, tool, args, status) {
 export function createBridge(tools, opts = {}) {
   const byName = new Map();
   for (const t of tools) {
-    if (!/^solv\.[a-z]+\.[a-z]+$/.test(t.name)) throw new Error('tool name ' + t.name + ' is not solv.<noun>.<verb>');
+    if (!/^solv\.[a-z]+(\.[a-z]+){1,2}$/.test(t.name)) throw new Error('tool name ' + t.name + ' is not solv.<noun>.<verb>');
     if (byName.has(t.name)) throw new Error('tool ' + t.name + ' registered twice');
     byName.set(t.name, t);
   }
