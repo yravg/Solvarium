@@ -13,6 +13,8 @@ const EN = {
   'ws.w3b.int_month': 'Month',
   'ws.w3b.dock_aria': 'Bottom dock view',
   'ws.w3b.dock_details': 'Details',
+  'ws.w3b.dock_table': 'Activity Table',
+  'ws.w3b.dock_gantt': 'Gantt Chart',
   'ws.w3b.dock_trace': 'Trace Logic',
   'ws.w3b.dock_profile': 'Usage Profile',
   'ws.w3b.dock_sheet': 'Usage Sheet',

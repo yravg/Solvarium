@@ -1,4 +1,4 @@
-export const P6_DOCK_MODES = ['details', 'trace', 'profile', 'sheet'];
+export const P6_DOCK_MODES = ['details', 'table', 'gantt', 'trace', 'profile', 'sheet'];
 
 export function normalizeDockMode(raw) {
   return P6_DOCK_MODES.includes(raw) ? raw : 'details';

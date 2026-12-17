@@ -73,6 +73,8 @@ export function pickOf(group, app, bottom) {
   if (group === 'dxBarSubItemShowOnBottom') {
     if (!bottom || !bottom.open) return 'dxBarButtonShowOnBottomNoBottomLayout';
     const mode = bottom.p6 && bottom.p6.mode;
+    if (mode === 'table') return 'dxBarButtonShowOnBottomActivityTable';
+    if (mode === 'gantt') return 'dxBarButtonShowOnBottomGanttChart';
     if (mode === 'trace') return 'dxBarButtonShowOnBottomTraceLogic';
     if (mode === 'profile') return 'dxBarButtonShowOnBottomRsrcUsgProf';
     if (mode === 'sheet') return 'dxBarButtonShowOnBottomActUsgSprdSheet';
@@ -86,6 +88,8 @@ export function liveCheck(key, app, rp = readRibbon()) {
   const bar = toolbarOf(key);
   if (bar) return !rp.hidden.includes('p6.' + bar);
   if (key === 'mnuStatusBar') { const p = app && app.state && app.state.ws && app.state.ws.panels; return !(p && p.status === false); }
+  if (key === 'dxBarButtonProgressLine') return !!(app && app.state && app.state.gantt && app.state.gantt.progressLine);
+  if (key === 'p6LockToolbars') return !!(rp && rp.locked);
   return undefined;
 }
 

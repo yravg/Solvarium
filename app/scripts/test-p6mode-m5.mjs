@@ -26,9 +26,9 @@ console.log('--- Tools (PM-015) ---');
 const tools = leavesOf('Tools');
 const tw = tools.filter(r => ACTIONS[keyOf(r.n, r.path)]);
 console.log(`Tools: ${tools.length} leaves, ${tw.length} wired`);
-eq(tw.length, 19, 'Tools: 19 of 24 leaves wired');
+eq(tw.length, 21, 'Tools: 21 of 24 leaves wired');
 const tGrey = tools.filter(r => !ACTIONS[keyOf(r.n, r.path)]).map(r => r.n.cap);
-eq(tGrey.sort(), ['All Projects', 'Disable Auto-Reorganize', 'Job Services...', 'Open Projects', 'Visualizer'].sort(), 'Tools grey rows: no Solvarium equivalent, or a separate P6 program');
+eq(tGrey.sort(), ['Disable Auto-Reorganize', 'Job Services...', 'Visualizer'].sort(), 'Tools grey rows: no Solvarium equivalent, or a separate P6 program');
 
 // Schedule / Level run the engine through the app calculation path (barActions 'calc' -> F10Window shellCalc), never engine.js
 const calcRun = async (id) => {

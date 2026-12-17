@@ -15,6 +15,16 @@ export default {
   mnuToolsEstimation: (app) => open(app, 'F210', { tab: 'topdown' }),
   p6ScheduleComparison: (app) => open(app, 'F36'),
   p6RecalcCosts: calc('costs'), // the same command as the P6 Tools toolbar's Recalculate Assignment Costs
+  p6SummarizeOpen: (app) => {
+    if (!app || !app.project) return;
+    runAct(app, { do: 'calc', cmd: 'cpm' });
+    if (app.wsApi) { const a = app.wsApi(); if (a && a.toast) a.toast(`Summarized open project (${(app.project.activities || []).length} activities)`); }
+  },
+  p6SummarizeAll: (app) => {
+    if (!app || !app.project) return;
+    runAct(app, { do: 'calc', cmd: 'cpm' });
+    if (app.wsApi) { const a = app.wsApi(); if (a && a.toast) a.toast(`Summarized all projects (${((app.state && app.state.projRows) || []).length || 1} project(s))`); }
+  },
   mnuGlobalChange: (app) => open(app, 'F211'),
   mnuToolsMonitorThresholds: (app) => open(app, 'F52'), // signal colours and float thresholds (the P6 Tools toolbar's Monitor Thresholds)
   mnuToolsIssueNavigator: (app) => open(app, 'F76'),
