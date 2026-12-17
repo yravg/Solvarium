@@ -52,4 +52,12 @@ const f217 = read('app/src/workspace/windows/F217Window.jsx');
 assert.ok(f217.includes('data-testid="f217-send"'), 'F217Window Send button must have unique data-testid="f217-send"');
 assert.ok(f217.includes("credentials: 'same-origin'"), 'F217Window /api/chat/execute must send same-origin credentials');
 
+assert.ok(f215.includes('data-testid="f215-agent-tools-strip"'), 'F215Window must render AI Agent Tools quick-launch strip');
+for (const tid of ['f215-launch-f217', 'f215-launch-f173', 'f215-launch-f216', 'f215-launch-f206']) {
+  assert.ok(f215.includes(`data-testid="${tid}"`), `F215Window must include quick-launch button ${tid}`);
+}
+
+const homeDesk = read('app/src/views/homeDesk.js');
+assert.ok(homeDesk.includes('caps.localCli === false'), 'homeDesk.js must skip /api/agents/cli probe when localCli is false');
+
 console.log('test-caddy-ai-routes: all assertions passed');

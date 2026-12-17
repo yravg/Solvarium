@@ -105,7 +105,7 @@ export default function SettingsTab({ v, app }) {
             onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Escape' && q) { e.preventDefault(); e.stopPropagation(); setQ(''); } }} />
           <kbd className="s-kbd" aria-hidden="true">{q ? tr('ws.set.esc') : tr('ws.set.ctrl_f')}</kbd>
         </div>
-        <nav className="s-nlist" aria-label={tr('ws.set.nav')} data-testid="aic-nav">
+        <nav className="s-nlist" aria-label={tr('ws.set.nav')} data-testid="aic-nav" data-settings-pages={NAV.reduce((s, g) => s + g.items.length, 0)}>
           {res && !res.pages.length ? <div className="s-nomatch" role="status" data-testid="settings-nomatch">{tr('ws.set.nomatch')}</div> : null}
           {NAV.map(g => {
             const items = g.items.filter(i => !res || res.pages.includes(i.id));
@@ -113,7 +113,7 @@ export default function SettingsTab({ v, app }) {
             return (
               <React.Fragment key={g.id}>
                 <h2 className="s-ng" id={'s-ng-' + g.id}>{tr('ws.set.g_' + g.id)}</h2>
-                <ul aria-labelledby={'s-ng-' + g.id}>
+                <ul aria-labelledby={'s-ng-' + g.id} data-settings-group={g.id}>
                   {items.map(i => (
                     <li key={i.id}>
                       <button type="button" className={'s-ni' + (i.id === page && !res ? ' on' : '')} aria-current={i.id === page && !res ? 'page' : undefined}
