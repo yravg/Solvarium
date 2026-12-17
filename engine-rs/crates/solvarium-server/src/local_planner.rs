@@ -428,11 +428,7 @@ pub fn handle_library(
         return res;
     }
     if pathname == "/api/library/folders" && method == Method::POST {
-        let peer_ok = peer
-            .map(|p| is_loopback_str(&p.ip().to_string()))
-            .unwrap_or(false)
-            && header_str(headers, "x-forwarded-for").trim().is_empty();
-        if !peer_ok {
+        if !crate::routes::localonly::is_local_request(peer.map(|p| p.ip()), headers) {
             return json_response(
                 StatusCode::FORBIDDEN,
                 &json!({ "error": "only from this computer" }),
@@ -444,10 +440,18 @@ pub fn handle_library(
         let Some(dir) = body
             .get("dir")
             .and_then(Value::as_str)
+            .map(str::trim)
             .filter(|s| !s.is_empty())
         else {
             return json_response(StatusCode::BAD_REQUEST, &json!({ "error": "dir required" }));
         };
+        let dir_path = Path::new(dir);
+        if !dir_path.is_absolute() {
+            return json_response(StatusCode::OK, &json!({ "error": "path" }));
+        }
+        if !dir_path.is_dir() {
+            return json_response(StatusCode::OK, &json!({ "error": "missing" }));
+        }
         let mut next: Vec<String> = folders
             .iter()
             .map(|p| p.to_string_lossy().into_owned())

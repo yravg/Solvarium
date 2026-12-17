@@ -60,7 +60,17 @@ LIBRARY_DIR='/opt/schedmate/Solvarium-project/projects'
 
 For a bare-metal / Tailscale desk process (`solvarium-server` + `deploy/serve.mjs` without Docker), pass `SCHEDMATE_LIBRARY_DIR=/Users/<user>/Developer/github/yravg/Solvarium-project/projects` directly in the `launchd` environment alongside `SCHEDMATE_ADMIN_EMAILS` and `SCHEDMATE_PRIVILEGED_EMAILS`.
 
-## 5. Pre-Flight Checklist Before Making `yravg/yravgSolvarium` Public
+## 5. Syncing Missing Private Fixtures to macOS (`tools/sync-mac-fixtures.sh`)
+
+To pull private `.xer`, `.sprj`, `.afw`, `.riskoutputs`, and `fixtures.local.json` corpora from the Tailscale VPS node (`100.108.253.30`) into `../Solvarium-project/fixtures/` and wire gitignored `app/scripts/fixtures.local.json` locally on macOS:
+
+```bash
+bash tools/sync-mac-fixtures.sh --run-gates --push
+```
+
+`AIRL_ACUMEN_MAP` (matching `AIRL_SPIDER_MAP`) can also point directly at `../Solvarium-project/fixtures/fixtures.local.json`.
+
+## 6. Pre-Flight Checklist Before Making `yravg/yravgSolvarium` Public
 
 1. Make `yravg/yravg-extensions` public first (or vendor the pinned tarball) so `npm ci` works for external clones without private GitHub credentials.
 2. Run `node app/scripts/test-no-client-codes.mjs --history` and scrub the 30 historical commit messages containing legacy client project codes via `git filter-repo` before flipping `yravg/yravgSolvarium` to public.

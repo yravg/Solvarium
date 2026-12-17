@@ -213,10 +213,22 @@ export function simulateAcumen(net, model, opts = {}) {
         // own: the walk reaches j at its finish (the tracked task, or an FS / FF link out of j); through an SS / SF link out of j
         // only j's start drives, so j's own duration and events are not on the path
         const path = [], own = [];
-        for (let j = t, fin = true; j >= 0 && path.length < n; j = hk.drv(j)) {
-          path.push(j); own.push(fin ? 1 : 0); crit[k][j]++;
-          const ty = hk.drvType(j);
-          fin = ty === 0 || ty === 2;
+        if (opts.coCritical && hk.drvs) {
+          const seen = new Uint8Array(n), q = [t]; seen[t] = 2;
+          for (let h = 0; h < q.length && q.length <= n; h++) {
+            const j = q[h], ds = hk.drvs(j);
+            for (let z = 0; z < ds.length; z += 2) {
+              const p = ds[z], ty = ds[z + 1], st = ty === 0 || ty === 2 ? 2 : 1;
+              if (!seen[p]) { seen[p] = st; q.push(p); } else if (st > seen[p]) seen[p] = st;
+            }
+          }
+          for (const j of q) { path.push(j); own.push(seen[j] === 2 ? 1 : 0); crit[k][j]++; }
+        } else {
+          for (let j = t, fin = true; j >= 0 && path.length < n; j = hk.drv(j)) {
+            path.push(j); own.push(fin ? 1 : 0); crit[k][j]++;
+            const ty = hk.drvType(j);
+            fin = ty === 0 || ty === 2;
+          }
         }
         return { path: Int32Array.from(path), own: Uint8Array.from(own), unc: Float64Array.from(path, j => Math.floor(uDur[j]) - tasks[j].dur) }; // whole net units, as the schedule and Acumen's stored contributions take them (ProjectDurationContribution equals the floored sums)
       });

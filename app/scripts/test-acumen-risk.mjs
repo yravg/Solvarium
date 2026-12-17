@@ -333,5 +333,145 @@ const DAY = 86400000;
   ok(ro.driving[0].get(5) === 60 && ro.driving[0].get(7) === -30 && ro.driving[1].size === 0, 'riskoutputs: section 2 = driving relationships with signed minutes');
 }
 
+// co-critical tied branches (ACC-RISK.10): A (10 d + 4 d E1 = 14 d) and B (10 d + 4 d E2 = 14 d) tie into milestone C.
+// Default trace keeps the first driving link (PROJ_FLOOR stability); coCritical: true walks all tied driving links from hourKernel.drvs(i).
+{
+  const net = networkFromProject(proj([
+    { id: 'A', dur: 10 },
+    { id: 'B', dur: 10 },
+    { id: 'C', dur: 0, preds: [{ id: 'A' }, { id: 'B' }] },
+  ]), '2025-01-06');
+  const evs = [
+    { id: 'E1', prob: 1, acts: [0], absolute: true, impact: { dist: 'uni', o: 4 * 24 * H, ml: 4 * 24 * H, p: 4 * 24 * H } },
+    { id: 'E2', prob: 1, acts: [1], absolute: true, impact: { dist: 'uni', o: 4 * 24 * H, ml: 4 * 24 * H, p: 4 * 24 * H } },
+  ];
+  const rSingle = simulateAcumen(net, { track: [2], events: evs }, { iterations: 20, seed: 1, trace: true });
+  const dvSingle = acumenDrivers(rSingle, 0, 80);
+  ok(dvSingle.crit[0] === 1 && dvSingle.crit[1] === 0, 'default single-driver walk keeps first tied link (backward-compatible with PROJ_FLOOR)');
+  const rCo = simulateAcumen(net, { track: [2], events: evs }, { iterations: 20, seed: 1, trace: true, coCritical: true });
+  const dvCo = acumenDrivers(rCo, 0, 80), D = 24 * H;
+  const e1 = dvCo.events.find(e => e.id === 'E1'), e2 = dvCo.events.find(e => e.id === 'E2');
+  ok(dvCo.crit[0] === 1 && dvCo.crit[1] === 1 && dvCo.crit[2] === 1, 'coCritical walk marks both tied parallel branches critical (matching .riskoutputs section 1)');
+  ok(e1 && e2 && near(e1.total / D, 4) && near(e2.total / D, 4) && e1.acts === 1 && e2.acts === 1, 'coCritical walk attributes delay on both tied parallel branches');
+  // Diamond where X feeds A via FS (own=1) and B via SS (own=0), and A/B tie into C: X must retain own=1 so its risk event counts.
+  const netDia = networkFromProject(proj([
+    { id: 'X', dur: 6 },
+    { id: 'A', dur: 4, preds: [{ id: 'X', type: 'FS' }] },
+    { id: 'B', dur: 14, preds: [{ id: 'X', type: 'SS' }] },
+    { id: 'C', dur: 0, preds: [{ id: 'A' }, { id: 'B' }] },
+  ]), '2025-01-06');
+  const rDia = simulateAcumen(netDia, { track: [3], events: [{ id: 'EX', prob: 1, acts: [0], absolute: true, impact: { dist: 'uni', o: 4 * 24 * H, ml: 4 * 24 * H, p: 4 * 24 * H } }] },
+    { iterations: 20, seed: 1, trace: true, coCritical: true });
+  const dvDia = acumenDrivers(rDia, 0, 80), ex = dvDia.events.find(e => e.id === 'EX');
+  ok(dvDia.crit[0] === 1 && dvDia.crit[1] === 1 && dvDia.crit[2] === 1 && ex && near(ex.total / D, 4), 'coCritical diamond merges own=1 across SS/FS convergence');
+  // Mixed FS + FF tie: A (10 d) --FS--> C (4 d, EF=14 d) and B (14 d) --FF--> C (EF=14 d -> ES=10 d): both A and B drive C.
+  const netMix = networkFromProject(proj([
+    { id: 'A', dur: 10 },
+    { id: 'B', dur: 14 },
+    { id: 'C', dur: 4, preds: [{ id: 'A', type: 'FS' }, { id: 'B', type: 'FF' }] },
+  ]), '2025-01-06');
+  const rMix = simulateAcumen(netMix, { track: [2], events: [
+    { id: 'EA', prob: 1, acts: [0], absolute: true, impact: { dist: 'uni', o: 2 * 24 * H, ml: 2 * 24 * H, p: 2 * 24 * H } },
+    { id: 'EB', prob: 1, acts: [1], absolute: true, impact: { dist: 'uni', o: 2 * 24 * H, ml: 2 * 24 * H, p: 2 * 24 * H } },
+  ] }, { iterations: 10, seed: 1, trace: true, coCritical: true });
+  const dvMix = acumenDrivers(rMix, 0, 80);
+  ok(dvMix.crit[0] === 1 && dvMix.crit[1] === 1 && dvMix.events.length === 2, 'coCritical mixed FS + FF tie marks both start-side and finish-side predecessors critical');
+}
+
+// golden gate harness (ACC-RISK.10): synthetic XER + .xlsx + .docx + .afw + .riskoutputs through test-acumen-risk-golden.mjs
+// Verifies AIRL_ACUMEN_MAP, .riskoutputs co-critical check, strict 0-open enforcement on proven fields, and DRIVER_OPEN_CAP vs ACUMEN_STRICT_DRIVERS.
+{
+  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { spawnSync } = await import('node:child_process');
+  const { gzipSync } = await import('node:zlib');
+  const dir = mkdtempSync(join(tmpdir(), 'acumen-golden-'));
+  try {
+    const xer = [
+      'ERMHDR\t20.12\t2025-04-07\tProject',
+      '%T\tCALENDAR', '%F\tclndr_id\tclndr_name\tday_hr_cnt\tclndr_data',
+      '%R\t1\t24h\t24\t(0||DaysOfWeek()(0||1()(s|00:00|f|24:00))(0||2()(s|00:00|f|24:00))(0||3()(s|00:00|f|24:00))(0||4()(s|00:00|f|24:00))(0||5()(s|00:00|f|24:00))(0||6()(s|00:00|f|24:00))(0||7()(s|00:00|f|24:00)))',
+      '%T\tPROJECT', '%F\tproj_id\tproj_short_name\tplan_start_date\tlast_recalc_date\tclndr_id',
+      '%R\t1\tSYNTH\t2025-04-07 00:00\t2025-04-07 00:00\t1',
+      '%T\tTASK', '%F\ttask_id\tproj_id\ttask_code\ttask_name\ttask_type\tstatus_code\tclndr_id\tremain_drtn_hr_cnt\ttarget_drtn_hr_cnt',
+      '%R\t1\t1\tA1\tBranch A\tTT_Task\tTK_NotStart\t1\t48\t48',
+      '%R\t2\t1\tB1\tBranch B\tTT_Task\tTK_NotStart\t1\t48\t48',
+      '%R\t3\t1\tM1\tMilestone\tTT_FinMile\tTK_NotStart\t1\t0\t0',
+      '%T\tTASKPRED', '%F\ttask_pred_id\ttask_id\tpred_task_id\tproj_id\tpred_proj_id\tpred_type\tlag_hr_cnt',
+      '%R\t1\t3\t1\t1\t1\tPR_FS\t0',
+      '%R\t2\t3\t2\t1\t1\tPR_FS\t0',
+      '%E',
+    ].join('\n');
+    writeFileSync(join(dir, 'p.xer'), xer);
+    writeFileSync(join(dir, 'unc.xlsx'), xlsx([['Activity Uncertainty', [AU, ['1', 'A1', 'Branch A', 'None', 48, null, null, null, null, null, null, null, null, null, 1]]]]));
+    writeFileSync(join(dir, 'reg.xlsx'), xlsx([
+      ['Events', [...evHead, ['Yes', 'Yes', 'R1', 'Threat', 'Delay A', 'Uniform', 'High', 'Low', 'Negligible', 3, 'No', null, '0d', 0, 'Low', 'Low', 'Negligible', 1]]],
+      ['Links', [...lnHead, ['A1', 'R1', 1, 1, 24, 24, 24, 0, 0, 0, '0d', 0, 0, 0]]],
+      ['Template', [[ET.replace('<MinValue>0.6</MinValue>', '<MinValue>1</MinValue>')]]]]));
+    const makeDocx = (evHrs, detDate = '4/9/2025') => zipSync({
+      'word/document.xml': strToU8([
+        'Summary of activity "M1 - Milestone"',
+        `The Deterministic - 0% is ${detDate}.`,
+        'The Mean (P100) is 4/10/2025.',
+        'The P0 - Best Case is 4/10/2025.',
+        'The P50 is 4/10/2025.',
+        'The P75 is 4/10/2025.',
+        'The P100 - Worst Case is 4/10/2025.',
+        'The Risk Range Factor is 0%.',
+        'The Range is 0 days.',
+        'The following section details the top 10 contributing activities based on a P80 analysis',
+        `A1 - Branch A has a total impact of ${evHrs} hour(s). It is impacted by 1 event(s) by up to 24 hour(s)`,
+        `R1: Delay A has a total impact of ${evHrs} hour(s). It impacts 1 activities by up to 24 hour(s).`,
+      ].map(p => `<w:p><w:t>${p}</w:t></w:p>`).join('')),
+    });
+    // .afw + .riskoutputs with 4 ActivityList rows in permuted order [WBS0, B1, M1, A1] (ro.activities=4 > net.tasks=3)
+    const le = (v, n) => Array.from({ length: n }, (_, i) => Number((BigInt(v) >> BigInt(8 * i)) & 255n));
+    const cat = (...xs) => { const out = []; for (const x of xs) out.push(...(typeof x === 'number' ? [x] : x)); return out; };
+    const u16s = s => [...s].flatMap(c => [c.charCodeAt(0), 0]);
+    const mem = (name, v) => cat(le(2 * name.length, 3), u16s(name), v);
+    const str = (id, s) => cat(2, le(id, 4), le(2 * s.length, 3), u16s(s));
+    const ty = (id, s) => cat(2, le(id, 4), le(s.length, 3), [...s].map(c => c.charCodeAt(0)));
+    const obj = (id, type, ...ms) => cat(0x22, le(id, 4), type, le(ms.length, 2), ...ms);
+    const coll = (id, type, items) => cat(0x22, le(id, 4), type, 0, le(items.length, 4), ...items);
+    const actList = ['WBS0', 'B1', 'M1', 'A1'].map((code, q) => obj(20 + q, q ? cat(4, le(3, 4)) : ty(3, 'Acumen.Fuse.Business.Activity'), mem('Id', str(30 + q, code))));
+    const afwProj = obj(2, ty(2, 'Acumen.Fuse.Business.Project'),
+      mem('ActivityList', coll(10, ty(4, 'System.Collections.Generic.List`1[[Acumen.Fuse.Business.Activity, Fuse]]'), actList)));
+    const afwBytes = new Uint8Array(cat(2, le(15, 4), le(1, 2), mem('Projects', coll(1, ty(1, 'System.Collections.Generic.List`1[[Acumen.Fuse.Business.Project, Fuse]]'), [afwProj]))));
+    writeFileSync(join(dir, 'run.afw'), gzipSync(afwBytes));
+    const recs = [];
+    for (let it = 0; it < 4; it++) for (const [a, c] of [[0, 1], [1, 0], [2, 1], [3, 1]]) recs.push(...le(it, 4), ...le(a, 4), c);
+    const s1 = cat(le(16, 4), recs), s2 = cat(le(4, 4), ...Array.from({ length: 4 }, () => cat(le(1, 4), le(0, 4), le(1440, 4))));
+    const o2 = 44 + s1.length, o3 = o2 + s2.length;
+    writeFileSync(join(dir, 'run.riskoutputs'), new Uint8Array(cat(le(3, 4), le(0, 8), le(44, 8), le(0, 4), le(o2, 8), le(0, 4), le(o3, 8), s1, s2, le(4, 4), le(0, 8))));
+    writeFileSync(join(dir, 'ok.docx'), makeDocx(24));
+    writeFileSync(join(dir, 'drv-off.docx'), makeDocx(99));
+    writeFileSync(join(dir, 'det-bad.docx'), makeDocx(24, '4/12/2025'));
+    const runGate = (briefing, extraEnv = {}) => {
+      writeFileSync(join(dir, 'map.json'), JSON.stringify({ 'acumen-risk-a': { xer: 'p.xer', uncertainty: 'unc.xlsx', register: 'reg.xlsx', briefing, workbook: 'run.afw', riskoutputs: 'run.riskoutputs', riskoutputsFloor: 12, iterations: 4, seed: 1 } }));
+      return spawnSync(process.execPath, ['scripts/test-acumen-risk-golden.mjs'], {
+        env: { ...process.env, AIRL_ACUMEN_DIR: dir, AIRL_ACUMEN_MAP: join(dir, 'map.json'), ...extraEnv },
+        encoding: 'utf8',
+      });
+    };
+    const gOk = runGate('ok.docx');
+    ok(gOk.status === 0 && /riskoutputs: critical 12\/12/.test(gOk.stdout), 'golden gate: passes exact synthetic run + verifies .riskoutputs critical flags');
+    const gRatchet = runGate('drv-off.docx');
+    ok(gRatchet.status === 0 && /driver ratchet/.test(gRatchet.stdout), 'golden gate: ratchets <= 8 open driver cells without loosening bands or certifying');
+    const gStrict = runGate('drv-off.docx', { ACUMEN_STRICT_DRIVERS: '1' });
+    ok(gStrict.status === 1 && /FAIL acumen risk golden/.test(gStrict.stdout), 'golden gate: ACUMEN_STRICT_DRIVERS=1 fails on open driver cells');
+    const nineActs = Array.from({ length: 9 }, (_, q) => `<w:p><w:t>A${q + 1} - Branch has a total impact of 99 hour(s). It is impacted by 1 event(s) by up to 24 hour(s)</w:t></w:p>`).join('');
+    writeFileSync(join(dir, 'drv-9.docx'), zipSync({
+      'word/document.xml': strToU8('<w:p><w:t>Summary of activity "M1 - Milestone"</w:t></w:p><w:p><w:t>The Deterministic - 0% is 4/9/2025.</w:t></w:p><w:p><w:t>The Mean (P100) is 4/10/2025.</w:t></w:p><w:p><w:t>The P0 - Best Case is 4/10/2025.</w:t></w:p><w:p><w:t>The P50 is 4/10/2025.</w:t></w:p><w:p><w:t>The P75 is 4/10/2025.</w:t></w:p><w:p><w:t>The P100 - Worst Case is 4/10/2025.</w:t></w:p><w:p><w:t>The Risk Range Factor is 0%.</w:t></w:p><w:p><w:t>The Range is 0 days.</w:t></w:p><w:p><w:t>The following section details the top 10 contributing activities based on a P80 analysis</w:t></w:p>' + nineActs),
+    }));
+    const gOverCap = runGate('drv-9.docx');
+    ok(gOverCap.status === 1 && /driver ratchet exceeded/.test(gOverCap.stdout), 'golden gate: > 8 open driver cells fails the ratchet');
+    const gDetBad = runGate('det-bad.docx');
+    ok(gDetBad.status === 1 && /det/.test(gDetBad.stdout), 'golden gate: any uncertified mismatch on proven fields (det) fails immediately');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nacumen risk: all passed');
 process.exit(fails ? 1 : 0);
