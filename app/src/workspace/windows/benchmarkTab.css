@@ -242,6 +242,49 @@
   color: var(--bad, var(--accent));
 }
 
+.bench-pill-accent {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-2);
+}
+
+.bench-scale-panel {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md, 8px);
+  background: var(--panel);
+  padding: var(--space-3, 12px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+  min-width: 0;
+}
+
+.bench-scale-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+  flex-wrap: wrap;
+}
+
+.bench-scale-title {
+  font-weight: 700;
+  font-size: var(--fs-sm, 0.8125rem);
+}
+
+.bench-status-group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1, 4px);
+}
+
+.bench-suite-badges {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1, 4px);
+  flex-wrap: wrap;
+}
+
 .bench-banner {
   padding: 6px 10px;
   border-radius: var(--radius-sm, 4px);

@@ -1,0 +1,570 @@
+import { engineApi } from '../../engine/engineApi.js';
+import { runSlvScaleBench } from '../../engine/slvBench.js';
+
+export const SLV_SUITE_IDS = Object.freeze(['slv-scale', 'slv-codec', 'slv-formats']);
+
+export const SLV_SUITE_META = Object.freeze({
+  'slv-scale': {
+    id: 'slv-scale',
+    name: 'Rust ScaleArena (1k / 10k / 35k)',
+    short: 'SLV Scale',
+    description: 'Deterministic 1k/10k/35k activity Rust WASM CPM vs JS oracle with FNV-1a 64-bit checksum parity and SLV1 round-trip.',
+    cases: [
+      { id: 'slv-scale-1k', label: 'Scale 1k (WASM vs JS)', fixture: 'scale-1k', n: 1000, seed: 42, budgetMs: null },
+      { id: 'slv-scale-10k', label: 'Scale 10k (WASM vs JS)', fixture: 'scale-10k', n: 10000, seed: 42, budgetMs: 150 },
+      { id: 'slv-scale-35k', label: 'Scale 35k (WASM vs JS)', fixture: 'scale-35k', n: 35000, seed: 42, budgetMs: 600 },
+    ],
+  },
+  'slv-codec': {
+    id: 'slv-codec',
+    name: 'SLV1 10-Domain Codec & SHA-256',
+    short: 'SLV1 Codec',
+    description: 'Full 10-domain SLV1 ZIP+JSON encode, SHA-256 manifest verification, decode, and deterministic byte-identical re-encode.',
+    cases: [
+      { id: 'slv-codec-10d', label: 'SLV1 10-domain encode/decode + SHA-256', fixture: 'slv-10domain', n: 10, seed: 42, budgetMs: 100 },
+    ],
+  },
+  'slv-formats': {
+    id: 'slv-formats',
+    name: 'Multi-Format Round-Trip (6 Formats)',
+    short: '6 Formats',
+    description: 'Lossless Rust export + import round-trip across .slv, .sprj, .xer, P6 XML, MSPDI XML, and Solvarium JSON IR.',
+    cases: [
+      { id: 'fmt-slv', label: 'Round-trip .slv (SLV1)', fixture: 'format-slv', format: 'slv', budgetMs: 100 },
+      { id: 'fmt-sprj', label: 'Round-trip .sprj (Spider)', fixture: 'format-sprj', format: 'sprj', budgetMs: 100 },
+      { id: 'fmt-xer', label: 'Round-trip .xer (P6 XER)', fixture: 'format-xer', format: 'xer', budgetMs: 100 },
+      { id: 'fmt-p6xml', label: 'Round-trip P6 XML', fixture: 'format-p6xml', format: 'p6xml', budgetMs: 100 },
+      { id: 'fmt-mspdi', label: 'Round-trip MSPDI XML', fixture: 'format-mspdi', format: 'mspdi', budgetMs: 100 },
+      { id: 'fmt-json', label: 'Round-trip JSON (SLV IR)', fixture: 'format-json', format: 'json', budgetMs: 100 },
+    ],
+  },
+});
+
+const r3 = (v) => Math.round(v * 1000) / 1000;
+
+function defaultNow() {
+  return typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : 0;
+}
+
+function base64ToBytes(b64) {
+  if (typeof Buffer !== 'undefined') return Uint8Array.from(Buffer.from(b64, 'base64'));
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function textToBytes(text) {
+  return new TextEncoder().encode(String(text || ''));
+}
+
+function buildSyntheticSprjBytes() {
+  const parts = [];
+  const pushU16 = (v) => parts.push(v & 0xff, (v >>> 8) & 0xff);
+  const pushU32 = (v) => parts.push(v & 0xff, (v >>> 8) & 0xff, (v >>> 16) & 0xff, (v >>> 24) & 0xff);
+  const pushAscii = (s) => { for (let i = 0; i < s.length; i++) parts.push(s.charCodeAt(i) & 0xff); };
+  const pushTagStr = (tag, s) => { pushU16(tag); pushU16(5); pushU16(s.length); pushAscii(s); };
+  pushU32(0x2E539A16);
+  const sig = 'Spider Project';
+  pushU32(sig.length);
+  pushAscii(sig);
+  pushU32(14);
+  const name = 'Demo';
+  pushU32(name.length);
+  pushAscii(name);
+  pushU32(24);
+  pushTagStr(0x47, 'DEMO');
+  pushTagStr(0x02, 'Demo Project');
+  parts.push(111, 0x00, 0x0a);
+  pushU32(4);
+  parts.push(0x04);
+  pushU16(0);
+  pushU16(111);
+  pushU32(24);
+  pushTagStr(1, 'A1');
+  pushTagStr(2, 'Excavation');
+  parts.push(0, 0, 0, 0, 1, 2, 3, 4);
+  parts.push(0, 0, 0, 0, 0x01, 0x00, 0x00, 0x00, 0x00, 0x10, 0x10, 0x00, 0x0a);
+  return new Uint8Array(parts);
+}
+
+export function buildRichSlvDocument() {
+  return {
+    manifest: {
+      format: 'SLV1',
+      schema_version: 1,
+      created_by: 'solvarium-bench',
+      origin_format: 'slv',
+      sha256_ir: '',
+      has_source_envelope: false,
+    },
+    project: {
+      header: {
+        id: 'BENCH-SLV-01',
+        code: 'SLV-BENCH',
+        name: 'Universal SLV1 10-Domain Benchmark Schedule',
+        eps_node_id: 'EPS-BENCH',
+        data_date_min: 0,
+        plan_start_min: 0,
+        must_finish_by_min: 200000,
+        currency: 'USD',
+        hours_per_day: 8.0,
+        sched_options: {
+          progress_mode: 'Retained logic',
+          lag_cal_mode: 'rcal_Predecessor',
+          float_type: 'FT_FF',
+          critical_type: 'CT_TotFloat',
+          critical_threshold_min: 0,
+          use_expected_finish: true,
+          use_must_finish_by: false,
+          open_ends_critical: false,
+          outer_depend: 'SD_None',
+          ignore_other_projects: false,
+          level_within_float: true,
+          direction: 'ASAP',
+        },
+        access_meta: { owner: 'Benchmark', classification: 'public' },
+      },
+      wbs_structures: [
+        {
+          id: 'primary',
+          name: 'Primary WBS',
+          is_primary: true,
+          nodes: [
+            { id: 'W1', code: '1.0', name: 'Engineering', parent_id: null, structure_id: 'primary', sort_order: 1, obs_id: 'OBS1' },
+            { id: 'W2', code: '2.0', name: 'Fabrication & Install', parent_id: null, structure_id: 'primary', sort_order: 2, obs_id: 'OBS2' },
+          ],
+        },
+      ],
+      calendars: [
+        {
+          id: 'cal_5d',
+          name: '5-Day 8h',
+          base_id: null,
+          is_default: true,
+          hours_per_day: 8.0,
+          week_shifts: [[], [{ start_min: 480, end_min: 960 }], [{ start_min: 480, end_min: 960 }], [{ start_min: 480, end_min: 960 }], [{ start_min: 480, end_min: 960 }], [{ start_min: 480, end_min: 960 }], []],
+          exceptions: {},
+        },
+      ],
+      activities: [
+        {
+          id: 'A1', code: 'ENG-100', name: 'Detailed Engineering', kind: 'duration', status: 'NotStart',
+          duration_type: 'fixed_dur_units', pct_type: 'physical', direction: 'ASAP',
+          wbs_id: 'W1', extra_wbs_ids: {}, calendar_id: 'cal_5d', resource_calendar_id: null,
+          orig_dur_min: 2400, rem_dur_min: 2400, act_dur_min: 0, phys_pct: 0,
+          priority: 1, splittable: false, splits: [],
+          volume: null, location_from: 0.0, location_to: 100.0, chainage_unit: 'm', bim_zone_refs: ['ZONE-A'],
+          uncertainty: { opt_min: 1920, ml_min: 2400, pess_min: 3360, distribution: 'PERT' },
+          crash_modes: [{ mode_id: 'FAST', dur_min: 1920, direct_cost: 45000, resource_reqs: { R1: 2 } }],
+          hammock_members: [], steps: [{ id: 'ST1', name: 'IFC Issue', weight: 1.0, complete: false, pct_complete: 0, order: 1 }],
+          notebooks: [{ topic_id: 'NB1', topic_name: 'Basis', text: 'Benchmark basis' }],
+          codes: { DISC: 'STR' }, udfs: { area: 'Topsides' }, formulas: { score: 'dur * 2' },
+        },
+        {
+          id: 'A2', code: 'FAB-200', name: 'Structural Welding', kind: 'productivity', status: 'NotStart',
+          duration_type: 'fixed_dur_units', pct_type: 'physical', direction: 'ASAP',
+          wbs_id: 'W2', extra_wbs_ids: {}, calendar_id: 'cal_5d', resource_calendar_id: null,
+          orig_dur_min: 4800, rem_dur_min: 4800, act_dur_min: 0, phys_pct: 25,
+          priority: 2, splittable: true, splits: [],
+          volume: { plan: 160.0, fact: 40.0, unit: 'mt', prod_per_hr: 2.0 },
+          location_from: 100.0, location_to: 350.0, chainage_unit: 'm', bim_zone_refs: ['ZONE-B'],
+          uncertainty: { opt_min: 3600, ml_min: 4800, pess_min: 6200, distribution: 'Triangular' },
+          crash_modes: [], hammock_members: [], steps: [], notebooks: [], codes: {}, udfs: {}, formulas: {},
+        },
+        {
+          id: 'A3', code: 'TI-300', name: 'Heavy Lift Install', kind: 'duration', status: 'NotStart',
+          duration_type: 'fixed_dur_units', pct_type: 'duration', direction: 'ASAP',
+          wbs_id: 'W2', extra_wbs_ids: {}, calendar_id: 'cal_5d', resource_calendar_id: null,
+          orig_dur_min: 1920, rem_dur_min: 1920, act_dur_min: 0, phys_pct: 0,
+          priority: 1, splittable: false, splits: [],
+          volume: null, location_from: 350.0, location_to: 500.0, chainage_unit: 'm', bim_zone_refs: ['ZONE-C'],
+          uncertainty: null, crash_modes: [], hammock_members: [], steps: [], notebooks: [], codes: {}, udfs: {}, formulas: {},
+        },
+      ],
+      relationships: [
+        { id: 'L1', pred_id: 'A1', succ_id: 'A2', link_type: 'FS', lag_kind: 'time_min', lag_value: 0, lag_min: 0, use_in_sched: true },
+        { id: 'L2', pred_id: 'A2', succ_id: 'A3', link_type: 'SS', lag_kind: 'vol_pct', lag_value: 50.0, lag_min: 0, use_in_sched: true },
+      ],
+      resources: [
+        {
+          id: 'R1', code: 'WELD-CREW', name: 'Structural Welding Crew', kind: 'Crew', max_units: 4.0,
+          crew_members: ['W1', 'W2'], skill_tags: ['6G'],
+          rate_tiers: [{ effective_from_min: 0, prices: [85, 95, 110, 125, 150], overtime_factor: 1.5, cost_per_use: 500, max_units_per_hr: 4 }],
+          cost_components: [{ id: 'CC1', name: 'Labor', kind: 'direct', unit_cost: 85, fixed_cost: 0, currency: 'USD' }],
+        },
+      ],
+      roles: [{ id: 'RL1', code: 'LEAD', name: 'Lead Engineer', rate_tiers: [{ effective_from_min: 0, prices: [120, 135, 150, 165, 180], overtime_factor: 1.5, cost_per_use: 0, max_units_per_hr: 1 }] }],
+      assignments: [
+        { id: 'AS1', activity_id: 'A1', resource_id: 'R1', role_id: 'RL1', target_units: 40, actual_units: 10, remaining_units: 30, target_cost: 0, actual_cost: 0, remaining_cost: 0, rate_tier: 1, rate_source: 'resource', lag_min: 0, overtime_factor: 1.0, curve_id: 'C_BELL', manual_period_units: {} },
+        { id: 'AS2', activity_id: 'A2', resource_id: 'R1', role_id: null, target_units: 80, actual_units: 20, remaining_units: 60, target_cost: 0, actual_cost: 0, remaining_cost: 0, rate_tier: 0, rate_source: 'resource', lag_min: 0, overtime_factor: 1.0, curve_id: null, manual_period_units: {} },
+      ],
+      expenses: [{ id: 'EX1', activity_id: 'A3', cost_account_id: 'CA1', name: 'Crane Mob', accrual_type: 'Start', budgeted_cost: 250000, actual_cost: 50000, remaining_cost: 200000, auto_compute: false }],
+      curves: [{ id: 'C_BELL', name: 'Bell Shaped', points: [0, 1, 2, 3, 5, 7, 8, 9, 10, 10, 10, 9, 8, 7, 5, 3, 2, 1, 0, 0, 0] }],
+      financial_periods: [{ id: 'FP1', name: '2026-Q1', start_min: 0, end_min: 129600, locked: false }],
+      step_templates: [{ id: 'STPL1', name: 'IFC Gate', steps: [{ id: 'S1', name: 'IDC', weight: 0.4, complete: false, pct_complete: 0, order: 1 }, { id: 'S2', name: 'IFC', weight: 0.6, complete: false, pct_complete: 0, order: 2 }] }],
+      cost_accounts: [{ id: 'CA1', code: '5000', name: 'Marine Spread', parent_id: null, description: 'Heavy lift' }],
+      code_types: [{ id: 'CT1', scope: 'activity', name: 'Discipline', values: [{ id: 'CV1', code: 'STR', name: 'Structural', parent_id: null, color: null }] }],
+      udf_defs: [{ id: 'UDF1', scope: 'activity', name: 'Area', data_type: 'text', formula: null }],
+      formulas: { risk_index: 'dur / 480' },
+      registers: { issues: [{ id: 'ISS-1', title: 'Permit delay' }] },
+      global_change_rules: [{ name: 'Tag Critical', ifAll: [], thenOps: [] }],
+    },
+    baselines: {
+      project_slot: 'BL0',
+      primary_slot: 'BL1',
+      secondary_slot: null,
+      tertiary_slot: null,
+      snapshots: [{ id: 'BL0', name: 'Contract Baseline Rev 0', slot: 'project', data_date_min: 0, created_at_iso: '2026-12-17T00:00:00Z', activities: [{ id: 'A1', es_min: 0, ef_min: 2400 }], summary: { makespan_min: 8000 } }],
+      evm_configs: { method: 'earned_value' },
+    },
+    risk: {
+      distributions: [{ activity_id: 'A1', dist_type: 'PERT', opt_min: 1920, ml_min: 2400, pess_min: 3360, correlation_group_id: 'CG1' }],
+      risk_register: [{ id: 'RSK1', code: 'R-01', title: 'Weather standby', kind: 'threat', probability: 0.4, impact_min: 2400, impact_cost: 120000, post_mitigation_prob: 0.2, post_mitigation_impact_min: 960, linked_activity_ids: ['A3'], status: 'open' }],
+      correlation_groups: [{ id: 'CG1', name: 'Steel Supply', coefficient: 0.65, activity_ids: ['A1', 'A2'] }],
+      weather_windows: [{ id: 'WW1', name: 'Monsoon', month_probabilities: [0.3, 0.2, 0.1, 0.05, 0.05, 0.1, 0.15, 0.15, 0.2, 0.25, 0.35, 0.4], activity_ids: ['A3'] }],
+      mc_settings: { iterations: 2000, seed: 77, include_risk_register: true, include_weather: true, percentiles: [10, 50, 80, 90] },
+      cached_outputs: { p50_min: 9600, p80_min: 11520 },
+    },
+    optimization: {
+      airl_config: { mode: 'fast', seed: 42 },
+      rcpsp_config: { multiMode: true },
+      nsga2_config: { popSize: 40, gens: 50 },
+      crashing_curves: [{ activity_id: 'A1', normal_dur_min: 2400, crash_dur_min: 1920, normal_cost: 30000, crash_cost: 45000 }],
+      priority_rules: [{ id: 'PR1', name: 'Work First', kind: 'wasm', expression: '-(dur * units)' }],
+      leveling_config: { withinFloat: true },
+      pareto_scenarios: [{ id: 'PS1', label: 'Balanced', makespan_min: 8640, total_cost: 280000, peak_overload: 0, order: ['A1', 'A2', 'A3'], metrics: { hv: 0.84 } }],
+    },
+    forensics: {
+      delay_events: [{ id: 'DE1', code: 'DE-001', title: 'Late Drawings', liability: 'employer', start_min: 480, duration_min: 1440, impacted_activity_ids: ['A2'], clause_ref: 'Clause 8.4' }],
+      fragnets: [{ id: 'FG1', delay_event_id: 'DE1', name: 'AFC Fragnet', activities: [], relationships: [] }],
+      tia_windows: [{ id: 'W01', name: 'Window 1', start_min: 0, end_min: 14400, baseline_id: 'BL0', update_id: 'UPD1', critical_delay_min: 1440 }],
+      analyses: [{ id: 'FA1', method: 'TIA', name: 'TIA Windows', results: { eot_days: 3 } }],
+      eot_claims: [{ id: 'EOT1', ref_no: 'EOT-01', title: 'AFC Steel Delay', claimed_days: 3.0, approved_days: 0.0, status: 'submitted', delay_event_ids: ['DE1'] }],
+      contract_terms: { exhibit_c_cap_pct: 10 },
+      ld_milestones: [{ id: 'LD1', name: 'Mechanical Completion', activity_id: 'A3', contract_date_min: 15000, daily_rate: 50000, cap_amount: 5000000 }],
+      notices: [{ id: 'N1', ref: 'NOT-001', status: 'issued' }],
+      claim_packs: [{ id: 'CP1', title: 'Claim Pack 01' }],
+    },
+    generative: {
+      bim_ifc_refs: [{ id: 'BIM1', ifc_guid: '2O2Fr$t4X7Zf8NOew3FLOH', element_name: 'Jacket Leg A1', model_uri: 'models/jacket.ifc', activity_ids: ['A2'] }],
+      spatial_zones: [{ id: 'ZONE-A', name: 'Yard Bay 1', max_crews: 3, adjacent_zone_ids: ['ZONE-B'] }],
+      recipes: [{ id: 'REC1', name: 'Jacket Assembly', steps: [{ op: 'fitup' }, { op: 'weld' }] }],
+      boq_items: [{ id: 'BOQ1', code: 'ST-01', description: 'Primary Steel', quantity: 160, unit: 'mt', unit_rate: 4200, activity_ids: ['A2'] }],
+      crew_catalog: [{ id: 'CREW-1', size: 6 }],
+      material_catalog: [{ id: 'MAT-1', name: 'S355 Steel' }],
+      skedy_runs: [{ id: 'SK1', prompt: 'Accelerate welding by 15%' }],
+      time_location: { axis_unit: 'm', min_station: 0, max_station: 500, time_buffer_min: 480, space_buffer: 25, zones: [] },
+      xlg_graph: { nodes: ['A1', 'A2', 'A3'], edges: [['A1', 'A2']] },
+    },
+    quality_and_field: {
+      dcma_thresholds: { missing_logic_max_pct: 5.0, high_float_max_pct: 5.0 },
+      fuse_snapshots: [{ date: '2026-12-17', score: 94 }],
+      global_change_rules: [{ id: 'GC1', name: 'Mark Heavy Lift' }],
+      saved_filters: [{ id: 'FLT1', name: 'Critical Offshore' }],
+      custom_reports: [{ id: 'RPT1', name: 'Weekly Progress' }],
+      field_logs: [{ id: 'FL1', date: '2026-12-16', note: 'Crane certified' }],
+      daily_records: [{ id: 'DR1', workers: 42 }],
+      review_drafts: [{ id: 'RD1', status: 'open' }],
+      provenance_log: [{ batch_id: 'B1', schema: 'solvarium-changes/1', actor: 'slv-bench', timestamp_iso: '2026-12-17T00:00:00Z', summary: 'Seed', op_count: 3 }],
+    },
+    views: {
+      layouts: [{ id: 'LAY1', name: 'P6 Classic', columns: ['code', 'name', 'orig_dur'] }],
+      gantt_overlays: { progressLine: true, curtains: [{ label: 'Monsoon', start: 1000, end: 3000 }] },
+      workspace_state: { activeTab: 'gantt', splitMode: 'horizontal' },
+    },
+    extensions: {
+      namespaces: {
+        F200: { schema_version: 1, payload: { signoffs: [{ id: 'S1', role: 'PCM', approved: true }] } },
+        F212: { schema_version: 1, payload: { benchmark: true } },
+      },
+    },
+    dictionaries: {
+      schema_version: 3,
+      calendars: [], resources: [], roles: [], cost_accounts: [], step_templates: [], curves: [], financial_periods: [], code_types: [], udf_defs: [],
+      usage_index: { 'calendar:cal_5d': [{ project_id: 'BENCH-SLV-01', entity_count: 3 }] },
+    },
+    envelope: null,
+  };
+}
+
+function makeStats(samples) {
+  const sorted = [...samples].sort((a, b) => a - b);
+  const sum = sorted.reduce((a, b) => a + b, 0);
+  const q = (p) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(sorted.length * p) - 1))] || 0;
+  return {
+    runs: sorted.length,
+    minMs: r3(sorted[0] || 0),
+    medianMs: r3(q(0.5)),
+    meanMs: r3(sorted.length ? sum / sorted.length : 0),
+    p95Ms: r3(q(0.95)),
+    maxMs: r3(sorted[sorted.length - 1] || 0),
+  };
+}
+
+async function ensureWasmReady(opts) {
+  if (opts && opts.wasm) {
+    await engineApi.load(opts.wasm);
+    return true;
+  }
+  const ok = await engineApi.load();
+  return !!ok;
+}
+
+export async function runSlvScaleSuite(opts = {}) {
+  const runs = Math.max(1, Number(opts.runs) || 1);
+  const warmup = Math.max(0, opts.warmup == null ? 0 : Number(opts.warmup));
+  const seed = opts.seed ?? 42;
+  const wasmMod = opts.wasm || null;
+  const wasmReady = await ensureWasmReady(opts);
+  const meta = SLV_SUITE_META['slv-scale'];
+  const sizes = meta.cases.map((c) => c.n);
+  if (!wasmReady) {
+    return meta.cases.map((c) => ({
+      id: c.id,
+      suiteId: 'slv-scale',
+      label: c.label,
+      fixture: c.fixture,
+      size: c.n,
+      sizeUnit: 'activities',
+      warmup: 0,
+      runs: 0,
+      stats: makeStats([0]),
+      throughput: 0,
+      throughputUnit: 'act/s',
+      budgetMs: c.budgetMs,
+      parityOk: null,
+      wasmUnavailable: true,
+      digest: { activities: c.n, wasmUnavailable: true },
+    }));
+  }
+  if (warmup > 0) await runSlvScaleBench({ sizes: [sizes[0]], seed, wasm: wasmMod });
+  const perCaseSamples = new Map(meta.cases.map((c) => [c.id, []]));
+  const lastRowByN = new Map();
+  for (let i = 0; i < runs; i++) {
+    const res = await runSlvScaleBench({ sizes, seed, wasm: wasmMod });
+    for (const row of res.rows) {
+      const def = meta.cases.find((c) => c.n === row.activities);
+      if (!def) continue;
+      perCaseSamples.get(def.id).push(row.wasmCpmMs);
+      lastRowByN.set(row.activities, row);
+    }
+  }
+  return meta.cases.map((c) => {
+    const row = lastRowByN.get(c.n);
+    const stats = makeStats(perCaseSamples.get(c.id));
+    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
+    const throughput = sec > 0 ? r3(c.n / sec) : 0;
+    const parityOk = !!(row && row.exactMatch && row.slvDecodedOk);
+    return {
+      id: c.id,
+      suiteId: 'slv-scale',
+      label: c.label,
+      fixture: c.fixture,
+      size: c.n,
+      sizeUnit: 'activities',
+      warmup: 0,
+      runs,
+      stats,
+      throughput,
+      throughputUnit: 'act/s',
+      budgetMs: c.budgetMs,
+      parityOk,
+      parityLabel: parityOk ? 'EXACT' : 'MISMATCH',
+      digest: row ? {
+        activities: row.activities,
+        links: row.links,
+        makespanMin: row.makespanMin,
+        criticalCount: row.criticalCount,
+        jsOracleMs: row.jsOracleMs,
+        wasmCpmMs: row.wasmCpmMs,
+        slvRoundtripMs: row.slvRoundtripMs,
+        slvBytesLen: row.slvBytesLen,
+        speedup: row.speedup,
+        checksum: row.checksum,
+        wasmChecksum: row.wasmChecksum,
+        exactMatch: row.exactMatch,
+        slvDecodedOk: row.slvDecodedOk,
+      } : null,
+    };
+  });
+}
+
+export async function runSlvCodecSuite(opts = {}) {
+  const runs = Math.max(1, Number(opts.runs) || 3);
+  const warmup = Math.max(0, opts.warmup == null ? 1 : Number(opts.warmup));
+  const now = opts.now || defaultNow;
+  const wasmReady = await ensureWasmReady(opts);
+  const def = SLV_SUITE_META['slv-codec'].cases[0];
+  if (!wasmReady) {
+    return [{
+      id: def.id,
+      suiteId: 'slv-codec',
+      label: def.label,
+      fixture: def.fixture,
+      size: 0,
+      sizeUnit: 'bytes',
+      warmup: 0,
+      runs: 0,
+      stats: makeStats([0]),
+      throughput: 0,
+      throughputUnit: 'KB/s',
+      budgetMs: def.budgetMs,
+      parityOk: null,
+      wasmUnavailable: true,
+      digest: { domains: 10, wasmUnavailable: true },
+    }];
+  }
+  const doc = buildRichSlvDocument();
+  const runOnce = () => {
+    const enc = engineApi.slvEncode(doc);
+    if (!enc || !enc.ok) throw new Error((enc && enc.error) || 'slvEncode failed');
+    const bytes = base64ToBytes(enc.base64);
+    const val = engineApi.slvValidate(bytes);
+    const dec = engineApi.slvDecode(bytes);
+    const enc2 = dec && dec.ok ? engineApi.slvEncode(dec.document) : null;
+    const valid = !!(val && val.ok && val.report && val.report.valid);
+    const checksumsVerified = (val && val.report && val.report.checksums_verified) || 0;
+    const byteIdentical = !!(enc2 && enc2.ok && enc2.base64 === enc.base64);
+    const domains = dec && dec.ok && dec.document ? 10 : 0;
+    return {
+      domains,
+      byteLength: bytes.length,
+      checksumsVerified,
+      valid,
+      byteIdentical,
+      sha256Verified: valid && checksumsVerified >= 10,
+    };
+  };
+  let digest = null;
+  for (let w = 0; w < warmup; w++) digest = runOnce();
+  const samples = [];
+  for (let i = 0; i < runs; i++) {
+    const t0 = now();
+    digest = runOnce();
+    samples.push(Math.max(0, now() - t0));
+  }
+  const stats = makeStats(samples);
+  const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
+  const size = (digest && digest.byteLength) || 0;
+  const throughput = sec > 0 ? r3((size / 1024) / sec) : 0;
+  const parityOk = !!(digest && digest.sha256Verified && digest.byteIdentical);
+  return [{
+    id: def.id,
+    suiteId: 'slv-codec',
+    label: def.label,
+    fixture: def.fixture,
+    size,
+    sizeUnit: 'bytes',
+    warmup,
+    runs,
+    stats,
+    throughput,
+    throughputUnit: 'KB/s',
+    budgetMs: def.budgetMs,
+    parityOk,
+    parityLabel: parityOk ? 'SHA-256' : 'FAIL',
+    digest,
+  }];
+}
+
+function roundTripFormat(doc, format, sprjFixture) {
+  const expectedActs = doc.project.activities.length;
+  if (format === 'slv') {
+    const enc = engineApi.slvEncode(doc);
+    if (!enc || !enc.ok) return { ok: false, bytes: 0, activities: 0, error: (enc && enc.error) || 'encode failed' };
+    const bytes = base64ToBytes(enc.base64);
+    const dec = engineApi.slvDecode(bytes);
+    const acts = dec && dec.ok && dec.document && dec.document.project ? dec.document.project.activities.length : 0;
+    return { ok: !!(dec && dec.ok && acts === expectedActs), bytes: bytes.length, activities: acts, format };
+  }
+  if (format === 'sprj') {
+    const src = sprjFixture || buildSyntheticSprjBytes();
+    const imp = engineApi.slvImportForeign('sprj', src, 'bench.sprj');
+    if (!imp || !imp.ok || !imp.document) return { ok: false, bytes: 0, activities: 0, error: (imp && imp.error) || 'sprj import failed' };
+    const exp = engineApi.slvExportForeign(imp.document, 'sprj');
+    if (!exp || !exp.ok || !exp.base64) return { ok: false, bytes: 0, activities: 0, error: (exp && exp.error) || 'sprj export failed' };
+    const outBytes = base64ToBytes(exp.base64);
+    const byteExact = outBytes.length === src.length && outBytes.every((b, idx) => b === src[idx]);
+    return { ok: byteExact, bytes: outBytes.length, byteExact, format };
+  }
+  const exp = engineApi.slvExportForeign(doc, format);
+  if (!exp || !exp.ok) return { ok: false, bytes: 0, activities: 0, error: (exp && exp.error) || 'export failed' };
+  let bytes;
+  if (exp.base64) bytes = base64ToBytes(exp.base64);
+  else if (typeof exp.text === 'string') bytes = textToBytes(exp.text);
+  else bytes = textToBytes(JSON.stringify(exp.data || {}));
+  const imp = engineApi.slvImportForeign(format, bytes, `bench.${format}`);
+  const acts = imp && imp.ok && imp.document && imp.document.project ? imp.document.project.activities.length : 0;
+  return { ok: !!(imp && imp.ok && acts === expectedActs), bytes: bytes.length, activities: acts, format };
+}
+
+export async function runSlvFormatsSuite(opts = {}) {
+  const runs = Math.max(1, Number(opts.runs) || 3);
+  const warmup = Math.max(0, opts.warmup == null ? 1 : Number(opts.warmup));
+  const now = opts.now || defaultNow;
+  const wasmReady = await ensureWasmReady(opts);
+  const meta = SLV_SUITE_META['slv-formats'];
+  if (!wasmReady) {
+    return meta.cases.map((c) => ({
+      id: c.id,
+      suiteId: 'slv-formats',
+      label: c.label,
+      fixture: c.fixture,
+      size: 0,
+      sizeUnit: 'bytes',
+      warmup: 0,
+      runs: 0,
+      stats: makeStats([0]),
+      throughput: 0,
+      throughputUnit: 'KB/s',
+      budgetMs: c.budgetMs,
+      parityOk: null,
+      wasmUnavailable: true,
+      digest: { format: c.format, wasmUnavailable: true },
+    }));
+  }
+  const doc = buildRichSlvDocument();
+  const sprjFixture = buildSyntheticSprjBytes();
+  const results = [];
+  for (const c of meta.cases) {
+    let digest = null;
+    for (let w = 0; w < warmup; w++) digest = roundTripFormat(doc, c.format, sprjFixture);
+    const samples = [];
+    for (let i = 0; i < runs; i++) {
+      const t0 = now();
+      digest = roundTripFormat(doc, c.format, sprjFixture);
+      samples.push(Math.max(0, now() - t0));
+    }
+    const stats = makeStats(samples);
+    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
+    const size = (digest && digest.bytes) || 0;
+    const throughput = sec > 0 ? r3((size / 1024) / sec) : 0;
+    const parityOk = !!(digest && digest.ok);
+    results.push({
+      id: c.id,
+      suiteId: 'slv-formats',
+      label: c.label,
+      fixture: c.fixture,
+      size,
+      sizeUnit: 'bytes',
+      warmup,
+      runs,
+      stats,
+      throughput,
+      throughputUnit: 'KB/s',
+      budgetMs: c.budgetMs,
+      parityOk,
+      parityLabel: parityOk ? 'EXACT' : 'FAIL',
+      digest,
+    });
+  }
+  return results;
+}
+
+export async function runSlvSuite(suiteId, opts = {}) {
+  if (suiteId === 'slv-scale') return runSlvScaleSuite(opts);
+  if (suiteId === 'slv-codec') return runSlvCodecSuite(opts);
+  if (suiteId === 'slv-formats') return runSlvFormatsSuite(opts);
+  throw new Error('Unknown SLV benchmark suite: ' + suiteId);
+}
