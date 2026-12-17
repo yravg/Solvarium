@@ -130,6 +130,7 @@ jobs:
           Copy-Item "dist\Solvarium-Setup-$($env:VERSION).exe" "dist\Solvarium-Setup.exe" -Force
 
       - name: Install Playwright Chromium & run E2E smoke test on Windows bundle
+        timeout-minutes: 5
         shell: pwsh
         run: |
           Push-Location app
@@ -138,6 +139,7 @@ jobs:
           node installer/smoke-test.mjs --launcher "dist\win-stage\solvarium-ctl.ps1" --dist "dist\win-stage\dist" --port 33119
 
       - name: Verify silent Inno Setup install & uninstall
+        timeout-minutes: 5
         shell: pwsh
         run: |
           $instDir = Join-Path $env:RUNNER_TEMP "solvarium-inno-test"
