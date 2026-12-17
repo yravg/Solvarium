@@ -16,7 +16,7 @@ import { materialSeries } from '../src/workspace/logic/materials.js';
 import { makeCtx } from '../src/workspace/logic/ctx.js';
 import { priceProject, emptyInputs } from '../src/analysis/timecost/costs.js';
 import { emptyFunding, addTranche } from '../src/workspace/logic/finance.js';
-import { runHealth, dcmaSummary } from '../src/agent/dcma.js';
+import { runHealth, dcmaCounts, dcmaCoreFindings } from '../src/agent/dcma.js';
 import { progressPct } from '../src/analysis/gantt/progress.js';
 import * as DC from '../src/workspace/logic/dashboardCompose.js';
 
@@ -217,8 +217,8 @@ console.log('query: material stock, IN / OUT, cash, EVA equal their panes');
 
 console.log('query: DCMA, milestones, float, risk notes');
 {
-  const f = runHealth(P, cpm), c = dcmaSummary(f), d = evaluateQuery(P, cpm, q({ source: 'dcma', period: 'project' }), ctx);
-  near(d.series[0].pts[0].v, (100 * c.pass) / (c.pass + c.warn + c.fail), 'DCMA pass share = dcmaSummary of runHealth');
+  const f = runHealth(P, cpm), c = dcmaCounts(dcmaCoreFindings(f)), d = evaluateQuery(P, cpm, q({ source: 'dcma', period: 'project' }), ctx);
+  near(d.series[0].pts[0].v, (100 * c.pass) / (c.pass + c.warn + c.fail), 'DCMA pass share = dcmaCounts of DCMA-14 core findings');
   eq(d.unit, '%', 'DCMA share in percent');
   const ms = evaluateQuery(P, cpm, q({ source: 'milestones', period: 'project' }), ctx), mids = P.activities.filter(a => a.dur === 0);
   eq(vals(ms.series[0]), mids.map(a => cpm.S[a.id]).sort((x, y) => x - y), 'milestone forecast = the schedule day of every zero-duration activity');

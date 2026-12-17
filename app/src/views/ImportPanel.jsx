@@ -35,6 +35,12 @@ export function ImportTemplatesMenu({ project = null, dark = true }) {
 
 // Import summary panel — floats top-right after a file import; dismissable, with an optional re-import action.
 export default function ImportPanel({ s, onClose, onAction, onScorecard, onLogic, project = null }) {
+  React.useEffect(() => {
+    if (!s || !onClose) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [s, onClose]);
   if (!s) return null;
   return (
     <div className="import-panel" data-testid="import-panel">

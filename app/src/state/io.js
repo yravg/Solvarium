@@ -27,6 +27,36 @@ import { bestEffort } from '../util/safe.js';
 import { validateProject, issueLines } from '../engine/validate.js';
 import { downloadFile } from '../util/download.js';
 
+export function importedProjectName(project, meta, filename) {
+  const root = String((project && project.wbsRootName) || '').trim();
+  if (root) return root;
+  const pName = String((project && project.name) || '').trim();
+  if (pName && pName !== filename) return pName;
+  return String(filename || '').replace(/\.[^.]*$/, '').trim() || 'Imported project';
+}
+
+async function withExportBaseline(E, projApi, projRows, cid, report) {
+  const project = report && report.project;
+  if (!project || !projApi || (project.activities || []).some(a => a.blStart != null || a.blFinish != null)) return project;
+  const rows = Array.isArray(projRows) && projRows.length ? projRows : await projApi.projects();
+  const p = rows.find(x => (x.cutoffs || []).some(c => c.id === cid));
+  const cur = p && p.cutoffs.find(c => c.id === cid);
+  const bref = project.ext && project.ext.F23 && project.ext.F23.baseline;
+  const bc = p && bref && bref.version && (!bref.code || bref.code === p.code) ? p.cutoffs.find(x => String(x.ver) === String(bref.version) && x.id !== cid) : null;
+  if (!bc) return project;
+  const bv = await projApi.loadVersion(bc.id);
+  const bcpm = bv && bv.project ? E.solveCPM(bv.project) : null;
+  if (!bcpm || !bcpm.ok) return project;
+  const curLoad = await projApi.loadVersion(cid);
+  const curStart = (curLoad && curLoad.startDate) || (cur && cur.cutoff_date) || null;
+  const blStartIso = bv.startDate || bc.cutoff_date || curStart;
+  const off = curStart && blStartIso ? Math.round((Date.parse(blStartIso + 'T00:00:00Z') - Date.parse(curStart + 'T00:00:00Z')) / 86400000) : 0;
+  return {
+    ...project,
+    activities: project.activities.map(a => (bcpm.ES[a.id] != null && bcpm.EF[a.id] != null ? { ...a, blStart: bcpm.ES[a.id] + off, blFinish: bcpm.EF[a.id] + off } : a)),
+  };
+}
+
 export const ioActions = {
   // ---------- universal import (.sm / .xer / Spider .json / .xlsx|.xlsm) · export menu ----------
   // this._custom = { kind:'SM'|'XER'|'P6XML'|'MSPXML'|'SPJ'|'XLSX', name, project, meta, raw } — loadProject('custom') deep-clones project.
@@ -158,6 +188,7 @@ export const ioActions = {
     return t;
   },
   finishImport(kind, name, project, meta, raw, opts) {
+    if (kind === 'XER' && project && project.wbsRootName) project.name = importedProjectName(project, meta, name);
     this.setCustom(kind, name, project, meta, raw);
     tickOnboarding('import');
     logAudit('import', { subject: name, message: kind + ' · ' + project.activities.length + ' activities', kind, activities: project.activities.length, mode: opts && opts.toVersion ? 'version' : opts && opts.toProject ? 'project' : 'open' });
@@ -299,8 +330,9 @@ export const ioActions = {
     const a = this.projActive(), open = a && a.cutoff && a.cutoff.id === cid; // the open version: an AIRL levelled plan on screen is the plan written
     const res = open && this.exportRes() !== this.baseline && !this.spiderRunOf(this.leveled) ? this.exportRes() : null;
     (fmt === 'xml' ? exportVersionP6XML : fmt === 'msp' ? exportVersionMSP : exportVersionXER)(this.E, this.projApi, cid, { res })
-      .then(report => {
-        const dcma = report.project ? preExportDcma(report.project, this.E.solveCPM(report.project)) : null; // AUD2: strict DCMA 14 on the version written
+      .then(async report => {
+        const dcmaProj = report.project ? await withExportBaseline(this.E, this.projApi, this.state.projRows, cid, report).catch(() => report.project) : null;
+        const dcma = dcmaProj ? preExportDcma(dcmaProj, this.E.solveCPM(dcmaProj)) : null;
         this.setState(s => (s.xerDlg && s.xerDlg.selected === cid && s.xerDlg.format === fmt ? { xerDlg: { ...s.xerDlg, report, dcma } } : null));
       })
       .catch(e => { this.setState({ xerDlg: null }); this.toastUndo('Export to P6: ' + e.message); });
