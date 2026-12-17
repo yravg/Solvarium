@@ -1,0 +1,372 @@
+name: Release Web Installers
+
+# Builds self-contained, zero-Docker browser-launcher installers for Windows 10/11, macOS (Apple Silicon),
+# and Linux (x86_64), runs 100% automated E2E smoke tests on every platform, and publishes the GitHub Release
+# with versioned files, stable latest aliases, SHA256SUMS.txt, and latest.json.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish GitHub Release (only applies on manual dispatch; tags always publish)
+        type: boolean
+        default: false
+      release_tag:
+        description: Optional tag name for manual dispatch (defaults to app/package.json version)
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-web-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RUST_TOOLCHAIN: 1.99.1
+  WASM_BINDGEN_VERSION: 0.2.130
+
+jobs:
+  meta:
+    name: Resolve version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: ver
+        run: |
+          set -euo pipefail
+          pkg_ver="$(node -p "JSON.parse(require('fs').readFileSync('app/package.json','utf8')).version")"
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            tag="${GITHUB_REF_NAME}"
+            ver="${tag#v}"
+          elif [ -n "${{ inputs.release_tag }}" ]; then
+            tag="${{ inputs.release_tag }}"
+            ver="${tag#v}"
+          else
+            ver="$pkg_ver"
+            tag="v${pkg_ver}"
+          fi
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Version: $ver (tag: $tag)" >> "$GITHUB_STEP_SUMMARY"
+
+  windows:
+    name: Windows x64 (Setup.exe + Portable ZIP + E2E Smoke)
+    needs: meta
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install Rust ${{ env.RUST_TOOLCHAIN }}
+        shell: bash
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal -t wasm32-unknown-unknown
+          rustup default "$RUST_TOOLCHAIN"
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: engine-rs
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@${{ env.WASM_BINDGEN_VERSION }}
+
+      - name: Build WASM + app/dist
+        working-directory: app
+        shell: bash
+        env:
+          SCHEDMATE_COMMIT: ${{ github.sha }}
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          npm ci
+          node scripts/build-engine-wasm.mjs
+          npm run build
+          ls -lh dist/assets/*.wasm
+
+      - name: Build solvarium-server.exe
+        working-directory: engine-rs
+        shell: bash
+        run: cargo build --locked -p solvarium-server --release
+
+      - name: Stage Windows portable bundle
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          $stage = "dist\win-stage"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item "engine-rs\target\release\solvarium-server.exe" "$stage\solvarium-server.exe"
+          Copy-Item "installer\win\*" "$stage\" -Recurse -Force
+          Copy-Item "engine-rs\crates\solvarium-desktop\icons\icon.ico" "$stage\solvarium.ico"
+          Copy-Item "app\dist" "$stage\dist" -Recurse -Force
+          Copy-Item "LICENSE", "LICENSE-BRAND.md", "THIRD-PARTY-NOTICES.md" "$stage\"
+          Set-Content -Path "$stage\VERSION" -Value $env:VERSION -NoNewline
+
+          $verZip = "dist\Solvarium-$($env:VERSION)-windows-portable.zip"
+          $aliasZip = "dist\Solvarium-Windows-Portable.zip"
+          Compress-Archive -Path "$stage\*" -DestinationPath $verZip -Force
+          Copy-Item $verZip $aliasZip -Force
+
+      - name: Build Inno Setup Wizard (Solvarium-Setup.exe)
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          choco upgrade innosetup -y --no-progress
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { $iscc = "iscc" }
+          & $iscc "/DAppVersion=$($env:VERSION)" "/DStageDir=..\dist\win-stage" "installer\solvarium.iss"
+          Copy-Item "dist\Solvarium-Setup-$($env:VERSION).exe" "dist\Solvarium-Setup.exe" -Force
+
+      - name: Install Playwright Chromium & run E2E smoke test on Windows bundle
+        shell: pwsh
+        run: |
+          Push-Location app
+          npx playwright install chromium
+          Pop-Location
+          node installer/smoke-test.mjs --launcher "dist\win-stage\solvarium-ctl.ps1" --dist "dist\win-stage\dist" --port 33119
+
+      - name: Verify silent Inno Setup install & uninstall
+        shell: pwsh
+        run: |
+          $instDir = Join-Path $env:RUNNER_TEMP "solvarium-inno-test"
+          Start-Process -FilePath "dist\Solvarium-Setup.exe" -ArgumentList "/VERYSILENT", "/NORESTART", "/DIR=$instDir" -Wait
+          if (-not (Test-Path "$instDir\solvarium-server.exe")) { throw "Inno Setup did not install solvarium-server.exe" }
+          node installer/smoke-test.mjs --launcher "$instDir\solvarium-ctl.ps1" --dist "$instDir\dist" --port 33121
+          Start-Process -FilePath "$instDir\unins000.exe" -ArgumentList "/VERYSILENT", "/NORESTART" -Wait
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: |
+            dist/Solvarium-Setup-*.exe
+            dist/Solvarium-Setup.exe
+            dist/Solvarium-*-windows-portable.zip
+            dist/Solvarium-Windows-Portable.zip
+          if-no-files-found: error
+
+  macos:
+    name: macOS arm64 (DMG + tar.gz + E2E Smoke)
+    needs: meta
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install Rust ${{ env.RUST_TOOLCHAIN }}
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal -t wasm32-unknown-unknown
+          rustup default "$RUST_TOOLCHAIN"
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: engine-rs
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@${{ env.WASM_BINDGEN_VERSION }}
+
+      - name: Build WASM + app/dist
+        working-directory: app
+        env:
+          SCHEDMATE_COMMIT: ${{ github.sha }}
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          npm ci
+          node scripts/build-engine-wasm.mjs
+          npm run build
+          ls -lh dist/assets/*.wasm
+
+      - name: Build solvarium-server (arm64)
+        working-directory: engine-rs
+        run: cargo build --locked -p solvarium-server --release
+
+      - name: Build Solvarium-Mac.dmg & tar.gz
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          bash installer/mac/build-dmg.sh --version "$VERSION"
+          stage="dist/Solvarium-${VERSION}-macos-arm64"
+          mkdir -p "$stage/bin"
+          cp engine-rs/target/release/solvarium-server "$stage/bin/solvarium-server"
+          chmod +x "$stage/bin/solvarium-server"
+          cp -R app/dist "$stage/dist"
+          cp installer/unix/solvarium-ctl.sh "$stage/solvarium-ctl.sh"
+          chmod +x "$stage/solvarium-ctl.sh"
+          printf '%s\n' "$VERSION" > "$stage/VERSION"
+          cp LICENSE LICENSE-BRAND.md THIRD-PARTY-NOTICES.md "$stage/"
+          tar -czf "dist/Solvarium-${VERSION}-macos-arm64.tar.gz" -C dist "Solvarium-${VERSION}-macos-arm64"
+          cp "dist/Solvarium-${VERSION}-macos-arm64.tar.gz" "dist/Solvarium-macOS-arm64.tar.gz"
+
+      - name: Run E2E smoke test on Solvarium.app
+        run: |
+          (cd app && npx playwright install chromium)
+          node installer/smoke-test.mjs \
+            --launcher "dist/Solvarium.app/Contents/Resources/solvarium-ctl.sh" \
+            --dist "dist/Solvarium.app/Contents/Resources/dist" \
+            --port 33119
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-macos
+          path: |
+            dist/Solvarium-*-mac.dmg
+            dist/Solvarium-Mac.dmg
+            dist/Solvarium-*-macos-arm64.tar.gz
+            dist/Solvarium-macOS-arm64.tar.gz
+          if-no-files-found: error
+
+  linux:
+    name: Linux x86_64 (tar.gz + E2E Smoke)
+    needs: meta
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install Rust ${{ env.RUST_TOOLCHAIN }}
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal -t wasm32-unknown-unknown
+          rustup default "$RUST_TOOLCHAIN"
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: engine-rs
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@${{ env.WASM_BINDGEN_VERSION }}
+
+      - name: Build WASM + app/dist
+        working-directory: app
+        env:
+          SCHEDMATE_COMMIT: ${{ github.sha }}
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          npm ci
+          node scripts/build-engine-wasm.mjs
+          npm run build
+          ls -lh dist/assets/*.wasm
+
+      - name: Build solvarium-server (x86_64)
+        working-directory: engine-rs
+        run: cargo build --locked -p solvarium-server --release
+
+      - name: Package Solvarium-Linux-x86_64.tar.gz
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          stage="dist/Solvarium-${VERSION}-linux-x86_64"
+          mkdir -p "$stage/bin"
+          cp engine-rs/target/release/solvarium-server "$stage/bin/solvarium-server"
+          chmod +x "$stage/bin/solvarium-server"
+          cp -R app/dist "$stage/dist"
+          cp installer/unix/solvarium-ctl.sh "$stage/solvarium-ctl.sh"
+          chmod +x "$stage/solvarium-ctl.sh"
+          printf '%s\n' "$VERSION" > "$stage/VERSION"
+          cp LICENSE LICENSE-BRAND.md THIRD-PARTY-NOTICES.md "$stage/"
+          tar -czf "dist/Solvarium-${VERSION}-linux-x86_64.tar.gz" -C dist "Solvarium-${VERSION}-linux-x86_64"
+          cp "dist/Solvarium-${VERSION}-linux-x86_64.tar.gz" "dist/Solvarium-Linux-x86_64.tar.gz"
+
+      - name: Run E2E smoke test on Linux archive
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          (cd app && npx playwright install --with-deps chromium)
+          tmp="$(mktemp -d)"
+          tar -xzf "dist/Solvarium-Linux-x86_64.tar.gz" -C "$tmp" --strip-components=1
+          node installer/smoke-test.mjs \
+            --launcher "$tmp/solvarium-ctl.sh" \
+            --dist "$tmp/dist" \
+            --port 33119
+          rm -rf "$tmp"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-linux
+          path: |
+            dist/Solvarium-*-linux-x86_64.tar.gz
+            dist/Solvarium-Linux-x86_64.tar.gz
+          if-no-files-found: error
+
+  publish:
+    name: Checksums, latest.json & GitHub Release
+    needs: [meta, windows, macos, linux]
+    if: github.ref_type == 'tag' || inputs.publish_release == true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt and latest.json
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          TAG: ${{ needs.meta.outputs.tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd release-assets
+          sha256sum Solvarium-* | LC_ALL=C sort -k2 > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+          node -e '
+            const fs = require("fs");
+            const crypto = require("crypto");
+            const files = fs.readdirSync(".").filter((f) => f.startsWith("Solvarium-")).sort();
+            const assets = {};
+            for (const f of files) {
+              const buf = fs.readFileSync(f);
+              assets[f] = {
+                size: buf.length,
+                sha256: crypto.createHash("sha256").update(buf).digest("hex"),
+                url: `https://github.com/${process.env.REPO}/releases/download/${process.env.TAG}/${f}`,
+              };
+            }
+            const manifest = {
+              version: process.env.VERSION,
+              tag: process.env.TAG,
+              publishedAt: new Date().toISOString(),
+              assets,
+            };
+            fs.writeFileSync("latest.json", JSON.stringify(manifest, null, 2) + "\n");
+          '
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.meta.outputs.tag }}
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+          else
+            gh release create "$TAG" release-assets/* \
+              --title "Solvarium ${VERSION}" \
+              --generate-notes
+          fi

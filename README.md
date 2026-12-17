@@ -1,10 +1,149 @@
-# Solvarium
+<p align="center"><img src="app/public/favicon.svg" width="88" alt="Solvarium logo"></p>
 
-**High-performance enterprise project scheduling, CPM/RCPSP optimization, and project controls workbench built with Rust, WebAssembly, and React.**
+<h1 align="center">Solvarium</h1>
 
-Live application: [solvarium.yraveragehub.io](https://solvarium.yraveragehub.io)
+<h3 align="center">Enterprise project scheduling, CPM &amp; resource leveling in your browser — powered by Rust + WebAssembly</h3>
 
-Solvarium combines a native **Rust + WebAssembly** scheduling engine (`engine-rs/`) with a **Vite + React 18** workspace (`app/`) for construction, offshore, infrastructure, and industrial planning. It supports minute-level Critical Path Method (CPM), resource-constrained scheduling and leveling (**SolvaLevel / AIRL** and **SolvaOpt**), Monte Carlo risk analysis, DCMA 14-point schedule health checks, forensic delay analysis, Classic P6 & Modern workspace modes, Simple Mode, and a CLI/MCP automation bridge.
+<p align="center">Schedule, level, risk-test, and round-trip Primavera P6 (<code>.xer</code> / XML), Spider Project (<code>.sprj</code>), MS Project, Excel, and native <code>.slv</code> schedules locally on your own computer. Zero Docker, zero Node.js, zero Rust, and zero account required.</p>
+
+<p align="center">
+  <a href="https://solvarium.yraveragehub.io/demo"><img src="https://img.shields.io/badge/Try_in_Browser-0EA5A4?style=for-the-badge&logo=googlechrome&logoColor=white" height="36" alt="Try in Browser"></a>
+  &nbsp;
+  <a href="https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Setup.exe"><img src="https://img.shields.io/badge/Download_for_Windows-0078D4?style=for-the-badge&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTIgMmg5LjJ2OS4ySDJ6bTEwLjggMEgyMnY5LjJoLTkuMnpNMiAxMi44aDkuMlYyMkgyem0xMC44IDBIMjJWMjJoLTkuMnoiLz48L3N2Zz4=" height="36" alt="Download for Windows"></a>
+  &nbsp;
+  <a href="https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Mac.dmg"><img src="https://img.shields.io/badge/Download_for_Mac-333333?style=for-the-badge&logo=apple&logoColor=white" height="36" alt="Download for Mac"></a>
+</p>
+
+<p align="center">
+  <a href="https://solvarium.yraveragehub.io/"><b>Website</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://solvarium.yraveragehub.io/demo">Live Demo</a>
+  &nbsp;·&nbsp;
+  <a href="https://solvarium.yraveragehub.io/docs/">Docs</a>
+  &nbsp;·&nbsp;
+  <a href="#features">Features</a>
+  &nbsp;·&nbsp;
+  <a href="#install">Install</a>
+  &nbsp;·&nbsp;
+  <a href="#user-guide">User Guide</a>
+  &nbsp;·&nbsp;
+  <a href="docs/user-guide/06-faq.md">FAQ</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/yravg/Solvarium/releases/latest"><img src="https://img.shields.io/github/v/release/yravg/Solvarium?label=latest&color=0EA5A4" height="20" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-555555" height="20" alt="Apache-2.0 license"></a>
+  <img src="https://img.shields.io/badge/engine-Rust_%2B_WASM-4F46E5?logo=rust&logoColor=white" height="20" alt="Built with Rust and WebAssembly">
+  <img src="https://img.shields.io/badge/platforms-Windows_10%2F11_%C2%B7_macOS_%C2%B7_Linux-555555" height="20" alt="Windows 10/11, macOS, Linux">
+</p>
+
+<p align="center"><img src="docs/brand/readme/hero-workspace.webp" width="880" alt="Solvarium Gantt chart and Activity Table workspace running a clean-room demo schedule"></p>
+
+<p align="center"><sub>Free and open source &nbsp;·&nbsp; Windows 10 &amp; 11 · macOS · Linux &nbsp;·&nbsp; Zero Docker · Zero Node.js · No account needed</sub></p>
+
+---
+
+## Features
+
+### Built for planners: Classic P6, Modern & Simple Mode
+
+Switch freely between **Classic P6 Mode** (familiar P6 ribbon, bottom Activity Details panes, Trace Logic, Usage Profile/Spreadsheet, `F9` schedule), **Modern Mode** (dockable/floating permanent windows `F01`–`F214` with favourites and deep links), and **Simple Mode** (clean Pipeline `F207` and Now vs Levelled `F208` views for managers and owners) — all over the exact same schedule.
+
+<p align="center"><img src="docs/brand/readme/modes-p6-modern-simple.webp" width="880" alt="Solvarium workspace modes for planners and project managers"></p>
+
+### Universal `.slv` format + lossless P6, Spider & MS Project interchange
+
+Import and export Primavera P6 (`.xer`, P6 XML), Spider Project (`.sprj`, JSON, TSV), Microsoft Project (XML, `.mpp`), Excel Gantt workbooks (`.xlsx`, `.xlsm`), and Solvarium's native 10-domain `.slv` (`SLV1`) format. Untouched source tables are preserved inside a lossless `SourceEnvelope`, with Conflict Policy controls and one-click Undo Last Import.
+
+<p align="center"><img src="docs/brand/readme/formats-import-export.webp" width="880" alt="Solvarium Projects gallery, clean-room demos, and multi-format import/export"></p>
+
+### Minute-level Rust + WebAssembly speed (`1k` / `10k` / `35k` benchmarks)
+
+Every CPM forward/backward pass, Critical Path Drag calculation, **SolvaLevel (AIRL)** leveling run, and **SolvaOpt** RCPSP optimization runs natively in compiled Rust WebAssembly inside your browser. Open **Benchmark (`F212`)** to measure `1k`, `10k`, and `35k` activity schedules and 6-format interchange live on your own machine.
+
+<p align="center"><img src="docs/brand/readme/benchmark-f212.webp" width="880" alt="Solvarium F212 Benchmark tab showing live Rust WebAssembly schedule timings"></p>
+
+### DCMA 14-point health, Monte Carlo risk & forensic delay analysis
+
+Audit schedule quality in one click with **SolvaHealth (`F85`)** (full DCMA 14-point checks with drill-down and DOCX export), quantify completion uncertainty with **SolvaRisk (`F66`)** (Monte Carlo duration/cost simulation), and compare period updates with forensic Time Impact Analysis (TIA) and Baselines Manager (`F209`).
+
+<p align="center"><img src="docs/brand/readme/analysis-dcma-montecarlo.webp" width="880" alt="Solvarium DCMA 14-point schedule health analysis"></p>
+
+### How it runs locally (Zero Docker, 100% private)
+
+```mermaid
+flowchart LR
+    U["You double-click Solvarium<br/>(or open /demo)"] --> L["Native Rust Launcher<br/>127.0.0.1:33033"]
+    L --> B["Your Browser<br/>React UI + Rust WASM Engine"]
+    B --> I["Import / Export<br/>.slv · .xer · .sprj · XML · .xlsx"]
+    B --> D["Local User Data<br/>Never leaves your PC"]
+```
+
+<table>
+<tr>
+<td align="center" width="25%"><h3>Zero Docker</h3>Native Rust binary + WASM, no runtime to install</td>
+<td align="center" width="25%"><h3>100% Local</h3>Your schedules stay on your own computer</td>
+<td align="center" width="25%"><h3>156 Tools</h3><code>solv.*</code> CLI &amp; MCP bridge across 18 domains</td>
+<td align="center" width="25%"><h3>Apache-2.0</h3>Free and open-source scheduling engine</td>
+</tr>
+</table>
+
+---
+
+## Install
+
+Want to try Solvarium without installing anything? Open **[solvarium.yraveragehub.io/demo](https://solvarium.yraveragehub.io/demo)**.
+
+### Windows 10 and 11 (Zero Docker, Zero Admin Rights)
+
+- **Setup Wizard (Recommended):** Download **[Solvarium-Setup.exe](https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Setup.exe)** and run it. Installs per-user to `%LOCALAPPDATA%\Solvarium` with Start Menu & optional Desktop shortcuts, adds `solvarium` to your PATH, and opens Solvarium in your browser.
+- **Portable ZIP (No Installer):** Download **[Solvarium-Windows-Portable.zip](https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Windows-Portable.zip)**, unzip anywhere, and double-click **`Start Solvarium.bat`** (use **`Stop Solvarium.bat`** to stop).
+- **PowerShell One-Liner:**
+  ```powershell
+  irm https://raw.githubusercontent.com/yravg/Solvarium/main/install.ps1 | iex
+  ```
+
+> **First-run Windows SmartScreen note:** Community releases are currently unsigned. If SmartScreen appears, click **More info → Run anyway** (you can verify the file hash against `SHA256SUMS.txt` on the [Releases page](https://github.com/yravg/Solvarium/releases/latest)).
+
+### macOS (Apple Silicon)
+
+- **Installer DMG:** Download **[Solvarium-Mac.dmg](https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Mac.dmg)**, drag **Solvarium.app** to **Applications**, and launch.
+  > **First-run Gatekeeper note:** Right-click **Solvarium.app → Open → Open** once (community builds are ad-hoc signed).
+- **Terminal One-Liner:**
+  ```sh
+  curl -fsSL https://raw.githubusercontent.com/yravg/Solvarium/main/install.sh | sh
+  ```
+
+### Linux (x86_64)
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/yravg/Solvarium/main/install.sh | sh
+```
+
+Or download **[Solvarium-Linux-x86_64.tar.gz](https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Linux-x86_64.tar.gz)** directly. Manage the local server anytime with `solvarium start | stop | status | update | uninstall`.
+
+### Optional: Docker (For Server Self-Hosters)
+
+End users do **not** need Docker. For team servers or homelabs:
+
+```sh
+docker run -d --name solvarium -p 33033:33033 ghcr.io/yravg/solvarium:latest
+```
+
+---
+
+## User Guide
+
+Read the full step-by-step **[Solvarium User Guide](docs/user-guide/README.md)**:
+
+1. [Install & Start](docs/user-guide/01-install-and-start.md) — `/demo`, Windows 10/11, macOS, Linux, and optional Docker
+2. [First Project & Workspace Modes](docs/user-guide/02-first-project-and-modes.md) — Built-in clean-room demos, Simple Mode, Modern, and Classic P6
+3. [File Formats: `.slv`, P6, Spider & MS Project](docs/user-guide/03-formats-slv-p6-spider-msp.md) — Lossless interchange and conflict policy
+4. [Scheduling, Leveling, Baselines & Analysis](docs/user-guide/04-scheduling-leveling-analysis.md) — F9 CPM, SolvaLevel/SolvaOpt, Baselines, DCMA 14, Monte Carlo, TIA
+5. [Benchmarks, CLI & Automation](docs/user-guide/05-benchmarks-and-cli.md) — F212 live benchmarks and 156 `solv.*` CLI/MCP tools
+6. [FAQ & Privacy](docs/user-guide/06-faq.md) — Local-first storage, SmartScreen/Gatekeeper notes, licensing, and clean-room demos
+
+---
 
 ## Core Capabilities & Supported Formats
 
@@ -15,71 +154,10 @@ Solvarium combines a native **Rust + WebAssembly** scheduling engine (`engine-rs
 | **Spider Project** | `.sprj` binary layout parser/writer, Spider JSON & relational TSV import/export, resource-constrained scheduling (RSC), crews/skills/materials/cost centers |
 | **MS Project & Interchange** | MS Project XML/MPP import, Excel Gantt workbooks (`.xlsx` / `.xlsm`), Milestonium (`.yrm`), JSON, and CSV |
 | **Scheduling & Optimization** | CPM (FS/SS/FF/SF + lags + multi-calendar), Critical Path Drag, **SolvaLevel** (AIRL), **SolvaOpt** (metaheuristic RCPSP), and `1k`/`10k`/`35k` activity benchmarks (`F212`) |
-| **Risk, Health & Forensics** | Monte Carlo duration/cost simulation, DCMA 14-point schedule quality checks, forensic period diff & Time Impact Analysis (TIA), Earned Value Analysis (EVA) |
-| **Automation & Desktop** | 156 `solv.*` CLI/MCP bridge tools (`F173`), local-first Projects workspace, Rust server (`solvarium-server`), and Tauri 2 desktop shell (`solvarium-desktop`) |
+| **Risk, Health & Forensics** | Monte Carlo duration/cost simulation (`F66`), DCMA 14-point schedule quality checks (`F85`), forensic period diff & Time Impact Analysis (TIA), Earned Value Analysis (EVA) |
+| **Automation & Desktop** | 156 `solv.*` CLI/MCP bridge tools (`F173`), local-first Projects workspace, zero-Docker native Rust server (`solvarium-server`), and Tauri 2 desktop shell (`solvarium-desktop`) |
 
-## Architecture
-
-| Directory | Purpose |
-|---|---|
-| `engine-rs/` | Rust workspace (17 core crates + `solvarium-desktop`): `solvarium-core`, `solvarium-cpm`, `solvarium-p6-cpm`, `solvarium-xer`, `solvarium-sprj`, `solvarium-airl`, `solvarium-rcpsp`, `solvarium-opt`, `solvarium-fields`, `solvarium-fuse`, `solvarium-xlg`, `solvarium-field`, `solvarium-rule-priority`, `solvarium-wasm`, `solvarium-cli`, `solvarium-cli-pty`, `solvarium-server` |
-| `app/` | Vite + React 18 frontend, JavaScript engine reference & WASM bridge (`engineApi`), I/O parsers, analysis modules, and test suites (`app/scripts/`) |
-| `server/` | Server bridge, MCP/CLI handlers, and runtime helpers |
-| `deploy/` | Docker, Caddy, and VPS deployment templates (see [docs/ops/DEPLOY.md](docs/ops/DEPLOY.md)) |
-| `docs/` | Architecture, test map, requirements, design specifications, and release guides |
-
-## Quick Start
-
-### Prerequisites
-
-- **Node.js 24** (pinned in `.nvmrc`)
-- **Rust 1.99+** (pinned in `engine-rs/Cargo.toml`, required for Rust/WASM engine builds and tests)
-
-### Clone & Run Locally
-
-```bash
-git clone https://github.com/yravg/Solvarium.git
-cd Solvarium/app
-nvm use
-npm ci
-npm run dev      # http://localhost:33033
-```
-
-Windows users can also double-click `start.bat` (and `stop.bat` to stop the local server).
-
-### Build & Verify
-
-```bash
-# Production frontend build (outputs to app/dist/)
-cd app
-npm run build
-
-# Rules, typecheck, design tokens, and clean-room demo verification
-npm run test:rules
-npm run typecheck
-npm run test:design-tokens
-npm run test:clean-room-demos
-npm run test:demo-files
-
-# Fast parallel test runner (engine, agent, io, workspace, server, analysis)
-npm run test:fast
-npm run test:g:engine
-
-# Rust engine workspace tests & clippy
-cd ../engine-rs
-cargo test --release
-cargo clippy --release --all-targets -- -D warnings
-```
-
-### Reproducible Benchmarks
-
-```bash
-cd app
-npm run test:engine          # CPM, AIRL, and RCPSP engine verification
-npm run test:industry-demos  # 8 synthetic multi-period industry demo suites (160 schedules)
-```
-
-In the running app, open **Projects → Demos** to launch any built-in synthetic demo (such as **Riverside Depot — new build** or **Solvarium Bridge #5**) or open the **F212 Benchmark** view for live `1k` / `10k` / `35k` schedule benchmarks.
+---
 
 ## Demo Projects & Private Data Policy
 
@@ -98,15 +176,7 @@ export SCHEDMATE_LIBRARY_DIR=/path/to/Solvarium-project/projects
 
 When these environment variables are unset (for example in public CI or a fresh clone), optional private-corpus assertions skip cleanly while all public unit, engine, and clean-room demo suites run and pass.
 
-## Documentation
-
-- [CONTRIBUTING.md](CONTRIBUTING.md) — development setup, clean-room policy, and PR checklist
-- [SECURITY.md](SECURITY.md) — vulnerability reporting and data-privacy safeguards
-- [CHANGELOG.md](CHANGELOG.md) — release history and notable changes
-- [NOTICE-ai-capabilities.md](NOTICE-ai-capabilities.md) — AI assistant capabilities and boundaries
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — engine, agent, I/O, and store architecture
-- [docs/TESTS.md](docs/TESTS.md) — full test suite catalog and runner options
-- [docs/RELEASE.md](docs/RELEASE.md) — production build and release checklist
+---
 
 ## License
 
@@ -115,3 +185,60 @@ The Solvarium source code is licensed under the [Apache License 2.0](LICENSE). Y
 Some Solvarium-specific brand assets are deliberately excluded so that the project can be reused without implying official sponsorship or allowing the Solvarium identity to be copied as a separate product. The name, logos, application icons, mascot and marketing assets are covered by the separate [Solvarium Brand Assets License](LICENSE-BRAND.md).
 
 Third-party software, fonts, provider marks and reference material keep their own licences and notices. See [Third-party notices](THIRD-PARTY-NOTICES.md). Hosted-service and product-specific terms do not reduce the rights granted by the Apache License 2.0 to the source code in this repository.
+
+---
+
+## Build from Source (Developers)
+
+### Prerequisites
+
+- **Node.js 24** (pinned in `.nvmrc`)
+- **Rust 1.99+** (pinned in `engine-rs/Cargo.toml`) and `wasm-bindgen-cli` (`0.2.130`) for WASM builds
+
+### Clone & Run Locally
+
+```bash
+git clone https://github.com/yravg/Solvarium.git
+cd Solvarium/app
+nvm use
+npm ci
+npm run dev      # http://localhost:33033
+```
+
+### Build & Verify
+
+```bash
+# Build Rust WASM + production frontend (outputs to app/dist/)
+cd app
+node scripts/build-engine-wasm.mjs
+npm run build
+
+# Rules, typecheck, design tokens, and clean-room demo verification
+npm run test:rules
+npm run typecheck
+npm run test:design-tokens
+npm run test:clean-room-demos
+npm run test:demo-files
+
+# Fast parallel test runner & Rust workspace tests
+npm run test:fast
+cd ../engine-rs
+cargo test --release
+cargo clippy --release --all-targets -- -D warnings
+```
+
+### Reproducible Benchmarks & Developer Docs
+
+```bash
+cd app
+npm run test:engine          # CPM, AIRL, and RCPSP engine verification
+npm run test:industry-demos  # 8 synthetic multi-period industry demo suites (160 schedules)
+```
+
+- [CONTRIBUTING.md](CONTRIBUTING.md) — development setup, clean-room policy, and PR checklist
+- [SECURITY.md](SECURITY.md) — vulnerability reporting and data-privacy safeguards
+- [CHANGELOG.md](CHANGELOG.md) — release history and notable changes
+- [NOTICE-ai-capabilities.md](NOTICE-ai-capabilities.md) — AI assistant capabilities and boundaries
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — engine, agent, I/O, and store architecture
+- [docs/TESTS.md](docs/TESTS.md) — full test suite catalog and runner options
+- [docs/RELEASE.md](docs/RELEASE.md) — production build and release checklist
