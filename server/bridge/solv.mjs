@@ -56,7 +56,7 @@ function helpText(t) {
 }
 
 function resolveTool(bridge, argv) {
-  for (const n of [2, 1]) { // "schedule cpm" or "schedule.cpm" / "solv.schedule.cpm"
+  for (const n of [3, 2, 1]) { // "wbs ev set", "schedule cpm", or "solv.schedule.cpm"
     const name = argv.slice(0, n).join('.').replace(/^(solv\.)?/, 'solv.');
     if (bridge.tool(name)) return { name, rest: argv.slice(n) };
   }

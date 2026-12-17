@@ -15,6 +15,7 @@ import { createHttpServer, keyStore } from '../../server/bridge/http.mjs';
 import { main, parseFlags } from '../../server/bridge/solv.mjs';
 import { runGoldens, stable, GOLDEN } from '../../server/bridge/goldens.mjs';
 import { OFFSHORE_FACTORS, OFFSHORE_WEATHER, offshoreCampaign } from '../../server/bridge/offshore.mjs';
+import { decodeSlvContainer, SLV_DOMAIN_MODULES } from '../../server/bridge/slvEnvelope.mjs';
 import { readGanttWorkbook, listWorkbookSheets, addDays } from '../src/io/xlsxGantt.js';
 import * as E from '../src/engine/engine.js';
 
@@ -44,7 +45,7 @@ try {
     ok(committed && committed.bridgeVersion === now.bridgeVersion && committed.tools.length === now.tools.length && !drift.length, 'bridge.manifest.json matches the tools (on a change: bump since / bridgeVersion, then node server/bridge/solv.mjs manifest --write)' + (drift.length ? ' — drift: ' + drift.join(', ') : ''));
     ok(await code(() => call('solv.nope.tool', {})) === 'unknown_tool' && await code(() => call('solv.schedule.cpm', { project: 'x' })) === 'invalid_input' && await code(() => call('solv.schedule.cpm', { project: 'p-00000000' })) === 'not_found', 'errors: unknown_tool, invalid_input, not_found');
     const lines = readFileSync(log, 'utf8').trim().split('\n');
-    ok(lines.length >= 3 && lines.every(l => /^\d{4}-\d{2}-\d{2}T\S+Z solv\.[a-z]+\.[a-z]+ [0-9a-f]{12} (ok|invalid_input|forbidden|not_found|unknown_tool|unavailable|quota_exceeded)$/.test(l)), 'audit: one line per call, <iso> <tool> <sha12> <status>');
+    ok(lines.length >= 3 && lines.every(l => /^\d{4}-\d{2}-\d{2}T\S+Z solv\.[a-z]+(\.[a-z]+){1,2} [0-9a-f]{12} (ok|invalid_input|forbidden|not_found|unknown_tool|unavailable|quota_exceeded)$/.test(l)), 'audit: one line per call, <iso> <tool> <sha12> <status>');
   }
 
   console.log('— security —');
@@ -262,6 +263,124 @@ try {
     const out = join(dir, 'book.xlsx'), set = core.find(c => c.tool === 'solv.scenario.generate').result.set, [o4, w4] = io(), c4 = await main(['scenario', 'book', '--set', set, '--inline', '--out', out], w4);
     ok(c4 === 0 && listWorkbookSheets(readFileSync(out))[0].name === 'Options', 'CLI --out writes the workbook from an inline answer');
     void o3; void o4;
+  }
+
+  console.log('— Wave D: format-universal CRUD, .slv module preservation, atomic rollback & exports —');
+  {
+    const base = await call('solv.project.import', { dataset: 'construction' });
+    const rawRec = ws.load(base.id);
+    const parsedProj = JSON.parse(rawRec.project);
+    parsedProj.risk = { distributions: [{ act: 'A1', o: 2, ml: 4, p: 8 }] };
+    parsedProj.optimization = { bestSeed: 42, objective: 'makespan' };
+    parsedProj.forensics = { windows: [{ id: 'W1', delta: 3 }] };
+    parsedProj.generative = { templateId: 'epc-v1' };
+    parsedProj.quality_and_field = { dcmaTarget: 92 };
+    parsedProj.views = { activeLayout: 'p6-classic' };
+    parsedProj.extensions = { installed: ['ext.sample'] };
+    parsedProj.dictionaries = { sharedScope: true };
+    parsedProj.envelope = { source_format: 'xer', rawTables: ['%T\tCUSTOM_TBL'] };
+    parsedProj.ext = { ...(parsedProj.ext || {}), F209: { pin: true }, F210: { curve: 'BELL' }, dictionaries: { financialPeriods: [{ id: 'FP-1', name: 'Jan', locked: false }] } };
+    rawRec.project = JSON.stringify(parsedProj);
+    rawRec.envelope = parsedProj.envelope;
+    ws.save(base.id, rawRec);
+
+    const formats = ['slv', 'sprj', 'xer', 'p6xml', 'mspdi', 'json'];
+    let allFormatsOk = true;
+    for (const fmt of formats) {
+      const dry = await call('solv.changes.apply', {
+        project: base.id,
+        format: fmt,
+        dryRun: true,
+        recalculate: false,
+        note: 'dry-check-' + fmt,
+        operations: [{ op: 'activity.set', params: { activity: 'A1', notes: 'fmt-' + fmt }, meta: { fmt } }],
+      });
+      if (dry.format !== fmt || !dry.dryRun || dry.committed || dry.recalculated || !dry.envelopePreserved) allFormatsOk = false;
+    }
+    ok(allFormatsOk, 'solv.changes.apply dry-run & raw mode (--recalculate false) across all 6 formats (.slv/.sprj/.xer/p6xml/mspdi/json)');
+
+    const rollbackCode = await code(() => call('solv.changes.apply', {
+      project: base.id,
+      format: 'slv',
+      operations: [
+        { op: 'activity.set', params: { activity: 'A1', notes: 'should-rollback' }, meta: 'op0' },
+        { op: 'activity.set', params: { activity: 'NO_SUCH_ACT', notes: 'boom' }, meta: 'op1' },
+      ],
+    }));
+    const afterRollback = JSON.parse(ws.load(base.id).project);
+    ok(rollbackCode === 'not_found' && afterRollback.activities.find(x => x.id === 'A1').notes !== 'should-rollback', 'solv.changes.apply rolls back 100% atomically on mid-batch error');
+
+    const batch = await call('solv.changes.apply', {
+      project: base.id,
+      format: 'slv',
+      note: 'wave-d-full-crud',
+      operations: [
+        { op: 'relationship.add', params: { predecessor: 'A1', successor: 'A5', type: 'SS', lag: 2, comments: 'overlap' }, meta: 'rel' },
+        { op: 'relationship.set', params: { predecessor: 'A1', successor: 'A5', matchType: 'SS', lag: 3, comments: 'updated' }, meta: 'rel' },
+        { op: 'code.set', params: { scope: 'activity', targetId: 'A1', codeType: 'AREA', value: 'NORTH' }, meta: 'code' },
+        { op: 'notebook.set', params: { activity: 'A1', topic: 'Scope', text: 'Foundation prep' }, meta: 'nb' },
+        { op: 'udf.set', params: { scope: 'activity', targetId: 'A1', field: 'Contractor', value: 'GZS' }, meta: 'udf' },
+        { op: 'feedback.set', params: { activity: 'A1', text: 'Ready for pour', author: 'site' }, meta: 'fb' },
+        { op: 'account.add', params: { id: 'CA-01', name: 'Civil Direct' }, meta: 'acc' },
+        { op: 'expense.add', params: { id: 'EXP-1', activity: 'A1', name: 'Concrete Pump', accountId: 'CA-01', budgetCost: 15000 }, meta: 'exp' },
+        { op: 'risk.add', params: { id: 'RSK-1', name: 'Heavy rain', probability: 0.4, impactDays: 5 }, meta: 'rsk' },
+        { op: 'risk.assign', params: { id: 'RSK-1', activity: 'A1' }, meta: 'rsk' },
+        { op: 'document.add', params: { id: 'DOC-1', title: 'Pour Permit', version: 'R1' }, meta: 'doc' },
+        { op: 'document.link', params: { id: 'DOC-1', activity: 'A1' }, meta: 'doc' },
+        { op: 'wbs.add', params: { id: 'WBS-X', name: 'Wave D Scope' }, meta: 'wbs' },
+        { op: 'wbs.ev.set', params: { id: 'WBS-X', computeMethod: '50_50', etcMethod: 'pf_cpi' }, meta: 'wbs' },
+        { op: 'wbs.notebook.set', params: { id: 'WBS-X', topic: 'Notes', text: 'Tracked weekly' }, meta: 'wbs' },
+        { op: 'project.set', params: { currency: 'USD', mustFinishBy: '2025-06-30' }, meta: 'proj' },
+        { op: 'funding.add', params: { id: 'FND-1', name: 'Capex Pool', amount: 250000 }, meta: 'fnd' },
+        { op: 'issue.add', params: { id: 'ISS-1', title: 'Permit lead time', priority: 'high' }, meta: 'iss' },
+        { op: 'threshold.add', params: { id: 'THR-1', name: 'Makespan cap', metric: 'makespan', upperBound: 10 }, meta: 'thr' },
+        { op: 'calendar.add', params: { id: 'CAL-6D', name: '6-day shift', week: [1, 1, 1, 1, 1, 1, 0] }, meta: 'cal' },
+        { op: 'resource.add', params: { id: 'CRN', name: 'Crane Crew', cap: 2, costPerUnit: 500 }, meta: 'res' },
+        { op: 'rate.set', params: { resource: 'CRN', tier: 1, effectiveDate: '2024-07-15', pricePerUnit: 550 }, meta: 'rate' },
+        { op: 'steptemplate.add', params: { id: 'ST-1', name: 'QC Gate', steps: [{ name: 'Inspect', weight: 50 }, { name: 'Approve', weight: 50 }] }, meta: 'tpl' },
+        { op: 'steptemplate.apply', params: { templateId: 'ST-1', activities: ['A1', 'A2'] }, meta: 'tpl' },
+      ],
+    });
+    ok(batch.committed && batch.operationCount === 24 && batch.envelopePreserved && SLV_DOMAIN_MODULES.every(m => batch.slvModulesPreserved.includes(m)), 'atomic 24-op CRUD batch committed preserving all 9 .slv domain modules + SourceEnvelope');
+
+    const mon = await call('solv.threshold.monitor', { project: base.id, createIssues: true });
+    ok(mon.breachCount >= 1 && mon.breaches[0].thresholdId === 'THR-1', 'threshold.monitor flags real makespan breach');
+
+    const blAdd = await call('solv.baseline.add', { project: base.id, baselineId: 'BL-1', slot: 'project' });
+    const blCopy = await call('solv.baseline.copy', { project: base.id, sourceId: 'BL-1', targetId: 'BL-2' });
+    await call('solv.activity.set', { project: base.id, activity: 'A1', dur: 25 });
+    const blRev = await call('solv.baseline.revert', { project: base.id, baselineId: 'BL-1' });
+    const blRest = await call('solv.baseline.restore', { project: base.id, baselineId: 'BL-2' });
+    const blDel = await call('solv.baseline.delete', { project: base.id, baselineId: 'BL-1' });
+    ok(blAdd.baselineId === 'BL-1' && blCopy.baselineId === 'BL-2' && blRev.reverted >= 30 && blRest.detached && blDel.deleted === 'BL-1', 'full baseline lifecycle: add, copy, revert, restore, delete');
+
+    const costs = await call('solv.costs.recalculate', { project: base.id });
+    const topd = await call('solv.estimate.topdown', { project: base.id, totalUnits: 1000, resource: 'CRN' });
+    const paths = await call('solv.paths.compute', { project: base.id, mode: 'total_float', maxCount: 3 });
+    const look = await call('solv.lookahead.get', { project: base.id, days: 28 });
+    ok(costs.expenseBudget === 15000 && topd.count === 30 && paths.count >= 1 && look.count >= 1, 'analysis ops: costs.recalculate, estimate.topdown, paths.compute, lookahead.get');
+
+    const sc = await call('solv.export.scurve', { project: base.id, inline: true });
+    const eh = await call('solv.export.earnedhours', { project: base.id, inline: true });
+    const exX = await call('solv.export.xlsx', { project: base.id, inline: true });
+    const imX = await call('solv.import.xlsx', { base64: exX.base64, name: 'roundtrip.xlsx' });
+    const pdf = await call('solv.export.pdf', { project: base.id, inline: true });
+    const slv = await call('solv.export.slv', { project: base.id, inline: true });
+    const decodedSlv = decodeSlvContainer(E, Buffer.from(slv.base64, 'base64'));
+    const allModulesIntact = SLV_DOMAIN_MODULES.every(k => decodedSlv.project[k] !== undefined) && decodedSlv.project.ext.F209.pin === true && decodedSlv.project.ext.F210.curve === 'BELL' && decodedSlv.project.risk.distributions[0].act === 'A1';
+    ok(sc.bytes > 100 && eh.bytes > 100 && exX.bytes > 100 && imX.activities > 0, 'exports/imports: scurve, earnedhours, xlsx round-trip (' + imX.activities + ' activities)');
+    ok(Buffer.from(pdf.base64, 'base64').toString('utf8').startsWith('%PDF-1.4'), 'export.pdf produces valid %PDF-1.4 output');
+    ok(slv.manifest.format === 'SLV1' && slv.envelopePreserved && allModulesIntact, 'export.slv produces verified SLV1 ZIP preserving all 9 .slv modules + ext.F* + SourceEnvelope');
+
+    await call('solv.relationship.delete', { project: base.id, predecessor: 'A1', successor: 'A5', type: 'SS' });
+    await call('solv.risk.unassign', { project: base.id, id: 'RSK-1', activity: 'A1' });
+    await call('solv.risk.delete', { project: base.id, id: 'RSK-1' });
+    await call('solv.document.unlink', { project: base.id, id: 'DOC-1', activity: 'A1' });
+    await call('solv.document.delete', { project: base.id, id: 'DOC-1' });
+    await call('solv.period.delete', { project: base.id, id: 'FP-1' });
+    const safeDelBlock = await code(() => call('solv.account.delete', { project: base.id, id: 'CA-01' }));
+    await call('solv.account.delete', { project: base.id, id: 'CA-01', force: true });
+    ok(safeDelBlock === 'invalid_input', 'safe-delete guard blocks deleting referenced cost account unless force: true');
   }
 
   console.log('— contract with yraverageMilestone —');

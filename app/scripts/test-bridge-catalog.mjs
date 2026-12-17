@@ -5,8 +5,11 @@ import { join } from 'node:path';
 import { workspace, BridgeError, BRIDGE_VERSION } from '../../server/bridge/core.mjs';
 import { solvBridge } from '../../server/bridge/index.mjs';
 import { createMcpHandler } from '../../server/bridge/mcp.mjs';
-import { REGIONS, regionOf, catalogIndex, resetCatalogIndex } from '../../server/bridge/catalog.mjs';
+import { REGIONS, regionOf, catalogIndex, resetCatalogIndex, OPENXER_COVERAGE_DOMAINS } from '../../server/bridge/catalog.mjs';
 import { P6_CRUD_TOOL_NAMES } from '../../server/bridge/p6CrudTools.mjs';
+import { MULTI_FORMAT_SKILLS, multiFormatSkillPack, renderMultiFormatSkillsMarkdown } from '../src/views/skilllab/multiFormatSkills.js';
+import { PRESETS } from '../src/agent/presets.js';
+import { allSkills, healthReport, autoPick } from '../src/workspace/logic/skillGroups.js';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('PASS  ' + m); } else { fail++; console.log('FAIL  ' + m); } };
@@ -112,18 +115,44 @@ console.log('— MCP resources and prompt —');
   ok(ix.features.length === body.features && Object.keys(ix.byRegion).length === 9, 'in-memory index matches summary');
 }
 
-console.log('— P6 CRUD bridge coverage gate (PXO68) —');
+console.log('— OpenXER COVERAGE.md 100% App-to-CLI/MCP coverage gate (SLV-48) —');
 {
   const required = [...P6_CRUD_TOOL_NAMES, 'solv.changes.apply', 'solv.playbook.list', 'solv.playbook.get'];
   const allTools = b.list(L);
   const byName = new Map(allTools.map(t => [t.name, t]));
   const missing = required.filter(n => !byName.has(n));
-  ok(missing.length === 0, 'P6 CRUD bridge coverage 100% (' + required.length + '/' + required.length + ' tools registered)' + (missing.length ? ' missing: ' + missing.join(', ') : ''));
+  ok(missing.length === 0 && required.length >= 92, 'Universal CRUD bridge coverage 100% (' + required.length + '/' + required.length + ' tools registered)' + (missing.length ? ' missing: ' + missing.join(', ') : ''));
   const badSchemas = required.filter(n => {
     const t = byName.get(n);
     return !t || !t.inputSchema || t.inputSchema.type !== 'object' || t.inputSchema.additionalProperties !== false || !t.outputSchema || t.outputSchema.type !== 'object';
   });
-  ok(badSchemas.length === 0, 'all ' + required.length + ' P6 CRUD / changeset / playbook tools return valid inputSchema and outputSchema');
+  ok(badSchemas.length === 0, 'all ' + required.length + ' CRUD / changeset / playbook / export tools return valid inputSchema and outputSchema');
+  const domainNames = Object.keys(OPENXER_COVERAGE_DOMAINS);
+  const missingByDomain = [];
+  for (const d of domainNames) {
+    for (const toolName of OPENXER_COVERAGE_DOMAINS[d]) {
+      if (!byName.has(toolName)) missingByDomain.push(d + ':' + toolName);
+    }
+  }
+  ok(domainNames.length === 18 && missingByDomain.length === 0, 'all 18 OpenXER COVERAGE.md domains mapped 100% to registered solv.* tools');
+  const pbs = await call('solv.playbook.list', {});
+  ok(pbs.count >= 14 && pbs.playbooks.some(p => p.id === 'slv-roundtrip') && pbs.playbooks.some(p => p.id === 'enterprise-dictionaries') && pbs.playbooks.some(p => p.id === 'registers-thresholds'), 'playbooks include format-universal .slv, dictionaries, and thresholds recipes (' + pbs.count + ' total)');
+}
+
+console.log('— Clean-room multi-format F206 skills gate (SLV-47) —');
+{
+  const ownPack = multiFormatSkillPack();
+  const combined = allSkills(PRESETS, ownPack);
+  const h = healthReport(combined, { mode: 'auto', off: [], groups: [], used: ownPack.map(s => ({ id: s.id, at: new Date().toISOString() })) }, Date.now());
+  ok(MULTI_FORMAT_SKILLS.length === 5 && h.sameName.length === 0 && h.alike.length === 0 && h.broken.length === 0, 'all 5 clean-room multi-format F206 skills pass healthReport (0 same-name, 0 alike, 0 broken)');
+  const pickSlv = autoPick('round-trip slv sprj xer SourceEnvelope interchange', combined);
+  const pickBatch = autoPick('atomic solvarium-changes batch dry-run provenance rollback', combined);
+  ok(pickSlv.load.includes('slv-roundtrip-interchange') && pickBatch.load.includes('slv-atomic-batch-recipes'), 'F206 autoPick selects multi-format skills accurately');
+  const allBridgeNames = new Set(b.list(L).map(t => t.name));
+  const missingSkillTools = MULTI_FORMAT_SKILLS.flatMap(s => s.tools).filter(n => !allBridgeNames.has(n));
+  ok(missingSkillTools.length === 0, 'every solv.* tool referenced by F206 multi-format skills is registered in the bridge');
+  const md = renderMultiFormatSkillsMarkdown();
+  ok(md.includes('slv-roundtrip-interchange') && !/openxer/i.test(md), 'multi-format skills markdown is 100% clean-room');
 }
 
 console.log(pass + ' passed, ' + fail + ' failed');
