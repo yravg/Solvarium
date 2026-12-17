@@ -1,0 +1,134 @@
+{
+  "road": {
+    "activities": 65,
+    "makespan": 141,
+    "direct": 2548008,
+    "floatLinks": 0,
+    "eval": {
+      "n": 65,
+      "links": 115,
+      "linksPerAct": 1.7692307692307692,
+      "fsShare": 1,
+      "lagShare": 0,
+      "critShare": 0.3387096774193548,
+      "floatRatio": 0.04964539007092199,
+      "smooth": 0.09100817438692098,
+      "wbsDepth": 4,
+      "makespan": 141,
+      "openEnds": 0,
+      "highFloatCount": 0,
+      "negativeLags": 0,
+      "progressConsistent": true
+    }
+  },
+  "building": {
+    "activities": 100,
+    "makespan": 550,
+    "direct": 6984300,
+    "floatLinks": 9,
+    "eval": {
+      "n": 100,
+      "links": 187,
+      "linksPerAct": 1.87,
+      "fsShare": 1,
+      "lagShare": 0,
+      "critShare": 0.32978723404255317,
+      "floatRatio": 0.0036363636363636364,
+      "smooth": 0.024514725568942436,
+      "wbsDepth": 2,
+      "makespan": 550,
+      "openEnds": 0,
+      "highFloatCount": 0,
+      "negativeLags": 0,
+      "progressConsistent": true
+    }
+  },
+  "civil": {
+    "activities": 59,
+    "makespan": 300,
+    "direct": 7173674,
+    "floatLinks": 3,
+    "eval": {
+      "n": 59,
+      "links": 97,
+      "linksPerAct": 1.6440677966101696,
+      "fsShare": 1,
+      "lagShare": 0.030927835051546393,
+      "critShare": 0.5370370370370371,
+      "floatRatio": 0,
+      "smooth": 0.05988786952089704,
+      "wbsDepth": 2,
+      "makespan": 300,
+      "openEnds": 0,
+      "highFloatCount": 0,
+      "negativeLags": 0,
+      "progressConsistent": true
+    }
+  },
+  "offshore": {
+    "activities": 41,
+    "makespan": 223,
+    "direct": 13976288,
+    "floatLinks": 3,
+    "eval": {
+      "n": 41,
+      "links": 72,
+      "linksPerAct": 1.7560975609756098,
+      "fsShare": 1,
+      "lagShare": 0,
+      "critShare": 0.43243243243243246,
+      "floatRatio": 0.017937219730941704,
+      "smooth": 0.04483765676000687,
+      "wbsDepth": 2,
+      "makespan": 223,
+      "openEnds": 0,
+      "highFloatCount": 0,
+      "negativeLags": 0,
+      "progressConsistent": true
+    }
+  },
+  "solar": {
+    "activities": 44,
+    "makespan": 339,
+    "direct": 11177540,
+    "floatLinks": 5,
+    "eval": {
+      "n": 44,
+      "links": 79,
+      "linksPerAct": 1.7954545454545454,
+      "fsShare": 1,
+      "lagShare": 0,
+      "critShare": 0.5,
+      "floatRatio": 0.0014749262536873156,
+      "smooth": 0.03523489932885906,
+      "wbsDepth": 2,
+      "makespan": 339,
+      "openEnds": 0,
+      "highFloatCount": 0,
+      "negativeLags": 0,
+      "progressConsistent": true
+    }
+  },
+  "hospital": {
+    "activities": 82,
+    "makespan": 369,
+    "direct": 2564336,
+    "floatLinks": 5,
+    "eval": {
+      "n": 82,
+      "links": 153,
+      "linksPerAct": 1.8658536585365855,
+      "fsShare": 1,
+      "lagShare": 0,
+      "critShare": 0.32051282051282054,
+      "floatRatio": 0.02032520325203252,
+      "smooth": 0.042175616501498044,
+      "wbsDepth": 2,
+      "makespan": 369,
+      "openEnds": 0,
+      "highFloatCount": 0,
+      "negativeLags": 0,
+      "progressConsistent": true
+    }
+  }
+}
