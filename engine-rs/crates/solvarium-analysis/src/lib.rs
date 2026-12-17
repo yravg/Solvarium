@@ -1,0 +1,317 @@
+//! `solvarium-analysis`: Pure, allocation-conscious Rust schedule analysis and
+//! verification engines for Solvarium (Item #140, Wave 2A).
+//!
+//! Modules:
+//! - [`dcma`] — DCMA 14-point schedule health checks & composite metrics
+//! - [`risk`] — Deterministic seeded Monte Carlo schedule simulation & co-critical DAG driver ranking
+//! - [`eva`] — Earned Value Analysis (`PV`, `EV`, `AC`, `SV`, `CV`, `SPI`, `CPI`, `EAC`, `ETC`, `VAC`, `TCPI`, Earned Schedule)
+//! - [`forensics`] — Baseline vs current schedule diff (`MIP 3.3`) & Time Impact Analysis (`MIP 3.6 / 3.7`)
+//! - [`verify`] — Deterministic schedule & resource feasibility verifier + research benchmark KPI scorer
+
+pub mod cpm_fast;
+pub mod dcma;
+pub mod eva;
+pub mod forensics;
+pub mod model;
+pub mod risk;
+pub mod verify;
+
+pub use dcma::{DcmaResult, DcmaThresholds, run_dcma14};
+pub use eva::{EvaRequest, EvaResult, eva_compute, indicators};
+pub use forensics::{
+    DiffRequest, DiffResult, ForensicRevision, TiaEvent, TiaRequest, TiaResult, diff_revisions,
+    tia_run,
+};
+pub use model::{
+    ActivityStatus, AnalysisActivity, AnalysisCalendar, AnalysisConstraint, AnalysisLink,
+    AnalysisProject, AnalysisResource, LinkKind,
+};
+pub use risk::{
+    BLOCK, DistKind, DotnetRandom, DriverRow, RiskEvent, RiskRequest, RiskResult, UncertaintySpec,
+    acumen_p_value, block_seed, norm_inv, simulate_mc, trigen_to_tri,
+};
+pub use verify::{VerifyRequest, VerifyResult, VerifyWeights, verify_schedule};
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::{BTreeMap, HashMap};
+
+    fn sample_project() -> AnalysisProject {
+        let mut req1 = BTreeMap::new();
+        req1.insert("R1".to_owned(), 2.0);
+        let mut req2 = BTreeMap::new();
+        req2.insert("R1".to_owned(), 3.0);
+
+        AnalysisProject {
+            horizon: 120,
+            default_cal: "wd5".to_owned(),
+            data_date: 7,
+            start_date: Some("2024-07-15".to_owned()),
+            deadline_wd: Some(25),
+            day_cost: 500.0,
+            penalty_per_day: 1000.0,
+            calendars: vec![AnalysisCalendar {
+                id: "wd5".to_owned(),
+                name: "5d".to_owned(),
+                week: [1, 1, 1, 1, 1, 0, 0],
+                day0: 0,
+                horizon: 120,
+                hours_per_day: 8.0,
+                exceptions: vec![],
+                work_exceptions: vec![],
+            }],
+            resources: vec![AnalysisResource {
+                id: "R1".to_owned(),
+                name: "Crew A".to_owned(),
+                cap: 4.0,
+                rate: 100.0,
+            }],
+            activities: vec![
+                AnalysisActivity {
+                    id: "A1".to_owned(),
+                    name: "Mobilise".to_owned(),
+                    wbs: "Site".to_owned(),
+                    dur: 5,
+                    remain: None,
+                    cal: None,
+                    kind: None,
+                    status: ActivityStatus::Complete,
+                    preds: vec![],
+                    req: req1.clone(),
+                    cstr: None,
+                    cstr2: None,
+                    act_start: Some(0),
+                    act_finish: Some(5),
+                    bl_start: Some(0),
+                    bl_finish: Some(5),
+                    cost: 1000.0,
+                    act_cost: 1100.0,
+                    pct_complete: 100.0,
+                    start: None,
+                    finish: None,
+                },
+                AnalysisActivity {
+                    id: "A2".to_owned(),
+                    name: "Excavate".to_owned(),
+                    wbs: "Civil".to_owned(),
+                    dur: 10,
+                    remain: Some(6),
+                    cal: None,
+                    kind: None,
+                    status: ActivityStatus::Active,
+                    preds: vec![AnalysisLink {
+                        id: "A1".to_owned(),
+                        kind: LinkKind::FS,
+                        lag: 0,
+                    }],
+                    req: req2.clone(),
+                    cstr: None,
+                    cstr2: None,
+                    act_start: Some(5),
+                    act_finish: None,
+                    bl_start: Some(5),
+                    bl_finish: Some(19),
+                    cost: 3000.0,
+                    act_cost: 1200.0,
+                    pct_complete: 40.0,
+                    start: None,
+                    finish: None,
+                },
+                AnalysisActivity {
+                    id: "A3".to_owned(),
+                    name: "Pour concrete".to_owned(),
+                    wbs: "Civil".to_owned(),
+                    dur: 8,
+                    remain: None,
+                    cal: None,
+                    kind: None,
+                    status: ActivityStatus::NotStart,
+                    preds: vec![AnalysisLink {
+                        id: "A2".to_owned(),
+                        kind: LinkKind::FS,
+                        lag: 0,
+                    }],
+                    req: req1,
+                    cstr: None,
+                    cstr2: None,
+                    act_start: None,
+                    act_finish: None,
+                    bl_start: Some(19),
+                    bl_finish: Some(31),
+                    cost: 2000.0,
+                    act_cost: 0.0,
+                    pct_complete: 0.0,
+                    start: None,
+                    finish: None,
+                },
+            ],
+        }
+    }
+
+    #[test]
+    fn dcma14_runs_all_14_checks() {
+        let p = sample_project();
+        let res = run_dcma14(&p, None);
+        assert!(res.ok);
+        assert_eq!(res.rows.len(), 14);
+        assert_eq!(res.population, 2);
+        assert_eq!(res.link_population, 2);
+        assert_eq!(res.rows[0].key, "logic");
+        assert_eq!(res.rows[13].key, "bei");
+        let cpt = res.cpt.as_ref().expect("cpt");
+        assert!(cpt.pass);
+        assert_eq!(cpt.finish_shift, 10);
+    }
+
+    #[test]
+    fn risk_mc_is_deterministic_and_ranks_drivers() {
+        let p = sample_project();
+        let mut inputs = HashMap::new();
+        inputs.insert(
+            "A2".to_owned(),
+            UncertaintySpec {
+                o: 4.0,
+                ml: 6.0,
+                p: 12.0,
+                dist: DistKind::Tri,
+            },
+        );
+        inputs.insert(
+            "A3".to_owned(),
+            UncertaintySpec {
+                o: 6.0,
+                ml: 8.0,
+                p: 14.0,
+                dist: DistKind::Pert,
+            },
+        );
+        let req = RiskRequest {
+            project: p,
+            inputs,
+            events: vec![],
+            iterations: 500,
+            seed: 42,
+            top_drivers: 5,
+            include_samples: true,
+        };
+        let r1 = simulate_mc(&req);
+        let r2 = simulate_mc(&req);
+        assert!(r1.ok);
+        assert_eq!(r1.samples, r2.samples);
+        assert!(!r1.drivers.is_empty());
+        assert!(r1.finish.p80 >= r1.finish.p50);
+    }
+
+    #[test]
+    fn eva_computes_project_and_phases() {
+        let p = sample_project();
+        let res = eva_compute(&EvaRequest {
+            project: p,
+            baseline: None,
+            dd: Some(7),
+            pf: None,
+            scope: None,
+            material_actual_cost: 0.0,
+            include_curve: true,
+        });
+        assert!(res.ok);
+        let proj = res.project.as_ref().expect("project");
+        assert!((proj.bac - 6000.0).abs() < 1e-6);
+        assert!((proj.bcwp - 2200.0).abs() < 1e-6);
+        assert!((proj.acwp.unwrap() - 2300.0).abs() < 1e-6);
+        assert_eq!(res.phases.len(), 2);
+        assert_eq!(res.activities.len(), 3);
+    }
+
+    #[test]
+    fn forensics_diff_and_tia() {
+        let p1 = sample_project();
+        let mut p2 = p1.clone();
+        p2.activities[2].dur = 12;
+        let d = diff_revisions(&DiffRequest {
+            base: ForensicRevision {
+                label: "BL".to_owned(),
+                start_date: "2024-07-15".to_owned(),
+                project: p1.clone(),
+            },
+            compare: ForensicRevision {
+                label: "U1".to_owned(),
+                start_date: "2024-07-15".to_owned(),
+                project: p2,
+            },
+        });
+        assert!(d.ok);
+        assert_eq!(d.dur_shift_wd, 4);
+        assert_eq!(d.finish_shift_wd, Some(4));
+
+        let tia = tia_run(&TiaRequest {
+            revisions: vec![ForensicRevision {
+                label: "BL".to_owned(),
+                start_date: "2024-07-15".to_owned(),
+                project: p1,
+            }],
+            events: vec![TiaEvent {
+                id: "EV-01".to_owned(),
+                title: "Permit delay".to_owned(),
+                date: "2024-07-22".to_owned(),
+                tag: "employer".to_owned(),
+                fragnet: forensics::TiaFragnet {
+                    acts: vec![forensics::FragnetAct {
+                        id: "F1".to_owned(),
+                        name: "Wait permit".to_owned(),
+                        dur: 5,
+                        cal: None,
+                    }],
+                    links: vec![],
+                    ties: vec![
+                        forensics::FragnetLink {
+                            from: "A2".to_owned(),
+                            to: "F1".to_owned(),
+                            kind: LinkKind::FS,
+                            lag: 0,
+                        },
+                        forensics::FragnetLink {
+                            from: "F1".to_owned(),
+                            to: "A3".to_owned(),
+                            kind: LinkKind::FS,
+                            lag: 0,
+                        },
+                    ],
+                    snet: None,
+                },
+            }],
+            milestones: vec![],
+            mode: "sequential".to_owned(),
+            into: None,
+        });
+        assert!(tia.ok);
+        assert_eq!(tia.total_impact_wd, 5);
+    }
+
+    #[test]
+    fn verify_detects_feasible_and_infeasible_schedules() {
+        let p = sample_project();
+        let ok_res = verify_schedule(&VerifyRequest {
+            project: p.clone(),
+            starts: HashMap::new(),
+            finishes: HashMap::new(),
+            weights: VerifyWeights::default(),
+        });
+        assert!(ok_res.ok);
+        assert!(ok_res.feasible);
+        assert_eq!(ok_res.precedence_violation_count, 0);
+
+        let mut bad_starts = HashMap::new();
+        bad_starts.insert("A3".to_owned(), 0);
+        let bad_res = verify_schedule(&VerifyRequest {
+            project: p,
+            starts: bad_starts,
+            finishes: HashMap::new(),
+            weights: VerifyWeights::default(),
+        });
+        assert!(bad_res.ok);
+        assert!(!bad_res.feasible);
+        assert!(bad_res.precedence_violation_count > 0);
+    }
+}

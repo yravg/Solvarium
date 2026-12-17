@@ -1,0 +1,17 @@
+[package]
+name = "solvarium-analysis"
+description = "Schedule analysis and verification engines (DCMA 14-point, Monte Carlo risk & drivers, EVA, forensics diff/TIA, feasibility & KPI verifier)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "Apache-2.0"
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+solvarium-core = { path = "../solvarium-core" }
+solvarium-cpm = { path = "../solvarium-cpm" }

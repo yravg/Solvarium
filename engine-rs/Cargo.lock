@@ -1623,10 +1623,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "solvarium-analysis"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "solvarium-core",
+ "solvarium-cpm",
+]
+
+[[package]]
 name = "solvarium-cli"
 version = "0.1.0"
 dependencies = [
+ "serde",
  "serde_json",
+ "solvarium-analysis",
  "solvarium-core",
  "solvarium-cpm",
  "solvarium-fields",
@@ -1769,6 +1781,7 @@ dependencies = [
  "serde",
  "serde_json",
  "solvarium-airl",
+ "solvarium-analysis",
  "solvarium-core",
  "solvarium-cpm",
  "solvarium-field",

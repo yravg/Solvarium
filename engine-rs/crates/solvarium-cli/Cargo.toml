@@ -19,4 +19,6 @@ solvarium-core = { path = "../solvarium-core" }
 solvarium-cpm = { path = "../solvarium-cpm" }
 solvarium-opt = { path = "../solvarium-opt" }
 solvarium-fields = { path = "../solvarium-fields" }
+solvarium-analysis = { path = "../solvarium-analysis" }
+serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
