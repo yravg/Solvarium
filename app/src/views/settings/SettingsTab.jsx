@@ -1,49 +1,66 @@
-// Settings as a full page (chat-shell CH07-CH14, route #tab=settings; #tab=models opens it on AI Provider Accounts). Back to app, a search box
-// (Ctrl + F) over every row, the grouped nav with its badges and the update dot, the scope bar, one page at a time. Absorbs the Models tab:
-// its controls moved here with the same test ids and calls (providers.jsx, aiPages.jsx). Pattern after Orca's settings (MIT, @153d6d0),
-// written for Solvarium; see NOTICE-ai-capabilities.md.
+// Consolidated Settings page (14 -> 9 pages, AHR30-AHR34): 5 AI & Agents (F215) tabs + 4 Quality & Workspace pages.
+// Every legacy route (#tab=models, airl.aic.sec, old page ids) resolves cleanly via resolvePage().
 import React from 'react';
 import { addStrings, tr, useLocale } from '../../i18n/index.js';
 import strings from '../../i18n/ws/settings.json' with { type: 'json' };
 import { navHistory } from '../../workspace/quick/QuickAccess.jsx';
-import { NAV, PAGES, ROWS, AIC_SECTION_KEY, PAGE_KEY, SETTINGS_OPEN, startPage, searchSettings } from './model.js';
+import { NAV, ROWS, AIC_SECTION_KEY, PAGE_KEY, SETTINGS_OPEN, startPage, resolvePage, searchSettings } from './model.js';
 import { takePending } from './open.js';
 import { useUpdates } from './updates.js';
 import { Ic, Mk, PageHead } from './parts.jsx';
-import { AccountsPage } from './providers.jsx';
-import { useAiCap, ChatPage, AgentsPage, OrchPage, BenchPage, SolversListPage, ReadyPage, LabPage } from './aiPages.jsx';
+import { useAiCap, QualityPage, LabPage } from './aiPages.jsx';
 import { GeneralPage, OnboardPage, IntegPage, TeamPage, BillingPage } from './setupPages.jsx';
 import UpdatesPage from './UpdatesPage.jsx';
+import { F215Section } from '../../workspace/windows/F215Window.jsx';
+import { bestEffort } from '../../util/safe.js';
 import './settings.css';
 addStrings(strings);
 
-const LEGACY_NAV = { agents: 'models-tab-agents', accounts: 'models-tab-conn', orch: 'models-tab-orch', bench: 'models-tab-bench', solvers: 'models-tab-solvers' }; // the Models tab's nav ids, kept
-const WIDE = ['accounts', 'agents', 'orch'];
-const OWN_HEAD = ['lab', 'bench', 'solvers', 'ready']; // the Skill Lab and Quality pages (views/skilllab, views/quality) draw their own title and column
+const LEGACY_NAV = { models: 'models-tab-conn', quality: 'models-tab-bench' };
+const WIDE = ['models', 'capabilities', 'memory', 'permissions', 'developers', 'quality', 'team'];
 const take = (k, keep) => { try { const v = sessionStorage.getItem(k); if (!keep) sessionStorage.removeItem(k); return v; } catch { return null; } };
 const remember = (p) => { try { sessionStorage.setItem(PAGE_KEY, p); } catch (e) { bestEffort('blocked storage: Settings opens on General next time')(e); } };
-// Back to app: the last screen in the view history that is not Settings (Home when there is none)
 const backTab = () => { const l = navHistory.list(); for (let i = navHistory.index(); i >= 0; i--) { const e = l[i]; if (e && e.tab && e.tab !== 'settings' && e.tab !== 'models') return e.tab; } return 'home'; };
 
 export default function SettingsTab({ v, app }) {
   useLocale();
   const ms = v.ms, chat = v.agChat, api = app.wsApi();
-  const [pend] = React.useState(takePending); // the 'solv:settings-open' event that opened Settings, if any
-  const [page, setPageRaw] = React.useState(() => { const aic = take(AIC_SECTION_KEY), pg = take(PAGE_KEY, true); return pend ? startPage({ tab: 'settings', page: pend.page }) : startPage({ tab: app.state.tab, aicSection: aic, page: pg }); });
-  const [detail, setDetail] = React.useState(pend || {}); // what the opener asked for on that page (skillId, solver, focus)
+  const [pend] = React.useState(takePending);
+  const [page, setPageRaw] = React.useState(() => {
+    const aic = take(AIC_SECTION_KEY), pg = take(PAGE_KEY, true);
+    return pend ? startPage({ tab: 'settings', page: pend.page }) : startPage({ tab: app.state.tab, aicSection: aic, page: pg });
+  });
+  const [detail, setDetail] = React.useState(pend || {});
   const [q, setQ] = React.useState(''), [hl, setHl] = React.useState(null);
   const search = React.useRef(null), main = React.useRef(null), back = React.useRef(backTab());
   const local = ms.providers.some(p => p.storedIn === 'server'), aic = useAiCap(local);
   const upd = useUpdates();
-  const go = React.useCallback((p, row = null, d = {}) => { if (!PAGES.includes(p)) return; setPageRaw(p); remember(p); setHl(row); setDetail(d || {}); setQ(''); if (main.current) main.current.scrollTop = 0; }, []);
-  const onOpen = React.useCallback((p, d) => go(p, null, d), [go]); // the Skill Lab and Quality pages' cross links
-  React.useEffect(() => { const on = (e) => { const d = (e && e.detail) || {}; go(d.page, null, d); }; window.addEventListener(SETTINGS_OPEN, on); return () => window.removeEventListener(SETTINGS_OPEN, on); }, [go]);
-  React.useEffect(() => { // Ctrl + F (Cmd + F) focuses the search box while Settings is open; the box's data-pin-combo keeps Find from taking the key
+
+  const go = React.useCallback((raw, row = null, d = {}) => {
+    const p = resolvePage(raw);
+    if (!p) return;
+    const nextDetail = { ...(d || {}) };
+    if (raw === 'solvers') nextDetail.sub = 'solvers';
+    if (raw === 'bench') nextDetail.sub = 'bench';
+    if (raw === 'lab') nextDetail.showLab = true;
+    setPageRaw(p); remember(p); setHl(row); setDetail(nextDetail); setQ('');
+    if (main.current) main.current.scrollTop = 0;
+  }, []);
+  const onOpen = React.useCallback((p, d) => go(p, null, d), [go]);
+
+  React.useEffect(() => {
+    const on = (e) => { const d = (e && e.detail) || {}; go(d.page, null, d); };
+    window.addEventListener(SETTINGS_OPEN, on);
+    return () => window.removeEventListener(SETTINGS_OPEN, on);
+  }, [go]);
+
+  React.useEffect(() => {
     const onKey = (e) => { if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 'f' || e.key === 'F')) { e.preventDefault(); if (search.current) { search.current.focus(); search.current.select(); } } };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, []);
-  React.useEffect(() => { // a search pick scrolls its row into view and marks it
+
+  React.useEffect(() => {
     if (!hl) return undefined;
     const el = main.current && main.current.querySelector('[data-srow="' + hl + '"]');
     if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' });
@@ -51,17 +68,35 @@ export default function SettingsTab({ v, app }) {
     const t = setTimeout(() => setHl(null), 2600);
     return () => { clearTimeout(t); if (el) el.classList.remove('s-hl'); };
   }, [hl, page]);
+
   const res = searchSettings(q, ROWS, tr);
   const label = (p) => tr('ws.set.p_' + p);
   const props = { ms, chat, aic, local, app, api, go, onOpen, detail };
   const body = {
-    chat: <ChatPage {...props} />, agents: <AgentsPage {...props} />, lab: <LabPage {...props} />, orch: <OrchPage {...props} />,
-    bench: <BenchPage {...props} />, solvers: <SolversListPage {...props} />, ready: <ReadyPage {...props} />,
-    general: <GeneralPage {...props} />, onboard: <OnboardPage {...props} />, integ: <IntegPage {...props} />, team: <TeamPage {...props} />,
-    billing: <BillingPage {...props} />, updates: <UpdatesPage {...props} />,
+    models: <F215Section tab="models" {...props} />,
+    capabilities: detail && detail.showLab
+      ? <LabPage {...props} />
+      : <>
+          <F215Section tab="capabilities" {...props} />
+          <div style={{ marginTop: 12 }}><IntegPage {...props} /></div>
+        </>,
+    memory: <F215Section tab="memory" {...props} />,
+    permissions: <F215Section tab="permissions" {...props} />,
+    developers: <F215Section tab="developers" {...props} />,
+    quality: <QualityPage {...props} />,
+    general: <>
+      <GeneralPage {...props} />
+      <div style={{ marginTop: 16 }}><OnboardPage {...props} /></div>
+    </>,
+    team: <>
+      <TeamPage {...props} />
+      <div style={{ marginTop: 16 }}><BillingPage {...props} /></div>
+    </>,
+    updates: <UpdatesPage {...props} />,
   };
+
   return (
-    <div className="s-win" data-testid="settings-page">
+    <div className="s-win" data-testid="settings-page" data-feature="AHR33">
       <aside className="s-nav" aria-label={tr('ws.set.nav')}>
         <button type="button" className="s-back" data-testid="settings-back" onClick={() => app.setState({ tab: back.current, menu: null })}><Ic n="back" />{tr('ws.set.back')}</button>
         <div className={'s-srch' + (q ? ' on' : '')} data-pin-combo="Ctrl+F">
@@ -99,10 +134,7 @@ export default function SettingsTab({ v, app }) {
         <div className="s-scope" data-testid="settings-scope"><b>{tr('ws.set.scope')}</b><span className="s-scope-v">{tr('ws.set.personal')}</span><span>{res ? tr('ws.set.h_search') : tr('ws.set.h_' + page)}</span></div>
         <div className="s-scroll" id="s-main" ref={main}>
           {res ? <div className="s-col" key="search"><Results res={res} q={q} go={go} /></div>
-            : OWN_HEAD.includes(page) ? <div key={page} data-testid={'settings-p-' + page}>{body[page]}</div>
-            : page !== 'accounts' ? <div className={'s-col' + (WIDE.includes(page) ? ' wide' : '')} key={page}><PageHead title={label(page)} desc={tr('ws.set.d_' + page)} /><div data-testid={'settings-p-' + page}>{body[page]}</div></div> : null}
-          {/* AI Provider Accounts stays mounted, as on the Models tab: text typed in a provider form survives a page change or a search */}
-          <div className="s-col wide" hidden={page !== 'accounts' || !!res}><PageHead title={label('accounts')} desc={tr('ws.set.d_accounts')} /><div data-testid="settings-p-accounts"><AccountsPage {...props} /></div></div>
+            : <div className={'s-col' + (WIDE.includes(page) ? ' wide' : '')} key={page}><PageHead title={label(page)} desc={tr('ws.set.d_' + page)} /><div data-testid={'settings-p-' + page}>{body[page]}</div></div>}
         </div>
       </div>
     </div>
@@ -129,5 +161,3 @@ function Results({ res, q, go }) {
     </div>
   );
 }
-
-import { bestEffort } from '../../util/safe.js';
