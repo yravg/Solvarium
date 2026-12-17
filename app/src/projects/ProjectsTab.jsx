@@ -13,6 +13,7 @@ import { ProfileChoice } from '../views/SpiderBits.jsx';
 import { useViewOnly, viewOnlyTitle } from '../workspace/shell/ViewerBanner.jsx';
 import { G } from '../workspace/shell/glyphs.jsx';
 import { keyActivate } from '../util/keyActivate.js';
+import { isDemoSandbox } from './account.js';
 
 // Project folders (library.mjs): the categories, grouped by the origin of the import file. The shelf itself is FolderLibrary.jsx.
 export const LIB_CATS = [['p6', 'P6', '.xer'], ['excel', 'Excel', '.xlsx · .xlsm · .xlsb'], ['spider', 'Spider Project', '.json · .sprj'], ['psplib', 'PSPLIB', '.sm · PSPLIB .xer'], ['other', 'Other files', 'decks, mail, archives']];
@@ -25,6 +26,7 @@ export function useFolderLibrary() {
   const [served, setServed] = useState(null);
   const [scan, setScan] = useState(0);
   useEffect(() => {
+    if (isDemoSandbox()) { setServed(false); return; }
     let live = true;
     fetch('/api/library')
       .then(r => (r.ok ? r.json() : null))

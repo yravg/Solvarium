@@ -10,6 +10,9 @@ import { fileURLToPath } from 'node:url';
 
 const dir = fileURLToPath(new URL('./public/', import.meta.url));
 const ALLOW = []; // e.g. 'https://solvarium.example' for an absolute og:image
+// Navigation-only external links (<a href="...">) and CLI install commands inside <code> permitted in HTML; never allowed in src/url/@import/JS.
+const ALLOW_HREF = ['https://github.com/yravg/Solvarium'];
+const ALLOW_CODE = ['https://raw.githubusercontent.com/yravg/Solvarium/'];
 const TEXT = new Set(['.html', '.css', '.js', '.svg', '.json', '.xml', '.webmanifest']); // what a browser loads
 const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
 const files = walk(dir).filter((p) => TEXT.has(extname(p)) && !p.endsWith('_headers'));
@@ -26,7 +29,18 @@ for (const f of files) {
   const name = relative(dir, f);
   let s = readFileSync(f, 'utf8').replace(XMLNS, '');
   for (const a of ALLOW) s = s.split(a).join('');
-  const hits = EXTERNAL.flatMap((re) => s.match(re) || []);
+  let scan = s;
+  if (extname(f) === '.html') {
+    for (const a of ALLOW_HREF) {
+      const esc = a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      scan = scan.replace(new RegExp(`(<a\\b[^>]*\\bhref=")${esc}[^"]*"`, 'gi'), '$1"');
+    }
+    for (const a of ALLOW_CODE) {
+      const esc = a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      scan = scan.replace(new RegExp(`(<code>[^<]*)${esc}[^\\s<]+`, 'gi'), '$1');
+    }
+  }
+  const hits = EXTERNAL.flatMap((re) => scan.match(re) || []);
   if (hits.length) fails.push(`${name}: external reference ${[...new Set(hits)].slice(0, 5).join(' ')}`);
   if (extname(f) === '.html') {
     if (/<style[\s>]/i.test(s)) fails.push(`${name}: inline <style>`);

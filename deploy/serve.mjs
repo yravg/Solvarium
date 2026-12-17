@@ -86,6 +86,7 @@ export const IFC_WORKER_CSP = "default-src 'none'; script-src 'self' 'wasm-unsaf
 // OCR-01: the tesseract.js worker (app/public/ocr/worker.min.js, self-hosted by app/scripts/ocr-assets.mjs) compiles wasm; like the IFC
 // worker it gets its own policy, and its core and language data come from this origin only.
 export const OCR_WORKER_CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' data:";
+export const PUBLIC_SITE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'self'; frame-ancestors 'self'";
 /** The Content-Security-Policy header for a served path (pageCsp for any other HTML file, else null). */
 export function cspFor(urlPath, ext, pageCsp) {
   if (urlPath === '/x-frame.html') return FRAME_PAGE_CSP;
@@ -166,6 +167,14 @@ function middlewareOf(plugin) {
 export async function createApp(opts = {}) {
   const appDir = path.resolve(opts.appDir || process.env.SCHEDMATE_APP_DIR || path.join(HERE, '..', 'app'));
   const root = path.resolve(opts.dist || path.join(appDir, 'dist'));
+  const pickDir = (explicit, envKey, candidates) => {
+    const first = explicit || process.env[envKey];
+    if (first && existsSync(path.join(path.resolve(first), 'index.html'))) return path.resolve(first);
+    for (const c of candidates) if (existsSync(path.join(c, 'index.html'))) return c;
+    return null;
+  };
+  const siteDir = pickDir(opts.siteDir, 'SCHEDMATE_SITE_DIR', [path.join(root, '..', 'site'), path.join(HERE, '..', 'site', 'public')]);
+  const docsDir = pickDir(opts.docsDir, 'SCHEDMATE_DOCS_DIR', [path.join(root, '..', 'docs'), path.join(HERE, '..', 'site', 'docs-dist')]);
   const dataDir = opts.dataDir || process.env.SCHEDMATE_DATA_DIR || '';
   const libraryDir = opts.libraryDir ?? process.env.SCHEDMATE_LIBRARY_DIR ?? '';
   if (!existsSync(path.join(root, 'index.html'))) throw new Error('no build at ' + root + ' (run npm run build in app/)');
@@ -201,21 +210,20 @@ export async function createApp(opts = {}) {
     res.end(JSON.stringify(j));
   };
 
-  async function serveStatic(req, res, pathname) {
+  async function serveStatic(req, res, pathname, dir = root, { spaFallback = true, customCsp = csp } = {}) {
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
-    let file = safeJoin(root, pathname);
+    let file = safeJoin(dir, pathname);
     if (!file) { res.writeHead(400); return res.end('bad path'); }
     let st = await statFile(file);
     if (!st && pathname.endsWith('/')) { file = path.join(file, 'index.html'); st = await statFile(file); }
     let urlPath = pathname;
     if (!st) {
-      // The app is one page without a router; an extension-less miss is the page itself, a file-looking miss is a 404.
-      if (path.extname(pathname)) { res.writeHead(404, { 'Content-Type': 'text/plain', ...SECURITY_HEADERS }); return res.end('not found'); }
-      file = path.join(root, 'index.html'); st = await statFile(file); urlPath = '/index.html';
+      if (!spaFallback || path.extname(pathname)) { res.writeHead(404, { 'Content-Type': 'text/plain', ...SECURITY_HEADERS }); return res.end('not found'); }
+      file = path.join(dir, 'index.html'); st = await statFile(file); urlPath = '/index.html';
     }
     const ext = path.extname(file).toLowerCase();
     const type = MIME[ext] || 'application/octet-stream';
-    const headers = { 'Content-Type': type, 'Cache-Control': cacheControlFor(urlPath), ...SECURITY_HEADERS, ...(cspFor(urlPath, ext, csp) ? { 'Content-Security-Policy': cspFor(urlPath, ext, csp) } : {}) };
+    const headers = { 'Content-Type': type, 'Cache-Control': cacheControlFor(urlPath), ...SECURITY_HEADERS, ...(cspFor(urlPath, ext, customCsp) ? { 'Content-Security-Policy': cspFor(urlPath, ext, customCsp) } : {}) };
     let src = file, size = st.size, mtime = st.mtimeMs, enc = '', stream = false;
     if (COMPRESSIBLE.has(ext) && st.size > 256) {
       headers.Vary = 'Accept-Encoding';
@@ -271,6 +279,31 @@ export async function createApp(opts = {}) {
           return sendJson(res, 403, { error: 'Changing the model setup needs the admin token (SCHEDMATE_ADMIN_TOKEN), the password at the front door (AUTH_MODE=on) or an admin account (AUTH_MODE=accounts).' });
         }
         return Promise.resolve(modelApi(req, res, () => sendJson(res, 404, { error: 'not found' }))).catch(fail);
+      }
+      if (pathname === '/_landing' || pathname === '/_landing/') {
+        if (!siteDir) return sendJson(res, 404, { error: 'landing page not found' });
+        if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
+        return readFile(path.join(siteDir, 'index.html'), 'utf8').then((raw) => {
+          const html = raw
+            .replaceAll('href="assets/', 'href="/site/assets/')
+            .replaceAll('src="assets/', 'src="/site/assets/')
+            .replaceAll('content="assets/', 'content="/site/assets/')
+            .replaceAll('href="privacy.html"', 'href="/site/privacy.html"');
+          const buf = Buffer.from(html, 'utf8');
+          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'Content-Length': buf.length, 'Content-Security-Policy': PUBLIC_SITE_CSP, ...SECURITY_HEADERS });
+          res.end(req.method === 'HEAD' ? undefined : buf);
+        }).catch(fail);
+      }
+      if (pathname === '/site') { res.writeHead(301, { Location: '/site/' }); return res.end(); }
+      if (pathname.startsWith('/site/')) {
+        if (!siteDir) return sendJson(res, 404, { error: 'site directory not found' });
+        const sub = pathname.slice('/site'.length) || '/';
+        return serveStatic(req, res, sub === '/' ? '/index.html' : sub, siteDir, { spaFallback: false, customCsp: PUBLIC_SITE_CSP }).catch(fail);
+      }
+      if (pathname === '/docs' || pathname.startsWith('/docs/')) {
+        if (!docsDir) return sendJson(res, 404, { error: 'docs directory not found' });
+        const sub = pathname.slice('/docs'.length) || '/';
+        return serveStatic(req, res, sub === '/' ? '/index.html' : sub, docsDir, { spaFallback: false, customCsp: PUBLIC_SITE_CSP }).catch(fail);
       }
       serveStatic(req, res, pathname).catch(fail);
     } catch (e) { fail(e); }

@@ -546,3 +546,71 @@ html:not(.js) .engine-sticky { grid-template-columns: minmax(0, 760px); }
   .demo-label { white-space: normal; }
   .under .lbl { font-size: 0; padding: 0; } /* phones: no room for an 11 px label in the 52 px column; the chart keeps its own labels */
 }
+
+/* Header auth/demo actions & Hero download links */
+.station-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.hero-dl-row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; width: 100%; margin-top: 4px; font-size: 13px; color: var(--mut); }
+.hero-dl-row a { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.hero-dl-row a:hover { color: var(--teal-ink); }
+
+/* Product showcase gallery (clean-room WebP screenshots) */
+.showcase-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px; }
+.shot-card {
+  grid-column: span 6;
+  min-width: 0;
+  background: var(--tag);
+  border: 1px solid var(--tag-edge);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+}
+.shot-card.shot-wide { grid-column: span 12; }
+.shot-frame { background: #0f172a; padding: 10px; border-bottom: 1px solid var(--tag-edge); }
+.shot-frame img { display: block; width: 100%; height: auto; border-radius: 8px; }
+.shot-cap { padding: 16px 20px 20px; display: grid; gap: 6px; }
+.shot-cap .caps { font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--teal-ink); font-weight: 500; }
+.shot-cap h3 { margin: 0; font-family: var(--f-display); font-size: 1.15rem; color: var(--ink); }
+.shot-cap p { margin: 0; font-size: 14px; color: var(--ink-2); line-height: 1.5; }
+
+/* Zero-Docker Install section */
+.install-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.install-card {
+  min-width: 0;
+  background: var(--tag);
+  border: 1px solid var(--tag-edge);
+  border-radius: 14px;
+  padding: 22px 20px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.install-card.install-featured { border-color: var(--teal); box-shadow: 0 0 0 1px var(--teal), var(--shadow-sm); }
+.install-kicker { font-family: var(--f-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--teal-ink); font-weight: 500; }
+.install-card h3 { margin: 0; font-family: var(--f-display); font-size: 1.15rem; color: var(--ink); }
+.install-card p { margin: 0; font-size: 14px; color: var(--ink-2); line-height: 1.5; flex: 1; }
+.install-cmd {
+  margin: 0;
+  padding: 9px 11px;
+  background: var(--ink);
+  color: #e2e8f0;
+  border-radius: 8px;
+  font-family: var(--f-mono);
+  font-size: 11.5px;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.install-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.install-sub { font-size: 12.5px; color: var(--mut); }
+.install-sub a { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+
+@media (max-width: 1020px) {
+  .install-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .station-actions .btn-signin { display: none; }
+  .shot-card, .shot-card.shot-wide { grid-column: span 12; }
+  .install-grid { grid-template-columns: 1fr; }
+}

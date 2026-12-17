@@ -36,6 +36,9 @@ pub const IFC_WORKER_CSP: &str = "default-src 'none'; script-src 'self' 'wasm-un
 pub const OCR_WORKER_CSP: &str =
     "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' data:";
 
+/// Public landing page and static docs portal policy (no inline scripts/styles, zero third-party origins).
+pub const PUBLIC_SITE_CSP: &str = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'self'; frame-ancestors 'self'";
+
 fn is_valid_csp_hash(raw: &str) -> bool {
     let s = raw
         .strip_prefix('\'')
@@ -338,6 +341,127 @@ fn stat_file(p: &Path) -> Option<std::fs::Metadata> {
     std::fs::metadata(p).ok().filter(|m| m.is_file())
 }
 
+/// Serves the public landing page HTML at `/_landing` (for Caddy root rewrite) with `/site/` asset prefixes.
+pub fn serve_landing_html(
+    site_dir: &Path,
+    method: &Method,
+    req_headers: &HeaderMap,
+) -> Response<Body> {
+    if method != Method::GET && method != Method::HEAD {
+        let mut res = Response::new(Body::empty());
+        *res.status_mut() = StatusCode::METHOD_NOT_ALLOWED;
+        res.headers_mut().insert(
+            HeaderName::from_static("allow"),
+            HeaderValue::from_static("GET, HEAD"),
+        );
+        return res;
+    }
+    let file = site_dir.join("index.html");
+    let Ok(raw) = std::fs::read_to_string(&file) else {
+        return plain_response(StatusCode::NOT_FOUND, "not found", true);
+    };
+    let rewritten = raw
+        .replace("href=\"assets/", "href=\"/site/assets/")
+        .replace("src=\"assets/", "src=\"/site/assets/")
+        .replace("content=\"assets/", "content=\"/site/assets/")
+        .replace("href=\"privacy.html\"", "href=\"/site/privacy.html\"");
+    let raw_bytes = rewritten.into_bytes();
+    let accept_raw = req_headers
+        .get("accept-encoding")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
+    let accept = accepted_encodings(accept_raw);
+    let use_gzip = accept.iter().any(|a| a == "gzip");
+    let payload = if use_gzip {
+        let mut gz = GzEncoder::new(Vec::new(), Compression::new(5));
+        if gz.write_all(&raw_bytes).is_err() {
+            return plain_response(StatusCode::INTERNAL_SERVER_ERROR, "server error", true);
+        }
+        match gz.finish() {
+            Ok(v) => v,
+            Err(_) => {
+                return plain_response(StatusCode::INTERNAL_SERVER_ERROR, "server error", true);
+            }
+        }
+    } else {
+        raw_bytes
+    };
+    let len = payload.len();
+    let mut res = if method == Method::HEAD {
+        Response::new(Body::empty())
+    } else {
+        Response::new(Body::from(payload))
+    };
+    *res.status_mut() = StatusCode::OK;
+    let h = res.headers_mut();
+    h.insert(
+        HeaderName::from_static("content-type"),
+        HeaderValue::from_static("text/html; charset=utf-8"),
+    );
+    h.insert(
+        HeaderName::from_static("cache-control"),
+        HeaderValue::from_static("no-cache"),
+    );
+    apply_security_headers(h);
+    h.insert(
+        HeaderName::from_static("content-security-policy"),
+        HeaderValue::from_static(PUBLIC_SITE_CSP),
+    );
+    h.insert(
+        HeaderName::from_static("vary"),
+        HeaderValue::from_static("Accept-Encoding"),
+    );
+    if use_gzip {
+        h.insert(
+            HeaderName::from_static("content-encoding"),
+            HeaderValue::from_static("gzip"),
+        );
+    }
+    if let Ok(v) = HeaderValue::from_str(&len.to_string()) {
+        h.insert(HeaderName::from_static("content-length"), v);
+    }
+    res
+}
+
+/// Serves a static file from a sub-mounted directory (`/site/*`, `/docs/*`) without SPA fallback.
+pub fn serve_mounted_dir(
+    root: &Path,
+    method: &Method,
+    sub_path: &str,
+    req_headers: &HeaderMap,
+) -> Response<Body> {
+    if method != Method::GET && method != Method::HEAD {
+        let mut res = Response::new(Body::empty());
+        *res.status_mut() = StatusCode::METHOD_NOT_ALLOWED;
+        res.headers_mut().insert(
+            HeaderName::from_static("allow"),
+            HeaderValue::from_static("GET, HEAD"),
+        );
+        return res;
+    }
+    let rel = if sub_path.is_empty() || sub_path == "/" {
+        "/index.html"
+    } else {
+        sub_path
+    };
+    let Some(mut file) = safe_join(root, rel) else {
+        return plain_response(StatusCode::BAD_REQUEST, "bad path", false);
+    };
+    let mut st = stat_file(&file);
+    if st.is_none() && rel.ends_with('/') {
+        file = file.join("index.html");
+        st = stat_file(&file);
+    }
+    if st.is_none() && file.is_dir() {
+        file = file.join("index.html");
+        st = stat_file(&file);
+    }
+    if st.is_none() {
+        return plain_response(StatusCode::NOT_FOUND, "not found", true);
+    }
+    serve_static(root, method, rel, req_headers, PUBLIC_SITE_CSP)
+}
+
 /// Serves a static file from `root` matching `deploy/serve.mjs#serveStatic`.
 pub fn serve_static(
     root: &Path,
@@ -575,5 +699,33 @@ mod tests {
         assert!(encs.contains(&"gzip".to_string()));
         assert!(!encs.contains(&"br".to_string()));
         assert!(encs.contains(&"deflate".to_string()));
+    }
+
+    #[test]
+    fn landing_html_rewrites_site_assets_and_sets_strict_csp() {
+        let tmp = std::env::temp_dir().join(format!("solv-landing-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        std::fs::create_dir_all(tmp.join("assets")).unwrap();
+        std::fs::write(
+            tmp.join("index.html"),
+            r#"<link rel="stylesheet" href="assets/site.css"><img src="assets/og.png"><a href="privacy.html">P</a>"#,
+        )
+        .unwrap();
+        std::fs::write(tmp.join("assets").join("site.css"), "body{}").unwrap();
+
+        let headers = HeaderMap::new();
+        let res = serve_landing_html(&tmp, &Method::GET, &headers);
+        assert_eq!(res.status(), StatusCode::OK);
+        assert_eq!(
+            res.headers()
+                .get("content-security-policy")
+                .and_then(|v| v.to_str().ok()),
+            Some(PUBLIC_SITE_CSP)
+        );
+        let miss = serve_mounted_dir(&tmp, &Method::GET, "/nope.html", &headers);
+        assert_eq!(miss.status(), StatusCode::NOT_FOUND);
+        let css = serve_mounted_dir(&tmp, &Method::GET, "/assets/site.css", &headers);
+        assert_eq!(css.status(), StatusCode::OK);
+        let _ = std::fs::remove_dir_all(&tmp);
     }
 }
