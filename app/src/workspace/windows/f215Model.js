@@ -72,20 +72,86 @@ export function filterRunnableSpecialists(agents) {
     }));
 }
 
+export const PERMISSION_ACTION_MAP = {
+  read: 'read_schedule',
+  cpm: 'query_cpm',
+  mutate: 'apply_schedule_edit',
+  export: 'export_file',
+  delete: 'delete_activity',
+};
+
+export function permissionsFromServer(d) {
+  if (!d || typeof d !== 'object') return { ...DEFAULT_PERMISSIONS, rules: { ...DEFAULT_PERMISSIONS.rules } };
+  if (d.rules && typeof d.rules === 'object') {
+    return { defaultMode: d.defaultMode || 'ask', sandboxPolicy: d.sandboxPolicy || 'strict', rules: { ...DEFAULT_PERMISSIONS.rules, ...d.rules } };
+  }
+  const allowSet = new Set(Array.isArray(d.allow) ? d.allow : []);
+  const askSet = new Set(Array.isArray(d.ask) ? d.ask : []);
+  const denySet = new Set(Array.isArray(d.deny) ? d.deny : []);
+  const rules = { ...DEFAULT_PERMISSIONS.rules };
+  for (const [uiKey, actionName] of Object.entries(PERMISSION_ACTION_MAP)) {
+    if (denySet.has(actionName)) rules[uiKey] = 'deny';
+    else if (allowSet.has(actionName)) rules[uiKey] = 'allow';
+    else if (askSet.has(actionName)) rules[uiKey] = 'ask';
+  }
+  return {
+    defaultMode: d.defaultMode || 'ask',
+    sandboxPolicy: d.sandboxPolicy || 'strict',
+    rules,
+    rawAllow: [...allowSet],
+    rawAsk: [...askSet],
+    rawDeny: [...denySet],
+  };
+}
+
+export function permissionsToServer(perms) {
+  const mappedNames = new Set(Object.values(PERMISSION_ACTION_MAP));
+  const keepExtra = (arr) => (Array.isArray(arr) ? arr.filter((x) => !mappedNames.has(x)) : []);
+  const allow = keepExtra(perms && perms.rawAllow);
+  const ask = keepExtra(perms && perms.rawAsk);
+  const deny = keepExtra(perms && perms.rawDeny);
+  const rules = (perms && perms.rules) || DEFAULT_PERMISSIONS.rules;
+  for (const [uiKey, actionName] of Object.entries(PERMISSION_ACTION_MAP)) {
+    const pol = rules[uiKey] || 'ask';
+    if (pol === 'allow') allow.push(actionName);
+    else if (pol === 'deny') deny.push(actionName);
+    else ask.push(actionName);
+  }
+  return {
+    defaultMode: (perms && perms.defaultMode) || 'ask',
+    sandboxPolicy: (perms && perms.sandboxPolicy) || 'strict',
+    allow: [...new Set(allow)],
+    ask: [...new Set(ask)],
+    deny: [...new Set(deny)],
+  };
+}
+
+export function isDoctorPass(row) {
+  return String((row && (row.result ?? row.res)) || '').toLowerCase() === 'pass';
+}
+
 export function normalizeProviders(raw) {
   const byId = new Map(DEFAULT_HUB_PROVIDERS.map(p => [p.id, { ...p }]));
-  for (const p of raw || []) {
+  const list = Array.isArray(raw)
+    ? raw
+    : raw && typeof raw === 'object'
+      ? Object.entries(raw).map(([id, v]) => (v && typeof v === 'object' ? { id, ...v } : null)).filter(Boolean)
+      : [];
+  for (const p of list) {
     if (!p || !p.id) continue;
     const base = byId.get(p.id) || {
       id: p.id, name: p.name || p.id, kind: p.kind || 'custom', subtitle: p.subtitle || p.baseUrl || '',
       baseUrl: p.baseUrl || '', status: 'not_connected', keySet: false, keyHint: '', model: '', models: [], needsKey: true,
     };
+    const model = p.model || p.activeModel || base.model;
     const status = p.status || (p.ready || p.connected ? 'connected' : p.keySet ? 'not_tested' : base.status);
+    const mergedModels = [...new Set([model, ...(Array.isArray(p.models) ? p.models : []), ...(base.models || [])].filter(Boolean))];
     byId.set(p.id, {
       ...base,
       ...p,
+      model,
       status,
-      models: [...new Set([p.model || base.model, ...(p.models || base.models || [])].filter(Boolean))],
+      models: mergedModels,
     });
   }
   return [...byId.values()];

@@ -148,12 +148,12 @@ ok(rt && rt.agent.id === 'spider-project-bot' && rt.question === 'why does RSC_a
 ok(R.routeMention('double #A12') === null, 'no @ handle: not routed');
 const sys = R.buildAgentSystem(rosterById('spider-project-bot'), PACKS['spider-project-bot'], 'Project: Demo - 3 activities');
 ok(sys.includes('SolvaSpider'), 'system prompt contains the pack');
-ok(sys.includes('Project: Demo') && sys.includes('Spider Project Specialist') && /never edit the schedule/i.test(sys), 'system prompt: persona, project summary, no direct edits');
+ok(sys.includes('Project: Demo') && sys.includes('SPRJ Resource Schedule Specialist') && /never edit the schedule/i.test(sys), 'system prompt: persona, project summary, no direct edits');
 let seen = null;
 const stub = async (system, messages) => { seen = { system, messages }; return 'Use SolvaSpider parity rules.\nPROPOSE: Add 30% to the duration of #A12'; };
 const a1 = await R.answerAsAgent(R.routeMention('@spider-project-bot how are volume lags mapped?'), { chat: stub, pack: PACKS['spider-project-bot'], summaryText: 'Project: Demo', history: [], lang: 'en' });
 ok(seen && seen.system.includes(PACKS['spider-project-bot'].slice(0, 200)) && seen.messages[seen.messages.length - 1].content === 'how are volume lags mapped?', 'stub model got the pack in the system prompt and the question without the pill');
-ok(a1.label === 'Spider Project Specialist · memory: knowledge pack v1 · 2026-10-05' && a1.mode === 'agent:spider-project-bot:llm', 'reply labelled with agent name and memory: knowledge pack version', a1.label);
+ok(a1.label === 'SPRJ Resource Schedule Specialist · memory: knowledge pack v1 · 2026-10-05' && a1.mode === 'agent:spider-project-bot:llm', 'reply labelled with agent name and memory: knowledge pack version', a1.label);
 ok(a1.propose === 'Add 30% to the duration of #A12' && !/PROPOSE/.test(a1.text), 'PROPOSE line split out for rule-engine validation, not shown raw');
 const a3 = await R.answerAsAgent(R.routeMention('@spider-project-bot why does RSC_advance-6 not match?'), { chat: null, pack: PACKS['spider-project-bot'] });
 ok(a3.hit.includes('Parity rules (SolvaSpider)') && /Optimization Plus/.test(a3.text), 'spider pack fallback finds the parity section', JSON.stringify(a3.hit));

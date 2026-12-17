@@ -68,7 +68,7 @@ function AgentRow({ a, onMention }) {
   );
 }
 
-export function AgentsPage({ ms }) {
+function AgentsPage({ ms }) {
   const agents = filterRunnableSpecialists(ms && ms.agents);
   return (
     <div data-testid="aic-agents">
@@ -101,5 +101,14 @@ export function QualityPage({ api, onOpen, detail }) {
         ? <div className="s-own" data-srow="so_list"><SolversPage api={api} solver={(detail && detail.solver) || null} /></div>
         : <div className="s-own" data-srow="be_run"><BenchmarkPage api={api} onOpen={onOpen} /></div>}
     </div>
+  );
+}
+
+export function ReadinessBadge({ r }) {
+  return (
+    <span className={'s-pill ' + (r.ok ? 'ok' : 'bad')}>
+      <span aria-hidden="true">{r.ok ? '✓' : '!'}</span>
+      <span className="sr-only">{tr(r.ok ? 'ws.a11y.check_ok' : 'ws.a11y.check_bad')}</span>
+    </span>
   );
 }

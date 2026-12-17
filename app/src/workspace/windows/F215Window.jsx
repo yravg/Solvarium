@@ -15,6 +15,9 @@ import {
   PERMISSION_ROWS,
   filterRunnableSpecialists,
   normalizeProviders,
+  permissionsFromServer,
+  permissionsToServer,
+  isDoctorPass,
   providerTone,
   reorderFallback,
   toggleFallbackProvider,
@@ -37,6 +40,7 @@ function useHubState(ms) {
     demoMode: false,
   }));
   const [perms, setPerms] = React.useState(DEFAULT_PERMISSIONS);
+  const [memory, setMemory] = React.useState({ enabled: true, retentionDays: 90, chunkCount: 0, lastRebuiltAt: '' });
   const [extAgents, setExtAgents] = React.useState(DEFAULT_EXTERNAL_AGENTS);
   const [busy, setBusy] = React.useState({});
   const [notice, setNotice] = React.useState(null);
@@ -46,13 +50,17 @@ function useHubState(ms) {
     let alive = true;
     fetchJsonSafe('/api/ai/setup').then((d) => {
       if (!alive || !d) return;
+      const hasProviders = Array.isArray(d.providers) ? d.providers.length > 0 : (d.providers && typeof d.providers === 'object' && Object.keys(d.providers).length > 0);
+      const fb = Array.isArray(d.fallbackOrder) && d.fallbackOrder.length
+        ? d.fallbackOrder
+        : (d.orchestration && Array.isArray(d.orchestration.fallback) && d.orchestration.fallback.length ? d.orchestration.fallback : null);
       setSetup((prev) => ({
         ...prev,
         defaultModel: d.defaultModel || prev.defaultModel,
         fastModel: d.fastModel || prev.fastModel,
         offlineFallback: d.offlineFallback !== false,
-        providers: normalizeProviders(d.providers && d.providers.length ? d.providers : prev.providers),
-        fallbackOrder: Array.isArray(d.fallbackOrder) && d.fallbackOrder.length ? d.fallbackOrder : prev.fallbackOrder,
+        providers: hasProviders ? normalizeProviders(d.providers) : prev.providers,
+        fallbackOrder: fb || prev.fallbackOrder,
         demoMode: false,
       }));
     }).catch(() => {
@@ -60,7 +68,17 @@ function useHubState(ms) {
     });
     fetchJsonSafe('/api/ai/permissions').then((d) => {
       if (!alive || !d) return;
-      setPerms({ defaultMode: d.defaultMode || 'ask', rules: { ...DEFAULT_PERMISSIONS.rules, ...(d.rules || {}) } });
+      setPerms(permissionsFromServer(d));
+    }).catch(() => {});
+    fetchJsonSafe('/api/ai/memory').then((d) => {
+      if (!alive || !d) return;
+      setMemory((prev) => ({
+        ...prev,
+        enabled: d.enabled !== false,
+        retentionDays: Number(d.retentionDays) || prev.retentionDays,
+        chunkCount: Number(d.chunkCount) || 0,
+        lastRebuiltAt: d.lastRebuiltAt || '',
+      }));
     }).catch(() => {});
     fetchJsonSafe('/api/mcp/clients').then((d) => {
       if (!alive || !d || !Array.isArray(d.clients)) return;
@@ -70,11 +88,26 @@ function useHubState(ms) {
   }, []);
 
   const persistSetup = React.useCallback(async (patch) => {
-    setSetup((prev) => {
-      const next = { ...prev, ...patch };
-      fetchJsonSafe('/api/ai/setup', { method: 'PUT', body: JSON.stringify(patch) }).catch(() => {});
-      return next;
-    });
+    setSetup((prev) => ({ ...prev, ...patch }));
+    const wire = { ...patch };
+    if (Array.isArray(patch.fallbackOrder)) {
+      wire.orchestration = { fallback: patch.fallbackOrder };
+    }
+    if (typeof patch.defaultModel === 'string' && patch.defaultModel.includes(':')) {
+      const [pid, mdl] = patch.defaultModel.split(':');
+      if (pid && pid !== 'rules') wire.providerId = pid;
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('solv:ai-setup-changed', { detail: { providerId: pid, model: mdl } }));
+      }
+    }
+    try {
+      const d = await fetchJsonSafe('/api/ai/setup', { method: 'PUT', body: JSON.stringify(wire) });
+      if (d && d.providers) {
+        setSetup((prev) => ({ ...prev, providers: normalizeProviders(d.providers), demoMode: false }));
+      }
+    } catch {
+      // Offline/demo fallback keeps local state.
+    }
   }, []);
 
   const discoverLocal = React.useCallback(async () => {
@@ -82,10 +115,10 @@ function useHubState(ms) {
     setNotice(null);
     try {
       const res = await fetchJsonSafe('/api/ai/providers/discover-local', { method: 'POST', body: '{}' });
-      const found = Array.isArray(res.providers) ? res.providers : [];
+      const found = Array.isArray(res.discovered) ? res.discovered : (Array.isArray(res.providers) ? res.providers : []);
       const count = found.reduce((acc, p) => acc + ((p.models && p.models.length) || 0), 0);
       setSetup((prev) => ({ ...prev, providers: normalizeProviders([...prev.providers, ...found]), demoMode: false }));
-      setNotice({ tone: 'ok', text: tr('ws.f215.discover_done', { n: count, s: found.length || 1 }) });
+      setNotice({ tone: 'ok', text: tr('ws.f215.discover_done', { n: count, s: found.length }) });
     } catch {
       setSetup((prev) => ({
         ...prev,
@@ -124,18 +157,27 @@ function useHubState(ms) {
   }, []);
 
   const saveProvider = React.useCallback(async (id, patch) => {
+    const wire = { id, baseUrl: patch.baseUrl, model: patch.model };
+    if (patch.apiKey && String(patch.apiKey).trim()) wire.apiKey = String(patch.apiKey).trim();
     setSetup((prev) => ({
       ...prev,
       providers: prev.providers.map((p) => (p.id === id ? {
         ...p,
         baseUrl: patch.baseUrl ?? p.baseUrl,
         model: patch.model ?? p.model,
-        keySet: patch.apiKey ? true : p.keySet,
-        keyHint: patch.apiKey ? (patch.apiKey.slice(0, 4) + '…' + patch.apiKey.slice(-4)) : p.keyHint,
-        status: patch.apiKey || !p.needsKey ? 'connected' : p.status,
+        keySet: wire.apiKey ? true : p.keySet,
+        keyHint: wire.apiKey ? (wire.apiKey.slice(0, 4) + '…' + wire.apiKey.slice(-4)) : p.keyHint,
+        status: wire.apiKey || !p.needsKey ? 'connected' : p.status,
       } : p)),
     }));
-    await fetchJsonSafe('/api/ai/setup', { method: 'PUT', body: JSON.stringify({ provider: { id, ...patch } }) }).catch(() => {});
+    try {
+      const d = await fetchJsonSafe('/api/ai/setup', { method: 'PUT', body: JSON.stringify({ provider: wire }) });
+      if (d && d.providers) {
+        setSetup((prev) => ({ ...prev, providers: normalizeProviders(d.providers), demoMode: false }));
+      }
+    } catch {
+      // Offline/demo fallback keeps local state.
+    }
     setNotice({ tone: 'ok', text: tr('ws.f215.saved_toast') });
   }, []);
 
@@ -144,12 +186,61 @@ function useHubState(ms) {
       ...prev,
       providers: prev.providers.map((p) => (p.id === id ? { ...p, keySet: false, keyHint: '', status: 'not_connected' } : p)),
     }));
-    await fetchJsonSafe('/api/ai/providers/' + encodeURIComponent(id) + '/disconnect', { method: 'POST', body: '{}' }).catch(() => {});
+    try {
+      const d = await fetchJsonSafe('/api/ai/providers/' + encodeURIComponent(id) + '/disconnect', { method: 'POST', body: '{}' });
+      if (d && d.cfg && d.cfg.providers) {
+        setSetup((prev) => ({ ...prev, providers: normalizeProviders(d.cfg.providers), demoMode: false }));
+      }
+    } catch {
+      // Offline/demo fallback keeps local state.
+    }
   }, []);
 
   const savePerms = React.useCallback(async (next) => {
     setPerms(next);
-    await fetchJsonSafe('/api/ai/permissions', { method: 'PUT', body: JSON.stringify(next) }).catch(() => {});
+    try {
+      const saved = await fetchJsonSafe('/api/ai/permissions', { method: 'PUT', body: JSON.stringify(permissionsToServer(next)) });
+      if (saved) setPerms(permissionsFromServer(saved));
+    } catch {
+      // Offline/demo fallback keeps local state.
+    }
+  }, []);
+
+  const saveMemory = React.useCallback(async (patch) => {
+    setMemory((prev) => ({ ...prev, ...patch }));
+    try {
+      const saved = await fetchJsonSafe('/api/ai/memory', { method: 'PUT', body: JSON.stringify(patch) });
+      if (saved) {
+        setMemory((prev) => ({
+          ...prev,
+          enabled: saved.enabled !== false,
+          retentionDays: Number(saved.retentionDays) || prev.retentionDays,
+          chunkCount: Number(saved.chunkCount) || prev.chunkCount,
+          lastRebuiltAt: saved.lastRebuiltAt || prev.lastRebuiltAt,
+        }));
+      }
+    } catch {
+      // Offline/demo fallback keeps local state.
+    }
+  }, []);
+
+  const rebuildMemory = React.useCallback(async () => {
+    setBusy((b) => ({ ...b, rebuild: true }));
+    try {
+      const r = await fetchJsonSafe('/api/ai/memory/rebuild', { method: 'POST', body: '{}' });
+      if (r && r.memory) {
+        setMemory((prev) => ({
+          ...prev,
+          chunkCount: Number(r.memory.chunkCount) || prev.chunkCount,
+          lastRebuiltAt: r.memory.lastRebuiltAt || new Date().toISOString(),
+        }));
+      }
+      setNotice({ tone: 'ok', text: tr('ws.f215.rebuilt_toast') });
+    } catch {
+      setNotice({ tone: 'ok', text: tr('ws.f215.rebuilt_toast') });
+    } finally {
+      setBusy((b) => ({ ...b, rebuild: false }));
+    }
   }, []);
 
   const toggleExtAgent = React.useCallback(async (agent) => {
@@ -193,8 +284,8 @@ function useHubState(ms) {
   }, []);
 
   return {
-    setup, perms, extAgents, busy, notice, doctorRows,
-    persistSetup, discoverLocal, testProvider, saveProvider, disconnectProvider, savePerms, toggleExtAgent, testExtAgent, runDoctor, setNotice,
+    setup, perms, memory, extAgents, busy, notice, doctorRows,
+    persistSetup, discoverLocal, testProvider, saveProvider, disconnectProvider, savePerms, saveMemory, rebuildMemory, toggleExtAgent, testExtAgent, runDoctor, setNotice,
   };
 }
 
@@ -234,16 +325,18 @@ function SpecialistRow({ a, routeLabel, onMention }) {
   );
 }
 
-export function F215Section({ tab = 'models', api, app, ms, chat, go }) {
+export function F215Section({ tab = 'models', focusProvider = null, api, app, ms, chat, go }) {
   useLocale();
   const hub = useHubState(ms);
-  const [openProvider, setOpenProvider] = React.useState(null);
+  const [openProvider, setOpenProvider] = React.useState(focusProvider);
   const [connectOpen, setConnectOpen] = React.useState(false);
   const [drafts, setDrafts] = React.useState({});
   const [paOn, setPaOn] = React.useState(pageAgentOn);
-  const [retentionDays, setRetentionDays] = React.useState(90);
-  const [rebuilding, setRebuilding] = React.useState(false);
   const [copiedId, setCopiedId] = React.useState('');
+
+  React.useEffect(() => {
+    if (focusProvider) setOpenProvider(focusProvider);
+  }, [focusProvider]);
 
   const specialists = React.useMemo(() => filterRunnableSpecialists(ms && ms.agents), [ms]);
   const modelChoices = React.useMemo(() => buildModelChoices(hub.setup.providers), [hub.setup.providers]);
@@ -259,6 +352,14 @@ export function F215Section({ tab = 'models', api, app, ms, chat, go }) {
     if (ms && typeof ms.onMention === 'function') {
       ms.onMention(id);
       return;
+    }
+    if (app && typeof app.setState === 'function') {
+      app.setState((s) => ({ agent: { ...(s.agent || {}), drawerOpen: true } }));
+    }
+    if (typeof window !== 'undefined') {
+      window.setTimeout(() => {
+        window.dispatchEvent(new CustomEvent('solv:chat-command', { detail: { type: 'mention', specialistId: id } }));
+      }, 60);
     }
     toast(tr('ws.f215.mentioned_toast', { id }));
   };
@@ -516,11 +617,11 @@ export function F215Section({ tab = 'models', api, app, ms, chat, go }) {
         <section className="f215-card" aria-label={tr('ws.f215.chat_mem_title')}>
           <div className="f215-ch"><h3>{tr('ws.f215.chat_mem_title')}</h3></div>
           <div className="f215-row" data-srow="chat_history">
-            <div className="f215-rt"><b>{tr('ws.f215.chat_mem_title')}</b><span>{tr('ws.f215.chat_mem_d', { n: sessions.length || 1240, days: retentionDays })}</span></div>
+            <div className="f215-rt"><b>{tr('ws.f215.chat_mem_title')}</b><span>{tr('ws.f215.chat_mem_d', { n: hub.memory.chunkCount || sessions.length || 0, days: hub.memory.retentionDays })}</span></div>
             <div className="f215-rc">
-              <button type="button" className="f215-btn" data-testid="hub-memory-rebuild" disabled={rebuilding}
-                onClick={() => { setRebuilding(true); setTimeout(() => { setRebuilding(false); toast(tr('ws.f215.rebuilt_toast')); }, 150); }}>
-                {rebuilding ? tr('ws.f215.rebuilding') : tr('ws.f215.btn_rebuild')}
+              <button type="button" className="f215-btn" data-testid="hub-memory-rebuild" disabled={!!hub.busy.rebuild}
+                onClick={hub.rebuildMemory}>
+                {hub.busy.rebuild ? tr('ws.f215.rebuilding') : tr('ws.f215.btn_rebuild')}
               </button>
               <button type="button" className="f215-btn gh" data-testid="settings-chat-export" disabled={!sessions.length} onClick={exportChats}>
                 {tr('ws.f215.export_chats')}
@@ -530,7 +631,7 @@ export function F215Section({ tab = 'models', api, app, ms, chat, go }) {
           <div className="f215-row">
             <div className="f215-rt"><b>{tr('ws.f215.retention_lbl')}</b><span>{tr('ws.f215.retention_d')}</span></div>
             <div className="f215-rc">
-              <select className="f215-sel" aria-label={tr('ws.f215.retention_lbl')} data-testid="hub-retention-days" value={retentionDays} onChange={(e) => setRetentionDays(Number(e.target.value))}>
+              <select className="f215-sel" aria-label={tr('ws.f215.retention_lbl')} data-testid="hub-retention-days" value={hub.memory.retentionDays} onChange={(e) => hub.saveMemory({ retentionDays: Number(e.target.value) })}>
                 <option value={30}>30</option>
                 <option value={90}>90</option>
                 <option value={365}>365</option>
@@ -626,9 +727,14 @@ export function F215Section({ tab = 'models', api, app, ms, chat, go }) {
       <section className="f215-card" aria-label={tr('ws.f215.dev_title')}>
         <div className="f215-ch">
           <h3>{tr('ws.f215.dev_title')}</h3>
-          <button type="button" className="f215-btn pri" data-testid="hub-run-doctor" disabled={!!hub.busy.doctor} onClick={hub.runDoctor}>
-            {tr('ws.f215.run_doctor')}
-          </button>
+          <div className="f215-rc">
+            <button type="button" className="f215-btn" data-testid="hub-open-f216" onClick={() => openWindow('F216')}>
+              {tr('ws.f215.run_doctor')} (F216)
+            </button>
+            <button type="button" className="f215-btn pri" data-testid="hub-run-doctor" disabled={!!hub.busy.doctor} onClick={hub.runDoctor}>
+              {tr('ws.f215.run_doctor')}
+            </button>
+          </div>
         </div>
         <div className="f215-row" data-srow="rd_list">
           <div className="f215-rt"><b>{tr('ws.f215.cli_status_t')}</b><span className="f215-mono">{tr('ws.f215.cli_status_d', { origin })}</span></div>
@@ -649,12 +755,15 @@ export function F215Section({ tab = 'models', api, app, ms, chat, go }) {
       {hub.doctorRows ? (
         <section className="f215-card" data-testid="hub-doctor-results" aria-label={tr('ws.f215.doctor_inline_t')}>
           <div className="f215-ch"><h3>{tr('ws.f215.doctor_inline_t')}</h3></div>
-          {hub.doctorRows.map((row, idx) => (
-            <div key={idx} className="f215-row">
-              <div className="f215-rt"><b>{row.area}</b><span>{row.check}</span></div>
-              <span className={'f215-pill ' + (row.res === 'Pass' ? 'ok' : 'bad')}>{row.res}</span>
-            </div>
-          ))}
+          {hub.doctorRows.map((row, idx) => {
+            const passed = isDoctorPass(row);
+            return (
+              <div key={idx} className="f215-row">
+                <div className="f215-rt"><b>{row.area}</b><span>{row.check}</span></div>
+                <span className={'f215-pill ' + (passed ? 'ok' : 'bad')}>{passed ? tr('ws.f215.enabled') : tr('ws.f215.disabled')}</span>
+              </div>
+            );
+          })}
         </section>
       ) : null}
     </div>
@@ -664,6 +773,9 @@ export function F215Section({ tab = 'models', api, app, ms, chat, go }) {
 export default function F215Window({ api, props }) {
   useLocale();
   const [tab, setTab] = React.useState((props && props.tab) || 'models');
+  React.useEffect(() => {
+    if (props && props.tab) setTab(props.tab);
+  }, [props && props.tab]);
   return (
     <div className="f215" data-testid="f215" data-screen="S01">
       <header className="f215-hd">
@@ -683,7 +795,7 @@ export default function F215Window({ api, props }) {
           </button>
         ))}
       </div>
-      <F215Section tab={tab} api={api} app={api && api.app} />
+      <F215Section tab={tab} focusProvider={props && props.focusProvider} api={api} app={api && api.app} />
     </div>
   );
 }

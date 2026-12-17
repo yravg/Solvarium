@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import ContextMenu from '../quick/LazyContextMenu.jsx';
 import { MENUS } from './menu.js';
 import { toContextMenuItems, getSolvariumMenuItems } from './menuItems.js';
+import { getAiAgentsContextItems } from './actionsAiAgents.js';
 import { prefsOf, shortOn, usedOf, shortForm } from './mechanics.js';
 import { tr } from '../../i18n/index.js';
 
@@ -13,6 +14,7 @@ export default function P6Menu({ menuName, anchor, L, onClose, app }) {
   const rect = anchor.getBoundingClientRect();
   let items = [];
   if (menuName === 'Solvarium') items = getSolvariumMenuItems(app, onClose);
+  else if (menuName === 'AI Agents') items = getAiAgentsContextItems(app, onClose);
   else {
     const p6m = MENUS.find(m => m.name === menuName);
     items = p6m ? toContextMenuItems(p6m.items, L, app, onClose) : [];
@@ -30,7 +32,7 @@ export default function P6Menu({ menuName, anchor, L, onClose, app }) {
         y: rect.bottom,
         items,
         label: menuName,
-        testid: 'p6-menu-' + menuName.toLowerCase(),
+        testid: 'p6-menu-' + menuName.toLowerCase().replace(/\s+/g, '-'),
         scroll: true,
       }}
       onClose={onClose}

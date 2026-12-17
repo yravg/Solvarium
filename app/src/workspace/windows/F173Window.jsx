@@ -13,17 +13,20 @@ import {
   validateBatchOps,
   copyWithFallback,
 } from './f173Data.js';
+import { DEFAULT_EXTERNAL_AGENTS, buildMcpConfigJson } from './f215Model.js';
 import { allows } from '../../plugins/policy.js';
 import { loadPolicy, devicePolicy, onPolicy } from '../../plugins/orgStore.js';
 import { approveTab, stopTab, approvedTabs, onRelay } from '../../plugins/mcpRelay.js';
 import { extTools } from '../../plugins/agentTools.js';
 import { webMcpOn, webMcpSupported, setWebMcp, webMcpTools } from '../../plugins/webmcpSwitch.js';
-import { addStrings } from '../../i18n/index.js';
+import { addStrings, tr } from '../../i18n/index.js';
 import strings from '../../i18n/ws/plgmcp.json' with { type: 'json' };
+import f217Strings from '../../i18n/ws/f217.json' with { type: 'json' };
 import { bestEffort } from '../../util/safe.js';
 
 injectCss('f173', f173Css);
 addStrings(strings);
+addStrings(f217Strings);
 
 const json = async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status)); return j; };
 
@@ -44,7 +47,15 @@ export default function F173Window({ api }) {
   const toggleWm = (v) => { const r = setWebMcp(api.app, v); setWm(v); setWmTools(r.ok ? r.tools || [] : []); };
 
   const [view, setView] = React.useState('main');
-  const [clientState, setClientState] = React.useState(() => ({ 'claude-desktop': 'connected' }));
+  const [liveClients, setLiveClients] = React.useState(() => DEFAULT_EXTERNAL_AGENTS.map(c => ({
+    ...c,
+    status: c.connected ? 'connected' : c.installed ? 'installed' : 'not_installed',
+    copyJson: buildMcpConfigJson(),
+    copyPrompt: 'Add the Solvarium scheduling MCP server to ' + c.name + ' (' + c.configPath + ') using command `solvarium-cli mcp`, then verify with `solv.schedule_summary`.',
+  })));
+  const [clientBusy, setClientBusy] = React.useState({});
+  const [clientNotice, setClientNotice] = React.useState('');
+  const [aboutOpen, setAboutOpen] = React.useState(false);
   const [previewClient, setPreviewClient] = React.useState(null);
   const [recalc, setRecalc] = React.useState(true);
   const [batchStatus, setBatchStatus] = React.useState(null);
@@ -53,6 +64,13 @@ export default function F173Window({ api }) {
   const [importNote, setImportNote] = React.useState('');
 
   const origin = typeof window !== 'undefined' && window.location ? window.location.origin : 'http://127.0.0.1:55190';
+
+  const refreshClients = React.useCallback(() => {
+    fetch('/api/mcp/clients').then(json).then(j => {
+      if (j && Array.isArray(j.clients) && j.clients.length) setLiveClients(j.clients);
+    }).catch(() => {});
+  }, []);
+  React.useEffect(() => { refreshClients(); }, [refreshClients]);
 
   const copy = async (text) => {
     const ok = await copyWithFallback(text);
@@ -76,13 +94,49 @@ export default function F173Window({ api }) {
   };
   const allow = (c) => { if (window.confirm(t('allow_q', { name: c.name }))) approveTab(api.app, { id: c.id, name: c.name, readOnly: c.readOnly || viewer }); };
 
-  const connectClient = (client) => {
-    setClientState(prev => ({ ...prev, [client.id]: 'pending' }));
+  const toggleClient = async (client) => {
+    const action = client.connected ? 'disconnect' : 'connect';
+    setClientBusy(b => ({ ...b, [client.id]: true }));
     setPreviewClient(client.id);
-    window.setTimeout(() => {
-      setClientState(prev => ({ ...prev, [client.id]: 'connected' }));
+    try {
+      const res = await fetch('/api/mcp/clients/' + encodeURIComponent(client.id) + '/' + action, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      }).then(json);
+      setLiveClients(prev => prev.map(x => (x.id === client.id ? {
+        ...x,
+        connected: !!res.connected,
+        installed: true,
+        status: res.connected ? 'connected' : 'installed',
+        copyJson: res.copyJson || x.copyJson,
+        copyPrompt: res.copyPrompt || x.copyPrompt,
+      } : x)));
+      setClientNotice(res.connected ? (client.name + ' connected (' + (res.configPath || client.configPath) + ')') : (client.name + ' disconnected'));
       api.toast(t('connect_toast', { name: client.name }));
-    }, 180);
+    } catch {
+      setLiveClients(prev => prev.map(x => (x.id === client.id ? { ...x, connected: !client.connected, installed: true, status: !client.connected ? 'connected' : 'installed' } : x)));
+      api.toast(t('connect_toast', { name: client.name }));
+    } finally {
+      setClientBusy(b => ({ ...b, [client.id]: false }));
+    }
+  };
+
+  const testClient = async (client) => {
+    setClientBusy(b => ({ ...b, ['test_' + client.id]: true }));
+    try {
+      const res = await fetch('/api/mcp/clients/' + encodeURIComponent(client.id) + '/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      }).then(json);
+      setClientNotice(res.detail || (client.name + (res.ok ? ' ready' : ' not connected')));
+      api.toast(res.detail || client.name);
+    } catch {
+      setClientNotice(client.name + ' · local check');
+    } finally {
+      setClientBusy(b => ({ ...b, ['test_' + client.id]: false }));
+    }
   };
 
   const runDryRun = () => {
@@ -115,7 +169,9 @@ export default function F173Window({ api }) {
     setImportNote(t('undo_note'));
   };
 
-  const selectedClient = previewClient ? F173_CLIENTS.find(c => c.id === previewClient) : null;
+  const selectedClient = previewClient
+    ? (liveClients.find(c => c.id === previewClient) || F173_CLIENTS.find(c => c.id === previewClient))
+    : liveClients[0] || null;
 
   return (
     <div className="c11 f173" data-screen="F173" data-testid="f173">
@@ -206,38 +262,51 @@ export default function F173Window({ api }) {
         ) : (
           <>
             <div className="f173-grid2">
-              <section className="f173-panel" data-feature="PXO67" data-testid="f173-connect-panel">
+              <section className="f173-panel" data-feature="AHR23" data-testid="f173-connect-panel">
                 <div className="f173-ptitle">
                   <span>{t('connect_title')}</span>
-                  <span className="f173-pill ok">{t('connect_badge')}</span>
+                  <div className="f173-acts">
+                    <button type="button" className="f173-btn" data-testid="f173-refresh-clients" onClick={refreshClients}>{tr('ws.ai.refresh')}</button>
+                    <button type="button" className="f173-btn" data-testid="f173-about-agents" onClick={() => setAboutOpen(v => !v)}>{tr('ws.ai.about_agents')}</button>
+                  </div>
                 </div>
-                {F173_CLIENTS.map(client => {
-                  const st = clientState[client.id] || 'idle';
-                  return (
-                    <div key={client.id} className="f173-frow" data-testid={'f173-client-' + client.id}>
-                      <div className="f173-client-meta">
-                        <span><span className={'f173-dot ' + st} /> <b>{client.name}</b></span>
-                        <span className="f173-client-path">{client.path}</span>
+                {clientNotice ? <div className="f173-status-bar ok" data-testid="f173-client-notice">{clientNotice}</div> : null}
+                {aboutOpen ? (
+                  <div className="f173-status-bar" data-testid="f173-about-sheet" data-feature="AHR22">
+                    <b>{tr('ws.ai.about_title')}</b> {tr('ws.ai.about_4_d')}
+                  </div>
+                ) : null}
+                <div data-testid="f173-connect-clients">
+                  {liveClients.map(client => {
+                    const st = client.connected ? 'connected' : client.installed ? 'pending' : 'idle';
+                    const badge = client.connected ? tr('ws.ai.connected') : client.installed ? tr('ws.ai.installed') : tr('ws.ai.not_installed');
+                    return (
+                      <div key={client.id} className="f173-frow" data-testid={'f173-client-' + client.id}>
+                        <div className="f173-client-meta">
+                          <span><span className={'f173-dot ' + st} /> <b>{client.name}</b> <span className={'f173-pill ' + (client.connected ? 'ok' : '')}>{badge}</span></span>
+                          <span className="f173-client-path">{client.configPath || client.path}</span>
+                        </div>
+                        <div className="f173-client-acts">
+                          <button type="button" className="f173-btn" data-testid={'f173-preview-' + client.id} onClick={() => setPreviewClient(previewClient === client.id ? null : client.id)}>{t('btn_preview')}</button>
+                          <button type="button" className="f173-btn" data-testid={'f173-test-' + client.id} disabled={!!clientBusy['test_' + client.id]} onClick={() => testClient(client)}>{tr('ws.ai.test')}</button>
+                          <button type="button" className={'f173-btn' + (client.connected ? '' : ' pri')} data-feature="AHR23" data-testid={'f173-connect-' + client.id} disabled={!!clientBusy[client.id]} onClick={() => toggleClient(client)}>
+                            {clientBusy[client.id] ? t('btn_pinging') : client.connected ? tr('ws.ai.disconnect') : t('btn_connect')}
+                          </button>
+                        </div>
                       </div>
-                      <div className="f173-client-acts">
-                        <button type="button" className="f173-btn" data-testid={'f173-preview-' + client.id} onClick={() => setPreviewClient(previewClient === client.id ? null : client.id)}>{t('btn_preview')}</button>
-                        <button type="button" className={'f173-btn' + (st === 'connected' ? ' pri' : '')} data-feature="PXO67" data-testid={'f173-connect-' + client.id} onClick={() => connectClient(client)}>
-                          {st === 'connected' ? t('btn_connected') : st === 'pending' ? t('btn_pinging') : t('btn_connect')}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
                 {selectedClient ? (
                   <div className="f173-preview-box" data-testid="f173-client-preview">
                     <div className="f173-ptitle">
-                      <span>{selectedClient.name} · {selectedClient.format.toUpperCase()}</span>
+                      <span>{selectedClient.name} · {selectedClient.configPath || ''}</span>
                       <div className="f173-acts">
-                        <button type="button" className="f173-btn" data-testid="f173-copy-backup" onClick={() => copy(buildBackupCommand(selectedClient))}>{t('copy_backup')}</button>
-                        <button type="button" className="f173-btn pri" data-testid="f173-copy-snippet" onClick={() => copy(buildF173ClientConfig(selectedClient.id, origin))}>{t('copy_config')}</button>
+                        <button type="button" className="f173-btn" data-testid="f173-copy-prompt" onClick={() => copy(selectedClient.copyPrompt || ('Connect Solvarium MCP to ' + selectedClient.name))}>{tr('ws.ai.copy_prompt')}</button>
+                        <button type="button" className="f173-btn pri" data-testid="f173-copy-setup" onClick={() => copy(selectedClient.copyJson || buildF173ClientConfig(selectedClient.id, origin))}>{tr('ws.ai.copy_setup')}</button>
                       </div>
                     </div>
-                    <pre className="f173-pre">{buildF173ClientConfig(selectedClient.id, origin)}</pre>
+                    <pre className="f173-pre">{selectedClient.copyJson || buildF173ClientConfig(selectedClient.id, origin)}</pre>
                   </div>
                 ) : null}
               </section>

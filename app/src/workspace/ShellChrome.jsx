@@ -1,6 +1,7 @@
 // Project shell chrome (F02): the header's Project Window button and View menu, the status bar, and a left rail stub that shows the
 // rail pins (logic/pins.js) and their drop slot. W2 owns the real left rail; until it lands this stub keeps the pin contract visible.
 import { readEdition, capOf, capState, capHint, countOf, capLockReason } from './logic/editions.js';
+import { PLAYBOOKS_DIR } from './windows/f215Model.js';
 import { readLicence, statusLine } from './logic/licenceStore.js';
 import { LoginItem, LoginUsers } from './shell/LoginGate.jsx';
 import React, { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -385,6 +386,7 @@ export function StatusBar({ app, v }) {
       <LoginUsers app={app} />
       {roWhy ? <span className="it" data-testid="ws-sb-readonly" title={roWhy}>{tr('ws.cap.sb_ro')}</span> : null}
       <span className="it" data-testid="ws-sb-shown">{tr('ws.sb.shown', { n: filter && filter.ids ? filter.ids.length : i.count, m: i.count })}</span>
+      <button type="button" className="it" data-testid="ws-status-playbooks" data-feature="AHR29" title={PLAYBOOKS_DIR} onClick={() => app.wsOpen('F206')}>{PLAYBOOKS_DIR}</button>
       <button type="button" className="it" data-testid="ws-sb-stamp" title={stamp + (v.calcHelp ? '\n' + v.calcHelp : '') + '\n' + tr('ws.sb.rerun')} onClick={() => runAct(app, { do: 'calc', cmd: 'cpm' })}><span className="stamp">{stamp}</span></button>
     </div>
   );

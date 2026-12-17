@@ -7,5 +7,6 @@ import Enterprise from './actionsEnterprise.js';
 import Tools from './actionsTools.js';
 import Admin from './actionsAdmin.js';
 import Help from './actionsHelp.js';
+import { ACTIONS_AI_AGENTS } from './actionsAiAgents.js';
 
-export const ACTIONS = { ...File, ...Edit, ...View, ...Project, ...Enterprise, ...Tools, ...Admin, ...Help };
+export const ACTIONS = { ...File, ...Edit, ...View, ...Project, ...Enterprise, ...Tools, ...ACTIONS_AI_AGENTS, ...Admin, ...Help };

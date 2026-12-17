@@ -33,7 +33,12 @@ function renderAccel(name, accel) {
   );
 }
 
-const MENU_NAMES = [...MENUS.map(m => m.name), 'Solvarium'];
+const P6_WITH_AI = [
+  ...MENUS.slice(0, 6),
+  { name: 'AI Agents', accel: 'I', aiAgents: true },
+  ...MENUS.slice(6),
+];
+const MENU_NAMES = [...P6_WITH_AI.map(m => m.name), 'Solvarium'];
 
 export default function Bar({ app }) {
   const [openMenu, setOpenMenu] = useState(null);
@@ -49,7 +54,7 @@ export default function Bar({ app }) {
       if (currentMode() !== 'p6') return;
       if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key !== 'Alt') {
         const k = e.key.toUpperCase();
-        const map = { F: 0, E: 1, V: 2, P: 3, N: 4, T: 5, A: 6, H: 7 };
+        const map = { F: 0, E: 1, V: 2, P: 3, N: 4, T: 5, I: 6, A: 7, H: 8 };
         if (map[k] != null) {
           e.preventDefault();
           e.stopPropagation();
@@ -112,8 +117,9 @@ export default function Bar({ app }) {
       onKeyDown={onBarKey}
       data-testid="p6-bar"
     >
-      {MENUS.map((m, i) => {
+      {P6_WITH_AI.map((m, i) => {
         const isOpen = openMenu === m.name;
+        const slug = m.name.toLowerCase().replace(/\s+/g, '-');
         return (
           <button
             type="button"
@@ -123,7 +129,8 @@ export default function Bar({ app }) {
             className={'mi' + (isOpen ? ' open' : '')}
             aria-haspopup="menu"
             aria-expanded={isOpen ? 'true' : 'false'}
-            data-testid={'p6-menu-btn-' + m.name.toLowerCase()}
+            data-testid={'p6-menu-btn-' + slug}
+            data-feature={m.aiAgents ? 'AHR21' : undefined}
             tabIndex={focusIdx === i ? 0 : -1}
             onClick={() => {
               setFocusIdx(i);
@@ -143,20 +150,20 @@ export default function Bar({ app }) {
       <span className="sp" aria-hidden="true" />
       <button
         type="button"
-        ref={el => { btnRefs.current[8] = el; }}
+        ref={el => { btnRefs.current[P6_WITH_AI.length] = el; }}
         role="menuitem"
         className={'mi solv' + (openMenu === 'Solvarium' ? ' open' : '')}
         aria-haspopup="menu"
         aria-expanded={openMenu === 'Solvarium' ? 'true' : 'false'}
         data-testid="p6-menu-btn-solvarium"
-        tabIndex={focusIdx === 8 ? 0 : -1}
+        tabIndex={focusIdx === P6_WITH_AI.length ? 0 : -1}
         onClick={() => {
-          setFocusIdx(8);
+          setFocusIdx(P6_WITH_AI.length);
           setOpenMenu(o => o === 'Solvarium' ? null : 'Solvarium');
         }}
         onMouseEnter={() => {
           if (openMenu) {
-            setFocusIdx(8);
+            setFocusIdx(P6_WITH_AI.length);
             setOpenMenu('Solvarium');
           }
         }}
