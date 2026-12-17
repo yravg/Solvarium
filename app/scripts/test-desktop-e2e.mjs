@@ -8,7 +8,7 @@
 import { spawn, execFileSync } from 'node:child_process';
 import { createPrivateKey, generateKeyPairSync } from 'node:crypto';
 import https from 'node:https';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, copyFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, copyFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -50,8 +50,13 @@ try {
   const curVer = JSON.parse(readFileSync(path.join(CRATE, 'tauri.conf.json'), 'utf8')).version;
   const nextVer = curVer.replace(/(\d+)$/, (m) => String(Number(m) + 1));
   const nextSetup = `Solvarium-${nextVer}-setup.exe`;
-  execFileSync(openssl, ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-keyout', path.join(tmp, 'k.pem'), '-out', path.join(tmp, 'c.pem'),
-    '-days', '1', '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1'], { stdio: 'pipe' });
+  execFileSync(openssl, ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-keyout', path.join(tmp, 'ca-k.pem'), '-out', path.join(tmp, 'ca.pem'),
+    '-days', '1', '-subj', '/CN=Solvarium Test CA', '-addext', 'basicConstraints=critical,CA:TRUE', '-addext', 'keyUsage=critical,keyCertSign'], { stdio: 'pipe' });
+  execFileSync(openssl, ['req', '-new', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-keyout', path.join(tmp, 'k.pem'), '-out', path.join(tmp, 'leaf.csr'),
+    '-subj', '/CN=127.0.0.1'], { stdio: 'pipe' });
+  writeFileSync(path.join(tmp, 'ext.cnf'), 'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=serverAuth\nsubjectAltName=IP:127.0.0.1\n');
+  execFileSync(openssl, ['x509', '-req', '-in', path.join(tmp, 'leaf.csr'), '-CA', path.join(tmp, 'ca.pem'), '-CAkey', path.join(tmp, 'ca-k.pem'), '-CAcreateserial',
+    '-out', path.join(tmp, 'c.pem'), '-days', '1', '-extfile', path.join(tmp, 'ext.cnf')], { stdio: 'pipe' });
   const fake = path.join(tmp, 'fake-setup.exe');
   copyFileSync(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'whoami.exe'), fake);
   const bytes = readFileSync(fake), key = generateKeyPairSync('ed25519').privateKey;
@@ -69,7 +74,7 @@ try {
   feedUrl = `https://127.0.0.1:${feedServer.address().port}/`;
 
   // run the installed app
-  const launch = () => spawn(path.join(dir, exe), [], { env: { ...process.env, SOLVARIUM_DATA_DIR: data, SOLVARIUM_UPDATE_FEED: feedUrl + 'feed', SOLVARIUM_UPDATE_PUBKEY: publicKeyB64(key), NODE_EXTRA_CA_CERTS: path.join(tmp, 'c.pem') }, stdio: 'ignore' });
+  const launch = () => spawn(path.join(dir, exe), [], { env: { ...process.env, SOLVARIUM_DATA_DIR: data, SOLVARIUM_UPDATE_FEED: feedUrl + 'feed', SOLVARIUM_UPDATE_PUBKEY: publicKeyB64(key), NODE_EXTRA_CA_CERTS: path.join(tmp, 'ca.pem') }, stdio: 'ignore' });
   app = launch();
   app.done = new Promise(r => app.on('exit', (code) => r(code)));
   const port = await until(async () => { try { const p = Number(readFileSync(path.join(data, 'server-port'), 'utf8')); return (await portOpen(p)) && p; } catch { return null; } }, 30000);
