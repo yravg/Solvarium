@@ -256,7 +256,8 @@ async fn handle_static_request(
                 "version": st.version,
                 "commit": st.commit,
                 "mode": if accounts { "accounts" } else { "standalone" },
-                "authEnabled": accounts
+                "authEnabled": accounts,
+                "localCli": false
             }),
         );
     }

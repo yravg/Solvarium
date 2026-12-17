@@ -11,7 +11,10 @@ const en = (k) => strings.en[k] || k;
 
 console.log('nav model (AHR33: 14 -> 9 consolidated pages)');
 eq(M.NAV.map(g => g.id), ['ai_hub', 'workspace'], 'two clean groups: AI & Agents (F215) + Quality & Workspace');
+eq(M.NAV.map(g => g.items.length), [5, 4], 'exact 5 AI & Agents + 4 Quality & Workspace = 9 pages in both signed-in and /demo modes');
 eq(M.PAGES, ['models', 'capabilities', 'memory', 'permissions', 'developers', 'quality', 'general', 'team', 'updates'], 'nine consolidated pages in nav order');
+const settingsTabSrc = fs.readFileSync(new URL('../src/views/settings/SettingsTab.jsx', import.meta.url), 'utf8');
+ok(settingsTabSrc.includes('data-settings-pages={NAV.reduce'), 'SettingsTab renders NAV unconditionally (exact 9 pages for signed-in org and /demo alike)');
 const seam = fs.readFileSync(new URL('../src/views/skilllab/index.js', import.meta.url), 'utf8');
 ok(seam.includes("SETTINGS_EVENT = '" + M.SETTINGS_OPEN + "'"), 'Settings listens to the Skill Lab seam event (' + M.SETTINGS_OPEN + ')');
 ok(M.NAV.every(g => strings.en['ws.set.g_' + g.id] && strings.id['ws.set.g_' + g.id]), 'every group has an EN and ID label');

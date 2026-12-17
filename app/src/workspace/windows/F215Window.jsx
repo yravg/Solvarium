@@ -394,6 +394,13 @@ export function F215Section({ tab = 'models', focusProvider = null, api, app, ms
           </button>
           {hub.setup.demoMode ? <span className="f215-pill">{tr('ws.f215.demo_badge')}</span> : null}
         </div>
+        <div className="f215-tools-strip" data-testid="f215-agent-tools-strip" role="group" aria-label={tr('ws.f215.tools_strip_lbl')}>
+          <span className="f215-tools-lbl">{tr('ws.f215.tools_strip_lbl')}</span>
+          <button type="button" className="f215-btn" data-testid="f215-launch-f217" onClick={() => openWindow('F217')}>{tr('ws.f215.launch_f217')}</button>
+          <button type="button" className="f215-btn" data-testid="f215-launch-f173" onClick={() => openWindow('F173')}>{tr('ws.f215.launch_f173')}</button>
+          <button type="button" className="f215-btn" data-testid="f215-launch-f216" onClick={() => openWindow('F216')}>{tr('ws.f215.launch_f216')}</button>
+          <button type="button" className="f215-btn" data-testid="f215-launch-f206" onClick={() => openWindow('F206')}>{tr('ws.f215.launch_f206')}</button>
+        </div>
         {hub.notice ? <div role="status" className={'f215-note ' + (hub.notice.tone || '')} data-testid="hub-notice">{hub.notice.text}</div> : null}
 
         {connectOpen ? (
