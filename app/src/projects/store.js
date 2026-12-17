@@ -33,7 +33,8 @@ const DAY = 86400000;
 export const CATALOG = [
   { key: 'blank', code: 'NEW', name: 'Blank project', shelf: 'templates', industry: 'Any', desc: 'Start + finish milestones, one crew, 5-day calendar.' },
   { key: 'tutorial', code: 'TUT1', name: 'Tutorial · Riverside walkthrough', shelf: 'templates', industry: 'Construction', desc: 'Riverside depot with the guided tour of AIRL leveling.', dataset: 'construction', location: 'Riverside', tutorial: true },
-  { key: 'demo-riv', code: 'DEMO-RIV', name: 'Riverside Depot — new build', shelf: 'demos', industry: 'Construction · civils', desc: '30 activities, 6 crews, 5-day calendar, crash costs.', dataset: 'construction', location: 'Riverside' },
+  { key: 'demo-riv', code: 'DEMO-RIV', name: 'Riverside Depot — new build', shelf: 'demos', industry: 'Construction · civils', desc: '30 activities, 6 crews, multi-calendar, crash costs, materials (F59), cost centres (F32/F58), funding tranches (F64), Time x Location (F72), 3-point risk & TIA.', dataset: 'construction', location: 'Riverside' },
+  { key: 'demo-meupredio', code: 'DEMO-MEUPREDIO', name: 'MeuPredio 2022 — multi-storey building (Enrico training)', shelf: 'demos', industry: 'Construction · buildings · .sprj', desc: 'Enrico\'s own .sprj training building (94 activities, 5 floors PAV_1..PAV_5, 9 resources, 14 materials F59, 5 cost centres F58, 8 financing tranches F64, UDFs F49, Time x Location F72).', spiderJson: 'solvarium-demo/meupredio/meupredio.json', location: 'Brazil · Training' },
   { key: 'demo-j30', code: 'DEMO-J30', name: 'PSPLIB j301_1', shelf: 'demos', industry: 'Benchmark · RCPSP', desc: '30 jobs, 4 renewable resources. Known optimum 43. Benchmark only: schedule and levelling, no baseline, scenarios, alerts or risks.', scope: 'benchmark', dataset: 'j30', location: 'PSPLIB' },
   { key: 'demo-j120', code: 'DEMO-J120', name: 'PSPLIB j120', shelf: 'demos', industry: 'Benchmark · RCPSP', desc: '120 jobs, 4 renewable resources. Benchmark only: schedule and levelling, no baseline, scenarios, alerts or risks.', scope: 'benchmark', dataset: 'j120', location: 'PSPLIB' },
   { key: 'demo-j12051', code: 'DEMO-PLAB', name: 'j12051_2 · PlanLab reference', shelf: 'demos', industry: 'Benchmark · AIRL reference', desc: 'PlanLab AIRL 227 d; the stored order replays to 227 d (test:engine). Benchmark only: schedule and levelling, no baseline, scenarios, alerts or risks.', scope: 'benchmark', sm: 'j12051_2.sm', location: 'PSPLIB' },
@@ -217,7 +218,14 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
   };
   const catalogProject = async (entry) => {
     if (entry.key === 'blank') return blankProject(E);
-    if (entry.dataset) return E.datasets[entry.dataset]();
+    if (entry.dataset) {
+      const p = E.datasets[entry.dataset]();
+      if (entry.dataset === 'construction') {
+        const { enrichDemoProject } = await import('./demoEnrich.js');
+        return enrichDemoProject(p, 'riverside', { chartName: 'Riverside Depot — Time x Location' });
+      }
+      return p;
+    }
     if (entry.sample) return (await import('./samples.js')).buildSample(entry.sample);
     if (entry.model) return (await import('./modelSample.js')).buildModelDemo();
     if (entry.xlg) return (await import('./xlgDemos.js')).buildXlgDemo(entry.xlg);
@@ -225,6 +233,13 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       const text = await fetchText(entry.spiderJson);
       const { project } = spiderToProject(text, {});
       project.name = entry.name; // key stays 'custom': a Spider project opens on the Spider calculation profile (state/spider.js calcProfile)
+      if (!entry.scope) {
+        const { enrichDemoProject } = await import('./demoEnrich.js');
+        const isMeu = entry.key === 'demo-meupredio';
+        return enrichDemoProject(project, isMeu ? 'meupredio' : 'bridge', isMeu
+          ? { locUnit: 'floor', stepSpan: 1, chartName: 'MeuPredio 2022 — Floors (Time x Location)' }
+          : { chartName: entry.name + ' — Time x Location' });
+      }
       return project;
     }
     const text = await fetchText(entry.sm);
